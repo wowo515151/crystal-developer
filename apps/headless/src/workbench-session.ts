@@ -24,7 +24,9 @@ import { createProjectResearchPackage, restoreProjectResearchPackageInert, type 
 import { ResearchImportStaging } from './research-import-staging.ts';
 import { IndexedDbResearchPackageArchiveBackend, ResearchPackageArchive, ResearchPackageArchiveError } from './import-package-archive.ts';
 import { mgoEiaPriceReferenceSaveContextNotice } from './mgo-eia-reference-save.ts';
+import { mgoSupplierPriceReferenceSaveContextNotice } from './mgo-supplier-price-reference-save.ts';
 export { mgoEiaPriceReferenceSaveContextNotice } from './mgo-eia-reference-save.ts';
+export { mgoSupplierPriceReferenceSaveContextNotice } from './mgo-supplier-price-reference-save.ts';
 export type WorkbenchView = NativeView | R1View;
 export interface WorkbenchOptions { mode: WorkbenchSnapshot['mode']; profile?: 'r0' | 'r1'; r1?: R1WorkbenchOptions; signal?: AbortSignal }
 const archiveFailureWarning = 'Native import succeeded, but the original package archive was not retained. Keep the original file.';
@@ -61,7 +63,7 @@ export interface WorkbenchSnapshot {
   readonly project?: { readonly id: string; readonly revision: number; readonly durability: 'memory' | 'indexeddb'; readonly unsaved: boolean; readonly warning?: string;
     readonly sourceHash: string; readonly inputHash: string; readonly packs: readonly { readonly id: string; readonly version: string; readonly manifestSHA256: string }[];
     readonly sharedMaterialStudies: readonly JsonRecord[]; readonly sharedMaterialStudyIssues: readonly JsonRecord[];
-    readonly mgoProcessRouteReferences: readonly JsonRecord[]; readonly mgoProcessCostWorksheets: readonly JsonRecord[]; readonly mgoProcessCostWorksheetForms: readonly JsonRecord[]; readonly mgoProcessCostSubtotalSummaries: readonly JsonRecord[]; readonly mgoProcessScenarioSummaries: readonly JsonRecord[]; readonly mgoProcessEiaPriceReferences: readonly JsonRecord[]; readonly mgoProcessEiaPriceReferenceIssues: readonly JsonRecord[]; readonly mgoProcessRouteCostComparisons: readonly JsonRecord[]; readonly mgoProcessRouteCostComparisonSummaries: readonly JsonRecord[]; readonly mgoProcessRouteCostComparisonIssues: readonly JsonRecord[]; readonly mgoProcessCostIssues: readonly JsonRecord[];
+    readonly mgoProcessRouteReferences: readonly JsonRecord[]; readonly mgoProcessCostWorksheets: readonly JsonRecord[]; readonly mgoProcessCostWorksheetForms: readonly JsonRecord[]; readonly mgoProcessCostSubtotalSummaries: readonly JsonRecord[]; readonly mgoProcessScenarioSummaries: readonly JsonRecord[]; readonly mgoProcessEiaPriceReferences: readonly JsonRecord[]; readonly mgoProcessEiaPriceReferenceIssues: readonly JsonRecord[]; readonly mgoProcessSupplierPriceReferences: readonly JsonRecord[]; readonly mgoProcessSupplierPriceReferenceIssues: readonly JsonRecord[]; readonly mgoProcessRouteCostComparisons: readonly JsonRecord[]; readonly mgoProcessRouteCostComparisonSummaries: readonly JsonRecord[]; readonly mgoProcessRouteCostComparisonIssues: readonly JsonRecord[]; readonly mgoProcessCostIssues: readonly JsonRecord[];
     readonly mgoProcessPhaseFormObservations: readonly JsonRecord[]; readonly mgoProcessPhaseFormIssues: readonly JsonRecord[];
     readonly mgoProcessFlowInputs: readonly JsonRecord[]; readonly mgoProcessFlowInputIssues: readonly JsonRecord[];
     readonly studyProcessReferenceLinks: readonly JsonRecord[]; readonly studyProcessReferenceLinkIssues: readonly JsonRecord[];
@@ -286,6 +288,8 @@ export class WorkbenchSession {
       mgoProcessScenarioSummaries: this.#r1?.mgoProcessReadback.scenarioSummaries ?? [],
       mgoProcessEiaPriceReferences: this.#r1?.mgoProcessReadback.eiaPriceReferences ?? [],
       mgoProcessEiaPriceReferenceIssues: this.#r1?.mgoProcessReadback.eiaPriceReferenceIssues ?? [],
+      mgoProcessSupplierPriceReferences: this.#r1?.mgoProcessReadback.supplierPriceReferences ?? [],
+      mgoProcessSupplierPriceReferenceIssues: this.#r1?.mgoProcessReadback.supplierPriceReferenceIssues ?? [],
       mgoProcessRouteCostComparisons: this.#r1?.mgoProcessReadback.routeCostComparisons ?? [],
       mgoProcessRouteCostComparisonSummaries: this.#r1?.mgoProcessReadback.routeCostComparisonSummaries ?? [],
       mgoProcessRouteCostComparisonIssues: this.#r1?.mgoProcessReadback.routeCostComparisonIssues ?? [],
@@ -433,6 +437,27 @@ export class WorkbenchSession {
       return { reference: saved.reference, projectId: saved.state.project.id, revision: saved.state.project.revision,
         revisionHash: revision.hash, durability: saved.state.durability, created: saved.created,
         contextNotice: mgoEiaPriceReferenceSaveContextNotice(saved.state.project.id, saved.state.project.revision, contextChanged) };
+    })());
+  }
+  saveMgoSupplierCataloguePriceReference(renderedProjectId: string, renderedProjectRevision: number): Promise<{ reference: JsonRecord; projectId: string; revision: number; revisionHash: string; durability: 'memory' | 'indexeddb'; created: boolean; contextNotice: string | null }> {
+    const activeR1 = this.#r1;
+    if (this.#disposed || !activeR1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+    if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before saving the supplier catalogue reference.');
+    assertMgoRouteCallerContext(renderedProjectId, renderedProjectRevision, activeR1.state.project.id, activeR1.state.project.revision);
+    const ensureActive = () => {
+      if (this.#disposed || this.#r1 !== activeR1 || this.#snapshot.project?.id !== renderedProjectId) {
+        throw new AutomationFault('REVISION_CONFLICT', 'The rendered supplier-reference action is no longer active.');
+      }
+    };
+    return this.#track((async () => {
+      ensureActive();
+      const saved = await activeR1.saveMgoSupplierCataloguePriceReference(renderedProjectId, renderedProjectRevision, ensureActive);
+      const contextChanged = this.#disposed || this.#r1 !== activeR1 || this.#snapshot.project?.id !== renderedProjectId;
+      if (!contextChanged) this.#syncProject();
+      const revision = saved.state.project.revisions.at(-1)!;
+      return { reference: saved.reference, projectId: saved.state.project.id, revision: saved.state.project.revision,
+        revisionHash: revision.hash, durability: saved.state.durability, created: saved.created,
+        contextNotice: mgoSupplierPriceReferenceSaveContextNotice(saved.state.project.id, saved.state.project.revision, contextChanged) };
     })());
   }
   saveMgoProcessFlowInputs(draft: unknown, routeId: string, routeBindingSHA256: string, renderedProjectId: string,

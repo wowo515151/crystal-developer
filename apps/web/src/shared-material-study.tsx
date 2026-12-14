@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { JsonRecord, Structure } from '../../../packages/contracts/generated/dtos.js';
 import type { SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
-import { createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCostCategories, mgoDolomiteRouteReferenceId, mgoEiaIndustrialPriceReferenceId, mgoRouteReferenceId, summarizeMgoCostWorksheet, type MgoCostCategory, type MgoCostScenarioCaseInput, type MgoCostWorksheetFormValues, type MgoCostWorksheetInput, type MgoEnergyBenchmarkUse, type MgoScenarioBasisDeclaration, type MgoRouteCostScenarioComparisonInput } from '../../../packages/data/src/mgo-process-reference.ts';
+import { createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCostCategories, mgoDolomiteRouteReferenceId, mgoEiaIndustrialPriceReferenceId, mgoSupplierCataloguePriceReferenceId, mgoRouteReferenceId, summarizeMgoCostWorksheet, type MgoCostCategory, type MgoCostScenarioCaseInput, type MgoCostWorksheetFormValues, type MgoCostWorksheetInput, type MgoEnergyBenchmarkUse, type MgoMaterialPackBenchmarkUse, type MgoScenarioBasisDeclaration, type MgoRouteCostScenarioComparisonInput } from '../../../packages/data/src/mgo-process-reference.ts';
 import { mgoProcessFlowLimitBytes, validateMgoProcessFlowDraft, type MgoProcessFlowDraft, type MgoProcessFlowSummary } from '../../../packages/data/src/mgo-process-flow-reference.ts';
 import type { WorkbenchSession, WorkbenchSnapshot } from '../../headless/src/workbench-session.ts';
 import { MgoCostScenarioEditor } from './mgo-cost-scenario-editor.tsx';
@@ -63,6 +63,7 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
   const [routeCostRationale, setRouteCostRationale] = useState('');
   const [routeCostCases, setRouteCostCases] = useState<readonly [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput]>(blankScenarioCases());
   const [energyBenchmarkUses, setEnergyBenchmarkUses] = useState<readonly [MgoEnergyBenchmarkUse | null, MgoEnergyBenchmarkUse | null]>([null, null]);
+  const [materialPackUses, setMaterialPackUses] = useState<readonly [MgoMaterialPackBenchmarkUse | null, MgoMaterialPackBenchmarkUse | null]>([null, null]);
   const [routeCostRouteA, setRouteCostRouteA] = useState('');
   const [routeCostRouteB, setRouteCostRouteB] = useState('');
   const [capitalBasisA, setCapitalBasisA] = useState<MgoScenarioBasisDeclaration>({ status: 'unknown', rationale: '' });
@@ -74,6 +75,19 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
     periodApplicability: { status: 'unknown', rationale: '' }, locationApplicability: { status: 'unknown', rationale: '' },
     assumedEnergyKwh: { low: { status: 'unknown', rationale: '' }, base: { status: 'unknown', rationale: '' }, high: { status: 'unknown', rationale: '' } },
   });
+  const makeMaterialPackUse = (reference: JsonRecord): MgoMaterialPackBenchmarkUse => ({
+    sourceReference: { id: String(reference.id), bindingSHA256: String(reference.bindingSHA256) },
+    productApplicability: { status: 'unknown', rationale: '' }, priceDateApplicability: { status: 'unknown', rationale: '' },
+    locationApplicability: { status: 'unknown', rationale: '' },
+    assumedPackCounts: { low: { status: 'unknown', rationale: '' }, base: { status: 'unknown', rationale: '' }, high: { status: 'unknown', rationale: '' } },
+  });
+  const updateMaterialPackUse = (index: 0 | 1, change: (use: MgoMaterialPackBenchmarkUse) => MgoMaterialPackBenchmarkUse) => {
+    setMaterialPackUses(previous => {
+      const next: [MgoMaterialPackBenchmarkUse | null, MgoMaterialPackBenchmarkUse | null] = [previous[0], previous[1]];
+      if (next[index]) next[index] = change(next[index]!);
+      return next;
+    });
+  };
   const updateEnergyBenchmarkUse = (index: 0 | 1, change: (use: MgoEnergyBenchmarkUse) => MgoEnergyBenchmarkUse) => {
     setEnergyBenchmarkUses(previous => {
       const next: [MgoEnergyBenchmarkUse | null, MgoEnergyBenchmarkUse | null] = [previous[0], previous[1]];
@@ -133,6 +147,7 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
       setRouteCostCases(blankScenarioCases()); setRouteCostRouteA(''); setRouteCostRouteB('');
       setCapitalBasisA({ status: 'unknown', rationale: '' }); setCapitalBasisB({ status: 'unknown', rationale: '' });
       setEnergyBenchmarkUses([null, null]);
+      setMaterialPackUses([null, null]);
     }
   }, [project.id]);
   useEffect(() => {
@@ -194,9 +209,9 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
     }
     const boundCases: MgoRouteCostScenarioComparisonInput['cases'] = [
       { id: 'case-a', scenario: routeCostCases[0], routeReference: { id: String(routeA.id), bindingSHA256: String(routeA.bindingSHA256) }, equipmentCapitalAllocationBasis: capitalBasisA,
-        ...(energyBenchmarkUses[0] ? { energyBenchmarkUse: energyBenchmarkUses[0] } : {}) },
+        ...(energyBenchmarkUses[0] ? { energyBenchmarkUse: energyBenchmarkUses[0] } : {}), ...(materialPackUses[0] ? { materialPackBenchmarkUse: materialPackUses[0] } : {}) },
       { id: 'case-b', scenario: routeCostCases[1], routeReference: { id: String(routeB.id), bindingSHA256: String(routeB.bindingSHA256) }, equipmentCapitalAllocationBasis: capitalBasisB,
-        ...(energyBenchmarkUses[1] ? { energyBenchmarkUse: energyBenchmarkUses[1] } : {}) },
+        ...(energyBenchmarkUses[1] ? { energyBenchmarkUse: energyBenchmarkUses[1] } : {}), ...(materialPackUses[1] ? { materialPackBenchmarkUse: materialPackUses[1] } : {}) },
     ];
     setPending(true); setError(''); setMessage('');
     try {
@@ -211,6 +226,14 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
     try {
       const result = await session.saveMgoEiaIndustrialPriceReference(project.id, project.revision);
       setMessage(`${result.created ? 'EIA source-price reference saved' : 'Existing EIA source-price reference confirmed'}${result.contextNotice ? ` ${result.contextNotice}` : ` in project revision ${result.revision} (${result.durability})`}. This is a national annual average, not a utility quote or actual MgO energy cost.`);
+    } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
+    finally { setPending(false); }
+  };
+  const saveSupplierCataloguePriceReference = async () => {
+    setPending(true); setError(''); setMessage('');
+    try {
+      const result = await session.saveMgoSupplierCataloguePriceReference(project.id, project.revision);
+      setMessage(`${result.created ? 'Fisher supplier catalogue observation saved' : 'Existing Fisher supplier catalogue observation confirmed'}${result.contextNotice ? ` ${result.contextNotice}` : ` in project revision ${result.revision} (${result.durability})`}. It is a mutable nonbinding listing, not a quote or actual route cost.`);
     } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
     finally { setPending(false); }
   };
@@ -500,6 +523,85 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
               </section>;
             })}
           </fieldset>
+          <fieldset data-testid="mgo-supplier-pack-benchmark">
+            <legend>Optional Fisher magnesium-hydroxide catalogue observation</legend>
+            <p>Observed 2026-12-14: the public U.S.-site listing showed a mutable, nonbinding 250 g pack at 163.20 USD each. The displayed USD currency is inferred from the U.S. site and sales terms, not an effective-dated quote. Listing identifiers: product 5000414480, catalog 50-004-14480, SKU 250GHYB2218D. The title says 99.1%; the description says 99%(KT). Purity basis, feed suitability, availability, exact observation action and effective price date, taxes, delivery and uncertainty remain unknown. This is not a quote or route cost. <a href="https://www.fishersci.com/shop/products/magnesium-hydroxide-1309-42-8-mfcd00011104-99-1-250-g/5000414480" target="_blank" rel="noreferrer">Fisher listing</a> · <a href="https://www.fishersci.com/us/en/footer/terms-conditions/sales_terms_and_conditions.html" target="_blank" rel="noreferrer">Sales terms</a></p>
+            {project.mgoProcessSupplierPriceReferences.find(reference => reference.id === mgoSupplierCataloguePriceReferenceId && reference.projectId === project.id)
+              ? <p>This minimal attributed supplier observation is saved in the current project. It is not validated for either route.</p>
+              : <button type="button" onClick={() => void saveSupplierCataloguePriceReference()} disabled={pending || busy}>Save supplier catalogue observation in this project</button>}
+            {project.mgoProcessSupplierPriceReferenceIssues.map((issue, issueIndex) => <p className="project-warning" role="alert" key={issueIndex}>A saved supplier observation is unavailable because its current-project source record did not validate. Original bytes remain unchanged. <code>{String(issue.reason ?? 'Validation issue')}</code></p>)}
+            {[0, 1].map(index => {
+              const caseIndex = index as 0 | 1;
+              const reference = project.mgoProcessSupplierPriceReferences.find(item => item.id === mgoSupplierCataloguePriceReferenceId && item.projectId === project.id);
+              const use = materialPackUses[caseIndex];
+              const enteredMaterials = (['low', 'base', 'high'] as const).some(variant => routeCostCases[caseIndex].costs['input-materials'][variant].status === 'user-assumption');
+              const setApplicability = (field: 'productApplicability' | 'priceDateApplicability' | 'locationApplicability', status: string) => updateMaterialPackUse(caseIndex, current => {
+                const value = field === 'priceDateApplicability' ? routeCostDate : field === 'locationApplicability' ? routeCostLocation.trim() : '';
+                const prior = current[field];
+                return { ...current, [field]: status === 'user-assumption'
+                  ? { status: 'user-assumption', value: prior.status === 'user-assumption' ? prior.value : value, rationale: prior.status === 'user-assumption' ? prior.rationale : '' }
+                  : { status: 'unknown', rationale: prior.rationale } };
+              });
+              return <section key={caseIndex} aria-label={`Case ${caseIndex === 0 ? 'A' : 'B'} supplier pack assumption`}>
+                <h4>Case {caseIndex === 0 ? 'A' : 'B'} · hypothetical pack use</h4>
+                {!use ? <button type="button" onClick={() => reference && setMaterialPackUses(previous => caseIndex === 0
+                  ? [makeMaterialPackUse(reference), previous[1]] : [previous[0], makeMaterialPackUse(reference)])}
+                  disabled={pending || busy || !reference || enteredMaterials}>Use the saved listing in this case</button>
+                  : <button type="button" onClick={() => setMaterialPackUses(previous => caseIndex === 0 ? [null, previous[1]] : [previous[0], null])} disabled={pending || busy}>Remove listing use from this case</button>}
+                {enteredMaterials && <p className="project-warning">This case has input-material cost assumptions. Clear those amounts before using the separate pack estimate; the UI does not overwrite them.</p>}
+                {use && <>
+                  <label htmlFor={`mgo-supplier-product-status-${caseIndex}`}>Assume this listing applies to the hypothetical purchased input?</label>
+                  <select id={`mgo-supplier-product-status-${caseIndex}`} value={use.productApplicability.status} onChange={event => setApplicability('productApplicability', event.currentTarget.value)}>
+                    <option value="unknown">Unknown / withhold outlay</option><option value="user-assumption">User assumption</option>
+                  </select>
+                  {use.productApplicability.status === 'user-assumption' && <>
+                    <label htmlFor={`mgo-supplier-product-value-${caseIndex}`}>Declared intended input/product context</label>
+                    <input id={`mgo-supplier-product-value-${caseIndex}`} value={use.productApplicability.value} onChange={event => { const value = event.currentTarget.value; updateMaterialPackUse(caseIndex, current => ({ ...current,
+                      productApplicability: current.productApplicability.status === 'user-assumption'
+                        ? { ...current.productApplicability, value } : { status: 'user-assumption', value, rationale: '' } })); }} />
+                    <label htmlFor={`mgo-supplier-product-rationale-${caseIndex}`}>Applicability rationale, including unresolved grade</label>
+                    <input id={`mgo-supplier-product-rationale-${caseIndex}`} value={use.productApplicability.rationale} onChange={event => { const rationale = event.currentTarget.value; updateMaterialPackUse(caseIndex, current => ({ ...current,
+                      productApplicability: current.productApplicability.status === 'user-assumption'
+                        ? { ...current.productApplicability, rationale } : { status: 'user-assumption', value: '', rationale } })); }} />
+                  </>}
+                  {(['priceDateApplicability', 'locationApplicability'] as const).map(field => {
+                    const declaration = use[field], isDate = field === 'priceDateApplicability';
+                    const statusId = `mgo-supplier-${field}-status-${caseIndex}`, rationaleId = `mgo-supplier-${field}-rationale-${caseIndex}`;
+                    const shownValue = isDate ? routeCostDate : routeCostLocation.trim();
+                    return <div key={field}>
+                      <label htmlFor={statusId}>Assume the listed price applies to the {isDate ? `declared comparison date (${routeCostDate || 'unknown'})` : `declared comparison location (${routeCostLocation.trim() || 'unknown'})`}?</label>
+                      <select id={statusId} value={declaration.status} onChange={event => setApplicability(field, event.currentTarget.value)}>
+                        <option value="unknown">Unknown / withhold outlay</option><option value="user-assumption">User assumption</option>
+                      </select>
+                      {declaration.status === 'user-assumption' && <>
+                        <p>Bound value: {String(declaration.value)}{declaration.value !== shownValue ? ' · context changed; update this declaration before saving' : ''}</p>
+                        <label htmlFor={rationaleId}>Applicability rationale</label>
+                        <input id={rationaleId} value={declaration.rationale} onChange={event => { const rationale = event.currentTarget.value; updateMaterialPackUse(caseIndex, current => ({ ...current,
+                          [field]: current[field].status === 'user-assumption' ? { ...current[field], rationale } : current[field] })); }} />
+                      </>}
+                    </div>;
+                  })}
+                  <fieldset><legend>Whole 250 g pack counts for this case</legend>
+                    <p>Enter positive integer pack counts for low, base, and high assumptions in order. Pack count is not derived from a route batch or reported recovery.</p>
+                    {(['low', 'base', 'high'] as const).map(variant => {
+                      const declaration = use.assumedPackCounts[variant];
+                      return <div key={variant}>
+                        <label htmlFor={`mgo-supplier-packs-${caseIndex}-${variant}`}>{variant} assumed pack count</label>
+                        <input id={`mgo-supplier-packs-${caseIndex}-${variant}`} inputMode="numeric" value={declaration.status === 'user-assumption' ? declaration.count : ''}
+                          onChange={event => { const count = event.currentTarget.value; updateMaterialPackUse(caseIndex, current => ({ ...current, assumedPackCounts: {
+                            ...current.assumedPackCounts, [variant]: count.trim() ? { status: 'user-assumption', count, rationale: current.assumedPackCounts[variant].rationale } : { status: 'unknown', rationale: current.assumedPackCounts[variant].rationale },
+                          } })); }} placeholder="Unknown / not entered" />
+                        <label htmlFor={`mgo-supplier-packs-note-${caseIndex}-${variant}`}>Pack-count rationale</label>
+                        <input id={`mgo-supplier-packs-note-${caseIndex}-${variant}`} value={declaration.rationale} onChange={event => { const rationale = event.currentTarget.value; updateMaterialPackUse(caseIndex, current => ({ ...current,
+                          assumedPackCounts: { ...current.assumedPackCounts, [variant]: current.assumedPackCounts[variant].status === 'user-assumption'
+                            ? { ...current.assumedPackCounts[variant], rationale } : { status: 'unknown', rationale } } })); }} />
+                      </div>;
+                    })}
+                  </fieldset>
+                </>}
+              </section>;
+            })}
+          </fieldset>
           <button type="button" onClick={() => void saveRouteCostComparison()}>Save route-bound comparison</button>
         </>}
       </fieldset>
@@ -643,6 +745,8 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
           {Array.isArray(summary.cases) && summary.cases.map((rawCase, caseIndex) => { const item = row(rawCase), variants = row(item.variants);
             const benchmark = Array.isArray(summary.sourceEnergyEstimates) ? summary.sourceEnergyEstimates.map(row).find(candidate => candidate.caseId === item.id) : undefined;
             const benchmarkVariants = benchmark ? row(benchmark.variants) : {};
+            const supplierPacks = Array.isArray(summary.sourcePackOutlays) ? summary.sourcePackOutlays.map(row).find(candidate => candidate.caseId === item.id) : undefined;
+            const supplierPackVariants = supplierPacks ? row(supplierPacks.variants) : {};
             return <section key={caseIndex} aria-label={`Case ${caseIndex === 0 ? 'A' : 'B'} assumption coverage`}>
             <h4>{String(item.label ?? `Case ${caseIndex === 0 ? 'A' : 'B'}`)} · entered assumptions</h4>
             {(['low', 'base', 'high'] as const).map(variant => { const amount = row(variants[variant]), covered = Array.isArray(amount.coveredCategories) ? amount.coveredCategories : [], missing = Array.isArray(amount.missingCategories) ? amount.missingCategories : [];
@@ -650,6 +754,10 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
             {benchmark && <div aria-label={`Case ${caseIndex === 0 ? 'A' : 'B'} conditional EIA energy amounts`}><h5>Conditional EIA energy amount only</h5>
               {(['low', 'base', 'high'] as const).map(variant => { const estimate = row(benchmarkVariants[variant]);
                 return <p key={variant}>{variant}: {estimate.status === 'assumption-derived' ? `${String(estimate.amount)} ${String(estimate.currency)} from ${String(estimate.assumedKwh)} user-assumed kWh` : `not calculated: ${String(estimate.reason ?? 'source/context/input incomplete')}`}. This is not a manufacturing total or measured utility expense.</p>; })}
+            </div>}
+            {supplierPacks && <div aria-label={`Case ${caseIndex === 0 ? 'A' : 'B'} hypothetical supplier pack outlays`}><h5>Hypothetical procurement only · assumed listed packs</h5>
+              {(['low', 'base', 'high'] as const).map(variant => { const estimate = row(supplierPackVariants[variant]);
+                return <p key={variant}>{variant}: {estimate.status === 'assumption-derived' ? `${String(estimate.amount)} ${String(estimate.currency)} for ${String(estimate.assumedPacks)} user-assumed 250 g packs` : `withheld: ${String(estimate.reason ?? 'source/context/input incomplete')}`}. This is separate from cost-category sums and is not an actual route cost.</p>; })}
             </div>}
           </section>; })}
           {comparisonRows.map((item, rowIndex) => <p key={rowIndex}>{String(item.variant)}: {String(item.status)}{item.differenceBMinusA === null ? ` · ${String(item.reason ?? 'No comparison')}` : ` · difference B−A ${String(item.differenceBMinusA)} ${String(comparison.currency)} on ${String(item.basis)}`}</p>)}

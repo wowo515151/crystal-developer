@@ -6,6 +6,23 @@ Prices, financial results, currencies, price date, physical/formula basis and
 source or user-assumption labels remain explicit. No locale currency, current
 supplier quote, price, free owned inventory or favorable missing value is inferred.
 
+The MGO comparison can retain a separately attributed Fisher Scientific U.S.
+magnesium-hydroxide catalogue observation: one listed 250 g pack at 163.20 USD
+each, observed 2026-12-14. Its title and description make different purity
+claims (99.1% and 99%(KT)); the purity basis, feed suitability, effective price
+date, availability, delivery, taxes, and uncertainty remain unknown. This is a
+mutable public listing, not a quote, purchase, industrial rate, or actual
+manufacturing cost. An optional case use requires explicit user declarations
+of product, date, and location applicability and positive integer whole-pack
+counts for low/base/high. Existing `FinancialArithmetic` multiplies the fixed
+USD-per-pack fact by the entered count and displays the hypothetical pack
+outlay separately. It is never merged into material-category assumptions,
+route-cost differences, stored totals, cost per accepted kilogram, or financial
+ranking; a simultaneous material-category entry is rejected to avoid double
+counting. No route compatibility or feed requirement is inferred from the
+catalogue item. Its saved record keeps only minimal attributed facts and source
+links; no blanket data-reuse license is claimed.
+
 `FinancialArithmetic` receives the pinned Decimal.js constructor from the trusted
 host and clones an isolated80-significant-digit, half-even context. Its inputs
 and outputs are decimal strings. It uses no Number conversion for prices or
