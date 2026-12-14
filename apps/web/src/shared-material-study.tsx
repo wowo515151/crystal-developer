@@ -117,6 +117,14 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
     } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
     finally { setPending(false); }
   };
+  const saveMgoPhaseFormObservation = async (renderedProjectId: string, renderedProjectRevision: number, routeBindingSHA256: string) => {
+    setPending(true); setError(''); setMessage('');
+    try {
+      const result = await session.saveMgoPhaseFormObservation(renderedProjectId, renderedProjectRevision, routeBindingSHA256);
+      setMessage(`${result.created ? 'Documentary phase/form observation saved' : 'Existing phase/form observation confirmed'} in project revision ${result.revision} (${result.durability}). Physical specimen and computed-structure joins remain not admitted.`);
+    } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
+    finally { setPending(false); }
+  };
   const saveReferenceLink = async () => {
     if (!linkStudy || !linkWorksheet) return;
     setPending(true); setError(''); setMessage('');
@@ -228,9 +236,24 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
         <button type="button" onClick={() => void saveMgoRoute()}>Save route and cost assumptions</button>
       </fieldset>
       {project.mgoProcessCostIssues.map((issue, index) => <p className="project-warning" role="alert" key={index}>Stored route/cost evidence needs review. <code>{String(issue.reason ?? 'Validation issue')}</code></p>)}
-      {project.mgoProcessRouteReferences.map((reference, index) => <details key={`${String(reference.bindingSHA256)}-${index}`} data-testid="saved-mgo-route-reference">
-        <summary>MgO route reference · source-bound record</summary><pre>{pretty(reference)}</pre>
-      </details>)}
+      {project.mgoProcessPhaseFormIssues.map((issue, index) => <p className="project-warning" role="alert" key={index}>Saved phase/form observation is not presented because validation failed. Its original bytes remain unchanged. <code>{String(issue.reason ?? 'Validation issue')}</code></p>)}
+      {project.mgoProcessRouteReferences.map((reference, index) => {
+        const phaseFormObservation = project.mgoProcessPhaseFormObservations.find(value => row(value.route).id === reference.id
+          && row(value.route).bindingSHA256 === reference.bindingSHA256);
+        const routeDigest = typeof reference.bindingSHA256 === 'string' ? reference.bindingSHA256 : '';
+        return <details key={`${String(reference.bindingSHA256)}-${index}`} data-testid="saved-mgo-route-reference">
+          <summary>MgO route reference · source-bound record</summary><pre>{pretty(reference)}</pre>
+          {phaseFormObservation ? <section aria-label="Saved documentary MgO phase and form observation" data-testid="saved-mgo-phase-form-observation">
+            <h4>Documentary MgO-T / MgO-873 phase and form observation</h4>
+            <p>Source-series XRD reports periclase-only MgO-T samples at 673 K and above, including MgO-873. The paper describes MgO grains/representative powder. This is not a specimen join to the computed MgO structure.</p>
+            <p>9.9 nm is the reported XRD crystallite dimension, not particle size. The 0.16–0.40 mm range is for the Mg(OH)₂ intermediate before calcination, not the final MgO cut.</p>
+            <p>Final particle-size distribution, accepted cut/grade, recovered mass, and physical or computed-structure identity remain unknown.</p>
+            <pre>{pretty(phaseFormObservation)}</pre>
+          </section> : <button type="button" onClick={() => void saveMgoPhaseFormObservation(project.id, project.revision, routeDigest)} disabled={pending || busy || !routeDigest}>
+            Add source-bound phase/form observation for this saved Batch II route
+          </button>}
+        </details>;
+      })}
       {project.mgoProcessCostWorksheets.map((worksheet, index) => {
         const worksheetReadback = project.mgoProcessCostSubtotalSummaries.find(item => item.worksheetId === worksheet.id);
         const summary = worksheetReadback ? row(worksheetReadback.summary) as unknown as ReturnType<typeof summarizeMgoCostWorksheet> : summarizeMgoCostWorksheet(worksheet);

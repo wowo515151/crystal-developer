@@ -16,7 +16,7 @@ import { hostMethods, limits as automationLimits } from './automation-profile.mj
 import { tutorialStudy, tutorialStructure } from '../../web/src/tutorial.ts';
 import type { R1Workbench, R1WorkbenchOptions } from './r1-workbench.ts';
 import type { SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
-import type { MgoCostWorksheetInput } from '../../../packages/data/src/mgo-process-reference.ts';
+import { assertMgoPhaseFormCallerContext, type MgoCostWorksheetInput } from '../../../packages/data/src/mgo-process-reference.ts';
 import type { R1NativeRun, R1View } from './r1-native.ts';
 import type { ProjectRun, ProjectState } from '../../../packages/projects/src/store.ts';
 import type { R1Imports } from './r1-imports.ts';
@@ -51,6 +51,7 @@ export interface WorkbenchSnapshot {
     readonly sourceHash: string; readonly inputHash: string; readonly packs: readonly { readonly id: string; readonly version: string; readonly manifestSHA256: string }[];
     readonly sharedMaterialStudies: readonly JsonRecord[]; readonly sharedMaterialStudyIssues: readonly JsonRecord[];
     readonly mgoProcessRouteReferences: readonly JsonRecord[]; readonly mgoProcessCostWorksheets: readonly JsonRecord[]; readonly mgoProcessCostWorksheetForms: readonly JsonRecord[]; readonly mgoProcessCostSubtotalSummaries: readonly JsonRecord[]; readonly mgoProcessScenarioSummaries: readonly JsonRecord[]; readonly mgoProcessCostIssues: readonly JsonRecord[];
+    readonly mgoProcessPhaseFormObservations: readonly JsonRecord[]; readonly mgoProcessPhaseFormIssues: readonly JsonRecord[];
     readonly studyProcessReferenceLinks: readonly JsonRecord[]; readonly studyProcessReferenceLinkIssues: readonly JsonRecord[];
     readonly transportSourceObservations: readonly JsonRecord[]; readonly transportSourceObservationIssues: readonly JsonRecord[];
     readonly externalStructureReferences: readonly JsonRecord[]; readonly externalStructureReferenceIssues: readonly JsonRecord[] };
@@ -272,6 +273,8 @@ export class WorkbenchSession {
       mgoProcessCostSubtotalSummaries: this.#r1?.mgoProcessReadback.subtotalSummaries ?? [],
       mgoProcessScenarioSummaries: this.#r1?.mgoProcessReadback.scenarioSummaries ?? [],
       mgoProcessCostIssues: this.#r1?.mgoProcessReadback.issues ?? [],
+      mgoProcessPhaseFormObservations: this.#r1?.mgoProcessReadback.phaseFormObservations ?? [],
+      mgoProcessPhaseFormIssues: this.#r1?.mgoProcessReadback.phaseFormIssues ?? [],
       studyProcessReferenceLinks: this.#r1?.studyProcessLinkReadback.links ?? [],
       studyProcessReferenceLinkIssues: this.#r1?.studyProcessLinkReadback.issues ?? [],
       transportSourceObservations: this.#r1?.transportSourceObservationReadback.observations ?? [],
@@ -335,6 +338,19 @@ export class WorkbenchSession {
       this.#syncProject();
       const revision = saved.state.project.revisions.at(-1)!;
       return { route: saved.route, worksheet: saved.worksheet, projectId: saved.state.project.id, revision: saved.state.project.revision,
+        revisionHash: revision.hash, durability: saved.state.durability, created: saved.created };
+    })());
+  }
+  saveMgoPhaseFormObservation(renderedProjectId: string, renderedProjectRevision: number, routeBindingSHA256: string): Promise<{ observation: JsonRecord; projectId: string; revision: number; revisionHash: string; durability: 'memory' | 'indexeddb'; created: boolean }> {
+    if (this.#disposed || !this.#r1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+    if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before saving phase/form documentation.');
+    const activeProject = this.#r1.state.project;
+    assertMgoPhaseFormCallerContext(renderedProjectId, renderedProjectRevision, activeProject.id, activeProject.revision);
+    return this.#track((async () => {
+      const saved = await this.#r1!.saveMgoPhaseFormObservation(renderedProjectId, renderedProjectRevision, routeBindingSHA256);
+      this.#syncProject();
+      const revision = saved.state.project.revisions.at(-1)!;
+      return { observation: saved.observation, projectId: saved.state.project.id, revision: saved.state.project.revision,
         revisionHash: revision.hash, durability: saved.state.durability, created: saved.created };
     })());
   }

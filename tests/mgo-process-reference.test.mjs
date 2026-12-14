@@ -4,7 +4,9 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { MemoryProjectBackend, ProjectStore } from '../packages/projects/src/store.ts';
 import { WorkbenchProjectSession } from '../apps/headless/src/project-session.ts';
-import { buildMgoCostWorksheet, buildMgoLiteratureRouteReference, createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCostCategories, prepareMgoCostWorksheetAppend, sealMgoLiteratureRouteReference, summarizeMgoCostScenarios, summarizeMgoCostWorksheet, validateMgoCostWorksheet, validateMgoCostWorksheetHistory, verifyMgoLiteratureRouteReference } from '../packages/data/src/mgo-process-reference.ts';
+import { assertMgoPhaseFormCallerContext, buildMgoCostWorksheet, buildMgoLiteratureRouteReference, buildMgoPhaseFormObservation, createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCostCategories, planMgoPhaseFormObservationAppend, prepareMgoCostWorksheetAppend, resolveMgoPhaseFormObservations, sealMgoLiteratureRouteReference, summarizeMgoCostScenarios, summarizeMgoCostWorksheet, validateMgoCostWorksheet, validateMgoCostWorksheetHistory, verifyMgoLiteratureRouteReference, verifyMgoPhaseFormObservation } from '../packages/data/src/mgo-process-reference.ts';
+import { canonicalPackJson } from '../packages/data/src/pack.ts';
+import { buildStudyProcessReferenceLink } from '../packages/data/src/study-process-reference-link.ts';
 
 const hashText = async value => createHash('sha256').update(value, 'utf8').digest('hex');
 const blankAssumptions = Object.fromEntries(mgoCostCategories.map(category => [category, null]));
@@ -55,6 +57,139 @@ test('route reference is source-bound and does not join computed structure to a 
   const changed = structuredClone(route);
   changed.identity.phaseEvidence = 'same specimen as JVASP-116';
   assert.equal(await verifyMgoLiteratureRouteReference(changed, hashText), false);
+});
+
+test('phase/form observation is fixed to bounded Batch II source facts and refuses tampered facts', async () => {
+  const route = await sealMgoLiteratureRouteReference(hashText);
+  const observation = await buildMgoPhaseFormObservation('project:mgo-reference-test', route, hashText);
+  assert.equal(await verifyMgoPhaseFormObservation(observation, hashText), true);
+  assert.equal(observation.route.id, route.id);
+  assert.equal(observation.route.bindingSHA256, route.bindingSHA256);
+  assert.equal(observation.observation.phase.label, 'periclase');
+  assert.equal(observation.observation.phase.method, 'XRD');
+  assert.match(observation.observation.phase.reportedScope, /673 K and above, including MgO-873/);
+  assert.equal(observation.observation.size.crystalliteDimension, '9.9');
+  assert.match(observation.observation.size.crystalliteMethod, /not particle size/);
+  assert.equal(observation.observation.size.precursorHydroxideGrainRange, '0.16-0.40');
+  assert.match(observation.observation.size.precursorSizeScope, /not final MgO particle size/);
+  assert.equal(observation.observation.admission.computedStructureJoin, 'not-admitted');
+  assert.ok(observation.observation.unknowns.includes('final MgO particle-size distribution'));
+  observation.observation.form.description = 'caller-mutated value';
+  const freshObservation = await buildMgoPhaseFormObservation('project:mgo-reference-test', route, hashText);
+  assert.match(freshObservation.observation.form.description, /final accepted cut and grade unknown/);
+  assert.equal(await verifyMgoPhaseFormObservation(freshObservation, hashText), true, 'caller mutation cannot alter the fixed source template');
+  const tampered = structuredClone(freshObservation);
+  tampered.observation.phase.reportedScope = 'same physical specimen as JVASP-116';
+  const { bindingSHA256, ...body } = tampered;
+  tampered.bindingSHA256 = await hashText(canonicalPackJson(body));
+  assert.equal(await verifyMgoPhaseFormObservation(tampered, hashText), false, 'a freshly resealed invented claim is rejected by the fixed source contract');
+});
+
+test('phase/form resolver rejects re-sealed wrong-route, cross-project and duplicate records', async () => {
+  const route = await sealMgoLiteratureRouteReference(hashText);
+  const valid = await buildMgoPhaseFormObservation('project:mgo-reference-test', route, hashText);
+  const wrongRoute = structuredClone(valid);
+  wrongRoute.route.bindingSHA256 = '0'.repeat(64);
+  wrongRoute.id = `mgo-phase-form-literature-observation:${wrongRoute.route.bindingSHA256}`;
+  const { bindingSHA256: _oldWrongHash, ...wrongRouteBody } = wrongRoute;
+  wrongRoute.bindingSHA256 = await hashText(canonicalPackJson(wrongRouteBody));
+  assert.equal(await verifyMgoPhaseFormObservation(wrongRoute, hashText), true);
+  const wrongRouteResult = await resolveMgoPhaseFormObservations([wrongRoute], 'project:mgo-reference-test', [route], hashText);
+  assert.equal(wrongRouteResult.observations.length, 0);
+  assert.match(wrongRouteResult.issues[0].reason, /route is missing/);
+  const crossProject = await buildMgoPhaseFormObservation('project:other', route, hashText);
+  const crossResult = await resolveMgoPhaseFormObservations([crossProject], 'project:mgo-reference-test', [route], hashText);
+  assert.equal(crossResult.observations.length, 0);
+  assert.match(crossResult.issues[0].reason, /another project/);
+  const duplicate = await resolveMgoPhaseFormObservations([valid, valid], 'project:mgo-reference-test', [route], hashText);
+  assert.equal(duplicate.observations.length, 0);
+  assert.equal(duplicate.issues.length, 2);
+});
+
+test('production caller-context guard rejects stale project and revision before append while allowing current selection', async () => {
+  const route = await sealMgoLiteratureRouteReference(hashText);
+  const sameRouteInA = structuredClone(route), sameRouteInB = structuredClone(route);
+  assert.equal(sameRouteInA.bindingSHA256, sameRouteInB.bindingSHA256, 'both projects can carry the same fixed route digest');
+  const untouchedSavedBytes = JSON.stringify([sameRouteInB]);
+  assert.throws(() => assertMgoPhaseFormCallerContext('project:A', 4, 'project:B', 4), { code: 'VALIDATION_FAILED' },
+    'an A-rendered callback is rejected against B even when the route digest is identical');
+  assert.equal(JSON.stringify([sameRouteInB]), untouchedSavedBytes, 'rejection leaves the active project route bytes untouched');
+  assert.throws(() => assertMgoPhaseFormCallerContext('project:A', 4, 'project:A', 5), { code: 'VALIDATION_FAILED' },
+    'an older revision from the same project is rejected');
+  assert.throws(() => assertMgoPhaseFormCallerContext('project:A', '4', 'project:A', 4), { code: 'VALIDATION_FAILED' },
+    'non-numeric revision context is rejected');
+  assert.doesNotThrow(() => assertMgoPhaseFormCallerContext('project:B', 4, 'project:B', 4), 'current project and revision are accepted');
+});
+
+test('phase/form observation append preserves legacy bytes, enforces CAS, reopens and is idempotent', async () => {
+  const hash = async value => hashText(value);
+  const backend = new MemoryProjectBackend();
+  const store = new ProjectStore(backend, { hash, timestamp: () => '2026-12-14T01:00:00.000Z', contracts: {
+    validateSourceSnapshot: () => true, validateInputSnapshot: () => true,
+  } });
+  const sourceText = 'export default async function main() {}';
+  const inputText = '{}';
+  const initial = { source: { documentId: 'document:reference', revision: 1, source: sourceText, hash: await hash(sourceText) },
+    input: { schemaId: 'input', schemaVersion: 1, schemaHash: await hash('input-schema'), inputs: {}, hash: await hash(inputText) },
+    packs: [], priceOverrides: {}, authoredRecords: [], preferences: {} };
+  const project = await WorkbenchProjectSession.open(store, 'project:mgo-phase-form-test', 'MgO phase/form test', initial);
+  const route = await sealMgoLiteratureRouteReference(hashText);
+  const legacyStudy = { kind: 'shared-material-study', bindingSHA256: '1'.repeat(64),
+    pack: { id: 'fixture:registered-real-pack', version: 'v1', manifestSHA256: '3'.repeat(64) },
+    material: { formulaLabel: 'MgO', phaseId: 'phase:mgo-fixture', structureId: 'structure:mgo-fixture', structureSHA256: '4'.repeat(64) } };
+  const worksheet = buildMgoCostWorksheet(emptyInput, 1, 'legacy worksheet remains unchanged');
+  const legacyLink = await buildStudyProcessReferenceLink('project:mgo-phase-form-test', legacyStudy, route, worksheet, hashText);
+  const legacy = [route, legacyStudy, legacyLink, worksheet];
+  await project.appendAuthoredRecords(1, legacy);
+  const legacyBytes = legacy.map(value => JSON.stringify(value));
+  const plannedAtRevision2 = await planMgoPhaseFormObservationAppend(project.document.authoredRecords, project.state.project.id, route, hashText);
+  assert.equal(plannedAtRevision2.created, true);
+  await project.appendAuthoredRecords(2, [{ kind: 'unrelated-concurrent-record', marker: 'advances CAS revision' }]);
+  await assert.rejects(project.appendAuthoredRecords(2, [plannedAtRevision2.record]), { code: 'REVISION_CONFLICT' });
+  assert.deepEqual(project.document.authoredRecords.slice(0, legacy.length).map(value => JSON.stringify(value)), legacyBytes);
+
+  const plan = await planMgoPhaseFormObservationAppend(project.document.authoredRecords, project.state.project.id, route, hashText);
+  assert.equal(plan.created, true);
+  const saved = await project.appendAuthoredRecords(project.state.project.revision, [plan.record]);
+  assert.equal(saved.state.project.revision, 4);
+  assert.deepEqual(project.document.authoredRecords.slice(0, legacy.length).map(value => JSON.stringify(value)), legacyBytes);
+  const reopened = await store.open('project:mgo-phase-form-test');
+  const records = reopened.project.revisions.at(-1).document.authoredRecords;
+  assert.deepEqual(records.slice(0, legacy.length).map(value => JSON.stringify(value)), legacyBytes);
+  const resolved = await resolveMgoPhaseFormObservations(records, reopened.project.id, [route], hashText);
+  assert.equal(resolved.observations.length, 1);
+  assert.equal(resolved.issues.length, 0);
+  const duplicatePlan = await planMgoPhaseFormObservationAppend(records, reopened.project.id, route, hashText);
+  assert.equal(duplicatePlan.created, false);
+  assert.equal(JSON.stringify(duplicatePlan.record), JSON.stringify(resolved.observations[0]));
+  const beforeConfirm = records.length;
+  const confirmation = await project.appendAuthoredRecords(reopened.project.revision, []);
+  assert.equal(confirmation.state.project.revisions.at(-1).document.authoredRecords.length, beforeConfirm);
+});
+
+test('R1 and UI candidate bind an explicit observation action to validated route readback', async () => {
+  const [r1, session, panel] = await Promise.all([
+    readFile(new URL('../apps/headless/src/r1-workbench.ts', import.meta.url), 'utf8'),
+    readFile(new URL('../apps/headless/src/workbench-session.ts', import.meta.url), 'utf8'),
+    readFile(new URL('../apps/web/src/shared-material-study.tsx', import.meta.url), 'utf8'),
+  ]);
+  assert.match(r1, /planMgoPhaseFormObservationAppend/);
+  assert.match(r1, /refreshMgoProcessReadback/);
+  assert.match(r1, /resolveMgoPhaseFormObservations/);
+  assert.match(r1, /async saveMgoPhaseFormObservation\(renderedProjectId: string, renderedProjectRevision: number, routeBindingSHA256: string\)/);
+  assert.match(session, /saveMgoPhaseFormObservation\(renderedProjectId: string, renderedProjectRevision: number, routeBindingSHA256: string\)/);
+  assert.match(session, /assertMgoPhaseFormCallerContext\(renderedProjectId, renderedProjectRevision, activeProject\.id, activeProject\.revision\)/);
+  assert.match(session, /this\.#r1!\.saveMgoPhaseFormObservation\(renderedProjectId, renderedProjectRevision, routeBindingSHA256\)/,
+    'the session forwards the rendered context unchanged to R1');
+  assert.match(panel, /saveMgoPhaseFormObservation\(project\.id, project\.revision, routeDigest\)/);
+  assert.match(panel, /session\.saveMgoPhaseFormObservation\(renderedProjectId, renderedProjectRevision, routeBindingSHA256\)/);
+  assert.match(panel, /const routeDigest = typeof reference\.bindingSHA256 === 'string'/);
+  assert.match(panel, /mgoProcessPhaseFormObservations/);
+  assert.match(panel, /particle-size distribution/);
+  const method = r1.slice(r1.indexOf('async saveMgoPhaseFormObservation('), r1.indexOf('\n  validateInputs('));
+  assert.ok(method.indexOf('assertMgoPhaseFormCallerContext(renderedProjectId, renderedProjectRevision, before.id, before.revision)')
+    < method.indexOf('await verifyMgoLiteratureRouteReference'), 'R1 checks rendered context before awaiting route validation');
+  assert.ok(method.lastIndexOf('assertMgoPhaseFormCallerContext') < method.indexOf('appendAuthoredRecords'), 'R1 rechecks context immediately before CAS append');
 });
 
 test('missing process and cost inputs abstain and remain non-rankable', () => {

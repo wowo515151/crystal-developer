@@ -46,6 +46,8 @@ curves are not a TE device output. The saved MgO worksheet records explicit
 user assumptions and conditional cases; it does not provide measured accepted
 output, grade, product form, full manufacturing cost or financial rankability.
 
+The saved Batch II fraction-II route can carry a separate, attributed phase/form observation: the cited synthesis paper reports periclase-only XRD for MgO-T at 673 K and above, including MgO-873, and describes MgO grains and representative powder. This is source-series evidence, not an identity join to the computed JVASP-116 structure or a specific physical specimen. The reported 9.9 nm value is an XRD crystallite dimension; 0.16–0.40 mm refers to the Mg(OH)₂ precursor, not final MgO particle size. Final particle-size distribution, accepted cut/grade, recovered/accepted mass, density/porosity specification and exact specimen remain unknown, so this observation supplies neither measured yield nor empirical full cost. Native R1 persistence, TypeScript, React/browser behavior and scientific qualification remain open.
+
 Use established, rights-reviewed FOSS scientific libraries or solvers only
 where a bounded method requires them. Review exact version, provenance, license,
 browser fit, resource use and independent-reference agreement. No package

@@ -12,7 +12,7 @@ import * as validators from '../../../packages/contracts/generated/validators.mj
 import { limits as automationLimits } from './automation-profile.mjs';
 import { assertProjectImportCompatible } from './project-import-compat.ts';
 import { bindSharedMaterialStudy, findReusableSharedMaterialStudy, resolveSharedMaterialStudyStructure, sealSharedMaterialStudy, verifySharedMaterialStudyRecord, type SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
-import { initializeMgoCostWorksheetForm, mgoRouteReferenceId, prepareMgoCostWorksheetAppend, sealMgoLiteratureRouteReference, summarizeMgoCostScenarios, summarizeMgoCostWorksheet, validateMgoCostWorksheetHistory, verifyMgoLiteratureRouteReference, type MgoCostWorksheetInput } from '../../../packages/data/src/mgo-process-reference.ts';
+import { assertMgoPhaseFormCallerContext, initializeMgoCostWorksheetForm, mgoRouteReferenceId, planMgoPhaseFormObservationAppend, prepareMgoCostWorksheetAppend, resolveMgoPhaseFormObservations, sealMgoLiteratureRouteReference, summarizeMgoCostScenarios, summarizeMgoCostWorksheet, validateMgoCostWorksheetHistory, verifyMgoLiteratureRouteReference, type MgoCostWorksheetInput } from '../../../packages/data/src/mgo-process-reference.ts';
 import { canonicalPackJson } from '../../../packages/data/src/pack.ts';
 import { catalogueSnapshot, type NativeCatalogue } from '../../../packages/data/src/catalogue.ts';
 import { planTransportSourceObservationAppend, resolveTransportSourceObservationReferences } from '../../../packages/data/src/transport-source-observation.ts';
@@ -40,7 +40,7 @@ export class R1Workbench {
   #backend: ProjectBackend; #authorized = new Map<string, { summary: ArtifactSummary; source: SourceSnapshot }>();
   #sharedStudyCatalogue?: NativeCatalogue;
   #sharedStudyReadback: { readonly records: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } = { records: [], issues: [] };
-  #mgoProcessReadback: { readonly routes: readonly JsonRecord[]; readonly worksheets: readonly JsonRecord[]; readonly worksheetForms: readonly JsonRecord[]; readonly subtotalSummaries: readonly JsonRecord[]; readonly scenarioSummaries: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } = { routes: [], worksheets: [], worksheetForms: [], subtotalSummaries: [], scenarioSummaries: [], issues: [] };
+  #mgoProcessReadback: { readonly routes: readonly JsonRecord[]; readonly worksheets: readonly JsonRecord[]; readonly worksheetForms: readonly JsonRecord[]; readonly subtotalSummaries: readonly JsonRecord[]; readonly scenarioSummaries: readonly JsonRecord[]; readonly phaseFormObservations: readonly JsonRecord[]; readonly phaseFormIssues: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } = { routes: [], worksheets: [], worksheetForms: [], subtotalSummaries: [], scenarioSummaries: [], phaseFormObservations: [], phaseFormIssues: [], issues: [] };
   #studyProcessLinkReadback: { readonly links: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } = { links: [], issues: [] };
   #transportSourceObservationReadback: { readonly observations: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } = { observations: [], issues: [] };
   #externalStructureReadback: { readonly references: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } = { references: [], issues: [] };
@@ -166,6 +166,7 @@ export class R1Workbench {
     return { record: same ?? savedRecord, state: appended.state, created: !same };
   }
   async refreshMgoProcessReadback(): Promise<void> {
+    const refreshProjectId = this.state.project.id, refreshRevision = this.state.project.revision;
     const authored = this.project.document.authoredRecords;
     const routeCandidates = authored.filter(value => value.kind === 'literature-process-route-reference' && value.id === mgoRouteReferenceId);
     const money = this.environment.services.createMoney();
@@ -185,8 +186,15 @@ export class R1Workbench {
     const scenarioSummaries = worksheets.filter(worksheet => Object.hasOwn(worksheet, 'scenarioCases')).map(worksheet => ({ worksheetId: worksheet.id,
       summary: summarizeMgoCostScenarios(worksheet, money) as unknown as JsonRecord }));
     const worksheetForms = worksheets.map(worksheet => ({ worksheetId: worksheet.id, form: initializeMgoCostWorksheetForm(worksheet, money) as unknown as JsonRecord }));
+    const phaseForm = await resolveMgoPhaseFormObservations(authored, refreshProjectId, routes, this.environment.services.hashText);
+    if (this.state.project.id !== refreshProjectId || this.state.project.revision !== refreshRevision) {
+      this.#mgoProcessReadback = { routes: [], worksheets: [], worksheetForms: [], subtotalSummaries: [], scenarioSummaries: [],
+        phaseFormObservations: [], phaseFormIssues: [{ kind: 'phase-form-observation', status: 'stale-readback', reason: 'Project revision changed during phase/form readback; saved bytes remain unchanged.' }], issues };
+      return;
+    }
     this.#mgoProcessReadback = { routes: Object.freeze(routes), worksheets: Object.freeze(worksheets), worksheetForms: Object.freeze(worksheetForms),
-      subtotalSummaries: Object.freeze(subtotalSummaries), scenarioSummaries: Object.freeze(scenarioSummaries), issues: Object.freeze(issues) };
+      subtotalSummaries: Object.freeze(subtotalSummaries), scenarioSummaries: Object.freeze(scenarioSummaries),
+      phaseFormObservations: Object.freeze([...phaseForm.observations]), phaseFormIssues: Object.freeze([...phaseForm.issues]), issues: Object.freeze(issues) };
     this.#studyProcessLinkReadback = await resolveStudyProcessReferenceLinks(authored, this.state.project.id,
       this.#sharedStudyReadback.records, routes, worksheets, this.environment.services.hashText);
   }
@@ -303,6 +311,27 @@ export class R1Workbench {
     const appended = await this.project.appendAuthoredRecords(expectedProjectRevision, additions);
     await this.refreshMgoProcessReadback();
     return { route: savedRoute, worksheet, state: appended.state, created: priorRoutes.length === 0 };
+  }
+  async saveMgoPhaseFormObservation(renderedProjectId: string, renderedProjectRevision: number, routeBindingSHA256: string): Promise<{ observation: JsonRecord; state: ProjectState; created: boolean }> {
+    const before = this.state.project;
+    assertMgoPhaseFormCallerContext(renderedProjectId, renderedProjectRevision, before.id, before.revision);
+    if (typeof routeBindingSHA256 !== 'string' || !/^[a-f0-9]{64}$/.test(routeBindingSHA256)) mismatch('Phase/form observation save requires the selected route digest.');
+    const authored = this.project.document.authoredRecords;
+    const candidates = authored.filter(value => value.kind === 'literature-process-route-reference' && value.id === mgoRouteReferenceId);
+    if (candidates.length !== 1 || candidates[0].bindingSHA256 !== routeBindingSHA256
+      || !await verifyMgoLiteratureRouteReference(candidates[0], this.environment.services.hashText)) mismatch('The selected Batch II route is missing, stale or invalid; no observation was saved.');
+    assertMgoPhaseFormCallerContext(renderedProjectId, renderedProjectRevision, this.state.project.id, this.state.project.revision);
+    const route = candidates[0];
+    const planned = await planMgoPhaseFormObservationAppend(authored, renderedProjectId, route, this.environment.services.hashText);
+    const afterHashing = this.state.project;
+    assertMgoPhaseFormCallerContext(renderedProjectId, renderedProjectRevision, afterHashing.id, afterHashing.revision);
+    const currentRoutes = this.project.document.authoredRecords.filter(value => value.kind === 'literature-process-route-reference' && value.id === mgoRouteReferenceId);
+    if (currentRoutes.length !== 1
+      || canonicalPackJson(currentRoutes[0]) !== canonicalPackJson(route)) mismatch('Project revision or saved route changed during observation validation; no observation was appended.');
+    const appended = await this.project.appendAuthoredRecords(renderedProjectRevision, planned.created ? [planned.record] : []);
+    await this.refreshMgoProcessReadback();
+    if (this.#mgoProcessReadback.phaseFormObservations.length !== 1 || this.#mgoProcessReadback.phaseFormIssues.length) mismatch('Saved phase/form observation failed current project readback validation; original bytes remain preserved.');
+    return { observation: this.#mgoProcessReadback.phaseFormObservations[0], state: appended.state, created: planned.created };
   }
   validateInputs(inputs: JsonRecord): void {
     inspectJson(inputs, { maxBytes: 524288, maxDepth: 64, maxNodes: 100000 });

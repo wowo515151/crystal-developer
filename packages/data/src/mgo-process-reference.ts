@@ -3,6 +3,7 @@ import type { FinancialArithmetic } from '../../economics/src/decimal.ts';
 import { canonicalPackJson } from './pack.ts';
 
 export const mgoRouteReferenceId = 'literature-route:mgo:glinski-2022:batch-ii-fraction-ii';
+export const mgoPhaseFormObservationKind = 'mgo-phase-form-literature-observation';
 export const mgoCostCategories = ['input-materials', 'reagents-consumables', 'energy', 'equipment', 'labor', 'utilities-waste', 'quality-control'] as const;
 export type MgoCostCategory = typeof mgoCostCategories[number];
 export interface MgoCostWorksheetInput {
@@ -192,6 +193,106 @@ export async function verifyMgoLiteratureRouteReference(value: unknown, hashText
   if (!/^[a-f0-9]{64}$/.test(bindingSHA256)) return false;
   try { return canonicalPackJson(body) === canonicalPackJson(buildMgoLiteratureRouteReference()) && await hashText(canonicalPackJson(body)) === bindingSHA256; }
   catch { return false; }
+}
+
+const phaseFormObservationFacts = {
+  source: { doi: '10.3390/catal12121595', url: 'https://www.mdpi.com/2073-4344/12/12/1595', version: 'publisher Version of Record, 2022-12-06', license: 'CC BY 4.0', locators: ['Results 2.1.1', 'Results 2.1.2', 'Figure 2', 'Figure 3', 'Table 1', 'Methods 3.1.2', 'Methods 3.3'] },
+  observation: {
+    sourceSeries: 'MgO-T / MgO-873; Batch II fraction II commercial-MgO branch',
+    phase: { label: 'periclase', method: 'XRD', reportedScope: 'MgO-T samples calcined at 673 K and above, including MgO-873; source-series/named-sample evidence only' },
+    form: { reportedLabels: ['MgO grains', 'representative MgO-873 powder'], description: 'source-described grains/powder sample; final accepted cut and grade unknown' },
+    size: { crystalliteDimension: '9.9', crystalliteDimensionUnit: 'nm', crystalliteMethod: 'Table 1 D based on integral width of the strongest XRD line; not particle size', precursorHydroxideGrainRange: '0.16-0.40', precursorHydroxideGrainRangeUnit: 'mm', precursorSizeScope: 'Mg(OH)2 intermediate before calcination; not final MgO particle size' },
+    unknowns: ['exact tested aliquot/route specimen identity', 'final MgO particle-size distribution', 'recovered/accepted MgO mass', 'accepted grade or product cut', 'density/porosity specification', 'identity with the computed JARVIS JVASP-116 record'],
+    admission: { physicalSpecimenJoin: 'not-admitted', computedStructureJoin: 'not-admitted', acceptedYieldOrGrade: 'not-established', costDenominator: 'not-established' },
+  },
+} as const;
+
+function validProjectId(projectId: unknown): projectId is string {
+  return typeof projectId === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(projectId);
+}
+/** Reject an action rendered for another active project/revision before any source validation or append. */
+export function assertMgoPhaseFormCallerContext(callerProjectId: unknown, callerRevision: unknown,
+  activeProjectId: unknown, activeRevision: unknown): void {
+  if (!validProjectId(callerProjectId) || !Number.isSafeInteger(callerRevision) || Number(callerRevision) < 1
+    || !validProjectId(activeProjectId) || !Number.isSafeInteger(activeRevision) || Number(activeRevision) < 1
+    || callerProjectId !== activeProjectId || callerRevision !== activeRevision) {
+    fail('Phase/form action was rendered for a stale or different project revision; no observation was saved.');
+  }
+}
+function exactRecordKeys(value: Record<string, unknown>, expected: readonly string[]): boolean {
+  return Object.keys(value).sort().join(',') === [...expected].sort().join(',');
+}
+function phaseFormObservationBody(projectId: string, route: JsonRecord): JsonRecord {
+  if (!validProjectId(projectId) || route.kind !== 'literature-process-route-reference' || route.id !== mgoRouteReferenceId
+    || typeof route.bindingSHA256 !== 'string' || !/^[a-f0-9]{64}$/.test(route.bindingSHA256)) {
+    fail('A current same-project saved Batch II fraction-II route reference is required.');
+  }
+  const facts = structuredClone(phaseFormObservationFacts);
+  return {
+    kind: mgoPhaseFormObservationKind, version: 1,
+    id: `${mgoPhaseFormObservationKind}:${route.bindingSHA256}`,
+    projectId,
+    label: 'documentary Batch II MgO phase/form observation',
+    route: { id: route.id, bindingSHA256: route.bindingSHA256 },
+    ...facts,
+  };
+}
+
+/** Build an additive documentary observation from an already verified saved route. */
+export async function buildMgoPhaseFormObservation(projectId: string, route: JsonRecord,
+  hashText: (text: string) => Promise<string>): Promise<JsonRecord> {
+  if (!await verifyMgoLiteratureRouteReference(route, hashText)) fail('The saved MgO route failed source-bound validation.');
+  const body = phaseFormObservationBody(projectId, route);
+  return { ...body, bindingSHA256: await hashText(canonicalPackJson(body)) };
+}
+
+export async function verifyMgoPhaseFormObservation(value: unknown, hashText: (text: string) => Promise<string>): Promise<boolean> {
+  if (!record(value) || value.kind !== mgoPhaseFormObservationKind || value.version !== 1 || !validProjectId(value.projectId)
+    || typeof value.bindingSHA256 !== 'string' || !/^[a-f0-9]{64}$/.test(value.bindingSHA256)) return false;
+  const { bindingSHA256, ...body } = value;
+  if (!record(body.route) || !exactRecordKeys(body, ['kind', 'version', 'id', 'projectId', 'label', 'route', 'source', 'observation'])
+    || !exactRecordKeys(body.route, ['id', 'bindingSHA256']) || typeof body.route.id !== 'string'
+    || typeof body.route.bindingSHA256 !== 'string' || !/^[a-f0-9]{64}$/.test(body.route.bindingSHA256)) return false;
+  try {
+    const expected = { ...phaseFormObservationBody(body.projectId as string, { kind: 'literature-process-route-reference', id: body.route.id,
+      bindingSHA256: body.route.bindingSHA256 }), bindingSHA256 };
+    return canonicalPackJson(body) === canonicalPackJson(Object.fromEntries(Object.entries(expected).filter(([key]) => key !== 'bindingSHA256')))
+      && await hashText(canonicalPackJson(body)) === bindingSHA256;
+  } catch { return false; }
+}
+
+export interface MgoPhaseFormObservationReadback { readonly observations: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] }
+
+/** Resolve only within this project's authored records and its already verified route readback. */
+export async function resolveMgoPhaseFormObservations(authoredRecords: readonly JsonRecord[], projectId: string,
+  validRoutes: readonly JsonRecord[], hashText: (text: string) => Promise<string>): Promise<MgoPhaseFormObservationReadback> {
+  const candidates = authoredRecords.map((value, index) => ({ value, index })).filter(entry => entry.value.kind === mgoPhaseFormObservationKind);
+  if (!candidates.length) return { observations: [], issues: [] };
+  if (candidates.length > 1) return { observations: [], issues: candidates.slice(0, 100).map(({ value, index }) => ({ status: 'invalid', position: index + 1,
+    id: typeof value.id === 'string' ? value.id.slice(0, 100) : '(missing)', reason: 'Duplicate documentary phase/form observations are present; none is presented as valid.' })) };
+  const { value, index } = candidates[0];
+  const issue = (reason: string): MgoPhaseFormObservationReadback => ({ observations: [], issues: [{ status: 'invalid', position: index + 1,
+    id: typeof value.id === 'string' ? value.id.slice(0, 100) : '(missing)', reason }] });
+  if (!await verifyMgoPhaseFormObservation(value, hashText)) return issue('Saved phase/form observation failed integrity/source-fact validation; original bytes remain unchanged.');
+  if (value.projectId !== projectId) return issue('Saved phase/form observation belongs to another project and remains inert.');
+  const routeRef = value.route as Record<string, unknown>;
+  const routes = validRoutes.filter(route => route.id === routeRef.id && route.bindingSHA256 === routeRef.bindingSHA256);
+  if (routes.length !== 1) return issue('Bound source route is missing, ambiguous, or differs from current verified project readback.');
+  return { observations: [value], issues: [] };
+}
+
+/** Plan one append or an identical idempotent confirmation; invalid history is never repaired. */
+export async function planMgoPhaseFormObservationAppend(authoredRecords: readonly JsonRecord[], projectId: string, route: JsonRecord,
+  hashText: (text: string) => Promise<string>): Promise<{ readonly record: JsonRecord; readonly created: boolean }> {
+  const existing = authoredRecords.filter(value => value.kind === mgoPhaseFormObservationKind);
+  if (existing.length > 1) fail('Duplicate phase/form observations are present; stored history was not changed.');
+  const proposed = await buildMgoPhaseFormObservation(projectId, route, hashText);
+  if (!existing.length) return { record: proposed, created: true };
+  const resolved = await resolveMgoPhaseFormObservations(authoredRecords, projectId, [route], hashText);
+  if (resolved.observations.length !== 1 || canonicalPackJson(existing[0]) !== canonicalPackJson(proposed)) {
+    fail('Existing phase/form observation conflicts with the current route or source contract; stored bytes were preserved.');
+  }
+  return { record: existing[0], created: false };
 }
 
 export function buildMgoCostWorksheet(input: MgoCostWorksheetInput, version: number, assumptions: string, arithmetic?: FinancialArithmetic): JsonRecord {
