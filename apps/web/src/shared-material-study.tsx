@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { JsonRecord, Structure } from '../../../packages/contracts/generated/dtos.js';
 import type { SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
 import { createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCostCategories, mgoDolomiteRouteReferenceId, mgoEiaIndustrialPriceReferenceId, mgoRouteReferenceId, summarizeMgoCostWorksheet, type MgoCostCategory, type MgoCostScenarioCaseInput, type MgoCostWorksheetFormValues, type MgoCostWorksheetInput, type MgoEnergyBenchmarkUse, type MgoScenarioBasisDeclaration, type MgoRouteCostScenarioComparisonInput } from '../../../packages/data/src/mgo-process-reference.ts';
+import { mgoProcessFlowLimitBytes, validateMgoProcessFlowDraft, type MgoProcessFlowDraft, type MgoProcessFlowSummary } from '../../../packages/data/src/mgo-process-flow-reference.ts';
 import type { WorkbenchSession, WorkbenchSnapshot } from '../../headless/src/workbench-session.ts';
 import { MgoCostScenarioEditor } from './mgo-cost-scenario-editor.tsx';
 
@@ -19,6 +20,16 @@ const savedMgoForm = (project: NonNullable<WorkbenchSnapshot['project']>, latest
   if (readback && readback.form && typeof readback.form === 'object' && !Array.isArray(readback.form)) return readback.form as unknown as MgoCostWorksheetFormValues;
   return Object.hasOwn(latest, 'scenarioCases') ? blankMgoCostForm() : initializeMgoCostWorksheetForm(latest);
 };
+const processFlowSummary = (value: JsonRecord): MgoProcessFlowSummary | undefined => {
+  try { return validateMgoProcessFlowDraft({ scenario: value.scenario, context: value.context }).summary; }
+  catch { return undefined; }
+};
+function ProcessFlowDeclarationReview({ declarations, label }: { declarations: MgoProcessFlowSummary['declarations']; label: string }) {
+  return <section className="metadata" aria-label={label} data-testid="mgo-process-flow-declaration-review">
+    <h5>{label}</h5>
+    <dl>{declarations.map((item, index) => <div key={`${item.path}-${index}`}><dt><code>{item.path}</code></dt><dd>{item.value}</dd></div>)}</dl>
+  </section>;
+}
 
 export function SharedMaterialStudy({ session, project, busy, renderStructure }: {
   session: WorkbenchSession; project: NonNullable<WorkbenchSnapshot['project']>; busy: boolean; renderStructure: (structure: Structure) => ReactNode;
@@ -38,6 +49,13 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
   const [scenarioEnabled, setScenarioEnabled] = useState(false);
   const [scenarioCases, setScenarioCases] = useState<readonly [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput]>(blankScenarioCases());
   const [selectedMgoRouteId, setSelectedMgoRouteId] = useState<string>(mgoRouteReferenceId);
+  const [processFlowDraft, setProcessFlowDraft] = useState<MgoProcessFlowDraft>();
+  const [processFlowDraftSummary, setProcessFlowDraftSummary] = useState<MgoProcessFlowSummary>();
+  const [selectedProcessFlowInputId, setSelectedProcessFlowInputId] = useState('');
+  const [processFlowAssessment, setProcessFlowAssessment] = useState<{ inputId: string; projectId: string; revision: number; routeId: string; routeBindingSHA256: string; result: JsonRecord }>();
+  const processFlowImportRequest = useRef(0);
+  const processFlowAssessmentRequest = useRef(0);
+  const processFlowOwnerProject = useRef(project.id);
   const [routeCostMode, setRouteCostMode] = useState<'worksheet' | 'comparison'>('worksheet');
   const [routeCostCurrency, setRouteCostCurrency] = useState('');
   const [routeCostDate, setRouteCostDate] = useState('');
@@ -121,6 +139,15 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
     structureRequest.current++;
     setStructureReadback(undefined);
   }, [project.id, project.revision]);
+  useEffect(() => {
+    processFlowAssessmentRequest.current++;
+    setProcessFlowAssessment(undefined);
+    if (processFlowOwnerProject.current !== project.id) {
+      processFlowOwnerProject.current = project.id;
+      processFlowImportRequest.current++;
+      setProcessFlowDraft(undefined); setProcessFlowDraftSummary(undefined); setSelectedProcessFlowInputId('');
+    }
+  }, [project.id, project.revision, selectedMgoRouteId]);
   const inspectStructure = async (bindingSHA256: string) => {
     const request = ++structureRequest.current;
     setStructureReadback({ projectId: project.id, revision: project.revision, bindingSHA256, state: 'loading' });
@@ -204,6 +231,63 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
     } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
     finally { setPending(false); }
   };
+  const importProcessFlowFile = async (file?: File) => {
+    const request = ++processFlowImportRequest.current;
+    setProcessFlowDraft(undefined); setProcessFlowDraftSummary(undefined); setProcessFlowAssessment(undefined); setError(''); setMessage('');
+    if (!file) return;
+    if (file.size < 1 || file.size > mgoProcessFlowLimitBytes) { setError('Process-flow JSON must be between 1 byte and 2 MiB.'); return; }
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (request !== processFlowImportRequest.current || bytes.length > mgoProcessFlowLimitBytes) return;
+      const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+      const parsed: unknown = JSON.parse(text);
+      const checked = validateMgoProcessFlowDraft(parsed);
+      if (request === processFlowImportRequest.current) {
+        setProcessFlowDraft(checked.draft); setProcessFlowDraftSummary(checked.summary);
+        setMessage('User-authored scenario loaded for review. No source quantities or process fractions were filled from the literature route.');
+      }
+    } catch (failure) {
+      if (request === processFlowImportRequest.current) setError(failure instanceof Error ? failure.message : String(failure));
+    }
+  };
+  const saveProcessFlowDraft = async () => {
+    if (!processFlowDraft) { setError('Import and review one bounded scenario file first.'); return; }
+    const routes = project.mgoProcessRouteReferences.filter(route => route.id === selectedMgoRouteId);
+    if (routes.length !== 1 || typeof routes[0].bindingSHA256 !== 'string') { setError('Save and select one currently validated documentary MgO route before saving model inputs.'); return; }
+    setPending(true); setError(''); setMessage(''); setProcessFlowAssessment(undefined);
+    try {
+      const route = routes[0], digest = String(route.bindingSHA256);
+      const saved = await session.saveMgoProcessFlowInputs(processFlowDraft, String(route.id), digest, project.id, project.revision);
+      setSelectedProcessFlowInputId(String(saved.record.id));
+      setMessage(`${saved.created ? 'User-authored process-flow inputs saved' : 'Existing process-flow inputs confirmed'}${saved.contextNotice ? ` ${saved.contextNotice}` : ` in project revision ${saved.revision} (${saved.durability})`}. The saved record contains inputs only; no assessment result or physical output is stored.`);
+    } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
+    finally { setPending(false); }
+  };
+  const assessSavedProcessFlow = async (input: JsonRecord) => {
+    const reference = row(input.routeReference), routeId = typeof reference.id === 'string' ? reference.id : '', routeDigest = typeof reference.bindingSHA256 === 'string' ? reference.bindingSHA256 : '';
+    if (!routeId || !routeDigest || typeof input.id !== 'string' || input.projectId !== project.id) { setError('This saved input is not bound to the current project and route.'); return; }
+    const request = ++processFlowAssessmentRequest.current;
+    setPending(true); setError(''); setMessage(''); setProcessFlowAssessment(undefined);
+    try {
+      const assessed = await session.assessMgoProcessFlowInputs(input.id, routeId, routeDigest, project.id, project.revision);
+      if (request === processFlowAssessmentRequest.current && project.id === assessed.projectId && project.revision === assessed.revision) {
+        setSelectedProcessFlowInputId(input.id);
+        setProcessFlowAssessment({ inputId: input.id, projectId: assessed.projectId, revision: assessed.revision, routeId,
+          routeBindingSHA256: routeDigest, result: assessed.result });
+        setMessage('Assessment recomputed from the saved user-authored inputs for this project revision. Model checks are conditional and do not establish an observed MgO yield, grade, or specimen.');
+      }
+    } catch (failure) { if (request === processFlowAssessmentRequest.current) setError(failure instanceof Error ? failure.message : String(failure)); }
+    finally { setPending(false); }
+  };
+  const selectedFlowRoutes = project.mgoProcessRouteReferences.filter(route => route.id === selectedMgoRouteId);
+  const currentFlowAssessment = processFlowAssessment && processFlowAssessment.projectId === project.id
+    && processFlowAssessment.revision === project.revision && processFlowAssessment.routeId === selectedMgoRouteId
+    && selectedFlowRoutes.length === 1 && selectedFlowRoutes[0].bindingSHA256 === processFlowAssessment.routeBindingSHA256
+    ? processFlowAssessment : undefined;
+  const flowAssessmentBody = row(currentFlowAssessment?.result);
+  const flowAssessmentLedger = row(flowAssessmentBody.flow);
+  const flowAssessmentChecks = { ...row(flowAssessmentBody.checks), ...row(flowAssessmentLedger.checks) };
+  const flowAssessmentStreams = Array.isArray(flowAssessmentLedger.streams) ? flowAssessmentLedger.streams : [];
   return <section className="project-strip" aria-label="Shared known-material study" data-testid="shared-material-study">
     <div className="project-status"><strong>Shared known-material study</strong><span className="fineprint">Bind one exact material record from the project’s registered real pack. Saving adds an immutable project revision.</span></div>
     <div className="project-actions">
@@ -443,6 +527,59 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
           </button> : <p>Alternative-route phase and powder evidence is carried only in its cited source-bound record; Batch II observations and worksheets do not apply.</p>}
         </details>;
       })}
+      <section aria-label="MgO conditional process-flow model" data-testid="mgo-process-flow-model">
+        <h4>Review a user-authored calcination-stage model</h4>
+        <p>This separate input model covers one formula-level Mg(OH)2 → MgO + H2O thermal-treatment operation. Import a bounded JSON data file containing a `scenario` and `context`; scripts and external references are not accepted. The model is not an executable synthesis route. No quantities or fractions are copied from either paper route.</p>
+        <label htmlFor="mgo-process-flow-file">Scenario JSON file</label>
+        <input id="mgo-process-flow-file" type="file" accept=".json,application/json" disabled={pending || busy}
+          onChange={event => { const file = event.currentTarget.files?.[0]; void importProcessFlowFile(file); event.currentTarget.value = ''; }} />
+        {processFlowDraftSummary && <div aria-label="Imported process-flow input review" data-testid="mgo-process-flow-import-review">
+          <p>Imported input: <strong>{processFlowDraftSummary.scenarioId}</strong>. One model operation only.</p>
+          <dl className="metadata">
+            <div><dt>Declared Mg(OH)2 feed</dt><dd>{processFlowDraftSummary.input.value} {processFlowDraftSummary.input.unit} · {processFlowDraftSummary.input.basis}</dd></div>
+            <div><dt>Requested MgO output amount</dt><dd>{processFlowDraftSummary.requestedOutput.value} {processFlowDraftSummary.requestedOutput.unit} · {processFlowDraftSummary.requestedOutput.basis} (a user request, not a measured product)</dd></div>
+            {(['conversion', 'recovery', 'acceptance'] as const).map(name => <div key={name}><dt>{name} model fraction</dt><dd>{processFlowDraftSummary.fractions[name] === 'unknown' ? 'unknown; no amount is inferred' : 'known in the imported user model; not paper evidence'}</dd></div>)}
+            <div><dt>Equipment context</dt><dd>{processFlowDraft.context.equipment.status === 'unknown' ? 'unknown' : 'explicit user-model declaration'}</dd></div>
+            <div><dt>Phase, form and grade</dt><dd>Not inferred from the documentary route; the native process assessor reports unknowns or evaluates explicit user-model declarations.</dd></div>
+          </dl>
+          <ProcessFlowDeclarationReview declarations={processFlowDraftSummary.declarations} label="Imported assessment declarations — review before saving" />
+          <button type="button" onClick={() => void saveProcessFlowDraft()} disabled={pending || busy || selectedFlowRoutes.length !== 1}>
+            Save input-only model for selected saved route
+          </button>
+          {selectedFlowRoutes.length !== 1 && <p className="project-warning">Save the selected documentary route in this project before binding model inputs.</p>}
+        </div>}
+        {project.mgoProcessFlowInputIssues.map((issue, index) => <p className="project-warning" role="alert" key={index}>A saved process-flow input is inactive because its digest, project or route binding did not validate. Original bytes remain unchanged. <code>{String(issue.reason ?? 'Validation issue')}</code></p>)}
+        {project.mgoProcessFlowInputs.filter(input => row(input.routeReference).id === selectedMgoRouteId).map((input, index) => {
+          const reference = row(input.routeReference), summary = processFlowSummary(input);
+          const selected = input.id === selectedProcessFlowInputId;
+          return <details key={`${String(input.id)}-${index}`} data-testid="saved-mgo-process-flow-input">
+            <summary>User-authored input model · {String(input.id)} · saved input only</summary>
+            <p>Route binding: <code>{String(reference.id)}</code> · {String(reference.bindingSHA256).slice(0, 12)}… . This record does not store a result; reopening never runs the assessor automatically.</p>
+            {summary && <dl className="metadata">
+              <div><dt>Scenario</dt><dd>{summary.scenarioId}</dd></div>
+              <div><dt>Declared feed</dt><dd>{summary.input.value} {summary.input.unit} · {summary.input.basis}</dd></div>
+              <div><dt>Requested output</dt><dd>{summary.requestedOutput.value} {summary.requestedOutput.unit} · {summary.requestedOutput.basis}</dd></div>
+              {(['conversion', 'recovery', 'acceptance'] as const).map(name => <div key={name}><dt>{name}</dt><dd>{summary.fractions[name]}</dd></div>)}
+            </dl>}
+            {summary && <ProcessFlowDeclarationReview declarations={summary.declarations} label="Saved assessment declarations (read-only)" />}
+            <button type="button" onClick={() => void assessSavedProcessFlow(input)} disabled={pending || busy || input.projectId !== project.id || !summary}>
+              Assess saved model for current project revision
+            </button>
+            {selected && currentFlowAssessment && <section aria-label="Transient conditional material-flow assessment" data-testid="mgo-process-flow-assessment">
+              <h5>Transient model assessment · revision {currentFlowAssessment.revision}</h5>
+              <p>These checks are recomputed from the saved user inputs. They are not a measured yield, an accepted physical product, a phase/specimen join, or a laboratory validation.</p>
+              <ul>{Object.entries(flowAssessmentChecks).map(([name, rawCheck]) => { const check = row(rawCheck), reasons = Array.isArray(check.reasons) ? check.reasons : [];
+                return <li key={name}><strong>{name}: {String(check.status ?? 'unknown')}</strong>{reasons.length > 0 && <ul>{reasons.map((rawReason, reasonIndex) => { const reason = row(rawReason); return <li key={reasonIndex}>{String(reason.message ?? reason.code ?? 'No detail')}</li>; })}</ul>}</li>;
+              })}</ul>
+              <h6>Conditional flow streams</h6>
+              <ul>{flowAssessmentStreams.map((rawStream, streamIndex) => { const stream = row(rawStream), amount = row(stream.amount), mass = row(stream.mass);
+                return <li key={streamIndex}>{String(stream.category)} · {String(stream.speciesId)}: {stream.amount === null || stream.amount === undefined ? 'amount unknown' : `${String(amount.value)} ${String(amount.unit)} (${String(amount.basis)})`}
+                  {stream.mass === null || stream.mass === undefined ? ' · mass unknown without an explicit compatible molar-mass model' : ` · ${String(mass.value)} ${String(mass.unit)} (${String(mass.basis)})`}</li>;
+              })}</ul>
+            </section>}
+          </details>;
+        })}
+      </section>
       {project.mgoProcessCostWorksheets.map((worksheet, index) => {
         const worksheetReadback = project.mgoProcessCostSubtotalSummaries.find(item => item.worksheetId === worksheet.id);
         const summary = worksheetReadback ? row(worksheetReadback.summary) as unknown as ReturnType<typeof summarizeMgoCostWorksheet> : summarizeMgoCostWorksheet(worksheet);

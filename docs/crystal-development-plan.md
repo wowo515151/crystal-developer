@@ -121,3 +121,5 @@ molecular analogy. Task 0 phase/product-form evidence, Task 1 transport
 admission, Task 2 route qualification, Task 3 empirical full-cost analysis,
 PV/TE device models, browser/compiler qualification and integrated delivery
 remain open.
+
+The MgO study panel now has a separate source-level path for importing and reviewing a bounded user-authored single-step Mg(OH)2 → MgO + H2O thermal-treatment model, saving its inputs against the exact current-project documentary route binding, and explicitly rerunning the existing native process/material-flow assessor. The saved model is input-only; assessment output is transient. Nominal conditional amounts require explicit compatible model inputs. No literature quantities or fractions are transferred, and recovered/accepted mass, phase, form, grade, actual process feasibility, and cost remain unknown unless independently supplied and validated. This is a scoped integration increment, not whole-route reproduction, native R1/compiler/browser/scientific qualification, Task 2 completion, or full-goal completion.

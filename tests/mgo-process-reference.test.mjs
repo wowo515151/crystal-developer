@@ -777,7 +777,14 @@ test('candidate UI and session use the existing saved-project route without eval
     'case-level source-price assumptions are cleared when the active project changes');
   assert.match(panel, /savedMgoForm\(project, latest\)/);
   assert.match(panel, /MgoCostScenarioEditor/);
-  assert.doesNotMatch(panel, /scenarioCasesJson|JSON\.parse\(/);
+  const processFlowStart = panel.indexOf('<section aria-label="MgO conditional process-flow model"');
+  const processFlowEnd = panel.indexOf('{project.mgoProcessCostWorksheets.map', processFlowStart);
+  assert.ok(processFlowStart >= 0 && processFlowEnd > processFlowStart, 'process-flow editor remains a bounded panel');
+  const processFlowPanel = panel.slice(processFlowStart, processFlowEnd);
+  assert.doesNotMatch(processFlowPanel, /scenarioCasesJson|<textarea/u,
+    'process-flow inputs are not exposed as a raw scenario JSON editor');
+  assert.match(processFlowPanel, /type="file" accept="\.json,application\/json"/,
+    'the process scenario is imported as bounded JSON data, not edited as raw JSON text');
   assert.match(panel, /hydratedMgoProjects/);
   assert.match(panel, /editedMgoProjects/);
   assert.match(panel, /summarizeMgoCostWorksheet\(worksheet\)/);

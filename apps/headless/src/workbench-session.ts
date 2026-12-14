@@ -35,6 +35,9 @@ export const mgoRouteSaveContextNotice = (projectId: string, revision: number, c
 export const mgoRouteComparisonSaveContextNotice = (projectId: string, revision: number, contextChanged: boolean): string | null => contextChanged
   ? `Comparison save completed in project ${projectId} at revision ${revision}; the active view changed during saving. Reopen that project to inspect the saved comparison.`
   : null;
+export const mgoProcessFlowSaveContextNotice = (projectId: string, revision: number, contextChanged: boolean): string | null => contextChanged
+  ? `Process-flow inputs were saved in project ${projectId} at revision ${revision}; the active view changed during saving. Reopen that project to inspect the saved inputs.`
+  : null;
 function mergeImportWarning(nativeWarning: string | undefined, archiveWarning?: string): string | null {
   if (!archiveWarning) return nativeWarning ?? null;
   if (!nativeWarning) return archiveWarning;
@@ -60,6 +63,7 @@ export interface WorkbenchSnapshot {
     readonly sharedMaterialStudies: readonly JsonRecord[]; readonly sharedMaterialStudyIssues: readonly JsonRecord[];
     readonly mgoProcessRouteReferences: readonly JsonRecord[]; readonly mgoProcessCostWorksheets: readonly JsonRecord[]; readonly mgoProcessCostWorksheetForms: readonly JsonRecord[]; readonly mgoProcessCostSubtotalSummaries: readonly JsonRecord[]; readonly mgoProcessScenarioSummaries: readonly JsonRecord[]; readonly mgoProcessEiaPriceReferences: readonly JsonRecord[]; readonly mgoProcessEiaPriceReferenceIssues: readonly JsonRecord[]; readonly mgoProcessRouteCostComparisons: readonly JsonRecord[]; readonly mgoProcessRouteCostComparisonSummaries: readonly JsonRecord[]; readonly mgoProcessRouteCostComparisonIssues: readonly JsonRecord[]; readonly mgoProcessCostIssues: readonly JsonRecord[];
     readonly mgoProcessPhaseFormObservations: readonly JsonRecord[]; readonly mgoProcessPhaseFormIssues: readonly JsonRecord[];
+    readonly mgoProcessFlowInputs: readonly JsonRecord[]; readonly mgoProcessFlowInputIssues: readonly JsonRecord[];
     readonly studyProcessReferenceLinks: readonly JsonRecord[]; readonly studyProcessReferenceLinkIssues: readonly JsonRecord[];
     readonly transportSourceObservations: readonly JsonRecord[]; readonly transportSourceObservationIssues: readonly JsonRecord[];
     readonly externalStructureReferences: readonly JsonRecord[]; readonly externalStructureReferenceIssues: readonly JsonRecord[] };
@@ -288,6 +292,8 @@ export class WorkbenchSession {
       mgoProcessCostIssues: this.#r1?.mgoProcessReadback.issues ?? [],
       mgoProcessPhaseFormObservations: this.#r1?.mgoProcessReadback.phaseFormObservations ?? [],
       mgoProcessPhaseFormIssues: this.#r1?.mgoProcessReadback.phaseFormIssues ?? [],
+      mgoProcessFlowInputs: this.#r1?.mgoProcessReadback.processFlowInputs ?? [],
+      mgoProcessFlowInputIssues: this.#r1?.mgoProcessReadback.processFlowInputIssues ?? [],
       studyProcessReferenceLinks: this.#r1?.studyProcessLinkReadback.links ?? [],
       studyProcessReferenceLinkIssues: this.#r1?.studyProcessLinkReadback.issues ?? [],
       transportSourceObservations: this.#r1?.transportSourceObservationReadback.observations ?? [],
@@ -427,6 +433,46 @@ export class WorkbenchSession {
       return { reference: saved.reference, projectId: saved.state.project.id, revision: saved.state.project.revision,
         revisionHash: revision.hash, durability: saved.state.durability, created: saved.created,
         contextNotice: mgoEiaPriceReferenceSaveContextNotice(saved.state.project.id, saved.state.project.revision, contextChanged) };
+    })());
+  }
+  saveMgoProcessFlowInputs(draft: unknown, routeId: string, routeBindingSHA256: string, renderedProjectId: string,
+    renderedProjectRevision: number): Promise<{ record: JsonRecord; projectId: string; revision: number; revisionHash: string; durability: 'memory' | 'indexeddb'; created: boolean; contextNotice: string | null }> {
+    const activeR1 = this.#r1;
+    if (this.#disposed || !activeR1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+    if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before saving process-flow inputs.');
+    assertMgoRouteCallerContext(renderedProjectId, renderedProjectRevision, activeR1.state.project.id, activeR1.state.project.revision);
+    const ensureActive = () => {
+      if (this.#disposed || this.#r1 !== activeR1 || this.#snapshot.project?.id !== renderedProjectId) {
+        throw new AutomationFault('REVISION_CONFLICT', 'The rendered process-flow input action is no longer active; no input was saved.');
+      }
+    };
+    return this.#track((async () => {
+      ensureActive();
+      const saved = await activeR1.saveMgoProcessFlowInputs(draft, routeId, routeBindingSHA256, renderedProjectId, renderedProjectRevision, ensureActive);
+      const contextChanged = this.#disposed || this.#r1 !== activeR1 || this.#snapshot.project?.id !== renderedProjectId;
+      if (!contextChanged) this.#syncProject();
+      const revision = saved.state.project.revisions.at(-1)!;
+      return { record: saved.record, projectId: saved.state.project.id, revision: saved.state.project.revision,
+        revisionHash: revision.hash, durability: saved.state.durability, created: saved.created,
+        contextNotice: mgoProcessFlowSaveContextNotice(saved.state.project.id, saved.state.project.revision, contextChanged) };
+    })());
+  }
+  assessMgoProcessFlowInputs(inputId: string, routeId: string, routeBindingSHA256: string, renderedProjectId: string,
+    renderedProjectRevision: number): Promise<{ record: JsonRecord; result: JsonRecord; projectId: string; revision: number }> {
+    const activeR1 = this.#r1;
+    if (this.#disposed || !activeR1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+    if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before assessing saved process-flow inputs.');
+    assertMgoRouteCallerContext(renderedProjectId, renderedProjectRevision, activeR1.state.project.id, activeR1.state.project.revision);
+    const ensureActive = () => {
+      if (this.#disposed || this.#r1 !== activeR1 || this.#snapshot.project?.id !== renderedProjectId) {
+        throw new AutomationFault('REVISION_CONFLICT', 'The selected process-flow assessment is no longer active; its transient result was withheld.');
+      }
+    };
+    return this.#track((async () => {
+      ensureActive();
+      const assessed = await activeR1.assessMgoProcessFlowInputs(inputId, routeId, routeBindingSHA256, renderedProjectId, renderedProjectRevision, ensureActive);
+      ensureActive();
+      return assessed;
     })());
   }
   saveMgoPhaseFormObservation(renderedProjectId: string, renderedProjectRevision: number, routeBindingSHA256: string): Promise<{ observation: JsonRecord; projectId: string; revision: number; revisionHash: string; durability: 'memory' | 'indexeddb'; created: boolean }> {
