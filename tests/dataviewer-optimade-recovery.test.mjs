@@ -106,6 +106,75 @@ const graphResponse = (overrides = {}) => jsonResponse({ entries: { [nomadEntryI
   entry_id: nomadEntryId, upload_id: nomadUploadId, license: 'CC BY 4.0', optimade: nomadOptimade(), ...overrides,
 } } } } });
 
+test('explicit selected NOMAD load uses one exact public Entry then its identity-bound Graph record', async () => {
+  const client = createOptimadeClient(optimadeProviders['optimade-nomad']);
+  const requests = [];
+  const loaded = await client.loadSelectedNomadEntry(nomadEntryId, 'ZnO', { fetchImpl: async (url, init = {}) => {
+    const parsed = new URL(String(url)); requests.push({ parsed, init });
+    if (parsed.pathname.endsWith('/api/v1/entries/query')) return jsonResponse({ data: [nomadHit()] });
+    if (parsed.pathname.endsWith('/api/v1/graph/query')) return graphResponse();
+    throw new Error(`unexpected explicit selected-entry request ${parsed.href}`);
+  } });
+  assert.equal(requests.length, 2, 'the user-triggered selected path does not depend on an OPTIMADE failure');
+  assert.equal(requests[0].parsed.pathname, '/prod/v1/api/v1/entries/query');
+  assert.equal(JSON.parse(requests[0].init.body).owner, 'public');
+  assert.deepEqual(JSON.parse(requests[0].init.body).query, { entry_id: nomadEntryId });
+  assert.equal(requests[1].parsed.pathname, '/prod/v1/api/v1/graph/query');
+  assert.equal(loaded.id, nomadEntryId);
+  assert.equal(loaded.metadata.nativeUploadId, nomadUploadId);
+  assert.equal(loaded.metadata.sourceLicense, 'CC BY 4.0');
+  assert.equal(loaded.metadata.retrievalMode, 'NOMAD public Entries API + exact-entry Graph metadata.optimade');
+});
+
+test('explicit selected NOMAD load rejects Entry cardinality, identity, and formula mismatches before Graph', async (t) => {
+  const cases = [
+    ['zero match', [], 'exactly one'],
+    ['duplicate hits', [nomadHit(), nomadHit({ upload_id: 'second-upload' })], 'exactly one'],
+    ['wrong entry', [nomadHit({ entry_id: 'different-entry-00000000001' })], 'did not confirm'],
+    ['different formula', [nomadHit({ results: { material: { chemical_formula_hill: 'Si', chemical_formula_reduced: 'Si', elements: ['Si'] } } })], 'formula did not match'],
+  ];
+  for (const [name, data, expected] of cases) await t.test(name, async () => {
+    const client = createOptimadeClient(optimadeProviders['optimade-nomad']);
+    let requests = 0;
+    await assert.rejects(client.loadSelectedNomadEntry(nomadEntryId, 'ZnO', { fetchImpl: async () => {
+      requests++; return jsonResponse({ data });
+    } }), new RegExp(expected, 'u'));
+    assert.equal(requests, 1, 'an unverified Entry result must not trigger Graph geometry');
+  });
+});
+
+test('explicit selected NOMAD load does not synthesize rights and stops after cancellation', async (t) => {
+  await t.test('license absent', async () => {
+    const client = createOptimadeClient(optimadeProviders['optimade-nomad']);
+    const loaded = await client.loadSelectedNomadEntry(nomadEntryId, 'ZnO', { fetchImpl: async url => {
+      const path = new URL(String(url)).pathname;
+      if (path.endsWith('/entries/query')) return jsonResponse({ data: [nomadHit()] });
+      return graphResponse({ license: null });
+    } });
+    assert.equal(loaded.metadata.sourceLicense, null);
+    assert.equal(loaded.license, 'Review entry metadata');
+  });
+  await t.test('cancelled after Entry response', async () => {
+    const client = createOptimadeClient(optimadeProviders['optimade-nomad']), controller = new AbortController();
+    let requests = 0;
+    await assert.rejects(client.loadSelectedNomadEntry(nomadEntryId, 'ZnO', { signal: controller.signal, fetchImpl: async () => {
+      requests++; controller.abort(); return jsonResponse({ data: [nomadHit()] });
+    } }), /cancel|abort/iu);
+    assert.equal(requests, 1, 'cancellation between Entry and Graph must not continue retrieval');
+  });
+});
+
+test('explicit selected NOMAD load rejects a Graph response not bound to the Entry upload', async () => {
+  const client = createOptimadeClient(optimadeProviders['optimade-nomad']);
+  let requests = 0;
+  await assert.rejects(client.loadSelectedNomadEntry(nomadEntryId, 'ZnO', { fetchImpl: async url => {
+    requests++;
+    return new URL(String(url)).pathname.endsWith('/entries/query')
+      ? jsonResponse({ data: [nomadHit()] }) : graphResponse({ upload_id: 'different-upload' });
+  } }), /did not match the selected entry and upload identity/u);
+  assert.equal(requests, 2);
+});
+
 test('NOMAD 5xx formula search falls back to public Entry and identity-matched Graph geometry', async () => {
   const client = createOptimadeClient(optimadeProviders['optimade-nomad']);
   const requests = [];

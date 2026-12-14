@@ -94,7 +94,7 @@ export function ProjectStructureSource({ session, project, busy }: { session: Wo
     beginOperation(); setSelectedId(id);
   };
   return <section className="project-strip" aria-label="External NOMAD structure references" data-testid="external-periodic-structure-reference">
-    <div className="project-status"><strong>External structure reference</strong><span className="fineprint">Search the existing NOMAD adapter, inspect one normalized structure, and optionally retain it in this project when a source-declared rights basis is present.</span></div>
+    <div className="project-status"><strong>External structure reference</strong><span className="fineprint">Search NOMAD and load a selected structure for temporary inspection. The project checks that the returned public record matches your selection. Saving is available only when the provider supplies a recognized reuse license.</span></div>
     <div className="project-actions">
       <label htmlFor="external-structure-query">Exact formula or NOMAD entry ID</label>
       <input id="external-structure-query" value={query} maxLength={120} onChange={event => setQuery(event.currentTarget.value)} disabled={pending || busy}/>

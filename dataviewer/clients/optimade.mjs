@@ -141,7 +141,7 @@ function normalizedOptimadeStructure(provider, item, { retrievalUrl, sourceUrl =
     sourceUrl, license: typeof license === 'string' && license.trim() ? license : 'Review entry metadata' };
 }
 
-async function searchNomadPublicEntries(provider, intent, { signal, fetchImpl } = {}) {
+async function searchNomadPublicEntries(provider, intent, { signal, fetchImpl, requireExactSingle = false } = {}) {
   const isFormula = intent.intent === 'formula';
   if (!isFormula && !(intent.intent === 'identifier' && typeof intent.recordId === 'string' && nomadEntryIdPattern.test(intent.recordId))) return [];
   const pageSize = isFormula ? 20 : 1;
@@ -152,7 +152,9 @@ async function searchNomadPublicEntries(provider, intent, { signal, fetchImpl } 
   const url = `${provider.entriesBase}/entries/query`;
   const json = await boundedJson(url, { source: provider.id, allowedOrigins: [new URL(provider.entriesBase).origin], signal, fetchImpl,
     timeoutMs: 12_000, maxBytes: 1_000_000, method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) });
-  const hits = Array.isArray(json?.data) ? json.data.slice(0, pageSize) : [];
+  const data = Array.isArray(json?.data) ? json.data : [];
+  if (requireExactSingle && data.length !== 1) throw new Error('NOMAD public Entries query did not return exactly one record for the selected entry.');
+  const hits = data.slice(0, pageSize);
   return hits.filter(hit => typeof hit?.entry_id === 'string' && nomadEntryIdPattern.test(hit.entry_id)
     && typeof hit?.upload_id === 'string' && hit.upload_id.length > 0 && hit.upload_id.length <= 128
     && (isFormula ? sameFormula(hit.results?.material?.chemical_formula_reduced ?? hit.results?.material?.chemical_formula_hill, intent.formula)
@@ -215,6 +217,25 @@ export function createOptimadeClient(provider) {
     while (nativeRecords.size > nomadFallbackCacheLimit) nativeRecords.delete(nativeRecords.keys().next().value);
   };
   return {
+    async loadSelectedNomadEntry(id, expectedFormula, { signal, fetchImpl } = {}) {
+      if (provider.id !== 'optimade-nomad' || !provider.entriesBase || typeof id !== 'string' || !nomadEntryIdPattern.test(id)) {
+        throw new TypeError('Selected-entry loading requires an exact NOMAD public entry ID.');
+      }
+      if (signal?.aborted) throw signal.reason ?? new DOMException('The selected NOMAD retrieval was cancelled.', 'AbortError');
+      const expected = typeof expectedFormula === 'string' && expectedFormula.trim() ? parseFormula(expectedFormula) : null;
+      if (expectedFormula != null && !expected) throw new Error('The selected search result has an invalid provider formula.');
+      const hits = await searchNomadPublicEntries(provider, { intent: 'identifier', recordId: id }, { signal, fetchImpl, requireExactSingle: true });
+      if (signal?.aborted) throw signal.reason ?? new DOMException('The selected NOMAD retrieval was cancelled.', 'AbortError');
+      if (hits.length !== 1 || hits[0].entry_id !== id) throw new Error('NOMAD public Entries query did not confirm the selected entry identity.');
+      const hitFormula = hits[0].results?.material?.chemical_formula_reduced ?? hits[0].results?.material?.chemical_formula_hill;
+      if (expected && !sameFormula(hitFormula, expected)) throw new Error('NOMAD public Entry formula did not match the selected search result.');
+      const cached = { entryId: hits[0].entry_id, uploadId: hits[0].upload_id,
+        mainfile: typeof hits[0].mainfile === 'string' ? hits[0].mainfile.slice(0, 240) : null,
+        reducedFormula: hitFormula };
+      const loaded = await loadNomadGraphOptimade(provider, cached, { signal, fetchImpl });
+      if (signal?.aborted) throw signal.reason ?? new DOMException('The selected NOMAD retrieval was cancelled.', 'AbortError');
+      return loaded;
+    },
     async search(query, { signal, fetchImpl } = {}) {
       const intent = typeof query === 'object' && query?.intent ? query : resolveQuery(query);
       if (intent.intent !== 'formula' && intent.intent !== 'phase' && intent.intent !== 'identifier') return [];
