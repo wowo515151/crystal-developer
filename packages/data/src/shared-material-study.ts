@@ -1,4 +1,4 @@
-import type { JsonRecord } from '../../contracts/generated/dtos.js';
+import type { JsonRecord, JsonValue } from '../../contracts/generated/dtos.js';
 import type { Structure } from '../../contracts/generated/dtos.js';
 import type { CatalogueSnapshot } from './catalogue.ts';
 import { canonicalPackJson } from './pack.ts';
@@ -16,6 +16,21 @@ function exactKeys(value: Record<string, unknown>, keys: readonly string[]): voi
 }
 function sourceRows(value: unknown): readonly Record<string, unknown>[] {
   return Array.isArray(value) ? value.filter(record) : [];
+}
+/** Copy a validated catalogue DTO into the mutable JSON wire shape used by authored records. */
+function mutableJsonValue(value: unknown): JsonValue {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (Array.isArray(value)) return value.map(mutableJsonValue);
+  if (record(value)) {
+    const copy: JsonRecord = {};
+    for (const [key, entry] of Object.entries(value)) {
+      if (entry === undefined) fail('Validated source record contains an undefined JSON value.');
+      copy[key] = mutableJsonValue(entry);
+    }
+    return copy;
+  }
+  fail('Validated source record contains a non-JSON value.');
 }
 
 /** Pure source-binding function. Its caller must supply a snapshot obtained from the branded native CatalogueRegistry. */
@@ -61,11 +76,11 @@ export function bindSharedMaterialStudy(snapshot: CatalogueSnapshot, selection: 
   const sourceProperties = [...snapshot.tables.properties.values()]
     .filter(property => property.subject.kind === 'structure' && property.subject.id === structure.id)
     .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-  const propertyBindings = sourceProperties.map(property => {
+  const propertyBindings: JsonValue[] = sourceProperties.map(property => {
     const sources = boundSources(property.provenance, property.id);
     const recordedConditions = property.conditions as unknown as Record<string, unknown>;
     const contextCompatible = Object.entries(requestedConditions).every(([key, value]) => recordedConditions?.[key] === value);
-    return {
+    return mutableJsonValue({
       sourceRecordId: property.id,
       subject: property.subject,
       propertyId: property.propertyId,
@@ -80,7 +95,7 @@ export function bindSharedMaterialStudy(snapshot: CatalogueSnapshot, selection: 
       uncertainty: property.uncertainty,
       provenance: property.provenance,
       sources,
-    };
+    });
   });
   const recordCore: JsonRecord = {
     kind: 'shared-material-study', version: 1,

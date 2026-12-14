@@ -55,7 +55,7 @@ export class R1Workbench {
   }
   get state(): ProjectState { return this.project.state; }
   get sharedMaterialStudyReadback(): { readonly records: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } { return this.#sharedStudyReadback; }
-  get mgoProcessReadback(): { readonly routes: readonly JsonRecord[]; readonly worksheets: readonly JsonRecord[]; readonly worksheetForms: readonly JsonRecord[]; readonly subtotalSummaries: readonly JsonRecord[]; readonly scenarioSummaries: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } { return this.#mgoProcessReadback; }
+  get mgoProcessReadback(): { readonly routes: readonly JsonRecord[]; readonly worksheets: readonly JsonRecord[]; readonly worksheetForms: readonly JsonRecord[]; readonly subtotalSummaries: readonly JsonRecord[]; readonly scenarioSummaries: readonly JsonRecord[]; readonly phaseFormObservations: readonly JsonRecord[]; readonly phaseFormIssues: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } { return this.#mgoProcessReadback; }
   get studyProcessLinkReadback(): { readonly links: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } { return this.#studyProcessLinkReadback; }
   get transportSourceObservationReadback(): { readonly observations: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } { return this.#transportSourceObservationReadback; }
   get externalStructureReadback(): { readonly references: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } { return this.#externalStructureReadback; }
@@ -178,7 +178,7 @@ export class R1Workbench {
       else issues.push({ kind: 'route-reference', status: 'invalid', reason: 'Route reference integrity/source-scope validation failed; saved bytes were not changed.' });
     }
     if (!worksheetHistory.valid) issues.push({ kind: 'cost-worksheet', status: 'invalid', reason: worksheetHistory.issues.join(' '),
-      preservedRecordCount: worksheetHistory.recordCount, affectedPositions: worksheetHistory.invalidPositions });
+      preservedRecordCount: worksheetHistory.recordCount, affectedPositions: [...worksheetHistory.invalidPositions] });
     else if (worksheetHistory.recordCount && routes.length !== 1) issues.push({ kind: 'cost-worksheet', status: 'invalid', reason: 'A source-bound route reference is required before its separate cost worksheet can be read.',
       preservedRecordCount: worksheetHistory.recordCount });
     else if (routes.length === 1) worksheets.push(...worksheetHistory.worksheets);
@@ -236,25 +236,26 @@ export class R1Workbench {
   }
   async saveExternalPeriodicStructureReference(captureId: string, projectId: string, expectedRevision: number): Promise<{ record: JsonRecord; state: ProjectState; created: boolean }> {
     const capture = this.#nomadCaptures.get(captureId);
-    const assertCurrentCapture = () => {
+    const currentCapture = () => {
       const latest = this.state.project;
       if (!capture || this.#nomadCaptures.get(captureId) !== capture || !externalStructureCaptureIsCurrent(capture, projectId, expectedRevision, latest)) mismatch('Structure capture is stale or belongs to another active project revision.');
+      return capture;
     };
-    assertCurrentCapture();
-    if (!capture.licenseEligible) mismatch('No recognized source-declared CC BY 4.0 basis; structure remains transient and was not retained.');
-    const proposed = await createExternalStructureReference({ projectId, expectedRevision, capturedAt: capture.capturedAt,
-      clientRecord: capture.record, hashText: this.environment.services.hashText });
-    assertCurrentCapture();
+    const selectedCapture = currentCapture();
+    if (!selectedCapture.licenseEligible) mismatch('No recognized source-declared CC BY 4.0 basis; structure remains transient and was not retained.');
+    const proposed = await createExternalStructureReference({ projectId, expectedRevision, capturedAt: selectedCapture.capturedAt,
+      clientRecord: selectedCapture.record, hashText: this.environment.services.hashText });
+    currentCapture();
     const existing = this.project.document.authoredRecords.filter(value => value.kind === 'external-periodic-structure-reference');
     if (existing.filter(value => value.id === proposed.id).length > 1) mismatch('Duplicate NOMAD references are present; stored bytes were preserved without repair.');
     const same = exactExternalStructureReference(existing, proposed);
     if (same) {
       const readback = await resolveExternalStructureReferences([same], projectId, this.environment.services.hashText);
-      assertCurrentCapture();
+      currentCapture();
       if (readback.references.length !== 1 || !sameExternalStructureRepresentation(same, proposed)) mismatch('Existing NOMAD reference conflicts with the captured source representation.');
       return { record: same, state: this.state, created: false };
     }
-    if (existing.some(value => value.providerRecordId === capture.recordId)) mismatch('A different retained representation for this NOMAD entry already exists; stored bytes were not changed.');
+    if (existing.some(value => value.providerRecordId === selectedCapture.recordId)) mismatch('A different retained representation for this NOMAD entry already exists; stored bytes were not changed.');
     const appended = await this.project.appendAuthoredRecords(expectedRevision, [proposed]);
     if (appended.state.project.id !== projectId || appended.state.project.revision !== expectedRevision + 1 || this.#nomadCaptures.get(captureId) !== capture) mismatch('Project changed during NOMAD reference append; retained bytes require readback.');
     await this.refreshExternalStructureReferenceReadback();

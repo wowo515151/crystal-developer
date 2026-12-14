@@ -205,7 +205,7 @@ const phaseFormObservationFacts = {
     unknowns: ['exact tested aliquot/route specimen identity', 'final MgO particle-size distribution', 'recovered/accepted MgO mass', 'accepted grade or product cut', 'density/porosity specification', 'identity with the computed JARVIS JVASP-116 record'],
     admission: { physicalSpecimenJoin: 'not-admitted', computedStructureJoin: 'not-admitted', acceptedYieldOrGrade: 'not-established', costDenominator: 'not-established' },
   },
-} as const;
+};
 
 function validProjectId(projectId: unknown): projectId is string {
   return typeof projectId === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(projectId);
@@ -223,17 +223,18 @@ function exactRecordKeys(value: Record<string, unknown>, expected: readonly stri
   return Object.keys(value).sort().join(',') === [...expected].sort().join(',');
 }
 function phaseFormObservationBody(projectId: string, route: JsonRecord): JsonRecord {
-  if (!validProjectId(projectId) || route.kind !== 'literature-process-route-reference' || route.id !== mgoRouteReferenceId
-    || typeof route.bindingSHA256 !== 'string' || !/^[a-f0-9]{64}$/.test(route.bindingSHA256)) {
+  const routeId = route.id, routeBindingSHA256 = route.bindingSHA256;
+  if (!validProjectId(projectId) || route.kind !== 'literature-process-route-reference' || routeId !== mgoRouteReferenceId
+    || typeof routeBindingSHA256 !== 'string' || !/^[a-f0-9]{64}$/.test(routeBindingSHA256)) {
     fail('A current same-project saved Batch II fraction-II route reference is required.');
   }
   const facts = structuredClone(phaseFormObservationFacts);
   return {
     kind: mgoPhaseFormObservationKind, version: 1,
-    id: `${mgoPhaseFormObservationKind}:${route.bindingSHA256}`,
+    id: `${mgoPhaseFormObservationKind}:${routeBindingSHA256}`,
     projectId,
     label: 'documentary Batch II MgO phase/form observation',
-    route: { id: route.id, bindingSHA256: route.bindingSHA256 },
+    route: { id: routeId, bindingSHA256: routeBindingSHA256 },
     ...facts,
   };
 }
@@ -304,7 +305,8 @@ export function buildMgoCostWorksheet(input: MgoCostWorksheetInput, version: num
   if (typeof assumptions !== 'string' || assumptions.length > 1000) fail('Cost assumption rationale exceeds the bounded note size.');
   if (input.scenarioCases !== undefined && !arithmetic) fail('Scenario validation requires the existing host-injected financial arithmetic service.');
   if (input.scenarioCases !== undefined && !validateScenarioCases(input.scenarioCases, arithmetic)) fail('Scenario input is invalid. Check structured declarations, positive quantities, entered-value rationales, and low ≤ base ≤ high ordering.');
-  const savedScenarioCases = input.scenarioCases?.map(cloneScenarioCase) as readonly [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput] | undefined;
+  const savedScenarioCases: [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput] | undefined = input.scenarioCases === undefined ? undefined
+    : [cloneScenarioCase(input.scenarioCases[0]), cloneScenarioCase(input.scenarioCases[1])];
   const lineItems = mgoCostCategories.map(category => {
     const value = input.batchCostAssumptions[category];
     if (value !== null && (typeof value !== 'string' || !decimal(value) || value.length > 83)) fail('Batch-cost assumptions must be finite nonnegative decimal strings.');
@@ -332,18 +334,28 @@ export function buildMgoCostWorksheet(input: MgoCostWorksheetInput, version: num
 export function validateMgoCostWorksheet(value: unknown, arithmetic?: FinancialArithmetic): boolean {
   if (!record(value) || !Array.isArray(value.batchCostAssumptions)) return false;
   try {
+    const rows: readonly unknown[] = value.batchCostAssumptions;
     const assumptions: Record<MgoCostCategory, string | null> = Object.fromEntries(mgoCostCategories.map((category, index) => {
-      const item = value.batchCostAssumptions[index];
-      if (!record(item) || item.category !== category || typeof item.value !== 'string' && item.value !== null) fail('Invalid saved cost assumption row.');
-      return [category, item.value as string | null];
+      const item = rows[index];
+      if (!record(item) || item.category !== category) fail('Invalid saved cost assumption row.');
+      const itemValue = item.value;
+      if (typeof itemValue !== 'string' && itemValue !== null) fail('Invalid saved cost assumption value.');
+      return [category, itemValue];
     })) as Record<MgoCostCategory, string | null>;
     const scenarioRoot = value.scenarioCases;
-    const scenarioCases = scenarioRoot === undefined ? undefined : record(scenarioRoot) && scenarioRoot.schemaVersion === 1 ? scenarioRoot.cases as readonly [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput] : undefined;
+    const scenarioCases = scenarioRoot === undefined ? undefined : scenarioCasesFromRecord(scenarioRoot, arithmetic);
     if (scenarioRoot !== undefined && !scenarioCases) return false;
     const expected = buildMgoCostWorksheet({ currency: value.currency as string | null, priceDate: value.priceDate as string | null,
       location: value.location as string | null, batchCostAssumptions: assumptions, ...(scenarioCases ? { scenarioCases } : {}) }, Number(value.version), value.rationale as string, arithmetic);
     return canonicalPackJson(value) === canonicalPackJson(expected);
   } catch { return false; }
+}
+
+type MutableScenarioPair = [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput];
+function scenarioCasesFromRecord(value: unknown, arithmetic?: FinancialArithmetic): MutableScenarioPair | undefined {
+  if (!record(value) || value.schemaVersion !== 1 || !validateScenarioCases(value.cases, arithmetic)) return undefined;
+  const cases = value.cases;
+  return [cloneScenarioCase(cases[0]), cloneScenarioCase(cases[1])];
 }
 
 /** Validate the entire saved history in document order; on any conflict, keep the source records but present none as valid. */
@@ -405,9 +417,9 @@ export function initializeMgoCostWorksheetForm(value: unknown, arithmetic?: Fina
   }
   const form: MgoCostWorksheetFormValues = { currency: typeof value.currency === 'string' ? value.currency : '', priceDate: typeof value.priceDate === 'string' ? value.priceDate : '',
     location: typeof value.location === 'string' ? value.location : '', rationale: typeof value.rationale === 'string' ? value.rationale : '', batchCostAssumptions };
-  if (record(value.scenarioCases) && Array.isArray(value.scenarioCases.cases)) {
-    const scenarios = value.scenarioCases.cases as readonly [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput];
-    return { ...form, scenarioCases: scenarios.map(cloneScenarioCase) as readonly [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput] };
+  const scenarios = scenarioCasesFromRecord(value.scenarioCases, arithmetic);
+  if (scenarios) {
+    return { ...form, scenarioCases: scenarios };
   }
   return form;
 }
@@ -495,11 +507,13 @@ function sumScenarioAmounts(amounts: readonly string[], arithmetic: FinancialAri
 export function summarizeMgoCostScenarios(value: unknown, arithmetic: FinancialArithmetic): MgoCostScenarioSummary {
   const empty: MgoScenarioAmountSummary = { sumOfEnteredAssumptions: null, coveredCategories: [], missingCategories: [...mgoCostCategories] };
   const blankCases = [{ id: 'case-a' as const, label: '', variants: { low: empty, base: empty, high: empty } }, { id: 'case-b' as const, label: '', variants: { low: empty, base: empty, high: empty } }];
-  if (!validateMgoCostWorksheet(value, arithmetic) || !record(value) || !record(value.scenarioCases) || !Array.isArray(value.scenarioCases.cases)) {
+  if (!validateMgoCostWorksheet(value, arithmetic) || !record(value)) {
     return { validSource: false, currency: null, cases: blankCases, comparisons: scenarioVariants.map(variant => ({ variant, status: 'abstained', differenceBMinusA: null, basis: null, reason: 'A saved worksheet with two validated scenario cases is required.' })),
       storedCostTotal: null, storedCostPerAcceptedKg: null, financiallyRankable: false };
   }
-  const cases = value.scenarioCases.cases as unknown as [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput];
+  const cases = scenarioCasesFromRecord(value.scenarioCases, arithmetic);
+  if (!cases) return { validSource: false, currency: null, cases: blankCases, comparisons: scenarioVariants.map(variant => ({ variant, status: 'abstained', differenceBMinusA: null, basis: null, reason: 'A saved worksheet with two validated scenario cases is required.' })),
+    storedCostTotal: null, storedCostPerAcceptedKg: null, financiallyRankable: false };
   const summaries = cases.map(item => ({ id: item.id, label: item.label, variants: Object.fromEntries(scenarioVariants.map(variant => {
     const coveredCategories = mgoCostCategories.filter(category => item.costs[category][variant].status === 'user-assumption');
     const missingCategories = mgoCostCategories.filter(category => item.costs[category][variant].status === 'unknown');
