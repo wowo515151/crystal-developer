@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "recordType": "documentary-module-iv-reference",
+  "recordId": "sandia-pv-iv-el-mod3903-refiv-2018-04-24",
+  "status": "source-bound documentary trace only; not a model-validation fixture",
+  "citation": "Byford, B.; Braid, J.; Theristis, M.; Robinson, C.; Snyder, W.; Santistevan, K.; Jost, N.; King, B. Photovoltaic Module Current-Voltage and Electroluminescence Image Data (PV-IV-EL), Sandia National Laboratories, DOI 10.11578/3818365.",
+  "source": {
+    "datasetTitle": "Photovoltaic Module Current-Voltage and Electroluminescence Image Data (PV-IV-EL)",
+    "publisher": "Sandia National Laboratories, Photovoltaic Systems Evaluation Laboratory",
+    "doi": "10.11578/3818365",
+    "primaryPage": "https://www.sandia.gov/research/datasets/details/photovoltaic-module-current-voltage-and-electroluminescence-image-data-pv-i-2025-04-08/",
+    "catalogRecord": "https://catalog.data.gov/dataset/photovoltaic-module-current-voltage-and-electroluminescence-image-data-pv-iv-el",
+    "metadataResource": "https://data.openei.org/files/8378/AnonDB.csv",
+    "curveArchiveResource": "https://data.openei.org/files/8378/RefIV.zip",
+    "supplementalDescription": "https://data.openei.org/submissions/8378",
+    "methodArticle": {
+      "title": "Advanced Photovoltaic Module Characterization: Using Image Transformers for Current-Voltage Curve Prediction From Electroluminescence Images",
+      "doi": "10.1109/JPHOTOV.2025.3562931",
+      "publicTextURL": "https://www.researchgate.net/publication/391693583_Advanced_Photovoltaic_Module_Characterization_Using_Image_Transformers_for_Current-Voltage_Curve_Prediction_From_Electroluminescence_Images",
+      "locator": "Section III-B describes normalization/downsampling to model targets but does not bind the retained raw V/I columns to physical units."
+    }
+  },
+  "rights": {
+    "sandiaPageLabel": "Attribution (CC BY)",
+    "catalogDeclaredLicense": "CC BY 4.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "reuseScope": "Only the selected dataset CSV trace is retained under the catalog record attribution; no images, logos, full archive, or other curve payloads are included.",
+    "attribution": "Attribute Sandia National Laboratories and preserve the dataset citation and CC BY 4.0 license.",
+    "modificationNotice": "CSV bytes are unchanged. Accompanying record and documentation are project-authored metadata; no endorsement is implied."
+  },
+  "selectedTrace": {
+    "sourceMetadataKey": {
+      "Mod_ID": "3903",
+      "Make": "35",
+      "Model": "1",
+      "Cell_Wafer_Type": "mono-Si module"
+    },
+    "manufacturerAndModel": "Anonymized by source; do not infer commercial identity or unreported cell technology.",
+    "referenceCurvePathInMetadata": "./RefIV/3903_35_1_04242018.csv",
+    "archiveMemberPath": "RefIV/3903_35_1_04242018.csv",
+    "sourceDate": "2018-04-24",
+    "sourceTime": "10:45:34 local as recorded; timezone unknown.",
+    "selectionContext": "Source describes RefIV as the module first I-V curve, typically before fielding. The row’s later 2020 IVPath, IV_Date/IV_Time, measured temperature, Isc/Voc scalars and exposure fields refer to a distinct later measurement and are not copied as conditions for this selected trace.",
+    "observable": "Measured pointwise module current-voltage flash curve, forward sweep from short circuit to open circuit as described by the dataset.",
+    "conditions": {
+      "irradiance": {
+        "value": 1000,
+        "unit": "W/m^2",
+        "basis": "Dataset-level STC description; not an independently verified trace-specific logged value."
+      },
+      "moduleTemperature": {
+        "value": 25,
+        "unit": "degC",
+        "basis": "Dataset says module was thermally equilibrated at 25 °C before STC measurements; no retained trace-specific sensor record."
+      },
+      "instrument": "AAA-rated Spire Spi-Sun Simulator 4600SLP, dataset-level method description."
+    }
+  },
+  "retainedFile": {
+    "path": "docs/reference-data/sandia-pv-iv-el/mod3903-refiv.csv",
+    "bytes": 75350,
+    "sha256": "90f39bb829471af70e5b4ab68982b57fd017c94a9afd152791c7d8e7e28cc6af",
+    "format": "UTF-8 CSV; copied byte-for-byte from the previously retained single verified RefIV member.",
+    "header": ",V,I",
+    "numericRows": 4045,
+    "unnamedFirstColumn": "Preserved without interpretation.",
+    "archiveMemberCRC32": "D862F098",
+    "archiveMemberCompressedBytes": 28078,
+    "notRetained": "The full RefIV ZIP, other curves, and EL images are not included."
+  },
+  "traceability": {
+    "AnonDBBytes": 254907,
+    "AnonDBSHA256": "8fe450440d989f9aa469f0fc206c76b13021a93dbb6071ddc3a1967fd083440e",
+    "metadataRowsParsed": 616,
+    "exactKeyMatches": 1,
+    "sourcePageReportedRecordCount": 613,
+    "countDiscrepancy": "Source page count 613 and parsed AnonDB count 616 remain unresolved.",
+    "archiveDirectoryEntries": 878,
+    "centralDirectorySHA256": "72954648c6518d268c49c01dfbc130ac9cab9e78ad52e89359d3462fa874e54d"
+  },
+  "unknowns": {
+    "rawVoltageUnit": "Unknown. Header V and article descriptions of normalized targets do not establish raw CSV unit/normalization.",
+    "rawCurrentUnit": "Unknown. Header I and scalar metadata unit labels do not establish raw CSV unit/normalization.",
+    "traceSpecificTemperature": "Unknown beyond dataset-level 25 °C equilibration context.",
+    "traceTimeZone": "Unknown.",
+    "pointwiseUncertainty": "Not reported in reviewed dataset records.",
+    "comparisonTolerance": "Not defined.",
+    "calibrationOrValidationRole": "Not assigned; do not use one retained curve as both calibration and held-out validation.",
+    "moduleSerialOrientationAndApplicability": "Unknown unless separately stated by source; source anonymizes make/model codes."
+  },
+  "useBoundary": {
+    "allowedHere": "Retain as attributed documentary source data for later review.",
+    "notEstablished": "No typed V/A property admission, model fit, numerical comparison, tolerance, independent-validation claim, physical-device qualification, module topology or system yield.",
+    "separation": "This module trace is not an AM0/AM1.5 illumination spectrum, an absorber SLME input, a cell physics model, or a predicted I-V curve.",
+    "runtime": "The prior bounded extraction used locally authored retrieval/parsing/decompression/CRC checks. No foreign/scientific solver runtime was executed. No source/solver execution is implied by this candidate."
+  },
+  "provenanceReceipts": [
+    {
+      "path": ".runtime/goal-20261214-2245/sandia-pv-trace/trace-review-v1.json",
+      "bytes": 9975,
+      "sha256": "ec9c26003af44137a702e5c4e5dd6f3be58e3d126d41c32e45633d9c0b13ce35",
+      "scope": "Workspace-local preparation/audit context only; these receipts are not included in the source repository candidate."
+    },
+    {
+      "path": ".runtime/goal-20261214-2245/sandia-pv-trace/root-trace-retention-review-v1.json",
+      "bytes": 2251,
+      "sha256": "dda1c4667b3696430eebe7356ba8900b7c79b57695747abb677b095591556ef5",
+      "scope": "Workspace-local preparation/audit context only; these receipts are not included in the source repository candidate."
+    },
+    {
+      "path": ".runtime/goal-20261214-2245/sandia-pv-trace/units-followup-v1.json",
+      "bytes": 5247,
+      "sha256": "6fd2cc43f23e5fe7a28919b16c21ba2dd16171cb15b7558298855dcffbb69b0f",
+      "scope": "Workspace-local preparation/audit context only; these receipts are not included in the source repository candidate."
+    },
+    {
+      "path": ".runtime/goal-20261214-2245/sandia-pv-trace/units-followup-v1.md",
+      "bytes": 2783,
+      "sha256": "1ec1aa9b357f024c73e3c7b8a1d72edfd938df3686b60bc874a253ac1387a634",
+      "scope": "Workspace-local preparation/audit context only; these receipts are not included in the source repository candidate."
+    }
+  ],
+  "sourceAccessedDateUTC": "2026-12-14"
+}
