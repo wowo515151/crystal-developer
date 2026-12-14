@@ -7,7 +7,7 @@ const jsonResponse = (value) => new Response(JSON.stringify(value), { headers: {
 const siRecord = (lattice = [[1, 0, 0], [2, 0, 0], [0, 0, 1]]) => ({
   data: [{ id: 'jarvis-si-record', attributes: {
     chemical_formula_descriptive: 'Si', chemical_formula_reduced: 'Si', nsites: 1,
-    lattice_vectors: lattice, cartesian_site_positions: [[0.25, 0.5, 0.75]],
+    lattice_vectors: lattice, dimension_types: [1, 0, 1], cartesian_site_positions: [[0.25, 0.5, 0.75]],
     species_at_sites: ['Si'], species: [{ name: 'Si', chemical_symbols: ['Si'], concentration: [1] }],
   } }],
 });
@@ -52,6 +52,37 @@ test('singular provider lattice keeps finite Cartesian XYZ and marks the cell un
   assert.equal(loaded.metadata.siteCount, 1);
 });
 
+test('NOMAD retains source dimension_types and does not infer periodicity from a usable cell', async () => {
+  const client = createOptimadeClient(optimadeProviders['optimade-nomad']);
+  const payload = siRecord([[2, 0, 0], [0, 2, 0], [0, 0, 2]]);
+  payload.data[0].id = 'nomad-record-000000000001';
+  const loaded = await client.load('nomad-record-000000000001', { fetchImpl: async (url) => {
+    assert.match(String(url), /response_fields=.*dimension_types/u);
+    return jsonResponse(payload);
+  } });
+  assert.deepEqual(loaded.metadata.dimensionTypes, [1, 0, 1]);
+  assert.equal(loaded.metadata.geometryType, undefined);
+  const unknown = await client.load('nomad-record-000000000001', { fetchImpl: async () => {
+    const missing = siRecord([[2, 0, 0], [0, 2, 0], [0, 0, 2]]); missing.data[0].id = 'nomad-record-000000000001'; delete missing.data[0].attributes.dimension_types;
+    return jsonResponse(missing);
+  } });
+  assert.equal(unknown.metadata.dimensionTypes, null);
+  assert.equal(Object.hasOwn(unknown.metadata, 'dimensionTypesRaw'), false, 'absent source data stays absent rather than becoming a raw value');
+  const zero = siRecord([[2, 0, 0], [0, 2, 0], [0, 0, 2]]); zero.data[0].id = 'nomad-record-000000000001'; zero.data[0].attributes.dimension_types = [0, 0, 0];
+  const allZero = await client.load('nomad-record-000000000001', { fetchImpl: async () => jsonResponse(zero) });
+  assert.deepEqual(allZero.metadata.dimensionTypes, [0, 0, 0]);
+  const malformed = siRecord([[2, 0, 0], [0, 2, 0], [0, 0, 2]]); malformed.data[0].id = 'nomad-record-000000000001'; malformed.data[0].attributes.dimension_types = [true, false, true];
+  const invalid = await client.load('nomad-record-000000000001', { fetchImpl: async () => jsonResponse(malformed) });
+  assert.equal(invalid.metadata.dimensionTypes, null);
+  assert.deepEqual(invalid.metadata.dimensionTypesRaw, [true, false, true]);
+  for (const raw of ['provider-specific flags', { directions: [1, 0, 1], note: 'nonstandard source shape' }]) {
+    const nonstandard = siRecord([[2, 0, 0], [0, 2, 0], [0, 0, 2]]); nonstandard.data[0].id = 'nomad-record-000000000001'; nonstandard.data[0].attributes.dimension_types = raw;
+    const retained = await client.load('nomad-record-000000000001', { fetchImpl: async () => jsonResponse(nonstandard) });
+    assert.equal(retained.metadata.dimensionTypes, null);
+    assert.deepEqual(retained.metadata.dimensionTypesRaw, raw, 'supplied bounded JSON scalar/object is kept separately and not interpreted as standard flags');
+  }
+});
+
 test('fractional positions are not converted through a singular provider lattice', async () => {
   const client = createOptimadeClient(optimadeProviders['optimade-jarvis']);
   const payload = siRecord();
@@ -67,7 +98,7 @@ const nomadHit = (overrides = {}) => ({ entry_id: nomadEntryId, upload_id: nomad
   mainfile: 'scr_relaxation_dataset/B3/ZnO/pbesol/trm_2012/aims.out',
   results: { material: { chemical_formula_hill: 'ZnO', chemical_formula_reduced: 'OZn', elements: ['O', 'Zn'] } }, ...overrides });
 const nomadOptimade = (overrides = {}) => ({ chemical_formula_descriptive: 'ZnO', chemical_formula_reduced: 'OZn', nsites: 2,
-  lattice_vectors: [[2.8, 0, 0], [0, 2.8, 0], [0, 0, 3.0]],
+  lattice_vectors: [[2.8, 0, 0], [0, 2.8, 0], [0, 0, 3.0]], dimension_types: [true, true, true],
   species_at_sites: ['oxygen', 'zinc'],
   species: [{ name: 'oxygen', chemical_symbols: ['O'], concentration: [1] }, { name: 'zinc', chemical_symbols: ['Zn'], concentration: [1] }],
   cartesian_site_positions: [[0, 0, 0], [1.4, 1.4, 1.5]], ...overrides });

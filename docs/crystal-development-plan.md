@@ -29,41 +29,11 @@ compiler and full-goal acceptance remain open. See the bounded reuse matrix in
 
 Use this sequence for external structure data:
 
-1. Extend the saved shared-study view with a read-only lookup from its exact
-   active-project catalogue pin. Verify pack/version/manifest, catalogue and
-   structure hashes, then render the exact source-computed structure through
-   the existing `CrystalView`/`CrystalDisplay`. Preserve source record IDs and
-   show physical specimen/product form as unknown. A failed pin must abstain;
-   do not substitute a formula match.
-2. Separately design and review a DataViewer `structure-record.v1` adapter at
-   the R1 catalogue/import boundary. A future source-specific client must
-   capture provider response bytes before parsing/normalization when raw-source
-   bytes are required. Existing OPTIMADE export contains normalized XYZ, not
-   original provider JSON; those source bytes cannot be reconstructed from the
-   export. When raw capture is unavailable, retain the loaded representation
-   and label its provenance honestly. Bind provider and record IDs, applicable
-   rights and retrieval/version context. Keep raw payload, parsed structure,
-   parser identity and normalization hash separate. Apply the source rights
-   review and authority for that source; unresolved rights or identity remain
-   unavailable. Require a reviewed saved-record type and CAS/readback path;
-   do not auto-admit into the immutable catalogue or join to a
-   phase/property/study on formula alone.
+1. **Pinned study inspection.** Resolve a saved study only from the active project's exact catalogue pin. Verify pack/version/manifest, catalogue and structure hashes, then render that source-computed structure through the existing `CrystalView`; specimen and product form remain unknown.
+2. **Provider-specific NOMAD project reference (source-level).** The project panel uses the existing NOMAD OPTIMADE client result directly: user-triggered exact formula/entry-ID search, explicit result selection, transient normalized view, optional retention only when the exact public-entry/Graph identity and matching source-declared CC BY 4.0 checks pass, then project-CAS save and validated reopen. It does not read or import the DataViewer `crystal-developer.structure-record.v1` file-export envelope; generic envelope import remains unsupported. Original provider response bytes are not retained or reconstructed. The saved record keeps normalized XYZ, source record identity/URL and relevant metadata; standard integer `dimension_types` are preserved, missing/null/malformed values remain unknown as appropriate, and a usable cell does not prove periodicity. Formula is not a phase/specimen/property/process/product-form join.
+3. **Generic DataViewer adapter (future).** Separately review a generic `structure-record.v1` bridge at the R1 catalogue/import boundary. A source-specific fetch must capture original response bytes before normalization when they are required. Keep source and normalized representations, identities, rights, parser/version and hashes separate, and use a reviewed saved-record type with R1 CAS/readback. Do not add exports to the immutable catalogue or join them to phase/property/study on formula alone.
 
-The first step reuses an existing renderer and pinned records; it is not the
-Spec’s complete retrieve-on-demand workflow. The second step is the smallest
-future bridge that can satisfy the retrieval requirement without bypassing
-R1 validation. Both leave measured specimen, product form, property transfer
-and scientific qualification open until supported by their own evidence.
-
-Task 1’s periodic transport contract proceeds as a parallel dependency. It
-must select one observable, material/phase/structure and sample scope, method,
-independent reference, units, conditions, uncertainty, applicability and
-resource limits before an exact upstream FOSS solver is considered. Existing
-molecular orbital/density routes and periodic band/DOS display are distinct
-context sources, not transport solutions. Use the accepted solver inventory as
-an index, not approval of every active route. Human `Spec.html` prohibits new
-custom solvers; no solver is selected here.
-
+The NOMAD panel is one provider-specific source-level path, not a complete DataViewer importer or full retrieve-on-demand qualification. Native R1, TypeScript, React/browser, live-provider and scientific behavior remain unqualified. It does not complete Task 0 or the integrated goal.
 ## Existing scientific/economic foundations
 
 Existing bounded contracts include `packages/models/src/domain.ts`,
@@ -112,22 +82,31 @@ source-computed, measured, user-assumed and derived values distinct.
 
 ## Current bounded next sequence
 
-First, the source-level pinned-study inspection path reads one saved shared
-study from the active project’s exact real-catalogue pin, revalidates the
-project revision and pack/manifest/catalogue/structure bindings, and passes
-only that exact source-computed `Structure` DTO to the existing `CrystalView`.
-It shows the source record while specimen and physical product form remain
-unknown; mismatches abstain without substituting a formula match. Native R1,
-TypeScript and browser qualification remain open. This first read-only
-increment does not complete Task 0 or on-demand retrieval. Second, design the
-separate on-demand DataViewer structure-record adapter, capturing source
-response bytes at the bounded client boundary before normalization when
-supported; the current OPTIMADE export contains normalized XYZ, not original
-provider JSON. Keep any original and normalized representations, hashes,
-source rights and IDs separate, and review the native reference/import record
-and CAS/readback boundary before implementation. Do not make either increment
-a physical specimen/product-form or transport join.
+The pinned-study inspection path reads one saved study from the active project’s
+exact real-catalogue pin, revalidates project revision and pack/manifest/catalogue/structure
+bindings, and passes only that source-computed `Structure` DTO to `CrystalView`.
+Specimen and physical product form remain unknown; mismatches abstain without
+a formula substitute.
 
+At source level, the project also has one provider-specific NOMAD reference
+path: a user searches by exact formula or entry ID, explicitly selects a result,
+then loads a normalized geometry preview. The panel consumes the actual record
+returned by the existing NOMAD client, not the DataViewer
+`crystal-developer.structure-record.v1` file-export envelope; generic envelope
+import into R1 remains unsupported. A retained record requires the bounded
+public-entry and identity-bound Graph path with matching source-declared
+CC BY 4.0 fields, and is saved through active-project CAS then validated on
+reopen. Its normalized XYZ is retained without original provider response
+bytes or a raw-body hash. Source formula does not establish phase or specimen;
+missing/null/malformed dimension declarations remain unknown, and a cell does
+not establish periodic boundary conditions. The record is not joined to the
+pinned study, phase, property, process or device.
+
+This is one source-level provider flow, not a complete DataViewer importer or
+full retrieve-on-demand qualification. Native R1, TypeScript, React/browser,
+live-provider and scientific behavior remain open. The general DataViewer
+adapter still needs its own reviewed saved-record and R1 import/CAS boundary.
+Neither structure path completes Task 0 or the integrated goal.
 In parallel, specify the single periodic transport observable and independent
 reference required by Task 1. Do not select a solver by availability label or
 molecular analogy. Task 0 phase/product-form evidence, Task 1 transport

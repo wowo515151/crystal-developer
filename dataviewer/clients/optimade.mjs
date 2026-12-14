@@ -30,6 +30,21 @@ function compositionFilter(intent, provider) {
   throw new TypeError('OPTIMADE search requires an exact formula or named phase');
 }
 
+const dimensionTypesRawLimit = 16 * 1024;
+const standardDimensionTypes = (value) => Array.isArray(value) && value.length === 3
+  && value.every(item => Number.isInteger(item) && (item === 0 || item === 1));
+function sourceDimensionTypesMetadata(attributes) {
+  if (!Object.hasOwn(attributes, 'dimension_types')) return { dimensionTypesSourcePresence: 'not-supplied' };
+  if (attributes.dimension_types === null) return { dimensionTypesRaw: null };
+  if (standardDimensionTypes(attributes.dimension_types)) return {};
+  const encoded = JSON.stringify(attributes.dimension_types);
+  if (typeof encoded !== 'string') return { dimensionTypesRawCaptureStatus: { kind: 'crystaldeveloper.dimension-types-raw-omission', status: 'not-json-serializable' } };
+  const bytes = new TextEncoder().encode(encoded).byteLength;
+  return bytes <= dimensionTypesRawLimit
+    ? { dimensionTypesRaw: JSON.parse(encoded) }
+    : { dimensionTypesRawCaptureStatus: { kind: 'crystaldeveloper.dimension-types-raw-omission', status: 'omitted-over-limit', utf8Bytes: bytes, limitBytes: dimensionTypesRawLimit } };
+}
+
 function itemResult(provider, item) {
   const attr = item.attributes ?? {};
   return { id: String(item.id), source: provider.id,
@@ -104,6 +119,8 @@ function normalizedOptimadeStructure(provider, item, { retrievalUrl, sourceUrl =
   const data = `${symbols.length}\n${comment}\n${symbols.map((symbol, index) => `${symbol} ${positions[index].map(value => Number(value).toFixed(6)).join(' ')}`).join('\n')}\n`;
   const metadata = { chemicalFormula: formula, spaceGroupITNumber: attr[provider.spaceGroupProperty ?? 'space_group_it_number'] ?? null,
     siteCount: symbols.length, coordinateUnits: 'angstrom', sourceFormat: native ? 'NOMAD Graph metadata.optimade' : 'OPTIMADE JSON', retrievalMode,
+    dimensionTypes: standardDimensionTypes(attr.dimension_types) ? [...attr.dimension_types] : null,
+    ...sourceDimensionTypesMetadata(attr),
     description: native
       ? `Structure geometry from NOMAD's public Entries API and an identity-matched Graph query for entry ${nativeEntryId}, upload ${nativeUploadId}. Cartesian positions${hasUsableCell ? ' and lattice vectors' : ''} are in angstroms; ${hasUsableCell ? 'source cell vectors are retained' : 'the source cell is singular and treated as unavailable'}. Entry rights and source are linked below.`
       : (hasUsableCell ? 'Normalized XYZ from OPTIMADE JSON; Cartesian coordinates rounded to six decimal places. Source lattice vectors and units retained; XYZ is not the original provider JSON.'
@@ -114,7 +131,7 @@ function normalizedOptimadeStructure(provider, item, { retrievalUrl, sourceUrl =
   if (native) {
     metadata.chemicalFormulaReduced = reducedFormula;
     metadata.atomCount = symbols.length; metadata.geometryUnits = hasUsableCell ? 'angstrom' : undefined;
-    if (hasUsableCell) metadata.geometryType = 'periodic crystal structure';
+    if (hasUsableCell) metadata.geometryType = 'source cell vectors supplied';
     metadata.nativeFallback = true; metadata.nativeEntryId = nativeEntryId; metadata.nativeUploadId = nativeUploadId;
     metadata.nativeMainfile = nativeMainfile; metadata.nativeEntryEndpoint = provider.entriesBase + '/entries/query';
     metadata.nativeGraphEndpoint = provider.entriesBase + '/graph/query';
@@ -163,7 +180,7 @@ async function loadNomadGraphOptimade(provider, cached, { signal, fetchImpl } = 
   const body = { entries: { [cached.entryId]: { archive: { metadata: {
     entry_id: plain, upload_id: plain, license: plain,
     optimade: { chemical_formula_reduced: plain, chemical_formula_descriptive: plain, nsites: plain,
-      lattice_vectors: plain, cartesian_site_positions: plain, species_at_sites: plain, species: plain },
+      lattice_vectors: plain, dimension_types: plain, cartesian_site_positions: plain, species_at_sites: plain, species: plain },
   } } } } };
   const response = await boundedJson(graphUrl, { source: provider.id, allowedOrigins: [new URL(provider.entriesBase).origin], signal, fetchImpl,
     timeoutMs: 12_000, maxBytes: 8 * 1024 * 1024, method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) });
@@ -254,7 +271,7 @@ export function createOptimadeClient(provider) {
         const cachedNative = nativeRecords.get(key);
         if (cachedNative && cachedNative.expiresAt > Date.now()) return loadNomadGraphOptimade(provider, cachedNative, { signal, fetchImpl });
       }
-      const responseFields = ['chemical_formula_descriptive', 'chemical_formula_reduced', 'nsites', 'lattice_vectors', 'cartesian_site_positions', 'species_at_sites', 'species'];
+      const responseFields = ['chemical_formula_descriptive', 'chemical_formula_reduced', 'nsites', 'lattice_vectors', 'dimension_types', 'cartesian_site_positions', 'species_at_sites', 'species'];
       if (provider.spaceGroupProperty) responseFields.push(provider.spaceGroupProperty);
       let item, retrievalUrl, retrievalMode;
       const cached = provider.searchStructureFields ? searchedRecords.get(key) : null;

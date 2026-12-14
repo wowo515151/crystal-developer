@@ -52,7 +52,8 @@ export interface WorkbenchSnapshot {
     readonly sharedMaterialStudies: readonly JsonRecord[]; readonly sharedMaterialStudyIssues: readonly JsonRecord[];
     readonly mgoProcessRouteReferences: readonly JsonRecord[]; readonly mgoProcessCostWorksheets: readonly JsonRecord[]; readonly mgoProcessCostWorksheetForms: readonly JsonRecord[]; readonly mgoProcessCostSubtotalSummaries: readonly JsonRecord[]; readonly mgoProcessScenarioSummaries: readonly JsonRecord[]; readonly mgoProcessCostIssues: readonly JsonRecord[];
     readonly studyProcessReferenceLinks: readonly JsonRecord[]; readonly studyProcessReferenceLinkIssues: readonly JsonRecord[];
-    readonly transportSourceObservations: readonly JsonRecord[]; readonly transportSourceObservationIssues: readonly JsonRecord[] };
+    readonly transportSourceObservations: readonly JsonRecord[]; readonly transportSourceObservationIssues: readonly JsonRecord[];
+    readonly externalStructureReferences: readonly JsonRecord[]; readonly externalStructureReferenceIssues: readonly JsonRecord[] };
   readonly durability: 'memory' | 'indexeddb'; readonly error?: string;
 }
 export async function createWorkbenchSession(options: WorkbenchOptions): Promise<WorkbenchSession> {
@@ -275,6 +276,8 @@ export class WorkbenchSession {
       studyProcessReferenceLinkIssues: this.#r1?.studyProcessLinkReadback.issues ?? [],
       transportSourceObservations: this.#r1?.transportSourceObservationReadback.observations ?? [],
       transportSourceObservationIssues: this.#r1?.transportSourceObservationReadback.issues ?? [],
+      externalStructureReferences: this.#r1?.externalStructureReadback.references ?? [],
+      externalStructureReferenceIssues: this.#r1?.externalStructureReadback.issues ?? [],
       ...(state.warning ? { warning: state.warning } : {}) };
   }
   #syncProject(): void { if (this.#r1) this.#update({ project: this.#projectState(this.#r1.state) }); }
@@ -288,6 +291,27 @@ export class WorkbenchSession {
       const structure = await this.#r1!.readSharedMaterialStudyStructure(projectId, expectedRevision, bindingSHA256);
       this.#syncProject();
       return structure;
+    })());
+  }
+  searchExternalPeriodicStructures(query: string, projectId: string, expectedRevision: number, signal: AbortSignal): Promise<JsonRecord> {
+    if (this.#disposed || !this.#r1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+    if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before searching external structure records.');
+    return this.#track(this.#r1.searchExternalPeriodicStructures(query, projectId, expectedRevision, signal));
+  }
+  loadExternalPeriodicStructure(searchId: string, recordId: string, projectId: string, expectedRevision: number, signal: AbortSignal): Promise<JsonRecord> {
+    if (this.#disposed || !this.#r1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+    if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before loading an external structure record.');
+    return this.#track(this.#r1.loadExternalPeriodicStructure(searchId, recordId, projectId, expectedRevision, signal));
+  }
+  saveExternalPeriodicStructureReference(captureId: string, projectId: string, expectedRevision: number): Promise<{ record: JsonRecord; projectId: string; revision: number; durability: 'memory' | 'indexeddb'; created: boolean }> {
+    if (this.#disposed || !this.#r1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+    if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before retaining an external structure reference.');
+    if (this.#r1.state.project.id !== projectId || this.#r1.state.project.revision !== expectedRevision) throw new AutomationFault('REVISION_CONFLICT', 'Active project changed before retaining the external structure reference.');
+    return this.#track((async () => {
+      const saved = await this.#r1!.saveExternalPeriodicStructureReference(captureId, projectId, expectedRevision);
+      this.#syncProject();
+      return { record: saved.record, projectId: saved.state.project.id, revision: saved.state.project.revision,
+        durability: saved.state.durability, created: saved.created };
     })());
   }
   saveSharedMaterialStudy(selection: SharedMaterialStudySelection): Promise<{ record: JsonRecord; projectId: string; revision: number; revisionHash: string; durability: 'memory' | 'indexeddb'; created: boolean }> {

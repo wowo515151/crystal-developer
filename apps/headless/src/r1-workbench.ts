@@ -17,6 +17,8 @@ import { canonicalPackJson } from '../../../packages/data/src/pack.ts';
 import { catalogueSnapshot, type NativeCatalogue } from '../../../packages/data/src/catalogue.ts';
 import { planTransportSourceObservationAppend, resolveTransportSourceObservationReferences } from '../../../packages/data/src/transport-source-observation.ts';
 import { buildStudyProcessReferenceLink, resolveStudyProcessReferenceLinks } from '../../../packages/data/src/study-process-reference-link.ts';
+import { cloneFrozenExternalStructureRecord, createExternalStructureReference, exactExternalStructureReference, externalStructureCaptureIsCurrent, inspectExternalStructureRecord, resolveExternalStructureReferences, sameExternalStructureRepresentation, validateExternalStructureSearchResult } from '../../../packages/data/src/external-periodic-structure.ts';
+import { createOptimadeClient, optimadeProviders } from '../../../dataviewer/clients/optimade.mjs';
 
 export interface R1WorkbenchOptions {
   readonly baseURL: string; readonly identity: WorkbenchBuildIdentity;
@@ -41,6 +43,11 @@ export class R1Workbench {
   #mgoProcessReadback: { readonly routes: readonly JsonRecord[]; readonly worksheets: readonly JsonRecord[]; readonly worksheetForms: readonly JsonRecord[]; readonly subtotalSummaries: readonly JsonRecord[]; readonly scenarioSummaries: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } = { routes: [], worksheets: [], worksheetForms: [], subtotalSummaries: [], scenarioSummaries: [], issues: [] };
   #studyProcessLinkReadback: { readonly links: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } = { links: [], issues: [] };
   #transportSourceObservationReadback: { readonly observations: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } = { observations: [], issues: [] };
+  #externalStructureReadback: { readonly references: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } = { references: [], issues: [] };
+  #nomadClient = createOptimadeClient(optimadeProviders['optimade-nomad']);
+  #nomadSearches = new Map<string, { readonly projectId: string; readonly revision: number; readonly ids: ReadonlySet<string> }>();
+  #nomadCaptures = new Map<string, { readonly projectId: string; readonly revision: number; readonly recordId: string; readonly capturedAt: string; readonly record: unknown; readonly licenseEligible: boolean }>();
+  #nomadSearchGeneration = 0;
   constructor(project: WorkbenchProjectSession, environment: BrowserR1Environment, backend: ProjectBackend, options: R1WorkbenchOptions, restore: boolean, warnings: string[]) {
     this.project = project; this.environment = environment; this.#backend = backend; this.identity = Object.freeze({ ...options.identity }); this.warnings = Object.freeze(warnings);
     if (restore) for (const run of project.state.project.runs) for (const summary of run.artifacts) this.#authorized.set(summary.id, { summary, source: run.source });
@@ -51,6 +58,7 @@ export class R1Workbench {
   get mgoProcessReadback(): { readonly routes: readonly JsonRecord[]; readonly worksheets: readonly JsonRecord[]; readonly worksheetForms: readonly JsonRecord[]; readonly subtotalSummaries: readonly JsonRecord[]; readonly scenarioSummaries: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } { return this.#mgoProcessReadback; }
   get studyProcessLinkReadback(): { readonly links: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } { return this.#studyProcessLinkReadback; }
   get transportSourceObservationReadback(): { readonly observations: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } { return this.#transportSourceObservationReadback; }
+  get externalStructureReadback(): { readonly references: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } { return this.#externalStructureReadback; }
   get input(): InputSnapshot { return this.project.document.input; }
   #assertBindings(): void {
     if (!samePacks(this.project.document.packs, this.environment.packs)) mismatch('Saved pack versions/hashes differ from the native environment; reopen with exact dependencies');
@@ -186,6 +194,68 @@ export class R1Workbench {
     this.#transportSourceObservationReadback = await resolveTransportSourceObservationReferences(
       this.project.document.authoredRecords, this.state.project.id, this.environment.services.hashText);
   }
+  async refreshExternalStructureReferenceReadback(): Promise<void> {
+    this.#externalStructureReadback = await resolveExternalStructureReferences(this.project.document.authoredRecords,
+      this.state.project.id, this.environment.services.hashText);
+  }
+  async searchExternalPeriodicStructures(query: string, projectId: string, expectedRevision: number, signal: AbortSignal): Promise<JsonRecord> {
+    const before = this.state.project;
+    if (typeof query !== 'string' || query.length > 120 || !query.trim() || projectId !== before.id || expectedRevision !== before.revision || signal.aborted) mismatch('External structure search requires the active project revision and a bounded query.');
+    const generation = ++this.#nomadSearchGeneration, searchId = crypto.randomUUID();
+    this.#nomadSearches.clear(); this.#nomadCaptures.clear();
+    const returned = await this.#nomadClient.search(query, { signal });
+    const after = this.state.project;
+    if (signal.aborted || generation !== this.#nomadSearchGeneration || after.id !== projectId || after.revision !== expectedRevision) mismatch('Project changed, search was superseded or cancelled before NOMAD results could be presented.');
+    if (!Array.isArray(returned) || returned.length > 30) mismatch('NOMAD result count exceeded the source client bound.');
+    const results = returned.map(validateExternalStructureSearchResult), ids = new Set(results.map(value => String(value.id)));
+    this.#nomadSearches.clear(); this.#nomadCaptures.clear();
+    this.#nomadSearches.set(searchId, { projectId, revision: expectedRevision, ids });
+    return { searchId, results };
+  }
+  async loadExternalPeriodicStructure(searchId: string, recordId: string, projectId: string, expectedRevision: number, signal: AbortSignal): Promise<JsonRecord> {
+    const before = this.state.project, search = this.#nomadSearches.get(searchId);
+    if (!search || search.projectId !== projectId || search.revision !== expectedRevision || !search.ids.has(recordId)
+      || projectId !== before.id || expectedRevision !== before.revision || signal.aborted) mismatch('Selected NOMAD search result is missing, stale or belongs to another project revision.');
+    const loaded = await this.#nomadClient.load(recordId, { signal });
+    const after = this.state.project;
+    if (signal.aborted || this.#nomadSearches.get(searchId) !== search || after.id !== projectId || after.revision !== expectedRevision) mismatch('Project changed, search was superseded or retrieval was cancelled before the selected structure could be shown.');
+    const inspected = inspectExternalStructureRecord(loaded);
+    if (inspected.id !== recordId || !search.ids.has(inspected.id)) mismatch('Loaded NOMAD identity does not match the selected search result.');
+    const captureId = crypto.randomUUID(), capturedAt = new Date().toISOString(), captured = cloneFrozenExternalStructureRecord(loaded);
+    this.#nomadCaptures.clear(); this.#nomadCaptures.set(captureId, { projectId, revision: expectedRevision, recordId, capturedAt, record: captured, licenseEligible: inspected.licenseEligible });
+    return { captureId, projectId, projectRevision: expectedRevision, capturedAt, record: JSON.parse(JSON.stringify(captured)) as JsonRecord,
+      licenseEligible: inspected.licenseEligible, rightsMessage: inspected.rightsMessage };
+  }
+  async saveExternalPeriodicStructureReference(captureId: string, projectId: string, expectedRevision: number): Promise<{ record: JsonRecord; state: ProjectState; created: boolean }> {
+    const capture = this.#nomadCaptures.get(captureId);
+    const assertCurrentCapture = () => {
+      const latest = this.state.project;
+      if (!capture || this.#nomadCaptures.get(captureId) !== capture || !externalStructureCaptureIsCurrent(capture, projectId, expectedRevision, latest)) mismatch('Structure capture is stale or belongs to another active project revision.');
+    };
+    assertCurrentCapture();
+    if (!capture.licenseEligible) mismatch('No recognized source-declared CC BY 4.0 basis; structure remains transient and was not retained.');
+    const proposed = await createExternalStructureReference({ projectId, expectedRevision, capturedAt: capture.capturedAt,
+      clientRecord: capture.record, hashText: this.environment.services.hashText });
+    assertCurrentCapture();
+    const existing = this.project.document.authoredRecords.filter(value => value.kind === 'external-periodic-structure-reference');
+    if (existing.filter(value => value.id === proposed.id).length > 1) mismatch('Duplicate NOMAD references are present; stored bytes were preserved without repair.');
+    const same = exactExternalStructureReference(existing, proposed);
+    if (same) {
+      const readback = await resolveExternalStructureReferences([same], projectId, this.environment.services.hashText);
+      assertCurrentCapture();
+      if (readback.references.length !== 1 || !sameExternalStructureRepresentation(same, proposed)) mismatch('Existing NOMAD reference conflicts with the captured source representation.');
+      return { record: same, state: this.state, created: false };
+    }
+    if (existing.some(value => value.providerRecordId === capture.recordId)) mismatch('A different retained representation for this NOMAD entry already exists; stored bytes were not changed.');
+    const appended = await this.project.appendAuthoredRecords(expectedRevision, [proposed]);
+    if (appended.state.project.id !== projectId || appended.state.project.revision !== expectedRevision + 1 || this.#nomadCaptures.get(captureId) !== capture) mismatch('Project changed during NOMAD reference append; retained bytes require readback.');
+    await this.refreshExternalStructureReferenceReadback();
+    const afterReadback = this.state.project;
+    if (afterReadback.id !== projectId || afterReadback.revision !== expectedRevision + 1 || this.#nomadCaptures.get(captureId) !== capture) mismatch('Project changed during NOMAD reference readback.');
+    if (!this.#externalStructureReadback.references.some(value => value.id === proposed.id && value.recordSHA256 === proposed.recordSHA256)) mismatch('Saved NOMAD reference failed project readback validation.');
+    this.#nomadCaptures.delete(captureId);
+    return { record: proposed, state: appended.state, created: true };
+  }
   async saveTransportSourceObservation(expectedProjectRevision: number): Promise<{ record: JsonRecord; state: ProjectState; created: boolean }> {
     if (this.state.project.revision !== expectedProjectRevision) mismatch('Project revision changed before the source observation was prepared');
     await this.refreshTransportSourceObservationReadback();
@@ -308,6 +378,7 @@ export async function createR1Workbench(options: R1WorkbenchOptions, signal: Abo
     await workbench.refreshSharedMaterialStudyReadback();
     await workbench.refreshMgoProcessReadback();
     await workbench.refreshTransportSourceObservationReadback();
+    await workbench.refreshExternalStructureReferenceReadback();
     return workbench;
   } catch (error) { await backend?.close?.(); environment.close(); throw error; }
 }
