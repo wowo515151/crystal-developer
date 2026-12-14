@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { JsonRecord, Structure } from '../../../packages/contracts/generated/dtos.js';
 import type { SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
-import { createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCostCategories, mgoDolomiteRouteReferenceId, mgoRouteReferenceId, summarizeMgoCostWorksheet, type MgoCostCategory, type MgoCostScenarioCaseInput, type MgoCostWorksheetFormValues, type MgoCostWorksheetInput } from '../../../packages/data/src/mgo-process-reference.ts';
+import { createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCostCategories, mgoDolomiteRouteReferenceId, mgoRouteReferenceId, summarizeMgoCostWorksheet, type MgoCostCategory, type MgoCostScenarioCaseInput, type MgoCostWorksheetFormValues, type MgoCostWorksheetInput, type MgoScenarioBasisDeclaration, type MgoRouteCostScenarioComparisonInput } from '../../../packages/data/src/mgo-process-reference.ts';
 import type { WorkbenchSession, WorkbenchSnapshot } from '../../headless/src/workbench-session.ts';
 import { MgoCostScenarioEditor } from './mgo-cost-scenario-editor.tsx';
 
@@ -38,6 +38,17 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
   const [scenarioEnabled, setScenarioEnabled] = useState(false);
   const [scenarioCases, setScenarioCases] = useState<readonly [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput]>(blankScenarioCases());
   const [selectedMgoRouteId, setSelectedMgoRouteId] = useState<string>(mgoRouteReferenceId);
+  const [routeCostMode, setRouteCostMode] = useState<'worksheet' | 'comparison'>('worksheet');
+  const [routeCostCurrency, setRouteCostCurrency] = useState('');
+  const [routeCostDate, setRouteCostDate] = useState('');
+  const [routeCostLocation, setRouteCostLocation] = useState('');
+  const [routeCostRationale, setRouteCostRationale] = useState('');
+  const [routeCostCases, setRouteCostCases] = useState<readonly [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput]>(blankScenarioCases());
+  const [routeCostRouteA, setRouteCostRouteA] = useState('');
+  const [routeCostRouteB, setRouteCostRouteB] = useState('');
+  const [capitalBasisA, setCapitalBasisA] = useState<MgoScenarioBasisDeclaration>({ status: 'unknown', rationale: '' });
+  const [capitalBasisB, setCapitalBasisB] = useState<MgoScenarioBasisDeclaration>({ status: 'unknown', rationale: '' });
+  const routeCostOwnerProject = useRef(project.id);
   const structureRequest = useRef(0);
   const [structureReadback, setStructureReadback] = useState<{ projectId: string; revision: number; bindingSHA256: string; state: 'loading' | 'ready' | 'invalid'; structure?: Structure; reason?: string }>();
   const activeFormProjectId = useRef(project.id);
@@ -84,6 +95,14 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
   }, [project.id, project.mgoProcessCostWorksheets, project.mgoProcessCostWorksheetForms]);
   const markMgoFormEdited = () => { editedMgoProjects.current.add(project.id); };
   useEffect(() => {
+    if (routeCostOwnerProject.current !== project.id) {
+      routeCostOwnerProject.current = project.id;
+      setRouteCostMode('worksheet'); setRouteCostCurrency(''); setRouteCostDate(''); setRouteCostLocation(''); setRouteCostRationale('');
+      setRouteCostCases(blankScenarioCases()); setRouteCostRouteA(''); setRouteCostRouteB('');
+      setCapitalBasisA({ status: 'unknown', rationale: '' }); setCapitalBasisB({ status: 'unknown', rationale: '' });
+    }
+  }, [project.id]);
+  useEffect(() => {
     structureRequest.current++;
     setStructureReadback(undefined);
   }, [project.id, project.revision]);
@@ -121,6 +140,25 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
       const result = await session.saveMgoLiteratureRouteReference({ currency: costCurrency || null, priceDate: costPriceDate || null,
         location: costLocation.trim() || null, batchCostAssumptions, ...(scenarioEnabled ? { scenarioCases } : {}) }, costRationale, project.id, project.revision);
       setMessage(`Literature route and user-assumption worksheet saved${result.contextNotice ? ` ${result.contextNotice}` : ` in project revision ${result.revision} (${result.durability})`}. Stored cost result remains not evaluated; any conditional summaries are derived only from entered assumptions.`);
+    } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
+    finally { setPending(false); }
+  };
+  const saveRouteCostComparison = async () => {
+    const selected = [routeCostRouteA, routeCostRouteB] as const;
+    const resolved = selected.map(id => project.mgoProcessRouteReferences.filter(route => route.id === id));
+    const routeA = resolved[0]?.[0], routeB = resolved[1]?.[0];
+    if (!routeCostCurrency || !routeCostDate || !routeCostLocation.trim() || !routeA || !routeB || resolved.some(matches => matches.length !== 1)) {
+      setError('Choose two currently validated saved routes and enter an explicit shared currency, date, and location.'); return;
+    }
+    const boundCases: MgoRouteCostScenarioComparisonInput['cases'] = [
+      { id: 'case-a', scenario: routeCostCases[0], routeReference: { id: String(routeA.id), bindingSHA256: String(routeA.bindingSHA256) }, equipmentCapitalAllocationBasis: capitalBasisA },
+      { id: 'case-b', scenario: routeCostCases[1], routeReference: { id: String(routeB.id), bindingSHA256: String(routeB.bindingSHA256) }, equipmentCapitalAllocationBasis: capitalBasisB },
+    ];
+    setPending(true); setError(''); setMessage('');
+    try {
+      const result = await session.saveMgoRouteCostScenarioComparison({ projectId: project.id, currency: routeCostCurrency, priceDate: routeCostDate, location: routeCostLocation.trim(),
+        rationale: routeCostRationale, cases: boundCases }, project.id, project.revision);
+      setMessage(`${result.created ? 'Source-bound conditional comparison saved' : 'Existing source-bound comparison confirmed'}${result.contextNotice ? ` ${result.contextNotice}` : ` in project revision ${result.revision} (${result.durability})`}. Actual manufacturing totals remain unavailable and financially rankable remains false.`);
     } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
     finally { setPending(false); }
   };
@@ -251,10 +289,53 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
       <p><strong>Source:</strong> C. Bouchekrit et al., “Synthesis of high purity magnesia MgO from Algerian dolomite ore,” Journal of Mining and Metallurgy, Section B: Metallurgy 59(1) (2023), DOI 10.2298/JMMB220406005B. <a href="https://jmmab.com/1450-53392300005b/" target="_blank" rel="noreferrer">Official article page</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0 license</a>.</p>
       <p>Source-reported final MgO powder recovery: 97.2%, defined as MgO mass in synthesized powder divided by MgO mass in the dolomite ore. XRD identifies MgO after calcination; the source reports porous powder morphology and particle-size data. Absolute input/output masses, accepted cut/grade, energy and costs are unknown. This is a non-executable paraphrased documentary record; source attribution and license are retained, changes are identified, and no endorsement is implied.</p>
       </>}
+      <fieldset disabled={pending || busy || routeCostOwnerProject.current !== project.id} data-testid="mgo-route-cost-comparison-editor">
+        <legend>Compare user-assumption cases across saved routes</legend>
+        <p>This comparison binds each case to a saved route ID and digest. Case route text remains a user declaration, not a source reference. Different routes require compatible declared product form, grade, and quality plus positive assumed accepted-output kg; actual output remains unknown. Equipment/capital allocation must be declared for each case. No quotes, full manufacturing totals, or financial ranking are produced.</p>
+        <label htmlFor="mgo-route-cost-mode">Cost entry</label>
+        <select id="mgo-route-cost-mode" value={routeCostMode} onChange={event => setRouteCostMode(event.currentTarget.value === 'comparison' ? 'comparison' : 'worksheet')}>
+          <option value="worksheet">Batch II worksheet</option><option value="comparison">Route-bound two-case comparison</option>
+        </select>
+        {routeCostMode === 'comparison' && <>
+          <label htmlFor="mgo-route-case-a-source">Case A saved route</label>
+          <select id="mgo-route-case-a-source" value={routeCostRouteA} onChange={event => setRouteCostRouteA(event.currentTarget.value)}>
+            <option value="">Choose a validated saved route</option>{project.mgoProcessRouteReferences.map(route => <option key={String(route.id)} value={String(route.id)}>{route.id === mgoRouteReferenceId ? 'Batch II fraction II · commercial MgO' : route.id === mgoDolomiteRouteReferenceId ? 'Teioualt dolomite · MgO powder' : String(route.id)}</option>)}
+          </select>
+          <label htmlFor="mgo-route-case-b-source">Case B saved route</label>
+          <select id="mgo-route-case-b-source" value={routeCostRouteB} onChange={event => setRouteCostRouteB(event.currentTarget.value)}>
+            <option value="">Choose a validated saved route</option>{project.mgoProcessRouteReferences.map(route => <option key={String(route.id)} value={String(route.id)}>{route.id === mgoRouteReferenceId ? 'Batch II fraction II · commercial MgO' : route.id === mgoDolomiteRouteReferenceId ? 'Teioualt dolomite · MgO powder' : String(route.id)}</option>)}
+          </select>
+          {!project.mgoProcessRouteReferences.length && <p className="project-warning">Save a documentary route in this project before building a bound comparison.</p>}
+          <label htmlFor="mgo-route-cost-currency">Shared currency</label><select id="mgo-route-cost-currency" value={routeCostCurrency} onChange={event => setRouteCostCurrency(event.currentTarget.value)}>
+            <option value="">Unknown / not entered</option>{['CAD', 'USD', 'EUR', 'GBP', 'JPY', 'AUD', 'CNY', 'CHF'].map(value => <option key={value}>{value}</option>)}
+          </select>
+          <label htmlFor="mgo-route-cost-date">Shared price date</label><input id="mgo-route-cost-date" type="date" value={routeCostDate} onChange={event => setRouteCostDate(event.currentTarget.value)} />
+          <label htmlFor="mgo-route-cost-location">Shared location</label><input id="mgo-route-cost-location" value={routeCostLocation} onChange={event => setRouteCostLocation(event.currentTarget.value)} placeholder="Unknown / not entered" />
+          {[capitalBasisA, capitalBasisB].map((basis, index) => <fieldset key={index}>
+            <legend>Case {index === 0 ? 'A' : 'B'} equipment/capital allocation basis</legend>
+            <label htmlFor={`mgo-route-capital-${index}-status`}>Allocation declaration</label>
+            <select id={`mgo-route-capital-${index}-status`} value={basis.status} onChange={event => {
+              const next: MgoScenarioBasisDeclaration = event.currentTarget.value === 'user-assumption' ? { status: 'user-assumption', value: '', rationale: '' } : { status: 'unknown', rationale: '' };
+              (index === 0 ? setCapitalBasisA : setCapitalBasisB)(next);
+            }}><option value="unknown">Unknown</option><option value="user-assumption">User assumption</option></select>
+            <label htmlFor={`mgo-route-capital-${index}-text`}>{basis.status === 'user-assumption' ? 'Declared allocation basis' : 'Reason unknown (optional)'}</label>
+            <input id={`mgo-route-capital-${index}-text`} value={basis.status === 'user-assumption' ? basis.value : basis.rationale} onChange={event => {
+              const text = event.currentTarget.value;
+              (index === 0 ? setCapitalBasisA : setCapitalBasisB)(basis.status === 'user-assumption' ? { ...basis, value: text } : { status: 'unknown', rationale: text });
+            }} placeholder={basis.status === 'user-assumption' ? 'User-defined allocated equipment basis' : 'Why unknown'} />
+            {basis.status === 'user-assumption' && <><label htmlFor={`mgo-route-capital-${index}-rationale`}>Allocation rationale</label>
+              <input id={`mgo-route-capital-${index}-rationale`} value={basis.rationale} onChange={event => (index === 0 ? setCapitalBasisA : setCapitalBasisB)({ ...basis, rationale: event.currentTarget.value })} /></>}
+          </fieldset>)}
+          <label htmlFor="mgo-route-cost-rationale">Comparison assumptions note</label><textarea id="mgo-route-cost-rationale" rows={2} value={routeCostRationale} onChange={event => setRouteCostRationale(event.currentTarget.value)} placeholder="Explain the user-authored scenario basis" />
+          <MgoCostScenarioEditor cases={routeCostCases} onChange={setRouteCostCases} disabled={pending || busy} />
+          <button type="button" onClick={() => void saveRouteCostComparison()}>Save route-bound comparison</button>
+        </>}
+      </fieldset>
       <button type="button" onClick={() => void saveMgoRoute()} disabled={pending || busy}>
         {selectedMgoRouteId === mgoDolomiteRouteReferenceId ? 'Save selected dolomite route only' : 'Save Batch II route and cost assumptions'}
       </button>
       {project.mgoProcessCostIssues.map((issue, index) => <p className="project-warning" role="alert" key={index}>Stored route/cost evidence needs review. <code>{String(issue.reason ?? 'Validation issue')}</code></p>)}
+      {project.mgoProcessRouteCostComparisonIssues.map((issue, index) => <p className="project-warning" role="alert" key={index}>A saved route comparison is not presented because its current project or route binding did not validate. Original bytes remain unchanged. <code>{String(issue.reason ?? 'Validation issue')}</code></p>)}
       {project.mgoProcessPhaseFormIssues.map((issue, index) => <p className="project-warning" role="alert" key={index}>Saved phase/form observation is not presented because validation failed. Its original bytes remain unchanged. <code>{String(issue.reason ?? 'Validation issue')}</code></p>)}
       {project.mgoProcessRouteReferences.map((reference, index) => {
         const isBatchII = reference.id === mgoRouteReferenceId;
@@ -323,6 +404,25 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
             })}
           </section>}
           <pre>{pretty(worksheet)}</pre>
+        </details>;
+      })}
+      {project.mgoProcessRouteCostComparisons.map((comparison, index) => {
+        const readback = project.mgoProcessRouteCostComparisonSummaries.find(item => item.comparisonId === comparison.id);
+        const summary = row(readback?.summary), cases = Array.isArray(comparison.cases) ? comparison.cases.map(row) : [];
+        const comparisonRows = Array.isArray(summary.comparisons) ? summary.comparisons.map(row) : [];
+        return <details key={`${String(comparison.id)}-${index}`} data-testid="saved-mgo-route-cost-comparison">
+          <summary>Route-bound user-assumption comparison · v{String(comparison.version)} · unreviewed</summary>
+          <p>Stored result remains not evaluated; actual manufacturing cost, accepted-output cost, and financial ranking remain unavailable.</p>
+          <p>Shared context: {String(comparison.currency)} · {String(comparison.priceDate)} · {String(comparison.location)}. Comparison note: {String(comparison.rationale)}</p>
+          <dl className="metadata">{cases.map((item, caseIndex) => { const route = row(item.routeReference), scenario = row(item.scenario), allocation = row(item.equipmentCapitalAllocationBasis); return <div key={caseIndex}><dt>{caseIndex === 0 ? 'Case A' : 'Case B'} · {String(scenario.label ?? item.id)}</dt><dd>{String(route.id)} · binding {String(route.bindingSHA256).slice(0, 12)}… · equipment allocation {allocation.status === 'user-assumption' ? `${String(allocation.value)} (${String(allocation.rationale)})` : `unknown (${String(allocation.rationale)})`}</dd></div>; })}</dl>
+          {Array.isArray(summary.cases) && summary.cases.map((rawCase, caseIndex) => { const item = row(rawCase), variants = row(item.variants); return <section key={caseIndex} aria-label={`Case ${caseIndex === 0 ? 'A' : 'B'} assumption coverage`}>
+            <h4>{String(item.label ?? `Case ${caseIndex === 0 ? 'A' : 'B'}`)} · entered assumptions</h4>
+            {(['low', 'base', 'high'] as const).map(variant => { const amount = row(variants[variant]), covered = Array.isArray(amount.coveredCategories) ? amount.coveredCategories : [], missing = Array.isArray(amount.missingCategories) ? amount.missingCategories : [];
+              return <p key={variant}>{variant}: {amount.sumOfEnteredAssumptions === null ? 'no sum available' : `${String(amount.sumOfEnteredAssumptions)} ${String(comparison.currency)}`}; category coverage {covered.length}/{mgoCostCategories.length}; missing {missing.length ? missing.join(', ') : 'none'}.</p>; })}
+          </section>; })}
+          {comparisonRows.map((item, rowIndex) => <p key={rowIndex}>{String(item.variant)}: {String(item.status)}{item.differenceBMinusA === null ? ` · ${String(item.reason ?? 'No comparison')}` : ` · difference B−A ${String(item.differenceBMinusA)} ${String(comparison.currency)} on ${String(item.basis)}`}</p>)}
+          <p>These are conditional comparisons of entered assumptions. They do not estimate verified costs or compare measured manufacturing outcomes.</p>
+          <pre>{pretty(comparison)}</pre>
         </details>;
       })}
     </section>

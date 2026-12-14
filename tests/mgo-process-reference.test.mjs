@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { MemoryProjectBackend, ProjectStore } from '../packages/projects/src/store.ts';
 import { WorkbenchProjectSession } from '../apps/headless/src/project-session.ts';
-import { assertMgoPhaseFormCallerContext, assertMgoRouteCallerContext, buildMgoCostWorksheet, buildMgoLiteratureRouteReference, buildMgoPhaseFormObservation, createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCostCategories, mgoDolomiteRouteReferenceId, mgoRouteReferenceId, planMgoPhaseFormObservationAppend, prepareMgoCostWorksheetAppend, resolveMgoLiteratureRouteReferences, resolveMgoPhaseFormObservations, sealMgoLiteratureRouteReference, summarizeMgoCostScenarios, summarizeMgoCostWorksheet, validateMgoCostWorksheet, validateMgoCostWorksheetHistory, verifyMgoLiteratureRouteReference, verifyMgoPhaseFormObservation } from '../packages/data/src/mgo-process-reference.ts';
+import { assertMgoPhaseFormCallerContext, assertMgoRouteCallerContext, buildMgoCostWorksheet, buildMgoLiteratureRouteReference, buildMgoRouteCostScenarioComparison, buildMgoPhaseFormObservation, createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCostCategories, mgoDolomiteRouteReferenceId, mgoRouteReferenceId, planMgoPhaseFormObservationAppend, planVerifiedMgoRouteCostScenarioComparisonAppend, prepareMgoCostWorksheetAppend, prepareMgoRouteCostScenarioComparisonAppend, resolveMgoLiteratureRouteReferences, resolveMgoPhaseFormObservations, resolveMgoRouteCostScenarioComparisons, sealMgoLiteratureRouteReference, sealMgoRouteCostScenarioComparison, summarizeMgoCostScenarios, summarizeMgoRouteCostScenarioComparison, summarizeMgoCostWorksheet, validateMgoCostWorksheet, validateMgoCostWorksheetHistory, validateMgoRouteCostScenarioComparison, validateMgoRouteCostScenarioComparisonHistory, verifyMgoLiteratureRouteReference, verifyMgoPhaseFormObservation, verifyMgoRouteCostScenarioComparison } from '../packages/data/src/mgo-process-reference.ts';
 import { canonicalPackJson } from '../packages/data/src/pack.ts';
 import { buildStudyProcessReferenceLink } from '../packages/data/src/study-process-reference-link.ts';
 
@@ -38,6 +38,13 @@ const completeScenarioBasis = () => ({
 const makeScenarioCase = (id, overrides = {}) => ({ id, label: id === 'case-a' ? 'Low-cost conditional case' : 'Base-cost conditional case',
   assumptionsNote: 'Synthetic user-authored assumptions for arithmetic wiring only.', basis: completeScenarioBasis(), assumedAcceptedOutputKg: unknownBasis(), costs: costsFor(), ...overrides });
 const scenarioInput = (cases, root = {}) => ({ currency: 'CAD', priceDate: '2026-12-13', location: 'Edmonton, AB', batchCostAssumptions: blankAssumptions, scenarioCases: cases, ...root });
+const routeComparisonInput = (routeA, routeB, scenarioOverrides = {}, capitalA = basisAssumption('same user-declared allocation basis'), capitalB = basisAssumption('same user-declared allocation basis')) => {
+  const common = [makeScenarioCase('case-a', { assumedAcceptedOutputKg: basisAssumption('2') }), makeScenarioCase('case-b', { assumedAcceptedOutputKg: basisAssumption('4'), costs: costsFor(['2', '3', '4']) })];
+  const scenarios = common.map((item, index) => ({ ...item, ...(scenarioOverrides[index] ?? {}) }));
+  return { projectId: 'project:route-cost-test', currency: 'CAD', priceDate: '2026-12-13', location: 'Edmonton, AB', rationale: 'Synthetic conditional accounting fixture; not attributed to either paper.', cases: scenarios.map((scenario, index) => ({
+    id: scenario.id, scenario, routeReference: index === 0 ? routeA : routeB, equipmentCapitalAllocationBasis: index === 0 ? capitalA : capitalB,
+  })) };
+};
 
 test('route reference is source-bound and does not join computed structure to a paper specimen', async () => {
   const route = await sealMgoLiteratureRouteReference(hashText);
@@ -281,17 +288,21 @@ test('authoredRecords export/import/reopen preserve both source routes while pha
   const alternative = await sealMgoLiteratureRouteReference(hashText, mgoDolomiteRouteReferenceId);
   const phaseForm = await buildMgoPhaseFormObservation('project:mgo-reference-test', route, hashText);
   const worksheet = buildMgoCostWorksheet(emptyInput, 1, '');
-  const appended = await project.appendAuthoredRecords(1, [route, alternative, worksheet, phaseForm]);
+  const costComparison = await sealMgoRouteCostScenarioComparison({ ...routeComparisonInput({ id: route.id, bindingSHA256: route.bindingSHA256 },
+    { id: alternative.id, bindingSHA256: alternative.bindingSHA256 }), projectId: 'project:mgo-reference-test' }, 1, TestOnlyAccountingPort, hashText);
+  const appended = await project.appendAuthoredRecords(1, [route, alternative, worksheet, phaseForm, costComparison]);
   assert.equal(appended.state.project.revision, 2);
   assert.equal(appended.accepted, 'unsaved-memory');
   await assert.rejects(() => project.appendAuthoredRecords(1, [alternative]), error => error.code === 'REVISION_CONFLICT');
   const reopened = await store.open('project:mgo-reference-test');
   const records = reopened.project.revisions.at(-1).document.authoredRecords;
-  assert.equal(records.length, 4);
+  assert.equal(records.length, 5);
   assert.equal(await verifyMgoLiteratureRouteReference(records[0], hashText), true);
   assert.equal(await verifyMgoLiteratureRouteReference(records[1], hashText), true);
   assert.equal(validateMgoCostWorksheet(records[2]), true);
   assert.equal(await verifyMgoPhaseFormObservation(records[3], hashText), true);
+  assert.equal(validateMgoRouteCostScenarioComparisonHistory(records, TestOnlyAccountingPort).valid, true);
+  assert.equal((await resolveMgoRouteCostScenarioComparisons(records, 'project:mgo-reference-test', TestOnlyAccountingPort, hashText)).comparisons.length, 1);
   const exported = await store.export('project:mgo-reference-test');
   const clone = await store.import(exported, 'project:mgo-reference-clone');
   const cloneRecords = clone.project.revisions.at(-1).document.authoredRecords;
@@ -304,6 +315,9 @@ test('authoredRecords export/import/reopen preserve both source routes while pha
   assert.equal(clonePhase.issues.length, 1);
   const cloneRoutes = await resolveMgoLiteratureRouteReferences(cloneRecords, hashText);
   assert.equal(cloneRoutes.routes.length, 2, 'source-bound route records remain verifiable in the imported copy');
+  const cloneCostComparisons = await resolveMgoRouteCostScenarioComparisons(cloneRecords, clone.project.id, TestOnlyAccountingPort, hashText);
+  assert.equal(cloneCostComparisons.comparisons.length, 0, 'the copied cost comparison stays project-bound and inert without automatic relinking');
+  assert.equal(cloneCostComparisons.issues[0].status, 'inactive-project');
 });
 
 test('production worksheet-history validator rejects conflicts, gaps, and out-of-order rows without presenting or rewriting them', () => {
@@ -537,6 +551,153 @@ test('scenario comparison uses an assumed output only for a compatible declared 
   assert.equal(differentRouteSummary.comparisons[1].status, 'per-user-assumed-output-kg');
 });
 
+test('source-bound route comparisons preserve route identity, abstain on missing allocation, and reopen only with same-project route bindings', async () => {
+  const batchII = await sealMgoLiteratureRouteReference(hashText, mgoRouteReferenceId);
+  const dolomite = await sealMgoLiteratureRouteReference(hashText, mgoDolomiteRouteReferenceId);
+  const reference = route => ({ id: route.id, bindingSHA256: route.bindingSHA256 });
+  const crossRouteInput = routeComparisonInput(reference(batchII), reference(dolomite));
+  const prepared = prepareMgoRouteCostScenarioComparisonAppend(validateMgoRouteCostScenarioComparisonHistory([], TestOnlyAccountingPort), crossRouteInput, TestOnlyAccountingPort);
+  assert.equal(prepared.created, true);
+  const sealed = await sealMgoRouteCostScenarioComparison(crossRouteInput, 1, TestOnlyAccountingPort, hashText);
+  const secondPrepare = prepareMgoRouteCostScenarioComparisonAppend(validateMgoRouteCostScenarioComparisonHistory([sealed], TestOnlyAccountingPort), crossRouteInput, TestOnlyAccountingPort);
+  assert.equal(secondPrepare.created, false, 'repeating unchanged current input is idempotent');
+  assert.equal(prepareMgoRouteCostScenarioComparisonAppend(validateMgoRouteCostScenarioComparisonHistory([sealed], TestOnlyAccountingPort),
+    { ...crossRouteInput, rationale: 'A different user assumption note.' }, TestOnlyAccountingPort).record.version, 2);
+  assert.equal(validateMgoRouteCostScenarioComparison(sealed, TestOnlyAccountingPort), true);
+  assert.equal(await verifyMgoRouteCostScenarioComparison(sealed, TestOnlyAccountingPort, hashText), true);
+  const crossSummary = summarizeMgoRouteCostScenarioComparison(sealed, TestOnlyAccountingPort);
+  assert.equal(crossSummary.comparisons[1].status, 'per-user-assumed-output-kg');
+  assert.equal(crossSummary.comparisons[1].differenceBMinusA, '-1.75');
+  assert.equal(crossSummary.storedCostTotal, null); assert.equal(crossSummary.storedCostPerAcceptedKg, null); assert.equal(crossSummary.financiallyRankable, false);
+  const resolved = await resolveMgoRouteCostScenarioComparisons([sealed, batchII, dolomite], 'project:route-cost-test', TestOnlyAccountingPort, hashText);
+  assert.equal(resolved.comparisons.length, 1); assert.equal(resolved.issues.length, 0);
+  assert.equal((await resolveMgoRouteCostScenarioComparisons([sealed, batchII], 'project:route-cost-test', TestOnlyAccountingPort, hashText)).comparisons.length, 0,
+    'a copied project without the route records does not rebind its comparison');
+  assert.equal((await resolveMgoRouteCostScenarioComparisons([sealed, batchII, dolomite], 'project:clone', TestOnlyAccountingPort, hashText)).comparisons.length, 0,
+    'copying the comparison and identical source records to another project leaves the original project-bound record inert');
+  assert.equal(validateMgoRouteCostScenarioComparisonHistory([await sealMgoRouteCostScenarioComparison(crossRouteInput, 2, TestOnlyAccountingPort, hashText)], TestOnlyAccountingPort).valid, false,
+    'history beginning at version two is rejected rather than auto-repaired');
+  assert.equal(validateMgoRouteCostScenarioComparisonHistory([sealed, sealed], TestOnlyAccountingPort).valid, false, 'duplicate versions remain invalid');
+
+  const sameRouteCases = routeComparisonInput(reference(batchII), reference(batchII)).cases.map((entry, index) => ({ ...entry,
+    scenario: { ...entry.scenario, assumedAcceptedOutputKg: basisAssumption('2'), ...(index === 1 ? { costs: costsFor(['2', '3', '4']) } : {}) } }));
+  const sameRouteInput = { ...crossRouteInput, cases: sameRouteCases };
+  const sameRouteRecord = await sealMgoRouteCostScenarioComparison(sameRouteInput, 1, TestOnlyAccountingPort, hashText);
+  assert.equal(summarizeMgoRouteCostScenarioComparison(sameRouteRecord, TestOnlyAccountingPort).comparisons[1].status, 'per-declared-batch');
+
+  const unknownKg = crossRouteInput.cases.map(entry => ({ ...entry, scenario: { ...entry.scenario, assumedAcceptedOutputKg: unknownBasis() } }));
+  assert.equal(summarizeMgoRouteCostScenarioComparison(await sealMgoRouteCostScenarioComparison({ ...crossRouteInput, cases: unknownKg }, 1, TestOnlyAccountingPort, hashText), TestOnlyAccountingPort).comparisons[1].status, 'abstained');
+  const unknownCapital = await sealMgoRouteCostScenarioComparison({ ...crossRouteInput, cases: routeComparisonInput(reference(batchII), reference(dolomite), {}, unknownBasis()).cases }, 1, TestOnlyAccountingPort, hashText);
+  assert.ok(summarizeMgoRouteCostScenarioComparison(unknownCapital, TestOnlyAccountingPort).comparisons.every(item => item.status === 'abstained'));
+  const wrongGrade = crossRouteInput.cases.map((entry, index) => index ? { ...entry, scenario: { ...entry.scenario, basis: { ...entry.scenario.basis, productGrade: basisAssumption('different assumed grade') } } } : entry);
+  assert.ok(summarizeMgoRouteCostScenarioComparison(await sealMgoRouteCostScenarioComparison({ ...crossRouteInput, cases: wrongGrade }, 1, TestOnlyAccountingPort, hashText), TestOnlyAccountingPort).comparisons.every(item => item.status === 'abstained'));
+  const wrongForm = crossRouteInput.cases.map((entry, index) => index ? { ...entry, scenario: { ...entry.scenario, basis: { ...entry.scenario.basis, productForm: basisAssumption('different assumed form') } } } : entry);
+  assert.ok(summarizeMgoRouteCostScenarioComparison(await sealMgoRouteCostScenarioComparison({ ...crossRouteInput, cases: wrongForm }, 1, TestOnlyAccountingPort, hashText), TestOnlyAccountingPort).comparisons.every(item => item.status === 'abstained'), 'different product form independently abstains');
+  const wrongQuality = crossRouteInput.cases.map((entry, index) => index ? { ...entry, scenario: { ...entry.scenario, basis: { ...entry.scenario.basis, qualityBasis: basisAssumption('different assumed quality basis') } } } : entry);
+  assert.ok(summarizeMgoRouteCostScenarioComparison(await sealMgoRouteCostScenarioComparison({ ...crossRouteInput, cases: wrongQuality }, 1, TestOnlyAccountingPort, hashText), TestOnlyAccountingPort).comparisons.every(item => item.status === 'abstained'), 'different quality basis independently abstains');
+  const missingCategory = crossRouteInput.cases.map((entry, index) => index ? { ...entry, scenario: { ...entry.scenario, costs: { ...entry.scenario.costs, energy: { ...entry.scenario.costs.energy, high: { status: 'unknown', rationale: 'Synthetic missing amount.' } } } } } : entry);
+  assert.equal(summarizeMgoRouteCostScenarioComparison(await sealMgoRouteCostScenarioComparison({ ...crossRouteInput, cases: missingCategory }, 1, TestOnlyAccountingPort, hashText), TestOnlyAccountingPort).comparisons[2].status, 'abstained');
+  const resealedWrongRoute = structuredClone(sealed);
+  resealedWrongRoute.cases[1].routeReference.bindingSHA256 = '0'.repeat(64);
+  const { bindingSHA256: _oldDigest, ...wrongBody } = resealedWrongRoute;
+  const forgedSelfDigest = { ...wrongBody, bindingSHA256: await hashText(canonicalPackJson(wrongBody)) };
+  assert.equal(validateMgoRouteCostScenarioComparison(forgedSelfDigest, TestOnlyAccountingPort), true);
+  assert.equal((await resolveMgoRouteCostScenarioComparisons([forgedSelfDigest, batchII, dolomite], 'project:route-cost-test', TestOnlyAccountingPort, hashText)).comparisons.length, 0,
+    're-sealing a comparison cannot authorize a route digest absent from the current project');
+  const tampered = structuredClone(sealed); tampered.location = 'Elsewhere';
+  assert.equal(await verifyMgoRouteCostScenarioComparison(tampered, TestOnlyAccountingPort, hashText), false);
+
+  const backend = new MemoryProjectBackend(), store = new ProjectStore(backend, { hash: hashText, timestamp: () => '2026-12-14T11:00:00.000Z',
+    contracts: { validateSourceSnapshot: () => true, validateInputSnapshot: () => true } });
+  const sourceText = 'export default async function main() {}', inputText = '{}';
+  const initial = { source: { documentId: 'document:route-cost', revision: 1, source: sourceText, hash: await hashText(sourceText) },
+    input: { schemaId: 'input', schemaVersion: 1, schemaHash: await hashText('schema'), inputs: {}, hash: await hashText(inputText) }, packs: [], priceOverrides: {}, authoredRecords: [], preferences: {} };
+  const project = await WorkbenchProjectSession.open(store, 'project:route-cost-test', 'Route cost comparison', initial);
+  await project.appendAuthoredRecords(1, [batchII, dolomite, sealed]);
+  await assert.rejects(() => project.appendAuthoredRecords(1, [sealed]), error => error.code === 'REVISION_CONFLICT');
+  const reopened = await store.open('project:route-cost-test');
+  const savedRecords = reopened.project.revisions.at(-1).document.authoredRecords;
+  const savedComparison = savedRecords.find(value => value.kind === 'mgo-route-cost-scenario-comparison');
+  assert.equal(JSON.stringify(savedComparison), JSON.stringify(sealed));
+  assert.equal(validateMgoRouteCostScenarioComparisonHistory(savedRecords, TestOnlyAccountingPort).valid, true);
+  assert.equal((await resolveMgoRouteCostScenarioComparisons(savedRecords, 'project:route-cost-test', TestOnlyAccountingPort, hashText)).comparisons.length, 1);
+});
+
+test('verified comparison history rejects corrupt or stale active bindings before append planning', async () => {
+  const batchII = await sealMgoLiteratureRouteReference(hashText, mgoRouteReferenceId);
+  const dolomite = await sealMgoLiteratureRouteReference(hashText, mgoDolomiteRouteReferenceId);
+  const reference = route => ({ id: route.id, bindingSHA256: route.bindingSHA256 });
+  const projectId = 'project:verified-route-cost';
+  const input = { ...routeComparisonInput(reference(batchII), reference(dolomite)), projectId };
+  const routes = [batchII, dolomite];
+  const saved = await sealMgoRouteCostScenarioComparison(input, 1, TestOnlyAccountingPort, hashText);
+  const corrupted = structuredClone(saved);
+  corrupted.bindingSHA256 = corrupted.bindingSHA256 === '0'.repeat(64) ? '1'.repeat(64) : '0'.repeat(64);
+  const corruptHistory = [...routes, corrupted];
+  const beforeBytes = JSON.stringify(corruptHistory);
+  const changedInput = { ...input, rationale: 'A changed user assumption must not bypass corrupt saved history.' };
+  for (const attempt of [input, changedInput]) {
+    await assert.rejects(() => planVerifiedMgoRouteCostScenarioComparisonAppend(corruptHistory, projectId, attempt, TestOnlyAccountingPort, hashText), error => error.code === 'VALIDATION_FAILED');
+    const readback = await resolveMgoRouteCostScenarioComparisons(corruptHistory, projectId, TestOnlyAccountingPort, hashText);
+    assert.deepEqual(readback.comparisons, [], 'corrupt saved digest withholds all active rows');
+    assert.deepEqual(readback.summaries, [], 'corrupt saved digest withholds every active summary');
+    assert.equal(JSON.stringify(corruptHistory), beforeBytes, 'validation never repairs or rewrites saved bytes');
+  }
+
+  const backend = new MemoryProjectBackend();
+  const store = new ProjectStore(backend, { hash: hashText, timestamp: () => '2026-12-14T12:00:00.000Z',
+    contracts: { validateSourceSnapshot: () => true, validateInputSnapshot: () => true } });
+  const sourceText = 'export default async function main() {}', inputText = '{}';
+  const initial = { source: { documentId: 'document:verified-history', revision: 1, source: sourceText, hash: await hashText(sourceText) },
+    input: { schemaId: 'input', schemaVersion: 1, schemaHash: await hashText('schema'), inputs: {}, hash: await hashText(inputText) },
+    packs: [], priceOverrides: {}, authoredRecords: corruptHistory, preferences: {} };
+  const project = await WorkbenchProjectSession.open(store, projectId, 'Verified history gate', initial);
+  const originalRevision = project.state.project.revision;
+  const originalProjectBytes = JSON.stringify(project.document.authoredRecords);
+  await assert.rejects(() => planVerifiedMgoRouteCostScenarioComparisonAppend(project.document.authoredRecords, projectId, changedInput, TestOnlyAccountingPort, hashText), error => error.code === 'VALIDATION_FAILED');
+  assert.equal(project.state.project.revision, originalRevision, 'the production planning helper rejects before any append can change project revision');
+  assert.equal(JSON.stringify(project.document.authoredRecords), originalProjectBytes);
+
+  const staleBinding = { ...routeComparisonInput(reference(batchII), { id: dolomite.id, bindingSHA256: '0'.repeat(64) }), projectId };
+  for (const { invalidInput, availableRoutes } of [{ invalidInput: staleBinding, availableRoutes: routes }, { invalidInput: input, availableRoutes: [batchII] }]) {
+    const invalidSaved = await sealMgoRouteCostScenarioComparison(invalidInput, 1, TestOnlyAccountingPort, hashText);
+    assert.equal(validateMgoRouteCostScenarioComparison(invalidSaved, TestOnlyAccountingPort), true, 'fixture is structurally valid');
+    assert.equal(await verifyMgoRouteCostScenarioComparison(invalidSaved, TestOnlyAccountingPort, hashText), true, 'fixture has a valid self-digest');
+    const invalidHistory = [...availableRoutes, invalidSaved];
+    const active = await resolveMgoRouteCostScenarioComparisons(invalidHistory, projectId, TestOnlyAccountingPort, hashText);
+    assert.deepEqual(active.comparisons, []);
+    assert.deepEqual(active.summaries, [], 'stale or missing active route binding withholds all active output');
+    await assert.rejects(() => planVerifiedMgoRouteCostScenarioComparisonAppend(invalidHistory, projectId, input, TestOnlyAccountingPort, hashText), error => error.code === 'VALIDATION_FAILED');
+  }
+
+  const laterValid = await sealMgoRouteCostScenarioComparison({ ...input, rationale: 'Later record cannot mask older corruption.' }, 2, TestOnlyAccountingPort, hashText);
+  const invalidThenValid = [...routes, corrupted, laterValid];
+  assert.equal(validateMgoRouteCostScenarioComparisonHistory(invalidThenValid, TestOnlyAccountingPort).valid, true, 'structural checks pass so digest verification is decisive');
+  const noPartialReadback = await resolveMgoRouteCostScenarioComparisons(invalidThenValid, projectId, TestOnlyAccountingPort, hashText);
+  assert.deepEqual(noPartialReadback.comparisons, []);
+  assert.deepEqual(noPartialReadback.summaries, [], 'a later valid row cannot be shown after earlier history corruption');
+
+  const copied = await sealMgoRouteCostScenarioComparison({ ...input, projectId: 'project:original-copy' }, 1, TestOnlyAccountingPort, hashText);
+  const copiedHistory = [...routes, copied];
+  const copiedBytes = JSON.stringify(copied);
+  const currentProjectPlan = await planVerifiedMgoRouteCostScenarioComparisonAppend(copiedHistory, projectId, input, TestOnlyAccountingPort, hashText);
+  assert.equal(currentProjectPlan.created, true);
+  assert.equal(currentProjectPlan.record.version, 2, 'explicit current-project action is allowed beside valid copied history without relinking it');
+  const copiedReadback = await resolveMgoRouteCostScenarioComparisons(copiedHistory, projectId, TestOnlyAccountingPort, hashText);
+  assert.deepEqual(copiedReadback.comparisons, []);
+  assert.equal(copiedReadback.issues[0].status, 'inactive-project');
+  assert.equal(JSON.stringify(copiedHistory[2]), copiedBytes, 'copied record remains unchanged and inert');
+
+  const base = new URL('../', import.meta.url);
+  const workbench = await readFile(new URL('apps/headless/src/r1-workbench.ts', base), 'utf8');
+  const saveStart = workbench.indexOf('async saveMgoRouteCostScenarioComparison(');
+  const saveEnd = workbench.indexOf('async saveMgoPhaseFormObservation(', saveStart);
+  const saveBody = workbench.slice(saveStart, saveEnd);
+  assert.ok(saveBody.includes('planVerifiedMgoRouteCostScenarioComparisonAppend('));
+  assert.ok(saveBody.indexOf('planVerifiedMgoRouteCostScenarioComparisonAppend(') < saveBody.indexOf('appendAuthoredRecords('), 'R1 uses the verified history planner before append');
+  assert.ok(saveBody.lastIndexOf('ensureActive();') < saveBody.indexOf('appendAuthoredRecords('), 'R1 rechecks rendered context before append');
+});
+
 test('candidate UI and session use the existing saved-project route without evaluating a paper cost', async () => {
   const base = new URL('../', import.meta.url);
   const [workbench, session, panel, editor] = await Promise.all([
@@ -552,11 +713,17 @@ test('candidate UI and session use the existing saved-project route without eval
   assert.match(workbench, /prepareMgoCostWorksheetAppend\(worksheetHistory, input, rationale, money\)/);
   assert.match(workbench, /summarizeMgoCostScenarios\(worksheet, money\)/);
   assert.match(workbench, /initializeMgoCostWorksheetForm\(worksheet, money\)/);
+  assert.match(workbench, /saveMgoRouteCostScenarioComparison/);
+  assert.match(workbench, /resolveMgoRouteCostScenarioComparisons\(authored, refreshProjectId/);
   assert.match(session, /saveMgoLiteratureRouteReference/);
+  assert.match(session, /saveMgoRouteCostScenarioComparison/);
   assert.match(session, /mgoProcessCostWorksheets/);
   assert.match(session, /mgoProcessCostSubtotalSummaries/);
   assert.match(session, /mgoProcessCostWorksheetForms/);
   assert.match(panel, /session\.saveMgoLiteratureRouteReference/);
+  assert.match(panel, /session\.saveMgoRouteCostScenarioComparison/);
+  assert.match(panel, /mgo-route-cost-comparison-editor/);
+  assert.match(panel, /missing \{missing\.length \? missing\.join\(', '\) : 'none'\}/);
   assert.match(panel, /Optional two-case low\/base\/high assumptions/);
   assert.match(panel, /mgoProcessScenarioSummaries/);
   assert.match(panel, /savedMgoForm\(project, latest\)/);

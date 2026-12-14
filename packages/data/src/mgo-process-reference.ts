@@ -37,6 +37,16 @@ export interface MgoCostScenarioCaseInput {
   readonly basis: MgoCostScenarioBasisInput; readonly assumedAcceptedOutputKg: MgoScenarioBasisDeclaration;
   readonly costs: Readonly<Record<MgoCostCategory, Readonly<Record<MgoCostScenarioVariant, MgoScenarioCostDeclaration>>>>;
 }
+export interface MgoBoundRouteCostCaseInput {
+  readonly id: 'case-a' | 'case-b';
+  readonly scenario: MgoCostScenarioCaseInput;
+  readonly routeReference: { readonly id: string; readonly bindingSHA256: string };
+  readonly equipmentCapitalAllocationBasis: MgoScenarioBasisDeclaration;
+}
+export interface MgoRouteCostScenarioComparisonInput {
+  readonly projectId: string; readonly currency: string | null; readonly priceDate: string | null; readonly location: string | null; readonly rationale: string;
+  readonly cases: readonly [MgoBoundRouteCostCaseInput, MgoBoundRouteCostCaseInput];
+}
 export interface MgoCostWorksheetFormValues {
   readonly currency: string; readonly priceDate: string; readonly location: string; readonly rationale: string;
   readonly batchCostAssumptions: Readonly<Record<MgoCostCategory, string>>;
@@ -133,6 +143,164 @@ export function createBlankMgoCostScenarioCases(): readonly [MgoCostScenarioCase
   return cases as unknown as readonly [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput];
 }
 function fail(message: string): never { throw Object.assign(new Error(message), { code: 'VALIDATION_FAILED' }); }
+
+const routeCostComparisonKind = 'mgo-route-cost-scenario-comparison';
+const routeCostComparisonRecordKeys = ['kind', 'version', 'id', 'authority', 'review', 'projectId', 'currency', 'priceDate', 'location', 'rationale', 'cases', 'result', 'limitations'] as const;
+const boundRouteCaseKeys = ['id', 'routeReference', 'equipmentCapitalAllocationBasis', 'scenario'] as const;
+const routeRefKeys = ['id', 'bindingSHA256'] as const;
+const validRouteId = (id: unknown): id is string => typeof id === 'string' && (mgoLiteratureRouteReferenceIds as readonly string[]).includes(id);
+function validBoundRouteCases(value: unknown, arithmetic?: FinancialArithmetic): value is readonly [MgoBoundRouteCostCaseInput, MgoBoundRouteCostCaseInput] {
+  if (!Array.isArray(value) || value.length !== 2 || !arithmetic) return false;
+  const scenarios = [] as unknown[];
+  for (const [index, item] of value.entries()) {
+    if (!record(item) || !objectKeysMatch(item, boundRouteCaseKeys) || item.id !== (index === 0 ? 'case-a' : 'case-b')) return false;
+    if (!record(item.routeReference) || !objectKeysMatch(item.routeReference, routeRefKeys) || !validRouteId(item.routeReference.id)
+      || typeof item.routeReference.bindingSHA256 !== 'string' || !/^[a-f0-9]{64}$/.test(item.routeReference.bindingSHA256)) return false;
+    if (!validateBasisDeclaration(item.equipmentCapitalAllocationBasis)) return false;
+    scenarios.push(item.scenario);
+  }
+  return validateScenarioCases(scenarios, arithmetic);
+}
+function cloneBoundRouteCase(item: MgoBoundRouteCostCaseInput): MgoBoundRouteCostCaseInput {
+  return { id: item.id, routeReference: { ...item.routeReference }, equipmentCapitalAllocationBasis: { ...item.equipmentCapitalAllocationBasis },
+    scenario: cloneScenarioCase(item.scenario) };
+}
+function buildMgoRouteCostComparisonBody(input: MgoRouteCostScenarioComparisonInput, version: number, arithmetic?: FinancialArithmetic): JsonRecord {
+  if (!Number.isInteger(version) || version < 1 || version > 100) fail('Route cost comparison version is outside the bounded history.');
+  if (typeof input.projectId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(input.projectId)
+    || typeof input.currency !== 'string' || !['CAD', 'USD', 'EUR', 'GBP', 'JPY', 'AUD', 'CNY', 'CHF'].includes(input.currency) || typeof input.priceDate !== 'string'
+    || !/^\d{4}-\d{2}-\d{2}$/.test(input.priceDate) || !Number.isFinite(Date.parse(input.priceDate)) || new Date(input.priceDate).toISOString().slice(0, 10) !== input.priceDate
+    || typeof input.location !== 'string' || !input.location.trim() || input.location.length > 256
+    || typeof input.rationale !== 'string' || !input.rationale.trim() || input.rationale.length > 1000) fail('Route comparison requires explicit currency, date, location and rationale.');
+  if (!validBoundRouteCases(input.cases, arithmetic)) fail('Route comparison cases require two valid structured assumption cases, bound routes, and capital allocation declarations.');
+  return { kind: routeCostComparisonKind, version, id: `${routeCostComparisonKind}:v${version}`, authority: 'user-input', review: 'unreviewed', projectId: input.projectId,
+    currency: input.currency, priceDate: input.priceDate, location: input.location, rationale: input.rationale,
+    cases: input.cases.map(cloneBoundRouteCase),
+    result: { status: 'not-evaluated', costTotal: null, costPerAcceptedKg: null, financiallyRankable: false,
+      missing: ['empirical quotes and uncertainty', 'measured accepted output and grade', 'verified capital allocation', 'independent manufacturing evidence'] },
+    limitations: ['Scenario values are user assumptions, not quotations or statistical intervals.', 'This record does not calculate actual manufacturing cost or financial ranking.',
+      'A route-reported recovery ratio is not accepted output mass.', 'Route records are documentary and do not establish a physical specimen, structure, or device join.'] };
+}
+export function buildMgoRouteCostScenarioComparison(input: MgoRouteCostScenarioComparisonInput, version: number, arithmetic: FinancialArithmetic): JsonRecord {
+  return buildMgoRouteCostComparisonBody(input, version, arithmetic);
+}
+export function validateMgoRouteCostScenarioComparison(value: unknown, arithmetic: FinancialArithmetic): boolean {
+  if (!record(value) || value.kind !== routeCostComparisonKind || !Number.isInteger(value.version) || typeof value.id !== 'string'
+    || typeof value.bindingSHA256 !== 'string' || !/^[a-f0-9]{64}$/.test(value.bindingSHA256)) return false;
+  const { bindingSHA256: _digest, ...body } = value;
+  try {
+    const cases = (body.cases as MgoBoundRouteCostCaseInput[]).map(cloneBoundRouteCase) as unknown as MgoRouteCostScenarioComparisonInput['cases'];
+    const expected = buildMgoRouteCostComparisonBody({ projectId: body.projectId as string, currency: body.currency as string, priceDate: body.priceDate as string, location: body.location as string,
+      rationale: body.rationale as string, cases }, Number(body.version), arithmetic);
+    return objectKeysMatch(body, routeCostComparisonRecordKeys) && canonicalPackJson(body) === canonicalPackJson(expected);
+  } catch { return false; }
+}
+export async function sealMgoRouteCostScenarioComparison(input: MgoRouteCostScenarioComparisonInput, version: number,
+  arithmetic: FinancialArithmetic, hashText: (text: string) => Promise<string>): Promise<JsonRecord> {
+  const body = buildMgoRouteCostComparisonBody(input, version, arithmetic);
+  return { ...body, bindingSHA256: await hashText(canonicalPackJson(body)) };
+}
+export async function verifyMgoRouteCostScenarioComparison(value: unknown, arithmetic: FinancialArithmetic, hashText: (text: string) => Promise<string>): Promise<boolean> {
+  if (!validateMgoRouteCostScenarioComparison(value, arithmetic) || !record(value)) return false;
+  const { bindingSHA256, ...body } = value;
+  try { return await hashText(canonicalPackJson(body)) === bindingSHA256; } catch { return false; }
+}
+export function validateMgoRouteCostScenarioComparisonHistory(authoredRecords: readonly unknown[], arithmetic: FinancialArithmetic): {
+  readonly valid: boolean; readonly records: readonly JsonRecord[]; readonly issues: readonly string[]; readonly recordCount: number; readonly invalidPositions: readonly number[];
+} {
+  const candidates = authoredRecords.filter(value => record(value) && value.kind === routeCostComparisonKind);
+  const issues: string[] = [], invalidPositions: number[] = [], ids = new Set<string>();
+  if (candidates.length > 100) issues.push('Route comparison history exceeds the 100-record limit.');
+  for (let index = 0; index < Math.min(candidates.length, 100); index += 1) {
+    const value = candidates[index];
+    if (!record(value) || !validateMgoRouteCostScenarioComparison(value, arithmetic)) { issues.push(`Route comparison ${index + 1} failed record validation.`); invalidPositions.push(index + 1); continue; }
+    const id = String(value.id);
+    if (ids.has(id)) { issues.push(`Route comparison ${index + 1} duplicates its ID.`); invalidPositions.push(index + 1); }
+    ids.add(id);
+    if (value.version !== index + 1) { issues.push(`Route comparison at position ${index + 1} is out of order; versions must be contiguous.`); invalidPositions.push(index + 1); }
+  }
+  const valid = issues.length === 0;
+  return { valid, records: Object.freeze(valid ? [...candidates] as JsonRecord[] : []), issues: Object.freeze(issues), recordCount: candidates.length, invalidPositions: Object.freeze(invalidPositions) };
+}
+export interface VerifiedMgoRouteCostScenarioComparisonHistory {
+  readonly valid: boolean;
+  readonly history: ReturnType<typeof validateMgoRouteCostScenarioComparisonHistory>;
+  readonly routes: readonly JsonRecord[];
+  readonly comparisons: readonly JsonRecord[];
+  readonly summaries: readonly JsonRecord[];
+  readonly issues: readonly JsonRecord[];
+}
+/** Verify complete comparison history and every active-project route binding before any active presentation or append planning. */
+export async function verifyMgoRouteCostScenarioComparisonHistory(authoredRecords: readonly JsonRecord[], activeProjectId: string,
+  arithmetic: FinancialArithmetic, hashText: (text: string) => Promise<string>): Promise<VerifiedMgoRouteCostScenarioComparisonHistory> {
+  const history = validateMgoRouteCostScenarioComparisonHistory(authoredRecords, arithmetic);
+  if (!history.valid) return { valid: false, history, routes: [], comparisons: [], summaries: [],
+    issues: [{ kind: 'route-cost-comparison', status: 'invalid', reason: history.issues.join(' '),
+      affectedPositions: [...history.invalidPositions], preservedRecordCount: history.recordCount }] };
+
+  // A valid later row cannot hide a corrupt earlier row. Check every digest before constructing any active view.
+  for (const [index, saved] of history.records.entries()) {
+    if (!await verifyMgoRouteCostScenarioComparison(saved, arithmetic, hashText)) return { valid: false, history, routes: [], comparisons: [], summaries: [],
+      issues: [{ kind: 'route-cost-comparison', status: 'invalid', recordId: saved.id, affectedPositions: [index + 1],
+        reason: 'Comparison integrity validation failed; saved bytes remain unchanged and no active comparison is presented.' }] };
+  }
+
+  const routeReadback = await resolveMgoLiteratureRouteReferences(authoredRecords, hashText);
+  if (routeReadback.issues.length) return { valid: false, history, routes: [], comparisons: [], summaries: [],
+    issues: [{ kind: 'route-cost-comparison', status: 'invalid-route-history',
+      reason: 'Current source-route history contains an invalid or duplicate record; no route comparison is presented.' }, ...routeReadback.issues] };
+
+  // Cross-project copies remain inert, but every active-project case must bind to exactly one validated route.
+  for (const saved of history.records) {
+    if (saved.projectId !== activeProjectId) continue;
+    const cases = saved.cases as MgoBoundRouteCostCaseInput[];
+    const bound = cases.every(item => routeReadback.routes.filter(route => route.id === item.routeReference.id
+      && route.bindingSHA256 === item.routeReference.bindingSHA256).length === 1);
+    if (!bound) return { valid: false, history, routes: routeReadback.routes, comparisons: [], summaries: [],
+      issues: [{ kind: 'route-cost-comparison', status: 'invalid', recordId: saved.id,
+        reason: 'An active-project route binding is missing, duplicated, stale, or invalid; all active comparisons are withheld and saved bytes remain unchanged.' }] };
+  }
+
+  const comparisons = history.records.filter(saved => saved.projectId === activeProjectId);
+  const inactive = history.records.filter(saved => saved.projectId !== activeProjectId).map(saved => ({ kind: 'route-cost-comparison',
+    status: 'inactive-project', recordId: saved.id, reason: 'This comparison is bound to another project; its original bytes remain inert and are not relinked.' }));
+  const summaries = comparisons.map(saved => ({ comparisonId: saved.id,
+    summary: summarizeMgoRouteCostScenarioComparison(saved, arithmetic) as unknown as JsonRecord }));
+  return { valid: true, history, routes: routeReadback.routes, comparisons: Object.freeze(comparisons), summaries: Object.freeze(summaries), issues: Object.freeze(inactive) };
+}
+export function prepareMgoRouteCostScenarioComparisonAppend(history: ReturnType<typeof validateMgoRouteCostScenarioComparisonHistory>, input: MgoRouteCostScenarioComparisonInput,
+  arithmetic: FinancialArithmetic): { readonly record: JsonRecord; readonly created: boolean } {
+  if (!history.valid) fail(`Cannot append to invalid route comparison history: ${history.issues.join(' ')}`);
+  const last = history.records.at(-1), version = last ? Number(last.version) : 1;
+  const candidate = buildMgoRouteCostComparisonBody(input, version, arithmetic);
+  if (last) {
+    const { bindingSHA256: _digest, ...body } = last;
+    if (canonicalPackJson(body) === canonicalPackJson(candidate)) return { record: last, created: false };
+  }
+  const nextVersion = last ? version + 1 : 1;
+  if (nextVersion > 100) fail('Route comparison history reached the 100-record limit.');
+  return { record: buildMgoRouteCostComparisonBody(input, nextVersion, arithmetic), created: true };
+}
+/** Shared async gate for R1 append and idempotent confirmation; no existing row is trusted before full verified readback. */
+export async function planVerifiedMgoRouteCostScenarioComparisonAppend(authoredRecords: readonly JsonRecord[], activeProjectId: string,
+  input: MgoRouteCostScenarioComparisonInput, arithmetic: FinancialArithmetic, hashText: (text: string) => Promise<string>): Promise<{
+    readonly verifiedHistory: VerifiedMgoRouteCostScenarioComparisonHistory; readonly record: JsonRecord; readonly created: boolean;
+  }> {
+  if (input.projectId !== activeProjectId) fail('Route comparison input is not bound to the active project.');
+  const verifiedHistory = await verifyMgoRouteCostScenarioComparisonHistory(authoredRecords, activeProjectId, arithmetic, hashText);
+  if (!verifiedHistory.valid) fail(`Cannot append or confirm a route comparison: ${verifiedHistory.issues.map(issue => String(issue.reason ?? 'history verification failed')).join(' ')}`);
+  for (const selected of input.cases) {
+    if (verifiedHistory.routes.filter(route => route.id === selected.routeReference.id
+      && route.bindingSHA256 === selected.routeReference.bindingSHA256).length !== 1) fail('Each comparison case must select one exact currently validated route binding in this project.');
+  }
+  const prepared = prepareMgoRouteCostScenarioComparisonAppend(verifiedHistory.history, input, arithmetic);
+  return { verifiedHistory, ...prepared };
+}
+export async function resolveMgoRouteCostScenarioComparisons(authoredRecords: readonly JsonRecord[], activeProjectId: string, arithmetic: FinancialArithmetic,
+  hashText: (text: string) => Promise<string>): Promise<{ readonly comparisons: readonly JsonRecord[]; readonly summaries: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] }> {
+  const verified = await verifyMgoRouteCostScenarioComparisonHistory(authoredRecords, activeProjectId, arithmetic, hashText);
+  return { comparisons: verified.comparisons, summaries: verified.summaries, issues: verified.issues };
+}
 
 /** Source-bound documentary route templates. Neither route is a process instruction or structure/specimen join. */
 export function buildMgoLiteratureRouteReference(routeId: string = mgoRouteReferenceId): JsonRecord {
@@ -600,33 +768,28 @@ function sumScenarioAmounts(amounts: readonly string[], arithmetic: FinancialAri
   if (!amounts.length) return null;
   return amounts.slice(1).reduce((sum, value) => arithmetic.add(sum, value), amounts[0]);
 }
-/** Read-only conditional arithmetic. It never writes the source worksheet result fields. */
-export function summarizeMgoCostScenarios(value: unknown, arithmetic: FinancialArithmetic): MgoCostScenarioSummary {
+function summarizeScenarioPair(cases: readonly [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput], currencyValue: unknown,
+  priceDateValue: unknown, locationValue: unknown, arithmetic: FinancialArithmetic,
+  binding: { readonly sameRoute: boolean; readonly capitalAllocationKnown: boolean }): MgoCostScenarioSummary {
   const empty: MgoScenarioAmountSummary = { sumOfEnteredAssumptions: null, coveredCategories: [], missingCategories: [...mgoCostCategories] };
-  const blankCases = [{ id: 'case-a' as const, label: '', variants: { low: empty, base: empty, high: empty } }, { id: 'case-b' as const, label: '', variants: { low: empty, base: empty, high: empty } }];
-  if (!validateMgoCostWorksheet(value, arithmetic) || !record(value)) {
-    return { validSource: false, currency: null, cases: blankCases, comparisons: scenarioVariants.map(variant => ({ variant, status: 'abstained', differenceBMinusA: null, basis: null, reason: 'A saved worksheet with two validated scenario cases is required.' })),
-      storedCostTotal: null, storedCostPerAcceptedKg: null, financiallyRankable: false };
-  }
-  const cases = scenarioCasesFromRecord(value.scenarioCases, arithmetic);
-  if (!cases) return { validSource: false, currency: null, cases: blankCases, comparisons: scenarioVariants.map(variant => ({ variant, status: 'abstained', differenceBMinusA: null, basis: null, reason: 'A saved worksheet with two validated scenario cases is required.' })),
-    storedCostTotal: null, storedCostPerAcceptedKg: null, financiallyRankable: false };
+  const [caseA, caseB] = cases;
   const summaries = cases.map(item => ({ id: item.id, label: item.label, variants: Object.fromEntries(scenarioVariants.map(variant => {
     const coveredCategories = mgoCostCategories.filter(category => item.costs[category][variant].status === 'user-assumption');
     const missingCategories = mgoCostCategories.filter(category => item.costs[category][variant].status === 'unknown');
     const amounts = coveredCategories.map(category => (item.costs[category][variant] as Extract<MgoScenarioCostDeclaration, { status: 'user-assumption' }>).value);
-    const subtotal = typeof value.currency === 'string' ? sumScenarioAmounts(amounts, arithmetic) : null;
+    const subtotal = typeof currencyValue === 'string' ? sumScenarioAmounts(amounts, arithmetic) : null;
     return [variant, { sumOfEnteredAssumptions: subtotal, coveredCategories, missingCategories }];
   })) as Record<MgoCostScenarioVariant, MgoScenarioAmountSummary> }));
   const requiredBasisKnown = cases.every(knownComparisonBasis);
-  const sameBatch = requiredBasisKnown && sameDeclaredBatch(cases[0], cases[1]);
-  const compatibleFunctionalOutput = requiredBasisKnown && sameFunctionalOutput(cases[0], cases[1]);
+  const sameBatch = binding.sameRoute && requiredBasisKnown && sameDeclaredBatch(caseA, caseB);
+  const compatibleFunctionalOutput = requiredBasisKnown && sameFunctionalOutput(caseA, caseB);
   const outputBasis = !sameBatch && compatibleFunctionalOutput && cases.every(item => item.assumedAcceptedOutputKg.status === 'user-assumption');
-  const contextComplete = typeof value.currency === 'string' && typeof value.priceDate === 'string' && typeof value.location === 'string';
+  const contextComplete = typeof currencyValue === 'string' && typeof priceDateValue === 'string' && typeof locationValue === 'string';
   const comparisons = scenarioVariants.map(variant => {
     const left = summaries[0].variants[variant], right = summaries[1].variants[variant];
     if (!contextComplete) return { variant, status: 'abstained' as const, differenceBMinusA: null, basis: null, reason: 'Explicit common currency, price date, and location are required.' };
     if (!requiredBasisKnown) return { variant, status: 'abstained' as const, differenceBMinusA: null, basis: null, reason: 'A required route, batch input/material, product, scale/utilization, yield/energy, or annual-output declaration is unknown.' };
+    if (!binding.capitalAllocationKnown) return { variant, status: 'abstained' as const, differenceBMinusA: null, basis: null, reason: 'An explicit per-case equipment/capital allocation basis is required; unknown allocation remains unknown.' };
     if (left.missingCategories.length || right.missingCategories.length) return { variant, status: 'abstained' as const, differenceBMinusA: null, basis: null, reason: 'All seven categories must be entered for both cases at this assumption level.' };
     if (sameBatch) {
       return { variant, status: 'per-declared-batch' as const,
@@ -644,6 +807,33 @@ export function summarizeMgoCostScenarios(value: unknown, arithmetic: FinancialA
     return { variant, status: 'abstained' as const, differenceBMinusA: null, basis: null,
       reason: 'Cases do not share a declared batch basis and lack compatible functional product output with positive user-assumed accepted-output kg.' };
   });
-  return { validSource: true, currency: typeof value.currency === 'string' ? value.currency : null, cases: summaries,
+  return { validSource: true, currency: typeof currencyValue === 'string' ? currencyValue : null, cases: summaries,
     comparisons, storedCostTotal: null, storedCostPerAcceptedKg: null, financiallyRankable: false };
+}
+
+/** Read-only conditional arithmetic. It never writes the source worksheet result fields. */
+export function summarizeMgoCostScenarios(value: unknown, arithmetic: FinancialArithmetic): MgoCostScenarioSummary {
+  const empty: MgoScenarioAmountSummary = { sumOfEnteredAssumptions: null, coveredCategories: [], missingCategories: [...mgoCostCategories] };
+  const blankCases = [{ id: 'case-a' as const, label: '', variants: { low: empty, base: empty, high: empty } }, { id: 'case-b' as const, label: '', variants: { low: empty, base: empty, high: empty } }];
+  if (!validateMgoCostWorksheet(value, arithmetic) || !record(value)) {
+    return { validSource: false, currency: null, cases: blankCases, comparisons: scenarioVariants.map(variant => ({ variant, status: 'abstained', differenceBMinusA: null, basis: null, reason: 'A saved worksheet with two validated scenario cases is required.' })),
+      storedCostTotal: null, storedCostPerAcceptedKg: null, financiallyRankable: false };
+  }
+  const cases = scenarioCasesFromRecord(value.scenarioCases, arithmetic);
+  if (!cases) return { validSource: false, currency: null, cases: blankCases, comparisons: scenarioVariants.map(variant => ({ variant, status: 'abstained', differenceBMinusA: null, basis: null, reason: 'A saved worksheet with two validated scenario cases is required.' })),
+    storedCostTotal: null, storedCostPerAcceptedKg: null, financiallyRankable: false };
+  return summarizeScenarioPair(cases, value.currency, value.priceDate, value.location, arithmetic, { sameRoute: true, capitalAllocationKnown: true });
+}
+
+/** Same conditional arithmetic for a comparison record after route identities and capital declarations validate. */
+export function summarizeMgoRouteCostScenarioComparison(value: unknown, arithmetic: FinancialArithmetic): MgoCostScenarioSummary {
+  if (!validateMgoRouteCostScenarioComparison(value, arithmetic) || !record(value)) {
+    return summarizeMgoCostScenarios(undefined, arithmetic);
+  }
+  const boundCases = value.cases as MgoBoundRouteCostCaseInput[];
+  const scenarios = [cloneScenarioCase(boundCases[0].scenario), cloneScenarioCase(boundCases[1].scenario)] as const;
+  const sameRoute = boundCases[0].routeReference.id === boundCases[1].routeReference.id
+    && boundCases[0].routeReference.bindingSHA256 === boundCases[1].routeReference.bindingSHA256;
+  const capitalAllocationKnown = boundCases.every(item => item.equipmentCapitalAllocationBasis.status === 'user-assumption');
+  return summarizeScenarioPair(scenarios, value.currency, value.priceDate, value.location, arithmetic, { sameRoute, capitalAllocationKnown });
 }

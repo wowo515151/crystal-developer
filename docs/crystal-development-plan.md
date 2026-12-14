@@ -50,6 +50,8 @@ The saved Batch II fraction-II route can carry a separate, attributed phase/form
 
 An additional attributed documentary route records the 2023 dolomite-to-MgO powder report (DOI 10.2298/JMMB220406005B) under CC BY-SA 4.0. Its source-reported 97.2% recovery ratio is m₂ (MgO mass in synthesized powder) divided by m₁ (MgO mass in dolomite ore); it is not an accepted-output yield because absolute masses are unstated. The saved route chooser can select and save either record, but the existing phase/form observation and cost worksheet remain Batch II-only. For the dolomite route, accepted mass/cut/grade, energy and actual cost remain unknown, and no JVASP-116 or physical-specimen join is made. This source-level documentary addition does not qualify Task 2 route performance, Task 3 empirical full cost or the integrated goal.
 
+The existing process/cost panel now also supports one immutable two-case assumptions comparison whose cases each reference a currently validated saved route ID and digest. It reuses the existing low/base/high scenario arithmetic, requires explicit common currency/date/location, user-assumed equipment allocation and compatible declared output basis for distinct routes, and never attaches a Batch II worksheet to the dolomite route. Saved totals and accepted-output cost remain null and financially rankable remains false. Actual prices/quotes, accepted mass/grade, energy, capital treatment and empirical uncertainty are still missing; Task 3 and native R1/compiler/React/browser qualification remain open.
+
 Use established, rights-reviewed FOSS scientific libraries or solvers only
 where a bounded method requires them. Review exact version, provenance, license,
 browser fit, resource use and independent-reference agreement. No package

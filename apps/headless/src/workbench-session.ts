@@ -16,7 +16,7 @@ import { hostMethods, limits as automationLimits } from './automation-profile.mj
 import { tutorialStudy, tutorialStructure } from '../../web/src/tutorial.ts';
 import type { R1Workbench, R1WorkbenchOptions } from './r1-workbench.ts';
 import type { SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
-import { assertMgoPhaseFormCallerContext, assertMgoRouteCallerContext, type MgoCostWorksheetInput } from '../../../packages/data/src/mgo-process-reference.ts';
+import { assertMgoPhaseFormCallerContext, assertMgoRouteCallerContext, type MgoCostWorksheetInput, type MgoRouteCostScenarioComparisonInput } from '../../../packages/data/src/mgo-process-reference.ts';
 import type { R1NativeRun, R1View } from './r1-native.ts';
 import type { ProjectRun, ProjectState } from '../../../packages/projects/src/store.ts';
 import type { R1Imports } from './r1-imports.ts';
@@ -29,6 +29,9 @@ const archiveFailureWarning = 'Native import succeeded, but the original package
 const archiveSessionWarning = 'Native import succeeded, but its original package archive is session-only. Keep the original file.';
 export const mgoRouteSaveContextNotice = (projectId: string, revision: number, contextChanged: boolean): string | null => contextChanged
   ? `Route save completed in project ${projectId} at revision ${revision}; the active view changed during saving. Reopen that project to inspect the saved route.`
+  : null;
+export const mgoRouteComparisonSaveContextNotice = (projectId: string, revision: number, contextChanged: boolean): string | null => contextChanged
+  ? `Comparison save completed in project ${projectId} at revision ${revision}; the active view changed during saving. Reopen that project to inspect the saved comparison.`
   : null;
 function mergeImportWarning(nativeWarning: string | undefined, archiveWarning?: string): string | null {
   if (!archiveWarning) return nativeWarning ?? null;
@@ -53,7 +56,7 @@ export interface WorkbenchSnapshot {
   readonly project?: { readonly id: string; readonly revision: number; readonly durability: 'memory' | 'indexeddb'; readonly unsaved: boolean; readonly warning?: string;
     readonly sourceHash: string; readonly inputHash: string; readonly packs: readonly { readonly id: string; readonly version: string; readonly manifestSHA256: string }[];
     readonly sharedMaterialStudies: readonly JsonRecord[]; readonly sharedMaterialStudyIssues: readonly JsonRecord[];
-    readonly mgoProcessRouteReferences: readonly JsonRecord[]; readonly mgoProcessCostWorksheets: readonly JsonRecord[]; readonly mgoProcessCostWorksheetForms: readonly JsonRecord[]; readonly mgoProcessCostSubtotalSummaries: readonly JsonRecord[]; readonly mgoProcessScenarioSummaries: readonly JsonRecord[]; readonly mgoProcessCostIssues: readonly JsonRecord[];
+    readonly mgoProcessRouteReferences: readonly JsonRecord[]; readonly mgoProcessCostWorksheets: readonly JsonRecord[]; readonly mgoProcessCostWorksheetForms: readonly JsonRecord[]; readonly mgoProcessCostSubtotalSummaries: readonly JsonRecord[]; readonly mgoProcessScenarioSummaries: readonly JsonRecord[]; readonly mgoProcessRouteCostComparisons: readonly JsonRecord[]; readonly mgoProcessRouteCostComparisonSummaries: readonly JsonRecord[]; readonly mgoProcessRouteCostComparisonIssues: readonly JsonRecord[]; readonly mgoProcessCostIssues: readonly JsonRecord[];
     readonly mgoProcessPhaseFormObservations: readonly JsonRecord[]; readonly mgoProcessPhaseFormIssues: readonly JsonRecord[];
     readonly studyProcessReferenceLinks: readonly JsonRecord[]; readonly studyProcessReferenceLinkIssues: readonly JsonRecord[];
     readonly transportSourceObservations: readonly JsonRecord[]; readonly transportSourceObservationIssues: readonly JsonRecord[];
@@ -275,6 +278,9 @@ export class WorkbenchSession {
       mgoProcessCostWorksheetForms: this.#r1?.mgoProcessReadback.worksheetForms ?? [],
       mgoProcessCostSubtotalSummaries: this.#r1?.mgoProcessReadback.subtotalSummaries ?? [],
       mgoProcessScenarioSummaries: this.#r1?.mgoProcessReadback.scenarioSummaries ?? [],
+      mgoProcessRouteCostComparisons: this.#r1?.mgoProcessReadback.routeCostComparisons ?? [],
+      mgoProcessRouteCostComparisonSummaries: this.#r1?.mgoProcessReadback.routeCostComparisonSummaries ?? [],
+      mgoProcessRouteCostComparisonIssues: this.#r1?.mgoProcessReadback.routeCostComparisonIssues ?? [],
       mgoProcessCostIssues: this.#r1?.mgoProcessReadback.issues ?? [],
       mgoProcessPhaseFormObservations: this.#r1?.mgoProcessReadback.phaseFormObservations ?? [],
       mgoProcessPhaseFormIssues: this.#r1?.mgoProcessReadback.phaseFormIssues ?? [],
@@ -373,6 +379,29 @@ export class WorkbenchSession {
       return { route: saved.route, projectId: saved.state.project.id, revision: saved.state.project.revision,
         revisionHash: revision.hash, durability: saved.state.durability, created: saved.created,
         contextNotice: mgoRouteSaveContextNotice(saved.state.project.id, saved.state.project.revision, contextChanged) };
+    })());
+  }
+  saveMgoRouteCostScenarioComparison(input: MgoRouteCostScenarioComparisonInput, renderedProjectId: string, renderedProjectRevision: number): Promise<{
+    comparison: JsonRecord; projectId: string; revision: number; revisionHash: string; durability: 'memory' | 'indexeddb'; created: boolean; contextNotice: string | null;
+  }> {
+    const activeR1 = this.#r1;
+    if (this.#disposed || !activeR1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+    if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before saving route comparison assumptions.');
+    assertMgoRouteCallerContext(renderedProjectId, renderedProjectRevision, activeR1.state.project.id, activeR1.state.project.revision);
+    const ensureActive = () => {
+      if (this.#disposed || this.#r1 !== activeR1 || this.#snapshot.project?.id !== renderedProjectId) {
+        throw new AutomationFault('REVISION_CONFLICT', 'The rendered route comparison is no longer active; no comparison was saved.');
+      }
+    };
+    return this.#track((async () => {
+      ensureActive();
+      const saved = await activeR1.saveMgoRouteCostScenarioComparison(input, renderedProjectId, renderedProjectRevision, ensureActive);
+      const contextChanged = this.#disposed || this.#r1 !== activeR1 || this.#snapshot.project?.id !== renderedProjectId;
+      if (!contextChanged) this.#syncProject();
+      const revision = saved.state.project.revisions.at(-1)!;
+      return { comparison: saved.comparison, projectId: saved.state.project.id, revision: saved.state.project.revision,
+        revisionHash: revision.hash, durability: saved.state.durability, created: saved.created,
+        contextNotice: mgoRouteComparisonSaveContextNotice(saved.state.project.id, saved.state.project.revision, contextChanged) };
     })());
   }
   saveMgoPhaseFormObservation(renderedProjectId: string, renderedProjectRevision: number, routeBindingSHA256: string): Promise<{ observation: JsonRecord; projectId: string; revision: number; revisionHash: string; durability: 'memory' | 'indexeddb'; created: boolean }> {
