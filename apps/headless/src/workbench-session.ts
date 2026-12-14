@@ -16,7 +16,7 @@ import { hostMethods, limits as automationLimits } from './automation-profile.mj
 import { tutorialStudy, tutorialStructure } from '../../web/src/tutorial.ts';
 import type { R1Workbench, R1WorkbenchOptions } from './r1-workbench.ts';
 import type { SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
-import { assertMgoPhaseFormCallerContext, type MgoCostWorksheetInput } from '../../../packages/data/src/mgo-process-reference.ts';
+import { assertMgoPhaseFormCallerContext, assertMgoRouteCallerContext, type MgoCostWorksheetInput } from '../../../packages/data/src/mgo-process-reference.ts';
 import type { R1NativeRun, R1View } from './r1-native.ts';
 import type { ProjectRun, ProjectState } from '../../../packages/projects/src/store.ts';
 import type { R1Imports } from './r1-imports.ts';
@@ -27,6 +27,9 @@ export type WorkbenchView = NativeView | R1View;
 export interface WorkbenchOptions { mode: WorkbenchSnapshot['mode']; profile?: 'r0' | 'r1'; r1?: R1WorkbenchOptions; signal?: AbortSignal }
 const archiveFailureWarning = 'Native import succeeded, but the original package archive was not retained. Keep the original file.';
 const archiveSessionWarning = 'Native import succeeded, but its original package archive is session-only. Keep the original file.';
+export const mgoRouteSaveContextNotice = (projectId: string, revision: number, contextChanged: boolean): string | null => contextChanged
+  ? `Route save completed in project ${projectId} at revision ${revision}; the active view changed during saving. Reopen that project to inspect the saved route.`
+  : null;
 function mergeImportWarning(nativeWarning: string | undefined, archiveWarning?: string): string | null {
   if (!archiveWarning) return nativeWarning ?? null;
   if (!nativeWarning) return archiveWarning;
@@ -329,16 +332,47 @@ export class WorkbenchSession {
         revisionHash: revision.hash, durability: saved.state.durability, created: saved.created };
     })());
   }
-  saveMgoLiteratureRouteReference(input: MgoCostWorksheetInput, rationale: string): Promise<{ route: JsonRecord; worksheet: JsonRecord; projectId: string; revision: number; revisionHash: string; durability: 'memory' | 'indexeddb'; created: boolean }> {
-    if (this.#disposed || !this.#r1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+  saveMgoLiteratureRouteReference(input: MgoCostWorksheetInput, rationale: string, renderedProjectId: string,
+    renderedProjectRevision: number): Promise<{ route: JsonRecord; worksheet: JsonRecord; projectId: string; revision: number; revisionHash: string; durability: 'memory' | 'indexeddb'; created: boolean; contextNotice: string | null }> {
+    const activeR1 = this.#r1;
+    if (this.#disposed || !activeR1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
     if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before saving route evidence.');
-    const expectedRevision = this.#r1.state.project.revision;
+    assertMgoRouteCallerContext(renderedProjectId, renderedProjectRevision, activeR1.state.project.id, activeR1.state.project.revision);
+    const ensureActive = () => {
+      if (this.#disposed || this.#r1 !== activeR1 || this.#snapshot.project?.id !== renderedProjectId) {
+        throw new AutomationFault('REVISION_CONFLICT', 'The rendered MgO route selection is no longer active; no route was saved.');
+      }
+    };
     return this.#track((async () => {
-      const saved = await this.#r1!.saveMgoLiteratureRouteReference(input, rationale, expectedRevision);
-      this.#syncProject();
+      ensureActive();
+      const saved = await activeR1.saveMgoLiteratureRouteReference(input, rationale, renderedProjectId, renderedProjectRevision, ensureActive);
+      const contextChanged = this.#disposed || this.#r1 !== activeR1 || this.#snapshot.project?.id !== renderedProjectId;
+      if (!contextChanged) this.#syncProject();
       const revision = saved.state.project.revisions.at(-1)!;
       return { route: saved.route, worksheet: saved.worksheet, projectId: saved.state.project.id, revision: saved.state.project.revision,
-        revisionHash: revision.hash, durability: saved.state.durability, created: saved.created };
+        revisionHash: revision.hash, durability: saved.state.durability, created: saved.created,
+        contextNotice: mgoRouteSaveContextNotice(saved.state.project.id, saved.state.project.revision, contextChanged) };
+    })());
+  }
+  saveMgoDolomiteLiteratureRouteReference(renderedProjectId: string, renderedProjectRevision: number): Promise<{ route: JsonRecord; projectId: string; revision: number; revisionHash: string; durability: 'memory' | 'indexeddb'; created: boolean; contextNotice: string | null }> {
+    const activeR1 = this.#r1;
+    if (this.#disposed || !activeR1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+    if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before saving route evidence.');
+    assertMgoRouteCallerContext(renderedProjectId, renderedProjectRevision, activeR1.state.project.id, activeR1.state.project.revision);
+    const ensureActive = () => {
+      if (this.#disposed || this.#r1 !== activeR1 || this.#snapshot.project?.id !== renderedProjectId) {
+        throw new AutomationFault('REVISION_CONFLICT', 'The rendered MgO route selection is no longer active; no route was saved.');
+      }
+    };
+    return this.#track((async () => {
+      ensureActive();
+      const saved = await activeR1.saveMgoDolomiteLiteratureRouteReference(renderedProjectId, renderedProjectRevision, ensureActive);
+      const contextChanged = this.#disposed || this.#r1 !== activeR1 || this.#snapshot.project?.id !== renderedProjectId;
+      if (!contextChanged) this.#syncProject();
+      const revision = saved.state.project.revisions.at(-1)!;
+      return { route: saved.route, projectId: saved.state.project.id, revision: saved.state.project.revision,
+        revisionHash: revision.hash, durability: saved.state.durability, created: saved.created,
+        contextNotice: mgoRouteSaveContextNotice(saved.state.project.id, saved.state.project.revision, contextChanged) };
     })());
   }
   saveMgoPhaseFormObservation(renderedProjectId: string, renderedProjectRevision: number, routeBindingSHA256: string): Promise<{ observation: JsonRecord; projectId: string; revision: number; revisionHash: string; durability: 'memory' | 'indexeddb'; created: boolean }> {

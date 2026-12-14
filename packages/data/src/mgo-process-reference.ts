@@ -3,6 +3,8 @@ import type { FinancialArithmetic } from '../../economics/src/decimal.ts';
 import { canonicalPackJson } from './pack.ts';
 
 export const mgoRouteReferenceId = 'literature-route:mgo:glinski-2022:batch-ii-fraction-ii';
+export const mgoDolomiteRouteReferenceId = 'literature-route:mgo:bouchekrit-2023:teioualt-dolomite-powder';
+export const mgoLiteratureRouteReferenceIds = Object.freeze([mgoRouteReferenceId, mgoDolomiteRouteReferenceId] as const);
 export const mgoPhaseFormObservationKind = 'mgo-phase-form-literature-observation';
 export const mgoCostCategories = ['input-materials', 'reagents-consumables', 'energy', 'equipment', 'labor', 'utilities-waste', 'quality-control'] as const;
 export type MgoCostCategory = typeof mgoCostCategories[number];
@@ -132,8 +134,69 @@ export function createBlankMgoCostScenarioCases(): readonly [MgoCostScenarioCase
 }
 function fail(message: string): never { throw Object.assign(new Error(message), { code: 'VALIDATION_FAILED' }); }
 
-/** Source-series evidence only. No output is mapped to the computed JVASP-116 structure or specimen. */
-export function buildMgoLiteratureRouteReference(): JsonRecord {
+/** Source-bound documentary route templates. Neither route is a process instruction or structure/specimen join. */
+export function buildMgoLiteratureRouteReference(routeId: string = mgoRouteReferenceId): JsonRecord {
+  // Facts in the dolomite record are a separately attributed CC BY-SA 4.0 summary; this first-party module logic is not relicensed by that record.
+  if (routeId === mgoDolomiteRouteReferenceId) return {
+    kind: 'literature-process-route-reference', version: 1, id: mgoDolomiteRouteReferenceId,
+    source: {
+      authors: ['C. Bouchekrit', 'M. Kolli', 'M. Altiner', 'R. Doufnoune'],
+      title: 'Synthesis of high purity magnesia MgO from Algerian dolomite ore',
+      journal: 'Journal of Mining and Metallurgy, Section B: Metallurgy', year: 2023, volume: 59, issue: 1, pages: '53-64',
+      doi: '10.2298/JMMB220406005B', url: 'https://jmmab.com/1450-53392300005b/',
+      fullTextUrl: 'https://jmmab.com/download/2023/1/1450-53392300005B.pdf',
+      license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+      version: 'publisher Version of Record, 2023', retrievedAs: 'official journal public text, 2026-12-14',
+      locators: ['§2.1; Figure 2; §3; Eq. 11 at end of §3, journal p. 61; §4'],
+      attributionNotice: 'Paraphrased factual summary; identify changes; no endorsement implied; source content remains under CC BY-SA 4.0.',
+    },
+    identity: {
+      composition: 'MgO', phaseLabel: 'MgO as identified by source XRD',
+      phaseEvidence: 'The paper reports anhydrous MgO by XRD after calcination at 800 °C for 2 h, JCPDS 01-089-7746.',
+      sourceSpecimenJoin: 'unknown', task0Structure: 'JARVIS JVASP-116 computed MgO structural record', task0Join: 'not-admitted',
+      reason: 'A source-reported powder characterization does not identify a retained physical specimen or prove identity with a computed structure record.',
+    },
+    route: {
+      profile: 'documentary ore-derived MgO powder route; non-executable',
+      input: { material: 'Teioualt dolomite ore', quantity: null, unit: null, reportedFeedSize: 'approximately 1 mm',
+        representativeSampling: 'coning and quartering', sourceLocator: '§2.1' },
+      reportedOperations: [
+        { operation: 'acid leaching', reagent: 'H2SO4', reportedConditions: '5 M; 65 °C; 15 min; solid/liquid 1:5', locator: '§3; Table 3' },
+        { operation: 'precipitation', reagent: 'KOH', reportedConditions: 'OH-/Mg2+ ratio 10.5', intermediate: 'Mg(OH)2', locator: '§3; Table 7' },
+        { operation: 'calcination', reportedConditions: '800 °C for 2 h', product: 'MgO powder', locator: '§3; Figure 6' },
+      ],
+      nominalChemistry: { transition: 'Mg(OH)2 -> MgO + H2O', status: 'source-reported reaction context only; not used to calculate recovery or mass' },
+      intermediateOutput: { material: 'Mg(OH)2', absoluteRecoveredMass: null, acceptedMass: null, locator: '§3' },
+      oxideOutput: {
+        material: 'MgO', sourceFormLabel: 'powder', absoluteRecoveredMass: null, acceptedMass: null, acceptedCut: null,
+        recoveryRate: { value: '97.2', unit: '%', numerator: 'm2: MgO mass in synthesized powder', denominator: 'm1: MgO mass in dolomite ore',
+          basis: 'source-defined R = m2/m1 × 100%; reported for the selected route; absolute m1 and m2 are not stated', locator: 'Eq. 11 at end of §3, journal p. 61' },
+        particleSize: { d50: '60.3', d50Unit: 'µm', dmax: 'approximately 666', dmaxUnit: 'µm', method: 'laser granulometry', locator: '§3' },
+        crystalliteSize: { value: 'approximately 16.5', unit: 'nm', method: 'XRD/Scherrer estimate; distinct from particle size', locator: '§3' },
+        morphology: 'rounded porous plates/agglomerates by SEM', specificSurfaceArea: { value: '70.42', unit: 'm²/g' },
+      },
+    },
+    quality: {
+      phaseEvidence: 'source XRD identifies anhydrous MgO after 800 °C for 2 h; no specimen join is asserted',
+      reportedPurity: 'approximately 99.45%',
+      reportedImpurities: { Fe2O3: '0.01%', CaO: '0.39%', K2O: '0.15%' },
+      completeChemicalAssay: 'unknown', acceptanceSpecification: 'unknown', acceptedCutOrGrade: 'unknown',
+    },
+    processAssessment: { state: 'documentary-only', executable: false, feasibility: 'unknown', measuredEnergy: 'unknown',
+      absoluteInputMass: 'unknown', absoluteRecoveredMgOMass: 'unknown', acceptedOutputMass: 'unknown', scaleUp: 'unknown' },
+    economicEligibility: {
+      status: 'not-evaluated-missing-inputs', financialRankable: false, costPerAcceptedKg: { status: 'unknown',
+        reasons: ['Absolute final MgO recovered mass is not stated.', 'No accepted product cut/specification, measured energy, or dated cost inputs are supplied.'] },
+      missing: ['absolute ore and powder masses', 'accepted MgO mass/cut/grade', 'measured energy', 'dated input valuations', 'labor', 'equipment', 'utilities', 'waste treatment', 'quality control', 'currency', 'location', 'price date', 'scale/utilization'],
+    },
+    provenance: { status: 'source-attributed-summary', sourceUrl: 'https://jmmab.com/1450-53392300005b/',
+      fullTextUrl: 'https://jmmab.com/download/2023/1/1450-53392300005B.pdf', doi: '10.2298/JMMB220406005B', license: 'CC BY-SA 4.0',
+      licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+      attributionNotice: 'Paraphrased factual summary; identify changes; no endorsement implied; source content remains under CC BY-SA 4.0.',
+      limitations: ['Documentary data only; not a procedure.', 'Recovery is a reported ratio without absolute input or output mass.',
+        'No accepted product specification, financial total, specimen join, or computed-structure join is established.'] },
+  };
+  if (routeId !== mgoRouteReferenceId) fail('Unknown MgO documentary route identity.');
   return {
     kind: 'literature-process-route-reference', version: 1, id: mgoRouteReferenceId,
     source: {
@@ -182,17 +245,42 @@ export function buildMgoLiteratureRouteReference(): JsonRecord {
   };
 }
 
-export async function sealMgoLiteratureRouteReference(hashText: (text: string) => Promise<string>): Promise<JsonRecord> {
-  const body = buildMgoLiteratureRouteReference();
+export async function sealMgoLiteratureRouteReference(hashText: (text: string) => Promise<string>, routeId: string = mgoRouteReferenceId): Promise<JsonRecord> {
+  const body = buildMgoLiteratureRouteReference(routeId);
   return { ...body, bindingSHA256: await hashText(canonicalPackJson(body)) };
 }
 
 export async function verifyMgoLiteratureRouteReference(value: unknown, hashText: (text: string) => Promise<string>): Promise<boolean> {
-  if (!record(value) || value.kind !== 'literature-process-route-reference' || value.version !== 1 || value.id !== mgoRouteReferenceId || typeof value.bindingSHA256 !== 'string') return false;
+  if (!record(value) || value.kind !== 'literature-process-route-reference' || value.version !== 1
+    || typeof value.id !== 'string' || !(mgoLiteratureRouteReferenceIds as readonly string[]).includes(value.id) || typeof value.bindingSHA256 !== 'string') return false;
   const { bindingSHA256, ...body } = value;
   if (!/^[a-f0-9]{64}$/.test(bindingSHA256)) return false;
-  try { return canonicalPackJson(body) === canonicalPackJson(buildMgoLiteratureRouteReference()) && await hashText(canonicalPackJson(body)) === bindingSHA256; }
+  try { return canonicalPackJson(body) === canonicalPackJson(buildMgoLiteratureRouteReference(value.id)) && await hashText(canonicalPackJson(body)) === bindingSHA256; }
   catch { return false; }
+}
+
+export async function resolveMgoLiteratureRouteReferences(authoredRecords: readonly JsonRecord[], hashText: (text: string) => Promise<string>): Promise<{ readonly routes: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] }> {
+  const candidates = authoredRecords.map((value, index) => ({ value, index }))
+    .filter(entry => entry.value.kind === 'literature-process-route-reference');
+  if (candidates.length > 100) return { routes: [], issues: [{ kind: 'route-reference', status: 'invalid', reason: 'Route reference count exceeds the bounded 100-record limit; none is presented.' }] };
+  const routes: JsonRecord[] = [], issues: JsonRecord[] = [];
+  for (const routeId of mgoLiteratureRouteReferenceIds) {
+    const matching = candidates.filter(entry => entry.value.id === routeId);
+    if (matching.length > 1) {
+      issues.push({ kind: 'route-reference', status: 'invalid', routeId, affectedPositions: matching.map(entry => entry.index + 1), reason: 'Duplicate immutable route reference entries are present; none for this route is presented.' });
+      continue;
+    }
+    if (!matching.length) continue;
+    const { value } = matching[0];
+    if (await verifyMgoLiteratureRouteReference(value, hashText)) routes.push(value);
+    else issues.push({ kind: 'route-reference', status: 'invalid', routeId, reason: 'Route reference integrity/source-scope validation failed; saved bytes were not changed.' });
+  }
+  for (const { value, index } of candidates) {
+    if (typeof value.id !== 'string' || !(mgoLiteratureRouteReferenceIds as readonly string[]).includes(value.id)) {
+      issues.push({ kind: 'route-reference', status: 'invalid', affectedPositions: [index + 1], reason: 'Unknown route identity remains preserved and is not presented.' });
+    }
+  }
+  return { routes: Object.freeze(routes), issues: Object.freeze(issues) };
 }
 
 const phaseFormObservationFacts = {
@@ -209,6 +297,15 @@ const phaseFormObservationFacts = {
 
 function validProjectId(projectId: unknown): projectId is string {
   return typeof projectId === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(projectId);
+}
+/** A route save must use the project/revision that was visible when its control was rendered. */
+export function assertMgoRouteCallerContext(callerProjectId: unknown, callerRevision: unknown,
+  activeProjectId: unknown, activeRevision: unknown): void {
+  if (!validProjectId(callerProjectId) || !Number.isSafeInteger(callerRevision) || Number(callerRevision) < 1
+    || !validProjectId(activeProjectId) || !Number.isSafeInteger(activeRevision) || Number(activeRevision) < 1
+    || callerProjectId !== activeProjectId || callerRevision !== activeRevision) {
+    fail('Documentary route action was rendered for a stale or different project revision; no route was saved.');
+  }
 }
 /** Reject an action rendered for another active project/revision before any source validation or append. */
 export function assertMgoPhaseFormCallerContext(callerProjectId: unknown, callerRevision: unknown,

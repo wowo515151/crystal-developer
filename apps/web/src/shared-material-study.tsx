@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { JsonRecord, Structure } from '../../../packages/contracts/generated/dtos.js';
 import type { SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
-import { createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCostCategories, summarizeMgoCostWorksheet, type MgoCostCategory, type MgoCostScenarioCaseInput, type MgoCostWorksheetFormValues, type MgoCostWorksheetInput } from '../../../packages/data/src/mgo-process-reference.ts';
+import { createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCostCategories, mgoDolomiteRouteReferenceId, mgoRouteReferenceId, summarizeMgoCostWorksheet, type MgoCostCategory, type MgoCostScenarioCaseInput, type MgoCostWorksheetFormValues, type MgoCostWorksheetInput } from '../../../packages/data/src/mgo-process-reference.ts';
 import type { WorkbenchSession, WorkbenchSnapshot } from '../../headless/src/workbench-session.ts';
 import { MgoCostScenarioEditor } from './mgo-cost-scenario-editor.tsx';
 
@@ -37,6 +37,7 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
   const [costAssumptions, setCostAssumptions] = useState<Record<MgoCostCategory, string>>({ ...blankMgoCostForm().batchCostAssumptions });
   const [scenarioEnabled, setScenarioEnabled] = useState(false);
   const [scenarioCases, setScenarioCases] = useState<readonly [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput]>(blankScenarioCases());
+  const [selectedMgoRouteId, setSelectedMgoRouteId] = useState<string>(mgoRouteReferenceId);
   const structureRequest = useRef(0);
   const [structureReadback, setStructureReadback] = useState<{ projectId: string; revision: number; bindingSHA256: string; state: 'loading' | 'ready' | 'invalid'; structure?: Structure; reason?: string }>();
   const activeFormProjectId = useRef(project.id);
@@ -110,10 +111,16 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
   const saveMgoRoute = async () => {
     setPending(true); setError(''); setMessage('');
     try {
+      if (selectedMgoRouteId === mgoDolomiteRouteReferenceId) {
+        const result = await session.saveMgoDolomiteLiteratureRouteReference(project.id, project.revision);
+        setMessage(`${result.created ? 'Dolomite-derived documentary MgO route saved' : 'Existing dolomite-derived MgO route confirmed'}${result.contextNotice ? ` ${result.contextNotice}` : ` in project revision ${result.revision} (${result.durability})`}. The 97.2% source recovery ratio has no absolute masses; no worksheet or accepted-output cost is attached.`);
+        return;
+      }
+      if (selectedMgoRouteId !== mgoRouteReferenceId) throw new Error('Choose one of the listed documentary MgO routes.');
       const batchCostAssumptions = Object.fromEntries(mgoCostCategories.map(category => [category, costAssumptions[category].trim() || null])) as MgoCostWorksheetInput['batchCostAssumptions'];
       const result = await session.saveMgoLiteratureRouteReference({ currency: costCurrency || null, priceDate: costPriceDate || null,
-        location: costLocation.trim() || null, batchCostAssumptions, ...(scenarioEnabled ? { scenarioCases } : {}) }, costRationale);
-      setMessage(`Literature route and user-assumption worksheet saved in project revision ${result.revision} (${result.durability}). Stored cost result remains not evaluated; any conditional summaries are derived only from entered assumptions.`);
+        location: costLocation.trim() || null, batchCostAssumptions, ...(scenarioEnabled ? { scenarioCases } : {}) }, costRationale, project.id, project.revision);
+      setMessage(`Literature route and user-assumption worksheet saved${result.contextNotice ? ` ${result.contextNotice}` : ` in project revision ${result.revision} (${result.durability})`}. Stored cost result remains not evaluated; any conditional summaries are derived only from entered assumptions.`);
     } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
     finally { setPending(false); }
   };
@@ -211,7 +218,13 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
       })}
     </section>
     <section aria-label="MgO literature process and cost reference" data-testid="mgo-process-cost-reference">
-      <h3>MgO literature process reference and cost worksheet</h3>
+      <h3>MgO documentary process routes</h3>
+      <label htmlFor="mgo-literature-route-choice">Choose a documented route</label>
+      <select id="mgo-literature-route-choice" value={selectedMgoRouteId} disabled={pending || busy} onChange={event => setSelectedMgoRouteId(event.currentTarget.value)}>
+        <option value={mgoRouteReferenceId}>Batch II fraction II · commercial MgO purification</option>
+        <option value={mgoDolomiteRouteReferenceId}>Teioualt dolomite · MgO powder synthesis</option>
+      </select>
+      {selectedMgoRouteId === mgoRouteReferenceId ? <>
       <p>This is the paper’s Batch II fraction-II commercial-MgO purification route. Its periclase phase result is source-series evidence; it is not joined to the selected computed structure or a measured specimen. The route is retained as documentation and cannot be executed.</p>
       <p>The paper reports 165 g Mg(OH)₂ fraction II from 180 g commercial MgO, then a separate 5 g hydroxide calcination characterization charge. It does not report recovered or accepted MgO mass. Air-flow conditions conflict in the source, so no gas total or energy is derived. Product form, accepted grade and cost per accepted kg remain unknown.</p>
       <fieldset disabled={pending || busy}>
@@ -233,25 +246,32 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
           <label htmlFor="mgo-scenario-enabled"><input id="mgo-scenario-enabled" type="checkbox" checked={scenarioEnabled} onChange={event => { markMgoFormEdited(); setScenarioEnabled(event.currentTarget.checked); }} /> Save two conditional scenario cases</label>
           {scenarioEnabled && <MgoCostScenarioEditor cases={scenarioCases} onChange={value => { markMgoFormEdited(); setScenarioCases(value); }} disabled={pending || busy} />}
         </fieldset>
-        <button type="button" onClick={() => void saveMgoRoute()}>Save route and cost assumptions</button>
       </fieldset>
+      </> : <>
+      <p><strong>Source:</strong> C. Bouchekrit et al., “Synthesis of high purity magnesia MgO from Algerian dolomite ore,” Journal of Mining and Metallurgy, Section B: Metallurgy 59(1) (2023), DOI 10.2298/JMMB220406005B. <a href="https://jmmab.com/1450-53392300005b/" target="_blank" rel="noreferrer">Official article page</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0 license</a>.</p>
+      <p>Source-reported final MgO powder recovery: 97.2%, defined as MgO mass in synthesized powder divided by MgO mass in the dolomite ore. XRD identifies MgO after calcination; the source reports porous powder morphology and particle-size data. Absolute input/output masses, accepted cut/grade, energy and costs are unknown. This is a non-executable paraphrased documentary record; source attribution and license are retained, changes are identified, and no endorsement is implied.</p>
+      </>}
+      <button type="button" onClick={() => void saveMgoRoute()} disabled={pending || busy}>
+        {selectedMgoRouteId === mgoDolomiteRouteReferenceId ? 'Save selected dolomite route only' : 'Save Batch II route and cost assumptions'}
+      </button>
       {project.mgoProcessCostIssues.map((issue, index) => <p className="project-warning" role="alert" key={index}>Stored route/cost evidence needs review. <code>{String(issue.reason ?? 'Validation issue')}</code></p>)}
       {project.mgoProcessPhaseFormIssues.map((issue, index) => <p className="project-warning" role="alert" key={index}>Saved phase/form observation is not presented because validation failed. Its original bytes remain unchanged. <code>{String(issue.reason ?? 'Validation issue')}</code></p>)}
       {project.mgoProcessRouteReferences.map((reference, index) => {
+        const isBatchII = reference.id === mgoRouteReferenceId;
         const phaseFormObservation = project.mgoProcessPhaseFormObservations.find(value => row(value.route).id === reference.id
           && row(value.route).bindingSHA256 === reference.bindingSHA256);
         const routeDigest = typeof reference.bindingSHA256 === 'string' ? reference.bindingSHA256 : '';
         return <details key={`${String(reference.bindingSHA256)}-${index}`} data-testid="saved-mgo-route-reference">
-          <summary>MgO route reference · source-bound record</summary><pre>{pretty(reference)}</pre>
+          <summary>{isBatchII ? 'Batch II fraction II · commercial MgO route' : reference.id === mgoDolomiteRouteReferenceId ? 'Teioualt dolomite · MgO powder route' : 'Unrecognized MgO route reference'} · source-bound record</summary><pre>{pretty(reference)}</pre>
           {phaseFormObservation ? <section aria-label="Saved documentary MgO phase and form observation" data-testid="saved-mgo-phase-form-observation">
             <h4>Documentary MgO-T / MgO-873 phase and form observation</h4>
             <p>Source-series XRD reports periclase-only MgO-T samples at 673 K and above, including MgO-873. The paper describes MgO grains/representative powder. This is not a specimen join to the computed MgO structure.</p>
             <p>9.9 nm is the reported XRD crystallite dimension, not particle size. The 0.16–0.40 mm range is for the Mg(OH)₂ intermediate before calcination, not the final MgO cut.</p>
             <p>Final particle-size distribution, accepted cut/grade, recovered mass, and physical or computed-structure identity remain unknown.</p>
             <pre>{pretty(phaseFormObservation)}</pre>
-          </section> : <button type="button" onClick={() => void saveMgoPhaseFormObservation(project.id, project.revision, routeDigest)} disabled={pending || busy || !routeDigest}>
+          </section> : isBatchII ? <button type="button" onClick={() => void saveMgoPhaseFormObservation(project.id, project.revision, routeDigest)} disabled={pending || busy || !routeDigest}>
             Add source-bound phase/form observation for this saved Batch II route
-          </button>}
+          </button> : <p>Alternative-route phase and powder evidence is carried only in its cited source-bound record; Batch II observations and worksheets do not apply.</p>}
         </details>;
       })}
       {project.mgoProcessCostWorksheets.map((worksheet, index) => {
@@ -262,7 +282,7 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
         const scenarioCases = Array.isArray(scenarioSummary.cases) ? scenarioSummary.cases : [];
         const scenarioComparisons = Array.isArray(scenarioSummary.comparisons) ? scenarioSummary.comparisons : [];
         return <details key={`${String(worksheet.id)}-${index}`} data-testid="saved-mgo-cost-worksheet">
-          <summary>Cost worksheet v{String(worksheet.version)} · user input / unreviewed</summary>
+          <summary>Batch II cost worksheet v{String(worksheet.version)} · user input / unreviewed</summary>
           <p>Stored worksheet result: not evaluated · accepted MgO output remains unknown · financially rankable: false.</p>
           <section aria-label="Derived assumption subtotal" data-testid="mgo-assumption-subtotal">
             <h4>Sum of entered assumptions · partial subtotal</h4>

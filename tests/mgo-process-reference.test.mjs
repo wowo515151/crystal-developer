@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { MemoryProjectBackend, ProjectStore } from '../packages/projects/src/store.ts';
 import { WorkbenchProjectSession } from '../apps/headless/src/project-session.ts';
-import { assertMgoPhaseFormCallerContext, buildMgoCostWorksheet, buildMgoLiteratureRouteReference, buildMgoPhaseFormObservation, createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCostCategories, planMgoPhaseFormObservationAppend, prepareMgoCostWorksheetAppend, resolveMgoPhaseFormObservations, sealMgoLiteratureRouteReference, summarizeMgoCostScenarios, summarizeMgoCostWorksheet, validateMgoCostWorksheet, validateMgoCostWorksheetHistory, verifyMgoLiteratureRouteReference, verifyMgoPhaseFormObservation } from '../packages/data/src/mgo-process-reference.ts';
+import { assertMgoPhaseFormCallerContext, assertMgoRouteCallerContext, buildMgoCostWorksheet, buildMgoLiteratureRouteReference, buildMgoPhaseFormObservation, createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCostCategories, mgoDolomiteRouteReferenceId, mgoRouteReferenceId, planMgoPhaseFormObservationAppend, prepareMgoCostWorksheetAppend, resolveMgoLiteratureRouteReferences, resolveMgoPhaseFormObservations, sealMgoLiteratureRouteReference, summarizeMgoCostScenarios, summarizeMgoCostWorksheet, validateMgoCostWorksheet, validateMgoCostWorksheetHistory, verifyMgoLiteratureRouteReference, verifyMgoPhaseFormObservation } from '../packages/data/src/mgo-process-reference.ts';
 import { canonicalPackJson } from '../packages/data/src/pack.ts';
 import { buildStudyProcessReferenceLink } from '../packages/data/src/study-process-reference-link.ts';
 
@@ -57,6 +57,56 @@ test('route reference is source-bound and does not join computed structure to a 
   const changed = structuredClone(route);
   changed.identity.phaseEvidence = 'same specimen as JVASP-116';
   assert.equal(await verifyMgoLiteratureRouteReference(changed, hashText), false);
+});
+
+test('separate dolomite powder route retains its source ratio and attribution without altering the Batch II canonical record', async () => {
+  const legacyBody = canonicalPackJson(buildMgoLiteratureRouteReference());
+  assert.equal(Buffer.byteLength(legacyBody, 'utf8'), 5603);
+  assert.equal(await hashText(legacyBody), '17f473ce6c811236e5bcf9e75d4213457d2eac6b2462add00cf0eb3a7f43e61b');
+  assert.doesNotThrow(() => assertMgoRouteCallerContext('project:mgo-reference-test', 2, 'project:mgo-reference-test', 2));
+  assert.throws(() => assertMgoRouteCallerContext('project:stale', 2, 'project:mgo-reference-test', 2), /stale or different project revision/i);
+  assert.throws(() => assertMgoRouteCallerContext('project:mgo-reference-test', 1, 'project:mgo-reference-test', 2), /stale or different project revision/i);
+  assert.throws(() => buildMgoLiteratureRouteReference('unregistered-route'), /Unknown MgO documentary route identity/);
+  const batchII = await sealMgoLiteratureRouteReference(hashText);
+  const alternative = await sealMgoLiteratureRouteReference(hashText, mgoDolomiteRouteReferenceId);
+  assert.equal(alternative.id, mgoDolomiteRouteReferenceId);
+  assert.equal(await verifyMgoLiteratureRouteReference(batchII, hashText), true);
+  assert.equal(await verifyMgoLiteratureRouteReference(alternative, hashText), true);
+  assert.equal(alternative.source.doi, '10.2298/JMMB220406005B');
+  assert.equal(alternative.source.license, 'CC BY-SA 4.0');
+  assert.match(alternative.source.attributionNotice, /identify changes; no endorsement/);
+  assert.equal(alternative.route.oxideOutput.recoveryRate.value, '97.2');
+  assert.equal(alternative.route.oxideOutput.recoveryRate.numerator, 'm2: MgO mass in synthesized powder');
+  assert.equal(alternative.route.oxideOutput.recoveryRate.denominator, 'm1: MgO mass in dolomite ore');
+  assert.equal(alternative.route.oxideOutput.absoluteRecoveredMass, null);
+  assert.equal(alternative.route.oxideOutput.acceptedMass, null);
+  assert.match(alternative.route.oxideOutput.crystalliteSize.method, /distinct from particle size/);
+  assert.equal(alternative.identity.task0Join, 'not-admitted');
+  assert.equal(alternative.identity.sourceSpecimenJoin, 'unknown');
+
+  const both = await resolveMgoLiteratureRouteReferences([batchII, alternative], hashText);
+  assert.deepEqual(both.routes.map(value => value.id), [mgoRouteReferenceId, mgoDolomiteRouteReferenceId]);
+  assert.equal(both.issues.length, 0);
+  const duplicate = await resolveMgoLiteratureRouteReferences([batchII, alternative, structuredClone(alternative)], hashText);
+  assert.deepEqual(duplicate.routes.map(value => value.id), [mgoRouteReferenceId]);
+  assert.equal(duplicate.issues.length, 1);
+  assert.match(duplicate.issues[0].reason, /Duplicate immutable route/);
+
+  const resealedWrongScope = structuredClone(alternative);
+  resealedWrongScope.route.oxideOutput.recoveryRate.denominator = 'MgO mass in synthesized powder';
+  const { bindingSHA256, ...body } = resealedWrongScope;
+  resealedWrongScope.bindingSHA256 = await hashText(canonicalPackJson(body));
+  assert.equal(await verifyMgoLiteratureRouteReference(resealedWrongScope, hashText), false, 'digest alone cannot authorize changed source facts');
+  const mislabeled = structuredClone(alternative);
+  mislabeled.id = mgoRouteReferenceId;
+  const { bindingSHA256: oldDigest, ...mislabeledBody } = mislabeled;
+  mislabeled.bindingSHA256 = await hashText(canonicalPackJson(mislabeledBody));
+  assert.equal(await verifyMgoLiteratureRouteReference(mislabeled, hashText), false, 'alternative facts cannot be relabeled as Batch II');
+  await assert.rejects(() => buildMgoPhaseFormObservation('project:mgo-reference-test', alternative, hashText), /Batch II fraction-II route reference is required/i);
+  const worksheet = buildMgoCostWorksheet(emptyInput, 1, 'test only');
+  assert.equal(worksheet.routeReferenceId, mgoRouteReferenceId, 'the existing worksheet remains explicitly Batch II-bound');
+  assert.equal(worksheet.result.financiallyRankable, false);
+  assert.equal(worksheet.result.costPerAcceptedKg, null);
 });
 
 test('phase/form observation is fixed to bounded Batch II source facts and refuses tampered facts', async () => {
@@ -215,7 +265,7 @@ test('missing process and cost inputs abstain and remain non-rankable', () => {
   assert.equal(validateMgoCostWorksheet(changed), false);
 });
 
-test('authoredRecords append and project readback retain the source reference and user-input worksheet', async () => {
+test('authoredRecords export/import/reopen preserve both source routes while phase claims stay project-bound', async () => {
   const hash = async value => hashText(value);
   const backend = new MemoryProjectBackend();
   const store = new ProjectStore(backend, { hash, timestamp: () => '2026-12-13T14:00:00.000Z', contracts: {
@@ -228,15 +278,32 @@ test('authoredRecords append and project readback retain the source reference an
     packs: [], priceOverrides: {}, authoredRecords: [], preferences: {} };
   const project = await WorkbenchProjectSession.open(store, 'project:mgo-reference-test', 'MgO reference test', initial);
   const route = await sealMgoLiteratureRouteReference(hashText);
+  const alternative = await sealMgoLiteratureRouteReference(hashText, mgoDolomiteRouteReferenceId);
+  const phaseForm = await buildMgoPhaseFormObservation('project:mgo-reference-test', route, hashText);
   const worksheet = buildMgoCostWorksheet(emptyInput, 1, '');
-  const appended = await project.appendAuthoredRecords(1, [route, worksheet]);
+  const appended = await project.appendAuthoredRecords(1, [route, alternative, worksheet, phaseForm]);
   assert.equal(appended.state.project.revision, 2);
   assert.equal(appended.accepted, 'unsaved-memory');
+  await assert.rejects(() => project.appendAuthoredRecords(1, [alternative]), error => error.code === 'REVISION_CONFLICT');
   const reopened = await store.open('project:mgo-reference-test');
   const records = reopened.project.revisions.at(-1).document.authoredRecords;
-  assert.equal(records.length, 2);
+  assert.equal(records.length, 4);
   assert.equal(await verifyMgoLiteratureRouteReference(records[0], hashText), true);
-  assert.equal(validateMgoCostWorksheet(records[1]), true);
+  assert.equal(await verifyMgoLiteratureRouteReference(records[1], hashText), true);
+  assert.equal(validateMgoCostWorksheet(records[2]), true);
+  assert.equal(await verifyMgoPhaseFormObservation(records[3], hashText), true);
+  const exported = await store.export('project:mgo-reference-test');
+  const clone = await store.import(exported, 'project:mgo-reference-clone');
+  const cloneRecords = clone.project.revisions.at(-1).document.authoredRecords;
+  assert.equal(clone.project.id, 'project:mgo-reference-clone');
+  assert.deepEqual(cloneRecords, records, 'portable project import preserves exact authored record JSON');
+  assert.equal(await verifyMgoLiteratureRouteReference(cloneRecords[0], hashText), true);
+  assert.equal(await verifyMgoLiteratureRouteReference(cloneRecords[1], hashText), true);
+  const clonePhase = await resolveMgoPhaseFormObservations(cloneRecords, clone.project.id, [cloneRecords[0]], hashText);
+  assert.equal(clonePhase.observations.length, 0, 'the copied Batch II phase observation stays tied to the originating project');
+  assert.equal(clonePhase.issues.length, 1);
+  const cloneRoutes = await resolveMgoLiteratureRouteReferences(cloneRecords, hashText);
+  assert.equal(cloneRoutes.routes.length, 2, 'source-bound route records remain verifiable in the imported copy');
 });
 
 test('production worksheet-history validator rejects conflicts, gaps, and out-of-order rows without presenting or rewriting them', () => {
@@ -479,7 +546,7 @@ test('candidate UI and session use the existing saved-project route without eval
     readFile(new URL('apps/web/src/mgo-cost-scenario-editor.tsx', base), 'utf8'),
   ]);
   assert.match(workbench, /saveMgoLiteratureRouteReference/);
-  assert.match(workbench, /appendAuthoredRecords\(expectedProjectRevision, additions\)/);
+  assert.match(workbench, /appendAuthoredRecords\(renderedProjectRevision, additions\)/);
   assert.match(workbench, /refreshMgoProcessReadback/);
   assert.equal((workbench.match(/validateMgoCostWorksheetHistory\(authored, money\)/g) ?? []).length, 2);
   assert.match(workbench, /prepareMgoCostWorksheetAppend\(worksheetHistory, input, rationale, money\)/);

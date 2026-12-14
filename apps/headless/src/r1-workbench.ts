@@ -12,7 +12,7 @@ import * as validators from '../../../packages/contracts/generated/validators.mj
 import { limits as automationLimits } from './automation-profile.mjs';
 import { assertProjectImportCompatible } from './project-import-compat.ts';
 import { bindSharedMaterialStudy, findReusableSharedMaterialStudy, resolveSharedMaterialStudyStructure, sealSharedMaterialStudy, verifySharedMaterialStudyRecord, type SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
-import { assertMgoPhaseFormCallerContext, initializeMgoCostWorksheetForm, mgoRouteReferenceId, planMgoPhaseFormObservationAppend, prepareMgoCostWorksheetAppend, resolveMgoPhaseFormObservations, sealMgoLiteratureRouteReference, summarizeMgoCostScenarios, summarizeMgoCostWorksheet, validateMgoCostWorksheetHistory, verifyMgoLiteratureRouteReference, type MgoCostWorksheetInput } from '../../../packages/data/src/mgo-process-reference.ts';
+import { assertMgoPhaseFormCallerContext, assertMgoRouteCallerContext, initializeMgoCostWorksheetForm, mgoDolomiteRouteReferenceId, mgoRouteReferenceId, planMgoPhaseFormObservationAppend, prepareMgoCostWorksheetAppend, resolveMgoLiteratureRouteReferences, resolveMgoPhaseFormObservations, sealMgoLiteratureRouteReference, summarizeMgoCostScenarios, summarizeMgoCostWorksheet, validateMgoCostWorksheetHistory, verifyMgoLiteratureRouteReference, type MgoCostWorksheetInput } from '../../../packages/data/src/mgo-process-reference.ts';
 import { canonicalPackJson } from '../../../packages/data/src/pack.ts';
 import { catalogueSnapshot, type NativeCatalogue } from '../../../packages/data/src/catalogue.ts';
 import { planTransportSourceObservationAppend, resolveTransportSourceObservationReferences } from '../../../packages/data/src/transport-source-observation.ts';
@@ -168,20 +168,16 @@ export class R1Workbench {
   async refreshMgoProcessReadback(): Promise<void> {
     const refreshProjectId = this.state.project.id, refreshRevision = this.state.project.revision;
     const authored = this.project.document.authoredRecords;
-    const routeCandidates = authored.filter(value => value.kind === 'literature-process-route-reference' && value.id === mgoRouteReferenceId);
+    const routeReadback = await resolveMgoLiteratureRouteReferences(authored, this.environment.services.hashText);
     const money = this.environment.services.createMoney();
     const worksheetHistory = validateMgoCostWorksheetHistory(authored, money);
-    const routes: JsonRecord[] = [], worksheets: JsonRecord[] = [], issues: JsonRecord[] = [];
-    if (routeCandidates.length > 1) issues.push({ kind: 'route-reference', status: 'invalid', reason: 'Duplicate immutable route reference entries are present.' });
-    for (const value of routeCandidates) {
-      if (await verifyMgoLiteratureRouteReference(value, this.environment.services.hashText)) routes.push(value);
-      else issues.push({ kind: 'route-reference', status: 'invalid', reason: 'Route reference integrity/source-scope validation failed; saved bytes were not changed.' });
-    }
+    const routes: JsonRecord[] = [...routeReadback.routes], worksheets: JsonRecord[] = [], issues: JsonRecord[] = [...routeReadback.issues];
+    const batchIIRoutes = routes.filter(value => value.id === mgoRouteReferenceId);
     if (!worksheetHistory.valid) issues.push({ kind: 'cost-worksheet', status: 'invalid', reason: worksheetHistory.issues.join(' '),
       preservedRecordCount: worksheetHistory.recordCount, affectedPositions: [...worksheetHistory.invalidPositions] });
-    else if (worksheetHistory.recordCount && routes.length !== 1) issues.push({ kind: 'cost-worksheet', status: 'invalid', reason: 'A source-bound route reference is required before its separate cost worksheet can be read.',
+    else if (worksheetHistory.recordCount && batchIIRoutes.length !== 1) issues.push({ kind: 'cost-worksheet', status: 'invalid', reason: 'The exact Batch II source-bound route is required before its separate cost worksheet can be read.',
       preservedRecordCount: worksheetHistory.recordCount });
-    else if (routes.length === 1) worksheets.push(...worksheetHistory.worksheets);
+    else if (batchIIRoutes.length === 1) worksheets.push(...worksheetHistory.worksheets);
     const subtotalSummaries = worksheets.map(worksheet => ({ worksheetId: worksheet.id, summary: summarizeMgoCostWorksheet(worksheet, money) as unknown as JsonRecord }));
     const scenarioSummaries = worksheets.filter(worksheet => Object.hasOwn(worksheet, 'scenarioCases')).map(worksheet => ({ worksheetId: worksheet.id,
       summary: summarizeMgoCostScenarios(worksheet, money) as unknown as JsonRecord }));
@@ -287,7 +283,8 @@ export class R1Workbench {
     await this.refreshMgoProcessReadback();
     const study = this.#sharedStudyReadback.records.find(value => value.bindingSHA256 === studyBindingSHA256
       && jsonRecord(value.material) && value.material.formulaLabel === 'MgO');
-    const route = this.#mgoProcessReadback.routes.length === 1 ? this.#mgoProcessReadback.routes[0] : undefined;
+    const batchIIRoutes = this.#mgoProcessReadback.routes.filter(value => value.id === mgoRouteReferenceId);
+    const route = batchIIRoutes.length === 1 ? batchIIRoutes[0] : undefined;
     const worksheet = this.#mgoProcessReadback.worksheets.find(value => value.id === worksheetId);
     if (!study || !route || !worksheet) mismatch('Choose one currently revalidated project study and worksheet with its documentary MgO route');
     const link = await buildStudyProcessReferenceLink(this.state.project.id, study, route, worksheet, this.environment.services.hashText);
@@ -303,11 +300,19 @@ export class R1Workbench {
     await this.refreshMgoProcessReadback();
     return { link: existing[0] ?? link, state: appended.state, created: existing.length === 0 };
   }
-  async saveMgoLiteratureRouteReference(input: MgoCostWorksheetInput, rationale: string, expectedProjectRevision: number): Promise<{ route: JsonRecord; worksheet: JsonRecord; state: ProjectState; created: boolean }> {
+  async saveMgoLiteratureRouteReference(input: MgoCostWorksheetInput, rationale: string, renderedProjectId: string,
+    renderedProjectRevision: number, ensureActive: () => void): Promise<{ route: JsonRecord; worksheet: JsonRecord; state: ProjectState; created: boolean }> {
+    assertMgoRouteCallerContext(renderedProjectId, renderedProjectRevision, this.state.project.id, this.state.project.revision);
+    ensureActive();
     const route = await sealMgoLiteratureRouteReference(this.environment.services.hashText);
+    assertMgoRouteCallerContext(renderedProjectId, renderedProjectRevision, this.state.project.id, this.state.project.revision);
+    ensureActive();
     const authored = this.project.document.authoredRecords;
     const priorRoutes = authored.filter(value => value.kind === 'literature-process-route-reference' && value.id === mgoRouteReferenceId);
-    if (priorRoutes.length > 1 || priorRoutes.length === 1 && !await verifyMgoLiteratureRouteReference(priorRoutes[0], this.environment.services.hashText)) mismatch('An existing MgO route reference is invalid; it was retained without replacement');
+    const existingValid = priorRoutes.length !== 1 || await verifyMgoLiteratureRouteReference(priorRoutes[0], this.environment.services.hashText);
+    assertMgoRouteCallerContext(renderedProjectId, renderedProjectRevision, this.state.project.id, this.state.project.revision);
+    ensureActive();
+    if (priorRoutes.length > 1 || !existingValid) mismatch('An existing MgO route reference is invalid; it was retained without replacement');
     const savedRoute = priorRoutes[0] ?? route;
     const money = this.environment.services.createMoney();
     const worksheetHistory = validateMgoCostWorksheetHistory(authored, money);
@@ -316,9 +321,34 @@ export class R1Workbench {
     const worksheet = plannedWorksheet.worksheet;
     const sameWorksheet = !plannedWorksheet.created;
     const additions = [...(priorRoutes.length ? [] : [savedRoute]), ...(sameWorksheet ? [] : [worksheet])];
-    const appended = await this.project.appendAuthoredRecords(expectedProjectRevision, additions);
+    const appended = await this.project.appendAuthoredRecords(renderedProjectRevision, additions);
     await this.refreshMgoProcessReadback();
     return { route: savedRoute, worksheet, state: appended.state, created: priorRoutes.length === 0 };
+  }
+  async saveMgoDolomiteLiteratureRouteReference(renderedProjectId: string, renderedProjectRevision: number,
+    ensureActive: () => void): Promise<{ route: JsonRecord; state: ProjectState; created: boolean }> {
+    const before = this.state.project;
+    assertMgoRouteCallerContext(renderedProjectId, renderedProjectRevision, before.id, before.revision);
+    ensureActive();
+    const route = await sealMgoLiteratureRouteReference(this.environment.services.hashText, mgoDolomiteRouteReferenceId);
+    const afterHash = this.state.project;
+    assertMgoRouteCallerContext(renderedProjectId, renderedProjectRevision, afterHash.id, afterHash.revision);
+    ensureActive();
+    const authored = this.project.document.authoredRecords;
+    const existing = authored.filter(value => value.kind === 'literature-process-route-reference' && value.id === mgoDolomiteRouteReferenceId);
+    const existingValid = existing.length !== 1 || await verifyMgoLiteratureRouteReference(existing[0], this.environment.services.hashText);
+    assertMgoRouteCallerContext(renderedProjectId, renderedProjectRevision, this.state.project.id, this.state.project.revision);
+    ensureActive();
+    if (existing.length > 1 || !existingValid) {
+      mismatch('An existing dolomite route reference is duplicated or invalid; its saved bytes were retained.');
+    }
+    const savedRoute = existing[0] ?? route;
+    if (existing.length && canonicalPackJson(savedRoute) !== canonicalPackJson(route)) mismatch('The saved dolomite route conflicts with the current source contract; its bytes were retained.');
+    const appended = await this.project.appendAuthoredRecords(renderedProjectRevision, existing.length ? [] : [route]);
+    await this.refreshMgoProcessReadback();
+    const readback = this.#mgoProcessReadback.routes.filter(value => value.id === mgoDolomiteRouteReferenceId);
+    if (readback.length !== 1 || canonicalPackJson(readback[0]) !== canonicalPackJson(savedRoute)) mismatch('The saved dolomite route failed current project readback; original bytes remain preserved.');
+    return { route: readback[0], state: appended.state, created: existing.length === 0 };
   }
   async saveMgoPhaseFormObservation(renderedProjectId: string, renderedProjectRevision: number, routeBindingSHA256: string): Promise<{ observation: JsonRecord; state: ProjectState; created: boolean }> {
     const before = this.state.project;
