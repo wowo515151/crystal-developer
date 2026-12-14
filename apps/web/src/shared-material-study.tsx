@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { JsonRecord, Structure } from '../../../packages/contracts/generated/dtos.js';
 import type { SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
-import { createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCostCategories, mgoDolomiteRouteReferenceId, mgoRouteReferenceId, summarizeMgoCostWorksheet, type MgoCostCategory, type MgoCostScenarioCaseInput, type MgoCostWorksheetFormValues, type MgoCostWorksheetInput, type MgoScenarioBasisDeclaration, type MgoRouteCostScenarioComparisonInput } from '../../../packages/data/src/mgo-process-reference.ts';
+import { createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCostCategories, mgoDolomiteRouteReferenceId, mgoEiaIndustrialPriceReferenceId, mgoRouteReferenceId, summarizeMgoCostWorksheet, type MgoCostCategory, type MgoCostScenarioCaseInput, type MgoCostWorksheetFormValues, type MgoCostWorksheetInput, type MgoEnergyBenchmarkUse, type MgoScenarioBasisDeclaration, type MgoRouteCostScenarioComparisonInput } from '../../../packages/data/src/mgo-process-reference.ts';
 import type { WorkbenchSession, WorkbenchSnapshot } from '../../headless/src/workbench-session.ts';
 import { MgoCostScenarioEditor } from './mgo-cost-scenario-editor.tsx';
 
@@ -44,11 +44,25 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
   const [routeCostLocation, setRouteCostLocation] = useState('');
   const [routeCostRationale, setRouteCostRationale] = useState('');
   const [routeCostCases, setRouteCostCases] = useState<readonly [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput]>(blankScenarioCases());
+  const [energyBenchmarkUses, setEnergyBenchmarkUses] = useState<readonly [MgoEnergyBenchmarkUse | null, MgoEnergyBenchmarkUse | null]>([null, null]);
   const [routeCostRouteA, setRouteCostRouteA] = useState('');
   const [routeCostRouteB, setRouteCostRouteB] = useState('');
   const [capitalBasisA, setCapitalBasisA] = useState<MgoScenarioBasisDeclaration>({ status: 'unknown', rationale: '' });
   const [capitalBasisB, setCapitalBasisB] = useState<MgoScenarioBasisDeclaration>({ status: 'unknown', rationale: '' });
   const routeCostOwnerProject = useRef(project.id);
+  const makeEnergyBenchmarkUse = (reference: JsonRecord): MgoEnergyBenchmarkUse => ({
+    sourceReference: { id: String(reference.id), bindingSHA256: String(reference.bindingSHA256) },
+    currencyMapping: { status: 'unknown', rationale: '' },
+    periodApplicability: { status: 'unknown', rationale: '' }, locationApplicability: { status: 'unknown', rationale: '' },
+    assumedEnergyKwh: { low: { status: 'unknown', rationale: '' }, base: { status: 'unknown', rationale: '' }, high: { status: 'unknown', rationale: '' } },
+  });
+  const updateEnergyBenchmarkUse = (index: 0 | 1, change: (use: MgoEnergyBenchmarkUse) => MgoEnergyBenchmarkUse) => {
+    setEnergyBenchmarkUses(previous => {
+      const next: [MgoEnergyBenchmarkUse | null, MgoEnergyBenchmarkUse | null] = [previous[0], previous[1]];
+      if (next[index]) next[index] = change(next[index]!);
+      return next;
+    });
+  };
   const structureRequest = useRef(0);
   const [structureReadback, setStructureReadback] = useState<{ projectId: string; revision: number; bindingSHA256: string; state: 'loading' | 'ready' | 'invalid'; structure?: Structure; reason?: string }>();
   const activeFormProjectId = useRef(project.id);
@@ -100,6 +114,7 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
       setRouteCostMode('worksheet'); setRouteCostCurrency(''); setRouteCostDate(''); setRouteCostLocation(''); setRouteCostRationale('');
       setRouteCostCases(blankScenarioCases()); setRouteCostRouteA(''); setRouteCostRouteB('');
       setCapitalBasisA({ status: 'unknown', rationale: '' }); setCapitalBasisB({ status: 'unknown', rationale: '' });
+      setEnergyBenchmarkUses([null, null]);
     }
   }, [project.id]);
   useEffect(() => {
@@ -151,14 +166,24 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
       setError('Choose two currently validated saved routes and enter an explicit shared currency, date, and location.'); return;
     }
     const boundCases: MgoRouteCostScenarioComparisonInput['cases'] = [
-      { id: 'case-a', scenario: routeCostCases[0], routeReference: { id: String(routeA.id), bindingSHA256: String(routeA.bindingSHA256) }, equipmentCapitalAllocationBasis: capitalBasisA },
-      { id: 'case-b', scenario: routeCostCases[1], routeReference: { id: String(routeB.id), bindingSHA256: String(routeB.bindingSHA256) }, equipmentCapitalAllocationBasis: capitalBasisB },
+      { id: 'case-a', scenario: routeCostCases[0], routeReference: { id: String(routeA.id), bindingSHA256: String(routeA.bindingSHA256) }, equipmentCapitalAllocationBasis: capitalBasisA,
+        ...(energyBenchmarkUses[0] ? { energyBenchmarkUse: energyBenchmarkUses[0] } : {}) },
+      { id: 'case-b', scenario: routeCostCases[1], routeReference: { id: String(routeB.id), bindingSHA256: String(routeB.bindingSHA256) }, equipmentCapitalAllocationBasis: capitalBasisB,
+        ...(energyBenchmarkUses[1] ? { energyBenchmarkUse: energyBenchmarkUses[1] } : {}) },
     ];
     setPending(true); setError(''); setMessage('');
     try {
       const result = await session.saveMgoRouteCostScenarioComparison({ projectId: project.id, currency: routeCostCurrency, priceDate: routeCostDate, location: routeCostLocation.trim(),
         rationale: routeCostRationale, cases: boundCases }, project.id, project.revision);
       setMessage(`${result.created ? 'Source-bound conditional comparison saved' : 'Existing source-bound comparison confirmed'}${result.contextNotice ? ` ${result.contextNotice}` : ` in project revision ${result.revision} (${result.durability})`}. Actual manufacturing totals remain unavailable and financially rankable remains false.`);
+    } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
+    finally { setPending(false); }
+  };
+  const saveEiaIndustrialPriceReference = async () => {
+    setPending(true); setError(''); setMessage('');
+    try {
+      const result = await session.saveMgoEiaIndustrialPriceReference(project.id, project.revision);
+      setMessage(`${result.created ? 'EIA source-price reference saved' : 'Existing EIA source-price reference confirmed'}${result.contextNotice ? ` ${result.contextNotice}` : ` in project revision ${result.revision} (${result.durability})`}. This is a national annual average, not a utility quote or actual MgO energy cost.`);
     } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
     finally { setPending(false); }
   };
@@ -328,6 +353,69 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
           </fieldset>)}
           <label htmlFor="mgo-route-cost-rationale">Comparison assumptions note</label><textarea id="mgo-route-cost-rationale" rows={2} value={routeCostRationale} onChange={event => setRouteCostRationale(event.currentTarget.value)} placeholder="Explain the user-authored scenario basis" />
           <MgoCostScenarioEditor cases={routeCostCases} onChange={setRouteCostCases} disabled={pending || busy} />
+          <fieldset data-testid="mgo-eia-energy-benchmark">
+            <legend>Optional EIA industrial electricity-price benchmark</legend>
+            <p>Source: 8.51 cents/kWh, U.S. industrial average, calendar 2025 (released October 21, 2026). EIA marks the values final; uncertainty is not reported. This is not a utility quote, site rate, or MgO process measurement. <a href="https://www.eia.gov/electricity/Annual/table.php?t=epa_02_07.html" target="_blank" rel="noreferrer">EIA Table 2.7</a></p>
+            {project.mgoProcessEiaPriceReferences.find(reference => reference.id === mgoEiaIndustrialPriceReferenceId && reference.projectId === project.id)
+              ? <p>This benchmark is saved as a source reference in the current project. Applying it below is a separate user assumption.</p>
+              : <button type="button" onClick={() => void saveEiaIndustrialPriceReference()} disabled={pending || busy}>Save EIA price reference in this project</button>}
+            {project.mgoProcessEiaPriceReferenceIssues.map((issue, issueIndex) => <p className="project-warning" role="alert" key={issueIndex}>A saved EIA reference is unavailable because its current-project source record did not validate. Original bytes remain unchanged. <code>{String(issue.reason ?? 'Validation issue')}</code></p>)}
+            {[0, 1].map(index => {
+              const caseIndex = index as 0 | 1, reference = project.mgoProcessEiaPriceReferences.find(item => item.id === mgoEiaIndustrialPriceReferenceId && item.projectId === project.id);
+              const use = energyBenchmarkUses[caseIndex], enteredEnergy = (['low', 'base', 'high'] as const).some(variant => routeCostCases[caseIndex].costs.energy[variant].status === 'user-assumption');
+              return <section key={caseIndex} aria-label={`Case ${caseIndex === 0 ? 'A' : 'B'} EIA energy assumption`}>
+                <h4>Case {caseIndex === 0 ? 'A' : 'B'} · energy-price use</h4>
+                {!use ? <button type="button" onClick={() => reference && setEnergyBenchmarkUses(previous => caseIndex === 0
+                  ? [makeEnergyBenchmarkUse(reference), previous[1]] : [previous[0], makeEnergyBenchmarkUse(reference)])}
+                  disabled={pending || busy || !reference || enteredEnergy}>Use saved EIA benchmark in this case</button>
+                  : <button type="button" onClick={() => setEnergyBenchmarkUses(previous => caseIndex === 0 ? [null, previous[1]] : [previous[0], null])} disabled={pending || busy}>Remove benchmark use from this case</button>}
+                {enteredEnergy && !use && <p>Clear this case’s entered energy-cost amounts before applying the benchmark; saved user entries are never overwritten.</p>}
+                {enteredEnergy && use && <p className="project-warning">This case also has entered energy-cost amounts. Clear those entries or remove the benchmark use before saving to prevent double counting.</p>}
+                {use && <>
+                  <p>The source value remains 8.51 cents/kWh. Any amount below is conditional on your explicit mapping and energy-use assumptions.</p>
+                  <label htmlFor={`mgo-eia-currency-${caseIndex}`}>Currency mapping</label>
+                  <select id={`mgo-eia-currency-${caseIndex}`} value={use.currencyMapping.status} onChange={event => { const status = event.currentTarget.value; updateEnergyBenchmarkUse(caseIndex, current => ({ ...current,
+                    currencyMapping: status === 'user-assumption' ? { status: 'user-assumption', targetCurrency: 'USD', sourceCentsPerCurrencyUnit: '100', rationale: '' } : { status: 'unknown', rationale: '' } })); }}>
+                    <option value="unknown">Unknown / do not calculate</option><option value="user-assumption">Declare 100 source cents = USD 1</option>
+                  </select>
+                  {use.currencyMapping.status === 'user-assumption' && <><label htmlFor={`mgo-eia-currency-note-${caseIndex}`}>Mapping rationale</label>
+                    <input id={`mgo-eia-currency-note-${caseIndex}`} value={use.currencyMapping.rationale} onChange={event => { const rationale = event.currentTarget.value; updateEnergyBenchmarkUse(caseIndex, current => ({ ...current,
+                      currencyMapping: { ...current.currencyMapping, rationale } })); }} placeholder="Explain the denomination mapping" /></>}
+                  {(['periodApplicability', 'locationApplicability'] as const).map(field => {
+                    const declaration = use[field], label = field === 'periodApplicability' ? 'How the 2025 annual average applies to this scenario date' : 'How the U.S. national average applies to this scenario location';
+                    return <div key={field}>
+                      <label htmlFor={`mgo-eia-${field}-${caseIndex}`}>{label}</label>
+                      <input id={`mgo-eia-${field}-${caseIndex}`} value={declaration.status === 'user-assumption' ? declaration.value : ''} onChange={event => {
+                        const value = event.currentTarget.value;
+                        updateEnergyBenchmarkUse(caseIndex, current => ({ ...current, [field]: value.trim()
+                          ? { status: 'user-assumption', value, rationale: current[field].status === 'user-assumption' ? current[field].rationale : '' }
+                          : { status: 'unknown', rationale: current[field].rationale } }));
+                      }} placeholder="Unknown until declared" />
+                      {declaration.status === 'user-assumption' && <><label htmlFor={`mgo-eia-${field}-rationale-${caseIndex}`}>Applicability rationale</label>
+                        <input id={`mgo-eia-${field}-rationale-${caseIndex}`} value={declaration.rationale} onChange={event => { const rationale = event.currentTarget.value; updateEnergyBenchmarkUse(caseIndex, current => ({ ...current,
+                          [field]: current[field].status === 'user-assumption' ? { ...current[field], rationale } : current[field] })); }} /></>}
+                    </div>;
+                  })}
+                  <fieldset><legend>User-assumed energy use for this case (kWh)</legend>
+                    {(['low', 'base', 'high'] as const).map(variant => {
+                      const declaration = use.assumedEnergyKwh[variant];
+                      return <div key={variant}>
+                        <label htmlFor={`mgo-eia-kwh-${caseIndex}-${variant}`}>{variant} energy quantity (kWh)</label>
+                        <input id={`mgo-eia-kwh-${caseIndex}-${variant}`} inputMode="decimal" value={declaration.status === 'user-assumption' ? declaration.quantity : ''}
+                          onChange={event => { const quantity = event.currentTarget.value; updateEnergyBenchmarkUse(caseIndex, current => ({ ...current, assumedEnergyKwh: {
+                            ...current.assumedEnergyKwh, [variant]: quantity.trim() ? { status: 'user-assumption', quantity, unit: 'kWh', rationale: current.assumedEnergyKwh[variant].rationale } : { status: 'unknown', rationale: current.assumedEnergyKwh[variant].rationale },
+                          } })); }} placeholder="Unknown / not entered" />
+                        <label htmlFor={`mgo-eia-kwh-note-${caseIndex}-${variant}`}>Quantity rationale</label>
+                        <input id={`mgo-eia-kwh-note-${caseIndex}-${variant}`} value={declaration.rationale} onChange={event => { const rationale = event.currentTarget.value; updateEnergyBenchmarkUse(caseIndex, current => ({ ...current,
+                          assumedEnergyKwh: { ...current.assumedEnergyKwh, [variant]: current.assumedEnergyKwh[variant].status === 'user-assumption'
+                            ? { ...current.assumedEnergyKwh[variant], rationale } : { status: 'unknown', rationale } } })); }} />
+                      </div>;
+                    })}
+                  </fieldset>
+                </>}
+              </section>;
+            })}
+          </fieldset>
           <button type="button" onClick={() => void saveRouteCostComparison()}>Save route-bound comparison</button>
         </>}
       </fieldset>
@@ -415,10 +503,17 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
           <p>Stored result remains not evaluated; actual manufacturing cost, accepted-output cost, and financial ranking remain unavailable.</p>
           <p>Shared context: {String(comparison.currency)} · {String(comparison.priceDate)} · {String(comparison.location)}. Comparison note: {String(comparison.rationale)}</p>
           <dl className="metadata">{cases.map((item, caseIndex) => { const route = row(item.routeReference), scenario = row(item.scenario), allocation = row(item.equipmentCapitalAllocationBasis); return <div key={caseIndex}><dt>{caseIndex === 0 ? 'Case A' : 'Case B'} · {String(scenario.label ?? item.id)}</dt><dd>{String(route.id)} · binding {String(route.bindingSHA256).slice(0, 12)}… · equipment allocation {allocation.status === 'user-assumption' ? `${String(allocation.value)} (${String(allocation.rationale)})` : `unknown (${String(allocation.rationale)})`}</dd></div>; })}</dl>
-          {Array.isArray(summary.cases) && summary.cases.map((rawCase, caseIndex) => { const item = row(rawCase), variants = row(item.variants); return <section key={caseIndex} aria-label={`Case ${caseIndex === 0 ? 'A' : 'B'} assumption coverage`}>
+          {Array.isArray(summary.cases) && summary.cases.map((rawCase, caseIndex) => { const item = row(rawCase), variants = row(item.variants);
+            const benchmark = Array.isArray(summary.sourceEnergyEstimates) ? summary.sourceEnergyEstimates.map(row).find(candidate => candidate.caseId === item.id) : undefined;
+            const benchmarkVariants = benchmark ? row(benchmark.variants) : {};
+            return <section key={caseIndex} aria-label={`Case ${caseIndex === 0 ? 'A' : 'B'} assumption coverage`}>
             <h4>{String(item.label ?? `Case ${caseIndex === 0 ? 'A' : 'B'}`)} · entered assumptions</h4>
             {(['low', 'base', 'high'] as const).map(variant => { const amount = row(variants[variant]), covered = Array.isArray(amount.coveredCategories) ? amount.coveredCategories : [], missing = Array.isArray(amount.missingCategories) ? amount.missingCategories : [];
               return <p key={variant}>{variant}: {amount.sumOfEnteredAssumptions === null ? 'no sum available' : `${String(amount.sumOfEnteredAssumptions)} ${String(comparison.currency)}`}; category coverage {covered.length}/{mgoCostCategories.length}; missing {missing.length ? missing.join(', ') : 'none'}.</p>; })}
+            {benchmark && <div aria-label={`Case ${caseIndex === 0 ? 'A' : 'B'} conditional EIA energy amounts`}><h5>Conditional EIA energy amount only</h5>
+              {(['low', 'base', 'high'] as const).map(variant => { const estimate = row(benchmarkVariants[variant]);
+                return <p key={variant}>{variant}: {estimate.status === 'assumption-derived' ? `${String(estimate.amount)} ${String(estimate.currency)} from ${String(estimate.assumedKwh)} user-assumed kWh` : `not calculated: ${String(estimate.reason ?? 'source/context/input incomplete')}`}. This is not a manufacturing total or measured utility expense.</p>; })}
+            </div>}
           </section>; })}
           {comparisonRows.map((item, rowIndex) => <p key={rowIndex}>{String(item.variant)}: {String(item.status)}{item.differenceBMinusA === null ? ` · ${String(item.reason ?? 'No comparison')}` : ` · difference B−A ${String(item.differenceBMinusA)} ${String(comparison.currency)} on ${String(item.basis)}`}</p>)}
           <p>These are conditional comparisons of entered assumptions. They do not estimate verified costs or compare measured manufacturing outcomes.</p>

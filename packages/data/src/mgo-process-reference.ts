@@ -1,11 +1,14 @@
 import type { JsonRecord } from '../../contracts/generated/dtos.js';
 import type { FinancialArithmetic } from '../../economics/src/decimal.ts';
+import { evidence as validateEconomicEvidence, type EconomicContracts, type EconomicEvidence } from '../../economics/src/scenario.ts';
 import { canonicalPackJson } from './pack.ts';
 
 export const mgoRouteReferenceId = 'literature-route:mgo:glinski-2022:batch-ii-fraction-ii';
 export const mgoDolomiteRouteReferenceId = 'literature-route:mgo:bouchekrit-2023:teioualt-dolomite-powder';
 export const mgoLiteratureRouteReferenceIds = Object.freeze([mgoRouteReferenceId, mgoDolomiteRouteReferenceId] as const);
 export const mgoPhaseFormObservationKind = 'mgo-phase-form-literature-observation';
+export const mgoEiaIndustrialPriceReferenceKind = 'mgo-economic-source-price-reference';
+export const mgoEiaIndustrialPriceReferenceId = 'source-price:eia:electric-power-annual:table-2.7:2025:us-industrial';
 export const mgoCostCategories = ['input-materials', 'reagents-consumables', 'energy', 'equipment', 'labor', 'utilities-waste', 'quality-control'] as const;
 export type MgoCostCategory = typeof mgoCostCategories[number];
 export interface MgoCostWorksheetInput {
@@ -42,6 +45,21 @@ export interface MgoBoundRouteCostCaseInput {
   readonly scenario: MgoCostScenarioCaseInput;
   readonly routeReference: { readonly id: string; readonly bindingSHA256: string };
   readonly equipmentCapitalAllocationBasis: MgoScenarioBasisDeclaration;
+  readonly energyBenchmarkUse?: MgoEnergyBenchmarkUse;
+}
+export type MgoEnergyBenchmarkDeclaration =
+  | { readonly status: 'unknown'; readonly rationale: string }
+  | { readonly status: 'user-assumption'; readonly value: string; readonly rationale: string };
+export type MgoEnergyKwhDeclaration =
+  | { readonly status: 'unknown'; readonly rationale: string }
+  | { readonly status: 'user-assumption'; readonly quantity: string; readonly unit: string; readonly rationale: string };
+export interface MgoEnergyBenchmarkUse {
+  readonly sourceReference: { readonly id: string; readonly bindingSHA256: string };
+  readonly currencyMapping: { readonly status: 'unknown'; readonly rationale: string }
+    | { readonly status: 'user-assumption'; readonly targetCurrency: string; readonly sourceCentsPerCurrencyUnit: string; readonly rationale: string };
+  readonly periodApplicability: MgoEnergyBenchmarkDeclaration;
+  readonly locationApplicability: MgoEnergyBenchmarkDeclaration;
+  readonly assumedEnergyKwh: Readonly<Record<MgoCostScenarioVariant, MgoEnergyKwhDeclaration>>;
 }
 export interface MgoRouteCostScenarioComparisonInput {
   readonly projectId: string; readonly currency: string | null; readonly priceDate: string | null; readonly location: string | null; readonly rationale: string;
@@ -144,26 +162,161 @@ export function createBlankMgoCostScenarioCases(): readonly [MgoCostScenarioCase
 }
 function fail(message: string): never { throw Object.assign(new Error(message), { code: 'VALIDATION_FAILED' }); }
 
+/** The source fact is a manually captured subset of EIA Table 2.7; it is not a quote or an MgO measurement. */
+function mgoEiaIndustrialPriceReferenceBody(projectId: string, contracts: EconomicContracts): JsonRecord {
+  if (!validProjectId(projectId)) fail('An active project identity is required for the EIA price reference.');
+  const sourceRef = {
+    id: mgoEiaIndustrialPriceReferenceId,
+    url: 'https://www.eia.gov/electricity/Annual/table.php?t=epa_02_07.html',
+    doi: null,
+    originalRecord: 'Electric Power Annual, Table 2.7; U.S. Total; 2025; Industrial',
+    snapshotVersion: '2025 annual data released 2026-10-21; factual subset observed 2026-12-14',
+    snapshotHash: 'f2ed2a09d13bf9043c52605bedb8f97a3a9c95ef31bb4aa5525bd1649a33da6a',
+    license: 'EIA public-domain data; attribution requested',
+    retrievedAt: '2026-12-14',
+  };
+  const provenance = {
+    origin: 'user_input', extraction: 'manually_transcribed', review: 'reviewed_source', phaseMatch: 'unresolved',
+    sources: [sourceRef], methodId: 'eia:table-2-7-average-price',
+    methodVersion: 'Electric Power Annual release 2026-10-21; data year 2025', inputIds: [],
+    limitations: [
+      'National industrial average; not a site-specific tariff, supplier quotation, guaranteed rate, or current price.',
+      'The table reports no uncertainty interval; final status is not an uncertainty estimate.',
+      'No MgO process energy quantity, accepted output, product grade, or material/property join is provided.',
+      'Currency interpretation, date applicability, and location applicability must be explicitly declared by the user before any accounting use.',
+    ],
+  };
+  const sourceEvidence: EconomicEvidence = { kind: 'source', reference: sourceRef.id, provenance };
+  validateEconomicEvidence(sourceEvidence, contracts);
+  return {
+    kind: mgoEiaIndustrialPriceReferenceKind, version: 1, id: mgoEiaIndustrialPriceReferenceId, projectId,
+    publisher: 'U.S. Energy Information Administration', publication: 'Electric Power Annual', table: '2.7',
+    statistic: 'annual average price to ultimate customers', dataPeriod: 'calendar year 2025', releaseDate: '2026-10-21',
+    observationDate: '2026-12-14', geography: 'United States total', sector: 'Industrial', value: '8.51',
+    unit: 'cents per kilowatthour', sourceStatus: 'final', uncertainty: { status: 'unknown', reason: 'No uncertainty interval is stated for this row.' },
+    coverage: [
+      'Geographic coverage is the 50 States and District of Columbia.',
+      'Values include energy service provider (power marketer) data.',
+      'Industrial customer classification may use NAICS or demand/usage thresholds in rate schedules.',
+      'Definition changes and reclassifications can affect year-to-year comparisons.',
+    ],
+    rights: 'EIA public-domain data reuse with acknowledgment including publication date; no logo, image, or third-party material reused.',
+    attribution: 'Source: U.S. Energy Information Administration, Electric Power Annual, Table 2.7 (data for 2025; released October 21, 2026).',
+    source: sourceEvidence,
+  };
+}
+
+export function buildMgoEiaIndustrialPriceReference(projectId: string, contracts: EconomicContracts): JsonRecord {
+  return mgoEiaIndustrialPriceReferenceBody(projectId, contracts);
+}
+
+export async function sealMgoEiaIndustrialPriceReference(projectId: string, contracts: EconomicContracts,
+  hashText: (text: string) => Promise<string>): Promise<JsonRecord> {
+  const body = mgoEiaIndustrialPriceReferenceBody(projectId, contracts);
+  return { ...body, bindingSHA256: await hashText(canonicalPackJson(body)) };
+}
+
+export async function verifyMgoEiaIndustrialPriceReference(value: unknown, contracts: EconomicContracts,
+  hashText: (text: string) => Promise<string>): Promise<boolean> {
+  if (!record(value) || value.kind !== mgoEiaIndustrialPriceReferenceKind || value.version !== 1
+    || typeof value.projectId !== 'string' || typeof value.bindingSHA256 !== 'string' || !/^[a-f0-9]{64}$/.test(value.bindingSHA256)) return false;
+  const { bindingSHA256, ...body } = value;
+  try {
+    const expected = mgoEiaIndustrialPriceReferenceBody(value.projectId, contracts);
+    return canonicalPackJson(body) === canonicalPackJson(expected) && await hashText(canonicalPackJson(body)) === bindingSHA256;
+  } catch { return false; }
+}
+
+export async function resolveMgoEiaIndustrialPriceReferences(authoredRecords: readonly JsonRecord[], activeProjectId: string,
+  contracts: EconomicContracts, hashText: (text: string) => Promise<string>): Promise<{ readonly references: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] }> {
+  const candidates = authoredRecords.filter(value => record(value) && value.kind === mgoEiaIndustrialPriceReferenceKind);
+  const valid: JsonRecord[] = [], issues: JsonRecord[] = [], seenProjects = new Set<string>();
+  for (const [index, candidate] of candidates.entries()) {
+    if (!record(candidate) || typeof candidate.projectId !== 'string' || !await verifyMgoEiaIndustrialPriceReference(candidate, contracts, hashText)) {
+      const affectedProject = record(candidate) && typeof candidate.projectId === 'string' ? candidate.projectId : null;
+      if (affectedProject === activeProjectId || affectedProject === null) issues.push({ kind: mgoEiaIndustrialPriceReferenceKind, status: 'invalid', position: index + 1,
+        reason: 'Saved EIA price-reference record failed exact source-template or provenance validation; original bytes remain unchanged.' });
+      continue;
+    }
+    const projectId = String(candidate.projectId);
+    if (seenProjects.has(projectId)) {
+      if (projectId === activeProjectId) issues.push({ kind: mgoEiaIndustrialPriceReferenceKind, status: 'duplicate', position: index + 1,
+        reason: 'Duplicate EIA price reference for this project; original bytes remain unchanged.' });
+      continue;
+    }
+    seenProjects.add(projectId);
+    if (projectId === activeProjectId) valid.push(candidate);
+    else issues.push({ kind: mgoEiaIndustrialPriceReferenceKind, status: 'inactive-project', recordId: candidate.id,
+      reason: 'This price reference is bound to another project and remains inert; it is not relinked.' });
+  }
+  return { references: Object.freeze(issues.some(issue => issue.status === 'invalid' || issue.status === 'duplicate') ? [] : valid), issues: Object.freeze(issues) };
+}
+
+export async function planMgoEiaIndustrialPriceReferenceAppend(authoredRecords: readonly JsonRecord[], activeProjectId: string,
+  contracts: EconomicContracts, hashText: (text: string) => Promise<string>): Promise<{ readonly record: JsonRecord; readonly created: boolean }> {
+  const readback = await resolveMgoEiaIndustrialPriceReferences(authoredRecords, activeProjectId, contracts, hashText);
+  if (readback.issues.some(issue => issue.status === 'invalid' || issue.status === 'duplicate')) fail('Cannot append or confirm a price reference while its saved project history is invalid.');
+  if (readback.references.length > 1) fail('Duplicate active-project EIA price references are not permitted.');
+  if (readback.references.length === 1) return { record: readback.references[0], created: false };
+  return { record: await sealMgoEiaIndustrialPriceReference(activeProjectId, contracts, hashText), created: true };
+}
+
 const routeCostComparisonKind = 'mgo-route-cost-scenario-comparison';
 const routeCostComparisonRecordKeys = ['kind', 'version', 'id', 'authority', 'review', 'projectId', 'currency', 'priceDate', 'location', 'rationale', 'cases', 'result', 'limitations'] as const;
 const boundRouteCaseKeys = ['id', 'routeReference', 'equipmentCapitalAllocationBasis', 'scenario'] as const;
+const energyBenchmarkUseKeys = ['sourceReference', 'currencyMapping', 'periodApplicability', 'locationApplicability', 'assumedEnergyKwh'] as const;
 const routeRefKeys = ['id', 'bindingSHA256'] as const;
 const validRouteId = (id: unknown): id is string => typeof id === 'string' && (mgoLiteratureRouteReferenceIds as readonly string[]).includes(id);
+function validateEnergyBenchmarkDeclaration(value: unknown): value is MgoEnergyBenchmarkDeclaration {
+  if (!record(value) || typeof value.rationale !== 'string' || value.rationale.length > 256) return false;
+  if (value.status === 'unknown') return objectKeysMatch(value, ['status', 'rationale']);
+  return value.status === 'user-assumption' && objectKeysMatch(value, ['status', 'value', 'rationale'])
+    && typeof value.value === 'string' && value.value.trim().length > 0 && value.value.length <= 256 && value.value.trim().toLowerCase() !== 'unknown'
+    && value.rationale.trim().length > 0;
+}
+function validateEnergyKwh(value: unknown): value is MgoEnergyKwhDeclaration {
+  if (!record(value) || typeof value.rationale !== 'string' || value.rationale.length > 256) return false;
+  if (value.status === 'unknown') return objectKeysMatch(value, ['status', 'rationale']);
+  return value.status === 'user-assumption' && objectKeysMatch(value, ['status', 'quantity', 'unit', 'rationale'])
+    && typeof value.quantity === 'string' && /^(?:-?)(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(value.quantity) && value.quantity.replace('-', '').replace('.', '').length <= 80
+    && typeof value.unit === 'string' && value.unit.length > 0 && value.unit.length <= 32 && value.rationale.trim().length > 0;
+}
+function validateEnergyBenchmarkUse(value: unknown): value is MgoEnergyBenchmarkUse {
+  if (!record(value) || !objectKeysMatch(value, energyBenchmarkUseKeys) || !record(value.sourceReference)
+    || !objectKeysMatch(value.sourceReference, routeRefKeys) || value.sourceReference.id !== mgoEiaIndustrialPriceReferenceId
+    || typeof value.sourceReference.bindingSHA256 !== 'string' || !/^[a-f0-9]{64}$/.test(value.sourceReference.bindingSHA256)) return false;
+  const mapping = value.currencyMapping;
+  if (!record(mapping)) return false;
+  const validMapping = mapping.status === 'unknown'
+    ? objectKeysMatch(mapping, ['status', 'rationale']) && typeof mapping.rationale === 'string' && mapping.rationale.length <= 256
+    : mapping.status === 'user-assumption' && objectKeysMatch(mapping, ['status', 'targetCurrency', 'sourceCentsPerCurrencyUnit', 'rationale'])
+      && typeof mapping.targetCurrency === 'string' && mapping.targetCurrency.length <= 16
+      && typeof mapping.sourceCentsPerCurrencyUnit === 'string' && mapping.sourceCentsPerCurrencyUnit.length <= 16
+      && typeof mapping.rationale === 'string' && mapping.rationale.trim().length > 0 && mapping.rationale.length <= 256;
+  return validMapping && validateEnergyBenchmarkDeclaration(value.periodApplicability) && validateEnergyBenchmarkDeclaration(value.locationApplicability)
+    && record(value.assumedEnergyKwh) && objectKeysMatch(value.assumedEnergyKwh, scenarioVariants)
+    && scenarioVariants.every(variant => validateEnergyKwh(value.assumedEnergyKwh[variant]));
+}
 function validBoundRouteCases(value: unknown, arithmetic?: FinancialArithmetic): value is readonly [MgoBoundRouteCostCaseInput, MgoBoundRouteCostCaseInput] {
   if (!Array.isArray(value) || value.length !== 2 || !arithmetic) return false;
   const scenarios = [] as unknown[];
   for (const [index, item] of value.entries()) {
-    if (!record(item) || !objectKeysMatch(item, boundRouteCaseKeys) || item.id !== (index === 0 ? 'case-a' : 'case-b')) return false;
+    if (!record(item) || !Object.keys(item).every(key => [...boundRouteCaseKeys, 'energyBenchmarkUse'].includes(key))
+      || !boundRouteCaseKeys.every(key => Object.hasOwn(item, key)) || item.id !== (index === 0 ? 'case-a' : 'case-b')) return false;
     if (!record(item.routeReference) || !objectKeysMatch(item.routeReference, routeRefKeys) || !validRouteId(item.routeReference.id)
       || typeof item.routeReference.bindingSHA256 !== 'string' || !/^[a-f0-9]{64}$/.test(item.routeReference.bindingSHA256)) return false;
     if (!validateBasisDeclaration(item.equipmentCapitalAllocationBasis)) return false;
+    if (Object.hasOwn(item, 'energyBenchmarkUse')) {
+      if (!validateEnergyBenchmarkUse(item.energyBenchmarkUse) || !record(item.scenario) || !record(item.scenario.costs)
+        || scenarioVariants.some(variant => !record(item.scenario.costs.energy) || !record(item.scenario.costs.energy[variant]) || item.scenario.costs.energy[variant].status !== 'unknown')) return false;
+    }
     scenarios.push(item.scenario);
   }
   return validateScenarioCases(scenarios, arithmetic);
 }
 function cloneBoundRouteCase(item: MgoBoundRouteCostCaseInput): MgoBoundRouteCostCaseInput {
   return { id: item.id, routeReference: { ...item.routeReference }, equipmentCapitalAllocationBasis: { ...item.equipmentCapitalAllocationBasis },
-    scenario: cloneScenarioCase(item.scenario) };
+    scenario: cloneScenarioCase(item.scenario), ...(item.energyBenchmarkUse ? { energyBenchmarkUse: structuredClone(item.energyBenchmarkUse) } : {}) };
 }
 function buildMgoRouteCostComparisonBody(input: MgoRouteCostScenarioComparisonInput, version: number, arithmetic?: FinancialArithmetic): JsonRecord {
   if (!Number.isInteger(version) || version < 1 || version > 100) fail('Route cost comparison version is outside the bounded history.');
@@ -226,29 +379,36 @@ export interface VerifiedMgoRouteCostScenarioComparisonHistory {
   readonly valid: boolean;
   readonly history: ReturnType<typeof validateMgoRouteCostScenarioComparisonHistory>;
   readonly routes: readonly JsonRecord[];
+  readonly priceReferences: readonly JsonRecord[];
   readonly comparisons: readonly JsonRecord[];
   readonly summaries: readonly JsonRecord[];
   readonly issues: readonly JsonRecord[];
 }
 /** Verify complete comparison history and every active-project route binding before any active presentation or append planning. */
 export async function verifyMgoRouteCostScenarioComparisonHistory(authoredRecords: readonly JsonRecord[], activeProjectId: string,
-  arithmetic: FinancialArithmetic, hashText: (text: string) => Promise<string>): Promise<VerifiedMgoRouteCostScenarioComparisonHistory> {
+  arithmetic: FinancialArithmetic, hashText: (text: string) => Promise<string>, contracts?: EconomicContracts): Promise<VerifiedMgoRouteCostScenarioComparisonHistory> {
   const history = validateMgoRouteCostScenarioComparisonHistory(authoredRecords, arithmetic);
-  if (!history.valid) return { valid: false, history, routes: [], comparisons: [], summaries: [],
+  if (!history.valid) return { valid: false, history, routes: [], priceReferences: [], comparisons: [], summaries: [],
     issues: [{ kind: 'route-cost-comparison', status: 'invalid', reason: history.issues.join(' '),
       affectedPositions: [...history.invalidPositions], preservedRecordCount: history.recordCount }] };
 
   // A valid later row cannot hide a corrupt earlier row. Check every digest before constructing any active view.
   for (const [index, saved] of history.records.entries()) {
-    if (!await verifyMgoRouteCostScenarioComparison(saved, arithmetic, hashText)) return { valid: false, history, routes: [], comparisons: [], summaries: [],
+    if (!await verifyMgoRouteCostScenarioComparison(saved, arithmetic, hashText)) return { valid: false, history, routes: [], priceReferences: [], comparisons: [], summaries: [],
       issues: [{ kind: 'route-cost-comparison', status: 'invalid', recordId: saved.id, affectedPositions: [index + 1],
         reason: 'Comparison integrity validation failed; saved bytes remain unchanged and no active comparison is presented.' }] };
   }
 
   const routeReadback = await resolveMgoLiteratureRouteReferences(authoredRecords, hashText);
-  if (routeReadback.issues.length) return { valid: false, history, routes: [], comparisons: [], summaries: [],
+  if (routeReadback.issues.length) return { valid: false, history, routes: [], priceReferences: [], comparisons: [], summaries: [],
     issues: [{ kind: 'route-cost-comparison', status: 'invalid-route-history',
       reason: 'Current source-route history contains an invalid or duplicate record; no route comparison is presented.' }, ...routeReadback.issues] };
+
+  const hasBenchmarkReferences = authoredRecords.some(value => record(value) && value.kind === mgoEiaIndustrialPriceReferenceKind);
+  const priceReadback = hasBenchmarkReferences && contracts
+    ? await resolveMgoEiaIndustrialPriceReferences(authoredRecords, activeProjectId, contracts, hashText)
+    : { references: [] as readonly JsonRecord[], issues: hasBenchmarkReferences ? [{ kind: mgoEiaIndustrialPriceReferenceKind, status: 'invalid',
+      reason: 'Economic source-provenance contract is unavailable; benchmark evidence is not presented.' }] : [] };
 
   // Cross-project copies remain inert, but every active-project case must bind to exactly one validated route.
   for (const saved of history.records) {
@@ -256,17 +416,28 @@ export async function verifyMgoRouteCostScenarioComparisonHistory(authoredRecord
     const cases = saved.cases as MgoBoundRouteCostCaseInput[];
     const bound = cases.every(item => routeReadback.routes.filter(route => route.id === item.routeReference.id
       && route.bindingSHA256 === item.routeReference.bindingSHA256).length === 1);
-    if (!bound) return { valid: false, history, routes: routeReadback.routes, comparisons: [], summaries: [],
+    if (!bound) return { valid: false, history, routes: routeReadback.routes, priceReferences: [], comparisons: [], summaries: [],
       issues: [{ kind: 'route-cost-comparison', status: 'invalid', recordId: saved.id,
         reason: 'An active-project route binding is missing, duplicated, stale, or invalid; all active comparisons are withheld and saved bytes remain unchanged.' }] };
+    const hasBenchmarkUse = cases.some(item => item.energyBenchmarkUse !== undefined);
+    if (hasBenchmarkUse) {
+      const referencesValid = !priceReadback.issues.some(issue => issue.status === 'invalid' || issue.status === 'duplicate')
+        && cases.filter(item => item.energyBenchmarkUse).every(item => priceReadback.references.filter(reference =>
+          reference.id === item.energyBenchmarkUse!.sourceReference.id && reference.bindingSHA256 === item.energyBenchmarkUse!.sourceReference.bindingSHA256
+          && reference.projectId === activeProjectId).length === 1);
+      if (!referencesValid) return { valid: false, history, routes: routeReadback.routes, priceReferences: [], comparisons: [], summaries: [],
+        issues: [{ kind: 'route-cost-comparison', status: 'invalid-price-reference', recordId: saved.id,
+          reason: 'A benchmark application lacks one exact current-project validated source-price record; all price-bearing comparison output is withheld and saved bytes remain unchanged.' }, ...priceReadback.issues] };
+    }
   }
 
   const comparisons = history.records.filter(saved => saved.projectId === activeProjectId);
   const inactive = history.records.filter(saved => saved.projectId !== activeProjectId).map(saved => ({ kind: 'route-cost-comparison',
     status: 'inactive-project', recordId: saved.id, reason: 'This comparison is bound to another project; its original bytes remain inert and are not relinked.' }));
   const summaries = comparisons.map(saved => ({ comparisonId: saved.id,
-    summary: summarizeMgoRouteCostScenarioComparison(saved, arithmetic) as unknown as JsonRecord }));
-  return { valid: true, history, routes: routeReadback.routes, comparisons: Object.freeze(comparisons), summaries: Object.freeze(summaries), issues: Object.freeze(inactive) };
+    summary: summarizeMgoRouteCostScenarioComparison(saved, arithmetic, priceReadback.references) as unknown as JsonRecord }));
+  return { valid: true, history, routes: routeReadback.routes, priceReferences: Object.freeze([...priceReadback.references]), comparisons: Object.freeze(comparisons), summaries: Object.freeze(summaries),
+    issues: Object.freeze(inactive) };
 }
 export function prepareMgoRouteCostScenarioComparisonAppend(history: ReturnType<typeof validateMgoRouteCostScenarioComparisonHistory>, input: MgoRouteCostScenarioComparisonInput,
   arithmetic: FinancialArithmetic): { readonly record: JsonRecord; readonly created: boolean } {
@@ -283,22 +454,25 @@ export function prepareMgoRouteCostScenarioComparisonAppend(history: ReturnType<
 }
 /** Shared async gate for R1 append and idempotent confirmation; no existing row is trusted before full verified readback. */
 export async function planVerifiedMgoRouteCostScenarioComparisonAppend(authoredRecords: readonly JsonRecord[], activeProjectId: string,
-  input: MgoRouteCostScenarioComparisonInput, arithmetic: FinancialArithmetic, hashText: (text: string) => Promise<string>): Promise<{
+  input: MgoRouteCostScenarioComparisonInput, arithmetic: FinancialArithmetic, hashText: (text: string) => Promise<string>, contracts?: EconomicContracts): Promise<{
     readonly verifiedHistory: VerifiedMgoRouteCostScenarioComparisonHistory; readonly record: JsonRecord; readonly created: boolean;
   }> {
   if (input.projectId !== activeProjectId) fail('Route comparison input is not bound to the active project.');
-  const verifiedHistory = await verifyMgoRouteCostScenarioComparisonHistory(authoredRecords, activeProjectId, arithmetic, hashText);
+  const verifiedHistory = await verifyMgoRouteCostScenarioComparisonHistory(authoredRecords, activeProjectId, arithmetic, hashText, contracts);
   if (!verifiedHistory.valid) fail(`Cannot append or confirm a route comparison: ${verifiedHistory.issues.map(issue => String(issue.reason ?? 'history verification failed')).join(' ')}`);
   for (const selected of input.cases) {
     if (verifiedHistory.routes.filter(route => route.id === selected.routeReference.id
       && route.bindingSHA256 === selected.routeReference.bindingSHA256).length !== 1) fail('Each comparison case must select one exact currently validated route binding in this project.');
   }
+  for (const selected of input.cases) if (selected.energyBenchmarkUse && verifiedHistory.priceReferences.filter(reference =>
+    reference.id === selected.energyBenchmarkUse.sourceReference.id && reference.bindingSHA256 === selected.energyBenchmarkUse.sourceReference.bindingSHA256
+    && reference.projectId === activeProjectId).length !== 1) fail('Each source-price application must select one exact currently validated benchmark record in this project.');
   const prepared = prepareMgoRouteCostScenarioComparisonAppend(verifiedHistory.history, input, arithmetic);
   return { verifiedHistory, ...prepared };
 }
 export async function resolveMgoRouteCostScenarioComparisons(authoredRecords: readonly JsonRecord[], activeProjectId: string, arithmetic: FinancialArithmetic,
-  hashText: (text: string) => Promise<string>): Promise<{ readonly comparisons: readonly JsonRecord[]; readonly summaries: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] }> {
-  const verified = await verifyMgoRouteCostScenarioComparisonHistory(authoredRecords, activeProjectId, arithmetic, hashText);
+  hashText: (text: string) => Promise<string>, contracts?: EconomicContracts): Promise<{ readonly comparisons: readonly JsonRecord[]; readonly summaries: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] }> {
+  const verified = await verifyMgoRouteCostScenarioComparisonHistory(authoredRecords, activeProjectId, arithmetic, hashText, contracts);
   return { comparisons: verified.comparisons, summaries: verified.summaries, issues: verified.issues };
 }
 
@@ -747,6 +921,9 @@ export interface MgoCostScenarioSummary {
   readonly validSource: boolean; readonly currency: string | null;
   readonly cases: readonly MgoScenarioCaseSummary[]; readonly comparisons: readonly MgoScenarioComparison[];
   readonly storedCostTotal: null; readonly storedCostPerAcceptedKg: null; readonly financiallyRankable: false;
+  readonly sourceEnergyEstimates?: readonly { readonly caseId: 'case-a' | 'case-b'; readonly variants: Readonly<Record<MgoCostScenarioVariant,
+    { readonly status: 'not-applied' | 'abstained' | 'assumption-derived'; readonly amount: string | null; readonly currency: 'USD' | null;
+      readonly assumedKwh: string | null; readonly sourceReferenceId: string | null; readonly reason: string | null }>> }[];
 }
 function sameBasisDeclaration(left: MgoScenarioBasisDeclaration, right: MgoScenarioBasisDeclaration): boolean {
   return left.status === 'user-assumption' && right.status === 'user-assumption' && left.value === right.value;
@@ -826,7 +1003,7 @@ export function summarizeMgoCostScenarios(value: unknown, arithmetic: FinancialA
 }
 
 /** Same conditional arithmetic for a comparison record after route identities and capital declarations validate. */
-export function summarizeMgoRouteCostScenarioComparison(value: unknown, arithmetic: FinancialArithmetic): MgoCostScenarioSummary {
+export function summarizeMgoRouteCostScenarioComparison(value: unknown, arithmetic: FinancialArithmetic, priceReferences: readonly JsonRecord[] = []): MgoCostScenarioSummary {
   if (!validateMgoRouteCostScenarioComparison(value, arithmetic) || !record(value)) {
     return summarizeMgoCostScenarios(undefined, arithmetic);
   }
@@ -835,5 +1012,30 @@ export function summarizeMgoRouteCostScenarioComparison(value: unknown, arithmet
   const sameRoute = boundCases[0].routeReference.id === boundCases[1].routeReference.id
     && boundCases[0].routeReference.bindingSHA256 === boundCases[1].routeReference.bindingSHA256;
   const capitalAllocationKnown = boundCases.every(item => item.equipmentCapitalAllocationBasis.status === 'user-assumption');
-  return summarizeScenarioPair(scenarios, value.currency, value.priceDate, value.location, arithmetic, { sameRoute, capitalAllocationKnown });
+  const summary = summarizeScenarioPair(scenarios, value.currency, value.priceDate, value.location, arithmetic, { sameRoute, capitalAllocationKnown });
+  if (!boundCases.some(item => item.energyBenchmarkUse)) return summary;
+  const sourceEnergyEstimates = boundCases.map(item => ({ caseId: item.id, variants: Object.fromEntries(scenarioVariants.map(variant => {
+    const use = item.energyBenchmarkUse;
+    if (!use) return [variant, { status: 'not-applied' as const, amount: null, currency: null, assumedKwh: null, sourceReferenceId: null, reason: null }];
+    const reference = priceReferences.filter(candidate => record(candidate) && candidate.id === use.sourceReference.id
+      && candidate.bindingSHA256 === use.sourceReference.bindingSHA256 && candidate.projectId === value.projectId);
+    if (reference.length !== 1) return [variant, { status: 'abstained' as const, amount: null, currency: null, assumedKwh: null,
+      sourceReferenceId: use.sourceReference.id, reason: 'One validated source-price record bound to this active project is required.' }];
+    if (value.currency !== 'USD' || use.currencyMapping.status !== 'user-assumption' || use.currencyMapping.targetCurrency !== 'USD'
+      || use.currencyMapping.sourceCentsPerCurrencyUnit !== '100') return [variant, { status: 'abstained' as const, amount: null, currency: null, assumedKwh: null,
+        sourceReferenceId: use.sourceReference.id, reason: 'An explicit USD comparison and user-declared 100-cent-to-USD mapping are required.' }];
+    if (use.periodApplicability.status !== 'user-assumption' || use.locationApplicability.status !== 'user-assumption') return [variant,
+      { status: 'abstained' as const, amount: null, currency: null, assumedKwh: null, sourceReferenceId: use.sourceReference.id,
+        reason: 'Explicit user declarations are required for applying the 2025 annual period and U.S. national geography to this scenario.' }];
+    const energy = use.assumedEnergyKwh[variant];
+    if (energy.status !== 'user-assumption') return [variant, { status: 'abstained' as const, amount: null, currency: null, assumedKwh: null,
+      sourceReferenceId: use.sourceReference.id, reason: energy.rationale || 'Positive user-assumed kWh and rationale are required.' }];
+    if (energy.unit !== 'kWh' || arithmetic.compare(energy.quantity, '0') <= 0) return [variant, { status: 'abstained' as const, amount: null, currency: null,
+      assumedKwh: null, sourceReferenceId: use.sourceReference.id, reason: 'A positive user-assumed quantity in kWh is required; unsupported units or nonpositive quantities are not calculated.' }];
+    const amount = arithmetic.div(arithmetic.mul('8.51', energy.quantity), '100');
+    return [variant, { status: 'assumption-derived' as const, amount, currency: 'USD' as const, assumedKwh: energy.quantity,
+      sourceReferenceId: use.sourceReference.id, reason: 'Conditional accounting only: source average applied to user-assumed energy under explicit currency, period, and location assumptions.' }];
+  })) as Record<MgoCostScenarioVariant, { readonly status: 'not-applied' | 'abstained' | 'assumption-derived'; readonly amount: string | null;
+    readonly currency: 'USD' | null; readonly assumedKwh: string | null; readonly sourceReferenceId: string | null; readonly reason: string | null }> }));
+  return { ...summary, sourceEnergyEstimates: Object.freeze(sourceEnergyEstimates) };
 }

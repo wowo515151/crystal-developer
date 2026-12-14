@@ -4,7 +4,8 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { MemoryProjectBackend, ProjectStore } from '../packages/projects/src/store.ts';
 import { WorkbenchProjectSession } from '../apps/headless/src/project-session.ts';
-import { assertMgoPhaseFormCallerContext, assertMgoRouteCallerContext, buildMgoCostWorksheet, buildMgoLiteratureRouteReference, buildMgoRouteCostScenarioComparison, buildMgoPhaseFormObservation, createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCostCategories, mgoDolomiteRouteReferenceId, mgoRouteReferenceId, planMgoPhaseFormObservationAppend, planVerifiedMgoRouteCostScenarioComparisonAppend, prepareMgoCostWorksheetAppend, prepareMgoRouteCostScenarioComparisonAppend, resolveMgoLiteratureRouteReferences, resolveMgoPhaseFormObservations, resolveMgoRouteCostScenarioComparisons, sealMgoLiteratureRouteReference, sealMgoRouteCostScenarioComparison, summarizeMgoCostScenarios, summarizeMgoRouteCostScenarioComparison, summarizeMgoCostWorksheet, validateMgoCostWorksheet, validateMgoCostWorksheetHistory, validateMgoRouteCostScenarioComparison, validateMgoRouteCostScenarioComparisonHistory, verifyMgoLiteratureRouteReference, verifyMgoPhaseFormObservation, verifyMgoRouteCostScenarioComparison } from '../packages/data/src/mgo-process-reference.ts';
+import { mgoEiaPriceReferenceSaveContextNotice, saveMgoEiaIndustrialPriceReference } from '../apps/headless/src/mgo-eia-reference-save.ts';
+import { assertMgoPhaseFormCallerContext, assertMgoRouteCallerContext, buildMgoCostWorksheet, buildMgoLiteratureRouteReference, buildMgoRouteCostScenarioComparison, buildMgoPhaseFormObservation, createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCostCategories, mgoDolomiteRouteReferenceId, mgoEiaIndustrialPriceReferenceId, mgoRouteReferenceId, planMgoEiaIndustrialPriceReferenceAppend, planMgoPhaseFormObservationAppend, planVerifiedMgoRouteCostScenarioComparisonAppend, prepareMgoCostWorksheetAppend, prepareMgoRouteCostScenarioComparisonAppend, resolveMgoEiaIndustrialPriceReferences, resolveMgoLiteratureRouteReferences, resolveMgoPhaseFormObservations, resolveMgoRouteCostScenarioComparisons, sealMgoEiaIndustrialPriceReference, sealMgoLiteratureRouteReference, sealMgoRouteCostScenarioComparison, summarizeMgoCostScenarios, summarizeMgoRouteCostScenarioComparison, summarizeMgoCostWorksheet, validateMgoCostWorksheet, validateMgoCostWorksheetHistory, validateMgoRouteCostScenarioComparison, validateMgoRouteCostScenarioComparisonHistory, verifyMgoEiaIndustrialPriceReference, verifyMgoLiteratureRouteReference, verifyMgoPhaseFormObservation, verifyMgoRouteCostScenarioComparison } from '../packages/data/src/mgo-process-reference.ts';
 import { canonicalPackJson } from '../packages/data/src/pack.ts';
 import { buildStudyProcessReferenceLink } from '../packages/data/src/study-process-reference-link.ts';
 
@@ -19,9 +20,17 @@ const TestOnlyAccountingPort = Object.freeze({
   render(value, scale) { const sign = value < 0n ? '-' : ''; const absolute = value < 0n ? -value : value; const factor = 10n ** BigInt(scale), whole = (absolute / factor).toString(), fraction = (absolute % factor).toString().padStart(scale, '0').replace(/0+$/, ''); return `${sign}${fraction ? `${whole}.${fraction}` : whole}`; },
   add(a, b) { const scale = Math.max((a.split('.')[1] ?? '').length, (b.split('.')[1] ?? '').length); return this.render(this.scaled(a, scale) + this.scaled(b, scale), scale); },
   sub(a, b) { const scale = Math.max((a.split('.')[1] ?? '').length, (b.split('.')[1] ?? '').length); return this.render(this.scaled(a, scale) - this.scaled(b, scale), scale); },
+  mul(a, b) { const aScale = (a.split('.')[1] ?? '').length, bScale = (b.split('.')[1] ?? '').length; return this.render(this.scaled(a, aScale) * this.scaled(b, bScale), aScale + bScale); },
   compare(a, b) { const scale = Math.max((a.split('.')[1] ?? '').length, (b.split('.')[1] ?? '').length); const left = this.scaled(a, scale), right = this.scaled(b, scale); return left < right ? -1 : left > right ? 1 : 0; },
   div(a, b) { const scale = 6, aScale = (a.split('.')[1] ?? '').length, bScale = (b.split('.')[1] ?? '').length; const numerator = this.scaled(a, aScale), denominator = this.scaled(b, bScale); return this.render(numerator * 10n ** BigInt(scale + bScale) / (denominator * 10n ** BigInt(aScale)), scale); },
 });
+// Test-only schema-port wiring: production R1 supplies the generated Provenance validator.
+const TestEconomicContracts = Object.freeze({ validateProvenance(value) {
+  return Boolean(value && value.origin === 'user_input' && value.extraction === 'manually_transcribed' && value.review === 'reviewed_source'
+    && value.phaseMatch === 'unresolved' && Array.isArray(value.sources) && value.sources.length === 1
+    && value.sources[0]?.id === mgoEiaIndustrialPriceReferenceId && value.sources[0]?.snapshotHash === 'f2ed2a09d13bf9043c52605bedb8f97a3a9c95ef31bb4aa5525bd1649a33da6a'
+    && value.methodId === 'eia:table-2-7-average-price' && Array.isArray(value.limitations));
+} });
 const basisAssumption = value => ({ status: 'user-assumption', value, rationale: 'Synthetic declared basis for wiring test.' });
 const unknownBasis = () => ({ status: 'unknown', rationale: '' });
 const costAssumption = value => ({ status: 'user-assumption', value, rationale: 'Synthetic amount for wiring test.' });
@@ -45,6 +54,15 @@ const routeComparisonInput = (routeA, routeB, scenarioOverrides = {}, capitalA =
     id: scenario.id, scenario, routeReference: index === 0 ? routeA : routeB, equipmentCapitalAllocationBasis: index === 0 ? capitalA : capitalB,
   })) };
 };
+const userEnergyUse = (reference, quantities = ['500', '1000', '1500'], overrides = {}) => ({
+  sourceReference: { id: reference.id, bindingSHA256: reference.bindingSHA256 },
+  currencyMapping: { status: 'user-assumption', targetCurrency: 'USD', sourceCentsPerCurrencyUnit: '100', rationale: 'Synthetic explicit unit mapping; test only.' },
+  periodApplicability: { status: 'user-assumption', value: 'Hypothetical use of the annual average for this scenario date.', rationale: 'Synthetic period mapping; test only.' },
+  locationApplicability: { status: 'user-assumption', value: 'Hypothetical use of the national value for this scenario location.', rationale: 'Synthetic location mapping; test only.' },
+  assumedEnergyKwh: Object.fromEntries(['low', 'base', 'high'].map((variant, index) => [variant, { status: 'user-assumption', quantity: quantities[index], unit: 'kWh', rationale: 'Synthetic positive energy input; test only.' }])),
+  ...overrides,
+});
+const unknownEnergyCosts = costs => ({ ...costs, energy: { low: { status: 'unknown', rationale: '' }, base: { status: 'unknown', rationale: '' }, high: { status: 'unknown', rationale: '' } } });
 
 test('route reference is source-bound and does not join computed structure to a paper specimen', async () => {
   const route = await sealMgoLiteratureRouteReference(hashText);
@@ -691,7 +709,9 @@ test('verified comparison history rejects corrupt or stale active bindings befor
   const base = new URL('../', import.meta.url);
   const workbench = await readFile(new URL('apps/headless/src/r1-workbench.ts', base), 'utf8');
   const saveStart = workbench.indexOf('async saveMgoRouteCostScenarioComparison(');
-  const saveEnd = workbench.indexOf('async saveMgoPhaseFormObservation(', saveStart);
+  const saveEnds = ['async saveMgoEiaIndustrialPriceReference(', 'async saveMgoPhaseFormObservation(']
+    .map(marker => workbench.indexOf(marker, saveStart)).filter(index => index >= 0);
+  const saveEnd = Math.min(...saveEnds);
   const saveBody = workbench.slice(saveStart, saveEnd);
   assert.ok(saveBody.includes('planVerifiedMgoRouteCostScenarioComparisonAppend('));
   assert.ok(saveBody.indexOf('planVerifiedMgoRouteCostScenarioComparisonAppend(') < saveBody.indexOf('appendAuthoredRecords('), 'R1 uses the verified history planner before append');
@@ -700,9 +720,10 @@ test('verified comparison history rejects corrupt or stale active bindings befor
 
 test('candidate UI and session use the existing saved-project route without evaluating a paper cost', async () => {
   const base = new URL('../', import.meta.url);
-  const [workbench, session, panel, editor] = await Promise.all([
+  const [workbench, session, helper, panel, editor] = await Promise.all([
     readFile(new URL('apps/headless/src/r1-workbench.ts', base), 'utf8'),
     readFile(new URL('apps/headless/src/workbench-session.ts', base), 'utf8'),
+    readFile(new URL('apps/headless/src/mgo-eia-reference-save.ts', base), 'utf8'),
     readFile(new URL('apps/web/src/shared-material-study.tsx', base), 'utf8'),
     readFile(new URL('apps/web/src/mgo-cost-scenario-editor.tsx', base), 'utf8'),
   ]);
@@ -714,18 +735,46 @@ test('candidate UI and session use the existing saved-project route without eval
   assert.match(workbench, /summarizeMgoCostScenarios\(worksheet, money\)/);
   assert.match(workbench, /initializeMgoCostWorksheetForm\(worksheet, money\)/);
   assert.match(workbench, /saveMgoRouteCostScenarioComparison/);
+  assert.match(workbench, /saveMgoEiaIndustrialPriceReference/);
+  assert.match(workbench, /resolveMgoEiaIndustrialPriceReferences/);
+  const priceSaveStart = workbench.indexOf('async saveMgoEiaIndustrialPriceReference(');
+  const priceSaveEnd = workbench.indexOf('async saveMgoPhaseFormObservation(', priceSaveStart);
+  const priceSaveBody = workbench.slice(priceSaveStart, priceSaveEnd);
+  assert.match(priceSaveBody, /return saveMgoEiaIndustrialPriceReference\(/, 'R1 delegates to the tested production save helper');
+  assert.match(priceSaveBody, /appendAuthoredRecords: \(expectedRevision, additions\) => this\.project\.appendAuthoredRecords\(expectedRevision, additions\)/,
+    'R1 supplies its existing revision-CAS append port');
+  const helperAppend = helper.indexOf('const appended = await port.appendAuthoredRecords(');
+  assert.ok(helper.indexOf('planMgoEiaIndustrialPriceReferenceAppend(') < helperAppend, 'the shared helper validates both history plans before append');
+  assert.ok(helper.slice(0, helperAppend).includes('port.ensureActive();'), 'the shared helper checks active caller context before append');
+  assert.match(helper.slice(0, helperAppend), /assertMgoRouteCallerContext\(/, 'the helper checks caller project and revision before append');
+  assert.doesNotMatch(helper.slice(helperAppend), /port\.ensureActive\(\)|assertMgoRouteCallerContext\(/,
+    'postcommit context changes do not convert a completed append into a no-save failure');
+  assert.match(helper, /const expectedRevision = port\.renderedProjectRevision \+ \(planned\.created \? 1 : 0\)/);
+  assert.match(helper, /await port\.refreshReadback\(\)/);
+  assert.match(helper, /saved bytes were not rolled back/);
   assert.match(workbench, /resolveMgoRouteCostScenarioComparisons\(authored, refreshProjectId/);
   assert.match(session, /saveMgoLiteratureRouteReference/);
   assert.match(session, /saveMgoRouteCostScenarioComparison/);
+  assert.match(session, /saveMgoEiaIndustrialPriceReference/);
+  assert.match(session, /const contextChanged = this\.\#disposed \|\| this\.\#r1 !== activeR1 \|\| this\.\#snapshot\.project\?\.id !== renderedProjectId/);
+  assert.match(session, /mgoEiaPriceReferenceSaveContextNotice\(saved\.state\.project\.id, saved\.state\.project\.revision, contextChanged\)/);
+  assert.match(session, /mgoProcessEiaPriceReferences/);
   assert.match(session, /mgoProcessCostWorksheets/);
   assert.match(session, /mgoProcessCostSubtotalSummaries/);
   assert.match(session, /mgoProcessCostWorksheetForms/);
   assert.match(panel, /session\.saveMgoLiteratureRouteReference/);
   assert.match(panel, /session\.saveMgoRouteCostScenarioComparison/);
+  assert.match(panel, /session\.saveMgoEiaIndustrialPriceReference/);
+  assert.match(panel, /Use saved EIA benchmark in this case/);
+  assert.match(panel, /not a utility quote, site rate, or MgO process measurement/);
   assert.match(panel, /mgo-route-cost-comparison-editor/);
   assert.match(panel, /missing \{missing\.length \? missing\.join\(', '\) : 'none'\}/);
   assert.match(panel, /Optional two-case low\/base\/high assumptions/);
   assert.match(panel, /mgoProcessScenarioSummaries/);
+  const resetStart = panel.indexOf('if (routeCostOwnerProject.current !== project.id)');
+  const resetEnd = panel.indexOf('}, [project.id]);', resetStart);
+  assert.ok(resetStart >= 0 && resetEnd > resetStart && panel.slice(resetStart, resetEnd).includes('setEnergyBenchmarkUses([null, null])'),
+    'case-level source-price assumptions are cleared when the active project changes');
   assert.match(panel, /savedMgoForm\(project, latest\)/);
   assert.match(panel, /MgoCostScenarioEditor/);
   assert.doesNotMatch(panel, /scenarioCasesJson|JSON\.parse\(/);
@@ -745,4 +794,189 @@ test('candidate UI and session use the existing saved-project route without eval
   assert.match(editor, /<label htmlFor=\{`\$\{id\}-status`\}>Accepted output kg for conditional normalization<\/label>\s*<select id=\{`\$\{id\}-status`\}/);
   assert.match(editor, /<label htmlFor=\{id\}>Amount<\/label>\s*<input id=\{id\}/);
   assert.doesNotMatch(workbench + session + panel + editor, /EconomicsEngine\.evaluate|financialRankable\s*[:=]\s*true|decimal\.js/);
+});
+
+test('shared EIA save helper enforces preappend revision guards and reports persisted outcomes truthfully', async () => {
+  const makeFixture = async projectId => {
+    const projectBackend = new MemoryProjectBackend();
+    const store = new ProjectStore(projectBackend, { hash: hashText, timestamp: () => '2026-12-14T14:00:00.000Z',
+      contracts: { validateSourceSnapshot: () => true, validateInputSnapshot: () => true } });
+    const sourceText = 'export default async function main() {}', inputText = '{}';
+    const initial = { source: { documentId: `document:${projectId}`, revision: 1, source: sourceText, hash: await hashText(sourceText) },
+      input: { schemaId: 'input', schemaVersion: 1, schemaHash: await hashText('schema'), inputs: {}, hash: await hashText(inputText) },
+      packs: [], priceOverrides: {}, authoredRecords: [], preferences: {} };
+    const project = await WorkbenchProjectSession.open(store, projectId, 'EIA R1 save test', initial);
+    const makePort = (renderedRevision, overrides = {}) => ({
+      renderedProjectId: projectId, renderedProjectRevision: renderedRevision,
+      getState: () => project.state,
+      getAuthoredRecords: () => project.document.authoredRecords,
+      appendAuthoredRecords: (expectedRevision, additions) => project.appendAuthoredRecords(expectedRevision, additions),
+      refreshReadback: async () => (await resolveMgoEiaIndustrialPriceReferences(project.document.authoredRecords, project.state.project.id, TestEconomicContracts, hashText)).references,
+      contracts: TestEconomicContracts, hashText, ensureActive: () => {}, ...overrides,
+    });
+    return { project, projectBackend, store, makePort };
+  };
+
+  const projectId = 'project:eia-r1-postcommit';
+  const direct = await makeFixture(projectId);
+  const first = await saveMgoEiaIndustrialPriceReference(direct.makePort(1));
+  assert.equal(first.created, true);
+  assert.equal(first.state.project.revision, 2, 'first source-reference append advances the committed project revision');
+  const originalReference = direct.project.document.authoredRecords.find(value => value.kind === 'mgo-economic-source-price-reference');
+  assert.ok(originalReference);
+  const second = await saveMgoEiaIndustrialPriceReference(direct.makePort(2));
+  assert.equal(second.created, false, 'unchanged source reference confirms idempotently');
+  assert.equal(second.state.project.revision, 2, 'idempotent confirmation does not add a revision');
+  await assert.rejects(() => saveMgoEiaIndustrialPriceReference(direct.makePort(1)), error => error.code === 'VALIDATION_FAILED',
+    'a stale rendered revision fails before append');
+  assert.equal(JSON.stringify(direct.project.document.authoredRecords.find(value => value.kind === 'mgo-economic-source-price-reference')), JSON.stringify(originalReference));
+
+  const racing = await makeFixture('project:eia-r1-precommit-race');
+  let injectedRevision = false;
+  const racingHash = async text => {
+    const hash = await hashText(text);
+    if (!injectedRevision) {
+      injectedRevision = true;
+      await racing.project.appendAuthoredRecords(1, [{ kind: 'test-concurrent-revision', marker: 'precommit mutation' }]);
+    }
+    return hash;
+  };
+  await assert.rejects(() => saveMgoEiaIndustrialPriceReference(racing.makePort(1, { hashText: racingHash })),
+    error => error.code === 'VALIDATION_FAILED', 'revision changes during async planning are rejected before the price-reference append');
+  assert.equal(racing.project.state.project.revision, 2);
+  assert.equal(racing.project.document.authoredRecords.some(value => value.kind === 'mgo-economic-source-price-reference'), false);
+
+  const switched = await makeFixture('project:eia-r1-post-switch');
+  let active = true, persisted = false;
+  const switchedPort = switched.makePort(1, {
+    ensureActive: () => { if (!active) throw Object.assign(new Error('inactive before append'), { code: 'REVISION_CONFLICT' }); },
+    appendAuthoredRecords: async (expectedRevision, additions) => {
+      const result = await switched.project.appendAuthoredRecords(expectedRevision, additions);
+      if (additions.some(value => value.kind === 'mgo-economic-source-price-reference')) { persisted = true; active = false; }
+      return result;
+    },
+  });
+  const saveResult = await saveMgoEiaIndustrialPriceReference(switchedPort);
+  assert.equal(persisted, true);
+  assert.equal(saveResult.created, true);
+  assert.equal(saveResult.state.project.revision, 2);
+  assert.match(mgoEiaPriceReferenceSaveContextNotice(saveResult.state.project.id, saveResult.state.project.revision, !active),
+    /EIA price-reference save completed in project project:eia-r1-post-switch at revision 2/u,
+    'the existing session notice can truthfully describe a postcommit context change');
+  const reopened = await switched.store.open('project:eia-r1-post-switch');
+  assert.equal(reopened.project.revisions.at(-1).document.authoredRecords.filter(value => value.kind === 'mgo-economic-source-price-reference').length, 1,
+    'the original project retains the committed reference after the active session is disposed');
+
+  const readbackFailure = await makeFixture('project:eia-readback-failure');
+  await assert.rejects(() => saveMgoEiaIndustrialPriceReference(readbackFailure.makePort(1, { refreshReadback: async () => [] })),
+    error => error.code === 'DEPENDENCY_UNAVAILABLE' && /save completed at revision 2/u.test(error.message) && /not rolled back/u.test(error.message),
+    'postcommit readback failure reports that persistence completed rather than claiming no save');
+  assert.equal(readbackFailure.project.document.authoredRecords.filter(value => value.kind === 'mgo-economic-source-price-reference').length, 1);
+});
+
+test('EIA source-price reference binds to current project and yields only conditional energy accounting', async () => {
+  const projectId = 'project:eia-source-price';
+  const batchII = await sealMgoLiteratureRouteReference(hashText, mgoRouteReferenceId);
+  const dolomite = await sealMgoLiteratureRouteReference(hashText, mgoDolomiteRouteReferenceId);
+  const sourcePlan = await planMgoEiaIndustrialPriceReferenceAppend([], projectId, TestEconomicContracts, hashText);
+  assert.equal(sourcePlan.created, true);
+  const reference = sourcePlan.record;
+  assert.equal(reference.value, '8.51');
+  assert.equal(reference.unit, 'cents per kilowatthour');
+  assert.equal(reference.dataPeriod, 'calendar year 2025');
+  assert.equal(reference.releaseDate, '2026-10-21');
+  assert.deepEqual(reference.uncertainty, { status: 'unknown', reason: 'No uncertainty interval is stated for this row.' });
+  assert.equal(reference.projectId, projectId);
+  assert.equal(await verifyMgoEiaIndustrialPriceReference(reference, TestEconomicContracts, hashText), true);
+  const changedFact = structuredClone(reference); changedFact.value = '8.50';
+  changedFact.bindingSHA256 = await hashText(canonicalPackJson(Object.fromEntries(Object.entries(changedFact).filter(([key]) => key !== 'bindingSHA256'))));
+  assert.equal(await verifyMgoEiaIndustrialPriceReference(changedFact, TestEconomicContracts, hashText), false, 'resealing a changed value does not make it the approved source template');
+  const idempotentSource = await planMgoEiaIndustrialPriceReferenceAppend([reference], projectId, TestEconomicContracts, hashText);
+  assert.equal(idempotentSource.created, false);
+  assert.equal(JSON.stringify(idempotentSource.record), JSON.stringify(reference));
+
+  const routeRef = route => ({ id: route.id, bindingSHA256: route.bindingSHA256 });
+  const input = routeComparisonInput(routeRef(batchII), routeRef(dolomite));
+  input.projectId = projectId; input.currency = 'USD'; input.priceDate = '2025-12-31'; input.location = 'United States national benchmark scenario';
+  input.cases = input.cases.map((item, index) => ({ ...item,
+    scenario: { ...item.scenario, costs: unknownEnergyCosts(item.scenario.costs) },
+    energyBenchmarkUse: userEnergyUse(reference, index === 0 ? ['500', '1000', '1500'] : ['1000', '2000', '3000']),
+  }));
+  const comparison = await sealMgoRouteCostScenarioComparison(input, 1, TestOnlyAccountingPort, hashText);
+  const recordsBeforeComparison = [batchII, dolomite, reference].map(value => JSON.stringify(value));
+  const plan = await planVerifiedMgoRouteCostScenarioComparisonAppend([batchII, dolomite, reference], projectId, input,
+    TestOnlyAccountingPort, hashText, TestEconomicContracts);
+  assert.equal(plan.created, true);
+
+  const backend = new MemoryProjectBackend();
+  const store = new ProjectStore(backend, { hash: hashText, timestamp: () => '2026-12-14T14:00:00.000Z',
+    contracts: { validateSourceSnapshot: () => true, validateInputSnapshot: () => true } });
+  const sourceText = 'export default async function main() {}', inputText = '{}';
+  const initial = { source: { documentId: 'document:eia-price', revision: 1, source: sourceText, hash: await hashText(sourceText) },
+    input: { schemaId: 'input', schemaVersion: 1, schemaHash: await hashText('schema'), inputs: {}, hash: await hashText(inputText) },
+    packs: [], priceOverrides: {}, authoredRecords: [], preferences: {} };
+  const project = await WorkbenchProjectSession.open(store, projectId, 'EIA source-price test', initial);
+  await project.appendAuthoredRecords(1, [batchII, dolomite, reference]);
+  await project.appendAuthoredRecords(2, [comparison]);
+  const reopened = await store.open(projectId);
+  const saved = reopened.project.revisions.at(-1).document.authoredRecords;
+  assert.deepEqual(saved.slice(0, 3).map(value => JSON.stringify(value)), recordsBeforeComparison, 'previous route and source-reference bytes remain unchanged');
+  assert.equal(JSON.stringify(saved[3]), JSON.stringify(comparison));
+  const resolved = await resolveMgoRouteCostScenarioComparisons(saved, projectId, TestOnlyAccountingPort, hashText, TestEconomicContracts);
+  assert.equal(resolved.comparisons.length, 1);
+  const savedSummary = resolved.summaries[0].summary;
+  assert.equal(savedSummary.storedCostTotal, null);
+  assert.equal(savedSummary.storedCostPerAcceptedKg, null);
+  assert.equal(savedSummary.financiallyRankable, false);
+  assert.equal(savedSummary.sourceEnergyEstimates[0].variants.base.amount, '85.1');
+  assert.equal(savedSummary.sourceEnergyEstimates[1].variants.base.amount, '170.2');
+  assert.equal(savedSummary.sourceEnergyEstimates[0].variants.base.currency, 'USD');
+  assert.equal(savedSummary.cases[0].variants.base.missingCategories.includes('energy'), true, 'source-derived energy stays distinct from entered cost assumptions');
+
+  const missingReferenceHistory = saved.filter((_, index) => index !== 2);
+  const missingReferenceReadback = await resolveMgoRouteCostScenarioComparisons(missingReferenceHistory, projectId, TestOnlyAccountingPort, hashText, TestEconomicContracts);
+  assert.deepEqual(missingReferenceReadback.comparisons, [], 'a price-bearing comparison cannot resolve after its source reference is removed');
+  assert.ok(missingReferenceReadback.issues.some(issue => issue.status === 'invalid-price-reference'));
+  await assert.rejects(() => planVerifiedMgoRouteCostScenarioComparisonAppend(missingReferenceHistory, projectId, input,
+    TestOnlyAccountingPort, hashText, TestEconomicContracts), error => error.code === 'VALIDATION_FAILED');
+
+  const wrongCurrency = structuredClone(input); wrongCurrency.currency = 'CAD';
+  const currencySummary = summarizeMgoRouteCostScenarioComparison(await sealMgoRouteCostScenarioComparison(wrongCurrency, 1, TestOnlyAccountingPort, hashText),
+    TestOnlyAccountingPort, [reference]);
+  assert.equal(currencySummary.sourceEnergyEstimates[0].variants.base.status, 'abstained');
+  const unknownPeriod = structuredClone(input); unknownPeriod.cases[0].energyBenchmarkUse.periodApplicability = { status: 'unknown', rationale: '' };
+  const periodSummary = summarizeMgoRouteCostScenarioComparison(await sealMgoRouteCostScenarioComparison(unknownPeriod, 1, TestOnlyAccountingPort, hashText),
+    TestOnlyAccountingPort, [reference]);
+  assert.equal(periodSummary.sourceEnergyEstimates[0].variants.base.status, 'abstained');
+  const zeroEnergy = structuredClone(input); zeroEnergy.cases[0].energyBenchmarkUse.assumedEnergyKwh.base.quantity = '0';
+  const zeroSummary = summarizeMgoRouteCostScenarioComparison(await sealMgoRouteCostScenarioComparison(zeroEnergy, 1, TestOnlyAccountingPort, hashText),
+    TestOnlyAccountingPort, [reference]);
+  assert.equal(zeroSummary.sourceEnergyEstimates[0].variants.base.status, 'abstained');
+  const unsupportedUnit = structuredClone(input); unsupportedUnit.cases[0].energyBenchmarkUse.assumedEnergyKwh.base.unit = 'MWh';
+  const unitSummary = summarizeMgoRouteCostScenarioComparison(await sealMgoRouteCostScenarioComparison(unsupportedUnit, 1, TestOnlyAccountingPort, hashText),
+    TestOnlyAccountingPort, [reference]);
+  assert.equal(unitSummary.sourceEnergyEstimates[0].variants.base.status, 'abstained');
+
+  const wrongBindingInput = structuredClone(input); wrongBindingInput.cases[0].energyBenchmarkUse.sourceReference.bindingSHA256 = '0'.repeat(64);
+  const wrongBindingRecord = await sealMgoRouteCostScenarioComparison(wrongBindingInput, 2, TestOnlyAccountingPort, hashText);
+  const wrongBindingReadback = await resolveMgoRouteCostScenarioComparisons([...saved.slice(0, 4), wrongBindingRecord], projectId,
+    TestOnlyAccountingPort, hashText, TestEconomicContracts);
+  assert.deepEqual(wrongBindingReadback.comparisons, [], 'valid comparison digest cannot authorize a stale source-reference hash');
+  assert.ok(wrongBindingReadback.issues.some(issue => issue.status === 'invalid-price-reference'));
+  await assert.rejects(() => planVerifiedMgoRouteCostScenarioComparisonAppend(saved.slice(0, 3), projectId, wrongBindingInput,
+    TestOnlyAccountingPort, hashText, TestEconomicContracts), error => error.code === 'VALIDATION_FAILED');
+  const alteredSourceHistory = [...saved.slice(0, 2), changedFact, saved[3]];
+  const alteredSourceReadback = await resolveMgoRouteCostScenarioComparisons(alteredSourceHistory, projectId,
+    TestOnlyAccountingPort, hashText, TestEconomicContracts);
+  assert.deepEqual(alteredSourceReadback.comparisons, [], 'source-template tampering withholds all price-bearing comparison output');
+  assert.ok(alteredSourceReadback.issues.some(issue => issue.status === 'invalid-price-reference'));
+  const otherProjectReference = await sealMgoEiaIndustrialPriceReference('project:other-eia-price', TestEconomicContracts, hashText);
+  const crossProjectInput = structuredClone(input);
+  crossProjectInput.cases[0].energyBenchmarkUse.sourceReference = { id: otherProjectReference.id, bindingSHA256: otherProjectReference.bindingSHA256 };
+  const crossProjectComparison = await sealMgoRouteCostScenarioComparison(crossProjectInput, 1, TestOnlyAccountingPort, hashText);
+  const crossProjectReadback = await resolveMgoRouteCostScenarioComparisons([...saved.slice(0, 2), otherProjectReference, crossProjectComparison], projectId,
+    TestOnlyAccountingPort, hashText, TestEconomicContracts);
+  assert.deepEqual(crossProjectReadback.comparisons, [], 'a valid source record bound to another project cannot be applied here');
+  await assert.rejects(() => planVerifiedMgoRouteCostScenarioComparisonAppend([...saved.slice(0, 2), otherProjectReference], projectId, crossProjectInput,
+    TestOnlyAccountingPort, hashText, TestEconomicContracts), error => error.code === 'VALIDATION_FAILED');
 });
