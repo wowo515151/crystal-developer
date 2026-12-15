@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { JsonRecord, JsonValue } from '../../../packages/contracts/generated/dtos.js';
 import type { HypothesisRegistration } from '../../../packages/imports/src/types.ts';
 import { inspectJson } from '../../../packages/contracts/src/json.ts';
+import { ThermoelectricSourcePreview } from './thermoelectric-source-preview.tsx';
 import './scientific-imports.css';
 
 export interface ScientificImportsAPI {
@@ -137,6 +138,7 @@ export function ScientificImports({ api, project, candidate }: ScientificImports
     {comparison && selected && <section aria-labelledby="experiment-comparison-title"><h3 id="experiment-comparison-title">Original hypothesis versus experiment {selected.id}</h3><p>Version {selected.version}. Failed, partial and missing observations remain evidence; no model or prediction is replaced.</p>{selected.hypothesis && <Identity value={selected.hypothesis} />}<Pager value={comparison} busy={working} label="comparison" onPage={offset => compare(selected, offset)} />
       <div className="scientific-imports__scroll" tabIndex={0} role="region" aria-label="Scrollable exact experiment comparison"><table><caption>Exact original values, units and conditions; no automatic statistical conclusion</caption><thead><tr><th scope="col">Property / compatibility</th><th scope="col">Original prediction</th><th scope="col">Imported observation</th><th scope="col">Context reasons</th></tr></thead><tbody>{comparison.rows.map((row, index) => <tr key={index}><th scope="row">{string(row.propertyId)}<br />{string(row.compatibility, 'Unknown')}</th><td><p>{string(row.predictionId, 'No prediction ID')}</p><pre>{display(row.predicted)}</pre><p>{display(row.predictedUnit)} · basis {display(row.predictedBasis)}</p><pre>{display(row.predictedConditions)}</pre></td><td><p>{string(row.observationId, 'No observation ID')}</p><pre>{display(row.observed)}</pre><p>{display(row.observedUnit)} · basis {display(row.observedBasis)}</p><pre>{display(row.observedConditions)}</pre></td><td><pre>{display(row.reasons)}</pre></td></tr>)}</tbody></table></div>
     </section>}
+    <ThermoelectricSourcePreview />
   </section>;
 }
 export default ScientificImports;
