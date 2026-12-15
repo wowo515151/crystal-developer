@@ -30,7 +30,7 @@ export const physicalUnits: Readonly<Record<string, UnitDefinition>> = Object.fr
   'kg/m3': unit('density'), 'g/cm3': unit('density', 1e3),
   J: unit('energy', 1, 0, true), eV: unit('energy', 1.602176634e-19, 0, true),
   'J/atom': unit('energy-per-atom', 1, 0, true), 'eV/atom': unit('energy-per-atom', 1.602176634e-19, 0, true),
-  'S/m': unit('electrical-conductivity'), 'S/cm': unit('electrical-conductivity', 100),
+  'S/m': unit('electrical-conductivity'), 'S/cm': unit('electrical-conductivity', 100), '(μΩ·m)−1': unit('electrical-conductivity', 1e6),
   'ohm*m': unit('electrical-resistivity'), 'ohm*cm': unit('electrical-resistivity', 1e-2), 'mOhm cm': unit('electrical-resistivity', 1e-5),
   'V/K': unit('Seebeck'), 'uV/K': unit('Seebeck', 1e-6), 'W/(m*K)': unit('thermal-conductivity'),
   Hz: unit('frequency'), kHz: unit('frequency', 1e3), '1/m3': unit('number-density'), '1/cm3': unit('number-density', 1e6),

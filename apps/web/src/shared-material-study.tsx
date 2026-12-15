@@ -2,10 +2,12 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { JsonRecord, Structure } from '../../../packages/contracts/generated/dtos.js';
 import type { SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
 import { mgoCalcinationObservation } from '../../../packages/data/src/mgo-calcination-observation.mjs';
+import { teBi2Te3SourceSnapshot } from '../../../packages/data/src/te-bi2te3-reference.mjs';
 import { createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCostCategories, mgoDolomiteRouteReferenceId, mgoEiaIndustrialPriceReferenceId, mgoSupplierCataloguePriceReferenceId, mgoRouteReferenceId, summarizeMgoCostWorksheet, type MgoCostCategory, type MgoCostScenarioCaseInput, type MgoCostWorksheetFormValues, type MgoCostWorksheetInput, type MgoEnergyBenchmarkUse, type MgoMaterialPackBenchmarkUse, type MgoScenarioBasisDeclaration, type MgoRouteCostScenarioComparisonInput } from '../../../packages/data/src/mgo-process-reference.ts';
 import { mgoProcessFlowLimitBytes, validateMgoProcessFlowDraft, type MgoProcessFlowDraft, type MgoProcessFlowSummary } from '../../../packages/data/src/mgo-process-flow-reference.ts';
 import type { WorkbenchSession, WorkbenchSnapshot } from '../../headless/src/workbench-session.ts';
 import { MgoCostScenarioEditor } from './mgo-cost-scenario-editor.tsx';
+import { calculateTeBi2Te3OutOfPlaneReference, type TeBi2Te3SourceReferenceResult } from '../../../packages/thermoelectric/src/source-reference.ts';
 
 type Choice = JsonRecord & { phaseId: string; structureId: string; formulaLabel: string; phaseLabel: string };
 const pretty = (value: unknown) => JSON.stringify(value, null, 2);
@@ -29,6 +31,60 @@ function ProcessFlowDeclarationReview({ declarations, label }: { declarations: M
   return <section className="metadata" aria-label={label} data-testid="mgo-process-flow-declaration-review">
     <h5>{label}</h5>
     <dl>{declarations.map((item, index) => <div key={`${item.path}-${index}`}><dt><code>{item.path}</code></dt><dd>{item.value}</dd></div>)}</dl>
+  </section>;
+}
+
+function Bi2Te3OutOfPlaneReferenceCard({ busy }: { busy: boolean }) {
+  const [state, setState] = useState<'idle' | 'calculating' | 'complete' | 'error'>('idle');
+  const [result, setResult] = useState<TeBi2Te3SourceReferenceResult>();
+  const [requestError, setRequestError] = useState('');
+  const generation = useRef(0);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; generation.current++; };
+  }, []);
+  const calculate = async () => {
+    const request = ++generation.current;
+    setResult(undefined); setRequestError(''); setState('calculating');
+    try {
+      const calculated = await calculateTeBi2Te3OutOfPlaneReference();
+      if (mounted.current && request === generation.current) { setResult(calculated); setState('complete'); }
+    } catch {
+      if (mounted.current && request === generation.current) { setResult(undefined); setRequestError('The pinned source reference could not be verified or calculated. No result is displayed.'); setState('error'); }
+    }
+  };
+  const calculation = result?.calculation;
+  const pf = calculation?.powerFactor;
+  const zt = calculation?.zt;
+  return <section className="project-strip" aria-label="Bi2Te3 out-of-plane thermoelectric source reference" data-testid="te-bi2te3-source-reference" aria-busy={state === 'calculating'}>
+    <div className="project-status"><strong>Bi₂Te₃ film source reference · out-of-plane · 300 K</strong><span className="fineprint">A source-local measured profile with conditional nominal arithmetic. This is one temperature point, not an operating range or device model.</span></div>
+    <dl className="metadata">
+      <div><dt>Source-reported Seebeck</dt><dd>{teBi2Te3SourceSnapshot.point.seebeck.literal}</dd></div>
+      <div><dt>Source-reported conductivity</dt><dd>{teBi2Te3SourceSnapshot.point.conductivity.literal}</dd></div>
+      <div><dt>Photoacoustic thermal conductivity</dt><dd>{teBi2Te3SourceSnapshot.point.thermal.literal}</dd></div>
+      <div><dt>Source direction and film</dt><dd>{teBi2Te3SourceSnapshot.point.direction}; {teBi2Te3SourceSnapshot.point.material}</dd></div>
+    </dl>
+    <details>
+      <summary>Methods and limits</summary>
+      <p>The separate TDTR value is 2.4 ± 0.2 W/m·K; it is corroboration and is not averaged with the photoacoustic value. The latter is the source’s experimental effective thermal conductivity used for its reported out-of-plane ZT; the article does not split electronic and lattice terms.</p>
+      <p>Conductivity uses a four-probe out-of-plane measurement corrected by a 3D finite-element model for contact resistance and current spreading. The Seebeck microprobe gives a directional estimate and the authors note possible mixed-direction transport. PA uses optical heating, acoustic detection and a multilayer model; interpreting it as zero-applied-current/open-circuit is conditional and is not the authors’ circuit label. The authors describe approximately 10% PA uncertainty related to assumed film properties, thickness and repeat measurements.</p>
+      <p>The source reports ZT {teBi2Te3SourceSnapshot.point.reportedZT.literal}; that is the authors’ calculated result, not a measurement of ZT. Its {teBi2Te3SourceSnapshot.point.reportedPF.literal} power factor is room-temperature context, not an independent 300 K validation. Per-input uncertainties are retained; derived uncertainty is unknown and not propagated. Carrier concentration and doping model are unknown. Film-class association does not assert one physical specimen.</p>
+    </details>
+    <p><strong>{teBi2Te3SourceSnapshot.source.authors}</strong>, “{teBi2Te3SourceSnapshot.source.title},” <em>{teBi2Te3SourceSnapshot.source.journal}</em> {teBi2Te3SourceSnapshot.source.volume}, {teBi2Te3SourceSnapshot.source.articleNumber} ({teBi2Te3SourceSnapshot.source.year}), DOI <a href={`https://doi.org/${teBi2Te3SourceSnapshot.source.doi}`} target="_blank" rel="noreferrer">{teBi2Te3SourceSnapshot.source.doi}</a>. <a href={teBi2Te3SourceSnapshot.source.url} target="_blank" rel="noreferrer">Publisher article</a> · <a href="https://engineering.purdue.edu/NanoLab/publications/PDF/2016-srep19129.pdf" target="_blank" rel="noreferrer">Author-hosted article PDF</a> · <a href={teBi2Te3SourceSnapshot.source.licenseURL} target="_blank" rel="noreferrer">CC BY 4.0</a>.</p>
+    <p>{teBi2Te3SourceSnapshot.source.copyrightNotice}. {teBi2Te3SourceSnapshot.source.attributionNotice} Original application code and article-derived facts have separate licenses.</p>
+    <button type="button" onClick={() => void calculate()} disabled={busy || state === 'calculating'}>Calculate conditional nominal PF and ZT at 300 K</button>
+    {state === 'calculating' && <p role="status" aria-live="polite">Calculating from the source reference…</p>}
+    {state === 'error' && <p role="alert">{requestError}</p>}
+    {state === 'complete' && calculation && <section aria-label="Conditional native calculation result" data-testid="te-bi2te3-calculation-result">
+      {pf?.status === 'known' && zt?.status === 'known'
+        ? <><p role="status" aria-live="polite">Conditional nominal result at the source’s 300 K reference temperature:</p><ul>
+          <li>Conditional nominal power factor ≈ {pf.value.toPrecision(3)} W/(m·K²)</li>
+          <li>Conditional nominal ZT ≈ {zt.value.toPrecision(3)}</li>
+        </ul></>
+        : <p role="status" aria-live="polite">Calculation unavailable: PF {pf?.status === 'unknown' ? pf.reason : 'unavailable'}; ZT {zt?.status === 'unknown' ? zt.reason : 'unavailable'}.</p>}
+      <p>Input uncertainty remains reported and unpropagated; derived uncertainty is unknown. This is not a measured-derived property, material/scientific admission, physical specimen join, or thermoelectric device result. The reference is not saved to the project.</p>
+    </section>}
   </section>;
 }
 
@@ -312,7 +368,7 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
   const flowAssessmentLedger = row(flowAssessmentBody.flow);
   const flowAssessmentChecks = { ...row(flowAssessmentBody.checks), ...row(flowAssessmentLedger.checks) };
   const flowAssessmentStreams = Array.isArray(flowAssessmentLedger.streams) ? flowAssessmentLedger.streams : [];
-  return <section className="project-strip" aria-label="Shared known-material study" data-testid="shared-material-study">
+  return <><section className="project-strip" aria-label="Shared known-material study" data-testid="shared-material-study">
     <div className="project-status"><strong>Shared known-material study</strong><span className="fineprint">Bind one exact material record from the project’s registered real pack. Saving adds an immutable project revision.</span></div>
     <div className="project-actions">
       <label htmlFor="shared-material-study-choice">Registered phase and structure</label>
@@ -773,5 +829,5 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
         </details>;
       })}
     </section>
-  </section>;
+  </section><Bi2Te3OutOfPlaneReferenceCard busy={busy} /></>;
 }
