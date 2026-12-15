@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { JsonRecord, Structure } from '../../../packages/contracts/generated/dtos.js';
 import type { SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
+import { mgoCalcinationObservation } from '../../../packages/data/src/mgo-calcination-observation.mjs';
 import { createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCostCategories, mgoDolomiteRouteReferenceId, mgoEiaIndustrialPriceReferenceId, mgoSupplierCataloguePriceReferenceId, mgoRouteReferenceId, summarizeMgoCostWorksheet, type MgoCostCategory, type MgoCostScenarioCaseInput, type MgoCostWorksheetFormValues, type MgoCostWorksheetInput, type MgoEnergyBenchmarkUse, type MgoMaterialPackBenchmarkUse, type MgoScenarioBasisDeclaration, type MgoRouteCostScenarioComparisonInput } from '../../../packages/data/src/mgo-process-reference.ts';
 import { mgoProcessFlowLimitBytes, validateMgoProcessFlowDraft, type MgoProcessFlowDraft, type MgoProcessFlowSummary } from '../../../packages/data/src/mgo-process-flow-reference.ts';
 import type { WorkbenchSession, WorkbenchSnapshot } from '../../headless/src/workbench-session.ts';
@@ -389,6 +390,12 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
     </section>
     <section aria-label="MgO literature process and cost reference" data-testid="mgo-process-cost-reference">
       <h3>MgO documentary process routes</h3>
+      <aside aria-label="Standalone literature observation · calcination stage" data-testid="mgo-calcination-stage-observation">
+        <h4>Standalone literature observation · calcination stage</h4>
+        <p>Calcination-stage observation only: the paper reports a {mgoCalcinationObservation.calcination.inputQuantity} {mgoCalcinationObservation.calcination.inputUnit} Mg(OH)₂ charge and a {mgoCalcinationObservation.calcination.productQuantity} {mgoCalcinationObservation.calcination.productUnit} MgO product after {mgoCalcinationObservation.calcination.duration} in a muffle furnace under a programmed regime. Its stated {mgoCalcinationObservation.calcination.reportedTemperatureRange} range is not a selected setpoint. The input active assay fraction is unknown. The authors call the product periclase; their reported {mgoCalcinationObservation.calcination.calciumObservation.quantity}{mgoCalcinationObservation.calcination.calciumObservation.unit} calcium result is by {mgoCalcinationObservation.calcination.calciumObservation.method}, not a full purity assay or phase determination.</p>
+        <p>The source separately reports {mgoCalcinationObservation.calcination.precedingHydroxideBatch.quantity} {mgoCalcinationObservation.calcination.precedingHydroxideBatch.unit} Mg(OH)₂ before calcination, but does not link it to this charge. Product form, accepted mass, grade, uncertainty, energy, and cost are unknown. The reported {mgoCalcinationObservation.calcination.reportedTheoreticalComparison.value}% of theoretical value is not accepted recovery. These facts are kept outside the selected routes, process model, and cost inputs.</p>
+        <p><strong>{mgoCalcinationObservation.source.title}</strong>. {mgoCalcinationObservation.source.attributionNotice} <a href={mgoCalcinationObservation.source.articleURL} target="_blank" rel="noreferrer">Official article page</a> · <a href={mgoCalcinationObservation.source.fullTextURL} target="_blank" rel="noreferrer">§3.4, printed p. 11</a> · <a href={mgoCalcinationObservation.source.licenseURL} target="_blank" rel="noreferrer">CC BY 3.0</a>.</p>
+      </aside>
       <label htmlFor="mgo-literature-route-choice">Choose a documented route</label>
       <select id="mgo-literature-route-choice" value={selectedMgoRouteId} disabled={pending || busy} onChange={event => setSelectedMgoRouteId(event.currentTarget.value)}>
         <option value={mgoRouteReferenceId}>Batch II fraction II · commercial MgO purification</option>
