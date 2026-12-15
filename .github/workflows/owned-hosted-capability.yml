@@ -1,0 +1,93 @@
+name: Owned hosted tool metadata capability probe
+run-name: Owned hosted capability ${{ inputs.probe_id }}
+on:
+  workflow_dispatch:
+    inputs:
+      probe_id:
+        description: Unique one-run correlation identifier
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: owned-hosted-capability-probe
+  cancel-in-progress: false
+
+jobs:
+  inventory:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    env:
+      NODE_OPTIONS: ''
+      NODE_PATH: ''
+    steps:
+      - name: Read existing Node and tool package metadata only
+        shell: bash
+        env:
+          PROBE_ID: ${{ inputs.probe_id }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import Module from 'node:module';
+
+          const targets = [
+            ['typescript', '5.9.3'],
+            ['ajv', '8.20.0'],
+            ['json-schema-to-typescript', '16.0.0'],
+            ['vite', '8.4.0'],
+          ];
+          const roots = [];
+          const addRoot = (root) => {
+            if (typeof root === 'string' && root.length && !roots.includes(root)) roots.push(root);
+          };
+
+          let parent = process.cwd();
+          for (let depth = 0; depth < 6; depth += 1) {
+            addRoot(path.join(parent, 'node_modules'));
+            const next = path.dirname(parent);
+            if (next === parent) break;
+            parent = next;
+          }
+
+          const executableDirectory = path.dirname(process.execPath);
+          const nodePrefix = path.dirname(executableDirectory);
+          addRoot(path.join(nodePrefix, 'lib', 'node_modules'));
+          addRoot(path.join(nodePrefix, 'node_modules'));
+          for (const root of Array.isArray(Module.globalPaths) ? Module.globalPaths : []) addRoot(root);
+
+          const inspect = (name, expected) => {
+            for (const root of roots) {
+              const metadataPath = path.join(root, name, 'package.json');
+              try {
+                const stat = fs.statSync(metadataPath);
+                if (!stat.isFile() || stat.size > 65536) continue;
+                const metadata = JSON.parse(fs.readFileSync(metadataPath, 'utf8'));
+                if (metadata.name === name && typeof metadata.version === 'string') {
+                  return { name, expected, found: true, version: metadata.version, path: metadataPath };
+                }
+              } catch {
+                // Missing or unreadable metadata is reported as not found; no package code is loaded.
+              }
+            }
+            return { name, expected, found: false, version: null, path: null };
+          };
+
+          const probeId = process.env.PROBE_ID;
+          if (typeof probeId !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/u.test(probeId)) {
+            console.log('HOSTED_CAPABILITY_ERROR=invalid probe_id');
+            process.exit(2);
+          }
+
+          const report = {
+            probeId,
+            node: { version: process.version, path: process.execPath },
+            packages: targets.map(([name, expected]) => inspect(name, expected)),
+          };
+          console.log('HOSTED_CAPABILITY_JSON=' + JSON.stringify(report));
+          NODE
