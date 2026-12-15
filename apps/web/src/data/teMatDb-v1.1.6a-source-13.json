@@ -1,0 +1,364 @@
+{
+  "schemaVersion": 1,
+  "recordId": "teMatDb:sample-index:13",
+  "identity": {
+    "sampleIndex": "13",
+    "sheet": "#00013",
+    "linkage": "source-local-index-and-figure-trace",
+    "physicalSpecimenId": null
+  },
+  "sampleContext": {
+    "label": "Source-local Figure 3 measured trace, 2.65e19 cm^-3",
+    "primaryPaperDOI": "10.1038/ncomms10287",
+    "scope": "Worksheet index and source-local figure trace only; no global physical specimen identity, workbook-to-specimen chain of custody, measurement method, or cross-property co-measurement is established."
+  },
+  "source": {
+    "dataset": "teMatDb",
+    "author": "Byungki Ryu",
+    "year": 2025,
+    "version": "v1.1.6a",
+    "datasetDOI": "10.5281/zenodo.15518036",
+    "primaryPaperDOI": "10.1038/ncomms10287",
+    "license": "CC BY 4.0",
+    "attribution": "Byungki Ryu (2025), teMatDb v1.1.6a; dataset DOI 10.5281/zenodo.15518036; primary paper DOI 10.1038/ncomms10287; CC BY 4.0.",
+    "repositoryURL": "https://github.com/byungkiryu/teMatDb",
+    "versionedFileURL": "https://github.com/byungkiryu/teMatDb/blob/v1.1.6a/data_000_tematdb_raw_excel/_tematdb_tep_excel_v1.1.6_00001-00050.xlsx",
+    "rawFileURL": "https://raw.githubusercontent.com/byungkiryu/teMatDb/v1.1.6a/data_000_tematdb_raw_excel/_tematdb_tep_excel_v1.1.6_00001-00050.xlsx",
+    "workbookBytes": 300632,
+    "workbookSHA256": "3cba497e3b70cee8dd7f6fe16f6e3302ec15899e1f1e24819fd304b3f36c424f",
+    "selectedRange": "Worksheet #00013, raw cells D/E, F/G and H/I, rows 9-28; only populated source pairs retained."
+  },
+  "quality": {
+    "status": "source-preview-unqualified",
+    "scientificAdmission": false,
+    "physicalSpecimenMatched": false,
+    "thermalBasis": "unclassified",
+    "reportedZTIncluded": false
+  },
+  "series": [
+    {
+      "id": "resistivity",
+      "quantityLabel": "electrical resistivity",
+      "sourceLabel": "resi",
+      "sourceHeaderUnit": "[mOhm cm]",
+      "sourceUnit": "mOhm cm",
+      "temperatureHeader": "T [K]",
+      "points": [
+        {
+          "sourceRow": 9,
+          "temperatureCell": "D9",
+          "valueCell": "E9",
+          "temperatureRaw": "300.02699999999999",
+          "valueRaw": "0.92199799999999998"
+        },
+        {
+          "sourceRow": 10,
+          "temperatureCell": "D10",
+          "valueCell": "E10",
+          "temperatureRaw": "346.392",
+          "valueRaw": "0.98499800000000004"
+        },
+        {
+          "sourceRow": 11,
+          "temperatureCell": "D11",
+          "valueCell": "E11",
+          "temperatureRaw": "379.12599999999998",
+          "valueRaw": "1.19295"
+        },
+        {
+          "sourceRow": 12,
+          "temperatureCell": "D12",
+          "valueCell": "E12",
+          "temperatureRaw": "410.95",
+          "valueRaw": "1.4010499999999999"
+        },
+        {
+          "sourceRow": 13,
+          "temperatureCell": "D13",
+          "valueCell": "E13",
+          "temperatureRaw": "444.58800000000002",
+          "valueRaw": "1.4663200000000001"
+        },
+        {
+          "sourceRow": 14,
+          "temperatureCell": "D14",
+          "valueCell": "E14",
+          "temperatureRaw": "475.50700000000001",
+          "valueRaw": "1.81711"
+        },
+        {
+          "sourceRow": 15,
+          "temperatureCell": "D15",
+          "valueCell": "E15",
+          "temperatureRaw": "509.15",
+          "valueRaw": "2.0249000000000001"
+        },
+        {
+          "sourceRow": 16,
+          "temperatureCell": "D16",
+          "valueCell": "E16",
+          "temperatureRaw": "541.88699999999994",
+          "valueRaw": "2.3753600000000001"
+        },
+        {
+          "sourceRow": 17,
+          "temperatureCell": "D17",
+          "valueCell": "E17",
+          "temperatureRaw": "570.98800000000006",
+          "valueRaw": "2.72648"
+        },
+        {
+          "sourceRow": 18,
+          "temperatureCell": "D18",
+          "valueCell": "E18",
+          "temperatureRaw": "603.73199999999997",
+          "valueRaw": "3.2907199999999999"
+        },
+        {
+          "sourceRow": 19,
+          "temperatureCell": "D19",
+          "valueCell": "E19",
+          "temperatureRaw": "635.56899999999996",
+          "valueRaw": "3.92639"
+        },
+        {
+          "sourceRow": 20,
+          "temperatureCell": "D20",
+          "valueCell": "E20",
+          "temperatureRaw": "662.85799999999995",
+          "valueRaw": "4.4916"
+        },
+        {
+          "sourceRow": 21,
+          "temperatureCell": "D21",
+          "valueCell": "E21",
+          "temperatureRaw": "678.32899999999995",
+          "valueRaw": "5.0589199999999996"
+        },
+        {
+          "sourceRow": 22,
+          "temperatureCell": "D22",
+          "valueCell": "E22",
+          "temperatureRaw": "683.79600000000005",
+          "valueRaw": "5.4855099999999997"
+        }
+      ]
+    },
+    {
+      "id": "seebeck",
+      "quantityLabel": "Seebeck coefficient",
+      "sourceLabel": "seeb",
+      "sourceHeaderUnit": "[μV/K]",
+      "sourceUnit": "μV/K",
+      "temperatureHeader": "T [K]",
+      "points": [
+        {
+          "sourceRow": 9,
+          "temperatureCell": "F9",
+          "valueCell": "G9",
+          "temperatureRaw": "305.30200000000002",
+          "valueRaw": "98.005600000000001"
+        },
+        {
+          "sourceRow": 10,
+          "temperatureCell": "F10",
+          "valueCell": "G10",
+          "temperatureRaw": "309.83699999999999",
+          "valueRaw": "104.548"
+        },
+        {
+          "sourceRow": 11,
+          "temperatureCell": "F11",
+          "valueCell": "G11",
+          "temperatureRaw": "351.61500000000001",
+          "valueRaw": "129.488"
+        },
+        {
+          "sourceRow": 12,
+          "temperatureCell": "F12",
+          "valueCell": "G12",
+          "temperatureRaw": "379.78100000000001",
+          "valueRaw": "140.024"
+        },
+        {
+          "sourceRow": 13,
+          "temperatureCell": "F13",
+          "valueCell": "G13",
+          "temperatureRaw": "399.75200000000001",
+          "valueRaw": "158.36600000000001"
+        },
+        {
+          "sourceRow": 14,
+          "temperatureCell": "F14",
+          "valueCell": "G14",
+          "temperatureRaw": "407.935",
+          "valueRaw": "157.08699999999999"
+        },
+        {
+          "sourceRow": 15,
+          "temperatureCell": "F15",
+          "valueCell": "G15",
+          "temperatureRaw": "417.92500000000001",
+          "valueRaw": "163.64699999999999"
+        },
+        {
+          "sourceRow": 16,
+          "temperatureCell": "F16",
+          "valueCell": "G16",
+          "temperatureRaw": "439.733",
+          "valueRaw": "170.24600000000001"
+        },
+        {
+          "sourceRow": 17,
+          "temperatureCell": "F17",
+          "valueCell": "G17",
+          "temperatureRaw": "441.541",
+          "valueRaw": "176.779"
+        },
+        {
+          "sourceRow": 18,
+          "temperatureCell": "F18",
+          "valueCell": "G18",
+          "temperatureRaw": "466.98500000000001",
+          "valueRaw": "183.39"
+        },
+        {
+          "sourceRow": 19,
+          "temperatureCell": "F19",
+          "valueCell": "G19",
+          "temperatureRaw": "473.35199999999998",
+          "valueRaw": "180.79900000000001"
+        },
+        {
+          "sourceRow": 20,
+          "temperatureCell": "F20",
+          "valueCell": "G20",
+          "temperatureRaw": "500.60199999999998",
+          "valueRaw": "195.249"
+        },
+        {
+          "sourceRow": 21,
+          "temperatureCell": "F21",
+          "valueCell": "G21",
+          "temperatureRaw": "514.226",
+          "valueRaw": "203.126"
+        },
+        {
+          "sourceRow": 22,
+          "temperatureCell": "F22",
+          "valueCell": "G22",
+          "temperatureRaw": "533.31299999999999",
+          "valueRaw": "205.79900000000001"
+        },
+        {
+          "sourceRow": 23,
+          "temperatureCell": "F23",
+          "valueCell": "G23",
+          "temperatureRaw": "566.92600000000004",
+          "valueRaw": "220.26900000000001"
+        },
+        {
+          "sourceRow": 24,
+          "temperatureCell": "F24",
+          "valueCell": "G24",
+          "temperatureRaw": "573.27499999999998",
+          "valueRaw": "229.428"
+        },
+        {
+          "sourceRow": 25,
+          "temperatureCell": "F25",
+          "valueCell": "G25",
+          "temperatureRaw": "602.35799999999995",
+          "valueRaw": "234.745"
+        },
+        {
+          "sourceRow": 26,
+          "temperatureCell": "F26",
+          "valueCell": "G26",
+          "temperatureRaw": "635.05999999999995",
+          "valueRaw": "250.518"
+        },
+        {
+          "sourceRow": 27,
+          "temperatureCell": "F27",
+          "valueCell": "G27",
+          "temperatureRaw": "669.59900000000005",
+          "valueRaw": "254.547"
+        },
+        {
+          "sourceRow": 28,
+          "temperatureCell": "F28",
+          "valueCell": "G28",
+          "temperatureRaw": "675.94799999999998",
+          "valueRaw": "263.70600000000002"
+        }
+      ]
+    },
+    {
+      "id": "thermalConductivityUnspecified",
+      "quantityLabel": "thermal conductivity (basis unspecified)",
+      "sourceLabel": "TC",
+      "sourceHeaderUnit": "[W/m K]",
+      "sourceUnit": "W/m K",
+      "temperatureHeader": "T [K]",
+      "points": [
+        {
+          "sourceRow": 9,
+          "temperatureCell": "H9",
+          "valueCell": "I9",
+          "temperatureRaw": "303.18599999999998",
+          "valueRaw": "2.0721400000000001"
+        },
+        {
+          "sourceRow": 10,
+          "temperatureCell": "H10",
+          "valueCell": "I10",
+          "temperatureRaw": "349.76799999999997",
+          "valueRaw": "1.8208599999999999"
+        },
+        {
+          "sourceRow": 11,
+          "temperatureCell": "H11",
+          "valueCell": "I11",
+          "temperatureRaw": "399.97699999999998",
+          "valueRaw": "1.5791900000000001"
+        },
+        {
+          "sourceRow": 12,
+          "temperatureCell": "H12",
+          "valueCell": "I12",
+          "temperatureRaw": "446.48500000000001",
+          "valueRaw": "1.4136200000000001"
+        },
+        {
+          "sourceRow": 13,
+          "temperatureCell": "H13",
+          "valueCell": "I13",
+          "temperatureRaw": "499.39699999999999",
+          "valueRaw": "1.20059"
+        },
+        {
+          "sourceRow": 14,
+          "temperatureCell": "H14",
+          "valueCell": "I14",
+          "temperatureRaw": "548.58199999999999",
+          "valueRaw": "1.0922400000000001"
+        },
+        {
+          "sourceRow": 15,
+          "temperatureCell": "H15",
+          "valueCell": "I15",
+          "temperatureRaw": "602.30799999999999",
+          "valueRaw": "0.98875000000000002"
+        },
+        {
+          "sourceRow": 16,
+          "temperatureCell": "H16",
+          "valueCell": "I16",
+          "temperatureRaw": "650.54600000000005",
+          "valueRaw": "0.92323"
+        }
+      ]
+    }
+  ]
+}
