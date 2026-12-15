@@ -12,7 +12,7 @@ export function object(raw:unknown,keys:readonly string[]):Record<string,unknown
 function text(value:unknown):asserts value is string{if(typeof value!=='string'||!value.trim()||value.length>160||['unknown','unspecified','unresolved','missing'].includes(value.trim().toLowerCase()))fail('text');}
 function number(value:unknown,min:number,max:number):asserts value is number{if(typeof value!=='number'||!Number.isFinite(value)||value<min||value>max)fail('number');}
 function hash(value:unknown):asserts value is string{if(typeof value!=='string'||!/^[a-f0-9]{64}$/.test(value))fail('hash');}
-const units:Readonly<Record<TransportQuantity,string>>=Object.freeze({seebeck:'V/K',conductivity:'S/m','kappa-total':'W/(m*K)','kappa-electronic':'W/(m*K)','kappa-lattice':'W/(m*K)'});
+const units:Readonly<Record<TransportQuantity,string>>=Object.freeze({seebeck:'V/K',conductivity:'S/m',resistivity:'ohm*m','kappa-total':'W/(m*K)','kappa-electronic':'W/(m*K)','kappa-lattice':'W/(m*K)'});
 /** Native-owned exact pins grant structural/source association only, never scientific truth. */
 export class NativeThermoelectricAuthority {
   #approvals=new Map<string,TransportApproval['scope']>();#issued=new WeakMap<object,Readonly<CanonicalTransportCurve>>();#hash:(text:string)=>Promise<string>;
@@ -43,21 +43,23 @@ export class NativeThermoelectricAuthority {
     else{if(relaxation.tauSeconds!==null)fail('relaxation');if(relaxation.modelId!==null)text(relaxation.modelId);if(['measured','unknown'].includes(relaxation.kind as string)&&relaxation.modelId!==null)fail('relaxation');}
     if(data.quantity==='kappa-lattice'&&relaxation.kind==='assumed-tau')fail('latticeElectronicTau','UNSUPPORTED_CAPABILITY');
     if(![null,'open-circuit','zero-field'].includes(data.electricalBoundary as string|null))fail('electricalBoundary');
-    if(['seebeck','conductivity'].includes(data.quantity as string)&&data.electricalBoundary!==null)fail('nonthermalElectricalBoundary','UNSUPPORTED_CAPABILITY');
+    if(['seebeck','conductivity','resistivity'].includes(data.quantity as string)&&data.electricalBoundary!==null)fail('nonthermalElectricalBoundary','UNSUPPORTED_CAPABILITY');
     const u=data.uncertainty;if(!u||typeof u!=='object')fail('uncertainty');let uncertainty:TransportUncertainty;
     if('kind'in u&&u.kind==='unknown'){object(u,['kind']);uncertainty={kind:'unknown' as const};}
     else{const r=object(u,['kind','minus','plus','unit']);if(r.kind!=='reported')fail('uncertainty');number(r.minus,0,1e100);number(r.plus,0,1e100);text(r.unit);
-      uncertainty={kind:'reported' as const,minus:convertQuantity({value:r.minus,unit:r.unit},target).value,plus:convertQuantity({value:r.plus,unit:r.unit},target).value,unit:target};}
+      const minus=convertQuantity({value:r.minus,unit:r.unit},target).value,plus=convertQuantity({value:r.plus,unit:r.unit},target).value;
+      uncertainty=data.quantity==='resistivity'?{kind:'reported' as const,minus:r.minus as number,plus:r.plus as number,unit:r.unit as string}:{kind:'reported' as const,minus,plus,unit:target};}
     if(uncertainty.kind==='reported'){number(uncertainty.minus,0,1e100);number(uncertainty.plus,0,1e100);}
     if(!Array.isArray(data.samples)||data.samples.length<1||data.samples.length>4096)fail('samples','RESOURCE_LIMIT');
     const temperatures=new Set<number>();const samples=data.samples.map((raw,sourceIndex)=>{const p=object(raw,['temperature','value']);number(p.temperature,-273.15,thermoelectricLimits.temperatureK);
       const temperatureK=convertQuantity({value:p.temperature,unit:data.temperatureUnit as string},'K').value;number(temperatureK,Number.MIN_VALUE,thermoelectricLimits.temperatureK);
       if(temperatures.has(temperatureK))fail('duplicateTemperature');temperatures.add(temperatureK);let value:number|null=null;
-      if(p.value!==null){number(p.value,data.quantity==='seebeck'?-1e100:0,1e100);value=convertQuantity({value:p.value,unit:data.unit as string},target).value;number(value,data.quantity==='seebeck'?-1e100:0,1e100);}
+      if(p.value!==null){number(p.value,data.quantity==='seebeck'?-1e100:data.quantity==='resistivity'?Number.MIN_VALUE:0,1e100);value=convertQuantity({value:p.value,unit:data.unit as string},target).value;number(value,data.quantity==='seebeck'?-1e100:data.quantity==='resistivity'?Number.MIN_VALUE:0,1e100);
+        if(data.quantity==='resistivity'){const reciprocal=1/value;if(!Number.isFinite(reciprocal)||reciprocal===0||reciprocal>1e100)fail('resistivityReciprocalRange','UNSUPPORTED_CAPABILITY');}}
       else convertQuantity({value:0,unit:data.unit as string},target);
-      return {temperatureK,value,sourceIndex};}).sort((a,b)=>a.temperatureK-b.temperatureK);
+      return {temperatureK,value,inputValue:p.value as number|null,sourceIndex};}).sort((a,b)=>a.temperatureK-b.temperatureK);
     const result=freeze({...JSON.parse(JSON.stringify(value)) as TransportCurveInput,unit:target,temperatureUnit:'K' as const,context:{...context,carrierConcentration:concentration} as CanonicalTransportCurve['context'],samples,uncertainty,
-      normalization:{inputUnit:data.unit as string,inputTemperatureUnit:data.temperatureUnit as string,curveSHA256:digest,approvalScope:scope}});
+      normalization:{inputQuantity:data.quantity as TransportQuantity,inputUnit:data.unit as string,inputTemperatureUnit:data.temperatureUnit as string,curveSHA256:digest,approvalScope:scope}});
     const token=Object.freeze({kind:'native-thermoelectric-curve' as const});this.#issued.set(token,result);return token;
   }
   curve(token:TransportCurveToken):Readonly<CanonicalTransportCurve>{const value=token&&this.#issued.get(token);if(!value)fail('token','REFERENCE_NOT_ADMITTED');return value;}
