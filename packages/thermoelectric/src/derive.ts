@@ -5,7 +5,7 @@ import { fail,NativeThermoelectricAuthority,object } from './curves.ts';
 import type { CanonicalTransportCurve,TransportCurveToken } from './types.ts';
 const unknown=(reason:string)=>({status:'unknown' as const,reason,value:null});
 function same(a:unknown,b:unknown){return canonical(a)===canonical(b);}
-function contextIssue(curve:CanonicalTransportCurve):string|null{const c=curve.context;return c.direction===null||c.tensorConvention===null||c.carrierType===null||c.form===null||c.measurementBasis===null||c.carrierConcentration===null&&c.dopingModel===null?'CONTEXT_UNKNOWN':null;}
+function contextIssue(curve:CanonicalTransportCurve):string|null{const c=curve.context;const missingCarrierModel=c.carrierConcentration===null&&c.dopingModel===null&&curve.relaxation.kind!=='measured';return c.direction===null||c.tensorConvention===null||c.carrierType===null||c.form===null||c.measurementBasis===null||missingCarrierModel?'CONTEXT_UNKNOWN':null;}
 function relaxationIssue(curve:CanonicalTransportCurve):string|null{return curve.relaxation.kind==='unknown'||['conductivity','resistivity','kappa-electronic'].includes(curve.quantity)&&curve.relaxation.kind==='not-applicable'?'RELAXATION_TREATMENT_UNKNOWN':null;}
 function compatible(a:CanonicalTransportCurve,b:CanonicalTransportCurve):string|null{return !same(a.identity,b.identity)?'SPECIMEN_SOURCE_MISMATCH':contextIssue(a)||contextIssue(b)||(!same(a.context,b.context)?'CONTEXT_MISMATCH':null);}
 function checked(value:number,positiveInputs:boolean):number|null{return !Number.isFinite(value)||value<0||value>1e150||positiveInputs&&value===0?null:value;}
