@@ -34,7 +34,6 @@ jobs:
       INSPECT_GANSU_LITE: ${{ inputs.inspect_gansu_lite }}
       EXPECTED_SOURCE_COMMIT: ${{ github.sha }}
       EXPECTED_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-      GANSU_REPORT_PATH: ${{ runner.temp }}/gansu-lite-inert-${{ github.run_id }}-${{ github.run_attempt }}.json
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
       - name: Check out first-party inspector only
@@ -49,6 +48,7 @@ jobs:
       - name: Read exact pinned GitHub text blobs in memory
         env:
           GH_API_TOKEN: ${{ github.token }}
+          GANSU_REPORT_PATH: ${{ runner.temp }}/gansu-lite-inert-${{ github.run_id }}-${{ github.run_attempt }}.json
         run: python3 -I -B scripts/gansu-lite-inert-inspector.py
       - name: Retain bounded metadata JSON only
         if: always()
