@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { MgoCostCategory, MgoCostScenarioCaseInput, MgoCostScenarioVariant, MgoScenarioAnnualOutputDeclaration, MgoScenarioBasisDeclaration, MgoScenarioCostDeclaration } from '../../../packages/data/src/mgo-process-reference.ts';
 
 const categories: readonly MgoCostCategory[] = ['input-materials', 'reagents-consumables', 'energy', 'equipment', 'labor', 'utilities-waste', 'quality-control'];
@@ -103,6 +104,8 @@ function CostControl({ id, label, value, onChange }: { id: string; label: string
 }
 
 export function MgoCostScenarioEditor({ cases, onChange, disabled }: { cases: readonly [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput]; onChange(cases: readonly [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput]): void; disabled: boolean }) {
+  const editorId = useId();
+  const controlId = (id: string) => `${editorId}-${id}`;
   const updateCase = (index: 0 | 1, change: (value: MgoCostScenarioCaseInput) => MgoCostScenarioCaseInput) => {
     const next: [MgoCostScenarioCaseInput, MgoCostScenarioCaseInput] = [cases[0], cases[1]]; next[index] = change(cases[index]); onChange(next);
   };
@@ -115,15 +118,15 @@ export function MgoCostScenarioEditor({ cases, onChange, disabled }: { cases: re
         <label>Case assumption note <textarea rows={2} value={item.assumptionsNote} onChange={event => updateCase(index, current => ({ ...current, assumptionsNote: event.currentTarget.value }))} placeholder="Optional note; entered values remain user assumptions" /></label>
         <h5>Declared comparison basis</h5>
         <p>Each basis is either Unknown or a user assumption with a value and rationale. Unknown physical basis is retained and causes comparisons that need it to abstain.</p>
-        {basisFields.map(field => <BasisControl key={field.key} id={`${item.id}-${field.key}`} label={field.label} inputMode={field.inputMode} value={item.basis[field.key]}
+        {basisFields.map(field => <BasisControl key={field.key} id={controlId(`${item.id}-${field.key}`)} label={field.label} inputMode={field.inputMode} value={item.basis[field.key]}
           onChange={value => updateCase(index, current => ({ ...current, basis: { ...current.basis, [field.key]: value } }))} />)}
-        <AnnualOutputControl id={`${item.id}-annual-output`} value={item.basis.annualOutput} onChange={annualOutput => updateCase(index, current => ({ ...current, basis: { ...current.basis, annualOutput } }))} />
-        <AcceptedOutputControl id={`${item.id}-accepted-output`} value={item.assumedAcceptedOutputKg} onChange={assumedAcceptedOutputKg => updateCase(index, current => ({ ...current, assumedAcceptedOutputKg }))} />
+        <AnnualOutputControl id={controlId(`${item.id}-annual-output`)} value={item.basis.annualOutput} onChange={annualOutput => updateCase(index, current => ({ ...current, basis: { ...current.basis, annualOutput } }))} />
+        <AcceptedOutputControl id={controlId(`${item.id}-accepted-output`)} value={item.assumedAcceptedOutputKg} onChange={assumedAcceptedOutputKg => updateCase(index, current => ({ ...current, assumedAcceptedOutputKg }))} />
         <h5>Category amounts by explicit assumption level</h5>
         <p>Low, base, and high are user-authored cases, not statistical intervals. Keep an unentered category Unknown; enter a rationale for every amount. For each category, every pair of entered amounts must follow low ≤ base ≤ high; the save validator rejects a different order.</p>
         {categories.map(category => <fieldset key={category} disabled={disabled}>
           <legend>{categoryLabels[category]}</legend>
-          {variants.map(variant => <CostControl key={variant} id={`${item.id}-${category}-${variant}`} label={`${variant} assumption`} value={item.costs[category][variant]}
+          {variants.map(variant => <CostControl key={variant} id={controlId(`${item.id}-${category}-${variant}`)} label={`${variant} assumption`} value={item.costs[category][variant]}
             onChange={value => updateCase(index, current => ({ ...current, costs: { ...current.costs, [category]: { ...current.costs[category], [variant]: value } } }))} />)}
         </fieldset>)}
       </details>;
