@@ -3,6 +3,7 @@ import type { ArtifactSummary, ImportResearchPackageResult } from '../../../pack
 import type { InPageAutomation } from '../../headless/src/automation.ts';
 import type { WorkbenchSnapshot } from '../../headless/src/workbench-session.ts';
 import { researchPackageContentGaps, validateResearchPackageJSON, type ResearchPackage } from '../../../packages/projects/src/research-package.ts';
+import { inspectImportedResearchPackageDependencies } from '../../../packages/projects/src/research-package-dependencies.ts';
 import { readVerifiedImportArchive } from './import-archive-file.ts';
 import { inspectOriginalPackageZip } from './original-package-zip-status.ts';
 import { decodeResearchPackageZip, encodeResearchPackageZip, readOriginalResearchPackageZip, saveOriginalResearchPackageZip } from './research-package-zip.ts';
@@ -48,12 +49,15 @@ export default function ResearchPackageControls({ api, snapshot }: { api?: InPag
   const [originalZipWarning, setOriginalZipWarning] = useState(false);
   const [exportManifest, setExportManifest] = useState<ResearchPackage>();
   const [importResult, setImportResult] = useState<ImportResearchPackageResult>();
+  const [importDetails, setImportDetails] = useState<{ projectId: string; transferSHA256: string;
+    dependencies: ResearchPackage['dependencies'] }>();
   const pendingRef = useRef(false);
   const alive = useRef(true);
   const activeProjectId = snapshot.project?.id;
   const activeProjectIdRef = useRef(activeProjectId);
   activeProjectIdRef.current = activeProjectId;
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  useEffect(() => { setImportResult(undefined); setImportDetails(undefined); setExportManifest(undefined); }, [activeProjectId]);
   if (!snapshot.project) return null;
 
   const operate = async (work: () => Promise<void>) => {
@@ -72,7 +76,7 @@ export default function ResearchPackageControls({ api, snapshot }: { api?: InPag
 
   const exportPackage = (format: 'json' | 'zip') => operate(async () => {
     if (!api) return;
-    setExportManifest(undefined); setImportResult(undefined);
+    setExportManifest(undefined); setImportResult(undefined); setImportDetails(undefined);
     const summary: ArtifactSummary = await api.exportResearchPackage();
     if (!alive.current) return;
     if (summary.kind !== 'project' || summary.name !== 'research-package.json' || summary.status !== 'complete' || summary.bytes > maxBytes) {
@@ -114,7 +118,8 @@ export default function ResearchPackageControls({ api, snapshot }: { api?: InPag
 
   const importPackage = () => operate(async () => {
     if (!api || !selectedFile) throw new Error('FILE_REQUIRED');
-    setImportResult(undefined); setExportManifest(undefined);
+    const isCurrent = () => alive.current && activeProjectIdRef.current === activeProjectId;
+    setImportResult(undefined); setImportDetails(undefined); setExportManifest(undefined);
     const maxZipBytes = 4 * 1024 * 1024;
     if (selectedFile.size < 1 || selectedFile.size > maxZipBytes) throw new Error('RESOURCE_LIMIT');
     const raw = new Uint8Array(await selectedFile.arrayBuffer());
@@ -165,28 +170,37 @@ export default function ResearchPackageControls({ api, snapshot }: { api?: InPag
     const result = await api.importResearchPackage({ handle: staged.handle });
     if (!result.imported || result.executed || !result.activeProjectUnchanged || result.replayPerformed || result.scientificQualification !== 'not-assessed' ||
         result.transferSHA256 !== transferSHA256 || result.transferBytes !== bytes.length) throw new Error('INVALID_IMPORT_RESULT');
-    if (alive.current) setImportResult(result);
+    if (isCurrent()) {
+      setImportResult(result);
+      // The successful native restore validated this exact transfer. Failure to
+      // inspect details must not turn an already committed import into a failure.
+      try {
+        const dependencies = inspectImportedResearchPackageDependencies(checked.manifest);
+        if (dependencies.length === result.missingDependencyCount)
+          setImportDetails({ projectId: result.projectId, transferSHA256, dependencies });
+      } catch { /* the committed result remains authoritative */ }
+    }
     let originalZipRetained = false;
     if (looksLikeZip && result.durability === 'indexeddb' && !result.unsaved) {
       try {
         await saveOriginalResearchPackageZip(result.projectId, checked.manifest.packageId, transferSHA256, raw);
         originalZipRetained = true;
-        if (alive.current) setOriginalZipWarning(false);
+        if (isCurrent()) setOriginalZipWarning(false);
       } catch {
-        if (alive.current) setOriginalZipWarning(true);
+        if (isCurrent()) setOriginalZipWarning(true);
       }
     } else if (looksLikeZip) {
       originalZipRetained = false;
-      if (alive.current) setOriginalZipWarning(true);
-    } else if (alive.current) setOriginalZipWarning(false);
-    if (!alive.current) return;
+      if (isCurrent()) setOriginalZipWarning(true);
+    } else if (isCurrent()) setOriginalZipWarning(false);
+    if (!isCurrent()) return;
     setExportManifest(checked.manifest);
     setMessage(`${looksLikeZip ? 'Research package ZIP' : 'Research package'} imported inertly as a separate project. The current project is unchanged; imported source was not executed.${looksLikeZip && !originalZipRetained ? ' Exact original ZIP preservation is unavailable; keep the source file.' : ''}`);
   });
 
   const downloadImportedArchive = (format: 'json' | 'zip') => operate(async () => {
     if (!api || !activeProjectId || !api.readImportArchive) throw new Error('UNAVAILABLE');
-    setImportResult(undefined); setExportManifest(undefined);
+    setImportResult(undefined); setImportDetails(undefined); setExportManifest(undefined);
     const isCurrent = () => alive.current && activeProjectIdRef.current === activeProjectId;
     try {
       const text = await readVerifiedImportArchive(api.readImportArchive, activeProjectId,
@@ -239,7 +253,7 @@ export default function ResearchPackageControls({ api, snapshot }: { api?: InPag
       <button onClick={() => void exportPackage('zip')} disabled={!api || pending || snapshot.busy}>Export research package ZIP</button>
       <label htmlFor="research-package-file">Research package JSON or ZIP file</label>
       <input id="research-package-file" type="file" accept="application/json,.json,application/zip,.zip,.crystal.zip" disabled={!api || pending}
-        onChange={event => { setSelectedFile(event.currentTarget.files?.[0]); setImportResult(undefined); setMessage(''); }}/>
+        onChange={event => { setSelectedFile(event.currentTarget.files?.[0]); setImportResult(undefined); setImportDetails(undefined); setMessage(''); }}/>
       <button onClick={() => void importPackage()} disabled={!api || !selectedFile || pending || snapshot.busy}>Import research package inertly</button>
       <button onClick={() => void downloadImportedArchive('json')} disabled={!api || pending || snapshot.busy}>Download retained package JSON</button>
       <button onClick={() => void downloadImportedArchive('zip')} disabled={!api || pending || snapshot.busy}>
@@ -254,6 +268,12 @@ export default function ResearchPackageControls({ api, snapshot }: { api?: InPag
       <strong>Separate project created: {importResult.projectId}</strong>
       <p>Imported: {String(importResult.imported)} · Executed: {String(importResult.executed)} · Current project unchanged: {String(importResult.activeProjectUnchanged)} · Replay performed: {String(importResult.replayPerformed)} · Scientific qualification: {importResult.scientificQualification}</p>
       <p>Missing dependency count: {importResult.missingDependencyCount}. Replay blockers: {importResult.replayBlockers.length ? importResult.replayBlockers.join(', ') : 'none reported'}.</p>
+      {importDetails?.projectId === importResult.projectId && importDetails.transferSHA256 === importResult.transferSHA256
+        ? importDetails.dependencies.length > 0 && <ul aria-label="Imported package missing dependencies">{importDetails.dependencies.map(item =>
+          <li key={JSON.stringify([item.kind, item.id, item.version])}>{item.kind}: {item.id}@{item.version} · {item.availability}
+            {item.unavailableReason ? ' · ' + item.unavailableReason : ''}
+            {item.sha256 === null ? ' · payload hash and size unknown' : ' · payload SHA-256 ' + item.sha256 + ' · ' + item.bytes + ' bytes'}</li>)}</ul>
+        : <p>Exact dependency details could not be verified against the import result.</p>}
       <p>Durability: {importResult.durability}; unsaved: {String(importResult.unsaved)}{importResult.warning ? ' — a native storage warning was reported.' : ''}</p>
       {importResult.warning && <p>{importResult.warning}</p>}
       {originalZipWarning && <p>The project imported successfully, but the exact original ZIP could not be retained in browser storage. Keep the selected source file.</p>}

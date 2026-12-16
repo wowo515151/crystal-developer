@@ -6,6 +6,7 @@ import {
 import { ProjectStore, type PinnedPack, type ProjectEnvelope, type ProjectRun, type ProjectState } from '../../../packages/projects/src/store.ts';
 import { assertProjectImportCompatible } from './project-import-compat.ts';
 import { canonical, copy, freeze, ImportError, inspect, parseJSON } from '../../../packages/imports/src/json.ts';
+import { missingNativeDependencies } from '../../../packages/projects/src/research-package-dependencies.ts';
 
 export interface NativePackageDeclarations {
   readonly packageId: string; readonly createdAt: string;
@@ -150,28 +151,6 @@ function assessNativeHistoryBindings(project: Readonly<ProjectEnvelope>, pkg: Re
     for (const model of run.manifest.models) bind('model', model.id, model.version, model.sha256);
   }
   return { status: blocked ? 'blocked' : 'identities-matched', blockers: [...blockers].sort() };
-}
-
-/** Report native references omitted from the package without inventing payload hashes or sizes. */
-function missingNativeDependencies(project: Readonly<ProjectEnvelope>, pkg: ResearchPackage): ResearchPackage['dependencies'] {
-  const missing = pkg.dependencies.filter(item => item.availability !== 'included');
-  const key = (kind: string, id: string, version: string) => [kind, id, version].join('\0');
-  const declared = new Set(pkg.dependencies.map(item => key(item.kind, item.id, item.version)));
-  const add = (kind: 'data' | 'model', id: string, version: string) => {
-    const identity = key(kind, id, version);
-    if (declared.has(identity)) return;
-    // The staging result has the same bounded dependency count as a package.
-    // Reject before storage if the truthful result cannot be represented.
-    if (missing.length >= researchPackageLimits.dependencies) throw new ResearchPackageError('RESOURCE_LIMIT');
-    declared.add(identity);
-    missing.push({ kind, id, version, availability: 'unavailable', sha256: null, bytes: null, unavailableReason: 'not-retained' });
-  };
-  for (const revision of project.revisions) for (const pack of revision.document.packs) add('data', pack.id, pack.version);
-  for (const run of project.runs) {
-    for (const pack of run.packs) add('data', pack.id, pack.version);
-    for (const model of run.manifest.models) add('model', model.id, model.version);
-  }
-  return missing;
 }
 
 const captureBytes = 512 * 1024, encoder = new TextEncoder();

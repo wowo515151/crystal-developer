@@ -4,6 +4,7 @@ import test from 'node:test';
 import { canonical } from '../../packages/imports/src/json.ts';
 import { MemoryProjectBackend, ProjectStore, ProjectError } from '../../packages/projects/src/store.ts';
 import { ResearchPackageError, sealResearchPackage } from '../../packages/projects/src/research-package.ts';
+import { inspectImportedResearchPackageDependencies } from '../../packages/projects/src/research-package-dependencies.ts';
 import { createProjectResearchPackage, restoreProjectResearchPackageInert } from '../../apps/headless/src/project-research-package.ts';
 import { projectFixture, projectRunFixture } from './cases.ts';
 
@@ -86,6 +87,8 @@ test('native history dependency bindings constrain replay readiness without exec
     assert.equal(restored.importedInert, true);
     assert.equal(restored.executed, false);
     assert.equal(restored.replayPerformed, false);
+    assert.deepEqual(inspectImportedResearchPackageDependencies(sealed.manifest), restored.missingDependencies,
+      'The inspection must match the native committed result exactly');
     assert.deepEqual(restored.state.project.runs[0].manifest.models, f.run.manifest.models);
     assert.equal(restored.replayReadiness.status, mode === 'matching' ? 'identities-matched' : 'blocked', mode);
     if (mode === 'missing') {
@@ -148,6 +151,8 @@ test('unrepresentable native missing-dependency inventory rejects before storage
   const backend = new MemoryProjectBackend(); let writes = 0;
   const target = new ProjectStore({ durability: 'memory', get: id => backend.get(id),
     compareAndSwap: async (...args) => { writes++; return backend.compareAndSwap(...args); } }, services);
+  assert.throws(() => inspectImportedResearchPackageDependencies(sealed.manifest),
+    error => error instanceof ResearchPackageError && error.code === 'RESOURCE_LIMIT');
   await assert.rejects(() => restoreProjectResearchPackageInert(target, sealed.text, { newProjectId: 'project:bounded',
     packs: revision(16).packs, input: document.input, signal: new AbortController().signal }, hash, null),
   error => error instanceof ResearchPackageError && error.code === 'RESOURCE_LIMIT');
