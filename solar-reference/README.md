@@ -33,3 +33,15 @@ Only the omitted thermal tail has an analytic upper bound under the declared hel
 Human draft 1898–1903 requires validation against “pymatgen's SLME implementation and published reference cases”; CD-058 3674–3678 says “pinned pymatgen/published cases”. Neither restricts the reference to a published material specimen. A fully specified published mathematical ideal-step/direct-gap reference can therefore be a legitimate next case, provided its actual illumination, temperatures and equations are preserved. These four internally specified constant-absorption AM0 cases do **not** become published cases by comparison with a published implementation. Actual published-reference validation and the remaining CD-058 prerequisites stay open.
 
 Local first-party source work passed eight new binding/unknown/units groups and four numerical case calculations. The new guarded workflow also reruns the unchanged 19 referenced-v2 plus 21 finite-v1 groups (40), so it plans **48 software groups and four separately counted numeric observations**. Strict hosted evidence is pending. It acquires no scientific data or third-party algorithm code and uploads only a bounded numeric/metadata report; this repository's data-only reference files are not copied into the evidence artifact. Public R2 availability remains unchanged.
+
+
+## Crystalline silicon absorption reference
+
+`schinke-2015-silicon-alpha-table-i.json` transcribes Appendix A, Table I of **Schinke et al. (2015), AIP Advances 5, 067168**, [doi:10.1063/1.4923379](https://doi.org/10.1063/1.4923379). © Author(s) 2015. The [published article](https://openresearch-repository.anu.edu.au/bitstreams/23f31aaf-be56-4b49-a36d-040f4dfdb031/download) is available under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The table was transcribed into JSON with scientific notation expressed using e notation. Reported digits and uncertainties are preserved.
+
+The 121 knots span 250–1450 nm at 10 nm intervals. The absorption coefficient is in cm⁻¹ at 295 K. The authors describe isotropic crystalline-silicon absorption and consolidate measurements from varied methods and samples with free-carrier absorption corrections. The table reports band-to-band absorption. Relative expanded uncertainties are percentages with coverage factor k=2, not standard deviations. The table's values are retained where illustrative figures in the abstract or conclusion differ, including at 250 and 1200 nm.
+
+No single specimen thickness or doping is assigned. Covariance, fundamental gap and direct-allowed gap remain unknown. No interpolation, temperature conversion or uncertainty propagation is supplied. This reference does not establish scientific admission, screening, cell I–V, module performance or achieved efficiency.
+
+
+The notation was corroborated against author-provided numeric text during private verification. The article's reported values remain unchanged, including rounding-boundary cases. No rendered PDF inspection was obtained; higher-precision and intermediate-wavelength data from the separate file are excluded.

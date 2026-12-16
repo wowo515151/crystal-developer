@@ -1,0 +1,661 @@
+{
+  "schema": 1,
+  "id": "schinke-2015-crystalline-silicon-table-i",
+  "state": "source-reference-candidate",
+  "source": {
+    "title": "Uncertainty analysis for the coefficient of band-to-band absorption of crystalline silicon",
+    "authors": [
+      "Carsten Schinke",
+      "P. Christian Peest",
+      "Jan Schmidt",
+      "Rolf Brendel",
+      "Karsten Bothe",
+      "Malte R. Vogt",
+      "Ingo Kröger",
+      "Stefan Winter",
+      "Alfred Schirmacher",
+      "Siew Lim",
+      "Hieu T. Nguyen",
+      "Daniel MacDonald"
+    ],
+    "year": 2015,
+    "citation": "AIP Advances 5, 067168 (2015)",
+    "doi": "10.1063/1.4923379",
+    "url": "https://openresearch-repository.anu.edu.au/bitstreams/23f31aaf-be56-4b49-a36d-040f4dfdb031/download",
+    "license": "CC BY 3.0 Unported",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "location": "Appendix A, Table I",
+    "transcriptionDate": "2026-12-16",
+    "changes": "Transcribed Table I into JSON and expressed reported scientific notation using e notation. Reported digits and relative expanded uncertainties are retained. Published-text exponents were corroborated using author-provided numeric text for private verification; article literals were retained, including rounding-boundary cases. No rendered PDF inspection was obtained. No higher-precision or intermediate-wavelength values from the separate file are included.",
+    "copyright": "© Author(s) 2015"
+  },
+  "context": {
+    "material": "Crystalline silicon",
+    "temperatureK": 295,
+    "response": "Band-to-band absorption coefficient",
+    "direction": "Isotropic absorption in crystalline silicon as described in Section II.A",
+    "measurement": "Consolidated measurement-derived response from varied methods and samples, with free-carrier absorption corrections",
+    "alphaUnit": "cm^-1",
+    "wavelengthUnit": "nm",
+    "uncertaintyUnit": "%",
+    "uncertaintyMeaning": "Relative expanded uncertainty, coverage factor k=2",
+    "thickness": null,
+    "doping": null,
+    "uncertaintyCovariance": null,
+    "fundamentalGapEV": null,
+    "directAllowedGapEV": null
+  },
+  "samples": [
+    {
+      "wavelengthNm": "250",
+      "alphaCmInverse": "1.804e+6",
+      "relativeExpandedUncertaintyPercent": "0.26"
+    },
+    {
+      "wavelengthNm": "260",
+      "alphaCmInverse": "1.930e+6",
+      "relativeExpandedUncertaintyPercent": "0.28"
+    },
+    {
+      "wavelengthNm": "270",
+      "alphaCmInverse": "2.139e+6",
+      "relativeExpandedUncertaintyPercent": "0.27"
+    },
+    {
+      "wavelengthNm": "280",
+      "alphaCmInverse": "2.332e+6",
+      "relativeExpandedUncertaintyPercent": "0.28"
+    },
+    {
+      "wavelengthNm": "290",
+      "alphaCmInverse": "2.302e+6",
+      "relativeExpandedUncertaintyPercent": "0.18"
+    },
+    {
+      "wavelengthNm": "300",
+      "alphaCmInverse": "1.797e+6",
+      "relativeExpandedUncertaintyPercent": "0.19"
+    },
+    {
+      "wavelengthNm": "310",
+      "alphaCmInverse": "1.469e+6",
+      "relativeExpandedUncertaintyPercent": "0.20"
+    },
+    {
+      "wavelengthNm": "320",
+      "alphaCmInverse": "1.289e+6",
+      "relativeExpandedUncertaintyPercent": "0.25"
+    },
+    {
+      "wavelengthNm": "330",
+      "alphaCmInverse": "1.178e+6",
+      "relativeExpandedUncertaintyPercent": "0.32"
+    },
+    {
+      "wavelengthNm": "340",
+      "alphaCmInverse": "1.093e+6",
+      "relativeExpandedUncertaintyPercent": "0.30"
+    },
+    {
+      "wavelengthNm": "350",
+      "alphaCmInverse": "1.044e+6",
+      "relativeExpandedUncertaintyPercent": "0.43"
+    },
+    {
+      "wavelengthNm": "360",
+      "alphaCmInverse": "1.017e+6",
+      "relativeExpandedUncertaintyPercent": "0.66"
+    },
+    {
+      "wavelengthNm": "370",
+      "alphaCmInverse": "7.269e+5",
+      "relativeExpandedUncertaintyPercent": "1.1"
+    },
+    {
+      "wavelengthNm": "380",
+      "alphaCmInverse": "3.254e+5",
+      "relativeExpandedUncertaintyPercent": "1.7"
+    },
+    {
+      "wavelengthNm": "390",
+      "alphaCmInverse": "1.621e+5",
+      "relativeExpandedUncertaintyPercent": "2.4"
+    },
+    {
+      "wavelengthNm": "400",
+      "alphaCmInverse": "1.025e+5",
+      "relativeExpandedUncertaintyPercent": "3.0"
+    },
+    {
+      "wavelengthNm": "410",
+      "alphaCmInverse": "7.395e+4",
+      "relativeExpandedUncertaintyPercent": "3.7"
+    },
+    {
+      "wavelengthNm": "420",
+      "alphaCmInverse": "5.294e+4",
+      "relativeExpandedUncertaintyPercent": "4.3"
+    },
+    {
+      "wavelengthNm": "430",
+      "alphaCmInverse": "4.023e+4",
+      "relativeExpandedUncertaintyPercent": "5.0"
+    },
+    {
+      "wavelengthNm": "440",
+      "alphaCmInverse": "3.199e+4",
+      "relativeExpandedUncertaintyPercent": "5.5"
+    },
+    {
+      "wavelengthNm": "450",
+      "alphaCmInverse": "2.663e+4",
+      "relativeExpandedUncertaintyPercent": "6.1"
+    },
+    {
+      "wavelengthNm": "460",
+      "alphaCmInverse": "2.161e+4",
+      "relativeExpandedUncertaintyPercent": "6.8"
+    },
+    {
+      "wavelengthNm": "470",
+      "alphaCmInverse": "1.878e+4",
+      "relativeExpandedUncertaintyPercent": "7.5"
+    },
+    {
+      "wavelengthNm": "480",
+      "alphaCmInverse": "1.566e+4",
+      "relativeExpandedUncertaintyPercent": "7.8"
+    },
+    {
+      "wavelengthNm": "490",
+      "alphaCmInverse": "1.380e+4",
+      "relativeExpandedUncertaintyPercent": "8.0"
+    },
+    {
+      "wavelengthNm": "500",
+      "alphaCmInverse": "1.220e+4",
+      "relativeExpandedUncertaintyPercent": "8.3"
+    },
+    {
+      "wavelengthNm": "510",
+      "alphaCmInverse": "1.080e+4",
+      "relativeExpandedUncertaintyPercent": "8.9"
+    },
+    {
+      "wavelengthNm": "520",
+      "alphaCmInverse": "9.553e+3",
+      "relativeExpandedUncertaintyPercent": "9.3"
+    },
+    {
+      "wavelengthNm": "530",
+      "alphaCmInverse": "8.252e+3",
+      "relativeExpandedUncertaintyPercent": "11"
+    },
+    {
+      "wavelengthNm": "540",
+      "alphaCmInverse": "6.957e+3",
+      "relativeExpandedUncertaintyPercent": "12"
+    },
+    {
+      "wavelengthNm": "550",
+      "alphaCmInverse": "6.406e+3",
+      "relativeExpandedUncertaintyPercent": "11"
+    },
+    {
+      "wavelengthNm": "560",
+      "alphaCmInverse": "5.958e+3",
+      "relativeExpandedUncertaintyPercent": "11"
+    },
+    {
+      "wavelengthNm": "570",
+      "alphaCmInverse": "5.235e+3",
+      "relativeExpandedUncertaintyPercent": "10"
+    },
+    {
+      "wavelengthNm": "580",
+      "alphaCmInverse": "4.744e+3",
+      "relativeExpandedUncertaintyPercent": "10"
+    },
+    {
+      "wavelengthNm": "590",
+      "alphaCmInverse": "4.276e+3",
+      "relativeExpandedUncertaintyPercent": "11"
+    },
+    {
+      "wavelengthNm": "600",
+      "alphaCmInverse": "3.879e+3",
+      "relativeExpandedUncertaintyPercent": "11"
+    },
+    {
+      "wavelengthNm": "610",
+      "alphaCmInverse": "3.555e+3",
+      "relativeExpandedUncertaintyPercent": "12"
+    },
+    {
+      "wavelengthNm": "620",
+      "alphaCmInverse": "3.407e+3",
+      "relativeExpandedUncertaintyPercent": "12"
+    },
+    {
+      "wavelengthNm": "630",
+      "alphaCmInverse": "3.245e+3",
+      "relativeExpandedUncertaintyPercent": "13"
+    },
+    {
+      "wavelengthNm": "640",
+      "alphaCmInverse": "2.885e+3",
+      "relativeExpandedUncertaintyPercent": "13"
+    },
+    {
+      "wavelengthNm": "650",
+      "alphaCmInverse": "2.793e+3",
+      "relativeExpandedUncertaintyPercent": "13"
+    },
+    {
+      "wavelengthNm": "660",
+      "alphaCmInverse": "2.591e+3",
+      "relativeExpandedUncertaintyPercent": "13"
+    },
+    {
+      "wavelengthNm": "670",
+      "alphaCmInverse": "2.402e+3",
+      "relativeExpandedUncertaintyPercent": "13"
+    },
+    {
+      "wavelengthNm": "680",
+      "alphaCmInverse": "2.226e+3",
+      "relativeExpandedUncertaintyPercent": "12"
+    },
+    {
+      "wavelengthNm": "690",
+      "alphaCmInverse": "2.061e+3",
+      "relativeExpandedUncertaintyPercent": "12"
+    },
+    {
+      "wavelengthNm": "700",
+      "alphaCmInverse": "1.907e+3",
+      "relativeExpandedUncertaintyPercent": "11"
+    },
+    {
+      "wavelengthNm": "710",
+      "alphaCmInverse": "1.763e+3",
+      "relativeExpandedUncertaintyPercent": "11"
+    },
+    {
+      "wavelengthNm": "720",
+      "alphaCmInverse": "1.629e+3",
+      "relativeExpandedUncertaintyPercent": "10"
+    },
+    {
+      "wavelengthNm": "730",
+      "alphaCmInverse": "1.503e+3",
+      "relativeExpandedUncertaintyPercent": "9.8"
+    },
+    {
+      "wavelengthNm": "740",
+      "alphaCmInverse": "1.386e+3",
+      "relativeExpandedUncertaintyPercent": "9.3"
+    },
+    {
+      "wavelengthNm": "750",
+      "alphaCmInverse": "1.276e+3",
+      "relativeExpandedUncertaintyPercent": "8.9"
+    },
+    {
+      "wavelengthNm": "760",
+      "alphaCmInverse": "1.173e+3",
+      "relativeExpandedUncertaintyPercent": "8.4"
+    },
+    {
+      "wavelengthNm": "770",
+      "alphaCmInverse": "1.078e+3",
+      "relativeExpandedUncertaintyPercent": "7.9"
+    },
+    {
+      "wavelengthNm": "780",
+      "alphaCmInverse": "9.882e+2",
+      "relativeExpandedUncertaintyPercent": "7.4"
+    },
+    {
+      "wavelengthNm": "790",
+      "alphaCmInverse": "9.049e+2",
+      "relativeExpandedUncertaintyPercent": "7.0"
+    },
+    {
+      "wavelengthNm": "800",
+      "alphaCmInverse": "8.271e+2",
+      "relativeExpandedUncertaintyPercent": "6.5"
+    },
+    {
+      "wavelengthNm": "810",
+      "alphaCmInverse": "7.546e+2",
+      "relativeExpandedUncertaintyPercent": "6.0"
+    },
+    {
+      "wavelengthNm": "820",
+      "alphaCmInverse": "6.871e+2",
+      "relativeExpandedUncertaintyPercent": "5.5"
+    },
+    {
+      "wavelengthNm": "830",
+      "alphaCmInverse": "6.243e+2",
+      "relativeExpandedUncertaintyPercent": "5.1"
+    },
+    {
+      "wavelengthNm": "840",
+      "alphaCmInverse": "5.659e+2",
+      "relativeExpandedUncertaintyPercent": "4.6"
+    },
+    {
+      "wavelengthNm": "850",
+      "alphaCmInverse": "5.116e+2",
+      "relativeExpandedUncertaintyPercent": "4.1"
+    },
+    {
+      "wavelengthNm": "860",
+      "alphaCmInverse": "4.612e+2",
+      "relativeExpandedUncertaintyPercent": "3.7"
+    },
+    {
+      "wavelengthNm": "870",
+      "alphaCmInverse": "4.145e+2",
+      "relativeExpandedUncertaintyPercent": "3.2"
+    },
+    {
+      "wavelengthNm": "880",
+      "alphaCmInverse": "3.713e+2",
+      "relativeExpandedUncertaintyPercent": "2.8"
+    },
+    {
+      "wavelengthNm": "890",
+      "alphaCmInverse": "3.313e+2",
+      "relativeExpandedUncertaintyPercent": "2.3"
+    },
+    {
+      "wavelengthNm": "900",
+      "alphaCmInverse": "2.945e+2",
+      "relativeExpandedUncertaintyPercent": "1.9"
+    },
+    {
+      "wavelengthNm": "910",
+      "alphaCmInverse": "2.605e+2",
+      "relativeExpandedUncertaintyPercent": "1.5"
+    },
+    {
+      "wavelengthNm": "920",
+      "alphaCmInverse": "2.293e+2",
+      "relativeExpandedUncertaintyPercent": "1.2"
+    },
+    {
+      "wavelengthNm": "930",
+      "alphaCmInverse": "1.994e+2",
+      "relativeExpandedUncertaintyPercent": "1.0"
+    },
+    {
+      "wavelengthNm": "940",
+      "alphaCmInverse": "1.746e+2",
+      "relativeExpandedUncertaintyPercent": "0.98"
+    },
+    {
+      "wavelengthNm": "950",
+      "alphaCmInverse": "1.507e+2",
+      "relativeExpandedUncertaintyPercent": "1.0"
+    },
+    {
+      "wavelengthNm": "960",
+      "alphaCmInverse": "1.286e+2",
+      "relativeExpandedUncertaintyPercent": "1.1"
+    },
+    {
+      "wavelengthNm": "970",
+      "alphaCmInverse": "1.089e+2",
+      "relativeExpandedUncertaintyPercent": "1.2"
+    },
+    {
+      "wavelengthNm": "980",
+      "alphaCmInverse": "9.147e+1",
+      "relativeExpandedUncertaintyPercent": "1.3"
+    },
+    {
+      "wavelengthNm": "990",
+      "alphaCmInverse": "7.570e+1",
+      "relativeExpandedUncertaintyPercent": "1.4"
+    },
+    {
+      "wavelengthNm": "1000",
+      "alphaCmInverse": "6.160e+1",
+      "relativeExpandedUncertaintyPercent": "1.4"
+    },
+    {
+      "wavelengthNm": "1010",
+      "alphaCmInverse": "4.929e+1",
+      "relativeExpandedUncertaintyPercent": "1.4"
+    },
+    {
+      "wavelengthNm": "1020",
+      "alphaCmInverse": "3.873e+1",
+      "relativeExpandedUncertaintyPercent": "1.5"
+    },
+    {
+      "wavelengthNm": "1030",
+      "alphaCmInverse": "2.934e+1",
+      "relativeExpandedUncertaintyPercent": "1.6"
+    },
+    {
+      "wavelengthNm": "1040",
+      "alphaCmInverse": "2.170e+1",
+      "relativeExpandedUncertaintyPercent": "1.8"
+    },
+    {
+      "wavelengthNm": "1050",
+      "alphaCmInverse": "1.561e+1",
+      "relativeExpandedUncertaintyPercent": "1.9"
+    },
+    {
+      "wavelengthNm": "1060",
+      "alphaCmInverse": "1.096e+1",
+      "relativeExpandedUncertaintyPercent": "2.0"
+    },
+    {
+      "wavelengthNm": "1070",
+      "alphaCmInverse": "7.965e+0",
+      "relativeExpandedUncertaintyPercent": "2.2"
+    },
+    {
+      "wavelengthNm": "1080",
+      "alphaCmInverse": "6.070e+0",
+      "relativeExpandedUncertaintyPercent": "2.2"
+    },
+    {
+      "wavelengthNm": "1090",
+      "alphaCmInverse": "4.585e+0",
+      "relativeExpandedUncertaintyPercent": "2.3"
+    },
+    {
+      "wavelengthNm": "1100",
+      "alphaCmInverse": "3.452e+0",
+      "relativeExpandedUncertaintyPercent": "2.5"
+    },
+    {
+      "wavelengthNm": "1110",
+      "alphaCmInverse": "2.594e+0",
+      "relativeExpandedUncertaintyPercent": "2.8"
+    },
+    {
+      "wavelengthNm": "1120",
+      "alphaCmInverse": "1.915e+0",
+      "relativeExpandedUncertaintyPercent": "3.2"
+    },
+    {
+      "wavelengthNm": "1130",
+      "alphaCmInverse": "1.377e+0",
+      "relativeExpandedUncertaintyPercent": "4.1"
+    },
+    {
+      "wavelengthNm": "1140",
+      "alphaCmInverse": "9.503e-1",
+      "relativeExpandedUncertaintyPercent": "5.8"
+    },
+    {
+      "wavelengthNm": "1150",
+      "alphaCmInverse": "6.215e-1",
+      "relativeExpandedUncertaintyPercent": "7.8"
+    },
+    {
+      "wavelengthNm": "1160",
+      "alphaCmInverse": "3.713e-1",
+      "relativeExpandedUncertaintyPercent": "8.8"
+    },
+    {
+      "wavelengthNm": "1170",
+      "alphaCmInverse": "1.896e-1",
+      "relativeExpandedUncertaintyPercent": "10"
+    },
+    {
+      "wavelengthNm": "1180",
+      "alphaCmInverse": "5.917e-2",
+      "relativeExpandedUncertaintyPercent": "11"
+    },
+    {
+      "wavelengthNm": "1190",
+      "alphaCmInverse": "2.445e-2",
+      "relativeExpandedUncertaintyPercent": "12"
+    },
+    {
+      "wavelengthNm": "1200",
+      "alphaCmInverse": "1.456e-2",
+      "relativeExpandedUncertaintyPercent": "11"
+    },
+    {
+      "wavelengthNm": "1210",
+      "alphaCmInverse": "8.398e-3",
+      "relativeExpandedUncertaintyPercent": "12"
+    },
+    {
+      "wavelengthNm": "1220",
+      "alphaCmInverse": "4.938e-3",
+      "relativeExpandedUncertaintyPercent": "13"
+    },
+    {
+      "wavelengthNm": "1230",
+      "alphaCmInverse": "2.772e-3",
+      "relativeExpandedUncertaintyPercent": "17"
+    },
+    {
+      "wavelengthNm": "1240",
+      "alphaCmInverse": "1.451e-3",
+      "relativeExpandedUncertaintyPercent": "22"
+    },
+    {
+      "wavelengthNm": "1250",
+      "alphaCmInverse": "5.911e-4",
+      "relativeExpandedUncertaintyPercent": "22"
+    },
+    {
+      "wavelengthNm": "1260",
+      "alphaCmInverse": "2.329e-4",
+      "relativeExpandedUncertaintyPercent": "20"
+    },
+    {
+      "wavelengthNm": "1270",
+      "alphaCmInverse": "1.258e-4",
+      "relativeExpandedUncertaintyPercent": "18"
+    },
+    {
+      "wavelengthNm": "1280",
+      "alphaCmInverse": "7.391e-5",
+      "relativeExpandedUncertaintyPercent": "17"
+    },
+    {
+      "wavelengthNm": "1290",
+      "alphaCmInverse": "4.364e-5",
+      "relativeExpandedUncertaintyPercent": "18"
+    },
+    {
+      "wavelengthNm": "1300",
+      "alphaCmInverse": "2.632e-5",
+      "relativeExpandedUncertaintyPercent": "18"
+    },
+    {
+      "wavelengthNm": "1310",
+      "alphaCmInverse": "1.521e-5",
+      "relativeExpandedUncertaintyPercent": "20"
+    },
+    {
+      "wavelengthNm": "1320",
+      "alphaCmInverse": "8.301e-6",
+      "relativeExpandedUncertaintyPercent": "24"
+    },
+    {
+      "wavelengthNm": "1330",
+      "alphaCmInverse": "3.972e-6",
+      "relativeExpandedUncertaintyPercent": "28"
+    },
+    {
+      "wavelengthNm": "1340",
+      "alphaCmInverse": "1.700e-6",
+      "relativeExpandedUncertaintyPercent": "33"
+    },
+    {
+      "wavelengthNm": "1350",
+      "alphaCmInverse": "9.707e-7",
+      "relativeExpandedUncertaintyPercent": "36"
+    },
+    {
+      "wavelengthNm": "1360",
+      "alphaCmInverse": "5.813e-7",
+      "relativeExpandedUncertaintyPercent": "38"
+    },
+    {
+      "wavelengthNm": "1370",
+      "alphaCmInverse": "3.580e-7",
+      "relativeExpandedUncertaintyPercent": "42"
+    },
+    {
+      "wavelengthNm": "1380",
+      "alphaCmInverse": "2.401e-7",
+      "relativeExpandedUncertaintyPercent": "50"
+    },
+    {
+      "wavelengthNm": "1390",
+      "alphaCmInverse": "1.571e-7",
+      "relativeExpandedUncertaintyPercent": "58"
+    },
+    {
+      "wavelengthNm": "1400",
+      "alphaCmInverse": "9.360e-8",
+      "relativeExpandedUncertaintyPercent": "75"
+    },
+    {
+      "wavelengthNm": "1410",
+      "alphaCmInverse": "5.385e-8",
+      "relativeExpandedUncertaintyPercent": "88"
+    },
+    {
+      "wavelengthNm": "1420",
+      "alphaCmInverse": "3.796e-8",
+      "relativeExpandedUncertaintyPercent": "120"
+    },
+    {
+      "wavelengthNm": "1430",
+      "alphaCmInverse": "1.791e-8",
+      "relativeExpandedUncertaintyPercent": "140"
+    },
+    {
+      "wavelengthNm": "1440",
+      "alphaCmInverse": "1.203e-8",
+      "relativeExpandedUncertaintyPercent": "170"
+    },
+    {
+      "wavelengthNm": "1450",
+      "alphaCmInverse": "9.447e-9",
+      "relativeExpandedUncertaintyPercent": "180"
+    }
+  ],
+  "limitations": [
+    "Table I values are retained even where illustrative uncertainty figures in the abstract or conclusion differ.",
+    "No temperature conversion, interpolation, uncertainty propagation or independent-error assumption is supplied.",
+    "Fundamental and direct-allowed gaps remain unqualified.",
+    "This record does not establish screening, cell I–V, module performance or scientific admission."
+  ]
+}
