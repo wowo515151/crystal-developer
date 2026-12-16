@@ -167,3 +167,31 @@ test('restore result cannot weaken inert import claims', async () => {
     await rejectsCode(invalid.service.importResearchPackage({ handle: stagedInvalid.handle }), 'VALIDATION_FAILED');
   }
 });
+
+test('a committed restore is reported even if the session closes before its response', async () => {
+  const committed = new Map();
+  let entered, finish, observedSignal;
+  const reachedCommit = new Promise(resolve => { entered = resolve; });
+  const { service } = fixture({ restore: async (text, projectId, signal) => {
+    // The native store's compare-and-swap can finish while close aborts the signal.
+    // This callback models the committed result, not a precommit cancellation.
+    observedSignal = signal;
+    committed.set(projectId, text);
+    entered();
+    await new Promise(resolve => { finish = resolve; });
+    return inertResult(projectId);
+  } });
+  const text = 'already committed', staged = start(service, text);
+  service.writeImportChunk({ handle: staged.handle, offsetUTF16: 0, text });
+  const pending = service.importResearchPackage({ handle: staged.handle, newProjectId: 'project:committed' });
+  await reachedCommit;
+  service.close();
+  assert.equal(observedSignal.aborted, true);
+  finish();
+  const result = await pending;
+  assert.equal(committed.get(result.projectId), text);
+  assert.equal(result.imported, true);
+  assert.equal(result.executed, false);
+  assert.equal(result.replayPerformed, false);
+  assert.equal(result.transferSHA256, digest(text));
+});

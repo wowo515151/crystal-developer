@@ -178,7 +178,9 @@ export class ResearchImportStaging {
         if (code === 'DEPENDENCY_UNAVAILABLE' || code === 'REVISION_CONFLICT' || code === 'RESOURCE_LIMIT') fail(code);
         fail('VALIDATION_FAILED');
       }
-      if (this.#closed || controller.signal.aborted) fail('CANCELLED');
+      // A successful restore may have committed before close aborted the signal.
+      // Report that committed result; cancellation is enforced by the restore
+      // precommit gate and by the failure path above.
       return { ...restored, transferSHA256: digest, transferBytes: stage.expectedBytes };
     } finally {
       this.#controllers.delete(controller); this.#release(handle, stage);
