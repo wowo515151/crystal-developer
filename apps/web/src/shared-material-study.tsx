@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { JsonRecord, Structure } from '../../../packages/contracts/generated/dtos.js';
 import type { SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
 import { mgoCalcinationObservation } from '../../../packages/data/src/mgo-calcination-observation.mjs';
@@ -7,7 +7,8 @@ import { createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCos
 import { mgoProcessFlowLimitBytes, validateMgoProcessFlowDraft, type MgoProcessFlowDraft, type MgoProcessFlowSummary } from '../../../packages/data/src/mgo-process-flow-reference.ts';
 import type { WorkbenchSession, WorkbenchSnapshot } from '../../headless/src/workbench-session.ts';
 import { MgoCostScenarioEditor } from './mgo-cost-scenario-editor.tsx';
-import { calculateTeBi2Te3OutOfPlaneReference, type TeBi2Te3SourceReferenceResult } from '../../../packages/thermoelectric/src/source-reference.ts';
+import { buildTeBi2Te3SourceReferenceCapture, calculateTeBi2Te3OutOfPlaneReference, TeBi2Te3CardActionGuard,
+  type TeBi2Te3CaptureReadback, type TeBi2Te3SourceReferenceResult } from '../../../packages/thermoelectric/src/source-reference.ts';
 
 type Choice = JsonRecord & { phaseId: string; structureId: string; formulaLabel: string; phaseLabel: string };
 const pretty = (value: unknown) => JSON.stringify(value, null, 2);
@@ -34,25 +35,78 @@ function ProcessFlowDeclarationReview({ declarations, label }: { declarations: M
   </section>;
 }
 
-function Bi2Te3OutOfPlaneReferenceCard({ busy }: { busy: boolean }) {
+function Bi2Te3OutOfPlaneReferenceCard({ session, project, busy }: {
+  session: WorkbenchSession; project: NonNullable<WorkbenchSnapshot['project']>; busy: boolean;
+}) {
   const [state, setState] = useState<'idle' | 'calculating' | 'complete' | 'error'>('idle');
   const [result, setResult] = useState<TeBi2Te3SourceReferenceResult>();
   const [requestError, setRequestError] = useState('');
-  const generation = useRef(0);
-  const mounted = useRef(false);
-  useEffect(() => {
-    mounted.current = true;
-    return () => { mounted.current = false; generation.current++; };
-  }, []);
+  const [savedCapture, setSavedCapture] = useState<TeBi2Te3CaptureReadback>();
+  const [captureAction, setCaptureAction] = useState<'idle' | 'inspecting' | 'saving'>('idle');
+  const [captureMessage, setCaptureMessage] = useState('');
+  const [receiptComparison, setReceiptComparison] = useState<'matches' | 'differs' | 'unavailable'>('unavailable');
+  const guard = useRef(new TeBi2Te3CardActionGuard());
+  const savedCaptureRef = useRef<TeBi2Te3CaptureReadback | undefined>(undefined);
+  const showSaved = (value: TeBi2Te3CaptureReadback | undefined) => {
+    savedCaptureRef.current = value; setSavedCapture(value);
+  };
+  useLayoutEffect(() => {
+    if (guard.current.update(project.id, project.revision)) {
+      showSaved(undefined); setResult(undefined); setState('idle'); setRequestError('');
+      setCaptureAction('idle'); setReceiptComparison('unavailable'); setCaptureMessage('');
+    }
+  }, [project.id, project.revision]);
+  useLayoutEffect(() => () => guard.current.invalidate(), []);
   const calculate = async () => {
-    const request = ++generation.current;
-    setResult(undefined); setRequestError(''); setState('calculating');
+    const request = guard.current.begin('calculate');
+    if (request === undefined) return;
+    setResult(undefined); setRequestError(''); setReceiptComparison('unavailable'); setState('calculating');
     try {
       const calculated = await calculateTeBi2Te3OutOfPlaneReference();
-      if (mounted.current && request === generation.current) { setResult(calculated); setState('complete'); }
+      const capture = await buildTeBi2Te3SourceReferenceCapture(calculated);
+      if (guard.current.current(request)) {
+        setResult(calculated);
+        const inspected = savedCaptureRef.current;
+        setReceiptComparison(inspected?.status === 'current-inputs-result-unverified'
+          ? inspected.resultSHA256 === capture.resultSHA256 ? 'matches' : 'differs'
+          : 'unavailable');
+        setState('complete');
+      }
     } catch {
-      if (mounted.current && request === generation.current) { setResult(undefined); setRequestError('The pinned source reference could not be verified or calculated. No result is displayed.'); setState('error'); }
-    }
+      if (guard.current.current(request)) { setResult(undefined); setRequestError('The pinned source reference could not be verified or calculated. No result is displayed.'); setState('error'); }
+    } finally { guard.current.finish(request); }
+  };
+  const inspectSaved = async () => {
+    const request = guard.current.begin('inspect');
+    if (request === undefined) return;
+    setCaptureAction('inspecting'); setCaptureMessage('');
+    try {
+      const readback = await session.inspectTeBi2Te3SourceReferenceCapture(project.id, project.revision);
+      if (guard.current.current(request)) { showSaved(readback); setReceiptComparison('unavailable'); setCaptureMessage(readback.reason ?? (readback.status === 'absent' ? 'No saved source-reference capture is present.' : 'Saved capture status updated.')); }
+    } catch (error) {
+      if (guard.current.current(request)) setCaptureMessage(error instanceof Error ? error.message : 'The saved source-reference capture could not be inspected.');
+    } finally { if (guard.current.current(request)) setCaptureAction('idle'); guard.current.finish(request); }
+  };
+  const saveCapture = async () => {
+    if (!result) return;
+    const request = guard.current.begin('save');
+    if (request === undefined) return;
+    setCaptureAction('saving'); setCaptureMessage('');
+    try {
+      const saved = await session.saveTeBi2Te3SourceReferenceCapture(result, project.id, project.revision);
+      if (guard.current.acceptSave(request, saved.revision)) {
+        showSaved(saved.readback); setReceiptComparison('unavailable');
+        setCaptureMessage(saved.created
+          ? saved.accepted === 'durable' ? 'Source reference saved to this project.' : 'Source reference added to this project’s in-memory copy; export the project before closing.'
+          : 'An identical source-reference capture is already saved. No duplicate was added.');
+      }
+    } catch (error) {
+      if (guard.current.atOriginalRevision(request)) setCaptureMessage(error instanceof Error ? error.message : 'The source reference could not be saved.');
+      else if (guard.current.current(request)) {
+        showSaved(undefined); setResult(undefined); setState('idle'); setReceiptComparison('unavailable');
+        setCaptureMessage('The project changed during saving. Inspect the saved project before retrying.');
+      }
+    } finally { if (guard.current.current(request)) setCaptureAction('idle'); guard.current.finish(request); }
   };
   const calculation = result?.calculation;
   const pf = calculation?.powerFactor;
@@ -73,7 +127,7 @@ function Bi2Te3OutOfPlaneReferenceCard({ busy }: { busy: boolean }) {
     </details>
     <p><strong>{teBi2Te3SourceSnapshot.source.authors}</strong>, “{teBi2Te3SourceSnapshot.source.title},” <em>{teBi2Te3SourceSnapshot.source.journal}</em> {teBi2Te3SourceSnapshot.source.volume}, {teBi2Te3SourceSnapshot.source.articleNumber} ({teBi2Te3SourceSnapshot.source.year}), DOI <a href={`https://doi.org/${teBi2Te3SourceSnapshot.source.doi}`} target="_blank" rel="noreferrer">{teBi2Te3SourceSnapshot.source.doi}</a>. <a href={teBi2Te3SourceSnapshot.source.url} target="_blank" rel="noreferrer">Publisher article</a> · <a href="https://engineering.purdue.edu/NanoLab/publications/PDF/2016-srep19129.pdf" target="_blank" rel="noreferrer">Author-hosted article PDF</a> · <a href={teBi2Te3SourceSnapshot.source.licenseURL} target="_blank" rel="noreferrer">CC BY 4.0</a>.</p>
     <p>{teBi2Te3SourceSnapshot.source.copyrightNotice}. {teBi2Te3SourceSnapshot.source.attributionNotice} Original application code and article-derived facts have separate licenses.</p>
-    <button type="button" onClick={() => void calculate()} disabled={busy || state === 'calculating'}>Calculate conditional nominal PF and ZT at 300 K</button>
+    <button type="button" onClick={() => void calculate()} disabled={busy || state === 'calculating' || captureAction !== 'idle'}>Recompute conditional nominal PF and ZT at 300 K</button>
     {state === 'calculating' && <p role="status" aria-live="polite">Calculating from the source reference…</p>}
     {state === 'error' && <p role="alert">{requestError}</p>}
     {state === 'complete' && calculation && <section aria-label="Conditional native calculation result" data-testid="te-bi2te3-calculation-result">
@@ -83,8 +137,20 @@ function Bi2Te3OutOfPlaneReferenceCard({ busy }: { busy: boolean }) {
           <li>Conditional nominal ZT ≈ {zt.value.toPrecision(3)}</li>
         </ul></>
         : <p role="status" aria-live="polite">Calculation unavailable: PF {pf?.status === 'unknown' ? pf.reason : 'unavailable'}; ZT {zt?.status === 'unknown' ? zt.reason : 'unavailable'}.</p>}
-      <p>Input uncertainty remains reported and unpropagated; derived uncertainty is unknown. This is not a measured-derived property, material/scientific admission, physical specimen join, or thermoelectric device result. The reference is not saved to the project.</p>
+      <p>Input uncertainty remains reported and unpropagated; derived uncertainty is unknown. This is not a measured-derived property, material/scientific admission, physical specimen join, or thermoelectric device result. Saving below retains a source-reference record only.</p>
+      {receiptComparison !== 'unavailable' && <p role="status">The recomputed result bytes {receiptComparison === 'matches' ? 'match' : 'differ from'} the inspected saved receipt. This byte comparison does not verify the mathematics or qualify the source point.</p>}
     </section>}
+    <div className="project-actions" aria-label="Saved source-reference actions">
+      <button type="button" onClick={() => void inspectSaved()} disabled={busy || state === 'calculating' || captureAction !== 'idle'}>Inspect saved reference</button>
+      <button type="button" onClick={() => void saveCapture()} disabled={busy || state === 'calculating' || captureAction !== 'idle' || state !== 'complete' || !result}>Save this source reference</button>
+    </div>
+    {captureAction !== 'idle' && <p role="status" aria-live="polite">{captureAction === 'saving' ? 'Saving source reference…' : 'Inspecting saved source reference…'}</p>}
+    {savedCapture && <section aria-label="Saved source-reference status" data-testid="te-bi2te3-capture-status">
+      {savedCapture.status === 'absent' ? <p>No saved source-reference capture is present.</p>
+        : savedCapture.status === 'current-inputs-result-unverified' ? <p>Saved capture from {savedCapture.capturedAtUTC}: source and input bytes match the current code-owned reference. Its result receipt checksum matches, but the stored arithmetic remains unverified until you recompute.</p>
+          : <p>Saved capture status: {savedCapture.status}. {savedCapture.reason ?? 'The record is retained but is not used as an approved input.'}</p>}
+    </section>}
+    {captureMessage && <p role="status" aria-live="polite">{captureMessage}</p>}
   </section>;
 }
 
@@ -829,5 +895,5 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
         </details>;
       })}
     </section>
-  </section><Bi2Te3OutOfPlaneReferenceCard busy={busy} /></>;
+  </section><Bi2Te3OutOfPlaneReferenceCard session={session} project={project} busy={busy} /></>;
 }

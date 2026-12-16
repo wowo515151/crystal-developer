@@ -16,6 +16,8 @@ import { hostMethods, limits as automationLimits } from './automation-profile.mj
 import { tutorialStudy, tutorialStructure } from '../../web/src/tutorial.ts';
 import type { R1Workbench, R1WorkbenchOptions } from './r1-workbench.ts';
 import type { SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
+import { inspectTeBi2Te3SourceReferenceCaptures, planTeBi2Te3SourceReferenceCapture,
+  type TeBi2Te3CaptureReadback, type TeBi2Te3SourceReferenceCapture, type TeBi2Te3SourceReferenceResult } from '../../../packages/thermoelectric/src/source-reference.ts';
 import { assertMgoPhaseFormCallerContext, assertMgoRouteCallerContext, type MgoCostWorksheetInput, type MgoRouteCostScenarioComparisonInput } from '../../../packages/data/src/mgo-process-reference.ts';
 import type { R1NativeRun, R1View } from './r1-native.ts';
 import type { ProjectRun, ProjectState } from '../../../packages/projects/src/store.ts';
@@ -536,6 +538,77 @@ export class WorkbenchSession {
       return { record: saved.record, projectId: saved.state.project.id, revision: saved.state.project.revision,
         revisionHash: revision.hash, durability: saved.state.durability, created: saved.created };
     })());
+  }
+  inspectTeBi2Te3SourceReferenceCapture(projectId: string, expectedRevision: number): Promise<TeBi2Te3CaptureReadback> {
+    const active = this.#r1;
+    if (this.#disposed || !active) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+    if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before inspecting a saved source reference.');
+    const task = this.#evidenceTail.then(async () => {
+      const assertContext = () => {
+        if (this.#disposed || this.#r1 !== active || this.#snapshot.project?.id !== projectId || active.state.project.id !== projectId
+          || this.#snapshot.project.revision !== expectedRevision || active.state.project.revision !== expectedRevision) {
+          throw new AutomationFault('REVISION_CONFLICT', 'Project changed before source-reference inspection; reopen the card and retry.');
+        }
+        if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before inspecting a saved source reference.');
+      };
+      assertContext();
+      const readback = await inspectTeBi2Te3SourceReferenceCaptures(active.project.document.authoredRecords);
+      assertContext();
+      return readback;
+    });
+    this.#evidenceTail = task.then(() => undefined, () => undefined);
+    return this.#track(task);
+  }
+  saveTeBi2Te3SourceReferenceCapture(result: TeBi2Te3SourceReferenceResult, projectId: string, expectedRevision: number): Promise<{
+    readonly projectId: string; readonly revision: number; readonly durability: 'memory' | 'indexeddb'; readonly created: boolean;
+    readonly accepted: 'durable' | 'unsaved-memory'; readonly readback: TeBi2Te3CaptureReadback;
+  }> {
+    const active = this.#r1;
+    if (this.#disposed || !active) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+    if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before saving a source reference.');
+    const task = this.#evidenceTail.then(async () => {
+      const assertContext = () => {
+        if (this.#disposed || this.#r1 !== active || this.#snapshot.project?.id !== projectId || active.state.project.id !== projectId
+          || this.#snapshot.project.revision !== expectedRevision || active.state.project.revision !== expectedRevision) {
+          throw new AutomationFault('REVISION_CONFLICT', 'Project changed before source-reference capture; no record was appended.');
+        }
+        if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before saving a source reference.');
+      };
+      assertContext();
+      const plan = await planTeBi2Te3SourceReferenceCapture(active.project.document.authoredRecords, result);
+      assertContext();
+      if (plan.action === 'already-present') {
+        return { projectId, revision: active.state.project.revision, durability: active.state.durability,
+          created: false, accepted: active.state.unsaved ? 'unsaved-memory' as const : 'durable' as const, readback: plan.readback };
+      }
+      if (plan.action !== 'append') throw new AutomationFault('REVISION_CONFLICT',
+        'A source-reference capture already exists or needs review; its saved bytes were preserved.');
+      assertContext();
+      const appended = await active.project.appendAuthoredRecords(expectedRevision, [plan.capture as unknown as JsonRecord])
+        .finally(() => {
+          // The project session refreshes its state on a CAS conflict. Publish that
+          // metadata only while this is still the active project.
+          if (!this.#disposed && this.#r1 === active) this.#syncProject();
+        });
+      if (this.#disposed || this.#r1 !== active || active.state.project.id !== projectId || appended.state.project.id !== projectId) {
+        throw new AutomationFault('REVISION_CONFLICT', 'Project context changed during source-reference capture; inspect the saved project before retrying.');
+      }
+      this.#syncProject();
+      const after = await inspectTeBi2Te3SourceReferenceCaptures(active.project.document.authoredRecords);
+      if (this.#disposed || this.#r1 !== active || this.#snapshot.project?.id !== projectId
+        || active.state.project.id !== projectId || this.#snapshot.project.revision !== expectedRevision + 1
+        || active.state.project.revision !== expectedRevision + 1 || appended.state.project.revision !== expectedRevision + 1) {
+        throw new AutomationFault('REVISION_CONFLICT', 'Source-reference save completed, but the active project changed. Reopen the saved project to inspect it before retrying.');
+      }
+      if (active.state.project.revision !== expectedRevision + 1 || after.status !== 'current-inputs-result-unverified'
+        || after.resultSHA256 !== plan.capture.resultSHA256) {
+        throw new AutomationFault('VALIDATION_FAILED', 'Source-reference capture did not pass its project readback; saved records were preserved.');
+      }
+      return { projectId, revision: appended.state.project.revision, durability: appended.state.durability,
+        created: true, accepted: appended.accepted, readback: after };
+    });
+    this.#evidenceTail = task.then(() => undefined, () => undefined);
+    return this.#track(task);
   }
   async #ensureImports(): Promise<R1Imports> {
     if (this.#disposed || this.#editorAbort.signal.aborted) throw new AutomationFault('CANCELLED', 'Session is disposed.');

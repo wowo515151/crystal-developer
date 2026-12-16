@@ -94,7 +94,11 @@ test('Standalone UI card invokes native calculation and keeps the point out of s
   assert.match(source, /data-testid="te-bi2te3-source-reference"/u);
   assert.match(source, /calculateTeBi2Te3OutOfPlaneReference\(\)/u);
   assert.match(source, /CC BY 4\.0/u);
-  assert.match(source, /The reference is not saved to the project/u);
+  assert.match(source, /Save this source reference/u);
+  assert.match(source, /Inspect saved reference/u);
+  assert.match(source, /inspectTeBi2Te3SourceReferenceCapture\(project\.id, project\.revision\)/u);
+  assert.match(source, /saveTeBi2Te3SourceReferenceCapture\(result, project\.id, project\.revision\)/u);
+  assert.match(source, /stored arithmetic remains unverified until you recompute/u);
   assert.match(source, /separate TDTR value is 2\.4 ± 0\.2/u);
   assert.doesNotMatch(source, /PF ≈ 0\.0008|ZT ≈ 0\.104/u);
   assert.equal(teBi2Te3SourceSnapshot.point.temperature.value, 300);
