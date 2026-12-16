@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { ArtifactSummary, ImportResearchPackageResult } from '../../../packages/contracts/generated/dtos.js';
 import type { InPageAutomation } from '../../headless/src/automation.ts';
 import type { WorkbenchSnapshot } from '../../headless/src/workbench-session.ts';
-import { validateResearchPackageJSON, type ResearchPackage } from '../../../packages/projects/src/research-package.ts';
+import { researchPackageContentGaps, validateResearchPackageJSON, type ResearchPackage } from '../../../packages/projects/src/research-package.ts';
 import { readVerifiedImportArchive } from './import-archive-file.ts';
 import { decodeResearchPackageZip, encodeResearchPackageZip, readOriginalResearchPackageZip, saveOriginalResearchPackageZip } from './research-package-zip.ts';
 import { profileURL } from './ui-profile.ts';
@@ -25,11 +25,14 @@ function missingDependencies(manifest: ResearchPackage) {
 }
 function PackageCompleteness({ manifest }: { manifest: ResearchPackage }) {
   const missing = missingDependencies(manifest);
+  const gaps = researchPackageContentGaps(manifest);
   return <div className="project-warning" data-testid="research-package-export-summary">
     <strong>Package status: {manifest.completeness.state}; replay: {manifest.replayCompatibility.state}.</strong>
     <p>Dependency inventory: {manifest.completeness.dependencyInventory}. {missing.length} dependencies or rights records are unavailable or unresolved.</p>
     {missing.length > 0 && <ul aria-label="Missing research package dependencies">{missing.map(item =>
       <li key={`${item.kind}:${item.id}:${item.version}`}>{item.kind}: {item.id}@{item.version} — {item.availability}{item.kind === 'license' && item.rightsStatus !== 'evidence-recorded' ? ' — rights evidence unresolved' : ''}</li>)}</ul>}
+    {gaps.length > 0 && <ul aria-label="Research package entries not embedded">{gaps.map(item =>
+      <li key={item.id}>{item.path} ({item.id}) — {item.kind} · {item.required ? 'required' : 'optional'} · {item.availability}{item.reason ? ' · ' + item.reason : ''}</li>)}</ul>}
     {manifest.replayCompatibility.blockers.length > 0 && <p>Replay blockers: {manifest.replayCompatibility.blockers.join(', ')}.</p>}
     {manifest.completeness.reasons.length > 0 && <p>Completeness reasons: {manifest.completeness.reasons.join(', ')}.</p>}
     <p>This package is staged inert data. Importing it creates a separate project, keeps this project unchanged, and never executes the included source.</p>

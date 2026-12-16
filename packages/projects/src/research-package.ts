@@ -53,6 +53,21 @@ export interface ResearchPackageDraft {
   replayCompatibility: { state: 'not-assessed' } | { state: 'requires-dependencies' } | { state: 'declared-compatible'; runtime: { id: string; version: string; sha256: string } };
   entries: ResearchEntryDraft[]; dependencies: ResearchDependencyDraft[];
 }
+/** Describes entries whose payload is not embedded in a validated package. */
+export type ResearchPackageContentGap = Readonly<Pick<ResearchPackageEntry, 'id' | 'kind' | 'path' | 'required'> &
+  ({ availability: 'unavailable'; reason: NonNullable<ResearchPackageEntry['unavailableReason']> }
+   | { availability: 'reference-only'; reason: null })>;
+
+export function researchPackageContentGaps(manifest: ResearchPackage): readonly ResearchPackageContentGap[] {
+  const gaps: ResearchPackageContentGap[] = [];
+  for (const entry of manifest.entries) {
+    const { id, kind, path, required, availability } = entry;
+    if (availability === 'unavailable') gaps.push({ id, kind, path, required, availability, reason: entry.unavailableReason! });
+    else if (availability === 'reference-only') gaps.push({ id, kind, path, required, availability, reason: null });
+  }
+  return freeze(gaps);
+}
+
 export interface ResearchPackageHash { (canonicalUTF8Text: string): Promise<string> }
 export interface ValidatedResearchPackage {
   manifest: ResearchPackage;
