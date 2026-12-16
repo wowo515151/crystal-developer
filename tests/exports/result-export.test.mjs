@@ -61,6 +61,18 @@ test('foreign, tampered, malformed, cancelled and oversized exports fail without
 test('default CSV kinds never infer decimals from numeric-looking identifiers', () => {
   assert.deepEqual(resultCsvColumns([{ id: '-123', value: 3, context: { unknown: true } }]).map(row => row.kind), ['text', 'number', 'json']);
 });
+
+test('CSV result transfer carries native per-column presence diagnostics', async () => {
+  const hooks = await fixture();
+  const prepared = await prepareResultExport({ kind: 'artifact', runId: hooks.run.runId, artifactId: hooks.run.artifacts[0].id, format: 'csv',
+    columns: [{ field: 'properties.zt', label: 'ZT status', kind: 'json' }, { field: 'properties.missing', label: 'Missing', kind: 'number' }] }, hooks);
+  const transfer = JSON.parse(JSON.stringify(prepared.value));
+  assert.equal(await hooks.hash(transfer.text), transfer.sha256);
+  assert.deepEqual(transfer.presentation.columnPresence, [
+    { field: 'properties.zt', absentPathCount: 0, explicitNullCount: 0 },
+    { field: 'properties.missing', absentPathCount: 151, explicitNullCount: 0 },
+  ]);
+});
 test('native event log retains explicit gap and cursor metadata without a full-history claim', async () => {
   const hooks = await fixture(), events = { state: 'retained-session-events', runId: hooks.run.runId, after: 0, nextAfter: 19, latestSequence: 19,
     gap: true, truncated: false, retained: 2, events: [{ sequence: 17, type: 'gap', payload: { droppedThrough: 17 } }, { sequence: 19, type: 'state', payload: { state: 'succeeded' } }] };

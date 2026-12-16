@@ -2,10 +2,11 @@ import { inspectJson } from '../../contracts/src/json.ts';
 import type { JsonRecord, JsonValue } from '../../contracts/generated/dtos.js';
 
 export interface CsvColumn { readonly field: string; readonly label: string; readonly kind: 'text' | 'number' | 'decimal' | 'json' }
+export interface CsvColumnPresence { readonly field: string; readonly absentPathCount: number; readonly explicitNullCount: number }
 export interface CsvPresentation {
   readonly text: string;
   readonly manifest: { readonly schema: 1; readonly format: 'csv-presentation'; readonly encoding: 'UTF-8'; readonly lineEnding: 'CRLF';
-    readonly rows: number; readonly columns: readonly CsvColumn[]; readonly neutralizedTextCells: number;
+    readonly rows: number; readonly columns: readonly CsvColumn[]; readonly columnPresence: readonly CsvColumnPresence[]; readonly neutralizedTextCells: number;
     readonly neutralizedHeaders: number; readonly escaping: 'RFC4180 quoting plus tab-prefixed formula-like text';
     readonly authoritativeData: 'Original immutable JSON; CSV escaping does not modify raw records or decimal strings' };
 }
@@ -40,6 +41,7 @@ export function csvPresentation(rows: readonly JsonRecord[], columns: readonly C
     fields.add(column.field);
   }
   let textCells = 0, headers = 0, bytes = 0;
+  const columnPresence = columns.map(column => ({ field: column.field, absentPathCount: 0, explicitNullCount: 0 }));
   const lines: string[] = [];
   const append = (values: string[]) => {
     const line = values.map(quoted).join(',') + '\r\n'; bytes += new TextEncoder().encode(line).byteLength;
@@ -49,8 +51,10 @@ export function csvPresentation(rows: readonly JsonRecord[], columns: readonly C
   append(columns.map(column => { const result = safeText(column.label); headers += Number(result.escaped); return result.text; }));
   for (const row of rows) {
     if (!row || typeof row !== 'object' || Array.isArray(row)) throw new CsvExportError('CSV requires record rows.');
-    append(columns.map(column => {
+    append(columns.map((column, index) => {
       const value = field(row, column.field);
+      if (value === undefined) columnPresence[index].absentPathCount++;
+      else if (value === null) columnPresence[index].explicitNullCount++;
       if (value === undefined || value === null) return '';
       if (column.kind === 'decimal') {
         if (typeof value !== 'string' || value.length > 256 || !decimal.test(value)) throw new CsvExportError('A declared decimal field is not an exact ordinary decimal string.');
@@ -65,6 +69,7 @@ export function csvPresentation(rows: readonly JsonRecord[], columns: readonly C
     }));
   }
   return Object.freeze({ text: lines.join(''), manifest: Object.freeze({ schema: 1, format: 'csv-presentation', encoding: 'UTF-8', lineEnding: 'CRLF',
-    rows: rows.length, columns: Object.freeze(columns.map(column => Object.freeze({ ...column }))), neutralizedTextCells: textCells, neutralizedHeaders: headers,
+    rows: rows.length, columns: Object.freeze(columns.map(column => Object.freeze({ ...column }))),
+    columnPresence: Object.freeze(columnPresence.map(column => Object.freeze(column))), neutralizedTextCells: textCells, neutralizedHeaders: headers,
     escaping: 'RFC4180 quoting plus tab-prefixed formula-like text', authoritativeData: 'Original immutable JSON; CSV escaping does not modify raw records or decimal strings' }) });
 }

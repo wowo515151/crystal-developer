@@ -44,6 +44,9 @@ export default function ResultExports({ api, snapshot }: { api?: InPageAutomatio
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const artifact = snapshot.artifacts.find(row => row.id === selected) ?? snapshot.artifacts[0];
   const runId = artifact?.runId ?? snapshot.runId;
+  const absentCsvFields = csvManifest && typeof csvManifest.rows === 'number' && csvManifest.rows > 0 && Array.isArray(csvManifest.columnPresence)
+    ? csvManifest.columnPresence.filter(item => record(item) && typeof item.field === 'string' && item.absentPathCount === csvManifest.rows)
+      .map(item => (item as JsonRecord).field as string) : [];
   const operate = async (work: () => Promise<void>) => {
     if (!api || pending) return; setPending(true); setMessage('Preparing a complete bounded export…');
     try { await work(); } catch (error) { if (alive.current) setMessage(error instanceof Error ? error.message : 'Export failed. No partial result was downloaded.'); }
@@ -84,6 +87,7 @@ export default function ResultExports({ api, snapshot }: { api?: InPageAutomatio
       <div className="export-actions"><button disabled={!api || !artifact || pending || snapshot.busy} onClick={() => void exportResult('artifact', 'json')}>Download artifact evidence JSON</button><button disabled={!api || !runId || pending || snapshot.busy} onClick={() => void exportResult('run', 'json')}>Download complete run JSON</button><button disabled={!api || !artifact || pending || snapshot.busy} onClick={() => void exportResult('artifact', 'csv')}>Download complete table CSV</button></div>
       <details><summary>CSV column types</summary><p>Default columns retain nested records as JSON cells. For explicit fields, declare an array of <code>{'{"field":"cost.perKgAccepted.value","label":"Exact cost","kind":"decimal"}'}</code>. Kinds are text, number, decimal or json. Decimal fields must contain actual ordinary decimal strings. Include the corresponding status and conditions fields when inspecting unknowns. Text escaping is recorded separately.</p><label htmlFor="csv-export-columns">Optional CSV columns JSON<textarea id="csv-export-columns" value={columns} onChange={event => setColumns(event.currentTarget.value)} maxLength={65536} spellCheck={false} placeholder="[]"/></label></details>
       {csvManifest && <button onClick={() => download(JSON.stringify(csvManifest, null, 2), 'csv-presentation-manifest.json', 'application/json')}>Download CSV presentation manifest</button>}
+      {absentCsvFields.length > 0 && <p role="status">These CSV fields were absent in every row and appear blank: {absentCsvFields.join(', ')}. Review the field paths or download the authoritative JSON.</p>}
       {(snapshot.project?.unsaved || snapshot.durability === 'memory') && <p className="export-warning">Some data are kept in memory only. Export the project and retained results before closing this tab.</p>}
       <p className="fineprint">Exports are limited to 2 MiB including their transport metadata, 10,000 rows and 64 artifacts. Oversized exports fail explicitly; select individual artifacts. CSV is presentation data. Use the original JSON for scientific inspection and project import.</p>
       <p role="status" data-testid="export-message">{message}</p>

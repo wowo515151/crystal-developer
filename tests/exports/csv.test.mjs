@@ -19,3 +19,31 @@ test('typed decimals cannot be an injection string and unknowns are not favorabl
   assert.match(csv.text, /unknown/); assert.ok(!csv.text.includes(',"0"'));
   assert.throws(() => csvPresentation([{ value: '\u0000=1' }], [{ field: 'value', label: 'Value', kind: 'text' }]));
 });
+
+test('CSV presence distinguishes missing paths, nulls and present falsy values without changing cells', () => {
+  const rows = [
+    { nested: { value: null }, 'nested.value': '', number: 0 },
+    { nested: null, number: -0 },
+    { nested: { value: null }, number: null },
+    { nested: { value: 12 } },
+  ];
+  const csv = csvPresentation(rows, [
+    { field: 'nested.value', label: 'Nested', kind: 'text' },
+    { field: 'number', label: 'Number', kind: 'number' },
+    { field: 'typo', label: 'Typo', kind: 'text' },
+  ]);
+  assert.deepEqual(csv.manifest.columnPresence, [
+    { field: 'nested.value', absentPathCount: 1, explicitNullCount: 1 },
+    { field: 'number', absentPathCount: 1, explicitNullCount: 1 },
+    { field: 'typo', absentPathCount: 4, explicitNullCount: 0 },
+  ]);
+  assert.equal(csv.text, '"Nested","Number","Typo"\r\n"","0",""\r\n"","-0",""\r\n"","",""\r\n"12","",""\r\n');
+  assert.ok(Object.isFrozen(csv.manifest.columnPresence));
+  assert.ok(csv.manifest.columnPresence.every(Object.isFrozen));
+});
+
+test('empty CSV retains zero presence counts', () => {
+  const csv = csvPresentation([], [{ field: 'missing', label: 'Missing', kind: 'text' }]);
+  assert.equal(csv.text, '"Missing"\r\n');
+  assert.deepEqual(csv.manifest.columnPresence, [{ field: 'missing', absentPathCount: 0, explicitNullCount: 0 }]);
+});
