@@ -90,17 +90,34 @@
     },
     {
       "id": "jarvis-optics-5825994-v1",
-      "role": "Selected permitted spectral-input reference candidate for PV feasibility",
+      "role": "Spectral-input metadata candidate for PV feasibility; file-specific reuse unverified",
       "metadataURLs": ["https://api.figshare.com/v2/articles/5825994", "https://doi.org/10.6084/m9.figshare.5825994.v1"],
       "retrievedUTC": "2026-12-01T03:46:28Z",
       "version": 1,
       "publishedUTC": "2018-01-25T23:03:30Z",
       "fileCount": 21,
       "exampleFile": {"id": 10307217, "name": "ENdiele-2.json", "url": "https://ndownloader.figshare.com/files/10307217", "bytes": 230021339, "checksum": {"algorithm": "MD5", "value": "64e660ca37c0d51d051e43652290d856"}, "sha256": null},
-      "dataRights": {"declaredLicense": "CC BY4.0 on spectral-data article", "licenseURL": "https://creativecommons.org/licenses/by/4.0/", "notice": "JARVIS article/method attribution and change notice; only permitted numeric spectral subsets, not unrelated raw proprietary inputs"},
+      "dataRights": {"declaredLicense": null, "licenseURL": null, "historicalObservation": "2026-12-01 inventory recorded CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) for the spectral-data article; current file-specific reuse remains unverified", "notice": "Retain attribution and change notices if reuse is established; no permission for unrelated proprietary inputs is inferred"},
       "weightsRights": "Not applicable",
       "identityAndFields": "Expected photon-energy/complex dielectric tensor data from publisher documentation; exact record keys, JID mapping, spectral units and method association must be verified before use. Not every scalar-gap record has usable optical/direct-allowed-gap inputs.",
-      "decision": "feasible rights-declared source but raw file is too large for indiscriminate site use; prepare selected bounded numeric spectra offline only after acquisition authorization"
+      "currentReview": {
+        "reviewedUTC": "2026-12-16T21:19:09.9306665Z",
+        "metadataURL": "https://api.figshare.com/v2/articles/5825994/versions/1",
+        "doi": "10.6084/m9.figshare.5825994.v1",
+        "fileId": 10307217,
+        "licenseFields": "API license value/name/url are null; license_id and rights were not provided",
+        "noticeScope": "NIST general non-SRD data terms may apply if exact provenance and category are established; paper license alone does not establish this file grant or upstream rights",
+        "nistDataNoticeURL": "https://www.nist.gov/open/license",
+        "metadataScope": "Figshare metadata policy supports CC0 metadata; dataset default and API null do not establish the deposit license",
+        "metadataPolicyURL": "https://info.figshare.com/user-guide/figshare-policies/",
+        "serviceTermsURL": "https://figshare.com/terms",
+        "serviceScope": "Service terms do not grant content rights and restrict mining and AI-related uses. Further Figshare access and numeric reuse remain deferred pending applicable authority",
+        "noticeURL": "https://www.nist.gov/copyrights-disclaimers",
+        "endpointScope": "Official JARVIS-DFT page exposes JARVIS-ID search; no binding to this Figshare version or documented bounded per-JID endpoint established",
+        "endpointURL": "https://www.ctcms.nist.gov/~knc6/JVASP",
+        "partialScope": "HTTP 206 first 262144 bytes of 230021339; partial first object mpid and dielectric components only. No complete JID, energy grid, gap, alpha or full-file hash verified."
+      },
+      "decision": "Metadata and bounded prefix reviewed; no complete JID-qualified absorber or file-specific reuse grant established. No bulk acquisition or scientific admission."
     },
     {
       "id": "alignn-jarvis-weights-17005681-v9",
