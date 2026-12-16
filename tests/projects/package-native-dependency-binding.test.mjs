@@ -1,0 +1,156 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import test from 'node:test';
+import { canonical } from '../../packages/imports/src/json.ts';
+import { MemoryProjectBackend, ProjectStore, ProjectError } from '../../packages/projects/src/store.ts';
+import { ResearchPackageError, sealResearchPackage } from '../../packages/projects/src/research-package.ts';
+import { createProjectResearchPackage, restoreProjectResearchPackageInert } from '../../apps/headless/src/project-research-package.ts';
+import { projectFixture, projectRunFixture } from './cases.ts';
+
+// Fixture-only contracts. Exact fixture values are accepted; these do not exercise generated schemas.
+const hash = async value => createHash('sha256').update(value, 'utf8').digest('hex');
+async function fixture() {
+  const services = { hash, timestamp: () => '2026-12-01T00:00:00.000Z', contracts: {} };
+  const document = await projectFixture(services);
+  document.input.inputs = { costScenarios: { baseline: { amount: '0.00000000000000000001' } } };
+  document.input.hash = await hash(JSON.stringify(document.input.inputs));
+  const data = { fixture: 'data' }, oldData = { fixture: 'old data' }, model = { fixture: 'model' };
+  document.packs[0].manifestSHA256 = await hash(canonical(data));
+  const oldPack = { ...document.packs[0], version: 'previous', manifestSHA256: await hash(canonical(oldData)) };
+  const run = await projectRunFixture(services, { ...document, input: { ...document.input, inputs: { a: { fixture: true } } } });
+  run.input = document.input;
+  run.manifest.inputHash = document.input.hash;
+  run.projectRevision = 2;
+  run.manifest.models[0].sha256 = await hash(canonical(model));
+  run.manifest.scenarios = [{ id: 'fixture:baseline', inputPath: ['costScenarios', 'baseline'],
+    inputHash: await hash(JSON.stringify(document.input.inputs.costScenarios.baseline)), normalizedHash: null }];
+  // The store still checks all native hashes and cross-field bindings.
+  const same = expected => value => JSON.stringify(value) === JSON.stringify(expected);
+  services.contracts = { validateSourceSnapshot: same(document.source), validateInputSnapshot: same(document.input),
+    validateRunBudget: same(run.manifest.budget) };
+  const store = new ProjectStore(new MemoryProjectBackend(), services);
+  await store.create('project:source', 'Synthetic fixture', { ...document, packs: [oldPack] });
+  await store.save('project:source', 1, document);
+  await store.finalize('project:source', 2, run);
+  const native = await createProjectResearchPackage(store, 'project:source', {
+    packageId: 'research:fixture', createdAt: services.timestamp(), producer: { id: 'fixture:producer', version: '1' }
+  }, hash);
+  return { services, document, run, data, oldData, oldPack, model, native };
+}
+async function packageFor(f, mode) {
+  const entries = f.native.manifest.entries.filter(e => ['entry:native-project', 'entry:source-snapshot', 'entry:input-snapshot'].includes(e.id))
+    .map(e => ({ id: e.id, kind: e.kind, path: e.path, required: true, availability: 'included', data: e.data }));
+  entries.push({ id: 'entry:events', kind: 'events', path: 'events/log.json', required: true, availability: 'included', data: [] });
+  entries.push({ id: 'entry:license', kind: 'dependency', dependencyKind: 'license', path: 'deps/license.json', required: false,
+    availability: 'included', data: { fixture: 'license' } });
+  entries.push({ id: 'entry:rights', kind: 'evidence', path: 'evidence/rights.json', required: true,
+    availability: 'included', data: { fixture: 'synthetic rights evidence only' } });
+  const dependencies = [{ kind: 'license', id: 'license:fixture', version: '1', availability: 'included',
+    entryId: 'entry:license', rightsStatus: 'evidence-recorded', rightsEvidenceEntryId: 'entry:rights' }];
+  if (mode === 'declared-missing') {
+    dependencies.push({ kind: 'data', id: f.document.packs[0].id, version: f.document.packs[0].version,
+      availability: 'unavailable', unavailableReason: 'not-accessible' });
+    dependencies.push({ kind: 'data', id: f.oldPack.id, version: f.oldPack.version, availability: 'reference-only',
+      sha256: await hash(canonical(f.oldData)), bytes: new TextEncoder().encode(canonical(f.oldData)).length });
+  } else if (mode !== 'missing') {
+    for (const [kind, id, version, value] of [
+      ['data', f.document.packs[0].id, f.document.packs[0].version, f.data],
+      ...(mode === 'history-missing' ? [] : [['data', f.oldPack.id, f.oldPack.version, f.oldData]]),
+      ['model', f.run.manifest.models[0].id, f.run.manifest.models[0].version, mode === 'mismatch' ? { fixture: 'different model' } : f.model]
+    ]) {
+      const entryId = 'entry:' + kind + ':' + version;
+      entries.push({ id: entryId, kind: 'dependency', dependencyKind: kind, path: 'deps/' + kind + '-' + version + '.json',
+        required: false, availability: 'included', data: value });
+      dependencies.push({ kind, id, version, availability: 'included', entryId });
+    }
+  }
+  const sealed = await sealResearchPackage({ packageId: 'research:' + mode, createdAt: f.services.timestamp(),
+    producer: { id: 'fixture:producer', version: '1' },
+    completeness: { requestedState: mode === 'declared-missing' ? 'incomplete' : 'complete',
+      dependencyInventory: mode === 'declared-missing' ? 'incomplete' : 'complete', reasons: [] },
+    replayCompatibility: mode === 'declared-missing' ? { state: 'requires-dependencies' }
+      : { state: 'declared-compatible', runtime: { id: 'runtime:fixture', version: '1', sha256: 'd'.repeat(64) } },
+    entries, dependencies }, hash);
+  const inventory = { state: 'available', identities: [{ kind: 'runtime', ...sealed.manifest.replayCompatibility.runtime },
+    ...sealed.manifest.dependencies.map(d => ({ kind: d.kind, id: d.id, version: d.version, sha256: d.sha256 }))] };
+  return { sealed, inventory };
+}
+test('native history dependency bindings constrain replay readiness without executing or rejecting inert import', async () => {
+  const f = await fixture();
+  for (const mode of ['missing', 'history-missing', 'declared-missing', 'mismatch', 'matching']) {
+    const { sealed, inventory } = await packageFor(f, mode);
+    const target = new ProjectStore(new MemoryProjectBackend(), f.services);
+    const restored = await restoreProjectResearchPackageInert(target, sealed.text, {
+      newProjectId: 'project:' + mode, packs: f.document.packs, input: f.document.input, signal: new AbortController().signal
+    }, hash, inventory);
+    assert.equal(restored.importedInert, true);
+    assert.equal(restored.executed, false);
+    assert.equal(restored.replayPerformed, false);
+    assert.deepEqual(restored.state.project.runs[0].manifest.models, f.run.manifest.models);
+    assert.equal(restored.replayReadiness.status, mode === 'matching' ? 'identities-matched' : 'blocked', mode);
+    if (mode === 'missing') {
+      assert.ok(restored.replayBlockers.includes('DATA_IDENTITY_UNAVAILABLE'));
+      assert.ok(restored.replayBlockers.includes('MODEL_IDENTITY_UNAVAILABLE'));
+      const keys = restored.missingDependencies.map(({ kind, id, version }) => [kind, id, version].join(':')).sort();
+      assert.deepEqual(keys, [
+        ['data', f.document.packs[0].id, f.document.packs[0].version],
+        ['data', f.oldPack.id, f.oldPack.version],
+        ['model', f.run.manifest.models[0].id, f.run.manifest.models[0].version]
+      ].map(parts => parts.join(':')).sort(), 'Omitted native dependencies must be reported exactly once');
+      for (const item of restored.missingDependencies) {
+        assert.equal(item.availability, 'unavailable');
+        assert.equal(item.unavailableReason, 'not-retained');
+        assert.equal(item.sha256, null);
+        assert.equal(item.bytes, null);
+      }
+    }
+    if (mode === 'mismatch') assert.ok(restored.replayBlockers.includes('MODEL_IDENTITY_MISMATCH'));
+    if (mode === 'history-missing') {
+      assert.ok(restored.replayBlockers.includes('DATA_IDENTITY_UNAVAILABLE'));
+      assert.deepEqual(restored.missingDependencies.map(({ kind, id, version }) => ({ kind, id, version })),
+        [{ kind: 'data', id: f.oldPack.id, version: f.oldPack.version }]);
+    }
+    if (mode === 'declared-missing') {
+      const declared = sealed.manifest.dependencies.filter(item => item.availability !== 'included');
+      assert.deepEqual(restored.missingDependencies.slice(0, declared.length), declared);
+      assert.equal(restored.missingDependencies.length, declared.length + 1);
+      assert.deepEqual(restored.missingDependencies.at(-1), { kind: 'model', id: f.run.manifest.models[0].id,
+        version: f.run.manifest.models[0].version, availability: 'unavailable', sha256: null, bytes: null, unavailableReason: 'not-retained' });
+    }
+    if (mode === 'matching') assert.deepEqual(restored.missingDependencies, []);
+  }
+});
+
+test('unrepresentable native missing-dependency inventory rejects before storage', async () => {
+  const services = { hash, timestamp: () => '2026-12-01T00:00:00.000Z', contracts: {} };
+  const document = await projectFixture(services);
+  document.input.inputs = { costScenarios: { baseline: { amount: 'fixture' } } };
+  document.input.hash = await hash(JSON.stringify(document.input.inputs));
+  const same = expected => value => JSON.stringify(value) === JSON.stringify(expected);
+  services.contracts = { validateSourceSnapshot: same(document.source), validateInputSnapshot: same(document.input) };
+  const source = new ProjectStore(new MemoryProjectBackend(), services);
+  const revision = n => ({ ...document, packs: Array.from({ length: 16 }, (_, i) => ({
+    id: 'fixture:pack-' + n + '-' + i, version: '1', manifestSHA256: 'b'.repeat(64)
+  })) });
+  await source.create('project:source', 'Bounded fixture', revision(0));
+  for (let n = 1; n < 17; n++) await source.save('project:source', n, revision(n));
+  const native = await source.export('project:source');
+  const sealed = await sealResearchPackage({ packageId: 'research:bounded', createdAt: services.timestamp(),
+    producer: { id: 'fixture:producer', version: '1' },
+    completeness: { requestedState: 'incomplete', dependencyInventory: 'unknown', reasons: [] },
+    replayCompatibility: { state: 'requires-dependencies' }, dependencies: [],
+    entries: [
+      { id: 'entry:native-project', kind: 'evidence', path: 'project/native.json', required: true, availability: 'included', data: native },
+      { id: 'entry:source-snapshot', kind: 'source', path: 'source/snapshot.json', required: true, availability: 'included', data: JSON.stringify(document.source) },
+      { id: 'entry:input-snapshot', kind: 'inputs', path: 'inputs/snapshot.json', required: true, availability: 'included', data: JSON.stringify(document.input) },
+      { id: 'entry:events', kind: 'events', path: 'events/log.json', required: true, availability: 'included', data: [] }
+    ] }, hash);
+  const backend = new MemoryProjectBackend(); let writes = 0;
+  const target = new ProjectStore({ durability: 'memory', get: id => backend.get(id),
+    compareAndSwap: async (...args) => { writes++; return backend.compareAndSwap(...args); } }, services);
+  await assert.rejects(() => restoreProjectResearchPackageInert(target, sealed.text, { newProjectId: 'project:bounded',
+    packs: revision(16).packs, input: document.input, signal: new AbortController().signal }, hash, null),
+  error => error instanceof ResearchPackageError && error.code === 'RESOURCE_LIMIT');
+  assert.equal(writes, 0);
+  await assert.rejects(() => target.open('project:bounded'), error => error instanceof ProjectError && error.code === 'NOT_FOUND');
+});

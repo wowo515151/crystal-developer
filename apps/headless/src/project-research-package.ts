@@ -123,6 +123,57 @@ export function assessResearchPackageReplayReadiness(pkg: ResearchPackage, inven
   return { status: blocked ? 'blocked' : 'identities-matched', blockers: [...blockers].sort() };
 }
 
+/** Bind the manifest-only preflight to the validated native history. An inert import can still succeed. */
+function assessNativeHistoryBindings(project: Readonly<ProjectEnvelope>, pkg: ResearchPackage,
+  inventory: ReplayIdentityInventory | null, readiness: ReplayReadiness): ReplayReadiness {
+  const blockers = new Set(readiness.blockers);
+  let blocked = readiness.status === 'blocked';
+  const block = (code: string) => {
+    blocked = true;
+    if (blockers.size < 64) blockers.add(code);
+  };
+  const bind = (kind: 'data' | 'model', id: string, version: string, sha256: string) => {
+    const prefix = kind.toUpperCase();
+    const declaration = pkg.dependencies.find(item => item.kind === kind && item.id === id && item.version === version);
+    if (!declaration) { block(prefix + '_IDENTITY_UNAVAILABLE'); block('DEPENDENCY_UNAVAILABLE'); }
+    // The native digest identifies the pack manifest or model, independently of the
+    // canonical package entry's payload digest. Compare it only with native inventory.
+    const identity = inventory?.state === 'available'
+      ? inventory.identities.find(item => item.kind === kind && item.id === id && item.version === version) : undefined;
+    if (!identity) { block(prefix + '_IDENTITY_UNAVAILABLE'); block('DEPENDENCY_UNAVAILABLE'); }
+    else if (identity.sha256 !== sha256) { block(prefix + '_IDENTITY_MISMATCH'); block('DEPENDENCY_UNAVAILABLE'); }
+  };
+  for (const revision of project.revisions) for (const pack of revision.document.packs)
+    bind('data', pack.id, pack.version, pack.manifestSHA256);
+  for (const run of project.runs) {
+    for (const pack of run.packs) bind('data', pack.id, pack.version, pack.manifestSHA256);
+    for (const model of run.manifest.models) bind('model', model.id, model.version, model.sha256);
+  }
+  return { status: blocked ? 'blocked' : 'identities-matched', blockers: [...blockers].sort() };
+}
+
+/** Report native references omitted from the package without inventing payload hashes or sizes. */
+function missingNativeDependencies(project: Readonly<ProjectEnvelope>, pkg: ResearchPackage): ResearchPackage['dependencies'] {
+  const missing = pkg.dependencies.filter(item => item.availability !== 'included');
+  const key = (kind: string, id: string, version: string) => [kind, id, version].join('\0');
+  const declared = new Set(pkg.dependencies.map(item => key(item.kind, item.id, item.version)));
+  const add = (kind: 'data' | 'model', id: string, version: string) => {
+    const identity = key(kind, id, version);
+    if (declared.has(identity)) return;
+    // The staging result has the same bounded dependency count as a package.
+    // Reject before storage if the truthful result cannot be represented.
+    if (missing.length >= researchPackageLimits.dependencies) throw new ResearchPackageError('RESOURCE_LIMIT');
+    declared.add(identity);
+    missing.push({ kind, id, version, availability: 'unavailable', sha256: null, bytes: null, unavailableReason: 'not-retained' });
+  };
+  for (const revision of project.revisions) for (const pack of revision.document.packs) add('data', pack.id, pack.version);
+  for (const run of project.runs) {
+    for (const pack of run.packs) add('data', pack.id, pack.version);
+    for (const model of run.manifest.models) add('model', model.id, model.version);
+  }
+  return missing;
+}
+
 const captureBytes = 512 * 1024, encoder = new TextEncoder();
 function exactFields(value: unknown, fields: readonly string[]): value is Record<string, unknown> {
   return Boolean(value && typeof value === 'object' && !Array.isArray(value)
@@ -336,11 +387,16 @@ export async function restoreProjectResearchPackageInert(store: ProjectStore, te
   if (typeof nativeText !== 'string' || typeof sourceText !== 'string' || typeof inputText !== 'string') throw new ResearchPackageError('VALIDATION_FAILED');
   const original = projectEnvelope(nativeText), latest = latestDocument(original);
   if (JSON.stringify(latest.source) !== sourceText || JSON.stringify(latest.input) !== inputText) throw new ResearchPackageError('INTEGRITY_MISMATCH');
-  const replayReadiness = assessResearchPackageReplayReadiness(checked.manifest, capturedInventory);
+  const manifestReadiness = assessResearchPackageReplayReadiness(checked.manifest, capturedInventory);
+  let missingDependencies: ResearchPackage['dependencies'] = [];
   const state = await store.import(nativeText, capturedOptions.newProjectId,
-    candidate => assertProjectImportCompatible(candidate, capturedOptions.packs, capturedOptions.input, signal));
+    candidate => {
+      assertProjectImportCompatible(candidate, capturedOptions.packs, capturedOptions.input, signal);
+      missingDependencies = missingNativeDependencies(candidate, checked.manifest);
+    });
+  const replayReadiness = assessNativeHistoryBindings(state.project, checked.manifest, capturedInventory, manifestReadiness);
   return { state, importedInert: true, executed: false, replayPerformed: false,
     replayBlockers: [...replayReadiness.blockers],
-    missingDependencies: checked.manifest.dependencies.filter(item => item.availability !== 'included'),
+    missingDependencies,
     scientificQualification: 'not-assessed', replayReadiness };
 }
