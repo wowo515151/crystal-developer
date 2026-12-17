@@ -55,6 +55,7 @@ export class R1Workbench {
   #nomadSearches = new Map<string, { readonly projectId: string; readonly revision: number; readonly ids: ReadonlySet<string>; readonly formulas: ReadonlyMap<string, string | undefined> }>();
   #nomadCaptures = new Map<string, { readonly projectId: string; readonly revision: number; readonly recordId: string; readonly capturedAt: string; readonly record: unknown; readonly licenseEligible: boolean }>();
   #nomadSearchGeneration = 0;
+  #nomadLoadGeneration = 0;
   constructor(project: WorkbenchProjectSession, environment: BrowserR1Environment, backend: ProjectBackend, options: R1WorkbenchOptions, restore: boolean, warnings: string[]) {
     this.project = project; this.environment = environment; this.#backend = backend; this.identity = Object.freeze({ ...options.identity }); this.warnings = Object.freeze(warnings);
     if (restore) for (const run of project.state.project.runs) for (const summary of run.artifacts) this.#authorized.set(summary.id, { summary, source: run.source });
@@ -245,9 +246,10 @@ export class R1Workbench {
     const before = this.state.project, search = this.#nomadSearches.get(searchId);
     if (!search || search.projectId !== projectId || search.revision !== expectedRevision || !search.ids.has(recordId)
       || projectId !== before.id || expectedRevision !== before.revision || signal.aborted) mismatch('Selected NOMAD search result is missing, stale or belongs to another project revision.');
+    const generation = ++this.#nomadLoadGeneration;
     const loaded = await this.#nomadClient.loadSelectedNomadEntry(recordId, search.formulas.get(recordId), { signal });
     const after = this.state.project;
-    if (signal.aborted || this.#nomadSearches.get(searchId) !== search || after.id !== projectId || after.revision !== expectedRevision) mismatch('Project changed, search was superseded or retrieval was cancelled before the selected structure could be shown.');
+    if (signal.aborted || generation !== this.#nomadLoadGeneration || this.#nomadSearches.get(searchId) !== search || after.id !== projectId || after.revision !== expectedRevision) mismatch('Project changed, selection was superseded or retrieval was cancelled before the selected structure could be shown.');
     const inspected = inspectExternalStructureRecord(loaded);
     if (inspected.id !== recordId || !search.ids.has(inspected.id)) mismatch('Loaded NOMAD identity does not match the selected search result.');
     const captureId = crypto.randomUUID(), capturedAt = new Date().toISOString(), captured = cloneFrozenExternalStructureRecord(loaded);
