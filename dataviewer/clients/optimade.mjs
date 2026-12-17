@@ -70,6 +70,12 @@ function nomadGuiEntryUrl(id) {
   return `https://nomad-lab.eu/prod/v1/gui/search/entries/entry/id/${encodeURIComponent(id)}`;
 }
 
+function coordinateText(value) {
+  if (Object.is(value, -0)) return '-0.000000';
+  const fixed = value.toFixed(6);
+  return Number(fixed) === value ? fixed : String(value);
+}
+
 function normalizedOptimadeStructure(provider, item, { retrievalUrl, sourceUrl = retrievalUrl, retrievalMode, license = provider.license,
   nativeEntryId = null, nativeUploadId = null, nativeMainfile = null } = {}) {
   const native = Boolean(nativeEntryId);
@@ -116,14 +122,14 @@ function normalizedOptimadeStructure(provider, item, { retrievalUrl, sourceUrl =
     if (attr.nsites !== symbols.length) throw new Error(`${provider.name}: nsites does not match the returned atom frame`);
   }
   const comment = `CrystalDeveloper ${provider.name}; formula=${formula}; ${hasUsableCell ? `lattice=${JSON.stringify(lattice)}` : 'provider-cell-unavailable: source lattice vectors are singular'}`;
-  const data = `${symbols.length}\n${comment}\n${symbols.map((symbol, index) => `${symbol} ${positions[index].map(value => Number(value).toFixed(6)).join(' ')}`).join('\n')}\n`;
+  const data = `${symbols.length}\n${comment}\n${symbols.map((symbol, index) => `${symbol} ${positions[index].map(coordinateText).join(' ')}`).join('\n')}\n`;
   const metadata = { chemicalFormula: formula, spaceGroupITNumber: attr[provider.spaceGroupProperty ?? 'space_group_it_number'] ?? null,
     siteCount: symbols.length, coordinateUnits: 'angstrom', sourceFormat: native ? 'NOMAD Graph metadata.optimade' : 'OPTIMADE JSON', retrievalMode,
     dimensionTypes: standardDimensionTypes(attr.dimension_types) ? [...attr.dimension_types] : null,
     ...sourceDimensionTypesMetadata(attr),
     description: native
       ? `Structure geometry from NOMAD's public Entries API and an identity-matched Graph query for entry ${nativeEntryId}, upload ${nativeUploadId}. Cartesian positions${hasUsableCell ? ' and lattice vectors' : ''} are in angstroms; ${hasUsableCell ? 'source cell vectors are retained' : 'the source cell is singular and treated as unavailable'}. Entry rights and source are linked below.`
-      : (hasUsableCell ? 'Normalized XYZ from OPTIMADE JSON; Cartesian coordinates rounded to six decimal places. Source lattice vectors and units retained; XYZ is not the original provider JSON.'
+      : (hasUsableCell ? 'Normalized XYZ from OPTIMADE JSON; parsed Cartesian numbers are preserved in the text, including coordinates derived from fractional positions. Source lattice vectors and units retained; XYZ is not the original provider JSON.'
         : 'Cartesian atom coordinates from OPTIMADE JSON; the provider lattice is singular, so periodic cell vectors are unavailable. This XYZ is non-periodic and is not the original provider JSON.'),
     retrievedAt: new Date().toISOString() };
   if (hasUsableCell) metadata.latticeVectors = lattice;
