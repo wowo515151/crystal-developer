@@ -2,7 +2,7 @@ import type { ArtifactSummary, InputSnapshot, SourceSnapshot, JsonRecord, Struct
 import { inspectJson } from '../../../packages/contracts/src/json.ts';
 import { canonicalJson, type ArtifactMetadata } from '../../../packages/artifacts/src/store.ts';
 import { MemoryProjectBackend, type ProjectBackend, type ProjectState, type ProjectDocument } from '../../../packages/projects/src/store.ts';
-import { DexieProjectBackend } from '../../../packages/projects/src/dexie.ts';
+import { NativeIndexedDbProjectBackend } from '../../../packages/projects/src/native-indexeddb.ts';
 import type { ControlledRunResult } from '../../../packages/runner/src/run-controller.ts';
 import { WorkbenchProjectSession } from './project-session.ts';
 import { createBrowserR1Environment, type BrowserR1Environment } from './r1-bootstrap.ts';
@@ -528,7 +528,7 @@ export async function createR1Workbench(options: R1WorkbenchOptions, signal: Abo
   const environment = await createBrowserR1Environment(options.baseURL, signal, { allowLoopbackTestOrigin: options.allowLoopbackTestOrigin }); let backend: ProjectBackend | undefined;
   const warnings = [...environment.warnings], selected = options.project ?? { action: 'create' as const, id: 'project:' + crypto.randomUUID(), title: 'R1 local study' };
   try {
-    try { const persistent = new DexieProjectBackend(); backend = persistent; await persistent.get(selected.id); }
+    try { const persistent = new NativeIndexedDbProjectBackend(); backend = persistent; await persistent.get(selected.id); }
     catch (error) { await backend?.close?.(); if (selected.action === 'open') throw error; backend = new MemoryProjectBackend(); warnings.push('Project storage is unavailable; this project is explicitly unsaved and must be exported.'); }
     if (!backend) throw new Error('Project backend did not initialize');
     const hash = environment.services.hashText, store = createOwnedProjectStore(backend, { hash, timestamp: () => new Date().toISOString() });
