@@ -100,7 +100,7 @@ export async function sourceFixture({ validators, Fraction, Decimal }, alter = (
     hash: sha(JSON.stringify(inputs)),
   };
   const services = {
-    catalogues, contracts, createRational, createMoney, now, yieldControl, hashText,
+    catalogues, contracts, Decimal, createRational, createMoney, now, yieldControl, hashText,
     createEconomics: () => new EconomicsEngine(Decimal, Fraction, contracts),
   };
   return { services, input, dataset, resources, pointer, manifest, calls };

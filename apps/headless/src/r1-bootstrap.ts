@@ -79,7 +79,7 @@ export async function createBrowserR1Environment(baseURL: string, signal: AbortS
       schemaHash: await hashText(JSON.stringify(approvedR1InputSchema)), inputs, hash: await hashText(JSON.stringify(inputs)) };
     if (!validators.validateInputSnapshot(input)) throw new Error('Native R1 input snapshot failed its generated contract');
     const packs = published.packs.map(pack => ({ id: pack.id, version: pack.version, manifestSHA256: pack.manifestSHA256 }));
-    const services: R1NativeServices = Object.freeze({ catalogues, contracts, createRational, createMoney,
+    const services: R1NativeServices = Object.freeze({ catalogues, contracts, Decimal, createRational, createMoney,
       createEconomics, now, yieldControl, hashText });
     return { services, input, packs, replayIdentityInventory, warnings: Object.freeze(warnings),
       captureSyntheticPack: (pins, captureSignal, readArchive) => captureReviewedSyntheticPack(

@@ -69,7 +69,10 @@ import {
   snapshotFlowContext,
   type MaterialBinding
 } from './r1-state.ts';
+import { deriveApplicationProductCostContext, type ApplicationProductCostResult } from '../../../packages/applications/src/product-form-cost-context.ts';
+import type { DecimalConstructor } from '../../../packages/economics/src/decimal.ts';
 export interface R1ScienceServices {
+  readonly Decimal: DecimalConstructor;
   readonly contracts: RankingContracts;
   readonly createRational: () => RationalArithmetic;
   readonly createMoney: () => FinancialArithmetic;
@@ -364,6 +367,31 @@ export class R1Science {
     const source = this.evaluations.get(id);
     if (!source) throw new BridgeFault('HANDLE_INVALID', 'Evaluation lacks actual current-run native sources');
     return source;
+  }
+  /** View-only enrichment of a current-run issued evaluation. No measurement is inferred. */
+  productCost(id: string): ApplicationProductCostResult | { readonly status: 'unavailable'; readonly reason: string } {
+    this.#active();
+    const { cost } = this.evaluation(id);
+    const targets = cost.projectedFlow.targets;
+    if (targets.length !== 1 || cost.flow.targets.length !== 1) {
+      return { status: 'unavailable', reason: 'ONE_EXACT_ACCEPTED_TARGET_REQUIRED' };
+    }
+    const target = targets[0];
+    const form = target.spec.form;
+    if (form.status !== 'known') return { status: 'unavailable', reason: 'TARGET_PRODUCT_FORM_UNKNOWN' };
+    const profile = form.value === 'dense-ceramic' ? 'densified-ceramic-mass'
+      : form.value === 'film' ? 'absorber-film'
+      : form.value === 'thermoelectric-leg' ? 'processed-thermoelectric-leg' : null;
+    if (!profile) return { status: 'unavailable', reason: 'PRODUCT_FORM_PROFILE_UNSUPPORTED' };
+    try {
+      // Area and piece measures are not supplied by this view. The application
+      // contract retains their absence; a declared form is not route evidence.
+      return deriveApplicationProductCostContext({ profile, evaluation: cost, targetId: target.id }, {
+        economics: this.economics, Decimal: this.services.Decimal, processContracts: this.services.contracts
+      });
+    } catch {
+      return { status: 'unavailable', reason: 'PRODUCT_COST_CONTEXT_NOT_VALIDATED' };
+    }
   }
   async evaluateRoute(route: RouteBinding, scenario: CostScenario): Promise<DTO.EvaluationRow> {
     this.#active();

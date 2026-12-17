@@ -823,6 +823,7 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
       evaluation: bound.row,
       materials: bound.cost.materials,
       categories: bound.cost.categories,
+      productCostContext: science.productCost(request.evaluationId),
       missing: bound.cost.missing
     }, signal, bound.row.provenance);
   });
