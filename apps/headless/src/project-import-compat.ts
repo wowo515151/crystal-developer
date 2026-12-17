@@ -24,7 +24,7 @@ export function assertProjectImportCompatible(project: Readonly<ProjectEnvelope>
   const values = savedInput.inputs, scenarios = values.costScenarios;
   if (Object.keys(values).join(',') !== 'costScenarios' || !scenarios || typeof scenarios !== 'object' || Array.isArray(scenarios)
     || Object.keys(scenarios).length < 1 || Object.keys(scenarios).length > 16
-    || Object.entries(scenarios).some(([key, value]) => !key.length || key.length > 128 || !value || typeof value !== 'object' || Array.isArray(value))) {
+    || Object.entries(scenarios).some(([key, value]) => !key.length || key.length > 128 || !value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length > 128)) {
     reject('Saved inputs do not match the approved R1 static input schema', 'DEPENDENCY_UNAVAILABLE');
   }
   if (signal.aborted) reject('Workbench startup cancelled', 'CANCELLED');
