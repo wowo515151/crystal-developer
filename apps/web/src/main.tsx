@@ -21,6 +21,7 @@ const ResearchPackageControls = lazy(() => import('./research-package-controls.t
 const ScientificImports = lazy(() => import('./scientific-imports.tsx'));
 const SharedMaterialStudy = lazy(() => import('./shared-material-study.tsx').then(module => ({ default: module.SharedMaterialStudy })));
 const TransportSourceObservation = lazy(() => import('./transport-source-observation.tsx').then(module => ({ default: module.TransportSourceObservation })));
+const DataViewerStructureImport = lazy(() => import('./dataviewer-structure-import.tsx').then(module => ({ default: module.DataViewerStructureImport })));
 const ProjectStructureSource = lazy(() => import('./project-structure-source.tsx').then(module => ({ default: module.ProjectStructureSource })));
 const resultTabLabels: Record<ResultTab, string> = { table: 'Table', crystal: 'Crystal', routes: 'Routes', costs: 'Costs', scatter: 'Scatter', line: 'Line', artifacts: 'Artifacts' };
 const sourceLimit = 262144;
@@ -263,6 +264,7 @@ function Workbench({ session, r1Available }: { session: WorkbenchSession; r1Avai
       {r1 && <ProjectControls session={session} snapshot={snapshot} api={automation}/>}
       {r1 && snapshot.project && <Suspense fallback={<p role="status">Loading registered source records…</p>}><SharedMaterialStudy session={session} project={snapshot.project} busy={snapshot.busy} renderStructure={renderSharedStudyStructure}/></Suspense>}
       {r1 && snapshot.project && <Suspense fallback={<p role="status">Loading the saved source observation…</p>}><TransportSourceObservation session={session} project={snapshot.project} busy={snapshot.busy}/></Suspense>}
+      {r1 && snapshot.project && <Suspense fallback={<p role="status">Loading DataViewer file references…</p>}><DataViewerStructureImport session={session} project={snapshot.project} busy={snapshot.busy}/></Suspense>}
       {r1 && snapshot.project && <Suspense fallback={<p role="status">Loading external structure references…</p>}><ProjectStructureSource session={session} project={snapshot.project} busy={snapshot.busy}/></Suspense>}
       {(operationError || snapshot.error) && <div className="alert" role="alert"><strong>Workbench needs attention</strong><p>{operationError || snapshot.error}</p></div>}
       <div className="layout-tools" aria-label="Workspace layout"><button onClick={() => { setMaximized(undefined); setSplit(50); }}>Restore split</button><button aria-pressed={maximized === 'source'} onClick={() => setMaximized(maximized === 'source' ? undefined : 'source')}>Focus source</button><button aria-pressed={maximized === 'results'} onClick={() => setMaximized(maximized === 'results' ? undefined : 'results')}>Focus results</button><button aria-pressed={plain} onClick={() => setPlainEditor(!plainEditor)} disabled={snapshot.mode === 'headless'}>{plain ? 'Use rich editor' : 'Use plain editor'}</button></div>

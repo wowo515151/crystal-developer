@@ -15,6 +15,7 @@ import { WorkbenchAutomation, type AutomationSubmission } from './workbench-auto
 import { hostMethods, limits as automationLimits } from './automation-profile.mjs';
 import { tutorialStudy, tutorialStructure } from '../../web/src/tutorial.ts';
 import type { R1Workbench, R1WorkbenchOptions } from './r1-workbench.ts';
+import { inspectDataViewerStructureReferences, planDataViewerStructureReference } from '../../../packages/data/src/dataviewer-structure-reference.ts';
 import type { SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
 import { isRenderedProjectCurrent } from './project-caller-context.ts';
 import { inspectTeBi2Te3SourceReferenceCaptures, planTeBi2Te3SourceReferenceCapture,
@@ -546,6 +547,49 @@ export class WorkbenchSession {
       return { record: saved.record, projectId: saved.state.project.id, revision: saved.state.project.revision,
         revisionHash: revision.hash, durability: saved.state.durability, created: saved.created };
     })());
+  }
+  inspectDataViewerStructureImports(projectId: string, expectedRevision: number) {
+    const active = this.#r1;
+    if (this.#disposed || !active) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+    const task = this.#evidenceTail.then(async () => {
+      const current = () => !this.#disposed && this.#r1 === active && this.#snapshot.project?.id === projectId
+        && this.#snapshot.project.revision === expectedRevision && active.state.project.id === projectId
+        && active.state.project.revision === expectedRevision;
+      if (!current()) throw new AutomationFault('REVISION_CONFLICT', 'Project changed before file-reference inspection.');
+      const result = await inspectDataViewerStructureReferences(active.project.document.authoredRecords, sha256);
+      if (!current()) throw new AutomationFault('REVISION_CONFLICT', 'Project changed during file-reference inspection.');
+      return result;
+    });
+    this.#evidenceTail = task.then(() => undefined, () => undefined);
+    return this.#track(task);
+  }
+  saveDataViewerStructureImport(rawText: string, projectId: string, expectedRevision: number) {
+    const active = this.#r1;
+    if (this.#disposed || !active) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+    if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before importing a file.');
+    const task = this.#evidenceTail.then(async () => {
+      const current = () => !this.#disposed && this.#r1 === active && this.#snapshot.project?.id === projectId
+        && this.#snapshot.project.revision === expectedRevision && active.state.project.id === projectId
+        && active.state.project.revision === expectedRevision;
+      const check = () => {
+        if (!current()) throw new AutomationFault('REVISION_CONFLICT', 'Project changed before file import.');
+        if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before importing a file.');
+      };
+      check();
+      const plan = await planDataViewerStructureReference(active.project.document.authoredRecords, projectId, expectedRevision,
+        new Date().toISOString(), rawText, sha256);
+      check();
+      const appended = await active.project.appendAuthoredRecords(expectedRevision, plan.created ? [plan.record] : [])
+        .finally(() => { if (!this.#disposed && this.#r1 === active) this.#syncProject(); });
+      const revision = expectedRevision + (plan.created ? 1 : 0);
+      if (this.#disposed || this.#r1 !== active || this.#snapshot.project?.id !== projectId || this.#snapshot.project.revision !== revision
+        || active.state.project.id !== projectId || active.state.project.revision !== revision || appended.state.project.revision !== revision) {
+        throw new AutomationFault('REVISION_CONFLICT', 'Project changed during file import; reopen before retrying.');
+      }
+      return { revision, created: plan.created, accepted: appended.accepted };
+    });
+    this.#evidenceTail = task.then(() => undefined, () => undefined);
+    return this.#track(task);
   }
   inspectSnSeReference(reference: SnSeReference, projectId: string, expectedRevision: number): Promise<SnSeReferenceReadback> {
     const active = this.#r1;
