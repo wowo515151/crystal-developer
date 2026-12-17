@@ -27,7 +27,7 @@ test('profile is pinned to exactly the reviewed schema files and scope', () => {
     assert.equal(schema.$id, 'urn:crystal:v1:' + name);
   }
   assert.deepEqual(Object.keys(createOwnedProjectContracts()).sort(),
-    ['validateInputSnapshot','validateRunBudget','validateSourceSnapshot']);
+    ['validateArtifactSummary','validateDiagnostic','validateInputSnapshot','validateRunBudget','validateSourceSnapshot']);
 });
 test('snapshot exact fields, identifiers, safe integers and character lengths', () => {
   assert.equal(source(s), true); assert.equal(input(i), true);
@@ -108,7 +108,7 @@ test('retained Schinke source is inert through create/save/export/import/reopen'
   assert.equal(captured.source.hash,sha(text));
   assert.equal(restored.project.revisions[0].hash,saved.project.revisions[0].hash);
   assert.equal((await store.open('reference:one')).project.revision,2);
-  assert.equal(createOwnedProjectContracts().validateArtifactSummary,undefined);
+  assert.equal(createOwnedProjectContracts().validateInputSchema,undefined);
   const manifest = {schema:1,runId:'run:one',state:'failed',sourceHash:document.source.hash,
     inputHash:document.input.hash,emittedHash:null,releaseId:'release:local',
     versions:{sdk:'1',compiler:null,runtime:null,algorithms:[]},seed:0,budget:b,packs:[],models:[],

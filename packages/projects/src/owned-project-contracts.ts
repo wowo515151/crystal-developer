@@ -9,7 +9,11 @@ export const ownedProjectSchemaPins = Object.freeze({
   Identifier: '51842406719e78fa2ed563d8553f209aa89373ceb273c7cd35d2984cbd98b81d',
   Hash: '0b70fb377a1f50eac919bef682a0f6f362d0c16ef739d93a8eb2e53b12f003ba',
   JsonRecord: '0d1c3834de7cc28f2c762708d629a98478088a9636e3b26d7f30d972ae7b102c',
-  JsonValue: '8ab0525e71d1b40605e1210e7e41c04ddbc439360f5828b52b1978fb02240549'
+  JsonValue: '8ab0525e71d1b40605e1210e7e41c04ddbc439360f5828b52b1978fb02240549',
+  Diagnostic: 'f688e233bda2203bd49e78ede2a7b5232d52aaf91528bf2a356049b5bf21bc5d',
+  ArtifactSummary: 'c22cc26213e26b1258b6ff826b4703bb0b338ed9184c2843713ba01a7863c71b',
+  Provenance: 'bec6bf80d8ebad410fe8431d11808d4e472243aa45c26b0b47bad3744f6a0c2c',
+  SourceRef: 'e33c987c11902441e9fc29e87b299694e6aee46517abc8237318245e6735ec03'
 });
 const identifier = /^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$/;
 const hash = /^[0-9a-f]{64}$/;
@@ -80,10 +84,48 @@ export function validateOwnedRunBudget(value: unknown): boolean {
     && Object.entries(budget).every(([key, [min, max]]) => integer(value[key], min, max));
 }
 
+const choices = (v: unknown, allowed: readonly string[]) => typeof v === 'string' && allowed.includes(v);
+const list = (v: unknown, max: number, item: (value: unknown) => boolean): boolean =>
+  Array.isArray(v) && v.length <= max && v.every(item);
+function shape(v: Record<string, unknown>, required: readonly string[], optional: readonly string[] = []): boolean {
+  return required.every(k => Object.hasOwn(v, k)) && Object.keys(v).every(k => required.includes(k) || optional.includes(k));
+}
+function sourceRef(v: unknown): boolean {
+  return record(v) && shape(v, ['id','originalRecord','snapshotVersion','snapshotHash','license','retrievedAt'], ['url','doi'])
+    && id(v.id) && string(v.originalRecord,512,1) && string(v.snapshotVersion,128,1) && digest(v.snapshotHash)
+    && string(v.license,256,1) && string(v.retrievedAt,64,1)
+    && (!Object.hasOwn(v,'url') || v.url === null || (string(v.url,2048,1) && /^https?:\/\//.test(v.url)))
+    && (!Object.hasOwn(v,'doi') || v.doi === null || string(v.doi,256,1));
+}
+function provenance(v: unknown): boolean {
+  return record(v) && shape(v, ['origin','extraction','review','phaseMatch','sources','methodId','methodVersion','inputIds','limitations'])
+    && choices(v.origin,['experimental','first_principles','fitted_model','heuristic','user_input','synthetic_fixture'])
+    && choices(v.extraction,['direct_record','text_mined','manually_transcribed','derived'])
+    && choices(v.review,['unreviewed','validated_schema','reviewed_source','independently_tested'])
+    && choices(v.phaseMatch,['exact','composition_only','unresolved','incompatible'])
+    && list(v.sources,256,sourceRef) && id(v.methodId) && string(v.methodVersion,128,1)
+    && list(v.inputIds,10000,id) && list(v.limitations,128,item => string(item,2048,1));
+}
+export function validateOwnedDiagnostic(v: unknown): boolean {
+  return wire(v) && record(v) && shape(v,['code','severity','message','evidenceIds'],['path','sourceRevision','line','column'])
+    && typeof v.code === 'string' && /^[A-Z][A-Z0-9_]{1,63}$/.test(v.code)
+    && choices(v.severity,['info','warning','error']) && string(v.message,4096,1) && list(v.evidenceIds,64,id)
+    && (!Object.hasOwn(v,'path') || string(v.path,512))
+    && (!Object.hasOwn(v,'sourceRevision') || integer(v.sourceRevision,0,Number.MAX_SAFE_INTEGER))
+    && (!Object.hasOwn(v,'line') || integer(v.line,1,Number.MAX_SAFE_INTEGER))
+    && (!Object.hasOwn(v,'column') || integer(v.column,1,Number.MAX_SAFE_INTEGER));
+}
+export function validateOwnedArtifactSummary(v: unknown): boolean {
+  return wire(v) && record(v) && fields(v,['id','runId','kind','name','status','hash','bytes','mediaType','provenance'])
+    && id(v.id) && id(v.runId)
+    && choices(v.kind,['json','table','csv','structure','cif','route','cost','diagnostic-log','view','run-manifest','project','research-package'])
+    && string(v.name,256,1) && choices(v.status,['complete','partial','invalid']) && digest(v.hash)
+    && integer(v.bytes,0,Number.MAX_SAFE_INTEGER) && string(v.mediaType,128,1) && provenance(v.provenance);
+}
 /** Other ProjectStore contracts are intentionally absent and therefore fail closed. */
 export function createOwnedProjectContracts(): ProjectContracts {
   return Object.freeze({ validateSourceSnapshot: validateOwnedSourceSnapshot, validateInputSnapshot: validateOwnedInputSnapshot,
-    validateRunBudget: validateOwnedRunBudget });
+    validateRunBudget: validateOwnedRunBudget, validateDiagnostic: validateOwnedDiagnostic, validateArtifactSummary: validateOwnedArtifactSummary });
 }
 /** A narrow store factory. Projects requiring other contracts remain unsupported. */
 export function createOwnedProjectStore(backend: ProjectBackend, services: Pick<ProjectServices, 'hash' | 'timestamp'>): ProjectStore {
