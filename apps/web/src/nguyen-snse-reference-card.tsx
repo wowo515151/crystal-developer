@@ -2,10 +2,11 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { WorkbenchSession, WorkbenchSnapshot } from '../../headless/src/workbench-session.ts';
 import { nguyenSnSeCurveInputs } from '../../../packages/data/src/te-nguyen-snse-reference.mjs';
 import { calculateNguyenSnSeReference } from '../../../packages/thermoelectric/src/nguyen-snse-reference.ts';
+import { SnSeProjectReferenceControls } from './snse-project-reference-controls.tsx';
 
 type Reference = Awaited<ReturnType<typeof calculateNguyenSnSeReference>>;
 
-/** Read-only source-class reference; no project record is created or changed. */
+/** Source-class reference with an explicit project selection. */
 export function NguyenSnSeReferenceCard({ session, project, busy }: {
   session: WorkbenchSession; project: NonNullable<WorkbenchSnapshot['project']>; busy: boolean;
 }) {
@@ -59,5 +60,6 @@ export function NguyenSnSeReferenceCard({ session, project, busy }: {
       </div>
       <p>Thermal values are author-derived, not directly measured conductivity. Source-class association does not establish an identical physical specimen.</p>
     </section>}
+    <SnSeProjectReferenceControls session={session} project={project} busy={busy} reference="nguyen" />
   </section>;
 }

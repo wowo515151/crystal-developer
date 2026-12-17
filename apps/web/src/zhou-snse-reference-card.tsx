@@ -2,10 +2,11 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { WorkbenchSession, WorkbenchSnapshot } from '../../headless/src/workbench-session.ts';
 import { zhouSnSeElectricalCurveInputs } from '../../../packages/data/src/te-zhou-snse-reference.mjs';
 import { calculateZhouSnSeElectricalReference } from '../../../packages/thermoelectric/src/zhou-snse-reference.ts';
+import { SnSeProjectReferenceControls } from './snse-project-reference-controls.tsx';
 
 type Reference = Awaited<ReturnType<typeof calculateZhouSnSeElectricalReference>>;
 
-/** Read-only, source-local reference. No project record is created or changed. */
+/** Source-local reference with an explicit project selection. */
 export function ZhouSnSeReferenceCard({ session, project, busy }: {
   session: WorkbenchSession; project: NonNullable<WorkbenchSnapshot['project']>; busy: boolean;
 }) {
@@ -59,7 +60,8 @@ export function ZhouSnSeReferenceCard({ session, project, busy }: {
           </tr>)}</tbody>
         </table>
       </div>
-      <p>Read-only source-class arithmetic, not measured PF, a validated material result or a saved project record.</p>
+      <p>Source-class arithmetic, not measured PF or a validated material result. Project selections retain source inputs only.</p>
     </section>}
+    <SnSeProjectReferenceControls session={session} project={project} busy={busy} reference="zhou" />
   </section>;
 }

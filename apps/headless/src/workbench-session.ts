@@ -19,6 +19,7 @@ import type { SharedMaterialStudySelection } from '../../../packages/data/src/sh
 import { isRenderedProjectCurrent } from './project-caller-context.ts';
 import { inspectTeBi2Te3SourceReferenceCaptures, planTeBi2Te3SourceReferenceCapture,
   type TeBi2Te3CaptureReadback, type TeBi2Te3SourceReferenceCapture, type TeBi2Te3SourceReferenceResult } from '../../../packages/thermoelectric/src/source-reference.ts';
+import { inspectSnSeReferenceSelections, planSnSeReferenceSelection, type SnSeReference, type SnSeReferenceReadback } from '../../../packages/thermoelectric/src/snse-project-reference.ts';
 import { assertMgoPhaseFormCallerContext, assertMgoRouteCallerContext, type MgoCostWorksheetInput, type MgoRouteCostScenarioComparisonInput } from '../../../packages/data/src/mgo-process-reference.ts';
 import type { R1NativeRun, R1View } from './r1-native.ts';
 import type { ProjectRun, ProjectState } from '../../../packages/projects/src/store.ts';
@@ -545,6 +546,62 @@ export class WorkbenchSession {
       return { record: saved.record, projectId: saved.state.project.id, revision: saved.state.project.revision,
         revisionHash: revision.hash, durability: saved.state.durability, created: saved.created };
     })());
+  }
+  inspectSnSeReference(reference: SnSeReference, projectId: string, expectedRevision: number): Promise<SnSeReferenceReadback> {
+    const active = this.#r1;
+    if (this.#disposed || !active) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+    if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before inspecting a source reference.');
+    const task = this.#evidenceTail.then(async () => {
+      const assertContext = () => {
+        if (this.#disposed || this.#r1 !== active || this.#snapshot.project?.id !== projectId || active.state.project.id !== projectId
+          || this.#snapshot.project.revision !== expectedRevision || active.state.project.revision !== expectedRevision) {
+          throw new AutomationFault('REVISION_CONFLICT', 'Project changed before source-reference inspection.');
+        }
+        if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before inspecting a source reference.');
+      };
+      assertContext();
+      const readback = await inspectSnSeReferenceSelections(active.project.document.authoredRecords, reference);
+      assertContext();
+      return readback;
+    });
+    this.#evidenceTail = task.then(() => undefined, () => undefined);
+    return this.#track(task);
+  }
+  saveSnSeReference(reference: SnSeReference, projectId: string, expectedRevision: number): Promise<{
+    readonly revision: number; readonly created: boolean; readonly accepted: 'durable' | 'unsaved-memory'; readonly readback: SnSeReferenceReadback;
+  }> {
+    const active = this.#r1;
+    if (this.#disposed || !active) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+    if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before saving a source reference.');
+    const task = this.#evidenceTail.then(async () => {
+      const assertContext = () => {
+        if (this.#disposed || this.#r1 !== active || this.#snapshot.project?.id !== projectId || active.state.project.id !== projectId
+          || this.#snapshot.project.revision !== expectedRevision || active.state.project.revision !== expectedRevision) {
+          throw new AutomationFault('REVISION_CONFLICT', 'Project changed before source-reference selection; no record was appended.');
+        }
+        if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before saving a source reference.');
+      };
+      assertContext();
+      const plan = await planSnSeReferenceSelection(active.project.document.authoredRecords, reference);
+      assertContext();
+      if (plan.action === 'conflict') throw new AutomationFault('REVISION_CONFLICT', 'An altered or ambiguous source selection was preserved.');
+      const appended = await active.project.appendAuthoredRecords(expectedRevision, plan.action === 'append' ? [plan.capture as unknown as JsonRecord] : [])
+        .finally(() => { if (!this.#disposed && this.#r1 === active) this.#syncProject(); });
+      if (this.#disposed || this.#r1 !== active || active.state.project.id !== projectId || appended.state.project.id !== projectId) {
+        throw new AutomationFault('REVISION_CONFLICT', 'Project changed during selection; reopen the project before retrying.');
+      }
+      this.#syncProject();
+      const readback = await inspectSnSeReferenceSelections(active.project.document.authoredRecords, reference);
+      const revision = expectedRevision + (plan.action === 'append' ? 1 : 0);
+      if (this.#disposed || this.#r1 !== active || this.#snapshot.project?.id !== projectId || this.#snapshot.project.revision !== revision
+        || active.state.project.revision !== revision || appended.state.project.revision !== revision) {
+        throw new AutomationFault('REVISION_CONFLICT', 'Project changed during selection; reopen the project before retrying.');
+      }
+      if (readback.status !== 'current') throw new AutomationFault('VALIDATION_FAILED', 'Saved source selection did not pass readback; saved records were preserved.');
+      return { revision, created: plan.action === 'append', accepted: appended.accepted, readback };
+    });
+    this.#evidenceTail = task.then(() => undefined, () => undefined);
+    return this.#track(task);
   }
   inspectTeBi2Te3SourceReferenceCapture(projectId: string, expectedRevision: number): Promise<TeBi2Te3CaptureReadback> {
     const active = this.#r1;
