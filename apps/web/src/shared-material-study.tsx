@@ -432,7 +432,10 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
     ? processFlowAssessment : undefined;
   const flowAssessmentBody = row(currentFlowAssessment?.result);
   const flowAssessmentLedger = row(flowAssessmentBody.flow);
-  const flowAssessmentChecks = { ...row(flowAssessmentBody.checks), ...row(flowAssessmentLedger.checks) };
+  const flowAssessmentCheckGroups = [
+    { label: 'Recipe and product checks', checks: row(flowAssessmentBody.checks) },
+    { label: 'Material-flow ledger checks', checks: row(flowAssessmentLedger.checks) },
+  ];
   const flowAssessmentStreams = Array.isArray(flowAssessmentLedger.streams) ? flowAssessmentLedger.streams : [];
   return <><section className="project-strip" aria-label="Shared known-material study" data-testid="shared-material-study">
     <div className="project-status"><strong>Shared known-material study</strong><span className="fineprint">Bind one exact material record from the project’s registered real pack. Saving adds an immutable project revision.</span></div>
@@ -799,9 +802,12 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
             {selected && currentFlowAssessment && <section aria-label="Transient conditional material-flow assessment" data-testid="mgo-process-flow-assessment">
               <h5>Transient model assessment · revision {currentFlowAssessment.revision}</h5>
               <p>These checks are recomputed from the saved user inputs. They are not a measured yield, an accepted physical product, a phase/specimen join, or a laboratory validation.</p>
-              <ul>{Object.entries(flowAssessmentChecks).map(([name, rawCheck]) => { const check = row(rawCheck), reasons = Array.isArray(check.reasons) ? check.reasons : [];
-                return <li key={name}><strong>{name}: {String(check.status ?? 'unknown')}</strong>{reasons.length > 0 && <ul>{reasons.map((rawReason, reasonIndex) => { const reason = row(rawReason); return <li key={reasonIndex}>{String(reason.message ?? reason.code ?? 'No detail')}</li>; })}</ul>}</li>;
-              })}</ul>
+              {flowAssessmentCheckGroups.map(({ label, checks }) => <section key={label} aria-label={label}>
+                <h6>{label}</h6>
+                <ul>{Object.entries(checks).map(([name, rawCheck]) => { const check = row(rawCheck), reasons = Array.isArray(check.reasons) ? check.reasons : [];
+                  return <li key={name}><strong>{name}: {String(check.status ?? 'unknown')}</strong>{reasons.length > 0 && <ul>{reasons.map((rawReason, reasonIndex) => { const reason = row(rawReason); return <li key={reasonIndex}>{String(reason.message ?? reason.code ?? 'No detail')}</li>; })}</ul>}</li>;
+                })}</ul>
+              </section>)}
               <h6>Conditional flow streams</h6>
               <ul>{flowAssessmentStreams.map((rawStream, streamIndex) => { const stream = row(rawStream), amount = row(stream.amount), mass = row(stream.mass);
                 return <li key={streamIndex}>{String(stream.category)} · {String(stream.speciesId)}: {stream.amount === null || stream.amount === undefined ? 'amount unknown' : `${String(amount.value)} ${String(amount.unit)} (${String(amount.basis)})`}
