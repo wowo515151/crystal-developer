@@ -16,6 +16,7 @@ import { hostMethods, limits as automationLimits } from './automation-profile.mj
 import { tutorialStudy, tutorialStructure } from '../../web/src/tutorial.ts';
 import type { R1Workbench, R1WorkbenchOptions } from './r1-workbench.ts';
 import type { SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
+import { isRenderedProjectCurrent } from './project-caller-context.ts';
 import { inspectTeBi2Te3SourceReferenceCaptures, planTeBi2Te3SourceReferenceCapture,
   type TeBi2Te3CaptureReadback, type TeBi2Te3SourceReferenceCapture, type TeBi2Te3SourceReferenceResult } from '../../../packages/thermoelectric/src/source-reference.ts';
 import { assertMgoPhaseFormCallerContext, assertMgoRouteCallerContext, type MgoCostWorksheetInput, type MgoRouteCostScenarioComparisonInput } from '../../../packages/data/src/mgo-process-reference.ts';
@@ -342,12 +343,15 @@ export class WorkbenchSession {
         durability: saved.state.durability, created: saved.created };
     })());
   }
-  saveSharedMaterialStudy(selection: SharedMaterialStudySelection): Promise<{ record: JsonRecord; projectId: string; revision: number; revisionHash: string; durability: 'memory' | 'indexeddb'; created: boolean }> {
+  saveSharedMaterialStudy(selection: SharedMaterialStudySelection, renderedProjectId: string, renderedProjectRevision: number): Promise<{ record: JsonRecord; projectId: string; revision: number; revisionHash: string; durability: 'memory' | 'indexeddb'; created: boolean }> {
     if (this.#disposed || !this.#r1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
     if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before saving a source-bound study.');
-    const expectedRevision = this.#r1.state.project.revision;
+    const activeR1 = this.#r1;
+    if (!isRenderedProjectCurrent(renderedProjectId, renderedProjectRevision, activeR1.state.project.id, activeR1.state.project.revision)) {
+      throw new AutomationFault('REVISION_CONFLICT', 'The rendered project revision is stale or different. No save was started.');
+    }
     return this.#track((async () => {
-      const saved = await this.#r1!.saveSharedMaterialStudy(selection, expectedRevision);
+      const saved = await activeR1.saveSharedMaterialStudy(selection, renderedProjectRevision);
       this.#syncProject();
       const revision = saved.state.project.revisions.at(-1)!;
       return { record: saved.record, projectId: saved.state.project.id, revision: saved.state.project.revision,
@@ -515,12 +519,15 @@ export class WorkbenchSession {
         revisionHash: revision.hash, durability: saved.state.durability, created: saved.created };
     })());
   }
-  saveStudyProcessReferenceLink(studyBindingSHA256: string, worksheetId: string): Promise<{ link: JsonRecord; projectId: string; revision: number; revisionHash: string; durability: 'memory' | 'indexeddb'; created: boolean }> {
+  saveStudyProcessReferenceLink(studyBindingSHA256: string, worksheetId: string, renderedProjectId: string, renderedProjectRevision: number): Promise<{ link: JsonRecord; projectId: string; revision: number; revisionHash: string; durability: 'memory' | 'indexeddb'; created: boolean }> {
     if (this.#disposed || !this.#r1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
     if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before saving a documentary reference link.');
-    const expectedRevision = this.#r1.state.project.revision;
+    const activeR1 = this.#r1;
+    if (!isRenderedProjectCurrent(renderedProjectId, renderedProjectRevision, activeR1.state.project.id, activeR1.state.project.revision)) {
+      throw new AutomationFault('REVISION_CONFLICT', 'The rendered project revision is stale or different. No save was started.');
+    }
     return this.#track((async () => {
-      const saved = await this.#r1!.saveStudyProcessReferenceLink(studyBindingSHA256, worksheetId, expectedRevision);
+      const saved = await activeR1.saveStudyProcessReferenceLink(studyBindingSHA256, worksheetId, renderedProjectRevision);
       this.#syncProject();
       const revision = saved.state.project.revisions.at(-1)!;
       return { link: saved.link, projectId: saved.state.project.id, revision: saved.state.project.revision,

@@ -7,6 +7,7 @@ import { createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCos
 import { mgoProcessFlowLimitBytes, validateMgoProcessFlowDraft, type MgoProcessFlowDraft, type MgoProcessFlowSummary } from '../../../packages/data/src/mgo-process-flow-reference.ts';
 import type { WorkbenchSession, WorkbenchSnapshot } from '../../headless/src/workbench-session.ts';
 import { MgoCostScenarioEditor } from './mgo-cost-scenario-editor.tsx';
+import { currentFlowSelection, type FlowSelection } from './shared-material-study-selection.ts';
 import { buildTeBi2Te3SourceReferenceCapture, calculateTeBi2Te3OutOfPlaneReference, TeBi2Te3CardActionGuard,
   type TeBi2Te3CaptureReadback, type TeBi2Te3SourceReferenceResult } from '../../../packages/thermoelectric/src/source-reference.ts';
 
@@ -174,7 +175,7 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
   const [selectedMgoRouteId, setSelectedMgoRouteId] = useState<string>(mgoRouteReferenceId);
   const [processFlowDraft, setProcessFlowDraft] = useState<MgoProcessFlowDraft>();
   const [processFlowDraftSummary, setProcessFlowDraftSummary] = useState<MgoProcessFlowSummary>();
-  const [selectedProcessFlowInputId, setSelectedProcessFlowInputId] = useState('');
+  const [selectedProcessFlowInput, setSelectedProcessFlowInput] = useState<FlowSelection>();
   const [processFlowAssessment, setProcessFlowAssessment] = useState<{ inputId: string; projectId: string; revision: number; routeId: string; routeBindingSHA256: string; result: JsonRecord }>();
   const processFlowImportRequest = useRef(0);
   const processFlowAssessmentRequest = useRef(0);
@@ -219,11 +220,41 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
     });
   };
   const structureRequest = useRef(0);
+  const actionRequest = useRef(0), ownerProject = useRef(project.id);
+  const currentProject = useRef(project), currentRoute = useRef(selectedMgoRouteId);
+  currentProject.current = project; currentRoute.current = selectedMgoRouteId;
+  const beginAction = () => {
+    const active = session.snapshot.project;
+    if (!active || active.id !== project.id || active.revision !== project.revision) {
+      setError('The active project changed. Review its current revision before retrying.');
+      return undefined;
+    }
+    const request = ++actionRequest.current;
+    setPending(true); setError(''); setMessage('');
+    setSelectedProcessFlowInput(undefined);
+    return request;
+  };
+  const ownsAction = (request: number, projectId: string) => actionRequest.current === request && ownerProject.current === projectId && currentProject.current.id === projectId;
+  const acceptResult = (request: number, projectId: string, result: { projectId: string; revision: number }) => {
+    if (!ownsAction(request, projectId)) return false;
+    if (result.projectId === projectId) return true;
+    setError(`The save returned project ${result.projectId}, revision ${result.revision}. Inspect that project before retrying.`);
+    return false;
+  };
   const [structureReadback, setStructureReadback] = useState<{ projectId: string; revision: number; bindingSHA256: string; state: 'loading' | 'ready' | 'invalid'; structure?: Structure; reason?: string }>();
   const activeFormProjectId = useRef(project.id);
   const hydratedMgoProjects = useRef(new Set<string>());
   const editedMgoProjects = useRef(new Set<string>());
   const values = useMemo(() => choices.map(value => ({ value: JSON.stringify([value.phaseId, value.structureId]), choice: value })), [choices]);
+  useLayoutEffect(() => {
+    ownerProject.current = project.id;
+    setPending(false); setError(''); setMessage('');
+    setSelectedProcessFlowInput(undefined); setProcessFlowAssessment(undefined);
+    return () => {
+      actionRequest.current++; structureRequest.current++;
+      processFlowImportRequest.current++; processFlowAssessmentRequest.current++;
+    };
+  }, [session, project.id]);
   useEffect(() => {
     let active = true;
     void session.listSharedMaterialStudyChoices().then(result => {
@@ -273,17 +304,17 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
       setMaterialPackUses([null, null]);
     }
   }, [project.id]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     structureRequest.current++;
     setStructureReadback(undefined);
   }, [project.id, project.revision]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     processFlowAssessmentRequest.current++;
     setProcessFlowAssessment(undefined);
     if (processFlowOwnerProject.current !== project.id) {
       processFlowOwnerProject.current = project.id;
       processFlowImportRequest.current++;
-      setProcessFlowDraft(undefined); setProcessFlowDraftSummary(undefined); setSelectedProcessFlowInputId('');
+      setProcessFlowDraft(undefined); setProcessFlowDraftSummary(undefined); setSelectedProcessFlowInput(undefined);
     }
   }, [project.id, project.revision, selectedMgoRouteId]);
   const inspectStructure = async (bindingSHA256: string) => {
@@ -291,27 +322,31 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
     setStructureReadback({ projectId: project.id, revision: project.revision, bindingSHA256, state: 'loading' });
     try {
       const structure = await session.readSharedMaterialStudyStructure(project.id, project.revision, bindingSHA256);
-      if (request === structureRequest.current) setStructureReadback({ projectId: project.id, revision: project.revision, bindingSHA256, state: 'ready', structure });
+      if (request === structureRequest.current && currentProject.current.id === project.id && currentProject.current.revision === project.revision) setStructureReadback({ projectId: project.id, revision: project.revision, bindingSHA256, state: 'ready', structure });
     } catch (failure) {
-      if (request === structureRequest.current) setStructureReadback({ projectId: project.id, revision: project.revision, bindingSHA256, state: 'invalid', reason: failure instanceof Error ? failure.message : String(failure) });
+      if (request === structureRequest.current && currentProject.current.id === project.id && currentProject.current.revision === project.revision) setStructureReadback({ projectId: project.id, revision: project.revision, bindingSHA256, state: 'invalid', reason: failure instanceof Error ? failure.message : String(failure) });
     }
   };
   const save = async () => {
     const value = values.find(option => option.value === selected)?.choice;
     if (!value) return;
-    setPending(true); setError(''); setMessage('');
+    const request = beginAction();
+    if (request === undefined) return;
     try {
       const selection: SharedMaterialStudySelection = { phaseId: value.phaseId, structureId: value.structureId };
-      const result = await session.saveSharedMaterialStudy(selection);
+      const result = await session.saveSharedMaterialStudy(selection, project.id, project.revision);
+      if (!acceptResult(request, project.id, result)) return;
       setMessage(`${result.created ? 'Source binding saved' : 'Existing source binding confirmed'} in project revision ${result.revision} (${result.durability}). Revision SHA-256: ${result.revisionHash}`);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
-    finally { setPending(false); }
+    } catch (failure) { if (ownsAction(request, project.id)) setError(failure instanceof Error ? failure.message : String(failure)); }
+    finally { if (ownsAction(request, project.id)) setPending(false); }
   };
   const saveMgoRoute = async () => {
-    setPending(true); setError(''); setMessage('');
+    const request = beginAction();
+    if (request === undefined) return;
     try {
       if (selectedMgoRouteId === mgoDolomiteRouteReferenceId) {
         const result = await session.saveMgoDolomiteLiteratureRouteReference(project.id, project.revision);
+        if (!acceptResult(request, project.id, result)) return;
         setMessage(`${result.created ? 'Dolomite-derived documentary MgO route saved' : 'Existing dolomite-derived MgO route confirmed'}${result.contextNotice ? ` ${result.contextNotice}` : ` in project revision ${result.revision} (${result.durability})`}. The 97.2% source recovery ratio has no absolute masses; no worksheet or accepted-output cost is attached.`);
         return;
       }
@@ -319,9 +354,10 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
       const batchCostAssumptions = Object.fromEntries(mgoCostCategories.map(category => [category, costAssumptions[category].trim() || null])) as MgoCostWorksheetInput['batchCostAssumptions'];
       const result = await session.saveMgoLiteratureRouteReference({ currency: costCurrency || null, priceDate: costPriceDate || null,
         location: costLocation.trim() || null, batchCostAssumptions, ...(scenarioEnabled ? { scenarioCases } : {}) }, costRationale, project.id, project.revision);
+      if (!acceptResult(request, project.id, result)) return;
       setMessage(`Literature route and user-assumption worksheet saved${result.contextNotice ? ` ${result.contextNotice}` : ` in project revision ${result.revision} (${result.durability})`}. Stored cost result remains not evaluated; any conditional summaries are derived only from entered assumptions.`);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
-    finally { setPending(false); }
+    } catch (failure) { if (ownsAction(request, project.id)) setError(failure instanceof Error ? failure.message : String(failure)); }
+    finally { if (ownsAction(request, project.id)) setPending(false); }
   };
   const saveRouteCostComparison = async () => {
     const selected = [routeCostRouteA, routeCostRouteB] as const;
@@ -336,46 +372,56 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
       { id: 'case-b', scenario: routeCostCases[1], routeReference: { id: String(routeB.id), bindingSHA256: String(routeB.bindingSHA256) }, equipmentCapitalAllocationBasis: capitalBasisB,
         ...(energyBenchmarkUses[1] ? { energyBenchmarkUse: energyBenchmarkUses[1] } : {}), ...(materialPackUses[1] ? { materialPackBenchmarkUse: materialPackUses[1] } : {}) },
     ];
-    setPending(true); setError(''); setMessage('');
+    const request = beginAction();
+    if (request === undefined) return;
     try {
       const result = await session.saveMgoRouteCostScenarioComparison({ projectId: project.id, currency: routeCostCurrency, priceDate: routeCostDate, location: routeCostLocation.trim(),
         rationale: routeCostRationale, cases: boundCases }, project.id, project.revision);
+      if (!acceptResult(request, project.id, result)) return;
       setMessage(`${result.created ? 'Source-bound conditional comparison saved' : 'Existing source-bound comparison confirmed'}${result.contextNotice ? ` ${result.contextNotice}` : ` in project revision ${result.revision} (${result.durability})`}. Actual manufacturing totals remain unavailable and financially rankable remains false.`);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
-    finally { setPending(false); }
+    } catch (failure) { if (ownsAction(request, project.id)) setError(failure instanceof Error ? failure.message : String(failure)); }
+    finally { if (ownsAction(request, project.id)) setPending(false); }
   };
   const saveEiaIndustrialPriceReference = async () => {
-    setPending(true); setError(''); setMessage('');
+    const request = beginAction();
+    if (request === undefined) return;
     try {
       const result = await session.saveMgoEiaIndustrialPriceReference(project.id, project.revision);
+      if (!acceptResult(request, project.id, result)) return;
       setMessage(`${result.created ? 'EIA source-price reference saved' : 'Existing EIA source-price reference confirmed'}${result.contextNotice ? ` ${result.contextNotice}` : ` in project revision ${result.revision} (${result.durability})`}. This is a national annual average, not a utility quote or actual MgO energy cost.`);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
-    finally { setPending(false); }
+    } catch (failure) { if (ownsAction(request, project.id)) setError(failure instanceof Error ? failure.message : String(failure)); }
+    finally { if (ownsAction(request, project.id)) setPending(false); }
   };
   const saveSupplierCataloguePriceReference = async () => {
-    setPending(true); setError(''); setMessage('');
+    const request = beginAction();
+    if (request === undefined) return;
     try {
       const result = await session.saveMgoSupplierCataloguePriceReference(project.id, project.revision);
+      if (!acceptResult(request, project.id, result)) return;
       setMessage(`${result.created ? 'Fisher supplier catalogue observation saved' : 'Existing Fisher supplier catalogue observation confirmed'}${result.contextNotice ? ` ${result.contextNotice}` : ` in project revision ${result.revision} (${result.durability})`}. It is a mutable nonbinding listing, not a quote or actual route cost.`);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
-    finally { setPending(false); }
+    } catch (failure) { if (ownsAction(request, project.id)) setError(failure instanceof Error ? failure.message : String(failure)); }
+    finally { if (ownsAction(request, project.id)) setPending(false); }
   };
   const saveMgoPhaseFormObservation = async (renderedProjectId: string, renderedProjectRevision: number, routeBindingSHA256: string) => {
-    setPending(true); setError(''); setMessage('');
+    const request = beginAction();
+    if (request === undefined) return;
     try {
       const result = await session.saveMgoPhaseFormObservation(renderedProjectId, renderedProjectRevision, routeBindingSHA256);
+      if (!acceptResult(request, project.id, result)) return;
       setMessage(`${result.created ? 'Documentary phase/form observation saved' : 'Existing phase/form observation confirmed'} in project revision ${result.revision} (${result.durability}). Physical specimen and computed-structure joins remain not admitted.`);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
-    finally { setPending(false); }
+    } catch (failure) { if (ownsAction(request, project.id)) setError(failure instanceof Error ? failure.message : String(failure)); }
+    finally { if (ownsAction(request, project.id)) setPending(false); }
   };
   const saveReferenceLink = async () => {
     if (!linkStudy || !linkWorksheet) return;
-    setPending(true); setError(''); setMessage('');
+    const request = beginAction();
+    if (request === undefined) return;
     try {
-      const result = await session.saveStudyProcessReferenceLink(linkStudy, linkWorksheet);
+      const result = await session.saveStudyProcessReferenceLink(linkStudy, linkWorksheet, project.id, project.revision);
+      if (!acceptResult(request, project.id, result)) return;
       setMessage(`${result.created ? 'Documentary reference link saved' : 'Existing documentary reference link confirmed'} in project revision ${result.revision} (${result.durability}). Physical join remains not admitted.`);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
-    finally { setPending(false); }
+    } catch (failure) { if (ownsAction(request, project.id)) setError(failure instanceof Error ? failure.message : String(failure)); }
+    finally { if (ownsAction(request, project.id)) setPending(false); }
   };
   const importProcessFlowFile = async (file?: File) => {
     const request = ++processFlowImportRequest.current;
@@ -400,32 +446,47 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
     if (!processFlowDraft) { setError('Import and review one bounded scenario file first.'); return; }
     const routes = project.mgoProcessRouteReferences.filter(route => route.id === selectedMgoRouteId);
     if (routes.length !== 1 || typeof routes[0].bindingSHA256 !== 'string') { setError('Save and select one currently validated documentary MgO route before saving model inputs.'); return; }
-    setPending(true); setError(''); setMessage(''); setProcessFlowAssessment(undefined);
+    const request = beginAction();
+    if (request === undefined) return;
+    setProcessFlowAssessment(undefined);
     try {
       const route = routes[0], digest = String(route.bindingSHA256);
       const saved = await session.saveMgoProcessFlowInputs(processFlowDraft, String(route.id), digest, project.id, project.revision);
-      setSelectedProcessFlowInputId(String(saved.record.id));
+      if (!acceptResult(request, project.id, saved)) return;
+      const reference = row(saved.record.routeReference);
+      if (typeof saved.record.id === 'string' && typeof saved.record.bindingSHA256 === 'string' && saved.record.projectId === project.id
+        && reference.id === route.id && reference.bindingSHA256 === digest && typeof route.id === 'string' && currentRoute.current === route.id) {
+        setSelectedProcessFlowInput({ projectId: project.id, revision: saved.revision, id: saved.record.id, bindingSHA256: saved.record.bindingSHA256,
+          routeId: route.id, routeBindingSHA256: digest });
+      }
       setMessage(`${saved.created ? 'User-authored process-flow inputs saved' : 'Existing process-flow inputs confirmed'}${saved.contextNotice ? ` ${saved.contextNotice}` : ` in project revision ${saved.revision} (${saved.durability})`}. The saved record contains inputs only; no assessment result or physical output is stored.`);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); }
-    finally { setPending(false); }
+    } catch (failure) { if (ownsAction(request, project.id)) setError(failure instanceof Error ? failure.message : String(failure)); }
+    finally { if (ownsAction(request, project.id)) setPending(false); }
   };
   const assessSavedProcessFlow = async (input: JsonRecord) => {
     const reference = row(input.routeReference), routeId = typeof reference.id === 'string' ? reference.id : '', routeDigest = typeof reference.bindingSHA256 === 'string' ? reference.bindingSHA256 : '';
     if (!routeId || !routeDigest || typeof input.id !== 'string' || input.projectId !== project.id) { setError('This saved input is not bound to the current project and route.'); return; }
+    const action = beginAction();
+    if (action === undefined) return;
     const request = ++processFlowAssessmentRequest.current;
-    setPending(true); setError(''); setMessage(''); setProcessFlowAssessment(undefined);
+    setProcessFlowAssessment(undefined);
     try {
       const assessed = await session.assessMgoProcessFlowInputs(input.id, routeId, routeDigest, project.id, project.revision);
-      if (request === processFlowAssessmentRequest.current && project.id === assessed.projectId && project.revision === assessed.revision) {
-        setSelectedProcessFlowInputId(input.id);
+      if (ownsAction(action, project.id) && request === processFlowAssessmentRequest.current && currentProject.current.id === assessed.projectId
+        && currentProject.current.revision === assessed.revision && currentRoute.current === routeId
+        && assessed.record.id === input.id && typeof input.bindingSHA256 === 'string' && assessed.record.bindingSHA256 === input.bindingSHA256) {
+        setSelectedProcessFlowInput({ projectId: assessed.projectId, revision: assessed.revision, id: input.id, bindingSHA256: input.bindingSHA256,
+          routeId, routeBindingSHA256: routeDigest });
         setProcessFlowAssessment({ inputId: input.id, projectId: assessed.projectId, revision: assessed.revision, routeId,
           routeBindingSHA256: routeDigest, result: assessed.result });
         setMessage('Assessment recomputed from the saved user-authored inputs for this project revision. Model checks are conditional and do not establish an observed MgO yield, grade, or specimen.');
       }
-    } catch (failure) { if (request === processFlowAssessmentRequest.current) setError(failure instanceof Error ? failure.message : String(failure)); }
-    finally { setPending(false); }
+    } catch (failure) { if (ownsAction(action, project.id) && request === processFlowAssessmentRequest.current) setError(failure instanceof Error ? failure.message : String(failure)); }
+    finally { if (ownsAction(action, project.id)) setPending(false); }
   };
   const selectedFlowRoutes = project.mgoProcessRouteReferences.filter(route => route.id === selectedMgoRouteId);
+  const selectedFlowInput = currentFlowSelection(selectedProcessFlowInput, project.id, project.revision, selectedMgoRouteId,
+    project.mgoProcessRouteReferences, project.mgoProcessFlowInputs);
   const currentFlowAssessment = processFlowAssessment && processFlowAssessment.projectId === project.id
     && processFlowAssessment.revision === project.revision && processFlowAssessment.routeId === selectedMgoRouteId
     && selectedFlowRoutes.length === 1 && selectedFlowRoutes[0].bindingSHA256 === processFlowAssessment.routeBindingSHA256
@@ -522,7 +583,7 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
         <p><strong>{mgoCalcinationObservation.source.title}</strong>. {mgoCalcinationObservation.source.attributionNotice} <a href={mgoCalcinationObservation.source.articleURL} target="_blank" rel="noreferrer">Official article page</a> · <a href={mgoCalcinationObservation.source.fullTextURL} target="_blank" rel="noreferrer">§3.4, printed p. 11</a> · <a href={mgoCalcinationObservation.source.licenseURL} target="_blank" rel="noreferrer">CC BY 3.0</a>.</p>
       </aside>
       <label htmlFor="mgo-literature-route-choice">Choose a documented route</label>
-      <select id="mgo-literature-route-choice" value={selectedMgoRouteId} disabled={pending || busy} onChange={event => setSelectedMgoRouteId(event.currentTarget.value)}>
+      <select id="mgo-literature-route-choice" value={selectedMgoRouteId} disabled={pending || busy} onChange={event => { setSelectedMgoRouteId(event.currentTarget.value); setSelectedProcessFlowInput(undefined); }}>
         <option value={mgoRouteReferenceId}>Batch II fraction II · commercial MgO purification</option>
         <option value={mgoDolomiteRouteReferenceId}>Teioualt dolomite · MgO powder synthesis</option>
       </select>
@@ -785,7 +846,7 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
         {project.mgoProcessFlowInputIssues.map((issue, index) => <p className="project-warning" role="alert" key={index}>A saved process-flow input is inactive because its digest, project or route binding did not validate. Original bytes remain unchanged. <code>{String(issue.reason ?? 'Validation issue')}</code></p>)}
         {project.mgoProcessFlowInputs.filter(input => row(input.routeReference).id === selectedMgoRouteId).map((input, index) => {
           const reference = row(input.routeReference), summary = processFlowSummary(input);
-          const selected = input.id === selectedProcessFlowInputId;
+          const selected = input === selectedFlowInput;
           return <details key={`${String(input.id)}-${index}`} data-testid="saved-mgo-process-flow-input">
             <summary>User-authored input model · {String(input.id)} · saved input only</summary>
             <p>Route binding: <code>{String(reference.id)}</code> · {String(reference.bindingSHA256).slice(0, 12)}… . This record does not store a result; reopening never runs the assessor automatically.</p>
@@ -799,7 +860,7 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
             <button type="button" onClick={() => void assessSavedProcessFlow(input)} disabled={pending || busy || input.projectId !== project.id || !summary}>
               Assess saved model for current project revision
             </button>
-            {selected && currentFlowAssessment && <section aria-label="Transient conditional material-flow assessment" data-testid="mgo-process-flow-assessment">
+            {selected && currentFlowAssessment && currentFlowAssessment.inputId === input.id && <section aria-label="Transient conditional material-flow assessment" data-testid="mgo-process-flow-assessment">
               <h5>Transient model assessment · revision {currentFlowAssessment.revision}</h5>
               <p>These checks are recomputed from the saved user inputs. They are not a measured yield, an accepted physical product, a phase/specimen join, or a laboratory validation.</p>
               {flowAssessmentCheckGroups.map(({ label, checks }) => <section key={label} aria-label={label}>
