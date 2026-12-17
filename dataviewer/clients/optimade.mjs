@@ -269,6 +269,7 @@ export function createOptimadeClient(provider) {
         }
       }
       return rows.flatMap((item) => {
+        if (intent.intent === 'identifier' && item.id !== String(intent.recordId ?? intent.numericId)) return [];
         const attr = item.attributes ?? {};
         const formula = attr.chemical_formula_reduced ?? attr.chemical_formula_descriptive;
         if (intent.intent === 'formula' && !sameFormula(formula, intent.formula)) return [];

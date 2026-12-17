@@ -337,3 +337,17 @@ test('NOMAD phase queries do not invoke formula or exact-ID fallback', async () 
   await assert.rejects(client.search('diamond', { fetchImpl: async () => { calls++; return new Response('upstream error', { status: 500 }); } }));
   assert.equal(calls, 1);
 });
+
+test('exact identifier search excludes unrelated and differently cased provider records', async () => {
+  const client = createOptimadeClient(optimadeProviders['optimade-nomad']);
+  const id = 'EntryCaseSensitive000001';
+  let requestedFilter;
+  const results = await client.search('id:' + id, { fetchImpl: async url => {
+    requestedFilter = new URL(url).searchParams.get('filter');
+    return jsonResponse({ data: [id, id.toLowerCase(), 'OtherEntry00000000000001'].map(recordId => ({
+      id: recordId, attributes: { chemical_formula_reduced: 'SiO2', chemical_formula_descriptive: 'SiO2', nsites: 3 }
+    })) });
+  } });
+  assert.equal(requestedFilter, 'id="' + id + '"');
+  assert.deepEqual(results.map(result => result.id), [id]);
+});
