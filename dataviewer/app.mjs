@@ -751,6 +751,8 @@ function updateProvenance(record) {
   const retrieval = text(record.retrievedAt, text(meta.retrievedAt, ''));
   const extra = [meta.sourceFormat ? `Source format: ${String(meta.sourceFormat)}` : '', retrieval ? `Retrieved: ${retrieval}` : '',
     meta.latticeVectors ? `Lattice vectors: ${JSON.stringify(meta.latticeVectors)} ${text(meta.coordinateUnits, 'units not specified')}` : '',
+    Object.hasOwn(meta, 'sourceLatticeVectors') ? `Source lattice vectors (unavailable for cell display): ${JSON.stringify(meta.sourceLatticeVectors)}` : '',
+    meta.sourceLatticeVectorsPresence === 'not-supplied' ? 'Source lattice vectors not supplied' : '',
     record.license ? `Terms: ${String(record.license)}` : ''].filter(Boolean).join(' · ');
   if (extra) { el.docsLine.textContent = `${docs ? `Provider documentation: ${docs} · ` : ''}${extra}`; el.docsLine.hidden = false; }
 }

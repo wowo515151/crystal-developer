@@ -82,10 +82,21 @@ function normalizedOptimadeStructure(provider, item, { retrievalUrl, sourceUrl =
   if (!item?.id || !item?.attributes) throw new Error(`${provider.name}: no structure returned for this ID`);
   const attr = item.attributes;
   const lattice = attr.lattice_vectors;
-  if (!Array.isArray(lattice) || lattice.length !== 3 || lattice.some(row => !Array.isArray(row) || row.length !== 3 || row.some(value => !Number.isFinite(value)))) {
+  const dimensions = standardDimensionTypes(attr.dimension_types) ? attr.dimension_types : null;
+  const completeLattice = Array.isArray(lattice) && lattice.length === 3 && [0, 1, 2].every(axis => {
+    const row = lattice[axis];
+    if (!Array.isArray(row) || row.length !== 3) return false;
+    if ([0, 1, 2].every(i => Number.isFinite(row[i]))) return true;
+    // Unknown dimensions do not establish periodicity or a contradiction.
+    return dimensions?.[axis] !== 1 && [0, 1, 2].every(i => row[i] === null);
+  });
+  if (lattice != null && !completeLattice) {
     throw new Error(`${provider.name}: structure has no valid 3×3 lattice_vectors`);
   }
-  const hasUsableCell = usableLattice(lattice);
+  const finiteLattice = completeLattice && lattice.every(row => row.every(Number.isFinite));
+  const hasUsableCell = finiteLattice && usableLattice(lattice);
+  const cellUnavailable = finiteLattice ? 'the source lattice is singular or too degenerate for a usable cell'
+    : lattice == null ? 'the source lattice is unavailable' : 'the source lattice contains unknown vector coordinates';
   const sites = attr.species_at_sites, species = attr.species;
   const maxSites = native ? nomadFallbackMaxSites : 100_000;
   if (!Array.isArray(sites) || !Array.isArray(species) || (native && sites.length < 1) || sites.length > maxSites) {
@@ -101,7 +112,10 @@ function normalizedOptimadeStructure(provider, item, { retrievalUrl, sourceUrl =
     }
     symbolByName.set(name, symbols[0]);
   }
-  const positions = attr.cartesian_site_positions ?? (hasUsableCell && Array.isArray(attr.fractional_site_positions)
+  const fractional = attr.fractional_site_positions;
+  const validFractional = Array.isArray(fractional) && fractional.length === sites.length
+    && fractional.every(row => Array.isArray(row) && row.length === 3 && [0, 1, 2].every(i => Number.isFinite(row[i])));
+  const positions = attr.cartesian_site_positions ?? (hasUsableCell && validFractional
     ? attr.fractional_site_positions.map(fractional => [0, 1, 2].map(axis => fractional[0] * lattice[0][axis] + fractional[1] * lattice[1][axis] + fractional[2] * lattice[2][axis]))
     : null);
   if (!Array.isArray(positions) || positions.length !== sites.length
@@ -121,19 +135,23 @@ function normalizedOptimadeStructure(provider, item, { retrievalUrl, sourceUrl =
     if (!sameFormula(parseFormula(atomFormula), reducedFormula)) throw new Error(`${provider.name}: atom species do not match the returned reduced formula`);
     if (attr.nsites !== symbols.length) throw new Error(`${provider.name}: nsites does not match the returned atom frame`);
   }
-  const comment = `CrystalDeveloper ${provider.name}; formula=${formula}; ${hasUsableCell ? `lattice=${JSON.stringify(lattice)}` : 'provider-cell-unavailable: source lattice vectors are singular'}`;
+  const comment = `CrystalDeveloper ${provider.name}; formula=${formula}; ${hasUsableCell ? `lattice=${JSON.stringify(lattice)}` : `provider-cell-unavailable: ${cellUnavailable}`}`;
   const data = `${symbols.length}\n${comment}\n${symbols.map((symbol, index) => `${symbol} ${positions[index].map(coordinateText).join(' ')}`).join('\n')}\n`;
   const metadata = { chemicalFormula: formula, spaceGroupITNumber: attr[provider.spaceGroupProperty ?? 'space_group_it_number'] ?? null,
     siteCount: symbols.length, coordinateUnits: 'angstrom', sourceFormat: native ? 'NOMAD Graph metadata.optimade' : 'OPTIMADE JSON', retrievalMode,
     dimensionTypes: standardDimensionTypes(attr.dimension_types) ? [...attr.dimension_types] : null,
     ...sourceDimensionTypesMetadata(attr),
     description: native
-      ? `Structure geometry from NOMAD's public Entries API and an identity-matched Graph query for entry ${nativeEntryId}, upload ${nativeUploadId}. Cartesian positions${hasUsableCell ? ' and lattice vectors' : ''} are in angstroms; ${hasUsableCell ? 'source cell vectors are retained' : 'the source cell is singular and treated as unavailable'}. Entry rights and source are linked below.`
+      ? `Structure geometry from NOMAD's public Entries API and an identity-matched Graph query for entry ${nativeEntryId}, upload ${nativeUploadId}. Cartesian positions${hasUsableCell ? ' and lattice vectors' : ''} are in angstroms; ${hasUsableCell ? 'source cell vectors are retained' : cellUnavailable}. Entry rights and source are linked below.`
       : (hasUsableCell ? 'Normalized XYZ from OPTIMADE JSON; parsed Cartesian numbers are preserved in the text, including coordinates derived from fractional positions. Source lattice vectors and units retained; XYZ is not the original provider JSON.'
-        : 'Cartesian atom coordinates from OPTIMADE JSON; the provider lattice is singular, so periodic cell vectors are unavailable. This XYZ is non-periodic and is not the original provider JSON.'),
+        : `Cartesian atom coordinates from OPTIMADE JSON; ${cellUnavailable}, so periodic cell vectors are unavailable. This XYZ is not the original provider JSON.`),
     retrievedAt: new Date().toISOString() };
   if (hasUsableCell) metadata.latticeVectors = lattice;
-  else { metadata.providerCellStatus = 'unavailable'; metadata.geometryType = 'Cartesian atoms; provider cell unavailable'; }
+  else {
+    metadata.providerCellStatus = 'unavailable'; metadata.geometryType = 'Cartesian atoms; provider cell unavailable';
+    if (Object.hasOwn(attr, 'lattice_vectors')) metadata.sourceLatticeVectors = lattice;
+    else metadata.sourceLatticeVectorsPresence = 'not-supplied';
+  }
   if (native) {
     metadata.chemicalFormulaReduced = reducedFormula;
     metadata.atomCount = symbols.length; metadata.geometryUnits = hasUsableCell ? 'angstrom' : undefined;
