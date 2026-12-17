@@ -206,22 +206,41 @@ function elementSymbol(value) {
   return match[1];
 }
 
-function uniqueSites(sites) {
+function dimensionFlags(value) {
+  if (!Array.isArray(value) || value.length !== 3 || ![0, 1, 2].every(axis => value[axis] === 0 || value[axis] === 1)) {
+    throw new Error('Periodicity must be three explicit lattice-axis flags, each 0 or 1.');
+  }
+  return value;
+}
+
+function wrapAlongDimensions(fractional, dimensions) {
+  if (!finiteVector(fractional, 3)) throw new Error('Fractional coordinates must contain three finite numbers.');
+  const wrapped = wrapFractional(fractional);
+  return fractional.map((value, axis) => dimensions[axis] ? wrapped[axis] : value);
+}
+
+function uniqueSites(sites, dimensions = [1, 1, 1]) {
   const output = [];
   const binsPerAxis = Math.round(1 / POSITION_TOLERANCE);
   const buckets = new Map();
   for (const site of sites) {
     elementSymbol(site.element);
     if (site.occupancy != null && (!Number.isFinite(site.occupancy) || Math.abs(site.occupancy - 1) > 1e-6)) throw new Error('Periodic expansion requires fully occupied source sites.');
-    const fractional = wrapFractional(site.fractional);
-    const bin = fractional.map(value => Math.floor(value * binsPerAxis) % binsPerAxis);
+    const fractional = wrapAlongDimensions(site.fractional, dimensions);
+    // Nonperiodic coordinates cannot be reduced modulo a cell. Keep bin indices
+    // safely integral so neighboring bins remain distinct for untrusted input.
+    if (fractional.some((value, axis) => !dimensions[axis] && Math.abs(value) * binsPerAxis > Number.MAX_SAFE_INTEGER - 2)) {
+      throw new Error('Nonperiodic coordinates exceed the supported safe geometry range.');
+    }
+    const bin = fractional.map((value, axis) => dimensions[axis] ? Math.floor(value * binsPerAxis) % binsPerAxis : Math.floor(value * binsPerAxis));
     let existing = false;
     for (let dx = -1; dx <= 1 && !existing; dx++) for (let dy = -1; dy <= 1 && !existing; dy++) for (let dz = -1; dz <= 1 && !existing; dz++) {
-      const key = `${site.element}:${[(bin[0] + dx + binsPerAxis) % binsPerAxis, (bin[1] + dy + binsPerAxis) % binsPerAxis, (bin[2] + dz + binsPerAxis) % binsPerAxis].join(',')}`;
+      const neighbor = [dx, dy, dz].map((offset, axis) => dimensions[axis] ? (bin[axis] + offset + binsPerAxis) % binsPerAxis : bin[axis] + offset);
+      const key = `${site.element}:${neighbor.join(',')}`;
       const candidates = buckets.get(key) || [];
       existing = candidates.some(other => fractional.every((value, axis) => {
         const delta = Math.abs(value - other.fractional[axis]);
-        return Math.min(delta, 1 - delta) <= POSITION_TOLERANCE;
+        return (dimensions[axis] ? Math.min(delta, 1 - delta) : delta) <= POSITION_TOLERANCE;
       }));
     }
     if (!existing) {
@@ -276,7 +295,7 @@ export function parseCIF(source) {
   return { cell, sites, sourceSiteCount: sites.length, asymmetricSiteCount: asymmetric.length, warnings: symmetryValues.length ? [] : ['No explicit CIF symmetry operations were supplied; only listed atom_site coordinates were used.'] };
 }
 
-export function parseXYZ(source, { latticeVectors } = {}) {
+export function parseXYZ(source, { latticeVectors, dimensionTypes } = {}) {
   if (typeof source !== 'string') throw new Error('XYZ input must be text.');
   if (new TextEncoder().encode(source).byteLength > MAX_INPUT_BYTES) throw new Error(`XYZ input exceeds the ${MAX_INPUT_BYTES} byte limit.`);
   if (!latticeVectors) throw new Error('XYZ has no crystallographic cell; provide explicit angstrom latticeVectors before treating it as periodic.');
@@ -292,8 +311,10 @@ export function parseXYZ(source, { latticeVectors } = {}) {
     const cartesian = fields.slice(1, 4).map(value => numericToken(value, 'XYZ coordinate'));
     rawSites.push({ element: elementSymbol(fields[0]), fractional: cartesianToFractional(cell, cartesian), occupancy: 1 });
   }
-  const sites = uniqueSites(rawSites);
-  return { cell, sites, sourceSiteCount: sites.length, asymmetricSiteCount: sites.length, warnings: [] };
+  const dimensions = dimensionTypes === undefined ? [1, 1, 1] : dimensionFlags(dimensionTypes);
+  const sites = uniqueSites(rawSites, dimensions);
+  return { cell, sites, sourceSiteCount: sites.length, asymmetricSiteCount: sites.length, warnings: [],
+    ...(dimensionTypes === undefined ? {} : { dimensionTypes: [...dimensions] }) };
 }
 
 function repeatAxis(value, axis) {
@@ -303,23 +324,24 @@ function repeatAxis(value, axis) {
 
 export function expandPeriodicStructure(structure, { nx = 1, ny = 1, nz = 1 } = {}) {
   const repeat = [repeatAxis(nx, 'nx'), repeatAxis(ny, 'ny'), repeatAxis(nz, 'nz')];
+  const dimensions = structure?.dimensionTypes === undefined ? [1, 1, 1] : dimensionFlags(structure.dimensionTypes);
+  if (repeat.some((count, axis) => count > 1 && !dimensions[axis])) throw new Error('Only declared periodic lattice axes may be repeated.');
   const baseCell = validateCell(structure?.cell?.vectors || structure?.cell);
   if (!Array.isArray(structure?.sites) || !structure.sites.length || structure.sites.length > MAX_SITES) throw new Error('A nonempty, bounded periodic site list is required.');
-  const sourceSites = uniqueSites(structure.sites);
+  const sourceSites = uniqueSites(structure.sites, dimensions);
   const total = sourceSites.length * repeat.reduce((product, value) => product * value, 1);
   if (total > MAX_SITES) throw new Error(`The requested supercell has ${total} atoms, exceeding the ${MAX_SITES} atom limit.`);
   const vectors = baseCell.vectors.map((vector, axis) => vector.map(value => value * repeat[axis]));
   const cell = validateCell(vectors);
   const sites = [];
-  const seen = new Set();
+  // Source sites have already been deduplicated in the source cell.
+  // Distinct translations must not be merged in the larger cell's coordinates.
   for (let i = 0; i < repeat[0]; i++) for (let j = 0; j < repeat[1]; j++) for (let k = 0; k < repeat[2]; k++) for (const site of sourceSites) {
-    const fractional = wrapFractional(site.fractional).map((value, axis) => (value + [i, j, k][axis]) / repeat[axis]);
-    const key = `${site.element}:${fractional.map(value => Math.round(value / POSITION_TOLERANCE)).join(',')}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
+    const fractional = wrapAlongDimensions(site.fractional, dimensions).map((value, axis) => (value + [i, j, k][axis]) / repeat[axis]);
     sites.push({ element: site.element, fractional, cartesian: fractionalToCartesian(cell, fractional), occupancy: 1 });
   }
-  return { sourceCell: baseCell, cell, sites, sourceSiteCount: sourceSites.length, renderedAtomCount: sites.length, repeat };
+  return { sourceCell: baseCell, cell, sites, sourceSiteCount: sourceSites.length, renderedAtomCount: sites.length, repeat,
+    ...(structure?.dimensionTypes === undefined ? {} : { dimensionTypes: [...dimensions] }) };
 }
 
 export function toXYZ(expanded, { comment = 'Periodic supercell generated from validated lattice geometry.' } = {}) {
@@ -327,7 +349,8 @@ export function toXYZ(expanded, { comment = 'Periodic supercell generated from v
   const lines = [String(expanded.sites.length), String(comment).replace(/[\r\n]+/gu, ' ')];
   for (const site of expanded.sites) {
     if (!Array.isArray(site.cartesian) || site.cartesian.some(value => !Number.isFinite(value))) throw new Error('XYZ output needs finite Cartesian coordinates for every site.');
-    lines.push(`${elementSymbol(site.element)} ${site.cartesian.map(value => value.toFixed(8)).join(' ')}`);
+    const partial = Array.isArray(expanded.dimensionTypes) && expanded.dimensionTypes.some(flag => !flag);
+    lines.push(`${elementSymbol(site.element)} ${site.cartesian.map(value => partial ? String(value) : value.toFixed(8)).join(' ')}`);
   }
   return `${lines.join('\n')}\n`;
 }

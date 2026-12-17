@@ -6,6 +6,7 @@ import { decodeVolumeFile, singleFieldCube, VOLUME_LIMITS } from './orbitals/vol
 import { atomVolumeBounds, fitVolumeCameraView, fullGridVolumeBounds, mergeVolumeBounds, visibleVolumeBounds, volumeBoundsRadius } from './orbitals/volume-fit.mjs';
 import { formatSourceFailures, formatSourceFailure, searchableSources, sourceQueryHint } from './source-status.mjs';
 import { parseCIF, parseXYZ, expandPeriodicStructure, toXYZ, validateCell } from './crystal/lattice.mjs';
+import { inspectOptimadeGeometry } from './crystal/record-geometry.mjs';
 import { drawBandPlot, drawDosPlot, drawMolecularLevelPlot, molecularLevelRows, molecularLevelWindow } from './electronic/plot.mjs';
 import { inheritBoundSearchFormula, recordFormula } from './metadata.mjs';
 const $ = (id) => document.getElementById(id);
@@ -402,7 +403,8 @@ function periodicStructureInfo(record) {
   const meta = metadataOf(record), format = String(record?.format || '').toLowerCase();
   let result = null;
   try {
-    if (format === 'xyz' && Array.isArray(meta.latticeVectors) && /angstrom/i.test(String(meta.coordinateUnits || meta.geometryUnits || ''))) {
+    result = inspectOptimadeGeometry(record);
+    if (!result && format === 'xyz' && Array.isArray(meta.latticeVectors) && /angstrom/i.test(String(meta.coordinateUnits || meta.geometryUnits || ''))) {
       const structure = parseXYZ(record.data, { latticeVectors: meta.latticeVectors });
       result = { structure, count: structure.sites.length, warnings: structure.warnings || [], kind: 'XYZ lattice' };
     }
@@ -739,7 +741,7 @@ function updateProvenance(record) {
   el.exportOriginalButton.disabled = false;
   const baseCaption = local
     ? 'The local water example is for interaction testing only. Coordinates are illustrative, in angstroms, and are not a measured structure.'
-    : `Structure text from ${displaySource(record)}. ${text(meta.geometryType, meta.latticeVectors ? 'periodic crystal structure' : 'geometry type not specified')}${meta.geometryUnits || meta.coordinateUnits ? ` · ${meta.geometryUnits || meta.coordinateUnits}` : ''}. Renderer bonds and atom appearance are a visual aid; bond inference and display styling are not evidence.${meta.geometryDimension === 2 ? ' This is a source 2D depiction, not physical 3D geometry or a periodic crystal.' : ''}`;
+    : `Structure text from ${displaySource(record)}. ${text(meta.geometryType, periodicInfo?.kind === 'OPTIMADE XYZ' ? 'source Cartesian geometry; periodicity as declared' : meta.latticeVectors ? 'periodic crystal structure' : 'geometry type not specified')}${meta.geometryUnits || meta.coordinateUnits ? ` · ${meta.geometryUnits || meta.coordinateUnits}` : ''}. Renderer bonds and atom appearance are a visual aid; bond inference and display styling are not evidence.${meta.geometryDimension === 2 ? ' This is a source 2D depiction, not physical 3D geometry or a periodic crystal.' : ''}`;
   const periodicNote = periodicInfo?.error ? ` Periodic parsing unavailable; displaying the original structure. ${periodicInfo.error}` : periodicInfo?.warnings?.length ? ` Periodic note: ${periodicInfo.warnings.join(' ')}` : '';
   el.caption.textContent = `${baseCaption}${periodicNote}${meta.viewerWarning ? ` ${meta.viewerWarning}` : ''}`;
   recordCaption = el.caption.textContent;
