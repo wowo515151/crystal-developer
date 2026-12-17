@@ -60,7 +60,7 @@ function json(value: unknown): string { try { inspectJson(value, { maxBytes: lim
 function clone<T>(value: T): T { return JSON.parse(json(value)) as T; }
 function freeze<T>(value: T): T { if (value && typeof value === 'object') { for (const child of Object.values(value)) freeze(child); Object.freeze(value); } return value; }
 function object(value: unknown): value is JsonRecord { return Boolean(value && typeof value === 'object' && !Array.isArray(value)); }
-function check(services: ProjectServices, schema: string, value: unknown): void { if (!services.contracts['validate' + schema]?.(value)) fail('VALIDATION_FAILED', schema + ' failed its generated contract'); }
+function check(services: ProjectServices, schema: string, value: unknown): void { if (!services.contracts['validate' + schema]?.(value)) fail('VALIDATION_FAILED', schema + ' failed its project contract'); }
 function packs(value: unknown): asserts value is PinnedPack[] {
   if (!Array.isArray(value) || value.length > 16) fail('RESOURCE_LIMIT', 'At most 16 immutable packs may be selected');
   const ids = new Set<string>();
