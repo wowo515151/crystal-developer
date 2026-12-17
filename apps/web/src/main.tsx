@@ -4,6 +4,7 @@ import { createWorkbenchSession, type WorkbenchSession, type WorkbenchSnapshot }
 import type { InlineTable, Structure } from '../../../packages/contracts/generated/dtos.js';
 import { tutorialStudy } from './tutorial.ts';
 import { r1TutorialStudy } from './r1-tutorial.ts';
+import { r1SensitivityStudy } from './r1-sensitivity-study.ts';
 import { nativeR1Options, profileURL } from './ui-profile.ts';
 import type { LinkedSelection, ReadScientificPage } from './scientific-views.tsx';
 import { CrystalView } from './crystal-view.tsx';
@@ -270,6 +271,7 @@ function Workbench({ session, r1Available }: { session: WorkbenchSession; r1Avai
         <div className="editor-shell"><div ref={editor} className="editor-mount" data-testid="study-editor" hidden={plain}/>{(plain || !editorPresent) && <div className="editor-fallback"><label htmlFor="source-fallback">{snapshot.busy ? 'Run source is fixed; edits become the next revision.' : plain ? 'Plain editor · research.ts' : 'Preparing editor · source remains editable'}</label><textarea id="source-fallback" aria-label="Study source, plain editor" spellCheck={false} autoCapitalize="off" autoCorrect="off" value={snapshot.source} onChange={event => { const nextSource = event.currentTarget.value; act(() => session.setSource(nextSource)); }}/></div>}</div>
         <div className="source-tools">
           <button onClick={() => { act(() => replaceSource(r1 ? r1TutorialStudy : tutorialStudy)); }}>Load tutorial</button>
+          {r1 && <button onClick={() => { act(() => replaceSource(r1SensitivityStudy)); }}>Load synthetic sensitivity example</button>}
           <button onClick={() => fileInput.current?.click()}>Import .ts</button>
           <button onClick={() => act(copySource)}>Copy source</button>
           <button onClick={() => act(paste)}>Paste source</button>
