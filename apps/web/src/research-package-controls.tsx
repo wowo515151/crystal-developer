@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import type { ArtifactSummary, ImportResearchPackageResult } from '../../../packages/contracts/generated/dtos.js';
 import type { InPageAutomation } from '../../headless/src/automation.ts';
 import type { WorkbenchSnapshot } from '../../headless/src/workbench-session.ts';
@@ -56,37 +56,45 @@ export default function ResearchPackageControls({ api, snapshot }: { api?: InPag
   const activeProjectId = snapshot.project?.id;
   const activeProjectIdRef = useRef(activeProjectId);
   activeProjectIdRef.current = activeProjectId;
-  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  useEffect(() => { setImportResult(undefined); setImportDetails(undefined); setExportManifest(undefined); }, [activeProjectId]);
+  const displayGeneration = useRef(0);
+  useLayoutEffect(() => {
+    alive.current = true;
+    displayGeneration.current++;
+    setImportResult(undefined); setImportDetails(undefined); setExportManifest(undefined);
+    setMessage(''); setOriginalZipWarning(false); setZipStatus(undefined);
+    return () => { alive.current = false; displayGeneration.current++; };
+  }, [api, activeProjectId]);
   if (!snapshot.project) return null;
 
-  const operate = async (work: () => Promise<void>) => {
+  const operate = async (work: (isCurrent: () => boolean) => Promise<void>) => {
     if (!api || pendingRef.current) return;
     pendingRef.current = true;
-    if (alive.current) { setPending(true); setMessage(''); }
-    try { await work(); }
+    const generation = displayGeneration.current;
+    const isCurrent = () => alive.current && displayGeneration.current === generation && activeProjectIdRef.current === activeProjectId;
+    if (isCurrent()) { setPending(true); setMessage(''); }
+    try { await work(isCurrent); }
     catch (error) {
       const code = safeErrorCode(error);
-      if (alive.current) setMessage(code ? `Package operation failed (${code}). Review storage status before retrying.` : 'Package operation failed. Review storage status before retrying.');
+      if (isCurrent()) setMessage(code ? `Package operation failed (${code}). Review storage status before retrying.` : 'Package operation failed. Review storage status before retrying.');
     } finally {
       pendingRef.current = false;
       if (alive.current) setPending(false);
     }
   };
 
-  const exportPackage = (format: 'json' | 'zip') => operate(async () => {
+  const exportPackage = (format: 'json' | 'zip') => operate(async isCurrent => {
     if (!api) return;
     setExportManifest(undefined); setImportResult(undefined); setImportDetails(undefined);
     const summary: ArtifactSummary = await api.exportResearchPackage();
-    if (!alive.current) return;
+    if (!isCurrent()) return;
     if (summary.kind !== 'project' || summary.name !== 'research-package.json' || summary.status !== 'complete' || summary.bytes > maxBytes) {
       throw new Error('INVALID_EXPORT_SUMMARY');
     }
     let text = '', offset = 0, total: number | undefined;
     for (;;) {
-      if (!alive.current) return;
+      if (!isCurrent()) return;
       const page = await api.readArtifact({ runId: summary.runId, artifactId: summary.id, offset, limit: 1000 });
-      if (!alive.current) return;
+      if (!isCurrent()) return;
       const row = page.rows[0];
       if (total === undefined) total = page.total;
       if (page.offset !== offset || page.total !== total || !isRecord(row) || row.format !== 'json-text' || row.encoding !== 'utf-16' ||
@@ -101,24 +109,23 @@ export default function ResearchPackageControls({ api, snapshot }: { api?: InPag
     }
     const bytes = new TextEncoder().encode(text);
     if (bytes.length !== summary.bytes) throw new Error('EXPORT_SIZE_MISMATCH');
-    if (!alive.current) return;
+    if (!isCurrent()) return;
     const checked = await validateResearchPackageJSON(text, sha256);
     if (checked.manifest.format !== 'crystal-research-package' || checked.manifest.packageVersion !== 1) throw new Error('INVALID_PACKAGE_FORMAT');
-    if (!alive.current) return;
+    if (!isCurrent()) return;
     setExportManifest(checked.manifest);
     const output = format === 'zip' ? await encodeResearchPackageZip(checked.manifest, sha256) : bytes;
-    if (!alive.current) return;
+    if (!isCurrent()) return;
     const url = URL.createObjectURL(new Blob([output.slice().buffer as ArrayBuffer], { type: format === 'zip' ? 'application/zip' : 'application/json;charset=utf-8' }));
     const anchor = document.createElement('a'); anchor.href = url; anchor.download = format === 'zip' ? 'research-package.crystal.zip' : 'research-package.json'; anchor.click();
     requestAnimationFrame(() => URL.revokeObjectURL(url));
-    if (alive.current) setMessage(format === 'json'
+    if (isCurrent()) setMessage(format === 'json'
       ? 'Research package downloaded. It is incomplete; review the missing dependencies and limitations below.'
       : 'Research package ZIP downloaded. It is incomplete; review the missing dependencies and limitations below.');
   });
 
-  const importPackage = () => operate(async () => {
+  const importPackage = () => operate(async isCurrent => {
     if (!api || !selectedFile) throw new Error('FILE_REQUIRED');
-    const isCurrent = () => alive.current && activeProjectIdRef.current === activeProjectId;
     setImportResult(undefined); setImportDetails(undefined); setExportManifest(undefined);
     const maxZipBytes = 4 * 1024 * 1024;
     if (selectedFile.size < 1 || selectedFile.size > maxZipBytes) throw new Error('RESOURCE_LIMIT');
@@ -198,10 +205,9 @@ export default function ResearchPackageControls({ api, snapshot }: { api?: InPag
     setMessage(`${looksLikeZip ? 'Research package ZIP' : 'Research package'} imported inertly as a separate project. The current project is unchanged; imported source was not executed.${looksLikeZip && !originalZipRetained ? ' Exact original ZIP preservation is unavailable; keep the source file.' : ''}`);
   });
 
-  const downloadImportedArchive = (format: 'json' | 'zip') => operate(async () => {
+  const downloadImportedArchive = (format: 'json' | 'zip') => operate(async isCurrent => {
     if (!api || !activeProjectId || !api.readImportArchive) throw new Error('UNAVAILABLE');
     setImportResult(undefined); setImportDetails(undefined); setExportManifest(undefined);
-    const isCurrent = () => alive.current && activeProjectIdRef.current === activeProjectId;
     try {
       const text = await readVerifiedImportArchive(api.readImportArchive, activeProjectId,
         () => isCurrent() ? activeProjectIdRef.current : undefined, sha256);
@@ -230,7 +236,7 @@ export default function ResearchPackageControls({ api, snapshot }: { api?: InPag
       const anchor = document.createElement('a'); anchor.href = url;
       anchor.download = format === 'zip' ? 'research-package-original.crystal.zip' : 'research-package-retained.json';
       anchor.click(); requestAnimationFrame(() => URL.revokeObjectURL(url));
-      if (alive.current) setMessage(format === 'zip'
+      if (isCurrent()) setMessage(format === 'zip'
         ? 'Original imported ZIP downloaded byte-for-byte as inert user data.'
         : 'Verified retained package JSON downloaded as inert user data.');
     } catch (error) {
@@ -267,7 +273,7 @@ export default function ResearchPackageControls({ api, snapshot }: { api?: InPag
     {importResult && <div className="project-warning" data-testid="research-package-import-summary">
       <strong>Separate project created: {importResult.projectId}</strong>
       <p>Imported: {String(importResult.imported)} · Executed: {String(importResult.executed)} · Current project unchanged: {String(importResult.activeProjectUnchanged)} · Replay performed: {String(importResult.replayPerformed)} · Scientific qualification: {importResult.scientificQualification}</p>
-      <p>Missing dependency count: {importResult.missingDependencyCount}. Replay blockers: {importResult.replayBlockers.length ? importResult.replayBlockers.join(', ') : 'none reported'}.</p>
+      <p>Missing dependency count: {importResult.missingDependencyCount}. Replay readiness: {importResult.replayBlockers.length ? 'blocked' : 'no blockers reported'}. Replay blockers: {importResult.replayBlockers.length ? importResult.replayBlockers.join(', ') : 'none reported'}.</p>
       {importDetails?.projectId === importResult.projectId && importDetails.transferSHA256 === importResult.transferSHA256
         ? importDetails.dependencies.length > 0 && <ul aria-label="Imported package missing dependencies">{importDetails.dependencies.map(item =>
           <li key={JSON.stringify([item.kind, item.id, item.version])}>{item.kind}: {item.id}@{item.version} · {item.availability}
