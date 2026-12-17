@@ -129,5 +129,6 @@ export function createOwnedProjectContracts(): ProjectContracts {
 }
 /** A narrow store factory. Projects requiring other contracts remain unsupported. */
 export function createOwnedProjectStore(backend: ProjectBackend, services: Pick<ProjectServices, 'hash' | 'timestamp'>): ProjectStore {
-  return new ProjectStore(backend, { ...services, contracts: createOwnedProjectContracts() });
+  // The session also checks run identifiers before capturing a project revision.
+  return new ProjectStore(backend, { ...services, contracts: Object.freeze({ ...createOwnedProjectContracts(), validateIdentifier: id }) });
 }

@@ -1,14 +1,14 @@
 import type { ArtifactSummary, InputSnapshot, SourceSnapshot, JsonRecord, Structure } from '../../../packages/contracts/generated/dtos.js';
 import { inspectJson } from '../../../packages/contracts/src/json.ts';
 import { canonicalJson, type ArtifactMetadata } from '../../../packages/artifacts/src/store.ts';
-import { ProjectStore, MemoryProjectBackend, type ProjectBackend, type ProjectState, type ProjectDocument } from '../../../packages/projects/src/store.ts';
+import { MemoryProjectBackend, type ProjectBackend, type ProjectState, type ProjectDocument } from '../../../packages/projects/src/store.ts';
 import { DexieProjectBackend } from '../../../packages/projects/src/dexie.ts';
 import type { ControlledRunResult } from '../../../packages/runner/src/run-controller.ts';
 import { WorkbenchProjectSession } from './project-session.ts';
 import { createBrowserR1Environment, type BrowserR1Environment } from './r1-bootstrap.ts';
 import { createProjectRunManifest, type WorkbenchBuildIdentity } from './project-manifest.ts';
 import { createR1NativeRun, type R1NativeOptions, type R1NativeRun } from './r1-native.ts';
-import * as validators from '../../../packages/contracts/generated/validators.mjs';
+import { createOwnedProjectStore } from '../../../packages/projects/src/owned-project-contracts.ts';
 import { limits as automationLimits } from './automation-profile.mjs';
 import { assertProjectImportCompatible } from './project-import-compat.ts';
 import { bindSharedMaterialStudy, findReusableSharedMaterialStudy, resolveSharedMaterialStudyStructure, sealSharedMaterialStudy, verifySharedMaterialStudyRecord, type SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
@@ -531,7 +531,7 @@ export async function createR1Workbench(options: R1WorkbenchOptions, signal: Abo
     try { const persistent = new DexieProjectBackend(); backend = persistent; await persistent.get(selected.id); }
     catch (error) { await backend?.close?.(); if (selected.action === 'open') throw error; backend = new MemoryProjectBackend(); warnings.push('Project storage is unavailable; this project is explicitly unsaved and must be exported.'); }
     if (!backend) throw new Error('Project backend did not initialize');
-    const hash = environment.services.hashText, store = new ProjectStore(backend, { hash, timestamp: () => new Date().toISOString(), contracts: validators });
+    const hash = environment.services.hashText, store = createOwnedProjectStore(backend, { hash, timestamp: () => new Date().toISOString() });
     let state: ProjectState;
     if (selected.action === 'open') state = await store.open(selected.id);
     else if (selected.action === 'import') {
