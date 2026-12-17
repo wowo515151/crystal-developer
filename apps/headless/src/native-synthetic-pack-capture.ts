@@ -1,7 +1,7 @@
 import { fetchPackResource, canonicalPackJson, PackError, packBounds, validatePackManifest, type PackPointer, type PackResponse } from '../../../packages/data/src/pack.ts';
 import { isReviewedSyntheticPack, isReviewedSyntheticPackPin, verifyNativeSyntheticPackBundle,
   type NativeSyntheticPackBundle } from '../../../packages/projects/src/research-native-synthetic-pack.ts';
-import { researchPackageLimits, type ResearchPackageHash } from '../../../packages/projects/src/research-package.ts';
+import { researchPackageLimits, validateResearchPackageJSON, type ResearchPackageHash } from '../../../packages/projects/src/research-package.ts';
 import type { PinnedPack } from '../../../packages/projects/src/store.ts';
 
 export type SyntheticPackCapture =
@@ -20,7 +20,7 @@ function invalid(): never { throw new PackError('DATA_CORRUPT', 'Synthetic pack 
  */
 export async function captureReviewedSyntheticPack(pointer: PackPointer | undefined, baseURL: string,
   allowLoopbackTestOrigin: boolean, packs: readonly PinnedPack[], hashText: ResearchPackageHash,
-  signal?: AbortSignal, read: ResourceReader = fetchPackResource): Promise<SyntheticPackCapture> {
+  signal?: AbortSignal, read: ResourceReader = fetchPackResource, readArchive?: () => Promise<string>): Promise<SyntheticPackCapture> {
   cancelled(signal);
   const matches = packs.filter(isReviewedSyntheticPack);
   if (!matches.length) return { status: 'not-requested' };
@@ -38,7 +38,28 @@ export async function captureReviewedSyntheticPack(pointer: PackPointer | undefi
   const bounded = <T>(work: Promise<T>): Promise<T> => Promise.race([work, stopped]);
   try {
     const expected = matches[0];
-    if (matches.length !== 1 || !isReviewedSyntheticPackPin(expected) || !pointer
+    if (matches.length !== 1 || !isReviewedSyntheticPackPin(expected)) invalid();
+    if (readArchive) {
+      try {
+        const text = await bounded(readArchive());
+        cancelled(signal);
+        const { manifest } = await bounded(validateResearchPackageJSON(text, hashText));
+        const dependencies = manifest.dependencies.filter(item => item.kind === 'data' && item.id === expected.id
+          && item.version === expected.version && item.availability === 'included');
+        const entry = dependencies.length === 1 && manifest.entries.find(item => item.id === dependencies[0].entryId
+          && item.kind === 'dependency' && item.dependencyKind === 'data' && item.availability === 'included');
+        if (entry) {
+          const bundle = await bounded(verifyNativeSyntheticPackBundle(entry.data, expected, hashText));
+          cancelled(signal);
+          return { status: 'included', bundle };
+        }
+      } catch {
+        cancelled(signal);
+        if (controller.signal.aborted) invalid();
+        // An absent or invalid archive grants no payload authority. Try the existing approved pointer.
+      }
+    }
+    if (!pointer
       || pointer.id !== expected.id || pointer.version !== expected.version
       || pointer.manifestSHA256 !== expected.manifestSHA256 || pointer.manifestPath !== 'manifest.json') invalid();
     const site = new URL(baseURL);

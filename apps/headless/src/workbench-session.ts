@@ -718,7 +718,10 @@ export class WorkbenchSession {
       if (this.#disposed) throw new AutomationFault('CANCELLED', 'Session is disposed.');
       await this.saveProject();
       const signal = this.#editorAbort.signal;
-      const synthetic = await r1.environment.captureSyntheticPack(r1.project.document.packs, signal);
+      const project = r1.state.project, archive = this.#archive;
+      const readArchive = archive ? () => archive.readVerifiedText({ activeProjectId: project.id,
+        revisionHashes: project.revisions.map(row => row.hash) }) : undefined;
+      const synthetic = await r1.environment.captureSyntheticPack(r1.project.document.packs, signal, readArchive);
       if (this.#disposed || this.#r1 !== r1 || signal.aborted) throw new AutomationFault('CANCELLED', 'Session is disposed or changed.');
       const captureBudget = { artifactBytes: 0, eventBytes: 0 };
       const packaged = await createProjectResearchPackage(r1.project.store, r1.state.project.id, {

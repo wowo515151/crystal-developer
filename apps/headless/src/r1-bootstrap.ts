@@ -29,7 +29,7 @@ const hashText = (text: string) => hashBytes(new TextEncoder().encode(text));
 export interface BrowserR1Environment {
   readonly services: R1NativeServices; readonly input: InputSnapshot; readonly packs: PinnedPack[];
   readonly replayIdentityInventory: ReplayIdentityInventory;
-  captureSyntheticPack(packs: readonly PinnedPack[], signal?: AbortSignal): Promise<SyntheticPackCapture>;
+  captureSyntheticPack(packs: readonly PinnedPack[], signal?: AbortSignal, readArchive?: () => Promise<string>): Promise<SyntheticPackCapture>;
   readonly warnings: readonly string[]; clearCatalogueCache(): Promise<void>; close(): void;
 }
 /** Called by native UI/session setup. Guest code never receives the environment or URLs. */
@@ -82,8 +82,8 @@ export async function createBrowserR1Environment(baseURL: string, signal: AbortS
     const services: R1NativeServices = Object.freeze({ catalogues, contracts, createRational, createMoney,
       createEconomics, now, yieldControl, hashText });
     return { services, input, packs, replayIdentityInventory, warnings: Object.freeze(warnings),
-      captureSyntheticPack: (pins, captureSignal) => captureReviewedSyntheticPack(
-        approved['tutorial-solid-state@1'], site.href, loopback, pins, hashText, captureSignal),
+      captureSyntheticPack: (pins, captureSignal, readArchive) => captureReviewedSyntheticPack(
+        approved['tutorial-solid-state@1'], site.href, loopback, pins, hashText, captureSignal, undefined, readArchive),
       async clearCatalogueCache() { if (cache) await cache.clear(); }, close() { cache?.close(); } };
   } catch (error) { cache?.close(); throw error; }
 }

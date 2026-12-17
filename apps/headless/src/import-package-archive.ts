@@ -227,14 +227,9 @@ export class ResearchPackageArchive {
       packageId: checked.manifest.packageId, sha256: digest, bytes: captured.bytes, text: captured.text });
     return this.#backend.putIfAbsent(record);
   }
-  async readChunk(request: ReadImportedPackageChunkRequest): Promise<ReadImportedPackageChunkResult> {
+  async #readVerifiedRecord(projectId: unknown, revisionHashes: unknown): Promise<ArchivedResearchPackage> {
     if (this.#closed) fail('DEPENDENCY_UNAVAILABLE');
-    const data = exactSnapshot(request, ['activeProjectId', 'revisionHashes', 'offsetUTF16', 'limitUTF16'], ['expectedSHA256']);
-    const projectId = data.activeProjectId, revisionHashes = data.revisionHashes, offset = data.offsetUTF16, limit = data.limitUTF16;
-    if (typeof projectId !== 'string' || !idPattern.test(projectId) || !Array.isArray(revisionHashes) || revisionHashes.length > 100
-      || !Number.isSafeInteger(offset) || (offset as number) < 0 || (offset as number) > MAX_PACKAGE_BYTES
-      || !Number.isSafeInteger(limit) || (limit as number) < 1 || (limit as number) > MAX_CHUNK_UTF16
-      || data.expectedSHA256 !== undefined && (typeof data.expectedSHA256 !== 'string' || !hashPattern.test(data.expectedSHA256))) fail('VALIDATION_FAILED');
+    if (typeof projectId !== 'string' || !idPattern.test(projectId) || !Array.isArray(revisionHashes) || revisionHashes.length > 100) fail('VALIDATION_FAILED');
     if (Object.getPrototypeOf(revisionHashes) !== Array.prototype) fail('VALIDATION_FAILED');
     const ownKeys = Reflect.ownKeys(revisionHashes);
     if (ownKeys.length !== revisionHashes.length + 1 || ownKeys.some(key => key !== 'length' && (typeof key !== 'string' || !/^(0|[1-9][0-9]*)$/.test(key) || Number(key) >= revisionHashes.length))) fail('VALIDATION_FAILED');
@@ -256,6 +251,22 @@ export class ResearchPackageArchive {
     try { checked = await validateResearchPackageJSON(record.text, this.#hashText); }
     catch { fail('INTEGRITY_MISMATCH'); }
     if (checked.manifest.packageId !== record.packageId) fail('INTEGRITY_MISMATCH');
+    return record;
+  }
+  /** Native export may reuse verified inert bytes only for the owning project history. */
+  async readVerifiedText(request: Pick<ReadImportedPackageChunkRequest, 'activeProjectId' | 'revisionHashes'>): Promise<string> {
+    const data = exactSnapshot(request, ['activeProjectId', 'revisionHashes']);
+    return (await this.#readVerifiedRecord(data.activeProjectId, data.revisionHashes)).text;
+  }
+  async readChunk(request: ReadImportedPackageChunkRequest): Promise<ReadImportedPackageChunkResult> {
+    if (this.#closed) fail('DEPENDENCY_UNAVAILABLE');
+    const data = exactSnapshot(request, ['activeProjectId', 'revisionHashes', 'offsetUTF16', 'limitUTF16'], ['expectedSHA256']);
+    const offset = data.offsetUTF16, limit = data.limitUTF16;
+    if (!Number.isSafeInteger(offset) || (offset as number) < 0 || (offset as number) > MAX_PACKAGE_BYTES
+      || !Number.isSafeInteger(limit) || (limit as number) < 1 || (limit as number) > MAX_CHUNK_UTF16
+      || data.expectedSHA256 !== undefined && (typeof data.expectedSHA256 !== 'string' || !hashPattern.test(data.expectedSHA256))) fail('VALIDATION_FAILED');
+    const record = await this.#readVerifiedRecord(data.activeProjectId, data.revisionHashes);
+    const projectId = record.projectId;
     if (data.expectedSHA256 !== undefined && data.expectedSHA256 !== record.sha256) fail('REVISION_CONFLICT');
     if ((offset as number) > record.text.length) fail('VALIDATION_FAILED');
     const endCandidate = Math.min(record.text.length, (offset as number) + (limit as number));
