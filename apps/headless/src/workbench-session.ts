@@ -135,7 +135,7 @@ export class WorkbenchSession {
         const state = restored.state;
         let archiveWarning: string | undefined;
         const latest = state.project.revisions.at(-1), revisionHash = latest?.hash;
-        if (this.#disposed || !this.#archive || state.project.id !== newProjectId || state.durability !== 'indexeddb'
+        if (!this.#archive || state.project.id !== newProjectId || state.durability !== 'indexeddb'
           || state.unsaved || typeof revisionHash !== 'string') {
           archiveWarning = archiveFailureWarning;
         } else {
