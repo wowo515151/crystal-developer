@@ -241,6 +241,16 @@ export function createOptimadeClient(provider) {
     while (nativeRecords.size > nomadFallbackCacheLimit) nativeRecords.delete(nativeRecords.keys().next().value);
   };
   return {
+    async searchPublicNomadFormula(input, { signal, fetchImpl } = {}) {
+      const formula = parseFormula(input);
+      if (provider.id !== 'optimade-nomad' || !provider.entriesBase || !formula) {
+        throw new TypeError('Public NOMAD formula search requires a valid chemical formula.');
+      }
+      if (signal?.aborted) throw signal.reason ?? new DOMException('The search was cancelled.', 'AbortError');
+      const hits = await searchNomadPublicEntries(provider, { intent: 'formula', formula }, { signal, fetchImpl });
+      if (signal?.aborted) throw signal.reason ?? new DOMException('The search was cancelled.', 'AbortError');
+      return hits.map(hit => nativeNomadSearchResult(provider, hit));
+    },
     async loadSelectedNomadEntry(id, expectedFormula, { signal, fetchImpl } = {}) {
       if (provider.id !== 'optimade-nomad' || !provider.entriesBase || typeof id !== 'string' || !nomadEntryIdPattern.test(id)) {
         throw new TypeError('Selected-entry loading requires an exact NOMAD public entry ID.');

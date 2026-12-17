@@ -11,7 +11,8 @@
     section { background: white; border: 1px solid var(--line); border-radius: 10px; padding: 1rem; margin: 1rem 0; }
     label { display: block; margin-top: .6rem; } input { max-width: 100%; padding: .45rem; }
     button { margin: .6rem .4rem .2rem 0; padding: .45rem .8rem; }
-    pre { overflow: auto; max-height: 28rem; } dd, p { overflow-wrap: anywhere; }
+    button[aria-pressed="true"] { outline: 2px solid currentColor; }
+    pre { overflow: auto; max-height: 28rem; } dd, p, li { overflow-wrap: anywhere; }
   </style>
   <script type="module" src="./nomad-inspection.mjs"></script>
 </head>
@@ -19,13 +20,23 @@
   <header class="topbar"><a class="brand" href="../"><span class="brand-mark">C</span>Crystal structure tools</a></header>
   <main>
     <h1>NOMAD public entry inspection</h1>
-    <p>Load one exact public entry and inspect its source-declared structure and terms. The provider must allow browser access. No phase or specimen identity is inferred.</p>
-    <section aria-label="Entry selection">
+    <p>Search public entries by formula or load an exact entry ID. Select a result before loading its source-declared structure. No phase or specimen identity is inferred.</p>
+    <section aria-label="Formula search">
+      <h2>Search by formula</h2>
+      <label for="search-formula">Chemical formula</label>
+      <input id="search-formula" type="text" maxlength="64" autocomplete="off" spellcheck="false" placeholder="For example OZn">
+      <div><button id="search" type="button">Search public entries</button></div>
+      <p id="search-status" role="status" aria-live="polite">No search performed.</p>
+      <ul id="choices" aria-label="Matching public entries"></ul>
+      <button id="load-selected" type="button" disabled>Load selected entry</button>
+    </section>
+    <section aria-label="Exact entry selection">
+      <h2>Load by ID</h2>
       <label for="entry">Exact NOMAD entry ID</label>
       <input id="entry" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="20–40 letters, digits, _ or -">
       <label for="formula">Expected formula (optional)</label>
       <input id="formula" type="text" maxlength="64" autocomplete="off" spellcheck="false" placeholder="For example OZn">
-      <div><button id="load" type="button">Load public entry</button><button id="cancel" type="button" disabled>Cancel</button></div>
+      <div><button id="load" type="button">Load public entry</button><button id="cancel" type="button" disabled>Cancel request</button></div>
       <p id="status" role="status" aria-live="polite">No entry loaded.</p>
     </section>
     <section id="result" hidden>
