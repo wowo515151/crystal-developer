@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { JsonRecord } from '../../../packages/contracts/generated/dtos.js';
 import type { WorkbenchSession, WorkbenchSnapshot } from '../../headless/src/workbench-session.ts';
 import { ExternalPeriodicStructureView } from './external-periodic-structure-view.tsx';
@@ -67,7 +67,14 @@ export function ProjectStructureSource({ session, project, busy }: { session: Wo
     request.current++; controller.current?.abort(); controller.current = undefined;
     setResults(undefined); setSelectedId(''); setSelection(clearStructureSelection<JsonRecord>()); setError(''); setMessage(''); setPending(false);
   }, [project.id, project.revision]);
-  useEffect(() => () => { request.current++; retention.current = undefined; controller.current?.abort(); }, []);
+  useLayoutEffect(() => {
+    setResults(undefined); setSelectedId(''); setSelection(clearStructureSelection<JsonRecord>());
+    setPending(false); setError(''); setMessage('');
+    return () => {
+      request.current++; retention.current = undefined;
+      controller.current?.abort(); controller.current = undefined;
+    };
+  }, [session, project.id]);
   const cancel = () => {
     if (!sameStructureContext(context, contextRef.current)) return;
     request.current++; retention.current = undefined; controller.current?.abort(); controller.current = undefined;
