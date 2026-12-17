@@ -382,6 +382,38 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
     } catch (failure) { if (ownsAction(request, project.id)) setError(failure instanceof Error ? failure.message : String(failure)); }
     finally { if (ownsAction(request, project.id)) setPending(false); }
   };
+  // Copy only a verified current-project readback into the draft. Saving still
+  // goes through the native comparison and exact source-binding checks.
+  const copyRouteCostComparison = (comparison: JsonRecord) => {
+    const active = session.snapshot.project;
+    const matches = currentProject.current.mgoProcessRouteCostComparisons.filter(item =>
+      item.id === comparison.id && item.bindingSHA256 === comparison.bindingSHA256 && item.projectId === project.id);
+    if (pending || busy || !active || active.id !== project.id || active.revision !== project.revision
+      || currentProject.current.id !== project.id || currentProject.current.revision !== project.revision || matches.length !== 1) {
+      setError('The active project or saved comparison changed. Review the current record before copying.'); return;
+    }
+    // This list contains only native-verified records for the active project.
+    const saved = JSON.parse(JSON.stringify(matches[0])) as MgoRouteCostScenarioComparisonInput;
+    const current = currentProject.current;
+    const bound = saved.cases.every(item =>
+      current.mgoProcessRouteReferences.filter(ref => ref.id === item.routeReference.id
+        && ref.bindingSHA256 === item.routeReference.bindingSHA256).length === 1
+      && (!item.energyBenchmarkUse || current.mgoProcessEiaPriceReferences.filter(ref => ref.projectId === project.id
+        && ref.id === item.energyBenchmarkUse!.sourceReference.id
+        && ref.bindingSHA256 === item.energyBenchmarkUse!.sourceReference.bindingSHA256).length === 1)
+      && (!item.materialPackBenchmarkUse || current.mgoProcessSupplierPriceReferences.filter(ref => ref.projectId === project.id
+        && ref.id === item.materialPackBenchmarkUse!.sourceReference.id
+        && ref.bindingSHA256 === item.materialPackBenchmarkUse!.sourceReference.bindingSHA256).length === 1));
+    if (!bound) { setError('A saved route or price binding is unavailable in this project. The draft was not changed.'); return; }
+    setRouteCostMode('comparison'); setRouteCostCurrency(saved.currency ?? ''); setRouteCostDate(saved.priceDate ?? '');
+    setRouteCostLocation(saved.location ?? ''); setRouteCostRationale(saved.rationale);
+    setRouteCostCases([saved.cases[0].scenario, saved.cases[1].scenario]);
+    setRouteCostRouteA(saved.cases[0].routeReference.id); setRouteCostRouteB(saved.cases[1].routeReference.id);
+    setCapitalBasisA(saved.cases[0].equipmentCapitalAllocationBasis); setCapitalBasisB(saved.cases[1].equipmentCapitalAllocationBasis);
+    setEnergyBenchmarkUses([saved.cases[0].energyBenchmarkUse ?? null, saved.cases[1].energyBenchmarkUse ?? null]);
+    setMaterialPackUses([saved.cases[0].materialPackBenchmarkUse ?? null, saved.cases[1].materialPackBenchmarkUse ?? null]);
+    setError(''); setMessage('Saved comparison copied into the editor. Review the assumptions before saving a new comparison.');
+  };
   const saveEiaIndustrialPriceReference = async () => {
     const request = beginAction();
     if (request === undefined) return;
@@ -935,9 +967,10 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
         const comparisonRows = Array.isArray(summary.comparisons) ? summary.comparisons.map(row) : [];
         return <details key={`${String(comparison.id)}-${index}`} data-testid="saved-mgo-route-cost-comparison">
           <summary>Route-bound user-assumption comparison · v{String(comparison.version)} · unreviewed</summary>
+          <button type="button" disabled={pending || busy} onClick={() => copyRouteCostComparison(comparison)}>Replace editor draft with these saved assumptions</button>
           <p>Stored result remains not evaluated; actual manufacturing cost, accepted-output cost, and financial ranking remain unavailable.</p>
           <p>Shared context: {String(comparison.currency)} · {String(comparison.priceDate)} · {String(comparison.location)}. Comparison note: {String(comparison.rationale)}</p>
-          <dl className="metadata">{cases.map((item, caseIndex) => { const route = row(item.routeReference), scenario = row(item.scenario), allocation = row(item.equipmentCapitalAllocationBasis); return <div key={caseIndex}><dt>{caseIndex === 0 ? 'Case A' : 'Case B'} · {String(scenario.label ?? item.id)}</dt><dd>{String(route.id)} · binding {String(route.bindingSHA256).slice(0, 12)}… · equipment allocation {allocation.status === 'user-assumption' ? `${String(allocation.value)} (${String(allocation.rationale)})` : `unknown (${String(allocation.rationale)})`}</dd></div>; })}</dl>
+          <dl className="metadata">{cases.map((item, caseIndex) => { const route = row(item.routeReference), scenario = row(item.scenario), allocation = row(item.equipmentCapitalAllocationBasis), output = row(scenario.assumedAcceptedOutputKg); return <div key={caseIndex}><dt>{caseIndex === 0 ? 'Case A' : 'Case B'} · {String(scenario.label ?? item.id)}</dt><dd>{String(route.id)} · binding {String(route.bindingSHA256).slice(0, 12)}… · equipment allocation {allocation.status === 'user-assumption' ? `${String(allocation.value)} (${String(allocation.rationale)})` : `unknown (${String(allocation.rationale)})`} · assumed accepted output {output.status === 'user-assumption' ? `${String(output.value)} kg (${String(output.rationale)})` : `unknown (${String(output.rationale ?? '')})`}</dd></div>; })}</dl>
           {Array.isArray(summary.cases) && summary.cases.map((rawCase, caseIndex) => { const item = row(rawCase), variants = row(item.variants);
             const benchmark = Array.isArray(summary.sourceEnergyEstimates) ? summary.sourceEnergyEstimates.map(row).find(candidate => candidate.caseId === item.id) : undefined;
             const benchmarkVariants = benchmark ? row(benchmark.variants) : {};
@@ -957,7 +990,7 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
             </div>}
           </section>; })}
           {comparisonRows.map((item, rowIndex) => <p key={rowIndex}>{String(item.variant)}: {String(item.status)}{item.differenceBMinusA === null ? ` · ${String(item.reason ?? 'No comparison')}` : ` · difference B−A ${String(item.differenceBMinusA)} ${String(comparison.currency)} on ${String(item.basis)}`}</p>)}
-          <p>These are conditional comparisons of entered assumptions. They do not estimate verified costs or compare measured manufacturing outcomes.</p>
+          <p>These are conditional comparisons of entered assumptions. Hypothetical pack procurement outlay is separate from consumed-material value; it is not added to the category sums. Actual consumption and manufacturing cost remain unknown.</p>
           <pre>{pretty(comparison)}</pre>
         </details>;
       })}
