@@ -7,6 +7,7 @@ import { createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCos
 import { mgoProcessFlowLimitBytes, validateMgoProcessFlowDraft, type MgoProcessFlowDraft, type MgoProcessFlowSummary } from '../../../packages/data/src/mgo-process-flow-reference.ts';
 import type { WorkbenchSession, WorkbenchSnapshot } from '../../headless/src/workbench-session.ts';
 import { MgoCostScenarioEditor } from './mgo-cost-scenario-editor.tsx';
+import { ZhouSnSeReferenceCard } from './zhou-snse-reference-card.tsx';
 import { currentFlowSelection, type FlowSelection } from './shared-material-study-selection.ts';
 import { buildTeBi2Te3SourceReferenceCapture, calculateTeBi2Te3OutOfPlaneReference, TeBi2Te3CardActionGuard,
   type TeBi2Te3CaptureReadback, type TeBi2Te3SourceReferenceResult } from '../../../packages/thermoelectric/src/source-reference.ts';
@@ -995,5 +996,6 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
         </details>;
       })}
     </section>
-  </section><Bi2Te3OutOfPlaneReferenceCard session={session} project={project} busy={busy} /></>;
+  </section><Bi2Te3OutOfPlaneReferenceCard session={session} project={project} busy={busy} />
+    <ZhouSnSeReferenceCard session={session} project={project} busy={busy} /></>;
 }
