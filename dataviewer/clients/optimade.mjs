@@ -251,16 +251,22 @@ export function createOptimadeClient(provider) {
       if (signal?.aborted) throw signal.reason ?? new DOMException('The search was cancelled.', 'AbortError');
       return hits.map(hit => nativeNomadSearchResult(provider, hit));
     },
-    async loadSelectedNomadEntry(id, expectedFormula, { signal, fetchImpl } = {}) {
+    async loadSelectedNomadEntry(id, expectedFormula, { signal, fetchImpl, expectedUploadId } = {}) {
       if (provider.id !== 'optimade-nomad' || !provider.entriesBase || typeof id !== 'string' || !nomadEntryIdPattern.test(id)) {
         throw new TypeError('Selected-entry loading requires an exact NOMAD public entry ID.');
       }
       if (signal?.aborted) throw signal.reason ?? new DOMException('The selected NOMAD retrieval was cancelled.', 'AbortError');
+      if (expectedUploadId !== undefined && (typeof expectedUploadId !== 'string' || !expectedUploadId.length || expectedUploadId.length > 128)) {
+        throw new TypeError('The selected NOMAD upload identity is invalid.');
+      }
       const expected = typeof expectedFormula === 'string' && expectedFormula.trim() ? parseFormula(expectedFormula) : null;
       if (expectedFormula != null && !expected) throw new Error('The selected search result has an invalid provider formula.');
       const hits = await searchNomadPublicEntries(provider, { intent: 'identifier', recordId: id }, { signal, fetchImpl, requireExactSingle: true });
       if (signal?.aborted) throw signal.reason ?? new DOMException('The selected NOMAD retrieval was cancelled.', 'AbortError');
       if (hits.length !== 1 || hits[0].entry_id !== id) throw new Error('NOMAD public Entries query did not confirm the selected entry identity.');
+      if (expectedUploadId !== undefined && hits[0].upload_id !== expectedUploadId) {
+        throw new Error('NOMAD public Entry upload did not match the selected search result.');
+      }
       const hitFormula = hits[0].results?.material?.chemical_formula_reduced ?? hits[0].results?.material?.chemical_formula_hill;
       if (expected && !sameFormula(hitFormula, expected)) throw new Error('NOMAD public Entry formula did not match the selected search result.');
       const cached = { entryId: hits[0].entry_id, uploadId: hits[0].upload_id,

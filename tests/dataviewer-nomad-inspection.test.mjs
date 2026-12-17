@@ -71,3 +71,48 @@ test('formula search stops on denial or invalid input without fallback', async (
   await assert.rejects(client.searchPublicNomadFormula('invalid formula', { fetchImpl }), TypeError);
   assert.equal(calls, 1);
 });
+
+function selectedEntryFixture() {
+  const calls = [];
+  const json = value => new Response(JSON.stringify(value), { headers: { 'content-type': 'application/json' } });
+  const fetchImpl = async (url, options) => {
+    calls.push({ url, options });
+    if (url === 'https://nomad-lab.eu/prod/v1/api/v1/entries/query') {
+      return json({ data: [{ entry_id: id, upload_id: 'current-upload',
+        results: { material: { chemical_formula_hill: 'ZnO', chemical_formula_reduced: 'OZn' } } }] });
+    }
+    if (url === 'https://nomad-lab.eu/prod/v1/api/v1/graph/query') {
+      return json({ entries: { [id]: { archive: { metadata: { entry_id: id, upload_id: 'current-upload', license: 'CC BY 4.0',
+        optimade: { chemical_formula_descriptive: 'ZnO', chemical_formula_reduced: 'OZn', nsites: 2,
+          lattice_vectors: [[2, 0, 0], [0, 2, 0], [0, 0, 2]], dimension_types: [1, 1, 1],
+          species_at_sites: ['O', 'Zn'], species: [
+            { name: 'O', chemical_symbols: ['O'], concentration: [1] },
+            { name: 'Zn', chemical_symbols: ['Zn'], concentration: [1] },
+          ], cartesian_site_positions: [[0, 0, 0], [1, 1, 1]] } } } } } });
+    }
+    throw new Error('Unexpected fixture request');
+  };
+  return { calls, fetchImpl };
+}
+
+test('selected upload mismatch stops before Graph', async () => {
+  const client = createOptimadeClient(optimadeProviders['optimade-nomad']);
+  const { calls, fetchImpl } = selectedEntryFixture();
+  await assert.rejects(client.loadSelectedNomadEntry(id, 'OZn', { expectedUploadId: 'previous-upload', fetchImpl }), /upload did not match/);
+  assert.equal(calls.length, 1);
+  assert.equal(JSON.parse(calls[0].options.body).query.entry_id, id);
+  await assert.rejects(client.loadSelectedNomadEntry(id, 'OZn', { expectedUploadId: '', fetchImpl }), TypeError);
+  assert.equal(calls.length, 1);
+});
+
+test('selected upload matching and direct selected entry retain the bound Graph path', async () => {
+  const client = createOptimadeClient(optimadeProviders['optimade-nomad']);
+  for (const expectedUploadId of ['current-upload', undefined]) {
+    const { calls, fetchImpl } = selectedEntryFixture();
+    const record = await client.loadSelectedNomadEntry(id, 'OZn', { expectedUploadId, fetchImpl });
+    assert.equal(calls.length, 2);
+    assert.equal(calls[1].url, 'https://nomad-lab.eu/prod/v1/api/v1/graph/query');
+    assert.equal(record.id, id);
+    assert.equal(record.metadata.nativeUploadId, 'current-upload');
+  }
+});

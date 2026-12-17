@@ -19,6 +19,7 @@ import { planTransportSourceObservationAppend, resolveTransportSourceObservation
 import { buildStudyProcessReferenceLink, resolveStudyProcessReferenceLinks } from '../../../packages/data/src/study-process-reference-link.ts';
 import { cloneFrozenExternalStructureRecord, createExternalStructureReference, exactExternalStructureReference, externalStructureCaptureIsCurrent, inspectExternalStructureRecord, resolveExternalStructureReferences, sameExternalStructureRepresentation, validateExternalStructureSearchResult } from '../../../packages/data/src/external-periodic-structure.ts';
 import { createOptimadeClient, optimadeProviders } from '../../../dataviewer/clients/optimade.mjs';
+import { parseFormula } from '../../../dataviewer/clients/query.mjs';
 import { saveMgoEiaIndustrialPriceReference } from './mgo-eia-reference-save.ts';
 import { saveMgoSupplierCataloguePriceReference } from './mgo-supplier-price-reference-save.ts';
 import { assessSavedMgoProcessFlowInput, saveMgoProcessFlowInput } from './mgo-process-flow-save.ts';
@@ -52,7 +53,7 @@ export class R1Workbench {
   #transportSourceObservationReadback: { readonly observations: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } = { observations: [], issues: [] };
   #externalStructureReadback: { readonly references: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } = { references: [], issues: [] };
   #nomadClient = createOptimadeClient(optimadeProviders['optimade-nomad']);
-  #nomadSearches = new Map<string, { readonly projectId: string; readonly revision: number; readonly ids: ReadonlySet<string>; readonly formulas: ReadonlyMap<string, string | undefined> }>();
+  #nomadSearches = new Map<string, { readonly projectId: string; readonly revision: number; readonly ids: ReadonlySet<string>; readonly formulas: ReadonlyMap<string, string | undefined>; readonly uploads: ReadonlyMap<string, string> }>();
   #nomadCaptures = new Map<string, { readonly projectId: string; readonly revision: number; readonly recordId: string; readonly capturedAt: string; readonly record: unknown; readonly licenseEligible: boolean }>();
   #nomadSearchGeneration = 0;
   #nomadLoadGeneration = 0;
@@ -226,20 +227,29 @@ export class R1Workbench {
     if (typeof query !== 'string' || query.length > 120 || !query.trim() || projectId !== before.id || expectedRevision !== before.revision || signal.aborted) mismatch('External structure search requires the active project revision and a bounded query.');
     const generation = ++this.#nomadSearchGeneration, searchId = crypto.randomUUID();
     this.#nomadSearches.clear(); this.#nomadCaptures.clear();
-    const returned = await this.#nomadClient.search(query, { signal });
+    const formulaSearch = parseFormula(query) !== null;
+    const returned = formulaSearch
+      ? await this.#nomadClient.searchPublicNomadFormula(query, { signal })
+      : await this.#nomadClient.search(query, { signal });
     const after = this.state.project;
     if (signal.aborted || generation !== this.#nomadSearchGeneration || after.id !== projectId || after.revision !== expectedRevision) mismatch('Project changed, search was superseded or cancelled before NOMAD results could be presented.');
     if (!Array.isArray(returned) || returned.length > 30) mismatch('NOMAD result count exceeded the source client bound.');
     const results = returned.map(validateExternalStructureSearchResult), ids = new Set(results.map(value => String(value.id)));
     if (ids.size !== results.length) mismatch('NOMAD search returned duplicate entry IDs; choose a refreshed result set.');
+    const uploads = new Map<string, string>();
     const formulas = new Map(results.map(value => {
       const metadata = jsonRecord(value.metadata) ? value.metadata : {};
       const formula = typeof metadata.reducedFormula === 'string' && metadata.reducedFormula.trim()
         ? metadata.reducedFormula : typeof metadata.chemicalFormula === 'string' && metadata.chemicalFormula.trim() ? metadata.chemicalFormula : undefined;
+      if (formulaSearch) {
+        if (!formula || typeof metadata.uploadId !== 'string' || !metadata.uploadId.length || metadata.uploadId.length > 128)
+          mismatch('NOMAD formula search did not supply a complete entry and upload identity.');
+        uploads.set(String(value.id), metadata.uploadId);
+      }
       return [String(value.id), formula] as const;
     }));
     this.#nomadSearches.clear(); this.#nomadCaptures.clear();
-    this.#nomadSearches.set(searchId, { projectId, revision: expectedRevision, ids, formulas });
+    this.#nomadSearches.set(searchId, { projectId, revision: expectedRevision, ids, formulas, uploads });
     return { searchId, results };
   }
   async loadExternalPeriodicStructure(searchId: string, recordId: string, projectId: string, expectedRevision: number, signal: AbortSignal): Promise<JsonRecord> {
@@ -247,7 +257,7 @@ export class R1Workbench {
     if (!search || search.projectId !== projectId || search.revision !== expectedRevision || !search.ids.has(recordId)
       || projectId !== before.id || expectedRevision !== before.revision || signal.aborted) mismatch('Selected NOMAD search result is missing, stale or belongs to another project revision.');
     const generation = ++this.#nomadLoadGeneration;
-    const loaded = await this.#nomadClient.loadSelectedNomadEntry(recordId, search.formulas.get(recordId), { signal });
+    const loaded = await this.#nomadClient.loadSelectedNomadEntry(recordId, search.formulas.get(recordId), { signal, expectedUploadId: search.uploads.get(recordId) });
     const after = this.state.project;
     if (signal.aborted || generation !== this.#nomadLoadGeneration || this.#nomadSearches.get(searchId) !== search || after.id !== projectId || after.revision !== expectedRevision) mismatch('Project changed, selection was superseded or retrieval was cancelled before the selected structure could be shown.');
     const inspected = inspectExternalStructureRecord(loaded);
