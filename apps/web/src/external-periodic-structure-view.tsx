@@ -46,6 +46,19 @@ export function ExternalPeriodicStructureView({ value }: { value: unknown }) {
       <dt>Rights field</dt><dd>{String(sourceLicense ?? 'not supplied')} · {String(rightsState)}</dd>
       <dt>Source page</dt><dd>{typeof sourceUrl === 'string' && /^https:\/\/nomad-lab\.eu\//u.test(sourceUrl) ? <a href={sourceUrl} target="_blank" rel="noreferrer">Open NOMAD source page</a> : 'unavailable'}</dd>
     </dl>
+    {saved && <details>
+      <summary>Retained reference diagnostics</summary>
+      <dl className="metadata">
+        <dt>Owning project</dt><dd><code>{String(source.projectId ?? 'unknown')}</code></dd>
+        <dt>Project revision at capture</dt><dd>{String(source.capturedProjectRevision ?? 'unknown')}</dd>
+        <dt>Saved reference ID</dt><dd><code>{String(source.id ?? 'unknown')}</code></dd>
+        <dt>Saved reference SHA-256</dt><dd><code>{String(source.recordSHA256 ?? 'unknown')}</code></dd>
+        <dt>Normalized XYZ SHA-256</dt><dd><code>{String(representation.dataSHA256 ?? 'unknown')}</code></dd>
+        <dt>Original provider body</dt><dd>Not retained; no original-body digest is available.</dd>
+        <dt>Registered phase or physical specimen</dt><dd>No join is established by this reference.</dd>
+      </dl>
+      <p className="fineprint">The reference digest covers the canonical saved record without its digest field. The XYZ digest covers the normalized text, not the original provider response.</p>
+    </details>}
     <p className="fineprint">Cartesian positions in this normalized XYZ were rounded by the existing adapter to six decimal places. No bonds, formula matching, phase identity, property transfer, or physical-form join is inferred.</p>
     <CrystalScene key={displayKey} display={display} unitCell identityLabel="NOMAD provider structure reference" cellLabel="source cell-vector frame; raw source dimensions shown above"/>
   </div>;
