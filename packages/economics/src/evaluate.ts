@@ -35,9 +35,14 @@ export type EconomicVariant = { readonly id: string; readonly kind: 'price'; rea
  * this conditional engineering estimate is not government-contract allowability or accounting advice.
  */
 export class EconomicsEngine {
-  #Decimal: DecimalConstructor; #Fraction: FractionConstructor; #contracts: ReactionContracts;
+  #Decimal?: DecimalConstructor; #Fraction?: FractionConstructor; #contracts: ReactionContracts;
   #issued = new WeakMap<object, { readonly full: boolean; readonly value: string | null; readonly compatibility: string }>();
-  constructor(DecimalType: DecimalConstructor, FractionType: FractionConstructor, contracts: ReactionContracts) { this.#Decimal = DecimalType; this.#Fraction = FractionType; this.#contracts = contracts; }
+  constructor(contracts: ReactionContracts);
+  constructor(DecimalType: DecimalConstructor, FractionType: FractionConstructor, contracts: ReactionContracts);
+  constructor(first: ReactionContracts | DecimalConstructor, FractionType?: FractionConstructor, contracts?: ReactionContracts) {
+    if (contracts) { this.#Decimal = first as DecimalConstructor; this.#Fraction = FractionType; this.#contracts = contracts; }
+    else this.#contracts = first as ReactionContracts;
+  }
   scenario(input: unknown): CostScenario { return normalizeCostScenario(input, this.#contracts, new FinancialArithmetic(this.#Decimal)); }
   evaluate(scenarioInput: unknown, flowInput: unknown, context: MaterialFlowContext): Promise<CostEvaluation> { return this.#evaluate(scenarioInput, flowInput, context, false); }
   recompute(scenarioInput: unknown, flowInput: MaterialFlowScenario, context: MaterialFlowContext): Promise<CostEvaluation> { return this.#evaluate(scenarioInput, flowInput, context, true); }
