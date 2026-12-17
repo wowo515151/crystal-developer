@@ -13,6 +13,7 @@ import { EconomicsEngine } from '../../../packages/economics/src/evaluate.ts';
 import type { PinnedPack } from '../../../packages/projects/src/store.ts';
 import type { R1NativeServices } from './r1-native.ts';
 import type { ReplayIdentityInventory } from './project-research-package.ts';
+import { captureReviewedSyntheticPack, type SyntheticPackCapture } from './native-synthetic-pack-capture.ts';
 
 export const approvedR1InputSchema = Object.freeze({
   $id: 'inputs:r1-cost-scenarios', type: 'object', additionalProperties: false,
@@ -28,6 +29,7 @@ const hashText = (text: string) => hashBytes(new TextEncoder().encode(text));
 export interface BrowserR1Environment {
   readonly services: R1NativeServices; readonly input: InputSnapshot; readonly packs: PinnedPack[];
   readonly replayIdentityInventory: ReplayIdentityInventory;
+  captureSyntheticPack(packs: readonly PinnedPack[], signal?: AbortSignal): Promise<SyntheticPackCapture>;
   readonly warnings: readonly string[]; clearCatalogueCache(): Promise<void>; close(): void;
 }
 /** Called by native UI/session setup. Guest code never receives the environment or URLs. */
@@ -80,6 +82,8 @@ export async function createBrowserR1Environment(baseURL: string, signal: AbortS
     const services: R1NativeServices = Object.freeze({ catalogues, contracts, createRational, createMoney,
       createEconomics, now, yieldControl, hashText });
     return { services, input, packs, replayIdentityInventory, warnings: Object.freeze(warnings),
+      captureSyntheticPack: (pins, captureSignal) => captureReviewedSyntheticPack(
+        approved['tutorial-solid-state@1'], site.href, loopback, pins, hashText, captureSignal),
       async clearCatalogueCache() { if (cache) await cache.clear(); }, close() { cache?.close(); } };
   } catch (error) { cache?.close(); throw error; }
 }

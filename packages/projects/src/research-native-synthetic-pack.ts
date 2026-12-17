@@ -29,6 +29,9 @@ export function isNativeSyntheticPackBundle(value: unknown): boolean {
 export function isReviewedSyntheticPack(pack: Pick<PinnedPack, 'id' | 'version'>): boolean {
   return pack.id === reviewed.id && pack.version === reviewed.version;
 }
+export function isReviewedSyntheticPackPin(pack: PinnedPack): boolean {
+  return isReviewedSyntheticPack(pack) && pack.manifestSHA256 === reviewed.manifestSHA256;
+}
 function canonicalText(text: unknown, limit: number): { text: string; value: unknown; bytes: number } {
   if (typeof text !== 'string' || text.length > limit) reject();
   const bytes = encoder.encode(text).length;

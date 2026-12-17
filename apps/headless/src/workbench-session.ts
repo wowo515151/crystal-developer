@@ -717,11 +717,15 @@ export class WorkbenchSession {
       await this.#runTail;
       if (this.#disposed) throw new AutomationFault('CANCELLED', 'Session is disposed.');
       await this.saveProject();
+      const signal = this.#editorAbort.signal;
+      const synthetic = await r1.environment.captureSyntheticPack(r1.project.document.packs, signal);
+      if (this.#disposed || this.#r1 !== r1 || signal.aborted) throw new AutomationFault('CANCELLED', 'Session is disposed or changed.');
       const captureBudget = { artifactBytes: 0, eventBytes: 0 };
       const packaged = await createProjectResearchPackage(r1.project.store, r1.state.project.id, {
         packageId: 'research-package:' + crypto.randomUUID(), createdAt: new Date(Date.now()).toISOString(),
         producer: { id: 'crystal-developer', version: r1.identity.sourceCommit }, runtime: null, dependencyInventory: 'unknown'
-      }, text => r1.environment.services.hashText(text), run => this.#captureRetainedRun(run, captureBudget));
+      }, text => r1.environment.services.hashText(text), run => this.#captureRetainedRun(run, captureBudget),
+      synthetic.status === 'included' ? [synthetic.bundle] : []);
       const bytes = new TextEncoder().encode(packaged.text).length;
       if (bytes > automationLimits.stagedExportBytes) throw new AutomationFault('RESOURCE_LIMIT', 'Research package exceeds the bounded staged-export size.');
       let value: unknown;
@@ -735,7 +739,8 @@ export class WorkbenchSession {
       const staged = this.#store.openRun({ runId: 'export:' + crypto.randomUUID(), source,
         provenance: { origin: 'user_input', extraction: 'direct_record', review: 'validated_schema', phaseMatch: 'unresolved',
           sources: [], methodId: 'project:research-package-export', methodVersion: '1.0.0', inputIds: [source.documentId],
-          limitations: ['Inert research package; imported source is never executed.', 'Only hash-verified retained artifacts and bounded live event pages may be included; missing or over-budget evidence remains unavailable.', 'Runtime body and rights are not included or assessed.', 'Dependency inventory is unknown; scientific qualification is not assessed.'] },
+          limitations: ['Inert research package; imported source is never executed.', 'Only hash-verified retained artifacts and bounded live event pages may be included; missing or over-budget evidence remains unavailable.', 'Runtime body and rights are not included or assessed.', 'Dependency inventory is unknown; scientific qualification is not assessed.',
+            ...(synthetic.status === 'unavailable' ? ['The synthetic pack payload could not be verified and remains unavailable.'] : [])] },
         signal: this.#editorAbort.signal });
       let finished = false;
       try {
