@@ -7,6 +7,7 @@ import { ProjectStore, type PinnedPack, type ProjectEnvelope, type ProjectRun, t
 import { assertProjectImportCompatible } from './project-import-compat.ts';
 import { canonical, copy, freeze, ImportError, inspect, parseJSON } from '../../../packages/imports/src/json.ts';
 import { missingNativeDependencies } from '../../../packages/projects/src/research-package-dependencies.ts';
+import { isNativeSyntheticPackBundle, isReviewedSyntheticPack, verifyNativeSyntheticPackBundle, type NativeSyntheticPackBundle } from '../../../packages/projects/src/research-native-synthetic-pack.ts';
 
 export interface NativePackageDeclarations {
   readonly packageId: string; readonly createdAt: string;
@@ -87,6 +88,9 @@ function captureReplayIdentityInventory(value: unknown): ReplayIdentityInventory
 }
 /** Compare only manifest runtime/dependency identities. A match never authorizes replay or scientific qualification. */
 export function assessResearchPackageReplayReadiness(pkg: ResearchPackage, inventoryValue: unknown): ReplayReadiness {
+  return assessReplayWithNativeBundles(pkg, inventoryValue, new Map());
+}
+function assessReplayWithNativeBundles(pkg: ResearchPackage, inventoryValue: unknown, verified: ReadonlyMap<string, string>): ReplayReadiness {
   const capturedInventory = inventoryValue === null ? null : captureReplayIdentityInventory(inventoryValue);
   const blockers = new Set(pkg.replayCompatibility.blockers);
   let blocked = blockers.size > 0;
@@ -119,7 +123,14 @@ export function assessResearchPackageReplayReadiness(pkg: ResearchPackage, inven
         : dependency.kind === 'model' ? 'MODEL_NOT_INCLUDED' : 'LICENSE_NOT_INCLUDED');
       continue;
     }
-    compare({ kind: dependency.kind, id: dependency.id, version: dependency.version, sha256: dependency.sha256 }, dependency.kind);
+    // A verified native bundle has a separate package-payload digest. The
+    // host inventory identifies its native manifest, not the bundle JSON.
+    const entry = pkg.entries.find(item => item.id === dependency.entryId);
+    if (dependency.kind === 'data' && (isReviewedSyntheticPack(dependency) || isNativeSyntheticPackBundle(entry?.data))) {
+      const manifestHash = verified.get(dependency.id + '\0' + dependency.version);
+      if (!manifestHash) { block('DEPENDENCY_UNAVAILABLE'); block('DATA_IDENTITY_UNAVAILABLE'); continue; }
+      compare({ kind: 'data', id: dependency.id, version: dependency.version, sha256: manifestHash }, 'data');
+    } else compare({ kind: dependency.kind, id: dependency.id, version: dependency.version, sha256: dependency.sha256 }, dependency.kind);
   }
   return { status: blocked ? 'blocked' : 'identities-matched', blockers: [...blockers].sort() };
 }
@@ -187,9 +198,12 @@ function partialEventScope(value: JsonValue): boolean {
 /** Seal only validated native project text plus explicit non-retained-content descriptors. */
 export async function createProjectResearchPackage(store: ProjectStore, projectId: string,
   declarations: NativePackageDeclarations, hashText: ResearchPackageHash,
-  captureRetainedRun?: CaptureRetainedRun): Promise<{ manifest: ResearchPackage; text: string }> {
+  captureRetainedRun?: CaptureRetainedRun, syntheticPacks: readonly NativeSyntheticPackBundle[] = []): Promise<{ manifest: ResearchPackage; text: string }> {
   inspect(declarations);
   const capturedDeclarations = copy(declarations);
+  inspect(syntheticPacks);
+  if (!Array.isArray(syntheticPacks) || syntheticPacks.length > 1) throw new ResearchPackageError('VALIDATION_FAILED');
+  const capturedPacks = copy(syntheticPacks);
   const nativeText = await store.export(projectId), project = freeze(projectEnvelope(nativeText)), latest = latestDocument(project);
   const sourceText = JSON.stringify(latest.source), inputText = JSON.stringify(latest.input);
   if (typeof sourceText !== 'string' || typeof inputText !== 'string') throw new ResearchPackageError('VALIDATION_FAILED');
@@ -217,8 +231,21 @@ export async function createProjectResearchPackage(store: ProjectStore, projectI
     }
   }
   const dependencies: ResearchDependencyDraft[] = [];
-  for (const reference of packs.values()) dependencies.push({ kind: 'data', id: reference.id, version: reference.version,
-    availability: 'unavailable', unavailableReason: 'not-accessible' });
+  const includedPacks = new Set<string>();
+  for (const bundle of capturedPacks) {
+    const matches = [...packs.values()].filter(isReviewedSyntheticPack);
+    if (matches.length !== 1 || conflicts.has('PACK_REFERENCE_IDENTITY_CONFLICT')) throw new ResearchPackageError('VALIDATION_FAILED');
+    const pack = matches[0];
+    const data = await verifyNativeSyntheticPackBundle(bundle, { id: pack.id, version: pack.version, manifestSHA256: pack.sha256 }, hashText);
+    const entryId = 'entry:synthetic-native-pack';
+    entries.push({ id: entryId, kind: 'dependency', dependencyKind: 'data', path: 'dependencies/synthetic-native-pack.json',
+      required: true, availability: 'included', data: data as unknown as JsonValue });
+    dependencies.push({ kind: 'data', id: pack.id, version: pack.version, availability: 'included', entryId });
+    includedPacks.add(pack.id + '\0' + pack.version);
+  }
+  for (const reference of packs.values()) if (!includedPacks.has(reference.id + '\0' + reference.version))
+    dependencies.push({ kind: 'data', id: reference.id, version: reference.version,
+      availability: 'unavailable', unavailableReason: 'not-accessible' });
   for (const reference of models.values()) dependencies.push({ kind: 'model', id: reference.id, version: reference.version,
     availability: 'unavailable', unavailableReason: 'not-accessible' });
   if (!captureRetainedRun) entries.push({ id: 'entry:events', kind: 'events', path: 'events/session-log.json', required: true,
@@ -366,7 +393,22 @@ export async function restoreProjectResearchPackageInert(store: ProjectStore, te
   if (typeof nativeText !== 'string' || typeof sourceText !== 'string' || typeof inputText !== 'string') throw new ResearchPackageError('VALIDATION_FAILED');
   const original = projectEnvelope(nativeText), latest = latestDocument(original);
   if (JSON.stringify(latest.source) !== sourceText || JSON.stringify(latest.input) !== inputText) throw new ResearchPackageError('INTEGRITY_MISMATCH');
-  const manifestReadiness = assessResearchPackageReplayReadiness(checked.manifest, capturedInventory);
+  // Validate the recognized bundle against native history before any store
+  // mutation. Its payload hash was independently checked by package validation.
+  const verified = new Map<string, string>();
+  const nativePacks = original.revisions.flatMap(revision => revision.document.packs)
+    .concat(original.runs.flatMap(run => run.packs));
+  for (const dependency of checked.manifest.dependencies) {
+    if (dependency.kind !== 'data' || dependency.availability !== 'included') continue;
+    const entry = checked.manifest.entries.find(item => item.id === dependency.entryId);
+    if (!isReviewedSyntheticPack(dependency) && !isNativeSyntheticPackBundle(entry?.data)) continue;
+    const matching = nativePacks.filter(pack => pack.id === dependency.id && pack.version === dependency.version);
+    if (!entry || entry.availability !== 'included' || !matching.length
+      || matching.some(pack => pack.manifestSHA256 !== matching[0].manifestSHA256)) throw new ResearchPackageError('VALIDATION_FAILED');
+    await verifyNativeSyntheticPackBundle(entry.data, matching[0], hashText);
+    verified.set(dependency.id + '\0' + dependency.version, matching[0].manifestSHA256);
+  }
+  const manifestReadiness = assessReplayWithNativeBundles(checked.manifest, capturedInventory, verified);
   let missingDependencies: ResearchPackage['dependencies'] = [];
   const state = await store.import(nativeText, capturedOptions.newProjectId,
     candidate => {
