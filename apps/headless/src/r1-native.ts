@@ -49,6 +49,8 @@ import {
 import {
   assessR1Product
 } from './r1-process.ts';
+import { projectCostFlowView } from './r1-cost-flow-view.ts';
+import { inspectJson } from '../../../packages/contracts/src/json.ts';
 import {
   R1Science,
   type R1ScienceServices,
@@ -818,14 +820,17 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
   });
   add('view.costs', validators.validateViewCostsArguments, ([request], _context, signal) => {
     const bound = science.evaluation(request.evaluationId);
-    return projectView(request.id, 'costs', {
-      kind: 'costs',
-      evaluation: bound.row,
-      materials: bound.cost.materials,
-      categories: bound.cost.categories,
-      productCostContext: science.productCost(request.evaluationId),
+    const descriptor = {
+      kind: 'costs', evaluation: bound.row, materials: bound.cost.materials,
+      categories: bound.cost.categories, productCostContext: science.productCost(request.evaluationId),
       missing: bound.cost.missing
-    }, signal, bound.row.provenance);
+    };
+    const physicalFlow = projectCostFlowView(bound.cost, bound.row.id, bound.row.routeId);
+    // Keep the existing cost view available if the combined descriptor exceeds its wire budget.
+    const combined = { ...descriptor, physicalFlow, renderStatus: options.presentation === 'headless' ? 'not_requested' : 'pending' };
+    try { inspectJson(combined); json(combined); }
+    catch { return projectView(request.id, 'costs', descriptor, signal, bound.row.provenance); }
+    return projectView(request.id, 'costs', { ...descriptor, physicalFlow }, signal, bound.row.provenance);
   });
   add('view.crystal', validators.validateViewCrystalArguments, ([request], _context, signal) => {
     const candidates = [...state.catalogues.values()].flatMap(binding => {
