@@ -5,7 +5,7 @@ import { assessRecipeProduct, validateProcessRecipe } from '../../core/src/proce
 import { validateReaction } from '../../core/src/reaction.ts';
 import { speciesAmountBasis, type MaterialFlowContext } from '../../core/src/material-flow.ts';
 import type { ImportServices } from './services.ts';
-import type { ExperimentalResult, ImportReason, Measurement, RegisteredHypothesis } from './types.ts';
+import type { ComparisonEvidence, ExperimentalResult, ImportReason, Measurement, RegisteredHypothesis } from './types.ts';
 import { canonical, copy, fail, hash, id, list, object, text } from './json.ts';
 function reasons(value: unknown): void { list(value, 64); if (!value.length) fail('unknown.reasons'); for (const reason of value) text(reason, 'unknown.reasons', 2048); }
 function knowledge(value: unknown): Record<string, unknown> { const data = object(value, ['status', 'value', 'reasons'], ['value', 'reasons']); if (data.status === 'known') object(data, ['status', 'value']); else { object(data, ['status', 'reasons']); if (data.status !== 'unknown') fail('knowledge.status'); reasons(data.reasons); } return data; }
@@ -83,4 +83,11 @@ export function scalarDensityDifference(prediction: PropertyRecord, observation:
     if (error instanceof PropertyError) return null;
     throw error;
   }
+}
+
+/** Original record evidence, validated and detached without uncertainty transformation. */
+export function comparisonEvidence(record: PropertyRecord | undefined, validators: PropertyValidators): ComparisonEvidence | null {
+  if (!record) return null;
+  const validated = validatePropertyRecord(record, validators);
+  return Object.freeze({ method: validated.method, provenance: validated.provenance, uncertainty: validated.uncertainty });
 }
