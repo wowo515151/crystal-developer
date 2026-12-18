@@ -120,9 +120,10 @@ export function evaluateMaterialFlow(value: unknown, contracts: ReactionContract
   for (const input of raw.operations) {
     const op = object(input, ['id', 'recipe', 'reaction', 'extent', 'feeds', 'outputs', 'unknownLosses'], ['id', 'recipe', 'extent', 'feeds', 'outputs', 'unknownLosses']); id(op.id); if (operations.has(op.id)) invalid('Duplicate operation identity');
     const recipe = validateProcessRecipe(op.recipe, pc); if (recipe.steps.length !== 1) invalid('Flow profile requires exactly one process step per operation'); const step = recipe.steps[0];
-    // Recovery/acceptance have target-specific bases. A shared nonunity fraction cannot be invented for each coproduct.
-    if (step.outputs.length > 1 && [step.fractions.recovery, step.fractions.acceptance].some(f => f.status !== 'known' || compare(arithmetic.decimal(f.value), one()) !== 0))
-      throw new ProcessError('UNSUPPORTED_CAPABILITY', 'Multi-output processing requires explicit per-output recovery/acceptance scope; this profile supports shared unity fractions only');
+    // A shared nonunity fraction cannot be assigned to each coproduct. Unknown fractions
+    // remain unknown in the existing nullable ledger; they do not authorize allocation.
+    if (step.outputs.length > 1 && [step.fractions.recovery, step.fractions.acceptance].some(f => f.status === 'known' && compare(arithmetic.decimal(f.value), one()) !== 0))
+      throw new ProcessError('UNSUPPORTED_CAPABILITY', 'Known nonunity multi-output recovery/acceptance requires explicit per-output scope; this profile supports only shared unity or unknown fractions');
     let reaction: NativeReaction | undefined;
     if (op.reaction !== undefined) { const result = validateReaction(op.reaction, contracts, arithmetic); if (!result.record) invalid('Malformed selected reaction'); reaction = result.record;
       if (reaction.direction !== 'forward') invalid('Reverse/recycle flow profile unsupported'); if (reaction.id !== step.reactionId) invalid('Reaction/process link mismatch');

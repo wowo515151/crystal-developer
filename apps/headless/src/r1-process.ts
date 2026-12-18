@@ -17,17 +17,19 @@ import {
 import {
   convertQuantity
 } from '../../../packages/core/src/properties.ts';
-import type {
-  R1ScienceServices
-} from './r1-science.ts';
-import {
-  clone
-} from './r1-state.ts';
+import type { ReactionContracts } from '../../../packages/core/src/reaction.ts';
+import type { RationalArithmetic } from '../../../packages/core/src/rational.ts';
+
+type Mutable<T> = T extends object ? { -readonly [K in keyof T]: Mutable<T[K]> } : T;
+function clone<T>(value: T): Mutable<T> {
+  return JSON.parse(JSON.stringify(value));
+}
+type AssessmentServices = { readonly contracts: ReactionContracts; readonly createRational: () => RationalArithmetic };
 /** Recompute the actual flow, then supply its physical ledger to the metadata checker.
  * Financial strings never become physical quantities. Fractions are evaluated by CD029,
  * not repeated here. The target inventory check supersedes declaration-only port checks.
  */
-export function assessR1Product(source: MaterialFlowScenario, context: MaterialFlowContext, services: R1ScienceServices) {
+export function assessR1Product(source: MaterialFlowScenario, context: MaterialFlowContext, services: AssessmentServices) {
   const arithmetic = services.createRational(),
   flow = evaluateMaterialFlow(source, services.contracts, arithmetic, context),
   target = source.targets[0];
