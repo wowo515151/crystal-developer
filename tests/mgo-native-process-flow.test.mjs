@@ -170,6 +170,48 @@ test('synthetic declared MgO calcination masses close independently and reject a
   assert.equal(changed.massBalances[0].residualKg, '-1/1000');
 });
 
+test('reference-based nominal MgO calcination mass closes on matching formula units', async () => {
+  // CIAAW abridged standard atomic weights, 2024 table (H/O/Mg).
+  // Conventional nominal g/mol values use the abridged weights, not specimen masses.
+  // Hand reference: Mg(OH)2 = 24.305 + 2(15.999 + 1.0080) = 58.319;
+  // MgO = 40.304 and H2O = 18.015 g/mol. Isotopic variation is not propagated.
+  const subset = '{"source":"CIAAW abridged standard atomic weights 2024","url":"https://ciaaw.org/abridged-atomic-weights.htm","H":"1.0080","O":"15.999","Mg":"24.305"}';
+  const snapshotHash = 'adec67d98f3b1a1b165212d5d8d08008026f9e1f009cb38f17583efb43204112';
+  assert.equal(await hashText(subset), snapshotHash); // local factual transcription, not a webpage hash
+  const source = { id: 'ciaaw:abridged-atomic-weights:2024', url: 'https://ciaaw.org/abridged-atomic-weights.htm',
+    originalRecord: 'H, O and Mg; abridged standard atomic weights 2024', snapshotVersion: '2024 table; local three-value transcription',
+    snapshotHash, license: 'Published scientific facts; CIAAW site copyright, no open license asserted', retrievedAt: '2026-12-18T14:25:15Z' };
+  const referenceProvenance = { origin: 'heuristic', extraction: 'derived', review: 'validated_schema', phaseMatch: 'composition_only',
+    sources: [source], methodId: 'ciaaw:abridged-formula-mass', methodVersion: '1', inputIds: [],
+    limitations: ['Nominal natural-composition formula masses from abridged atomic weights; not measured specimen masses.',
+      'CIAAW lists H ±0.0002, O ±0.001 and Mg ±0.002; no propagated confidence or isotopic assay is claimed.'] };
+  const model = draft(), operation = model.scenario.operations[0], step = operation.recipe.steps[0];
+  const unity = role => ({ status: 'known', value: '1', basis: conditionalFractionBasis[role], evidence: {
+    status: 'assumption', references: ['user:nominal-reference-control'], provenance: provenance(),
+    limitations: ['Unity fractions are explicit test assumptions, not reported process performance.'],
+  } });
+  for (const role of ['conversion', 'recovery', 'acceptance']) step.fractions[role] = unity(role);
+  model.scenario.stocks[0].state.purity = unity('purity');
+  operation.recipe.states[0].purity = unity('purity');
+  model.scenario.targets[0].spec.acceptedQuantity = { status: 'known', value: { value: 1, unit: 'mol', basis: speciesAmountBasis(oxide) } };
+  model.context.molarMasses = [[feed, '0.058319'], [oxide, '0.040304'], [water, '0.018015']].map(([item, value]) => ({
+    speciesId: item.speciesId, compositionId: item.composition.id, formulaBasis: item.composition.basis,
+    value, unit: 'kg/mol', kind: 'source-nominal', provenance: referenceProvenance, references: [source.id],
+    uncertainty: { status: 'not-quantified', reason: 'Abridged elemental uncertainties retained in provenance; no specimen-specific uncertainty.' },
+  }));
+  const result = evaluateMaterialFlow(model.scenario, ownedReactionContracts, createRational(), model.context);
+  assert.equal(result.checks.nominalMass.status, 'pass');
+  assert.equal(result.massBalances[0].chargedKg, '58319/1000000');
+  assert.equal(result.massBalances[0].accountedKg, '58319/1000000');
+  assert.equal(result.massBalances[0].residualKg, '0');
+  for (const [id, expected] of [['lot:oxide:inventory', '2519/62500'], ['lot:water:byproduct', '3603/200000']]) {
+    const stream = result.streams.find(item => item.id === id);
+    assert.ok(stream, id);
+    assert.equal(stream.mass?.value, expected);
+  }
+  assert.equal(result.checks.productQuality.status, 'unknown');
+});
+
 test('source-bound MgO input is assessed transiently with real native contracts and unknown performance', async () => {
   const source = '// native MgO assessment test';
   const initial = { source: { documentId: 'document:mgo-native', revision: 1, source, hash: await hashText(source) },
