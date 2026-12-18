@@ -211,7 +211,8 @@ function context(current, revision) {
 function showProjectState(current) {
   const project = current.state.project;
   display('project-state', project.id + ' · revision ' + project.revision + ' · ' + current.state.durability
-    + (current.state.unsaved ? ' · unsaved' : ''));
+    + (current.state.unsaved ? ' · unsaved' : '')
+    + (current.state.warning ? ' · ' + current.state.warning : ''));
   byId('project-id').value = project.id;
 }
 async function blankDocument() {
