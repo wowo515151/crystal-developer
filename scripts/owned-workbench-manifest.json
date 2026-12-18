@@ -2,13 +2,15 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "a1bd720d08ccf9db3105bef58827ec1722e490e3bb5ae20c0f4a3e42f125567a"
+    "sha256": "4d1359a86ec9370d1824e6dde1d91cf1c8dca1587321703a9c578bfc2d634794"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "32d26a517bd3dd95c353a5d34ab994436f352047f7e5ef3d8672900bbd4cc5e0"
+    "sha256": "6b3a08e0fbd905ee68b53fbb58fa3f6d28239fadd8e33301a25ee0f7b6606f6c"
   },
   "modules": [
+    {"path":"apps/web/owned-workbench/cod-crystal-lookup.mjs","sha256":"a2c907e8b5d1413910136e3358d0bdb051aba6969791ce445fdc839bf54d7b83"},
+    {"path":"dataviewer/clients/optimade.mjs","sha256":"604651a23b9fc848e7f2a0bda89ccba6415394d5e4b1683cef9d5887ab9848b9"},
     {
       "path": "apps/web/owned-workbench/pubchem-lookup.mjs",
       "sha256": "3fa07ea52ca1df3a69ee3a30de1ac97c029e50ef2f65ef6c6f81ac331c1cb1cb"

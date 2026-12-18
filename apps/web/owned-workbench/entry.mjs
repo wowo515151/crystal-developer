@@ -18,6 +18,7 @@ import { packAssets } from './assets.mjs';
 import { applyCostForm, basisFields, createCostDraft, nonEnergyCategories, variants } from './cost-draft.mjs';
 import { searchPubChemMolecules, loadPubChemMolecule, loadPubChemDepiction } from './pubchem-lookup.mjs';
 import { inspectSchinkeKnot } from './schinke-query.mjs';
+import { searchCodCrystals, inspectCodCrystal } from './cod-crystal-lookup.mjs';
 import {
   mgoRouteReferenceId, mgoDolomiteRouteReferenceId,
   mgoEiaIndustrialPriceReferenceId, mgoEiaMassachusettsPriceReferenceId,
@@ -243,10 +244,14 @@ async function run(action) {
   if (busy) return;
   busy = true;
   const buttons = [...document.querySelectorAll('button')];
-  buttons.forEach(button => { if (button.id !== 'cancel-molecule') button.disabled = true; });
+  buttons.forEach(button => { if (!['cancel-molecule', 'cancel-cod'].includes(button.id)) button.disabled = true; });
   try { await action(); display('status', 'Completed.'); }
   catch (error) { display('status', String(error?.message ?? error)); }
-  finally { busy = false; buttons.forEach(button => { button.disabled = button.id === 'cancel-molecule'; }); }
+  finally {
+    busy = false;
+    buttons.forEach(button => { button.disabled = ['cancel-molecule', 'cancel-cod'].includes(button.id); });
+    syncCodInspect();
+  }
 }
 function on(id, action) { byId(id).addEventListener('click', () => { void run(action); }); }
 on('create', async () => {
@@ -610,6 +615,59 @@ on('molecule-depict', async () => {
     paragraph(target, result.identityCheck + ' ' + result.license + ' This image does not establish physical 3D geometry.');
     const link = document.createElement('a'); link.href = result.sourceUrl; link.textContent = 'PubChem compound record ' + cid; target.append(link);
     image.src = moleculeImageUrl;
+  });
+});
+let codResults = [], codRequest;
+function syncCodInspect() {
+  byId('cod-inspect').disabled = busy || !codResults.some(row => row.id === byId('cod-result').value);
+}
+function clearCodRecord() { byId('cod-data').replaceChildren(); display('cod-raw', ''); }
+async function requestCod(action) {
+  const controller = new AbortController(); codRequest = controller;
+  byId('cancel-cod').disabled = false;
+  try { await action(controller.signal); }
+  finally { if (codRequest === controller) codRequest = undefined; byId('cancel-cod').disabled = true; }
+}
+byId('cancel-cod').addEventListener('click', () => codRequest?.abort());
+byId('cod-query').addEventListener('input', () => {
+  codRequest?.abort(); codResults = []; byId('cod-result').replaceChildren(); clearCodRecord(); syncCodInspect();
+});
+byId('cod-result').addEventListener('change', () => { codRequest?.abort(); clearCodRecord(); syncCodInspect(); });
+on('cod-search', async () => {
+  clearCodRecord(); codResults = []; byId('cod-result').replaceChildren();
+  const query = byId('cod-query').value;
+  await requestCod(async signal => {
+    const found = await searchCodCrystals(query, { signal });
+    requireValue(!signal.aborted && byId('cod-query').value === query, 'COD search cancelled or changed.');
+    codResults = found;
+    options('cod-result', found, row => 'COD ' + row.id + ' · ' + (row.metadata.reducedFormula ?? 'formula unknown'));
+    paragraph(byId('cod-data'), found.length ? 'Select a COD record to inspect its source fields.' : 'No matching COD records returned.');
+  });
+});
+on('cod-inspect', async () => {
+  clearCodRecord();
+  const id = byId('cod-result').value, selected = codResults.find(row => row.id === id);
+  requireValue(selected, 'Search and select a COD record first.');
+  await requestCod(async signal => {
+    const record = await inspectCodCrystal(id, selected.metadata.reducedFormula ?? selected.metadata.chemicalFormula, { signal });
+    requireValue(!signal.aborted && byId('cod-result').value === id, 'COD selection changed.');
+    const target = byId('cod-data'), f = record.sourceFields;
+    paragraph(target, 'COD ' + id + ' · ' + (f.chemical_formula_reduced ?? 'formula unknown')
+      + ' · source updated ' + (f.last_modified ?? 'unknown') + ' · API ' + (record.apiVersion ?? 'unknown'));
+    paragraph(target, record.identityCheck + ' ' + record.license + ' Retrieved ' + record.retrievedAt + '.');
+    paragraph(target, 'Sites: ' + (f.nsites ?? 'unknown') + ' · periodic dimensions: ' + (f.nperiodic_dimensions ?? 'unknown')
+      + ' · dimension types: ' + (f.dimension_types ? JSON.stringify(f.dimension_types) : 'unknown') + '.');
+    paragraph(target, record.units + ' No coordinates are reconstructed. Physical specimen and property applicability are not established.');
+    for (const [label, value] of [['Source lattice vectors (angstrom)', f.lattice_vectors],
+      ['Source Cartesian positions (angstrom)', f.cartesian_site_positions],
+      ['Source fractional positions (cell fractions)', f.fractional_site_positions],
+      ['Source species at sites', f.species_at_sites], ['Source species', f.species]]) {
+      const heading = document.createElement('h3'), content = document.createElement('pre');
+      heading.textContent = label; content.textContent = value == null ? 'Unknown or not supplied' : JSON.stringify(value, null, 2);
+      target.append(heading, content);
+    }
+    const link = document.createElement('a'); link.href = record.sourceUrl; link.textContent = 'COD record and original attribution ' + id; target.append(link);
+    display('cod-raw', record);
   });
 });
 makeCostControls();

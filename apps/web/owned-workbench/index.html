@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://pubchem.ncbi.nlm.nih.gov; img-src 'self' blob:; style-src 'self'; object-src 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://pubchem.ncbi.nlm.nih.gov https://www.crystallography.net; img-src 'self' blob:; style-src 'self'; object-src 'none'; base-uri 'none'">
   <title>CrystalDeveloper source workbench</title>
   <link rel="stylesheet" href="./apps/web/owned-workbench/workbench.css">
 </head>
@@ -23,6 +23,16 @@
       <img id="molecule-image" alt="" hidden>
       <div id="molecule-image-data"></div>
       <details><summary>Retrieved SDF text</summary><pre id="molecule-raw"></pre></details>
+    </section>
+    <section><h2>Inspect a COD crystal record</h2>
+      <p>Search the Crystallography Open Database by exact reduced formula. Your query is sent directly to COD only when you choose Search. Inspecting a selected record sends its ID. The record is session-only and does not establish a physical specimen or property join.</p>
+      <label>Chemical formula <input id="cod-query" maxlength="64" placeholder="MgO"></label>
+      <button id="cod-search">Search COD</button>
+      <label>COD record <select id="cod-result"></select></label>
+      <button id="cod-inspect" disabled>Inspect selected record</button>
+      <button id="cancel-cod" disabled>Cancel COD request</button>
+      <div id="cod-data"></div>
+      <details><summary>Source record fields</summary><pre id="cod-raw"></pre></details>
     </section>
     <section><h2>Project</h2>
       <label>New project title <input id="title" maxlength="120"></label>
