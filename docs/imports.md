@@ -16,6 +16,23 @@ Every receipt records exact file sourceHash, normalized envelope recordHash, nat
 
 ExperimentalResult is an internal native model: `id`, `outcome` (`success|partial|failed|inconclusive|not_evaluated`), exact `hypothesis` ref, known/unknown actual `specimen`, known/unknown `performedRecipe`, explicit `performedOutputId`, phase identification, input amounts, recovered/accepted mass measurements, observed PropertyRecords, provenance, attachments and plain notes. Hypothesis refs pin id/version/hash, original run/source/input hashes, route/version, scenario/version/hash and all source recipe content versions. Performed NativeRecipe step fractions record conversion/recovery/acceptance/purity separately with native conditional bases; energy/time/equipment/resources stay in that actual process record. Unknown performed operations are explicit. Actual observations may fail intended product checks and still append as useful evidence.
 
+Optional `resourceObservations` retain user-reported actual resource evidence. Each entry has a unique
+`id`, `kind`, `scope` and provenance. Supported kinds are `energy` (J/eV), `elapsed-time` and
+`active-labor-time` (s only), `consumable` (kg/g/mol/mmol, with a known or unknown resource ID),
+and `equipment` (a known or unknown equipment ID). Seconds are supported locally by this
+observation contract and do not extend the general physical-unit converter. Numeric measurements
+retain their supplied quantities, units and reported or unknown uncertainty. Equipment identity
+does not imply usage duration.
+
+A known experiment scope uses `{kind:"experiment",id:<experiment-id>}` with quantity basis
+`experiment:<experiment-id>`. A known step scope uses `{kind:"step",id:<actual-step-id>}`
+with basis `step:<actual-step-id>` and must identify a step of the reported performed recipe.
+Unknown scope carries reasons and preserves the supplied quantity basis without establishing a
+process attachment. Uncertainty quantities must use the same basis as the measured quantity.
+Omitting the field preserves older records; omission and unknown values do not mean zero.
+Resource observations remain quarantined, unreviewed user input; supplied provenance fields are retained as claims. Recipe resource declarations are not
+observed usage, and these records do not update cost or model inputs. The limit is 64 observations
+per experiment.
 Known mass measurements support kg/g on one explicit `specimen:<id>` basis, or `experiment:<id>` when specimen identity is unknown, with explicit unknown/reported uncertainty. Input amounts retain explicit species/formula basis and kg/g/mol units; no hidden mass–mole conversion occurs. Phase identification records method/version, reported fraction basis, partial/complete status and exact decimal fractions; complete reported fractions must sum exactly to1. Unknown phase fractions are not invented. Accepted mass cannot exceed recovered mass. Observations cannot reuse prediction IDs, and an existing specimen's scientific identity cannot be relabeled behind its ID. Different actual phases/specimens/processes remain separate evidence.
 
 Failed/partial experiments may have no measured properties and unknown actual specimen/process; they still append. Comparison lists both original predictions and observations with their own units/bases/conditions, retaining missing rows. Native applicability prevents implicit phase/specimen/form/condition transfer. It computes no statistical significance, uncertainty propagation, automatic scenario update or success probability. User-reported success is not independent experimental validation.

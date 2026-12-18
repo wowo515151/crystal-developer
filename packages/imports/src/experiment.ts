@@ -5,21 +5,66 @@ import { assessRecipeProduct, validateProcessRecipe } from '../../core/src/proce
 import { validateReaction } from '../../core/src/reaction.ts';
 import { speciesAmountBasis, type MaterialFlowContext } from '../../core/src/material-flow.ts';
 import type { ImportServices } from './services.ts';
-import type { ComparisonEvidence, ExperimentalResult, ImportReason, Measurement, RegisteredHypothesis } from './types.ts';
+import type { ComparisonEvidence, ExperimentalResult, ImportReason, Measurement, RegisteredHypothesis, ResourceObservation } from './types.ts';
 import { canonical, copy, fail, hash, id, list, object, text } from './json.ts';
 function reasons(value: unknown): void { list(value, 64); if (!value.length) fail('unknown.reasons'); for (const reason of value) text(reason, 'unknown.reasons', 2048); }
 function knowledge(value: unknown): Record<string, unknown> { const data = object(value, ['status', 'value', 'reasons'], ['value', 'reasons']); if (data.status === 'known') object(data, ['status', 'value']); else { object(data, ['status', 'reasons']); if (data.status !== 'unknown') fail('knowledge.status'); reasons(data.reasons); } return data; }
-function quantity(value: unknown): Quantity { const data = object(value, ['value', 'unit', 'basis']); text(data.unit, 'quantity.unit'); text(data.basis, 'quantity.basis'); if (typeof data.value !== 'number' || data.value < 0) fail('quantity.value'); return convertQuantity(data as unknown as Quantity, data.unit, data.basis); }
-function measurement(value: unknown, basis: string): Measurement {
+function quantity(value: unknown, allowSeconds = false): Quantity { const data = object(value, ['value', 'unit', 'basis']); text(data.unit, 'quantity.unit'); text(data.basis, 'quantity.basis'); if (typeof data.value !== 'number' || !Number.isFinite(data.value) || data.value < 0) fail('quantity.value'); if (allowSeconds && data.unit === 's') return data as unknown as Quantity; return convertQuantity(data as unknown as Quantity, data.unit, data.basis); }
+function measurement(value: unknown, basis: string | undefined, units: readonly string[] = ['kg', 'g'], field = 'mass', allowSeconds = false): Measurement {
   const data = object(value, ['value', 'uncertainty']), measured = knowledge(data.value), uncertainty = object(data.uncertainty, ['status', 'reasons', 'minus', 'plus'], ['reasons', 'minus', 'plus']);
-  if (measured.status === 'known') { const q = quantity(measured.value); if (!['kg', 'g'].includes(q.unit) || q.basis !== basis) fail('mass.unitOrBasis'); }
+  if (measured.status === 'known') { const q = quantity(measured.value, allowSeconds); if (!units.includes(q.unit) || basis !== undefined && q.basis !== basis) fail(field + '.unitOrBasis'); }
   if (uncertainty.status === 'unknown') { object(uncertainty, ['status', 'reasons']); reasons(uncertainty.reasons); }
-  else { object(uncertainty, ['status', 'minus', 'plus']); if (uncertainty.status !== 'reported' || measured.status !== 'known') fail('mass.uncertainty'); const main = quantity(measured.value); for (const field of ['minus', 'plus']) { const q = quantity(uncertainty[field]); if (q.basis !== basis) fail('mass.uncertaintyBasis'); convertQuantity(q, main.unit, basis); } }
+  else { object(uncertainty, ['status', 'minus', 'plus']); if (uncertainty.status !== 'reported' || measured.status !== 'known') fail('mass.uncertainty'); const main = quantity(measured.value, allowSeconds); for (const side of ['minus', 'plus']) { const q = quantity(uncertainty[side], allowSeconds); if (q.basis !== main.basis) fail(field + '.uncertaintyBasis'); if (main.unit === 's' || q.unit === 's') { if (main.unit !== q.unit) fail(field + '.uncertaintyUnit'); } else convertQuantity(q, main.unit, main.basis); } }
   return copy(data as unknown as Measurement);
+}
+/** Validate reported resource observations without deriving usage from a recipe. */
+function resourceObservations(value: unknown, experimentId: string, actualSteps: ReadonlySet<string> | undefined,
+  validators: PropertyValidators, problems: ImportReason[]): readonly ResourceObservation[] {
+  list(value, 64);
+  const ids = new Set<string>();
+  for (const entry of value) {
+    const header = object(entry, ['id', 'kind', 'scope', 'provenance', 'measurement', 'resource', 'equipment'],
+      ['measurement', 'resource', 'equipment']);
+    id(header.id); if (ids.has(header.id)) fail('resourceObservations.duplicate'); ids.add(header.id);
+    if (!validators.validateProvenance(header.provenance)
+      || !['experimental', 'user_input', 'synthetic_fixture'].includes((header.provenance as { origin: string }).origin)) fail('resourceObservations.provenance');
+    const scope = object(header.scope, ['kind', 'id', 'reasons'], ['id', 'reasons']);
+    let basis: string | undefined; // Unknown scope retains the supplied basis without asserting a process binding.
+    if (scope.kind === 'experiment') {
+      object(scope, ['kind', 'id']); id(scope.id); if (scope.id !== experimentId) fail('resourceObservations.experiment'); basis = 'experiment:' + experimentId;
+    } else if (scope.kind === 'step') {
+      object(scope, ['kind', 'id']); id(scope.id);
+      if (!actualSteps?.has(scope.id)) fail('resourceObservations.actualStep');
+      basis = 'step:' + scope.id;
+    } else {
+      object(scope, ['kind', 'reasons']); if (scope.kind !== 'unknown') fail('resourceObservations.scope');
+      reasons(scope.reasons); problems.push({ code: 'ACTUAL_RESOURCE_SCOPE_UNRESOLVED', field: 'resourceObservations' });
+    }
+    if (header.kind === 'equipment') {
+      object(header, ['id', 'kind', 'scope', 'provenance', 'equipment']);
+      const equipment = knowledge(header.equipment);
+      if (equipment.status === 'known') id(equipment.value);
+      else problems.push({ code: 'ACTUAL_EQUIPMENT_UNKNOWN', field: 'resourceObservations' });
+    } else {
+      const consumable = header.kind === 'consumable';
+      if (!consumable && !['energy', 'elapsed-time', 'active-labor-time'].includes(header.kind as string)) fail('resourceObservations.kind');
+      object(header, ['id', 'kind', 'scope', 'provenance', 'measurement', ...(consumable ? ['resource'] : [])]);
+      if (consumable) {
+        const resource = knowledge(header.resource);
+        if (resource.status === 'known') id(resource.value);
+        else problems.push({ code: 'ACTUAL_CONSUMABLE_UNKNOWN', field: 'resourceObservations' });
+      }
+      const seconds = header.kind === 'elapsed-time' || header.kind === 'active-labor-time';
+      const measured = measurement(header.measurement, basis, seconds ? ['s'] : consumable ? ['kg', 'g', 'mol', 'mmol'] : ['J', 'eV'],
+        'resourceObservations', seconds);
+      if (measured.value.status === 'unknown') problems.push({ code: 'ACTUAL_RESOURCE_AMOUNT_UNKNOWN', field: 'resourceObservations' });
+    }
+  }
+  return value as unknown as readonly ResourceObservation[];
 }
 /** An observation may fail its intended product checks and still be valid evidence. */
 export function normalizeExperiment(value: unknown, hypothesis: RegisteredHypothesis, context: MaterialFlowContext, services: ImportServices): { record: ExperimentalResult; reasons: ImportReason[] } {
-  const data = object(value, ['id', 'outcome', 'hypothesis', 'specimen', 'performedRecipe', 'performedOutputId', 'phaseIdentification', 'inputAmounts', 'recoveredMass', 'acceptedMass', 'observedProperties', 'provenance', 'attachments', 'notes']); id(data.id);
+  const data = object(value, ['id', 'outcome', 'hypothesis', 'specimen', 'performedRecipe', 'performedOutputId', 'phaseIdentification', 'inputAmounts', 'recoveredMass', 'acceptedMass', 'observedProperties', 'provenance', 'attachments', 'notes', 'resourceObservations'], ['resourceObservations']); id(data.id);
   if (!['success', 'partial', 'failed', 'inconclusive', 'not_evaluated'].includes(data.outcome as string) || canonical(data.hypothesis) !== canonical(hypothesis.ref)) fail('experiment.hypothesisOrOutcome');
   if (!services.contracts.validateProvenance(data.provenance)) fail('experiment.provenance');
   const problems: ImportReason[] = [], specimen = knowledge(data.specimen), performed = knowledge(data.performedRecipe);
@@ -27,8 +72,10 @@ export function normalizeExperiment(value: unknown, hypothesis: RegisteredHypoth
   if (specimen.status === 'known') { const actual = validateSpecimen(specimen.value, services.contracts); actualSpecimen = actual; specimenId = actual.id; if (actual.phaseId !== hypothesis.route.phaseId) problems.push({ code: 'ACTUAL_PHASE_DIFFERS', field: 'specimen.phaseId' }); }
   else problems.push({ code: 'ACTUAL_SPECIMEN_UNKNOWN', field: 'specimen' });
   const pc = { validateProvenance: services.contracts.validateProvenance, validateReaction: (value: unknown) => validateReaction(value, services.contracts, services.createRational()) };
+  let actualSteps: ReadonlySet<string> | undefined;
   if (performed.status === 'known') {
     const recipe = validateProcessRecipe(performed.value, pc); id(data.performedOutputId);
+    actualSteps = new Set(recipe.steps.map(step => step.id));
     if (!hypothesis.flow.operations.some(operation => canonical(operation.recipe) === canonical(recipe))) problems.push({ code: 'ACTUAL_PROCESS_DIFFERS', field: 'performedRecipe' });
     const assessment = assessRecipeProduct(recipe, hypothesis.route.product, data.performedOutputId, context, pc);
     for (const [check, state] of Object.entries(assessment.checks)) if (state.status !== 'pass') problems.push({ code: 'OBSERVED_PROCESS_' + state.status.toUpperCase(), field: 'performedRecipe.' + check });
@@ -57,6 +104,7 @@ export function normalizeExperiment(value: unknown, hypothesis: RegisteredHypoth
     if (!actualSpecimen || record.subject.kind !== 'specimen' || record.subject.id !== actualSpecimen.id) problems.push({ code: 'OBSERVATION_SPECIMEN_UNRESOLVED', field: 'observedProperties' });
     else { const match = assessPropertyApplicability(record, { subject: record.subject, propertyId: record.propertyId, unit: record.unit, ...(record.basis ? { basis: record.basis } : {}), conditions: { ...record.conditions, form: actualSpecimen.form } }, services.contracts); if (match.status !== 'applicable') problems.push({ code: 'OBSERVATION_FORM_UNRESOLVED', field: 'observedProperties.conditions.form' }); }
   }
+  if (Object.hasOwn(data, 'resourceObservations')) resourceObservations(data.resourceObservations, data.id, actualSteps, services.contracts, problems);
   list(data.attachments, 64); const attachmentIds = new Set<string>(); for (const entry of data.attachments) { const attachment = object(entry, ['id', 'hash', 'mediaType', 'reference']); id(attachment.id); hash(attachment.hash); text(attachment.mediaType, 'attachment.mediaType', 128); text(attachment.reference, 'attachment.reference', 2048); if (attachmentIds.has(attachment.id)) fail('attachments.duplicate'); attachmentIds.add(attachment.id); }
   if (typeof data.notes !== 'string' || data.notes.length > 4096) fail('notes');
   return { record: copy({ ...data, recoveredMass: recovered, acceptedMass: accepted, observedProperties: observations }) as unknown as ExperimentalResult, reasons: problems };

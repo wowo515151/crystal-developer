@@ -12,6 +12,17 @@ export interface HypothesisRef {
   readonly recipes: readonly { readonly id: string; readonly version: string; readonly hash: string }[];
 }
 export interface Measurement { readonly value: ProcessKnowledge<Quantity>; readonly uncertainty: { readonly status: 'unknown'; readonly reasons: readonly string[] } | { readonly status: 'reported'; readonly minus: Quantity; readonly plus: Quantity } }
+export type ResourceObservationScope =
+  | { readonly kind: 'experiment'; readonly id: string }
+  | { readonly kind: 'step'; readonly id: string }
+  | { readonly kind: 'unknown'; readonly reasons: readonly string[] };
+export type ResourceObservation = {
+  readonly id: string; readonly scope: ResourceObservationScope; readonly provenance: Provenance;
+} & (
+  | { readonly kind: 'energy' | 'elapsed-time' | 'active-labor-time'; readonly measurement: Measurement }
+  | { readonly kind: 'consumable'; readonly resource: ProcessKnowledge<string>; readonly measurement: Measurement }
+  | { readonly kind: 'equipment'; readonly equipment: ProcessKnowledge<string> }
+);
 export interface ExperimentalResult {
   readonly id: string; readonly outcome: 'success' | 'partial' | 'failed' | 'inconclusive' | 'not_evaluated'; readonly hypothesis: HypothesisRef;
   readonly specimen: ProcessKnowledge<Specimen>; readonly performedRecipe: ProcessKnowledge<NativeRecipe>;
@@ -22,6 +33,7 @@ export interface ExperimentalResult {
   };
   readonly inputAmounts: readonly { readonly speciesId: string; readonly amount: Quantity }[];
   readonly recoveredMass: Measurement; readonly acceptedMass: Measurement;
+  readonly resourceObservations?: readonly ResourceObservation[];
   readonly observedProperties: readonly PropertyRecord[]; readonly provenance: Provenance;
   readonly attachments: readonly { readonly id: string; readonly hash: string; readonly mediaType: string; readonly reference: string }[];
   readonly notes: string;
