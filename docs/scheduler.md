@@ -16,8 +16,9 @@ adapter; mode selection remains the session controller's responsibility.
 
 `submit({runId, mode, source, input, budget, seed, jobBudget?})` returns
 `{runId, completion, stop()}`. `stop(runId?)` settles the selected run; `dispose()`
-stops all queued/current work and awaits cleanup. Replacement stops older work
-and waits its actual compiler/runtime/native settlement before beginning.
+stops all queued/current work and awaits controller processing. Replacement
+stops older work and waits for compiler/runtime/native settlement before beginning,
+subject to the pending-finalizer restriction below.
 Run IDs cannot be reused. Events have strictly increasing per-run sequence
 numbers. A bounded history retains previous results with their own provenance.
 
@@ -45,6 +46,13 @@ this run, fit its artifact byte quota and never mark cancelled/failed results
 complete. A late or timed-out finalizer result is discarded. Native storage must
 independently scope writes to the old run and downgrade concurrent cancellation;
 an AbortSignal cannot revoke an already committed transaction.
+
+If the finalizer misses its deadline and remains pending, the terminal result
+records `finalizerSettled: false`. The controller rejects new submissions and
+settles already queued runs without invoking their hooks until that finalizer
+actually resolves or rejects. The recorded result stays unchanged. A subsequent
+submission can proceed after settlement. `dispose()` settles the controller's
+queued runs, but does not establish quiescence of that pending finalizer.
 
 The controller enforces source/input, compile/VM, heap/stack, native concurrency
 and artifact-summary byte bounds. It passes reduced pending-call/RPC caps through

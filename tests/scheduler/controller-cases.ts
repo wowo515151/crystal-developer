@@ -81,9 +81,61 @@ function validSequence(events: readonly { sequence: number; type: string; payloa
   equal(states(events).filter(state => ['succeeded', 'failed', 'cancelled', 'timed_out'].includes(state)).length, 1, 'Exactly one terminal event');
 }
 
+export async function runFinalizerQuarantineCases() {
+  for (const settlement of ['resolve', 'reject'] as const) {
+    const clock = new FakeClock(), entered = gate<void>(), held = gate<void>();
+    const started: string[] = [], finalized: string[] = [];
+    const controller = new RunController({ clock, phaseTimeouts: { finalizationMs: 3 },
+      validate(context) { started.push(context.run.runId); },
+      createCompiler: () => fakeCompiler(), createRuntime: () => new FakeRuntime(),
+      finalize(context) {
+        finalized.push(context.run.runId);
+        if (context.run.runId.endsWith(':old')) { entered.resolve(); return held.promise; }
+      } });
+    const old = controller.submit(await submission('quarantine:' + settlement + ':old'));
+    await entered.promise;
+    const next = controller.submit(await submission('quarantine:' + settlement + ':queued'));
+    const stopped = settlement === 'reject' ? next.stop() : next.completion;
+    clock.advance(3);
+    const [before, after] = await Promise.all([old.completion, stopped]);
+    equal(before.cleanup.finalizerSettled, false, 'Timed-out finalizer reported settled');
+    equal(before.state, 'cancelled', 'Replacement cancellation');
+    equal(after.state, 'cancelled', 'Queued Stop');
+    equal(after.cleanup.finalizerSettled, null, 'Unstarted finalizer was invoked');
+    validSequence(before.events); validSequence(after.events);
+    equal(started, [old.runId], 'Queued validation started while finalizer pending');
+    equal(finalized, [old.runId], 'Queued finalizer started while old finalizer pending');
+    let blocked = false;
+    try { controller.submit(await submission('quarantine:' + settlement + ':blocked')); }
+    catch (error) { blocked = (error as { code?: string }).code === 'RESOURCE_LIMIT'; }
+    check(blocked, 'New work accepted while finalizer pending');
+    if (settlement === 'resolve') held.resolve(); else held.reject(new Error('Late finalizer failure'));
+    await flush();
+    const recovered = await controller.submit(await submission('quarantine:' + settlement + ':recovered')).completion;
+    equal(recovered.state, 'succeeded', 'Recovery after actual finalizer settlement');
+    equal(before.cleanup.finalizerSettled, false, 'Published cleanup snapshot was rewritten');
+    await controller.dispose();
+  }
+  {
+    const clock = new FakeClock(), entered = gate<void>(), held = gate<void>();
+    const controller = new RunController({ clock, phaseTimeouts: { finalizationMs: 3 },
+      createCompiler: () => fakeCompiler(), createRuntime: () => new FakeRuntime(),
+      finalize() { entered.resolve(); return held.promise; } });
+    const handle = controller.submit(await submission('quarantine:timeout'));
+    await entered.promise; clock.advance(3);
+    const result = await handle.completion;
+    equal(result.state, 'timed_out', 'Uncooperative finalizer deadline');
+    equal(result.cleanup.finalizerSettled, false, 'Uncooperative finalizer cleanup');
+    await controller.dispose();
+    held.resolve(); await flush();
+  }
+}
+
 export async function runSchedulerCases(onCase: (observation: { name: string; passed: true; [key: string]: unknown }) => void = () => {}) {
   const observations: { name: string; passed: true; [key: string]: unknown }[] = [];
   const passed = (name: string, fields: Record<string, unknown> = {}) => { const observation = { name, passed: true as const, ...fields }; observations.push(observation); onCase(observation); };
+  await runFinalizerQuarantineCases();
+  passed('finalizer-quarantine-and-actual-settlement');
   {
     const scheduler = new NativeScheduler({ concurrency: 2 }); const gates = [gate<number>(), gate<number>(), gate<number>()]; let running = 0, peak = 0;
     const jobs = gates.map((item, index) => scheduler.schedule(async () => { peak = Math.max(peak, ++running); try { return await item.promise; } finally { running--; } }, { runId: 'native:bounded' }));

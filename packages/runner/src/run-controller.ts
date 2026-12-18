@@ -126,6 +126,7 @@ export class RunController {
   #latest?: Entry;
   #active?: Entry;
   #tail: Promise<unknown> = Promise.resolve();
+  #pendingFinalizer?: Promise<void>;
   #entries = new Map<string, Entry>();
   #seen = new Set<string>();
   #history: ControlledRunResult[] = [];
@@ -140,6 +141,7 @@ export class RunController {
   history(): readonly ControlledRunResult[] { return [...this.#history]; }
   submit(input: RunSubmission): RunHandle {
     if (this.#closed) throw new Error('Run controller is closed');
+    if (this.#pendingFinalizer) throw new BridgeFault('RESOURCE_LIMIT', 'Previous finalizer has not settled.');
     inspectJson(input, { maxBytes: 3 * 1024 * 1024, maxDepth: 40, maxNodes: 30000 });
     const run = copy(input);
     if (!/^[A-Za-z0-9:._-]{1,128}$/.test(run.runId) || this.#seen.has(run.runId) || this.#seen.size >= 10000) throw new Error('Run identity is invalid, reused, or exhausted');
@@ -218,6 +220,10 @@ export class RunController {
     this.#event(entry, 'diagnostic', { code: diagnostic.code, message: diagnostic.message, phase: problem.phase });
   }
   async #execute(entry: Entry): Promise<void> {
+    // A queued entry has acquired no resources. Do not run its hooks while
+    // an earlier finalizer may still be writing to storage.
+    const blocked = !!this.#pendingFinalizer;
+    if (blocked) this.#halt(entry, 'cancelled', 'Previous finalizer has not settled.');
     this.#active = entry;
     const context = this.#context(entry), run = entry.run;
     let compilation: ResearchCompilationResult | undefined, runtime: RuntimeResult | undefined, problem: ControllerFailure | undefined;
@@ -289,12 +295,19 @@ export class RunController {
       }
     }
     this.#state(entry, 'finalizing');
-    if (this.#options.finalize) {
+    if (!blocked && this.#options.finalize) {
       let clear: (() => void) | undefined;
       try {
         const finalization = Promise.resolve().then(() => this.#options.finalize!({ ...context, runtime, terminalState: entry.target ?? 'failed' }));
         finalizerSettled = false; void finalization.then(() => { finalizerSettled = true; }, () => { finalizerSettled = true; });
-        const deadline = new Promise<never>((_, reject) => { clear = this.#clock.after(milliseconds(this.#options.phaseTimeouts?.finalizationMs, 5000), () => reject(new ControllerFault({ code: 'TIMED_OUT', message: 'Finalization deadline exceeded.', phase: 'finalizing' }))); });
+        const deadline = new Promise<never>((_, reject) => { clear = this.#clock.after(milliseconds(this.#options.phaseTimeouts?.finalizationMs, 5000), () => {
+          if (!finalizerSettled) {
+            const pending = finalization.then(() => {}, () => {});
+            this.#pendingFinalizer = pending;
+            void pending.then(() => { if (this.#pendingFinalizer === pending) this.#pendingFinalizer = undefined; });
+          }
+          reject(new ControllerFault({ code: 'TIMED_OUT', message: 'Finalization deadline exceeded.', phase: 'finalizing' }));
+        }); });
         let result: Awaited<typeof finalization>;
         try { result = await Promise.race(entry.stopReason ? [finalization, deadline] : [finalization, deadline, entry.halt]); }
         catch (reason) {
