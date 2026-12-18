@@ -70,7 +70,7 @@ document.getElementById('cleanup').onclick = async () => {
       const request = indexedDB.deleteDatabase(name);
       request.onsuccess = resolve;
       request.onerror = () => reject(request.error);
-      request.onblocked = () => reject(new Error('Close the workbench tab before cleanup'));
+      request.onblocked = () => { result.textContent = 'Waiting for the test workbench to close…'; };
     });
     fresh = false; result.textContent = 'Named test database deleted.';
   } catch (error) { result.textContent = String(error); }
