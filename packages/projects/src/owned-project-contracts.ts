@@ -1,8 +1,13 @@
+import type { Element } from '../../contracts/generated/dtos.js';
+import type { ReactionContracts } from '../../core/src/reaction.ts';
 import { inspectJson } from '../../contracts/src/json.ts';
 import { ProjectStore, type ProjectBackend, type ProjectContracts, type ProjectServices } from './store.ts';
 
 /** Reviewed v1 schema text, UTF-8 with LF line endings. This profile covers only these contracts and their references. */
 export const ownedProjectSchemaPins = Object.freeze({
+  Composition: '885af085678fe2cf325679ccb4ed7dc5a36ff61db7791ee4857fed5389f5f83f',
+  Element: 'e005776a04c5ff2114dc27bff74d624102b0243e1e2f24031a0fec1a46f0366a',
+  PositiveRational: 'a19943846b4e961b349a82459f82f213f5490c21c0e4b748436951664fe2fbaf',
   SourceSnapshot: 'e054a2791c954b59836cd99a616f8e1976e7b33c32e6bb73b7d030d3b46920a2',
   InputSnapshot: '7e2090c296fca941e99a3fb8a250bb76c25f0fa89a5aa005bb394ef8a380de88',
   RunBudget: 'cd4ebe377da32386bd949b2334cce3d7647f0808b1a9629eac5f1574900bc90e',
@@ -113,6 +118,38 @@ export function validateOwnedSourceRef(value: unknown): boolean {
 export function validateOwnedProvenance(value: unknown): boolean {
   return wire(value) && provenance(value);
 }
+/** Exact v1 Element enum in schema order. Scientific coverage is a separate decision. */
+export const ownedElementOrder: readonly Element[] = Object.freeze([
+  'H', 'He', 'Li', 'Be', 'B', 'C', 'N', 'O', 'F', 'Ne', 'Na', 'Mg',
+  'Al', 'Si', 'P', 'S', 'Cl', 'Ar', 'K', 'Ca', 'Sc', 'Ti', 'V', 'Cr',
+  'Mn', 'Fe', 'Co', 'Ni', 'Cu', 'Zn', 'Ga', 'Ge', 'As', 'Se', 'Br', 'Kr',
+  'Rb', 'Sr', 'Y', 'Zr', 'Nb', 'Mo', 'Tc', 'Ru', 'Rh', 'Pd', 'Ag', 'Cd',
+  'In', 'Sn', 'Sb', 'Te', 'I', 'Xe', 'Cs', 'Ba', 'La', 'Ce', 'Pr', 'Nd',
+  'Pm', 'Sm', 'Eu', 'Gd', 'Tb', 'Dy', 'Ho', 'Er', 'Tm', 'Yb', 'Lu', 'Hf',
+  'Ta', 'W', 'Re', 'Os', 'Ir', 'Pt', 'Au', 'Hg', 'Tl', 'Pb', 'Bi', 'Po',
+  'At', 'Rn', 'Fr', 'Ra', 'Ac', 'Th', 'Pa', 'U', 'Np', 'Pu', 'Am', 'Cm',
+  'Bk', 'Cf', 'Es', 'Fm', 'Md', 'No', 'Lr', 'Rf', 'Db', 'Sg', 'Bh', 'Hs',
+  'Mt', 'Ds', 'Rg', 'Cn', 'Nh', 'Fl', 'Mc', 'Lv', 'Ts', 'Og',
+] as const);
+const ownedElements = new Set<string>(ownedElementOrder);
+const positiveRational = /^[1-9][0-9]{0,39}(?:\/[1-9][0-9]{0,39})?$/;
+
+/** Validate only the pinned Composition schema. Core normalization checks duplicate elements and reduces rational amounts. */
+export function validateOwnedComposition(value: unknown): boolean {
+  return wire(value) && record(value) && fields(value, ['id','kind','formulaLabel','basis','basisStatus','elements','provenance'])
+    && id(value.id) && value.kind === 'composition' && string(value.formulaLabel,256,1) && string(value.basis,256,1)
+    && choices(value.basisStatus,['exact','approximate','unknown'])
+    && Array.isArray(value.elements) && value.elements.length >= 1 && value.elements.length <= 118
+    && value.elements.every(entry => record(entry) && fields(entry,['element','amount'])
+      && typeof entry.element === 'string' && ownedElements.has(entry.element)
+      && typeof entry.amount === 'string' && positiveRational.test(entry.amount))
+    && provenance(value.provenance);
+}
+
+/** Schema validation and element ordering for the existing native reaction and economics engines. */
+export const ownedReactionContracts: ReactionContracts = Object.freeze({
+  elements: ownedElementOrder, validateComposition: validateOwnedComposition, validateProvenance: validateOwnedProvenance,
+});
 export function validateOwnedDiagnostic(v: unknown): boolean {
   return wire(v) && record(v) && shape(v,['code','severity','message','evidenceIds'],['path','sourceRevision','line','column'])
     && typeof v.code === 'string' && /^[A-Z][A-Z0-9_]{1,63}$/.test(v.code)

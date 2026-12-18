@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import { ownedElementOrder, ownedProjectSchemaPins, ownedReactionContracts, validateOwnedComposition } from '../../packages/projects/src/owned-project-contracts.ts';
+import { normalizeComposition } from '../../packages/core/src/composition.ts';
+import { RationalArithmetic } from '../../packages/core/src/rational.ts';
+import { EconomicsEngine } from '../../packages/economics/src/evaluate.ts';
+import { costScenario, flowFixture, contextFixture, userEvidence } from './fixtures.ts';
+import { syntheticProvenance } from '../composition/fixtures.ts';
+
+test('owned composition matches pinned schema vocabulary and rejects malformed fields', async () => {
+  for (const name of ['Composition', 'Element', 'PositiveRational', 'Identifier', 'Provenance', 'SourceRef']) {
+    const text = (await readFile(new URL('../../packages/contracts/schemas/v1/' + name + '.schema.json', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
+    assert.equal(createHash('sha256').update(text).digest('hex'), ownedProjectSchemaPins[name], name);
+    if (name === 'Element') assert.deepEqual([...ownedElementOrder], JSON.parse(text).enum);
+  }
+  const composition = { id: 'composition:test', kind: 'composition', formulaLabel: 'H',
+    basis: 'nominal formula unit', basisStatus: 'exact', elements: [{ element: 'H', amount: '1' }], provenance: syntheticProvenance };
+  assert.equal(validateOwnedComposition(composition), true);
+  for (const change of [
+    { id: 'invalid/id' }, { kind: 'other' }, { formulaLabel: '' }, { basis: '' }, { basisStatus: 'measured' },
+    { elements: [] }, { elements: [{ element: 'Xx', amount: '1' }] },
+    { elements: [{ element: 'H', amount: '0' }] }, { elements: [{ element: 'H', amount: '1.5' }] },
+    { elements: [{ element: 'H', amount: '1/0' }] }, { elements: [{ element: 'H', amount: '1'.repeat(41) }] },
+    { elements: [{ element: 'H', amount: '1', extra: true }] }, { provenance: { ...syntheticProvenance, review: 'invented' } },
+    { extra: true },
+  ]) assert.equal(validateOwnedComposition({ ...composition, ...change }), false, JSON.stringify(change));
+  const { basis: _basis, ...missing } = composition;
+  assert.equal(validateOwnedComposition(missing), false);
+  assert.equal(validateOwnedComposition({ ...composition, formulaLabel: '😀'.repeat(256),
+    elements: [{ element: 'Og', amount: '9'.repeat(40) + '/' + '9'.repeat(40) }] }), true);
+  assert.equal(validateOwnedComposition({ ...composition, formulaLabel: '😀'.repeat(257) }), false);
+  assert.equal(validateOwnedComposition({ ...composition, elements: Array(119).fill(composition.elements[0]) }), false);
+  const duplicate = { ...composition, elements: [...composition.elements, ...composition.elements] };
+  assert.equal(validateOwnedComposition(duplicate), true);
+  assert.throws(() => normalizeComposition(duplicate, ownedReactionContracts, new RationalArithmetic()), /duplicate/);
+  const reduced = normalizeComposition({ ...composition, elements: [{ element: 'O', amount: '2/4' }, { element: 'H', amount: '1' }] },
+    ownedReactionContracts, new RationalArithmetic());
+  assert.deepEqual(reduced.elements, [{ element: 'H', amount: '1' }, { element: 'O', amount: '1/2' }]);
+});
+
+test('synthetic consumed value, minimum-order cash, inventory and owned stock remain distinct', async () => {
+  const engine = new EconomicsEngine(ownedReactionContracts), flow = flowFixture();
+  const result = await engine.evaluate(costScenario(), flow, contextFixture(flow));
+  // H2 2*2 + O2 1*3; purchase H2 5*2 + O2 1*3; equipment 1, labor 2, overhead 10.
+  assert.equal(result.consumedMaterialValue.value, '7');
+  assert.equal(result.purchaseCashOutlay.value, '13');
+  assert.equal(result.remainingInventoryValue.value, '6');
+  assert.equal(result.batchCost.value, '20');
+  assert.equal(result.acceptedMassKg.value, '0.036');
+  assert.equal(result.materials[0].orderGross, '5');
+  assert.equal(result.materials[0].unusedGross, '3');
+  flow.stocks[0].origin = 'stock';
+  const owned = await engine.evaluate(costScenario(), flow, contextFixture(flow));
+  assert.equal(owned.consumedMaterialValue.value, '7');
+  assert.equal(owned.purchaseCashOutlay.value, '3');
+  assert.equal(owned.batchCost.value, '20');
+});
+
+test('missing price and energy remain unknown and equipment inclusions are charged once', async () => {
+  const engine = new EconomicsEngine(ownedReactionContracts), flow = flowFixture(), context = contextFixture(flow);
+  const missingPrice = costScenario();
+  missingPrice.stockPrices[0].replacement = { status: 'unknown', reasons: ['No synthetic price declared'] };
+  const price = await engine.evaluate(missingPrice, flow, context);
+  assert.equal(price.batchCost.status, 'unknown');
+  assert.equal(price.financiallyRankable, false);
+  const noEnergy = flowFixture();
+  noEnergy.operations[0].recipe.steps[0].resources = [{ id: 'resource:power', kind: 'energy',
+    amount: { status: 'unknown', reasons: ['No operating model'] }, evidence: structuredClone(noEnergy.operations[0].recipe.evidence) }];
+  const energy = await engine.evaluate(costScenario(), noEnergy, contextFixture(noEnergy));
+  assert.equal(energy.batchCost.status, 'unknown');
+  assert.ok(energy.missing.some(reason => reason.includes('resource-unpriced')));
+  const included = costScenario(), equipment = included.categories.find(item => item.category === 'equipment');
+  equipment.rates[0].quote.value = '0.3';
+  equipment.rates[0].includes = ['labor'];
+  const labor = included.categories.find(item => item.category === 'labor');
+  labor.status = 'included'; labor.rateIds = ['rate:equipment']; labor.evidence = userEvidence; delete labor.rates;
+  const result = await engine.evaluate(included, flow, context);
+  assert.equal(result.batchCost.value, '20');
+  assert.equal(result.categories.find(item => item.category === 'equipment').cost, '3');
+  assert.equal(result.categories.find(item => item.category === 'labor').state, 'included-in-equipment');
+  const duplicate = structuredClone(included);
+  duplicate.categories[duplicate.categories.findIndex(item => item.category === 'labor')] =
+    costScenario().categories.find(item => item.category === 'labor');
+  await assert.rejects(() => engine.evaluate(duplicate, flow, context), /double charged|inclusion/);
+});
+
+test('conversion, assay and scale renew actual flow and capacity checks', async () => {
+  const engine = new EconomicsEngine(ownedReactionContracts), flow = flowFixture(), context = contextFixture(flow);
+  const conversion = await engine.vary(costScenario(), flow, context,
+    { id: 'scenario:yield', kind: 'conversion', operationId: 'make', value: '0.5' });
+  assert.equal(conversion.projectedFlow.operations[0].extent.value, '2');
+  assert.equal(conversion.consumedMaterialValue.value, '14');
+  assert.equal(conversion.batchCost.value, '29');
+  assert.equal(conversion.acceptedMassKg.value, '0.036');
+  assert.equal(conversion.financiallyRankable, false);
+  const assay = await engine.vary(costScenario(), flow, context,
+    { id: 'scenario:assay', kind: 'assay', stockId: 'stock:h2', value: '0.5' });
+  assert.equal(assay.materials[0].consumedGross, '4');
+  assert.equal(assay.consumedMaterialValue.value, '11');
+  assert.ok(assay.flow.checks.balance.reasons.some(reason => reason.code === 'IMPURITY_COMPOSITION_UNKNOWN'));
+  const scale = await engine.vary(costScenario(), flow, context, { id: 'scenario:scale', kind: 'scale', value: '2' });
+  assert.equal(scale.acceptedMassKg.value, '0.072');
+  assert.equal(scale.consumedMaterialValue.value, '14');
+  assert.equal(scale.batchCost.value, '29');
+  const constrained = structuredClone(context);
+  constrained.equipment.value[0].capacity.value.upper.value = 4;
+  const limited = await engine.vary(costScenario(), flow, constrained, { id: 'scenario:capacity', kind: 'scale', value: '2' });
+  assert.equal(limited.financiallyRankable, false);
+  assert.ok(limited.flow.checks.process.reasons.some(reason => reason.code === 'CAPACITY_EXCEEDED'));
+});
