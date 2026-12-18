@@ -1001,6 +1001,20 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
                 return <p key={variant}>{variant}: {estimate.status === 'assumption-derived' ? `${String(estimate.amount)} ${String(estimate.currency)} for ${String(estimate.assumedPacks)} user-assumed 250 g packs` : `withheld: ${String(estimate.reason ?? 'source/context/input incomplete')}`}. This is separate from cost-category sums and is not an actual route cost.</p>; })}
             </div>}
           </section>; })}
+          {Array.isArray(summary.conditionalEnergyCostProjections) && <section aria-label="Conditional source and assumed cost projections">
+            <h4>Conditional EIA energy and entered-cost projection</h4>
+            <p>Uses the source annual average with user-assumed energy and six separately entered cost categories. These projections do not establish actual costs or rank routes.</p>
+            {summary.conditionalEnergyCostProjections.map((raw, index) => { const projection = row(raw);
+              return <section key={index}><h5>{String(projection.variant)}</h5>
+                {projection.status === 'abstained' ? <p>Withheld · {String(projection.reason)}</p> : <>
+                  <p>Basis · {String(projection.basis)}</p>
+                  {Array.isArray(projection.cases) && projection.cases.map((rawCase, caseIndex) => { const item = row(rawCase);
+                    return <p key={caseIndex}>{String(item.caseId)} · {String(item.conditionalBatchAmount)} USD per declared batch, including {String(item.sourceDerivedEnergy)} USD source-derived energy and {String(item.enteredNonEnergy)} USD entered non-energy assumptions. Source {String(item.sourceReferenceId)} · binding {String(item.sourceBindingSHA256)} · {String(item.assumedKwh)} user-assumed kWh
+                      {projection.status === 'per-user-assumed-output-kg' && <> · {String(item.comparisonAmount)} USD per user-assumed output kg ({String(item.assumedOutputKg)} kg)</>}.</p>; })}
+                  <p>Conditional B−A · {String(projection.differenceBMinusA)} USD {projection.status === 'per-user-assumed-output-kg' ? 'per user-assumed output kg' : 'per declared batch'}.</p>
+                </>}
+              </section>; })}
+          </section>}
           {comparisonRows.map((item, rowIndex) => <p key={rowIndex}>{String(item.variant)}: {String(item.status)}{item.differenceBMinusA === null ? ` · ${String(item.reason ?? 'No comparison')}` : ` · difference B−A ${String(item.differenceBMinusA)} ${String(comparison.currency)} on ${String(item.basis)}`}</p>)}
           <p>These are conditional comparisons of entered assumptions. Hypothetical pack procurement outlay is separate from consumed-material value; it is not added to the category sums. Actual consumption and manufacturing cost remain unknown.</p>
           <pre>{pretty(comparison)}</pre>

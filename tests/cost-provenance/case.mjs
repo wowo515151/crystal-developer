@@ -4,7 +4,7 @@ import { saveMgoEiaIndustrialPriceReference } from '../../apps/headless/src/mgo-
 import { createBlankMgoCostScenarioCases, mgoEiaIndustrialPriceReferenceId, mgoEiaMassachusettsPriceReferenceId,
   mgoRouteReferenceId, mgoDolomiteRouteReferenceId, planVerifiedMgoRouteCostScenarioComparisonAppend,
   resolveMgoEiaIndustrialPriceReferences, sealMgoLiteratureRouteReference, sealMgoRouteCostScenarioComparison,
-  summarizeMgoRouteCostScenarioComparison, verifyMgoEiaIndustrialPriceReference,
+  verifyMgoEiaIndustrialPriceReference,
   verifyMgoRouteCostScenarioComparisonHistory } from '../../packages/data/src/mgo-process-reference.ts';
 
 export const economicContracts = Object.freeze({ validateProvenance: validateOwnedProvenance });
@@ -19,11 +19,22 @@ function energyUse(value) {
     assumedEnergyKwh: Object.fromEntries(['low', 'base', 'high'].map((key, i) => [key,
       { status: 'user-assumption', quantity: ['500', '1000', '1500'][i], unit: 'kWh', rationale: 'Synthetic energy assumption.' }])) };
 }
+function completeScenario(scenario, index) {
+  const basis = Object.fromEntries(Object.entries(scenario.basis).map(([key, value]) => [key,
+    key === 'annualOutput' ? { status: 'one-off', rationale: 'Synthetic one-off study.' } :
+      assumption(key === 'batchInputQuantity' ? '1' : key === 'routeScope' ? 'Synthetic route ' + index : 'Synthetic ' + key)]));
+  const categories = ['input-materials', 'reagents-consumables', 'equipment', 'labor', 'utilities-waste', 'quality-control'];
+  const costs = structuredClone(scenario.costs);
+  categories.forEach((category, categoryIndex) => {
+    for (const variant of ['low', 'base', 'high']) costs[category][variant] = assumption(String((categoryIndex + index + 1) * 10));
+  });
+  return { ...scenario, basis, costs, assumedAcceptedOutputKg: assumption(index === 0 ? '10' : '20') };
+}
 function inputFor(projectId, routes, prices) {
   return { projectId, currency: 'USD', priceDate: '2025-12-31', location: 'Synthetic scenario location',
     rationale: 'Conditional accounting test; no measured process or actual tariff is asserted.',
-    cases: createBlankMgoCostScenarioCases().map((scenario, i) => ({ id: scenario.id, scenario,
-      routeReference: reference(routes[i]), equipmentCapitalAllocationBasis: { status: 'unknown', rationale: '' },
+    cases: createBlankMgoCostScenarioCases().map((scenario, i) => ({ id: scenario.id, scenario: completeScenario(scenario, i),
+      routeReference: reference(routes[i]), equipmentCapitalAllocationBasis: assumption('Synthetic capital allocation per declared batch.'),
       energyBenchmarkUse: energyUse(prices[i]) })) };
 }
 export async function prepareCostProject(session, hashText) {
@@ -54,15 +65,20 @@ export async function readCostProject(session, hashText) {
   const verified = await verifyMgoRouteCostScenarioComparisonHistory(session.document.authoredRecords,
     projectId, arithmetic, hashText, economicContracts);
   check(verified.valid && verified.comparisons.length === 1 && verified.priceReferences.length === 2, 'Cost history failed verification');
-  const summary = summarizeMgoRouteCostScenarioComparison(verified.comparisons[0], arithmetic, verified.priceReferences);
+  const summary = verified.summaries[0].summary;
   check(arithmetic.operations > 0, 'Native accounting did not run');
   const amounts = summary.sourceEnergyEstimates.map(item => item.variants.base.amount);
   check(amounts[0] === '85.1' && amounts[1] === '190.4', 'Conditional source amounts changed');
   check(!summary.financiallyRankable && summary.storedCostTotal === null, 'Unknown costs became a ranking');
+  const projection = summary.conditionalEnergyCostProjections.find(item => item.variant === 'base');
+  check(projection.status === 'per-user-assumed-output-kg', 'Expected conditional output basis');
+  check(projection.cases[0].conditionalBatchAmount === '295.1' && projection.cases[1].conditionalBatchAmount === '460.4'
+    && projection.cases[0].comparisonAmount === '29.51' && projection.cases[1].comparisonAmount === '23.02'
+    && projection.differenceBMinusA === '-6.49', 'Conditional projection changed');
   const tampered = structuredClone(verified.priceReferences[1]);
   tampered.value = '19.05';
   check(!await verifyMgoEiaIndustrialPriceReference(tampered, economicContracts, hashText), 'Altered source value passed');
-  return { projectId, revision: session.state.project.revision, amounts, comparisonHash: verified.comparisons[0].bindingSHA256,
+  return { projectId, revision: session.state.project.revision, amounts, projection, comparisonHash: verified.comparisons[0].bindingSHA256,
     priceHashes: verified.priceReferences.map(value => value.bindingSHA256), financiallyRankable: false,
     storedCostTotal: null, nativeAccounting: arithmetic.operations > 0 };
 }

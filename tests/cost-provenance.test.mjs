@@ -1,3 +1,5 @@
+import { FinancialArithmetic } from '../packages/economics/src/decimal.ts';
+import { sealMgoRouteCostScenarioComparison, verifyMgoRouteCostScenarioComparisonHistory } from '../packages/data/src/mgo-process-reference.ts';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -112,4 +114,78 @@ test('legacy state v1 remains invalid and untouched while the corrected v2 is in
   const reopened = await WorkbenchProjectSession.open(store, projectId, 'Unused', doc);
   assert.equal(JSON.stringify(reopened.document.authoredRecords), before);
   assert.equal(reopened.state.project.revision, 2);
+});
+
+
+test('conditional source energy joins six entered categories only on compatible declared bases', async () => {
+  const store = createOwnedProjectStore(new MemoryProjectBackend(), { hash: hashText, timestamp: () => '2026-12-18T00:00:00.000Z' });
+  const doc = await costDocument(hashText, ownedProjectSchemaPins.JsonRecord), id = 'project:projection-test';
+  const session = await WorkbenchProjectSession.open(store, id, 'Projection test', doc);
+  await prepareCostProject(session, hashText);
+  const records = session.document.authoredRecords, arithmetic = new FinancialArithmetic();
+  const verify = values => verifyMgoRouteCostScenarioComparisonHistory(values, id, arithmetic, hashText, economicContracts);
+  const original = await verify(records), saved = original.comparisons[0];
+  const summary = original.summaries[0].summary;
+  assert.deepEqual(summary.cases.map(item => item.variants.base.sumOfEnteredAssumptions), ['210', '270']);
+  assert.equal(summary.storedCostTotal, null);
+  assert.equal(summary.storedCostPerAcceptedKg, null);
+  assert.equal(summary.financiallyRankable, false);
+  assert.equal(summary.comparisons[1].status, 'abstained');
+  const base = summary.conditionalEnergyCostProjections.find(item => item.variant === 'base');
+  assert.equal(base.status, 'per-user-assumed-output-kg');
+  assert.deepEqual(base.cases.map(item => [item.sourceDerivedEnergy, item.enteredNonEnergy, item.conditionalBatchAmount, item.comparisonAmount]),
+    [['85.1', '210', '295.1', '29.51'], ['190.4', '270', '460.4', '23.02']]);
+  assert.equal(base.differenceBMinusA, '-6.49');
+  assert.deepEqual(base.cases.map(item => item.sourceBindingSHA256), original.priceReferences.map(item => item.bindingSHA256));
+  const replaceComparison = async change => {
+    const input = structuredClone({ projectId: saved.projectId, currency: saved.currency, priceDate: saved.priceDate,
+      location: saved.location, rationale: saved.rationale, cases: saved.cases });
+    change(input);
+    const sealed = await sealMgoRouteCostScenarioComparison(input, saved.version, arithmetic, hashText);
+    return records.map(item => item.kind === saved.kind && item.id === saved.id ? sealed : item);
+  };
+  const unknown = { status: 'unknown', rationale: '' };
+  const changes = [
+    input => { input.cases[0].scenario.costs.labor.base = unknown; },
+    input => { input.cases[1].scenario.basis.qualityBasis = { status: 'user-assumption', value: 'Different quality', rationale: 'Synthetic.' }; },
+    input => { input.cases[0].scenario.basis.yieldBasis = unknown; },
+    input => { input.cases[1].equipmentCapitalAllocationBasis = unknown; },
+    input => { input.cases[0].scenario.assumedAcceptedOutputKg = unknown; },
+    input => { input.cases[0].energyBenchmarkUse.assumedEnergyKwh.base.unit = 'MWh'; },
+    input => { input.cases[0].energyBenchmarkUse.assumedEnergyKwh.base.quantity = '-1'; },
+    input => { input.cases[0].energyBenchmarkUse.periodApplicability = unknown; },
+    input => { input.cases[0].energyBenchmarkUse.locationApplicability = unknown; },
+    input => { input.cases[0].energyBenchmarkUse.currencyMapping.sourceCentsPerCurrencyUnit = '1'; },
+    input => { input.currency = 'EUR'; },
+    input => { delete input.cases[0].energyBenchmarkUse; },
+  ];
+  for (const change of changes) {
+    const result = await verify(await replaceComparison(change));
+    assert.equal(result.valid, true);
+    const projection = result.summaries[0].summary.conditionalEnergyCostProjections.find(item => item.variant === 'base');
+    assert.equal(projection.status, 'abstained');
+    assert.equal(projection.differenceBMinusA, null);
+    assert.deepEqual(projection.cases, []);
+  }
+  await assert.rejects(() => replaceComparison(input => {
+    input.cases[0].scenario.assumedAcceptedOutputKg = { status: 'user-assumption', value: '0', rationale: 'Synthetic.' };
+  }));
+  const sameBatch = await verify(await replaceComparison(input => {
+    input.cases[1].routeReference = structuredClone(input.cases[0].routeReference);
+    input.cases[1].scenario.basis = structuredClone(input.cases[0].scenario.basis);
+    input.cases[1].scenario.assumedAcceptedOutputKg = structuredClone(input.cases[0].scenario.assumedAcceptedOutputKg);
+  }));
+  const batch = sameBatch.summaries[0].summary.conditionalEnergyCostProjections.find(item => item.variant === 'base');
+  assert.equal(batch.status, 'per-declared-batch');
+  assert.equal(batch.differenceBMinusA, '165.3');
+  const stale = await verify(await replaceComparison(input => { input.cases[0].energyBenchmarkUse.sourceReference.bindingSHA256 = 'f'.repeat(64); }));
+  assert.equal(stale.valid, false);
+  assert.deepEqual(stale.summaries, []);
+  const duplicate = await verify([...records, original.priceReferences[0]]);
+  assert.equal(duplicate.valid, false);
+  assert.deepEqual(duplicate.summaries, []);
+  const otherPrice = await sealMgoEiaIndustrialPriceReference('project:other', economicContracts, hashText);
+  const crossProject = await verify(records.map(item => item.kind === original.priceReferences[0].kind && item.id === otherPrice.id ? otherPrice : item));
+  assert.equal(crossProject.valid, false);
+  assert.deepEqual(crossProject.summaries, []);
 });

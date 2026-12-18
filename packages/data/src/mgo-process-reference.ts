@@ -609,8 +609,11 @@ export async function verifyMgoRouteCostScenarioComparisonHistory(authoredRecord
   const comparisons = history.records.filter(saved => saved.projectId === activeProjectId);
   const inactive = history.records.filter(saved => saved.projectId !== activeProjectId).map(saved => ({ kind: 'route-cost-comparison',
     status: 'inactive-project', recordId: saved.id, reason: 'This comparison is bound to another project; its original bytes remain inert and are not relinked.' }));
-  const summaries = comparisons.map(saved => ({ comparisonId: saved.id,
-    summary: summarizeMgoRouteCostScenarioComparison(saved, arithmetic, priceReadback.references, supplierPriceReadback.references) as unknown as JsonRecord }));
+  const summaries = comparisons.map(saved => {
+    const summary = summarizeMgoRouteCostScenarioComparison(saved, arithmetic, priceReadback.references, supplierPriceReadback.references);
+    return { comparisonId: saved.id, summary: { ...summary, ...(summary.sourceEnergyEstimates
+      ? { conditionalEnergyCostProjections: projectVerifiedSourceEnergyCosts(saved, summary, arithmetic) } : {}) } as unknown as JsonRecord };
+  });
   return { valid: true, history, routes: routeReadback.routes, priceReferences: Object.freeze([...priceReadback.references]), supplierPriceReferences: Object.freeze([...supplierPriceReadback.references]), comparisons: Object.freeze(comparisons), summaries: Object.freeze(summaries),
     issues: Object.freeze(inactive) };
 }
@@ -1095,10 +1098,20 @@ export interface MgoScenarioComparison {
   readonly variant: MgoCostScenarioVariant; readonly status: 'abstained' | 'per-declared-batch' | 'per-user-assumed-output-kg';
   readonly differenceBMinusA: string | null; readonly basis: string | null; readonly reason: string | null;
 }
+export interface MgoConditionalEnergyCostProjection {
+  readonly variant: MgoCostScenarioVariant;
+  readonly status: 'abstained' | 'per-declared-batch' | 'per-user-assumed-output-kg';
+  readonly reason: string | null; readonly basis: string | null;
+  readonly cases: readonly { readonly caseId: 'case-a' | 'case-b'; readonly sourceReferenceId: string; readonly sourceBindingSHA256: string;
+    readonly assumedKwh: string; readonly sourceDerivedEnergy: string; readonly enteredNonEnergy: string;
+    readonly conditionalBatchAmount: string; readonly assumedOutputKg: string | null; readonly comparisonAmount: string }[];
+  readonly differenceBMinusA: string | null;
+}
 export interface MgoCostScenarioSummary {
   readonly validSource: boolean; readonly currency: string | null;
   readonly cases: readonly MgoScenarioCaseSummary[]; readonly comparisons: readonly MgoScenarioComparison[];
   readonly storedCostTotal: null; readonly storedCostPerAcceptedKg: null; readonly financiallyRankable: false;
+  readonly conditionalEnergyCostProjections?: readonly MgoConditionalEnergyCostProjection[];
   readonly sourceEnergyEstimates?: readonly { readonly caseId: 'case-a' | 'case-b'; readonly variants: Readonly<Record<MgoCostScenarioVariant,
     { readonly status: 'not-applied' | 'abstained' | 'assumption-derived'; readonly amount: string | null; readonly currency: 'USD' | null;
       readonly assumedKwh: string | null; readonly sourceReferenceId: string | null; readonly reason: string | null }>> }[];
@@ -1169,6 +1182,54 @@ function summarizeScenarioPair(cases: readonly [MgoCostScenarioCaseInput, MgoCos
     comparisons, storedCostTotal: null, storedCostPerAcceptedKg: null, financiallyRankable: false };
 }
 
+// Only called after complete same-project history and price binding verification.
+// These are conditional accounting projections, never saved actual costs.
+function projectVerifiedSourceEnergyCosts(saved: JsonRecord, summary: MgoCostScenarioSummary, arithmetic: FinancialArithmetic): readonly MgoConditionalEnergyCostProjection[] {
+  const cases = saved.cases as unknown as readonly [MgoBoundRouteCostCaseInput, MgoBoundRouteCostCaseInput];
+  const scenarios = [cases[0].scenario, cases[1].scenario] as const;
+  const sameRoute = cases[0].routeReference.id === cases[1].routeReference.id
+    && cases[0].routeReference.bindingSHA256 === cases[1].routeReference.bindingSHA256;
+  const basisKnownForBoth = scenarios.every(knownComparisonBasis);
+  const sameBatch = sameRoute && basisKnownForBoth && sameDeclaredBatch(...scenarios);
+  const outputBasis = !sameBatch && basisKnownForBoth && sameFunctionalOutput(...scenarios)
+    && scenarios.every(item => item.assumedAcceptedOutputKg.status === 'user-assumption'
+      && arithmetic.compare(item.assumedAcceptedOutputKg.value, '0') > 0);
+  const contextKnown = saved.currency === 'USD' && typeof saved.priceDate === 'string' && saved.priceDate.length > 0
+    && typeof saved.location === 'string' && saved.location.length > 0;
+  const allocationKnown = cases.every(item => item.equipmentCapitalAllocationBasis.status === 'user-assumption');
+  return scenarioVariants.map((variant): MgoConditionalEnergyCostProjection => {
+    const abstain = (reason: string): MgoConditionalEnergyCostProjection => ({
+      variant, status: 'abstained', reason, basis: null, cases: [], differenceBMinusA: null
+    });
+    if (!contextKnown) return abstain('A common USD currency, price date and location are required.');
+    if (!basisKnownForBoth) return abstain('All required process and annual-output basis declarations are required.');
+    if (!allocationKnown) return abstain('An explicit equipment/capital allocation basis is required for each case.');
+    if (!sameBatch && !outputBasis) return abstain('A shared declared batch or compatible product form, grade and quality with positive user-assumed output kg is required.');
+    const estimates = cases.map(item => summary.sourceEnergyEstimates?.find(entry => entry.caseId === item.id)?.variants[variant]);
+    if (estimates.some(entry => !entry || entry.status !== 'assumption-derived' || entry.currency !== 'USD'
+      || entry.amount === null || entry.assumedKwh === null || !entry.sourceReferenceId))
+      return abstain('Both cases require a verified EIA price binding and supported currency, period, location and positive user-assumed kWh.');
+    const categories = mgoCostCategories.filter(category => category !== 'energy');
+    if (scenarios.some(item => categories.some(category => item.costs[category][variant].status !== 'user-assumption')))
+      return abstain('All six non-energy categories must be explicitly entered for both cases.');
+    const projected = cases.map((item, index) => {
+      const estimate = estimates[index]!;
+      const amounts = categories.map(category =>
+        (item.scenario.costs[category][variant] as Extract<MgoScenarioCostDeclaration, { status: 'user-assumption' }>).value);
+      const enteredNonEnergy = sumScenarioAmounts(amounts, arithmetic)!;
+      const conditionalBatchAmount = arithmetic.add(enteredNonEnergy, estimate.amount!);
+      const assumedOutputKg = item.scenario.assumedAcceptedOutputKg.status === 'user-assumption'
+        ? item.scenario.assumedAcceptedOutputKg.value : null;
+      const comparisonAmount = sameBatch ? conditionalBatchAmount : arithmetic.div(conditionalBatchAmount, assumedOutputKg!);
+      return { caseId: item.id, sourceReferenceId: item.energyBenchmarkUse!.sourceReference.id,
+        sourceBindingSHA256: item.energyBenchmarkUse!.sourceReference.bindingSHA256, assumedKwh: estimate.assumedKwh!,
+        sourceDerivedEnergy: estimate.amount!, enteredNonEnergy, conditionalBatchAmount, assumedOutputKg, comparisonAmount };
+    });
+    return { variant, status: sameBatch ? 'per-declared-batch' : 'per-user-assumed-output-kg', reason: null,
+      basis: sameBatch ? 'Matching declared route and batch basis' : 'Matching declared product form, grade and quality with user-assumed accepted-output kg',
+      cases: projected, differenceBMinusA: arithmetic.sub(projected[1].comparisonAmount, projected[0].comparisonAmount) };
+  });
+}
 /** Read-only conditional arithmetic. It never writes the source worksheet result fields. */
 export function summarizeMgoCostScenarios(value: unknown, arithmetic: FinancialArithmetic): MgoCostScenarioSummary {
   const empty: MgoScenarioAmountSummary = { sumOfEnteredAssumptions: null, coveredCategories: [], missingCategories: [...mgoCostCategories] };
