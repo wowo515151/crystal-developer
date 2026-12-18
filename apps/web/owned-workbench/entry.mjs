@@ -11,6 +11,7 @@ import { replayPortableSourceStudy } from '../../headless/src/portable-source-st
 import { saveMgoEiaIndustrialPriceReference } from '../../headless/src/mgo-eia-reference-save.ts';
 import { packAssets } from './assets.mjs';
 import { applyCostForm, basisFields, createCostDraft, nonEnergyCategories, variants } from './cost-draft.mjs';
+import { searchPubChemMolecules, loadPubChemMolecule } from './pubchem-lookup.mjs';
 import {
   mgoRouteReferenceId, mgoDolomiteRouteReferenceId,
   mgoEiaIndustrialPriceReferenceId, mgoEiaMassachusettsPriceReferenceId,
@@ -234,10 +235,10 @@ async function run(action) {
   if (busy) return;
   busy = true;
   const buttons = [...document.querySelectorAll('button')];
-  buttons.forEach(button => { button.disabled = true; });
+  buttons.forEach(button => { if (button.id !== 'cancel-molecule') button.disabled = true; });
   try { await action(); display('status', 'Completed.'); }
   catch (error) { display('status', String(error?.message ?? error)); }
-  finally { busy = false; buttons.forEach(button => { button.disabled = false; }); }
+  finally { busy = false; buttons.forEach(button => { button.disabled = button.id === 'cancel-molecule'; }); }
 }
 function on(id, action) { byId(id).addEventListener('click', () => { void run(action); }); }
 on('create', async () => {
@@ -367,5 +368,44 @@ on('replay-project', async () => {
   const file = byId('replay-file').files[0];
   requireValue(file && file.size <= 8 * 1024 * 1024, 'Choose a portable JSON file within the 8 MiB limit.');
   await showReplay(await file.text(), () => byId('replay-file').files[0] === file);
+});
+let moleculeResults = [], moleculeRequest;
+function clearMolecule() { byId('molecule-data').replaceChildren(); display('molecule-raw', ''); }
+async function requestMolecule(action) {
+  const controller = new AbortController(); moleculeRequest = controller;
+  byId('cancel-molecule').disabled = false;
+  try { await action(controller.signal); }
+  finally { if (moleculeRequest === controller) moleculeRequest = undefined; byId('cancel-molecule').disabled = true; }
+}
+byId('cancel-molecule').addEventListener('click', () => moleculeRequest?.abort());
+byId('molecule-query').addEventListener('input', () => {
+  moleculeRequest?.abort(); moleculeResults = []; byId('molecule-result').replaceChildren(); clearMolecule();
+});
+byId('molecule-result').addEventListener('change', () => { moleculeRequest?.abort(); clearMolecule(); });
+on('molecule-search', async () => {
+  clearMolecule(); moleculeResults = []; byId('molecule-result').replaceChildren();
+  const query = byId('molecule-query').value;
+  await requestMolecule(async signal => {
+    const found = await searchPubChemMolecules(query, { signal });
+    requireValue(!signal.aborted && byId('molecule-query').value === query, 'Molecule search cancelled or changed.');
+    moleculeResults = found;
+    options('molecule-result', found, row => 'CID ' + row.id + ' · ' + row.title + (row.metadata?.formula ? ' · ' + row.metadata.formula : ''));
+    if (!found.length) paragraph(byId('molecule-data'), 'No matching PubChem records returned.');
+    else paragraph(byId('molecule-data'), 'Select a CID and retrieve its SDF. Direct CID entries are checked on retrieval.');
+  });
+});
+on('molecule-load', async () => {
+  clearMolecule();
+  const cid = byId('molecule-result').value;
+  requireValue(moleculeResults.some(row => row.id === cid), 'Search and select a PubChem result first.');
+  await requestMolecule(async signal => {
+    const result = await loadPubChemMolecule(cid, { signal });
+    requireValue(!signal.aborted && byId('molecule-result').value === cid, 'Molecule selection changed.');
+    const target = byId('molecule-data');
+    paragraph(target, 'PubChem CID ' + cid + ' · ' + result.metadata.geometryType + ' · ' + result.identityCheck);
+    paragraph(target, result.metadata.coordinateUnits + ' · retrieved ' + result.metadata.retrievedAt + ' · ' + result.license);
+    const link = document.createElement('a'); link.href = result.sourceUrl; link.textContent = 'PubChem compound record ' + cid; target.append(link);
+    display('molecule-raw', result.data);
+  });
 });
 makeCostControls();

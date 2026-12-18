@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://pubchem.ncbi.nlm.nih.gov; style-src 'self'; object-src 'none'; base-uri 'none'">
   <title>CrystalDeveloper source workbench</title>
   <link rel="stylesheet" href="./apps/web/owned-workbench/workbench.css">
 </head>
@@ -11,6 +11,16 @@
   <main>
     <h1>Source workbench</h1>
     <p>Local project storage. Source records and conditional accounting are separate from measured performance and actual cost.</p>
+    <section><h2>Retrieve a molecule on demand</h2>
+      <p>Search PubChem by compound name, exact molecular formula or CID. Requests go directly to PubChem only when you choose Search or Retrieve. The selected SDF is session-only source data and does not establish a physical specimen.</p>
+      <label>Compound name, formula or CID <input id="molecule-query" maxlength="120" placeholder="Water, H2O or 962"></label>
+      <button id="molecule-search">Search PubChem</button>
+      <label>PubChem result <select id="molecule-result"></select></label>
+      <button id="molecule-load">Retrieve selected SDF</button>
+      <button id="cancel-molecule" disabled>Cancel request</button>
+      <div id="molecule-data"></div>
+      <details><summary>Retrieved SDF text</summary><pre id="molecule-raw"></pre></details>
+    </section>
     <section><h2>Project</h2>
       <label>New project title <input id="title" maxlength="120"></label>
       <button id="create">Create project</button>
