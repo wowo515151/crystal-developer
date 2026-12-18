@@ -106,6 +106,13 @@ function provenance(v: unknown): boolean {
     && list(v.sources,256,sourceRef) && id(v.methodId) && string(v.methodVersion,128,1)
     && list(v.inputIds,10000,id) && list(v.limitations,128,item => string(item,2048,1));
 }
+/** Bounded v1 JSON contracts. Schema validity does not establish source truth or review. */
+export function validateOwnedSourceRef(value: unknown): boolean {
+  return wire(value) && sourceRef(value);
+}
+export function validateOwnedProvenance(value: unknown): boolean {
+  return wire(value) && provenance(value);
+}
 export function validateOwnedDiagnostic(v: unknown): boolean {
   return wire(v) && record(v) && shape(v,['code','severity','message','evidenceIds'],['path','sourceRevision','line','column'])
     && typeof v.code === 'string' && /^[A-Z][A-Z0-9_]{1,63}$/.test(v.code)

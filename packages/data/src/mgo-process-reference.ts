@@ -229,7 +229,7 @@ function mgoEiaMassachusettsPriceReferenceBody(projectId: string, contracts: Eco
     id: mgoEiaMassachusettsPriceReferenceId,
     url: 'https://www.eia.gov/electricity/Annual/table.php?t=epa_02_10.html', doi: null,
     originalRecord: 'Electric Power Annual, Table 2.10; Massachusetts; 2025; Industrial',
-    snapshotVersion: '2025 annual data released 2026-10-21; factual subset observed 2026-12-17; SHA256 of UTF-8 JSON.stringify of publisher, publication, table, period, geography, sector, value, unit, releaseDate in that order',
+    snapshotVersion: '2025 annual data released 2026-10-21; factual subset observed 2026-12-17',
     snapshotHash: 'd29954ea7c8e80e5aa78b5808706c7351f282e200a3d7a1170d781eddf491bec', license: 'EIA public-domain data; attribution requested', retrievedAt: '2026-12-17',
   };
   const provenance = {
@@ -240,12 +240,13 @@ function mgoEiaMassachusettsPriceReferenceBody(projectId: string, contracts: Eco
       'The table reports no uncertainty interval; final status is not an uncertainty estimate.',
       'No MgO energy quantity, accepted output, grade or material join is supplied.',
       'Currency interpretation and period/location applicability require explicit user declarations.',
+      'Snapshot SHA256 is of UTF-8 JSON.stringify of publisher, publication, table, period, geography, sector, value, unit, releaseDate in that order.',
     ],
   };
   const source: EconomicEvidence = { kind: 'source', reference: sourceRef.id, provenance };
   validateEconomicEvidence(source, contracts);
   return {
-    kind: mgoEiaIndustrialPriceReferenceKind, version: 1, id: mgoEiaMassachusettsPriceReferenceId, projectId,
+    kind: mgoEiaIndustrialPriceReferenceKind, version: 2, id: mgoEiaMassachusettsPriceReferenceId, projectId,
     publisher: 'U.S. Energy Information Administration', publication: 'Electric Power Annual', table: '2.10',
     statistic: 'annual average price to ultimate customers', dataPeriod: 'calendar year 2025', releaseDate: '2026-10-21',
     observationDate: '2026-12-17', geography: 'Massachusetts', sector: 'Industrial', value: '19.04',
@@ -271,7 +272,9 @@ export async function sealMgoEiaIndustrialPriceReference(projectId: string, cont
 
 export async function verifyMgoEiaIndustrialPriceReference(value: unknown, contracts: EconomicContracts,
   hashText: (text: string) => Promise<string>): Promise<boolean> {
-  if (!record(value) || value.kind !== mgoEiaIndustrialPriceReferenceKind || value.version !== 1
+  if (!record(value) || value.kind !== mgoEiaIndustrialPriceReferenceKind
+    || !(value.id === mgoEiaIndustrialPriceReferenceId && value.version === 1
+      || value.id === mgoEiaMassachusettsPriceReferenceId && value.version === 2)
     || typeof value.projectId !== 'string' || typeof value.bindingSHA256 !== 'string' || !/^[a-f0-9]{64}$/.test(value.bindingSHA256)) return false;
   const { bindingSHA256, ...body } = value;
   try {
