@@ -426,7 +426,7 @@ export class WorkbenchSession {
         contextNotice: mgoRouteComparisonSaveContextNotice(saved.state.project.id, saved.state.project.revision, contextChanged) };
     })());
   }
-  saveMgoEiaIndustrialPriceReference(renderedProjectId: string, renderedProjectRevision: number): Promise<{ reference: JsonRecord; projectId: string; revision: number; revisionHash: string; durability: 'memory' | 'indexeddb'; created: boolean; contextNotice: string | null }> {
+  saveMgoEiaIndustrialPriceReference(renderedProjectId: string, renderedProjectRevision: number, referenceId?: string): Promise<{ reference: JsonRecord; projectId: string; revision: number; revisionHash: string; durability: 'memory' | 'indexeddb'; created: boolean; contextNotice: string | null }> {
     const activeR1 = this.#r1;
     if (this.#disposed || !activeR1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
     if (this.#snapshot.busy) throw new AutomationFault('RESOURCE_LIMIT', 'Wait for the active run before saving the source-price reference.');
@@ -438,7 +438,7 @@ export class WorkbenchSession {
     };
     return this.#track((async () => {
       ensureActive();
-      const saved = await activeR1.saveMgoEiaIndustrialPriceReference(renderedProjectId, renderedProjectRevision, ensureActive);
+      const saved = await activeR1.saveMgoEiaIndustrialPriceReference(renderedProjectId, renderedProjectRevision, ensureActive, referenceId);
       const contextChanged = this.#disposed || this.#r1 !== activeR1 || this.#snapshot.project?.id !== renderedProjectId;
       if (!contextChanged) this.#syncProject();
       const revision = saved.state.project.revisions.at(-1)!;

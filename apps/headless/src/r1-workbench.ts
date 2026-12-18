@@ -412,9 +412,9 @@ export class R1Workbench {
     if (readback.length !== 1 || canonicalPackJson(readback[0]) !== canonicalPackJson(comparison)) mismatch('Comparison save completed, but the current project readback did not validate it; original bytes remain preserved.');
     return { comparison: readback[0], state: appended.state, created: planned.created };
   }
-  async saveMgoEiaIndustrialPriceReference(renderedProjectId: string, renderedProjectRevision: number, ensureActive: () => void): Promise<{ reference: JsonRecord; state: ProjectState; created: boolean }> {
+  async saveMgoEiaIndustrialPriceReference(renderedProjectId: string, renderedProjectRevision: number, ensureActive: () => void, referenceId?: string): Promise<{ reference: JsonRecord; state: ProjectState; created: boolean }> {
     return saveMgoEiaIndustrialPriceReference({
-      renderedProjectId, renderedProjectRevision,
+      renderedProjectId, renderedProjectRevision, referenceId,
       getState: () => this.state,
       getAuthoredRecords: () => this.project.document.authoredRecords,
       appendAuthoredRecords: (expectedRevision, additions) => this.project.appendAuthoredRecords(expectedRevision, additions),

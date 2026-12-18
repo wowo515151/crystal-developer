@@ -9,6 +9,9 @@ export const mgoLiteratureRouteReferenceIds = Object.freeze([mgoRouteReferenceId
 export const mgoPhaseFormObservationKind = 'mgo-phase-form-literature-observation';
 export const mgoEiaIndustrialPriceReferenceKind = 'mgo-economic-source-price-reference';
 export const mgoEiaIndustrialPriceReferenceId = 'source-price:eia:electric-power-annual:table-2.7:2025:us-industrial';
+export const mgoEiaMassachusettsPriceReferenceId = 'source-price:eia:electric-power-annual:table-2.10:2025:massachusetts-industrial';
+export const mgoEiaPriceReferenceIds = [mgoEiaIndustrialPriceReferenceId, mgoEiaMassachusettsPriceReferenceId] as const;
+const eiaPriceValues: Readonly<Record<string, string>> = { [mgoEiaIndustrialPriceReferenceId]: '8.51', [mgoEiaMassachusettsPriceReferenceId]: '19.04' };
 export const mgoSupplierCataloguePriceReferenceKind = 'mgo-supplier-catalogue-price-reference';
 export const mgoSupplierCataloguePriceReferenceId = 'source-price:fisher-scientific:5000414480:2026-12-14';
 export const mgoCostCategories = ['input-materials', 'reagents-consumables', 'energy', 'equipment', 'labor', 'utilities-waste', 'quality-control'] as const;
@@ -219,13 +222,50 @@ function mgoEiaIndustrialPriceReferenceBody(projectId: string, contracts: Econom
   };
 }
 
-export function buildMgoEiaIndustrialPriceReference(projectId: string, contracts: EconomicContracts): JsonRecord {
+/** One transcribed state row. The snapshot digest covers the ordered factual object below, not the HTML page. */
+function mgoEiaMassachusettsPriceReferenceBody(projectId: string, contracts: EconomicContracts): JsonRecord {
+  if (!validProjectId(projectId)) fail('An active project identity is required for an EIA price reference.');
+  const sourceRef = {
+    id: mgoEiaMassachusettsPriceReferenceId,
+    url: 'https://www.eia.gov/electricity/Annual/table.php?t=epa_02_10.html', doi: null,
+    originalRecord: 'Electric Power Annual, Table 2.10; Massachusetts; 2025; Industrial',
+    snapshotVersion: '2025 annual data released 2026-10-21; factual subset observed 2026-12-17; SHA256 of UTF-8 JSON.stringify of publisher, publication, table, period, geography, sector, value, unit, releaseDate in that order',
+    snapshotHash: 'd29954ea7c8e80e5aa78b5808706c7351f282e200a3d7a1170d781eddf491bec', license: 'EIA public-domain data; attribution requested', retrievedAt: '2026-12-17',
+  };
+  const provenance = {
+    origin: 'user_input', extraction: 'manually_transcribed', review: 'reviewed_source', phaseMatch: 'unresolved',
+    sources: [sourceRef], methodId: 'eia:table-2-10-average-price', methodVersion: 'Electric Power Annual release 2026-10-21; data year 2025', inputIds: [],
+    limitations: [
+      'Massachusetts industrial annual average; not a site tariff, supplier quotation or current rate.',
+      'The table reports no uncertainty interval; final status is not an uncertainty estimate.',
+      'No MgO energy quantity, accepted output, grade or material join is supplied.',
+      'Currency interpretation and period/location applicability require explicit user declarations.',
+    ],
+  };
+  const source: EconomicEvidence = { kind: 'source', reference: sourceRef.id, provenance };
+  validateEconomicEvidence(source, contracts);
+  return {
+    kind: mgoEiaIndustrialPriceReferenceKind, version: 1, id: mgoEiaMassachusettsPriceReferenceId, projectId,
+    publisher: 'U.S. Energy Information Administration', publication: 'Electric Power Annual', table: '2.10',
+    statistic: 'annual average price to ultimate customers', dataPeriod: 'calendar year 2025', releaseDate: '2026-10-21',
+    observationDate: '2026-12-17', geography: 'Massachusetts', sector: 'Industrial', value: '19.04',
+    unit: 'cents per kilowatthour', sourceStatus: 'final', uncertainty: { status: 'unknown', reason: 'No uncertainty interval is stated for this row.' },
+    coverage: ['State industrial sector annual average.', 'Utilities and energy service providers may classify industrial customers by NAICS or demand/usage thresholds.',
+      'Reclassification and definition changes can affect comparisons.'],
+    rights: 'EIA public-domain data reuse with acknowledgment including publication date; no logo, image or third-party material included.',
+    attribution: 'Source: U.S. Energy Information Administration, Electric Power Annual, Table 2.10 (data for 2025; released October 21, 2026).', source,
+  };
+}
+
+export function buildMgoEiaIndustrialPriceReference(projectId: string, contracts: EconomicContracts, referenceId: string = mgoEiaIndustrialPriceReferenceId): JsonRecord {
+  if (referenceId === mgoEiaMassachusettsPriceReferenceId) return mgoEiaMassachusettsPriceReferenceBody(projectId, contracts);
+  if (referenceId !== mgoEiaIndustrialPriceReferenceId) fail('Unknown EIA price reference.');
   return mgoEiaIndustrialPriceReferenceBody(projectId, contracts);
 }
 
 export async function sealMgoEiaIndustrialPriceReference(projectId: string, contracts: EconomicContracts,
-  hashText: (text: string) => Promise<string>): Promise<JsonRecord> {
-  const body = mgoEiaIndustrialPriceReferenceBody(projectId, contracts);
+  hashText: (text: string) => Promise<string>, referenceId: string = mgoEiaIndustrialPriceReferenceId): Promise<JsonRecord> {
+  const body = buildMgoEiaIndustrialPriceReference(projectId, contracts, referenceId);
   return { ...body, bindingSHA256: await hashText(canonicalPackJson(body)) };
 }
 
@@ -235,7 +275,7 @@ export async function verifyMgoEiaIndustrialPriceReference(value: unknown, contr
     || typeof value.projectId !== 'string' || typeof value.bindingSHA256 !== 'string' || !/^[a-f0-9]{64}$/.test(value.bindingSHA256)) return false;
   const { bindingSHA256, ...body } = value;
   try {
-    const expected = mgoEiaIndustrialPriceReferenceBody(value.projectId, contracts);
+    const expected = buildMgoEiaIndustrialPriceReference(value.projectId, contracts, String(value.id));
     return canonicalPackJson(body) === canonicalPackJson(expected) && await hashText(canonicalPackJson(body)) === bindingSHA256;
   } catch { return false; }
 }
@@ -243,7 +283,7 @@ export async function verifyMgoEiaIndustrialPriceReference(value: unknown, contr
 export async function resolveMgoEiaIndustrialPriceReferences(authoredRecords: readonly JsonRecord[], activeProjectId: string,
   contracts: EconomicContracts, hashText: (text: string) => Promise<string>): Promise<{ readonly references: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] }> {
   const candidates = authoredRecords.filter(value => record(value) && value.kind === mgoEiaIndustrialPriceReferenceKind);
-  const valid: JsonRecord[] = [], issues: JsonRecord[] = [], seenProjects = new Set<string>();
+  const valid: JsonRecord[] = [], issues: JsonRecord[] = [], seenReferences = new Set<string>();
   for (const [index, candidate] of candidates.entries()) {
     if (!record(candidate) || typeof candidate.projectId !== 'string' || !await verifyMgoEiaIndustrialPriceReference(candidate, contracts, hashText)) {
       const affectedProject = record(candidate) && typeof candidate.projectId === 'string' ? candidate.projectId : null;
@@ -252,12 +292,13 @@ export async function resolveMgoEiaIndustrialPriceReferences(authoredRecords: re
       continue;
     }
     const projectId = String(candidate.projectId);
-    if (seenProjects.has(projectId)) {
+    const referenceKey = JSON.stringify([projectId, candidate.id]);
+    if (seenReferences.has(referenceKey)) {
       if (projectId === activeProjectId) issues.push({ kind: mgoEiaIndustrialPriceReferenceKind, status: 'duplicate', position: index + 1,
-        reason: 'Duplicate EIA price reference for this project; original bytes remain unchanged.' });
+        reason: 'Duplicate EIA price reference identity for this project; original bytes remain unchanged.' });
       continue;
     }
-    seenProjects.add(projectId);
+    seenReferences.add(referenceKey);
     if (projectId === activeProjectId) valid.push(candidate);
     else issues.push({ kind: mgoEiaIndustrialPriceReferenceKind, status: 'inactive-project', recordId: candidate.id,
       reason: 'This price reference is bound to another project and remains inert; it is not relinked.' });
@@ -266,12 +307,14 @@ export async function resolveMgoEiaIndustrialPriceReferences(authoredRecords: re
 }
 
 export async function planMgoEiaIndustrialPriceReferenceAppend(authoredRecords: readonly JsonRecord[], activeProjectId: string,
-  contracts: EconomicContracts, hashText: (text: string) => Promise<string>): Promise<{ readonly record: JsonRecord; readonly created: boolean }> {
+  contracts: EconomicContracts, hashText: (text: string) => Promise<string>, referenceId: string = mgoEiaIndustrialPriceReferenceId): Promise<{ readonly record: JsonRecord; readonly created: boolean }> {
+  if (!(mgoEiaPriceReferenceIds as readonly string[]).includes(referenceId)) fail('Unknown EIA price reference.');
   const readback = await resolveMgoEiaIndustrialPriceReferences(authoredRecords, activeProjectId, contracts, hashText);
   if (readback.issues.some(issue => issue.status === 'invalid' || issue.status === 'duplicate')) fail('Cannot append or confirm a price reference while its saved project history is invalid.');
-  if (readback.references.length > 1) fail('Duplicate active-project EIA price references are not permitted.');
-  if (readback.references.length === 1) return { record: readback.references[0], created: false };
-  return { record: await sealMgoEiaIndustrialPriceReference(activeProjectId, contracts, hashText), created: true };
+  const matches = readback.references.filter(reference => reference.id === referenceId);
+  if (matches.length > 1) fail('Duplicate active-project EIA price references are not permitted.');
+  if (matches.length === 1) return { record: matches[0], created: false };
+  return { record: await sealMgoEiaIndustrialPriceReference(activeProjectId, contracts, hashText, referenceId), created: true };
 }
 
 /** Minimal attributed supplier-listing facts only; this is not a quote or a feed-grade claim. */
@@ -370,7 +413,7 @@ function validateEnergyKwh(value: unknown): value is MgoEnergyKwhDeclaration {
 }
 function validateEnergyBenchmarkUse(value: unknown): value is MgoEnergyBenchmarkUse {
   if (!record(value) || !objectKeysMatch(value, energyBenchmarkUseKeys) || !record(value.sourceReference)
-    || !objectKeysMatch(value.sourceReference, routeRefKeys) || value.sourceReference.id !== mgoEiaIndustrialPriceReferenceId
+    || !objectKeysMatch(value.sourceReference, routeRefKeys) || !(mgoEiaPriceReferenceIds as readonly string[]).includes(String(value.sourceReference.id))
     || typeof value.sourceReference.bindingSHA256 !== 'string' || !/^[a-f0-9]{64}$/.test(value.sourceReference.bindingSHA256)) return false;
   const mapping = value.currencyMapping;
   if (!record(mapping)) return false;
@@ -1157,18 +1200,21 @@ export function summarizeMgoRouteCostScenarioComparison(value: unknown, arithmet
       && candidate.bindingSHA256 === use.sourceReference.bindingSHA256 && candidate.projectId === value.projectId);
     if (reference.length !== 1) return [variant, { status: 'abstained' as const, amount: null, currency: null, assumedKwh: null,
       sourceReferenceId: use.sourceReference.id, reason: 'One validated source-price record bound to this active project is required.' }];
+    const price = eiaPriceValues[use.sourceReference.id];
+    if (!price || reference[0].value !== price) return [variant, { status: 'abstained' as const, amount: null, currency: null, assumedKwh: null,
+      sourceReferenceId: use.sourceReference.id, reason: 'The selected EIA price is not a recognized source value.' }];
     if (value.currency !== 'USD' || use.currencyMapping.status !== 'user-assumption' || use.currencyMapping.targetCurrency !== 'USD'
       || use.currencyMapping.sourceCentsPerCurrencyUnit !== '100') return [variant, { status: 'abstained' as const, amount: null, currency: null, assumedKwh: null,
         sourceReferenceId: use.sourceReference.id, reason: 'An explicit USD comparison and user-declared 100-cent-to-USD mapping are required.' }];
     if (use.periodApplicability.status !== 'user-assumption' || use.locationApplicability.status !== 'user-assumption') return [variant,
       { status: 'abstained' as const, amount: null, currency: null, assumedKwh: null, sourceReferenceId: use.sourceReference.id,
-        reason: 'Explicit user declarations are required for applying the 2025 annual period and U.S. national geography to this scenario.' }];
+        reason: 'Explicit user declarations are required for applying the selected 2025 annual period and geography to this scenario.' }];
     const energy = use.assumedEnergyKwh[variant];
     if (energy.status !== 'user-assumption') return [variant, { status: 'abstained' as const, amount: null, currency: null, assumedKwh: null,
       sourceReferenceId: use.sourceReference.id, reason: energy.rationale || 'Positive user-assumed kWh and rationale are required.' }];
     if (energy.unit !== 'kWh' || arithmetic.compare(energy.quantity, '0') <= 0) return [variant, { status: 'abstained' as const, amount: null, currency: null,
       assumedKwh: null, sourceReferenceId: use.sourceReference.id, reason: 'A positive user-assumed quantity in kWh is required; unsupported units or nonpositive quantities are not calculated.' }];
-    const amount = arithmetic.div(arithmetic.mul('8.51', energy.quantity), '100');
+    const amount = arithmetic.div(arithmetic.mul(price, energy.quantity), '100');
     return [variant, { status: 'assumption-derived' as const, amount, currency: 'USD' as const, assumedKwh: energy.quantity,
       sourceReferenceId: use.sourceReference.id, reason: 'Conditional accounting only: source average applied to user-assumed energy under explicit currency, period, and location assumptions.' }];
   })) as Record<MgoCostScenarioVariant, { readonly status: 'not-applied' | 'abstained' | 'assumption-derived'; readonly amount: string | null;

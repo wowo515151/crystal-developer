@@ -7,6 +7,7 @@ export type MgoEiaSaveContracts = Parameters<typeof planMgoEiaIndustrialPriceRef
 export type MgoEiaSaveHash = Parameters<typeof planMgoEiaIndustrialPriceReferenceAppend>[3];
 
 export interface MgoEiaSavePort<State extends MgoEiaSaveState> {
+  readonly referenceId?: string;
   readonly renderedProjectId: string;
   readonly renderedProjectRevision: number;
   readonly getState: () => State;
@@ -28,12 +29,12 @@ export async function saveMgoEiaIndustrialPriceReference<State extends MgoEiaSav
   assertMgoRouteCallerContext(port.renderedProjectId, port.renderedProjectRevision, rendered.project.id, rendered.project.revision);
   port.ensureActive();
 
-  const planned = await planMgoEiaIndustrialPriceReferenceAppend(port.getAuthoredRecords(), port.renderedProjectId, port.contracts, port.hashText);
+  const planned = await planMgoEiaIndustrialPriceReferenceAppend(port.getAuthoredRecords(), port.renderedProjectId, port.contracts, port.hashText, port.referenceId);
   const afterPlanning = port.getState();
   assertMgoRouteCallerContext(port.renderedProjectId, port.renderedProjectRevision, afterPlanning.project.id, afterPlanning.project.revision);
   port.ensureActive();
 
-  const currentPlan = await planMgoEiaIndustrialPriceReferenceAppend(port.getAuthoredRecords(), port.renderedProjectId, port.contracts, port.hashText);
+  const currentPlan = await planMgoEiaIndustrialPriceReferenceAppend(port.getAuthoredRecords(), port.renderedProjectId, port.contracts, port.hashText, port.referenceId);
   const beforeAppend = port.getState();
   assertMgoRouteCallerContext(port.renderedProjectId, port.renderedProjectRevision, beforeAppend.project.id, beforeAppend.project.revision);
   port.ensureActive();
