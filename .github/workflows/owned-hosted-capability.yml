@@ -7,6 +7,14 @@ on:
         description: Unique one-run correlation identifier
         required: true
         type: string
+      mode:
+        description: Existing tool metadata to inspect
+        required: true
+        default: node
+        type: choice
+        options:
+          - node
+          - hdf5
 permissions: {}
 concurrency:
   group: owned-hosted-capability-probe
@@ -17,7 +25,8 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' &&
       github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
-      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true' &&
+      github.run_attempt == '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -26,6 +35,7 @@ jobs:
       NODE_PATH: ''
     steps:
       - name: Read existing Node and tool package metadata only
+        if: inputs.mode == 'node'
         shell: bash
         env:
           PROBE_ID: ${{ inputs.probe_id }}
@@ -91,3 +101,49 @@ jobs:
           };
           console.log('HOSTED_CAPABILITY_JSON=' + JSON.stringify(report));
           NODE
+      - name: Read existing Python and HDF5 tool metadata only
+        if: inputs.mode == 'hdf5'
+        shell: bash
+        env:
+          PROBE_ID: ${{ inputs.probe_id }}
+        run: |
+          set -euo pipefail
+          python3 -I -S -B - <<'PYTHON'
+          import importlib.metadata as metadata
+          import json
+          import os
+          import re
+          import shutil
+          import sys
+          import sysconfig
+
+          probe_id = os.environ.get("PROBE_ID", "")
+          if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", probe_id):
+              print("HOSTED_CAPABILITY_ERROR=invalid probe_id")
+              raise SystemExit(2)
+
+          paths = list(dict.fromkeys(
+              path for path in (sysconfig.get_path("purelib"), sysconfig.get_path("platlib"))
+              if path
+          ))
+
+          def inspect(name):
+              try:
+                  dist = next(metadata.distributions(name=name, path=paths), None)
+                  if dist is not None:
+                      return {"name": name, "found": True, "version": dist.version,
+                              "location": str(dist.locate_file(""))}
+              except (OSError, ValueError, TypeError):
+                  pass
+              return {"name": name, "found": False, "version": None, "location": None}
+
+          report = {
+              "probeId": probe_id,
+              "mode": "hdf5",
+              "python": {"version": sys.version.split()[0], "path": sys.executable},
+              "packages": [inspect(name) for name in ("h5py", "numpy")],
+              "commands": [{"name": name, "path": shutil.which(name)} for name in ("h5dump", "h5ls")],
+              "scope": "metadata and executable path lookup only; target packages and commands not executed",
+          }
+          print("HOSTED_CAPABILITY_JSON=" + json.dumps(report, sort_keys=True))
+          PYTHON
