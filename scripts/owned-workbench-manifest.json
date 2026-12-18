@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "4a50d387562932d73e06b7b1fecd48a1addc3d4fa48ce6ac9a27b84707261a17"
+    "sha256": "ef13968f7ed714aacffb58c37d5fe8b35f02ce53ccaf0e1f118baa94d53dff81"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "915be2b9224948bd14f2d478f1f75838e05134d31f40ca34e56709d4ad308835"
+    "sha256": "2900798929ac1f06292d8e9daf4be3dce93de3df06b304e2ace8dfaea6371c48"
   },
   "modules": [
     {
@@ -184,6 +184,26 @@
     {
       "path": "apps/web/owned-workbench/cost-draft.mjs",
       "sha256": "1f3dd2729bd04f07e4fe732a21cc52c6d3bdeeebb57ae2cc6800083962a0600f"
+    },
+    {
+      "sha256": "f38526620485296963d7cc5d882225c4e3f467b11c808858dc985f02c86df186",
+      "path": "apps/headless/src/mgo-nominal-calcination-draft.ts"
+    },
+    {
+      "sha256": "63130b53d6bce14507b99cbbc8cc3cba40c1eb3cf9b05bc253a622bc4a7e0a51",
+      "path": "apps/headless/src/mgo-process-flow-save.ts"
+    },
+    {
+      "sha256": "3bc8815dbf2ecf3be3194331ba37b5204b11a58938b5256ee4ca467e26f3bdf4",
+      "path": "apps/headless/src/r1-process.ts"
+    },
+    {
+      "sha256": "4b0f270561f9678540cfb4066aca62bf5dab98a219e91fc8331e161a052d9798",
+      "path": "packages/data/src/mgo-process-flow-reference.ts"
+    },
+    {
+      "sha256": "11900a936bffe4f32f063662021656ef9d39513ba2d33b707dc3f7172efda6db",
+      "path": "packages/runner/src/bridge.ts"
     }
   ],
   "assets": [

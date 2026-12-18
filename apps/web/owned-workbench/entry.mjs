@@ -9,6 +9,11 @@ import { WorkbenchProjectSession } from '../../headless/src/project-session.ts';
 import { SharedMaterialStudySession } from '../../headless/src/shared-material-study-session.ts';
 import { replayPortableSourceStudy } from '../../headless/src/portable-source-study-replay.ts';
 import { saveMgoEiaIndustrialPriceReference } from '../../headless/src/mgo-eia-reference-save.ts';
+import { saveMgoProcessFlowInput, assessSavedMgoProcessFlowInput } from '../../headless/src/mgo-process-flow-save.ts';
+import { createNominalMgoCalcinationDraft } from '../../headless/src/mgo-nominal-calcination-draft.ts';
+import { assessR1Product } from '../../headless/src/r1-process.ts';
+import { resolveMgoProcessFlowInputs } from '../../../packages/data/src/mgo-process-flow-reference.ts';
+import { ownedReactionContracts } from '../../../packages/projects/src/owned-project-contracts.ts';
 import { packAssets } from './assets.mjs';
 import { applyCostForm, basisFields, createCostDraft, nonEnergyCategories, variants } from './cost-draft.mjs';
 import { searchPubChemMolecules, loadPubChemMolecule } from './pubchem-lookup.mjs';
@@ -185,7 +190,7 @@ const structureId = 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103
 const backend = new NativeIndexedDbProjectBackend();
 const store = createOwnedProjectStore(backend, { hash: hashText, timestamp: () => new Date().toISOString() });
 const money = new FinancialArithmetic();
-let session, busy = false, studyRecords = [], routes = [], prices = [];
+let session, busy = false, studyRecords = [], routes = [], prices = [], flowInputs = [], flowGeneration = 0;
 function active() { requireValue(session, 'Open or create a project first'); return session; }
 function context(current, revision) {
   requireValue(session === current && current.state.project.revision === revision, 'Project changed; reopen before saving');
@@ -225,6 +230,8 @@ async function refresh() {
   await readStudy.refreshSharedMaterialStudyReadback();
   requireValue(session === current && current.state.project.revision === project.revision, 'Project changed during readback');
   routes = routeRead.routes; prices = priceRead.references;
+  await readFlowInputs(current);
+  requireValue(session === current && current.state.project.revision === project.revision, 'Project changed during flow readback');
   for (const id of ['route-a', 'route-b']) options(id, routes, value => value.source.title);
   for (const id of ['price-a', 'price-b']) options(id, prices, value => value.geography + ' · ' + value.dataPeriod + ' · ' + value.value + ' cents/kWh');
   showProjectState(current);
@@ -298,6 +305,113 @@ on('save-price', async () => {
     contracts: ownedCatalogueContracts, hashText, ensureActive: () => requireValue(session === current, 'Project changed'),
   });
   await refresh();
+});
+function clearFlowAssessment() {
+  flowGeneration++; byId('flow-data').replaceChildren(); display('flow-raw', '');
+}
+async function readFlowInputs(current) {
+  clearFlowAssessment();
+  const project = current.state.project, previous = byId('flow-input').value;
+  const read = await resolveMgoProcessFlowInputs(current.document.authoredRecords, project.id, routes, hashText);
+  context(current, project.revision);
+  flowInputs = read.inputs.filter(value => value.routeReference.id === mgoRouteReferenceId);
+  options('flow-input', flowInputs, value => value.scenario.id);
+  if (flowInputs.some(value => value.id === previous)) byId('flow-input').value = previous;
+  const target = byId('flow-data');
+  if (read.issues.length) paragraph(target, 'Some saved model inputs failed source or history validation and cannot be assessed.');
+  return read;
+}
+function showFlowDeclarations(record) {
+  const target = byId('flow-data'), scenario = record.scenario;
+  const operation = scenario.operations[0], fractions = operation.recipe.steps[0].fractions;
+  const feed = operation.feeds[0].amount, requested = scenario.targets[0].withdrawals[0].amount;
+  paragraph(target, 'Saved model ' + scenario.id + ' · input declarations only. No assessment has been run.');
+  paragraph(target, 'Mg(OH)2 feed: ' + feed.value + ' ' + feed.unit
+    + ' · requested MgO: ' + requested.value + ' ' + requested.unit);
+  for (const role of ['conversion', 'recovery', 'acceptance', 'purity']) {
+    const value = fractions[role];
+    paragraph(target, role + ' · ' + (value?.status === 'known'
+      ? value.value + ' · ' + value.basis + ' · ' + (value.evidence?.status ?? 'evidence unknown')
+      : 'unknown' + (value?.reasons?.length ? ' · ' + value.reasons.join('; ') : '')));
+  }
+  paragraph(target, 'Minimum product purity: ' + scenario.targets[0].spec.minimumPurity
+    + ' · route binding ' + record.routeReference.bindingSHA256);
+  const limitations = scenario.stocks[0].species.composition.provenance?.limitations ?? [];
+  if (limitations.length) paragraph(target, 'Input provenance and rationale: ' + limitations.join('; '));
+  display('flow-raw', record);
+}
+function flowRoute(current) {
+  const route = routes.filter(value => value.id === mgoRouteReferenceId);
+  requireValue(route.length === 1, 'Save and validate the Glinski Batch II route first.');
+  return route[0];
+}
+function flowPort(current) {
+  const route = flowRoute(current), { id, revision } = current.state.project;
+  return {
+    renderedProjectId: id, renderedProjectRevision: revision,
+    routeId: route.id, routeBindingSHA256: route.bindingSHA256,
+    getState: () => current.state, getAuthoredRecords: () => current.document.authoredRecords,
+    getRoutes: () => routes, hashText, ensureActive: () => requireValue(session === current, 'Project changed'),
+  };
+}
+on('save-flow', async () => {
+  clearFlowAssessment();
+  const current = active(), fields = new FormData(byId('flow-form'));
+  const form = Object.fromEntries(fields); form.acknowledged = fields.has('acknowledged');
+  const draft = createNominalMgoCalcinationDraft(form), port = flowPort(current);
+  const saved = await saveMgoProcessFlowInput({ ...port, draft,
+    appendAuthoredRecords: (revision, records) => current.appendAuthoredRecords(revision, records),
+    refreshReadback: async () => (await resolveMgoProcessFlowInputs(current.document.authoredRecords,
+      current.state.project.id, routes, hashText)).inputs,
+  });
+  await refresh(); byId('flow-input').value = saved.record.id;
+  paragraph(byId('flow-data'), 'Model inputs saved. Select Assess to compute a transient conditional result.');
+});
+on('read-flow', async () => {
+  clearFlowAssessment();
+  const read = await readFlowInputs(active());
+  requireValue(!read.issues.length, 'Some saved model inputs failed validation.');
+  requireValue(flowInputs.length, 'No validated Batch II model inputs are saved.');
+  const selected = flowInputs.find(value => value.id === byId('flow-input').value);
+  requireValue(selected, 'Select a validated Batch II model input.');
+  showFlowDeclarations(selected);
+});
+byId('flow-input').addEventListener('change', clearFlowAssessment);
+byId('flow-form').addEventListener('input', clearFlowAssessment);
+on('assess-flow', async () => {
+  clearFlowAssessment();
+  const current = active(), port = flowPort(current), inputId = byId('flow-input').value, generation = flowGeneration;
+  requireValue(flowInputs.some(value => value.id === inputId), 'Select a validated Batch II model input.');
+  let assessed;
+  try { assessed = await assessSavedMgoProcessFlowInput({ ...port, inputId,
+    assess(scenario, context) {
+      const reactionRecords = new Map(scenario.operations.flatMap(operation =>
+        operation.reaction ? [[operation.reaction.id, operation.reaction]] : []));
+      return assessR1Product(scenario, { ...context, reactionRecords },
+        { contracts: ownedReactionContracts, createRational: () => new RationalArithmetic() });
+    },
+  }); } catch (error) {
+    throw new Error((error?.code ? error.code + ' · ' : '') + String(error?.message ?? error));
+  }
+  requireValue(generation === flowGeneration && byId('flow-input').value === inputId,
+    'Model selection or form changed. Assess the saved input again.');
+  const target = byId('flow-data'), result = assessed.result;
+  const route = flowRoute(current);
+  paragraph(target, 'Documentary route: ' + route.source.title + ' · ' + route.source.doi
+    + ' · source terms: ' + route.source.license + ' · binding ' + route.bindingSHA256);
+  paragraph(target, 'Conditional formula-level assessment · ' + assessed.record.scenario.id
+    + ' · project revision ' + assessed.revision + '. No measured yield, quality or operating conditions are established.');
+  for (const stream of result.flow.streams) {
+    const amount = stream.amount ? stream.amount.value + ' ' + stream.amount.unit : 'unknown';
+    paragraph(target, stream.id + ' · ' + stream.category + ' · ' + amount
+      + (stream.mass ? ' · ' + stream.mass.value + ' kg' : ' · mass unknown'));
+  }
+  for (const [name, check] of Object.entries(result.checks)) {
+    paragraph(target, name + ' · ' + check.status + (check.reasons.length ? ' · '
+      + check.reasons.map(reason => reason.code + ': ' + reason.message).join('; ') : ''));
+  }
+  paragraph(target, 'Results are transient. User fractions are conditional assumptions. The source does not establish recovery, acceptance, purity, mass, equipment or kinetics for this model.');
+  display('flow-raw', { record: assessed.record, result });
 });
 on('save-cost', async () => {
   const current = active(), { id, revision } = current.state.project;

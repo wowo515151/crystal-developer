@@ -44,6 +44,28 @@
       <div id="references"></div>
       <details><summary>Reference records and validation issues</summary><pre id="references-raw"></pre></details>
     </section>
+    <section><h2>Nominal MgO calcination</h2>
+      <p>Bind a formula-level user model to the saved Glinski Batch II documentary route. The source does not establish the model's conversion, recovery, acceptance, purity, physical form or operating conditions. Amounts are mol of the declared formula units. Blank fractions remain unknown.</p>
+      <form id="flow-form"><div class="grid">
+        <label>Scenario name <input name="id" maxlength="64"></label>
+        <label>Mg(OH)2 feed (mol) <input name="feedMol" inputmode="decimal" maxlength="22"></label>
+        <label>Requested MgO (mol) <input name="requestedMol" inputmode="decimal" maxlength="22"></label>
+        <label>Minimum product purity (0–1) <input name="minimumPurity" inputmode="decimal" maxlength="14"></label>
+        <label>Assumed conversion (0–1) <input name="conversion" inputmode="decimal" maxlength="14"></label>
+        <label>Assumed recovery (0–1) <input name="recovery" inputmode="decimal" maxlength="14"></label>
+        <label>Assumed acceptance (0–1) <input name="acceptance" inputmode="decimal" maxlength="14"></label>
+        <label>Assumed feed purity (0–1) <input name="purity" inputmode="decimal" maxlength="14"></label>
+      </div>
+        <label>Rationale for assumptions <input name="note" maxlength="1000"></label>
+        <label><input name="acknowledged" type="checkbox"> I declare Mg(OH)2 → MgO + H2O as a nominal formula-level assumption, without a specimen or performance claim.</label>
+      </form>
+      <button id="save-flow">Validate and save model inputs</button>
+      <label>Saved Batch II model <select id="flow-input"></select></label>
+      <button id="read-flow">Read saved inputs</button>
+      <button id="assess-flow">Assess selected model</button>
+      <div id="flow-data"></div>
+      <details><summary>Model declarations and transient assessment details</summary><pre id="flow-raw"></pre></details>
+    </section>
     <section><h2>Conditional cost comparison</h2>
       <p>Choose saved references and enter only assumptions you intend to make. Empty fields remain unknown. Price references are annual averages. The calculation is conditional on your declarations.</p>
       <form id="cost-form">
