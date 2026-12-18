@@ -2,16 +2,16 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "50f5182ec9cf91dcf6e8fc0d1a8d4a82bd66b1ddf14a20db5a6156492266c909"
+    "sha256": "a1bd720d08ccf9db3105bef58827ec1722e490e3bb5ae20c0f4a3e42f125567a"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "cbee9490f5a03661d9aff674ec1b7a4f608495170319fbc63aebcca3ebc1783c"
+    "sha256": "32d26a517bd3dd95c353a5d34ab994436f352047f7e5ef3d8672900bbd4cc5e0"
   },
   "modules": [
     {
       "path": "apps/web/owned-workbench/pubchem-lookup.mjs",
-      "sha256": "f94080475524ebc1a120d7002f71381fb0d249f6015dc6f04a74536e1eeb17d1"
+      "sha256": "3fa07ea52ca1df3a69ee3a30de1ac97c029e50ef2f65ef6c6f81ac331c1cb1cb"
     },
     {
       "path": "dataviewer/clients/pubchem.mjs",
@@ -19,7 +19,7 @@
     },
     {
       "path": "dataviewer/clients/http.mjs",
-      "sha256": "6f75f12fa9917c1137db1d938cddcb6837e546f765f7a7bcf6c62d4f20180737"
+      "sha256": "252a24b97b9f17b34c97bb54b25a16f10ef20d9d43d7cf3b4957565045c6b349"
     },
     {
       "path": "dataviewer/clients/query.mjs",
@@ -298,6 +298,6 @@
   ],
   "style": {
     "path": "apps/web/owned-workbench/workbench.css",
-    "sha256": "f17381dbb677f96db94462b072bff3a76d242db133ff43353c4e1b7b6214c594"
+    "sha256": "94b7265aa2887481219f07085db9a1c161fb002c69a16d05ce266f5ba0397863"
   }
 }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://pubchem.ncbi.nlm.nih.gov; style-src 'self'; object-src 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://pubchem.ncbi.nlm.nih.gov; img-src 'self' blob:; style-src 'self'; object-src 'none'; base-uri 'none'">
   <title>CrystalDeveloper source workbench</title>
   <link rel="stylesheet" href="./apps/web/owned-workbench/workbench.css">
 </head>
@@ -17,8 +17,11 @@
       <button id="molecule-search">Search PubChem</button>
       <label>PubChem result <select id="molecule-result"></select></label>
       <button id="molecule-load">Retrieve selected SDF</button>
+      <button id="molecule-depict">Retrieve selected 2D depiction</button>
       <button id="cancel-molecule" disabled>Cancel request</button>
       <div id="molecule-data"></div>
+      <img id="molecule-image" alt="" hidden>
+      <div id="molecule-image-data"></div>
       <details><summary>Retrieved SDF text</summary><pre id="molecule-raw"></pre></details>
     </section>
     <section><h2>Project</h2>

@@ -16,7 +16,7 @@ import { resolveMgoProcessFlowInputs } from '../../../packages/data/src/mgo-proc
 import { ownedReactionContracts } from '../../../packages/projects/src/owned-project-contracts.ts';
 import { packAssets } from './assets.mjs';
 import { applyCostForm, basisFields, createCostDraft, nonEnergyCategories, variants } from './cost-draft.mjs';
-import { searchPubChemMolecules, loadPubChemMolecule } from './pubchem-lookup.mjs';
+import { searchPubChemMolecules, loadPubChemMolecule, loadPubChemDepiction } from './pubchem-lookup.mjs';
 import { inspectSchinkeKnot } from './schinke-query.mjs';
 import {
   mgoRouteReferenceId, mgoDolomiteRouteReferenceId,
@@ -545,8 +545,18 @@ on('schinke-inspect', async () => {
   paragraph(target, 'Physical specimen, thickness, doping and gap values remain unknown. Source input only; SLME and cell results are unqualified.');
   display('schinke-raw', result);
 });
-let moleculeResults = [], moleculeRequest;
-function clearMolecule() { byId('molecule-data').replaceChildren(); display('molecule-raw', ''); }
+let moleculeResults = [], moleculeRequest, moleculeImageUrl;
+function clearDepiction() {
+  const image = byId('molecule-image');
+  image.onload = image.onerror = null;
+  image.removeAttribute('src'); image.hidden = true;
+  if (moleculeImageUrl) URL.revokeObjectURL(moleculeImageUrl);
+  moleculeImageUrl = undefined;
+  byId('molecule-image-data').replaceChildren();
+}
+function clearMolecule() {
+  byId('molecule-data').replaceChildren(); display('molecule-raw', ''); clearDepiction();
+}
 async function requestMolecule(action) {
   const controller = new AbortController(); moleculeRequest = controller;
   byId('cancel-molecule').disabled = false;
@@ -582,6 +592,24 @@ on('molecule-load', async () => {
     paragraph(target, result.metadata.coordinateUnits + ' · retrieved ' + result.metadata.retrievedAt + ' · ' + result.license);
     const link = document.createElement('a'); link.href = result.sourceUrl; link.textContent = 'PubChem compound record ' + cid; target.append(link);
     display('molecule-raw', result.data);
+  });
+});
+on('molecule-depict', async () => {
+  clearDepiction();
+  const cid = byId('molecule-result').value;
+  requireValue(moleculeResults.some(row => row.id === cid), 'Search and select a PubChem result first.');
+  await requestMolecule(async signal => {
+    const result = await loadPubChemDepiction(cid, { signal });
+    requireValue(!signal.aborted && byId('molecule-result').value === cid, 'Molecule selection changed.');
+    const image = byId('molecule-image'), target = byId('molecule-image-data');
+    moleculeImageUrl = URL.createObjectURL(new Blob([result.data], { type: result.mediaType }));
+    image.alt = 'PubChem 2D depiction of CID ' + cid;
+    image.onload = () => { image.hidden = false; };
+    image.onerror = () => { clearDepiction(); display('status', 'The provider PNG could not be displayed.'); };
+    paragraph(target, 'PubChem CID ' + cid + ' · provider-supplied 2D depiction · retrieved ' + result.retrievedAt);
+    paragraph(target, result.identityCheck + ' ' + result.license + ' This image does not establish physical 3D geometry.');
+    const link = document.createElement('a'); link.href = result.sourceUrl; link.textContent = 'PubChem compound record ' + cid; target.append(link);
+    image.src = moleculeImageUrl;
   });
 });
 makeCostControls();

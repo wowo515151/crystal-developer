@@ -1,6 +1,6 @@
 import * as pubchem from '../../../dataviewer/clients/pubchem.mjs';
 import { resolveQuery } from '../../../dataviewer/clients/query.mjs';
-import { DataSourceError } from '../../../dataviewer/clients/http.mjs';
+import { boundedBytes, DataSourceError } from '../../../dataviewer/clients/http.mjs';
 
 const validCid = value => typeof value === 'string' && /^[1-9]\d{0,9}$/u.test(value);
 const license = 'PubChem aggregates contributed data. Check the individual source terms before reuse.';
@@ -84,4 +84,31 @@ export async function loadPubChemMolecule(cid, options = {}) {
   }
   return { ...result, sourceUrl: 'https://pubchem.ncbi.nlm.nih.gov/compound/' + cid, license,
     identityCheck: headers.length ? 'Embedded CID matches the requested CID.' : 'Requested CID endpoint only; embedded CID unavailable.' };
+}
+
+/** Retrieve a provider-rendered 2D PNG for exactly one selected CID. */
+export async function loadPubChemDepiction(cid, options = {}) {
+  if (!validCid(cid)) throw new TypeError('A positive numeric PubChem CID is required.');
+  const origin = 'https://pubchem.ncbi.nlm.nih.gov';
+  const url = origin + '/rest/pug/compound/cid/' + cid + '/PNG?record_type=2d&image_size=300x300';
+  const { data } = await boundedBytes(url, {
+    source: 'pubchem', allowedOrigins: [origin], ...requestOptions(options),
+    maxBytes: 512_000, expectedMediaType: 'image/png', headers: { Accept: 'image/png' },
+  });
+  const signature = [137, 80, 78, 71, 13, 10, 26, 10];
+  if (data.length < 33 || !signature.every((byte, index) => data[index] === byte)
+    || data[8] !== 0 || data[9] !== 0 || data[10] !== 0 || data[11] !== 13
+    || String.fromCharCode(...data.subarray(12, 16)) !== 'IHDR') {
+    throw new DataSourceError('pubchem', 'invalid PNG header', { kind: 'invalid-response' });
+  }
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  const width = view.getUint32(16), height = view.getUint32(20);
+  if (!width || !height || width > 300 || height > 300) {
+    throw new DataSourceError('pubchem', 'PNG dimensions exceed the requested bounds', { kind: 'invalid-response' });
+  }
+  return {
+    cid, data, width, height, mediaType: 'image/png', sourceUrl: origin + '/compound/' + cid,
+    retrievalUrl: url, retrievedAt: new Date().toISOString(), license,
+    identityCheck: 'Requested CID endpoint only; PNG does not independently establish CID identity.',
+  };
 }

@@ -14,3 +14,4 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85rem; }
 details { margin: .6rem 0; }
 #status { padding: .7rem; background: #e1eaf4; overflow-wrap: anywhere; }
 p, li { overflow-wrap: anywhere; }
+#molecule-image { max-width: 100%; height: auto; }

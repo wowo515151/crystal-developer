@@ -93,12 +93,13 @@ function signalFor(signal, timeoutMs) {
   };
 }
 
-async function readBounded(response, maxBytes, source) {
+async function readBounded(response, maxBytes, source, binary) {
   const headerLength = Number(response.headers?.get?.('content-length'));
   if (Number.isFinite(headerLength) && headerLength > maxBytes) {
     throw new DataSourceError(source, `response exceeds ${maxBytes} byte limit`, { kind: 'response-too-large' });
   }
   if (!response.body?.getReader) {
+    if (binary) throw new DataSourceError(source, 'streaming binary response is unavailable', { kind: 'unavailable' });
     const text = await response.text();
     if (new TextEncoder().encode(text).byteLength > maxBytes) throw new DataSourceError(source, `response exceeds ${maxBytes} byte limit`, { kind: 'response-too-large' });
     return text;
@@ -123,18 +124,19 @@ async function readBounded(response, maxBytes, source) {
   const bytes = new Uint8Array(size);
   let offset = 0;
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-  return new TextDecoder().decode(bytes);
+  return binary ? bytes : new TextDecoder().decode(bytes);
 }
 
-export async function boundedFetch(url, {
+async function fetchBounded(url, {
   source,
   allowedOrigins,
   signal,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   maxBytes = DEFAULT_MAX_BYTES,
+  expectedMediaType,
   fetchImpl = globalThis.fetch,
   ...init
-}) {
+}, binary) {
   let parsed;
   try { parsed = new URL(url); } catch { throw new DataSourceError(source, 'invalid request URL', { kind: 'invalid-request' }); }
   if (parsed.protocol !== 'https:' || !allowedOrigins.includes(parsed.origin)) {
@@ -145,7 +147,11 @@ export async function boundedFetch(url, {
   try {
     const response = await fetchImpl(parsed.href, { ...init, credentials: 'omit', redirect: 'error', signal: bounded.signal });
     if (!response.ok) throw httpError(source, response);
-    const data = await readBounded(response, maxBytes, source);
+    if (expectedMediaType && header(response.headers, 'content-type')?.split(';')[0].trim().toLowerCase() !== expectedMediaType) {
+      await response.body?.cancel?.();
+      throw new DataSourceError(source, 'unexpected response media type', { kind: 'invalid-response' });
+    }
+    const data = await readBounded(response, maxBytes, source, binary);
     return { data, response };
   } catch (error) {
     if (error instanceof DataSourceError) throw error;
@@ -159,6 +165,9 @@ export async function boundedFetch(url, {
     bounded.dispose();
   }
 }
+
+export function boundedFetch(url, options) { return fetchBounded(url, options, false); }
+export function boundedBytes(url, options) { return fetchBounded(url, options, true); }
 
 export async function boundedJson(url, options) {
   const { data } = await boundedFetch(url, options);
