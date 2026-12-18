@@ -21,7 +21,7 @@ export type PlanningAuditVariant = 'nominal' | 'unknown-fractions' | 'unknown-as
 export interface PlanningAuditServices {
   readonly contracts: LiteratureContracts;
   readonly createArithmetic: () => RationalArithmetic;
-  readonly Decimal: DecimalConstructor;
+  readonly Decimal?: DecimalConstructor;
   readonly createEconomics: () => EconomicsEngine;
 }
 export interface PlanningReferenceInputs {

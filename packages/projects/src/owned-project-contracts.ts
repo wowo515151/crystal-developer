@@ -1,10 +1,16 @@
-import type { Element } from '../../contracts/generated/dtos.js';
+import type { Element, Provenance } from '../../contracts/generated/dtos.js';
 import type { ReactionContracts } from '../../core/src/reaction.ts';
 import { inspectJson } from '../../contracts/src/json.ts';
 import { ProjectStore, type ProjectBackend, type ProjectContracts, type ProjectServices } from './store.ts';
 
 /** Reviewed v1 schema text, UTF-8 with LF line endings. This profile covers only these contracts and their references. */
 export const ownedProjectSchemaPins = Object.freeze({
+  Phase: 'a498f23fc4215802d770e3c93b00ac64397103964d64954202e6b111d8577d0f',
+  Structure: '5a0ca5b56cffc25561823ecd08c3e04d98a5f6174459bc44c7da67b4f4e036a6',
+  Specimen: '7926d5d01e40a48249b64cdd57b19f56fd88ebad0a903362e2966562f2a16e8b',
+  Site: '334ab917248f8d23d091594547bc0542457bc9a14436b4de3aac8767214b5e6e',
+  Lattice: '5ebfe51370763d8e87d8461c56639a8a20afd95b833a7463521e2810b177c1ce',
+  Vec3: 'f5acac91fd841be1e2dd42f2ed70671932435faf7f6f4761526cabb0877767d1',
   Composition: '885af085678fe2cf325679ccb4ed7dc5a36ff61db7791ee4857fed5389f5f83f',
   Element: 'e005776a04c5ff2114dc27bff74d624102b0243e1e2f24031a0fec1a46f0366a',
   PositiveRational: 'a19943846b4e961b349a82459f82f213f5490c21c0e4b748436951664fe2fbaf',
@@ -115,7 +121,7 @@ function provenance(v: unknown): boolean {
 export function validateOwnedSourceRef(value: unknown): boolean {
   return wire(value) && sourceRef(value);
 }
-export function validateOwnedProvenance(value: unknown): boolean {
+export function validateOwnedProvenance(value: unknown): value is Provenance {
   return wire(value) && provenance(value);
 }
 /** Exact v1 Element enum in schema order. Scientific coverage is a separate decision. */
@@ -150,6 +156,42 @@ export function validateOwnedComposition(value: unknown): boolean {
 export const ownedReactionContracts: ReactionContracts = Object.freeze({
   elements: ownedElementOrder, validateComposition: validateOwnedComposition, validateProvenance: validateOwnedProvenance,
 });
+/** Pinned v1 structural contracts within the owned JSON and structure wire budgets. */
+const vector3 = (value: unknown): boolean => Array.isArray(value) && value.length === 3
+  && value.every(n => typeof n === 'number' && Number.isFinite(n));
+const identifierList = (value: unknown, max: number): boolean => list(value, max, id);
+function ownedLattice(value: unknown): boolean {
+  return record(value) && fields(value, ['vectors','unit','convention']) && value.unit === 'angstrom' && value.convention === 'row_vectors'
+    && Array.isArray(value.vectors) && value.vectors.length === 3 && value.vectors.every(vector3);
+}
+function ownedSite(value: unknown): boolean {
+  return record(value) && fields(value, ['id','fractional','species']) && id(value.id) && vector3(value.fractional)
+    && Array.isArray(value.species) && value.species.length >= 1 && value.species.length <= 8
+    && value.species.every(item => record(item) && fields(item, ['element','occupancy'])
+      && typeof item.element === 'string' && ownedElements.has(item.element)
+      && typeof item.occupancy === 'number' && Number.isFinite(item.occupancy) && item.occupancy >= 0 && item.occupancy <= 1);
+}
+export function validateOwnedPhase(value: unknown): boolean {
+  return wire(value) && record(value) && fields(value, ['id','kind','compositionId','formulaLabel','structureIds','label','provenance'])
+    && id(value.id) && value.kind === 'phase' && id(value.compositionId) && string(value.formulaLabel,256,1)
+    && identifierList(value.structureIds,256) && string(value.label,256,1) && provenance(value.provenance);
+}
+export function validateOwnedStructure(value: unknown): boolean {
+  return wire(value) && record(value) && fields(value, ['id','kind','phaseId','lattice','sites','periodic','symmetry','provenance'])
+    && id(value.id) && value.kind === 'structure' && id(value.phaseId) && ownedLattice(value.lattice)
+    && Array.isArray(value.sites) && value.sites.length >= 1 && value.sites.length <= 100000 && value.sites.every(ownedSite)
+    && Array.isArray(value.periodic) && value.periodic.length === 3 && value.periodic.every(item => typeof item === 'boolean')
+    && jsonRecord(value.symmetry) && provenance(value.provenance);
+}
+export function validateOwnedSpecimen(value: unknown): boolean {
+  return wire(value) && record(value) && fields(value, ['id','kind','phaseId','form','processingHistoryIds','conditions','provenance'])
+    && id(value.id) && value.kind === 'specimen' && id(value.phaseId)
+    && choices(value.form,['powder','dense-polycrystalline-pellet','thin-film','single-crystal','ceramic-body','unknown'])
+    && identifierList(value.processingHistoryIds,256) && jsonRecord(value.conditions) && provenance(value.provenance);
+}
+/** Native catalogue contracts; scientific identity and geometry checks remain in the core. */
+export const ownedCatalogueContracts = Object.freeze({ ...ownedReactionContracts, validatePhase: validateOwnedPhase,
+  validateStructure: validateOwnedStructure, validateSpecimen: validateOwnedSpecimen });
 export function validateOwnedDiagnostic(v: unknown): boolean {
   return wire(v) && record(v) && shape(v,['code','severity','message','evidenceIds'],['path','sourceRevision','line','column'])
     && typeof v.code === 'string' && /^[A-Z][A-Z0-9_]{1,63}$/.test(v.code)

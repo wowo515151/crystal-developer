@@ -15,7 +15,7 @@ import assumptions from '../../../reference-pipeline/planning-assumptions.json' 
 export const referenceExtensionSourceId = 'reference:alumina-melting:jres071A038';
 
 export interface ReferenceAuditAdapters {
-  readonly Decimal: DecimalConstructor;
+  readonly Decimal?: DecimalConstructor;
   readonly createEconomics: () => EconomicsEngine;
 }
 export interface ReferenceExtensionServices {
@@ -142,7 +142,7 @@ export async function resolveReferenceExtension(
   const hpPin: AdoptedLiteraturePin = { ...adoptedHP, schema: 1, state: 'adopted' };
   const audit = await runPlanningReferenceAudit(source.reference.record, hpPin, index.planningAudit.assumptions, {
     contracts: services.contracts, createArithmetic: services.createArithmetic,
-    Decimal: services.referenceAudit.Decimal, createEconomics: services.referenceAudit.createEconomics,
+    ...(services.referenceAudit.Decimal ? { Decimal: services.referenceAudit.Decimal } : {}), createEconomics: services.referenceAudit.createEconomics,
   });
   const cost = audit.cost;
   return freeze({

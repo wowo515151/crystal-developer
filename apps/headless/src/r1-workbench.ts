@@ -11,7 +11,8 @@ import { createR1NativeRun, type R1NativeOptions, type R1NativeRun } from './r1-
 import { createOwnedProjectStore } from '../../../packages/projects/src/owned-project-contracts.ts';
 import { limits as automationLimits } from './automation-profile.mjs';
 import { assertProjectImportCompatible } from './project-import-compat.ts';
-import { bindSharedMaterialStudy, findReusableSharedMaterialStudy, resolveSharedMaterialStudyStructure, sealSharedMaterialStudy, verifySharedMaterialStudyRecord, type SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
+import type { SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
+import { SharedMaterialStudySession } from './shared-material-study-session.ts';
 import { assertMgoPhaseFormCallerContext, assertMgoRouteCallerContext, initializeMgoCostWorksheetForm, mgoDolomiteRouteReferenceId, mgoRouteReferenceId, planMgoPhaseFormObservationAppend, planVerifiedMgoRouteCostScenarioComparisonAppend, prepareMgoCostWorksheetAppend, resolveMgoEiaIndustrialPriceReferences, resolveMgoLiteratureRouteReferences, resolveMgoPhaseFormObservations, resolveMgoRouteCostScenarioComparisons, resolveMgoSupplierCataloguePriceReferences, sealMgoLiteratureRouteReference, sealMgoRouteCostScenarioComparison, summarizeMgoCostScenarios, summarizeMgoCostWorksheet, validateMgoCostWorksheetHistory, verifyMgoLiteratureRouteReference, type MgoCostWorksheetInput, type MgoRouteCostScenarioComparisonInput } from '../../../packages/data/src/mgo-process-reference.ts';
 import { canonicalPackJson } from '../../../packages/data/src/pack.ts';
 import { catalogueSnapshot, type NativeCatalogue } from '../../../packages/data/src/catalogue.ts';
@@ -109,71 +110,17 @@ export class R1Workbench {
     }
     return Object.freeze(choices.map(value => Object.freeze(value)));
   }
-  async #bindSharedStudy(selection: SharedMaterialStudySelection): Promise<JsonRecord> {
-    const catalogue = await this.#openSharedStudyCatalogue(), snapshot = catalogueSnapshot(catalogue);
-    const core = bindSharedMaterialStudy(snapshot, selection);
-    const structure = catalogue.get('structures', selection.structureId);
-    const structureSHA256 = await this.environment.services.hashText(canonicalPackJson(structure));
-    return sealSharedMaterialStudy(core, structureSHA256, this.environment.services.hashText);
-  }
-  async #readSharedMaterialStudies(): Promise<{ records: readonly JsonRecord[]; issues: readonly JsonRecord[] }> {
-    const candidates = this.project.document.authoredRecords.filter(value => value.kind === 'shared-material-study');
-    if (!candidates.length) return { records: [], issues: [] };
-    try { await this.#openSharedStudyCatalogue(); }
-    catch { return { records: [], issues: [{ status: 'invalid', reason: 'Registered source pack is unavailable for reopening.' }] }; }
-    const snapshot = catalogueSnapshot(this.#sharedStudyCatalogue!), records: JsonRecord[] = [], issues: JsonRecord[] = [];
-    const hashes = candidates.map(value => typeof value.bindingSHA256 === 'string' ? value.bindingSHA256 : 'invalid');
-    const duplicateHashes = new Set(hashes.filter((value, index) => hashes.indexOf(value) !== index));
-    for (const value of candidates) {
-      try {
-        if (!await verifySharedMaterialStudyRecord(value, this.environment.services.hashText)) throw new Error('Record binding hash failed.');
-        if (duplicateHashes.has(String(value.bindingSHA256))) throw new Error('Duplicate source binding record.');
-        const material = value.material as JsonRecord;
-        const selection: SharedMaterialStudySelection = { phaseId: String(material.phaseId), structureId: String(material.structureId),
-          requestedConditions: value.requestedConditions as Record<string, string | number | boolean> };
-        const expected = await this.#bindSharedStudy(selection);
-        if (canonicalPackJson(expected) !== canonicalPackJson(value) || snapshot.coverage.manifestSHA256 !== (value.pack as JsonRecord).manifestSHA256) {
-          throw new Error('Stored record differs from its registered source rows.');
-        }
-        records.push(value);
-      } catch {
-        issues.push({ status: 'invalid', phaseId: jsonRecord(value.material) && typeof value.material.phaseId === 'string' ? value.material.phaseId : 'unknown',
-          structureId: jsonRecord(value.material) && typeof value.material.structureId === 'string' ? value.material.structureId : 'unknown',
-          reason: 'Saved source binding failed integrity or current-pack revalidation; retained bytes were not changed.' });
-      }
-    }
-    return { records: Object.freeze(records), issues: Object.freeze(issues) };
-  }
-  async refreshSharedMaterialStudyReadback(): Promise<void> { this.#sharedStudyReadback = await this.#readSharedMaterialStudies(); }
-  async readSharedMaterialStudyStructure(projectId: string, expectedRevision: number, bindingSHA256: string): Promise<Structure> {
-    const before = this.project.state.project;
-    if (projectId !== before.id || expectedRevision !== before.revision || !/^[a-f0-9]{64}$/.test(bindingSHA256)) {
-      mismatch('The selected saved study belongs to a stale project revision or is not a valid binding.');
-    }
+  #sharedStudySession(): SharedMaterialStudySession {
     this.#assertBindings();
-    const readback = await this.#readSharedMaterialStudies();
-    const after = this.project.state.project;
-    if (after.id !== before.id || after.revision !== before.revision) mismatch('The active project changed before its source structure could be reopened.');
-    this.#sharedStudyReadback = readback;
-    const saved = this.project.document.authoredRecords.filter(value => value.kind === 'shared-material-study'
-      && value.bindingSHA256 === bindingSHA256);
-    const validated = readback.records.filter(value => value.bindingSHA256 === bindingSHA256);
-    if (saved.length !== 1 || validated.length !== 1 || canonicalPackJson(saved[0]) !== canonicalPackJson(validated[0])) {
-      mismatch('The selected saved study is missing, duplicated, or failed current-source revalidation.');
-    }
-    const snapshot = catalogueSnapshot(await this.#openSharedStudyCatalogue());
-    const structure = await resolveSharedMaterialStudyStructure(snapshot, validated[0], this.environment.services.hashText);
-    const finalState = this.project.state.project;
-    if (finalState.id !== projectId || finalState.revision !== expectedRevision) mismatch('The active project changed while its source structure was being resolved.');
-    return structure;
+    return new SharedMaterialStudySession(this.project, () => this.#openSharedStudyCatalogue(),
+      this.environment.services.hashText, readback => { this.#sharedStudyReadback = readback; });
+  }
+  async refreshSharedMaterialStudyReadback(): Promise<void> { await this.#sharedStudySession().refreshSharedMaterialStudyReadback(); }
+  async readSharedMaterialStudyStructure(projectId: string, expectedRevision: number, bindingSHA256: string): Promise<Structure> {
+    return this.#sharedStudySession().readSharedMaterialStudyStructure(projectId, expectedRevision, bindingSHA256);
   }
   async saveSharedMaterialStudy(selection: SharedMaterialStudySelection, expectedProjectRevision: number): Promise<{ record: JsonRecord; state: ProjectState; created: boolean }> {
-    const savedRecord = await this.#bindSharedStudy(selection);
-    const existing = this.project.document.authoredRecords.filter(value => value.kind === 'shared-material-study');
-    const same = await findReusableSharedMaterialStudy(existing, savedRecord, this.environment.services.hashText);
-    const appended = await this.project.appendAuthoredRecords(expectedProjectRevision, same ? [] : [savedRecord]);
-    await this.refreshSharedMaterialStudyReadback();
-    return { record: same ?? savedRecord, state: appended.state, created: !same };
+    return this.#sharedStudySession().saveSharedMaterialStudy(selection, expectedProjectRevision);
   }
   async refreshMgoProcessReadback(): Promise<void> {
     const refreshProjectId = this.state.project.id, refreshRevision = this.state.project.revision;
