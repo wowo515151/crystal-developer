@@ -17,6 +17,7 @@ import { ownedReactionContracts } from '../../../packages/projects/src/owned-pro
 import { packAssets } from './assets.mjs';
 import { applyCostForm, basisFields, createCostDraft, nonEnergyCategories, variants } from './cost-draft.mjs';
 import { searchPubChemMolecules, loadPubChemMolecule } from './pubchem-lookup.mjs';
+import { inspectSchinkeKnot } from './schinke-query.mjs';
 import {
   mgoRouteReferenceId, mgoDolomiteRouteReferenceId,
   mgoEiaIndustrialPriceReferenceId, mgoEiaMassachusettsPriceReferenceId,
@@ -483,6 +484,66 @@ on('replay-project', async () => {
   const file = byId('replay-file').files[0];
   requireValue(file && file.size <= 8 * 1024 * 1024, 'Choose a portable JSON file within the 8 MiB limit.');
   await showReplay(await file.text(), () => byId('replay-file').files[0] === file);
+});
+let schinkeGeneration = 0, schinkeRequest;
+function clearSchinke() {
+  schinkeGeneration++;
+  schinkeRequest?.abort();
+  schinkeRequest = undefined;
+  byId('schinke-data').replaceChildren(); display('schinke-raw', '');
+}
+byId('schinke-nm').addEventListener('input', clearSchinke);
+byId('schinke-vacuum').addEventListener('change', clearSchinke);
+async function readSchinkeBytes(signal) {
+  const url = new URL('../../../solar-reference/schinke-2015-silicon-alpha-table-i.json', import.meta.url);
+  requireValue(url.origin === location.origin, 'Only the retained local source is available.');
+  const response = await fetch(url, { credentials: 'omit', redirect: 'error', signal });
+  requireValue(response.ok && response.url === url.href && response.body, 'Retained source unavailable.');
+  const reader = response.body.getReader(), chunks = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > 18070) { await reader.cancel(); throw new Error('Retained source exceeds its byte bound.'); }
+      chunks.push(value);
+    }
+  } finally { reader.releaseLock(); }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+  return bytes;
+}
+on('schinke-inspect', async () => {
+  clearSchinke();
+  const generation = schinkeGeneration, wavelength = byId('schinke-nm').value;
+  requireValue(byId('schinke-vacuum').checked, 'Explicit vacuum interpretation is required; the source medium is unspecified.');
+  const controller = new AbortController();
+  schinkeRequest = controller;
+  const timer = setTimeout(() => controller.abort(), 12000);
+  let result;
+  try {
+    result = await inspectSchinkeKnot(await readSchinkeBytes(controller.signal), wavelength, 'treat-source-nm-as-vacuum');
+  } finally {
+    clearTimeout(timer);
+    if (schinkeRequest === controller) schinkeRequest = undefined;
+  }
+  requireValue(generation === schinkeGeneration, 'Source request changed. Inspect again.');
+  const target = byId('schinke-data');
+  paragraph(target, result.source.title + ' · DOI ' + result.source.doi + ' · ' + result.source.license);
+  paragraph(target, result.sourceContext.response + ' · 295 K · isotropic crystalline silicon. '
+    + 'Source wavelength medium unspecified; vacuum is a caller assumption.');
+  if (result.sample.status === 'known') {
+    paragraph(target, result.sourceSample.wavelengthNm + ' nm · source α '
+      + result.sourceSample.alphaCmInverse + ' cm⁻¹ · normalized ' + result.sample.value + ' ' + result.sample.unit);
+    paragraph(target, 'Relative expanded uncertainty (k=2): '
+      + result.sourceSample.relativeExpandedUncertaintyPercent + '%. No covariance or standard uncertainty is derived.');
+  } else {
+    paragraph(target, 'No exact source value available · ' + result.sample.reason + '. No interpolation or extrapolation.');
+  }
+  paragraph(target, 'Physical specimen, thickness, doping and gap values remain unknown. Source input only; SLME and cell results are unqualified.');
+  display('schinke-raw', result);
 });
 let moleculeResults = [], moleculeRequest;
 function clearMolecule() { byId('molecule-data').replaceChildren(); display('molecule-raw', ''); }

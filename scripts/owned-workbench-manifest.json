@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "76ae64041084ead56119da1b045ae77d5f7d7833656796f6ee5c5e2b7cdcecb3"
+    "sha256": "50f5182ec9cf91dcf6e8fc0d1a8d4a82bd66b1ddf14a20db5a6156492266c909"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "8802b13fe3aafdd5a1f45e3308679b61132ea6d1101c7132f74fb94fd1d836d2"
+    "sha256": "cbee9490f5a03661d9aff674ec1b7a4f608495170319fbc63aebcca3ebc1783c"
   },
   "modules": [
     {
@@ -204,6 +204,30 @@
     {
       "sha256": "11900a936bffe4f32f063662021656ef9d39513ba2d33b707dc3f7172efda6db",
       "path": "packages/runner/src/bridge.ts"
+    },
+    {
+      "path": "apps/web/owned-workbench/schinke-query.mjs",
+      "sha256": "08780aeb22b166384d44ed05e2f243ff2c2ecca289905e50348e6478346fe10e"
+    },
+    {
+      "path": "packages/solar/src/schinke-silicon-reference.ts",
+      "sha256": "d29c28f1fcc147d7fab859661f4e4693472382385654afc13a89917e89625e2a"
+    },
+    {
+      "path": "packages/imports/src/json.ts",
+      "sha256": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e"
+    },
+    {
+      "path": "packages/spectra/src/series.ts",
+      "sha256": "a1d971364cd31da5fe61dbca19ed8ce1510adca8052944698996954a7934cc84"
+    },
+    {
+      "path": "packages/spectra/src/constants.ts",
+      "sha256": "f578bae2a62985c67efd1c16158c8ae1611e763cef9bc94735764c7fd97ba1bd"
+    },
+    {
+      "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",
+      "sha256": "389ef27141199f7309882ae6838bc2ea5f19399d62e166a57006fa78e823ebd6"
     }
   ],
   "assets": [
