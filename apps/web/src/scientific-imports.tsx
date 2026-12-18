@@ -25,6 +25,20 @@ function badResponse(): never { const error = new Error(); Object.assign(error, 
 function record(value: unknown): Row { if (!value || typeof value !== 'object' || Array.isArray(value)) badResponse(); return value as Row; }
 function string(value: unknown, fallback = 'Not supplied'): string { return typeof value === 'string' ? value : fallback; }
 function display(value: JsonValue | undefined): string { return value === undefined || value === null ? 'Not reported' : typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value); }
+function ComparisonEvidenceDetails({ value }: { value: JsonValue | undefined }) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return <p>Original evidence unavailable</p>;
+  return <details><summary>Original method, provenance and uncertainty</summary><dl>
+    <dt>Method</dt><dd><pre>{display(value.method)}</pre></dd>
+    <dt>Provenance</dt><dd><pre>{display(value.provenance)}</pre></dd>
+    <dt>Original uncertainty</dt><dd><pre>{display(value.uncertainty)}</pre></dd>
+  </dl></details>;
+}
+function DensityDifference({ value }: { value: JsonValue | undefined }) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)
+    || typeof value.value !== 'number' || !Number.isFinite(value.value) || typeof value.unit !== 'string' || !value.unit)
+    return <span>Unavailable</span>;
+  return <span>{display(value.value)} {value.unit}</span>;
+}
 function utf8Bytes(value: string, max: number): number {
   if (value.length > max) return max + 1; let bytes = 0;
   for (let i = 0; i < value.length; i++) { const code = value.charCodeAt(i); if (code < 128) bytes++; else if (code < 2048) bytes += 2; else if (code >= 0xd800 && code <= 0xdbff && value.charCodeAt(i + 1) >= 0xdc00 && value.charCodeAt(i + 1) <= 0xdfff) { i++; bytes += 4; } else bytes += 3; if (bytes > max) return bytes; }
@@ -137,7 +151,7 @@ export function ScientificImports({ api, project, candidate }: ScientificImports
         </li>)}</ul>}</>}
     </section>
     {comparison && selected && <section aria-labelledby="experiment-comparison-title"><h3 id="experiment-comparison-title">Original hypothesis versus experiment {selected.id}</h3><p>Version {selected.version}. Failed, partial and missing observations remain evidence; no model or prediction is replaced.</p>{selected.hypothesis && <Identity value={selected.hypothesis} />}<Pager value={comparison} busy={working} label="comparison" onPage={offset => compare(selected, offset)} />
-      <div className="scientific-imports__scroll" tabIndex={0} role="region" aria-label="Scrollable exact experiment comparison"><table><caption>Exact original values, units and conditions; no automatic statistical conclusion</caption><thead><tr><th scope="col">Property / compatibility</th><th scope="col">Original prediction</th><th scope="col">Imported observation</th><th scope="col">Context reasons</th></tr></thead><tbody>{comparison.rows.map((row, index) => <tr key={index}><th scope="row">{string(row.propertyId)}<br />{string(row.compatibility, 'Unknown')}</th><td><p>{string(row.predictionId, 'No prediction ID')}</p><pre>{display(row.predicted)}</pre><p>{display(row.predictedUnit)} · basis {display(row.predictedBasis)}</p><pre>{display(row.predictedConditions)}</pre></td><td><p>{string(row.observationId, 'No observation ID')}</p><pre>{display(row.observed)}</pre><p>{display(row.observedUnit)} · basis {display(row.observedBasis)}</p><pre>{display(row.observedConditions)}</pre></td><td><pre>{display(row.reasons)}</pre></td></tr>)}</tbody></table></div>
+      <div className="scientific-imports__scroll" tabIndex={0} role="region" aria-label="Scrollable exact experiment comparison"><table><caption>Original values, units, conditions and evidence; no automatic statistical conclusion</caption><thead><tr><th scope="col">Property / compatibility</th><th scope="col">Original prediction</th><th scope="col">Imported observation</th><th scope="col">Density difference (observed − predicted)</th><th scope="col">Context reasons</th></tr></thead><tbody>{comparison.rows.map((row, index) => <tr key={index}><th scope="row">{string(row.propertyId)}<br />{string(row.compatibility, 'Unknown')}</th><td><p>{string(row.predictionId, 'No prediction ID')}</p><pre>{display(row.predicted)}</pre><p>{display(row.predictedUnit)} · basis {display(row.predictedBasis)}</p><pre>{display(row.predictedConditions)}</pre><ComparisonEvidenceDetails value={row.predictedEvidence} /></td><td><p>{string(row.observationId, 'No observation ID')}</p><pre>{display(row.observed)}</pre><p>{display(row.observedUnit)} · basis {display(row.observedBasis)}</p><pre>{display(row.observedConditions)}</pre><ComparisonEvidenceDetails value={row.observedEvidence} /></td><td><DensityDifference value={row.densityDifference} /></td><td><pre>{display(row.reasons)}</pre></td></tr>)}</tbody></table></div>
     </section>}
     <SiliconSourcePreview />
     <ThermoelectricSourcePreview />
