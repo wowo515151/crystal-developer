@@ -16,6 +16,21 @@ Every receipt records exact file sourceHash, normalized envelope recordHash, nat
 
 ExperimentalResult is an internal native model: `id`, `outcome` (`success|partial|failed|inconclusive|not_evaluated`), exact `hypothesis` ref, known/unknown actual `specimen`, known/unknown `performedRecipe`, explicit `performedOutputId`, phase identification, input amounts, recovered/accepted mass measurements, observed PropertyRecords, provenance, attachments and plain notes. Hypothesis refs pin id/version/hash, original run/source/input hashes, route/version, scenario/version/hash and all source recipe content versions. Performed NativeRecipe step fractions record conversion/recovery/acceptance/purity separately with native conditional bases; energy/time/equipment/resources stay in that actual process record. Unknown performed operations are explicit. Actual observations may fail intended product checks and still append as useful evidence.
 
+Optional `observedFractions` retain separate user-reported conversion, isolation recovery and quality
+acceptance observations. Each entry has an `id`, `role`, explicit `basis`, `scope`, a known
+decimal-string or unknown value, and provenance. The supported role/basis pairs are
+`conversion` / `converted-active-reactant/active-reactant-input`, `recovery` /
+`isolated-target/converted-target`, and `acceptance` / `accepted-product/recovered-product`.
+Values must be decimal strings from zero through one. Unsupported roles, bases and values
+are rejected. The original decimal spelling is retained.
+
+Experiment and step scopes use the same explicit identities as resource observations. A step
+must occur in the reported performed recipe. Unknown scope carries reasons and does not establish
+a process attachment, even when the fraction is known. These observations can be retained when
+the performed recipe is unknown. Omitted fields remain omitted for older records. Unknown is
+distinct from zero. Supplied provenance remains a claim on quarantined, unreviewed input.
+No recovered or accepted mass, purity, feasibility, cost or model update is inferred from these
+fractions or from declared recipe fractions. At most 64 fraction observations are accepted.
 Optional `resourceObservations` retain user-reported actual resource evidence. Each entry has a unique
 `id`, `kind`, `scope` and provenance. Supported kinds are `energy` (J/eV), `elapsed-time` and
 `active-labor-time` (s only), `consumable` (kg/g/mol/mmol, with a known or unknown resource ID),

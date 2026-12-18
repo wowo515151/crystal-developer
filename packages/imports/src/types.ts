@@ -12,10 +12,16 @@ export interface HypothesisRef {
   readonly recipes: readonly { readonly id: string; readonly version: string; readonly hash: string }[];
 }
 export interface Measurement { readonly value: ProcessKnowledge<Quantity>; readonly uncertainty: { readonly status: 'unknown'; readonly reasons: readonly string[] } | { readonly status: 'reported'; readonly minus: Quantity; readonly plus: Quantity } }
-export type ResourceObservationScope =
+export type ExperimentObservationScope =
   | { readonly kind: 'experiment'; readonly id: string }
   | { readonly kind: 'step'; readonly id: string }
   | { readonly kind: 'unknown'; readonly reasons: readonly string[] };
+export type ResourceObservationScope = ExperimentObservationScope;
+export type ObservedFractionRole = 'conversion' | 'recovery' | 'acceptance';
+export interface ObservedProcessFraction {
+  readonly id: string; readonly role: ObservedFractionRole; readonly basis: string;
+  readonly scope: ExperimentObservationScope; readonly value: ProcessKnowledge<string>; readonly provenance: Provenance;
+}
 export type ResourceObservation = {
   readonly id: string; readonly scope: ResourceObservationScope; readonly provenance: Provenance;
 } & (
@@ -34,6 +40,7 @@ export interface ExperimentalResult {
   readonly inputAmounts: readonly { readonly speciesId: string; readonly amount: Quantity }[];
   readonly recoveredMass: Measurement; readonly acceptedMass: Measurement;
   readonly resourceObservations?: readonly ResourceObservation[];
+  readonly observedFractions?: readonly ObservedProcessFraction[];
   readonly observedProperties: readonly PropertyRecord[]; readonly provenance: Provenance;
   readonly attachments: readonly { readonly id: string; readonly hash: string; readonly mediaType: string; readonly reference: string }[];
   readonly notes: string;

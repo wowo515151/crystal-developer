@@ -73,7 +73,8 @@ function known<T>(value: unknown, validate: (value: unknown) => void): asserts v
   else invalid('Unknown process knowledge status');
 }
 function nonnegative(value: unknown): asserts value is number { if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1e15) invalid('Finite nonnegative bounded physical value required'); }
-function fractionText(value: unknown): asserts value is string { if (typeof value !== 'string' || value.length > 42 || !/^(?:0(?:\.[0-9]{1,39})?|1(?:\.0{1,39})?)$/.test(value)) invalid('Conditional fraction must be a decimal string from zero through one'); }
+/** Validate the exact decimal representation used for conditional process fractions. */
+export function validateConditionalFractionText(value: unknown): asserts value is string { if (typeof value !== 'string' || value.length > 42 || !/^(?:0(?:\.[0-9]{1,39})?|1(?:\.0{1,39})?)$/.test(value)) invalid('Conditional fraction must be a decimal string from zero through one'); }
 /** Exact entered decimal comparison; finite physical conversion tolerance is not a purity relaxation. */
 function compareFraction(a: string, b: string): number { const [ai, af = ''] = a.split('.'), [bi, bf = ''] = b.split('.'), scale = Math.max(af.length, bf.length); const left = BigInt(ai + af.padEnd(scale, '0')), right = BigInt(bi + bf.padEnd(scale, '0')); return left < right ? -1 : left > right ? 1 : 0; }
 function physical(value: unknown, allowed?: readonly string[]): asserts value is Quantity {
@@ -104,7 +105,7 @@ function evidence(value: unknown, contracts: ProcessContracts): asserts value is
 function fraction(value: unknown, role: FractionRole, contracts: ProcessContracts): asserts value is ProcessFraction {
   const data = object(value, ['status', 'value', 'basis', 'evidence', 'reasons'], ['status']);
   if (data.status === 'unknown') { object(data, ['status', 'reasons']); strings(data.reasons, 1, 64); return; }
-  object(data, ['status', 'value', 'basis', 'evidence']); if (data.status !== 'known') invalid('Invalid conditional fraction status'); fractionText(data.value);
+  object(data, ['status', 'value', 'basis', 'evidence']); if (data.status !== 'known') invalid('Invalid conditional fraction status'); validateConditionalFractionText(data.value);
   if (data.basis !== conditionalFractionBasis[role]) invalid('Conditional fraction definition/basis mismatch'); evidence(data.evidence, contracts);
 }
 function dimensions(value: unknown): asserts value is ProcessDimension[] {
@@ -127,7 +128,7 @@ export function validateProductSpec(value: unknown): NativeProductSpec {
   inspect(value); const data = object(value, ['id', 'target', 'form', 'grade', 'dimensions', 'minimumPurity', 'acceptedQuantity', 'propertyConditions']); id(data.id);
   const target = object(data.target, ['compositionId', 'phaseId', 'phaseMatchPolicy'], ['compositionId', 'phaseMatchPolicy']); id(target.compositionId); if (target.phaseId !== undefined) id(target.phaseId);
   if (!['exact', 'composition_only'].includes(target.phaseMatchPolicy as string) || target.phaseMatchPolicy === 'exact' && target.phaseId === undefined) invalid('Exact product specification requires phase identity');
-  known<string>(data.form, text); known<string>(data.grade, text); dimensions(data.dimensions); fractionText(data.minimumPurity); amount(data.acceptedQuantity); propertyConditions(data.propertyConditions);
+  known<string>(data.form, text); known<string>(data.grade, text); dimensions(data.dimensions); validateConditionalFractionText(data.minimumPurity); amount(data.acceptedQuantity); propertyConditions(data.propertyConditions);
   if (data.acceptedQuantity.status === 'known' && data.acceptedQuantity.value.value <= 0) invalid('Accepted product quantity must be positive'); return copy(data as unknown as NativeProductSpec);
 }
 function state(value: unknown, contracts: ProcessContracts): asserts value is ProcessProductState {

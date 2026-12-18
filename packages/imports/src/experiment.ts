@@ -1,7 +1,7 @@
 import type { JsonValue } from '../../contracts/generated/dtos.js';
 import { assessPropertyApplicability, convertQuantity, PropertyError, validatePropertyRecord, type PropertyRecord, type PropertyValidators, type Quantity } from '../../core/src/properties.ts';
 import { validateSpecimen } from '../../core/src/structures.ts';
-import { assessRecipeProduct, validateProcessRecipe } from '../../core/src/process.ts';
+import { assessRecipeProduct, conditionalFractionBasis, validateConditionalFractionText, validateProcessRecipe } from '../../core/src/process.ts';
 import { validateReaction } from '../../core/src/reaction.ts';
 import { speciesAmountBasis, type MaterialFlowContext } from '../../core/src/material-flow.ts';
 import type { ImportServices } from './services.ts';
@@ -17,6 +17,40 @@ function measurement(value: unknown, basis: string | undefined, units: readonly 
   else { object(uncertainty, ['status', 'minus', 'plus']); if (uncertainty.status !== 'reported' || measured.status !== 'known') fail('mass.uncertainty'); const main = quantity(measured.value, allowSeconds); for (const side of ['minus', 'plus']) { const q = quantity(uncertainty[side], allowSeconds); if (q.basis !== main.basis) fail(field + '.uncertaintyBasis'); if (main.unit === 's' || q.unit === 's') { if (main.unit !== q.unit) fail(field + '.uncertaintyUnit'); } else convertQuantity(q, main.unit, main.basis); } }
   return copy(data as unknown as Measurement);
 }
+/** Validate a declared observation scope without assigning an undocumented process. */
+function observationScope(value: unknown, experimentId: string, actualSteps: ReadonlySet<string> | undefined,
+  field: string, unresolvedCode: string, problems: ImportReason[]): string | undefined {
+  const scope = object(value, ['kind', 'id', 'reasons'], ['id', 'reasons']);
+  if (scope.kind === 'experiment') {
+    object(scope, ['kind', 'id']); id(scope.id); if (scope.id !== experimentId) fail(field + '.experiment');
+    return 'experiment:' + experimentId;
+  }
+  if (scope.kind === 'step') {
+    object(scope, ['kind', 'id']); id(scope.id);
+    if (!actualSteps?.has(scope.id)) fail(field + '.actualStep');
+    return 'step:' + scope.id;
+  }
+  object(scope, ['kind', 'reasons']); if (scope.kind !== 'unknown') fail(field + '.scope');
+  reasons(scope.reasons); problems.push({ code: unresolvedCode, field }); return undefined;
+}
+function observedFractions(value: unknown, experimentId: string, actualSteps: ReadonlySet<string> | undefined,
+  validators: PropertyValidators, problems: ImportReason[]): void {
+  list(value, 64);
+  const ids = new Set<string>();
+  for (const entry of value) {
+    const row = object(entry, ['id', 'role', 'basis', 'scope', 'value', 'provenance']);
+    id(row.id); if (ids.has(row.id)) fail('observedFractions.duplicate'); ids.add(row.id);
+    if (!['conversion', 'recovery', 'acceptance'].includes(row.role as string)) fail('observedFractions.role');
+    const role = row.role as 'conversion' | 'recovery' | 'acceptance';
+    if (row.basis !== conditionalFractionBasis[role]) fail('observedFractions.basis');
+    if (!validators.validateProvenance(row.provenance)
+      || !['experimental', 'user_input', 'synthetic_fixture'].includes((row.provenance as { origin: string }).origin)) fail('observedFractions.provenance');
+    observationScope(row.scope, experimentId, actualSteps, 'observedFractions', 'ACTUAL_FRACTION_SCOPE_UNRESOLVED', problems);
+    const fraction = knowledge(row.value);
+    if (fraction.status === 'known') validateConditionalFractionText(fraction.value);
+    else problems.push({ code: 'ACTUAL_FRACTION_UNKNOWN', field: 'observedFractions' });
+  }
+}
 /** Validate reported resource observations without deriving usage from a recipe. */
 function resourceObservations(value: unknown, experimentId: string, actualSteps: ReadonlySet<string> | undefined,
   validators: PropertyValidators, problems: ImportReason[]): readonly ResourceObservation[] {
@@ -28,18 +62,7 @@ function resourceObservations(value: unknown, experimentId: string, actualSteps:
     id(header.id); if (ids.has(header.id)) fail('resourceObservations.duplicate'); ids.add(header.id);
     if (!validators.validateProvenance(header.provenance)
       || !['experimental', 'user_input', 'synthetic_fixture'].includes((header.provenance as { origin: string }).origin)) fail('resourceObservations.provenance');
-    const scope = object(header.scope, ['kind', 'id', 'reasons'], ['id', 'reasons']);
-    let basis: string | undefined; // Unknown scope retains the supplied basis without asserting a process binding.
-    if (scope.kind === 'experiment') {
-      object(scope, ['kind', 'id']); id(scope.id); if (scope.id !== experimentId) fail('resourceObservations.experiment'); basis = 'experiment:' + experimentId;
-    } else if (scope.kind === 'step') {
-      object(scope, ['kind', 'id']); id(scope.id);
-      if (!actualSteps?.has(scope.id)) fail('resourceObservations.actualStep');
-      basis = 'step:' + scope.id;
-    } else {
-      object(scope, ['kind', 'reasons']); if (scope.kind !== 'unknown') fail('resourceObservations.scope');
-      reasons(scope.reasons); problems.push({ code: 'ACTUAL_RESOURCE_SCOPE_UNRESOLVED', field: 'resourceObservations' });
-    }
+    const basis = observationScope(header.scope, experimentId, actualSteps, 'resourceObservations', 'ACTUAL_RESOURCE_SCOPE_UNRESOLVED', problems);
     if (header.kind === 'equipment') {
       object(header, ['id', 'kind', 'scope', 'provenance', 'equipment']);
       const equipment = knowledge(header.equipment);
@@ -64,7 +87,7 @@ function resourceObservations(value: unknown, experimentId: string, actualSteps:
 }
 /** An observation may fail its intended product checks and still be valid evidence. */
 export function normalizeExperiment(value: unknown, hypothesis: RegisteredHypothesis, context: MaterialFlowContext, services: ImportServices): { record: ExperimentalResult; reasons: ImportReason[] } {
-  const data = object(value, ['id', 'outcome', 'hypothesis', 'specimen', 'performedRecipe', 'performedOutputId', 'phaseIdentification', 'inputAmounts', 'recoveredMass', 'acceptedMass', 'observedProperties', 'provenance', 'attachments', 'notes', 'resourceObservations'], ['resourceObservations']); id(data.id);
+  const data = object(value, ['id', 'outcome', 'hypothesis', 'specimen', 'performedRecipe', 'performedOutputId', 'phaseIdentification', 'inputAmounts', 'recoveredMass', 'acceptedMass', 'observedProperties', 'provenance', 'attachments', 'notes', 'resourceObservations', 'observedFractions'], ['resourceObservations', 'observedFractions']); id(data.id);
   if (!['success', 'partial', 'failed', 'inconclusive', 'not_evaluated'].includes(data.outcome as string) || canonical(data.hypothesis) !== canonical(hypothesis.ref)) fail('experiment.hypothesisOrOutcome');
   if (!services.contracts.validateProvenance(data.provenance)) fail('experiment.provenance');
   const problems: ImportReason[] = [], specimen = knowledge(data.specimen), performed = knowledge(data.performedRecipe);
@@ -104,6 +127,7 @@ export function normalizeExperiment(value: unknown, hypothesis: RegisteredHypoth
     if (!actualSpecimen || record.subject.kind !== 'specimen' || record.subject.id !== actualSpecimen.id) problems.push({ code: 'OBSERVATION_SPECIMEN_UNRESOLVED', field: 'observedProperties' });
     else { const match = assessPropertyApplicability(record, { subject: record.subject, propertyId: record.propertyId, unit: record.unit, ...(record.basis ? { basis: record.basis } : {}), conditions: { ...record.conditions, form: actualSpecimen.form } }, services.contracts); if (match.status !== 'applicable') problems.push({ code: 'OBSERVATION_FORM_UNRESOLVED', field: 'observedProperties.conditions.form' }); }
   }
+  if (Object.hasOwn(data, 'observedFractions')) observedFractions(data.observedFractions, data.id, actualSteps, services.contracts, problems);
   if (Object.hasOwn(data, 'resourceObservations')) resourceObservations(data.resourceObservations, data.id, actualSteps, services.contracts, problems);
   list(data.attachments, 64); const attachmentIds = new Set<string>(); for (const entry of data.attachments) { const attachment = object(entry, ['id', 'hash', 'mediaType', 'reference']); id(attachment.id); hash(attachment.hash); text(attachment.mediaType, 'attachment.mediaType', 128); text(attachment.reference, 'attachment.reference', 2048); if (attachmentIds.has(attachment.id)) fail('attachments.duplicate'); attachmentIds.add(attachment.id); }
   if (typeof data.notes !== 'string' || data.notes.length > 4096) fail('notes');
