@@ -64,10 +64,14 @@ export function buildOwnedWorkbench(output, root = rootDefault) {
   for (const item of manifest.assets) {
     const prefix = 'apps/web/public/data-packs/';
     check(item.path.startsWith(prefix), 'Unapproved asset path');
-    const path = 'crystal-developer/data-packs/' + item.path.slice(prefix.length);
+    const path = 'data-packs/' + item.path.slice(prefix.length);
     check(!files.has(path), 'Duplicate asset output');
     files.set(path, readPinned(root, item, true));
-    assetMap.push({ path: '/' + path, sha256: item.sha256 });
+    assetMap.push({ path, sha256: item.sha256 });
+  }
+  for (const item of manifest.notices ?? []) {
+    check(['LICENSE', 'THIRD_PARTY_NOTICES'].includes(item.path), 'Unapproved notice path');
+    files.set(item.path, readPinned(root, item));
   }
   files.set(generatedPath, Buffer.from('export const packAssets = ' + JSON.stringify(assetMap) + ';\n'));
   const outputManifest = [...files].sort(([a], [b]) => a.localeCompare(b, 'en'))

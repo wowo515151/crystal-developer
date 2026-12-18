@@ -2,15 +2,21 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "4d1359a86ec9370d1824e6dde1d91cf1c8dca1587321703a9c578bfc2d634794"
+    "sha256": "f7840160aeb4e98200ac584d54a923e5145d47037e1c09a872c8581f954dc82c"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "6b3a08e0fbd905ee68b53fbb58fa3f6d28239fadd8e33301a25ee0f7b6606f6c"
+    "sha256": "09678445dba6d195519ff49224248ba8f09df5c09d90ccae3c1dacbb7c35882d"
   },
   "modules": [
-    {"path":"apps/web/owned-workbench/cod-crystal-lookup.mjs","sha256":"a2c907e8b5d1413910136e3358d0bdb051aba6969791ce445fdc839bf54d7b83"},
-    {"path":"dataviewer/clients/optimade.mjs","sha256":"604651a23b9fc848e7f2a0bda89ccba6415394d5e4b1683cef9d5887ab9848b9"},
+    {
+      "path": "apps/web/owned-workbench/cod-crystal-lookup.mjs",
+      "sha256": "a2c907e8b5d1413910136e3358d0bdb051aba6969791ce445fdc839bf54d7b83"
+    },
+    {
+      "path": "dataviewer/clients/optimade.mjs",
+      "sha256": "604651a23b9fc848e7f2a0bda89ccba6415394d5e4b1683cef9d5887ab9848b9"
+    },
     {
       "path": "apps/web/owned-workbench/pubchem-lookup.mjs",
       "sha256": "3fa07ea52ca1df3a69ee3a30de1ac97c029e50ef2f65ef6c6f81ac331c1cb1cb"
@@ -230,6 +236,18 @@
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",
       "sha256": "389ef27141199f7309882ae6838bc2ea5f19399d62e166a57006fa78e823ebd6"
+    },
+    {
+      "path": "dataviewer/crystal/lattice.mjs",
+      "sha256": "bf6813dceb2d5f444847aca91e09b4a9a092cef122dc8d8ac9603ce252c662c4"
+    },
+    {
+      "path": "dataviewer/crystal/saved-study-scene.mjs",
+      "sha256": "8b3f6ef6adf49593c4b4c86fa6004717b64972d3e2732780ab2e8d1dba2d3983"
+    },
+    {
+      "path": "apps/web/owned-workbench/preview-examples.mjs",
+      "sha256": "b58da9647dd1ff3b89ecc9d0a0eae8a1526e8b6c1c44de0738c6e7d359a6b304"
     }
   ],
   "assets": [
@@ -300,6 +318,16 @@
   ],
   "style": {
     "path": "apps/web/owned-workbench/workbench.css",
-    "sha256": "94b7265aa2887481219f07085db9a1c161fb002c69a16d05ce266f5ba0397863"
-  }
+    "sha256": "170fdee1f26f230e014d4f974351abf80c6ca7494d42c9e78abe7c9dfc502580"
+  },
+  "notices": [
+    {
+      "path": "LICENSE",
+      "sha256": "12468524be50c3005382b3e49b9656018600eab61992448b54d3fb622e5a9b39"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES",
+      "sha256": "9dbcfd2b91c8c863a7d695665abaa4da73134a496b1c7dde520c3a7b53953b3f"
+    }
+  ]
 }

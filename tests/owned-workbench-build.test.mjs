@@ -42,7 +42,7 @@ test('fixed static build is deterministic and all browser imports resolve inside
     }
   }
   for (const asset of manifest.assets) {
-    const outputPath = 'crystal-developer/data-packs/' + asset.path.slice('apps/web/public/data-packs/'.length);
+    const outputPath = 'data-packs/' + asset.path.slice('apps/web/public/data-packs/'.length);
     assert.equal(hash(readFileSync(join(first, outputPath))), asset.sha256);
   }
   assert.throws(() => buildOwnedWorkbench(first, root), /EEXIST/);
@@ -50,7 +50,8 @@ test('fixed static build is deterministic and all browser imports resolve inside
 test('changed source data cannot be built or silently replaced', () => temporary(directory => {
   const copy = join(directory, 'source');
   for (const path of ['scripts/owned-workbench-manifest.json', ...manifest.modules.map(item => item.path),
-    ...manifest.assets.map(item => item.path), manifest.entry.path, manifest.html.path, manifest.style.path]) {
+    ...manifest.assets.map(item => item.path), ...manifest.notices.map(item => item.path),
+    manifest.entry.path, manifest.html.path, manifest.style.path]) {
     const target = join(copy, path);
     mkdirSync(dirname(target), { recursive: true }); copyFileSync(join(root, path), target);
   }

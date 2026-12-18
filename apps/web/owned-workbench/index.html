@@ -9,8 +9,16 @@
 </head>
 <body>
   <main>
-    <h1>Source workbench</h1>
-    <p>Local project storage. Source records and conditional accounting are separate from measured performance and actual cost.</p>
+    <h1>CrystalDeveloper guided preview</h1>
+    <p>Follow the local project workflow below. Source records and conditional accounting do not establish measured performance or actual cost.</p>
+    <nav aria-label="Preview steps"><a href="#project">1 Project</a> · <a href="#source-study">2 Source</a> · <a href="#nominal-process">3 Process</a> · <a href="#cost-study">4 Cost</a> · <a href="#replay">5 Replay</a></nav>
+    <details><summary>Worked example and limits</summary>
+      <ol><li>Create a project and save the JVASP-116 study. Reopen the study to inspect its source and scene.</li>
+      <li>Save the Glinski Batch II route and both 2025 EIA references. Enter nominal process assumptions or load the synthetic example. Assess the saved input explicitly.</li>
+      <li>Save both routes and both prices, then load the synthetic cost example. Review every assumption before saving and reading the comparison.</li>
+      <li>Copy the project ID, reload the page and open that ID. Validate the saved export read-only to inspect the same declarations.</li></ol>
+      <p>Examples are synthetic. Physical specimen, product form, measured yield, actual cost and ranking remain unknown.</p>
+    </details>
     <section><h2>Retrieve a molecule on demand</h2>
       <p>Search PubChem by compound name, exact molecular formula or CID. Requests go directly to PubChem only when you choose Search or Retrieve. The selected SDF is session-only source data and does not establish a physical specimen.</p>
       <label>Compound name, formula or CID <input id="molecule-query" maxlength="120" placeholder="Water, H2O or 962"></label>
@@ -34,18 +42,21 @@
       <div id="cod-data"></div>
       <details><summary>Source record fields</summary><pre id="cod-raw"></pre></details>
     </section>
-    <section><h2>Project</h2>
+    <section id="project"><h2>1 · Project</h2>
       <label>New project title <input id="title" maxlength="120"></label>
       <button id="create">Create project</button>
       <label>Existing project ID <input id="project-id" maxlength="160"></label>
       <button id="open">Open project</button>
       <p id="project-state">No project open.</p>
     </section>
-    <section><h2>Computed source study</h2>
+    <section id="source-study"><h2>2 · Computed source study</h2>
       <p>JARVIS JVASP-116, CC BY 4.0. Physical specimen and product form are unknown. The source is a computed record.</p>
       <button id="study">Save JVASP-116 source study</button>
       <button id="read-study">Reopen saved study</button>
       <div id="study-data"></div>
+      <div id="saved-scene" aria-label="Interactive crystal scene"></div>
+      <p id="scene-state" role="status">Save and reopen the exact study to inspect its scene.</p>
+      <button id="scene-reset">Reset view</button><button id="scene-in">Zoom in</button><button id="scene-out">Zoom out</button>
       <details><summary>Source study records</summary><pre id="study-raw"></pre></details>
     </section>
     <section><h2>Documentary routes and price references</h2>
@@ -65,8 +76,9 @@
       <div id="schinke-data"></div>
       <details><summary>Source input details</summary><pre id="schinke-raw"></pre></details>
     </section>
-    <section><h2>Nominal MgO calcination</h2>
+    <section id="nominal-process"><h2>3 · Nominal MgO calcination</h2>
       <p>Bind a formula-level user model to the saved Glinski Batch II documentary route. The source does not establish the model's conversion, recovery, acceptance, purity, physical form or operating conditions. Amounts are mol of the declared formula units. Blank fractions remain unknown.</p>
+      <button id="example-flow">Load synthetic process example</button>
       <form id="flow-form"><div class="grid">
         <label>Scenario name <input name="id" maxlength="64"></label>
         <label>Mg(OH)2 feed (mol) <input name="feedMol" inputmode="decimal" maxlength="22"></label>
@@ -87,8 +99,9 @@
       <div id="flow-data"></div>
       <details><summary>Model declarations and transient assessment details</summary><pre id="flow-raw"></pre></details>
     </section>
-    <section><h2>Conditional cost comparison</h2>
+    <section id="cost-study"><h2>4 · Conditional cost comparison</h2>
       <p>Choose saved references and enter only assumptions you intend to make. Empty fields remain unknown. Price references are annual averages. The calculation is conditional on your declarations.</p>
+      <button id="example-cost">Load synthetic cost example</button>
       <form id="cost-form">
         <fieldset><legend>Common study context</legend><div class="grid">
           <label>Currency <select name="currency"><option value="">Unknown</option><option>USD</option><option>CAD</option><option>EUR</option><option>GBP</option><option>JPY</option><option>AUD</option><option>CNY</option><option>CHF</option></select></label>
@@ -107,7 +120,7 @@
       <div id="cost-data"></div>
       <details><summary>Verified comparison records and issues</summary><pre id="cost-raw"></pre></details>
     </section>
-    <section><h2>Portable source-study replay</h2>
+    <section id="replay"><h2>5 · Read-only source-study replay</h2>
       <p>Export the saved project locally, or inspect a portable snapshot without importing it. Replay checks source bindings, recomputes conditional accounting and displays validated process-input declarations without assessing them. It does not run project source or restore a project.</p>
       <button id="export-project">Export saved project</button>
       <button id="replay-saved">Validate saved export read-only</button>

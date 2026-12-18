@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { nominalProcessExample } from '../apps/web/owned-workbench/preview-examples.mjs';
 import { createHash } from 'node:crypto';
 import { createNominalMgoCalcinationDraft } from '../apps/headless/src/mgo-nominal-calcination-draft.ts';
 import { assessSavedMgoProcessFlowInput, saveMgoProcessFlowInput } from '../apps/headless/src/mgo-process-flow-save.ts';
@@ -50,6 +51,14 @@ function amount(flow, id) {
   assert.ok(stream, id);
   return stream.amount?.value ?? null;
 }
+
+test('guided synthetic example saves and assesses with the supported unity fractions', async () => {
+  const { save, assess } = await setup();
+  const saved = await save(nominalProcessExample);
+  const result = (await assess(saved.record.id)).result;
+  assert.equal(amount(result.flow, 'lot:oxide:inventory'), '100');
+  assert.equal(amount(result.flow, 'lot:water:byproduct'), '100');
+});
 test('explicit conditional formula-level inputs save and reopen without persisting assessment authority', async () => {
   const { store, session, route, read, save, assess, initial } = await setup();
   const input = { ...form, feedMol: '2', requestedMol: '2' };

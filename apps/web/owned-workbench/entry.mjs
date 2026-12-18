@@ -15,6 +15,8 @@ import { assessR1Product } from '../../headless/src/r1-process.ts';
 import { resolveMgoProcessFlowInputs } from '../../../packages/data/src/mgo-process-flow-reference.ts';
 import { ownedReactionContracts } from '../../../packages/projects/src/owned-project-contracts.ts';
 import { packAssets } from './assets.mjs';
+import { createSavedStudyScene } from '../../../dataviewer/crystal/saved-study-scene.mjs';
+import { nominalProcessExample } from './preview-examples.mjs';
 import { applyCostForm, basisFields, createCostDraft, nonEnergyCategories, variants } from './cost-draft.mjs';
 import { searchPubChemMolecules, loadPubChemMolecule, loadPubChemDepiction } from './pubchem-lookup.mjs';
 import { inspectSchinkeKnot } from './schinke-query.mjs';
@@ -144,8 +146,9 @@ const hashText = text => hashBytes(new TextEncoder().encode(text));
 const packVersion = 'v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955';
 const pack = { id: 'crystal:real:curated-v1', version: packVersion,
   manifestSHA256: '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3' };
-const baseURL = new URL('/crystal-developer/data-packs/packs/real_' + packVersion + '/', location.origin).href;
-const allowedAssets = new Map(packAssets.map(asset => [new URL(asset.path, location.origin).href, asset.sha256]));
+const siteRoot = new URL('../../../', import.meta.url);
+const baseURL = new URL('data-packs/packs/real_' + packVersion + '/', siteRoot).href;
+const allowedAssets = new Map(packAssets.map(asset => [new URL(asset.path, siteRoot).href, asset.sha256]));
 const pointers = { 'jarvis-curated@1': { ...pack, baseURL, manifestPath: 'manifest.json' } };
 const registry = new CatalogueRegistry(location.origin, pointers, {
   async fetch(url, maxBytes, signal) {
@@ -189,6 +192,14 @@ function openCatalogue() {
 }
 const phaseId = 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-116:phase';
 const structureId = 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-116:structure';
+let scene;
+function clearScene() {
+  scene?.clear();
+  display('scene-state', 'Save and reopen the exact study to inspect its scene.');
+}
+byId('scene-reset').addEventListener('click', () => scene?.reset());
+byId('scene-in').addEventListener('click', () => scene?.zoom(1.2));
+byId('scene-out').addEventListener('click', () => scene?.zoom(0.8));
 const backend = new NativeIndexedDbProjectBackend();
 const store = createOwnedProjectStore(backend, { hash: hashText, timestamp: () => new Date().toISOString() });
 const money = new FinancialArithmetic();
@@ -220,6 +231,7 @@ function options(id, values, label) {
   if (values.some(value => value.id === previous)) select.value = previous;
 }
 async function refresh() {
+  clearScene();
   if (!session) return;
   const current = session, project = current.state.project, records = current.document.authoredRecords;
   const routeRead = await resolveMgoLiteratureRouteReferences(records, hashText);
@@ -245,7 +257,10 @@ async function run(action) {
   busy = true;
   const buttons = [...document.querySelectorAll('button')];
   buttons.forEach(button => { if (!['cancel-molecule', 'cancel-cod'].includes(button.id)) button.disabled = true; });
-  try { await action(); display('status', 'Completed.'); }
+  try {
+    display('status', 'Completed.');
+    await action();
+  }
   catch (error) { display('status', String(error?.message ?? error)); }
   finally {
     busy = false;
@@ -280,7 +295,8 @@ on('study', async () => {
   await refresh();
 });
 on('read-study', async () => {
-  const current = active(), study = studySession(current);
+  clearScene();
+  const current = active(), revision = current.state.project.revision, study = studySession(current);
   await study.refreshSharedMaterialStudyReadback();
   requireValue(studyRecords.length, 'No validated saved study');
   const resolved = [];
@@ -289,6 +305,50 @@ on('read-study', async () => {
     resolved.push({ record, structure });
   }
   showStudies({ records: studyRecords, issues: [] }, resolved);
+  const exact = resolved.filter(item => item.record.material.structureId === structureId
+    && item.record.material.phaseId === phaseId);
+  requireValue(exact.length === 1, 'The exact pinned JVASP-116 study is not uniquely available.');
+  context(current, revision);
+  try {
+    scene = createSavedStudyScene(byId('saved-scene'), structureId);
+    const result = scene.show(exact[0].structure);
+    display('scene-state', result.atoms + ' source atoms · unit cell in Å · ' + result.transformation);
+  } catch (error) {
+    clearScene(); display('scene-state', String(error.message)); throw error;
+  }
+});
+on('example-flow', async () => {
+  const form = byId('flow-form');
+  const { acknowledged, ...values } = nominalProcessExample;
+  for (const [name, value] of Object.entries(values)) form.elements.namedItem(name).value = value;
+  form.elements.namedItem('acknowledged').checked = acknowledged;
+  clearFlowAssessment();
+  display('status', 'Synthetic inputs loaded for review. Validate and save explicitly.');
+});
+on('example-cost', async () => {
+  const form = byId('cost-form');
+  const fields = { currency: 'USD', priceDate: '2025-12-31', location: 'Synthetic location', rationale: 'Conditional test only.' };
+  for (const [index, prefix] of ['a.', 'b.'].entries()) {
+    const put = (key, value) => { fields[prefix + key] = value; };
+    for (const [key] of basisFields) {
+      put('basis.' + key, key === 'batchInputQuantity' ? '1' : 'Synthetic ' + key);
+      put('basis.' + key + '.reason', 'Synthetic basis.');
+    }
+    put('annual.status', 'one-off'); put('annual.reason', 'Synthetic one-off.');
+    put('output', index ? '20' : '10'); put('output.reason', 'Synthetic output.');
+    put('capital', 'Per batch'); put('capital.reason', 'Synthetic allocation.');
+    put('mapping.cents', '100'); put('mapping.reason', 'Synthetic USD mapping.');
+    put('period', 'Hypothetical period'); put('period.reason', 'Synthetic applicability.');
+    put('location', 'Hypothetical location'); put('location.reason', 'Synthetic applicability.');
+    for (const variant of variants) put('energy.' + variant, '1000');
+    put('energy.reason', 'Synthetic kWh.');
+    nonEnergyCategories.forEach((category, categoryIndex) => {
+      for (const variant of variants) put('cost.' + category + '.' + variant, String((categoryIndex + index + 1) * 10));
+      put('cost.' + category + '.reason', 'Synthetic amount.');
+    });
+  }
+  for (const [name, value] of Object.entries(fields)) form.elements.namedItem(name).value = value;
+  display('status', 'Synthetic assumptions loaded for review. Select saved route and price references before saving.');
 });
 on('save-route', async () => {
   const current = active(), { id, revision } = current.state.project;
