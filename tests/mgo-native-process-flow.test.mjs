@@ -131,6 +131,45 @@ test('synthetic coproduct partitions preserve unknowns without allocating nonuni
   }
 });
 
+test('synthetic declared MgO calcination masses close independently and reject a mismatched water mass', () => {
+  // Fictional nominal kg/mol declarations for this test only, not paper values or
+  // physical constants. One mol Mg(OH)2 gives one mol each MgO and H2O.
+  // Independent reference: 0.060 = 0.040 + 0.020 kg; 0.040 + 0.019 - 0.060 = -0.001 kg.
+  const model = draft(), operation = model.scenario.operations[0], step = operation.recipe.steps[0];
+  const unity = role => ({ status: 'known', value: '1', basis: conditionalFractionBasis[role], evidence: {
+    status: 'assumption', references: ['user:synthetic-mass-control'], provenance: provenance(),
+    limitations: ['Synthetic nominal reference only; no measured performance is asserted.'],
+  } });
+  for (const role of ['conversion', 'recovery', 'acceptance']) step.fractions[role] = unity(role);
+  model.scenario.stocks[0].state.purity = unity('purity');
+  operation.recipe.states[0].purity = unity('purity');
+  model.scenario.targets[0].spec.acceptedQuantity = { status: 'known', value: { value: 1, unit: 'mol', basis: speciesAmountBasis(oxide) } };
+  model.context.molarMasses = [[feed, '0.06'], [oxide, '0.04'], [water, '0.02']].map(([item, value]) => ({
+    speciesId: item.speciesId, compositionId: item.composition.id, formulaBasis: item.composition.basis,
+    value, unit: 'kg/mol', kind: 'synthetic-nominal', provenance: provenance(), references: ['user:synthetic-mass-control'],
+    uncertainty: { status: 'not-quantified', reason: 'Fictional nominal conformance values only.' },
+  }));
+  const run = () => evaluateMaterialFlow(model.scenario, ownedReactionContracts, createRational(), model.context);
+  const result = run();
+  const streamMass = id => {
+    const stream = result.streams.find(item => item.id === id);
+    assert.ok(stream, id);
+    return stream.mass?.value;
+  };
+  assert.equal(result.checks.nominalMass.status, 'pass');
+  assert.equal(result.massBalances[0].chargedKg, '3/50');
+  assert.equal(result.massBalances[0].accountedKg, '3/50');
+  assert.equal(result.massBalances[0].residualKg, '0');
+  assert.equal(streamMass('lot:oxide:inventory'), '1/25');
+  assert.equal(streamMass('lot:water:byproduct'), '1/50');
+  model.context.molarMasses[2].value = '0.019';
+  const changed = run();
+  assert.equal(changed.checks.nominalMass.status, 'fail');
+  assert.equal(changed.massBalances[0].chargedKg, '3/50');
+  assert.equal(changed.massBalances[0].accountedKg, '59/1000');
+  assert.equal(changed.massBalances[0].residualKg, '-1/1000');
+});
+
 test('source-bound MgO input is assessed transiently with real native contracts and unknown performance', async () => {
   const source = '// native MgO assessment test';
   const initial = { source: { documentId: 'document:mgo-native', revision: 1, source, hash: await hashText(source) },
