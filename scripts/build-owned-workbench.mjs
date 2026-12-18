@@ -1,0 +1,88 @@
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync, mkdirSync, realpathSync } from 'node:fs';
+import { dirname, resolve, relative, sep, posix } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { stripTypeScriptTypes } from 'node:module';
+
+const rootDefault = fileURLToPath(new URL('../', import.meta.url));
+const manifestPath = 'scripts/owned-workbench-manifest.json';
+const entryPath = 'apps/web/owned-workbench/entry.mjs';
+const htmlPath = 'apps/web/owned-workbench/index.html';
+const stylePath = 'apps/web/owned-workbench/workbench.css';
+const generatedPath = 'apps/web/owned-workbench/assets.mjs';
+const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+const normalized = bytes => Buffer.from(bytes.toString('utf8').replace(/\r\n/g, '\n'), 'utf8');
+function check(condition, message) { if (!condition) throw new Error(message); }
+function safePath(path) {
+  return typeof path === 'string' && /^[A-Za-z0-9_./-]+$/.test(path)
+    && !path.startsWith('/') && path.split('/').every(part => part && part !== '.' && part !== '..');
+}
+function readPinned(root, item, exact = false) {
+  check(safePath(item.path) && /^[a-f0-9]{64}$/.test(item.sha256), 'Invalid manifest entry');
+  const path = resolve(root, item.path);
+  check(relative(root, realpathSync(path)).split(sep).join('/') === item.path, 'Source symlinks are unsupported: ' + item.path);
+  const raw = readFileSync(path), bytes = exact ? raw : normalized(raw);
+  check(digest(bytes) === item.sha256, 'Source hash mismatch: ' + item.path);
+  return bytes;
+}
+/** Rewrite only relative first-party imports in the pinned, type-erased module graph. */
+export function rewriteOwnedModule(source, path, allowed) {
+  return source.replace(/(^[ \t]*(?:import\s+(?:[\w*$,\s{}]+?\s+from\s+)?|export\s+(?:\{[^}]*\}|\*(?:\s+as\s+\w+)?)\s+from\s+)|(?<![\w.])import\s*\(\s*)(["'])([^"'\r\n]+)\2/gm, (match, prefix, quote, specifier) => {
+    check(specifier.startsWith('./') || specifier.startsWith('../'), 'External module in ' + path + ': ' + specifier);
+    const target = posix.normalize(posix.join(posix.dirname(path), specifier));
+    check(safePath(target) && allowed.has(target), 'Unlisted module in ' + path + ': ' + specifier);
+    const rewritten = specifier.endsWith('.ts') ? specifier.slice(0, -3) + '.js' : specifier;
+    return prefix + quote + rewritten + quote;
+  });
+}
+/** Create a new static directory. Existing directories are never removed or overwritten. */
+export function buildOwnedWorkbench(output, root = rootDefault) {
+  root = realpathSync(root);
+  check(typeof output === 'string' && output.length > 0, 'A new output directory is required');
+  output = resolve(output);
+  const manifest = JSON.parse(readFileSync(resolve(root, manifestPath), 'utf8'));
+  check(manifest.version === 1 && Array.isArray(manifest.modules) && Array.isArray(manifest.assets), 'Unsupported manifest');
+  const items = [...manifest.modules, manifest.entry, manifest.html, manifest.style];
+  const paths = items.map(item => item.path);
+  check(manifest.entry.path === entryPath && manifest.html.path === htmlPath && manifest.style.path === stylePath
+    && new Set(paths).size === paths.length && !paths.includes(generatedPath), 'Duplicate or invalid source path');
+  const allowed = new Set([...manifest.modules.map(item => item.path), generatedPath]);
+  const files = new Map();
+  for (const item of manifest.modules) {
+    check(item.path.endsWith('.ts') || item.path.endsWith('.json') || item.path.endsWith('.mjs'), 'Unsupported module kind');
+    const bytes = readPinned(root, item);
+    const outputPath = item.path.endsWith('.ts') ? item.path.slice(0, -3) + '.js' : item.path;
+    const body = item.path.endsWith('.json') ? bytes : Buffer.from(rewriteOwnedModule(
+      item.path.endsWith('.ts') ? stripTypeScriptTypes(bytes.toString('utf8'), { mode: 'strip' }) : bytes.toString('utf8'), item.path, allowed));
+    check(!files.has(outputPath), 'Duplicate output path');
+    files.set(outputPath, body);
+  }
+  files.set(entryPath, Buffer.from(rewriteOwnedModule(readPinned(root, manifest.entry).toString('utf8'), entryPath, allowed)));
+  files.set('index.html', readPinned(root, manifest.html));
+  files.set(stylePath, readPinned(root, manifest.style));
+  const assetMap = [];
+  for (const item of manifest.assets) {
+    const prefix = 'apps/web/public/data-packs/';
+    check(item.path.startsWith(prefix), 'Unapproved asset path');
+    const path = 'crystal-developer/data-packs/' + item.path.slice(prefix.length);
+    check(!files.has(path), 'Duplicate asset output');
+    files.set(path, readPinned(root, item, true));
+    assetMap.push({ path: '/' + path, sha256: item.sha256 });
+  }
+  files.set(generatedPath, Buffer.from('export const packAssets = ' + JSON.stringify(assetMap) + ';\n'));
+  const outputManifest = [...files].sort(([a], [b]) => a.localeCompare(b, 'en'))
+    .map(([path, bytes]) => ({ path, sha256: digest(bytes), bytes: bytes.length }));
+  files.set('workbench-build.json', Buffer.from(JSON.stringify({ version: 1, files: outputManifest }, null, 2) + '\n'));
+  mkdirSync(output); // Exclusive creation prevents replacing an existing artifact.
+  for (const [path, bytes] of files) {
+    check(safePath(path), 'Unsafe output path');
+    const destination = resolve(output, path);
+    mkdirSync(dirname(destination), { recursive: true });
+    writeFileSync(destination, bytes, { flag: 'wx' });
+  }
+  return { output, files: files.size, manifestSHA256: digest(files.get('workbench-build.json')) };
+}
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+  check(process.argv.length === 3, 'Usage: node scripts/build-owned-workbench.mjs <new-output-directory>');
+  process.stdout.write(JSON.stringify(buildOwnedWorkbench(process.argv[2])) + '\n');
+}

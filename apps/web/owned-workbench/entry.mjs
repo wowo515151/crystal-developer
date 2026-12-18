@@ -1,0 +1,326 @@
+import { CatalogueRegistry, catalogueSnapshot } from '../../../packages/data/src/catalogue.ts';
+import { canonicalPackJson } from '../../../packages/data/src/pack.ts';
+import { RationalArithmetic } from '../../../packages/core/src/rational.ts';
+import { FinancialArithmetic } from '../../../packages/economics/src/decimal.ts';
+import { EconomicsEngine } from '../../../packages/economics/src/evaluate.ts';
+import { createOwnedProjectStore, ownedCatalogueContracts, ownedProjectSchemaPins } from '../../../packages/projects/src/owned-project-contracts.ts';
+import { NativeIndexedDbProjectBackend } from '../../../packages/projects/src/native-indexeddb.ts';
+import { WorkbenchProjectSession } from '../../headless/src/project-session.ts';
+import { SharedMaterialStudySession } from '../../headless/src/shared-material-study-session.ts';
+import { saveMgoEiaIndustrialPriceReference } from '../../headless/src/mgo-eia-reference-save.ts';
+import { packAssets } from './assets.mjs';
+import { applyCostForm, basisFields, createCostDraft, nonEnergyCategories, variants } from './cost-draft.mjs';
+import {
+  mgoRouteReferenceId, mgoDolomiteRouteReferenceId,
+  mgoEiaIndustrialPriceReferenceId, mgoEiaMassachusettsPriceReferenceId,
+  sealMgoLiteratureRouteReference, verifyMgoLiteratureRouteReference, resolveMgoLiteratureRouteReferences,
+  resolveMgoEiaIndustrialPriceReferences, planVerifiedMgoRouteCostScenarioComparisonAppend,
+  sealMgoRouteCostScenarioComparison, verifyMgoRouteCostScenarioComparisonHistory,
+} from '../../../packages/data/src/mgo-process-reference.ts';
+
+const byId = id => document.getElementById(id);
+const display = (id, value) => { byId(id).textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2); };
+function paragraph(parent, text) {
+  const p = document.createElement('p'); p.textContent = text; parent.append(p);
+}
+function showStudies(read, structures = []) {
+  const target = byId('study-data'); target.replaceChildren();
+  if (!read.records.length) paragraph(target, 'No validated source study saved.');
+  for (const value of read.records) {
+    paragraph(target, 'Saved computed source study · ' + value.material.formulaLabel
+      + ' · external phase mapping ' + value.material.externalPhaseMapping
+      + ' · specimen and product form remain unknown.');
+    for (const source of value.material.provenance.structure.sources) {
+      paragraph(target, 'Source: ' + source.originalRecord + ' · ' + source.url + ' · ' + source.license);
+    }
+    for (const property of value.properties) {
+      const scalar = property.value?.kind === 'scalar' ? property.value.value : null;
+      const amount = scalar?.status === 'known' ? String(scalar.value) + ' ' + property.unit : 'Value unknown or non-scalar';
+      const uncertainty = property.uncertainty?.kind === 'unknown' ? 'uncertainty unknown' : 'uncertainty recorded in details';
+      paragraph(target, property.propertyId + ' · ' + amount + ' · ' + property.method.id + ' / '
+        + property.method.version + ' · ' + uncertainty + ' · applicability unknown.');
+    }
+  }
+  if (read.issues.length) paragraph(target, 'Some saved studies failed source revalidation. See record details.');
+  display('study-raw', { ...read, structures });
+}
+function showReferences(routeRead, priceRead) {
+  const target = byId('references'); target.replaceChildren();
+  for (const route of routeRead.routes) {
+    paragraph(target, route.source.title + ' · ' + route.source.license + ' · ' + route.source.doi
+      + ' · documentary route; no measured accepted output or specimen join is established.');
+  }
+  for (const price of priceRead.references) {
+    paragraph(target, price.publisher + ' · ' + price.geography + ' · ' + price.dataPeriod + ' · '
+      + price.value + ' ' + price.unit + ' · annual average, not a site tariff. ' + price.attribution);
+  }
+  if (routeRead.issues.length || priceRead.issues.length) paragraph(target, 'Some references failed validation. See reference details.');
+  display('references-raw', { routes: routeRead.routes, routeIssues: routeRead.issues, prices: priceRead.references, priceIssues: priceRead.issues });
+}
+function showCost(verified) {
+  const target = byId('cost-data'); target.replaceChildren();
+  display('cost-raw', verified);
+  requireValue(verified.valid && !verified.issues.length, 'Saved comparison history failed validation; no conditional result is available.');
+  if (!verified.summaries.length) paragraph(target, 'No verified comparisons saved.');
+  for (const entry of verified.summaries) {
+    const summary = entry.summary;
+    paragraph(target, 'Conditional study only. Actual cost is unknown and financial ranking is unavailable.');
+    for (const projection of summary.conditionalEnergyCostProjections ?? []) {
+      const label = projection.variant + ' assumptions · ';
+      if (projection.status === 'abstained') { paragraph(target, label + projection.reason); continue; }
+      const unit = projection.status === 'per-user-assumed-output-kg' ? ' per assumed output kg' : ' per declared batch';
+      paragraph(target, label + projection.basis + ' · ' + projection.cases.map(item =>
+        item.caseId + ': ' + summary.currency + ' ' + item.comparisonAmount + unit + ' (' + item.conditionalBatchAmount
+        + ' per declared batch, including ' + item.sourceDerivedEnergy + ' price-derived energy cost and '
+        + item.enteredNonEnergy + ' entered non-energy assumptions)').join(' · ')
+        + ' · B−A: ' + projection.differenceBMinusA);
+    }
+  }
+}
+function makeCostControls() {
+  const container = byId('case-fields');
+  function field(parent, name, label, numeric = false) {
+    const wrapper = document.createElement('label'), input = document.createElement('input');
+    wrapper.textContent = label + ' '; input.name = name; input.maxLength = 256;
+    if (numeric) input.inputMode = 'decimal';
+    wrapper.append(input); parent.append(wrapper);
+  }
+  function group(parent, title) {
+    const box = document.createElement('fieldset'), legend = document.createElement('legend'), grid = document.createElement('div');
+    legend.textContent = title; grid.className = 'grid'; box.append(legend, grid); parent.append(box); return grid;
+  }
+  for (const [prefix, label] of [['a.', 'Case A assumptions'], ['b.', 'Case B assumptions']]) {
+    const box = group(container, label);
+    field(box, prefix + 'label', 'Case label'); field(box, prefix + 'note', 'Assumptions note');
+    const basis = group(container, label + ' · process and product basis');
+    for (const [key, title] of basisFields) {
+      field(basis, prefix + 'basis.' + key, title, key === 'batchInputQuantity');
+      field(basis, prefix + 'basis.' + key + '.reason', title + ' rationale');
+    }
+    const annual = document.createElement('select'), annualLabel = document.createElement('label');
+    annual.name = prefix + 'annual.status'; annualLabel.textContent = 'Annual output ';
+    for (const [value, text] of [['unknown', 'Unknown'], ['one-off', 'One-off study'], ['not-applicable', 'Not applicable'], ['user-assumption', 'Assumed quantity']]) {
+      const option = document.createElement('option'); option.value = value; option.textContent = text; annual.append(option);
+    }
+    annualLabel.append(annual); basis.append(annualLabel);
+    field(basis, prefix + 'annual.quantity', 'Annual quantity', true);
+    field(basis, prefix + 'annual.unit', 'Annual unit');
+    field(basis, prefix + 'annual.reason', 'Annual output rationale');
+    field(basis, prefix + 'output', 'Assumed accepted output (kg)', true);
+    field(basis, prefix + 'output.reason', 'Accepted output rationale');
+    field(basis, prefix + 'capital', 'Equipment and capital allocation basis');
+    field(basis, prefix + 'capital.reason', 'Allocation rationale');
+    const energy = group(container, label + ' · EIA energy application');
+    for (const [key, title, numeric] of [
+      ['mapping.cents', 'Source cents per selected currency unit', true], ['mapping.reason', 'Currency mapping rationale'],
+      ['period', 'Period applicability'], ['period.reason', 'Period rationale'],
+      ['location', 'Location applicability'], ['location.reason', 'Location rationale'],
+      ...variants.map(variant => ['energy.' + variant, 'Assumed kWh · ' + variant, true]), ['energy.reason', 'Energy rationale'],
+    ]) field(energy, prefix + key, title, numeric);
+    const costs = group(container, label + ' · non-energy amounts per declared batch');
+    for (const category of nonEnergyCategories) {
+      const title = category.replaceAll('-', ' ');
+      for (const variant of variants) field(costs, prefix + 'cost.' + category + '.' + variant, title + ' · ' + variant, true);
+      field(costs, prefix + 'cost.' + category + '.reason', title + ' rationale');
+    }
+  }
+}
+const requireValue = (condition, message) => { if (!condition) throw new Error(message); };
+const hashBytes = async bytes => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
+  .map(byte => byte.toString(16).padStart(2, '0')).join('');
+const hashText = text => hashBytes(new TextEncoder().encode(text));
+const packVersion = 'v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955';
+const pack = { id: 'crystal:real:curated-v1', version: packVersion,
+  manifestSHA256: '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3' };
+const baseURL = new URL('/crystal-developer/data-packs/packs/real_' + packVersion + '/', location.origin).href;
+const allowedAssets = new Map(packAssets.map(asset => [new URL(asset.path, location.origin).href, asset.sha256]));
+const pointers = { 'jarvis-curated@1': { ...pack, baseURL, manifestPath: 'manifest.json' } };
+const registry = new CatalogueRegistry(location.origin, pointers, {
+  async fetch(url, maxBytes, signal) {
+    // Registry resolves and verifies the pinned manifest and each shard hash.
+    const expected = allowedAssets.get(url);
+    requireValue(expected && url.startsWith(baseURL) && new URL(url).origin === location.origin, 'Unapproved source URL');
+    const response = await fetch(url, { credentials: 'omit', redirect: 'error', signal });
+    requireValue(response.ok && response.url === url && response.body, 'Source resource unavailable');
+    const reader = response.body.getReader(), chunks = [];
+    let size = 0;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.length;
+        if (size > maxBytes) { await reader.cancel(); throw new Error('Source byte limit exceeded'); }
+        chunks.push(value);
+      }
+    } finally { reader.releaseLock(); }
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+    requireValue(await hashBytes(bytes) === expected, 'Retained source bytes changed');
+    return { status: response.status, url, bytes };
+  },
+  sha256: hashBytes, hashText, now: () => performance.now(),
+  yieldControl: () => new Promise(resolve => setTimeout(resolve, 0)),
+  createArithmetic: () => new RationalArithmetic(), createMoney: () => new FinancialArithmetic(),
+  referenceAudit: { createEconomics: () => new EconomicsEngine(ownedCatalogueContracts) },
+}, ownedCatalogueContracts, { allowLoopbackTestOrigin: location.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) });
+// The native registry accepts HTTPS or an explicitly permitted loopback origin.
+// This local workbench is served from loopback. No public deployment is configured here.
+let cataloguePromise;
+function openCatalogue() {
+  if (!cataloguePromise) {
+    cataloguePromise = registry.open('jarvis-curated@1', {
+      budget: { maxRecords: 5000, maxShards: 64, maxBytes: 16 * 1024 * 1024, maxMilliseconds: 30000 },
+    }).catch(error => { cataloguePromise = undefined; throw error; });
+  }
+  return cataloguePromise;
+}
+const phaseId = 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-116:phase';
+const structureId = 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-116:structure';
+const backend = new NativeIndexedDbProjectBackend();
+const store = createOwnedProjectStore(backend, { hash: hashText, timestamp: () => new Date().toISOString() });
+const money = new FinancialArithmetic();
+let session, busy = false, studyRecords = [], routes = [], prices = [];
+function active() { requireValue(session, 'Open or create a project first'); return session; }
+function context(current, revision) {
+  requireValue(session === current && current.state.project.revision === revision, 'Project changed; reopen before saving');
+}
+function showProjectState(current) {
+  const project = current.state.project;
+  display('project-state', project.id + ' · revision ' + project.revision + ' · ' + current.state.durability
+    + (current.state.unsaved ? ' · unsaved' : ''));
+  byId('project-id').value = project.id;
+}
+async function blankDocument() {
+  const source = '', inputs = {};
+  return { source: { documentId: 'document:source-workbench', revision: 1, source, hash: await hashText(source) },
+    input: { revision: 1, schemaId: 'urn:crystal:v1:JsonRecord', schemaVersion: '1',
+      schemaHash: ownedProjectSchemaPins.JsonRecord, inputs, hash: await hashText(JSON.stringify(inputs)) },
+    packs: [pack], priceOverrides: {}, authoredRecords: [], preferences: {} };
+}
+function options(id, values, label) {
+  const select = byId(id), previous = select.value;
+  select.replaceChildren();
+  for (const value of values) {
+    const option = document.createElement('option');
+    option.value = value.id; option.textContent = label(value); select.append(option);
+  }
+  if (values.some(value => value.id === previous)) select.value = previous;
+}
+async function refresh() {
+  if (!session) return;
+  const current = session, project = current.state.project, records = current.document.authoredRecords;
+  const routeRead = await resolveMgoLiteratureRouteReferences(records, hashText);
+  const priceRead = await resolveMgoEiaIndustrialPriceReferences(records, project.id, ownedCatalogueContracts, hashText);
+  const readStudy = new SharedMaterialStudySession(current, openCatalogue, hashText, read => {
+    studyRecords = read.records;
+    showStudies(read);
+  });
+  studyRecords = [];
+  await readStudy.refreshSharedMaterialStudyReadback();
+  requireValue(session === current && current.state.project.revision === project.revision, 'Project changed during readback');
+  routes = routeRead.routes; prices = priceRead.references;
+  for (const id of ['route-a', 'route-b']) options(id, routes, value => value.source.title);
+  for (const id of ['price-a', 'price-b']) options(id, prices, value => value.geography + ' · ' + value.dataPeriod + ' · ' + value.value + ' cents/kWh');
+  showProjectState(current);
+  showReferences(routeRead, priceRead);
+  display('cost-data', 'Read verified comparisons to view conditional summaries.');
+}
+async function run(action) {
+  if (busy) return;
+  busy = true;
+  const buttons = [...document.querySelectorAll('button')];
+  buttons.forEach(button => { button.disabled = true; });
+  try { await action(); display('status', 'Completed.'); }
+  catch (error) { display('status', String(error?.message ?? error)); }
+  finally { busy = false; buttons.forEach(button => { button.disabled = false; }); }
+}
+function on(id, action) { byId(id).addEventListener('click', () => { void run(action); }); }
+on('create', async () => {
+  const title = byId('title').value.trim();
+  requireValue(title, 'Enter a project title');
+  const id = 'project:' + crypto.randomUUID();
+  const doc = await blankDocument();
+  await store.create(id, title, doc);
+  session = await WorkbenchProjectSession.open(store, id, title, doc);
+  await refresh();
+});
+on('open', async () => {
+  const id = byId('project-id').value.trim();
+  const existing = await store.open(id); // Never create a project on a mistyped ID.
+  session = await WorkbenchProjectSession.open(store, id, existing.project.title, await blankDocument());
+  await refresh();
+});
+function studySession(current) {
+  return new SharedMaterialStudySession(current, openCatalogue, hashText, read => {
+    studyRecords = read.records; showStudies(read);
+  });
+}
+on('study', async () => {
+  const current = active();
+  await studySession(current).saveSharedMaterialStudy({ phaseId, structureId, requestedConditions: {} }, current.state.project.revision);
+  await refresh();
+});
+on('read-study', async () => {
+  const current = active(), study = studySession(current);
+  await study.refreshSharedMaterialStudyReadback();
+  requireValue(studyRecords.length, 'No validated saved study');
+  const resolved = [];
+  for (const record of studyRecords) {
+    const structure = await study.readSharedMaterialStudyStructure(current.state.project.id, current.state.project.revision, record.bindingSHA256);
+    resolved.push({ record, structure });
+  }
+  showStudies({ records: studyRecords, issues: [] }, resolved);
+});
+on('save-route', async () => {
+  const current = active(), { id, revision } = current.state.project;
+  const routeId = byId('route').value === 'batch' ? mgoRouteReferenceId : mgoDolomiteRouteReferenceId;
+  const route = await sealMgoLiteratureRouteReference(hashText, routeId);
+  const prior = current.document.authoredRecords.filter(value => value.kind === 'literature-process-route-reference' && value.id === routeId);
+  requireValue(prior.length <= 1 && (!prior.length || (await verifyMgoLiteratureRouteReference(prior[0], hashText)
+    && canonicalPackJson(prior[0]) === canonicalPackJson(route))), 'Saved route is invalid or conflicting');
+  context(current, revision); requireValue(current.state.project.id === id, 'Project changed');
+  await current.appendAuthoredRecords(revision, prior.length ? [] : [route]); await refresh();
+});
+on('save-price', async () => {
+  const current = active(), { id, revision } = current.state.project;
+  await saveMgoEiaIndustrialPriceReference({
+    referenceId: byId('price').value === 'national' ? mgoEiaIndustrialPriceReferenceId : mgoEiaMassachusettsPriceReferenceId,
+    renderedProjectId: id, renderedProjectRevision: revision, getState: () => current.state,
+    getAuthoredRecords: () => current.document.authoredRecords,
+    appendAuthoredRecords: (rev, records) => current.appendAuthoredRecords(rev, records),
+    refreshReadback: async () => (await resolveMgoEiaIndustrialPriceReferences(current.document.authoredRecords, id, ownedCatalogueContracts, hashText)).references,
+    contracts: ownedCatalogueContracts, hashText, ensureActive: () => requireValue(session === current, 'Project changed'),
+  });
+  await refresh();
+});
+on('save-cost', async () => {
+  const current = active(), { id, revision } = current.state.project;
+  const selections = ['a', 'b'].map(suffix => ({
+    route: routes.find(value => value.id === byId('route-' + suffix).value),
+    price: prices.find(value => value.id === byId('price-' + suffix).value),
+  }));
+  const fields = Object.fromEntries(new FormData(byId('cost-form')));
+  const input = applyCostForm(createCostDraft(id, selections), fields);
+  const plan = () => planVerifiedMgoRouteCostScenarioComparisonAppend(current.document.authoredRecords, id, input, money, hashText, ownedCatalogueContracts);
+  const first = await plan();
+  context(current, revision);
+  const comparison = first.created ? await sealMgoRouteCostScenarioComparison(input, Number(first.record.version), money, hashText) : first.record;
+  const latest = await plan();
+  context(current, revision);
+  const { bindingSHA256: _digest, ...body } = comparison;
+  requireValue(first.created === latest.created && canonicalPackJson(first.record) === canonicalPackJson(latest.record)
+    && (!first.created || canonicalPackJson(body) === canonicalPackJson(latest.record)), 'Comparison changed during validation');
+  await current.appendAuthoredRecords(revision, first.created ? [comparison] : []);
+  const verified = await verifyMgoRouteCostScenarioComparisonHistory(current.document.authoredRecords, id, money, hashText, ownedCatalogueContracts);
+  requireValue(verified.valid && verified.comparisons.some(value => value.bindingSHA256 === comparison.bindingSHA256),
+    'Save may have persisted, but readback failed; reopen the project');
+  showProjectState(current);
+  showCost(verified);
+});
+on('read-cost', async () => {
+  const current = active();
+  const verified = await verifyMgoRouteCostScenarioComparisonHistory(current.document.authoredRecords, current.state.project.id, money, hashText, ownedCatalogueContracts);
+  showCost(verified);
+});
+makeCostControls();

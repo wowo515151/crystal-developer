@@ -1,0 +1,239 @@
+{
+  "version": 1,
+  "entry": {
+    "path": "apps/web/owned-workbench/entry.mjs",
+    "sha256": "78070e567b42c792b0d52b05b2c79e3b5793aaf9b1c6ad746edb2a1fb6693668"
+  },
+  "html": {
+    "path": "apps/web/owned-workbench/index.html",
+    "sha256": "955eed5aa3948260cece462ff5514cd2d8d150d39b33a4a63259291cd15694e0"
+  },
+  "modules": [
+    {
+      "path": "apps/headless/src/mgo-eia-reference-save.ts",
+      "sha256": "60cb8bd1c743bd76ced2c2291c2d034caba409c1e1138ac01d8a20dba4bdd2d2"
+    },
+    {
+      "path": "apps/headless/src/project-session.ts",
+      "sha256": "d52e112f2629c0f3ff26fedb4774608c39de2c83f05fceb00b5fdbc33a2ff159"
+    },
+    {
+      "path": "apps/headless/src/shared-material-study-session.ts",
+      "sha256": "ecee4ad3e1a80a025a00617e1004ef77eccb9254ee224d2f9add812f3738b200"
+    },
+    {
+      "path": "literature-pipeline/adopted-pin.json",
+      "sha256": "5a98d039d53d65ba200fd9654592760facf998dc68ef0386ef0960acf3e5f44a"
+    },
+    {
+      "path": "literature-pipeline/facts.json",
+      "sha256": "1e4d045ee32cbd20e31528d354283cc402bd8906f064e249db85c2173cef4964"
+    },
+    {
+      "path": "literature-pipeline/sources.json",
+      "sha256": "3813ec050e85c5b18f1da4ec411c82bf5fdfd315de16305b3be8204b78037d0f"
+    },
+    {
+      "path": "packages/contracts/src/json.ts",
+      "sha256": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590"
+    },
+    {
+      "path": "packages/core/src/composition.ts",
+      "sha256": "9a52f7f8ca05f44d008edfbe0fc9255f215e6e8b24c61f29b557fd4a9ae913f9"
+    },
+    {
+      "path": "packages/core/src/formula.ts",
+      "sha256": "5a3466559e2dc2d02c6bf69554a6e4df486c9a448e95a2605fe7619d5a28995d"
+    },
+    {
+      "path": "packages/core/src/material-flow.ts",
+      "sha256": "dd0d28bbf5857a19c58a211074a0a3bb5616e75d5265a6aff9de308b428302c1"
+    },
+    {
+      "path": "packages/core/src/process.ts",
+      "sha256": "2aad4aa43983d4f7de852181385a43b1be0a0dded1f87058809a179d2d9e9a9b"
+    },
+    {
+      "path": "packages/core/src/properties.ts",
+      "sha256": "a92507f610a91219a00767de9a14e503e0126fea498eebb3dd7d6a8b37bbd37f"
+    },
+    {
+      "path": "packages/core/src/rational.ts",
+      "sha256": "a6e25b426e1ffb7bff29726f2553769280684e51e8ef697116e66420047607f1"
+    },
+    {
+      "path": "packages/core/src/reaction-matrix.ts",
+      "sha256": "7b990807e3c7051d255cb8ea6157bfaf65badf0b0f8604f80ac082695bed5458"
+    },
+    {
+      "path": "packages/core/src/reaction.ts",
+      "sha256": "6b0943ff7fe48bc75eac6a946a6ab74dcc8c7d2495584f268a328f9b4d0d7325"
+    },
+    {
+      "path": "packages/core/src/species.ts",
+      "sha256": "c08e536827a4b388b55fcde2caf9e4ae1b7980eac4c607b32f0385eecd1b56aa"
+    },
+    {
+      "path": "packages/core/src/structures.ts",
+      "sha256": "92f004044e2cb855fea00950307ebbac9eaec12400c5a57234d3b44fe14f9e3a"
+    },
+    {
+      "path": "packages/data/src/catalogue.ts",
+      "sha256": "bf8cdeee87d53fd2bb6486bd9629720124cbf3533101ab4a4e14066139554107"
+    },
+    {
+      "path": "packages/data/src/literature-reference.ts",
+      "sha256": "b929da6700000b9481807240cefce94f52f9407805bad8777cba071ce77f66e6"
+    },
+    {
+      "path": "packages/data/src/mgo-process-reference.ts",
+      "sha256": "15d15e5b5446636a8ba708d4319a8b766158d0800dca6568b11393c5573f8a7d"
+    },
+    {
+      "path": "packages/data/src/pack.ts",
+      "sha256": "256899100988ef28bbe0de906ac9ad5c76ac73a313224504ba72c82c877cb2b3"
+    },
+    {
+      "path": "packages/data/src/planning-reference-audit.ts",
+      "sha256": "bd6bf19fe0619537a10c09688676f6a58108deb0be75ed607b852299497848d8"
+    },
+    {
+      "path": "packages/data/src/property-reference.ts",
+      "sha256": "bac4671fd8eecd016be67760d8fae7710372e76daec1b6d7a902fb82d98c5a23"
+    },
+    {
+      "path": "packages/data/src/reference-extension.ts",
+      "sha256": "13e27e29151be2c410f8835e3a69e2af20bd68c7dc7f557ab04b3c5eb11b545b"
+    },
+    {
+      "path": "packages/data/src/shared-material-study.ts",
+      "sha256": "aea0963eeb714caa4bf69a0941632a77bc4ff3386a0c3994268d20d61ccbb751"
+    },
+    {
+      "path": "packages/economics/src/decimal.ts",
+      "sha256": "407fe6aab6eacd990a0fe8b4eae834d331200b478bcc0d364a2f65f20b4998ac"
+    },
+    {
+      "path": "packages/economics/src/evaluate.ts",
+      "sha256": "021b0391372458ede24ccfa249c83ac6a051a36b5894409ca401dd94a9b7612f"
+    },
+    {
+      "path": "packages/economics/src/replan.ts",
+      "sha256": "04157f37874ef3bbfd732f2b809627aab68072b0e2f4b1e5f29fe43e8880bcde"
+    },
+    {
+      "path": "packages/economics/src/scenario.ts",
+      "sha256": "7391b5caebcbcbaec5b4e057a3dd182402bf6cd5330482e301bdeea45cc581a1"
+    },
+    {
+      "path": "packages/planner/src/index.ts",
+      "sha256": "06dfa22c578f380255d0a9597428feb963ab084b4698488af886431c12976210"
+    },
+    {
+      "path": "packages/planner/src/search.ts",
+      "sha256": "67110128a3fbb5e83489e24fa05d18d752dfdd8ec48721deb9d5d8ec0832cdf9"
+    },
+    {
+      "path": "packages/projects/src/native-indexeddb.ts",
+      "sha256": "88d13a446abc7c92b348f6443297570f7ab9e8b4d31bbdc58f72baf1a508bf44"
+    },
+    {
+      "path": "packages/projects/src/owned-project-contracts.ts",
+      "sha256": "c43029d2111e638c5710b0ee7c5e3fd1b105017b8f3193b808546dcca5fcf919"
+    },
+    {
+      "path": "packages/projects/src/store.ts",
+      "sha256": "82d932de3f6671e350a2d5dbb263856b8ef69d0dd7643ab51e631b8bdbc4b999"
+    },
+    {
+      "path": "recipe-pipeline/semantic-review.ts",
+      "sha256": "b80806b424e83114e01d3bec17678ba93a9dae5b24e3c62275f5aea3523e5231"
+    },
+    {
+      "path": "reference-pipeline/adopted-pins.json",
+      "sha256": "83da1909a5100e61739c79c61f5ef6b39183ddf7f1c24fe0e1a731e37bafd459"
+    },
+    {
+      "path": "reference-pipeline/facts.json",
+      "sha256": "eb59677e1ac65064eff5d9f999f5f6ae5ae0cd26d3e8b21006fe3db6ba9254ce"
+    },
+    {
+      "path": "reference-pipeline/planning-assumptions.json",
+      "sha256": "ac5d2836ac05345a8b18868e155518849e6ae912627e558a4d2d00958d67b2c2"
+    },
+    {
+      "path": "apps/web/owned-workbench/cost-draft.mjs",
+      "sha256": "1f3dd2729bd04f07e4fe732a21cc52c6d3bdeeebb57ae2cc6800083962a0600f"
+    }
+  ],
+  "assets": [
+    {
+      "path": "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/manifest.json",
+      "sha256": "1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3"
+    },
+    {
+      "path": "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/compositions_000_ee73941431856fe4.json",
+      "sha256": "ee73941431856fe4605a41387b9c91159e76b974498b997d46406eaa3c6a69f5"
+    },
+    {
+      "path": "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/literature_9372468ea2c73fcd.json",
+      "sha256": "9372468ea2c73fcd1b1fb0adf6bb349c30e4a77996f94866ce6c5a526ff14042"
+    },
+    {
+      "path": "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/reference_9ef973f9ccdf8fef.json",
+      "sha256": "9ef973f9ccdf8fefb2209d0e771e285fc0965887bd14e69761da5f70f264747c"
+    },
+    {
+      "path": "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/index/index_000_5de9ff715fa83dea.json",
+      "sha256": "5de9ff715fa83dea46ff2a4fe6ecab9bbfce09dbc2a4c8374ea9251e3d80594d"
+    },
+    {
+      "path": "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/index/reference_845be0244aeb321c.json",
+      "sha256": "845be0244aeb321c1c7f092924778326e9458d064a018e232215b434f0169529"
+    },
+    {
+      "path": "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/phases/literature_700b213397d14821.json",
+      "sha256": "700b213397d148210b63b194c9458425ef4711358e90099e89071d035163142e"
+    },
+    {
+      "path": "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/phases/phases_000_e948275631624d21.json",
+      "sha256": "e948275631624d21f07da99adcc22cf84c6349b84d983e757711f8575ae8c4a7"
+    },
+    {
+      "path": "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/phases/reference_277fab0b1ce7d2ce.json",
+      "sha256": "277fab0b1ce7d2cee101854088af1c560b50aef806b127bd38422fe31b03a659"
+    },
+    {
+      "path": "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/properties/literature_a25c4a12672b43b1.json",
+      "sha256": "a25c4a12672b43b144172f9718a8ef2ef4aa912ddc6b45db1d17c627c9520753"
+    },
+    {
+      "path": "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/properties/properties_000_d22f24d1ea5c2287.json",
+      "sha256": "d22f24d1ea5c2287096fc616512720fadd3fe77b408d7dd4add1abe674aeec6e"
+    },
+    {
+      "path": "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/properties/reference_b55f27c273624357.json",
+      "sha256": "b55f27c2736243572d48060ed7b1ada2381bf7c9f216b7659df094eb1c0f1b33"
+    },
+    {
+      "path": "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/recipes/literature_01b250db5b435b5a.json",
+      "sha256": "01b250db5b435b5a9e862f0aeb5d7e2c7fa308ab5b2deec74dd1ab9d08d8fc98"
+    },
+    {
+      "path": "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/recipes/recipes_000_b9c51cd5822bb3d2.json",
+      "sha256": "b9c51cd5822bb3d210de186d34cbce535a09e7f7ce2f04ed408d54bd2ebcfdc9"
+    },
+    {
+      "path": "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/specimens/literature_e32f36d62c6df23d.json",
+      "sha256": "e32f36d62c6df23dc2821d7b239a07507d352b5c0627b8782203af9960d09328"
+    },
+    {
+      "path": "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/structures/structures_000_bb9b5e88b383c3fc.json",
+      "sha256": "bb9b5e88b383c3fc3dbf77713ec12a29ada764d2484dc906c855097cb81c1dd1"
+    }
+  ],
+  "style": {
+    "path": "apps/web/owned-workbench/workbench.css",
+    "sha256": "f17381dbb677f96db94462b072bff3a76d242db133ff43353c4e1b7b6214c594"
+  }
+}
