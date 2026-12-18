@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CatalogueRegistry } from '../packages/data/src/catalogue.ts';
@@ -14,6 +14,9 @@ import { MemoryProjectBackend, validatePortableProject } from '../packages/proje
 import { WorkbenchProjectSession } from '../apps/headless/src/project-session.ts';
 import { SharedMaterialStudySession } from '../apps/headless/src/shared-material-study-session.ts';
 import { replayPortableSourceStudy } from '../apps/headless/src/portable-source-study-replay.ts';
+import { createNominalMgoCalcinationDraft } from '../apps/headless/src/mgo-nominal-calcination-draft.ts';
+import { saveMgoProcessFlowInput } from '../apps/headless/src/mgo-process-flow-save.ts';
+import { resolveMgoProcessFlowInputs } from '../packages/data/src/mgo-process-flow-reference.ts';
 import { applyCostForm, basisFields, createCostDraft, nonEnergyCategories, variants } from '../apps/web/owned-workbench/cost-draft.mjs';
 import {
   mgoRouteReferenceId, mgoDolomiteRouteReferenceId, mgoEiaIndustrialPriceReferenceId, mgoEiaMassachusettsPriceReferenceId,
@@ -58,7 +61,7 @@ async function openCatalogue() {
   });
 }
 
-async function fixture() {
+async function fixture(withFlow = false) {
   const catalogue = await openCatalogue(), id = 'project:portable-replay', inputs = {};
   const document = { source: { documentId: 'document:portable', revision: 1, source: '', hash: await hash('') },
     input: { revision: 1, schemaId: 'urn:crystal:v1:JsonRecord', schemaVersion: '1',
@@ -97,7 +100,21 @@ async function fixture() {
   const plan = await planVerifiedMgoRouteCostScenarioComparisonAppend(session.document.authoredRecords, id, input, money, hash, ownedCatalogueContracts);
   const comparison = await sealMgoRouteCostScenarioComparison(input, plan.record.version, money, hash);
   await session.appendAuthoredRecords(session.state.project.revision, [comparison]);
-  return { catalogue, id, backend, store, session, savedStudy: savedStudy.record, routes, prices, comparison };
+  let flow;
+  if (withFlow) {
+    const route = routes[0], getRoutes = () => routes;
+    const draft = createNominalMgoCalcinationDraft({ id: 'portable-flow', feedMol: '2', requestedMol: '2',
+      minimumPurity: '0', conversion: '1', recovery: '', acceptance: '', purity: '1',
+      note: 'Synthetic conditional input only; no measured performance.', acknowledged: true });
+    const saved = await saveMgoProcessFlowInput({ renderedProjectId: id, renderedProjectRevision: session.state.project.revision,
+      routeId: route.id, routeBindingSHA256: route.bindingSHA256, draft, getState: () => session.state,
+      getAuthoredRecords: () => session.document.authoredRecords, getRoutes,
+      appendAuthoredRecords: (revision, additions) => session.appendAuthoredRecords(revision, additions),
+      refreshReadback: async () => (await resolveMgoProcessFlowInputs(session.document.authoredRecords, id, routes, hash)).inputs,
+      hashText: hash, ensureActive: () => assert.equal(session.state.project.id, id) });
+    flow = saved.record;
+  }
+  return { catalogue, id, backend, store, session, savedStudy: savedStudy.record, routes, prices, comparison, flow };
 }
 
 async function changeDocument(text, change) {
@@ -163,4 +180,52 @@ test('ordinary import keeps a new identity and leaves original cost bindings ina
   assert.ok(read.issues.some(issue => issue.status === 'inactive-project'));
   assert.equal(await f.session.export(), before);
   await assert.rejects(() => replayPortableSourceStudy(JSON.stringify(imported.project), f.catalogue, hash));
+});
+
+test('combined portable source, cost and process declarations replay without assessment or writes', async () => {
+  const f = await fixture(true), before = await f.session.export(), revision = f.session.state.project.revision;
+  const result = await replayPortableSourceStudy(before, f.catalogue, hash);
+  assert.equal(result.scope, 'source-study-conditional-cost-and-flow-inputs');
+  assert.equal(result.originalProjectId, f.id);
+  assert.equal(result.studies[0].bindingSHA256, f.savedStudy.bindingSHA256);
+  assert.equal(result.comparisons[0].bindingSHA256, f.comparison.bindingSHA256);
+  assert.equal(result.summaries[0].summary.conditionalEnergyCostProjections.find(row => row.variant === 'base').differenceBMinusA, '-6.49');
+  assert.equal(result.flowInputs.length, 1);
+  assert.deepEqual(result.flowInputs[0], f.flow);
+  assert.equal(result.flowInputs[0].routeReference.bindingSHA256, f.routes[0].bindingSHA256);
+  assert.equal(result.flowInputs[0].scenario.operations[0].recipe.steps[0].fractions.recovery.status, 'unknown');
+  assert.equal(Object.hasOwn(result.flowInputs[0], 'result'), false);
+  assert.equal(await f.session.export(), before);
+  assert.equal(await f.backend.get(f.id), before);
+  assert.equal(f.session.state.project.revision, revision);
+  // Optional explicit test artifact for a browser file-picker acceptance check.
+  if (process.env.CRYSTAL_PORTABLE_FLOW_FIXTURE) {
+    await writeFile(process.env.CRYSTAL_PORTABLE_FLOW_FIXTURE, before, { flag: 'wx', encoding: 'utf8' });
+  }
+  const imported = await f.store.import(before, 'project:flow-import');
+  const read = await resolveMgoProcessFlowInputs(imported.project.revisions.at(-1).document.authoredRecords,
+    imported.project.id, result.routes, hash);
+  assert.equal(read.inputs.length, 0);
+  assert.ok(read.issues.some(issue => String(issue.reason).includes('another project')));
+  await assert.rejects(() => replayPortableSourceStudy(JSON.stringify(imported.project), f.catalogue, hash));
+  assert.equal(await f.backend.get(f.id), before);
+});
+
+test('portable flow tampering, wrong project, stale route and duplicate identities fail closed', async () => {
+  const f = await fixture(true), before = await f.session.export();
+  const replay = text => replayPortableSourceStudy(text, f.catalogue, hash);
+  const reseal = async record => {
+    delete record.bindingSHA256;
+    record.bindingSHA256 = await hash(canonicalPackJson(record));
+  };
+  for (const change of [
+    doc => { doc.authoredRecords.find(row => row.kind === 'mgo-process-flow-input').scenario.stocks[0].offered.value = '3'; },
+    async doc => { const flow = doc.authoredRecords.find(row => row.kind === 'mgo-process-flow-input');
+      flow.projectId = 'project:other'; await reseal(flow); },
+    async doc => { const flow = doc.authoredRecords.find(row => row.kind === 'mgo-process-flow-input');
+      flow.routeReference.bindingSHA256 = '0'.repeat(64); await reseal(flow); },
+    doc => { doc.authoredRecords.push(structuredClone(doc.authoredRecords.find(row => row.kind === 'mgo-process-flow-input'))); },
+  ]) await assert.rejects(() => changeDocument(before, change).then(replay));
+  assert.equal(await f.session.export(), before);
+  assert.equal(await f.backend.get(f.id), before);
 });

@@ -3,13 +3,15 @@ import { createOwnedProjectContracts, ownedCatalogueContracts } from '../../../p
 import { catalogueSnapshot, type NativeCatalogue } from '../../../packages/data/src/catalogue.ts';
 import { resolveSharedMaterialStudyStructure } from '../../../packages/data/src/shared-material-study.ts';
 import { resolveMgoEiaIndustrialPriceReferences, verifyMgoRouteCostScenarioComparisonHistory } from '../../../packages/data/src/mgo-process-reference.ts';
+import { mgoProcessFlowInputKind, resolveMgoProcessFlowInputs } from '../../../packages/data/src/mgo-process-flow-reference.ts';
 import { FinancialArithmetic } from '../../../packages/economics/src/decimal.ts';
 
 function unsupported(message: string): never { throw Object.assign(new Error(message), { code: 'VALIDATION_FAILED' }); }
 
 /**
- * Read-only source/cost inspection of a portable snapshot. The declared ID supplies
- * binding context only. No project backend, session, compiler or import is used.
+ * Read-only source, cost and process-input inspection of a portable snapshot.
+ * The declared ID supplies binding context only. No project backend, session,
+ * compiler, import or process assessment is used.
  */
 export async function replayPortableSourceStudy(text: string, catalogue: NativeCatalogue,
   hashText: (text: string) => Promise<string>) {
@@ -28,9 +30,9 @@ export async function replayPortableSourceStudy(text: string, catalogue: NativeC
     unsupported('The snapshot does not pin the one available complete real catalogue.');
   }
   const supported = new Set(['shared-material-study', 'literature-process-route-reference',
-    'mgo-economic-source-price-reference', 'mgo-route-cost-scenario-comparison']);
+    'mgo-economic-source-price-reference', 'mgo-route-cost-scenario-comparison', mgoProcessFlowInputKind]);
   if (document.authoredRecords.some(record => !supported.has(String(record.kind)))) {
-    unsupported('The snapshot contains records outside this source-study and conditional-cost view.');
+    unsupported('The snapshot contains records outside this source-study, conditional-cost and process-input view.');
   }
   const studies = document.authoredRecords.filter(record => record.kind === 'shared-material-study');
   if (!studies.length) unsupported('The snapshot has no source study to revalidate.');
@@ -48,11 +50,13 @@ export async function replayPortableSourceStudy(text: string, catalogue: NativeC
   const costs = await verifyMgoRouteCostScenarioComparisonHistory(document.authoredRecords, envelope.id,
     new FinancialArithmetic(), hashText, ownedCatalogueContracts);
   if (!costs.valid || costs.issues.length) unsupported('Route, price or comparison history failed original-context validation.');
+  const flows = await resolveMgoProcessFlowInputs(document.authoredRecords, envelope.id, costs.routes, hashText);
+  if (flows.issues.length) unsupported('Process-flow inputs failed original-context validation; no declarations are presented.');
   return Object.freeze({
-    scope: 'source-study-and-conditional-cost' as const,
+    scope: flows.inputs.length ? 'source-study-conditional-cost-and-flow-inputs' as const : 'source-study-and-conditional-cost' as const,
     originalProjectId: envelope.id, revision: envelope.revision, documentHash: revision.hash,
     sourceHash: document.source.hash, inputHash: document.input.hash,
     studies: Object.freeze(studies), routes: costs.routes, prices: costs.priceReferences,
-    comparisons: costs.comparisons, summaries: costs.summaries,
+    comparisons: costs.comparisons, summaries: costs.summaries, flowInputs: flows.inputs,
   });
 }

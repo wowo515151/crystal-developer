@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "ef13968f7ed714aacffb58c37d5fe8b35f02ce53ccaf0e1f118baa94d53dff81"
+    "sha256": "76ae64041084ead56119da1b045ae77d5f7d7833656796f6ee5c5e2b7cdcecb3"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "2900798929ac1f06292d8e9daf4be3dce93de3df06b304e2ace8dfaea6371c48"
+    "sha256": "8802b13fe3aafdd5a1f45e3308679b61132ea6d1101c7132f74fb94fd1d836d2"
   },
   "modules": [
     {
@@ -31,7 +31,7 @@
     },
     {
       "path": "apps/headless/src/portable-source-study-replay.ts",
-      "sha256": "7e499bec6094341fdc48b310f1adcdea0718446b596db208265f987e6a2500d8"
+      "sha256": "f10787ebe8f8e8af605356a25c5084a448cf79398c7a1297d160c425863b2c9e"
     },
     {
       "path": "apps/headless/src/project-session.ts",

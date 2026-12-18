@@ -321,8 +321,8 @@ async function readFlowInputs(current) {
   if (read.issues.length) paragraph(target, 'Some saved model inputs failed source or history validation and cannot be assessed.');
   return read;
 }
-function showFlowDeclarations(record) {
-  const target = byId('flow-data'), scenario = record.scenario;
+function renderFlowDeclarations(target, record) {
+  const scenario = record.scenario;
   const operation = scenario.operations[0], fractions = operation.recipe.steps[0].fractions;
   const feed = operation.feeds[0].amount, requested = scenario.targets[0].withdrawals[0].amount;
   paragraph(target, 'Saved model ' + scenario.id + ' · input declarations only. No assessment has been run.');
@@ -337,8 +337,7 @@ function showFlowDeclarations(record) {
   paragraph(target, 'Minimum product purity: ' + scenario.targets[0].spec.minimumPurity
     + ' · route binding ' + record.routeReference.bindingSHA256);
   const limitations = scenario.stocks[0].species.composition.provenance?.limitations ?? [];
-  if (limitations.length) paragraph(target, 'Input provenance and rationale: ' + limitations.join('; '));
-  display('flow-raw', record);
+  if (Array.isArray(limitations) && limitations.length) paragraph(target, 'Input provenance and rationale: ' + limitations.join('; '));
 }
 function flowRoute(current) {
   const route = routes.filter(value => value.id === mgoRouteReferenceId);
@@ -374,7 +373,8 @@ on('read-flow', async () => {
   requireValue(flowInputs.length, 'No validated Batch II model inputs are saved.');
   const selected = flowInputs.find(value => value.id === byId('flow-input').value);
   requireValue(selected, 'Select a validated Batch II model input.');
-  showFlowDeclarations(selected);
+  renderFlowDeclarations(byId('flow-data'), selected);
+  display('flow-raw', selected);
 });
 byId('flow-input').addEventListener('change', clearFlowAssessment);
 byId('flow-form').addEventListener('input', clearFlowAssessment);
@@ -468,6 +468,7 @@ async function showReplay(text, stillSelected = () => true) {
     }
   }
   renderCostSummaries(target, result.summaries);
+  for (const input of result.flowInputs) renderFlowDeclarations(target, input);
   display('replay-raw', result);
 }
 on('replay-saved', async () => {
