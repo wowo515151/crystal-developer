@@ -31,3 +31,33 @@ test('exact source scene draws, supports keyboard and clears invalid data', () =
     assert.equal(host.children.length, 0);
   } finally { globalThis.document = previous; }
 });
+
+test('unavailable canvas context clears the scene and reports the failure', () => {
+  const structure = records.find(row => row.id === id);
+  const host = { children: ['old scene'], replaceChildren() { this.children = []; }, append(child) { this.children.push(child); } };
+  const previous = globalThis.document;
+  globalThis.document = { createElement: () => ({ setAttribute() {}, getContext: () => null }) };
+  try {
+    const scene = createSavedStudyScene(host, id);
+    assert.throws(() => scene.show(structure), /Canvas rendering is unavailable/);
+    assert.deepEqual(host.children, []);
+  } finally { globalThis.document = previous; }
+});
+
+test('a drawing failure after append clears the partial scene and propagates the error', () => {
+  const structure = records.find(row => row.id === id), failure = new Error('Injected drawing failure');
+  let appended = false;
+  const host = { clientWidth: 400, children: [], replaceChildren() { this.children = []; },
+    append(child) { appended = true; this.children.push(child); } };
+  const ctx = { setTransform() {}, fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {},
+    stroke() { assert.ok(appended); throw failure; } };
+  const previous = globalThis.document;
+  globalThis.document = { createElement: () => ({ setAttribute() {}, getContext: () => ctx, addEventListener() {} }) };
+  try {
+    const scene = createSavedStudyScene(host, id);
+    assert.throws(() => scene.show(structure), error => error === failure);
+    assert.ok(appended);
+    assert.deepEqual(host.children, []);
+    assert.doesNotThrow(() => scene.reset());
+  } finally { globalThis.document = previous; }
+});
