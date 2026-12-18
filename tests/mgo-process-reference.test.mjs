@@ -8,6 +8,8 @@ import { mgoEiaPriceReferenceSaveContextNotice, saveMgoEiaIndustrialPriceReferen
 import { mgoSupplierPriceReferenceSaveContextNotice, saveMgoSupplierCataloguePriceReference } from '../apps/headless/src/mgo-supplier-price-reference-save.ts';
 import { assertMgoPhaseFormCallerContext, assertMgoRouteCallerContext, buildMgoCostWorksheet, buildMgoLiteratureRouteReference, buildMgoRouteCostScenarioComparison, buildMgoPhaseFormObservation, createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCostCategories, mgoDolomiteRouteReferenceId, mgoEiaIndustrialPriceReferenceId, mgoSupplierCataloguePriceReferenceId, mgoSupplierCataloguePriceReferenceKind, mgoRouteReferenceId, planMgoEiaIndustrialPriceReferenceAppend, planMgoSupplierCataloguePriceReferenceAppend, planMgoPhaseFormObservationAppend, planVerifiedMgoRouteCostScenarioComparisonAppend, prepareMgoCostWorksheetAppend, prepareMgoRouteCostScenarioComparisonAppend, resolveMgoEiaIndustrialPriceReferences, resolveMgoSupplierCataloguePriceReferences, resolveMgoLiteratureRouteReferences, resolveMgoPhaseFormObservations, resolveMgoRouteCostScenarioComparisons, sealMgoEiaIndustrialPriceReference, sealMgoSupplierCataloguePriceReference, sealMgoLiteratureRouteReference, sealMgoRouteCostScenarioComparison, summarizeMgoCostScenarios, summarizeMgoRouteCostScenarioComparison, summarizeMgoCostWorksheet, validateMgoCostWorksheet, validateMgoCostWorksheetHistory, validateMgoRouteCostScenarioComparison, validateMgoRouteCostScenarioComparisonHistory, verifyMgoEiaIndustrialPriceReference, verifyMgoSupplierCataloguePriceReference, verifyMgoLiteratureRouteReference, verifyMgoPhaseFormObservation, verifyMgoRouteCostScenarioComparison } from '../packages/data/src/mgo-process-reference.ts';
 import { canonicalPackJson } from '../packages/data/src/pack.ts';
+import { mgoEiaMassachusettsPriceReferenceId } from '../packages/data/src/mgo-process-reference.ts';
+import { FinancialArithmetic } from '../packages/economics/src/decimal.ts';
 import { buildStudyProcessReferenceLink } from '../packages/data/src/study-process-reference-link.ts';
 
 const hashText = async value => createHash('sha256').update(value, 'utf8').digest('hex');
@@ -780,7 +782,7 @@ test('candidate UI and session use the existing saved-project route without eval
   assert.match(panel, /mgo-supplier-pack-benchmark/);
   assert.match(panel, /Use the saved listing in this case/);
   assert.match(panel, /Hypothetical procurement only · assumed listed packs/);
-  assert.match(panel, /not a utility quote, site rate, or MgO process measurement/);
+  assert.match(panel, /not a utility quote, site rate or MgO process measurement/);
   assert.match(panel, /mgo-route-cost-comparison-editor/);
   assert.match(panel, /missing \{missing\.length \? missing\.join\(', '\) : 'none'\}/);
   assert.match(panel, /Optional two-case low\/base\/high assumptions/);
@@ -1000,6 +1002,78 @@ test('EIA source-price reference binds to current project and yields only condit
   assert.deepEqual(crossProjectReadback.comparisons, [], 'a valid source record bound to another project cannot be applied here');
   await assert.rejects(() => planVerifiedMgoRouteCostScenarioComparisonAppend([...saved.slice(0, 2), otherProjectReference], projectId, crossProjectInput,
     TestOnlyAccountingPort, hashText, TestEconomicContracts), error => error.code === 'VALIDATION_FAILED');
+});
+
+test('state EIA reference coexists with the national record and binds conditional accounting', async () => {
+  // The schema port is deliberately restricted to the two reviewed EIA templates.
+  const contracts = { validateProvenance(value) {
+    return TestEconomicContracts.validateProvenance(value) || Boolean(value && value.origin === 'user_input'
+      && value.extraction === 'manually_transcribed' && value.review === 'reviewed_source' && value.phaseMatch === 'unresolved'
+      && Array.isArray(value.sources) && value.sources.length === 1
+      && value.sources[0]?.id === mgoEiaMassachusettsPriceReferenceId
+      && value.sources[0]?.snapshotHash === 'd29954ea7c8e80e5aa78b5808706c7351f282e200a3d7a1170d781eddf491bec'
+      && value.methodId === 'eia:table-2-10-average-price' && Array.isArray(value.limitations));
+  } };
+  const projectId = 'project:eia-state-regression';
+  const store = new ProjectStore(new MemoryProjectBackend(), { hash: hashText, timestamp: () => '2026-12-18T14:00:00.000Z',
+    contracts: { validateSourceSnapshot: () => true, validateInputSnapshot: () => true } });
+  const sourceText = 'export default async function main() {}', inputText = '{}';
+  const initial = { source: { documentId: 'document:eia-state', revision: 1, source: sourceText, hash: await hashText(sourceText) },
+    input: { schemaId: 'input', schemaVersion: 1, schemaHash: await hashText('schema'), inputs: {}, hash: await hashText(inputText) },
+    packs: [], priceOverrides: {}, authoredRecords: [], preferences: {} };
+  const project = await WorkbenchProjectSession.open(store, projectId, 'State price regression', initial);
+  const readback = async () => (await resolveMgoEiaIndustrialPriceReferences(project.document.authoredRecords, projectId, contracts, hashText)).references;
+  const port = (renderedProjectRevision, referenceId) => ({ renderedProjectId: projectId, renderedProjectRevision, referenceId,
+    getState: () => project.state, getAuthoredRecords: () => project.document.authoredRecords,
+    appendAuthoredRecords: (revision, records) => project.appendAuthoredRecords(revision, records),
+    refreshReadback: readback, contracts, hashText, ensureActive: () => {} });
+  const national = await saveMgoEiaIndustrialPriceReference(port(1, mgoEiaIndustrialPriceReferenceId));
+  const state = await saveMgoEiaIndustrialPriceReference(port(2, mgoEiaMassachusettsPriceReferenceId));
+  assert.equal(national.created, true); assert.equal(state.created, true);
+  assert.equal(national.reference.value, '8.51');
+  assert.equal(state.reference.value, '19.04'); assert.equal(state.reference.geography, 'Massachusetts');
+  assert.equal(state.reference.dataPeriod, 'calendar year 2025'); assert.equal(state.reference.table, '2.10');
+  assert.equal(state.reference.source.provenance.sources[0].snapshotHash, 'd29954ea7c8e80e5aa78b5808706c7351f282e200a3d7a1170d781eddf491bec');
+  assert.equal(state.reference.uncertainty.status, 'unknown');
+  assert.equal((await saveMgoEiaIndustrialPriceReference(port(3, mgoEiaMassachusettsPriceReferenceId))).created, false);
+  assert.equal((await saveMgoEiaIndustrialPriceReference(port(3, mgoEiaIndustrialPriceReferenceId))).created, false);
+  await assert.rejects(() => saveMgoEiaIndustrialPriceReference(port(2, mgoEiaMassachusettsPriceReferenceId)));
+  const reopened = await store.open(projectId);
+  assert.equal(reopened.project.revisions.at(-1).revision, 3);
+  const records = reopened.project.revisions.at(-1).document.authoredRecords;
+  assert.deepEqual(records, [national.reference, state.reference]);
+  assert.equal(await verifyMgoEiaIndustrialPriceReference(state.reference, contracts, hashText), true);
+  const changed = structuredClone(state.reference); changed.value = '19.05';
+  const { bindingSHA256: _oldBinding, ...changedBody } = changed;
+  changed.bindingSHA256 = await hashText(canonicalPackJson(changedBody));
+  assert.equal(await verifyMgoEiaIndustrialPriceReference(changed, contracts, hashText), false, 'resealing altered facts cannot authorize them');
+  const duplicate = await resolveMgoEiaIndustrialPriceReferences([...records, state.reference], projectId, contracts, hashText);
+  assert.deepEqual(duplicate.references, []); assert.ok(duplicate.issues.some(issue => issue.status === 'duplicate'));
+  assert.deepEqual((await resolveMgoEiaIndustrialPriceReferences(records, 'project:other', contracts, hashText)).references, []);
+
+  const batch = await sealMgoLiteratureRouteReference(hashText, mgoRouteReferenceId);
+  const dolomite = await sealMgoLiteratureRouteReference(hashText, mgoDolomiteRouteReferenceId);
+  const ref = value => ({ id: value.id, bindingSHA256: value.bindingSHA256 });
+  const input = routeComparisonInput(ref(batch), ref(dolomite));
+  input.projectId = projectId; input.currency = 'USD'; input.priceDate = '2025-12-31'; input.location = 'Synthetic scenario location';
+  input.cases = input.cases.map((item, index) => ({ ...item, scenario: { ...item.scenario, costs: unknownEnergyCosts(item.scenario.costs) },
+    energyBenchmarkUse: userEnergyUse(index === 0 ? national.reference : state.reference) }));
+  // Existing native arithmetic is a separate basic accounting control. Schema and storage remain test-only.
+  const arithmetic = new FinancialArithmetic();
+  const plan = await planVerifiedMgoRouteCostScenarioComparisonAppend([batch, dolomite, ...records], projectId, input, arithmetic, hashText, contracts);
+  assert.equal(plan.created, true);
+  const sealed = await sealMgoRouteCostScenarioComparison(input, 1, arithmetic, hashText);
+  const summary = summarizeMgoRouteCostScenarioComparison(sealed, arithmetic, records);
+  assert.equal(summary.sourceEnergyEstimates[0].variants.base.amount, '85.1');
+  assert.equal(summary.sourceEnergyEstimates[1].variants.base.amount, '190.4');
+  assert.equal(summary.sourceEnergyEstimates[1].variants.base.sourceReferenceId, mgoEiaMassachusettsPriceReferenceId);
+  assert.equal(summary.financiallyRankable, false); assert.equal(summary.storedCostTotal, null); assert.ok(arithmetic.operations > 0);
+  const wrong = structuredClone(input); wrong.cases[1].energyBenchmarkUse.sourceReference.bindingSHA256 = '0'.repeat(64);
+  await assert.rejects(() => planVerifiedMgoRouteCostScenarioComparisonAppend([batch, dolomite, ...records], projectId, wrong, arithmetic, hashText, contracts),
+    error => error.code === 'VALIDATION_FAILED');
+  const missing = structuredClone(input); missing.cases[1].energyBenchmarkUse.periodApplicability = { status: 'unknown', rationale: '' };
+  const abstained = summarizeMgoRouteCostScenarioComparison(await sealMgoRouteCostScenarioComparison(missing, 1, arithmetic, hashText), arithmetic, records);
+  assert.equal(abstained.sourceEnergyEstimates[1].variants.base.status, 'abstained');
 });
 
 const unknownInputMaterials = costs => ({ ...costs, 'input-materials': { low: { status: 'unknown', rationale: '' }, base: { status: 'unknown', rationale: '' }, high: { status: 'unknown', rationale: '' } } });
