@@ -258,8 +258,9 @@ async function run(action) {
   const buttons = [...document.querySelectorAll('button')];
   buttons.forEach(button => { if (!['cancel-molecule', 'cancel-cod'].includes(button.id)) button.disabled = true; });
   try {
-    display('status', 'Completed.');
+    display('status', 'Working…');
     await action();
+    if (byId('status').textContent === 'Working…') display('status', 'Completed.');
   }
   catch (error) { display('status', String(error?.message ?? error)); }
   finally {
@@ -391,7 +392,7 @@ function renderFlowDeclarations(target, record) {
   const scenario = record.scenario;
   const operation = scenario.operations[0], fractions = operation.recipe.steps[0].fractions;
   const feed = operation.feeds[0].amount, requested = scenario.targets[0].withdrawals[0].amount;
-  paragraph(target, 'Saved model ' + scenario.id + ' · input declarations only. No assessment has been run.');
+  paragraph(target, 'Saved model ' + scenario.id + ' · input declarations only. Assessment results are transient and are not saved.');
   paragraph(target, 'Mg(OH)2 feed: ' + feed.value + ' ' + feed.unit
     + ' · requested MgO: ' + requested.value + ' ' + requested.unit);
   for (const role of ['conversion', 'recovery', 'acceptance', 'purity']) {
