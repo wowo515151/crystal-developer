@@ -1,5 +1,5 @@
 import type { JsonValue } from '../../contracts/generated/dtos.js';
-import { assessPropertyApplicability, convertQuantity, validatePropertyRecord, type Quantity } from '../../core/src/properties.ts';
+import { assessPropertyApplicability, convertQuantity, PropertyError, validatePropertyRecord, type PropertyRecord, type PropertyValidators, type Quantity } from '../../core/src/properties.ts';
 import { validateSpecimen } from '../../core/src/structures.ts';
 import { assessRecipeProduct, validateProcessRecipe } from '../../core/src/process.ts';
 import { validateReaction } from '../../core/src/reaction.ts';
@@ -60,4 +60,27 @@ export function normalizeExperiment(value: unknown, hypothesis: RegisteredHypoth
   list(data.attachments, 64); const attachmentIds = new Set<string>(); for (const entry of data.attachments) { const attachment = object(entry, ['id', 'hash', 'mediaType', 'reference']); id(attachment.id); hash(attachment.hash); text(attachment.mediaType, 'attachment.mediaType', 128); text(attachment.reference, 'attachment.reference', 2048); if (attachmentIds.has(attachment.id)) fail('attachments.duplicate'); attachmentIds.add(attachment.id); }
   if (typeof data.notes !== 'string' || data.notes.length > 4096) fail('notes');
   return { record: copy({ ...data, recoveredMass: recovered, acceptedMass: accepted, observedProperties: observations }) as unknown as ExperimentalResult, reasons: problems };
+}
+
+/** A signed scalar density difference in prediction units, for an already context-qualified pair.
+ * Process and specimen qualification remains the caller's responsibility.
+ */
+export function scalarDensityDifference(prediction: PropertyRecord, observation: PropertyRecord,
+  validators: PropertyValidators): { readonly value: number; readonly unit: string } | null {
+  if (prediction.propertyId !== 'density' || observation.propertyId !== 'density') return null;
+  const predicted = validatePropertyRecord(prediction, validators), observed = validatePropertyRecord(observation, validators);
+  const match = assessPropertyApplicability(observed, { subject: predicted.subject, propertyId: predicted.propertyId,
+    unit: predicted.unit, ...(predicted.basis ? { basis: predicted.basis } : {}), conditions: predicted.conditions }, validators);
+  if (predicted.provenance.phaseMatch !== 'exact' || match.status !== 'applicable'
+    || predicted.value.kind !== 'scalar' || predicted.value.value.status !== 'known'
+    || observed.value.kind !== 'scalar' || observed.value.value.status !== 'known') return null;
+  try {
+    const converted = convertQuantity({ value: observed.value.value.value, unit: observed.unit,
+      ...(observed.basis ? { basis: observed.basis } : {}) }, predicted.unit, predicted.basis);
+    const value = converted.value - predicted.value.value.value;
+    return Number.isFinite(value) ? Object.freeze({ value, unit: predicted.unit }) : null;
+  } catch (error) {
+    if (error instanceof PropertyError) return null;
+    throw error;
+  }
 }
