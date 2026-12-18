@@ -5,8 +5,9 @@ import { extname, resolve, relative, sep } from 'node:path';
 
 const check = (condition, message) => { if (!condition) throw new Error(message); };
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
-check(process.argv.length === 4 && /^[a-f0-9]{64}$/.test(process.argv[3]),
-  'Usage: node serve-built-workbench.mjs <built-directory> <build-manifest-sha256>');
+const faultMode = process.argv[4] === '--fault=storage-provider';
+check((process.argv.length === 4 || (process.argv.length === 5 && faultMode)) && /^[a-f0-9]{64}$/.test(process.argv[3]),
+  'Usage: node serve-owned-preview.mjs <built-directory> <build-manifest-sha256> [--fault=storage-provider]');
 const root = realpathSync(process.argv[2]), bytes = readFileSync(resolve(root, 'workbench-build.json'));
 check(hash(bytes) === process.argv[3], 'Build manifest changed');
 const manifest = JSON.parse(bytes), routes = new Map();
@@ -80,14 +81,19 @@ routes.set('/__acceptance', ['text/html; charset=utf-8', Buffer.from(control)]);
 routes.set('/__acceptance.mjs', ['text/javascript; charset=utf-8', Buffer.from(controlScript)]);
 const server = createServer((request, response) => {
   const route = (request.method === 'GET' || request.method === 'HEAD') && routes.get(request.url);
+  const isolatedAsset = faultMode && Boolean(route) && request.url.startsWith('/crystal-developer/');
+  const policy = isolatedAsset
+    ? "sandbox allow-scripts; default-src 'self'; script-src 'self'; connect-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+    : "default-src 'self'; script-src 'self'; connect-src 'self' https://pubchem.ncbi.nlm.nih.gov https://www.crystallography.net; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
   response.writeHead(route ? 200 : 404, {
     'Content-Type': route ? route[0] : 'text/plain; charset=utf-8',
-    'Content-Security-Policy': "default-src 'self'; script-src 'self'; connect-src 'self' https://pubchem.ncbi.nlm.nih.gov https://www.crystallography.net; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+    'Content-Security-Policy': policy,
+    ...(isolatedAsset ? { 'Access-Control-Allow-Origin': 'null' } : {}),
     'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store',
   });
   response.end(route && request.method === 'GET' ? route[1] : undefined);
 });
 server.listen(0, '127.0.0.1', () => {
   process.stdout.write(JSON.stringify({ url: 'http://127.0.0.1:' + server.address().port + '/__acceptance',
-    title, pid: process.pid, buildManifestSHA256: process.argv[3] }) + '\n');
+    title, pid: process.pid, buildManifestSHA256: process.argv[3], mode: faultMode ? 'storage-provider' : 'normal' }) + '\n');
 });
