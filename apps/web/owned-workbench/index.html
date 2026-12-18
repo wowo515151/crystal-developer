@@ -54,6 +54,15 @@
       <div id="cost-data"></div>
       <details><summary>Verified comparison records and issues</summary><pre id="cost-raw"></pre></details>
     </section>
+    <section><h2>Portable source-study replay</h2>
+      <p>Export the saved project locally, or inspect a portable snapshot without importing it. Replay checks source bindings and recomputes conditional accounting. It does not run project source or restore a project.</p>
+      <button id="export-project">Export saved project</button>
+      <button id="replay-saved">Validate saved export read-only</button>
+      <label>Portable project file <input id="replay-file" type="file" accept=".json,application/json"></label>
+      <button id="replay-project">Validate read-only snapshot</button>
+      <div id="replay-data"></div>
+      <details><summary>Validated snapshot details</summary><pre id="replay-raw"></pre></details>
+    </section>
     <p id="status" role="status" aria-live="polite">Ready.</p>
   </main>
   <script type="module" src="./apps/web/owned-workbench/entry.mjs"></script>

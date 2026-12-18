@@ -52,6 +52,11 @@ function boundedText(text: string): void {
     if (bytes > limit) fail('RESOURCE_LIMIT', 'Project exceeds 8 MiB');
   }
 }
+function parsePortableText(text: string): unknown {
+  boundedText(text);
+  try { return JSON.parse(text) as unknown; }
+  catch { return fail('VALIDATION_FAILED', 'Portable project must be JSON'); }
+}
 function exact(value: unknown, keys: string[]): asserts value is Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).sort().join(',') !== keys.sort().join(',')) fail('VALIDATION_FAILED', 'Project fields do not match the supported schema');
 }
@@ -148,6 +153,11 @@ async function validate(value: unknown, services: ProjectServices): Promise<Proj
   return value as unknown as ProjectEnvelope;
 }
 
+/** Validate an exported envelope without creating, importing, or changing a stored project. */
+export async function validatePortableProject(text: string, services: ProjectServices): Promise<Readonly<ProjectEnvelope>> {
+  return freeze(clone(await validate(parsePortableText(text), services)));
+}
+
 export class MemoryProjectBackend implements ProjectBackend {
   readonly durability = 'memory' as const; #rows = new Map<string, string>();
   async get(id: string): Promise<string | undefined> { return this.#rows.get(id); }
@@ -216,8 +226,7 @@ export class ProjectStore {
   async export(id: string): Promise<string> { return json((await this.open(id)).project); }
   import(text: string, newId: string,
     beforeCommit?: (validated: Readonly<ProjectEnvelope>) => void | Promise<void>): Promise<ProjectState> {
-    boundedText(text);
-    let parsed: unknown; try { parsed = JSON.parse(text); } catch { fail('VALIDATION_FAILED', 'Portable project must be JSON'); }
+    const parsed = parsePortableText(text);
     return this.#serial(async () => { const next = clone(await validate(parsed, this.services)); next.id = newId; return this.#write(next, null, beforeCommit); });
   }
 }

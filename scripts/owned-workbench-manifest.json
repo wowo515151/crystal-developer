@@ -2,16 +2,20 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "78070e567b42c792b0d52b05b2c79e3b5793aaf9b1c6ad746edb2a1fb6693668"
+    "sha256": "6bf3757cec3e695608afc54dd0743be2bc49e16f392771a14fa36491814560a2"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "955eed5aa3948260cece462ff5514cd2d8d150d39b33a4a63259291cd15694e0"
+    "sha256": "02710b908067ff38f2dc72acc7bc1f3712e406431d5fb210bd439618e24205f7"
   },
   "modules": [
     {
       "path": "apps/headless/src/mgo-eia-reference-save.ts",
       "sha256": "60cb8bd1c743bd76ced2c2291c2d034caba409c1e1138ac01d8a20dba4bdd2d2"
+    },
+    {
+      "path": "apps/headless/src/portable-source-study-replay.ts",
+      "sha256": "7e499bec6094341fdc48b310f1adcdea0718446b596db208265f987e6a2500d8"
     },
     {
       "path": "apps/headless/src/project-session.ts",
@@ -143,7 +147,7 @@
     },
     {
       "path": "packages/projects/src/store.ts",
-      "sha256": "82d932de3f6671e350a2d5dbb263856b8ef69d0dd7643ab51e631b8bdbc4b999"
+      "sha256": "af5f3b4e5113e107cc282bf5b7cb72438fec742ab8db0a8ee3a28efb68370a55"
     },
     {
       "path": "recipe-pipeline/semantic-review.ts",

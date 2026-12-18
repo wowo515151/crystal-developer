@@ -7,6 +7,7 @@ import { createOwnedProjectStore, ownedCatalogueContracts, ownedProjectSchemaPin
 import { NativeIndexedDbProjectBackend } from '../../../packages/projects/src/native-indexeddb.ts';
 import { WorkbenchProjectSession } from '../../headless/src/project-session.ts';
 import { SharedMaterialStudySession } from '../../headless/src/shared-material-study-session.ts';
+import { replayPortableSourceStudy } from '../../headless/src/portable-source-study-replay.ts';
 import { saveMgoEiaIndustrialPriceReference } from '../../headless/src/mgo-eia-reference-save.ts';
 import { packAssets } from './assets.mjs';
 import { applyCostForm, basisFields, createCostDraft, nonEnergyCategories, variants } from './cost-draft.mjs';
@@ -57,12 +58,9 @@ function showReferences(routeRead, priceRead) {
   if (routeRead.issues.length || priceRead.issues.length) paragraph(target, 'Some references failed validation. See reference details.');
   display('references-raw', { routes: routeRead.routes, routeIssues: routeRead.issues, prices: priceRead.references, priceIssues: priceRead.issues });
 }
-function showCost(verified) {
-  const target = byId('cost-data'); target.replaceChildren();
-  display('cost-raw', verified);
-  requireValue(verified.valid && !verified.issues.length, 'Saved comparison history failed validation; no conditional result is available.');
-  if (!verified.summaries.length) paragraph(target, 'No verified comparisons saved.');
-  for (const entry of verified.summaries) {
+function renderCostSummaries(target, summaries) {
+  if (!summaries.length) paragraph(target, 'No verified comparisons saved.');
+  for (const entry of summaries) {
     const summary = entry.summary;
     paragraph(target, 'Conditional study only. Actual cost is unknown and financial ranking is unavailable.');
     for (const projection of summary.conditionalEnergyCostProjections ?? []) {
@@ -76,6 +74,12 @@ function showCost(verified) {
         + ' · B−A: ' + projection.differenceBMinusA);
     }
   }
+}
+function showCost(verified) {
+  const target = byId('cost-data'); target.replaceChildren();
+  display('cost-raw', verified);
+  requireValue(verified.valid && !verified.issues.length, 'Saved comparison history failed validation; no conditional result is available.');
+  renderCostSummaries(target, verified.summaries);
 }
 function makeCostControls() {
   const container = byId('case-fields');
@@ -322,5 +326,46 @@ on('read-cost', async () => {
   const current = active();
   const verified = await verifyMgoRouteCostScenarioComparisonHistory(current.document.authoredRecords, current.state.project.id, money, hashText, ownedCatalogueContracts);
   showCost(verified);
+});
+on('export-project', async () => {
+  const current = active(), project = current.state.project;
+  const text = await current.export();
+  context(current, project.revision);
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const link = document.createElement('a'); link.href = url; link.download = 'crystal-project.json';
+  document.body.append(link);
+  try { link.click(); } finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+});
+function clearReplay() { byId('replay-data').replaceChildren(); display('replay-raw', ''); }
+byId('replay-file').addEventListener('change', clearReplay);
+async function showReplay(text, stillSelected = () => true) {
+  const result = await replayPortableSourceStudy(text, await openCatalogue(), hashText);
+  requireValue(stillSelected(), 'Snapshot selection changed. Validate again.');
+  const target = byId('replay-data');
+  paragraph(target, 'Declared snapshot ' + result.originalProjectId + ' · revision ' + result.revision
+    + ' · original ID is binding context only. The active project is unchanged.');
+  for (const study of result.studies) {
+    paragraph(target, 'Revalidated source study · ' + study.material.formulaLabel
+      + ' · ' + study.material.structureId + ' · external phase mapping ' + study.material.externalPhaseMapping
+      + ' · physical specimen and product form remain unknown.');
+    for (const source of study.material.provenance.structure.sources) {
+      paragraph(target, 'Source: ' + source.originalRecord + ' · ' + source.url + ' · ' + source.license);
+    }
+  }
+  renderCostSummaries(target, result.summaries);
+  display('replay-raw', result);
+}
+on('replay-saved', async () => {
+  clearReplay();
+  const current = active(), project = current.state.project;
+  const text = await current.export();
+  context(current, project.revision);
+  await showReplay(text, () => session === current && current.state.project.revision === project.revision);
+});
+on('replay-project', async () => {
+  clearReplay();
+  const file = byId('replay-file').files[0];
+  requireValue(file && file.size <= 8 * 1024 * 1024, 'Choose a portable JSON file within the 8 MiB limit.');
+  await showReplay(await file.text(), () => byId('replay-file').files[0] === file);
 });
 makeCostControls();
