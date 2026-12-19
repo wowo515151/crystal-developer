@@ -9,9 +9,9 @@ import { derivationFixture } from '../derivation/cases.ts';
 const copy = value => JSON.parse(JSON.stringify(value));
 const sha = value => createHash('sha256').update(value).digest('hex');
 const encode = value => new TextEncoder().encode(canonicalPackJson(value));
-export async function runDataQueryCases(validators, createArithmetic, observe) {
+export async function runDataQueryCases(validators, createArithmetic, observe, only) {
   const checks = [];
-  const check = async (name, fn) => { const observation = await fn(); const row = { name, state: 'passed', ...(observation === undefined ? {} : { observation }) }; checks.push(row); observe(row); };
+  const check = async (name, fn) => { if (only && name !== only) return; const observation = await fn(); const row = { name, state: 'passed', ...(observation === undefined ? {} : { observation }) }; checks.push(row); observe(row); };
   const make = (modify = () => {}) => {
     const a = derivationFixture();
     const b = copy(a); b.specimen.id = 'fixture:pellet:b'; b.outputId = 'fixture:zt:b';
@@ -100,6 +100,44 @@ export async function runDataQueryCases(validators, createArithmetic, observe) {
       const catalogue = await f.registry.open('tutorial-solid-state@1'), result = await searchMaterials(catalogue, request({ subjectKinds: ['specimen'] }), f.queryServices);
       assert.equal(result.coverage.state, 'partial'); assert.equal(result.matches.length, 0); assert.equal(result.unknown.length, 2); assert.equal(result.coverage.missingShards.length, 1);
     }
+  });
+  await check('partial-property-partitions-withhold-only-affected-aggregate-decisions', async () => {
+    const split = (partition, actual = partition || 'zt') => {
+      const f = make(), manifestURL = f.pointer.baseURL + 'manifest.json';
+      const manifest = JSON.parse(new TextDecoder().decode(f.requests.get(manifestURL)));
+      const original = manifest.shards.find(shard => shard.kind === 'properties');
+      const conflict = copy(f.records.properties[0]); conflict.id = 'fixture:zt:unseen'; conflict.value.value.value = 0.2;
+      if (actual === 'density') { conflict.propertyId = 'density'; conflict.unit = 'kg/m3'; }
+      const bytes = encode([conflict]), path = 'extra-properties.json';
+      manifest.shards.push({ ...original, id: 'shard:extra-properties', path, sha256: sha(bytes), bytes: bytes.length, records: 1, propertyIds: partition ? [partition] : [] });
+      const manifestBytes = encode(manifest); f.requests.set(manifestURL, manifestBytes);
+      const pointer = { ...f.pointer, manifestSHA256: sha(manifestBytes) };
+      const registry = new CatalogueRegistry('https://catalogue.invalid', { 'tutorial-solid-state@1': pointer }, f.services, validators);
+      return { ...f, registry, extraURL: f.pointer.baseURL + path, bytes };
+    };
+    const relevant = split('zt');
+    const partial = await relevant.registry.open('tutorial-solid-state@1');
+    const result = await searchMaterials(partial, request({ subjectKinds: ['specimen'] }), relevant.queryServices);
+    assert.equal(result.coverage.state, 'partial'); assert.equal(result.matches.length, 0); assert.equal(result.unknown.length, 2);
+    assert.ok(result.details.every(row => row.decisions[0].reasons.includes('PROPERTY_SHARD_COVERAGE_INCOMPLETE')));
+    assert.equal(result.observations.length, 2); assert.ok(result.observations.every(record => record.value.value.status === 'known'));
+    relevant.requests.set(relevant.extraURL, relevant.bytes);
+    const complete = await relevant.registry.open('tutorial-solid-state@1');
+    const resolved = await searchMaterials(complete, request({ subjectKinds: ['specimen'] }), relevant.queryServices);
+    assert.deepEqual(resolved.matches.map(row => row.id), ['fixture:pellet:b']);
+    assert.ok(resolved.details.find(row => row.id === 'fixture:pellet').reasons.some(reason => reason.includes('MULTIPLE_COMPATIBLE')));
+    const unrelated = split('density');
+    const scoped = await unrelated.registry.open('tutorial-solid-state@1');
+    const unaffected = await searchMaterials(scoped, request({ subjectKinds: ['specimen'] }), unrelated.queryServices);
+    assert.equal(unaffected.coverage.state, 'partial'); assert.equal(unaffected.matches.length, 2);
+    const wildcard = split('');
+    const unknownPartition = await wildcard.registry.open('tutorial-solid-state@1');
+    const conservative = await searchMaterials(unknownPartition, request({ subjectKinds: ['specimen'] }), wildcard.queryServices);
+    assert.equal(conservative.matches.length, 0); assert.equal(conservative.unknown.length, 2);
+    const contradicted = split('density', 'zt'); contradicted.requests.set(contradicted.extraURL, contradicted.bytes);
+    await assert.rejects(() => contradicted.registry.open('tutorial-solid-state@1'), error => error.code === 'DATA_CORRUPT');
+    return { relevantMissing: result.unknown.length, loadedObservations: result.observations.length,
+      completeMatches: resolved.matches.length, unrelatedMissingMatches: unaffected.matches.length };
   });
   await check('invalid-later-record-rolls-back-entire-shard', async () => {
     const f = make(records => { records.properties[1].value.value.value = -1; }), catalogue = await f.registry.open('tutorial-solid-state@1');

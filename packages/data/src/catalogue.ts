@@ -4,7 +4,7 @@ import { normalizeComposition, type CompositionContracts } from '../../core/src/
 import type { RationalArithmetic } from '../../core/src/rational.ts';
 import { validatePhase, validateStructure, validateSpecimen, validateIdentityRecords, type StructureContracts } from '../../core/src/structures.ts';
 import { validatePropertyRecord, type PropertyRecord, type PropertyValidators } from '../../core/src/properties.ts';
-import { canonicalPackJson, PackLoader, type PackManifest, type PackPointer, type PackServices, type PackShard } from './pack.ts';
+import { canonicalPackJson, PackLoader, PackPartitionError, type PackManifest, type PackPointer, type PackServices, type PackShard } from './pack.ts';
 import { buildProducerIndex, type PlannerCatalogue } from '../../planner/src/index.ts';
 import { planRoutes, type PlannerRequest } from '../../planner/src/search.ts';
 import { evaluateMaterialFlow, type MaterialFlowContext, type MaterialFlowScenario } from '../../core/src/material-flow.ts';
@@ -255,6 +255,7 @@ export class NativeCatalogue {
       try { await loader.shard(manifest, shard.id, options.signal); visited.push(shard.id); bytes += shard.bytes; }
       catch (error) {
         for (const kind of loadedKinds) for (const id of tables[kind].keys()) if (!before[kind].has(id)) tables[kind].delete(id);
+        if (error instanceof PackPartitionError) fail('DATA_CORRUPT', 'Manifest property partition contradicted by loaded shard');
         recordCount = oldCount; status = options.signal?.aborted ? 'cancelled' : 'partial';
         const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string' ? error.code : 'DATA_CORRUPT';
         missing.push({ id: shard.id, reason: ['COVERAGE_UNAVAILABLE', 'DATA_CORRUPT', 'RESOURCE_LIMIT', 'CANCELLED', 'UNSUPPORTED_CAPABILITY'].includes(code) ? code : 'DATA_CORRUPT' });

@@ -144,8 +144,8 @@ test('retained source-bound MgO study survives native save/reopen without physic
   const reopened = await project(store, 'project:catalogue-a');
   const restored = await studies(reopened, catalogue).readSharedMaterialStudyStructure('project:catalogue-a', reopened.state.project.revision, record.bindingSHA256);
   assert.deepEqual(restored, structure);
-  await assert.rejects(studies(reopened, catalogue).readSharedMaterialStudyStructure('project:catalogue-b', reopened.state.project.revision, record.bindingSHA256), { code: 'DEPENDENCY_UNAVAILABLE' });
-  await assert.rejects(studies(reopened, catalogue).readSharedMaterialStudyStructure('project:catalogue-a', 1, record.bindingSHA256), { code: 'DEPENDENCY_UNAVAILABLE' });
+  await assert.rejects(studies(reopened, catalogue).readSharedMaterialStudyStructure('project:catalogue-b', reopened.state.project.revision, record.bindingSHA256), { code: 'REVISION_CONFLICT' });
+  await assert.rejects(studies(reopened, catalogue).readSharedMaterialStudyStructure('project:catalogue-a', 1, record.bindingSHA256), { code: 'REVISION_CONFLICT' });
 
   const other = await project(store, 'project:catalogue-b');
   await assert.rejects(studies(other, catalogue).readSharedMaterialStudyStructure('project:catalogue-b', 1, record.bindingSHA256));

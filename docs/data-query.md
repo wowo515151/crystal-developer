@@ -1,5 +1,12 @@
 CD-041/042 adds native bounded catalogue/query functions; public SDK capabilities remain unavailable. It consumes actual PackLoader-verified manifests and canonical shards. It does not acquire packages/data, discover URLs or imply universal materials coverage.
 
+For a scalar filter, an unread property shard whose declared property IDs include
+that filter, or whose ID list is empty, prevents a unique aggregate decision.
+Loaded observations and their IDs remain available. An unread shard declaring
+only other property IDs does not invalidate the decision. Loaded property records
+must belong to any nonempty declared partition; a contradiction rejects the
+catalogue because its partition metadata cannot safely scope queries.
+
 `CatalogueRegistry` is created by trusted native application code with a same-origin reviewed pointer allowlist. Only `tutorial-solid-state@1` and `jarvis-curated@1` are supported, bound to their exact real/synthetic pack IDs and `/crystal-developer/data-packs/packs/<content>_v1-<64hex>/` immutable paths. Callers open by alias only. The manifest SHA256 is already trusted release configuration, not supplied by a guest. A broker will later wrap the verified class in a run-owned handle. No arbitrary URL/file path is accepted in a search.
 
 Production pointers remain HTTPS-only by default. A constructor-only native loopback fixture option propagates explicitly to PackLoader and admits only exact canonical localhost/127.0.0.1/[::1] HTTP pointers. Source/provenance/license URLs remain HTTPS regardless of that option; remote HTTP and guest-supplied overrides are never admitted.

@@ -4,6 +4,10 @@ export class PackError extends Error {
   readonly code: 'COVERAGE_UNAVAILABLE' | 'DATA_CORRUPT' | 'RESOURCE_LIMIT' | 'CANCELLED';
   constructor(code: PackError['code'], message: string) { super(message); this.name = 'PackError'; this.code = code; }
 }
+/** A contradicted partition cannot safely scope other queries in this manifest. */
+export class PackPartitionError extends PackError {
+  constructor() { super('DATA_CORRUPT', 'Property record falls outside declared shard partition'); }
+}
 export interface PackSource {
   readonly id: string; readonly version: string; readonly sha256: string; readonly url: string;
   readonly license: string; readonly licenseURL: string; readonly attribution: string;
@@ -129,7 +133,10 @@ export class PackLoader {
       'crystal-pack:v1:shard:' + binding.hash + ':' + shard.sha256, signal);
     if (!Array.isArray(loaded.value) || loaded.value.length !== shard.records) fail('Shard record count mismatch');
     const ids = new Set<string>();
-    for (const record of loaded.value) { if (!record || typeof record !== 'object' || Array.isArray(record)) fail('Shard record object required'); const recordId = (record as Record<string, unknown>).id; id(recordId); if (ids.has(recordId)) fail('Duplicate shard record identity'); ids.add(recordId); this.#services.validateRecord(shard.kind, record, manifest.content, shard.sourceIds); }
+    for (const record of loaded.value) { if (!record || typeof record !== 'object' || Array.isArray(record)) fail('Shard record object required'); const recordId = (record as Record<string, unknown>).id; id(recordId); if (ids.has(recordId)) fail('Duplicate shard record identity'); ids.add(recordId);
+      // A nonempty property partition declares the set of IDs it may contain.
+      if (shard.kind === 'properties' && shard.propertyIds.length && !shard.propertyIds.includes((record as Record<string, unknown>).propertyId as string)) throw new PackPartitionError();
+      this.#services.validateRecord(shard.kind, record, manifest.content, shard.sourceIds); }
     cancelled(signal); return { ...loaded, value: freeze(loaded.value) };
   }
 }

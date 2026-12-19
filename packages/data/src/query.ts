@@ -117,6 +117,8 @@ export async function searchMaterials(catalogue: NativeCatalogue, input: Materia
   if (!Number.isSafeInteger(budget.maxSubjects) || budget.maxSubjects < 1 || budget.maxSubjects > 4096 || !Number.isSafeInteger(budget.maxObservations) || budget.maxObservations < 1 || budget.maxObservations > 20000 || !Number.isSafeInteger(budget.maxMilliseconds) || budget.maxMilliseconds < 1 || budget.maxMilliseconds > 30000) fail('RESOURCE_LIMIT', 'Query budget outside bounded profile');
   const subjects = [...data.tables.phases.values(), ...data.tables.structures.values(), ...data.tables.specimens.values()]
     .filter(record => !input.subjectKinds || input.subjectKinds.includes(record.kind)).sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const visitedShards = new Set(data.coverage.visitedShards);
+  const unreadPropertyShards = data.manifest.shards.filter(shard => shard.kind === 'properties' && !visitedShards.has(shard.id));
   const matches: MaterialRow[] = [], unknownRows: MaterialRow[] = [], details: MaterialQueryResult['details'][number][] = [], unresolved: MaterialQueryResult['unresolvedSubjects'][number][] = [];
   let scanned = 0, excluded = 0, observationsVisited = 0, stop: MaterialQueryResult['coverage']['query']['stop'] = unsupported.length ? 'unsupported' : 'complete';
   const usedObservations = new Map<string, PropertyRecord>(), start = services.now();
@@ -141,7 +143,14 @@ export async function searchMaterials(catalogue: NativeCatalogue, input: Materia
     const sourceObservations = [...data.tables.properties.values()].filter(record => record.subject.kind === subject.kind && record.subject.id === subject.id);
     observationsVisited += sourceObservations.length;
     if (observationsVisited > budget.maxObservations) { stop = 'budget'; break; }
-    const decisions = (input.properties ?? []).map(filter => selectPropertyObservations(sourceObservations, filter, input.evidencePolicy, services));
+    const decisions = (input.properties ?? []).map(filter => {
+      const decision = selectPropertyObservations(sourceObservations, filter, input.evidencePolicy, services);
+      // A missing relevant partition can contain a second compatible observation.
+      // Preserve loaded evidence while withholding the aggregate scalar decision.
+      if (!unreadPropertyShards.some(shard => !shard.propertyIds.length || shard.propertyIds.includes(filter.id))) return decision;
+      const reasons = [...new Set([...decision.reasons, 'PROPERTY_SHARD_COVERAGE_INCOMPLETE'])];
+      return copied({ ...decision, status: 'unknown' as const, value: unknown(...reasons), reasons });
+    });
     let outside = false;
     for (const [index, decision] of decisions.entries()) {
       decision.observationIds.forEach(id => { const record = data.tables.properties.get(id); if (record) usedObservations.set(id, record); });
