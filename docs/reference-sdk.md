@@ -1,5 +1,43 @@
 # Phase C generated SDK and native reference verification
 
+## Current source candidate shared-study read
+
+The R1 source registry defines `ctx.studies.read(request)` for a script and `readSharedMaterialStudy(request)` on the local host facade. Both return a JSON record of the saved, source-revalidated study. The request requires `projectId`, `expectedRevision` and `bindingSHA256`. The script method takes one positional object. The host method takes the object directly. The following examples show the contract shape using identities supplied by an authorized caller. They have not been qualified against generated runtime artifacts in this source revision.
+
+```ts
+import type { StudyContext } from '@crystal/sdk';
+async function readStudy(ctx: StudyContext, saved: {
+  projectId: string; revision: number; bindingSHA256: string;
+}) {
+  return ctx.studies.read({
+    projectId: saved.projectId,
+    expectedRevision: saved.revision,
+    bindingSHA256: saved.bindingSHA256,
+  });
+}
+```
+
+```ts
+import type { CrystalDeveloperApi } from '@crystal/sdk';
+async function readStudy(api: CrystalDeveloperApi, saved: {
+  projectId: string; revision: number; bindingSHA256: string;
+}) {
+  return api.readSharedMaterialStudy({
+    projectId: saved.projectId,
+    expectedRevision: saved.revision,
+    bindingSHA256: saved.bindingSHA256,
+  });
+}
+```
+
+Use the active workbench snapshot's project ID, revision and selected `sharedMaterialStudies` record binding. A host can also read the authorized `exportProject({})` artifact and inspect its portable text for the project ID/revision and latest document's `authoredRecords`. Export may save the current source and inputs first. Supply these exact identities to the script through its authorized inputs. The SDK does not discover the active project through this read method. Hashes are lowercase 64-character SHA-256 values.
+
+The read returns a defensive JSON copy without writing a revision or running a model. A different or stale project revision produces `REVISION_CONFLICT`; a missing, duplicate or source-invalid binding produces `VALIDATION_FAILED`. An unavailable active reader produces `UNAVAILABLE`. Malformed requests fail contract validation. Version 1 retains exact source structure identity and unreported specimen/form unknowns. Version 2 retains source-reported phase and specimen identity with atomic structure unknown. Source conditions and requested conditions remain separate, and exact unit/basis comparison does not establish scientific applicability.
+
+Multiple saved documentary links may reference distinct studies and validated MgO route/worksheet identities. They establish nominal documentary relevance only. Physical joins, accepted yield and financial rankability remain unestablished. The source profile is `crystal-in-page-r1/1.3.0`. Generated contract outputs and SDK runtime require regeneration and qualification; the historical generator manifest does not certify these changed inputs. React and deployed-origin availability remain unqualified.
+
+## Historical Phase C verification
+
 This candidate is a hosted **in-process** integration check of the generated v1 SDK, strict TypeScript compiler policy, RunController, actual QuickJS VM, native R1 broker and the Phase B proposal catalogue. It does not prove browser Worker isolation, a real UI, IndexedDB persistence, deployment/public-origin behavior, browser-session input-schema admission or physical-device behavior. It neither adopts data nor changes active pointers, public schemas or capability availability.
 
 The five new files are the study, its native harness, checker, this document and the manual workflow. Existing compiler/runtime/broker/storage implementations are reused without editing them. All dependencies execute only on the approved hosted runner after explicit environment/root guards and the current pinned-lock installation policy. There is no data/PDF acquisition.
