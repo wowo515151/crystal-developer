@@ -503,6 +503,12 @@ export class R1Science {
     return checked(validators.validateEvaluationCollectionRef, this.state.issue('evaluation', rows));
   }
   async sensitivity(request: DTO.CostSensitivityArguments[0]): Promise<DTO.SensitivityResult> {
+    // Variant IDs identify scenarios in the resulting rows. The native service
+    // iterates vary() for binding, so enforce the engine's sensitivity invariant
+    // here as well before issuing any results.
+    if (request.mode === 'one-factor' && new Set(request.variants.map(variant => variant.id)).size !== request.variants.length) {
+      throw new BridgeFault('VALIDATION_FAILED', 'One-factor sensitivity requires unique variant identities');
+    }
     const scenario = this.state.scenario(request.scenario),
     rows: DTO.EvaluationRow[] = [];
     const bind = async (route: RouteBinding, cost: CostEvaluation, variant?: EconomicVariant, label?: 'low' | 'base' | 'high') => {

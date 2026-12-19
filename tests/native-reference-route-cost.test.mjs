@@ -134,6 +134,67 @@ test('literal section 07 uses native route-owned costs and writes the synthetic 
   assert.equal(missingPage.rows.length, 2);
   assert.ok(missingPage.rows.every(row => row.cost.perKgAccepted.status === 'unknown'
     && row.cost.missing.some(reason => reason.startsWith('energy:'))));
+  // CD-035: a hypothetical scale change replans quantities, rather than
+  // multiplying a stale cost. Tutorial assumptions remain synthetic.
+  const sensitivityRequest = { routes: responses.get('synthesis.plan').routes,
+    scenario: responses.get('inputs.costScenario'), mode: 'one-factor', missingInputs: 'separate',
+    variants: [{ id: 'variant:double-scale', kind: 'scale', value: '2' }] };
+  const sensitivity = await sdk.cost.sensitivity(guestJson(JSON.stringify(sensitivityRequest)));
+  const sensitivityPage = await sdk.results.page(sensitivity.rows, guestJson('{"offset":0,"limit":10}'));
+  const sensitivityEvidence = [];
+  assert.equal(sensitivityPage.rows.length, 2);
+  for (const row of sensitivityPage.rows) {
+    const study = studies.find(s => s.specimenId === row.specimenId); assert.ok(study);
+    const operation = study.costFlow.operations[0], step = operation.recipe.steps[0];
+    const stock = study.costScenario.stockPrices[0];
+    const rate = study.costScenario.categories.find(c => c.category === 'equipment').rates.find(r => r.operationId === operation.id);
+    const feed = number(operation.feeds[0].amount.value), recovery = number(step.fractions.recovery.value);
+    const acceptedKg = 2 * feed * number(study.context.molarMasses[0].value) * recovery;
+    assert.ok(Math.abs(number(row.cost.acceptedMassKg.value) - acceptedKg) <= 1e-12);
+    assert.ok(row.cost.proof.actualFlowEvaluations >= 4);
+    assert.equal(row.flowChecks.balance.status, 'pass');
+    assert.equal(row.scenarioId, 'variant:double-scale');
+    // A changed target does not establish a complete cost when the actual
+    // projected flow still has missing inputs.
+    assert.equal(row.cost.perKgAccepted.status, 'unknown');
+    assert.ok(row.cost.missing.length > 0);
+    assert.ok(rate && stock);
+    sensitivityEvidence.push({ kind: 'scale', specimenId: row.specimenId, expectedAcceptedKg: acceptedKg,
+      acceptedMassKg: row.cost.acceptedMassKg, perKgAccepted: row.cost.perKgAccepted,
+      missing: row.cost.missing, actualFlowEvaluations: row.cost.proof.actualFlowEvaluations });
+  }
+  const duplicate = await bridge.start('cost.sensitivity', [{ ...sensitivityRequest,
+    variants: [...sensitivityRequest.variants, ...sensitivityRequest.variants] }]).promise;
+  assert.equal(duplicate.ok, false); assert.equal(duplicate.error.code, 'VALIDATION_FAILED');
+  // Independently check the physical recovery case on each exact tutorial
+  // operation. Halving recovery doubles required feed for the same output.
+  const economics = new EconomicsEngine(ownedCatalogueContracts);
+  for (const study of studies) {
+    const operation = study.costFlow.operations[0], step = operation.recipe.steps[0];
+    const recovery = number(step.fractions.recovery.value), feed = number(operation.feeds[0].amount.value);
+    const stock = study.costScenario.stockPrices[0];
+    const context = { ...study.context, reactionRecords: new Map(study.context.reactionRecords) };
+    const result = await economics.vary(study.costScenario, study.costFlow, context, {
+      id: 'variant:half-recovery', kind: 'recovery', operationId: operation.id, value: String(recovery / 2),
+    });
+    assert.equal(result.flow.checks.balance.status, 'pass');
+    assert.ok(result.actualFlowEvaluations >= 4);
+    assert.ok(Math.abs(number(result.acceptedMassKg.value) - feed * number(study.context.molarMasses[0].value) * recovery) <= 1e-12);
+    assert.ok(Math.abs(number(result.consumedMaterialValue.value) - 2 * feed * number(stock.replacement.value)) <= 1e-12);
+    assert.ok(Math.abs(number(result.projectedFlow.operations[0].extent.value) - 2 * number(operation.extent.value)) <= 1e-12);
+    assert.equal(result.costPerKgAccepted.status, 'known');
+    const rate = study.costScenario.categories.find(c => c.category === 'equipment').rates.find(r => r.operationId === operation.id);
+    const operating = study.costScenario.operatingModels.find(model => model.operationId === operation.id);
+    const elapsedFactor = operating.elapsed === 'fixed-per-batch' ? 1 : 2;
+    const expectedCost = 2 * feed * number(stock.replacement.value)
+      + number(step.elapsedSeconds.value) * elapsedFactor * number(rate.quote.value);
+    assert.ok(Math.abs(number(result.batchCost.value) - expectedCost) <= 1e-12);
+    assert.ok(Math.abs(number(result.costPerKgAccepted.value) - expectedCost / number(result.acceptedMassKg.value)) <= 1e-12);
+    sensitivityEvidence.push({ kind: 'recovery', specimenId: study.specimenId, expectedCost,
+      acceptedMassKg: result.acceptedMassKg, batchCost: result.batchCost,
+      perKgAccepted: result.costPerKgAccepted, actualFlowEvaluations: result.actualFlowEvaluations });
+  }
+  if (process.env.CRYSTAL_NATIVE_SENSITIVITY_EVIDENCE === '1') console.log('NATIVE_SENSITIVITY_EVIDENCE ' + JSON.stringify(sensitivityEvidence));
   // Counterfactual core-only check. This altered flow is never issued as a route.
   const incompleteFlow = structuredClone(studies[0].costFlow);
   const fractions = incompleteFlow.operations[0].recipe.steps[0].fractions;
