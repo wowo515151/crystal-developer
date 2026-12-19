@@ -122,6 +122,7 @@ test('exact saved NIST example pages 32 synthetic rows and preserves immutable a
     scriptSHA256: sha(sourceText), validatorSHA256: sha(files['packages/contracts/generated/validators.mjs']),
     portableSHA256: sha(portable), tableSHA256: sha(JSON.stringify(rows)), summarySHA256: sha(JSON.stringify(summary)),
     selectors, maeVPerK: summary.maeVPerK, rmseVPerK: summary.rmseVPerK, artifacts: outputs.map(a => ({ name: a.name, hash: a.hash })),
+    rows, summary,
     graph: Object.fromEntries([...graph].sort(([a], [b]) => a.localeCompare(b))),
   }));
 });
