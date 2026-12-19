@@ -1,4 +1,5 @@
 import { runDeclaredChainE, inspectDeclaredChainEProject } from '../../../packages/chains/src/chain-e-service.ts';
+import { runDeclaredChainD, inspectDeclaredChainDProject } from '../../../packages/chains/src/chain-d-service.ts';
 import type { ArtifactSummary, ImportResearchPackageRequest, ImportResearchPackageResult, InputSnapshot, JsonRecord, JsonValue,
   ReadImportArchiveRequest, ReadImportArchiveResult, ReadImportArtifactEvidenceRequest, ReadImportArtifactEvidenceResult, RunBudget, RunState, SourceSnapshot, StageImportRequest, StageImportResult, Structure,
   WriteImportChunkRequest, WriteImportChunkResult } from '../../../packages/contracts/generated/dtos.js';
@@ -263,6 +264,8 @@ export class WorkbenchSession {
       readLiuDetectorResponse: request => this.readLiuDetectorResponse(request),
       runChainE: request => this.runChainE(request),
       inspectChainEProject: request => this.inspectChainEProject(request),
+      runChainD: request => this.runChainD(request),
+      inspectChainDProject: request => this.inspectChainDProject(request),
       exportResearchPackage: () => this.#stageResearchPackageExport(),
       stageImport: request => this.stageImport(request),
       writeImportChunk: request => this.writeImportChunk(request),
@@ -346,7 +349,7 @@ export class WorkbenchSession {
       && isRenderedProjectCurrent(request.projectId, request.expectedRevision, active.state.project.id, active.state.project.revision);
     return this.#track(completeCurrentProjectRead(current, () => active.readLiuDetectorResponse(request), () => {}));
   }
-  #chainEOperation(work: () => Promise<unknown>): Promise<JsonRecord> {
+  #declaredChainOperation(work: () => Promise<unknown>): Promise<JsonRecord> {
     const active = this.#r1;
     if (this.#disposed || !active) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
     return this.#track(completeCurrentProjectRead(() => !this.#disposed && this.#r1 === active, async () => {
@@ -355,10 +358,16 @@ export class WorkbenchSession {
     }, () => {}));
   }
   runChainE(request: import('../../../packages/contracts/generated/dtos.js').ChainEFixtureRequest): Promise<JsonRecord> {
-    return this.#chainEOperation(() => runDeclaredChainE(request));
+    return this.#declaredChainOperation(() => runDeclaredChainE(request));
   }
   inspectChainEProject(request: import('../../../packages/contracts/generated/dtos.js').ChainEProjectInspectRequest): Promise<JsonRecord> {
-    return this.#chainEOperation(() => inspectDeclaredChainEProject(request));
+    return this.#declaredChainOperation(() => inspectDeclaredChainEProject(request));
+  }
+  runChainD(request: import('../../../packages/contracts/generated/dtos.js').ChainDFixtureRequest): Promise<JsonRecord> {
+    return this.#declaredChainOperation(() => runDeclaredChainD(request));
+  }
+  inspectChainDProject(request: import('../../../packages/contracts/generated/dtos.js').ChainDProjectInspectRequest): Promise<JsonRecord> {
+    return this.#declaredChainOperation(() => inspectDeclaredChainDProject(request));
   }
   compareNistSeebeckReference(request: import('../../../packages/contracts/generated/dtos.js').NistSeebeckComparisonReadRequest): Promise<JsonRecord> {
     const active = this.#r1;

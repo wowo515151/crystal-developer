@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ChainDFixtureRequest",
+  "title": "ChainDFixtureRequest",
+  "type": "object",
+  "properties": {
+    "fixture": { "type": "string", "enum": ["line", "coincident"] },
+    "siteIds": { "type": "array", "items": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$" }, "minItems": 2, "maxItems": 64, "uniqueItems": true },
+    "cutoffAngstrom": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 },
+    "modeCount": { "type": "integer", "minimum": 1, "maximum": 63 }
+  },
+  "required": ["fixture", "siteIds", "cutoffAngstrom", "modeCount"],
+  "additionalProperties": false,
+  "description": "Run a declared synthetic Chain D network with explicit ordered sites, cutoff and mode count."
+}

@@ -1,0 +1,10 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ChainDProjectInspectRequest",
+  "title": "ChainDProjectInspectRequest",
+  "type": "object",
+  "properties": { "project": { "type": "string", "minLength": 1, "maxLength": 131072 } },
+  "required": ["project"],
+  "additionalProperties": false,
+  "description": "Inspect bounded portable Chain D evidence without executing it."
+}

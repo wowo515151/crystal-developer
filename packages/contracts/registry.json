@@ -4,6 +4,54 @@
   "status": "development",
   "methods": [
     {
+      "name": "studies.runChainD",
+      "surface": "sdk", "parameterStyle": "tuple",
+      "requestSchema": "urn:crystal:v1:ChainDFixtureArguments",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "studies.runChainD",
+      "documentation": "Run a host-declared synthetic relative-network fixture and export native project evidence.",
+      "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
+      "resourceClass": "native", "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "UNSUPPORTED", "CANCELLED"],
+      "units": {}
+    },
+    {
+      "name": "runChainD",
+      "surface": "host", "parameterStyle": "object",
+      "requestSchema": "urn:crystal:v1:ChainDFixtureRequest",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "host.runChainD",
+      "documentation": "Run a host-declared synthetic relative-network fixture and export native project evidence.",
+      "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
+      "resourceClass": "native", "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "UNSUPPORTED", "CANCELLED"],
+      "units": {}
+    },
+    {
+      "name": "studies.inspectChainDProject",
+      "surface": "sdk", "parameterStyle": "tuple",
+      "requestSchema": "urn:crystal:v1:ChainDProjectInspectArguments",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "studies.inspectChainDProject",
+      "documentation": "Inspect bounded Chain D project evidence without executing or authorizing imported records.",
+      "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
+      "resourceClass": "data", "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "CANCELLED"],
+      "units": {}
+    },
+    {
+      "name": "inspectChainDProject",
+      "surface": "host", "parameterStyle": "object",
+      "requestSchema": "urn:crystal:v1:ChainDProjectInspectRequest",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "host.inspectChainDProject",
+      "documentation": "Inspect bounded Chain D project evidence without executing or authorizing imported records.",
+      "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
+      "resourceClass": "data", "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "CANCELLED"],
+      "units": {}
+    },
+    {
       "name": "studies.runChainE",
       "surface": "sdk", "parameterStyle": "tuple",
       "requestSchema": "urn:crystal:v1:ChainEFixtureArguments",
