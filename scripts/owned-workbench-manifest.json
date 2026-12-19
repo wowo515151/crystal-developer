@@ -2,13 +2,33 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "5c26f124c730cea82ab60b7abafbef3ccd4dec6ce8f8d2245d97553d0c37854d"
+    "sha256": "962593a0ac8cddc2c7d0b1ff1db9453c8d9628ccb3a323995b912b3d755f2e03"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "23700e52b80d9fad3d7e3a3965be0ca9d142787022e5f49719679e7c1f0894a0"
+    "sha256": "0fc62c68166ca74e7b94b75682105544944bc586668fa52165e2dc02854b4047"
   },
   "modules": [
+    {
+      "path": "apps/web/chain-f/view.mjs",
+      "sha256": "4439fcb004c92d8c39e7b467da0f485481879e358ae53f14b156ac1f74f869aa"
+    },
+    {
+      "path": "packages/chains/src/chain-f-controller.ts",
+      "sha256": "76ae7a458e5dada40bd91289ce05f2292c5403779af8c7811288a17a9d11aa65"
+    },
+    {
+      "path": "packages/chains/src/chain-f-service.ts",
+      "sha256": "87778f72cc61a14c0499964730f11bee5f345d0fb8058788c0966679a6ada699"
+    },
+    {
+      "path": "packages/chains/src/chain-f.ts",
+      "sha256": "2b46102e2b318360eaac30db2e3766f9e87c92ab7866faddb44ad7e6f22d7c68"
+    },
+    {
+      "path": "packages/data/published-packs.json",
+      "sha256": "8ee3baa7c040df5a0172d1334f080372a64ca7e5f92751f2c0325726dcda7fbe"
+    },
     {
       "path": "apps/web/chain-d/view.mjs",
       "sha256": "651bcfc6f70e3b4f37982318a95146011198036fe37980e6bd9e3d7c70ed7808"
@@ -364,6 +384,34 @@
   ],
   "assets": [
     {
+      "path": "apps/web/public/data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/manifest.json",
+      "sha256": "64dc0a10df82b2471a6eb12a56d08e7b1e8dca402094294ae7ed312d5dc1d1ec"
+    },
+    {
+      "path": "apps/web/public/data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/compositions/compositions_000_f4a74373245bd203.json",
+      "sha256": "f4a74373245bd2036ae71c3949f7938a2a0286c7d7706b157796c98eb05e1e6d"
+    },
+    {
+      "path": "apps/web/public/data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/phases/phases_000_861b9e520594ce7e.json",
+      "sha256": "861b9e520594ce7e7583111b5cda0ace7f5d1c34cea96d2c7aaa737019f0cd0b"
+    },
+    {
+      "path": "apps/web/public/data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/recipes/recipes_000_d0f97ed00bcc432b.json",
+      "sha256": "d0f97ed00bcc432b6ad5ad4650230c6476b079e118747eea456b153f952f62dd"
+    },
+    {
+      "path": "apps/web/public/data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/index/index_000_9d71c3fb6917668b.json",
+      "sha256": "9d71c3fb6917668bef6b73d037cd86734cf92fecf866b98ab27fc14292bcbbe6"
+    },
+    {
+      "path": "apps/web/public/data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/specimens/specimens_000_d1c9dcd210b0c627.json",
+      "sha256": "d1c9dcd210b0c62708fd91125f994092a127b3384387e99d1dbd033ef25589ff"
+    },
+    {
+      "path": "apps/web/public/data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/properties/properties_000_a9a742ea46cdcf55.json",
+      "sha256": "a9a742ea46cdcf552a8c24b1f7f752bb5eb028578a08d05f18f85a0d64b1e951"
+    },
+    {
       "path": "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/manifest.json",
       "sha256": "1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3"
     },
@@ -430,7 +478,7 @@
   ],
   "style": {
     "path": "apps/web/owned-workbench/workbench.css",
-    "sha256": "cee825d300c03498e398c571fbf4abd4dee43c6bb3626232dbbb0ce0515edcc2"
+    "sha256": "6146e0f31f0cd8069aaae716bd28ed402626b35c28b7351aa24b42bc45b4c234"
   },
   "notices": [
     {

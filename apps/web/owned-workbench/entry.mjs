@@ -22,6 +22,9 @@ import { searchPubChemMolecules, loadPubChemMolecule, loadPubChemDepiction } fro
 import { inspectSchinkeKnot } from './schinke-query.mjs';
 import { mountChainE } from '../chain-e/view.mjs';
 import { mountChainD } from '../chain-d/view.mjs';
+import { mountChainF } from '../chain-f/view.mjs';
+import { createDeclaredChainFClient } from '../../../packages/chains/src/chain-f-service.ts';
+import published from '../../../packages/data/published-packs.json' with { type: 'json' };
 import { mountChainA } from '../chain-a/view.mjs';
 import { prepareWorkbenchChainACapture } from '../chain-a/workbench-capture.mjs';
 import { searchCodCrystals, inspectCodCrystal } from './cod-crystal-lookup.mjs';
@@ -154,16 +157,27 @@ const packVersion = 'v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f3965
 const pack = { id: 'crystal:real:curated-v1', version: packVersion,
   manifestSHA256: '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3' };
 const siteRoot = new URL('../../../', import.meta.url);
-const baseURL = new URL('data-packs/packs/real_' + packVersion + '/', siteRoot).href;
-const allowedAssets = new Map(packAssets.map(asset => [new URL(asset.path, siteRoot).href, asset.sha256]));
-const pointers = { 'jarvis-curated@1': { ...pack, baseURL, manifestPath: 'manifest.json' } };
+const logicalRoot = new URL('/crystal-developer/', location.origin);
+const synthetic = published.packs.find(item => item.id === 'crystal:synthetic:curated-v1' && item.content === 'synthetic');
+requireValue(synthetic && synthetic.version === 'v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b' &&
+  synthetic.manifestSHA256 === '64dc0a10df82b2471a6eb12a56d08e7b1e8dca402094294ae7ed312d5dc1d1ec' &&
+  synthetic.basePath === 'packs/synthetic_' + synthetic.version + '/' && synthetic.manifestPath === 'manifest.json', 'Synthetic publication unavailable');
+const baseURL = new URL('data-packs/packs/real_' + packVersion + '/', logicalRoot).href;
+const syntheticURL = new URL('data-packs/' + synthetic.basePath, logicalRoot).href;
+// Registry identities use the fixed logical prefix. Transport reads only the corresponding pinned local asset.
+const allowedAssets = new Map(packAssets.map(asset => [new URL(asset.path, logicalRoot).href,
+  { url: new URL(asset.path, siteRoot).href, sha256: asset.sha256 }]));
+const pointers = { 'jarvis-curated@1': { ...pack, baseURL, manifestPath: 'manifest.json' },
+  'tutorial-solid-state@1': { id: synthetic.id, version: synthetic.version, manifestSHA256: synthetic.manifestSHA256,
+    baseURL: syntheticURL, manifestPath: synthetic.manifestPath } };
 const registry = new CatalogueRegistry(location.origin, pointers, {
   async fetch(url, maxBytes, signal) {
     // Registry resolves and verifies the pinned manifest and each shard hash.
-    const expected = allowedAssets.get(url);
-    requireValue(expected && url.startsWith(baseURL) && new URL(url).origin === location.origin, 'Unapproved source URL');
-    const response = await fetch(url, { credentials: 'omit', redirect: 'error', signal });
-    requireValue(response.ok && response.url === url && response.body, 'Source resource unavailable');
+    const asset = allowedAssets.get(url);
+    requireValue(asset && (url.startsWith(baseURL) || url.startsWith(syntheticURL)) &&
+      new URL(url).origin === location.origin && new URL(asset.url).origin === location.origin && asset.url.startsWith(siteRoot.href), 'Unapproved source URL');
+    const response = await fetch(asset.url, { credentials: 'omit', redirect: 'error', signal });
+    requireValue(response.ok && response.url === asset.url && response.body, 'Source resource unavailable');
     const reader = response.body.getReader(), chunks = [];
     let size = 0;
     try {
@@ -178,7 +192,7 @@ const registry = new CatalogueRegistry(location.origin, pointers, {
     const bytes = new Uint8Array(size);
     let offset = 0;
     for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
-    requireValue(await hashBytes(bytes) === expected, 'Retained source bytes changed');
+    requireValue(await hashBytes(bytes) === asset.sha256, 'Retained source bytes changed');
     return { status: response.status, url, bytes };
   },
   sha256: hashBytes, hashText, now: () => performance.now(),
@@ -186,6 +200,8 @@ const registry = new CatalogueRegistry(location.origin, pointers, {
   createArithmetic: () => new RationalArithmetic(), createMoney: () => new FinancialArithmetic(),
   referenceAudit: { createEconomics: () => new EconomicsEngine(ownedCatalogueContracts) },
 }, ownedCatalogueContracts, { allowLoopbackTestOrigin: location.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) });
+export const chainFClient = createDeclaredChainFClient(registry);
+mountChainF(byId('chain-f-panel'), chainFClient, { prefix: 'workbench-chain-f-' });
 // The native registry accepts HTTPS or an explicitly permitted loopback origin.
 // This local workbench is served from loopback. No public deployment is configured here.
 let cataloguePromise;

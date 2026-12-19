@@ -2,6 +2,7 @@ import { inspectJson } from '../../contracts/src/json.ts';
 import { catalogueSnapshot, type CatalogueRegistry } from '../../data/src/catalogue.ts';
 import published from '../../data/published-packs.json' with { type: 'json' };
 import { ChainFService, chainFDefinition, chainFUnknowns, reopenChainFProject } from './chain-f.ts';
+import type { ChainFClient } from './chain-f-controller.ts';
 
 const studyIds = ['synthetic:reference:pellet-a', 'synthetic:reference:pellet-b'] as const;
 type Unknown = typeof chainFUnknowns[number];
@@ -11,14 +12,7 @@ function check(value: unknown): asserts value {
 function active(signal?: AbortSignal) {
   if (signal?.aborted) throw Object.assign(new Error('Chain F request cancelled.'), { code: 'CANCELLED' });
 }
-/** Select only host-owned, verified synthetic studies. The registry is supplied by the host. */
-export async function runDeclaredChainF(request: { studyId: string; unknowns: Unknown[] }, catalogues: CatalogueRegistry, signal?: AbortSignal) {
-  inspectJson(request, { maxBytes: 1024, maxDepth: 4, maxNodes: 16 });
-  check(request && Object.keys(request).length === 2 && Object.hasOwn(request, 'studyId') && Object.hasOwn(request, 'unknowns') &&
-    studyIds.some(id => id === request.studyId) && Array.isArray(request.unknowns) &&
-    request.unknowns.length <= chainFUnknowns.length && new Set(request.unknowns).size === request.unknowns.length &&
-    request.unknowns.every(key => chainFUnknowns.includes(key)));
-  const studyId = request.studyId, unknowns = [...request.unknowns];
+async function openDeclaredChainF(catalogues: CatalogueRegistry, signal?: AbortSignal) {
   active(signal);
   const catalogue = await catalogues.open('tutorial-solid-state@1', { signal });
   active(signal);
@@ -27,7 +21,24 @@ export async function runDeclaredChainF(request: { studyId: string; unknowns: Un
   check(pin && snapshot.manifest.id === pin.id && snapshot.manifest.version === pin.version &&
     snapshot.coverage.manifestSHA256 === pin.manifestSHA256 && snapshot.coverage.content === 'synthetic' &&
     snapshot.coverage.state === 'complete-needed-kinds');
-  const service = new ChainFService(catalogue);
+  return new ChainFService(catalogue);
+}
+/** Describe the fixed host-owned synthetic studies without running a chain. */
+export async function declaredChainFChoices(catalogues: CatalogueRegistry, signal?: AbortSignal) {
+  const service = await openDeclaredChainF(catalogues, signal);
+  const choices = await Promise.all(studyIds.map(async id => ({ source: await service.describe(id), unknowns: [...chainFUnknowns] })));
+  active(signal);
+  return choices;
+}
+/** Select only host-owned, verified synthetic studies. The registry is supplied by the host. */
+export async function runDeclaredChainF(request: { studyId: string; unknowns: Unknown[] }, catalogues: CatalogueRegistry, signal?: AbortSignal) {
+  inspectJson(request, { maxBytes: 1024, maxDepth: 4, maxNodes: 16 });
+  check(request && Object.keys(request).length === 2 && Object.hasOwn(request, 'studyId') && Object.hasOwn(request, 'unknowns') &&
+    studyIds.some(id => id === request.studyId) && Array.isArray(request.unknowns) &&
+    request.unknowns.length <= chainFUnknowns.length && new Set(request.unknowns).size === request.unknowns.length &&
+    request.unknowns.every(key => chainFUnknowns.includes(key)));
+  const studyId = request.studyId, unknowns = [...request.unknowns];
+  const service = await openDeclaredChainF(catalogues, signal);
   const source = await service.describe(studyId);
   active(signal);
   const bound = await service.bind(source, unknowns);
@@ -48,4 +59,12 @@ export async function inspectDeclaredChainFProject(request: { project: string },
   const reopened = await reopenChainFProject(project);
   active(signal);
   return { ...reopened, project };
+}
+/** Adapt the existing native service to the shared view controller. */
+export function createDeclaredChainFClient(catalogues: CatalogueRegistry): ChainFClient {
+  return {
+    choices: signal => declaredChainFChoices(catalogues, signal),
+    run: (studyId, unknowns, signal) => runDeclaredChainF({ studyId, unknowns: unknowns as Unknown[] }, catalogues, signal),
+    inspect: (project, signal) => inspectDeclaredChainFProject({ project }, signal)
+  };
 }

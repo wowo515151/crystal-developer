@@ -15,7 +15,7 @@ import { createStaticModuleHandler, sendLocalText } from './local-static-host.mj
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const read = file => readFile(new URL('../' + file, import.meta.url));
 const indexHtml = 'apps/web/chain-f/index.html';
-export const chainFStaticFiles = Object.freeze([indexHtml, 'apps/web/chain-f/entry.mjs', 'apps/web/chain-e/style.css',
+export const chainFStaticFiles = Object.freeze([indexHtml, 'apps/web/chain-f/entry.mjs', 'apps/web/chain-f/view.mjs', 'apps/web/chain-e/style.css',
   'packages/chains/src/chain-f-controller.ts']);
 const studyIds = ['synthetic:reference:pellet-a', 'synthetic:reference:pellet-b'];
 const syntheticPin = Object.freeze({
