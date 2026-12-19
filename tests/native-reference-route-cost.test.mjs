@@ -225,6 +225,84 @@ test('literal section 07 uses native route-owned costs and writes the synthetic 
     method: 'cost.evaluate', arguments: [{ routes, scenario, missingInputs: 'separate' }], capabilityToken: otherToken });
   assert.equal(crossRun.ok, false);
   otherBroker.close(); await other.finish('cancelled');
+  // Issue one route through the public planner. Recovery is bound to the
+  // operation identity in that exact tutorial study, not a fabricated handle.
+  const catalog = await sdk.catalog.open('tutorial-solid-state@1');
+  const baseline = await sdk.inputs.costScenario('baseline');
+  const firstIssuedRoute = (await sdk.results.page(guestJson(JSON.stringify(routes)), guestJson('{"offset":0,"limit":1}'))).rows[0];
+  const allMatches = await sdk.materials.search(guestJson(JSON.stringify({ catalog,
+    properties: [{ id: 'zt', at: { temperatureK: 500 }, minimum: 0.5 }],
+    evidencePolicy: 'tutorial-records', unknown: 'separate', limit: 100 })));
+  const matchingMaterial = (await sdk.results.page(allMatches.matches, guestJson('{"offset":0,"limit":10}')))
+    .rows.find(row => row.specimenId === firstIssuedRoute.specimenId);
+  assert.equal(matchingMaterial.properties.zt.status, 'known');
+  const exactZt = matchingMaterial.properties.zt.value;
+  const found = await sdk.materials.search(guestJson(JSON.stringify({ catalog,
+    properties: [{ id: 'zt', at: { temperatureK: 500 }, minimum: exactZt, maximum: exactZt }],
+    phaseIds: [firstIssuedRoute.phaseId], evidencePolicy: 'tutorial-records', unknown: 'separate', limit: 100 })));
+  const planned = await sdk.synthesis.plan(guestJson(JSON.stringify({ catalog, targets: found.matches,
+    scenario: baseline, product: { form: 'dense-polycrystalline-pellet', acceptedMassKg: 1 },
+    limits: { maxSteps: 4, maxStates: 10000, maxRoutesPerTarget: 1 } })));
+  const page = async ref => await sdk.results.page(ref, guestJson('{"offset":0,"limit":10}'));
+  const routeRows = (await page(planned.routes)).rows;
+  assert.equal(routeRows.length, 1);
+  const route = routeRows[0], study = studies.find(s => s.specimenId === route.specimenId); assert.ok(study);
+  const operation = study.costFlow.operations[0], step = operation.recipe.steps[0];
+  const original = await sdk.cost.evaluate(guestJson(JSON.stringify({ routes: planned.routes, scenario: baseline, missingInputs: 'separate' })));
+  const originalRows = (await page(original)).rows;
+  const originalBytes = JSON.stringify(originalRows);
+  const readDescriptor = async (id, evaluationId) => {
+    const view = await sdk.view.costs(guestJson(JSON.stringify({ id, evaluationId })));
+    return store.read(await store.select(view.descriptorArtifactId), { offset: 0, limit: 1 }).rows[0].value;
+  };
+  const originalView = await readDescriptor('view:recovery-baseline', originalRows[0].id);
+  const originalViewArtifact = native.views().find(v => v.id === 'view:recovery-baseline').artifactId;
+  const originalViewBytes = JSON.stringify(originalView);
+  const recoveryRequest = { routes: planned.routes, scenario: baseline, mode: 'one-factor', missingInputs: 'separate',
+    variants: [{ id: 'variant:public-half-recovery', kind: 'recovery', operationId: operation.id,
+      value: String(number(step.fractions.recovery.value) / 2) }] };
+  const changed = await sdk.cost.sensitivity(guestJson(JSON.stringify(recoveryRequest)));
+  const changedRows = (await page(changed.rows)).rows;
+  assert.equal(changedRows.length, 1);
+  const changedRow = changedRows[0];
+  assert.equal(changedRow.routeId, route.id); assert.equal(changedRow.scenarioId, recoveryRequest.variants[0].id);
+  assert.deepEqual(Array.from(changed.scenarioIds), [recoveryRequest.variants[0].id]);
+  const changedView = await readDescriptor('view:recovery-changed', changedRow.id);
+  const beforeOp = originalView.physicalFlow.operations[0], afterOp = changedView.physicalFlow.operations[0];
+  assert.equal(afterOp.id, beforeOp.id); assert.equal(afterOp.id, operation.id);
+  assert.equal(afterOp.steps[0].fractions.recovery.value, recoveryRequest.variants[0].value);
+  assert.notEqual(changedRow.cost.proof.projectedFlowHash, originalRows[0].cost.proof.projectedFlowHash);
+  assert.ok(Math.abs(number(afterOp.extent.value) - 2 * number(beforeOp.extent.value)) <= 1e-12);
+  assert.equal(afterOp.feeds.length, beforeOp.feeds.length);
+  for (let i = 0; i < beforeOp.feeds.length; i++) {
+    assert.equal(afterOp.feeds[i].lotId, beforeOp.feeds[i].lotId);
+    assert.ok(Math.abs(number(afterOp.feeds[i].amount.value) - 2 * number(beforeOp.feeds[i].amount.value)) <= 1e-12);
+  }
+  assert.equal(changedRow.flowChecks.balance.status, 'pass');
+  assert.ok(Math.abs(number(changedRow.cost.acceptedMassKg.value) - 1) <= 1e-12);
+  const stock = study.costScenario.stockPrices[0];
+  const rate = study.costScenario.categories.find(c => c.category === 'equipment').rates.find(r => r.operationId === operation.id);
+  const operating = study.costScenario.operatingModels.find(model => model.operationId === operation.id);
+  const expectedCost = 2 * number(operation.feeds[0].amount.value) * number(stock.replacement.value)
+    + number(step.elapsedSeconds.value) * (operating.elapsed === 'fixed-per-batch' ? 1 : 2) * number(rate.quote.value);
+  assert.equal(changedRow.cost.perKgAccepted.status, 'known');
+  assert.ok(Math.abs(number(changedRow.cost.perKgAccepted.value) - expectedCost) <= 1e-12);
+  assert.equal(JSON.stringify((await page(original)).rows), originalBytes);
+  assert.equal(JSON.stringify(store.read(await store.select(originalViewArtifact), { offset: 0, limit: 1 }).rows[0].value), originalViewBytes);
+  const badOperation = await bridge.start('cost.sensitivity', [JSON.parse(JSON.stringify({ ...recoveryRequest,
+    variants: [{ ...recoveryRequest.variants[0], operationId: 'operation:absent' }] }))]).promise;
+  assert.equal(badOperation.ok, false); assert.equal(badOperation.error.code, 'VALIDATION_FAILED');
+  const incompleteRecovery = await sdk.cost.sensitivity(guestJson(JSON.stringify({ ...recoveryRequest, scenario: missingScenario })));
+  const incompleteRow = (await page(incompleteRecovery.rows)).rows[0];
+  assert.equal(incompleteRow.routeId, route.id); assert.equal(incompleteRow.scenarioId, changedRow.scenarioId);
+  assert.equal(incompleteRow.cost.perKgAccepted.status, 'unknown');
+  assert.ok(incompleteRow.cost.missing.some(reason => reason.startsWith('energy:')));
+  sensitivityEvidence.push({ kind: 'public-recovery', routeId: route.id, scenarioId: changedRow.scenarioId,
+    originalExtent: beforeOp.extent, changedExtent: afterOp.extent, originalFeeds: beforeOp.feeds, changedFeeds: afterOp.feeds,
+    acceptedMassKg: changedRow.cost.acceptedMassKg, expectedCost, perKgAccepted: changedRow.cost.perKgAccepted,
+    proof: changedRow.cost.proof, priorArtifactsUnchanged: true, missingOperationError: badOperation.error.code,
+    incompleteCost: incompleteRow.cost.perKgAccepted, missing: incompleteRow.cost.missing });
+  if (process.env.CRYSTAL_NATIVE_SENSITIVITY_EVIDENCE === '1') console.log('NATIVE_PUBLIC_RECOVERY_EVIDENCE ' + JSON.stringify(sensitivityEvidence.at(-1)));
   const artifacts = await native.finish('succeeded');
   const readArtifact = async name => {
     const artifact = artifacts.find(a => a.name === name); assert.ok(artifact, name);
