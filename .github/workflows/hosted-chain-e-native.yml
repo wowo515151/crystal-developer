@@ -79,7 +79,10 @@ jobs:
               '.version == 1 and (.files | length == $sources) and (.assets | length == $assets)' "$profile" >/dev/null
             paths=('/scripts/verify-hosted-chain-e.mjs' "/$profile")
             while IFS= read -r file; do
-              [[ "$file" =~ ^(apps/web|packages|dataviewer|scripts|tests|recipe-pipeline)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]]
+              case "$file" in
+                literature-pipeline/adopted-pin.json|literature-pipeline/facts.json|literature-pipeline/sources.json|reference-pipeline/adopted-pins.json|reference-pipeline/facts.json|reference-pipeline/planning-assumptions.json) ;;
+                *) [[ "$file" =~ ^(apps/web|packages|dataviewer|scripts|tests|recipe-pipeline)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
+              esac
               paths+=("/$file")
             done < <(jq -r '.files[].path, .assets[].path' "$profile")
             git sparse-checkout set --no-cone "${paths[@]}"
