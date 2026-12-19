@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ChainARequest",
+  "title": "ChainARequest",
+  "type": "object",
+  "properties": {
+    "capture": {
+      "$ref": "urn:crystal:v1:ChainACohort"
+    },
+    "selectedCID": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,9}$"
+    }
+  },
+  "required": [
+    "capture",
+    "selectedCID"
+  ],
+  "additionalProperties": false
+}

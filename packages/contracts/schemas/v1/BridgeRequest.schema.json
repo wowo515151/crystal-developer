@@ -23,6 +23,8 @@
         "studies.readConditionalCost",
         "studies.compareNistSeebeck",
         "studies.readLiuDetectorResponse",
+        "studies.runChainA",
+        "studies.inspectChainAProject",
         "studies.runChainF",
         "studies.inspectChainFProject",
         "studies.runChainD",

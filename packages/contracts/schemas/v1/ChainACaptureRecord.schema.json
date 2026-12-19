@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ChainACaptureRecord",
+  "title": "ChainACaptureRecord",
+  "type": "object",
+  "properties": {
+    "cid": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,9}$"
+    },
+    "sourceUrl": {
+      "type": "string",
+      "maxLength": 256
+    },
+    "retrievalUrl": {
+      "type": "string",
+      "maxLength": 512
+    },
+    "retrievedAt": {
+      "type": "string",
+      "maxLength": 80
+    },
+    "rights": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "representation": {
+      "const": "PubChem SDF text returned by maintained client"
+    },
+    "dimension": {
+      "type": "integer",
+      "enum": [
+        2,
+        3
+      ]
+    },
+    "identityCheck": {
+      "type": "string",
+      "enum": [
+        "Embedded CID matches the requested CID.",
+        "Requested CID endpoint only; embedded CID unavailable."
+      ]
+    },
+    "sdf": {
+      "type": "string",
+      "maxLength": 65536
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "required": [
+    "cid",
+    "sourceUrl",
+    "retrievalUrl",
+    "retrievedAt",
+    "rights",
+    "representation",
+    "dimension",
+    "identityCheck",
+    "sdf",
+    "sha256"
+  ],
+  "additionalProperties": false
+}

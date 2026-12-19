@@ -24,6 +24,7 @@ on:
           - DSDK
           - FSDK
           - ESDK
+          - ASDK
           - H4C
         default: E
 permissions: {}
@@ -54,7 +55,7 @@ jobs:
           set -euo pipefail
           [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
           [[ "$PROBE_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
-          [[ "$COHORT" == E || "$COHORT" == D || "$COHORT" == HUB || "$COHORT" == F || "$COHORT" == FUI || "$COHORT" == ASEL || "$COHORT" == DSDK || "$COHORT" == H4C || "$COHORT" == FSDK || "$COHORT" == ESDK ]]
+          [[ "$COHORT" == E || "$COHORT" == D || "$COHORT" == HUB || "$COHORT" == F || "$COHORT" == FUI || "$COHORT" == ASEL || "$COHORT" == DSDK || "$COHORT" == H4C || "$COHORT" == FSDK || "$COHORT" == ESDK || "$COHORT" == ASDK ]]
           export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
           export GIT_CONFIG_COUNT=1
           export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
@@ -69,8 +70,12 @@ jobs:
           git symbolic-ref HEAD refs/heads/qualification
           git update-ref refs/heads/qualification FETCH_HEAD
           git sparse-checkout init --no-cone
-          if [[ "$COHORT" == HUB || "$COHORT" == F || "$COHORT" == FUI || "$COHORT" == ASEL || "$COHORT" == DSDK || "$COHORT" == H4C || "$COHORT" == FSDK || "$COHORT" == ESDK ]]; then
-            if [[ "$COHORT" == ESDK ]]; then
+          if [[ "$COHORT" == HUB || "$COHORT" == F || "$COHORT" == FUI || "$COHORT" == ASEL || "$COHORT" == DSDK || "$COHORT" == H4C || "$COHORT" == FSDK || "$COHORT" == ESDK || "$COHORT" == ASDK ]]; then
+            if [[ "$COHORT" == ASDK ]]; then
+              profile='solver-pipeline/hosted-chain-a-sdk/profile.json'
+              source_count=294
+              asset_count=1
+            elif [[ "$COHORT" == ESDK ]]; then
               profile='solver-pipeline/hosted-chain-e-sdk/profile.json'
               source_count=278
               asset_count=1

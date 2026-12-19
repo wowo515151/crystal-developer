@@ -10,6 +10,8 @@ import { spawnSync } from 'node:child_process';
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const cohort = process.env.COHORT ?? 'E';
 const profiles = {
+  ASDK: { path: 'solver-pipeline/hosted-chain-a-sdk/profile.json', scope: 'first-party-chain-a-native-sdk-agent',
+    test: 'tests/native-chain-a-sdk-agent.test.mjs', files: 294, assets: 1, expectedTests: 1 },
   ESDK: { path: 'solver-pipeline/hosted-chain-e-sdk/profile.json', scope: 'first-party-chain-e-native-sdk-agent',
     test: 'tests/native-chain-e-sdk-agent.test.mjs', files: 278, assets: 1, expectedTests: 1 },
   H4C: { path: 'solver-pipeline/hosted-chain-h4-campaign/profile.json', scope: 'first-party-chain-h4-campaign',
@@ -55,13 +57,13 @@ for (const file of [...profile.files, ...(selected.assets === undefined ? [] : p
   paths.add(file.path);
 }
 if (!profile.files.some(file => file.path === profile.test)) throw new Error('Test absent from inventory');
-const receiptDir = ['DSDK','FSDK','ESDK'].includes(cohort) ? mkdtempSync(join(tmpdir(), 'crystal-hosted-dsdk-')) : null;
+const receiptDir = ['DSDK','FSDK','ESDK','ASDK'].includes(cohort) ? mkdtempSync(join(tmpdir(), 'crystal-hosted-dsdk-')) : null;
 const receiptPath = receiptDir ? join(receiptDir, 'evidence.json') : null;
 const result = spawnSync(process.execPath, ['--experimental-strip-types', '--test', '--test-concurrency=1', '--test-reporter=tap',
   ...(selected.tests ?? [profile.test])], {
   encoding: 'utf8', timeout: 60000, maxBuffer: 1024 * 1024,
   // Do not inherit optional artifact destinations or runtime injection options.
-  env: { PATH: process.env.PATH ?? '', ...(receiptPath ? { [cohort === 'ESDK' ? 'CRYSTAL_NATIVE_CHAIN_E_SDK_EVIDENCE_PATH' : cohort === 'FSDK' ? 'CRYSTAL_NATIVE_CHAIN_F_SDK_EVIDENCE_PATH' : 'CRYSTAL_NATIVE_CHAIN_D_SDK_EVIDENCE_PATH']: receiptPath } : {}) }
+  env: { PATH: process.env.PATH ?? '', ...(receiptPath ? { [cohort === 'ASDK' ? 'CRYSTAL_NATIVE_CHAIN_A_SDK_EVIDENCE_PATH' : cohort === 'ESDK' ? 'CRYSTAL_NATIVE_CHAIN_E_SDK_EVIDENCE_PATH' : cohort === 'FSDK' ? 'CRYSTAL_NATIVE_CHAIN_F_SDK_EVIDENCE_PATH' : 'CRYSTAL_NATIVE_CHAIN_D_SDK_EVIDENCE_PATH']: receiptPath } : {}) }
 });
 const stdout = result.stdout ?? '';
 const count = key => {
@@ -87,29 +89,38 @@ const sdkFailureDiagnostics = () => {
     return [];
   }).slice(0, 16);
 };
-let sdkEvidence, sdkEvidenceFailure, sdkEvidenceValid = !['DSDK','FSDK','ESDK'].includes(cohort);
-if (['DSDK','FSDK','ESDK'].includes(cohort) && result.status === 0) {
+let sdkEvidence, sdkEvidenceFailure, sdkEvidenceValid = !['DSDK','FSDK','ESDK','ASDK'].includes(cohort);
+if (['DSDK','FSDK','ESDK','ASDK'].includes(cohort) && result.status === 0) {
   try {
     const evidence = JSON.parse(readFileSync(receiptPath, 'utf8'));
     // F loads the published catalogue index as a JSON module. Its pin is in
     // the separately verified asset inventory alongside the fixed pack shards.
-    const pins = new Map([...profile.files, ...(['FSDK','ESDK'].includes(cohort) ? profile.assets : [])].map(file => [file.path, file.sha256]));
+    const pins = new Map([...profile.files, ...(['FSDK','ESDK','ASDK'].includes(cohort) ? profile.assets : [])].map(file => [file.path, file.sha256]));
     const entries = Object.entries(evidence.graph);
     if (entries.length < 68) throw Error('GRAPH_SIZE');
     if (entries.some(([file, hash]) => pins.get(file) !== hash)) throw Error('GRAPH_PINS');
-    if (!(cohort === 'ESDK' ? ['packages/chains/src/chain-e.ts','packages/chains/src/chain-e-service.ts',
+    if (!(cohort === 'ASDK' ? ['packages/chains/src/chain-a.ts','packages/chains/src/chain-a-study.ts','packages/chains/src/chain-a-service.ts','packages/chains/src/chain-a-controller.ts'] : cohort === 'ESDK' ? ['packages/chains/src/chain-e.ts','packages/chains/src/chain-e-service.ts',
       'packages/chains/src/chain-e-controller.ts','dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-core.mjs'] : cohort === 'FSDK' ? ['packages/chains/src/chain-f.ts','packages/chains/src/chain-f-service.ts',
       'packages/core/src/material-flow.ts','packages/economics/src/evaluate.ts'] :
       ['packages/chains/src/chain-d.ts','packages/chains/src/chain-d-service.ts',
       'dataviewer/solvers/adapters/first-party-gnm-core.mjs']).every(file => Object.hasOwn(evidence.graph, file))) throw Error('GRAPH_REQUIRED');
     if (evidence.generatedValidatorSHA256 !== profile.generated.validatorSHA256) throw Error('VALIDATOR_PIN');
     if (evidence.generatedSDKDeclarationSHA256 !== profile.generated.sdkDeclarationSHA256) throw Error('SDK_PIN');
+    if (cohort === 'ASDK') {
+      const c = evidence.counts;
+      if (evidence.sourceCaptureTrust !== 'caller-supplied-unverified' || evidence.scope !== 'finite-supplied-point-distances' ||
+        evidence.scientificallyQualified !== 0 || c?.requested !== 3 || c.captured !== 2 || c.completed !== 1 ||
+        c.rejected !== 1 || c.unavailable !== 1 || c.scientificallyQualified !== 0 ||
+        evidence.selection?.cid !== '11' ||
+        ![evidence.captureSHA256,evidence.studySHA256,evidence.projectSHA256,evidence.selection?.artifactSHA256].every(hash => /^[0-9a-f]{64}$/.test(hash)))
+        throw Error('Invalid case summary');
+    }
     if (cohort === 'FSDK' && evidence.testSubstitution !== 'Global randomUUID fixed for deterministic IDs; production UUID variability and uniqueness are not qualified.')
       throw Error('Invalid case summary');
     if (cohort === 'FSDK' && (!Array.isArray(evidence.cases) || evidence.cases.length !== 3)) throw Error('RESULT_COUNT');
     if (cohort === 'DSDK' && (!Array.isArray(evidence.results) || evidence.results.length !== 2)) throw Error('RESULT_COUNT');
     if (cohort === 'ESDK' && (!Array.isArray(evidence.results) || evidence.results.length !== 2)) throw Error('RESULT_COUNT');
-    const cases = (cohort === 'FSDK' ? evidence.cases : evidence.results).map(row => {
+    const cases = (cohort === 'ASDK' ? [] : cohort === 'FSDK' ? evidence.cases : evidence.results).map(row => {
       if (cohort === 'ESDK') {
         const fixture = ['cubic','orthorhombic'][evidence.results.indexOf(row)];
         const spacing = fixture === 'cubic' ? 4 : 6 / Math.sqrt(13);
@@ -144,7 +155,10 @@ if (['DSDK','FSDK','ESDK'].includes(cohort) && result.status === 0) {
     sdkEvidence = { loadedModules: entries.length,
       loadedGraphSHA256: sha256(JSON.stringify(entries.sort(([a],[b]) => a.localeCompare(b, 'en')))),
       validatorSHA256: evidence.generatedValidatorSHA256, sdkDeclarationSHA256: evidence.generatedSDKDeclarationSHA256,
-      ...(cohort === 'FSDK' ? { testSubstitution: evidence.testSubstitution } : {}), cases };
+      ...(cohort === 'FSDK' ? { testSubstitution: evidence.testSubstitution } : {}),
+      ...(cohort === 'ASDK' ? { captureSHA256: evidence.captureSHA256, selection: evidence.selection, counts: evidence.counts,
+        studySHA256: evidence.studySHA256, projectSHA256: evidence.projectSHA256, sourceCaptureTrust: evidence.sourceCaptureTrust,
+        scope: evidence.scope, scientificallyQualified: evidence.scientificallyQualified } : {}), cases };
     sdkEvidenceValid = true;
   } catch (error) {
     sdkEvidenceValid = false;
@@ -163,7 +177,7 @@ const report = {
   sourceFiles: profile.files.length, ...(selected.assets === undefined ? {} : { assetFiles: selected.assets }),
   counts, exitCode: result.status, signal: result.signal,
   timedOutOrSpawnFailed: Boolean(result.error),
-  ...(['DSDK','FSDK','ESDK'].includes(cohort) ? { sdkEvidenceValid, ...(sdkEvidenceFailure ? { sdkEvidenceFailure } : {}), ...(sdkEvidence ? { sdkEvidence } : {}),
+  ...(['DSDK','FSDK','ESDK','ASDK'].includes(cohort) ? { sdkEvidenceValid, ...(sdkEvidenceFailure ? { sdkEvidenceFailure } : {}), ...(sdkEvidence ? { sdkEvidence } : {}),
     ...(result.status !== 0 ? { failureDiagnostics: sdkFailureDiagnostics() } : {}) } : {}),
   qualification: cohort === 'ESDK' ? 'Declared synthetic Chain E SDK broker and host/agent parity only; no browser, compiler, isolation, physical or full SDK qualification' : cohort === 'FSDK' ? 'Declared synthetic Chain F SDK broker and host/agent parity only; no browser, compiler, isolation, market or full SDK qualification' : cohort === 'H4C' ? 'synthetic finite-point campaign and native controller, local-handle restart and fixed loopback routes only; no browser or release qualification' : cohort === 'DSDK' ? 'declared synthetic Chain D SDK broker and host/agent parity only; no browser, compiler, isolation or full SDK qualification' : cohort === 'E'
     ? 'synthetic mathematical native geometry only; no physical or browser qualification'

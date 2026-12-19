@@ -167,7 +167,7 @@ function argumentReferences(schema:string,args:unknown,contracts:BridgeContracts
   switch(schemaName(schema)){
     case 'SharedStudyReadArguments':case 'SharedStudyCostReadArguments':case 'NistSeebeckComparisonReadArguments':
     case 'LiuDetectorResponseReadArguments':case 'ChainEFixtureArguments':case 'ChainEProjectInspectArguments':
-    case 'ChainFArguments':case 'ChainFProjectInspectArguments':case 'ChainDFixtureArguments':case 'ChainDProjectInspectArguments':return[];
+    case 'ChainAArguments':case 'ChainAProjectInspectArguments':case 'ChainFArguments':case 'ChainFProjectInspectArguments':case 'ChainDFixtureArguments':case 'ChainDProjectInspectArguments':return[];
     case 'CatalogDescribeArguments':case 'ResultsPageArguments':return[tuple[0]];
     case 'MaterialsGetArguments':return tuple[0].catalog===undefined?[]:[tuple[0].catalog];
     case 'MaterialsSearchArguments':case 'PropertiesDeriveArguments':return[tuple[0].catalog];
