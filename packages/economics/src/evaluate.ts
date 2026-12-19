@@ -205,23 +205,34 @@ export class EconomicsEngine {
       const available = toPriced(availableMol, dummy, credit.unit); if (!available || cmp(d(credit.quantity), available) > 0) { excluded.push(credit.id + ':credit-exceeds-unallocated-material'); continue; }
       const value = quote(credit.quote, credit.id); if (value !== null) credits = money.add(credits, money.mul(credit.quantity, value));
     }
-    let accepted = '0'; const selectedTargets = scenario.acceptedTargetIds.map(id => { const target = flow.targets.find(target => target.id === id); if (!target?.acceptedMass) missing.push(id + ':accepted-mass-unknown'); else accepted = money.add(accepted, numeric(r(target.acceptedMass.value))); return target; });
+    const basisMissing: string[] = [];
+    let accepted = '0'; const selectedTargets = scenario.acceptedTargetIds.map(id => { const target = flow.targets.find(target => target.id === id); if (!target?.acceptedMass) basisMissing.push(id + ':accepted-mass-unknown'); else accepted = money.add(accepted, numeric(r(target.acceptedMass.value))); return target; });
     const selectedSpecs = source.targets.filter(target => scenario.acceptedTargetIds.includes(target.id));
-    if (new Set(selectedSpecs.map(target => canonicalEconomicJson({ target: target.spec.target, form: target.spec.form, grade: target.spec.grade }))).size > 1) missing.push('accepted-products-incompatible-basis');
-    if (money.compare(accepted, '0') <= 0) missing.push('positive-accepted-product-mass-required');
+    // Pool only identical declared product requirements. Target identity and
+    // requested quantity may differ; dimensions are keyed by their unique axis.
+    const productBasis = (spec: typeof selectedSpecs[number]['spec']) => {
+      const { id: _id, acceptedQuantity: _quantity, ...quality } = spec;
+      const [whole, fraction = ''] = quality.minimumPurity.split('.'), significant = fraction.replace(/0+$/, '');
+      return canonicalEconomicJson({ ...quality, minimumPurity: whole + (significant ? '.' + significant : ''),
+        dimensions: [...quality.dimensions].sort((a, b) => a.axis < b.axis ? -1 : a.axis > b.axis ? 1 : 0) });
+    };
+    if (new Set(selectedSpecs.map(target => productBasis(target.spec))).size > 1) basisMissing.push('accepted-products-incompatible-basis');
+    if (selectedTargets.every(target => target?.acceptedMass) && money.compare(accepted, '0') <= 0) basisMissing.push('positive-accepted-product-mass-required');
     if (materialMissing) missing.push('material-valuation-incomplete'); if (cashMissing) missing.push('purchase-cash-incomplete');
     const knownSubtotal = money.sub(money.add(money.add(materialTotal, unusedCharge), processTotal), credits), uniqueMissing = [...new Set(missing)];
-    const complete = uniqueMissing.length === 0, batchCost = complete ? known(knownSubtotal) : unknown(uniqueMissing), acceptedMassKg = selectedTargets.every(target => target?.acceptedMass) && money.compare(accepted, '0') > 0 ? known(accepted) : unknown(['Actual accepted target mass unavailable']);
-    const costPerKgAccepted = batchCost.status === 'known' && acceptedMassKg.status === 'known' ? known(money.div(batchCost.value, acceptedMassKg.value)) : unknown(['Complete batch cost and actual accepted mass are required']);
+    const complete = uniqueMissing.length === 0, batchCost = complete ? known(knownSubtotal) : unknown(uniqueMissing);
+    const acceptedMassKg = !basisMissing.length && selectedTargets.every(target => target?.acceptedMass) && money.compare(accepted, '0') > 0
+      ? known(accepted) : unknown([...basisMissing, 'Compatible actual accepted target mass required']);
+    const costPerKgAccepted = batchCost.status === 'known' && acceptedMassKg.status === 'known' ? known(money.div(batchCost.value, acceptedMassKg.value)) : unknown([...basisMissing, 'Complete batch cost and compatible actual accepted mass are required']);
     const physicallyCompatible = Object.entries(flow.checks).filter(([key]) => key !== 'financialCompleteness').every(([, check]) => check.status === 'pass') && selectedTargets.every(target => target && Object.values(target.checks).every(check => check.status === 'pass'));
     const scenarioHash = await hash(scenario), sourceFlowHash = await hash(sourceSnapshot), contextHash = await hash(contextSnapshot), projectedFlowHash = await hash(source), flowResultHash = await hash(flow);
     const compatibleProducts = selectedSpecs.map(target => target.spec).map(({ id: _id, ...spec }) => spec).sort((a, b) => canonicalEconomicJson(a) < canonicalEconomicJson(b) ? -1 : canonicalEconomicJson(a) > canonicalEconomicJson(b) ? 1 : 0);
     const compatibilityHash = await hash({ currency: scenario.currency, priceDate: scenario.priceDate, location: scenario.location, production: scenario.production, products: compatibleProducts, acceptedMassKg });
     const body = { scenarioId: scenario.id, scenarioVersion: scenario.version, scenarioHash, sourceFlowHash, contextHash, projectedFlowHash, flowResultHash, compatibilityHash, currency: scenario.currency, priceDate: scenario.priceDate,
-      completeness: complete ? 'scenario_total' as const : anyProcessKnown ? 'partial_process' as const : 'material_proxy' as const, financiallyRankable: complete && physicallyCompatible,
+      completeness: complete ? 'scenario_total' as const : anyProcessKnown ? 'partial_process' as const : 'material_proxy' as const, financiallyRankable: complete && physicallyCompatible && acceptedMassKg.status === 'known',
       batchCost, costPerKgAccepted, acceptedMassKg, purchaseCashOutlay: cashMissing ? unknown(['Purchase quantity or price incomplete']) : known(cashTotal), consumedMaterialValue: materialMissing ? unknown(['Consumed material valuation incomplete']) : known(materialTotal),
       chargedUnusedPurchaseValue: uniqueMissing.some(reason => reason.includes('charged-surplus')) ? unknown(['Charged surplus price incomplete']) : known(unusedCharge), remainingInventoryValue: remainingMissing ? unknown(['Unused inventory valuation incomplete']) : known(remainingValue),
-      verifiedCredits: credits, knownSubtotal, missing: uniqueMissing, excluded, materials, categories, flow, projectedFlow: source, planning, actualFlowEvaluations: flowEvaluations, assumptions: [...new Set(assumptions)],
+      verifiedCredits: credits, knownSubtotal, missing: [...uniqueMissing, ...basisMissing], excluded, materials, categories, flow, projectedFlow: source, planning, actualFlowEvaluations: flowEvaluations, assumptions: [...new Set(assumptions)],
       limitations: ['Conditional engineering scenario estimate, not a current supplier quote or proof of physical manufacturability.', 'Money uses80-digit half-even arithmetic; only explicit display calls round to currency places. Nominal physical mass/assay uncertainty remains in source flow evidence.',
         'Owned-stock valuation, consumed production cost, purchase cash, unused inventory and charged-study surplus are separate quantities.', 'Backward projection preserves selected topology/feed proportions; explicit serial batches are bounded to64 operations/512 lots. No OR discovery, supply optimization, factory scheduling or nonlinear scale-up is inferred.'] };
     const result: CostEvaluation = freeze({ ...body, id: 'cost:' + crypto.randomUUID(), outputHash: await hash(body) }); this.#issued.set(result, { full: result.financiallyRankable, value: result.costPerKgAccepted.status === 'known' ? result.costPerKgAccepted.value : null, compatibility: compatibilityHash }); return result;

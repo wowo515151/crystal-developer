@@ -202,3 +202,54 @@ test('resource tariffs convert explicit energy and amount units without changing
   assert.equal(zero.categories.find(c => c.category === 'energy').cost, '0');
   await assert.rejects(() => evaluate('energy', 1e-82, 'eV', 'J', '1'), { code: 'RESOURCE_LIMIT' });
 });
+
+test('pooled accepted cost requires the same declared product quality while preserving batch spending', async () => {
+  const engine = new EconomicsEngine(ownedReactionContracts);
+  const fixture = () => {
+    const flow = flowFixture(), scenario = costScenario(), first = flow.targets[0], second = structuredClone(first);
+    first.spec.acceptedQuantity.value.value = 0.5; first.withdrawals[0].amount.value = '0.5';
+    second.id = 'target:water-second'; second.spec.id = 'spec:water-second';
+    second.spec.acceptedQuantity.value.value = 1.5; second.withdrawals[0].amount.value = '1.5';
+    flow.targets.push(second); scenario.acceptedTargetIds.push(second.id);
+    const output = flow.operations[0].recipe.states.find(state => state.id === flow.operations[0].outputs[0].stateId);
+    output.propertyConditions = { temperature: { value: 300, unit: 'K' } };
+    const length = { axis: 'length', range: {
+      lower: { value: 1, unit: 'm', basis: 'fixture:length' }, upper: { value: 2, unit: 'm', basis: 'fixture:length' },
+    } };
+    const width = { axis: 'width', range: {
+      lower: { value: 1, unit: 'm', basis: 'fixture:width' }, upper: { value: 2, unit: 'm', basis: 'fixture:width' },
+    } };
+    output.dimensions = { status: 'known', value: [length, width] };
+    return { flow, scenario, second };
+  };
+  const same = fixture(), original = JSON.stringify(same.flow);
+  const pooled = await engine.evaluate(same.scenario, same.flow, contextFixture(same.flow));
+  assert.equal(pooled.batchCost.value, '20'); assert.equal(pooled.acceptedMassKg.value, '0.036');
+  assert.equal(pooled.costPerKgAccepted.status, 'known');
+  assert.deepEqual(pooled.flow.targets.map(t => t.acceptedMass.value), ['9/1000', '27/1000']);
+  assert.equal(JSON.stringify(same.flow), original);
+  const ordered = fixture(), dims = ordered.flow.operations[0].recipe.states.find(s => s.id === ordered.flow.operations[0].outputs[0].stateId).dimensions.value;
+  ordered.flow.targets[0].spec.dimensions = structuredClone(dims);
+  ordered.second.spec.dimensions = structuredClone(dims).reverse();
+  ordered.second.spec.minimumPurity = '1.0';
+  assert.equal((await engine.evaluate(ordered.scenario, ordered.flow, contextFixture(ordered.flow))).acceptedMassKg.value, '0.036');
+  const noMass = fixture(), incompleteContext = contextFixture(noMass.flow);
+  incompleteContext.molarMasses = incompleteContext.molarMasses.filter(model => model.speciesId !== 'water');
+  const unquantified = await engine.evaluate(noMass.scenario, noMass.flow, incompleteContext);
+  assert.equal(unquantified.batchCost.value, '20'); assert.equal(unquantified.acceptedMassKg.status, 'unknown');
+  assert.equal(unquantified.costPerKgAccepted.status, 'unknown'); assert.equal(unquantified.financiallyRankable, false);
+  assert.ok(unquantified.missing.some(reason => reason.endsWith(':accepted-mass-unknown')));
+  for (const change of [
+    spec => { spec.minimumPurity = '0.99'; },
+    spec => { spec.propertyConditions = { temperature: { value: 300, unit: 'K' } }; },
+    spec => { spec.dimensions = [{ axis: 'length', range: { lower: { value: 0.5, unit: 'm', basis: 'fixture:length' }, upper: { value: 3, unit: 'm', basis: 'fixture:length' } } }]; },
+  ]) {
+    const f = fixture(); change(f.second.spec);
+    const result = await engine.evaluate(f.scenario, f.flow, contextFixture(f.flow));
+    assert.equal(result.batchCost.status, 'known'); assert.equal(result.batchCost.value, '20');
+    assert.equal(result.acceptedMassKg.status, 'unknown'); assert.equal(result.costPerKgAccepted.status, 'unknown');
+    assert.equal(result.financiallyRankable, false); assert.ok(result.missing.includes('accepted-products-incompatible-basis'));
+    assert.deepEqual(result.flow.targets.map(t => t.acceptedMass.value), ['9/1000', '27/1000']);
+    assert.ok(result.flow.targets.every(t => Object.values(t.checks).every(c => c.status === 'pass')));
+  }
+});

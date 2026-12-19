@@ -78,6 +78,13 @@ material. Duplicate credit IDs/lots and target-inventory credit are rejected or
 excluded. Batch cost is divided only by actual selected accepted-target mass,
 never a larger unproduced or merely prospective amount.
 
+Pooling requires identical declared product requirements, including purity,
+dimensions and property conditions. Target IDs and requested quantities may
+differ. Dimension axes are compared without order and decimal purity ignores
+trailing zeros. Other declarations must match as written. When requirements
+differ, batch spending and per-target flow masses remain available, while the
+pooled mass, unit cost and financial ranking remain unknown or unavailable.
+
 Outputs distinguish `material_proxy`, `partial_process` and `scenario_total`,
 missing/excluded causes, known subtotal, consumed value, cash, unused inventory,
 credits and accepted-mass allocation. A complete monetary scenario remains
