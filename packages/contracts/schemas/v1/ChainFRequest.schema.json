@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ChainFRequest",
+  "title": "ChainFRequest",
+  "type": "object",
+  "properties": {
+    "studyId": {
+      "type": "string",
+      "enum": [
+        "synthetic:reference:pellet-a",
+        "synthetic:reference:pellet-b"
+      ]
+    },
+    "unknowns": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "conversion",
+          "recovery",
+          "acceptance",
+          "energy",
+          "prices"
+        ]
+      },
+      "maxItems": 5,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "studyId",
+    "unknowns"
+  ],
+  "additionalProperties": false,
+  "description": "Run a declared synthetic Chain F study with explicit unreported inputs."
+}

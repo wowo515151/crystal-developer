@@ -41,6 +41,8 @@ export interface AutomationHooks {
   readLiuDetectorResponse?(request: DTO.LiuDetectorResponseReadRequest): Promise<DTO.JsonRecord>;
   runChainE?(request: DTO.ChainEFixtureRequest): Promise<DTO.JsonRecord>;
   inspectChainEProject?(request: DTO.ChainEProjectInspectRequest): Promise<DTO.JsonRecord>;
+  runChainF?(request: DTO.ChainFRequest): Promise<DTO.JsonRecord>;
+  inspectChainFProject?(request: DTO.ChainFProjectInspectRequest): Promise<DTO.JsonRecord>;
   runChainD?(request: DTO.ChainDFixtureRequest): Promise<DTO.JsonRecord>;
   inspectChainDProject?(request: DTO.ChainDProjectInspectRequest): Promise<DTO.JsonRecord>;
   importProject(data: DTO.JsonRecord): Promise<DTO.JsonRecord>;
@@ -255,6 +257,16 @@ export class WorkbenchAutomation {
         const request = checked(validators.validateChainEProjectInspectRequest, raw);
         if (!this.#hooks.inspectChainEProject) throw new AutomationFault('UNAVAILABLE', 'Native Chain E inspection is unavailable.');
         return this.#hooks.inspectChainEProject(request);
+      }
+      case 'runChainF': {
+        const request = checked(validators.validateChainFRequest, raw);
+        if (!this.#hooks.runChainF) throw new AutomationFault('UNAVAILABLE', 'Native Chain F execution is unavailable.');
+        return this.#hooks.runChainF(request);
+      }
+      case 'inspectChainFProject': {
+        const request = checked(validators.validateChainFProjectInspectRequest, raw);
+        if (!this.#hooks.inspectChainFProject) throw new AutomationFault('UNAVAILABLE', 'Native Chain F inspection is unavailable.');
+        return this.#hooks.inspectChainFProject(request);
       }
       case 'runChainD': {
         const request = checked(validators.validateChainDFixtureRequest, raw);

@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ChainFProjectInspectRequest",
+  "title": "ChainFProjectInspectRequest",
+  "type": "object",
+  "properties": {
+    "project": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1048576
+    }
+  },
+  "required": [
+    "project"
+  ],
+  "additionalProperties": false,
+  "description": "Inspect bounded Chain F project evidence without executing or authorizing it."
+}

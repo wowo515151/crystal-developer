@@ -13,6 +13,8 @@ const profiles = {
   H4C: { path: 'solver-pipeline/hosted-chain-h4-campaign/profile.json', scope: 'first-party-chain-h4-campaign',
     test: 'tests/chain-campaign-native.test.mjs', tests: ['tests/chain-campaign-native.test.mjs', 'tests/chain-campaign-controller.test.mjs'],
     files: 20, assets: 2, expectedTests: 8 },
+  FSDK: { path: 'solver-pipeline/hosted-chain-f-sdk/profile.json', scope: 'first-party-chain-f-native-sdk-agent',
+    test: 'tests/native-chain-f-sdk-agent.test.mjs', files: 278, assets: 8, expectedTests: 1 },
   DSDK: { path: 'solver-pipeline/hosted-chain-d-sdk/profile.json', scope: 'first-party-chain-d-native-sdk-agent',
     test: 'tests/native-chain-d-sdk-agent.test.mjs', files: 269, expectedTests: 1 },
   E: { path: 'solver-pipeline/hosted-chain-e/profile.json', scope: 'first-party-chain-e-native-geometry', test: 'tests/chain-e-native.test.mjs', files: 13 },
@@ -51,13 +53,13 @@ for (const file of [...profile.files, ...(selected.assets === undefined ? [] : p
   paths.add(file.path);
 }
 if (!profile.files.some(file => file.path === profile.test)) throw new Error('Test absent from inventory');
-const receiptDir = cohort === 'DSDK' ? mkdtempSync(join(tmpdir(), 'crystal-hosted-dsdk-')) : null;
+const receiptDir = ['DSDK','FSDK'].includes(cohort) ? mkdtempSync(join(tmpdir(), 'crystal-hosted-dsdk-')) : null;
 const receiptPath = receiptDir ? join(receiptDir, 'evidence.json') : null;
 const result = spawnSync(process.execPath, ['--experimental-strip-types', '--test', '--test-concurrency=1', '--test-reporter=tap',
   ...(selected.tests ?? [profile.test])], {
   encoding: 'utf8', timeout: 60000, maxBuffer: 1024 * 1024,
   // Do not inherit optional artifact destinations or runtime injection options.
-  env: { PATH: process.env.PATH ?? '', ...(receiptPath ? { CRYSTAL_NATIVE_CHAIN_D_SDK_EVIDENCE_PATH: receiptPath } : {}) }
+  env: { PATH: process.env.PATH ?? '', ...(receiptPath ? { [cohort === 'FSDK' ? 'CRYSTAL_NATIVE_CHAIN_F_SDK_EVIDENCE_PATH' : 'CRYSTAL_NATIVE_CHAIN_D_SDK_EVIDENCE_PATH']: receiptPath } : {}) }
 });
 const stdout = result.stdout ?? '';
 const count = key => {
@@ -83,20 +85,39 @@ const sdkFailureDiagnostics = () => {
     return [];
   }).slice(0, 16);
 };
-let sdkEvidence, sdkEvidenceFailure, sdkEvidenceValid = cohort !== 'DSDK';
-if (cohort === 'DSDK' && result.status === 0) {
+let sdkEvidence, sdkEvidenceFailure, sdkEvidenceValid = !['DSDK','FSDK'].includes(cohort);
+if (['DSDK','FSDK'].includes(cohort) && result.status === 0) {
   try {
     const evidence = JSON.parse(readFileSync(receiptPath, 'utf8'));
     const pins = new Map(profile.files.map(file => [file.path, file.sha256]));
     const entries = Object.entries(evidence.graph);
     if (entries.length < 68) throw Error('GRAPH_SIZE');
     if (entries.some(([file, hash]) => pins.get(file) !== hash)) throw Error('GRAPH_PINS');
-    if (!['packages/chains/src/chain-d.ts','packages/chains/src/chain-d-service.ts',
-      'dataviewer/solvers/adapters/first-party-gnm-core.mjs'].every(file => Object.hasOwn(evidence.graph, file))) throw Error('GRAPH_REQUIRED');
+    if (!(cohort === 'FSDK' ? ['packages/chains/src/chain-f.ts','packages/chains/src/chain-f-service.ts',
+      'packages/core/src/material-flow.ts','packages/economics/src/evaluate.ts'] :
+      ['packages/chains/src/chain-d.ts','packages/chains/src/chain-d-service.ts',
+      'dataviewer/solvers/adapters/first-party-gnm-core.mjs']).every(file => Object.hasOwn(evidence.graph, file))) throw Error('GRAPH_REQUIRED');
     if (evidence.generatedValidatorSHA256 !== profile.generated.validatorSHA256) throw Error('VALIDATOR_PIN');
     if (evidence.generatedSDKDeclarationSHA256 !== profile.generated.sdkDeclarationSHA256) throw Error('SDK_PIN');
-    if (!Array.isArray(evidence.results) || evidence.results.length !== 2) throw Error('RESULT_COUNT');
-    const cases = evidence.results.map(row => {
+    if (cohort === 'FSDK' && evidence.testSubstitution !== 'Global randomUUID fixed for deterministic IDs; production UUID variability and uniqueness are not qualified.')
+      throw Error('Invalid case summary');
+    if (cohort === 'FSDK' && (!Array.isArray(evidence.cases) || evidence.cases.length !== 3)) throw Error('RESULT_COUNT');
+    if (cohort === 'DSDK' && (!Array.isArray(evidence.results) || evidence.results.length !== 2)) throw Error('RESULT_COUNT');
+    const cases = (cohort === 'FSDK' ? evidence.cases : evidence.results).map(row => {
+      if (cohort === 'FSDK') {
+        const expected = [
+          ['synthetic:reference:pellet-a', [], 'known', null],
+          ['synthetic:reference:pellet-b', [], 'known', null],
+          ['synthetic:reference:pellet-a', ['recovery','acceptance','energy','prices'], 'unknown', false]
+        ];
+        const item = expected[evidence.cases.indexOf(row)];
+        if (!item || row.studyId !== item[0] || JSON.stringify(row.unknowns) !== JSON.stringify(item[1]) ||
+          row.costPerKgAccepted?.status !== item[2] || typeof row.financiallyRankable !== 'boolean' ||
+          (item[3] !== null && row.financiallyRankable !== item[3]) ||
+          ![row.caseSHA256,row.resultSHA256,row.projectSHA256].every(hash => /^[0-9a-f]{64}$/.test(hash)))
+          throw Error('Invalid case summary');
+        return row;
+      }
       if (row.fixture !== 'line' || !Array.isArray(row.siteIds) || row.siteIds.length < 2 || row.siteIds.length > 3 ||
           ![row.definitionSHA256, row.inputsSHA256, row.projectSHA256, ...row.artifacts].every(hash => /^[0-9a-f]{64}$/.test(hash)))
         throw Error('Invalid case summary');
@@ -105,7 +126,8 @@ if (cohort === 'DSDK' && result.status === 0) {
     });
     sdkEvidence = { loadedModules: entries.length,
       loadedGraphSHA256: sha256(JSON.stringify(entries.sort(([a],[b]) => a.localeCompare(b, 'en')))),
-      validatorSHA256: evidence.generatedValidatorSHA256, sdkDeclarationSHA256: evidence.generatedSDKDeclarationSHA256, cases };
+      validatorSHA256: evidence.generatedValidatorSHA256, sdkDeclarationSHA256: evidence.generatedSDKDeclarationSHA256,
+      ...(cohort === 'FSDK' ? { testSubstitution: evidence.testSubstitution } : {}), cases };
     sdkEvidenceValid = true;
   } catch (error) {
     sdkEvidenceValid = false;
@@ -124,9 +146,9 @@ const report = {
   sourceFiles: profile.files.length, ...(selected.assets === undefined ? {} : { assetFiles: selected.assets }),
   counts, exitCode: result.status, signal: result.signal,
   timedOutOrSpawnFailed: Boolean(result.error),
-  ...(cohort === 'DSDK' ? { sdkEvidenceValid, ...(sdkEvidenceFailure ? { sdkEvidenceFailure } : {}), ...(sdkEvidence ? { sdkEvidence } : {}),
+  ...(['DSDK','FSDK'].includes(cohort) ? { sdkEvidenceValid, ...(sdkEvidenceFailure ? { sdkEvidenceFailure } : {}), ...(sdkEvidence ? { sdkEvidence } : {}),
     ...(result.status !== 0 ? { failureDiagnostics: sdkFailureDiagnostics() } : {}) } : {}),
-  qualification: cohort === 'H4C' ? 'synthetic finite-point campaign and native controller, local-handle restart and fixed loopback routes only; no browser or release qualification' : cohort === 'DSDK' ? 'declared synthetic Chain D SDK broker and host/agent parity only; no browser, compiler, isolation or full SDK qualification' : cohort === 'E'
+  qualification: cohort === 'FSDK' ? 'Declared synthetic Chain F SDK broker and host/agent parity only; no browser, compiler, isolation, market or full SDK qualification' : cohort === 'H4C' ? 'synthetic finite-point campaign and native controller, local-handle restart and fixed loopback routes only; no browser or release qualification' : cohort === 'DSDK' ? 'declared synthetic Chain D SDK broker and host/agent parity only; no browser, compiler, isolation or full SDK qualification' : cohort === 'E'
     ? 'synthetic mathematical native geometry only; no physical or browser qualification'
     : cohort === 'D' ? 'synthetic unweighted GNM relative modes only; no physical dynamics or browser qualification'
     : cohort === 'HUB' ? 'synthetic loopback hub staging and fixed-route module delivery only; no browser or provider qualification'

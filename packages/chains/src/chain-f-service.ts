@@ -1,0 +1,51 @@
+import { inspectJson } from '../../contracts/src/json.ts';
+import { catalogueSnapshot, type CatalogueRegistry } from '../../data/src/catalogue.ts';
+import published from '../../data/published-packs.json' with { type: 'json' };
+import { ChainFService, chainFDefinition, chainFUnknowns, reopenChainFProject } from './chain-f.ts';
+
+const studyIds = ['synthetic:reference:pellet-a', 'synthetic:reference:pellet-b'] as const;
+type Unknown = typeof chainFUnknowns[number];
+function check(value: unknown): asserts value {
+  if (!value) throw Object.assign(new Error('Invalid declared Chain F request.'), { code: 'VALIDATION_FAILED' });
+}
+function active(signal?: AbortSignal) {
+  if (signal?.aborted) throw Object.assign(new Error('Chain F request cancelled.'), { code: 'CANCELLED' });
+}
+/** Select only host-owned, verified synthetic studies. The registry is supplied by the host. */
+export async function runDeclaredChainF(request: { studyId: string; unknowns: Unknown[] }, catalogues: CatalogueRegistry, signal?: AbortSignal) {
+  inspectJson(request, { maxBytes: 1024, maxDepth: 4, maxNodes: 16 });
+  check(request && Object.keys(request).length === 2 && Object.hasOwn(request, 'studyId') && Object.hasOwn(request, 'unknowns') &&
+    studyIds.some(id => id === request.studyId) && Array.isArray(request.unknowns) &&
+    request.unknowns.length <= chainFUnknowns.length && new Set(request.unknowns).size === request.unknowns.length &&
+    request.unknowns.every(key => chainFUnknowns.includes(key)));
+  const studyId = request.studyId, unknowns = [...request.unknowns];
+  active(signal);
+  const catalogue = await catalogues.open('tutorial-solid-state@1', { signal });
+  active(signal);
+  const snapshot = catalogueSnapshot(catalogue);
+  const pin = published.packs.find(pack => pack.id === 'crystal:synthetic:curated-v1' && pack.content === 'synthetic');
+  check(pin && snapshot.manifest.id === pin.id && snapshot.manifest.version === pin.version &&
+    snapshot.coverage.manifestSHA256 === pin.manifestSHA256 && snapshot.coverage.content === 'synthetic' &&
+    snapshot.coverage.state === 'complete-needed-kinds');
+  const service = new ChainFService(catalogue);
+  const source = await service.describe(studyId);
+  active(signal);
+  const bound = await service.bind(source, unknowns);
+  const result = await service.run(chainFDefinition(), { case: bound }, signal);
+  active(signal);
+  const project = await service.exportProject(result);
+  const reopened = await reopenChainFProject(project);
+  active(signal);
+  return { trust: 'native-produced' as const, evidence: reopened.evidence, project };
+}
+/** Validate retained evidence without issuing a case or executing a chain. */
+export async function inspectDeclaredChainFProject(request: { project: string }, signal?: AbortSignal) {
+  inspectJson(request, { maxBytes: 1048576, maxDepth: 4, maxNodes: 4 });
+  check(request && Object.keys(request).length === 1 && typeof request.project === 'string' &&
+    request.project.length > 0 && request.project.length <= 1048576);
+  const project = request.project;
+  active(signal);
+  const reopened = await reopenChainFProject(project);
+  active(signal);
+  return { ...reopened, project };
+}

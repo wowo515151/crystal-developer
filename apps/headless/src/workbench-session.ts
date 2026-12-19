@@ -1,4 +1,5 @@
 import { runDeclaredChainE, inspectDeclaredChainEProject } from '../../../packages/chains/src/chain-e-service.ts';
+import { runDeclaredChainF, inspectDeclaredChainFProject } from '../../../packages/chains/src/chain-f-service.ts';
 import { runDeclaredChainD, inspectDeclaredChainDProject } from '../../../packages/chains/src/chain-d-service.ts';
 import type { ArtifactSummary, ImportResearchPackageRequest, ImportResearchPackageResult, InputSnapshot, JsonRecord, JsonValue,
   ReadImportArchiveRequest, ReadImportArchiveResult, ReadImportArtifactEvidenceRequest, ReadImportArtifactEvidenceResult, RunBudget, RunState, SourceSnapshot, StageImportRequest, StageImportResult, Structure,
@@ -264,6 +265,8 @@ export class WorkbenchSession {
       readLiuDetectorResponse: request => this.readLiuDetectorResponse(request),
       runChainE: request => this.runChainE(request),
       inspectChainEProject: request => this.inspectChainEProject(request),
+      runChainF: request => this.runChainF(request),
+      inspectChainFProject: request => this.inspectChainFProject(request),
       runChainD: request => this.runChainD(request),
       inspectChainDProject: request => this.inspectChainDProject(request),
       exportResearchPackage: () => this.#stageResearchPackageExport(),
@@ -362,6 +365,12 @@ export class WorkbenchSession {
   }
   inspectChainEProject(request: import('../../../packages/contracts/generated/dtos.js').ChainEProjectInspectRequest): Promise<JsonRecord> {
     return this.#declaredChainOperation(() => inspectDeclaredChainEProject(request));
+  }
+  runChainF(request: import('../../../packages/contracts/generated/dtos.js').ChainFRequest): Promise<JsonRecord> {
+    return this.#declaredChainOperation(() => runDeclaredChainF(request, this.#r1!.environment.services.catalogues));
+  }
+  inspectChainFProject(request: import('../../../packages/contracts/generated/dtos.js').ChainFProjectInspectRequest): Promise<JsonRecord> {
+    return this.#declaredChainOperation(() => inspectDeclaredChainFProject(request));
   }
   runChainD(request: import('../../../packages/contracts/generated/dtos.js').ChainDFixtureRequest): Promise<JsonRecord> {
     return this.#declaredChainOperation(() => runDeclaredChainD(request));

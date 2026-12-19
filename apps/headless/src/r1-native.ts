@@ -52,6 +52,7 @@ import {
 } from './r1-process.ts';
 import { projectCostFlowView } from './r1-cost-flow-view.ts';
 import { runDeclaredChainE, inspectDeclaredChainEProject } from '../../../packages/chains/src/chain-e-service.ts';
+import { runDeclaredChainF, inspectDeclaredChainFProject } from '../../../packages/chains/src/chain-f-service.ts';
 import { runDeclaredChainD, inspectDeclaredChainDProject } from '../../../packages/chains/src/chain-d-service.ts';
 import { inspectJson } from '../../../packages/contracts/src/json.ts';
 import {
@@ -247,6 +248,10 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
     runDeclaredChainE(request, signal));
   add('studies.inspectChainEProject', validators.validateChainEProjectInspectArguments, ([request], _context, signal) =>
     inspectDeclaredChainEProject(request, signal));
+  add('studies.runChainF', validators.validateChainFArguments, ([request], _context, signal) =>
+    runDeclaredChainF(request, services.catalogues, signal));
+  add('studies.inspectChainFProject', validators.validateChainFProjectInspectArguments, ([request], _context, signal) =>
+    inspectDeclaredChainFProject(request, signal));
   add('studies.runChainD', validators.validateChainDFixtureArguments, ([request], _context, signal) =>
     runDeclaredChainD(request, signal));
   add('studies.inspectChainDProject', validators.validateChainDProjectInspectArguments, ([request], _context, signal) =>
