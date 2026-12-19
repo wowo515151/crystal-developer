@@ -74,6 +74,21 @@ test('reviewed Liu response survives project export/import with unknown context 
   assert.equal(await ref.verifyLiuResponseReference(record, 'project:other', hash), false);
   assert.equal((await ref.resolveLiuResponseReferences([record, record], 'project:detector', hash)).references.length, 0);
   assert.equal(await project.export(), before); assert.equal(await backend.get('project:detector'), before);
+  const sameBackend = new MemoryProjectBackend();
+  const sameStore = createOwnedProjectStore(sameBackend, services);
+  await sameStore.import(before, 'project:detector');
+  const sameProject = await WorkbenchProjectSession.open(sameStore, 'project:detector', 'Unused', doc);
+  const sameSession = new DetectorResponseReferenceSession(sameProject, hash);
+  assert.equal(sameProject.state.project.revision, saved.revision);
+  assert.deepEqual(sameProject.document.authoredRecords.find(r => r.kind === record.kind), record);
+  for (const wavelength of [620, 970]) {
+    const restored = await sameSession.read('project:detector', saved.revision, binding, wavelength);
+    const original = await session.read('project:detector', saved.revision, binding, wavelength);
+    assert.deepEqual(restored, original);
+    assert.equal(restored.spectralResult.status, 'unknown');
+  }
+  assert.equal(await sameProject.export(), before);
+  assert.equal(await sameBackend.get('project:detector'), before);
   const target = createOwnedProjectStore(new MemoryProjectBackend(), services);
   await target.import(before, 'project:copy');
   const reopened = await WorkbenchProjectSession.open(target, 'project:copy', 'Unused', doc);
