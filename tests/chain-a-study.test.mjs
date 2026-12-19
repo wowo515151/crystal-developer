@@ -3,9 +3,9 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { sha256Text } from '../packages/chains/src/sha256.ts';
-import { exportChainAStudy, projectPubChemCapture, reopenChainAStudy, runCapturedCohort, selectChainAResult } from '../packages/chains/src/chain-a-study.ts';
+import { exportChainAStudy, inspectChainASelection, projectPubChemCapture, reopenChainAStudy, runCapturedCohort, selectChainAResult } from '../packages/chains/src/chain-a-study.ts';
 import { sealResearchPackage } from '../packages/projects/src/research-package.ts';
-import { ChainAController } from '../packages/chains/src/chain-a-controller.ts';
+import { ChainAController, readChainAFile } from '../packages/chains/src/chain-a-controller.ts';
 import { ownedProjectSchemaPins } from '../packages/projects/src/owned-project-contracts.ts';
 
 async function fixture() {
@@ -127,5 +127,49 @@ test('cancelling a pending reopen preserves the previous selection', async () =>
   controller.cancel(); release();
   assert.equal(await pending, false);
   assert.equal(controller.state.study.selection.cid, '241');
+  assert.equal(controller.state.imported, false);
+});
+test('portable file reopens the selected retained steps without executing the chain', async () => {
+  const study = selectChainAResult(await runCapturedCohort(await fixture()), '241');
+  const expected = inspectChainASelection(study);
+  assert.equal(expected.cid, '241');
+  assert.deepEqual(expected.steps.map(s => [s.id, s.operator, s.status]), [
+    ['project', 'project-finite-points@1', 'succeeded'], ['histogram', 'pair-distance-histogram@1', 'succeeded']
+  ]);
+  assert.equal(expected.siteMapping.length, 12);
+  for (const [index, site] of expected.siteMapping.entries()) {
+    assert.equal(site.sourceIndex, index);
+    assert.equal(site.label, study.rows[1].geometry.siteLabels[index]);
+    assert.deepEqual(site.coordinatesAngstrom, study.rows[1].geometry.coordinatesAngstrom[index]);
+  }
+  assert.equal(expected.source.sha256, study.capture.records[1].sha256);
+  assert.equal(expected.steps[1].artifact.sha256, study.selection.artifactSHA256);
+  const pkg = await exportChainAStudy(study);
+  const reopened = new ChainAController({ run: async () => { throw Error('Unexpected execution'); },
+    reopen: reopenChainAStudy, export: exportChainAStudy });
+  assert.equal(await reopened.reopenFile(new Blob([pkg.text])), true);
+  assert.equal(reopened.state.imported, true);
+  assert.deepEqual(inspectChainASelection(reopened.state.study), expected);
+  assert.ok(Object.isFrozen(expected.steps[0].artifact));
+  reopened.select('962');
+  assert.equal(inspectChainASelection(reopened.state.study).siteMapping.length, 3);
+  assert.equal(inspectChainASelection(reopened.state.study).steps[1].artifact.sha256, study.rows[0].result.outputs[0].artifact.sha256);
+});
+test('file bounds, UTF-8 and superseded reads fail without replacing retained evidence', async () => {
+  let read = false;
+  await assert.rejects(() => readChainAFile({ size: 2_097_153, arrayBuffer: async () => { read = true; return new ArrayBuffer(0); } }), /2 MiB/);
+  assert.equal(read, false);
+  await assert.rejects(() => readChainAFile(new Blob([new Uint8Array([0xc3, 0x28])])));
+  await assert.rejects(() => readChainAFile({ size: 2, arrayBuffer: async () => new Uint8Array([65]).buffer }), /length/);
+  const controller = new ChainAController();
+  await controller.run(await fixture()); controller.select('241');
+  const previous = controller.state.study;
+  await assert.rejects(() => controller.reopenFile(new Blob(['{"bad":true}'])));
+  assert.equal(controller.state.study, previous);
+  let release;
+  const pending = controller.reopenFile({ size: 1, arrayBuffer: () => new Promise(resolve => { release = resolve; }) });
+  controller.cancel(); release(new Uint8Array([0xff]).buffer);
+  assert.equal(await pending, false);
+  assert.equal(controller.state.study, previous);
   assert.equal(controller.state.imported, false);
 });

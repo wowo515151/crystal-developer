@@ -1,16 +1,19 @@
 import { ChainAController } from '../../../packages/chains/src/chain-a-controller.ts';
+import { inspectChainASelection } from '../../../packages/chains/src/chain-a-study.ts';
 
 const element = id => document.getElementById(id);
 const status = message => { element('status').textContent = message; };
 const controller = new ChainAController();
 let capture;
+let saving = false;
 function controls() {
   const { busy, study } = controller.state;
-  element('run').disabled = busy || !capture;
+  element('run').disabled = busy || saving || !capture;
   element('cancel').disabled = !busy;
-  element('export').disabled = busy || !study;
-  element('reopen').disabled = busy || !element('package').value;
-  element('selection').disabled = busy || !study;
+  element('export').disabled = busy || saving || !study;
+  element('reopen').disabled = busy || saving || !element('package-file').files[0];
+  element('package-file').disabled = busy || saving;
+  element('selection').disabled = busy || saving || !study;
 }
 function render() {
   const { study } = controller.state;
@@ -35,12 +38,31 @@ function showSelection() {
     ? (imported ? 'Imported result, integrity checked only · SHA-256 ' : 'Native result SHA-256 ') + output.artifact.sha256 + ' · source ' + source.sourceUrl
     : 'No retained histogram · ' + (row?.reason ?? row?.status ?? 'unknown');
   const body = element('metrics'); body.replaceChildren();
-  for (const metric of output?.artifact?.value.metrics ?? []) {
+  const metrics = output?.artifact?.value?.metrics;
+  for (const metric of Array.isArray(metrics) ? metrics : []) {
+    if (!metric || typeof metric !== 'object') continue;
     const tr = document.createElement('tr');
     for (const value of [metric.label, metric.value, metric.units]) {
       const td = document.createElement('td'); td.textContent = String(value); tr.append(td);
     }
     body.append(tr);
+  }
+  const inspection = inspectChainASelection(study);
+  const sites = element('sites'); sites.replaceChildren();
+  for (const site of inspection.siteMapping) {
+    const tr = document.createElement('tr');
+    for (const value of [site.projectedIndex, site.sourceIndex, site.label, site.coordinatesAngstrom?.join(', ') ?? 'Unknown']) {
+      const td = document.createElement('td'); td.textContent = String(value); tr.append(td);
+    }
+    sites.append(tr);
+  }
+  const steps = element('steps'); steps.replaceChildren();
+  for (const step of inspection.steps) {
+    const li = document.createElement('li'), title = document.createElement('p'), detail = document.createElement('pre');
+    title.textContent = step.id + ' · ' + (step.operator ?? 'Unknown operator') + ' · ' + step.status;
+    detail.textContent = JSON.stringify({ binding: step.binding, parameters: step.parameters, receipt: step.receipt,
+      artifact: step.artifact, code: step.code }, null, 2);
+    li.append(title, detail); steps.append(li);
   }
 }
 element('selection').addEventListener('change', () => { controller.select(element('selection').value); showSelection(); });
@@ -56,18 +78,28 @@ element('run').addEventListener('click', async () => {
 });
 element('cancel').addEventListener('click', () => { controller.cancel(); controls(); });
 element('export').addEventListener('click', async () => {
+  saving = true; controls();
   try {
     const result = await controller.export();
-    if (result) { element('package').value = result.text; controls(); status('Package exported from the retained study and selection.'); }
+    if (result) {
+      const url = URL.createObjectURL(new Blob([result.text], { type: 'application/json;charset=utf-8' }));
+      const link = document.createElement('a'); link.href = url; link.download = 'chain-a-cid-' + controller.state.study.selection.cid + '.json';
+      document.body.append(link);
+      try { link.click(); } finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+      status('Package file prepared from the retained study and selection.');
+    }
   } catch (error) { status(error.message); }
+  finally { saving = false; controls(); }
 });
 element('reopen').addEventListener('click', async () => {
-  const pending = controller.reopen(element('package').value); controls();
+  const file = element('package-file').files[0];
+  if (!file) return;
+  const pending = controller.reopenFile(file); controls();
   try { if (await pending) { render(); status('Package integrity checked. Imported evidence remains unverified.'); } }
   catch (error) { status('Package rejected: ' + error.message); }
   finally { controls(); }
 });
-element('package').addEventListener('input', controls);
+element('package-file').addEventListener('change', controls);
 try {
   const response = await fetch('/retained-cohort.json');
   if (!response.ok) throw Error('Retained cohort unavailable');

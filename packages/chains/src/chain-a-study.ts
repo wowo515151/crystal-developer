@@ -116,6 +116,31 @@ export function selectChainAResult(study: ChainAStudy, cid: string): ChainAStudy
   requireValue(row, 'Unknown cohort selection');
   return freeze({ ...copy(study), selection: { cid, artifactSHA256: row.result?.outputs[0]?.artifact?.sha256 ?? null } });
 }
+/** Read the retained selection only. Inspection never schedules or recalculates a node. */
+export function inspectChainASelection(study: ChainAStudy) {
+  const row = study.rows.find(item => item.cid === study.selection.cid);
+  requireValue(row, 'Unknown cohort selection');
+  const source = study.capture.records.find(item => item.cid === row.cid);
+  const projection = row.result?.definition.nodes.find(node => node.operator === 'project-finite-points@1');
+  const indices = projection && Array.isArray(projection.parameters.indices) ? projection.parameters.indices as number[] : [];
+  const geometry = row.geometry;
+  return freeze(copy({
+    cid: row.cid, status: row.status, reason: row.reason, selection: study.selection,
+    source: source && !('unavailable' in source) ? { sourceUrl: source.sourceUrl, retrievalUrl: source.retrievalUrl,
+      retrievedAt: source.retrievedAt, representation: source.representation, dimension: source.dimension,
+      rights: source.rights, sha256: source.sha256, identityCheck: source.identityCheck } : null,
+    geometry: geometry ?? null,
+    siteMapping: indices.map((index, projectedIndex) => ({ projectedIndex, sourceIndex: index,
+      label: geometry?.siteLabels[index] ?? null, coordinatesAngstrom: geometry?.coordinatesAngstrom[index] ?? null })),
+    definitionSHA256: row.result?.definitionSHA256 ?? null, inputsSHA256: row.result?.inputsSHA256 ?? null,
+    steps: row.result?.results.map(result => {
+      const node = row.result!.definition.nodes.find(item => item.id === result.id);
+      return { id: result.id, operator: node?.operator ?? null, binding: node?.binding ?? null,
+        parameters: node?.parameters ?? null, status: result.status, code: result.code ?? null,
+        receipt: result.receipt ?? null, artifact: result.artifact ?? null };
+    }) ?? []
+  }));
+}
 const hashText = async (value: string) => sha256Text(value);
 const services = { hash: hashText, timestamp: () => new Date().toISOString() };
 const projectId = 'chain-a-study';

@@ -1,4 +1,17 @@
 import { exportChainAStudy, reopenChainAStudy, runCapturedCohort, selectChainAResult, type ChainAStudy, type CapturedCohort } from './chain-a-study.ts';
+import { researchPackageLimits } from '../../projects/src/research-package.ts';
+
+/** Read only a user-selected bounded JSON package. No URL or executable content is resolved. */
+export async function readChainAFile(file: Pick<Blob, 'size' | 'arrayBuffer'>): Promise<string> {
+  if (!file || !Number.isSafeInteger(file.size) || file.size < 1 || file.size > researchPackageLimits.bytes)
+    throw new RangeError('Choose a JSON package within the 2 MiB limit.');
+  const raw = new Uint8Array(await file.arrayBuffer());
+  if (raw.length !== file.size) throw new Error('Package byte length changed.');
+  const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(raw);
+  const encoded = new TextEncoder().encode(text);
+  if (encoded.length !== raw.length || encoded.some((byte, index) => byte !== raw[index])) throw new Error('Invalid UTF-8 package.');
+  return text;
+}
 
 type Services = { run: typeof runCapturedCohort; reopen: typeof reopenChainAStudy; export: typeof exportChainAStudy };
 const native: Services = { run: runCapturedCohort, reopen: reopenChainAStudy, export: exportChainAStudy };
@@ -36,15 +49,19 @@ export class ChainAController {
       this.#generation++; this.#busy = false; this.#abort = null; this.#operation = null;
     }
   }
-  async reopen(text: string) {
+  async #reopen(read: () => Promise<string>) {
     const { generation } = this.#begin('reopen');
     try {
+      const text = await read();
+      if (generation !== this.#generation) return false;
       const result = await this.services.reopen(text);
       if (generation !== this.#generation) return false;
       this.#study = result.study; this.#imported = true; return true;
     } catch (error) { if (generation !== this.#generation) return false; throw error; }
     finally { this.#finish(generation); }
   }
+  reopen(text: string) { return this.#reopen(async () => text); }
+  reopenFile(file: Pick<Blob, 'size' | 'arrayBuffer'>) { return this.#reopen(() => readChainAFile(file)); }
   select(cid: string) {
     if (this.#busy || !this.#study) throw new Error('Selection is unavailable');
     this.#generation++; this.#study = selectChainAResult(this.#study, cid);

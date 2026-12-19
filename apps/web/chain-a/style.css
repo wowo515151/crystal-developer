@@ -7,4 +7,5 @@ table { border-collapse: collapse; width: 100%; }
 th, td { border: 1px solid #b6c5d0; padding: .35rem .6rem; text-align: left; }
 textarea { display: block; width: 100%; box-sizing: border-box; }
 #identity, #source { overflow-wrap: anywhere; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #e3ebef; padding: .6rem; }
 :focus-visible { outline: 3px solid #165d73; outline-offset: 2px; }
