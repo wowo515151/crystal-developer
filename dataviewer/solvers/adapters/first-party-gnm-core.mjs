@@ -4,7 +4,8 @@ import { validateFirstPartyGNMInput } from './first-party-gnm-contract.mjs';
 const ZERO_MODE_SCALE_TOLERANCE = 1e-8;
 const DEGENERACY_SCALE_TOLERANCE = 1e-8;
 
-export function calculateFirstPartyGNM(untrustedInput) {
+/** Construct the same validated strict-cutoff contact graph used by GNM. */
+export function buildFirstPartyGNMContacts(untrustedInput) {
   const input = validateFirstPartyGNMInput(untrustedInput);
   const siteCount = input.coordinatesAngstrom.length;
   const laplacian = Array(siteCount * siteCount).fill(0);
@@ -33,6 +34,11 @@ export function calculateFirstPartyGNM(untrustedInput) {
   }
   if (visited.size !== siteCount) throw new RangeError('GNM contact graph must be connected.');
   for (let site = 0; site < siteCount; site++) laplacian[site * siteCount + site] = degree[site];
+  return { input, siteCount, edges, degree, laplacian };
+}
+
+export function calculateFirstPartyGNM(untrustedInput) {
+  const { input, siteCount, edges, degree, laplacian } = buildFirstPartyGNMContacts(untrustedInput);
 
   const graphScale = Math.max(1, ...degree.map(value => 2 * value));
   const zeroModeTolerance = ZERO_MODE_SCALE_TOLERANCE * graphScale;
