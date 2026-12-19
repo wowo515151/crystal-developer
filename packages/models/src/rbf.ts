@@ -89,12 +89,22 @@ export function evaluateStandardizedRbf(rawModel: unknown, rawVector: unknown): 
 }
 function evaluateBasis(model: Readonly<NumericalRbfModel>, scaled: readonly number[]): NumericalRbfResult {
   const abstain = (reason: string): NumericalRbfResult => freeze({ status: 'abstained' as const, reason, scientificAdmission: false as const, nativeAdmission: false as const });
-  const basis = model.kernel.centres.map(center => gaussian(scaled, center, model.kernel.width)); let value = model.affine.intercept;
+  const basis = model.kernel.centres.map(center => gaussian(scaled, center, model.kernel.width)); let value = model.affine.intercept, correction = 0;
   for (const [index, item] of basis.entries()) { const difference = item - model.affine.means[index], normalized = difference / model.affine.scales[index];
     if (normalized === 0 && difference !== 0) return abstain('NUMERIC_UNDERFLOW');
     const product = model.affine.weights[index] * normalized;
     if (!Number.isFinite(product) || product === 0 && model.affine.weights[index] !== 0 && normalized !== 0) return abstain(!Number.isFinite(product) ? 'NUMERIC_OVERFLOW' : 'NUMERIC_UNDERFLOW');
-    value += product; if (!Number.isFinite(value)) return abstain('AFFINE_NUMERIC_RANGE'); }
+    // Neumaier summation retains small terms lost when large, opposite terms cancel.
+    // It improves summation of the computed f64 products, not the accuracy of the
+    // Gaussian or normalization that produced them.
+    const next = value + product;
+    if (!Number.isFinite(next)) return abstain('AFFINE_NUMERIC_RANGE');
+    const lost = Math.abs(value) >= Math.abs(product) ? (value - next) + product : (product - next) + value;
+    correction += lost;
+    if (!Number.isFinite(correction)) return abstain('AFFINE_NUMERIC_RANGE');
+    value = next;
+  }
+  value += correction; if (!Number.isFinite(value)) return abstain('AFFINE_NUMERIC_RANGE');
   if (Math.abs(value) > rbfLimits.absolute || value < model.output.minimum || value > model.output.maximum) return abstain('OUTPUT_NUMERIC_OR_DECLARED_RANGE');
   return freeze({ status: 'evaluated' as const, value, basis, scientificAdmission: false as const, nativeAdmission: false as const });
 }

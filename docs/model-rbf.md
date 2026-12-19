@@ -79,6 +79,16 @@ dimensions or model declarations reject. Gaussian `exp(-large)` may correctly
 round to zero; this is a kernel basis value, **not a physical zero property**.
 Affine/normalization underflow cannot silently supply a favorable zero.
 
+The TypeScript evaluator uses compensated summation for the intercept and
+computed affine products. This retains small terms in some cancellation cases
+where sequential addition loses them. It does not recover precision lost in
+Gaussian distances, exponentiation, normalization or multiplication, and does
+not establish a general error bound. Overflow or nonfinite accumulation
+abstains. Existing RBF output values and their hashes can change with rounding.
+The focused native check compares sums of finite, already-rounded binary64
+products using exact integer arithmetic. It makes no claim about the exact
+real-valued Gaussian or physical model accuracy.
+
 Coordinate boxes and fixed numeric bounds are representational safeguards, not
 proof of interpolation, chemical applicability, physical constraints or valid
 uncertainty. Actual descriptor generation/units, table provenance/rights,
