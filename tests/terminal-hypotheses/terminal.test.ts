@@ -206,6 +206,11 @@ export async function runTerminalHypothesisChecks(services: TerminalServices, ob
       const input = clone(f.input); input.budget[key] = 1; const r = await f.run(input); assert(r.accounting.stop === stop);
       assert(r.accounting.visited + r.accounting.unvisited === 2 && r.accounting[key === 'maxBalanceOperations' ? 'balanceOperations' : key === 'maxSiteVisits' ? 'siteVisits' : key === 'maxHypotheses' ? 'retained' : 'visited'] <= 1);
     }
+    const single = await prepare(services), exhausted = clone(single.input); exhausted.budget.maxBalanceOperations = 1;
+    const last = await single.run(exhausted);
+    assert(last.accounting.stop === 'balance-budget' && last.accounting.visited === 1 && last.accounting.unvisited === 0);
+    assert(last.accounting.balanceRejected === 1 && last.accounting.balanceOperations === 1 && last.hypotheses.length === 0);
+    assert(last.decisions[0].disposition === 'balance-unsupported' && last.decisions[0].diagnosticCodes?.includes('RESOURCE_LIMIT'));
     const tooLarge = clone(f.input); tooLarge.budget.maxAttempts = terminalHypothesisProfile.maxAttempts + 1; await rejects(() => f.run(tooLarge), 'RESOURCE_LIMIT');
   });
   await observe('terminal-route-target-and-call-budgets-leave-explicit-unevaluated', async () => {

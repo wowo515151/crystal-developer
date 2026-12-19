@@ -154,7 +154,13 @@ export class TerminalHypothesisAuthority {
         direction: 'forward', reverse: { status: 'not-authorized' }, conditions: template.conditions, evidence: { references, provenance }, phaseSpecificity: 'unresolved' };
       const balanced = balanceReaction(reactionInput, this.#contracts, arithmetic); accounting.balanceOperations += arithmetic.operations;
       if (balanced.status !== 'balanced' || !balanced.record || !balanced.validation?.conservation) {
-        decision.disposition = ('balance-' + balanced.status) as TerminalDecision['disposition']; decision.diagnosticCodes = balanced.diagnostics.map(diagnostic => diagnostic.code); accounting.balanceRejected++; decisions.push(decision); continue;
+        decision.disposition = ('balance-' + balanced.status) as TerminalDecision['disposition']; decision.diagnosticCodes = balanced.diagnostics.map(diagnostic => diagnostic.code); accounting.balanceRejected++; decisions.push(decision);
+        // The reaction service reports both numeric bounds and operation exhaustion
+        // as RESOURCE_LIMIT. Only the latter stops the bounded traversal.
+        if (balanced.diagnostics.some(diagnostic => diagnostic.code === 'RESOURCE_LIMIT' && diagnostic.message === 'Arithmetic operation budget exceeded')) {
+          accounting.stop = 'balance-budget'; break outer;
+        }
+        continue;
       }
       const duplicateRecord: NativeReaction = { ...balanced.record, evidence: { ...balanced.record.evidence,
         provenance: { ...balanced.record.evidence.provenance, inputIds: balanced.record.evidence.provenance.inputIds.filter(id => id !== choice.id) } } };

@@ -5,7 +5,7 @@ import { WorkbenchProjectSession } from '../apps/headless/src/project-session.ts
 import { assessR1Product } from '../apps/headless/src/r1-process.ts';
 import { assessSavedMgoProcessFlowInput, saveMgoProcessFlowInput } from '../apps/headless/src/mgo-process-flow-save.ts';
 import { RationalArithmetic } from '../packages/core/src/rational.ts';
-import { validateReaction } from '../packages/core/src/reaction.ts';
+import { balanceReaction, validateReaction } from '../packages/core/src/reaction.ts';
 import { evaluateMaterialFlow, speciesAmountBasis } from '../packages/core/src/material-flow.ts';
 import { conditionalFractionBasis } from '../packages/core/src/process.ts';
 import { createOwnedProjectStore, ownedProjectSchemaPins, ownedReactionContracts } from '../packages/projects/src/owned-project-contracts.ts';
@@ -83,6 +83,17 @@ test('nominal MgO reaction conserves declared atoms and charge, and rejects a ch
   const changed = structuredClone(reaction);
   changed.products[0].coefficient = '2';
   assert.equal(validateReaction(changed, ownedReactionContracts, createRational()).status, 'not-conserved');
+});
+
+test('reaction operation exhaustion is distinct from a completed balance', () => {
+  const reaction = draft().scenario.operations[0].reaction;
+  const limited = new RationalArithmetic(undefined, { maxOperations: 1 });
+  const result = balanceReaction(reaction, ownedReactionContracts, limited);
+  assert.equal(limited.operations, 1);
+  assert.equal(result.status, 'unsupported');
+  assert.deepEqual(result.diagnostics, [{ code: 'RESOURCE_LIMIT', message: 'Arithmetic operation budget exceeded' }]);
+  assert.equal(result.record, undefined);
+  assert.equal(balanceReaction(reaction, ownedReactionContracts, createRational()).status, 'balanced');
 });
 
 // Independent synthetic controls. These unity assumptions are NOT values from the
