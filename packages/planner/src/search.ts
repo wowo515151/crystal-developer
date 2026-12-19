@@ -126,10 +126,15 @@ export async function planRoutes(index: ProducerIndex, value: unknown, services:
         if (uncertain) { sawMissing = true; note('FORWARD_UNKNOWN', 'Structural candidate retains unknown physical/material checks'); if (unknownPolicy === 'keep') conditionalRoutes.push(route); }
         else routes.push(route);
       } catch (error) { const code = (error as { code?: string }).code; if (code === 'RESOURCE_LIMIT') { truncated = true; note('FORWARD_RESOURCE_LIMIT', 'Independent validator exhausted its finite profile'); } else { sawUnsupported ||= code === 'UNSUPPORTED_CAPABILITY'; note('FORWARD_REJECTED', 'Independent validator rejected candidate with ' + (code ?? 'internal error')); if (!code) throw error; } }
-      if (routes.length + conditionalRoutes.length >= limits.maxRoutes) { truncated = frontier.length > 0; stop = 'ROUTE_LIMIT'; break; }
+      // Reaching the result count does not erase earlier discarded branches.
+      // An empty agenda is exhausted only if no earlier bound discarded work.
+      if (routes.length + conditionalRoutes.length >= limits.maxRoutes && frontier.length > 0) { truncated = true; stop = 'ROUTE_LIMIT'; break; }
     } } catch (error) { if ((error as { code?: string }).code !== 'RESOURCE_LIMIT') throw error; truncated = true; stop = 'ARITHMETIC_OR_PROFILE_LIMIT'; note('RESOURCE_LIMIT', 'Request-local rational arithmetic or material profile was exhausted'); }
     if (!candidates.length) note('NO_MATCHING_STATE_IN_SCOPE', 'No declared phase/form/grade state matches this target; catalogue absence is not universal impossibility');
-    if (stop === 'EXHAUSTED' && truncated) stop = 'BRANCH_LIMIT';
+    if (stop === 'EXHAUSTED' && truncated) {
+      const limitsHit = reasons.filter(reason => ['FRONTIER_LIMIT', 'DEPTH_LIMIT', 'GRAPH_LIMIT', 'FORWARD_RESOURCE_LIMIT'].includes(reason.code));
+      stop = limitsHit.length === 1 ? limitsHit[0].code : 'BRANCH_LIMIT';
+    }
     const state: PlannerOutcome['state'] = cancelled ? 'cancelled' : routes.length ? 'found' : truncated ? 'limited' : sawMissing || index.scope.coverage === 'partial' ? 'missing_data' : sawUnsupported || !index.producers.length && index.diagnostics.some(d => d.code === 'PROFILE_UNSUPPORTED') ? 'unsupported' : 'no_route_in_scope';
     outcomes.push(immutable({ targetId: target.id, state, routes, conditionalRoutes, incompleteSelections, exploration: cancelled ? 'cancelled' : truncated ? 'truncated' : 'exhausted_within_scope', stop, reasons, expandedStates, prunedDuplicates, attemptedAlternatives, elapsedMilliseconds: elapsed(), optimality: 'not_proven' }));
   }
