@@ -63,6 +63,35 @@ test('finite alternatives independently forward-validate with genuine native con
   }
 });
 
+test('rejected producers cannot introduce or overwrite indexed material states', async () => {
+  const catalogue = fixtures.alternatives(), rejected = catalogue.producers[1];
+  catalogue.scope.allowedProducerIds = ['from-f']; catalogue.scope.allowedPurchaseIds = ['offer:0'];
+  rejected.recipe.states.find(state => state.speciesId === fixtures.t.speciesId).evidence.status = 'assumption';
+  const context = fixtures.context(catalogue), createArithmetic = () => new RationalArithmetic();
+  const index = buildProducerIndex(catalogue, contracts, createArithmetic, context);
+  assert.ok(index.diagnostics.some(d => d.code === 'PRODUCER_DISALLOWED' && d.recordId === 'from-g'));
+  assert.ok(!index.states.some(state => state.species.speciesId === fixtures.g.speciesId));
+  const target = index.states.find(state => state.species.speciesId === fixtures.t.speciesId);
+  assert.equal(target.state.id, 'from-f:out:0'); assert.equal(target.state.evidence.status, 'supported-model');
+  assert.deepEqual(index.producersFor(target.key).map(p => p.id), ['from-f']);
+  let tick = 0;
+  const services = { context, createArithmetic, digest: async value => sha(value), now: () => tick++, yieldControl: async () => {} };
+  const result = await planRoutes(index, { ...fixtures.request(), targets: [{ id: 'target:g', spec: fixtures.spec(fixtures.g) }] }, services);
+  assert.equal(result.outcomes[0].state, 'no_route_in_scope');
+  assert.ok(result.outcomes[0].reasons.some(reason => reason.code === 'NO_MATCHING_STATE_IN_SCOPE'));
+  const independent = structuredClone(catalogue); independent.scope.allowedPurchaseIds.push('offer:1');
+  const withPurchase = buildProducerIndex(independent, contracts, createArithmetic, context);
+  const g = withPurchase.states.find(state => state.species.speciesId === fixtures.g.speciesId);
+  assert.ok(g); assert.deepEqual(withPurchase.purchasesFor(g.key).map(p => p.id), ['offer:1']);
+  assert.equal(withPurchase.producersFor(g.key).length, 0);
+  const inventoryResult = await planRoutes(index, { ...fixtures.request(), unknownPolicy: 'keep',
+    targets: [{ id: 'target:g', spec: fixtures.spec(fixtures.g) }],
+    inventory: [fixtures.lot(fixtures.g, '2', 'stock', 'owned:g')] }, services);
+  const conditional = inventoryResult.outcomes[0].conditionalRoutes[0];
+  assert.ok(conditional); assert.deepEqual(conditional.producerIds, []);
+  assert.equal(conditional.forward.targets[0].allocated.value, '1');
+});
+
 test('route limit retains earlier discarded frontier and distinguishes exhausted search', async () => {
   const run = async (catalogue, limits) => {
     const context = fixtures.context(catalogue), createArithmetic = () => new RationalArithmetic();

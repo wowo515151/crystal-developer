@@ -55,7 +55,7 @@ export function buildProducerIndex(value: unknown, contracts: ReactionContracts,
   for (const input of raw.species) { const record = normalizeNativeSpecies(input, contracts, arithmetic); if (species.has(record.speciesId)) invalid('Duplicate catalogue species identity'); species.set(record.speciesId, record); }
   for (const key of scope.allowedSpeciesIds) if (!species.has(key)) invalid('Allowed species absent from finite catalogue');
   const pc: ProcessContracts = { validateProvenance: contracts.validateProvenance, validateReaction: value => validateReaction(value, contracts, createArithmetic()) };
-  const material = (state: ProcessProductState): MaterialState => { const full = state.speciesId && species.get(state.speciesId); if (!full) invalid('Process state lacks full catalogue species record'); if (state.identity.status === 'known' && (state.identity.value.compositionId !== full.composition.id || state.identity.value.phaseId !== full.phaseId)) invalid('Process state composition/phase differs from full species'); const key = materialStateKey(state, full), record = immutable({ key, state, species: full }); states.set(key, record); return record; };
+  const material = (state: ProcessProductState, register = true): MaterialState => { const full = state.speciesId && species.get(state.speciesId); if (!full) invalid('Process state lacks full catalogue species record'); if (state.identity.status === 'known' && (state.identity.value.compositionId !== full.composition.id || state.identity.value.phaseId !== full.phaseId)) invalid('Process state composition/phase differs from full species'); const key = materialStateKey(state, full), record = immutable({ key, state, species: full }); if (register) states.set(key, record); return record; };
   const producers: IndexedProducer[] = [], producerIds = new Set<string>();
   for (const input of raw.producers) {
     const p = object(input, ['id', 'recipe', 'reaction', 'unknownLosses'], ['id', 'recipe', 'unknownLosses']); identifier(p.id); if (producerIds.has(p.id)) invalid('Duplicate producer identity'); producerIds.add(p.id); texts(p.unknownLosses, 64);
@@ -67,7 +67,7 @@ export function buildProducerIndex(value: unknown, contracts: ReactionContracts,
       if (reaction && (reaction.direction !== 'forward' || [...reaction.reactants, ...reaction.products].some(term => term.kind === 'electron'))) note('PROFILE_UNSUPPORTED', 'Reverse/electron producer profile is unsupported');
       for (const term of reaction ? [...reaction.reactants, ...reaction.products] : []) if (term.kind === 'material' && canonical(species.get(term.species.speciesId)) !== canonical(term.species)) invalid('Reaction full species record differs from catalogue identity');
     }
-    const inputs = recipe.inputs.map(id => material(recipe.states.find(state => state.id === id)!)), outputs = recipe.outputs.map(id => material(recipe.states.find(state => state.id === id)!));
+    const inputs = recipe.inputs.map(id => material(recipe.states.find(state => state.id === id)!, false)), outputs = recipe.outputs.map(id => material(recipe.states.find(state => state.id === id)!, false));
     if ([...inputs, ...outputs].some(item => !scope.allowedSpeciesIds.includes(item.species.speciesId))) note('SPECIES_DISALLOWED', 'Producer contains disallowed required species');
     const step = recipe.steps[0]; if (!step) continue;
     if (step.reactionId !== reaction?.id || !reaction && (inputs.length !== 1 || outputs.length !== 1)) note('PROFILE_UNSUPPORTED', 'Explicit reaction/process link or one-to-one nonreaction producer required');
@@ -76,6 +76,9 @@ export function buildProducerIndex(value: unknown, contracts: ReactionContracts,
     const quantityStatus = p.unknownLosses.length || ['conversion', 'recovery', 'acceptance'].some(role => step.fractions[role as 'conversion'].status !== 'known') ? 'unknown' : 'known';
     if (step.compatibility.status === 'incompatible') note('PROCESS_INCOMPATIBLE', 'Producer compatibility is explicitly incompatible');
     if (rejected) continue;
+    // Rejected producers must not introduce candidate states or replace the
+    // evidence of an admitted state with the same physical key.
+    for (const item of [...inputs, ...outputs]) states.set(item.key, item);
     const canonicalKey = canonical({ reaction: reaction ? canonicalReactionKey(reaction, createArithmetic()) : null, inputs: inputs.map(i => i.key).sort(), outputs: outputs.map(i => i.key).sort(), operation: step.operation, fractions: step.fractions, equipment: step.equipment.classId, conditions: step.conditions, resources: step.resources });
     producers.push(immutable({ id: p.id, recipe, ...(reaction ? { reaction } : {}), unknownLosses: [...p.unknownLosses] as string[], inputs, outputs, canonicalKey, quantityStatus, diagnostics: [] } as IndexedProducer));
   }
