@@ -117,10 +117,14 @@ export class R1Imports {
         id(stored.entry.envelope.id); text(stored.entry.envelope.version, 'restore.version'); hash(stored.entry.recordHash); text(stored.receipt.importedAt, 'restore.importedAt', 64);
         if (stored.entry.envelope.schema !== 1 || !['structure', 'property', 'recipe', 'scenario', 'experiment'].includes(stored.entry.envelope.kind) || header.id !== stored.entry.envelope.id || header.kind !== stored.entry.envelope.kind || header.version !== stored.entry.envelope.version || stored.receipt.recordId !== header.id || stored.receipt.kind !== header.kind || stored.receipt.version !== header.version || !Number.isFinite(Date.parse(stored.receipt.importedAt))) fail('restore.header');
         key = stored.receipt.id; const previous = this.#stored.get(key); if (previous && canonical(previous) !== canonical(stored)) fail('restore.receiptConflict', 'REVISION_CONFLICT'); if (previous) continue;
-        this.#stored.set(key, freeze(copy(stored))); const identity = canonical([stored.entry.envelope.kind, stored.entry.envelope.id, stored.entry.envelope.version]), oldHash = this.#historical.get(identity); if (oldHash && oldHash !== stored.entry.recordHash) fail('restore.identityConflict', 'REVISION_CONFLICT'); this.#historical.set(identity, stored.entry.recordHash);
+        const identity = canonical([stored.entry.envelope.kind, stored.entry.envelope.id, stored.entry.envelope.version]), oldHash = this.#historical.get(identity);
+        if (oldHash && oldHash !== stored.entry.recordHash) fail('restore.identityConflict', 'REVISION_CONFLICT');
         if (stored.projectId !== this.#projectId) fail('restore.project', 'DEPENDENCY_UNAVAILABLE');
         text(stored.receipt.importedAt, 'restore.importedAt', 64); if (!Number.isFinite(Date.parse(stored.receipt.importedAt))) fail('restore.importedAt'); this.#clock = stored.receipt.importedAt;
         const prepared = await this.#ledger.prepare(stored.source.text); await this.#ledger.append(prepared, async proposal => { if (canonical(proposal.receipt) !== canonical(stored.receipt) || canonical(proposal.entry) !== canonical(stored.entry)) fail('restore.normalizedEntry'); return this.#storedAcceptance(state); });
+        // Publish identity indexes only after the native source replay and
+        // persistence acceptance both succeed. Failed records cannot reserve IDs.
+        this.#stored.set(key, freeze(copy(stored))); this.#historical.set(identity, stored.entry.recordHash);
       } catch (error) { this.#unavailable.set(key, ownCode(error)); } finally { this.#clock = undefined; }
     }
   }
