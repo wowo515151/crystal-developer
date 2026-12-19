@@ -37,3 +37,21 @@ thermal conductivity, ZT or independent model validation. Save records through
 project authored records and verify them with `resolveNistTransportReferencesV2`
 after reopening. The existing certificate-fit and documentary schemas remain
 unchanged.
+
+## Numerical comparison
+
+The existing native scientific import accepts a bounded JSON envelope with
+`schema: 1`, `kind: 'nist-seebeck-measurement'`, `id`, `version`,
+`origin: 'synthetic-fixture'`, `referenceBindingSHA256` and `rows`. Each row
+contains `temperature`, `value` and `uncertainty`, each a `{ value, unit }`
+quantity or null. The reference must already be saved in the same project.
+Use `importScientificRecord` with the current project revision, then
+`compareExperiment` with the measurement ID and version. The comparison returns
+pages of exact-knot results and aggregate MAE and RMSE in V/K. Residuals are
+observed minus reference. Duplicate temperatures are ambiguous and excluded.
+Missing temperatures or values and unmatched temperatures remain explicit.
+
+The comparison preserves the reference's reported pointwise uncertainties and
+source caveats. It makes no significance, calibration, specimen-identity or
+device claim. The imported fixture remains unreviewed and quarantined. The
+in-process test does not qualify browser file transfer.

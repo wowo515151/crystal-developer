@@ -11,6 +11,7 @@ import { snapshotContext } from '../../../packages/imports/src/hypothesis.ts';
 import type { MaterialFlowContext, MaterialFlowScenario } from '../../../packages/core/src/material-flow.ts';
 import * as validators from '../../../packages/contracts/generated/validators.mjs';
 import { inspectJson } from '../../../packages/contracts/src/json.ts';
+import { prepareNistMeasurement, verifyNistMeasurement, compareNistMeasurement } from '../../../packages/imports/src/nist-seebeck-comparison.ts';
 import type { BrowserR1Environment } from './r1-bootstrap.ts';
 export const r1ImportLimits = Object.freeze({ textBytes: 524288, responseBytes: 262144, pageRows: 20, comparisons: 256, comparisonInputBytes: 262144, comparisonCopyBytes: 1048576 });
 export interface R1ImportProjectHooks {
@@ -128,6 +129,19 @@ export class R1Imports {
   }
   importScientificRecord(sourceText: string, expectedProjectRevision: number) {
     byteLength(sourceText, r1ImportLimits.textBytes); return this.#serial(async () => {
+      const header = parseJSON(sourceText) as Record<string, unknown>;
+      if (header && typeof header === 'object' && header.kind === 'nist-seebeck-measurement') {
+        const state = this.#revision(expectedProjectRevision), hashText = this.#environment.services.hashText;
+        const record = await prepareNistMeasurement(sourceText, this.#projectId, hashText);
+        const records = document(state).authoredRecords;
+        const matches = records.filter(r => r.recordType === 'nist-seebeck-measurement-import-v1' &&
+          (r.input as JsonRecord)?.id === (record.input as JsonRecord).id && (r.input as JsonRecord)?.version === (record.input as JsonRecord).version);
+        if (matches.length > 1 || matches.length === 1 && (!await verifyNistMeasurement(matches[0], this.#projectId, hashText)
+          || matches[0].bindingSHA256 !== record.bindingSHA256)) fail('measurement.identity', 'REVISION_CONFLICT');
+        await this.#commit(expectedProjectRevision, matches.length ? [] : [record]);
+        return { receipt: { id: record.bindingSHA256, sourceHash: record.sourceSHA256, kind: 'nist-seebeck-measurement',
+          authority: 'user_input', review: 'unreviewed', eligibility: 'quarantined' }, deduplicated: Boolean(matches.length), project: stateMetadata(this.#hooks.state()) };
+      }
       this.#revision(expectedProjectRevision); const sourceHash = await this.#environment.services.hashText(sourceText), existing = [...this.#stored.values()].find(row => row.source.hash === sourceHash && row.source.text === sourceText); if (existing && existing.projectId !== this.#projectId) fail('historical.projectScope', 'DEPENDENCY_UNAVAILABLE'); this.#clock = existing?.receipt.importedAt;
       try {
         const prepared = await this.#ledger.prepare(sourceText), previous = this.#historical.get(canonical([prepared.envelope.kind, prepared.envelope.id, prepared.envelope.version])); if (previous && previous !== prepared.receipt.recordHash) fail('historical.identity', 'REVISION_CONFLICT'); inspectJson(prepared.receipt, { maxBytes: r1ImportLimits.responseBytes - 4096, maxNodes: 50000, maxDepth: 40 });
@@ -154,6 +168,11 @@ export class R1Imports {
   compareExperiment(request: { id: string; version: string; offset?: number; limit?: number }) {
     const captured = copy(request); object(captured, ['id', 'version', 'offset', 'limit'], ['offset', 'limit']); return this.#serial(async () => {
       this.#active(); id(captured.id); text(captured.version, 'version'); const { offset, limit } = this.#page(captured);
+      const records = document(this.#hooks.state()).authoredRecords;
+      if (records.some(r => r.recordType === 'nist-seebeck-measurement-import-v1' && (r.input as JsonRecord)?.id === captured.id && (r.input as JsonRecord)?.version === captured.version)) {
+        const result = await compareNistMeasurement(records, this.#projectId, captured.id, captured.version, this.#environment.services.hashText);
+        return { project: stateMetadata(this.#hooks.state()), ...result, total: result.points.length, offset, limit, points: result.points.slice(offset, offset + limit) };
+      }
       const entry = this.#ledger.list().find(entry => entry.envelope.kind === 'experiment' && entry.envelope.id === captured.id && entry.envelope.version === captured.version); if (!entry) fail('experiment', 'DEPENDENCY_UNAVAILABLE');
       const experiment = entry.envelope.record as unknown as ExperimentalResult, hypothesis = this.#hypotheses.get(experiment.hypothesis.hash); if (!hypothesis) fail('hypothesis', 'DEPENDENCY_UNAVAILABLE');
       const work = Math.max(1, hypothesis.predictions.length) * Math.max(1, experiment.observedProperties.length); if (work > r1ImportLimits.comparisons) fail('comparison.work', 'RESOURCE_LIMIT');
