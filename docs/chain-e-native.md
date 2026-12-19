@@ -7,3 +7,9 @@ The method requires three explicitly periodic axes, angstrom coordinates, a nons
 Run the focused native checks from the source root with `node --experimental-strip-types --test tests/chain-e-native.test.mjs`. The cubic and orthorhombic fixtures use independently stated analytical values and an absolute tolerance of 1e-12. Native project export/reopen checks content and lineage without rerunning operators or issuing native authority. A content digest does not authenticate a source.
 
 This is a mathematical fixture, not a measured structure, diffraction intensity, material identification or qualification of electronic or transport properties. Browser, SDK and full holistic-chain qualification remain separate.
+
+## Focused inspection view
+
+Run node --experimental-strip-types scripts/serve-chain-e.mjs 0 from the source root and open the loopback URL printed by the server. The view uses the same native chain and project codec. Select a declared cell and primitive Miller indices, run, inspect the source, mapped sites, plane and receipts, then export to the text field or inspect a pasted project. Imported evidence remains unverified. The view keeps results in memory and performs no file transfer.
+
+The server exposes only its fixed first-party module routes. Run node --experimental-strip-types --test tests/chain-e-controller.test.mjs for the focused controller and loopback route checks. The view is a bounded component, with full workbench, SDK and scientific qualification remaining separate.
