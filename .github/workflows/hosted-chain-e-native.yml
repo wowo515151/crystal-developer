@@ -1,0 +1,76 @@
+name: Hosted native Chain E geometry qualification
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Exact reviewed main commit
+        required: true
+        type: string
+      probe_id:
+        description: Unique qualification UUID
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: hosted-native-chain-e
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.run_attempt == 1 &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check dispatch identity and retrieve only reviewed first-party sources
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$PROBE_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone \
+            '/scripts/verify-hosted-chain-e.mjs' '/solver-pipeline/hosted-chain-e/profile.json' \
+            '/tests/chain-e-native.test.mjs' '/dataviewer/crystal/lattice.mjs' \
+            '/dataviewer/crystal/record-geometry.mjs' \
+            '/dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs' \
+            '/dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-core.mjs' \
+            '/packages/chains/src/chain-e.ts' '/packages/chains/src/chain-executor.ts' '/packages/chains/src/sha256.ts' \
+            '/packages/contracts/src/json.ts' '/packages/imports/src/json.ts' \
+            '/packages/projects/src/owned-project-contracts.ts' '/packages/projects/src/store.ts' \
+            '/packages/runner/src/scheduler.ts'
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+      - name: Run the bounded native mathematical cohort with preinstalled Node
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" ]]
+          "$node" scripts/verify-hosted-chain-e.mjs

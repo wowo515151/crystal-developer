@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "scope": "first-party-chain-e-native-geometry",
+  "sourceBase": "12956a11dacaaf8c49efa4b35cacdfc53c4ea1c7",
+  "test": "tests/chain-e-native.test.mjs",
+  "node": "24.22.3",
+  "files": [
+    {
+      "path": "dataviewer/crystal/lattice.mjs",
+      "gitBlob": "c6e02f419c2f6586d9c4b29591ab759acebc3788",
+      "sha256": "bf6813dceb2d5f444847aca91e09b4a9a092cef122dc8d8ac9603ce252c662c4"
+    },
+    {
+      "path": "dataviewer/crystal/record-geometry.mjs",
+      "gitBlob": "13212e9e0e30f2858ecc80a8de7422ac8c7b7d8b",
+      "sha256": "82f4bee275d869b835ffc1da9510fa1ffa482e9ddc54c103c399562ef579aa5b"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs",
+      "gitBlob": "537aa7ddc917f65011fc27ff5a00445325e75328",
+      "sha256": "c0bcf6fcdb5953674592ac1d33ba16ac7e0b6f8188ba33177bfbb3e21e7c856d"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-core.mjs",
+      "gitBlob": "9325b2fd0ee0f5eabc03e922496a4cd583753037",
+      "sha256": "7831d74cb22a8be309c22b2476f0d645a7b7b82228df74bf6e0045a6c990b2ef"
+    },
+    {
+      "path": "packages/chains/src/chain-e.ts",
+      "gitBlob": "862e73d44d3c0d16292f69a760726bdae581dbb1",
+      "sha256": "e16648ab5f2ddcdaa335057df47cc533d8549033610d92b4be0ace8293d34458"
+    },
+    {
+      "path": "packages/chains/src/chain-executor.ts",
+      "gitBlob": "f69ced0f33bb0dd9fa5f9542d577ea04b90b0551",
+      "sha256": "bcbc3259cb13a2fb180c69cb0ee4d761bc0216f4f9060be81c36541838c5df9f"
+    },
+    {
+      "path": "packages/chains/src/sha256.ts",
+      "gitBlob": "2e0e258c6d1d8ec9bacae04c13a1ef13a5cc0007",
+      "sha256": "d87c26027ec3676c3fbe1f2398bdb083085e695949e52cd1d5b8f5b4ac76fd0c"
+    },
+    {
+      "path": "packages/contracts/src/json.ts",
+      "gitBlob": "41f5a6cd0d466d9c3f511115a310cbf62c856248",
+      "sha256": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590"
+    },
+    {
+      "path": "packages/imports/src/json.ts",
+      "gitBlob": "7ab7e91f702840751f160adc03623790b963cb41",
+      "sha256": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e"
+    },
+    {
+      "path": "packages/projects/src/owned-project-contracts.ts",
+      "gitBlob": "3dba8c36cc1e69dbc24bcd00c3fefa3ee4beca54",
+      "sha256": "c43029d2111e638c5710b0ee7c5e3fd1b105017b8f3193b808546dcca5fcf919"
+    },
+    {
+      "path": "packages/projects/src/store.ts",
+      "gitBlob": "db37348d92cc1073d15d4ac5feb4935f1c895923",
+      "sha256": "af5f3b4e5113e107cc282bf5b7cb72438fec742ab8db0a8ee3a28efb68370a55"
+    },
+    {
+      "path": "packages/runner/src/scheduler.ts",
+      "gitBlob": "7f88f514636ff7b666504ca300c9ce3aa17c8957",
+      "sha256": "c424755124f583b035099c25be4ccb653a0271a80aa76365c45a15693fc40eeb"
+    },
+    {
+      "path": "tests/chain-e-native.test.mjs",
+      "gitBlob": "58e95fdfeb48510124d4f559066c92d5b090466a",
+      "sha256": "7dcddf4a94370aaef81f9c7605c1a4af2ad325efd0b1dcb5f972fe3df51b0da2"
+    }
+  ]
+}
