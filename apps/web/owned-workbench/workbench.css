@@ -18,3 +18,8 @@ p, li { overflow-wrap: anywhere; }
 #saved-scene canvas { display: block; width: 100%; height: 320px; touch-action: none; }
 #saved-scene canvas:focus-visible { outline: 3px solid #157b9b; outline-offset: 2px; }
 nav { padding: .6rem 0; }
+.chain-e-view textarea { display: block; width: 100%; font: inherit; }
+.chain-e-view .indices { display: flex; gap: .75rem; flex-wrap: wrap; }
+.chain-e-view .indices input { width: 5rem; }
+.chain-e-view pre { background: #f2f6f8; padding: .5rem; }
+.chain-e-view [role="status"] { padding: .5rem; background: #e1eaf4; }

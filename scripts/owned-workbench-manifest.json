@@ -2,13 +2,57 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "3960d762408503f122ffece8edc096b69262d67b1ee43193687fcf415b5c2829"
+    "sha256": "3d489382a729410098e2108785c0aeb4bd8b0945c46b16fef349959a4c69b175"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "6aaceae6a65e1c475d2c4ae3ae2973f3f750c2d17559317797d2f2a396a7c885"
+    "sha256": "c266d320fe29a52c8d81c5f55aab7cea9714da6d1551c7ad5ae2ae7025354356"
   },
   "modules": [
+    {
+      "path": "packages/data/src/study-process-reference-link.ts",
+      "sha256": "671afff64f3aecaf7bc8891891525b08a2a2a746307d21d26cb7164c7286a20b"
+    },
+    {
+      "path": "packages/contracts/src/validation-fault.ts",
+      "sha256": "3c9182249225c93518325cda605f78d0e295c09a3239924d168d30c2453ee3c0"
+    },
+    {
+      "path": "apps/web/chain-e/view.mjs",
+      "sha256": "1a247eb0fef2cb880d2d54ba13709b66eac189927f23b80ae2e4eca41cc84387"
+    },
+    {
+      "path": "dataviewer/crystal/record-geometry.mjs",
+      "sha256": "82f4bee275d869b835ffc1da9510fa1ffa482e9ddc54c103c399562ef579aa5b"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs",
+      "sha256": "c0bcf6fcdb5953674592ac1d33ba16ac7e0b6f8188ba33177bfbb3e21e7c856d"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-core.mjs",
+      "sha256": "7831d74cb22a8be309c22b2476f0d645a7b7b82228df74bf6e0045a6c990b2ef"
+    },
+    {
+      "path": "packages/chains/src/chain-e-controller.ts",
+      "sha256": "d01ff39eadfb3c4568c7f8e8c05d5644e12af2b4a82b5c81cdbe740b8d3e09f7"
+    },
+    {
+      "path": "packages/chains/src/chain-e.ts",
+      "sha256": "e16648ab5f2ddcdaa335057df47cc533d8549033610d92b4be0ace8293d34458"
+    },
+    {
+      "path": "packages/chains/src/chain-executor.ts",
+      "sha256": "bcbc3259cb13a2fb180c69cb0ee4d761bc0216f4f9060be81c36541838c5df9f"
+    },
+    {
+      "path": "packages/chains/src/sha256.ts",
+      "sha256": "d87c26027ec3676c3fbe1f2398bdb083085e695949e52cd1d5b8f5b4ac76fd0c"
+    },
+    {
+      "path": "packages/runner/src/scheduler.ts",
+      "sha256": "c424755124f583b035099c25be4ccb653a0271a80aa76365c45a15693fc40eeb"
+    },
     {
       "path": "apps/web/owned-workbench/cod-crystal-lookup.mjs",
       "sha256": "a2c907e8b5d1413910136e3358d0bdb051aba6969791ce445fdc839bf54d7b83"
@@ -39,7 +83,7 @@
     },
     {
       "path": "apps/headless/src/portable-source-study-replay.ts",
-      "sha256": "f10787ebe8f8e8af605356a25c5084a448cf79398c7a1297d160c425863b2c9e"
+      "sha256": "3a58040e6c4f1f32941349965d7f2debda45c3a1681b8e99abcaad8a059c90af"
     },
     {
       "path": "apps/headless/src/project-session.ts",
@@ -47,7 +91,7 @@
     },
     {
       "path": "apps/headless/src/shared-material-study-session.ts",
-      "sha256": "ecee4ad3e1a80a025a00617e1004ef77eccb9254ee224d2f9add812f3738b200"
+      "sha256": "df79eedef19ddc0f876b0d076e3db6c07f6851ef1ef6227916638c1442e80758"
     },
     {
       "path": "literature-pipeline/adopted-pin.json",
@@ -75,15 +119,15 @@
     },
     {
       "path": "packages/core/src/material-flow.ts",
-      "sha256": "dd0d28bbf5857a19c58a211074a0a3bb5616e75d5265a6aff9de308b428302c1"
+      "sha256": "4859b3bd0df168bb14463b71ff6f5550b1178250e9c2199c6bcd701b8c7a2af1"
     },
     {
       "path": "packages/core/src/process.ts",
-      "sha256": "fd7a9bbb428a0c51a02784742a82a8cfb94cfec071a12c282e3b6d387cbadfc2"
+      "sha256": "9d32a7d7734500f60ad0ac2836d508ab456928c1ae15128f1ca1b9b0d9a5aa8b"
     },
     {
       "path": "packages/core/src/properties.ts",
-      "sha256": "a92507f610a91219a00767de9a14e503e0126fea498eebb3dd7d6a8b37bbd37f"
+      "sha256": "a61fd9235e41ef711f73bf66086513677feaeaad4016e2bbacf3a24b3d52bd47"
     },
     {
       "path": "packages/core/src/rational.ts",
@@ -107,7 +151,7 @@
     },
     {
       "path": "packages/data/src/catalogue.ts",
-      "sha256": "bf8cdeee87d53fd2bb6486bd9629720124cbf3533101ab4a4e14066139554107"
+      "sha256": "03b25b1d65c694649ae3c38e1c46e8a6b9842fdec05caf45440a4a3d124a4c94"
     },
     {
       "path": "packages/data/src/literature-reference.ts",
@@ -119,7 +163,7 @@
     },
     {
       "path": "packages/data/src/pack.ts",
-      "sha256": "256899100988ef28bbe0de906ac9ad5c76ac73a313224504ba72c82c877cb2b3"
+      "sha256": "9000dc00cd5ac9f5516e62b52f827d569962af086a1646e5a689f09e9d3a8b67"
     },
     {
       "path": "packages/data/src/planning-reference-audit.ts",
@@ -135,7 +179,7 @@
     },
     {
       "path": "packages/data/src/shared-material-study.ts",
-      "sha256": "aea0963eeb714caa4bf69a0941632a77bc4ff3386a0c3994268d20d61ccbb751"
+      "sha256": "935fdd3a858b0eb481774456c87c40151517fc6f628bf95bdb39852c4a506b98"
     },
     {
       "path": "packages/economics/src/decimal.ts",
@@ -143,7 +187,7 @@
     },
     {
       "path": "packages/economics/src/evaluate.ts",
-      "sha256": "021b0391372458ede24ccfa249c83ac6a051a36b5894409ca401dd94a9b7612f"
+      "sha256": "cf84b630ba2d25d4e716f82ab0e321f447115682de278fe834a831890fe4b0da"
     },
     {
       "path": "packages/economics/src/replan.ts",
@@ -155,11 +199,11 @@
     },
     {
       "path": "packages/planner/src/index.ts",
-      "sha256": "06dfa22c578f380255d0a9597428feb963ab084b4698488af886431c12976210"
+      "sha256": "e9570f84f80201a14bdeb47d67333f3e7886e522a7132844778388593dd5c86b"
     },
     {
       "path": "packages/planner/src/search.ts",
-      "sha256": "67110128a3fbb5e83489e24fa05d18d752dfdd8ec48721deb9d5d8ec0832cdf9"
+      "sha256": "dbac57a6a0fbac79f22acae6b75583b574bf85a1db1fa20ae26513f5e0cb4276"
     },
     {
       "path": "packages/projects/src/native-indexeddb.ts",
@@ -210,7 +254,7 @@
       "path": "packages/data/src/mgo-process-flow-reference.ts"
     },
     {
-      "sha256": "11900a936bffe4f32f063662021656ef9d39513ba2d33b707dc3f7172efda6db",
+      "sha256": "ffa8b61c3bfdf2df4bd716bf38587f115cc5a695f316c6a8ba405d292eab09e1",
       "path": "packages/runner/src/bridge.ts"
     },
     {
@@ -227,7 +271,7 @@
     },
     {
       "path": "packages/spectra/src/series.ts",
-      "sha256": "a1d971364cd31da5fe61dbca19ed8ce1510adca8052944698996954a7934cc84"
+      "sha256": "70193a7788c1a5c439ac14a4ae3b2ebfedec450026227679ab168981b0fc38ee"
     },
     {
       "path": "packages/spectra/src/constants.ts",
@@ -318,7 +362,7 @@
   ],
   "style": {
     "path": "apps/web/owned-workbench/workbench.css",
-    "sha256": "170fdee1f26f230e014d4f974351abf80c6ca7494d42c9e78abe7c9dfc502580"
+    "sha256": "473fa446276e20401ef1d97760ff481d1b3dbede67a1b5d451cb1316b0821809"
   },
   "notices": [
     {
@@ -327,7 +371,7 @@
     },
     {
       "path": "THIRD_PARTY_NOTICES",
-      "sha256": "9dbcfd2b91c8c863a7d695665abaa4da73134a496b1c7dde520c3a7b53953b3f"
+      "sha256": "12a27f931dc9ad5e2e4eef6af4b07ac76abfda08f22a7d8686790cfaad0e083f"
     }
   ]
 }

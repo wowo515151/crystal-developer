@@ -20,6 +20,7 @@ import { nominalProcessExample } from './preview-examples.mjs';
 import { applyCostForm, basisFields, createCostDraft, nonEnergyCategories, variants } from './cost-draft.mjs';
 import { searchPubChemMolecules, loadPubChemMolecule, loadPubChemDepiction } from './pubchem-lookup.mjs';
 import { inspectSchinkeKnot } from './schinke-query.mjs';
+import { mountChainE } from '../chain-e/view.mjs';
 import { searchCodCrystals, inspectCodCrystal } from './cod-crystal-lookup.mjs';
 import {
   mgoRouteReferenceId, mgoDolomiteRouteReferenceId,
@@ -30,6 +31,7 @@ import {
 } from '../../../packages/data/src/mgo-process-reference.ts';
 
 const byId = id => document.getElementById(id);
+mountChainE(byId('chain-e-panel'), { prefix: 'workbench-chain-e-' });
 const display = (id, value) => { byId(id).textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2); };
 function paragraph(parent, text) {
   const p = document.createElement('p'); p.textContent = text; parent.append(p);

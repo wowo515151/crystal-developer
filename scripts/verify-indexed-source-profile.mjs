@@ -10,8 +10,9 @@ const digest = (kind, bytes) => createHash(kind).update(bytes).digest('hex');
 const requireValue = (value, message) => { if (!value) throw new Error(message); };
 const safePath = value => typeof value === 'string' && value.length <= 240 &&
   /^[A-Za-z0-9_.][A-Za-z0-9_./-]*$/.test(value) &&
-  ['apps','packages','dataviewer','scripts','tests','solver-pipeline','docs','reference-pipeline',
-    'recipe-pipeline','literature-pipeline'].includes(value.split('/')[0]) &&
+  (['apps','packages','dataviewer','scripts','tests','solver-pipeline','docs','reference-pipeline',
+    'recipe-pipeline','literature-pipeline'].includes(value.split('/')[0]) ||
+    ['LICENSE','THIRD_PARTY_NOTICES','solar-reference/schinke-2015-silicon-alpha-table-i.json'].includes(value)) &&
   value.split('/').every(part => part && !part.startsWith('-') && !part.startsWith('.'));
 
 /** Check one hosted profile and its sources in stage zero of this repository's index. */

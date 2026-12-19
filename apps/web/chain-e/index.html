@@ -10,40 +10,7 @@
 <body>
 <main>
   <h1>Reciprocal geometry</h1>
-  <p>Declared synthetic cells only. This view shows mathematical plane geometry, not diffraction intensity or material identification. Reciprocal vectors use inverse angstroms without 2π.</p>
-  <fieldset>
-    <legend>Chain inputs</legend>
-    <label for="fixture">Declared cell</label>
-    <select id="fixture">
-      <option value="cubic">Cubic · 4 Å</option>
-      <option value="orthorhombic">Orthorhombic · 2 × 3 × 6 Å</option>
-    </select>
-    <div class="indices">
-      <label>h <input id="h" type="number" min="-20" max="20" step="1" value="1"></label>
-      <label>k <input id="k" type="number" min="-20" max="20" step="1" value="0"></label>
-      <label>l <input id="l" type="number" min="-20" max="20" step="1" value="0"></label>
-    </div>
-    <p>Use primitive integer Miller indices. The retained result remains unchanged until you run again.</p>
-    <button id="run">Run native chain</button>
-    <button id="cancel" disabled>Cancel pending run</button>
-  </fieldset>
-  <p id="status" role="status" aria-live="polite">Ready for a declared fixture.</p>
-  <h2>Retained result</h2>
-  <p id="identity">No result yet.</p>
-  <h3>Original source and lattice</h3>
-  <pre id="source"></pre>
-  <h3>Fractional site mapping</h3>
-  <pre id="mapping"></pre>
-  <h3>Plane geometry</h3>
-  <pre id="plane"></pre>
-  <h3>Ordered steps and receipts</h3>
-  <ol id="steps"></ol>
-  <h2>Portable evidence</h2>
-  <p>Results live in page memory. Copy the JSON to retain it. Reopening checks content and lineage without running the chain or granting native authority.</p>
-  <label for="package">Project JSON</label>
-  <textarea id="package" rows="8" spellcheck="false"></textarea>
-  <button id="export" disabled>Export to text</button>
-  <button id="reopen">Inspect pasted project</button>
+  <div id="chain-e-root"></div>
 </main>
 </body>
 </html>

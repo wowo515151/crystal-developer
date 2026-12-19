@@ -57,6 +57,21 @@ test('uses staged canonical bytes despite CRLF working bytes', () => fixture(({ 
   assert.throws(() => verifyIndexedSourceProfile(root, profile), /Byte count mismatch/);
 }));
 
+test('accepts only the pinned workbench notice and solar input paths outside standard roots', () => fixture(({ root, git, put, stageProfile }) => {
+  const paths = ['LICENSE','THIRD_PARTY_NOTICES','solar-reference/schinke-2015-silicon-alpha-table-i.json'];
+  const entries = paths.map(name => {
+    const bytes = Buffer.from('synthetic fixture\n'); put(name, bytes); git(['add','--',name]);
+    const gitBlob = git(['rev-parse', ':' + name]).toString().trim();
+    return { path: name, gitBlob, sha256: sha(bytes) };
+  });
+  stageProfile(entries);
+  assert.equal(verifyIndexedSourceProfile(root, profile).files, 3);
+  for (const name of ['OTHER_LICENSE','solar-reference/other.json']) {
+    stageProfile([{ ...entries[0], path: name }]);
+    assert.throws(() => verifyIndexedSourceProfile(root, profile), /Invalid or duplicate/);
+  }
+}));
+
 test('rejects stale, missing, unsafe, duplicate and non-regular index entries', () => fixture(({ root, git, put, entry, stageProfile }) => {
   put(source, '// changed\n'); git(['add','--',source]);
   assert.throws(() => verifyIndexedSourceProfile(root, profile), /Git blob mismatch/);
