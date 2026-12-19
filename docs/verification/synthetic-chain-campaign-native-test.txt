@@ -1,0 +1,12 @@
+✔ reviewed method bundle matches actual LF-normalized runtime sources (2.7184ms)
+✔ analytical triangle, duplicate coverage, invalid source and operator failure (18.1861ms)
+✔ cancellation retains denominator, restart only missing entries and rejects changed context (124.2461ms)
+✔ pre-cancellation and inert project reopening reject tampering (13.278ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 265.1364
