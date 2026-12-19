@@ -89,9 +89,9 @@
     },
     {
       "path": "apps/web/chain-f/hosted-workbench-fixture.mjs",
-      "gitBlob": "c41f5972c5b4cacf11b9803abd993e4cf5292c87",
-      "sha256": "65d733f7dd45c9e81bbad71990ca4bc95ba9b807087cb488750036430487d9c7",
-      "bytes": 9396
+      "gitBlob": "cf9159da570ae49ee67e68b27272980351adeee9",
+      "sha256": "dac2f1f40be5990ec1a2e0af24a18465ad44080353ff4359a65c6681187f600c",
+      "bytes": 9386
     },
     {
       "path": "apps/web/chain-f/index.html",

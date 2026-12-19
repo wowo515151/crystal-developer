@@ -4,7 +4,7 @@ import { canonical } from '/packages/imports/src/json.js';
 const check = (condition, code) => { if (!condition) throw Error(code); };
 const part = (root, name) => root.querySelector(`[data-part="${name}"]`);
 const status = root => part(root, 'status').textContent;
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const same = (a, b) => canonical(a) === canonical(b);
 const hash = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
 const wait = async predicate => {
   const deadline = performance.now() + 15000;
