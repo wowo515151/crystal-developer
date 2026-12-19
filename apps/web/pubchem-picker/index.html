@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PubChem data picker</title><link rel="stylesheet" href="/apps/web/chain-a/style.css">
+<script type="module" src="/apps/web/pubchem-picker/entry.mjs"></script></head>
+<body><main><h1>PubChem data picker</h1>
+<p>Select source records for a Chain A capture. This page retrieves data only. It does not run a scientific calculation.</p>
+<label>Compound name, formula or CID <input id="query" maxlength="120"></label>
+<button id="search">Search PubChem</button><select id="matches" aria-label="Search results"></select>
+<button id="add">Append selected CID</button>
+<p><label>Ordered CIDs, comma-separated <input id="cids" value="" placeholder="962,241" maxlength="176"></label></p>
+<button id="capture">Retrieve selected records</button><button id="cancel">Cancel</button>
+<button id="retained">Inspect retained private cohort</button>
+<p id="status" role="status" aria-live="polite">No request started.</p>
+<h2>Source outcomes</h2><ol id="rows"></ol>
+<p>Source coordinates and identifiers do not establish chemical identity, quantum state or scientific accuracy. Rights require separate review.</p>
+<label>Capture JSON for explicit Chain A handoff<textarea id="json" rows="8" readonly></textarea></label>
+<p>Copy this text into a compatible capture consumer. Nothing is executed or saved automatically.</p>
+</main></body></html>
