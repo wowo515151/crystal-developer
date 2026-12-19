@@ -64,6 +64,8 @@ const sdkFailureDiagnostics = () => {
   const lines = stdout.split('\n');
   const clean = line => line.replaceAll(process.cwd(), '<repo>').replaceAll('\\', '/').slice(0, 180);
   return lines.flatMap((line, index) => {
+    const frame = line.includes('TestContext.') && clean(line).match(/<repo>\/tests\/native-chain-d-sdk-agent\.test\.mjs:[0-9]+:[0-9]+/);
+    if (frame) return [frame[0]];
     if (/^  (?:failureType|code|name|location): /.test(line) || /^not ok /.test(line)) return [clean(line)];
     if (/^  error:/.test(line)) {
       const next = lines[index + 1] ?? '';

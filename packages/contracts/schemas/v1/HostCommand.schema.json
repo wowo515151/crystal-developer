@@ -30,6 +30,8 @@
         "readSharedStudyConditionalCost",
         "compareNistSeebeckReference",
         "readLiuDetectorResponse",
+        "runChainD",
+        "inspectChainDProject",
         "runChainE",
         "inspectChainEProject",
         "exportProject",
