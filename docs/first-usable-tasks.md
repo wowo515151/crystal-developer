@@ -1,3 +1,8 @@
+> Historical preview record, 18 December 2026. Warren abandoned this
+> narrow release path on December 19. The comprehensive plan is current in
+> [crystal-development-plan.md](crystal-development-plan.md). No FU publication
+> or Pages switch remains required. Original evidence is retained below.
+
 # First usable task list
 
 The original 95 records remain historical. These twelve tasks define the first usable testing preview. Publication is a checkpoint, followed automatically by the next ready fundamental task.

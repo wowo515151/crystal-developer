@@ -1,36 +1,29 @@
 # CrystalDeveloper development plan
 
-The first usable testing version is a guided, form-driven preview. Use the
-existing owned workbench for one pinned JVASP-116 study, a real exact-record
-3D scene, a nominal MgO process, conditional A/B costs, durable reload and
-read-only replay. This is fundamental-feature testing, with production and
-scientific qualification still open.
+The comprehensive research workbench is the active direction. Warren abandoned
+the narrow first-usable preview on December 19, 2026. Its exact evidence is
+retained in history/first-usable-20261218 and the recorded source and artifact
+commits. No preview publication is pending.
 
-## Release path
+## Development sequence
 
-1. Establish retained asset custody and the exact permitted publisher graph.
-   Public availability alone does not authorize repackaging. Preserve notices
-   and obtain applicable native clearance.
-2. Build the owned static artifact at the intended base path. Reuse the
-   existing DataViewer scene through a reviewed same-origin exact-record
-   interface. The crystal scene is required for this preview.
-3. Guide the existing source, process, cost and replay controls. Keep source
-   identity, explicit assumptions, unknowns and storage state visible.
-4. Check the exact artifact on desktop and narrow viewports, publish through
-   the authorized path, and verify the actual public origin and complete
-   workflow. A source push alone does not establish release acceptance.
+1. Integrate shared material, phase, structure, product form and provenance
+   records across existing services, saved studies, SDK and agent interfaces.
+   Verify identity and unit compatibility, unknowns and side-effect-free replay.
+2. Extend isolated research scripts and typed agent calls with cancellation,
+   bounded resources and reproducible inputs and outputs.
+3. Connect documented routes and material balances to dated conditional costs.
+   Reject incompatible bases and retain missing yield and quality.
+4. Admit bounded scientific models only with rights, applicability, independent
+   reference, error and resource criteria. Start with a specific transport
+   observable. Static fields do not establish transport.
+5. Validate known-material PV cell/module and thermoelectric device studies
+   with compatible inputs, explicit boundaries and independent references.
+6. Integrate inspection, import/export and replay, then qualify research
+   campaigns and independently evaluated candidate predictions.
 
-The twelve FU tasks in first-usable-tasks.md define dependencies and evidence.
-The original task records remain historical. Publication is a checkpoint and
-the next ready fundamental task follows automatically.
-
-## Continuing work
-
-Prioritize observed bugs and portability, qualified provider reuse and
-experiment inspection. Advance the existing script and agent interface,
-integrate one justified upstream FOSS solver, then broaden routes and
-economics, qualified scientific models and discovery. Preserve the existing
-advanced workbench and solver tools throughout.
-
-See first-usable-review.md for the scope tradeoff and conditional planning
-range. The specification draft is crystal-developer-draft.txt.
+Reuse existing local first-party services and evidence at their actual scope.
+Review the execution graph and preserve native refusals and source rights.
+No executable or source acquisition, dependency installation, or unapproved
+foreign execution is authorized by this plan. Scientific predictions remain
+unqualified until their own reference checks pass.
