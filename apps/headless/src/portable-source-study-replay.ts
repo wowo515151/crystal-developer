@@ -2,9 +2,10 @@ import { validatePortableProject } from '../../../packages/projects/src/store.ts
 import { createOwnedProjectContracts, ownedCatalogueContracts } from '../../../packages/projects/src/owned-project-contracts.ts';
 import { catalogueSnapshot, type NativeCatalogue } from '../../../packages/data/src/catalogue.ts';
 import { revalidateSharedMaterialStudy } from '../../../packages/data/src/shared-material-study.ts';
-import { resolveMgoEiaIndustrialPriceReferences, verifyMgoRouteCostScenarioComparisonHistory } from '../../../packages/data/src/mgo-process-reference.ts';
+import { resolveMgoEiaIndustrialPriceReferences, verifyMgoRouteCostScenarioComparisonHistory, validateMgoCostWorksheetHistory } from '../../../packages/data/src/mgo-process-reference.ts';
 import { mgoProcessFlowInputKind, resolveMgoProcessFlowInputs } from '../../../packages/data/src/mgo-process-flow-reference.ts';
 import { FinancialArithmetic } from '../../../packages/economics/src/decimal.ts';
+import { studyProcessReferenceLinkKind, resolveStudyProcessReferenceLinks } from '../../../packages/data/src/study-process-reference-link.ts';
 
 function unsupported(message: string): never { throw Object.assign(new Error(message), { code: 'VALIDATION_FAILED' }); }
 
@@ -30,7 +31,7 @@ export async function replayPortableSourceStudy(text: string, catalogue: NativeC
     unsupported('The snapshot does not pin the one available complete real catalogue.');
   }
   const supported = new Set(['shared-material-study', 'literature-process-route-reference',
-    'mgo-economic-source-price-reference', 'mgo-route-cost-scenario-comparison', mgoProcessFlowInputKind]);
+    'mgo-economic-source-price-reference', 'mgo-route-cost-scenario-comparison', 'mgo-process-cost-worksheet', mgoProcessFlowInputKind, studyProcessReferenceLinkKind]);
   if (document.authoredRecords.some(record => !supported.has(String(record.kind)))) {
     unsupported('The snapshot contains records outside this source-study, conditional-cost and process-input view.');
   }
@@ -52,11 +53,15 @@ export async function replayPortableSourceStudy(text: string, catalogue: NativeC
   if (!costs.valid || costs.issues.length) unsupported('Route, price or comparison history failed original-context validation.');
   const flows = await resolveMgoProcessFlowInputs(document.authoredRecords, envelope.id, costs.routes, hashText);
   if (flows.issues.length) unsupported('Process-flow inputs failed original-context validation; no declarations are presented.');
+  const worksheets = validateMgoCostWorksheetHistory(document.authoredRecords, new FinancialArithmetic());
+  if (!worksheets.valid) unsupported('Cost worksheet history failed validation.');
+  const links = await resolveStudyProcessReferenceLinks(document.authoredRecords, envelope.id, studies, costs.routes, worksheets.worksheets, hashText);
+  if (links.issues.length) unsupported('Documentary study, route and worksheet links failed original-context validation.');
   return Object.freeze({
     scope: flows.inputs.length ? 'source-study-conditional-cost-and-flow-inputs' as const : 'source-study-and-conditional-cost' as const,
     originalProjectId: envelope.id, revision: envelope.revision, documentHash: revision.hash,
     sourceHash: document.source.hash, inputHash: document.input.hash,
     studies: Object.freeze(studies), routes: costs.routes, prices: costs.priceReferences,
-    comparisons: costs.comparisons, summaries: costs.summaries, flowInputs: flows.inputs,
+    comparisons: costs.comparisons, summaries: costs.summaries, flowInputs: flows.inputs, documentaryLinks: links.links, worksheets: worksheets.worksheets,
   });
 }

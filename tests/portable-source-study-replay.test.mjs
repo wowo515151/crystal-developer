@@ -17,9 +17,10 @@ import { replayPortableSourceStudy } from '../apps/headless/src/portable-source-
 import { createNominalMgoCalcinationDraft } from '../apps/headless/src/mgo-nominal-calcination-draft.ts';
 import { saveMgoProcessFlowInput } from '../apps/headless/src/mgo-process-flow-save.ts';
 import { resolveMgoProcessFlowInputs } from '../packages/data/src/mgo-process-flow-reference.ts';
+import { buildStudyProcessReferenceLink } from '../packages/data/src/study-process-reference-link.ts';
 import { applyCostForm, basisFields, createCostDraft, nonEnergyCategories, variants } from '../apps/web/owned-workbench/cost-draft.mjs';
 import {
-  mgoRouteReferenceId, mgoDolomiteRouteReferenceId, mgoEiaIndustrialPriceReferenceId, mgoEiaMassachusettsPriceReferenceId,
+  buildMgoCostWorksheet, mgoCostCategories, mgoRouteReferenceId, mgoDolomiteRouteReferenceId, mgoEiaIndustrialPriceReferenceId, mgoEiaMassachusettsPriceReferenceId,
   sealMgoLiteratureRouteReference, sealMgoEiaIndustrialPriceReference, planVerifiedMgoRouteCostScenarioComparisonAppend,
   sealMgoRouteCostScenarioComparison, verifyMgoRouteCostScenarioComparisonHistory,
 } from '../packages/data/src/mgo-process-reference.ts';
@@ -123,6 +124,31 @@ async function changeDocument(text, change) {
   revision.hash = await hash(JSON.stringify(revision.document));
   return JSON.stringify(envelope);
 }
+
+test('documentary study route and worksheet links survive read-only portable replay', async () => {
+  const f = await fixture(), money = new FinancialArithmetic();
+  const worksheet = buildMgoCostWorksheet({ currency: null, priceDate: null, location: null,
+    batchCostAssumptions: Object.fromEntries(mgoCostCategories.map(category => [category, null])) }, 1, '', money);
+  const link = await buildStudyProcessReferenceLink(f.id, f.savedStudy, f.routes[0], worksheet, hash);
+  await f.session.appendAuthoredRecords(f.session.state.project.revision, [worksheet, link]);
+  const before = await f.session.export(), replay = text => replayPortableSourceStudy(text, f.catalogue, hash);
+  const result = await replay(before);
+  assert.deepEqual(result.documentaryLinks, [link]); assert.deepEqual(result.worksheets, [worksheet]);
+  assert.equal(result.documentaryLinks[0].physicalJoin, 'not-admitted');
+  assert.equal(result.worksheets[0].result.costPerAcceptedKg, null);
+  assert.equal(result.worksheets[0].result.financiallyRankable, false);
+  const reseal = async value => { delete value.bindingSHA256; value.bindingSHA256 = await hash(canonicalPackJson(value)); };
+  for (const change of [
+    async doc => { const value = doc.authoredRecords.find(row => row.kind === 'study-process-reference-link'); value.projectId = 'project:other'; await reseal(value); },
+    async doc => { const value = doc.authoredRecords.find(row => row.kind === 'study-process-reference-link'); value.worksheet.bindingSHA256 = '0'.repeat(64); await reseal(value); },
+    doc => { doc.authoredRecords = doc.authoredRecords.filter(row => row.kind !== 'mgo-process-cost-worksheet'); },
+    doc => { doc.authoredRecords.push(structuredClone(link)); },
+    doc => { doc.authoredRecords.find(row => row.kind === 'mgo-process-cost-worksheet').routeReferenceId = f.routes[1].id; },
+  ]) await assert.rejects(() => changeDocument(before, change).then(replay));
+  const imported = await f.store.import(before, 'project:documentary-import');
+  await assert.rejects(() => replay(JSON.stringify(imported.project)));
+  assert.equal(await f.session.export(), before); assert.equal(await f.backend.get(f.id), before);
+});
 
 test('replay revalidates real source and original-context conditional cost without writing', async () => {
   const f = await fixture(), before = await f.session.export(), revision = f.session.state.project.revision;
