@@ -159,11 +159,22 @@ export class EconomicsEngine {
         }
         const resource = step.resources.find(resource => resource.id === driver.resourceId); if (!resource || resource.amount.status === 'unknown') { missing.push(rate.id + ':resource-unknown'); return null; }
         const quantity = resource.amount.value; if (quantity.basis !== driver.basis) { missing.push(rate.id + ':resource-basis-mismatch'); return null; }
-        let number = money.physical(quantity.value); if (quantity.unit === driver.unit) { total = money.add(total, number); continue; }
-        if (quantity.unit === 'J' && driver.unit === 'kWh') number = money.div(number, '3600000');
-        else if (quantity.unit === 'kg' && driver.unit === 'g') number = money.mul(number, '1000');
-        else if (quantity.unit === 'g' && driver.unit === 'kg') number = money.div(number, '1000');
-        else { missing.push(rate.id + ':unsupported-resource-unit-conversion'); return null; }
+        let number = money.physical(quantity.value);
+        if (quantity.unit !== driver.unit) {
+          // Exact SI scale factors in J, kg and mol. Keep the declared resource
+          // basis unchanged; no mass/amount conversion is implied.
+          const units: Record<string, { dimension: string; scale: string }> = {
+            J: { dimension: 'energy', scale: '1' },
+            eV: { dimension: 'energy', scale: '0.0000000000000000001602176634' },
+            kWh: { dimension: 'energy', scale: '3600000' },
+            kg: { dimension: 'mass', scale: '1' }, g: { dimension: 'mass', scale: '0.001' },
+            mol: { dimension: 'amount', scale: '1' }, mmol: { dimension: 'amount', scale: '0.001' },
+          };
+          const from = Object.hasOwn(units, quantity.unit) ? units[quantity.unit] : undefined;
+          const to = Object.hasOwn(units, driver.unit) ? units[driver.unit] : undefined;
+          if (!from || !to || from.dimension !== to.dimension) { missing.push(rate.id + ':unsupported-resource-unit-conversion'); return null; }
+          number = money.div(money.mul(number, from.scale), to.scale);
+        }
         total = money.add(total, number);
       }
       return total;

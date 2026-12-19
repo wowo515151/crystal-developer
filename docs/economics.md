@@ -62,7 +62,12 @@ Carry-recoverable and charge-study policies yield different stated allocations.
 
 Resource charges use actual declared consumption and tariff; equipment uses
 elapsed seconds, labor uses active seconds. The narrow resource conversions are
-J/kWh and kg/g with identical explicit basis. Cost sum minus justified credits
+J or eV to J or kWh, kg/g, and mmol to mol within the same dimension and
+with identical explicit basis. Conversion uses the exact SI definitions
+of eV and kWh.
+Mass-to-amount conversion requires a separately bound material model and is
+not inferred for resource tariffs. Financial range limits reject underflow.
+Cost sum minus justified credits
 and allocation were checked conceptually against the primary
 [cost composition](https://www.acquisition.gov/far/31.201-1) and
 [allocation](https://www.acquisition.gov/far/31.201-4) references. This engineering

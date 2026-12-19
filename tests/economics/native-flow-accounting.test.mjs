@@ -6,8 +6,9 @@ import { ownedElementOrder, ownedProjectSchemaPins, ownedReactionContracts, vali
 import { normalizeComposition } from '../../packages/core/src/composition.ts';
 import { RationalArithmetic } from '../../packages/core/src/rational.ts';
 import { EconomicsEngine } from '../../packages/economics/src/evaluate.ts';
-import { costScenario, flowFixture, contextFixture, userEvidence } from './fixtures.ts';
+import { costScenario, flowFixture, contextFixture, userEvidence, quote } from './fixtures.ts';
 import { syntheticProvenance } from '../composition/fixtures.ts';
+import { processEvidence } from '../process/fixtures.ts';
 
 test('owned composition matches pinned schema vocabulary and rejects malformed fields', async () => {
   for (const name of ['Composition', 'Element', 'PositiveRational', 'Identifier', 'Provenance', 'SourceRef']) {
@@ -163,4 +164,41 @@ test('conversion, assay and scale renew actual flow and capacity checks', async 
   const limited = await engine.vary(costScenario(), flow, constrained, { id: 'scenario:capacity', kind: 'scale', value: '2' });
   assert.equal(limited.financiallyRankable, false);
   assert.ok(limited.flow.checks.process.reasons.some(reason => reason.code === 'CAPACITY_EXCEEDED'));
+});
+
+test('resource tariffs convert explicit energy and amount units without changing their basis', async () => {
+  const engine = new EconomicsEngine(ownedReactionContracts);
+  const evaluate = async (kind, value, unit, tariffUnit, rate, basis = 'fixture:resource', tariffBasis = basis) => {
+    const flow = flowFixture(), scenario = costScenario(), step = flow.operations[0].recipe.steps[0];
+    step.resources.push({ id: 'resource:declared', kind, amount: { status: 'known', value: { value, unit, basis } }, evidence: structuredClone(processEvidence) });
+    const category = kind === 'energy' ? 'energy' : 'consumables';
+    const plan = scenario.categories.find(item => item.category === category);
+    plan.status = 'rates'; delete plan.evidence;
+    plan.rates = [{ id: 'rate:resource', operationId: 'make', quote: quote(rate),
+      driver: { kind: 'resource', resourceId: 'resource:declared', unit: tariffUnit, basis: tariffBasis }, includes: [] }];
+    return engine.evaluate(scenario, flow, contextFixture(flow));
+  };
+  // Exact SI eV=1.602176634e-19 J. 10^15 eV at 10^6 CAD/J.
+  const joule = await evaluate('energy', 1e15, 'eV', 'J', '1000000');
+  assert.equal(joule.categories.find(c => c.category === 'energy').cost, '160.2176634');
+  assert.equal(joule.batchCost.value, '180.2176634');
+  // 3.6e6 J per kWh; compare independent equivalent representations.
+  const kwh = await evaluate('energy', 1e15, 'eV', 'kWh', '3600000000000');
+  const inJ = await evaluate('energy', 0.0001602176634, 'J', 'kWh', '3600000000000');
+  assert.equal(kwh.categories.find(c => c.category === 'energy').cost, '160.2176634');
+  assert.equal(inJ.categories.find(c => c.category === 'energy').cost, '160.2176634');
+  const mmol = await evaluate('consumable', 250, 'mmol', 'mol', '8');
+  assert.equal(mmol.categories.find(c => c.category === 'consumables').cost, '2');
+  assert.equal(mmol.batchCost.value, '22');
+  const incompatible = await evaluate('consumable', 250, 'mmol', 'kg', '8');
+  assert.equal(incompatible.batchCost.status, 'unknown');
+  assert.ok(incompatible.missing.some(reason => reason.includes('unsupported-resource-unit-conversion')));
+  const wrongBasis = await evaluate('consumable', 250, 'mmol', 'mol', '8', 'fixture:resource', 'fixture:other');
+  assert.equal(wrongBasis.batchCost.status, 'unknown');
+  assert.ok(wrongBasis.missing.some(reason => reason.includes('resource-basis-mismatch')));
+  const small = await evaluate('energy', 1e-80, 'eV', 'J', '1');
+  assert.equal(small.categories.find(c => c.category === 'energy').cost, '0.' + '0'.repeat(98) + '1602176634');
+  const zero = await evaluate('energy', 0, 'eV', 'J', '1');
+  assert.equal(zero.categories.find(c => c.category === 'energy').cost, '0');
+  await assert.rejects(() => evaluate('energy', 1e-82, 'eV', 'J', '1'), { code: 'RESOURCE_LIMIT' });
 });
