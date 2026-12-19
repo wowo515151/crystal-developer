@@ -98,21 +98,37 @@ export class EconomicsEngine {
       if (projected) replacement.offered.value = arithmetic.text(projected);
     }
     flow = runFlow(source); // Actual final orders/source quantities re-enter every native flow/phase/process check.
-    const quote = (value: EconomicMoney, code: string): string | null => {
-      if (value.status === 'unknown') { missing.push(code + ':' + value.reasons.join('|')); return null; }
+    const quote = (value: EconomicMoney, code: string, required = true): string | null => {
+      if (value.status === 'unknown') { if (required) missing.push(code + ':' + value.reasons.join('|')); return null; }
       if (value.evidence.kind === 'user-assumption') assumptions.push(value.evidence.reference);
       if (value.currency === scenario.currency) return money.normalize(value.value);
       const fx = scenario.fx.find(rate => rate.from === value.currency && rate.to === scenario.currency);
-      if (!fx) { missing.push(code + ':explicit-FX-missing:' + value.currency); return null; } return money.mul(value.value, fx.rate);
+      if (!fx) { if (required) missing.push(code + ':explicit-FX-missing:' + value.currency); return null; } return money.mul(value.value, fx.rate);
+    };
+    const valuation = (price: StockPrice, required = true): string | null => {
+      const policy = price.valuation ?? scenario.inventoryValuation;
+      if (policy === 'assumed-zero') { assumptions.push(price.zeroValuationRationale ?? scenario.zeroValuationRationale!); return '0'; }
+      return quote(policy === 'historical' ? price.historical ?? { status: 'unknown', reasons: ['Historical acquisition valuation missing'] } : price.replacement, price.stockId + ':valuation', required);
     };
     let materialTotal = '0', cashTotal = '0', unusedCharge = '0', remainingValue = '0', materialMissing = false, cashMissing = false, remainingMissing = false;
     const materials: CostEvaluation['materials'][number][] = [];
     for (const stock of flow.records.stocks) {
-      if (flow.lots.find(lot => lot.id === stock.id)?.withdrawn?.value === '0') { excluded.push(stock.id + ':unconsumed-stock-not-charged'); if (stock.origin !== 'purchase') remainingMissing = true; continue; }
+      if (flow.lots.find(lot => lot.id === stock.id)?.withdrawn?.value === '0') {
+        excluded.push(stock.id + ':unconsumed-stock-not-charged');
+        if (stock.origin !== 'purchase') {
+          const price = priceMap.get(stock.id);
+          if (!matched(stock, price)) { remainingMissing = true; continue; }
+          const bulk = offeredMol(stock), unused = bulk && toPriced(bulk, stock, price.unit), unitValue = valuation(price, false);
+          if (unused === null || unitValue === null) remainingMissing = true;
+          else remainingValue = money.add(remainingValue, money.mul(numeric(unused), unitValue));
+          materials.push({ stockId: stock.id, origin: stock.origin, unit: price.unit, basis: price.quantityBasis, consumedGross: '0', orderGross: '0', unusedGross: unused ? arithmetic.text(unused) : null, valuationPolicy: price.valuation ?? scenario.inventoryValuation, consumedValue: '0', cashOutlay: '0', unusedPolicy: price.unusedPolicy });
+        }
+        continue;
+      }
       const price = priceMap.get(stock.id); if (!matched(stock, price)) { missing.push(stock.id + ':valuation-price-identity-grade-basis'); materialMissing = true; if (stock.origin === 'purchase') cashMissing = true; continue; }
       const consumed = grossConsumed(stock, flow, price.unit), capMol = offeredMol(stock), cap = capMol && toPriced(capMol, stock, price.unit), order = stock.origin === 'purchase' ? orders.get(stock.id) ?? null : zero();
       const policy = price.valuation ?? scenario.inventoryValuation;
-      let unitValue: string | null; if (policy === 'assumed-zero') { unitValue = '0'; assumptions.push(price.zeroValuationRationale ?? scenario.zeroValuationRationale!); } else unitValue = quote(policy === 'historical' ? price.historical ?? { status: 'unknown', reasons: ['Historical acquisition valuation missing'] } : price.replacement, stock.id + ':valuation');
+      const unitValue = valuation(price);
       const consumedValue = consumed && unitValue !== null ? money.mul(numeric(consumed), unitValue) : null;
       if (consumedValue === null) { materialMissing = true; missing.push(stock.id + ':consumed-value-unknown'); } else materialTotal = money.add(materialTotal, consumedValue);
       const purchaseUnit = stock.origin === 'purchase' ? quote(price.purchase, stock.id + ':purchase') : '0';

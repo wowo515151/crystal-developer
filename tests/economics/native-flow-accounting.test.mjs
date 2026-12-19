@@ -58,6 +58,34 @@ test('synthetic consumed value, minimum-order cash, inventory and owned stock re
   assert.equal(owned.batchCost.value, '20');
 });
 
+test('unused owned lot retains inventory valuation without charging the selected study', async () => {
+  const engine = new EconomicsEngine(ownedReactionContracts), flow = flowFixture(), scenario = costScenario();
+  const idle = structuredClone(flow.stocks[0]); idle.id = 'stock:idle-h2'; idle.origin = 'stock'; flow.stocks.push(idle);
+  const price = { ...structuredClone(scenario.stockPrices[0]), stockId: idle.id,
+    replacement: { ...structuredClone(scenario.stockPrices[0].replacement), value: '7' } };
+  scenario.stockPrices.push(price);
+  const context = contextFixture(flow), valued = await engine.evaluate(scenario, flow, context);
+  // Ten unused owned mol at 7 each plus the 6 of purchased surplus.
+  assert.equal(valued.remainingInventoryValue.value, '76');
+  assert.equal(valued.consumedMaterialValue.value, '7');
+  assert.equal(valued.purchaseCashOutlay.value, '13'); assert.equal(valued.batchCost.value, '20');
+  assert.deepEqual(valued.materials.find(row => row.stockId === idle.id), {
+    stockId: idle.id, origin: 'stock', unit: 'mol', basis: price.quantityBasis,
+    consumedGross: '0', orderGross: '0', unusedGross: '10', valuationPolicy: 'replacement',
+    consumedValue: '0', cashOutlay: '0', unusedPolicy: 'carry-recoverable',
+  });
+  price.replacement = { status: 'unknown', reasons: ['No valuation for idle lot'] };
+  const unknown = await engine.evaluate(scenario, flow, context);
+  assert.equal(unknown.remainingInventoryValue.status, 'unknown');
+  assert.equal(unknown.batchCost.value, '20'); assert.equal(unknown.financiallyRankable, true);
+  price.replacement = { ...structuredClone(scenario.stockPrices[0].replacement), currency: 'USD' };
+  const noFx = await engine.evaluate(scenario, flow, context);
+  assert.equal(noFx.remainingInventoryValue.status, 'unknown'); assert.equal(noFx.batchCost.value, '20');
+  price.valuation = 'historical';
+  const historical = await engine.evaluate(scenario, flow, context);
+  assert.equal(historical.remainingInventoryValue.value, '16');
+});
+
 test('missing price and energy remain unknown and equipment inclusions are charged once', async () => {
   const engine = new EconomicsEngine(ownedReactionContracts), flow = flowFixture(), context = contextFixture(flow);
   const missingPrice = costScenario();
