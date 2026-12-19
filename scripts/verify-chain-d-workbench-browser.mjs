@@ -17,7 +17,7 @@ check(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY ===
   process.env.GITHUB_RUN_ATTEMPT === '1' && process.versions.node === '24.22.3' &&
   process.env.ImageVersion === '20261129.29.1' && profile.version === 1, 'IDENTITY');
 const chrome = '/opt/google/chrome/google-chrome';
-check(execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 5000 }).trim() ===
+check(execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).trim() ===
   'Google Chrome 158.0.8127.88', 'BROWSER_VERSION');
 for (const file of [...profile.files, ...profile.assets]) check(sha(readFileSync(file.path)) === file.sha256, 'SOURCE_PIN');
 const manifest = JSON.parse(readFileSync('scripts/owned-workbench-manifest.json', 'utf8'));
