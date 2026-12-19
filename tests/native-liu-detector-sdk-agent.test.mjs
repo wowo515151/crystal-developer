@@ -68,7 +68,8 @@ test('saved Liu documentary response crosses the native SDK and host without dev
   const services = { contracts: ownedCatalogueContracts, createRational: () => new RationalArithmetic(),
     createMoney: () => new FinancialArithmetic(), createEconomics: () => new EconomicsEngine(ownedCatalogueContracts),
     hashText: hash, now: () => performance.now(), yieldControl: () => new Promise(resolve => setTimeout(resolve, 0)) };
-  const workbench = new R1Workbench(project, { services, packs: [], input, close() {} }, backend, { baseURL: 'unused',
+  const environment = { services, packs: [], input, close() {} };
+  const workbench = new R1Workbench(project, environment, backend, { baseURL: 'unused',
     identity: { releaseId: 'test:liu', sourceCommit: 'test', sdkVersion: 'test', runtimeVersion: 'test' } }, true, []);
   const artifacts = new ArtifactStore({ projectId, backend: new MemoryArtifactBackend(), validators: r1Contracts.validators,
     authorizeSelection: () => false });
@@ -124,6 +125,20 @@ test('saved Liu documentary response crosses the native SDK and host without dev
   for (const bad of [{ ...request, wavelengthNm: 0 }, { ...request, wavelengthNm: 1000001 }, { ...request, extra: true }]) {
     await assert.rejects(sdkRead(bad)); await assert.rejects(agent.readLiuDetectorResponse(bad));
   }
+  const assertDependencyFailure = async () => {
+    await assert.rejects(workbench.readLiuDetectorResponse(request), { code: 'DEPENDENCY_UNAVAILABLE' });
+    await assert.rejects(sdkRead(request), error => error.code === 'DEPENDENCY_UNAVAILABLE');
+    await assert.rejects(agent.readLiuDetectorResponse(request), { code: 'DEPENDENCY_UNAVAILABLE' });
+    const response = await agent.dispatch({ protocolVersion: 1, requestId: 'request:dependency',
+      method: 'readLiuDetectorResponse', arguments: request });
+    assert.equal(response.ok, false); assert.equal(response.error.code, 'DEPENDENCY_UNAVAILABLE');
+  };
+  environment.packs.push({ id: 'pack:other', version: '1', manifestSHA256: '0'.repeat(64) });
+  await assertDependencyFailure();
+  environment.packs.pop();
+  environment.input = { ...input, schemaHash: '0'.repeat(64) };
+  await assertDependencyFailure();
+  environment.input = input;
   assert.equal(await project.export(), before); assert.equal(await backend.get(projectId), before);
   const changed = structuredClone(saved.record); delete changed.bindingSHA256;
   changed.source.facts.pairs[0].eqePercent = 90; changed.bindingSHA256 = await hash(canonicalPackJson(changed));

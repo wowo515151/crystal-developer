@@ -16,7 +16,7 @@
       "phase": "R1",
       "resourceClass": "data",
       "execution": "async",
-      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "REVISION_CONFLICT"],
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "REVISION_CONFLICT", "DEPENDENCY_UNAVAILABLE"],
       "units": {}
     },
     {
@@ -32,7 +32,7 @@
       "phase": "R1",
       "resourceClass": "data",
       "execution": "async",
-      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "REVISION_CONFLICT"],
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "REVISION_CONFLICT", "DEPENDENCY_UNAVAILABLE"],
       "units": {}
     },
     {

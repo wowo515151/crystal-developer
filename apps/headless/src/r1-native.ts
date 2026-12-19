@@ -256,7 +256,7 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
       return result;
     } catch (error) {
       const code = error && typeof error === 'object' && 'code' in error ? error.code : null;
-      if (code === 'REVISION_CONFLICT' || code === 'VALIDATION_FAILED' || code === 'RESOURCE_LIMIT')
+      if (code === 'REVISION_CONFLICT' || code === 'VALIDATION_FAILED' || code === 'RESOURCE_LIMIT' || code === 'DEPENDENCY_UNAVAILABLE')
         throw new BridgeFault(code, 'The bound response reference is unavailable or invalid.');
       throw error;
     }
