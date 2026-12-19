@@ -139,3 +139,22 @@ roots still reject. A patched-open parser test proves collection declarations
 never reach the XML parser or perform a resource read. Those parser changes brought the proposed gate to 15 XML checks and 29 total checks, including 6 HTML and 8 native checks. The later run passed that gate as recorded below.
 
 The follow-up run `46710827781` passed all 29 checks (6 HTML, 15 XML and 8 native response checks) with zero strict diagnostics. Its 94,364-byte representation was reviewed for article identity, rights and the two −2 V response pairs. The [verified receipt](verification/detector-response-reference-20261201.json) supports the owner-accepted response-only CD-061 scope. Source temperature/orientation, −1 V noise/−2 V response association, ENBW, experimental uncertainty, speed and complete device qualification remain unknown; CD-062 and public R2 remain incomplete.
+
+## Saved documentary response read
+
+The opt-in native R1 profile exposes `ctx.studies.readLiuDetectorResponse(request)`
+and the host equivalent `readLiuDetectorResponse(request)`. The default
+availability remains unavailable. Use the active project's ID and revision and the
+binding SHA-256 returned by `DetectorResponseReferenceSession.save`. The request
+contains exactly `projectId`, `expectedRevision`, `bindingSHA256` and
+`wavelengthNm` (a finite number from 1 to 1,000,000). Reads revalidate the
+saved source binding and do not change project bytes.
+
+At 620 and 970 nm the response includes the reported −2 V pairs. Other
+wavelengths have no reported pair and are never interpolated. The returned
+source retains attribution, rights and representation identity. The −1 V noise
+facts cannot be joined to the response. Temperature, orientation, active area,
+experimental uncertainty and ENBW remain unknown, so the native spectrum
+abstains. This read provides no detector, speed, detectivity or device
+qualification. Native SDK/host checks use controlled first-party contracts
+and transport without establishing browser or production activation.

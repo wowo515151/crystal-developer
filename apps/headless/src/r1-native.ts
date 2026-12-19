@@ -82,6 +82,7 @@ export interface R1NativeOptions {
   readonly readSharedMaterialStudy?: (projectId: string, revision: number, bindingSHA256: string) => Promise<DTO.JsonRecord>;
   readonly readSharedStudyConditionalCost?: (request: DTO.SharedStudyCostReadRequest) => Promise<DTO.JsonRecord>;
   readonly compareNistSeebeckReference?: (request: DTO.NistSeebeckComparisonReadRequest) => Promise<DTO.JsonRecord>;
+  readonly readLiuDetectorResponse?: (request: DTO.LiuDetectorResponseReadRequest) => Promise<DTO.JsonRecord>;
 }
 export interface R1NativeRun {
   readonly artifacts: RunArtifacts;
@@ -245,6 +246,20 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
     const result = await options.readSharedStudyConditionalCost(request);
     active(signal);
     return result;
+  });
+  add('studies.readLiuDetectorResponse', validators.validateLiuDetectorResponseReadArguments, async ([request], _context, signal) => {
+    if (!options.readLiuDetectorResponse) throw new BridgeFault('UNAVAILABLE', 'An active project response reader is required.');
+    active(signal);
+    try {
+      const result = await options.readLiuDetectorResponse(request);
+      active(signal);
+      return result;
+    } catch (error) {
+      const code = error && typeof error === 'object' && 'code' in error ? error.code : null;
+      if (code === 'REVISION_CONFLICT' || code === 'VALIDATION_FAILED' || code === 'RESOURCE_LIMIT')
+        throw new BridgeFault(code, 'The bound response reference is unavailable or invalid.');
+      throw error;
+    }
   });
   add('studies.compareNistSeebeck', validators.validateNistSeebeckComparisonReadArguments, async ([request], _context, signal) => {
     if (!options.compareNistSeebeckReference) throw new BridgeFault('UNAVAILABLE', 'An active project NIST comparison reader is required.');

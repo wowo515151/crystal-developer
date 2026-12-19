@@ -29,6 +29,7 @@
         "readSharedMaterialStudy",
         "readSharedStudyConditionalCost",
         "compareNistSeebeckReference",
+        "readLiuDetectorResponse",
         "exportProject",
         "importProject",
         "createCampaign",

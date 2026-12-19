@@ -18,6 +18,9 @@ export class DetectorResponseReferenceSession {
     return { record, accepted: result.accepted, revision: result.state.project.revision };
   }
   async read(projectId: string, expectedRevision: number, bindingSHA256: string, wavelengthNm: number) {
+    if (typeof bindingSHA256 !== 'string' || !/^[a-f0-9]{64}$/.test(bindingSHA256)
+      || !Number.isFinite(wavelengthNm) || wavelengthNm < 1 || wavelengthNm > 1000000)
+      throw Object.assign(new Error('Invalid response selector.'), { code: 'VALIDATION_FAILED' });
     const current = () => this.project.state.project.id === projectId && this.project.state.project.revision === expectedRevision;
     if (!current()) throw Object.assign(new Error('Project revision differs.'), { code: 'REVISION_CONFLICT' });
     const resolved = await resolveLiuResponseReferences(this.project.document.authoredRecords, projectId, this.hash);

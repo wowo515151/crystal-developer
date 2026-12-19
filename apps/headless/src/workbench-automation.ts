@@ -38,6 +38,7 @@ export interface AutomationHooks {
   readSharedMaterialStudy?(request: DTO.SharedStudyReadRequest): Promise<DTO.JsonRecord>;
   readSharedStudyConditionalCost?(request: DTO.SharedStudyCostReadRequest): Promise<DTO.JsonRecord>;
   compareNistSeebeckReference?(request: DTO.NistSeebeckComparisonReadRequest): Promise<DTO.JsonRecord>;
+  readLiuDetectorResponse?(request: DTO.LiuDetectorResponseReadRequest): Promise<DTO.JsonRecord>;
   importProject(data: DTO.JsonRecord): Promise<DTO.JsonRecord>;
   exportResearchPackage?(): Promise<DTO.ArtifactSummary>;
   stageImport?(request: DTO.StageImportRequest): Promise<DTO.StageImportResult>;
@@ -234,6 +235,11 @@ export class WorkbenchAutomation {
         const request = checked(validators.validateSharedStudyCostReadRequest, raw);
         if (!this.#hooks.readSharedStudyConditionalCost) throw new AutomationFault('UNAVAILABLE', 'Native conditional cost reader is unavailable.');
         return this.#hooks.readSharedStudyConditionalCost(request);
+      }
+      case 'readLiuDetectorResponse': {
+        const request = checked(validators.validateLiuDetectorResponseReadRequest, raw);
+        if (!this.#hooks.readLiuDetectorResponse) throw new AutomationFault('UNAVAILABLE', 'Native response reader is unavailable.');
+        return this.#hooks.readLiuDetectorResponse(request);
       }
       case 'compareNistSeebeckReference': {
         const request = checked(validators.validateNistSeebeckComparisonReadRequest, raw);

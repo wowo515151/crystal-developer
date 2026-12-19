@@ -259,6 +259,7 @@ export class WorkbenchSession {
       readSharedMaterialStudy: request => this.readSharedMaterialStudy(request.projectId, request.expectedRevision, request.bindingSHA256),
       readSharedStudyConditionalCost: request => this.readSharedStudyConditionalCost(request),
       compareNistSeebeckReference: request => this.compareNistSeebeckReference(request),
+      readLiuDetectorResponse: request => this.readLiuDetectorResponse(request),
       exportResearchPackage: () => this.#stageResearchPackageExport(),
       stageImport: request => this.stageImport(request),
       writeImportChunk: request => this.writeImportChunk(request),
@@ -333,6 +334,13 @@ export class WorkbenchSession {
     const current = () => !this.#disposed && this.#r1 === active
       && isRenderedProjectCurrent(request.projectId, request.expectedRevision, active.state.project.id, active.state.project.revision);
     return this.#track(completeCurrentProjectRead(current, () => active.readSharedStudyConditionalCost(request), () => {}));
+  }
+  readLiuDetectorResponse(request: import('../../../packages/contracts/generated/dtos.js').LiuDetectorResponseReadRequest): Promise<JsonRecord> {
+    const active = this.#r1;
+    if (this.#disposed || !active) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+    const current = () => !this.#disposed && this.#r1 === active
+      && isRenderedProjectCurrent(request.projectId, request.expectedRevision, active.state.project.id, active.state.project.revision);
+    return this.#track(completeCurrentProjectRead(current, () => active.readLiuDetectorResponse(request), () => {}));
   }
   compareNistSeebeckReference(request: import('../../../packages/contracts/generated/dtos.js').NistSeebeckComparisonReadRequest): Promise<JsonRecord> {
     const active = this.#r1;

@@ -50,7 +50,8 @@ export async function inspectLiuResponseReference(value: unknown, projectId: str
     interpolation: { kind: 'none', maxGap: null }, context: { temperatureK: null, orientation: null,
       collection: 'external-qe-no-gain', subGap: 'as-sampled-no-extension' },
     source: { id: 'source:liu-2023-response', version: 'reviewed-1', sha256: reviewed.source.sha256, origin: 'declared-source' } });
-  return { sourceRecordSHA256, bindingSHA256: captured.bindingSHA256,
+  return { sourceRecordSHA256, bindingSHA256: captured.bindingSHA256, projectId,
+    source: reviewed, context: captured.context, spectralConvention: captured.spectralConvention,
     reported: reviewed.facts.pairs.find(row => row.wavelengthNm === wavelengthNm) ?? null,
     spectralResult: sampleSpectrum(spectrum, { axis: 'nm', x: wavelengthNm }),
     detectorQualification: 'unknown' as const, noiseJoin: 'unavailable-bias-mismatch' as const };

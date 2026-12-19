@@ -134,6 +134,7 @@ export function createAutomation(session: AutomationSession) {
     readSharedMaterialStudy: (request: DTO.SharedStudyReadRequest) => typed('readSharedMaterialStudy', request, validators.validateJsonRecord),
     readSharedStudyConditionalCost: (request: DTO.SharedStudyCostReadRequest) => typed('readSharedStudyConditionalCost', request, validators.validateJsonRecord),
     compareNistSeebeckReference: (request: DTO.NistSeebeckComparisonReadRequest) => typed('compareNistSeebeckReference', request, validators.validateJsonRecord),
+    readLiuDetectorResponse: (request: DTO.LiuDetectorResponseReadRequest) => typed('readLiuDetectorResponse', request, validators.validateJsonRecord),
     importProject: (request: DTO.ImportProjectRequest) => typed('importProject', request, validators.validateJsonRecord),
     exportResearchPackage: (request: DTO.ExportProjectRequest = {}) => typed('exportResearchPackage', request, validators.validateArtifactSummary),
     stageImport: (request: DTO.StageImportRequest) => typed('stageImport', request, validators.validateStageImportResult),

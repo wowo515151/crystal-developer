@@ -4,6 +4,38 @@
   "status": "development",
   "methods": [
     {
+      "name": "studies.readLiuDetectorResponse",
+      "surface": "sdk",
+      "parameterStyle": "tuple",
+      "requestSchema": "urn:crystal:v1:LiuDetectorResponseReadArguments",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "studies.readLiuDetectorResponse",
+      "documentation": "Read an exact saved Liu documentary detector response without qualifying a device.",
+      "contractStatus": "defined",
+      "availability": "unavailable",
+      "phase": "R1",
+      "resourceClass": "data",
+      "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "REVISION_CONFLICT"],
+      "units": {}
+    },
+    {
+      "name": "readLiuDetectorResponse",
+      "surface": "host",
+      "parameterStyle": "object",
+      "requestSchema": "urn:crystal:v1:LiuDetectorResponseReadRequest",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "host.readLiuDetectorResponse",
+      "documentation": "Read an exact saved Liu documentary detector response without qualifying a device.",
+      "contractStatus": "defined",
+      "availability": "unavailable",
+      "phase": "R1",
+      "resourceClass": "data",
+      "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "REVISION_CONFLICT"],
+      "units": {}
+    },
+    {
       "name": "studies.compareNistSeebeck",
       "surface": "sdk",
       "parameterStyle": "tuple",

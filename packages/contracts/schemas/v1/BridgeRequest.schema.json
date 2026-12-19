@@ -22,6 +22,7 @@
         "studies.read",
         "studies.readConditionalCost",
         "studies.compareNistSeebeck",
+        "studies.readLiuDetectorResponse",
         "materials.search",
         "materials.get",
         "properties.select",
