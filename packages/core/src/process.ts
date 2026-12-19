@@ -222,9 +222,19 @@ export function assessRecipeProduct(recipeInput: unknown, specInput: unknown, ou
         else if (!compositionInputs.some(before => before.identity.status === 'known' && before.identity.value.phaseId === targetIdentity.phaseId) && !['growth', 'thermal-treatment'].includes(step.operation)) add('reaction', 'fail', 'UNSUPPORTED_PHASE_TRANSFORMATION', 'Phase changes need an explicit compatible phase-transition process', step.id);
       }
     }
-    for (const after of outputStates) if (after.form.status === 'known' && after.form.value === 'single-crystal' && !inputStates.some(before => before.form.status === 'known' && before.form.value === 'single-crystal')) {
-      if (step.operation !== 'growth') add('form', 'fail', 'GROWTH_STEP_MISSING', 'New single-crystal form requires an explicit growth transition', step.id);
-      else if (step.compatibility.status !== 'supported') add('form', 'unknown', 'GROWTH_COMPATIBILITY_UNKNOWN', 'Single-crystal growth compatibility is assumed or unknown', step.id);
+    for (const after of outputStates) if (after.form.status === 'known' && after.form.value === 'single-crystal') {
+      const crystals = inputStates.filter(before => before.form.status === 'known' && before.form.value === 'single-crystal');
+      const identified = (state: ProcessProductState) => !!state.speciesId && state.identity.status === 'known' && !!state.identity.value.phaseId &&
+        state.evidence.status !== 'unknown' && state.evidence.status !== 'assumption' && state.evidence.provenance.phaseMatch === 'exact';
+      const preserved = identified(after) && after.identity.status === 'known' && crystals.some(before =>
+        identified(before) && before.speciesId === after.speciesId && before.identity.status === 'known' &&
+        before.identity.value.compositionId === after.identity.value.compositionId && before.identity.value.phaseId === after.identity.value.phaseId);
+      if (preserved) continue;
+      if (step.operation !== 'growth') {
+        if (crystals.length && (!identified(after) || crystals.some(before => !identified(before))))
+          add('form', 'unknown', 'CRYSTAL_IDENTITY_UNKNOWN', 'Single-crystal identity preservation cannot be established', step.id);
+        else add('form', 'fail', 'GROWTH_STEP_MISSING', 'New single-crystal form requires an explicit growth transition', step.id);
+      } else if (step.compatibility.status !== 'supported') add('form', 'unknown', 'GROWTH_COMPATIBILITY_UNKNOWN', 'Single-crystal growth compatibility is assumed or unknown', step.id);
     }
     if (step.reactionId) {
       const raw = context.reactionRecords.get(step.reactionId); if (raw === undefined) add('reaction', 'unknown', 'REACTION_RECORD_MISSING', 'Linked full reaction record is unavailable', step.id);
