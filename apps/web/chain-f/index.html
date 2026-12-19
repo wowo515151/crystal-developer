@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conditional route economics</title>
+  <link rel="stylesheet" href="/apps/web/chain-e/style.css">
+  <script type="module" src="/apps/web/chain-f/entry.mjs"></script>
+</head>
+<body><main>
+  <h1>Conditional route economics</h1>
+  <p>Declared synthetic studies only. Costs are dated scenario assumptions, not market prices or qualified manufacturing costs.</p>
+  <fieldset>
+    <legend>Study and missing declarations</legend>
+    <label for="study">Source study</label>
+    <select id="study" disabled></select>
+    <p>Leave unchecked to use the source scenario. Checked inputs become explicitly unknown.</p>
+    <div id="unknowns"></div>
+    <button id="run" disabled>Run native study</button>
+    <button id="cancel" disabled>Cancel pending request</button>
+  </fieldset>
+  <p id="status" role="status" aria-live="polite">Loading source studies.</p>
+  <section aria-labelledby="summary-title">
+    <h2 id="summary-title">Conditional result</h2>
+    <pre id="summary">No result.</pre>
+    <h2>Source and effective inputs</h2>
+    <pre id="inputs">No result.</pre>
+    <h2>Route, flow and cost evidence</h2>
+    <pre id="steps">No result.</pre>
+  </section>
+  <fieldset>
+    <legend>Portable evidence</legend>
+    <p>Text export and inspection only. Reopened evidence is integrity checked and remains untrusted. Page state is temporary.</p>
+    <label for="package">Portable project JSON</label>
+    <textarea id="package" rows="8" spellcheck="false"></textarea>
+    <button id="export" disabled>Export retained result to text</button>
+    <button id="reopen" disabled>Inspect portable text</button>
+  </fieldset>
+</main></body></html>
