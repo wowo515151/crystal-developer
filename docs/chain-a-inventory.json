@@ -1,0 +1,98 @@
+{
+  "sourceCommit": "f45b7b9fa622bd7e78a93ec53e18dd0389937bc4",
+  "entries": [
+    {
+      "role": "Acquisition dispatch",
+      "availability": "Source inspected. Live acquisition requires separate network clearance.",
+      "path": "dataviewer/clients/index.mjs",
+      "sha256LF": "253af7899ef539428344e5329d4d18b6ee6a50fd7a0b6ff22f9b3c8863661f17"
+    },
+    {
+      "role": "PubChem 3D and 2D distinction",
+      "availability": "Source inspected. No live acquisition performed.",
+      "path": "dataviewer/clients/pubchem.mjs",
+      "sha256LF": "2cf250d1dd80a17ff8ddffad90635999da21e7556de8230924caf7b724a7e269"
+    },
+    {
+      "role": "Bounded HTTP",
+      "availability": "Source inspected. No network used.",
+      "path": "dataviewer/clients/http.mjs",
+      "sha256LF": "252a24b97b9f17b34c97bb54b25a16f10ef20d9d43d7cf3b4957565045c6b349"
+    },
+    {
+      "role": "OPTIMADE periodic geometry interpretation",
+      "availability": "Source inspected. No implicit finite projection.",
+      "path": "dataviewer/crystal/record-geometry.mjs",
+      "sha256LF": "82f4bee275d869b835ffc1da9510fa1ffa482e9ddc54c103c399562ef579aa5b"
+    },
+    {
+      "role": "Geometry parsing",
+      "availability": "Source inspected. Not executed in H1.",
+      "path": "dataviewer/crystal/lattice.mjs",
+      "sha256LF": "bf6813dceb2d5f444847aca91e09b4a9a092cef122dc8d8ac9603ce252c662c4"
+    },
+    {
+      "role": "Histogram input validation",
+      "availability": "Native H1 fixture exercises validation.",
+      "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-contract.mjs",
+      "sha256LF": "b3f61854fb3df93861d286a03e96c5fa5ebfbd86adb6d4120c330e7c15c77b90"
+    },
+    {
+      "role": "Histogram calculation",
+      "availability": "Native H1 fixture exercises calculation.",
+      "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-core.mjs",
+      "sha256LF": "0e314f75a567be9e16a182ff5ffb3749d41aeeb8103cdba11f0e8c1fcde2f2e7"
+    },
+    {
+      "role": "Legacy result helpers",
+      "availability": "Imported by histogram. Legacy result contract preserved.",
+      "path": "dataviewer/solvers/adapter-contract.mjs",
+      "sha256LF": "baa285c1de625849f6a6f4d8e5d1c9584ba6df7789fc2e234f4fecfaa20ecab8"
+    },
+    {
+      "role": "Legacy result contract dependency",
+      "availability": "Imported by adapter contract.",
+      "path": "dataviewer/solvers/adapters/molstar-view-contract.mjs",
+      "sha256LF": "aa81a47b24b792b9a0cfa18936c81c5fcbe795f4b419d95286d08bf71abe69b4"
+    },
+    {
+      "role": "Native scheduling and cancellation",
+      "availability": "Native H1 tests exercise scheduling and late settlement.",
+      "path": "packages/runner/src/scheduler.ts",
+      "sha256LF": "c424755124f583b035099c25be4ccb653a0271a80aa76365c45a15693fc40eeb"
+    },
+    {
+      "role": "Capability bridge",
+      "availability": "Source inspected. Native chain uses fixed host registry, no guest bridge.",
+      "path": "packages/runner/src/bridge.ts",
+      "sha256LF": "1003eb1ec37349975888e585088c9be7851cecd4badad05d3c93f2b62c73d19e"
+    },
+    {
+      "role": "Artifact persistence",
+      "availability": "Source inspected. H1 retains immutable in-memory sidecars; durable integration remains open.",
+      "path": "packages/artifacts/src/store.ts",
+      "sha256LF": "c69c79d06e6d40cd5397f2e153a040804f82d6c74c711b7c00df3d877c6bba29"
+    },
+    {
+      "role": "Project persistence",
+      "availability": "Source inspected. Project integration remains open.",
+      "path": "packages/projects/src/store.ts",
+      "sha256LF": "af5f3b4e5113e107cc282bf5b7cb72438fec742ab8db0a8ee3a28efb68370a55"
+    },
+    {
+      "role": "Bounded JSON inspection",
+      "availability": "Native H1 execution.",
+      "path": "packages/contracts/src/json.ts",
+      "sha256LF": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590"
+    },
+    {
+      "role": "Canonical JSON",
+      "availability": "Native H1 execution.",
+      "path": "packages/imports/src/json.ts",
+      "sha256LF": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e"
+    }
+  ],
+  "hashConvention": "UTF-8 text with CRLF normalized to LF",
+  "schemaVersion": 1,
+  "chain": "A"
+}
