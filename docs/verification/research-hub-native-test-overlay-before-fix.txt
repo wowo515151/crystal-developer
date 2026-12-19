@@ -1,0 +1,73 @@
+✖ historical inventory and reviewed successor fingerprints match their declared sources (24.9802ms)
+✔ typed projection and maintained histogram retain source, mapping and immutable output (65.8018ms)
+✔ failed branch skips its dependent while independent output survives (28.3826ms)
+✔ preflight rejects cycles, missing ports, incompatible edges, 2D, tampering and limits (26.9071ms)
+✔ chain cancellation withholds in-flight results and retains completed independent artifacts (16.5154ms)
+✔ caller cancellation removes queued chain work (8.7134ms)
+✔ whole-run deadline cancels queued chain work before the per-node deadline (37.5835ms)
+✔ per-node timeout skips dependents while the whole-run budget remains available (31.725ms)
+(node:13480) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ fixed local routes serve the same first-party browser modules (221.1382ms)
+✔ platform SHA-256 agrees with the native implementation on UTF-8 and block boundaries (36.8822ms)
+✔ retained PubChem cohort reaches histogram, portable project and inert reopen (189.9509ms)
+✔ 2D, malformed, outside-domain and missing records retain explicit outcomes (69.6084ms)
+✔ superseded run and reopen cannot replace the current selected result (50.6701ms)
+✔ cancelling a pending reopen preserves the previous selection (38.992ms)
+✔ portable file reopens the selected retained steps without executing the chain (35.7894ms)
+✔ file bounds, UTF-8 and superseded reads fail without replacing retained evidence (5.6902ms)
+✔ progress cancellation retains coverage and resumes only missing local entries (931.2818ms)
+✔ superseded manifest and reopen cannot publish stale evidence (1.4617ms)
+(node:25788) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ loopback routes serve stripped browser modules and reject other requests (94.347ms)
+✔ reviewed method bundle matches actual LF-normalized runtime sources (11.5709ms)
+✔ analytical triangle, duplicate coverage, invalid source and operator failure (100.4009ms)
+✔ cancellation retains denominator, restart only missing entries and rejects changed context (62.0541ms)
+✔ resealed contradictory coverage and chain evidence is rejected without execution (71.6829ms)
+✔ pre-cancellation and inert project reopening reject tampering (36.1636ms)
+✔ focused controller retains native geometry, exports and reopens without native authority (65.3568ms)
+✔ superseded run and reopen cannot publish late results (32.7265ms)
+(node:6708) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ fixed loopback server serves browser modules and denies other routes (72.8227ms)
+✔ cubic and orthorhombic planes use the no-2pi reciprocal basis and retain source mapping (94.9374ms)
+✔ unknown and partial periodicity, units, source hashes and reciprocal conventions fail closed (18.1998ms)
+✔ degenerate cells, duplicate sites and unsupported Miller indices do not yield plane evidence (20.0757ms)
+✔ cancellation and resealed method contradictions cannot create native evidence (28.0919ms)
+✔ fixed host rejects arbitrary paths and unsupported homes (1.8802ms)
+✔ hub without a capture exposes focused views and denies acquisition or private paths (111.0659ms)
+(node:10432) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ explicit offline cohort and all three browser module graphs use the fixed host (101.1875ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 33
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1490.0632
+
+✖ failing tests:
+
+test at tests\chain-a-native.test.mjs:8:1
+✖ historical inventory and reviewed successor fingerprints match their declared sources (24.9802ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '1003eb1ec37349975888e585088c9be7851cecd4badad05d3c93f2b62c73d19e'
+  - undefined
+  
+      at TestContext.<anonymous> (file:///C:/Users/WowoD/Desktop/Code2025/CrystalDeveloper/.source/tests/chain-a-native.test.mjs:23:47)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '1003eb1ec37349975888e585088c9be7851cecd4badad05d3c93f2b62c73d19e',
+    expected: undefined,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

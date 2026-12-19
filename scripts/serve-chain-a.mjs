@@ -1,14 +1,13 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { stripTypeScriptTypes } from 'node:module';
 import { stat } from 'node:fs/promises';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { projectPubChemCapture } from '../packages/chains/src/chain-a-study.ts';
+import { createStaticModuleHandler, sendLocalText } from './local-static-host.mjs';
 
-const root = fileURLToPath(new URL('../', import.meta.url));
 // Fixed routes only. The browser receives the same first-party sources used by the native checks.
-const files = [
+export const chainAStaticFiles = Object.freeze([
   'apps/web/chain-a/index.html', 'apps/web/chain-a/entry.mjs', 'apps/web/chain-a/style.css',
   'packages/chains/src/chain-a-controller.ts', 'packages/chains/src/chain-a-study.ts',
   'packages/chains/src/chain-a.ts', 'packages/chains/src/chain-executor.ts', 'packages/chains/src/sha256.ts',
@@ -17,12 +16,8 @@ const files = [
   'dataviewer/solvers/adapters/first-party-pair-distance-histogram-core.mjs',
   'dataviewer/solvers/adapters/first-party-pair-distance-histogram-contract.mjs',
   'dataviewer/solvers/adapter-contract.mjs', 'dataviewer/solvers/adapters/molstar-view-contract.mjs'
-];
-const routes = new Map(files.map(file => ['/' + file, file]));
-routes.set('/', 'apps/web/chain-a/index.html');
-const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8', '.ts': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8' };
-export async function createChainAServer(captureText) {
+]);
+export async function prepareChainACapture(captureText) {
   if (typeof captureText !== 'string' || new TextEncoder().encode(captureText).length > 262144) throw new RangeError('Invalid capture size');
   const capture = JSON.parse(captureText);
   if (Object.keys(capture).length !== 2 || capture.schemaVersion !== 1 || !Array.isArray(capture.records) || capture.records.length !== 2 ||
@@ -34,27 +29,16 @@ export async function createChainAServer(captureText) {
           typeof record.unavailable.message !== 'string' || record.unavailable.message.length > 350) throw new TypeError('Invalid unavailable record');
     } else await projectPubChemCapture(record);
   }
-  const validatedCapture = JSON.stringify(capture);
+  return JSON.stringify(capture);
+}
+export async function createChainAServer(captureText) {
+  const validatedCapture = await prepareChainACapture(captureText);
+  const serveStatic = createStaticModuleHandler(chainAStaticFiles, 'apps/web/chain-a/index.html');
   return createServer(async (request, response) => {
     if (request.method === 'GET' && request.url === '/retained-cohort.json') {
-      try {
-        response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store',
-          'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
-          'X-Content-Type-Options': 'nosniff' });
-        response.end(validatedCapture); return;
-      } catch { response.writeHead(500); response.end(); return; }
+      sendLocalText(response, validatedCapture, 'application/json; charset=utf-8'); return;
     }
-    const file = routes.get(request.url ?? '');
-    if (request.method !== 'GET' || !file) { response.writeHead(404); response.end(); return; }
-    try {
-      let body = await readFile(path.join(root, file), 'utf8');
-      const ext = path.extname(file);
-      if (ext === '.ts') body = stripTypeScriptTypes(body, { mode: 'strip' });
-      response.writeHead(200, { 'Content-Type': types[ext], 'Cache-Control': 'no-store',
-        'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
-        'X-Content-Type-Options': 'nosniff' });
-      response.end(body);
-    } catch { response.writeHead(500); response.end(); }
+    await serveStatic(request, response);
   });
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

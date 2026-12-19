@@ -1,0 +1,5 @@
+body { margin: 0; background: #f2f6f8; color: #172638; font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 780px; margin: auto; padding: 2rem; }
+li { margin: 1rem 0; }
+a { color: #165d73; }
+:focus-visible { outline: 3px solid #165d73; outline-offset: 2px; }

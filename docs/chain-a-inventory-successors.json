@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "baseInventorySHA256LF": "7125c3cc58d83701f1d45f087c88aea60c67e5a214a2cbdf10618110abae1482",
+  "successors": [
+    {
+      "path": "packages/runner/src/bridge.ts",
+      "historicalSHA256LF": "1003eb1ec37349975888e585088c9be7851cecd4badad05d3c93f2b62c73d19e",
+      "sourceCommit": "8e5545643965f5ef33b60771601af5056273f429",
+      "sha256LF": "ae46ea921f28ec56cb9447b7837b7a0682944bcab845c866740cb41512135ad4",
+      "reason": "Explicit no-handle argument cases for the native Chain E fixture and project inspection commands."
+    }
+  ]
+}

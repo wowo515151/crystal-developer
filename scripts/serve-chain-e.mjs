@@ -1,10 +1,8 @@
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
-import { stripTypeScriptTypes } from 'node:module';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import path from 'node:path';
-const root = fileURLToPath(new URL('../', import.meta.url));
-const files = [
+import { createStaticModuleHandler } from './local-static-host.mjs';
+export const chainEStaticFiles = Object.freeze([
   'apps/web/chain-e/index.html', 'apps/web/chain-e/entry.mjs', 'apps/web/chain-e/style.css',
   'packages/chains/src/chain-e-controller.ts', 'packages/chains/src/chain-e.ts', 'packages/chains/src/chain-executor.ts',
   'packages/chains/src/sha256.ts', 'packages/contracts/src/json.ts', 'packages/imports/src/json.ts',
@@ -12,25 +10,9 @@ const files = [
   'dataviewer/crystal/lattice.mjs', 'dataviewer/crystal/record-geometry.mjs',
   'dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-core.mjs',
   'dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs'
-];
-const routes = new Map(files.map(file => ['/' + file, file]));
-routes.set('/', 'apps/web/chain-e/index.html');
-const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.ts': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8' };
+]);
 export function createChainEServer() {
-  return createServer(async (request, response) => {
-    const file = routes.get(request.url ?? '');
-    if (request.method !== 'GET' || !file) { response.writeHead(404); response.end(); return; }
-    try {
-      let body = await readFile(path.join(root, file), 'utf8');
-      const ext = path.extname(file);
-      if (ext === '.ts') body = stripTypeScriptTypes(body, { mode: 'strip' });
-      response.writeHead(200, { 'Content-Type': types[ext], 'Cache-Control': 'no-store',
-        'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
-        'X-Content-Type-Options': 'nosniff' });
-      response.end(body);
-    } catch { response.writeHead(500); response.end(); }
-  });
+  return createServer(createStaticModuleHandler(chainEStaticFiles, 'apps/web/chain-e/index.html'));
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const port = Number(process.argv[2] ?? 0);

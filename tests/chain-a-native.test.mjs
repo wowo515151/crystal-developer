@@ -5,13 +5,23 @@ import { test } from 'node:test';
 import { executeChain, geometryContentHash, planChain } from '../packages/chains/src/chain-a.ts';
 import { NativeScheduler } from '../packages/runner/src/scheduler.ts';
 
-test('selected inventory fingerprints match the local source text', () => {
-  const inventory = JSON.parse(readFileSync(new URL('../docs/chain-a-inventory.json', import.meta.url), 'utf8'));
+test('historical inventory and reviewed successor fingerprints match their declared sources', () => {
+  const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+  const digest = text => createHash('sha256').update(text).digest('hex');
+  const base = read('docs/chain-a-inventory.json');
+  const inventory = JSON.parse(base);
+  const overlay = JSON.parse(read('docs/chain-a-inventory-successors.json'));
   assert.equal(inventory.schemaVersion, 1);
   assert.equal(inventory.entries.length, 15);
+  assert.equal(overlay.schemaVersion, 1);
+  assert.equal(digest(base), overlay.baseInventorySHA256LF);
+  assert.equal(overlay.successors.length, 1);
+  const successor = overlay.successors[0];
+  assert.equal(successor.path, 'packages/runner/src/bridge.ts');
+  assert.equal(successor.sourceCommit, '8e5545643965f5ef33b60771601af5056273f429');
   for (const entry of inventory.entries) {
-    const source = readFileSync(new URL('../' + entry.path, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
-    assert.equal(createHash('sha256').update(source).digest('hex'), entry.sha256LF, entry.path);
+    if (entry.path === successor.path) assert.equal(entry.sha256LF, successor.historicalSHA256LF);
+    assert.equal(digest(read(entry.path)), entry.path === successor.path ? successor.sha256LF : entry.sha256LF, entry.path);
   }
 });
 

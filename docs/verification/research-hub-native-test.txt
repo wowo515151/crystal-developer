@@ -1,0 +1,50 @@
+✔ historical inventory and reviewed successor fingerprints match their declared sources (20.8008ms)
+✔ typed projection and maintained histogram retain source, mapping and immutable output (66.9086ms)
+✔ failed branch skips its dependent while independent output survives (16.961ms)
+✔ preflight rejects cycles, missing ports, incompatible edges, 2D, tampering and limits (23.459ms)
+✔ chain cancellation withholds in-flight results and retains completed independent artifacts (18.6482ms)
+✔ caller cancellation removes queued chain work (9.6858ms)
+✔ whole-run deadline cancels queued chain work before the per-node deadline (38.4519ms)
+✔ per-node timeout skips dependents while the whole-run budget remains available (31.4494ms)
+(node:1500) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ fixed local routes serve the same first-party browser modules (208.658ms)
+✔ platform SHA-256 agrees with the native implementation on UTF-8 and block boundaries (42.9185ms)
+✔ retained PubChem cohort reaches histogram, portable project and inert reopen (164.849ms)
+✔ 2D, malformed, outside-domain and missing records retain explicit outcomes (73.3653ms)
+✔ superseded run and reopen cannot replace the current selected result (48.3939ms)
+✔ cancelling a pending reopen preserves the previous selection (42.2966ms)
+✔ portable file reopens the selected retained steps without executing the chain (37.8437ms)
+✔ file bounds, UTF-8 and superseded reads fail without replacing retained evidence (6.4978ms)
+✔ progress cancellation retains coverage and resumes only missing local entries (906.7795ms)
+✔ superseded manifest and reopen cannot publish stale evidence (2.0385ms)
+(node:3460) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ loopback routes serve stripped browser modules and reject other requests (98.1953ms)
+✔ reviewed method bundle matches actual LF-normalized runtime sources (18.5319ms)
+✔ analytical triangle, duplicate coverage, invalid source and operator failure (115.2913ms)
+✔ cancellation retains denominator, restart only missing entries and rejects changed context (49.4837ms)
+✔ resealed contradictory coverage and chain evidence is rejected without execution (70.7172ms)
+✔ pre-cancellation and inert project reopening reject tampering (30.8282ms)
+✔ focused controller retains native geometry, exports and reopens without native authority (72.5732ms)
+✔ superseded run and reopen cannot publish late results (21.7124ms)
+(node:24340) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ fixed loopback server serves browser modules and denies other routes (72.5932ms)
+✔ cubic and orthorhombic planes use the no-2pi reciprocal basis and retain source mapping (97.7935ms)
+✔ unknown and partial periodicity, units, source hashes and reciprocal conventions fail closed (14.3014ms)
+✔ degenerate cells, duplicate sites and unsupported Miller indices do not yield plane evidence (17.0734ms)
+✔ cancellation and resealed method contradictions cannot create native evidence (23.9255ms)
+✔ fixed host rejects arbitrary paths and unsupported homes (1.7741ms)
+✔ hub without a capture exposes focused views and denies acquisition or private paths (97.9974ms)
+(node:19876) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ explicit offline cohort and all three browser module graphs use the fixed host (100.7571ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1466.2519
