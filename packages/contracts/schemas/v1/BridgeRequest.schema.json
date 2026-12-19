@@ -26,6 +26,7 @@
         "materials.search",
         "materials.get",
         "properties.select",
+        "properties.selectConditioned",
         "properties.derive",
         "models.list",
         "models.describe",

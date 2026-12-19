@@ -1,11 +1,11 @@
 import type { MaterialRow, UnknownNumber, Provenance } from '../../contracts/generated/dtos.js';
 import { inspectJson } from '../../contracts/src/json.ts';
-import { assessPropertyApplicability, convertQuantity, propertyDefinitions, validatePropertyRecord, type PropertyConditions, type PropertyRecord, type PropertyValidators } from '../../core/src/properties.ts';
+import { assessPropertyApplicability, convertQuantity, propertyDefinitions, validatePropertyConditions, validatePropertyRecord, type PropertyConditions, type PropertyRecord, type PropertyValidators } from '../../core/src/properties.ts';
 import { canonicalPackJson } from './pack.ts';
 import { CatalogueError, catalogueSnapshot, immutableData, type NativeCatalogue, type CatalogueCoverage } from './catalogue.ts';
 
 export type EvidencePolicy = 'tutorial-records' | 'reviewed-source';
-export interface PropertyFilter { readonly id: string; readonly at?: { readonly temperatureK?: number }; readonly minimum?: number; readonly maximum?: number }
+export interface PropertyFilter { readonly id: string; readonly at?: { readonly temperatureK?: number }; readonly conditions?: PropertyConditions; readonly minimum?: number; readonly maximum?: number }
 export interface MaterialSearchRequest {
   readonly properties?: readonly PropertyFilter[]; readonly elements?: readonly string[]; readonly composition?: Readonly<Record<string, number>>;
   readonly phaseIds?: readonly string[]; readonly subjectKinds?: readonly ('phase' | 'structure' | 'specimen')[];
@@ -54,7 +54,8 @@ export function selectPropertyObservations(records: readonly PropertyRecord[], f
   for (const record of selected) {
     if (!policyAllows(record.provenance, policy)) { reasons.push(record.id + ':EVIDENCE_POLICY_UNSATISFIED'); continue; }
     // Tutorial policy intentionally asks each actual specimen's declared intrinsic context, plus requested T.
-    const conditions: PropertyConditions = policy === 'tutorial-records' && record.subject.kind === 'specimen' ? JSON.parse(JSON.stringify(record.conditions)) as PropertyConditions : {};
+    const conditions: PropertyConditions = filter.conditions !== undefined ? JSON.parse(JSON.stringify(filter.conditions)) as PropertyConditions
+      : policy === 'tutorial-records' && record.subject.kind === 'specimen' ? JSON.parse(JSON.stringify(record.conditions)) as PropertyConditions : {};
     if (filter.at?.temperatureK !== undefined) (conditions as { temperature?: PropertyConditions['temperature'] }).temperature = { value: filter.at.temperatureK, unit: 'K' };
     const decision = assessPropertyApplicability(record, { subject: record.subject, propertyId: record.propertyId,
       unit: unitFor[filter.id], ...(record.basis ? { basis: record.basis } : {}), conditions,
@@ -71,7 +72,14 @@ export function selectPropertyObservations(records: readonly PropertyRecord[], f
   if (compatible.length === 1 && reasons.length === 0) return copied({ propertyId: filter.id, status: 'known', value: { status: 'known', value: compatible[0].value },
     conditions: compatible[0].conditions, observationIds, reasons: [] });
   return copied({ propertyId: filter.id, status: 'unknown', value: unknown(...(reasons.length ? [...new Set(reasons)] : ['COMPATIBLE_SCALAR_UNAVAILABLE'])),
-    conditions: filter.at?.temperatureK === undefined ? {} : { temperature: { value: filter.at.temperatureK, unit: 'K' } }, observationIds, reasons: [...new Set(reasons)] });
+    conditions: filter.conditions ?? (filter.at?.temperatureK === undefined ? {} : { temperature: { value: filter.at.temperatureK, unit: 'K' } }), observationIds, reasons: [...new Set(reasons)] });
+}
+
+/** An unread relevant partition can conceal a competing observation. */
+export function requirePropertyCoverage(decision: PropertyDecision, unread: readonly { readonly propertyIds: readonly string[] }[]): PropertyDecision {
+  if (!unread.some(shard => !shard.propertyIds.length || shard.propertyIds.includes(decision.propertyId))) return decision;
+  const reasons = [...new Set([...decision.reasons, 'PROPERTY_SHARD_COVERAGE_INCOMPLETE'])];
+  return copied({ ...decision, status: 'unknown' as const, value: unknown(...reasons), reasons });
 }
 
 function validateRequest(input: MaterialSearchRequest): readonly string[] {
@@ -84,10 +92,11 @@ function validateRequest(input: MaterialSearchRequest): readonly string[] {
     if (!Array.isArray(input.properties) || input.properties.length > 8) fail('RESOURCE_LIMIT', 'Property filter count bound');
     const seen = new Set();
     for (const filter of input.properties) {
-      keys(filter, ['id', 'at', 'minimum', 'maximum'], ['id']);
+      keys(filter, ['id', 'at', 'conditions', 'minimum', 'maximum'], ['id']);
       if (typeof filter.id !== 'string' || seen.has(filter.id)) fail('VALIDATION_FAILED', 'Unique property IDs required'); seen.add(filter.id);
       if (!Object.hasOwn(propertyDefinitions, filter.id) || !Object.hasOwn(unitFor, filter.id)) unsupported.push(filter.id);
       if (filter.at !== undefined) { keys(filter.at, ['temperatureK']); if (filter.at.temperatureK !== undefined && (!Number.isFinite(filter.at.temperatureK) || filter.at.temperatureK <= 0)) fail('VALIDATION_FAILED', 'Positive finite absolute temperature required'); }
+      if (filter.conditions !== undefined) { if (filter.at !== undefined) fail('VALIDATION_FAILED', 'Explicit conditions and legacy temperature selector cannot be combined'); validatePropertyConditions(filter.conditions); }
       for (const value of [filter.minimum, filter.maximum]) if (value !== undefined && (typeof value !== 'number' || !Number.isFinite(value))) fail('VALIDATION_FAILED', 'Finite scalar query bounds required');
       if (filter.minimum !== undefined && filter.maximum !== undefined && filter.minimum > filter.maximum) fail('VALIDATION_FAILED', 'Contradictory scalar bounds');
     }
@@ -147,9 +156,7 @@ export async function searchMaterials(catalogue: NativeCatalogue, input: Materia
       const decision = selectPropertyObservations(sourceObservations, filter, input.evidencePolicy, services);
       // A missing relevant partition can contain a second compatible observation.
       // Preserve loaded evidence while withholding the aggregate scalar decision.
-      if (!unreadPropertyShards.some(shard => !shard.propertyIds.length || shard.propertyIds.includes(filter.id))) return decision;
-      const reasons = [...new Set([...decision.reasons, 'PROPERTY_SHARD_COVERAGE_INCOMPLETE'])];
-      return copied({ ...decision, status: 'unknown' as const, value: unknown(...reasons), reasons });
+      return requirePropertyCoverage(decision, unreadPropertyShards);
     });
     let outside = false;
     for (const [index, decision] of decisions.entries()) {

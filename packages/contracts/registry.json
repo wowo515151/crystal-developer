@@ -4,6 +4,22 @@
   "status": "development",
   "methods": [
     {
+      "name": "properties.selectConditioned",
+      "surface": "sdk",
+      "parameterStyle": "tuple",
+      "requestSchema": "urn:crystal:v1:PropertiesSelectConditionedArguments",
+      "responseSchema": "urn:crystal:v1:PropertySelectionResult",
+      "contractStatus": "defined",
+      "capability": "properties.selectConditioned",
+      "availability": "unavailable",
+      "phase": "R1",
+      "resourceClass": "native",
+      "execution": "async",
+      "documentation": "Select source-bound scalar observations using explicit physical conditions and evidence policy.",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "HANDLE_INVALID", "UNSUPPORTED", "DATA_INCOMPLETE", "SCIENTIFIC_INVALID"],
+      "units": { "properties.zt": "1", "properties.band_gap": "eV", "properties.density": "kg/m3", "properties.electrical_conductivity": "S/m", "properties.seebeck": "uV/K", "properties.thermal_conductivity": "W/(m*K)", "properties.elastic_modulus": "GPa", "properties.melting_temperature": "K", "properties.optical_absorption_coefficient": "1/m" }
+    },
+    {
       "name": "studies.readLiuDetectorResponse",
       "surface": "sdk",
       "parameterStyle": "tuple",

@@ -21,7 +21,8 @@ import {
 } from '../../../packages/data/src/catalogue.ts';
 import {
   searchMaterials,
-  selectPropertyObservations
+  selectPropertyObservations,
+  requirePropertyCoverage
 } from '../../../packages/data/src/query.ts';
 import {
   deriveZT
@@ -457,20 +458,26 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
       }))
     });
   });
-  add('properties.select', validators.validatePropertiesSelectArguments, async ([request], _context, signal) => {
+  const selectProperties = async (request: DTO.PropertiesSelectArguments[0] | DTO.PropertiesSelectConditionedArguments[0], signal: AbortSignal) => {
     const catalogue = state.catalogue(request.catalog),
     snapshot = catalogueSnapshot(catalogue),
     selected: DTO.PropertyRow[] = [],
     unknown: DTO.PropertyRow[] = [];
     const diagnostics: DTO.Diagnostic[] = [];
     let examined = 0, unsupportedWireRows = 0;
+    const visited = new Set(snapshot.coverage.visitedShards);
+    const unread = snapshot.manifest.shards.filter(shard => shard.kind === 'properties' && !visited.has(shard.id));
+    if (new Set(request.properties.map(filter => filter.id)).size !== request.properties.length)
+      throw new BridgeFault('VALIDATION_FAILED', 'Unique property IDs required');
+    // Validate even when the subject collection is empty.
+    for (const filter of request.properties) selectPropertyObservations([], filter, request.evidencePolicy, services.contracts);
     for (const value of state.rows(request.subjects, 'material')) {
       const material = checked(validators.validateMaterialRow, value),
       binding = state.material(material);
       if (!binding || binding.catalogue !== catalogue) throw new BridgeFault('HANDLE_INVALID', 'Property selection subject lacks actual catalogue binding');
       for (const filter of request.properties) {
         const records = [...snapshot.tables.properties.values()].filter(record => record.subject.kind === material.subject.kind && record.subject.id === material.subject.id && record.propertyId === filter.id),
-        decision = selectPropertyObservations(records, filter, request.evidencePolicy, services.contracts);
+        decision = requirePropertyCoverage(selectPropertyObservations(records, filter, request.evidencePolicy, services.contracts), unread);
         if (decision.status === 'unknown' && diagnostics.length < 256) {
           diagnostics.push({
             code: 'PROPERTY_SELECTION_UNKNOWN', severity: 'warning',
@@ -526,16 +533,19 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
       selected: state.issue('property', selected),
       unknown: state.issue('property', unknown),
       coverage: {
-        status: examined>=request.limit || unsupportedWireRows > 0 ? 'partial': 'complete',
+        status: examined>=request.limit || unsupportedWireRows > 0 || snapshot.coverage.state !== 'complete-needed-kinds' ? 'partial': 'complete',
         scope: 'Actual same-subject observations in pinned catalogue',
         reasons: [...(examined>=request.limit ? ['Selection row ceiling reached']: []),
+          ...(snapshot.coverage.state !== 'complete-needed-kinds' ? ['Catalogue coverage is incomplete.']: []),
           ...(unsupportedWireRows > 0 ? ['Historical observations omitted from the v1 typed row collection; raw source-qualified observations remain in catalogue description.']: [])],
         visitedShards: snapshot.coverage.visitedShards,
         missingShards: snapshot.coverage.missingShards.map(shard => shard.id)
       },
       diagnostics
     });
-  });
+  };
+  add('properties.select', validators.validatePropertiesSelectArguments, ([request], _context, signal) => selectProperties(request, signal));
+  add('properties.selectConditioned', validators.validatePropertiesSelectConditionedArguments, ([request], _context, signal) => selectProperties(request, signal));
   add('properties.derive', validators.validatePropertiesDeriveArguments, async ([request], _context, signal) => {
     const catalogue = state.catalogue(request.catalog),
     snapshot = catalogueSnapshot(catalogue),

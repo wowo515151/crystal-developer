@@ -3,7 +3,7 @@
   "r0": ["catalog.open", "catalog.describe", "materials.get", "results.page", "view.table", "view.crystal", "output.json", "output.table", "log"],
   "r1": [
     "catalog.open", "catalog.describe", "inputs.costScenario",
-    "materials.search", "materials.get", "properties.select", "properties.derive", "studies.read", "studies.readConditionalCost", "studies.compareNistSeebeck", "studies.readLiuDetectorResponse",
+    "materials.search", "materials.get", "properties.select", "properties.selectConditioned", "properties.derive", "studies.read", "studies.readConditionalCost", "studies.compareNistSeebeck", "studies.readLiuDetectorResponse",
     "chemistry.balance", "chemistry.validateReaction", "recipes.find",
     "synthesis.plan", "synthesis.validate", "cost.evaluate", "cost.sensitivity",
     "rank.pareto", "rank.score", "results.page", "results.select", "results.openArtifact",

@@ -9,10 +9,7 @@ import { derivationFixture } from '../derivation/cases.ts';
 const copy = value => JSON.parse(JSON.stringify(value));
 const sha = value => createHash('sha256').update(value).digest('hex');
 const encode = value => new TextEncoder().encode(canonicalPackJson(value));
-export async function runDataQueryCases(validators, createArithmetic, observe) {
-  const checks = [];
-  const check = async (name, fn) => { const observation = await fn(); const row = { name, state: 'passed', ...(observation === undefined ? {} : { observation }) }; checks.push(row); observe(row); };
-  const make = (modify = () => {}) => {
+export function createDataQueryFixture(validators, createArithmetic, modify = () => {}) {
     const a = derivationFixture();
     const b = copy(a); b.specimen.id = 'fixture:pellet:b'; b.outputId = 'fixture:zt:b';
     b.records.forEach((record, index) => { record.id = 'fixture:transport:b:' + index; record.subject.id = b.specimen.id; });
@@ -36,7 +33,7 @@ export async function runDataQueryCases(validators, createArithmetic, observe) {
     for (const [kind, values] of Object.entries(records)) {
       const bytes = encode(values), relative = kind + '.json'; requests.set(baseURL + relative, bytes);
       shards.push({ id: 'shard:' + kind, path: relative, sha256: sha(bytes), bytes: bytes.length, compressedBytes: null, records: values.length,
-        kind, elements: ['Al', 'O'], propertyIds: kind === 'properties' ? ['zt'] : [], sourceIds: sources.map(source => source.id) });
+        kind, elements: ['Al', 'O'], propertyIds: kind === 'properties' ? [...new Set(values.map(record => record.propertyId))] : [], sourceIds: sources.map(source => source.id) });
     }
     const manifest = { schema: 1, id: 'crystal:synthetic:curated-v1', version, label: 'Synthetic query conformance', content: 'synthetic', recordSchema: 'crystal-native-pack-v1',
       sources, chemicalSystems: ['Al-O'], coverage: ['two explicit synthetic specimens'], limitations: ['Not measured performance; no global exhaustiveness'], planningDomains: [], shards };
@@ -48,7 +45,11 @@ export async function runDataQueryCases(validators, createArithmetic, observe) {
     const registry = new CatalogueRegistry(origin, { 'tutorial-solid-state@1': pointer }, services, validators);
     const queryServices = { ...services, validateProvenance: validators.validateProvenance, validateMaterialRow: validators.validateMaterialRow };
     return { registry, requests, pointer, services, queryServices, records, calls };
-  };
+}
+export async function runDataQueryCases(validators, createArithmetic, observe) {
+  const checks = [];
+  const check = async (name, fn) => { const observation = await fn(); const row = { name, state: 'passed', ...(observation === undefined ? {} : { observation }) }; checks.push(row); observe(row); };
+  const make = modify => createDataQueryFixture(validators, createArithmetic, modify);
   const request = extra => ({ properties: [{ id: 'zt', at: { temperatureK: 500 }, minimum: 0.5 }], evidencePolicy: 'tutorial-records', unknown: 'separate', limit: 100, ...extra });
   await check('actual-loader-generated-native-two-specimen-reference', async () => {
     const fixture = make(), catalogue = await fixture.registry.open('tutorial-solid-state@1');

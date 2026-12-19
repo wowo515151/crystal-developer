@@ -29,6 +29,20 @@ Every phase, structure and specimen is a distinct row unless explicitly filtered
 
 `selectPropertyObservations` reruns native validation/applicability and preserves every relevant observation ID. Multiple compatible observations are unknown even if values coincide; conflicting or unresolved observations are never averaged or silently preferred. Curves/tensors are not reduced to a scalar at a requested point. A scalar gap is not optical/direct evidence. Unknown values are tagged with reasons, never zero. Generated MaterialRow is the authoritative projected wire shape: distinct subject, phase/composition IDs, optional actual specimen/structure ID, form status, ZT summary/context/observation IDs, catalogue/input hashes and provenance. Other scalar filter evidence remains in native decisions/raw observations without adding uncontracted MaterialRow fields.
 
+The candidate R1 SDK also provides `properties.selectConditioned` for explicit
+physical-condition queries. Pass the run-owned catalogue and a material collection
+from `materials.search`, then filters such as
+`{"id":"optical_absorption_coefficient","conditions":{"temperature":{"value":300,"unit":"K"},"frequency":{"value":5e14,"unit":"Hz"},"direction":"x","tensorConvention":"declared Cartesian","form":"film","measurementMethod":"declared method"},"minimum":100}`.
+The bounds use the registry's canonical unit (1/m for absorption); the example
+conditions are illustrative and do not establish any measured observation. Supply
+the evidence and unknown policies and row limit as for `properties.select`.
+Conditions are compared with the existing applicability and unit-conversion
+rules. Missing or different conditions, conflicting observations and relevant
+unread property partitions withhold selection. The returned selected/unknown
+collections preserve original records and source units. The legacy method and
+its wire request remain unchanged. This candidate profile does not enable the
+capability by default or qualify a physical model.
+
 Results separate matches/unknown and retain exclusion counts, unresolved identity subjects, observed record lineage and exact finite-pack coverage. Missing shards do not become empty-success assertions. Native query results are branded for `pageMaterials`; paging supports bounded offsets/limits and an explicit top-level projection allowlist only. Serialized/forged results and prototype projections are rejected. Projection is a native helper; public adapters must validate their generated page DTOs separately.
 
 `node scripts/check-data-query.mjs` is hosted-only and guards before dependency execution. It materializes no packages itself, runs strict TypeScript semantics with `skipLibCheck:false`, then uses actual generated validators, native ZT derivation and PackLoader over hand-authored synthetic fixtures. Cases cover both500K specimens, thresholds, exact count/label disagreement, subject isolation, wrong temperature/evidence policy, duplicate observations, curves, missing/corrupt/invalid-later-record shards, limits, cancellation, immutable getters/paging/projections, unsupported IDs, forged classes and accessor rejection. JSON evidence is `data-query-evidence/report.json` with source/run identity and source hashes. This is not deployed-origin/cache proof or scientific model-quality validation. Cooperative yields are not Worker CPU isolation; that remains an explicit later boundary.
