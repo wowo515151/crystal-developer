@@ -20,6 +20,7 @@ on:
           - HUB
           - F
           - FUI
+          - ASEL
         default: E
 permissions: {}
 concurrency:
@@ -49,7 +50,7 @@ jobs:
           set -euo pipefail
           [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
           [[ "$PROBE_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
-          [[ "$COHORT" == E || "$COHORT" == D || "$COHORT" == HUB || "$COHORT" == F || "$COHORT" == FUI ]]
+          [[ "$COHORT" == E || "$COHORT" == D || "$COHORT" == HUB || "$COHORT" == F || "$COHORT" == FUI || "$COHORT" == ASEL ]]
           export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
           export GIT_CONFIG_COUNT=1
           export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
@@ -64,7 +65,7 @@ jobs:
           git symbolic-ref HEAD refs/heads/qualification
           git update-ref refs/heads/qualification FETCH_HEAD
           git sparse-checkout init --no-cone
-          if [[ "$COHORT" == HUB || "$COHORT" == F || "$COHORT" == FUI ]]; then
+          if [[ "$COHORT" == HUB || "$COHORT" == F || "$COHORT" == FUI || "$COHORT" == ASEL ]]; then
             if [[ "$COHORT" == HUB ]]; then
               profile='solver-pipeline/hosted-research-hub/profile.json'
               source_count=27
@@ -73,10 +74,14 @@ jobs:
               profile='solver-pipeline/hosted-chain-f/profile.json'
               source_count=38
               asset_count=8
-            else
+            elif [[ "$COHORT" == FUI ]]; then
               profile='solver-pipeline/hosted-f-hub/profile.json'
               source_count=60
               asset_count=42
+            else
+              profile='solver-pipeline/hosted-a-selected/profile.json'
+              source_count=22
+              asset_count=0
             fi
             git sparse-checkout set --no-cone "/$profile"
             git checkout --detach FETCH_HEAD

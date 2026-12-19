@@ -13,7 +13,9 @@ const profiles = {
   HUB: { path: 'solver-pipeline/hosted-research-hub/profile.json', scope: 'first-party-research-hub-native-staging', test: 'tests/research-hub.test.mjs', files: 27, assets: 32 },
   F: { path: 'solver-pipeline/hosted-chain-f/profile.json', scope: 'first-party-chain-f-native-conditional-cost', test: 'tests/chain-f-native.test.mjs', files: 38, assets: 8 },
   FUI: { path: 'solver-pipeline/hosted-f-hub/profile.json', scope: 'first-party-chain-f-hub-controller', test: 'tests/chain-f-controller.test.mjs',
-    tests: ['tests/chain-f-controller.test.mjs', 'tests/research-hub.test.mjs'], files: 60, assets: 42, expectedTests: 6 }
+    tests: ['tests/chain-f-controller.test.mjs', 'tests/research-hub.test.mjs'], files: 60, assets: 42, expectedTests: 6 },
+  ASEL: { path: 'solver-pipeline/hosted-a-selected/profile.json', scope: 'first-party-chain-a-selected-cohort',
+    test: 'tests/chain-a-selected-cohort.test.mjs', files: 22, assets: 0 }
 };
 if (!Object.hasOwn(profiles, cohort)) throw new Error('Unknown hosted cohort');
 const selected = profiles[cohort];
@@ -66,7 +68,8 @@ const report = {
     : cohort === 'D' ? 'synthetic unweighted GNM relative modes only; no physical dynamics or browser qualification'
     : cohort === 'HUB' ? 'synthetic loopback hub staging and fixed-route module delivery only; no browser or provider qualification'
     : cohort === 'F' ? 'declared synthetic route, flow and conditional cost only; no physical or market qualification'
-    : 'synthetic Chain F controller and loopback hub integration only; no browser or market qualification'
+    : cohort === 'FUI' ? 'synthetic Chain F controller and loopback hub integration only; no browser or market qualification'
+    : 'authored synthetic selected-cohort capture and inert evidence only; no live provider or chemical qualification'
 };
 console.log('HOSTED_CHAIN_' + cohort + '_RESULT=' + JSON.stringify(report));
 const expectedTests = selected.expectedTests ?? 4;
