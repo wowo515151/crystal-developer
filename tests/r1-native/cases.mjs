@@ -12,6 +12,12 @@ import { snapshotFlowContext } from '../../apps/headless/src/r1-state.ts';
 import { sourceFixture, sha, copy } from './fixture.mjs';
 import { failureEvidence, observationEvidence, statusFailure } from './evidence.mjs';
 import { runDurableViewCases } from './view-cases.mjs';
+import { WorkbenchAutomation } from '../../apps/headless/src/workbench-automation.ts';
+import { SharedMaterialStudySession } from '../../apps/headless/src/shared-material-study-session.ts';
+import { WorkbenchProjectSession } from '../../apps/headless/src/project-session.ts';
+import { createOwnedProjectStore, ownedProjectSchemaPins } from '../../packages/projects/src/owned-project-contracts.ts';
+import { MemoryProjectBackend } from '../../packages/projects/src/store.ts';
+import { ceramicPack, openCeramicCatalogue } from '../fixtures/real-study-catalogue.mjs';
 
 const reference = readFileSync('tests/contracts/r1-reference.ts', 'utf8');
 const metadata = JSON.parse(readFileSync('tests/contracts/r1-reference.json', 'utf8'));
@@ -111,6 +117,38 @@ export async function runR1NativeCases(environment, observe) {
     }]);
     return { catalog, scenario, found, paths };
   };
+
+  await check('native-and-agent-read-the-same-saved-source-study', async () => {
+    const catalogue = await openCeramicCatalogue(), hash = async value => sha(value);
+    const backend = new MemoryProjectBackend();
+    const store = createOwnedProjectStore(backend, { hash, timestamp: () => '2026-12-19T00:00:00.000Z' });
+    const inputs = {}, source = '';
+    const document = { source: { documentId: 'doc:ceramic', revision: 1, source, hash: await hash(source) },
+      input: { revision: 1, schemaId: 'urn:crystal:v1:JsonRecord', schemaVersion: '1', schemaHash: ownedProjectSchemaPins.JsonRecord,
+        inputs, hash: await hash(JSON.stringify(inputs)) }, packs: [ceramicPack], priceOverrides: {}, authoredRecords: [], preferences: {} };
+    const project = await WorkbenchProjectSession.open(store, 'project:ceramic', 'Ceramic study', document);
+    const session = new SharedMaterialStudySession(project, async () => catalogue, hash, () => {});
+    const saved = await session.saveSharedMaterialStudy({ phaseId: 'literature:ma14247674:phase:hp1-spinel',
+      specimenId: 'literature:ma14247674:specimen:hp1', requestedConditions: { temperature: { value: 300, unit: 'K' } } }, project.state.project.revision);
+    const request = { projectId: 'project:ceramic', expectedRevision: project.state.project.revision, bindingSHA256: saved.record.bindingSHA256 };
+    const read = ({ projectId, expectedRevision, bindingSHA256 }) => session.readSharedMaterialStudy(projectId, expectedRevision, bindingSHA256);
+    const native = makeRun(fixture, { readSharedMaterialStudy: (projectId, expectedRevision, bindingSHA256) => read({ projectId, expectedRevision, bindingSHA256 }) });
+    const agent = new WorkbenchAutomation({ enabled: true, identity: { releaseId: 'test', sourceCommit: 'test', sdkVersion: 'test', runtimeVersion: 'test',
+      compilerVersion: 'test', bindings: [], registry: r1Contracts.registry }, hash, readSharedMaterialStudy: read }, document.input);
+    const before = await project.export();
+    assert.deepEqual(await native.invoke('studies.read', [request]), saved.record);
+    assert.deepEqual(await agent.dispatch('readSharedMaterialStudy', request), saved.record);
+    for (const invalid of [{ ...request, projectId: 'project:other' }, { ...request, expectedRevision: request.expectedRevision - 1 },
+      { ...request, bindingSHA256: '0'.repeat(64) }]) {
+      assert.equal((await native.response('studies.read', [invalid])).ok, false);
+      await assert.rejects(agent.dispatch('readSharedMaterialStudy', invalid));
+    }
+    const malformed = { ...request, unexpected: true };
+    assert.equal((await native.response('studies.read', [malformed])).ok, false);
+    await assert.rejects(agent.dispatch('readSharedMaterialStudy', malformed), { code: 'VALIDATION_FAILED' });
+    assert.equal(await project.export(), before); assert.equal(await backend.get('project:ceramic'), before);
+    await native.native.finish('succeeded');
+  });
 
   await check('exact-original-reference-real-typescript-controller-quickjs-native-broker', async () => {
     assert.equal(sha(reference), metadata.scriptSha256);

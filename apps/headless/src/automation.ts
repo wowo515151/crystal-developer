@@ -126,6 +126,7 @@ export function createAutomation(session: AutomationSession) {
     listArtifacts: (request: DTO.ListArtifactsRequest) => typed('listArtifacts', request, validators.validateJsonRecord),
     readArtifact: (request: DTO.ReadArtifactRequest) => typed('readArtifact', request, validators.validateArtifactPage),
     exportProject: (request: DTO.ExportProjectRequest = {}) => typed('exportProject', request, validators.validateArtifactSummary),
+    readSharedMaterialStudy: (request: DTO.SharedStudyReadRequest) => typed('readSharedMaterialStudy', request, validators.validateJsonRecord),
     importProject: (request: DTO.ImportProjectRequest) => typed('importProject', request, validators.validateJsonRecord),
     exportResearchPackage: (request: DTO.ExportProjectRequest = {}) => typed('exportResearchPackage', request, validators.validateArtifactSummary),
     stageImport: (request: DTO.StageImportRequest) => typed('stageImport', request, validators.validateStageImportResult),

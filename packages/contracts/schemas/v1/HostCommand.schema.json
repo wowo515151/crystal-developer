@@ -26,6 +26,7 @@
         "readEvents",
         "listArtifacts",
         "readArtifact",
+        "readSharedMaterialStudy",
         "exportProject",
         "importProject",
         "createCampaign",

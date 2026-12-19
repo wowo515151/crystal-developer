@@ -66,24 +66,27 @@ export class SharedMaterialStudySession {
     return { records: Object.freeze(records), issues: Object.freeze(issues) };
   }
   async refreshSharedMaterialStudyReadback(): Promise<void> { this.onReadback(await this.#readSharedMaterialStudies()); }
-  async readSharedMaterialStudyStructure(projectId: string, expectedRevision: number, bindingSHA256: string): Promise<Structure> {
+  async readSharedMaterialStudy(projectId: string, expectedRevision: number, bindingSHA256: string): Promise<JsonRecord> {
     const before = this.project.state.project;
-    if (projectId !== before.id || expectedRevision !== before.revision || !/^[a-f0-9]{64}$/.test(bindingSHA256)) {
-      mismatch('The selected saved study belongs to a stale project revision or is not a valid binding.');
-    }
+    if (projectId !== before.id || expectedRevision !== before.revision) throw Object.assign(new Error('The selected saved study belongs to a different or stale project revision.'), { code: 'REVISION_CONFLICT' });
+    if (!/^[a-f0-9]{64}$/.test(bindingSHA256)) throw Object.assign(new Error('A valid study binding hash is required.'), { code: 'VALIDATION_FAILED' });
     const readback = await this.#readSharedMaterialStudies();
     const after = this.project.state.project;
-    if (after.id !== before.id || after.revision !== before.revision) mismatch('The active project changed before its source structure could be reopened.');
+    if (after.id !== before.id || after.revision !== before.revision) throw Object.assign(new Error('The active project changed before its source study could be reopened.'), { code: 'REVISION_CONFLICT' });
     this.onReadback(readback);
     const saved = this.project.document.authoredRecords.filter(value => value.kind === 'shared-material-study'
       && value.bindingSHA256 === bindingSHA256);
     const validated = readback.records.filter(value => value.bindingSHA256 === bindingSHA256);
     if (saved.length !== 1 || validated.length !== 1 || canonicalPackJson(saved[0]) !== canonicalPackJson(validated[0])) {
-      mismatch('The selected saved study is missing, duplicated, or failed current-source revalidation.');
+      throw Object.assign(new Error('The selected saved study is missing, duplicated, or failed current-source revalidation.'), { code: 'VALIDATION_FAILED' });
     }
-    if (validated[0].version === 2) throw Object.assign(new Error('Atomic structure is unavailable for this source-reported specimen study.'), { code: 'UNAVAILABLE' });
+    return JSON.parse(canonicalPackJson(validated[0])) as JsonRecord;
+  }
+  async readSharedMaterialStudyStructure(projectId: string, expectedRevision: number, bindingSHA256: string): Promise<Structure> {
+    const study = await this.readSharedMaterialStudy(projectId, expectedRevision, bindingSHA256);
+    if (study.version === 2) throw Object.assign(new Error('Atomic structure is unavailable for this source-reported specimen study.'), { code: 'UNAVAILABLE' });
     const snapshot = catalogueSnapshot(await this.#openCatalogue());
-    const structure = await resolveSharedMaterialStudyStructure(snapshot, validated[0], this.hashText);
+    const structure = await resolveSharedMaterialStudyStructure(snapshot, study, this.hashText);
     const finalState = this.project.state.project;
     if (finalState.id !== projectId || finalState.revision !== expectedRevision) mismatch('The active project changed while its source structure was being resolved.');
     return structure;

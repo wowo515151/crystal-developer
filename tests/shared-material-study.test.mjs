@@ -108,7 +108,8 @@ test('active-project and UI path use the exact readback resolver with no alterna
   assert.match(r1, /this\.#sharedStudySession\(\)\.readSharedMaterialStudyStructure\(projectId, expectedRevision, bindingSHA256\)/u);
   assert.match(studySession, /this\.project\.document\.authoredRecords\.filter\(value => value\.kind === 'shared-material-study'/u);
   assert.match(studySession, /expectedRevision !== before\.revision/u);
-  assert.match(studySession, /resolveSharedMaterialStudyStructure\(snapshot, validated\[0\]/u);
+  assert.match(studySession, /resolveSharedMaterialStudyStructure\(snapshot, study, this\.hashText\)/u);
+  assert.match(studySession, /this\.readSharedMaterialStudy\(projectId, expectedRevision, bindingSHA256\)/u);
   assert.match(session, /readSharedMaterialStudyStructure\(projectId: string, expectedRevision: number, bindingSHA256: string\)/u);
   assert.match(panel, /session\.readSharedMaterialStudyStructure\(project\.id, project\.revision, bindingSHA256\)/u);
   assert.match(panel, /structureReadback\.revision === project\.revision/u);

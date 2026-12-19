@@ -103,7 +103,7 @@ const cases: Record<string, () => Promise<DTO.JsonRecord>> = {
     const capabilities = await api.getCapabilities();
     const packageMethods = ['exportResearchPackage', 'stageImport', 'writeImportChunk', 'importResearchPackage', 'readImportArchive'];
     const methods = capabilities.methods;
-    assert(Array.isArray(methods) && methods.length === 25 && capabilities.profileVersion === 'crystal-in-page-r1/1.2.0'
+    assert(Array.isArray(methods) && methods.length === 26 && capabilities.profileVersion === 'crystal-in-page-r1/1.3.0'
       && packageMethods.every(name => methods.includes(name)) && capabilities.r2 === 'unavailable', 'CAPABILITIES');
     const docs = await api.getApiReference({ section: 'host' });
     const documented = docs.methods;

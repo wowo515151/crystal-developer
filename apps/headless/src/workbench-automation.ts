@@ -34,6 +34,7 @@ export interface AutomationHooks {
   readArtifact(request: DTO.ReadArtifactRequest): Promise<DTO.ArtifactPage>;
   artifacts(runId: string): readonly DTO.ArtifactSummary[];
   exportProject(): Promise<DTO.ArtifactSummary>;
+  readSharedMaterialStudy?(request: DTO.SharedStudyReadRequest): Promise<DTO.JsonRecord>;
   importProject(data: DTO.JsonRecord): Promise<DTO.JsonRecord>;
   exportResearchPackage?(): Promise<DTO.ArtifactSummary>;
   stageImport?(request: DTO.StageImportRequest): Promise<DTO.StageImportResult>;
@@ -218,6 +219,11 @@ export class WorkbenchAutomation {
       }
       case 'readArtifact': return this.#hooks.readArtifact(checked(validators.validateReadArtifactRequest, raw));
       case 'exportProject': return this.#hooks.exportProject();
+      case 'readSharedMaterialStudy': {
+        const request = checked(validators.validateSharedStudyReadRequest, raw);
+        if (!this.#hooks.readSharedMaterialStudy) throw new AutomationFault('UNAVAILABLE', 'Native study reader is unavailable.');
+        return this.#hooks.readSharedMaterialStudy(request);
+      }
       case 'importProject': return this.#hooks.importProject(checked(validators.validateImportProjectRequest, raw).data);
       case 'exportResearchPackage': {
         checked(validators.validateExportProjectRequest, raw);

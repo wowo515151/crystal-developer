@@ -4,6 +4,50 @@
   "status": "development",
   "methods": [
     {
+      "name": "studies.read",
+      "surface": "sdk",
+      "parameterStyle": "tuple",
+      "requestSchema": "urn:crystal:v1:SharedStudyReadArguments",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "studies.read",
+      "documentation": "Read one source-revalidated saved study from the active project revision.",
+      "contractStatus": "defined",
+      "availability": "unavailable",
+      "phase": "R1",
+      "resourceClass": "data",
+      "execution": "async",
+      "errorCodes": [
+        "UNAVAILABLE",
+        "VALIDATION_FAILED",
+        "RESOURCE_LIMIT",
+        "REVISION_CONFLICT",
+        "DEPENDENCY_UNAVAILABLE"
+      ],
+      "units": {}
+    },
+    {
+      "name": "readSharedMaterialStudy",
+      "surface": "host",
+      "parameterStyle": "object",
+      "requestSchema": "urn:crystal:v1:SharedStudyReadRequest",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "host.readSharedMaterialStudy",
+      "documentation": "Read one source-revalidated saved study from the active project revision.",
+      "contractStatus": "defined",
+      "availability": "unavailable",
+      "phase": "R1",
+      "resourceClass": "data",
+      "execution": "async",
+      "errorCodes": [
+        "UNAVAILABLE",
+        "VALIDATION_FAILED",
+        "RESOURCE_LIMIT",
+        "REVISION_CONFLICT",
+        "DEPENDENCY_UNAVAILABLE"
+      ],
+      "units": {}
+    },
+    {
       "name": "catalog.open",
       "surface": "sdk",
       "parameterStyle": "tuple",

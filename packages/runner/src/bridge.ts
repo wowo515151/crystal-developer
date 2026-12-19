@@ -161,6 +161,7 @@ function schemaName(schema:string):string {
 function argumentReferences(schema:string,args:unknown,contracts:BridgeContracts):unknown[] {
   const tuple=args as Record<string,unknown>[];
   switch(schemaName(schema)){
+    case 'SharedStudyReadArguments':return[];
     case 'CatalogDescribeArguments':case 'ResultsPageArguments':return[tuple[0]];
     case 'MaterialsGetArguments':return tuple[0].catalog===undefined?[]:[tuple[0].catalog];
     case 'MaterialsSearchArguments':case 'PropertiesDeriveArguments':return[tuple[0].catalog];

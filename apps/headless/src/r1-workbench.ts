@@ -80,7 +80,10 @@ export class R1Workbench {
     const expected = this.#authorized.get(metadata.summary.id);
     return Boolean(expected && canonicalJson(expected.summary) === canonicalJson(metadata.summary) && canonicalJson(expected.source) === canonicalJson(metadata.source));
   }
-  native(options: Omit<R1NativeOptions, 'services'>): R1NativeRun { return createR1NativeRun({ ...options, services: this.environment.services }); }
+  native(options: Omit<R1NativeOptions, 'services' | 'readSharedMaterialStudy'>): R1NativeRun {
+    return createR1NativeRun({ ...options, services: this.environment.services,
+      readSharedMaterialStudy: (id, revision, hash) => this.#sharedStudySession().readSharedMaterialStudy(id, revision, hash) });
+  }
   document(source: SourceSnapshot, input: InputSnapshot = this.input): ProjectDocument { return { ...this.project.document, source, input }; }
   async capture(runId: string, source: SourceSnapshot, input: InputSnapshot = this.input): Promise<void> { this.#assertBindings(); await this.project.capture(runId, this.document(source, input)); }
   async save(source: SourceSnapshot, input: InputSnapshot = this.input): Promise<void> { this.#assertBindings(); await this.project.updateSourceInput(source, input); }
@@ -123,6 +126,9 @@ export class R1Workbench {
       this.environment.services.hashText, readback => { this.#sharedStudyReadback = readback; });
   }
   async refreshSharedMaterialStudyReadback(): Promise<void> { await this.#sharedStudySession().refreshSharedMaterialStudyReadback(); }
+  readSharedMaterialStudy(projectId: string, expectedRevision: number, bindingSHA256: string): Promise<JsonRecord> {
+    return this.#sharedStudySession().readSharedMaterialStudy(projectId, expectedRevision, bindingSHA256);
+  }
   async readSharedMaterialStudyStructure(projectId: string, expectedRevision: number, bindingSHA256: string): Promise<Structure> {
     return this.#sharedStudySession().readSharedMaterialStudyStructure(projectId, expectedRevision, bindingSHA256);
   }

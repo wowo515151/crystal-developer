@@ -256,6 +256,7 @@ export class WorkbenchSession {
       },
       artifacts: runId => this.#exports.has(runId) ? [this.#exports.get(runId)!] : this.#automation.ledger.get(runId).artifacts,
       exportProject: () => this.#stageProjectExport(),
+      readSharedMaterialStudy: request => this.readSharedMaterialStudy(request.projectId, request.expectedRevision, request.bindingSHA256),
       exportResearchPackage: () => this.#stageResearchPackageExport(),
       stageImport: request => this.stageImport(request),
       writeImportChunk: request => this.writeImportChunk(request),
@@ -315,6 +316,14 @@ export class WorkbenchSession {
   listSharedMaterialStudyChoices(): Promise<readonly JsonRecord[]> {
     if (this.#disposed || !this.#r1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
     return this.#track(this.#r1.listSharedMaterialStudyChoices());
+  }
+  readSharedMaterialStudy(projectId: string, expectedRevision: number, bindingSHA256: string): Promise<JsonRecord> {
+    const active = this.#r1;
+    if (this.#disposed || !active) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+    const current = () => !this.#disposed && this.#r1 === active
+      && isRenderedProjectCurrent(projectId, expectedRevision, active.state.project.id, active.state.project.revision);
+    return this.#track(completeCurrentProjectRead(current,
+      () => active.readSharedMaterialStudy(projectId, expectedRevision, bindingSHA256), () => {}));
   }
   readSharedMaterialStudyStructure(projectId: string, expectedRevision: number, bindingSHA256: string): Promise<Structure> {
     const active = this.#r1;

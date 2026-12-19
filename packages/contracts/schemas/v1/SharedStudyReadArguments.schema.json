@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:SharedStudyReadArguments",
+  "title": "SharedStudyReadArguments",
+  "type": "array",
+  "items": [{ "$ref": "urn:crystal:v1:SharedStudyReadRequest" }],
+  "minItems": 1,
+  "maxItems": 1,
+  "additionalItems": false,
+  "description": "Positional SDK arguments for a read-only saved shared study."
+}

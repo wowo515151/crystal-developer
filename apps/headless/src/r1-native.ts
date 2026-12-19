@@ -79,6 +79,7 @@ export interface R1NativeOptions {
   readonly services: R1NativeServices;
   readonly emitLog: (entry: DTO.JsonValue) => DTO.RunEvent;
   readonly presentation?: 'visual' | 'headless';
+  readonly readSharedMaterialStudy?: (projectId: string, revision: number, bindingSHA256: string) => Promise<DTO.JsonRecord>;
 }
 export interface R1NativeRun {
   readonly artifacts: RunArtifacts;
@@ -96,6 +97,8 @@ const errors: Readonly<Record<string, DTO.ProtocolError['code']>>= {
   UNSUPPORTED_CAPABILITY: 'UNSUPPORTED',
   UNSUPPORTED: 'UNSUPPORTED',
   VALIDATION_FAILED: 'VALIDATION_FAILED',
+  REVISION_CONFLICT: 'REVISION_CONFLICT',
+  DEPENDENCY_UNAVAILABLE: 'DEPENDENCY_UNAVAILABLE',
   SERIALIZATION_INVALID: 'SERIALIZATION_INVALID',
   RESOURCE_LIMIT: 'RESOURCE_LIMIT',
   CANCELLED: 'CANCELLED',
@@ -227,6 +230,13 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
       return task;
     });
   };
+  add('studies.read', validators.validateSharedStudyReadArguments, async ([request], _context, signal) => {
+    if (!options.readSharedMaterialStudy) throw new BridgeFault('UNAVAILABLE', 'An active project study reader is required.');
+    active(signal);
+    const study = await options.readSharedMaterialStudy(request.projectId, request.expectedRevision, request.bindingSHA256);
+    active(signal);
+    return study;
+  });
   const hash = (value: unknown) => services.hashText(canonical(value));
   const persistViewData = async (data: DTO.CollectionRef, signal: AbortSignal) => {
     active(signal);

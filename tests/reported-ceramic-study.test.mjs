@@ -1,44 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { CatalogueRegistry, catalogueSnapshot } from '../packages/data/src/catalogue.ts';
+import { catalogueSnapshot } from '../packages/data/src/catalogue.ts';
 import { bindSharedMaterialStudy, sealSharedMaterialStudy, revalidateSharedMaterialStudy, resolveSharedMaterialStudyStructure } from '../packages/data/src/shared-material-study.ts';
-import { RationalArithmetic } from '../packages/core/src/rational.ts';
-import { FinancialArithmetic } from '../packages/economics/src/decimal.ts';
-import { EconomicsEngine } from '../packages/economics/src/evaluate.ts';
-import { createOwnedProjectStore, ownedCatalogueContracts, ownedProjectSchemaPins } from '../packages/projects/src/owned-project-contracts.ts';
+import { createOwnedProjectStore, ownedProjectSchemaPins } from '../packages/projects/src/owned-project-contracts.ts';
+import { ceramicPack as pack, openCeramicCatalogue as openCatalogue } from './fixtures/real-study-catalogue.mjs';
 import { MemoryProjectBackend } from '../packages/projects/src/store.ts';
 import { WorkbenchProjectSession } from '../apps/headless/src/project-session.ts';
 import { SharedMaterialStudySession } from '../apps/headless/src/shared-material-study-session.ts';
 import { replayPortableSourceStudy } from '../apps/headless/src/portable-source-study-replay.ts';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const hash = async text => digest(Buffer.from(text, 'utf8'));
-const pack = { id: 'crystal:real:curated-v1', version: 'v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955',
-  manifestSHA256: '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3' };
-async function openCatalogue() {
-  const manifest = JSON.parse(await readFile(resolve(root, 'scripts/owned-workbench-manifest.json'), 'utf8'));
-  const assets = new Map(manifest.assets.map(asset => ['/crystal-developer/data-packs/' + asset.path.slice('apps/web/public/data-packs/'.length), asset]));
-  const origin = 'https://crystal.invalid', baseURL = origin + '/crystal-developer/data-packs/packs/real_' + pack.version + '/';
-  const registry = new CatalogueRegistry(origin, { 'jarvis-curated@1': { ...pack, baseURL, manifestPath: 'manifest.json' } }, {
-    async fetch(url, maxBytes, signal) {
-      assert.ok(!signal?.aborted && url.startsWith(baseURL));
-      const parsed = new URL(url), asset = assets.get(parsed.pathname);
-      assert.ok(parsed.origin === origin && !parsed.search && !parsed.hash && asset);
-      const bytes = await readFile(resolve(root, asset.path));
-      assert.ok(bytes.length <= maxBytes); assert.equal(digest(bytes), asset.sha256);
-      return { status: 200, url, bytes: new Uint8Array(bytes) };
-    }, sha256: async bytes => digest(bytes), hashText: hash, now: () => performance.now(),
-    yieldControl: () => new Promise(resolve => setTimeout(resolve, 0)),
-    createArithmetic: () => new RationalArithmetic(), createMoney: () => new FinancialArithmetic(),
-    referenceAudit: { createEconomics: () => new EconomicsEngine(ownedCatalogueContracts) },
-  }, ownedCatalogueContracts);
-  return registry.open('jarvis-curated@1', { budget: { maxRecords: 5000, maxShards: 64, maxBytes: 16 * 1024 * 1024, maxMilliseconds: 30000 } });
-}
 const phase = n => `literature:ma14247674:phase:hp${n}-spinel`;
 const specimen = n => `literature:ma14247674:specimen:hp${n}`;
 
@@ -66,12 +39,21 @@ test('reported ceramic identities survive native project save, reopen and portab
     assert.equal(result.record.properties[0].sources[0].license, 'CC BY 4.0');
     assert.ok(result.record.properties.every(row => row.subject.kind === 'specimen' && row.subject.id === specimen(n) && row.eligibility.status === 'unknown'));
     await revalidateSharedMaterialStudy(snapshot, result.record, hash);
+    assert.deepEqual(await session.readSharedMaterialStudy('project:ceramic', project.state.project.revision, result.record.bindingSHA256), result.record);
+    await assert.rejects(session.readSharedMaterialStudy('project:other', project.state.project.revision, result.record.bindingSHA256));
+    await assert.rejects(session.readSharedMaterialStudy('project:ceramic', project.state.project.revision - 1, result.record.bindingSHA256));
+    await assert.rejects(session.readSharedMaterialStudy('project:ceramic', project.state.project.revision, '0'.repeat(64)));
     await assert.rejects(session.readSharedMaterialStudyStructure('project:ceramic', project.state.project.revision, result.record.bindingSHA256), { code: 'UNAVAILABLE' });
   }
   const reopened = await WorkbenchProjectSession.open(store, 'project:ceramic', 'Ceramic study', doc);
   const before = await reopened.export(), replay = await replayPortableSourceStudy(before, catalogue, hash);
   assert.equal(replay.studies.length, 2); assert.notEqual(replay.studies[0].bindingSHA256, replay.studies[1].bindingSHA256);
   assert.equal(await reopened.export(), before); assert.equal(await backend.get('project:ceramic'), before);
+  const computedPrefix = 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-116';
+  const computed = await session.saveSharedMaterialStudy({ phaseId: computedPrefix + ':phase', structureId: computedPrefix + ':structure' }, project.state.project.revision);
+  const beforeRead = await project.export();
+  assert.deepEqual(await session.readSharedMaterialStudy('project:ceramic', project.state.project.revision, computed.record.bindingSHA256), computed.record);
+  assert.equal(await project.export(), beforeRead); assert.equal(await backend.get('project:ceramic'), beforeRead);
   assert.throws(() => bindSharedMaterialStudy(snapshot, { phaseId: phase(1), specimenId: specimen(2) }), /exact structure-free phase/);
   assert.throws(() => bindSharedMaterialStudy(snapshot, { phaseId: phase(1), specimenId: specimen(1), requestedConditions: { temperature: { value: 300, unit: 'Pa' } } }), /dimension/);
   const original = replay.studies[0], body = JSON.parse(JSON.stringify(original)); delete body.bindingSHA256;
