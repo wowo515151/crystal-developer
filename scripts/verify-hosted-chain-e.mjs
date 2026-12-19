@@ -89,7 +89,9 @@ let sdkEvidence, sdkEvidenceFailure, sdkEvidenceValid = !['DSDK','FSDK'].include
 if (['DSDK','FSDK'].includes(cohort) && result.status === 0) {
   try {
     const evidence = JSON.parse(readFileSync(receiptPath, 'utf8'));
-    const pins = new Map(profile.files.map(file => [file.path, file.sha256]));
+    // F loads the published catalogue index as a JSON module. Its pin is in
+    // the separately verified asset inventory alongside the fixed pack shards.
+    const pins = new Map([...profile.files, ...(cohort === 'FSDK' ? profile.assets : [])].map(file => [file.path, file.sha256]));
     const entries = Object.entries(evidence.graph);
     if (entries.length < 68) throw Error('GRAPH_SIZE');
     if (entries.some(([file, hash]) => pins.get(file) !== hash)) throw Error('GRAPH_PINS');
