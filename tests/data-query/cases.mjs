@@ -82,6 +82,15 @@ export async function runDataQueryCases(validators, createArithmetic, observe) {
     const real = await searchMaterials(catalogue, request({ evidencePolicy: 'reviewed-source', subjectKinds: ['specimen'] }), f.queryServices);
     assert.equal(real.matches.length, 0); assert.equal(real.unknown.length, 2);
   });
+  await check('unresolved-declared-condition-cannot-become-a-query-match', async () => {
+    const f = make(records => { records.properties[0].conditions.direction = ' UNKNOWN '; });
+    const catalogue = await f.registry.open('tutorial-solid-state@1');
+    const result = await searchMaterials(catalogue, request({ subjectKinds: ['specimen'] }), f.queryServices);
+    assert.deepEqual(result.matches.map(row => row.id), ['fixture:pellet:b']);
+    assert.equal(result.unknown[0].id, 'fixture:pellet');
+    assert.ok(result.details.find(row => row.id === 'fixture:pellet').reasons.some(reason => reason.includes('conditions.direction:CONTEXT_UNRESOLVED')));
+    assert.equal(result.observations.find(record => record.id === f.records.properties[0].id).conditions.direction, ' UNKNOWN ');
+  });
   await check('duplicate-conflicting-observations-are-retained-never-preferred', async () => {
     const f = make(records => { const duplicate = copy(records.properties[0]); duplicate.id = 'fixture:zt:conflict'; duplicate.value.value.value = 0.2; records.properties.push(duplicate); });
     const catalogue = await f.registry.open('tutorial-solid-state@1'), result = await searchMaterials(catalogue, request({ subjectKinds: ['specimen'] }), f.queryServices);

@@ -35,6 +35,24 @@ const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 function close(actual: number, expected: number): void { assert.ok(Math.abs(actual - expected) <= Math.max(Number.MIN_VALUE, Math.abs(expected) * 1e-12), `${actual} != ${expected}`); }
 export function runPropertyCases(validators: PropertyValidators, observe: (row: { name: string; state: 'passed'; details?: unknown }) => void, start: (name: string) => void = () => {}): void {
   const check = (name: string, action: () => unknown) => { start(name); const details = action(); observe({ name, state: 'passed', ...(details === undefined ? {} : { details }) }); };
+  check('unresolved-condition-text-is-retained-but-never-establishes-applicability', () => {
+    const base = densityFixture();
+    for (const placeholder of [' ', ' UNKNOWN ', 'Unspecified', ' unresolved ', 'missing', 'inapplicable']) {
+      const record: PropertyRecord = { ...base, conditions: { ...base.conditions, form: placeholder } };
+      const retained = validatePropertyRecord(record, validators);
+      assert.equal(retained.conditions.form, placeholder);
+      for (const wanted of [placeholder, 'dense-pellet']) {
+        const decision = assessPropertyApplicability(retained, { ...requestFor(retained), conditions: { ...retained.conditions, form: wanted } }, validators);
+        assert.equal(decision.status, 'unknown'); assert.ok(decision.reasons.some(reason => reason.field === 'conditions.form'));
+      }
+    }
+    for (const form of ['none', 'unknown-axis-1', 'dense-pellet']) {
+      const record: PropertyRecord = { ...base, conditions: { ...base.conditions, form } };
+      assert.equal(assessPropertyApplicability(record, requestFor(record), validators).status, 'applicable');
+    }
+    const request = { ...requestFor(base), conditions: { ...base.conditions, form: ' unknown ' } };
+    assert.equal(assessPropertyApplicability(base, request, validators).status, 'unknown');
+  });
   const reject = (action: () => unknown) => assert.throws(action);
   check('absolute-celsius-offset-and-inverse', () => { const k = convertQuantity({ value: 0, unit: 'degC' }, 'K'); close(k.value, 273.15); close(convertQuantity({ value: 373.15, unit: 'K' }, 'degC').value, 100); return k; });
   check('temperature-interval-has-no-offset', () => { assert.equal(convertQuantity({ value: -20, unit: 'delta_degC' }, 'delta_K').value, -20); reject(() => convertQuantity({ value: 20, unit: 'delta_K' }, 'K')); });

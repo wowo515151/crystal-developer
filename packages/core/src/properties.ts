@@ -47,6 +47,11 @@ function object(value: unknown, keys: string[], required: string[] = keys): Reco
   return data;
 }
 function text(value: unknown, max = 256): asserts value is string { if (typeof value !== 'string' || !value.length || value.length > max) fail('Invalid bounded text'); }
+/** Explicit placeholders remain source text, but cannot establish a known condition. */
+export function knownConditionText(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0 &&
+    !['unknown', 'unspecified', 'unresolved', 'missing', 'inapplicable'].includes(value.trim().toLowerCase());
+}
 function identifier(value: unknown): asserts value is string { if (typeof value !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$/.test(value)) fail('Invalid identifier'); }
 function finite(value: unknown): asserts value is number { if (typeof value !== 'number' || !Number.isFinite(value)) fail('Expected finite number'); }
 function strings(value: unknown, min = 0, max = 128): asserts value is string[] {
@@ -224,7 +229,10 @@ export function assessPropertyApplicability(record: PropertyRecord, request: Pro
   for (const key of required) {
     const actual = property.conditions[key], wanted = request.conditions[key];
     if (actual === undefined || wanted === undefined) { add('conditions.' + key, 'Condition missing on observation or requested context'); continue; }
-    if (typeof actual === 'string' || typeof wanted === 'string') { if (actual !== wanted) add('conditions.' + key, 'Condition differs; no implicit applicability transfer'); }
+    if (typeof actual === 'string' || typeof wanted === 'string') {
+      if (!knownConditionText(actual) || !knownConditionText(wanted)) add('conditions.' + key, 'Condition is explicitly unresolved on observation or request');
+      else if (actual !== wanted) add('conditions.' + key, 'Condition differs; no implicit applicability transfer');
+    }
     else {
       if (actual.basis !== wanted.basis || definition(actual.unit).dimension !== definition(wanted.unit).dimension) { add('conditions.' + key, 'Condition basis/dimension differs'); continue; }
       if (definition(actual.unit).referenceScale !== definition(wanted.unit).referenceScale) { add('conditions.' + key, 'Temperature reference scales differ; no validated correction model'); continue; }

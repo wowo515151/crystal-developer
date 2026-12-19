@@ -1,6 +1,6 @@
 import type { Provenance, SourceRef } from '../../contracts/generated/dtos.js';
 import { inspectJson } from '../../contracts/src/json.ts';
-import { convertQuantity, validatePropertyRecord } from './properties.ts';
+import { convertQuantity, knownConditionText, validatePropertyRecord } from './properties.ts';
 import type { ConditionKey, PropertyConditions, PropertyRecord, PropertyValidators, Quantity } from './properties.ts';
 import { validatePhase, validateSpecimen } from './structures.ts';
 import type { StructureContracts } from './structures.ts';
@@ -21,7 +21,6 @@ function canonical(value: unknown): string {
   if (value && typeof value === 'object') return '{' + Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([k, v]) => JSON.stringify(k) + ':' + canonical(v)).join(',') + '}';
   return JSON.stringify(value);
 }
-function knownText(value: unknown): value is string { return typeof value === 'string' && !['unknown', 'unspecified', 'unresolved', 'missing', 'inapplicable'].includes(value.toLowerCase()); }
 /** Finite R1 synthetic-fixture profile. The binding supplies actual records, never authority flags.
  * Formula: Martin/Tritt/Uher (2010), NIST pub903887, doi:10.1063/1.3503505.
  * Boundary: Fleurial (NIST 2016 workshop), i=0 thermal conductivity, pages4-5.
@@ -78,7 +77,7 @@ export function deriveZT(seebeck: unknown, conductivity: unknown, thermal: unkno
         else if (quantities.some(value => canonical(value) !== canonical(quantities[0]))) reason('CONTEXT_MISMATCH', 'conditions.' + key, 'Canonical numerical context must match exactly; no interpolation or averaging.');
         if (quantities[0]) conditions[key] = quantities[0];
       } else {
-        if (values.some(value => !knownText(value))) reason('MISSING_CONTEXT', 'conditions.' + key, 'Every input must explicitly declare known context.');
+        if (values.some(value => !knownConditionText(value))) reason('MISSING_CONTEXT', 'conditions.' + key, 'Every input must explicitly declare known context.');
         else if (values.some(value => value !== values[0])) reason('CONTEXT_MISMATCH', 'conditions.' + key, 'Transport context must match exactly.');
         if (typeof values[0] === 'string') conditions[key] = values[0];
       }

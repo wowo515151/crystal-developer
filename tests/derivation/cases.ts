@@ -26,6 +26,15 @@ export function runDerivationCases(validators: DerivationValidators, observe: (r
   const derive = (fixture = derivationFixture()) => deriveZT(...fixture.records, validators, { phase: fixture.phase, specimen: fixture.specimen, outputId: fixture.outputId });
   const unknown = (result: ZTResult, field?: string) => { check(result.status === 'unknown', 'Expected structured unknown'); check(result.reasons.length > 0); if (field) check(result.reasons.some(reason => reason.field.includes(field)), JSON.stringify(result)); };
   const editValue = (fixture: ReturnType<typeof derivationFixture>, index: 0 | 1 | 2, value: number) => { fixture.records[index].value = { kind: 'scalar', value: { status: 'known', value } }; };
+  run('unresolved-condition-markers-cannot-authorize-zt', () => {
+    for (const marker of [' ', ' UNKNOWN ', 'Unspecified', 'unresolved', 'missing', 'inapplicable']) {
+      const f = derivationFixture(); for (const r of f.records) r.conditions.direction = marker;
+      const result = derive(f); unknown(result, 'conditions.direction');
+      check(result.status === 'unknown' && result.reasons.some(reason => reason.code === 'MISSING_CONTEXT'));
+    }
+    const explicit = derivationFixture(); for (const r of explicit.records) r.conditions.doping = 'none';
+    close(number(derive(explicit)), 1);
+  });
   run('independent-hand-example-200-100000-2-500-is-one', () => { const result = derive(); close(number(result), 1); return { zt: number(result), expected: 1 }; });
   run('independent-hand-example-150-80000-2-500-is-point45', () => { const f = derivationFixture(); editValue(f, 0, 150); editValue(f, 1, 80000); close(number(derive(f)), 0.45); });
   run('independent-hand-example-180-100000-2-500-is-point81', () => { const f = derivationFixture(); editValue(f, 0, 180); close(number(derive(f)), 0.81); });
