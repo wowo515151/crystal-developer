@@ -1,0 +1,41 @@
+# Chain A chemical identity bridge — review specification
+
+**Status: unavailable.** This is an inert interface proposal and acceptance plan. No SDF-to-molecule or SMILES conversion is implemented or qualified here. Chain A's finite-point projection retains coordinates and labels; it does not establish bonds or chemical identity.
+
+## Evidence boundary
+
+At source commit `a602b8f356029bf083d3b617bd43346fa1b6828b`, the existing first-party OpenChemLib adapter accepts SMILES. Its ensemble core uses `Molecule.fromSmiles`, conformer generation and MMFF94 minimization. The fixed-coordinate reference worker constructs a declared O/H/H graph and reads back coordinates. Neither source establishes an SDF parser, graph-to-SMILES serialization, or a retained source-to-toolkit atom map with explicit hydrogen, charge and stereo preservation.
+
+The isolated lock at [solver-pipeline/occ-runtime/package-lock.json](../solver-pipeline/occ-runtime/package-lock.json) pins OpenChemLib 9.26.0. A lock pin does not establish API behavior or execution permission. The declared local solver asset and typings are absent from this source tree. No toolkit was acquired or executed for this review.
+
+Relevant source evidence
+
+| Source | Git blob at the reviewed commit |
+| --- | --- |
+| [Existing adapter](../dataviewer/solvers/adapters/openchemlib-adapter.mjs) | `74709ca915a8b617d0894ef41d662f61a3997668` |
+| [Ensemble core](../dataviewer/solvers/adapters/openchemlib-ensemble-core.mjs) | `024375525e1a8ca88f78b0f1fcf0bd93c511ead5` |
+| [Fixed-coordinate worker](../solver-pipeline/ocl-coordinate-reference/worker.mjs) | `afe916568f1438cc5a000f8447b6ebf8b90bf427` |
+| [Chain A capture](../packages/chains/src/chain-a-study.ts) | `145658048d0d0a86997cdf505a152dea8dfc1822` |
+
+## Proposed inert interface
+
+The first review domain is limited to a single connected, neutral, fully explicit-H, non-isotopic, non-radical, non-stereochemical water or methanol graph. Require the corresponding explicit single bonds and 3D coordinates in one V2000 record. Unknown or unsupported chemistry is withheld. Do not infer missing bonds or hydrogens from distances or formula.
+
+| Record | Required retained evidence |
+| --- | --- |
+| Source | Original client-returned SDF text and UTF-8 SHA-256, CID, source and retrieval URLs, retrieval time, provider dimensionality, CID check and rights notice. Keep the original private under its source terms. |
+| Graph | Source-indexed atoms with element, isotope, explicit hydrogen identity, formal charge, radical and stereo fields; source-indexed bond endpoints, order and stereo; fragment membership and source coordinate frame/units. Preserve unsupported or unknown source fields as a reason to withhold. |
+| Mapping | Toolkit/version and conversion method, explicit source-to-toolkit index bijection, graph and mapping digests, and round-trip comparison of atom/bond/charge/stereo/fragment identity. Symmetry or reordering must not silently lose source coordinate identity. |
+| Representation | Serialized SMILES plus its serialization convention and mapping evidence. SMILES or formula equality alone cannot establish the source binding. Keep the source conformer and atom-indexed coordinates separate. |
+| Transformation | Any implicit-H addition, generated conformer or minimization gets a distinct identity, method, parameters, parent mapping and output hash. None is a repair of the acquired record. |
+
+The outcome is either a verified mapping with the retained evidence above or an explicit unavailable/unsupported result with the source identity and reason. This proposal grants no native authority to imported evidence. No quantum handoff is eligible until state, domain, precision and mapping are independently established.
+
+## Finite acceptance plan
+
+1. Establish the pinned toolkit's documented SDF parsing and serialization APIs, explicit-H/charge/stereo behavior and index mapping from authorized local evidence. If any necessary semantics remain uncertain, keep the bridge unavailable.
+2. On the authorized hosted path, use authored synthetic water and methanol records with reordered atoms and distinct coordinates. Verify the source bytes/hash, graph, one-to-one index mapping, round-trip identity and unchanged source conformer independently. Record toolkit version and method.
+3. Withhold mismatched CID or hash, missing bonds or H, charge, isotope, stereo, disconnected fragments, ambiguous mapping and unsupported records. Verify no generated conformer or minimization is represented as acquired data.
+4. Verify inert project export/reopen preserves the source and mapping evidence without acquiring execution authority. Keep original source rights and unknowns visible.
+
+These checks are planned and unrun. They require separate authorized hosted qualification and do not establish physical accuracy or a production-ready molecular bridge.
