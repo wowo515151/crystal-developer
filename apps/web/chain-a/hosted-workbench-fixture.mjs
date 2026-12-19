@@ -18,6 +18,7 @@ const digest = async text => Array.from(new Uint8Array(await crypto.subtle.diges
 const part = (root, name) => root.querySelector(`[data-part="${name}"]`);
 const status = root => part(root, 'status').textContent;
 const nonce = new URL(location.href).searchParams.get('nonce');
+let phase = 'INIT';
 const realFetch = globalThis.fetch.bind(globalThis), calls = [];
 function sdf(cid, dimension) {
   const atoms = [0,1,2].map(i => [i, i % 2, 0].map(x => x.toFixed(4).padStart(10)).join('') + ' C');
@@ -47,12 +48,15 @@ function unpack(text) {
   return { doc, study: doc.authoredRecords[0].study, entries };
 }
 async function exported(root) {
+  part(root, 'package').value = '';
   part(root, 'export').click();
-  await wait(() => status(root) === 'Portable JSON ready in the text field.' || status(root).startsWith('Export rejected:'));
+  await wait(() => (status(root) === 'Portable JSON ready in the text field.' && part(root, 'package').value.length > 0) ||
+    status(root).startsWith('Export rejected:'));
   check(status(root) === 'Portable JSON ready in the text field.', 'EXPORT');
   return part(root, 'package').value;
 }
 async function workbench() {
+  phase = 'WB_IMPORT';
   await import('/apps/web/owned-workbench/entry.mjs');
   const root = document.getElementById('chain-a-panel'), byId = id => document.getElementById(id);
   check(root && part(root, 'run').disabled && byId('chain-a-use').disabled, 'INITIAL');
@@ -63,36 +67,36 @@ async function workbench() {
     await wait(() => byId('molecule-result').value === cid && !byId('molecule-load').disabled);
     byId('molecule-load').click();
   }
-  await lookup('11');
+  phase = 'WB_LOOKUP_3D'; await lookup('11');
   await wait(() => !byId('chain-a-use').disabled);
   check(byId('molecule-raw').textContent === sdf('11', 3) && part(root, 'run').disabled, 'RETAINED_LOOKUP');
-  byId('chain-a-use').click();
+  phase = 'WB_HANDOFF'; byId('chain-a-use').click();
   await wait(() => !part(root, 'run').disabled);
   check(status(root) === '1 retained outcomes ready.', 'HANDOFF');
-  part(root, 'run').click();
+  phase = 'WB_RUN'; part(root, 'run').click();
   await wait(() => status(root).startsWith('Completed '));
   check(status(root) === 'Completed 1 of 1 requested records. Scientific qualification: 0.', 'RUN');
-  const text = await exported(root), { study, doc } = unpack(text);
+  phase = 'WB_EXPORT'; const text = await exported(root), { study, doc } = unpack(text);
   check(study.capture.records[0].sdf === sdf('11', 3) && study.selection.cid === '11' &&
     study.counts.scientificallyQualified === 0 && same(doc.input.inputs.selection, study.selection) &&
     same(study.rows[0].result.inputs.geometry, study.rows[0].geometry), 'BINDING');
   const result = study.rows[0].result, binding = { capture: study.capture, selection: study.selection,
     definitionSHA256: result.definitionSHA256, inputsSHA256: result.inputsSHA256,
     artifacts: result.results.map(node => node.artifact.sha256) };
-  part(root, 'reopen').click();
+  phase = 'WB_REOPEN'; part(root, 'reopen').click();
   await wait(() => status(root) === 'Package integrity checked. Imported evidence remains unverified.' || status(root).startsWith('Package rejected:'));
   check(status(root) === 'Package integrity checked. Imported evidence remains unverified.' &&
     part(root, 'identity').textContent.startsWith('Imported result, integrity checked only'), 'REOPEN');
-  check(same(unpack(await exported(root)).study, study), 'REEXPORT');
-  await lookup('12');
+  phase = 'WB_REEXPORT'; check(same(unpack(await exported(root)).study, study), 'REEXPORT');
+  phase = 'WB_LOOKUP_2D'; await lookup('12');
   await wait(() => !byId('chain-a-use').disabled);
   byId('chain-a-use').click();
   await wait(() => status(root).includes('not a provider-declared 3D'));
   check(part(root, 'run').disabled && byId('molecule-raw').textContent === sdf('12', 2), 'TWO_DIMENSIONAL');
-  await lookup('13');
+  phase = 'WB_LOOKUP_MISSING'; await lookup('13');
   await wait(() => byId('status').textContent.includes('no retrievable 2D SDF record'));
   check(byId('chain-a-use').disabled && part(root, 'run').disabled, 'MISSING');
-  const { mountChainA } = await import('/apps/web/chain-a/view.mjs');
+  phase = 'WB_DISPOSE'; const { mountChainA } = await import('/apps/web/chain-a/view.mjs');
   const a = document.createElement('div'), b = document.createElement('div'); document.body.append(a, b);
   const first = mountChainA(a, { prefix: 'fixture-a-' }), second = mountChainA(b, { prefix: 'fixture-b-' });
   first.setCapture(study.capture); const old = a.firstElementChild;
@@ -107,30 +111,31 @@ async function workbench() {
   location.href = '/apps/web/chain-a/index.html?nonce=' + encodeURIComponent(nonce);
 }
 async function standalone() {
+  phase = 'SA_IMPORT';
   await import('/apps/web/chain-a/entry.mjs');
   const root = document.getElementById('chain-a-root');
   await wait(() => !part(root, 'run').disabled);
-  part(root, 'run').click(); await wait(() => status(root).startsWith('Completed '));
+  phase = 'SA_RUN'; part(root, 'run').click(); await wait(() => status(root).startsWith('Completed '));
   let blob;
   const createURL = URL.createObjectURL.bind(URL);
   URL.createObjectURL = value => { blob = value; return createURL(value); };
   const prevent = event => { if (event.target instanceof HTMLAnchorElement && event.target.hasAttribute('download')) event.preventDefault(); };
   document.addEventListener('click', prevent, true);
-  part(root, 'export').click();
+  phase = 'SA_EXPORT'; part(root, 'export').click();
   await wait(() => status(root) === 'Package file prepared from the retained study and selection.');
   document.removeEventListener('click', prevent, true);
   check(blob instanceof Blob, 'STANDALONE_EXPORT');
   const text = await blob.text(), { study } = unpack(text), result = study.rows[0].result;
-  const expected = JSON.parse(sessionStorage.getItem('chain-a-fixture-binding'));
+  phase = 'SA_BINDING'; const expected = JSON.parse(sessionStorage.getItem('chain-a-fixture-binding'));
   const binding = { capture: study.capture, selection: study.selection, definitionSHA256: result.definitionSHA256,
     inputsSHA256: result.inputsSHA256, artifacts: result.results.map(node => node.artifact.sha256) };
   check(same(binding, expected.binding), 'CROSS_VIEW_BINDING');
-  const transfer = new DataTransfer(); transfer.items.add(new File([blob], 'synthetic.json', { type: 'application/json' }));
+  phase = 'SA_REOPEN'; const transfer = new DataTransfer(); transfer.items.add(new File([blob], 'synthetic.json', { type: 'application/json' }));
   part(root, 'package-file').files = transfer.files; part(root, 'package-file').dispatchEvent(new Event('change'));
   part(root, 'reopen').click();
   await wait(() => status(root) === 'Package integrity checked. Imported evidence remains unverified.');
   check(part(root, 'identity').textContent.startsWith('Imported result, integrity checked only'), 'STANDALONE_REOPEN');
-  const { mountChainA } = await import('/apps/web/chain-a/view.mjs');
+  phase = 'SA_COHORT'; const { mountChainA } = await import('/apps/web/chain-a/view.mjs');
   const full = await (await realFetch('/__chain_a_fixture_capture')).json();
   const host = document.createElement('div'); document.body.append(host);
   const view = mountChainA(host, { prefix: 'cohort-' }); view.setCapture(full);
@@ -150,6 +155,13 @@ async function standalone() {
 }
 let report;
 try { report = location.pathname === '/index.html' ? await workbench() : await standalone(); }
-catch (error) { report = { ok: false, code: String(error.message).slice(0, 64) }; }
+catch (error) {
+  const detail = /^[A-Z_0-9]{1,48}$/.test(error?.message) ? error.message :
+    /^[A-Z_0-9]{1,48}$/.test(error?.code) ? error.code :
+    error?.message === 'Unapproved native catalogue pointer' ? 'CATALOGUE_POINTER' :
+    error?.name === 'SyntaxError' ? 'JSON_OR_MODULE_SYNTAX' :
+    error?.name === 'TypeError' ? 'TYPE_ERROR' : 'UNCLASSIFIED';
+  report = { ok: false, code: phase + '_' + detail };
+}
 if (report) await realFetch('/__chain_a_workbench_result', { method: 'POST', headers: { 'Content-Type': 'application/json',
   'X-Fixture-Nonce': nonce }, body: JSON.stringify(report) });
