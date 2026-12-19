@@ -48,7 +48,7 @@ export class SharedMaterialStudySession {
         if (duplicateHashes.has(String(value.bindingSHA256))) throw new Error('Duplicate source binding record.');
         const material = value.material as JsonRecord;
         const selection: SharedMaterialStudySelection = { phaseId: String(material.phaseId), structureId: String(material.structureId),
-          requestedConditions: value.requestedConditions as Record<string, string | number | boolean> };
+          requestedConditions: value.requestedConditions as SharedMaterialStudySelection['requestedConditions'] };
         const expected = await this.#bindSharedStudy(selection);
         if (canonicalPackJson(expected) !== canonicalPackJson(value) || snapshot.coverage.manifestSHA256 !== (value.pack as JsonRecord).manifestSHA256) {
           throw new Error('Stored record differs from its registered source rows.');

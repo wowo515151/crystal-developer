@@ -2,11 +2,12 @@ import type { JsonRecord, JsonValue } from '../../contracts/generated/dtos.js';
 import type { Structure } from '../../contracts/generated/dtos.js';
 import type { CatalogueSnapshot } from './catalogue.ts';
 import { canonicalPackJson } from './pack.ts';
+import { validatePropertyConditions, type PropertyConditions, type Quantity } from '../../core/src/properties.ts';
 
 export interface SharedMaterialStudySelection {
   readonly phaseId: string;
   readonly structureId: string;
-  readonly requestedConditions?: Readonly<Record<string, string | number | boolean>>;
+  readonly requestedConditions?: PropertyConditions | Readonly<Record<string, string | number | boolean | Quantity>>;
 }
 
 const record = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === 'object' && !Array.isArray(value));
@@ -47,9 +48,12 @@ export function bindSharedMaterialStudy(snapshot: CatalogueSnapshot, selection: 
   const requestedConditions = selection.requestedConditions ?? {};
   if (!record(requestedConditions) || Object.keys(requestedConditions).length > 16
     || Object.entries(requestedConditions).some(([key, value]) => !/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(key)
-      || !['string', 'number', 'boolean'].includes(typeof value) || typeof value === 'number' && !Number.isFinite(value))) {
+      || !(record(value) || ['string', 'number', 'boolean'].includes(typeof value)) || typeof value === 'number' && !Number.isFinite(value))) {
     fail('Requested conditions must be a small finite JSON record.');
   }
+  // Legacy v1 scalar declarations remain unchanged. A quantity requires the
+  // complete typed condition contract, including its unit and dimension.
+  if (Object.values(requestedConditions).some(record)) validatePropertyConditions(requestedConditions);
   const phase = snapshot.tables.phases.get(selection.phaseId);
   const structure = snapshot.tables.structures.get(selection.structureId);
   if (!phase || !structure) fail('The selected phase or structure is absent from this registered catalogue.');
@@ -79,7 +83,10 @@ export function bindSharedMaterialStudy(snapshot: CatalogueSnapshot, selection: 
   const propertyBindings: JsonValue[] = sourceProperties.map(property => {
     const sources = boundSources(property.provenance, property.id);
     const recordedConditions = property.conditions as unknown as Record<string, unknown>;
-    const contextCompatible = Object.entries(requestedConditions).every(([key, value]) => recordedConditions?.[key] === value);
+    const contextCompatible = Object.entries(requestedConditions).every(([key, value]) => {
+      const source = recordedConditions?.[key];
+      return record(value) ? record(source) && canonicalPackJson(source) === canonicalPackJson(value) : source === value;
+    });
     return mutableJsonValue({
       sourceRecordId: property.id,
       subject: property.subject,
@@ -114,7 +121,7 @@ export function bindSharedMaterialStudy(snapshot: CatalogueSnapshot, selection: 
       measuredSpecimen: { status: 'unknown', reason: 'A computed structure record is not a measured specimen.' },
       physicalProductForm: { status: 'unknown', reason: 'No source-backed physical product-form binding is present.' },
     },
-    requestedConditions,
+    requestedConditions: mutableJsonValue(requestedConditions),
     properties: propertyBindings,
     result: { state: 'identity_bound_only', note: 'No transport, process, cost, or device model was run.' },
     associations: {
@@ -172,7 +179,7 @@ export async function resolveSharedMaterialStudyStructure(snapshot: CatalogueSna
   const core = bindSharedMaterialStudy(snapshot, {
     phaseId: value.material.phaseId,
     structureId: value.material.structureId,
-    requestedConditions: value.requestedConditions as Record<string, string | number | boolean>,
+    requestedConditions: value.requestedConditions as SharedMaterialStudySelection['requestedConditions'],
   });
   const structureSHA256 = await hashText(canonicalPackJson(structure));
   const expected = await sealSharedMaterialStudy(core, structureSHA256, hashText);

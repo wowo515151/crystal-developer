@@ -114,6 +114,11 @@ function conditions(value: unknown): asserts value is PropertyConditions {
   }
   if (data.direction !== undefined && data.tensorConvention === undefined) fail('Direction requires an explicit coordinate/tensor convention');
 }
+/** Validate a bounded condition object using the same rules as stored property records. */
+export function validatePropertyConditions(value: unknown): asserts value is PropertyConditions {
+  inspect(value);
+  conditions(value);
+}
 export type PropertyValue =
   | { readonly kind: 'scalar'; readonly value: UnknownNumber }
   | { readonly kind: 'curve'; readonly axis: { readonly id: 'temperature' | 'pressure' | 'frequency' | 'photon_energy' | 'wavelength'; readonly unit: string; readonly basis?: string }; readonly samples: readonly { readonly x: number; readonly y: UnknownNumber }[]; readonly interpolation: 'none' | 'linear' }

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { JsonRecord, Structure } from '../../../packages/contracts/generated/dtos.js';
 import type { SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
+import { validatePropertyConditions } from '../../../packages/core/src/properties.ts';
 import { mgoCalcinationObservation } from '../../../packages/data/src/mgo-calcination-observation.mjs';
 import { teBi2Te3SourceSnapshot } from '../../../packages/data/src/te-bi2te3-reference.mjs';
 import { createBlankMgoCostScenarioCases, initializeMgoCostWorksheetForm, mgoCostCategories, mgoDolomiteRouteReferenceId, mgoEiaIndustrialPriceReferenceId, mgoEiaMassachusettsPriceReferenceId, mgoSupplierCataloguePriceReferenceId, mgoRouteReferenceId, summarizeMgoCostWorksheet, type MgoCostCategory, type MgoCostScenarioCaseInput, type MgoCostWorksheetFormValues, type MgoCostWorksheetInput, type MgoEnergyBenchmarkUse, type MgoMaterialPackBenchmarkUse, type MgoScenarioBasisDeclaration, type MgoRouteCostScenarioComparisonInput } from '../../../packages/data/src/mgo-process-reference.ts';
@@ -162,6 +163,7 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
 }) {
   const [choices, setChoices] = useState<readonly Choice[]>([]);
   const [selected, setSelected] = useState('');
+  const [conditionText, setConditionText] = useState('{}');
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -336,7 +338,9 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
     const request = beginAction();
     if (request === undefined) return;
     try {
-      const selection: SharedMaterialStudySelection = { phaseId: value.phaseId, structureId: value.structureId };
+      const requestedConditions: unknown = JSON.parse(conditionText);
+      validatePropertyConditions(requestedConditions);
+      const selection: SharedMaterialStudySelection = { phaseId: value.phaseId, structureId: value.structureId, requestedConditions };
       const result = await session.saveSharedMaterialStudy(selection, project.id, project.revision);
       if (!acceptResult(request, project.id, result)) return;
       setMessage(`${result.created ? 'Source binding saved' : 'Existing source binding confirmed'} in project revision ${result.revision} (${result.durability}). Revision SHA-256: ${result.revisionHash}`);
@@ -543,6 +547,10 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
           return <option key={option.value} value={option.value}>{option.choice.formulaLabel} · {option.choice.phaseLabel} · {String(originals[0] ?? option.choice.structureId)}</option>;
         })}
       </select>
+      <label htmlFor="shared-study-conditions">Requested property conditions (JSON)</label>
+      <textarea id="shared-study-conditions" value={conditionText} onChange={event => setConditionText(event.currentTarget.value)}
+        maxLength={2048} disabled={pending || busy} />
+      <span className="fineprint">Use property condition fields with explicit units, for example {`{"temperature":{"value":300,"unit":"K"}}`}. Comparison checks exact recorded fields and units without conversion. Applicability remains unknown.</span>
       <button onClick={() => void save()} disabled={pending || busy || !selected}>Save source binding</button>
     </div>
     {error && <p className="project-warning" role="alert">Source binding failed: {error}</p>}
@@ -575,6 +583,7 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
             {renderStructure(structureReadback.structure)}
           </div>}
         <details><summary>Exact source property records and conditions</summary><pre>{pretty(study.properties)}</pre></details>
+        <details><summary>Saved requested conditions</summary><pre>{pretty(study.requestedConditions)}</pre></details>
         <details><summary>Saved source lineage and unknowns</summary><pre>{pretty({ material, result: study.result, associations })}</pre></details>
       </details>;
     })}
