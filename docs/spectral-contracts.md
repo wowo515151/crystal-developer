@@ -22,6 +22,13 @@ This change of variables is derived from those definitions; no emission line-sha
 
 Interpolation is either unavailable or linear with an explicit maximum gap in the **source axis unit**. Null ordinates remain unknown. No extrapolation, bridging missing samples, implicit zero fill or inferred wavelength range is allowed. Descending and mixed input axes sort with retained indices; duplicate or reciprocal-colliding coordinates reject. Exact transformed source knots are recognized without an epsilon coverage window. Requested-axis support checks and complements retain even a one-ULP outside band after reciprocal rounding.
 
+An adjacent query can invert to the same binary64 source coordinate as a knot
+without matching its transformed coordinate. Such a query is unknown with
+`AXIS_RESOLUTION`. An interior integration endpoint with this alias rejects
+with `NUMERIC_RANGE`. Outside-support endpoints still contribute missing
+coverage. This is a representational limit, not a physical resolution or
+measurement uncertainty estimate.
+
 Each integral contains requested, covered and missing intervals, an explicitly named **axis span** fraction, source/context, interpolation basis and method ID. `require-full` returns unknown/null when any requested interval is missing. `intersection` may return a partial value applying **only to its covered intervals**. No overlap returns unknown/null. A genuinely declared all-zero covered curve returns zero. Coverage fraction is coordinate dependent and is never labeled power fraction or uncertainty.
 
 Input limits are 1 MiB JSON, 4096 samples/queries, depth 20 and 50,000 nodes. Nonzero source ordinates must be at least `1e-200`, at most `1e100`; finite nonnegative calculations are bounded by `1e150`. Invalid/overflow/unsupported resolution or underflow to zero rejects rather than silently clipping. Integration processes at most 4095 source segments. Work is bounded synchronous native arithmetic; moving future large computations to a Worker is separate work. There is no certified global numerical error bound; both numerical and sampling error bounds remain null. Fraction-only clamping covers at most `1e-14` floating summation roundoff and never changes the missing-interval completeness decision.

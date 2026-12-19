@@ -52,7 +52,11 @@ export function integrateRadiation(token: CanonicalSpectrum, request: Integratio
   const series = getSpectrum(token); inspect(request); object(request, ['axis', 'min', 'max', 'quantity', 'coverage']); axis(request.axis); positiveCoordinate(request.min, request.axis); positiveCoordinate(request.max, request.axis);
   if (request.min >= request.max) fail('integration.range'); if (!isDensity(series.quantity) || !['irradiance', 'photon-flux'].includes(request.quantity)) fail('integration.quantity', 'UNSUPPORTED_CAPABILITY'); if (!['require-full', 'intersection'].includes(request.coverage)) fail('integration.coverage', 'UNSUPPORTED_CAPABILITY');
   const first = nativeCoordinate(series, request.axis, request.min), last = nativeCoordinate(series, request.axis, request.max), min = Math.min(first.x, last.x), max = Math.max(first.x, last.x), ranges: SpectralRange[] = [];
-  if (min >= max) fail('integration.axisResolution', 'NUMERIC_RANGE');
+  // Outside-support endpoints can still be reported as missing by coverage(),
+  // even if their reciprocal rounds onto the nearest source endpoint.
+  const supportA = convertAxisPoint(series.samples[0].x, series.axis, request.axis), supportB = convertAxisPoint(series.samples.at(-1)!.x, series.axis, request.axis);
+  const insideSupport = (x: number) => x >= Math.min(supportA, supportB) && x <= Math.max(supportA, supportB);
+  if (first.roundedKnot && insideSupport(request.min) || last.roundedKnot && insideSupport(request.max) || min >= max) fail('integration.axisResolution', 'NUMERIC_RANGE');
   let sum = 0, usedSegments = 0;
   if (series.interpolation.kind === 'linear') for (let i = 1; i < series.samples.length; i++) {
     const left = series.samples[i - 1], right = series.samples[i], u = Math.max(min, left.x), v = Math.min(max, right.x);

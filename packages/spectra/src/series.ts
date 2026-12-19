@@ -45,10 +45,14 @@ export function normalizeSpectrum(raw: unknown): CanonicalSpectrum {
 /** Exact transformed-knot matching avoids treating reciprocal roundoff as extrapolation.
  * No epsilon window admits points outside the supplied support.
  */
-export function nativeCoordinate(series: CanonicalSpectrum, inputAxis: SpectralAxis, x: number): { x: number; matched: boolean } {
-  if (inputAxis === series.axis) return { x, matched: false }; let lo = 0, hi = series.samples.length - 1;
-  while (lo <= hi) { const mid = (lo + hi) >>> 1, point = series.samples[series.samples.length - 1 - mid], transformed = convertAxisPoint(point.x, series.axis, inputAxis); if (x === transformed) return { x: point.x, matched: true }; if (transformed < x) lo = mid + 1; else hi = mid - 1; }
-  return { x: convertAxisPoint(x, inputAxis, series.axis), matched: false };
+export function nativeCoordinate(series: CanonicalSpectrum, inputAxis: SpectralAxis, x: number): { x: number; matched: boolean; roundedKnot: boolean } {
+  if (inputAxis === series.axis) return { x, matched: false, roundedKnot: false }; let lo = 0, hi = series.samples.length - 1;
+  while (lo <= hi) { const mid = (lo + hi) >>> 1, point = series.samples[series.samples.length - 1 - mid], transformed = convertAxisPoint(point.x, series.axis, inputAxis); if (x === transformed) return { x: point.x, matched: true, roundedKnot: false }; if (transformed < x) lo = mid + 1; else hi = mid - 1; }
+  const native = convertAxisPoint(x, inputAxis, series.axis), n = series.samples.length;
+  // An adjacent input-axis value can invert to a source knot in binary64.
+  // It is not an exact transformed-knot match and must not gain knot support.
+  const roundedKnot = [n - 1 - lo, n - 1 - hi].some(index => index >= 0 && index < n && series.samples[index].x === native);
+  return { x: native, matched: false, roundedKnot };
 }
 export function compatibleQuantity(series: CanonicalSpectrum, requested: SpectralQuantity): void { quantity(requested); if (requested !== series.quantity && !(isDensity(requested) && isDensity(series.quantity))) fail('quantity.conversion', 'UNSUPPORTED_CAPABILITY'); }
 export function checked(value: number, field: string, shouldBePositive = false): number { if (!Number.isFinite(value) || value < 0 || value > spectralLimits.maxCalculatedValue || shouldBePositive && value === 0) fail(field, 'NUMERIC_RANGE'); return value; }
@@ -64,7 +68,7 @@ export function sampleSpectrum(token: CanonicalSpectrum, request: { axis: Spectr
   const points = series.samples, supportA = convertAxisPoint(points[0].x, series.axis, request.axis), supportB = convertAxisPoint(points.at(-1)!.x, series.axis, request.axis);
   // Check coverage in the requested coordinates before reciprocal rounding can land on a knot.
   if (request.x < Math.min(supportA, supportB) || request.x > Math.max(supportA, supportB)) return frozen({ status: 'unknown', reason: 'OUTSIDE_COVERAGE' });
-  const native = nativeCoordinate(series, request.axis, request.x); if (native.x < points[0].x || native.x > points.at(-1)!.x) return frozen({ status: 'unknown', reason: 'OUTSIDE_COVERAGE' });
+  const native = nativeCoordinate(series, request.axis, request.x); if (native.roundedKnot) return frozen({ status: 'unknown', reason: 'AXIS_RESOLUTION' }); if (native.x < points[0].x || native.x > points.at(-1)!.x) return frozen({ status: 'unknown', reason: 'OUTSIDE_COVERAGE' });
   let lo = 0, hi = points.length - 1; while (lo <= hi) { const mid = (lo + hi) >>> 1; if (points[mid].x === native.x) { const point = points[mid]; return point.y === null ? frozen({ status: 'unknown', reason: 'MISSING_SAMPLE' }) : frozen({ status: 'known', axis: request.axis, x: request.x, quantity: q, value: ordinate(series, point.y, native.x, request.axis, q), unit: unitFor(q, request.axis), sourceIndices: [point.sourceIndex, point.sourceIndex] as const, axisRoundtripKnotMatch: native.matched }); } if (points[mid].x < native.x) lo = mid + 1; else hi = mid - 1; }
   const left = points[hi], right = points[lo]; if (series.interpolation.kind !== 'linear') return frozen({ status: 'unknown', reason: 'INTERPOLATION_UNAVAILABLE' }); if (right.x - left.x > series.interpolation.maxGap) return frozen({ status: 'unknown', reason: 'INTERPOLATION_GAP' }); if (left.y === null || right.y === null) return frozen({ status: 'unknown', reason: 'MISSING_SAMPLE' });
   const weight = (native.x - left.x) / (right.x - left.x), value = (1 - weight) * left.y + weight * right.y;
