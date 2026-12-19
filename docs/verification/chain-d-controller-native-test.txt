@@ -1,0 +1,23 @@
+✔ declared path and complete graph retain mapping, strict edges and analytical metrics (19.6977ms)
+✔ invalid, disconnected, coincident and split-group selections withhold model output (10.376ms)
+✔ superseded and cancelled operations cannot publish late results (0.6589ms)
+(node:15584) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ standalone and hub serve the closed fixed Chain D module graph (69.2325ms)
+✔ strict-cutoff path projection maps source order and matches analytical GNM spectrum (24.4599ms)
+✔ complete triangle retains degenerate group and rejects splitting it (4.2477ms)
+✔ invalid selection, units, duplicate coordinates, disconnected graph and typed edges reject (2.383ms)
+✔ cancelled execution and resealed contradictory method never issue successful evidence (13.529ms)
+✔ fixed host rejects arbitrary paths and unsupported homes (1.1173ms)
+✔ hub without a capture exposes focused views and denies acquisition or private paths (36.4755ms)
+(node:14432) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ explicit offline cohort and all three browser module graphs use the fixed host (39.8337ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 246.7554

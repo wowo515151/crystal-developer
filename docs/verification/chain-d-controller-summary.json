@@ -1,0 +1,462 @@
+[
+  {
+    "name": "path",
+    "source": {
+      "id": "synthetic:line",
+      "representation": "declared-synthetic-sites@1",
+      "sha256": "ba481d29876bd26adc1a27e73a73b2bb86c904e0fc381e3333cb862540082613"
+    },
+    "parameters": {
+      "siteIds": [
+        "C",
+        "B",
+        "A"
+      ],
+      "cutoffAngstrom": 2,
+      "modeCount": 2,
+      "contactRule": "distance-lt-cutoff"
+    },
+    "mapping": [
+      {
+        "sourceId": "C",
+        "sourceIndex": 2,
+        "modelIndex": 0
+      },
+      {
+        "sourceId": "B",
+        "sourceIndex": 1,
+        "modelIndex": 1
+      },
+      {
+        "sourceId": "A",
+        "sourceIndex": 0,
+        "modelIndex": 2
+      }
+    ],
+    "edges": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ]
+    ],
+    "metrics": [
+      {
+        "label": "Site count",
+        "value": 3,
+        "units": "supplied sites"
+      },
+      {
+        "label": "Contact count",
+        "value": 2,
+        "units": "undirected spatial contacts"
+      },
+      {
+        "label": "Zero translation mode count",
+        "value": 1,
+        "units": "modes"
+      },
+      {
+        "label": "Selected positive mode count",
+        "value": 2,
+        "units": "modes"
+      },
+      {
+        "label": "GNM positive eigenvalue 1",
+        "value": 0.9999999999999999,
+        "units": "dimensionless Kirchhoff eigenvalue"
+      },
+      {
+        "label": "GNM positive eigenvalue 2",
+        "value": 3,
+        "units": "dimensionless Kirchhoff eigenvalue"
+      },
+      {
+        "label": "GNM relative fluctuation site 1",
+        "value": 0.5555555555555555,
+        "units": "relative uncalibrated model value"
+      },
+      {
+        "label": "GNM relative fluctuation site 2",
+        "value": 0.2222222222222222,
+        "units": "relative uncalibrated model value"
+      },
+      {
+        "label": "GNM relative fluctuation site 3",
+        "value": 0.555555555555556,
+        "units": "relative uncalibrated model value"
+      },
+      {
+        "label": "Maximum eigenpair residual",
+        "value": 5.685806294239967e-16,
+        "units": "dimensionless Laplacian (2-norm)"
+      }
+    ],
+    "steps": [
+      {
+        "id": "contacts",
+        "status": "succeeded",
+        "code": null,
+        "artifactSHA256": "54f57239a2b3237d841d2ae74f835640b0d4aaa0ca2dabed065c3d30cd37f392",
+        "receipt": {
+          "method": "first-party-gnm-contacts@1",
+          "methodContractSHA256": "e75f3717df73bb2009ad627deeee142aba7d46e5d16337343f08dc170e1766e5",
+          "source": {
+            "id": "synthetic:line",
+            "representation": "declared-synthetic-sites@1",
+            "sha256": "ba481d29876bd26adc1a27e73a73b2bb86c904e0fc381e3333cb862540082613"
+          },
+          "inputSHA256": "8b84eb37e4d2022a03d4c0041027b842c152ceae2cc2117d46754ed1168e7059",
+          "mapping": [
+            {
+              "sourceId": "C",
+              "sourceIndex": 2,
+              "modelIndex": 0
+            },
+            {
+              "sourceId": "B",
+              "sourceIndex": 1,
+              "modelIndex": 1
+            },
+            {
+              "sourceId": "A",
+              "sourceIndex": 0,
+              "modelIndex": 2
+            }
+          ],
+          "informationLoss": "Only selected sites and strict-cutoff contacts enter the model; original positions remain in inputs. Contacts are not chemical bonds."
+        }
+      },
+      {
+        "id": "gnm",
+        "status": "succeeded",
+        "code": null,
+        "artifactSHA256": "919455dea990a4a5bd4280842267e810ac29d889e6d25f622debaed5e5767a79",
+        "receipt": {
+          "method": "first-party-gnm@1",
+          "methodContractSHA256": "24401ec9a2ae4c731d4903080cf624cab3bdb7448ec0e50cdfb5e8106a9a3ae2",
+          "inputSHA256": "54f57239a2b3237d841d2ae74f835640b0d4aaa0ca2dabed065c3d30cd37f392",
+          "interpretation": "Relative uncalibrated model quantities only; no physical dynamics or transport."
+        }
+      }
+    ]
+  },
+  {
+    "name": "complete",
+    "source": {
+      "id": "synthetic:line",
+      "representation": "declared-synthetic-sites@1",
+      "sha256": "ba481d29876bd26adc1a27e73a73b2bb86c904e0fc381e3333cb862540082613"
+    },
+    "parameters": {
+      "siteIds": [
+        "A",
+        "B",
+        "C"
+      ],
+      "cutoffAngstrom": 2.01,
+      "modeCount": 2,
+      "contactRule": "distance-lt-cutoff"
+    },
+    "mapping": [
+      {
+        "sourceId": "A",
+        "sourceIndex": 0,
+        "modelIndex": 0
+      },
+      {
+        "sourceId": "B",
+        "sourceIndex": 1,
+        "modelIndex": 1
+      },
+      {
+        "sourceId": "C",
+        "sourceIndex": 2,
+        "modelIndex": 2
+      }
+    ],
+    "edges": [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        1,
+        2
+      ]
+    ],
+    "metrics": [
+      {
+        "label": "Site count",
+        "value": 3,
+        "units": "supplied sites"
+      },
+      {
+        "label": "Contact count",
+        "value": 3,
+        "units": "undirected spatial contacts"
+      },
+      {
+        "label": "Zero translation mode count",
+        "value": 1,
+        "units": "modes"
+      },
+      {
+        "label": "Selected positive mode count",
+        "value": 2,
+        "units": "modes"
+      },
+      {
+        "label": "GNM positive eigenvalue 1",
+        "value": 3,
+        "units": "dimensionless Kirchhoff eigenvalue"
+      },
+      {
+        "label": "GNM positive eigenvalue 2",
+        "value": 3,
+        "units": "dimensionless Kirchhoff eigenvalue"
+      },
+      {
+        "label": "GNM relative fluctuation site 1",
+        "value": 0.22222222222222218,
+        "units": "relative uncalibrated model value"
+      },
+      {
+        "label": "GNM relative fluctuation site 2",
+        "value": 0.22222222222222218,
+        "units": "relative uncalibrated model value"
+      },
+      {
+        "label": "GNM relative fluctuation site 3",
+        "value": 0.2222222222222223,
+        "units": "relative uncalibrated model value"
+      },
+      {
+        "label": "Maximum eigenpair residual",
+        "value": 3.1401849173675503e-16,
+        "units": "dimensionless Laplacian (2-norm)"
+      }
+    ],
+    "steps": [
+      {
+        "id": "contacts",
+        "status": "succeeded",
+        "code": null,
+        "artifactSHA256": "326064c3959bbee5a7bb1be4323300d71857d7593ba3937fd13d19f8c0f92a89",
+        "receipt": {
+          "method": "first-party-gnm-contacts@1",
+          "methodContractSHA256": "e75f3717df73bb2009ad627deeee142aba7d46e5d16337343f08dc170e1766e5",
+          "source": {
+            "id": "synthetic:line",
+            "representation": "declared-synthetic-sites@1",
+            "sha256": "ba481d29876bd26adc1a27e73a73b2bb86c904e0fc381e3333cb862540082613"
+          },
+          "inputSHA256": "8b84eb37e4d2022a03d4c0041027b842c152ceae2cc2117d46754ed1168e7059",
+          "mapping": [
+            {
+              "sourceId": "A",
+              "sourceIndex": 0,
+              "modelIndex": 0
+            },
+            {
+              "sourceId": "B",
+              "sourceIndex": 1,
+              "modelIndex": 1
+            },
+            {
+              "sourceId": "C",
+              "sourceIndex": 2,
+              "modelIndex": 2
+            }
+          ],
+          "informationLoss": "Only selected sites and strict-cutoff contacts enter the model; original positions remain in inputs. Contacts are not chemical bonds."
+        }
+      },
+      {
+        "id": "gnm",
+        "status": "succeeded",
+        "code": null,
+        "artifactSHA256": "0d2d87124a2680ff6552f609940a3e855f47572140e3c1f864d206affd7e8807",
+        "receipt": {
+          "method": "first-party-gnm@1",
+          "methodContractSHA256": "24401ec9a2ae4c731d4903080cf624cab3bdb7448ec0e50cdfb5e8106a9a3ae2",
+          "inputSHA256": "326064c3959bbee5a7bb1be4323300d71857d7593ba3937fd13d19f8c0f92a89",
+          "interpretation": "Relative uncalibrated model quantities only; no physical dynamics or transport."
+        }
+      }
+    ]
+  },
+  {
+    "name": "split",
+    "source": {
+      "id": "synthetic:line",
+      "representation": "declared-synthetic-sites@1",
+      "sha256": "ba481d29876bd26adc1a27e73a73b2bb86c904e0fc381e3333cb862540082613"
+    },
+    "parameters": {
+      "siteIds": [
+        "A",
+        "B",
+        "C"
+      ],
+      "cutoffAngstrom": 2.01,
+      "modeCount": 1,
+      "contactRule": "distance-lt-cutoff"
+    },
+    "mapping": [
+      {
+        "sourceId": "A",
+        "sourceIndex": 0,
+        "modelIndex": 0
+      },
+      {
+        "sourceId": "B",
+        "sourceIndex": 1,
+        "modelIndex": 1
+      },
+      {
+        "sourceId": "C",
+        "sourceIndex": 2,
+        "modelIndex": 2
+      }
+    ],
+    "edges": [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        1,
+        2
+      ]
+    ],
+    "metrics": null,
+    "steps": [
+      {
+        "id": "contacts",
+        "status": "succeeded",
+        "code": null,
+        "artifactSHA256": "78d16a1dfeb5659aac50d991e334512f2a1d4b390666d7670cdefeb0a83d7875",
+        "receipt": {
+          "method": "first-party-gnm-contacts@1",
+          "methodContractSHA256": "e75f3717df73bb2009ad627deeee142aba7d46e5d16337343f08dc170e1766e5",
+          "source": {
+            "id": "synthetic:line",
+            "representation": "declared-synthetic-sites@1",
+            "sha256": "ba481d29876bd26adc1a27e73a73b2bb86c904e0fc381e3333cb862540082613"
+          },
+          "inputSHA256": "8b84eb37e4d2022a03d4c0041027b842c152ceae2cc2117d46754ed1168e7059",
+          "mapping": [
+            {
+              "sourceId": "A",
+              "sourceIndex": 0,
+              "modelIndex": 0
+            },
+            {
+              "sourceId": "B",
+              "sourceIndex": 1,
+              "modelIndex": 1
+            },
+            {
+              "sourceId": "C",
+              "sourceIndex": 2,
+              "modelIndex": 2
+            }
+          ],
+          "informationLoss": "Only selected sites and strict-cutoff contacts enter the model; original positions remain in inputs. Contacts are not chemical bonds."
+        }
+      },
+      {
+        "id": "gnm",
+        "status": "failed",
+        "code": "OPERATOR_FAILED",
+        "artifactSHA256": null,
+        "receipt": null
+      }
+    ]
+  },
+  {
+    "name": "disconnected",
+    "source": {
+      "id": "synthetic:line",
+      "representation": "declared-synthetic-sites@1",
+      "sha256": "ba481d29876bd26adc1a27e73a73b2bb86c904e0fc381e3333cb862540082613"
+    },
+    "parameters": {
+      "siteIds": [
+        "A",
+        "B",
+        "C"
+      ],
+      "cutoffAngstrom": 1,
+      "modeCount": 2,
+      "contactRule": "distance-lt-cutoff"
+    },
+    "mapping": [],
+    "edges": [],
+    "metrics": null,
+    "steps": [
+      {
+        "id": "contacts",
+        "status": "failed",
+        "code": "OPERATOR_FAILED",
+        "artifactSHA256": null,
+        "receipt": null
+      },
+      {
+        "id": "gnm",
+        "status": "skipped",
+        "code": "DEPENDENCY_FAILED",
+        "artifactSHA256": null,
+        "receipt": null
+      }
+    ]
+  },
+  {
+    "name": "coincident",
+    "source": {
+      "id": "synthetic:coincident",
+      "representation": "declared-synthetic-sites@1",
+      "sha256": "f2e765beedfa79268ad75d18f45227cdc0f74786716259c0e5e1e2a8873fbfe4"
+    },
+    "parameters": {
+      "siteIds": [
+        "A",
+        "B"
+      ],
+      "cutoffAngstrom": 2,
+      "modeCount": 1,
+      "contactRule": "distance-lt-cutoff"
+    },
+    "mapping": [],
+    "edges": [],
+    "metrics": null,
+    "steps": [
+      {
+        "id": "contacts",
+        "status": "failed",
+        "code": "OPERATOR_FAILED",
+        "artifactSHA256": null,
+        "receipt": null
+      },
+      {
+        "id": "gnm",
+        "status": "skipped",
+        "code": "DEPENDENCY_FAILED",
+        "artifactSHA256": null,
+        "receipt": null
+      }
+    ]
+  }
+]

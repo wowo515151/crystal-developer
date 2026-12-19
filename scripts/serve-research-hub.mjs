@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { chainAStaticFiles, prepareChainACapture } from './serve-chain-a.mjs';
 import { chainEStaticFiles } from './serve-chain-e.mjs';
+import { chainDStaticFiles } from './serve-chain-d.mjs';
 import { campaignStaticFiles } from './serve-chain-campaign.mjs';
 import { createStaticModuleHandler, sendLocalText } from './local-static-host.mjs';
 
@@ -11,7 +12,7 @@ const hubPage = 'apps/web/research-hub/index.html';
 /** Compose existing fixed views. A retained cohort is optional and is never fetched. */
 export async function createResearchHubServer(captureText) {
   const capture = captureText === undefined ? null : await prepareChainACapture(captureText);
-  const files = [...chainAStaticFiles, ...chainEStaticFiles, ...campaignStaticFiles, hubPage, 'apps/web/research-hub/style.css']
+  const files = [...chainAStaticFiles, ...chainDStaticFiles, ...chainEStaticFiles, ...campaignStaticFiles, hubPage, 'apps/web/research-hub/style.css']
     .filter(file => capture !== null || file !== 'apps/web/chain-a/index.html');
   const serveStatic = createStaticModuleHandler(files, hubPage);
   return createServer(async (request, response) => {
