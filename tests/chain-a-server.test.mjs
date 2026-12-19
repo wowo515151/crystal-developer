@@ -12,7 +12,7 @@ test('fixed local routes serve the same first-party browser modules', async () =
   const base = 'http://127.0.0.1:' + server.address().port;
   try {
     for (const route of ['/', '/apps/web/chain-a/entry.mjs', '/retained-cohort.json', '/packages/chains/src/chain-a-controller.ts',
-      '/packages/chains/src/chain-a-study.ts', '/packages/chains/src/chain-a.ts', '/packages/chains/src/sha256.ts',
+      '/packages/chains/src/chain-a-study.ts', '/packages/chains/src/chain-a.ts', '/packages/chains/src/chain-executor.ts', '/packages/chains/src/sha256.ts',
       '/packages/contracts/src/json.ts', '/packages/imports/src/json.ts', '/packages/runner/src/scheduler.ts',
       '/packages/projects/src/owned-project-contracts.ts', '/packages/projects/src/store.ts',
       '/packages/projects/src/research-package.ts',

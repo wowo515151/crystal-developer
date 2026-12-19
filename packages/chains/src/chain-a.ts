@@ -1,7 +1,8 @@
 import { sha256Text } from './sha256.ts';
 import { inspectJson } from '../../contracts/src/json.ts';
 import { canonical } from '../../imports/src/json.ts';
-import { NativeScheduler } from '../../runner/src/scheduler.ts';
+import type { NativeScheduler } from '../../runner/src/scheduler.ts';
+import { executePlannedChain, orderTypedChain } from './chain-executor.ts';
 import { calculateFirstPartyPairDistanceHistogram } from '../../../dataviewer/solvers/adapters/first-party-pair-distance-histogram-core.mjs';
 import { validateFirstPartyPairDistanceHistogramInput } from '../../../dataviewer/solvers/adapters/first-party-pair-distance-histogram-contract.mjs';
 
@@ -86,101 +87,32 @@ export async function planChain(raw: unknown, rawInputs: Record<string, Geometry
     } else fields(node.parameters, []);
     nodes.set(node.id, node);
   }
-  const visiting = new Set<string>(), visited = new Set<string>(), order: string[] = [];
-  function visit(key: string) {
-    if (visiting.has(key)) reject('cycle');
-    if (visited.has(key)) return;
-    const node = nodes.get(key); if (!node) reject('missing node');
-    visiting.add(key);
-    const binding = node.binding;
-    if (binding && Object.hasOwn(binding, 'input')) {
-      fields(binding, ['input']);
-      if (!id(binding.input) || !Object.hasOwn(inputs, binding.input) || chainOperators[node.operator].input !== 'source-finite-geometry@1') reject('input port');
-      const geometry = inputs[binding.input];
-      if (geometry.source.dimensionality !== 'finite-3d') reject('finite 3D required');
-      if ((node.parameters.indices as number[]).some(i => i >= geometry.coordinatesAngstrom.length)) reject('index outside source');
-    } else {
-      fields(binding, ['node', 'port']);
-      if (!id(binding.node) || binding.port !== 'result') reject('edge');
-      visit(binding.node);
-      const parent = nodes.get(binding.node)!;
-      if (chainOperators[parent.operator].output !== chainOperators[node.operator].input) reject('incompatible ports');
-    }
-    visiting.delete(key); visited.add(key); order.push(key);
-  }
-  for (const node of definition.nodes) visit(node.id);
-  if (definition.outputs.some(key => !nodes.has(key))) reject('missing output');
+  const order = orderTypedChain(definition.nodes, definition.outputs, chainOperators, (node, input, port) => {
+    if (!Object.hasOwn(inputs, input) || port !== 'source-finite-geometry@1') reject('input port');
+    const geometry = inputs[input];
+    if (geometry.source.dimensionality !== 'finite-3d') reject('finite 3D required');
+    if ((node.parameters.indices as number[]).some(i => i >= geometry.coordinatesAngstrom.length)) reject('index outside source');
+  });
   return freeze({ definition, inputs, order, definitionSHA256: await hash(definition), inputsSHA256: await hash(inputs) });
 }
-type NodeState = { id: string; status: 'succeeded' | 'failed' | 'cancelled' | 'timed-out' | 'skipped'; code?: string; artifact?: { sha256: string; value: unknown }; receipt?: unknown };
-// Shared admission bounds work across simultaneous native chain runs.
-const sharedScheduler = new NativeScheduler({ concurrency: 4, maxQueued: 64 });
-/** Native execution uses the shared scheduler. Its frozen result is an in-memory sidecar. */
-export async function executeChain(raw: unknown, rawInputs: Record<string, GeometryCapture>, signal?: AbortSignal, nativeScheduler: NativeScheduler = sharedScheduler) {
+/** Native execution uses the shared bounded executor. Its frozen result is an in-memory sidecar. */
+export async function executeChain(raw: unknown, rawInputs: Record<string, GeometryCapture>, signal?: AbortSignal, nativeScheduler?: NativeScheduler) {
   const plan = await planChain(raw, rawInputs);
-  if (!(nativeScheduler instanceof NativeScheduler)) reject('native scheduler');
-  const controller = new AbortController();
-  let stopped: 'cancelled' | 'timed-out' | null = null;
-  const cancel = () => { if (!stopped) { stopped = 'cancelled'; controller.abort(); } };
-  const expires = performance.now() + plan.definition.limits.runTimeoutMs;
-  const expire = () => { if (!stopped) { stopped = 'timed-out'; controller.abort(); } };
-  const checkDeadline = () => { if (performance.now() >= expires) expire(); };
-  const deadline = setTimeout(expire, plan.definition.limits.runTimeoutMs);
-  if (signal?.aborted) cancel(); else signal?.addEventListener('abort', cancel, { once: true });
-  const runSignal = controller.signal;
-  const stoppedResult = (id: string): NodeState => ({ id, status: stopped ?? 'cancelled', code: stopped === 'timed-out' ? 'TIMED_OUT' : 'CANCELLED' });
-  const scheduler = new NativeScheduler({ concurrency: plan.definition.limits.concurrency, maxQueued: plan.definition.limits.maxNodes });
-  const nodes = new Map(plan.definition.nodes.map(node => [node.id, node]));
-  const pending = new Map<string, Promise<NodeState>>();
-  function run(key: string): Promise<NodeState> {
-    const prior = pending.get(key); if (prior) return prior;
-    const node = nodes.get(key)!;
-    const task = (async (): Promise<NodeState> => {
-      const binding = node.binding;
-      const parent = 'node' in binding ? await run(binding.node) : null;
-      checkDeadline();
-      if (runSignal.aborted) return stoppedResult(key);
-      if (parent && parent.status !== 'succeeded') return { id: key, status: 'skipped', code: 'DEPENDENCY_FAILED' };
-      try {
-        const result = await scheduler.schedule(taskSignal => nativeScheduler.schedule(async sharedSignal => {
-          const source = 'input' in binding ? plan.inputs[binding.input] : parent!.artifact!.value as GeometryCapture;
-          let value: unknown, receipt: unknown;
-          if (node.operator === 'project-finite-points@1') {
-            const indices = node.parameters.indices as number[];
-            value = validateFirstPartyPairDistanceHistogramInput({ name: node.parameters.name, coordinatesAngstrom: indices.map(i => source.coordinatesAngstrom[i]),
-              siteLabels: indices.map(i => source.siteLabels[i]), binEdgesAngstrom: node.parameters.binEdgesAngstrom });
-            receipt = { method: chainOperators[node.operator].method, source: source.source,
-              inputSHA256: await hash(source), outputSHA256: await hash(value), siteIndices: indices, informationLoss: 'unselected sites omitted' };
-          } else {
-            const input = parent!.artifact!.value;
-            value = calculateFirstPartyPairDistanceHistogram(input);
-            receipt = { method: chainOperators[node.operator].method, inputSHA256: await hash(input), outputSHA256: await hash(value) };
-          }
-          checkDeadline();
-          if (sharedSignal.aborted || taskSignal.aborted || runSignal.aborted) throw Object.assign(new Error('Cancelled'), { code: 'CANCELLED' });
-          const sha256 = await hash(value);
-          checkDeadline();
-          if (sharedSignal.aborted || taskSignal.aborted || runSignal.aborted) throw Object.assign(new Error('Cancelled'), { code: 'CANCELLED' });
-          return freeze({ id: key, status: 'succeeded' as const, artifact: { sha256, value }, receipt });
-        }, { runId: plan.definition.id + ':' + key, signal: taskSignal, timeoutMs: plan.definition.limits.timeoutMs }),
-        { runId: plan.definition.id + ':' + key, signal: runSignal, timeoutMs: plan.definition.limits.timeoutMs });
-        checkDeadline();
-        return runSignal.aborted ? stoppedResult(key) : result;
-      } catch (error) {
-        if (runSignal.aborted) return stoppedResult(key);
-        const code = (error as { code?: string })?.code ?? 'OPERATOR_FAILED';
-        return { id: key, status: code === 'CANCELLED' ? 'cancelled' : code === 'TIMED_OUT' ? 'timed-out' : 'failed', code };
-      }
-    })();
-    pending.set(key, task); return task;
-  }
-  let results: NodeState[];
-  try { results = await Promise.all(plan.order.map(run)); }
-  finally {
-    clearTimeout(deadline); signal?.removeEventListener('abort', cancel);
-    scheduler.close(); await scheduler.drained();
-  }
-  return freeze({ schemaVersion: 1, executionKind: 'native', definition: plan.definition, inputs: plan.inputs,
-    definitionSHA256: plan.definitionSHA256, inputsSHA256: plan.inputsSHA256, results,
-    outputs: plan.definition.outputs.map(id => results.find(result => result.id === id)!) });
+  return executePlannedChain(plan, async (node, parent) => {
+    const binding = node.binding;
+    const source = 'input' in binding ? plan.inputs[binding.input] : parent!.artifact!.value as GeometryCapture;
+    let value: unknown, receipt: unknown;
+    if (node.operator === 'project-finite-points@1') {
+      const indices = node.parameters.indices as number[];
+      value = validateFirstPartyPairDistanceHistogramInput({ name: node.parameters.name, coordinatesAngstrom: indices.map(i => source.coordinatesAngstrom[i]),
+        siteLabels: indices.map(i => source.siteLabels[i]), binEdgesAngstrom: node.parameters.binEdgesAngstrom });
+      receipt = { method: chainOperators[node.operator].method, source: source.source,
+        inputSHA256: await hash(source), outputSHA256: await hash(value), siteIndices: indices, informationLoss: 'unselected sites omitted' };
+    } else {
+      const input = parent!.artifact!.value;
+      value = calculateFirstPartyPairDistanceHistogram(input);
+      receipt = { method: chainOperators[node.operator].method, inputSHA256: await hash(input), outputSHA256: await hash(value) };
+    }
+    return { value, receipt };
+  }, signal, nativeScheduler);
 }
