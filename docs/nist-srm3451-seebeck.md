@@ -55,3 +55,12 @@ The comparison preserves the reference's reported pointwise uncertainties and
 source caveats. It makes no significance, calibration, specimen-identity or
 device claim. The imported fixture remains unreviewed and quarantined. The
 in-process test does not qualify browser file transfer.
+
+For the candidate native R1 profile, `studies.compareNistSeebeck` reads the
+same saved comparison through the script SDK. The host/agent equivalent is
+`compareNistSeebeckReference`. Both require the active project ID and revision,
+the measurement and reference binding hashes, and an offset and limit of at
+most 20 rows. The operation revalidates both records and returns the same
+numerical results without changing project bytes. Global availability remains
+unavailable until separately qualified. The trusted Node test realm does not
+qualify guest isolation, the browser or the semantic compiler.

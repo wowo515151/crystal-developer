@@ -1,4 +1,4 @@
-import type { JsonRecord } from '../../contracts/generated/dtos.js';
+import type { JsonRecord, NistSeebeckComparisonReadRequest } from '../../contracts/generated/dtos.js';
 import { convertQuantity, type Quantity } from '../../core/src/properties.ts';
 import { NativeNistTransportReferenceAuthorityV2, verifyNistTransportReferenceV2 } from '../../thermoelectric/src/nist-seebeck-reference-v2.ts';
 import { canonicalPackJson } from '../../data/src/pack.ts';
@@ -78,4 +78,20 @@ export async function compareNistMeasurement(records: readonly JsonRecord[], pro
     maeVPerK: n ? residuals.reduce((s, v) => s + Math.abs(v), 0) / n : null,
     rmseVPerK: n ? Math.sqrt(residuals.reduce((s, v) => s + v * v, 0) / n) : null,
     points };
+}
+
+/** Read-only, project-bound facade over the same imported-measurement calculation. */
+export async function readNistSeebeckComparison(records: readonly JsonRecord[], projectId: string, revision: number,
+  request: NistSeebeckComparisonReadRequest, hash: HashText): Promise<JsonRecord> {
+  if (request.projectId !== projectId || request.expectedRevision !== revision) fail('project.revision', 'REVISION_CONFLICT');
+  if (!Number.isSafeInteger(request.offset) || request.offset < 0 || request.offset > 4096 ||
+    !Number.isSafeInteger(request.limit) || request.limit < 1 || request.limit > 20) fail('comparison.page');
+  const matches = records.filter(r => r.recordType === recordType && r.bindingSHA256 === request.measurementBindingSHA256);
+  if (matches.length !== 1 || !await verifyNistMeasurement(matches[0], projectId, hash)) fail('measurement.binding');
+  const input = matches[0].input as JsonRecord;
+  if (input.referenceBindingSHA256 !== request.referenceBindingSHA256 || typeof input.id !== 'string' || typeof input.version !== 'string') fail('reference.binding');
+  const result = await compareNistMeasurement(records, projectId, input.id, input.version, hash);
+  if (result.measurementBindingSHA256 !== request.measurementBindingSHA256 || result.referenceBindingSHA256 !== request.referenceBindingSHA256) fail('comparison.binding');
+  return JSON.parse(JSON.stringify({ ...result, projectRevision: revision, total: result.points.length,
+    offset: request.offset, limit: request.limit, points: result.points.slice(request.offset, request.offset + request.limit) })) as JsonRecord;
 }

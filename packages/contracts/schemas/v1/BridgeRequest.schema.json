@@ -21,6 +21,7 @@
         "inputs.costScenario",
         "studies.read",
         "studies.readConditionalCost",
+        "studies.compareNistSeebeck",
         "materials.search",
         "materials.get",
         "properties.select",

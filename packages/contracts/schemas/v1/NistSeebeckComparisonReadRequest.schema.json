@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:NistSeebeckComparisonReadRequest",
+  "title": "NistSeebeckComparisonReadRequest",
+  "type": "object",
+  "properties": {
+    "projectId": { "$ref": "urn:crystal:v1:Identifier" },
+    "expectedRevision": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "measurementBindingSHA256": { "$ref": "urn:crystal:v1:Hash" },
+    "referenceBindingSHA256": { "$ref": "urn:crystal:v1:Hash" },
+    "offset": { "type": "integer", "minimum": 0, "maximum": 4096 },
+    "limit": { "type": "integer", "minimum": 1, "maximum": 20 }
+  },
+  "required": ["projectId", "expectedRevision", "measurementBindingSHA256", "referenceBindingSHA256", "offset", "limit"],
+  "additionalProperties": false,
+  "description": "Read an exact saved synthetic measurement comparison against its bound NIST reference."
+}

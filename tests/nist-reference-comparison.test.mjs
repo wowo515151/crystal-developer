@@ -5,6 +5,7 @@ import { registerHooks } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
+import { createContext, runInContext } from 'node:vm';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { generateNativeContracts } from '../scripts/generate-contracts-native.mjs';
 
@@ -17,6 +18,7 @@ const temporary = mkdtempSync(path.join(tmpdir(), 'crystal-nist-comparison-'));
 const validatorPath = path.join(temporary, 'validators.mjs');
 writeFileSync(validatorPath, files['packages/contracts/generated/validators.mjs'], { flag: 'wx' });
 const generatedPath = path.join(root, 'packages/contracts/generated/validators.mjs');
+const loaded = new Map();
 const hook = registerHooks({
   resolve(specifier, context, next) {
     if (specifier.startsWith('node:')) return next(specifier, context);
@@ -28,8 +30,95 @@ const hook = registerHooks({
   },
   load(url, context, next) {
     if (url === pathToFileURL(validatorPath).href) assert.equal(sha(readFileSync(validatorPath)), sha(files['packages/contracts/generated/validators.mjs']));
+    else if (url.startsWith('file:')) {
+      const target = fileURLToPath(url);
+      loaded.set(path.relative(root, target).replaceAll('\\', '/'), sha(readFileSync(target)));
+    }
     return next(url, context);
   }
+});
+
+test('generated guest SDK, broker and host agent read the same reopened bound comparison', async () => {
+  const [{ WorkbenchProjectSession }, { createOwnedProjectStore, ownedProjectSchemaPins, ownedCatalogueContracts },
+    { MemoryProjectBackend }, { sealNistTransportReferenceV2 }, { prepareNistMeasurement, readNistSeebeckComparison },
+    { createR1NativeRun }, { r1Contracts }, { BridgeSession, capabilityToken, guestSdkFactorySource, BridgeFault },
+    { WorkbenchAutomation }, { createAutomation }, { ArtifactStore, MemoryArtifactBackend }, { defaultRunBudget },
+    { RationalArithmetic }, { FinancialArithmetic }, { EconomicsEngine }] = await Promise.all([
+    local('apps/headless/src/project-session.ts'), local('packages/projects/src/owned-project-contracts.ts'),
+    local('packages/projects/src/store.ts'), local('packages/thermoelectric/src/nist-seebeck-reference-v2.ts'),
+    local('packages/imports/src/nist-seebeck-comparison.ts'), local('apps/headless/src/r1-native.ts'),
+    local('apps/headless/src/r1-contracts.ts'), local('packages/runner/src/bridge.ts'),
+    local('apps/headless/src/workbench-automation.ts'), local('apps/headless/src/automation.ts'),
+    local('packages/artifacts/src/store.ts'), local('packages/runner/src/run-controller.ts'),
+    local('packages/core/src/rational.ts'), local('packages/economics/src/decimal.ts'), local('packages/economics/src/evaluate.ts')]);
+  const projectId = 'project:nist-sdk';
+  const reference = await sealNistTransportReferenceV2(projectId, hash);
+  const fixture = { schema: 1, kind: 'nist-seebeck-measurement', id: 'fixture:nist-sdk', version: '1',
+    origin: 'synthetic-fixture', referenceBindingSHA256: reference.bindingSHA256,
+    rows: reference.documentary.rows.map(r => ({ temperature: { value: Number(r[0]), unit: 'K' },
+      value: { value: Number(r[1]) + 1, unit: 'uV/K' }, uncertainty: null })) };
+  const measurement = await prepareNistMeasurement(JSON.stringify(fixture), projectId, hash);
+  const source = { documentId: 'doc:nist-sdk', revision: 1, source: '', hash: await hash('') };
+  const input = { revision: 1, schemaId: 'urn:crystal:v1:JsonRecord', schemaVersion: '1',
+    schemaHash: ownedProjectSchemaPins.JsonRecord, inputs: {}, hash: await hash('{}') };
+  const document = { source, input, packs: [], priceOverrides: {}, authoredRecords: [reference, measurement], preferences: {} };
+  const store = () => createOwnedProjectStore(new MemoryProjectBackend(), { hash, timestamp: () => '2026-12-19T00:00:00.000Z' });
+  const original = store(), initial = await WorkbenchProjectSession.open(original, projectId, 'NIST SDK', document);
+  const portable = await initial.export(), destination = store(); await destination.import(portable, projectId);
+  const project = await WorkbenchProjectSession.open(destination, projectId, 'Unused', document);
+  const revision = project.state.project.revision;
+  const read = request => readNistSeebeckComparison(project.document.authoredRecords, project.state.project.id, project.state.project.revision, request, hash);
+  const request = { projectId, expectedRevision: revision, measurementBindingSHA256: measurement.bindingSHA256,
+    referenceBindingSHA256: reference.bindingSHA256, offset: 0, limit: 20 };
+  const contracts = ownedCatalogueContracts, createRational = () => new RationalArithmetic();
+  const services = { contracts, createRational, createMoney: () => new FinancialArithmetic(),
+    createEconomics: () => new EconomicsEngine(contracts), hashText: hash, now: () => performance.now(),
+    yieldControl: () => new Promise(resolve => setTimeout(resolve, 0)) };
+  const artifacts = new ArtifactStore({ projectId, backend: new MemoryArtifactBackend(), validators: r1Contracts.validators, authorizeSelection: () => false });
+  const runId = 'run:nist-sdk', token = capabilityToken();
+  const native = createR1NativeRun({ runId, source, input, budget: defaultRunBudget, store: artifacts,
+    signal: new AbortController().signal, services, emitLog: () => { throw Error('Unexpected log'); }, compareNistSeebeckReference: read });
+  const broker = native.createBroker(token);
+  const bridge = new BridgeSession(runId, { contracts: r1Contracts, capabilityToken: token,
+    send(message, complete, signal) { if (signal.aborted) throw Error('Cancelled');
+      void broker.dispatch(JSON.parse(JSON.stringify(message))).then(response => complete(JSON.parse(JSON.stringify(response)))); } });
+  const realm = createContext(Object.create(null)), factory = runInContext(guestSdkFactorySource, realm, { timeout: 1000 });
+  const guestJson = runInContext('(text => JSON.parse(text))', realm, { timeout: 1000 });
+  const sdk = factory(() => 0, '{}', JSON.stringify(bridge.methodNames), async (index, payload, invalid) => {
+    const name = bridge.methodNames[index];
+    const attempt = invalid ? bridge.rejectAttempt(name, new BridgeFault(JSON.parse(payload).code, 'Invalid guest data.')) : bridge.start(name, JSON.parse(payload));
+    return JSON.stringify(await attempt.promise);
+  });
+  const automation = new WorkbenchAutomation({ enabled: true, identity: { releaseId: 'test:nist', sourceCommit: 'test',
+    sdkVersion: 'test', runtimeVersion: 'test', compilerVersion: 'not-run', bindings: [], registry: r1Contracts.registry }, hash,
+    compareNistSeebeckReference: read }, input);
+  const agent = createAutomation({ automation: (method, value) => automation.dispatch(method, value) });
+  const readSdk = value => sdk.studies.compareNistSeebeck(guestJson(JSON.stringify(value))).then(result => JSON.parse(JSON.stringify(result)));
+  const result = await readSdk(request);
+  assert.deepEqual(await agent.compareNistSeebeckReference(request), result);
+  assert.equal(result.counts.matched, 32); assert.equal(result.points.length, 20);
+  assert.ok(Math.abs(result.maeVPerK - 1e-6) <= 1e-18 && Math.abs(result.rmseVPerK - 1e-6) <= 1e-18);
+  assert.equal(result.physicalIdentity, 'unknown'); assert.equal(result.referenceMetadata.material.direction, null);
+  const tail = await readSdk({ ...request, offset: 20 });
+  assert.equal(tail.points.at(-1).reference.flags[0], 'OUTSIDE_NOMINAL_TITLE_RANGE');
+  for (const [bad, code] of [[{ ...request, projectId: 'project:other' }, 'REVISION_CONFLICT'], [{ ...request, expectedRevision: revision + 1 }, 'REVISION_CONFLICT'],
+    [{ ...request, referenceBindingSHA256: '0'.repeat(64) }, 'VALIDATION_FAILED'], [{ ...request, measurementBindingSHA256: '0'.repeat(64) }, 'VALIDATION_FAILED'],
+    [{ ...request, limit: 21 }, 'VALIDATION_FAILED'], [{ ...request, extra: true }, 'VALIDATION_FAILED']]) {
+    await assert.rejects(readSdk(bad), { code }); await assert.rejects(agent.compareNistSeebeckReference(bad), { code });
+  }
+  assert.equal(await project.export(), portable); assert.equal(await destination.export(projectId), portable);
+  if (process.env.CRYSTAL_NIST_SDK_EVIDENCE === '1') {
+    console.log('NIST_SDK_EVIDENCE ' + JSON.stringify({ loaded: Object.fromEntries([...loaded].sort()),
+      validatorSHA256: sha(files['packages/contracts/generated/validators.mjs']),
+      manifestSHA256: sha(files['packages/contracts/generated/manifest.json']), portableSHA256: sha(portable),
+      resultSHA256: sha(JSON.stringify({ result, tail })), request, maeVPerK: result.maeVPerK, rmseVPerK: result.rmseVPerK }));
+  }
+  const tampered = structuredClone(measurement); tampered.input.rows[0].value.value = 0;
+  await project.appendAuthoredRecords(revision, [tampered]);
+  const corrupt = { ...request, expectedRevision: project.state.project.revision };
+  await assert.rejects(readSdk(corrupt), { code: 'VALIDATION_FAILED' });
+  await assert.rejects(agent.compareNistSeebeckReference(corrupt), { code: 'VALIDATION_FAILED' });
+  bridge.close(); await native.finish('succeeded');
 });
 after(() => { hook.deregister(); unlinkSync(validatorPath); rmdirSync(temporary); });
 const local = relative => import(pathToFileURL(path.join(root, relative)).href);

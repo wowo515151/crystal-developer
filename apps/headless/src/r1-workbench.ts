@@ -29,6 +29,8 @@ import { assessR1Product } from './r1-process.ts';
 import type { MaterialFlowContext, MaterialFlowScenario } from '../../../packages/core/src/material-flow.ts';
 import type { MgoProcessFlowContextInput } from '../../../packages/data/src/mgo-process-flow-reference.ts';
 import { resolveMgoProcessFlowInputs } from '../../../packages/data/src/mgo-process-flow-reference.ts';
+import { readNistSeebeckComparison } from '../../../packages/imports/src/nist-seebeck-comparison.ts';
+import type { NistSeebeckComparisonReadRequest } from '../../../packages/contracts/generated/dtos.js';
 
 export interface R1WorkbenchOptions {
   readonly baseURL: string; readonly identity: WorkbenchBuildIdentity;
@@ -80,8 +82,9 @@ export class R1Workbench {
     const expected = this.#authorized.get(metadata.summary.id);
     return Boolean(expected && canonicalJson(expected.summary) === canonicalJson(metadata.summary) && canonicalJson(expected.source) === canonicalJson(metadata.source));
   }
-  native(options: Omit<R1NativeOptions, 'services' | 'readSharedMaterialStudy' | 'readSharedStudyConditionalCost'>): R1NativeRun {
+  native(options: Omit<R1NativeOptions, 'services' | 'readSharedMaterialStudy' | 'readSharedStudyConditionalCost' | 'compareNistSeebeckReference'>): R1NativeRun {
     return createR1NativeRun({ ...options, services: this.environment.services,
+      compareNistSeebeckReference: request => this.compareNistSeebeckReference(request),
       readSharedStudyConditionalCost: request => this.#sharedStudySession().readSharedStudyConditionalCost(request),
       readSharedMaterialStudy: (id, revision, hash) => this.#sharedStudySession().readSharedMaterialStudy(id, revision, hash) });
   }
@@ -132,6 +135,16 @@ export class R1Workbench {
   }
   readSharedStudyConditionalCost(request: import('../../../packages/contracts/generated/dtos.js').SharedStudyCostReadRequest): Promise<JsonRecord> {
     return this.#sharedStudySession().readSharedStudyConditionalCost(request);
+  }
+  async compareNistSeebeckReference(request: NistSeebeckComparisonReadRequest): Promise<JsonRecord> {
+    this.#assertBindings();
+    const result = await readNistSeebeckComparison(this.project.document.authoredRecords, this.state.project.id,
+      this.state.project.revision, request, this.environment.services.hashText);
+    this.#assertBindings();
+    if (request.projectId !== this.state.project.id || request.expectedRevision !== this.state.project.revision) {
+      throw Object.assign(new Error('Project changed during NIST comparison.'), { code: 'REVISION_CONFLICT' });
+    }
+    return result;
   }
   async readSharedMaterialStudyStructure(projectId: string, expectedRevision: number, bindingSHA256: string): Promise<Structure> {
     return this.#sharedStudySession().readSharedMaterialStudyStructure(projectId, expectedRevision, bindingSHA256);

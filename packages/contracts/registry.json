@@ -4,6 +4,38 @@
   "status": "development",
   "methods": [
     {
+      "name": "studies.compareNistSeebeck",
+      "surface": "sdk",
+      "parameterStyle": "tuple",
+      "requestSchema": "urn:crystal:v1:NistSeebeckComparisonReadArguments",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "studies.compareNistSeebeck",
+      "documentation": "Read the numerical comparison of a saved synthetic measurement and its exact NIST Seebeck reference.",
+      "contractStatus": "defined",
+      "availability": "unavailable",
+      "phase": "R1",
+      "resourceClass": "data",
+      "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "REVISION_CONFLICT", "DEPENDENCY_UNAVAILABLE"],
+      "units": {}
+    },
+    {
+      "name": "compareNistSeebeckReference",
+      "surface": "host",
+      "parameterStyle": "object",
+      "requestSchema": "urn:crystal:v1:NistSeebeckComparisonReadRequest",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "host.compareNistSeebeckReference",
+      "documentation": "Read an exact saved synthetic measurement and NIST Seebeck reference comparison.",
+      "contractStatus": "defined",
+      "availability": "unavailable",
+      "phase": "R1",
+      "resourceClass": "data",
+      "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "REVISION_CONFLICT", "DEPENDENCY_UNAVAILABLE"],
+      "units": {}
+    },
+    {
       "name": "studies.readConditionalCost",
       "surface": "sdk",
       "parameterStyle": "tuple",

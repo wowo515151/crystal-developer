@@ -28,6 +28,7 @@
         "readArtifact",
         "readSharedMaterialStudy",
         "readSharedStudyConditionalCost",
+        "compareNistSeebeckReference",
         "exportProject",
         "importProject",
         "createCampaign",

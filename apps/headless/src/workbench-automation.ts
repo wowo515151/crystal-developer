@@ -37,6 +37,7 @@ export interface AutomationHooks {
   exportProject(): Promise<DTO.ArtifactSummary>;
   readSharedMaterialStudy?(request: DTO.SharedStudyReadRequest): Promise<DTO.JsonRecord>;
   readSharedStudyConditionalCost?(request: DTO.SharedStudyCostReadRequest): Promise<DTO.JsonRecord>;
+  compareNistSeebeckReference?(request: DTO.NistSeebeckComparisonReadRequest): Promise<DTO.JsonRecord>;
   importProject(data: DTO.JsonRecord): Promise<DTO.JsonRecord>;
   exportResearchPackage?(): Promise<DTO.ArtifactSummary>;
   stageImport?(request: DTO.StageImportRequest): Promise<DTO.StageImportResult>;
@@ -233,6 +234,11 @@ export class WorkbenchAutomation {
         const request = checked(validators.validateSharedStudyCostReadRequest, raw);
         if (!this.#hooks.readSharedStudyConditionalCost) throw new AutomationFault('UNAVAILABLE', 'Native conditional cost reader is unavailable.');
         return this.#hooks.readSharedStudyConditionalCost(request);
+      }
+      case 'compareNistSeebeckReference': {
+        const request = checked(validators.validateNistSeebeckComparisonReadRequest, raw);
+        if (!this.#hooks.compareNistSeebeckReference) throw new AutomationFault('UNAVAILABLE', 'Native NIST comparison reader is unavailable.');
+        return this.#hooks.compareNistSeebeckReference(request);
       }
       case 'importProject': return this.#hooks.importProject(checked(validators.validateImportProjectRequest, raw).data);
       case 'exportResearchPackage': {
