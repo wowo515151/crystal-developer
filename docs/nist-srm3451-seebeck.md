@@ -13,3 +13,11 @@ The exact-knot inspector accepts the printed temperature string. It does not int
 National Institute of Standards and Technology, U.S. Department of Commerce, SRM 3451, certificate issued 17 March 2021. The table was transcribed to JSON-compatible decimal strings on 19 December 2026. The source values were unchanged.
 
 NIST's [data terms](https://www.nist.gov/open/license) and [copyright notices](https://www.nist.gov/copyrights-disclaimers) distinguish NIST employee works from separately protected Standard Reference Data and third-party works. NIST data are provided AS IS without warranty, and NIST disclaims liability for use or results. Foreign rights and third-party rights may apply. Preserve the applicable acknowledgment and identify modifications. No NIST endorsement is implied.
+
+## Certificate calibration interpolation
+
+The separate `nist-srm3451-calibration.ts` profile, version 1, evaluates the source's fourth-order fit about 295 K. It uses the printed coefficients without refitting. The accepted interval is 10.09–390 K. The 391 K table row remains available as documentary evidence and can supply the nearest reported uncertainty for an in-range query. Equal-distance ties select the lower temperature.
+
+The returned uncertainty is the certificate's approximate nearby expanded uncertainty, with coverage factor 2. It carries the source knot and caveats. It does not establish a fit-error distribution. The 240.52 K inconsistency and coefficient-of-variation convention remain visible. Checks compare the direct source expression with Horner evaluation and compare the 31 in-range source table values with their printed expanded uncertainties. These are consistency checks against the source used to fit the curve.
+
+The method was transcribed on 19 December 2026. It creates no native transport token or ZT, device, or new-material prediction.

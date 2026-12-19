@@ -25,3 +25,4 @@ You may improve, modify, and create derivative works of the data or any portion 
 Permission to use this data is contingent upon your acceptance of the terms of this agreement and upon your providing appropriate acknowledgments of NIST's creation of the data/work.
 
 No NIST endorsement is implied.
+NIST SRM 3451 calibration method, transcribed 19 December 2026 from certificate page 3. The first-party profile evaluates the printed polynomial and reports the nearest source expanded uncertainty with caveats. The NIST data notice above applies. See docs/nist-srm3451-seebeck.md.
