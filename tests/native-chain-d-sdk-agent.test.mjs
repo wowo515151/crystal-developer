@@ -156,7 +156,7 @@ test('declared Chain D crosses native SDK and host command paths with identical 
   await native.finish('succeeded'); bridge.close(); broker.close();
   assert.equal(networkCalls, 0);
   if (process.env.CRYSTAL_CHAIN_D_SDK_DIR) writeFileSync(path.join(process.env.CRYSTAL_CHAIN_D_SDK_DIR,
-    'native-profile-manifest.json', files['packages/contracts/generated/manifest.json'], { flag: 'wx' });
+    'native-profile-manifest.json'), files['packages/contracts/generated/manifest.json'], { flag: 'wx' });
   if (process.env.CRYSTAL_NATIVE_CHAIN_D_EVIDENCE === '1') console.log('NATIVE_CHAIN_D_SDK_EVIDENCE ' + JSON.stringify({
     graph: Object.fromEntries(graph), generatedValidatorSHA256: sha(files['packages/contracts/generated/validators.mjs']),
     generatedSDKDeclarationSHA256: sha(files['packages/sdk/generated/crystal.d.ts']), results,
