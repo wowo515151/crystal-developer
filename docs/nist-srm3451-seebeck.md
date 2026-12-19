@@ -81,9 +81,11 @@ synthetic envelope described above. Obtain `projectId` and `expectedRevision`
 from the saved project, the measurement binding from its authored measurement
 record, and the reference binding from the V2 reference record. Supply these
 as `inputs.nistComparison` in the run's captured input snapshot. The SDK
-bootstrap exposes that input as `ctx.inputsSnapshot`. The example uses a
-structural type for this existing bootstrap property because the generated
-`StudyContext` declaration does not currently declare it.
+bootstrap exposes that input as the deeply frozen `ctx.inputsSnapshot`.
+The native generated `StudyContext` declares it as readonly JSON, and the
+example validates the selector fields before use. The historical generator
+template has the same declaration in source. This does not activate the
+production profile or qualify the historical generator or semantic compiler.
 
 ~~~json
 {
