@@ -8,6 +8,15 @@ The original authority is `CrystalDeveloper.txt` sections14.5â€“14.9 and CD055â€
 
 `parseManifest` retains schemaVersion1 semantics and also accepts the separately defined [schemaVersion2 receipt profile](model-contracts-v2.md); both currently use `affine-f64-v1`. All objects have explicit fields. Unknown schema versions, formats, feature methods, geometry values, context extensions, units and derivation methods reject. Parsing is not admission. Native `ModelAuthority` owns immutable reviewed model/table pins plus its hash implementation; neither originates in imported model JSON. Exact manifest, coefficient, receipt and descriptor-table digests are required. Receipts bind the manifest content excluding the receipt digest, avoiding circular hashing; the final native pin binds both complete manifest and receipt.
 
+Descriptive context labels reject blank text and explicit `unknown`, `unspecified`,
+`unresolved`, `missing` or `inapplicable` markers after a lexical trim/case check.
+Query placeholders abstain before feature issuance. This check does not rewrite
+stored strings: legitimate labels such as `none` remain valid, and ordinary
+context matching still uses exact source text. Opaque IDs, versions and digests
+retain their existing syntax/identity checks. Other accepted strings are not
+thereby certified physically interpretable; parsing and synthetic checks grant
+no model or scientific admission.
+
 Each manifest fixes output target/method/units/bounds, feature order and table hashes, training-only normalization, chemistry/prototype/geometry scope, numeric condition ranges, form/direction and other declared context, training datasets/rights, four distinct partition hashes/counts, grouping rules, uncertainty and resource limits. Rights for data, coefficients, descriptors and reference examples are separate. Unknown redistribution terms defer admission. A descriptor table supplies explicit native-reviewed numeric fields and units; there are no invented atomic masses/radii or remote descriptor fetches.
 
 Receipt admission checks exact dataset/split/feature identities, partition population and zero reported group overlaps, held-out count/error/coverage criteria, and offline/browser feature/prediction mismatch measurements. An independently observed receipt requires all three named browser engines; unknown peak memory is `null`. These checks validate the shape/bindings of an **already independently reviewed, digest-approved receipt**. They do not discover scientific truth, prove that supplied measurements occurred, or replace the owner's verification of real CI archives, predeclared criteria and scientific references. A JSON pass flag cannot issue an opaque model/table token. Synthetic receipts stay synthetic and cannot become a candidate-prediction model.

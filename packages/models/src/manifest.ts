@@ -1,4 +1,5 @@
 import { inspectJson } from '../../contracts/src/json.ts';
+import { knownConditionText } from '../../core/src/properties.ts';
 import { canonical, freeze, parseJSON } from '../../imports/src/json.ts';
 import { compositionDescriptorNames, compositionDescriptorProfileSHA256 } from './composition-descriptors.ts';
 export { canonical, freeze };
@@ -44,6 +45,14 @@ export const staticMetrics: readonly Metric[] = Object.freeze(['band_gap_fundame
 export const contextKeys = ['form', 'direction', 'tensorConvention', 'carrierType', 'dopingModel', 'electricalBoundary', 'measurementMethod', 'spectrumSHA256', 'averaging', 'relaxationTimeModel', 'thermodynamicTreatment',
   'energyCorrectionId', 'energyCorrectionVersion', 'competingPhaseSetId', 'competingPhaseSetVersion', 'competingPhaseSetSHA256', 'competingPhaseCoverageSHA256'] as const;
 export type ContextKey = typeof contextKeys[number];
+/** Labels share property-condition placeholder handling. Opaque identities retain
+ * their existing checks; text is never trimmed or rewritten in stored evidence. */
+export function knownModelContext(key: string, value: string): boolean {
+  if (['energyCorrectionId', 'energyCorrectionVersion', 'competingPhaseSetId', 'competingPhaseSetVersion',
+    'spectrumSHA256', 'competingPhaseSetSHA256', 'competingPhaseCoverageSHA256'].includes(key))
+    return !['unknown', 'unspecified', 'unresolved'].includes(value.toLowerCase());
+  return knownConditionText(value);
+}
 export interface Interval { min: number; max: number }
 export function interval(value: unknown): asserts value is Interval { const data = obj(value, ['min', 'max']); finite(data.min); finite(data.max); if (data.min > data.max) reject('interval'); }
 export type Feature = { id: string; kind: 'element_mean' | 'element_min' | 'element_max'; field: string; unit: string } | { id: string; kind: 'condition'; field: Condition; unit: string } | { id: string; kind: 'cell_volume'; unit: 'angstrom^3' } | { id: string; kind: 'composition_descriptor'; field: string; unit: '1' };
@@ -121,7 +130,7 @@ export function parseManifest(raw: unknown): Readonly<AnyModelManifest> {
   }
   if (domain.subject === 'composition' && ((domain.geometry as string[]).some(g => g !== 'not_used') || features.specs.some(f => (f as Feature).kind === 'cell_volume'))) reject('domain.compositionGeometry');
   const bounds = obj(domain.conditionBounds, conditions, conditions); for (const value of Object.values(bounds)) interval(value); arr(domain.featureBounds, features.specs.length, features.specs.length); for (const value of domain.featureBounds) interval(value);
-  const context = obj(domain.context, contextKeys, contextKeys); for (const [key, value] of Object.entries(context)) { txt(value, 'context', 256); if (['unknown', 'unspecified', 'unresolved'].includes(value.toLowerCase())) reject('context.unknown'); if (['spectrumSHA256', 'competingPhaseSetSHA256', 'competingPhaseCoverageSHA256'].includes(key)) digest(value); }
+  const context = obj(domain.context, contextKeys, contextKeys); for (const [key, value] of Object.entries(context)) { txt(value, 'context', 256); if (!knownModelContext(key, value)) reject('context.unknown'); if (['spectrumSHA256', 'competingPhaseSetSHA256', 'competingPhaseCoverageSHA256'].includes(key)) digest(value); }
   if (context.thermodynamicTreatment !== undefined && context.thermodynamicTreatment !== STATIC_TREATMENT) reject('context.thermodynamicTreatment', 'UNSUPPORTED_MODEL');
   const isStatic = context.thermodynamicTreatment === STATIC_TREATMENT;
   if (data.schemaVersion === 2 && (!isStatic || domain.subject !== 'composition' || (domain.prototypeIds as string[]).length !== 0)) reject('v2.staticCompositionScope', 'UNSUPPORTED_MODEL');

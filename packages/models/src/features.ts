@@ -2,7 +2,7 @@ import { normalizeComposition, type CompositionContracts } from '../../core/src/
 import { validatePhase, validateStructure, type StructureContracts } from '../../core/src/structures.ts';
 import type { RationalArithmetic } from '../../core/src/rational.ts';
 import { modelData, tableData, type AdmittedModel, type AdmittedTable } from './admission.ts';
-import { bounded, canonical, clone, conditions, contextKeys, digest, finite, freeze, identifier, obj, reject, STATIC_TREATMENT, txt, type Condition, type ContextKey } from './manifest.ts';
+import { bounded, canonical, clone, conditions, contextKeys, digest, finite, freeze, identifier, knownModelContext, obj, reject, STATIC_TREATMENT, txt, type Condition, type ContextKey } from './manifest.ts';
 import { nativeRbfFormat } from './native-rbf.ts';
 import { rbfLimits } from './rbf.ts';
 import { compositionDescriptorNames, compositionDescriptorValues, prepareCompositionDescriptors, type CompositionDescriptorProfile } from './composition-descriptors.ts';
@@ -23,6 +23,7 @@ export async function prepareHypotheticalFeatures(model: AdmittedModel, raw: unk
   const composition = normalizeComposition(data.composition, services.contracts, services.arithmetic), numeric = obj(data.conditions, conditions, conditions), context = obj(data.context, contextKeys, contextKeys);
   for (const [key, value] of Object.entries(numeric)) { finite(value); if (key !== 'biasV' && value < 0) reject('condition.physicalRange'); }
   for (const value of Object.values(context)) txt(value, 'context', 256);
+  if (Object.entries(context).some(([key, value]) => !knownModelContext(key, value as string))) return abstain('CONTEXT_UNRESOLVED');
   const isStatic = manifest.domain.context.thermodynamicTreatment === STATIC_TREATMENT;
   if (isStatic && Object.hasOwn(numeric, 'temperatureK')) return abstain('STATIC_TEMPERATURE_UNSUPPORTED');
   if (Object.keys(numeric).some(key => !Object.hasOwn(manifest.domain.conditionBounds, key))) return abstain('CONDITION_UNDECLARED');
