@@ -76,19 +76,20 @@ const sdkFailureDiagnostics = () => {
     return [];
   }).slice(0, 16);
 };
-let sdkEvidence, sdkEvidenceValid = cohort !== 'DSDK';
+let sdkEvidence, sdkEvidenceFailure, sdkEvidenceValid = cohort !== 'DSDK';
 if (cohort === 'DSDK' && result.status === 0) {
   try {
     const line = stdout.split('\n').find(value => value.includes('NATIVE_CHAIN_D_SDK_EVIDENCE '));
     const evidence = JSON.parse(line.slice(line.indexOf('NATIVE_CHAIN_D_SDK_EVIDENCE ') + 'NATIVE_CHAIN_D_SDK_EVIDENCE '.length));
     const pins = new Map(profile.files.map(file => [file.path, file.sha256]));
     const entries = Object.entries(evidence.graph);
-    if (entries.length < 68 || entries.some(([file, hash]) => pins.get(file) !== hash) ||
-        !['packages/chains/src/chain-d.ts','packages/chains/src/chain-d-service.ts',
-          'dataviewer/solvers/adapters/first-party-gnm-core.mjs'].every(file => Object.hasOwn(evidence.graph, file)) ||
-        evidence.generatedValidatorSHA256 !== profile.generated.validatorSHA256 ||
-        evidence.generatedSDKDeclarationSHA256 !== profile.generated.sdkDeclarationSHA256 ||
-        !Array.isArray(evidence.results) || evidence.results.length !== 2) throw Error('Evidence mismatch');
+    if (entries.length < 68) throw Error('GRAPH_SIZE');
+    if (entries.some(([file, hash]) => pins.get(file) !== hash)) throw Error('GRAPH_PINS');
+    if (!['packages/chains/src/chain-d.ts','packages/chains/src/chain-d-service.ts',
+      'dataviewer/solvers/adapters/first-party-gnm-core.mjs'].every(file => Object.hasOwn(evidence.graph, file))) throw Error('GRAPH_REQUIRED');
+    if (evidence.generatedValidatorSHA256 !== profile.generated.validatorSHA256) throw Error('VALIDATOR_PIN');
+    if (evidence.generatedSDKDeclarationSHA256 !== profile.generated.sdkDeclarationSHA256) throw Error('SDK_PIN');
+    if (!Array.isArray(evidence.results) || evidence.results.length !== 2) throw Error('RESULT_COUNT');
     const cases = evidence.results.map(row => {
       if (row.fixture !== 'line' || !Array.isArray(row.siteIds) || row.siteIds.length < 2 || row.siteIds.length > 3 ||
           ![row.definitionSHA256, row.inputsSHA256, row.projectSHA256, ...row.artifacts].every(hash => /^[0-9a-f]{64}$/.test(hash)))
@@ -100,7 +101,11 @@ if (cohort === 'DSDK' && result.status === 0) {
       loadedGraphSHA256: sha256(JSON.stringify(entries.sort(([a],[b]) => a.localeCompare(b, 'en')))),
       validatorSHA256: evidence.generatedValidatorSHA256, sdkDeclarationSHA256: evidence.generatedSDKDeclarationSHA256, cases };
     sdkEvidenceValid = true;
-  } catch { sdkEvidenceValid = false; }
+  } catch (error) {
+    sdkEvidenceValid = false;
+    sdkEvidenceFailure = ['GRAPH_SIZE','GRAPH_PINS','GRAPH_REQUIRED','VALIDATOR_PIN','SDK_PIN','RESULT_COUNT','Invalid case summary']
+      .includes(error.message) ? error.message : 'EVIDENCE_PARSE';
+  }
 }
 const report = {
   scope: profile.scope, probeId, sourceCommit: expected, sourceBase: profile.sourceBase,
@@ -109,7 +114,7 @@ const report = {
   sourceFiles: profile.files.length, ...(selected.assets === undefined ? {} : { assetFiles: selected.assets }),
   counts, exitCode: result.status, signal: result.signal,
   timedOutOrSpawnFailed: Boolean(result.error),
-  ...(cohort === 'DSDK' ? { sdkEvidenceValid, ...(sdkEvidence ? { sdkEvidence } : {}),
+  ...(cohort === 'DSDK' ? { sdkEvidenceValid, ...(sdkEvidenceFailure ? { sdkEvidenceFailure } : {}), ...(sdkEvidence ? { sdkEvidence } : {}),
     ...(result.status !== 0 ? { failureDiagnostics: sdkFailureDiagnostics() } : {}) } : {}),
   qualification: cohort === 'DSDK' ? 'declared synthetic Chain D SDK broker and host/agent parity only; no browser, compiler, isolation or full SDK qualification' : cohort === 'E'
     ? 'synthetic mathematical native geometry only; no physical or browser qualification'
