@@ -1,0 +1,267 @@
+{
+  "schema": 1,
+  "id": "reference:JVASP-8555-source-parent",
+  "scope": "source-geometry-and-ordered-substitution-only",
+  "sourcePack": {
+    "id": "crystal:real:curated-v1",
+    "version": "v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955",
+    "manifestSHA256": "1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3",
+    "snapshotSHA256": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+    "shardPins": {
+      "compositions": {
+        "path": "compositions/compositions_000_ee73941431856fe4.json",
+        "sha256": "ee73941431856fe4605a41387b9c91159e76b974498b997d46406eaa3c6a69f5"
+      },
+      "phases": {
+        "path": "phases/phases_000_e948275631624d21.json",
+        "sha256": "e948275631624d21f07da99adcc22cf84c6349b84d983e757711f8575ae8c4a7"
+      },
+      "structures": {
+        "path": "structures/structures_000_bb9b5e88b383c3fc.json",
+        "sha256": "bb9b5e88b383c3fc3dbf77713ec12a29ada764d2484dc906c855097cb81c1dd1"
+      }
+    }
+  },
+  "attribution": {
+    "title": "JARVIS-DFT, NIST",
+    "source": {
+      "doi": "10.6084/m9.figshare.6815699.v11",
+      "id": "jarvis-dft-6815699-v11",
+      "license": "CC BY 4.0",
+      "originalRecord": "JVASP-8555",
+      "retrievedAt": "2026-12-01T06:13:43.198752+00:00",
+      "snapshotHash": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+      "snapshotVersion": "figshare-v11",
+      "url": "https://api.figshare.com/v2/articles/6815699/versions/11"
+    },
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Source-computed composition, phase and structure copied unchanged into a bounded parent profile; policy and hypothetical decoration are new first-party analysis."
+  },
+  "historicalComparison": {
+    "receiptSHA256": "3afa203ae971fb3d53b604786a5b6ac96f0c5c790143e35680123e25a32d24d7",
+    "sourceCommit": "23308498937d2102c7a85492e118d32da44b279c",
+    "artifactReportSHA256": "5574933407effcb59a313f83f80f192471aa45ea493ab3e857e0dbfc9853c7f2",
+    "method": "AFLOW 4.1.0 compare2prototypes",
+    "label": "AB_cP2_221_a_b-002",
+    "scope": "historical computational prototype-label observation only; B2/CsCl-type geometry, chemical NaCl"
+  },
+  "structureSHA256": "93a450b98e6d2a358025568882cbcde400bc559a1ec245a6c9a20895f4551f2d",
+  "coordinateSHA256": "fdf1ddb2af769a285a1e44cc31dea2dbac017b59707a112926cde1fbba3b71b7",
+  "scientificLimits": [
+    "Source-computed structure; external experimental phase mapping unresolved.",
+    "Pressure, stability and relaxation not established.",
+    "No source property, specimen, model applicability, or measured performance inherited.",
+    "CC BY 4.0 source data retains attribution separately from first-party code licensing."
+  ],
+  "prototype": {
+    "schema": 1,
+    "id": "prototype:jarvis:JVASP-8555",
+    "family": "family:JVASP-8555-source-cell",
+    "composition": {
+      "basis": "ordered source unit cell",
+      "basisStatus": "exact",
+      "elements": [
+        {
+          "amount": "1",
+          "element": "Na"
+        },
+        {
+          "amount": "1",
+          "element": "Cl"
+        }
+      ],
+      "formulaLabel": "NaCl",
+      "id": "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-8555:composition",
+      "kind": "composition",
+      "provenance": {
+        "extraction": "derived",
+        "inputIds": [
+          "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-8555:structure"
+        ],
+        "limitations": [
+          "Source-owned computed structure; no external experimental phase match.",
+          "DFT calculated quantity; not a measurement or model-quality assessment.",
+          "Exact nominal ordered unit-cell counts; reduced formula is a label, not a measured composition or global phase identity."
+        ],
+        "methodId": "curation:ordered-site-count",
+        "methodVersion": "1",
+        "origin": "first_principles",
+        "phaseMatch": "unresolved",
+        "review": "validated_schema",
+        "sources": [
+          {
+            "doi": "10.6084/m9.figshare.6815699.v11",
+            "id": "jarvis-dft-6815699-v11",
+            "license": "CC BY 4.0",
+            "originalRecord": "JVASP-8555",
+            "retrievedAt": "2026-12-01T06:13:43.198752+00:00",
+            "snapshotHash": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+            "snapshotVersion": "figshare-v11",
+            "url": "https://api.figshare.com/v2/articles/6815699/versions/11"
+          }
+        ]
+      }
+    },
+    "phase": {
+      "compositionId": "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-8555:composition",
+      "formulaLabel": "NaCl",
+      "id": "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-8555:phase",
+      "kind": "phase",
+      "label": "Source-computed NaCl (JVASP-8555)",
+      "provenance": {
+        "extraction": "derived",
+        "inputIds": [
+          "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-8555:structure",
+          "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-8555:composition"
+        ],
+        "limitations": [
+          "Source-owned computed structure; no external experimental phase match.",
+          "DFT calculated quantity; not a measurement or model-quality assessment.",
+          "Exact nominal ordered unit-cell counts; reduced formula is a label, not a measured composition or global phase identity."
+        ],
+        "methodId": "curation:source-owned-phase",
+        "methodVersion": "1",
+        "origin": "first_principles",
+        "phaseMatch": "unresolved",
+        "review": "validated_schema",
+        "sources": [
+          {
+            "doi": "10.6084/m9.figshare.6815699.v11",
+            "id": "jarvis-dft-6815699-v11",
+            "license": "CC BY 4.0",
+            "originalRecord": "JVASP-8555",
+            "retrievedAt": "2026-12-01T06:13:43.198752+00:00",
+            "snapshotHash": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+            "snapshotVersion": "figshare-v11",
+            "url": "https://api.figshare.com/v2/articles/6815699/versions/11"
+          }
+        ]
+      },
+      "structureIds": [
+        "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-8555:structure"
+      ]
+    },
+    "structure": {
+      "id": "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-8555:structure",
+      "kind": "structure",
+      "lattice": {
+        "convention": "row_vectors",
+        "unit": "angstrom",
+        "vectors": [
+          [
+            3.458077088999604,
+            0,
+            0
+          ],
+          [
+            0,
+            3.458077088999604,
+            0
+          ],
+          [
+            0,
+            0,
+            3.458077088999604
+          ]
+        ]
+      },
+      "periodic": [
+        true,
+        true,
+        true
+      ],
+      "phaseId": "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-8555:phase",
+      "provenance": {
+        "extraction": "direct_record",
+        "inputIds": [],
+        "limitations": [
+          "Source-owned computed structure; no external experimental phase match.",
+          "DFT calculated quantity; not a measurement or model-quality assessment."
+        ],
+        "methodId": "jarvis:optb88vdw",
+        "methodVersion": "figshare-v11",
+        "origin": "first_principles",
+        "phaseMatch": "unresolved",
+        "review": "validated_schema",
+        "sources": [
+          {
+            "doi": "10.6084/m9.figshare.6815699.v11",
+            "id": "jarvis-dft-6815699-v11",
+            "license": "CC BY 4.0",
+            "originalRecord": "JVASP-8555",
+            "retrievedAt": "2026-12-01T06:13:43.198752+00:00",
+            "snapshotHash": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+            "snapshotVersion": "figshare-v11",
+            "url": "https://api.figshare.com/v2/articles/6815699/versions/11"
+          }
+        ]
+      },
+      "sites": [
+        {
+          "fractional": [
+            0,
+            0,
+            0
+          ],
+          "id": "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-8555:site:0",
+          "species": [
+            {
+              "element": "Na",
+              "occupancy": 1
+            }
+          ]
+        },
+        {
+          "fractional": [
+            0.5000004208987134,
+            0.5000004208987134,
+            0.5000004208987134
+          ],
+          "id": "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-8555:site:1",
+          "species": [
+            {
+              "element": "Cl",
+              "occupancy": 1
+            }
+          ]
+        }
+      ],
+      "symmetry": {
+        "externalPhaseMapping": "unresolved",
+        "status": "source-expanded"
+      }
+    }
+  },
+  "policy": {
+    "schema": 1,
+    "id": "policy:JVASP-8555-Na-K",
+    "prototypeSHA256": "d63649967b2012e9da9b683ddbb6e5b0444ca960ca01587eebc0fe9b5cb8385a",
+    "groups": [
+      {
+        "id": "group:source-Na-site",
+        "siteIds": [
+          "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-8555:site:0"
+        ],
+        "allowedElements": [
+          "Na",
+          "K"
+        ]
+      }
+    ],
+    "compositionLimits": {
+      "maxDistinctElements": 2,
+      "counts": []
+    },
+    "limits": {
+      "maxCandidates": 2,
+      "maxSites": 2,
+      "maxTuples": 2,
+      "maxSiteVisits": 4
+    }
+  },
+  "pin": {
+    "prototypeSHA256": "d63649967b2012e9da9b683ddbb6e5b0444ca960ca01587eebc0fe9b5cb8385a",
+    "policySHA256": "4100ac294f51dbb6f30f8fff7092a3a6f364b1a1bcb7934333c58f0cfbae7305",
+    "scope": "reviewed-source-prototype"
+  }
+}
