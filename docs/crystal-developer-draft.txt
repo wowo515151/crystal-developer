@@ -28,7 +28,33 @@ commits. No preview publication is pending.
 
 Reuse existing local first-party services and evidence at their actual scope.
 Review the execution graph and preserve native refusals and source rights.
-No downloading executable code or source for compilation or execution,
-dependency installation, or unapproved foreign execution is authorized by
-this plan. Scientific predictions remain
-unqualified until their own reference checks pass.
+Warren directly instructed, “You can perform downloads of data, but not
+executable code or source code.” Data downloads remain subject to rights,
+privacy, native clearance and specific refusals. Already-local project-authored
+first-party code may execute after actual graph review and applicable native
+clearance. No dependency installation or rerouting of refusals is authorized.
+Scientific predictions remain unqualified until their own reference checks pass.
+
+
+Binding comprehensive scope
+
+The original comprehensive draft in History/CrystalDeveloper-pre-usable-20261218.txt
+and the 95-task catalogue and cards in management/ remain binding for functional
+scope at their recorded evidence levels. Old acquisition permissions and
+historical completion labels do not qualify new work. The source repository's
+historical preview documents remain in docs/history/first-usable-20261218.
+
+Required profiles cover photovoltaics, photodetectors with wavelength and
+conditions, thermoelectrics, structural ceramics, electrically insulating
+thermal substrates, dielectric/piezoelectric materials and optical crystals.
+Provide property assessment, weighted and Pareto ranking, experimental import
+and comparison, compact validated models, bounded candidate generation and
+route hypotheses. Separate training, validation, developer examples and
+held-out campaigns, with duplicate and applicability checks and uncertainty.
+
+Full release requires the editor/compiler, isolated runtime, SDK and agent
+protocol, views, portable projects, validated data/scientific/process services,
+manufacturing scenarios and real end-to-end campaigns by fresh independent
+agents. Verify the authorized deployed artifact, reproducibility, independent
+references, rights, failures and resource limits. Independent ready work can
+proceed in parallel. A known-material slice cannot qualify the full release.
