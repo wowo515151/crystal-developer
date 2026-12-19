@@ -11,7 +11,7 @@ const profiles = {
   E: { path: 'solver-pipeline/hosted-chain-e/profile.json', scope: 'first-party-chain-e-native-geometry', test: 'tests/chain-e-native.test.mjs', files: 13 },
   D: { path: 'solver-pipeline/hosted-chain-d/profile.json', scope: 'first-party-chain-d-native-gnm', test: 'tests/chain-d-native.test.mjs', files: 12 },
   HUB: { path: 'solver-pipeline/hosted-research-hub/profile.json', scope: 'first-party-research-hub-native-staging', test: 'tests/research-hub.test.mjs', files: 27, assets: 32 },
-  F: { path: 'solver-pipeline/hosted-chain-f/profile.json', scope: 'first-party-chain-f-native-conditional-cost', test: 'tests/chain-f-native.test.mjs', files: 32, assets: 8 }
+  F: { path: 'solver-pipeline/hosted-chain-f/profile.json', scope: 'first-party-chain-f-native-conditional-cost', test: 'tests/chain-f-native.test.mjs', files: 38, assets: 8 }
 };
 if (!Object.hasOwn(profiles, cohort)) throw new Error('Unknown hosted cohort');
 const selected = profiles[cohort];

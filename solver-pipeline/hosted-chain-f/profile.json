@@ -1,10 +1,25 @@
 {
   "version": 1,
   "scope": "first-party-chain-f-native-conditional-cost",
-  "sourceBase": "ea5ef32607cc955c387607d8ab5dec641c4777d1",
+  "sourceBase": "4d1ceadaf5d25418277c208150ed28e5ad746342",
   "test": "tests/chain-f-native.test.mjs",
   "node": "24.22.3",
   "files": [
+    {
+      "path": "literature-pipeline/adopted-pin.json",
+      "gitBlob": "482a02a2844af95a5260051515e7c9e003174395",
+      "sha256": "5a98d039d53d65ba200fd9654592760facf998dc68ef0386ef0960acf3e5f44a"
+    },
+    {
+      "path": "literature-pipeline/facts.json",
+      "gitBlob": "58bcd20d2506d5bec83a798b65ca95a0767c01c0",
+      "sha256": "1e4d045ee32cbd20e31528d354283cc402bd8906f064e249db85c2173cef4964"
+    },
+    {
+      "path": "literature-pipeline/sources.json",
+      "gitBlob": "c3aa7dbc727a09171c93da960bb6c930d5a54482",
+      "sha256": "3813ec050e85c5b18f1da4ec411c82bf5fdfd315de16305b3be8204b78037d0f"
+    },
     {
       "path": "packages/chains/src/chain-executor.ts",
       "gitBlob": "f69ced0f33bb0dd9fa5f9542d577ea04b90b0551",
@@ -159,6 +174,21 @@
       "path": "recipe-pipeline/semantic-review.ts",
       "gitBlob": "be0492b0f193dd850c98afe929aa46d9fe169d5a",
       "sha256": "b80806b424e83114e01d3bec17678ba93a9dae5b24e3c62275f5aea3523e5231"
+    },
+    {
+      "path": "reference-pipeline/adopted-pins.json",
+      "gitBlob": "c8332228a02844e62542c0478ceaf3eaee9db6e4",
+      "sha256": "83da1909a5100e61739c79c61f5ef6b39183ddf7f1c24fe0e1a731e37bafd459"
+    },
+    {
+      "path": "reference-pipeline/facts.json",
+      "gitBlob": "a4eb916524227fcd041dae3f484ba998fda39a13",
+      "sha256": "eb59677e1ac65064eff5d9f999f5f6ae5ae0cd26d3e8b21006fe3db6ba9254ce"
+    },
+    {
+      "path": "reference-pipeline/planning-assumptions.json",
+      "gitBlob": "d3bbaaad999bea46f1f55844599eaa17271a80da",
+      "sha256": "ac5d2836ac05345a8b18868e155518849e6ae912627e558a4d2d00958d67b2c2"
     },
     {
       "path": "tests/chain-f-native.test.mjs",

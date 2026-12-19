@@ -70,7 +70,7 @@ jobs:
               asset_count=32
             else
               profile='solver-pipeline/hosted-chain-f/profile.json'
-              source_count=32
+              source_count=38
               asset_count=8
             fi
             git sparse-checkout set --no-cone "/$profile"
