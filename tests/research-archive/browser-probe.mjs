@@ -94,6 +94,61 @@ async function verify() {
       database: config.database };
   } finally { await artifacts.close(); await archive.close(); }
 }
+async function concurrent() {
+  const name = config.database + '-concurrent-packages';
+  const first = new ResearchPackageArchive(new IndexedDbResearchPackageArchiveBackend(name), hash);
+  const second = new ResearchPackageArchive(new IndexedDbResearchPackageArchiveBackend(name), hash);
+  const makePackage = async label => (await sealResearchPackage({
+    packageId: 'package:' + label, createdAt: '2026-12-19T00:00:00.000Z', producer: { id: 'probe:archive', version: '1' },
+    completeness: { requestedState: 'incomplete', dependencyInventory: 'unknown', reasons: [] },
+    replayCompatibility: { state: 'not-assessed' }, entries: [
+      { id: 'source:probe', kind: 'source', path: 'source.json', required: true, availability: 'included', data: 'synthetic ' + label },
+      { id: 'input:probe', kind: 'inputs', path: 'inputs.json', required: true, availability: 'included', data: { unknown: null } },
+      { id: 'events:probe', kind: 'events', path: 'events.json', required: true, availability: 'unavailable', unavailableReason: 'not-retained' }
+    ], dependencies: []
+  }, hash)).text;
+  try {
+    const a = await makePackage('a'), b = await makePackage('b');
+    const revisionA = await hash('revision-a'), revisionB = await hash('revision-b');
+    const identical = { projectId: 'project:identical', revisionHash: revisionA, text: a };
+    const same = await Promise.all([first.saveImported(identical), second.saveImported(identical)]);
+    check(same.filter(Boolean).length === 1 && same.filter(value => !value).length === 1, 'Identical saves did not insert exactly once');
+    check(await second.readVerifiedText({ activeProjectId: identical.projectId, revisionHashes: [revisionA] }) === a, 'Identical bytes changed');
+    const candidates = [
+      { projectId: 'project:conflict', revisionHash: revisionA, text: a },
+      { projectId: 'project:conflict', revisionHash: revisionB, text: b }
+    ];
+    const conflicting = await Promise.all([first.saveImported(candidates[0]), second.saveImported(candidates[1])]);
+    check(conflicting.filter(Boolean).length === 1 && conflicting.filter(value => !value).length === 1, 'Conflicting saves did not insert exactly once');
+    const winner = candidates[conflicting[0] ? 0 : 1], loser = candidates[conflicting[0] ? 1 : 0];
+    check(await first.readVerifiedText({ activeProjectId: winner.projectId, revisionHashes: [winner.revisionHash] }) === winner.text, 'Winning bytes changed');
+    await rejects(() => second.readVerifiedText({ activeProjectId: loser.projectId, revisionHashes: [loser.revisionHash] }), 'VALIDATION_FAILED');
+    check(!await second.saveImported(loser), 'Existing archive was overwritten');
+    const retained = [identical, winner];
+    for (let i = 0; i < 29; i++) {
+      const record = { projectId: 'project:capacity-' + i, revisionHash: revisionA, text: a };
+      check(await (i % 2 ? first : second).saveImported(record), 'Unexpected existing capacity record');
+      retained.push(record);
+    }
+    const last = [0, 1].map(i => ({ projectId: 'project:last-' + i, revisionHash: revisionA, text: b }));
+    const race = await Promise.allSettled([first.saveImported(last[0]), second.saveImported(last[1])]);
+    check(race.filter(row => row.status === 'fulfilled' && row.value === true).length === 1
+      && race.filter(row => row.status === 'rejected' && row.reason?.code === 'RESOURCE_LIMIT').length === 1,
+      'Concurrent final slot did not enforce the record cap');
+    const lastIndex = race[0].status === 'fulfilled' ? 0 : 1;
+    retained.push(last[lastIndex]);
+    await rejects(() => first.readVerifiedText({ activeProjectId: last[1 - lastIndex].projectId, revisionHashes: [revisionA] }), 'UNAVAILABLE');
+    await rejects(() => second.saveImported({ projectId: 'project:overflow', revisionHash: revisionA, text: a }), 'RESOURCE_LIMIT');
+    check(retained.length === 32, 'Unexpected retained count');
+    for (const record of retained) {
+      const text = await second.readVerifiedText({ activeProjectId: record.projectId, revisionHashes: [record.revisionHash] });
+      check(text === record.text, 'An earlier archive changed or was evicted');
+    }
+    return { phase: 'concurrent-verified', database: name, identicalInsertCount: 1, conflictInsertCount: 1,
+      conflictingWinnerSHA256: await hash(winner.text), finalSlotInsertCount: 1, retainedCount: retained.length,
+      exactBytesPreserved: true, overflowRejected: true, noImplicitEviction: true };
+  } finally { await first.close(); await second.close(); }
+}
 const result = document.getElementById('result');
 let busy = false;
 async function run(action) {
@@ -106,3 +161,4 @@ async function run(action) {
 document.getElementById('prepare').addEventListener('click', () => void run(prepare));
 document.getElementById('reload').addEventListener('click', () => { if (!busy) location.reload(); });
 document.getElementById('verify').addEventListener('click', () => void run(verify));
+document.getElementById('concurrent').addEventListener('click', () => void run(concurrent));

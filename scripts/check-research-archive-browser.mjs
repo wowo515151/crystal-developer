@@ -27,8 +27,9 @@ routes.set('/probe-config.mjs', ['text/javascript; charset=utf-8',
   'export const config = ' + JSON.stringify({ database, sourceHashes, servedHashes }) + ';']);
 routes.set('/', ['text/html; charset=utf-8', `<!doctype html><html lang="en"><meta charset="utf-8">
 <title>Research archive persistence check</title><body><h1>Research archive persistence check</h1>
-<p>Prepare, reload, then verify. This creates a fresh synthetic test database.</p>
+<p>Prepare, reload, then verify for persistence. Concurrent checks use another fresh synthetic database.</p>
 <button id="prepare">Prepare</button> <button id="reload">Reload</button> <button id="verify">Verify</button>
+<button id="concurrent">Check concurrent archive writes</button>
 <pre id="result" aria-live="polite">Ready</pre>
 <script type="module" src="/tests/research-archive/browser-probe.mjs"></script></body></html>`]);
 const server = createServer((request, response) => {
