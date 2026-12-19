@@ -38,6 +38,11 @@ export function detectorNoise(token: NativeDetector, request: { readonly point: 
   const ctx = object(raw.context, ['deviceId', 'biasV', 'temperatureK', 'areaM2', 'opticalPowerW', 'source']); source(ctx.source); numeric(ctx.opticalPowerW, 'noise.opticalPowerW', 0, detectorLimits.maxPowerW);
   if (ctx.deviceId !== data.scenario.deviceId || ctx.biasV !== data.scenario.biasV || ctx.temperatureK !== data.scenario.temperatureK || ctx.areaM2 !== data.areaM2) reject('noise.deviceContext');
   const response = spectralResponsivity(token, request.point), reasons: string[] = [], components: { id: string; psdA2PerHz: number }[] = [];
+  // Establish applicability before deriving any component values. The raw
+  // declarations remain available in noiseInputs even when the model abstains.
+  if (!powerWithinScenario(ctx.opticalPowerW as number, data)) reasons.push('NOISE_BASELINE_OUTSIDE_LINEAR_POWER_RANGE');
+  if (data.scenario.electrical.response === 'unverified') reasons.push('FREQUENCY_RESPONSE_UNKNOWN');
+  if (response.status === 'unknown') reasons.push(response.reason); else if (response.value === 0) reasons.push('ZERO_RESPONSIVITY');
   let asd: number | null = null, flatBand: FrequencyBand | null = null;
   if (raw.kind === 'measured-asd') {
     if (raw.unit !== 'A/sqrt(Hz)' || raw.included !== 'detector-only' && raw.included !== 'detector-and-readout') reject('noise.measuredConvention', 'UNSUPPORTED_CAPABILITY'); nonzero(raw.frequencyHz, 'noise.frequencyHz', 1e-12, detectorLimits.maxFrequencyHz);
@@ -77,9 +82,6 @@ export function detectorNoise(token: NativeDetector, request: { readonly point: 
       asd = checked(Math.sqrt(components.reduce((sum, part) => checked(sum + part.psdA2PerHz, 'noise.varianceSum'), 0)), 'noise.asd', true);
     }
   }
-  if (!powerWithinScenario(ctx.opticalPowerW as number, data)) reasons.push('NOISE_BASELINE_OUTSIDE_LINEAR_POWER_RANGE');
-  if (data.scenario.electrical.response === 'unverified') reasons.push('FREQUENCY_RESPONSE_UNKNOWN');
-  if (response.status === 'unknown') reasons.push(response.reason); else if (response.value === 0) reasons.push('ZERO_RESPONSIVITY');
   const noiseInputs = JSON.parse(JSON.stringify(raw)) as DetectorNoise;
   const metadata = { method: 'one-sided-detector-noise-v1', response, deviceId: data.scenario.deviceId, context: noiseInputs.context, inputKind: raw.kind, noiseInputs, source: noiseInputs.context.source, convention: 'one-sided-current-amplitude-spectral-density', components, evidence: raw.kind === 'measured-asd' ? 'derived-from-declared-measurement-unverified' : raw.kind === 'reference-nep' ? 'derived-from-engineering-reference-nep-unverified' : 'declared-white-independent-component-model-unverified', areaM2: data.areaM2, responseTime: { status: 'unknown', value: null, unit: 's', reason: 'VALIDATED_CIRCUIT_OR_TRANSPORT_MODEL_REQUIRED' }, experimentalUncertainty: null };
   if (reasons.length || asd === null || response.status !== 'known') return freeze({ ...metadata, status: 'unknown' as const, reasons, spectral: null, rms: { status: 'unknown', reason: 'SPECTRAL_NOISE_UNAVAILABLE', currentA: null, equivalentPowerW: null }, detectivity: { status: 'unknown', reason: 'SPECTRAL_NOISE_UNAVAILABLE', value: null, unit: 'cm*sqrt(Hz)/W' } });
