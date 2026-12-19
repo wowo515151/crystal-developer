@@ -64,3 +64,50 @@ most 20 rows. The operation revalidates both records and returns the same
 numerical results without changing project bytes. Global availability remains
 unavailable until separately qualified. The trusted Node test realm does not
 qualify guest isolation, the browser or the semantic compiler.
+
+## Saved comparison example
+
+The [example](../examples/nist-seebeck-comparison.ts) reads the existing
+`studies.compareNistSeebeck` capability in pages of at most 20. It writes a
+32-row immutable table and JSON summary through `output.table` and
+`output.json`. The table is an authored projection of the returned points,
+with project, method and binding identities on each row. The summary retains
+source metadata, counts, uncertainty limitations and the signed
+observed-minus-reference definition. Source flags remain on each reference row.
+
+Use a project containing the V2 reference and an imported synthetic
+measurement. The existing `importScientificRecord` accepts the bounded
+synthetic envelope described above. Obtain `projectId` and `expectedRevision`
+from the saved project, the measurement binding from its authored measurement
+record, and the reference binding from the V2 reference record. Supply these
+as `inputs.nistComparison` in the run's captured input snapshot. The SDK
+bootstrap exposes that input as `ctx.inputsSnapshot`. The example uses a
+structural type for this existing bootstrap property because the generated
+`StudyContext` declaration does not currently declare it.
+
+~~~json
+{
+  "nistComparison": {
+    "projectId": "project:your-saved-project",
+    "expectedRevision": 1,
+    "measurementBindingSHA256": "replace-with-saved-measurement-sha256",
+    "referenceBindingSHA256": "replace-with-saved-reference-sha256"
+  }
+}
+~~~
+
+Replace every placeholder and use the final saved revision, including any
+revision created while saving inputs. The selectors must describe the same
+project revision when the run reads them. An intervening edit requires fresh
+selectors. The example only supports the 32-knot reference comparison.
+
+The focused native check is
+`node --test --test-concurrency=1 tests/native-nist-comparison-example.test.mjs`.
+It creates a labelled synthetic fixture, reopens a same-ID portable project,
+executes the exact example with the native SDK/broker, and reads immutable
+artifacts after cleanup. Its independent alternating offsets are +1 and -2 uV/K,
+giving MAE 1.5 uV/K and RMSE sqrt(2.5) uV/K, checked within 1e-18 V/K.
+The test uses genuine native-generated validators, Node syntax stripping and
+a trusted VM with the type-only header adapted. It does not qualify semantic
+TypeScript checking, QuickJS, browser isolation or rendering. The comparison
+does not establish calibration, significance, physical identity or interpolation.
