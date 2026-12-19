@@ -98,15 +98,17 @@ test('structure resolution abstains for a stale catalogue pin or a rehashed mism
 });
 
 test('active-project and UI path use the exact readback resolver with no alternate structure source', async () => {
-  const [r1, session, panel, main] = await Promise.all([
+  const [r1, studySession, session, panel, main] = await Promise.all([
     readFile(resolve(candidateRoot, 'apps/headless/src/r1-workbench.ts'), 'utf8'),
+    readFile(resolve(candidateRoot, 'apps/headless/src/shared-material-study-session.ts'), 'utf8'),
     readFile(resolve(candidateRoot, 'apps/headless/src/workbench-session.ts'), 'utf8'),
     readFile(resolve(candidateRoot, 'apps/web/src/shared-material-study.tsx'), 'utf8'),
     readFile(resolve(candidateRoot, 'apps/web/src/main.tsx'), 'utf8'),
   ]);
-  assert.match(r1, /this\.project\.document\.authoredRecords\.filter\(value => value\.kind === 'shared-material-study'/u);
-  assert.match(r1, /expectedRevision !== before\.revision/u);
-  assert.match(r1, /resolveSharedMaterialStudyStructure\(snapshot, validated\[0\]/u);
+  assert.match(r1, /this\.#sharedStudySession\(\)\.readSharedMaterialStudyStructure\(projectId, expectedRevision, bindingSHA256\)/u);
+  assert.match(studySession, /this\.project\.document\.authoredRecords\.filter\(value => value\.kind === 'shared-material-study'/u);
+  assert.match(studySession, /expectedRevision !== before\.revision/u);
+  assert.match(studySession, /resolveSharedMaterialStudyStructure\(snapshot, validated\[0\]/u);
   assert.match(session, /readSharedMaterialStudyStructure\(projectId: string, expectedRevision: number, bindingSHA256: string\)/u);
   assert.match(panel, /session\.readSharedMaterialStudyStructure\(project\.id, project\.revision, bindingSHA256\)/u);
   assert.match(panel, /structureReadback\.revision === project\.revision/u);
