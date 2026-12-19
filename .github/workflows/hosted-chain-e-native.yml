@@ -22,6 +22,7 @@ on:
           - FUI
           - ASEL
           - DSDK
+          - H4C
         default: E
 permissions: {}
 concurrency:
@@ -51,7 +52,7 @@ jobs:
           set -euo pipefail
           [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
           [[ "$PROBE_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
-          [[ "$COHORT" == E || "$COHORT" == D || "$COHORT" == HUB || "$COHORT" == F || "$COHORT" == FUI || "$COHORT" == ASEL || "$COHORT" == DSDK ]]
+          [[ "$COHORT" == E || "$COHORT" == D || "$COHORT" == HUB || "$COHORT" == F || "$COHORT" == FUI || "$COHORT" == ASEL || "$COHORT" == DSDK || "$COHORT" == H4C ]]
           export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
           export GIT_CONFIG_COUNT=1
           export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
@@ -66,8 +67,12 @@ jobs:
           git symbolic-ref HEAD refs/heads/qualification
           git update-ref refs/heads/qualification FETCH_HEAD
           git sparse-checkout init --no-cone
-          if [[ "$COHORT" == HUB || "$COHORT" == F || "$COHORT" == FUI || "$COHORT" == ASEL || "$COHORT" == DSDK ]]; then
-            if [[ "$COHORT" == DSDK ]]; then
+          if [[ "$COHORT" == HUB || "$COHORT" == F || "$COHORT" == FUI || "$COHORT" == ASEL || "$COHORT" == DSDK || "$COHORT" == H4C ]]; then
+            if [[ "$COHORT" == H4C ]]; then
+              profile='solver-pipeline/hosted-chain-h4-campaign/profile.json'
+              source_count=20
+              asset_count=2
+            elif [[ "$COHORT" == DSDK ]]; then
               profile='solver-pipeline/hosted-chain-d-sdk/profile.json'
               source_count=269
               asset_count=0

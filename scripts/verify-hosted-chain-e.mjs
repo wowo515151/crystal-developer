@@ -10,6 +10,9 @@ import { spawnSync } from 'node:child_process';
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const cohort = process.env.COHORT ?? 'E';
 const profiles = {
+  H4C: { path: 'solver-pipeline/hosted-chain-h4-campaign/profile.json', scope: 'first-party-chain-h4-campaign',
+    test: 'tests/chain-campaign-native.test.mjs', tests: ['tests/chain-campaign-native.test.mjs', 'tests/chain-campaign-controller.test.mjs'],
+    files: 20, assets: 2, expectedTests: 8 },
   DSDK: { path: 'solver-pipeline/hosted-chain-d-sdk/profile.json', scope: 'first-party-chain-d-native-sdk-agent',
     test: 'tests/native-chain-d-sdk-agent.test.mjs', files: 269, expectedTests: 1 },
   E: { path: 'solver-pipeline/hosted-chain-e/profile.json', scope: 'first-party-chain-e-native-geometry', test: 'tests/chain-e-native.test.mjs', files: 13 },
@@ -123,7 +126,7 @@ const report = {
   timedOutOrSpawnFailed: Boolean(result.error),
   ...(cohort === 'DSDK' ? { sdkEvidenceValid, ...(sdkEvidenceFailure ? { sdkEvidenceFailure } : {}), ...(sdkEvidence ? { sdkEvidence } : {}),
     ...(result.status !== 0 ? { failureDiagnostics: sdkFailureDiagnostics() } : {}) } : {}),
-  qualification: cohort === 'DSDK' ? 'declared synthetic Chain D SDK broker and host/agent parity only; no browser, compiler, isolation or full SDK qualification' : cohort === 'E'
+  qualification: cohort === 'H4C' ? 'synthetic finite-point campaign and native controller, local-handle restart and fixed loopback routes only; no browser or release qualification' : cohort === 'DSDK' ? 'declared synthetic Chain D SDK broker and host/agent parity only; no browser, compiler, isolation or full SDK qualification' : cohort === 'E'
     ? 'synthetic mathematical native geometry only; no physical or browser qualification'
     : cohort === 'D' ? 'synthetic unweighted GNM relative modes only; no physical dynamics or browser qualification'
     : cohort === 'HUB' ? 'synthetic loopback hub staging and fixed-route module delivery only; no browser or provider qualification'
