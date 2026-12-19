@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { geometryContentHash } from '../packages/chains/src/chain-a.ts';
 import { campaignMethod, campaignMethodBundleSHA256, runChainCampaign, resumeChainCampaign, verifyCampaignEvidence } from '../packages/chains/src/chain-campaign.ts';
 import { exportCampaignProject, reopenCampaignProject } from '../packages/chains/src/chain-campaign-project.ts';
+import { canonical } from '../packages/imports/src/json.ts';
 
 async function fixture() {
   const geometry = { coordinatesAngstrom: [[0,0,0],[3,0,0],[0,4,0]], siteLabels: ['A','B','C'] };
@@ -54,10 +55,11 @@ test('analytical triangle, duplicate coverage, invalid source and operator failu
 test('cancellation retains denominator, restart only missing entries and rejects changed context', async () => {
   const manifest = await fixture();
   const other = structuredClone(manifest.entries[0]); other.id = 'other'; other.definition.id = 'otherChain';
-  manifest.entries.push(other); manifest.policy.minStartIntervalMs = 1000;
+  manifest.entries.push(other);
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 100);
-  const handle = await runChainCampaign(manifest, controller.signal); clearTimeout(timer);
+  const handle = await runChainCampaign(manifest, controller.signal, row => {
+    if (row.id === 'triangle' && row.status === 'succeeded') controller.abort();
+  });
   assert.equal(handle.evidence.rows[0].status, 'succeeded');
   assert.equal(handle.evidence.rows[1].status, 'skipped');
   const changed = structuredClone(manifest); changed.id = 'changedCampaign';
@@ -68,6 +70,35 @@ test('cancellation retains denominator, restart only missing entries and rejects
   assert.deepEqual(resumed.evidence.rows[0], handle.evidence.rows[0]);
   assert.equal(resumed.evidence.rows[1].status, 'succeeded');
   assert.throws(() => resumeChainCampaign({ evidence: handle.evidence }, manifest), /cannot authorize/);
+});
+test('resealed contradictory coverage and chain evidence is rejected without execution', async () => {
+  const manifest = await fixture();
+  const duplicate = structuredClone(manifest.entries[0]); duplicate.id = 'duplicate'; manifest.entries.push(duplicate);
+  const handle = await runChainCampaign(manifest);
+  const changes = [
+    e => { delete e.rows[0].result; },
+    e => { e.rows[1].duplicateOf = 'missing'; },
+    e => { delete e.rows[1].duplicateOf; },
+    e => { e.rows[1].result = e.rows[0].result; },
+    e => { e.rows[0].status = 'operator-failed'; e.counts.succeeded--; e.counts['operator-failed']++; },
+    e => { e.counts.extra = 0; },
+    e => { e.rows[0].result.outputs[0].id = 'project'; },
+    e => { e.rows[0].result.results.reverse(); },
+    e => { e.rows[0].result.results[0].receipt.inputSHA256 = '0'.repeat(64); },
+    e => { e.rows[0].result.inputsSHA256 = '0'.repeat(64); },
+    e => {
+      const result = e.rows[0].result, node = result.results[1];
+      node.artifact.value.network.nodeLabels[0] = 'wrong';
+      node.artifact.sha256 = createHash('sha256').update(canonical(node.artifact.value)).digest('hex');
+      node.receipt.outputSHA256 = node.artifact.sha256; result.outputs[0] = structuredClone(node);
+    }
+  ];
+  for (const change of changes) {
+    const evidence = JSON.parse(JSON.stringify(handle.evidence)); change(evidence);
+    const { evidenceSHA256, ...body } = evidence;
+    evidence.evidenceSHA256 = createHash('sha256').update(canonical(body)).digest('hex');
+    await assert.rejects(() => verifyCampaignEvidence(evidence));
+  }
 });
 test('pre-cancellation and inert project reopening reject tampering', async () => {
   const manifest = await fixture(); const controller = new AbortController(); controller.abort();

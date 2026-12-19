@@ -1,12 +1,13 @@
-✔ reviewed method bundle matches actual LF-normalized runtime sources (2.7184ms)
-✔ analytical triangle, duplicate coverage, invalid source and operator failure (18.1861ms)
-✔ cancellation retains denominator, restart only missing entries and rejects changed context (124.2461ms)
-✔ pre-cancellation and inert project reopening reject tampering (13.278ms)
-ℹ tests 4
+✔ reviewed method bundle matches actual LF-normalized runtime sources (3.7338ms)
+✔ analytical triangle, duplicate coverage, invalid source and operator failure (22.3013ms)
+✔ cancellation retains denominator, restart only missing entries and rejects changed context (7.2572ms)
+✔ resealed contradictory coverage and chain evidence is rejected without execution (16.1339ms)
+✔ pre-cancellation and inert project reopening reject tampering (12.9989ms)
+ℹ tests 5
 ℹ suites 0
-ℹ pass 4
+ℹ pass 5
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 265.1364
+ℹ duration_ms 176.3637

@@ -3,6 +3,7 @@ import { inspectJson } from '../../contracts/src/json.ts';
 import { sha256Text } from './sha256.ts';
 import { executeChain, planChain, type ChainDefinition, type GeometryCapture } from './chain-a.ts';
 import { freezeChain } from './chain-executor.ts';
+import { validateSolverResult } from '../../../dataviewer/solvers/adapter-contract.mjs';
 
 const hash = (value: unknown) => sha256Text(canonical(value));
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -41,6 +42,17 @@ export interface CampaignEvidence {
 // Only locally issued handles can resume. Serialized evidence remains inert even when its hashes match.
 const issued = new WeakMap<object, CampaignEvidence>();
 const statuses: Status[] = ['succeeded','validation-failed','operator-failed','cancelled','skipped','duplicate'];
+type Progress = (row: Readonly<Pick<CampaignRow, 'id' | 'status'>>) => void;
+async function preflight(entry: CampaignEntry) {
+  requireValue(entry.geometry?.source?.representation?.startsWith('synthetic:') &&
+    entry.definition?.nodes?.length <= 4 && entry.definition.outputs.length === 1 &&
+    entry.definition.nodes.find(node => node.id === entry.definition.outputs[0])?.operator === 'pair-distance-histogram@1', 'Synthetic histogram required');
+  return planChain(entry.definition, { geometry: entry.geometry });
+}
+async function duplicateKey(entry: CampaignEntry, definitionSHA256: string) {
+  return hash({ coordinatesAngstrom: entry.geometry.coordinatesAngstrom, siteLabels: entry.geometry.siteLabels,
+    dimensionality: entry.geometry.source.dimensionality, definitionSHA256 });
+}
 async function seal(manifest: CampaignManifest, rows: CampaignRow[]) {
   const counts = Object.fromEntries(statuses.map(status => [status, rows.filter(row => row.status === status).length])) as Record<Status, number>;
   const body = { schemaVersion: 1 as const, scope: 'synthetic-finite-point-distances' as const, manifest,
@@ -71,7 +83,7 @@ async function waitInterval(ms: number, signal?: AbortSignal) {
     const timer = setTimeout(finish, ms); signal?.addEventListener('abort', finish, { once: true });
   });
 }
-async function perform(raw: CampaignManifest, signal?: AbortSignal, prior?: CampaignEvidence) {
+async function perform(raw: CampaignManifest, signal?: AbortSignal, prior?: CampaignEvidence, progress?: Progress) {
   const manifest = capture(raw); validateManifest(manifest);
   if (prior) {
     requireValue(await hash(manifest) === prior.manifestSHA256 && canonical(manifest) === canonical(prior.manifest), 'Restart context mismatch');
@@ -82,17 +94,13 @@ async function perform(raw: CampaignManifest, signal?: AbortSignal, prior?: Camp
   for (const [index, entry] of manifest.entries.entries()) {
     const inputSHA256 = await hash(entry.geometry), definitionSHA256 = await hash(entry.definition);
     // Source identity remains pinned in each row; deduplication compares physical content and full definition.
-    const key = await hash({ coordinatesAngstrom: entry.geometry?.coordinatesAngstrom ?? null,
-      siteLabels: entry.geometry?.siteLabels ?? null, dimensionality: entry.geometry?.source?.dimensionality ?? null, definitionSHA256 });
     const base = { id: entry.id, inputSHA256, definitionSHA256 };
     const old = prior?.rows[index];
     try {
-      requireValue(entry.geometry?.source?.representation?.startsWith('synthetic:') &&
-        entry.definition?.nodes?.length <= 4 && entry.definition.outputs.length === 1 &&
-        entry.definition.nodes.find(node => node.id === entry.definition.outputs[0])?.operator === 'pair-distance-histogram@1', 'Synthetic histogram required');
-      await planChain(entry.definition, { geometry: entry.geometry });
+      await preflight(entry);
     }
     catch { rows.push(old ?? { ...base, status: 'validation-failed', code: 'VALIDATION_FAILED' }); continue; }
+    const key = await duplicateKey(entry, definitionSHA256);
     const first = seen.get(key); if (!first) seen.set(key, entry.id);
     if (old && !['cancelled','skipped'].includes(old.status)) { rows.push(old); continue; }
     if (first) { rows.push({ ...base, status: 'duplicate', duplicateOf: first }); continue; }
@@ -106,15 +114,74 @@ async function perform(raw: CampaignManifest, signal?: AbortSignal, prior?: Camp
       const status: Status = state === 'succeeded' ? 'succeeded' : state === 'cancelled' ? 'cancelled' : 'operator-failed';
       rows.push({ ...base, status, result });
     } catch { rows.push({ ...base, status: signal?.aborted ? 'cancelled' : 'operator-failed', code: 'CHAIN_FAILED' }); }
+    // Progress is advisory. A failed observer cannot discard completed evidence.
+    try { progress?.(Object.freeze({ id: entry.id, status: rows[rows.length - 1].status })); } catch { /* observer only */ }
   }
   return issue(await seal(manifest, rows));
 }
 /** Run only the fixed native Chain A implementation. The bundle pin identifies the host's reviewed method build. */
-export function runChainCampaign(manifest: CampaignManifest, signal?: AbortSignal) { return perform(manifest, signal); }
+export function runChainCampaign(manifest: CampaignManifest, signal?: AbortSignal, progress?: Progress) { return perform(manifest, signal, undefined, progress); }
 /** Resume only locally issued evidence, with identical manifest and method identity. */
 export function resumeChainCampaign(handle: object, manifest: CampaignManifest, signal?: AbortSignal) {
   const prior = issued.get(handle); requireValue(prior, 'Imported evidence cannot authorize execution');
   return perform(manifest, signal, prior);
+}
+async function verifyChainResult(result: ChainResult, entry: CampaignEntry, plan: Awaited<ReturnType<typeof planChain>>) {
+  fields(result, ['schemaVersion','executionKind','definition','inputs','definitionSHA256','inputsSHA256','results','outputs']);
+  requireValue(result.schemaVersion === 1 && result.executionKind === 'native' &&
+    result.definitionSHA256 === plan.definitionSHA256 && result.inputsSHA256 === plan.inputsSHA256 &&
+    canonical(result.definition) === canonical(entry.definition) && canonical(result.inputs) === canonical(plan.inputs) &&
+    Array.isArray(result.results) && result.results.length === plan.order.length && Array.isArray(result.outputs) && result.outputs.length === 1,
+  'Chain binding mismatch');
+  const prior = new Map<string, ChainResult['results'][number]>();
+  for (const [index, node] of result.results.entries()) {
+    requireValue(node.id === plan.order[index], 'Chain result order mismatch');
+    const definition = entry.definition.nodes.find(item => item.id === node.id)!;
+    const parent = 'node' in definition.binding ? prior.get(definition.binding.node) : undefined;
+    if (node.status === 'succeeded') {
+      fields(node, ['id','status','artifact','receipt']); fields(node.artifact, ['sha256','value']);
+      requireValue((!parent || parent.status === 'succeeded') && pin(node.artifact!.sha256) &&
+        await hash(node.artifact!.value) === node.artifact!.sha256, 'Artifact digest or dependency mismatch');
+      const receipt = node.receipt as Record<string, any>;
+      if (definition.operator === 'project-finite-points@1') {
+        fields(receipt, ['method','source','inputSHA256','outputSHA256','siteIndices','informationLoss']);
+        const indices = definition.parameters.indices as number[];
+        const expected = { name: definition.parameters.name, coordinatesAngstrom: indices.map(i => entry.geometry.coordinatesAngstrom[i]),
+          siteLabels: indices.map(i => entry.geometry.siteLabels[i]), binEdgesAngstrom: definition.parameters.binEdgesAngstrom };
+        requireValue(receipt.method === 'explicit-index-projection@1' && canonical(receipt.source) === canonical(entry.geometry.source) &&
+          receipt.inputSHA256 === await hash(entry.geometry) && receipt.outputSHA256 === node.artifact!.sha256 &&
+          canonical(receipt.siteIndices) === canonical(indices) && receipt.informationLoss === 'unselected sites omitted' &&
+          canonical(node.artifact!.value) === canonical(expected), 'Projection binding mismatch');
+      } else {
+        fields(receipt, ['method','inputSHA256','outputSHA256']);
+        requireValue(parent?.artifact && receipt.method === 'first-party-pair-distance-histogram@1' &&
+          receipt.inputSHA256 === parent.artifact.sha256 && receipt.outputSHA256 === node.artifact!.sha256,
+        'Histogram binding mismatch');
+        const value = node.artifact!.value as Record<string, any>;
+        const input = parent.artifact.value as { siteLabels: string[]; binEdgesAngstrom: number[] };
+        fields(value, ['summary','metrics','network','pairMeasurement','provenance']);
+        validateSolverResult(value);
+        const count = input.siteLabels.length, bins = input.binEdgesAngstrom.length - 1;
+        requireValue(canonical(value.network.nodeLabels) === canonical(input.siteLabels) && value.metrics.length === 10 + bins &&
+          value.metrics[0].label === 'Point count' && value.metrics[0].value === count &&
+          value.metrics[1].label === 'Total unordered pair count' && value.metrics[1].value === count * (count - 1) / 2 &&
+          value.pairMeasurement.firstLabel === input.siteLabels[value.pairMeasurement.firstIndex] &&
+          value.pairMeasurement.secondLabel === input.siteLabels[value.pairMeasurement.secondIndex], 'Histogram input binding mismatch');
+      }
+    } else {
+      fields(node, ['id','status','code']);
+      requireValue(['failed','cancelled','timed-out','skipped'].includes(node.status) && typeof node.code === 'string' &&
+        /^[A-Z][A-Z0-9_]{0,63}$/.test(node.code), 'Invalid chain state');
+      if (node.status === 'failed') requireValue(!parent || parent.status === 'succeeded', 'Invalid failed dependency');
+      if (node.status === 'skipped') requireValue(node.code === 'DEPENDENCY_FAILED' && parent && parent.status !== 'succeeded', 'Invalid skipped dependency');
+      if (node.status === 'cancelled') requireValue(node.code === 'CANCELLED', 'Invalid cancellation');
+      if (node.status === 'timed-out') requireValue(node.code === 'TIMED_OUT', 'Invalid timeout');
+    }
+    prior.set(node.id, node);
+  }
+  const output = result.outputs[0];
+  requireValue(output.id === entry.definition.outputs[0] && canonical(output) === canonical(prior.get(output.id)), 'Output binding mismatch');
+  return output.status;
 }
 /** Inspect serialized evidence without scheduling any work or granting restart authority. */
 export async function verifyCampaignEvidence(raw: unknown): Promise<CampaignEvidence> {
@@ -126,16 +193,34 @@ export async function verifyCampaignEvidence(raw: unknown): Promise<CampaignEvid
     evidence.rows.length === evidence.manifest.entries.length, 'Evidence manifest mismatch');
   const { evidenceSHA256, ...body } = evidence;
   requireValue(await hash(body) === evidenceSHA256, 'Evidence digest mismatch');
+  fields(evidence.counts, statuses);
+  const seen = new Map<string, string>();
   for (const [index, row] of evidence.rows.entries()) {
     const entry = evidence.manifest.entries[index];
     requireValue(row.id === entry.id && statuses.includes(row.status) && row.inputSHA256 === await hash(entry.geometry) &&
       row.definitionSHA256 === await hash(entry.definition), 'Evidence row binding mismatch');
-    if (row.result) {
-      requireValue(row.result.definitionSHA256 === row.definitionSHA256 && canonical(row.result.definition) === canonical(entry.definition) &&
-        canonical(row.result.inputs) === canonical({ geometry: entry.geometry }) && await hash(row.result.inputs) === row.result.inputsSHA256,
-      'Chain binding mismatch');
-      for (const node of row.result.results) if (node.artifact) requireValue(await hash(node.artifact.value) === node.artifact.sha256, 'Artifact digest mismatch');
-      for (const output of row.result.outputs) requireValue(canonical(output) === canonical(row.result.results.find(node => node.id === output.id)), 'Output binding mismatch');
+    let plan: Awaited<ReturnType<typeof planChain>> | undefined;
+    try { plan = await preflight(entry); } catch { /* invalid source or definition */ }
+    const base = ['id','status','inputSHA256','definitionSHA256'];
+    if (!plan) {
+      fields(row, [...base,'code']);
+      requireValue(row.status === 'validation-failed' && row.code === 'VALIDATION_FAILED', 'Invalid validation state');
+      continue;
+    }
+    const key = await duplicateKey(entry, row.definitionSHA256);
+    const first = seen.get(key); if (!first) seen.set(key, entry.id);
+    if (first) {
+      fields(row, [...base,'duplicateOf']);
+      requireValue(row.status === 'duplicate' && row.duplicateOf === first, 'Invalid duplicate binding');
+    } else if (row.status === 'skipped') {
+      fields(row, [...base,'code']); requireValue(row.code === 'CANCELLED_BEFORE_START', 'Invalid skipped state');
+    } else if ((row.status === 'operator-failed' || row.status === 'cancelled') && Object.hasOwn(row, 'code')) {
+      fields(row, [...base,'code']); requireValue(row.code === 'CHAIN_FAILED', 'Invalid chain failure');
+    } else {
+      fields(row, [...base,'result']); requireValue(row.result, 'Missing chain result');
+      const outputStatus = await verifyChainResult(row.result, entry, plan);
+      const expected = outputStatus === 'succeeded' ? 'succeeded' : outputStatus === 'cancelled' ? 'cancelled' : 'operator-failed';
+      requireValue(row.status === expected, 'Campaign result status mismatch');
     }
   }
   for (const status of statuses) requireValue(evidence.counts[status] === evidence.rows.filter(row => row.status === status).length, 'Coverage mismatch');
