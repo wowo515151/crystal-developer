@@ -28,6 +28,7 @@ commits. No preview publication is pending.
 
 Reuse existing local first-party services and evidence at their actual scope.
 Review the execution graph and preserve native refusals and source rights.
-No executable or source acquisition, dependency installation, or unapproved
-foreign execution is authorized by this plan. Scientific predictions remain
+No downloading executable code or source for compilation or execution,
+dependency installation, or unapproved foreign execution is authorized by
+this plan. Scientific predictions remain
 unqualified until their own reference checks pass.
