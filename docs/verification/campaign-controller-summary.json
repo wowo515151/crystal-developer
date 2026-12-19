@@ -1,0 +1,130 @@
+{
+  "partial": {
+    "denominator": 5,
+    "manifestSHA256": "8e91813002c1a8346ad27df54e0bcc71485bd886d4d4ecca32ff59c8475a6103",
+    "method": "synthetic-finite-point-chain-a@1",
+    "methodBundleSHA256": "3581c2dd1777f6fbea47658a2f434aabe316a041f957df0021a8910a79b73d8c",
+    "counts": {
+      "succeeded": 1,
+      "validation-failed": 1,
+      "operator-failed": 0,
+      "cancelled": 0,
+      "skipped": 2,
+      "duplicate": 1
+    },
+    "rows": [
+      {
+        "id": "triangle",
+        "status": "succeeded",
+        "duplicateOf": null,
+        "inputSHA256": "4697fe5e5313505ec360163a4a94c450c14256fccedb74525756e79003dcb2ca",
+        "definitionSHA256": "e8101c0d788025b3c317e07608346d5bcec3945baa966a89de759d3acb584135",
+        "artifacts": [
+          "aac2a5cb0ee6472d3d6e605890d2d76d193260f839f0a458b3fb2b031818ac0a",
+          "0ec3212e0a712c04314dfa937f7a98dea38f38ff78a6756b845e1cb7468d700d"
+        ]
+      },
+      {
+        "id": "repeat",
+        "status": "duplicate",
+        "duplicateOf": "triangle",
+        "inputSHA256": "4697fe5e5313505ec360163a4a94c450c14256fccedb74525756e79003dcb2ca",
+        "definitionSHA256": "e8101c0d788025b3c317e07608346d5bcec3945baa966a89de759d3acb584135",
+        "artifacts": []
+      },
+      {
+        "id": "equal",
+        "status": "skipped",
+        "duplicateOf": null,
+        "inputSHA256": "28395a0a8485774465189e8f73c8cab265c10d3952574d0138c4a35eade837df",
+        "definitionSHA256": "e8101c0d788025b3c317e07608346d5bcec3945baa966a89de759d3acb584135",
+        "artifacts": []
+      },
+      {
+        "id": "invalid",
+        "status": "validation-failed",
+        "duplicateOf": null,
+        "inputSHA256": "1463d28bf12b404608899daa22a2a877291d25010d4b86241bd8b83de641e9d2",
+        "definitionSHA256": "e8101c0d788025b3c317e07608346d5bcec3945baa966a89de759d3acb584135",
+        "artifacts": []
+      },
+      {
+        "id": "outside",
+        "status": "skipped",
+        "duplicateOf": null,
+        "inputSHA256": "40ec7401471b9d64f4bf71ecf9e82c838fa8707a80a04447cab60bdfdce34ffd",
+        "definitionSHA256": "e8101c0d788025b3c317e07608346d5bcec3945baa966a89de759d3acb584135",
+        "artifacts": []
+      }
+    ]
+  },
+  "final": {
+    "denominator": 5,
+    "manifestSHA256": "8e91813002c1a8346ad27df54e0bcc71485bd886d4d4ecca32ff59c8475a6103",
+    "method": "synthetic-finite-point-chain-a@1",
+    "methodBundleSHA256": "3581c2dd1777f6fbea47658a2f434aabe316a041f957df0021a8910a79b73d8c",
+    "counts": {
+      "succeeded": 2,
+      "validation-failed": 1,
+      "operator-failed": 1,
+      "cancelled": 0,
+      "skipped": 0,
+      "duplicate": 1
+    },
+    "rows": [
+      {
+        "id": "triangle",
+        "status": "succeeded",
+        "duplicateOf": null,
+        "inputSHA256": "4697fe5e5313505ec360163a4a94c450c14256fccedb74525756e79003dcb2ca",
+        "definitionSHA256": "e8101c0d788025b3c317e07608346d5bcec3945baa966a89de759d3acb584135",
+        "artifacts": [
+          "aac2a5cb0ee6472d3d6e605890d2d76d193260f839f0a458b3fb2b031818ac0a",
+          "0ec3212e0a712c04314dfa937f7a98dea38f38ff78a6756b845e1cb7468d700d"
+        ]
+      },
+      {
+        "id": "repeat",
+        "status": "duplicate",
+        "duplicateOf": "triangle",
+        "inputSHA256": "4697fe5e5313505ec360163a4a94c450c14256fccedb74525756e79003dcb2ca",
+        "definitionSHA256": "e8101c0d788025b3c317e07608346d5bcec3945baa966a89de759d3acb584135",
+        "artifacts": []
+      },
+      {
+        "id": "equal",
+        "status": "succeeded",
+        "duplicateOf": null,
+        "inputSHA256": "28395a0a8485774465189e8f73c8cab265c10d3952574d0138c4a35eade837df",
+        "definitionSHA256": "e8101c0d788025b3c317e07608346d5bcec3945baa966a89de759d3acb584135",
+        "artifacts": [
+          "d79254c6d8e8ff181f6a9bd57ccbe257e57596048605ce4ccba90da52667fab3",
+          "00aa3a8352c0ec611f9b73234fadeb81ee057d20b5f0aba12169f711f93d256c"
+        ]
+      },
+      {
+        "id": "invalid",
+        "status": "validation-failed",
+        "duplicateOf": null,
+        "inputSHA256": "1463d28bf12b404608899daa22a2a877291d25010d4b86241bd8b83de641e9d2",
+        "definitionSHA256": "e8101c0d788025b3c317e07608346d5bcec3945baa966a89de759d3acb584135",
+        "artifacts": []
+      },
+      {
+        "id": "outside",
+        "status": "operator-failed",
+        "duplicateOf": null,
+        "inputSHA256": "40ec7401471b9d64f4bf71ecf9e82c838fa8707a80a04447cab60bdfdce34ffd",
+        "definitionSHA256": "e8101c0d788025b3c317e07608346d5bcec3945baa966a89de759d3acb584135",
+        "artifacts": [
+          null,
+          null
+        ]
+      }
+    ]
+  },
+  "imported": {
+    "untrusted": true,
+    "canResume": false
+  }
+}

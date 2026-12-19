@@ -1,0 +1,18 @@
+✔ progress cancellation retains coverage and resumes only missing local entries (798.5335ms)
+✔ superseded manifest and reopen cannot publish stale evidence (1.5388ms)
+(node:6104) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ loopback routes serve stripped browser modules and reject other requests (59.5305ms)
+✔ reviewed method bundle matches actual LF-normalized runtime sources (2.8967ms)
+✔ analytical triangle, duplicate coverage, invalid source and operator failure (22.7159ms)
+✔ cancellation retains denominator, restart only missing entries and rejects changed context (6.8986ms)
+✔ resealed contradictory coverage and chain evidence is rejected without execution (16.0486ms)
+✔ pre-cancellation and inert project reopening reject tampering (12.7722ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 990.0674

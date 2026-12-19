@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Synthetic finite-point campaign</title>
+  <link rel="stylesheet" href="/apps/web/chain-campaign/style.css">
+  <script type="module" src="/apps/web/chain-campaign/entry.mjs"></script>
+</head>
+<body><main>
+  <h1>Synthetic finite-point campaign</h1>
+  <p>Declared mathematical points and raw pair distances. Results are cooperative local calculations. No material identification or scientific qualification is implied.</p>
+  <fieldset><legend>Campaign</legend>
+    <p>The declared cohort includes a duplicate, an invalid source pin and an operator-range failure.</p>
+    <button id="run">Run declared campaign</button>
+    <button id="cancel" disabled>Cancel remaining work</button>
+    <button id="resume" disabled>Resume missing entries</button>
+  </fieldset>
+  <p id="status" role="status" aria-live="polite">Ready.</p>
+  <h2>Coverage</h2>
+  <p id="coverage">No campaign retained.</p>
+  <pre id="identity"></pre>
+  <ol id="rows"></ol>
+  <h2>Portable project text</h2>
+  <p>Copy the project JSON to retain it. Pasted projects are inspected as untrusted evidence and cannot resume execution.</p>
+  <label for="project">Project JSON</label>
+  <textarea id="project" rows="9" maxlength="8388608" spellcheck="false"></textarea>
+  <button id="export" disabled>Export to text</button>
+  <button id="reopen">Inspect pasted project</button>
+</main></body></html>

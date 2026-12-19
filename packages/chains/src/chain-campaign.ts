@@ -122,9 +122,9 @@ async function perform(raw: CampaignManifest, signal?: AbortSignal, prior?: Camp
 /** Run only the fixed native Chain A implementation. The bundle pin identifies the host's reviewed method build. */
 export function runChainCampaign(manifest: CampaignManifest, signal?: AbortSignal, progress?: Progress) { return perform(manifest, signal, undefined, progress); }
 /** Resume only locally issued evidence, with identical manifest and method identity. */
-export function resumeChainCampaign(handle: object, manifest: CampaignManifest, signal?: AbortSignal) {
+export function resumeChainCampaign(handle: object, manifest: CampaignManifest, signal?: AbortSignal, progress?: Progress) {
   const prior = issued.get(handle); requireValue(prior, 'Imported evidence cannot authorize execution');
-  return perform(manifest, signal, prior);
+  return perform(manifest, signal, prior, progress);
 }
 async function verifyChainResult(result: ChainResult, entry: CampaignEntry, plan: Awaited<ReturnType<typeof planChain>>) {
   fields(result, ['schemaVersion','executionKind','definition','inputs','definitionSHA256','inputsSHA256','results','outputs']);
