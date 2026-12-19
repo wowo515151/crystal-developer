@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "mapDirection": "source-zero-based-to-molecule-zero-based",
+  "coordinateTolerance": 0.0001,
+  "cases": [
+    {
+      "id": "water",
+      "atoms": [
+        { "element": "H", "xyz": [0.9600, 0.0000, 0.1000] },
+        { "element": "O", "xyz": [0.0000, 0.0000, 0.0000] },
+        { "element": "H", "xyz": [-0.2400, 0.9300, -0.1000] }
+      ],
+      "bonds": [[1, 0], [1, 2]]
+    },
+    {
+      "id": "methanol",
+      "atoms": [
+        { "element": "H", "xyz": [-0.3600, 1.0200, 0.0000] },
+        { "element": "O", "xyz": [1.4200, 0.0000, 0.0000] },
+        { "element": "H", "xyz": [-0.3600, -0.5100, 0.8800] },
+        { "element": "C", "xyz": [0.0000, 0.0000, 0.0000] },
+        { "element": "H", "xyz": [-0.3600, -0.5100, -0.8800] },
+        { "element": "H", "xyz": [1.7600, 0.9200, 0.0000] }
+      ],
+      "bonds": [[3, 0], [3, 2], [3, 4], [3, 1], [1, 5]]
+    }
+  ]
+}
