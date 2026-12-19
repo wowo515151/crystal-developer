@@ -21,6 +21,7 @@ on:
           - F
           - FUI
           - ASEL
+          - DSDK
         default: E
 permissions: {}
 concurrency:
@@ -50,7 +51,7 @@ jobs:
           set -euo pipefail
           [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
           [[ "$PROBE_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
-          [[ "$COHORT" == E || "$COHORT" == D || "$COHORT" == HUB || "$COHORT" == F || "$COHORT" == FUI || "$COHORT" == ASEL ]]
+          [[ "$COHORT" == E || "$COHORT" == D || "$COHORT" == HUB || "$COHORT" == F || "$COHORT" == FUI || "$COHORT" == ASEL || "$COHORT" == DSDK ]]
           export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
           export GIT_CONFIG_COUNT=1
           export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
@@ -65,8 +66,12 @@ jobs:
           git symbolic-ref HEAD refs/heads/qualification
           git update-ref refs/heads/qualification FETCH_HEAD
           git sparse-checkout init --no-cone
-          if [[ "$COHORT" == HUB || "$COHORT" == F || "$COHORT" == FUI || "$COHORT" == ASEL ]]; then
-            if [[ "$COHORT" == HUB ]]; then
+          if [[ "$COHORT" == HUB || "$COHORT" == F || "$COHORT" == FUI || "$COHORT" == ASEL || "$COHORT" == DSDK ]]; then
+            if [[ "$COHORT" == DSDK ]]; then
+              profile='solver-pipeline/hosted-chain-d-sdk/profile.json'
+              source_count=269
+              asset_count=0
+            elif [[ "$COHORT" == HUB ]]; then
               profile='solver-pipeline/hosted-research-hub/profile.json'
               source_count=27
               asset_count=32
@@ -91,7 +96,7 @@ jobs:
             while IFS= read -r file; do
               case "$file" in
                 literature-pipeline/adopted-pin.json|literature-pipeline/facts.json|literature-pipeline/sources.json|reference-pipeline/adopted-pins.json|reference-pipeline/facts.json|reference-pipeline/planning-assumptions.json) ;;
-                *) [[ "$file" =~ ^(apps/web|packages|dataviewer|scripts|tests|recipe-pipeline)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
+                *) [[ "$file" =~ ^(apps/web|apps/headless/src|packages|dataviewer|scripts|tests|recipe-pipeline)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
               esac
               paths+=("/$file")
             done < <(jq -r '.files[].path, .assets[].path' "$profile")

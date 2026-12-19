@@ -8,6 +8,8 @@ import { spawnSync } from 'node:child_process';
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const cohort = process.env.COHORT ?? 'E';
 const profiles = {
+  DSDK: { path: 'solver-pipeline/hosted-chain-d-sdk/profile.json', scope: 'first-party-chain-d-native-sdk-agent',
+    test: 'tests/native-chain-d-sdk-agent.test.mjs', files: 269, expectedTests: 1 },
   E: { path: 'solver-pipeline/hosted-chain-e/profile.json', scope: 'first-party-chain-e-native-geometry', test: 'tests/chain-e-native.test.mjs', files: 13 },
   D: { path: 'solver-pipeline/hosted-chain-d/profile.json', scope: 'first-party-chain-d-native-gnm', test: 'tests/chain-d-native.test.mjs', files: 12 },
   HUB: { path: 'solver-pipeline/hosted-research-hub/profile.json', scope: 'first-party-research-hub-native-staging', test: 'tests/research-hub.test.mjs', files: 27, assets: 32 },
@@ -48,7 +50,7 @@ const result = spawnSync(process.execPath, ['--experimental-strip-types', '--tes
   ...(selected.tests ?? [profile.test])], {
   encoding: 'utf8', timeout: 60000, maxBuffer: 1024 * 1024,
   // Do not inherit optional artifact destinations or runtime injection options.
-  env: { PATH: process.env.PATH ?? '' }
+  env: { PATH: process.env.PATH ?? '', ...(cohort === 'DSDK' ? { CRYSTAL_NATIVE_CHAIN_D_SDK_EVIDENCE: '1' } : {}) }
 });
 const stdout = result.stdout ?? '';
 const count = key => {
@@ -56,6 +58,32 @@ const count = key => {
   return match ? Number(match[1]) : null;
 };
 const counts = Object.fromEntries(['tests', 'pass', 'fail', 'cancelled', 'skipped', 'todo'].map(key => [key, count(key)]));
+let sdkEvidence, sdkEvidenceValid = cohort !== 'DSDK';
+if (cohort === 'DSDK' && result.status === 0) {
+  try {
+    const line = stdout.split('\n').find(value => value.includes('NATIVE_CHAIN_D_SDK_EVIDENCE '));
+    const evidence = JSON.parse(line.slice(line.indexOf('NATIVE_CHAIN_D_SDK_EVIDENCE ') + 'NATIVE_CHAIN_D_SDK_EVIDENCE '.length));
+    const pins = new Map(profile.files.map(file => [file.path, file.sha256]));
+    const entries = Object.entries(evidence.graph);
+    if (entries.length < 68 || entries.some(([file, hash]) => pins.get(file) !== hash) ||
+        !['packages/chains/src/chain-d.ts','packages/chains/src/chain-d-service.ts',
+          'dataviewer/solvers/adapters/first-party-gnm-core.mjs'].every(file => Object.hasOwn(evidence.graph, file)) ||
+        evidence.generatedValidatorSHA256 !== profile.generated.validatorSHA256 ||
+        evidence.generatedSDKDeclarationSHA256 !== profile.generated.sdkDeclarationSHA256 ||
+        !Array.isArray(evidence.results) || evidence.results.length !== 2) throw Error('Evidence mismatch');
+    const cases = evidence.results.map(row => {
+      if (row.fixture !== 'line' || !Array.isArray(row.siteIds) || row.siteIds.length < 2 || row.siteIds.length > 3 ||
+          ![row.definitionSHA256, row.inputsSHA256, row.projectSHA256, ...row.artifacts].every(hash => /^[0-9a-f]{64}$/.test(hash)))
+        throw Error('Invalid case summary');
+      return { fixture: row.fixture, siteIds: row.siteIds, definitionSHA256: row.definitionSHA256,
+        inputsSHA256: row.inputsSHA256, artifacts: row.artifacts, projectSHA256: row.projectSHA256 };
+    });
+    sdkEvidence = { loadedModules: entries.length,
+      loadedGraphSHA256: sha256(JSON.stringify(entries.sort(([a],[b]) => a.localeCompare(b, 'en')))),
+      validatorSHA256: evidence.generatedValidatorSHA256, sdkDeclarationSHA256: evidence.generatedSDKDeclarationSHA256, cases };
+    sdkEvidenceValid = true;
+  } catch { sdkEvidenceValid = false; }
+}
 const report = {
   scope: profile.scope, probeId, sourceCommit: expected, sourceBase: profile.sourceBase,
   runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
@@ -63,7 +91,9 @@ const report = {
   sourceFiles: profile.files.length, ...(selected.assets === undefined ? {} : { assetFiles: selected.assets }),
   counts, exitCode: result.status, signal: result.signal,
   timedOutOrSpawnFailed: Boolean(result.error),
-  qualification: cohort === 'E'
+  ...(cohort === 'DSDK' ? { sdkEvidenceValid, ...(sdkEvidence ? { sdkEvidence } : {}),
+    ...(result.status !== 0 ? { failureLines: stdout.split('\n').filter(line => /^(not ok |# (error|code|name):)/.test(line)).slice(0, 12).map(line => line.slice(0, 180)) } : {}) } : {}),
+  qualification: cohort === 'DSDK' ? 'declared synthetic Chain D SDK broker and host/agent parity only; no browser, compiler, isolation or full SDK qualification' : cohort === 'E'
     ? 'synthetic mathematical native geometry only; no physical or browser qualification'
     : cohort === 'D' ? 'synthetic unweighted GNM relative modes only; no physical dynamics or browser qualification'
     : cohort === 'HUB' ? 'synthetic loopback hub staging and fixed-route module delivery only; no browser or provider qualification'
@@ -73,5 +103,5 @@ const report = {
 };
 console.log('HOSTED_CHAIN_' + cohort + '_RESULT=' + JSON.stringify(report));
 const expectedTests = selected.expectedTests ?? 4;
-if (result.error || result.status !== 0 || counts.tests !== expectedTests || counts.pass !== expectedTests ||
+if (result.error || result.status !== 0 || !sdkEvidenceValid || counts.tests !== expectedTests || counts.pass !== expectedTests ||
     counts.fail !== 0 || counts.cancelled !== 0 || counts.skipped !== 0 || counts.todo !== 0) process.exitCode = 1;
