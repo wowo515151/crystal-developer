@@ -5,7 +5,7 @@ import { MemoryProjectBackend, type ProjectBackend, type ProjectState, type Proj
 import { NativeIndexedDbProjectBackend } from '../../../packages/projects/src/native-indexeddb.ts';
 import type { ControlledRunResult } from '../../../packages/runner/src/run-controller.ts';
 import { WorkbenchProjectSession } from './project-session.ts';
-import { createBrowserR1Environment, type BrowserR1Environment } from './r1-bootstrap.ts';
+import type { BrowserR1Environment } from './r1-bootstrap.ts';
 import { createProjectRunManifest, type WorkbenchBuildIdentity } from './project-manifest.ts';
 import { createR1NativeRun, type R1NativeOptions, type R1NativeRun } from './r1-native.ts';
 import { createOwnedProjectStore } from '../../../packages/projects/src/owned-project-contracts.ts';
@@ -494,6 +494,7 @@ export class R1Workbench {
   async close(): Promise<void> { try { await this.#backend.close?.(); } finally { this.environment.close(); } }
 }
 export async function createR1Workbench(options: R1WorkbenchOptions, signal: AbortSignal): Promise<R1Workbench> {
+  const { createBrowserR1Environment } = await import('./r1-bootstrap.ts');
   const environment = await createBrowserR1Environment(options.baseURL, signal, { allowLoopbackTestOrigin: options.allowLoopbackTestOrigin }); let backend: ProjectBackend | undefined;
   const warnings = [...environment.warnings], selected = options.project ?? { action: 'create' as const, id: 'project:' + crypto.randomUUID(), title: 'R1 local study' };
   try {

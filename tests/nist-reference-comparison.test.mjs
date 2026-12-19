@@ -38,15 +38,16 @@ const hook = registerHooks({
   }
 });
 
-test('generated guest SDK, broker and host agent read the same reopened bound comparison', async () => {
+test('actual workbench native SDK and host read reopened project with binding and cancellation guards', async t => {
+  const network = t.mock.method(globalThis, 'fetch', () => { throw Error('Network access forbidden in native fixture'); });
   const [{ WorkbenchProjectSession }, { createOwnedProjectStore, ownedProjectSchemaPins, ownedCatalogueContracts },
-    { MemoryProjectBackend }, { sealNistTransportReferenceV2 }, { prepareNistMeasurement, readNistSeebeckComparison },
-    { createR1NativeRun }, { r1Contracts }, { BridgeSession, capabilityToken, guestSdkFactorySource, BridgeFault },
+    { MemoryProjectBackend }, { sealNistTransportReferenceV2 }, { prepareNistMeasurement },
+    { R1Workbench }, { r1Contracts }, { BridgeSession, capabilityToken, guestSdkFactorySource, BridgeFault },
     { WorkbenchAutomation }, { createAutomation }, { ArtifactStore, MemoryArtifactBackend }, { defaultRunBudget },
     { RationalArithmetic }, { FinancialArithmetic }, { EconomicsEngine }] = await Promise.all([
     local('apps/headless/src/project-session.ts'), local('packages/projects/src/owned-project-contracts.ts'),
     local('packages/projects/src/store.ts'), local('packages/thermoelectric/src/nist-seebeck-reference-v2.ts'),
-    local('packages/imports/src/nist-seebeck-comparison.ts'), local('apps/headless/src/r1-native.ts'),
+    local('packages/imports/src/nist-seebeck-comparison.ts'), local('apps/headless/src/r1-workbench.ts'),
     local('apps/headless/src/r1-contracts.ts'), local('packages/runner/src/bridge.ts'),
     local('apps/headless/src/workbench-automation.ts'), local('apps/headless/src/automation.ts'),
     local('packages/artifacts/src/store.ts'), local('packages/runner/src/run-controller.ts'),
@@ -62,22 +63,29 @@ test('generated guest SDK, broker and host agent read the same reopened bound co
   const input = { revision: 1, schemaId: 'urn:crystal:v1:JsonRecord', schemaVersion: '1',
     schemaHash: ownedProjectSchemaPins.JsonRecord, inputs: {}, hash: await hash('{}') };
   const document = { source, input, packs: [], priceOverrides: {}, authoredRecords: [reference, measurement], preferences: {} };
-  const store = () => createOwnedProjectStore(new MemoryProjectBackend(), { hash, timestamp: () => '2026-12-19T00:00:00.000Z' });
-  const original = store(), initial = await WorkbenchProjectSession.open(original, projectId, 'NIST SDK', document);
-  const portable = await initial.export(), destination = store(); await destination.import(portable, projectId);
+  const store = backend => createOwnedProjectStore(backend, { hash, timestamp: () => '2026-12-19T00:00:00.000Z' });
+  const original = store(new MemoryProjectBackend()), initial = await WorkbenchProjectSession.open(original, projectId, 'NIST SDK', document);
+  const backend = new MemoryProjectBackend(), destination = store(backend);
+  const portable = await initial.export(); await destination.import(portable, projectId);
   const project = await WorkbenchProjectSession.open(destination, projectId, 'Unused', document);
   const revision = project.state.project.revision;
-  const read = request => readNistSeebeckComparison(project.document.authoredRecords, project.state.project.id, project.state.project.revision, request, hash);
   const request = { projectId, expectedRevision: revision, measurementBindingSHA256: measurement.bindingSHA256,
     referenceBindingSHA256: reference.bindingSHA256, offset: 0, limit: 20 };
   const contracts = ownedCatalogueContracts, createRational = () => new RationalArithmetic();
+  let gate;
+  const hashText = async value => { if (gate) { const waiting = gate; gate = undefined; waiting.enter(); await waiting.release; } return hash(value); };
   const services = { contracts, createRational, createMoney: () => new FinancialArithmetic(),
-    createEconomics: () => new EconomicsEngine(contracts), hashText: hash, now: () => performance.now(),
+    createEconomics: () => new EconomicsEngine(contracts), hashText, now: () => performance.now(),
     yieldControl: () => new Promise(resolve => setTimeout(resolve, 0)) };
+  const environment = { services, packs: [], input, close() {} };
+  const workbench = new R1Workbench(project, environment, backend, { baseURL: 'unused',
+    identity: { releaseId: 'test:nist', sourceCommit: 'test', sdkVersion: 'test', runtimeVersion: 'test' } }, true, []);
+  const read = request => workbench.compareNistSeebeckReference(request);
   const artifacts = new ArtifactStore({ projectId, backend: new MemoryArtifactBackend(), validators: r1Contracts.validators, authorizeSelection: () => false });
   const runId = 'run:nist-sdk', token = capabilityToken();
-  const native = createR1NativeRun({ runId, source, input, budget: defaultRunBudget, store: artifacts,
-    signal: new AbortController().signal, services, emitLog: () => { throw Error('Unexpected log'); }, compareNistSeebeckReference: read });
+  const controller = new AbortController();
+  const native = workbench.native({ runId, source, input, budget: defaultRunBudget, store: artifacts,
+    signal: controller.signal, emitLog: () => { throw Error('Unexpected log'); } });
   const broker = native.createBroker(token);
   const bridge = new BridgeSession(runId, { contracts: r1Contracts, capabilityToken: token,
     send(message, complete, signal) { if (signal.aborted) throw Error('Cancelled');
@@ -107,17 +115,47 @@ test('generated guest SDK, broker and host agent read the same reopened bound co
     await assert.rejects(readSdk(bad), { code }); await assert.rejects(agent.compareNistSeebeckReference(bad), { code });
   }
   assert.equal(await project.export(), portable); assert.equal(await destination.export(projectId), portable);
+  environment.packs = [{ id: 'pack:wrong', version: '1', manifestSHA256: '0'.repeat(64) }];
+  await assert.rejects(read(request), { code: 'DEPENDENCY_UNAVAILABLE' });
+  await assert.rejects(readSdk(request), { code: 'DEPENDENCY_UNAVAILABLE' });
+  await assert.rejects(agent.compareNistSeebeckReference(request), { code: 'DEPENDENCY_UNAVAILABLE' }); environment.packs = [];
+  environment.input = { ...input, schemaHash: '0'.repeat(64) };
+  await assert.rejects(read(request), { code: 'DEPENDENCY_UNAVAILABLE' });
+  await assert.rejects(readSdk(request), { code: 'DEPENDENCY_UNAVAILABLE' });
+  await assert.rejects(agent.compareNistSeebeckReference(request), { code: 'DEPENDENCY_UNAVAILABLE' }); environment.input = input;
+  await assert.rejects(store(new MemoryProjectBackend()).create('project:bad-source', 'Bad source',
+    { ...document, source: { ...source, hash: '0'.repeat(64) } }), { code: 'DATA_CORRUPT' });
+  await assert.rejects(store(new MemoryProjectBackend()).create('project:bad-input', 'Bad input',
+    { ...document, input: { ...input, hash: '0'.repeat(64) } }), { code: 'DATA_CORRUPT' });
   if (process.env.CRYSTAL_NIST_SDK_EVIDENCE === '1') {
     console.log('NIST_SDK_EVIDENCE ' + JSON.stringify({ loaded: Object.fromEntries([...loaded].sort()),
       validatorSHA256: sha(files['packages/contracts/generated/validators.mjs']),
       manifestSHA256: sha(files['packages/contracts/generated/manifest.json']), portableSHA256: sha(portable),
       resultSHA256: sha(JSON.stringify({ result, tail })), request, maeVPerK: result.maeVPerK, rmseVPerK: result.rmseVPerK }));
   }
+  let enter, release;
+  const entered = new Promise(resolve => { enter = resolve; });
+  const released = new Promise(resolve => { release = resolve; });
+  gate = { enter, release: released };
+  const pending = readSdk(request); await entered;
+  await project.appendAuthoredRecords(revision, [{ kind: 'test:revision-change' }]); release();
+  await assert.rejects(pending, { code: 'REVISION_CONFLICT' });
   const tampered = structuredClone(measurement); tampered.input.rows[0].value.value = 0;
-  await project.appendAuthoredRecords(revision, [tampered]);
+  await project.appendAuthoredRecords(project.state.project.revision, [tampered]);
   const corrupt = { ...request, expectedRevision: project.state.project.revision };
   await assert.rejects(readSdk(corrupt), { code: 'VALIDATION_FAILED' });
   await assert.rejects(agent.compareNistSeebeckReference(corrupt), { code: 'VALIDATION_FAILED' });
+  await project.save({ ...project.document, authoredRecords: project.document.authoredRecords.slice(0, -1) });
+  let enterCancel, releaseCancel;
+  const cancelEntered = new Promise(resolve => { enterCancel = resolve; });
+  const cancelReleased = new Promise(resolve => { releaseCancel = resolve; });
+  gate = { enter: enterCancel, release: cancelReleased };
+  const beforeCancel = await project.export();
+  const cancelling = readSdk({ ...request, expectedRevision: project.state.project.revision });
+  await cancelEntered; controller.abort(); releaseCancel();
+  await assert.rejects(cancelling, { code: 'CANCELLED' });
+  assert.equal(await project.export(), beforeCancel);
+  assert.equal(network.mock.callCount(), 0);
   bridge.close(); await native.finish('succeeded');
 });
 after(() => { hook.deregister(); unlinkSync(validatorPath); rmdirSync(temporary); });
