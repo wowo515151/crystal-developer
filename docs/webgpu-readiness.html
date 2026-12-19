@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>WebGPU readiness</title></head>
+<body>
+<h1>WebGPU readiness</h1>
+<p>Inspect browser device readiness. No compute workload is submitted. A device may use software rendering.</p>
+<button id="inspect">Inspect readiness</button>
+<pre id="result" aria-live="polite">Not inspected.</pre>
+<script>
+const button = document.getElementById('inspect');
+const output = document.getElementById('result');
+button.addEventListener('click', async () => {
+  button.disabled = true;
+  const report = { secureContext: isSecureContext, webgpu: !!navigator.gpu };
+  const show = () => { output.textContent = JSON.stringify(report, null, 2); };
+  show();
+  try {
+    if (!navigator.gpu) return;
+    const adapter = await navigator.gpu.requestAdapter();
+    report.adapter = !!adapter;
+    show();
+    if (!adapter) return;
+    if (adapter.info) {
+      const { vendor, architecture, device, description } = adapter.info;
+      report.info = { vendor, architecture, device, description };
+    }
+    report.features = [...adapter.features].sort();
+    report.limits = {};
+    for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(adapter.limits))) {
+      if (typeof adapter.limits[key] === 'number') report.limits[key] = adapter.limits[key];
+    }
+    show();
+    const device = await adapter.requestDevice();
+    window.addEventListener('pagehide', () => device.destroy(), { once: true });
+    report.device = 'created';
+    show();
+    device.lost.then(info => {
+      report.deviceLoss = { reason: info.reason, message: info.message };
+      show();
+    });
+    device.addEventListener('uncapturederror', event => {
+      report.deviceError = event.error.message;
+      show();
+    });
+  } catch (error) {
+    report.error = String(error);
+    show();
+  }
+});
+</script>
+</body>
+</html>
