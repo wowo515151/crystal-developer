@@ -1,11 +1,19 @@
-// Hosted-only qualification of the declared synthetic Chain E native path.
+// Hosted-only qualification of the declared synthetic Chain E/D native paths.
+// The original E workflow filename is retained for its pinned history.
 // No package installation, solver acquisition, or external runtime is involved.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
-const profile = JSON.parse(readFileSync('solver-pipeline/hosted-chain-e/profile.json', 'utf8'));
+const cohort = process.env.COHORT ?? 'E';
+const profiles = {
+  E: { path: 'solver-pipeline/hosted-chain-e/profile.json', scope: 'first-party-chain-e-native-geometry', test: 'tests/chain-e-native.test.mjs', files: 13 },
+  D: { path: 'solver-pipeline/hosted-chain-d/profile.json', scope: 'first-party-chain-d-native-gnm', test: 'tests/chain-d-native.test.mjs', files: 12 }
+};
+if (!Object.hasOwn(profiles, cohort)) throw new Error('Unknown hosted cohort');
+const selected = profiles[cohort];
+const profile = JSON.parse(readFileSync(selected.path, 'utf8'));
 const expected = process.env.EXPECTED_SHA ?? '';
 const probeId = process.env.PROBE_ID ?? '';
 if (process.env.GITHUB_ACTIONS !== 'true' || process.env.GITHUB_REPOSITORY !== 'wowo515151/crystal-developer' ||
@@ -13,10 +21,10 @@ if (process.env.GITHUB_ACTIONS !== 'true' || process.env.GITHUB_REPOSITORY !== '
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(probeId) ||
     process.env.GITHUB_RUN_ATTEMPT !== '1' || !/^[0-9]+$/.test(process.env.GITHUB_RUN_ID ?? '') ||
     process.versions.node !== profile.node || profile.version !== 1 ||
-    profile.scope !== 'first-party-chain-e-native-geometry' || profile.test !== 'tests/chain-e-native.test.mjs') {
+    profile.scope !== selected.scope || profile.test !== selected.test) {
   throw new Error('Hosted qualification identity mismatch');
 }
-if (!Array.isArray(profile.files) || profile.files.length !== 13) throw new Error('Unexpected source inventory');
+if (!Array.isArray(profile.files) || profile.files.length !== selected.files) throw new Error('Unexpected source inventory');
 const paths = new Set();
 for (const file of profile.files) {
   if (!/^[A-Za-z0-9_./-]+$/.test(file.path) || file.path.startsWith('/') ||
@@ -40,11 +48,13 @@ const counts = Object.fromEntries(['tests', 'pass', 'fail', 'cancelled', 'skippe
 const report = {
   scope: profile.scope, probeId, sourceCommit: expected, sourceBase: profile.sourceBase,
   runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
-  node: process.versions.node, profileSHA256: sha256(readFileSync('solver-pipeline/hosted-chain-e/profile.json')),
+  node: process.versions.node, profileSHA256: sha256(readFileSync(selected.path)),
   sourceFiles: paths.size, counts, exitCode: result.status, signal: result.signal,
   timedOutOrSpawnFailed: Boolean(result.error),
-  qualification: 'synthetic mathematical native geometry only; no physical or browser qualification'
+  qualification: cohort === 'E'
+    ? 'synthetic mathematical native geometry only; no physical or browser qualification'
+    : 'synthetic unweighted GNM relative modes only; no physical dynamics or browser qualification'
 };
-console.log('HOSTED_CHAIN_E_RESULT=' + JSON.stringify(report));
+console.log('HOSTED_CHAIN_' + cohort + '_RESULT=' + JSON.stringify(report));
 if (result.error || result.status !== 0 || counts.tests !== 4 || counts.pass !== 4 ||
     counts.fail !== 0 || counts.cancelled !== 0 || counts.skipped !== 0 || counts.todo !== 0) process.exitCode = 1;

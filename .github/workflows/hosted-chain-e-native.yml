@@ -1,4 +1,4 @@
-name: Hosted native Chain E geometry qualification
+name: Hosted native Chain E/D qualification
 on:
   workflow_dispatch:
     inputs:
@@ -10,6 +10,14 @@ on:
         description: Unique qualification UUID
         required: true
         type: string
+      cohort:
+        description: Fixed synthetic native cohort
+        required: true
+        type: choice
+        options:
+          - E
+          - D
+        default: E
 permissions: {}
 concurrency:
   group: hosted-native-chain-e
@@ -31,12 +39,14 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
+          COHORT: ${{ inputs.cohort }}
           GITHUB_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
           [[ "$PROBE_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
+          [[ "$COHORT" == E || "$COHORT" == D ]]
           export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
           export GIT_CONFIG_COUNT=1
           export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
@@ -51,16 +61,31 @@ jobs:
           git symbolic-ref HEAD refs/heads/qualification
           git update-ref refs/heads/qualification FETCH_HEAD
           git sparse-checkout init --no-cone
-          git sparse-checkout set --no-cone \
-            '/scripts/verify-hosted-chain-e.mjs' '/solver-pipeline/hosted-chain-e/profile.json' \
-            '/tests/chain-e-native.test.mjs' '/dataviewer/crystal/lattice.mjs' \
-            '/dataviewer/crystal/record-geometry.mjs' \
-            '/dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs' \
-            '/dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-core.mjs' \
-            '/packages/chains/src/chain-e.ts' '/packages/chains/src/chain-executor.ts' '/packages/chains/src/sha256.ts' \
-            '/packages/contracts/src/json.ts' '/packages/imports/src/json.ts' \
-            '/packages/projects/src/owned-project-contracts.ts' '/packages/projects/src/store.ts' \
+          paths=(
+            '/scripts/verify-hosted-chain-e.mjs'
+            '/packages/chains/src/chain-executor.ts' '/packages/chains/src/sha256.ts'
+            '/packages/contracts/src/json.ts' '/packages/imports/src/json.ts'
+            '/packages/projects/src/owned-project-contracts.ts' '/packages/projects/src/store.ts'
             '/packages/runner/src/scheduler.ts'
+          )
+          if [[ "$COHORT" == E ]]; then
+            paths+=(
+              '/solver-pipeline/hosted-chain-e/profile.json' '/tests/chain-e-native.test.mjs'
+              '/dataviewer/crystal/lattice.mjs' '/dataviewer/crystal/record-geometry.mjs'
+              '/dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs'
+              '/dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-core.mjs'
+              '/packages/chains/src/chain-e.ts'
+            )
+          else
+            paths+=(
+              '/solver-pipeline/hosted-chain-d/profile.json' '/tests/chain-d-native.test.mjs'
+              '/dataviewer/solvers/adapters/first-party-gnm-contract.mjs'
+              '/dataviewer/solvers/adapters/first-party-gnm-core.mjs'
+              '/dataviewer/solvers/adapters/first-party-symmetric-eigen.mjs'
+              '/packages/chains/src/chain-d.ts'
+            )
+          fi
+          git sparse-checkout set --no-cone "${paths[@]}"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
@@ -68,6 +93,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
+          COHORT: ${{ inputs.cohort }}
         shell: bash
         run: |
           set -euo pipefail
