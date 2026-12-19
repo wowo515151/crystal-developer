@@ -67,6 +67,55 @@ test('selected outcomes retain source, dimensionality, selection and denominator
     replayCompatibility: { state: 'requires-dependencies' }, dependencies: [], entries }, sha256Text);
   await assert.rejects(() => reopenChainAStudy(forged.text), /counts mismatch/);
 });
+/** Re-seal all enclosing hashes and duplicated fields so the semantic check is reached. */
+async function resealStudy(text, change, syncOutput = true) {
+  const envelope = JSON.parse(text);
+  const entries = envelope.entries.map(({ id, kind, path, required, data }) => ({ id, kind, path, required, availability: 'included', data }));
+  const entry = entries.find(item => item.id === 'project'), project = JSON.parse(entry.data);
+  const revision = project.revisions[0], doc = revision.document, record = doc.authoredRecords[0], study = record.study;
+  const row = study.rows[0], result = row.result;
+  change(study, row, result);
+  if (syncOutput) result.outputs[0] = structuredClone(result.results.find(node => node.id === 'histogram'));
+  study.selection.artifactSHA256 = result.outputs[0].artifact?.sha256 ?? null;
+  doc.input.inputs.selection = structuredClone(study.selection);
+  doc.input.hash = await sha256Text(JSON.stringify(doc.input.inputs));
+  record.sha256 = await sha256Text(canonical(study));
+  revision.hash = await sha256Text(JSON.stringify(doc));
+  entry.data = JSON.stringify(project);
+  entries.find(item => item.id === 'inputs').data = {
+    captureSHA256: study.captureSHA256, cohort: study.capture.cids, selection: structuredClone(study.selection)
+  };
+  entries.find(item => item.id === 'events').data = study.rows.map(item => ({
+    cid: item.cid, status: item.status, nodes: item.result?.results.map(node => ({
+      id: node.id, status: node.status, artifactSHA256: node.artifact?.sha256 ?? null
+    })) ?? []
+  }));
+  return sealResearchPackage({ packageId: 'semantic-negative', createdAt: envelope.createdAt, producer: envelope.producer,
+    completeness: { requestedState: 'incomplete', dependencyInventory: 'incomplete', reasons: ['TEST'] },
+    replayCompatibility: { state: 'requires-dependencies' }, dependencies: [], entries }, sha256Text);
+}
+test('re-sealed contradictory node evidence cannot claim successful or failed outcomes', async () => {
+  const study = await runCapturedCohort({ schemaVersion: 2, cids: ['11'], records: [await capture('11')] });
+  const pkg = await exportChainAStudy(study);
+  const variants = [
+    [(_s, _r, result) => { delete result.results[1].artifact; }, /requires artifact and receipt/],
+    [(s, row, result) => {
+      result.results[1].status = 'failed'; result.results[1].code = 'OPERATOR_FAILED';
+      row.status = 'failed'; row.reason = 'OPERATOR_FAILED'; s.counts.completed = 0; s.counts.failed = 1;
+    }, /Unsuccessful node carries evidence/],
+    [(_s, _r, result) => { result.results[1].receipt.inputSHA256 = '0'.repeat(64); }, /Histogram binding mismatch/],
+    [(_s, _r, result) => { result.results.reverse(); }, /Chain node order mismatch/],
+    [(s) => { s.counts.completed = 0; }, /Cohort counts mismatch/]
+  ];
+  for (const [change, expected] of variants) {
+    const forged = await resealStudy(pkg.text, change);
+    await assert.rejects(() => reopenChainAStudy(forged.text), expected);
+  }
+  const mismatchedOutput = await resealStudy(pkg.text, (_s, _r, result) => {
+    result.outputs[0].receipt.method = 'unrelated-method';
+  }, false);
+  await assert.rejects(() => reopenChainAStudy(mismatchedOutput.text), /Output binding mismatch/);
+});
 test('maintained paced client retains missing, 2D and stopped outcomes without external requests', async () => {
   const original = globalThis.fetch, calls = [];
   globalThis.fetch = async url => {

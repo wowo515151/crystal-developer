@@ -3,8 +3,9 @@ import { inspectJson } from '../../contracts/src/json.ts';
 import { createOwnedProjectStore, ownedProjectSchemaPins } from '../../projects/src/owned-project-contracts.ts';
 import { MemoryProjectBackend, validatePortableProject, type ProjectDocument } from '../../projects/src/store.ts';
 import { sealResearchPackage, validateResearchPackageJSON } from '../../projects/src/research-package.ts';
-import { executeChain, geometryContentHash, type ChainDefinition, type GeometryCapture } from './chain-a.ts';
+import { chainOperators, executeChain, geometryContentHash, type ChainDefinition, type GeometryCapture } from './chain-a.ts';
 import { sha256Text } from './sha256.ts';
+import { validateSolverResult } from '../../../dataviewer/solvers/adapter-contract.mjs';
 
 export const chainACohort = Object.freeze(['962', '241']);
 export interface PubChemCapture {
@@ -174,6 +175,71 @@ export function inspectChainASelection(study: ChainAStudy) {
 const hashText = async (value: string) => sha256Text(value);
 const services = { hash: hashText, timestamp: () => new Date().toISOString() };
 const projectId = 'chain-a-study';
+/** Inspect the fixed two-step native result without scheduling or rerunning it. */
+async function verifySelectedChainResult(result: NonNullable<ChainAStudy['rows'][number]['result']>, geometry: GeometryCapture) {
+  fields(result, ['schemaVersion','executionKind','definition','inputs','definitionSHA256','inputsSHA256','results','outputs']);
+  const definition = chainADefinition(geometry.coordinatesAngstrom.length), inputs = { geometry };
+  requireValue(result.schemaVersion === 1 && result.executionKind === 'native' &&
+    canonical(result.definition) === canonical(definition) && canonical(result.inputs) === canonical(inputs) &&
+    await hash(result.definition) === result.definitionSHA256 && await hash(result.inputs) === result.inputsSHA256 &&
+    Array.isArray(result.results) && result.results.length === 2 &&
+    Array.isArray(result.outputs) && result.outputs.length === 1, 'Chain binding mismatch');
+  for (const [index, node] of result.results.entries()) {
+    const spec = definition.nodes[index], parent = index ? result.results[index - 1] : undefined;
+    requireValue(node.id === spec.id, 'Chain node order mismatch');
+    if (node.status === 'succeeded') {
+      requireValue(node.artifact && node.receipt, 'Successful node requires artifact and receipt');
+      fields(node, ['id','status','artifact','receipt']);
+      const artifact = node.artifact, receipt = node.receipt as Record<string, any>;
+      fields(artifact, ['sha256','value']);
+      requireValue(typeof artifact.sha256 === 'string' && /^[a-f0-9]{64}$/.test(artifact.sha256) &&
+        await hash(artifact.value) === artifact.sha256 && (!parent || parent.status === 'succeeded' && parent.artifact),
+      'Artifact or dependency mismatch');
+      if (index === 0) {
+        fields(receipt, ['method','source','inputSHA256','outputSHA256','siteIndices','informationLoss']);
+        const indices = spec.parameters.indices as number[];
+        const projected = { name: spec.parameters.name, coordinatesAngstrom: indices.map(i => geometry.coordinatesAngstrom[i]),
+          siteLabels: indices.map(i => geometry.siteLabels[i]), binEdgesAngstrom: spec.parameters.binEdgesAngstrom };
+        requireValue(receipt.method === chainOperators[spec.operator].method && canonical(receipt.source) === canonical(geometry.source) &&
+          receipt.inputSHA256 === await hash(geometry) && receipt.outputSHA256 === artifact.sha256 &&
+          canonical(receipt.siteIndices) === canonical(indices) && receipt.informationLoss === 'unselected sites omitted' &&
+          canonical(artifact.value) === canonical(projected), 'Projection binding mismatch');
+      } else {
+        fields(receipt, ['method','inputSHA256','outputSHA256']);
+        requireValue(parent?.artifact && receipt.method === chainOperators[spec.operator].method &&
+          receipt.inputSHA256 === parent.artifact.sha256 && receipt.outputSHA256 === artifact.sha256, 'Histogram binding mismatch');
+        const value = artifact.value as Record<string, any>, input = parent.artifact.value as {
+          siteLabels: string[]; binEdgesAngstrom: number[]; coordinatesAngstrom: number[][]
+        };
+        fields(value, ['summary','metrics','network','pairMeasurement','provenance']);
+        validateSolverResult(value);
+        const count = input.siteLabels.length, bins = input.binEdgesAngstrom.length - 1;
+        requireValue(canonical(value.network.nodeLabels) === canonical(input.siteLabels) && value.metrics.length === 10 + bins &&
+          value.metrics[0].label === 'Point count' && value.metrics[0].value === count &&
+          value.metrics[1].label === 'Total unordered pair count' && value.metrics[1].value === count * (count - 1) / 2 &&
+          value.pairMeasurement.firstLabel === input.siteLabels[value.pairMeasurement.firstIndex] &&
+          value.pairMeasurement.secondLabel === input.siteLabels[value.pairMeasurement.secondIndex], 'Histogram input binding mismatch');
+        // Display coordinates may be translated by the centroid. Check that the
+        // retained display points still correspond to the projected source.
+        const display = value.network.nodeCoordinatesAngstrom;
+        const offset = display[0].map((x: number, axis: number) => x - input.coordinatesAngstrom[0][axis]);
+        requireValue(display.length === count && display.every((point: number[], site: number) =>
+          point.every((x, axis) => Math.abs((x - input.coordinatesAngstrom[site][axis]) - offset[axis]) <= 1e-10)),
+        'Histogram coordinate binding mismatch');
+      }
+    } else {
+      requireValue(!node.artifact && !node.receipt, 'Unsuccessful node carries evidence');
+      fields(node, ['id','status','code']);
+      requireValue(['failed','cancelled','timed-out','skipped'].includes(node.status) && typeof node.code === 'string' &&
+        /^[A-Z][A-Z0-9_]{0,63}$/.test(node.code), 'Invalid chain state');
+      if (node.status === 'failed') requireValue(!parent || parent.status === 'succeeded', 'Invalid failed dependency');
+      if (node.status === 'skipped') requireValue(node.code === 'DEPENDENCY_FAILED' && parent && parent.status !== 'succeeded', 'Invalid skipped dependency');
+      if (node.status === 'cancelled') requireValue(node.code === 'CANCELLED', 'Invalid cancellation');
+      if (node.status === 'timed-out') requireValue(node.code === 'TIMED_OUT', 'Invalid timeout');
+    }
+  }
+  requireValue(canonical(result.outputs[0]) === canonical(result.results[1]), 'Output binding mismatch');
+}
 function events(study: ChainAStudy) {
   return study.rows.map(row => ({ cid: row.cid, status: row.status,
     nodes: row.result?.results.map(node => ({ id: node.id, status: node.status,
@@ -206,7 +272,7 @@ async function verifyDocument(doc: ProjectDocument): Promise<ChainAStudy> {
       const source = study.capture.records[index];
       requireValue(!('unavailable' in source) && canonical(row.geometry) === canonical(await projectPubChemCapture(source)), 'Geometry binding mismatch');
     }
-    if (row.result) {
+    if (row.result && study.schemaVersion === 1) {
       requireValue(row.geometry && row.result.executionKind === 'native' &&
         canonical(row.result.inputs.geometry) === canonical(row.geometry) &&
         canonical(row.result.definition) === canonical(chainADefinition(row.geometry.coordinatesAngstrom.length)) &&
@@ -218,7 +284,20 @@ async function verifyDocument(doc: ProjectDocument): Promise<ChainAStudy> {
       fields(row, ['cid','status','geometry','result','reason']);
       requireValue(row.result ? row.geometry && row.status === row.result.outputs[0].status :
         row.geometry === null && ['unavailable','rejected','cancelled'].includes(row.status), 'Outcome binding mismatch');
-      if (row.status === 'unavailable') requireValue('unavailable' in study.capture.records[index], 'Unavailable source mismatch');
+      if (row.result) {
+        await verifySelectedChainResult(row.result, row.geometry!);
+        requireValue(row.reason === (row.status === 'succeeded' ? null : row.result.outputs[0].code ?? row.status), 'Outcome reason mismatch');
+      } else if (row.status === 'unavailable') {
+        const source = study.capture.records[index];
+        requireValue('unavailable' in source && source.unavailable.code !== 'CANCELLED' && row.reason === source.unavailable.code, 'Unavailable source mismatch');
+      } else if (row.status === 'cancelled') requireValue(row.reason === 'CANCELLED', 'Cancellation reason mismatch');
+      else {
+        const source = study.capture.records[index];
+        requireValue(!('unavailable' in source) && typeof row.reason === 'string', 'Rejection source mismatch');
+        let rejection: string | null = null;
+        try { await projectPubChemCapture(source); } catch (error) { rejection = String((error as Error).message); }
+        requireValue(rejection !== null && row.reason === rejection, 'Rejection reason mismatch');
+      }
     }
   }
   if (study.schemaVersion === 2)
