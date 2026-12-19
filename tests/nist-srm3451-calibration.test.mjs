@@ -52,7 +52,9 @@ test('range, units, nearest source uncertainty and caveats remain explicit', () 
   assert.equal(at(240.52).uncertainty.sourceKnot.reference.id, 'nist:srm3451:2021-03-17');
   assert.ok(at(240.52).caveats.length > 0);
   for (const value of [NaN, Infinity, -Infinity, 10.08, 390.01, 391, -1]) assert.throws(() => at(value));
-  for (const input of [{ value: 295, unit: 'degC' }, { value: '295', unit: 'K' }, null, { value: 295, unit: 'K', extra: 1 }]) {
+  for (const input of [{ value: 295, unit: 'degC' }, { value: '295', unit: 'K' }, null, { value: 295, unit: 'K', extra: 1 },
+    Object.assign(Object.create({ value: 295, unit: 'K' }), { a: 1, b: 2 }),
+    Object.assign([], { value: 295, unit: 'K' })]) {
     assert.throws(() => interpolateNistSrm3451(input));
   }
 });

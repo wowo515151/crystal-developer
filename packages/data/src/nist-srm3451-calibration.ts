@@ -16,7 +16,8 @@ export const nistSrm3451CalibrationMethod = Object.freeze({
 
 /** The certificate fit applies only within the nominal and tabulated overlap. */
 export function interpolateNistSrm3451(input: { value: number; unit: 'K' }) {
-  if (!input || typeof input !== 'object' || Object.keys(input).length !== 2 || input.unit !== 'K'
+  if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).length !== 2
+    || !Object.hasOwn(input, 'value') || !Object.hasOwn(input, 'unit') || input.unit !== 'K'
     || typeof input.value !== 'number' || !Number.isFinite(input.value)) {
     throw new TypeError('A finite temperature in K is required.');
   }
