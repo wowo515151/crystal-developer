@@ -3,7 +3,7 @@ import {
   ResearchPackageError, researchPackageLimits, sealResearchPackage, validateResearchPackageJSON,
   type ResearchDependencyDraft, type ResearchEntryDraft, type ResearchPackage, type ResearchPackageDraft, type ResearchPackageHash
 } from '../../../packages/projects/src/research-package.ts';
-import { ProjectStore, type PinnedPack, type ProjectEnvelope, type ProjectRun, type ProjectState } from '../../../packages/projects/src/store.ts';
+import { ProjectStore, validatePortableProject, type PinnedPack, type ProjectEnvelope, type ProjectRun, type ProjectState } from '../../../packages/projects/src/store.ts';
 import { assertProjectImportCompatible } from './project-import-compat.ts';
 import { canonical, copy, freeze, ImportError, inspect, parseJSON } from '../../../packages/imports/src/json.ts';
 import { missingNativeDependencies } from '../../../packages/projects/src/research-package-dependencies.ts';
@@ -40,6 +40,13 @@ export type RetainedRunCapture = {
   readonly artifacts: readonly RetainedArtifactCapture[];
 };
 export type CaptureRetainedRun = (run: Readonly<ProjectRun>) => Promise<RetainedRunCapture>;
+/** Detached evidence retains its original owner and never grants artifact selection. */
+export interface ImportedArtifactEvidence {
+  readonly originalProjectId: string; readonly runId: string; readonly summary: ArtifactSummary;
+  readonly source: SourceSnapshot; readonly format: 'json' | 'table'; readonly kind: ArtifactSummary['kind'];
+  readonly rowType: CollectionRef['rowType']; readonly provenance: Provenance; readonly value: JsonValue;
+  readonly originalDurability: 'memory' | 'indexeddb';
+}
 
 function projectEnvelope(text: string): ProjectEnvelope {
   try {
@@ -369,12 +376,50 @@ export async function createProjectResearchPackage(store: ProjectStore, projectI
   return sealResearchPackage(draft, hashText);
 }
 
-/** Validate the whole package, then import only its exact native project text through the precommit gate. */
+async function verifyIncludedArtifacts(project: Readonly<ProjectEnvelope>, pkg: ResearchPackage, hashText: ResearchPackageHash): Promise<readonly ImportedArtifactEvidence[]> {
+  const expected = new Map<string, { run: ProjectRun; summary: ArtifactSummary; path: string }>();
+  let ordinal = 0;
+  for (const [runIndex, run] of project.runs.entries()) for (const [index, summary] of run.artifacts.entries()) {
+    expected.set('entry:artifact-data:' + ordinal++, { run, summary, path: 'artifacts/run-' + runIndex + '/artifact-' + index + '.json' });
+  }
+  const retained: ImportedArtifactEvidence[] = [];
+  let bytes = 0;
+  for (const entry of pkg.entries.filter(item => item.kind === 'artifact-data')) {
+    const binding = expected.get(entry.id);
+    if (!binding || entry.path !== binding.path || entry.required) throw new ResearchPackageError('VALIDATION_FAILED');
+    expected.delete(entry.id);
+    if (entry.availability !== 'included') continue;
+    if (typeof entry.data !== 'string') throw new ResearchPackageError('VALIDATION_FAILED');
+    bytes += encoder.encode(entry.data).length;
+    if (bytes > captureBytes) throw new ResearchPackageError('RESOURCE_LIMIT');
+    let value: unknown;
+    try { value = parseJSON(entry.data); } catch { throw new ResearchPackageError('VALIDATION_FAILED'); }
+    if (!exactFields(value, ['summary', 'source', 'format', 'kind', 'rowType', 'provenance', 'value', 'durability'])
+      || !['json', 'table'].includes(value.format as string)
+      || !['material', 'structure', 'property', 'recipe', 'route', 'targetRouteOutcome', 'evaluation', 'cost', 'candidate', 'evidence', 'generic'].includes(value.rowType as string)
+      || !['memory', 'indexeddb'].includes(value.durability as string)
+      || value.kind !== binding.summary.kind || canonical(value.summary) !== canonical(binding.summary)
+      || canonical(value.source) !== canonical(binding.run.source) || canonical(value.provenance) !== canonical(binding.summary.provenance)
+      || value.format === 'table' && (!Array.isArray(value.value) || !value.value.every(row => row && typeof row === 'object' && !Array.isArray(row))))
+      throw new ResearchPackageError('INTEGRITY_MISMATCH');
+    const payload = { format: value.format, kind: value.kind, value: value.value, rowType: value.rowType,
+      source: value.source, provenance: value.provenance };
+    if (encoder.encode(canonical(value.value)).length !== binding.summary.bytes || await hashText(canonical(payload)) !== binding.summary.hash)
+      throw new ResearchPackageError('INTEGRITY_MISMATCH');
+    retained.push({ originalProjectId: project.id, runId: binding.run.runId, summary: value.summary,
+      source: value.source, format: value.format, kind: value.kind, rowType: value.rowType,
+      provenance: value.provenance, value: value.value, originalDurability: value.durability } as unknown as ImportedArtifactEvidence);
+  }
+  if (expected.size) throw new ResearchPackageError('VALIDATION_FAILED');
+  return freeze(retained);
+}
+
+/** Validate the package and return detached evidence; import only the native project through the precommit gate. */
 export async function restoreProjectResearchPackageInert(store: ProjectStore, text: string,
   options: InertPackageRestoreOptions, hashText: ResearchPackageHash, currentInventory: unknown): Promise<{
     state: ProjectState; importedInert: true; executed: false; replayPerformed: false;
     replayBlockers: string[]; missingDependencies: ResearchPackage['dependencies']; scientificQualification: 'not-assessed';
-    replayReadiness: ReplayReadiness;
+  replayReadiness: ReplayReadiness; retainedArtifacts: readonly ImportedArtifactEvidence[];
   }> {
   const own = (key: 'newProjectId' | 'packs' | 'input' | 'signal'): unknown => {
     const descriptor = Object.getOwnPropertyDescriptor(options, key);
@@ -391,8 +436,12 @@ export async function restoreProjectResearchPackageInert(store: ProjectStore, te
     && item.required && item.availability === 'included' && typeof item.data === 'string')?.data;
   const nativeText = entry('entry:native-project', 'evidence'), sourceText = entry('entry:source-snapshot', 'source'), inputText = entry('entry:input-snapshot', 'inputs');
   if (typeof nativeText !== 'string' || typeof sourceText !== 'string' || typeof inputText !== 'string') throw new ResearchPackageError('VALIDATION_FAILED');
-  const original = projectEnvelope(nativeText), latest = latestDocument(original);
+  // Preserve the package's duplicate-key and lexical admission before the
+  // project validator parses its native envelope.
+  projectEnvelope(nativeText);
+  const original = await validatePortableProject(nativeText, store.services), latest = latestDocument(original as ProjectEnvelope);
   if (JSON.stringify(latest.source) !== sourceText || JSON.stringify(latest.input) !== inputText) throw new ResearchPackageError('INTEGRITY_MISMATCH');
+  const retainedArtifacts = await verifyIncludedArtifacts(original, checked.manifest, hashText);
   // Validate the recognized bundle against native history before any store
   // mutation. Its payload hash was independently checked by package validation.
   const verified = new Map<string, string>();
@@ -416,7 +465,7 @@ export async function restoreProjectResearchPackageInert(store: ProjectStore, te
       missingDependencies = missingNativeDependencies(candidate, checked.manifest);
     });
   const replayReadiness = assessNativeHistoryBindings(state.project, checked.manifest, capturedInventory, manifestReadiness);
-  return { state, importedInert: true, executed: false, replayPerformed: false,
+  return { state, retainedArtifacts, importedInert: true, executed: false, replayPerformed: false,
     replayBlockers: [...replayReadiness.blockers],
     missingDependencies,
     scientificQualification: 'not-assessed', replayReadiness };

@@ -225,6 +225,46 @@ export async function runProjectResearchPackageCases(services: ProjectServices, 
     && !Object.hasOwn(rejectedArtifact, 'data'), 'Artifact with a mismatched full-payload hash was included');
   record('same-size artifact value mutation with the saved summary unchanged fails whole-payload hash verification and is excluded');
 
+  const evidenceTarget = new ProjectStore(new MemoryProjectBackend(), services);
+  const evidenceRestore = await restoreProjectResearchPackageInert(evidenceTarget, capturedPackage.text,
+    { newProjectId: 'project:artifact-copy', packs: document.packs, input: document.input, signal: new AbortController().signal }, hash, null);
+  assert(evidenceRestore.retainedArtifacts.length === 1, 'Included artifact was not retained for inert inspection');
+  const retained = evidenceRestore.retainedArtifacts[0];
+  assert(retained.originalProjectId === 'project:package-source' && retained.runId === runId
+    && retained.summary.hash === artifact.hash && retained.source.hash === document.source.hash
+    && JSON.stringify(retained.value) === JSON.stringify(artifactValue) && retained.originalDurability === 'memory'
+    && evidenceRestore.executed === false && evidenceRestore.replayPerformed === false,
+    'Artifact identity or inert ownership changed on fresh-backend restore');
+  const forgedEntries: ResearchEntryDraft[] = capturedPackage.manifest.entries.map(item => {
+    const base = { id: item.id, kind: item.kind, path: item.path, required: item.required,
+      ...(item.kind === 'dependency' ? { dependencyKind: item.dependencyKind! } : {}) };
+    if (item.availability === 'included') {
+      const data = item.id === 'entry:artifact-data:0'
+        ? JSON.stringify({ ...JSON.parse(item.data as string), value: { payload: 'retained elsewherX' } }) : item.data!;
+      return { ...base, availability: 'included', data };
+    }
+    if (item.availability === 'reference-only') return { ...base, availability: 'reference-only', reference: item.reference! };
+    return { ...base, availability: 'unavailable', unavailableReason: item.unavailableReason! };
+  });
+  const forgedDependencies: ResearchDependencyDraft[] = capturedPackage.manifest.dependencies.map(item => {
+    const base = { kind: item.kind, id: item.id, version: item.version,
+      ...(item.rightsStatus ? { rightsStatus: item.rightsStatus } : {}),
+      ...(item.rightsEvidenceEntryId ? { rightsEvidenceEntryId: item.rightsEvidenceEntryId } : {}) };
+    if (item.availability === 'included') return { ...base, availability: 'included', entryId: item.entryId! };
+    if (item.availability === 'reference-only') return { ...base, availability: 'reference-only', sha256: item.sha256!, bytes: item.bytes! };
+    return { ...base, availability: 'unavailable', unavailableReason: item.unavailableReason! };
+  });
+  const forged = await sealResearchPackage({ packageId: 'research:forged-artifact', createdAt: capturedPackage.manifest.createdAt,
+    producer: capturedPackage.manifest.producer, completeness: { requestedState: 'incomplete', dependencyInventory: 'unknown', reasons: [] },
+    replayCompatibility: { state: 'requires-dependencies' }, entries: forgedEntries, dependencies: forgedDependencies }, hash);
+  let forgedRejected = false;
+  try { await restoreProjectResearchPackageInert(evidenceTarget, forged.text,
+    { newProjectId: 'project:forged-artifact', packs: document.packs, input: document.input, signal: new AbortController().signal }, hash, null); }
+  catch (error) { forgedRejected = error instanceof ResearchPackageError && error.code === 'INTEGRITY_MISMATCH'; }
+  assert(forgedRejected, 'Resealed artifact payload was not checked against native history');
+  await notFound(() => evidenceTarget.open('project:forged-artifact'));
+  record('fresh backend retains verified inert artifact evidence and rejects resealed conflicting payload before write');
+
   const targetBackend = new MemoryProjectBackend(); let writes = 0;
   const counted: ProjectBackend = { durability: 'indexeddb', get: id => targetBackend.get(id),
     compareAndSwap: async (id, expected, text) => { writes++; return targetBackend.compareAndSwap(id, expected, text); } };
