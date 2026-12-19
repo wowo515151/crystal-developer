@@ -13,8 +13,8 @@ export function snapshotContext(context: MaterialFlowContext): MaterialFlowConte
   return { equipment: plain.equipment, molarMasses: plain.molarMasses, reactionRecords: new Map(plain.reactions) };
 }
 function inputAt(root: JsonRecord, path: readonly string[]): JsonValue { let value: JsonValue = root; for (const part of path) { if (!value || typeof value !== 'object' || !Object.hasOwn(value, part)) fail('scenario.inputPath'); if (Array.isArray(value)) { if (!/^(0|[1-9][0-9]*)$/.test(part)) fail('scenario.inputPath'); value = value[Number(part)]; } else value = value[part]; } return value; }
-function viewDescriptor(value: unknown, keys: readonly string[]): Record<string, unknown> {
-  const data = object(value, [...keys, 'renderStatus'], ['renderStatus']);
+function viewDescriptor(value: unknown, keys: readonly string[], displayFields: readonly string[] = []): Record<string, unknown> {
+  const data = object(value, [...keys, 'renderStatus', ...displayFields], ['renderStatus', ...displayFields]);
   if (Object.hasOwn(data, 'renderStatus') && !['pending', 'not_requested'].includes(data.renderStatus as string)) fail('view.renderStatus');
   return data;
 }
@@ -44,7 +44,7 @@ export async function reconstructHypothesis(request: HypothesisRegistration, res
   const scenario = services.economics.scenario(captured), scenarioHash = await services.hash(canonical(scenario));
   if (scenarioHash !== scenarioRef.normalizedHash || route.scenarioHash !== scenarioHash || route.scenarioId !== scenario.id || route.scenarioVersion !== scenario.version) fail('scenario.normalizedHash');
   let evaluation: EvaluationRow | undefined;
-  if (request.evaluationArtifactId !== undefined) { id(request.evaluationArtifactId); const artifact = await read(request.evaluationArtifactId), value = viewDescriptor(artifact.value, ['kind', 'evaluation', 'materials', 'categories', 'missing']); if (value.kind !== 'costs' || !services.contracts.validateEvaluationRow(value.evaluation)) fail('evaluation'); evaluation = copy(value.evaluation as EvaluationRow); if (evaluation.routeId !== route.id || evaluation.scenarioHash !== scenarioHash || evaluation.scenarioId !== scenario.id || evaluation.phaseId !== route.phaseId || evaluation.specimenId !== route.specimenId) fail('evaluation.route'); }
+  if (request.evaluationArtifactId !== undefined) { id(request.evaluationArtifactId); const artifact = await read(request.evaluationArtifactId), value = viewDescriptor(artifact.value, ['kind', 'evaluation', 'materials', 'categories', 'missing'], ['productCostContext', 'physicalFlow']); if (value.kind !== 'costs' || !services.contracts.validateEvaluationRow(value.evaluation)) fail('evaluation'); evaluation = copy(value.evaluation as EvaluationRow); if (evaluation.routeId !== route.id || evaluation.scenarioHash !== scenarioHash || evaluation.scenarioId !== scenario.id || evaluation.phaseId !== route.phaseId || evaluation.specimenId !== route.specimenId) fail('evaluation.route'); }
   const predictions = (await resolver.resolvePredictions?.(run, route, evaluation) ?? []).map(record => validatePropertyRecord(record, services.contracts));
   if (new Set(predictions.map(record => record.id)).size !== predictions.length || evaluation && predictions.some(record => !evaluation.properties.observationIds.includes(record.id))) fail('predictions.references');
   const recipes = [];

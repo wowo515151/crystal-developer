@@ -182,7 +182,16 @@ export class R1Imports {
       const work = Math.max(1, hypothesis.predictions.length) * Math.max(1, experiment.observedProperties.length); if (work > r1ImportLimits.comparisons) fail('comparison.work', 'RESOURCE_LIMIT');
       const inspected = inspectJson({ predictions: hypothesis.predictions, observations: experiment.observedProperties }, { maxBytes: r1ImportLimits.comparisonInputBytes, maxNodes: 50000, maxDepth: 40 });
       if (inspected.bytes * work > r1ImportLimits.comparisonCopyBytes) fail('comparison.copies', 'RESOURCE_LIMIT');
-      const rows = this.#ledger.compare(captured.id, captured.version), result = { project: stateMetadata(this.#hooks.state()), total: rows.length, offset, limit, authority: 'user_input', review: 'unreviewed', rows: rows.slice(offset, offset + limit) };
+      const receipts = new Map(this.#ledger.receipts().map(receipt => [receipt.id, receipt]));
+      const sources = entry.receiptIds.map(receiptId => {
+        const receipt = receipts.get(receiptId);
+        if (!receipt || receipt.recordHash !== entry.recordHash) fail('experiment.receipt', 'DEPENDENCY_UNAVAILABLE');
+        return { receiptId, sourceHash: receipt.sourceHash };
+      });
+      const rows = this.#ledger.compare(captured.id, captured.version), result = { project: stateMetadata(this.#hooks.state()),
+        experiment: { id: captured.id, version: captured.version, recordHash: entry.recordHash, outcome: experiment.outcome, sources },
+        hypothesis: hypothesis.ref, total: rows.length, offset, limit, authority: 'user_input', review: 'unreviewed',
+        eligibility: 'quarantined', rows: rows.slice(offset, offset + limit) };
       inspectJson(result, { maxBytes: r1ImportLimits.responseBytes, maxNodes: 50000, maxDepth: 40 }); return result;
     });
   }
