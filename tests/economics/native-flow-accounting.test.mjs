@@ -86,6 +86,32 @@ test('unused owned lot retains inventory valuation without charging the selected
   assert.equal(historical.remainingInventoryValue.value, '16');
 });
 
+test('legacy mol-active-equivalent offers retain gross pricing and separately apply assay', async () => {
+  const engine = new EconomicsEngine(ownedReactionContracts), flow = flowFixture(), scenario = costScenario();
+  const idle = structuredClone(flow.stocks[0]); idle.id = 'stock:idle-assayed'; idle.origin = 'stock';
+  idle.offered.value = '5'; idle.state.purity.value = '0.8'; flow.stocks.push(idle);
+  const price = { ...structuredClone(scenario.stockPrices[0]), stockId: idle.id };
+  price.replacement.value = '7'; scenario.stockPrices.push(price);
+  const context = contextFixture(flow), result = await engine.evaluate(scenario, flow, context);
+  // Protocol: 5 gross formula-equivalent offered × 0.8 = 4 active mol.
+  assert.equal(result.flow.lots.find(lot => lot.id === idle.id).available.value, '4');
+  assert.equal(result.materials.find(row => row.stockId === idle.id).unusedGross, '5');
+  assert.equal(result.remainingInventoryValue.value, '41'); // 5 × 7 + 6 purchased surplus
+  assert.equal(result.batchCost.value, '20'); assert.equal(result.purchaseCashOutlay.value, '13');
+  idle.state.purity = { status: 'unknown', reasons: ['Assay unavailable'] };
+  const unknownAssay = await engine.evaluate(scenario, flow, context);
+  assert.equal(unknownAssay.flow.lots.find(lot => lot.id === idle.id).available, null);
+  assert.equal(unknownAssay.remainingInventoryValue.value, '41'); // Gross offer needs no assay conversion.
+  assert.equal(unknownAssay.batchCost.value, '20');
+  price.unit = 'kg'; price.replacement.value = '700';
+  const massPriced = await engine.evaluate(scenario, flow, context);
+  // Five gross formula equivalents × 0.002 kg/mol × 700/kg, plus 6 surplus.
+  assert.equal(massPriced.remainingInventoryValue.value, '13');
+  const missingMass = { ...context, molarMasses: context.molarMasses.filter(model => model.speciesId !== 'h2') };
+  const noMass = await engine.evaluate(scenario, flow, missingMass);
+  assert.equal(noMass.remainingInventoryValue.status, 'unknown'); assert.equal(noMass.batchCost.value, '20');
+});
+
 test('missing price and energy remain unknown and equipment inclusions are charged once', async () => {
   const engine = new EconomicsEngine(ownedReactionContracts), flow = flowFixture(), context = contextFixture(flow);
   const missingPrice = costScenario();
