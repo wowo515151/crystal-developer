@@ -24,11 +24,11 @@ function fixture() {
   const histogram = (id, node) => ({ id, operator: 'pair-distance-histogram@1', parameters: {}, binding: { node, port: 'result' } });
   return { inputs: { geometry }, definition: { schemaVersion: 1, id: 'chainA',
     nodes: [project('project', [0,1,2]), histogram('histogram', 'project'), project('badProject', [0,3]),
-      histogram('badHistogram', 'badProject'), histogram('dependent', 'badHistogram')],
-    outputs: ['histogram'], limits: { maxNodes: 8, concurrency: 2, timeoutMs: 1000 } } };
+      histogram('badHistogram', 'badProject')],
+    outputs: ['histogram'], limits: { maxNodes: 8, concurrency: 2, timeoutMs: 1000, runTimeoutMs: 5000 } } };
 }
 test('typed projection and maintained histogram retain source, mapping and immutable output', async () => {
-  const { inputs, definition } = fixture(); definition.nodes.pop();
+  const { inputs, definition } = fixture();
   const pending = executeChain(definition, inputs);
   inputs.geometry.coordinatesAngstrom[1][0] = 99;
   const result = await pending;
@@ -45,7 +45,6 @@ test('typed projection and maintained histogram retain source, mapping and immut
 });
 test('failed branch skips its dependent while independent output survives', async () => {
   const { inputs, definition } = fixture();
-  definition.nodes.pop();
   // A downstream node cannot consume a histogram result as a histogram input.
   definition.nodes.push({ id: 'badAgain', operator: 'pair-distance-histogram@1', parameters: {}, binding: { node: 'badHistogram', port: 'result' } });
   assert.throws(() => planChain(definition, inputs), /incompatible ports/);
@@ -57,29 +56,90 @@ test('failed branch skips its dependent while independent output survives', asyn
   assert.equal(result.results.find(r => r.id === 'histogram').status, 'succeeded');
 });
 test('preflight rejects cycles, missing ports, incompatible edges, 2D, tampering and limits', () => {
+  const baseline = fixture();
+  assert.equal(planChain(baseline.definition, baseline.inputs).order.length, 4);
   const changes = [
-    f => { f.definition.nodes[0].binding = { node: 'histogram', port: 'result' }; },
-    f => { f.definition.nodes[1].binding.node = 'missing'; },
-    f => { f.definition.nodes[1].binding = { input: 'geometry' }; },
-    f => { f.inputs.geometry.source.dimensionality = '2d'; f.inputs.geometry.source.sha256 = geometryContentHash(f.inputs.geometry, '2d'); },
-    f => { f.inputs.geometry.coordinatesAngstrom[0][0] = 1; },
-    f => { f.definition.limits.maxNodes = 1; },
-    f => { f.definition.nodes[0].parameters.callback = 'https://example.invalid'; }
+    [f => { f.definition.nodes[0].binding = { node: 'histogram', port: 'result' }; }, /cycle/],
+    [f => { f.definition.nodes[1].binding.node = 'missing'; }, /missing node/],
+    [f => { f.definition.nodes[1].binding = { input: 'geometry' }; }, /input port/],
+    [f => { f.inputs.geometry.source.dimensionality = '2d'; f.inputs.geometry.source.sha256 = geometryContentHash(f.inputs.geometry, '2d'); }, /finite 3D required/],
+    [f => { f.inputs.geometry.coordinatesAngstrom[0][0] = 1; }, /source binding/],
+    [f => { f.definition.limits.maxNodes = 1; }, /definition or limits/],
+    [f => { f.definition.nodes[0].parameters.callback = 'https://example.invalid'; }, /fields/],
+    [f => { f.definition.nodes[1].binding.node = 'badHistogram'; }, /incompatible ports/],
+    [f => { f.definition.limits.runTimeoutMs = 0; }, /definition or limits/]
   ];
-  for (const change of changes) { const f = fixture(); change(f); assert.throws(() => planChain(f.definition, f.inputs)); }
+  for (const [change, reason] of changes) { const f = fixture(); change(f); assert.throws(() => planChain(f.definition, f.inputs), reason); }
 });
-test('cancellation rejects queued work and retains scheduler slot until late settlement', async () => {
-  const f = fixture(), controller = new AbortController(); controller.abort();
-  f.definition.nodes.pop();
-  const result = await executeChain(f.definition, f.inputs, controller.signal);
-  assert.ok(result.results.every(r => r.status === 'cancelled' && !r.artifact));
+test('chain cancellation withholds in-flight results and retains completed independent artifacts', async () => {
+  let release, started;
+  const gate = new Promise(resolve => { release = resolve; });
+  const ready = new Promise(resolve => { started = resolve; });
+  class DelayedScheduler extends NativeScheduler {
+    count = 0;
+    schedule(task, options) {
+      const delay = ++this.count === 2;
+      return super.schedule(async signal => {
+        const result = await task(signal);
+        if (delay) { started(); await gate; }
+        return result;
+      }, options);
+    }
+  }
+  const scheduler = new DelayedScheduler({ concurrency: 4 });
+  const f = fixture(), controller = new AbortController();
+  f.definition.nodes[2].parameters.indices = [0, 1];
+  const pending = executeChain(f.definition, f.inputs, controller.signal, scheduler);
+  await ready;
+  await new Promise(resolve => setImmediate(resolve));
+  controller.abort();
+  const result = await pending;
+  assert.equal(result.results.find(r => r.id === 'project').status, 'succeeded');
+  assert.equal(result.results.find(r => r.id === 'histogram').status, 'succeeded');
+  assert.equal(result.results.find(r => r.id === 'badProject').status, 'cancelled');
+  assert.equal(result.results.find(r => r.id === 'badProject').artifact, undefined);
+  assert.equal(scheduler.snapshot().running, 1);
+  release(); await scheduler.drained(); scheduler.close();
+  assert.equal(result.results.find(r => r.id === 'badProject').artifact, undefined);
+});
+test('caller cancellation removes queued chain work', async () => {
   const scheduler = new NativeScheduler({ concurrency: 1 });
   let finish;
-  const stop = new AbortController();
-  const task = scheduler.schedule(() => new Promise(resolve => { finish = resolve; }), { runId: 'late', signal: stop.signal });
-  await Promise.resolve(); stop.abort();
-  await assert.rejects(task, { code: 'CANCELLED' });
-  assert.equal(scheduler.snapshot().running, 1);
-  finish('late'); await scheduler.drained();
-  assert.equal(scheduler.snapshot().running, 0); scheduler.close();
+  const occupied = scheduler.schedule(() => new Promise(resolve => { finish = resolve; }), { runId: 'occupied' });
+  await Promise.resolve();
+  const f = fixture(), controller = new AbortController();
+  const pending = executeChain(f.definition, f.inputs, controller.signal, scheduler);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(scheduler.snapshot().queued > 0);
+  controller.abort();
+  const result = await pending;
+  assert.ok(result.results.every(r => r.status === 'cancelled' && !r.artifact));
+  assert.equal(scheduler.snapshot().queued, 0);
+  finish(); await occupied; await scheduler.drained(); scheduler.close();
+});
+test('whole-run deadline cancels queued chain work before the per-node deadline', async () => {
+  const scheduler = new NativeScheduler({ concurrency: 1 });
+  let finish;
+  const task = scheduler.schedule(() => new Promise(resolve => { finish = resolve; }), { runId: 'occupied' });
+  await Promise.resolve();
+  const f = fixture(); f.definition.limits.runTimeoutMs = 20;
+  try {
+    const result = await executeChain(f.definition, f.inputs, undefined, scheduler);
+    assert.ok(result.results.every(r => r.status === 'timed-out' && !r.artifact));
+    assert.equal(scheduler.snapshot().running, 1);
+    assert.equal(scheduler.snapshot().queued, 0);
+  } finally { finish('done'); await task; await scheduler.drained(); scheduler.close(); }
+});
+test('per-node timeout skips dependents while the whole-run budget remains available', async () => {
+  const scheduler = new NativeScheduler({ concurrency: 1 });
+  let finish;
+  const task = scheduler.schedule(() => new Promise(resolve => { finish = resolve; }), { runId: 'occupied' });
+  await Promise.resolve();
+  const f = fixture(); f.definition.limits.timeoutMs = 20;
+  try {
+    const result = await executeChain(f.definition, f.inputs, undefined, scheduler);
+    assert.equal(result.results.find(r => r.id === 'project').status, 'timed-out');
+    assert.equal(result.results.find(r => r.id === 'histogram').status, 'skipped');
+    assert.equal(scheduler.snapshot().queued, 0);
+  } finally { finish('done'); await task; await scheduler.drained(); scheduler.close(); }
 });

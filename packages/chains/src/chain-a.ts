@@ -39,7 +39,7 @@ export interface GeometryCapture {
 type Binding = { input: string } | { node: string; port: 'result' };
 export interface ChainDefinition {
   schemaVersion: 1; id: string; nodes: { id: string; operator: Operator; parameters: Record<string, unknown>; binding: Binding }[];
-  outputs: string[]; limits: { maxNodes: number; concurrency: number; timeoutMs: number };
+  outputs: string[]; limits: { maxNodes: number; concurrency: number; timeoutMs: number; runTimeoutMs: number };
 }
 /** Hash of the retained geometry representation, excluding the declared source identity. */
 export function geometryContentHash(geometry: Pick<GeometryCapture, 'coordinatesAngstrom' | 'siteLabels'>, dimensionality: GeometryCapture['source']['dimensionality']) {
@@ -61,12 +61,13 @@ function validateGeometry(raw: GeometryCapture) {
 export function planChain(raw: unknown, rawInputs: Record<string, GeometryCapture>) {
   const definition = capture(raw) as ChainDefinition, inputs = capture(rawInputs);
   fields(definition, ['schemaVersion', 'id', 'nodes', 'outputs', 'limits']);
-  fields(definition.limits, ['maxNodes', 'concurrency', 'timeoutMs']);
-  const { maxNodes, concurrency, timeoutMs } = definition.limits;
+  fields(definition.limits, ['maxNodes', 'concurrency', 'timeoutMs', 'runTimeoutMs']);
+  const { maxNodes, concurrency, timeoutMs, runTimeoutMs } = definition.limits;
   if (definition.schemaVersion !== 1 || !id(definition.id) ||
     !Number.isSafeInteger(maxNodes) || maxNodes < 1 || maxNodes > 32 ||
     !Number.isSafeInteger(concurrency) || concurrency < 1 || concurrency > 4 ||
     !Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 300000 ||
+    !Number.isSafeInteger(runTimeoutMs) || runTimeoutMs < 1 || runTimeoutMs > 300000 ||
     !Array.isArray(definition.nodes) || !definition.nodes.length || definition.nodes.length > maxNodes ||
     !Array.isArray(definition.outputs) || !definition.outputs.length || new Set(definition.outputs).size !== definition.outputs.length) reject('definition or limits');
   if (!inputs || typeof inputs !== 'object' || Array.isArray(inputs) || Object.keys(inputs).length > 32) reject('inputs');
@@ -115,8 +116,19 @@ type NodeState = { id: string; status: 'succeeded' | 'failed' | 'cancelled' | 't
 // Shared admission bounds work across simultaneous native chain runs.
 const sharedScheduler = new NativeScheduler({ concurrency: 4, maxQueued: 64 });
 /** Native execution uses the shared scheduler. Its frozen result is an in-memory sidecar. */
-export async function executeChain(raw: unknown, rawInputs: Record<string, GeometryCapture>, signal?: AbortSignal) {
+export async function executeChain(raw: unknown, rawInputs: Record<string, GeometryCapture>, signal?: AbortSignal, nativeScheduler: NativeScheduler = sharedScheduler) {
   const plan = planChain(raw, rawInputs);
+  if (!(nativeScheduler instanceof NativeScheduler)) reject('native scheduler');
+  const controller = new AbortController();
+  let stopped: 'cancelled' | 'timed-out' | null = null;
+  const cancel = () => { if (!stopped) { stopped = 'cancelled'; controller.abort(); } };
+  const expires = performance.now() + plan.definition.limits.runTimeoutMs;
+  const expire = () => { if (!stopped) { stopped = 'timed-out'; controller.abort(); } };
+  const checkDeadline = () => { if (performance.now() >= expires) expire(); };
+  const deadline = setTimeout(expire, plan.definition.limits.runTimeoutMs);
+  if (signal?.aborted) cancel(); else signal?.addEventListener('abort', cancel, { once: true });
+  const runSignal = controller.signal;
+  const stoppedResult = (id: string): NodeState => ({ id, status: stopped ?? 'cancelled', code: stopped === 'timed-out' ? 'TIMED_OUT' : 'CANCELLED' });
   const scheduler = new NativeScheduler({ concurrency: plan.definition.limits.concurrency, maxQueued: plan.definition.limits.maxNodes });
   const nodes = new Map(plan.definition.nodes.map(node => [node.id, node]));
   const pending = new Map<string, Promise<NodeState>>();
@@ -126,10 +138,11 @@ export async function executeChain(raw: unknown, rawInputs: Record<string, Geome
     const task = (async (): Promise<NodeState> => {
       const binding = node.binding;
       const parent = 'node' in binding ? await run(binding.node) : null;
-      if (signal?.aborted) return { id: key, status: 'cancelled', code: 'CANCELLED' };
+      checkDeadline();
+      if (runSignal.aborted) return stoppedResult(key);
       if (parent && parent.status !== 'succeeded') return { id: key, status: 'skipped', code: 'DEPENDENCY_FAILED' };
       try {
-        return await scheduler.schedule(taskSignal => sharedScheduler.schedule(async sharedSignal => {
+        const result = await scheduler.schedule(taskSignal => nativeScheduler.schedule(async sharedSignal => {
           const source = 'input' in binding ? plan.inputs[binding.input] : parent!.artifact!.value as GeometryCapture;
           let value: unknown, receipt: unknown;
           if (node.operator === 'project-finite-points@1') {
@@ -143,19 +156,27 @@ export async function executeChain(raw: unknown, rawInputs: Record<string, Geome
             value = calculateFirstPartyPairDistanceHistogram(input);
             receipt = { method: chainOperators[node.operator].method, inputSHA256: hash(input), outputSHA256: hash(value) };
           }
-          if (sharedSignal.aborted || taskSignal.aborted || signal?.aborted) throw Object.assign(new Error('Cancelled'), { code: 'CANCELLED' });
+          checkDeadline();
+          if (sharedSignal.aborted || taskSignal.aborted || runSignal.aborted) throw Object.assign(new Error('Cancelled'), { code: 'CANCELLED' });
           return freeze({ id: key, status: 'succeeded' as const, artifact: { sha256: hash(value), value }, receipt });
         }, { runId: plan.definition.id, signal: taskSignal, timeoutMs: plan.definition.limits.timeoutMs }),
-        { runId: plan.definition.id, signal, timeoutMs: plan.definition.limits.timeoutMs });
+        { runId: plan.definition.id, signal: runSignal, timeoutMs: plan.definition.limits.timeoutMs });
+        checkDeadline();
+        return runSignal.aborted ? stoppedResult(key) : result;
       } catch (error) {
+        if (runSignal.aborted) return stoppedResult(key);
         const code = (error as { code?: string })?.code ?? 'OPERATOR_FAILED';
         return { id: key, status: code === 'CANCELLED' ? 'cancelled' : code === 'TIMED_OUT' ? 'timed-out' : 'failed', code };
       }
     })();
     pending.set(key, task); return task;
   }
-  const results = await Promise.all(plan.order.map(run));
-  scheduler.close(); await scheduler.drained();
+  let results: NodeState[];
+  try { results = await Promise.all(plan.order.map(run)); }
+  finally {
+    clearTimeout(deadline); signal?.removeEventListener('abort', cancel);
+    scheduler.close(); await scheduler.drained();
+  }
   return freeze({ schemaVersion: 1, executionKind: 'native', definition: plan.definition, inputs: plan.inputs,
     definitionSHA256: plan.definitionSHA256, inputsSHA256: plan.inputsSHA256, results,
     outputs: plan.definition.outputs.map(id => results.find(result => result.id === id)!) });
