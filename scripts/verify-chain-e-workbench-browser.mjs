@@ -71,6 +71,7 @@ try {
       response.writeHead(404); response.end(); return;
     }
     const type = path.endsWith('.html') ? 'text/html; charset=utf-8' : path.endsWith('.css') ? 'text/css; charset=utf-8' :
+      path.endsWith('.json') ? 'application/json; charset=utf-8' :
       /\.(mjs|js)$/.test(path) ? 'text/javascript; charset=utf-8' : 'application/octet-stream';
     sendLocalText(response, bytes, type);
   });

@@ -491,9 +491,9 @@
     },
     {
       "path": "scripts/verify-chain-e-workbench-browser.mjs",
-      "gitBlob": "efba52bc16d0c2ab0ac5eaa50a55fbdccba754a5",
-      "sha256": "c64481c0b6995069fb84dcae1159e7a66ff08555d00c64b5d3dcfa607f6182e2",
-      "bytes": 8800
+      "gitBlob": "c45459452ad316a1efc23c96ee20b7f019ae3632",
+      "sha256": "9b4149ea15eb60f654fda37aa40711cd021daa34e5ac6beeb5bba9f71ca215ad",
+      "bytes": 8867
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",
