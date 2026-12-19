@@ -12,12 +12,20 @@ const hash = async text => createHash('sha256').update(text, 'utf8').digest('hex
 const store = () => createOwnedProjectStore(new MemoryProjectBackend(), { hash, timestamp: () => '2026-12-19T00:00:00.000Z' });
 
 test('certificate knots retain printed uncertainties, limits and anomalies', () => {
-  assert.deepEqual(inspectNistSeebeckKnot('240.52'), { status: 'known', temperatureK: '240.52',
-    seebeck: '-206.22', typeA: '2.73', typeB: '1.84', combined: '3.03', expanded: '6.59',
-    coefficientOfVariation: '0.016', unit: 'uV/K', coverageFactor: 2 });
+  const knot = inspectNistSeebeckKnot('240.52');
+  assert.equal(knot.status, 'known');
+  assert.deepEqual([knot.seebeck, knot.typeA, knot.typeB, knot.combined, knot.expanded,
+    knot.coefficientOfVariation], ['-206.22', '2.73', '1.84', '3.03', '6.59', '0.016']);
+  assert.equal(knot.reference.id, 'nist:srm3451:2021-03-17');
+  assert.deepEqual(knot.rowFlags, ['PRINTED_UNCERTAINTY_INCONSISTENCY']);
+  assert.ok(knot.caveats.some(note => note.includes('convention unresolved')));
+  knot.reference.id = 'changed'; knot.caveats.length = 0; knot.rowFlags.length = 0;
+  assert.equal(inspectNistSeebeckKnot('240.52').reference.id, 'nist:srm3451:2021-03-17');
+  assert.equal(inspectNistSeebeckKnot('240.52').rowFlags.length, 1);
   assert.equal(inspectNistSeebeckKnot('240.520').status, 'unknown');
   assert.equal(inspectNistSeebeckKnot('390').status, 'unknown');
   assert.equal(inspectNistSeebeckKnot('391').seebeck, '-208.17');
+  assert.deepEqual(inspectNistSeebeckKnot('391').rowFlags, ['OUTSIDE_NOMINAL_TITLE_RANGE']);
   assert.equal(inspectNistSeebeckKnot('10.09').expanded, '0.85');
 });
 
@@ -27,6 +35,12 @@ test('reference rejects changes, foreign projects, duplicates and resealed data'
   assert.equal(reference.material.individualSpecimenId, null);
   assert.equal(reference.material.direction, null);
   assert.equal(await verifyNistSeebeckReference(reference, 'project:nist-test', hash), true);
+  const resolved = await resolveNistSeebeckReferences([reference], 'project:nist-test', hash);
+  resolved.references[0].rows[0][1] = 'mutated';
+  assert.equal(reference.rows[0][1], '-20.83');
+  reference.rows[0][1] = 'temporary';
+  assert.equal((await sealNistSeebeckReference('project:nist-test', hash)).rows[0][1], '-20.83');
+  reference.rows[0][1] = '-20.83';
   assert.equal(await verifyNistSeebeckReference(reference, 'project:other', hash), false);
   const changed = structuredClone(reference);
   changed.rows[0][1] = '0';

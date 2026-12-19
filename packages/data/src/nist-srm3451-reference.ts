@@ -300,6 +300,15 @@ const pdfSHA256 = 'eea5776af218cd2c95aeffcf3bb3c865fbd5e5c86604428ad16eaa7cf0a2f
 const projectIdPattern = /^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$/;
 const digestPattern = /^[a-f0-9]{64}$/;
 type HashText = (text: string) => Promise<string>;
+function sourceCaveats() {
+  return [
+    'At 240.52 K the printed combined uncertainty is 3.03 and expanded uncertainty is 6.59 uV/K; these are inconsistent with the stated RSS and k=2 formulas. Values retained as printed.',
+    'Printed CV values are positive while Sm is negative and footnote (c) states sigma/Sm; convention unresolved.',
+    'Table includes 391 K while the nominal certificate title states 10 to 390 K.',
+    'No interpolation, extrapolation, crystallographic direction or individual specimen identity is asserted.',
+    'Seebeck only. No conductivity, thermal conductivity, ZT, device or model validation is established.'
+  ];
+}
 
 /** Documentary batch reference. It cannot issue a native transport curve. */
 function body(projectId: string): JsonRecord {
@@ -322,13 +331,7 @@ function body(projectId: string): JsonRecord {
     columns: ['temperature_K', 'seebeck_uV_per_K', 'type_A_uV_per_K', 'type_B_uV_per_K',
       'combined_standard_uV_per_K', 'expanded_uV_per_K', 'coefficient_of_variation'],
     rows: rows.map(row => [...row]),
-    caveats: [
-      'At 240.52 K the printed combined uncertainty is 3.03 and expanded uncertainty is 6.59 uV/K; these are inconsistent with the stated RSS and k=2 formulas. Values retained as printed.',
-      'Printed CV values are positive while Sm is negative and footnote (c) states sigma/Sm; convention unresolved.',
-      'Table includes 391 K while the nominal certificate title states 10 to 390 K.',
-      'No interpolation, extrapolation, crystallographic direction or individual specimen identity is asserted.',
-      'Seebeck only. No conductivity, thermal conductivity, ZT, device or model validation is established.'
-    ],
+    caveats: sourceCaveats(),
     rights: { acknowledgment: 'National Institute of Standards and Technology, U.S. Department of Commerce',
       policy: 'https://www.nist.gov/open/license', copyrightPolicy: 'https://www.nist.gov/copyrights-disclaimers',
       notice: 'NIST-created data provided AS IS without warranty. NIST disclaims liability for use or results. Foreign rights and third-party material may apply; NIST grants worldwide reuse of its non-SRD data subject to acknowledgment and applicable terms. Transcription changes format only. No NIST endorsement implied.' },
@@ -340,7 +343,11 @@ export function inspectNistSeebeckKnot(temperatureK: string) {
   const row = rows.find(point => point[0] === temperatureK);
   return row ? { status: 'known' as const, temperatureK: row[0], seebeck: row[1], typeA: row[2],
     typeB: row[3], combined: row[4], expanded: row[5], coefficientOfVariation: row[6],
-    unit: 'uV/K', coverageFactor: 2 } : { status: 'unknown' as const, reason: 'EXACT_CERTIFICATE_KNOT_REQUIRED' };
+    unit: 'uV/K', coverageFactor: 2,
+    reference: { id: referenceId, pdfSHA256, table: 'Table 1, page 4', identity: 'SRM 3451 certified batch mean' },
+    caveats: sourceCaveats(),
+    rowFlags: row[0] === '240.52' ? ['PRINTED_UNCERTAINTY_INCONSISTENCY'] : row[0] === '391' ? ['OUTSIDE_NOMINAL_TITLE_RANGE'] : []
+  } : { status: 'unknown' as const, reason: 'EXACT_CERTIFICATE_KNOT_REQUIRED' };
 }
 
 export async function sealNistSeebeckReference(projectId: string, hashText: HashText): Promise<JsonRecord> {
@@ -363,7 +370,7 @@ export async function resolveNistSeebeckReferences(records: readonly JsonRecord[
   if (candidates.length !== 1 || !await verifyNistSeebeckReference(candidates[0], projectId, hashText)) {
     return { references: [] as JsonRecord[], issues: ['Invalid, duplicate or foreign-project NIST reference; preserved without repair.'] };
   }
-  return { references: [candidates[0]], issues: [] as string[] };
+  return { references: [JSON.parse(JSON.stringify(candidates[0])) as JsonRecord], issues: [] as string[] };
 }
 
 export async function planNistSeebeckReferenceAppend(records: readonly JsonRecord[], projectId: string, hashText: HashText) {
