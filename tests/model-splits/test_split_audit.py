@@ -103,6 +103,18 @@ class SplitAuditTests(unittest.TestCase):
                 AUDIT.check_membership(values, forged)
             self.assertEqual(found.exception.code, 'GROUP_LEAKAGE')
 
+    def test_group_identity_is_reconstructed_even_without_partition_overlap(self):
+        values = prepared(record(1, ['Al', 'O'], '1'), record(2, ['Al', 'O'], '2'),
+                          record(3, ['C', 'Si'], '2'))
+        membership = AUDIT.draft_membership(values, POLICY)
+        self.assertTrue(all(value == 0 for value in AUDIT.check_membership(values, membership).values()))
+        forged = copy.deepcopy(membership)
+        for row in forged:
+            row['groupSHA256'] = 'a' * 64
+        with self.assertRaises(AUDIT.AuditError) as found:
+            AUDIT.check_membership(values, forged)
+        self.assertEqual(found.exception.code, 'GROUP_IDENTITY_MISMATCH')
+
     def test_draft_assignment_is_order_and_target_independent(self):
         originals = [record(i + 1, [element], str(i + 1)) for i, element in enumerate(sorted(ELEMENTS)[:60])]
         values = prepared(*originals)

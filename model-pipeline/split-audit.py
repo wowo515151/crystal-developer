@@ -193,10 +193,8 @@ def prepare_record(row, policy, elements):
             'adverseTargets': [field for field in policy['targetFields'] if finite_target(row.get(field)) and row[field] <= 0]}
 
 
-def draft_membership(prepared, policy):
-    """Private membership; callers must never put material rows in JSON reports."""
-    if len(prepared) > policy['bounds']['records']:
-        reject('RECORD_BOUND')
+def component_members(prepared):
+    """Reconstruct connected components from the source grouping keys."""
     parents = list(range(len(prepared)))
     def root(index):
         while parents[index] != index:
@@ -209,6 +207,8 @@ def draft_membership(prepared, policy):
         if row['materialId'] in ids:
             reject('DUPLICATE_MATERIAL_ID')
         ids.add(row['materialId'])
+        if set(row['keys']) != set(GROUPS):
+            reject('GROUP_KEYS')
         for name, key in row['keys'].items():
             pair = (name, key)
             if pair in seen:
@@ -220,6 +220,15 @@ def draft_membership(prepared, policy):
     components = defaultdict(list)
     for index, row in enumerate(prepared):
         components[root(index)].append(row['materialId'])
+    return components
+
+
+def draft_membership(prepared, policy):
+    """Private membership; callers must never put material rows in JSON reports."""
+    if len(prepared) > policy['bounds']['records']:
+        reject('RECORD_BOUND')
+    components = component_members(prepared)
+    member_component = {member: index for index, members in components.items() for member in members}
     component_data = {}
     for index, members in components.items():
         component_hash = digest(sorted(members))
@@ -231,20 +240,21 @@ def draft_membership(prepared, policy):
             if ticket < bound:
                 component_data[index] = (component_hash, partition)
                 break
-    return sorted([{'materialId': row['materialId'], 'groupSHA256': component_data[root(index)][0],
-                    'partition': component_data[root(index)][1]} for index, row in enumerate(prepared)], key=lambda row: row['materialId'])
+    return sorted([{'materialId': row['materialId'], 'groupSHA256': component_data[member_component[row['materialId']]][0],
+                    'partition': component_data[member_component[row['materialId']]][1]} for row in prepared], key=lambda row: row['materialId'])
 
 
 def check_membership(prepared, membership):
     """Independently recompute overlaps from actual source keys, not group flags."""
     expected = {row['materialId'] for row in prepared}
-    actual = {}
+    actual, claimed_groups = {}, {}
     for item in membership:
         if (type(item) is not dict or set(item) != {'materialId', 'groupSHA256', 'partition'}
                 or type(item['materialId']) is not str or item['materialId'] in actual or item['partition'] not in PARTITIONS
                 or type(item['groupSHA256']) is not str or not re.fullmatch(r'[a-f0-9]{64}', item['groupSHA256'])):
             reject('MEMBERSHIP_SHAPE')
         actual[item['materialId']] = item['partition']
+        claimed_groups[item['materialId']] = item['groupSHA256']
     if set(actual) != expected or len(expected) != len(prepared):
         reject('MEMBERSHIP_POPULATION')
     groups = {name: defaultdict(set) for name in GROUPS}
@@ -256,6 +266,10 @@ def check_membership(prepared, membership):
     overlaps = {name: sum(len(parts) > 1 for parts in values.values()) for name, values in groups.items()}
     if any(overlaps.values()):
         reject('GROUP_LEAKAGE')
+    for members in component_members(prepared).values():
+        expected_hash = digest(sorted(members))
+        if any(claimed_groups[member] != expected_hash for member in members):
+            reject('GROUP_IDENTITY_MISMATCH')
     return overlaps
 
 
