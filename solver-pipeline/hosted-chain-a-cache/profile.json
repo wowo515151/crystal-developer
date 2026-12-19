@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "scope": "first-party-chain-a-completed-cache",
+  "sourceBase": "ac54b90ddde060c07e4d8b8c87c0acd01859eac2",
+  "test": "tests/native-chain-a-cache.test.mjs",
+  "node": "24.22.3",
+  "files": [
+    {
+      "path": "packages/chains/src/chain-a.ts",
+      "gitBlob": "955c6ef4c07ae1b341b037ee9b9636b759471754",
+      "sha256": "4be238053c86fd85f72fc829f7738a9df468d31e36313b8e3f4b89bc55670fbf"
+    },
+    {
+      "path": "packages/chains/src/chain-a-result-cache.ts",
+      "gitBlob": "cf96a284e3eb2b4342b338e6955d4f6b269b1722",
+      "sha256": "974a73f80b4110cd1e6fb98778821f7fb6f053807016b62b6c120b0b812afd84"
+    },
+    {
+      "path": "packages/chains/src/chain-executor.ts",
+      "gitBlob": "f69ced0f33bb0dd9fa5f9542d577ea04b90b0551",
+      "sha256": "bcbc3259cb13a2fb180c69cb0ee4d761bc0216f4f9060be81c36541838c5df9f"
+    },
+    {
+      "path": "packages/chains/src/sha256.ts",
+      "gitBlob": "2e0e258c6d1d8ec9bacae04c13a1ef13a5cc0007",
+      "sha256": "d87c26027ec3676c3fbe1f2398bdb083085e695949e52cd1d5b8f5b4ac76fd0c"
+    },
+    {
+      "path": "packages/contracts/src/json.ts",
+      "gitBlob": "41f5a6cd0d466d9c3f511115a310cbf62c856248",
+      "sha256": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590"
+    },
+    {
+      "path": "packages/imports/src/json.ts",
+      "gitBlob": "7ab7e91f702840751f160adc03623790b963cb41",
+      "sha256": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e"
+    },
+    {
+      "path": "packages/runner/src/scheduler.ts",
+      "gitBlob": "7f88f514636ff7b666504ca300c9ce3aa17c8957",
+      "sha256": "c424755124f583b035099c25be4ccb653a0271a80aa76365c45a15693fc40eeb"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-core.mjs",
+      "gitBlob": "cfd5c7306e8461e0898e680c9aebf4e26aae2258",
+      "sha256": "0e314f75a567be9e16a182ff5ffb3749d41aeeb8103cdba11f0e8c1fcde2f2e7"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-contract.mjs",
+      "gitBlob": "3c7a5e5d17af002420da5365372aa290fbe4d351",
+      "sha256": "b3f61854fb3df93861d286a03e96c5fa5ebfbd86adb6d4120c330e7c15c77b90"
+    },
+    {
+      "path": "dataviewer/solvers/adapter-contract.mjs",
+      "gitBlob": "b8d66fee57e90ea9d9d6b9c8c5c5102e354e3f40",
+      "sha256": "baa285c1de625849f6a6f4d8e5d1c9584ba6df7789fc2e234f4fecfaa20ecab8"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/molstar-view-contract.mjs",
+      "gitBlob": "f741be0ca84e17429f5380a1694ecf48d6ce338b",
+      "sha256": "aa81a47b24b792b9a0cfa18936c81c5fcbe795f4b419d95286d08bf71abe69b4"
+    },
+    {
+      "path": "tests/native-chain-a-cache.test.mjs",
+      "gitBlob": "aa34cb9eedc7a7e0a18b4d327b053d5bb0b65b7a",
+      "sha256": "c2062a3a5a49230320129c78a9aa2c65b52e7f4bae372ebe1cdce430815d8bab"
+    },
+    {
+      "path": "scripts/verify-hosted-chain-e.mjs",
+      "gitBlob": "3d10dad0db43fa5f06189b56768cedf4a30536fa",
+      "sha256": "dc6c3c78efdd4400dfe5c7ef7a80463134a8923193f4a1f345790649e36cca68"
+    }
+  ],
+  "assets": []
+}

@@ -3,6 +3,7 @@ import { inspectJson } from '../../contracts/src/json.ts';
 import { canonical } from '../../imports/src/json.ts';
 import type { NativeScheduler } from '../../runner/src/scheduler.ts';
 import { executePlannedChain, orderTypedChain } from './chain-executor.ts';
+import { createChainAResultCache } from './chain-a-result-cache.ts';
 import { calculateFirstPartyPairDistanceHistogram } from '../../../dataviewer/solvers/adapters/first-party-pair-distance-histogram-core.mjs';
 import { validateFirstPartyPairDistanceHistogramInput } from '../../../dataviewer/solvers/adapters/first-party-pair-distance-histogram-contract.mjs';
 
@@ -96,11 +97,27 @@ export async function planChain(raw: unknown, rawInputs: Record<string, Geometry
   return freeze({ definition, inputs, order, definitionSHA256: await hash(definition), inputsSHA256: await hash(inputs) });
 }
 /** Native execution uses the shared bounded executor. Its frozen result is an in-memory sidecar. */
-export async function executeChain(raw: unknown, rawInputs: Record<string, GeometryCapture>, signal?: AbortSignal, nativeScheduler?: NativeScheduler) {
+async function executeChainInternal(raw: unknown, rawInputs: Record<string, GeometryCapture>, signal?: AbortSignal,
+  nativeScheduler?: NativeScheduler, cache?: ReturnType<typeof createChainAResultCache>, onCompute?: () => void) {
+  const generation = cache?.generation();
   const plan = await planChain(raw, rawInputs);
-  return executePlannedChain(plan, async (node, parent) => {
+  const keys = new Map<string, string>();
+  const result = await executePlannedChain(plan, async (node, parent, taskSignal) => {
     const binding = node.binding;
     const source = 'input' in binding ? plan.inputs[binding.input] : parent!.artifact!.value as GeometryCapture;
+    if (cache) {
+      const parentKey = 'node' in binding ? keys.get(binding.node) : null;
+      if ('node' in binding && !parentKey) reject('missing native parent identity');
+      const key = await hash({ schema: 'chain-a-cache@1', chainSchema: plan.definition.schemaVersion,
+        runtime: 'same-host-module-instance@1', engine: 'first-party-pair-distance-histogram@1',
+        method: chainOperators[node.operator].method, node, parentKey,
+        input: 'input' in binding ? source : { artifactSHA256: parent!.artifact!.sha256 } });
+      keys.set(node.id, key);
+      if (taskSignal.aborted) throw Object.assign(new Error('Cancelled'), { code: 'CANCELLED' });
+      const hit = cache.get(key);
+      if (hit?.artifact) return { value: hit.artifact.value, receipt: hit.receipt };
+    }
+    onCompute?.();
     let value: unknown, receipt: unknown;
     if (node.operator === 'project-finite-points@1') {
       const indices = node.parameters.indices as number[];
@@ -115,4 +132,29 @@ export async function executeChain(raw: unknown, rawInputs: Record<string, Geome
     }
     return { value, receipt };
   }, signal, nativeScheduler);
+  // Admit only results returned as successfully completed by the shared executor.
+  // No writes occur inside a scheduled task that might later time out.
+  if (cache && cache.generation() === generation && !signal?.aborted && result.results.every(node => node.status === 'succeeded')) {
+    for (const node of result.results) {
+      const key = keys.get(node.id); if (key) cache.put(key, node);
+    }
+  }
+  return result;
+}
+
+export function executeChain(raw: unknown, rawInputs: Record<string, GeometryCapture>, signal?: AbortSignal, nativeScheduler?: NativeScheduler) {
+  return executeChainInternal(raw, rawInputs, signal, nativeScheduler);
+}
+
+/** Opt-in host-owned, process-local reuse. No import or cache seeding interface. */
+export function createCachedChainAExecutor(options: { maxEntries?: number; maxBytes?: number } = {}) {
+  const cache = createChainAResultCache(options.maxEntries ?? 32, options.maxBytes ?? 1048576);
+  let computations = 0;
+  return Object.freeze({
+    execute(raw: unknown, inputs: Record<string, GeometryCapture>, signal?: AbortSignal, scheduler?: NativeScheduler) {
+      return executeChainInternal(raw, inputs, signal, scheduler, cache, () => { computations++; });
+    },
+    snapshot() { return Object.freeze({ ...cache.snapshot(), computations }); },
+    clear() { cache.clear(); },
+  });
 }

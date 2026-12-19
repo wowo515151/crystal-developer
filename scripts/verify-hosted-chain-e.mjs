@@ -10,6 +10,8 @@ import { spawnSync } from 'node:child_process';
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const cohort = process.env.COHORT ?? 'E';
 const profiles = {
+  ACACHE: { path: 'solver-pipeline/hosted-chain-a-cache/profile.json', scope: 'first-party-chain-a-completed-cache',
+    test: 'tests/native-chain-a-cache.test.mjs', files: 13, assets: 0, expectedTests: 3 },
   ASDK: { path: 'solver-pipeline/hosted-chain-a-sdk/profile.json', scope: 'first-party-chain-a-native-sdk-agent',
     test: 'tests/native-chain-a-sdk-agent.test.mjs', files: 294, assets: 1, expectedTests: 1 },
   ESDK: { path: 'solver-pipeline/hosted-chain-e-sdk/profile.json', scope: 'first-party-chain-e-native-sdk-agent',
@@ -179,7 +181,7 @@ const report = {
   timedOutOrSpawnFailed: Boolean(result.error),
   ...(['DSDK','FSDK','ESDK','ASDK'].includes(cohort) ? { sdkEvidenceValid, ...(sdkEvidenceFailure ? { sdkEvidenceFailure } : {}), ...(sdkEvidence ? { sdkEvidence } : {}),
     ...(result.status !== 0 ? { failureDiagnostics: sdkFailureDiagnostics() } : {}) } : {}),
-  qualification: cohort === 'ESDK' ? 'Declared synthetic Chain E SDK broker and host/agent parity only; no browser, compiler, isolation, physical or full SDK qualification' : cohort === 'FSDK' ? 'Declared synthetic Chain F SDK broker and host/agent parity only; no browser, compiler, isolation, market or full SDK qualification' : cohort === 'H4C' ? 'synthetic finite-point campaign and native controller, local-handle restart and fixed loopback routes only; no browser or release qualification' : cohort === 'DSDK' ? 'declared synthetic Chain D SDK broker and host/agent parity only; no browser, compiler, isolation or full SDK qualification' : cohort === 'E'
+  qualification: cohort === 'ACACHE' ? 'Process-local host-owned completed finite-point reuse and scheduler observations only; no imported authority, physical or release qualification' : cohort === 'ESDK' ? 'Declared synthetic Chain E SDK broker and host/agent parity only; no browser, compiler, isolation, physical or full SDK qualification' : cohort === 'FSDK' ? 'Declared synthetic Chain F SDK broker and host/agent parity only; no browser, compiler, isolation, market or full SDK qualification' : cohort === 'H4C' ? 'synthetic finite-point campaign and native controller, local-handle restart and fixed loopback routes only; no browser or release qualification' : cohort === 'DSDK' ? 'declared synthetic Chain D SDK broker and host/agent parity only; no browser, compiler, isolation or full SDK qualification' : cohort === 'E'
     ? 'synthetic mathematical native geometry only; no physical or browser qualification'
     : cohort === 'D' ? 'synthetic unweighted GNM relative modes only; no physical dynamics or browser qualification'
     : cohort === 'HUB' ? 'synthetic loopback hub staging and fixed-route module delivery only; no browser or provider qualification'
