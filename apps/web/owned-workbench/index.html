@@ -31,6 +31,7 @@
       <img id="molecule-image" alt="" hidden>
       <div id="molecule-image-data"></div>
       <details><summary>Retrieved SDF text</summary><pre id="molecule-raw"></pre></details>
+      <button id="chain-a-use" type="button" disabled>Use retained SDF in Chain A</button>
     </section>
     <section><h2>Inspect a COD crystal record</h2>
       <p>Search the Crystallography Open Database by exact reduced formula. Your query is sent directly to COD only when you choose Search. Inspecting a selected record sends its ID. The record is session-only and does not establish a physical specimen or property join.</p>
@@ -67,6 +68,10 @@
       <p>Documentary references retain their source terms and limits. EIA averages are not site tariffs.</p>
       <div id="references"></div>
       <details><summary>Reference records and validation issues</summary><pre id="references-raw"></pre></details>
+    </section>
+    <section><h2>Retained finite points · Chain A</h2>
+      <p>Use the selected retained PubChem SDF above. Source identity and rights remain unverified.</p>
+      <div id="chain-a-panel" data-independent-chain-view></div>
     </section>
     <section><h2>Synthetic relative Gaussian network · Chain D</h2>
       <p>This independent mathematical study uses declared synthetic sites. It does not change the saved workbench project.</p>

@@ -8,7 +8,7 @@ import { createStaticModuleHandler, sendLocalText } from './local-static-host.mj
 
 // Fixed routes only. The browser receives the same first-party sources used by the native checks.
 export const chainAStaticFiles = Object.freeze([
-  'apps/web/chain-a/index.html', 'apps/web/chain-a/entry.mjs', 'apps/web/chain-a/style.css',
+  'apps/web/chain-a/index.html', 'apps/web/chain-a/entry.mjs', 'apps/web/chain-a/view.mjs', 'apps/web/chain-a/style.css',
   'packages/chains/src/chain-a-controller.ts', 'packages/chains/src/chain-a-study.ts',
   'packages/chains/src/chain-a.ts', 'packages/chains/src/chain-executor.ts', 'packages/chains/src/sha256.ts',
   'packages/contracts/src/json.ts', 'packages/imports/src/json.ts', 'packages/runner/src/scheduler.ts',

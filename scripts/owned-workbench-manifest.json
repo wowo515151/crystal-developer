@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "dfc6485b216719c1e50d0aaefd053d269b8f0d5c87d5826df883117191444f53"
+    "sha256": "5c26f124c730cea82ab60b7abafbef3ccd4dec6ce8f8d2245d97553d0c37854d"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "6180cdb95259ee5435ec7128ffa89d4ffb6db863d60b4ef88a4fa532bd23f2a0"
+    "sha256": "23700e52b80d9fad3d7e3a3965be0ca9d142787022e5f49719679e7c1f0894a0"
   },
   "modules": [
     {
@@ -316,6 +316,50 @@
     {
       "path": "apps/web/owned-workbench/preview-examples.mjs",
       "sha256": "b58da9647dd1ff3b89ecc9d0a0eae8a1526e8b6c1c44de0738c6e7d359a6b304"
+    },
+    {
+      "path": "apps/web/chain-a/entry.mjs",
+      "sha256": "f5ad82ea7df3bbdab6dd46d6beee954e0be2b22306ddc39797a8e61c9345c2c5"
+    },
+    {
+      "path": "apps/web/chain-a/view.mjs",
+      "sha256": "3c78da31c63563f07a165ae3e555b3ce1d7eb1a9d3c7efd19d9827854504086f"
+    },
+    {
+      "path": "apps/web/chain-a/workbench-capture.mjs",
+      "sha256": "4c8ce626c6e128ea29a0aacedcdd1b7c57ebe38e7dd6fdcffb40046fb6881040"
+    },
+    {
+      "path": "dataviewer/solvers/adapter-contract.mjs",
+      "sha256": "baa285c1de625849f6a6f4d8e5d1c9584ba6df7789fc2e234f4fecfaa20ecab8"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-contract.mjs",
+      "sha256": "b3f61854fb3df93861d286a03e96c5fa5ebfbd86adb6d4120c330e7c15c77b90"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-core.mjs",
+      "sha256": "0e314f75a567be9e16a182ff5ffb3749d41aeeb8103cdba11f0e8c1fcde2f2e7"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/molstar-view-contract.mjs",
+      "sha256": "aa81a47b24b792b9a0cfa18936c81c5fcbe795f4b419d95286d08bf71abe69b4"
+    },
+    {
+      "path": "packages/chains/src/chain-a-controller.ts",
+      "sha256": "e2b65942732f484eb5cb18829fb87afcbd410c2a617562c400f61ee45c1e7570"
+    },
+    {
+      "path": "packages/chains/src/chain-a-study.ts",
+      "sha256": "94135626774cbdf35514488a5622a4d69c64fdfd8a500af36839e61c264b2768"
+    },
+    {
+      "path": "packages/chains/src/chain-a.ts",
+      "sha256": "7717fcb6097c210f4a288928736ab6b1e4a7d3de278c0330a242e99968781662"
+    },
+    {
+      "path": "packages/projects/src/research-package.ts",
+      "sha256": "9de482283f6cad4c91cc2b1f8a4aeeb86f23f4826f73640028cd5ed8af741f18"
     }
   ],
   "assets": [
@@ -386,7 +430,7 @@
   ],
   "style": {
     "path": "apps/web/owned-workbench/workbench.css",
-    "sha256": "c718217f1255567518da1f43a4d5b783bac42d46de16fda4258cafdf0f0ee9a0"
+    "sha256": "cee825d300c03498e398c571fbf4abd4dee43c6bb3626232dbbb0ce0515edcc2"
   },
   "notices": [
     {

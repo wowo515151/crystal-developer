@@ -22,6 +22,8 @@ import { searchPubChemMolecules, loadPubChemMolecule, loadPubChemDepiction } fro
 import { inspectSchinkeKnot } from './schinke-query.mjs';
 import { mountChainE } from '../chain-e/view.mjs';
 import { mountChainD } from '../chain-d/view.mjs';
+import { mountChainA } from '../chain-a/view.mjs';
+import { prepareWorkbenchChainACapture } from '../chain-a/workbench-capture.mjs';
 import { searchCodCrystals, inspectCodCrystal } from './cod-crystal-lookup.mjs';
 import {
   mgoRouteReferenceId, mgoDolomiteRouteReferenceId,
@@ -32,6 +34,7 @@ import {
 } from '../../../packages/data/src/mgo-process-reference.ts';
 
 const byId = id => document.getElementById(id);
+const chainAView = mountChainA(byId('chain-a-panel'), { prefix: 'workbench-chain-a-' });
 mountChainE(byId('chain-e-panel'), { prefix: 'workbench-chain-e-' });
 mountChainD(byId('chain-d-panel'), { prefix: 'workbench-chain-d-' });
 const display = (id, value) => { byId(id).textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2); };
@@ -271,7 +274,7 @@ async function run(action) {
   finally {
     busy = false;
     buttons.forEach(button => { button.disabled = ['cancel-molecule', 'cancel-cod'].includes(button.id); });
-    syncCodInspect();
+    syncCodInspect(); syncChainAUse();
   }
 }
 function on(id, action) { byId(id).addEventListener('click', () => { void run(action); }); }
@@ -616,7 +619,27 @@ on('schinke-inspect', async () => {
   paragraph(target, 'Physical specimen, thickness, doping and gap values remain unknown. Source input only; SLME and cell results are unqualified.');
   display('schinke-raw', result);
 });
-let moleculeResults = [], moleculeRequest, moleculeImageUrl;
+let moleculeResults = [], moleculeRequest, moleculeImageUrl, retainedMolecule;
+let handoffGeneration = 0, handoffPending = false;
+function syncChainAUse() { byId('chain-a-use').disabled = !retainedMolecule || handoffPending; }
+function clearChainASelection() {
+  ++handoffGeneration; handoffPending = false; retainedMolecule = undefined;
+  chainAView.setCapture(null, 'Select and retrieve a matching 3D PubChem SDF first.');
+  syncChainAUse();
+}
+byId('chain-a-use').addEventListener('click', async () => {
+  const result = retainedMolecule;
+  if (!result) return;
+  const token = ++handoffGeneration; handoffPending = true; syncChainAUse();
+  try {
+    const capture = await prepareWorkbenchChainACapture(result);
+    if (token === handoffGeneration && result === retainedMolecule) chainAView.setCapture(capture);
+  } catch (error) {
+    if (token === handoffGeneration && result === retainedMolecule) chainAView.setCapture(null, error.message);
+  } finally {
+    if (token === handoffGeneration) { handoffPending = false; syncChainAUse(); }
+  }
+});
 function clearDepiction() {
   const image = byId('molecule-image');
   image.onload = image.onerror = null;
@@ -626,7 +649,7 @@ function clearDepiction() {
   byId('molecule-image-data').replaceChildren();
 }
 function clearMolecule() {
-  byId('molecule-data').replaceChildren(); display('molecule-raw', ''); clearDepiction();
+  byId('molecule-data').replaceChildren(); display('molecule-raw', ''); clearDepiction(); clearChainASelection();
 }
 async function requestMolecule(action) {
   const controller = new AbortController(); moleculeRequest = controller;
@@ -662,7 +685,7 @@ on('molecule-load', async () => {
     paragraph(target, 'PubChem CID ' + cid + ' · ' + result.metadata.geometryType + ' · ' + result.identityCheck);
     paragraph(target, result.metadata.coordinateUnits + ' · retrieved ' + result.metadata.retrievedAt + ' · ' + result.license);
     const link = document.createElement('a'); link.href = result.sourceUrl; link.textContent = 'PubChem compound record ' + cid; target.append(link);
-    display('molecule-raw', result.data);
+    display('molecule-raw', result.data); retainedMolecule = result; syncChainAUse();
   });
 });
 on('molecule-depict', async () => {
