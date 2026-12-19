@@ -78,5 +78,8 @@ test('reported ceramic identities survive native project save, reopen and portab
   body.material.physicalProductForm.value = 'powder';
   const tampered = await sealSharedMaterialStudy(body, null, hash);
   await assert.rejects(revalidateSharedMaterialStudy(snapshot, tampered, hash), /exact current source rows/);
+  await assert.rejects(resolveSharedMaterialStudyStructure(snapshot, tampered, hash), { code: 'VALIDATION_FAILED' });
+  await assert.rejects(resolveSharedMaterialStudyStructure(snapshot, { version: 2 }, hash), { code: 'VALIDATION_FAILED' });
+  await assert.rejects(resolveSharedMaterialStudyStructure(undefined, original, hash), { code: 'VALIDATION_FAILED' });
   await assert.rejects(resolveSharedMaterialStudyStructure(snapshot, original, hash), { code: 'UNAVAILABLE' });
 });

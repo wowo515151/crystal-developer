@@ -226,7 +226,10 @@ export async function verifySharedMaterialStudyRecord(value: unknown, hashText: 
  */
 export async function resolveSharedMaterialStudyStructure(snapshot: CatalogueSnapshot, value: unknown,
   hashText: (text: string) => Promise<string>): Promise<Structure> {
-  if (record(value) && value.version === 2) throw Object.assign(new Error('Atomic structure is unavailable for this source-reported specimen study.'), { code: 'UNAVAILABLE' });
+  if (record(value) && value.version === 2) {
+    await revalidateSharedMaterialStudy(snapshot, value, hashText);
+    throw Object.assign(new Error('Atomic structure is unavailable for this source-reported specimen study.'), { code: 'UNAVAILABLE' });
+  }
   if (!snapshot || snapshot.manifest.content !== 'real' || snapshot.coverage.content !== 'real'
     || snapshot.manifest.id !== snapshot.coverage.packId || snapshot.manifest.version !== snapshot.coverage.version
     || !/^[a-f0-9]{64}$/.test(snapshot.coverage.manifestSHA256)) fail('A verified real catalogue snapshot is required.');
@@ -255,7 +258,10 @@ export async function resolveSharedMaterialStudyStructure(snapshot: CatalogueSna
 export async function revalidateSharedMaterialStudy(snapshot: CatalogueSnapshot, value: unknown,
   hashText: (text: string) => Promise<string>): Promise<void> {
   if (!record(value) || value.version !== 2) { await resolveSharedMaterialStudyStructure(snapshot, value, hashText); return; }
-  if (!await verifySharedMaterialStudyRecord(value, hashText) || !record(value.material) || !record(value.pack)
+  if (!snapshot?.manifest || !snapshot.coverage || !snapshot.tables || !Array.isArray(snapshot.manifest.sources)
+    || typeof snapshot.tables.phases?.get !== 'function' || typeof snapshot.tables.specimens?.get !== 'function'
+    || typeof snapshot.tables.compositions?.get !== 'function' || typeof snapshot.tables.properties?.values !== 'function'
+    || !await verifySharedMaterialStudyRecord(value, hashText) || !record(value.material) || !record(value.pack)
     || typeof value.material.phaseId !== 'string' || typeof value.material.specimenId !== 'string'
     || snapshot.manifest.content !== 'real' || snapshot.coverage.content !== 'real'
     || snapshot.manifest.id !== snapshot.coverage.packId || snapshot.manifest.version !== snapshot.coverage.version) {

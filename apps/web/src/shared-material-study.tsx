@@ -573,7 +573,9 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
           <div><dt>Physical product form</dt><dd>{String(row(material.physicalProductForm).status ?? 'unknown')} · {String(row(material.physicalProductForm).value ?? '')}</dd></div>
         </dl>
         <p>Electronic transport, process route, cost, and device associations are all unknown until separately evidenced and admitted.</p>
-        <p>Property scalars below are retained as exact source records. They are not transferred as specimen, product-form, or device values.</p>
+        {study.version === 2
+          ? <p>Source-reported properties of the named literature specimen are shown below. Applicability to another specimen or device remains unknown.</p>
+          : <p>Property scalars below are retained as exact source records. They are not transferred as specimen, product-form, or device values.</p>}
         {study.version === 2 ? <p>Atomic structure unavailable. The source-reported specimen and form do not establish an atomic structure or property applicability.</p>
           : <button type="button" onClick={() => void inspectStructure(String(study.bindingSHA256 ?? ''))} disabled={pending || busy || !study.bindingSHA256}>Inspect exact registered structure</button>}
         {structureReadback?.projectId === project.id && structureReadback.revision === project.revision && structureReadback.bindingSHA256 === study.bindingSHA256 && structureReadback.state === 'loading'
