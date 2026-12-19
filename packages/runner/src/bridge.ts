@@ -1,4 +1,5 @@
 import { inspectJson, JsonWireError } from '../../contracts/src/json.ts';
+import { isContractResourceLimit } from '../../contracts/src/validation-fault.ts';
 import type { BridgeRequest, BridgeResponse, JsonValue, ProtocolError } from '../../contracts/generated/dtos.js';
 
 export type StandaloneValidator = ((value: unknown) => boolean) & { errors?: readonly unknown[] | null };
@@ -123,7 +124,10 @@ function wire(value: unknown, maxBytes: number): void {
 function validate(contracts: BridgeContracts, name: string, value: unknown): void {
   const validator = contracts.validators['validate' + name.split(':').at(-1)];
   if (typeof validator !== 'function') throw new BridgeFault('INTERNAL_ERROR','Standalone contract validator unavailable.');
-  if (!validator(value)) throw new BridgeFault('VALIDATION_FAILED','Capability payload does not match ' + name.split(':').at(-1) + '.');
+  if (!validator(value)) {
+    if (isContractResourceLimit(validator)) throw new BridgeFault('RESOURCE_LIMIT', 'Native contract validation exceeded its work or wire budget.');
+    throw new BridgeFault('VALIDATION_FAILED','Capability payload does not match ' + name.split(':').at(-1) + '.');
+  }
 }
 function methods(contracts: BridgeContracts): Map<string,BridgeMethod> {
   if (contracts.registry.protocolVersion !== 1) throw new BridgeFault('INTERNAL_ERROR','Unsupported registry protocol.');

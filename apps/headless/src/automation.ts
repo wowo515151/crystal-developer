@@ -2,6 +2,7 @@ import type * as DTO from '../../../packages/contracts/generated/dtos.js';
 import * as validators from '../../../packages/contracts/generated/validators.mjs';
 import registry from '../../../packages/contracts/registry.json' with { type: 'json' };
 import { inspectJson, JsonWireError } from '../../../packages/contracts/src/json.ts';
+import { isContractResourceLimit } from '../../../packages/contracts/src/validation-fault.ts';
 import { hostMethods, limits } from './automation-profile.mjs';
 
 export const automationMethods = hostMethods;
@@ -53,6 +54,7 @@ function validate(schema: string, value: unknown, root = '/arguments'): void {
   const name = 'validate' + schema.slice(schema.lastIndexOf(':') + 1);
   const validator = validatorMap[name] as (((value: unknown) => boolean) & { errors?: readonly { instancePath?: unknown; params?: { missingProperty?: unknown; additionalProperty?: unknown } }[] | null }) | undefined;
   if (!validator?.(value)) {
+    if (isContractResourceLimit(validator)) throw new AutomationFault('RESOURCE_LIMIT', 'Native contract validation exceeded its work or wire budget.');
     const error = validator?.errors?.[0];
     const path = typeof error?.instancePath === 'string' && error.instancePath.length <= 512 ? error.instancePath : '';
     const key = error?.params?.missingProperty ?? error?.params?.additionalProperty;
@@ -107,7 +109,10 @@ export function createAutomation(session: AutomationSession) {
   const typed = async <T>(method: AutomationMethod, request: DTO.JsonRecord,
     validator: (value: unknown) => value is T): Promise<T> => {
     const value = await invoke(method, request);
-    if (!validator(value)) throw new AutomationFault('VALIDATION_FAILED', 'Host response failed its generated contract.');
+    if (!validator(value)) {
+      if (isContractResourceLimit(validator)) throw new AutomationFault('RESOURCE_LIMIT', 'Native contract validation exceeded its work or wire budget.');
+      throw new AutomationFault('VALIDATION_FAILED', 'Host response failed its generated contract.');
+    }
     return value;
   };
   return Object.freeze({

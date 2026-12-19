@@ -19,6 +19,7 @@
         "catalog.open",
         "catalog.describe",
         "inputs.costScenario",
+        "studies.read",
         "materials.search",
         "materials.get",
         "properties.select",

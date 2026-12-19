@@ -13,7 +13,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 export const ceramicPack = { id: 'crystal:real:curated-v1', version: 'v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955',
   manifestSHA256: '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3' };
-export async function openCeramicCatalogue() {
+export async function createCeramicRegistry() {
   const manifest = JSON.parse(await readFile(resolve(root, 'scripts/owned-workbench-manifest.json'), 'utf8'));
   const assets = new Map(manifest.assets.map(asset => ['/crystal-developer/data-packs/' + asset.path.slice('apps/web/public/data-packs/'.length), asset]));
   const origin = 'https://crystal.invalid', baseURL = origin + '/crystal-developer/data-packs/packs/real_' + ceramicPack.version + '/';
@@ -30,5 +30,8 @@ export async function openCeramicCatalogue() {
     createArithmetic: () => new RationalArithmetic(), createMoney: () => new FinancialArithmetic(),
     referenceAudit: { createEconomics: () => new EconomicsEngine(ownedCatalogueContracts) },
   }, ownedCatalogueContracts);
-  return registry.open('jarvis-curated@1', { budget: { maxRecords: 5000, maxShards: 64, maxBytes: 16 * 1024 * 1024, maxMilliseconds: 30000 } });
+  return registry;
+}
+export async function openCeramicCatalogue() {
+  return (await createCeramicRegistry()).open('jarvis-curated@1', { budget: { maxRecords: 5000, maxShards: 64, maxBytes: 16 * 1024 * 1024, maxMilliseconds: 30000 } });
 }

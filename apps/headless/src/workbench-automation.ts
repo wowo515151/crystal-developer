@@ -1,5 +1,6 @@
 import type * as DTO from '../../../packages/contracts/generated/dtos.js';
 import * as validators from '../../../packages/contracts/generated/validators.mjs';
+import { isContractResourceLimit } from '../../../packages/contracts/src/validation-fault.ts';
 import type { ResearchCompilationResult } from '../../../packages/compiler/src/research-policy.ts';
 import type { ControlledRunResult } from '../../../packages/runner/src/run-controller.ts';
 import { defaultRunBudget } from '../../../packages/runner/src/run-controller.ts';
@@ -48,7 +49,10 @@ export interface AutomationHooks {
   exportResult?(request: DTO.ExportResultRequest): Promise<DTO.ArtifactSummary>;
 }
 function checked<T>(test: (value: unknown) => value is T, value: unknown): T {
-  if (!test(value)) throw new AutomationFault('VALIDATION_FAILED', 'Request failed its generated host contract.');
+  if (!test(value)) {
+    if (isContractResourceLimit(test)) throw new AutomationFault('RESOURCE_LIMIT', 'Native contract validation exceeded its work or wire budget.');
+    throw new AutomationFault('VALIDATION_FAILED', 'Request failed its generated host contract.');
+  }
   return value;
 }
 export class WorkbenchAutomation {

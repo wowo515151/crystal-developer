@@ -93,7 +93,7 @@ test('wire guard rejects non-JSON data without invoking getters', () => {
   assert.equal(calls, 0);
   valid('JsonValue', Object.assign(Object.create(null), { value: 2 }));
   let deep = null; for (let i = 0; i < 70; i++) deep = [deep];
-  invalid('JsonValue', deep, 'wireOrWorkLimit');
+  invalid('JsonValue', deep, 'resourceLimit');
 });
 
 test('schema admission fails closed and historical compatibility is transitive', () => {

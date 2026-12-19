@@ -9,6 +9,7 @@ import type {
   ScenarioRef
 } from '../../../packages/contracts/generated/dtos.js';
 import * as validators from '../../../packages/contracts/generated/validators.mjs';
+import { isContractResourceLimit } from '../../../packages/contracts/src/validation-fault.ts';
 import registry from '../../../packages/contracts/registry.json' with {
   type: 'json'
 };
@@ -83,7 +84,10 @@ export function checked<T>(validator: (value: unknown) => value is T, value: unk
     maxDepth: 48,
     maxArrayLength: 10000
   });
-  if (!validator(value)) throw new BridgeFault('VALIDATION_FAILED', 'Native projection failed its generated contract');
+  if (!validator(value)) {
+    if (isContractResourceLimit(validator)) throw new BridgeFault('RESOURCE_LIMIT', 'Native contract validation exceeded its work or wire budget.');
+    throw new BridgeFault('VALIDATION_FAILED', 'Native projection failed its generated contract');
+  }
   return value;
 }
 export const json = (value: unknown): JsonValue => checked(validators.validateJsonValue, value);

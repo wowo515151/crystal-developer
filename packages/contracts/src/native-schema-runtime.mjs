@@ -4,13 +4,15 @@ const forbidden = new Set(['__proto__', 'prototype', 'constructor']);
 const own = (value, key) => Object.hasOwn(value, key);
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const pointer = key => String(key).replaceAll('~', '~0').replaceAll('/', '~1');
+class NativeResourceLimit extends Error {}
+const limit = () => { throw new NativeResourceLimit('Native contract resource limit'); };
 
 function wire(value) {
   const active = new WeakSet(), stack = [{ value, depth: 0 }];
   let nodes = 0, scheduled = 1, bytes = 0;
-  const add = n => { bytes += n; if (bytes > 8388608) throw Error('bytes'); };
+  const add = n => { bytes += n; if (bytes > 8388608) limit(); };
   const string = text => {
-    if (text.length > 8388608) throw Error('string');
+    if (text.length > 8388608) limit();
     add(2);
     for (let i = 0; i < text.length; i++) {
       const c = text.charCodeAt(i);
@@ -26,16 +28,17 @@ function wire(value) {
   while (stack.length) {
     const frame = stack.pop(), v = frame.value;
     if (frame.exit) { active.delete(v); continue; }
-    if (++nodes > 200000 || frame.depth > 64) throw Error('work');
+    if (++nodes > 200000 || frame.depth > 64) limit();
     if (v === null || typeof v === 'boolean') { add(v === false ? 5 : 4); continue; }
     if (typeof v === 'number') { if (!Number.isFinite(v)) throw Error('number'); add(String(v).length); continue; }
     if (typeof v === 'string') { string(v); continue; }
     if (typeof v !== 'object' || active.has(v)) throw Error('data');
     const array = Array.isArray(v), proto = Object.getPrototypeOf(v), keys = Reflect.ownKeys(v);
     if (array ? proto !== Array.prototype : proto !== Object.prototype && proto !== null) throw Error('prototype');
-    if (array ? v.length > 10000 || keys.length !== v.length + 1 : keys.length > 1024) throw Error('size');
+    if (array ? v.length > 10000 : keys.length > 1024) limit();
+    if (array && keys.length !== v.length + 1) throw Error('size');
     const fields = array ? Array.from({ length: v.length }, (_, i) => String(i)) : keys;
-    scheduled += fields.length; if (scheduled > 200000) throw Error('work');
+    scheduled += fields.length; if (scheduled > 200000) limit();
     active.add(v); stack.push({ value: v, exit: true }); add(2 + Math.max(0, fields.length - 1));
     for (const key of fields) {
       if (typeof key !== 'string' || forbidden.has(key)) throw Error('key');
@@ -71,7 +74,7 @@ export function createNativeValidators(schemas) {
     const fail = (path, location, keyword, params = {}) => ({ instancePath: path, schemaPath: location + '/' + keyword,
       keyword, params, message: 'must satisfy ' + keyword });
     function visit(s, v, path, location, depth) {
-      if (++work > 2000000 || depth > 256) throw Error('schema work limit');
+      if (++work > 2000000 || depth > 256) limit();
       if (s === true) return null;
       if (s === false) return fail(path, location, 'false schema');
       if (s.$ref) return visit(byId.get(s.$ref), v, path, s.$ref, depth + 1);
@@ -99,8 +102,8 @@ export function createNativeValidators(schemas) {
         if (own(s, 'minItems') && v.length < s.minItems) return fail(path, location, 'minItems', { limit: s.minItems });
         if (own(s, 'maxItems') && v.length > s.maxItems) return fail(path, location, 'maxItems', { limit: s.maxItems });
         if (s.uniqueItems) for (let i = 0; i < v.length; i++) for (let j = 0; j < i; j++) {
-          if (++work > 2000000) throw Error('schema work limit');
-          if (equal(v[i], v[j], () => { if (++work > 2000000) throw Error('schema work limit'); })) return fail(path, location, 'uniqueItems', { i, j });
+          if (++work > 2000000) limit();
+          if (equal(v[i], v[j], () => { if (++work > 2000000) limit(); })) return fail(path, location, 'uniqueItems', { i, j });
         }
         for (let i = 0; i < v.length; i++) {
           const child = Array.isArray(s.items) ? (s.items[i] ?? s.additionalItems ?? true) : (s.items ?? true);
@@ -125,7 +128,7 @@ export function createNativeValidators(schemas) {
       return null;
     }
     try { wire(value); return visit(schema, value, '', schema.$id + '#', 0); }
-    catch { return fail('', schema.$id + '#', 'wireOrWorkLimit'); }
+    catch (error) { return fail('', schema.$id + '#', error instanceof NativeResourceLimit ? 'resourceLimit' : 'wireOrWorkLimit'); }
   }
   return Object.fromEntries(schemas.map(schema => {
     const validate = value => { const issue = validateRoot(schema, value); validate.errors = issue ? [issue] : null; return !issue; };
