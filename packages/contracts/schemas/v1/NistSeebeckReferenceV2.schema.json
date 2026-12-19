@@ -1,0 +1,128 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:NistSeebeckReferenceV2",
+  "title": "NistSeebeckReferenceV2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "kind",
+    "projectId",
+    "documentary",
+    "canonical",
+    "bindingSHA256"
+  ],
+  "properties": {
+    "schema": {
+      "const": 2
+    },
+    "kind": {
+      "const": "nist-srm3451-seebeck-reference-v2"
+    },
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "documentary": {
+      "$ref": "urn:crystal:v1:JsonRecord"
+    },
+    "canonical": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quantity",
+        "unit",
+        "temperatureUnit",
+        "interpolation",
+        "scope",
+        "samples"
+      ],
+      "properties": {
+        "quantity": {
+          "const": "seebeck"
+        },
+        "unit": {
+          "const": "V/K"
+        },
+        "temperatureUnit": {
+          "const": "K"
+        },
+        "interpolation": {
+          "const": "none"
+        },
+        "scope": {
+          "const": "batch-mean-reference-only"
+        },
+        "samples": {
+          "type": "array",
+          "minItems": 32,
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "temperatureK",
+              "seebeckVPerK",
+              "typeAVPerK",
+              "typeBVPerK",
+              "combinedVPerK",
+              "expandedVPerK",
+              "coefficientOfVariation",
+              "coverageFactor",
+              "flags"
+            ],
+            "properties": {
+              "temperatureK": {
+                "type": "number",
+                "minimum": 10.09,
+                "maximum": 391
+              },
+              "seebeckVPerK": {
+                "type": "number"
+              },
+              "typeAVPerK": {
+                "type": "number",
+                "minimum": 0
+              },
+              "typeBVPerK": {
+                "type": "number",
+                "minimum": 0
+              },
+              "combinedVPerK": {
+                "type": "number",
+                "minimum": 0
+              },
+              "expandedVPerK": {
+                "type": "number",
+                "minimum": 0
+              },
+              "coefficientOfVariation": {
+                "type": "number",
+                "minimum": 0
+              },
+              "coverageFactor": {
+                "const": 2
+              },
+              "flags": {
+                "type": "array",
+                "maxItems": 1,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "PRINTED_UNCERTAINTY_INCONSISTENCY",
+                    "OUTSIDE_NOMINAL_TITLE_RANGE"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "bindingSHA256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

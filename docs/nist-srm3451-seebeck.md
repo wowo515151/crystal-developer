@@ -21,3 +21,19 @@ The separate `nist-srm3451-calibration.ts` profile, version 1, evaluates the sou
 The returned uncertainty is the certificate's approximate nearby expanded uncertainty, with coverage factor 2. It carries the source knot and caveats. It does not establish a fit-error distribution. The 240.52 K inconsistency and coefficient-of-variation convention remain visible. Checks compare the direct source expression with Horner evaluation and compare the 31 in-range source table values with their printed expanded uncertainties. These are consistency checks against the source used to fit the curve.
 
 The method was transcribed on 19 December 2026. It creates no native transport token or ZT, device, or new-material prediction.
+
+# Version 2 transport reference
+
+`sealNistTransportReferenceV2` binds the unchanged documentary record and its exact
+SI-converted table to a project. The native V2 authority verifies the source and
+issues an authority-local reference token for exact-knot inspection only. The
+original decimal strings, batch identity, per-point uncertainties, coverage and
+source caveats remain in the record. Conversion to V/K is a unit conversion;
+the 391 K table entry remains flagged outside the nominal title range.
+
+These tokens cannot enter the V1 matched thermoelectric calculation. The
+reference does not establish an individual specimen, direction, conductivity,
+thermal conductivity, ZT or independent model validation. Save records through
+project authored records and verify them with `resolveNistTransportReferencesV2`
+after reopening. The existing certificate-fit and documentary schemas remain
+unchanged.
