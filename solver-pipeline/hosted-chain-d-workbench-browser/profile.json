@@ -533,8 +533,8 @@
     },
     {
       "path": "scripts/verify-chain-d-workbench-browser.mjs",
-      "gitBlob": "8a45b61b4936356a803778445c8c639a69f6351b",
-      "sha256": "6ad1af45752366552c3828de6f16cfa7807d8cf1fbc286b360c569951558c588",
+      "gitBlob": "ea0491a81e9f9c073a15f387074e6168e3ccd0c6",
+      "sha256": "88a114dd4b2e1d0e753030d207d47be40f7f3deda43cdc94413044aaac7bbba9",
       "bytes": 9967
     },
     {
