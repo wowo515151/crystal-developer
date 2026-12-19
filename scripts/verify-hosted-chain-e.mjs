@@ -58,6 +58,22 @@ const count = key => {
   return match ? Number(match[1]) : null;
 };
 const counts = Object.fromEntries(['tests', 'pass', 'fail', 'cancelled', 'skipped', 'todo'].map(key => [key, count(key)]));
+// Retain only bounded diagnostic fields from the hosted D SDK TAP failure.
+// Do not emit source excerpts, assertion operands or arbitrary stderr.
+const sdkFailureDiagnostics = () => {
+  const lines = stdout.split('\n');
+  const clean = line => line.replaceAll(process.cwd(), '<repo>').replaceAll('\\', '/').slice(0, 180);
+  return lines.flatMap((line, index) => {
+    if (/^  (?:failureType|code|name|location): /.test(line) || /^not ok /.test(line)) return [clean(line)];
+    if (/^  error:/.test(line)) {
+      const next = lines[index + 1] ?? '';
+      return [clean(/^    [A-Za-z][A-Za-z0-9]*(?:Error|Fault):/.test(next) ? next : line)];
+    }
+    if (/^    at (?:.*[/(])?(?:<repo>|\/[^ ]*\/)[^ ]*:\d+:\d+/.test(clean(line)) ||
+        /^# (?:[A-Za-z][A-Za-z0-9]*(?:Error|Fault):|code:)/.test(line)) return [clean(line)];
+    return [];
+  }).slice(0, 16);
+};
 let sdkEvidence, sdkEvidenceValid = cohort !== 'DSDK';
 if (cohort === 'DSDK' && result.status === 0) {
   try {
@@ -92,7 +108,7 @@ const report = {
   counts, exitCode: result.status, signal: result.signal,
   timedOutOrSpawnFailed: Boolean(result.error),
   ...(cohort === 'DSDK' ? { sdkEvidenceValid, ...(sdkEvidence ? { sdkEvidence } : {}),
-    ...(result.status !== 0 ? { failureLines: stdout.split('\n').filter(line => /^(not ok |# (error|code|name):)/.test(line)).slice(0, 12).map(line => line.slice(0, 180)) } : {}) } : {}),
+    ...(result.status !== 0 ? { failureDiagnostics: sdkFailureDiagnostics() } : {}) } : {}),
   qualification: cohort === 'DSDK' ? 'declared synthetic Chain D SDK broker and host/agent parity only; no browser, compiler, isolation or full SDK qualification' : cohort === 'E'
     ? 'synthetic mathematical native geometry only; no physical or browser qualification'
     : cohort === 'D' ? 'synthetic unweighted GNM relative modes only; no physical dynamics or browser qualification'
