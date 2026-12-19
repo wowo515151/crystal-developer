@@ -143,6 +143,9 @@ test('declared Chain E crosses native SDK and host command paths with identical 
   await assert.rejects(() => inspectDeclaredChainEProject({ project: portable }, cancelled.signal), { code: 'CANCELLED' });
   const unknown = await agent.dispatch({ protocolVersion: 1, requestId: 'request:unknown', method: 'unknownChainE', arguments: {} });
   assert.equal(unknown.ok, false);
+  const defaultRegistry = JSON.parse(readFileSync(path.join(root, 'packages/contracts/registry.json'), 'utf8'));
+  for (const name of ['studies.runChainE', 'studies.inspectChainEProject', 'runChainE', 'inspectChainEProject'])
+    assert.equal(defaultRegistry.methods.find(method => method.name === name).availability, 'unavailable');
   assert.ok(r1Methods.has('studies.runChainE') && r1Methods.has('studies.inspectChainEProject'));
   assert.equal(r1Contracts.registry.methods.find(m => m.name === 'studies.runChainE').availability, 'implemented');
   assert.match(files['packages/sdk/generated/crystal.d.ts'], /runChainE/);
@@ -150,9 +153,9 @@ test('declared Chain E crosses native SDK and host command paths with identical 
   assert.equal(networkCalls, 0);
   if (process.env.CRYSTAL_CHAIN_E_SDK_DIR) writeFileSync(path.join(process.env.CRYSTAL_CHAIN_E_SDK_DIR,
     'native-profile-manifest.json'), files['packages/contracts/generated/manifest.json'], { flag: 'wx' });
-  if (process.env.CRYSTAL_NATIVE_CHAIN_E_EVIDENCE === '1') console.log('NATIVE_CHAIN_E_EVIDENCE ' + JSON.stringify({
+  if (process.env.CRYSTAL_NATIVE_CHAIN_E_SDK_EVIDENCE_PATH) writeFileSync(process.env.CRYSTAL_NATIVE_CHAIN_E_SDK_EVIDENCE_PATH, JSON.stringify({
     graph: Object.fromEntries(graph), generatedValidatorSHA256: sha(files['packages/contracts/generated/validators.mjs']),
     generatedSDKDeclarationSHA256: sha(files['packages/sdk/generated/crystal.d.ts']), results,
     checks: 'Native SDK/bridge and host dispatcher match direct controller artifacts; inert reopen, failed plane, bad requests, tamper and cancellation checked.',
-  }));
+  }), { flag: 'wx' });
 });
