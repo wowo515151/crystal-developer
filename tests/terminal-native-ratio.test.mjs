@@ -15,7 +15,7 @@ const hash = async text => createHash('sha256').update(text, 'utf8').digest('hex
 const yieldControl = async () => {};
 const services = { contracts: ownedCatalogueContracts, Fraction: undefined, hash, yieldControl };
 
-async function prepare(numericBound = false) {
+async function prepare(numericBound = false, multipleChoices = false) {
   const f = await fixture(services, (parent, policy) => {
     parent.structure.lattice.vectors = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
     policy.groups = [{ id: 'group:cation', siteIds: ['site:cation'], allowedElements: ['K'] }];
@@ -36,6 +36,7 @@ async function prepare(numericBound = false) {
       reactants: [k, cl].map(species => ({ kind: 'material', species, coefficient: '1' })), coproducts: [],
       recipe: p.recipe, targetSpeciesId: target.speciesId, conversionStepId: p.recipe.steps[0].id,
       targetOutputStateId: p.recipe.outputs[0], requiredOperations: [] }] }] };
+  if (multipleChoices) pack.templates[0].choices.push({ ...structuredClone(pack.templates[0].choices[0]), id: 'choice:two' });
   const authority = new TerminalHypothesisAuthority([{ sha256: await hash(proposalCanonical(pack)), kind: 'synthetic-fixture' }], services);
   const token = await authority.admit(pack);
   const c = catalogue([k, cl], [], []);
@@ -66,6 +67,19 @@ test('last terminal attempt reports actual arithmetic operation exhaustion', asy
   assert.equal(result.accounting.visited, 1); assert.equal(result.accounting.unvisited, 0);
   assert.equal(result.accounting.balanceOperations, 1); assert.equal(result.accounting.balanceRejected, 1);
   assert.equal(result.hypotheses.length, 0);
+  assert.equal(result.decisions[0].disposition, 'balance-unsupported');
+  assert.deepEqual(result.decisions[0].diagnosticCodes, ['RESOURCE_LIMIT']);
+});
+
+test('operation exhaustion leaves the remaining terminal choice unvisited', async () => {
+  const f = await prepare(false, true); f.input.budget.maxBalanceOperations = 1;
+  const result = await f.run(f.input);
+  assert.equal(result.accounting.stop, 'balance-budget');
+  assert.equal(result.accounting.visited, 1); assert.equal(result.accounting.unvisited, 1);
+  assert.equal(result.accounting.visited + result.accounting.unvisited, 2);
+  assert.equal(result.accounting.balanceRejected, 1); assert.equal(result.accounting.balanceOperations, 1);
+  assert.equal(result.hypotheses.length, 0); assert.equal(result.decisions.length, 1);
+  assert.equal(result.decisions[0].choiceId, 'choice:one');
   assert.equal(result.decisions[0].disposition, 'balance-unsupported');
   assert.deepEqual(result.decisions[0].diagnosticCodes, ['RESOURCE_LIMIT']);
 });
