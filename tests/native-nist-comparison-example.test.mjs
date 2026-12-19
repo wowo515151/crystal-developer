@@ -90,6 +90,9 @@ test('exact saved NIST example pages 32 synthetic rows and preserves immutable a
     const attempt = invalid ? bridge.rejectAttempt(name, new BridgeFault(JSON.parse(payload).code, 'Invalid guest data.')) : bridge.start(name, JSON.parse(payload));
     return JSON.stringify(await attempt.promise);
   });
+  assert.ok(Object.isFrozen(realm.sdk.inputsSnapshot));
+  assert.ok(Object.isFrozen(realm.sdk.inputsSnapshot.nistComparison));
+  assert.deepEqual(JSON.parse(JSON.stringify(realm.sdk.inputsSnapshot)), inputs);
   const stripped = stripTypeScriptTypes(sourceText, { mode: 'strip' });
   assert.equal((stripped.match(/export default async function main/g) ?? []).length, 1);
   await runInContext(stripped.replace('export default async function main', 'async function main') + '\nmain(sdk)', realm, { timeout: 1000 });

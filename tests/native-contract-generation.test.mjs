@@ -44,6 +44,12 @@ test('isolated outputs are deterministic, complete, and bound to actual source b
     assert.equal(sha(readFileSync(path.join(root, name))), hash, name);
   for (const [name, hash] of Object.entries(manifest.outputHashes)) assert.equal(sha(files[name]), hash, name);
   const sdk = files['packages/sdk/generated/crystal.d.ts'];
+  const readonlyJson = 'export type ReadonlyJsonValue = null | boolean | number | string | readonly ReadonlyJsonValue[] | { readonly [key: string]: ReadonlyJsonValue };';
+  const snapshot = 'readonly inputsSnapshot: { readonly [key: string]: ReadonlyJsonValue };';
+  assert.ok(sdk.includes(readonlyJson) && sdk.includes(snapshot));
+  // Historical generator source parity only. Its foreign hosted toolchain is not executed here.
+  const historical = readFileSync(path.join(root, 'scripts/generate-contracts.mjs'), 'utf8');
+  assert.ok(historical.includes(readonlyJson) && historical.includes(snapshot));
   assert.match(sdk, /readonly studies: \{/);
   assert.match(sdk, /readonly read: \(\.\.\.args: SharedStudyReadArguments\) => Promise<JsonRecord>/);
   assert.match(sdk, /readonly "readSharedMaterialStudy": \(input: SharedStudyReadRequest\) => Promise<JsonRecord>/);

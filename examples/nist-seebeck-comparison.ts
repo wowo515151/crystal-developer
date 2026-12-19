@@ -1,17 +1,14 @@
 import type { StudyContext } from '@crystal/sdk';
 
-type Selectors = {
-  projectId: string;
-  expectedRevision: number;
-  measurementBindingSHA256: string;
-  referenceBindingSHA256: string;
-};
-
 /** Compare saved synthetic fixture rows with exact NIST certificate knots. */
 export default async function main(ctx: StudyContext): Promise<void> {
-  // The native SDK bootstrap supplies the captured inputsSnapshot.
-  const inputs = (ctx as StudyContext & { readonly inputsSnapshot: { readonly nistComparison: Selectors } }).inputsSnapshot;
-  const selectors = inputs.nistComparison;
+  const selection = ctx.inputsSnapshot.nistComparison;
+  if (!selection || typeof selection !== 'object' || !('projectId' in selection) || typeof selection.projectId !== 'string'
+    || !('expectedRevision' in selection) || typeof selection.expectedRevision !== 'number'
+    || !('measurementBindingSHA256' in selection) || typeof selection.measurementBindingSHA256 !== 'string'
+    || !('referenceBindingSHA256' in selection) || typeof selection.referenceBindingSHA256 !== 'string') throw new Error('Invalid NIST comparison selectors.');
+  const selectors = { projectId: selection.projectId, expectedRevision: selection.expectedRevision,
+    measurementBindingSHA256: selection.measurementBindingSHA256, referenceBindingSHA256: selection.referenceBindingSHA256 };
   const rows: Record<string, any>[] = [];
   let summary: Record<string, any> | null = null;
   for (let offset = 0; offset < 32; offset += 20) {

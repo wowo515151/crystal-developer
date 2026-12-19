@@ -211,7 +211,8 @@ export function sdkDeclaration(dtos, registry, byId) {
   return '// Generated ambient guest SDK declarations. No DOM or Node authority. Do not edit.\n' +
     'declare module "@crystal/sdk" {\n' + dtos.split('\n').map(line => '  ' + line).join('\n') +
     rows +
-    '\n  export interface StudyContext {\n' + members(tree, '    ') + '\n  }\n' +
+    '\n  export type ReadonlyJsonValue = null | boolean | number | string | readonly ReadonlyJsonValue[] | { readonly [key: string]: ReadonlyJsonValue };\n' +
+    '\n  export interface StudyContext {\n    readonly inputsSnapshot: { readonly [key: string]: ReadonlyJsonValue };\n' + members(tree, '    ') + '\n  }\n' +
     '  export interface CrystalDeveloperApi {\n' + host.split('\n').map(line => '  ' + line).join('\n') + '\n  }\n}\n';
 }
 

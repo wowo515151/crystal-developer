@@ -169,7 +169,8 @@ function sdk(dtos, registry, byId) {
     '  export type TypedResultPage<K extends keyof RowSchemaMap> = Omit<' + byId.get(p.responseSchema).title + ', ' + JSON.stringify(p.rowsField) + '> & { readonly ' + JSON.stringify(p.rowsField) + ': RowSchemaMap[K][] };\n' : '';
   return '// Native schema declarations. Do not edit.\ndeclare module "@crystal/sdk" {\n' +
     dtos.trimEnd().split('\n').map(line => '  ' + line).join('\n') + '\n' + rows +
-    '  export interface StudyContext {\n' + members(tree, '    ') + '\n  }\n  export interface CrystalDeveloperApi {\n' + host + '\n  }\n}\n';
+    '  export type ReadonlyJsonValue = null | boolean | number | string | readonly ReadonlyJsonValue[] | { readonly [key: string]: ReadonlyJsonValue };\n' +
+    '  export interface StudyContext {\n    readonly inputsSnapshot: { readonly [key: string]: ReadonlyJsonValue };\n' + members(tree, '    ') + '\n  }\n  export interface CrystalDeveloperApi {\n' + host + '\n  }\n}\n';
 }
 
 export function generateNativeContracts(sourceRoot = root) {
