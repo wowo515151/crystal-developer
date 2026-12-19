@@ -11,7 +11,9 @@ const profiles = {
   E: { path: 'solver-pipeline/hosted-chain-e/profile.json', scope: 'first-party-chain-e-native-geometry', test: 'tests/chain-e-native.test.mjs', files: 13 },
   D: { path: 'solver-pipeline/hosted-chain-d/profile.json', scope: 'first-party-chain-d-native-gnm', test: 'tests/chain-d-native.test.mjs', files: 12 },
   HUB: { path: 'solver-pipeline/hosted-research-hub/profile.json', scope: 'first-party-research-hub-native-staging', test: 'tests/research-hub.test.mjs', files: 27, assets: 32 },
-  F: { path: 'solver-pipeline/hosted-chain-f/profile.json', scope: 'first-party-chain-f-native-conditional-cost', test: 'tests/chain-f-native.test.mjs', files: 38, assets: 8 }
+  F: { path: 'solver-pipeline/hosted-chain-f/profile.json', scope: 'first-party-chain-f-native-conditional-cost', test: 'tests/chain-f-native.test.mjs', files: 38, assets: 8 },
+  FUI: { path: 'solver-pipeline/hosted-f-hub/profile.json', scope: 'first-party-chain-f-hub-controller', test: 'tests/chain-f-controller.test.mjs',
+    tests: ['tests/chain-f-controller.test.mjs', 'tests/research-hub.test.mjs'], files: 60, assets: 42, expectedTests: 6 }
 };
 if (!Object.hasOwn(profiles, cohort)) throw new Error('Unknown hosted cohort');
 const selected = profiles[cohort];
@@ -27,6 +29,7 @@ if (process.env.GITHUB_ACTIONS !== 'true' || process.env.GITHUB_REPOSITORY !== '
   throw new Error('Hosted qualification identity mismatch');
 }
 if (!Array.isArray(profile.files) || profile.files.length !== selected.files) throw new Error('Unexpected source inventory');
+if (selected.tests && JSON.stringify(profile.tests) !== JSON.stringify(selected.tests)) throw new Error('Unexpected test bundle');
 const paths = new Set();
 if (selected.assets !== undefined && (!Array.isArray(profile.assets) || profile.assets.length !== selected.assets)) {
   throw new Error('Unexpected fixed-route asset inventory');
@@ -39,7 +42,8 @@ for (const file of [...profile.files, ...(selected.assets === undefined ? [] : p
   paths.add(file.path);
 }
 if (!profile.files.some(file => file.path === profile.test)) throw new Error('Test absent from inventory');
-const result = spawnSync(process.execPath, ['--experimental-strip-types', '--test', '--test-reporter=tap', profile.test], {
+const result = spawnSync(process.execPath, ['--experimental-strip-types', '--test', '--test-concurrency=1', '--test-reporter=tap',
+  ...(selected.tests ?? [profile.test])], {
   encoding: 'utf8', timeout: 60000, maxBuffer: 1024 * 1024,
   // Do not inherit optional artifact destinations or runtime injection options.
   env: { PATH: process.env.PATH ?? '' }
@@ -61,8 +65,10 @@ const report = {
     ? 'synthetic mathematical native geometry only; no physical or browser qualification'
     : cohort === 'D' ? 'synthetic unweighted GNM relative modes only; no physical dynamics or browser qualification'
     : cohort === 'HUB' ? 'synthetic loopback hub staging and fixed-route module delivery only; no browser or provider qualification'
-    : 'declared synthetic route, flow and conditional cost only; no physical or market qualification'
+    : cohort === 'F' ? 'declared synthetic route, flow and conditional cost only; no physical or market qualification'
+    : 'synthetic Chain F controller and loopback hub integration only; no browser or market qualification'
 };
 console.log('HOSTED_CHAIN_' + cohort + '_RESULT=' + JSON.stringify(report));
-if (result.error || result.status !== 0 || counts.tests !== 4 || counts.pass !== 4 ||
+const expectedTests = selected.expectedTests ?? 4;
+if (result.error || result.status !== 0 || counts.tests !== expectedTests || counts.pass !== expectedTests ||
     counts.fail !== 0 || counts.cancelled !== 0 || counts.skipped !== 0 || counts.todo !== 0) process.exitCode = 1;
