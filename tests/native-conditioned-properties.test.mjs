@@ -43,7 +43,7 @@ after(() => {
 });
 const local = file => import(pathToFileURL(path.join(root, file)).href);
 
-test('conditioned native property selection preserves evidence and abstains on incompatible or ambiguous inputs', async () => {
+for (const partition of [null, 'seebeck', 'density', '*']) test('conditioned native property selection and coverage: ' + (partition ?? 'complete'), async () => {
   const [{ createDataQueryFixture }, { derivationFixture }, { RationalArithmetic }, { FinancialArithmetic },
     { EconomicsEngine }, { ownedCatalogueContracts }, { createR1NativeRun }, { r1Contracts },
     { BridgeSession, capabilityToken, guestSdkFactorySource }, { ArtifactStore, MemoryArtifactBackend }, { defaultRunBudget }] = await Promise.all([
@@ -63,6 +63,19 @@ test('conditioned native property selection preserves evidence and abstains on i
     const other = structuredClone(transport); other.id = 'fixture:seebeck:b'; other.subject.id = 'fixture:pellet:b';
     records.properties.push(other, { ...structuredClone(other), id: 'fixture:seebeck:b:duplicate' });
   });
+  if (partition !== null) {
+    const manifestURL = fixture.pointer.baseURL + 'manifest.json';
+    const manifest = JSON.parse(new TextDecoder().decode(fixture.requests.get(manifestURL)));
+    const original = manifest.shards.find(shard => shard.kind === 'properties');
+    manifest.shards.push({ ...original, id: 'shard:unread-properties', path: 'unread-properties.json',
+      propertyIds: partition === '*' ? [] : [partition] });
+    const bytes = new TextEncoder().encode(JSON.stringify(manifest));
+    fixture.requests.set(manifestURL, bytes);
+    const { CatalogueRegistry } = await local('packages/data/src/catalogue.ts');
+    fixture.registry = new CatalogueRegistry('https://catalogue.invalid', {
+      'tutorial-solid-state@1': { ...fixture.pointer, manifestSHA256: sha(bytes) },
+    }, fixture.services, { ...r1Contracts.validators, elements });
+  }
   const services = { catalogues: fixture.registry, contracts: ownedCatalogueContracts, createRational: () => new RationalArithmetic(),
     createMoney: () => new FinancialArithmetic(), createEconomics: () => new EconomicsEngine(ownedCatalogueContracts),
     now: () => performance.now(), yieldControl: async () => {}, hashText: hash };
@@ -93,6 +106,18 @@ test('conditioned native property selection preserves evidence and abstains on i
   const select = value => call(sdk.properties.selectConditioned, value);
   const rows = async ref => plain((await sdk.results.page(ref, guestJson('{"offset":0,"limit":100}'))).rows);
   const result = await select(request), selected = await rows(result.selected), unknown = await rows(result.unknown);
+  if (partition !== null) {
+    assert.equal(result.coverage.status, 'partial');
+    assert.equal(selected.length, partition === 'density' ? 1 : 0);
+    assert.equal(unknown.length, partition === 'density' ? 2 : 3);
+    if (partition !== 'density') assert.ok(result.diagnostics.some(d => d.message.includes('PROPERTY_SHARD_COVERAGE_INCOMPLETE')));
+    assert.deepEqual([...selected, ...unknown].find(row => row.id === transport.id).record, transport);
+    const legacy = await call(sdk.properties.select, { ...request, properties: [{ id: 'seebeck', at: { temperatureK: 500 } }] });
+    assert.equal((await rows(legacy.selected)).length, partition === 'density' ? 1 : 0);
+    assert.equal(legacy.coverage.status, 'partial');
+    bridge.close(); broker.close(); await native.finish('cancelled');
+    return;
+  }
   assert.deepEqual(selected.map(row => row.id), [transport.id]);
   assert.deepEqual(unknown.map(row => row.id).sort(), ['fixture:seebeck:b', 'fixture:seebeck:b:duplicate']);
   assert.ok(result.diagnostics.some(d => d.message.includes('MULTIPLE_COMPATIBLE_OBSERVATIONS')));
@@ -120,6 +145,16 @@ test('conditioned native property selection preserves evidence and abstains on i
   await assert.rejects(select({ ...request, properties: [request.properties[0], request.properties[0]] }));
   await assert.rejects(select({ ...request, catalog: { ...catalog, runId: 'run:foreign' } }));
   await assert.rejects(select({ ...request, subjects: { ...found.matches, id: 'collection:forged' } }));
+  const empty = await call(sdk.materials.search, { catalog, subjectKinds: ['specimen'], phaseIds: ['fixture:absent'], evidencePolicy: 'tutorial-records', unknown: 'separate', limit: 100 });
+  assert.equal((await rows(empty.matches)).length, 0);
+  const emptyRequest = { ...request, subjects: empty.matches };
+  const emptyResult = await select(emptyRequest);
+  assert.equal((await rows(emptyResult.selected)).length, 0);
+  await assert.rejects(select({ ...emptyRequest, properties: [{ id: 'seebeck', conditions, minimum: 2, maximum: 1 }] }));
+  await assert.rejects(select({ ...emptyRequest, properties: [request.properties[0], request.properties[0]] }));
+  await assert.rejects(select({ ...emptyRequest, properties: [{ id: 'seebeck', conditions, minimum: Infinity }] }));
+  const noContext = await select({ ...request, properties: [{ id: 'seebeck', conditions: {} }] });
+  assert.equal((await rows(noContext.selected)).length, 0);
   console.log('CONDITIONED_PROPERTY_RESULT ' + JSON.stringify({ selected: selected.map(row => row.id), unknown: unknown.map(row => row.id),
     optical: opticalRows.map(row => ({ id: row.id, value: row.record.value, unit: row.record.unit })),
     offFrequencyDiagnostics: plain(offFrequency.diagnostics), scope: 'synthetic native SDK/bridge fixture; no physical qualification' }));

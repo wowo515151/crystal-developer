@@ -39,8 +39,11 @@ the evidence and unknown policies and row limit as for `properties.select`.
 Conditions are compared with the existing applicability and unit-conversion
 rules. Missing or different conditions, conflicting observations and relevant
 unread property partitions withhold selection. The returned selected/unknown
-collections preserve original records and source units. The legacy method and
-its wire request remain unchanged. This candidate profile does not enable the
+collections preserve original records and source units. The legacy method keeps
+its name and wire request schema; its shared handler now also validates empty
+subject queries, rejects duplicate property IDs, and withholds scalar selection
+when relevant property partitions are unread. These are behavioral corrections,
+not a claim of identical legacy results. This candidate profile does not enable the
 capability by default or qualify a physical model.
 
 Results separate matches/unknown and retain exclusion counts, unresolved identity subjects, observed record lineage and exact finite-pack coverage. Missing shards do not become empty-success assertions. Native query results are branded for `pageMaterials`; paging supports bounded offsets/limits and an explicit top-level projection allowlist only. Serialized/forged results and prototype projections are rejected. Projection is a native helper; public adapters must validate their generated page DTOs separately.
