@@ -23,3 +23,6 @@ nav { padding: .6rem 0; }
 .chain-e-view .indices input { width: 5rem; }
 .chain-e-view pre { background: #f2f6f8; padding: .5rem; }
 .chain-e-view [role="status"] { padding: .5rem; background: #e1eaf4; }
+.chain-d-view textarea { display: block; width: 100%; font: inherit; }
+.chain-d-view pre { background: #f2f6f8; padding: .5rem; }
+.chain-d-view [role="status"] { padding: .5rem; background: #e1eaf4; }

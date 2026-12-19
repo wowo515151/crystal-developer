@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { createStaticModuleHandler } from './local-static-host.mjs';
 export const chainDStaticFiles = Object.freeze([
-  'apps/web/chain-d/index.html','apps/web/chain-d/entry.mjs','apps/web/chain-d/style.css',
+  'apps/web/chain-d/index.html','apps/web/chain-d/entry.mjs','apps/web/chain-d/view.mjs','apps/web/chain-d/style.css',
   'packages/chains/src/chain-d-controller.ts','packages/chains/src/chain-d.ts','packages/chains/src/chain-executor.ts',
   'packages/chains/src/sha256.ts','packages/contracts/src/json.ts','packages/imports/src/json.ts',
   'packages/runner/src/scheduler.ts','packages/projects/src/owned-project-contracts.ts','packages/projects/src/store.ts',

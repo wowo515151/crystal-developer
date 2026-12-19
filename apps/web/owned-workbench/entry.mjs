@@ -21,6 +21,7 @@ import { applyCostForm, basisFields, createCostDraft, nonEnergyCategories, varia
 import { searchPubChemMolecules, loadPubChemMolecule, loadPubChemDepiction } from './pubchem-lookup.mjs';
 import { inspectSchinkeKnot } from './schinke-query.mjs';
 import { mountChainE } from '../chain-e/view.mjs';
+import { mountChainD } from '../chain-d/view.mjs';
 import { searchCodCrystals, inspectCodCrystal } from './cod-crystal-lookup.mjs';
 import {
   mgoRouteReferenceId, mgoDolomiteRouteReferenceId,
@@ -32,6 +33,7 @@ import {
 
 const byId = id => document.getElementById(id);
 mountChainE(byId('chain-e-panel'), { prefix: 'workbench-chain-e-' });
+mountChainD(byId('chain-d-panel'), { prefix: 'workbench-chain-d-' });
 const display = (id, value) => { byId(id).textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2); };
 function paragraph(parent, text) {
   const p = document.createElement('p'); p.textContent = text; parent.append(p);
@@ -258,7 +260,7 @@ async function refresh() {
 async function run(action) {
   if (busy) return;
   busy = true;
-  const buttons = [...document.querySelectorAll('button')];
+  const buttons = [...document.querySelectorAll('button')].filter(button => !button.closest('[data-independent-chain-view]'));
   buttons.forEach(button => { if (!['cancel-molecule', 'cancel-cod'].includes(button.id)) button.disabled = true; });
   try {
     display('status', 'Working…');

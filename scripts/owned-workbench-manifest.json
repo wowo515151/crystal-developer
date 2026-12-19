@@ -2,13 +2,37 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "3d489382a729410098e2108785c0aeb4bd8b0945c46b16fef349959a4c69b175"
+    "sha256": "dfc6485b216719c1e50d0aaefd053d269b8f0d5c87d5826df883117191444f53"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "c266d320fe29a52c8d81c5f55aab7cea9714da6d1551c7ad5ae2ae7025354356"
+    "sha256": "6180cdb95259ee5435ec7128ffa89d4ffb6db863d60b4ef88a4fa532bd23f2a0"
   },
   "modules": [
+    {
+      "path": "apps/web/chain-d/view.mjs",
+      "sha256": "651bcfc6f70e3b4f37982318a95146011198036fe37980e6bd9e3d7c70ed7808"
+    },
+    {
+      "path": "packages/chains/src/chain-d-controller.ts",
+      "sha256": "33747d4197bc0573411e65652c9ea94a8ed32a33f0637410a504b7f6d7476887"
+    },
+    {
+      "path": "packages/chains/src/chain-d.ts",
+      "sha256": "99f6f1c2f8eb820a2ae4a500ef7e54327de69cb3117ae178f44d24cb451cc127"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-gnm-core.mjs",
+      "sha256": "89cb9c025ad2aa1f507b4b4e9daed5a2a0d3a4e5b8727df3e17aada609576dbd"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-gnm-contract.mjs",
+      "sha256": "37974e01da74aaa0c9507bc44762a0bc4bf6dbda30b9a70d3343a142dda1c81f"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-symmetric-eigen.mjs",
+      "sha256": "dd0e5f586a17b38b8fb535bde566ac6abb6e015d94164c83ace5a564857700c3"
+    },
     {
       "path": "packages/data/src/study-process-reference-link.ts",
       "sha256": "671afff64f3aecaf7bc8891891525b08a2a2a746307d21d26cb7164c7286a20b"
@@ -362,7 +386,7 @@
   ],
   "style": {
     "path": "apps/web/owned-workbench/workbench.css",
-    "sha256": "473fa446276e20401ef1d97760ff481d1b3dbede67a1b5d451cb1316b0821809"
+    "sha256": "c718217f1255567518da1f43a4d5b783bac42d46de16fda4258cafdf0f0ee9a0"
   },
   "notices": [
     {
