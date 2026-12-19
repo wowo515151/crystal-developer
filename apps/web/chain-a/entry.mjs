@@ -18,6 +18,7 @@ function controls() {
 function render() {
   const { study } = controller.state;
   if (!study) { controls(); return; }
+  element('cohort').textContent = 'Retained ordered cohort: ' + study.rows.map(row => row.cid).join(', ');
   const select = element('selection'); select.replaceChildren();
   for (const row of study.rows) {
     const option = document.createElement('option');
@@ -103,5 +104,7 @@ element('package-file').addEventListener('change', controls);
 try {
   const response = await fetch('/retained-cohort.json');
   if (!response.ok) throw Error('Retained cohort unavailable');
-  capture = await response.json(); controls(); status('Two retained records ready.');
+  capture = await response.json();
+  element('cohort').textContent = 'Requested CIDs in order: ' + capture.records.map(record => record.cid).join(', ');
+  controls(); status(capture.records.length + ' retained outcomes ready.');
 } catch (error) { status(error.message); }

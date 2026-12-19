@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { stat } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
-import { projectPubChemCapture } from '../packages/chains/src/chain-a-study.ts';
+import { projectPubChemCapture, validateChainACohort, validatePubChemCapture } from '../packages/chains/src/chain-a-study.ts';
 import { createStaticModuleHandler, sendLocalText } from './local-static-host.mjs';
 
 // Fixed routes only. The browser receives the same first-party sources used by the native checks.
@@ -20,14 +20,14 @@ export const chainAStaticFiles = Object.freeze([
 export async function prepareChainACapture(captureText) {
   if (typeof captureText !== 'string' || new TextEncoder().encode(captureText).length > 262144) throw new RangeError('Invalid capture size');
   const capture = JSON.parse(captureText);
-  if (Object.keys(capture).length !== 2 || capture.schemaVersion !== 1 || !Array.isArray(capture.records) || capture.records.length !== 2 ||
-      capture.records.some((record, index) => record.cid !== ['962','241'][index])) throw new TypeError('Bounded Chain A cohort required');
+  validateChainACohort(capture);
   for (const record of capture.records) {
     if ('unavailable' in record) {
       if (Object.keys(record).length !== 2 || Object.keys(record.unavailable).length !== 2 ||
           typeof record.unavailable.code !== 'string' || record.unavailable.code.length > 80 ||
           typeof record.unavailable.message !== 'string' || record.unavailable.message.length > 350) throw new TypeError('Invalid unavailable record');
-    } else await projectPubChemCapture(record);
+    } else if (capture.schemaVersion === 1) await projectPubChemCapture(record);
+    else await validatePubChemCapture(record);
   }
   return JSON.stringify(capture);
 }

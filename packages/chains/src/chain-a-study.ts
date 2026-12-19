@@ -12,7 +12,28 @@ export interface PubChemCapture {
   representation: string; dimension: number; identityCheck: string; sdf: string; sha256: string;
 }
 export interface UnavailableCapture { cid: string; unavailable: { code: string; message: string } }
-export interface CapturedCohort { schemaVersion: 1; records: (PubChemCapture | UnavailableCapture)[] }
+export type CapturedCohort = { schemaVersion: 1; records: (PubChemCapture | UnavailableCapture)[] }
+  | { schemaVersion: 2; cids: string[]; records: (PubChemCapture | UnavailableCapture)[] };
+/** Ordered, explicit selection. No URLs, provider overrides or duplicate identities. */
+export function validateChainACids(raw: unknown): string[] {
+  inspectJson(raw, { maxBytes: 512, maxDepth: 2, maxNodes: 20, maxArrayLength: 16 });
+  requireValue(Array.isArray(raw) && raw.length >= 1 && raw.length <= 16 &&
+    raw.every(cid => typeof cid === 'string' && /^[1-9]\d{0,9}$/.test(cid)) &&
+    new Set(raw).size === raw.length, 'Choose 1–16 unique positive numeric CIDs');
+  return [...raw];
+}
+function cohortIds(raw: CapturedCohort): string[] {
+  fields(raw, raw?.schemaVersion === 1 ? ['schemaVersion','records'] : ['schemaVersion','cids','records']);
+  requireValue(raw.schemaVersion === 1 || raw.schemaVersion === 2, 'Unknown capture version');
+  const cids = raw.schemaVersion === 1 ? [...chainACohort] : validateChainACids(raw.cids);
+  requireValue(Array.isArray(raw.records) && raw.records.length === cids.length &&
+    raw.records.every((record, index) => record && record.cid === cids[index]), 'Ordered cohort mismatch');
+  return cids;
+}
+export function validateChainACohort(raw: CapturedCohort): string[] {
+  inspectJson(raw, { maxBytes: 262144, maxDepth: 12, maxNodes: 4096 });
+  return cohortIds(raw);
+}
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 function freeze<T>(value: T): T {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -29,19 +50,25 @@ function fields(value: unknown, keys: string[]): asserts value is Record<string,
     Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key)), 'Unexpected capture fields');
 }
 const hash = (value: unknown) => sha256Text(canonical(value));
-/** Validate the retained V2000 coordinate representation. No bond or stereochemical inference. */
-export async function projectPubChemCapture(raw: PubChemCapture): Promise<GeometryCapture> {
+/** Validate source identity and retained bytes without claiming usable 3D geometry. */
+export async function validatePubChemCapture(raw: PubChemCapture): Promise<void> {
   inspectJson(raw, { maxBytes: 65536, maxDepth: 8, maxNodes: 256 });
   fields(raw, ['cid','sourceUrl','retrievalUrl','retrievedAt','rights','representation','dimension','identityCheck','sdf','sha256']);
   requireValue(typeof raw.cid === 'string' && /^[1-9]\d{0,9}$/.test(raw.cid) &&
+    (raw.dimension === 2 || raw.dimension === 3) &&
     raw.sourceUrl === 'https://pubchem.ncbi.nlm.nih.gov/compound/' + raw.cid &&
     raw.retrievalUrl === 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/' + raw.cid + '/SDF?record_type=' + (raw.dimension === 2 ? '2d' : '3d') &&
     typeof raw.retrievedAt === 'string' && Number.isFinite(Date.parse(raw.retrievedAt)) &&
     typeof raw.rights === 'string' && raw.rights.length > 0 && raw.rights.length <= 512 &&
     raw.representation === 'PubChem SDF text returned by maintained client' &&
-    raw.identityCheck === 'Embedded CID matches the requested CID.' &&
+    ['Embedded CID matches the requested CID.', 'Requested CID endpoint only; embedded CID unavailable.'].includes(raw.identityCheck) &&
     typeof raw.sdf === 'string' && await sha256Text(raw.sdf) === raw.sha256, 'Capture identity or content mismatch');
+}
+/** Validate the retained V2000 coordinate representation. No bond or stereochemical inference. */
+export async function projectPubChemCapture(raw: PubChemCapture): Promise<GeometryCapture> {
+  await validatePubChemCapture(raw);
   requireValue(raw.dimension === 3, 'Provider-declared 3D required');
+  requireValue(raw.identityCheck === 'Embedded CID matches the requested CID.', 'Embedded CID required');
   const lines = raw.sdf.replace(/\r\n/g, '\n').split('\n');
   requireValue(lines.length < 4096 && /3D\s*$/.test(lines[1] ?? '') && /V2000\s*$/.test(lines[3] ?? '') &&
     lines.filter(line => line === '$$$$').length === 1 && lines.includes('M  END'), 'One V2000 3D SDF required');
@@ -74,16 +101,24 @@ export function chainADefinition(count: number): ChainDefinition {
   ], outputs: ['histogram'], limits: { maxNodes: 2, concurrency: 2, timeoutMs: 1000, runTimeoutMs: 5000 } };
 }
 export interface ChainAStudy {
-  schemaVersion: 1; executionKind: 'native'; scope: 'finite-supplied-point-distances'; capture: CapturedCohort;
+  schemaVersion: 1 | 2; executionKind: 'native'; scope: 'finite-supplied-point-distances'; capture: CapturedCohort;
   captureSHA256: string; rows: { cid: string; status: string; geometry: GeometryCapture | null; result: Awaited<ReturnType<typeof executeChain>> | null; reason: string | null }[];
   counts: Record<string, number>; selection: { cid: string; artifactSHA256: string | null };
+}
+function cohortCounts(capture: CapturedCohort, rows: ChainAStudy['rows'], cids: string[]) {
+  return {
+    requested: cids.length, captured: capture.records.filter(r => !('unavailable' in r)).length,
+    unavailable: rows.filter(r => r.status === 'unavailable').length,
+    eligible: rows.filter(r => r.geometry !== null).length, completed: rows.filter(r => r.status === 'succeeded').length,
+    rejected: rows.filter(r => r.status === 'rejected').length, cancelled: rows.filter(r => r.status === 'cancelled').length,
+    failed: rows.filter(r => !['succeeded','rejected','cancelled','unavailable'].includes(r.status)).length,
+    scientificallyQualified: 0
+  };
 }
 export async function runCapturedCohort(raw: unknown, signal?: AbortSignal) {
   inspectJson(raw, { maxBytes: 262144, maxDepth: 12, maxNodes: 4096 });
   const capture = freeze(copy(raw)) as CapturedCohort;
-  fields(capture, ['schemaVersion','records']);
-  requireValue(capture.schemaVersion === 1 && Array.isArray(capture.records) &&
-    capture.records.length === chainACohort.length && capture.records.every((r,i) => r.cid === chainACohort[i]), 'Predeclared cohort mismatch');
+  const cids = cohortIds(capture);
   const rows = [];
   for (const record of capture.records) {
     if (signal?.aborted) { rows.push({ cid: record.cid, status: 'cancelled', geometry: null, result: null, reason: 'CANCELLED' }); continue; }
@@ -91,7 +126,8 @@ export async function runCapturedCohort(raw: unknown, signal?: AbortSignal) {
       fields(record, ['cid','unavailable']); fields(record.unavailable, ['code','message']);
       requireValue(typeof record.unavailable.code === 'string' && record.unavailable.code.length <= 80 &&
         typeof record.unavailable.message === 'string' && record.unavailable.message.length <= 350, 'Invalid acquisition outcome');
-      rows.push({ cid: record.cid, status: 'unavailable', geometry: null, result: null, reason: record.unavailable.code }); continue;
+      rows.push({ cid: record.cid, status: capture.schemaVersion === 2 && record.unavailable.code === 'CANCELLED' ? 'cancelled' : 'unavailable',
+        geometry: null, result: null, reason: record.unavailable.code }); continue;
     }
     let geometry: GeometryCapture;
     try { geometry = await projectPubChemCapture(record); }
@@ -100,15 +136,9 @@ export async function runCapturedCohort(raw: unknown, signal?: AbortSignal) {
     const status = result.outputs[0].status;
     rows.push({ cid: record.cid, status, geometry, result, reason: status === 'succeeded' ? null : result.outputs[0].code ?? status });
   }
-  const result = { schemaVersion: 1 as const, executionKind: 'native' as const, scope: 'finite-supplied-point-distances' as const,
-    capture, captureSHA256: await hash(capture), rows, counts: {
-      requested: chainACohort.length, captured: capture.records.filter(r => !('unavailable' in r)).length,
-      unavailable: rows.filter(r => r.status === 'unavailable').length,
-      eligible: rows.filter(r => r.geometry !== null).length, completed: rows.filter(r => r.status === 'succeeded').length,
-      rejected: rows.filter(r => r.status === 'rejected').length, cancelled: rows.filter(r => r.status === 'cancelled').length,
-      failed: rows.filter(r => !['succeeded','rejected','cancelled','unavailable'].includes(r.status)).length,
-      scientificallyQualified: 0
-    }, selection: { cid: chainACohort[0], artifactSHA256: rows[0]?.result?.outputs[0]?.artifact?.sha256 ?? null } };
+  const result = { schemaVersion: capture.schemaVersion, executionKind: 'native' as const, scope: 'finite-supplied-point-distances' as const,
+    capture, captureSHA256: await hash(capture), rows, counts: cohortCounts(capture, rows, cids),
+    selection: { cid: cids[0], artifactSHA256: rows[0]?.result?.outputs[0]?.artifact?.sha256 ?? null } };
   return freeze(result);
 }
 export function selectChainAResult(study: ChainAStudy, cid: string): ChainAStudy {
@@ -150,7 +180,7 @@ function events(study: ChainAStudy) {
       artifactSHA256: node.artifact?.sha256 ?? null })) ?? [] }));
 }
 async function document(study: ChainAStudy): Promise<ProjectDocument> {
-  const source = canonical(study.capture), inputs = { captureSHA256: study.captureSHA256, cohort: chainACohort, selection: study.selection };
+  const source = canonical(study.capture), inputs = { captureSHA256: study.captureSHA256, cohort: cohortIds(study.capture), selection: study.selection };
   return { source: { documentId: 'chain-a-source', revision: 1, source, hash: await sha256Text(source) },
     input: { revision: 1, schemaId: 'urn:crystal:v1:JsonRecord', schemaVersion: '1.0.0', schemaHash: ownedProjectSchemaPins.JsonRecord,
       inputs: copy(inputs), hash: await sha256Text(JSON.stringify(inputs)) },
@@ -164,13 +194,14 @@ async function verifyDocument(doc: ProjectDocument): Promise<ChainAStudy> {
   requireValue(record.kind === 'chain-a-study' && await hash(record.study) === record.sha256, 'Study integrity mismatch');
   const study = record.study as unknown as ChainAStudy;
   fields(study, ['schemaVersion','executionKind','scope','capture','captureSHA256','rows','counts','selection']);
-  requireValue(study.schemaVersion === 1 && study.executionKind === 'native' && study.scope === 'finite-supplied-point-distances' &&
+  const cids = validateChainACohort(study.capture);
+  requireValue(study.schemaVersion === study.capture.schemaVersion && study.executionKind === 'native' && study.scope === 'finite-supplied-point-distances' &&
     await hash(study.capture) === study.captureSHA256 && doc.source.source === canonical(study.capture) &&
     doc.input.schemaId === 'urn:crystal:v1:JsonRecord' && doc.input.schemaVersion === '1.0.0' && doc.input.schemaHash === ownedProjectSchemaPins.JsonRecord &&
-    doc.input.inputs.captureSHA256 === study.captureSHA256 && canonical(doc.input.inputs.cohort) === canonical(chainACohort) &&
-    Array.isArray(study.rows) && study.rows.length === chainACohort.length, 'Study binding mismatch');
+    doc.input.inputs.captureSHA256 === study.captureSHA256 && canonical(doc.input.inputs.cohort) === canonical(cids) &&
+    Array.isArray(study.rows) && study.rows.length === cids.length, 'Study binding mismatch');
   for (const [index, row] of study.rows.entries()) {
-    requireValue(row.cid === chainACohort[index] && row.cid === study.capture.records[index].cid, 'Record identity mismatch');
+    requireValue(row.cid === cids[index], 'Record identity mismatch');
     if (row.geometry) {
       const source = study.capture.records[index];
       requireValue(!('unavailable' in source) && canonical(row.geometry) === canonical(await projectPubChemCapture(source)), 'Geometry binding mismatch');
@@ -183,7 +214,15 @@ async function verifyDocument(doc: ProjectDocument): Promise<ChainAStudy> {
       for (const node of row.result.results) if (node.artifact) requireValue(await hash(node.artifact.value) === node.artifact.sha256, 'Artifact content mismatch');
       requireValue(canonical(row.result.outputs[0]) === canonical(row.result.results.find(n => n.id === 'histogram')), 'Selection mismatch');
     }
+    if (study.schemaVersion === 2) {
+      fields(row, ['cid','status','geometry','result','reason']);
+      requireValue(row.result ? row.geometry && row.status === row.result.outputs[0].status :
+        row.geometry === null && ['unavailable','rejected','cancelled'].includes(row.status), 'Outcome binding mismatch');
+      if (row.status === 'unavailable') requireValue('unavailable' in study.capture.records[index], 'Unavailable source mismatch');
+    }
   }
+  if (study.schemaVersion === 2)
+    requireValue(canonical(study.counts) === canonical(cohortCounts(study.capture, study.rows, cids)), 'Cohort counts mismatch');
   const selected = study.rows.find(row => row.cid === study.selection.cid);
   requireValue(selected && (selected.result?.outputs[0]?.artifact?.sha256 ?? null) === study.selection.artifactSHA256 &&
     canonical(doc.input.inputs.selection) === canonical(study.selection), 'Selected result binding mismatch');
@@ -194,13 +233,13 @@ export async function exportChainAStudy(study: ChainAStudy) {
   const doc = await document(study); await verifyDocument(doc);
   await store.create(projectId, 'Chain A finite point inspection', doc);
   const project = await store.export(projectId);
-  return sealResearchPackage({ packageId: 'chain-a-package', createdAt: services.timestamp(), producer: { id: 'chain-a', version: '1' },
+  return sealResearchPackage({ packageId: 'chain-a-package', createdAt: services.timestamp(), producer: { id: 'chain-a', version: String(study.schemaVersion) },
     completeness: { requestedState: 'incomplete', dependencyInventory: 'incomplete', reasons: ['NATIVE_RUNTIME_AND_SOURCE_SERVICE_NOT_EMBEDDED'] },
     replayCompatibility: { state: 'requires-dependencies' }, dependencies: [],
     entries: [
       { id: 'source', kind: 'source', path: 'source.json', required: true, availability: 'included', data: copy(study.capture) as any },
       { id: 'inputs', kind: 'inputs', path: 'inputs.json', required: true, availability: 'included',
-        data: { captureSHA256: study.captureSHA256, cohort: [...chainACohort], selection: study.selection } },
+        data: { captureSHA256: study.captureSHA256, cohort: cohortIds(study.capture), selection: study.selection } },
       { id: 'events', kind: 'events', path: 'events.json', required: true, availability: 'included', data: events(study) as any },
       { id: 'project', kind: 'evidence', path: 'project.json', required: true, availability: 'included', data: project }
     ] }, hashText);
@@ -220,7 +259,7 @@ export async function reopenChainAStudy(text: string): Promise<{ study: ChainASt
     const recordedEvents = validated.manifest.entries.find(e => e.id === 'events');
     requireValue(source?.availability === 'included' && inputs?.availability === 'included' && recordedEvents?.availability === 'included' &&
       canonical(source.data) === canonical(study.capture) &&
-      canonical(inputs.data) === canonical({ captureSHA256: study.captureSHA256, cohort: chainACohort, selection: study.selection }) &&
+      canonical(inputs.data) === canonical({ captureSHA256: study.captureSHA256, cohort: cohortIds(study.capture), selection: study.selection }) &&
       canonical(recordedEvents.data) === canonical(events(study)), 'Package study binding mismatch');
   });
   requireValue(study, 'Project study missing');
