@@ -10,8 +10,8 @@
     },
     {
       "path": "apps/web/chain-e/hosted-fixture.mjs",
-      "gitBlob": "0db0d49239c20c81af50e9b1dda366f20fe73367",
-      "sha256": "d92dc31c1bb0d23b41af4bee44bc529b8076a9140c58dbcadde70c61f4d1088e"
+      "gitBlob": "bd963793ff21034949be7490bf020b22232a0960",
+      "sha256": "ce82b8a057e24f0aa31fd9c55491ea0552cb10ea822558007f025944b54c8485"
     },
     {
       "path": "apps/web/chain-e/index.html",
@@ -100,8 +100,8 @@
     },
     {
       "path": "scripts/verify-chain-e-browser.mjs",
-      "gitBlob": "fe4ee4c0a1abb29768d8b546deab103cb0ef9292",
-      "sha256": "795bc2d70a42abe7f36f4e665f5920a89c1ca2a09eab679209cc874a12655fe7"
+      "gitBlob": "a20a100c854648d9f852fc6235946f2cfca98f4a",
+      "sha256": "d2cd9777f2e9b694a2a6f443ba6666f33bac35f73574f3e063a859a8a0b916a6"
     }
   ]
 }
