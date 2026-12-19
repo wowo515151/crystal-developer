@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ChainEFixtureRequest",
+  "title": "ChainEFixtureRequest",
+  "type": "object",
+  "properties": {
+    "fixture": { "type": "string", "enum": ["cubic", "orthorhombic"] },
+    "millerIndices": {
+      "type": "array",
+      "items": { "type": "integer", "minimum": -20, "maximum": 20 },
+      "minItems": 3, "maxItems": 3
+    }
+  },
+  "required": ["fixture", "millerIndices"],
+  "additionalProperties": false,
+  "description": "Run the declared synthetic Chain E fixture with explicit Miller indices."
+}

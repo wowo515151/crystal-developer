@@ -2,7 +2,7 @@
 export const hostMethods = Object.freeze([
   'getCapabilities', 'getApiReference', 'getSource', 'setSource', 'getInputs',
   'setInputs', 'validate', 'submitRun', 'getRun', 'cancelRun', 'readEvents',
-  'listArtifacts', 'readArtifact', 'exportProject', 'importProject', 'readSharedMaterialStudy', 'readSharedStudyConditionalCost', 'compareNistSeebeckReference', 'readLiuDetectorResponse',
+  'listArtifacts', 'readArtifact', 'exportProject', 'importProject', 'readSharedMaterialStudy', 'readSharedStudyConditionalCost', 'compareNistSeebeckReference', 'readLiuDetectorResponse', 'runChainE', 'inspectChainEProject',
   'exportResearchPackage', 'stageImport', 'writeImportChunk', 'importResearchPackage',
   'readImportArchive', 'readImportArtifactEvidence',
   'registerHypothesis', 'importScientificRecord', 'listImportedEvidence', 'compareExperiment', 'exportResult',

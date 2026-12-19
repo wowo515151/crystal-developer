@@ -51,6 +51,7 @@ import {
   assessR1Product
 } from './r1-process.ts';
 import { projectCostFlowView } from './r1-cost-flow-view.ts';
+import { runDeclaredChainE, inspectDeclaredChainEProject } from '../../../packages/chains/src/chain-e-service.ts';
 import { inspectJson } from '../../../packages/contracts/src/json.ts';
 import {
   R1Science,
@@ -241,6 +242,10 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
     active(signal);
     return study;
   });
+  add('studies.runChainE', validators.validateChainEFixtureArguments, ([request], _context, signal) =>
+    runDeclaredChainE(request, signal));
+  add('studies.inspectChainEProject', validators.validateChainEProjectInspectArguments, ([request], _context, signal) =>
+    inspectDeclaredChainEProject(request, signal));
   add('studies.readConditionalCost', validators.validateSharedStudyCostReadArguments, async ([request], _context, signal) => {
     if (!options.readSharedStudyConditionalCost) throw new BridgeFault('UNAVAILABLE', 'An active project conditional cost reader is required.');
     active(signal);

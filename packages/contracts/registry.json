@@ -4,6 +4,54 @@
   "status": "development",
   "methods": [
     {
+      "name": "studies.runChainE",
+      "surface": "sdk", "parameterStyle": "tuple",
+      "requestSchema": "urn:crystal:v1:ChainEFixtureArguments",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "studies.runChainE",
+      "documentation": "Run a host-declared synthetic reciprocal geometry fixture and export native project evidence.",
+      "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
+      "resourceClass": "native", "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "UNSUPPORTED", "CANCELLED"],
+      "units": {}
+    },
+    {
+      "name": "runChainE",
+      "surface": "host", "parameterStyle": "object",
+      "requestSchema": "urn:crystal:v1:ChainEFixtureRequest",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "host.runChainE",
+      "documentation": "Run a host-declared synthetic reciprocal geometry fixture and export native project evidence.",
+      "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
+      "resourceClass": "native", "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "UNSUPPORTED", "CANCELLED"],
+      "units": {}
+    },
+    {
+      "name": "studies.inspectChainEProject",
+      "surface": "sdk", "parameterStyle": "tuple",
+      "requestSchema": "urn:crystal:v1:ChainEProjectInspectArguments",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "studies.inspectChainEProject",
+      "documentation": "Inspect bounded Chain E project evidence without executing or authorizing imported records.",
+      "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
+      "resourceClass": "data", "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "CANCELLED"],
+      "units": {}
+    },
+    {
+      "name": "inspectChainEProject",
+      "surface": "host", "parameterStyle": "object",
+      "requestSchema": "urn:crystal:v1:ChainEProjectInspectRequest",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "host.inspectChainEProject",
+      "documentation": "Inspect bounded Chain E project evidence without executing or authorizing imported records.",
+      "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
+      "resourceClass": "data", "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "CANCELLED"],
+      "units": {}
+    },
+    {
       "name": "properties.selectConditioned",
       "surface": "sdk",
       "parameterStyle": "tuple",

@@ -39,6 +39,8 @@ export interface AutomationHooks {
   readSharedStudyConditionalCost?(request: DTO.SharedStudyCostReadRequest): Promise<DTO.JsonRecord>;
   compareNistSeebeckReference?(request: DTO.NistSeebeckComparisonReadRequest): Promise<DTO.JsonRecord>;
   readLiuDetectorResponse?(request: DTO.LiuDetectorResponseReadRequest): Promise<DTO.JsonRecord>;
+  runChainE?(request: DTO.ChainEFixtureRequest): Promise<DTO.JsonRecord>;
+  inspectChainEProject?(request: DTO.ChainEProjectInspectRequest): Promise<DTO.JsonRecord>;
   importProject(data: DTO.JsonRecord): Promise<DTO.JsonRecord>;
   exportResearchPackage?(): Promise<DTO.ArtifactSummary>;
   stageImport?(request: DTO.StageImportRequest): Promise<DTO.StageImportResult>;
@@ -241,6 +243,16 @@ export class WorkbenchAutomation {
         const request = checked(validators.validateLiuDetectorResponseReadRequest, raw);
         if (!this.#hooks.readLiuDetectorResponse) throw new AutomationFault('UNAVAILABLE', 'Native response reader is unavailable.');
         return this.#hooks.readLiuDetectorResponse(request);
+      }
+      case 'runChainE': {
+        const request = checked(validators.validateChainEFixtureRequest, raw);
+        if (!this.#hooks.runChainE) throw new AutomationFault('UNAVAILABLE', 'Native Chain E execution is unavailable.');
+        return this.#hooks.runChainE(request);
+      }
+      case 'inspectChainEProject': {
+        const request = checked(validators.validateChainEProjectInspectRequest, raw);
+        if (!this.#hooks.inspectChainEProject) throw new AutomationFault('UNAVAILABLE', 'Native Chain E inspection is unavailable.');
+        return this.#hooks.inspectChainEProject(request);
       }
       case 'compareNistSeebeckReference': {
         const request = checked(validators.validateNistSeebeckComparisonReadRequest, raw);

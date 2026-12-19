@@ -13,3 +13,9 @@ This is a mathematical fixture, not a measured structure, diffraction intensity,
 Run node --experimental-strip-types scripts/serve-chain-e.mjs 0 from the source root and open the loopback URL printed by the server. The view uses the same native chain and project codec. Select a declared cell and primitive Miller indices, run, inspect the source, mapped sites, plane and receipts, then export to the text field or inspect a pasted project. Imported evidence remains unverified. The view keeps results in memory and performs no file transfer.
 
 The server exposes only its fixed first-party module routes. Run node --experimental-strip-types --test tests/chain-e-controller.test.mjs for the focused controller and loopback route checks. The view is a bounded component, with full workbench, SDK and scientific qualification remaining separate.
+
+## Opt-in native SDK and host commands
+
+The candidate R1 profile exposes studies.runChainE and studies.inspectChainEProject. The corresponding host commands are runChainE and inspectChainEProject. The global registry leaves these capabilities unavailable. A run accepts only a declared fixture (cubic or orthorhombic) and three bounded integer millerIndices. It returns native execution evidence and a portable project string. Inspection accepts that string as project and returns integrity-checked, untrusted evidence without executing it. A failed plane is reported in the node status and has no plane artifact.
+
+Run node --experimental-strip-types --test tests/native-chain-e-sdk-agent.test.mjs to check the controlled native bridge and host dispatcher against the direct controller. The check generates genuine first-party validators in an isolated temporary location. Generated defaults and the historical manifest remain unchanged; regeneration and full SDK/compiler qualification remain separate. The test uses a trusted Node VM for the SDK bootstrap and does not qualify guest isolation or browser deployment.
