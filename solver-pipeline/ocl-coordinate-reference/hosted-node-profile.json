@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "scripts/stage-solver-packages.mjs",
+      "gitBlob": "fba1d172ab5ce40085e78d59915cbfb3ecf43e9e",
+      "sha256": "d40bbed388dd3492c00b100dd032411c6167f08e8b57776692ba9ade305df00d"
+    },
+    {
+      "path": "scripts/acquisition.mjs",
+      "gitBlob": "af89ad3a19f0b531fccd1d1205b62015cd9740a8",
+      "sha256": "0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1"
+    },
+    {
+      "path": "scripts/bootstrap-policy.mjs",
+      "gitBlob": "fb3cf25db52e8728a9fbba2108dc4ad1a38b4082",
+      "sha256": "5fe17809f5af9f648a7856a32041ac347356c3a5538755055ecbeae47f25aa2f"
+    },
+    {
+      "path": "scripts/build-diagnostic.mjs",
+      "gitBlob": "b537b066222a3bec0ca597751d26ed6183517439",
+      "sha256": "ac9db5b80871292c7f7c436a96007cf51392e75cd96f5f74dfa2c6d66dfdf753"
+    },
+    {
+      "path": "solver-pipeline/packages.json",
+      "gitBlob": "9015c1d4e0714937fa018b2f90fae50f2102381c",
+      "sha256": "cd62526f09c22ea472cccb419dd6cbd49e4a59031679815908bf2bc2968670c9"
+    },
+    {
+      "path": "solver-pipeline/ocl-coordinate-reference/worker.mjs",
+      "gitBlob": "afe916568f1438cc5a000f8447b6ebf8b90bf427",
+      "sha256": "d8c0916e09c2a6a297fc03f6123e8e5a06617f3d3aaa085708af648a1afae80b"
+    },
+    {
+      "path": "solver-pipeline/ocl-coordinate-reference/protocol.json",
+      "gitBlob": "3e784635fa1851a5422f4c67807101a0bf70b0eb",
+      "sha256": "a07e4f3720f23256d9a3c0d93fdafd73fb476aba6b38554546e0dcf439b186b1"
+    }
+  ]
+}
