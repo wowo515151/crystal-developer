@@ -1347,8 +1347,8 @@
     },
     {
       "path": "tests/native-chain-d-sdk-agent.test.mjs",
-      "gitBlob": "34a789fbc2b0f91725d14f67e7f0801635e9c55d",
-      "sha256": "1abb94a5c976806f93355286256d4afc257de9e34e804f5a3cb51d989641d7d7"
+      "gitBlob": "ae5c283953a5cb3008ea37bec5662187a167b326",
+      "sha256": "55cce5721f77ebb7910ae91e77bf00e5eddce8c8bc9650a11017cbef5c6b210a"
     }
   ],
   "assets": [],

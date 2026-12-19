@@ -2,7 +2,9 @@
 // The original E workflow filename is retained for its pinned history.
 // No package installation, solver acquisition, or external runtime is involved.
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmdirSync, unlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -46,11 +48,13 @@ for (const file of [...profile.files, ...(selected.assets === undefined ? [] : p
   paths.add(file.path);
 }
 if (!profile.files.some(file => file.path === profile.test)) throw new Error('Test absent from inventory');
+const receiptDir = cohort === 'DSDK' ? mkdtempSync(join(tmpdir(), 'crystal-hosted-dsdk-')) : null;
+const receiptPath = receiptDir ? join(receiptDir, 'evidence.json') : null;
 const result = spawnSync(process.execPath, ['--experimental-strip-types', '--test', '--test-concurrency=1', '--test-reporter=tap',
   ...(selected.tests ?? [profile.test])], {
   encoding: 'utf8', timeout: 60000, maxBuffer: 1024 * 1024,
   // Do not inherit optional artifact destinations or runtime injection options.
-  env: { PATH: process.env.PATH ?? '', ...(cohort === 'DSDK' ? { CRYSTAL_NATIVE_CHAIN_D_SDK_EVIDENCE: '1' } : {}) }
+  env: { PATH: process.env.PATH ?? '', ...(receiptPath ? { CRYSTAL_NATIVE_CHAIN_D_SDK_EVIDENCE_PATH: receiptPath } : {}) }
 });
 const stdout = result.stdout ?? '';
 const count = key => {
@@ -79,8 +83,7 @@ const sdkFailureDiagnostics = () => {
 let sdkEvidence, sdkEvidenceFailure, sdkEvidenceValid = cohort !== 'DSDK';
 if (cohort === 'DSDK' && result.status === 0) {
   try {
-    const line = stdout.split('\n').find(value => value.includes('NATIVE_CHAIN_D_SDK_EVIDENCE '));
-    const evidence = JSON.parse(line.slice(line.indexOf('NATIVE_CHAIN_D_SDK_EVIDENCE ') + 'NATIVE_CHAIN_D_SDK_EVIDENCE '.length));
+    const evidence = JSON.parse(readFileSync(receiptPath, 'utf8'));
     const pins = new Map(profile.files.map(file => [file.path, file.sha256]));
     const entries = Object.entries(evidence.graph);
     if (entries.length < 68) throw Error('GRAPH_SIZE');
@@ -106,6 +109,10 @@ if (cohort === 'DSDK' && result.status === 0) {
     sdkEvidenceFailure = ['GRAPH_SIZE','GRAPH_PINS','GRAPH_REQUIRED','VALIDATOR_PIN','SDK_PIN','RESULT_COUNT','Invalid case summary']
       .includes(error.message) ? error.message : 'EVIDENCE_PARSE';
   }
+}
+if (receiptDir) {
+  if (existsSync(receiptPath)) unlinkSync(receiptPath);
+  rmdirSync(receiptDir);
 }
 const report = {
   scope: profile.scope, probeId, sourceCommit: expected, sourceBase: profile.sourceBase,
