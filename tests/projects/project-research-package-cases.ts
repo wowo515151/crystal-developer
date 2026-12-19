@@ -254,6 +254,19 @@ export async function runProjectResearchPackageCases(services: ProjectServices, 
     if (item.availability === 'reference-only') return { ...base, availability: 'reference-only', sha256: item.sha256!, bytes: item.bytes! };
     return { ...base, availability: 'unavailable', unavailableReason: item.unavailableReason! };
   });
+  const omitted = await sealResearchPackage({ packageId: 'research:omitted-artifact', createdAt: capturedPackage.manifest.createdAt,
+    producer: capturedPackage.manifest.producer, completeness: { requestedState: 'incomplete', dependencyInventory: 'unknown', reasons: [] },
+    replayCompatibility: { state: 'requires-dependencies' },
+    entries: forgedEntries.filter(item => item.kind !== 'artifact-data'), dependencies: forgedDependencies }, hash);
+  const omittedTarget = new ProjectStore(new MemoryProjectBackend(), services);
+  const omittedRestore = await restoreProjectResearchPackageInert(omittedTarget, omitted.text,
+    { newProjectId: 'project:omitted-artifact', packs: document.packs, input: document.input, signal: new AbortController().signal }, hash, null);
+  assert(omittedRestore.retainedArtifacts.length === 0 && omittedRestore.replayReadiness.status === 'blocked'
+    && omittedRestore.replayBlockers.includes('ARTIFACT_PAYLOADS_NOT_ACCESSIBLE')
+    && omittedRestore.executed === false && omittedRestore.replayPerformed === false
+    && (await omittedTarget.open('project:omitted-artifact')).project.runs[0].artifacts[0].hash === artifact.hash,
+    'Omitted optional artifact declaration invalidated native history or lost its missing-payload blocker');
+  record('optional artifact declaration omission restores native history without a handle and blocks replay');
   const forged = await sealResearchPackage({ packageId: 'research:forged-artifact', createdAt: capturedPackage.manifest.createdAt,
     producer: capturedPackage.manifest.producer, completeness: { requestedState: 'incomplete', dependencyInventory: 'unknown', reasons: [] },
     replayCompatibility: { state: 'requires-dependencies' }, entries: forgedEntries, dependencies: forgedDependencies }, hash);

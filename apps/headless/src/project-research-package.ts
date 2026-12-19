@@ -376,19 +376,21 @@ export async function createProjectResearchPackage(store: ProjectStore, projectI
   return sealResearchPackage(draft, hashText);
 }
 
-async function verifyIncludedArtifacts(project: Readonly<ProjectEnvelope>, pkg: ResearchPackage, hashText: ResearchPackageHash): Promise<readonly ImportedArtifactEvidence[]> {
+async function verifyIncludedArtifacts(project: Readonly<ProjectEnvelope>, pkg: ResearchPackage, hashText: ResearchPackageHash): Promise<{
+  retained: readonly ImportedArtifactEvidence[]; missing: boolean;
+}> {
   const expected = new Map<string, { run: ProjectRun; summary: ArtifactSummary; path: string }>();
   let ordinal = 0;
   for (const [runIndex, run] of project.runs.entries()) for (const [index, summary] of run.artifacts.entries()) {
     expected.set('entry:artifact-data:' + ordinal++, { run, summary, path: 'artifacts/run-' + runIndex + '/artifact-' + index + '.json' });
   }
   const retained: ImportedArtifactEvidence[] = [];
-  let bytes = 0;
+  let bytes = 0, missing = false;
   for (const entry of pkg.entries.filter(item => item.kind === 'artifact-data')) {
     const binding = expected.get(entry.id);
     if (!binding || entry.path !== binding.path || entry.required) throw new ResearchPackageError('VALIDATION_FAILED');
     expected.delete(entry.id);
-    if (entry.availability !== 'included') continue;
+    if (entry.availability !== 'included') { missing = true; continue; }
     if (typeof entry.data !== 'string') throw new ResearchPackageError('VALIDATION_FAILED');
     bytes += encoder.encode(entry.data).length;
     if (bytes > captureBytes) throw new ResearchPackageError('RESOURCE_LIMIT');
@@ -410,8 +412,9 @@ async function verifyIncludedArtifacts(project: Readonly<ProjectEnvelope>, pkg: 
       source: value.source, format: value.format, kind: value.kind, rowType: value.rowType,
       provenance: value.provenance, value: value.value, originalDurability: value.durability } as unknown as ImportedArtifactEvidence);
   }
-  if (expected.size) throw new ResearchPackageError('VALIDATION_FAILED');
-  return freeze(retained);
+  // Artifact payload declarations are optional in the package profile. An
+  // omitted declaration does not invalidate the native history.
+  return { retained: freeze(retained), missing: missing || expected.size > 0 };
 }
 
 /** Validate the package and return detached evidence; import only the native project through the precommit gate. */
@@ -441,7 +444,7 @@ export async function restoreProjectResearchPackageInert(store: ProjectStore, te
   projectEnvelope(nativeText);
   const original = await validatePortableProject(nativeText, store.services), latest = latestDocument(original as ProjectEnvelope);
   if (JSON.stringify(latest.source) !== sourceText || JSON.stringify(latest.input) !== inputText) throw new ResearchPackageError('INTEGRITY_MISMATCH');
-  const retainedArtifacts = await verifyIncludedArtifacts(original, checked.manifest, hashText);
+  const artifacts = await verifyIncludedArtifacts(original, checked.manifest, hashText);
   // Validate the recognized bundle against native history before any store
   // mutation. Its payload hash was independently checked by package validation.
   const verified = new Map<string, string>();
@@ -464,8 +467,15 @@ export async function restoreProjectResearchPackageInert(store: ProjectStore, te
       assertProjectImportCompatible(candidate, capturedOptions.packs, capturedOptions.input, signal);
       missingDependencies = missingNativeDependencies(candidate, checked.manifest);
     });
-  const replayReadiness = assessNativeHistoryBindings(state.project, checked.manifest, capturedInventory, manifestReadiness);
-  return { state, retainedArtifacts, importedInert: true, executed: false, replayPerformed: false,
+  let replayReadiness = assessNativeHistoryBindings(state.project, checked.manifest, capturedInventory, manifestReadiness);
+  if (artifacts.missing) {
+    const blockers = new Set(replayReadiness.blockers);
+    if (!blockers.has('ARTIFACT_PAYLOADS_NOT_ACCESSIBLE') && blockers.size >= 64)
+      blockers.delete([...blockers].sort().at(-1)!);
+    blockers.add('ARTIFACT_PAYLOADS_NOT_ACCESSIBLE');
+    replayReadiness = { status: 'blocked', blockers: [...blockers].sort() };
+  }
+  return { state, retainedArtifacts: artifacts.retained, importedInert: true, executed: false, replayPerformed: false,
     replayBlockers: [...replayReadiness.blockers],
     missingDependencies,
     scientificQualification: 'not-assessed', replayReadiness };
