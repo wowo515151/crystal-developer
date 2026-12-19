@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { sha256Text } from './sha256.ts';
 import { inspectJson } from '../../contracts/src/json.ts';
 import { canonical } from '../../imports/src/json.ts';
 import { NativeScheduler } from '../../runner/src/scheduler.ts';
@@ -6,7 +6,7 @@ import { calculateFirstPartyPairDistanceHistogram } from '../../../dataviewer/so
 import { validateFirstPartyPairDistanceHistogramInput } from '../../../dataviewer/solvers/adapters/first-party-pair-distance-histogram-contract.mjs';
 
 const limits = { maxBytes: 262144, maxDepth: 20, maxNodes: 20000, maxArrayLength: 1024, maxProperties: 64 };
-const hash = (value: unknown) => createHash('sha256').update(canonical(value)).digest('hex');
+const hash = (value: unknown) => sha256Text(canonical(value));
 function freeze<T>(value: T): T {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
     for (const child of Object.values(value)) freeze(child);
@@ -42,15 +42,15 @@ export interface ChainDefinition {
   outputs: string[]; limits: { maxNodes: number; concurrency: number; timeoutMs: number; runTimeoutMs: number };
 }
 /** Hash of the retained geometry representation, excluding the declared source identity. */
-export function geometryContentHash(geometry: Pick<GeometryCapture, 'coordinatesAngstrom' | 'siteLabels'>, dimensionality: GeometryCapture['source']['dimensionality']) {
+export async function geometryContentHash(geometry: Pick<GeometryCapture, 'coordinatesAngstrom' | 'siteLabels'>, dimensionality: GeometryCapture['source']['dimensionality']) {
   return hash({ coordinatesAngstrom: geometry.coordinatesAngstrom, siteLabels: geometry.siteLabels, dimensionality });
 }
-function validateGeometry(raw: GeometryCapture) {
+async function validateGeometry(raw: GeometryCapture) {
   fields(raw, ['source', 'coordinatesAngstrom', 'siteLabels']);
   fields(raw.source, ['id', 'representation', 'sha256', 'dimensionality']);
   if (!id(raw.source.id) || typeof raw.source.representation !== 'string' || !raw.source.representation.length ||
       raw.source.representation.length > 128 || !['finite-3d', '2d', 'unknown'].includes(raw.source.dimensionality) ||
-      raw.source.sha256 !== geometryContentHash(raw, raw.source.dimensionality)) reject('source binding');
+      raw.source.sha256 !== await geometryContentHash(raw, raw.source.dimensionality)) reject('source binding');
   const points = raw.coordinatesAngstrom, labels = raw.siteLabels;
   if (!Array.isArray(points) || !Array.isArray(labels) || points.length < 2 || points.length > 256 ||
     labels.length !== points.length || new Set(labels).size !== labels.length ||
@@ -58,7 +58,7 @@ function validateGeometry(raw: GeometryCapture) {
     points.some(point => !Array.isArray(point) || point.length !== 3 || point.some(x => !Number.isFinite(x) || Math.abs(x) > 400))) reject('geometry');
 }
 /** Resolve only the host's fixed registry. Chain data cannot supply code or locations. */
-export function planChain(raw: unknown, rawInputs: Record<string, GeometryCapture>) {
+export async function planChain(raw: unknown, rawInputs: Record<string, GeometryCapture>) {
   const definition = capture(raw) as ChainDefinition, inputs = capture(rawInputs);
   fields(definition, ['schemaVersion', 'id', 'nodes', 'outputs', 'limits']);
   fields(definition.limits, ['maxNodes', 'concurrency', 'timeoutMs', 'runTimeoutMs']);
@@ -71,7 +71,7 @@ export function planChain(raw: unknown, rawInputs: Record<string, GeometryCaptur
     !Array.isArray(definition.nodes) || !definition.nodes.length || definition.nodes.length > maxNodes ||
     !Array.isArray(definition.outputs) || !definition.outputs.length || new Set(definition.outputs).size !== definition.outputs.length) reject('definition or limits');
   if (!inputs || typeof inputs !== 'object' || Array.isArray(inputs) || Object.keys(inputs).length > 32) reject('inputs');
-  for (const [key, value] of Object.entries(inputs)) { if (!id(key)) reject('input id'); validateGeometry(value); }
+  for (const [key, value] of Object.entries(inputs)) { if (!id(key)) reject('input id'); await validateGeometry(value); }
   const nodes = new Map<string, ChainDefinition['nodes'][number]>();
   for (const node of definition.nodes) {
     fields(node, ['id', 'operator', 'parameters', 'binding']);
@@ -110,14 +110,14 @@ export function planChain(raw: unknown, rawInputs: Record<string, GeometryCaptur
   }
   for (const node of definition.nodes) visit(node.id);
   if (definition.outputs.some(key => !nodes.has(key))) reject('missing output');
-  return freeze({ definition, inputs, order, definitionSHA256: hash(definition), inputsSHA256: hash(inputs) });
+  return freeze({ definition, inputs, order, definitionSHA256: await hash(definition), inputsSHA256: await hash(inputs) });
 }
 type NodeState = { id: string; status: 'succeeded' | 'failed' | 'cancelled' | 'timed-out' | 'skipped'; code?: string; artifact?: { sha256: string; value: unknown }; receipt?: unknown };
 // Shared admission bounds work across simultaneous native chain runs.
 const sharedScheduler = new NativeScheduler({ concurrency: 4, maxQueued: 64 });
 /** Native execution uses the shared scheduler. Its frozen result is an in-memory sidecar. */
 export async function executeChain(raw: unknown, rawInputs: Record<string, GeometryCapture>, signal?: AbortSignal, nativeScheduler: NativeScheduler = sharedScheduler) {
-  const plan = planChain(raw, rawInputs);
+  const plan = await planChain(raw, rawInputs);
   if (!(nativeScheduler instanceof NativeScheduler)) reject('native scheduler');
   const controller = new AbortController();
   let stopped: 'cancelled' | 'timed-out' | null = null;
@@ -150,17 +150,20 @@ export async function executeChain(raw: unknown, rawInputs: Record<string, Geome
             value = validateFirstPartyPairDistanceHistogramInput({ name: node.parameters.name, coordinatesAngstrom: indices.map(i => source.coordinatesAngstrom[i]),
               siteLabels: indices.map(i => source.siteLabels[i]), binEdgesAngstrom: node.parameters.binEdgesAngstrom });
             receipt = { method: chainOperators[node.operator].method, source: source.source,
-              inputSHA256: hash(source), outputSHA256: hash(value), siteIndices: indices, informationLoss: 'unselected sites omitted' };
+              inputSHA256: await hash(source), outputSHA256: await hash(value), siteIndices: indices, informationLoss: 'unselected sites omitted' };
           } else {
             const input = parent!.artifact!.value;
             value = calculateFirstPartyPairDistanceHistogram(input);
-            receipt = { method: chainOperators[node.operator].method, inputSHA256: hash(input), outputSHA256: hash(value) };
+            receipt = { method: chainOperators[node.operator].method, inputSHA256: await hash(input), outputSHA256: await hash(value) };
           }
           checkDeadline();
           if (sharedSignal.aborted || taskSignal.aborted || runSignal.aborted) throw Object.assign(new Error('Cancelled'), { code: 'CANCELLED' });
-          return freeze({ id: key, status: 'succeeded' as const, artifact: { sha256: hash(value), value }, receipt });
-        }, { runId: plan.definition.id, signal: taskSignal, timeoutMs: plan.definition.limits.timeoutMs }),
-        { runId: plan.definition.id, signal: runSignal, timeoutMs: plan.definition.limits.timeoutMs });
+          const sha256 = await hash(value);
+          checkDeadline();
+          if (sharedSignal.aborted || taskSignal.aborted || runSignal.aborted) throw Object.assign(new Error('Cancelled'), { code: 'CANCELLED' });
+          return freeze({ id: key, status: 'succeeded' as const, artifact: { sha256, value }, receipt });
+        }, { runId: plan.definition.id + ':' + key, signal: taskSignal, timeoutMs: plan.definition.limits.timeoutMs }),
+        { runId: plan.definition.id + ':' + key, signal: runSignal, timeoutMs: plan.definition.limits.timeoutMs });
         checkDeadline();
         return runSignal.aborted ? stoppedResult(key) : result;
       } catch (error) {

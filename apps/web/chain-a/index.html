@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chain A · Finite point inspection</title>
+  <link rel="stylesheet" href="/apps/web/chain-a/style.css">
+  <script type="module" src="/apps/web/chain-a/entry.mjs"></script>
+</head>
+<body>
+<main>
+  <h1>Finite point inspection</h1>
+  <p>Chain A uses retained PubChem conformer coordinates. Distances describe supplied points only. No bonds or bulk properties are inferred.</p>
+  <p id="status" role="status" aria-live="polite">Loading retained cohort.</p>
+  <div class="actions">
+    <button id="run" disabled>Run retained cohort</button>
+    <button id="cancel" disabled>Cancel</button>
+    <button id="export" disabled>Export study</button>
+    <button id="reopen" disabled>Reopen package</button>
+  </div>
+  <h2>Records</h2>
+  <label for="selection">Selected record</label>
+  <select id="selection" disabled></select>
+  <p id="source"></p>
+  <h2>Selected result</h2>
+  <p id="identity"></p>
+  <table><thead><tr><th scope="col">Metric</th><th scope="col">Value</th><th scope="col">Unit</th></tr></thead><tbody id="metrics"></tbody></table>
+  <h2>Portable package</h2>
+  <p>Export places the bounded package in this field. Reopen validates it as inert evidence.</p>
+  <label for="package">Package JSON</label>
+  <textarea id="package" rows="7" spellcheck="false"></textarea>
+</main>
+</body>
+</html>

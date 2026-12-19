@@ -1,0 +1,58 @@
+import { exportChainAStudy, reopenChainAStudy, runCapturedCohort, selectChainAResult, type ChainAStudy, type CapturedCohort } from './chain-a-study.ts';
+
+type Services = { run: typeof runCapturedCohort; reopen: typeof reopenChainAStudy; export: typeof exportChainAStudy };
+const native: Services = { run: runCapturedCohort, reopen: reopenChainAStudy, export: exportChainAStudy };
+/** Host-owned publication state. Superseded operations cannot replace the retained selection. */
+export class ChainAController {
+  #generation = 0;
+  #abort: AbortController | null = null;
+  #busy = false;
+  #operation: 'run' | 'reopen' | null = null;
+  #study: ChainAStudy | null = null;
+  #imported = false;
+  readonly services: Services;
+  constructor(services: Services = native) { this.services = services; }
+  get state() { return { busy: this.#busy, study: this.#study, imported: this.#imported }; }
+  #begin(operation: 'run' | 'reopen') {
+    this.#abort?.abort(); this.#abort = new AbortController(); this.#busy = true;
+    this.#operation = operation;
+    return { generation: ++this.#generation, signal: this.#abort.signal };
+  }
+  #finish(generation: number) {
+    if (generation === this.#generation) { this.#busy = false; this.#abort = null; this.#operation = null; }
+  }
+  async run(capture: CapturedCohort) {
+    const { generation, signal } = this.#begin('run');
+    try {
+      const study = await this.services.run(capture, signal);
+      if (generation !== this.#generation) return false;
+      this.#study = study; this.#imported = false; return true;
+    } catch (error) { if (generation !== this.#generation) return false; throw error; }
+    finally { this.#finish(generation); }
+  }
+  cancel() {
+    this.#abort?.abort();
+    if (this.#operation === 'reopen') {
+      this.#generation++; this.#busy = false; this.#abort = null; this.#operation = null;
+    }
+  }
+  async reopen(text: string) {
+    const { generation } = this.#begin('reopen');
+    try {
+      const result = await this.services.reopen(text);
+      if (generation !== this.#generation) return false;
+      this.#study = result.study; this.#imported = true; return true;
+    } catch (error) { if (generation !== this.#generation) return false; throw error; }
+    finally { this.#finish(generation); }
+  }
+  select(cid: string) {
+    if (this.#busy || !this.#study) throw new Error('Selection is unavailable');
+    this.#generation++; this.#study = selectChainAResult(this.#study, cid);
+  }
+  async export() {
+    if (this.#busy || !this.#study) throw new Error('Study is unavailable');
+    const generation = this.#generation, study = this.#study;
+    const result = await this.services.export(study);
+    return generation === this.#generation ? result : null;
+  }
+}
