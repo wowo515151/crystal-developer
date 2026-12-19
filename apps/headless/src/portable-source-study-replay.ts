@@ -1,7 +1,7 @@
 import { validatePortableProject } from '../../../packages/projects/src/store.ts';
 import { createOwnedProjectContracts, ownedCatalogueContracts } from '../../../packages/projects/src/owned-project-contracts.ts';
 import { catalogueSnapshot, type NativeCatalogue } from '../../../packages/data/src/catalogue.ts';
-import { resolveSharedMaterialStudyStructure } from '../../../packages/data/src/shared-material-study.ts';
+import { revalidateSharedMaterialStudy } from '../../../packages/data/src/shared-material-study.ts';
 import { resolveMgoEiaIndustrialPriceReferences, verifyMgoRouteCostScenarioComparisonHistory } from '../../../packages/data/src/mgo-process-reference.ts';
 import { mgoProcessFlowInputKind, resolveMgoProcessFlowInputs } from '../../../packages/data/src/mgo-process-flow-reference.ts';
 import { FinancialArithmetic } from '../../../packages/economics/src/decimal.ts';
@@ -41,7 +41,7 @@ export async function replayPortableSourceStudy(text: string, catalogue: NativeC
     const hash = String(study.bindingSHA256);
     if (hashes.has(hash)) unsupported('Duplicate source-study binding; no replay is presented.');
     hashes.add(hash);
-    await resolveSharedMaterialStudyStructure(snapshot, study, hashText);
+    await revalidateSharedMaterialStudy(snapshot, study, hashText);
   }
   // Validate even unreferenced price records. The comparison verifier only needs
   // price bindings used by active comparisons.

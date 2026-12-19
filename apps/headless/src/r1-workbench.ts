@@ -100,6 +100,13 @@ export class R1Workbench {
     const choices: JsonRecord[] = [];
     for (const phase of [...snapshot.tables.phases.values()].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) {
       if (!snapshot.tables.compositions.has(phase.compositionId)) continue;
+      if (!phase.structureIds.length && phase.provenance.origin === 'experimental' && phase.provenance.review === 'reviewed_source') {
+        for (const specimen of [...snapshot.tables.specimens.values()].filter(row => row.phaseId === phase.id).sort((a, b) => a.id < b.id ? -1 : 1)) {
+          if (specimen.provenance.origin !== 'experimental' || specimen.provenance.review !== 'reviewed_source') continue;
+          choices.push({ phaseId: phase.id, specimenId: specimen.id, formulaLabel: phase.formulaLabel, phaseLabel: phase.label,
+            originalRecordIds: specimen.provenance.sources.map(source => source.originalRecord), form: specimen.form });
+        }
+      }
       for (const structureId of phase.structureIds) {
         const structure = snapshot.tables.structures.get(structureId);
         if (!structure || structure.phaseId !== phase.id) continue;

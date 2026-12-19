@@ -29,6 +29,7 @@ export class SharedMaterialStudySession {
   async #bindSharedStudy(selection: SharedMaterialStudySelection): Promise<JsonRecord> {
     const catalogue = await this.#openCatalogue(), snapshot = catalogueSnapshot(catalogue);
     const core = bindSharedMaterialStudy(snapshot, selection);
+    if (selection.specimenId !== undefined) return sealSharedMaterialStudy(core, null, this.hashText);
     const structure = catalogue.get('structures', selection.structureId);
     const structureSHA256 = await this.hashText(canonicalPackJson(structure));
     return sealSharedMaterialStudy(core, structureSHA256, this.hashText);
@@ -47,8 +48,10 @@ export class SharedMaterialStudySession {
         if (!await verifySharedMaterialStudyRecord(value, this.hashText)) throw new Error('Record binding hash failed.');
         if (duplicateHashes.has(String(value.bindingSHA256))) throw new Error('Duplicate source binding record.');
         const material = value.material as JsonRecord;
-        const selection: SharedMaterialStudySelection = { phaseId: String(material.phaseId), structureId: String(material.structureId),
-          requestedConditions: value.requestedConditions as SharedMaterialStudySelection['requestedConditions'] };
+        const requestedConditions = value.requestedConditions as SharedMaterialStudySelection['requestedConditions'];
+        const selection: SharedMaterialStudySelection = value.version === 2
+          ? { phaseId: String(material.phaseId), specimenId: String(material.specimenId), requestedConditions }
+          : { phaseId: String(material.phaseId), structureId: String(material.structureId), requestedConditions };
         const expected = await this.#bindSharedStudy(selection);
         if (canonicalPackJson(expected) !== canonicalPackJson(value) || snapshot.coverage.manifestSHA256 !== (value.pack as JsonRecord).manifestSHA256) {
           throw new Error('Stored record differs from its registered source rows.');
@@ -78,6 +81,7 @@ export class SharedMaterialStudySession {
     if (saved.length !== 1 || validated.length !== 1 || canonicalPackJson(saved[0]) !== canonicalPackJson(validated[0])) {
       mismatch('The selected saved study is missing, duplicated, or failed current-source revalidation.');
     }
+    if (validated[0].version === 2) throw Object.assign(new Error('Atomic structure is unavailable for this source-reported specimen study.'), { code: 'UNAVAILABLE' });
     const snapshot = catalogueSnapshot(await this.#openCatalogue());
     const structure = await resolveSharedMaterialStudyStructure(snapshot, validated[0], this.hashText);
     const finalState = this.project.state.project;

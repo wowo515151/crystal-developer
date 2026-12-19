@@ -14,7 +14,8 @@ import { currentFlowSelection, type FlowSelection } from './shared-material-stud
 import { buildTeBi2Te3SourceReferenceCapture, calculateTeBi2Te3OutOfPlaneReference, TeBi2Te3CardActionGuard,
   type TeBi2Te3CaptureReadback, type TeBi2Te3SourceReferenceResult } from '../../../packages/thermoelectric/src/source-reference.ts';
 
-type Choice = JsonRecord & { phaseId: string; structureId: string; formulaLabel: string; phaseLabel: string };
+type Choice = JsonRecord & { phaseId: string; structureId?: string; specimenId?: string; formulaLabel: string; phaseLabel: string };
+const choiceKey = (choice: Choice) => JSON.stringify([choice.phaseId, choice.structureId ?? null, choice.specimenId ?? null]);
 const pretty = (value: unknown) => JSON.stringify(value, null, 2);
 const row = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const costLabels: Record<MgoCostCategory, string> = {
@@ -250,7 +251,7 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
   const activeFormProjectId = useRef(project.id);
   const hydratedMgoProjects = useRef(new Set<string>());
   const editedMgoProjects = useRef(new Set<string>());
-  const values = useMemo(() => choices.map(value => ({ value: JSON.stringify([value.phaseId, value.structureId]), choice: value })), [choices]);
+  const values = useMemo(() => choices.map(value => ({ value: choiceKey(value), choice: value })), [choices]);
   useLayoutEffect(() => {
     ownerProject.current = project.id;
     setPending(false); setError(''); setMessage('');
@@ -263,7 +264,7 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
   useEffect(() => {
     let active = true;
     void session.listSharedMaterialStudyChoices().then(result => {
-      if (active) { setChoices(result as readonly Choice[]); if (result.length) setSelected(JSON.stringify([result[0].phaseId, result[0].structureId])); }
+      if (active) { setChoices(result as readonly Choice[]); if (result.length) setSelected(choiceKey(result[0] as Choice)); }
     }).catch(failure => { if (active) setError(failure instanceof Error ? failure.message : String(failure)); });
     return () => { active = false; };
   }, [session, project.id]);
@@ -340,7 +341,9 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
     try {
       const requestedConditions: unknown = JSON.parse(conditionText);
       validatePropertyConditions(requestedConditions);
-      const selection: SharedMaterialStudySelection = { phaseId: value.phaseId, structureId: value.structureId, requestedConditions };
+      const selection: SharedMaterialStudySelection = value.specimenId
+        ? { phaseId: value.phaseId, specimenId: value.specimenId, requestedConditions }
+        : { phaseId: value.phaseId, structureId: String(value.structureId), requestedConditions };
       const result = await session.saveSharedMaterialStudy(selection, project.id, project.revision);
       if (!acceptResult(request, project.id, result)) return;
       setMessage(`${result.created ? 'Source binding saved' : 'Existing source binding confirmed'} in project revision ${result.revision} (${result.durability}). Revision SHA-256: ${result.revisionHash}`);
@@ -540,11 +543,11 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
   return <><section className="project-strip" aria-label="Shared known-material study" data-testid="shared-material-study">
     <div className="project-status"><strong>Shared known-material study</strong><span className="fineprint">Bind one exact material record from the project’s registered real pack. Saving adds an immutable project revision.</span></div>
     <div className="project-actions">
-      <label htmlFor="shared-material-study-choice">Registered phase and structure</label>
+      <label htmlFor="shared-material-study-choice">Registered phase and structure or reported specimen</label>
       <select id="shared-material-study-choice" value={selected} onChange={event => setSelected(event.currentTarget.value)} disabled={pending || busy || !choices.length}>
         {values.map(option => {
           const originals = Array.isArray(option.choice.originalRecordIds) ? option.choice.originalRecordIds : [];
-          return <option key={option.value} value={option.value}>{option.choice.formulaLabel} · {option.choice.phaseLabel} · {String(originals[0] ?? option.choice.structureId)}</option>;
+          return <option key={option.value} value={option.value}>{option.choice.formulaLabel} · {option.choice.phaseLabel} · {option.choice.specimenId ? 'Source-reported specimen · ' : ''}{String(originals[0] ?? option.choice.structureId ?? option.choice.specimenId)}</option>;
         })}
       </select>
       <label htmlFor="shared-study-conditions">Requested property conditions (JSON)</label>
@@ -566,17 +569,18 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
           <div><dt>Registered pack</dt><dd>{String(pack.id ?? '')} / {String(pack.version ?? '')}</dd></div>
           <div><dt>Manifest SHA-256</dt><dd className="hash">{String(pack.manifestSHA256 ?? '')}</dd></div>
           <div><dt>External phase mapping</dt><dd>{String(material.externalPhaseMapping ?? 'unknown')}</dd></div>
-          <div><dt>Measured specimen</dt><dd>{String(row(material.measuredSpecimen).status ?? 'unknown')}</dd></div>
-          <div><dt>Physical product form</dt><dd>{String(row(material.physicalProductForm).status ?? 'unknown')}</dd></div>
+          <div><dt>Specimen</dt><dd>{String(row(material.measuredSpecimen).status ?? 'unknown')} · {String(row(material.measuredSpecimen).id ?? '')}</dd></div>
+          <div><dt>Physical product form</dt><dd>{String(row(material.physicalProductForm).status ?? 'unknown')} · {String(row(material.physicalProductForm).value ?? '')}</dd></div>
         </dl>
         <p>Electronic transport, process route, cost, and device associations are all unknown until separately evidenced and admitted.</p>
         <p>Property scalars below are retained as exact source records. They are not transferred as specimen, product-form, or device values.</p>
-        <button type="button" onClick={() => void inspectStructure(String(study.bindingSHA256 ?? ''))} disabled={pending || busy || !study.bindingSHA256}>Inspect exact registered structure</button>
+        {study.version === 2 ? <p>Atomic structure unavailable. The source-reported specimen and form do not establish an atomic structure or property applicability.</p>
+          : <button type="button" onClick={() => void inspectStructure(String(study.bindingSHA256 ?? ''))} disabled={pending || busy || !study.bindingSHA256}>Inspect exact registered structure</button>}
         {structureReadback?.projectId === project.id && structureReadback.revision === project.revision && structureReadback.bindingSHA256 === study.bindingSHA256 && structureReadback.state === 'loading'
           && <p role="status">Revalidating the saved study against this project’s pinned real catalogue…</p>}
         {structureReadback?.projectId === project.id && structureReadback.revision === project.revision && structureReadback.bindingSHA256 === study.bindingSHA256 && structureReadback.state === 'invalid'
           && <p className="project-warning" role="alert">Structure inspection abstained: {structureReadback.reason ?? 'current source binding could not be verified'}</p>}
-        {structureReadback?.projectId === project.id && structureReadback.revision === project.revision && structureReadback.bindingSHA256 === study.bindingSHA256 && structureReadback.state === 'ready' && structureReadback.structure
+        {study.version === 1 && structureReadback?.projectId === project.id && structureReadback.revision === project.revision && structureReadback.bindingSHA256 === study.bindingSHA256 && structureReadback.state === 'ready' && structureReadback.structure
           && <div aria-label="Source-computed periodic structure inspection">
             <p>Source-computed periodic structure from the registered record; not a measured specimen. Physical specimen and product form remain unknown. No property or device result is inferred.</p>
             <p>Registered source record: <code>{String(structureSourceIds[0] ?? 'unreported')}</code>. Structure identity: <code>{structureReadback.structure.id}</code>.</p>
