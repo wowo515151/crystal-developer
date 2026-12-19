@@ -2,7 +2,7 @@
 
 ## Current source candidate shared-study read
 
-The R1 source registry defines `ctx.studies.read(request)` for a script and `readSharedMaterialStudy(request)` on the local host facade. Both return a JSON record of the saved, source-revalidated study. The request requires `projectId`, `expectedRevision` and `bindingSHA256`. The script method takes one positional object. The host method takes the object directly. The following examples show the contract shape using identities supplied by an authorized caller. They have not been qualified against generated runtime artifacts in this source revision.
+The R1 source registry defines `ctx.studies.read(request)` for a script and `readSharedMaterialStudy(request)` on the local host facade. Both return a JSON record of the saved, source-revalidated study. The request requires `projectId`, `expectedRevision` and `bindingSHA256`. The script method takes one positional object. The host method takes the object directly. The following examples show the contract shape using identities supplied by an authorized caller. Controlled native-profile readback is now verified with genuine native-generated validators. Production runtime activation remains unqualified.
 
 ```ts
 import type { StudyContext } from '@crystal/sdk';
@@ -34,7 +34,7 @@ Use the active workbench snapshot's project ID, revision and selected `sharedMat
 
 The read returns a defensive JSON copy without writing a revision or running a model. A different or stale project revision produces `REVISION_CONFLICT`; a missing, duplicate or source-invalid binding produces `VALIDATION_FAILED`. An unavailable active reader produces `UNAVAILABLE`. Malformed requests fail contract validation. Version 1 retains exact source structure identity and unreported specimen/form unknowns. Version 2 retains source-reported phase and specimen identity with atomic structure unknown. Source conditions and requested conditions remain separate, and exact unit/basis comparison does not establish scientific applicability.
 
-Multiple saved documentary links may reference distinct studies and validated MgO route/worksheet identities. They establish nominal documentary relevance only. Physical joins, accepted yield and financial rankability remain unestablished. The source profile is `crystal-in-page-r1/1.3.0`. Generated contract outputs and SDK runtime require regeneration and qualification; the historical generator manifest does not certify these changed inputs. React and deployed-origin availability remain unqualified.
+Multiple saved documentary links may reference distinct studies and validated MgO route/worksheet identities. They establish nominal documentary relevance only. Physical joins, accepted yield and financial rankability remain unestablished. The source profile is `crystal-in-page-r1/1.3.0`. The historical generator manifest does not certify current inputs. The controlled native profile verifies readback; production generation, React and deployed-origin availability remain unqualified.
 
 ## Historical Phase C verification
 
@@ -70,3 +70,36 @@ Scientific JSON and portable project text are inspected only in hosted process m
 Hosted run **46655694359** passed strict checking and all eight SDK/native groups. The [verified receipt](verification/reference-sdk-20261201.json) preserves source, input, generated SDK, native catalogue and export hashes, including the two earlier harness failures. The subsequent [source-only data adoption](verification/reference-adoption-20261201.json) retained all prior immutable pack files and the synthetic pointer. The candidate contains158records; the current public release still contains154.
 
 Actual browser Worker, persistent export/import, affected current-pack regression and public-origin verification remain required before release acceptance. The frozen v1 unit enums remain unchanged: raw historical evidence uses description JSON and unsupported typed rows stay explicitly diagnosed. The proposal-building SDK workflow expects the prior154-record source base; it is an authenticated preparation receipt, not a post-adoption rebuild command.
+
+## Native profile and conditional cost
+
+`ctx.studies.readConditionalCost` takes one object with `projectId`,
+`expectedRevision`, `studyBindingSHA256`, `linkBindingSHA256`,
+`comparisonBindingSHA256` and `caseId` (`case-a` or `case-b`).
+The host equivalent is `readSharedStudyConditionalCost` with the same object.
+Use the exact saved record bindings and active revision. The returned JSON
+separates the documentary worksheet from the independently declared comparison.
+Neither establishes a physical join or qualified manufacturing cost. Invalid
+bindings fail validation and stale revisions conflict. Without the opt-in
+native reader the operation is unavailable.
+
+The [native reference test](../tests/native-reference-route-cost.test.mjs)
+executes the unchanged [section 07 script](../tests/contracts/r1-reference.ts)
+against the pinned local synthetic catalogue. It obtains actual planner routes
+and a native scenario reference before `cost.evaluate`, ranks the results and
+records eight artifacts, including view descriptors. The fictional CAD 35 and 40 per
+assumed kg are checked independently using declared feed, molar mass, recovery,
+price and equipment time. Missing energy remains unknown; a separate
+counterfactual core-flow check retains unknown recovery and quality.
+Run `node --test --test-concurrency=1 tests/native-reference-route-cost.test.mjs`
+with the reviewed first-party native profile. Node syntax stripping and a
+trusted VM test realm do not establish semantic TypeScript checking, QuickJS
+or browser isolation, actual rendering, production activation or science results.
+
+The [NIST reference](nist-srm3451-seebeck.md) provides an internal source-reference
+API with batch identity and per-point uncertainties. It is not an SDK method
+or a ZT input. Existing acquisition instructions in historical verification
+sections are historical. Current security rules prohibit downloading source
+or executable code and prohibit unapproved foreign execution.
+
+The controlled reference test was delivered in commit 380868e63956d9b70edbc8e08a394ec1fdff9362. Its script SHA-256 is 21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1 and its synthetic manifest SHA-256 is 64dc0a10df82b2471a6eb12a56d08e7b1e8dca402094294ae7ed312d5dc1d1ec. The tested isolated validator SHA-256 is 9c950825f64d561d174a5cf8dedf5f1ba51297c2e7dfca720226649e95afd89a. Later schema changes require fresh generation and qualification.

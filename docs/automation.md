@@ -40,7 +40,7 @@ Obtain the identities from the active workbench project and its saved study sele
 
 Version 1 studies bind an exact source structure and retain unknown specimen, product form and applicability where unreported. Version 2 source-reported specimen studies retain their source phase and specimen identity, with atomic structure explicitly unknown. Requested conditions and source conditions remain distinct. Typed quantities retain unit and basis; the comparison does not convert equivalent units or establish scientific applicability. Multiple documentary links can reference distinct saved studies and a validated MgO route and cost worksheet. Each link retains its exact bindings and remains documentary / nominal MgO relevance only. Physical join, accepted yield, cost per accepted mass and financial rankability are not established.
 
-This is source-level candidate wiring. The tracked generator manifest describes historical outputs and is stale for the changed contract inputs. Generated SDK/validator runtime, React and deployment qualification remain open. The profile does not establish availability on the deployed site.
+The tracked historical generator manifest does not certify the current inputs. An isolated native-generated profile has controlled SDK/agent readback evidence. Production defaults, React and deployed-origin availability remain unqualified.
 
 ## Archive reads and staged imports
 
@@ -49,3 +49,22 @@ This is source-level candidate wiring. The tracked generator manifest describes 
 Call `stageImport({format:'crystal-research-package',version:1,bytes,sha256})` with the exact UTF-8 byte count and SHA-256 of the package text. Append contiguous `writeImportChunk({handle,offsetUTF16,text})` calls of at most65,536 UTF-16 code units, then explicitly call `importResearchPackage({handle,newProjectId?})`. The service verifies the complete transfer and package integrity before native precommit validation. It restores a separate inert project and reports durability, unsaved state, replay blockers and missing dependencies; current source/project stay selected. Imported source is not executed. At most two stages and4MiB declared total are reserved, each package is at most2MiB and128 chunks, and open handles expire after10minutes. Finalizing stages retain their capacity until completion; session disposal cancels them. A complete import attempt consumes its handle, including failed attempts. Exact-version replay and scientific R2 remain unavailable.
 
 `scripts/check-automation.mjs` guards the hosted environment and workspace before importing TypeScript/Vite/browser dependencies. Strict semantic checks use `skipLibCheck:false`. The fixture exercises actual generated validators, the exact unchanged reference, real TypeScript/QuickJS Worker/Dexie, competing CAS calls, interleaved UI edits, duplicate/conflicting submissions, validation without science, event reconnection/truncation, cancellation, preserved artifacts, inert native project import/export, capacity rejection and the same UI/API controller in headless/standalone/Monaco modes. Reports retain finite hash/count/boolean observations, safe error categories and strict diagnostic coordinates only. Source, emissions, source maps, projects, artifact bodies, arbitrary error messages/stacks and browser executable files are never uploaded as evidence. Actual deployed-origin behavior remains a separate browser release observation.
+
+## Conditional documentary cost read
+
+The opt-in native profile exposes `ctx.studies.readConditionalCost(request)` and the
+local host `readSharedStudyConditionalCost(request)`. The request contains
+`projectId`, `expectedRevision`, `studyBindingSHA256`, `linkBindingSHA256`,
+`comparisonBindingSHA256` and `caseId` (`case-a` or `case-b`). Supply exact
+saved identities from the active project and its authored records. The
+read revalidates the study, documentary link, worksheet and independently
+declared comparison against the same route. A stale revision conflicts;
+invalid or mismatched bindings fail validation. An absent native reader is
+unavailable. Reads do not modify the project.
+
+The worksheet and declared comparison remain separate evidence. This read
+does not issue a native route collection or compute a qualified manufacturing
+cost. Use `cost.evaluate` with an issued route collection and scenario for
+the separate native planning workflow. The registry marks these host and SDK
+capabilities unavailable by default. Controlled native qualification does not
+activate the deployed site.
