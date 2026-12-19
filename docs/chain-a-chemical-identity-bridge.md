@@ -6,7 +6,7 @@
 
 At source commit `a602b8f356029bf083d3b617bd43346fa1b6828b`, the existing first-party OpenChemLib adapter accepts SMILES. Its ensemble core uses `Molecule.fromSmiles`, conformer generation and MMFF94 minimization. The fixed-coordinate reference worker constructs a declared O/H/H graph and reads back coordinates. Neither source establishes an SDF parser, graph-to-SMILES serialization, or a retained source-to-toolkit atom map with explicit hydrogen, charge and stereo preservation.
 
-The isolated lock at [solver-pipeline/occ-runtime/package-lock.json](../solver-pipeline/occ-runtime/package-lock.json) pins OpenChemLib 9.26.0. A lock pin does not establish API behavior or execution permission. The declared local solver asset and typings are absent from this source tree. No toolkit was acquired or executed for this review.
+The isolated lock at [solver-pipeline/occ-runtime/package-lock.json](../solver-pipeline/occ-runtime/package-lock.json) pins OpenChemLib 9.26.0. A lock pin does not establish API behavior or execution permission. The declared local solver asset and typings are absent from this source tree. The original source-only review did not acquire or execute the toolkit.
 
 Relevant source evidence
 
@@ -16,6 +16,12 @@ Relevant source evidence
 | [Ensemble core](../dataviewer/solvers/adapters/openchemlib-ensemble-core.mjs) | `024375525e1a8ca88f78b0f1fcf0bd93c511ead5` |
 | [Fixed-coordinate worker](../solver-pipeline/ocl-coordinate-reference/worker.mjs) | `afe916568f1438cc5a000f8447b6ebf8b90bf427` |
 | [Chain A capture](../packages/chains/src/chain-a-study.ts) | `145658048d0d0a86997cdf505a152dea8dfc1822` |
+
+## Hosted identity observation, December 19, 2026
+
+The [GitHub-only probe](https://github.com/wowo515151/crystal-developer/actions/runs/50544376541) at commit `112835356b1a930cdcc1c1af4300724a33352201` observed `Molecule.fromMolfileWithAtomMap` in OpenChemLib 9.26.0. The workflow succeeded in recording an **unavailable** scientific result. For the two authored explicit-H water and methanol fixtures, the stated bijection, element, bond, neutral and fixture parity checks passed. Both coordinate checks failed at the predeclared 0.0001 tolerance. Readback coordinates were not retained, so the cause is unknown.
+
+The observed maps were self-inverse and could not establish mapping direction. The probe did not establish SMILES serialization or graph roundtrip, general stereo preservation, a production bridge, physical accuracy or quantum handoff. The bridge remains unavailable.
 
 ## Proposed inert interface
 
@@ -38,4 +44,4 @@ The outcome is either a verified mapping with the retained evidence above or an 
 3. Withhold mismatched CID or hash, missing bonds or H, charge, isotope, stereo, disconnected fragments, ambiguous mapping and unsupported records. Verify no generated conformer or minimization is represented as acquired data.
 4. Verify inert project export/reopen preserves the source and mapping evidence without acquiring execution authority. Keep original source rights and unknowns visible.
 
-These checks are planned and unrun. They require separate authorized hosted qualification and do not establish physical accuracy or a production-ready molecular bridge.
+The bounded hosted observation covers only part of this plan. Full acceptance remains unqualified and requires separate authorized evidence. It does not establish physical accuracy or a production-ready molecular bridge.
