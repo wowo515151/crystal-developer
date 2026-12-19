@@ -260,15 +260,15 @@ export class R1Workbench {
     const link = await buildStudyProcessReferenceLink(this.state.project.id, study, route, worksheet, this.environment.services.hashText);
     const authored = this.project.document.authoredRecords;
     const existing = authored.filter(value => value.kind === 'study-process-reference-link');
-    if (existing.length > 1) mismatch('Multiple documentary links are present; saved records were preserved without repair');
-    if (existing.length === 1 && canonicalPackJson(existing[0]) !== canonicalPackJson(link)) mismatch('A different documentary link is already saved; saved records were preserved');
-    const proposed = existing.length ? existing : [link];
-    const resolved = await resolveStudyProcessReferenceLinks([...authored.filter(value => value.kind !== 'study-process-reference-link'), ...proposed],
+    const matching = existing.filter(value => value.id === link.id);
+    if (matching.length > 1 || (matching.length === 1 && canonicalPackJson(matching[0]) !== canonicalPackJson(link))) mismatch('A duplicate or conflicting documentary link identity is already saved; saved records were preserved');
+    const proposed = matching.length ? authored : [...authored, link];
+    const resolved = await resolveStudyProcessReferenceLinks(proposed,
       this.state.project.id, this.#sharedStudyReadback.records, this.#mgoProcessReadback.routes, this.#mgoProcessReadback.worksheets, this.environment.services.hashText);
-    if (resolved.links.length !== 1 || resolved.issues.length) mismatch('Documentary link references failed current project readback validation');
-    const appended = await this.project.appendAuthoredRecords(expectedProjectRevision, existing.length ? [] : [link]);
+    if (!resolved.links.some(value => value.id === link.id) || resolved.issues.length) mismatch('Documentary link references failed current project readback validation');
+    const appended = await this.project.appendAuthoredRecords(expectedProjectRevision, matching.length ? [] : [link]);
     await this.refreshMgoProcessReadback();
-    return { link: existing[0] ?? link, state: appended.state, created: existing.length === 0 };
+    return { link: matching[0] ?? link, state: appended.state, created: matching.length === 0 };
   }
   async saveMgoLiteratureRouteReference(input: MgoCostWorksheetInput, rationale: string, renderedProjectId: string,
     renderedProjectRevision: number, ensureActive: () => void): Promise<{ route: JsonRecord; worksheet: JsonRecord; state: ProjectState; created: boolean }> {

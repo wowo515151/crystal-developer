@@ -103,7 +103,8 @@ test('maintained R1 save/readback and UI expose only validated saved-link naviga
   assert.match(workbench, /buildStudyProcessReferenceLink\(/);
   assert.match(workbench, /resolveStudyProcessReferenceLinks\(/);
   assert.match(workbench, /value\.material\.formulaLabel === 'MgO'/);
-  assert.match(workbench, /appendAuthoredRecords\(expectedProjectRevision, existing\.length \? \[\] : \[link\]\)/);
+  assert.match(workbench, /existing\.filter\(value => value\.id === link\.id\)/);
+  assert.match(workbench, /appendAuthoredRecords\(expectedProjectRevision, matching\.length \? \[\] : \[link\]\)/);
   assert.match(session, /saveStudyProcessReferenceLink/);
   assert.match(session, /studyProcessReferenceLinkIssues/);
   assert.match(panel, /documentary \/ nominal MgO relevance/);

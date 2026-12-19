@@ -595,7 +595,7 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
     })}
     <section aria-label="Saved documentary provenance link" data-testid="study-process-reference-link">
       <h3>Documentary provenance link</h3>
-      <p>This saved link records documentary / nominal MgO relevance only. It does not join the study to a physical phase, specimen, product form, property, or manufacturing result; physical join is not admitted.</p>
+      <p>Saved links record documentary / nominal MgO relevance only. They do not join a study to a physical phase, specimen, product form, property, or manufacturing result; physical join is not admitted.</p>
       <fieldset disabled={pending || busy || !project.sharedMaterialStudies.length || !project.mgoProcessCostWorksheets.length}>
         <legend>Link currently validated project records</legend>
         <label htmlFor="study-process-link-study">Saved source study</label>
@@ -609,12 +609,13 @@ export function SharedMaterialStudy({ session, project, busy, renderStructure }:
         <button type="button" onClick={() => void saveReferenceLink()} disabled={!linkStudy || !linkWorksheet}>Save documentary link</button>
       </fieldset>
       {project.studyProcessReferenceLinkIssues.map((issue, index) => <p className="project-warning" role="alert" key={index}>Saved link is inert because current same-project provenance did not validate. Original bytes remain unchanged. <code>{String(issue.reason ?? 'Validation issue')}</code></p>)}
-      {project.studyProcessReferenceLinks.map((link, index) => {
+      {project.studyProcessReferenceLinks.map(link => {
         const linkWorksheet = row(link.worksheet);
+        const linkStudy = row(link.study);
         const worksheet = project.mgoProcessCostWorksheets.find(value => value.id === linkWorksheet.id && value.version === linkWorksheet.version);
         const subtotal = worksheet ? summarizeMgoCostWorksheet(worksheet) : undefined;
-        return <details key={`${String(link.bindingSHA256)}-${index}`} data-testid="saved-study-process-reference-link">
-          <summary>{String(link.label)} · saved provenance navigation</summary>
+        return <details key={String(link.id)} data-testid="saved-study-process-reference-link">
+          <summary>{String(link.label)} · {String(linkStudy.phaseId)} · {String(linkStudy.bindingSHA256).slice(0, 12)}</summary>
           <p>Physical join: not admitted. No specimen, phase, property, cost total, or device claim is transferred.</p>
           <p>Selected saved worksheet: {String(linkWorksheet.id ?? 'unknown')} · v{String(linkWorksheet.version ?? 'unknown')}.</p>
           {subtotal && <p>Derived {subtotal.label.replaceAll('-', ' ')}: {subtotal.subtotal !== null && subtotal.currency !== null

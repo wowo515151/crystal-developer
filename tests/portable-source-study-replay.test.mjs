@@ -17,7 +17,7 @@ import { replayPortableSourceStudy } from '../apps/headless/src/portable-source-
 import { createNominalMgoCalcinationDraft } from '../apps/headless/src/mgo-nominal-calcination-draft.ts';
 import { saveMgoProcessFlowInput } from '../apps/headless/src/mgo-process-flow-save.ts';
 import { resolveMgoProcessFlowInputs } from '../packages/data/src/mgo-process-flow-reference.ts';
-import { buildStudyProcessReferenceLink } from '../packages/data/src/study-process-reference-link.ts';
+import { buildStudyProcessReferenceLink, resolveStudyProcessReferenceLinks } from '../packages/data/src/study-process-reference-link.ts';
 import { applyCostForm, basisFields, createCostDraft, nonEnergyCategories, variants } from '../apps/web/owned-workbench/cost-draft.mjs';
 import {
   buildMgoCostWorksheet, mgoCostCategories, mgoRouteReferenceId, mgoDolomiteRouteReferenceId, mgoEiaIndustrialPriceReferenceId, mgoEiaMassachusettsPriceReferenceId,
@@ -124,6 +124,32 @@ async function changeDocument(text, change) {
   revision.hash = await hash(JSON.stringify(revision.document));
   return JSON.stringify(envelope);
 }
+
+test('distinct documentary links retain separate source identities on portable reopen', async () => {
+  const f = await fixture(), study = new SharedMaterialStudySession(f.session, async () => f.catalogue, hash, () => {});
+  const second = await study.saveSharedMaterialStudy({ phaseId: phaseId.replace('JVASP-116', 'JVASP-34228'),
+    structureId: structureId.replace('JVASP-116', 'JVASP-34228'), requestedConditions: { temperature: { value: 300, unit: 'K' } } }, f.session.state.project.revision);
+  const worksheet = buildMgoCostWorksheet({ currency: null, priceDate: null, location: null,
+    batchCostAssumptions: Object.fromEntries(mgoCostCategories.map(category => [category, null])) }, 1, '', new FinancialArithmetic());
+  const links = await Promise.all([f.savedStudy, second.record].map(record => buildStudyProcessReferenceLink(f.id, record, f.routes[0], worksheet, hash)));
+  await f.session.appendAuthoredRecords(f.session.state.project.revision, [worksheet, ...links]);
+  const before = await f.session.export(), replay = text => replayPortableSourceStudy(text, f.catalogue, hash);
+  const result = await replay(before);
+  assert.deepEqual(result.documentaryLinks, links);
+  assert.notEqual(links[0].study.phaseId, links[1].study.phaseId);
+  assert.equal(result.documentaryLinks.every(link => link.physicalJoin === 'not-admitted'), true);
+  const bad = structuredClone(links[1]); bad.projectId = 'project:other'; delete bad.bindingSHA256;
+  bad.bindingSHA256 = await hash(canonicalPackJson(bad));
+  const read = await resolveStudyProcessReferenceLinks([links[0], bad], f.id, result.studies, result.routes, result.worksheets, hash);
+  assert.deepEqual(read.links, [links[0]]); assert.equal(read.issues.length, 1);
+  const duplicate = await resolveStudyProcessReferenceLinks([...links, links[1]], f.id, result.studies, result.routes, result.worksheets, hash);
+  assert.deepEqual(duplicate.links, [links[0]]); assert.equal(duplicate.issues.length, 2);
+  await assert.rejects(() => changeDocument(before, doc => {
+    const index = doc.authoredRecords.findIndex(row => row.id === links[1].id); doc.authoredRecords[index] = bad;
+  }).then(replay));
+  await assert.rejects(() => changeDocument(before, doc => { doc.authoredRecords.push(links[1]); }).then(replay));
+  assert.equal(await f.session.export(), before); assert.equal(await f.backend.get(f.id), before);
+});
 
 test('documentary study route and worksheet links survive read-only portable replay', async () => {
   const f = await fixture(), money = new FinancialArithmetic();

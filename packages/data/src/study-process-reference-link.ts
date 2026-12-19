@@ -81,14 +81,16 @@ export async function resolveStudyProcessReferenceLinks(authoredRecords: readonl
   hashText: (text: string) => Promise<string>): Promise<StudyProcessReferenceLinkReadback> {
   const candidates = authoredRecords.map((value, index) => ({ value, index }))
     .filter(entry => entry.value.kind === studyProcessReferenceLinkKind);
-  if (!candidates.length) return { links: [], issues: [] };
-  if (candidates.length > 1) return { links: [], issues: candidates.slice(0, 100).map(({ value, index }) => ({ status: 'invalid', position: index + 1,
-    id: typeof value.id === 'string' ? value.id.slice(0, 100) : '(missing)', reason: 'More than one saved documentary link is present; no link is presented as valid.' })) };
-  const { value, index } = candidates[0];
-  const issue = (reason: string): StudyProcessReferenceLinkReadback => ({ links: [], issues: [{ status: 'invalid', position: index + 1,
-    id: typeof value.id === 'string' ? value.id.slice(0, 100) : '(missing)', reason }] });
-  if (!await validLink(value, hashText)) return issue('Saved documentary link failed record-integrity validation; original bytes remain unchanged.');
-  if (value.projectId !== projectId) return issue('Saved documentary link belongs to another project and remains inert; relink within this project.');
+  if (candidates.length > 100) return { links: [], issues: [{ status: 'invalid', reason: 'Documentary link history exceeds the 100-record limit; saved bytes remain unchanged.' }] };
+  const counts = new Map<string, number>();
+  for (const { value } of candidates) if (typeof value.id === 'string') counts.set(value.id, (counts.get(value.id) ?? 0) + 1);
+  const links: JsonRecord[] = [], issues: JsonRecord[] = [];
+  for (const { value, index } of candidates) {
+  const issue = (reason: string) => { issues.push({ status: 'invalid', position: index + 1,
+    id: typeof value.id === 'string' ? value.id.slice(0, 100) : '(missing)', reason }); };
+  if (typeof value.id === 'string' && counts.get(value.id)! > 1) { issue('Duplicate documentary link identity; all copies remain inert.'); continue; }
+  if (!await validLink(value, hashText)) { issue('Saved documentary link failed record-integrity validation; original bytes remain unchanged.'); continue; }
+  if (value.projectId !== projectId) { issue('Saved documentary link belongs to another project and remains inert; relink within this project.'); continue; }
   const studyRef = value.study as Record<string, unknown>, routeRef = value.route as Record<string, unknown>, worksheetRef = value.worksheet as Record<string, unknown>;
   const studies = validStudies.filter(study => study.bindingSHA256 === studyRef.bindingSHA256
     && record(study.pack) && study.pack.id === (studyRef.pack as Record<string, unknown>).id
@@ -102,8 +104,10 @@ export async function resolveStudyProcessReferenceLinks(authoredRecords: readonl
     if (worksheet.id === worksheetRef.id && worksheet.version === worksheetRef.version
       && worksheet.routeReferenceId === routeRef.id && await hashText(canonicalPackJson(worksheet)) === worksheetRef.bindingSHA256) worksheets.push(worksheet);
   }
-  if (studies.length !== 1) return issue('Referenced study is missing, ambiguous, or differs from the current registered-catalogue readback.');
-  if (routes.length !== 1) return issue('Referenced documentary route is missing, ambiguous, or differs from the current canonical route.');
-  if (worksheets.length !== 1) return issue('Referenced worksheet is missing, ambiguous, or differs from the current validated worksheet history.');
-  return { links: [value], issues: [] };
+  if (studies.length !== 1) { issue('Referenced study is missing, ambiguous, or differs from the current registered-catalogue readback.'); continue; }
+  if (routes.length !== 1) { issue('Referenced documentary route is missing, ambiguous, or differs from the current canonical route.'); continue; }
+  if (worksheets.length !== 1) { issue('Referenced worksheet is missing, ambiguous, or differs from the current validated worksheet history.'); continue; }
+  links.push(value);
+  }
+  return { links, issues };
 }
