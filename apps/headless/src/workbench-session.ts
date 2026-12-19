@@ -17,7 +17,7 @@ import { tutorialStudy, tutorialStructure } from '../../web/src/tutorial.ts';
 import type { R1Workbench, R1WorkbenchOptions } from './r1-workbench.ts';
 import { inspectDataViewerStructureReferences, planDataViewerStructureReference } from '../../../packages/data/src/dataviewer-structure-reference.ts';
 import type { SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
-import { isRenderedProjectCurrent } from './project-caller-context.ts';
+import { completeCurrentProjectRead, isRenderedProjectCurrent } from './project-caller-context.ts';
 import { inspectTeBi2Te3SourceReferenceCaptures, planTeBi2Te3SourceReferenceCapture,
   type TeBi2Te3CaptureReadback, type TeBi2Te3SourceReferenceCapture, type TeBi2Te3SourceReferenceResult } from '../../../packages/thermoelectric/src/source-reference.ts';
 import { inspectSnSeReferenceSelections, planSnSeReferenceSelection, type SnSeReference, type SnSeReferenceReadback } from '../../../packages/thermoelectric/src/snse-project-reference.ts';
@@ -317,12 +317,12 @@ export class WorkbenchSession {
     return this.#track(this.#r1.listSharedMaterialStudyChoices());
   }
   readSharedMaterialStudyStructure(projectId: string, expectedRevision: number, bindingSHA256: string): Promise<Structure> {
-    if (this.#disposed || !this.#r1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
-    return this.#track((async () => {
-      const structure = await this.#r1!.readSharedMaterialStudyStructure(projectId, expectedRevision, bindingSHA256);
-      this.#syncProject();
-      return structure;
-    })());
+    const active = this.#r1;
+    if (this.#disposed || !active) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
+    const current = () => !this.#disposed && this.#r1 === active
+      && isRenderedProjectCurrent(projectId, expectedRevision, active.state.project.id, active.state.project.revision);
+    return this.#track(completeCurrentProjectRead(current,
+      () => active.readSharedMaterialStudyStructure(projectId, expectedRevision, bindingSHA256), () => this.#syncProject()));
   }
   searchExternalPeriodicStructures(query: string, projectId: string, expectedRevision: number, signal: AbortSignal): Promise<JsonRecord> {
     if (this.#disposed || !this.#r1) throw new AutomationFault('UNAVAILABLE', 'An active native R1 project is required.');
