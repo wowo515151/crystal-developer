@@ -1,4 +1,4 @@
-// Hosted-only qualification of the declared synthetic Chain E/D native paths.
+// Hosted-only qualification of the declared synthetic Chain E/D and hub paths.
 // The original E workflow filename is retained for its pinned history.
 // No package installation, solver acquisition, or external runtime is involved.
 import { createHash } from 'node:crypto';
@@ -9,7 +9,8 @@ const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const cohort = process.env.COHORT ?? 'E';
 const profiles = {
   E: { path: 'solver-pipeline/hosted-chain-e/profile.json', scope: 'first-party-chain-e-native-geometry', test: 'tests/chain-e-native.test.mjs', files: 13 },
-  D: { path: 'solver-pipeline/hosted-chain-d/profile.json', scope: 'first-party-chain-d-native-gnm', test: 'tests/chain-d-native.test.mjs', files: 12 }
+  D: { path: 'solver-pipeline/hosted-chain-d/profile.json', scope: 'first-party-chain-d-native-gnm', test: 'tests/chain-d-native.test.mjs', files: 12 },
+  HUB: { path: 'solver-pipeline/hosted-research-hub/profile.json', scope: 'first-party-research-hub-native-staging', test: 'tests/research-hub.test.mjs', files: 27, assets: 32 }
 };
 if (!Object.hasOwn(profiles, cohort)) throw new Error('Unknown hosted cohort');
 const selected = profiles[cohort];
@@ -26,14 +27,17 @@ if (process.env.GITHUB_ACTIONS !== 'true' || process.env.GITHUB_REPOSITORY !== '
 }
 if (!Array.isArray(profile.files) || profile.files.length !== selected.files) throw new Error('Unexpected source inventory');
 const paths = new Set();
-for (const file of profile.files) {
+if (selected.assets !== undefined && (!Array.isArray(profile.assets) || profile.assets.length !== selected.assets)) {
+  throw new Error('Unexpected fixed-route asset inventory');
+}
+for (const file of [...profile.files, ...(selected.assets === undefined ? [] : profile.assets)]) {
   if (!/^[A-Za-z0-9_./-]+$/.test(file.path) || file.path.startsWith('/') ||
       file.path.split('/').includes('..') || paths.has(file.path) ||
       !/^[0-9a-f]{40}$/.test(file.gitBlob) || !/^[0-9a-f]{64}$/.test(file.sha256) ||
       sha256(readFileSync(file.path)) !== file.sha256) throw new Error('Source inventory mismatch');
   paths.add(file.path);
 }
-if (!paths.has(profile.test)) throw new Error('Test absent from inventory');
+if (!profile.files.some(file => file.path === profile.test)) throw new Error('Test absent from inventory');
 const result = spawnSync(process.execPath, ['--experimental-strip-types', '--test', '--test-reporter=tap', profile.test], {
   encoding: 'utf8', timeout: 60000, maxBuffer: 1024 * 1024,
   // Do not inherit optional artifact destinations or runtime injection options.
@@ -49,11 +53,13 @@ const report = {
   scope: profile.scope, probeId, sourceCommit: expected, sourceBase: profile.sourceBase,
   runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
   node: process.versions.node, profileSHA256: sha256(readFileSync(selected.path)),
-  sourceFiles: paths.size, counts, exitCode: result.status, signal: result.signal,
+  sourceFiles: profile.files.length, ...(selected.assets === undefined ? {} : { assetFiles: selected.assets }),
+  counts, exitCode: result.status, signal: result.signal,
   timedOutOrSpawnFailed: Boolean(result.error),
   qualification: cohort === 'E'
     ? 'synthetic mathematical native geometry only; no physical or browser qualification'
-    : 'synthetic unweighted GNM relative modes only; no physical dynamics or browser qualification'
+    : cohort === 'D' ? 'synthetic unweighted GNM relative modes only; no physical dynamics or browser qualification'
+    : 'synthetic loopback hub staging and fixed-route module delivery only; no browser or provider qualification'
 };
 console.log('HOSTED_CHAIN_' + cohort + '_RESULT=' + JSON.stringify(report));
 if (result.error || result.status !== 0 || counts.tests !== 4 || counts.pass !== 4 ||

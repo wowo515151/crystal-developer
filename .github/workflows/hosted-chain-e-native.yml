@@ -1,4 +1,4 @@
-name: Hosted native Chain E/D qualification
+name: Hosted native Chain and research hub qualification
 on:
   workflow_dispatch:
     inputs:
@@ -17,6 +17,7 @@ on:
         options:
           - E
           - D
+          - HUB
         default: E
 permissions: {}
 concurrency:
@@ -46,7 +47,7 @@ jobs:
           set -euo pipefail
           [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
           [[ "$PROBE_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
-          [[ "$COHORT" == E || "$COHORT" == D ]]
+          [[ "$COHORT" == E || "$COHORT" == D || "$COHORT" == HUB ]]
           export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
           export GIT_CONFIG_COUNT=1
           export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
@@ -61,6 +62,18 @@ jobs:
           git symbolic-ref HEAD refs/heads/qualification
           git update-ref refs/heads/qualification FETCH_HEAD
           git sparse-checkout init --no-cone
+          if [[ "$COHORT" == HUB ]]; then
+            git sparse-checkout set --no-cone '/solver-pipeline/hosted-research-hub/profile.json'
+            git checkout --detach FETCH_HEAD
+            jq -e '.version == 1 and (.files | length == 27) and (.assets | length == 32)' \
+              solver-pipeline/hosted-research-hub/profile.json >/dev/null
+            paths=('/scripts/verify-hosted-chain-e.mjs' '/solver-pipeline/hosted-research-hub/profile.json')
+            while IFS= read -r file; do
+              [[ "$file" =~ ^(apps/web|packages|dataviewer|scripts|tests)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]]
+              paths+=("/$file")
+            done < <(jq -r '.files[].path, .assets[].path' solver-pipeline/hosted-research-hub/profile.json)
+            git sparse-checkout set --no-cone "${paths[@]}"
+          else
           paths=(
             '/scripts/verify-hosted-chain-e.mjs'
             '/packages/chains/src/chain-executor.ts' '/packages/chains/src/sha256.ts'
@@ -86,6 +99,7 @@ jobs:
             )
           fi
           git sparse-checkout set --no-cone "${paths[@]}"
+          fi
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
