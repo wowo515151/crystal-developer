@@ -23,7 +23,14 @@ test('hub without a capture exposes focused views and denies acquisition or priv
   await withHub(undefined, async base => {
     const page = await fetch(base + '/'); assert.equal(page.status, 200);
     assert.match(page.headers.get('content-security-policy'), /connect-src 'self'/);
-    assert.match(await page.text(), /Local research hub/);
+    const html = await page.text();
+    assert.match(html, /Local research hub/);
+    assert.match(html, /href="\/pubchem-picker"/);
+    const picker = await fetch(base + '/pubchem-picker', { redirect: 'manual' });
+    assert.equal(picker.status, 302);
+    assert.equal(picker.headers.get('location'), '/apps/web/pubchem-picker/index.html');
+    assert.deepEqual(await (await fetch(base + '/picker-capabilities')).json(), { stageChainA: true });
+    assert.equal((await fetch(base + '/apps/web/pubchem-picker/index.html')).status, 200);
     assert.equal((await fetch(base + '/chain-a')).status, 503);
     for (const route of ['/retained-cohort.json','/apps/web/chain-a/index.html','/README.md','/proxy','/packages/../../.git/config','/?path=README.md'])
       assert.equal((await fetch(base + route)).status, 404, route);
@@ -70,12 +77,16 @@ test('a superseded live stage ends with 409 and cannot replace the newer capture
   }
 });
 
-test('explicit offline cohort and all three browser module graphs use the fixed host', async () => {
+test('explicit offline cohort and focused browser module graphs use the fixed host', async () => {
   await withHub(capture, async base => {
     const redirect = await fetch(base + '/chain-a', { redirect: 'manual' });
     assert.equal(redirect.status, 302); assert.equal(redirect.headers.get('location'), '/apps/web/chain-a/index.html');
     assert.deepEqual(await (await fetch(base + '/retained-cohort.json')).json(), JSON.parse(capture));
-    const queue = ['chain-a','chain-e','chain-campaign'].map(view => base + '/apps/web/' + view + '/entry.mjs');
+    const denied = await fetch(base + '/stage-chain-a', { method: 'POST',
+      headers: { origin: 'https://example.test', 'content-type': 'application/json' }, body: capture });
+    assert.equal(denied.status, 403);
+    assert.deepEqual(await (await fetch(base + '/retained-cohort.json')).json(), JSON.parse(capture));
+    const queue = ['chain-a','chain-e','chain-campaign','pubchem-picker'].map(view => base + '/apps/web/' + view + '/entry.mjs');
     const visited = new Set();
     while (queue.length) {
       const url = queue.shift(); if (visited.has(url)) continue; visited.add(url);
