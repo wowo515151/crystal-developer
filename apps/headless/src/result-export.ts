@@ -93,7 +93,14 @@ export async function prepareResultExport(request: ResultExportRequest, hooks: R
     || request.runId !== hooks.run.runId || (request.kind === 'artifact') !== (typeof request.artifactId === 'string')
     || request.kind === 'run' && request.format !== 'json' || request.format !== 'csv' && request.columns !== undefined) fail('VALIDATION_FAILED', 'Invalid result export request.');
   active(hooks);
-  const run = hooks.run;
+  // Capture the same bounded JSON payload ProjectStore seals. Verify and use
+  // this snapshot throughout the asynchronous export.
+  inspectJson(hooks.run, { maxBytes: 8 * 1024 * 1024, maxDepth: 64, maxNodes: 200000, maxArrayLength: 10000 });
+  const run = JSON.parse(JSON.stringify(hooks.run)) as ProjectRun;
+  hooks = { ...hooks, run };
+  const { hash: originalRunHash, ...runContent } = run;
+  if (!/^[a-f0-9]{64}$/.test(originalRunHash) || await hooks.hash(JSON.stringify(runContent)) !== originalRunHash)
+    fail('VALIDATION_FAILED', 'Saved immutable run content hash differs.');
   if (run.artifacts.length > resultExportLimits.artifacts || new Set(run.artifacts.map(row => row.id)).size !== run.artifacts.length
     || run.manifest.runId !== run.runId || run.manifest.sourceHash !== run.source.hash || run.manifest.inputHash !== run.input.hash
     || await hooks.hash(run.source.source) !== run.source.hash || await hooks.hash(JSON.stringify(run.input.inputs)) !== run.input.hash) fail('VALIDATION_FAILED', 'Saved run snapshot or artifact identities are inconsistent.');

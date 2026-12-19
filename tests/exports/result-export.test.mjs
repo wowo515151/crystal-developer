@@ -1,13 +1,23 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
+import { mkdtempSync, writeFileSync, unlinkSync, rmdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { after } from 'node:test';
+import { generateNativeContracts } from '../../scripts/generate-contracts-native.mjs';
 import { ArtifactStore, MemoryArtifactBackend } from '../../packages/artifacts/src/store.ts';
 import { prepareResultExport, ResultExportError, resultCsvColumns } from '../../apps/headless/src/result-export.ts';
 const hash = async text => createHash('sha256').update(text).digest('hex');
-// This dependency-free suite exercises the first-party store and export logic.
-// Actual generated schema enforcement is checked separately on the hosted runner.
-const contracts = new Proxy({}, { get: () => () => true });
-const provenance = { origin: 'synthetic_fixture', extraction: 'direct_record', review: 'unreviewed', phaseMatch: 'unresolved', sources: [], limitations: ['Synthetic export fixture.'] };
+// Use genuine isolated first-party validators without changing generated defaults.
+const temporary = mkdtempSync(path.join(tmpdir(), 'crystal-export-native-'));
+const validator = path.join(temporary, 'validators.mjs');
+writeFileSync(validator, generateNativeContracts()['packages/contracts/generated/validators.mjs'], { flag: 'wx' });
+const contracts = await import(pathToFileURL(validator).href);
+after(() => { unlinkSync(validator); rmdirSync(temporary); });
+const provenance = { origin: 'synthetic_fixture', extraction: 'direct_record', review: 'unreviewed', phaseMatch: 'unresolved',
+  sources: [], methodId: 'method:export-fixture', methodVersion: '1', inputIds: [], limitations: ['Synthetic export fixture.'] };
 async function fixture(descriptor = 'ä'.repeat(30000)) {
   let sequence = 0;
   const source = { documentId: 'document:export', revision: 3, source: 'Synthetic first-party export fixture.', hash: await hash('Synthetic first-party export fixture.') };
@@ -22,7 +32,8 @@ async function fixture(descriptor = 'ä'.repeat(30000)) {
   await native.outputJson({ name: 'large-descriptor', value: { text: descriptor, conditions: { value: 700, unit: 'K' } } });
   const artifacts = await native.finish('succeeded'); for (const row of artifacts) allowed.add(row.id);
   const run = { runId: 'run:export', projectRevision: 4, source, input, packs: [{ id: 'pack:fixture', version: '1.0.0', manifestSHA256: 'b'.repeat(64) }], state: 'succeeded',
-    emittedJavaScript: 'Never exported executable content.', manifest: { runId: 'run:export', sourceHash: source.hash, inputHash: input.hash, emittedHash: 'c'.repeat(64) }, artifacts, hash: 'd'.repeat(64) };
+    emittedJavaScript: 'Never exported executable content.', manifest: { runId: 'run:export', sourceHash: source.hash, inputHash: input.hash, emittedHash: 'c'.repeat(64) }, artifacts };
+  run.hash = await hash(JSON.stringify(run));
   return { store, run, hash, identity: { releaseId: 'fixture:export', sourceCommit: 'e'.repeat(40), sdkVersion: 'fixture-sdk', runtimeVersion: 'fixture-runtime' }, rows, allowed };
 }
 test('complete run export reads all 151 rows and JSON chunks while preserving exact snapshots', async () => {
@@ -53,10 +64,29 @@ test('foreign, tampered, malformed, cancelled and oversized exports fail without
   await reject(() => prepareResultExport({ ...request, extra: true }, hooks), 'VALIDATION_FAILED');
   await reject(() => prepareResultExport({ ...request, format: 'csv', kind: 'run' }, hooks), 'VALIDATION_FAILED');
   const controller = new AbortController(); controller.abort(); await reject(() => prepareResultExport(request, { ...hooks, signal: controller.signal }), 'CANCELLED');
-  const changed = structuredClone(hooks.run); changed.artifacts[0].hash = 'f'.repeat(64); await reject(() => prepareResultExport(request, { ...hooks, run: changed }), 'ARTIFACT_NOT_FOUND');
+  const changed = structuredClone(hooks.run); changed.artifacts[0].hash = 'f'.repeat(64); await reject(() => prepareResultExport(request, { ...hooks, run: changed }), 'VALIDATION_FAILED');
   const big = await fixture('\\'.repeat(600000));
   await assert.rejects(() => prepareResultExport({ kind: 'artifact', runId: big.run.runId, artifactId: big.run.artifacts[1].id, format: 'json' }, big), error => error.code === 'RESOURCE_LIMIT');
   hooks.allowed.clear(); await assert.rejects(() => prepareResultExport(request, hooks), error => error.code === 'HANDLE_INVALID');
+});
+
+test('export rejects changed immutable source, inputs and pack metadata under the original run digest', async () => {
+  const hooks = await fixture(), before = JSON.stringify(hooks.run);
+  const request = { kind: 'run', runId: hooks.run.runId, format: 'json' };
+  for (const mutate of [
+    run => { run.source.source = 'Changed source'; },
+    run => { run.input.inputs.z = 2; },
+    run => { run.packs[0].manifestSHA256 = 'f'.repeat(64); },
+    run => { run.manifest.releaseId = 'other:release'; },
+    run => { run.projectRevision++; },
+  ]) {
+    const changed = structuredClone(hooks.run); mutate(changed);
+    await assert.rejects(() => prepareResultExport(request, { ...hooks, run: changed }),
+      error => error instanceof ResultExportError && error.code === 'VALIDATION_FAILED');
+  }
+  assert.equal(JSON.stringify(hooks.run), before);
+  const exported = JSON.parse((await prepareResultExport(request, hooks)).value.text);
+  assert.equal(exported.run.originalRunHash, hooks.run.hash);
 });
 test('default CSV kinds never infer decimals from numeric-looking identifiers', () => {
   assert.deepEqual(resultCsvColumns([{ id: '-123', value: 3, context: { unknown: true } }]).map(row => row.kind), ['text', 'number', 'json']);
