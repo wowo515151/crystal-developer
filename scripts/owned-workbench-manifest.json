@@ -343,7 +343,7 @@
     },
     {
       "path": "apps/web/chain-a/view.mjs",
-      "sha256": "3c78da31c63563f07a165ae3e555b3ce1d7eb1a9d3c7efd19d9827854504086f"
+      "sha256": "23034c3aca8b6964dcab6d41f648b14e9a8cd66def30738d426b73d5cfa28e6a"
     },
     {
       "path": "apps/web/chain-a/workbench-capture.mjs",
@@ -374,8 +374,12 @@
       "sha256": "94135626774cbdf35514488a5622a4d69c64fdfd8a500af36839e61c264b2768"
     },
     {
+      "path": "packages/chains/src/chain-a-result-cache.ts",
+      "sha256": "974a73f80b4110cd1e6fb98778821f7fb6f053807016b62b6c120b0b812afd84"
+    },
+    {
       "path": "packages/chains/src/chain-a.ts",
-      "sha256": "7717fcb6097c210f4a288928736ab6b1e4a7d3de278c0330a242e99968781662"
+      "sha256": "4be238053c86fd85f72fc829f7738a9df468d31e36313b8e3f4b89bc55670fbf"
     },
     {
       "path": "packages/projects/src/research-package.ts",

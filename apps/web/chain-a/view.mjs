@@ -112,7 +112,12 @@ export function mountChainA(container, { prefix = '', portable = 'text' } = {}) 
     } catch (error) { if (current(token)) status(error.message); }
     finally { if (current(token)) controls(); }
   });
-  on('cancel', 'click', () => { controller.cancel(); controls(); });
+  on('cancel', 'click', () => {
+    controller.cancel(); controls();
+    status(controller.state.busy
+      ? 'Cancellation requested. Waiting for the cohort to settle and retain its outcomes.'
+      : 'Pending inspection superseded. Any prior retained evidence is unchanged.');
+  });
   on('export', 'click', async () => {
     const token = ++generation; saving = true; controls();
     try {
