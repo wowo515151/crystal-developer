@@ -202,8 +202,8 @@
     },
     {
       "path": "packages/contracts/schemas/v1/BridgeRequest.schema.json",
-      "gitBlob": "6c3a5ca6a611da55135322558a2c1adc3d2f06f7",
-      "sha256": "e6df46f3d21e11f7fbb68ca20a5ef2b151a1fdc7e130039d85a1b326b2c69203"
+      "gitBlob": "4d6cdadba58330c89ce68f4210841af4f08f0f01",
+      "sha256": "4410bd32c31770c7d1af2792eed429ac8b33008655297c66e4d0669ffa046f21"
     },
     {
       "path": "packages/contracts/schemas/v1/BridgeResponse.schema.json",
@@ -1353,8 +1353,8 @@
   ],
   "assets": [],
   "generated": {
-    "validatorSHA256": "f9e7dbfa180ffe25c11c802faf1f45bc2c8a65fc8771c609be3f65ff4de028d9",
-    "sdkDeclarationSHA256": "a4eb40edb5200af6712d06232996fffeea5e5afaf017209c9c45ed5354c58db6",
+    "validatorSHA256": "38c68336dea8a3c146bec3d55d0ff722cc08b3ef4537cd574e4de5b76fd80f64",
+    "sdkDeclarationSHA256": "3f9ae13740077c1dfb5d5450307bf8a5b753a8199a5de4b0efdfd47c109a2c5f",
     "schemaCount": 189,
     "methodCount": 87
   }
