@@ -303,6 +303,77 @@ test('literal section 07 uses native route-owned costs and writes the synthetic 
     proof: changedRow.cost.proof, priorArtifactsUnchanged: true, missingOperationError: badOperation.error.code,
     incompleteCost: incompleteRow.cost.perKgAccepted, missing: incompleteRow.cost.missing });
   if (process.env.CRYSTAL_NATIVE_SENSITIVITY_EVIDENCE === '1') console.log('NATIVE_PUBLIC_RECOVERY_EVIDENCE ' + JSON.stringify(sensitivityEvidence.at(-1)));
+  // CD-036: score actual issued evaluations against explicit user bounds.
+  // Scores are checked independently from the rank implementation.
+  const baselineScenario = await sdk.inputs.costScenario('baseline');
+  const fullBaseline = await sdk.cost.evaluate(guestJson(JSON.stringify({ routes, scenario: baselineScenario, missingInputs: 'separate' })));
+  const baselineRows = (await page(fullBaseline)).rows;
+  assert.equal(baselineRows.length, 2);
+  const scoreRequest = { rows: fullBaseline, objectives: [
+    { field: 'cost.perKgAccepted', direction: 'minimize', weight: '0.6', lower: '0', upper: '100', clipping: 'reject' },
+    { field: 'properties.zt', direction: 'maximize', weight: '0.4', lower: '0', upper: '2', clipping: 'reject' },
+  ], unknown: 'separate' };
+  const scored = await sdk.rank.score(guestJson(JSON.stringify(scoreRequest)));
+  const rankedRows = (await page(scored.ranked)).rows;
+  assert.equal(rankedRows.length, 2); assert.equal((await page(scored.unknown)).rows.length, 0);
+  const expectedScores = baselineRows.map(row => {
+    assert.equal(row.cost.perKgAccepted.status, 'known'); assert.equal(row.properties.zt.status, 'known');
+    return { routeId: row.routeId, score: 0.6 * (1 - number(row.cost.perKgAccepted.value) / 100)
+      + 0.4 * (row.properties.zt.value / 2) };
+  }).sort((a, b) => b.score - a.score);
+  for (let i = 0; i < rankedRows.length; i++) {
+    assert.equal(rankedRows[i].routeId, expectedScores[i].routeId);
+    assert.equal(rankedRows[i].score.status, 'known');
+    assert.ok(Math.abs(number(rankedRows[i].score.value) - expectedScores[i].score) <= 1e-12);
+  }
+  const rejectedBounds = await sdk.rank.score(guestJson(JSON.stringify({ ...scoreRequest,
+    objectives: [{ field: 'cost.perKgAccepted', direction: 'minimize', weight: '1', lower: '0', upper: '10', clipping: 'reject' }] })));
+  assert.equal((await page(rejectedBounds.ranked)).rows.length, 0);
+  assert.equal((await page(rejectedBounds.unknown)).rows.length, 2);
+  const clamped = await sdk.rank.score(guestJson(JSON.stringify({ ...scoreRequest,
+    objectives: [{ field: 'cost.perKgAccepted', direction: 'minimize', weight: '1', lower: '0', upper: '10', clipping: 'clamp' }] })));
+  const clampedRows = (await page(clamped.ranked)).rows;
+  assert.equal(clampedRows.length, 2); assert.ok(clampedRows.every(row => number(row.score.value) === 0));
+  const incompleteAll = await sdk.cost.evaluate(guestJson(JSON.stringify({ routes, scenario: missingScenario, missingInputs: 'separate' })));
+  const incompleteScores = await sdk.rank.score(guestJson(JSON.stringify({ ...scoreRequest, rows: incompleteAll })));
+  assert.equal((await page(incompleteScores.ranked)).rows.length, 0);
+  const unknownRows = (await page(incompleteScores.unknown)).rows;
+  assert.equal(unknownRows.length, 2);
+  assert.ok(unknownRows.every(row => row.cost.perKgAccepted.status === 'unknown' && row.score?.status !== 'known'));
+  // Named scenarios have different bindings. The public rank request has no
+  // scenario-comparison policy, so a mixed group must remain unranked.
+  const named = await sdk.cost.sensitivity(guestJson(JSON.stringify({ routes, scenario: baselineScenario, mode: 'low-base-high', missingInputs: 'separate' })));
+  const mixed = await sdk.rank.score(guestJson(JSON.stringify({ ...scoreRequest, rows: named.rows })));
+  assert.equal((await page(mixed.ranked)).rows.length, 0);
+  const mixedRows = await sdk.results.page(mixed.unknown, guestJson('{"offset":0,"limit":100}'));
+  assert.equal(mixedRows.total, 6);
+  assert.ok(mixed.diagnostics.some(d => d.code === 'INCOMPATIBLE_COMPARISON_CONTEXT'));
+  const scales = await sdk.cost.sensitivity(guestJson(JSON.stringify({ routes, scenario: baselineScenario,
+    mode: 'one-factor', missingInputs: 'separate', variants: [
+      { id: 'variant:scale-one', kind: 'scale', value: '1' }, { id: 'variant:scale-two', kind: 'scale', value: '2' },
+    ] })));
+  const mixedScales = await sdk.rank.score(guestJson(JSON.stringify({ ...scoreRequest, rows: scales.rows })));
+  assert.equal((await page(mixedScales.ranked)).rows.length, 0);
+  assert.equal((await sdk.results.page(mixedScales.unknown, guestJson('{"offset":0,"limit":100}'))).total, 4);
+  assert.ok(mixedScales.diagnostics.some(d => d.code === 'INCOMPATIBLE_COMPARISON_CONTEXT'));
+  const propertyOnly = await sdk.rank.score(guestJson(JSON.stringify({ rows: scales.rows, unknown: 'separate',
+    objectives: [{ field: 'properties.zt', direction: 'maximize', weight: '1', lower: '0', upper: '2', clipping: 'reject' }] })));
+  const propertyRanked = (await page(propertyOnly.ranked)).rows;
+  const propertyUnknown = (await page(propertyOnly.unknown)).rows;
+  assert.ok(propertyRanked.every(row => row.scenarioId !== 'variant:scale-two'),
+    'Changed process must not inherit the original specimen property as a ranked fact');
+  assert.equal(propertyUnknown.filter(row => row.scenarioId === 'variant:scale-two').length, 2);
+  assert.equal(JSON.stringify((await page(fullBaseline)).rows), JSON.stringify(baselineRows));
+  const forgedRank = await bridge.start('rank.score', [JSON.parse(JSON.stringify({ ...scoreRequest,
+    rows: { ...fullBaseline, count: fullBaseline.count + 1 } }))]).promise;
+  assert.equal(forgedRank.ok, false); assert.equal(forgedRank.error.code, 'HANDLE_INVALID');
+  if (process.env.CRYSTAL_NATIVE_SENSITIVITY_EVIDENCE === '1') console.log('NATIVE_RANK_EVIDENCE ' + JSON.stringify({
+    expectedScores, actualScores: rankedRows.map(row => ({ routeId: row.routeId, score: row.score })),
+    incompleteCount: unknownRows.length, mixedCount: mixedRows.total, mixedDiagnostics: mixed.diagnostics,
+    mixedScaleCount: 4, mixedScaleDiagnostics: mixedScales.diagnostics,
+    rejectedBoundsCount: 2, clampedScores: clampedRows.map(row => row.score.value), forgedRankError: forgedRank.error.code,
+    propertyRankedScenarios: propertyRanked.map(row => row.scenarioId), propertyUnknownScenarios: propertyUnknown.map(row => row.scenarioId),
+  }));
   const artifacts = await native.finish('succeeded');
   const readArtifact = async name => {
     const artifact = artifacts.find(a => a.name === name); assert.ok(artifact, name);
