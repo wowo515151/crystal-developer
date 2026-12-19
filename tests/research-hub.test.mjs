@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { request as httpRequest } from 'node:http';
 import { test } from 'node:test';
 import { createResearchHubServer } from '../scripts/serve-research-hub.mjs';
 import { createStaticModuleHandler } from '../scripts/local-static-host.mjs';
@@ -31,6 +32,44 @@ test('hub without a capture exposes focused views and denies acquisition or priv
   });
   await assert.rejects(() => createResearchHubServer('{"schemaVersion":1,"records":[]}'));
 });
+test('a superseded live stage ends with 409 and cannot replace the newer capture', { timeout: 8000 }, async () => {
+  const server = await createResearchHubServer();
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  const received = once(server, 'request');
+  let first;
+  try {
+    const firstResult = new Promise((resolve, reject) => {
+      first = httpRequest(origin + '/stage-chain-a', { method: 'POST',
+        headers: { origin, 'content-type': 'application/json' }, signal: AbortSignal.timeout(5000) }, response => {
+        let text = '';
+        response.setEncoding('utf8');
+        response.on('data', chunk => { text += chunk; });
+        response.on('end', () => resolve({ status: response.statusCode, text }));
+        response.on('error', reject);
+      });
+      first.on('error', reject);
+      first.write(capture.slice(0, 1));
+    });
+    firstResult.catch(() => {});
+    await received;
+    const newer = JSON.parse(capture);
+    newer.records[0].unavailable.message = 'Newer synthetic capture';
+    const response = await fetch(origin + '/stage-chain-a', { method: 'POST',
+      headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(newer), signal: AbortSignal.timeout(5000) });
+    assert.equal(response.status, 200);
+    first.end(capture.slice(1));
+    const older = await firstResult;
+    assert.equal(older.status, 409);
+    assert.match(older.text, /superseded/);
+    assert.deepEqual(await (await fetch(origin + '/retained-cohort.json')).json(), newer);
+  } finally {
+    first?.destroy();
+    server.closeAllConnections();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
 test('explicit offline cohort and all three browser module graphs use the fixed host', async () => {
   await withHub(capture, async base => {
     const redirect = await fetch(base + '/chain-a', { redirect: 'manual' });

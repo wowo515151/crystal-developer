@@ -35,7 +35,8 @@ export async function createResearchHubServer(captureText, { retained } = {}) {
           chunks.push(chunk);
         }
         const prepared = await prepareChainACapture(Buffer.concat(chunks).toString('utf8'));
-        if (response.destroyed || generation !== stageGeneration) return;
+        if (response.destroyed) return;
+        if (generation !== stageGeneration) { reply({ error: 'Stage superseded by a newer request' }, 409); return; }
         staged = prepared;
         reply({ staged: true });
       } catch (error) { reply({ error: String(error.message).slice(0, 200) }, 400); }
@@ -50,7 +51,7 @@ export async function createResearchHubServer(captureText, { retained } = {}) {
       response.writeHead(302, { Location: '/apps/web/chain-a/index.html', 'Cache-Control': 'no-store' }); response.end(); return;
     }
     if (request.method === 'GET' && request.url === '/apps/web/chain-a/index.html' && capture === null && staged === null) {
-      reply({ error: 'Stage a capture first' }, 503); return;
+      reply({ error: 'Stage a capture first' }, 404); return;
     }
     if (request.method === 'GET' && request.url === '/retained-cohort.json' && (staged ?? capture) !== null) {
       if (!/^127\.0\.0\.1:\d+$/.test(request.headers.host ?? '')) {
