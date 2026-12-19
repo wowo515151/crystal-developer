@@ -1,0 +1,415 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "apps/headless/src/mgo-eia-reference-save.js",
+      "sha256": "ea10a16c6d40002f23dc1dd1d6a69f9e59205976d0a468c48c94b5c6757c573b",
+      "bytes": 4211
+    },
+    {
+      "path": "apps/headless/src/mgo-nominal-calcination-draft.js",
+      "sha256": "464958ddb50dcee4f3229403179f7b6a2ae827279d888246f0e5d622d37ec3b6",
+      "bytes": 7924
+    },
+    {
+      "path": "apps/headless/src/mgo-process-flow-save.js",
+      "sha256": "1ffa576fb29d07f8161fdda71e7483471849eb0b3e769cdb871b4d454ad18d6e",
+      "bytes": 7195
+    },
+    {
+      "path": "apps/headless/src/portable-source-study-replay.js",
+      "sha256": "45a8d65d9466d445e96a1c54187be45185bf3e0bb7fc925000bd0550c40b7b54",
+      "bytes": 4611
+    },
+    {
+      "path": "apps/headless/src/project-session.js",
+      "sha256": "a26cc08f7be7ceba91e189feb640fe269ab12e705aacbdee4765b7df18deddc1",
+      "bytes": 7792
+    },
+    {
+      "path": "apps/headless/src/r1-process.js",
+      "sha256": "f992ee02d7cd0f308550801a4f524fb203fdba26e28e7604f30b595fc585c773",
+      "bytes": 5387
+    },
+    {
+      "path": "apps/headless/src/shared-material-study-session.js",
+      "sha256": "187f1328be5c89742841a9130c3313e714ffa6dbbb182e76302b111159cf7054",
+      "bytes": 7421
+    },
+    {
+      "path": "apps/web/owned-workbench/assets.mjs",
+      "sha256": "1d8c6f68c87847897726c89bac7b827a16fd1d40f66ebc36430ea4c3c5dda18f",
+      "bytes": 3522
+    },
+    {
+      "path": "apps/web/owned-workbench/cod-crystal-lookup.mjs",
+      "sha256": "a2c907e8b5d1413910136e3358d0bdb051aba6969791ce445fdc839bf54d7b83",
+      "bytes": 5958
+    },
+    {
+      "path": "apps/web/owned-workbench/cost-draft.mjs",
+      "sha256": "394fe934a0d4d939a9ed4c51a79a955009bd557ae036e211416bde56a3941720",
+      "bytes": 4288
+    },
+    {
+      "path": "apps/web/owned-workbench/entry.mjs",
+      "sha256": "cb182e7bd06af963a2551cd52d7fb063da04f7f93ea31352ab0496cf1ffe2248",
+      "bytes": 45156
+    },
+    {
+      "path": "apps/web/owned-workbench/preview-examples.mjs",
+      "sha256": "b58da9647dd1ff3b89ecc9d0a0eae8a1526e8b6c1c44de0738c6e7d359a6b304",
+      "bytes": 365
+    },
+    {
+      "path": "apps/web/owned-workbench/pubchem-lookup.mjs",
+      "sha256": "3fa07ea52ca1df3a69ee3a30de1ac97c029e50ef2f65ef6c6f81ac331c1cb1cb",
+      "bytes": 6415
+    },
+    {
+      "path": "apps/web/owned-workbench/schinke-query.mjs",
+      "sha256": "de3561ab86a10174df639c4fc32f26eeb350896aa4fff0836347bcd54a9f382a",
+      "bytes": 1543
+    },
+    {
+      "path": "apps/web/owned-workbench/workbench.css",
+      "sha256": "170fdee1f26f230e014d4f974351abf80c6ca7494d42c9e78abe7c9dfc502580",
+      "bytes": 1324
+    },
+    {
+      "path": "data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/compositions_000_ee73941431856fe4.json",
+      "sha256": "ee73941431856fe4605a41387b9c91159e76b974498b997d46406eaa3c6a69f5",
+      "bytes": 34370
+    },
+    {
+      "path": "data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/literature_9372468ea2c73fcd.json",
+      "sha256": "9372468ea2c73fcd1b1fb0adf6bb349c30e4a77996f94866ce6c5a526ff14042",
+      "bytes": 3587
+    },
+    {
+      "path": "data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/reference_9ef973f9ccdf8fef.json",
+      "sha256": "9ef973f9ccdf8fefb2209d0e771e285fc0965887bd14e69761da5f70f264747c",
+      "bytes": 1586
+    },
+    {
+      "path": "data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/index/index_000_5de9ff715fa83dea.json",
+      "sha256": "5de9ff715fa83dea46ff2a4fe6ecab9bbfce09dbc2a4c8374ea9251e3d80594d",
+      "bytes": 17652
+    },
+    {
+      "path": "data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/index/reference_845be0244aeb321c.json",
+      "sha256": "845be0244aeb321c1c7f092924778326e9458d064a018e232215b434f0169529",
+      "bytes": 3164
+    },
+    {
+      "path": "data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/manifest.json",
+      "sha256": "1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3",
+      "bytes": 12946
+    },
+    {
+      "path": "data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/phases/literature_700b213397d14821.json",
+      "sha256": "700b213397d148210b63b194c9458425ef4711358e90099e89071d035163142e",
+      "bytes": 2345
+    },
+    {
+      "path": "data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/phases/phases_000_e948275631624d21.json",
+      "sha256": "e948275631624d21f07da99adcc22cf84c6349b84d983e757711f8575ae8c4a7",
+      "bytes": 40843
+    },
+    {
+      "path": "data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/phases/reference_277fab0b1ce7d2ce.json",
+      "sha256": "277fab0b1ce7d2cee101854088af1c560b50aef806b127bd38422fe31b03a659",
+      "bytes": 1622
+    },
+    {
+      "path": "data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/properties/literature_a25c4a12672b43b1.json",
+      "sha256": "a25c4a12672b43b144172f9718a8ef2ef4aa912ddc6b45db1d17c627c9520753",
+      "bytes": 3435
+    },
+    {
+      "path": "data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/properties/properties_000_d22f24d1ea5c2287.json",
+      "sha256": "d22f24d1ea5c2287096fc616512720fadd3fe77b408d7dd4add1abe674aeec6e",
+      "bytes": 80884
+    },
+    {
+      "path": "data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/properties/reference_b55f27c273624357.json",
+      "sha256": "b55f27c2736243572d48060ed7b1ada2381bf7c9f216b7659df094eb1c0f1b33",
+      "bytes": 2725
+    },
+    {
+      "path": "data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/recipes/literature_01b250db5b435b5a.json",
+      "sha256": "01b250db5b435b5a9e862f0aeb5d7e2c7fa308ab5b2deec74dd1ab9d08d8fc98",
+      "bytes": 10697
+    },
+    {
+      "path": "data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/recipes/recipes_000_b9c51cd5822bb3d2.json",
+      "sha256": "b9c51cd5822bb3d210de186d34cbce535a09e7f7ce2f04ed408d54bd2ebcfdc9",
+      "bytes": 154029
+    },
+    {
+      "path": "data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/specimens/literature_e32f36d62c6df23d.json",
+      "sha256": "e32f36d62c6df23dc2821d7b239a07507d352b5c0627b8782203af9960d09328",
+      "bytes": 3373
+    },
+    {
+      "path": "data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/structures/structures_000_bb9b5e88b383c3fc.json",
+      "sha256": "bb9b5e88b383c3fc3dbf77713ec12a29ada764d2484dc906c855097cb81c1dd1",
+      "bytes": 78888
+    },
+    {
+      "path": "dataviewer/clients/http.mjs",
+      "sha256": "252a24b97b9f17b34c97bb54b25a16f10ef20d9d43d7cf3b4957565045c6b349",
+      "bytes": 8434
+    },
+    {
+      "path": "dataviewer/clients/optimade.mjs",
+      "sha256": "604651a23b9fc848e7f2a0bda89ccba6415394d5e4b1683cef9d5887ab9848b9",
+      "bytes": 36400
+    },
+    {
+      "path": "dataviewer/clients/pubchem.mjs",
+      "sha256": "2cf250d1dd80a17ff8ddffad90635999da21e7556de8230924caf7b724a7e269",
+      "bytes": 6061
+    },
+    {
+      "path": "dataviewer/clients/query.mjs",
+      "sha256": "61ddff8e4c08d8f5987555c950b90d09d2b31db2f7e96bf39d08d2e61dc89455",
+      "bytes": 6570
+    },
+    {
+      "path": "dataviewer/crystal/lattice.mjs",
+      "sha256": "bf6813dceb2d5f444847aca91e09b4a9a092cef122dc8d8ac9603ce252c662c4",
+      "bytes": 21768
+    },
+    {
+      "path": "dataviewer/crystal/saved-study-scene.mjs",
+      "sha256": "8b3f6ef6adf49593c4b4c86fa6004717b64972d3e2732780ab2e8d1dba2d3983",
+      "bytes": 5858
+    },
+    {
+      "path": "index.html",
+      "sha256": "6aaceae6a65e1c475d2c4ae3ae2973f3f750c2d17559317797d2f2a396a7c885",
+      "bytes": 11332
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "12468524be50c3005382b3e49b9656018600eab61992448b54d3fb622e5a9b39",
+      "bytes": 1063
+    },
+    {
+      "path": "literature-pipeline/adopted-pin.json",
+      "sha256": "5a98d039d53d65ba200fd9654592760facf998dc68ef0386ef0960acf3e5f44a",
+      "bytes": 4506
+    },
+    {
+      "path": "literature-pipeline/facts.json",
+      "sha256": "1e4d045ee32cbd20e31528d354283cc402bd8906f064e249db85c2173cef4964",
+      "bytes": 5886
+    },
+    {
+      "path": "literature-pipeline/sources.json",
+      "sha256": "3813ec050e85c5b18f1da4ec411c82bf5fdfd315de16305b3be8204b78037d0f",
+      "bytes": 1258
+    },
+    {
+      "path": "packages/contracts/src/json.js",
+      "sha256": "279227a5e20c7e68bf6612eb4f1176b4ca6f655c13d6ccf6fdbe55ff8c381fd6",
+      "bytes": 6017
+    },
+    {
+      "path": "packages/core/src/composition.js",
+      "sha256": "6df9cd79f45d8f40fae8669067fc28a22a23f3be701c9226acd401724a0e4ca9",
+      "bytes": 1800
+    },
+    {
+      "path": "packages/core/src/formula.js",
+      "sha256": "2f58e72ad04c3c9d5f848abc36f10d9ffbae370f76d3e76f9bb841341a4e995d",
+      "bytes": 4344
+    },
+    {
+      "path": "packages/core/src/material-flow.js",
+      "sha256": "4765b7de9a646b86be54a4b9c40c59aa2328683ee847b922e069994cc46c89f3",
+      "bytes": 44026
+    },
+    {
+      "path": "packages/core/src/process.js",
+      "sha256": "c83bb20339fe87ad049b4c6e8577493232f58f28052def32be557b0c94ed1072",
+      "bytes": 41989
+    },
+    {
+      "path": "packages/core/src/properties.js",
+      "sha256": "21088347939e4ef4b962ffae4abb3afea290971b3dd16adfe8bcb02050acd892",
+      "bytes": 28154
+    },
+    {
+      "path": "packages/core/src/rational.js",
+      "sha256": "4d0ed2f917bbb099194cca3e59f29945a1debd71b0d6f5fb93bb2950d3570bbb",
+      "bytes": 6670
+    },
+    {
+      "path": "packages/core/src/reaction-matrix.js",
+      "sha256": "a86f860c8e903c2d3efc1ae0efc2d209c964158dec3332848a7ef6f382786d5c",
+      "bytes": 4639
+    },
+    {
+      "path": "packages/core/src/reaction.js",
+      "sha256": "de97e4f2d0b928dfda8895fa493d57f5fab4bf46de4265542226f2b602a76b06",
+      "bytes": 27364
+    },
+    {
+      "path": "packages/core/src/species.js",
+      "sha256": "f08b187ee3ffa1913a22cf0fce1420eb3adc59f9870c496c09ba38e2ed8cfce5",
+      "bytes": 3710
+    },
+    {
+      "path": "packages/core/src/structures.js",
+      "sha256": "0f1d2446d9c42933f430adf74e2cf49fb38cf8b1a662206707cc2226864447d9",
+      "bytes": 20915
+    },
+    {
+      "path": "packages/data/src/catalogue.js",
+      "sha256": "729af158aa8ba9726f2fa8925281fb7d88b7ac134a5458e841adbf93c7782571",
+      "bytes": 39903
+    },
+    {
+      "path": "packages/data/src/literature-reference.js",
+      "sha256": "d841f6ef024fae7b9293b477dd22c8d6dd59caec7319999795fdd5aa4584c1f3",
+      "bytes": 18878
+    },
+    {
+      "path": "packages/data/src/mgo-process-flow-reference.js",
+      "sha256": "7ec89d573ec8fca01f6bcb3a6da9f18c2b8a121f4114505f81d1bf8bbd98327f",
+      "bytes": 19737
+    },
+    {
+      "path": "packages/data/src/mgo-process-reference.js",
+      "sha256": "803a23df57107b19482b68e6204e7a8b17829d4940ec6ef26a32d3307b96c3e2",
+      "bytes": 118299
+    },
+    {
+      "path": "packages/data/src/pack.js",
+      "sha256": "035bd5a02d3d66e21a164c347babdf50465adf51d61614941fdbc51886275188",
+      "bytes": 15702
+    },
+    {
+      "path": "packages/data/src/planning-reference-audit.js",
+      "sha256": "19a71408303c5e72354890edfa9a56d4d5a3d7ae235efa88e678ed49b884cd34",
+      "bytes": 14634
+    },
+    {
+      "path": "packages/data/src/property-reference.js",
+      "sha256": "4f1e4fd6871588c813b6fd41948c53763f286fe5e4c04640fc8ef59899667240",
+      "bytes": 7988
+    },
+    {
+      "path": "packages/data/src/reference-extension.js",
+      "sha256": "d151c74be14d80e94f41d83fde4d9c843cb6a2200819a5481336329f813f2727",
+      "bytes": 10881
+    },
+    {
+      "path": "packages/data/src/shared-material-study.js",
+      "sha256": "b8065aa512d5a8b6b411e2c107ced5b922d88c9ed6fafc940e5464a79fb4a11a",
+      "bytes": 12903
+    },
+    {
+      "path": "packages/economics/src/decimal.js",
+      "sha256": "e14364474376bf7871d470cfdc159be5599a54dfda588f9870709839054ab08a",
+      "bytes": 9814
+    },
+    {
+      "path": "packages/economics/src/evaluate.js",
+      "sha256": "6012921b6ad14103c95d3e97be2de0b703e9db1b121b9df99ce3b0a5a096d3c2",
+      "bytes": 38558
+    },
+    {
+      "path": "packages/economics/src/replan.js",
+      "sha256": "1a2c930108317a761638e87de050277ff73e0e3eda57684d4d8592fbcec8ddb5",
+      "bytes": 16932
+    },
+    {
+      "path": "packages/economics/src/scenario.js",
+      "sha256": "50805504cf6c9b32b0ad665792bce8bdfacb8d74cf07be0f4a15415ac0cf53f0",
+      "bytes": 20656
+    },
+    {
+      "path": "packages/imports/src/json.js",
+      "sha256": "04d87d5521f74db68000336a8b3e1da45c683af6290fcd29114ee7c1ec8a7c24",
+      "bytes": 6336
+    },
+    {
+      "path": "packages/planner/src/index.js",
+      "sha256": "22f39e7a09127c6fba5eb2d8fe923a3adfce97c9399a6bc7105f92992cb7c6c6",
+      "bytes": 16960
+    },
+    {
+      "path": "packages/planner/src/search.js",
+      "sha256": "8373eb37d94d456f8a7eeef42f6386cea8376f4d01f3121d75deecee691de7cf",
+      "bytes": 28023
+    },
+    {
+      "path": "packages/projects/src/native-indexeddb.js",
+      "sha256": "4b90a926c1fa4859ee1285bb831fbfaf8389068bc2a058c7ed53e9facd612493",
+      "bytes": 6953
+    },
+    {
+      "path": "packages/projects/src/owned-project-contracts.js",
+      "sha256": "8bc65173516e66892849b6b1aecfc0b4d1b51cd41fdfaf4bfc53af80a6b010ae",
+      "bytes": 15265
+    },
+    {
+      "path": "packages/projects/src/store.js",
+      "sha256": "2fd9fccbfd8dbb31bacf1691d5eaafee5a21deecde06d9ea6694b7b8cd535fb4",
+      "bytes": 22602
+    },
+    {
+      "path": "packages/runner/src/bridge.js",
+      "sha256": "4732771b418375b335800e6d8b9416fba54b1f088e84273c8a786d85db8c9def",
+      "bytes": 26725
+    },
+    {
+      "path": "packages/solar/src/schinke-silicon-reference.js",
+      "sha256": "1dc25a9a03c5457489a06adbda05db436d865c6761be0f85757b71994f855e7c",
+      "bytes": 3567
+    },
+    {
+      "path": "packages/spectra/src/constants.js",
+      "sha256": "0ec49ce55e47ea90e887755dfd5219d630d0b4b7f08de147c6a9f13eb36d7ee7",
+      "bytes": 3687
+    },
+    {
+      "path": "packages/spectra/src/series.js",
+      "sha256": "f02ff7c5ca7e91c580f802d56cbd7f307272d4afd5476d095329b11633aa4b50",
+      "bytes": 13939
+    },
+    {
+      "path": "recipe-pipeline/semantic-review.js",
+      "sha256": "24987ebfee50f8beb81faa960abfc9a4f12777d191312549a4bf900532805b4f",
+      "bytes": 18379
+    },
+    {
+      "path": "reference-pipeline/adopted-pins.json",
+      "sha256": "83da1909a5100e61739c79c61f5ef6b39183ddf7f1c24fe0e1a731e37bafd459",
+      "bytes": 5846
+    },
+    {
+      "path": "reference-pipeline/facts.json",
+      "sha256": "eb59677e1ac65064eff5d9f999f5f6ae5ae0cd26d3e8b21006fe3db6ba9254ce",
+      "bytes": 5936
+    },
+    {
+      "path": "reference-pipeline/planning-assumptions.json",
+      "sha256": "ac5d2836ac05345a8b18868e155518849e6ae912627e558a4d2d00958d67b2c2",
+      "bytes": 2275
+    },
+    {
+      "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",
+      "sha256": "389ef27141199f7309882ae6838bc2ea5f19399d62e166a57006fa78e823ebd6",
+      "bytes": 18070
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES",
+      "sha256": "9dbcfd2b91c8c863a7d695665abaa4da73134a496b1c7dde520c3a7b53953b3f",
+      "bytes": 1556
+    }
+  ]
+}

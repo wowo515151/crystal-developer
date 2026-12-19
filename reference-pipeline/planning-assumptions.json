@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "id": "planning:ma14247674:nominal-1mol",
+  "version": "1",
+  "kind": "explicit-planning-assumptions-not-source-facts",
+  "selectedBy": "agent-selected-illustrative-audit-profile-not-human-supplied-values",
+  "sourceReference": "literature:ma14247674:reference:hp1",
+  "extent": { "value": "1", "unit": "mol-reaction", "basis": "nominal formula-entity reaction" },
+  "molarMasses": [
+    { "formula": "MgO", "value": "0.040304", "unit": "kg/mol" },
+    { "formula": "Al2O3", "value": "0.101960077", "unit": "kg/mol" },
+    { "formula": "MgAl2O4", "value": "0.142264077", "unit": "kg/mol" }
+  ],
+  "inputAssay": { "value": "1", "basis": "active-species/offered-material", "scope": "Assumed nominal active feed; not the source supplier 99.9 percent statement." },
+  "fractions": { "conversion": "1", "recovery": "1", "acceptance": "1", "scope": "Conditional nominal bookkeeping only; no product quality or accepted target allocation." },
+  "grade": "assumed-nominal-formula-feed",
+  "prices": {
+    "currency": "CAD",
+    "date": "2026-12-01",
+    "items": [ { "formula": "MgO", "value": "10", "unit": "kg" }, { "formula": "Al2O3", "value": "5", "unit": "kg" } ],
+    "scope": "Illustrative replacement and purchase values; no supplier quote, financial advice or market claim."
+  },
+  "packages": {
+    "basis": "One nominal formula-equivalent mole per input package at its declared kg/mol value.",
+    "minimumOrderKg": "0",
+    "unusedPolicy": "carry-recoverable",
+    "rationale": "Assumed divisible availability for this bounded audit; no real package size or supplier MOQ is inferred."
+  },
+  "unknowns": [ "output phase and form", "chemical product purity", "accepted product mass", "equipment capacity", "full elapsed time", "active labor", "resource consumption", "all fourteen process cost categories", "location", "annual production and utilization" ],
+  "limits": [ "Not an executable producer or a physical synthesis recommendation.", "Atomic masses are not inferred; these three exact decimal nominal model inputs are assumptions with unquantified uncertainty.", "The source HP1 mass, dwell and supplier statements remain separate source facts.", "No target withdrawals, cost per accepted kilogram or financial rankability are established." ]
+}

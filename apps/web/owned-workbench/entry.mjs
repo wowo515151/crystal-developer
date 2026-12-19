@@ -1,0 +1,735 @@
+import { CatalogueRegistry, catalogueSnapshot } from '../../../packages/data/src/catalogue.js';
+import { canonicalPackJson } from '../../../packages/data/src/pack.js';
+import { RationalArithmetic } from '../../../packages/core/src/rational.js';
+import { FinancialArithmetic } from '../../../packages/economics/src/decimal.js';
+import { EconomicsEngine } from '../../../packages/economics/src/evaluate.js';
+import { createOwnedProjectStore, ownedCatalogueContracts, ownedProjectSchemaPins } from '../../../packages/projects/src/owned-project-contracts.js';
+import { NativeIndexedDbProjectBackend } from '../../../packages/projects/src/native-indexeddb.js';
+import { WorkbenchProjectSession } from '../../headless/src/project-session.js';
+import { SharedMaterialStudySession } from '../../headless/src/shared-material-study-session.js';
+import { replayPortableSourceStudy } from '../../headless/src/portable-source-study-replay.js';
+import { saveMgoEiaIndustrialPriceReference } from '../../headless/src/mgo-eia-reference-save.js';
+import { saveMgoProcessFlowInput, assessSavedMgoProcessFlowInput } from '../../headless/src/mgo-process-flow-save.js';
+import { createNominalMgoCalcinationDraft } from '../../headless/src/mgo-nominal-calcination-draft.js';
+import { assessR1Product } from '../../headless/src/r1-process.js';
+import { resolveMgoProcessFlowInputs } from '../../../packages/data/src/mgo-process-flow-reference.js';
+import { ownedReactionContracts } from '../../../packages/projects/src/owned-project-contracts.js';
+import { packAssets } from './assets.mjs';
+import { createSavedStudyScene } from '../../../dataviewer/crystal/saved-study-scene.mjs';
+import { nominalProcessExample } from './preview-examples.mjs';
+import { applyCostForm, basisFields, createCostDraft, nonEnergyCategories, variants } from './cost-draft.mjs';
+import { searchPubChemMolecules, loadPubChemMolecule, loadPubChemDepiction } from './pubchem-lookup.mjs';
+import { inspectSchinkeKnot } from './schinke-query.mjs';
+import { searchCodCrystals, inspectCodCrystal } from './cod-crystal-lookup.mjs';
+import {
+  mgoRouteReferenceId, mgoDolomiteRouteReferenceId,
+  mgoEiaIndustrialPriceReferenceId, mgoEiaMassachusettsPriceReferenceId,
+  sealMgoLiteratureRouteReference, verifyMgoLiteratureRouteReference, resolveMgoLiteratureRouteReferences,
+  resolveMgoEiaIndustrialPriceReferences, planVerifiedMgoRouteCostScenarioComparisonAppend,
+  sealMgoRouteCostScenarioComparison, verifyMgoRouteCostScenarioComparisonHistory,
+} from '../../../packages/data/src/mgo-process-reference.js';
+
+const byId = id => document.getElementById(id);
+const display = (id, value) => { byId(id).textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2); };
+function paragraph(parent, text) {
+  const p = document.createElement('p'); p.textContent = text; parent.append(p);
+}
+function showStudies(read, structures = []) {
+  const target = byId('study-data'); target.replaceChildren();
+  if (!read.records.length) paragraph(target, 'No validated source study saved.');
+  for (const value of read.records) {
+    paragraph(target, 'Saved computed source study · ' + value.material.formulaLabel
+      + ' · external phase mapping ' + value.material.externalPhaseMapping
+      + ' · specimen and product form remain unknown.');
+    for (const source of value.material.provenance.structure.sources) {
+      paragraph(target, 'Source: ' + source.originalRecord + ' · ' + source.url + ' · ' + source.license);
+    }
+    for (const property of value.properties) {
+      const scalar = property.value?.kind === 'scalar' ? property.value.value : null;
+      const amount = scalar?.status === 'known' ? String(scalar.value) + ' ' + property.unit : 'Value unknown or non-scalar';
+      const uncertainty = property.uncertainty?.kind === 'unknown' ? 'uncertainty unknown' : 'uncertainty recorded in details';
+      paragraph(target, property.propertyId + ' · ' + amount + ' · ' + property.method.id + ' / '
+        + property.method.version + ' · ' + uncertainty + ' · applicability unknown.');
+    }
+  }
+  if (read.issues.length) paragraph(target, 'Some saved studies failed source revalidation. See record details.');
+  display('study-raw', { ...read, structures });
+}
+function showReferences(routeRead, priceRead) {
+  const target = byId('references'); target.replaceChildren();
+  for (const route of routeRead.routes) {
+    paragraph(target, route.source.title + ' · ' + route.source.license + ' · ' + route.source.doi
+      + ' · documentary route; no measured accepted output or specimen join is established.');
+  }
+  for (const price of priceRead.references) {
+    paragraph(target, price.publisher + ' · ' + price.geography + ' · ' + price.dataPeriod + ' · '
+      + price.value + ' ' + price.unit + ' · annual average, not a site tariff. ' + price.attribution);
+  }
+  if (routeRead.issues.length || priceRead.issues.length) paragraph(target, 'Some references failed validation. See reference details.');
+  display('references-raw', { routes: routeRead.routes, routeIssues: routeRead.issues, prices: priceRead.references, priceIssues: priceRead.issues });
+}
+function renderCostSummaries(target, summaries) {
+  if (!summaries.length) paragraph(target, 'No verified comparisons saved.');
+  for (const entry of summaries) {
+    const summary = entry.summary;
+    paragraph(target, 'Conditional study only. Actual cost is unknown and financial ranking is unavailable.');
+    for (const projection of summary.conditionalEnergyCostProjections ?? []) {
+      const label = projection.variant + ' assumptions · ';
+      if (projection.status === 'abstained') { paragraph(target, label + projection.reason); continue; }
+      const unit = projection.status === 'per-user-assumed-output-kg' ? ' per assumed output kg' : ' per declared batch';
+      paragraph(target, label + projection.basis + ' · ' + projection.cases.map(item =>
+        item.caseId + ': ' + summary.currency + ' ' + item.comparisonAmount + unit + ' (' + item.conditionalBatchAmount
+        + ' per declared batch, including ' + item.sourceDerivedEnergy + ' price-derived energy cost and '
+        + item.enteredNonEnergy + ' entered non-energy assumptions)').join(' · ')
+        + ' · B−A: ' + projection.differenceBMinusA);
+    }
+  }
+}
+function showCost(verified) {
+  const target = byId('cost-data'); target.replaceChildren();
+  display('cost-raw', verified);
+  requireValue(verified.valid && !verified.issues.length, 'Saved comparison history failed validation; no conditional result is available.');
+  renderCostSummaries(target, verified.summaries);
+}
+function makeCostControls() {
+  const container = byId('case-fields');
+  function field(parent, name, label, numeric = false) {
+    const wrapper = document.createElement('label'), input = document.createElement('input');
+    wrapper.textContent = label + ' '; input.name = name; input.maxLength = 256;
+    if (numeric) input.inputMode = 'decimal';
+    wrapper.append(input); parent.append(wrapper);
+  }
+  function group(parent, title) {
+    const box = document.createElement('fieldset'), legend = document.createElement('legend'), grid = document.createElement('div');
+    legend.textContent = title; grid.className = 'grid'; box.append(legend, grid); parent.append(box); return grid;
+  }
+  for (const [prefix, label] of [['a.', 'Case A assumptions'], ['b.', 'Case B assumptions']]) {
+    const box = group(container, label);
+    field(box, prefix + 'label', 'Case label'); field(box, prefix + 'note', 'Assumptions note');
+    const basis = group(container, label + ' · process and product basis');
+    for (const [key, title] of basisFields) {
+      field(basis, prefix + 'basis.' + key, title, key === 'batchInputQuantity');
+      field(basis, prefix + 'basis.' + key + '.reason', title + ' rationale');
+    }
+    const annual = document.createElement('select'), annualLabel = document.createElement('label');
+    annual.name = prefix + 'annual.status'; annualLabel.textContent = 'Annual output ';
+    for (const [value, text] of [['unknown', 'Unknown'], ['one-off', 'One-off study'], ['not-applicable', 'Not applicable'], ['user-assumption', 'Assumed quantity']]) {
+      const option = document.createElement('option'); option.value = value; option.textContent = text; annual.append(option);
+    }
+    annualLabel.append(annual); basis.append(annualLabel);
+    field(basis, prefix + 'annual.quantity', 'Annual quantity', true);
+    field(basis, prefix + 'annual.unit', 'Annual unit');
+    field(basis, prefix + 'annual.reason', 'Annual output rationale');
+    field(basis, prefix + 'output', 'Assumed accepted output (kg)', true);
+    field(basis, prefix + 'output.reason', 'Accepted output rationale');
+    field(basis, prefix + 'capital', 'Equipment and capital allocation basis');
+    field(basis, prefix + 'capital.reason', 'Allocation rationale');
+    const energy = group(container, label + ' · EIA energy application');
+    for (const [key, title, numeric] of [
+      ['mapping.cents', 'Source cents per selected currency unit', true], ['mapping.reason', 'Currency mapping rationale'],
+      ['period', 'Period applicability'], ['period.reason', 'Period rationale'],
+      ['location', 'Location applicability'], ['location.reason', 'Location rationale'],
+      ...variants.map(variant => ['energy.' + variant, 'Assumed kWh · ' + variant, true]), ['energy.reason', 'Energy rationale'],
+    ]) field(energy, prefix + key, title, numeric);
+    const costs = group(container, label + ' · non-energy amounts per declared batch');
+    for (const category of nonEnergyCategories) {
+      const title = category.replaceAll('-', ' ');
+      for (const variant of variants) field(costs, prefix + 'cost.' + category + '.' + variant, title + ' · ' + variant, true);
+      field(costs, prefix + 'cost.' + category + '.reason', title + ' rationale');
+    }
+  }
+}
+const requireValue = (condition, message) => { if (!condition) throw new Error(message); };
+const hashBytes = async bytes => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
+  .map(byte => byte.toString(16).padStart(2, '0')).join('');
+const hashText = text => hashBytes(new TextEncoder().encode(text));
+const packVersion = 'v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955';
+const pack = { id: 'crystal:real:curated-v1', version: packVersion,
+  manifestSHA256: '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3' };
+const siteRoot = new URL('../../../', import.meta.url);
+const baseURL = new URL('data-packs/packs/real_' + packVersion + '/', siteRoot).href;
+const allowedAssets = new Map(packAssets.map(asset => [new URL(asset.path, siteRoot).href, asset.sha256]));
+const pointers = { 'jarvis-curated@1': { ...pack, baseURL, manifestPath: 'manifest.json' } };
+const registry = new CatalogueRegistry(location.origin, pointers, {
+  async fetch(url, maxBytes, signal) {
+    // Registry resolves and verifies the pinned manifest and each shard hash.
+    const expected = allowedAssets.get(url);
+    requireValue(expected && url.startsWith(baseURL) && new URL(url).origin === location.origin, 'Unapproved source URL');
+    const response = await fetch(url, { credentials: 'omit', redirect: 'error', signal });
+    requireValue(response.ok && response.url === url && response.body, 'Source resource unavailable');
+    const reader = response.body.getReader(), chunks = [];
+    let size = 0;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.length;
+        if (size > maxBytes) { await reader.cancel(); throw new Error('Source byte limit exceeded'); }
+        chunks.push(value);
+      }
+    } finally { reader.releaseLock(); }
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+    requireValue(await hashBytes(bytes) === expected, 'Retained source bytes changed');
+    return { status: response.status, url, bytes };
+  },
+  sha256: hashBytes, hashText, now: () => performance.now(),
+  yieldControl: () => new Promise(resolve => setTimeout(resolve, 0)),
+  createArithmetic: () => new RationalArithmetic(), createMoney: () => new FinancialArithmetic(),
+  referenceAudit: { createEconomics: () => new EconomicsEngine(ownedCatalogueContracts) },
+}, ownedCatalogueContracts, { allowLoopbackTestOrigin: location.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) });
+// The native registry accepts HTTPS or an explicitly permitted loopback origin.
+// This local workbench is served from loopback. No public deployment is configured here.
+let cataloguePromise;
+function openCatalogue() {
+  if (!cataloguePromise) {
+    cataloguePromise = registry.open('jarvis-curated@1', {
+      budget: { maxRecords: 5000, maxShards: 64, maxBytes: 16 * 1024 * 1024, maxMilliseconds: 30000 },
+    }).catch(error => { cataloguePromise = undefined; throw error; });
+  }
+  return cataloguePromise;
+}
+const phaseId = 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-116:phase';
+const structureId = 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-116:structure';
+let scene;
+function clearScene() {
+  scene?.clear();
+  display('scene-state', 'Save and reopen the exact study to inspect its scene.');
+}
+byId('scene-reset').addEventListener('click', () => scene?.reset());
+byId('scene-in').addEventListener('click', () => scene?.zoom(1.2));
+byId('scene-out').addEventListener('click', () => scene?.zoom(0.8));
+const backend = new NativeIndexedDbProjectBackend();
+const store = createOwnedProjectStore(backend, { hash: hashText, timestamp: () => new Date().toISOString() });
+const money = new FinancialArithmetic();
+let session, busy = false, studyRecords = [], routes = [], prices = [], flowInputs = [], flowGeneration = 0;
+function active() { requireValue(session, 'Open or create a project first'); return session; }
+function context(current, revision) {
+  requireValue(session === current && current.state.project.revision === revision, 'Project changed; reopen before saving');
+}
+function showProjectState(current) {
+  const project = current.state.project;
+  display('project-state', project.id + ' · revision ' + project.revision + ' · ' + current.state.durability
+    + (current.state.unsaved ? ' · unsaved' : '')
+    + (current.state.warning ? ' · ' + current.state.warning : ''));
+  byId('project-id').value = project.id;
+}
+async function blankDocument() {
+  const source = '', inputs = {};
+  return { source: { documentId: 'document:source-workbench', revision: 1, source, hash: await hashText(source) },
+    input: { revision: 1, schemaId: 'urn:crystal:v1:JsonRecord', schemaVersion: '1',
+      schemaHash: ownedProjectSchemaPins.JsonRecord, inputs, hash: await hashText(JSON.stringify(inputs)) },
+    packs: [pack], priceOverrides: {}, authoredRecords: [], preferences: {} };
+}
+function options(id, values, label) {
+  const select = byId(id), previous = select.value;
+  select.replaceChildren();
+  for (const value of values) {
+    const option = document.createElement('option');
+    option.value = value.id; option.textContent = label(value); select.append(option);
+  }
+  if (values.some(value => value.id === previous)) select.value = previous;
+}
+async function refresh() {
+  clearScene();
+  if (!session) return;
+  const current = session, project = current.state.project, records = current.document.authoredRecords;
+  const routeRead = await resolveMgoLiteratureRouteReferences(records, hashText);
+  const priceRead = await resolveMgoEiaIndustrialPriceReferences(records, project.id, ownedCatalogueContracts, hashText);
+  const readStudy = new SharedMaterialStudySession(current, openCatalogue, hashText, read => {
+    studyRecords = read.records;
+    showStudies(read);
+  });
+  studyRecords = [];
+  await readStudy.refreshSharedMaterialStudyReadback();
+  requireValue(session === current && current.state.project.revision === project.revision, 'Project changed during readback');
+  routes = routeRead.routes; prices = priceRead.references;
+  await readFlowInputs(current);
+  requireValue(session === current && current.state.project.revision === project.revision, 'Project changed during flow readback');
+  for (const id of ['route-a', 'route-b']) options(id, routes, value => value.source.title);
+  for (const id of ['price-a', 'price-b']) options(id, prices, value => value.geography + ' · ' + value.dataPeriod + ' · ' + value.value + ' cents/kWh');
+  showProjectState(current);
+  showReferences(routeRead, priceRead);
+  display('cost-data', 'Read verified comparisons to view conditional summaries.');
+}
+async function run(action) {
+  if (busy) return;
+  busy = true;
+  const buttons = [...document.querySelectorAll('button')];
+  buttons.forEach(button => { if (!['cancel-molecule', 'cancel-cod'].includes(button.id)) button.disabled = true; });
+  try {
+    display('status', 'Working…');
+    await action();
+    if (byId('status').textContent === 'Working…') display('status', 'Completed.');
+  }
+  catch (error) { display('status', String(error?.message ?? error)); }
+  finally {
+    busy = false;
+    buttons.forEach(button => { button.disabled = ['cancel-molecule', 'cancel-cod'].includes(button.id); });
+    syncCodInspect();
+  }
+}
+function on(id, action) { byId(id).addEventListener('click', () => { void run(action); }); }
+on('create', async () => {
+  const title = byId('title').value.trim();
+  requireValue(title, 'Enter a project title');
+  const id = 'project:' + crypto.randomUUID();
+  const doc = await blankDocument();
+  await store.create(id, title, doc);
+  session = await WorkbenchProjectSession.open(store, id, title, doc);
+  await refresh();
+});
+on('open', async () => {
+  const id = byId('project-id').value.trim();
+  const existing = await store.open(id); // Never create a project on a mistyped ID.
+  session = await WorkbenchProjectSession.open(store, id, existing.project.title, await blankDocument());
+  await refresh();
+});
+function studySession(current) {
+  return new SharedMaterialStudySession(current, openCatalogue, hashText, read => {
+    studyRecords = read.records; showStudies(read);
+  });
+}
+on('study', async () => {
+  const current = active();
+  await studySession(current).saveSharedMaterialStudy({ phaseId, structureId, requestedConditions: {} }, current.state.project.revision);
+  await refresh();
+});
+on('read-study', async () => {
+  clearScene();
+  const current = active(), revision = current.state.project.revision, study = studySession(current);
+  await study.refreshSharedMaterialStudyReadback();
+  requireValue(studyRecords.length, 'No validated saved study');
+  const resolved = [];
+  for (const record of studyRecords) {
+    const structure = await study.readSharedMaterialStudyStructure(current.state.project.id, current.state.project.revision, record.bindingSHA256);
+    resolved.push({ record, structure });
+  }
+  showStudies({ records: studyRecords, issues: [] }, resolved);
+  const exact = resolved.filter(item => item.record.material.structureId === structureId
+    && item.record.material.phaseId === phaseId);
+  requireValue(exact.length === 1, 'The exact pinned JVASP-116 study is not uniquely available.');
+  context(current, revision);
+  try {
+    scene = createSavedStudyScene(byId('saved-scene'), structureId);
+    const result = scene.show(exact[0].structure);
+    display('scene-state', result.atoms + ' source atoms · unit cell in Å · ' + result.transformation);
+  } catch (error) {
+    clearScene(); display('scene-state', String(error.message)); throw error;
+  }
+});
+on('example-flow', async () => {
+  const form = byId('flow-form');
+  const { acknowledged, ...values } = nominalProcessExample;
+  for (const [name, value] of Object.entries(values)) form.elements.namedItem(name).value = value;
+  form.elements.namedItem('acknowledged').checked = acknowledged;
+  clearFlowAssessment();
+  display('status', 'Synthetic inputs loaded for review. Validate and save explicitly.');
+});
+on('example-cost', async () => {
+  const form = byId('cost-form');
+  const fields = { currency: 'USD', priceDate: '2025-12-31', location: 'Synthetic location', rationale: 'Conditional test only.' };
+  for (const [index, prefix] of ['a.', 'b.'].entries()) {
+    const put = (key, value) => { fields[prefix + key] = value; };
+    for (const [key] of basisFields) {
+      put('basis.' + key, key === 'batchInputQuantity' ? '1' : 'Synthetic ' + key);
+      put('basis.' + key + '.reason', 'Synthetic basis.');
+    }
+    put('annual.status', 'one-off'); put('annual.reason', 'Synthetic one-off.');
+    put('output', index ? '20' : '10'); put('output.reason', 'Synthetic output.');
+    put('capital', 'Per batch'); put('capital.reason', 'Synthetic allocation.');
+    put('mapping.cents', '100'); put('mapping.reason', 'Synthetic USD mapping.');
+    put('period', 'Hypothetical period'); put('period.reason', 'Synthetic applicability.');
+    put('location', 'Hypothetical location'); put('location.reason', 'Synthetic applicability.');
+    for (const variant of variants) put('energy.' + variant, '1000');
+    put('energy.reason', 'Synthetic kWh.');
+    nonEnergyCategories.forEach((category, categoryIndex) => {
+      for (const variant of variants) put('cost.' + category + '.' + variant, String((categoryIndex + index + 1) * 10));
+      put('cost.' + category + '.reason', 'Synthetic amount.');
+    });
+  }
+  for (const [name, value] of Object.entries(fields)) form.elements.namedItem(name).value = value;
+  display('status', 'Synthetic assumptions loaded for review. Select saved route and price references before saving.');
+});
+on('save-route', async () => {
+  const current = active(), { id, revision } = current.state.project;
+  const routeId = byId('route').value === 'batch' ? mgoRouteReferenceId : mgoDolomiteRouteReferenceId;
+  const route = await sealMgoLiteratureRouteReference(hashText, routeId);
+  const prior = current.document.authoredRecords.filter(value => value.kind === 'literature-process-route-reference' && value.id === routeId);
+  requireValue(prior.length <= 1 && (!prior.length || (await verifyMgoLiteratureRouteReference(prior[0], hashText)
+    && canonicalPackJson(prior[0]) === canonicalPackJson(route))), 'Saved route is invalid or conflicting');
+  context(current, revision); requireValue(current.state.project.id === id, 'Project changed');
+  await current.appendAuthoredRecords(revision, prior.length ? [] : [route]); await refresh();
+});
+on('save-price', async () => {
+  const current = active(), { id, revision } = current.state.project;
+  await saveMgoEiaIndustrialPriceReference({
+    referenceId: byId('price').value === 'national' ? mgoEiaIndustrialPriceReferenceId : mgoEiaMassachusettsPriceReferenceId,
+    renderedProjectId: id, renderedProjectRevision: revision, getState: () => current.state,
+    getAuthoredRecords: () => current.document.authoredRecords,
+    appendAuthoredRecords: (rev, records) => current.appendAuthoredRecords(rev, records),
+    refreshReadback: async () => (await resolveMgoEiaIndustrialPriceReferences(current.document.authoredRecords, id, ownedCatalogueContracts, hashText)).references,
+    contracts: ownedCatalogueContracts, hashText, ensureActive: () => requireValue(session === current, 'Project changed'),
+  });
+  await refresh();
+});
+function clearFlowAssessment() {
+  flowGeneration++; byId('flow-data').replaceChildren(); display('flow-raw', '');
+}
+async function readFlowInputs(current) {
+  clearFlowAssessment();
+  const project = current.state.project, previous = byId('flow-input').value;
+  const read = await resolveMgoProcessFlowInputs(current.document.authoredRecords, project.id, routes, hashText);
+  context(current, project.revision);
+  flowInputs = read.inputs.filter(value => value.routeReference.id === mgoRouteReferenceId);
+  options('flow-input', flowInputs, value => value.scenario.id);
+  if (flowInputs.some(value => value.id === previous)) byId('flow-input').value = previous;
+  const target = byId('flow-data');
+  if (read.issues.length) paragraph(target, 'Some saved model inputs failed source or history validation and cannot be assessed.');
+  return read;
+}
+function renderFlowDeclarations(target, record) {
+  const scenario = record.scenario;
+  const operation = scenario.operations[0], fractions = operation.recipe.steps[0].fractions;
+  const feed = operation.feeds[0].amount, requested = scenario.targets[0].withdrawals[0].amount;
+  paragraph(target, 'Saved model ' + scenario.id + ' · input declarations only. Assessment results are transient and are not saved.');
+  paragraph(target, 'Mg(OH)2 feed: ' + feed.value + ' ' + feed.unit
+    + ' · requested MgO: ' + requested.value + ' ' + requested.unit);
+  for (const role of ['conversion', 'recovery', 'acceptance', 'purity']) {
+    const value = fractions[role];
+    paragraph(target, role + ' · ' + (value?.status === 'known'
+      ? value.value + ' · ' + value.basis + ' · ' + (value.evidence?.status ?? 'evidence unknown')
+      : 'unknown' + (value?.reasons?.length ? ' · ' + value.reasons.join('; ') : '')));
+  }
+  paragraph(target, 'Minimum product purity: ' + scenario.targets[0].spec.minimumPurity
+    + ' · route binding ' + record.routeReference.bindingSHA256);
+  const limitations = scenario.stocks[0].species.composition.provenance?.limitations ?? [];
+  if (Array.isArray(limitations) && limitations.length) paragraph(target, 'Input provenance and rationale: ' + limitations.join('; '));
+}
+function flowRoute(current) {
+  const route = routes.filter(value => value.id === mgoRouteReferenceId);
+  requireValue(route.length === 1, 'Save and validate the Glinski Batch II route first.');
+  return route[0];
+}
+function flowPort(current) {
+  const route = flowRoute(current), { id, revision } = current.state.project;
+  return {
+    renderedProjectId: id, renderedProjectRevision: revision,
+    routeId: route.id, routeBindingSHA256: route.bindingSHA256,
+    getState: () => current.state, getAuthoredRecords: () => current.document.authoredRecords,
+    getRoutes: () => routes, hashText, ensureActive: () => requireValue(session === current, 'Project changed'),
+  };
+}
+on('save-flow', async () => {
+  clearFlowAssessment();
+  const current = active(), fields = new FormData(byId('flow-form'));
+  const form = Object.fromEntries(fields); form.acknowledged = fields.has('acknowledged');
+  const draft = createNominalMgoCalcinationDraft(form), port = flowPort(current);
+  const saved = await saveMgoProcessFlowInput({ ...port, draft,
+    appendAuthoredRecords: (revision, records) => current.appendAuthoredRecords(revision, records),
+    refreshReadback: async () => (await resolveMgoProcessFlowInputs(current.document.authoredRecords,
+      current.state.project.id, routes, hashText)).inputs,
+  });
+  await refresh(); byId('flow-input').value = saved.record.id;
+  paragraph(byId('flow-data'), 'Model inputs saved. Select Assess to compute a transient conditional result.');
+});
+on('read-flow', async () => {
+  clearFlowAssessment();
+  const read = await readFlowInputs(active());
+  requireValue(!read.issues.length, 'Some saved model inputs failed validation.');
+  requireValue(flowInputs.length, 'No validated Batch II model inputs are saved.');
+  const selected = flowInputs.find(value => value.id === byId('flow-input').value);
+  requireValue(selected, 'Select a validated Batch II model input.');
+  renderFlowDeclarations(byId('flow-data'), selected);
+  display('flow-raw', selected);
+});
+byId('flow-input').addEventListener('change', clearFlowAssessment);
+byId('flow-form').addEventListener('input', clearFlowAssessment);
+on('assess-flow', async () => {
+  clearFlowAssessment();
+  const current = active(), port = flowPort(current), inputId = byId('flow-input').value, generation = flowGeneration;
+  requireValue(flowInputs.some(value => value.id === inputId), 'Select a validated Batch II model input.');
+  let assessed;
+  try { assessed = await assessSavedMgoProcessFlowInput({ ...port, inputId,
+    assess(scenario, context) {
+      const reactionRecords = new Map(scenario.operations.flatMap(operation =>
+        operation.reaction ? [[operation.reaction.id, operation.reaction]] : []));
+      return assessR1Product(scenario, { ...context, reactionRecords },
+        { contracts: ownedReactionContracts, createRational: () => new RationalArithmetic() });
+    },
+  }); } catch (error) {
+    throw new Error((error?.code ? error.code + ' · ' : '') + String(error?.message ?? error));
+  }
+  requireValue(generation === flowGeneration && byId('flow-input').value === inputId,
+    'Model selection or form changed. Assess the saved input again.');
+  const target = byId('flow-data'), result = assessed.result;
+  const route = flowRoute(current);
+  paragraph(target, 'Documentary route: ' + route.source.title + ' · ' + route.source.doi
+    + ' · source terms: ' + route.source.license + ' · binding ' + route.bindingSHA256);
+  paragraph(target, 'Conditional formula-level assessment · ' + assessed.record.scenario.id
+    + ' · project revision ' + assessed.revision + '. No measured yield, quality or operating conditions are established.');
+  for (const stream of result.flow.streams) {
+    const amount = stream.amount ? stream.amount.value + ' ' + stream.amount.unit : 'unknown';
+    paragraph(target, stream.id + ' · ' + stream.category + ' · ' + amount
+      + (stream.mass ? ' · ' + stream.mass.value + ' kg' : ' · mass unknown'));
+  }
+  for (const [name, check] of Object.entries(result.checks)) {
+    paragraph(target, name + ' · ' + check.status + (check.reasons.length ? ' · '
+      + check.reasons.map(reason => reason.code + ': ' + reason.message).join('; ') : ''));
+  }
+  paragraph(target, 'Results are transient. User fractions are conditional assumptions. The source does not establish recovery, acceptance, purity, mass, equipment or kinetics for this model.');
+  display('flow-raw', { record: assessed.record, result });
+});
+on('save-cost', async () => {
+  const current = active(), { id, revision } = current.state.project;
+  const selections = ['a', 'b'].map(suffix => ({
+    route: routes.find(value => value.id === byId('route-' + suffix).value),
+    price: prices.find(value => value.id === byId('price-' + suffix).value),
+  }));
+  const fields = Object.fromEntries(new FormData(byId('cost-form')));
+  const input = applyCostForm(createCostDraft(id, selections), fields);
+  const plan = () => planVerifiedMgoRouteCostScenarioComparisonAppend(current.document.authoredRecords, id, input, money, hashText, ownedCatalogueContracts);
+  const first = await plan();
+  context(current, revision);
+  const comparison = first.created ? await sealMgoRouteCostScenarioComparison(input, Number(first.record.version), money, hashText) : first.record;
+  const latest = await plan();
+  context(current, revision);
+  const { bindingSHA256: _digest, ...body } = comparison;
+  requireValue(first.created === latest.created && canonicalPackJson(first.record) === canonicalPackJson(latest.record)
+    && (!first.created || canonicalPackJson(body) === canonicalPackJson(latest.record)), 'Comparison changed during validation');
+  await current.appendAuthoredRecords(revision, first.created ? [comparison] : []);
+  const verified = await verifyMgoRouteCostScenarioComparisonHistory(current.document.authoredRecords, id, money, hashText, ownedCatalogueContracts);
+  requireValue(verified.valid && verified.comparisons.some(value => value.bindingSHA256 === comparison.bindingSHA256),
+    'Save may have persisted, but readback failed; reopen the project');
+  showProjectState(current);
+  showCost(verified);
+});
+on('read-cost', async () => {
+  const current = active();
+  const verified = await verifyMgoRouteCostScenarioComparisonHistory(current.document.authoredRecords, current.state.project.id, money, hashText, ownedCatalogueContracts);
+  showCost(verified);
+});
+on('export-project', async () => {
+  const current = active(), project = current.state.project;
+  const text = await current.export();
+  context(current, project.revision);
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const link = document.createElement('a'); link.href = url; link.download = 'crystal-project.json';
+  document.body.append(link);
+  try { link.click(); } finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+});
+function clearReplay() { byId('replay-data').replaceChildren(); display('replay-raw', ''); }
+byId('replay-file').addEventListener('change', clearReplay);
+async function showReplay(text, stillSelected = () => true) {
+  const result = await replayPortableSourceStudy(text, await openCatalogue(), hashText);
+  requireValue(stillSelected(), 'Snapshot selection changed. Validate again.');
+  const target = byId('replay-data');
+  paragraph(target, 'Declared snapshot ' + result.originalProjectId + ' · revision ' + result.revision
+    + ' · original ID is binding context only. The active project is unchanged.');
+  for (const study of result.studies) {
+    paragraph(target, 'Revalidated source study · ' + study.material.formulaLabel
+      + ' · ' + study.material.structureId + ' · external phase mapping ' + study.material.externalPhaseMapping
+      + ' · physical specimen and product form remain unknown.');
+    for (const source of study.material.provenance.structure.sources) {
+      paragraph(target, 'Source: ' + source.originalRecord + ' · ' + source.url + ' · ' + source.license);
+    }
+  }
+  renderCostSummaries(target, result.summaries);
+  for (const input of result.flowInputs) renderFlowDeclarations(target, input);
+  display('replay-raw', result);
+}
+on('replay-saved', async () => {
+  clearReplay();
+  const current = active(), project = current.state.project;
+  const text = await current.export();
+  context(current, project.revision);
+  await showReplay(text, () => session === current && current.state.project.revision === project.revision);
+});
+on('replay-project', async () => {
+  clearReplay();
+  const file = byId('replay-file').files[0];
+  requireValue(file && file.size <= 8 * 1024 * 1024, 'Choose a portable JSON file within the 8 MiB limit.');
+  await showReplay(await file.text(), () => byId('replay-file').files[0] === file);
+});
+let schinkeGeneration = 0, schinkeRequest;
+function clearSchinke() {
+  schinkeGeneration++;
+  schinkeRequest?.abort();
+  schinkeRequest = undefined;
+  byId('schinke-data').replaceChildren(); display('schinke-raw', '');
+}
+byId('schinke-nm').addEventListener('input', clearSchinke);
+byId('schinke-vacuum').addEventListener('change', clearSchinke);
+async function readSchinkeBytes(signal) {
+  const url = new URL('../../../solar-reference/schinke-2015-silicon-alpha-table-i.json', import.meta.url);
+  requireValue(url.origin === location.origin, 'Only the retained local source is available.');
+  const response = await fetch(url, { credentials: 'omit', redirect: 'error', signal });
+  requireValue(response.ok && response.url === url.href && response.body, 'Retained source unavailable.');
+  const reader = response.body.getReader(), chunks = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > 18070) { await reader.cancel(); throw new Error('Retained source exceeds its byte bound.'); }
+      chunks.push(value);
+    }
+  } finally { reader.releaseLock(); }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+  return bytes;
+}
+on('schinke-inspect', async () => {
+  clearSchinke();
+  const generation = schinkeGeneration, wavelength = byId('schinke-nm').value;
+  requireValue(byId('schinke-vacuum').checked, 'Explicit vacuum interpretation is required; the source medium is unspecified.');
+  const controller = new AbortController();
+  schinkeRequest = controller;
+  const timer = setTimeout(() => controller.abort(), 12000);
+  let result;
+  try {
+    result = await inspectSchinkeKnot(await readSchinkeBytes(controller.signal), wavelength, 'treat-source-nm-as-vacuum');
+  } finally {
+    clearTimeout(timer);
+    if (schinkeRequest === controller) schinkeRequest = undefined;
+  }
+  requireValue(generation === schinkeGeneration, 'Source request changed. Inspect again.');
+  const target = byId('schinke-data');
+  paragraph(target, result.source.title + ' · DOI ' + result.source.doi + ' · ' + result.source.license);
+  paragraph(target, result.sourceContext.response + ' · 295 K · isotropic crystalline silicon. '
+    + 'Source wavelength medium unspecified; vacuum is a caller assumption.');
+  if (result.sample.status === 'known') {
+    paragraph(target, result.sourceSample.wavelengthNm + ' nm · source α '
+      + result.sourceSample.alphaCmInverse + ' cm⁻¹ · normalized ' + result.sample.value + ' ' + result.sample.unit);
+    paragraph(target, 'Relative expanded uncertainty (k=2): '
+      + result.sourceSample.relativeExpandedUncertaintyPercent + '%. No covariance or standard uncertainty is derived.');
+  } else {
+    paragraph(target, 'No exact source value available · ' + result.sample.reason + '. No interpolation or extrapolation.');
+  }
+  paragraph(target, 'Physical specimen, thickness, doping and gap values remain unknown. Source input only; SLME and cell results are unqualified.');
+  display('schinke-raw', result);
+});
+let moleculeResults = [], moleculeRequest, moleculeImageUrl;
+function clearDepiction() {
+  const image = byId('molecule-image');
+  image.onload = image.onerror = null;
+  image.removeAttribute('src'); image.hidden = true;
+  if (moleculeImageUrl) URL.revokeObjectURL(moleculeImageUrl);
+  moleculeImageUrl = undefined;
+  byId('molecule-image-data').replaceChildren();
+}
+function clearMolecule() {
+  byId('molecule-data').replaceChildren(); display('molecule-raw', ''); clearDepiction();
+}
+async function requestMolecule(action) {
+  const controller = new AbortController(); moleculeRequest = controller;
+  byId('cancel-molecule').disabled = false;
+  try { await action(controller.signal); }
+  finally { if (moleculeRequest === controller) moleculeRequest = undefined; byId('cancel-molecule').disabled = true; }
+}
+byId('cancel-molecule').addEventListener('click', () => moleculeRequest?.abort());
+byId('molecule-query').addEventListener('input', () => {
+  moleculeRequest?.abort(); moleculeResults = []; byId('molecule-result').replaceChildren(); clearMolecule();
+});
+byId('molecule-result').addEventListener('change', () => { moleculeRequest?.abort(); clearMolecule(); });
+on('molecule-search', async () => {
+  clearMolecule(); moleculeResults = []; byId('molecule-result').replaceChildren();
+  const query = byId('molecule-query').value;
+  await requestMolecule(async signal => {
+    const found = await searchPubChemMolecules(query, { signal });
+    requireValue(!signal.aborted && byId('molecule-query').value === query, 'Molecule search cancelled or changed.');
+    moleculeResults = found;
+    options('molecule-result', found, row => 'CID ' + row.id + ' · ' + row.title + (row.metadata?.formula ? ' · ' + row.metadata.formula : ''));
+    if (!found.length) paragraph(byId('molecule-data'), 'No matching PubChem records returned.');
+    else paragraph(byId('molecule-data'), 'Select a CID and retrieve its SDF. Direct CID entries are checked on retrieval.');
+  });
+});
+on('molecule-load', async () => {
+  clearMolecule();
+  const cid = byId('molecule-result').value;
+  requireValue(moleculeResults.some(row => row.id === cid), 'Search and select a PubChem result first.');
+  await requestMolecule(async signal => {
+    const result = await loadPubChemMolecule(cid, { signal });
+    requireValue(!signal.aborted && byId('molecule-result').value === cid, 'Molecule selection changed.');
+    const target = byId('molecule-data');
+    paragraph(target, 'PubChem CID ' + cid + ' · ' + result.metadata.geometryType + ' · ' + result.identityCheck);
+    paragraph(target, result.metadata.coordinateUnits + ' · retrieved ' + result.metadata.retrievedAt + ' · ' + result.license);
+    const link = document.createElement('a'); link.href = result.sourceUrl; link.textContent = 'PubChem compound record ' + cid; target.append(link);
+    display('molecule-raw', result.data);
+  });
+});
+on('molecule-depict', async () => {
+  clearDepiction();
+  const cid = byId('molecule-result').value;
+  requireValue(moleculeResults.some(row => row.id === cid), 'Search and select a PubChem result first.');
+  await requestMolecule(async signal => {
+    const result = await loadPubChemDepiction(cid, { signal });
+    requireValue(!signal.aborted && byId('molecule-result').value === cid, 'Molecule selection changed.');
+    const image = byId('molecule-image'), target = byId('molecule-image-data');
+    moleculeImageUrl = URL.createObjectURL(new Blob([result.data], { type: result.mediaType }));
+    image.alt = 'PubChem 2D depiction of CID ' + cid;
+    image.onload = () => { image.hidden = false; };
+    image.onerror = () => { clearDepiction(); display('status', 'The provider PNG could not be displayed.'); };
+    paragraph(target, 'PubChem CID ' + cid + ' · provider-supplied 2D depiction · retrieved ' + result.retrievedAt);
+    paragraph(target, result.identityCheck + ' ' + result.license + ' This image does not establish physical 3D geometry.');
+    const link = document.createElement('a'); link.href = result.sourceUrl; link.textContent = 'PubChem compound record ' + cid; target.append(link);
+    image.src = moleculeImageUrl;
+  });
+});
+let codResults = [], codRequest;
+function syncCodInspect() {
+  byId('cod-inspect').disabled = busy || !codResults.some(row => row.id === byId('cod-result').value);
+}
+function clearCodRecord() { byId('cod-data').replaceChildren(); display('cod-raw', ''); }
+async function requestCod(action) {
+  const controller = new AbortController(); codRequest = controller;
+  byId('cancel-cod').disabled = false;
+  try { await action(controller.signal); }
+  finally { if (codRequest === controller) codRequest = undefined; byId('cancel-cod').disabled = true; }
+}
+byId('cancel-cod').addEventListener('click', () => codRequest?.abort());
+byId('cod-query').addEventListener('input', () => {
+  codRequest?.abort(); codResults = []; byId('cod-result').replaceChildren(); clearCodRecord(); syncCodInspect();
+});
+byId('cod-result').addEventListener('change', () => { codRequest?.abort(); clearCodRecord(); syncCodInspect(); });
+on('cod-search', async () => {
+  clearCodRecord(); codResults = []; byId('cod-result').replaceChildren();
+  const query = byId('cod-query').value;
+  await requestCod(async signal => {
+    const found = await searchCodCrystals(query, { signal });
+    requireValue(!signal.aborted && byId('cod-query').value === query, 'COD search cancelled or changed.');
+    codResults = found;
+    options('cod-result', found, row => 'COD ' + row.id + ' · ' + (row.metadata.reducedFormula ?? 'formula unknown'));
+    paragraph(byId('cod-data'), found.length ? 'Select a COD record to inspect its source fields.' : 'No matching COD records returned.');
+  });
+});
+on('cod-inspect', async () => {
+  clearCodRecord();
+  const id = byId('cod-result').value, selected = codResults.find(row => row.id === id);
+  requireValue(selected, 'Search and select a COD record first.');
+  await requestCod(async signal => {
+    const record = await inspectCodCrystal(id, selected.metadata.reducedFormula ?? selected.metadata.chemicalFormula, { signal });
+    requireValue(!signal.aborted && byId('cod-result').value === id, 'COD selection changed.');
+    const target = byId('cod-data'), f = record.sourceFields;
+    paragraph(target, 'COD ' + id + ' · ' + (f.chemical_formula_reduced ?? 'formula unknown')
+      + ' · source updated ' + (f.last_modified ?? 'unknown') + ' · API ' + (record.apiVersion ?? 'unknown'));
+    paragraph(target, record.identityCheck + ' ' + record.license + ' Retrieved ' + record.retrievedAt + '.');
+    paragraph(target, 'Sites: ' + (f.nsites ?? 'unknown') + ' · periodic dimensions: ' + (f.nperiodic_dimensions ?? 'unknown')
+      + ' · dimension types: ' + (f.dimension_types ? JSON.stringify(f.dimension_types) : 'unknown') + '.');
+    paragraph(target, record.units + ' No coordinates are reconstructed. Physical specimen and property applicability are not established.');
+    for (const [label, value] of [['Source lattice vectors (angstrom)', f.lattice_vectors],
+      ['Source Cartesian positions (angstrom)', f.cartesian_site_positions],
+      ['Source fractional positions (cell fractions)', f.fractional_site_positions],
+      ['Source species at sites', f.species_at_sites], ['Source species', f.species]]) {
+      const heading = document.createElement('h3'), content = document.createElement('pre');
+      heading.textContent = label; content.textContent = value == null ? 'Unknown or not supplied' : JSON.stringify(value, null, 2);
+      target.append(heading, content);
+    }
+    const link = document.createElement('a'); link.href = record.sourceUrl; link.textContent = 'COD record and original attribution ' + id; target.append(link);
+    display('cod-raw', record);
+  });
+});
+makeCostControls();

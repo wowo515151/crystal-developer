@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "state": "compact-source-facts-pending-byte-pins-and-native-mapping",
+  "sourceCollectionId": "r1-reference-extension-source-candidates",
+  "records": [
+    {
+      "id": "reference:alumina:vacuum-tungsten-melting-1967",
+      "sourceId": "reference:alumina-melting:jres071A038",
+      "kind": "condition-qualified-property-reference",
+      "subject": { "formula": "Al2O3", "sourcePhaseLabel": "alpha-alumina", "nativePhaseId": null, "nativeSpecimenId": null },
+      "reported": {
+        "property": "melting point",
+        "value": "2051",
+        "unit": "degC",
+        "temperatureScale": "IPTS-1948",
+        "environment": "vacuum",
+        "pressure": { "value": "6.5e-5", "unit": "Torr", "qualifier": "approximate nominal operating pressure" },
+        "container": "tungsten",
+        "method": "recording photoelectric spectral pyrometry; blackbody enclosure; induction furnace",
+        "specimenPurity": { "relation": ">", "value": "99.9", "unit": "percent", "basis": "not independently mapped" }
+      },
+      "uncertainty": {
+        "kind": "source-estimated-overall-maximum",
+        "minus": "6",
+        "plus": "6",
+        "unit": "degC interval",
+        "confidenceLevel": null,
+        "standardDeviation": null,
+        "sourcePrecisionSeparately": { "qualifier": "less than", "plusMinus": "1.5", "unit": "degC interval" }
+      },
+      "locators": ["Abstract, article page 317", "Section 1: IPTS of 1948", "Section 3: vacuum/pyrometry apparatus", "Table 7 and adjacent uncertainty discussion, article pages 331-332"],
+      "unknowns": ["modern ITS-90 or thermodynamic-scale correction", "native phase/specimen binding", "generalization to other containers or atmospheres"],
+      "limits": ["Historical scale retained; no automatic modern-scale Kelvin value.", "The maximum-error estimate is not a standard deviation or a calibrated confidence interval.", "Environment and container effects remain explicit; this is not a condition-free universal melting constant."]
+    },
+    {
+      "id": "reference:zno:ZnO_C4-motelica-2022",
+      "sourceId": "reference:zno-c4:pharmaceutics14122842",
+      "kind": "reported-process-description-not-executable-producer",
+      "subject": { "sourceLabel": "ZnO_C4", "formula": "ZnO", "form": "nanopowder", "sourceXRDPhase": "wurtzite ZnO; JCPDS 80-0075", "nativePhaseId": null, "nativeSpecimenId": null },
+      "reportedInputs": [
+        { "name": "zinc acetate dihydrate", "formula": "Zn(CH3COO)2.2H2O", "quantity": { "value": "5.000", "unit": "g" }, "supplier": "Merck", "supplierPurity": { "value": "99.9", "unit": "percent", "assayBasis": "unknown", "scope": "source supplier statement, not product purity" } },
+        { "name": "1-butanol", "quantity": { "value": "50", "unit": "mL" }, "treatment": "used as received", "density": null }
+      ],
+      "reportedProcessMetadata": [
+        { "operation": "magnetic stirring in flat-bottom flask", "temperature": { "value": "60", "unit": "degC" }, "elapsed": { "value": "24", "unit": "h" }, "locator": "Section 2, synthesis paragraph" },
+        { "operation": "rest after removal from heater", "temperature": { "sourceLabel": "room temperature", "numericValue": null }, "elapsed": { "value": "24", "unit": "h" }, "locator": "Section 2, synthesis paragraph" },
+        { "operation": "centrifugation", "speed": null, "elapsed": null, "locator": "Section 2, synthesis paragraph" },
+        { "operation": "washing", "liquid": "absolute ethanol", "repetitions": 3, "volume": null, "locator": "Section 2, synthesis paragraph" },
+        { "operation": "electrical oven drying", "temperature": { "value": "80", "unit": "degC" }, "elapsed": null, "locator": "Section 2, synthesis paragraph" }
+      ],
+      "reportedYield": {
+        "value": "97",
+        "unit": "percent",
+        "scope": "reported gross/calculated yield label for ZnO_C4",
+        "locator": "Table 1, ZnO_C4 / 1-butanol row",
+        "denominator": "unknown for this row",
+        "uncertainty": "not supplied",
+        "conversion": null,
+        "recovery": null,
+        "acceptance": null,
+        "chemicalPurity": null,
+        "productMass": null
+      },
+      "ambiguities": [
+        { "kind": "yield-denominator", "sourceFootnoteQuantity": { "value": "1.845", "unit": "g", "label": "theoretical ZnO" }, "starredRows": ["ZnO_sC3", "ZnO_sC4", "ZnO_tC4"], "ZnO_C4Starred": false, "appliesToZnO_C4": "unresolved", "locator": "Table 1, starred unsuccessful rows and footnote", "limit": "No C4 mass or denominator is calculated from this footnote; nominal formula-mass reconstruction also requires separate source/atomic-mass review." },
+        { "kind": "thermal-wording", "methodsTemperature": "60 degC", "discussionTerm": "reflux", "locators": ["Section 2, synthesis paragraph", "Section 3.1 and Figure 3 discussion"], "resolution": "unresolved; no boiling-temperature, pressure or equipment correction inferred" }
+      ],
+      "unknowns": ["net isolated product mass", "yield denominator for ZnO_C4", "conditional conversion/recovery/acceptance fractions", "chemical product purity", "drying duration", "centrifuge conditions", "wash volumes", "active labor", "equipment capacity", "energy/resource use", "prices and financial scenario", "native phase/specimen/process binding"],
+      "locators": ["Section 2, precursor/synthesis paragraphs", "Table 1 and its footnote", "Section 3.1 / Figure 3", "Section 3.2 / Figure 4 XRD phase statement"],
+      "limits": ["Reported process metadata is evidence, not a validated native recipe, complete material balance or executable producer.", "A gross yield is not assigned to multiple conditional fractions.", "Thermogravimetric residual mass is not treated as chemical purity."]
+    }
+  ],
+  "scenarioAssumptions": [],
+  "derivedQuantities": [],
+  "nativeProducers": [],
+  "availability": "unavailable-pending-exact-pins-mapping-and-independent-native-validation"
+}

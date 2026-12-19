@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "id": "literature:mg-al-spinel:ma14247674:facts:1",
+  "state": "reviewed-facts-candidate-awaiting-source-pin",
+  "sourceId": "literature:mg-al-spinel:ma14247674",
+  "sourceDOI": "10.3390/ma14247674",
+  "curation": {
+    "basis": "Primary publisher methods/results and independently readable PDF Table 1 were manually inspected. Numerical facts are normalized; article prose is not reproduced.",
+    "scope": "Literature-owned samples and phase identification only. No identity transfer to any JARVIS or other specimen.",
+    "attribution": "Obradovic et al., Materials 14 (2021), 7674, DOI 10.3390/ma14247674; source CC BY 4.0; structured factual extraction and explicit unknown annotations added."
+  },
+  "startingMaterials": [
+    { "id": "literature:ma14247674:input:mgo", "formula": "MgO", "reportedForm": "powder", "reportedSupplierPurityPercent": "99.9", "purityBasis": "not-reported", "sourceLocator": "Section 2, PDF page 2" },
+    { "id": "literature:ma14247674:input:alpha-alumina", "formula": "Al2O3", "reportedPhaseLabel": "alpha-Al2O3", "reportedForm": "powder", "reportedSupplierPurityPercent": "99.9", "purityBasis": "not-reported", "sourceLocator": "Section 2, PDF page 2" }
+  ],
+  "nominalReaction": {
+    "equation": "MgO + Al2O3 -> MgAl2O4",
+    "coefficients": ["1", "1", "1"],
+    "basis": "Nominal formula-entity stoichiometry. The balanced equation is not conversion, yield, assay or mass-recovery evidence.",
+    "reportedMolarRatioMgOToAl2O3": ["1", "1"],
+    "sourceLocator": "Section 2, PDF page 2"
+  },
+  "sharedProcess": {
+    "homogenizingMilling": { "durationSeconds": 60, "sourceLocator": "Section 2, PDF page 2" },
+    "activation": { "durationSeconds": 1800, "atmosphere": "air", "rotationRPM": 400, "ballToPowderMassRatio": ["40", "1"], "mediaDiameterMm": 5, "media": "Y-stabilized ZrO2 vials and balls", "sourceLocator": "Section 2, PDF page 2" },
+    "hotPress": {
+      "temperature": { "value": 1450, "unit": "degC" },
+      "appliedUniaxialPressure": { "value": 30, "unit": "MPa" },
+      "chamberPressure": { "value": 20, "unit": "Pa" },
+      "atmosphere": "vacuum",
+      "heatingRate": { "value": 30, "unit": "degC/min" },
+      "dieDiameter": { "value": 30, "unit": "mm" },
+      "dieMaterial": "graphite",
+      "cooling": "free cooling; duration not reported",
+      "sourceLocator": "Section 2 and Table 1, PDF page 2",
+      "limitations": ["Applied uniaxial pressure and chamber gas pressure are separate quantities.", "Die diameter is not a measured final-specimen diameter.", "Dwell duration is not the full operation elapsed time."]
+    }
+  },
+  "samples": [
+    {
+      "id": "literature:ma14247674:specimen:hp1",
+      "sourceLabel": "HP1",
+      "phaseId": "literature:ma14247674:phase:hp1-spinel",
+      "historyIds": ["literature:ma14247674:hp1:homogenize", "literature:ma14247674:hp1:activate", "literature:ma14247674:hp1:hotpress"],
+      "activationApplied": true,
+      "additives": [],
+      "hotPressDwellSeconds": 300,
+      "reportedSpecimenHeight": { "value": 7.5, "unit": "mm" },
+      "reportedSpecimenMass": { "value": "19.35", "unit": "g" },
+      "reportedBulkDensity": { "value": "3.52", "unit": "g/cm3", "method": "Archimedes", "temperature": null, "pressure": null, "uncertainty": null },
+      "reportedForm": "disc-shaped hot-pressed polycrystalline ceramic",
+      "sourceLocator": "Table 1, PDF page 2; characterization Section 2; Figure 1"
+    },
+    {
+      "id": "literature:ma14247674:specimen:hp2",
+      "sourceLabel": "HP2",
+      "phaseId": "literature:ma14247674:phase:hp2-spinel",
+      "historyIds": ["literature:ma14247674:hp2:homogenize", "literature:ma14247674:hp2:hotpress"],
+      "activationApplied": false,
+      "additives": [],
+      "hotPressDwellSeconds": 600,
+      "reportedSpecimenHeight": { "value": 8.04, "unit": "mm" },
+      "reportedSpecimenMass": { "value": "18.84", "unit": "g" },
+      "reportedBulkDensity": { "value": "3.46", "unit": "g/cm3", "method": "Archimedes", "temperature": null, "pressure": null, "uncertainty": null },
+      "reportedForm": "disc-shaped hot-pressed polycrystalline ceramic",
+      "sourceLocator": "Table 1, PDF page 2; characterization Section 2; Figure 1"
+    }
+  ],
+  "phaseIdentification": {
+    "reportedPhase": "MgAl2O4 spinel",
+    "methods": ["Cu-Kalpha XRPD", "Rietveld refinement"],
+    "sourceReferenceCard": "01-077-1203",
+    "reportedSpaceGroupNumber": 227,
+    "reportedLatticeParameterAngstromApproximate": "8.077",
+    "sourceLocator": "Section 3, Figure 2; characterization Section 2",
+    "limitations": ["This is source-reported phase identification for the named specimens, not an independently reproduced experiment.", "No atomic coordinates or synthetic crystal Structure are generated from a lattice parameter alone.", "Reported phase purity is not complete chemical purity, reaction conversion or isolated mass yield."]
+  },
+  "discrepancies": [
+    { "id": "literature:ma14247674:relative-density-disagreement", "sourceLocators": ["Abstract", "Table 1", "Section 3"], "description": "Reported relative-density statements are not cleanly consistent with Table 1 bulk densities and the stated theoretical density. Preserve raw observations; do not repair or select a favorable relative density." }
+  ],
+  "unknowns": ["Initial batch mass", "Active-assay basis of supplier purity", "Conversion fraction", "Recovery fraction", "Acceptance fraction", "Final chemical purity", "Full operation elapsed time including ramp/cooling", "Active labor", "Equipment load/capacity", "Energy/resource usage", "Density measurement temperature", "Density measurement pressure", "Density measurement uncertainty", "Manufacturing prices and costs"],
+  "scenarioAssumptions": [],
+  "authority": "Factual reference data only. No executable producer, route, scenario, flow or evaluation handle is issued by this record."
+}

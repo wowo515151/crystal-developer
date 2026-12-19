@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://pubchem.ncbi.nlm.nih.gov https://www.crystallography.net; img-src 'self' blob:; style-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>CrystalDeveloper source workbench</title>
+  <link rel="stylesheet" href="./apps/web/owned-workbench/workbench.css">
+</head>
+<body>
+  <main>
+    <h1>CrystalDeveloper guided preview</h1>
+    <p>Follow the local project workflow below. Source records and conditional accounting do not establish measured performance or actual cost.</p>
+    <nav aria-label="Preview steps"><a href="#project">1 Project</a> · <a href="#source-study">2 Source</a> · <a href="#nominal-process">3 Process</a> · <a href="#cost-study">4 Cost</a> · <a href="#replay">5 Replay</a></nav>
+    <details><summary>Worked example and limits</summary>
+      <ol><li>Create a project and save the JVASP-116 study. Reopen the study to inspect its source and scene.</li>
+      <li>Save the Glinski Batch II route and both 2025 EIA references. Enter nominal process assumptions or load the synthetic example. Assess the saved input explicitly.</li>
+      <li>Save both routes and both prices. For Case A select Glinski Batch II and US industrial 2025. For Case B select Bouchekrit dolomite and Massachusetts industrial 2025. Load the synthetic cost example, review its assumptions, then save and read the comparison. The base example gives USD 295.1 and 460.4 per batch, USD 29.51 and 23.02 per assumed kg, and B−A of −6.49.</li>
+      <li>Copy the project ID, reload the page and open that ID. Validate the saved export read-only to inspect the same declarations.</li></ol>
+      <p>Examples are synthetic. Physical specimen, product form, measured yield, actual cost and ranking remain unknown.</p>
+    </details>
+    <section><h2>Retrieve a molecule on demand</h2>
+      <p>Search PubChem by compound name, exact molecular formula or CID. Requests go directly to PubChem only when you choose Search or Retrieve. The selected SDF is session-only source data and does not establish a physical specimen.</p>
+      <label>Compound name, formula or CID <input id="molecule-query" maxlength="120" placeholder="Water, H2O or 962"></label>
+      <button id="molecule-search">Search PubChem</button>
+      <label>PubChem result <select id="molecule-result"></select></label>
+      <button id="molecule-load">Retrieve selected SDF</button>
+      <button id="molecule-depict">Retrieve selected 2D depiction</button>
+      <button id="cancel-molecule" disabled>Cancel request</button>
+      <div id="molecule-data"></div>
+      <img id="molecule-image" alt="" hidden>
+      <div id="molecule-image-data"></div>
+      <details><summary>Retrieved SDF text</summary><pre id="molecule-raw"></pre></details>
+    </section>
+    <section><h2>Inspect a COD crystal record</h2>
+      <p>Search the Crystallography Open Database by exact reduced formula. Your query is sent directly to COD only when you choose Search. Inspecting a selected record sends its ID. The record is session-only and does not establish a physical specimen or property join.</p>
+      <label>Chemical formula <input id="cod-query" maxlength="64" placeholder="MgO"></label>
+      <button id="cod-search">Search COD</button>
+      <label>COD record <select id="cod-result"></select></label>
+      <button id="cod-inspect" disabled>Inspect selected record</button>
+      <button id="cancel-cod" disabled>Cancel COD request</button>
+      <div id="cod-data"></div>
+      <details><summary>Source record fields</summary><pre id="cod-raw"></pre></details>
+    </section>
+    <section id="project"><h2>1 · Project</h2>
+      <label>New project title <input id="title" maxlength="120"></label>
+      <button id="create">Create project</button>
+      <label>Existing project ID <input id="project-id" maxlength="160"></label>
+      <button id="open">Open project</button>
+      <p id="project-state">No project open.</p>
+    </section>
+    <section id="source-study"><h2>2 · Computed source study</h2>
+      <p>JARVIS JVASP-116, CC BY 4.0. Physical specimen and product form are unknown. The source is a computed record.</p>
+      <button id="study">Save JVASP-116 source study</button>
+      <button id="read-study">Reopen saved study</button>
+      <div id="study-data"></div>
+      <div id="saved-scene" aria-label="Interactive crystal scene"></div>
+      <p id="scene-state" role="status">Save and reopen the exact study to inspect its scene.</p>
+      <button id="scene-reset">Reset view</button><button id="scene-in">Zoom in</button><button id="scene-out">Zoom out</button>
+      <details><summary>Source study records</summary><pre id="study-raw"></pre></details>
+    </section>
+    <section><h2>Documentary routes and price references</h2>
+      <label>Route <select id="route"><option value="batch">Glinski Batch II</option><option value="dolomite">Bouchekrit dolomite</option></select></label>
+      <button id="save-route">Save selected route</button>
+      <label>EIA reference <select id="price"><option value="national">US industrial, 2025</option><option value="state">State industrial, 2025</option></select></label>
+      <button id="save-price">Save selected reference</button>
+      <p>Documentary references retain their source terms and limits. EIA averages are not site tariffs.</p>
+      <div id="references"></div>
+      <details><summary>Reference records and validation issues</summary><pre id="references-raw"></pre></details>
+    </section>
+    <section><h2>Crystalline silicon source input</h2>
+      <p>Inspect one exact Schinke Table I band-to-band absorption knot at 295 K. The source wavelength medium is unspecified. Choose the wavelength interpretation explicitly. No interpolation, extrapolation or device calculation is performed.</p>
+      <label>Source wavelength (nm) <input id="schinke-nm" inputmode="decimal" maxlength="15"></label>
+      <label><input id="schinke-vacuum" type="checkbox"> Assume the source's nm values are vacuum wavelengths for this inspection.</label>
+      <button id="schinke-inspect">Inspect exact source knot</button>
+      <div id="schinke-data"></div>
+      <details><summary>Source input details</summary><pre id="schinke-raw"></pre></details>
+    </section>
+    <section id="nominal-process"><h2>3 · Nominal MgO calcination</h2>
+      <p>Bind a formula-level user model to the saved Glinski Batch II documentary route. The source does not establish the model's conversion, recovery, acceptance, purity, physical form or operating conditions. Amounts are mol of the declared formula units. Blank fractions remain unknown.</p>
+      <button id="example-flow">Load synthetic process example</button>
+      <form id="flow-form"><div class="grid">
+        <label>Scenario name <input name="id" maxlength="64"></label>
+        <label>Mg(OH)2 feed (mol) <input name="feedMol" inputmode="decimal" maxlength="22"></label>
+        <label>Requested MgO (mol) <input name="requestedMol" inputmode="decimal" maxlength="22"></label>
+        <label>Minimum product purity (0–1) <input name="minimumPurity" inputmode="decimal" maxlength="14"></label>
+        <label>Assumed conversion (0–1) <input name="conversion" inputmode="decimal" maxlength="14"></label>
+        <label>Assumed recovery (0–1) <input name="recovery" inputmode="decimal" maxlength="14"></label>
+        <label>Assumed acceptance (0–1) <input name="acceptance" inputmode="decimal" maxlength="14"></label>
+        <label>Assumed feed purity (0–1) <input name="purity" inputmode="decimal" maxlength="14"></label>
+      </div>
+        <label>Rationale for assumptions <input name="note" maxlength="1000"></label>
+        <label><input name="acknowledged" type="checkbox"> I declare Mg(OH)2 → MgO + H2O as a nominal formula-level assumption, without a specimen or performance claim.</label>
+      </form>
+      <button id="save-flow">Validate and save model inputs</button>
+      <label>Saved Batch II model <select id="flow-input"></select></label>
+      <button id="read-flow">Read saved inputs</button>
+      <button id="assess-flow">Assess selected model</button>
+      <div id="flow-data"></div>
+      <details><summary>Model declarations and transient assessment details</summary><pre id="flow-raw"></pre></details>
+    </section>
+    <section id="cost-study"><h2>4 · Conditional cost comparison</h2>
+      <p>Choose saved references and enter only assumptions you intend to make. Empty fields remain unknown. Price references are annual averages. The calculation is conditional on your declarations.</p>
+      <button id="example-cost">Load synthetic cost example</button>
+      <form id="cost-form">
+        <fieldset><legend>Common study context</legend><div class="grid">
+          <label>Currency <select name="currency"><option value="">Unknown</option><option>USD</option><option>CAD</option><option>EUR</option><option>GBP</option><option>JPY</option><option>AUD</option><option>CNY</option><option>CHF</option></select></label>
+          <label>Price date <input name="priceDate" type="date"></label>
+          <label>Location <input name="location" maxlength="256"></label>
+          <label>Study rationale <input name="rationale" maxlength="1000"></label>
+        </div></fieldset>
+        <div class="grid">
+          <fieldset><legend>Case A references</legend><label>Route <select id="route-a"></select></label><label>EIA price <select id="price-a"></select></label></fieldset>
+          <fieldset><legend>Case B references</legend><label>Route <select id="route-b"></select></label><label>EIA price <select id="price-b"></select></label></fieldset>
+        </div>
+        <div id="case-fields"></div>
+      </form>
+      <button id="save-cost">Validate and save comparison</button>
+      <button id="read-cost">Read verified comparisons</button>
+      <div id="cost-data"></div>
+      <details><summary>Verified comparison records and issues</summary><pre id="cost-raw"></pre></details>
+    </section>
+    <section id="replay"><h2>5 · Read-only source-study replay</h2>
+      <p>Export the saved project locally, or inspect a portable snapshot without importing it. Replay checks source bindings, recomputes conditional accounting and displays validated process-input declarations without assessing them. It does not run project source or restore a project.</p>
+      <button id="export-project">Export saved project</button>
+      <button id="replay-saved">Validate saved export read-only</button>
+      <label>Portable project file <input id="replay-file" type="file" accept=".json,application/json"></label>
+      <button id="replay-project">Validate read-only snapshot</button>
+      <div id="replay-data"></div>
+      <details><summary>Validated snapshot details</summary><pre id="replay-raw"></pre></details>
+    </section>
+    <p id="status" role="status" aria-live="polite">Ready.</p>
+    <footer>
+      <nav aria-label="Notices"><a href="./LICENSE">Project license</a> · <a href="./THIRD_PARTY_NOTICES">Third-party notices</a></nav>
+    </footer>
+  </main>
+  <script type="module" src="./apps/web/owned-workbench/entry.mjs"></script>
+</body>
+</html>

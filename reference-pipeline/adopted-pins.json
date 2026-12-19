@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "state": "adopted-byte-pins-awaiting-native-fact-mapping",
+  "adoptedAt": "2026-12-01T12:11:18.550803+00:00",
+  "review": "Parent technical review of exact authenticated source/run/artifact and primary rights/facts; not a new human approval or scientific capability.",
+  "receipt": {
+    "runId": 46641205487,
+    "sourceCommit": "fa00c520874a5dd7956ed48355d87ee4f6e6fd17",
+    "workflow": "r1-reference-pins.yml",
+    "conclusion": "success",
+    "artifactId": 15484189119,
+    "archiveSHA256": "726657f326a036c29db72232b773a0cb7093a1b6394e23f9942410b76443b351",
+    "verification": "Trusted exact run/defaultbranch/workflow/source/attempt; API artifact digest, exact bounded JSON allowlist and report identities verified without source acquisition or execution.",
+    "reports": {
+      "report.json": {
+        "state": "succeeded",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      },
+      "pin-proposals.json": {
+        "state": "proposed-not-adopted",
+        "fixtures": 0,
+        "failure": null,
+        "typeDiagnostics": null,
+        "checks": null
+      }
+    }
+  },
+  "sourceHashes": {
+    "reference-pipeline/sources.json": "8f72aa706e9dd7061d11276fdbe138a33b1854f051e949fecd8ff651f164c847",
+    "reference-pipeline/facts.json": "eb59677e1ac65064eff5d9f999f5f6ae5ae0cd26d3e8b21006fe3db6ba9254ce",
+    "reference-pipeline/acquire-pins.mjs": "b6019518cab3ab1c1caa6b088c8ac7481686c5f94dddc877342ff829d1099db9",
+    "docs/r1-reference-extension.md": "7b81f2dfb302d2b2d00ae032342177568af2533bfc4dd90014b2c8665885314b",
+    ".github/workflows/r1-reference-pins.yml": "a6348c9bc98b26cb1deb3240e3aab262789265596c9de9c2c1ff878347758c2d"
+  },
+  "sources": [
+    {
+      "id": "reference:alumina-melting:jres071A038",
+      "state": "proposed-not-adopted",
+      "source": {
+        "url": "https://nvlpubs.nist.gov/nistpubs/jres/71A/jresv71An4p317_A1b.pdf",
+        "doi": "10.6028/jres.071A.038",
+        "sha256": "50d1c008aa9666ca41e2a93aca5611f2a2a12c602d66da804f91b7690cf1f7a3",
+        "bytes": 22190416,
+        "retrievedAt": "2026-12-01T11:56:27.033Z",
+        "mediaType": "application/pdf"
+      },
+      "rights": {
+        "kind": "US-government-employee-work-and-NIST-technical-series-reprint-grant",
+        "policyURL": "https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications",
+        "policyLocator": "NIST Technical Series Publications; employee authors; worldwide reprint and derivative grant",
+        "articleAuthorCheck": {
+          "locator": "Article page 317 author affiliation; NIST Journal Volume 71A index",
+          "affiliation": "Institute for Materials Research, National Bureau of Standards, Washington, D.C. 20234",
+          "appliesToAuthors": [
+            "S. J. Schneider",
+            "C. L. McDaniel"
+          ],
+          "basis": "Both named authors carry this NBS affiliation on the primary article; no third-party authors are listed."
+        },
+        "scope": "Employee-authored technical-series work; not an SRD compilation. US copyright exemption and the stated worldwide reprint grant are distinct from CC0. Third-party works and foreign-rights caveats are not generalized away.",
+        "attribution": "Schneider, S. J.; McDaniel, C. L. (1967). Effect of Environment Upon the Melting Point of Al2O3. J. Res. NBS 71A(4), 317-333. DOI:10.6028/jres.071A.038. Republished courtesy of the National Institute of Standards and Technology."
+      },
+      "facts": {
+        "path": "reference-pipeline/facts.json",
+        "sha256": "eb59677e1ac65064eff5d9f999f5f6ae5ae0cd26d3e8b21006fe3db6ba9254ce",
+        "recordIds": [
+          "reference:alumina:vacuum-tungsten-melting-1967"
+        ]
+      }
+    },
+    {
+      "id": "reference:zno-c4:pharmaceutics14122842",
+      "state": "proposed-not-adopted",
+      "source": {
+        "url": "https://mdpi-res.com/d_attachment/pharmaceutics/pharmaceutics-14-02842/article_deploy/pharmaceutics-14-02842.pdf",
+        "doi": "10.3390/pharmaceutics14122842",
+        "sha256": "529f9f9b80f3e82193d8e24132c014369ba37e66ea0b50d8d32cdf4986fe623b",
+        "bytes": 2132742,
+        "retrievedAt": "2026-12-01T11:56:27.368Z",
+        "mediaType": "application/pdf"
+      },
+      "rights": {
+        "kind": "CC BY 4.0",
+        "policyURL": "https://creativecommons.org/licenses/by/4.0/",
+        "policyLocator": "Publisher article copyright/license panel after the tables; copyright 2022 by the authors, licensee MDPI",
+        "articleAuthorCheck": {
+          "locator": "Publisher article author list and copyright/license panel",
+          "basis": "Article-specific publisher notice explicitly identifies the authors' work as CC BY 4.0."
+        },
+        "scope": "Article-specific CC BY 4.0 notice; attribution required. A PDF hash is not automated rights verification.",
+        "attribution": "Motelica, L.; Vasile, B.-S.; Ficai, A.; Surdu, A.-V.; Ficai, D.; Oprea, O.-C.; Andronescu, E.; Jinga, D. C.; Holban, A. M. (2022). Pharmaceutics 14(12), 2842. DOI:10.3390/pharmaceutics14122842. CC BY 4.0."
+      },
+      "facts": {
+        "path": "reference-pipeline/facts.json",
+        "sha256": "eb59677e1ac65064eff5d9f999f5f6ae5ae0cd26d3e8b21006fe3db6ba9254ce",
+        "recordIds": [
+          "reference:zno:ZnO_C4-motelica-2022"
+        ]
+      }
+    }
+  ],
+  "limitations": [
+    "No PDF body is retained locally or published. Byte identity does not independently prove every scientific fact.",
+    "No native phase/specimen/producer, normalized modern temperature or ZnO mass/yield denominator is issued by these byte pins.",
+    "Historical IPTS-1948, approximate vacuum pressure, uncertainty meanings, ZnO denominator ambiguity and reported thermal wording remain unchanged."
+  ]
+}
