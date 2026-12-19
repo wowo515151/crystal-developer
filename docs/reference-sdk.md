@@ -102,4 +102,4 @@ or a ZT input. Existing acquisition instructions in historical verification
 sections are historical. Current security rules prohibit downloading source
 or executable code and prohibit unapproved foreign execution.
 
-The controlled reference test was delivered in commit 380868e63956d9b70edbc8e08a394ec1fdff9362. Its script SHA-256 is 21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1 and its synthetic manifest SHA-256 is 64dc0a10df82b2471a6eb12a56d08e7b1e8dca402094294ae7ed312d5dc1d1ec. The tested isolated validator SHA-256 is 9c950825f64d561d174a5cf8dedf5f1ba51297c2e7dfca720226649e95afd89a. Later schema changes require fresh generation and qualification.
+The controlled reference test was delivered in commit 380868e63956d9b70edbc8e08a394ec1fdff9362. Its script SHA-256 is b21f401ab988a3c2357b275b1736018fb10ea822b6edaa9d0cadbf7b8aaa68e1 and its synthetic manifest SHA-256 is 64dc0a10df82b2471a6eb12a56d08e7b1e8dca402094294ae7ed312d5dc1d1ec. The tested isolated validator SHA-256 is 9c950825f64d561d174a5cf8dedf5f1ba51297c2e7dfca720226649e95afd89a. Later schema changes require fresh generation and qualification.
