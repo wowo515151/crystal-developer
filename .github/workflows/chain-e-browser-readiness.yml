@@ -1,0 +1,45 @@
+name: Chain E browser readiness
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Exact reviewed main commit
+        required: true
+        type: string
+      probe_id:
+        description: Qualification UUID
+        required: true
+        type: string
+permissions: {}
+jobs:
+  metadata:
+    if: >-
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.run_attempt == 1 &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Inspect preinstalled stock browser and Node versions
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$PROBE_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          node_version=unavailable
+          if [[ -x "$node" ]]; then node_version="$("$node" --version)"; fi
+          browser_version=unavailable
+          browser_path=unavailable
+          if [[ -x /usr/bin/google-chrome-stable ]]; then
+            browser_path="$(readlink -f /usr/bin/google-chrome-stable)"
+            if [[ "$browser_path" == /opt/google/chrome/* ]]; then
+              browser_version="$(/usr/bin/google-chrome-stable --version)"
+            fi
+          fi
+          printf 'CHAIN_E_BROWSER_METADATA sha=%s probe=%s run=%s attempt=%s node=%s browser_path=%s browser_version=%s\n' "$EXPECTED_SHA" "$PROBE_ID" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$node_version" "$browser_path" "$browser_version"
