@@ -18,6 +18,7 @@ on:
           - E
           - D
           - HUB
+          - F
         default: E
 permissions: {}
 concurrency:
@@ -47,7 +48,7 @@ jobs:
           set -euo pipefail
           [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
           [[ "$PROBE_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
-          [[ "$COHORT" == E || "$COHORT" == D || "$COHORT" == HUB ]]
+          [[ "$COHORT" == E || "$COHORT" == D || "$COHORT" == HUB || "$COHORT" == F ]]
           export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
           export GIT_CONFIG_COUNT=1
           export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
@@ -62,16 +63,25 @@ jobs:
           git symbolic-ref HEAD refs/heads/qualification
           git update-ref refs/heads/qualification FETCH_HEAD
           git sparse-checkout init --no-cone
-          if [[ "$COHORT" == HUB ]]; then
-            git sparse-checkout set --no-cone '/solver-pipeline/hosted-research-hub/profile.json'
+          if [[ "$COHORT" == HUB || "$COHORT" == F ]]; then
+            if [[ "$COHORT" == HUB ]]; then
+              profile='solver-pipeline/hosted-research-hub/profile.json'
+              source_count=27
+              asset_count=32
+            else
+              profile='solver-pipeline/hosted-chain-f/profile.json'
+              source_count=32
+              asset_count=8
+            fi
+            git sparse-checkout set --no-cone "/$profile"
             git checkout --detach FETCH_HEAD
-            jq -e '.version == 1 and (.files | length == 27) and (.assets | length == 32)' \
-              solver-pipeline/hosted-research-hub/profile.json >/dev/null
-            paths=('/scripts/verify-hosted-chain-e.mjs' '/solver-pipeline/hosted-research-hub/profile.json')
+            jq -e --argjson sources "$source_count" --argjson assets "$asset_count" \
+              '.version == 1 and (.files | length == $sources) and (.assets | length == $assets)' "$profile" >/dev/null
+            paths=('/scripts/verify-hosted-chain-e.mjs' "/$profile")
             while IFS= read -r file; do
-              [[ "$file" =~ ^(apps/web|packages|dataviewer|scripts|tests)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]]
+              [[ "$file" =~ ^(apps/web|packages|dataviewer|scripts|tests|recipe-pipeline)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]]
               paths+=("/$file")
-            done < <(jq -r '.files[].path, .assets[].path' solver-pipeline/hosted-research-hub/profile.json)
+            done < <(jq -r '.files[].path, .assets[].path' "$profile")
             git sparse-checkout set --no-cone "${paths[@]}"
           else
           paths=(

@@ -1,4 +1,4 @@
-// Hosted-only qualification of the declared synthetic Chain E/D and hub paths.
+// Hosted-only qualification of the declared synthetic Chain E/D/F and hub paths.
 // The original E workflow filename is retained for its pinned history.
 // No package installation, solver acquisition, or external runtime is involved.
 import { createHash } from 'node:crypto';
@@ -10,7 +10,8 @@ const cohort = process.env.COHORT ?? 'E';
 const profiles = {
   E: { path: 'solver-pipeline/hosted-chain-e/profile.json', scope: 'first-party-chain-e-native-geometry', test: 'tests/chain-e-native.test.mjs', files: 13 },
   D: { path: 'solver-pipeline/hosted-chain-d/profile.json', scope: 'first-party-chain-d-native-gnm', test: 'tests/chain-d-native.test.mjs', files: 12 },
-  HUB: { path: 'solver-pipeline/hosted-research-hub/profile.json', scope: 'first-party-research-hub-native-staging', test: 'tests/research-hub.test.mjs', files: 27, assets: 32 }
+  HUB: { path: 'solver-pipeline/hosted-research-hub/profile.json', scope: 'first-party-research-hub-native-staging', test: 'tests/research-hub.test.mjs', files: 27, assets: 32 },
+  F: { path: 'solver-pipeline/hosted-chain-f/profile.json', scope: 'first-party-chain-f-native-conditional-cost', test: 'tests/chain-f-native.test.mjs', files: 32, assets: 8 }
 };
 if (!Object.hasOwn(profiles, cohort)) throw new Error('Unknown hosted cohort');
 const selected = profiles[cohort];
@@ -59,7 +60,8 @@ const report = {
   qualification: cohort === 'E'
     ? 'synthetic mathematical native geometry only; no physical or browser qualification'
     : cohort === 'D' ? 'synthetic unweighted GNM relative modes only; no physical dynamics or browser qualification'
-    : 'synthetic loopback hub staging and fixed-route module delivery only; no browser or provider qualification'
+    : cohort === 'HUB' ? 'synthetic loopback hub staging and fixed-route module delivery only; no browser or provider qualification'
+    : 'declared synthetic route, flow and conditional cost only; no physical or market qualification'
 };
 console.log('HOSTED_CHAIN_' + cohort + '_RESULT=' + JSON.stringify(report));
 if (result.error || result.status !== 0 || counts.tests !== 4 || counts.pass !== 4 ||
