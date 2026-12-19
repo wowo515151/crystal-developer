@@ -80,6 +80,7 @@ export interface R1NativeOptions {
   readonly emitLog: (entry: DTO.JsonValue) => DTO.RunEvent;
   readonly presentation?: 'visual' | 'headless';
   readonly readSharedMaterialStudy?: (projectId: string, revision: number, bindingSHA256: string) => Promise<DTO.JsonRecord>;
+  readonly readSharedStudyConditionalCost?: (request: DTO.SharedStudyCostReadRequest) => Promise<DTO.JsonRecord>;
 }
 export interface R1NativeRun {
   readonly artifacts: RunArtifacts;
@@ -236,6 +237,13 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
     const study = await options.readSharedMaterialStudy(request.projectId, request.expectedRevision, request.bindingSHA256);
     active(signal);
     return study;
+  });
+  add('studies.readConditionalCost', validators.validateSharedStudyCostReadArguments, async ([request], _context, signal) => {
+    if (!options.readSharedStudyConditionalCost) throw new BridgeFault('UNAVAILABLE', 'An active project conditional cost reader is required.');
+    active(signal);
+    const result = await options.readSharedStudyConditionalCost(request);
+    active(signal);
+    return result;
   });
   const hash = (value: unknown) => services.hashText(canonical(value));
   const persistViewData = async (data: DTO.CollectionRef, signal: AbortSignal) => {

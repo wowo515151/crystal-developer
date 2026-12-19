@@ -1,9 +1,12 @@
-import type { JsonRecord, Structure } from '../../../packages/contracts/generated/dtos.js';
+import type { JsonRecord, SharedStudyCostReadRequest, Structure } from '../../../packages/contracts/generated/dtos.js';
 import type { ProjectState } from '../../../packages/projects/src/store.ts';
 import type { WorkbenchProjectSession } from './project-session.ts';
 import { catalogueSnapshot, type NativeCatalogue } from '../../../packages/data/src/catalogue.ts';
 import { canonicalPackJson } from '../../../packages/data/src/pack.ts';
 import { bindSharedMaterialStudy, findReusableSharedMaterialStudy, resolveSharedMaterialStudyStructure, sealSharedMaterialStudy, verifySharedMaterialStudyRecord, type SharedMaterialStudySelection } from '../../../packages/data/src/shared-material-study.ts';
+import { summarizeMgoCostWorksheet } from '../../../packages/data/src/mgo-process-reference.ts';
+import { FinancialArithmetic } from '../../../packages/economics/src/decimal.ts';
+import { replayPortableSourceStudy } from './portable-source-study-replay.ts';
 
 type Readback = { readonly records: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] };
 function mismatch(message: string): never { throw Object.assign(new Error(message), { code: 'DEPENDENCY_UNAVAILABLE' }); }
@@ -90,6 +93,69 @@ export class SharedMaterialStudySession {
     const finalState = this.project.state.project;
     if (finalState.id !== projectId || finalState.revision !== expectedRevision) mismatch('The active project changed while its source structure was being resolved.');
     return structure;
+  }
+  /** Read a documentary link and an independently declared case from one saved revision.
+   * The route identity connects the records. It establishes no physical product join.
+   */
+  async readSharedStudyConditionalCost(request: SharedStudyCostReadRequest): Promise<JsonRecord> {
+    const { projectId, expectedRevision, studyBindingSHA256, linkBindingSHA256, comparisonBindingSHA256, caseId } = request;
+    const current = () => this.project.state.project.id === projectId && this.project.state.project.revision === expectedRevision;
+    if (!current()) throw Object.assign(new Error('The selected project revision is stale or different.'), { code: 'REVISION_CONFLICT' });
+    if (![studyBindingSHA256, linkBindingSHA256, comparisonBindingSHA256].every(value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value))
+      || caseId !== 'case-a' && caseId !== 'case-b') throw Object.assign(new Error('Exact study, link, comparison and case identities are required.'), { code: 'VALIDATION_FAILED' });
+    const catalogue = await this.#openCatalogue();
+    const text = await this.project.export();
+    const replay = await replayPortableSourceStudy(text, catalogue, this.hashText);
+    const invalid = () => { throw Object.assign(new Error('The selected documentary study, worksheet and conditional case do not resolve to one current route.'), { code: 'VALIDATION_FAILED' }); };
+    if (replay.originalProjectId !== projectId || replay.revision !== expectedRevision) throw Object.assign(new Error('The saved project revision changed.'), { code: 'REVISION_CONFLICT' });
+    const studies = replay.studies.filter(value => value.bindingSHA256 === studyBindingSHA256);
+    const links = replay.documentaryLinks.filter(value => value.bindingSHA256 === linkBindingSHA256
+      && jsonRecord(value.study) && value.study.bindingSHA256 === studyBindingSHA256);
+    const comparisons = replay.comparisons.filter(value => value.bindingSHA256 === comparisonBindingSHA256);
+    if (studies.length !== 1 || links.length !== 1 || comparisons.length !== 1) return invalid();
+    const link = links[0], comparison = comparisons[0];
+    if (!jsonRecord(link.route) || !jsonRecord(link.worksheet) || !Array.isArray(comparison.cases)) return invalid();
+    const routeRef = link.route, worksheetRef = link.worksheet;
+    const routes = replay.routes.filter(value => value.id === routeRef.id && value.bindingSHA256 === routeRef.bindingSHA256);
+    const worksheets: JsonRecord[] = [];
+    for (const value of replay.worksheets) if (value.id === worksheetRef.id && value.version === worksheetRef.version
+      && await this.hashText(canonicalPackJson(value)) === worksheetRef.bindingSHA256) worksheets.push(value);
+    const cases = comparison.cases.filter(value => jsonRecord(value) && value.id === caseId && jsonRecord(value.routeReference)
+      && value.routeReference.id === routeRef.id && value.routeReference.bindingSHA256 === routeRef.bindingSHA256);
+    const summaries = replay.summaries.filter(value => value.comparisonId === comparison.id);
+    if (routes.length !== 1 || worksheets.length !== 1 || cases.length !== 1 || summaries.length !== 1) return invalid();
+    const selected = cases[0];
+    if (!jsonRecord(selected) || !jsonRecord(selected.scenario) || !jsonRecord(selected.scenario.basis) || !jsonRecord(selected.scenario.basis.productForm)) return invalid();
+    const form = selected.scenario.basis.productForm;
+    // The existing worksheet is explicitly per accepted MgO powder. Other
+    // declared forms cannot be interpreted on that basis. Unknown stays unknown.
+    if (form.status === 'user-assumption' && form.value !== 'powder') return invalid();
+    const energy = selected.energyBenchmarkUse;
+    let priceReference: JsonRecord | null = null;
+    if (energy !== undefined) {
+      if (!jsonRecord(energy) || !jsonRecord(energy.currencyMapping) || !jsonRecord(energy.assumedEnergyKwh)
+        || !jsonRecord(energy.sourceReference)) return invalid();
+      const mapping = energy.currencyMapping;
+      if (mapping.status === 'user-assumption' && (comparison.currency !== 'USD' || mapping.targetCurrency !== 'USD'
+        || mapping.sourceCentsPerCurrencyUnit !== '100')) return invalid();
+      if (Object.values(energy.assumedEnergyKwh).some(value => !jsonRecord(value)
+        || value.status === 'user-assumption' && value.unit !== 'kWh')) return invalid();
+      const reference = energy.sourceReference;
+      const prices = replay.prices.filter(value => value.id === reference.id && value.bindingSHA256 === reference.bindingSHA256
+        && value.projectId === projectId && value.unit === 'cents per kilowatthour');
+      if (prices.length !== 1) return invalid();
+      priceReference = prices[0];
+    }
+    // Supplier-pack pricing is outside this electricity-benchmark readback.
+    if (selected.materialPackBenchmarkUse !== undefined) return invalid();
+    if (!current()) throw Object.assign(new Error('The project changed during conditional cost readback.'), { code: 'REVISION_CONFLICT' });
+    return JSON.parse(canonicalPackJson({
+      kind: 'shared-study-conditional-cost-readback', projectId, revision: expectedRevision, caseId,
+      physicalJoin: 'not-admitted', relationship: 'same documentary route; independently declared cost case',
+      study: studies[0], documentaryLink: link, route: routes[0], worksheet: worksheets[0],
+      worksheetSummary: summarizeMgoCostWorksheet(worksheets[0], new FinancialArithmetic()) as unknown as JsonRecord,
+      comparison, priceReference, comparisonSummary: summaries[0].summary,
+    })) as JsonRecord;
   }
   async saveSharedMaterialStudy(selection: SharedMaterialStudySelection, expectedProjectRevision: number): Promise<{ record: JsonRecord; state: ProjectState; created: boolean }> {
     const savedRecord = await this.#bindSharedStudy(selection);

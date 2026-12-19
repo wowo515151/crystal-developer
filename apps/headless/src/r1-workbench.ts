@@ -80,8 +80,9 @@ export class R1Workbench {
     const expected = this.#authorized.get(metadata.summary.id);
     return Boolean(expected && canonicalJson(expected.summary) === canonicalJson(metadata.summary) && canonicalJson(expected.source) === canonicalJson(metadata.source));
   }
-  native(options: Omit<R1NativeOptions, 'services' | 'readSharedMaterialStudy'>): R1NativeRun {
+  native(options: Omit<R1NativeOptions, 'services' | 'readSharedMaterialStudy' | 'readSharedStudyConditionalCost'>): R1NativeRun {
     return createR1NativeRun({ ...options, services: this.environment.services,
+      readSharedStudyConditionalCost: request => this.#sharedStudySession().readSharedStudyConditionalCost(request),
       readSharedMaterialStudy: (id, revision, hash) => this.#sharedStudySession().readSharedMaterialStudy(id, revision, hash) });
   }
   document(source: SourceSnapshot, input: InputSnapshot = this.input): ProjectDocument { return { ...this.project.document, source, input }; }
@@ -128,6 +129,9 @@ export class R1Workbench {
   async refreshSharedMaterialStudyReadback(): Promise<void> { await this.#sharedStudySession().refreshSharedMaterialStudyReadback(); }
   readSharedMaterialStudy(projectId: string, expectedRevision: number, bindingSHA256: string): Promise<JsonRecord> {
     return this.#sharedStudySession().readSharedMaterialStudy(projectId, expectedRevision, bindingSHA256);
+  }
+  readSharedStudyConditionalCost(request: import('../../../packages/contracts/generated/dtos.js').SharedStudyCostReadRequest): Promise<JsonRecord> {
+    return this.#sharedStudySession().readSharedStudyConditionalCost(request);
   }
   async readSharedMaterialStudyStructure(projectId: string, expectedRevision: number, bindingSHA256: string): Promise<Structure> {
     return this.#sharedStudySession().readSharedMaterialStudyStructure(projectId, expectedRevision, bindingSHA256);

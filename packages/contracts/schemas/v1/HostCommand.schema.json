@@ -27,6 +27,7 @@
         "listArtifacts",
         "readArtifact",
         "readSharedMaterialStudy",
+        "readSharedStudyConditionalCost",
         "exportProject",
         "importProject",
         "createCampaign",

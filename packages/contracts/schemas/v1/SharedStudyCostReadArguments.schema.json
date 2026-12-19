@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:SharedStudyCostReadArguments",
+  "title": "SharedStudyCostReadArguments",
+  "type": "array",
+  "items": [{ "$ref": "urn:crystal:v1:SharedStudyCostReadRequest" }],
+  "minItems": 1,
+  "maxItems": 1,
+  "additionalItems": false,
+  "description": "Positional SDK arguments for read-only documentary conditional cost inspection."
+}

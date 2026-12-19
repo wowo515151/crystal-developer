@@ -36,6 +36,7 @@ export interface AutomationHooks {
   artifacts(runId: string): readonly DTO.ArtifactSummary[];
   exportProject(): Promise<DTO.ArtifactSummary>;
   readSharedMaterialStudy?(request: DTO.SharedStudyReadRequest): Promise<DTO.JsonRecord>;
+  readSharedStudyConditionalCost?(request: DTO.SharedStudyCostReadRequest): Promise<DTO.JsonRecord>;
   importProject(data: DTO.JsonRecord): Promise<DTO.JsonRecord>;
   exportResearchPackage?(): Promise<DTO.ArtifactSummary>;
   stageImport?(request: DTO.StageImportRequest): Promise<DTO.StageImportResult>;
@@ -227,6 +228,11 @@ export class WorkbenchAutomation {
         const request = checked(validators.validateSharedStudyReadRequest, raw);
         if (!this.#hooks.readSharedMaterialStudy) throw new AutomationFault('UNAVAILABLE', 'Native study reader is unavailable.');
         return this.#hooks.readSharedMaterialStudy(request);
+      }
+      case 'readSharedStudyConditionalCost': {
+        const request = checked(validators.validateSharedStudyCostReadRequest, raw);
+        if (!this.#hooks.readSharedStudyConditionalCost) throw new AutomationFault('UNAVAILABLE', 'Native conditional cost reader is unavailable.');
+        return this.#hooks.readSharedStudyConditionalCost(request);
       }
       case 'importProject': return this.#hooks.importProject(checked(validators.validateImportProjectRequest, raw).data);
       case 'exportResearchPackage': {

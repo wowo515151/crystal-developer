@@ -20,6 +20,7 @@
         "catalog.describe",
         "inputs.costScenario",
         "studies.read",
+        "studies.readConditionalCost",
         "materials.search",
         "materials.get",
         "properties.select",

@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:SharedStudyCostReadRequest",
+  "title": "SharedStudyCostReadRequest",
+  "type": "object",
+  "properties": {
+    "projectId": { "$ref": "urn:crystal:v1:Identifier" },
+    "expectedRevision": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "studyBindingSHA256": { "$ref": "urn:crystal:v1:Hash" },
+    "linkBindingSHA256": { "$ref": "urn:crystal:v1:Hash" },
+    "comparisonBindingSHA256": { "$ref": "urn:crystal:v1:Hash" },
+    "caseId": { "type": "string", "enum": ["case-a", "case-b"] }
+  },
+  "required": ["projectId", "expectedRevision", "studyBindingSHA256", "linkBindingSHA256", "comparisonBindingSHA256", "caseId"],
+  "additionalProperties": false,
+  "description": "Read one exact documentary study link and independently declared conditional route-cost case from the active project."
+}

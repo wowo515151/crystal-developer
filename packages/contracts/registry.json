@@ -4,6 +4,38 @@
   "status": "development",
   "methods": [
     {
+      "name": "studies.readConditionalCost",
+      "surface": "sdk",
+      "parameterStyle": "tuple",
+      "requestSchema": "urn:crystal:v1:SharedStudyCostReadArguments",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "studies.readConditionalCost",
+      "documentation": "Read an exact documentary study link and independently declared conditional cost case.",
+      "contractStatus": "defined",
+      "availability": "unavailable",
+      "phase": "R1",
+      "resourceClass": "data",
+      "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "REVISION_CONFLICT", "DEPENDENCY_UNAVAILABLE"],
+      "units": {}
+    },
+    {
+      "name": "readSharedStudyConditionalCost",
+      "surface": "host",
+      "parameterStyle": "object",
+      "requestSchema": "urn:crystal:v1:SharedStudyCostReadRequest",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "host.readSharedStudyConditionalCost",
+      "documentation": "Read an exact documentary study link and independently declared conditional cost case.",
+      "contractStatus": "defined",
+      "availability": "unavailable",
+      "phase": "R1",
+      "resourceClass": "data",
+      "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "REVISION_CONFLICT", "DEPENDENCY_UNAVAILABLE"],
+      "units": {}
+    },
+    {
       "name": "studies.read",
       "surface": "sdk",
       "parameterStyle": "tuple",

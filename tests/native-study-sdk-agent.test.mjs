@@ -185,7 +185,183 @@ test('native SDK bridge and agent dispatch revalidate the same saved source stud
   const asyncSdk = registry.methods.filter(m => m.surface === 'sdk' && m.execution === 'async').map(m => m.name).sort();
   assert.deepEqual([...envelope.properties.method.enum].sort(), asyncSdk);
   assert.ok(!envelope.properties.method.enum.includes('random'));
+  const hostEnvelope = JSON.parse(readFileSync(path.join(root, 'packages/contracts/schemas/v1/HostCommand.schema.json')));
+  assert.deepEqual([...hostEnvelope.properties.method.enum].sort(), registry.methods.filter(m => m.surface === 'host').map(m => m.name).sort());
   console.log('NATIVE_STUDY_CUSTODY ' + JSON.stringify({ validatorSHA256: sha(files['packages/contracts/generated/validators.mjs']),
     manifestSHA256: sha(files['packages/contracts/generated/manifest.json']), loaded: Object.fromEntries([...loaded].sort()),
     sdkDeclarationSyntaxOnly: true, browserOrCompilerQualified: false }));
+});
+
+test('native SDK and agent inspect a pinned documentary MgO case without claiming a physical cost', async () => {
+  const [
+    { createR1NativeRun }, { r1Contracts }, { BridgeSession, BridgeFault, capabilityToken, guestSdkFactorySource },
+    { WorkbenchAutomation }, { createAutomation }, { WorkbenchProjectSession }, { SharedMaterialStudySession },
+    { createOwnedProjectStore, ownedProjectSchemaPins, ownedCatalogueContracts }, { MemoryProjectBackend },
+    { ArtifactStore, MemoryArtifactBackend }, { defaultRunBudget }, { createCeramicRegistry, ceramicPack },
+    { RationalArithmetic }, { FinancialArithmetic }, { EconomicsEngine }, mgo, { buildStudyProcessReferenceLink },
+    { replayPortableSourceStudy },
+  ] = await Promise.all([
+    local('apps/headless/src/r1-native.ts'), local('apps/headless/src/r1-contracts.ts'), local('packages/runner/src/bridge.ts'),
+    local('apps/headless/src/workbench-automation.ts'), local('apps/headless/src/automation.ts'),
+    local('apps/headless/src/project-session.ts'), local('apps/headless/src/shared-material-study-session.ts'),
+    local('packages/projects/src/owned-project-contracts.ts'), local('packages/projects/src/store.ts'),
+    local('packages/artifacts/src/store.ts'), local('packages/runner/src/run-controller.ts'),
+    local('tests/fixtures/real-study-catalogue.mjs'), local('packages/core/src/rational.ts'),
+    local('packages/economics/src/decimal.ts'), local('packages/economics/src/evaluate.ts'),
+    local('packages/data/src/mgo-process-reference.ts'), local('packages/data/src/study-process-reference-link.ts'),
+    local('apps/headless/src/portable-source-study-replay.ts'),
+  ]);
+  const catalogues = await createCeramicRegistry();
+  const catalogue = await catalogues.open('jarvis-curated@1', { budget: { maxRecords: 5000, maxShards: 64, maxBytes: 16777216, maxMilliseconds: 30000 } });
+  const source = { documentId: 'doc:mgo-cost', revision: 1, source: '', hash: await hash('') };
+  const input = { revision: 1, schemaId: 'urn:crystal:v1:JsonRecord', schemaVersion: '1',
+    schemaHash: ownedProjectSchemaPins.JsonRecord, inputs: {}, hash: await hash('{}') };
+  const document = { source, input, packs: [ceramicPack], priceOverrides: {}, authoredRecords: [], preferences: {} };
+  const backend = new MemoryProjectBackend(), store = createOwnedProjectStore(backend, { hash, timestamp: () => '2026-12-19T00:00:00.000Z' });
+  const projectId = 'project:mgo-cost';
+  let project = await WorkbenchProjectSession.open(store, projectId, 'Conditional MgO evidence', document);
+  let study = new SharedMaterialStudySession(project, async () => catalogue, hash, () => {});
+  const prefix = 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-116';
+  const saved = await study.saveSharedMaterialStudy({ phaseId: prefix + ':phase', structureId: prefix + ':structure',
+    requestedConditions: { temperature: { value: 300, unit: 'K' } } }, project.state.project.revision);
+  const routes = await Promise.all([mgo.mgoRouteReferenceId, mgo.mgoDolomiteRouteReferenceId].map(id => mgo.sealMgoLiteratureRouteReference(hash, id)));
+  const prices = await Promise.all([mgo.mgoEiaIndustrialPriceReferenceId, mgo.mgoEiaMassachusettsPriceReferenceId]
+    .map(id => mgo.sealMgoEiaIndustrialPriceReference(projectId, ownedCatalogueContracts, hash, id)));
+  const money = new FinancialArithmetic();
+  const worksheet = mgo.buildMgoCostWorksheet({ currency: null, priceDate: null, location: null,
+    batchCostAssumptions: Object.fromEntries(mgo.mgoCostCategories.map(category => [category, null])) }, 1, '', money);
+  const link = await buildStudyProcessReferenceLink(projectId, saved.record, routes[0], worksheet, hash);
+  await project.appendAuthoredRecords(project.state.project.revision, [...routes, ...prices, worksheet, link]);
+  const assume = value => ({ status: 'user-assumption', value, rationale: 'Hypothetical accounting fixture only.' });
+  const unknown = () => ({ status: 'unknown', rationale: 'No measurement or qualified evidence supplied.' });
+  const cases = mgo.createBlankMgoCostScenarioCases().map((scenario, i) => {
+    for (const key of Object.keys(scenario.basis)) if (key !== 'annualOutput') scenario.basis[key] = assume({
+      batchInputQuantity: '180', batchInputUnit: 'g', productForm: 'powder',
+    }[key] ?? 'Declared hypothetical ' + key);
+    scenario.basis.annualOutput = { status: 'one-off', rationale: 'Hypothetical one-off batch.' };
+    scenario.assumedAcceptedOutputKg = assume(i ? '20' : '10');
+    let n = 0;
+    for (const category of mgo.mgoCostCategories) if (category !== 'energy') {
+      const amount = String((++n + i) * 10);
+      for (const variant of ['low', 'base', 'high']) scenario.costs[category][variant] = assume(amount);
+    }
+    return { id: scenario.id, scenario, routeReference: { id: routes[i].id, bindingSHA256: routes[i].bindingSHA256 },
+      equipmentCapitalAllocationBasis: assume('Hypothetical per batch'),
+      energyBenchmarkUse: { sourceReference: { id: prices[i].id, bindingSHA256: prices[i].bindingSHA256 },
+        currencyMapping: { status: 'user-assumption', targetCurrency: 'USD', sourceCentsPerCurrencyUnit: '100', rationale: 'Explicit cents mapping.' },
+        periodApplicability: assume('Hypothetical period'), locationApplicability: assume('Hypothetical location'),
+        assumedEnergyKwh: Object.fromEntries(['low', 'base', 'high'].map(variant => [variant,
+          { status: 'user-assumption', quantity: '1000', unit: 'kWh', rationale: 'Hypothetical energy only.' }])) } };
+  });
+  const comparisonInput = { projectId, currency: 'USD', priceDate: '2025-12-31', location: 'Hypothetical location',
+    rationale: 'Conditional accounting fixture, not a manufacturing estimate.', cases };
+  const comparisons = [];
+  for (const mutate of [
+    () => {},
+    value => { value.cases[0].scenario.basis.productForm = assume('pellet'); },
+    value => { value.cases[0].energyBenchmarkUse.assumedEnergyKwh.base.unit = 'MWh'; },
+    value => { value.cases[0].energyBenchmarkUse.currencyMapping.sourceCentsPerCurrencyUnit = '1'; },
+    value => { value.cases[0].scenario.basis.yieldBasis = unknown(); value.cases[0].scenario.basis.qualityBasis = unknown(); },
+  ]) {
+    const candidate = structuredClone(comparisonInput); mutate(candidate);
+    const plan = await mgo.planVerifiedMgoRouteCostScenarioComparisonAppend(project.document.authoredRecords, projectId, candidate, money, hash, ownedCatalogueContracts);
+    const comparison = await mgo.sealMgoRouteCostScenarioComparison(candidate, plan.record.version, money, hash);
+    await project.appendAuthoredRecords(project.state.project.revision, [comparison]); comparisons.push(comparison);
+  }
+  project = await WorkbenchProjectSession.open(store, projectId, 'Conditional MgO evidence', document);
+  study = new SharedMaterialStudySession(project, async () => catalogue, hash, () => {});
+  const services = { catalogues, contracts: ownedCatalogueContracts, Decimal: undefined, createRational: () => new RationalArithmetic(),
+    createMoney: () => new FinancialArithmetic(), createEconomics: () => new EconomicsEngine(ownedCatalogueContracts),
+    now: () => performance.now(), yieldControl: () => new Promise(resolve => setTimeout(resolve, 0)), hashText: hash };
+  const artifacts = new ArtifactStore({ projectId, backend: new MemoryArtifactBackend(), validators: r1Contracts.validators, authorizeSelection: () => false });
+  const runId = 'run:mgo-cost', token = capabilityToken();
+  const native = createR1NativeRun({ runId, source, input, budget: defaultRunBudget, store: artifacts, signal: new AbortController().signal,
+    services, emitLog: () => { throw Error('Unexpected run activity'); },
+    readSharedStudyConditionalCost: request => study.readSharedStudyConditionalCost(request) });
+  const broker = native.createBroker(token);
+  const bridge = new BridgeSession(runId, { contracts: r1Contracts, capabilityToken: token,
+    send(request, complete, signal) {
+      if (signal.aborted) throw Error('Cancelled transport');
+      void broker.dispatch(JSON.parse(JSON.stringify(request))).then(response => complete(JSON.parse(JSON.stringify(response))));
+    } });
+  const realm = createContext(Object.create(null));
+  const factory = runInContext(guestSdkFactorySource, realm, { timeout: 1000 });
+  const guestJson = runInContext('(text => JSON.parse(text))', realm, { timeout: 1000 });
+  const sdk = factory(() => 0, '{}', JSON.stringify(bridge.methodNames), async (index, payload, invalid) => {
+    const name = bridge.methodNames[index];
+    const attempt = invalid ? bridge.rejectAttempt(name, new BridgeFault(JSON.parse(payload).code, 'Invalid guest data'))
+      : bridge.start(name, JSON.parse(payload));
+    return JSON.stringify(await attempt.promise);
+  });
+  const automation = new WorkbenchAutomation({ enabled: true, identity: { releaseId: 'test:native', sourceCommit: 'test',
+    sdkVersion: 'test', runtimeVersion: 'test', compilerVersion: 'not-run', bindings: [], registry: r1Contracts.registry }, hash,
+    readSharedStudyConditionalCost: request => study.readSharedStudyConditionalCost(request),
+    compile: () => { throw Error('Unexpected compilation'); }, start: () => { throw Error('Unexpected run'); } }, input);
+  const agent = createAutomation({ automation: (method, request) => automation.dispatch(method, request) });
+  const before = await project.export(), revision = project.state.project.revision;
+  const request = { projectId, expectedRevision: revision, studyBindingSHA256: saved.record.bindingSHA256,
+    linkBindingSHA256: link.bindingSHA256, comparisonBindingSHA256: comparisons[0].bindingSHA256, caseId: 'case-a' };
+  const readSdk = async value => JSON.parse(JSON.stringify(await sdk.studies.readConditionalCost(guestJson(JSON.stringify(value)))));
+  const result = await readSdk(request);
+  assert.deepEqual(await agent.readSharedStudyConditionalCost(request), result);
+  assert.equal(result.study.bindingSHA256, saved.record.bindingSHA256);
+  assert.equal(result.study.material.measuredSpecimen.status, 'unknown');
+  assert.equal(result.documentaryLink.bindingSHA256, link.bindingSHA256);
+  assert.equal(result.route.bindingSHA256, routes[0].bindingSHA256);
+  assert.equal(result.worksheet.id, worksheet.id);
+  assert.equal(result.worksheetSummary.fullCost, false);
+  assert.equal(result.physicalJoin, 'not-admitted');
+  assert.equal(result.comparison.result.costPerAcceptedKg, null);
+  assert.equal(result.comparisonSummary.financiallyRankable, false);
+  assert.equal(result.priceReference.id, prices[0].id);
+  assert.equal(result.priceReference.unit, 'cents per kilowatthour');
+  const projection = result.comparisonSummary.conditionalEnergyCostProjections.find(value => value.variant === 'base');
+  assert.equal(projection.status, 'per-user-assumed-output-kg');
+  // Independent arithmetic from the declared non-energy amounts and pinned
+  // cents/kWh values. Tolerance is below one cent for floating-point comparison.
+  const expected = [210 + 8.51 * 1000 / 100, 270 + 19.04 * 1000 / 100];
+  for (let i = 0; i < 2; i++) {
+    assert.ok(Math.abs(Number(projection.cases[i].conditionalBatchAmount) - expected[i]) < 1e-9);
+    assert.ok(Math.abs(Number(projection.cases[i].comparisonAmount) - expected[i] / [10, 20][i]) < 1e-9);
+  }
+  assert.ok(Math.abs(Number(projection.differenceBMinusA) - (expected[1] / 20 - expected[0] / 10)) < 1e-9);
+  for (const [bad, code] of [
+    [{ ...request, projectId: 'project:other' }, 'REVISION_CONFLICT'],
+    [{ ...request, expectedRevision: revision - 1 }, 'REVISION_CONFLICT'],
+    [{ ...request, studyBindingSHA256: '0'.repeat(64) }, 'VALIDATION_FAILED'],
+    [{ ...request, linkBindingSHA256: '0'.repeat(64) }, 'VALIDATION_FAILED'],
+    [{ ...request, caseId: 'case-b' }, 'VALIDATION_FAILED'],
+    ...comparisons.slice(1, 4).map(value => [{ ...request, comparisonBindingSHA256: value.bindingSHA256 }, 'VALIDATION_FAILED']),
+  ]) {
+    await assert.rejects(readSdk(bad), error => error.code === code);
+    await assert.rejects(agent.readSharedStudyConditionalCost(bad), { code });
+  }
+  const unknownRequest = { ...request, comparisonBindingSHA256: comparisons[4].bindingSHA256 };
+  const unknownResult = await readSdk(unknownRequest);
+  assert.deepEqual(await agent.readSharedStudyConditionalCost(unknownRequest), unknownResult);
+  assert.equal(unknownResult.comparison.cases[0].scenario.basis.yieldBasis.status, 'unknown');
+  assert.equal(unknownResult.comparisonSummary.conditionalEnergyCostProjections.find(value => value.variant === 'base').status, 'abstained');
+  const replay = await replayPortableSourceStudy(before, catalogue, hash);
+  assert.equal(replay.documentaryLinks[0].bindingSHA256, link.bindingSHA256);
+  assert.equal(await project.export(), before); assert.equal(await backend.get(projectId), before);
+  const tampered = structuredClone(link); tampered.physicalJoin = 'admitted'; delete tampered.bindingSHA256;
+  tampered.bindingSHA256 = await hash(JSON.stringify(tampered));
+  await project.appendAuthoredRecords(revision, [tampered]);
+  const corrupted = await project.export();
+  const corruptRequest = { ...request, expectedRevision: project.state.project.revision };
+  await assert.rejects(readSdk(corruptRequest));
+  await assert.rejects(agent.readSharedStudyConditionalCost(corruptRequest));
+  await assert.rejects(replayPortableSourceStudy(corrupted, catalogue, hash));
+  assert.equal(await project.export(), corrupted); assert.equal(await backend.get(projectId), corrupted);
+  bridge.close(); await native.finish('succeeded');
+  if (process.env.CRYSTAL_NATIVE_MGO_EVIDENCE === '1') {
+    const resultText = JSON.stringify(result);
+    console.log('NATIVE_MGO_ARTIFACT ' + JSON.stringify({
+      portableSHA256: sha(before), portableBase64: Buffer.from(before).toString('base64'),
+      resultSHA256: sha(resultText), resultBase64: Buffer.from(resultText).toString('base64'),
+      validatorSHA256: sha(files['packages/contracts/generated/validators.mjs']),
+      manifestSHA256: sha(files['packages/contracts/generated/manifest.json']),
+      loaded: Object.fromEntries([...loaded].sort()),
+    }));
+  }
 });
