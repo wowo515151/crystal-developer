@@ -15,8 +15,8 @@ import { createStaticModuleHandler, sendLocalText } from './local-static-host.mj
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const read = file => readFile(new URL('../' + file, import.meta.url));
 const indexHtml = 'apps/web/chain-f/index.html';
-const files = [indexHtml, 'apps/web/chain-f/entry.mjs', 'apps/web/chain-e/style.css',
-  'packages/chains/src/chain-f-controller.ts'];
+export const chainFStaticFiles = Object.freeze([indexHtml, 'apps/web/chain-f/entry.mjs', 'apps/web/chain-e/style.css',
+  'packages/chains/src/chain-f-controller.ts']);
 const studyIds = ['synthetic:reference:pellet-a', 'synthetic:reference:pellet-b'];
 const syntheticPin = Object.freeze({
   version: 'v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b',
@@ -74,24 +74,25 @@ async function body(request) {
   inspectJson(value, { maxBytes: limit, maxDepth: 64, maxNodes: 200000, maxArrayLength: 10000, maxProperties: 1024 });
   return value;
 }
-export async function createChainFServer() {
+export async function createChainFRouteHandler(getPort) {
   const service = new ChainFService(await localCatalogue());
   const sources = await Promise.all(studyIds.map(id => service.describe(id)));
-  const staticHandler = createStaticModuleHandler(files, indexHtml);
   const scheduler = new NativeScheduler({ concurrency: 2, maxQueued: 4 });
-  const server = createServer(async (request, response) => {
+  const handle = async (request, response) => {
+    if (!['/chain-f/cases', '/chain-f/run', '/chain-f/inspect'].includes(request.url)) return false;
     const controller = new AbortController();
     response.on('close', () => { if (!response.writableEnded) controller.abort(); });
-    const json = (value, status = 200) => sendLocalText(response, JSON.stringify(value), 'application/json; charset=utf-8', status);
+    const json = (value, status = 200) => {
+      sendLocalText(response, JSON.stringify(value), 'application/json; charset=utf-8', status); return true;
+    };
     try {
-      const port = server.address()?.port;
+      const port = getPort();
       const host = '127.0.0.1:' + port;
       check(request.headers.host === host, 'Local host required.');
       if (request.method === 'GET' && request.url === '/chain-f/cases')
         return json(sources.map(source => ({ source, unknowns: chainFUnknowns })));
-      if (request.method === 'GET') return await staticHandler(request, response);
       if (request.method !== 'POST' || !['/chain-f/run', '/chain-f/inspect'].includes(request.url)) {
-        response.writeHead(404); response.end(); return;
+        response.writeHead(404); response.end(); return true;
       }
       check(request.headers.origin === 'http://' + host, 'Same-origin request required.');
       const value = await body(request);
@@ -114,11 +115,25 @@ export async function createChainFServer() {
       return json({ trust: reopened.trust, evidence: reopened.evidence, project: value.project });
     } catch (error) {
       if (!response.destroyed && !response.headersSent)
-        json({ error: { code: typeof error?.code === 'string' ? error.code : 'VALIDATION_FAILED',
+        return json({ error: { code: typeof error?.code === 'string' ? error.code : 'VALIDATION_FAILED',
           message: 'Request rejected or unavailable.' } }, error?.code === 'RESOURCE_LIMIT' ? 503 : 400);
+      return true;
     }
+  };
+  return { handle, close: () => scheduler.close() };
+}
+export async function createChainFServer() {
+  let server;
+  const routes = await createChainFRouteHandler(() => server?.address()?.port);
+  const staticHandler = createStaticModuleHandler(chainFStaticFiles, indexHtml);
+  server = createServer(async (request, response) => {
+    if (await routes.handle(request, response)) return;
+    if (request.headers.host !== '127.0.0.1:' + server.address()?.port) {
+      sendLocalText(response, 'Local host required.', 'text/plain; charset=utf-8', 400); return;
+    }
+    await staticHandler(request, response);
   });
-  server.on('close', () => scheduler.close());
+  server.on('close', routes.close);
   return server;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

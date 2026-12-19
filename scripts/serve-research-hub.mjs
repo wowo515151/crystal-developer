@@ -5,6 +5,7 @@ import path from 'node:path';
 import { chainAStaticFiles, prepareChainACapture } from './serve-chain-a.mjs';
 import { chainEStaticFiles } from './serve-chain-e.mjs';
 import { chainDStaticFiles } from './serve-chain-d.mjs';
+import { chainFStaticFiles, createChainFRouteHandler } from './serve-chain-f.mjs';
 import { campaignStaticFiles } from './serve-chain-campaign.mjs';
 import { createPickerRouteHandler, pickerStaticFiles, readRetained } from './serve-pubchem-picker.mjs';
 import { createStaticModuleHandler, sendLocalText } from './local-static-host.mjs';
@@ -15,10 +16,26 @@ export async function createResearchHubServer(captureText, { retained } = {}) {
   const capture = captureText === undefined ? null : await prepareChainACapture(captureText);
   let staged = null, stageGeneration = 0;
   const pickerRoute = createPickerRouteHandler({ retained });
-  const files = [...chainAStaticFiles, ...chainDStaticFiles, ...chainEStaticFiles, ...campaignStaticFiles, ...pickerStaticFiles, hubPage, 'apps/web/research-hub/style.css'];
+  const files = [...chainAStaticFiles, ...chainDStaticFiles, ...chainEStaticFiles, ...chainFStaticFiles, ...campaignStaticFiles, ...pickerStaticFiles, hubPage, 'apps/web/research-hub/style.css'];
   const serveStatic = createStaticModuleHandler(files, hubPage);
-  return createServer(async (request, response) => {
+  let server, chainF;
+  server = createServer(async (request, response) => {
     const reply = (value, status = 200) => sendLocalText(response, JSON.stringify(value), 'application/json; charset=utf-8', status);
+    if (['/chain-f/cases','/chain-f/run','/chain-f/inspect'].includes(request.url)) {
+      const host = '127.0.0.1:' + server.address()?.port;
+      if (request.headers.host !== host || (request.method === 'POST' && request.headers.origin !== 'http://' + host)) {
+        reply({ error: { code: 'VALIDATION_FAILED', message: 'Local same-origin request required.' } }, 400); return;
+      }
+      try {
+        chainF ??= createChainFRouteHandler(() => server?.address()?.port);
+        const routes = await chainF;
+        if (!response.destroyed) await routes.handle(request, response);
+      } catch {
+        if (!response.destroyed && !response.headersSent)
+          reply({ error: { code: 'UNAVAILABLE', message: 'Chain F source unavailable.' } }, 503);
+      }
+      return;
+    }
     if (request.method === 'GET' && request.url === '/picker-capabilities') { reply({ stageChainA: true }); return; }
     if (request.method === 'POST' && request.url === '/stage-chain-a') {
       const host = request.headers.host ?? '';
@@ -61,6 +78,8 @@ export async function createResearchHubServer(captureText, { retained } = {}) {
     }
     await serveStatic(request, response);
   });
+  server.on('close', () => { chainF?.then(routes => routes.close()).catch(() => {}); });
+  return server;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const port = Number(process.argv[2] ?? 0), capturePath = process.argv[3];

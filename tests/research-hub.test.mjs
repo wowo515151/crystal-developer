@@ -26,11 +26,23 @@ test('hub without a capture exposes focused views and denies acquisition or priv
     const html = await page.text();
     assert.match(html, /Local research hub/);
     assert.match(html, /href="\/pubchem-picker"/);
+    assert.match(html, /href="\/apps\/web\/chain-f\/index.html"/);
     const picker = await fetch(base + '/pubchem-picker', { redirect: 'manual' });
     assert.equal(picker.status, 302);
     assert.equal(picker.headers.get('location'), '/apps/web/pubchem-picker/index.html');
     assert.deepEqual(await (await fetch(base + '/picker-capabilities')).json(), { stageChainA: true });
     assert.equal((await fetch(base + '/apps/web/pubchem-picker/index.html')).status, 200);
+    assert.equal((await fetch(base + '/apps/web/chain-f/index.html')).status, 200);
+    const cases = await fetch(base + '/chain-f/cases');
+    assert.equal(cases.status, 200);
+    const choices = await cases.json();
+    assert.deepEqual(choices.map(choice => choice.source.studyId),
+      ['synthetic:reference:pellet-a','synthetic:reference:pellet-b']);
+    assert.ok(choices.every(choice => Array.isArray(choice.unknowns)));
+    const deniedRun = await fetch(base + '/chain-f/run', { method: 'POST',
+      headers: { origin: 'https://example.test', 'content-type': 'application/json' },
+      body: JSON.stringify({ studyId: choices[0].source.studyId, unknowns: [] }) });
+    assert.equal(deniedRun.status, 400);
     assert.equal((await fetch(base + '/chain-a')).status, 503);
     for (const route of ['/retained-cohort.json','/apps/web/chain-a/index.html','/README.md','/proxy','/packages/../../.git/config','/?path=README.md'])
       assert.equal((await fetch(base + route)).status, 404, route);
@@ -86,7 +98,7 @@ test('explicit offline cohort and focused browser module graphs use the fixed ho
       headers: { origin: 'https://example.test', 'content-type': 'application/json' }, body: capture });
     assert.equal(denied.status, 403);
     assert.deepEqual(await (await fetch(base + '/retained-cohort.json')).json(), JSON.parse(capture));
-    const queue = ['chain-a','chain-e','chain-campaign','pubchem-picker'].map(view => base + '/apps/web/' + view + '/entry.mjs');
+    const queue = ['chain-a','chain-e','chain-f','chain-campaign','pubchem-picker'].map(view => base + '/apps/web/' + view + '/entry.mjs');
     const visited = new Set();
     while (queue.length) {
       const url = queue.shift(); if (visited.has(url)) continue; visited.add(url);
