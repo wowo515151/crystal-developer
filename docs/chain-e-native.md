@@ -2,9 +2,9 @@
 
 `packages/chains/src/chain-e.ts` runs a declared synthetic Cartesian XYZ record through the existing DataViewer geometry inspector and reciprocal-cell-plane calculation using the shared typed executor. The source record retains its lattice, coordinates, explicit periodic axes and units. The projected fractional sites retain a source-index mapping. Periodic wrapping can change displayed fractional coordinates; the original record remains in the execution inputs.
 
-The method requires three explicitly periodic axes, angstrom coordinates, a nonsingular supported cell and primitive Miller indices. Reciprocal vectors use inverse angstroms with no 2π factor. The plane display geometry is derived and is never used as source sites. Unsupported periodicity, units, conventions and typed handoffs reject; failed geometry prevents the dependent plane from running.
+The method requires three explicitly periodic axes, angstrom coordinates, a nonsingular supported cell and primitive Miller indices. Reciprocal vectors use inverse angstroms with no 2Ï€ factor. The plane display geometry is derived and is never used as source sites. Unsupported periodicity, units, conventions and typed handoffs reject; failed geometry prevents the dependent plane from running.
 
-Run the focused native checks from the source root with `node --experimental-strip-types --test tests/chain-e-native.test.mjs`. The cubic and orthorhombic fixtures use independently stated analytical values and an absolute tolerance of 1e-12. Native project export/reopen checks content and lineage without rerunning operators or issuing native authority. A content digest does not authenticate a source.
+The focused native checks use cubic and orthorhombic fixtures with independently stated analytical values and an absolute tolerance of 1e-12. Solver qualification is performed on the guarded GitHub runner. Native project export/reopen checks content and lineage without rerunning operators or issuing native authority. A content digest does not authenticate a source.
 
 This is a mathematical fixture, not a measured structure, diffraction intensity, material identification or qualification of electronic or transport properties. Browser, SDK and full holistic-chain qualification remain separate.
 
@@ -12,13 +12,13 @@ This is a mathematical fixture, not a measured structure, diffraction intensity,
 
 Run node --experimental-strip-types scripts/serve-chain-e.mjs 0 from the source root and open the loopback URL printed by the server. The view uses the same native chain and project codec. Select a declared cell and primitive Miller indices, run, inspect the source, mapped sites, plane and receipts, then export to the text field or inspect a pasted project. Imported evidence remains unverified. The view keeps results in memory and performs no file transfer.
 
-The server exposes only its fixed first-party module routes. Run node --experimental-strip-types --test tests/chain-e-controller.test.mjs for the focused controller and loopback route checks. The view is a bounded component, with full workbench, SDK and scientific qualification remaining separate.
+The server exposes only its fixed first-party module routes. The [stock Chrome DOM cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50547531761) at `486f4a9` exercised both fixtures, rendered source and steps, text export and inert reopening, and a failed zero plane. The qualification fixture is injected in memory. An earlier run stopped before browser launch at source-pin verification and was corrected to use canonical Git bytes. Pixels, accessibility, GPU, deployment and full HS11 remain unqualified.
 
 ## Opt-in native SDK and host commands
 
 The candidate R1 profile exposes studies.runChainE and studies.inspectChainEProject. The corresponding host commands are runChainE and inspectChainEProject. The global registry leaves these capabilities unavailable. A run accepts only a declared fixture (cubic or orthorhombic) and three bounded integer millerIndices. It returns native execution evidence and a portable project string. Inspection accepts that string as project and returns integrity-checked, untrusted evidence without executing it. A failed plane is reported in the node status and has no plane artifact.
 
-Run node --experimental-strip-types --test tests/native-chain-e-sdk-agent.test.mjs to check the controlled native bridge and host dispatcher against the direct controller. The check generates genuine first-party validators in an isolated temporary location. Generated defaults and the historical manifest remain unchanged; regeneration and full SDK/compiler qualification remain separate. The test uses a trusted Node VM for the SDK bootstrap and does not qualify guest isolation or browser deployment.
+The [guarded hosted SDK cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50545651173) at `33dc9f9` checks the native bridge and host dispatcher against the direct controller, including inert inspection and rejected requests. It generates first-party validators in an isolated temporary location. Generated defaults and the historical manifest remain unchanged. The trusted Node VM bootstrap does not qualify guest isolation, compiler or full SDK behavior.
 
 ## Verify a selected hosted profile
 
