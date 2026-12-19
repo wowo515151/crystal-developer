@@ -42,6 +42,7 @@
         "writeImportChunk",
         "importResearchPackage",
         "readImportArchive",
+        "readImportArtifactEvidence",
         "finalizeCampaign",
         "registerHypothesis",
         "importScientificRecord",

@@ -1572,6 +1572,22 @@
       "units": {}
     },
     {
+      "name": "readImportArtifactEvidence",
+      "surface": "host",
+      "parameterStyle": "object",
+      "requestSchema": "urn:crystal:v1:ReadImportArtifactEvidenceRequest",
+      "responseSchema": "urn:crystal:v1:ReadImportArtifactEvidenceResult",
+      "contractStatus": "defined",
+      "capability": "host.readImportArtifactEvidence",
+      "availability": "unavailable",
+      "phase": "R1",
+      "resourceClass": "controller",
+      "execution": "async",
+      "documentation": "Read bounded JSON chunks of verified detached artifact evidence from the active project's imported archive. This does not grant artifact ownership or replay authority.",
+      "errorCodes": ["VALIDATION_FAILED", "RESOURCE_LIMIT", "REVISION_CONFLICT", "DEPENDENCY_UNAVAILABLE", "CANCELLED", "UNAVAILABLE"],
+      "units": {}
+    },
+    {
       "name": "finalizeCampaign",
       "surface": "host",
       "parameterStyle": "object",

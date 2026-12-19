@@ -3,7 +3,7 @@ import {
   ResearchPackageError, researchPackageLimits, sealResearchPackage, validateResearchPackageJSON,
   type ResearchDependencyDraft, type ResearchEntryDraft, type ResearchPackage, type ResearchPackageDraft, type ResearchPackageHash
 } from '../../../packages/projects/src/research-package.ts';
-import { ProjectStore, validatePortableProject, type PinnedPack, type ProjectEnvelope, type ProjectRun, type ProjectState } from '../../../packages/projects/src/store.ts';
+import { ProjectStore, validatePortableProject, type ProjectServices, type PinnedPack, type ProjectEnvelope, type ProjectRun, type ProjectState } from '../../../packages/projects/src/store.ts';
 import { assertProjectImportCompatible } from './project-import-compat.ts';
 import { canonical, copy, freeze, ImportError, inspect, parseJSON } from '../../../packages/imports/src/json.ts';
 import { missingNativeDependencies } from '../../../packages/projects/src/research-package-dependencies.ts';
@@ -417,6 +417,20 @@ async function verifyIncludedArtifacts(project: Readonly<ProjectEnvelope>, pkg: 
   return { retained: freeze(retained), missing: missing || expected.size > 0 };
 }
 
+/** Inspect only verified package evidence; no project import or artifact registration. */
+export async function inspectProjectResearchPackageArtifacts(text: string, services: ProjectServices, hashText: ResearchPackageHash) {
+  const checked = await validateResearchPackageJSON(text, hashText), entries = checked.manifest.entries;
+  const entry = (id: string, kind: ResearchEntryDraft['kind']) => entries.find(item => item.id === id && item.kind === kind
+    && item.required && item.availability === 'included' && typeof item.data === 'string')?.data;
+  const nativeText = entry('entry:native-project', 'evidence'), sourceText = entry('entry:source-snapshot', 'source'), inputText = entry('entry:input-snapshot', 'inputs');
+  if (typeof nativeText !== 'string' || typeof sourceText !== 'string' || typeof inputText !== 'string') throw new ResearchPackageError('VALIDATION_FAILED');
+  projectEnvelope(nativeText);
+  const original = await validatePortableProject(nativeText, services), latest = latestDocument(original as ProjectEnvelope);
+  if (JSON.stringify(latest.source) !== sourceText || JSON.stringify(latest.input) !== inputText) throw new ResearchPackageError('INTEGRITY_MISMATCH');
+  const artifacts = await verifyIncludedArtifacts(original, checked.manifest, hashText);
+  return { manifest: checked.manifest, original, nativeText, artifacts };
+}
+
 /** Validate the package and return detached evidence; import only the native project through the precommit gate. */
 export async function restoreProjectResearchPackageInert(store: ProjectStore, text: string,
   options: InertPackageRestoreOptions, hashText: ResearchPackageHash, currentInventory: unknown): Promise<{
@@ -434,25 +448,15 @@ export async function restoreProjectResearchPackageInert(store: ProjectStore, te
   const capturedInventory = currentInventory === null ? null : captureReplayIdentityInventory(currentInventory);
   inspect(plainOptions);
   const capturedOptions = copy(plainOptions) as Pick<InertPackageRestoreOptions, 'newProjectId' | 'packs' | 'input'>;
-  const checked = await validateResearchPackageJSON(text, hashText), entries = checked.manifest.entries;
-  const entry = (id: string, kind: ResearchEntryDraft['kind']) => entries.find(item => item.id === id && item.kind === kind
-    && item.required && item.availability === 'included' && typeof item.data === 'string')?.data;
-  const nativeText = entry('entry:native-project', 'evidence'), sourceText = entry('entry:source-snapshot', 'source'), inputText = entry('entry:input-snapshot', 'inputs');
-  if (typeof nativeText !== 'string' || typeof sourceText !== 'string' || typeof inputText !== 'string') throw new ResearchPackageError('VALIDATION_FAILED');
-  // Preserve the package's duplicate-key and lexical admission before the
-  // project validator parses its native envelope.
-  projectEnvelope(nativeText);
-  const original = await validatePortableProject(nativeText, store.services), latest = latestDocument(original as ProjectEnvelope);
-  if (JSON.stringify(latest.source) !== sourceText || JSON.stringify(latest.input) !== inputText) throw new ResearchPackageError('INTEGRITY_MISMATCH');
-  const artifacts = await verifyIncludedArtifacts(original, checked.manifest, hashText);
+  const { manifest, original, nativeText, artifacts } = await inspectProjectResearchPackageArtifacts(text, store.services, hashText);
   // Validate the recognized bundle against native history before any store
   // mutation. Its payload hash was independently checked by package validation.
   const verified = new Map<string, string>();
   const nativePacks = original.revisions.flatMap(revision => revision.document.packs)
     .concat(original.runs.flatMap(run => run.packs));
-  for (const dependency of checked.manifest.dependencies) {
+  for (const dependency of manifest.dependencies) {
     if (dependency.kind !== 'data' || dependency.availability !== 'included') continue;
-    const entry = checked.manifest.entries.find(item => item.id === dependency.entryId);
+    const entry = manifest.entries.find(item => item.id === dependency.entryId);
     if (!isReviewedSyntheticPack(dependency) && !isNativeSyntheticPackBundle(entry?.data)) continue;
     const matching = nativePacks.filter(pack => pack.id === dependency.id && pack.version === dependency.version);
     if (!entry || entry.availability !== 'included' || !matching.length
@@ -460,14 +464,14 @@ export async function restoreProjectResearchPackageInert(store: ProjectStore, te
     await verifyNativeSyntheticPackBundle(entry.data, matching[0], hashText);
     verified.set(dependency.id + '\0' + dependency.version, matching[0].manifestSHA256);
   }
-  const manifestReadiness = assessReplayWithNativeBundles(checked.manifest, capturedInventory, verified);
+  const manifestReadiness = assessReplayWithNativeBundles(manifest, capturedInventory, verified);
   let missingDependencies: ResearchPackage['dependencies'] = [];
   const state = await store.import(nativeText, capturedOptions.newProjectId,
     candidate => {
       assertProjectImportCompatible(candidate, capturedOptions.packs, capturedOptions.input, signal);
-      missingDependencies = missingNativeDependencies(candidate, checked.manifest);
+      missingDependencies = missingNativeDependencies(candidate, manifest);
     });
-  let replayReadiness = assessNativeHistoryBindings(state.project, checked.manifest, capturedInventory, manifestReadiness);
+  let replayReadiness = assessNativeHistoryBindings(state.project, manifest, capturedInventory, manifestReadiness);
   if (artifacts.missing) {
     const blockers = new Set(replayReadiness.blockers);
     if (!blockers.has('ARTIFACT_PAYLOADS_NOT_ACCESSIBLE') && blockers.size >= 64)

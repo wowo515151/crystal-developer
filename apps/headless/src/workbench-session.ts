@@ -1,10 +1,9 @@
 import type { ArtifactSummary, ImportResearchPackageRequest, ImportResearchPackageResult, InputSnapshot, JsonRecord, JsonValue,
-  ReadImportArchiveRequest, ReadImportArchiveResult, RunBudget, RunState, SourceSnapshot, StageImportRequest, StageImportResult, Structure,
+  ReadImportArchiveRequest, ReadImportArchiveResult, ReadImportArtifactEvidenceRequest, ReadImportArtifactEvidenceResult, RunBudget, RunState, SourceSnapshot, StageImportRequest, StageImportResult, Structure,
   WriteImportChunkRequest, WriteImportChunkResult } from '../../../packages/contracts/generated/dtos.js';
 import * as validators from '../../../packages/contracts/generated/validators.mjs';
 import sdkDeclarations from '../../../packages/sdk/generated/crystal.d.ts?raw';
 import type { CompilerService } from '../../../packages/compiler/src/compiler-service.ts';
-import { mapRuntimeDiagnostic } from '../../../packages/compiler/src/runtime-diagnostics.ts';
 import { ArtifactStore, MemoryArtifactBackend, canonicalJson, type ArtifactBackend } from '../../../packages/artifacts/src/store.ts';
 import { IndexedDbArtifactBackend } from '../../../packages/artifacts/src/indexeddb.ts';
 import { RunController, type ControlledRunResult, type RunHandle } from '../../../packages/runner/src/run-controller.ts';
@@ -25,7 +24,8 @@ import { assertMgoPhaseFormCallerContext, assertMgoRouteCallerContext, type MgoC
 import type { R1NativeRun, R1View } from './r1-native.ts';
 import type { ProjectRun, ProjectState } from '../../../packages/projects/src/store.ts';
 import type { R1Imports } from './r1-imports.ts';
-import { createProjectResearchPackage, restoreProjectResearchPackageInert, type RetainedRunCapture } from './project-research-package.ts';
+import { createProjectResearchPackage, inspectProjectResearchPackageArtifacts, restoreProjectResearchPackageInert, type RetainedRunCapture } from './project-research-package.ts';
+import { ResearchPackageError } from '../../../packages/projects/src/research-package.ts';
 import { ResearchImportStaging } from './research-import-staging.ts';
 import { IndexedDbResearchPackageArchiveBackend, ResearchPackageArchive, ResearchPackageArchiveError } from './import-package-archive.ts';
 import { mgoEiaPriceReferenceSaveContextNotice } from './mgo-eia-reference-save.ts';
@@ -265,6 +265,7 @@ export class WorkbenchSession {
       writeImportChunk: request => this.writeImportChunk(request),
       importResearchPackage: request => this.importResearchPackage(request),
       readImportArchive: request => this.readImportArchive(request),
+      readImportArtifactEvidence: request => this.readImportArtifactEvidence(request),
       importProject: data => {
         if (!this.#r1) throw new AutomationFault('UNAVAILABLE', 'An active R1 project is required.');
         return this.#track(this.#r1.importInert(automationCopy(data)).catch(() => {
@@ -836,6 +837,50 @@ export class WorkbenchSession {
       }
     })());
   }
+  readImportArtifactEvidence(request: ReadImportArtifactEvidenceRequest): Promise<ReadImportArtifactEvidenceResult> {
+    if (this.#disposed) throw new AutomationFault('CANCELLED', 'Session is disposed.');
+    const r1 = this.#r1, archive = this.#archive;
+    if (!r1 || !archive) throw new AutomationFault('UNAVAILABLE', 'Imported package archive is unavailable.');
+    const captured = automationCopy(request) as ReadImportArtifactEvidenceRequest;
+    if (!validators.validateReadImportArtifactEvidenceRequest(captured))
+      throw new AutomationFault('VALIDATION_FAILED', 'Artifact inspection requires a valid selector and archive hash.');
+    return this.#track((async () => {
+      await this.#runTail;
+      if (this.#disposed) throw new AutomationFault('CANCELLED', 'Session is disposed.');
+      const project = r1.state.project;
+      try {
+        const text = await archive.readVerifiedText({ activeProjectId: project.id, revisionHashes: project.revisions.map(row => row.hash) });
+        const hash = await r1.environment.services.hashText(text);
+        if (hash !== captured.expectedSHA256) throw new AutomationFault('REVISION_CONFLICT', 'Imported archive identity changed.');
+        const inspected = await inspectProjectResearchPackageArtifacts(text, r1.project.store.services, value => r1.environment.services.hashText(value));
+        const evidence = inspected.artifacts.retained.find(item => item.runId === captured.artifact.runId
+          && item.summary.id === captured.artifact.artifactId);
+        if (!evidence) throw new AutomationFault('UNAVAILABLE', 'The requested artifact payload was not included.');
+        const current = r1.state.project;
+        if (this.#disposed || current.id !== project.id || current.revisions.at(-1)?.hash !== project.revisions.at(-1)?.hash)
+          throw new AutomationFault('REVISION_CONFLICT', 'Active project changed during archive inspection.');
+        const body = JSON.stringify(evidence), offset = captured.offsetUTF16;
+        if (offset > body.length || offset > 0 && /[\uDC00-\uDFFF]/.test(body.charAt(offset)))
+          throw new AutomationFault('VALIDATION_FAILED', 'Invalid evidence offset.');
+        let end = Math.min(body.length, offset + captured.limitUTF16);
+        if (end < body.length && end > offset && /[\uD800-\uDBFF]/.test(body.charAt(end - 1))) end--;
+        if (end === offset && end < body.length) throw new AutomationFault('VALIDATION_FAILED', 'Invalid evidence chunk boundary.');
+        return { projectId: project.id, packageId: inspected.manifest.packageId, sha256: hash,
+          bytes: new TextEncoder().encode(text).length, totalUTF16: body.length, offsetUTF16: offset,
+          nextOffsetUTF16: end, text: body.slice(offset, end), complete: end === body.length,
+          trust: 'inert-user-data' as const, artifact: captured.artifact };
+      } catch (error) {
+        if (error instanceof AutomationFault) throw error;
+        if (error instanceof ResearchPackageError)
+          throw new AutomationFault(error.code === 'RESOURCE_LIMIT' ? 'RESOURCE_LIMIT' : 'VALIDATION_FAILED', 'Imported package evidence could not be verified.');
+        if (error instanceof ResearchPackageArchiveError) {
+          const code = error.code === 'INTEGRITY_MISMATCH' ? 'VALIDATION_FAILED' : error.code;
+          throw new AutomationFault(code, 'Imported package archive could not be read safely.');
+        }
+        throw new AutomationFault('UNAVAILABLE', 'Imported package archive could not be read safely.');
+      }
+    })());
+  }
   #requireResearchImportStaging(): ResearchImportStaging {
     if (this.#disposed) throw new AutomationFault('CANCELLED', 'Session is disposed.');
     if (!this.#r1 || !this.#researchImportStaging) throw new AutomationFault('UNAVAILABLE', 'An active R1 project is required.');
@@ -1125,6 +1170,8 @@ export class WorkbenchSession {
         category: result.failure.code === 'TIMED_OUT' ? 'resource' : 'runtime' };
     }
     if (runtimeError && result.compilation) {
+      // Source-map support is needed only for an actual runtime diagnostic.
+      const { mapRuntimeDiagnostic } = await import('../../../packages/compiler/src/runtime-diagnostics.ts');
       const mapped = mapRuntimeDiagnostic(runtimeError, source, result.compilation);
       diagnostics.push({ ...mapped, line: mapped.location?.line, column: mapped.location?.column });
     } else if (result.failure) diagnostics.push({ code: result.failure.code, message: result.failure.message, severity: 'error' });

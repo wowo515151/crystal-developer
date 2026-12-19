@@ -4,7 +4,7 @@ export const hostMethods = Object.freeze([
   'setInputs', 'validate', 'submitRun', 'getRun', 'cancelRun', 'readEvents',
   'listArtifacts', 'readArtifact', 'exportProject', 'importProject', 'readSharedMaterialStudy', 'readSharedStudyConditionalCost', 'compareNistSeebeckReference', 'readLiuDetectorResponse',
   'exportResearchPackage', 'stageImport', 'writeImportChunk', 'importResearchPackage',
-  'readImportArchive',
+  'readImportArchive', 'readImportArtifactEvidence',
   'registerHypothesis', 'importScientificRecord', 'listImportedEvidence', 'compareExperiment', 'exportResult',
 ]);
 export const limits = Object.freeze({
