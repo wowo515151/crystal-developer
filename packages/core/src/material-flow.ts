@@ -176,7 +176,7 @@ export function evaluateMaterialFlow(value: unknown, contracts: ReactionContract
     for (const { stateId, species, required } of chargePorts) {
       totalCharged = cap(arithmetic.add(totalCharged, required));
       const chargedAmount = inputsKnown ? required : null;
-      const unreacted = !inputsKnown || conversion === null ? null : arithmetic.mul(required, arithmetic.sub(one(), conversion));
+      const unreacted = !known || conversion === null ? null : arithmetic.mul(required, arithmetic.sub(one(), conversion));
       stream(key + ':charged:' + stateId, species, 'charged', chargedAmount, key);
       stream(key + ':unreacted:' + stateId, species, 'unreacted', unreacted, key);
       const charged = mass(chargedAmount, species), left = mass(unreacted, species);

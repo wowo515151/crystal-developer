@@ -72,9 +72,16 @@ test('known insufficient supply fails and known zero conversion remains distinct
   assert.equal(stream(noConversion, 'make:lot:water:formed'), '0');
 });
 
+test('fully supplied partial conversion has known charge, residue and product', () => {
+  const result = run(partial());
+  assert.deepEqual(charge(result), ['2', '1']);
+  assert.deepEqual(unreacted(result), ['1', '1/2']);
+  assert.equal(stream(result, 'make:lot:water:formed'), '1');
+});
+
 test('unknown loss retains established charge and downstream shared demand remains unresolved', () => {
   const s = partial(); s.operations[0].unknownLosses = ['Unspecified process loss'];
-  const loss = run(s); assert.deepEqual(charge(loss), ['2', '1']); assert.deepEqual(unreacted(loss), ['1', '1/2']);
+  const loss = run(s); assert.deepEqual(charge(loss), ['2', '1']); assert.deepEqual(unreacted(loss), [null, null]);
   assert.equal(stream(loss, 'make:lot:water:formed'), null);
   const a = clone(f.operation('finish-a', [f.water], [f.water])), b = clone(f.operation('finish-b', [f.water], [f.water]));
   a.feeds[0].lotId = b.feeds[0].lotId = 'make:lot:water';
