@@ -1,7 +1,16 @@
 import { PickerController, validateCids } from './controller.mjs';
 const el = id => document.getElementById(id);
 const controller = new PickerController();
-function clear() { el('rows').replaceChildren(); el('json').value = ''; }
+let canStage = false;
+fetch('/picker-capabilities').then(r => r.json()).then(c => {
+  canStage = c.stageChainA === true;
+  el('stage').hidden = !canStage;
+  el('stage').disabled = !canStage || !el('json').value;
+}).catch(() => {});
+function clear() {
+  el('rows').replaceChildren(); el('json').value = '';
+  el('stage').disabled = true; el('chain-a').hidden = true;
+}
 function status(text) { el('status').textContent = text; }
 async function request(route, body, signal) {
   const response = await fetch(route, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
@@ -20,6 +29,7 @@ function showCohort(cohort) {
     el('rows').append(li);
   }
   el('json').value = JSON.stringify(cohort);
+  el('stage').disabled = !canStage;
   status('Retained ' + cohort.records.length + ' ordered outcomes. Review rights and unavailable records.');
 }
 function run(operation, publish) {
@@ -50,6 +60,15 @@ el('capture').onclick = () => {
   } catch (error) { controller.cancel(); clear(); status(error.message); }
 };
 el('retained').onclick = () => run(signal => request('/retained', {}, signal), showCohort);
+el('stage').onclick = () => {
+  if (!canStage || !el('json').value) return;
+  const capture = JSON.parse(el('json').value);
+  status('Checking capture for handoff.');
+  controller.run(signal => request('/stage-chain-a', capture, signal), outcome => {
+    if (outcome.error) status(outcome.error);
+    else { status('Capture staged in hub memory. No calculation started.'); el('chain-a').hidden = false; }
+  });
+};
 el('cancel').onclick = () => { controller.cancel(); clear(); status('Cancelled.'); };
 el('query').oninput = () => { controller.cancel(); el('matches').replaceChildren(); clear(); status('Query changed.'); };
 el('cids').oninput = () => { controller.cancel(); clear(); status('Selection changed.'); };

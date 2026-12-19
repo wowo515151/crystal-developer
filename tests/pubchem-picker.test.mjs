@@ -55,6 +55,7 @@ test('fixed local routes reject foreign origin and malformed selections', async 
   const post = (route, data, from = origin) => fetch(origin + route, { method:'POST',
     headers: { origin:from, 'content-type':'application/json' }, body:JSON.stringify(data) });
   try {
+    assert.deepEqual(await (await fetch(origin + '/picker-capabilities')).json(), {stageChainA:false});
     assert.equal((await fetch(origin + '/unknown')).status, 404);
     assert.equal((await post('/capture', {cids:['1']}, 'https://example.test')).status, 403);
     assert.equal((await post('/capture', {cids:['1','1']})).status, 400);

@@ -8,4 +8,6 @@ The read-only JSON contains a version 2 capture for explicit use with Chain A. C
 
 The optional retained receipt is read only at startup and exposed through a fixed loopback route. The server accepts fixed JSON routes and does not accept arbitrary URLs or filesystem paths from the page. The page uses plain text rendering and has no solver, file chooser or download control.
 
+The research hub also links to the same picker. Run `node scripts/serve-research-hub.mjs 0 - ABSOLUTE_PRIVATE_RECEIPT_PATH` to inspect a retained data receipt without supplying an initial Chain A capture. An existing Chain A capture path may replace `-`. Staging validates the capture and keeps it in hub memory for the explicit Chain A view. Opening that view does not run the chain. A later stage replaces the previous staged capture.
+
 The focused synthetic tests cover selection bounds, source failures, cancellation, stale publication and fixed-route origin checks. They do not establish browser rendering or scientific qualification.

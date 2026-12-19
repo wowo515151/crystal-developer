@@ -6,9 +6,9 @@ import { createStaticModuleHandler, sendLocalText } from './local-static-host.mj
 import { searchChainACandidates, acquireSelectedChainACohort, validateDataCids } from '../packages/chains/src/chain-a-data.ts';
 import { sha256Text } from '../packages/chains/src/sha256.ts';
 
-const files = ['apps/web/pubchem-picker/index.html', 'apps/web/pubchem-picker/entry.mjs',
-  'apps/web/pubchem-picker/controller.mjs', 'apps/web/chain-a/style.css'];
-const staticHandler = createStaticModuleHandler(files, files[0]);
+export const pickerStaticFiles = Object.freeze(['apps/web/pubchem-picker/index.html', 'apps/web/pubchem-picker/entry.mjs',
+  'apps/web/pubchem-picker/controller.mjs', 'apps/web/chain-a/style.css']);
+const staticHandler = createStaticModuleHandler(pickerStaticFiles, pickerStaticFiles[0]);
 const json = (res, value, status = 200) => sendLocalText(res, JSON.stringify(value), 'application/json; charset=utf-8', status);
 async function body(req) {
   if (req.headers['content-type']?.split(';')[0] !== 'application/json') throw new TypeError('JSON required');
@@ -38,31 +38,41 @@ export async function readRetained(file) {
   }
   return { schemaVersion: 2, cids, records };
 }
-export function createPickerServer({ retained, search = searchChainACandidates, acquire = acquireSelectedChainACohort } = {}) {
+export function createPickerRouteHandler({ retained, search = searchChainACandidates, acquire = acquireSelectedChainACohort } = {}) {
   let active = false;
-  return createServer(async (req, res) => {
-    if (req.method !== 'POST') return staticHandler(req, res);
+  return async (req, res) => {
+    if (req.method === 'GET' && req.url === '/picker-capabilities') {
+      json(res, { stageChainA: false }); return true;
+    }
+    if (req.method !== 'POST' || !['/search','/capture','/retained'].includes(req.url)) return false;
+    const finish = (value, status = 200) => { json(res, value, status); return true; };
     const origin = 'http://' + req.headers.host;
     if (!/^127\.0\.0\.1:\d+$/.test(req.headers.host ?? '') || req.headers.origin !== origin ||
-      !['/search','/capture','/retained'].includes(req.url)) return json(res, { error: 'Route denied' }, 403);
+      !['/search','/capture','/retained'].includes(req.url)) return finish({ error: 'Route denied' }, 403);
     const abort = new AbortController();
     res.on('close', () => { if (!res.writableEnded) abort.abort(); });
     try {
       const data = await body(req);
-      if (active) return json(res, { error: 'A request is already active' }, 409);
+      if (active) return finish({ error: 'A request is already active' }, 409);
       if (req.url === '/retained') {
-        if (!retained) return json(res, { error: 'No private receipt configured' }, 404);
-        return json(res, retained);
+        if (!retained) return finish({ error: 'No private receipt configured' }, 404);
+        return finish(retained);
       }
       active = true;
       try {
         if (req.url === '/search') {
           if (typeof data.query !== 'string' || data.query.length > 120) throw new TypeError('Invalid query');
-          return json(res, await search(data.query, abort.signal));
+          return finish(await search(data.query, abort.signal));
         }
-        return json(res, await acquire(validateDataCids(data.cids), abort.signal));
+        return finish(await acquire(validateDataCids(data.cids), abort.signal));
       } finally { active = false; }
-    } catch (error) { if (!res.destroyed) json(res, { error: String(error.message).slice(0, 200) }, 400); }
+    } catch (error) { if (!res.destroyed) json(res, { error: String(error.message).slice(0, 200) }, 400); return true; }
+  };
+}
+export function createPickerServer(options = {}) {
+  const route = createPickerRouteHandler(options);
+  return createServer(async (req, res) => {
+    if (!await route(req, res)) await staticHandler(req, res);
   });
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
