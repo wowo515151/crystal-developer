@@ -57,12 +57,12 @@ export interface TerminalDecision { candidateId: string; templateId: string; cho
   hypothesisId?: string; duplicateOf?: string; diagnosticCodes?: string[] }
 /** Native host owns immutable pins and services. This prepares hypotheses, never producer eligibility. */
 export class TerminalHypothesisAuthority {
-  #pins: TerminalPackPin[]; #contracts: ReactionContracts; #Fraction: FractionConstructor; #hash: ProposalHash;
-  constructor(pins: readonly TerminalPackPin[], services: { contracts: ReactionContracts; Fraction: FractionConstructor; hash: ProposalHash }) {
+  #pins: TerminalPackPin[]; #contracts: ReactionContracts; #Fraction: FractionConstructor | undefined; #hash: ProposalHash;
+  constructor(pins: readonly TerminalPackPin[], services: { contracts: ReactionContracts; Fraction: FractionConstructor | undefined; hash: ProposalHash }) {
     inspectJson(pins, { maxBytes: 16384, maxNodes: 512, maxDepth: 4, maxArrayLength: 64 }); list(pins, 0, 64);
     for (const pin of pins) { keys(pin, ['sha256', 'kind']); digest(pin.sha256); check(pin.kind === 'synthetic-fixture' || pin.kind === 'native-reviewed-template-pack'); }
     check(new Set(pins.map(pin => pin.sha256)).size === pins.length);
-    check(typeof services.hash === 'function' && typeof services.Fraction === 'function' && typeof services.contracts.validateComposition === 'function' && typeof services.contracts.validateProvenance === 'function');
+    check(typeof services.hash === 'function' && Object.hasOwn(services, 'Fraction') && (services.Fraction === undefined || typeof services.Fraction === 'function') && typeof services.contracts.validateComposition === 'function' && typeof services.contracts.validateProvenance === 'function');
     check(services.contracts.elements.length === 118 && new Set(services.contracts.elements).size === 118);
     this.#pins = immutable(clone([...pins])); this.#contracts = { ...services.contracts, elements: immutable([...services.contracts.elements]) }; this.#Fraction = services.Fraction; this.#hash = services.hash;
   }

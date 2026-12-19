@@ -81,19 +81,20 @@ const limitations = [
   'Budget/cancellation can leave finite tuples unvisited; those are not generated or evaluated candidates. No public SDK, producer eligibility, model inference or real campaign integration.',
 ];
 
-/** Native host owns pins, validators, actual Fraction constructor and SHA256.
+/** Native host owns pins, validators, arithmetic backend and SHA256. An explicit
+ * undefined Fraction selects RationalArithmetic's existing native-ratio backend.
  * Do not expose this factory or its dependencies to guest code. Caller labels
  * cannot authorize a prototype: both exact canonical hashes need native pins.
  */
 export class ProposalAuthority {
-  #pins: PrototypePin[]; #contracts: ProposalContracts; #hash: ProposalHash; #Fraction: FractionConstructor;
+  #pins: PrototypePin[]; #contracts: ProposalContracts; #hash: ProposalHash; #Fraction: FractionConstructor | undefined;
   #yield: () => Promise<void>;
-  constructor(pins: readonly PrototypePin[], services: { contracts: ProposalContracts; hash: ProposalHash; Fraction: FractionConstructor; yieldControl: () => Promise<void> }) {
+  constructor(pins: readonly PrototypePin[], services: { contracts: ProposalContracts; hash: ProposalHash; Fraction: FractionConstructor | undefined; yieldControl: () => Promise<void> }) {
     wire(pins, 32768); requireValue(Array.isArray(pins) && pins.length <= 64);
     const pairs = new Set<string>();
     for (const pin of pins) { keys(pin, ['prototypeSHA256', 'policySHA256', 'scope']); digest(pin.prototypeSHA256); digest(pin.policySHA256);
       requireValue(pin.scope === 'synthetic-fixture' || pin.scope === 'reviewed-source-prototype'); const pair = pin.prototypeSHA256 + pin.policySHA256; requireValue(!pairs.has(pair)); pairs.add(pair); }
-    requireValue(typeof services.hash === 'function' && typeof services.Fraction === 'function' && typeof services.yieldControl === 'function');
+    requireValue(typeof services.hash === 'function' && Object.hasOwn(services, 'Fraction') && (services.Fraction === undefined || typeof services.Fraction === 'function') && typeof services.yieldControl === 'function');
     for (const name of ['validateComposition', 'validatePhase', 'validateStructure', 'validateSpecimen'] as const) requireValue(typeof services.contracts[name] === 'function');
     requireValue(Array.isArray(services.contracts.elements) && services.contracts.elements.length === 118 && new Set(services.contracts.elements).size === 118);
     this.#pins = immutable(clone([...pins])); this.#contracts = { ...services.contracts, elements: immutable([...services.contracts.elements]) };
