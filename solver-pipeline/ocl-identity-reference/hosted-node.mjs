@@ -7,6 +7,9 @@ import { pathToFileURL } from 'node:url';
 import { stageSolverPackages } from '../../scripts/stage-solver-packages.mjs';
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+const boundary = { method: 'Molecule.fromMolfileWithAtomMap',
+  mapDirection: 'source-zero-based-to-molecule-zero-based', coordinateTolerance: 0.0001,
+  limits: 'Synthetic explicit-H water and methanol only; parity checks on these fixtures only. No SMILES serialization or roundtrip, production bridge, conformer generation, or quantum qualification.' };
 const json = file => JSON.parse(readFileSync(file, 'utf8'));
 const profile = json('solver-pipeline/ocl-identity-reference/profile.json');
 const required = ['scripts/stage-solver-packages.mjs', 'scripts/acquisition.mjs',
@@ -66,7 +69,7 @@ try {
   const { Molecule } = await import(pathToFileURL(path.join(root, 'assets/solvers/openchemlib.js')).href);
   const requiredApi = ['fromMolfileWithAtomMap'];
   if (!Molecule || requiredApi.some(name => typeof Molecule[name] !== 'function')) {
-    console.log('HOSTED_IDENTITY_RESULT=' + JSON.stringify({ state: 'unavailable', reason: 'missing-static-api', sourceCommit: process.env.GITHUB_SHA, runId: process.env.GITHUB_RUN_ID, probeId: process.env.PROBE_ID, asset }));
+    console.log('HOSTED_IDENTITY_RESULT=' + JSON.stringify({ ...boundary, state: 'unavailable', reason: 'missing-static-api', sourceCommit: process.env.GITHUB_SHA, runId: process.env.GITHUB_RUN_ID, probeId: process.env.PROBE_ID, asset }));
   } else {
     const results = [];
     for (const fixture of fixtures.cases) {
@@ -97,9 +100,9 @@ try {
       results.push({ id: fixture.id, molfileSHA256: hash(molfile), map: map ?? null, checks });
     }
     const pass = results.every(r => Object.values(r.checks).every(Boolean));
-    console.log('HOSTED_IDENTITY_RESULT=' + JSON.stringify({ state: pass ? 'passed' : 'unavailable', reason: pass ? null : 'mapping-or-identity-check-failed', sourceCommit: process.env.GITHUB_SHA, runId: process.env.GITHUB_RUN_ID, probeId: process.env.PROBE_ID, node: process.version, asset, results }));
+    console.log('HOSTED_IDENTITY_RESULT=' + JSON.stringify({ ...boundary, state: pass ? 'passed' : 'unavailable', reason: pass ? null : 'mapping-or-identity-check-failed', sourceCommit: process.env.GITHUB_SHA, runId: process.env.GITHUB_RUN_ID, probeId: process.env.PROBE_ID, node: process.version, asset, results }));
   }
 } catch (error) {
-  console.log('HOSTED_IDENTITY_RESULT=' + JSON.stringify({ state: 'unavailable', phase, reason: String(error?.message || 'unknown').slice(0, 160), sourceCommit: process.env.GITHUB_SHA, runId: process.env.GITHUB_RUN_ID, probeId: process.env.PROBE_ID }));
+  console.log('HOSTED_IDENTITY_RESULT=' + JSON.stringify({ ...boundary, state: 'unavailable', phase, reason: String(error?.message || 'unknown').slice(0, 160), sourceCommit: process.env.GITHUB_SHA, runId: process.env.GITHUB_RUN_ID, probeId: process.env.PROBE_ID }));
   process.exitCode = 1;
 }
