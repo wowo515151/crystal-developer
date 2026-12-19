@@ -45,9 +45,11 @@ const validators = await import(pathToFileURL(validatorPath).href);
 const { RationalArithmetic } = await local('packages/core/src/rational.ts');
 const { runDataQueryCases } = await local('tests/data-query/cases.mjs');
 const contracts = { ...validators, elements: JSON.parse(readFileSync(path.join(root, 'packages/contracts/schemas/v1/Element.schema.json'), 'utf8')).enum };
-test('partial property partitions preserve loaded evidence without claiming aggregate uniqueness', async () => {
+test('existing query conformance cases use native contracts and arithmetic', async () => {
   const checks = await runDataQueryCases(contracts, () => new RationalArithmetic(), row => {
     if (process.env.CRYSTAL_NATIVE_QUERY_EVIDENCE === '1') console.log('NATIVE_QUERY_EVIDENCE ' + JSON.stringify(row));
-  }, 'partial-property-partitions-withhold-only-affected-aggregate-decisions');
-  assert.equal(checks.length, 1);
+  });
+  assert.ok(checks.length > 1);
+  assert.ok(checks.some(row => row.name === 'partial-property-partitions-withhold-only-affected-aggregate-decisions'));
+  assert.ok(checks.every(row => row.state === 'passed'));
 });

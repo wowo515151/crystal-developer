@@ -9,9 +9,9 @@ import { derivationFixture } from '../derivation/cases.ts';
 const copy = value => JSON.parse(JSON.stringify(value));
 const sha = value => createHash('sha256').update(value).digest('hex');
 const encode = value => new TextEncoder().encode(canonicalPackJson(value));
-export async function runDataQueryCases(validators, createArithmetic, observe, only) {
+export async function runDataQueryCases(validators, createArithmetic, observe) {
   const checks = [];
-  const check = async (name, fn) => { if (only && name !== only) return; const observation = await fn(); const row = { name, state: 'passed', ...(observation === undefined ? {} : { observation }) }; checks.push(row); observe(row); };
+  const check = async (name, fn) => { const observation = await fn(); const row = { name, state: 'passed', ...(observation === undefined ? {} : { observation }) }; checks.push(row); observe(row); };
   const make = (modify = () => {}) => {
     const a = derivationFixture();
     const b = copy(a); b.specimen.id = 'fixture:pellet:b'; b.outputId = 'fixture:zt:b';
