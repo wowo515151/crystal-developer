@@ -112,3 +112,28 @@ reinspected its memory output. The browser used one substituted provider respons
 replay made no further provider call. These checks do not establish live rights,
 physical qualification, OS durability, historical build availability, production
 SDK or compiler parity, or full CD-076/HS acceptance.
+
+### Acquired model-domain failure
+
+The existing GNM guard rejects a selection that splits a degenerate eigenvalue
+group. Chain D retains the successful contact projection and a failed model
+node with code `GNM_DEGENERATE_MODE_BOUNDARY`. The model has no success artifact
+or receipt. The shared view explains the withheld result. Other errors retain
+their existing handling.
+
+The [hosted cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50642711636)
+at [3ddd982](https://github.com/wowo515151/crystal-developer/commit/3ddd98216c3e44d36670822096089336785593b6)
+used the documented workbench and one authored CID 11 response. With reversed
+C3/C2/C1, a 2.01 angstrom cutoff and one mode, the UI saved the failed result.
+A subsequent two-mode comparison succeeded and was saved with the original
+record and source unchanged. The same failed result was checked through the
+isolated native, SDK and serialized agent paths and inspected as untrusted.
+The browser used one substituted response and the native test made no fetch
+calls. This does not establish live provider rights, physical qualification,
+production SDK parity or full CD-076/HS acceptance.
+
+The [first run](https://github.com/wowo515151/crystal-developer/actions/runs/50641917847)
+failed before the native test phase. Source review found missing schema and
+runtime-import inputs in the sparse profile. The original startup error was
+not fully classified in that run. The corrected run used the complete schema
+inventory and the current pinned workbench build.
