@@ -6,6 +6,10 @@ import { inspectJson } from '../../contracts/src/json.ts';
 import { executePlannedChain, freezeChain, orderTypedChain, type TypedChainDefinition } from './chain-executor.ts';
 import { sha256Text } from './sha256.ts';
 import { CandidateScreenAuthority, type ReferenceCollection, type ScopePin, type OxidationPolicy } from '../../candidates/src/screen.ts';
+import terminalDemo from '../../candidates/reference/terminal-demo-v2.json' with { type: 'json' };
+import { TerminalHypothesisAuthority, type TerminalTemplatePack, type TerminalBudget } from '../../candidates/src/terminal-hypotheses.ts';
+import { buildProducerIndex } from '../../planner/src/index.ts';
+import { RationalArithmetic } from '../../core/src/rational.ts';
 
 /** Native-owned selections. Adding an entry requires review of both canonical pins and source rights. */
 interface Selection { parentId: string; policyId: string; label: string; prototype: PrototypeBundle; policy: SelectionPolicy; pin: PrototypePin }
@@ -23,6 +27,7 @@ const selections: readonly Selection[] = [{
 const operators = Object.freeze({
   'candidate-substitution@1': { input: 'candidate-selection@1', output: 'hypothetical-batch@1', kind: 'operator', method: 'ordered-whole-site-substitution-v1' },
   'candidate-generation-screen@1': { input: 'candidate-selection@1', output: 'candidate-scope-screen@1', kind: 'operator', method: 'native-issued-batch-scoped-screen-v1' },
+  'candidate-terminal-demo@1': { input: 'candidate-terminal-selection@1', output: 'candidate-terminal-hypotheses@1', kind: 'operator', method: 'native-issued-batch-phase-resolved-demo-v2' },
 });
 const hash = (value: unknown) => sha256Text(proposalCanonical(value));
 const active = (signal?: AbortSignal) => {
@@ -190,4 +195,73 @@ export async function runDeclaredCandidateScreen(raw: unknown, signal?: AbortSig
   return freezeChain({ kind: 'declared-candidate-screen' as const, version: 1, trust: 'native-produced' as const,
     scientificQualification: false as const, screening, executionSHA256: output.artifact.sha256,
     definitionSHA256: execution.definitionSHA256, inputsSHA256: execution.inputsSHA256 });
+}
+
+// This installed pack is authored software demonstration data, never a physical route.
+const terminalDemoSHA256 = 'd34f9ada4301d48922041addf7df5f8ef4f7547119e173c66dbc9e0356b56376';
+export const declaredTerminalDemo = Object.freeze({
+  templateId: 'demo:terminal-template', label: 'Synthetic phase-identity demonstration',
+  kind: 'synthetic-fixture' as const, physicallyAdmittedChoices: 0,
+});
+export async function runDeclaredCandidateTerminal(raw: unknown, signal?: AbortSignal) {
+  inspectJson(raw, { maxBytes: 8192, maxDepth: 8, maxNodes: 96 });
+  const input = raw as { selection: unknown; templateId: string; requiredForm: 'powder' | 'film' | 'single-crystal' | 'dense-ceramic'; budget: TerminalBudget };
+  check(input && Object.keys(input).length === 4 && ['selection','templateId','requiredForm','budget'].every(key => Object.hasOwn(input, key)) &&
+    input.templateId === declaredTerminalDemo.templateId && ['powder','film','single-crystal','dense-ceramic'].includes(input.requiredForm) &&
+    input.budget && Object.keys(input.budget).length === 6 &&
+    ['maxAttempts','maxHypotheses','maxSiteVisits','maxBalanceOperations','maxRouteCalls','maxRouteTargets'].every(key => Object.hasOwn(input.budget, key)));
+  const { request, selection } = selectRequest(input.selection, signal);
+  const terminalInput = JSON.parse(JSON.stringify({ templateId: input.templateId, requiredForm: input.requiredForm, budget: input.budget })) as Pick<typeof input, 'templateId' | 'requiredForm' | 'budget'>;
+  const definition: TypedChainDefinition = {
+    schemaVersion: 1, id: 'candidate-source-terminal-demo',
+    nodes: [{ id: 'terminal', operator: 'candidate-terminal-demo@1', parameters: {}, binding: { input: 'selection' } }],
+    outputs: ['terminal'], limits: { maxNodes: 1, concurrency: 1, timeoutMs: 10000, runTimeoutMs: 15000 },
+  };
+  const order = orderTypedChain(definition.nodes, definition.outputs, operators, (_node, name, port) => {
+    check(name === 'selection' && port === 'candidate-terminal-selection@1');
+  });
+  const plan = freezeChain({ definition, inputs: { request, ...terminalInput }, order,
+    definitionSHA256: await hash(definition), inputsSHA256: await hash({ request, ...terminalInput }) });
+  active(signal);
+  const execution = await executePlannedChain(plan, async (_node, _parent, taskSignal) => {
+    active(taskSignal);
+    const owner = authority(), token = await owner.admit(selection.prototype, selection.policy);
+    active(taskSignal);
+    const batch = await owner.generate(token, { runId: request.runId, seed: request.seed, budget: request.budget }, { signal: taskSignal });
+    active(taskSignal);
+    const pack = terminalDemo as unknown as TerminalTemplatePack;
+    const terminal = new TerminalHypothesisAuthority([{ sha256: terminalDemoSHA256, kind: 'synthetic-fixture' }],
+      { contracts: ownedCatalogueContracts, Fraction: undefined, hash: sha256Text });
+    const admitted = await terminal.admit(pack);
+    active(taskSignal);
+    const species = pack.templates[0].choices[0].reactants.map(term => {
+      check(term.kind === 'material'); return term.species;
+    });
+    const index = buildProducerIndex({ scope: { id: 'demo:empty-precursor-coverage', version: '2', coverage: 'partial',
+      references: ['demo:authored-identity-graph'], limitations: ['No precursor producers or purchases are admitted.'],
+      allowedSpeciesIds: species.map(item => item.speciesId), allowedProducerIds: [], allowedPurchaseIds: [] },
+      species, producers: [], purchases: [] }, ownedCatalogueContracts, () => new RationalArithmetic(),
+      { equipment: { status: 'unknown', reasons: ['No equipment admitted.'] }, reactionRecords: new Map(), molarMasses: [] });
+    active(taskSignal);
+    const candidateIds = batch.candidates.map(candidate => candidate.id).sort().slice(0, 8);
+    check(candidateIds.length > 0);
+    const result = await terminal.generate(owner, batch, admitted, index, {
+      id: 'terminal:' + await hash(request), candidateIds, templateIds: [terminalInput.templateId],
+      requiredForm: terminalInput.requiredForm, inventory: [], budget: terminalInput.budget,
+    }, { now: () => performance.now(), yieldControl: async () => {
+      active(taskSignal); await new Promise(resolve => setTimeout(resolve, 0)); active(taskSignal);
+    }, signal: taskSignal });
+    active(taskSignal);
+    return { value: result, receipt: { parentId: selection.parentId, policyId: selection.policyId,
+      prototypeSHA256: token.prototypeSHA256, policySHA256: token.policySHA256, templatePackSHA256: admitted.sha256,
+      templateKind: 'synthetic-fixture', candidateSelection: 'first-eight-by-id', excludedCandidates: batch.candidates.length - candidateIds.length,
+      scientificQualification: false } };
+  }, signal);
+  active(signal);
+  const output = execution.outputs[0];
+  if (output.status !== 'succeeded' || !output.artifact)
+    throw Object.assign(new Error('Candidate terminal demonstration unavailable.'), { code: output.code ?? 'OPERATOR_FAILED' });
+  return freezeChain({ kind: 'declared-candidate-terminal-demo' as const, version: 1, trust: 'native-produced' as const,
+    scientificQualification: false as const, terminal: output.artifact.value, receipt: output.receipt,
+    executionSHA256: output.artifact.sha256, definitionSHA256: execution.definitionSHA256, inputsSHA256: execution.inputsSHA256 });
 }

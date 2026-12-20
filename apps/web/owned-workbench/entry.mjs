@@ -33,7 +33,7 @@ import { mountSyntheticZT } from '../chain-zt/view.mjs';
 import { mountSyntheticSLME } from '../chain-slme/view.mjs';
 import { mountChainF } from '../chain-f/view.mjs';
 import { mountCandidateProposals } from '../candidate-proposals/view.mjs';
-import { declaredCandidateChoices, runDeclaredCandidateProposal, runDeclaredCandidateScreen } from '../../../packages/chains/src/candidate-proposal-service.ts';
+import { declaredCandidateChoices, declaredTerminalDemo, runDeclaredCandidateProposal, runDeclaredCandidateScreen, runDeclaredCandidateTerminal } from '../../../packages/chains/src/candidate-proposal-service.ts';
 import { createDeclaredChainFClient } from '../../../packages/chains/src/chain-f-service.ts';
 import published from '../../../packages/data/published-packs.json' with { type: 'json' };
 import { mountChainA } from '../chain-a/view.mjs';
@@ -228,7 +228,7 @@ const registry = new CatalogueRegistry(location.origin, pointers, {
 }, ownedCatalogueContracts, { allowLoopbackTestOrigin: location.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) });
 export const chainFClient = createDeclaredChainFClient(registry);
 mountChainF(byId('chain-f-panel'), chainFClient, { prefix: 'workbench-chain-f-', saveEvidence });
-mountCandidateProposals(byId('candidate-proposals-panel'), { choices: declaredCandidateChoices, run: runDeclaredCandidateProposal, screen: runDeclaredCandidateScreen });
+mountCandidateProposals(byId('candidate-proposals-panel'), { choices: declaredCandidateChoices, run: runDeclaredCandidateProposal, screen: runDeclaredCandidateScreen, terminal: runDeclaredCandidateTerminal, terminalDemo: declaredTerminalDemo });
 // The native registry accepts HTTPS or an explicitly permitted loopback origin.
 // This local workbench is served from loopback. No public deployment is configured here.
 let cataloguePromise;

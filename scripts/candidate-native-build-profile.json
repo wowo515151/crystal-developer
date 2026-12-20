@@ -1,8 +1,8 @@
 {
   "version": 1,
   "pins": {
-    "apps/headless/commands/candidate-proposals.mjs": "a9ecfd426280a7d5d4f90b9da1f7db172768b673db87b9377cb6870f24a900c9",
-    "packages/sdk/src/candidate-proposal-agent.mjs": "65920edff4bd6c9661136d9629cf65d94cda7e0d36c7cd3105a89eccca9e831a",
-    "packages/sdk/src/candidate-proposals.ts": "ed0d4eb124520423a034fc023611126712846a86068509d5a587644806a0213d"
+    "apps/headless/commands/candidate-proposals.mjs": "dc87e5ab9f269361d133a721f03725d8fcbf29da8787a12d81215c745cd597eb",
+    "packages/sdk/src/candidate-proposal-agent.mjs": "72e7773c6cbc31668719a54b8fa224f07e52ff8ea902b4582902deb46fd6a42d",
+    "packages/sdk/src/candidate-proposals.ts": "0f71424c4c8012a76467830c418736cbdf3eb692d7d6c94c6afd9f8b6dd93d02"
   }
 }

@@ -1,5 +1,5 @@
 import { inspectJson } from '../../contracts/src/json.ts';
-import { runDeclaredCandidateProposal, runDeclaredCandidateScreen } from '../../chains/src/candidate-proposal-service.ts';
+import { runDeclaredCandidateProposal, runDeclaredCandidateScreen, runDeclaredCandidateTerminal } from '../../chains/src/candidate-proposal-service.ts';
 
 const safeCodes = new Set(['CANCELLED','VALIDATION_FAILED','RESOURCE_LIMIT','PROTOTYPE_NOT_ADMITTED','REFERENCE_NOT_ADMITTED',
   'INTEGRITY_MISMATCH','UNSUPPORTED','DEPENDENCY_UNAVAILABLE','SERIALIZATION_INVALID']);
@@ -17,10 +17,10 @@ export async function dispatchCandidateAgent(text, signal) {
     inspectJson(command, { maxBytes: 4096, maxDepth: 8, maxNodes: 64 });
     if (!command || Object.keys(command).length !== 4 || command.protocolVersion !== 1 ||
       typeof command.requestId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$/.test(command.requestId) ||
-      !['candidates.generate','candidates.screen'].includes(command.method) || !Array.isArray(command.arguments) || command.arguments.length !== 1)
+      !['candidates.generate','candidates.screen','candidates.terminal'].includes(command.method) || !Array.isArray(command.arguments) || command.arguments.length !== 1)
       throw Object.assign(Error(), { code: 'VALIDATION_FAILED' });
     requestId = command.requestId; method = command.method;
-    const value = await (method === 'candidates.screen' ? runDeclaredCandidateScreen : runDeclaredCandidateProposal)(command.arguments[0], signal);
+    const value = await (method === 'candidates.terminal' ? runDeclaredCandidateTerminal : method === 'candidates.screen' ? runDeclaredCandidateScreen : runDeclaredCandidateProposal)(command.arguments[0], signal);
     if (signal?.aborted) throw Object.assign(Error(), { code: 'CANCELLED' });
     const response = JSON.stringify({ protocolVersion: 1, requestId, method, ok: true, value });
     if (new TextEncoder().encode(response).length > 1046528)

@@ -1,5 +1,5 @@
 import { workbenchBuildIdentity } from '../../web/owned-workbench/assets.mjs';
-import { runDeclaredCandidateProposal, runDeclaredCandidateScreen } from '../../../packages/chains/src/candidate-proposal-service.ts';
+import { runDeclaredCandidateProposal, runDeclaredCandidateScreen, runDeclaredCandidateTerminal } from '../../../packages/chains/src/candidate-proposal-service.ts';
 import { dispatchCandidateAgent } from '../../../packages/sdk/src/candidate-proposal-agent.mjs';
 
 const allowed = new Set(['CANCELLED','VALIDATION_FAILED','RESOURCE_LIMIT','PROTOTYPE_NOT_ADMITTED','REFERENCE_NOT_ADMITTED',
@@ -19,10 +19,10 @@ const controller = new AbortController();
 const deadline = setTimeout(() => { controller.abort(); process.stdin.destroy(); }, 15000);
 try {
   const args = process.argv.slice(2);
-  check(args.length === 1 && ['generate','screen','agent'].includes(args[0]), 'INVALID_REQUEST');
+  check(args.length === 1 && ['generate','screen','terminal','agent'].includes(args[0]), 'INVALID_REQUEST');
   const input = await readInput();
   const result = args[0] === 'agent' ? JSON.parse(await dispatchCandidateAgent(JSON.stringify(input), controller.signal))
-    : await (args[0] === 'screen' ? runDeclaredCandidateScreen : runDeclaredCandidateProposal)(input, controller.signal);
+    : await (args[0] === 'terminal' ? runDeclaredCandidateTerminal : args[0] === 'screen' ? runDeclaredCandidateScreen : runDeclaredCandidateProposal)(input, controller.signal);
   check(!controller.signal.aborted, 'CANCELLED');
   const output = JSON.stringify({ build: workbenchBuildIdentity, mode: args[0],
     trust: 'native-produced', result, fetchPolicy: 'deny-all-fetch', fetchAttempts });
