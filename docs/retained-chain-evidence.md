@@ -60,3 +60,9 @@ The target retained one untrusted-inspection record and the other retained none.
 The [first run](https://github.com/wowo515151/crystal-developer/actions/runs/50571268660)
 failed on a misencoded fixture comparison. The corrected fixture also binds the
 portable data hash inside its package. No backend was substituted.
+
+## Thermal and SLME evidence
+
+The selected-project view can explicitly save native fixed synthetic thermal and SLME evidence using the existing version 3 format and IndexedDB revision path. Imported evidence remains untrusted and cannot be saved as native. The six-record hosted cohort covers thermal reference, required strength and required bounds, and all three SLME cases. It checks reload, export, bindings, imported-save denial, stale revision rejection and malformed or resealed evidence.
+
+The [successful cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50575946362) used [86afdc](https://github.com/wowo515151/crystal-developer/commit/86afdcde141850ce5b0fb9dafe2c2bb158d64009). The earlier combined sixteen-record history exceeded the existing project JSON byte budget at the final save. The successful cohort uses a separate project. The earlier ten-record compatibility proof remains separate, and the 16-record, 2 MiB package and 8 MiB project caps are unchanged. Startup fetches are excluded from the bounded inert-fetch observation. No replay, scientific admission, material or device qualification follows.
