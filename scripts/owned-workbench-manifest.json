@@ -2,13 +2,41 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "9f8ad9343cac42461c3fb2761ea75d4ce4fdbdfaed361ce2d0453d8eeb8771e2"
+    "sha256": "dd8f26e28dd88f771469d36e5d0e0903c3ce44ab124bddebd3bdf0139de87654"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "e8b922d995058d72d1fbb3f7940b0163498893e820dfcf1013cbdf62f0e5f7ee"
+    "sha256": "242062a4856ac045a0add8d18fd057177a5c9f792bc3b770b55929489d0d1135"
   },
   "modules": [
+    {
+      "path": "apps/web/chain-slme/entry.mjs",
+      "sha256": "6c6af84fc2a52937f91395f0b5f71c43cedc760a8d83c43fb83b2e051fb1132a"
+    },
+    {
+      "path": "apps/web/chain-slme/view.mjs",
+      "sha256": "b834cf8b6bd7ec32f08b13c6c0358cfca61e776b300dcccda280430034e90d71"
+    },
+    {
+      "path": "packages/chains/src/chain-slme-controller.ts",
+      "sha256": "cf254e503ac37a71a31a3f658fa68f0bf934971a3bc09f0aac39adbb8952e3e4"
+    },
+    {
+      "path": "packages/chains/src/chain-slme.ts",
+      "sha256": "8e5104ac0e282894df757ece06e485d9126d8af70f0c271ac3084f607841b0d9"
+    },
+    {
+      "path": "packages/solar/src/illumination.ts",
+      "sha256": "38774c3f187e807b15ddc3eba233565ddf377b6abc56119280ad23151278e3df"
+    },
+    {
+      "path": "packages/solar/src/referenced-slme.ts",
+      "sha256": "8e71b1f3977a9b751345d903ef743056d12dd7e02d87524942f8a797442991a7"
+    },
+    {
+      "path": "packages/solar/src/thermal-tail.ts",
+      "sha256": "15ba97b5960effc662111844611665e3e63b295a7bc00377c0a8144080d96063"
+    },
     {
       "path": "apps/web/chain-zt/entry.mjs",
       "sha256": "25d154373bc2c62d23eb4675571c5810b2d8402fed12cb2a92b6720ebd078ef5"

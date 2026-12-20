@@ -26,6 +26,7 @@ import { mountChainD } from '../chain-d/view.mjs';
 import { mountSyntheticThermal } from '../chain-thermal/view.mjs';
 import { mountSyntheticCeramic } from '../chain-ceramic/view.mjs';
 import { mountSyntheticZT } from '../chain-zt/view.mjs';
+import { mountSyntheticSLME } from '../chain-slme/view.mjs';
 import { mountChainF } from '../chain-f/view.mjs';
 import { createDeclaredChainFClient } from '../../../packages/chains/src/chain-f-service.ts';
 import published from '../../../packages/data/published-packs.json' with { type: 'json' };
@@ -49,6 +50,7 @@ mountChainD(byId('chain-d-panel'), { prefix: 'workbench-chain-d-', saveEvidence 
 mountSyntheticThermal(byId('chain-thermal-panel'), { prefix: 'workbench-chain-thermal-' });
 mountSyntheticCeramic(byId('chain-ceramic-panel'), { prefix: 'workbench-chain-ceramic-', saveEvidence });
 mountSyntheticZT(byId('chain-zt-panel'), { prefix: 'workbench-chain-zt-', saveEvidence });
+mountSyntheticSLME(byId('chain-slme-panel'), { prefix: 'workbench-chain-slme-' });
 mountChainCampaign(byId('chain-campaign-panel'), { prefix: 'workbench-campaign-' });
 mountChainAGraph(byId('chain-a-graph-panel'), { prefix: 'workbench-chain-a-graph-', saveEvidence });
 const display = (id, value) => { byId(id).textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2); };
