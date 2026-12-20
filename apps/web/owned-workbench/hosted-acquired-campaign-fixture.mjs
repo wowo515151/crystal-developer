@@ -82,7 +82,10 @@ try {
   check(same(evidence(await exportCampaign()), first), 'REOPEN_REEXPORT');
   phase = 'IMPORTED_A';
   a('export').click(); await wait(() => a('status').textContent.startsWith('Portable JSON ready.'));
-  a('reopen').click(); await wait(() => a('status').textContent.startsWith('Package integrity checked.'));
+  a('reopen').click(); await wait(() => a('status').textContent.startsWith('Package integrity checked.') ||
+    a('status').textContent.startsWith('Package rejected:'));
+  check(a('status').textContent.startsWith('Package integrity checked.'),
+    'A_' + a('status').textContent.replace(/[^A-Za-z0-9]+/g, '_').slice(0, 100));
   c('run-acquired').click(); await wait(() => c('status').textContent.startsWith('Operation rejected:'));
   phase = 'LIMIT'; await acquire('14,11', '1 of 2'); await runCampaign();
   const limit = evidence(await exportCampaign());
