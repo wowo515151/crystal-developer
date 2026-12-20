@@ -26,3 +26,37 @@ The [concurrency cohort](https://github.com/wowo515151/crystal-developer/actions
 The native host filled two active slots and eight queued positions. An additional request was rejected. Seven queued requests were cancelled before starting; cancelling one active request retained both slots until its worker exited. The independent active and queued survivors completed, and the final counters recorded three workers started and three exited. The retained projects bind the same source, definition and artifact for this fixture.
 
 These are independent-request checks, not a multi-node DAG branch test. Browser cancellation is cooperative and the initial cancellation may precede core computation. Native worker creation and exit do not establish how much CPU work preceded cancellation. The B budgets remain separate from A; no global cross-family cap or operating-system-wide stop is established.
+
+## Explicit retained-source replay
+
+In the owned workbench, save a fresh B result to an open project. Inspect the
+project's retained evidence and select its B record. Select saved workbench
+evidence, inspect the source and parameters, prepare, then recalculate
+explicitly. Save the fresh result and lineage together, and inspect the saved
+B replay receipts. The original record and revision remain intact. The
+standalone view can select a pasted portable project for inspection and
+recalculation. An imported result cannot authorize a save or execution.
+
+The fixed native SDK exports `replayNativeCapturedChainB` from
+`packages/sdk/src/chain-b-native.mjs`. Its closed request is
+`{version:1, project:<portable project text>}`. The serialized method is
+`studies.replayCapturedChainB` through the existing B agent or
+`apps/headless/commands/chain-b-captured.mjs` on standard input. Inspection
+validates the retained data. An explicit new run uses the fixed host runtime;
+it does not fetch the source or load code from the project. The runtime
+module and resource identities are reference-only dependencies. A missing
+host or incompatible project is rejected without fallback.
+
+The [corrected hosted cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50692203175)
+at `bc9bd71f4cdf0b3b6d97235721837172916485b1` used one authored water
+capture through a mocked provider. The workbench saved the original,
+inspected it without execution, cancelled a dispatched replay while its
+lease remained occupied, and saved a fresh replay and lineage. The same
+portable source was recalculated by the native SDK, serialized agent and
+fixed command. All four returned matching bindings for this fixture.
+The initial [run](https://github.com/wowo515151/crystal-developer/actions/runs/50691667488)
+failed waiting to observe a short-lived busy lease. Its log does not
+establish whether dispatch failed or polling missed settlement. The corrected
+test forwards the real worker message and observes cancellation in the same
+turn. No early browser CPU stop, live provider rights, general numerical
+equivalence, full project durability or full Chain B qualification is implied.
