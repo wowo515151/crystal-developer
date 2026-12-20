@@ -698,10 +698,17 @@ on('schinke-inspect', async () => {
   display('schinke-raw', result);
 });
 // Explicit public data acquisition. A superseded request cannot replace the view.
-let cohortRequest, cohortGeneration = 0;
+let cohortRequest, cohortGeneration = 0, captureGeneration = 0;
 function stopCohortAcquisition() {
   ++cohortGeneration; cohortRequest?.abort(); cohortRequest = undefined;
   byId('chain-a-acquire-cancel').disabled = true;
+}
+// Both capture producers and source clearing share publication ownership.
+function supersedeChainACapture() {
+  if (cohortRequest) display('chain-a-acquire-status', 'Acquisition superseded. Prior view retained.');
+  ++captureGeneration; stopCohortAcquisition();
+  handoffPending = false; syncChainAUse();
+  return captureGeneration;
 }
 byId('chain-a-acquire-cancel').addEventListener('click', () => {
   stopCohortAcquisition();
@@ -714,7 +721,7 @@ byId('chain-a-cids').addEventListener('input', () => {
   }
 });
 byId('chain-a-acquire').addEventListener('click', async () => {
-  stopCohortAcquisition();
+  const captureToken = supersedeChainACapture();
   const token = cohortGeneration;
   try {
     const cids = validateDataCids(byId('chain-a-cids').value.split(',').map(x => x.trim()));
@@ -723,7 +730,7 @@ byId('chain-a-acquire').addEventListener('click', async () => {
     byId('chain-a-acquire-cancel').disabled = false;
     display('chain-a-acquire-status', 'Acquiring ' + cids.length + ' public records.');
     const capture = await acquireSelectedChainACohort(cids, controller.signal);
-    if (token !== cohortGeneration || controller.signal.aborted) return;
+    if (captureToken !== captureGeneration || token !== cohortGeneration || controller.signal.aborted) return;
     chainAView.setCapture(capture);
     display('chain-a-acquire-status', 'Retained ' + capture.records.length + ' requested outcomes. Run Chain A explicitly.');
   } catch (error) {
@@ -736,25 +743,24 @@ byId('chain-a-acquire').addEventListener('click', async () => {
 });
 
 let moleculeResults = [], moleculeRequest, moleculeImageUrl, retainedMolecule;
-let handoffGeneration = 0, handoffPending = false;
+let handoffPending = false;
 function syncChainAUse() { byId('chain-a-use').disabled = !retainedMolecule || handoffPending; }
 function clearChainASelection() {
-  ++handoffGeneration; handoffPending = false; retainedMolecule = undefined;
+  retainedMolecule = undefined; supersedeChainACapture();
   chainAView.setCapture(null, 'Select and retrieve a matching 3D PubChem SDF first.');
   syncChainAUse();
 }
 byId('chain-a-use').addEventListener('click', async () => {
   const result = retainedMolecule;
   if (!result) return;
-  stopCohortAcquisition();
-  const token = ++handoffGeneration; handoffPending = true; syncChainAUse();
+  const token = supersedeChainACapture(); handoffPending = true; syncChainAUse();
   try {
     const capture = await prepareWorkbenchChainACapture(result);
-    if (token === handoffGeneration && result === retainedMolecule) chainAView.setCapture(capture);
+    if (token === captureGeneration && result === retainedMolecule) chainAView.setCapture(capture);
   } catch (error) {
-    if (token === handoffGeneration && result === retainedMolecule) chainAView.setCapture(null, error.message);
+    if (token === captureGeneration && result === retainedMolecule) chainAView.setCapture(null, error.message);
   } finally {
-    if (token === handoffGeneration) { handoffPending = false; syncChainAUse(); }
+    if (token === captureGeneration) { handoffPending = false; syncChainAUse(); }
   }
 });
 function clearDepiction() {

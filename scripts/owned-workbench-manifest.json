@@ -2,7 +2,7 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "b37faa7c7156572a4ea21a85c089ba5355fe03a40202d927cf1d0eb678e7cf06"
+    "sha256": "c81a4502f01754f971e2a7b2eb81d759ae58abda898b9ee40986953cc78455dc"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
