@@ -53,6 +53,7 @@ import {
 import { projectCostFlowView } from './r1-cost-flow-view.ts';
 import { runDeclaredChainE, inspectDeclaredChainEProject } from '../../../packages/chains/src/chain-e-service.ts';
 import { runDeclaredChainAGraph, inspectDeclaredChainAGraphProject } from '../../../packages/chains/src/chain-a-graph-service.ts';
+import { runDeclaredSyntheticCeramic, inspectDeclaredSyntheticCeramicProject } from '../../../packages/chains/src/chain-ceramic-service.ts';
 import { runDeclaredSyntheticZT, inspectDeclaredSyntheticZTProject } from '../../../packages/chains/src/chain-zt-service.ts';
 import { runDeclaredChainA, inspectDeclaredChainAProject } from '../../../packages/chains/src/chain-a-service.ts';
 import { runDeclaredChainF, inspectDeclaredChainFProject } from '../../../packages/chains/src/chain-f-service.ts';
@@ -255,8 +256,12 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
     runDeclaredChainAGraph(request, signal));
   add('studies.inspectChainAGraphProject', validators.validateChainAGraphProjectInspectArguments, ([request], _context, signal) =>
     inspectDeclaredChainAGraphProject(request, signal));
+  add('studies.runSyntheticCeramic', validators.validateSyntheticCeramicArguments, ([request], _context, signal) =>
+    runDeclaredSyntheticCeramic(request, signal));
   add('studies.runSyntheticZT', validators.validateSyntheticZTArguments, ([request], _context, signal) =>
     runDeclaredSyntheticZT(request, signal));
+  add('studies.inspectSyntheticCeramicProject', validators.validateSyntheticCeramicProjectInspectArguments, ([request], _context, signal) =>
+    inspectDeclaredSyntheticCeramicProject(request, signal));
   add('studies.inspectSyntheticZTProject', validators.validateSyntheticZTProjectInspectArguments, ([request], _context, signal) =>
     inspectDeclaredSyntheticZTProject(request, signal));
   add('studies.runChainA', validators.validateChainAArguments, ([request], _context, signal) =>

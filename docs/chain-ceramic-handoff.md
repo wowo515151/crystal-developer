@@ -46,3 +46,18 @@ rejection and bounded disposal observation. The first browser run failed before 
 source contained an incorrect standalone path. The next run reached the
 failed-node report assertion, which expected the wrong output positions.
 The corrections did not change the scientific service.
+
+## Opt-in SDK and agent handoff
+
+The R1 native service exposes `runSyntheticCeramic` and
+`inspectSyntheticCeramicProject` through the existing SDK and agent patterns.
+The run request contains only a closed fixture choice. The host creates the
+native token and runs the existing chain. Inspection accepts bounded portable
+text and never creates a native token or executes a derivation. R0 and global
+availability remain unchanged. The native project codec preserves source and
+parent bindings and failed-node positions.
+
+The hosted SDK cohort uses the existing first-party native contract generator
+and a synthetic Node VM realm. It does not qualify the production compiler,
+QuickJS or generated distribution. No selected-project retention or scientific
+admission is implied. Cancellation checks cover direct pre-abort only.

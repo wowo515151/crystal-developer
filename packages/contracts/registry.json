@@ -52,6 +52,54 @@
       "units": {}
     },
     {
+      "name": "studies.runSyntheticCeramic",
+      "surface": "sdk", "parameterStyle": "tuple",
+      "requestSchema": "urn:crystal:v1:SyntheticCeramicArguments",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "studies.runSyntheticCeramic",
+      "documentation": "Run one host-declared synthetic ceramic fixture only.",
+      "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
+      "resourceClass": "native", "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "UNSUPPORTED", "CANCELLED"],
+      "units": {}
+    },
+    {
+      "name": "runSyntheticCeramic",
+      "surface": "host", "parameterStyle": "object",
+      "requestSchema": "urn:crystal:v1:SyntheticCeramicRequest",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "host.runSyntheticCeramic",
+      "documentation": "Run one host-declared synthetic ceramic fixture only.",
+      "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
+      "resourceClass": "native", "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "UNSUPPORTED", "CANCELLED"],
+      "units": {}
+    },
+    {
+      "name": "studies.inspectSyntheticCeramicProject",
+      "surface": "sdk", "parameterStyle": "tuple",
+      "requestSchema": "urn:crystal:v1:SyntheticCeramicProjectInspectArguments",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "studies.inspectSyntheticCeramicProject",
+      "documentation": "Inspect synthetic ceramic project evidence without executing or authorizing imported records.",
+      "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
+      "resourceClass": "data", "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "CANCELLED"],
+      "units": {}
+    },
+    {
+      "name": "inspectSyntheticCeramicProject",
+      "surface": "host", "parameterStyle": "object",
+      "requestSchema": "urn:crystal:v1:SyntheticCeramicProjectInspectRequest",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "host.inspectSyntheticCeramicProject",
+      "documentation": "Inspect synthetic ceramic project evidence without executing or authorizing imported records.",
+      "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
+      "resourceClass": "data", "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "CANCELLED"],
+      "units": {}
+    },
+    {
       "name": "studies.runSyntheticZT",
       "surface": "sdk", "parameterStyle": "tuple",
       "requestSchema": "urn:crystal:v1:SyntheticZTArguments",

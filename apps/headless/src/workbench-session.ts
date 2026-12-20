@@ -1,5 +1,6 @@
 import { runDeclaredChainE, inspectDeclaredChainEProject } from '../../../packages/chains/src/chain-e-service.ts';
 import { runDeclaredChainAGraph, inspectDeclaredChainAGraphProject, type ChainAGraphRequest, type ChainAGraphProjectInspectRequest } from '../../../packages/chains/src/chain-a-graph-service.ts';
+import { runDeclaredSyntheticCeramic, inspectDeclaredSyntheticCeramicProject, type SyntheticCeramicRequest, type SyntheticCeramicProjectInspectRequest } from '../../../packages/chains/src/chain-ceramic-service.ts';
 import { runDeclaredSyntheticZT, inspectDeclaredSyntheticZTProject, type SyntheticZTRequest, type SyntheticZTProjectInspectRequest } from '../../../packages/chains/src/chain-zt-service.ts';
 import { runDeclaredChainA, inspectDeclaredChainAProject } from '../../../packages/chains/src/chain-a-service.ts';
 import { runDeclaredChainF, inspectDeclaredChainFProject } from '../../../packages/chains/src/chain-f-service.ts';
@@ -270,7 +271,9 @@ export class WorkbenchSession {
       inspectChainEProject: request => this.inspectChainEProject(request),
       runChainAGraph: request => this.runChainAGraph(request),
       inspectChainAGraphProject: request => this.inspectChainAGraphProject(request),
+      runSyntheticCeramic: request => this.runSyntheticCeramic(request),
       runSyntheticZT: request => this.runSyntheticZT(request),
+      inspectSyntheticCeramicProject: request => this.inspectSyntheticCeramicProject(request),
       inspectSyntheticZTProject: request => this.inspectSyntheticZTProject(request),
       runChainA: request => this.runChainA(request),
       inspectChainAProject: request => this.inspectChainAProject(request),
@@ -381,8 +384,14 @@ export class WorkbenchSession {
   inspectChainAGraphProject(request: ChainAGraphProjectInspectRequest): Promise<JsonRecord> {
     return this.#declaredChainOperation(() => inspectDeclaredChainAGraphProject(request));
   }
+  runSyntheticCeramic(request: SyntheticCeramicRequest): Promise<JsonRecord> {
+    return this.#declaredChainOperation(() => runDeclaredSyntheticCeramic(request));
+  }
   runSyntheticZT(request: SyntheticZTRequest): Promise<JsonRecord> {
     return this.#declaredChainOperation(() => runDeclaredSyntheticZT(request));
+  }
+  inspectSyntheticCeramicProject(request: SyntheticCeramicProjectInspectRequest): Promise<JsonRecord> {
+    return this.#declaredChainOperation(() => inspectDeclaredSyntheticCeramicProject(request));
   }
   inspectSyntheticZTProject(request: SyntheticZTProjectInspectRequest): Promise<JsonRecord> {
     return this.#declaredChainOperation(() => inspectDeclaredSyntheticZTProject(request));

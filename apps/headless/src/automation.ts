@@ -6,7 +6,7 @@ import { isContractResourceLimit } from '../../../packages/contracts/src/validat
 import { hostMethods, limits } from './automation-profile.mjs';
 
 export const automationMethods = hostMethods;
-export type AutomationMethod = DTO.HostCommand['method'] | 'runSyntheticZT' | 'inspectSyntheticZTProject' | 'runChainAGraph' | 'inspectChainAGraphProject';
+export type AutomationMethod = DTO.HostCommand['method'] | 'runSyntheticCeramic' | 'inspectSyntheticCeramicProject' | 'runSyntheticZT' | 'inspectSyntheticZTProject' | 'runChainAGraph' | 'inspectChainAGraphProject';
 export interface AutomationSession {
   automation(method: AutomationMethod, request: DTO.JsonRecord): Promise<unknown>;
 }
@@ -139,7 +139,9 @@ export function createAutomation(session: AutomationSession) {
     inspectChainEProject: (request: DTO.ChainEProjectInspectRequest) => typed('inspectChainEProject', request, validators.validateJsonRecord),
     runChainAGraph: (request: import('../../../packages/chains/src/chain-a-graph-service.ts').ChainAGraphRequest) => typed('runChainAGraph', request, validators.validateJsonRecord),
     inspectChainAGraphProject: (request: import('../../../packages/chains/src/chain-a-graph-service.ts').ChainAGraphProjectInspectRequest) => typed('inspectChainAGraphProject', request, validators.validateJsonRecord),
+    runSyntheticCeramic: (request: import('../../../packages/chains/src/chain-ceramic-service.ts').SyntheticCeramicRequest) => typed('runSyntheticCeramic', request, validators.validateJsonRecord),
     runSyntheticZT: (request: import('../../../packages/chains/src/chain-zt-service.ts').SyntheticZTRequest) => typed('runSyntheticZT', request, validators.validateJsonRecord),
+    inspectSyntheticCeramicProject: (request: import('../../../packages/chains/src/chain-ceramic-service.ts').SyntheticCeramicProjectInspectRequest) => typed('inspectSyntheticCeramicProject', request, validators.validateJsonRecord),
     inspectSyntheticZTProject: (request: import('../../../packages/chains/src/chain-zt-service.ts').SyntheticZTProjectInspectRequest) => typed('inspectSyntheticZTProject', request, validators.validateJsonRecord),
     runChainA: (request: DTO.ChainARequest) => typed('runChainA', request, validators.validateJsonRecord),
     inspectChainAProject: (request: DTO.ChainAProjectInspectRequest) => typed('inspectChainAProject', request, validators.validateJsonRecord),

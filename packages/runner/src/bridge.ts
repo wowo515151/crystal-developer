@@ -168,6 +168,7 @@ function argumentReferences(schema:string,args:unknown,contracts:BridgeContracts
     case 'SharedStudyReadArguments':case 'SharedStudyCostReadArguments':case 'NistSeebeckComparisonReadArguments':
     case 'LiuDetectorResponseReadArguments':case 'ChainEFixtureArguments':case 'ChainEProjectInspectArguments':
     case 'ChainAGraphArguments':case 'ChainAGraphProjectInspectArguments':
+    case 'SyntheticCeramicArguments':case 'SyntheticCeramicProjectInspectArguments':
     case 'SyntheticZTArguments':case 'SyntheticZTProjectInspectArguments':
     case 'ChainAArguments':case 'ChainAProjectInspectArguments':case 'ChainFArguments':case 'ChainFProjectInspectArguments':case 'ChainDFixtureArguments':case 'ChainDProjectInspectArguments':return[];
     case 'CatalogDescribeArguments':case 'ResultsPageArguments':return[tuple[0]];

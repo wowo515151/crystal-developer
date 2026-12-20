@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:SyntheticCeramicRequest",
+  "title": "SyntheticCeramicRequest",
+  "type": "object",
+  "properties": {
+    "case": {
+      "type": "string",
+      "enum": [
+        "reference",
+        "unrelaxed-volume",
+        "shear-context-mismatch",
+        "phase-mismatch",
+        "invalid-unit"
+      ]
+    }
+  },
+  "required": [
+    "case"
+  ],
+  "additionalProperties": false
+}

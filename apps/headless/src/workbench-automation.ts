@@ -43,7 +43,9 @@ export interface AutomationHooks {
   inspectChainEProject?(request: DTO.ChainEProjectInspectRequest): Promise<DTO.JsonRecord>;
   runChainAGraph?(request: import('../../../packages/chains/src/chain-a-graph-service.ts').ChainAGraphRequest): Promise<DTO.JsonRecord>;
   inspectChainAGraphProject?(request: import('../../../packages/chains/src/chain-a-graph-service.ts').ChainAGraphProjectInspectRequest): Promise<DTO.JsonRecord>;
+  runSyntheticCeramic?(request: import('../../../packages/chains/src/chain-ceramic-service.ts').SyntheticCeramicRequest): Promise<DTO.JsonRecord>;
   runSyntheticZT?(request: import('../../../packages/chains/src/chain-zt-service.ts').SyntheticZTRequest): Promise<DTO.JsonRecord>;
+  inspectSyntheticCeramicProject?(request: import('../../../packages/chains/src/chain-ceramic-service.ts').SyntheticCeramicProjectInspectRequest): Promise<DTO.JsonRecord>;
   inspectSyntheticZTProject?(request: import('../../../packages/chains/src/chain-zt-service.ts').SyntheticZTProjectInspectRequest): Promise<DTO.JsonRecord>;
   runChainA?(request: DTO.ChainARequest): Promise<DTO.JsonRecord>;
   inspectChainAProject?(request: DTO.ChainAProjectInspectRequest): Promise<DTO.JsonRecord>;
@@ -274,10 +276,20 @@ export class WorkbenchAutomation {
         if (!this.#hooks.inspectChainAGraphProject) throw new AutomationFault('UNAVAILABLE', 'Native typed Chain A graph inspection is unavailable.');
         return this.#hooks.inspectChainAGraphProject(request);
       }
+      case 'runSyntheticCeramic': {
+        const request = checked(validators.validateSyntheticCeramicRequest, raw);
+        if (!this.#hooks.runSyntheticCeramic) throw new AutomationFault('UNAVAILABLE', 'Native synthetic ceramic execution is unavailable.');
+        return this.#hooks.runSyntheticCeramic(request);
+      }
       case 'runSyntheticZT': {
         const request = checked(validators.validateSyntheticZTRequest, raw);
         if (!this.#hooks.runSyntheticZT) throw new AutomationFault('UNAVAILABLE', 'Native synthetic ZT execution is unavailable.');
         return this.#hooks.runSyntheticZT(request);
+      }
+      case 'inspectSyntheticCeramicProject': {
+        const request = checked(validators.validateSyntheticCeramicProjectInspectRequest, raw);
+        if (!this.#hooks.inspectSyntheticCeramicProject) throw new AutomationFault('UNAVAILABLE', 'Native synthetic ceramic inspection is unavailable.');
+        return this.#hooks.inspectSyntheticCeramicProject(request);
       }
       case 'inspectSyntheticZTProject': {
         const request = checked(validators.validateSyntheticZTProjectInspectRequest, raw);

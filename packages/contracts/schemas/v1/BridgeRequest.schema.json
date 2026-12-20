@@ -25,6 +25,7 @@
         "studies.readLiuDetectorResponse",
         "studies.runChainAGraph",
         "studies.inspectChainAGraphProject",
+        "studies.runSyntheticCeramic",
         "studies.runSyntheticZT",
         "studies.inspectSyntheticZTProject",
         "studies.runChainA",
