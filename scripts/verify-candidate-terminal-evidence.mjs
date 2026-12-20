@@ -40,7 +40,8 @@ async function exercise() {
     const until = performance.now() + 15000;
     while (!predicate()) { check(performance.now() < until, 'UI_TIMEOUT_' + phase); await new Promise(r => setTimeout(r, 25)); }
   };
-  await wait('APP', () => document.getElementById('create') && !el('create').disabled);
+  await wait('APP', () => document.querySelector('#candidate-proposals-panel [data-load]') &&
+    document.getElementById('workbench-chain-f-status')?.textContent.startsWith('Source studies loaded.') && !el('create').disabled);
   el('title').value = 'Terminal evidence qualification'; el('create').click();
   await wait('CREATE', () => el('project-state').textContent.includes('revision 1'));
   const id = el('project-id').value;
@@ -67,10 +68,16 @@ async function reopenUI(id) {
     const until = performance.now() + 15000;
     while (!predicate()) { check(performance.now() < until, 'REOPEN_TIMEOUT_' + phase); await new Promise(r => setTimeout(r, 25)); }
   };
-  await wait('APP', () => document.getElementById('open') && !el('open').disabled);
+  await wait('APP', () => document.querySelector('#candidate-proposals-panel [data-load]') &&
+    document.getElementById('workbench-chain-f-status')?.textContent.startsWith('Source studies loaded.') && !el('open').disabled);
   check(el('project-state').textContent.startsWith('No project open.'), 'FRESH_REALM');
   el('project-id').value = id; el('open').click();
-  await wait('OPEN', () => el('project-state').textContent.startsWith(id + ' · revision 2'));
+  await wait('OPEN', () => {
+    const status = el('status').textContent;
+    if (status && !['Working…','Completed.'].includes(status))
+      throw Error('REOPEN_REJECTED_' + status.replace(/[^A-Za-z0-9]+/g, '_').slice(0, 120));
+    return el('project-state').textContent.startsWith(id + ' · revision 2');
+  });
   p('inspect').click(); await wait('INSPECT', () => p('status').textContent.startsWith('Saved terminal evidence is'));
   check(p('save').disabled, 'NO_LIVE_ISSUANCE_ON_REOPEN');
   return JSON.parse(p('result').textContent);
