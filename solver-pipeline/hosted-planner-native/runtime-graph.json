@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "scope": "Original bounded planner functional cases; owned validators and native ratio",
+  "roots": [
+    "packages/projects/src/owned-project-contracts.ts",
+    "tests/planner/cases.mjs"
+  ],
+  "files": {
+    "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+    "packages/core/src/composition.ts": "9a52f7f8ca05f44d008edfbe0fc9255f215e6e8b24c61f29b557fd4a9ae913f9",
+    "packages/core/src/material-flow.ts": "4859b3bd0df168bb14463b71ff6f5550b1178250e9c2199c6bcd701b8c7a2af1",
+    "packages/core/src/process.ts": "735b947fc5a3218599f9981a8b7a291e2dd69bb76859dae68f14bb68d0986374",
+    "packages/core/src/properties.ts": "a61fd9235e41ef711f73bf66086513677feaeaad4016e2bbacf3a24b3d52bd47",
+    "packages/core/src/rational.ts": "a6e25b426e1ffb7bff29726f2553769280684e51e8ef697116e66420047607f1",
+    "packages/core/src/reaction-matrix.ts": "7b990807e3c7051d255cb8ea6157bfaf65badf0b0f8604f80ac082695bed5458",
+    "packages/core/src/reaction.ts": "6b0943ff7fe48bc75eac6a946a6ab74dcc8c7d2495584f268a328f9b4d0d7325",
+    "packages/core/src/species.ts": "c08e536827a4b388b55fcde2caf9e4ae1b7980eac4c607b32f0385eecd1b56aa",
+    "packages/planner/src/index.ts": "e9570f84f80201a14bdeb47d67333f3e7886e522a7132844778388593dd5c86b",
+    "packages/planner/src/search.ts": "dbac57a6a0fbac79f22acae6b75583b574bf85a1db1fa20ae26513f5e0cb4276",
+    "packages/projects/src/owned-project-contracts.ts": "c43029d2111e638c5710b0ee7c5e3fd1b105017b8f3193b808546dcca5fcf919",
+    "packages/projects/src/store.ts": "6d710d533b16eb63ab859f55c995edd4c42bed5af696ad1c48e6ce75106a76d9",
+    "tests/composition/fixtures.ts": "574d47b57c4daf5643948b453ae3fb526180b9f89089f97462488345ec2cc70c",
+    "tests/material-flow/fixtures.ts": "4fba2aeb198e1488c8d73cf68cbcfb1e47cf44abc305ea0e5a06722e8851e857",
+    "tests/planner/cases.mjs": "28f095337ff4fe25efbcf7ec17ab077d7d6ced757ecbc93672ea55219f0f7373",
+    "tests/planner/fixtures.ts": "5d46966f6ea887bce9cacfdf0560b20319d449096a107acd1e34ab2f69457529",
+    "tests/process/fixtures.ts": "7df644c99ea0f938e2a4187a610f74e9645f806d6c3cdd63d6a90d336cfd868b",
+    "tests/reactions/fixtures.ts": "ecaedf1fd7f04e45ce3713f46d9400438481346a9fe563dabf942e4562c46614"
+  },
+  "edges": {
+    "packages/contracts/src/json.ts": [],
+    "packages/core/src/composition.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/core/src/material-flow.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts",
+      "packages/core/src/species.ts",
+      "packages/core/src/reaction.ts",
+      "packages/core/src/process.ts"
+    ],
+    "packages/core/src/process.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/properties.ts"
+    ],
+    "packages/core/src/properties.ts": [
+      "packages/contracts/src/json.ts"
+    ],
+    "packages/core/src/rational.ts": [],
+    "packages/core/src/reaction-matrix.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/core/src/reaction.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/species.ts",
+      "packages/core/src/rational.ts",
+      "packages/core/src/properties.ts",
+      "packages/core/src/reaction-matrix.ts"
+    ],
+    "packages/core/src/species.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/planner/src/index.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts",
+      "packages/core/src/species.ts",
+      "packages/core/src/reaction.ts",
+      "packages/core/src/process.ts"
+    ],
+    "packages/planner/src/search.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts",
+      "packages/core/src/process.ts",
+      "packages/core/src/material-flow.ts",
+      "packages/planner/src/index.ts"
+    ],
+    "packages/projects/src/owned-project-contracts.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/projects/src/store.ts"
+    ],
+    "packages/projects/src/store.ts": [
+      "packages/contracts/src/json.ts"
+    ],
+    "tests/composition/fixtures.ts": [],
+    "tests/material-flow/fixtures.ts": [
+      "packages/core/src/material-flow.ts",
+      "tests/reactions/fixtures.ts",
+      "tests/composition/fixtures.ts",
+      "tests/process/fixtures.ts"
+    ],
+    "tests/planner/cases.mjs": [
+      "node:assert/strict",
+      "packages/planner/src/index.ts",
+      "packages/planner/src/search.ts",
+      "packages/core/src/rational.ts",
+      "packages/core/src/material-flow.ts",
+      "tests/process/fixtures.ts",
+      "tests/planner/fixtures.ts"
+    ],
+    "tests/planner/fixtures.ts": [
+      "packages/core/src/material-flow.ts",
+      "packages/planner/src/search.ts",
+      "tests/process/fixtures.ts",
+      "tests/reactions/fixtures.ts",
+      "tests/material-flow/fixtures.ts"
+    ],
+    "tests/process/fixtures.ts": [
+      "packages/core/src/process.ts",
+      "tests/reactions/fixtures.ts"
+    ],
+    "tests/reactions/fixtures.ts": [
+      "tests/composition/fixtures.ts"
+    ]
+  },
+  "externalRuntimeImports": [],
+  "unparsedImports": [],
+  "cases": [
+    "phase-aware-finite-producer-consumer-purchase-index",
+    "two-independent-complete-alternatives-forward-validated",
+    "AND-reaction-missing-second-feed-never-complete",
+    "diamond-shared-intermediate-demand-produced-once",
+    "shared-coproduct-producer-uses-max-ratio-not-summed-extent",
+    "owned-inventory-split-with-produced-remainder-once",
+    "finite-multiple-offers-combine-without-unlimited-purchase",
+    "source-less-cycle-rejected-without-free-material",
+    "wrong-phase-and-single-crystal-not-matched-to-powder",
+    "partial-catalogue-absence-is-missing-not-impossibility",
+    "one-target-success-never-hides-another-truncated-target",
+    "independent-forward-rejects-deceptive-growth-state",
+    "unknown-yield-never-free-scaled-output",
+    "separate-conditional-yields-scale-only-their-producer",
+    "deterministic-order-hash-and-equation-scaling-pruning",
+    "state-frontier-time-data-route-and-arithmetic-limits-are-honest",
+    "cancellation-preserves-every-target-outcome",
+    "allowed-purchases-and-inventory-cannot-duplicate-one-lot",
+    "forged-index-or-status-certificates-rejected",
+    "missing-mass-model-remains-unknown-for-kg-target",
+    "known-zero-yield-is-not-missing-data-or-free-product",
+    "keep-policy-retains-unknown-physical-checks-separately",
+    "request-and-context-snapshots-survive-caller-mutation"
+  ]
+}
