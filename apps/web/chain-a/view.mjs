@@ -2,7 +2,7 @@ import { ChainAController } from '../../../packages/chains/src/chain-a-controlle
 import { inspectChainASelection, inspectChainAComparison } from '../../../packages/chains/src/chain-a-study.ts';
 
 /** Mount the same finite-point inspection in a standalone page or workbench. */
-export function mountChainA(container, { prefix = '', portable = 'text', saveEvidence } = {}) {
+export function mountChainA(container, { prefix = '', portable = 'text', saveEvidence, onCaptureChange } = {}) {
   if (typeof prefix !== 'string' || (prefix && !/^[A-Za-z][A-Za-z0-9_-]*-$/.test(prefix)) ||
       !['text','file'].includes(portable)) throw new Error('Invalid Chain A view options.');
   const document = container.ownerDocument, root = document.createElement('div');
@@ -138,6 +138,7 @@ export function mountChainA(container, { prefix = '', portable = 'text', saveEvi
     if (disposed) return;
     ++generation; controller.cancel(); controller = new ChainAController(); saving = false;
     capture = value ? JSON.parse(JSON.stringify(value)) : null;
+    onCaptureChange?.(capture?.records.map(record => record.cid) ?? []);
     for (const name of ['cohort','source','identity','metrics','sites','steps','selection','compare-left','compare-right','compare-bins']) el(name).replaceChildren();
     el('compare-detail').textContent = 'No retained comparison.';
     if (portable === 'file') el('package-file').value = ''; else el('package').value = '';
@@ -197,18 +198,25 @@ export function mountChainA(container, { prefix = '', portable = 'text', saveEvi
     const token = ++generation, pending = file ? controller.reopenFile(file) : controller.reopen(el('package').value);
     controls(); status('Inspecting portable evidence.');
     try {
-      if (await pending && current(token)) { render(); status('Package integrity checked. Imported evidence remains unverified.'); }
+      if (await pending && current(token)) {
+        onCaptureChange?.([]); render(); status('Package integrity checked. Imported evidence remains unverified.');
+      }
     } catch (error) { if (current(token)) status('Package rejected: ' + error.message); }
     finally { if (current(token)) controls(); }
   });
   if (portable === 'file') on('package-file', 'change', controls);
   controls();
-  return { setCapture, campaignSnapshot() {
+  return { setCapture, retainedCapture(cid) {
+    if (disposed || controller.state.imported || !capture) throw new Error('No native retained capture is available.');
+    const record = capture.records.find(item => item.cid === cid);
+    if (!record || 'unavailable' in record) throw new Error('The selected capture is unavailable.');
+    return JSON.parse(JSON.stringify(record));
+  }, campaignSnapshot() {
     if (disposed || saving) throw new Error('Chain A view is unavailable.');
     return controller.campaignSnapshot();
   }, dispose() {
     if (disposed) return;
-    disposed = true; ++generation; controller.cancel(); listeners.abort();
+    disposed = true; ++generation; controller.cancel(); listeners.abort(); onCaptureChange?.([]);
     for (const url of urls) URL.revokeObjectURL(url);
     urls.clear(); root.remove();
   } };

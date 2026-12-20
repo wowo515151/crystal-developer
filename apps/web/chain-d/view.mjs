@@ -1,14 +1,22 @@
 import { ChainDController, inspectChainD, inspectChainDComparison } from '../../../packages/chains/src/chain-d-controller.ts';
+import { prepareChainDAcquisition } from '../../../packages/chains/src/chain-d-acquired.ts';
 
 /** Mount an independent view of the declared synthetic relative-network chain. */
-export function mountChainD(container, { prefix = '', saveEvidence } = {}) {
+export function mountChainD(container, { prefix = '', saveEvidence, getCapture } = {}) {
   if (typeof prefix !== 'string' || (prefix && !/^[A-Za-z][A-Za-z0-9_-]*-$/.test(prefix)))
     throw new Error('Invalid view ID prefix.');
   const document = container.ownerDocument, root = document.createElement('div');
   const part = name => `id="${prefix}${name}" data-part="${name}"`;
   root.className = 'chain-d-view';
   root.innerHTML = `
-    <p>Declared synthetic sites only. Contacts use distance strictly below the cutoff and represent model edges, not chemical bonds. Eigenvalues and fluctuations are relative, uncalibrated model quantities. They do not describe physical frequencies, trajectories or transport.</p>
+    <p>Contacts use distance strictly below the cutoff and represent model edges, not chemical bonds. Eigenvalues and fluctuations are relative, uncalibrated model quantities. They do not describe physical frequencies, trajectories or transport.</p>
+    ${getCapture ? `<fieldset><legend>Retained PubChem capture</legend>
+      <p>Choose a retained 3D SDF capture, then prepare it explicitly. Source identity and rights are caller/provider claims. The retained text is not the original HTTP body.</p>
+      <label>Retained CID <select ${part('capture-cid')}></select></label>
+      <button ${part('prepare-capture')} type="button" disabled>Prepare selected capture</button>
+      <button ${part('run-capture')} type="button" disabled>Run prepared capture</button>
+      <p ${part('capture-status')} role="status">No retained capture selected.</p>
+    </fieldset>` : ''}
     <fieldset><legend>Network inputs</legend>
       <label>Declared source <select ${part('fixture')}><option value="line">Line · A, B, C and Unused</option><option value="coincident">Coincident A and B</option></select></label>
       <label>Site IDs in model order <input ${part('sites')} value="C,B,A" maxlength="256"></label>
@@ -39,7 +47,7 @@ export function mountChainD(container, { prefix = '', saveEvidence } = {}) {
   container.replaceChildren(root);
   const el = name => root.querySelector(`[data-part="${name}"]`);
   const controller = new ChainDController(), listeners = new AbortController();
-  let disposed = false, generation = 0, saving = false;
+  let disposed = false, generation = 0, saving = false, sourceGeneration = 0, prepared = null, activeAcquired = null;
   const current = token => !disposed && token === generation;
   const on = (name, handler) => el(name).addEventListener('click', handler, { signal: listeners.signal });
   const status = message => { el('status').textContent = message; };
@@ -49,6 +57,11 @@ export function mountChainD(container, { prefix = '', saveEvidence } = {}) {
     el('cancel').disabled = !state.busy; el('export').disabled = state.busy || saving || !state.result;
     el('compare').disabled = state.busy || saving || !state.canCompare;
     el('alternative').disabled = state.busy || saving || state.alternatives.length < 2;
+    if (getCapture) {
+      el('prepare-capture').disabled = state.busy || saving || !el('capture-cid').value;
+      el('run-capture').disabled = state.busy || saving || !prepared;
+      el('capture-cid').disabled = saving;
+    }
     if (saveEvidence) el('save-evidence').disabled = state.busy || saving || !state.result || state.imported;
   }
   function render() {
@@ -64,7 +77,8 @@ export function mountChainD(container, { prefix = '', saveEvidence } = {}) {
     if (!result) { controls(); return; }
     const view = inspectChainD(result);
     el('identity').textContent = (imported ? 'Imported, untrusted' : 'Native result') + ' · ' + view.source.id + ' · ' + view.source.sha256;
-    el('source').textContent = JSON.stringify({ source: view.source, sites: view.sites, parameters: view.parameters }, null, 2);
+    el('source').textContent = JSON.stringify({ source: view.source, sites: view.sites, parameters: view.parameters,
+      ...(view.capture ? { capture: view.capture, geometry: view.geometry } : {}) }, null, 2);
     el('mapping').textContent = JSON.stringify({ mapping: view.mapping, edges: view.edges }, null, 2);
     el('metrics').textContent = view.model ? JSON.stringify(view.model.metrics, null, 2) : 'Model withheld. Inspect step outcomes.';
     const steps = el('steps'); steps.replaceChildren();
@@ -81,21 +95,66 @@ export function mountChainD(container, { prefix = '', saveEvidence } = {}) {
   for (const [name, [fixture, cutoff, modes]] of Object.entries(presets)) on(name, () => {
     el('fixture').value = fixture; el('sites').value = 'C,B,A'; el('cutoff').value = cutoff; el('modes').value = modes;
   });
-  async function operation(action, success) {
-    const token = ++generation, pending = action(); controls(); status('Working locally.');
+  async function operation(action, success, acquired = false) {
+    const token = ++generation;
+    if (acquired) activeAcquired = token;
+    const pending = action(); controls(); status('Working locally.');
     try { if (await pending && current(token)) { render(); status(success); } }
     catch (error) { if (current(token)) status('Operation rejected: ' + error.message); }
-    finally { if (current(token)) controls(); }
+    finally { if (activeAcquired === token) activeAcquired = null; if (current(token)) controls(); }
   }
   on('run', () => operation(() => controller.run(el('fixture').value,
     el('sites').value.split(',').map(id => id.trim()), el('cutoff').valueAsNumber, el('modes').valueAsNumber), 'Result retained. Inspect step outcomes.'));
   on('compare', () => operation(() => controller.compare(el('cutoff').valueAsNumber, el('modes').valueAsNumber),
-    'Comparison completed. Inspect retained outcomes.'));
+    'Comparison completed. Inspect retained outcomes.', controller.state.result?.inputs.record.source.representation === 'retained-pubchem-sdf@1'));
   el('alternative').addEventListener('change', () => {
     try { controller.selectAlternative(Number(el('alternative').value)); render(); status('Selected retained alternative.'); }
     catch (error) { status('Selection rejected: ' + error.message); }
   }, { signal: listeners.signal });
-  on('cancel', () => { ++generation; controller.cancel(); controls(); status('Pending operation superseded. Prior result retained.'); });
+  on('cancel', () => { ++generation; activeAcquired = null; controller.cancel(); controls(); status('Pending operation superseded. Prior result retained.'); });
+  function invalidateCapture() {
+    ++sourceGeneration; prepared = null;
+    if (activeAcquired !== null) {
+      activeAcquired = null; ++generation; controller.cancel();
+      status('Acquired operation superseded. Prior result retained.');
+    }
+    if (getCapture) el('capture-status').textContent = 'No retained capture prepared.';
+    controls();
+  }
+  function setCaptureOptions(cids) {
+    if (!getCapture || disposed) return;
+    invalidateCapture();
+    const select = el('capture-cid'); select.replaceChildren();
+    for (const cid of cids) {
+      const option = document.createElement('option'); option.value = cid; option.textContent = 'CID ' + cid; select.append(option);
+    }
+    controls();
+  }
+  if (getCapture) {
+    el('capture-cid').addEventListener('change', invalidateCapture, { signal: listeners.signal });
+    on('prepare-capture', async () => {
+      invalidateCapture();
+      const token = sourceGeneration, cid = el('capture-cid').value;
+      el('capture-status').textContent = 'Preparing selected CID ' + cid + '.';
+      try {
+        const handle = await prepareChainDAcquisition(getCapture(cid));
+        if (disposed || token !== sourceGeneration || el('capture-cid').value !== cid) return;
+        prepared = handle;
+        el('sites').value = handle.record.sites.map(site => site.id).join(',');
+        el('modes').value = Math.min(2, handle.record.sites.length - 1);
+        el('capture-status').textContent = 'Prepared CID ' + cid + ' · SDF text SHA-256 ' + handle.record.capture.sha256 +
+          ' · geometry SHA-256 ' + handle.record.geometry.source.sha256;
+      } catch (error) {
+        if (!disposed && token === sourceGeneration) el('capture-status').textContent = 'Preparation rejected: ' + error.message;
+      } finally { if (!disposed && token === sourceGeneration) controls(); }
+    });
+    on('run-capture', () => {
+      if (!prepared) return;
+      const handle = prepared;
+      return operation(() => controller.runAcquired(handle, el('sites').value.split(',').map(id => id.trim()),
+        el('cutoff').valueAsNumber, el('modes').valueAsNumber), 'Result retained. Inspect step outcomes.', true);
+    });
+  }
   on('reopen', () => operation(() => controller.reopen(el('project').value), 'Imported evidence inspected. It remains untrusted.'));
   if (saveEvidence) on('save-evidence', async () => {
     if (controller.state.busy || !controller.state.result || controller.state.imported || saving) return;
@@ -117,8 +176,8 @@ export function mountChainD(container, { prefix = '', saveEvidence } = {}) {
     catch (error) { if (current(token)) status('Export rejected: ' + error.message); }
   });
   controls();
-  return { dispose() {
+  return { setCaptureOptions, dispose() {
     if (disposed) return;
-    disposed = true; ++generation; controller.cancel(); listeners.abort(); root.remove();
+    disposed = true; ++generation; ++sourceGeneration; controller.cancel(); listeners.abort(); root.remove();
   } };
 }

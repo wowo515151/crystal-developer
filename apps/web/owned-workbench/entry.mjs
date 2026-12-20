@@ -46,11 +46,13 @@ import {
 } from '../../../packages/data/src/mgo-process-reference.ts';
 
 const byId = id => document.getElementById(id);
-let session, busy = false, evidenceSaving = false, savedChainEvidence = [], evidenceRevision = null;
-export const chainAView = mountChainA(byId('chain-a-panel'), { prefix: 'workbench-chain-a-', saveEvidence });
+let session, busy = false, evidenceSaving = false, savedChainEvidence = [], evidenceRevision = null, chainDView;
+export const chainAView = mountChainA(byId('chain-a-panel'), { prefix: 'workbench-chain-a-', saveEvidence,
+  onCaptureChange: cids => chainDView?.setCaptureOptions(cids) });
 const chainESource = createWorkbenchChainESource(() => session, text => hashText(text), current => showProjectState(current, false));
 const chainEView = mountChainE(byId('chain-e-panel'), { prefix: 'workbench-chain-e-', saveEvidence, externalSource: chainESource });
-mountChainD(byId('chain-d-panel'), { prefix: 'workbench-chain-d-', saveEvidence });
+chainDView = mountChainD(byId('chain-d-panel'), { prefix: 'workbench-chain-d-', saveEvidence,
+  getCapture: cid => chainAView.retainedCapture(cid) });
 mountSyntheticThermal(byId('chain-thermal-panel'), { prefix: 'workbench-chain-thermal-', saveEvidence });
 mountSyntheticCeramic(byId('chain-ceramic-panel'), { prefix: 'workbench-chain-ceramic-', saveEvidence });
 mountSyntheticZT(byId('chain-zt-panel'), { prefix: 'workbench-chain-zt-', saveEvidence });

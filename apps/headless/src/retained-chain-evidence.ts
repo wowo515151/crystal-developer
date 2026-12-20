@@ -3,7 +3,7 @@ import { canonical, freeze } from '../../../packages/imports/src/json.ts';
 import { sha256Text } from '../../../packages/chains/src/sha256.ts';
 import { reopenChainAStudy } from '../../../packages/chains/src/chain-a-study.ts';
 import { reopenChainFProject } from '../../../packages/chains/src/chain-f.ts';
-import { reopenChainDProject } from '../../../packages/chains/src/chain-d.ts';
+import { reopenAnyChainDProject } from '../../../packages/chains/src/chain-d-acquired.ts';
 import { reopenChainEProject } from '../../../packages/chains/src/chain-e.ts';
 import { reopenSyntheticCeramicProject } from '../../../packages/chains/src/chain-ceramic.ts';
 import { reopenSyntheticThermalProject } from '../../../packages/chains/src/chain-thermal-screen.ts';
@@ -79,7 +79,7 @@ function outcomeParts(binding: ReturnType<typeof nativeOutcomeBinding>) {
     definitionSHA256: binding.definitionSHA256, definition: binding.definition }, events: binding.steps };
 }
 async function reopenNative(owner: 'chain-d' | 'chain-e' | 'chain-f', text: string) {
-  if (owner === 'chain-d') return (await reopenChainDProject(text)).result;
+  if (owner === 'chain-d') return (await reopenAnyChainDProject(text)).result;
   if (owner === 'chain-e') return (await reopenChainEProject(text)).result;
   return (await reopenChainFProject(text)).evidence;
 }

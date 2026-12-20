@@ -1,4 +1,5 @@
-import { chainDDefinition, sealChainDRecord, runChainD, exportChainDProject, reopenChainDProject, type ChainDRecord } from './chain-d.ts';
+import { chainDDefinition, sealChainDRecord, runChainD, exportChainDProject, type ChainDRecord } from './chain-d.ts';
+import { runChainDAcquired, exportChainDAcquiredProject, reopenAnyChainDProject, type PreparedChainDAcquisition } from './chain-d-acquired.ts';
 import { freezeChain } from './chain-executor.ts';
 
 /** Declared mathematical sites only. No source acquisition or editable coordinates. */
@@ -11,22 +12,25 @@ export const chainDFixtures = freezeChain({
       { id: 'C', position: [2,0,0] }, { id: 'Unused', position: [8,0,0] }] }
 });
 export type ChainDFixture = keyof typeof chainDFixtures;
-type Result = Awaited<ReturnType<typeof runChainD>>;
-type Services = { run: typeof runChainD; export: typeof exportChainDProject; reopen: typeof reopenChainDProject };
-const native: Services = { run: runChainD, export: exportChainDProject, reopen: reopenChainDProject };
+type SyntheticResult = Awaited<ReturnType<typeof runChainD>>;
+type AcquiredResult = Awaited<ReturnType<typeof runChainDAcquired>>;
+type Result = SyntheticResult | AcquiredResult;
+type Services = { run: typeof runChainD; export: typeof exportChainDProject; reopen: typeof reopenAnyChainDProject };
+const native: Services = { run: runChainD, export: exportChainDProject, reopen: reopenAnyChainDProject };
 export class ChainDController {
   #generation = 0;
   #abort: AbortController | null = null;
   #busy = false;
   #result: Result | null = null;
   #input: ChainDRecord | null = null;
+  #acquired: PreparedChainDAcquisition | null = null;
   #alternatives: Result[] = [];
   #selection = 0;
   #importedText: string | null = null;
   readonly services: Services;
   constructor(services: Services = native) { this.services = services; }
   get state() { return { busy: this.#busy, result: this.#result, imported: this.#importedText !== null,
-    canCompare: this.#input !== null, alternatives: [...this.#alternatives], selection: this.#selection }; }
+    canCompare: this.#input !== null || this.#acquired !== null, alternatives: [...this.#alternatives], selection: this.#selection }; }
   #begin() {
     this.#abort?.abort(); this.#abort = new AbortController(); this.#busy = true;
     return { generation: ++this.#generation, signal: this.#abort.signal };
@@ -42,21 +46,33 @@ export class ChainDController {
       if (generation !== this.#generation) return false;
       const result = await this.services.run(chainDDefinition(selected, cutoff, modes), input, signal);
       if (generation !== this.#generation) return false;
-      this.#result = result; this.#input = input; this.#alternatives = [result]; this.#selection = 0;
+      this.#result = result; this.#input = input; this.#acquired = null; this.#alternatives = [result]; this.#selection = 0;
       this.#importedText = null; return true;
+    } catch (error) { if (generation !== this.#generation) return false; throw error; }
+    finally { this.#finish(generation); }
+  }
+  async runAcquired(input: PreparedChainDAcquisition, siteIds: string[], cutoff: number, modes: number) {
+    const selected = [...siteIds], { generation, signal } = this.#begin();
+    try {
+      const result = await runChainDAcquired(input, selected, cutoff, modes, signal);
+      if (generation !== this.#generation) return false;
+      this.#result = result; this.#input = null; this.#acquired = input;
+      this.#alternatives = [result]; this.#selection = 0; this.#importedText = null; return true;
     } catch (error) { if (generation !== this.#generation) return false; throw error; }
     finally { this.#finish(generation); }
   }
   /** Run a cutoff/mode alternative for the baseline's exact source and site order. */
   async compare(cutoff: number, modes: number) {
-    if (this.#busy || !this.#input || !this.#alternatives.length || this.#importedText !== null)
+    if (this.#busy || (!this.#input && !this.#acquired) || !this.#alternatives.length || this.#importedText !== null)
       throw new Error('A native retained source is required for comparison.');
     const first = this.#alternatives[0], parameters = first.definition.nodes[0].parameters;
     if (parameters.cutoffAngstrom === cutoff && parameters.modeCount === modes)
       throw new Error('Choose a different cutoff or mode count.');
-    const input = this.#input, { generation, signal } = this.#begin();
+    const input = this.#input, acquired = this.#acquired, { generation, signal } = this.#begin();
     try {
-      const result = await this.services.run(chainDDefinition([...parameters.siteIds as string[]], cutoff, modes), input, signal);
+      const ids = [...parameters.siteIds as string[]];
+      const result = acquired ? await runChainDAcquired(acquired, ids, cutoff, modes, signal)
+        : await this.services.run(chainDDefinition(ids, cutoff, modes), input!, signal);
       if (generation !== this.#generation) return false;
       this.#alternatives = [first, result]; this.#selection = 1; this.#result = result; return true;
     } catch (error) { if (generation !== this.#generation) return false; throw error; }
@@ -73,14 +89,15 @@ export class ChainDController {
       const imported = await this.services.reopen(text);
       if (generation !== this.#generation) return false;
       this.#result = imported.result; this.#importedText = text;
-      this.#input = null; this.#alternatives = []; this.#selection = 0; return true;
+      this.#input = null; this.#acquired = null; this.#alternatives = []; this.#selection = 0; return true;
     } catch (error) { if (generation !== this.#generation) return false; throw error; }
     finally { this.#finish(generation); }
   }
   async export() {
     if (this.#busy || !this.#result) throw new Error('No retained result is available.');
     const generation = this.#generation, result = this.#result;
-    const text = this.#importedText ?? await this.services.export(result);
+    const text = this.#importedText ?? (result.inputs.record.source.representation === 'retained-pubchem-sdf@1'
+      ? await exportChainDAcquiredProject(result as AcquiredResult) : await this.services.export(result as SyntheticResult));
     return generation === this.#generation ? text : null;
   }
 }
@@ -108,6 +125,8 @@ export function inspectChainD(result: Result) {
   const projection = result.results.find(node => node.id === 'contacts')?.artifact?.value as any;
   const model = result.results.find(node => node.id === 'gnm')?.artifact?.value as any;
   return freezeChain({ source: result.inputs.record.source, sites: result.inputs.record.sites,
+    capture: 'capture' in result.inputs.record ? result.inputs.record.capture : null,
+    geometry: 'geometry' in result.inputs.record ? result.inputs.record.geometry : null,
     parameters: result.definition.nodes[0].parameters, mapping: projection?.mapping ?? [], edges: projection?.edges ?? [],
     model: model?.result ?? null, steps: result.results.map(node => ({ id: node.id, status: node.status, code: node.code ?? null,
       artifactSHA256: node.artifact?.sha256 ?? null, receipt: node.receipt ?? null })) });
