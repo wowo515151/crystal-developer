@@ -52,3 +52,11 @@ The [documented-workbench cohort](https://github.com/wowo515151/crystal-develope
 The reversed C3/C2/C1 mapping at 2 angstrom and two modes agreed with the existing relative references at 1e-10. Definition, input and scientific artifact bindings agreed across the browser and native paths. Browser and native project timestamps may differ. The native SDK ran separately in Node, with no replacement workbench mount or live provider request.
 
 This covers transient workbench interaction and identical-input parity. It does not qualify project persistence/reload, production guest compilation, live provider or rights, CPU termination, quota, or physical science.
+
+## Retained workbench evidence after page reload
+
+The [corrected hosted cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50611520106) at [19a46c2](https://github.com/wowo515151/crystal-developer/commit/19a46c2ee8ff1736c25557aeb4ef2eaeeb7745e9) used the documented workbench and one authored CID 11 response. It created an IndexedDB project, explicitly saved the native D result, reloaded the page in the same browser profile and origin, and explicitly reopened and inspected the project. The retained capture, definition, inputs and artifact bindings agreed. The inspected package remained untrusted; reopening its D project did not enable acquired execution, comparison or native save. The separate synthetic run remained available.
+
+The [initial run](https://github.com/wowo515151/crystal-developer/actions/runs/50611043081) reported a temporary-directory containment failure that masked the earlier outcome. The correction uses the same prefix for creation and containment, records the primary error separately, and compares structured bindings canonically. The earlier UI outcome is unknown.
+
+This checks one authored project across a page reload. It does not establish browser-process or OS durability, migration, live-provider access, authenticated rights, production guest or SDK parity, or physical qualification.
