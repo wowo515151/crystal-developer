@@ -137,7 +137,7 @@ async function replay(expected) {
         // Report only bounded UI state. Do not print project, source or package content.
         const optional = name => document.getElementById('workbench-chain-e-' + name);
         const status = optional('status')?.textContent ?? '', replayStatus = optional('replay-status')?.textContent ?? '';
-        const classify = value => ['Native chain completed.', 'Integrity checked.', 'Portable JSON ready.',
+        const classify = value => ['Native chain completed.', 'Integrity checked.', 'Portable JSON ready in the text field.',
           'Running new study', 'New native result compared.', 'E replay evidence retained in ',
           'Selection rejected:', 'Saved source ', 'Validating the project-owned source.',
           'Fresh native input prepared.', 'Preparation rejected:', 'Recalculation rejected:',
@@ -176,7 +176,7 @@ async function replay(expected) {
   await new Promise(resolve => setTimeout(resolve, 250));
   check(p('identity').textContent === priorIdentity && p('save-evidence').disabled && p('compare').disabled &&
     p('replay-comparison').textContent === 'No new calculation compared.', 'CANCEL_NO_PUBLICATION');
-  p('export').click(); await wait('PRIOR_EXPORT', () => p('status').textContent.startsWith('Portable JSON ready.'));
+  p('export').click(); await wait('PRIOR_EXPORT', () => p('status').textContent.startsWith('Portable JSON ready in the text field.'));
   check(p('package').value === portable, 'CANCEL_EXPORT_UNCHANGED');
   p('run-replay').click(); await wait('NEW_COMPARISON', () => p('status').textContent.startsWith('New native result compared.'));
   const comparison = JSON.parse(p('replay-comparison').textContent);
