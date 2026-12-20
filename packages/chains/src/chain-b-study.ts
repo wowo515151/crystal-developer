@@ -34,22 +34,82 @@ export interface CapturedChainBRequest {
   capture: PubChemCapture;
   options: { forceFieldTable: string; maxIterations: number; conformerCount: number };
 }
+type PreflightStage = 'request' | 'capture' | 'projection' | 'descriptor' | 'graph';
+type PreflightReason = 'CANCELLED' | 'RESOURCE_LIMIT' | 'INVALID_WIRE_DATA' | 'REQUIRES_3D' |
+  'REQUIRES_EMBEDDED_CID' | 'V2000_3D_REQUIRED' | 'INVALID_ATOM_COUNT' | 'ATOM_COUNT_OUTSIDE_SCOPE' |
+  'CID_MISMATCH' | 'MALFORMED_ATOM_ROW' | 'COORDINATE_OUTSIDE_SCOPE' | 'PROJECTION_REJECTED' |
+  'DUPLICATE_COORDINATES' | 'VALIDATION_REJECTED' | 'UNSUPPORTED_DESCRIPTOR_FEATURE' |
+  'DESCRIPTOR_FORMAT_REJECTED' | 'IMPLEMENTATION_FAILURE';
+type PreflightDiagnostic = { stage: PreflightStage; reason: PreflightReason; status: 'rejected' | 'failed' | 'cancelled' };
+// Only these trusted validator messages select a public code. Messages and input
+// text themselves never leave this boundary.
+function preflightDiagnostic(stage: PreflightStage, error: unknown): PreflightDiagnostic {
+  const e = error as { code?: string; message?: string } | null;
+  if (e?.code === 'CANCELLED') return { stage, status: 'cancelled', reason: 'CANCELLED' };
+  if (e?.code === 'RESOURCE_LIMIT') return { stage, status: 'rejected', reason: 'RESOURCE_LIMIT' };
+  if (e?.code === 'SERIALIZATION_INVALID') return { stage, status: 'rejected', reason: 'INVALID_WIRE_DATA' };
+  if (e?.code === 'VALIDATION_FAILED') {
+    const projectionReasons: Record<string, PreflightReason> = {
+      'Provider-declared 3D required': 'REQUIRES_3D',
+      'Embedded CID required': 'REQUIRES_EMBEDDED_CID',
+      'One V2000 3D SDF required': 'V2000_3D_REQUIRED',
+      'Invalid atom count': 'INVALID_ATOM_COUNT',
+      'Atom count outside 2–32': 'ATOM_COUNT_OUTSIDE_SCOPE',
+      'Embedded CID mismatch': 'CID_MISMATCH',
+      'Malformed V2000 atom row': 'MALFORMED_ATOM_ROW',
+      'Coordinate outside histogram domain': 'COORDINATE_OUTSIDE_SCOPE',
+    };
+    return { stage, status: 'rejected', reason: stage === 'projection'
+      ? projectionReasons[e.message ?? ''] ?? 'PROJECTION_REJECTED'
+      : stage === 'graph' ? 'DUPLICATE_COORDINATES' : 'VALIDATION_REJECTED' };
+  }
+  if (stage === 'descriptor' && typeof e?.message === 'string') {
+    const m = e.message;
+    const reason = /^(MOL block|V2000 (?:reserved|atom|bond|MOL)|Atom \d+ [XYZ])/.test(m)
+      ? (/unsupported/.test(m) ? 'UNSUPPORTED_DESCRIPTOR_FEATURE' : 'DESCRIPTOR_FORMAT_REJECTED') : null;
+    if (reason && (error instanceof TypeError || error instanceof RangeError))
+      return { stage, status: 'rejected', reason };
+  }
+  return { stage, status: 'failed', reason: 'IMPLEMENTATION_FAILURE' };
+}
+async function capturedPreflight(raw: unknown, signal?: AbortSignal, report?: (d: PreflightDiagnostic) => void) {
+  let stage: PreflightStage = 'request';
+  try {
+    const request = snapshotCapturedChainBRequest(raw);
+    active(signal);
+    stage = 'capture';
+    await validatePubChemCapture(request.capture);
+    stage = 'projection';
+    await projectPubChemCapture(request.capture);
+    stage = 'descriptor';
+    const end = [...request.capture.sdf.matchAll(/^M  END(?:\r?\n|$)/gm)];
+    check(end.length === 1);
+    const molBlock = request.capture.sdf.slice(0, end[0].index! + end[0][0].length);
+    const graph = validateRDKitDescriptorInput({ molBlock });
+    stage = 'graph';
+    check(new Set(graph.atoms.map((a: any) => JSON.stringify(a.coordinates))).size === graph.atomCount);
+    active(signal);
+    return freezeChain({ kind: 'chain-b-source-preflight@1' as const, sourceCaptureTrust: 'caller-supplied-unverified' as const,
+      captureSHA256: request.capture.sha256, molBlockSHA256: await sha256Text(molBlock),
+      graphSHA256: await hash({ atoms: graph.atoms, bonds: graph.bonds }), atomCount: graph.atomCount,
+      bondCount: graph.bondCount, options: request.options, scientificQualification: false as const });
+  } catch (error) {
+    report?.(preflightDiagnostic(stage, error));
+    throw error; // Preserve the established preflight error contract.
+  }
+}
 /** Source-only preflight. It issues no native handle and does not start OCL. */
-export async function preflightCapturedChainB(raw: unknown, signal?: AbortSignal) {
-  const request = snapshotCapturedChainBRequest(raw);
-  active(signal);
-  await validatePubChemCapture(request.capture);
-  await projectPubChemCapture(request.capture);
-  const end = [...request.capture.sdf.matchAll(/^M  END(?:\r?\n|$)/gm)];
-  check(end.length === 1);
-  const molBlock = request.capture.sdf.slice(0, end[0].index! + end[0][0].length);
-  const graph = validateRDKitDescriptorInput({ molBlock });
-  check(new Set(graph.atoms.map((a: any) => JSON.stringify(a.coordinates))).size === graph.atomCount);
-  active(signal);
-  return freezeChain({ kind: 'chain-b-source-preflight@1' as const, sourceCaptureTrust: 'caller-supplied-unverified' as const,
-    captureSHA256: request.capture.sha256, molBlockSHA256: await sha256Text(molBlock),
-    graphSHA256: await hash({ atoms: graph.atoms, bonds: graph.bonds }), atomCount: graph.atomCount,
-    bondCount: graph.bondCount, options: request.options, scientificQualification: false as const });
+export function preflightCapturedChainB(raw: unknown, signal?: AbortSignal) {
+  return capturedPreflight(raw, signal);
+}
+/** Bounded diagnostic view of the same checks. Never returns validator messages. */
+export async function diagnoseCapturedChainBPreflight(raw: unknown, signal?: AbortSignal) {
+  let diagnostic: PreflightDiagnostic | undefined;
+  try {
+    return { status: 'ready' as const, receipt: await capturedPreflight(raw, signal, d => { diagnostic = d; }) };
+  } catch {
+    return diagnostic ?? { stage: 'request' as const, status: 'failed' as const, reason: 'IMPLEMENTATION_FAILURE' };
+  }
 }
 export function snapshotCapturedChainBRequest(raw: unknown): CapturedChainBRequest {
   inspectJson(raw, { maxBytes: 73728, maxDepth: 12, maxNodes: 512 });

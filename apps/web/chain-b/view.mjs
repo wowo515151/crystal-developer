@@ -1,4 +1,4 @@
-import { preflightCapturedChainB, snapshotCapturedChainBRequest, inspectCapturedChainBProject,
+import { diagnoseCapturedChainBPreflight, snapshotCapturedChainBRequest, inspectCapturedChainBProject,
   selectCapturedChainBCandidate } from '../../../packages/chains/src/chain-b-study.ts';
 import { probeBrowserCapturedChainB } from '../../../dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs';
 import { readCapturedChainBReplay } from '../../../packages/chains/src/chain-b-replay.ts';
@@ -105,6 +105,12 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
       ' · ' + c.sourceUrl + ' · ' + v.parameters.forceFieldTable + ' · ' + v.parameters.maxIterations + ' iterations';
     el('selection').value = ''; controls();
   }
+  class SourceDiagnosticError extends Error {}
+  const inspectSource = async request => {
+    const diagnostic = await diagnoseCapturedChainBPreflight(request);
+    if (diagnostic.status !== 'ready') throw new SourceDiagnosticError(diagnostic.stage + ': ' + diagnostic.reason);
+    return diagnostic.receipt;
+  };
   const request = () => snapshotCapturedChainBRequest({ version: 1, capture: JSON.parse(el('capture').value),
     options: { forceFieldTable: el('table').value, maxIterations: el('iterations').valueAsNumber,
       conformerCount: el('count').valueAsNumber } });
@@ -117,14 +123,15 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
   on('prepare', 'click', async () => {
     invalidate(); const token = generation;
     try {
-      const r = request(), receipt = await preflightCapturedChainB(r);
+      const r = request(), receipt = await inspectSource(r);
       if (disposed || token !== generation) return;
       prepared = r; el('preflight').textContent = JSON.stringify(receipt, null, 2);
       el('source-summary').textContent = 'CID ' + r.capture.cid + ' · ' + r.capture.retrievedAt + ' · ' +
         r.capture.rights + ' · ' + r.options.forceFieldTable + ' · ' + r.options.maxIterations +
         ' iterations · ' + r.options.conformerCount + ' seeds';
       status('Source inspected. Run separately to issue a native calculation.');
-    } catch (e) { if (!disposed && token === generation) status('Source rejected: ' + e.message); }
+    } catch (e) { if (!disposed && token === generation) status(e instanceof SourceDiagnosticError
+      ? 'Source ' + e.message : 'Source rejected or unavailable. Check capture JSON.'); }
     controls();
   });
   on('run', 'click', async () => {
@@ -177,7 +184,7 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
     try {
       if (!replayCurrent(source)) throw Error('Saved source changed.');
       const preview = await readCapturedChainBReplay(source.project);
-      await preflightCapturedChainB(preview.request);
+      await inspectSource(preview.request);
       if (disposed || token !== replayGeneration || !replayCurrent(source) ||
         JSON.stringify(preview) !== JSON.stringify(source.preview)) return;
       replayPrepared = true;
