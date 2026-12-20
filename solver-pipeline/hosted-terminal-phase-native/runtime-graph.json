@@ -1,0 +1,290 @@
+{
+  "schema": 1,
+  "sourceCommit": "e293de81bfebd157f11f0d293c38bfebb6314fb3",
+  "scope": "Conservative runtime static imports from terminal fixture and owned native contracts; type-only imports erased by Node",
+  "roots": [
+    "tests/terminal-hypotheses/terminal.test.ts",
+    "packages/projects/src/owned-project-contracts.ts"
+  ],
+  "files": {
+    "packages/candidates/src/proposals.ts": "2af6ddd569425f5735ff1c3c0a5f462c57c116e18a44ce9a7994c7e1507213e7",
+    "packages/candidates/src/terminal-hypotheses.ts": "a592927c2db0c56f05e9c0eefdf864f74e3f4fbfee416e56073d1ca5dcc4c624",
+    "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+    "packages/core/src/composition.ts": "9a52f7f8ca05f44d008edfbe0fc9255f215e6e8b24c61f29b557fd4a9ae913f9",
+    "packages/core/src/material-flow.ts": "4859b3bd0df168bb14463b71ff6f5550b1178250e9c2199c6bcd701b8c7a2af1",
+    "packages/core/src/process.ts": "735b947fc5a3218599f9981a8b7a291e2dd69bb76859dae68f14bb68d0986374",
+    "packages/core/src/properties.ts": "a61fd9235e41ef711f73bf66086513677feaeaad4016e2bbacf3a24b3d52bd47",
+    "packages/core/src/rational.ts": "a6e25b426e1ffb7bff29726f2553769280684e51e8ef697116e66420047607f1",
+    "packages/core/src/reaction-matrix.ts": "7b990807e3c7051d255cb8ea6157bfaf65badf0b0f8604f80ac082695bed5458",
+    "packages/core/src/reaction.ts": "6b0943ff7fe48bc75eac6a946a6ab74dcc8c7d2495584f268a328f9b4d0d7325",
+    "packages/core/src/species.ts": "c08e536827a4b388b55fcde2caf9e4ae1b7980eac4c607b32f0385eecd1b56aa",
+    "packages/core/src/structures.ts": "92f004044e2cb855fea00950307ebbac9eaec12400c5a57234d3b44fe14f9e3a",
+    "packages/planner/src/index.ts": "e9570f84f80201a14bdeb47d67333f3e7886e522a7132844778388593dd5c86b",
+    "packages/planner/src/search.ts": "dbac57a6a0fbac79f22acae6b75583b574bf85a1db1fa20ae26513f5e0cb4276",
+    "packages/projects/src/owned-project-contracts.ts": "c43029d2111e638c5710b0ee7c5e3fd1b105017b8f3193b808546dcca5fcf919",
+    "packages/projects/src/store.ts": "6d710d533b16eb63ab859f55c995edd4c42bed5af696ad1c48e6ce75106a76d9",
+    "tests/candidates/fixtures.ts": "feec4a3a24f4ba5bd6b6cd6a689ab0ebf824636ee02851cf7e9efa36ffa5fd08",
+    "tests/composition/fixtures.ts": "574d47b57c4daf5643948b453ae3fb526180b9f89089f97462488345ec2cc70c",
+    "tests/material-flow/fixtures.ts": "4fba2aeb198e1488c8d73cf68cbcfb1e47cf44abc305ea0e5a06722e8851e857",
+    "tests/planner/fixtures.ts": "5d46966f6ea887bce9cacfdf0560b20319d449096a107acd1e34ab2f69457529",
+    "tests/process/fixtures.ts": "7df644c99ea0f938e2a4187a610f74e9645f806d6c3cdd63d6a90d336cfd868b",
+    "tests/reactions/fixtures.ts": "ecaedf1fd7f04e45ce3713f46d9400438481346a9fe563dabf942e4562c46614",
+    "tests/terminal-hypotheses/terminal.test.ts": "102dcf2e38c7dcd09ad535c623676357274b62e40cabebcb763ab646e9ea142f"
+  },
+  "edges": {
+    "packages/candidates/src/proposals.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts",
+      "packages/core/src/structures.ts"
+    ],
+    "packages/candidates/src/terminal-hypotheses.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts",
+      "packages/core/src/species.ts",
+      "packages/core/src/reaction.ts",
+      "packages/core/src/process.ts",
+      "packages/core/src/material-flow.ts",
+      "packages/planner/src/index.ts",
+      "packages/planner/src/search.ts",
+      "packages/candidates/src/proposals.ts"
+    ],
+    "packages/contracts/src/json.ts": [],
+    "packages/core/src/composition.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/core/src/material-flow.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts",
+      "packages/core/src/species.ts",
+      "packages/core/src/reaction.ts",
+      "packages/core/src/process.ts"
+    ],
+    "packages/core/src/process.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/properties.ts"
+    ],
+    "packages/core/src/properties.ts": [
+      "packages/contracts/src/json.ts"
+    ],
+    "packages/core/src/rational.ts": [],
+    "packages/core/src/reaction-matrix.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/core/src/reaction.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/species.ts",
+      "packages/core/src/rational.ts",
+      "packages/core/src/properties.ts",
+      "packages/core/src/reaction-matrix.ts"
+    ],
+    "packages/core/src/species.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/core/src/structures.ts": [
+      "packages/contracts/src/json.ts"
+    ],
+    "packages/planner/src/index.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts",
+      "packages/core/src/species.ts",
+      "packages/core/src/reaction.ts",
+      "packages/core/src/process.ts"
+    ],
+    "packages/planner/src/search.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts",
+      "packages/core/src/process.ts",
+      "packages/core/src/material-flow.ts",
+      "packages/planner/src/index.ts"
+    ],
+    "packages/projects/src/owned-project-contracts.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/projects/src/store.ts"
+    ],
+    "packages/projects/src/store.ts": [
+      "packages/contracts/src/json.ts"
+    ],
+    "tests/candidates/fixtures.ts": [
+      "packages/candidates/src/proposals.ts"
+    ],
+    "tests/composition/fixtures.ts": [],
+    "tests/material-flow/fixtures.ts": [
+      "packages/core/src/material-flow.ts",
+      "tests/reactions/fixtures.ts",
+      "tests/composition/fixtures.ts",
+      "tests/process/fixtures.ts"
+    ],
+    "tests/planner/fixtures.ts": [
+      "packages/core/src/material-flow.ts",
+      "packages/planner/src/search.ts",
+      "tests/process/fixtures.ts",
+      "tests/reactions/fixtures.ts",
+      "tests/material-flow/fixtures.ts"
+    ],
+    "tests/process/fixtures.ts": [
+      "packages/core/src/process.ts",
+      "tests/reactions/fixtures.ts"
+    ],
+    "tests/reactions/fixtures.ts": [
+      "tests/composition/fixtures.ts"
+    ],
+    "tests/terminal-hypotheses/terminal.test.ts": [
+      "packages/core/src/rational.ts",
+      "packages/planner/src/index.ts",
+      "packages/candidates/src/terminal-hypotheses.ts",
+      "packages/candidates/src/proposals.ts",
+      "tests/candidates/fixtures.ts",
+      "tests/material-flow/fixtures.ts",
+      "tests/planner/fixtures.ts",
+      "tests/process/fixtures.ts",
+      "tests/composition/fixtures.ts"
+    ]
+  },
+  "externalRuntimeImports": [],
+  "unparsedImports": [],
+  "typeOnlyImports": [
+    [
+      "packages/projects/src/owned-project-contracts.ts",
+      "../../contracts/generated/dtos.js"
+    ],
+    [
+      "packages/projects/src/owned-project-contracts.ts",
+      "../../core/src/reaction.ts"
+    ],
+    [
+      "packages/projects/src/store.ts",
+      "../../contracts/generated/dtos.js"
+    ],
+    [
+      "tests/terminal-hypotheses/terminal.test.ts",
+      "../../packages/core/src/species.ts"
+    ],
+    [
+      "tests/terminal-hypotheses/terminal.test.ts",
+      "../../packages/core/src/reaction.ts"
+    ],
+    [
+      "tests/process/fixtures.ts",
+      "../../packages/core/src/process.ts"
+    ],
+    [
+      "tests/process/fixtures.ts",
+      "../../packages/core/src/reaction.ts"
+    ],
+    [
+      "tests/reactions/fixtures.ts",
+      "../../packages/contracts/generated/dtos.js"
+    ],
+    [
+      "tests/reactions/fixtures.ts",
+      "../../packages/core/src/species.ts"
+    ],
+    [
+      "tests/reactions/fixtures.ts",
+      "../../packages/core/src/reaction.ts"
+    ],
+    [
+      "packages/core/src/process.ts",
+      "../../contracts/generated/dtos.js"
+    ],
+    [
+      "packages/core/src/process.ts",
+      "./reaction.ts"
+    ],
+    [
+      "packages/core/src/properties.ts",
+      "../../contracts/generated/dtos.js"
+    ],
+    [
+      "tests/planner/fixtures.ts",
+      "../../packages/core/src/species.ts"
+    ],
+    [
+      "tests/planner/fixtures.ts",
+      "../../packages/core/src/process.ts"
+    ],
+    [
+      "tests/planner/fixtures.ts",
+      "../../packages/core/src/material-flow.ts"
+    ],
+    [
+      "tests/planner/fixtures.ts",
+      "../../packages/planner/src/index.ts"
+    ],
+    [
+      "tests/planner/fixtures.ts",
+      "../../packages/planner/src/search.ts"
+    ],
+    [
+      "tests/material-flow/fixtures.ts",
+      "../../packages/core/src/species.ts"
+    ],
+    [
+      "tests/material-flow/fixtures.ts",
+      "../../packages/core/src/reaction.ts"
+    ],
+    [
+      "tests/material-flow/fixtures.ts",
+      "../../packages/core/src/process.ts"
+    ],
+    [
+      "tests/material-flow/fixtures.ts",
+      "../../packages/core/src/material-flow.ts"
+    ],
+    [
+      "packages/core/src/material-flow.ts",
+      "../../contracts/generated/dtos.js"
+    ],
+    [
+      "packages/core/src/reaction.ts",
+      "../../contracts/generated/dtos.js"
+    ],
+    [
+      "packages/core/src/rational.ts",
+      "fraction.js"
+    ],
+    [
+      "packages/core/src/composition.ts",
+      "../../contracts/generated/dtos.js"
+    ],
+    [
+      "packages/core/src/species.ts",
+      "../../contracts/generated/dtos.js"
+    ],
+    [
+      "packages/planner/src/index.ts",
+      "../../core/src/material-flow.ts"
+    ],
+    [
+      "tests/candidates/fixtures.ts",
+      "../../packages/contracts/generated/dtos.js"
+    ],
+    [
+      "tests/candidates/fixtures.ts",
+      "../../packages/core/src/rational.ts"
+    ],
+    [
+      "packages/candidates/src/proposals.ts",
+      "../../contracts/generated/dtos.js"
+    ],
+    [
+      "packages/core/src/structures.ts",
+      "../../contracts/generated/dtos.js"
+    ],
+    [
+      "packages/candidates/src/terminal-hypotheses.ts",
+      "../../contracts/generated/dtos.js"
+    ]
+  ]
+}

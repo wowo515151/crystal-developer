@@ -7,10 +7,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: >-
-      github.event_name == 'workflow_dispatch' &&
-      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
-      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    # Held because this historical workflow installs and executes the npm graph.
+    # Use the separately reviewed native-only workflow for functional qualification.
+    if: ${{ false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
