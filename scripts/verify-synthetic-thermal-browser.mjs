@@ -91,10 +91,6 @@ try {
     ? 'BROWSER_SANDBOX_UNAVAILABLE' : 'BROWSER_EXIT_' + code)));
   timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
   const report = await outcome;
-  check(report.ok === true && report.isolated === true && report.disposalObservationMs === 250 &&
-    report.inertNetworkRequests === 0 && report.resealedTamperRejected === true && report.importedNativeAuthorityDenied === true &&
-    Array.isArray(report.embedded) && Array.isArray(report.standalone) && report.embedded.length === 5 && report.standalone.length === 5,
-    'FIXTURE_' + String(report.phase ?? '') + '_' + String(report.code ?? 'INVALID').slice(0, 64));
   const names = ['reference','strength-required','elastic-not-thermal','wrong-form','bounds-required','missing-thermal'];
   const digest = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
   check(report.ok === true && report.isolated === true && report.disposalObservationMs === 250 &&

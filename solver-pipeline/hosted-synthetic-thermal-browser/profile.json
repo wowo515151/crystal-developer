@@ -767,9 +767,9 @@
     },
     {
       "path": "scripts/verify-synthetic-thermal-browser.mjs",
-      "gitBlob": "834a06248192aaaa29594c906c0e9e957fc68f5f",
-      "sha256": "8bb359be173efe503b7177a45f2691fa685314114deeecf8f48c7aa0ac453321",
-      "bytes": 9758
+      "gitBlob": "098d3605cdcdc1fd5ada283bd6b04829302f3a5d",
+      "sha256": "9a62149c13b2087ec0b1442aee5d5c6c1435e8a03581b2fec073cdd0e7836ae3",
+      "bytes": 9290
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",
