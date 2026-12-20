@@ -47,7 +47,9 @@ async function exercise() {
     p('selection').selectedIndex = index; p('selection').dispatchEvent(new Event('change'));
     p('run').value = 'run:qualification'; p('seed').value = 'seed:qualification';
     p('screen').click(); await wait(() => p('cancel').disabled);
-    check(p('status').textContent.startsWith('Scoped screening abstained: 1.'), 'SCREEN_STATUS');
+    const status = p('status').textContent;
+    const safeCode = /^Proposal unavailable: ([A-Z_]{1,48})$/.exec(status)?.[1];
+    check(status.startsWith('Scoped screening abstained: 1.'), safeCode ? 'SCREEN_UI_' + safeCode : 'SCREEN_STATUS');
     const screened = JSON.parse(p('result').textContent);
     check(screened.screening.decisions.length === 1 && screened.screening.decisions[0].evaluationDisposition === 'abstained', 'SCREEN_RESULT');
     results.push(screened);
@@ -183,7 +185,6 @@ try {
     return response.result.value;
   }
 
-  const first = await evaluate(exercise);
   const output = join(temp, 'native');
   const build = spawnSync(process.execPath, ['scripts/build-candidate-native.mjs', output], {
     encoding: 'utf8', timeout: 60000, maxBuffer: 1048576, env: { PATH: process.env.PATH ?? '' }
@@ -216,6 +217,21 @@ try {
     { parentId: 'JVASP-8555', policyId: 'policy:JVASP-8555-Na-K', maxSiteVisits: 4 },
     { parentId: 'JVASP-5', policyId: 'policy:JVASP-5-Ti-Zr', maxSiteVisits: 12 }
   ];
+  // Establish the emitted native service outcome before exercising the browser.
+  // Only bounded, enumerated failure codes enter the hosted log.
+  for (const selection of selections) {
+    const request = { parentId: selection.parentId, policyId: selection.policyId,
+      runId: 'run:qualification', seed: 'seed:qualification',
+      budget: { maxCandidates: 2, maxTuples: 2, maxSiteVisits: selection.maxSiteVisits } };
+    try {
+      const value = await sdk.runDeclaredCandidateScreen(request);
+      check(value.screening.decisions.length === 1, 'SDK_SCREEN_COUNT');
+    } catch (error) {
+      const code = typeof error?.code === 'string' && /^[A-Z_]{1,48}$/.test(error.code) ? error.code : 'UNCLASSIFIED';
+      throw Error('SDK_SCREEN_' + code);
+    }
+  }
+  const first = await evaluate(exercise);
   const results = [];
   for (const [index, selection] of selections.entries()) {
     const request = { parentId: selection.parentId, policyId: selection.policyId,
