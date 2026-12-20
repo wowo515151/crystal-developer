@@ -556,6 +556,10 @@
     {
       "path": "apps/headless/src/chain-e-replay.ts",
       "sha256": "80f8a70020991e3e1c6c74be47cbca1b861f9f9bfedf396dbf76d2f393756cac"
+    },
+    {
+      "path": "apps/headless/commands/chain-e-replay.mjs",
+      "sha256": "a4bfd950f8bde0f9b3f3cbe6981dc2b3f1cfd1ed5eddb7bb14848fd85bbfe27e"
     }
   ],
   "assets": [
