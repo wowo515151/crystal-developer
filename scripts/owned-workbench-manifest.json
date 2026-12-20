@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "02c292d8b51262d1b0b9fc724757aa55868bc16d45a21f5946a3d13b4c05a0ce"
+    "sha256": "ce20e260f5a11a3f3d23576ad7a21f281d9f9b4d561db2199083c86ce8b75eb9"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "ea49a0a3e06d1fd1ab7a8b7c7f2d9d08defe79ccb15dd5203c05d75af0455834"
+    "sha256": "76181965923ce937f65da8a014d28ea7b6d984332b48910cd9af0da0beed4df1"
   },
   "modules": [
     {
@@ -139,7 +139,7 @@
     },
     {
       "path": "apps/web/chain-e/view.mjs",
-      "sha256": "1228a332beb59ba48d64a7825686d71b529e3f21fad5488325a416bfd2e23a80"
+      "sha256": "6722a5b38a34ae4d81e47b02f1d3a569f6f1588755903922d6d9ca6c5ee767ef"
     },
     {
       "path": "dataviewer/crystal/record-geometry.mjs",
@@ -155,7 +155,7 @@
     },
     {
       "path": "packages/chains/src/chain-e-controller.ts",
-      "sha256": "8d2ad1c137c756769c0052915a04f8a60b28d62cfb4dac1e88e408df23bb2a08"
+      "sha256": "3bf977a9d934ad960203ceaadaa8aba23c882da4d9caf98d03d4b341093da527"
     },
     {
       "path": "packages/chains/src/chain-e.ts",
@@ -552,6 +552,10 @@
     {
       "path": "packages/data/src/external-periodic-structure.ts",
       "sha256": "4be527ad30f76e9edafc5dffddf6447b000817345d7eb3dbca28b96b436a22f6"
+    },
+    {
+      "path": "apps/headless/src/chain-e-replay.ts",
+      "sha256": "80f8a70020991e3e1c6c74be47cbca1b861f9f9bfedf396dbf76d2f393756cac"
     }
   ],
   "assets": [

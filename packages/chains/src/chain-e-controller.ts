@@ -69,6 +69,22 @@ export class ChainEController {
     } catch (error) { if (generation !== this.#generation) return false; throw error; }
     finally { this.#finish(generation); }
   }
+  /** Deliberate new execution from a freshly prepared retained source.
+   * Check ownership both before and after asynchronous comparison. */
+  async runPreparedExternal(input: ChainERecord, definition: ReturnType<typeof chainEDefinition>,
+    isCurrent: () => boolean, beforePublish: (result: Result) => Promise<void>) {
+    const selected = JSON.parse(JSON.stringify(definition)) as ReturnType<typeof chainEDefinition>;
+    const { generation, signal } = this.#begin();
+    try {
+      if (!isCurrent()) return false;
+      const result = await this.services.run(selected, input, signal);
+      if (generation !== this.#generation || !isCurrent()) return false;
+      await beforePublish(result);
+      if (generation !== this.#generation || !isCurrent()) return false;
+      this.#retain(input, result); return true;
+    } catch (error) { if (generation !== this.#generation) return false; throw error; }
+    finally { this.#finish(generation); }
+  }
   /** Compare one additional native plane against the first retained source snapshot. */
   async compare(indices: number[]) {
     if (this.#busy || !this.#input || !this.#alternatives.length || this.#importedText !== null)

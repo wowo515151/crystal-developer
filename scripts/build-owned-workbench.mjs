@@ -73,10 +73,21 @@ export function buildOwnedWorkbench(output, root = rootDefault) {
     check(['LICENSE', 'THIRD_PARTY_NOTICES'].includes(item.path), 'Unapproved notice path');
     files.set(item.path, readPinned(root, item));
   }
-  files.set(generatedPath, Buffer.from('export const packAssets = ' + JSON.stringify(assetMap) + ';\n'));
+  // Bind the actual emitted application bytes conservatively. The generated module
+  // is represented by its pack declaration, avoiding a self-referential digest.
+  const packDeclaration = 'export const packAssets = ' + JSON.stringify(assetMap) + ';\n';
+  const identityFiles = [...files].sort(([a], [b]) => a.localeCompare(b, 'en'))
+    .map(([path, bytes]) => ({ path, sha256: digest(bytes), bytes: bytes.length }));
+  const identityInputs = { format: 'owned-workbench-build@1', nodeVersion: process.version,
+    builderSHA256: digest(normalized(readFileSync(fileURLToPath(import.meta.url)))),
+    packDeclarationSHA256: digest(Buffer.from(packDeclaration)), files: identityFiles };
+  const identity = { format: identityInputs.format, sha256: digest(Buffer.from(JSON.stringify(identityInputs))) };
+  files.set(generatedPath, Buffer.from(packDeclaration + 'export const workbenchBuildIdentity = Object.freeze(' +
+    JSON.stringify(identity) + ');\n'));
   const outputManifest = [...files].sort(([a], [b]) => a.localeCompare(b, 'en'))
     .map(([path, bytes]) => ({ path, sha256: digest(bytes), bytes: bytes.length }));
-  files.set('workbench-build.json', Buffer.from(JSON.stringify({ version: 1, files: outputManifest }, null, 2) + '\n'));
+  files.set('workbench-build.json', Buffer.from(JSON.stringify({ version: 1, files: outputManifest,
+    identityInputs }, null, 2) + '\n'));
   mkdirSync(output); // Exclusive creation prevents replacing an existing artifact.
   for (const [path, bytes] of files) {
     check(safePath(path), 'Unsafe output path');

@@ -1,7 +1,8 @@
 import { ChainEController, inspectChainE, inspectChainEComparison } from '../../../packages/chains/src/chain-e-controller.ts';
 
 /** Mount an independent declared-fixture view. Each caller supplies a unique ID prefix. */
-export function mountChainE(container, { prefix = '', saveEvidence, externalSource } = {}) {
+export function mountChainE(container, { prefix = '', saveEvidence, saveNativeE, externalSource,
+  loadReplaySource, isReplayCurrent, prepareReplay, compareReplay, saveReplayEvidence } = {}) {
   if (typeof prefix !== 'string' || (prefix && !/^[A-Za-z][A-Za-z0-9_-]*-$/.test(prefix)))
     throw new Error('Invalid view ID prefix.');
   const document = container.ownerDocument, root = document.createElement('div');
@@ -21,6 +22,14 @@ export function mountChainE(container, { prefix = '', saveEvidence, externalSour
       <label>Saved source <select ${part('nomad-saved')}></select></label>
       <button ${part('nomad-run')} type="button" disabled>Run selected saved source</button>
       <p ${part('nomad-status')} role="status" aria-live="polite">No provider request has been made.</p>
+    </fieldset>` : ''}
+    ${loadReplaySource ? `<fieldset><legend>New study from saved E source</legend>
+      <p>Inspect saved evidence in the project panel and select a retained external E record. The source and rights remain unverified.</p>
+      <button ${part('load-replay')} type="button">Select saved E source</button>
+      <button ${part('prepare-replay')} type="button" disabled>Prepare selected E source</button>
+      <button ${part('run-replay')} type="button" disabled>Run new study with original definition</button>
+      <p ${part('replay-status')} role="status">No saved source selected.</p>
+      <pre ${part('replay-comparison')}>No new calculation compared.</pre>
     </fieldset>` : ''}
     <fieldset><legend>Chain inputs</legend>
       <label>Declared cell <select ${part('fixture')}>
@@ -57,6 +66,8 @@ export function mountChainE(container, { prefix = '', saveEvidence, externalSour
   const element = name => root.querySelector(`[data-part="${name}"]`);
   const controller = new ChainEController(), listeners = new AbortController();
   let disposed = false, generation = 0, saving = false;
+  let replayGeneration = 0, replaySource = null, replayHandle = null, replayActive = null;
+  let replayResult = null, replayResultSource = null;
   let sourceGeneration = 0, sourceBusy = false, sourceOperation = null, searchId = '', captureId = '', sourceContext = '', requestAbort, savedSources = [];
   const current = token => !disposed && token === generation;
   const status = message => { element('status').textContent = message; };
@@ -69,6 +80,13 @@ export function mountChainE(container, { prefix = '', saveEvidence, externalSour
     element('compare').disabled = busy || saving || sourceBusy || !canCompare;
     element('alternative').disabled = busy || saving || sourceBusy || alternatives.length < 2;
     if (saveEvidence) element('save-evidence').disabled = busy || saving || sourceBusy || !result || imported;
+    if (loadReplaySource) {
+      const valid = replaySource && isReplayCurrent(replaySource);
+      element('load-replay').disabled = busy || saving || sourceBusy;
+      element('prepare-replay').disabled = busy || saving || sourceBusy || !valid;
+      element('run-replay').disabled = busy || saving || sourceBusy || !valid || !replayHandle;
+      if (saveEvidence && result === replayResult && !isReplayCurrent(replayResultSource)) element('save-evidence').disabled = true;
+    }
     if (externalSource) {
       for (const id of ['nomad-query','nomad-search','nomad-results','nomad-refresh','nomad-saved']) element(id).disabled = sourceBusy || busy || saving;
       element('nomad-load').disabled = sourceBusy || busy || saving || !searchId || !element('nomad-results').value;
@@ -226,15 +244,86 @@ export function mountChainE(container, { prefix = '', saveEvidence, externalSour
       }
     }));
   }
+  function invalidateReplaySource() {
+    if (!loadReplaySource || disposed) return;
+    ++replayGeneration; replaySource = null; replayHandle = null;
+    if (replayActive !== null) {
+      replayActive = null; ++generation; controller.cancel();
+      status('Saved-source operation superseded. Prior result retained.');
+    }
+    element('replay-status').textContent = 'No saved source selected.';
+    element('replay-comparison').textContent = 'No new calculation compared.';
+    controls();
+  }
+  if (loadReplaySource) {
+    on('load-replay', async () => {
+      invalidateReplaySource();
+      const token = replayGeneration;
+      element('replay-status').textContent = 'Checking selected saved E evidence.';
+      try {
+        const source = await loadReplaySource();
+        if (disposed || token !== replayGeneration || !isReplayCurrent(source)) return;
+        replaySource = source;
+        element('replay-status').textContent = 'Saved source ' + source.old.source.id + ' · reference SHA-256 ' +
+          source.old.referenceSHA256 + ' · HKL ' + JSON.stringify(source.old.hkl) + ' · source and rights unverified. Prepare explicitly.';
+      } catch (error) {
+        if (!disposed && token === replayGeneration) element('replay-status').textContent = 'Selection rejected: ' + error.message;
+      } finally { if (!disposed && token === replayGeneration) controls(); }
+    });
+    on('prepare-replay', async () => {
+      const source = replaySource, token = ++replayGeneration;
+      replayHandle = null; controls();
+      try {
+        if (!source || !isReplayCurrent(source)) throw new Error('Saved source changed.');
+        element('replay-status').textContent = 'Validating the project-owned source.';
+        const handle = await prepareReplay(source);
+        if (disposed || token !== replayGeneration || !isReplayCurrent(source)) return;
+        replayHandle = handle;
+        element('replay-status').textContent = 'Fresh native input prepared. Run separately with the saved definition.';
+      } catch (error) {
+        if (!disposed && token === replayGeneration) element('replay-status').textContent = 'Preparation rejected: ' + error.message;
+      } finally { if (!disposed && token === replayGeneration) controls(); }
+    });
+    on('run-replay', async () => {
+      const source = replaySource, handle = replayHandle;
+      if (!source || !handle || !isReplayCurrent(source)) return;
+      const token = ++generation; replayActive = token;
+      let comparison;
+      const pending = controller.runPreparedExternal(handle, source.definition,
+        () => !disposed && replaySource === source && isReplayCurrent(source),
+        async result => { comparison = await compareReplay(source, result); });
+      controls(); status('Running new study from the retained source.');
+      try {
+        if (await pending && current(token) && replaySource === source && isReplayCurrent(source)) {
+          replayResult = controller.state.result; replayResultSource = source;
+          element('replay-comparison').textContent = JSON.stringify(comparison, null, 2);
+          render(); status('New native result compared. Save explicitly.');
+        }
+      } catch (error) { if (current(token)) status('Recalculation rejected: ' + error.message); }
+      finally { if (replayActive === token) replayActive = null; if (current(token)) controls(); }
+    });
+  }
   if (saveEvidence) on('save-evidence', async () => {
     if (controller.state.busy || !controller.state.result || controller.state.imported || saving) return;
     const token = ++generation; saving = true; controls(); status('Saving retained evidence.');
     try {
-      const message = await saveEvidence('chain-e', async () => {
+      const getPortable = async () => {
         const text = await controller.export();
         if (!text || !current(token)) throw new Error('Study changed before save.');
         return text;
-      });
+      };
+      const getNative = () => {
+        if (!current(token) || controller.state.imported || !controller.state.result)
+          throw new Error('Study changed before save.');
+        return controller.state.result;
+      };
+      const message = controller.state.result === replayResult
+        ? await saveReplayEvidence(replayResultSource, () => {
+          if (!current(token) || controller.state.imported || controller.state.result !== replayResult)
+            throw new Error('Study changed before save.');
+          return replayResult;
+        }) : saveNativeE && controller.state.result.inputs.record.source.representation === 'retained-nomad-normalized-xyz@1'
+          ? await saveNativeE(getNative) : await saveEvidence('chain-e', getPortable);
       if (current(token)) status(message);
     } catch (error) { if (current(token)) status('Evidence save rejected: ' + error.message); }
     finally { if (current(token)) { saving = false; controls(); } }
@@ -246,13 +335,14 @@ export function mountChainE(container, { prefix = '', saveEvidence, externalSour
     catch (error) { if (current(token)) status('Export rejected: ' + error.message); }
   });
   on('reopen', async () => {
+    invalidateReplaySource();
     const token = ++generation, pending = controller.reopen(element('package').value);
     controls(); status('Inspecting portable evidence.');
     try { if (await pending && current(token)) { render(); status('Integrity checked. Imported evidence remains unverified.'); } }
     catch (error) { if (current(token)) status('Package rejected: ' + error.message); }
     finally { if (current(token)) controls(); }
   });
-  return { refreshExternal, dispose() {
+  return { refreshExternal, invalidateReplaySource, dispose() {
     if (disposed) return;
     disposed = true; ++generation; ++sourceGeneration; requestAbort?.abort(); controller.cancel(); listeners.abort(); externalSource?.dispose(); root.remove();
   } };
