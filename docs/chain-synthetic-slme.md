@@ -26,3 +26,20 @@ at `fb14c289613d60f7cd9dd7e325bc9f6ef22143d7` passed native-input parity and
 12 resealed contradiction checks using its separate
 [workflow](../.github/workflows/hosted-chain-slme-inspector.yml) and
 [profile](../solver-pipeline/hosted-chain-slme-inspector/profile.json).
+
+The same fixed-case controller and view are mounted in the standalone page
+and the owned workbench. The standalone loopback server is available through
+`node scripts/serve-chain-slme.mjs`. The views keep portable text temporary
+and inspect imported evidence without granting native execution authority.
+
+The [hosted browser cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50573269905)
+at `8af949d8dec89a2963bc6bf097ad3af2695a6f2a` passed complete, missing-coverage,
+and context-mismatch cases in both mounts. It checked bound export, inert
+reopen and reexport, resealed tampering and independent disposal. The earlier
+[run](https://github.com/wowo515151/crystal-developer/actions/runs/50573041057)
+failed the fixture's fetch observation during independent workbench startup.
+The corrected fixture waits for that startup before observing the views.
+This is bounded DOM evidence, with no worker-stop, physical, or deployment claim.
+The [workflow](../.github/workflows/synthetic-slme-browser.yml) and
+[profile](../solver-pipeline/hosted-synthetic-slme-browser/profile.json) pin the
+hosted build inputs.
