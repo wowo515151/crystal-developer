@@ -56,6 +56,7 @@ import { runDeclaredChainAGraph, inspectDeclaredChainAGraphProject } from '../..
 import { runDeclaredSyntheticCeramic, inspectDeclaredSyntheticCeramicProject } from '../../../packages/chains/src/chain-ceramic-service.ts';
 import { runDeclaredSyntheticThermal, inspectDeclaredSyntheticThermalProject } from '../../../packages/chains/src/chain-thermal-service.ts';
 import { runDeclaredSyntheticZT, inspectDeclaredSyntheticZTProject } from '../../../packages/chains/src/chain-zt-service.ts';
+import { runDeclaredSyntheticSLME, inspectDeclaredSyntheticSLMEProject } from '../../../packages/chains/src/chain-slme-service.ts';
 import { runDeclaredChainA, inspectDeclaredChainAProject } from '../../../packages/chains/src/chain-a-service.ts';
 import { runDeclaredChainF, inspectDeclaredChainFProject } from '../../../packages/chains/src/chain-f-service.ts';
 import { runDeclaredChainD, inspectDeclaredChainDProject } from '../../../packages/chains/src/chain-d-service.ts';
@@ -263,12 +264,16 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
     runDeclaredSyntheticThermal(request, signal));
   add('studies.runSyntheticZT', validators.validateSyntheticZTArguments, ([request], _context, signal) =>
     runDeclaredSyntheticZT(request, signal));
+  add('studies.runSyntheticSLME', validators.validateSyntheticSLMEArguments, ([request], _context, signal) =>
+    runDeclaredSyntheticSLME(request, signal));
   add('studies.inspectSyntheticCeramicProject', validators.validateSyntheticCeramicProjectInspectArguments, ([request], _context, signal) =>
     inspectDeclaredSyntheticCeramicProject(request, signal));
   add('studies.inspectSyntheticThermalProject', validators.validateSyntheticThermalProjectInspectArguments, ([request], _context, signal) =>
     inspectDeclaredSyntheticThermalProject(request, signal));
   add('studies.inspectSyntheticZTProject', validators.validateSyntheticZTProjectInspectArguments, ([request], _context, signal) =>
     inspectDeclaredSyntheticZTProject(request, signal));
+  add('studies.inspectSyntheticSLMEProject', validators.validateSyntheticSLMEProjectInspectArguments, ([request], _context, signal) =>
+    inspectDeclaredSyntheticSLMEProject(request, signal));
   add('studies.runChainA', validators.validateChainAArguments, ([request], _context, signal) =>
     runDeclaredChainA(request, signal));
   add('studies.inspectChainAProject', validators.validateChainAProjectInspectArguments, ([request], _context, signal) =>

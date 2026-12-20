@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:SyntheticSLMERequest",
+  "title": "SyntheticSLMERequest",
+  "type": "object",
+  "properties": {
+    "case": {
+      "type": "string",
+      "enum": [
+        "complete",
+        "missing-coverage",
+        "context-mismatch"
+      ]
+    }
+  },
+  "required": [
+    "case"
+  ],
+  "additionalProperties": false
+}

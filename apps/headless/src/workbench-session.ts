@@ -3,6 +3,7 @@ import { runDeclaredChainAGraph, inspectDeclaredChainAGraphProject, type ChainAG
 import { runDeclaredSyntheticCeramic, inspectDeclaredSyntheticCeramicProject, type SyntheticCeramicRequest, type SyntheticCeramicProjectInspectRequest } from '../../../packages/chains/src/chain-ceramic-service.ts';
 import { runDeclaredSyntheticThermal, inspectDeclaredSyntheticThermalProject, type SyntheticThermalRequest, type SyntheticThermalProjectInspectRequest } from '../../../packages/chains/src/chain-thermal-service.ts';
 import { runDeclaredSyntheticZT, inspectDeclaredSyntheticZTProject, type SyntheticZTRequest, type SyntheticZTProjectInspectRequest } from '../../../packages/chains/src/chain-zt-service.ts';
+import { runDeclaredSyntheticSLME, inspectDeclaredSyntheticSLMEProject, type SyntheticSLMERequest, type SyntheticSLMEProjectInspectRequest } from '../../../packages/chains/src/chain-slme-service.ts';
 import { runDeclaredChainA, inspectDeclaredChainAProject } from '../../../packages/chains/src/chain-a-service.ts';
 import { runDeclaredChainF, inspectDeclaredChainFProject } from '../../../packages/chains/src/chain-f-service.ts';
 import { runDeclaredChainD, inspectDeclaredChainDProject } from '../../../packages/chains/src/chain-d-service.ts';
@@ -275,9 +276,11 @@ export class WorkbenchSession {
       runSyntheticCeramic: request => this.runSyntheticCeramic(request),
       runSyntheticThermal: request => this.runSyntheticThermal(request),
       runSyntheticZT: request => this.runSyntheticZT(request),
+      runSyntheticSLME: request => this.runSyntheticSLME(request),
       inspectSyntheticCeramicProject: request => this.inspectSyntheticCeramicProject(request),
       inspectSyntheticThermalProject: request => this.inspectSyntheticThermalProject(request),
       inspectSyntheticZTProject: request => this.inspectSyntheticZTProject(request),
+      inspectSyntheticSLMEProject: request => this.inspectSyntheticSLMEProject(request),
       runChainA: request => this.runChainA(request),
       inspectChainAProject: request => this.inspectChainAProject(request),
       runChainF: request => this.runChainF(request),
@@ -396,6 +399,9 @@ export class WorkbenchSession {
   runSyntheticZT(request: SyntheticZTRequest): Promise<JsonRecord> {
     return this.#declaredChainOperation(() => runDeclaredSyntheticZT(request));
   }
+  runSyntheticSLME(request: SyntheticSLMERequest): Promise<JsonRecord> {
+    return this.#declaredChainOperation(() => runDeclaredSyntheticSLME(request));
+  }
   inspectSyntheticCeramicProject(request: SyntheticCeramicProjectInspectRequest): Promise<JsonRecord> {
     return this.#declaredChainOperation(() => inspectDeclaredSyntheticCeramicProject(request));
   }
@@ -404,6 +410,9 @@ export class WorkbenchSession {
   }
   inspectSyntheticZTProject(request: SyntheticZTProjectInspectRequest): Promise<JsonRecord> {
     return this.#declaredChainOperation(() => inspectDeclaredSyntheticZTProject(request));
+  }
+  inspectSyntheticSLMEProject(request: SyntheticSLMEProjectInspectRequest): Promise<JsonRecord> {
+    return this.#declaredChainOperation(() => inspectDeclaredSyntheticSLMEProject(request));
   }
   runChainA(request: import('../../../packages/contracts/generated/dtos.js').ChainARequest): Promise<JsonRecord> {
     return this.#declaredChainOperation(() => runDeclaredChainA(request));

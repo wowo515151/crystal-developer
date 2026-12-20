@@ -2,7 +2,7 @@
 export const hostMethods = Object.freeze([
   'getCapabilities', 'getApiReference', 'getSource', 'setSource', 'getInputs',
   'setInputs', 'validate', 'submitRun', 'getRun', 'cancelRun', 'readEvents',
-  'listArtifacts', 'readArtifact', 'exportProject', 'importProject', 'readSharedMaterialStudy', 'readSharedStudyConditionalCost', 'compareNistSeebeckReference', 'readLiuDetectorResponse', 'runChainE', 'inspectChainEProject', 'runSyntheticCeramic', 'inspectSyntheticCeramicProject', 'runSyntheticThermal', 'inspectSyntheticThermalProject', 'runSyntheticZT', 'inspectSyntheticZTProject', 'runChainAGraph', 'inspectChainAGraphProject', 'runChainA', 'inspectChainAProject', 'runChainF', 'inspectChainFProject', 'runChainD', 'inspectChainDProject',
+  'listArtifacts', 'readArtifact', 'exportProject', 'importProject', 'readSharedMaterialStudy', 'readSharedStudyConditionalCost', 'compareNistSeebeckReference', 'readLiuDetectorResponse', 'runChainE', 'inspectChainEProject', 'runSyntheticCeramic', 'inspectSyntheticCeramicProject', 'runSyntheticThermal', 'inspectSyntheticThermalProject', 'runSyntheticZT', 'runSyntheticSLME', 'inspectSyntheticZTProject', 'inspectSyntheticSLMEProject', 'runChainAGraph', 'inspectChainAGraphProject', 'runChainA', 'inspectChainAProject', 'runChainF', 'inspectChainFProject', 'runChainD', 'inspectChainDProject',
   'exportResearchPackage', 'stageImport', 'writeImportChunk', 'importResearchPackage',
   'readImportArchive', 'readImportArtifactEvidence',
   'registerHypothesis', 'importScientificRecord', 'listImportedEvidence', 'compareExperiment', 'exportResult',

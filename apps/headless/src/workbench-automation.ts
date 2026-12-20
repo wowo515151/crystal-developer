@@ -46,9 +46,11 @@ export interface AutomationHooks {
   runSyntheticCeramic?(request: import('../../../packages/chains/src/chain-ceramic-service.ts').SyntheticCeramicRequest): Promise<DTO.JsonRecord>;
   runSyntheticThermal?(request: import('../../../packages/chains/src/chain-thermal-service.ts').SyntheticThermalRequest): Promise<DTO.JsonRecord>;
   runSyntheticZT?(request: import('../../../packages/chains/src/chain-zt-service.ts').SyntheticZTRequest): Promise<DTO.JsonRecord>;
+  runSyntheticSLME?(request: import('../../../packages/chains/src/chain-slme-service.ts').SyntheticSLMERequest): Promise<DTO.JsonRecord>;
   inspectSyntheticCeramicProject?(request: import('../../../packages/chains/src/chain-ceramic-service.ts').SyntheticCeramicProjectInspectRequest): Promise<DTO.JsonRecord>;
   inspectSyntheticThermalProject?(request: import('../../../packages/chains/src/chain-thermal-service.ts').SyntheticThermalProjectInspectRequest): Promise<DTO.JsonRecord>;
   inspectSyntheticZTProject?(request: import('../../../packages/chains/src/chain-zt-service.ts').SyntheticZTProjectInspectRequest): Promise<DTO.JsonRecord>;
+  inspectSyntheticSLMEProject?(request: import('../../../packages/chains/src/chain-slme-service.ts').SyntheticSLMEProjectInspectRequest): Promise<DTO.JsonRecord>;
   runChainA?(request: DTO.ChainARequest): Promise<DTO.JsonRecord>;
   inspectChainAProject?(request: DTO.ChainAProjectInspectRequest): Promise<DTO.JsonRecord>;
   runChainF?(request: DTO.ChainFRequest): Promise<DTO.JsonRecord>;
@@ -293,6 +295,11 @@ export class WorkbenchAutomation {
         if (!this.#hooks.runSyntheticZT) throw new AutomationFault('UNAVAILABLE', 'Native synthetic ZT execution is unavailable.');
         return this.#hooks.runSyntheticZT(request);
       }
+      case 'runSyntheticSLME': {
+        const request = checked(validators.validateSyntheticSLMERequest, raw);
+        if (!this.#hooks.runSyntheticSLME) throw new AutomationFault('UNAVAILABLE', 'Native synthetic SLME execution is unavailable.');
+        return this.#hooks.runSyntheticSLME(request);
+      }
       case 'inspectSyntheticCeramicProject': {
         const request = checked(validators.validateSyntheticCeramicProjectInspectRequest, raw);
         if (!this.#hooks.inspectSyntheticCeramicProject) throw new AutomationFault('UNAVAILABLE', 'Native synthetic ceramic inspection is unavailable.');
@@ -307,6 +314,11 @@ export class WorkbenchAutomation {
         const request = checked(validators.validateSyntheticZTProjectInspectRequest, raw);
         if (!this.#hooks.inspectSyntheticZTProject) throw new AutomationFault('UNAVAILABLE', 'Native synthetic ZT inspection is unavailable.');
         return this.#hooks.inspectSyntheticZTProject(request);
+      }
+      case 'inspectSyntheticSLMEProject': {
+        const request = checked(validators.validateSyntheticSLMEProjectInspectRequest, raw);
+        if (!this.#hooks.inspectSyntheticSLMEProject) throw new AutomationFault('UNAVAILABLE', 'Native synthetic SLME inspection is unavailable.');
+        return this.#hooks.inspectSyntheticSLMEProject(request);
       }
       case 'runChainA': {
         const request = checked(validators.validateChainARequest, raw);

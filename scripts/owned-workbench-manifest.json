@@ -354,7 +354,7 @@
       "path": "packages/data/src/mgo-process-flow-reference.ts"
     },
     {
-      "sha256": "a95056c1f6217206bc5a015aa99cc3a371b325b131247ab721aaaef97a61f533",
+      "sha256": "26ffe01a43d60a2369e60416efe39797a027062ed096d7448f81bb4acd23432e",
       "path": "packages/runner/src/bridge.ts"
     },
     {

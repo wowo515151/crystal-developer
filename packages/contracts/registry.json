@@ -156,12 +156,36 @@
       "units": {}
     },
     {
+      "name": "studies.runSyntheticSLME",
+      "surface": "sdk", "parameterStyle": "tuple",
+      "requestSchema": "urn:crystal:v1:SyntheticSLMEArguments",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "studies.runSyntheticSLME",
+      "documentation": "Run one host-declared synthetic SLME fixture only.",
+      "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
+      "resourceClass": "native", "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "UNSUPPORTED", "CANCELLED"],
+      "units": {}
+    },
+    {
       "name": "runSyntheticZT",
       "surface": "host", "parameterStyle": "object",
       "requestSchema": "urn:crystal:v1:SyntheticZTRequest",
       "responseSchema": "urn:crystal:v1:JsonRecord",
       "capability": "host.runSyntheticZT",
       "documentation": "Run one host-declared synthetic ZT fixture only.",
+      "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
+      "resourceClass": "native", "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "UNSUPPORTED", "CANCELLED"],
+      "units": {}
+    },
+    {
+      "name": "runSyntheticSLME",
+      "surface": "host", "parameterStyle": "object",
+      "requestSchema": "urn:crystal:v1:SyntheticSLMERequest",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "host.runSyntheticSLME",
+      "documentation": "Run one host-declared synthetic SLME fixture only.",
       "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
       "resourceClass": "native", "execution": "async",
       "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "UNSUPPORTED", "CANCELLED"],
@@ -180,12 +204,36 @@
       "units": {}
     },
     {
+      "name": "studies.inspectSyntheticSLMEProject",
+      "surface": "sdk", "parameterStyle": "tuple",
+      "requestSchema": "urn:crystal:v1:SyntheticSLMEProjectInspectArguments",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "studies.inspectSyntheticSLMEProject",
+      "documentation": "Inspect synthetic SLME project evidence without executing or authorizing imported records.",
+      "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
+      "resourceClass": "data", "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "CANCELLED"],
+      "units": {}
+    },
+    {
       "name": "inspectSyntheticZTProject",
       "surface": "host", "parameterStyle": "object",
       "requestSchema": "urn:crystal:v1:SyntheticZTProjectInspectRequest",
       "responseSchema": "urn:crystal:v1:JsonRecord",
       "capability": "host.inspectSyntheticZTProject",
       "documentation": "Inspect synthetic ZT project evidence without executing or authorizing imported records.",
+      "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
+      "resourceClass": "data", "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "CANCELLED"],
+      "units": {}
+    },
+    {
+      "name": "inspectSyntheticSLMEProject",
+      "surface": "host", "parameterStyle": "object",
+      "requestSchema": "urn:crystal:v1:SyntheticSLMEProjectInspectRequest",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "host.inspectSyntheticSLMEProject",
+      "documentation": "Inspect synthetic SLME project evidence without executing or authorizing imported records.",
       "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
       "resourceClass": "data", "execution": "async",
       "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "CANCELLED"],
