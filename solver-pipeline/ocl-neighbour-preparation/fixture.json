@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "id": "methanol-source-three-cycle",
+  "sourceFixture": "solver-pipeline/ocl-identity-reference/fixtures.json#methanol",
+  "newSourceToOriginal": [
+    1,
+    2,
+    0,
+    3,
+    4,
+    5
+  ],
+  "originalToNewSource": [
+    2,
+    0,
+    1,
+    3,
+    4,
+    5
+  ],
+  "atoms": [
+    {
+      "element": "O",
+      "xyz": [
+        1.42,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "element": "H",
+      "xyz": [
+        -0.36,
+        -0.51,
+        0.88
+      ]
+    },
+    {
+      "element": "H",
+      "xyz": [
+        -0.36,
+        1.02,
+        0.0
+      ]
+    },
+    {
+      "element": "C",
+      "xyz": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "element": "H",
+      "xyz": [
+        -0.36,
+        -0.51,
+        -0.88
+      ]
+    },
+    {
+      "element": "H",
+      "xyz": [
+        1.76,
+        0.92,
+        0.0
+      ]
+    }
+  ],
+  "bonds": [
+    [
+      3,
+      2
+    ],
+    [
+      3,
+      1
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      0,
+      5
+    ]
+  ],
+  "purpose": "Index-direction discrimination using the same authored methanol geometry; no new geometry or physical reference.",
+  "acceptance": "Check both directions of the declared three-cycle, compose actual public helper mapping, validate atom/graph/XYZ identity at unchanged 1e-4. Retain native map and fail if direction cannot be distinguished."
+}

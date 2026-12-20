@@ -1,3 +1,4 @@
+import { prepareOCLSourceIndices, isPreparedSourceIndexReceipt } from './ocl-neighbour-preparation.ts';
 import fixtures from '../../../solver-pipeline/ocl-identity-reference/fixtures.json' with { type: 'json' };
 import { canonical } from '../../imports/src/json.ts';
 import { sha256Text } from './sha256.ts';
@@ -12,7 +13,8 @@ function requireEvidence(ok: unknown, reason: string): asserts ok {
   if (!ok) throw Object.assign(new Error(reason), { code: 'OPERATOR_FAILED' });
 }
 const atomicNumber: Record<string, number> = { H: 1, C: 6, O: 8 };
-const method = 'openchemlib-9.26.0-fixed-mmff94@1';
+const legacyMethod = 'openchemlib-9.26.0-fixed-mmff94@1';
+const preparedMethod = 'openchemlib-9.26.0-neighbour-prepared-mmff94@2';
 const transform = { id: 'rotate-x-180@1', diagonal: [1, -1, -1], determinant: 1 };
 const tolerance = 1e-8;
 function molfile(f: typeof fixtures.cases[number]) {
@@ -26,6 +28,16 @@ function reject(reason: string): never { throw Object.assign(new Error(reason), 
 
 /** Host-owned OCL module only. No serialized request can supply code or a module location. */
 export function createFixedCoordinateChainB(OCL: any, report?: (entry: unknown) => void) {
+  return createCoordinateChainB(OCL, report, false);
+}
+
+export function createPreparedCoordinateChainB(OCL: any, report?: (entry: unknown) => void) {
+  return createCoordinateChainB(OCL, report, true);
+}
+
+function createCoordinateChainB(OCL: any, report: ((entry: unknown) => void) | undefined, prepared: boolean) {
+  const method = prepared ? preparedMethod : legacyMethod;
+  const chainId = prepared ? 'preparedChainB' : 'fixedChainB';
   if (typeof OCL?.Molecule?.fromMolfileWithAtomMap !== 'function' || typeof OCL?.ForceFieldMMFF94 !== 'function')
     throw new Error('OpenChemLib fixed-coordinate runtime unavailable');
   async function execute(ids: unknown, signal?: AbortSignal) {
@@ -39,7 +51,7 @@ export function createFixedCoordinateChainB(OCL: any, report?: (entry: unknown) 
       if (digest !== hashes[id]) reject('Owned fixture byte identity mismatch');
       inputs[id] = { id, molfile: text, sha256: digest };
     }
-    const definition = { schemaVersion: 1 as const, id: 'fixedChainB', nodes: selected.map(id => ({
+    const definition = { schemaVersion: 1 as const, id: chainId, nodes: selected.map(id => ({
       id, operator: method, parameters: {}, binding: { input: id }
     })), outputs: selected, limits: { maxNodes: 2, concurrency: 1, timeoutMs: 10000, runTimeoutMs: 25000 } };
     const plan = freezeChain({ definition, inputs, order: [...selected], definitionSHA256: await hash(definition), inputsSHA256: await hash(inputs) });
@@ -73,10 +85,25 @@ export function createFixedCoordinateChainB(OCL: any, report?: (entry: unknown) 
       for (const a of f.atoms) { const j = original.addAtom(atomicNumber[a.element]);
         original.setAtomX(j,a.xyz[0]); original.setAtomY(j,a.xyz[1]); original.setAtomZ(j,a.xyz[2]); }
       for (const [a,b] of f.bonds) original.addBond(a,b,1);
-      const originalMap: number[] = Array.from(original.getHandleHydrogenMap());
+      let originalMap: number[] = prepared ? Array.from({length:n},(_,i) => i) : Array.from(original.getHandleHydrogenMap());
       requireEvidence(originalMap.length === n && new Set(originalMap).size === n && originalMap.every(i => Number.isInteger(i) && i >= 0 && i < n), 'constructed-map');
       const sourceOrder = Array.from({length:n},(_,i) => i);
       check(original, sourceOrder, f.atoms.map(a => a.xyz));
+      let preparation: any;
+      if (prepared) {
+        // Distinct source coordinates disambiguate the indexed identity check.
+        const xyz = f.atoms.map(a => a.xyz);
+        requireEvidence(xyz.every((p,i) => xyz.every((q,j) => i === j ||
+          p.some((v,k) => Math.abs(v-q[k]) > 2e-4))), 'ambiguous-source-coordinates');
+        const constructed = prepareOCLSourceIndices(OCL, original, sourceOrder,
+          indices => { check(original, indices, xyz); });
+        const parsed = prepareOCLSourceIndices(OCL, parser, map,
+          indices => { check(parser, indices, rotated); });
+        originalMap = constructed.sourceToPrepared;
+        map.splice(0, map.length, ...parsed.sourceToPrepared);
+        preparation = { constructed, parsed };
+        report?.({ id, phase: 'public-neighbour-preparation', preparation });
+      }
       const first = new OCL.ForceFieldMMFF94(original, 'MMFF94');
       const second = new OCL.ForceFieldMMFF94(parser, 'MMFF94');
       const actualOriginal = check(original, originalMap, f.atoms.map(a => a.xyz));
@@ -90,7 +117,7 @@ export function createFixedCoordinateChainB(OCL: any, report?: (entry: unknown) 
       check(original, originalMap, f.atoms.map(a => a.xyz));
       const value = { source, method, transform, sourceToNative: map, constructedSourceToNative: originalMap,
         sourceXYZ: f.atoms.map(a => a.xyz), parserXYZ: actualParser, evaluatedXYZ: evaluated,
-        originalEvaluatedXYZ: actualOriginal, energy, parserEnergy, tolerance,
+        originalEvaluatedXYZ: actualOriginal, ...(prepared ? { preparation } : {}), energy, parserEnergy, tolerance,
         units: 'inherited native coordinate and energy conventions', selected: id };
       return { value, receipt: { method, sourceSHA256: source.sha256, transform,
         mappingSHA256: await hash({map, originalMap}), evaluatedSHA256: await hash(evaluated), outputSHA256: await hash(value) } };
@@ -101,6 +128,16 @@ export function createFixedCoordinateChainB(OCL: any, report?: (entry: unknown) 
 
 /** Portable inspection checks bindings only and never evaluates or grants a native handle. */
 export async function inspectFixedCoordinateChainB(raw: unknown) {
+  return inspectCoordinateChainB(raw, false);
+}
+
+export async function inspectPreparedCoordinateChainB(raw: unknown) {
+  return inspectCoordinateChainB(raw, true);
+}
+
+async function inspectCoordinateChainB(raw: unknown, prepared: boolean) {
+  const method = prepared ? preparedMethod : legacyMethod;
+  const chainId = prepared ? 'preparedChainB' : 'fixedChainB';
   inspectJson(raw, { maxBytes: 65536, maxDepth: 16, maxNodes: 4096, maxArrayLength: 32, maxProperties: 32 });
   const result = JSON.parse(JSON.stringify(raw));
   const fail = () => reject('Invalid fixed-coordinate evidence');
@@ -111,7 +148,7 @@ export async function inspectFixedCoordinateChainB(raw: unknown) {
   const ids = result.definition?.outputs;
   if (result.schemaVersion !== 1 || result.executionKind !== 'native' || !Array.isArray(ids) || !ids.length || ids.length > 2 ||
     new Set(ids).size !== ids.length || ids.some((id: unknown) => typeof id !== 'string' || !Object.hasOwn(hashes,id))) fail();
-  const definition = { schemaVersion: 1, id: 'fixedChainB', nodes: ids.map((id: CaseId) => ({ id, operator: method, parameters: {}, binding: { input: id } })),
+  const definition = { schemaVersion: 1, id: chainId, nodes: ids.map((id: CaseId) => ({ id, operator: method, parameters: {}, binding: { input: id } })),
     outputs: ids, limits: { maxNodes: 2, concurrency: 1, timeoutMs: 10000, runTimeoutMs: 25000 } };
   if (canonical(result.definition) !== canonical(definition) || result.definitionSHA256 !== await hash(definition) ||
     result.inputsSHA256 !== await hash(result.inputs) || !Array.isArray(result.results) || result.results.length !== ids.length ||
@@ -129,7 +166,7 @@ export async function inspectFixedCoordinateChainB(raw: unknown) {
     exact(node, ['id','status','artifact','receipt']); exact(node.artifact, ['sha256','value']);
     const v = node.artifact.value, r = node.receipt;
     exact(v, ['source','method','transform','sourceToNative','constructedSourceToNative','sourceXYZ','parserXYZ','evaluatedXYZ',
-      'originalEvaluatedXYZ','energy','parserEnergy','tolerance','units','selected']);
+      'originalEvaluatedXYZ','energy','parserEnergy','tolerance','units','selected', ...(prepared ? ['preparation'] : [])]);
     const n = f.atoms.length, validMap = (m: any) => Array.isArray(m) && m.length === n && new Set(m).size === n &&
       m.every((x: number) => Number.isInteger(x) && x >= 0 && x < n);
     const xyz = f.atoms.map(a => a.xyz), rotated = xyz.map(([x,y,z]) => [x,-y,-z]);
@@ -141,6 +178,14 @@ export async function inspectFixedCoordinateChainB(raw: unknown) {
       !near(v.originalEvaluatedXYZ,xyz) || !Number.isFinite(v.energy) || !Number.isFinite(v.parserEnergy) ||
       Math.abs(v.energy-v.parserEnergy) > tolerance || v.tolerance !== tolerance || v.selected !== id ||
       v.units !== 'inherited native coordinate and energy conventions') fail();
+    if (prepared) {
+      exact(v.preparation, ['constructed','parsed']);
+      const p = v.preparation;
+      if (!isPreparedSourceIndexReceipt(p.constructed,n) || !isPreparedSourceIndexReceipt(p.parsed,n) ||
+          canonical(p.constructed.sourceToCurrent) !== canonical(Array.from({length:n},(_,i) => i)) ||
+          canonical(p.constructed.sourceToPrepared) !== canonical(v.constructedSourceToNative) ||
+          canonical(p.parsed.sourceToPrepared) !== canonical(v.sourceToNative)) fail();
+    }
     const expected = { method, sourceSHA256: hashes[id], transform,
       mappingSHA256: await hash({map:v.sourceToNative, originalMap:v.constructedSourceToNative}),
       evaluatedSHA256: await hash(v.evaluatedXYZ), outputSHA256: node.artifact.sha256 };
