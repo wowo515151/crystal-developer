@@ -124,7 +124,7 @@ try {
     JSON.stringify(report.resumed) === JSON.stringify(['succeeded','succeeded','unavailable']) &&
     JSON.stringify(report.calls) === JSON.stringify(expectedCalls) &&
     hash(report.manifestSHA256) && hash(report.evidenceSHA256) && hash(report.resumedSHA256),
-    'FIXTURE_' + String(report.phase ?? 'UNKNOWN').slice(0, 24) + '_' + String(report.code ?? 'INVALID').slice(0, 48));
+    'FIXTURE_' + String(report.phase ?? 'UNKNOWN').slice(0, 24) + '_' + String(report.code ?? 'INVALID').slice(0, 120));
   resultReport = { sourceCommit: expected, probeId: probe, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
     node: process.versions.node, imageVersion: process.env.ImageVersion, chrome: '158.0.8127.88',
     profileSHA256: sha(readFileSync(profilePath)), engineBundle, projectionBundle, buildManifestSHA256: built.manifestSHA256, buildFiles: built.files, report,

@@ -75,8 +75,11 @@ try {
     !('sdf' in rejected.source), 'SELECTION');
   c('project').value = text; c('reopen').click();
   await wait(() => c('status').textContent.startsWith('Imported evidence checked') || c('status').textContent.startsWith('Project rejected:'));
-  check(c('resume').disabled && c('coverage').textContent.startsWith('Imported, untrusted') &&
-    same(evidence(await exportCampaign()), first), 'INERT_REOPEN');
+  check(c('status').textContent.startsWith('Imported evidence checked'),
+    'REOPEN_' + c('status').textContent.replace(/[^A-Za-z0-9]+/g, '_').slice(0, 100));
+  check(c('resume').disabled, 'REOPEN_RESUME');
+  check(c('coverage').textContent.startsWith('Imported, untrusted'), 'REOPEN_TRUST');
+  check(same(evidence(await exportCampaign()), first), 'REOPEN_REEXPORT');
   phase = 'IMPORTED_A';
   a('export').click(); await wait(() => a('status').textContent.startsWith('Portable JSON ready.'));
   a('reopen').click(); await wait(() => a('status').textContent.startsWith('Package integrity checked.'));
@@ -102,6 +105,6 @@ try {
     resumed:['succeeded','succeeded','unavailable'], importedDenied:true, selectedSourceBound:true,
     retainedPrior:true, calls, manifestSHA256:first.manifestSHA256, evidenceSHA256:first.evidenceSHA256,
     resumedSHA256:resumed.evidenceSHA256};
-} catch (error) { report = {ok:false, phase, code:String(error.message).slice(0,48)}; }
+} catch (error) { report = {ok:false, phase, code:String(error.message).slice(0,120)}; }
 await fetch('/__acquired_campaign_result', {method:'POST', headers:{'Content-Type':'application/json',
   'X-Fixture-Nonce':new URL(location.href).searchParams.get('nonce')}, body:JSON.stringify(report)});
