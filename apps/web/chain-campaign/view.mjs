@@ -12,6 +12,9 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
     <p>Finite supplied points and raw distances only. The declared example is synthetic. A local Chain A study can be captured explicitly without new acquisition. Source identity and rights remain unverified. Scientific qualification is zero.</p>
     <fieldset><legend>Declared campaign</legend>
       <p>The cohort includes a duplicate, an invalid source pin and an operator-range failure.</p>
+      <label><input ${part('cache-enabled')} type="checkbox"> Reuse completed native results in this view</label>
+      <button ${part('cache-clear')} type="button" disabled>Clear process-local cache</button>
+      <p ${part('cache-status')}>Cache not selected.</p>
       <button ${part('run')} type="button">Run declared campaign</button>
       ${getAcquiredStudy ? `<button ${part('run-acquired')} type="button">Run current local Chain A study as campaign</button>` : ''}
       <button ${part('cancel')} type="button" disabled>Cancel remaining work</button>
@@ -40,6 +43,13 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
   function controls() {
     const state = controller.state;
     el('run').disabled = state.busy || saving;
+    el('cache-enabled').checked = state.cacheEnabled;
+    el('cache-enabled').disabled = state.busy || saving;
+    el('cache-clear').disabled = !state.cache || saving;
+    el('cache-status').textContent = state.cache
+      ? 'View-local cache · ' + Object.entries(state.cache).map(([key, value]) => key + ': ' + value).join(' · ') +
+        (state.cacheEnabled ? '' : ' · Not selected for new runs')
+      : 'Cache not selected.';
     if (getAcquiredStudy) el('run-acquired').disabled = state.busy || saving;
     el('cancel').disabled = state.operation !== 'run' || cancelling;
     el('resume').disabled = !state.canResume || saving;
@@ -113,6 +123,8 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
     } catch (error) { if (current(token)) status('Operation rejected: ' + error.message); }
     finally { if (current(token)) { cancelling = false; controls(); } }
   }
+  el('cache-enabled').addEventListener('change', () => controller.setCacheEnabled(el('cache-enabled').checked), { signal: listeners.signal });
+  on('cache-clear', () => controller.clearCache());
   on('run', () => execute(() => controller.run()));
   if (getAcquiredStudy) on('run-acquired', () => execute(() => controller.runAcquired(getAcquiredStudy())));
   on('resume', () => execute(() => controller.resume()));
@@ -154,6 +166,6 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
   controls();
   return { dispose() {
     if (disposed) return;
-    disposed = true; ++generation; listeners.abort(); controller.cancel(); root.remove();
+    disposed = true; ++generation; listeners.abort(); controller.cancel(); controller.clearCache(); root.remove();
   } };
 }

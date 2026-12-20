@@ -1,6 +1,6 @@
 import { geometryContentHash } from './chain-a.ts';
 import { type ChainAStudy } from './chain-a-study.ts';
-import { prepareAcquiredCampaign, campaignMethod, campaignMethodBundleSHA256, runChainCampaign, resumeChainCampaign, type CampaignManifest } from './chain-campaign.ts';
+import { prepareAcquiredCampaign, campaignMethod, campaignMethodBundleSHA256, runChainCampaign, resumeChainCampaign, createCachedChainCampaign, type CampaignManifest } from './chain-campaign.ts';
 import { exportCampaignProject, reopenCampaignProject } from './chain-campaign-project.ts';
 import { freezeChain } from './chain-executor.ts';
 
@@ -40,11 +40,25 @@ export class CampaignController {
   #evidence: Evidence | null = null;
   #importedText: string | null = null;
   #progress: { id: string; status: string } | null = null;
+  #cacheEnabled = false;
+  #cache: ReturnType<typeof createCachedChainCampaign> | null = null;
+  #handleCached = false;
   private readonly services: Services;
   private readonly changed: () => void;
   constructor(services: Services = native, changed: () => void = () => {}) { this.services = services; this.changed = changed; }
   get state() { return { busy: !!this.#operation, operation: this.#operation, evidence: this.#evidence, imported: this.#importedText !== null,
+    cacheEnabled: this.#cacheEnabled, cache: this.#cache?.snapshot() ?? null,
     canResume: !this.#operation && !!this.#handle && this.#handle.evidence.rows.some(row => row.status === 'cancelled' || row.status === 'skipped'), progress: this.#progress }; }
+  /** Select reuse for new runs only. Resumption keeps the original host owner. */
+  setCacheEnabled(enabled: boolean) {
+    if (this.#operation || this.services !== native) throw new Error('Cache selection unavailable.');
+    if (typeof enabled !== 'boolean') throw new Error('Invalid cache selection.');
+    if (enabled && !this.#cache) this.#cache = createCachedChainCampaign();
+    this.#cacheEnabled = enabled; this.changed();
+  }
+  clearCache() {
+    this.#cache?.clear(); this.changed();
+  }
   #begin(operation: 'run' | 'reopen') {
     this.#abort?.abort(); this.#abort = new AbortController(); this.#operation = operation; this.#progress = null;
     const generation = ++this.#generation; this.changed(); return { generation, signal: this.#abort.signal };
@@ -65,16 +79,18 @@ export class CampaignController {
     return this.#execute(true);
   }
   async #execute(resume: boolean, study?: ChainAStudy) {
-    const prior = this.#handle, { generation, signal } = this.#begin('run');
+    const prior = this.#handle, cached = resume ? this.#handleCached : this.#cacheEnabled, { generation, signal } = this.#begin('run');
     try {
       const manifest = resume ? prior!.evidence.manifest : study ? await prepareAcquiredCampaign(study) : await this.services.manifest();
       if (generation !== this.#generation) return false;
       const progress = (row: { id: string; status: string }) => {
         if (generation === this.#generation) { this.#progress = row; this.changed(); }
       };
-      const handle = resume ? await this.services.resume(prior!, manifest, signal, progress) : await this.services.run(manifest, signal, progress);
+      const handle = cached
+        ? resume ? await this.#cache!.resume(prior!, manifest, signal, progress) : await this.#cache!.run(manifest, signal, progress)
+        : resume ? await this.services.resume(prior!, manifest, signal, progress) : await this.services.run(manifest, signal, progress);
       if (generation !== this.#generation) return false;
-      this.#handle = handle; this.#evidence = handle.evidence; this.#importedText = null; return true;
+      this.#handle = handle; this.#handleCached = cached; this.#evidence = handle.evidence; this.#importedText = null; return true;
     } catch (error) { if (generation !== this.#generation) return false; throw error; }
     finally { this.#finish(generation); }
   }
@@ -83,7 +99,7 @@ export class CampaignController {
     try {
       const imported = await this.services.reopen(text);
       if (generation !== this.#generation) return false;
-      this.#handle = null; this.#evidence = imported.evidence; this.#importedText = text; return true;
+      this.#handle = null; this.#handleCached = false; this.#evidence = imported.evidence; this.#importedText = text; return true;
     } catch (error) { if (generation !== this.#generation) return false; throw error; }
     finally { this.#finish(generation); }
   }

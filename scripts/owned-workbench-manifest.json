@@ -443,11 +443,11 @@
     },
     {
       "path": "apps/web/chain-campaign/view.mjs",
-      "sha256": "dcdcadafe0233b58168323a83b5d666a9d24e0e940b90d02ce0257bf06a7c0ce"
+      "sha256": "704921e8eca06192aed3e6f27865063c718d8f4621304988b85ca8275f62d627"
     },
     {
       "path": "packages/chains/src/chain-campaign-controller.ts",
-      "sha256": "bedb261e78a80e9cf9a7feed94cbeb21babdb44f46dc6c46a0e537bf5d239655"
+      "sha256": "6e5dc4cfd096c23b96a2169f9587487fc2ea8bfe5ad8e2a6bc8c27a3202155df"
     },
     {
       "path": "packages/chains/src/chain-campaign-project.ts",
@@ -455,7 +455,7 @@
     },
     {
       "path": "packages/chains/src/chain-campaign.ts",
-      "sha256": "069417d9a8b84234b2176db8b904e0ea0170a77f2b7097de3d0efae9f05d68f3"
+      "sha256": "67d5baad93324720378865e0d1d784ac04c7ec0e0507cc70f36fd0379cc07859"
     },
     {
       "path": "apps/web/chain-a-graph/view.mjs",
