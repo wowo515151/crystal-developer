@@ -121,7 +121,9 @@ export class NativeIndexedDbProjectBackend implements ProjectBackend {
         catch (error) { failure = error; tx.abort(); }
       };
       tx.oncomplete = () => resolve(matched);
-      tx.onerror = tx.onabort = () => reject(failure ?? tx.error ?? new Error('Project transaction failed'));
+      // A request error can bubble before the transaction exposes its abort error.
+      tx.onerror = event => { failure ??= (event.target as IDBRequest | null)?.error ?? tx.error; };
+      tx.onabort = () => reject(failure ?? tx.error ?? new Error('Project transaction failed'));
     });
   }
 

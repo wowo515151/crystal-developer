@@ -327,7 +327,7 @@
     },
     {
       "path": "packages/projects/src/native-indexeddb.ts",
-      "sha256": "88d13a446abc7c92b348f6443297570f7ab9e8b4d31bbdc58f72baf1a508bf44"
+      "sha256": "e74967f7517ca8814c0b54ec88f44a346e42b96b5bc7a6eb99ca4b28ef82ccf6"
     },
     {
       "path": "packages/projects/src/owned-project-contracts.ts",
