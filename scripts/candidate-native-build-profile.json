@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "pins": {
+    "apps/headless/commands/candidate-proposals.mjs": "a9d9b90f771a8a3bd1de1de50fa2b9850782c354041b1a01d16a1de171ad71a2",
+    "packages/sdk/src/candidate-proposal-agent.mjs": "de8ba09784b1f4f34e1beed4026ad281b407708d6a2ee550824df5045ee49954"
+  }
+}
