@@ -1,0 +1,49 @@
+{
+  "scope": "candidate-pair-selection-correction",
+  "result": {
+    "sourceCommit": "16d957c3b4a608fecddcd9aaa8ff19c77d978951",
+    "probe": "2f406d1b-b7d0-4a39-9513-eb1520522ca0",
+    "runId": "50648117881",
+    "node": "24.22.3",
+    "image": "20261129.29.1",
+    "chrome": "158.0.8127.88",
+    "profileSHA256": "0d233f50df2123ea2c4ea4fa502d3df1fbef37911b7a38ac8a6a900846bee066",
+    "buildFiles": 174,
+    "buildManifestSHA256": "caeed2e5b07e6f9d51ddbed8979b00f1c1b032424123a2c5b4ec9e285ac99f26",
+    "buildIdentity": {
+      "format": "owned-workbench-build@1",
+      "sha256": "20c760e331397700b378b500011dde4898cd82222580156c4a64e1f25ace5e46"
+    },
+    "resultSHA256": "b994ecdf3d45b53607e54f959cf0f81a5395bc3b2437e4cd4223d7260c57b04c",
+    "parents": [
+      "JVASP-8555",
+      "JVASP-5"
+    ],
+    "retainedPerParent": 1,
+    "unchangedPerParent": 1,
+    "cliAgentParity": true,
+    "authoredPairRouting": true,
+    "scientificQualification": false,
+    "counts": {
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "cleanup": {
+      "browserExitObserved": true,
+      "serverExitObserved": true,
+      "tempRemoved": true,
+      "browserGroup": "sent"
+    }
+  },
+  "priorRun": "https://github.com/wowo515151/crystal-developer/actions/runs/50647113964",
+  "officialRun": "https://github.com/wowo515151/crystal-developer/actions/runs/50648117881",
+  "limits": [
+    "The earlier two-parent success did not exercise two policies for one parent.",
+    "Authored stub choices test component routing only; no extra scientific policy or candidate is admitted.",
+    "The two reviewed source parents retain hypothetical unrelaxed outputs and no scientific qualification."
+  ]
+}
