@@ -21,7 +21,10 @@ The existing loopback policy permits explicit PubChem and COD connections.
 Opening the workbench does not acquire data. Source terms and native limits
 still apply to any explicit acquisition.
 
-The [hosted static-serving check](https://github.com/wowo515151/crystal-developer/actions/workflows/owned-workbench-serving.yml)
-checks the built routes and CLI without launching a browser or requesting
-provider data. It does not qualify browser storage, file transfer, deployment,
-scientific results or the historical preview acceptance controls.
+The [hosted static-serving check](https://github.com/wowo515151/crystal-developer/actions/runs/50580858845)
+at `0507229` checked all 155 manifest routes, the fixed-origin CLI, headers and
+negative integrity/containment cases. The preceding [run](https://github.com/wowo515151/crystal-developer/actions/runs/50580710258)
+failed before serving because the owned headless output prefix was omitted.
+Neither run launched a browser or requested provider data. This check does not
+qualify browser storage, file transfer, deployment, scientific results or the
+historical preview acceptance controls.
