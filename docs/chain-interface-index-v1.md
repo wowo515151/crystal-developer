@@ -1,6 +1,6 @@
 # Chain interface index v1
 
-Qualification snapshot as of 20 December 2026, 05:40 UTC (19 December, 23:40 ABT)
+Qualification snapshot as of 20 December 2026, 05:52 UTC (19 December, 23:52 ABT)
 (19 December, 22:35 ABT). Each link identifies
 a particular source revision and hosted run. Later source edits do not inherit
 that qualification. The [registry](../packages/contracts/registry.json) and
@@ -30,8 +30,16 @@ covers reuse and invalidation. Derived coverage
 [c636289](https://github.com/wowo515151/crystal-developer/commit/c6362890530ef1d7eae68df75611e5e74b432f1a) /
 [50586797395](https://github.com/wowo515151/crystal-developer/actions/runs/50586797395)
 checks nested stages and exclusive outcomes with authored responses. Convergence
-is not applicable and scientific qualification is zero. Cache-control DOM and
-acquired periodic E integration remain pending. No full H4, 95-task or HS
+is not applicable and scientific qualification is zero. Actual cache controls
+were checked on independent mounts at
+[c9ad90a](https://github.com/wowo515151/crystal-developer/commit/c9ad90add93defed6cc209f93841b0f25472eed9) /
+[50587318064](https://github.com/wowo515151/crystal-developer/actions/runs/50587318064).
+The [acquired periodic E handoff](chain-e-native.md) at
+[f7e80e9](https://github.com/wowo515151/crystal-developer/commit/f7e80e950079f16d48f7700575c52f1823176efc) /
+[50587605292](https://github.com/wowo515151/crystal-developer/actions/runs/50587605292)
+uses authored NOMAD responses, bounded 1–12 sites and three periodic axes.
+Normalized XYZ and metadata are retained, with source rights unverified.
+Broader acquired campaign breadth remains pending. No full H4, 95-task or HS
 qualification follows.
 
 ## Interfaces
