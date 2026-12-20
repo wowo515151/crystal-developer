@@ -1,5 +1,5 @@
 import { ChainAController } from '../../../packages/chains/src/chain-a-controller.ts';
-import { inspectChainASelection } from '../../../packages/chains/src/chain-a-study.ts';
+import { inspectChainASelection, inspectChainAComparison } from '../../../packages/chains/src/chain-a-study.ts';
 
 /** Mount the same finite-point inspection in a standalone page or workbench. */
 export function mountChainA(container, { prefix = '', portable = 'text', saveEvidence } = {}) {
@@ -23,6 +23,14 @@ export function mountChainA(container, { prefix = '', portable = 'text', saveEvi
     <h4>Source-to-projection site mapping</h4>
     <table><thead><tr><th scope="col">Projected index</th><th scope="col">Source index</th><th scope="col">Site</th><th scope="col">Coordinates (Å)</th></tr></thead><tbody ${part('sites')}></tbody></table>
     <h4>Ordered steps and receipts</h4><ol ${part('steps')}></ol>
+    <fieldset><legend>Compare retained records</legend>
+      <p>Compare raw unordered point-pair counts in compatible distance bins. This inspection does not change the selected export or establish bonds, bulk correlations or material ranking.</p>
+      <label>Left record <select ${part('compare-left')} disabled></select></label>
+      <label>Right record <select ${part('compare-right')} disabled></select></label>
+      <pre ${part('compare-detail')}>No retained comparison.</pre>
+      <table><thead><tr><th scope="col">Distance bin (Å)</th><th scope="col">Left pairs</th><th scope="col">Right pairs</th></tr></thead>
+        <tbody ${part('compare-bins')}></tbody></table>
+    </fieldset>
     <h3>Open a portable package</h3><p>Reopening checks integrity and source bindings without running the chain.</p>
     ${portable === 'file' ? `<label>Package JSON file <input ${part('package-file')} type="file" accept=".json,application/json"></label>`
       : `<label>Package JSON <textarea ${part('package')} rows="8" spellcheck="false"></textarea></label>`}
@@ -36,13 +44,36 @@ export function mountChainA(container, { prefix = '', portable = 'text', saveEvi
   const on = (name, event, handler) => el(name).addEventListener(event, handler, { signal: listeners.signal });
   function controls() {
     const { busy, study } = controller.state;
-    el('run').disabled = busy || saving || !capture;
+    el('run').disabled = busy || saving || !capture || controller.state.imported;
     el('cancel').disabled = !busy;
     el('export').disabled = busy || saving || !study;
     if (saveEvidence) el('save-evidence').disabled = busy || saving || !study || controller.state.imported;
     el('reopen').disabled = busy || saving || (portable === 'file' && !el('package-file').files[0]);
     el('selection').disabled = busy || saving || !study;
+    for (const name of ['compare-left','compare-right']) el(name).disabled = busy || saving || !study || study.rows.length < 2;
     if (portable === 'file') el('package-file').disabled = busy || saving;
+  }
+  function showComparison() {
+    const { study, imported } = controller.state;
+    const body = el('compare-bins'); body.replaceChildren();
+    const cids = ['compare-left','compare-right'].map(name => el(name).value);
+    if (!study || !cids[0] || !cids[1] || cids[0] === cids[1]) {
+      el('compare-detail').textContent = 'Choose two distinct retained records.'; return;
+    }
+    const comparison = inspectChainAComparison(study, cids);
+    el('compare-detail').textContent = JSON.stringify({ trust: imported ? 'imported-unverified' : 'native-retained',
+      selectedExport: comparison.selection, rows: comparison.rows, compatibleBins: comparison.compatible }, null, 2);
+    if (!comparison.compatible) {
+      const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 3;
+      td.textContent = 'Compatible retained bins unavailable.'; tr.append(td); body.append(tr); return;
+    }
+    for (const bin of comparison.bins) {
+      const tr = document.createElement('tr');
+      for (const value of [`[${bin.lower}, ${bin.upper}${bin.finalInclusive ? ']' : ')'}`, ...bin.counts]) {
+        const td = document.createElement('td'); td.textContent = String(value); tr.append(td);
+      }
+      body.append(tr);
+    }
   }
   function showSelection() {
     const { study, imported } = controller.state;
@@ -93,17 +124,28 @@ export function mountChainA(container, { prefix = '', portable = 'text', saveEvi
       option.textContent = 'CID ' + row.cid + ' · ' + row.status; select.append(option);
     }
     select.value = study.selection.cid; showSelection(); controls();
+    for (const [index, name] of ['compare-left','compare-right'].entries()) {
+      const choice = el(name); choice.replaceChildren();
+      for (const row of study.rows) {
+        const option = document.createElement('option'); option.value = row.cid;
+        option.textContent = 'CID ' + row.cid + ' · ' + row.status; choice.append(option);
+      }
+      if (study.rows[index]) choice.value = study.rows[index].cid;
+    }
+    showComparison();
   }
   function setCapture(value, message = 'No retained capture.') {
     if (disposed) return;
     ++generation; controller.cancel(); controller = new ChainAController(); saving = false;
     capture = value ? JSON.parse(JSON.stringify(value)) : null;
-    for (const name of ['cohort','source','identity','metrics','sites','steps','selection']) el(name).replaceChildren();
+    for (const name of ['cohort','source','identity','metrics','sites','steps','selection','compare-left','compare-right','compare-bins']) el(name).replaceChildren();
+    el('compare-detail').textContent = 'No retained comparison.';
     if (portable === 'file') el('package-file').value = ''; else el('package').value = '';
     el('cohort').textContent = capture ? 'Requested CIDs in order: ' + capture.records.map(record => record.cid).join(', ') : '';
     status(capture ? capture.records.length + ' retained outcomes ready.' : message); controls();
   }
-  on('selection', 'change', () => { controller.select(el('selection').value); showSelection(); controls(); });
+  on('selection', 'change', () => { controller.select(el('selection').value); showSelection(); showComparison(); controls(); });
+  for (const name of ['compare-left','compare-right']) on(name, 'change', showComparison);
   on('run', 'click', async () => {
     const token = ++generation, pending = controller.run(capture); controls(); status('Running retained cohort.');
     try {

@@ -399,7 +399,7 @@
     },
     {
       "path": "apps/web/chain-a/view.mjs",
-      "sha256": "9af5ddc26b7df680875d829309a7fceb71076057badedbb5aeec934934ae3bbf"
+      "sha256": "d8dff683a43029491a128a8b418bf6e453a7b83cae60de553600ebc395e1cd6f"
     },
     {
       "path": "apps/web/chain-a/workbench-capture.mjs",
@@ -427,7 +427,7 @@
     },
     {
       "path": "packages/chains/src/chain-a-study.ts",
-      "sha256": "d04ba9d984c081f318498aac25f33b13facbb98d62f50d1b8a1098c1ad249614"
+      "sha256": "4d57b0a8e614b2293a8652d60c20cb539d1eb1779fe5dc559511bf14ab8a7d92"
     },
     {
       "path": "packages/chains/src/chain-a-result-cache.ts",

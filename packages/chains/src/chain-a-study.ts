@@ -172,6 +172,49 @@ export function inspectChainASelection(study: ChainAStudy) {
     }) ?? []
   }));
 }
+
+/** Read two retained rows without changing the selected export or executing operators. */
+export function inspectChainAComparison(study: ChainAStudy, cids: readonly string[]) {
+  requireValue(cids.length === 2 && cids[0] !== cids[1], 'Choose two distinct retained records');
+  const rows = cids.map(cid => {
+    const row = study.rows.find(item => item.cid === cid);
+    requireValue(row, 'Unknown cohort comparison record');
+    const capture = study.capture.records.find(item => item.cid === cid);
+    const result = row.result, output = result?.outputs[0];
+    const project = result?.results.find(node => node.id === 'project');
+    const histogram = result?.definition.nodes.find(node => node.id === 'histogram');
+    const projection = project?.artifact?.value as { binEdgesAngstrom?: number[] } | undefined;
+    const value = output?.artifact?.value as { metrics?: { label: string; value: number; units: string }[];
+      provenance?: { histogramConvention?: string } } | undefined;
+    const edges = projection?.binEdgesAngstrom;
+    const metrics = value?.metrics;
+    const method = (output?.receipt as { method?: string } | undefined)?.method;
+    const valid = row.status === 'succeeded' && output?.status === 'succeeded' && !!output.artifact &&
+      histogram?.operator === 'pair-distance-histogram@1' && method === chainOperators['pair-distance-histogram@1'].method &&
+      Array.isArray(edges) && edges.length >= 2 && edges.length <= 33 && Array.isArray(metrics) && metrics.length === 9 + edges.length &&
+      metrics[0]?.label === 'Point count' && metrics[0]?.units === 'points' &&
+      metrics[1]?.label === 'Total unordered pair count' && metrics[1]?.units === 'unordered pairs' &&
+      metrics.slice(6, 6 + edges.length - 1).every((metric, index) => metric.units === 'unordered pairs' &&
+        Number.isSafeInteger(metric.value) && metric.value >= 0 && metric.label ===
+        `Bin ${index + 1} pair count [${edges[index]}, ${edges[index + 1]}${index === edges.length - 2 ? ']' : ')'} Å`);
+    return { cid, status: row.status, reason: row.reason, source: capture && !('unavailable' in capture) ? {
+      url: capture.sourceUrl, representation: capture.representation, sha256: capture.sha256, dimension: capture.dimension
+    } : null, geometrySHA256: row.geometry?.source.sha256 ?? null,
+      definitionSHA256: result?.definitionSHA256 ?? null, inputsSHA256: result?.inputsSHA256 ?? null,
+      projectionSHA256: project?.artifact?.sha256 ?? null, artifactSHA256: output?.artifact?.sha256 ?? null,
+      method: method ?? null, distanceUnits: valid ? 'Å' : null,
+      pointCount: valid ? metrics![0].value : null, pairCount: valid ? metrics![1].value : null,
+      binEdgesAngstrom: valid ? [...edges!] : null,
+      binCounts: valid ? metrics!.slice(6, 6 + edges!.length - 1).map(metric => metric.value) : null };
+  });
+  const [a, b] = rows;
+  const compatible = a.binEdgesAngstrom !== null && b.binEdgesAngstrom !== null && a.method === b.method &&
+    a.distanceUnits === b.distanceUnits && canonical(a.binEdgesAngstrom) === canonical(b.binEdgesAngstrom);
+  return freeze({ selection: { ...study.selection }, rows, compatible,
+    bins: compatible ? a.binEdgesAngstrom!.slice(0, -1).map((lower, index) => ({ lower,
+      upper: a.binEdgesAngstrom![index + 1], finalInclusive: index === a.binCounts!.length - 1,
+      counts: [a.binCounts![index], b.binCounts![index]] })) : [] });
+}
 const hashText = async (value: string) => sha256Text(value);
 const services = { hash: hashText, timestamp: () => new Date().toISOString() };
 const projectId = 'chain-a-study';
