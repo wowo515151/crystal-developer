@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "ff4da1d8151668d49dd9b07809619cffe0984cc5",
+  "sourceBase": "78941c8cdf5815ce7cba7f04254b748c4c3757b6",
   "scope": "owned-pubchem-identity",
   "test": "scripts/verify-pubchem-identity.mjs",
   "node": "24.22.3",
@@ -1039,9 +1039,9 @@
     },
     {
       "path": "scripts/verify-pubchem-identity.mjs",
-      "sha256": "ff916331c6a4850965f2bce862643c588fa7fc93882783aaa83c3372a5de6388",
-      "gitBlob": "4c88334c42979035f90992ae6b372c5751332399",
-      "bytes": 15198
+      "sha256": "c6ea8e0b25751624d78da358501242088af271c50f6ce5ab2bb4ad6e20974b87",
+      "gitBlob": "2f0636cfb0b0a844fbcffaa507e464e7cd611a17",
+      "bytes": 15254
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",
