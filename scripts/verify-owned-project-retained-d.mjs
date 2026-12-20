@@ -171,7 +171,8 @@ async function reopened(expected) {
     trust: rows[0].trust, sourceSHA256: result.inputs.record.source.sha256,
     captureSHA256: expected.capture.sha256, providerCalls: globalThis.__ownedParityCalls.length };
 }
-const temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'owned-project-retained-d-'));
+const tempPrefix = 'owned-project-retained-d-';
+const temp = mkdtempSync(join(process.env.RUNNER_TEMP, tempPrefix));
 const cleanup = { browserExitObserved: false, serverExitObserved: false, tempRemoved: false };
 let browser, server, socket, report, failure;
 const waitExit = child => new Promise(resolve => {
@@ -275,7 +276,10 @@ try {
     mapping: first.mapping, eigen: first.eigen, fluctuations: first.fluctuations,
     authoredProviderCallsBeforeReload: first.providerCalls, tolerance: 1e-10 };
   console.log('OWNED_RETAINED_D_HANDOFF=' + JSON.stringify({ capture: first.capture, browserResult: first.browserResult }));
-} catch (error) { failure = error; }
+} catch (error) {
+  failure = error;
+  console.error('OWNED_RETAINED_D_PRIMARY=' + String(error?.stack ?? error).slice(0, 2000));
+}
 finally {
   socket?.close();
   if (browser?.pid) {
@@ -289,7 +293,7 @@ finally {
     if (!cleanup.serverExitObserved) { server.kill('SIGKILL'); cleanup.serverExitObserved = await waitExit(server); }
   }
   const actual = realpathSync(temp), parent = realpathSync(process.env.RUNNER_TEMP);
-  check(dirname(actual) === parent && actual.startsWith(resolve(parent, 'owned-identical-d-')), 'TEMP_CONTAINMENT');
+  check(dirname(actual) === parent && actual.startsWith(resolve(parent, tempPrefix)), 'TEMP_CONTAINMENT');
   rmSync(actual, { recursive: true, force: true }); cleanup.tempRemoved = true;
   console.log('OWNED_RETAINED_D_CLEANUP=' + JSON.stringify(cleanup));
 }
