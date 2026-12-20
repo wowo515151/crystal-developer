@@ -746,8 +746,8 @@
     },
     {
       "path": "scripts/verify-project-quota-browser.mjs",
-      "sha256": "16ae3fb3480d8363b5fbd0ccb1387c877b52a2d340c3c4293d9113aea2879be8",
-      "gitBlob": "abc7c84f093c372b73347932743d375be7599ab2"
+      "sha256": "3421ade73b871de1d21148e1dc17d8357dc9b2758ebb0a8e62967e20e87d4c41",
+      "gitBlob": "1e71566ad24567388458d8bae8e733358cf5b3e5"
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",

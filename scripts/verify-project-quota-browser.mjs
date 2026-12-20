@@ -65,7 +65,7 @@ async function exhaust() {
   for (let i=0; i<bytes.length; i+=4096) crypto.getRandomValues(bytes.subarray(i,i+4096));
   const payload = Array.from(bytes, b => b.toString(16).padStart(2,'0')).join('');
   const saved = await f.session.appendAuthoredRecords(1, [{ kind: 'authored-quota-fixture', payload }]);
-  check(saved.accepted === 'unsaved-memory' && saved.state.project.revision === 2 && saved.state.unsaved, 'FALLBACK');
+  check(saved.accepted === 'unsaved-memory' && saved.state.project.revision === 2 && saved.state.unsaved, 'FALLBACK_STATE_' + JSON.stringify({ accepted: saved.accepted, revision: saved.state.project.revision, unsaved: saved.state.unsaved, nativeFailures: f.failures }));
   check(f.failures.length === 1, 'NATIVE_FAILURE_COUNT');
   const durable = await f.native.get(f.id);
   check(durable === f.original, 'BASELINE_PRESERVED');
