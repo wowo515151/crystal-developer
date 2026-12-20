@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "fd1fe4360afba8a17dc591cb322718ccc03270d0",
+  "sourceBase": "7696935795bb47bc9642fcd2aef0e6477caecf31",
   "files": [
     {
       "path": "LICENSE",
@@ -388,9 +388,9 @@
     },
     {
       "path": "packages/chains/src/chain-campaign-project.ts",
-      "gitBlob": "d25aa5b9a96267183e07ac4b45663610d7483fb2",
-      "sha256": "b34d19fee265df40a8a52ed12ca399a4d2eabcc54507457731692775ca159278",
-      "bytes": 3578
+      "gitBlob": "7df4bc2721bbecb8d87bc5a063cff75b1920a5ab",
+      "sha256": "bc8e11443002492a6e6e3ff9e1583fa251306ca6eba39e73c6856d6b3f3b27cd",
+      "bytes": 3584
     },
     {
       "path": "packages/chains/src/chain-campaign.ts",
@@ -802,8 +802,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "8f797f1be5494625cb1284e636f76f2b8c2e21e0",
-      "sha256": "323fb7477dd076d640596836a77a12401c296a5365aca68edaea26e15214290f",
+      "gitBlob": "cf4076ecf15d7e070b4cc06a68e5be16a0b16a1b",
+      "sha256": "2a729b3805396f71673775ee1c67dff8767dc85248898a5051fc5e67df501d49",
       "bytes": 25899
     },
     {

@@ -32,7 +32,7 @@ export async function exportCampaignProject(raw: CampaignEvidence) {
 export async function reopenCampaignProject(text: string) {
   const store = createOwnedProjectStore(new MemoryProjectBackend(), services);
   let evidence: CampaignEvidence | undefined;
-  const envelope = await validatePortableProject(text, services);
+  const envelope = await validatePortableProject(text, store.services);
   check(envelope.id === projectId || envelope.id === acquiredProjectId);
   const id = envelope.id;
   await store.import(text, id, async project => {
