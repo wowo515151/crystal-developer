@@ -1,6 +1,6 @@
 # Chain interface index v1
 
-Qualification snapshot as of 20 December 2026, 04:35 UTC
+Qualification snapshot as of 20 December 2026, 05:18 UTC (19 December, 23:18 ABT)
 (19 December, 22:35 ABT). Each link identifies
 a particular source revision and hosted run. Later source edits do not inherit
 that qualification. The [registry](../packages/contracts/registry.json) and
@@ -8,6 +8,21 @@ that qualification. The [registry](../packages/contracts/registry.json) and
 These studies are absent from R0 and unavailable in the global registry.
 An explicit R1 host can supply the opt-in capabilities without changing the
 global registry. Production generated contracts, compiler and QuickJS remain held.
+
+The selected Chain A H2 software exit is accepted across distinct dated cohorts.
+The actual two-CID browser handoff (cd6f760/run 50579796418) is separate
+from the failed mixed-live predicate (172ed10/run 50577975166). Static serving
+(0507229/run 50580858845) and actual documented-host boot
+(01eaf26/run 50581477175) have separate scopes. See the
+[H2 browser run](https://github.com/wowo515151/crystal-developer/actions/runs/50579796418)
+and [boot run](https://github.com/wowo515151/crystal-developer/actions/runs/50581477175).
+The acquired-study [campaign handoff](chain-a-acquired-campaign.md)
+[7050e7e](https://github.com/wowo515151/crystal-developer/commit/7050e7e652a823084468d33aab505fb45c7fbd51) /
+[50584279060](https://github.com/wowo515151/crystal-developer/actions/runs/50584279060)
+used authored provider responses, explicit handoff and process-local resume.
+Seven earlier failures remain in the guide. Selected-project campaign retention
+and opt-in host-owned campaign caching are separate pending work. No full H4,
+95-task or HS qualification follows.
 
 ## Interfaces
 
