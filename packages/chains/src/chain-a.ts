@@ -96,6 +96,24 @@ export async function planChain(raw: unknown, rawInputs: Record<string, Geometry
   });
   return freeze({ definition, inputs, order, definitionSHA256: await hash(definition), inputsSHA256: await hash(inputs) });
 }
+// Fixed native implementation shared by the single-binding and named-graph hosts.
+export async function invokeChainAOperator(node: Pick<ChainDefinition['nodes'][number], 'operator' | 'parameters'>, source: unknown) {
+  let value: unknown, receipt: unknown;
+  if (node.operator === 'project-finite-points@1') {
+    const geometry = source as GeometryCapture;
+    const indices = node.parameters.indices as number[];
+    value = validateFirstPartyPairDistanceHistogramInput({ name: node.parameters.name, coordinatesAngstrom: indices.map(i => geometry.coordinatesAngstrom[i]),
+      siteLabels: indices.map(i => geometry.siteLabels[i]), binEdgesAngstrom: node.parameters.binEdgesAngstrom });
+    receipt = { method: chainOperators[node.operator].method, source: geometry.source,
+      inputSHA256: await hash(source), outputSHA256: await hash(value), siteIndices: indices, informationLoss: 'unselected sites omitted' };
+  } else if (node.operator === 'pair-distance-histogram@1') {
+    const input = source;
+    value = calculateFirstPartyPairDistanceHistogram(input);
+    receipt = { method: chainOperators[node.operator].method, inputSHA256: await hash(input), outputSHA256: await hash(value) };
+  }
+  else reject('operator');
+  return { value, receipt };
+}
 /** Native execution uses the shared bounded executor. Its frozen result is an in-memory sidecar. */
 async function executeChainInternal(raw: unknown, rawInputs: Record<string, GeometryCapture>, signal?: AbortSignal,
   nativeScheduler?: NativeScheduler, cache?: ReturnType<typeof createChainAResultCache>, onCompute?: () => void) {
@@ -118,19 +136,7 @@ async function executeChainInternal(raw: unknown, rawInputs: Record<string, Geom
       if (hit?.artifact) return { value: hit.artifact.value, receipt: hit.receipt };
     }
     onCompute?.();
-    let value: unknown, receipt: unknown;
-    if (node.operator === 'project-finite-points@1') {
-      const indices = node.parameters.indices as number[];
-      value = validateFirstPartyPairDistanceHistogramInput({ name: node.parameters.name, coordinatesAngstrom: indices.map(i => source.coordinatesAngstrom[i]),
-        siteLabels: indices.map(i => source.siteLabels[i]), binEdgesAngstrom: node.parameters.binEdgesAngstrom });
-      receipt = { method: chainOperators[node.operator].method, source: source.source,
-        inputSHA256: await hash(source), outputSHA256: await hash(value), siteIndices: indices, informationLoss: 'unselected sites omitted' };
-    } else {
-      const input = parent!.artifact!.value;
-      value = calculateFirstPartyPairDistanceHistogram(input);
-      receipt = { method: chainOperators[node.operator].method, inputSHA256: await hash(input), outputSHA256: await hash(value) };
-    }
-    return { value, receipt };
+    return invokeChainAOperator(node, source);
   }, signal, nativeScheduler);
   // Admit only results returned as successfully completed by the shared executor.
   // No writes occur inside a scheduled task that might later time out.

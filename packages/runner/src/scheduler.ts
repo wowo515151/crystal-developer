@@ -26,6 +26,7 @@ interface Entry {
   released: boolean;
   clearTimer?: () => void;
   abort: () => void;
+  settled?: () => void;
 }
 
 /** Coordination for small/cooperative jobs. Promises do not move CPU work off the main thread. */
@@ -44,15 +45,26 @@ export class NativeScheduler {
   }
   snapshot() { return { running: this.#active.size, queued: this.#queue.length, closed: this.#closed }; }
   schedule<T>(task: (signal: AbortSignal) => T | Promise<T>, options: NativeTaskOptions): Promise<T> {
-    if (this.#closed || options.signal?.aborted) return Promise.reject(new NativeTaskError('CANCELLED', 'Native task was cancelled'));
-    if (typeof options.runId !== 'string' || !options.runId) return Promise.reject(new TypeError('Native tasks require a run identity'));
+    return this.#enqueue(task, options);
+  }
+  /** The result may time out before the slot is released. Settlement acknowledges release only. */
+  scheduleTracked<T>(task: (signal: AbortSignal) => T | Promise<T>, options: NativeTaskOptions) {
+    let release!: () => void;
+    const settled = new Promise<void>(resolve => { release = resolve; });
+    const result = this.#enqueue(task, options, release);
+    return { result, settled };
+  }
+  #enqueue<T>(task: (signal: AbortSignal) => T | Promise<T>, options: NativeTaskOptions, settled?: () => void): Promise<T> {
+    const reject = (error: unknown): Promise<T> => { settled?.(); return Promise.reject(error); };
+    if (this.#closed || options.signal?.aborted) return reject(new NativeTaskError('CANCELLED', 'Native task was cancelled'));
+    if (typeof options.runId !== 'string' || !options.runId) return reject(new TypeError('Native tasks require a run identity'));
     if (options.timeoutMs !== undefined && (!Number.isSafeInteger(options.timeoutMs) || options.timeoutMs < 1 || options.timeoutMs > 300000))
-      return Promise.reject(new RangeError('Invalid native task deadline'));
+      return reject(new RangeError('Invalid native task deadline'));
     if (this.#active.size >= this.concurrency && this.#queue.length >= this.maxQueued)
-      return Promise.reject(new NativeTaskError('RESOURCE_LIMIT', 'Native task queue is full'));
+      return reject(new NativeTaskError('RESOURCE_LIMIT', 'Native task queue is full'));
     return new Promise<T>((resolve, reject) => {
       const entry: Entry = { options, controller: new AbortController(), task, resolve: value => resolve(value as T), reject,
-        responded: false, running: false, released: false, abort: () => this.#cancel(entry, 'CANCELLED') };
+        responded: false, running: false, released: false, settled, abort: () => this.#cancel(entry, 'CANCELLED') };
       options.signal?.addEventListener('abort', entry.abort, { once: true });
       if (options.timeoutMs !== undefined) entry.clearTimer = this.clock.after(options.timeoutMs, () => this.#cancel(entry, 'TIMED_OUT'));
       this.#queue.push(entry); this.#pump();
@@ -78,14 +90,16 @@ export class NativeScheduler {
   #cancel(entry: Entry, code: 'CANCELLED' | 'TIMED_OUT'): void {
     if (entry.released || entry.responded) return;
     entry.controller.abort(); this.#respond(entry, false, new NativeTaskError(code, code === 'CANCELLED' ? 'Native task was cancelled' : 'Native task deadline exceeded'));
-    if (!entry.running) { this.#queue = this.#queue.filter(item => item !== entry); entry.released = true; this.#pump(); return; }
+    if (!entry.running) {
+      this.#queue = this.#queue.filter(item => item !== entry); entry.released = true; entry.settled?.(); this.#pump(); return;
+    }
     if (entry.options.hardStop) {
       // Only a successful, trusted hard-stop acknowledgment can release an uncooperative slot.
       void Promise.resolve().then(() => entry.options.hardStop!()).then(() => this.#release(entry), () => {});
     }
   }
   #release(entry: Entry): void {
-    if (entry.released) return; entry.released = true; this.#active.delete(entry); this.#pump();
+    if (entry.released) return; entry.released = true; this.#active.delete(entry); entry.settled?.(); this.#pump();
   }
   #pump(): void {
     while (!this.#closed && this.#active.size < this.concurrency && this.#queue.length) {

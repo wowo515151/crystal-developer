@@ -22,12 +22,14 @@ function fields(value: unknown, keys: string[]): asserts value is Record<string,
 }
 export const campaignMethod = 'synthetic-finite-point-chain-a@1';
 /** SHA-256 of the reviewed LF-normalized Chain A runtime source inventory. */
-export const campaignMethodBundleSHA256 = 'faf0b80a1b248a8526ecd239351b4ff3990d9ae9b4233e9a3fa8524d474ad9b7';
+export const campaignMethodBundleSHA256 = '71871f6c6f25d825e7c9fd0a877305f0893db7db292080a39bdf5f95beb4c56e';
+/** The preceding operator inventory remains available for inert inspection only. */
+export const previousCampaignMethodBundleSHA256 = 'faf0b80a1b248a8526ecd239351b4ff3990d9ae9b4233e9a3fa8524d474ad9b7';
 /** Historical inventory before opt-in Chain A cache support. Inspection only. */
 export const historicalCampaignMethodBundleSHA256 = '3581c2dd1777f6fbea47658a2f434aabe316a041f957df0021a8910a79b73d8c';
 export function campaignMethodAvailability(bundle: string) {
   if (bundle === campaignMethodBundleSHA256) return 'current-native' as const;
-  if (bundle === historicalCampaignMethodBundleSHA256) return 'historical-unavailable-for-replay' as const;
+  if (bundle === historicalCampaignMethodBundleSHA256 || bundle === previousCampaignMethodBundleSHA256) return 'historical-unavailable-for-replay' as const;
   throw Object.assign(new Error('Campaign method bundle is unavailable'), { code: 'CAMPAIGN_METHOD_UNAVAILABLE' });
 }
 export interface CampaignEntry { id: string; geometry: GeometryCapture; definition: ChainDefinition }
