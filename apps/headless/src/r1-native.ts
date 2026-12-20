@@ -51,6 +51,7 @@ import {
   assessR1Product
 } from './r1-process.ts';
 import { projectCostFlowView } from './r1-cost-flow-view.ts';
+import { runDeclaredAcquiredChainACampaign, inspectDeclaredAcquiredChainACampaign } from '../../../packages/chains/src/chain-acquired-campaign-sdk-service.ts';
 import { runDeclaredPublicChainE, inspectDeclaredPublicChainEProject } from '../../../packages/chains/src/chain-e-public-sdk-service.ts';
 import { runDeclaredChainE, inspectDeclaredChainEProject } from '../../../packages/chains/src/chain-e-service.ts';
 import { runDeclaredChainAGraph, inspectDeclaredChainAGraphProject } from '../../../packages/chains/src/chain-a-graph-service.ts';
@@ -256,6 +257,8 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
     active(signal);
     return study;
   });
+  add('studies.runAcquiredChainACampaign', validators.validateAcquiredChainACampaignArguments, ([request], _context, signal) => runDeclaredAcquiredChainACampaign(request, signal));
+  add('studies.inspectAcquiredChainACampaignProject', validators.validateAcquiredChainACampaignProjectInspectArguments, ([request], _context, signal) => inspectDeclaredAcquiredChainACampaignProject(request, signal));
   add('studies.runPublicChainE', validators.validatePublicChainEArguments, ([request], _context, signal) => runDeclaredPublicChainE(request, signal));
   add('studies.inspectPublicChainEProject', validators.validatePublicChainEProjectInspectArguments, ([request], _context, signal) => inspectDeclaredPublicChainEProject(request, signal));
   add('studies.runChainE', validators.validateChainEFixtureArguments, ([request], _context, signal) =>

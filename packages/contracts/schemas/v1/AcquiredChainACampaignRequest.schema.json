@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:AcquiredChainACampaignRequest",
+  "title": "AcquiredChainACampaignRequest",
+  "type": "object",
+  "properties": {
+    "capture": {
+      "$ref": "urn:crystal:v1:ChainACohort"
+    },
+    "selectedCID": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,9}$"
+    },
+    "cacheEnabled": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "capture",
+    "selectedCID",
+    "cacheEnabled"
+  ],
+  "additionalProperties": false
+}

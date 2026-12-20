@@ -2,6 +2,7 @@
   "schema": 1,
   "r0": ["catalog.open", "catalog.describe", "materials.get", "results.page", "view.table", "view.crystal", "output.json", "output.table", "log"],
   "r1": [
+    "studies.runAcquiredChainACampaign", "studies.inspectAcquiredChainACampaignProject",
     "catalog.open", "catalog.describe", "inputs.costScenario", "studies.runPublicChainE", "studies.inspectPublicChainEProject", "studies.runChainE", "studies.inspectChainEProject", "studies.runSyntheticCeramic", "studies.inspectSyntheticCeramicProject", "studies.runSyntheticThermal", "studies.inspectSyntheticThermalProject", "studies.runSyntheticZT", "studies.runSyntheticSLME", "studies.inspectSyntheticZTProject", "studies.inspectSyntheticSLMEProject", "studies.runChainAGraph", "studies.inspectChainAGraphProject", "studies.runChainA", "studies.inspectChainAProject", "studies.runAcquiredChainD", "studies.inspectAcquiredChainDProject", "studies.compareChainF", "studies.inspectChainFComparison", "studies.runChainF", "studies.inspectChainFProject", "studies.runChainD", "studies.inspectChainDProject",
     "materials.search", "materials.get", "properties.select", "properties.selectConditioned", "properties.derive", "studies.read", "studies.readConditionalCost", "studies.compareNistSeebeck", "studies.readLiuDetectorResponse",
     "chemistry.balance", "chemistry.validateReaction", "recipes.find",
@@ -10,5 +11,5 @@
     "view.table", "view.crystal", "view.routes", "view.costs", "view.scatter", "view.line",
     "output.json", "output.table", "log"
   ],
-  "r1HostAdditions": ["runPublicChainE", "inspectPublicChainEProject", "runAcquiredChainD", "inspectAcquiredChainDProject", "compareChainF", "inspectChainFComparison"]
+  "r1HostAdditions": ["runAcquiredChainACampaign", "inspectAcquiredChainACampaignProject","runPublicChainE", "inspectPublicChainEProject", "runAcquiredChainD", "inspectAcquiredChainDProject", "compareChainF", "inspectChainFComparison"]
 }

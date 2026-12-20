@@ -46,6 +46,8 @@
         "inspectChainFProject",
         "runChainD",
         "inspectChainDProject",
+        "runAcquiredChainACampaign",
+        "inspectAcquiredChainACampaignProject",
         "runPublicChainE",
         "inspectPublicChainEProject",
         "runChainE",

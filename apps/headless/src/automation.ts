@@ -6,7 +6,7 @@ import { isContractResourceLimit } from '../../../packages/contracts/src/validat
 import { hostMethods, limits } from './automation-profile.mjs';
 
 export const automationMethods = hostMethods;
-export type AutomationMethod = DTO.HostCommand['method'] | 'runSyntheticCeramic' | 'inspectSyntheticCeramicProject' | 'runSyntheticThermal' | 'inspectSyntheticThermalProject' | 'runSyntheticZT' | 'inspectSyntheticZTProject' | 'runSyntheticSLME' | 'inspectSyntheticSLMEProject' | 'runChainAGraph' | 'inspectChainAGraphProject' | 'runAcquiredChainD' | 'inspectAcquiredChainDProject' | 'compareChainF' | 'inspectChainFComparison' | 'runPublicChainE' | 'inspectPublicChainEProject';
+export type AutomationMethod = DTO.HostCommand['method'] | 'runSyntheticCeramic' | 'inspectSyntheticCeramicProject' | 'runSyntheticThermal' | 'inspectSyntheticThermalProject' | 'runSyntheticZT' | 'inspectSyntheticZTProject' | 'runSyntheticSLME' | 'inspectSyntheticSLMEProject' | 'runChainAGraph' | 'inspectChainAGraphProject' | 'runAcquiredChainD' | 'inspectAcquiredChainDProject' | 'compareChainF' | 'inspectChainFComparison' | 'runAcquiredChainACampaign' | 'inspectAcquiredChainACampaignProject' | 'runPublicChainE' | 'inspectPublicChainEProject';
 export interface AutomationSession {
   automation(method: AutomationMethod, request: DTO.JsonRecord, signal?: AbortSignal): Promise<unknown>;
 }
@@ -135,6 +135,8 @@ export function createAutomation(session: AutomationSession) {
     readSharedStudyConditionalCost: (request: DTO.SharedStudyCostReadRequest) => typed('readSharedStudyConditionalCost', request, validators.validateJsonRecord),
     compareNistSeebeckReference: (request: DTO.NistSeebeckComparisonReadRequest) => typed('compareNistSeebeckReference', request, validators.validateJsonRecord),
     readLiuDetectorResponse: (request: DTO.LiuDetectorResponseReadRequest) => typed('readLiuDetectorResponse', request, validators.validateJsonRecord),
+    runAcquiredChainACampaign: (request: import('../../../packages/chains/src/chain-acquired-campaign-sdk-service.ts').AcquiredCampaignRequest) => typed('runAcquiredChainACampaign', request, validators.validateAcquiredChainACampaignWire),
+    inspectAcquiredChainACampaignProject: (request: { project: string }) => typed('inspectAcquiredChainACampaignProject', request, validators.validateAcquiredChainACampaignWire),
     runPublicChainE: (request: import('../../../packages/chains/src/chain-e-public-sdk-service.ts').PublicChainERequest) => typed('runPublicChainE', request, validators.validatePublicChainEWire),
     inspectPublicChainEProject: (request: { project: string }) => typed('inspectPublicChainEProject', request, validators.validatePublicChainEWire),
     runChainE: (request: DTO.ChainEFixtureRequest) => typed('runChainE', request, validators.validateJsonRecord),

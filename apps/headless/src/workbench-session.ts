@@ -1,3 +1,4 @@
+import { runDeclaredAcquiredChainACampaign, inspectDeclaredAcquiredChainACampaignProject, type AcquiredCampaignRequest } from '../../../packages/chains/src/chain-acquired-campaign-sdk-service.ts';
 import { runDeclaredPublicChainE, inspectDeclaredPublicChainEProject } from '../../../packages/chains/src/chain-e-public-sdk-service.ts';
 import { runDeclaredChainE, inspectDeclaredChainEProject } from '../../../packages/chains/src/chain-e-service.ts';
 import { inspectDeclaredChainAGraphProject, type ChainAGraphRequest, type ChainAGraphProjectInspectRequest } from '../../../packages/chains/src/chain-a-graph-service.ts';
@@ -271,6 +272,8 @@ export class WorkbenchSession {
       readSharedStudyConditionalCost: request => this.readSharedStudyConditionalCost(request),
       compareNistSeebeckReference: request => this.compareNistSeebeckReference(request),
       readLiuDetectorResponse: request => this.readLiuDetectorResponse(request),
+      runAcquiredChainACampaign: (request, signal) => this.#declaredChainOperation(() => runDeclaredAcquiredChainACampaign(request, signal)),
+      inspectAcquiredChainACampaignProject: (request, signal) => this.#declaredChainOperation(() => inspectDeclaredAcquiredChainACampaignProject(request, signal)),
       runPublicChainE: request => this.runPublicChainE(request),
       inspectPublicChainEProject: request => this.inspectPublicChainEProject(request),
       runChainE: request => this.runChainE(request),

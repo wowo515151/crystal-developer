@@ -39,6 +39,8 @@ export interface AutomationHooks {
   readSharedStudyConditionalCost?(request: DTO.SharedStudyCostReadRequest): Promise<DTO.JsonRecord>;
   compareNistSeebeckReference?(request: DTO.NistSeebeckComparisonReadRequest): Promise<DTO.JsonRecord>;
   readLiuDetectorResponse?(request: DTO.LiuDetectorResponseReadRequest): Promise<DTO.JsonRecord>;
+  runAcquiredChainACampaign?(request: import('../../../packages/chains/src/chain-acquired-campaign-sdk-service.ts').AcquiredCampaignRequest, signal?: AbortSignal): Promise<DTO.JsonRecord>;
+  inspectAcquiredChainACampaignProject?(request: { project: string }, signal?: AbortSignal): Promise<DTO.JsonRecord>;
   runPublicChainE?(request: import('../../../packages/chains/src/chain-e-public-sdk-service.ts').PublicChainERequest): Promise<DTO.JsonRecord>;
   inspectPublicChainEProject?(request: { project: string }): Promise<DTO.JsonRecord>;
   runChainE?(request: DTO.ChainEFixtureRequest): Promise<DTO.JsonRecord>;
@@ -222,7 +224,7 @@ export class WorkbenchAutomation {
   }
   async dispatch(method: AutomationMethod, raw: DTO.JsonRecord, signal?: AbortSignal): Promise<unknown> {
     if (!this.#hooks.enabled) throw new AutomationFault('UNAVAILABLE', 'The R1 in-page automation profile is unavailable.');
-    if (signal && method !== 'runChainAGraph') throw new AutomationFault('UNAVAILABLE', 'Host cancellation is not available for this operation.');
+    if (signal && !['runChainAGraph','runAcquiredChainACampaign','inspectAcquiredChainACampaignProject'].includes(method)) throw new AutomationFault('UNAVAILABLE', 'Host cancellation is not available for this operation.');
     switch (method) {
       case 'getCapabilities': return automationCopy({ protocolVersion: 1, profileVersion, methods: hostMethods,
         identity: this.#identity, registryHash: await this.#registryHash, limits, retention, samePageOnly: true, r2: 'unavailable' });
@@ -266,6 +268,16 @@ export class WorkbenchAutomation {
         const request = checked(validators.validateLiuDetectorResponseReadRequest, raw);
         if (!this.#hooks.readLiuDetectorResponse) throw new AutomationFault('UNAVAILABLE', 'Native response reader is unavailable.');
         return this.#hooks.readLiuDetectorResponse(request);
+      }
+      case 'runAcquiredChainACampaign': {
+        const request = checked(validators.validateAcquiredChainACampaignRequest, raw);
+        if (!this.#hooks.runAcquiredChainACampaign) throw new AutomationFault('UNAVAILABLE', 'Acquired campaign unavailable.');
+        return this.#hooks.runAcquiredChainACampaign(request, signal);
+      }
+      case 'inspectAcquiredChainACampaignProject': {
+        const request = checked(validators.validateAcquiredChainACampaignProjectInspectRequest, raw);
+        if (!this.#hooks.inspectAcquiredChainACampaignProject) throw new AutomationFault('UNAVAILABLE', 'Acquired campaign inspection unavailable.');
+        return this.#hooks.inspectAcquiredChainACampaignProject(request, signal);
       }
       case 'runPublicChainE': {
         const request = checked(validators.validatePublicChainERequest, raw);

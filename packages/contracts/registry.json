@@ -4,6 +4,94 @@
   "status": "development",
   "methods": [
     {
+      "name": "studies.runAcquiredChainACampaign",
+      "surface": "sdk",
+      "parameterStyle": "tuple",
+      "requestSchema": "urn:crystal:v1:AcquiredChainACampaignArguments",
+      "responseSchema": "urn:crystal:v1:AcquiredChainACampaignWire",
+      "capability": "studies.runAcquiredChainACampaign",
+      "documentation": "Run a bounded caller-supplied acquired Chain A campaign.",
+      "contractStatus": "defined",
+      "availability": "unavailable",
+      "phase": "R1",
+      "resourceClass": "native",
+      "execution": "async",
+      "errorCodes": [
+        "UNAVAILABLE",
+        "VALIDATION_FAILED",
+        "RESOURCE_LIMIT",
+        "UNSUPPORTED",
+        "CANCELLED"
+      ],
+      "units": {}
+    },
+    {
+      "name": "runAcquiredChainACampaign",
+      "surface": "host",
+      "parameterStyle": "object",
+      "requestSchema": "urn:crystal:v1:AcquiredChainACampaignRequest",
+      "responseSchema": "urn:crystal:v1:AcquiredChainACampaignWire",
+      "capability": "host.runAcquiredChainACampaign",
+      "documentation": "Run a bounded caller-supplied acquired Chain A campaign.",
+      "contractStatus": "defined",
+      "availability": "unavailable",
+      "phase": "R1",
+      "resourceClass": "native",
+      "execution": "async",
+      "errorCodes": [
+        "UNAVAILABLE",
+        "VALIDATION_FAILED",
+        "RESOURCE_LIMIT",
+        "UNSUPPORTED",
+        "CANCELLED"
+      ],
+      "units": {}
+    },
+    {
+      "name": "studies.inspectAcquiredChainACampaignProject",
+      "surface": "sdk",
+      "parameterStyle": "tuple",
+      "requestSchema": "urn:crystal:v1:AcquiredChainACampaignProjectInspectArguments",
+      "responseSchema": "urn:crystal:v1:AcquiredChainACampaignWire",
+      "capability": "studies.inspectAcquiredChainACampaignProject",
+      "documentation": "Inspect an acquired Chain A campaign project without execution.",
+      "contractStatus": "defined",
+      "availability": "unavailable",
+      "phase": "R1",
+      "resourceClass": "data",
+      "execution": "async",
+      "errorCodes": [
+        "UNAVAILABLE",
+        "VALIDATION_FAILED",
+        "RESOURCE_LIMIT",
+        "UNSUPPORTED",
+        "CANCELLED"
+      ],
+      "units": {}
+    },
+    {
+      "name": "inspectAcquiredChainACampaignProject",
+      "surface": "host",
+      "parameterStyle": "object",
+      "requestSchema": "urn:crystal:v1:AcquiredChainACampaignProjectInspectRequest",
+      "responseSchema": "urn:crystal:v1:AcquiredChainACampaignWire",
+      "capability": "host.inspectAcquiredChainACampaignProject",
+      "documentation": "Inspect an acquired Chain A campaign project without execution.",
+      "contractStatus": "defined",
+      "availability": "unavailable",
+      "phase": "R1",
+      "resourceClass": "data",
+      "execution": "async",
+      "errorCodes": [
+        "UNAVAILABLE",
+        "VALIDATION_FAILED",
+        "RESOURCE_LIMIT",
+        "UNSUPPORTED",
+        "CANCELLED"
+      ],
+      "units": {}
+    },
+    {
       "name": "studies.runPublicChainE",
       "surface": "sdk",
       "parameterStyle": "tuple",
