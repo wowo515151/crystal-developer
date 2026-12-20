@@ -31,9 +31,9 @@
       "sha256": "2ac2a902fe5cc8f4b631b789cebcf8dc01aebffe89724137a54e9fa119c3724a"
     },
     {
-      "gitBlob": "c6c629121bf38ed7cc90a764be105f0707a9def6",
+      "gitBlob": "f5505d145d3d22714564ae98e8308457d023ff06",
       "path": "solver-pipeline/hosted-ocl-parser-frame/hosted-node.mjs",
-      "sha256": "98762a2e476e03e9ed22be8ee77e0dd7506949c64502b9310b2cdab300a162ab"
+      "sha256": "6bd186c155a3aa96d5295533fe098751f2ed625c4769a6a65bf0009a698f588d"
     }
   ],
   "version": 1

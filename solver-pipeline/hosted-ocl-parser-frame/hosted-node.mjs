@@ -92,7 +92,7 @@ async function diagnose() {
       for (const atom of fixture.atoms) {
         lines.push(atom.xyz.map(n => n.toFixed(4).padStart(10)).join('') + ' ' + atom.element.padEnd(3) + ' 0  0  0  0  0  0  0  0  0  0  0  0');
       }
-      for (const [a, b] of fixture.bonds) lines.push(`${String(a + 1).padStart(3)}${String(b + 1).padStart(3)}  1  0  0  0`);
+      for (const [a, b] of fixture.bonds) lines.push(`${String(a + 1).padStart(3)}${String(b + 1).padStart(3)}  1  0  0  0  0`);
       lines.push('M  END');
       const molfile = lines.join('\n') + '\n';
       const molfileSHA256 = hash(molfile);
