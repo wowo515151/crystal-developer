@@ -1,0 +1,202 @@
+{
+  "schema": 1,
+  "scope": "Original ranking cases CD036; existing native financial/rational arithmetic and owned validators",
+  "roots": [
+    "packages/projects/src/owned-project-contracts.ts",
+    "tests/ranking/cases.mjs"
+  ],
+  "files": {
+    "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+    "packages/core/src/composition.ts": "9a52f7f8ca05f44d008edfbe0fc9255f215e6e8b24c61f29b557fd4a9ae913f9",
+    "packages/core/src/material-flow.ts": "4859b3bd0df168bb14463b71ff6f5550b1178250e9c2199c6bcd701b8c7a2af1",
+    "packages/core/src/process.ts": "735b947fc5a3218599f9981a8b7a291e2dd69bb76859dae68f14bb68d0986374",
+    "packages/core/src/properties.ts": "a61fd9235e41ef711f73bf66086513677feaeaad4016e2bbacf3a24b3d52bd47",
+    "packages/core/src/rational.ts": "a6e25b426e1ffb7bff29726f2553769280684e51e8ef697116e66420047607f1",
+    "packages/core/src/reaction-matrix.ts": "7b990807e3c7051d255cb8ea6157bfaf65badf0b0f8604f80ac082695bed5458",
+    "packages/core/src/reaction.ts": "6b0943ff7fe48bc75eac6a946a6ab74dcc8c7d2495584f268a328f9b4d0d7325",
+    "packages/core/src/species.ts": "c08e536827a4b388b55fcde2caf9e4ae1b7980eac4c607b32f0385eecd1b56aa",
+    "packages/core/src/structures.ts": "92f004044e2cb855fea00950307ebbac9eaec12400c5a57234d3b44fe14f9e3a",
+    "packages/economics/src/decimal.ts": "407fe6aab6eacd990a0fe8b4eae834d331200b478bcc0d364a2f65f20b4998ac",
+    "packages/economics/src/evaluate.ts": "cf84b630ba2d25d4e716f82ab0e321f447115682de278fe834a831890fe4b0da",
+    "packages/economics/src/replan.ts": "04157f37874ef3bbfd732f2b809627aab68072b0e2f4b1e5f29fe43e8880bcde",
+    "packages/economics/src/scenario.ts": "7391b5caebcbcbaec5b4e057a3dd182402bf6cd5330482e301bdeea45cc581a1",
+    "packages/planner/src/index.ts": "e9570f84f80201a14bdeb47d67333f3e7886e522a7132844778388593dd5c86b",
+    "packages/projects/src/owned-project-contracts.ts": "c43029d2111e638c5710b0ee7c5e3fd1b105017b8f3193b808546dcca5fcf919",
+    "packages/projects/src/store.ts": "6d710d533b16eb63ab859f55c995edd4c42bed5af696ad1c48e6ce75106a76d9",
+    "packages/ranking/src/ranking.ts": "0ef0ac8c0cb702dd83928fccbccd8823bb53181c8b082cfd5cf34febdee44645",
+    "packages/ranking/src/specimen-processing.ts": "25e645eeee2543b4b6fe959c8ba0b0d69f4dedb6ca04b995fe5b5c975e5c4a7b",
+    "tests/composition/fixtures.ts": "574d47b57c4daf5643948b453ae3fb526180b9f89089f97462488345ec2cc70c",
+    "tests/economics/fixtures.ts": "e9defadc9e8400046eeccd78622af2179727fe22c60a4b7fdc958b0ec4d4e21d",
+    "tests/material-flow/fixtures.ts": "4fba2aeb198e1488c8d73cf68cbcfb1e47cf44abc305ea0e5a06722e8851e857",
+    "tests/process/fixtures.ts": "7df644c99ea0f938e2a4187a610f74e9645f806d6c3cdd63d6a90d336cfd868b",
+    "tests/properties/cases.ts": "86e2f76ad31e7f3d6a2f7d1256ca21f28faced34f43b70d12e682ecf6ea26507",
+    "tests/ranking/cases.mjs": "da370b7f9c3b9a041ed81072fd40f300954ffaf59d60aa13a29038b1c3cc7ec0",
+    "tests/ranking/fixtures.ts": "db2d69a6db9388f2ff1ed2e759218e52899e9b5258426b7c0516f47f04e956cc",
+    "tests/reactions/fixtures.ts": "ecaedf1fd7f04e45ce3713f46d9400438481346a9fe563dabf942e4562c46614"
+  },
+  "edges": {
+    "packages/contracts/src/json.ts": [],
+    "packages/core/src/composition.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/core/src/material-flow.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts",
+      "packages/core/src/species.ts",
+      "packages/core/src/reaction.ts"
+    ],
+    "packages/core/src/process.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/properties.ts"
+    ],
+    "packages/core/src/properties.ts": [
+      "packages/contracts/src/json.ts"
+    ],
+    "packages/core/src/rational.ts": [],
+    "packages/core/src/reaction-matrix.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/core/src/reaction.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/species.ts",
+      "packages/core/src/rational.ts",
+      "packages/core/src/properties.ts",
+      "packages/core/src/reaction-matrix.ts"
+    ],
+    "packages/core/src/species.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/core/src/structures.ts": [
+      "packages/contracts/src/json.ts"
+    ],
+    "packages/economics/src/decimal.ts": [],
+    "packages/economics/src/evaluate.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/material-flow.ts",
+      "packages/core/src/rational.ts",
+      "packages/economics/src/decimal.ts",
+      "packages/economics/src/scenario.ts",
+      "packages/economics/src/replan.ts"
+    ],
+    "packages/economics/src/replan.ts": [
+      "packages/core/src/material-flow.ts",
+      "packages/core/src/reaction.ts",
+      "packages/core/src/rational.ts",
+      "packages/economics/src/scenario.ts",
+      "packages/economics/src/decimal.ts"
+    ],
+    "packages/economics/src/scenario.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/economics/src/decimal.ts"
+    ],
+    "packages/planner/src/index.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts",
+      "packages/core/src/species.ts",
+      "packages/core/src/reaction.ts",
+      "packages/core/src/process.ts"
+    ],
+    "packages/projects/src/owned-project-contracts.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/projects/src/store.ts"
+    ],
+    "packages/projects/src/store.ts": [
+      "packages/contracts/src/json.ts"
+    ],
+    "packages/ranking/src/ranking.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/structures.ts",
+      "packages/core/src/properties.ts",
+      "packages/core/src/material-flow.ts",
+      "packages/economics/src/evaluate.ts",
+      "packages/economics/src/decimal.ts",
+      "packages/ranking/src/specimen-processing.ts",
+      "packages/ranking/src/specimen-processing.ts"
+    ],
+    "packages/ranking/src/specimen-processing.ts": [
+      "packages/economics/src/decimal.ts",
+      "packages/planner/src/index.ts"
+    ],
+    "tests/composition/fixtures.ts": [],
+    "tests/economics/fixtures.ts": [
+      "packages/economics/src/scenario.ts",
+      "packages/core/src/material-flow.ts",
+      "tests/material-flow/fixtures.ts",
+      "tests/reactions/fixtures.ts",
+      "tests/process/fixtures.ts"
+    ],
+    "tests/material-flow/fixtures.ts": [
+      "packages/core/src/material-flow.ts",
+      "tests/reactions/fixtures.ts",
+      "tests/composition/fixtures.ts",
+      "tests/process/fixtures.ts"
+    ],
+    "tests/process/fixtures.ts": [
+      "packages/core/src/process.ts",
+      "tests/reactions/fixtures.ts"
+    ],
+    "tests/properties/cases.ts": [
+      "packages/core/src/properties.ts"
+    ],
+    "tests/ranking/cases.mjs": [
+      "node:assert/strict",
+      "packages/ranking/src/ranking.ts",
+      "tests/ranking/fixtures.ts"
+    ],
+    "tests/ranking/fixtures.ts": [
+      "tests/properties/cases.ts",
+      "tests/economics/fixtures.ts",
+      "tests/material-flow/fixtures.ts"
+    ],
+    "tests/reactions/fixtures.ts": [
+      "tests/composition/fixtures.ts"
+    ]
+  },
+  "externalRuntimeImports": [],
+  "unparsedImports": [],
+  "cases": [
+    "independent-literal-Pareto-frontier-and-dominance-witness",
+    "maximize-direction-explicitly-reverses-order",
+    "exact-ties-retain-all-rows-without-first-row-preference",
+    "near-equal-values-need-improvement-beyond-declared-tolerance",
+    "relative-tolerance-has-an-explicit-same-unit-scale",
+    "three-objective-adversarial-epsilon-cycle-never-formed",
+    "hard-constraint-pass-fail-unknown-is-separate-from-objectives",
+    "reported-interval-crossing-bound-remains-conditional",
+    "unknown-uncertainty-is-not-zero-width",
+    "temperature-form-direction-doping-and-evidence-mismatch-excluded",
+    "physical-unit-conversion-uses-actual-property-adapter",
+    "dimension-and-reference-basis-mismatch-incompatible",
+    "explicit-weighted-linear-scores-match-independent-hand-example",
+    "explicit-target-distance-uses-declared-target-and-min-direction",
+    "weighted-bound-rejection-does-not-alter-Pareto-eligibility",
+    "explicit-clamping-and-maximize-normalization-are-bounded",
+    "negative-missing-weights-zero-span-and-invalid-tolerance-rejected",
+    "actual-economic-recompute-compares-decimals-not-strings",
+    "financial-partial-never-wins-as-cheap-zero",
+    "currency-price-date-scale-and-grade-context-mismatch-separated",
+    "phase-flow-tuple-cannot-be-relabeled-for-ranking",
+    "caller-authored-flags-and-estimates-not-accepted",
+    "all-targets-preserve-missing-and-truncated-planner-outcomes",
+    "quota-does-not-publish-a-partially-compared-frontier",
+    "cancellation-keeps-targets-and-rejects-stale-frontier",
+    "source-records-provenance-identity-and-method-remain-immutable",
+    "actual-Specimen-source-history-producer-and-property-binding",
+    "Specimen-observation-never-transfers-to-Phase-or-another-Specimen",
+    "Specimen-phase-and-processing-history-cannot-be-relabelled",
+    "missing-actual-processing-binding-stays-unknown",
+    "disallowed-actual-producer-fails-even-with-matching-property",
+    "producer-ID-does-not-authorize-altered-source-recipe",
+    "Specimen-form-grade-and-physical-context-remain-bound",
+    "only-operation-ID-renaming-preserves-source-processing-authority"
+  ]
+}
