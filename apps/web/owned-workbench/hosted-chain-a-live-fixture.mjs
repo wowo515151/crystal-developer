@@ -17,7 +17,7 @@ globalThis.fetch = async (url, init) => {
     if (cid === '13' || (cid === '12' && dim === '3d')) return new Response('', { status: 404 });
     const count = cid === '14' ? 33 : 3;
     const atoms = Array.from({length:count}, (_, i) => [i, i % 2, 0].map(x => x.toFixed(4).padStart(10)).join('') + ' C');
-    const sdf = [cid, 'Authored synthetic fixture', '', String(count).padStart(3) + '  0  0  0  0  0            999 V2000',
+    const sdf = [cid, 'Authored synthetic fixture ' + (dim === '2d' ? '2D' : '3D'), '', String(count).padStart(3) + '  0  0  0  0  0            999 V2000',
       ...atoms, 'M  END', '> <PUBCHEM_COMPOUND_CID>', cid, '', '$$$$', ''].join('\n');
     return new Response(sdf, {status:200});
   }

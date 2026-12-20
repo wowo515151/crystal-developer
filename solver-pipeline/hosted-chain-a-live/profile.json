@@ -737,9 +737,9 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-chain-a-live-fixture.mjs",
-      "gitBlob": "2e292ae5dc68a077dd069f97283c802ae147e4ae",
-      "sha256": "70ec8deb6c93e2e5397daa7a70cb74c10bf07afbc58982eea8c62599c6463f2d",
-      "bytes": 3436
+      "gitBlob": "b1c9fc5ebf7144781c582d4113a4ba1a623d5274",
+      "sha256": "8857fb52100561fbf6fcf05a6f1a3d4f7812b7cfd6455760692d738b7d0857c2",
+      "bytes": 3468
     },
     {
       "path": "scripts/verify-chain-a-live-browser.mjs",
