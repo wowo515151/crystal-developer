@@ -32,8 +32,21 @@ function countHeavyAtoms(molecule) {
 }
 
 export function runOpenChemLibEnsemble(OCL, { smiles, forceFieldTable, maxIterations, conformerCount }) {
-  if (!OCL || typeof OCL.Molecule?.fromSmiles !== 'function'
-    || typeof OCL.ConformerGenerator !== 'function' || typeof OCL.ForceFieldMMFF94 !== 'function') {
+  if (typeof OCL?.Molecule?.fromSmiles !== 'function') throw new TypeError('OpenChemLib ensemble runtime API is unavailable.');
+  return runEnsemble(OCL, { forceFieldTable, maxIterations, conformerCount },
+    () => OCL.Molecule.fromSmiles(smiles));
+}
+
+/** Internal host-only direct-molecule route. The host supplies fresh verified copies and
+ * checks actual identity after conformer generation and minimization. */
+export function runOpenChemLibMappedEnsemble(OCL, parameters, createMolecule, verifyMolecule) {
+  if (typeof createMolecule !== 'function' || typeof verifyMolecule !== 'function')
+    throw new TypeError('Host molecule preparation and verification required.');
+  return runEnsemble(OCL, parameters, createMolecule, verifyMolecule, true);
+}
+
+function runEnsemble(OCL, { forceFieldTable, maxIterations, conformerCount }, createMolecule, verifyMolecule, retainUnavailable = false) {
+  if (!OCL || typeof OCL.ConformerGenerator !== 'function' || typeof OCL.ForceFieldMMFF94 !== 'function') {
     throw new TypeError('OpenChemLib ensemble runtime API is unavailable.');
   }
   const count = validateEnsembleCount(conformerCount);
@@ -41,7 +54,7 @@ export function runOpenChemLibEnsemble(OCL, { smiles, forceFieldTable, maxIterat
   if (!Number.isInteger(maxIterations) || maxIterations < 50 || maxIterations > MAX_ENSEMBLE_ITERATIONS) {
     throw new RangeError(`For conformer ensembles, maxIterations must be an integer from 50 to ${MAX_ENSEMBLE_ITERATIONS} per candidate.`);
   }
-  const parsed = OCL.Molecule.fromSmiles(smiles);
+  const parsed = createMolecule();
   if (!parsed || parsed.getAllAtoms() === 0) throw new Error('OpenChemLib could not parse this SMILES string.');
   const heavyAtomCount = countHeavyAtoms(parsed);
   if (heavyAtomCount > MAX_ENSEMBLE_HEAVY_ATOMS) {
@@ -53,7 +66,7 @@ export function runOpenChemLibEnsemble(OCL, { smiles, forceFieldTable, maxIterat
     const attempt = { seed, statusCode: STATUS.runtimeError, status: 'runtime-error', molecule: null,
       initialEnergy: null, minimizedEnergy: null, energyChange: null, minimizerReturnCode: null };
     try {
-      const molecule = OCL.Molecule.fromSmiles(smiles);
+      const molecule = createMolecule();
       if (!molecule || molecule.getAllAtoms() === 0) throw new Error('SMILES parse failed.');
       if (countHeavyAtoms(molecule) > MAX_ENSEMBLE_HEAVY_ATOMS) throw new Error('Heavy atom cap exceeded.');
       const conformer = new OCL.ConformerGenerator(seed).getOneConformerAsMolecule(molecule);
@@ -63,11 +76,13 @@ export function runOpenChemLibEnsemble(OCL, { smiles, forceFieldTable, maxIterat
         attempts.push(attempt);
         continue;
       }
+      verifyMolecule?.(conformer, molecule, seed, 'generated');
       const explicitAtomCount = conformer.getAllAtoms();
       if (!Number.isSafeInteger(explicitAtomCount) || explicitAtomCount < 1 || explicitAtomCount > MAX_ENSEMBLE_EXPLICIT_ATOMS) {
         throw new Error('Explicit atom cap exceeded.');
       }
       const field = new OCL.ForceFieldMMFF94(conformer, forceFieldTable);
+      verifyMolecule?.(conformer, molecule, seed, 'field-created');
       attempt.initialEnergy = field.getTotalEnergy();
       if (!Number.isFinite(attempt.initialEnergy)) {
         attempt.statusCode = STATUS.invalidInitialEnergy;
@@ -97,6 +112,7 @@ export function runOpenChemLibEnsemble(OCL, { smiles, forceFieldTable, maxIterat
         attempts.push(attempt);
         continue;
       }
+      verifyMolecule?.(conformer, molecule, seed, 'minimized', attempt.minimizedEnergy);
       attempt.statusCode = STATUS.success;
       attempt.status = 'success';
       attempt.molecule = conformer;
@@ -109,7 +125,7 @@ export function runOpenChemLibEnsemble(OCL, { smiles, forceFieldTable, maxIterat
   }
   const successful = attempts.filter(attempt => attempt.statusCode === STATUS.success)
     .sort((a, b) => a.minimizedEnergy - b.minimizedEnergy || a.seed - b.seed);
-  if (!successful.length) {
+  if (!successful.length && !retainUnavailable) {
     const statuses = attempts.map(attempt => `${attempt.seed}:${attempt.status}`).join(', ');
     throw new Error(`No conformer candidate minimized successfully. Attempt statuses: ${statuses}.`);
   }
