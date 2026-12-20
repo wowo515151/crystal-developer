@@ -27,3 +27,25 @@ then run `node scripts/verify-indexed-source-profile.mjs --profile solver-pipeli
 The command checks only that profile's staged Git blobs and SHA-256 values.
 It reads canonical index objects, so working-tree line endings do not affect the
 comparison. It does not execute the listed files or validate a hosted run.
+
+## Compare retained planes
+
+The standalone view and owned workbench retain up to two native alternatives in
+memory. Run a source once, enter a different HKL and choose **Compare entered
+HKL**. Comparison uses the first retained source snapshot. A later comparison
+replaces the second alternative. The selector shows each source, definition and
+input digest, units, outcome, artifact and receipt. Failed planes have no spacing.
+Selecting an alternative controls its individual export or workbench save.
+Reopened evidence is untrusted and cannot create a native comparison or save.
+Cancelling supersedes pending publication and preserves the prior alternatives.
+
+The [guarded stock-Chrome cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50593187438)
+at [e0328c6](https://github.com/wowo515151/crystal-developer/commit/e0328c6106212a7adf0ad436e1077eab59e55e27)
+checked both views with the declared orthorhombic source. The two HKLs gave
+2 Å and 3 Å within 1e-12 Å. Selected exports, workbench saves, a failed zero
+plane, immediate cancellation and inert reopen/reexport were checked. The
+earlier [50592952484](https://github.com/wowo515151/crystal-developer/actions/runs/50592952484)
+stopped before browser launch because standalone inputs were missing from the
+sparse profile. The correction added those pins and preserved the primary error
+when cleanup precedes launch. This is authored geometry evidence without a
+live provider, physical ranking, worker termination or full HS qualification.
