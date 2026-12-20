@@ -1,10 +1,10 @@
 # Chain E native geometry slice
 
-`packages/chains/src/chain-e.ts` runs a declared synthetic Cartesian XYZ record through the existing DataViewer geometry inspector and reciprocal-cell-plane calculation using the shared typed executor. The source record retains its lattice, coordinates, explicit periodic axes and units. The projected fractional sites retain a source-index mapping. Periodic wrapping can change displayed fractional coordinates; the original record remains in the execution inputs.
+`packages/chains/src/chain-e.ts` runs a declared synthetic Cartesian XYZ record or an explicitly selected retained NOMAD representation through the existing DataViewer geometry inspector and reciprocal-cell-plane calculation using the shared typed executor. The source record retains its lattice, coordinates, explicit periodic axes and units. The projected fractional sites retain a source-index mapping. Periodic wrapping can change displayed fractional coordinates; the original retained representation remains in the execution inputs.
 
 The method requires three explicitly periodic axes, angstrom coordinates, a nonsingular supported cell and primitive Miller indices. Reciprocal vectors use inverse angstroms with no 2Ï€ factor. The plane display geometry is derived and is never used as source sites. Unsupported periodicity, units, conventions and typed handoffs reject; failed geometry prevents the dependent plane from running.
 
-The focused native checks use cubic and orthorhombic fixtures with independently stated analytical values and an absolute tolerance of 1e-12. Solver qualification is performed on the guarded GitHub runner. Native project export/reopen checks content and lineage without rerunning operators or issuing native authority. A content digest does not authenticate a source.
+The focused native checks use cubic and orthorhombic fixtures with independently stated analytical values and an absolute tolerance of 1e-12. Solver qualification is performed on the guarded GitHub runner. Native project export/reopen checks content and lineage without rerunning operators or issuing native authority. A content digest does not authenticate a source. The opt-in workbench NOMAD path is described in [the workbench guide](chain-e-workbench.md).
 
 This is a mathematical fixture, not a measured structure, diffraction intensity, material identification or qualification of electronic or transport properties. Browser, SDK and full holistic-chain qualification remain separate.
 
