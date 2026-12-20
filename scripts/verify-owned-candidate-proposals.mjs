@@ -57,7 +57,9 @@ const waitExit = child => new Promise(resolve => {
 });
 try {
   const built = buildOwnedWorkbench(join(temp, 'build'));
-  check(built.files > 169, 'BUILD_COUNT');
+  const sourceManifest = JSON.parse(readFileSync('scripts/owned-workbench-manifest.json', 'utf8'));
+  check(built.files === sourceManifest.modules.length + sourceManifest.assets.length +
+    sourceManifest.notices.length + 5, 'BUILD_COUNT');
   const manifestBytes = readFileSync(join(built.output, 'workbench-build.json'));
   check(sha(manifestBytes) === built.manifestSHA256, 'BUILD_MANIFEST');
   const manifest = JSON.parse(manifestBytes), identity = manifest.identityInputs;
@@ -158,7 +160,10 @@ try {
       encoding: 'utf8', timeout: 60000, maxBuffer: 1048576,
       env: { PATH: process.env.PATH ?? '', CRYSTAL_CANDIDATE_EVIDENCE: receipt }
     });
-  check(run.status === 0, 'NATIVE_TEST_FAILED');
+  if (run.status !== 0) {
+    const code = (run.stdout ?? '').match(/\b(ERR_[A-Z_]+|ENOENT|EACCES|AssertionError)\b/)?.[0] ?? 'UNCLASSIFIED';
+    throw Error('NATIVE_TEST_FAILED_' + code);
+  }
   const counts = Object.fromEntries(['tests','pass','fail','cancelled','skipped','todo'].map(key =>
     [key, Number((run.stdout ?? '').match(new RegExp('^# ' + key + ' ([0-9]+)\\s*$','m'))?.[1] ?? -1)]));
   check(counts.tests === 1 && counts.pass === 1 && ['fail','cancelled','skipped','todo'].every(k => counts[k] === 0), 'NATIVE_COUNTS');

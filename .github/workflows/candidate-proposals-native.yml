@@ -51,7 +51,13 @@ jobs:
           git sparse-checkout set --no-cone '/solver-pipeline/hosted-candidate-proposals/profile.json'
           git checkout --detach FETCH_HEAD
           profile='solver-pipeline/hosted-candidate-proposals/profile.json'
-          jq -e '.version == 1 and (.files | length) == 418 and (.assets | length) == 24' "$profile" >/dev/null
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'cf8a915fbab7a06612f724b03321c0411de18cef439234f5c8404460c77d51ad' ]]
+          jq -e '.version == 1 and .scope == "owned-candidate-proposals" and
+            .test == "tests/native-candidate-proposals.test.mjs" and
+            (.files | type == "array" and length > 0) and
+            (.assets | type == "array" and length > 0)' "$profile" >/dev/null
+          diff -u <(git ls-tree -r --name-only FETCH_HEAD -- packages/contracts/schemas/v1 | sort) \
+            <(jq -r '.files[].path | select(startswith("packages/contracts/schemas/v1/"))' "$profile" | sort)
           paths=("/$profile")
           while IFS= read -r file; do
             case "$file" in
