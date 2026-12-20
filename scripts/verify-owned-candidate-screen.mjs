@@ -49,7 +49,7 @@ async function exercise() {
     p('screen').click(); await wait(() => p('cancel').disabled);
     const status = p('status').textContent;
     const safeCode = /^Proposal unavailable: ([A-Z_]{1,48})$/.exec(status)?.[1];
-    check(status.startsWith('Scoped screening abstained: 1.'), safeCode ? 'SCREEN_UI_' + safeCode : 'SCREEN_STATUS');
+    check(status.startsWith('Scoped screening abstained: 1 hypothetical candidates.'), safeCode ? 'SCREEN_UI_' + safeCode : 'SCREEN_STATUS');
     const screened = JSON.parse(p('result').textContent);
     check(screened.screening.decisions.length === 1 && screened.screening.decisions[0].evaluationDisposition === 'abstained', 'SCREEN_RESULT');
     results.push(screened);
