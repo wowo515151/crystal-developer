@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "scope": "first-party-synthetic-ceramic-handoff",
+  "node": "24.22.3",
+  "test": "tests/chain-ceramic-native.test.mjs",
+  "files": [
+    {
+      "path": "packages/ceramics/src/elastic.ts",
+      "gitBlob": "8732c43f9d6ee1ffad2fb5b92b8299b33be66904",
+      "sha256": "dbf7f303c10284bca76651a12ad81fcd124f79e19b96866ff928ab9adff7057b"
+    },
+    {
+      "path": "packages/chains/src/chain-ceramic.ts",
+      "gitBlob": "70bd0e2dfc5e7b88fac10cfc2acb4d01abb0c306",
+      "sha256": "277396b3538d9cece897e2a1e9c66a8ed11281eb08a40a6dfc2dd9287ada3395"
+    },
+    {
+      "path": "packages/chains/src/chain-executor.ts",
+      "gitBlob": "79c6de792db5afa4c3e0a20ae324958f864882a7",
+      "sha256": "34c814bc992bac6eecc5e65781e421ca326bd3fe05c35f67215b74a0c13c6284"
+    },
+    {
+      "path": "packages/chains/src/sha256.ts",
+      "gitBlob": "2e0e258c6d1d8ec9bacae04c13a1ef13a5cc0007",
+      "sha256": "d87c26027ec3676c3fbe1f2398bdb083085e695949e52cd1d5b8f5b4ac76fd0c"
+    },
+    {
+      "path": "packages/contracts/src/json.ts",
+      "gitBlob": "41f5a6cd0d466d9c3f511115a310cbf62c856248",
+      "sha256": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590"
+    },
+    {
+      "path": "packages/core/src/structures.ts",
+      "gitBlob": "f10c8debc9a9e2224cd5394b35b7b14009f50a92",
+      "sha256": "92f004044e2cb855fea00950307ebbac9eaec12400c5a57234d3b44fe14f9e3a"
+    },
+    {
+      "path": "packages/imports/src/json.ts",
+      "gitBlob": "7ab7e91f702840751f160adc03623790b963cb41",
+      "sha256": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e"
+    },
+    {
+      "path": "packages/projects/src/owned-project-contracts.ts",
+      "gitBlob": "3dba8c36cc1e69dbc24bcd00c3fefa3ee4beca54",
+      "sha256": "c43029d2111e638c5710b0ee7c5e3fd1b105017b8f3193b808546dcca5fcf919"
+    },
+    {
+      "path": "packages/projects/src/store.ts",
+      "gitBlob": "db37348d92cc1073d15d4ac5feb4935f1c895923",
+      "sha256": "af5f3b4e5113e107cc282bf5b7cb72438fec742ab8db0a8ee3a28efb68370a55"
+    },
+    {
+      "path": "packages/runner/src/scheduler.ts",
+      "gitBlob": "a19001c39f3af9551a4bf9ba1a0c4ceff19a5e72",
+      "sha256": "190aec9efec2b9781247c96d4e450f1000bb12a6e39c1c9016ddb9fb97df48bc"
+    },
+    {
+      "path": "scripts/verify-hosted-chain-ceramic.mjs",
+      "gitBlob": "a539f34d57bac37e0a7026ab3088ca756d92eed8",
+      "sha256": "0f1d788e08e20c80a9475a66fe517c3ae0e67d8cf4ac589cbe6209ac759e9db8"
+    },
+    {
+      "path": "tests/chain-ceramic-native.test.mjs",
+      "gitBlob": "5f69f89b5b5483f07888508d1eae8a2319fb1683",
+      "sha256": "8d352a261d8ef9711b9484c6176158ebfd406f86260efe41783bf9e9f30a7d94"
+    }
+  ]
+}
