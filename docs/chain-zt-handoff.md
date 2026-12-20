@@ -37,8 +37,10 @@ distribution, measured transport or device performance.
 GitHub Actions [50563216374](https://github.com/wowo515151/crystal-developer/actions/runs/50563216374)
 at `dece2a88925bc6ba23cc138e64da442208ab6d97` passed one bounded SDK and agent test with
 306 pinned files and 90 observed source modules. It checked the reference and three unknown
-outcomes, shared controller evidence, inert inspection, invalid requests, cancellation and
-zero observed fetch calls. The prior [50562765962](https://github.com/wowo515151/crystal-developer/actions/runs/50562765962)
+outcomes, agreement with a separately run controller study, inert inspection, invalid requests,
+direct-service pre-abort and zero observed fetch calls. Active bridge cancellation and the full
+WorkbenchSession were not qualified. The service and UI reuse the native
+engine and codec. The prior [50562765962](https://github.com/wowo515151/crystal-developer/actions/runs/50562765962)
 at `a0e7479db08e24e1b7e6b3db466e9c23fa1bcffd` failed native JSON validation because the
 adapter read a nonexistent `.text` from the project string. The correction preserves that string.
 No scientific admission or default capability activation follows from this check.
