@@ -326,7 +326,7 @@
       "path": "packages/data/src/mgo-process-flow-reference.ts"
     },
     {
-      "sha256": "def3e81fd1c63ca80424625efc8a50dd2684c546bd4650fc2a0aff5b07fe3016",
+      "sha256": "64442dd3b6b66fafbd37103ec44068e8e2cc9afee5440dd7ead25d9d0ff44923",
       "path": "packages/runner/src/bridge.ts"
     },
     {
@@ -439,7 +439,7 @@
     },
     {
       "path": "packages/chains/src/chain-a-graph-controller.ts",
-      "sha256": "44b30f6fa54f0be564e15c5ca117a232ecc6e03bfa34f12a925b1e0c52faac93"
+      "sha256": "93aa1f8d2e71919dc5dba68d8ece81f2385e321c6170e956bd31903446a4e69c"
     }
   ],
   "assets": [

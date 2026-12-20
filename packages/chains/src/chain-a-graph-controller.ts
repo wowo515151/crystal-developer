@@ -6,6 +6,8 @@ import { sha256Text } from './sha256.ts';
 
 const kind = 'chain-a-typed-graph-evidence';
 const maxBytes = 8 * 1024 * 1024;
+export const chainAGraphPresets = Object.freeze(['triangles','range-failure','invalid-port'] as const);
+export type ChainAGraphPreset = typeof chainAGraphPresets[number];
 type GraphResult = Awaited<ReturnType<typeof executeChainAGraph>>;
 type Selection = { node: string; status: string; artifactSHA256: string | null };
 type Evidence = { result: GraphResult; selection: Selection; imported: boolean };
@@ -18,7 +20,7 @@ function select(result: GraphResult, id: string): Selection {
 
 /** Fixed mathematical fixtures. Failure uses the existing operator range check. */
 async function fixture(preset: string) {
-  if (!['triangles','range-failure','invalid-port'].includes(preset)) throw new Error('Unknown graph fixture.');
+  if (!(chainAGraphPresets as readonly string[]).includes(preset)) throw new Error('Unknown graph fixture.');
   const { definition, inputs } = structuredClone(await syntheticChainAGraph());
   if (preset === 'range-failure') {
     inputs.right.coordinatesAngstrom[1][0] = 201;

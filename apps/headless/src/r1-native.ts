@@ -52,6 +52,7 @@ import {
 } from './r1-process.ts';
 import { projectCostFlowView } from './r1-cost-flow-view.ts';
 import { runDeclaredChainE, inspectDeclaredChainEProject } from '../../../packages/chains/src/chain-e-service.ts';
+import { runDeclaredChainAGraph, inspectDeclaredChainAGraphProject } from '../../../packages/chains/src/chain-a-graph-service.ts';
 import { runDeclaredSyntheticZT, inspectDeclaredSyntheticZTProject } from '../../../packages/chains/src/chain-zt-service.ts';
 import { runDeclaredChainA, inspectDeclaredChainAProject } from '../../../packages/chains/src/chain-a-service.ts';
 import { runDeclaredChainF, inspectDeclaredChainFProject } from '../../../packages/chains/src/chain-f-service.ts';
@@ -250,6 +251,10 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
     runDeclaredChainE(request, signal));
   add('studies.inspectChainEProject', validators.validateChainEProjectInspectArguments, ([request], _context, signal) =>
     inspectDeclaredChainEProject(request, signal));
+  add('studies.runChainAGraph', validators.validateChainAGraphArguments, ([request], _context, signal) =>
+    runDeclaredChainAGraph(request, signal));
+  add('studies.inspectChainAGraphProject', validators.validateChainAGraphProjectInspectArguments, ([request], _context, signal) =>
+    inspectDeclaredChainAGraphProject(request, signal));
   add('studies.runSyntheticZT', validators.validateSyntheticZTArguments, ([request], _context, signal) =>
     runDeclaredSyntheticZT(request, signal));
   add('studies.inspectSyntheticZTProject', validators.validateSyntheticZTProjectInspectArguments, ([request], _context, signal) =>

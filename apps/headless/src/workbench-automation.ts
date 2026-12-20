@@ -41,6 +41,8 @@ export interface AutomationHooks {
   readLiuDetectorResponse?(request: DTO.LiuDetectorResponseReadRequest): Promise<DTO.JsonRecord>;
   runChainE?(request: DTO.ChainEFixtureRequest): Promise<DTO.JsonRecord>;
   inspectChainEProject?(request: DTO.ChainEProjectInspectRequest): Promise<DTO.JsonRecord>;
+  runChainAGraph?(request: import('../../../packages/chains/src/chain-a-graph-service.ts').ChainAGraphRequest): Promise<DTO.JsonRecord>;
+  inspectChainAGraphProject?(request: import('../../../packages/chains/src/chain-a-graph-service.ts').ChainAGraphProjectInspectRequest): Promise<DTO.JsonRecord>;
   runSyntheticZT?(request: import('../../../packages/chains/src/chain-zt-service.ts').SyntheticZTRequest): Promise<DTO.JsonRecord>;
   inspectSyntheticZTProject?(request: import('../../../packages/chains/src/chain-zt-service.ts').SyntheticZTProjectInspectRequest): Promise<DTO.JsonRecord>;
   runChainA?(request: DTO.ChainARequest): Promise<DTO.JsonRecord>;
@@ -261,6 +263,16 @@ export class WorkbenchAutomation {
         const request = checked(validators.validateChainEProjectInspectRequest, raw);
         if (!this.#hooks.inspectChainEProject) throw new AutomationFault('UNAVAILABLE', 'Native Chain E inspection is unavailable.');
         return this.#hooks.inspectChainEProject(request);
+      }
+      case 'runChainAGraph': {
+        const request = checked(validators.validateChainAGraphRequest, raw);
+        if (!this.#hooks.runChainAGraph) throw new AutomationFault('UNAVAILABLE', 'Native typed Chain A graph execution is unavailable.');
+        return this.#hooks.runChainAGraph(request);
+      }
+      case 'inspectChainAGraphProject': {
+        const request = checked(validators.validateChainAGraphProjectInspectRequest, raw);
+        if (!this.#hooks.inspectChainAGraphProject) throw new AutomationFault('UNAVAILABLE', 'Native typed Chain A graph inspection is unavailable.');
+        return this.#hooks.inspectChainAGraphProject(request);
       }
       case 'runSyntheticZT': {
         const request = checked(validators.validateSyntheticZTRequest, raw);

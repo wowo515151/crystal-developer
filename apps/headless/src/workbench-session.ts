@@ -1,4 +1,5 @@
 import { runDeclaredChainE, inspectDeclaredChainEProject } from '../../../packages/chains/src/chain-e-service.ts';
+import { runDeclaredChainAGraph, inspectDeclaredChainAGraphProject, type ChainAGraphRequest, type ChainAGraphProjectInspectRequest } from '../../../packages/chains/src/chain-a-graph-service.ts';
 import { runDeclaredSyntheticZT, inspectDeclaredSyntheticZTProject, type SyntheticZTRequest, type SyntheticZTProjectInspectRequest } from '../../../packages/chains/src/chain-zt-service.ts';
 import { runDeclaredChainA, inspectDeclaredChainAProject } from '../../../packages/chains/src/chain-a-service.ts';
 import { runDeclaredChainF, inspectDeclaredChainFProject } from '../../../packages/chains/src/chain-f-service.ts';
@@ -267,6 +268,8 @@ export class WorkbenchSession {
       readLiuDetectorResponse: request => this.readLiuDetectorResponse(request),
       runChainE: request => this.runChainE(request),
       inspectChainEProject: request => this.inspectChainEProject(request),
+      runChainAGraph: request => this.runChainAGraph(request),
+      inspectChainAGraphProject: request => this.inspectChainAGraphProject(request),
       runSyntheticZT: request => this.runSyntheticZT(request),
       inspectSyntheticZTProject: request => this.inspectSyntheticZTProject(request),
       runChainA: request => this.runChainA(request),
@@ -371,6 +374,12 @@ export class WorkbenchSession {
   }
   inspectChainEProject(request: import('../../../packages/contracts/generated/dtos.js').ChainEProjectInspectRequest): Promise<JsonRecord> {
     return this.#declaredChainOperation(() => inspectDeclaredChainEProject(request));
+  }
+  runChainAGraph(request: ChainAGraphRequest): Promise<JsonRecord> {
+    return this.#declaredChainOperation(() => runDeclaredChainAGraph(request));
+  }
+  inspectChainAGraphProject(request: ChainAGraphProjectInspectRequest): Promise<JsonRecord> {
+    return this.#declaredChainOperation(() => inspectDeclaredChainAGraphProject(request));
   }
   runSyntheticZT(request: SyntheticZTRequest): Promise<JsonRecord> {
     return this.#declaredChainOperation(() => runDeclaredSyntheticZT(request));
