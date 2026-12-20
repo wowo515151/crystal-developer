@@ -50,7 +50,7 @@ jobs:
           profile='solver-pipeline/hosted-owned-e-historical/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          jq -e '.version == 1 and (.files | length) == 151 and (.assets | length) == 23' "$profile" >/dev/null
+          jq -e '.version == 1 and (.files | length) == 152 and (.assets | length) == 23' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
             case "$file" in

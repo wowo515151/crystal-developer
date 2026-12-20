@@ -740,6 +740,11 @@
       "gitBlob": "8ea655e78cd55aa3023d3cd6570cf34be34633f5"
     },
     {
+      "path": "scripts/verify-indexed-source-profile.mjs",
+      "sha256": "80dc31fa18e604e8686809daca76988c742006c00360e99217835480c932842d",
+      "gitBlob": "06943de74a0f386e89d22b170843f10fc85b43d5"
+    },
+    {
       "path": "scripts/verify-owned-e-command.mjs",
       "sha256": "5e3fab26b9354bcb311f9b60fba1c02e329fe92e1e9441d0b7612e7c3afd2625",
       "gitBlob": "f11e5a4c80ec7c0c5aef6c2e3dff0808eddb933c"
