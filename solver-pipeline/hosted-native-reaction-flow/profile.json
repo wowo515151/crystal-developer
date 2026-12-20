@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "sourceBase": "ed027e2c461f70e5eac664fcde931f05952a480c",
+  "scope": "native-reaction-flow-regression",
+  "node": "24.22.3",
+  "files": [
+    {
+      "path": "packages/contracts/src/json.ts",
+      "gitBlob": "41f5a6cd0d466d9c3f511115a310cbf62c856248",
+      "sha256": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+      "bytes": 6017
+    },
+    {
+      "path": "packages/core/src/composition.ts",
+      "gitBlob": "57270e1a2c1020e149a02ddb1db85a6e78ba0ce7",
+      "sha256": "9a52f7f8ca05f44d008edfbe0fc9255f215e6e8b24c61f29b557fd4a9ae913f9",
+      "bytes": 1800
+    },
+    {
+      "path": "packages/core/src/material-flow.ts",
+      "gitBlob": "e0d3305d79147adb28650ef35fb36cdab4e4536e",
+      "sha256": "4859b3bd0df168bb14463b71ff6f5550b1178250e9c2199c6bcd701b8c7a2af1",
+      "bytes": 44755
+    },
+    {
+      "path": "packages/core/src/process.ts",
+      "gitBlob": "b66bdd5015057f1c55ccb7ff7c2b093b9a697535",
+      "sha256": "735b947fc5a3218599f9981a8b7a291e2dd69bb76859dae68f14bb68d0986374",
+      "bytes": 43012
+    },
+    {
+      "path": "packages/core/src/properties.ts",
+      "gitBlob": "223fdeefdd789dcd6b9246d45335c2b8cee8d8cd",
+      "sha256": "a61fd9235e41ef711f73bf66086513677feaeaad4016e2bbacf3a24b3d52bd47",
+      "bytes": 28897
+    },
+    {
+      "path": "packages/core/src/rational.ts",
+      "gitBlob": "baee53601670326057780fe0d705da1f1d2425f3",
+      "sha256": "a6e25b426e1ffb7bff29726f2553769280684e51e8ef697116e66420047607f1",
+      "bytes": 6670
+    },
+    {
+      "path": "packages/core/src/reaction-matrix.ts",
+      "gitBlob": "f79af198c8bf465516f2f42c69201e50247fdfbb",
+      "sha256": "7b990807e3c7051d255cb8ea6157bfaf65badf0b0f8604f80ac082695bed5458",
+      "bytes": 4639
+    },
+    {
+      "path": "packages/core/src/reaction.ts",
+      "gitBlob": "55adfab00feed612e7d2a72ccf11263b08ac9619",
+      "sha256": "6b0943ff7fe48bc75eac6a946a6ab74dcc8c7d2495584f268a328f9b4d0d7325",
+      "bytes": 27364
+    },
+    {
+      "path": "packages/core/src/species.ts",
+      "gitBlob": "f157d1a06732ea194faaabdc4e654201c474364d",
+      "sha256": "c08e536827a4b388b55fcde2caf9e4ae1b7980eac4c607b32f0385eecd1b56aa",
+      "bytes": 3710
+    },
+    {
+      "path": "packages/projects/src/owned-project-contracts.ts",
+      "gitBlob": "3dba8c36cc1e69dbc24bcd00c3fefa3ee4beca54",
+      "sha256": "c43029d2111e638c5710b0ee7c5e3fd1b105017b8f3193b808546dcca5fcf919",
+      "bytes": 15265
+    },
+    {
+      "path": "packages/projects/src/store.ts",
+      "gitBlob": "c37f24cba7139d71ceb7573514b608731c738837",
+      "sha256": "6d710d533b16eb63ab859f55c995edd4c42bed5af696ad1c48e6ce75106a76d9",
+      "bytes": 22636
+    },
+    {
+      "path": "scripts/native-reaction-flow-regression.mjs",
+      "gitBlob": "8e91f288c88be45f0750dbfd072f7269ff3f4c0a",
+      "sha256": "c10379e4b447e279570887abe57ff099f3350560177fe0ff784f5d6befd638c7",
+      "bytes": 17253
+    },
+    {
+      "path": "scripts/verify-native-reaction-flow-regression.mjs",
+      "gitBlob": "e4490dbb3a3a0b479c360eb028c315298895e472",
+      "sha256": "3a1023d8ae349e57dd48acfa4664794b401827c8e8bb0d652bc36781ce5958dd",
+      "bytes": 2748
+    },
+    {
+      "path": "tests/composition/fixtures.ts",
+      "gitBlob": "33d52248a68e4eac55bd037271d864ef962d2faa",
+      "sha256": "574d47b57c4daf5643948b453ae3fb526180b9f89089f97462488345ec2cc70c",
+      "bytes": 2175
+    },
+    {
+      "path": "tests/material-flow/fixtures.ts",
+      "gitBlob": "f918f8c4774579db506452ee297e02d47661f221",
+      "sha256": "4fba2aeb198e1488c8d73cf68cbcfb1e47cf44abc305ea0e5a06722e8851e857",
+      "bytes": 6519
+    },
+    {
+      "path": "tests/material-flow/mass-reference.json",
+      "gitBlob": "cedff6ead681dc2a48b79563bcc3dc7771adf7ad",
+      "sha256": "0636d4f3e2d0e4760c84796e652f051223735407965ac2c12f024ee60a8d4eb7",
+      "bytes": 674
+    },
+    {
+      "path": "tests/material-flow/native-regression-cases.mjs",
+      "gitBlob": "50050ec3ef73853603b0fd9fc75e7760fdd0b3bd",
+      "sha256": "2914386834815a359bd169d7cf498508de33bf7d10e100b3415403dee7515f35",
+      "bytes": 19832
+    },
+    {
+      "path": "tests/process/fixtures.ts",
+      "gitBlob": "a2718f30486e72bca2e25f6b7e8be38fca326a76",
+      "sha256": "7df644c99ea0f938e2a4187a610f74e9645f806d6c3cdd63d6a90d336cfd868b",
+      "bytes": 5876
+    },
+    {
+      "path": "tests/reactions/fixtures.ts",
+      "gitBlob": "d40df3bd39301352a9e704fc711141498c63491b",
+      "sha256": "ecaedf1fd7f04e45ce3713f46d9400438481346a9fe563dabf942e4562c46614",
+      "bytes": 2920
+    }
+  ]
+}
