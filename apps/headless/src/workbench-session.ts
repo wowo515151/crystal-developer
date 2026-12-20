@@ -6,6 +6,7 @@ import { runDeclaredSyntheticZT, inspectDeclaredSyntheticZTProject, type Synthet
 import { runDeclaredSyntheticSLME, inspectDeclaredSyntheticSLMEProject, type SyntheticSLMERequest, type SyntheticSLMEProjectInspectRequest } from '../../../packages/chains/src/chain-slme-service.ts';
 import { runDeclaredChainA, inspectDeclaredChainAProject } from '../../../packages/chains/src/chain-a-service.ts';
 import { runDeclaredChainF, inspectDeclaredChainFProject } from '../../../packages/chains/src/chain-f-service.ts';
+import { runDeclaredAcquiredChainD, inspectDeclaredAcquiredChainDProject, compareDeclaredChainFBounded, inspectDeclaredChainFComparisonBounded } from '../../../packages/chains/src/chain-comparison-sdk-service.ts';
 import { runDeclaredChainD, inspectDeclaredChainDProject } from '../../../packages/chains/src/chain-d-service.ts';
 import type { ArtifactSummary, ImportResearchPackageRequest, ImportResearchPackageResult, InputSnapshot, JsonRecord, JsonValue,
   ReadImportArchiveRequest, ReadImportArchiveResult, ReadImportArtifactEvidenceRequest, ReadImportArtifactEvidenceResult, RunBudget, RunState, SourceSnapshot, StageImportRequest, StageImportResult, Structure,
@@ -283,6 +284,10 @@ export class WorkbenchSession {
       inspectSyntheticSLMEProject: request => this.inspectSyntheticSLMEProject(request),
       runChainA: request => this.runChainA(request),
       inspectChainAProject: request => this.inspectChainAProject(request),
+      runAcquiredChainD: request => this.runAcquiredChainD(request),
+      inspectAcquiredChainDProject: request => this.inspectAcquiredChainDProject(request),
+      compareChainF: request => this.compareChainF(request),
+      inspectChainFComparison: request => this.inspectChainFComparison(request),
       runChainF: request => this.runChainF(request),
       inspectChainFProject: request => this.inspectChainFProject(request),
       runChainD: request => this.runChainD(request),
@@ -419,6 +424,18 @@ export class WorkbenchSession {
   }
   inspectChainAProject(request: import('../../../packages/contracts/generated/dtos.js').ChainAProjectInspectRequest): Promise<JsonRecord> {
     return this.#declaredChainOperation(() => inspectDeclaredChainAProject(request));
+  }
+  runAcquiredChainD(request: import('../../../packages/chains/src/chain-comparison-sdk-service.ts').AcquiredChainDRequest): Promise<JsonRecord> {
+    return this.#declaredChainOperation(() => runDeclaredAcquiredChainD(request));
+  }
+  inspectAcquiredChainDProject(request: { project: string }): Promise<JsonRecord> {
+    return this.#declaredChainOperation(() => inspectDeclaredAcquiredChainDProject(request));
+  }
+  compareChainF(request: import('../../../packages/chains/src/chain-f-comparison.ts').ChainFComparisonRequest): Promise<JsonRecord> {
+    return this.#declaredChainOperation(() => compareDeclaredChainFBounded(request, this.#r1!.environment.services.catalogues));
+  }
+  inspectChainFComparison(request: { project: string }): Promise<JsonRecord> {
+    return this.#declaredChainOperation(() => inspectDeclaredChainFComparisonBounded(request));
   }
   runChainF(request: import('../../../packages/contracts/generated/dtos.js').ChainFRequest): Promise<JsonRecord> {
     return this.#declaredChainOperation(() => runDeclaredChainF(request, this.#r1!.environment.services.catalogues));

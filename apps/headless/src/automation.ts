@@ -6,7 +6,7 @@ import { isContractResourceLimit } from '../../../packages/contracts/src/validat
 import { hostMethods, limits } from './automation-profile.mjs';
 
 export const automationMethods = hostMethods;
-export type AutomationMethod = DTO.HostCommand['method'] | 'runSyntheticCeramic' | 'inspectSyntheticCeramicProject' | 'runSyntheticThermal' | 'inspectSyntheticThermalProject' | 'runSyntheticZT' | 'inspectSyntheticZTProject' | 'runSyntheticSLME' | 'inspectSyntheticSLMEProject' | 'runChainAGraph' | 'inspectChainAGraphProject';
+export type AutomationMethod = DTO.HostCommand['method'] | 'runSyntheticCeramic' | 'inspectSyntheticCeramicProject' | 'runSyntheticThermal' | 'inspectSyntheticThermalProject' | 'runSyntheticZT' | 'inspectSyntheticZTProject' | 'runSyntheticSLME' | 'inspectSyntheticSLMEProject' | 'runChainAGraph' | 'inspectChainAGraphProject' | 'runAcquiredChainD' | 'inspectAcquiredChainDProject' | 'compareChainF' | 'inspectChainFComparison';
 export interface AutomationSession {
   automation(method: AutomationMethod, request: DTO.JsonRecord): Promise<unknown>;
 }
@@ -149,6 +149,10 @@ export function createAutomation(session: AutomationSession) {
     inspectSyntheticSLMEProject: (request: import('../../../packages/chains/src/chain-slme-service.ts').SyntheticSLMEProjectInspectRequest) => typed('inspectSyntheticSLMEProject', request, validators.validateJsonRecord),
     runChainA: (request: DTO.ChainARequest) => typed('runChainA', request, validators.validateJsonRecord),
     inspectChainAProject: (request: DTO.ChainAProjectInspectRequest) => typed('inspectChainAProject', request, validators.validateJsonRecord),
+    runAcquiredChainD: (request: import('../../../packages/chains/src/chain-comparison-sdk-service.ts').AcquiredChainDRequest) => typed('runAcquiredChainD', request, validators.validateJsonRecord),
+    inspectAcquiredChainDProject: (request: { project: string }) => typed('inspectAcquiredChainDProject', request, validators.validateJsonRecord),
+    compareChainF: (request: import('../../../packages/chains/src/chain-f-comparison.ts').ChainFComparisonRequest) => typed('compareChainF', request, validators.validateJsonRecord),
+    inspectChainFComparison: (request: { project: string }) => typed('inspectChainFComparison', request, validators.validateJsonRecord),
     runChainF: (request: DTO.ChainFRequest) => typed('runChainF', request, validators.validateJsonRecord),
     inspectChainFProject: (request: DTO.ChainFProjectInspectRequest) => typed('inspectChainFProject', request, validators.validateJsonRecord),
     runChainD: (request: DTO.ChainDFixtureRequest) => typed('runChainD', request, validators.validateJsonRecord),

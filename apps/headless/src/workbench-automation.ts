@@ -53,6 +53,10 @@ export interface AutomationHooks {
   inspectSyntheticSLMEProject?(request: import('../../../packages/chains/src/chain-slme-service.ts').SyntheticSLMEProjectInspectRequest): Promise<DTO.JsonRecord>;
   runChainA?(request: DTO.ChainARequest): Promise<DTO.JsonRecord>;
   inspectChainAProject?(request: DTO.ChainAProjectInspectRequest): Promise<DTO.JsonRecord>;
+  runAcquiredChainD?(request: import('../../../packages/chains/src/chain-comparison-sdk-service.ts').AcquiredChainDRequest): Promise<DTO.JsonRecord>;
+  inspectAcquiredChainDProject?(request: { project: string }): Promise<DTO.JsonRecord>;
+  compareChainF?(request: import('../../../packages/chains/src/chain-f-comparison.ts').ChainFComparisonRequest): Promise<DTO.JsonRecord>;
+  inspectChainFComparison?(request: { project: string }): Promise<DTO.JsonRecord>;
   runChainF?(request: DTO.ChainFRequest): Promise<DTO.JsonRecord>;
   inspectChainFProject?(request: DTO.ChainFProjectInspectRequest): Promise<DTO.JsonRecord>;
   runChainD?(request: DTO.ChainDFixtureRequest): Promise<DTO.JsonRecord>;
@@ -329,6 +333,26 @@ export class WorkbenchAutomation {
         const request = checked(validators.validateChainAProjectInspectRequest, raw);
         if (!this.#hooks.inspectChainAProject) throw new AutomationFault('UNAVAILABLE', 'Native Chain A inspection is unavailable.');
         return this.#hooks.inspectChainAProject(request);
+      }
+      case 'runAcquiredChainD': {
+        const request = checked(validators.validateAcquiredChainDRequest, raw);
+        if (!this.#hooks.runAcquiredChainD) throw new AutomationFault('UNAVAILABLE', 'Native comparison operation is unavailable.');
+        return this.#hooks.runAcquiredChainD(request);
+      }
+      case 'inspectAcquiredChainDProject': {
+        const request = checked(validators.validateAcquiredChainDProjectInspectRequest, raw);
+        if (!this.#hooks.inspectAcquiredChainDProject) throw new AutomationFault('UNAVAILABLE', 'Native comparison operation is unavailable.');
+        return this.#hooks.inspectAcquiredChainDProject(request);
+      }
+      case 'compareChainF': {
+        const request = checked(validators.validateChainFComparisonRequest, raw);
+        if (!this.#hooks.compareChainF) throw new AutomationFault('UNAVAILABLE', 'Native comparison operation is unavailable.');
+        return this.#hooks.compareChainF(request);
+      }
+      case 'inspectChainFComparison': {
+        const request = checked(validators.validateChainFComparisonInspectRequest, raw);
+        if (!this.#hooks.inspectChainFComparison) throw new AutomationFault('UNAVAILABLE', 'Native comparison operation is unavailable.');
+        return this.#hooks.inspectChainFComparison(request);
       }
       case 'runChainF': {
         const request = checked(validators.validateChainFRequest, raw);

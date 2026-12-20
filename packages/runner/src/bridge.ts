@@ -172,6 +172,7 @@ function argumentReferences(schema:string,args:unknown,contracts:BridgeContracts
     case 'SyntheticThermalArguments':case 'SyntheticThermalProjectInspectArguments':
     case 'SyntheticSLMEArguments':case 'SyntheticSLMEProjectInspectArguments':
     case 'SyntheticZTArguments':case 'SyntheticZTProjectInspectArguments':
+    case 'AcquiredChainDArguments':case 'AcquiredChainDProjectInspectArguments':case 'ChainFComparisonArguments':case 'ChainFComparisonInspectArguments':return [];
     case 'ChainAArguments':case 'ChainAProjectInspectArguments':case 'ChainFArguments':case 'ChainFProjectInspectArguments':case 'ChainDFixtureArguments':case 'ChainDProjectInspectArguments':return[];
     case 'CatalogDescribeArguments':case 'ResultsPageArguments':return[tuple[0]];
     case 'MaterialsGetArguments':return tuple[0].catalog===undefined?[]:[tuple[0].catalog];

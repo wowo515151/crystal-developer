@@ -59,6 +59,7 @@ import { runDeclaredSyntheticZT, inspectDeclaredSyntheticZTProject } from '../..
 import { runDeclaredSyntheticSLME, inspectDeclaredSyntheticSLMEProject } from '../../../packages/chains/src/chain-slme-service.ts';
 import { runDeclaredChainA, inspectDeclaredChainAProject } from '../../../packages/chains/src/chain-a-service.ts';
 import { runDeclaredChainF, inspectDeclaredChainFProject } from '../../../packages/chains/src/chain-f-service.ts';
+import { runDeclaredAcquiredChainD, inspectDeclaredAcquiredChainDProject, compareDeclaredChainFBounded, inspectDeclaredChainFComparisonBounded } from '../../../packages/chains/src/chain-comparison-sdk-service.ts';
 import { runDeclaredChainD, inspectDeclaredChainDProject } from '../../../packages/chains/src/chain-d-service.ts';
 import { inspectJson } from '../../../packages/contracts/src/json.ts';
 import {
@@ -278,6 +279,14 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
     runDeclaredChainA(request, signal));
   add('studies.inspectChainAProject', validators.validateChainAProjectInspectArguments, ([request], _context, signal) =>
     inspectDeclaredChainAProject(request, signal));
+  add('studies.runAcquiredChainD', validators.validateAcquiredChainDArguments, ([request], _context, signal) =>
+    runDeclaredAcquiredChainD(request, signal));
+  add('studies.inspectAcquiredChainDProject', validators.validateAcquiredChainDProjectInspectArguments, ([request], _context, signal) =>
+    inspectDeclaredAcquiredChainDProject(request, signal));
+  add('studies.compareChainF', validators.validateChainFComparisonArguments, ([request], _context, signal) =>
+    compareDeclaredChainFBounded(request, services.catalogues, signal));
+  add('studies.inspectChainFComparison', validators.validateChainFComparisonInspectArguments, ([request], _context, signal) =>
+    inspectDeclaredChainFComparisonBounded(request, signal));
   add('studies.runChainF', validators.validateChainFArguments, ([request], _context, signal) =>
     runDeclaredChainF(request, services.catalogues, signal));
   add('studies.inspectChainFProject', validators.validateChainFProjectInspectArguments, ([request], _context, signal) =>

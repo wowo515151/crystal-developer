@@ -35,7 +35,7 @@
         "studies.inspectSyntheticSLMEProject",
         "studies.runChainA",
         "studies.inspectChainAProject",
-        "studies.runChainF",
+        "studies.runAcquiredChainD","studies.inspectAcquiredChainDProject","studies.compareChainF","studies.inspectChainFComparison","studies.runChainF",
         "studies.inspectChainFProject",
         "studies.runChainD",
         "studies.inspectChainDProject",

@@ -3,6 +3,176 @@
   "protocolVersion": 1,
   "status": "development",
   "methods": [
+{
+  "name": "studies.runAcquiredChainD",
+  "surface": "sdk",
+  "parameterStyle": "tuple",
+  "requestSchema": "urn:crystal:v1:AcquiredChainDArguments",
+  "responseSchema": "urn:crystal:v1:JsonRecord",
+  "capability": "studies.runAcquiredChainD",
+  "documentation": "Bounded explicit acquired-source Chain D preparation and execution.",
+  "contractStatus": "defined",
+  "availability": "unavailable",
+  "phase": "R1",
+  "resourceClass": "native",
+  "execution": "async",
+  "errorCodes": [
+    "UNAVAILABLE",
+    "VALIDATION_FAILED",
+    "RESOURCE_LIMIT",
+    "UNSUPPORTED",
+    "CANCELLED"
+  ],
+  "units": {}
+},{
+  "name": "runAcquiredChainD",
+  "surface": "host",
+  "parameterStyle": "object",
+  "requestSchema": "urn:crystal:v1:AcquiredChainDRequest",
+  "responseSchema": "urn:crystal:v1:JsonRecord",
+  "capability": "host.runAcquiredChainD",
+  "documentation": "Bounded explicit acquired-source Chain D preparation and execution.",
+  "contractStatus": "defined",
+  "availability": "unavailable",
+  "phase": "R1",
+  "resourceClass": "native",
+  "execution": "async",
+  "errorCodes": [
+    "UNAVAILABLE",
+    "VALIDATION_FAILED",
+    "RESOURCE_LIMIT",
+    "UNSUPPORTED",
+    "CANCELLED"
+  ],
+  "units": {}
+},{
+  "name": "studies.inspectAcquiredChainDProject",
+  "surface": "sdk",
+  "parameterStyle": "tuple",
+  "requestSchema": "urn:crystal:v1:AcquiredChainDProjectInspectArguments",
+  "responseSchema": "urn:crystal:v1:JsonRecord",
+  "capability": "studies.inspectAcquiredChainDProject",
+  "documentation": "Inspect acquired Chain D evidence without executing or authorizing it.",
+  "contractStatus": "defined",
+  "availability": "unavailable",
+  "phase": "R1",
+  "resourceClass": "data",
+  "execution": "async",
+  "errorCodes": [
+    "UNAVAILABLE",
+    "VALIDATION_FAILED",
+    "RESOURCE_LIMIT",
+    "UNSUPPORTED",
+    "CANCELLED"
+  ],
+  "units": {}
+},{
+  "name": "inspectAcquiredChainDProject",
+  "surface": "host",
+  "parameterStyle": "object",
+  "requestSchema": "urn:crystal:v1:AcquiredChainDProjectInspectRequest",
+  "responseSchema": "urn:crystal:v1:JsonRecord",
+  "capability": "host.inspectAcquiredChainDProject",
+  "documentation": "Inspect acquired Chain D evidence without executing or authorizing it.",
+  "contractStatus": "defined",
+  "availability": "unavailable",
+  "phase": "R1",
+  "resourceClass": "data",
+  "execution": "async",
+  "errorCodes": [
+    "UNAVAILABLE",
+    "VALIDATION_FAILED",
+    "RESOURCE_LIMIT",
+    "UNSUPPORTED",
+    "CANCELLED"
+  ],
+  "units": {}
+},{
+  "name": "studies.compareChainF",
+  "surface": "sdk",
+  "parameterStyle": "tuple",
+  "requestSchema": "urn:crystal:v1:ChainFComparisonArguments",
+  "responseSchema": "urn:crystal:v1:JsonRecord",
+  "capability": "studies.compareChainF",
+  "documentation": "Compare two host-bound fictional Chain F cases under declared objectives.",
+  "contractStatus": "defined",
+  "availability": "unavailable",
+  "phase": "R1",
+  "resourceClass": "native",
+  "execution": "async",
+  "errorCodes": [
+    "UNAVAILABLE",
+    "VALIDATION_FAILED",
+    "RESOURCE_LIMIT",
+    "UNSUPPORTED",
+    "CANCELLED"
+  ],
+  "units": {}
+},{
+  "name": "compareChainF",
+  "surface": "host",
+  "parameterStyle": "object",
+  "requestSchema": "urn:crystal:v1:ChainFComparisonRequest",
+  "responseSchema": "urn:crystal:v1:JsonRecord",
+  "capability": "host.compareChainF",
+  "documentation": "Compare two host-bound fictional Chain F cases under declared objectives.",
+  "contractStatus": "defined",
+  "availability": "unavailable",
+  "phase": "R1",
+  "resourceClass": "native",
+  "execution": "async",
+  "errorCodes": [
+    "UNAVAILABLE",
+    "VALIDATION_FAILED",
+    "RESOURCE_LIMIT",
+    "UNSUPPORTED",
+    "CANCELLED"
+  ],
+  "units": {}
+},{
+  "name": "studies.inspectChainFComparison",
+  "surface": "sdk",
+  "parameterStyle": "tuple",
+  "requestSchema": "urn:crystal:v1:ChainFComparisonInspectArguments",
+  "responseSchema": "urn:crystal:v1:JsonRecord",
+  "capability": "studies.inspectChainFComparison",
+  "documentation": "Inspect bounded Chain F comparison evidence without execution.",
+  "contractStatus": "defined",
+  "availability": "unavailable",
+  "phase": "R1",
+  "resourceClass": "data",
+  "execution": "async",
+  "errorCodes": [
+    "UNAVAILABLE",
+    "VALIDATION_FAILED",
+    "RESOURCE_LIMIT",
+    "UNSUPPORTED",
+    "CANCELLED"
+  ],
+  "units": {}
+},{
+  "name": "inspectChainFComparison",
+  "surface": "host",
+  "parameterStyle": "object",
+  "requestSchema": "urn:crystal:v1:ChainFComparisonInspectRequest",
+  "responseSchema": "urn:crystal:v1:JsonRecord",
+  "capability": "host.inspectChainFComparison",
+  "documentation": "Inspect bounded Chain F comparison evidence without execution.",
+  "contractStatus": "defined",
+  "availability": "unavailable",
+  "phase": "R1",
+  "resourceClass": "data",
+  "execution": "async",
+  "errorCodes": [
+    "UNAVAILABLE",
+    "VALIDATION_FAILED",
+    "RESOURCE_LIMIT",
+    "UNSUPPORTED",
+    "CANCELLED"
+  ],
+  "units": {}
+},
+
     {
       "name": "studies.runChainAGraph",
       "surface": "sdk", "parameterStyle": "tuple",

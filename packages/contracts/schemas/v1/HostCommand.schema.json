@@ -42,7 +42,7 @@
         "inspectSyntheticSLMEProject",
         "runChainA",
         "inspectChainAProject",
-        "runChainF",
+        "runAcquiredChainD","inspectAcquiredChainDProject","compareChainF","inspectChainFComparison","runChainF",
         "inspectChainFProject",
         "runChainD",
         "inspectChainDProject",

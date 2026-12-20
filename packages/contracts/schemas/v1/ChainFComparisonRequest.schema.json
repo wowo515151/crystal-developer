@@ -1,0 +1,167 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ChainFComparisonRequest",
+  "title": "ChainFComparisonRequest",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "studyId": {
+            "type": "string",
+            "enum": [
+              "synthetic:reference:pellet-a",
+              "synthetic:reference:pellet-b"
+            ]
+          },
+          "unknowns": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "conversion",
+                "recovery",
+                "acceptance",
+                "energy",
+                "prices"
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 5,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "studyId",
+          "unknowns"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "objectives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "costPerKgAccepted",
+              "batchCost",
+              "purchaseCashOutlay"
+            ]
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "minimize",
+              "maximize"
+            ]
+          },
+          "tolerance": {
+            "type": "object",
+            "properties": {
+              "absolute": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 25,
+                "pattern": "^[0-9]{1,12}(\\.[0-9]{1,12})?$"
+              },
+              "relative": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 25,
+                "pattern": "^[0-9]{1,12}(\\.[0-9]{1,12})?$"
+              }
+            },
+            "required": [
+              "absolute",
+              "relative"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "field",
+          "direction",
+          "tolerance"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 3
+    },
+    "weighted": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "enum": [
+                  "costPerKgAccepted",
+                  "batchCost",
+                  "purchaseCashOutlay"
+                ]
+              },
+              "weight": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 26,
+                "pattern": "^-?[0-9]{1,12}(\\.[0-9]{1,12})?$"
+              },
+              "lower": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 26,
+                "pattern": "^-?[0-9]{1,12}(\\.[0-9]{1,12})?$"
+              },
+              "upper": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 26,
+                "pattern": "^-?[0-9]{1,12}(\\.[0-9]{1,12})?$"
+              },
+              "clipping": {
+                "type": "string",
+                "enum": [
+                  "clamp",
+                  "reject"
+                ]
+              }
+            },
+            "required": [
+              "field",
+              "weight",
+              "lower",
+              "upper",
+              "clipping"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 3
+        }
+      ]
+    }
+  },
+  "required": [
+    "version",
+    "cases",
+    "objectives",
+    "weighted"
+  ],
+  "additionalProperties": false
+}

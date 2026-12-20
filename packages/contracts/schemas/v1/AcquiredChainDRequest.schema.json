@@ -1,0 +1,101 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:AcquiredChainDRequest",
+  "title": "AcquiredChainDRequest",
+  "type": "object",
+  "properties": {
+    "capture": {
+      "type": "object",
+      "properties": {
+        "cid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10,
+          "pattern": "^[1-9][0-9]{0,9}$"
+        },
+        "sourceUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "retrievalUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "retrievedAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "rights": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "representation": {
+          "const": "PubChem SDF text returned by maintained client"
+        },
+        "dimension": {
+          "const": 3
+        },
+        "identityCheck": {
+          "const": "Embedded CID matches the requested CID."
+        },
+        "sdf": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 65536
+        },
+        "sha256": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "cid",
+        "sourceUrl",
+        "retrievalUrl",
+        "retrievedAt",
+        "rights",
+        "representation",
+        "dimension",
+        "identityCheck",
+        "sdf",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "siteIds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4,
+        "pattern": "^[A-Z][a-z]?[1-9][0-9]?$"
+      },
+      "minItems": 2,
+      "maxItems": 32,
+      "uniqueItems": true
+    },
+    "cutoffAngstrom": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 100
+    },
+    "modeCount": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 31
+    }
+  },
+  "required": [
+    "capture",
+    "siteIds",
+    "cutoffAngstrom",
+    "modeCount"
+  ],
+  "additionalProperties": false
+}
