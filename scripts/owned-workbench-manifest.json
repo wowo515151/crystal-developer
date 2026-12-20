@@ -11,7 +11,7 @@
   "modules": [
     {
       "path": "apps/web/candidate-proposals/view.mjs",
-      "sha256": "74c3cb1f5fe4aaa55af4591fc6f62abe53945e345a8977f08a47840603deb775"
+      "sha256": "fb3d905ff2396139c484f38c0e315d6ea705f5057f8a7ec3943fb3bf95ddbc4a"
     },
     {
       "path": "packages/chains/src/candidate-proposal-service.ts",

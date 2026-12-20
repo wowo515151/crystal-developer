@@ -38,14 +38,37 @@ async function exercise() {
   p('load').click(); await wait(() => p('selection').options.length === 2 && !p('load').disabled);
   const results = {};
   for (const id of ['JVASP-8555', 'JVASP-5']) {
-    check([...p('selection').options].some(option => option.value === id), 'SOURCE');
-    p('selection').value = id; p('selection').dispatchEvent(new Event('change', { bubbles: true }));
+    const option = [...p('selection').options].find(option => option.dataset.parentId === id);
+    check(option, 'SOURCE');
+    p('selection').value = option.value; p('selection').dispatchEvent(new Event('change', { bubbles: true }));
     p('run').value = 'run:qualification'; p('seed').value = 'seed:qualification';
     p('start').click(); await wait(() => p('cancel').disabled);
     check(p('status').textContent.startsWith('Hypothetical unrelaxed proposals: 1.'), 'RESULT');
     results[id] = JSON.parse(p('result').textContent);
     check(results[id].batch.accounting.unchangedSource === 1 && results[id].batch.candidates[0].inheritedProperties.length === 0, 'LINEAGE');
   }
+  // Exercise the same component's routing with authored UI-only choices. These
+  // sentinels never enter the native registry or invoke a scientific service.
+  const { mountCandidateProposals } = await import('/crystal-developer/apps/web/candidate-proposals/view.mjs');
+  const container = document.createElement('div'); document.body.append(container);
+  try {
+    const calls = [], limits = { maxCandidates: 1, maxTuples: 1, maxSiteVisits: 1 };
+    const choices = ['stub-policy-a', 'stub-policy-b'].map(policyId => ({ parentId: 'stub-parent', policyId, label: policyId, limits }));
+    mountCandidateProposals(container, { choices: async () => choices, run: async request => {
+      calls.push(request); return { batch: { candidates: [] } };
+    } });
+    const q = name => { const item = container.querySelector('[data-' + name + ']'); check(item, 'STUB_MISSING'); return item; };
+    q('load').click(); await wait(() => q('selection').options.length === 2 && !q('load').disabled);
+    for (const policyId of ['stub-policy-b', 'stub-policy-a']) {
+      const option = [...q('selection').options].find(item => item.dataset.parentId === 'stub-parent' && item.dataset.policyId === policyId);
+      check(option, 'STUB_OPTION'); q('selection').value = option.value;
+      q('selection').dispatchEvent(new Event('change', { bubbles: true }));
+      q('start').click(); await wait(() => q('cancel').disabled);
+      const request = calls.at(-1);
+      check(request?.parentId === 'stub-parent' && request.policyId === policyId, 'STUB_ROUTING');
+    }
+    check(calls.length === 2, 'STUB_COUNT');
+  } finally { container.remove(); }
   return results;
 }
 
@@ -223,7 +246,7 @@ try {
     image: process.env.ImageVersion, chrome: '158.0.8127.88', profileSHA256: sha(readFileSync(profilePath)),
     buildFiles: built.files, buildManifestSHA256: built.manifestSHA256, buildIdentity,
     resultSHA256: sha(JSON.stringify(native)), parents: Object.keys(native),
-    retainedPerParent: 1, unchangedPerParent: 1, cliAgentParity: true,
+    retainedPerParent: 1, unchangedPerParent: 1, cliAgentParity: true, authoredPairRouting: true,
     scientificQualification: false, counts };
 
 } catch (error) {
