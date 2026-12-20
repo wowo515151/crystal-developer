@@ -306,7 +306,11 @@ async function refresh() {
   display('cost-data', 'Read verified comparisons to view conditional summaries.');
 }
 async function run(action) {
-  if (busy || evidenceSaving) return;
+  if (evidenceSaving) {
+    display('status', 'Evidence save in progress. Project actions are blocked until it finishes.');
+    return;
+  }
+  if (busy) return;
   busy = true;
   const buttons = [...document.querySelectorAll('button')].filter(button => !button.closest('[data-independent-chain-view]'));
   buttons.forEach(button => { if (!['cancel-molecule', 'cancel-cod'].includes(button.id)) button.disabled = true; });
