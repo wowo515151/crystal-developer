@@ -61,3 +61,10 @@ The hosted SDK cohort uses the existing first-party native contract generator
 and a synthetic Node VM realm. It does not qualify the production compiler,
 QuickJS or generated distribution. No selected-project retention or scientific
 admission is implied. Cancellation checks cover direct pre-abort only.
+
+The exact hosted SDK cohort at `970eb6de9807255ff367477891591f6500558b66`
+passed in [run 50569931203](https://github.com/wowo515151/crystal-developer/actions/runs/50569931203).
+The controller, direct service, synthetic SDK realm and agent agreed on the
+four retained cases. Phase mismatch rejected, and the failed elastic node
+retained no artifact. Earlier runs exposed missing source pins and method enum
+bindings. The production generated distribution remains unqualified.
