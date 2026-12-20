@@ -1,0 +1,207 @@
+{
+  "schema": 1,
+  "scope": "Original economic cases CD033-035; existing native financial/rational arithmetic and owned validators",
+  "roots": [
+    "packages/projects/src/owned-project-contracts.ts",
+    "tests/economics/cases.mjs"
+  ],
+  "files": {
+    "packages/applications/src/product-cost.ts": "c9b36e4eeee63f73e1831c735c25a7aa85a6cc0cac3108a140d848aa6a4b4c05",
+    "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+    "packages/core/src/composition.ts": "9a52f7f8ca05f44d008edfbe0fc9255f215e6e8b24c61f29b557fd4a9ae913f9",
+    "packages/core/src/material-flow.ts": "4859b3bd0df168bb14463b71ff6f5550b1178250e9c2199c6bcd701b8c7a2af1",
+    "packages/core/src/process.ts": "735b947fc5a3218599f9981a8b7a291e2dd69bb76859dae68f14bb68d0986374",
+    "packages/core/src/properties.ts": "a61fd9235e41ef711f73bf66086513677feaeaad4016e2bbacf3a24b3d52bd47",
+    "packages/core/src/rational.ts": "a6e25b426e1ffb7bff29726f2553769280684e51e8ef697116e66420047607f1",
+    "packages/core/src/reaction-matrix.ts": "7b990807e3c7051d255cb8ea6157bfaf65badf0b0f8604f80ac082695bed5458",
+    "packages/core/src/reaction.ts": "6b0943ff7fe48bc75eac6a946a6ab74dcc8c7d2495584f268a328f9b4d0d7325",
+    "packages/core/src/species.ts": "c08e536827a4b388b55fcde2caf9e4ae1b7980eac4c607b32f0385eecd1b56aa",
+    "packages/economics/src/decimal.ts": "407fe6aab6eacd990a0fe8b4eae834d331200b478bcc0d364a2f65f20b4998ac",
+    "packages/economics/src/evaluate.ts": "cf84b630ba2d25d4e716f82ab0e321f447115682de278fe834a831890fe4b0da",
+    "packages/economics/src/replan.ts": "04157f37874ef3bbfd732f2b809627aab68072b0e2f4b1e5f29fe43e8880bcde",
+    "packages/economics/src/scenario.ts": "7391b5caebcbcbaec5b4e057a3dd182402bf6cd5330482e301bdeea45cc581a1",
+    "packages/projects/src/owned-project-contracts.ts": "c43029d2111e638c5710b0ee7c5e3fd1b105017b8f3193b808546dcca5fcf919",
+    "packages/projects/src/store.ts": "6d710d533b16eb63ab859f55c995edd4c42bed5af696ad1c48e6ce75106a76d9",
+    "tests/applications/product-cost.test.ts": "c6392021e4184e4bf3293b7d688844144fe70fed15a6acec0de70495d1222cda",
+    "tests/composition/fixtures.ts": "574d47b57c4daf5643948b453ae3fb526180b9f89089f97462488345ec2cc70c",
+    "tests/economics/cases.mjs": "a085e3222c08466cd37d0aaa79794366513f517ac4011b50670b4948858db408",
+    "tests/economics/fixtures.ts": "e9defadc9e8400046eeccd78622af2179727fe22c60a4b7fdc958b0ec4d4e21d",
+    "tests/material-flow/fixtures.ts": "4fba2aeb198e1488c8d73cf68cbcfb1e47cf44abc305ea0e5a06722e8851e857",
+    "tests/process/fixtures.ts": "7df644c99ea0f938e2a4187a610f74e9645f806d6c3cdd63d6a90d336cfd868b",
+    "tests/reactions/fixtures.ts": "ecaedf1fd7f04e45ce3713f46d9400438481346a9fe563dabf942e4562c46614"
+  },
+  "edges": {
+    "packages/applications/src/product-cost.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/economics/src/decimal.ts",
+      "packages/economics/src/evaluate.ts"
+    ],
+    "packages/contracts/src/json.ts": [],
+    "packages/core/src/composition.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/core/src/material-flow.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts",
+      "packages/core/src/species.ts",
+      "packages/core/src/reaction.ts"
+    ],
+    "packages/core/src/process.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/properties.ts"
+    ],
+    "packages/core/src/properties.ts": [
+      "packages/contracts/src/json.ts"
+    ],
+    "packages/core/src/rational.ts": [],
+    "packages/core/src/reaction-matrix.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/core/src/reaction.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/species.ts",
+      "packages/core/src/rational.ts",
+      "packages/core/src/properties.ts",
+      "packages/core/src/reaction-matrix.ts"
+    ],
+    "packages/core/src/species.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/economics/src/decimal.ts": [],
+    "packages/economics/src/evaluate.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/material-flow.ts",
+      "packages/core/src/rational.ts",
+      "packages/economics/src/decimal.ts",
+      "packages/economics/src/scenario.ts",
+      "packages/economics/src/replan.ts"
+    ],
+    "packages/economics/src/replan.ts": [
+      "packages/core/src/material-flow.ts",
+      "packages/core/src/reaction.ts",
+      "packages/core/src/rational.ts",
+      "packages/economics/src/scenario.ts",
+      "packages/economics/src/decimal.ts"
+    ],
+    "packages/economics/src/scenario.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/economics/src/decimal.ts"
+    ],
+    "packages/projects/src/owned-project-contracts.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/projects/src/store.ts"
+    ],
+    "packages/projects/src/store.ts": [
+      "packages/contracts/src/json.ts"
+    ],
+    "tests/applications/product-cost.test.ts": [
+      "packages/economics/src/evaluate.ts",
+      "packages/applications/src/product-cost.ts",
+      "tests/economics/fixtures.ts",
+      "tests/process/fixtures.ts"
+    ],
+    "tests/composition/fixtures.ts": [],
+    "tests/economics/cases.mjs": [
+      "node:assert/strict",
+      "packages/economics/src/decimal.ts",
+      "packages/economics/src/scenario.ts",
+      "packages/economics/src/evaluate.ts",
+      "tests/economics/fixtures.ts",
+      "tests/material-flow/fixtures.ts",
+      "packages/core/src/material-flow.ts",
+      "tests/reactions/fixtures.ts",
+      "tests/applications/product-cost.test.ts"
+    ],
+    "tests/economics/fixtures.ts": [
+      "packages/economics/src/scenario.ts",
+      "packages/core/src/material-flow.ts",
+      "tests/material-flow/fixtures.ts",
+      "tests/reactions/fixtures.ts",
+      "tests/process/fixtures.ts"
+    ],
+    "tests/material-flow/fixtures.ts": [
+      "packages/core/src/material-flow.ts",
+      "tests/reactions/fixtures.ts",
+      "tests/composition/fixtures.ts",
+      "tests/process/fixtures.ts"
+    ],
+    "tests/process/fixtures.ts": [
+      "packages/core/src/process.ts",
+      "tests/reactions/fixtures.ts"
+    ],
+    "tests/reactions/fixtures.ts": [
+      "tests/composition/fixtures.ts"
+    ]
+  },
+  "externalRuntimeImports": [],
+  "unparsedImports": [],
+  "cases": [
+    "pinned-public-decimal-api-string-smoke",
+    "private-clone-and-half-even-display-boundary",
+    "repeating-division-keeps-configured-precision",
+    "nonzero-constructor-and-physical-underflow-never-becomes-zero",
+    "financial-number-exponent-nonfinite-inputs-refused",
+    "default-replacement-and-required-zero-rationale",
+    "explicit-currency-date-grade-and-range",
+    "missing-categories-remain-explicit-unknown",
+    "normalization-neither-freezes-nor-aliases-original-categories",
+    "unknown-and-explicit-zero-prices-distinct",
+    "equipment-inclusions-refuse-double-charges",
+    "duplicate-price-credit-ids-and-accessors-refused",
+    "independent-consumed-cash-moq-surplus-example",
+    "evaluation-retains-an-independent-result-without-freezing-callers",
+    "owned-stock-is-valued-but-does-not-create-cash-outlay",
+    "historical-policy-and-justified-zero-are-explicit",
+    "charging-unused-moq-stock-is-not-the-carry-policy",
+    "missing-price-and-explicit-fx",
+    "wrong-grade-or-formula-basis-cannot-use-cheap-price",
+    "kg-and-gram-prices-require-explicit-molar-mass-model",
+    "rounded-order-cannot-exceed-finite-permitted-offer",
+    "unknown-energy-not-zero-even-with-priced-materials",
+    "actual-resource-tariff-and-included-equipment-component",
+    "explicit-source-flow-recomputation-rejects-forged-pass-flags",
+    "credits-default-zero-and-cannot-credit-target-inventory",
+    "justified-unallocated-coproduct-credit-is-bounded-once",
+    "material-proxy-partial-full-completeness-and-strict-ranking",
+    "decimal-financial-comparison-is-numeric-not-textual",
+    "await-boundary-snapshots-bind-source-and-context-to-computed-cost",
+    "financial-rank-rejects-mixed-date-currency-product-and-scale-groups",
+    "distinct-credit-ids-and-mixed-units-still-cannot-repeat-one-lot",
+    "one-immutable-baseline-selects-alternative-operation-rates-35-and40",
+    "absent-selected-rates-do-not-cover-real-equipment-or-labor",
+    "fixed-study-default-and-explicit-required-operation-have-honest-scope",
+    "price-only-variation-creates-new-identity-and-reruns-source",
+    "conversion-sensitivity-recomputes-flows-and-fixed-vs-variable-costs",
+    "recovery-and-acceptance-are-distinct-renewed-partitions",
+    "assay-sensitivity-renews-gross-quantity-and-impurity-diagnostics",
+    "scale-renews-demand-capacity-and-accepted-mass",
+    "process-time-variation-reruns-and-changes-correct-driver",
+    "missing-operating-scaling-model-does-not-reuse-stale-resource-cost",
+    "discrete-batch-rounds-source-extent-not-accepted-denominator",
+    "two-stage-half-yields-propagate-backward-and-keep-real-batch-capacity",
+    "final-acceptance-renews-upstream-demands-batches-labor-and-capacity",
+    "replanned-multi-stage-demand-does-not-invent-purchase-supply",
+    "explicit-per-batch-fees-follow-renewed-instance-count",
+    "shared-intermediate-demand-is-summed-once-before-producer-sizing",
+    "coproduct-production-uses-maximum-required-extent-not-sum",
+    "named-low-base-high-are-scenarios-not-confidence-intervals",
+    "finite-one-factor-variants-and-invalid-shapes",
+    "product-cost-integrates-with-issued-native-finance-evaluation",
+    "missing-film-measures-stay-unknown-not-zero",
+    "unmatched-accepted-form-or-process-coverage-disables-cost-basis",
+    "film-area-uses-independent-density-and-thickness",
+    "piece-basis-needs-explicit-compatible-count",
+    "wrong-measure-units-context-and-forged-qualification-flags-reject",
+    "forged-finance-result-handle-is-rejected",
+    "schema-valid-unreviewed-provenance-does-not-support-product-measure",
+    "schema-valid-unresolved-phase-does-not-support-product-measure",
+    "schema-valid-empty-provenance-sources-do-not-support-product-measure"
+  ]
+}
