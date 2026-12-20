@@ -87,11 +87,11 @@
     },
     {
       "path": "apps/web/chain-d/view.mjs",
-      "sha256": "b18b3b49a79d3cfe436b8ed4240ca1938eb550ff0335cf358c558985d4c83252"
+      "sha256": "1b5d953a731a4cf14a843c1ffd724948b9bdf6cc259e2a990b0e87dc1d1bb1ae"
     },
     {
       "path": "packages/chains/src/chain-d-controller.ts",
-      "sha256": "33747d4197bc0573411e65652c9ea94a8ed32a33f0637410a504b7f6d7476887"
+      "sha256": "151c451f2a2fabde50f4fba74fba699233506eb6a1fa991147f7d413d5f209d0"
     },
     {
       "path": "packages/chains/src/chain-d.ts",

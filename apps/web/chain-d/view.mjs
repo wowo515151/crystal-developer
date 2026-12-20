@@ -1,4 +1,4 @@
-import { ChainDController, inspectChainD } from '../../../packages/chains/src/chain-d-controller.ts';
+import { ChainDController, inspectChainD, inspectChainDComparison } from '../../../packages/chains/src/chain-d-controller.ts';
 
 /** Mount an independent view of the declared synthetic relative-network chain. */
 export function mountChainD(container, { prefix = '', saveEvidence } = {}) {
@@ -27,6 +27,12 @@ export function mountChainD(container, { prefix = '', saveEvidence } = {}) {
     <h4>Source-to-model mapping and strict-cutoff contacts</h4><pre ${part('mapping')}></pre>
     <h4>Relative model metrics</h4><pre ${part('metrics')}></pre>
     <h4>Ordered steps and receipts</h4><ol ${part('steps')}></ol>
+    <fieldset><legend>Compare retained networks</legend>
+      <p>Compare the entered cutoff and mode count against the first native result's exact source and site order. The baseline and latest completed alternative remain in memory, including failed outcomes. Values are relative and uncalibrated.</p>
+      <button ${part('compare')} type="button" disabled>Compare cutoff and modes</button>
+      <label>Selected alternative <select ${part('alternative')} disabled></select></label>
+      <pre ${part('comparison')}>No native alternatives retained.</pre>
+    </fieldset>
     <h3>Portable project text</h3><p>Copy the JSON to retain it. Pasted projects remain untrusted and do not execute.</p>
     <label>Project JSON <textarea ${part('project')} rows="8" maxlength="8388608" spellcheck="false"></textarea></label>
     <button ${part('export')} type="button" disabled>Export to text</button><button ${part('reopen')} type="button">Inspect pasted project</button>`;
@@ -41,10 +47,20 @@ export function mountChainD(container, { prefix = '', saveEvidence } = {}) {
     const state = controller.state;
     for (const id of ['fixture','sites','cutoff','modes','path','complete','split','disconnected','overlap','run','reopen']) el(id).disabled = state.busy || saving;
     el('cancel').disabled = !state.busy; el('export').disabled = state.busy || saving || !state.result;
+    el('compare').disabled = state.busy || saving || !state.canCompare;
+    el('alternative').disabled = state.busy || saving || state.alternatives.length < 2;
     if (saveEvidence) el('save-evidence').disabled = state.busy || saving || !state.result || state.imported;
   }
   function render() {
-    const { result, imported } = controller.state;
+    const { result, imported, alternatives, selection } = controller.state;
+    const select = el('alternative'); select.replaceChildren();
+    alternatives.forEach((_, index) => {
+      const option = document.createElement('option'); option.value = String(index);
+      option.textContent = index === 0 ? 'Baseline' : 'Latest comparison'; select.append(option);
+    });
+    select.value = String(selection);
+    el('comparison').textContent = alternatives.length ? JSON.stringify(inspectChainDComparison(alternatives), null, 2)
+      : 'No native alternatives retained.';
     if (!result) { controls(); return; }
     const view = inspectChainD(result);
     el('identity').textContent = (imported ? 'Imported, untrusted' : 'Native result') + ' · ' + view.source.id + ' · ' + view.source.sha256;
@@ -73,7 +89,13 @@ export function mountChainD(container, { prefix = '', saveEvidence } = {}) {
   }
   on('run', () => operation(() => controller.run(el('fixture').value,
     el('sites').value.split(',').map(id => id.trim()), el('cutoff').valueAsNumber, el('modes').valueAsNumber), 'Result retained. Inspect step outcomes.'));
-  on('cancel', () => { ++generation; controller.cancel(); controls(); status('Cancelled. Prior result retained.'); });
+  on('compare', () => operation(() => controller.compare(el('cutoff').valueAsNumber, el('modes').valueAsNumber),
+    'Comparison completed. Inspect retained outcomes.'));
+  el('alternative').addEventListener('change', () => {
+    try { controller.selectAlternative(Number(el('alternative').value)); render(); status('Selected retained alternative.'); }
+    catch (error) { status('Selection rejected: ' + error.message); }
+  }, { signal: listeners.signal });
+  on('cancel', () => { ++generation; controller.cancel(); controls(); status('Pending operation superseded. Prior result retained.'); });
   on('reopen', () => operation(() => controller.reopen(el('project').value), 'Imported evidence inspected. It remains untrusted.'));
   if (saveEvidence) on('save-evidence', async () => {
     if (controller.state.busy || !controller.state.result || controller.state.imported || saving) return;

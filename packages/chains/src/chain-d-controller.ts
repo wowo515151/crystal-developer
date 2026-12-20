@@ -1,4 +1,4 @@
-import { chainDDefinition, sealChainDRecord, runChainD, exportChainDProject, reopenChainDProject } from './chain-d.ts';
+import { chainDDefinition, sealChainDRecord, runChainD, exportChainDProject, reopenChainDProject, type ChainDRecord } from './chain-d.ts';
 import { freezeChain } from './chain-executor.ts';
 
 /** Declared mathematical sites only. No source acquisition or editable coordinates. */
@@ -19,10 +19,14 @@ export class ChainDController {
   #abort: AbortController | null = null;
   #busy = false;
   #result: Result | null = null;
+  #input: ChainDRecord | null = null;
+  #alternatives: Result[] = [];
+  #selection = 0;
   #importedText: string | null = null;
   readonly services: Services;
   constructor(services: Services = native) { this.services = services; }
-  get state() { return { busy: this.#busy, result: this.#result, imported: this.#importedText !== null }; }
+  get state() { return { busy: this.#busy, result: this.#result, imported: this.#importedText !== null,
+    canCompare: this.#input !== null, alternatives: [...this.#alternatives], selection: this.#selection }; }
   #begin() {
     this.#abort?.abort(); this.#abort = new AbortController(); this.#busy = true;
     return { generation: ++this.#generation, signal: this.#abort.signal };
@@ -38,16 +42,38 @@ export class ChainDController {
       if (generation !== this.#generation) return false;
       const result = await this.services.run(chainDDefinition(selected, cutoff, modes), input, signal);
       if (generation !== this.#generation) return false;
-      this.#result = result; this.#importedText = null; return true;
+      this.#result = result; this.#input = input; this.#alternatives = [result]; this.#selection = 0;
+      this.#importedText = null; return true;
     } catch (error) { if (generation !== this.#generation) return false; throw error; }
     finally { this.#finish(generation); }
+  }
+  /** Run a cutoff/mode alternative for the baseline's exact source and site order. */
+  async compare(cutoff: number, modes: number) {
+    if (this.#busy || !this.#input || !this.#alternatives.length || this.#importedText !== null)
+      throw new Error('A native retained source is required for comparison.');
+    const first = this.#alternatives[0], parameters = first.definition.nodes[0].parameters;
+    if (parameters.cutoffAngstrom === cutoff && parameters.modeCount === modes)
+      throw new Error('Choose a different cutoff or mode count.');
+    const input = this.#input, { generation, signal } = this.#begin();
+    try {
+      const result = await this.services.run(chainDDefinition([...parameters.siteIds as string[]], cutoff, modes), input, signal);
+      if (generation !== this.#generation) return false;
+      this.#alternatives = [first, result]; this.#selection = 1; this.#result = result; return true;
+    } catch (error) { if (generation !== this.#generation) return false; throw error; }
+    finally { this.#finish(generation); }
+  }
+  selectAlternative(index: number) {
+    if (this.#busy || this.#importedText !== null || !Number.isSafeInteger(index) || !this.#alternatives[index])
+      throw new Error('No native comparison alternative is available.');
+    ++this.#generation; this.#selection = index; this.#result = this.#alternatives[index];
   }
   async reopen(text: string) {
     const { generation } = this.#begin();
     try {
       const imported = await this.services.reopen(text);
       if (generation !== this.#generation) return false;
-      this.#result = imported.result; this.#importedText = text; return true;
+      this.#result = imported.result; this.#importedText = text;
+      this.#input = null; this.#alternatives = []; this.#selection = 0; return true;
     } catch (error) { if (generation !== this.#generation) return false; throw error; }
     finally { this.#finish(generation); }
   }
@@ -57,6 +83,25 @@ export class ChainDController {
     const text = this.#importedText ?? await this.services.export(result);
     return generation === this.#generation ? text : null;
   }
+}
+
+/** Read retained model lineage only. Failed models have no inferred metrics. */
+export function inspectChainDComparison(results: Result[]) {
+  return freezeChain(results.map(result => {
+    const contacts = result.results.find(node => node.id === 'contacts'), model = result.results.find(node => node.id === 'gnm');
+    const projection = contacts?.artifact?.value as any, value = model?.artifact?.value as any;
+    const parameters = result.definition.nodes[0].parameters;
+    return { source: result.inputs.record.source, frame: result.inputs.record.frame,
+      coordinateUnits: result.inputs.record.coordinateUnits, siteIds: parameters.siteIds,
+      cutoffAngstrom: parameters.cutoffAngstrom, modeCount: parameters.modeCount, contactRule: parameters.contactRule,
+      definitionSHA256: result.definitionSHA256, inputsSHA256: result.inputsSHA256,
+      mapping: projection?.mapping ?? null, edges: projection?.edges ?? null,
+      projectionSHA256: contacts?.artifact?.sha256 ?? null, artifactSHA256: model?.artifact?.sha256 ?? null,
+      status: model?.status ?? 'unavailable', code: model?.code ?? null,
+      metrics: model?.status === 'succeeded' ? value?.result?.metrics ?? null : null,
+      receipts: result.results.map(node => ({ id: node.id, status: node.status, code: node.code ?? null,
+        artifactSHA256: node.artifact?.sha256 ?? null, receipt: node.receipt ?? null })) };
+  }));
 }
 /** Inspect retained mapping and results without calculating contacts or modes. */
 export function inspectChainD(result: Result) {
