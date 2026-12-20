@@ -2,7 +2,7 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "dd8f26e28dd88f771469d36e5d0e0903c3ce44ab124bddebd3bdf0139de87654"
+    "sha256": "903c823dea8f9ddbc8b28e54c2acc39a6dfd78d7e13678dbf9c3eb710b19ad97"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
@@ -15,11 +15,11 @@
     },
     {
       "path": "apps/web/chain-slme/view.mjs",
-      "sha256": "b834cf8b6bd7ec32f08b13c6c0358cfca61e776b300dcccda280430034e90d71"
+      "sha256": "0db372797a55b8e6c97ae2fbbb898626f1c6fc899867b479b65183936c99e193"
     },
     {
       "path": "packages/chains/src/chain-slme-controller.ts",
-      "sha256": "cf254e503ac37a71a31a3f658fa68f0bf934971a3bc09f0aac39adbb8952e3e4"
+      "sha256": "e185f0b2115c86b4b00a8269a3cda151086d23c9107ac63b8cdeb9cac43c5da3"
     },
     {
       "path": "packages/chains/src/chain-slme.ts",
@@ -63,7 +63,7 @@
     },
     {
       "path": "apps/headless/src/retained-chain-evidence.ts",
-      "sha256": "458da6e033d92daadda26dcdd9ba4cb570565b05bbea15937cb80095ab2dd61b"
+      "sha256": "42209d32eac908640566f3d5dd635a08f62da7c1ee53ca53915b67ef6376d3dd"
     },
     {
       "path": "apps/web/chain-f/view.mjs",
@@ -495,7 +495,7 @@
     },
     {
       "path": "apps/web/chain-thermal/view.mjs",
-      "sha256": "435f02af0bb186d2d93109ed3d14ab2178b985705c816c0a46b06345a52b451e"
+      "sha256": "58a2c33c25d1bd8a3b9f9c313f0c6bdaae26f1824313d3b189767f503c4a537a"
     },
     {
       "path": "packages/chains/src/chain-thermal-controller.ts",

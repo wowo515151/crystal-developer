@@ -2,7 +2,7 @@ import { SyntheticThermalController } from '../../../packages/chains/src/chain-t
 import { syntheticThermalCases } from '../../../packages/chains/src/chain-thermal-screen.ts';
 
 /** One isolated controller per mount. Imported evidence remains inert. */
-export function mountSyntheticThermal(container, { prefix = '' } = {}) {
+export function mountSyntheticThermal(container, { prefix = '', saveEvidence } = {}) {
   if (typeof prefix !== 'string' || (prefix && !/^[A-Za-z][A-Za-z0-9_-]*-$/.test(prefix))) throw Error('Invalid view prefix.');
   const document = container.ownerDocument, root = document.createElement('div');
   const part = name => `id="${prefix}${name}" data-part="${name}"`;
@@ -19,6 +19,7 @@ export function mountSyntheticThermal(container, { prefix = '' } = {}) {
         <option value="missing-thermal">Missing thermal evidence</option>
       </select></label>
       <button ${part('run')} type="button">Run synthetic screen</button>
+      ${saveEvidence ? `<button ${part('save-evidence')} type="button" disabled>Save evidence to open project</button>` : ''}
       <button ${part('cancel')} type="button" disabled>Cancel pending operation</button>
     </fieldset>
     <p ${part('status')} role="status" aria-live="polite">Ready for a declared synthetic fixture.</p>
@@ -33,14 +34,15 @@ export function mountSyntheticThermal(container, { prefix = '' } = {}) {
   container.replaceChildren(root);
   const el = name => root.querySelector(`[data-part="${name}"]`), controller = new SyntheticThermalController();
   const listeners = new AbortController();
-  let disposed = false, generation = 0;
+  let disposed = false, generation = 0, saving = false;
   const current = token => !disposed && token === generation;
   const status = message => { el('status').textContent = message; };
   const on = (name, handler) => el(name).addEventListener('click', handler, { signal: listeners.signal });
   function controls() {
     const { busy, result } = controller.state;
-    for (const name of ['fixture','run','reopen']) el(name).disabled = busy;
-    el('cancel').disabled = !busy; el('export').disabled = busy || !result;
+    for (const name of ['fixture','run','reopen']) el(name).disabled = busy || saving;
+    if (saveEvidence) el('save-evidence').disabled = busy || saving || !result || controller.state.imported;
+    el('cancel').disabled = !busy; el('export').disabled = busy || saving || !result;
   }
   function render() {
     const { result, imported } = controller.state;
@@ -75,6 +77,19 @@ export function mountSyntheticThermal(container, { prefix = '' } = {}) {
     const token = ++generation;
     try { const text = await controller.export(); if (text && current(token)) { el('project').value = text; status('Project JSON ready to copy.'); } }
     catch (error) { if (current(token)) status('Export rejected: ' + error.message); }
+  });
+  if (saveEvidence) on('save-evidence', async () => {
+    if (controller.state.busy || !controller.state.result || controller.state.imported || saving) return;
+    const token = ++generation; saving = true; controls(); status('Saving retained evidence.');
+    try {
+      const message = await saveEvidence('chain-thermal', async () => {
+        const text = await controller.export();
+        if (!text || !current(token)) throw Error('Study changed before save.');
+        return text;
+      });
+      if (current(token)) status(message);
+    } catch (error) { if (current(token)) status('Evidence save rejected: ' + error.message); }
+    finally { if (current(token)) { saving = false; controls(); } }
   });
   controls();
   return { dispose() { if (disposed) return; disposed = true; ++generation; controller.cancel(); listeners.abort(); root.remove(); } };
