@@ -2,13 +2,33 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "178b343976c8883185754b023e752c76fd2bb24c4041fc39c1d34bfe922bdea7"
+    "sha256": "ae2a140bc621de92429ba48ab79504a572ed280094ec86969f80032ab1be7525"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "0c70d0e400490088c972b77d909f6fa2adc36408387f14f017f6cc2749040849"
+    "sha256": "abd213e4c9e224e910f2b2084115b7273a8b07c6f49f854f6c4bf608d05beecd"
   },
   "modules": [
+    {
+      "path": "apps/web/chain-zt/entry.mjs",
+      "sha256": "25d154373bc2c62d23eb4675571c5810b2d8402fed12cb2a92b6720ebd078ef5"
+    },
+    {
+      "path": "apps/web/chain-zt/view.mjs",
+      "sha256": "c8501e19410c65003be9347a388c56cc23c54ef8d72ad6a0e82dbe13f9da9b7d"
+    },
+    {
+      "path": "packages/chains/src/chain-zt-controller.ts",
+      "sha256": "21f02f94ee8afb78a7ac8fc7c5daf8bc6609e95f1c7c44c79024f92fe6a555e7"
+    },
+    {
+      "path": "packages/chains/src/chain-zt.ts",
+      "sha256": "64ae7aa3011898e40dbb5e3918e999bf502a7e8af820bfec8816b430dc64bffb"
+    },
+    {
+      "path": "packages/core/src/derive.ts",
+      "sha256": "92343d3f4838790e81807446d40333dd82ac769d7c4a6ef7977db616059a9dfb"
+    },
     {
       "path": "packages/chains/src/chain-outcome.ts",
       "sha256": "2f894c084d478a955b3b6ad80c241ec98f5d561915fe2047e4a6e5b704186cea"

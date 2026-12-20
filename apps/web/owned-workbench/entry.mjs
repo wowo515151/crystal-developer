@@ -23,6 +23,7 @@ import { searchPubChemMolecules, loadPubChemMolecule, loadPubChemDepiction } fro
 import { inspectSchinkeKnot } from './schinke-query.mjs';
 import { mountChainE } from '../chain-e/view.mjs';
 import { mountChainD } from '../chain-d/view.mjs';
+import { mountSyntheticZT } from '../chain-zt/view.mjs';
 import { mountChainF } from '../chain-f/view.mjs';
 import { createDeclaredChainFClient } from '../../../packages/chains/src/chain-f-service.ts';
 import published from '../../../packages/data/published-packs.json' with { type: 'json' };
@@ -42,6 +43,7 @@ const byId = id => document.getElementById(id);
 export const chainAView = mountChainA(byId('chain-a-panel'), { prefix: 'workbench-chain-a-', saveEvidence });
 mountChainE(byId('chain-e-panel'), { prefix: 'workbench-chain-e-', saveEvidence });
 mountChainD(byId('chain-d-panel'), { prefix: 'workbench-chain-d-', saveEvidence });
+mountSyntheticZT(byId('chain-zt-panel'), { prefix: 'workbench-chain-zt-' });
 mountChainCampaign(byId('chain-campaign-panel'), { prefix: 'workbench-campaign-' });
 const display = (id, value) => { byId(id).textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2); };
 function paragraph(parent, text) {
