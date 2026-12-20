@@ -2,7 +2,7 @@
 
 `runChainCampaign` runs a declared manifest through the existing native Chain A interface. The claim is limited to distances between synthetic finite points. The host must review the source declaration and the method inventory before running a manifest. There is no acquisition, dynamic operator loading or external solver in this interface.
 
-The manifest pins each source representation, coordinates, labels, chain definition and parameters through canonical SHA-256 digests. The current `71871f6c…` method bundle covers the LF-normalized Chain A operator implementation and its helper dependencies, including the optional cache helper. Campaign execution uses the default uncached path. The campaign descriptor is bound separately by the reviewed source commit and hosted profile. The bundle is a component identity and does not authenticate the whole application.
+The manifest pins each source representation, coordinates, labels, chain definition and parameters through canonical SHA-256 digests. The current `71871f6c…` method bundle covers the LF-normalized Chain A operator implementation and its helper dependencies, including the optional cache helper. Campaign execution defaults to the uncached path. A host may explicitly select process-local reuse for new runs. The campaign descriptor is bound separately by the reviewed source commit and hosted profile. The bundle is a component identity and does not authenticate the whole application.
 
 The earlier `3581c2dd…` and `faf0b80a…` bundles remain available for integrity-checked historical inspection with their original identities. They cannot authorize current execution or restart. Unknown bundles are unavailable. A changed current bundle requires review and invalidates prior restart context.
 
@@ -38,3 +38,21 @@ at `5aa130709160584065d46674c6b4a282d7e6f3ad` binds each retained event’s
 `resultSHA256` to the full canonical result, or null when no result exists.
 The earlier retention run remains evidence for its original revision.
 
+
+## Opt-in process-local campaign cache
+
+The campaign view can explicitly select reuse of completed native results for
+new runs. Each view owns a bounded cache using the existing Chain A executor.
+Source, node parameters, method and parent identity bind reuse. Changed inputs
+or parameters invalidate their descendants while independent matches remain
+eligible. Clearing prevents an already-running campaign from repopulating the
+cache. Resume keeps the original local owner, even if selection changes.
+
+Portable v1 and v2 evidence remains inert. Import cannot seed the cache or
+authorize resume. Cache counters describe process-local orchestration and are
+not scientific evidence. The [hosted native cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50586294038)
+at `6758f5fce20055042e841176f860efd0e4934fed` passed four cases covering
+reuse, source and definition changes, eviction, clearing, between-entry
+cancellation, owner isolation and authored acquired evidence. It did not test
+browser controls, CPU preemption or live providers, and establishes no scientific
+or full HS qualification.
