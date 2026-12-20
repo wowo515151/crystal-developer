@@ -1,9 +1,12 @@
 import { preflightCapturedChainB, snapshotCapturedChainBRequest, inspectCapturedChainBProject,
   selectCapturedChainBCandidate } from '../../../packages/chains/src/chain-b-study.ts';
-import { startBrowserCapturedChainB, probeBrowserCapturedChainB } from '../../../dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs';
+import { probeBrowserCapturedChainB } from '../../../dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs';
+import { readCapturedChainBReplay } from '../../../packages/chains/src/chain-b-replay.ts';
+import { runBrowserCapturedChainB, runBrowserChainBReplay } from './issued.mjs';
 
 /** Shared standalone/workbench view. Provisioning the fixed worker is a host decision. */
-export function mountCapturedChainB(container, { prefix = '', getCapture } = {}) {
+export function mountCapturedChainB(container, { prefix = '', getCapture, loadReplaySource, isReplayCurrent,
+  saveNativeEvidence, saveReplayEvidence } = {}) {
   if (prefix && !/^[A-Za-z][A-Za-z0-9_-]*-$/.test(prefix)) throw Error('Invalid prefix.');
   const doc = container.ownerDocument, root = doc.createElement('div'), listeners = new AbortController();
   const part = name => 'id="' + prefix + name + '" data-part="' + name + '"';
@@ -32,11 +35,23 @@ export function mountCapturedChainB(container, { prefix = '', getCapture } = {})
     <button type="button" ${part('export-candidate')} disabled>Show selected candidate</button>
     <label>Portable project for inert inspection <textarea ${part('project')} rows="8" maxlength="8388608" spellcheck="false"></textarea></label>
     <button type="button" ${part('inspect')}>Inspect project</button>
+    <fieldset><legend>Explicit retained-source recalculation</legend>
+      <p>Inspect the retained source and parameters first. A fresh run uses the fixed host runtime, without fetching the source.
+      Imported results and runtime declarations grant no execution authority.</p>
+      <button type="button" ${part('load-replay')}>${loadReplaySource ? 'Select saved workbench evidence' : 'Select pasted project'}</button>
+      <p ${part('replay-status')} role="status">No replay source selected.</p>
+      <pre ${part('replay-preview')}></pre>
+      <button type="button" ${part('prepare-replay')} disabled>Prepare retained source</button>
+      <button type="button" ${part('run-replay')} disabled>Recalculate explicitly</button>
+      <pre ${part('replay-comparison')}></pre>
+    </fieldset>
+    ${saveNativeEvidence ? `<button type="button" ${part('save-evidence')} disabled>Save fresh evidence to project</button>` : ''}
     <details><summary>Selected candidate export</summary><label>Candidate JSON <textarea ${part('selection')} rows="6" readonly></textarea></label></details>`;
   container.replaceChildren(root);
   const el = name => root.querySelector('[data-part="' + name + '"]');
   const on = (name, type, fn) => el(name).addEventListener(type, fn, { signal: listeners.signal });
   let generation = 0, selectionRevision = 0, exportSequence = 0, abort = null, prepared = null, inspected = null, disposed = false, available = false;
+  let replayGeneration = 0, replaySource = null, replayPrepared = false, replayActive = false, replayResult = null, replayResultSource = null, saving = false;
   void probeBrowserCapturedChainB().then(ok => {
     if (disposed) return;
     available = ok;
@@ -50,9 +65,15 @@ export function mountCapturedChainB(container, { prefix = '', getCapture } = {})
     el('cancel').disabled = !abort;
     el('export-project').disabled = !inspected;
     el('export-candidate').disabled = !inspected || !el('candidate').value;
+    const validReplay = replaySource && (!isReplayCurrent || isReplayCurrent(replaySource));
+    el('prepare-replay').disabled = !validReplay || !!abort || saving;
+    el('run-replay').disabled = !available || !validReplay || !replayPrepared || !!abort || saving;
+    el('load-replay').disabled = !!abort || saving;
+    if (saveNativeEvidence) el('save-evidence').disabled = !inspected || inspected.trust !== 'native-produced' || !!abort || saving ||
+      (inspected === replayResult && !isReplayCurrent(replayResultSource));
   }
   function invalidate() {
-    ++generation; ++selectionRevision; abort?.abort(); abort = null; prepared = null;
+    ++generation; ++selectionRevision; abort?.abort(); abort = null; prepared = null; replayActive = false;
     el('preflight').textContent = ''; el('source-summary').textContent = 'No source inspected.';
     el('selection').value = ''; controls();
   }
@@ -111,11 +132,9 @@ export function mountCapturedChainB(container, { prefix = '', getCapture } = {})
     const token = ++generation, controller = new AbortController(); abort = controller; controls();
     status('Running bounded ensemble.');
     try {
-      const task = startBrowserCapturedChainB(prepared, controller.signal);
-      const project = await task.result;
-      const result = await inspectCapturedChainBProject(project, controller.signal);
+      const result = await runBrowserCapturedChainB(prepared, controller.signal);
       if (disposed || token !== generation) return;
-      display({ ...result, trust: 'native-produced' }); status('Ensemble retained. Inspect attempt outcomes.');
+      display(result); status('Ensemble retained. Inspect attempt outcomes.');
     } catch (e) { if (!disposed && token === generation) status('Run unavailable: ' + e.message); }
     finally { if (token === generation) { abort = null; controls(); } }
   });
@@ -128,8 +147,80 @@ export function mountCapturedChainB(container, { prefix = '', getCapture } = {})
       display(result); status('Imported evidence inspected. No native handle or execution authority.');
     } catch (e) { if (!disposed && token === generation) status('Project rejected: ' + e.message); }
   });
+  const replayCurrent = source => Boolean(source && (!isReplayCurrent || isReplayCurrent(source)));
+  function invalidateReplaySource() {
+    ++replayGeneration; replaySource = null; replayPrepared = false;
+    if (replayActive) {
+      replayActive = false; invalidate();
+      status('Replay superseded. Prior result retained.');
+    }
+    el('replay-status').textContent = 'No replay source selected.';
+    el('replay-preview').textContent = ''; el('replay-comparison').textContent = ''; controls();
+  }
+  on('load-replay', 'click', async () => {
+    invalidateReplaySource(); const token = replayGeneration;
+    try {
+      const selected = loadReplaySource ? await loadReplaySource() : { project: el('project').value };
+      const preview = await readCapturedChainBReplay(selected.project);
+      if (disposed || token !== replayGeneration || !replayCurrent(selected)) return;
+      replaySource = { ...selected, preview };
+      if (!replayCurrent(replaySource)) { replaySource = null; return; }
+      el('replay-preview').textContent = JSON.stringify({ projectSHA256: preview.projectSHA256,
+        recordSHA256: preview.recordSHA256, sourceCaptureTrust: preview.sourceCaptureTrust,
+        dependencies: preview.dependencies, ...preview.summary }, null, 2);
+      el('replay-status').textContent = 'Source and parameters checked as untrusted data. Prepare separately.';
+    } catch (e) { if (!disposed && token === replayGeneration) el('replay-status').textContent = 'Selection rejected: ' + e.message; }
+    finally { controls(); }
+  });
+  on('prepare-replay', 'click', async () => {
+    const source = replaySource, token = ++replayGeneration; replayPrepared = false; controls();
+    try {
+      if (!replayCurrent(source)) throw Error('Saved source changed.');
+      const preview = await readCapturedChainBReplay(source.project);
+      await preflightCapturedChainB(preview.request);
+      if (disposed || token !== replayGeneration || !replayCurrent(source) ||
+        JSON.stringify(preview) !== JSON.stringify(source.preview)) return;
+      replayPrepared = true;
+      el('replay-status').textContent = 'Fresh request prepared. Run separately to issue a native calculation.';
+    } catch (e) { if (!disposed && token === replayGeneration) el('replay-status').textContent = 'Preparation rejected: ' + e.message; }
+    finally { controls(); }
+  });
+  on('run-replay', 'click', async () => {
+    const source = replaySource;
+    if (!replayPrepared || !replayCurrent(source) || abort || !available) return;
+    const token = ++generation, controller = new AbortController(); abort = controller; replayActive = true; controls();
+    status('Recalculating retained source.');
+    try {
+      const { result, comparison } = await runBrowserChainBReplay(source.project, source.preview, controller.signal);
+      if (disposed || token !== generation || replaySource !== source || !replayCurrent(source)) return;
+      display(result); replayResult = result; replayResultSource = source;
+      el('replay-comparison').textContent = JSON.stringify(comparison, null, 2);
+      status('Fresh result retained. Compare bindings and save explicitly.');
+    } catch (e) { if (!disposed && token === generation) status('Replay unavailable: ' + e.message); }
+    finally { if (token === generation) { abort = null; replayActive = false; controls(); } }
+  });
+  if (!loadReplaySource) el('project').addEventListener('input', invalidateReplaySource, { signal: listeners.signal });
+  if (saveNativeEvidence) on('save-evidence', 'click', async () => {
+    const result = inspected;
+    if (!result || result.trust !== 'native-produced' || saving || abort) return;
+    saving = true; controls();
+    try {
+      const message = result === replayResult
+        ? await saveReplayEvidence(replayResultSource, () => {
+          if (disposed || inspected !== result || !replayCurrent(replayResultSource)) throw Error('Replay changed.');
+          return result;
+        })
+        : await saveNativeEvidence(() => { if (disposed || inspected !== result) throw Error('Result changed.'); return result; });
+      if (!disposed) status(message);
+    } catch (e) { if (!disposed) status('Save rejected: ' + e.message); }
+    finally { saving = false; controls(); }
+  });
   on('candidate', 'change', () => { ++selectionRevision; el('selection').value = ''; controls(); });
-  on('export-project', 'click', () => { if (inspected) el('project').value = inspected.project; });
+  on('export-project', 'click', () => {
+    if (!inspected) return;
+    if (!loadReplaySource) invalidateReplaySource();
+    el('project').value = inspected.project;
+  });
   on('export-candidate', 'click', async () => {
     const previous = inspected, seed = Number(el('candidate').value), revision = selectionRevision, sequence = ++exportSequence;
     if (!previous) return;
@@ -147,5 +238,5 @@ export function mountCapturedChainB(container, { prefix = '', getCapture } = {})
     invalidate(); const select = el('cid'); select.replaceChildren();
     for (const cid of cids) { const option = doc.createElement('option'); option.value = cid; option.textContent = 'CID ' + cid; select.append(option); }
   }
-  return Object.freeze({ setCaptureOptions, dispose() { disposed = true; invalidate(); listeners.abort(); } });
+  return Object.freeze({ setCaptureOptions, invalidateReplaySource, dispose() { disposed = true; invalidate(); listeners.abort(); } });
 }

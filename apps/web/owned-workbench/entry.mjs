@@ -11,6 +11,7 @@ import { exportCandidateTerminalResearchPackage, inspectCandidateTerminalEvidenc
 import { readRetainedChainEvidence, saveRetainedChainEvidence } from '../../headless/src/retained-chain-evidence.ts';
 import { readChainDReplaySource, prepareChainDReplay, compareChainDReplay, saveChainDReplay, readChainDReplayReceipts, saveChainDNativeEvidence } from '../../headless/src/chain-d-replay.ts';
 import { readChainEReplaySource, prepareChainEReplay, compareChainEReplay, saveChainEReplay, readChainEReplayReceipts, saveChainENativeEvidence } from '../../headless/src/chain-e-replay.ts';
+import { readChainBReplaySource, saveChainBReplay, saveChainBNativeEvidence, readChainBReplayReceipts } from '../../headless/src/chain-b-replay.ts';
 import { SharedMaterialStudySession } from '../../headless/src/shared-material-study-session.ts';
 import { replayPortableSourceStudy } from '../../headless/src/portable-source-study-replay.ts';
 import { saveMgoEiaIndustrialPriceReference } from '../../headless/src/mgo-eia-reference-save.ts';
@@ -58,7 +59,8 @@ let session, busy = false, evidenceSaving = false, savedChainEvidence = [], evid
 export const chainAView = mountChainA(byId('chain-a-panel'), { prefix: 'workbench-chain-a-', saveEvidence,
   onCaptureChange: cids => { chainDView?.setCaptureOptions(cids); chainBView?.setCaptureOptions(cids); } });
 chainBView = mountCapturedChainB(byId('chain-b-panel'), { prefix: 'workbench-chain-b-',
-  getCapture: cid => chainAView.retainedCapture(cid) });
+  getCapture: cid => chainAView.retainedCapture(cid), loadReplaySource: loadBReplaySource, isReplayCurrent,
+  saveNativeEvidence: saveNativeBEvidence, saveReplayEvidence: saveBReplayEvidence });
 const chainESource = createWorkbenchChainESource(() => session, text => hashText(text), current => showProjectState(current, false));
 const chainEView = mountChainE(byId('chain-e-panel'), { prefix: 'workbench-chain-e-', saveEvidence, externalSource: chainESource,
   loadReplaySource: loadEReplaySource, isReplayCurrent, prepareReplay: prepareEReplay,
@@ -302,12 +304,14 @@ function showProjectState(current, refreshExternal = true) {
 function clearRetainedDisplay() {
   chainDView?.invalidateReplaySource();
   chainEView?.invalidateReplaySource();
+  chainBView?.invalidateReplaySource();
   savedChainEvidence = []; evidenceRevision = null;
   byId('retained-chain-select').replaceChildren();
   display('retained-chain-data', 'Inspect saved evidence explicitly.');
   byId('retained-chain-package').value = ''; byId('retained-project-text').value = '';
   display('retained-d-replay', 'Inspect saved replay receipts explicitly.');
   display('retained-e-replay', 'Inspect saved replay receipts explicitly.');
+  display('retained-b-replay', 'Inspect saved replay receipts explicitly.');
 }
 function isReplayCurrent(source) {
   return Boolean(source && session && session.state.project.id === source.container.id &&
@@ -341,6 +345,39 @@ async function loadEReplaySource() {
   context(current, revision);
   requireValue(isReplayCurrent(source), 'Saved selection changed.');
   return source;
+}
+async function loadBReplaySource() {
+  const current = active(), revision = current.state.project.revision;
+  requireValue(evidenceRevision === revision, 'Inspect the current project evidence first.');
+  const record = savedChainEvidence[Number(byId('retained-chain-select').value)];
+  requireValue(record?.owner === 'chain-b', 'Select a captured B record first.');
+  const source = await readChainBReplaySource(current, revision, record.sha256);
+  context(current, revision);
+  requireValue(isReplayCurrent(source), 'Saved selection changed.');
+  return source;
+}
+async function saveNativeBEvidence(getResult) {
+  requireValue(!busy && !evidenceSaving, 'The workbench is busy.');
+  const current = active(), revision = current.state.project.revision;
+  evidenceSaving = true;
+  try {
+    const result = getResult(); context(current, revision);
+    const saved = await saveChainBNativeEvidence(current, revision, result,
+      () => session === current && current.state.project.revision === revision);
+    showProjectState(current);
+    return 'Fresh B evidence retained · ' + saved.accepted + '.';
+  } finally { evidenceSaving = false; }
+}
+async function saveBReplayEvidence(source, getResult) {
+  requireValue(!busy && !evidenceSaving && isReplayCurrent(source), 'Saved replay source changed.');
+  const current = active(), revision = current.state.project.revision;
+  evidenceSaving = true;
+  try {
+    const result = getResult(); context(current, revision);
+    const saved = await saveChainBReplay(current, revision, source, result, () => isReplayCurrent(source));
+    showProjectState(current);
+    return 'B replay evidence and lineage retained · ' + saved.accepted + '.';
+  } finally { evidenceSaving = false; }
 }
 async function prepareEReplay(source) {
   requireValue(isReplayCurrent(source), 'Saved selection changed.');
@@ -478,6 +515,7 @@ function on(id, action) { byId(id).addEventListener('click', () => { void run(ac
 on('inspect-chain-evidence', async () => {
   chainDView?.invalidateReplaySource();
   chainEView?.invalidateReplaySource();
+  chainBView?.invalidateReplaySource();
   const current = active(), revision = current.state.project.revision;
   const records = await readRetainedChainEvidence(current);
   context(current, revision);
@@ -489,7 +527,13 @@ on('inspect-chain-evidence', async () => {
   byId('retained-chain-package').value = '';
 });
 byId('retained-chain-select').addEventListener('change', () => {
-  chainDView?.invalidateReplaySource(); chainEView?.invalidateReplaySource();
+  chainDView?.invalidateReplaySource(); chainEView?.invalidateReplaySource(); chainBView?.invalidateReplaySource();
+});
+on('inspect-b-replay', async () => {
+  const current = active(), revision = current.state.project.revision;
+  const receipts = await readChainBReplayReceipts(current, revision);
+  context(current, revision);
+  display('retained-b-replay', receipts);
 });
 on('inspect-d-replay', async () => {
   const current = active(), revision = current.state.project.revision;

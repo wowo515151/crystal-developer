@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "4578c6258a62df1312749fd0e89f26e3b85ac28d7734606805d94705a4109551"
+    "sha256": "5e3df45662565c155b8af45844730dd4f44651267abe865ed31e7ee81d2b6122"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "66cca40b1f98c482b55fa1e3f1137da386dee57ea2637e350ec60ccccd7ae651"
+    "sha256": "7bb4c06dcbdfea8134a9fd1d00f72a3911037d5f985b0894e46579d97cdbf1ee"
   },
   "modules": [
     {
@@ -146,12 +146,16 @@
       "sha256": "2f894c084d478a955b3b6ad80c241ec98f5d561915fe2047e4a6e5b704186cea"
     },
     {
+      "path": "apps/headless/src/chain-b-replay.ts",
+      "sha256": "7c3fe17e82c82c7c3f55b5ce5f965e5c48fb27dfb5a21b622af7333a44621e3c"
+    },
+    {
       "path": "apps/headless/src/chain-d-replay.ts",
       "sha256": "a58cb0fc09557b5b9164e94474161e97f8ce8f910218a274b83646aa5c150599"
     },
     {
       "path": "apps/headless/src/retained-chain-evidence.ts",
-      "sha256": "c798d02262da6d5bdb2e036a940b38f45009dfcb18618d5428effc8704e147a6"
+      "sha256": "c2105859611d7e436140ffb05f0d5677f24a1fde2fe872720d2c89b7d1099a09"
     },
     {
       "path": "apps/web/chain-f/view.mjs",
@@ -658,8 +662,12 @@
       "sha256": "a4bfd950f8bde0f9b3f3cbe6981dc2b3f1cfd1ed5eddb7bb14848fd85bbfe27e"
     },
     {
+      "path": "apps/web/chain-b/issued.mjs",
+      "sha256": "e8184c7bb64ccb4928791ccb552f4282016bb89dc277efa73733f43344cf52c6"
+    },
+    {
       "path": "apps/web/chain-b/view.mjs",
-      "sha256": "dcfc442f53ddd13f3b36881b330801761cc7c867ec1f49da4d4531694aae63ec"
+      "sha256": "06e9eac7fff5a48d064288f255103a052def2862bf947272147c6f450f86532c"
     },
     {
       "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",
@@ -676,6 +684,10 @@
     {
       "path": "packages/chains/src/chain-b-captured-source.ts",
       "sha256": "008ebe1add40edeadc53c27095f898ee8429b446c938d89430b781b9a90f339f"
+    },
+    {
+      "path": "packages/chains/src/chain-b-replay.ts",
+      "sha256": "fe7b2889f327c5f2cd9e86fbf0988844d9c32d301ddc9e0f462090d10c1e07cf"
     },
     {
       "path": "packages/chains/src/chain-b-study.ts",

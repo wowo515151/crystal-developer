@@ -8,6 +8,7 @@ import { chainDStaticFiles, chainDContentSecurityPolicy } from './serve-chain-d.
 // must separately provision the fixed, verified B worker and OCL assets to run.
 export const chainBStaticFiles = Object.freeze([...new Set([...chainDStaticFiles,
   'apps/web/chain-b/entry.mjs', 'apps/web/chain-b/index.html', 'apps/web/chain-b/view.mjs',
+  'apps/web/chain-b/issued.mjs', 'packages/chains/src/chain-b-replay.ts',
   'dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs',
   'dataviewer/solvers/adapters/openchemlib-ensemble-core.mjs',
   'dataviewer/solvers/adapters/rdkit-descriptors-contract.mjs',
