@@ -44,3 +44,11 @@ The [3f57de8 source](https://github.com/wowo515151/crystal-developer/commit/3f57
 The first two runs [50608329641](https://github.com/wowo515151/crystal-developer/actions/runs/50608329641) and [50608798228](https://github.com/wowo515151/crystal-developer/actions/runs/50608798228) failed before SDK parity acceptance. Source review found omitted current schema and runtime service pins. The second log recorded an import error without the target. [50609302047](https://github.com/wowo515151/crystal-developer/actions/runs/50609302047) reached the graph check, which excluded declared assets. The corrected verifier checks both file and asset hashes. Original mismatch details were not logged, so the source diagnosis remains inferred.
 
 This bounded authored cohort does not qualify live provider access, authenticated rights, full workbench boot, production guest/compiler/VM, CPU preemption, quota termination, durable storage or physical science. Imported projects remain untrusted and cannot issue native handles.
+
+## Documented workbench interaction
+
+The [documented-workbench cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50609905539) at [ae5d45d](https://github.com/wowo515151/crystal-developer/commit/ae5d45d641eaa1e95c3e8c3d8d9e9afc6baaee60) used the maintained 165-file build and real loopback CLI at its fixed origin and prefix. The build pin was refreshed for the current bridge source. Stock Chrome drove the actual molecule search, selection, retrieval, Chain A handoff, D preparation, run and text export. Only the exact CID 11 provider response was authored and intercepted. The retained capture and exported result were passed to the isolated native SDK and serialized agent cohort.
+
+The reversed C3/C2/C1 mapping at 2 angstrom and two modes agreed with the existing relative references at 1e-10. Definition, input and scientific artifact bindings agreed across the browser and native paths. Browser and native project timestamps may differ. The native SDK ran separately in Node, with no replacement workbench mount or live provider request.
+
+This covers transient workbench interaction and identical-input parity. It does not qualify project persistence/reload, production guest compilation, live provider or rights, CPU termination, quota, or physical science.
