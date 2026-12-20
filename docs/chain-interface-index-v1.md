@@ -1,6 +1,6 @@
 # Chain interface index v1
 
-Qualification snapshot as of 20 December 2026, 05:18 UTC (19 December, 23:18 ABT)
+Qualification snapshot as of 20 December 2026, 05:40 UTC (19 December, 23:40 ABT)
 (19 December, 22:35 ABT). Each link identifies
 a particular source revision and hosted run. Later source edits do not inherit
 that qualification. The [registry](../packages/contracts/registry.json) and
@@ -20,9 +20,19 @@ The acquired-study [campaign handoff](chain-a-acquired-campaign.md)
 [7050e7e](https://github.com/wowo515151/crystal-developer/commit/7050e7e652a823084468d33aab505fb45c7fbd51) /
 [50584279060](https://github.com/wowo515151/crystal-developer/actions/runs/50584279060)
 used authored provider responses, explicit handoff and process-local resume.
-Seven earlier failures remain in the guide. Selected-project campaign retention
-and opt-in host-owned campaign caching are separate pending work. No full H4,
-95-task or HS qualification follows.
+Seven earlier failures remain in the guide. Corrected selected-project retention
+[5aa1307](https://github.com/wowo515151/crystal-developer/commit/5aa130709160584065d46674c6b4a282d7e6f3ad) /
+[50585911086](https://github.com/wowo515151/crystal-developer/actions/runs/50585911086)
+preserves one authored cohort through IndexedDB and inert import. Opt-in native cache
+[6758f5f](https://github.com/wowo515151/crystal-developer/commit/6758f5fce20055042e841176f860efd0e4934fed) /
+[50586294038](https://github.com/wowo515151/crystal-developer/actions/runs/50586294038)
+covers reuse and invalidation. Derived coverage
+[c636289](https://github.com/wowo515151/crystal-developer/commit/c6362890530ef1d7eae68df75611e5e74b432f1a) /
+[50586797395](https://github.com/wowo515151/crystal-developer/actions/runs/50586797395)
+checks nested stages and exclusive outcomes with authored responses. Convergence
+is not applicable and scientific qualification is zero. Cache-control DOM and
+acquired periodic E integration remain pending. No full H4, 95-task or HS
+qualification follows.
 
 ## Interfaces
 
