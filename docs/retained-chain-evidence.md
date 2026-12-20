@@ -45,3 +45,18 @@ and cohort counts. Missing artifacts and methods remain absent. A request
 rejected before a native result exists cannot be saved. Version 1 records keep
 their original identities. The tests do not establish source authenticity,
 rights, scientific qualification, replay authority, or full workbench coverage.
+
+## Project switching during evidence save
+
+While an explicit evidence save is pending, project actions show a blocked status.
+The save retains its captured project and revision. Open the other project after
+saving finishes. This guard does not imply coverage of every possible race.
+
+The [project-switch cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50571428850)
+passed at `04afa891d5498ad2cfa53cf659869e4340be4573`. It held the public
+ceramic controller export after producing real portable text, attempted a normal
+open, and checked the target and other project after native IndexedDB reopen.
+The target retained one untrusted-inspection record and the other retained none.
+The [first run](https://github.com/wowo515151/crystal-developer/actions/runs/50571268660)
+failed on a misencoded fixture comparison. The corrected fixture also binds the
+portable data hash inside its package. No backend was substituted.
