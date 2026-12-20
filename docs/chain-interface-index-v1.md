@@ -64,6 +64,7 @@ The shared views live under [apps/web](../apps/web) in the matching
 `chain-a`, `chain-d`, `chain-e`, `chain-f`, `chain-campaign`,
 `chain-a-graph`, `chain-zt`, `chain-ceramic`, `chain-thermal` and `chain-slme` directories. The owned
 workbench mounts these views through [its entry](../apps/web/owned-workbench/entry.mjs).
+For local static serving, follow the [owned-workbench instructions](owned-workbench-serving.md).
 The [native chain sources](../packages/chains/src) contain the corresponding
 controllers, services and portable codecs. The
 [retention adapter](../apps/headless/src/retained-chain-evidence.ts) dispatches
