@@ -1,7 +1,7 @@
 # Chain interface index v1
 
-Qualification snapshot as of 20 December 2026, 02:27 UTC
-(19 December, 20:27 ABT). Each link identifies
+Qualification snapshot as of 20 December 2026, 03:34 UTC
+(19 December, 21:34 ABT). Each link identifies
 a particular source revision and hosted run. Later source edits do not inherit
 that qualification. The [registry](../packages/contracts/registry.json) and
 [R1 profile](../apps/headless/src/sdk-profiles.json) describe opt-in contracts.
@@ -29,6 +29,8 @@ only. See [retained evidence](retained-chain-evidence.md) and
 | [Typed graph](chain-a-graph.md) | Two fixed histogram branches, reference collection, range failure or invalid port. No ranking. | Native executor and shared views; `runChainAGraph`, `inspectChainAGraphProject` opt-in. Shared view saves selection and outcomes. | SDK [43d71ed](https://github.com/wowo515151/crystal-developer/commit/43d71ed1fe9f8df012ad96bc9441e3afea52aa26) / [50565201789](https://github.com/wowo515151/crystal-developer/actions/runs/50565201789); views [1b62fae](https://github.com/wowo515151/crystal-developer/commit/1b62fae2d69f53f48cb287cf55691b21a61d6ccc) / [50563838776](https://github.com/wowo515151/crystal-developer/actions/runs/50563838776) |
 | [Synthetic ZT](chain-zt-handoff.md) | Fixed reference and boundary, phase or temperature mismatch. Uncertainty unknown, no device qualification. | Native derivation and shared views; `runSyntheticZT`, `inspectSyntheticZTProject` opt-in. Shared view saves known and unknown outcomes. | SDK [dece2a8](https://github.com/wowo515151/crystal-developer/commit/dece2a88925bc6ba23cc138e64da442208ab6d97) / [50563216374](https://github.com/wowo515151/crystal-developer/actions/runs/50563216374); views [d1505a4](https://github.com/wowo515151/crystal-developer/commit/d1505a453a72c4422bee2af15fde2129e61ad20a) / [50562169077](https://github.com/wowo515151/crystal-developer/actions/runs/50562169077) |
 | [Synthetic ceramic](chain-ceramic-handoff.md) | Fixed density and isotropic elasticity declarations, with unrelaxed volume, form/phase mismatch and invalid unit controls. No measured material or strength qualification. | Native token and shared views; explicit project save retains unknown/failed outputs. `runSyntheticCeramic`, `inspectSyntheticCeramicProject` are opt-in SDK methods. | Native [d6475b3](https://github.com/wowo515151/crystal-developer/commit/d6475b3e9a95c8bbc21de23842d71630f56c14a3) / [50566014147](https://github.com/wowo515151/crystal-developer/actions/runs/50566014147); views [49850ab](https://github.com/wowo515151/crystal-developer/commit/49850ab5710d873e023cfc353a05d68850fd570b) / [50567602916](https://github.com/wowo515151/crystal-developer/actions/runs/50567602916) |
+| [Synthetic thermal](chain-thermal-screen.md) | Six fixed declared-input screens. Nominal reference resistance 0.05 K/W; strength, incompatible or missing evidence and required bounds remain unknown. | Native service and shared views; `runSyntheticThermal`, `inspectSyntheticThermalProject` opt-in. | Native [6ec93fc](https://github.com/wowo515151/crystal-developer/commit/6ec93fc22d6f5ea94ca2e3ea9b69394375c8704d) / [50571346094](https://github.com/wowo515151/crystal-developer/actions/runs/50571346094); views [77b0a3b](https://github.com/wowo515151/crystal-developer/commit/77b0a3b24e2836e3ed868e24a6ac687cb2b93fc6) / [50572944362](https://github.com/wowo515151/crystal-developer/actions/runs/50572944362); SDK [4f5a826](https://github.com/wowo515151/crystal-developer/commit/4f5a826a375f829a24b55f605552b5deb85f2bf5) / [50573939769](https://github.com/wowo515151/crystal-developer/actions/runs/50573939769) |
+| [Synthetic SLME](chain-synthetic-slme.md) | Fixed flat-spectrum and reference declarations. Incomplete coverage and context remain unknown. No authentic LASP or device qualification. | Native service, inert inspector and shared views; `runSyntheticSLME`, `inspectSyntheticSLMEProject` opt-in. Selected-project retention: six fresh-project records, with untrusted inspection and no replay. | Native [fb14c28](https://github.com/wowo515151/crystal-developer/commit/fb14c289613d60f7cd9dd7e325bc9f6ef22143d7) / [50571646934](https://github.com/wowo515151/crystal-developer/actions/runs/50571646934); views [8af949d](https://github.com/wowo515151/crystal-developer/commit/8af949d8dec89a2963bc6bf097ad3af2695a6f2a) / [50573269905](https://github.com/wowo515151/crystal-developer/actions/runs/50573269905) |
 
 The ceramic SDK passed at
 [970eb6d](https://github.com/wowo515151/crystal-developer/commit/970eb6de9807255ff367477891591f6500558b66) /
@@ -44,14 +46,14 @@ Direct service pre-abort is the cancellation scope. The source profile has
 
 The shared views live under [apps/web](../apps/web) in the matching
 `chain-a`, `chain-d`, `chain-e`, `chain-f`, `chain-campaign`,
-`chain-a-graph`, `chain-zt` and `chain-ceramic` directories. The owned
+`chain-a-graph`, `chain-zt`, `chain-ceramic`, `chain-thermal` and `chain-slme` directories. The owned
 workbench mounts these views through [its entry](../apps/web/owned-workbench/entry.mjs).
 The [native chain sources](../packages/chains/src) contain the corresponding
 controllers, services and portable codecs. The
 [retention adapter](../apps/headless/src/retained-chain-evidence.ts) dispatches
 the closed record owners. The SDK and agent surfaces use the
 [native host](../apps/headless/src/r1-native.ts) and registry contracts.
-The current source profile includes the ceramic methods. The bounded hosted
+The source profiles include the declared methods. The bounded hosted
 result above used isolated first-party contract generation, a synthetic Node
 VM realm and in-process transport. It does not qualify production generation.
 
@@ -97,7 +99,13 @@ failed its 1e-8 consistency criterion. The source-only review found no wrapper
 readback of the field positions, types or mapping. Molecule coordinates alone
 cannot establish what the force field consumed. Cause remains unknown.
 The handoff is unavailable. No rerun or fallback is authorized for this
-investigation. H4 owns the separate bounded SLME native handoff. No broad
+investigation. The separate bounded SLME native handoff is accepted. No broad
 identity, conformer, quantum or physical admission follows. The production compiler, generated distribution and other held paths
 remain outside this index's qualification scope. The full 95-task and HS
 acceptance criteria remain open.
+
+Thermal SDK qualification covers six fixed outcomes, exact inert reexport and direct pre-abort only. The first SDK run 50573739260 omitted the thermal substrate module from its sparse profile. The corrected run retains all false qualification flags. SLME inspection checks fixed declarations and unsuccessful-root bindings without recomputation or illumination authority. The [SLME SDK](https://github.com/wowo515151/crystal-developer/commit/231ed79838d0611cdec25188b3e3e9176d66c55a) / [50575082856](https://github.com/wowo515151/crystal-developer/actions/runs/50575082856) covers three presets through synthetic R1 and agent, exact inert text and captured requests. Valid complete-run preparation cancellation suppresses publication. Invalid inspection establishes error precedence only; valid in-flight inspection and active bridge cancellation remain unqualified. The prior 50574667539 pass did not cover this correction. Shared views do not establish broad network or worker-stop guarantees.
+
+The thermal/SLME retention cohort at `86afdcde141850ce5b0fb9dafe2c2bb158d64009` / [50575946362](https://github.com/wowo515151/crystal-developer/actions/runs/50575946362) passed six records in a fresh project. The earlier combined sixteen-record history exceeded the unchanged 8 MiB project envelope. The earlier ten-record compatibility result remains separate. No universal capacity, durability or all-race guarantee follows.
+
+The [retention guide](retained-chain-evidence.md) records six thermal/SLME v3 records at revision 7 in a fresh project. Reload/export and inert rejection passed. The combined sixteen-record revision history exceeded the unchanged 8 MiB cap. The earlier ten-record compatibility proof is separate. No universal capacity, archived-byte custody or all-race guarantee follows.
