@@ -35,6 +35,7 @@ async function projectText() {
   return el('retained-project-text').value;
 }
 async function initial() {
+  await wait(() => status(el('chain-f-panel')) === 'Source studies loaded.');
   phase = 'CREATE'; el('title').value = 'Synthetic thermal and SLME retention'; el('create').click();
   await wait(() => el('project-state').textContent.includes('indexeddb'));
   const id = el('project-id').value;
@@ -61,6 +62,7 @@ async function reopened(saved) {
   check(status(t) === 'Ready for a declared synthetic fixture.' && status(l) === 'Ready for a declared synthetic case.', 'NO_AUTO_RUN');
   el('project-id').value = saved.id; el('open').click();
   await wait(() => el('project-state').textContent.includes('revision ' + saved.revision + ' \u00b7 indexeddb'));
+  await wait(() => status(el('chain-f-panel')) === 'Source studies loaded.');
   phase = 'INSPECT'; const before = fetchCount;
   el('inspect-chain-evidence').click(); await wait(() => el('retained-chain-select').options.length === 6);
   const rows = JSON.parse(el('retained-chain-data').textContent);
