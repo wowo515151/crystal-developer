@@ -39,7 +39,7 @@
     },
     {
       "path": "apps/web/candidate-proposals/view.mjs",
-      "sha256": "0cf87c23efe88bfcbb2312b3e2e1220ef879cfffe21513a4e457e9cfe29d8f2d"
+      "sha256": "1b2194191a33ec028be34022441a70a6b389ec8742ec2d831efa662c696d95e3"
     },
     {
       "path": "packages/chains/src/candidate-proposal-service.ts",

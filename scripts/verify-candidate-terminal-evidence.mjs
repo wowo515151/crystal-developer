@@ -255,8 +255,13 @@ try {
   const makeStore = () => projects.createOwnedProjectStore(new storeModule.MemoryProjectBackend(), {
     hash: sha256Text, timestamp: () => new Date().toISOString()
   });
+  // The existing inert package-import compatibility profile requires a
+  // nonempty R1 costScenarios object. Preserve the UI package separately.
+  const inputs = { costScenarios: { fixture: {} } };
+  const nativeInitial = { ...initial, authoredRecords: [], input: { ...initial.input, inputs,
+    hash: await sha256Text(JSON.stringify(inputs)) } };
   const store = makeStore(), nativeProjectId = 'project:native-terminal-evidence';
-  const session = await sessions.WorkbenchProjectSession.open(store, nativeProjectId, 'Native evidence fixture', { ...initial, authoredRecords: [] });
+  const session = await sessions.WorkbenchProjectSession.open(store, nativeProjectId, 'Native evidence fixture', nativeInitial);
   const live = await sdk.runDeclaredCandidateTerminal(request);
   const save = (result, revision, parent = null) => host.saveCandidateTerminalEvidence(session, result, nativeProjectId, revision, parent, () => true);
   await checkReject(() => save(JSON.parse(JSON.stringify(live)), 1), 'VALIDATION_FAILED');
@@ -283,12 +288,13 @@ try {
   const imported = await sessions.WorkbenchProjectSession.open(importedStore, 'project:terminal-import', 'Imported', doc);
   const prior = await sdk.inspectCandidateTerminalEvidence(imported.document.authoredRecords);
   check(isDeepStrictEqual(prior, inspected), 'IMPORTED_HISTORY');
+  check(imported.state.project.revision === 2, 'IMPORTED_REVISION_PRESERVED');
   await checkReject(() => host.saveCandidateTerminalEvidence(imported, JSON.parse(JSON.stringify(live)),
-    'project:terminal-import', 1, saved.recordSHA256, () => true), 'VALIDATION_FAILED');
+    'project:terminal-import', 2, saved.recordSHA256, () => true), 'VALIDATION_FAILED');
   const fresh = await sdk.runDeclaredCandidateTerminal(request);
-  const next = await host.saveCandidateTerminalEvidence(imported, fresh, 'project:terminal-import', 1, saved.recordSHA256, () => true);
+  const next = await host.saveCandidateTerminalEvidence(imported, fresh, 'project:terminal-import', 2, saved.recordSHA256, () => true);
   const history = await sdk.inspectCandidateTerminalEvidence(imported.document.authoredRecords);
-  check(next.revision === 2 && history.entries.length === 2 &&
+  check(next.revision === 3 && history.entries.length === 2 &&
     isDeepStrictEqual(history.entries[0], inspected.entries[0]) &&
     history.entries[1].record.parent.projectId === nativeProjectId && history.entries[1].record.parent.sha256 === saved.recordSHA256,
     'FRESH_PREPARATION_LINEAGE');

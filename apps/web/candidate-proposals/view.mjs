@@ -2,6 +2,9 @@
 export function mountCandidateProposals(container, client) {
   const document = container.ownerDocument;
   const root = document.createElement('div');
+  // The workbench's project-action busy handler must not overwrite this
+  // panel's own capability-dependent disabled states.
+  root.dataset.independentChainView = '';
   root.innerHTML = `<p>Select an admitted parent and policy. Outputs are hypothetical and unrelaxed.</p>
     <button data-load>Load admitted selections</button>
     <label>Parent and policy <select data-selection></select></label>
