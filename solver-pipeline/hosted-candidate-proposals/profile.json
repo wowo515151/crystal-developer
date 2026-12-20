@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "8f65d72424b01387f82d82ea242288dcf743a1b5",
+  "sourceBase": "cda9b9bbc271afaa363fde63792359161cffcb00",
   "scope": "owned-candidate-proposals",
   "test": "tests/native-candidate-proposals.test.mjs",
   "node": "24.22.3",
@@ -2401,9 +2401,9 @@
     },
     {
       "path": "scripts/verify-owned-candidate-proposals.mjs",
-      "sha256": "af41323af850a2fa5c7a0058bf5bbeab8e2be73040b21834abeadeb471e55dde",
-      "gitBlob": "404a3a18006cd6368605d18ce061396bbad0a0f7",
-      "bytes": 13838
+      "sha256": "c0b0f272576f3baf69290d265b08bd8c0a10751aefd880c5da5c1dc273a6fa80",
+      "gitBlob": "dc37038b8f857cc73655be89854a2b0c16b407c1",
+      "bytes": 13947
     },
     {
       "path": "scripts/verify-owned-workbench-build.mjs",
@@ -2419,9 +2419,9 @@
     },
     {
       "path": "tests/native-candidate-proposals.test.mjs",
-      "sha256": "781bcce350c966ca037eff59ac2dbb44f7521e6d9535c8c44ef310bff4222ee2",
-      "gitBlob": "fe2b31dd56e52dde25949c26997ebfca333f6dfe",
-      "bytes": 4252
+      "sha256": "f2aa6f2f8750220d8c9b88f70c55278ef57c75f5d8fbb4826b85f0842d9cb531",
+      "gitBlob": "3b8a902a28db97220c9f4d02b2c07d5192468f79",
+      "bytes": 4609
     },
     {
       "path": "THIRD_PARTY_NOTICES",

@@ -184,7 +184,8 @@ try {
     });
   if (run.status !== 0) {
     const code = (run.stdout ?? '').match(/\b(ERR_[A-Z_]+|ENOENT|EACCES|AssertionError)\b/)?.[0] ?? 'UNCLASSIFIED';
-    throw Error('NATIVE_TEST_FAILED_' + code);
+    const phase = (run.stdout ?? '').match(/CANDIDATE_TEST_PHASE [A-Z_]+/)?.[0] ?? 'NO_PHASE';
+    throw Error('NATIVE_TEST_FAILED_' + code + '_' + phase);
   }
   const counts = Object.fromEntries(['tests','pass','fail','cancelled','skipped','todo'].map(key =>
     [key, Number((run.stdout ?? '').match(new RegExp('^# ' + key + ' ([0-9]+)\\s*$','m'))?.[1] ?? -1)]));

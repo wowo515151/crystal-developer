@@ -29,6 +29,8 @@ const local = p => import(pathToFileURL(path.join(root, p)).href);
 const sha = value => createHash('sha256').update(value).digest('hex');
 
 test('native candidate selection retains source lineage and rejects caller authority', async t => {
+  let phase = 'IMPORT';
+  try {
   let network = 0;
   t.mock.method(globalThis, 'fetch', () => { network++; throw Error('Unexpected network'); });
   const sdk = await local('packages/sdk/src/candidate-proposals.ts');
@@ -36,12 +38,16 @@ test('native candidate selection retains source lineage and rejects caller autho
   const sourcePath = path.join(root, 'packages/candidates/reference/jvasp-8555.json');
   const original = readFileSync(sourcePath);
   const source = JSON.parse(original.toString('utf8'));
+  phase = 'ADMISSION';
   const choices = await sdk.declaredCandidateChoices();
   assert.deepEqual(choices[0].pin, source.pin);
   const request = { parentId: choices[0].parentId, policyId: choices[0].policyId,
     runId: 'run:qualification', seed: 'seed:qualification', budget: { maxCandidates: 2, maxTuples: 2, maxSiteVisits: 4 } };
+  phase = 'GENERATION';
   const result = await sdk.runDeclaredCandidateProposal(request);
+  phase = 'PARITY';
   assert.deepEqual(result, await service.runDeclaredCandidateProposal(request));
+  phase = 'LINEAGE';
   assert.deepEqual(result.batch.parentPrototype, source.prototype);
   assert.deepEqual(result.batch.policy, source.policy);
   assert.equal(result.batch.accounting.unchangedSource, 1);
@@ -53,13 +59,17 @@ test('native candidate selection retains source lineage and rejects caller autho
   assert.deepEqual(candidate.structure.sites.map(site => site.species[0].element), ['K', 'Cl']);
   assert.deepEqual(candidate.inheritedProperties, []);
   assert.equal(candidate.generation.parent.prototypeSHA256, source.pin.prototypeSHA256);
+  phase = 'INVALID_REQUEST';
   for (const bad of [{ ...request, parentId: 'unknown' }, { ...request, policyId: 'unknown' },
-    { ...request, prototype: source.prototype }, { ...request, budget: { ...request.budget, maxSiteVisits: 5 } }])
+    { ...request, budget: { ...request.budget, maxSiteVisits: 5 } }])
     await assert.rejects(() => sdk.runDeclaredCandidateProposal(bad), { code: 'VALIDATION_FAILED' });
+  await assert.rejects(() => sdk.runDeclaredCandidateProposal({ ...request, prototype: source.prototype }), { code: 'SERIALIZATION_INVALID' });
+  phase = 'CANCELLATION';
   const cancelled = new AbortController(); cancelled.abort();
   await assert.rejects(() => sdk.runDeclaredCandidateProposal(request, cancelled.signal), { code: 'CANCELLED' });
   assert.equal(network, 0);
   assert.equal(sha(readFileSync(sourcePath)), sha(original));
   if (process.env.CRYSTAL_CANDIDATE_EVIDENCE)
     writeFileSync(process.env.CRYSTAL_CANDIDATE_EVIDENCE, JSON.stringify(result), { flag: 'wx' });
+  } catch (error) { console.error('CANDIDATE_TEST_PHASE ' + phase); throw error; }
 });
