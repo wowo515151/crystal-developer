@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "scope": "Selection-bound conventional formal-state screening hypothesis",
+  "policy": {
+    "id": "policy:formal-binary-kcl-zro2-v1",
+    "schema": 1,
+    "states": [
+      {
+        "element": "Cl",
+        "oxidation": -1
+      },
+      {
+        "element": "K",
+        "oxidation": 1
+      },
+      {
+        "element": "O",
+        "oxidation": -2
+      },
+      {
+        "element": "Zr",
+        "oxidation": 4
+      }
+    ]
+  },
+  "policySHA256": "7cda96cbb2d2bed457be1d6ef38114186b59b95a4a5a15d18d5618797dd4f6e0",
+  "scientificDecisionSHA256": "ddde1060ea78fc92d35d92b0e5fc7f4aa20b6ad3f02d6d3a5c21b6fb75739fc0",
+  "sources": [
+    {
+      "url": "https://doi.org/10.1351/goldbook.O04365",
+      "version": "IUPAC Gold Book 5.0.0 (2025)",
+      "use": "Conceptual definition and limits"
+    },
+    {
+      "url": "https://openstax.org/books/chemistry/pages/4-2-classifying-chemical-reactions",
+      "version": "OpenStax Chemistry (2018), section 4.2",
+      "license": "CC BY 4.0",
+      "attribution": "OpenStax, Rice University and contributors",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+      "use": "Conventional assignments and sum rule, with exceptions"
+    }
+  ],
+  "qualification": {
+    "sourceCommit": "a35e0987543e2065143893674bb3f4ef55e5fec9",
+    "probe": "d0d2b926-c337-4548-a08e-d50a883d3fa6",
+    "runId": "50655952507",
+    "node": "24.22.3",
+    "image": "20261129.29.1",
+    "chrome": "158.0.8127.88",
+    "profileSHA256": "d03aa4786f204d50be656a0644ef59831df7b25e02eea7b001e85bf577fd67b5",
+    "buildFiles": 175,
+    "buildManifestSHA256": "e0135eed2c0dca4048b8ba8d7cf0ef398bda665f3a05db2377fde712c6183231",
+    "buildIdentity": {
+      "format": "owned-workbench-build@1",
+      "sha256": "10dafb8584dd8b3bea0c6daae68acf82e8ef5319eb48290a8f35792c6075c8e3"
+    },
+    "binding": {
+      "version": 1,
+      "baseManifestSHA256": "e0135eed2c0dca4048b8ba8d7cf0ef398bda665f3a05db2377fde712c6183231",
+      "profileSHA256": "23684f6e99e9690a5faa31d1c5feda8b8801df1e9d36cd33a9d4c20cf5e281ed",
+      "emitted": {
+        "apps/headless/commands/candidate-proposals.mjs": "817f9fd2593e1e721da414de402f469ea466c0e10fdc7fad796d88e99ccb4379",
+        "packages/sdk/src/candidate-proposal-agent.mjs": "e7cc3dbc61a242873d1b97d60c65c8f6af3c0173e062da99e7e6886b9f078352",
+        "packages/sdk/src/candidate-proposals.js": "614a997eaf9fbd1c2c2d4d95c98fdbe305634504a6c099fa0832f6f022700b8e"
+      }
+    },
+    "results": [
+      {
+        "parentId": "JVASP-8555",
+        "resultSHA256": "81eee10466876c71e5235cf8a117e76b77acbee68098cfcee3a0ea213dd4ae50",
+        "decisions": 1,
+        "referenceSHA256": "9808d06a074e7c9d093fc730c773b64380e5778275138dc5303491db5298c525",
+        "oxidationSHA256": "7cda96cbb2d2bed457be1d6ef38114186b59b95a4a5a15d18d5618797dd4f6e0",
+        "geometry": "clear-in-supported-screen",
+        "charge": "balanced",
+        "heuristicOnly": true,
+        "reference": "not-found-in-searched-reference-scope",
+        "model": "not-evaluated"
+      },
+      {
+        "parentId": "JVASP-5",
+        "resultSHA256": "6250fb5cb70936f7eb5229d86d78594b5dfa48cd88956fa6cc8de99c81bc3301",
+        "decisions": 1,
+        "referenceSHA256": "9808d06a074e7c9d093fc730c773b64380e5778275138dc5303491db5298c525",
+        "oxidationSHA256": "7cda96cbb2d2bed457be1d6ef38114186b59b95a4a5a15d18d5618797dd4f6e0",
+        "geometry": "clear-in-supported-screen",
+        "charge": "balanced",
+        "heuristicOnly": true,
+        "reference": "not-found-in-searched-reference-scope",
+        "model": "not-evaluated"
+      }
+    ],
+    "cliProcess": true,
+    "serializedAgentProcess": true,
+    "directSDK": true,
+    "uiParity": true,
+    "negatives": true,
+    "scientificQualification": false,
+    "cleanup": {
+      "browserExitObserved": true,
+      "serverExitObserved": true,
+      "tempRemoved": true,
+      "browserGroup": "sent"
+    }
+  },
+  "runURL": "https://github.com/wowo515151/crystal-developer/actions/runs/50655952507",
+  "rawLogSHA256": "6f3e160b7c1a693eb43673c65e4b294bd52cd2a4eab64c1009163e66eef7ccfd",
+  "limits": [
+    "Conditional formal-state bookkeeping only for exact pinned parent/policy pairs and declared whole-site products.",
+    "No electronic charge, actual valence, phase stability, relaxation, synthesis, model qualification or global novelty claim.",
+    "The element table cannot detect all same-formula bonding or mixed-valence exceptions. Out-of-scope batches receive no policy.",
+    "Model not evaluated and evaluation abstained. Original reference scope and geometry method unchanged. Full CD069 and 95/HS acceptance remain open."
+  ]
+}
