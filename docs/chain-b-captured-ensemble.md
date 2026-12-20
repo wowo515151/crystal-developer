@@ -17,3 +17,12 @@ The browser and native B hosts each have a separate two-lease budget, independen
 `node scripts/serve-chain-b.mjs <port>` serves the first-party standalone inspection UI. The default host has no solver assets and disables Run with a dependency explanation. Execution requires the fixed trusted host provisioning and fresh native clearance. The owned workbench uses the same view and retained capture service. Do not download or execute solver code locally. The hosted workflow provisions the pinned distribution only within its authorized GitHub scope.
 
 The hosted units contradiction was resealed through the enclosing project hashes. The status-code contradiction was also resealed through the enclosing hashes, but its candidate hash remained unchanged, so that negative does not isolate the status guard from candidate-hash rejection. The guard itself checks the closed status/code relation. No live-provider, physical, full-project durability, production guest or full Chain B qualification is implied. The earlier checkout and CLI-profile failures remain separate historical evidence.
+
+
+## Concurrent host ownership
+
+The [concurrency cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50688897207) at 04cb2cd72d3ee44aa13f5e07e51d6776bb89fb67 used independent requests for the same authored water capture. In the browser, two real worker leases filled the B pool. A third request was rejected, and cancelling one request rejected its publication while both leases remained occupied. After settlement, the survivor and a later reused lease retained the same artifact binding.
+
+The native host filled two active slots and eight queued positions. An additional request was rejected. Seven queued requests were cancelled before starting; cancelling one active request retained both slots until its worker exited. The independent active and queued survivors completed, and the final counters recorded three workers started and three exited. The retained projects bind the same source, definition and artifact for this fixture.
+
+These are independent-request checks, not a multi-node DAG branch test. Browser cancellation is cooperative and the initial cancellation may precede core computation. Native worker creation and exit do not establish how much CPU work preceded cancellation. The B budgets remain separate from A; no global cross-family cap or operating-system-wide stop is established.
