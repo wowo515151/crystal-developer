@@ -1,3 +1,4 @@
+import { acquireSelectedChainACohort, validateDataCids } from '../../../packages/chains/src/chain-a-data.ts';
 import { CatalogueRegistry, catalogueSnapshot } from '../../../packages/data/src/catalogue.ts';
 import { canonicalPackJson } from '../../../packages/data/src/pack.ts';
 import { RationalArithmetic } from '../../../packages/core/src/rational.ts';
@@ -696,6 +697,44 @@ on('schinke-inspect', async () => {
   paragraph(target, 'Physical specimen, thickness, doping and gap values remain unknown. Source input only; SLME and cell results are unqualified.');
   display('schinke-raw', result);
 });
+// Explicit public data acquisition. A superseded request cannot replace the view.
+let cohortRequest, cohortGeneration = 0;
+function stopCohortAcquisition() {
+  ++cohortGeneration; cohortRequest?.abort(); cohortRequest = undefined;
+  byId('chain-a-acquire-cancel').disabled = true;
+}
+byId('chain-a-acquire-cancel').addEventListener('click', () => {
+  stopCohortAcquisition();
+  display('chain-a-acquire-status', 'Acquisition cancelled. Prior view retained.');
+});
+byId('chain-a-cids').addEventListener('input', () => {
+  if (cohortRequest) {
+    stopCohortAcquisition();
+    display('chain-a-acquire-status', 'Request changed. Prior view retained.');
+  }
+});
+byId('chain-a-acquire').addEventListener('click', async () => {
+  stopCohortAcquisition();
+  const token = cohortGeneration;
+  try {
+    const cids = validateDataCids(byId('chain-a-cids').value.split(',').map(x => x.trim()));
+    if (cids.length > 3) throw new Error('Choose at most three CIDs for this workbench action.');
+    const controller = new AbortController(); cohortRequest = controller;
+    byId('chain-a-acquire-cancel').disabled = false;
+    display('chain-a-acquire-status', 'Acquiring ' + cids.length + ' public records.');
+    const capture = await acquireSelectedChainACohort(cids, controller.signal);
+    if (token !== cohortGeneration || controller.signal.aborted) return;
+    chainAView.setCapture(capture);
+    display('chain-a-acquire-status', 'Retained ' + capture.records.length + ' requested outcomes. Run Chain A explicitly.');
+  } catch (error) {
+    if (token === cohortGeneration) display('chain-a-acquire-status', 'Acquisition rejected: ' + error.message);
+  } finally {
+    if (token === cohortGeneration) {
+      cohortRequest = undefined; byId('chain-a-acquire-cancel').disabled = true;
+    }
+  }
+});
+
 let moleculeResults = [], moleculeRequest, moleculeImageUrl, retainedMolecule;
 let handoffGeneration = 0, handoffPending = false;
 function syncChainAUse() { byId('chain-a-use').disabled = !retainedMolecule || handoffPending; }
@@ -707,6 +746,7 @@ function clearChainASelection() {
 byId('chain-a-use').addEventListener('click', async () => {
   const result = retainedMolecule;
   if (!result) return;
+  stopCohortAcquisition();
   const token = ++handoffGeneration; handoffPending = true; syncChainAUse();
   try {
     const capture = await prepareWorkbenchChainACapture(result);

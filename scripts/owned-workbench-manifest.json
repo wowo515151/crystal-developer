@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "903c823dea8f9ddbc8b28e54c2acc39a6dfd78d7e13678dbf9c3eb710b19ad97"
+    "sha256": "b37faa7c7156572a4ea21a85c089ba5355fe03a40202d927cf1d0eb678e7cf06"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "242062a4856ac045a0add8d18fd057177a5c9f792bc3b770b55929489d0d1135"
+    "sha256": "e9268b3257a6f356a3b38951bfecba148680b718efb3c5e3630ce9394c5ccb00"
   },
   "modules": [
     {
@@ -508,6 +508,10 @@
     {
       "path": "packages/applications/src/thermal-substrate.ts",
       "sha256": "1f250f0f7e6715541e51a37327ab3397155047de71fab0a388434d030bb4188a"
+    },
+    {
+      "path": "packages/chains/src/chain-a-data.ts",
+      "sha256": "4131a655736c1a7b222e2d4edeef27f3ed18ca5423dc2e71dea7c9603b1eabc6"
     }
   ],
   "assets": [
