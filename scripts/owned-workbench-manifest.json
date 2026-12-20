@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "726dab6aff3c8fca5d66144a69ae1ff818858c812628859c50a77843a6c6e5be"
+    "sha256": "02c292d8b51262d1b0b9fc724757aa55868bc16d45a21f5946a3d13b4c05a0ce"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "4144da969ca69df31d237a9e535c6310b56f5995051dd9a9afa49467c7140da8"
+    "sha256": "ea49a0a3e06d1fd1ab7a8b7c7f2d9d08defe79ccb15dd5203c05d75af0455834"
   },
   "modules": [
     {
@@ -74,6 +74,10 @@
       "sha256": "2f894c084d478a955b3b6ad80c241ec98f5d561915fe2047e4a6e5b704186cea"
     },
     {
+      "path": "apps/headless/src/chain-d-replay.ts",
+      "sha256": "a86497c9efe86b491fb2274f70683c6517e0ae52b60094a4df64444e9322ebd2"
+    },
+    {
       "path": "apps/headless/src/retained-chain-evidence.ts",
       "sha256": "c798d02262da6d5bdb2e036a940b38f45009dfcb18618d5428effc8704e147a6"
     },
@@ -99,7 +103,7 @@
     },
     {
       "path": "apps/web/chain-d/view.mjs",
-      "sha256": "a9d898a8627c5e415b8cf9c50d52ffd3ce952046bf6914941dd3c588a589b5f2"
+      "sha256": "f3c3a57306f0d1395eb6f509d531f45190dd64e07377fd3ca101e033d66f7be9"
     },
     {
       "path": "packages/chains/src/chain-d-acquired.ts",
@@ -107,7 +111,7 @@
     },
     {
       "path": "packages/chains/src/chain-d-controller.ts",
-      "sha256": "90b81dcf7619351a76bcb76dc2b63664f1e43955951fc13ac307068384438732"
+      "sha256": "bc5936ec0601dbb15183fb80fe31219f45b0f18cb2cef8adce4755006b1a6a4f"
     },
     {
       "path": "packages/chains/src/chain-d.ts",

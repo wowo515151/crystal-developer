@@ -2,7 +2,8 @@ import { ChainDController, inspectChainD, inspectChainDComparison } from '../../
 import { prepareChainDAcquisition } from '../../../packages/chains/src/chain-d-acquired.ts';
 
 /** Mount an independent view of the declared synthetic relative-network chain. */
-export function mountChainD(container, { prefix = '', saveEvidence, getCapture } = {}) {
+export function mountChainD(container, { prefix = '', saveEvidence, getCapture,
+  loadReplaySource, isReplayCurrent, compareReplay, saveReplayEvidence } = {}) {
   if (typeof prefix !== 'string' || (prefix && !/^[A-Za-z][A-Za-z0-9_-]*-$/.test(prefix)))
     throw new Error('Invalid view ID prefix.');
   const document = container.ownerDocument, root = document.createElement('div');
@@ -16,6 +17,14 @@ export function mountChainD(container, { prefix = '', saveEvidence, getCapture }
       <button ${part('prepare-capture')} type="button" disabled>Prepare selected capture</button>
       <button ${part('run-capture')} type="button" disabled>Run prepared capture</button>
       <p ${part('capture-status')} role="status">No retained capture selected.</p>
+    </fieldset>` : ''}
+    ${loadReplaySource ? `<fieldset><legend>New study from saved D capture</legend>
+      <p>Inspect saved evidence in the project panel and select an acquired D record. Its capture remains an unverified caller claim.</p>
+      <button ${part('load-replay')} type="button">Select saved D capture</button>
+      <button ${part('prepare-replay')} type="button" disabled>Prepare selected saved capture</button>
+      <button ${part('run-replay')} type="button" disabled>Run new study with original parameters</button>
+      <p ${part('replay-status')} role="status">No saved capture selected.</p>
+      <pre ${part('replay-comparison')}>No new calculation compared.</pre>
     </fieldset>` : ''}
     <fieldset><legend>Network inputs</legend>
       <label>Declared source <select ${part('fixture')}><option value="line">Line · A, B, C and Unused</option><option value="coincident">Coincident A and B</option></select></label>
@@ -48,6 +57,8 @@ export function mountChainD(container, { prefix = '', saveEvidence, getCapture }
   const el = name => root.querySelector(`[data-part="${name}"]`);
   const controller = new ChainDController(), listeners = new AbortController();
   let disposed = false, generation = 0, saving = false, sourceGeneration = 0, prepared = null, activeAcquired = null;
+  let replayGeneration = 0, replaySource = null, replayHandle = null, replayActive = null;
+  let replayResult = null, replayResultSource = null;
   const current = token => !disposed && token === generation;
   const on = (name, handler) => el(name).addEventListener('click', handler, { signal: listeners.signal });
   const status = message => { el('status').textContent = message; };
@@ -62,7 +73,14 @@ export function mountChainD(container, { prefix = '', saveEvidence, getCapture }
       el('run-capture').disabled = state.busy || saving || !prepared;
       el('capture-cid').disabled = saving;
     }
-    if (saveEvidence) el('save-evidence').disabled = state.busy || saving || !state.result || state.imported;
+    if (loadReplaySource) {
+      const valid = replaySource && isReplayCurrent(replaySource);
+      el('load-replay').disabled = state.busy || saving;
+      el('prepare-replay').disabled = state.busy || saving || !valid;
+      el('run-replay').disabled = state.busy || saving || !valid || !replayHandle;
+    }
+    if (saveEvidence) el('save-evidence').disabled = state.busy || saving || !state.result || state.imported ||
+      (state.result === replayResult && !isReplayCurrent(replayResultSource));
   }
   function render() {
     const { result, imported, alternatives, selection } = controller.state;
@@ -95,13 +113,15 @@ export function mountChainD(container, { prefix = '', saveEvidence, getCapture }
   for (const [name, [fixture, cutoff, modes]] of Object.entries(presets)) on(name, () => {
     el('fixture').value = fixture; el('sites').value = 'C,B,A'; el('cutoff').value = cutoff; el('modes').value = modes;
   });
-  async function operation(action, success, acquired = false) {
+  async function operation(action, success, acquired = false, replay = false) {
     const token = ++generation;
     if (acquired) activeAcquired = token;
+    if (replay) replayActive = token;
     const pending = action(); controls(); status('Working locally.');
     try { if (await pending && current(token)) { render(); status(success); } }
     catch (error) { if (current(token)) status('Operation rejected: ' + error.message); }
-    finally { if (activeAcquired === token) activeAcquired = null; if (current(token)) controls(); }
+    finally { if (activeAcquired === token) activeAcquired = null;
+      if (replayActive === token) replayActive = null; if (current(token)) controls(); }
   }
   on('run', () => operation(() => controller.run(el('fixture').value,
     el('sites').value.split(',').map(id => id.trim()), el('cutoff').valueAsNumber, el('modes').valueAsNumber), 'Result retained. Inspect step outcomes.'));
@@ -155,6 +175,64 @@ export function mountChainD(container, { prefix = '', saveEvidence, getCapture }
         el('cutoff').valueAsNumber, el('modes').valueAsNumber), 'Result retained. Inspect step outcomes.', true);
     });
   }
+  function invalidateReplaySource() {
+    if (!loadReplaySource || disposed) return;
+    ++replayGeneration; replaySource = null; replayHandle = null;
+    if (replayActive !== null) {
+      replayActive = null; activeAcquired = null; ++generation; controller.cancel();
+      status('Saved-source operation superseded. Prior result retained.');
+    }
+    el('replay-status').textContent = 'No saved capture selected.';
+    el('replay-comparison').textContent = 'No new calculation compared.';
+    controls();
+  }
+  if (loadReplaySource) {
+    on('load-replay', async () => {
+      invalidateReplaySource();
+      const token = replayGeneration;
+      el('replay-status').textContent = 'Checking selected saved evidence.';
+      try {
+        const source = await loadReplaySource();
+        if (disposed || token !== replayGeneration || !isReplayCurrent(source)) return;
+        replaySource = source;
+        el('replay-status').textContent = 'Saved CID ' + source.capture.cid + ' · SDF SHA-256 ' + source.capture.sha256 +
+          ' · claimed retrieval ' + source.capture.retrievedAt + ' · claimed rights ' + source.capture.rights +
+          ' · ' + source.capture.sourceUrl + ' · original selection ' + JSON.stringify(source.old.selection) +
+          ' · source and rights unverified. Prepare explicitly.';
+      } catch (error) {
+        if (!disposed && token === replayGeneration) el('replay-status').textContent = 'Selection rejected: ' + error.message;
+      } finally { if (!disposed && token === replayGeneration) controls(); }
+    });
+    on('prepare-replay', async () => {
+      const source = replaySource, token = ++replayGeneration;
+      replayHandle = null;
+      try {
+        if (!source || !isReplayCurrent(source)) throw new Error('Saved source changed.');
+        el('replay-status').textContent = 'Preparing copied capture data.';
+        const handle = await prepareChainDAcquisition(source.capture);
+        if (disposed || token !== replayGeneration || !isReplayCurrent(source)) return;
+        replayHandle = handle;
+        el('replay-status').textContent = 'Fresh capture prepared for CID ' + source.capture.cid + '. Run separately.';
+      } catch (error) {
+        if (!disposed && token === replayGeneration) el('replay-status').textContent = 'Preparation rejected: ' + error.message;
+      } finally { if (!disposed && token === replayGeneration) controls(); }
+    });
+    on('run-replay', () => {
+      const source = replaySource, handle = replayHandle;
+      if (!source || !handle || !isReplayCurrent(source)) return;
+      const p = source.old.selection;
+      return operation(async () => {
+        let comparison;
+        const accepted = await controller.runAcquired(handle, p.siteIds, p.cutoffAngstrom, p.modeCount,
+          () => !disposed && replaySource === source && isReplayCurrent(source),
+          async result => { comparison = await compareReplay(source, result); });
+        if (!accepted) return false;
+        replayResult = controller.state.result; replayResultSource = source;
+        el('replay-comparison').textContent = JSON.stringify(comparison, null, 2);
+        return true;
+      }, 'New native result retained. Inspect comparison and save explicitly.', true, true);
+    });
+  }
   on('reopen', () => operation(async () => {
     const accepted = await controller.reopen(el('project').value);
     if (accepted && !disposed) invalidateCapture();
@@ -164,11 +242,18 @@ export function mountChainD(container, { prefix = '', saveEvidence, getCapture }
     if (controller.state.busy || !controller.state.result || controller.state.imported || saving) return;
     const token = ++generation; saving = true; controls(); status('Saving retained evidence.');
     try {
-      const message = await saveEvidence('chain-d', async () => {
+      const getPortable = async () => {
         const text = await controller.export();
         if (!text || !current(token)) throw new Error('Study changed before save.');
         return text;
-      });
+      };
+      const message = controller.state.result === replayResult
+        ? await saveReplayEvidence(replayResultSource, () => {
+          if (!current(token) || controller.state.imported || controller.state.result !== replayResult)
+            throw new Error('Study changed before save.');
+          return replayResult;
+        })
+        : await saveEvidence('chain-d', getPortable);
       if (current(token)) status(message);
     } catch (error) { if (current(token)) status('Evidence save rejected: ' + error.message); }
     finally { if (current(token)) { saving = false; controls(); } }
@@ -180,7 +265,7 @@ export function mountChainD(container, { prefix = '', saveEvidence, getCapture }
     catch (error) { if (current(token)) status('Export rejected: ' + error.message); }
   });
   controls();
-  return { setCaptureOptions, dispose() {
+  return { setCaptureOptions, invalidateReplaySource, dispose() {
     if (disposed) return;
     disposed = true; ++generation; ++sourceGeneration; controller.cancel(); listeners.abort(); root.remove();
   } };

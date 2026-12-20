@@ -51,11 +51,14 @@ export class ChainDController {
     } catch (error) { if (generation !== this.#generation) return false; throw error; }
     finally { this.#finish(generation); }
   }
-  async runAcquired(input: PreparedChainDAcquisition, siteIds: string[], cutoff: number, modes: number) {
+  async runAcquired(input: PreparedChainDAcquisition, siteIds: string[], cutoff: number, modes: number,
+    isCurrent: () => boolean = () => true, beforePublish?: (result: AcquiredResult) => Promise<void>) {
     const selected = [...siteIds], { generation, signal } = this.#begin();
     try {
       const result = await runChainDAcquired(input, selected, cutoff, modes, signal);
-      if (generation !== this.#generation) return false;
+      if (generation !== this.#generation || !isCurrent()) return false;
+      if (beforePublish) await beforePublish(result);
+      if (generation !== this.#generation || !isCurrent()) return false;
       this.#result = result; this.#input = null; this.#acquired = input;
       this.#alternatives = [result]; this.#selection = 0; this.#importedText = null; return true;
     } catch (error) { if (generation !== this.#generation) return false; throw error; }

@@ -60,3 +60,11 @@ The [corrected hosted cohort](https://github.com/wowo515151/crystal-developer/ac
 The [initial run](https://github.com/wowo515151/crystal-developer/actions/runs/50611043081) reported a temporary-directory containment failure that masked the earlier outcome. The correction uses the same prefix for creation and containment, records the primary error separately, and compares structured bindings canonically. The earlier UI outcome is unknown.
 
 This checks one authored project across a page reload. It does not establish browser-process or OS durability, migration, live-provider access, authenticated rights, production guest or SDK parity, or physical qualification.
+
+## New calculation from a saved capture
+
+Open the project, inspect saved evidence, and select an acquired Chain D record. In the D panel, select **Select saved D capture**, then **Prepare selected saved capture**. The displayed CID, text hash, retrieval time, rights and source remain unverified claims. **Run new study with original parameters** performs a fresh native calculation using the retained capture. It does not contact the provider or use imported numeric results as inputs.
+
+The comparison reports exact binding match or mismatch against the preserved original. Saving explicitly appends a versioned replay receipt through the project revision check. If the scientific binding already exists, the receipt references that record rather than duplicating its payload. Otherwise the new evidence and receipt are appended together. **Inspect saved D replay receipts** validates the links as untrusted evidence. Opening or inspecting a project never runs a study.
+
+The result remains relative and uncalibrated. A matching binding does not establish source authenticity, rights, physical validity or cross-runtime numerical equivalence.

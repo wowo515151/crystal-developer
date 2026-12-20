@@ -8,6 +8,7 @@ import { createOwnedProjectStore, ownedCatalogueContracts, ownedProjectSchemaPin
 import { NativeIndexedDbProjectBackend } from '../../../packages/projects/src/native-indexeddb.ts';
 import { WorkbenchProjectSession } from '../../headless/src/project-session.ts';
 import { readRetainedChainEvidence, saveRetainedChainEvidence } from '../../headless/src/retained-chain-evidence.ts';
+import { readChainDReplaySource, compareChainDReplay, saveChainDReplay, readChainDReplayReceipts } from '../../headless/src/chain-d-replay.ts';
 import { SharedMaterialStudySession } from '../../headless/src/shared-material-study-session.ts';
 import { replayPortableSourceStudy } from '../../headless/src/portable-source-study-replay.ts';
 import { saveMgoEiaIndustrialPriceReference } from '../../headless/src/mgo-eia-reference-save.ts';
@@ -52,7 +53,8 @@ export const chainAView = mountChainA(byId('chain-a-panel'), { prefix: 'workbenc
 const chainESource = createWorkbenchChainESource(() => session, text => hashText(text), current => showProjectState(current, false));
 const chainEView = mountChainE(byId('chain-e-panel'), { prefix: 'workbench-chain-e-', saveEvidence, externalSource: chainESource });
 chainDView = mountChainD(byId('chain-d-panel'), { prefix: 'workbench-chain-d-', saveEvidence,
-  getCapture: cid => chainAView.retainedCapture(cid) });
+  getCapture: cid => chainAView.retainedCapture(cid), loadReplaySource, isReplayCurrent,
+  compareReplay: compareChainDReplay, saveReplayEvidence });
 mountSyntheticThermal(byId('chain-thermal-panel'), { prefix: 'workbench-chain-thermal-', saveEvidence });
 mountSyntheticCeramic(byId('chain-ceramic-panel'), { prefix: 'workbench-chain-ceramic-', saveEvidence });
 mountSyntheticZT(byId('chain-zt-panel'), { prefix: 'workbench-chain-zt-', saveEvidence });
@@ -260,10 +262,40 @@ function showProjectState(current, refreshExternal = true) {
   if (refreshExternal) chainEView.refreshExternal();
 }
 function clearRetainedDisplay() {
+  chainDView?.invalidateReplaySource();
   savedChainEvidence = []; evidenceRevision = null;
   byId('retained-chain-select').replaceChildren();
   display('retained-chain-data', 'Inspect saved evidence explicitly.');
   byId('retained-chain-package').value = ''; byId('retained-project-text').value = '';
+  display('retained-d-replay', 'Inspect saved replay receipts explicitly.');
+}
+function isReplayCurrent(source) {
+  return Boolean(source && session && session.state.project.id === source.container.id &&
+    session.state.project.revision === source.container.revision && evidenceRevision === source.container.revision &&
+    savedChainEvidence[Number(byId('retained-chain-select').value)]?.sha256 === source.recordSHA256);
+}
+async function loadReplaySource() {
+  const current = active(), revision = current.state.project.revision;
+  requireValue(evidenceRevision === revision, 'Inspect the current project evidence first.');
+  const record = savedChainEvidence[Number(byId('retained-chain-select').value)];
+  requireValue(record?.owner === 'chain-d', 'Select an acquired D record first.');
+  const source = await readChainDReplaySource(current, revision, record.sha256);
+  context(current, revision);
+  requireValue(isReplayCurrent(source), 'Saved selection changed.');
+  return source;
+}
+async function saveReplayEvidence(source, getResult) {
+  requireValue(!busy && !evidenceSaving && isReplayCurrent(source), 'Saved replay source changed.');
+  const current = active(), revision = current.state.project.revision, id = current.state.project.id;
+  evidenceSaving = true;
+  try {
+    const result = getResult();
+    context(current, revision);
+    requireValue(isReplayCurrent(source), 'Saved replay selection changed.');
+    const saved = await saveChainDReplay(current, revision, source, result);
+    showProjectState(current);
+    return 'Replay evidence retained in ' + id + ' · ' + saved.accepted + '.';
+  } finally { evidenceSaving = false; }
 }
 async function saveEvidence(owner, getPortable) {
   requireValue(!busy && !evidenceSaving, 'The workbench is busy.');
@@ -339,6 +371,7 @@ async function run(action) {
 }
 function on(id, action) { byId(id).addEventListener('click', () => { void run(action); }); }
 on('inspect-chain-evidence', async () => {
+  chainDView?.invalidateReplaySource();
   const current = active(), revision = current.state.project.revision;
   const records = await readRetainedChainEvidence(current);
   context(current, revision);
@@ -348,6 +381,13 @@ on('inspect-chain-evidence', async () => {
   display('retained-chain-data', records.map(({ owner, trust, originClaim, sha256, packageSHA256, binding }) =>
     ({ owner, trust, originClaim, sha256, packageSHA256, binding })));
   byId('retained-chain-package').value = '';
+});
+byId('retained-chain-select').addEventListener('change', () => chainDView?.invalidateReplaySource());
+on('inspect-d-replay', async () => {
+  const current = active(), revision = current.state.project.revision;
+  const receipts = await readChainDReplayReceipts(current, revision);
+  context(current, revision);
+  display('retained-d-replay', receipts);
 });
 on('show-chain-package', async () => {
   const current = active();
