@@ -55,3 +55,8 @@ agreement, exact portable text, tamper rejection and pre-cancellation. Its
 isolated native generator and synthetic SDK realm do not qualify production
 generated outputs or the production VM. The [profile](../solver-pipeline/hosted-synthetic-slme-sdk/profile.json)
 pins the source inventory.
+
+The [cancellation correction](https://github.com/wowo515151/crystal-developer/actions/runs/50575082856)
+at `231ed79838d0611cdec25188b3e3e9176d66c55a` also checked cancellation during
+asynchronous preparation. It suppresses publication and reports cancellation.
+It establishes no worker termination guarantee.
