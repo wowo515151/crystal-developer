@@ -1,7 +1,7 @@
 import { ChainDController, inspectChainD } from '../../../packages/chains/src/chain-d-controller.ts';
 
 /** Mount an independent view of the declared synthetic relative-network chain. */
-export function mountChainD(container, { prefix = '' } = {}) {
+export function mountChainD(container, { prefix = '', saveEvidence } = {}) {
   if (typeof prefix !== 'string' || (prefix && !/^[A-Za-z][A-Za-z0-9_-]*-$/.test(prefix)))
     throw new Error('Invalid view ID prefix.');
   const document = container.ownerDocument, root = document.createElement('div');
@@ -19,6 +19,7 @@ export function mountChainD(container, { prefix = '' } = {}) {
       <button ${part('split')} type="button">Split group</button><button ${part('disconnected')} type="button">Disconnected</button>
       <button ${part('overlap')} type="button">Coincident</button>
       <button ${part('run')} type="button">Run native chain</button><button ${part('cancel')} type="button" disabled>Cancel pending run</button>
+      ${saveEvidence ? `<button ${part('save-evidence')} type="button" disabled>Save evidence to open project</button>` : ''}
     </fieldset>
     <p ${part('status')} role="status" aria-live="polite">Ready.</p>
     <h3>Retained result</h3><p ${part('identity')}>No result yet.</p>
@@ -32,14 +33,15 @@ export function mountChainD(container, { prefix = '' } = {}) {
   container.replaceChildren(root);
   const el = name => root.querySelector(`[data-part="${name}"]`);
   const controller = new ChainDController(), listeners = new AbortController();
-  let disposed = false, generation = 0;
+  let disposed = false, generation = 0, saving = false;
   const current = token => !disposed && token === generation;
   const on = (name, handler) => el(name).addEventListener('click', handler, { signal: listeners.signal });
   const status = message => { el('status').textContent = message; };
   function controls() {
     const state = controller.state;
-    for (const id of ['fixture','sites','cutoff','modes','path','complete','split','disconnected','overlap','run','reopen']) el(id).disabled = state.busy;
-    el('cancel').disabled = !state.busy; el('export').disabled = state.busy || !state.result;
+    for (const id of ['fixture','sites','cutoff','modes','path','complete','split','disconnected','overlap','run','reopen']) el(id).disabled = state.busy || saving;
+    el('cancel').disabled = !state.busy; el('export').disabled = state.busy || saving || !state.result;
+    if (saveEvidence) el('save-evidence').disabled = state.busy || saving || !state.result || state.imported;
   }
   function render() {
     const { result, imported } = controller.state;
@@ -73,6 +75,19 @@ export function mountChainD(container, { prefix = '' } = {}) {
     el('sites').value.split(',').map(id => id.trim()), el('cutoff').valueAsNumber, el('modes').valueAsNumber), 'Result retained. Inspect step outcomes.'));
   on('cancel', () => { ++generation; controller.cancel(); controls(); status('Cancelled. Prior result retained.'); });
   on('reopen', () => operation(() => controller.reopen(el('project').value), 'Imported evidence inspected. It remains untrusted.'));
+  if (saveEvidence) on('save-evidence', async () => {
+    if (controller.state.busy || !controller.state.result || controller.state.imported || saving) return;
+    const token = ++generation; saving = true; controls(); status('Saving retained evidence.');
+    try {
+      const message = await saveEvidence('chain-d', async () => {
+        const text = await controller.export();
+        if (!text || !current(token)) throw new Error('Study changed before save.');
+        return text;
+      });
+      if (current(token)) status(message);
+    } catch (error) { if (current(token)) status('Evidence save rejected: ' + error.message); }
+    finally { if (current(token)) { saving = false; controls(); } }
+  });
   on('export', async () => {
     const token = ++generation;
     try { const text = await controller.export(); if (text !== null && current(token)) {

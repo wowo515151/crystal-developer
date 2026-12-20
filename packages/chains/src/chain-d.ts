@@ -4,6 +4,7 @@ import { buildFirstPartyGNMContacts, calculateFirstPartyGNM } from '../../../dat
 import { createOwnedProjectStore, ownedProjectSchemaPins } from '../../projects/src/owned-project-contracts.ts';
 import { MemoryProjectBackend, validatePortableProject, type ProjectDocument } from '../../projects/src/store.ts';
 import { executePlannedChain, freezeChain, orderTypedChain, type TypedChainDefinition } from './chain-executor.ts';
+import { validateUnsuccessfulChainNode } from './chain-outcome.ts';
 import { sha256Text } from './sha256.ts';
 
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -199,7 +200,12 @@ export async function reopenChainDProject(text: string) {
               (i === 0 || projection.edges[i - 1][0] < edge[0] ||
                 (projection.edges[i - 1][0] === edge[0] && projection.edges[i - 1][1] < edge[1]))), 'invalid contact edge mapping');
         }
-      } else requireD(!node.artifact, 'unsuccessful node has an artifact');
+      } else {
+        const definition = planned.definition.nodes.find(item => item.id === node.id)!;
+        const parentId = 'node' in definition.binding ? definition.binding.node : null;
+        const parent = parentId ? result.results.find((item: any) => item.id === parentId) : undefined;
+        validateUnsuccessfulChainNode(node, parent);
+      }
     }
     for (const [index, output] of result.outputs.entries()) requireD(output.id === planned.definition.outputs[index] &&
       result.results.some((node: unknown) => canonical(node) === canonical(output)), 'output binding mismatch');

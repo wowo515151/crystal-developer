@@ -2,7 +2,7 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "08f7e2a71cc85dc18c63b874565ca771d3bed4753c3d2b357d98c28d0d7b199f"
+    "sha256": "178b343976c8883185754b023e752c76fd2bb24c4041fc39c1d34bfe922bdea7"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
@@ -10,12 +10,16 @@
   },
   "modules": [
     {
+      "path": "packages/chains/src/chain-outcome.ts",
+      "sha256": "2f894c084d478a955b3b6ad80c241ec98f5d561915fe2047e4a6e5b704186cea"
+    },
+    {
       "path": "apps/headless/src/retained-chain-evidence.ts",
-      "sha256": "c8214e09aebe5caed51d25ae19dd58253a2ec2ce0542e8443e99b9eaf245cb8c"
+      "sha256": "b959ae14f3fc4c70d380d33239ccab3989d36763e15d3e51f3542c27b8d5b7e5"
     },
     {
       "path": "apps/web/chain-f/view.mjs",
-      "sha256": "0ff0e098fcbbdd836a5452a0a37ba6253c94da6c6a56f8c53123d442314b51f1"
+      "sha256": "afdc95b5e9a605e4d428c0c282bc8cbe0f23d6a3f484ca6de2e68b1fc31d3f08"
     },
     {
       "path": "packages/chains/src/chain-f-controller.ts",
@@ -27,7 +31,7 @@
     },
     {
       "path": "packages/chains/src/chain-f.ts",
-      "sha256": "2b46102e2b318360eaac30db2e3766f9e87c92ab7866faddb44ad7e6f22d7c68"
+      "sha256": "02a11f7c4e8a051a5d94a5d11f99c225c00355060826ecda736ab9133a7eb882"
     },
     {
       "path": "packages/data/published-packs.json",
@@ -35,7 +39,7 @@
     },
     {
       "path": "apps/web/chain-d/view.mjs",
-      "sha256": "651bcfc6f70e3b4f37982318a95146011198036fe37980e6bd9e3d7c70ed7808"
+      "sha256": "b18b3b49a79d3cfe436b8ed4240ca1938eb550ff0335cf358c558985d4c83252"
     },
     {
       "path": "packages/chains/src/chain-d-controller.ts",
@@ -43,7 +47,7 @@
     },
     {
       "path": "packages/chains/src/chain-d.ts",
-      "sha256": "99f6f1c2f8eb820a2ae4a500ef7e54327de69cb3117ae178f44d24cb451cc127"
+      "sha256": "0430caac4de53913228c24728a01086ea57705e6997502b126a4e4956eee64a4"
     },
     {
       "path": "dataviewer/solvers/adapters/first-party-gnm-core.mjs",
@@ -67,7 +71,7 @@
     },
     {
       "path": "apps/web/chain-e/view.mjs",
-      "sha256": "1a247eb0fef2cb880d2d54ba13709b66eac189927f23b80ae2e4eca41cc84387"
+      "sha256": "ef46cdf6a409d444d73442b454c361ff93363c9d5a8b3175fbc7f26346d6775b"
     },
     {
       "path": "dataviewer/crystal/record-geometry.mjs",
@@ -87,7 +91,7 @@
     },
     {
       "path": "packages/chains/src/chain-e.ts",
-      "sha256": "e16648ab5f2ddcdaa335057df47cc533d8549033610d92b4be0ace8293d34458"
+      "sha256": "dc625171f01bcfe038291f2aabbd2b784670933c85dffb75f9e2d86b34237436"
     },
     {
       "path": "packages/chains/src/chain-executor.ts",
@@ -347,7 +351,7 @@
     },
     {
       "path": "apps/web/chain-a/view.mjs",
-      "sha256": "64d5c839997734b0b17c1b2f8a82734675d56ebfcbd0f860b16c798c60f75838"
+      "sha256": "cf5e4c40b6cc5050ba20af5220a0feb94d2271b700585e3bd3b89db3a653f6dd"
     },
     {
       "path": "apps/web/chain-a/workbench-capture.mjs",

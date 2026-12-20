@@ -1,7 +1,7 @@
 import { ChainEController, inspectChainE } from '../../../packages/chains/src/chain-e-controller.ts';
 
 /** Mount an independent declared-fixture view. Each caller supplies a unique ID prefix. */
-export function mountChainE(container, { prefix = '' } = {}) {
+export function mountChainE(container, { prefix = '', saveEvidence } = {}) {
   if (typeof prefix !== 'string' || (prefix && !/^[A-Za-z][A-Za-z0-9_-]*-$/.test(prefix)))
     throw new Error('Invalid view ID prefix.');
   const document = container.ownerDocument, root = document.createElement('div');
@@ -21,6 +21,7 @@ export function mountChainE(container, { prefix = '' } = {}) {
       <p>Use primitive integer Miller indices. The retained result remains unchanged until you run again.</p>
       <button ${part('run')} type="button">Run native chain</button>
       <button ${part('cancel')} type="button" disabled>Cancel pending run</button>
+      ${saveEvidence ? `<button ${part('save-evidence')} type="button" disabled>Save evidence to open project</button>` : ''}
     </fieldset>
     <p ${part('status')} role="status" aria-live="polite">Ready for a declared fixture.</p>
     <h3>Retained result</h3><p ${part('identity')}>No result yet.</p>
@@ -36,15 +37,16 @@ export function mountChainE(container, { prefix = '' } = {}) {
   container.replaceChildren(root);
   const element = name => root.querySelector(`[data-part="${name}"]`);
   const controller = new ChainEController(), listeners = new AbortController();
-  let disposed = false, generation = 0;
+  let disposed = false, generation = 0, saving = false;
   const current = token => !disposed && token === generation;
   const status = message => { element('status').textContent = message; };
   const on = (name, handler) => element(name).addEventListener('click', handler, { signal: listeners.signal });
   function controls() {
-    const { busy, result } = controller.state;
-    for (const id of ['fixture','h','k','l','run','reopen']) element(id).disabled = busy;
+    const { busy, result, imported } = controller.state;
+    for (const id of ['fixture','h','k','l','run','reopen']) element(id).disabled = busy || saving;
     element('cancel').disabled = !busy;
-    element('export').disabled = busy || !result;
+    element('export').disabled = busy || saving || !result;
+    if (saveEvidence) element('save-evidence').disabled = busy || saving || !result || imported;
   }
   function render() {
     const { result, imported } = controller.state;
@@ -78,6 +80,19 @@ export function mountChainE(container, { prefix = '' } = {}) {
   });
   on('cancel', () => {
     ++generation; controller.cancel(); controls(); status('Pending operation superseded. Prior result retained.');
+  });
+  if (saveEvidence) on('save-evidence', async () => {
+    if (controller.state.busy || !controller.state.result || controller.state.imported || saving) return;
+    const token = ++generation; saving = true; controls(); status('Saving retained evidence.');
+    try {
+      const message = await saveEvidence('chain-e', async () => {
+        const text = await controller.export();
+        if (!text || !current(token)) throw new Error('Study changed before save.');
+        return text;
+      });
+      if (current(token)) status(message);
+    } catch (error) { if (current(token)) status('Evidence save rejected: ' + error.message); }
+    finally { if (current(token)) { saving = false; controls(); } }
   });
   on('export', async () => {
     const token = ++generation;

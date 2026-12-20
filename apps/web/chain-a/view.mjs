@@ -39,8 +39,7 @@ export function mountChainA(container, { prefix = '', portable = 'text', saveEvi
     el('run').disabled = busy || saving || !capture;
     el('cancel').disabled = !busy;
     el('export').disabled = busy || saving || !study;
-    if (saveEvidence) el('save-evidence').disabled = busy || saving || !study || controller.state.imported ||
-      study.rows.find(row => row.cid === study.selection.cid)?.status !== 'succeeded';
+    if (saveEvidence) el('save-evidence').disabled = busy || saving || !study || controller.state.imported;
     el('reopen').disabled = busy || saving || (portable === 'file' && !el('package-file').files[0]);
     el('selection').disabled = busy || saving || !study;
     if (portable === 'file') el('package-file').disabled = busy || saving;

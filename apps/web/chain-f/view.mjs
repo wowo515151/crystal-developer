@@ -40,8 +40,7 @@ export function mountChainF(container, client, { prefix = '', saveEvidence } = {
     for (const id of ['study','run','reopen']) el(id).disabled = busy || saving || !choices.length;
     for (const input of el('unknowns').querySelectorAll('input')) input.disabled = busy || saving;
     el('cancel').disabled = !busy; el('export').disabled = busy || saving || !presentation;
-    if (saveEvidence) el('save-evidence').disabled = busy || saving || presentation?.trust !== 'native-produced' ||
-      presentation.evidence.result.results.some(node => node.status !== 'succeeded');
+    if (saveEvidence) el('save-evidence').disabled = busy || saving || presentation?.trust !== 'native-produced';
   }
   function render() {
     const presentation = controller.state.presentation;

@@ -11,6 +11,7 @@ import { type CostScenario } from '../../economics/src/scenario.ts';
 import { buildProducerIndex } from '../../planner/src/index.ts';
 import { planRoutes } from '../../planner/src/search.ts';
 import { executePlannedChain, freezeChain, orderTypedChain, type TypedChainDefinition } from './chain-executor.ts';
+import { validateUnsuccessfulChainNode } from './chain-outcome.ts';
 import { sha256Text } from './sha256.ts';
 
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -283,7 +284,12 @@ export async function reopenChainFProject(text: string) {
           const parent = result.results.find((item: any) => item.id === parentId);
           requireF(parent?.status === 'succeeded' && node.receipt.inputSHA256 === parent.artifact.sha256, 'node input mismatch');
         }
-      } else requireF(!node.artifact, 'unsuccessful node has an artifact');
+      } else {
+        const definition = planned.definition.nodes.find(item => item.id === node.id)!;
+        const parentId = 'node' in definition.binding ? definition.binding.node : null;
+        const parent = parentId ? result.results.find((item: any) => item.id === parentId) : undefined;
+        validateUnsuccessfulChainNode(node, parent);
+      }
     }
     for (const [index, output] of result.outputs.entries()) requireF(output.id === planned.definition.outputs[index] &&
       result.results.some((node: unknown) => canonical(node) === canonical(output)), 'output mismatch');

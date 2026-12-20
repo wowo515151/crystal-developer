@@ -6,6 +6,7 @@ import { validateFirstPartyCellReciprocalPlaneInput } from '../../../dataviewer/
 import { createOwnedProjectStore, ownedProjectSchemaPins } from '../../projects/src/owned-project-contracts.ts';
 import { MemoryProjectBackend, validatePortableProject, type ProjectDocument } from '../../projects/src/store.ts';
 import { executePlannedChain, freezeChain, orderTypedChain, type TypedChainDefinition } from './chain-executor.ts';
+import { validateUnsuccessfulChainNode } from './chain-outcome.ts';
 import { sha256Text } from './sha256.ts';
 
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -174,7 +175,12 @@ export async function reopenChainEProject(text: string) {
           requireE(parent?.status === 'succeeded' && node.receipt.inputSHA256 === parent.artifact.sha256, 'input binding mismatch');
         } else requireE(canonical(node.receipt.source) === canonical(input.source) &&
           node.receipt.inputSHA256 === await hash(input), 'source binding mismatch');
-      } else requireE(!node.artifact, 'unsuccessful node has an artifact');
+      } else {
+        const definition = planned.definition.nodes.find(item => item.id === node.id)!;
+        const parentId = 'node' in definition.binding ? definition.binding.node : null;
+        const parent = parentId ? result.results.find((item: any) => item.id === parentId) : undefined;
+        validateUnsuccessfulChainNode(node, parent);
+      }
     }
     for (const [index, output] of result.outputs.entries()) requireE(output.id === planned.definition.outputs[index] &&
       result.results.some((node: unknown) => canonical(node) === canonical(output)), 'output binding mismatch');
