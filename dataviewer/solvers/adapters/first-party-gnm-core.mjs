@@ -59,7 +59,7 @@ export function calculateFirstPartyGNM(untrustedInput) {
     const selectedBoundary = positiveValues[input.modeCount - 1];
     const next = positiveValues[input.modeCount];
     if (Math.abs(next - selectedBoundary) <= degeneracyTolerance) {
-      throw new RangeError('Selected GNM modes would split a degenerate eigenvalue group.');
+      throw Object.assign(new RangeError('Selected GNM modes would split a degenerate eigenvalue group.'), { code: 'GNM_DEGENERATE_MODE_BOUNDARY' });
     }
   }
 

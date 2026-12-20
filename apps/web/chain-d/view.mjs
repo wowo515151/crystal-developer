@@ -98,7 +98,11 @@ export function mountChainD(container, { prefix = '', saveEvidence, saveNativeEv
     el('source').textContent = JSON.stringify({ source: view.source, sites: view.sites, parameters: view.parameters,
       ...(view.capture ? { capture: view.capture, geometry: view.geometry } : {}) }, null, 2);
     el('mapping').textContent = JSON.stringify({ mapping: view.mapping, edges: view.edges }, null, 2);
-    el('metrics').textContent = view.model ? JSON.stringify(view.model.metrics, null, 2) : 'Model withheld. Inspect step outcomes.';
+    const modelStep = view.steps.find(step => step.id === 'gnm');
+    el('metrics').textContent = view.model ? JSON.stringify(view.model.metrics, null, 2)
+      : modelStep?.code === 'GNM_DEGENERATE_MODE_BOUNDARY'
+        ? 'Model withheld. The selected modes would split a degenerate eigenvalue group. Choose a complete group.'
+        : 'Model withheld. Inspect step outcomes.';
     const steps = el('steps'); steps.replaceChildren();
     for (const step of view.steps) {
       const item = document.createElement('li'), title = document.createElement('p'), detail = document.createElement('pre');
