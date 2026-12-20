@@ -12,3 +12,8 @@ negative cases retain boundary, phase and temperature failures. Derived uncertai
 unknown. Source-local thermoelectric curve tokens are not canonical specimen bindings and are
 not accepted here. Imported records, measured materials and device performance remain unqualified.
 No SDK or application capability is enabled by this module.
+
+GitHub Actions run [50559700667](https://github.com/wowo515151/crystal-developer/actions/runs/50559700667)
+at `b54cb7256463c7b2dca85efa75f7d98d445c2fd2` passed the three fixed hosted groups with
+13 source pins. They cover nominal ZT = 1, the three withheld cases, serialized-token denial
+and pre-cancelled execution. This is synthetic software evidence for the exact source revision.
