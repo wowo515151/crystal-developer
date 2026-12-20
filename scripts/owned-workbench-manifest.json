@@ -2,7 +2,7 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "ce20e260f5a11a3f3d23576ad7a21f281d9f9b4d561db2199083c86ce8b75eb9"
+    "sha256": "47bb57bc0ba9a43137b01a6eeaff8108bed32e9fd79af58f9730552fa9adb6eb"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
@@ -75,7 +75,7 @@
     },
     {
       "path": "apps/headless/src/chain-d-replay.ts",
-      "sha256": "a86497c9efe86b491fb2274f70683c6517e0ae52b60094a4df64444e9322ebd2"
+      "sha256": "a58cb0fc09557b5b9164e94474161e97f8ce8f910218a274b83646aa5c150599"
     },
     {
       "path": "apps/headless/src/retained-chain-evidence.ts",
@@ -103,7 +103,7 @@
     },
     {
       "path": "apps/web/chain-d/view.mjs",
-      "sha256": "f3c3a57306f0d1395eb6f509d531f45190dd64e07377fd3ca101e033d66f7be9"
+      "sha256": "5f99c846a2aed1d7d38d5e1c43f74de396229c21d9d75c66b5911073674acba1"
     },
     {
       "path": "packages/chains/src/chain-d-acquired.ts",
@@ -556,6 +556,10 @@
     {
       "path": "apps/headless/src/chain-e-replay.ts",
       "sha256": "80f8a70020991e3e1c6c74be47cbca1b861f9f9bfedf396dbf76d2f393756cac"
+    },
+    {
+      "path": "apps/headless/commands/chain-d-replay.mjs",
+      "sha256": "6b40464574e01592b4d647fbb0caf30f05ebc70da15cf730a0a44e2f509cc007"
     },
     {
       "path": "apps/headless/commands/chain-e-replay.mjs",

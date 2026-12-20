@@ -2,8 +2,8 @@ import { ChainDController, inspectChainD, inspectChainDComparison } from '../../
 import { prepareChainDAcquisition } from '../../../packages/chains/src/chain-d-acquired.ts';
 
 /** Mount an independent view of the declared synthetic relative-network chain. */
-export function mountChainD(container, { prefix = '', saveEvidence, getCapture,
-  loadReplaySource, isReplayCurrent, compareReplay, saveReplayEvidence } = {}) {
+export function mountChainD(container, { prefix = '', saveEvidence, saveNativeEvidence, getCapture,
+  loadReplaySource, isReplayCurrent, prepareReplay, compareReplay, saveReplayEvidence } = {}) {
   if (typeof prefix !== 'string' || (prefix && !/^[A-Za-z][A-Za-z0-9_-]*-$/.test(prefix)))
     throw new Error('Invalid view ID prefix.');
   const document = container.ownerDocument, root = document.createElement('div');
@@ -209,7 +209,7 @@ export function mountChainD(container, { prefix = '', saveEvidence, getCapture,
       try {
         if (!source || !isReplayCurrent(source)) throw new Error('Saved source changed.');
         el('replay-status').textContent = 'Preparing copied capture data.';
-        const handle = await prepareChainDAcquisition(source.capture);
+        const handle = await prepareReplay(source);
         if (disposed || token !== replayGeneration || !isReplayCurrent(source)) return;
         replayHandle = handle;
         el('replay-status').textContent = 'Fresh capture prepared for CID ' + source.capture.cid + '. Run separately.';
@@ -253,7 +253,12 @@ export function mountChainD(container, { prefix = '', saveEvidence, getCapture,
             throw new Error('Study changed before save.');
           return replayResult;
         })
-        : await saveEvidence('chain-d', getPortable);
+        : saveNativeEvidence && controller.state.result.inputs.record.source.representation === 'retained-pubchem-sdf@1'
+          ? await saveNativeEvidence(() => {
+            if (!current(token) || controller.state.imported) throw new Error('Study changed before save.');
+            return controller.state.result;
+          })
+          : await saveEvidence('chain-d', getPortable);
       if (current(token)) status(message);
     } catch (error) { if (current(token)) status('Evidence save rejected: ' + error.message); }
     finally { if (current(token)) { saving = false; controls(); } }

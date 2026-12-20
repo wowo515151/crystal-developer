@@ -8,7 +8,7 @@ import { createOwnedProjectStore, ownedCatalogueContracts, ownedProjectSchemaPin
 import { NativeIndexedDbProjectBackend } from '../../../packages/projects/src/native-indexeddb.ts';
 import { WorkbenchProjectSession } from '../../headless/src/project-session.ts';
 import { readRetainedChainEvidence, saveRetainedChainEvidence } from '../../headless/src/retained-chain-evidence.ts';
-import { readChainDReplaySource, compareChainDReplay, saveChainDReplay, readChainDReplayReceipts } from '../../headless/src/chain-d-replay.ts';
+import { readChainDReplaySource, prepareChainDReplay, compareChainDReplay, saveChainDReplay, readChainDReplayReceipts, saveChainDNativeEvidence } from '../../headless/src/chain-d-replay.ts';
 import { readChainEReplaySource, prepareChainEReplay, compareChainEReplay, saveChainEReplay, readChainEReplayReceipts, saveChainENativeEvidence } from '../../headless/src/chain-e-replay.ts';
 import { SharedMaterialStudySession } from '../../headless/src/shared-material-study-session.ts';
 import { replayPortableSourceStudy } from '../../headless/src/portable-source-study-replay.ts';
@@ -57,7 +57,7 @@ const chainEView = mountChainE(byId('chain-e-panel'), { prefix: 'workbench-chain
   compareReplay: compareChainEReplay, saveReplayEvidence: saveEReplayEvidence, saveNativeE: saveNativeEEvidence });
 chainDView = mountChainD(byId('chain-d-panel'), { prefix: 'workbench-chain-d-', saveEvidence,
   getCapture: cid => chainAView.retainedCapture(cid), loadReplaySource, isReplayCurrent,
-  compareReplay: compareChainDReplay, saveReplayEvidence });
+  prepareReplay: prepareDReplay, compareReplay: compareChainDReplay, saveReplayEvidence, saveNativeEvidence: saveNativeDEvidence });
 mountSyntheticThermal(byId('chain-thermal-panel'), { prefix: 'workbench-chain-thermal-', saveEvidence });
 mountSyntheticCeramic(byId('chain-ceramic-panel'), { prefix: 'workbench-chain-ceramic-', saveEvidence });
 mountSyntheticZT(byId('chain-zt-panel'), { prefix: 'workbench-chain-zt-', saveEvidence });
@@ -284,10 +284,18 @@ async function loadReplaySource() {
   requireValue(evidenceRevision === revision, 'Inspect the current project evidence first.');
   const record = savedChainEvidence[Number(byId('retained-chain-select').value)];
   requireValue(record?.owner === 'chain-d', 'Select an acquired D record first.');
-  const source = await readChainDReplaySource(current, revision, record.sha256);
+  const source = await readChainDReplaySource(current, revision, record.sha256, workbenchBuildIdentity);
   context(current, revision);
   requireValue(isReplayCurrent(source), 'Saved selection changed.');
   return source;
+}
+async function prepareDReplay(source) {
+  requireValue(isReplayCurrent(source), 'Saved selection changed.');
+  const current = active(), revision = current.state.project.revision;
+  const handle = await prepareChainDReplay(current, source, workbenchBuildIdentity);
+  context(current, revision);
+  requireValue(isReplayCurrent(source), 'Saved selection changed.');
+  return handle;
 }
 async function loadEReplaySource() {
   const current = active(), revision = current.state.project.revision;
@@ -341,9 +349,22 @@ async function saveReplayEvidence(source, getResult) {
     const result = getResult();
     context(current, revision);
     requireValue(isReplayCurrent(source), 'Saved replay selection changed.');
-    const saved = await saveChainDReplay(current, revision, source, result);
+    const saved = await saveChainDReplay(current, revision, source, result, workbenchBuildIdentity, () => isReplayCurrent(source));
     showProjectState(current);
     return 'Replay evidence retained in ' + id + ' · ' + saved.accepted + '.';
+  } finally { evidenceSaving = false; }
+}
+async function saveNativeDEvidence(getResult) {
+  requireValue(!busy && !evidenceSaving, 'The workbench is busy.');
+  const current = active(), revision = current.state.project.revision;
+  evidenceSaving = true;
+  try {
+    const result = getResult();
+    context(current, revision);
+    const saved = await saveChainDNativeEvidence(current, revision, result, workbenchBuildIdentity,
+      () => session === current && current.state.project.revision === revision);
+    showProjectState(current);
+    return 'Native D evidence and build binding retained · ' + saved.accepted + '.';
   } finally { evidenceSaving = false; }
 }
 async function saveEvidence(owner, getPortable) {
