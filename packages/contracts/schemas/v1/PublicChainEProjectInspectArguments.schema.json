@@ -3,9 +3,11 @@
   "$id": "urn:crystal:v1:PublicChainEProjectInspectArguments",
   "title": "PublicChainEProjectInspectArguments",
   "type": "array",
-  "items": {
-    "$ref": "urn:crystal:v1:PublicChainEProjectInspectRequest"
-  },
+  "items": [
+    {
+      "$ref": "urn:crystal:v1:PublicChainEProjectInspectRequest"
+    }
+  ],
   "minItems": 1,
   "maxItems": 1,
   "additionalItems": false

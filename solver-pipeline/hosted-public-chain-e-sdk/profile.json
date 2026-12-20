@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "6ca89c99db9f2de326d295ff3aa2f19ec1b886ec",
+  "sourceBase": "5d8fa81a7a3f51840d85a1c943f15f9f56b587f6",
   "scope": "first-party-public-shaped-e-native-sdk-agent",
   "test": "tests/native-public-chain-e-sdk-agent.test.mjs",
   "node": "24.22.3",
@@ -1225,15 +1225,15 @@
     },
     {
       "path": "packages/contracts/schemas/v1/PublicChainEArguments.schema.json",
-      "gitBlob": "b003e6ee6f7811afd2210bccc763b49249bb8901",
-      "sha256": "2a1c47a750e9520f2648a16ff62b32a0951b49d6ea72d3fe790044749b777f85",
-      "bytes": 292
+      "gitBlob": "a8614073207bfbe9d1b380eb8ff9f9d9faa29362",
+      "sha256": "f127315279baa361c9ff981dc017e44e3dd4e7301c8703932bf53ff2814ad6e9",
+      "bytes": 306
     },
     {
       "path": "packages/contracts/schemas/v1/PublicChainEProjectInspectArguments.schema.json",
-      "gitBlob": "9f81826e5b2b8d267a1d9b7a99ed5eaa1cd65c98",
-      "sha256": "62420fe8ffbce824bbcee3b540431e99b6bf956644bcdbea553bce639f8129ef",
-      "bytes": 334
+      "gitBlob": "0bb5a662a91073398f7af0a3b76b11289b424e5b",
+      "sha256": "e10dd0980630d8bb368c0e6301b7ebf1203d68ee31aa959d5e940fb38d052562",
+      "bytes": 348
     },
     {
       "path": "packages/contracts/schemas/v1/PublicChainEProjectInspectRequest.schema.json",
