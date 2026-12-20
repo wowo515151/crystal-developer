@@ -35,6 +35,7 @@ async function exercise() {
     while (!predicate()) { check(performance.now() < until, 'UI_TIMEOUT'); await new Promise(r => setTimeout(r, 25)); }
   };
   const p = name => el('#candidate-proposals-panel [data-' + name + ']');
+  await wait(() => document.querySelector('#candidate-proposals-panel [data-load]'));
   p('load').click(); await wait(() => p('selection').options.length > 0 && !p('load').disabled);
   check(p('selection').options[0].textContent.includes('JVASP-8555'), 'SOURCE');
   p('run').value = 'run:qualification'; p('seed').value = 'seed:qualification';
@@ -50,6 +51,7 @@ const tempPrefix = 'owned-candidate-proposals-';
 const temp = mkdtempSync(join(process.env.RUNNER_TEMP, tempPrefix));
 const cleanup = { browserExitObserved: false, serverExitObserved: false, tempRemoved: false };
 let browser, server, socket, report, failure;
+const browserDiagnostics = [];
 const waitExit = child => new Promise(resolve => {
   if (!child || child.exitCode !== null || child.signalCode !== null) { resolve(true); return; }
   const timer = setTimeout(() => resolve(false), 3000);
@@ -118,6 +120,23 @@ try {
     socket.addEventListener('open', () => { clearTimeout(timer); resolve(); }, { once: true });
     socket.addEventListener('error', () => { clearTimeout(timer); reject(Error('CDP_SOCKET')); }, { once: true });
   });
+  socket.addEventListener('message', event => {
+    const packet = JSON.parse(String(event.data));
+    if (browserDiagnostics.length >= 20) return;
+    const localPath = value => {
+      try {
+        const parsed = new URL(value);
+        return parsed.origin === new URL(url).origin && /^[A-Za-z0-9_./-]{1,240}$/.test(parsed.pathname)
+          ? parsed.pathname : 'non-local';
+      } catch { return 'unknown'; }
+    };
+    if (packet.method === 'Network.responseReceived' && packet.params.response.status >= 400)
+      browserDiagnostics.push({ kind: 'http-error', status: packet.params.response.status, path: localPath(packet.params.response.url) });
+    if (packet.method === 'Runtime.exceptionThrown')
+      browserDiagnostics.push({ kind: 'page-exception', path: localPath(packet.params.exceptionDetails.url) });
+    if (packet.method === 'Log.entryAdded' && packet.params.entry.level === 'error')
+      browserDiagnostics.push({ kind: 'browser-error', path: localPath(packet.params.entry.url) });
+  });
   let id = 0;
   function command(method, params = {}) {
     const key = ++id;
@@ -136,6 +155,9 @@ try {
     });
   }
   await command('Page.enable');
+  await command('Runtime.enable');
+  await command('Network.enable');
+  await command('Log.enable');
   await command('Page.navigate', { url });
   // Navigation may replace the execution context; wait for its load before evaluation.
   for (let i=0; i<100; i++) {
@@ -178,7 +200,8 @@ try {
 
 } catch (error) {
   failure = error;
-  console.error('OWNED_CANDIDATE_PROPOSALS_PRIMARY=' + String(error?.stack ?? error).slice(0, 2000));
+  console.error('OWNED_CANDIDATE_PROPOSALS_PRIMARY=' + String(error?.message ?? 'unknown').slice(0, 300));
+  console.error('OWNED_CANDIDATE_PROPOSALS_BROWSER_DIAGNOSTICS=' + JSON.stringify(browserDiagnostics));
 }
 finally {
   socket?.close();

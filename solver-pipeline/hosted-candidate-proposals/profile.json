@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "3ddd98216c3e44d36670822096089336785593b6",
+  "sourceBase": "8f65d72424b01387f82d82ea242288dcf743a1b5",
   "scope": "owned-candidate-proposals",
   "test": "tests/native-candidate-proposals.test.mjs",
   "node": "24.22.3",
@@ -2401,9 +2401,9 @@
     },
     {
       "path": "scripts/verify-owned-candidate-proposals.mjs",
-      "sha256": "590aa237f03afd7e51be5aa92d58217e9bce84fd64d2a670977439df51b8542f",
-      "gitBlob": "0e1bbab6f81c4f55e14e9962499e9896f71d031e",
-      "bytes": 12499
+      "sha256": "af41323af850a2fa5c7a0058bf5bbeab8e2be73040b21834abeadeb471e55dde",
+      "gitBlob": "404a3a18006cd6368605d18ce061396bbad0a0f7",
+      "bytes": 13838
     },
     {
       "path": "scripts/verify-owned-workbench-build.mjs",
