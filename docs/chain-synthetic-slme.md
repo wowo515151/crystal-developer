@@ -21,5 +21,8 @@ This is synthetic screening evidence. It establishes no material, phase,
 specimen, model, achieved-device efficiency, cost, or physical qualification.
 The [workflow](../.github/workflows/hosted-chain-slme.yml) and
 [profile](../solver-pipeline/hosted-chain-slme/profile.json) pin the hosted
-source and reference inputs. The inspector correction has a separate guarded
-workflow and profile for resealed contradictions and native-input parity.
+source and reference inputs. The [inspector correction](https://github.com/wowo515151/crystal-developer/actions/runs/50571646934)
+at `fb14c289613d60f7cd9dd7e325bc9f6ef22143d7` passed native-input parity and
+12 resealed contradiction checks using its separate
+[workflow](../.github/workflows/hosted-chain-slme-inspector.yml) and
+[profile](../solver-pipeline/hosted-chain-slme-inspector/profile.json).
