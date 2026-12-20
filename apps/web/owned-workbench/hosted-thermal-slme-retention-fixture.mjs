@@ -26,8 +26,7 @@ async function clickStatus(root, button, expected) {
   await wait(() => part(root, button) && !part(root, button).disabled);
   part(root, button).click();
   await wait(() => status(root).startsWith(expected) || status(root).includes('rejected:'));
-  check(status(root).startsWith(expected), phase + '_' + button + '_' +
-    status(root).slice(0, 96).replace(/[^A-Za-z0-9 _:-]/g, '?'));
+  check(status(root).startsWith(expected), status(root).replace(/^Evidence save rejected: /, '').slice(0, 80));
 }
 async function projectText() {
   el('retained-project-text').value = '';
