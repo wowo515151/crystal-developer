@@ -94,3 +94,22 @@ invalid edge, capture hash, units field and 3D eligibility before worker start.
 This covers the fixed native B graph and its bounded worker lifecycle.
 It does not establish browser hard stop, a global A+B budget, a B-to-C
 scientific handoff or full HS-04 qualification.
+
+## Live PubChem acquisition boundary
+
+The [bounded live cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50696309037)
+at `c84d06049aa55d47274876bf9e51cea0836ff792` requested CIDs 962 and 297
+in that order, once each, through the maintained paced client. Both returned
+HTTP 200 with matching embedded CIDs and provider-declared 3D text. The
+response-byte SHA-256 identities were
+`836df21f84e8c61b6132575c173073531c05ea2f4d8b9022ee857276f3496d9b`
+and `7ca86b335ef38d4b5e2899dbdaf2c6a602aa102403e0429df746ec2b23c2805c`.
+Both records stopped at preflight with `UNSUPPORTED_OR_FAILED`. The recorded
+error does not identify the failing validation clause. No native worker
+started, and no ensemble or selected-candidate export was produced.
+
+The hosted process retained only bounded metadata, hashes and outcome
+summaries in the job output. Raw response bodies were not published or
+retained for replay. Individual-source redistribution rights remain
+unestablished. The cohort does not establish numerical, physical or
+source-authenticity qualification. No alternate records or retries were used.
