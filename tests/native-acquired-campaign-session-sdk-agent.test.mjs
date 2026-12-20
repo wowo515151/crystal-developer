@@ -91,7 +91,7 @@ test('native acquired campaign retains only its own settled cancellation for res
     const owner = new AcquiredCampaignSession();
     const automation = new WorkbenchAutomation({ enabled: true, identity: { releaseId: 'test:acquired-campaign',
       sourceCommit: 'test', sdkVersion: 'test', runtimeVersion: 'test', compilerVersion: 'not-run',
-      bindings: [], registry: r1Contracts.registry },
+      bindings: [], registry: r1Contracts.registry }, hash,
       startAcquiredChainACampaignSession: (request, signal) => owner.start(request, signal),
       resumeAcquiredChainACampaignSession: (request, signal) => owner.resume(request, signal),
       getAcquiredChainACampaignSession: () => owner.status(),
