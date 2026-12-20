@@ -1,0 +1,61 @@
+{
+  "scope": "isolated-emitted-candidate-command-and-native-agent",
+  "result": {
+    "sourceCommit": "b19f9ed0dc40318d778d9230a870bec9a5116d4c",
+    "probe": "89fb2eb1-10a9-496c-8937-b529dfd025f2",
+    "runId": "50645782160",
+    "profileSHA256": "db305e9a841785544f75f9937a535278fab5f0d4281aa68169e504838fe75e1f",
+    "build": {
+      "version": 1,
+      "baseManifestSHA256": "7a18998fc046e093466558c7f29447c0c08afe4ee4ce77560691e20b77502f73",
+      "profileSHA256": "1442f0f8bcc42cce600c4307a4c5397c8b2f278885d04c44463bb5495147f481",
+      "emitted": {
+        "apps/headless/commands/candidate-proposals.mjs": "8ff2a6203bf296df633cdf4de12ed4c8130d17d154e295eb64ce7361aa18cf01",
+        "packages/sdk/src/candidate-proposal-agent.mjs": "1ca59e083cb5658241c6d30ba2c4fd97ee84ef0968e5e102f9beae5b3863ca08"
+      }
+    },
+    "resultSHA256": "b7b94c762209c7025fcf942161ccd13a798e261a38fbd8d7d7c2675df274439e",
+    "retained": 1,
+    "unchanged": 1,
+    "cliProcess": true,
+    "serializedAgentProcess": true,
+    "parity": true,
+    "negatives": true,
+    "fetchAttempts": 0,
+    "scientificQualification": false,
+    "tempRemoved": true
+  },
+  "priorAttempt": {
+    "runId": "50645482367",
+    "stage": "build-before-command",
+    "finding": "Source review identified the literal owned-workbench-manifest.json input missing from the sparse profile. The original hosted log did not classify the build error further."
+  },
+  "retainedLogs": [
+    {
+      "runId": "50645482367",
+      "url": "https://github.com/wowo515151/crystal-developer/actions/runs/50645482367",
+      "retainedLogSHA256": "4051699c9ace7b2f272a595c716950e2a24aec66ef41f7ef1d3dbf06733d220e"
+    },
+    {
+      "runId": "50645782160",
+      "url": "https://github.com/wowo515151/crystal-developer/actions/runs/50645782160",
+      "retainedLogSHA256": "0e0798214dc3231b160c612f2279dde346f35d892285c951f52b7d95133875b9"
+    }
+  ],
+  "sourceClosure": {
+    "declaredBuildMembers": "All owned manifest modules, entry, HTML, style, assets and notices pinned",
+    "literalInputs": [
+      "scripts/owned-workbench-manifest.json",
+      "scripts/candidate-native-build-profile.json",
+      "apps/headless/commands/candidate-proposals.mjs",
+      "packages/sdk/src/candidate-proposal-agent.mjs"
+    ],
+    "emittedGraphMembers": 16,
+    "missingEmittedMembers": 0
+  },
+  "limitations": [
+    "Isolated native command and serialized agent only. Published registry and production guest remain unchanged.",
+    "One reviewed JVASP-8555 selection exercised. No scientific qualification, property, stability, synthesis, novelty, phase selectivity or producer admission.",
+    "No imported artifact is promoted to native authority. Raw logs are retained separately."
+  ]
+}
