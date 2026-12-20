@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "4305d68b75a381f6745e1bdabee3b4df7b68da7afd7c508acdb4ebd227aaff68"
+    "sha256": "425cc35cd3ed816fdc65ced664c2139ac142e8ed58bab33b8330e9e1f072e86e"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "a6431ea81b9b8680e6c169ff0fca7c39b9a285aec60fdbfd18d4d8a62dbd3bc7"
+    "sha256": "4144da969ca69df31d237a9e535c6310b56f5995051dd9a9afa49467c7140da8"
   },
   "modules": [
     {
@@ -455,7 +455,7 @@
     },
     {
       "path": "packages/chains/src/chain-campaign.ts",
-      "sha256": "67d5baad93324720378865e0d1d784ac04c7ec0e0507cc70f36fd0379cc07859"
+      "sha256": "6a0b404d2ad3dff400bc57e68c7be7b9901f63b00e9316a44e1f25649919fe0f"
     },
     {
       "path": "apps/web/chain-a-graph/view.mjs",

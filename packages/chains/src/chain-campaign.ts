@@ -78,7 +78,7 @@ async function preflight(entry: CampaignEntry, acquired = false) {
 // Project only the maintained capture representation. No provider request or chemistry inference occurs.
 async function projectAcquisition(raw: CapturedCohort) {
   const cids = validateChainACohort(raw), rows: AcquisitionRow[] = [], entries: CampaignEntry[] = [];
-  requireValue(cids.length <= 3, 'Acquired campaign permits at most three records');
+  requireValue(cids.length <= 16, 'Acquired campaign permits at most sixteen records');
   for (const record of raw.records) {
     if ('unavailable' in record) {
       fields(record, ['cid','unavailable']); fields(record.unavailable, ['code','message']);
@@ -169,7 +169,7 @@ function validateManifest(manifest: CampaignManifest, inspection = false) {
     id(manifest.id) && pin(manifest.methodBundleSHA256) &&
     manifest.policy.duplicates === 'first-content-and-definition' && manifest.policy.concurrency === 1 &&
     Number.isSafeInteger(manifest.policy.minStartIntervalMs) && manifest.policy.minStartIntervalMs >= 0 && manifest.policy.minStartIntervalMs <= 1000 &&
-    Array.isArray(manifest.entries) && (acquired || manifest.entries.length > 0) && manifest.entries.length <= (acquired ? 3 : 16), 'Invalid campaign manifest');
+    Array.isArray(manifest.entries) && (acquired || manifest.entries.length > 0) && manifest.entries.length <= 16, 'Invalid campaign manifest');
   const ids = new Set<string>();
   for (const entry of manifest.entries) {
     fields(entry, ['id','geometry','definition']);

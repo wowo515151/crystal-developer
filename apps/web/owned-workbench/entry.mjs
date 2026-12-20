@@ -715,8 +715,9 @@ function supersedeChainACapture() {
   return captureGeneration;
 }
 byId('chain-a-acquire-cancel').addEventListener('click', () => {
-  stopCohortAcquisition();
-  display('chain-a-acquire-status', 'Acquisition cancelled. Prior view retained.');
+  if (!cohortRequest) return;
+  cohortRequest.abort(); byId('chain-a-acquire-cancel').disabled = true;
+  display('chain-a-acquire-status', 'Cancellation requested. Waiting for retained outcomes.');
 });
 byId('chain-a-cids').addEventListener('input', () => {
   if (cohortRequest) {
@@ -729,12 +730,19 @@ byId('chain-a-acquire').addEventListener('click', async () => {
   const token = cohortGeneration;
   try {
     const cids = validateDataCids(byId('chain-a-cids').value.split(',').map(x => x.trim()));
-    if (cids.length > 3) throw new Error('Choose at most three CIDs for this workbench action.');
     const controller = new AbortController(); cohortRequest = controller;
     byId('chain-a-acquire-cancel').disabled = false;
     display('chain-a-acquire-status', 'Acquiring ' + cids.length + ' public records.');
     const capture = await acquireSelectedChainACohort(cids, controller.signal);
-    if (captureToken !== captureGeneration || token !== cohortGeneration || controller.signal.aborted) return;
+    if (captureToken !== captureGeneration || token !== cohortGeneration) return;
+    if (controller.signal.aborted) {
+      const completed = capture.records.filter(record => !('unavailable' in record) || record.unavailable.code !== 'CANCELLED').length;
+      if (completed) {
+        chainAView.setCapture(capture);
+        display('chain-a-acquire-status', 'Acquisition cancelled. Retained ' + completed + ' of ' + capture.records.length + ' requested outcomes.');
+      } else display('chain-a-acquire-status', 'Acquisition cancelled. Prior view retained.');
+      return;
+    }
     chainAView.setCapture(capture);
     display('chain-a-acquire-status', 'Retained ' + capture.records.length + ' requested outcomes. Run Chain A explicitly.');
   } catch (error) {

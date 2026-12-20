@@ -1,0 +1,124 @@
+// Authored responses exercise the maintained acquisition client and actual workbench handlers.
+const check = (value, code) => { if (!value) throw Error(code); };
+const wait = async test => {
+  const end = performance.now() + 30000;
+  while (!test()) { check(performance.now() < end, 'WAIT'); await new Promise(r => setTimeout(r, 20)); }
+};
+const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+const el = id => document.getElementById(id);
+const part = (root, name) => el(root).querySelector('[data-part="' + name + '"]');
+const a = name => part('chain-a-panel', name), c = name => part('chain-campaign-panel', name);
+const ids = Array.from({length:16}, (_, i) => String(101 + i));
+const calls = [], realFetch = fetch.bind(globalThis);
+let hold = null, external = 0;
+globalThis.fetch = async (url, init) => {
+  const target = new URL(typeof url === 'string' ? url : url.url, location.href);
+  if (target.origin !== 'https://pubchem.ncbi.nlm.nih.gov') {
+    if (target.origin !== location.origin) { external++; throw Error('EXTERNAL'); }
+    return realFetch(url, init);
+  }
+  const match = /^\/rest\/pug\/compound\/cid\/(10[1-9]|11[0-6])\/SDF$/.exec(target.pathname);
+  check(match, 'PROVIDER_PATH');
+  const cid = match[1], n = Number(cid), dim = target.searchParams.get('record_type');
+  check(dim === '3d' || dim === '2d', 'DIMENSION');
+  calls.push(cid + ':' + dim);
+  if (hold && cid === '103' && dim === '3d') {
+    const current = hold; hold = null; current.enter(); await current.released;
+    if (init?.signal?.aborted) throw new DOMException('Authored request cancelled', 'AbortError');
+  }
+  if (n >= 113 || n >= 109 && dim === '3d') return new Response('', {status:404});
+  const offsets = [0,0,1,1,2,3,4,5];
+  const x = n <= 108 ? 1 + offsets[n - 101] : 1;
+  const atoms = [[0,0,0],[x,0,0],[0,2,0]].map(point => point.map(v => v.toFixed(4).padStart(10)).join('') + ' C');
+  return new Response([cid, 'Authored synthetic fixture ' + (dim === '3d' ? '3D' : '2D'), '',
+    '  3  0  0  0  0  0            999 V2000', ...atoms, 'M  END',
+    '> <PUBCHEM_COMPOUND_CID>', cid, '', '$$$$', ''].join('\n'), {status:200});
+};
+async function acquire(list) {
+  el('chain-a-cids').value = list.join(','); el('chain-a-acquire').click();
+  await wait(() => el('chain-a-acquire-status').textContent.startsWith('Retained ') ||
+    el('chain-a-acquire-status').textContent.startsWith('Acquisition rejected:'));
+  check(el('chain-a-acquire-status').textContent.startsWith('Retained ' + list.length + ' '), 'ACQUIRE');
+  a('run').click();
+  await wait(() => a('status').textContent.startsWith('Completed '));
+}
+async function campaign() {
+  c('run-acquired').click();
+  await wait(() => c('status').textContent.startsWith('Campaign retained.') || c('status').textContent.startsWith('Operation rejected:'));
+  check(c('status').textContent.startsWith('Campaign retained.'), 'CAMPAIGN');
+}
+async function exported() {
+  c('project').value = ''; c('export').click();
+  await wait(() => c('status').textContent === 'Project JSON ready to copy.' || c('status').textContent.startsWith('Export rejected:'));
+  check(c('status').textContent === 'Project JSON ready to copy.', 'EXPORT');
+  const text = c('project').value, evidence = JSON.parse(text).revisions.at(-1).document.authoredRecords[0].evidence;
+  return {text, evidence};
+}
+let phase = 'IMPORT', report;
+try {
+  await import('/apps/web/owned-workbench/entry.mjs');
+  await wait(() => part('chain-f-panel','status').textContent === 'Source studies loaded.');
+  phase = 'LEGACY';
+  await acquire(['101','109','113']); await campaign();
+  const legacy = await exported();
+  check(legacy.evidence.schemaVersion === 2 && same(legacy.evidence.acquiredCoverage.map(r=>r.status),
+    ['succeeded','ineligible','unavailable']) &&
+    legacy.evidence.manifest.methodBundleSHA256 === '71871f6c6f25d825e7c9fd0a877305f0893db7db292080a39bdf5f95beb4c56e' &&
+    legacy.evidence.manifest.acquisition.projectionBundleSHA256 === 'e35dd0f13ffca23094a190a41b53abd125b3f0d306c8f9f02f6f6b3cefeb5f26', 'LEGACY_BINDING');
+  phase = 'BREADTH';
+  await acquire(ids);
+  a('selection').value = '106'; a('selection').dispatchEvent(new Event('change', {bubbles:true}));
+  check(a('selection').value === '106', 'SOURCE_SELECTION');
+  const beforeBoundary = calls.length;
+  el('chain-a-cids').value = [...ids,'117'].join(','); el('chain-a-acquire').click();
+  await wait(() => el('chain-a-acquire-status').textContent.startsWith('Acquisition rejected:'));
+  check(a('selection').value === '106' && calls.length === beforeBoundary &&
+    a('cohort').textContent.endsWith(ids.join(', ')), 'BOUNDARY_PRESERVES');
+  await campaign();
+  const full = await exported(), e = full.evidence;
+  const expected = ['succeeded','duplicate','succeeded','duplicate','succeeded','succeeded','succeeded','succeeded',
+    'ineligible','ineligible','ineligible','ineligible','unavailable','unavailable','unavailable','unavailable'];
+  check(e.schemaVersion === 2 && same(e.acquiredCoverage.map(r=>r.cid), ids) &&
+    same(e.acquiredCoverage.map(r=>r.status), expected) && e.manifest.entries.length === 8 &&
+    e.manifest.acquisition.selection.cid === '106' && e.acquiredCoverage[5].selected &&
+    e.rows[1].duplicateOf === 'cid101' && e.rows[3].duplicateOf === 'cid103' &&
+    e.manifest.acquisition.capture.records.length === 16, 'FULL_BINDING');
+  for (const row of e.acquiredCoverage) {
+    const source = e.manifest.acquisition.capture.records.find(r=>r.cid===row.cid);
+    check(row.sourceSHA256 === ('unavailable' in source ? null : source.sha256), 'SOURCE_DIGEST');
+  }
+  check(new TextEncoder().encode(full.text).length <= 8388608, 'PROJECT_LIMIT');
+  phase = 'LEGACY_REOPEN';
+  const beforeReopen = calls.length;
+  c('project').value = legacy.text; c('reopen').click();
+  await wait(() => c('status').textContent.startsWith('Imported evidence checked') || c('status').textContent.startsWith('Project rejected:'));
+  check(c('status').textContent.startsWith('Imported evidence checked') && c('resume').disabled &&
+    c('coverage').textContent.startsWith('Imported, untrusted') &&
+    (await exported()).evidence.evidenceSHA256 === legacy.evidence.evidenceSHA256 && calls.length === beforeReopen, 'LEGACY_INERT');
+  phase = 'PARTIAL_CANCEL';
+  let enter, release;
+  const entered = new Promise(r => { enter = r; }), released = new Promise(r => { release = r; });
+  hold = {enter, released};
+  el('chain-a-cids').value = ids.join(','); el('chain-a-acquire').click();
+  await Promise.race([entered, new Promise((_, fail) => setTimeout(() => fail(Error('HOLD_TIMEOUT')), 15000))]);
+  check(!el('chain-a-acquire-cancel').disabled, 'CANCEL_CONTROL');
+  el('chain-a-acquire-cancel').click(); release();
+  await wait(() => el('chain-a-acquire-status').textContent.startsWith('Acquisition cancelled.'));
+  check(el('chain-a-acquire-status').textContent.includes('Retained 2 of 16'), 'PARTIAL_RETAIN');
+  a('run').click(); await wait(() => a('status').textContent.startsWith('Completed '));
+  await campaign(); const partial = (await exported()).evidence;
+  check(partial.acquiredCoverage.length === 16 && partial.acquiredCoverage[0].status === 'succeeded' &&
+    partial.acquiredCoverage.slice(2).every(r=>r.status==='unavailable' && r.reason==='CANCELLED') &&
+    partial.manifest.acquisition.capture.cids.length === 16 && external === 0, 'PARTIAL_BINDING');
+  const expectedCalls = ['101:3d','109:3d','109:2d','113:3d','113:2d',
+    ...ids.slice(0,8).map(cid=>cid+':3d'),
+    ...ids.slice(8).flatMap(cid=>[cid+':3d',cid+':2d']), '101:3d','102:3d','103:3d'];
+  check(same(calls, expectedCalls), 'PROVIDER_SEQUENCE');
+  report = {ok:true, authoredProvider:true, requested:16, statuses:expected, selected:'106',
+    sourceBound:true, boundary17Rejected:true, priorPreserved:true, legacyInert:true,
+    legacySHA256:legacy.evidence.evidenceSHA256, fullSHA256:e.evidenceSHA256,
+    partialSHA256:partial.evidenceSHA256, partialCompleted:2, partialDenominator:16,
+    calls, externalRequests:external, scientificAdmission:false};
+} catch (error) { report = {ok:false, phase, code:String(error.message).slice(0,100)}; }
+await realFetch('/__acquired_breadth_result', {method:'POST', headers:{'Content-Type':'application/json',
+  'X-Fixture-Nonce':new URL(location.href).searchParams.get('nonce')}, body:JSON.stringify(report)});
