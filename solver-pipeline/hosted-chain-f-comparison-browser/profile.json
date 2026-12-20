@@ -65,9 +65,9 @@
     },
     {
       "path": "apps/headless/src/retained-chain-evidence.ts",
-      "gitBlob": "ea610edfc177fd98048fc4ca2a8977b1d1f874b0",
-      "sha256": "20634d39954748718730f9e95686cdf9c2f7d889cf2ebaa9f56b73483be62a69",
-      "bytes": 23620
+      "gitBlob": "7dc1b29d010558858af40c8c07b933395a14d935",
+      "sha256": "c798d02262da6d5bdb2e036a940b38f45009dfcb18618d5428effc8704e147a6",
+      "bytes": 23641
     },
     {
       "path": "apps/headless/src/shared-material-study-session.ts",
@@ -149,9 +149,9 @@
     },
     {
       "path": "apps/web/chain-f/hosted-comparison-fixture.mjs",
-      "gitBlob": "1a91046c1aa953e7ce99c4828d37ddf202dc41fa",
-      "sha256": "4ff11f62ba03657f12018336227b09e68a03cdb7f422cb9571513bc64efdb989",
-      "bytes": 10117
+      "gitBlob": "3b5b701ded41743e0abc53ed10d067c19fffb130",
+      "sha256": "dbb5c35318a3257113e3349697c7ca6792dfab536e3ca85c288afa2edb62f6e6",
+      "bytes": 12038
     },
     {
       "path": "apps/web/chain-f/index.html",
@@ -161,9 +161,9 @@
     },
     {
       "path": "apps/web/chain-f/view.mjs",
-      "gitBlob": "a9c731890665db61155ff2008368b76e50d46472",
-      "sha256": "c6c5b5bfb59d4cb8bfa71a2b07d7abd0b075054ad4cc184c3b1ff5326db71bff",
-      "bytes": 14757
+      "gitBlob": "bcca7502eb9bf2f648e820f879dfd7fdf35c9e15",
+      "sha256": "f6410b1ca0247e2e22dade150771582c8dd0f3876bed135c27b9ead9224a031f",
+      "bytes": 15283
     },
     {
       "path": "apps/web/chain-slme/entry.mjs",
@@ -491,9 +491,9 @@
     },
     {
       "path": "packages/chains/src/chain-f-comparison.ts",
-      "gitBlob": "86378014b266b2618cbb87406491d9f447d524ee",
-      "sha256": "f23ff0ee653fc60b711a95811ba072ec9d4d08ccfca88c8feaae1b677b6fdad6",
-      "bytes": 8202
+      "gitBlob": "5dcbb4ad096014006bd56cbb41ce7c1315e6c70d",
+      "sha256": "588dbbdc1afdd27a555bf0c162c297eb6de06bf3a0a94380c8dda24707473660",
+      "bytes": 8305
     },
     {
       "path": "packages/chains/src/chain-f-controller.ts",
@@ -509,9 +509,9 @@
     },
     {
       "path": "packages/chains/src/chain-f.ts",
-      "gitBlob": "a1ebc78ac0d7ef1104c6b07815d2a078ae22dd58",
-      "sha256": "0a7c7d4ec0795c20a39f6ebf60e768e41584ccbdd83c4c210c575516b08c0187",
-      "bytes": 33363
+      "gitBlob": "da1217a6b462275be0b5142fb5590351c672169f",
+      "sha256": "771a03c6c35008f5996b5c1a85028b84648e260ebba668371dd5753d752d5bc1",
+      "bytes": 34535
     },
     {
       "path": "packages/chains/src/chain-outcome.ts",
@@ -875,8 +875,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "4b41a0bb817949bc61bc0430fe106d318a34d29f",
-      "sha256": "9cc22a4b6f283aa5cec6500fe4634be20f300bacd8c39ea6be6190d7be500824",
+      "gitBlob": "299000fe6acde53e40f179374214fd00f6c1e73f",
+      "sha256": "503b0cf3154e9e694fb8a1e6b7fcdc53a7346e3a4fe42a0c8303c0e6fa905282",
       "bytes": 27313
     },
     {

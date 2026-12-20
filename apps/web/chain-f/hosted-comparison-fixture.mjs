@@ -17,6 +17,13 @@ async function wait(predicate) {
   }
 }
 const status = root => part(root, 'status').textContent;
+async function reseal(envelope) {
+  const revision = envelope.revisions.at(-1), record = revision.document.authoredRecords[0];
+  const { sha256: _old, ...body } = record;
+  record.sha256 = await digest(body);
+  revision.hash = await sha256Text(JSON.stringify(revision.document));
+  return JSON.stringify(envelope);
+}
 async function click(root, name, success, failure) {
   part(root, name).click();
   await wait(() => status(root).startsWith(success) || status(root).startsWith(failure));
@@ -73,13 +80,26 @@ async function cohort(root, workbench) {
   check(part(root, 'comparison-package').value === project, 'REEXPORT');
   phase = 'RESEALED';
   record.comparison.ranking.targets[0].rows[0].metrics.costPerKgAccepted.value = '999';
-  const { sha256: _old, ...body } = record;
-  record.sha256 = await digest(body);
-  const revision = envelope.revisions.at(-1);
-  revision.hash = await sha256Text(JSON.stringify(revision.document));
-  part(root, 'comparison-package').value = JSON.stringify(envelope);
-  await click(root, 'comparison-reopen', 'Comparison integrity checked.', 'Comparison rejected:');
+  part(root, 'comparison-package').value = await reseal(envelope);
+  part(root, 'comparison-reopen').click();
+  await wait(() => status(root).startsWith('Comparison rejected:') || status(root).startsWith('Comparison integrity checked.'));
+  check(status(root).startsWith('Comparison rejected:'), 'RESEALED_REJECTED');
   check(JSON.parse(part(root, 'comparison-result').textContent).trust === 'integrity-checked-untrusted', 'REJECT_PRESERVES');
+  // Authored inert codec shape matching the ranker's unprocessed row, not a new native run.
+  phase = 'UNPROCESSED';
+  const partial = JSON.parse(project), comparison = partial.revisions.at(-1).document.authoredRecords[0].comparison;
+  const ranking = comparison.ranking, target = ranking.targets[0];
+  ranking.state = 'incomplete'; ranking.stop = 'WORK_OR_DECIMAL_QUOTA';
+  target.frontier = null; target.weightedOrder = null; target.dominated = []; target.exactTies = [];
+  target.rows[1] = { id: ids[1], targetId: target.targetId, category: 'unprocessed', checks: [], metrics: {},
+    objectives: {}, score: null, scoreStatus: 'unavailable', reasons: ['Ranking quota/cancellation before row assessment'],
+    sources: { phase: null, specimen: null, processing: null, properties: [], flow: null, economic: null } };
+  comparison.counts.comparable = 1; comparison.counts.excluded = 1;
+  part(root, 'comparison-package').value = await reseal(partial);
+  await click(root, 'comparison-reopen', 'Comparison integrity checked.', 'Comparison rejected:');
+  const inspected = JSON.parse(part(root, 'comparison-result').textContent);
+  check(inspected.state === 'incomplete' && inspected.frontier === null && inspected.weightedOrder === null &&
+    inspected.rows[1].category === 'unprocessed', 'UNPROCESSED_ROUNDTRIP');
   phase = 'UNKNOWN';
   const second = part(root, 'comparison-unknowns').querySelectorAll('[data-study]')[1];
   second.querySelector('input[value="prices"]').checked = true;
@@ -93,6 +113,10 @@ async function cohort(root, workbench) {
   await click(root, 'compare', 'Comparison retained.', 'Comparison rejected:');
   check(JSON.parse(part(root, 'comparison-result').textContent).counts.excluded === 1, 'INVALID_PRESERVES');
   part(root, 'objectives').querySelector('[data-weight]').value = '1';
+  part(root, 'objectives').querySelector('[data-relative]').value = '1';
+  await click(root, 'compare', 'Comparison retained.', 'Comparison rejected:');
+  check(JSON.parse(part(root, 'comparison-result').textContent).counts.excluded === 1, 'TOLERANCE_PRESERVES');
+  part(root, 'objectives').querySelector('[data-relative]').value = '0';
   if (workbench) {
     phase = 'SAVE';
     document.getElementById('title').value = 'Synthetic comparison qualification';

@@ -417,6 +417,20 @@ export async function reopenChainFComparison(text: string) {
         requireF(index >= 0 && submitted.includes(row.id), 'ranking source mismatch');
         const cost = (individual[index].evidence.result.outputs[0]?.artifact?.value as any)?.cost;
         const rankedCost = row.sources?.economic;
+        if (!rankedCost) {
+          requireF(['unprocessed','failed','missing','conditional','incompatible','financial-partial'].includes(row.category) &&
+            row.score === null && row.scoreStatus !== 'known' && Object.keys(row.objectives ?? {}).length === 0 &&
+            !Object.values(row.metrics ?? {}).some((metric: any) => metric?.status === 'known'), 'missing ranking evidence mismatch');
+          if (row.category === 'unprocessed') requireF(ranking.state !== 'complete' && row.sources?.phase === null &&
+            row.sources.specimen === null && row.sources.processing === null && row.sources.flow === null &&
+            Array.isArray(row.sources.properties) && row.sources.properties.length === 0 &&
+            Array.isArray(row.checks) && row.checks.length === 0, 'invalid unprocessed ranking row');
+          else {
+            if (row.sources?.phase) requireF(row.sources.phase.id === individual[index].evidence.case.source.phaseId, 'phase mismatch');
+            if (row.sources?.specimen) requireF(row.sources.specimen.id === individual[index].evidence.case.source.specimenId, 'specimen mismatch');
+          }
+          continue;
+        }
         requireF(cost && rankedCost && rankedCost.outputHash === cost.outputHash &&
           rankedCost.scenarioHash === cost.scenarioHash && rankedCost.sourceFlowHash === cost.sourceFlowHash &&
           row.sources?.specimen?.id === individual[index].evidence.case.source.specimenId &&

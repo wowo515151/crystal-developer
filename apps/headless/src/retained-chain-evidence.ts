@@ -275,7 +275,7 @@ export async function inspectRetainedChainEvidence(raw: unknown) {
   bounded(raw);
   exact(raw, ['kind','version','owner','originClaim','packageText','packageSHA256','binding','sha256']);
   requireEvidence(raw.kind === 'retained-chain-evidence' && (raw.version === 1 || raw.version === 2 || raw.version === 3 || raw.version === 4) &&
-    ['chain-a','chain-d','chain-e','chain-f','chain-zt','chain-a-graph','chain-ceramic','chain-thermal','chain-slme','chain-campaign'].includes(raw.owner) &&
+    ['chain-a','chain-d','chain-e','chain-f','chain-f-comparison','chain-zt','chain-a-graph','chain-ceramic','chain-thermal','chain-slme','chain-campaign'].includes(raw.owner) &&
     (raw.version === 4 ? raw.owner === 'chain-f-comparison' : raw.version === 3 ? ['chain-zt','chain-a-graph','chain-ceramic','chain-thermal','chain-slme','chain-campaign'].includes(raw.owner) : ['chain-a','chain-d','chain-e','chain-f'].includes(raw.owner)) &&
     (raw.version !== 1 || raw.owner === 'chain-a' || raw.owner === 'chain-f') && raw.originClaim === 'native-produced-in-session' &&
     typeof raw.packageText === 'string');

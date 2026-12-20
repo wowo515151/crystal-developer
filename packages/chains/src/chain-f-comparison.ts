@@ -39,16 +39,17 @@ export function snapshotChainFComparison(raw: unknown): ChainFComparisonRequest 
     row.unknowns = chainFUnknowns.filter(key => row.unknowns.includes(key));
   }
   check(new Set(request.cases.map((row: any) => row.studyId)).size === 2, 'duplicate source');
+  const money = new FinancialArithmetic();
   for (const objective of request.objectives) {
     exact(objective, ['field','direction','tolerance']);
     exact(objective.tolerance, ['absolute','relative']);
     check(fields.includes(objective.field) && ['minimize','maximize'].includes(objective.direction) &&
       [objective.tolerance.absolute, objective.tolerance.relative].every((v: any) => typeof v === 'string' && /^\d{1,12}(\.\d{1,12})?$/.test(v)), 'invalid objective');
+    check(money.compare(objective.tolerance.relative, '1') < 0, 'relative tolerance must be below one');
   }
   check(new Set(request.objectives.map((o: any) => o.field)).size === request.objectives.length, 'duplicate objective');
   if (request.weighted !== null) {
     check(Array.isArray(request.weighted) && request.weighted.length === request.objectives.length, 'invalid weights');
-    const money = new FinancialArithmetic();
     let total = '0';
     for (const rule of request.weighted) {
       exact(rule, ['field','weight','lower','upper','clipping']);

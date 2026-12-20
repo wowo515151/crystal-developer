@@ -7,15 +7,17 @@ export function mountChainF(container, client, { prefix = '', saveEvidence } = {
   const document = container.ownerDocument, root = document.createElement('div');
   const part = name => `id="${prefix}${name}" data-part="${name}"`;
   const comparisonFields = ['costPerKgAccepted','batchCost','purchaseCashOutlay'];
+  const comparisonLabels = { costPerKgAccepted: 'Cost per accepted kg (scenario currency/kg)',
+    batchCost: 'Batch cost (scenario currency/batch)', purchaseCashOutlay: 'Purchase cash outlay (scenario currency/batch)' };
   const objectiveControls = comparisonFields.map((field, index) => `
-    <fieldset data-objective="${field}"><legend>${field}</legend>
+    <fieldset data-objective="${field}"><legend>${comparisonLabels[field]}</legend>
       <label><input type="checkbox" data-enable ${index === 0 ? 'checked' : ''}> Include objective</label>
       <label>Direction <select data-direction><option>minimize</option><option>maximize</option></select></label>
-      <label>Absolute tolerance <input data-absolute value="0"></label>
+      <label>Absolute tolerance (same units as objective) <input data-absolute value="0"></label>
       <label>Relative tolerance <input data-relative value="0"></label>
       <label>Weight <input data-weight value="${index === 0 ? '1' : ''}"></label>
-      <label>Lower bound <input data-lower value="0"></label>
-      <label>Upper bound <input data-upper value="${index === 0 ? '100' : ''}"></label>
+      <label>Lower bound (same units as objective) <input data-lower value="0"></label>
+      <label>Upper bound (same units as objective) <input data-upper value="${index === 0 ? '100' : ''}"></label>
       <label>Clipping <select data-clipping><option>reject</option><option>clamp</option></select></label>
     </fieldset>`).join('');
   root.className = 'chain-f-view';
@@ -41,6 +43,7 @@ export function mountChainF(container, client, { prefix = '', saveEvidence } = {
     </fieldset>
     <fieldset><legend>Compare the two declared synthetic alternatives</legend>
       <p>Financial objectives use the declared scenario only. Initial weights and bounds are software demonstration assumptions.</p>
+      <p>Processed counts source cases handled. Comparable counts ranking assessments eligible for the displayed frontier and weighted groups. Excluded cases remain visible.</p>
       <div ${part('comparison-unknowns')}></div>
       <label><input ${part('weighted')} type="checkbox" checked> Request explicit weighted scores</label>
       <div ${part('objectives')}>${objectiveControls}</div>
@@ -102,7 +105,7 @@ export function mountChainF(container, client, { prefix = '', saveEvidence } = {
     el('comparison-status').textContent = presentation.trust === 'native-produced'
       ? 'Native comparison retained. Only comparable rows participate.' : 'Imported comparison is untrusted and cannot be saved as native.';
     show('comparison-result', { trust: presentation.trust, request: comparison.request,
-      candidates: comparison.rows, counts: comparison.counts, scope: 'Comparable eligible subset only',
+      candidates: comparison.rows, counts: comparison.counts, scope: 'Frontier and weighted groups: comparable eligible subset only',
       state: comparison.ranking?.state ?? 'unavailable',
       frontier: target?.frontier ?? null, dominated: target?.dominated ?? [],
       exactTies: target?.exactTies ?? [], weightedOrder: target?.weightedOrder ?? null,

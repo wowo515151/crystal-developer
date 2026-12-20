@@ -11,7 +11,7 @@
   "modules": [
     {
       "path": "packages/chains/src/chain-f-comparison.ts",
-      "sha256": "f23ff0ee653fc60b711a95811ba072ec9d4d08ccfca88c8feaae1b677b6fdad6"
+      "sha256": "588dbbdc1afdd27a555bf0c162c297eb6de06bf3a0a94380c8dda24707473660"
     },
     {
       "path": "packages/ranking/src/ranking.ts",
@@ -75,11 +75,11 @@
     },
     {
       "path": "apps/headless/src/retained-chain-evidence.ts",
-      "sha256": "20634d39954748718730f9e95686cdf9c2f7d889cf2ebaa9f56b73483be62a69"
+      "sha256": "c798d02262da6d5bdb2e036a940b38f45009dfcb18618d5428effc8704e147a6"
     },
     {
       "path": "apps/web/chain-f/view.mjs",
-      "sha256": "c6c5b5bfb59d4cb8bfa71a2b07d7abd0b075054ad4cc184c3b1ff5326db71bff"
+      "sha256": "f6410b1ca0247e2e22dade150771582c8dd0f3876bed135c27b9ead9224a031f"
     },
     {
       "path": "packages/chains/src/chain-f-controller.ts",
@@ -91,7 +91,7 @@
     },
     {
       "path": "packages/chains/src/chain-f.ts",
-      "sha256": "0a7c7d4ec0795c20a39f6ebf60e768e41584ccbdd83c4c210c575516b08c0187"
+      "sha256": "771a03c6c35008f5996b5c1a85028b84648e260ebba668371dd5753d752d5bc1"
     },
     {
       "path": "packages/data/published-packs.json",
