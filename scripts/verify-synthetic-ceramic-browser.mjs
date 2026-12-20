@@ -100,8 +100,10 @@ try {
   for (const rows of [report.embedded,report.standalone]) for (const [index, row] of rows.entries()) {
     check(row.fixture === names[index], 'CERAMIC_CASE');
     if (index === 4) { check(row.rejected === true && row.priorRetained === true, 'PHASE_REJECTION'); continue; }
-    check([row.sourceSHA256,row.inputsSHA256,row.definitionSHA256,row.projectSHA256,...row.outputs].every(digest) &&
-      row.outputs.length === (index === 3 ? 1 : 2) && row.statuses.join() === (index === 3 ? 'succeeded,failed' : 'succeeded,succeeded'), 'CERAMIC_BINDING');
+    check([row.sourceSHA256,row.inputsSHA256,row.definitionSHA256,row.projectSHA256].every(digest) &&
+      Array.isArray(row.outputs) && row.outputs.length === 2 && digest(row.outputs[0]) &&
+      (index === 3 ? row.outputs[1] === null : digest(row.outputs[1])) &&
+      row.statuses.join() === (index === 3 ? 'succeeded,failed' : 'succeeded,succeeded'), 'CERAMIC_BINDING');
   }
   resultReport = { sourceCommit: expected, probeId: probe, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
     node: process.versions.node, imageVersion: process.env.ImageVersion, chrome: '158.0.8127.88',

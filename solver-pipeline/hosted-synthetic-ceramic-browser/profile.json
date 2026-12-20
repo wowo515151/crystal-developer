@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "790a3862f99a0625248fe5af4203b8a700bacf46",
+  "sourceBase": "a840e5fd2cb076e7b6269ee62c296b3ded0001eb",
   "scope": "synthetic-ceramic-workbench-browser",
   "files": [
     {
@@ -737,9 +737,9 @@
     },
     {
       "path": "scripts/verify-synthetic-ceramic-browser.mjs",
-      "gitBlob": "53e73148cafe330bc439afaef60a9cc32c7fa824",
-      "sha256": "72dce59fa3134cc2899ce3660888acd99b58a66828276fc4e7ac3811a8499ba0",
-      "bytes": 9436
+      "gitBlob": "2ba62fe37299b88036e2e20bff33d97de353293c",
+      "sha256": "46060d9b8ab5c4ddf6eba5e20fb5e443f81d86267cfcdf56cdf339627b911e19",
+      "bytes": 9537
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",
