@@ -26,3 +26,12 @@ The hosted qualification uses the same fixed snapshot through the native SDK,
 serialized agent and a separate CLI process, with closed-request, unavailable
 alias, cancellation, budget, snapshot and unknown-result checks. It does not
 qualify strict TypeScript, production guests, or the named real catalogue.
+
+The [hosted run](https://github.com/wowo515151/crystal-developer/actions/runs/50697377326)
+passed at `5d373f4de6445e75f576f005fcc2bb1f4654ade9`. The pinned
+49-file source profile includes seven synthetic pack resources and the fixed
+CLI entry. Five ordered checks covered three-consumer equality, unknown and
+unsupported results, closed requests and unavailable aliases, cancellation,
+budget and input snapshot boundaries, and safe CLI failure. The official log
+archive contains identical complete report payloads in the aggregate and step
+logs. The report supplies no production or physical qualification.
