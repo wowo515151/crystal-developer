@@ -731,9 +731,9 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-project-switch-fixture.mjs",
-      "gitBlob": "d62686766f73f15fd8533c9992e156fd9d112f28",
-      "sha256": "241665345b4ad833239602894c4d647576ce80771be76b127f810671bae7666f",
-      "bytes": 6007
+      "gitBlob": "3e6ddb0bd3773633d0d6a59b6ccbaf39bd476a8a",
+      "sha256": "1ea4452bb35184ea61d5b9ba9801cad8485c7d966cd9f26a3be0b5822e12ac8f",
+      "bytes": 6128
     },
     {
       "path": "scripts/verify-project-switch-browser.mjs",

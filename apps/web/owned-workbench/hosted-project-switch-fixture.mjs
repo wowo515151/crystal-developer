@@ -22,7 +22,7 @@ async function create(title) {
 }
 async function open(id) {
   el('project-id').value = id; el('open').click();
-  await wait(() => el('project-state').textContent.startsWith(id + ' Â·'));
+  await wait(() => el('project-state').textContent.startsWith(id + ' '));
 }
 async function exported() {
   el('retained-project-text').value = ''; el('export-chain-project-text').click();
@@ -53,13 +53,13 @@ async function initial() {
     check(part('status').textContent === 'Saving retained evidence.', 'SAVE_PENDING');
     phase = 'SWITCH'; el('project-id').value = other; el('open').click();
     await wait(() => el('status').textContent.includes('Project actions are blocked'));
-    check(el('project-state').textContent.startsWith(target + ' Â·'), 'TARGET_STILL_ACTIVE');
+    check(el('project-state').textContent.startsWith(target + ' '), 'TARGET_STILL_ACTIVE');
   } finally { prototype.export = original; release(); }
-  phase = 'SAVED'; await wait(() => part('status').textContent.startsWith('Evidence retained in ' + target + ' Â· durable.'));
+  phase = 'SAVED'; await wait(() => part('status').textContent.startsWith('Evidence retained in ' + target + ' '));
   check(el('project-id').value === target, 'TARGET_RESTORED');
   const targetText = await exported(), targetRecords = records(targetText);
   check(targetRecords.length === 1 && targetRecords[0].owner === 'chain-ceramic' &&
-    targetRecords[0].packageSHA256 === portableHash, 'TARGET_BINDING');
+    await sha256Text(JSON.parse(targetRecords[0].packageText).entries.find(e => e.id === 'project').data) === portableHash, 'TARGET_BINDING');
   phase = 'OPEN_OTHER'; await open(other);
   const otherText = await exported(); check(records(otherText).length === 0, 'OTHER_UNCHANGED');
   sessionStorage.setItem('project-switch-fixture', JSON.stringify({ target, other, portableHash,
@@ -71,7 +71,7 @@ async function reopened(saved) {
   check(part('save-evidence').disabled, 'NO_AUTO_RUN');
   const targetText = await exported(), rows = records(targetText);
   check(await sha256Text(targetText) === saved.targetHash && rows.length === 1 &&
-    rows[0].packageSHA256 === saved.portableHash, 'TARGET_DURABLE');
+    await sha256Text(JSON.parse(rows[0].packageText).entries.find(e => e.id === 'project').data) === saved.portableHash, 'TARGET_DURABLE');
   el('inspect-chain-evidence').click(); await wait(() => el('retained-chain-select').options.length === 1);
   const inspected = JSON.parse(el('retained-chain-data').textContent)[0];
   check(inspected.owner === 'chain-ceramic' && inspected.trust === 'integrity-checked-untrusted' &&
