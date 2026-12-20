@@ -33,7 +33,8 @@ export function mountChainDCaptureSource(container, { onCaptureChange } = {}) {
   });
   on('cancel', 'click', () => {
     if (!pending) return;
-    supersede(); status('Acquisition superseded. Prior retained captures are unchanged.');
+    pending.abort(); part('cancel').disabled = true;
+    status('Cancellation requested. Waiting for current outcomes. Prior retained captures are unchanged.');
   });
   on('clear', 'click', () => {
     supersede(); capture = null; onCaptureChange?.([]);
@@ -54,6 +55,7 @@ export function mountChainDCaptureSource(container, { onCaptureChange } = {}) {
         ? { cid: record.cid, outcome: record.unavailable.code, message: record.unavailable.message }
         : { cid: record.cid, outcome: record.dimension + 'D capture', identityCheck: record.identityCheck });
       part('outcomes').textContent = JSON.stringify(outcomes, null, 2);
+      if (controller.signal.aborted) { status('Acquisition cancelled. Prior retained captures are unchanged.'); return; }
       const eligible = next.records.some(record => !('unavailable' in record) && record.dimension === 3 &&
         record.identityCheck === 'Embedded CID matches the requested CID.');
       if (!eligible) { status('No eligible 3D capture returned. Prior retained captures are unchanged.'); return; }

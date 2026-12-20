@@ -10,8 +10,8 @@
     },
     {
       "path": "apps/web/chain-d/capture-source.mjs",
-      "sha256": "92778246c3dbcdf41cf28d17bb672e7319d1db883a265f9bb739cf3ca4dbc67a",
-      "gitBlob": "b84e173d9bbb9e0afd523df5fc4fd327945928db"
+      "sha256": "6b1bf3fb16b1ea4e4cc2d06a84be5aa82df662dc524f528caf0e20cc51ed82c9",
+      "gitBlob": "a15a79e7d25a629a04d36f493ebce8933f58d385"
     },
     {
       "path": "apps/web/chain-d/entry.mjs",
@@ -20,8 +20,8 @@
     },
     {
       "path": "apps/web/chain-d/hosted-acquired-standalone-fixture.mjs",
-      "sha256": "74d839251cb36588498bc723de4b4d94233440c964b6139801223328dc434bb4",
-      "gitBlob": "1d45353fc9e66a2644432ab222fb6bd5b1deb5e6"
+      "sha256": "713ae40282b3a8204a1b625ba76d4dd311f0b3f98298344fbb5a940d8948db6a",
+      "gitBlob": "b5b8ea0e4bf2e0d9b4cb745991500e29fd1c79b5"
     },
     {
       "path": "apps/web/chain-d/index.html",

@@ -62,11 +62,12 @@ try {
   check(JSON.stringify(chainDSource.snapshot()) === snapshotText && latest.length === 1 && latest[0].cid === '13' &&
     sourcePart('retained').textContent.includes(snapshot.records[0].retrievedAt) &&
     !sourcePart('retained').textContent.includes('CID 13'), 'UNAVAILABLE_PRESERVATION');
-  sourcePart('cids').value = '15'; sourcePart('cids').dispatchEvent(new Event('input')); sourcePart('acquire').click();
+  sourcePart('cids').value = '15,11'; sourcePart('cids').dispatchEvent(new Event('input')); sourcePart('acquire').click();
   await wait(() => calls.includes('15:3d')); sourcePart('cancel').click();
-  await new Promise(r => setTimeout(r, 650));
-  check(sourcePart('status').textContent.startsWith('Acquisition superseded.') &&
-    JSON.stringify(chainDSource.snapshot()) === snapshotText, 'LATE_ACQUISITION');
+  await wait(() => sourcePart('status').textContent.startsWith('Acquisition cancelled.'));
+  const cancelled = JSON.parse(sourcePart('outcomes').textContent);
+  check(cancelled.length === 2 && cancelled[0].cid === '15' && cancelled[1].cid === '11' &&
+    cancelled[1].outcome === 'CANCELLED' && JSON.stringify(chainDSource.snapshot()) === snapshotText, 'LATE_ACQUISITION');
   for (const cid of ['12','13','14']) {
     await prepare(standalone, cid, 'Preparation rejected:'); check(part(standalone, 'run-capture').disabled, 'NEGATIVE_PREPARE');
   }
