@@ -2,7 +2,7 @@ import { CampaignController, inspectCampaign } from '../../../packages/chains/sr
 import { campaignMethodAvailability } from '../../../packages/chains/src/chain-campaign.ts';
 
 /** Mount the declared synthetic campaign without sharing execution handles between views. */
-export function mountChainCampaign(container, { prefix = '', getAcquiredStudy } = {}) {
+export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, saveEvidence } = {}) {
   if (typeof prefix !== 'string' || (prefix && !/^[A-Za-z][A-Za-z0-9_-]*-$/.test(prefix)))
     throw new Error('Invalid campaign view ID prefix.');
   const document = container.ownerDocument, root = document.createElement('div');
@@ -27,6 +27,7 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy } 
       <label>Project JSON <textarea ${part('project')} rows="8" maxlength="8388608" spellcheck="false"></textarea></label>
       <button ${part('export')} type="button" disabled>Export to text</button>
       <button ${part('reopen')} type="button">Inspect pasted project</button>
+      ${saveEvidence ? `<button ${part('save-evidence')} type="button" disabled>Save acquired campaign to open project</button>` : ''}
     </fieldset>`;
   container.replaceChildren(root);
   const el = name => root.querySelector(`[data-part="${name}"]`);
@@ -46,6 +47,7 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy } 
     el('export').disabled = state.busy || saving || !state.evidence;
     el('selection').disabled = state.busy || saving || !state.evidence;
     el('project').disabled = state.busy || saving;
+    if (saveEvidence) el('save-evidence').disabled = state.busy || saving || !state.evidence || state.imported || state.evidence.schemaVersion !== 2;
   }
   function render() {
     const state = controller.state;
@@ -114,6 +116,20 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy } 
   on('run', () => execute(() => controller.run()));
   if (getAcquiredStudy) on('run-acquired', () => execute(() => controller.runAcquired(getAcquiredStudy())));
   on('resume', () => execute(() => controller.resume()));
+  if (saveEvidence) on('save-evidence', async () => {
+    const state = controller.state;
+    if (state.busy || state.imported || state.evidence?.schemaVersion !== 2 || saving) return;
+    const token = ++generation; saving = true; controls(); status('Saving acquired campaign.');
+    try {
+      const message = await saveEvidence('chain-campaign', async () => {
+        const text = await controller.export();
+        if (!text || !current(token)) throw Error('Campaign changed before save.');
+        return text;
+      });
+      if (current(token)) status(message);
+    } catch (error) { if (current(token)) status('Evidence save rejected: ' + error.message); }
+    finally { if (current(token)) { saving = false; controls(); } }
+  });
   on('cancel', () => {
     cancelling = true; controller.cancel(); controls();
     status('Cancellation requested. Waiting for retained outcomes.');
