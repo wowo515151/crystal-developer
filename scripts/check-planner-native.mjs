@@ -56,7 +56,7 @@ try {
   const { ownedCatalogueContracts: contracts } = await local('packages/projects/src/owned-project-contracts.ts');
   const { runPlannerChecks } = await local('tests/planner/cases.mjs');
   const rows = [];
-  const checks = await runPlannerChecks(contracts, undefined, async source => sha(source), row => rows.push(row.name));
+  const checks = await runPlannerChecks(contracts, undefined, async source => sha(source), row => rows.push(row.name), true);
   assert.equal(checks.length, rows.length);
   assert.deepEqual(rows, profile.cases);
   assert.equal(new Set(rows).size, rows.length);
