@@ -120,7 +120,8 @@ async function reopened(expected) {
   };
   const digest = async value => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))),
     b => b.toString(16).padStart(2, '0')).join('');
-  const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+  const { canonical } = await import('/crystal-developer/packages/imports/src/json.js');
+  const same = (a,b) => canonical(a) === canonical(b);
   await wait(() => document.getElementById('workbench-chain-d-run') &&
     document.getElementById('workbench-chain-f-status')?.textContent.startsWith('Source studies loaded.'));
   check(location.pathname === '/crystal-developer/' && !globalThis.__ownedBeforeReload &&
