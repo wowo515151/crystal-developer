@@ -90,7 +90,7 @@ try {
         for await (const chunk of request) { body += chunk; check(body.length <= 16384, 'BODY_SIZE'); }
         const data = JSON.parse(body);
         if (request.url === '/__worker_result') { response.writeHead(200); response.end(); accept(data); return; }
-        check(['status','arm','arm-one','arm-resumed','resume-one','resume-latest','resume-all'].includes(data.action), 'CONTROL_ACTION');
+        check(['status','arm','arm-one','disarm-idle','arm-resumed','resume-one','resume-latest','resume-all'].includes(data.action), 'CONTROL_ACTION');
         if (data.action === 'arm') {
           check(sessions.size === 2 && paused.size === 0, 'ARM_COUNT');
           for (const id of sessions.keys()) await arm(id);
@@ -98,6 +98,12 @@ try {
         if (data.action === 'arm-one') {
           const idle = [...sessions].filter(([id, bp]) => !bp && !paused.has(id));
           check(idle.length === 2, 'ARM_TWO_IDLE'); await arm(idle[0][0]);
+        }
+        if (data.action === 'disarm-idle') {
+          const idle = [...sessions].filter(([id, bp]) => bp && !paused.has(id));
+          check(paused.size === 1 && idle.length === 1, 'DISARM_IDLE');
+          await command('Debugger.removeBreakpoint', { breakpointId: idle[0][1] }, idle[0][0]);
+          sessions.set(idle[0][0], null);
         }
         if (data.action === 'arm-resumed') {
           const idle = [...sessions].filter(([id, bp]) => !bp && !paused.has(id));

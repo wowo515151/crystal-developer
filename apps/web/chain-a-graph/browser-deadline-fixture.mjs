@@ -65,11 +65,12 @@ try {
   const graphLateSuppressed = await exportGraph() === timedText;
   check(graphLateSuppressed && snapshot().allocated === 2, 'GRAPH_LATE');
 
-  phase = 'PUBLIC_DEADLINE'; await control('arm-one');
+  phase = 'PUBLIC_DEADLINE'; await control('arm');
   const publicStart = performance.now();
   const pending = runFirstPartyPairDistanceHistogram(projection).then(
     () => { throw Error('PUBLIC_UNEXPECTED_SUCCESS'); }, error => error);
   await wait(async () => (await control()).paused === 1, 'PUBLIC_PAUSE');
+  await control('disarm-idle');
   const error = await pending, publicElapsedMs = performance.now() - publicStart;
   check(error.name === 'TimeoutError' && publicElapsedMs >= 30000, 'PUBLIC_DEADLINE');
   const publicHeld = snapshot();
