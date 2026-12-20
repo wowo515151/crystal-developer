@@ -56,3 +56,12 @@ reuse, source and definition changes, eviction, clearing, between-entry
 cancellation, owner isolation and authored acquired evidence. It did not test
 browser controls, CPU preemption or live providers, and establishes no scientific
 or full HS qualification.
+
+The [hosted cache-control browser cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50587318064)
+at `c9ad90add93defed6cc209f93841b0f25472eed9` exercised the actual owned-workbench
+mount and standalone entry in one document with declared synthetic points. It
+checked default-off selection, repeated evidence and cache hits, clearing,
+between-entry cancellation and original-owner resume after deselection. An
+imported partial project could neither resume nor seed the independent mount.
+This did not assess the standalone full page, accessibility, CPU preemption,
+durable restart or live providers.
