@@ -55,7 +55,7 @@ export function verifyReviewedInventory(bytes, review, schemaPaths, generatorTex
   return { schemas: schemaPaths.length, consumerInputs: loads.length };
 }
 
-/** Check one hosted profile and its sources in stage zero of this repository's index. */
+/** Check one hosted profile and its sources in the reviewed immutable commit. */
 function verifySourceProfile(repo, profile, review) {
   requireValue(safePath(profile) && /^solver-pipeline\/hosted-[a-z0-9-]+\/profile\.json$/.test(profile),
     'Expected a repository-relative hosted profile path');
