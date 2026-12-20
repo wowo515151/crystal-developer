@@ -555,7 +555,7 @@
     },
     {
       "path": "apps/headless/src/chain-e-replay.ts",
-      "sha256": "80f8a70020991e3e1c6c74be47cbca1b861f9f9bfedf396dbf76d2f393756cac"
+      "sha256": "8bba0f76bea19471903f93d5232b65ccad2646a4515dfab6c1ee8aebcd38d969"
     },
     {
       "path": "apps/headless/commands/chain-d-replay.mjs",

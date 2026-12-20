@@ -170,6 +170,7 @@ export async function saveChainENativeEvidence(session: WorkbenchProjectSession,
   current(session, id, revision);
   const records = session.document.authoredRecords.filter(row => row.kind === 'retained-chain-evidence');
   const candidates = records.filter(row => row.owner === 'chain-e' && canonical(row.binding) === canonical(evidence.binding));
+  check(!records.some(row => row.sha256 === evidence.sha256));
   check(!await matchingBuildEvidence(session, revision, candidates, build));
   check(records.length < 16);
   check(session.document.authoredRecords.filter(row => row.kind === 'owned-chain-e-build-binding').length < 16);
@@ -199,7 +200,10 @@ export async function saveChainEReplay(session: WorkbenchProjectSession, revisio
   check(records.length <= 16);
   const existing = await matchingBuildEvidence(session, revision, matches, currentBuild);
   const target = existing ?? evidence;
-  if (!existing) check(records.length < 16);
+  if (!existing) {
+    check(records.length < 16);
+    check(!records.some(row => row.sha256 === evidence.sha256));
+  }
   if (existing) {
     const retained = await readChainEReplaySource(session, revision, target.sha256, currentBuild);
     check(canonical(retained.old) === canonical(next));
