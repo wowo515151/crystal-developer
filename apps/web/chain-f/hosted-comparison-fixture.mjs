@@ -29,6 +29,13 @@ async function click(root, name, success, failure) {
   await wait(() => status(root).startsWith(success) || status(root).startsWith(failure));
   check(status(root).startsWith(success), phase + '_REJECTED');
 }
+async function rejectedClick(root, name, rejection, unexpectedSuccess) {
+  const previous = part(root, 'comparison-result').textContent;
+  part(root, name).click();
+  await wait(() => status(root).startsWith(rejection) || status(root).startsWith(unexpectedSuccess));
+  check(status(root).startsWith(rejection), phase + '_EXPECTED_REJECTION');
+  check(part(root, 'comparison-result').textContent === previous, phase + '_PRIOR_RESULT');
+}
 async function cohort(root, workbench) {
   await wait(() => status(root) === 'Source studies loaded.');
   phase = 'KNOWN';
@@ -110,11 +117,11 @@ async function cohort(root, workbench) {
     unknown.rows.every(row => row.id !== ids[1]), 'UNKNOWN_DENOMINATOR');
   phase = 'WEIGHT';
   part(root, 'objectives').querySelector('[data-weight]').value = '0.5';
-  await click(root, 'compare', 'Comparison retained.', 'Comparison rejected:');
+  await rejectedClick(root, 'compare', 'Comparison rejected:', 'Comparison retained.');
   check(JSON.parse(part(root, 'comparison-result').textContent).counts.excluded === 1, 'INVALID_PRESERVES');
   part(root, 'objectives').querySelector('[data-weight]').value = '1';
   part(root, 'objectives').querySelector('[data-relative]').value = '1';
-  await click(root, 'compare', 'Comparison retained.', 'Comparison rejected:');
+  await rejectedClick(root, 'compare', 'Comparison rejected:', 'Comparison retained.');
   check(JSON.parse(part(root, 'comparison-result').textContent).counts.excluded === 1, 'TOLERANCE_PRESERVES');
   part(root, 'objectives').querySelector('[data-relative]').value = '0';
   if (workbench) {
@@ -129,6 +136,15 @@ async function cohort(root, workbench) {
     await wait(() => document.getElementById('retained-project-text').value.length > 0);
     const saved = JSON.parse(document.getElementById('retained-project-text').value).revisions.at(-1).document.authoredRecords;
     check(saved.some(row => row.owner === 'chain-f-comparison' && row.version === 4), 'SAVE_RECORD');
+    phase = 'READBACK';
+    document.getElementById('project-id').value = id;
+    document.getElementById('open').click();
+    await wait(() => document.getElementById('status').textContent === 'Completed.');
+    document.getElementById('inspect-chain-evidence').click();
+    await wait(() => document.getElementById('retained-chain-select').options.length === 1);
+    const retained = JSON.parse(document.getElementById('retained-chain-data').textContent)[0];
+    check(retained.owner === 'chain-f-comparison' && retained.trust === 'integrity-checked-untrusted' &&
+      retained.sha256 === saved[0].sha256 && retained.binding.events.counts.excluded === 1, 'RETAINED_READBACK');
   }
   return { counts: known.counts, ids, costs: known.rows.map(row => row.metrics.costPerKgAccepted.value),
     scores: known.rows.map(row => row.score), frontier: known.frontier, hashes: known.rows.map(row => row.source.economicHash),

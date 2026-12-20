@@ -149,9 +149,9 @@
     },
     {
       "path": "apps/web/chain-f/hosted-comparison-fixture.mjs",
-      "gitBlob": "3b5b701ded41743e0abc53ed10d067c19fffb130",
-      "sha256": "dbb5c35318a3257113e3349697c7ca6792dfab536e3ca85c288afa2edb62f6e6",
-      "bytes": 12038
+      "gitBlob": "ef4de65c38d5f510af07cee535250d5e793ce836",
+      "sha256": "bb957b9d2cde9b1b0cd4bcedda96a783701be9641969d6d064fc4d88150235af",
+      "bytes": 13171
     },
     {
       "path": "apps/web/chain-f/index.html",
