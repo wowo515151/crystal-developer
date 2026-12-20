@@ -21,3 +21,20 @@ The portable inspector reconstructs only the code-owned declarations and checks 
 The [corrected browser cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50572944362) at [77b0a3b](https://github.com/wowo515151/crystal-developer/commit/77b0a3b24e2836e3ed868e24a6ac687cb2b93fc6) checked all six cases in both mounts, resealed qualification contradiction rejection, imported-native denial and exact text reexport. It observed no fetch calls during the cases and checked disposal over 250 ms. This is a bounded observation, without a worker termination or general network guarantee.
 
 The [earlier run](https://github.com/wowo515151/crystal-developer/actions/runs/50572773317) failed because the verifier retained an obsolete five-case assertion. Only that assertion and its profile pin changed for the corrected run. SDK and selected-project retention remain outside this delivery. No material, model, strength, device, manufacturing, full CD065 or HS qualification follows.
+
+## Opt-in R1 SDK and agent
+
+The existing native service exposes `studies.runSyntheticThermal({case})`
+and `studies.inspectSyntheticThermalProject({project})`. Agent methods use
+`runSyntheticThermal` and `inspectSyntheticThermalProject`. Only the six
+declared fixture names are accepted. Inspection checks portable bindings and
+returns untrusted evidence without issuing a native token. The global registry
+remains unavailable; the explicit R1 host profile supplies these capabilities.
+
+The [hosted SDK cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50573939769)
+passed at [4f5a826](https://github.com/wowo515151/crystal-developer/commit/4f5a826a375f829a24b55f605552b5deb85f2bf5).
+The controller, native service, synthetic SDK realm and agent agreed on all
+six outcomes. The earlier [run](https://github.com/wowo515151/crystal-developer/actions/runs/50573739260)
+failed because the sparse profile omitted the thermal substrate module.
+Direct pre-abort was checked. Active bridge cancellation, production VM and
+compiler output, and scientific or device qualification remain outside scope.
