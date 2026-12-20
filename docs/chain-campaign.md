@@ -33,3 +33,8 @@ inert inspection without a provider fetch. Its three requested records retained
 the succeeded, ineligible and unavailable outcomes. This establishes no live
 provider, durable restart or scientific qualification.
 
+The [digest correction](https://github.com/wowo515151/crystal-developer/actions/runs/50585911086)
+at `5aa130709160584065d46674c6b4a282d7e6f3ad` binds each retained event’s
+`resultSHA256` to the full canonical result, or null when no result exists.
+The earlier retention run remains evidence for its original revision.
+
