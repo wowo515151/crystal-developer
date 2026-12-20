@@ -26,7 +26,7 @@ check([...manifest.modules, ...manifest.assets, ...manifest.notices, manifest.en
   .every(item => pins.has(item.path)), 'BUILD_INPUT_CLOSURE');
 const temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'synthetic-ceramic-'));
 const cleanup = { browserExitObserved: false, groupSignal: null, serverClosed: false, tempRemoved: false };
-let browser, server, timer, resultReport;
+let browser, server, timer, resultReport, failure;
 try {
   const built = buildOwnedWorkbench(join(temp, 'build'));
   const buildBytes = readFileSync(join(built.output, 'workbench-build.json'));
@@ -48,7 +48,7 @@ try {
     return html.replace('</body>', '<script type="module" src="/' + fixture + '"></script>\n</body>');
   };
   routes.set('/index.html', inject(routes.get('/index.html')));
-  const standalone = 'apps/web/chain-zt/index.html';
+  const standalone = 'apps/web/chain-ceramic/index.html';
   check(pins.has(standalone), 'STANDALONE_PIN');
   routes.set('/' + standalone, inject(readFileSync(standalone)));
   const nonce = randomBytes(24).toString('hex');
@@ -108,6 +108,8 @@ try {
     profileSHA256: sha(readFileSync(profilePath)), buildManifestSHA256: built.manifestSHA256, buildFiles: built.files, report,
     scope: 'Shared standalone and workbench synthetic ceramic views, fixed fixture selection, bound export and inert inspection on stock headless Chrome. No measured source, model, strength, SDK, full CD065 or HS qualification.' };
   console.log('SYNTHETIC_CERAMIC_BUILD=' + JSON.stringify(output));
+} catch (error) {
+  failure = error;
 } finally {
   clearTimeout(timer);
   if (browser?.pid) {
@@ -129,6 +131,7 @@ try {
     rmSync(actual, { recursive: true, force: true }); cleanup.tempRemoved = true;
   } catch { /* recorded below */ }
   console.log('SYNTHETIC_CERAMIC_CLEANUP=' + JSON.stringify(cleanup));
-  check(cleanup.browserExitObserved && cleanup.groupSignal !== 'failed' && cleanup.serverClosed && cleanup.tempRemoved, 'CLEANUP_UNCONFIRMED');
 }
+if (failure) throw failure;
+check(cleanup.browserExitObserved && cleanup.groupSignal !== 'failed' && cleanup.serverClosed && cleanup.tempRemoved, 'CLEANUP_UNCONFIRMED');
 console.log('SYNTHETIC_CERAMIC_RESULT=' + JSON.stringify({ ...resultReport, cleanup }));
