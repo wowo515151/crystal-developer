@@ -3,6 +3,9 @@ import { inspectJson } from '../../contracts/src/json.ts';
 import { sha256Text } from './sha256.ts';
 import { executeChain, planChain, type ChainDefinition, type GeometryCapture } from './chain-a.ts';
 import { freezeChain } from './chain-executor.ts';
+import { requireLocalCampaignStudy } from './chain-a-controller.ts';
+import { chainADefinition, inspectChainAStudy, projectPubChemCapture, validateChainACohort, validatePubChemCapture,
+  type CapturedCohort, type ChainAStudy } from './chain-a-study.ts';
 import { validateSolverResult } from '../../../dataviewer/solvers/adapter-contract.mjs';
 
 const hash = (value: unknown) => sha256Text(canonical(value));
@@ -21,6 +24,9 @@ function fields(value: unknown, keys: string[]): asserts value is Record<string,
     keys.every(key => Object.hasOwn(value, key)), 'Unexpected campaign fields');
 }
 export const campaignMethod = 'synthetic-finite-point-chain-a@1';
+export const acquiredCampaignMethod = 'acquired-finite-point-chain-a@1';
+export const acquiredProjectionMethod = 'pubchem-v2000-finite-points@1';
+export const acquiredProjectionBundleSHA256 = 'e35dd0f13ffca23094a190a41b53abd125b3f0d306c8f9f02f6f6b3cefeb5f26';
 /** SHA-256 of the reviewed LF-normalized Chain A runtime source inventory. */
 export const campaignMethodBundleSHA256 = '71871f6c6f25d825e7c9fd0a877305f0893db7db292080a39bdf5f95beb4c56e';
 /** The preceding operator inventory remains available for inert inspection only. */
@@ -34,10 +40,18 @@ export function campaignMethodAvailability(bundle: string) {
 }
 export interface CampaignEntry { id: string; geometry: GeometryCapture; definition: ChainDefinition }
 export interface CampaignManifest {
-  schemaVersion: 1; id: string; method: typeof campaignMethod; methodBundleSHA256: string;
+  schemaVersion: 1 | 2; id: string; method: typeof campaignMethod | typeof acquiredCampaignMethod; methodBundleSHA256: string;
+  acquisition?: AcquisitionBinding;
   policy: { duplicates: 'first-content-and-definition'; concurrency: 1; minStartIntervalMs: number };
   entries: CampaignEntry[];
 }
+type AcquisitionRow = { cid: string; state: 'eligible' | 'unavailable' | 'ineligible'; sourceSHA256: string | null;
+  reason: string | null };
+type AcquisitionBinding = { projectionMethod: typeof acquiredProjectionMethod; projectionBundleSHA256: string; study: ChainAStudy; capture: CapturedCohort; captureSHA256: string; studySHA256: string;
+  selection: ChainAStudy['selection']; rows: AcquisitionRow[] };
+type AcquiredCoverage = { cid: string; sourceSHA256: string | null; status: Status | 'unavailable' | 'ineligible';
+  reason: string | null; inputSHA256: string | null; definitionSHA256: string | null; artifactSHA256: string | null;
+  selected: boolean }[];
 type ChainResult = Awaited<ReturnType<typeof executeChain>>;
 type Status = 'succeeded' | 'validation-failed' | 'operator-failed' | 'cancelled' | 'skipped' | 'duplicate';
 export interface CampaignRow {
@@ -45,18 +59,89 @@ export interface CampaignRow {
   duplicateOf?: string; code?: string; result?: ChainResult;
 }
 export interface CampaignEvidence {
-  schemaVersion: 1; scope: 'synthetic-finite-point-distances'; manifest: CampaignManifest;
+  schemaVersion: 1 | 2; scope: 'synthetic-finite-point-distances' | 'acquired-finite-point-distances'; manifest: CampaignManifest;
+  acquiredCoverage?: AcquiredCoverage;
   manifestSHA256: string; rows: CampaignRow[]; counts: Record<Status, number>; evidenceSHA256: string;
 }
 // Only locally issued handles can resume. Serialized evidence remains inert even when its hashes match.
 const issued = new WeakMap<object, CampaignEvidence>();
+const preparedAcquisitions = new WeakSet<object>();
 const statuses: Status[] = ['succeeded','validation-failed','operator-failed','cancelled','skipped','duplicate'];
 type Progress = (row: Readonly<Pick<CampaignRow, 'id' | 'status'>>) => void;
-async function preflight(entry: CampaignEntry) {
-  requireValue(entry.geometry?.source?.representation?.startsWith('synthetic:') &&
+async function preflight(entry: CampaignEntry, acquired = false) {
+  requireValue((acquired ? entry.geometry?.source?.id?.startsWith('pubchem') :
+    entry.geometry?.source?.representation?.startsWith('synthetic:')) &&
     entry.definition?.nodes?.length <= 4 && entry.definition.outputs.length === 1 &&
-    entry.definition.nodes.find(node => node.id === entry.definition.outputs[0])?.operator === 'pair-distance-histogram@1', 'Synthetic histogram required');
+    entry.definition.nodes.find(node => node.id === entry.definition.outputs[0])?.operator === 'pair-distance-histogram@1', 'Eligible finite-point histogram required');
   return planChain(entry.definition, { geometry: entry.geometry });
+}
+// Project only the maintained capture representation. No provider request or chemistry inference occurs.
+async function projectAcquisition(raw: CapturedCohort) {
+  const cids = validateChainACohort(raw), rows: AcquisitionRow[] = [], entries: CampaignEntry[] = [];
+  requireValue(cids.length <= 3, 'Acquired campaign permits at most three records');
+  for (const record of raw.records) {
+    if ('unavailable' in record) {
+      fields(record, ['cid','unavailable']); fields(record.unavailable, ['code','message']);
+      requireValue(typeof record.unavailable.code === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(record.unavailable.code) &&
+        typeof record.unavailable.message === 'string' && record.unavailable.message.length <= 350, 'Invalid unavailable capture');
+      rows.push({ cid: record.cid, state: 'unavailable', sourceSHA256: null, reason: record.unavailable.code }); continue;
+    }
+    try {
+      await validatePubChemCapture(record);
+      const geometry = await projectPubChemCapture(record);
+      const definition = chainADefinition(geometry.coordinatesAngstrom.length);
+      entries.push({ id: 'cid' + record.cid, geometry, definition });
+      rows.push({ cid: record.cid, state: 'eligible', sourceSHA256: record.sha256, reason: null });
+    } catch (error) {
+      // An invalid capture cannot be promoted to an eligible source.
+      const reason = String((error as Error).message).slice(0, 160);
+      rows.push({ cid: record.cid, state: 'ineligible', sourceSHA256: pin(record.sha256) ? record.sha256 : null, reason });
+    }
+  }
+  requireValue(rows.length === cids.length, 'Acquisition denominator mismatch');
+  return { rows, entries };
+}
+async function verifyAcquisition(manifest: CampaignManifest) {
+  const binding = manifest.acquisition;
+  requireValue(binding, 'Acquisition binding required');
+  fields(binding, ['projectionMethod','projectionBundleSHA256','study','capture','captureSHA256','studySHA256','selection','rows']);
+  fields(binding.selection, ['cid','artifactSHA256']);
+  requireValue(binding.projectionMethod === acquiredProjectionMethod && binding.projectionBundleSHA256 === acquiredProjectionBundleSHA256 &&
+    pin(binding.studySHA256) && pin(binding.captureSHA256) &&
+    await hash(binding.capture) === binding.captureSHA256 &&
+    validateChainACohort(binding.capture).includes(binding.selection.cid) &&
+    (binding.selection.artifactSHA256 === null || pin(binding.selection.artifactSHA256)), 'Invalid acquisition identity');
+  const study = await inspectChainAStudy(binding.study);
+  requireValue(await hash(study) === binding.studySHA256 && canonical(study.capture) === canonical(binding.capture) &&
+    study.captureSHA256 === binding.captureSHA256 && canonical(study.selection) === canonical(binding.selection),
+    'Retained study binding mismatch');
+  const projected = await projectAcquisition(binding.capture);
+  requireValue(canonical(projected.rows) === canonical(binding.rows) &&
+    canonical(projected.entries) === canonical(manifest.entries), 'Acquisition projection mismatch');
+}
+/** Snapshot a locally retained study for an explicit new campaign. No acquisition or chain execution occurs. */
+export async function prepareAcquiredCampaign(study: ChainAStudy): Promise<CampaignManifest> {
+  requireLocalCampaignStudy(study);
+  const snapshot = capture(study);
+  const projected = await projectAcquisition(snapshot.capture);
+  const manifest: CampaignManifest = capture({ schemaVersion: 2, id: 'acquiredCampaign', method: acquiredCampaignMethod,
+    methodBundleSHA256: campaignMethodBundleSHA256, policy: { duplicates: 'first-content-and-definition', concurrency: 1, minStartIntervalMs: 0 },
+    entries: projected.entries, acquisition: { projectionMethod: acquiredProjectionMethod,
+      projectionBundleSHA256: acquiredProjectionBundleSHA256, study: snapshot, capture: snapshot.capture, captureSHA256: snapshot.captureSHA256,
+      studySHA256: await hash(snapshot), selection: snapshot.selection, rows: projected.rows } });
+  await verifyAcquisition(manifest);
+  preparedAcquisitions.add(manifest);
+  return manifest;
+}
+function acquiredCoverage(manifest: CampaignManifest, rows: CampaignRow[]): AcquiredCoverage {
+  const binding = manifest.acquisition!;
+  return binding.rows.map(source => {
+    const row = rows.find(item => item.id === 'cid' + source.cid);
+    const output = row?.result?.outputs[0];
+    return { cid: source.cid, sourceSHA256: source.sourceSHA256, status: row?.status ?? source.state as 'unavailable' | 'ineligible',
+      reason: row?.code ?? source.reason, inputSHA256: row?.inputSHA256 ?? null, definitionSHA256: row?.definitionSHA256 ?? null,
+      artifactSHA256: output?.artifact?.sha256 ?? null, selected: binding.selection.cid === source.cid };
+  });
 }
 async function duplicateKey(entry: CampaignEntry, definitionSHA256: string) {
   return hash({ coordinatesAngstrom: entry.geometry.coordinatesAngstrom, siteLabels: entry.geometry.siteLabels,
@@ -64,22 +149,27 @@ async function duplicateKey(entry: CampaignEntry, definitionSHA256: string) {
 }
 async function seal(manifest: CampaignManifest, rows: CampaignRow[]) {
   const counts = Object.fromEntries(statuses.map(status => [status, rows.filter(row => row.status === status).length])) as Record<Status, number>;
-  const body = { schemaVersion: 1 as const, scope: 'synthetic-finite-point-distances' as const, manifest,
-    manifestSHA256: await hash(manifest), rows, counts };
+  const acquired = manifest.schemaVersion === 2;
+  const body = { schemaVersion: acquired ? 2 as const : 1 as const,
+    scope: acquired ? 'acquired-finite-point-distances' as const : 'synthetic-finite-point-distances' as const, manifest,
+    manifestSHA256: await hash(manifest), rows, counts,
+    ...(acquired ? { acquiredCoverage: acquiredCoverage(manifest, rows) } : {}) };
   return freezeChain({ ...body, evidenceSHA256: await hash(body) });
 }
 function issue(evidence: CampaignEvidence) {
   const handle = Object.freeze({ evidence }); issued.set(handle, evidence); return handle;
 }
 function validateManifest(manifest: CampaignManifest, inspection = false) {
-  fields(manifest, ['schemaVersion','id','method','methodBundleSHA256','policy','entries']);
+  const acquired = manifest?.schemaVersion === 2;
+  fields(manifest, ['schemaVersion','id','method','methodBundleSHA256','policy','entries', ...(acquired ? ['acquisition'] : [])]);
   fields(manifest.policy, ['duplicates','concurrency','minStartIntervalMs']);
   const availability = campaignMethodAvailability(manifest.methodBundleSHA256);
   requireValue(inspection || availability === 'current-native', 'Historical campaign method unavailable for execution');
-  requireValue(manifest.schemaVersion === 1 && id(manifest.id) && manifest.method === campaignMethod && pin(manifest.methodBundleSHA256) &&
+  requireValue((acquired ? manifest.method === acquiredCampaignMethod : manifest.schemaVersion === 1 && manifest.method === campaignMethod) &&
+    id(manifest.id) && pin(manifest.methodBundleSHA256) &&
     manifest.policy.duplicates === 'first-content-and-definition' && manifest.policy.concurrency === 1 &&
     Number.isSafeInteger(manifest.policy.minStartIntervalMs) && manifest.policy.minStartIntervalMs >= 0 && manifest.policy.minStartIntervalMs <= 1000 &&
-    Array.isArray(manifest.entries) && manifest.entries.length > 0 && manifest.entries.length <= 16, 'Invalid campaign manifest');
+    Array.isArray(manifest.entries) && (acquired || manifest.entries.length > 0) && manifest.entries.length <= (acquired ? 3 : 16), 'Invalid campaign manifest');
   const ids = new Set<string>();
   for (const entry of manifest.entries) {
     fields(entry, ['id','geometry','definition']);
@@ -95,6 +185,7 @@ async function waitInterval(ms: number, signal?: AbortSignal) {
 }
 async function perform(raw: CampaignManifest, signal?: AbortSignal, prior?: CampaignEvidence, progress?: Progress) {
   const manifest = capture(raw); validateManifest(manifest);
+  if (manifest.schemaVersion === 2) await verifyAcquisition(manifest);
   if (prior) {
     requireValue(await hash(manifest) === prior.manifestSHA256 && canonical(manifest) === canonical(prior.manifest), 'Restart context mismatch');
     await verifyCampaignEvidence(prior);
@@ -107,7 +198,7 @@ async function perform(raw: CampaignManifest, signal?: AbortSignal, prior?: Camp
     const base = { id: entry.id, inputSHA256, definitionSHA256 };
     const old = prior?.rows[index];
     try {
-      await preflight(entry);
+      await preflight(entry, manifest.schemaVersion === 2);
     }
     catch { rows.push(old ?? { ...base, status: 'validation-failed', code: 'VALIDATION_FAILED' }); continue; }
     const key = await duplicateKey(entry, definitionSHA256);
@@ -130,7 +221,10 @@ async function perform(raw: CampaignManifest, signal?: AbortSignal, prior?: Camp
   return issue(await seal(manifest, rows));
 }
 /** Run only the fixed native Chain A implementation. The bundle pin identifies the host's reviewed method build. */
-export function runChainCampaign(manifest: CampaignManifest, signal?: AbortSignal, progress?: Progress) { return perform(manifest, signal, undefined, progress); }
+export function runChainCampaign(manifest: CampaignManifest, signal?: AbortSignal, progress?: Progress) {
+  requireValue(manifest.schemaVersion !== 2 || preparedAcquisitions.has(manifest), 'Acquired campaign requires a fresh local snapshot');
+  return perform(manifest, signal, undefined, progress);
+}
 /** Resume only locally issued evidence, with identical manifest and method identity. */
 export function resumeChainCampaign(handle: object, manifest: CampaignManifest, signal?: AbortSignal, progress?: Progress) {
   const prior = issued.get(handle); requireValue(prior, 'Imported evidence cannot authorize execution');
@@ -196,9 +290,12 @@ async function verifyChainResult(result: ChainResult, entry: CampaignEntry, plan
 /** Inspect serialized evidence without scheduling any work or granting restart authority. */
 export async function verifyCampaignEvidence(raw: unknown): Promise<CampaignEvidence> {
   const evidence = capture(raw, 8388608) as CampaignEvidence;
-  fields(evidence, ['schemaVersion','scope','manifest','manifestSHA256','rows','counts','evidenceSHA256']);
+  const acquired = evidence.schemaVersion === 2;
+  fields(evidence, ['schemaVersion','scope','manifest','manifestSHA256','rows','counts','evidenceSHA256', ...(acquired ? ['acquiredCoverage'] : [])]);
   validateManifest(evidence.manifest, true);
-  requireValue(evidence.schemaVersion === 1 && evidence.scope === 'synthetic-finite-point-distances' &&
+  if (acquired) await verifyAcquisition(evidence.manifest);
+  requireValue((acquired ? evidence.manifest.schemaVersion === 2 && evidence.scope === 'acquired-finite-point-distances' :
+    evidence.schemaVersion === 1 && evidence.manifest.schemaVersion === 1 && evidence.scope === 'synthetic-finite-point-distances') &&
     await hash(evidence.manifest) === evidence.manifestSHA256 && Array.isArray(evidence.rows) &&
     evidence.rows.length === evidence.manifest.entries.length, 'Evidence manifest mismatch');
   const { evidenceSHA256, ...body } = evidence;
@@ -210,7 +307,7 @@ export async function verifyCampaignEvidence(raw: unknown): Promise<CampaignEvid
     requireValue(row.id === entry.id && statuses.includes(row.status) && row.inputSHA256 === await hash(entry.geometry) &&
       row.definitionSHA256 === await hash(entry.definition), 'Evidence row binding mismatch');
     let plan: Awaited<ReturnType<typeof planChain>> | undefined;
-    try { plan = await preflight(entry); } catch { /* invalid source or definition */ }
+    try { plan = await preflight(entry, acquired); } catch { /* invalid source or definition */ }
     const base = ['id','status','inputSHA256','definitionSHA256'];
     if (!plan) {
       fields(row, [...base,'code']);
@@ -234,5 +331,7 @@ export async function verifyCampaignEvidence(raw: unknown): Promise<CampaignEvid
     }
   }
   for (const status of statuses) requireValue(evidence.counts[status] === evidence.rows.filter(row => row.status === status).length, 'Coverage mismatch');
+  if (acquired) requireValue(canonical(evidence.acquiredCoverage) === canonical(acquiredCoverage(evidence.manifest, evidence.rows)),
+    'Acquired coverage mismatch');
   return evidence;
 }

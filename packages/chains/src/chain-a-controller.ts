@@ -15,6 +15,11 @@ export async function readChainAFile(file: Pick<Blob, 'size' | 'arrayBuffer'>): 
 
 type Services = { run: typeof runCapturedCohort; reopen: typeof reopenChainAStudy; export: typeof exportChainAStudy };
 const native: Services = { run: runCapturedCohort, reopen: reopenChainAStudy, export: exportChainAStudy };
+const locallyRunStudies = new WeakSet<object>();
+/** Only a locally completed native controller study can seed an acquired campaign. */
+export function requireLocalCampaignStudy(study: ChainAStudy) {
+  if (!locallyRunStudies.has(study)) throw new Error('Imported or unissued studies cannot seed a campaign.');
+}
 /** Host-owned publication state. Superseded operations cannot replace the retained selection. */
 export class ChainAController {
   #generation = 0;
@@ -39,9 +44,16 @@ export class ChainAController {
     try {
       const study = await this.services.run(capture, signal);
       if (generation !== this.#generation) return false;
-      this.#study = study; this.#imported = false; return true;
+      this.#study = study; this.#imported = false;
+      if (this.services === native) locallyRunStudies.add(study);
+      return true;
     } catch (error) { if (generation !== this.#generation) return false; throw error; }
     finally { this.#finish(generation); }
+  }
+  /** Return only this view's locally run study for an explicit new campaign. Imports remain inert. */
+  campaignSnapshot() {
+    if (this.#busy || !this.#study || this.#imported) throw new Error('A locally run Chain A study is required.');
+    return this.#study;
   }
   cancel() {
     this.#abort?.abort();
@@ -65,6 +77,7 @@ export class ChainAController {
   select(cid: string) {
     if (this.#busy || !this.#study) throw new Error('Selection is unavailable');
     this.#generation++; this.#study = selectChainAResult(this.#study, cid);
+    if (!this.#imported && this.services === native) locallyRunStudies.add(this.#study);
   }
   async export() {
     if (this.#busy || !this.#study) throw new Error('Study is unavailable');

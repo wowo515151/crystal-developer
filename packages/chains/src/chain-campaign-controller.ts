@@ -1,5 +1,6 @@
 import { geometryContentHash } from './chain-a.ts';
-import { campaignMethod, campaignMethodBundleSHA256, runChainCampaign, resumeChainCampaign, type CampaignManifest } from './chain-campaign.ts';
+import { type ChainAStudy } from './chain-a-study.ts';
+import { prepareAcquiredCampaign, campaignMethod, campaignMethodBundleSHA256, runChainCampaign, resumeChainCampaign, type CampaignManifest } from './chain-campaign.ts';
 import { exportCampaignProject, reopenCampaignProject } from './chain-campaign-project.ts';
 import { freezeChain } from './chain-executor.ts';
 
@@ -57,14 +58,16 @@ export class CampaignController {
     else if (this.#operation) { this.#abort?.abort(); ++this.#generation; this.#operation = null; this.#abort = null; this.changed(); }
   }
   async run() { return this.#execute(false); }
+  /** Explicit new work from a locally retained Chain A study. */
+  async runAcquired(study: ChainAStudy) { return this.#execute(false, study); }
   async resume() {
     if (!this.state.canResume) throw new Error('No local incomplete campaign is available.');
     return this.#execute(true);
   }
-  async #execute(resume: boolean) {
+  async #execute(resume: boolean, study?: ChainAStudy) {
     const prior = this.#handle, { generation, signal } = this.#begin('run');
     try {
-      const manifest = resume ? prior!.evidence.manifest : await this.services.manifest();
+      const manifest = resume ? prior!.evidence.manifest : study ? await prepareAcquiredCampaign(study) : await this.services.manifest();
       if (generation !== this.#generation) return false;
       const progress = (row: { id: string; status: string }) => {
         if (generation === this.#generation) { this.#progress = row; this.changed(); }
@@ -93,7 +96,15 @@ export class CampaignController {
 }
 /** Read retained evidence only. */
 export function inspectCampaign(evidence: Evidence) {
-  return freezeChain({ scope: evidence.scope, manifestSHA256: evidence.manifestSHA256, method: evidence.manifest.method,
+  const acquisition = evidence.manifest.acquisition;
+  const sources = acquisition ? acquisition.capture.records.map(record => 'unavailable' in record
+    ? { cid: record.cid, unavailable: record.unavailable }
+    : { cid: record.cid, sourceUrl: record.sourceUrl, retrievalUrl: record.retrievalUrl, retrievedAt: record.retrievedAt,
+      rights: record.rights, representation: record.representation, dimension: record.dimension,
+      identityCheck: record.identityCheck, sha256: record.sha256 }) : null;
+  return freezeChain({ scope: evidence.scope, acquiredCoverage: evidence.acquiredCoverage ?? null, sources,
+    sourceCaptureSHA256: acquisition?.captureSHA256 ?? null, sourceStudySHA256: acquisition?.studySHA256 ?? null,
+    sourceSelection: acquisition?.selection ?? null, manifestSHA256: evidence.manifestSHA256, method: evidence.manifest.method,
     methodBundleSHA256: evidence.manifest.methodBundleSHA256, policy: evidence.manifest.policy,
     denominator: evidence.manifest.entries.length, counts: evidence.counts,
     rows: evidence.rows.map((row, index) => ({ id: row.id, source: evidence.manifest.entries[index].geometry?.source ?? null,

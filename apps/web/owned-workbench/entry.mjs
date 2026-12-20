@@ -52,7 +52,7 @@ mountSyntheticThermal(byId('chain-thermal-panel'), { prefix: 'workbench-chain-th
 mountSyntheticCeramic(byId('chain-ceramic-panel'), { prefix: 'workbench-chain-ceramic-', saveEvidence });
 mountSyntheticZT(byId('chain-zt-panel'), { prefix: 'workbench-chain-zt-', saveEvidence });
 mountSyntheticSLME(byId('chain-slme-panel'), { prefix: 'workbench-chain-slme-', saveEvidence });
-mountChainCampaign(byId('chain-campaign-panel'), { prefix: 'workbench-campaign-' });
+mountChainCampaign(byId('chain-campaign-panel'), { prefix: 'workbench-campaign-', getAcquiredStudy: () => chainAView.campaignSnapshot() });
 mountChainAGraph(byId('chain-a-graph-panel'), { prefix: 'workbench-chain-a-graph-', saveEvidence });
 const display = (id, value) => { byId(id).textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2); };
 function paragraph(parent, text) {

@@ -161,7 +161,10 @@ export function mountChainA(container, { prefix = '', portable = 'text', saveEvi
   });
   if (portable === 'file') on('package-file', 'change', controls);
   controls();
-  return { setCapture, dispose() {
+  return { setCapture, campaignSnapshot() {
+    if (disposed || saving) throw new Error('Chain A view is unavailable.');
+    return controller.campaignSnapshot();
+  }, dispose() {
     if (disposed) return;
     disposed = true; ++generation; controller.cancel(); listeners.abort();
     for (const url of urls) URL.revokeObjectURL(url);

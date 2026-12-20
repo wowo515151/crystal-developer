@@ -2,17 +2,18 @@ import { CampaignController, inspectCampaign } from '../../../packages/chains/sr
 import { campaignMethodAvailability } from '../../../packages/chains/src/chain-campaign.ts';
 
 /** Mount the declared synthetic campaign without sharing execution handles between views. */
-export function mountChainCampaign(container, { prefix = '' } = {}) {
+export function mountChainCampaign(container, { prefix = '', getAcquiredStudy } = {}) {
   if (typeof prefix !== 'string' || (prefix && !/^[A-Za-z][A-Za-z0-9_-]*-$/.test(prefix)))
     throw new Error('Invalid campaign view ID prefix.');
   const document = container.ownerDocument, root = document.createElement('div');
   const part = name => `id="${prefix}${name}" data-part="${name}"`;
   root.className = 'chain-campaign-view';
   root.innerHTML = `
-    <p>Declared synthetic finite points and raw distances only. Results are cooperative calculations. Scientific qualification is zero.</p>
+    <p>Finite supplied points and raw distances only. The declared example is synthetic. A local Chain A study can be captured explicitly without new acquisition. Source identity and rights remain unverified. Scientific qualification is zero.</p>
     <fieldset><legend>Declared campaign</legend>
       <p>The cohort includes a duplicate, an invalid source pin and an operator-range failure.</p>
       <button ${part('run')} type="button">Run declared campaign</button>
+      ${getAcquiredStudy ? `<button ${part('run-acquired')} type="button">Run current local Chain A study as campaign</button>` : ''}
       <button ${part('cancel')} type="button" disabled>Cancel remaining work</button>
       <button ${part('resume')} type="button" disabled>Resume missing entries</button>
     </fieldset>
@@ -38,6 +39,7 @@ export function mountChainCampaign(container, { prefix = '' } = {}) {
   function controls() {
     const state = controller.state;
     el('run').disabled = state.busy || saving;
+    if (getAcquiredStudy) el('run-acquired').disabled = state.busy || saving;
     el('cancel').disabled = state.operation !== 'run' || cancelling;
     el('resume').disabled = !state.canResume || saving;
     el('reopen').disabled = state.busy || saving;
@@ -52,12 +54,22 @@ export function mountChainCampaign(container, { prefix = '' } = {}) {
       status('Settled ' + state.progress.id + ' · ' + state.progress.status);
     if (!state.evidence) return;
     const view = inspectCampaign(state.evidence);
-    el('coverage').textContent = (state.imported ? 'Imported, untrusted' : 'Local campaign') + ' · ' + view.denominator + ' requested · ' +
-      Object.entries(view.counts).map(([key, count]) => key + ': ' + count).join(' · ');
+    el('coverage').textContent = (state.imported ? 'Imported, untrusted' : 'Local campaign') + ' · ' +
+      (view.acquiredCoverage ? view.acquiredCoverage.length : view.denominator) + ' requested · ' +
+      view.denominator + ' executable · ' + Object.entries(view.counts).map(([key, count]) => key + ': ' + count).join(' · ');
     el('identity').textContent = JSON.stringify({ scope: view.scope, manifestSHA256: view.manifestSHA256, method: view.method,
       methodBundleSHA256: view.methodBundleSHA256, methodAvailability: campaignMethodAvailability(view.methodBundleSHA256),
-      policy: view.policy }, null, 2);
+      policy: view.policy, sourceCaptureSHA256: view.sourceCaptureSHA256, sourceStudySHA256: view.sourceStudySHA256,
+      sourceSelection: view.sourceSelection }, null, 2);
     const list = el('rows'); list.replaceChildren();
+    if (view.acquiredCoverage) {
+      for (const row of view.acquiredCoverage) {
+        const li = document.createElement('li');
+        li.textContent = 'CID ' + row.cid + ' \u00b7 ' + row.status + (row.reason ? ' \u00b7 ' + row.reason : '') +
+          (row.selected ? ' \u00b7 source selection' : '');
+        list.append(li);
+      }
+    }
     for (const row of view.rows) {
       const li = document.createElement('li'), title = document.createElement('p'), details = document.createElement('details');
       const summary = document.createElement('summary'), detail = document.createElement('pre');
@@ -67,18 +79,29 @@ export function mountChainCampaign(container, { prefix = '' } = {}) {
     }
     const select = el('selection'), previous = select.value;
     select.replaceChildren();
-    for (const row of view.rows) {
-      const option = document.createElement('option'); option.value = row.id;
-      option.textContent = row.id + ' · ' + row.status; select.append(option);
+    if (view.acquiredCoverage) {
+      for (const row of view.acquiredCoverage) {
+        const option = document.createElement('option'); option.value = 'cid' + row.cid;
+        option.textContent = 'CID ' + row.cid + ' · ' + row.status; select.append(option);
+      }
+      if (view.acquiredCoverage.some(row => 'cid' + row.cid === previous)) select.value = previous;
+      else select.value = 'cid' + view.sourceSelection.cid;
+    } else {
+      for (const row of view.rows) {
+        const option = document.createElement('option'); option.value = row.id;
+        option.textContent = row.id + ' · ' + row.status; select.append(option);
+      }
+      if (view.rows.some(row => row.id === previous)) select.value = previous;
     }
-    if (view.rows.some(row => row.id === previous)) select.value = previous;
     showSelection();
   }
   function showSelection() {
     const evidence = controller.state.evidence;
     if (!evidence) return;
     const view = inspectCampaign(evidence), row = view.rows.find(item => item.id === el('selection').value);
-    el('selected').textContent = row ? JSON.stringify(row, null, 2) : '';
+    const cid = view.acquiredCoverage?.find(item => 'cid' + item.cid === el('selection').value);
+    const source = cid ? view.sources.find(item => item.cid === cid.cid) : null;
+    el('selected').textContent = row || cid ? JSON.stringify(cid ? { coverage: cid, source, result: row ?? null } : row, null, 2) : '';
   }
   el('selection').addEventListener('change', showSelection, { signal: listeners.signal });
   async function execute(action) {
@@ -89,6 +112,7 @@ export function mountChainCampaign(container, { prefix = '' } = {}) {
     finally { if (current(token)) { cancelling = false; controls(); } }
   }
   on('run', () => execute(() => controller.run()));
+  if (getAcquiredStudy) on('run-acquired', () => execute(() => controller.runAcquired(getAcquiredStudy())));
   on('resume', () => execute(() => controller.resume()));
   on('cancel', () => {
     cancelling = true; controller.cancel(); controls();

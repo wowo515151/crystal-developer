@@ -307,6 +307,11 @@ async function verifyDocument(doc: ProjectDocument): Promise<ChainAStudy> {
     canonical(doc.input.inputs.selection) === canonical(study.selection), 'Selected result binding mismatch');
   return freeze(copy(study));
 }
+/** Validate retained study bindings without executing a chain or issuing native authority. */
+export async function inspectChainAStudy(study: ChainAStudy): Promise<ChainAStudy> {
+  inspectJson(study, { maxBytes: 1048576, maxDepth: 24, maxNodes: 500000 });
+  return verifyDocument(await document(study));
+}
 export async function exportChainAStudy(study: ChainAStudy) {
   const store = createOwnedProjectStore(new MemoryProjectBackend(), services);
   const doc = await document(study); await verifyDocument(doc);
