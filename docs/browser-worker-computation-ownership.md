@@ -31,7 +31,8 @@ at `dee3e66023b8dd4dc2f66f766b3f4c93c78bbeb4` used stock Chrome
 158.0.8127.88. Two real workers were paused inside the fixed core. Both
 leases remained occupied after cancellation, a new request reported
 exhaustion, and a same-definition survivor completed on the released worker
-while the other remained paused. Both workers were subsequently reused.
+while the other remained paused. The pool was subsequently reused without
+allocating another worker.
 The successful and reused results matched the existing fixed-core baseline.
 The 178-file build manifest was
 `cc0c04ad97ea30738b76a39c106da3bd98d2112ad47468faf4f90b764f180310`.
