@@ -54,6 +54,7 @@
     "missingEmittedMembers": 0
   },
   "limitations": [
+    "The zero fetch-attempt count covers the replacement installed after static imports. It does not establish import-time or OS-wide network containment.",
     "Isolated native command and serialized agent only. Published registry and production guest remain unchanged.",
     "One reviewed JVASP-8555 selection exercised. No scientific qualification, property, stability, synthesis, novelty, phase selectivity or producer admission.",
     "No imported artifact is promoted to native authority. Raw logs are retained separately."
