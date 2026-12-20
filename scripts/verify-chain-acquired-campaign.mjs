@@ -45,7 +45,7 @@ check(engineBundle === '71871f6c6f25d825e7c9fd0a877305f0893db7db292080a39bdf5f95
   projectionBundle === 'e35dd0f13ffca23094a190a41b53abd125b3f0d306c8f9f02f6f6b3cefeb5f26', 'METHOD_INVENTORY');
 const temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'chain-acquired-campaign-'));
 const cleanup = { browserExitObserved: false, groupSignal: null, serverClosed: false, tempRemoved: false };
-let browser, server, timer, resultReport;
+let browser, server, timer, resultReport, phase = "BUILD";
 try {
   const built = buildOwnedWorkbench(join(temp, 'build'));
   const buildBytes = readFileSync(join(built.output, 'workbench-build.json'));
@@ -58,6 +58,7 @@ try {
     check(bytes.length === item.bytes && sha(bytes) === item.sha256, 'OUTPUT_PIN');
     routes.set('/' + item.path, bytes);
   }
+  phase = 'FIXTURE_ROUTE';
   const fixture = 'apps/web/owned-workbench/hosted-acquired-campaign-fixture.mjs';
   check(pins.has(fixture), 'FIXTURE_PIN');
   routes.set('/' + fixture, readFileSync(fixture));
@@ -67,6 +68,7 @@ try {
     return html.replace('</body>', '<script type="module" src="/' + fixture + '"></script>\n</body>');
   };
   routes.set('/index.html', inject(routes.get('/index.html')));
+  phase = 'SERVER';
   const nonce = randomBytes(24).toString('hex');
   let accept, reject, origin;
   const outcome = new Promise((resolve, fail) => { accept = resolve; reject = fail; });
@@ -100,6 +102,7 @@ try {
   });
   await new Promise((resolve, fail) => { server.once('error', fail); server.listen(0, '127.0.0.1', resolve); });
   origin = 'http://127.0.0.1:' + server.address().port;
+  phase = 'BROWSER';
   browser = spawn(chrome, ['--headless', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
     '--disable-component-update', '--disable-sync', '--disable-extensions', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
     '--user-data-dir=' + join(temp, 'chrome'), origin + '/index.html?nonce=' + nonce],
@@ -127,6 +130,10 @@ try {
     profileSHA256: sha(readFileSync(profilePath)), engineBundle, projectionBundle, buildManifestSHA256: built.manifestSHA256, buildFiles: built.files, report,
     scope: 'Stock Chrome with authored provider responses. Actual workbench acquisition, retained study and campaign handoff, cooperative cancellation and local resume. No live provider or scientific qualification.' };
 
+} catch (error) {
+  console.error('CHAIN_ACQUIRED_CAMPAIGN_ERROR=' + JSON.stringify({ phase,
+    code: String(error.code ?? error.message ?? 'UNKNOWN').slice(0, 160) }));
+  throw error;
 } finally {
   clearTimeout(timer);
   if (browser?.pid) {
@@ -148,6 +155,6 @@ try {
     rmSync(actual, { recursive: true, force: true }); cleanup.tempRemoved = true;
   } catch { /* recorded below */ }
   console.log('CHAIN_ACQUIRED_CAMPAIGN_CLEANUP=' + JSON.stringify(cleanup));
-  check(cleanup.browserExitObserved && cleanup.groupSignal !== 'failed' && cleanup.serverClosed && cleanup.tempRemoved, 'CLEANUP_UNCONFIRMED');
 }
+check(cleanup.browserExitObserved && cleanup.groupSignal !== 'failed' && cleanup.serverClosed && cleanup.tempRemoved, 'CLEANUP_UNCONFIRMED');
 console.log('CHAIN_ACQUIRED_CAMPAIGN_RESULT=' + JSON.stringify({ ...resultReport, cleanup }));

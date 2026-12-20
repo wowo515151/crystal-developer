@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "37908fd5319ccf23ce29cbcb35404a52d0493b4b",
+  "sourceBase": "4c81963fdf8172251e5c4729000d9f506ffbab69",
   "files": [
     {
       "path": "LICENSE",
@@ -808,9 +808,9 @@
     },
     {
       "path": "scripts/verify-chain-acquired-campaign.mjs",
-      "gitBlob": "189c941d867c3c2e5a06d1905b0091733e25ebb9",
-      "sha256": "23047f6270dc2f6a0cc7a53cfda1432a9bcbb9745269e0073bf50b02dae3458f",
-      "bytes": 10627
+      "gitBlob": "1675dd3807cd41f33f152e3495d4feaa777b6d22",
+      "sha256": "4bd2afe64fe764b3af26380658554ee8a224f358e0cdb0aa7c9cb86d1cf96214",
+      "bytes": 10896
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",
