@@ -46,3 +46,29 @@ status command emits only IDs, URLs, timestamps, hashes, field presence and
 outcomes. It does not retain or publish raw live bodies or chemical values.
 The fixture cohort uses authored transport data unrelated to real structures.
 Neither cohort grants rights to other records or validates a chemical model.
+
+## Hosted evidence
+
+The [public status run](https://github.com/wowo515151/crystal-developer/actions/runs/50676009830)
+at `1a492077ac5daf588f235f7c20990c73b9269d6f` captured 3D SDF and all
+requested property fields for CIDs 962 and 702. Both representations matched
+the requested CID. The status output contains response hashes, timestamps,
+URLs and field presence only. Raw live bodies were transient and were neither
+published nor durably retained. This observation supplies no atom-map or
+physical qualification.
+
+The [synthetic fixture run](https://github.com/wowo515151/crystal-developer/actions/runs/50676698128)
+at `6843a23126709bfe7a70bfd458ae319c40c8657b` exercised the actual owned
+workbench capture and revision-checked save, emitted SDK/agent/CLI inspection,
+legacy SDF preservation, 3D-to-2D fallback, mismatched and missing fields,
+invalid UTF-8, tamper rejection, pre-abort and stop after a rate limit.
+Native inspection and CLI/agent results matched exactly. The UI used the same
+authored transport bodies and matched their response hashes; independent
+retrieval timestamps differ. The fixture made no live provider requests.
+
+The earlier fixture runs [50675977530](https://github.com/wowo515151/crystal-developer/actions/runs/50675977530)
+and [50676399731](https://github.com/wowo515151/crystal-developer/actions/runs/50676399731)
+failed on a duplicate verifier binding and a readiness lookup before the view
+was mounted, respectively. Their histories remain separate from the successful
+cohort. These checks do not establish in-flight cancellation, full chemical
+identity validation or a general provider availability guarantee.
