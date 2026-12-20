@@ -1,4 +1,4 @@
-import { chainEDefinition, sealChainERecord, runChainE, exportChainEProject, reopenChainEProject } from './chain-e.ts';
+import { chainEDefinition, sealChainERecord, prepareExternalChainERecord, runChainE, exportChainEProject, reopenChainEProject } from './chain-e.ts';
 import { freezeChain } from './chain-executor.ts';
 
 /** Declared mathematical fixtures, with no measured material or external source. */
@@ -49,6 +49,18 @@ export class ChainEController {
     } catch (error) { if (generation !== this.#generation) return false; throw error; }
     finally { this.#finish(generation); }
   }
+  /** The host supplies a selected, project-owned retained reference, never pasted project JSON. */
+  async runExternal(reference: Record<string, any>, projectId: string, indices: number[]) {
+    const selected = [...indices], { generation, signal } = this.#begin();
+    try {
+      const input = await prepareExternalChainERecord(reference, projectId);
+      if (generation !== this.#generation) return false;
+      const result = await this.services.run(chainEDefinition(selected), input, signal);
+      if (generation !== this.#generation) return false;
+      this.#result = result; this.#importedText = null; return true;
+    } catch (error) { if (generation !== this.#generation) return false; throw error; }
+    finally { this.#finish(generation); }
+  }
   async reopen(text: string) {
     const { generation } = this.#begin();
     try {
@@ -71,6 +83,7 @@ export function inspectChainE(result: Result) {
   const geometry = result.results.find(node => node.id === 'geometry')?.artifact?.value as any;
   const plane = result.results.find(node => node.id === 'plane')?.artifact?.value as any;
   return freezeChain({ source: result.inputs.record.source, original: result.inputs.record.record,
+    externalReference: result.inputs.record.externalReference ?? null,
     frame: result.inputs.record.frame, geometry: geometry ?? null, plane: plane?.plane ?? null,
     steps: result.results.map(node => {
       const definition = result.definition.nodes.find(item => item.id === node.id);

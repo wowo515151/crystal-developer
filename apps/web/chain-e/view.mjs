@@ -1,14 +1,27 @@
 import { ChainEController, inspectChainE } from '../../../packages/chains/src/chain-e-controller.ts';
 
 /** Mount an independent declared-fixture view. Each caller supplies a unique ID prefix. */
-export function mountChainE(container, { prefix = '', saveEvidence } = {}) {
+export function mountChainE(container, { prefix = '', saveEvidence, externalSource } = {}) {
   if (typeof prefix !== 'string' || (prefix && !/^[A-Za-z][A-Za-z0-9_-]*-$/.test(prefix)))
     throw new Error('Invalid view ID prefix.');
   const document = container.ownerDocument, root = document.createElement('div');
   const part = name => `id="${prefix}${name}" data-part="${name}"`;
   root.className = 'chain-e-view';
   root.innerHTML = `
-    <p>Declared synthetic cells only. This view shows mathematical plane geometry, not diffraction intensity or material identification. Reciprocal vectors use inverse angstroms without 2π.</p>
+    <p>Plane geometry uses declared source cells and sites. It does not establish diffraction intensity or material identity. Reciprocal vectors use inverse angstroms without 2π.</p>
+    ${externalSource ? `<fieldset><legend>Retained NOMAD source</legend>
+      <p>Search and load are explicit. Only matching source-declared CC BY 4.0 public-entry representations can be retained. Rights are not independently verified. Retention stores normalized XYZ and metadata, not the original provider response. The adapter uses six decimals where exact and otherwise preserves the parsed number.</p>
+      <label>Exact formula or entry ID <input ${part('nomad-query')} maxlength="120" value="ZnO"></label>
+      <button ${part('nomad-search')} type="button">Search NOMAD</button>
+      <label>Search result <select ${part('nomad-results')}></select></label>
+      <button ${part('nomad-load')} type="button" disabled>Load selected entry</button>
+      <button ${part('nomad-save')} type="button" disabled>Retain source in project</button>
+      <pre ${part('nomad-preview')}></pre>
+      <button ${part('nomad-refresh')} type="button">List saved sources</button>
+      <label>Saved source <select ${part('nomad-saved')}></select></label>
+      <button ${part('nomad-run')} type="button" disabled>Run selected saved source</button>
+      <p ${part('nomad-status')} role="status" aria-live="polite">No provider request has been made.</p>
+    </fieldset>` : ''}
     <fieldset><legend>Chain inputs</legend>
       <label>Declared cell <select ${part('fixture')}>
         <option value="cubic">Cubic · 4 Å</option><option value="orthorhombic">Orthorhombic · 2 × 3 × 6 Å</option>
@@ -38,15 +51,22 @@ export function mountChainE(container, { prefix = '', saveEvidence } = {}) {
   const element = name => root.querySelector(`[data-part="${name}"]`);
   const controller = new ChainEController(), listeners = new AbortController();
   let disposed = false, generation = 0, saving = false;
+  let sourceGeneration = 0, sourceBusy = false, searchId = '', captureId = '', sourceContext = '', requestAbort, savedSources = [];
   const current = token => !disposed && token === generation;
   const status = message => { element('status').textContent = message; };
   const on = (name, handler) => element(name).addEventListener('click', handler, { signal: listeners.signal });
   function controls() {
     const { busy, result, imported } = controller.state;
-    for (const id of ['fixture','h','k','l','run','reopen']) element(id).disabled = busy || saving;
+    for (const id of ['fixture','h','k','l','run','reopen']) element(id).disabled = busy || saving || sourceBusy;
     element('cancel').disabled = !busy;
-    element('export').disabled = busy || saving || !result;
-    if (saveEvidence) element('save-evidence').disabled = busy || saving || !result || imported;
+    element('export').disabled = busy || saving || sourceBusy || !result;
+    if (saveEvidence) element('save-evidence').disabled = busy || saving || sourceBusy || !result || imported;
+    if (externalSource) {
+      for (const id of ['nomad-query','nomad-search','nomad-results','nomad-refresh','nomad-saved']) element(id).disabled = sourceBusy || busy || saving;
+      element('nomad-load').disabled = sourceBusy || busy || saving || !searchId || !element('nomad-results').value;
+      element('nomad-save').disabled = sourceBusy || busy || saving || !captureId;
+      element('nomad-run').disabled = sourceBusy || busy || saving || !savedSources.some(row => row.id === element('nomad-saved').value && !row.unavailableReason);
+    }
   }
   function render() {
     const { result, imported } = controller.state;
@@ -54,7 +74,8 @@ export function mountChainE(container, { prefix = '', saveEvidence } = {}) {
     const view = inspectChainE(result);
     element('identity').textContent = (imported ? 'Imported, integrity checked only' : 'Native result') +
       ' · ' + view.source.id + ' · source SHA-256 ' + view.source.sha256;
-    element('source').textContent = JSON.stringify({ source: view.source, frame: view.frame, record: view.original }, null, 2);
+    element('source').textContent = JSON.stringify({ source: view.source, frame: view.frame, record: view.original,
+      ...(view.externalReference ? { retainedSource: view.externalReference } : {}) }, null, 2);
     element('mapping').textContent = view.geometry ? JSON.stringify({ periodicAxes: view.geometry.periodicAxes,
       units: view.geometry.lengthUnits, lattice: view.geometry.latticeVectorsAngstrom,
       sites: view.geometry.fractionalSites, mapping: view.geometry.siteMapping }, null, 2) : 'Geometry unavailable.';
@@ -80,7 +101,87 @@ export function mountChainE(container, { prefix = '', saveEvidence } = {}) {
   });
   on('cancel', () => {
     ++generation; controller.cancel(); controls(); status('Pending operation superseded. Prior result retained.');
+    if (externalSource && sourceBusy) element('nomad-status').textContent = 'Pending run superseded. Prior result retained.';
   });
+  function resetSources() {
+    if (sourceBusy && controller.state.busy) controller.cancel();
+    ++sourceGeneration; requestAbort?.abort(); requestAbort = undefined;
+    sourceBusy = false; searchId = ''; captureId = ''; savedSources = []; element('nomad-preview').textContent = '';
+    element('nomad-results').replaceChildren(); element('nomad-saved').replaceChildren();
+    element('nomad-status').textContent = 'Project source selection cleared. List saved sources or search explicitly.';
+    controls();
+  }
+  function refreshExternal() {
+    if (!externalSource || disposed) return;
+    const next = externalSource.context();
+    if (next !== sourceContext) { sourceContext = next; resetSources(); }
+  }
+  if (externalSource) {
+    sourceContext = externalSource.context();
+    const sourceStatus = message => { element('nomad-status').textContent = message; };
+    const setOptions = (name, values, label) => {
+      const select = element(name); select.replaceChildren();
+      for (const value of values) { const option = document.createElement('option'); option.value = value.id; option.textContent = label(value); select.append(option); }
+    };
+    const setSaved = values => {
+      savedSources = values;
+      setOptions('nomad-saved', values, row => row.providerRecordId + ' · ' + row.recordSHA256 + (row.unavailableReason ? ' · unavailable for E' : ''));
+    };
+    async function sourceAction(action, { allowRevisionChange = false } = {}) {
+      if (sourceBusy || controller.state.busy || saving) return;
+      const token = ++sourceGeneration, context = externalSource.context();
+      requestAbort?.abort(); requestAbort = new AbortController(); sourceBusy = true; controls();
+      const valid = () => !disposed && token === sourceGeneration && (allowRevisionChange || externalSource.context() === context);
+      try { await action(requestAbort.signal, valid); }
+      catch (error) { if (valid()) sourceStatus('Source operation rejected: ' + error.message); }
+      finally { if (token === sourceGeneration && !disposed) { sourceBusy = false; controls(); } }
+    }
+    on('nomad-search', () => void sourceAction(async (signal, valid) => {
+      searchId = ''; captureId = ''; element('nomad-preview').textContent = ''; setOptions('nomad-results', [], () => '');
+      sourceStatus('Searching NOMAD.');
+      const found = await externalSource.search(element('nomad-query').value, signal);
+      if (!valid()) return;
+      searchId = found.searchId; setOptions('nomad-results', found.results, row => row.id + ' · ' + row.title);
+      sourceStatus(found.results.length + ' source entries returned. Select and load an entry.');
+    }));
+    on('nomad-load', () => void sourceAction(async (signal, valid) => {
+      captureId = ''; element('nomad-preview').textContent = ''; sourceStatus('Loading selected public entry.');
+      const loaded = await externalSource.load(searchId, element('nomad-results').value, signal);
+      if (!valid()) return;
+      if (loaded.licenseEligible === true) captureId = loaded.captureId;
+      element('nomad-preview').textContent = JSON.stringify(loaded.record, null, 2);
+      sourceStatus(loaded.rightsMessage);
+    }));
+    element('nomad-results').addEventListener('change', () => { captureId = ''; element('nomad-preview').textContent = ''; sourceStatus('Load the selected entry before retaining it.'); controls(); }, { signal: listeners.signal });
+    element('nomad-saved').addEventListener('change', () => {
+      const selected = savedSources.find(row => row.id === element('nomad-saved').value);
+      sourceStatus(selected?.unavailableReason || 'Saved source selected. Run explicitly to use it.'); controls();
+    }, { signal: listeners.signal });
+    on('nomad-save', () => void sourceAction(async (_signal, valid) => {
+      const saved = await externalSource.save(captureId);
+      if (!valid()) return;
+      sourceContext = externalSource.context(); searchId = ''; captureId = ''; setOptions('nomad-results', [], () => '');
+      const read = await externalSource.list(); if (!valid()) return;
+      setSaved(read.references);
+      element('nomad-saved').value = saved.id;
+      sourceStatus('Source ' + (saved.created ? 'retained' : 'confirmed') + '. Select Run selected saved source explicitly.');
+    }, { allowRevisionChange: true }));
+    on('nomad-refresh', () => void sourceAction(async (_signal, valid) => {
+      const read = await externalSource.list(); if (!valid()) return;
+      setSaved(read.references);
+      sourceStatus(read.references.length + ' validated saved references; ' + read.issues + ' invalid references preserved. ' + (read.references[0]?.unavailableReason || ''));
+    }));
+    on('nomad-run', () => void sourceAction(async (_signal, valid) => {
+      const indices = ['h','k','l'].map(id => element(id).valueAsNumber);
+      if (!indices.every(n => Number.isSafeInteger(n) && Math.abs(n) <= 20)) throw new Error('Enter integer indices within ±20.');
+      const selected = await externalSource.select(element('nomad-saved').value); if (!valid()) return;
+      sourceStatus('Running selected retained source.');
+      const pending = controller.runExternal(selected.record, selected.projectId, indices); controls();
+      if (await pending && valid()) {
+        render(); status('Native chain completed. Inspect retained step statuses.'); sourceStatus('Selected retained source used without a provider request.');
+      }
+    }));
+  }
   if (saveEvidence) on('save-evidence', async () => {
     if (controller.state.busy || !controller.state.result || controller.state.imported || saving) return;
     const token = ++generation; saving = true; controls(); status('Saving retained evidence.');
@@ -107,8 +208,8 @@ export function mountChainE(container, { prefix = '', saveEvidence } = {}) {
     catch (error) { if (current(token)) status('Package rejected: ' + error.message); }
     finally { if (current(token)) controls(); }
   });
-  return { dispose() {
+  return { refreshExternal, dispose() {
     if (disposed) return;
-    disposed = true; ++generation; controller.cancel(); listeners.abort(); root.remove();
+    disposed = true; ++generation; ++sourceGeneration; requestAbort?.abort(); controller.cancel(); listeners.abort(); externalSource?.dispose(); root.remove();
   } };
 }

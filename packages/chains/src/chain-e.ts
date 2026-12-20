@@ -8,6 +8,7 @@ import { MemoryProjectBackend, validatePortableProject, type ProjectDocument } f
 import { executePlannedChain, freezeChain, orderTypedChain, type TypedChainDefinition } from './chain-executor.ts';
 import { validateUnsuccessfulChainNode } from './chain-outcome.ts';
 import { sha256Text } from './sha256.ts';
+import { verifyExternalStructureReference } from '../../data/src/external-periodic-structure.ts';
 
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 const hash = (value: unknown) => sha256Text(canonical(value));
@@ -23,20 +24,49 @@ export const chainEOperators = freezeChain({
   'reciprocal-plane@1': { input: 'periodic-cell-geometry@1', output: 'reciprocal-plane-geometry@1', kind: 'operator', method: 'first-party-cell-reciprocal-plane@1' }
 } as const);
 export interface ChainERecord {
-  source: { id: string; representation: 'declared-synthetic-optimade-xyz@1'; sha256: string };
+  source: { id: string; representation: 'declared-synthetic-optimade-xyz@1' | 'retained-nomad-normalized-xyz@1'; sha256: string };
   frame: 'cartesian';
-  record: { format: 'xyz'; data: string; metadata: { sourceFormat: 'OPTIMADE JSON'; coordinateUnits: 'angstrom';
+  externalReference?: Record<string, unknown>;
+  record: { format: 'xyz'; data: string; metadata: { sourceFormat: 'OPTIMADE JSON' | 'NOMAD Graph metadata.optimade'; coordinateUnits: 'angstrom';
     dimensionTypes: number[] | null; latticeVectors: number[][] } };
+}
+const externalInputs = new WeakSet<object>();
+async function buildExternalChainERecord(reference: Record<string, any>, projectId: string): Promise<ChainERecord> {
+  inspectJson(reference, { maxBytes: 65536, maxDepth: 20, maxNodes: 2048 });
+  requireE(await verifyExternalStructureReference(reference, projectId, sha256Text), 'external reference is invalid or belongs to another project');
+  const r = reference.representation;
+  requireE(r.siteCount >= 1 && r.siteCount <= 12 && Array.isArray(r.dimensionTypes) && r.dimensionTypes.length === 3 && r.dimensionTypes.every((x: number) => x === 1),
+    'complete bounded three-dimensional periodic reference required', 'UNSUPPORTED_CAPABILITY');
+  const body = { source: { id: reference.id, representation: 'retained-nomad-normalized-xyz@1' as const }, frame: 'cartesian' as const,
+    externalReference: copy(reference), record: { format: 'xyz' as const, data: r.data,
+      metadata: { sourceFormat: 'NOMAD Graph metadata.optimade' as const, coordinateUnits: 'angstrom' as const,
+        dimensionTypes: copy(r.dimensionTypes), latticeVectors: copy(r.latticeVectors) } } };
+  inspectJson(body, { maxBytes: 65536, maxDepth: 20, maxNodes: 2048 });
+  return freezeChain({ ...body, source: { ...body.source, sha256: await hash(body) } });
+}
+/** Prepare only from the selected project's retained reference. The host owns selection. */
+export async function prepareExternalChainERecord(reference: Record<string, any>, projectId: string): Promise<ChainERecord> {
+  const input = await buildExternalChainERecord(reference, projectId);
+  externalInputs.add(input); return input;
 }
 /** Seal a declared mathematical fixture. The digest establishes content consistency only. */
 export async function sealChainERecord(raw: Omit<ChainERecord, 'source'> & { source: Omit<ChainERecord['source'], 'sha256'> }): Promise<ChainERecord> {
+  requireE(raw.source.representation === 'declared-synthetic-optimade-xyz@1' && !raw.externalReference, 'only declared synthetic records may be sealed');
   inspectJson(raw, { maxBytes: 65536, maxDepth: 12, maxNodes: 512 });
   const snapshot = copy(raw);
   return freezeChain({ ...snapshot, source: { ...snapshot.source, sha256: await hash(snapshot) } });
 }
 async function validateRecord(raw: unknown): Promise<ChainERecord> {
-  inspectJson(raw, { maxBytes: 65536, maxDepth: 12, maxNodes: 512 });
+  inspectJson(raw, { maxBytes: 65536, maxDepth: 20, maxNodes: 2048 });
   const input = copy(raw) as ChainERecord;
+  if (input?.source?.representation === 'retained-nomad-normalized-xyz@1') {
+    exact(input, ['source','frame','record','externalReference']);
+    const ref = input.externalReference;
+    requireE(ref && typeof ref.projectId === 'string', 'external reference missing');
+    const expected = await buildExternalChainERecord(ref, ref.projectId);
+    requireE(canonical(input) === canonical(expected), 'external source binding mismatch');
+    return expected;
+  }
   exact(input, ['source','frame','record']); exact(input.source, ['id','representation','sha256']);
   exact(input.record, ['format','data','metadata']);
   exact(input.record.metadata, ['sourceFormat','coordinateUnits','dimensionTypes','latticeVectors']);
@@ -91,6 +121,8 @@ const issued = new WeakSet<object>();
 /** Execute the fixed native operators. Display geometry is never fed back into the calculation. */
 export async function runChainE(rawDefinition: unknown, rawRecord: unknown, signal?: AbortSignal) {
   const { definition, order } = planDefinition(rawDefinition);
+  if ((rawRecord as ChainERecord | null)?.source?.representation === 'retained-nomad-normalized-xyz@1')
+    requireE(typeof rawRecord === 'object' && rawRecord !== null && externalInputs.has(rawRecord), 'external input was not prepared by the native host');
   const record = await validateRecord(rawRecord), inputs = { record };
   const plan = freezeChain({ definition, inputs, order, definitionSHA256: await hash(definition), inputsSHA256: await hash(inputs) });
   const result = await executePlannedChain(plan, async (node, parent) => {

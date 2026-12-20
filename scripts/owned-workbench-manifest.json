@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "7dfea4270431fa7ccddc2fddda221f44dfc1a9942d4dd5746711bfb4f4806dbb"
+    "sha256": "4305d68b75a381f6745e1bdabee3b4df7b68da7afd7c508acdb4ebd227aaff68"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "e9268b3257a6f356a3b38951bfecba148680b718efb3c5e3630ce9394c5ccb00"
+    "sha256": "a6431ea81b9b8680e6c169ff0fca7c39b9a285aec60fdbfd18d4d8a62dbd3bc7"
   },
   "modules": [
     {
@@ -119,7 +119,7 @@
     },
     {
       "path": "apps/web/chain-e/view.mjs",
-      "sha256": "ef46cdf6a409d444d73442b454c361ff93363c9d5a8b3175fbc7f26346d6775b"
+      "sha256": "c14d0a34ff6f846acc43831cfcc52efea741d2647e7cbd041a6a33e9b1452698"
     },
     {
       "path": "dataviewer/crystal/record-geometry.mjs",
@@ -135,11 +135,11 @@
     },
     {
       "path": "packages/chains/src/chain-e-controller.ts",
-      "sha256": "d01ff39eadfb3c4568c7f8e8c05d5644e12af2b4a82b5c81cdbe740b8d3e09f7"
+      "sha256": "a51da6d6fd27e82de9500d02727d9cb3f847e5799c6a1a14c75373f36a1568a6"
     },
     {
       "path": "packages/chains/src/chain-e.ts",
-      "sha256": "dc625171f01bcfe038291f2aabbd2b784670933c85dffb75f9e2d86b34237436"
+      "sha256": "ade36bb8c0362fc4c4080603070d09d296ee0c62b0cd12143aabaf1e91077f0a"
     },
     {
       "path": "packages/chains/src/chain-executor.ts",
@@ -516,6 +516,22 @@
     {
       "path": "packages/chains/src/chain-campaign-coverage.ts",
       "sha256": "adca4e77cd6fd37b42350b6a6945e60fab0c6b98851d07e14549f89197a0ee96"
+    },
+    {
+      "path": "apps/headless/src/nomad-structure-session.ts",
+      "sha256": "0fd2bd3a119a384113757911d3229c8b7878b04ae30af588f1da5dc7fa1040ae"
+    },
+    {
+      "path": "apps/headless/src/nomad-structure-reference-save.ts",
+      "sha256": "ff594875350435a476cde19e4a5e12892150acf8276ebb20863cd4fbdba02bf0"
+    },
+    {
+      "path": "apps/headless/src/workbench-chain-e-source.ts",
+      "sha256": "74cd7323697236b0c1bb6a8ed2c586e2cd5726757ce455113b33de5669bcf5b7"
+    },
+    {
+      "path": "packages/data/src/external-periodic-structure.ts",
+      "sha256": "4be527ad30f76e9edafc5dffddf6447b000817345d7eb3dbca28b96b436a22f6"
     }
   ],
   "assets": [

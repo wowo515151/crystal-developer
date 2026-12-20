@@ -12,7 +12,7 @@ const check = (condition, message) => { if (!condition) throw new Error(message)
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json' };
-const policy = "default-src 'self'; script-src 'self'; connect-src 'self' https://pubchem.ncbi.nlm.nih.gov https://www.crystallography.net; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
+const policy = "default-src 'self'; script-src 'self'; connect-src 'self' https://pubchem.ncbi.nlm.nih.gov https://www.crystallography.net https://nomad-lab.eu; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 function ownedPath(path) {
   return typeof path === 'string' && /^[A-Za-z0-9_./-]+$/.test(path) &&
     path.split('/').every(part => part && part !== '.' && part !== '..') &&

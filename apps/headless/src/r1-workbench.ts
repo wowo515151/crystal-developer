@@ -18,10 +18,8 @@ import { canonicalPackJson } from '../../../packages/data/src/pack.ts';
 import { catalogueSnapshot, type NativeCatalogue } from '../../../packages/data/src/catalogue.ts';
 import { planTransportSourceObservationAppend, resolveTransportSourceObservationReferences } from '../../../packages/data/src/transport-source-observation.ts';
 import { buildStudyProcessReferenceLink, resolveStudyProcessReferenceLinks } from '../../../packages/data/src/study-process-reference-link.ts';
-import { cloneFrozenExternalStructureRecord, inspectExternalStructureRecord, resolveExternalStructureReferences, validateExternalStructureSearchResult } from '../../../packages/data/src/external-periodic-structure.ts';
-import { saveNomadStructureReference } from './nomad-structure-reference-save.ts';
-import { createOptimadeClient, optimadeProviders } from '../../../dataviewer/clients/optimade.mjs';
-import { parseFormula } from '../../../dataviewer/clients/query.mjs';
+import { resolveExternalStructureReferences } from '../../../packages/data/src/external-periodic-structure.ts';
+import { NomadStructureSession } from './nomad-structure-session.ts';
 import { saveMgoEiaIndustrialPriceReference } from './mgo-eia-reference-save.ts';
 import { saveMgoSupplierCataloguePriceReference } from './mgo-supplier-price-reference-save.ts';
 import { assessSavedMgoProcessFlowInput, saveMgoProcessFlowInput } from './mgo-process-flow-save.ts';
@@ -58,11 +56,11 @@ export class R1Workbench {
   #studyProcessLinkReadback: { readonly links: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } = { links: [], issues: [] };
   #transportSourceObservationReadback: { readonly observations: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } = { observations: [], issues: [] };
   #externalStructureReadback: { readonly references: readonly JsonRecord[]; readonly issues: readonly JsonRecord[] } = { references: [], issues: [] };
-  #nomadClient = createOptimadeClient(optimadeProviders['optimade-nomad']);
-  #nomadSearches = new Map<string, { readonly projectId: string; readonly revision: number; readonly ids: ReadonlySet<string>; readonly formulas: ReadonlyMap<string, string | undefined>; readonly uploads: ReadonlyMap<string, string> }>();
-  #nomadCaptures = new Map<string, { readonly projectId: string; readonly revision: number; readonly recordId: string; readonly capturedAt: string; readonly record: unknown; readonly licenseEligible: boolean }>();
-  #nomadSearchGeneration = 0;
-  #nomadLoadGeneration = 0;
+  #nomad = new NomadStructureSession({
+    getState: () => this.state, getRecords: () => this.project.document.authoredRecords,
+    append: (revision, records) => this.project.appendAuthoredRecords(revision, records),
+    hashText: text => this.environment.services.hashText(text),
+  });
   constructor(project: WorkbenchProjectSession, environment: BrowserR1Environment, backend: ProjectBackend, options: R1WorkbenchOptions, restore: boolean, warnings: string[]) {
     this.project = project; this.environment = environment; this.#backend = backend; this.identity = Object.freeze({ ...options.identity }); this.warnings = Object.freeze(warnings);
     if (restore) for (const run of project.state.project.runs) for (const summary of run.artifacts) this.#authorized.set(summary.id, { summary, source: run.source });
@@ -212,60 +210,16 @@ export class R1Workbench {
     this.#externalStructureReadback = await resolveExternalStructureReferences(this.project.document.authoredRecords,
       this.state.project.id, this.environment.services.hashText);
   }
-  async searchExternalPeriodicStructures(query: string, projectId: string, expectedRevision: number, signal: AbortSignal): Promise<JsonRecord> {
-    const before = this.state.project;
-    if (typeof query !== 'string' || query.length > 120 || !query.trim() || projectId !== before.id || expectedRevision !== before.revision || signal.aborted) mismatch('External structure search requires the active project revision and a bounded query.');
-    const generation = ++this.#nomadSearchGeneration, searchId = crypto.randomUUID();
-    this.#nomadSearches.clear(); this.#nomadCaptures.clear();
-    const formulaSearch = parseFormula(query) !== null;
-    const returned = formulaSearch
-      ? await this.#nomadClient.searchPublicNomadFormula(query, { signal })
-      : await this.#nomadClient.search(query, { signal });
-    const after = this.state.project;
-    if (signal.aborted || generation !== this.#nomadSearchGeneration || after.id !== projectId || after.revision !== expectedRevision) mismatch('Project changed, search was superseded or cancelled before NOMAD results could be presented.');
-    if (!Array.isArray(returned) || returned.length > 30) mismatch('NOMAD result count exceeded the source client bound.');
-    const results = returned.map(validateExternalStructureSearchResult), ids = new Set(results.map(value => String(value.id)));
-    if (ids.size !== results.length) mismatch('NOMAD search returned duplicate entry IDs; choose a refreshed result set.');
-    const uploads = new Map<string, string>();
-    const formulas = new Map(results.map(value => {
-      const metadata = jsonRecord(value.metadata) ? value.metadata : {};
-      const formula = typeof metadata.reducedFormula === 'string' && metadata.reducedFormula.trim()
-        ? metadata.reducedFormula : typeof metadata.chemicalFormula === 'string' && metadata.chemicalFormula.trim() ? metadata.chemicalFormula : undefined;
-      if (formulaSearch) {
-        if (!formula || typeof metadata.uploadId !== 'string' || !metadata.uploadId.length || metadata.uploadId.length > 128)
-          mismatch('NOMAD formula search did not supply a complete entry and upload identity.');
-        uploads.set(String(value.id), metadata.uploadId);
-      }
-      return [String(value.id), formula] as const;
-    }));
-    this.#nomadSearches.clear(); this.#nomadCaptures.clear();
-    this.#nomadSearches.set(searchId, { projectId, revision: expectedRevision, ids, formulas, uploads });
-    return { searchId, results };
+  searchExternalPeriodicStructures(query: string, projectId: string, revision: number, signal: AbortSignal) {
+    return this.#nomad.search(query, projectId, revision, signal);
   }
-  async loadExternalPeriodicStructure(searchId: string, recordId: string, projectId: string, expectedRevision: number, signal: AbortSignal): Promise<JsonRecord> {
-    const before = this.state.project, search = this.#nomadSearches.get(searchId);
-    if (!search || search.projectId !== projectId || search.revision !== expectedRevision || !search.ids.has(recordId)
-      || projectId !== before.id || expectedRevision !== before.revision || signal.aborted) mismatch('Selected NOMAD search result is missing, stale or belongs to another project revision.');
-    const generation = ++this.#nomadLoadGeneration;
-    const loaded = await this.#nomadClient.loadSelectedNomadEntry(recordId, search.formulas.get(recordId), { signal, expectedUploadId: search.uploads.get(recordId) });
-    const after = this.state.project;
-    if (signal.aborted || generation !== this.#nomadLoadGeneration || this.#nomadSearches.get(searchId) !== search || after.id !== projectId || after.revision !== expectedRevision) mismatch('Project changed, selection was superseded or retrieval was cancelled before the selected structure could be shown.');
-    const inspected = inspectExternalStructureRecord(loaded);
-    if (inspected.id !== recordId || !search.ids.has(inspected.id)) mismatch('Loaded NOMAD identity does not match the selected search result.');
-    const captureId = crypto.randomUUID(), capturedAt = new Date().toISOString(), captured = cloneFrozenExternalStructureRecord(loaded);
-    this.#nomadCaptures.clear(); this.#nomadCaptures.set(captureId, { projectId, revision: expectedRevision, recordId, capturedAt, record: captured, licenseEligible: inspected.licenseEligible });
-    return { captureId, projectId, projectRevision: expectedRevision, capturedAt, record: JSON.parse(JSON.stringify(captured)) as JsonRecord,
-      licenseEligible: inspected.licenseEligible, rightsMessage: inspected.rightsMessage };
+  loadExternalPeriodicStructure(searchId: string, recordId: string, projectId: string, revision: number, signal: AbortSignal) {
+    return this.#nomad.load(searchId, recordId, projectId, revision, signal);
   }
-  async saveExternalPeriodicStructureReference(captureId: string, projectId: string, expectedRevision: number): Promise<{ record: JsonRecord; state: ProjectState; created: boolean }> {
-    return saveNomadStructureReference({
-      captureId, projectId, expectedRevision,
-      getCapture: id => this.#nomadCaptures.get(id), consumeCapture: id => { this.#nomadCaptures.delete(id); },
-      getState: () => this.state, getAuthoredRecords: () => this.project.document.authoredRecords,
-      appendAuthoredRecords: (revision, records) => this.project.appendAuthoredRecords(revision, records),
-      refreshReadback: async () => { await this.refreshExternalStructureReferenceReadback(); return this.#externalStructureReadback.references; },
-      hashText: this.environment.services.hashText,
-    });
+  async saveExternalPeriodicStructureReference(captureId: string, projectId: string, revision: number) {
+    const result = await this.#nomad.save(captureId, projectId, revision);
+    await this.refreshExternalStructureReferenceReadback();
+    return result;
   }
   async saveTransportSourceObservation(expectedProjectRevision: number): Promise<{ record: JsonRecord; state: ProjectState; created: boolean }> {
     if (this.state.project.revision !== expectedProjectRevision) mismatch('Project revision changed before the source observation was prepared');

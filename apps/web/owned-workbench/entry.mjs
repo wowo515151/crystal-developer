@@ -23,6 +23,7 @@ import { applyCostForm, basisFields, createCostDraft, nonEnergyCategories, varia
 import { searchPubChemMolecules, loadPubChemMolecule, loadPubChemDepiction } from './pubchem-lookup.mjs';
 import { inspectSchinkeKnot } from './schinke-query.mjs';
 import { mountChainE } from '../chain-e/view.mjs';
+import { createWorkbenchChainESource } from '../../headless/src/workbench-chain-e-source.ts';
 import { mountChainD } from '../chain-d/view.mjs';
 import { mountSyntheticThermal } from '../chain-thermal/view.mjs';
 import { mountSyntheticCeramic } from '../chain-ceramic/view.mjs';
@@ -45,8 +46,10 @@ import {
 } from '../../../packages/data/src/mgo-process-reference.ts';
 
 const byId = id => document.getElementById(id);
+let session, busy = false, evidenceSaving = false, savedChainEvidence = [], evidenceRevision = null;
 export const chainAView = mountChainA(byId('chain-a-panel'), { prefix: 'workbench-chain-a-', saveEvidence });
-mountChainE(byId('chain-e-panel'), { prefix: 'workbench-chain-e-', saveEvidence });
+const chainESource = createWorkbenchChainESource(() => session, text => hashText(text), current => showProjectState(current, false));
+const chainEView = mountChainE(byId('chain-e-panel'), { prefix: 'workbench-chain-e-', saveEvidence, externalSource: chainESource });
 mountChainD(byId('chain-d-panel'), { prefix: 'workbench-chain-d-', saveEvidence });
 mountSyntheticThermal(byId('chain-thermal-panel'), { prefix: 'workbench-chain-thermal-', saveEvidence });
 mountSyntheticCeramic(byId('chain-ceramic-panel'), { prefix: 'workbench-chain-ceramic-', saveEvidence });
@@ -240,19 +243,19 @@ byId('scene-out').addEventListener('click', () => scene?.zoom(0.8));
 const backend = new NativeIndexedDbProjectBackend();
 const store = createOwnedProjectStore(backend, { hash: hashText, timestamp: () => new Date().toISOString() });
 const money = new FinancialArithmetic();
-let session, busy = false, evidenceSaving = false, savedChainEvidence = [], evidenceRevision = null;
 let studyRecords = [], routes = [], prices = [], flowInputs = [], flowGeneration = 0;
 function active() { requireValue(session, 'Open or create a project first'); return session; }
 function context(current, revision) {
   requireValue(session === current && current.state.project.revision === revision, 'Project changed; reopen before saving');
 }
-function showProjectState(current) {
+function showProjectState(current, refreshExternal = true) {
   const project = current.state.project;
   display('project-state', project.id + ' · revision ' + project.revision + ' · ' + current.state.durability
     + (current.state.unsaved ? ' · unsaved' : '')
     + (current.state.warning ? ' · ' + current.state.warning : ''));
   byId('project-id').value = project.id;
   clearRetainedDisplay();
+  if (refreshExternal) chainEView.refreshExternal();
 }
 function clearRetainedDisplay() {
   savedChainEvidence = []; evidenceRevision = null;
