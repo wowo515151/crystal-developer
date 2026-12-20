@@ -89,16 +89,16 @@ try {
   timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
   const report = await outcome;
   const hash = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
-  check(report.ok === true && report.versions.join() === '1,1,2,' + Array(13).fill(3).join() &&
-    report.owners.join() === 'chain-a,chain-f,chain-a,chain-zt,chain-zt,chain-a-graph,chain-a-graph,chain-ceramic,chain-ceramic,chain-ceramic,chain-thermal,chain-thermal,chain-thermal,chain-slme,chain-slme,chain-slme' &&
-    report.hashes.length === 16 && report.hashes.every(hash) && hash(report.projectSHA256) &&
+  check(report.ok === true && report.versions.length === 6 && report.versions.every(v => v === 3) &&
+    report.owners.join() === 'chain-thermal,chain-thermal,chain-thermal,chain-slme,chain-slme,chain-slme' &&
+    report.hashes.length === 6 && report.hashes.every(hash) && hash(report.projectSHA256) &&
     report.importedSaveDisabled && report.staleRejected === 'REVISION_CONFLICT' && report.malformedRejected &&
     report.resealedRejected && report.inertFetchCount === 0 && report.testDatabaseRemoved,
     'FIXTURE_' + String(report.phase ?? '') + '_' + String(report.code ?? 'INVALID').slice(0, 64));
   resultReport = { sourceCommit: expected, probeId: probe, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
     node: process.versions.node, imageVersion: process.env.ImageVersion, chrome: '158.0.8127.88',
     profileSHA256: sha(readFileSync(profilePath)), buildManifestSHA256: built.manifestSHA256, buildFiles: built.files, report,
-    scope: 'Fixed synthetic thermal and SLME retention plus prior ten-record compatibility, real IndexedDB reopen and inert rejection. No replay or scientific admission.' };
+    scope: 'Fixed synthetic thermal and SLME retention in a separate bounded project; prior ten-record compatibility is retained separately, real IndexedDB reopen and inert rejection. No replay or scientific admission.' };
   console.log('THERMAL_SLME_RETENTION_BUILD=' + JSON.stringify(output));
 } finally {
   clearTimeout(timer);
