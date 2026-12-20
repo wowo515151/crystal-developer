@@ -6,6 +6,7 @@ import { geometryContentHash, invokeChainAOperator, planChain, type GeometryCapt
 import { sha256Text } from './sha256.ts';
 import { validateSolverResult } from '../../../dataviewer/solvers/adapter-contract.mjs';
 import { type ChainNodeState } from './chain-executor.ts';
+import { validateUnsuccessfulChainNode } from './chain-outcome.ts';
 
 /** Opt-in graph contract. Ports identify exact data meanings. No conversion is implicit. */
 export interface ChainAGraphDefinition {
@@ -193,14 +194,10 @@ export async function inspectChainAGraph(raw: unknown, definition: unknown, inpu
     if (!item || item.id !== node.id) reject('result order');
     const parents: Record<string, ChainNodeState> = Object.create(null);
     for (const binding of node.bindings) if ('node' in binding) parents[binding.port] = prior.get(binding.node)!;
-    const failedParent = Object.values(parents).some(parent => parent.status !== 'succeeded');
+    const failedParent = Object.values(parents).find(parent => parent.status !== 'succeeded');
     if (item.status !== 'succeeded') {
       fields(item, ['id','status','code']);
-      if (!['failed','cancelled','timed-out','skipped'].includes(item.status) ||
-        typeof item.code !== 'string' || !/^[A-Z][A-Z0-9_]{0,63}$/.test(item.code) ||
-        (item.status === 'skipped' && (!failedParent || item.code !== 'DEPENDENCY_FAILED')) ||
-        (item.status === 'failed' && failedParent) || (item.status === 'cancelled' && item.code !== 'CANCELLED') ||
-        (item.status === 'timed-out' && item.code !== 'TIMED_OUT')) reject('result status');
+      validateUnsuccessfulChainNode(item, failedParent);
       prior.set(node.id, item); continue;
     }
     fields(item, ['id','status','artifact','receipt']); fields(item.artifact, ['sha256','value']);
