@@ -51,14 +51,14 @@ export function mountChainE(container, { prefix = '', saveEvidence, externalSour
   const element = name => root.querySelector(`[data-part="${name}"]`);
   const controller = new ChainEController(), listeners = new AbortController();
   let disposed = false, generation = 0, saving = false;
-  let sourceGeneration = 0, sourceBusy = false, searchId = '', captureId = '', sourceContext = '', requestAbort, savedSources = [];
+  let sourceGeneration = 0, sourceBusy = false, sourceOperation = null, searchId = '', captureId = '', sourceContext = '', requestAbort, savedSources = [];
   const current = token => !disposed && token === generation;
   const status = message => { element('status').textContent = message; };
   const on = (name, handler) => element(name).addEventListener('click', handler, { signal: listeners.signal });
   function controls() {
     const { busy, result, imported } = controller.state;
     for (const id of ['fixture','h','k','l','run','reopen']) element(id).disabled = busy || saving || sourceBusy;
-    element('cancel').disabled = !busy;
+    element('cancel').disabled = !busy && !['search','load','run'].includes(sourceOperation);
     element('export').disabled = busy || saving || sourceBusy || !result;
     if (saveEvidence) element('save-evidence').disabled = busy || saving || sourceBusy || !result || imported;
     if (externalSource) {
@@ -100,15 +100,29 @@ export function mountChainE(container, { prefix = '', saveEvidence, externalSour
     finally { if (current(token)) controls(); }
   });
   on('cancel', () => {
-    ++generation; controller.cancel(); controls(); status('Pending operation superseded. Prior result retained.');
-    if (externalSource && sourceBusy) element('nomad-status').textContent = 'Pending run superseded. Prior result retained.';
+    ++generation;
+    if (['search','load','run'].includes(sourceOperation)) {
+      ++sourceGeneration; requestAbort?.abort(); requestAbort = undefined;
+      if (sourceOperation === 'search') { searchId = ''; element('nomad-results').replaceChildren(); }
+      if (sourceOperation !== 'run') { captureId = ''; element('nomad-preview').textContent = ''; }
+      sourceBusy = false; sourceOperation = null;
+      element('nomad-status').textContent = 'Pending source operation superseded. Prior result retained.';
+    }
+    controller.cancel(); controls(); status('Pending operation superseded. Prior result retained.');
   });
   function resetSources() {
-    if (sourceBusy && controller.state.busy) controller.cancel();
-    ++sourceGeneration; requestAbort?.abort(); requestAbort = undefined;
-    sourceBusy = false; searchId = ''; captureId = ''; savedSources = []; element('nomad-preview').textContent = '';
+    // A project append may already have committed. Retain ownership until its readback settles.
+    const savingSource = sourceOperation === 'save';
+    if (!savingSource) {
+      if (sourceBusy && controller.state.busy) controller.cancel();
+      ++sourceGeneration; requestAbort?.abort(); requestAbort = undefined;
+      sourceBusy = false; sourceOperation = null;
+    }
+    searchId = ''; captureId = ''; savedSources = []; element('nomad-preview').textContent = '';
     element('nomad-results').replaceChildren(); element('nomad-saved').replaceChildren();
-    element('nomad-status').textContent = 'Project source selection cleared. List saved sources or search explicitly.';
+    element('nomad-status').textContent = savingSource
+      ? 'A source save is still settling for the previous project. Inspect its saved references after completion.'
+      : 'Project source selection cleared. List saved sources or search explicitly.';
     controls();
   }
   function refreshExternal() {
@@ -127,16 +141,16 @@ export function mountChainE(container, { prefix = '', saveEvidence, externalSour
       savedSources = values;
       setOptions('nomad-saved', values, row => row.providerRecordId + ' · ' + row.recordSHA256 + (row.unavailableReason ? ' · unavailable for E' : ''));
     };
-    async function sourceAction(action, { allowRevisionChange = false } = {}) {
+    async function sourceAction(operation, action, { allowRevisionChange = false } = {}) {
       if (sourceBusy || controller.state.busy || saving) return;
       const token = ++sourceGeneration, context = externalSource.context();
-      requestAbort?.abort(); requestAbort = new AbortController(); sourceBusy = true; controls();
+      requestAbort?.abort(); requestAbort = new AbortController(); sourceBusy = true; sourceOperation = operation; controls();
       const valid = () => !disposed && token === sourceGeneration && (allowRevisionChange || externalSource.context() === context);
       try { await action(requestAbort.signal, valid); }
       catch (error) { if (valid()) sourceStatus('Source operation rejected: ' + error.message); }
-      finally { if (token === sourceGeneration && !disposed) { sourceBusy = false; controls(); } }
+      finally { if (token === sourceGeneration && !disposed) { sourceBusy = false; sourceOperation = null; requestAbort = undefined; controls(); } }
     }
-    on('nomad-search', () => void sourceAction(async (signal, valid) => {
+    on('nomad-search', () => void sourceAction('search', async (signal, valid) => {
       searchId = ''; captureId = ''; element('nomad-preview').textContent = ''; setOptions('nomad-results', [], () => '');
       sourceStatus('Searching NOMAD.');
       const found = await externalSource.search(element('nomad-query').value, signal);
@@ -144,7 +158,7 @@ export function mountChainE(container, { prefix = '', saveEvidence, externalSour
       searchId = found.searchId; setOptions('nomad-results', found.results, row => row.id + ' · ' + row.title);
       sourceStatus(found.results.length + ' source entries returned. Select and load an entry.');
     }));
-    on('nomad-load', () => void sourceAction(async (signal, valid) => {
+    on('nomad-load', () => void sourceAction('load', async (signal, valid) => {
       captureId = ''; element('nomad-preview').textContent = ''; sourceStatus('Loading selected public entry.');
       const loaded = await externalSource.load(searchId, element('nomad-results').value, signal);
       if (!valid()) return;
@@ -157,21 +171,22 @@ export function mountChainE(container, { prefix = '', saveEvidence, externalSour
       const selected = savedSources.find(row => row.id === element('nomad-saved').value);
       sourceStatus(selected?.unavailableReason || 'Saved source selected. Run explicitly to use it.'); controls();
     }, { signal: listeners.signal });
-    on('nomad-save', () => void sourceAction(async (_signal, valid) => {
+    on('nomad-save', () => void sourceAction('save', async (_signal, valid) => {
       const saved = await externalSource.save(captureId);
-      if (!valid()) return;
+      if (!valid() || externalSource.context() !== saved.context) throw new Error('Project changed during retention. Inspect the saved references.');
       sourceContext = externalSource.context(); searchId = ''; captureId = ''; setOptions('nomad-results', [], () => '');
-      const read = await externalSource.list(); if (!valid()) return;
+      const read = await externalSource.list();
+      if (!valid() || externalSource.context() !== saved.context) throw new Error('Project changed during readback. Inspect the saved references.');
       setSaved(read.references);
       element('nomad-saved').value = saved.id;
       sourceStatus('Source ' + (saved.created ? 'retained' : 'confirmed') + '. Select Run selected saved source explicitly.');
     }, { allowRevisionChange: true }));
-    on('nomad-refresh', () => void sourceAction(async (_signal, valid) => {
+    on('nomad-refresh', () => void sourceAction('list', async (_signal, valid) => {
       const read = await externalSource.list(); if (!valid()) return;
       setSaved(read.references);
       sourceStatus(read.references.length + ' validated saved references; ' + read.issues + ' invalid references preserved. ' + (read.references[0]?.unavailableReason || ''));
     }));
-    on('nomad-run', () => void sourceAction(async (_signal, valid) => {
+    on('nomad-run', () => void sourceAction('run', async (_signal, valid) => {
       const indices = ['h','k','l'].map(id => element(id).valueAsNumber);
       if (!indices.every(n => Number.isSafeInteger(n) && Math.abs(n) <= 20)) throw new Error('Enter integer indices within ±20.');
       const selected = await externalSource.select(element('nomad-saved').value); if (!valid()) return;

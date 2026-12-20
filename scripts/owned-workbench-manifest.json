@@ -119,7 +119,7 @@
     },
     {
       "path": "apps/web/chain-e/view.mjs",
-      "sha256": "c14d0a34ff6f846acc43831cfcc52efea741d2647e7cbd041a6a33e9b1452698"
+      "sha256": "93d233176abb0e77747750f0f9a7361d485fe858d97de57377b386ed3097d553"
     },
     {
       "path": "dataviewer/crystal/record-geometry.mjs",
@@ -527,7 +527,7 @@
     },
     {
       "path": "apps/headless/src/workbench-chain-e-source.ts",
-      "sha256": "74cd7323697236b0c1bb6a8ed2c586e2cd5726757ce455113b33de5669bcf5b7"
+      "sha256": "eaf9bea9336f821b3490f6b5f40530de75c0881a4d6ff3ffb24ac450da505600"
     },
     {
       "path": "packages/data/src/external-periodic-structure.ts",

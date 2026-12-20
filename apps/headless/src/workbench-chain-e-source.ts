@@ -37,7 +37,7 @@ export function createWorkbenchChainESource(getSession: () => WorkbenchProjectSe
       const { current, acquisition } = active(), { id, revision } = current.state.project;
       const result = await acquisition.save(captureId, id, revision);
       if (getSession() !== current || current.state.project.revision !== result.state.project.revision) throw new Error('Project changed during retention; inspect saved references.');
-      changed(current); return { id: result.record.id, created: result.created };
+      changed(current); return { id: result.record.id, created: result.created, context: `${id} · ${result.state.project.revision}` };
     },
     async list() {
       const { current } = active(), revision = current.state.project.revision;
