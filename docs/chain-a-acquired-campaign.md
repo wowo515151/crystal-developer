@@ -1,6 +1,6 @@
 # Acquired Chain A campaign handoff
 
-The owned workbench can explicitly start a campaign from a locally run Chain A study of up to three retained records. It uses the existing campaign executor, content-and-definition deduplication, cancellation and process-local resume. It does not request the source again. The synthetic campaign and standalone interfaces remain available.
+The owned workbench can explicitly start a campaign from a locally run Chain A study of up to sixteen retained records. It uses the existing campaign executor, content-and-definition deduplication, cancellation and process-local resume. It does not request the source again. The synthetic campaign and standalone interfaces remain available.
 
 The acquired manifest retains the original study, capture, selection, ordered outcomes, projection identity and engine bundle. Eligible records use the existing PubChem V2000 finite-point projection and Chain A definition. Unavailable and ineligible records remain in the requested denominator with their reasons. Selection and portable project export bind the same retained evidence. Reopening checks consistency and remains untrusted. An imported study cannot seed a campaign, and imported campaign evidence cannot resume execution.
 
@@ -22,3 +22,19 @@ cover every requested position and retain its source reason and duplicate owner.
 This finite-point method has no convergence test, so convergence is null and
 scientific qualification remains zero. The report is derived on inspection and
 does not change the sealed v1/v2 evidence or confer execution authority.
+
+## Bounded cohort expansion
+
+The [authored sixteen-record browser cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50588307943)
+at `03276daeb776070f5b24c69742a8662afe2f8d7c` exercised the actual workbench
+acquisition and campaign handoff. Six records succeeded, two referenced duplicate
+content, four were ineligible 2D responses and four were unavailable. The
+selected CID and source bindings survived export. A seventeenth CID was rejected
+without replacing the prior study. A cancellation after two completed responses
+retained all sixteen requested outcomes, including the cancelled remainder.
+
+The cohort also reopened a three-record v2 package generated within the cohort
+with the original method and projection pins. Reopening remained inert. The
+existing capture, site, package, project and cache limits remain in force, so
+some sixteen-record inputs may exceed a byte limit. No live provider, chemical
+diversity, rights or scientific qualification is established.

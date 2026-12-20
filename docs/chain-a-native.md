@@ -36,7 +36,7 @@ This is software integration evidence. It does not establish live PubChem availa
 
 ## Explicit workbench cohort acquisition
 
-The owned workbench can acquire an ordered cohort of one to three public CIDs and hand the retained outcomes directly to Chain A. Acquisition and running are separate explicit actions. Cancellation or a changed request prevents a late acquisition from replacing the view. The full ordered denominator remains in the study, including unavailable or ineligible records. The existing selection and portable export bind the retained source and selected artifact; reopened evidence remains untrusted.
+The owned workbench can acquire an ordered cohort of one to sixteen public CIDs and hand the retained outcomes directly to Chain A. Acquisition and running are separate explicit actions. Explicit cancellation retains completed outcomes and marks the remaining requests cancelled when any outcome completed. A changed request prevents a late acquisition from replacing the view. The full ordered denominator remains in the study, including unavailable or ineligible records. The existing selection and portable export bind the retained source and selected artifact; reopened evidence remains untrusted.
 
 The [hosted cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50577975166) at `172ed10ef3497dd039e8fd690c412f6534711f8f` passed the stock-Chrome workbench fixture using authored synthetic responses. It covered 3D success, 2D rejection, unavailable and outside-limit outcomes, selection, export and inert reopen. Its separate hosted Node step used the maintained acquisition and controller with public CIDs 962, 241 and 51323161. All three returned 3D records and completed; selection of 962 and the exported/reopened bindings agreed. The run nevertheless failed the mixed-live-outcome qualification predicate because no live record was rejected or unavailable. No provider retry was made. The live step did not exercise a browser against PubChem.
 
@@ -45,3 +45,7 @@ The preceding [source closure failure](https://github.com/wowo515151/crystal-dev
 The two workbench capture paths now share publication ownership. Starting a cohort supersedes a pending single-SDF handoff, and clearing or reselecting the lookup invalidates a pending cohort. The cancel control reflects whether acquisition is active. Running the study remains a separate action.
 
 The [browser-only overlap cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50578971437) at `13c7aadcdbe843f3111b14ec588c76c874ab55d4` used authored synthetic responses and forwarded real WebCrypto digests through a test-only hold. It checked both overlap directions, the newer exported selection and idle cancel state. The [earlier overlap run](https://github.com/wowo515151/crystal-developer/actions/runs/50578769933) passed before the cancel-control correction. The observation window after release was 250 ms. No live provider request was made in either browser-only run, and the mixed-live predicate remains unmet in run 50577975166.
+
+The [sixteen-record authored browser cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50588307943)
+covered the expanded workbench handoff, boundary rejection and partial
+cancellation. The earlier live mixed-outcome predicate remains unmet.
