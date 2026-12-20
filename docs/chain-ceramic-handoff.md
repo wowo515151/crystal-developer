@@ -35,3 +35,14 @@ Imported evidence stays untrusted and is reexported as the original text.
 The hosted browser cohort checks both mounts, fixed outcomes, export, inert
 inspection, tamper rejection and disposal. Its bounded observation does not
 establish scientific qualification, full SDK parity or a complete CD-065 profile.
+
+The bounded hosted browser cohort at source
+`49850ab5710d873e023cfc353a05d68850fd570b` completed in
+[run 50567602916](https://github.com/wowo515151/crystal-developer/actions/runs/50567602916).
+Both mounts exercised the five fixed selections. The phase mismatch retained
+prior evidence, the invalid unit failed the elastic node, and imported projects
+remained inert with exact reexport. The fixture also checked resealed tamper
+rejection and bounded disposal observation. The first browser run failed before startup with a masked exception. Its
+source contained an incorrect standalone path. The next run reached the
+failed-node report assertion, which expected the wrong output positions.
+The corrections did not change the scientific service.
