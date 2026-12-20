@@ -51,7 +51,7 @@ jobs:
           git sparse-checkout set --no-cone '/solver-pipeline/hosted-pubchem-identity/profile.json'
           git checkout --detach FETCH_HEAD
           profile='solver-pipeline/hosted-pubchem-identity/profile.json'
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'f176272a5d6057a18c386d263dc5a1bc9c6f5c0894d3fed79bbd55c7eb05086e' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '7d447bcfba20ca5aa65d3f635c22d6a551e1153e4548f2e24135b7ade7f69dba' ]]
           jq -e '.version == 1 and .scope == "owned-pubchem-identity" and
             .test == "scripts/verify-pubchem-identity.mjs" and
             (.files | type == "array" and length > 0) and

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "ed027e2c461f70e5eac664fcde931f05952a480c",
+  "sourceBase": "df0ef6c71571c53dbe5b00b3626d7abdb1d79303",
   "scope": "owned-pubchem-identity",
   "test": "scripts/verify-pubchem-identity.mjs",
   "node": "24.22.3",
@@ -241,9 +241,9 @@
     },
     {
       "path": "apps/web/owned-workbench/index.html",
-      "sha256": "d24ff6b1df29412127007bf84024a5bc177b8f665606ea84de6eda2c173bfffc",
-      "gitBlob": "b668023e60675b3c222de45062ec37d8bd9698f3",
-      "bytes": 16056
+      "sha256": "1b82dc2815884157c85b8e528142bc8ce6b40c575245a63e3bdd60fcfd8eeddf",
+      "gitBlob": "3f664662b1b3a89a206240b277f07aeb7636f4e5",
+      "bytes": 16186
     },
     {
       "path": "apps/web/owned-workbench/preview-examples.mjs",
@@ -1009,8 +1009,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "5dbcd099c6ca3c690b01acf8123721b039b678a07d1069c0d79efd9175f8a10b",
-      "gitBlob": "1235edbdfd751a9c1d6d3299ff5bb10b674d9424",
+      "sha256": "74b21ea5b075c4edffcd99c202d569f3bf72607e9c2bc80bb697fdf57f56140d",
+      "gitBlob": "eaf0dfbc073258218029127e98649bbed2afab98",
       "bytes": 31676
     },
     {
