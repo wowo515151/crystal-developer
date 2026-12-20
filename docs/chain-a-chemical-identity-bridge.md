@@ -23,6 +23,14 @@ The [GitHub-only probe](https://github.com/wowo515151/crystal-developer/actions/
 
 The observed maps were self-inverse and could not establish mapping direction. The probe did not establish SMILES serialization or graph roundtrip, general stereo preservation, a production bridge, physical accuracy or quantum handoff. The bridge remains unavailable.
 
+## Parser-frame diagnostic, December 20, 2026
+
+The [version-bound parser source](https://github.com/cheminfo/openchemlib-js/blob/a365da1d195d55cc942d40561be179ddb6301efb/src/com/actelion/research/gwt/chemlib/com/actelion/research/chem/MolfileParser.java#L303-L308) stores V2000 coordinates in the internal frame `(x,-y,-z)`. The [hydrogen-map source](https://github.com/cheminfo/openchemlib-js/blob/a365da1d195d55cc942d40561be179ddb6301efb/src/com/actelion/research/gwt/chemlib/com/actelion/research/chem/ExtendedMolecule.java#L3842-L3885) documents current-to-new indices for hydrogen handling. This source review does not independently prove reproducible correspondence to the published npm artifact.
+
+The [bounded hosted diagnostic](https://github.com/wowo515151/crystal-developer/actions/runs/50567532630) at `a6f88789905c3584891c62d50d2e139dbdb0fbcb` recorded both synthetic V2000 fixtures with the expected graph checks and parser-frame coordinates at the unchanged `0.0001` tolerance. Raw source-frame comparisons remained false. Per-atom readbacks were retained in the run log. The earlier run lacked readbacks, so its complete cause cannot be established retrospectively. Two preceding diagnostic revisions failed on authored fixture guards before producing a complete result.
+
+The result covers these fixtures and this explicit frame convention only. It grants no production identity, stereo roundtrip, SMILES serialization, source-rights or quantum bridge admission. The bridge remains unavailable.
+
 ## Proposed inert interface
 
 The first review domain is limited to a single connected, neutral, fully explicit-H, non-isotopic, non-radical, non-stereochemical water or methanol graph. Require the corresponding explicit single bonds and 3D coordinates in one V2000 record. Unknown or unsupported chemistry is withheld. Do not infer missing bonds or hydrogens from distances or formula.
