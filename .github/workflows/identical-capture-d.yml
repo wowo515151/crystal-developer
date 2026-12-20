@@ -51,7 +51,7 @@ jobs:
           git sparse-checkout set --no-cone '/solver-pipeline/hosted-identical-capture-d/profile.json'
           git checkout --detach FETCH_HEAD
           profile='solver-pipeline/hosted-identical-capture-d/profile.json'
-          jq -e '.version == 1 and (.files | length) == 372 and (.assets | length) == 8' "$profile" >/dev/null
+          jq -e '.version == 1 and (.files | length) == 377 and (.assets | length) == 8' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
             case "$file" in

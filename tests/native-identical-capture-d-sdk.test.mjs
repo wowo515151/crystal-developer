@@ -43,8 +43,6 @@ const read = p => readFileSync(path.join(root, p));
 test('identical browser capture crosses isolated native SDK and serialized agent boundaries', async t => {
   let networkCalls = 0, phase = 'IMPORT';
   t.mock.method(globalThis, 'fetch', () => { networkCalls++; throw Error('Unexpected network'); });
-  // Global test seam also affects other UUID callers. Production identity
-  // variability/uniqueness is not qualified; tokens retain real random bytes.
   // Preserve actual UUID and timestamp variability; compare scientific bindings only.
   try {
     const [{ createR1NativeRun }, { r1Contracts, r1Methods }, { BridgeSession, capabilityToken, guestSdkFactorySource, BridgeFault },

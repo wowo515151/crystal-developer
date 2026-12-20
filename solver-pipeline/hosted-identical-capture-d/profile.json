@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "058d8705c8a233d1698f702a4c5854d8cb1d5c34",
+  "sourceBase": "9afd501d7c13c9171e3fc5e692d3b2ae2cc43023",
   "scope": "first-party-identical-capture-d",
   "test": "tests/native-identical-capture-d-sdk.test.mjs",
   "node": "24.22.3",
@@ -1081,6 +1081,31 @@
       "gitBlob": "e4e5b7abb61e284d84263ae62ca235a3421cd687"
     },
     {
+      "path": "packages/contracts/schemas/v1/PublicChainEArguments.schema.json",
+      "sha256": "f127315279baa361c9ff981dc017e44e3dd4e7301c8703932bf53ff2814ad6e9",
+      "gitBlob": "a8614073207bfbe9d1b380eb8ff9f9d9faa29362"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/PublicChainEProjectInspectArguments.schema.json",
+      "sha256": "e10dd0980630d8bb368c0e6301b7ebf1203d68ee31aa959d5e940fb38d052562",
+      "gitBlob": "0bb5a662a91073398f7af0a3b76b11289b424e5b"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/PublicChainEProjectInspectRequest.schema.json",
+      "sha256": "8b8b421a225b7b74cc5984352c884353947deedf1cf5957de1f8ff47bdc4151a",
+      "gitBlob": "65808d761ab739fa643e9303ad90ff90d9304c7c"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/PublicChainERequest.schema.json",
+      "sha256": "2a833645b9b765fded37f36e217a24a32d636e2ebc5930ef12b40d00c8deac5f",
+      "gitBlob": "be695bd87673f6f5c783e43639b4bbdc8e134db4"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/PublicChainEWire.schema.json",
+      "sha256": "deb63395919536e67a3d25068649daad6cdc2428abe8acb503821cc77aa911a1",
+      "gitBlob": "4e3a3419d5d3551c30ceae942d24bf7b5e495f27"
+    },
+    {
       "path": "packages/contracts/schemas/v1/PublicPlannerLimits.schema.json",
       "sha256": "5eb5ac02f1e10cfb9c4e03f9a3bb66b116f9c591bc6906b71b57156c2049086c",
       "gitBlob": "af725b05dba38bf84a31a2e57cd5359cd2351ffb"
@@ -1852,8 +1877,8 @@
     },
     {
       "path": "scripts/verify-identical-capture-d.mjs",
-      "sha256": "86b95e2a8a75432721332c48ea80868539734c2b5a33f69d93b478e134c103af",
-      "gitBlob": "955ce41c48d980d754b1fa7dba47b6397abc0e49"
+      "sha256": "f65738599eaee4d0e022381f0b62e654a87761c14a718af0e3f379b12b25d8e3",
+      "gitBlob": "a75eaf0eae446171195d7786a3e06c2fe812b237"
     },
     {
       "path": "tests/native-acquired-d-f-comparison-sdk-agent.test.mjs",
@@ -1862,8 +1887,8 @@
     },
     {
       "path": "tests/native-identical-capture-d-sdk.test.mjs",
-      "sha256": "7db9cbb4ce062290afae7012a7ac50015f4e9ff9451a30f49580aec15b4633d2",
-      "gitBlob": "fac26d86ca42f4dde324bbe55986b46219eac011"
+      "sha256": "cd25da5fcbbf5523b7fcb7e5f8a7f0a4ebec49f236ffd5066ba51d59304fa31b",
+      "gitBlob": "23c02d29f004228984188bc63852667a6038810e"
     }
   ],
   "assets": [

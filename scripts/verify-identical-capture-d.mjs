@@ -122,7 +122,13 @@ try {
     env: { PATH: process.env.PATH ?? '', CRYSTAL_IDENTICAL_CAPTURE_PATH: capturePath,
       CRYSTAL_COMPARISON_SDK_EVIDENCE_PATH: evidencePath } });
   if (run.status !== 0) {
-    console.error((run.stdout ?? '').split('\n').filter(line => /COMPARISON_SDK_PHASE|^not ok |^  (code|name|failureType):/.test(line)).slice(0,12).join('\n'));
+    const lines = (run.stdout ?? '').split('\n').flatMap(line => {
+      if (/COMPARISON_SDK_PHASE|^not ok |^  (code|name|failureType):/.test(line)) return [line.slice(0, 160)];
+      const error = line.match(/^# (?:\s*)([A-Za-z]*Error)(?: \[([A-Z_0-9]+)\])?:/);
+      const file = line.match(/(?:packages|apps|scripts|tests)\/[A-Za-z0-9_./-]+:[0-9]+:[0-9]+/);
+      return error ? [error[1] + (error[2] ? ':' + error[2] : '')] : file ? [file[0]] : [];
+    });
+    console.error('SDK_PROCESS ' + JSON.stringify({ status: run.status, signal: run.signal, error: run.error?.code ?? null, diagnostics: lines.slice(0, 12) }));
     throw Error('SDK_TEST_FAILED');
   }
   sdkEvidence = JSON.parse(readFileSync(evidencePath, 'utf8'));
