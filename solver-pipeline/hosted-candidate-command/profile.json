@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "f99d7a2da44dad913880d80f5e24e2d8a4a8a7a4",
+  "sourceBase": "75da18acacdd74a0c2d12ac07ad68cb8cf0f43e3",
   "scope": "owned-candidate-command",
   "test": "scripts/verify-candidate-native-command.mjs",
   "node": "24.22.3",
@@ -954,10 +954,16 @@
       "bytes": 278
     },
     {
+      "path": "scripts/owned-workbench-manifest.json",
+      "sha256": "04628f2d40d7a14e1dac57a5aca8c583d1c02f3381bf3f576ce4f16d88576f79",
+      "gitBlob": "19c245fac1bc55c6831bd9bf9b598010f61e457a",
+      "bytes": 28544
+    },
+    {
       "path": "scripts/verify-candidate-native-command.mjs",
-      "sha256": "54b8bbcd6704d1423b2c94e7a1e63867f0e71f4d34a69eb1777d08427be5fca3",
-      "gitBlob": "04e198efb8bf65f9aa43b46277c821743f0494d5",
-      "bytes": 6137
+      "sha256": "67caf94d63572373866da8222c5bb5860ab64b70591c049e55cd1796cfb43700",
+      "gitBlob": "d2687e0bd28e6eb05828af42e32e0b4cd13327f6",
+      "bytes": 6289
     },
     {
       "path": "scripts/verify-indexed-source-profile.mjs",

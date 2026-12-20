@@ -51,7 +51,7 @@ jobs:
           git sparse-checkout set --no-cone '/solver-pipeline/hosted-candidate-command/profile.json'
           git checkout --detach FETCH_HEAD
           profile='solver-pipeline/hosted-candidate-command/profile.json'
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'f53bd0d5745d72f4f3152c920ad44cba3f232deb0cb7b9a81daf8fdd15c3775b' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'db305e9a841785544f75f9937a535278fab5f0d4281aa68169e504838fe75e1f' ]]
           jq -e '.version == 1 and .scope == "owned-candidate-command" and
             .test == "scripts/verify-candidate-native-command.mjs" and
             (.files | type == "array" and length > 0) and

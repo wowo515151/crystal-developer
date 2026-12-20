@@ -24,7 +24,10 @@ function child(args, input) {
 try {
   const output = join(temp, 'build');
   const build = child(['scripts/build-candidate-native.mjs', output]);
-  check(build.status === 0 && !build.error, 'BUILD_FAILED');
+  if (build.status !== 0 || build.error) {
+    const code = (build.stderr ?? '').match(/\b(ENOENT|EACCES|SOURCE_PIN|USAGE|MODULE_NOT_FOUND)\b/)?.[0] ?? 'UNCLASSIFIED';
+    throw Error('BUILD_FAILED_' + code);
+  }
   const binding = JSON.parse(build.stdout);
   const saved = JSON.parse(readFileSync(join(output, 'candidate-native-build.json'), 'utf8'));
   check(JSON.stringify(binding) === JSON.stringify(saved) &&
