@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "first-party-synthetic-ceramic-native-sdk-agent",
-  "sourceBase": "37f74df7d45c98cfc6f28cfa69b91e279aac8a75",
+  "sourceBase": "0abbfb756c0cb0ed4f3bd07367154ea465d07229",
   "test": "tests/native-synthetic-ceramic-sdk-agent.test.mjs",
   "node": "24.22.3",
   "files": [
@@ -327,8 +327,8 @@
     },
     {
       "path": "packages/contracts/schemas/v1/BridgeRequest.schema.json",
-      "gitBlob": "593865a4b0e4e04738acb3c624d79a1506b47f04",
-      "sha256": "ecfd8bbe045b59323fa41b826627310679f46bc00ca7e7119587115575ebb327"
+      "gitBlob": "17a9434a06c5878448fa6edc6bb2912889e3b91c",
+      "sha256": "345fdee70639de3135ad3c77222cb16881a570d4d5d81cae8bc83f76214ecec7"
     },
     {
       "path": "packages/contracts/schemas/v1/BridgeResponse.schema.json",
@@ -627,8 +627,8 @@
     },
     {
       "path": "packages/contracts/schemas/v1/HostCommand.schema.json",
-      "gitBlob": "1a331057d2e7e374e2129bb600984bfba7628887",
-      "sha256": "997b12dfe2bc4f1aa12747c8d4f0bc6db5e20ba0e26cd4681dc565173132f022"
+      "gitBlob": "dd336bbe274b263c60954bc888357dd4c5b1dec4",
+      "sha256": "e6d43fae2a9c9ec828805d251ce81adbab9fa9f412d1c402a40bbe779ecb6a86"
     },
     {
       "path": "packages/contracts/schemas/v1/HypothesisRegistration.schema.json",

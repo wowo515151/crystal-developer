@@ -26,6 +26,7 @@
         "studies.runChainAGraph",
         "studies.inspectChainAGraphProject",
         "studies.runSyntheticCeramic",
+        "studies.inspectSyntheticCeramicProject",
         "studies.runSyntheticZT",
         "studies.inspectSyntheticZTProject",
         "studies.runChainA",

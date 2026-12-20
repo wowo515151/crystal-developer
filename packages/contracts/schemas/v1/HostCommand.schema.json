@@ -33,6 +33,7 @@
         "runChainAGraph",
         "inspectChainAGraphProject",
         "runSyntheticCeramic",
+        "inspectSyntheticCeramicProject",
         "runSyntheticZT",
         "inspectSyntheticZTProject",
         "runChainA",
