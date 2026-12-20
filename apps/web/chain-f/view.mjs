@@ -6,6 +6,18 @@ export function mountChainF(container, client, { prefix = '', saveEvidence } = {
     throw new Error('Invalid view ID prefix.');
   const document = container.ownerDocument, root = document.createElement('div');
   const part = name => `id="${prefix}${name}" data-part="${name}"`;
+  const comparisonFields = ['costPerKgAccepted','batchCost','purchaseCashOutlay'];
+  const objectiveControls = comparisonFields.map((field, index) => `
+    <fieldset data-objective="${field}"><legend>${field}</legend>
+      <label><input type="checkbox" data-enable ${index === 0 ? 'checked' : ''}> Include objective</label>
+      <label>Direction <select data-direction><option>minimize</option><option>maximize</option></select></label>
+      <label>Absolute tolerance <input data-absolute value="0"></label>
+      <label>Relative tolerance <input data-relative value="0"></label>
+      <label>Weight <input data-weight value="${index === 0 ? '1' : ''}"></label>
+      <label>Lower bound <input data-lower value="0"></label>
+      <label>Upper bound <input data-upper value="${index === 0 ? '100' : ''}"></label>
+      <label>Clipping <select data-clipping><option>reject</option><option>clamp</option></select></label>
+    </fieldset>`).join('');
   root.className = 'chain-f-view';
   root.innerHTML = `
     <p>Declared synthetic studies only. Costs are dated scenario assumptions. They do not establish market prices or qualified manufacturing costs.</p>
@@ -26,6 +38,23 @@ export function mountChainF(container, client, { prefix = '', saveEvidence } = {
       <label>Portable project JSON <textarea ${part('package')} rows="8" spellcheck="false"></textarea></label>
       <button ${part('export')} type="button" disabled>Export retained result to text</button>
       <button ${part('reopen')} type="button" disabled>Inspect portable text</button>
+    </fieldset>
+    <fieldset><legend>Compare the two declared synthetic alternatives</legend>
+      <p>Financial objectives use the declared scenario only. Initial weights and bounds are software demonstration assumptions.</p>
+      <div ${part('comparison-unknowns')}></div>
+      <label><input ${part('weighted')} type="checkbox" checked> Request explicit weighted scores</label>
+      <div ${part('objectives')}>${objectiveControls}</div>
+      <button ${part('compare')} type="button" disabled>Compare native alternatives</button>
+      ${saveEvidence ? `<button ${part('save-comparison')} type="button" disabled>Save comparison to open project</button>` : ''}
+      <p ${part('comparison-status')} role="status" aria-live="polite">No comparison.</p>
+      <pre ${part('comparison-result')}>No comparison.</pre>
+      <label>Retained individual <select ${part('comparison-individual')} disabled>
+        <option value="0">First requested study</option><option value="1">Second requested study</option>
+      </select></label>
+      <button ${part('comparison-individual-export')} type="button" disabled>Export selected individual text</button>
+      <label>Comparison project JSON <textarea ${part('comparison-package')} rows="8" spellcheck="false"></textarea></label>
+      <button ${part('comparison-export')} type="button" disabled>Export comparison text</button>
+      <button ${part('comparison-reopen')} type="button" disabled>Inspect comparison text</button>
     </fieldset>`;
   container.replaceChildren(root);
   const el = name => root.querySelector(`[data-part="${name}"]`);
@@ -41,6 +70,16 @@ export function mountChainF(container, client, { prefix = '', saveEvidence } = {
     for (const input of el('unknowns').querySelectorAll('input')) input.disabled = busy || saving;
     el('cancel').disabled = !busy; el('export').disabled = busy || saving || !presentation;
     if (saveEvidence) el('save-evidence').disabled = busy || saving || presentation?.trust !== 'native-produced';
+    const comparison = controller.state.comparison;
+    el('compare').disabled = busy || saving || choices.length !== 2;
+    el('comparison-export').disabled = busy || saving || !comparison;
+    el('comparison-individual').disabled = busy || saving || !comparison;
+    el('comparison-individual-export').disabled = busy || saving || !comparison;
+    el('comparison-reopen').disabled = busy || saving || choices.length !== 2;
+    for (const input of el('comparison-unknowns').querySelectorAll('input')) input.disabled = busy || saving;
+    for (const input of el('objectives').querySelectorAll('input,select')) input.disabled = busy || saving;
+    el('weighted').disabled = busy || saving;
+    if (saveEvidence) el('save-comparison').disabled = busy || saving || comparison?.trust !== 'native-produced';
   }
   function render() {
     const presentation = controller.state.presentation;
@@ -55,9 +94,26 @@ export function mountChainF(container, client, { prefix = '', saveEvidence } = {
       caseSHA256: view.case.caseSHA256, original: view.sourceStudy, effective: view.effective });
     show('steps', view.steps);
   }
+  function renderComparison() {
+    const presentation = controller.state.comparison;
+    if (!presentation) return;
+    const comparison = presentation.evidence.comparison;
+    const target = comparison.ranking?.targets[0];
+    el('comparison-status').textContent = presentation.trust === 'native-produced'
+      ? 'Native comparison retained. Only comparable rows participate.' : 'Imported comparison is untrusted and cannot be saved as native.';
+    show('comparison-result', { trust: presentation.trust, request: comparison.request,
+      candidates: comparison.rows, counts: comparison.counts, scope: 'Comparable eligible subset only',
+      state: comparison.ranking?.state ?? 'unavailable',
+      frontier: target?.frontier ?? null, dominated: target?.dominated ?? [],
+      exactTies: target?.exactTies ?? [], weightedOrder: target?.weightedOrder ?? null,
+      rows: target?.rows.map(row => ({ id: row.id, category: row.category, checks: row.checks,
+        metrics: row.metrics, reasons: row.reasons, score: row.score, scoreStatus: row.scoreStatus,
+        source: { phase: row.sources.phase?.id, specimen: row.sources.specimen?.id,
+          processing: row.sources.processing, economicHash: row.sources.economic?.outputHash } })) ?? [] });
+  }
   async function operation(action, working, success, rejected) {
     const token = ++generation, pending = action(); controls(); status(working);
-    try { if (await pending && current(token)) { render(); status(success); } }
+    try { if (await pending && current(token)) { render(); renderComparison(); status(success); } }
     catch (error) { if (current(token)) status(rejected + error.message); }
     finally { if (current(token)) controls(); }
   }
@@ -82,6 +138,47 @@ export function mountChainF(container, client, { prefix = '', saveEvidence } = {
   });
   on('reopen', () => operation(() => controller.reopen(el('package').value), 'Inspecting portable evidence.',
     'Integrity checked. Imported evidence remains untrusted.', 'Package rejected: '));
+  on('compare', () => {
+    try {
+      const cases = [...el('comparison-unknowns').querySelectorAll('[data-study]')].map(group => ({
+        studyId: group.dataset.study, unknowns: [...group.querySelectorAll('input:checked')].map(input => input.value)
+      }));
+      const objectives = [], weighted = [];
+      for (const group of el('objectives').querySelectorAll('[data-objective]')) {
+        if (!group.querySelector('[data-enable]').checked) continue;
+        const field = group.dataset.objective, value = selector => group.querySelector(selector).value;
+        objectives.push({ field, direction: value('[data-direction]'),
+          tolerance: { absolute: value('[data-absolute]'), relative: value('[data-relative]') } });
+        weighted.push({ field, weight: value('[data-weight]'), lower: value('[data-lower]'),
+          upper: value('[data-upper]'), clipping: value('[data-clipping]') });
+      }
+      const request = { version: 1, cases, objectives, weighted: el('weighted').checked ? weighted : null };
+      return operation(() => controller.compare(request), 'Comparing declared alternatives.',
+        'Comparison retained. Review eligibility and limits.', 'Comparison rejected: ');
+    } catch (error) { status('Comparison rejected: ' + error.message); }
+  });
+  on('comparison-export', () => {
+    try { el('comparison-package').value = controller.exportComparison(); status('Comparison JSON ready.'); }
+    catch (error) { status('Comparison export rejected: ' + error.message); }
+  });
+  on('comparison-individual-export', () => {
+    const project = controller.state.comparison?.evidence.projects[Number(el('comparison-individual').value)];
+    if (typeof project === 'string') {
+      el('package').value = project;
+      status('Selected individual project ready. Inspect it in the individual study panel.');
+    }
+  });
+  on('comparison-reopen', () => operation(() => controller.reopenComparison(el('comparison-package').value),
+    'Inspecting comparison.', 'Comparison integrity checked. Imported evidence remains untrusted.', 'Comparison rejected: '));
+  if (saveEvidence) on('save-comparison', async () => {
+    if (controller.state.busy || controller.state.comparison?.trust !== 'native-produced') return;
+    const token = ++generation; saving = true; controls(); status('Saving comparison.');
+    try {
+      const message = await saveEvidence('chain-f-comparison', async () => controller.exportComparison());
+      if (current(token)) status(message);
+    } catch (error) { if (current(token)) status('Comparison save rejected: ' + error.message); }
+    finally { if (current(token)) { saving = false; controls(); } }
+  });
   const token = ++generation, loading = controller.load(); controls();
   void (async () => {
     try {
@@ -90,6 +187,13 @@ export function mountChainF(container, client, { prefix = '', saveEvidence } = {
       for (const choice of choices) {
         const option = document.createElement('option'); option.value = choice.source.studyId;
         option.textContent = choice.source.studyId; el('study').append(option);
+        const group = document.createElement('fieldset'), legend = document.createElement('legend');
+        group.dataset.study = choice.source.studyId; legend.textContent = choice.source.studyId + ' missing inputs'; group.append(legend);
+        for (const key of choice.unknowns) {
+          const label = document.createElement('label'), input = document.createElement('input');
+          input.type = 'checkbox'; input.value = key; label.append(input, document.createTextNode(' ' + key + ' ')); group.append(label);
+        }
+        el('comparison-unknowns').append(group);
       }
       for (const key of choices[0]?.unknowns ?? []) {
         const label = document.createElement('label'), input = document.createElement('input');

@@ -1,8 +1,9 @@
 import { inspectJson } from '../../contracts/src/json.ts';
 import { catalogueSnapshot, type CatalogueRegistry } from '../../data/src/catalogue.ts';
 import published from '../../data/published-packs.json' with { type: 'json' };
-import { ChainFService, chainFDefinition, chainFUnknowns, reopenChainFProject } from './chain-f.ts';
+import { ChainFService, chainFDefinition, chainFUnknowns, reopenChainFProject, reopenChainFComparison } from './chain-f.ts';
 import type { ChainFClient } from './chain-f-controller.ts';
+import { snapshotChainFComparison } from './chain-f-comparison.ts';
 
 const studyIds = ['synthetic:reference:pellet-a', 'synthetic:reference:pellet-b'] as const;
 type Unknown = typeof chainFUnknowns[number];
@@ -60,11 +61,32 @@ export async function inspectDeclaredChainFProject(request: { project: string },
   active(signal);
   return { ...reopened, project };
 }
+export async function compareDeclaredChainF(raw: unknown, catalogues: CatalogueRegistry, signal?: AbortSignal) {
+  const request = snapshotChainFComparison(raw);
+  const service = await openDeclaredChainF(catalogues, signal);
+  const result = await service.compare(request, signal);
+  active(signal);
+  const project = await service.exportComparison(result);
+  const reopened = await reopenChainFComparison(project);
+  active(signal);
+  return { trust: 'native-produced' as const, evidence: reopened.evidence, project };
+}
+export async function inspectDeclaredChainFComparison(request: { project: string }, signal?: AbortSignal) {
+  inspectJson(request, { maxBytes: 2097152, maxDepth: 4, maxNodes: 4 });
+  check(request && Object.keys(request).length === 1 && typeof request.project === 'string');
+  const project = request.project;
+  active(signal);
+  const reopened = await reopenChainFComparison(project);
+  active(signal);
+  return { ...reopened, project };
+}
 /** Adapt the existing native service to the shared view controller. */
 export function createDeclaredChainFClient(catalogues: CatalogueRegistry): ChainFClient {
   return {
     choices: signal => declaredChainFChoices(catalogues, signal),
     run: (studyId, unknowns, signal) => runDeclaredChainF({ studyId, unknowns: unknowns as Unknown[] }, catalogues, signal),
-    inspect: (project, signal) => inspectDeclaredChainFProject({ project }, signal)
+    inspect: (project, signal) => inspectDeclaredChainFProject({ project }, signal),
+    compare: (request, signal) => compareDeclaredChainF(request, catalogues, signal),
+    inspectComparison: (project, signal) => inspectDeclaredChainFComparison({ project }, signal)
   };
 }

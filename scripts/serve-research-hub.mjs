@@ -21,7 +21,7 @@ export async function createResearchHubServer(captureText, { retained } = {}) {
   let server, chainF;
   server = createServer(async (request, response) => {
     const reply = (value, status = 200) => sendLocalText(response, JSON.stringify(value), 'application/json; charset=utf-8', status);
-    if (['/chain-f/cases','/chain-f/run','/chain-f/inspect'].includes(request.url)) {
+    if (['/chain-f/cases','/chain-f/run','/chain-f/inspect','/chain-f/compare','/chain-f/inspect-comparison'].includes(request.url)) {
       const host = '127.0.0.1:' + server.address()?.port;
       if (request.headers.host !== host || (request.method === 'POST' && request.headers.origin !== 'http://' + host)) {
         reply({ error: { code: 'VALIDATION_FAILED', message: 'Local same-origin request required.' } }, 400); return;

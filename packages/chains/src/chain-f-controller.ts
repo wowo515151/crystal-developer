@@ -1,4 +1,6 @@
 import type { ChainFCase, ChainFService, ChainFSource } from './chain-f.ts';
+import type { ChainFComparisonRequest } from './chain-f-comparison.ts';
+import type { reopenChainFComparison } from './chain-f.ts';
 
 export interface ChainFChoice { readonly source: ChainFSource; readonly unknowns: readonly string[] }
 export interface ChainFPresentation {
@@ -14,6 +16,13 @@ export interface ChainFClient {
   choices(signal: AbortSignal): Promise<ChainFChoice[]>;
   run(studyId: string, unknowns: string[], signal: AbortSignal): Promise<ChainFPresentation>;
   inspect(project: string, signal: AbortSignal): Promise<ChainFPresentation>;
+  compare(request: ChainFComparisonRequest, signal: AbortSignal): Promise<ChainFComparisonPresentation>;
+  inspectComparison(project: string, signal: AbortSignal): Promise<ChainFComparisonPresentation>;
+}
+export interface ChainFComparisonPresentation {
+  readonly trust: 'native-produced' | 'integrity-checked-untrusted';
+  readonly evidence: Awaited<ReturnType<typeof reopenChainFComparison>>['evidence'];
+  readonly project: string;
 }
 function immutable<T>(value: T): T {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -29,9 +38,10 @@ export class ChainFController {
   #busy = false;
   #choices: ChainFChoice[] = [];
   #presentation: ChainFPresentation | null = null;
+  #comparison: ChainFComparisonPresentation | null = null;
   readonly client: ChainFClient;
   constructor(client: ChainFClient) { this.client = client; }
-  get state() { return { busy: this.#busy, choices: this.#choices, presentation: this.#presentation }; }
+  get state() { return { busy: this.#busy, choices: this.#choices, presentation: this.#presentation, comparison: this.#comparison }; }
   #begin() {
     this.#abort?.abort(); this.#abort = new AbortController(); this.#busy = true;
     return { generation: ++this.#generation, signal: this.#abort.signal };
@@ -70,6 +80,29 @@ export class ChainFController {
   export() {
     if (this.#busy || !this.#presentation) throw new Error('No retained project is available.');
     return this.#presentation.project;
+  }
+  async compare(request: ChainFComparisonRequest) {
+    const selected = JSON.parse(JSON.stringify(request)) as ChainFComparisonRequest;
+    const { generation, signal } = this.#begin();
+    try {
+      const result = await this.client.compare(selected, signal);
+      if (generation !== this.#generation) return false;
+      this.#comparison = immutable(result); return true;
+    } catch (error) { if (generation !== this.#generation) return false; throw error; }
+    finally { this.#finish(generation); }
+  }
+  async reopenComparison(project: string) {
+    const { generation, signal } = this.#begin();
+    try {
+      const result = await this.client.inspectComparison(project, signal);
+      if (generation !== this.#generation) return false;
+      this.#comparison = immutable(result); return true;
+    } catch (error) { if (generation !== this.#generation) return false; throw error; }
+    finally { this.#finish(generation); }
+  }
+  exportComparison() {
+    if (this.#busy || !this.#comparison) throw new Error('No retained comparison is available.');
+    return this.#comparison.project;
   }
 }
 /** Inspection reads the retained evidence only and never invokes the planner. */

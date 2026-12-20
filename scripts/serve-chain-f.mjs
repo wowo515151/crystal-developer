@@ -9,7 +9,7 @@ import { RationalArithmetic } from '../packages/core/src/rational.ts';
 import { FinancialArithmetic } from '../packages/economics/src/decimal.ts';
 import { inspectJson } from '../packages/contracts/src/json.ts';
 import { NativeScheduler } from '../packages/runner/src/scheduler.ts';
-import { ChainFService, chainFDefinition, chainFUnknowns, reopenChainFProject } from '../packages/chains/src/chain-f.ts';
+import { ChainFService, chainFDefinition, chainFUnknowns, reopenChainFProject, reopenChainFComparison } from '../packages/chains/src/chain-f.ts';
 import { createStaticModuleHandler, sendLocalText } from './local-static-host.mjs';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -79,7 +79,7 @@ export async function createChainFRouteHandler(getPort) {
   const sources = await Promise.all(studyIds.map(id => service.describe(id)));
   const scheduler = new NativeScheduler({ concurrency: 2, maxQueued: 4 });
   const handle = async (request, response) => {
-    if (!['/chain-f/cases', '/chain-f/run', '/chain-f/inspect'].includes(request.url)) return false;
+    if (!['/chain-f/cases', '/chain-f/run', '/chain-f/inspect', '/chain-f/compare', '/chain-f/inspect-comparison'].includes(request.url)) return false;
     const controller = new AbortController();
     response.on('close', () => { if (!response.writableEnded) controller.abort(); });
     const json = (value, status = 200) => {
@@ -91,11 +91,26 @@ export async function createChainFRouteHandler(getPort) {
       check(request.headers.host === host, 'Local host required.');
       if (request.method === 'GET' && request.url === '/chain-f/cases')
         return json(sources.map(source => ({ source, unknowns: chainFUnknowns })));
-      if (request.method !== 'POST' || !['/chain-f/run', '/chain-f/inspect'].includes(request.url)) {
+      if (request.method !== 'POST' || !['/chain-f/run', '/chain-f/inspect', '/chain-f/compare', '/chain-f/inspect-comparison'].includes(request.url)) {
         response.writeHead(404); response.end(); return true;
       }
       check(request.headers.origin === 'http://' + host, 'Same-origin request required.');
       const value = await body(request);
+      if (request.url === '/chain-f/compare') {
+        const result = await scheduler.schedule(async signal => {
+          const comparison = await service.compare(value, signal);
+          const project = await service.exportComparison(comparison);
+          const reopened = await reopenChainFComparison(project);
+          return { trust: 'native-produced', evidence: reopened.evidence, project };
+        }, { runId: 'chain-f-compare', signal: controller.signal, timeoutMs: 30000 });
+        return json(result);
+      }
+      if (request.url === '/chain-f/inspect-comparison') {
+        fields(value, ['project']);
+        const reopened = await scheduler.schedule(() => reopenChainFComparison(value.project),
+          { runId: 'chain-f-inspect-comparison', signal: controller.signal, timeoutMs: 30000 });
+        return json({ trust: reopened.trust, evidence: reopened.evidence, project: value.project });
+      }
       if (request.url === '/chain-f/run') {
         fields(value, ['studyId', 'unknowns']);
         const source = sources.find(item => item.studyId === value.studyId);

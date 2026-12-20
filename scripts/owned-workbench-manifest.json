@@ -10,6 +10,18 @@
   },
   "modules": [
     {
+      "path": "packages/chains/src/chain-f-comparison.ts",
+      "sha256": "f23ff0ee653fc60b711a95811ba072ec9d4d08ccfca88c8feaae1b677b6fdad6"
+    },
+    {
+      "path": "packages/ranking/src/ranking.ts",
+      "sha256": "0ef0ac8c0cb702dd83928fccbccd8823bb53181c8b082cfd5cf34febdee44645"
+    },
+    {
+      "path": "packages/ranking/src/specimen-processing.ts",
+      "sha256": "25e645eeee2543b4b6fe959c8ba0b0d69f4dedb6ca04b995fe5b5c975e5c4a7b"
+    },
+    {
       "path": "apps/web/chain-slme/entry.mjs",
       "sha256": "6c6af84fc2a52937f91395f0b5f71c43cedc760a8d83c43fb83b2e051fb1132a"
     },
@@ -63,23 +75,23 @@
     },
     {
       "path": "apps/headless/src/retained-chain-evidence.ts",
-      "sha256": "563e2807b0d931c029852ef845897ceeec253d9f1bbd365076dd5d19f7634272"
+      "sha256": "20634d39954748718730f9e95686cdf9c2f7d889cf2ebaa9f56b73483be62a69"
     },
     {
       "path": "apps/web/chain-f/view.mjs",
-      "sha256": "afdc95b5e9a605e4d428c0c282bc8cbe0f23d6a3f484ca6de2e68b1fc31d3f08"
+      "sha256": "c6c5b5bfb59d4cb8bfa71a2b07d7abd0b075054ad4cc184c3b1ff5326db71bff"
     },
     {
       "path": "packages/chains/src/chain-f-controller.ts",
-      "sha256": "76ae7a458e5dada40bd91289ce05f2292c5403779af8c7811288a17a9d11aa65"
+      "sha256": "18820960f0db1c14f28b2d932702ce2ab9487b472fb608362c723d7d0dac02f7"
     },
     {
       "path": "packages/chains/src/chain-f-service.ts",
-      "sha256": "87778f72cc61a14c0499964730f11bee5f345d0fb8058788c0966679a6ada699"
+      "sha256": "d2615dd3f813508f6dc1cd67048f9603a2193702b3f6cf51db161de290885bd6"
     },
     {
       "path": "packages/chains/src/chain-f.ts",
-      "sha256": "02a11f7c4e8a051a5d94a5d11f99c225c00355060826ecda736ab9133a7eb882"
+      "sha256": "0a7c7d4ec0795c20a39f6ebf60e768e41584ccbdd83c4c210c575516b08c0187"
     },
     {
       "path": "packages/data/published-packs.json",

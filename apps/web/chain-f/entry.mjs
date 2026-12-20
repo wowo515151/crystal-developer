@@ -11,5 +11,7 @@ async function request(path, signal, value) {
 mountChainF(document.getElementById('chain-f-root'), {
   choices: signal => request('/chain-f/cases', signal),
   run: (studyId, unknowns, signal) => request('/chain-f/run', signal, { studyId, unknowns }),
-  inspect: (project, signal) => request('/chain-f/inspect', signal, { project })
+  inspect: (project, signal) => request('/chain-f/inspect', signal, { project }),
+  compare: (value, signal) => request('/chain-f/compare', signal, value),
+  inspectComparison: (project, signal) => request('/chain-f/inspect-comparison', signal, { project })
 });

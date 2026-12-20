@@ -13,6 +13,8 @@ import { planRoutes } from '../../planner/src/search.ts';
 import { executePlannedChain, freezeChain, orderTypedChain, type TypedChainDefinition } from './chain-executor.ts';
 import { validateUnsuccessfulChainNode } from './chain-outcome.ts';
 import { sha256Text } from './sha256.ts';
+import { rankBoundChainF, snapshotChainFComparison, type ChainFComparisonInput } from './chain-f-comparison.ts';
+import type { FinancialContext, RankingRow } from '../../ranking/src/ranking.ts';
 
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 const hash = (value: unknown) => sha256Text(canonical(value));
@@ -88,6 +90,8 @@ export class ChainFService {
   #catalogue: NativeCatalogue;
   #issued = new Map<string, BoundCase>();
   #runs = new WeakMap<object, BoundCase>();
+  #comparisons = new WeakMap<object, { request: ReturnType<typeof snapshotChainFComparison>;
+    runs: Awaited<ReturnType<ChainFService['run']>>[] }>();
   #economics = new EconomicsEngine(ownedCatalogueContracts);
   constructor(catalogue: NativeCatalogue) {
     const snapshot = catalogueSnapshot(catalogue);
@@ -233,6 +237,63 @@ export class ChainFService {
     await store.create(projectId, 'Conditional synthetic route study', document);
     return store.export(projectId);
   }
+  /** Only closed source declarations enter; all rows and financial inputs are host-owned. */
+  async compare(raw: unknown, signal?: AbortSignal) {
+    const request = snapshotChainFComparison(raw);
+    const active = () => requireF(!signal?.aborted, 'comparison cancelled');
+    const inputs: ChainFComparisonInput[] = [];
+    const runs: Awaited<ReturnType<ChainFService['run']>>[] = [];
+    for (const selection of request.cases) {
+      active();
+      const source = await this.describe(selection.studyId);
+      const ref = await this.bind(source, [...selection.unknowns]);
+      active();
+      const result = await this.run(chainFDefinition(), { case: ref }, signal);
+      active();
+      runs.push(result);
+      const bound = this.#resolve(ref);
+      const phase = this.#catalogue.get('phases', source.phaseId);
+      const specimen = this.#catalogue.get('specimens', source.specimenId);
+      requireF(phase.kind === 'phase' && specimen.kind === 'specimen', 'comparison source unavailable');
+      const target = bound.flow.targets.find(item => item.id === source.targetId);
+      const cost = (result.outputs[0]?.artifact?.value as { cost?: any } | undefined)?.cost;
+      const form = target?.spec.form, grade = target?.spec.grade;
+      let context: FinancialContext | null = null;
+      if (cost?.acceptedMassKg.status === 'known' && form?.status === 'known' && grade?.status === 'known') {
+        context = { currency: cost.currency, scenarioId: bound.scenario.id, scenarioVersion: bound.scenario.version,
+          priceDate: cost.priceDate, scaleBasis: bound.scenario.production.scaleBasis,
+          acceptedMassKg: cost.acceptedMassKg.value, form: form.value, grade: grade.value };
+      }
+      const product = target ? (({ id: _id, ...spec }) => spec)(target.spec) : null;
+      const row: RankingRow = { id: source.studyId, targetId: 'chain-f:target', phase, specimen, properties: [],
+        processingBinding: { catalogue: bound.planning.catalogue,
+          operationProducers: [{ operationId: source.operationId, producerId: source.producerId }] },
+        flow: { source: bound.flow, context: { equipment: bound.context.equipment, molarMasses: bound.context.molarMasses },
+          acceptedTargetId: source.targetId }, economicScenario: bound.scenario };
+      inputs.push({ studyId: source.studyId, ref, result, row, context, product, scenario: bound.scenario });
+    }
+    const comparison = await rankBoundChainF(request, inputs, signal);
+    active();
+    this.#comparisons.set(comparison, { request, runs });
+    return comparison;
+  }
+  async exportComparison(result: Awaited<ReturnType<ChainFService['compare']>>) {
+    const retained = this.#comparisons.get(result);
+    requireF(retained, 'comparison not issued by this host');
+    const projects = await Promise.all(retained.runs.map(run => this.exportProject(run)));
+    const body = { kind: 'chain-f-comparison-v1', request: retained.request, projects, comparison: result };
+    const source = canonical(retained.request);
+    const document: ProjectDocument = {
+      source: { documentId: 'chain-f-comparison-source', revision: 1, source, hash: await sha256Text(source) },
+      input: { revision: 1, schemaId: 'urn:crystal:v1:JsonRecord', schemaVersion: '1.0.0',
+        schemaHash: ownedProjectSchemaPins.JsonRecord, inputs: copy(retained.request) as any,
+        hash: await sha256Text(JSON.stringify(retained.request)) },
+      packs: [], priceOverrides: {}, authoredRecords: [{ ...copy(body), sha256: await hash(body) }] as any, preferences: {}
+    };
+    const store = createOwnedProjectStore(new MemoryProjectBackend(), projectServices);
+    await store.create('chain-f-comparison', 'Conditional synthetic alternative comparison', document);
+    return store.export('chain-f-comparison');
+  }
 }
 
 /** Validate retained bindings and hashes as inert evidence. This neither reruns the chain
@@ -296,5 +357,90 @@ export async function reopenChainFProject(text: string) {
     evidence = freezeChain(copy(body));
   });
   requireF(evidence, 'missing evidence');
+  return freezeChain({ trust: 'integrity-checked-untrusted' as const, evidence });
+}
+
+/** Inspect comparison custody only. Embedded projects never issue native cases or runs. */
+export async function reopenChainFComparison(text: string) {
+  requireF(typeof text === 'string' && new TextEncoder().encode(text).length <= 2097152, 'comparison package exceeds limit');
+  const store = createOwnedProjectStore(new MemoryProjectBackend(), projectServices);
+  const project = await validatePortableProject(text, store.services);
+  requireF(project.id === 'chain-f-comparison', 'foreign comparison project');
+  let evidence: any;
+  await store.import(text, 'chain-f-comparison', async envelope => {
+    const doc = envelope.revisions.at(-1)!.document;
+    requireF(doc.authoredRecords.length === 1, 'one comparison record required');
+    const record = doc.authoredRecords[0];
+    exact(record, ['kind','request','projects','comparison','sha256']);
+    const { sha256, ...body } = record;
+    requireF(body.kind === 'chain-f-comparison-v1' && await hash(body) === sha256, 'comparison digest mismatch');
+    const request = snapshotChainFComparison(body.request);
+    const projects = body.projects as unknown as string[];
+    requireF(Array.isArray(projects) && projects.length === request.cases.length, 'comparison project count mismatch');
+    const individual = await Promise.all(projects.map(project => reopenChainFProject(project)));
+    for (const [index, entry] of individual.entries()) {
+      const ref = entry.evidence.case;
+      requireF(ref.source.studyId === request.cases[index].studyId &&
+        canonical(ref.unreported) === canonical(request.cases[index].unknowns), 'comparison case mismatch');
+    }
+    const comparison = body.comparison as any;
+    exact(comparison, ['version','request','rows','ranking','counts']);
+    requireF(comparison.version === 1 && canonical(comparison.request) === canonical(request) &&
+      Array.isArray(comparison.rows) && comparison.rows.length === individual.length &&
+      doc.source.source === canonical(request) && doc.input.schemaId === 'urn:crystal:v1:JsonRecord' &&
+      doc.input.schemaVersion === '1.0.0' && doc.input.schemaHash === ownedProjectSchemaPins.JsonRecord &&
+      canonical(doc.input.inputs) === canonical(request), 'comparison request mismatch');
+    for (const [index, row] of comparison.rows.entries()) {
+      exact(row, ['studyId','caseSHA256','status','reason']);
+      requireF(row.studyId === request.cases[index].studyId &&
+        row.caseSHA256 === individual[index].evidence.case.caseSHA256 &&
+        ['submitted','unavailable','incompatible'].includes(row.status) &&
+        (row.status === 'submitted' ? row.reason === null : typeof row.reason === 'string'), 'comparison row mismatch');
+    }
+    const submitted = comparison.rows.filter((row: any) => row.status === 'submitted').map((row: any) => row.studyId);
+    exact(comparison.counts, ['requested','processed','comparable','excluded']);
+    const comparableCount = comparison.ranking?.targets?.[0]?.rows?.filter((row: any) => row.category === 'comparable').length ?? 0;
+    requireF(comparison.counts.requested === individual.length && comparison.counts.processed === individual.length &&
+      comparison.counts.comparable === comparableCount && comparison.counts.excluded === individual.length - comparableCount,
+      'comparison denominator mismatch');
+    if (!submitted.length) requireF(comparison.ranking === null, 'unexpected ranking');
+    else {
+      const ranking = comparison.ranking;
+      requireF(ranking && ranking.method.id === 'native:chain-f-comparison' && ranking.method.version === '1' &&
+        ['complete','incomplete','cancelled'].includes(ranking.state) && Array.isArray(ranking.targets) &&
+        ranking.targets.length === 1 && ranking.targets[0].targetId === 'chain-f:target' &&
+        Array.isArray(ranking.targets[0].rows) && ranking.targets[0].rows.length === submitted.length,
+        'ranking envelope mismatch');
+      const target = ranking.targets[0];
+      for (const row of target.rows) {
+        const index = request.cases.findIndex(item => item.studyId === row.id);
+        requireF(index >= 0 && submitted.includes(row.id), 'ranking source mismatch');
+        const cost = (individual[index].evidence.result.outputs[0]?.artifact?.value as any)?.cost;
+        const rankedCost = row.sources?.economic;
+        requireF(cost && rankedCost && rankedCost.outputHash === cost.outputHash &&
+          rankedCost.scenarioHash === cost.scenarioHash && rankedCost.sourceFlowHash === cost.sourceFlowHash &&
+          row.sources?.specimen?.id === individual[index].evidence.case.source.specimenId &&
+          row.sources?.phase?.id === individual[index].evidence.case.source.phaseId, 'ranking evidence mismatch');
+        for (const objective of request.objectives) {
+          const metric = row.metrics?.[objective.field];
+          if (metric?.status === 'known') requireF(cost[objective.field].status === 'known' &&
+            metric.value === cost[objective.field].value, 'ranking metric mismatch');
+        }
+      }
+      requireF(new Set(target.rows.map((row: any) => row.id)).size === submitted.length, 'duplicate ranking row');
+      if (ranking.state !== 'complete') requireF(target.frontier === null && target.weightedOrder === null &&
+        target.dominated.length === 0 && target.exactTies.length === 0, 'partial frontier cannot be published');
+      else {
+        const comparable = new Set(target.rows.filter((row: any) => row.category === 'comparable').map((row: any) => row.id));
+        requireF(Array.isArray(target.frontier) && target.frontier.every((id: string) => comparable.has(id)), 'invalid frontier');
+        for (const group of target.weightedOrder ?? []) for (const id of group.ids) {
+          const row = target.rows.find((item: any) => item.id === id);
+          requireF(comparable.has(id) && row.scoreStatus === 'known' && row.score === group.score, 'invalid score group');
+        }
+      }
+    }
+    evidence = freezeChain(copy(body));
+  });
+  requireF(evidence, 'missing comparison');
   return freezeChain({ trust: 'integrity-checked-untrusted' as const, evidence });
 }
