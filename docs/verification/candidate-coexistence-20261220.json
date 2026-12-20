@@ -1,0 +1,47 @@
+{
+  "scope": "owned-candidate-parent-coexistence",
+  "result": {
+    "sourceCommit": "aecdc2ed21c0ee898db3a0dde4317db1709b3e41",
+    "probe": "9fa6aa32-ff2a-4685-8dae-34e117720964",
+    "runId": "50647113964",
+    "node": "24.22.3",
+    "image": "20261129.29.1",
+    "chrome": "158.0.8127.88",
+    "profileSHA256": "bc08d1f5eb2b1709bb00cc7fcdf76736593458323c5b11d0f9f700d39bce8787",
+    "buildFiles": 174,
+    "buildManifestSHA256": "f09989f186380261972fdb9511f21ed9e1541810045ac6505457c1f39532b026",
+    "buildIdentity": {
+      "format": "owned-workbench-build@1",
+      "sha256": "e5582fd58f5f4563f79882299b4fec26a75c1685223dd652c8981d118d148689"
+    },
+    "resultSHA256": "b994ecdf3d45b53607e54f959cf0f81a5395bc3b2437e4cd4223d7260c57b04c",
+    "parents": [
+      "JVASP-8555",
+      "JVASP-5"
+    ],
+    "retainedPerParent": 1,
+    "unchangedPerParent": 1,
+    "cliAgentParity": true,
+    "scientificQualification": false,
+    "counts": {
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "cleanup": {
+      "browserExitObserved": true,
+      "serverExitObserved": true,
+      "tempRemoved": true,
+      "browserGroup": "sent"
+    }
+  },
+  "limits": [
+    "Both fixed source parents only; hypothetical unrelaxed decorations and no inherited properties.",
+    "No physical, experimental phase, stability, synthesis, novelty, producer or scientific qualification.",
+    "Isolated native SDK and emitted command/agent; no global registry or production guest activation."
+  ],
+  "officialRun": "https://github.com/wowo515151/crystal-developer/actions/runs/50647113964"
+}
