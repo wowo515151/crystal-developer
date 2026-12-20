@@ -194,3 +194,7 @@ Thermal SDK qualification covers six fixed outcomes, exact inert reexport and di
 The thermal/SLME retention cohort at `86afdcde141850ce5b0fb9dafe2c2bb158d64009` / [50575946362](https://github.com/wowo515151/crystal-developer/actions/runs/50575946362) passed six records in a fresh project. The earlier combined sixteen-record history exceeded the unchanged 8 MiB project envelope. The earlier ten-record compatibility result remains separate. No universal capacity, durability or all-race guarantee follows.
 
 The [retention guide](retained-chain-evidence.md) records six thermal/SLME v3 records at revision 7 in a fresh project. Reload/export and inert rejection passed. The combined sixteen-record revision history exceeded the unchanged 8 MiB cap. The earlier ten-record compatibility proof is separate. No universal capacity, archived-byte custody or all-race guarantee follows.
+
+## Application reference trace
+
+The [four-claim trace](application-reference-trace.md), clarified in [60c7098](https://github.com/wowo515151/crystal-developer/commit/60c7098a97823f05eff26ee640cac41bbefe6c85), binds declared units, conditions, tolerances and evidence. Hosted SLME checks and source-level Newton checks have separate scopes. This documentation does not establish experimental material or device qualification. The [NIST alumina reference](https://srdata.nist.gov/CeramicDataPortal/Scd/Z00401) is class-level evaluated evidence; native product/route linkage and reuse authority remain unavailable. No SRD data adoption or full CD066/CD067 acceptance follows.
