@@ -9,3 +9,16 @@ The [hosted cohort](https://github.com/wowo515151/crystal-developer/actions/runs
 Earlier runs remain recorded. Run 50582944440 failed before browser startup with the original cause masked by a cleanup assertion. Run 50583218296 identified a stale chain-campaign.ts build hash. Run 50583343445 reached the browser and failed the combined mixed inert-reopen assertion. The diagnostic run 50583532615 isolated the validateSourceSnapshot error from passing unaugmented project services; the correction used the owned store services. Runs 50583698607 and 50583940946 timed out in H2 fixture setup on the incorrect export status literal. Run 50584125773 reached cancellation with identical authored geometry, which deduplicated the second record. The corrected fixture uses distinct points.
 
 The cohort establishes a bounded software handoff. It provides no live provider, chemical identity, rights, scientific qualification, durable resume, worker termination or full H4/HS acceptance. Source and rights remain unverified and scientific qualification remains zero.
+
+The acquired campaign coverage inspector derives a report from the retained
+capture, projection and execution rows. Requested counts all captured cohort
+positions. Acquired counts retained source responses, including those rejected
+by projection. Normalized counts successful finite-point projections. Eligible
+counts entries passing campaign preflight, including duplicate references and
+skipped entries. Attempted counts chain invocations, including a possible
+opt-in cache reuse. Completed counts successful outputs. These stages are
+nested and should not be added together. The mutually exclusive terminal counts
+cover every requested position and retain its source reason and duplicate owner.
+This finite-point method has no convergence test, so convergence is null and
+scientific qualification remains zero. The report is derived on inspection and
+does not change the sealed v1/v2 evidence or confer execution authority.

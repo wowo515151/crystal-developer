@@ -22,6 +22,7 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
     </fieldset>
     <p ${part('status')} role="status" aria-live="polite">Ready.</p>
     <h3>Coverage</h3><p ${part('coverage')}>No campaign retained.</p>
+    <details ${part('stage-details')} hidden><summary>Acquired campaign stage and terminal coverage</summary><pre ${part('stages')}></pre></details>
     <pre ${part('identity')}></pre><ol ${part('rows')}></ol>
     <label>Inspect retained entry <select ${part('selection')} disabled></select></label>
     <pre ${part('selected')}></pre>
@@ -66,6 +67,8 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
       status('Settled ' + state.progress.id + ' · ' + state.progress.status);
     if (!state.evidence) return;
     const view = inspectCampaign(state.evidence);
+    el('stage-details').hidden = !view.coverageReport;
+    el('stages').textContent = view.coverageReport ? JSON.stringify(view.coverageReport, null, 2) : '';
     el('coverage').textContent = (state.imported ? 'Imported, untrusted' : 'Local campaign') + ' · ' +
       (view.acquiredCoverage ? view.acquiredCoverage.length : view.denominator) + ' requested · ' +
       view.denominator + ' executable · ' + Object.entries(view.counts).map(([key, count]) => key + ': ' + count).join(' · ');

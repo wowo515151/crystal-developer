@@ -1,4 +1,5 @@
 import { geometryContentHash } from './chain-a.ts';
+import { acquiredCampaignReport } from './chain-campaign-coverage.ts';
 import { type ChainAStudy } from './chain-a-study.ts';
 import { prepareAcquiredCampaign, campaignMethod, campaignMethodBundleSHA256, runChainCampaign, resumeChainCampaign, createCachedChainCampaign, type CampaignManifest } from './chain-campaign.ts';
 import { exportCampaignProject, reopenCampaignProject } from './chain-campaign-project.ts';
@@ -118,7 +119,7 @@ export function inspectCampaign(evidence: Evidence) {
     : { cid: record.cid, sourceUrl: record.sourceUrl, retrievalUrl: record.retrievalUrl, retrievedAt: record.retrievedAt,
       rights: record.rights, representation: record.representation, dimension: record.dimension,
       identityCheck: record.identityCheck, sha256: record.sha256 }) : null;
-  return freezeChain({ scope: evidence.scope, acquiredCoverage: evidence.acquiredCoverage ?? null, sources,
+  return freezeChain({ coverageReport: acquiredCampaignReport(evidence), scope: evidence.scope, acquiredCoverage: evidence.acquiredCoverage ?? null, sources,
     sourceCaptureSHA256: acquisition?.captureSHA256 ?? null, sourceStudySHA256: acquisition?.studySHA256 ?? null,
     sourceSelection: acquisition?.selection ?? null, manifestSHA256: evidence.manifestSHA256, method: evidence.manifest.method,
     methodBundleSHA256: evidence.manifest.methodBundleSHA256, policy: evidence.manifest.policy,

@@ -443,11 +443,11 @@
     },
     {
       "path": "apps/web/chain-campaign/view.mjs",
-      "sha256": "704921e8eca06192aed3e6f27865063c718d8f4621304988b85ca8275f62d627"
+      "sha256": "1ec6e837b3c8e24bb2842fc7d66893884638f9f20112d6e61e071ffc57c5f7e9"
     },
     {
       "path": "packages/chains/src/chain-campaign-controller.ts",
-      "sha256": "6e5dc4cfd096c23b96a2169f9587487fc2ea8bfe5ad8e2a6bc8c27a3202155df"
+      "sha256": "be61bc8dd23b76326f54935aaa4a1775738e741a262fb7c45fd0b3ab6e8e46a8"
     },
     {
       "path": "packages/chains/src/chain-campaign-project.ts",
@@ -512,6 +512,10 @@
     {
       "path": "packages/chains/src/chain-a-data.ts",
       "sha256": "4131a655736c1a7b222e2d4edeef27f3ed18ca5423dc2e71dea7c9603b1eabc6"
+    },
+    {
+      "path": "packages/chains/src/chain-campaign-coverage.ts",
+      "sha256": "adca4e77cd6fd37b42350b6a6945e60fab0c6b98851d07e14549f89197a0ee96"
     }
   ],
   "assets": [
