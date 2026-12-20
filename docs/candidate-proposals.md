@@ -1,5 +1,15 @@
 # Native ordered substitution source preparation
 
+## Isolated host interface
+
+The owned workbench offers Hypothetical candidate proposals. Load admitted selections, choose a parent and policy, set a run ID, seed and finite budgets, then generate or cancel. The receipt contains the selected source, policy, geometry and site lineage. Failures are reported without raw exceptions. No project or catalogue is modified.
+
+The isolated native SDK entry is `packages/sdk/src/candidate-proposals.ts`. Its `declaredCandidateChoices` and `runDeclaredCandidateProposal` use the same host-owned service as the workbench. The native CLI entry is `scripts/native-candidate-proposals.mjs`, accepting `--choices` or one JSON request containing `parentId`, `policyId`, `runId`, `seed` and `budget`. Use the reviewed native host profile with generated contracts available. The caller cannot supply a prototype, policy, authority or backend.
+
+The host registry currently contains only the pinned JVASP-8555 selection below. Additional selections require independent source, rights, policy and native pin review. Unknown selections and excessive budgets fail. This entry is not a production guest capability and does not activate public catalogue, model or producer services.
+
+All outputs remain hypothetical and unrelaxed. No measured property, stability, synthesis, novelty, phase selectivity or scientific qualification is inferred. Cancellation and finite budgets can leave tuples unvisited. The original source geometry remains unchanged.
+
 ## Reviewed computational parent reference
 
 `packages/candidates/reference/jvasp-8555.json` retains the exact source-computed NaCl composition, phase and ordered cell for JARVIS-DFT record JVASP-8555. The source is [NIST JARVIS-DFT, Figshare v11](https://doi.org/10.6084/m9.figshare.6815699.v11), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The profile records the original source hash, pack and shard pins, attribution and changes. Source composition, phase and structure records are copied without modifying their coordinates. The separate policy permits one whole-site Na-to-K substitution and the unchanged source. The historical six-record AFLOW comparison reported label `AB_cP2_221_a_b-002` for this record. B2/CsCl-type describes the prototype label and geometry of the computed NaCl cell, not chemical CsCl or an authenticated experimental phase.
