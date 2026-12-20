@@ -1,0 +1,134 @@
+name: Hosted fixed historical E native command
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Exact reviewed main commit
+        required: true
+        type: string
+      probe_id:
+        description: Unique qualification UUID
+        required: true
+        type: string
+permissions: {}
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.run_attempt == 1 &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Retrieve reviewed current first-party source
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$PROBE_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          profile='solver-pipeline/hosted-owned-e-historical/profile.json'
+          git sparse-checkout set --no-cone "/$profile"
+          git checkout --detach FETCH_HEAD
+          jq -e '.version == 1 and (.files | length) == 151 and (.assets | length) == 23' "$profile" >/dev/null
+          paths=("/$profile")
+          while IFS= read -r file; do
+            case "$file" in
+              LICENSE|THIRD_PARTY_NOTICES|solar-reference/schinke-2015-silicon-alpha-table-i.json|literature-pipeline/adopted-pin.json|literature-pipeline/facts.json|literature-pipeline/sources.json|reference-pipeline/adopted-pins.json|reference-pipeline/facts.json|reference-pipeline/planning-assumptions.json) ;;
+              apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/*)
+                [[ "$file" =~ ^apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
+              apps/web/public/data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/*)
+                [[ "$file" =~ ^apps/web/public/data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
+              *) [[ "$file" =~ ^(apps|packages|dataviewer|scripts|tests|recipe-pipeline)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
+            esac
+            paths+=("/$file")
+          done < <(jq -r '.files[].path, .assets[].path' "$profile")
+          git sparse-checkout set --no-cone "${paths[@]}"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+      - name: Reproduce fixed historical build and check its native command
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" && "$("$node" --version)" == v24.22.3 ]]
+          lane=$(mktemp -d "$RUNNER_TEMP/owned-e-historical-lane-XXXXXX")
+          cleanup() {
+            local status=$? actual parent
+            actual=$(realpath "$lane"); parent=$(realpath "$RUNNER_TEMP")
+            [[ "$(dirname "$actual")" == "$parent" && "$(basename "$actual")" == owned-e-historical-lane-* ]] || exit 1
+            rm -rf -- "$actual"
+            printf 'OWNED_E_HISTORICAL_CLEANUP={"laneRemoved":true}\n'
+            exit "$status"
+          }
+          trap cleanup EXIT
+          old=16728c123c61aeac66d1bf876db42e7adfa6f473
+          mkdir "$lane/source" "$lane/scripts" "$lane/scripts/native-e"
+          cd "$lane/source"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$old"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          profile='solver-pipeline/hosted-owned-e-command/profile.json'
+          git sparse-checkout set --no-cone "/$profile"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$old" ]]
+          printf '%s  %s\n' a526a50ed00f72c98ecee898555273ef53d6c27d63176a3c5666842b46fc9aa0 "$profile" | sha256sum --check --status
+          jq -e '.version == 1 and (.files | length) == 146 and (.assets | length) == 23' "$profile" >/dev/null
+          paths=("/$profile")
+          while IFS= read -r file; do
+            case "$file" in
+              LICENSE|THIRD_PARTY_NOTICES|solar-reference/schinke-2015-silicon-alpha-table-i.json|literature-pipeline/adopted-pin.json|literature-pipeline/facts.json|literature-pipeline/sources.json|reference-pipeline/adopted-pins.json|reference-pipeline/facts.json|reference-pipeline/planning-assumptions.json) ;;
+              apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/*)
+                [[ "$file" =~ ^apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
+              apps/web/public/data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/*)
+                [[ "$file" =~ ^apps/web/public/data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
+              *) [[ "$file" =~ ^(apps|packages|dataviewer|scripts|tests|recipe-pipeline)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
+            esac
+            paths+=("/$file")
+          done < <(jq -r '.files[].path, .assets[].path' "$profile")
+          git sparse-checkout set --no-cone "${paths[@]}"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$old" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+          export GIT_NO_LAZY_FETCH=1
+          "$node" "$GITHUB_WORKSPACE/scripts/verify-indexed-source-profile.mjs" --profile "$profile" > "$lane/historical-index-proof.json"
+          printf '%s  %s\n' 06dbf6d3c78722ec742db0411f316cdb3b2d7994fc27478b44924cf32cd6db90 scripts/build-owned-workbench.mjs | sha256sum --check --status
+          mkdir -p "$lane/scripts/native-e/versions/f37"
+          cp "$GITHUB_WORKSPACE/scripts/build-owned-workbench.mjs" "$GITHUB_WORKSPACE/scripts/verify-owned-workbench-build.mjs" "$GITHUB_WORKSPACE/scripts/verify-owned-e-historical.mjs" "$lane/scripts/"
+          cp "$GITHUB_WORKSPACE/scripts/native-e/command.mjs" "$GITHUB_WORKSPACE/scripts/native-e/versions.mjs" "$lane/scripts/native-e/"
+          "$node" scripts/build-owned-workbench.mjs "$lane/scripts/native-e/versions/f37/workbench"
+          "$node" "$lane/scripts/verify-owned-e-historical.mjs"
