@@ -1,7 +1,7 @@
 import { ChainAGraphController } from '../../../packages/chains/src/chain-a-graph-controller.ts';
 
 /** Shared view of the fixed two-branch graph. Each mount owns its controller. */
-export function mountChainAGraph(container, { prefix = '' } = {}) {
+export function mountChainAGraph(container, { prefix = '', saveEvidence } = {}) {
   if (typeof prefix !== 'string' || (prefix && !/^[A-Za-z][A-Za-z0-9_-]*-$/.test(prefix)))
     throw new Error('Invalid graph view ID prefix.');
   const document = container.ownerDocument, root = document.createElement('div');
@@ -16,6 +16,7 @@ export function mountChainAGraph(container, { prefix = '' } = {}) {
     </select></label>
     <button ${part('run')} type="button">Run graph</button>
     <button ${part('cancel')} type="button" disabled>Cancel</button>
+    ${saveEvidence ? `<button ${part('save-evidence')} type="button" disabled>Save evidence to open project</button>` : ''}
     <p ${part('status')} role="status" aria-live="polite">Ready.</p>
     <h3>Graph and source bindings</h3><pre ${part('identity')}>No graph retained.</pre>
     <label>Inspect retained node <select ${part('selection')} disabled></select></label>
@@ -40,6 +41,7 @@ export function mountChainAGraph(container, { prefix = '' } = {}) {
     el('cancel').disabled = !busy; el('selection').disabled = busy || saving || !evidence;
     el('export').disabled = busy || saving || !evidence; el('reopen').disabled = busy || saving;
     el('package').disabled = busy || saving;
+    if (saveEvidence) el('save-evidence').disabled = busy || saving || !evidence || evidence.imported;
   }
   function showSelection() {
     const evidence = controller.state.evidence;
@@ -99,6 +101,20 @@ export function mountChainAGraph(container, { prefix = '' } = {}) {
       if (await pending && current(token)) { render(); status('Graph package checked. Imported evidence remains untrusted.'); }
     } catch (error) { if (current(token)) status('Package rejected: ' + error.message); }
     finally { if (current(token)) controls(); }
+  });
+  if (saveEvidence) on('save-evidence', 'click', async () => {
+    const { busy, evidence } = controller.state;
+    if (busy || saving || !evidence || evidence.imported) return;
+    const token = ++generation; saving = true; controls(); status('Saving retained evidence.');
+    try {
+      const message = await saveEvidence('chain-a-graph', async () => {
+        const text = await controller.export();
+        if (!text || !current(token)) throw Error('Graph changed before save.');
+        return text;
+      });
+      if (current(token)) status(message);
+    } catch (error) { if (current(token)) status('Evidence save rejected: ' + error.message); }
+    finally { if (current(token)) { saving = false; controls(); } }
   });
   controls();
   return { dispose() {

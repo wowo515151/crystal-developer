@@ -5,10 +5,13 @@ import { reopenChainAStudy } from '../../../packages/chains/src/chain-a-study.ts
 import { reopenChainFProject } from '../../../packages/chains/src/chain-f.ts';
 import { reopenChainDProject } from '../../../packages/chains/src/chain-d.ts';
 import { reopenChainEProject } from '../../../packages/chains/src/chain-e.ts';
+import { reopenSyntheticZTProject } from '../../../packages/chains/src/chain-zt.ts';
+import { reopenChainAGraphEvidence } from '../../../packages/chains/src/chain-a-graph-controller.ts';
 import { researchPackageLimits, sealResearchPackage, validateResearchPackageJSON } from '../../../packages/projects/src/research-package.ts';
 import type { WorkbenchProjectSession } from './project-session.ts';
 
-type Owner = 'chain-a' | 'chain-d' | 'chain-e' | 'chain-f';
+type Owner = 'chain-a' | 'chain-d' | 'chain-e' | 'chain-f' | 'chain-zt' | 'chain-a-graph';
+type ExtendedOwner = 'chain-zt' | 'chain-a-graph';
 const limit = researchPackageLimits.bytes;
 const hash = (value: unknown) => sha256Text(canonical(value));
 function requireEvidence(value: unknown): asserts value {
@@ -62,7 +65,7 @@ function aOutcomeBinding(study: any) {
         result: row.result ? resultBinding(row.result) : null };
     }) };
 }
-function nativeOutcomeBinding(owner: Exclude<Owner, 'chain-a'>, evidence: any) {
+function nativeOutcomeBinding(owner: 'chain-d' | 'chain-e' | 'chain-f', evidence: any) {
   const result = owner === 'chain-f' ? evidence.result : evidence;
   const source = owner === 'chain-f' ? evidence.case.source : result.inputs.record.source;
   return { source, caseSHA256: owner === 'chain-f' ? evidence.case.caseSHA256 : null, ...resultBinding(result) };
@@ -71,7 +74,7 @@ function outcomeParts(binding: ReturnType<typeof nativeOutcomeBinding>) {
   return { source: binding.source, inputs: { caseSHA256: binding.caseSHA256, inputsSHA256: binding.inputsSHA256,
     definitionSHA256: binding.definitionSHA256, definition: binding.definition }, events: binding.steps };
 }
-async function reopenNative(owner: Exclude<Owner, 'chain-a'>, text: string) {
+async function reopenNative(owner: 'chain-d' | 'chain-e' | 'chain-f', text: string) {
   if (owner === 'chain-d') return (await reopenChainDProject(text)).result;
   if (owner === 'chain-e') return (await reopenChainEProject(text)).result;
   return (await reopenChainFProject(text)).evidence;
@@ -97,6 +100,7 @@ async function inspectOutcomePackage(owner: Owner, text: string) {
     requireEvidence(item?.availability === 'included'); return item.data;
   };
   const project = entry('project', 'evidence'); requireEvidence(typeof project === 'string');
+  requireEvidence(owner === 'chain-d' || owner === 'chain-e' || owner === 'chain-f');
   const binding = nativeOutcomeBinding(owner, await reopenNative(owner, project));
   const parts = outcomeParts(binding);
   requireEvidence(canonical(entry('source', 'source')) === canonical(parts.source) &&
@@ -136,13 +140,58 @@ async function inspectPackage(owner: Owner, text: string) {
     canonical(entry('events', 'events')) === canonical(parts.events));
   return fBinding(evidence);
 }
+/** Bind the fixed synthetic tools' existing inert codecs without issuing a native handle. */
+async function extendedParts(owner: ExtendedOwner, portable: string) {
+  const opened = owner === 'chain-zt' ? await reopenSyntheticZTProject(portable) : await reopenChainAGraphEvidence(portable);
+  const result: any = opened.result;
+  const selection = owner === 'chain-a-graph' ? (opened as Awaited<ReturnType<typeof reopenChainAGraphEvidence>>).selection : null;
+  const source = owner === 'chain-zt' ? result.inputs.bundle : result.inputs;
+  const steps = result.results.map(node => ({ id: node.id, status: node.status,
+    code: 'code' in node ? node.code : null, method: node.receipt?.method ?? null,
+    receipt: node.receipt ?? null, outputSHA256: node.artifact?.sha256 ?? null }));
+  const binding = { sourceScope: 'synthetic-fixture-only', scientificAdmission: false, source,
+    inputs: result.inputs, definition: result.definition, inputsSHA256: result.inputsSHA256,
+    definitionSHA256: result.definitionSHA256, selection, steps, outputs: result.outputs.map(node => node.id) };
+  return { binding, source, inputs: { inputs: result.inputs, definition: result.definition,
+    inputsSHA256: result.inputsSHA256, definitionSHA256: result.definitionSHA256, selection }, events: steps };
+}
+async function inspectExtendedPackage(owner: ExtendedOwner, text: string) {
+  requireEvidence(typeof text === 'string' && text.length > 0 && text.length <= limit &&
+    new TextEncoder().encode(text).byteLength <= limit);
+  const { manifest } = await validateResearchPackageJSON(text, sha256Text);
+  requireEvidence(manifest.packageId === owner + '-package' && manifest.producer.id === owner &&
+    manifest.producer.version === '3' && manifest.entries.length === 4 && manifest.dependencies.length === 0 &&
+    manifest.replayCompatibility.state === 'requires-dependencies');
+  const entry = (id: string, kind: string) => {
+    const item = manifest.entries.find(value => value.id === id && value.kind === kind);
+    requireEvidence(item?.availability === 'included'); return item.data;
+  };
+  const portable = entry('project', 'evidence'); requireEvidence(typeof portable === 'string');
+  const parts = await extendedParts(owner, portable);
+  requireEvidence(canonical(entry('source', 'source')) === canonical(parts.source) &&
+    canonical(entry('inputs', 'inputs')) === canonical(parts.inputs) && canonical(entry('events', 'events')) === canonical(parts.events));
+  return parts.binding;
+}
 /** Wrap an existing native export. No source lookup or chain execution occurs here. */
 export async function prepareRetainedChainEvidence(owner: Owner, portable: string) {
-  requireEvidence(['chain-a','chain-d','chain-e','chain-f'].includes(owner));
+  requireEvidence(['chain-a','chain-d','chain-e','chain-f','chain-zt','chain-a-graph'].includes(owner));
   requireEvidence(typeof portable === 'string' && portable.length > 0 && portable.length <= limit &&
     new TextEncoder().encode(portable).byteLength <= limit);
-  let packageText = portable, version: 1 | 2 = 1;
-  if (owner === 'chain-a') {
+  let packageText = portable, version: 1 | 2 | 3 = 1;
+  if (owner === 'chain-zt' || owner === 'chain-a-graph') {
+    version = 3;
+    const parts = await extendedParts(owner, portable);
+    const sealed = await sealResearchPackage({ packageId: owner + '-package', createdAt: new Date().toISOString(),
+      producer: { id: owner, version: '3' },
+      completeness: { requestedState: 'incomplete', dependencyInventory: 'incomplete', reasons: ['NATIVE_RUNTIME_NOT_EMBEDDED'] },
+      replayCompatibility: { state: 'requires-dependencies' }, dependencies: [], entries: [
+        { id: 'source', kind: 'source', path: 'source.json', required: true, availability: 'included', data: parts.source as any },
+        { id: 'inputs', kind: 'inputs', path: 'inputs.json', required: true, availability: 'included', data: parts.inputs as any },
+        { id: 'events', kind: 'events', path: 'events.json', required: true, availability: 'included', data: parts.events as any },
+        { id: 'project', kind: 'evidence', path: 'project.json', required: true, availability: 'included', data: portable }
+      ] }, sha256Text);
+    packageText = sealed.text;
+  } else if (owner === 'chain-a') {
     const { study } = await reopenChainAStudy(portable);
     const selected = study.rows.find(row => row.cid === study.selection.cid);
     if (!selected?.geometry || !selected.result || selected.result.results.some(node => node.status !== 'succeeded')) version = 2;
@@ -163,7 +212,7 @@ export async function prepareRetainedChainEvidence(owner: Owner, portable: strin
     packageText = sealed.text;
     }
   } else version = 2;
-  if (version === 2 && owner !== 'chain-a') {
+  if (version === 2 && (owner === 'chain-d' || owner === 'chain-e' || owner === 'chain-f')) {
     const binding = nativeOutcomeBinding(owner, await reopenNative(owner, portable));
     const parts = outcomeParts(binding);
     const sealed = await sealResearchPackage({ packageId: owner + '-package', createdAt: new Date().toISOString(),
@@ -177,7 +226,8 @@ export async function prepareRetainedChainEvidence(owner: Owner, portable: strin
       ] }, sha256Text);
     packageText = sealed.text;
   }
-  const binding = await (version === 1 ? inspectPackage(owner, packageText) : inspectOutcomePackage(owner, packageText));
+  const binding = await (version === 3 && (owner === 'chain-zt' || owner === 'chain-a-graph') ?
+    inspectExtendedPackage(owner, packageText) : version === 1 ? inspectPackage(owner, packageText) : inspectOutcomePackage(owner, packageText));
   const body = { kind: 'retained-chain-evidence', version, owner, originClaim: 'native-produced-in-session',
     packageText, packageSHA256: await sha256Text(packageText), binding };
   const record = { ...body, sha256: await hash(body) };
@@ -188,15 +238,16 @@ export async function prepareRetainedChainEvidence(owner: Owner, portable: strin
 export async function inspectRetainedChainEvidence(raw: unknown) {
   bounded(raw);
   exact(raw, ['kind','version','owner','originClaim','packageText','packageSHA256','binding','sha256']);
-  requireEvidence(raw.kind === 'retained-chain-evidence' && (raw.version === 1 || raw.version === 2) &&
-    ['chain-a','chain-d','chain-e','chain-f'].includes(raw.owner) &&
+  requireEvidence(raw.kind === 'retained-chain-evidence' && (raw.version === 1 || raw.version === 2 || raw.version === 3) &&
+    ['chain-a','chain-d','chain-e','chain-f','chain-zt','chain-a-graph'].includes(raw.owner) &&
+    (raw.version === 3 ? ['chain-zt','chain-a-graph'].includes(raw.owner) : ['chain-a','chain-d','chain-e','chain-f'].includes(raw.owner)) &&
     (raw.version !== 1 || raw.owner === 'chain-a' || raw.owner === 'chain-f') && raw.originClaim === 'native-produced-in-session' &&
     typeof raw.packageText === 'string');
   const record = JSON.parse(JSON.stringify(raw)) as Record<string, any>;
   const { sha256, ...body } = record;
   requireEvidence(await sha256Text(record.packageText) === record.packageSHA256 && await hash(body) === sha256);
-  const binding = await (record.version === 1 ? inspectPackage(record.owner, record.packageText) :
-    inspectOutcomePackage(record.owner, record.packageText));
+  const binding = await (record.version === 3 ? inspectExtendedPackage(record.owner, record.packageText) :
+    record.version === 1 ? inspectPackage(record.owner, record.packageText) : inspectOutcomePackage(record.owner, record.packageText));
   requireEvidence(canonical(binding) === canonical(record.binding));
   return freeze({ trust: 'integrity-checked-untrusted' as const, owner: record.owner as Owner,
     originClaim: record.originClaim as string, sha256: sha256 as string, packageSHA256: record.packageSHA256 as string,

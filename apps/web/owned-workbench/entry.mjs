@@ -44,9 +44,9 @@ const byId = id => document.getElementById(id);
 export const chainAView = mountChainA(byId('chain-a-panel'), { prefix: 'workbench-chain-a-', saveEvidence });
 mountChainE(byId('chain-e-panel'), { prefix: 'workbench-chain-e-', saveEvidence });
 mountChainD(byId('chain-d-panel'), { prefix: 'workbench-chain-d-', saveEvidence });
-mountSyntheticZT(byId('chain-zt-panel'), { prefix: 'workbench-chain-zt-' });
+mountSyntheticZT(byId('chain-zt-panel'), { prefix: 'workbench-chain-zt-', saveEvidence });
 mountChainCampaign(byId('chain-campaign-panel'), { prefix: 'workbench-campaign-' });
-mountChainAGraph(byId('chain-a-graph-panel'), { prefix: 'workbench-chain-a-graph-' });
+mountChainAGraph(byId('chain-a-graph-panel'), { prefix: 'workbench-chain-a-graph-', saveEvidence });
 const display = (id, value) => { byId(id).textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2); };
 function paragraph(parent, text) {
   const p = document.createElement('p'); p.textContent = text; parent.append(p);

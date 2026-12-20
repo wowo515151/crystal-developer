@@ -2,7 +2,7 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "427d616c7a385dff63882e528b82d3a06e28c3b7099ce29ed6dc15bc658e1ab2"
+    "sha256": "24238cd508322a6460eb45efa4c4ddd3d342b719830b080a0ef23c39329beff6"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
@@ -15,7 +15,7 @@
     },
     {
       "path": "apps/web/chain-zt/view.mjs",
-      "sha256": "c8501e19410c65003be9347a388c56cc23c54ef8d72ad6a0e82dbe13f9da9b7d"
+      "sha256": "e06cfd0c440250fc3d19a8c4f91e10ad3d595945cfeec3303e5030404ed1ef1c"
     },
     {
       "path": "packages/chains/src/chain-zt-controller.ts",
@@ -35,7 +35,7 @@
     },
     {
       "path": "apps/headless/src/retained-chain-evidence.ts",
-      "sha256": "b959ae14f3fc4c70d380d33239ccab3989d36763e15d3e51f3542c27b8d5b7e5"
+      "sha256": "e3171057413ff50eece255839384aa629546009b83eb2382c21440c8c7b8a0da"
     },
     {
       "path": "apps/web/chain-f/view.mjs",
@@ -431,7 +431,7 @@
     },
     {
       "path": "apps/web/chain-a-graph/view.mjs",
-      "sha256": "0b578ab6c1ccd5b052e72ea2f9deeb52ffaaab0105f8dd96ef206a5c36ac07cf"
+      "sha256": "2a222b1e87041bbede40eaa0fba755ccf493833e58829568d89a5feefdbf9960"
     },
     {
       "path": "packages/chains/src/chain-a-graph.ts",
