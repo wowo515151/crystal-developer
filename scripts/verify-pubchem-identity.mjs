@@ -46,7 +46,8 @@ async function exercise() {
     const until = performance.now() + 15000;
     while (!predicate()) { check(performance.now() < until, 'UI_TIMEOUT_' + phase); await new Promise(r => setTimeout(r, 25)); }
   };
-  await wait('APP', () => !el('create').disabled && el('workbench-chain-f-status')?.textContent.startsWith('Source studies loaded.'));
+  await wait('APP', () => document.getElementById('create')?.disabled === false &&
+    document.getElementById('workbench-chain-f-status')?.textContent.startsWith('Source studies loaded.'));
   el('title').value = 'Synthetic PubChem companion test'; el('create').click();
   await wait('CREATE', () => el('project-state').textContent.includes('revision 1'));
   const id = el('project-id').value;
