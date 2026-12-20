@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "state": "verified-bounded-native-structure-regression",
+  "sourceCommit": "665188463841c6c31b10bbb3142f410571d88a27",
+  "runId": 50670279880,
+  "attempt": 1,
+  "workflow": "hosted-structures-native.yml",
+  "backend": "existing-native-structure-core",
+  "contracts": "owned-native-catalogue",
+  "caseCount": 20,
+  "originalOrderedCasesMatched": true,
+  "rawMarkerSHA256": "50e5f54672b91b054d0c03e0a061e414a6c5fd8667343b51875dad40101f6976",
+  "rawZIP_SHA256": "355fdc4c71700f72eeadc7c019026fefaecf66997dfbd28b3cfc78aabfe271ef",
+  "metadataSHA256": "4024362b643b4a7cfef5b8410e4c766c617491582aeed9c97d47a9130cbae304",
+  "strictTypeCheck": "not-run",
+  "generatedValidators": "not-run",
+  "physicalAdmission": "none",
+  "limitations": [
+    "Original 20 structural cases on existing native core and owned catalogue contracts only.",
+    "Strict TypeScript and production generated validators remain unqualified; original CD025 and full95/HS remain open.",
+    "No experimental phase, physical or source-authentication admission."
+  ],
+  "originalCases": "tests/structures/cases.ts",
+  "independentFixture": "tests/structures/reference-fixture.json"
+}
