@@ -15,7 +15,7 @@ check(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY ===
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(probe) &&
   process.env.GITHUB_RUN_ATTEMPT === '1' && /^[0-9]+$/.test(process.env.GITHUB_RUN_ID ?? '') &&
   process.versions.node === '24.22.3' && profile.version === 1 &&
-  profile.scope === 'first-party-synthetic-ceramic-native-sdk-agent' && profile.files.length === 319 &&
+  profile.scope === 'first-party-synthetic-ceramic-native-sdk-agent' && profile.files.length === 322 &&
   profile.assets.length === 1, 'identity');
 const pins = new Map();
 for (const file of [...profile.files, ...profile.assets]) {

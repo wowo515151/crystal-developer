@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "first-party-synthetic-ceramic-native-sdk-agent",
-  "sourceBase": "5be013d2bc03547dff8c49e5d863c771b2bab966",
+  "sourceBase": "37f74df7d45c98cfc6f28cfa69b91e279aac8a75",
   "test": "tests/native-synthetic-ceramic-sdk-agent.test.mjs",
   "node": "24.22.3",
   "files": [
@@ -159,6 +159,21 @@
       "path": "packages/chains/src/chain-a-controller.ts",
       "gitBlob": "be19fc4e140c783e48d3bf7786d116dd88d2cf52",
       "sha256": "e2b65942732f484eb5cb18829fb87afcbd410c2a617562c400f61ee45c1e7570"
+    },
+    {
+      "path": "packages/chains/src/chain-a-graph-controller.ts",
+      "gitBlob": "86f1ea8350cef71b002fcc2054c0b102b444a0f3",
+      "sha256": "93aa1f8d2e71919dc5dba68d8ece81f2385e321c6170e956bd31903446a4e69c"
+    },
+    {
+      "path": "packages/chains/src/chain-a-graph-service.ts",
+      "gitBlob": "80b6b903132d6659d66b60f447159ff581979112",
+      "sha256": "ce6217fa2a3c14b2d81b961fbaa75776c13da883968b8b8813f1a60b44db5a14"
+    },
+    {
+      "path": "packages/chains/src/chain-a-graph.ts",
+      "gitBlob": "dc9badccebe360a0b09ec804a123335deb31e314",
+      "sha256": "b366541f51c3b587bbf44178e94767efb6b513e56473b96090264659e2ef39cd"
     },
     {
       "path": "packages/chains/src/chain-a-result-cache.ts",
@@ -1582,8 +1597,8 @@
     },
     {
       "path": "scripts/verify-hosted-synthetic-ceramic-sdk.mjs",
-      "gitBlob": "7c896359f512e29e90f6e9c9867ef87553e2b520",
-      "sha256": "ae6c710d6d9cbcd2e680779b6953348f20600b60061fcc1459bd71c94c527934"
+      "gitBlob": "3c404b6a5c038da30a52ea49e7de4634f0227535",
+      "sha256": "58bceef68e3c4ebade37c14cb4ec9bb531533d089545f9decc850de9e8e58ebf"
     },
     {
       "path": "scripts/verify-hosted-synthetic-zt-sdk.mjs",
