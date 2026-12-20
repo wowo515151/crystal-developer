@@ -5,6 +5,12 @@ code-owned synthetic spectrum and scenario to the existing referenced SLME
 service through the shared executor. The portable receipt binds the input and
 output hashes. Inspection checks integrity and remains untrusted.
 
+The inspector binds each preset to its fixed declarations and validates
+unsuccessful root outcomes. The illumination approval contains hashes and
+scope, not the full source bundle. It grants no replay or native authority.
+The flat irradiance and rights statement are synthetic fixtures, not actual
+LASP data or authenticated rights.
+
 The [hosted qualification](https://github.com/wowo515151/crystal-developer/actions/runs/50570615542)
 at `d79dcc31dd41e316a76176964fbea84d45b779ed` passed the complete fixture against
 the analytical current reference and retained radiative-current oracle. It
@@ -15,4 +21,5 @@ This is synthetic screening evidence. It establishes no material, phase,
 specimen, model, achieved-device efficiency, cost, or physical qualification.
 The [workflow](../.github/workflows/hosted-chain-slme.yml) and
 [profile](../solver-pipeline/hosted-chain-slme/profile.json) pin the hosted
-source and reference inputs.
+source and reference inputs. The inspector correction has a separate guarded
+workflow and profile for resealed contradictions and native-input parity.

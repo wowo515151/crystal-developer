@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "packages/chains/src/chain-executor.ts",
+      "sha256": "34c814bc992bac6eecc5e65781e421ca326bd3fe05c35f67215b74a0c13c6284",
+      "gitBlob": "79c6de792db5afa4c3e0a20ae324958f864882a7"
+    },
+    {
+      "path": "packages/chains/src/chain-outcome.ts",
+      "sha256": "2f894c084d478a955b3b6ad80c241ec98f5d561915fe2047e4a6e5b704186cea",
+      "gitBlob": "fa23cd8ba7108518a4680330a45c099cbac9a8b1"
+    },
+    {
+      "path": "packages/chains/src/chain-slme.ts",
+      "sha256": "8e5104ac0e282894df757ece06e485d9126d8af70f0c271ac3084f607841b0d9",
+      "gitBlob": "0f4c868a60c93f53094ef38ee9f71511e80802bb"
+    },
+    {
+      "path": "packages/chains/src/sha256.ts",
+      "sha256": "d87c26027ec3676c3fbe1f2398bdb083085e695949e52cd1d5b8f5b4ac76fd0c",
+      "gitBlob": "2e0e258c6d1d8ec9bacae04c13a1ef13a5cc0007"
+    },
+    {
+      "path": "packages/contracts/src/json.ts",
+      "sha256": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+      "gitBlob": "41f5a6cd0d466d9c3f511115a310cbf62c856248"
+    },
+    {
+      "path": "packages/imports/src/json.ts",
+      "sha256": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e",
+      "gitBlob": "7ab7e91f702840751f160adc03623790b963cb41"
+    },
+    {
+      "path": "packages/runner/src/scheduler.ts",
+      "sha256": "190aec9efec2b9781247c96d4e450f1000bb12a6e39c1c9016ddb9fb97df48bc",
+      "gitBlob": "a19001c39f3af9551a4bf9ba1a0c4ceff19a5e72"
+    },
+    {
+      "path": "packages/solar/src/illumination.ts",
+      "sha256": "38774c3f187e807b15ddc3eba233565ddf377b6abc56119280ad23151278e3df",
+      "gitBlob": "fe8cd73d9315adb979c99f23722c34097382a425"
+    },
+    {
+      "path": "packages/solar/src/referenced-slme.ts",
+      "sha256": "8e71b1f3977a9b751345d903ef743056d12dd7e02d87524942f8a797442991a7",
+      "gitBlob": "10445acda02338d85123ffbd08ccd6d5550b8c36"
+    },
+    {
+      "path": "packages/solar/src/thermal-tail.ts",
+      "sha256": "15ba97b5960effc662111844611665e3e63b295a7bc00377c0a8144080d96063",
+      "gitBlob": "ece8fc82c4c05efea6e66dd0ffac86a721dd8f89"
+    },
+    {
+      "path": "packages/spectra/src/constants.ts",
+      "sha256": "f578bae2a62985c67efd1c16158c8ae1611e763cef9bc94735764c7fd97ba1bd",
+      "gitBlob": "4d674114fb51a0c40adf0c59f3a73fe7f3da4ff4"
+    },
+    {
+      "path": "packages/spectra/src/series.ts",
+      "sha256": "70193a7788c1a5c439ac14a4ae3b2ebfedec450026227679ab168981b0fc38ee",
+      "gitBlob": "e528c813b763ed4c56bac0cb212779d08fc3d7ad"
+    },
+    {
+      "path": "scripts/verify-hosted-chain-slme-inspector.mjs",
+      "sha256": "129d008ded2c06bec8b14e460ddf2aebe88886fc5066aadaa7adc11fd49590d1",
+      "gitBlob": "fe56a3acb4b74cad2f4c72f960fd02ed001ba72d"
+    },
+    {
+      "path": "tests/solar/oracles.json",
+      "sha256": "8cd5d219a557223dc5dd1cb34afebd422aca522970e50ac90131c61dc3f24607",
+      "gitBlob": "272ddeb178854d44a88ccb85d948e80b3d5ccd80"
+    }
+  ]
+}

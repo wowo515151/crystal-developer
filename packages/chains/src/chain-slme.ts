@@ -6,6 +6,7 @@ import { NativeSolarAuthority } from '../../solar/src/illumination.ts';
 import { calculateReferencedSLME, type ReferencedSLMEScenario } from '../../solar/src/referenced-slme.ts';
 import { sha256Text } from './sha256.ts';
 import { executePlannedChain, freezeChain, orderTypedChain } from './chain-executor.ts';
+import { validateUnsuccessfulChainNode } from './chain-outcome.ts';
 
 const hash = (value: unknown) => sha256Text(canonical(value));
 type Preset = 'complete' | 'missing-coverage' | 'context-mismatch';
@@ -17,7 +18,8 @@ export function selectSyntheticSLME(name: Preset) {
   if (!['complete','missing-coverage','context-mismatch'].includes(name)) fail();
   const token = Object.freeze({ kind: 'synthetic-slme-selection' }); tokens.set(token, name); return token;
 }
-async function bundle(preset: Preset) {
+/** Pure code-owned declarations. No authority or illumination is issued here. */
+async function declareBundle(preset: Preset) {
   // Code-owned synthetic data, adapted from the existing referenced-SLME fixture.
   const rightsText = '{"scope":"synthetic-referenced-slme-v2"}', rightsHash = await sha256Text(rightsText);
   const sourceHash = await hash({ fixture: 'synthetic-flat-irradiance', version: 1 });
@@ -36,7 +38,6 @@ async function bundle(preset: Preset) {
     scientificAdmission:false, slmeValidated:false };
   const text = JSON.stringify(data), approval = { bundleSHA256: await sha256Text(text), sourceSHA256:sourceHash,
     rightsSHA256:rightsHash, policySHA256:policyHash, scope:'synthetic-fixture' as const };
-  const authority = new NativeSolarAuthority([approval], sha256Text), illumination = await authority.admit(text);
   const alphaContent = { schemaVersion:1, id:'alpha:synthetic-referenced', quantity:'absorption' as const, axis:'eV' as const,
     wavelength:'vacuum' as const, unit:'1/m' as const,
     samples: [{x:preset === 'missing-coverage' ? 1.1 : 1,y:1e6},{x:hcEVNm/115.5,y:1e6}],
@@ -46,7 +47,7 @@ async function bundle(preset: Preset) {
   const scenario: ReferencedSLMEScenario = { schemaVersion:2,id:'scenario:synthetic-referenced-slme',version:'1',fundamentalGapEV:1,
     directAllowedGapEV:1,thicknessM:5e-7,temperatureK:300,absorptionOrientation:'synthetic scalar average',
     opticalModel:'ideal-double-pass-screening',subGapPolicy:'cutoff-below-direct-allowed',thermalUpperEV:3 };
-  return { authority, illumination, alpha, scenario, approval };
+  return { text, alpha, scenario, approval };
 }
 
 /** Portable evidence is inspected without issuing illumination or execution authority. */
@@ -66,6 +67,9 @@ export async function inspectSyntheticSLME(raw: unknown) {
   const input = r.inputs.bundle;
   exact(input,['preset','alpha','scenario','illumination']);
   if (!['complete','missing-coverage','context-mismatch'].includes(input.preset)) fail();
+  const declaration = await declareBundle(input.preset);
+  if (canonical(input) !== canonical({ preset:input.preset, alpha:declaration.alpha,
+    scenario:declaration.scenario, illumination:declaration.approval })) fail();
   const { source, ...alphaContent } = input.alpha;
   if (source.origin !== 'synthetic-fixture' || source.sha256 !== await hash(alphaContent)) fail();
   const node = r.results[0];
@@ -75,11 +79,17 @@ export async function inspectSyntheticSLME(raw: unknown) {
     const value = node.artifact.value;
     if (node.artifact.sha256 !== await hash(value) || canonical(node.receipt) !== canonical({method,
       inputSHA256:await hash(input),outputSHA256:node.artifact.sha256,scope:'synthetic-fixture-only',scientificAdmission:false}) ||
-      canonical(value.scenario) !== canonical(input.scenario) || value.illumination.bundleSHA256 !== input.illumination.bundleSHA256 ||
-      value.absorptionSource.sha256 !== source.sha256 || value.scientificAdmission !== false || value.achievedDeviceEfficiency !== false) fail();
+      canonical(value.scenario) !== canonical(input.scenario) ||
+      ['bundleSHA256','sourceSHA256','rightsSHA256','policySHA256','scope'].some(key => value.illumination[key] !== input.illumination[key]) ||
+      canonical(value.absorptionSource) !== canonical(source) || value.scientificAdmission !== false ||
+      value.achievedDeviceEfficiency !== false || value.slmeValidated !== false ||
+      value.infiniteBandEquivalent !== false || value.publicAvailability !== 'unavailable') fail();
+    const expectedStatus = input.preset === 'complete' ? 'calculated-reference-screening' : 'unknown';
+    if (value.status !== expectedStatus || input.preset !== 'complete' && value.efficiencyFractionFiniteEstimate !== null ||
+      input.preset === 'missing-coverage' && (value.reason !== 'OUTSIDE_COVERAGE' || value.component !== 'absorption-solar') ||
+      input.preset === 'context-mismatch' && (value.reason !== 'ABSORPTION_CONTEXT_MISMATCH' || value.component !== 'context')) fail();
   } else {
-    exact(node,['id','status','code']);
-    if (!['failed','cancelled','timed-out','skipped'].includes(node.status) || typeof node.code !== 'string') fail();
+    validateUnsuccessfulChainNode(node);
   }
   return freezeChain({ trust:'integrity-checked-untrusted' as const, result:r });
 }
@@ -87,7 +97,9 @@ export async function inspectSyntheticSLME(raw: unknown) {
 /** One native handoff. Source-local synthetic spectra confer no material or model admission. */
 export async function runSyntheticSLME(token: object, signal?: AbortSignal) {
   const preset = token && tokens.get(token); if (!preset) fail();
-  const b = await bundle(preset), input = { preset, alpha:b.alpha, scenario:b.scenario, illumination:b.approval };
+  const b = await declareBundle(preset), authority = new NativeSolarAuthority([b.approval], sha256Text);
+  const illumination = await authority.admit(b.text);
+  const input = { preset, alpha:b.alpha, scenario:b.scenario, illumination:b.approval };
   const definition = { schemaVersion:1 as const,id:'syntheticSLME', nodes:[{id:'screen',operator:method,parameters:{},binding:{input:'bundle'}}],
     outputs:['screen'],limits:{maxNodes:1,concurrency:1,timeoutMs:30000,runTimeoutMs:45000} };
   const order = orderTypedChain(definition.nodes, definition.outputs, operators, (_node,key,port) => {
@@ -95,7 +107,7 @@ export async function runSyntheticSLME(token: object, signal?: AbortSignal) {
   });
   const plan = freezeChain({definition, inputs:{bundle:input}, order, definitionSHA256:await hash(definition), inputsSHA256:await hash({bundle:input})});
   return executePlannedChain(plan, async () => {
-    const value = calculateReferencedSLME(b.authority,b.illumination,normalizeSpectrum(b.alpha),b.scenario);
+    const value = calculateReferencedSLME(authority,illumination,normalizeSpectrum(b.alpha),b.scenario);
     return { value, receipt:{method,inputSHA256:await hash(input),outputSHA256:await hash(value),
       scope:'synthetic-fixture-only',scientificAdmission:false} };
   }, signal);
