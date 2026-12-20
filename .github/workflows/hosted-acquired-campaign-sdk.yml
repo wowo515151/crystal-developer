@@ -55,7 +55,7 @@ jobs:
           paths=("/$profile")
           while IFS= read -r file; do
             case "$file" in
-              literature-pipeline/adopted-pin.json|literature-pipeline/facts.json|literature-pipeline/sources.json|reference-pipeline/adopted-pins.json|reference-pipeline/facts.json|reference-pipeline/planning-assumptions.json|detector-reference/liu-2023-response.json) ;;
+              literature-pipeline/adopted-pin.json|literature-pipeline/facts.json|literature-pipeline/sources.json|reference-pipeline/adopted-pins.json|reference-pipeline/facts.json|reference-pipeline/planning-assumptions.json|detector-reference/liu-2023-response.json|apps/web/src/tutorial.ts) ;;
               apps/web/public/data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/*)
                 [[ "$file" =~ ^apps/web/public/data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
               *) [[ "$file" =~ ^(apps/headless/src|packages|dataviewer|scripts|tests|recipe-pipeline)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
