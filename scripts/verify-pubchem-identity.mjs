@@ -98,14 +98,14 @@ try {
   const tampered = JSON.parse(JSON.stringify(capture)); tampered.records[0].properties.rawText += ' ';
   let rejected = false; try { await sdk.inspectPubChemIdentityCapture(tampered); } catch { rejected = true; }
   check(rejected, 'TAMPER');
-  const command = { protocolVersion: 1, requestId: 'request:fixture', method: 'pubchem.identity.inspect', arguments: [capture] };
-  const dispatched = JSON.parse(await agent.dispatchPubChemIdentityAgent(JSON.stringify(command)));
+  const agentCommand = { protocolVersion: 1, requestId: 'request:fixture', method: 'pubchem.identity.inspect', arguments: [capture] };
+  const dispatched = JSON.parse(await agent.dispatchPubChemIdentityAgent(JSON.stringify(agentCommand)));
   check(dispatched.ok && isDeepStrictEqual(dispatched.value, inspected), 'AGENT_PARITY');
-  const badAgent = JSON.parse(await agent.dispatchPubChemIdentityAgent(JSON.stringify({ ...command, arguments: [tampered] })));
+  const badAgent = JSON.parse(await agent.dispatchPubChemIdentityAgent(JSON.stringify({ ...agentCommand, arguments: [tampered] })));
   check(!badAgent.ok, 'AGENT_TAMPER');
   const cli = (mode, input) => spawnSync(process.execPath, [join(built.output, 'apps/headless/commands/pubchem-identity.mjs'), mode],
     { input: JSON.stringify(input), encoding: 'utf8', timeout: 20000, maxBuffer: 1100000, env: { PATH: process.env.PATH ?? '' } });
-  const direct = cli('inspect', capture), viaAgent = cli('agent', command), bad = cli('inspect', tampered);
+  const direct = cli('inspect', capture), viaAgent = cli('agent', agentCommand), bad = cli('inspect', tampered);
   check(direct.status === 0 && viaAgent.status === 0 && bad.status === 1 &&
     isDeepStrictEqual(JSON.parse(direct.stdout), inspected) && isDeepStrictEqual(JSON.parse(viaAgent.stdout), dispatched), 'CLI_PARITY');
   const limitedFetch = makeFixtureFetch('limited');
