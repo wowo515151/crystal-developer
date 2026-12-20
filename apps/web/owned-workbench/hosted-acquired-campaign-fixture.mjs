@@ -81,7 +81,7 @@ try {
   check(c('coverage').textContent.startsWith('Imported, untrusted'), 'REOPEN_TRUST');
   check(same(evidence(await exportCampaign()), first), 'REOPEN_REEXPORT');
   phase = 'IMPORTED_A';
-  a('export').click(); await wait(() => a('status').textContent.startsWith('Portable JSON ready.'));
+  a('export').click(); await wait(() => a('status').textContent.startsWith('Portable JSON ready in the text field.'));
   a('reopen').click(); await wait(() => a('status').textContent.startsWith('Package integrity checked.') ||
     a('status').textContent.startsWith('Package rejected:'));
   check(a('status').textContent.startsWith('Package integrity checked.'),
