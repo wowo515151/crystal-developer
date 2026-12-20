@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "77b0a3b24e2836e3ed868e24a6ac687cb2b93fc6",
+  "sourceBase": "9474108c5a23aa110b07d420c8dc6a586d2276c3",
   "scope": "synthetic-slme-workbench-browser",
   "files": [
     {
@@ -185,9 +185,9 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-synthetic-slme-fixture.mjs",
-      "gitBlob": "f633999d6eb47a9c9f9f6ef86aa9e9813d37f606",
-      "sha256": "c7356c0ec12a92f703d37c2dc8043d415b6dda0bdfeb955f5df9c8d7d8dd262b",
-      "bytes": 7679
+      "gitBlob": "76a9a8214282860ce45372997916262306873b2e",
+      "sha256": "20591805f66e060c401f0b1fe3c8271459958cf9bf82f11f1eb13aeae3ad8dde",
+      "bytes": 7863
     },
     {
       "path": "apps/web/owned-workbench/index.html",

@@ -91,6 +91,8 @@ let report;
 try {
   if (location.pathname === '/index.html') {
     await wait(() => status(document.getElementById('chain-slme-panel')) === 'Ready for a declared synthetic case.');
+    // The independent Chain F mount opens its catalogue during workbench startup.
+    await wait(() => status(document.getElementById('chain-f-panel')) === 'Source studies loaded.');
     const before = fetchCount; phase = 'EMBEDDED'; await isolation();
     const rows = await cases(document.getElementById('chain-slme-panel'));
     check(fetchCount === before, 'INERT_NETWORK');
