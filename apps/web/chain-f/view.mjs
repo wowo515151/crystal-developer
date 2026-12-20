@@ -1,7 +1,7 @@
 import { ChainFController, inspectChainF } from '../../../packages/chains/src/chain-f-controller.ts';
 
 /** Mount the shared conditional-study view with a host-owned Chain F client. */
-export function mountChainF(container, client, { prefix = '' } = {}) {
+export function mountChainF(container, client, { prefix = '', saveEvidence } = {}) {
   if (typeof prefix !== 'string' || (prefix && !/^[A-Za-z][A-Za-z0-9_-]*-$/.test(prefix)))
     throw new Error('Invalid view ID prefix.');
   const document = container.ownerDocument, root = document.createElement('div');
@@ -15,6 +15,7 @@ export function mountChainF(container, client, { prefix = '' } = {}) {
       <div ${part('unknowns')}></div>
       <button ${part('run')} type="button" disabled>Run native study</button>
       <button ${part('cancel')} type="button" disabled>Cancel pending request</button>
+      ${saveEvidence ? `<button ${part('save-evidence')} type="button" disabled>Save evidence to open project</button>` : ''}
     </fieldset>
     <p ${part('status')} role="status" aria-live="polite">Loading source studies.</p>
     <h3>Conditional result</h3><pre ${part('summary')}>No result.</pre>
@@ -29,16 +30,18 @@ export function mountChainF(container, client, { prefix = '' } = {}) {
   container.replaceChildren(root);
   const el = name => root.querySelector(`[data-part="${name}"]`);
   const controller = new ChainFController(client), listeners = new AbortController();
-  let disposed = false, generation = 0;
+  let disposed = false, generation = 0, saving = false;
   const current = token => !disposed && token === generation;
   const on = (name, handler) => el(name).addEventListener('click', handler, { signal: listeners.signal });
   const status = message => { el('status').textContent = message; };
   const show = (name, data) => { el(name).textContent = JSON.stringify(data, null, 2); };
   function controls() {
     const { busy, choices, presentation } = controller.state;
-    for (const id of ['study','run','reopen']) el(id).disabled = busy || !choices.length;
-    for (const input of el('unknowns').querySelectorAll('input')) input.disabled = busy;
-    el('cancel').disabled = !busy; el('export').disabled = busy || !presentation;
+    for (const id of ['study','run','reopen']) el(id).disabled = busy || saving || !choices.length;
+    for (const input of el('unknowns').querySelectorAll('input')) input.disabled = busy || saving;
+    el('cancel').disabled = !busy; el('export').disabled = busy || saving || !presentation;
+    if (saveEvidence) el('save-evidence').disabled = busy || saving || presentation?.trust !== 'native-produced' ||
+      presentation.evidence.result.results.some(node => node.status !== 'succeeded');
   }
   function render() {
     const presentation = controller.state.presentation;
@@ -65,6 +68,15 @@ export function mountChainF(container, client, { prefix = '' } = {}) {
       'Native case retained. Inspect the conditional evidence.', 'Run rejected: ');
   });
   on('cancel', () => { ++generation; controller.cancel(); controls(); status('Pending request superseded. Previous evidence retained.'); });
+  if (saveEvidence) on('save-evidence', async () => {
+    if (controller.state.busy || controller.state.presentation?.trust !== 'native-produced') return;
+    const token = ++generation; saving = true; controls(); status('Saving retained evidence.');
+    try {
+      const message = await saveEvidence('chain-f', async () => controller.export());
+      if (current(token)) status(message);
+    } catch (error) { if (current(token)) status('Evidence save rejected: ' + error.message); }
+    finally { if (current(token)) { saving = false; controls(); } }
+  });
   on('export', () => {
     try { el('package').value = controller.export(); status('Portable JSON ready in the text field.'); }
     catch (error) { status('Export rejected: ' + error.message); }

@@ -6,6 +6,7 @@ import { EconomicsEngine } from '../../../packages/economics/src/evaluate.ts';
 import { createOwnedProjectStore, ownedCatalogueContracts, ownedProjectSchemaPins } from '../../../packages/projects/src/owned-project-contracts.ts';
 import { NativeIndexedDbProjectBackend } from '../../../packages/projects/src/native-indexeddb.ts';
 import { WorkbenchProjectSession } from '../../headless/src/project-session.ts';
+import { readRetainedChainEvidence, saveRetainedChainEvidence } from '../../headless/src/retained-chain-evidence.ts';
 import { SharedMaterialStudySession } from '../../headless/src/shared-material-study-session.ts';
 import { replayPortableSourceStudy } from '../../headless/src/portable-source-study-replay.ts';
 import { saveMgoEiaIndustrialPriceReference } from '../../headless/src/mgo-eia-reference-save.ts';
@@ -37,7 +38,7 @@ import {
 } from '../../../packages/data/src/mgo-process-reference.ts';
 
 const byId = id => document.getElementById(id);
-const chainAView = mountChainA(byId('chain-a-panel'), { prefix: 'workbench-chain-a-' });
+export const chainAView = mountChainA(byId('chain-a-panel'), { prefix: 'workbench-chain-a-', saveEvidence });
 mountChainE(byId('chain-e-panel'), { prefix: 'workbench-chain-e-' });
 mountChainD(byId('chain-d-panel'), { prefix: 'workbench-chain-d-' });
 const display = (id, value) => { byId(id).textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2); };
@@ -201,7 +202,7 @@ const registry = new CatalogueRegistry(location.origin, pointers, {
   referenceAudit: { createEconomics: () => new EconomicsEngine(ownedCatalogueContracts) },
 }, ownedCatalogueContracts, { allowLoopbackTestOrigin: location.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) });
 export const chainFClient = createDeclaredChainFClient(registry);
-mountChainF(byId('chain-f-panel'), chainFClient, { prefix: 'workbench-chain-f-' });
+mountChainF(byId('chain-f-panel'), chainFClient, { prefix: 'workbench-chain-f-', saveEvidence });
 // The native registry accepts HTTPS or an explicitly permitted loopback origin.
 // This local workbench is served from loopback. No public deployment is configured here.
 let cataloguePromise;
@@ -226,7 +227,8 @@ byId('scene-out').addEventListener('click', () => scene?.zoom(0.8));
 const backend = new NativeIndexedDbProjectBackend();
 const store = createOwnedProjectStore(backend, { hash: hashText, timestamp: () => new Date().toISOString() });
 const money = new FinancialArithmetic();
-let session, busy = false, studyRecords = [], routes = [], prices = [], flowInputs = [], flowGeneration = 0;
+let session, busy = false, evidenceSaving = false, savedChainEvidence = [], evidenceRevision = null;
+let studyRecords = [], routes = [], prices = [], flowInputs = [], flowGeneration = 0;
 function active() { requireValue(session, 'Open or create a project first'); return session; }
 function context(current, revision) {
   requireValue(session === current && current.state.project.revision === revision, 'Project changed; reopen before saving');
@@ -237,6 +239,25 @@ function showProjectState(current) {
     + (current.state.unsaved ? ' · unsaved' : '')
     + (current.state.warning ? ' · ' + current.state.warning : ''));
   byId('project-id').value = project.id;
+  clearRetainedDisplay();
+}
+function clearRetainedDisplay() {
+  savedChainEvidence = []; evidenceRevision = null;
+  byId('retained-chain-select').replaceChildren();
+  display('retained-chain-data', 'Inspect saved evidence explicitly.');
+  byId('retained-chain-package').value = ''; byId('retained-project-text').value = '';
+}
+async function saveEvidence(owner, getPortable) {
+  requireValue(!busy && !evidenceSaving, 'The workbench is busy.');
+  const current = active(), revision = current.state.project.revision, id = current.state.project.id;
+  evidenceSaving = true;
+  try {
+    const portable = await getPortable();
+    context(current, revision);
+    const saved = await saveRetainedChainEvidence(current, revision, owner, portable);
+    showProjectState(current);
+    return 'Evidence retained in ' + id + ' · ' + saved.accepted + '.';
+  } finally { evidenceSaving = false; }
 }
 async function blankDocument() {
   const source = '', inputs = {};
@@ -277,7 +298,7 @@ async function refresh() {
   display('cost-data', 'Read verified comparisons to view conditional summaries.');
 }
 async function run(action) {
-  if (busy) return;
+  if (busy || evidenceSaving) return;
   busy = true;
   const buttons = [...document.querySelectorAll('button')].filter(button => !button.closest('[data-independent-chain-view]'));
   buttons.forEach(button => { if (!['cancel-molecule', 'cancel-cod'].includes(button.id)) button.disabled = true; });
@@ -294,6 +315,30 @@ async function run(action) {
   }
 }
 function on(id, action) { byId(id).addEventListener('click', () => { void run(action); }); }
+on('inspect-chain-evidence', async () => {
+  const current = active(), revision = current.state.project.revision;
+  const records = await readRetainedChainEvidence(current);
+  context(current, revision);
+  savedChainEvidence = records; evidenceRevision = revision;
+  options('retained-chain-select', records.map((record, index) => ({ id: String(index), record })),
+    item => item.record.owner + ' · ' + item.record.sha256);
+  display('retained-chain-data', records.map(({ owner, trust, originClaim, sha256, packageSHA256, binding }) =>
+    ({ owner, trust, originClaim, sha256, packageSHA256, binding })));
+  byId('retained-chain-package').value = '';
+});
+on('show-chain-package', async () => {
+  const current = active();
+  requireValue(evidenceRevision === current.state.project.revision, 'Inspect the current revision first.');
+  const record = savedChainEvidence[Number(byId('retained-chain-select').value)];
+  requireValue(record, 'Select retained evidence first.');
+  byId('retained-chain-package').value = record.packageText;
+});
+on('export-chain-project-text', async () => {
+  const current = active(), revision = current.state.project.revision;
+  const text = await current.export();
+  context(current, revision);
+  byId('retained-project-text').value = text;
+});
 on('create', async () => {
   const title = byId('title').value.trim();
   requireValue(title, 'Enter a project title');

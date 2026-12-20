@@ -2,7 +2,7 @@ import { ChainAController } from '../../../packages/chains/src/chain-a-controlle
 import { inspectChainASelection } from '../../../packages/chains/src/chain-a-study.ts';
 
 /** Mount the same finite-point inspection in a standalone page or workbench. */
-export function mountChainA(container, { prefix = '', portable = 'text' } = {}) {
+export function mountChainA(container, { prefix = '', portable = 'text', saveEvidence } = {}) {
   if (typeof prefix !== 'string' || (prefix && !/^[A-Za-z][A-Za-z0-9_-]*-$/.test(prefix)) ||
       !['text','file'].includes(portable)) throw new Error('Invalid Chain A view options.');
   const document = container.ownerDocument, root = document.createElement('div');
@@ -14,6 +14,7 @@ export function mountChainA(container, { prefix = '', portable = 'text' } = {}) 
     <p ${part('cohort')}></p><p ${part('status')} role="status" aria-live="polite">No retained capture.</p>
     <div class="actions"><button ${part('run')} type="button" disabled>Run retained cohort</button>
       <button ${part('cancel')} type="button" disabled>Cancel</button>
+      ${saveEvidence ? `<button ${part('save-evidence')} type="button" disabled>Save evidence to open project</button>` : ''}
       <button ${part('export')} type="button" disabled>${portable === 'file' ? 'Save package file' : 'Export to text'}</button></div>
     <h3>Records</h3><label>Selected record <select ${part('selection')} disabled></select></label>
     <p ${part('source')}></p><h3>Selected result</h3><p ${part('identity')}></p>
@@ -38,6 +39,8 @@ export function mountChainA(container, { prefix = '', portable = 'text' } = {}) 
     el('run').disabled = busy || saving || !capture;
     el('cancel').disabled = !busy;
     el('export').disabled = busy || saving || !study;
+    if (saveEvidence) el('save-evidence').disabled = busy || saving || !study || controller.state.imported ||
+      study.rows.find(row => row.cid === study.selection.cid)?.status !== 'succeeded';
     el('reopen').disabled = busy || saving || (portable === 'file' && !el('package-file').files[0]);
     el('selection').disabled = busy || saving || !study;
     if (portable === 'file') el('package-file').disabled = busy || saving;
@@ -101,7 +104,7 @@ export function mountChainA(container, { prefix = '', portable = 'text' } = {}) 
     el('cohort').textContent = capture ? 'Requested CIDs in order: ' + capture.records.map(record => record.cid).join(', ') : '';
     status(capture ? capture.records.length + ' retained outcomes ready.' : message); controls();
   }
-  on('selection', 'change', () => { controller.select(el('selection').value); showSelection(); });
+  on('selection', 'change', () => { controller.select(el('selection').value); showSelection(); controls(); });
   on('run', 'click', async () => {
     const token = ++generation, pending = controller.run(capture); controls(); status('Running retained cohort.');
     try {
@@ -117,6 +120,19 @@ export function mountChainA(container, { prefix = '', portable = 'text' } = {}) 
     status(controller.state.busy
       ? 'Cancellation requested. Waiting for the cohort to settle and retain its outcomes.'
       : 'Pending inspection superseded. Any prior retained evidence is unchanged.');
+  });
+  if (saveEvidence) on('save-evidence', 'click', async () => {
+    if (controller.state.busy || !controller.state.study || controller.state.imported) return;
+    const token = ++generation; saving = true; controls(); status('Saving retained evidence.');
+    try {
+      const message = await saveEvidence('chain-a', async () => {
+        const result = await controller.export();
+        if (!result || !current(token)) throw new Error('Study changed before save.');
+        return result.text;
+      });
+      if (current(token)) status(message);
+    } catch (error) { if (current(token)) status('Evidence save rejected: ' + error.message); }
+    finally { if (current(token)) { saving = false; controls(); } }
   });
   on('export', 'click', async () => {
     const token = ++generation; saving = true; controls();
