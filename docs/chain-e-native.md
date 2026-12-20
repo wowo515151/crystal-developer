@@ -51,3 +51,32 @@ pins; the correction added those pins and preserves the primary error when
 cleanup precedes launch. The original error remains unknown. This is authored
 geometry evidence without a live provider, physical ranking, worker termination
 or full HS qualification.
+
+## New calculation from a retained source
+
+In the owned workbench, inspect saved evidence, select an external E record, then
+select, prepare and run its saved definition explicitly. The workbench compares
+the new native bindings before publication. Saving records the result and replay
+lineage against the current project revision. Inspection and portable reopening
+remain untrusted and cannot issue a native input or save authority.
+
+Exact-version recalculation requires the static build identity retained with a
+newly issued native result. Older records without that binding remain inspectable
+and ineligible for this operation. The identity covers the workbench build inputs
+and emitted files, including the builder, Node version and pack declaration.
+An unrelated workbench change can therefore deny recalculation. This is build
+consistency evidence, with no authentication of origin, browser or OS identity.
+
+The [guarded documented-workbench cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50620501171)
+at [16728c1](https://github.com/wowo515151/crystal-developer/commit/16728c123c61aeac66d1bf876db42e7adfa6f473)
+used one authored NOMAD response and real IndexedDB page reloads. It checked
+legacy denial, same-build native preparation and exact binding comparison,
+cancelled publication with prior export retained, atomic lineage save, inert
+reopening and contradictory sidecar rejection. No provider request was made on
+recalculation. The earlier runs
+[50619679766](https://github.com/wowo515151/crystal-developer/actions/runs/50619679766)
+and [50620277392](https://github.com/wowo515151/crystal-developer/actions/runs/50620277392)
+failed in the fixture. The first timeout did not identify its phase. The second
+identified an export-status literal mismatch, corrected in the successful run.
+This scope establishes no live rights, physical qualification, worker stop,
+OS durability, arbitrary historical build replay or full CD-076/HS completion.
