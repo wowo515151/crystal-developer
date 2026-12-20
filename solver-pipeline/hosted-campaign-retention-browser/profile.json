@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "64c39ffafc01ecad6dc3e81e541ef32ce7d336d1",
+  "sourceBase": "d0dbf08ca3c6264f347fddd3586b0452761e6865",
   "scope": "campaign-retention-browser",
   "files": [
     {
@@ -53,9 +53,9 @@
     },
     {
       "path": "apps/headless/src/retained-chain-evidence.ts",
-      "gitBlob": "b5f28da3f275cdf4b79b77e46b119edf2d7ccb78",
-      "sha256": "e353c4f86b3d78461068dadb1a8700c0fb2bd6a5bfaf14e95f6bdab60e1ed86c",
-      "bytes": 22130
+      "gitBlob": "effa70089827eb56e2bdffad1df2ca7ee83de66f",
+      "sha256": "5211f89e6a39b8cb3b7e4901fc0ab35f98a4286678f6bd5dc6b7e432f6d942a0",
+      "bytes": 22165
     },
     {
       "path": "apps/headless/src/shared-material-study-session.ts",
@@ -719,8 +719,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "3f27f6442730dff9b8eba92ae9acf2c6f9929c4c",
-      "sha256": "83112b1272784e728174e13da0e013b0d0c024eecbe4efddf3a63bd69d5ef2e7",
+      "gitBlob": "2f73b80407a7e935f45bec012b932b56b17cc074",
+      "sha256": "8f604e48aa06b657bc072fb4c1d4c9e06921647c5236bca183b354527aa6897d",
       "bytes": 25899
     },
     {
@@ -809,13 +809,13 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-campaign-retention-fixture.mjs",
-      "sha256": "f3cc05e58f5855064f15ba8f43354365dc3232a265376eb3fd95cb632e712281",
-      "gitBlob": "ab49af9b0a753a88f57b150111153ec87bc55d8b"
+      "sha256": "02a850b3d3e60aff090f1a5aeb12b80d9019bc7d81ac971de9b72f20ed638b6c",
+      "gitBlob": "4d088d93959d3517be049e37963d23ed3776c64e"
     },
     {
       "path": "scripts/verify-campaign-retention-browser.mjs",
-      "sha256": "3f4b3fb9ff1734cc367d21cba62c688764379ba043172488e8559174d163633b",
-      "gitBlob": "d88234b6c98794fb23d735334c411c9e3b9355c1"
+      "sha256": "3f2859b6ebc71c04496f30607e9be0769420a7f5f03204852a651074add01373",
+      "gitBlob": "a04fdcfa7f3d1053c354c66892599f944e221cdd"
     }
   ],
   "assets": [

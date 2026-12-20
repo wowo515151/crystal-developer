@@ -92,7 +92,7 @@ try {
   check(report.ok === true && report.owner === 'chain-campaign' && report.trust === 'integrity-checked-untrusted' &&
     Array.isArray(report.coverage) && report.coverage.length === 3 && report.coverage.includes('unavailable') &&
     hash(report.hash) && hash(report.projectSHA256) && Array.isArray(report.providerCalls) &&
-    report.resealedRejected && report.projectImported && report.inertFetchCount === 0 && report.importedResume === false &&
+    report.resealedRejected && report.projectImported && report.resultDigestBound && report.inertFetchCount === 0 && report.importedResume === false &&
     report.scientificAdmission === false, 'FIXTURE_' + String(report.phase ?? '') + '_' + String(report.code ?? 'INVALID').slice(0,64));
   resultReport = { sourceCommit: expected, probeId: probe, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
     node: process.versions.node, imageVersion: process.env.ImageVersion, chrome: '158.0.8127.88',

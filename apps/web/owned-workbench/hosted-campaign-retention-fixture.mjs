@@ -66,6 +66,12 @@ try {
     const portable=manifest.entries.find(e=>e.id==='project').data;
     const opened=await reopenCampaignProject(portable);
     check(opened.trust==='integrity-checked-untrusted' && opened.evidence.schemaVersion===2,'INERT');
+    const events=manifest.entries.find(e=>e.id==='events').data;
+    check(events.length===opened.evidence.rows.length,'EVENT_COUNT');
+    for (const [i,row] of opened.evidence.rows.entries()) {
+      const expected=row.result ? await sha256Text(canonical(row.result)) : null;
+      check(events[i].id===row.id && events[i].resultSHA256===expected,'RESULT_DIGEST');
+    }
     el('retained-project-text').value=''; el('export-chain-project-text').click();
     await wait(() => el('retained-project-text').value.length>0);
     const text=el('retained-project-text').value;
@@ -85,7 +91,7 @@ try {
     sessionStorage.removeItem('campaign-retention');
     report={ok:true,owner:row.owner,trust:row.trust,coverage:row.binding.coverage.map(r=>r.status),
       hash:row.sha256,projectSHA256:saved.projectSHA256,providerCalls:saved.calls,resealedRejected:true,inertFetchCount:0,
-      projectImported:true,importedResume:false,scientificAdmission:false};
+      projectImported:true,resultDigestBound:true,importedResume:false,scientificAdmission:false};
   }
 } catch (error) { report={ok:false,phase,code:String(error.message).slice(0,96)}; }
 if (report) await realFetch('/__campaign_retention_result',{method:'POST',headers:{'Content-Type':'application/json','X-Fixture-Nonce':nonce},body:JSON.stringify(report)});

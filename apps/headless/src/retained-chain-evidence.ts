@@ -156,9 +156,9 @@ async function extendedParts(owner: ExtendedOwner, portable: string) {
       counts: evidence.counts, coverage: evidence.acquiredCoverage };
     return { binding, source: { captureSHA256: binding.sourceCaptureSHA256, studySHA256: binding.sourceStudySHA256 },
       inputs: { manifestSHA256: binding.manifestSHA256, method: binding.method, methodBundleSHA256: binding.methodBundleSHA256,
-        selection: binding.selection }, events: evidence.rows.map(row => ({ id: row.id, status: row.status,
+        selection: binding.selection }, events: await Promise.all(evidence.rows.map(async row => ({ id: row.id, status: row.status,
         inputSHA256: row.inputSHA256, definitionSHA256: row.definitionSHA256, code: row.code ?? null,
-        duplicateOf: row.duplicateOf ?? null, resultSHA256: row.result?.inputsSHA256 ?? null })) };
+        duplicateOf: row.duplicateOf ?? null, resultSHA256: row.result ? await hash(row.result) : null }))) };
   }
   const opened = owner === 'chain-thermal' ? await reopenSyntheticThermalProject(portable) :
     owner === 'chain-slme' ? await inspectSyntheticSLMEProject(portable) :
