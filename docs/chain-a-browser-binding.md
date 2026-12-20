@@ -1,0 +1,7 @@
+# Chain A browser source binding
+
+The [one-pass GitHub cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50579796418) ran at `cd6f7602371124fcf06cbbe97f6e80972561b59b` on December 19 ABT. Stock Chrome 158 used the workbench's actual acquisition, run, selection, export and reopen handlers for fixed PubChem CIDs 962 and 241. The maintained client returned two 3D captures and both finite-point chains completed. Selection 241 bound to its output in the exported project. Reopening checked package integrity and left imported evidence unable to save as native.
+
+The verifier checked the captured source URLs, retrieval URLs and text hashes, the capture hash, selected output binding and package hash. The result retained hashes and identifiers only, with no SDF text. The browser used the exact PubChem origin allowed by the fixture's content policy, with no injected provider responses. The maintained client permits 2D fallback only after a missing 3D response. This cohort required 3D for both records. Browser, server and temporary-directory cleanup were observed.
+
+This establishes the bounded browser acquisition and source-binding observation only. Provider rights and molecular identity remain unverified, and scientific qualification remains zero. No claim is made about arbitrary CIDs, exhaustive network tracing, physical accuracy or full H2/HS acceptance. The earlier mixed-live run remains failed for its own predicate. The earlier Node acquisition and synthetic browser evidence do not independently establish this browser handoff.
