@@ -256,7 +256,7 @@ try {
       isDeepStrictEqual(candidate.structure.sites.map(s => s.fractional), screen.batch.parentPrototype.structure.sites.map(s => s.fractional)), 'SCOPE_AND_LINEAGE');
     const limited = await sdk.runDeclaredCandidateScreen({ ...request, budget: { ...request.budget, maxSiteVisits: 1 } });
     check(limited.screening.decisions.length === 0 && limited.screening.batch.accounting.stop === 'site-budget', 'BUDGET');
-    await checkReject(() => sdk.runDeclaredCandidateScreen({ ...request, prototype: 'caller-supplied' }), 'VALIDATION_FAILED');
+    await checkReject(() => sdk.runDeclaredCandidateScreen({ ...request, prototype: 'caller-supplied' }), 'SERIALIZATION_INVALID');
     await checkReject(() => sdk.runDeclaredCandidateScreen({ ...request, policyId: selections[1-index].policyId }), 'VALIDATION_FAILED');
     await checkReject(() => sdk.runDeclaredCandidateScreen({ ...request, budget: { ...request.budget, maxCandidates: 999 } }), 'VALIDATION_FAILED');
     const controller = new AbortController(); controller.abort();

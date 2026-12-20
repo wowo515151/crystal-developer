@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "19164460755ea96724d24f0546ee68af8895eb39",
+  "sourceBase": "18b4c6a42d52407368257987b4f5bca73bac9197",
   "scope": "owned-candidate-screen",
   "test": "scripts/verify-owned-candidate-screen.mjs",
   "node": "24.22.3",
@@ -439,9 +439,9 @@
     },
     {
       "path": "packages/chains/src/chain-a-graph.ts",
-      "sha256": "b366541f51c3b587bbf44178e94767efb6b513e56473b96090264659e2ef39cd",
-      "gitBlob": "dc9badccebe360a0b09ec804a123335deb31e314",
-      "bytes": 16630
+      "sha256": "a99cb182c458ab2abba4ae6ff749dbdbebad469fd3ee074f7724c9a3acdffd47",
+      "gitBlob": "a8f4a59e8fae4594b28676887e3f050af3b4eec2",
+      "bytes": 17019
     },
     {
       "path": "packages/chains/src/chain-a-result-cache.ts",
@@ -991,9 +991,9 @@
     },
     {
       "path": "scripts/verify-owned-candidate-screen.mjs",
-      "sha256": "f142fc7f4dd96999d5e293aea869a59703e508870acfba13de30f91f945b75fe",
-      "gitBlob": "ea1ddba42292085eb116dc5f1e7146b4774720b0",
-      "bytes": 19836
+      "sha256": "c36a8c896085f1b69aee52435494c3bac181e32eecfc0d39a4d4f023136d29ee",
+      "gitBlob": "f2b397a3d335300b8b6d262f25a257386f5c7b21",
+      "bytes": 19840
     },
     {
       "path": "scripts/verify-owned-workbench-build.mjs",
