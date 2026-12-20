@@ -24,6 +24,9 @@ const manifest = JSON.parse(readFileSync('scripts/owned-workbench-manifest.json'
 const pins = new Set([...profile.files, ...profile.assets].map(file => file.path));
 check([...manifest.modules, ...manifest.assets, ...manifest.notices, manifest.entry, manifest.html, manifest.style]
   .every(item => pins.has(item.path)), 'BUILD_INPUT_CLOSURE');
+const standaloneFiles = ['apps/web/chain-e/index.html','apps/web/chain-e/entry.mjs','apps/web/chain-e/style.css',
+  'apps/web/chain-e/hosted-comparison-fixture.mjs'];
+check(standaloneFiles.every(path => pins.has(path)), 'STANDALONE_INPUT_CLOSURE');
 const temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'chain-e-comparison-'));
 const cleanup = { browserExitObserved: false, groupSignal: null, serverClosed: false, tempRemoved: false };
 let browser, server, timer, resultReport;
@@ -39,8 +42,7 @@ try {
     check(bytes.length === item.bytes && sha(bytes) === item.sha256, 'OUTPUT_PIN');
     routes.set('/' + item.path, bytes);
   }
-  for (const path of ['apps/web/chain-e/index.html','apps/web/chain-e/entry.mjs','apps/web/chain-e/style.css',
-    'apps/web/chain-e/hosted-comparison-fixture.mjs']) routes.set('/' + path, readFileSync(path));
+  for (const path of standaloneFiles) routes.set('/' + path, readFileSync(path));
   const inject = bytes => {
     const html = bytes.toString('utf8');
     check(html.split('</body>').length === 2, 'HTML_BINDING');
@@ -125,6 +127,6 @@ try {
     rmSync(actual, { recursive: true, force: true }); cleanup.tempRemoved = true;
   } catch { /* recorded below */ }
   console.log('CHAIN_E_COMPARISON_CLEANUP=' + JSON.stringify(cleanup));
-  check(cleanup.browserExitObserved && cleanup.groupSignal !== 'failed' && cleanup.serverClosed && cleanup.tempRemoved, 'CLEANUP_UNCONFIRMED');
+  if (resultReport) check(cleanup.browserExitObserved && cleanup.groupSignal !== 'failed' && cleanup.serverClosed && cleanup.tempRemoved, 'CLEANUP_UNCONFIRMED');
 }
 console.log('CHAIN_E_COMPARISON_RESULT=' + JSON.stringify({ ...resultReport, cleanup }));

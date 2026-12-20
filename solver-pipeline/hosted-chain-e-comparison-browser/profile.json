@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "ab12169d6c9817fbaf37bbb7311b5f444975d4d1",
+  "sourceBase": "7f243ae2fdb83e0c4eb80561e604a522a199e004",
   "scope": "authored-orthorhombic-retained-plane-comparison-both-mounts",
   "files": [
     {
@@ -109,9 +109,24 @@
       "sha256": "b18b3b49a79d3cfe436b8ed4240ca1938eb550ff0335cf358c558985d4c83252"
     },
     {
+      "path": "apps/web/chain-e/entry.mjs",
+      "gitBlob": "33a0a7002fc11edbbce6e59e0e3db63dade2f0b5",
+      "sha256": "594a9f276416ebe2ba890d3ef14fa41510e972f35f0f17810f1e3e04d2605419"
+    },
+    {
       "path": "apps/web/chain-e/hosted-comparison-fixture.mjs",
       "gitBlob": "e7c55d6cc7bcfb1e212e5f5fa5eef612ed1705b2",
       "sha256": "a098a1f7038c5d1be72f6598db59b34419730cc97dfbac8aacec2d7c8c5ce0c7"
+    },
+    {
+      "path": "apps/web/chain-e/index.html",
+      "gitBlob": "cc87006b4951663319cf5d2cb2bcc20321e4abe7",
+      "sha256": "639773e7b49175653160d27897ffc15ce21ed524bb4e585b7ab7aac9dafcc2ec"
+    },
+    {
+      "path": "apps/web/chain-e/style.css",
+      "gitBlob": "c24a11e5c6ba1f37c6a2906c41c9a1176f090480",
+      "sha256": "6b88fd184a0617e038a9dacac581cc9be6a3fd867d75df99c6ad47dae18cb597"
     },
     {
       "path": "apps/web/chain-e/view.mjs",
@@ -705,8 +720,8 @@
     },
     {
       "path": "scripts/verify-chain-e-comparison-browser.mjs",
-      "gitBlob": "27ecabfcdae8f1c05b676be06b339820c7472266",
-      "sha256": "739b2df3b1199605275afe03e98d59a24ccad7ec8c06f3f3275c67a79e3f0014"
+      "gitBlob": "9011a821c35a4b2aec6fdbbf2df4bfa3a402531b",
+      "sha256": "681a02d4a013851352bce5aa5542f035cc7a443c3ddfca40a0b89b0e02b86b6f"
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",
