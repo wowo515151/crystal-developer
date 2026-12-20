@@ -1,4 +1,5 @@
 import { ChainAGraphController } from '../../../packages/chains/src/chain-a-graph-controller.ts';
+import { executeBrowserChainAGraph } from '../../../packages/runner/src/browser-histogram-host.mjs';
 
 /** Shared view of the fixed two-branch graph. Each mount owns its controller. */
 export function mountChainAGraph(container, { prefix = '', saveEvidence } = {}) {
@@ -30,7 +31,7 @@ export function mountChainAGraph(container, { prefix = '', saveEvidence } = {}) 
     </fieldset>`;
   container.replaceChildren(root);
   const el = name => root.querySelector(`[data-part="${name}"]`);
-  const listeners = new AbortController(), controller = new ChainAGraphController();
+  const listeners = new AbortController(), controller = new ChainAGraphController(executeBrowserChainAGraph);
   let disposed = false, generation = 0, saving = false;
   const current = token => !disposed && token === generation;
   const status = message => { el('status').textContent = message; };

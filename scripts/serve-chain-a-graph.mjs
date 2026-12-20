@@ -11,7 +11,10 @@ export const graphStaticFiles = Object.freeze([
   'packages/chains/src/chain-a.ts', 'packages/chains/src/chain-executor.ts', 'packages/chains/src/chain-outcome.ts',
   'packages/chains/src/sha256.ts', 'packages/contracts/src/json.ts', 'packages/imports/src/json.ts',
   'packages/runner/src/scheduler.ts', 'dataviewer/solvers/adapter-contract.mjs',
+  'packages/runner/src/browser-histogram-host.mjs',
   'dataviewer/solvers/adapters/molstar-view-contract.mjs',
+  'dataviewer/solvers/adapters/first-party-pair-distance-histogram-adapter.mjs',
+  'dataviewer/solvers/adapters/first-party-pair-distance-histogram-worker.mjs',
   'dataviewer/solvers/adapters/first-party-pair-distance-histogram-core.mjs',
   'dataviewer/solvers/adapters/first-party-pair-distance-histogram-contract.mjs'
 ]);

@@ -184,6 +184,13 @@ function assertPairResultMatchesRequest(untrustedResult, request, expected) {
   return normalized;
 }
 
+/** Host-owned preparation shared with the bounded browser worker pool. */
+export function preparePairDistanceWorkerRequest(input) {
+  const request = freezeTree(validateFirstPartyPairDistanceHistogramInput(input));
+  const expected = deriveExpectedRequest(request);
+  return { request, validateResult: result => assertPairResultMatchesRequest(result, request, expected) };
+}
+
 export function runFirstPartyPairDistanceHistogram(input, { signal } = {}) {
   let request;
   try {

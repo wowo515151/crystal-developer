@@ -194,6 +194,18 @@
       "sha256": "d87c26027ec3676c3fbe1f2398bdb083085e695949e52cd1d5b8f5b4ac76fd0c"
     },
     {
+      "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-adapter.mjs",
+      "sha256": "700f4a251311b89720aa1665455d0a3e572f151a0b30d21806609feb206aefef"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-worker.mjs",
+      "sha256": "c3a0287c8a16966bfd0d1fcd61d7633970a0d4965b2e38eac8bbb7f631de52b1"
+    },
+    {
+      "path": "packages/runner/src/browser-histogram-host.mjs",
+      "sha256": "6b012ac04ac93f0591eee7a2dcbeb2b39c303529e3b97372bc1dc29d7d335cf5"
+    },
+    {
       "path": "packages/runner/src/scheduler.ts",
       "sha256": "190aec9efec2b9781247c96d4e450f1000bb12a6e39c1c9016ddb9fb97df48bc"
     },
@@ -503,7 +515,7 @@
     },
     {
       "path": "apps/web/chain-a-graph/view.mjs",
-      "sha256": "2a222b1e87041bbede40eaa0fba755ccf493833e58829568d89a5feefdbf9960"
+      "sha256": "fac6f92cc8ed312d57133be582df123cf5f2b035f6405084ec5ce758b1678015"
     },
     {
       "path": "packages/chains/src/chain-a-graph.ts",
