@@ -237,8 +237,8 @@
     },
     {
       "path": "packages/chains/src/chain-zt-service.ts",
-      "gitBlob": "8fa0d02944d1d962e2b6160acda6412af8da755e",
-      "sha256": "373764d6c2ce44650c0241d01132c198023b99ba0933191d4b76b225d8cd1f6d"
+      "gitBlob": "7e94a8621a8ec3cfa986ee82b595c53a11d20c30",
+      "sha256": "c4040ed35e1ba110e10ef7ad2484b8767258c693bbbefa3f041fcb85e670db7a"
     },
     {
       "path": "packages/chains/src/chain-zt.ts",
@@ -1527,8 +1527,8 @@
     },
     {
       "path": "tests/native-synthetic-zt-sdk-agent.test.mjs",
-      "gitBlob": "fbd42fdcda3b44e8059ca87278d2773c08602dc3",
-      "sha256": "4e1c85d17372c37347fbdc546d3c1ebe186b5f5793ba67fc4b730b554a15f066"
+      "gitBlob": "79c399da241903c1feebd2026bda0e8e782e5f0e",
+      "sha256": "11e5859cf640ec42c2bea42e4b0c5223f178be897e0704389fcb3163feaac48f"
     }
   ],
   "assets": [

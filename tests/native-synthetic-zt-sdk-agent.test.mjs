@@ -100,6 +100,7 @@ test('synthetic ZT remains fixture-only through native SDK and agent handoffs', 
     const pending = runDeclaredSyntheticZT(directInput);
     directInput.case = 'not-a-case';
     const direct = await pending;
+    assert.equal(typeof direct.project, 'string');
     const viaSdk = await guest('runSyntheticZT', request);
     const viaAgent = await agent.runSyntheticZT(request);
     const command = await agent.dispatch({ protocolVersion: 1, requestId: 'request:zt-run',

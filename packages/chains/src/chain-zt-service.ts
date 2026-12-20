@@ -21,7 +21,7 @@ export async function runDeclaredSyntheticZT(request: SyntheticZTRequest, signal
   active(signal);
   const study = await runSyntheticZT(createSyntheticZTCase(name), signal);
   active(signal);
-  const { text: project } = await exportSyntheticZTProject(study);
+  const project = await exportSyntheticZTProject(study);
   active(signal);
   return { trust: 'native-produced' as const, ...scope, study, project };
 }
