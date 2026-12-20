@@ -1,0 +1,198 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:ChainFComparisonWire",
+  "title": "ChainFComparisonWire",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "const": "chain-f-comparison-wire"
+    },
+    "version": {
+      "const": 1
+    },
+    "trust": {
+      "type": "string",
+      "enum": [
+        "native-produced",
+        "integrity-checked-untrusted"
+      ]
+    },
+    "project": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1046528
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "counts": {
+          "type": "object",
+          "properties": {
+            "requested": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "processed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "comparable": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "excluded": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2
+            }
+          },
+          "required": [
+            "requested",
+            "processed",
+            "comparable",
+            "excluded"
+          ],
+          "additionalProperties": false
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "studyId": {
+                "type": "string",
+                "enum": [
+                  "synthetic:reference:pellet-a",
+                  "synthetic:reference:pellet-b"
+                ]
+              },
+              "caseSHA256": {
+                "type": "string",
+                "minLength": 64,
+                "maxLength": 64,
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "submitted",
+                  "unavailable",
+                  "incompatible"
+                ]
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1024
+                  }
+                ]
+              }
+            },
+            "required": [
+              "studyId",
+              "caseSHA256",
+              "status",
+              "reason"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 2
+        },
+        "rankingState": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "enum": [
+                "complete",
+                "incomplete",
+                "cancelled"
+              ]
+            }
+          ]
+        },
+        "frontier": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "synthetic:reference:pellet-a",
+                  "synthetic:reference:pellet-b"
+                ]
+              },
+              "maxItems": 2
+            }
+          ]
+        },
+        "weightedOrder": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "score": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "synthetic:reference:pellet-a",
+                        "synthetic:reference:pellet-b"
+                      ]
+                    },
+                    "maxItems": 2
+                  }
+                },
+                "required": [
+                  "score",
+                  "ids"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 2
+            }
+          ]
+        }
+      },
+      "required": [
+        "counts",
+        "rows",
+        "rankingState",
+        "frontier",
+        "weightedOrder"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "kind",
+    "version",
+    "trust",
+    "project",
+    "summary"
+  ],
+  "additionalProperties": false
+}

@@ -67,12 +67,25 @@ export async function inspectDeclaredAcquiredChainDProject(raw: { project: strin
 export async function compareDeclaredChainFBounded(raw: unknown, catalogues: CatalogueRegistry, signal?: AbortSignal) {
   const request = snapshotChainFComparison(raw);
   active(signal);
-  return bounded(await compareDeclaredChainF(request, catalogues, signal));
+  const result = await compareDeclaredChainF(request, catalogues, signal);
+  active(signal);
+  return comparisonWire(result.trust, result.project, result.evidence.comparison);
 }
 export async function inspectDeclaredChainFComparisonBounded(raw: { project: string }, signal?: AbortSignal) {
   const request = snapshot(raw);
   exact(request, ['project']);
   check(typeof request.project === 'string' && request.project.length > 0);
   active(signal);
-  return bounded(await inspectDeclaredChainFComparison({ project: request.project }, signal));
+  const result = await inspectDeclaredChainFComparison({ project: request.project }, signal);
+  active(signal);
+  return comparisonWire(result.trust, result.project, result.evidence.comparison);
+}
+
+/** The portable project carries the complete evidence. The wire summary is derived
+ * from that same validated evidence and never substitutes for the project. */
+function comparisonWire(trust: 'native-produced' | 'integrity-checked-untrusted', project: string, comparison: any) {
+  const ranking = comparison.ranking, target = ranking?.targets?.[0];
+  return bounded({ kind: 'chain-f-comparison-wire' as const, version: 1 as const, trust, project,
+    summary: { counts: comparison.counts, rows: comparison.rows, rankingState: ranking?.state ?? null,
+      frontier: target?.frontier ?? null, weightedOrder: target?.weightedOrder ?? null } });
 }

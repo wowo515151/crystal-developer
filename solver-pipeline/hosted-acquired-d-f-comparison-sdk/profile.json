@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "5469771ddd19f0da5c029ff094448e98dd26ac18",
+  "sourceBase": "ac8a33b9310fecb49f57d3c7fff6799acece0980",
   "scope": "first-party-acquired-d-f-comparison-native-sdk-agent",
   "test": "tests/native-acquired-d-f-comparison-sdk-agent.test.mjs",
   "node": "24.22.3",
@@ -19,9 +19,9 @@
     },
     {
       "path": "apps/headless/src/automation.ts",
-      "gitBlob": "1655b2f64a42a1be3b9ff1ee40163610925b6bb0",
-      "sha256": "4e2513e9b0ea7cb7b248cc7a4ff38735f8b74afca2927a36c341ab4fc8996118",
-      "bytes": 15534
+      "gitBlob": "fe49c0c51e77251953bad7b6a4900e42dc7dd593",
+      "sha256": "d422ee2253db8b411e0374645b5c5eacd027caf4b5b2468a5f23f8980722cc0a",
+      "bytes": 15554
     },
     {
       "path": "apps/headless/src/r1-contracts.ts",
@@ -259,9 +259,9 @@
     },
     {
       "path": "packages/chains/src/chain-comparison-sdk-service.ts",
-      "gitBlob": "c73edf4ca9ef15a42b3323f7b8b4bd1b496fdda6",
-      "sha256": "c64794a76cca36e1e0e6bb1c04cb2c0959ca321645c2355469d91ea54fdc8480",
-      "bytes": 4260
+      "gitBlob": "331cb045ac56b43efea3e29e7850643ab04658d0",
+      "sha256": "c73abae5195dc3911c225435bf1f85615bf0f66904a9e45cac298dee9d78bffe",
+      "bytes": 5108
     },
     {
       "path": "packages/chains/src/chain-d-acquired.ts",
@@ -427,9 +427,9 @@
     },
     {
       "path": "packages/contracts/registry.json",
-      "gitBlob": "e3ae7830a67c603fa1b2960f5fadc300b6d12609",
-      "sha256": "435301448ef80eedd1347ef31b24036148d23fe62bc317abe898ecc49c12d198",
-      "bytes": 86106
+      "gitBlob": "22b7446391a644374550655671b1378b4c35c291",
+      "sha256": "681017edd861fcfa35139fea8e58986326c61d80048033e389ebc213a7dfba8d",
+      "bytes": 86146
     },
     {
       "path": "packages/contracts/schemas/v1/AcquiredChainDArguments.schema.json",
@@ -658,6 +658,12 @@
       "gitBlob": "f0a54b50cb5b197033bfa532e7cf61ed4c5a0d28",
       "sha256": "017a1d0a7f0a9140a468a3dc2d865973168453fe2a6ca412325749c9870b87e9",
       "bytes": 4056
+    },
+    {
+      "path": "packages/contracts/schemas/v1/ChainFComparisonWire.schema.json",
+      "gitBlob": "c9df4039097c99212c542ae6377a9ebc7ee3fed2",
+      "sha256": "d09a1ded56e080a4da0f7d4917fc6de0e3de67ff13750440a63942350cdac65f",
+      "bytes": 4768
     },
     {
       "path": "packages/contracts/schemas/v1/ChainFProjectInspectArguments.schema.json",
@@ -2011,9 +2017,9 @@
     },
     {
       "path": "packages/runner/src/bridge.ts",
-      "gitBlob": "a498a1eb2b55e8eb43df43964dc487994ece8eb8",
-      "sha256": "88e94a7561697dd88239de5ea0b5bdc09cf253eaef46c4a7c65659fa2029418b",
-      "bytes": 28002
+      "gitBlob": "0622080146f7fc1d097b286deafa8ad21aa31161",
+      "sha256": "50db68eb616962b78add63fab6a9c773013191260248e065cd68ab26a98ca84d",
+      "bytes": 28111
     },
     {
       "path": "packages/runner/src/run-controller.ts",
@@ -2113,9 +2119,9 @@
     },
     {
       "path": "tests/native-acquired-d-f-comparison-sdk-agent.test.mjs",
-      "gitBlob": "146bec1644fde99133fb07f98b3b9655fdccdefe",
-      "sha256": "9d3441c790633c8cc62eb3a124cbca9c18c0ee9ecc2e3a6cf6df504044d87532",
-      "bytes": 20606
+      "gitBlob": "a56b10197f5248576b5a94d8a8b1b3ed2c9a3639",
+      "sha256": "25ac432c93ee43b3f4b10bb17e6a138369c4f7aa5a92ebdaf74d282b3597cf77",
+      "bytes": 20697
     }
   ],
   "assets": [

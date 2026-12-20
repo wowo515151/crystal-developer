@@ -51,7 +51,7 @@ test('acquired D and fictional F comparison cross isolated SDK and serialized ag
       { WorkbenchAutomation }, { createAutomation }, { ArtifactStore, MemoryArtifactBackend }, { defaultRunBudget },
       { ownedCatalogueContracts }, { RationalArithmetic }, { FinancialArithmetic }, { EconomicsEngine },
       { CatalogueRegistry }, service, { prepareChainDAcquisition, runChainDAcquired }, { inspectChainD },
-      { canonical }, { reopenChainFProject }] = await Promise.all([
+      { canonical }, { reopenChainFComparison }] = await Promise.all([
       local('apps/headless/src/r1-native.ts'), local('apps/headless/src/r1-contracts.ts'), local('packages/runner/src/bridge.ts'),
       local('apps/headless/src/workbench-automation.ts'), local('apps/headless/src/automation.ts'),
       local('packages/artifacts/src/store.ts'), local('packages/runner/src/run-controller.ts'),
@@ -199,25 +199,30 @@ test('acquired D and fictional F comparison cross isolated SDK and serialized ag
     const fValues = [directF, await guest('compareChainF', request), await agent.compareChainF(request), await command('compareChainF', request)];
     for (const value of fValues) {
       assert.equal(value.trust, 'native-produced');
-      assert.deepEqual(value.evidence.comparison, directF.evidence.comparison);
-      assert.deepEqual(value.evidence.comparison.counts, { requested: 2, processed: 2, comparable: 2, excluded: 0 });
-      assert.deepEqual(value.evidence.comparison.ranking.targets[0].frontier, ['synthetic:reference:pellet-a']);
-      assert.deepEqual(value.evidence.comparison.ranking.targets[0].weightedOrder.map(g => g.score), ['0.65','0.6']);
-      const individual = await Promise.all(value.evidence.projects.map(reopenChainFProject));
-      assert.deepEqual(individual.map(x => x.evidence.result.outputs[0].artifact.value.cost.costPerKgAccepted.value), ['35','40']);
+      assert.equal(value.kind, 'chain-f-comparison-wire'); assert.equal(value.version, 1);
+      assert.deepEqual(value.summary, directF.summary);
+      assert.deepEqual(value.summary.counts, { requested: 2, processed: 2, comparable: 2, excluded: 0 });
+      assert.deepEqual(value.summary.frontier, ['synthetic:reference:pellet-a']);
+      assert.deepEqual(value.summary.weightedOrder.map(g => g.score), ['0.65','0.6']);
     }
+    const full = await reopenChainFComparison(fValues[1].project);
+    const individual = await Promise.all(full.evidence.projects.map(async project => {
+      const { reopenChainFProject } = await local('packages/chains/src/chain-f.ts');
+      return reopenChainFProject(project);
+    }));
+    assert.deepEqual(individual.map(x => x.evidence.result.outputs[0].artifact.value.cost.costPerKgAccepted.value), ['35','40']);
     phase = 'F_INSPECT';
     const fp = fValues[1].project;
     for (const value of [await service.inspectDeclaredChainFComparisonBounded({ project: fp }),
       await guest('inspectChainFComparison', { project: fp }), await agent.inspectChainFComparison({ project: fp }),
       await command('inspectChainFComparison', { project: fp })]) {
       assert.equal(value.trust, 'integrity-checked-untrusted'); assert.equal(value.project, fp);
-      assert.deepEqual(value.evidence, fValues[1].evidence);
+      assert.deepEqual(value.summary, fValues[1].summary);
     }
     const unknown = structuredClone(request); unknown.cases[1].unknowns = ['prices'];
     const excluded = await guest('compareChainF', unknown);
-    assert.deepEqual(excluded.evidence.comparison.counts, { requested: 2, processed: 2, comparable: 1, excluded: 1 });
-    assert.equal(excluded.evidence.comparison.rows[1].status, 'unavailable');
+    assert.deepEqual(excluded.summary.counts, { requested: 2, processed: 2, comparable: 1, excluded: 1 });
+    assert.equal(excluded.summary.rows[1].status, 'unavailable');
     phase = 'F_NEGATIVE';
     for (const bad of [{ ...request, cases: [request.cases[0],request.cases[0]] },
       { ...request, objectives: [{ ...request.objectives[0], tolerance: { absolute: '0', relative: '1' } }] },
@@ -266,8 +271,8 @@ test('acquired D and fictional F comparison cross isolated SDK and serialized ag
       generatedSDKDeclarationSHA256: sha(files['packages/sdk/generated/crystal.d.ts']),
       d: { captureSHA256: capture.sha256, definitionSHA256: expectedD.definitionSHA256, inputsSHA256: expectedD.inputsSHA256,
         artifactSHA256: expectedD.results.map(n => n.artifact.sha256), projectSHA256: sha(dp) },
-      f: { counts: directF.evidence.comparison.counts, frontier: directF.evidence.comparison.ranking.targets[0].frontier,
-        scores: directF.evidence.comparison.ranking.targets[0].weightedOrder.map(g => g.score), projectSHA256: sha(fp) },
+      f: { counts: directF.summary.counts, frontier: directF.summary.frontier,
+        scores: directF.summary.weightedOrder.map(g => g.score), projectSHA256: sha(fp) },
       networkCalls, testSubstitution: 'Global randomUUID fixed for parity; production UUID variability/uniqueness unqualified.',
       scope: 'isolated-first-party-native-opt-in', scientificAdmission: false
     }), { flag: 'wx' });

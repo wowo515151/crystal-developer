@@ -254,7 +254,8 @@ export class RunHandleRegistry {
       }
       case 'RunEvent':
         if((value as Record<string,unknown>).runId!==this.runId)throw new BridgeFault('INVALID_REQUEST','Returned event belongs to another run.');return;
-      case 'JsonRecord':case 'MaterialRecord':case 'ResultPage':case 'ViewAck':
+      // Comparison wire values contain portable evidence, never native handles.
+      case 'ChainFComparisonWire':case 'JsonRecord':case 'MaterialRecord':case 'ResultPage':case 'ViewAck':
       case 'PropertyDerivationResult':case 'ReactionValidationResult':case 'ReactionBalanceResult':return;
       default:throw new BridgeFault('INTERNAL_ERROR','Typed result ownership policy is not defined for '+schemaName(schema)+'.');
     }
