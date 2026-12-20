@@ -1,7 +1,6 @@
 # Chain interface index v1
 
-Qualification snapshot as of 20 December 2026, 06:13 UTC (20 December, 00:13 ABT)
-(19 December, 22:35 ABT). Each link identifies
+Qualification snapshot as of 20 December 2026, 06:27 UTC (20 December 2026, 00:27 ABT). Each link identifies
 a particular source revision and hosted run. Later source edits do not inherit
 that qualification. The [registry](../packages/contracts/registry.json) and
 [R1 profile](../apps/headless/src/sdk-profiles.json) describe opt-in contracts.
@@ -39,8 +38,8 @@ The [acquired periodic E handoff](chain-e-native.md) at
 [50587605292](https://github.com/wowo515151/crystal-developer/actions/runs/50587605292)
 uses authored NOMAD responses, bounded 1–12 sites and three periodic axes.
 Normalized XYZ and metadata are retained, with source rights unverified.
-Broader acquired campaign breadth remains pending. No full H4, 95-task or HS
-qualification follows.
+The later bounded acquired campaign and public browser handoff are recorded below.
+No full H4, 95-task or HS qualification follows.
 
 The later [16-record acquired campaign](chain-a-acquired-campaign.md)
 [03276da](https://github.com/wowo515151/crystal-developer/commit/03276daeb776070f5b24c69742a8662afe2f8d7c) /
@@ -59,7 +58,19 @@ The separate fixed public NOMAD native cohort
 used two guarded anonymous data requests for the predeclared two-site entry.
 Native geometry/plane and portable inert binding passed. Declared CC BY remains
 unverified; browser, SDK, persistent-project and scientific qualification are
-outside this result.
+outside this native result.
+
+The separate [public NOMAD workbench browser handoff](chain-e-workbench.md)
+[b888767](https://github.com/wowo515151/crystal-developer/commit/b888767c456fa2c8772e5dd87f455f624a96f272) /
+[50590292789](https://github.com/wowo515151/crystal-developer/actions/runs/50590292789)
+checked visible exact-ID selection, retained source, E geometry/plane, text export
+and inert reopen in an ephemeral stock-Chrome project. Three forwarded JavaScript
+fetch responses returned 200; preflight was not separately counted. The fixed
+two-site source matched the earlier native normalized digest. Source-declared
+CC BY remains unverified. Normalized XYZ and metadata do not preserve the original
+provider body. No independent rights, physical science, durable storage, production
+SDK/compiler, deployment or full HS qualification follows. The authored-response
+and native cohorts remain separate dated evidence.
 
 ## Interfaces
 
