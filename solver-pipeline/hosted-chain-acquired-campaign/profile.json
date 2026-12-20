@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "07bef61d545d57d1a8d775eb4e5aa489cc97bef7",
+  "sourceBase": "a8cc2497f49fd80a16dd53919fd829e80fce3920",
   "files": [
     {
       "path": "LICENSE",
@@ -178,9 +178,9 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-acquired-campaign-fixture.mjs",
-      "gitBlob": "4c0dbe105660c6caffcc6192fc9ece6b3d24f49b",
-      "sha256": "bd1fdd58ad3f3bc8587cf1db443b33dcf5a9ff0f9f57e4e1c0df8f6cb1ba3624",
-      "bytes": 7484
+      "gitBlob": "f264a552a29a8c4bfb7785d3c1ae232641303d40",
+      "sha256": "9c1766b6b4b0a98d540ec2bf8642e769e5c193130e03e74440ebcc34cfc6f846",
+      "bytes": 7505
     },
     {
       "path": "apps/web/owned-workbench/index.html",

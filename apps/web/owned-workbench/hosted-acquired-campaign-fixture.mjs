@@ -16,7 +16,7 @@ globalThis.fetch = async (url, init) => {
     const cid = match[1], dim = u.searchParams.get('record_type'); calls.push(cid + ':' + dim);
     if (cid === '13' || (cid === '12' && dim === '3d')) return new Response('', {status:404});
     const count = cid === '14' ? 33 : 3;
-    const atoms = Array.from({length:count}, (_, i) => [i, i % 2, 0].map(x => x.toFixed(4).padStart(10)).join('') + ' C');
+    const atoms = Array.from({length:count}, (_, i) => [cid === '16' ? 2*i : i, i % 2, 0].map(x => x.toFixed(4).padStart(10)).join('') + ' C');
     return new Response([cid, 'Authored synthetic fixture ' + (dim === '2d' ? '2D' : '3D'), '',
       String(count).padStart(3) + '  0  0  0  0  0            999 V2000', ...atoms, 'M  END',
       '> <PUBCHEM_COMPOUND_CID>', cid, '', '$$$$', ''].join('\n'), {status:200});
