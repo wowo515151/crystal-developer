@@ -34,7 +34,7 @@ export interface ProjectContracts { [name: string]: ((value: unknown) => boolean
 export interface ProjectServices { hash(text: string): Promise<string>; timestamp(): string; contracts: ProjectContracts }
 export interface ProjectState { project: ProjectEnvelope; durability: 'memory' | 'indexeddb'; unsaved: boolean; warning?: string }
 export class ProjectError extends Error {
-  readonly code: 'VALIDATION_FAILED' | 'REVISION_CONFLICT' | 'RESOURCE_LIMIT' | 'NOT_FOUND' | 'DATA_CORRUPT';
+  readonly code: 'VALIDATION_FAILED' | 'REVISION_CONFLICT' | 'RESOURCE_LIMIT' | 'NOT_FOUND' | 'DATA_CORRUPT' | 'STORAGE_UNAVAILABLE';
   constructor(code: ProjectError['code'], message: string) { super(message); this.code = code; this.name = 'ProjectError'; }
 }
 const limit = 8 * 1024 * 1024, digest = /^[a-f0-9]{64}$/, identifier = /^[A-Za-z0-9][A-Za-z0-9:_.@/-]{0,199}$/;
@@ -179,7 +179,7 @@ export class ProjectStore {
     if (!identifier.test(id)) fail('VALIDATION_FAILED', 'Invalid project ID');
     const fallback = this.#fallback.get(id); if (fallback) return { project: freeze(clone(fallback)), durability: 'memory', unsaved: true, warning: 'Project changes are in memory. Export a portable copy before closing.' };
     let text: string | undefined;
-    try { text = await this.backend.get(id); } catch { fail('NOT_FOUND', 'Project storage is unavailable; stored projects were preserved'); }
+    try { text = await this.backend.get(id); } catch { fail('STORAGE_UNAVAILABLE', 'Project storage is unavailable; stored projects were preserved'); }
     if (text === undefined) fail('NOT_FOUND', 'Project does not exist');
     boundedText(text);
     let parsed: unknown; try { parsed = JSON.parse(text); } catch { fail('DATA_CORRUPT', 'Stored project is not valid JSON; no repair or deletion was attempted'); }
