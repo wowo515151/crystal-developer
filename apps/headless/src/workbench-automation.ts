@@ -41,6 +41,8 @@ export interface AutomationHooks {
   readLiuDetectorResponse?(request: DTO.LiuDetectorResponseReadRequest): Promise<DTO.JsonRecord>;
   runChainE?(request: DTO.ChainEFixtureRequest): Promise<DTO.JsonRecord>;
   inspectChainEProject?(request: DTO.ChainEProjectInspectRequest): Promise<DTO.JsonRecord>;
+  runSyntheticZT?(request: import('../../../packages/chains/src/chain-zt-service.ts').SyntheticZTRequest): Promise<DTO.JsonRecord>;
+  inspectSyntheticZTProject?(request: import('../../../packages/chains/src/chain-zt-service.ts').SyntheticZTProjectInspectRequest): Promise<DTO.JsonRecord>;
   runChainA?(request: DTO.ChainARequest): Promise<DTO.JsonRecord>;
   inspectChainAProject?(request: DTO.ChainAProjectInspectRequest): Promise<DTO.JsonRecord>;
   runChainF?(request: DTO.ChainFRequest): Promise<DTO.JsonRecord>;
@@ -259,6 +261,16 @@ export class WorkbenchAutomation {
         const request = checked(validators.validateChainEProjectInspectRequest, raw);
         if (!this.#hooks.inspectChainEProject) throw new AutomationFault('UNAVAILABLE', 'Native Chain E inspection is unavailable.');
         return this.#hooks.inspectChainEProject(request);
+      }
+      case 'runSyntheticZT': {
+        const request = checked(validators.validateSyntheticZTRequest, raw);
+        if (!this.#hooks.runSyntheticZT) throw new AutomationFault('UNAVAILABLE', 'Native synthetic ZT execution is unavailable.');
+        return this.#hooks.runSyntheticZT(request);
+      }
+      case 'inspectSyntheticZTProject': {
+        const request = checked(validators.validateSyntheticZTProjectInspectRequest, raw);
+        if (!this.#hooks.inspectSyntheticZTProject) throw new AutomationFault('UNAVAILABLE', 'Native synthetic ZT inspection is unavailable.');
+        return this.#hooks.inspectSyntheticZTProject(request);
       }
       case 'runChainA': {
         const request = checked(validators.validateChainARequest, raw);

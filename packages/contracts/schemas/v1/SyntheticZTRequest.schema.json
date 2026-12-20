@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:SyntheticZTRequest",
+  "title": "SyntheticZTRequest",
+  "type": "object",
+  "properties": {
+    "case": {
+      "type": "string",
+      "enum": [
+        "reference",
+        "thermal-boundary",
+        "phase-mismatch",
+        "temperature-mismatch"
+      ]
+    }
+  },
+  "required": [
+    "case"
+  ],
+  "additionalProperties": false
+}

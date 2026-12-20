@@ -1,4 +1,5 @@
 import { runDeclaredChainE, inspectDeclaredChainEProject } from '../../../packages/chains/src/chain-e-service.ts';
+import { runDeclaredSyntheticZT, inspectDeclaredSyntheticZTProject, type SyntheticZTRequest, type SyntheticZTProjectInspectRequest } from '../../../packages/chains/src/chain-zt-service.ts';
 import { runDeclaredChainA, inspectDeclaredChainAProject } from '../../../packages/chains/src/chain-a-service.ts';
 import { runDeclaredChainF, inspectDeclaredChainFProject } from '../../../packages/chains/src/chain-f-service.ts';
 import { runDeclaredChainD, inspectDeclaredChainDProject } from '../../../packages/chains/src/chain-d-service.ts';
@@ -266,6 +267,8 @@ export class WorkbenchSession {
       readLiuDetectorResponse: request => this.readLiuDetectorResponse(request),
       runChainE: request => this.runChainE(request),
       inspectChainEProject: request => this.inspectChainEProject(request),
+      runSyntheticZT: request => this.runSyntheticZT(request),
+      inspectSyntheticZTProject: request => this.inspectSyntheticZTProject(request),
       runChainA: request => this.runChainA(request),
       inspectChainAProject: request => this.inspectChainAProject(request),
       runChainF: request => this.runChainF(request),
@@ -368,6 +371,12 @@ export class WorkbenchSession {
   }
   inspectChainEProject(request: import('../../../packages/contracts/generated/dtos.js').ChainEProjectInspectRequest): Promise<JsonRecord> {
     return this.#declaredChainOperation(() => inspectDeclaredChainEProject(request));
+  }
+  runSyntheticZT(request: SyntheticZTRequest): Promise<JsonRecord> {
+    return this.#declaredChainOperation(() => runDeclaredSyntheticZT(request));
+  }
+  inspectSyntheticZTProject(request: SyntheticZTProjectInspectRequest): Promise<JsonRecord> {
+    return this.#declaredChainOperation(() => inspectDeclaredSyntheticZTProject(request));
   }
   runChainA(request: import('../../../packages/contracts/generated/dtos.js').ChainARequest): Promise<JsonRecord> {
     return this.#declaredChainOperation(() => runDeclaredChainA(request));

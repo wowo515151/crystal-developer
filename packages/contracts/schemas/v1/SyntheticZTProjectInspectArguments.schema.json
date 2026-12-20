@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:SyntheticZTProjectInspectArguments",
+  "title": "SyntheticZTProjectInspectArguments",
+  "type": "array",
+  "items": [
+    {
+      "$ref": "urn:crystal:v1:SyntheticZTProjectInspectRequest"
+    }
+  ],
+  "minItems": 1,
+  "maxItems": 1,
+  "additionalItems": false
+}

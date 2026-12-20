@@ -6,7 +6,7 @@ import { isContractResourceLimit } from '../../../packages/contracts/src/validat
 import { hostMethods, limits } from './automation-profile.mjs';
 
 export const automationMethods = hostMethods;
-export type AutomationMethod = DTO.HostCommand['method'];
+export type AutomationMethod = DTO.HostCommand['method'] | 'runSyntheticZT' | 'inspectSyntheticZTProject';
 export interface AutomationSession {
   automation(method: AutomationMethod, request: DTO.JsonRecord): Promise<unknown>;
 }
@@ -137,6 +137,8 @@ export function createAutomation(session: AutomationSession) {
     readLiuDetectorResponse: (request: DTO.LiuDetectorResponseReadRequest) => typed('readLiuDetectorResponse', request, validators.validateJsonRecord),
     runChainE: (request: DTO.ChainEFixtureRequest) => typed('runChainE', request, validators.validateJsonRecord),
     inspectChainEProject: (request: DTO.ChainEProjectInspectRequest) => typed('inspectChainEProject', request, validators.validateJsonRecord),
+    runSyntheticZT: (request: import('../../../packages/chains/src/chain-zt-service.ts').SyntheticZTRequest) => typed('runSyntheticZT', request, validators.validateJsonRecord),
+    inspectSyntheticZTProject: (request: import('../../../packages/chains/src/chain-zt-service.ts').SyntheticZTProjectInspectRequest) => typed('inspectSyntheticZTProject', request, validators.validateJsonRecord),
     runChainA: (request: DTO.ChainARequest) => typed('runChainA', request, validators.validateJsonRecord),
     inspectChainAProject: (request: DTO.ChainAProjectInspectRequest) => typed('inspectChainAProject', request, validators.validateJsonRecord),
     runChainF: (request: DTO.ChainFRequest) => typed('runChainF', request, validators.validateJsonRecord),

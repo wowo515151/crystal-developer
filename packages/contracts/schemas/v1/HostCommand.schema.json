@@ -30,6 +30,8 @@
         "readSharedStudyConditionalCost",
         "compareNistSeebeckReference",
         "readLiuDetectorResponse",
+        "runSyntheticZT",
+        "inspectSyntheticZTProject",
         "runChainA",
         "inspectChainAProject",
         "runChainF",

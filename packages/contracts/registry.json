@@ -4,6 +4,54 @@
   "status": "development",
   "methods": [
     {
+      "name": "studies.runSyntheticZT",
+      "surface": "sdk", "parameterStyle": "tuple",
+      "requestSchema": "urn:crystal:v1:SyntheticZTArguments",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "studies.runSyntheticZT",
+      "documentation": "Run one host-declared synthetic ZT fixture only.",
+      "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
+      "resourceClass": "native", "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "UNSUPPORTED", "CANCELLED"],
+      "units": {}
+    },
+    {
+      "name": "runSyntheticZT",
+      "surface": "host", "parameterStyle": "object",
+      "requestSchema": "urn:crystal:v1:SyntheticZTRequest",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "host.runSyntheticZT",
+      "documentation": "Run one host-declared synthetic ZT fixture only.",
+      "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
+      "resourceClass": "native", "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "UNSUPPORTED", "CANCELLED"],
+      "units": {}
+    },
+    {
+      "name": "studies.inspectSyntheticZTProject",
+      "surface": "sdk", "parameterStyle": "tuple",
+      "requestSchema": "urn:crystal:v1:SyntheticZTProjectInspectArguments",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "studies.inspectSyntheticZTProject",
+      "documentation": "Inspect synthetic ZT project evidence without executing or authorizing imported records.",
+      "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
+      "resourceClass": "data", "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "CANCELLED"],
+      "units": {}
+    },
+    {
+      "name": "inspectSyntheticZTProject",
+      "surface": "host", "parameterStyle": "object",
+      "requestSchema": "urn:crystal:v1:SyntheticZTProjectInspectRequest",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "host.inspectSyntheticZTProject",
+      "documentation": "Inspect synthetic ZT project evidence without executing or authorizing imported records.",
+      "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
+      "resourceClass": "data", "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "CANCELLED"],
+      "units": {}
+    },
+    {
       "name": "studies.runChainA",
       "surface": "sdk", "parameterStyle": "tuple",
       "requestSchema": "urn:crystal:v1:ChainAArguments",
