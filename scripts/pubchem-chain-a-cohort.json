@@ -1,0 +1,13 @@
+{
+  "format": "pubchem-chain-a-predeclared-cohort@1",
+  "selectedCID": "962",
+  "cacheEnabled": false,
+  "records": [
+    { "cid": "962", "class": "small-neutral" },
+    { "cid": "702", "class": "small-neutral-chain" },
+    { "cid": "241", "class": "neutral-aromatic-ring" },
+    { "cid": "5234", "class": "ionic-multicomponent" },
+    { "cid": "223", "class": "charged-single-species" },
+    { "cid": "123591", "class": "large-cage-expected-geometry-limit" }
+  ]
+}
