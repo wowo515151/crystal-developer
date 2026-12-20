@@ -43,3 +43,15 @@ This is bounded DOM evidence, with no worker-stop, physical, or deployment claim
 The [workflow](../.github/workflows/synthetic-slme-browser.yml) and
 [profile](../solver-pipeline/hosted-synthetic-slme-browser/profile.json) pin the
 hosted build inputs.
+
+The opt-in R1 native SDK and agent expose `runSyntheticSLME` for the three
+closed cases and `inspectSyntheticSLMEProject` for inert evidence. An explicit
+run starts a new study. Inspection returns untrusted evidence and cannot
+replay it. R0 and the global registry remain unavailable.
+
+The [hosted SDK cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50574667539)
+at `bcd715aa414cb268d4ab48dd9989206295816ea3` checked native, SDK and agent
+agreement, exact portable text, tamper rejection and pre-cancellation. Its
+isolated native generator and synthetic SDK realm do not qualify production
+generated outputs or the production VM. The [profile](../solver-pipeline/hosted-synthetic-slme-sdk/profile.json)
+pins the source inventory.
