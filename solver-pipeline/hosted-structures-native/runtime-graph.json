@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "sourceCommit": "656593a4183355e8331f189f39079b131243ab80",
+  "scope": "Original CD025 structural cases with existing owned native contracts; type-only imports erased",
+  "roots": [
+    "tests/structures/cases.ts",
+    "packages/projects/src/owned-project-contracts.ts"
+  ],
+  "files": {
+    "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+    "packages/core/src/structures.ts": "92f004044e2cb855fea00950307ebbac9eaec12400c5a57234d3b44fe14f9e3a",
+    "packages/projects/src/owned-project-contracts.ts": "c43029d2111e638c5710b0ee7c5e3fd1b105017b8f3193b808546dcca5fcf919",
+    "packages/projects/src/store.ts": "6d710d533b16eb63ab859f55c995edd4c42bed5af696ad1c48e6ce75106a76d9",
+    "tests/structures/cases.ts": "aba6e705b7d2cf49b5338f235988de351e8ccf09f112ab1a2b4647c08e9136be",
+    "tests/structures/reference-fixture.json": "9b6fc262036e9e0f6e8187ad6e60297e60fac1adfefdeafa6de14b188a584905"
+  },
+  "edges": {
+    "packages/contracts/src/json.ts": [],
+    "packages/core/src/structures.ts": [
+      "packages/contracts/src/json.ts"
+    ],
+    "packages/projects/src/owned-project-contracts.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/projects/src/store.ts"
+    ],
+    "packages/projects/src/store.ts": [
+      "packages/contracts/src/json.ts"
+    ],
+    "tests/structures/cases.ts": [
+      "packages/core/src/structures.ts",
+      "tests/structures/reference-fixture.json"
+    ],
+    "tests/structures/reference-fixture.json": []
+  },
+  "externalRuntimeImports": [],
+  "unparsedImports": []
+}
