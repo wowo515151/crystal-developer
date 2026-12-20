@@ -159,14 +159,20 @@ async function collectReferences(node: MultiChainNode, parents: Record<string, C
 
 /** Execute only the fixed native operators. Collection contains references, never aggregate scores. */
 export async function executeChainAGraph(raw: unknown, inputs: Record<string, GeometryCapture>, signal?: AbortSignal,
-  scheduler?: NativeScheduler) {
+  scheduler?: NativeScheduler, histogramHost?: (input: unknown, signal: AbortSignal) => Promise<unknown>) {
   const plan = await planChainAGraph(raw, inputs);
-  return executePlannedMultiChain(plan, async (node, parents) => {
+  return executePlannedMultiChain(plan, async (node, parents, taskSignal) => {
     if (node.operator === 'project-finite-points@1') {
       const binding = node.bindings[0]; if (!('input' in binding)) reject('projection input');
       return invokeChainAOperator({ operator: node.operator, parameters: node.parameters }, plan.inputs[binding.input]);
     }
     if (node.operator === 'pair-distance-histogram@1') {
+      if (histogramHost) {
+        const input = parents.points.artifact!.value;
+        const value = await histogramHost(input, taskSignal);
+        return { value, receipt: { method: 'first-party-pair-distance-histogram@1',
+          inputSHA256: await hash(input), outputSHA256: await hash(value) } };
+      }
       return invokeChainAOperator({ operator: node.operator, parameters: node.parameters }, parents.points.artifact!.value);
     }
     if (node.operator !== 'collect-pair-distance-references@1') reject('operator');

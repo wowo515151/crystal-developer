@@ -106,7 +106,18 @@ async function executeGraph<D extends GraphDefinition, I, V extends 1 | 2>(plan:
       try {
         const result = await scheduler.schedule(taskSignal => {
           const work = async (sharedSignal: AbortSignal): Promise<ChainNodeState> => {
-            const { value, receipt } = await invoke(node, parents, taskSignal);
+            const execution = new AbortController();
+            const stop = () => execution.abort();
+            if (sharedSignal.aborted || taskSignal.aborted) stop();
+            sharedSignal.addEventListener('abort', stop, { once: true });
+            taskSignal.addEventListener('abort', stop, { once: true });
+            let outcome: { value: unknown; receipt: unknown };
+            try { outcome = await invoke(node, parents, execution.signal); }
+            finally {
+              sharedSignal.removeEventListener('abort', stop);
+              taskSignal.removeEventListener('abort', stop);
+            }
+            const { value, receipt } = outcome;
             const check = () => {
               checkDeadline();
               if (sharedSignal.aborted || taskSignal.aborted || runSignal.aborted)
