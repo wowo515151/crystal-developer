@@ -173,15 +173,15 @@
     },
     {
       "path": "apps/web/owned-workbench/entry.mjs",
-      "gitBlob": "e087b22cfa3abb3d25cbe9f2171058dedaed07c3",
-      "sha256": "c81a4502f01754f971e2a7b2eb81d759ae58abda898b9ee40986953cc78455dc",
-      "bytes": 54107
+      "gitBlob": "3609d6ddc17b6c202dce2fa22e3741df77570984",
+      "sha256": "1ae49b1feddf3e43881b5ddaf78c0ee92d0291dc820ec0cf16b2f5605de3baf8",
+      "bytes": 54169
     },
     {
       "path": "apps/web/owned-workbench/hosted-chain-a-ownership-fixture.mjs",
-      "gitBlob": "ec89db4a1a2a08256391b77c8789e1b0c7f6bd91",
-      "sha256": "b16212a970fc8f32f80ea193a73b9d3fc5afc1c8c7e169d4caa462c5d1f9bdfd",
-      "bytes": 6329
+      "gitBlob": "5279c36e6664034cb412ed1b974a90c132f10330",
+      "sha256": "e0747fa604ed90b76977ed785c25647b94c67bd6a26762e38a900b45dafc47c8",
+      "bytes": 6392
     },
     {
       "path": "apps/web/owned-workbench/index.html",
@@ -803,8 +803,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "cc3f263209e4a2b47355e3e49a173b1391a1ffd7",
-      "sha256": "25cc19d9faba04a1d49e81f96d5a25ce0c01bf666d297fca128a6cc1e97d4587",
+      "gitBlob": "7141b9dbfb1d557ab97c98e7a18866a315a9382d",
+      "sha256": "e36097458df5a7b17067154db8710d129619b122661ab95619c5a8067ce4835f",
       "bytes": 25899
     },
     {

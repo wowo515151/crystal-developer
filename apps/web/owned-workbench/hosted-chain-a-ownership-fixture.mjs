@@ -73,6 +73,7 @@ try {
   check(part('status').textContent.includes('0 of 1'), 'OUTSIDE_LIMIT');
   // A pending single-SDF handoff must not overwrite a newer cohort.
   await loadSingle('11');
+  check(el('chain-a-acquire-cancel').disabled, 'IDLE_CANCEL');
   const single = holdSource('11');
   try {
     el('chain-a-use').click(); await single.entered;

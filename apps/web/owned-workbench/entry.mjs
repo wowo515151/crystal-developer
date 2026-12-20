@@ -328,6 +328,7 @@ async function run(action) {
   finally {
     busy = false;
     buttons.forEach(button => { button.disabled = ['cancel-molecule', 'cancel-cod'].includes(button.id); });
+    byId('chain-a-acquire-cancel').disabled = !cohortRequest;
     syncCodInspect(); syncChainAUse();
   }
 }
