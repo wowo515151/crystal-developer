@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "1f1f14d2cc8500be0b8eb485481592e45dfde07d3d000385f4a2a9d482e22dc5"
+    "sha256": "9f8ad9343cac42461c3fb2761ea75d4ce4fdbdfaed361ce2d0453d8eeb8771e2"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "dbe3fa4d978807e4d56d6e070f6d380aa42a97c1e967ebce38bc3c8a4edbcfb4"
+    "sha256": "e8b922d995058d72d1fbb3f7940b0163498893e820dfcf1013cbdf62f0e5f7ee"
   },
   "modules": [
     {
@@ -460,6 +460,26 @@
     {
       "path": "packages/ceramics/src/elastic.ts",
       "sha256": "dbf7f303c10284bca76651a12ad81fcd124f79e19b96866ff928ab9adff7057b"
+    },
+    {
+      "path": "apps/web/chain-thermal/entry.mjs",
+      "sha256": "a441de50ff468e075600b8382c7eabf264d19c85df043b9b234fabbac576ce79"
+    },
+    {
+      "path": "apps/web/chain-thermal/view.mjs",
+      "sha256": "435f02af0bb186d2d93109ed3d14ab2178b985705c816c0a46b06345a52b451e"
+    },
+    {
+      "path": "packages/chains/src/chain-thermal-controller.ts",
+      "sha256": "5608babe4180123944772ca83fbcf6ab9f6863ab7cbd857efecfdf5b71954677"
+    },
+    {
+      "path": "packages/chains/src/chain-thermal-screen.ts",
+      "sha256": "e8c44cda6c8d572ad508e91c29e8a8c2c1cd6b9762a0a4cb87c055a5ac8d9a58"
+    },
+    {
+      "path": "packages/applications/src/thermal-substrate.ts",
+      "sha256": "1f250f0f7e6715541e51a37327ab3397155047de71fab0a388434d030bb4188a"
     }
   ],
   "assets": [
