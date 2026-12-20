@@ -45,8 +45,8 @@ try {
       .every(file => Object.hasOwn(data.graph, file)), 'required graph');
     check(data.scope === 'authored-native-campaign-session' && data.scientificQualification === 0 &&
       data.sourceCaptureTrust === 'caller-supplied-unverified' && data.networkCalls === 0 &&
-      data.requested === 3 && JSON.stringify(data.partialStatuses) === JSON.stringify(['succeeded','skipped','unavailable']) &&
-      JSON.stringify(data.resumedStatuses) === JSON.stringify(['succeeded','ineligible','unavailable']) &&
+      data.requested === 4 && JSON.stringify(data.partialStatuses) === JSON.stringify(['succeeded','skipped','ineligible','unavailable']) &&
+      JSON.stringify(data.resumedStatuses) === JSON.stringify(['succeeded','succeeded','ineligible','unavailable']) &&
       data.baselineEvidenceSHA256 === data.resumedEvidenceSHA256 &&
       /^[0-9a-f]{64}$/.test(data.partialEvidenceSHA256) && data.sameOwnerRequired === true &&
       data.activeTokenPublished === false && data.lateCancelledReplyRejected === true &&

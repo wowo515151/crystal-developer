@@ -111,6 +111,7 @@ test('native acquired campaign retains only its own settled cancellation for res
       assert.equal((await agent.getApiReference({ section: name })).methods[0].availability, 'implemented');
     }
     const captureRecord = (cid, dimension) => {
+      const offset = cid === '12' ? 2 : 1;
       const atoms = [[0,0,0],[offset,0,0],[offset,1,0]].map(x => x.map(n => n.toFixed(4).padStart(10)).join('') + ' C');
       const sdf = [cid, 'Authored synthetic fixture ' + dimension + 'D', '', '  3  0  0  0  0  0            999 V2000',
         ...atoms, 'M  END', '> <PUBCHEM_COMPOUND_CID>', cid, '', '$$$$', ''].join('\n');
@@ -120,8 +121,8 @@ test('native acquired campaign retains only its own settled cancellation for res
         representation: 'PubChem SDF text returned by maintained client', dimension,
         identityCheck: 'Embedded CID matches the requested CID.', sdf, sha256: sha(sdf) };
     };
-    const request = { capture: { schemaVersion: 2, cids: ['11','12','13'], records: [captureRecord('11', 3),
-      captureRecord('12', 2), { cid: '13', unavailable: { code: 'NOT_FOUND', message: 'Authored unavailable' } }] },
+    const request = { capture: { schemaVersion: 2, cids: ['11','12','14','13'], records: [captureRecord('11', 3),
+      captureRecord('12', 3), captureRecord('14', 2), { cid: '13', unavailable: { code: 'NOT_FOUND', message: 'Authored unavailable' } }] },
       selectedCID: '11', cacheEnabled: true };
     phase = 'UI_BASELINE';
     const study = new ChainAController(), campaign = new CampaignController();
@@ -177,8 +178,8 @@ test('native acquired campaign retains only its own settled cancellation for res
       partial = await guest('getAcquiredChainACampaignSession', {});
     } finally { gate.restore(); }
     assert.equal(partial.state, 'ready'); assert.ok(partial.reference);
-    assert.deepEqual(partial.summary.coverage.map(row => row.status), ['succeeded','skipped','unavailable']);
-    assert.equal(partial.summary.requested, 3);
+    assert.deepEqual(partial.summary.coverage.map(row => row.status), ['succeeded','skipped','ineligible','unavailable']);
+    assert.equal(partial.summary.requested, 4);
     assert.equal(partial.summary.coverage[0].artifactSHA256, baseline.acquiredCoverage[0].artifactSHA256);
     await assert.rejects(() => agent.resumeAcquiredChainACampaignSession({ reference: partial.reference }));
     phase = 'NATIVE_RESUME';

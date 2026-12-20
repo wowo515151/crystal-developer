@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "968d90c1fa4e5f7c2fb43480a8fe23fdae2ce47e",
+  "sourceBase": "08ab17286daec8e82375f3a324ecbf2e077676a1",
   "scope": "first-party-acquired-campaign-session-native-sdk-agent",
   "test": "tests/native-acquired-campaign-session-sdk-agent.test.mjs",
   "node": "24.22.3",
@@ -2641,15 +2641,15 @@
     },
     {
       "path": "scripts/verify-hosted-acquired-campaign-session-sdk.mjs",
-      "gitBlob": "2ee5f0c77df0c1e6df4f51a2888a88aadc5d17e8",
-      "sha256": "b629125aea1979e2bd17e4194296a17aaf9270c31944fc83966229589dbc235f",
-      "bytes": 5633
+      "gitBlob": "3dd6a6f429d9da56d7ab6bea7473eae5c95670fe",
+      "sha256": "081e227afa67d2ee77ce8e3ab994877a301d2f6fc2010a80e31e2eeada4493ac",
+      "bytes": 5658
     },
     {
       "path": "tests/native-acquired-campaign-session-sdk-agent.test.mjs",
-      "gitBlob": "b5c50f1b44159641e9a19254aa7234bd3822c1fa",
-      "sha256": "9e54f4f4af678d11818ead6e24d6352cd08107a3fee2cf056f3235434032cc6f",
-      "bytes": 17584
+      "gitBlob": "766e7750f90dcc54aaca6c5f5534f80285096c41",
+      "sha256": "8aa3c882db292be4431b391e4b3c60367a5b1566e6abd0760875a472a27198ba",
+      "bytes": 17669
     }
   ],
   "assets": [
