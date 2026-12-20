@@ -1,0 +1,57 @@
+import { startBrowserCapturedChainB, capturedChainBBrowserSnapshot as snapshot } from '../dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs';
+import { inspectCapturedChainBProject } from '../packages/chains/src/chain-b-study.js';
+
+const check = (value, code) => { if (!value) throw Error(code); };
+const digest = async text => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
+  new TextEncoder().encode(text))), b => b.toString(16).padStart(2,'0')).join('');
+const nonce = new URL(location.href).searchParams.get('nonce');
+async function report(value) {
+  await fetch('/__chain_b_concurrency', { method:'POST',
+    headers:{ 'content-type':'application/json', 'x-fixture-nonce':nonce }, body:JSON.stringify(value) });
+}
+try {
+  const fixture = (await (await fetch('/tests/fixtures/rdkit-descriptors-reference.json')).json()).cases[0];
+  check(fixture.id === 'rdkit-water-v2000', 'FIXTURE');
+  const sdf = fixture.input.molBlock + '> <PUBCHEM_COMPOUND_CID>\n1\n\n$$$$\n';
+  const capture = { cid:'1', sourceUrl:'https://pubchem.ncbi.nlm.nih.gov/compound/1',
+    retrievalUrl:'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/1/SDF?record_type=3d',
+    retrievedAt:'2026-12-20T00:00:00Z', rights:'Authored fixture only; not retrieved from PubChem.',
+    representation:'PubChem SDF text returned by maintained client', dimension:3,
+    identityCheck:'Embedded CID matches the requested CID.', sdf, sha256:await digest(sdf) };
+  const request = { version:1, capture, options:{ forceFieldTable:'MMFF94', maxIterations:1000, conformerCount:2 } };
+  const before = snapshot(), cancel = new AbortController(), survivor = new AbortController();
+  const first = startBrowserCapturedChainB(request, cancel.signal);
+  const cancelled = first.result.then(() => false, e => e.code === 'CANCELLED');
+  const second = startBrowserCapturedChainB(request, survivor.signal);
+  const secondResult = second.result;
+  const occupied = snapshot();
+  check(occupied.busy === 2 && occupied.allocated === 2, 'TWO_LEASES');
+  function denied() {
+    try { startBrowserCapturedChainB(request, new AbortController().signal); return false; }
+    catch (e) { return e.code === 'RESOURCE_LIMIT'; }
+  }
+  check(denied(), 'CAPACITY_BEFORE_CANCEL');
+  cancel.abort();
+  const afterCancel = snapshot();
+  check(afterCancel.busy === 2 && denied(), 'CANCEL_RETAINS_LEASE');
+  check(await cancelled, 'CANCELLED_PUBLICATION');
+  await first.settled;
+  const survivorProject = await secondResult;
+  await second.settled;
+  const inspected = await inspectCapturedChainBProject(survivorProject);
+  check(inspected.trust === 'integrity-checked-untrusted', 'SURVIVOR_INSPECTION');
+  const released = snapshot();
+  check(released.busy === 0 && released.allocated === 2 && released.quarantined === 0, 'RELEASED');
+  const reuse = startBrowserCapturedChainB(request, new AbortController().signal);
+  const reusing = snapshot();
+  check(reusing.busy === 1 && reusing.allocated === 2, 'REUSE_LEASE');
+  const reuseProject = await reuse.result;
+  await reuse.settled;
+  const again = await inspectCapturedChainBProject(reuseProject);
+  const artifact = x => x.evidence.result.outputs[0].artifact.sha256;
+  check(artifact(inspected) === artifact(again), 'REUSE_BINDING');
+  await report({ ok:true, request, snapshots:{ before, occupied, afterCancel, released, reusing, final:snapshot() },
+    cancelledPublicationRejected:true, survivorProject, reuseProject });
+} catch (e) {
+  await report({ ok:false, code:String(e.message).replace(/[^A-Za-z0-9_]/g,'').slice(0,80) });
+}
