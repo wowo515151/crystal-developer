@@ -253,3 +253,7 @@ The [native command](chain-e-native-command.md) at [7926c0e](https://github.com/
 ## Fixed historical native Chain E
 
 The [fixed historical command guide](chain-e-native-command.md) at [ca09a9a](https://github.com/wowo515151/crystal-developer/commit/ca09a9abf6ca78b672a198d6914f3488bd8d7336) documents [run 50627643901](https://github.com/wowo515151/crystal-developer/actions/runs/50627643901). One authored data-only case reproduced the pinned historical build, with fresh native preparation, matching bindings and memory-only lineage. Runs 50626888440 and 50627225685 failed before historical execution on the profile path and missing verifier helper respectively. The result does not establish a general historical loader, original artifact custody, permanent redistribution, physical qualification or production guest/SDK execution.
+
+## Current-build native Chain D
+
+The [native D guide](chain-d-native.md) at [f8a6cea](https://github.com/wowo515151/crystal-developer/commit/f8a6cea077a8c22d44b98fc757e1edd0171617f8) documents [run 50631286003](https://github.com/wowo515151/crystal-developer/actions/runs/50631286003) on source 8f5bf76. One authored CID11 workbench/IDB and fixed Node command cohort matched scientific bindings and v2 lineage on the same current build. Legacy and wrong-build inputs remain ineligible. An initial local parser failed after persistence; offline reconciliation used the same retained bytes. This is not historical loading, original workspace custody, live rights, physical qualification, OS durability or production SDK/guest acceptance.
