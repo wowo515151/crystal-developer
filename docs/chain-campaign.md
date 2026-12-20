@@ -17,3 +17,19 @@ The optional progress observer receives the identity and status of each attempte
 The representative campaign and project in `docs/verification/synthetic-chain-campaign*.json` are historical captures. The [earlier native cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50543744790) covered the then-current source. The [hosted DOM cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50557490649) at `3bfa1baf46fca7ba26580e304b44cc7c4099a662` exercised the shared workbench and standalone views with the declared synthetic campaign. It checked coverage, selected source and export bindings, cooperative cancellation and process-local resume, historical untrusted inspection, and rejection of unknown or tampered evidence. The later [typed graph native cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50560764570) covered the changed Chain A component and historical bundle guards. It did not repeat the DOM cohort.
 
 The views retain results in page memory and use text for portable projects. The hosted cohort establishes no durable trusted restart, worker termination, scientific qualification, pixel or accessibility assessment, deployment, or full H4 or HS11 acceptance.
+## Acquired campaign project retention
+
+The owned workbench can append an acquired campaign to the open project through
+the existing revision-checked evidence store. The campaign project codec binds
+the source capture, study, selection, method, coverage and outcomes. Portable
+project import and inspection remain untrusted and cannot resume execution.
+Only a process-local native handle can resume missing entries. The existing
+project and research-package byte limits still apply.
+
+The [bounded hosted retention cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50585627274)
+at `a96c923d67c93729443c6a41c338e0d0856752f4` exercised authored provider responses,
+IndexedDB reload, portable project export/import, resealed tamper rejection and
+inert inspection without a provider fetch. Its three requested records retained
+the succeeded, ineligible and unavailable outcomes. This establishes no live
+provider, durable restart or scientific qualification.
+
