@@ -60,3 +60,13 @@ establish whether dispatch failed or polling missed settlement. The corrected
 test forwards the real worker message and observes cancellation in the same
 turn. No early browser CPU stop, live provider rights, general numerical
 equivalence, full project durability or full Chain B qualification is implied.
+
+The [standalone cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50693757942)
+at `ae1cf7a3ce36adef82c533dcd10bd401ec72d77e` exercised the actual
+standalone controls with one mocked authored water capture. The pasted parent
+was inspected without execution, prepared separately, and recalculated with
+matching source, definition, input and artifact bindings. Editing the pasted
+text invalidated readiness. The unprovisioned standalone host could inspect and
+prepare the same parent but kept recalculation disabled. No source refetch
+occurred during replay. This evidence covers the fixed fixture and host
+configuration only.
