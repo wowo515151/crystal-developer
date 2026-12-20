@@ -70,3 +70,27 @@ text invalidated readiness. The unprovisioned standalone host could inspect and
 prepare the same parent but kept recalculation disabled. No source refetch
 occurred during replay. This evidence covers the fixed fixture and host
 configuration only.
+
+## Bounded native graph
+
+The fixed native entry `executeCapturedBGraph` in
+`apps/headless/src/native-chain-b-graph.ts` uses the shared named DAG executor.
+Its closed graph admits `captured-ensemble@1` from a validated captured request
+and `assert-captured-artifact@1` from an ensemble result and an expected
+SHA-256. The assertion checks identity only. It establishes no scientific
+accuracy. Graph inputs, definition, runtime identity and node receipts remain
+bound to the result. Invalid bindings or unsupported source representations
+are rejected during preflight before native work.
+
+The [hosted branch cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50695351309)
+at `68a41ea3df5e968c22d0d1e0762e1a06b14a07ff` used authored water. A deliberately
+incorrect identity failed on one branch while the other ensemble and its
+predeclared identity check succeeded. The expected artifact identity came
+from the previously retained same-fixture result. A separate cancelled graph
+published no artifact; its native slot remained occupied immediately after
+cancellation and was released after the worker exited. The test checked
+invalid edge, capture hash, units field and 3D eligibility before worker start.
+
+This covers the fixed native B graph and its bounded worker lifecycle.
+It does not establish browser hard stop, a global A+B budget, a B-to-C
+scientific handoff or full HS-04 qualification.
