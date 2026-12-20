@@ -9,6 +9,12 @@ const maxBytes = 8 * 1024 * 1024;
 export const chainAGraphPresets = Object.freeze(['triangles','range-failure','invalid-port'] as const);
 export type ChainAGraphPreset = typeof chainAGraphPresets[number];
 type GraphResult = Awaited<ReturnType<typeof executeChainAGraph>>;
+/** Host-side execution capability. Never accepted in a graph request or package. */
+export type ChainAGraphExecutor = (...args: [
+  definition: Parameters<typeof executeChainAGraph>[0],
+  inputs: Parameters<typeof executeChainAGraph>[1],
+  signal?: AbortSignal
+]) => ReturnType<typeof executeChainAGraph>;
 type Selection = { node: string; status: string; artifactSHA256: string | null };
 type Evidence = { result: GraphResult; selection: Selection; imported: boolean };
 
@@ -55,11 +61,13 @@ export async function reopenChainAGraphEvidence(text: string): Promise<Evidence>
 
 /** One view owns its cancellation and publication state. No serialized authority. */
 export class ChainAGraphController {
+  #execute: ChainAGraphExecutor;
   #generation = 0;
   #abort: AbortController | null = null;
   #busy = false;
   #operation: 'run' | 'reopen' | null = null;
   #evidence: Evidence | null = null;
+  constructor(execute: ChainAGraphExecutor = executeChainAGraph) { this.#execute = execute; }
   get state() { return { busy: this.#busy, evidence: this.#evidence }; }
   #begin(operation: 'run' | 'reopen') {
     this.#abort?.abort();
@@ -74,7 +82,7 @@ export class ChainAGraphController {
     try {
       const { definition, inputs } = await fixture(preset);
       if (generation !== this.#generation) return false;
-      const result = await executeChainAGraph(definition, inputs, signal);
+      const result = await this.#execute(definition, inputs, signal);
       if (generation !== this.#generation) return false;
       this.#evidence = { result, selection: select(result, 'compare'), imported: false }; return true;
     } catch (error) { if (generation !== this.#generation) return false; throw error; }

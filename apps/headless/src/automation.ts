@@ -8,7 +8,7 @@ import { hostMethods, limits } from './automation-profile.mjs';
 export const automationMethods = hostMethods;
 export type AutomationMethod = DTO.HostCommand['method'] | 'runSyntheticCeramic' | 'inspectSyntheticCeramicProject' | 'runSyntheticThermal' | 'inspectSyntheticThermalProject' | 'runSyntheticZT' | 'inspectSyntheticZTProject' | 'runSyntheticSLME' | 'inspectSyntheticSLMEProject' | 'runChainAGraph' | 'inspectChainAGraphProject' | 'runAcquiredChainD' | 'inspectAcquiredChainDProject' | 'compareChainF' | 'inspectChainFComparison' | 'runPublicChainE' | 'inspectPublicChainEProject';
 export interface AutomationSession {
-  automation(method: AutomationMethod, request: DTO.JsonRecord): Promise<unknown>;
+  automation(method: AutomationMethod, request: DTO.JsonRecord, signal?: AbortSignal): Promise<unknown>;
 }
 export interface AutomationResponse {
   readonly protocolVersion: 1;
@@ -71,14 +71,14 @@ function contextualError(error: unknown, method: string, requestId: string): DTO
 
 /** One local page/session only. This installs no message listener or HTTP service. */
 export function createAutomation(session: AutomationSession) {
-  const invoke = async (method: AutomationMethod, request: DTO.JsonRecord = {}, requestId = 'request:' + crypto.randomUUID()): Promise<DTO.JsonValue> => {
+  const invoke = async (method: AutomationMethod, request: DTO.JsonRecord = {}, requestId = 'request:' + crypto.randomUUID(), signal?: AbortSignal): Promise<DTO.JsonValue> => {
     try {
     const definition = host.find(item => item.name === method);
     if (!definition || !automationMethods.includes(method)) throw new AutomationFault('UNAVAILABLE', 'This operation is unavailable.');
     const captured = automationCopy(request);
     validate(definition.requestSchema, captured);
     let output: unknown;
-    try { output = await session.automation(method, captured); }
+    try { output = await session.automation(method, captured, signal); }
     catch (error) {
       const projected = automationError(error);
       throw new AutomationFault(projected.code, projected.message, projected.details);
@@ -92,7 +92,7 @@ export function createAutomation(session: AutomationSession) {
       throw new AutomationFault(protocol.code, protocol.message, protocol.details);
     }
   };
-  const dispatch = async (command: unknown): Promise<AutomationResponse> => {
+  const dispatch = async (command: unknown, signal?: AbortSignal): Promise<AutomationResponse> => {
     let requestId = 'invalid-request';
     let method = 'invalid-request';
     try {
@@ -101,7 +101,7 @@ export function createAutomation(session: AutomationSession) {
       requestId = captured.requestId;
       method = captured.method;
       if (!automationMethods.some(method => method === captured.method)) throw new AutomationFault('UNAVAILABLE', 'R2 automation operations are unavailable.');
-      return { protocolVersion: 1, requestId, method, ok: true, value: await invoke(captured.method, captured.arguments, requestId) };
+      return { protocolVersion: 1, requestId, method, ok: true, value: await invoke(captured.method, captured.arguments, requestId, signal) };
     } catch (error) {
       return { protocolVersion: 1, requestId, method, ok: false, error: contextualError(error, method, requestId) };
     }

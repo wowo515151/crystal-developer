@@ -1,4 +1,6 @@
 import type { ArtifactSummary, InputSnapshot, SourceSnapshot, JsonRecord, Structure } from '../../../packages/contracts/generated/dtos.js';
+import { runDeclaredChainAGraph, type ChainAGraphRequest } from '../../../packages/chains/src/chain-a-graph-service.ts';
+import type { ChainAGraphExecutor } from '../../../packages/chains/src/chain-a-graph-controller.ts';
 import { inspectJson } from '../../../packages/contracts/src/json.ts';
 import { canonicalJson, type ArtifactMetadata } from '../../../packages/artifacts/src/store.ts';
 import { MemoryProjectBackend, type ProjectBackend, type ProjectState, type ProjectDocument } from '../../../packages/projects/src/store.ts';
@@ -33,6 +35,8 @@ import type { LiuDetectorResponseReadRequest } from '../../../packages/contracts
 import type { NistSeebeckComparisonReadRequest } from '../../../packages/contracts/generated/dtos.js';
 
 export interface R1WorkbenchOptions {
+  /** Optional trusted native host capability. Never supplied by a project or command. */
+  readonly chainAGraphExecutor?: ChainAGraphExecutor;
   readonly baseURL: string; readonly identity: WorkbenchBuildIdentity;
   /** Native hosted fixture only; bootstrap still enforces exact loopback origin/base. */
   readonly allowLoopbackTestOrigin?: boolean;
@@ -46,6 +50,7 @@ function samePacks(a: ProjectDocument['packs'], b: ProjectDocument['packs']): bo
 }
 /** Lazy native-only ownership; imports do not issue capability handles or artifact selections. */
 export class R1Workbench {
+  #chainAGraphExecutor?: ChainAGraphExecutor;
   readonly project: WorkbenchProjectSession; readonly environment: BrowserR1Environment;
   readonly identity: WorkbenchBuildIdentity; readonly warnings: readonly string[];
   readonly restoredArtifacts: readonly ArtifactSummary[];
@@ -62,6 +67,7 @@ export class R1Workbench {
     hashText: text => this.environment.services.hashText(text),
   });
   constructor(project: WorkbenchProjectSession, environment: BrowserR1Environment, backend: ProjectBackend, options: R1WorkbenchOptions, restore: boolean, warnings: string[]) {
+    this.#chainAGraphExecutor = options.chainAGraphExecutor;
     this.project = project; this.environment = environment; this.#backend = backend; this.identity = Object.freeze({ ...options.identity }); this.warnings = Object.freeze(warnings);
     if (restore) for (const run of project.state.project.runs) for (const summary of run.artifacts) this.#authorized.set(summary.id, { summary, source: run.source });
     this.restoredArtifacts = restore ? project.state.project.runs.at(-1)?.artifacts ?? [] : [];
@@ -83,11 +89,14 @@ export class R1Workbench {
     return Boolean(expected && canonicalJson(expected.summary) === canonicalJson(metadata.summary) && canonicalJson(expected.source) === canonicalJson(metadata.source));
   }
   native(options: Omit<R1NativeOptions, 'services' | 'readSharedMaterialStudy' | 'readSharedStudyConditionalCost' | 'compareNistSeebeckReference' | 'readLiuDetectorResponse'>): R1NativeRun {
-    return createR1NativeRun({ ...options, services: this.environment.services,
+    return createR1NativeRun({ ...options, services: this.environment.services, chainAGraphExecutor: this.#chainAGraphExecutor,
       compareNistSeebeckReference: request => this.compareNistSeebeckReference(request),
       readLiuDetectorResponse: request => this.readLiuDetectorResponse(request),
       readSharedStudyConditionalCost: request => this.#sharedStudySession().readSharedStudyConditionalCost(request),
       readSharedMaterialStudy: (id, revision, hash) => this.#sharedStudySession().readSharedMaterialStudy(id, revision, hash) });
+  }
+  runChainAGraph(request: ChainAGraphRequest, signal?: AbortSignal) {
+    return runDeclaredChainAGraph(request, signal, this.#chainAGraphExecutor);
   }
   document(source: SourceSnapshot, input: InputSnapshot = this.input): ProjectDocument { return { ...this.project.document, source, input }; }
   async capture(runId: string, source: SourceSnapshot, input: InputSnapshot = this.input): Promise<void> { this.#assertBindings(); await this.project.capture(runId, this.document(source, input)); }

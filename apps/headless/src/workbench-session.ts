@@ -1,6 +1,6 @@
 import { runDeclaredPublicChainE, inspectDeclaredPublicChainEProject } from '../../../packages/chains/src/chain-e-public-sdk-service.ts';
 import { runDeclaredChainE, inspectDeclaredChainEProject } from '../../../packages/chains/src/chain-e-service.ts';
-import { runDeclaredChainAGraph, inspectDeclaredChainAGraphProject, type ChainAGraphRequest, type ChainAGraphProjectInspectRequest } from '../../../packages/chains/src/chain-a-graph-service.ts';
+import { inspectDeclaredChainAGraphProject, type ChainAGraphRequest, type ChainAGraphProjectInspectRequest } from '../../../packages/chains/src/chain-a-graph-service.ts';
 import { runDeclaredSyntheticCeramic, inspectDeclaredSyntheticCeramicProject, type SyntheticCeramicRequest, type SyntheticCeramicProjectInspectRequest } from '../../../packages/chains/src/chain-ceramic-service.ts';
 import { runDeclaredSyntheticThermal, inspectDeclaredSyntheticThermalProject, type SyntheticThermalRequest, type SyntheticThermalProjectInspectRequest } from '../../../packages/chains/src/chain-thermal-service.ts';
 import { runDeclaredSyntheticZT, inspectDeclaredSyntheticZTProject, type SyntheticZTRequest, type SyntheticZTProjectInspectRequest } from '../../../packages/chains/src/chain-zt-service.ts';
@@ -275,7 +275,7 @@ export class WorkbenchSession {
       inspectPublicChainEProject: request => this.inspectPublicChainEProject(request),
       runChainE: request => this.runChainE(request),
       inspectChainEProject: request => this.inspectChainEProject(request),
-      runChainAGraph: request => this.runChainAGraph(request),
+      runChainAGraph: (request, signal) => this.runChainAGraph(request, signal),
       inspectChainAGraphProject: request => this.inspectChainAGraphProject(request),
       runSyntheticCeramic: request => this.runSyntheticCeramic(request),
       runSyntheticThermal: request => this.runSyntheticThermal(request),
@@ -316,9 +316,9 @@ export class WorkbenchSession {
   }
   get snapshot(): WorkbenchSnapshot { return this.#snapshot; }
   get latestResult(): ControlledRunResult | undefined { return this.#latestResult; }
-  automation(method: AutomationMethod, request: JsonRecord): Promise<unknown> {
+  automation(method: AutomationMethod, request: JsonRecord, signal?: AbortSignal): Promise<unknown> {
     if (this.#disposed) throw new AutomationFault('CANCELLED', 'Session is disposed.');
-    return this.#track(this.#automation.dispatch(method, request));
+    return this.#track(this.#automation.dispatch(method, request, signal));
   }
   #projectState(state: ProjectState): NonNullable<WorkbenchSnapshot['project']> {
     const saved = state.project.revisions[state.project.revisions.length - 1].document;
@@ -398,8 +398,9 @@ export class WorkbenchSession {
   inspectChainEProject(request: import('../../../packages/contracts/generated/dtos.js').ChainEProjectInspectRequest): Promise<JsonRecord> {
     return this.#declaredChainOperation(() => inspectDeclaredChainEProject(request));
   }
-  runChainAGraph(request: ChainAGraphRequest): Promise<JsonRecord> {
-    return this.#declaredChainOperation(() => runDeclaredChainAGraph(request));
+  runChainAGraph(request: ChainAGraphRequest, signal?: AbortSignal): Promise<JsonRecord> {
+    const active = this.#r1;
+    return this.#declaredChainOperation(() => active!.runChainAGraph(request, signal));
   }
   inspectChainAGraphProject(request: ChainAGraphProjectInspectRequest): Promise<JsonRecord> {
     return this.#declaredChainOperation(() => inspectDeclaredChainAGraphProject(request));

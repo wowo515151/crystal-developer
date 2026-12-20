@@ -54,6 +54,7 @@ import { projectCostFlowView } from './r1-cost-flow-view.ts';
 import { runDeclaredPublicChainE, inspectDeclaredPublicChainEProject } from '../../../packages/chains/src/chain-e-public-sdk-service.ts';
 import { runDeclaredChainE, inspectDeclaredChainEProject } from '../../../packages/chains/src/chain-e-service.ts';
 import { runDeclaredChainAGraph, inspectDeclaredChainAGraphProject } from '../../../packages/chains/src/chain-a-graph-service.ts';
+import type { ChainAGraphExecutor } from '../../../packages/chains/src/chain-a-graph-controller.ts';
 import { runDeclaredSyntheticCeramic, inspectDeclaredSyntheticCeramicProject } from '../../../packages/chains/src/chain-ceramic-service.ts';
 import { runDeclaredSyntheticThermal, inspectDeclaredSyntheticThermalProject } from '../../../packages/chains/src/chain-thermal-service.ts';
 import { runDeclaredSyntheticZT, inspectDeclaredSyntheticZTProject } from '../../../packages/chains/src/chain-zt-service.ts';
@@ -82,6 +83,8 @@ export interface R1NativeServices extends R1ScienceServices {
   readonly catalogues: CatalogueRegistry
 }
 export interface R1NativeOptions {
+  /** Trusted host capability, not part of any SDK/agent request. */
+  readonly chainAGraphExecutor?: ChainAGraphExecutor;
   readonly runId: string;
   readonly source: DTO.SourceSnapshot;
   readonly input: DTO.InputSnapshot;
@@ -260,7 +263,7 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
   add('studies.inspectChainEProject', validators.validateChainEProjectInspectArguments, ([request], _context, signal) =>
     inspectDeclaredChainEProject(request, signal));
   add('studies.runChainAGraph', validators.validateChainAGraphArguments, ([request], _context, signal) =>
-    runDeclaredChainAGraph(request, signal));
+    runDeclaredChainAGraph(request, signal, options.chainAGraphExecutor));
   add('studies.inspectChainAGraphProject', validators.validateChainAGraphProjectInspectArguments, ([request], _context, signal) =>
     inspectDeclaredChainAGraphProject(request, signal));
   add('studies.runSyntheticCeramic', validators.validateSyntheticCeramicArguments, ([request], _context, signal) =>

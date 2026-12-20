@@ -1,5 +1,5 @@
 import { inspectJson } from '../../contracts/src/json.ts';
-import { ChainAGraphController, chainAGraphPresets, type ChainAGraphPreset } from './chain-a-graph-controller.ts';
+import { ChainAGraphController, chainAGraphPresets, type ChainAGraphPreset, type ChainAGraphExecutor } from './chain-a-graph-controller.ts';
 
 export type ChainAGraphRequest = { case: ChainAGraphPreset };
 export type ChainAGraphProjectInspectRequest = { project: string };
@@ -12,12 +12,12 @@ function active(signal?: AbortSignal) {
 }
 
 /** An explicit request starts a new fixed native preset. No graph or handle is accepted. */
-export async function runDeclaredChainAGraph(request: ChainAGraphRequest, signal?: AbortSignal) {
+export async function runDeclaredChainAGraph(request: ChainAGraphRequest, signal?: AbortSignal, execute?: ChainAGraphExecutor) {
   inspectJson(request, { maxBytes: 256, maxDepth: 3, maxNodes: 4 });
   check(request && Object.keys(request).length === 1 && Object.hasOwn(request, 'case') && chainAGraphPresets.includes(request.case));
   const name = request.case;
   active(signal);
-  const controller = new ChainAGraphController(), cancel = () => controller.cancel();
+  const controller = new ChainAGraphController(execute), cancel = () => controller.cancel();
   signal?.addEventListener('abort', cancel, { once: true });
   try {
     await controller.run(name); active(signal);

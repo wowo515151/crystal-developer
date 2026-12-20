@@ -43,7 +43,7 @@ export interface AutomationHooks {
   inspectPublicChainEProject?(request: { project: string }): Promise<DTO.JsonRecord>;
   runChainE?(request: DTO.ChainEFixtureRequest): Promise<DTO.JsonRecord>;
   inspectChainEProject?(request: DTO.ChainEProjectInspectRequest): Promise<DTO.JsonRecord>;
-  runChainAGraph?(request: import('../../../packages/chains/src/chain-a-graph-service.ts').ChainAGraphRequest): Promise<DTO.JsonRecord>;
+  runChainAGraph?(request: import('../../../packages/chains/src/chain-a-graph-service.ts').ChainAGraphRequest, signal?: AbortSignal): Promise<DTO.JsonRecord>;
   inspectChainAGraphProject?(request: import('../../../packages/chains/src/chain-a-graph-service.ts').ChainAGraphProjectInspectRequest): Promise<DTO.JsonRecord>;
   runSyntheticCeramic?(request: import('../../../packages/chains/src/chain-ceramic-service.ts').SyntheticCeramicRequest): Promise<DTO.JsonRecord>;
   runSyntheticThermal?(request: import('../../../packages/chains/src/chain-thermal-service.ts').SyntheticThermalRequest): Promise<DTO.JsonRecord>;
@@ -220,8 +220,9 @@ export class WorkbenchAutomation {
         executed: false });
     } finally { this.#validation = false; }
   }
-  async dispatch(method: AutomationMethod, raw: DTO.JsonRecord): Promise<unknown> {
+  async dispatch(method: AutomationMethod, raw: DTO.JsonRecord, signal?: AbortSignal): Promise<unknown> {
     if (!this.#hooks.enabled) throw new AutomationFault('UNAVAILABLE', 'The R1 in-page automation profile is unavailable.');
+    if (signal && method !== 'runChainAGraph') throw new AutomationFault('UNAVAILABLE', 'Host cancellation is not available for this operation.');
     switch (method) {
       case 'getCapabilities': return automationCopy({ protocolVersion: 1, profileVersion, methods: hostMethods,
         identity: this.#identity, registryHash: await this.#registryHash, limits, retention, samePageOnly: true, r2: 'unavailable' });
@@ -289,7 +290,7 @@ export class WorkbenchAutomation {
       case 'runChainAGraph': {
         const request = checked(validators.validateChainAGraphRequest, raw);
         if (!this.#hooks.runChainAGraph) throw new AutomationFault('UNAVAILABLE', 'Native typed Chain A graph execution is unavailable.');
-        return this.#hooks.runChainAGraph(request);
+        return this.#hooks.runChainAGraph(request, signal);
       }
       case 'inspectChainAGraphProject': {
         const request = checked(validators.validateChainAGraphProjectInspectRequest, raw);

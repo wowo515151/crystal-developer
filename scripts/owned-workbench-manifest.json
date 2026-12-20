@@ -511,7 +511,7 @@
     },
     {
       "path": "packages/chains/src/chain-a-graph-controller.ts",
-      "sha256": "93aa1f8d2e71919dc5dba68d8ece81f2385e321c6170e956bd31903446a4e69c"
+      "sha256": "24a011fcaf28592271ad55487e609c0b3b8c3c18cd7605a35b72c59051e802ef"
     },
     {
       "path": "apps/web/chain-ceramic/entry.mjs",
