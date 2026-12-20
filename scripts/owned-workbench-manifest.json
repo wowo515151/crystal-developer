@@ -2,7 +2,7 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "10b8a02a4cfc01cc76c04c67d637412436b1ecd5a963e28b892dbadf17430ace"
+    "sha256": "95ea2b867b63fa53af4b8f018113d5d90b3efa77710c0e470cfce83ee1d07783"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
@@ -35,7 +35,7 @@
     },
     {
       "path": "apps/headless/src/retained-chain-evidence.ts",
-      "sha256": "e3171057413ff50eece255839384aa629546009b83eb2382c21440c8c7b8a0da"
+      "sha256": "458da6e033d92daadda26dcdd9ba4cb570565b05bbea15937cb80095ab2dd61b"
     },
     {
       "path": "apps/web/chain-f/view.mjs",
@@ -447,7 +447,7 @@
     },
     {
       "path": "apps/web/chain-ceramic/view.mjs",
-      "sha256": "fb696b2534907bb433a23bb61f346e49e4cb5dbc3af02f89f5a09d2de469cdc0"
+      "sha256": "e53db06422222e54810838125b4dffeaa44be603858fe93bf276ea55fce925c5"
     },
     {
       "path": "packages/chains/src/chain-ceramic-controller.ts",

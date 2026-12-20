@@ -45,7 +45,7 @@ const byId = id => document.getElementById(id);
 export const chainAView = mountChainA(byId('chain-a-panel'), { prefix: 'workbench-chain-a-', saveEvidence });
 mountChainE(byId('chain-e-panel'), { prefix: 'workbench-chain-e-', saveEvidence });
 mountChainD(byId('chain-d-panel'), { prefix: 'workbench-chain-d-', saveEvidence });
-mountSyntheticCeramic(byId('chain-ceramic-panel'), { prefix: 'workbench-chain-ceramic-' });
+mountSyntheticCeramic(byId('chain-ceramic-panel'), { prefix: 'workbench-chain-ceramic-', saveEvidence });
 mountSyntheticZT(byId('chain-zt-panel'), { prefix: 'workbench-chain-zt-', saveEvidence });
 mountChainCampaign(byId('chain-campaign-panel'), { prefix: 'workbench-campaign-' });
 mountChainAGraph(byId('chain-a-graph-panel'), { prefix: 'workbench-chain-a-graph-', saveEvidence });
