@@ -29,7 +29,9 @@ export class NomadStructureSession {
     const generation = ++this.#searchGeneration, searchId = crypto.randomUUID();
     this.#searches.clear(); this.#captures.clear();
     const formulaSearch = parseFormula(query) !== null;
-    const returned = formulaSearch ? await this.#client.searchPublicNomadFormula(query, { signal }) : await this.#client.search(query, { signal });
+    const publicEntry = /^id:([A-Za-z0-9_-]{20,40})$/u.exec(query.trim())?.[1] ?? null;
+    const returned = publicEntry ? await this.#client.searchPublicNomadEntry(publicEntry, { signal })
+      : formulaSearch ? await this.#client.searchPublicNomadFormula(query, { signal }) : await this.#client.search(query, { signal });
     const after = this.port.getState().project;
     if (signal.aborted || generation !== this.#searchGeneration || after.id !== projectId || after.revision !== expectedRevision) mismatch('Project changed, search was superseded or cancelled before NOMAD results could be presented.');
     if (!Array.isArray(returned) || returned.length > 30) mismatch('NOMAD result count exceeded the source client bound.');
@@ -40,7 +42,7 @@ export class NomadStructureSession {
       const metadata = value.metadata && typeof value.metadata === 'object' && !Array.isArray(value.metadata) ? value.metadata : {};
       const formula = typeof metadata.reducedFormula === 'string' && metadata.reducedFormula.trim() ? metadata.reducedFormula
         : typeof metadata.chemicalFormula === 'string' && metadata.chemicalFormula.trim() ? metadata.chemicalFormula : undefined;
-      if (formulaSearch) {
+      if (formulaSearch || publicEntry) {
         if (!formula || typeof metadata.uploadId !== 'string' || !metadata.uploadId.length || metadata.uploadId.length > 128) mismatch('NOMAD formula search did not supply a complete entry and upload identity.');
         uploads.set(String(value.id), metadata.uploadId);
       }

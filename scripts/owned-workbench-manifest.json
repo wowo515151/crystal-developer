@@ -159,7 +159,7 @@
     },
     {
       "path": "dataviewer/clients/optimade.mjs",
-      "sha256": "604651a23b9fc848e7f2a0bda89ccba6415394d5e4b1683cef9d5887ab9848b9"
+      "sha256": "4c20b03c222d701158635259759eeb80118fae0125418688daba742a7af6a179"
     },
     {
       "path": "apps/web/owned-workbench/pubchem-lookup.mjs",
@@ -519,7 +519,7 @@
     },
     {
       "path": "apps/headless/src/nomad-structure-session.ts",
-      "sha256": "0fd2bd3a119a384113757911d3229c8b7878b04ae30af588f1da5dc7fa1040ae"
+      "sha256": "ec28b38d646be35be11f40d6420ae48e5648a22db04b9afff7b8051d8f24978d"
     },
     {
       "path": "apps/headless/src/nomad-structure-reference-save.ts",

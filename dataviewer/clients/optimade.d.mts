@@ -4,6 +4,7 @@ export const optimadeProviders: Readonly<Record<string, OptimadeProvider>>;
 export function createOptimadeClient(provider: OptimadeProvider): {
   search(query: unknown, options?: { signal?: AbortSignal; fetchImpl?: typeof fetch }): Promise<unknown[]>;
   searchPublicNomadFormula(query: string, options?: { signal?: AbortSignal; fetchImpl?: typeof fetch }): Promise<unknown[]>;
+  searchPublicNomadEntry(id: string, options?: { signal?: AbortSignal; fetchImpl?: typeof fetch }): Promise<unknown[]>;
   load(id: string, options?: { signal?: AbortSignal; fetchImpl?: typeof fetch }): Promise<unknown>;
   loadSelectedNomadEntry(id: string, expectedFormula?: string, options?: { signal?: AbortSignal; fetchImpl?: typeof fetch; expectedUploadId?: string }): Promise<unknown>;
 };

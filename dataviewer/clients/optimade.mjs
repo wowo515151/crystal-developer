@@ -251,6 +251,13 @@ export function createOptimadeClient(provider) {
       if (signal?.aborted) throw signal.reason ?? new DOMException('The search was cancelled.', 'AbortError');
       return hits.map(hit => nativeNomadSearchResult(provider, hit));
     },
+    async searchPublicNomadEntry(id, { signal, fetchImpl } = {}) {
+      if (provider.id !== 'optimade-nomad' || !provider.entriesBase || typeof id !== 'string' || !nomadEntryIdPattern.test(id))
+        throw new TypeError('Public NOMAD lookup requires an exact entry ID.');
+      const hits = await searchNomadPublicEntries(provider, { intent: 'identifier', recordId: id }, { signal, fetchImpl, requireExactSingle: true });
+      if (signal?.aborted) throw signal.reason ?? new DOMException('The search was cancelled.', 'AbortError');
+      return hits.map(hit => nativeNomadSearchResult(provider, hit));
+    },
     async loadSelectedNomadEntry(id, expectedFormula, { signal, fetchImpl, expectedUploadId } = {}) {
       if (provider.id !== 'optimade-nomad' || !provider.entriesBase || typeof id !== 'string' || !nomadEntryIdPattern.test(id)) {
         throw new TypeError('Selected-entry loading requires an exact NOMAD public entry ID.');
