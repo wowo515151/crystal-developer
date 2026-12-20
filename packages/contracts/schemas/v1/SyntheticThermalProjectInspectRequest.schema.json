@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:SyntheticThermalProjectInspectRequest",
+  "title": "SyntheticThermalProjectInspectRequest",
+  "type": "object",
+  "properties": {
+    "project": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2097152
+    }
+  },
+  "required": [
+    "project"
+  ],
+  "additionalProperties": false
+}

@@ -62,6 +62,17 @@
       "resourceClass": "native", "execution": "async",
       "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "UNSUPPORTED", "CANCELLED"],
       "units": {}
+    },    {
+      "name": "studies.runSyntheticThermal",
+      "surface": "sdk", "parameterStyle": "tuple",
+      "requestSchema": "urn:crystal:v1:SyntheticThermalArguments",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "studies.runSyntheticThermal",
+      "documentation": "Run one host-declared synthetic thermal fixture only.",
+      "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
+      "resourceClass": "native", "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "UNSUPPORTED", "CANCELLED"],
+      "units": {}
     },
     {
       "name": "runSyntheticCeramic",
@@ -70,6 +81,17 @@
       "responseSchema": "urn:crystal:v1:JsonRecord",
       "capability": "host.runSyntheticCeramic",
       "documentation": "Run one host-declared synthetic ceramic fixture only.",
+      "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
+      "resourceClass": "native", "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "UNSUPPORTED", "CANCELLED"],
+      "units": {}
+    },    {
+      "name": "runSyntheticThermal",
+      "surface": "host", "parameterStyle": "object",
+      "requestSchema": "urn:crystal:v1:SyntheticThermalRequest",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "host.runSyntheticThermal",
+      "documentation": "Run one host-declared synthetic thermal fixture only.",
       "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
       "resourceClass": "native", "execution": "async",
       "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "UNSUPPORTED", "CANCELLED"],
@@ -86,6 +108,17 @@
       "resourceClass": "data", "execution": "async",
       "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "CANCELLED"],
       "units": {}
+    },    {
+      "name": "studies.inspectSyntheticThermalProject",
+      "surface": "sdk", "parameterStyle": "tuple",
+      "requestSchema": "urn:crystal:v1:SyntheticThermalProjectInspectArguments",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "studies.inspectSyntheticThermalProject",
+      "documentation": "Inspect synthetic thermal project evidence without executing or authorizing imported records.",
+      "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
+      "resourceClass": "data", "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "CANCELLED"],
+      "units": {}
     },
     {
       "name": "inspectSyntheticCeramicProject",
@@ -94,6 +127,17 @@
       "responseSchema": "urn:crystal:v1:JsonRecord",
       "capability": "host.inspectSyntheticCeramicProject",
       "documentation": "Inspect synthetic ceramic project evidence without executing or authorizing imported records.",
+      "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
+      "resourceClass": "data", "execution": "async",
+      "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "CANCELLED"],
+      "units": {}
+    },    {
+      "name": "inspectSyntheticThermalProject",
+      "surface": "host", "parameterStyle": "object",
+      "requestSchema": "urn:crystal:v1:SyntheticThermalProjectInspectRequest",
+      "responseSchema": "urn:crystal:v1:JsonRecord",
+      "capability": "host.inspectSyntheticThermalProject",
+      "documentation": "Inspect synthetic thermal project evidence without executing or authorizing imported records.",
       "contractStatus": "defined", "availability": "unavailable", "phase": "R1",
       "resourceClass": "data", "execution": "async",
       "errorCodes": ["UNAVAILABLE", "VALIDATION_FAILED", "RESOURCE_LIMIT", "CANCELLED"],
