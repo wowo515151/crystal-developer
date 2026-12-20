@@ -15,6 +15,7 @@ async function withController<T>(signal: AbortSignal | undefined, action: (contr
   const controller = new SyntheticSLMEController(), cancel = () => controller.cancel();
   signal?.addEventListener('abort', cancel, { once:true });
   try { const result = await action(controller); active(signal); return result; }
+  catch (error) { active(signal); throw error; }
   finally { signal?.removeEventListener('abort', cancel); controller.cancel(); }
 }
 

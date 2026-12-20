@@ -49,7 +49,7 @@ try {
       Object.hasOwn(data.graph, file)), 'required graph');
     check(data.scope === 'synthetic-fixture-only' && data.scientificAdmission === false && data.networkCalls === 0 &&
       /^[0-9a-f]{64}$/.test(data.generatedValidatorSHA256) && /^[0-9a-f]{64}$/.test(data.generatedSDKDeclarationSHA256) &&
-      data.resealedTamperRejected === true && data.summaries.length === 3 &&
+      data.resealedTamperRejected === true && data.cancellationPublicationSuppressed === true && data.summaries.length === 3 &&
       data.summaries[0].fixture === 'complete' && data.summaries[0].status === 'calculated-reference-screening' &&
       data.summaries[1].fixture === 'missing-coverage' && data.summaries[1].reason === 'OUTSIDE_COVERAGE' &&
       data.summaries[2].fixture === 'context-mismatch' && data.summaries[2].reason === 'ABSORPTION_CONTEXT_MISMATCH' &&
@@ -57,7 +57,7 @@ try {
     evidence = { graph: data.graph, generatedValidatorSHA256: data.generatedValidatorSHA256,
       generatedSDKDeclarationSHA256: data.generatedSDKDeclarationSHA256, summaries: data.summaries,
       scope: data.scope, scientificAdmission: data.scientificAdmission, networkCalls: data.networkCalls,
-      resealedTamperRejected:data.resealedTamperRejected };
+      resealedTamperRejected:data.resealedTamperRejected, cancellationPublicationSuppressed:data.cancellationPublicationSuppressed };
   }
 } catch (error) { evidenceFailure = String(error.message).slice(0, 160); }
 finally {

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "first-party-synthetic-slme-native-sdk-agent",
-  "sourceBase": "a823d9c3c2c97b61073e45e2a2cc5328ba114cfe",
+  "sourceBase": "1b68dcc0ae30d0c905d12d23dd54ecd733a0f6ed",
   "test": "tests/native-synthetic-slme-sdk-agent.test.mjs",
   "node": "24.22.3",
   "files": [
@@ -252,13 +252,13 @@
     },
     {
       "path": "packages/chains/src/chain-slme-controller.ts",
-      "gitBlob": "3e7b58c9124b0207eacdec075d0435cc5d029b4c",
-      "sha256": "cf254e503ac37a71a31a3f658fa68f0bf934971a3bc09f0aac39adbb8952e3e4"
+      "gitBlob": "77d626c0982b427223869c0888019bb3b896179d",
+      "sha256": "e185f0b2115c86b4b00a8269a3cda151086d23c9107ac63b8cdeb9cac43c5da3"
     },
     {
       "path": "packages/chains/src/chain-slme-service.ts",
-      "gitBlob": "2f9fb50e8a739a0b7008830fc8f88a42b2f1cfbc",
-      "sha256": "24661f723be68ca475938e99a6a819eb279febed6400ce6f55226fc2ef8d6962"
+      "gitBlob": "153f06440bd631d4b9684088b7a8a8cd94196560",
+      "sha256": "e81dda2722f49b1d4575d559a6340831073f314cded3c879da7ad6e6a11f098b"
     },
     {
       "path": "packages/chains/src/chain-slme.ts",
@@ -1657,13 +1657,13 @@
     },
     {
       "path": "scripts/verify-hosted-synthetic-slme-sdk.mjs",
-      "gitBlob": "049c453a93924d810a3e49c351d8eb3951b5a0a8",
-      "sha256": "b2e222ba2e258612579e551b362c597f84c76edbed15a91c1b96ca3b8b31f0f4"
+      "gitBlob": "6468d1312f6b99e600eefd17db1a5ef707d05e3b",
+      "sha256": "311e6b5cd39a7c0939d843a5eae4495f7ee8b0fb7842fd409c88c8949e7f17c0"
     },
     {
       "path": "tests/native-synthetic-slme-sdk-agent.test.mjs",
-      "gitBlob": "1ad9423382eecab7be3c595e26b6eba182c00562",
-      "sha256": "4c22f7d4873723ad397dcf421fbcc4611ee5fb1cea713d3b6345efcc0bf184f5"
+      "gitBlob": "ab6dff80998a08f58b06f9db86c5a1aace4c2bc6",
+      "sha256": "f2e0ad34ad0adadaba7032decb3fd359425f35d6df15c2854e12d599d9bd74c6"
     }
   ],
   "assets": [

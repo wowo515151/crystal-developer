@@ -173,6 +173,16 @@ test('synthetic SLME remains fixture-only through native SDK and agent handoffs'
   const aborted = new AbortController(); aborted.abort();
   await assert.rejects(() => runDeclaredSyntheticSLME({ case: 'complete' }, aborted.signal), { code: 'CANCELLED' });
   await assert.rejects(() => inspectDeclaredSyntheticSLMEProject({ project: '{}' }, aborted.signal), { code: 'CANCELLED' });
+  // Cancellation during asynchronous preparation supersedes publication. This does
+  // not assert that a worker or synchronous calculation was terminated.
+  const duringRun = new AbortController();
+  const pendingRun = runDeclaredSyntheticSLME({ case:'complete' }, duringRun.signal);
+  duringRun.abort();
+  await assert.rejects(pendingRun, { code:'CANCELLED' });
+  const duringInspect = new AbortController();
+  const pendingInspect = inspectDeclaredSyntheticSLMEProject({ project: '{}' }, duringInspect.signal);
+  duringInspect.abort();
+  await assert.rejects(pendingInspect, { code:'CANCELLED' });
   assert.ok(r1Methods.has('studies.runSyntheticSLME') && r1Methods.has('studies.inspectSyntheticSLMEProject'));
   assert.equal(r1Contracts.registry.methods.find(m => m.name === 'studies.runSyntheticSLME').availability, 'implemented');
   assert.equal(JSON.parse(read('apps/headless/src/sdk-profiles.json')).r0.includes('studies.runSyntheticSLME'), false);
@@ -182,5 +192,6 @@ test('synthetic SLME remains fixture-only through native SDK and agent handoffs'
   if (process.env.CRYSTAL_SYNTHETIC_SLME_SDK_EVIDENCE_PATH) writeFileSync(process.env.CRYSTAL_SYNTHETIC_SLME_SDK_EVIDENCE_PATH,
     JSON.stringify({ graph: Object.fromEntries(graph), generatedValidatorSHA256: sha(files['packages/contracts/generated/validators.mjs']),
       generatedSDKDeclarationSHA256: sha(files['packages/sdk/generated/crystal.d.ts']), summaries,
-      scope: 'synthetic-fixture-only', scientificAdmission: false, networkCalls, resealedTamperRejected:true }), { flag: 'wx' });
+      scope: 'synthetic-fixture-only', scientificAdmission: false, networkCalls, resealedTamperRejected:true,
+      cancellationPublicationSuppressed:true }), { flag: 'wx' });
 });
