@@ -129,7 +129,10 @@ test('native acquired campaign retains only its own settled cancellation for res
     await study.run(request.capture); study.select(request.selectedCID); campaign.setCacheEnabled(true);
     await campaign.runAcquired(study.campaignSnapshot());
     const baseline = campaign.state.evidence;
-    assert.ok(baseline); campaign.clearCache();
+    assert.ok(baseline);
+    phase = 'BASELINE_' + baseline.acquiredCoverage.map(row => row.status).join('_').toUpperCase();
+    assert.deepEqual(baseline.acquiredCoverage.map(row => row.status), ['succeeded','succeeded','ineligible','unavailable']);
+    campaign.clearCache();
 
     // A transparent test-only hold of the actual second campaign geometry hash.
     // The production owner has no pause or test callback parameter.
@@ -147,7 +150,7 @@ test('native acquired campaign retains only its own settled cancellation for res
           // also hashes geometry directly; only campaign perform() is held.
           const stack = value?.source?.id === 'pubchem12' ? new Error().stack ?? '' : '';
           target = value?.source?.id === 'pubchem12' && Array.isArray(value.coordinatesAngstrom) &&
-            /\bat (?:async )?perform \(.*chain-campaign\.ts:\d+:\d+\)/.test(stack);
+            /\bat hash \([^\n]*chain-campaign\.ts:\d+:\d+\)\n\s*at perform \(/.test(stack);
         }
         const result = await digest(algorithm, bytes);
         if (target && armed) { armed = false; enter(); await released; }
@@ -181,7 +184,8 @@ test('native acquired campaign retains only its own settled cancellation for res
       assert.equal(cancelled.error?.code, 'CANCELLED');
       partial = await guest('getAcquiredChainACampaignSession', {});
     } finally { gate.restore(); }
-    phase = 'NATIVE_CANCEL_' + partial.state.toUpperCase();
+    phase = 'NATIVE_CANCEL_' + partial.state.toUpperCase() + '_' +
+      (partial.summary?.coverage.map(row => row.status).join('_').toUpperCase() ?? 'NO_COVERAGE');
     assert.equal(partial.state, 'ready'); assert.ok(partial.reference);
     assert.deepEqual(partial.summary.coverage.map(row => row.status), ['succeeded','skipped','ineligible','unavailable']);
     assert.equal(partial.summary.requested, 4);

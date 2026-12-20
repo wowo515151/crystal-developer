@@ -2647,9 +2647,9 @@
     },
     {
       "path": "tests/native-acquired-campaign-session-sdk-agent.test.mjs",
-      "gitBlob": "8e5dde4dd335d808e44447fa820b50de508ecaef",
-      "sha256": "ffa42842c2b79036cc2239730eee7bd0012caa7fa5deba634ca1a73f88475440",
-      "bytes": 18109
+      "gitBlob": "0199ef83ceaa1a2b315a87843a9f01fa5600299d",
+      "sha256": "7ba12f5225a37b68e138345754b1ee01dc69f4f55042b0aa82d4173a4dc076eb",
+      "bytes": 18453
     }
   ],
   "assets": [
