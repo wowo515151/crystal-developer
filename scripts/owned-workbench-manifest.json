@@ -6,7 +6,7 @@
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "d24ff6b1df29412127007bf84024a5bc177b8f665606ea84de6eda2c173bfffc"
+    "sha256": "1b82dc2815884157c85b8e528142bc8ce6b40c575245a63e3bdd60fcfd8eeddf"
   },
   "modules": [
     {
