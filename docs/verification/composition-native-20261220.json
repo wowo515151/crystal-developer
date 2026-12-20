@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "task": "CD-024",
+  "state": "verified-bounded-native-regression",
+  "sourceCommit": "50c7955138a319558166e729ec79c43af0299f8a",
+  "runId": 50669270011,
+  "attempt": 1,
+  "workflow": "hosted-composition-native.yml",
+  "backend": "existing-native-ratio",
+  "contracts": "owned-native-catalogue",
+  "originalFixture": "tests/composition/fixtures.ts",
+  "originalAssertions": "scripts/check-composition.mjs",
+  "caseCount": 73,
+  "originalOrderedCasesMatched": true,
+  "strictTypeCheck": "not-run",
+  "fractionApiSmoke": "not-run",
+  "generatedValidators": "not-run",
+  "physicalAdmission": "none",
+  "limitations": [
+    "Synthetic nominal regression only; original Fraction.js-backed deliverable remains unqualified by this run.",
+    "No external Fraction equivalence, strict typing, generated-validator, physical or scientific admission."
+  ],
+  "rawZIP_SHA256": "b29fb0e46a552713fa4ade5386055f13d66cf98fcd862ce8cf672ada79182c18",
+  "metadataSHA256": "8a858885827f725b7df4d874960fed945d6defb90e520260068a1477e78be6e4",
+  "markerSHA256": "4d1b29d2b732b7634e43b3d87c79dcf51643cb3da56e1c2a86d38253794856bd"
+}
