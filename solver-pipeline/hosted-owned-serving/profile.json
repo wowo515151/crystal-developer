@@ -803,9 +803,9 @@
     },
     {
       "path": "scripts/serve-owned-workbench.mjs",
-      "gitBlob": "ad524949336bab1054dd6cdc700043b666b22448",
-      "sha256": "fc566948bf532a8b827d679b78003e2a09a3f4aace8fea9d7b3efbd7b8505c8f",
-      "bytes": 5271
+      "gitBlob": "6113f65fb17638c72c0bcacec760c02c43a61708",
+      "sha256": "16d0c8be3cfe86457a156e8c656d99097be7eb0e5a3bbb95695487cd3591d7a5",
+      "bytes": 5282
     },
     {
       "path": "scripts/verify-owned-workbench-serving.mjs",

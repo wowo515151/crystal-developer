@@ -17,7 +17,7 @@ function ownedPath(path) {
   return typeof path === 'string' && /^[A-Za-z0-9_./-]+$/.test(path) &&
     path.split('/').every(part => part && part !== '.' && part !== '..') &&
     (['index.html', 'LICENSE', 'THIRD_PARTY_NOTICES'].includes(path) ||
-      /^(apps\/web|packages|dataviewer|data-packs|literature-pipeline|recipe-pipeline|reference-pipeline|solar-reference)\//.test(path));
+      /^(apps\/(web|headless)|packages|dataviewer|data-packs|literature-pipeline|recipe-pipeline|reference-pipeline|solar-reference)\//.test(path));
 }
 function readContained(root, name, limit) {
   const path = resolve(root, name);
