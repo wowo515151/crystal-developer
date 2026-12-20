@@ -226,9 +226,10 @@ export function assessRecipeProduct(recipeInput: unknown, specInput: unknown, ou
       const crystals = inputStates.filter(before => before.form.status === 'known' && before.form.value === 'single-crystal');
       const identified = (state: ProcessProductState) => !!state.speciesId && state.identity.status === 'known' && !!state.identity.value.phaseId &&
         state.evidence.status !== 'unknown' && state.evidence.status !== 'assumption' && state.evidence.provenance.phaseMatch === 'exact';
-      const preserved = identified(after) && after.identity.status === 'known' && crystals.some(before =>
+      const afterIdentity = after.identity.status === 'known' ? after.identity.value : undefined;
+      const preserved = identified(after) && !!afterIdentity && crystals.some(before =>
         identified(before) && before.speciesId === after.speciesId && before.identity.status === 'known' &&
-        before.identity.value.compositionId === after.identity.value.compositionId && before.identity.value.phaseId === after.identity.value.phaseId);
+        before.identity.value.compositionId === afterIdentity.compositionId && before.identity.value.phaseId === afterIdentity.phaseId);
       if (preserved) continue;
       if (step.operation !== 'growth') {
         if (crystals.length && (!identified(after) || crystals.some(before => !identified(before))))
