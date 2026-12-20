@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "665188463841c6c31b10bbb3142f410571d88a27",
+  "sourceBase": "f9361aa52c88b5977ea289900e646aea4b5ff4de",
   "scope": "owned-candidate-terminal-evidence",
   "test": "scripts/verify-candidate-terminal-evidence.mjs",
   "node": "24.22.3",
@@ -1062,9 +1062,9 @@
       "bytes": 2272
     },
     {
-      "bytes": 23827,
-      "sha256": "360354b73a01cdac51cfd39efc94f85df5d71aa4fab2d571765c1985468c9260",
-      "gitBlob": "e97f3ad0648abeccbec92315581394dcb99be546",
+      "bytes": 23905,
+      "sha256": "bc4a9e6a724a8b1c15c238800e72ef1a3d0abbc79cf22621061ebe00ac6876a5",
+      "gitBlob": "dec2c3b3ce26c3222fe4b0dff144e500e8364c8c",
       "path": "scripts/verify-candidate-terminal-evidence.mjs"
     },
     {
