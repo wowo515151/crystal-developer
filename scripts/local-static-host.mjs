@@ -6,14 +6,15 @@ import path from 'node:path';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.ts': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8' };
-export function sendLocalText(response, body, type, status = 200) {
+const localPolicy = "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
+export function sendLocalText(response, body, type, status = 200, policy = localPolicy) {
   response.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store',
-    'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+    'Content-Security-Policy': policy,
     'X-Content-Type-Options': 'nosniff' });
   response.end(body);
 }
 /** Serve only host-declared first-party files. Request paths never become filesystem paths. */
-export function createStaticModuleHandler(files, home) {
+export function createStaticModuleHandler(files, home, policy = localPolicy) {
   const routes = new Map();
   for (const file of files) {
     if (typeof file !== 'string' || !/^(apps\/web|packages|dataviewer)\/[A-Za-z0-9_./-]+$/.test(file) ||
@@ -32,7 +33,7 @@ export function createStaticModuleHandler(files, home) {
       let body = await readFile(path.join(root, file), 'utf8');
       const ext = path.extname(file);
       if (ext === '.ts') body = stripTypeScriptTypes(body, { mode: 'strip' });
-      sendLocalText(response, body, types[ext]);
+      sendLocalText(response, body, types[ext], 200, policy);
     } catch { response.writeHead(500); response.end(); }
   };
 }

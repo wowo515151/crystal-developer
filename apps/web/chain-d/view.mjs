@@ -155,7 +155,11 @@ export function mountChainD(container, { prefix = '', saveEvidence, getCapture }
         el('cutoff').valueAsNumber, el('modes').valueAsNumber), 'Result retained. Inspect step outcomes.', true);
     });
   }
-  on('reopen', () => operation(() => controller.reopen(el('project').value), 'Imported evidence inspected. It remains untrusted.'));
+  on('reopen', () => operation(async () => {
+    const accepted = await controller.reopen(el('project').value);
+    if (accepted && !disposed) invalidateCapture();
+    return accepted;
+  }, 'Imported evidence inspected. It remains untrusted.'));
   if (saveEvidence) on('save-evidence', async () => {
     if (controller.state.busy || !controller.state.result || controller.state.imported || saving) return;
     const token = ++generation; saving = true; controls(); status('Saving retained evidence.');
