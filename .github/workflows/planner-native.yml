@@ -50,7 +50,7 @@ jobs:
           [[ "$(sha256sum "$runner" | cut -d ' ' -f 1)" == "$RUNNER_SHA256" ]]
           paths=("/$profile" "/$runner")
           while IFS= read -r file; do
-            [[ "$file" =~ ^(packages|tests)/[A-Za-z0-9_./-]+\.ts$ && "$file" != *..* ]]
+            [[ ( "$file" =~ ^(packages|tests)/[A-Za-z0-9_./-]+\.ts$ || "$file" == "tests/planner/cases.mjs" ) && "$file" != *..* ]]
             paths+=("/$file")
           done < <(jq -r '.files | keys[]' "$profile")
           git sparse-checkout set --no-cone "${paths[@]}"
