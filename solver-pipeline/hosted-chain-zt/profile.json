@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "scope": "first-party-synthetic-zt-handoff",
+  "node": "24.22.3",
+  "test": "tests/chain-zt-native.test.mjs",
+  "files": [
+    {
+      "path": "packages/chains/src/chain-executor.ts",
+      "gitBlob": "f69ced0f33bb0dd9fa5f9542d577ea04b90b0551",
+      "sha256": "bcbc3259cb13a2fb180c69cb0ee4d761bc0216f4f9060be81c36541838c5df9f"
+    },
+    {
+      "path": "packages/chains/src/chain-zt.ts",
+      "gitBlob": "5e033309b1c0f7958cd187e214b41d5ccaeef58b",
+      "sha256": "d3f23bea4ce12e0d81da5ffb19ade0b005237cfc23eef76be1d7656925a3b225"
+    },
+    {
+      "path": "packages/chains/src/sha256.ts",
+      "gitBlob": "2e0e258c6d1d8ec9bacae04c13a1ef13a5cc0007",
+      "sha256": "d87c26027ec3676c3fbe1f2398bdb083085e695949e52cd1d5b8f5b4ac76fd0c"
+    },
+    {
+      "path": "packages/contracts/src/json.ts",
+      "gitBlob": "41f5a6cd0d466d9c3f511115a310cbf62c856248",
+      "sha256": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590"
+    },
+    {
+      "path": "packages/core/src/derive.ts",
+      "gitBlob": "60e3ac49eaf6b2a8f244b20e547ad76d4e53c196",
+      "sha256": "92343d3f4838790e81807446d40333dd82ac769d7c4a6ef7977db616059a9dfb"
+    },
+    {
+      "path": "packages/core/src/properties.ts",
+      "gitBlob": "223fdeefdd789dcd6b9246d45335c2b8cee8d8cd",
+      "sha256": "a61fd9235e41ef711f73bf66086513677feaeaad4016e2bbacf3a24b3d52bd47"
+    },
+    {
+      "path": "packages/core/src/structures.ts",
+      "gitBlob": "f10c8debc9a9e2224cd5394b35b7b14009f50a92",
+      "sha256": "92f004044e2cb855fea00950307ebbac9eaec12400c5a57234d3b44fe14f9e3a"
+    },
+    {
+      "path": "packages/imports/src/json.ts",
+      "gitBlob": "7ab7e91f702840751f160adc03623790b963cb41",
+      "sha256": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e"
+    },
+    {
+      "path": "packages/projects/src/owned-project-contracts.ts",
+      "gitBlob": "3dba8c36cc1e69dbc24bcd00c3fefa3ee4beca54",
+      "sha256": "c43029d2111e638c5710b0ee7c5e3fd1b105017b8f3193b808546dcca5fcf919"
+    },
+    {
+      "path": "packages/projects/src/store.ts",
+      "gitBlob": "db37348d92cc1073d15d4ac5feb4935f1c895923",
+      "sha256": "af5f3b4e5113e107cc282bf5b7cb72438fec742ab8db0a8ee3a28efb68370a55"
+    },
+    {
+      "path": "packages/runner/src/scheduler.ts",
+      "gitBlob": "7f88f514636ff7b666504ca300c9ce3aa17c8957",
+      "sha256": "c424755124f583b035099c25be4ccb653a0271a80aa76365c45a15693fc40eeb"
+    },
+    {
+      "path": "scripts/verify-hosted-chain-zt.mjs",
+      "gitBlob": "a2efc012e6b82f65bce6afa325a4559d6b965b05",
+      "sha256": "f29ba9425b09a87ab42033ce411b423a67afb7e1ca7e8ad1d0d8f679bcb3b447"
+    },
+    {
+      "path": "tests/chain-zt-native.test.mjs",
+      "gitBlob": "acfee0e4c27d01581596061e5716193b9e930c39",
+      "sha256": "c263a22d97e10390666cc6899d29c89986d33936170699f7a866ec4c4954968e"
+    }
+  ]
+}
