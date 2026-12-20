@@ -72,7 +72,7 @@ async function initial() {
   check(created.durability === 'indexeddb' && !created.unsaved, 'DURABLE_CREATE');
   const sessions = await Promise.all(stores.map(store => WorkbenchProjectSession.open(store, id2, '', doc)));
   check(sessions.every(s => s.state.project.revision === 1 && s.state.durability === 'indexeddb'), 'SAME_REVISION');
-  const packages = records.map(row => JSON.parse(row.packageText).entries.find(entry => entry.id === 'project').data);
+  const packages = [records[0].packageText, JSON.parse(records[1].packageText).entries.find(entry => entry.id === 'project').data];
   const candidates = await Promise.all(packages.map((portable, i) =>
     prepareRetainedChainEvidence(['chain-a','chain-f'][i], portable)));
   const portableCandidates = await Promise.all(candidates.map(row => inspectRetainedChainEvidence(row)));
