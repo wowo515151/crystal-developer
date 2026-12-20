@@ -10,7 +10,7 @@ export function mountCandidateProposals(container, client) {
     <label>Maximum candidates <input data-candidates type="number" min="1"></label>
     <label>Maximum tuples <input data-tuples type="number" min="1"></label>
     <label>Maximum site visits <input data-visits type="number" min="1"></label>
-    <button data-start disabled>Generate proposals</button><button data-cancel disabled>Cancel</button>
+    <button data-start disabled>Generate proposals</button><button data-screen disabled>Generate and screen</button><button data-cancel disabled>Cancel</button>
     <p data-status role="status" aria-live="polite">No selection loaded.</p>
     <details><summary>Proposal and lineage receipt</summary><pre data-result></pre></details>`;
   container.append(root);
@@ -22,7 +22,7 @@ export function mountCandidateProposals(container, client) {
       get(field).value = item ? String(item.limits[key]) : '';
       get(field).max = item ? String(item.limits[key]) : '';
     }
-    get('start').disabled = !item;
+    get('start').disabled = get('screen').disabled = !item;
   }
   get('selection').addEventListener('change', select);
   get('load').addEventListener('click', async () => {
@@ -40,28 +40,32 @@ export function mountCandidateProposals(container, client) {
     finally { get('load').disabled = false; }
   });
   get('cancel').addEventListener('click', () => current?.abort());
-  get('start').addEventListener('click', async () => {
+  async function execute(screen) {
     if (current) return;
     const item = choices[get('selection').selectedIndex];
     if (!item) return;
     current = new AbortController();
-    get('start').disabled = get('load').disabled = get('selection').disabled = true;
+    get('start').disabled = get('screen').disabled = get('load').disabled = get('selection').disabled = true;
     get('cancel').disabled = false; get('result').textContent = '';
-    get('status').textContent = 'Generating bounded proposals.';
+    get('status').textContent = screen ? 'Generating and screening bounded proposals.' : 'Generating bounded proposals.';
     try {
-      const result = await client.run({ parentId: item.parentId, policyId: item.policyId,
+      const result = await (screen ? client.screen : client.run)({ parentId: item.parentId, policyId: item.policyId,
         runId: get('run').value, seed: get('seed').value,
         budget: { maxCandidates: Number(get('candidates').value), maxTuples: Number(get('tuples').value), maxSiteVisits: Number(get('visits').value) } }, current.signal);
       if (current.signal.aborted) throw Error('Cancelled');
       get('result').textContent = JSON.stringify(result, null, 2);
-      get('status').textContent = 'Hypothetical unrelaxed proposals: ' + result.batch.candidates.length + '. No scientific qualification.';
+      get('status').textContent = screen
+        ? 'Scoped screening abstained: ' + result.screening.decisions.length + ' hypothetical candidates. No scientific qualification.'
+        : 'Hypothetical unrelaxed proposals: ' + result.batch.candidates.length + '. No scientific qualification.';
     } catch (error) {
       const code = current.signal.aborted ? 'CANCELLED' : error?.code;
-      const safe = ['CANCELLED','VALIDATION_FAILED','RESOURCE_LIMIT','PROTOTYPE_NOT_ADMITTED','INTEGRITY_MISMATCH','UNSUPPORTED','DEPENDENCY_UNAVAILABLE'].includes(code) ? code : 'OPERATOR_FAILED';
+      const safe = ['CANCELLED','VALIDATION_FAILED','RESOURCE_LIMIT','PROTOTYPE_NOT_ADMITTED','REFERENCE_NOT_ADMITTED','INTEGRITY_MISMATCH','UNSUPPORTED','DEPENDENCY_UNAVAILABLE'].includes(code) ? code : 'OPERATOR_FAILED';
       get('status').textContent = 'Proposal unavailable: ' + safe;
     } finally {
       current = undefined; get('load').disabled = get('selection').disabled = false;
       get('cancel').disabled = true; select();
     }
-  });
+  }
+  get('start').addEventListener('click', () => execute(false));
+  get('screen').addEventListener('click', () => execute(true));
 }

@@ -1,0 +1,11 @@
+# Candidate generation and scoped screening
+
+The owned workbench offers **Generate and screen** alongside the existing proposal action. Load the admitted selections, choose a parent and policy, and set the run ID, seed and bounded budgets. The isolated SDK exports `runDeclaredCandidateScreen` with the same request as `runDeclaredCandidateProposal`. The emitted command accepts `screen` with that request on standard input. The serialized native agent accepts `candidates.screen` in its version 1 envelope.
+
+Only native-owned parent and policy pairs are selectable. The current pairs are JARVIS JVASP-8555 NaCl with Na→K or unchanged and JVASP-5 TiO₂ with Ti→Zr or unchanged. Requests contain `parentId`, `policyId`, `runId`, `seed` and `budget` with `maxCandidates`, `maxTuples` and `maxSiteVisits`. The service rejects extra fields, unknown or mixed pairs and budgets outside the selected policy. Cancellation propagates to the bounded generation and screening work.
+
+The native service generates and screens in the same authority boundary. The result contains the original batch and lineage under `screening.batch`, the exact reference scope and pin, decisions and work accounting. Serialized results are descriptive evidence and cannot recreate native authority. The screen uses only the two retained source-computed parent records as its reference scope. Their attribution and CC BY 4.0 terms are in `packages/candidates/reference/jvasp-8555.json` and `jvasp-5.json`. This is not a global catalogue search.
+
+The existing diagonal-cell geometry and translation comparison procedures retain their stated limits. No oxidation policy is admitted, so charge is unknown. A missing arrangement in this two-record scope does not establish novelty. Model applicability is not evaluated and the evaluation abstains. Generated structures remain hypothetical and unrelaxed, with no inherited measured properties. No phase stability, synthesis, relaxation, model or producer qualification follows.
+
+The isolated command's fetch counter and denial apply after static module initialization. They do not establish import-time or operating-system network containment. No production guest capability or global default is enabled.

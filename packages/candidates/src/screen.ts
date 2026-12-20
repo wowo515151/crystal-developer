@@ -110,8 +110,8 @@ export interface CandidateScopeDecision {
 }
 /** Native host only; pin configuration/dependencies must never be guest controlled. */
 export class CandidateScreenAuthority {
-  #pins: ScopePin[]; #contracts: ProposalContracts; #hash: ProposalHash; #Fraction: FractionConstructor; #yield: () => Promise<void>;
-  constructor(pins: readonly ScopePin[], services: { contracts: ProposalContracts; hash: ProposalHash; Fraction: FractionConstructor; yieldControl: () => Promise<void> }) {
+  #pins: ScopePin[]; #contracts: ProposalContracts; #hash: ProposalHash; #Fraction: FractionConstructor | undefined; #yield: () => Promise<void>;
+  constructor(pins: readonly ScopePin[], services: { contracts: ProposalContracts; hash: ProposalHash; Fraction: FractionConstructor | undefined; yieldControl: () => Promise<void> }) {
     inspectJson(pins, { maxBytes: 32768, maxNodes: 1024, maxDepth: 8, maxArrayLength: 64 });
     check(Array.isArray(pins) && pins.length <= 64);
     for (const pin of pins) {
@@ -121,7 +121,8 @@ export class CandidateScreenAuthority {
       else { digest(pin.oxidationSHA256); check(pin.oxidationKind === 'synthetic-fixture' || pin.oxidationKind === 'native-reviewed-oxidation-states'); }
     }
     check(new Set(pins.map(pin => pin.referenceSHA256 + ':' + pin.oxidationSHA256)).size === pins.length);
-    check(typeof services.hash === 'function' && typeof services.Fraction === 'function' && typeof services.yieldControl === 'function');
+    check(typeof services.hash === 'function' && Object.hasOwn(services, 'Fraction') &&
+      (services.Fraction === undefined || typeof services.Fraction === 'function') && typeof services.yieldControl === 'function');
     for (const name of ['validateComposition', 'validateStructure', 'validatePhase', 'validateSpecimen'] as const) check(typeof services.contracts[name] === 'function');
     check(Array.isArray(services.contracts.elements) && services.contracts.elements.length === 118 && new Set(services.contracts.elements).size === 118);
     this.#pins = immutable(clone([...pins])); this.#contracts = { ...services.contracts, elements: immutable([...services.contracts.elements]) };

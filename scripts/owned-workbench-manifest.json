@@ -2,7 +2,7 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "74d2e0041dcdf99af6b45c9b496e50518911090115da54e00942f9b4b555b472"
+    "sha256": "e10f0f9110feccf89e8e69b558b15186c5e47216d6f6642dd4efd5d1bdc73f0f"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
@@ -11,15 +11,19 @@
   "modules": [
     {
       "path": "apps/web/candidate-proposals/view.mjs",
-      "sha256": "fb3d905ff2396139c484f38c0e315d6ea705f5057f8a7ec3943fb3bf95ddbc4a"
+      "sha256": "4d774554bd67ca06feab212b3f07257bdf4d6541ae3544c96e093f7e8d8f7112"
     },
     {
       "path": "packages/chains/src/candidate-proposal-service.ts",
-      "sha256": "7077870ee61d3f8898b67ba555a0093c30c2521221c196582b26f4f98bc114f4"
+      "sha256": "bed9eaad4ad5b9d83deecccaed95ff97c6f496d839fd6e24c073ee02c348348a"
     },
     {
       "path": "packages/candidates/src/proposals.ts",
       "sha256": "2af6ddd569425f5735ff1c3c0a5f462c57c116e18a44ce9a7994c7e1507213e7"
+    },
+    {
+      "path": "packages/candidates/src/screen.ts",
+      "sha256": "8fb77afce2e74f22a3215f850c40bb54488e2dce5d24f3e96a5d33722c8cf7f9"
     },
     {
       "path": "packages/candidates/reference/jvasp-8555.json",
