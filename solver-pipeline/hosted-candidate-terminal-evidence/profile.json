@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "f9361aa52c88b5977ea289900e646aea4b5ff4de",
+  "sourceBase": "4b43cec62797bb8f50ec89280102dea781fe35c6",
   "scope": "owned-candidate-terminal-evidence",
   "test": "scripts/verify-candidate-terminal-evidence.mjs",
   "node": "24.22.3",
@@ -919,9 +919,9 @@
     },
     {
       "path": "packages/runner/src/bridge.ts",
-      "sha256": "09f0ce53f87ecd267d076cc8873b69f9a2274e5e2e9044fa819c5adb50ee0b8e",
-      "gitBlob": "5551582658b23f2351d1b5709a96ec4823b775f4",
-      "bytes": 28348
+      "sha256": "9384b0825ef741b6d4e60d94015f865f3e878e6af953c19fa19ff9bfd249c1c3",
+      "gitBlob": "972e85e5961af3b5ea421dd886343e868eb6d49d",
+      "bytes": 28652
     },
     {
       "path": "packages/runner/src/browser-histogram-host.mjs",
@@ -1051,8 +1051,8 @@
     },
     {
       "bytes": 30900,
-      "sha256": "5fe42d59981f455b2224cfbefee0653452985263a8323ea415f7f96ab6db87fc",
-      "gitBlob": "a54e7e106e5335620b2638e4e3c1156f248fa488",
+      "sha256": "47696f7eb6811179f1833fb91f139c5cec11c60d4383017174ccf35cc2fcd569",
+      "gitBlob": "6ec8eabc8d17d4d9e69bca53c510017c3a15c7a8",
       "path": "scripts/owned-workbench-manifest.json"
     },
     {
@@ -1062,9 +1062,9 @@
       "bytes": 2272
     },
     {
-      "bytes": 23905,
-      "sha256": "bc4a9e6a724a8b1c15c238800e72ef1a3d0abbc79cf22621061ebe00ac6876a5",
-      "gitBlob": "dec2c3b3ce26c3222fe4b0dff144e500e8364c8c",
+      "bytes": 24408,
+      "sha256": "c8395725d2607e7691969fc77bdf80608d41573f6a12388d8062f29c316a3123",
+      "gitBlob": "69ef3bb37ac3e9af48b4f66bbc205d6e4ff7f7e1",
       "path": "scripts/verify-candidate-terminal-evidence.mjs"
     },
     {
