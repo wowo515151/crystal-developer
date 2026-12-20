@@ -37,5 +37,7 @@ const failures = success ? [] : (result.stdout ?? '').split('\n')
 console.log('CRYSTAL_THERMAL_SCREEN_RESULT ' + JSON.stringify({ expected, probe, run: process.env.GITHUB_RUN_ID,
   scope: profile.scope, profileSHA256: hash(readFileSync('solver-pipeline/hosted-chain-thermal-screen/profile.json')),
   files: paths.size, counts, success, failures, processStatus: result.status,
+  diagnostics: success ? [] : (result.stdout ?? '').split('\n')
+    .filter(line => line.startsWith('# THERMAL_DIAGNOSTIC ')).slice(0, 6).map(line => line.slice(2, 256)),
   scopeLimit: 'synthetic conditional screening only; no material, model, device or manufacturing qualification' }));
 if (!success) process.exitCode = 1;
