@@ -113,3 +113,25 @@ summaries in the job output. Raw response bodies were not published or
 retained for replay. Individual-source redistribution rights remain
 unestablished. The cohort does not establish numerical, physical or
 source-authenticity qualification. No alternate records or retries were used.
+
+## Categorized preflight follow-up
+
+The shared preflight now exposes bounded request, capture, projection,
+descriptor and graph diagnostics. The existing throwing interface preserves
+its errors and checks. The diagnostic interface returns only fixed codes,
+without source text or validator messages. The view uses the same checks.
+
+The [single follow-up](https://github.com/wowo515151/crystal-developer/actions/runs/50697297695)
+at `4e200708a4004dbff87ca6a17a829759c6f2ad04` checked authored ready and
+rejected cases at all five stages. One further request each for CIDs 962 and
+297 returned HTTP 200 and provider-declared 3D data. Both were rejected at
+the descriptor stage with `DESCRIPTOR_FORMAT_REJECTED`. No worker started
+and no candidate was produced. The code identifies the format category,
+and does not isolate the particular fixed-width field.
+
+Response-byte SHA-256 identities for the follow-up were
+`b438776f35bceaacc15164157537f149ae2bca8107a974ff088412e8373a7129`
+and `52974f7bbbef8d3e69a4c051ac54a5725d6a53a96324eda7500ccd41dcece85e`.
+Raw bodies were not retained for replay or redistribution. The two cohorts
+remain separate. No additional live attempts or relaxed format checks were
+used.
