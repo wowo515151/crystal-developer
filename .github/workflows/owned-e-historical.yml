@@ -102,7 +102,7 @@ jobs:
           git symbolic-ref HEAD refs/heads/qualification
           git update-ref refs/heads/qualification FETCH_HEAD
           git sparse-checkout init --no-cone
-          profile='solver-pipeline/hosted-owned-e-command/profile.json'
+          profile='solver-pipeline/hosted-owned-e-replay/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$old" ]]
