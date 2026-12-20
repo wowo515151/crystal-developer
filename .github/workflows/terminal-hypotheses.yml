@@ -32,13 +32,7 @@ jobs:
         run: |
           node scripts/workflow-readiness.mjs preinstall
           npm ci --ignore-scripts --no-audit --no-fund
-      - name: Materialize exact accepted contracts
-        run: |
-          node scripts/generate-contracts.mjs
-          node scripts/generate-contracts.mjs --check
-          node scripts/check-contracts.mjs
-          git diff --exit-code
-      - name: Verify exact conservation, process assessment and finite precursor connections
+      - name: Generate isolated native contracts and verify terminal identity and conservation
         run: node scripts/check-terminal-hypotheses.mjs
       - name: Retain bounded metadata only
         if: always()

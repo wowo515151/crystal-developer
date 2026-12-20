@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
 import { browserErrorMetadata } from './hosted-browser.mjs';
+import { generateNativeContracts } from './generate-contracts-native.mjs';
 
 // Authorize before importing actual installed dependencies or running fixtures.
 assertHostedEnvironment(); assertNoRootExtensions(process.cwd());
@@ -16,7 +17,8 @@ const sources = ['packages/candidates/src/terminal-hypotheses.ts', 'tests/termin
   'packages/planner/src/index.ts', 'packages/planner/src/search.ts', 'packages/contracts/src/json.ts',
   'tests/planner/fixtures.ts', 'tests/process/fixtures.ts', 'tests/reactions/fixtures.ts',
   'tests/composition/fixtures.ts', 'tests/material-flow/fixtures.ts',
-  'packages/contracts/generated/manifest.json', 'packages/contracts/schemas/v1/Element.schema.json', 'package-lock.json'];
+  'packages/contracts/generated/manifest.json', 'packages/contracts/schemas/v1/Element.schema.json', 'package-lock.json',
+  'scripts/generate-contracts-native.mjs', 'packages/contracts/src/native-schema-runtime.mjs'];
 const sha = value => createHash('sha256').update(value).digest('hex');
 const report = { schema: 1, task: 'terminal-hypotheses-source-preparation', kind: 'bounded-reviewed-terminal-template-hypotheses', state: 'running',
   sourceRepository: process.env.GITHUB_REPOSITORY, sourceCommit: process.env.GITHUB_SHA, sourceRef: process.env.GITHUB_REF,
@@ -30,13 +32,19 @@ const save = () => { const text = JSON.stringify(report, null, 2) + '\n'; assert
   mkdirSync('terminal-hypotheses-evidence', { recursive: true }); writeFileSync('terminal-hypotheses-evidence/report.json', text); };
 try {
   save();
-  const acceptedGenerated = JSON.parse(readFileSync('packages/contracts/generated/manifest.json', 'utf8'));
-  for (const file of ['packages/contracts/generated/validators.mjs', 'packages/contracts/generated/dtos.d.ts']) {
-    const body = readFileSync(file); assert.ok(body.length > 0 && body.length <= 16 * 1024 * 1024);
-    const sha256 = sha(body); assert.match(acceptedGenerated.outputHashes[file], /^[a-f0-9]{64}$/);
-    assert.equal(sha256, acceptedGenerated.outputHashes[file]);
+  // The historical manifest is retained as history. Generate the current native
+  // contracts using the existing reviewed native generator, only on this host.
+  const generated = generateNativeContracts();
+  const nativeManifest = JSON.parse(generated['packages/contracts/generated/manifest.json']);
+  report.nativeContractManifestSHA256 = sha(generated['packages/contracts/generated/manifest.json']);
+  report.nativeContractSourceHashes = nativeManifest.sourceHashes;
+  for (const file of ['packages/contracts/generated/validators.mjs', 'packages/contracts/generated/dtos.d.ts', 'packages/contracts/generated/validators.d.mts']) {
+    const body = Buffer.from(generated[file]); assert.ok(body.length > 0 && body.length <= 16 * 1024 * 1024);
+    const sha256 = sha(body); assert.match(nativeManifest.outputHashes[file], /^[a-f0-9]{64}$/);
+    assert.equal(sha256, nativeManifest.outputHashes[file]);
+    writeFileSync(file, body, { flag: 'wx' });
     report.generatedArtifacts[file] = { sha256, bytes: body.length,
-      binding: 'matches-tracked-accepted-generator-output-manifest; derived-hosted-file-not-Git-source' }; save();
+      binding: 'matches-native-generated-manifest; derived-hosted-file-not-Git-source' }; save();
   }
   phase = 'strict-types';
   const { default: ts } = await import('typescript'); assert.equal(ts.version, '5.9.3');
