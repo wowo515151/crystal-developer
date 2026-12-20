@@ -22,7 +22,14 @@ function fields(value: unknown, keys: string[]): asserts value is Record<string,
 }
 export const campaignMethod = 'synthetic-finite-point-chain-a@1';
 /** SHA-256 of the reviewed LF-normalized Chain A runtime source inventory. */
-export const campaignMethodBundleSHA256 = '3581c2dd1777f6fbea47658a2f434aabe316a041f957df0021a8910a79b73d8c';
+export const campaignMethodBundleSHA256 = 'faf0b80a1b248a8526ecd239351b4ff3990d9ae9b4233e9a3fa8524d474ad9b7';
+/** Historical inventory before opt-in Chain A cache support. Inspection only. */
+export const historicalCampaignMethodBundleSHA256 = '3581c2dd1777f6fbea47658a2f434aabe316a041f957df0021a8910a79b73d8c';
+export function campaignMethodAvailability(bundle: string) {
+  if (bundle === campaignMethodBundleSHA256) return 'current-native' as const;
+  if (bundle === historicalCampaignMethodBundleSHA256) return 'historical-unavailable-for-replay' as const;
+  throw Object.assign(new Error('Campaign method bundle is unavailable'), { code: 'CAMPAIGN_METHOD_UNAVAILABLE' });
+}
 export interface CampaignEntry { id: string; geometry: GeometryCapture; definition: ChainDefinition }
 export interface CampaignManifest {
   schemaVersion: 1; id: string; method: typeof campaignMethod; methodBundleSHA256: string;
@@ -62,11 +69,12 @@ async function seal(manifest: CampaignManifest, rows: CampaignRow[]) {
 function issue(evidence: CampaignEvidence) {
   const handle = Object.freeze({ evidence }); issued.set(handle, evidence); return handle;
 }
-function validateManifest(manifest: CampaignManifest) {
+function validateManifest(manifest: CampaignManifest, inspection = false) {
   fields(manifest, ['schemaVersion','id','method','methodBundleSHA256','policy','entries']);
   fields(manifest.policy, ['duplicates','concurrency','minStartIntervalMs']);
+  const availability = campaignMethodAvailability(manifest.methodBundleSHA256);
+  requireValue(inspection || availability === 'current-native', 'Historical campaign method unavailable for execution');
   requireValue(manifest.schemaVersion === 1 && id(manifest.id) && manifest.method === campaignMethod && pin(manifest.methodBundleSHA256) &&
-    manifest.methodBundleSHA256 === campaignMethodBundleSHA256 &&
     manifest.policy.duplicates === 'first-content-and-definition' && manifest.policy.concurrency === 1 &&
     Number.isSafeInteger(manifest.policy.minStartIntervalMs) && manifest.policy.minStartIntervalMs >= 0 && manifest.policy.minStartIntervalMs <= 1000 &&
     Array.isArray(manifest.entries) && manifest.entries.length > 0 && manifest.entries.length <= 16, 'Invalid campaign manifest');
@@ -187,7 +195,7 @@ async function verifyChainResult(result: ChainResult, entry: CampaignEntry, plan
 export async function verifyCampaignEvidence(raw: unknown): Promise<CampaignEvidence> {
   const evidence = capture(raw, 8388608) as CampaignEvidence;
   fields(evidence, ['schemaVersion','scope','manifest','manifestSHA256','rows','counts','evidenceSHA256']);
-  validateManifest(evidence.manifest);
+  validateManifest(evidence.manifest, true);
   requireValue(evidence.schemaVersion === 1 && evidence.scope === 'synthetic-finite-point-distances' &&
     await hash(evidence.manifest) === evidence.manifestSHA256 && Array.isArray(evidence.rows) &&
     evidence.rows.length === evidence.manifest.entries.length, 'Evidence manifest mismatch');

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { createStaticModuleHandler } from './local-static-host.mjs';
 export const campaignStaticFiles = Object.freeze([
   'apps/web/chain-campaign/index.html', 'apps/web/chain-campaign/entry.mjs', 'apps/web/chain-campaign/style.css',
+  'apps/web/chain-campaign/view.mjs', 'packages/chains/src/chain-a-result-cache.ts',
   'packages/chains/src/chain-campaign-controller.ts', 'packages/chains/src/chain-campaign.ts',
   'packages/chains/src/chain-campaign-project.ts', 'packages/chains/src/chain-a.ts', 'packages/chains/src/chain-executor.ts',
   'packages/chains/src/sha256.ts', 'packages/contracts/src/json.ts', 'packages/imports/src/json.ts',

@@ -1,0 +1,119 @@
+import { CampaignController, inspectCampaign } from '../../../packages/chains/src/chain-campaign-controller.ts';
+import { campaignMethodAvailability } from '../../../packages/chains/src/chain-campaign.ts';
+
+/** Mount the declared synthetic campaign without sharing execution handles between views. */
+export function mountChainCampaign(container, { prefix = '' } = {}) {
+  if (typeof prefix !== 'string' || (prefix && !/^[A-Za-z][A-Za-z0-9_-]*-$/.test(prefix)))
+    throw new Error('Invalid campaign view ID prefix.');
+  const document = container.ownerDocument, root = document.createElement('div');
+  const part = name => `id="${prefix}${name}" data-part="${name}"`;
+  root.className = 'chain-campaign-view';
+  root.innerHTML = `
+    <p>Declared synthetic finite points and raw distances only. Results are cooperative calculations. Scientific qualification is zero.</p>
+    <fieldset><legend>Declared campaign</legend>
+      <p>The cohort includes a duplicate, an invalid source pin and an operator-range failure.</p>
+      <button ${part('run')} type="button">Run declared campaign</button>
+      <button ${part('cancel')} type="button" disabled>Cancel remaining work</button>
+      <button ${part('resume')} type="button" disabled>Resume missing entries</button>
+    </fieldset>
+    <p ${part('status')} role="status" aria-live="polite">Ready.</p>
+    <h3>Coverage</h3><p ${part('coverage')}>No campaign retained.</p>
+    <pre ${part('identity')}></pre><ol ${part('rows')}></ol>
+    <label>Inspect retained entry <select ${part('selection')} disabled></select></label>
+    <pre ${part('selected')}></pre>
+    <fieldset><legend>Portable project text</legend>
+      <p>Copy the JSON to retain it. Imported evidence remains untrusted and cannot resume execution.</p>
+      <label>Project JSON <textarea ${part('project')} rows="8" maxlength="8388608" spellcheck="false"></textarea></label>
+      <button ${part('export')} type="button" disabled>Export to text</button>
+      <button ${part('reopen')} type="button">Inspect pasted project</button>
+    </fieldset>`;
+  container.replaceChildren(root);
+  const el = name => root.querySelector(`[data-part="${name}"]`);
+  const listeners = new AbortController();
+  let disposed = false, generation = 0, saving = false, cancelling = false;
+  const current = token => !disposed && token === generation;
+  const status = message => { el('status').textContent = message; };
+  const on = (name, handler) => el(name).addEventListener('click', handler, { signal: listeners.signal });
+  const controller = new CampaignController(undefined, render);
+  function controls() {
+    const state = controller.state;
+    el('run').disabled = state.busy || saving;
+    el('cancel').disabled = state.operation !== 'run' || cancelling;
+    el('resume').disabled = !state.canResume || saving;
+    el('reopen').disabled = state.busy || saving;
+    el('export').disabled = state.busy || saving || !state.evidence;
+    el('selection').disabled = state.busy || saving || !state.evidence;
+    el('project').disabled = state.busy || saving;
+  }
+  function render() {
+    const state = controller.state;
+    controls();
+    if (state.busy && state.progress && !cancelling)
+      status('Settled ' + state.progress.id + ' · ' + state.progress.status);
+    if (!state.evidence) return;
+    const view = inspectCampaign(state.evidence);
+    el('coverage').textContent = (state.imported ? 'Imported, untrusted' : 'Local campaign') + ' · ' + view.denominator + ' requested · ' +
+      Object.entries(view.counts).map(([key, count]) => key + ': ' + count).join(' · ');
+    el('identity').textContent = JSON.stringify({ scope: view.scope, manifestSHA256: view.manifestSHA256, method: view.method,
+      methodBundleSHA256: view.methodBundleSHA256, methodAvailability: campaignMethodAvailability(view.methodBundleSHA256),
+      policy: view.policy }, null, 2);
+    const list = el('rows'); list.replaceChildren();
+    for (const row of view.rows) {
+      const li = document.createElement('li'), title = document.createElement('p'), details = document.createElement('details');
+      const summary = document.createElement('summary'), detail = document.createElement('pre');
+      title.textContent = row.id + ' · ' + row.status + (row.duplicateOf ? ' · owner ' + row.duplicateOf : '') + (row.code ? ' · ' + row.code : '');
+      summary.textContent = 'Source, method inputs and retained artifacts'; detail.textContent = JSON.stringify(row, null, 2);
+      details.append(summary, detail); li.append(title, details); list.append(li);
+    }
+    const select = el('selection'), previous = select.value;
+    select.replaceChildren();
+    for (const row of view.rows) {
+      const option = document.createElement('option'); option.value = row.id;
+      option.textContent = row.id + ' · ' + row.status; select.append(option);
+    }
+    if (view.rows.some(row => row.id === previous)) select.value = previous;
+    showSelection();
+  }
+  function showSelection() {
+    const evidence = controller.state.evidence;
+    if (!evidence) return;
+    const view = inspectCampaign(evidence), row = view.rows.find(item => item.id === el('selection').value);
+    el('selected').textContent = row ? JSON.stringify(row, null, 2) : '';
+  }
+  el('selection').addEventListener('change', showSelection, { signal: listeners.signal });
+  async function execute(action) {
+    const token = ++generation; cancelling = false; status('Working locally.');
+    try {
+      if (await action() && current(token)) { render(); status('Campaign retained. Inspect coverage and row outcomes.'); }
+    } catch (error) { if (current(token)) status('Operation rejected: ' + error.message); }
+    finally { if (current(token)) { cancelling = false; controls(); } }
+  }
+  on('run', () => execute(() => controller.run()));
+  on('resume', () => execute(() => controller.resume()));
+  on('cancel', () => {
+    cancelling = true; controller.cancel(); controls();
+    status('Cancellation requested. Waiting for retained outcomes.');
+  });
+  on('export', async () => {
+    const token = ++generation; saving = true; controls();
+    try {
+      const text = await controller.export();
+      if (text !== null && current(token)) { el('project').value = text; status('Project JSON ready to copy.'); }
+    } catch (error) { if (current(token)) status('Export rejected: ' + error.message); }
+    finally { if (current(token)) { saving = false; controls(); } }
+  });
+  on('reopen', async () => {
+    const token = ++generation; status('Inspecting portable evidence.');
+    try {
+      if (await controller.reopen(el('project').value) && current(token)) {
+        render(); status('Imported evidence checked for consistency. Restart unavailable.');
+      }
+    } catch (error) { if (current(token)) status('Project rejected: ' + error.message); }
+    finally { if (current(token)) controls(); }
+  });
+  controls();
+  return { dispose() {
+    if (disposed) return;
+    disposed = true; ++generation; listeners.abort(); controller.cancel(); root.remove();
+  } };
+}

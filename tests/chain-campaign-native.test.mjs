@@ -23,7 +23,7 @@ async function fixture() {
 test('reviewed method bundle matches actual LF-normalized runtime sources', () => {
   const paths = ['dataviewer/solvers/adapter-contract.mjs','dataviewer/solvers/adapters/first-party-pair-distance-histogram-contract.mjs',
     'dataviewer/solvers/adapters/first-party-pair-distance-histogram-core.mjs','dataviewer/solvers/adapters/molstar-view-contract.mjs',
-    'packages/chains/src/chain-a.ts','packages/chains/src/chain-executor.ts','packages/chains/src/sha256.ts','packages/contracts/src/json.ts',
+    'packages/chains/src/chain-a.ts','packages/chains/src/chain-a-result-cache.ts','packages/chains/src/chain-executor.ts','packages/chains/src/sha256.ts','packages/contracts/src/json.ts',
     'packages/imports/src/json.ts','packages/runner/src/scheduler.ts'];
   const digest = text => createHash('sha256').update(text).digest('hex');
   const inventory = paths.map(path => ({ path, sha256LF: digest(readFileSync(new URL('../' + path, import.meta.url), 'utf8').replaceAll('\r\n','\n')) }));
@@ -65,7 +65,7 @@ test('cancellation retains denominator, restart only missing entries and rejects
   const changed = structuredClone(manifest); changed.id = 'changedCampaign';
   await assert.rejects(() => resumeChainCampaign(handle, changed), /context mismatch/);
   changed.methodBundleSHA256 = '1'.repeat(64);
-  await assert.rejects(() => resumeChainCampaign(handle, changed), /Invalid campaign manifest/);
+  await assert.rejects(() => resumeChainCampaign(handle, changed), /method bundle is unavailable/);
   const resumed = await resumeChainCampaign(handle, manifest);
   assert.deepEqual(resumed.evidence.rows[0], handle.evidence.rows[0]);
   assert.equal(resumed.evidence.rows[1].status, 'succeeded');

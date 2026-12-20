@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "bf74cafbfd4f31e607f697738e58bac12440c3e880f47ff07d342e601f05ef1f"
+    "sha256": "08f7e2a71cc85dc18c63b874565ca771d3bed4753c3d2b357d98c28d0d7b199f"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "a17d0c2254926b3fb76f2190fbf8f3dd10de932a4d152a0185914a7302f26821"
+    "sha256": "0c70d0e400490088c972b77d909f6fa2adc36408387f14f017f6cc2749040849"
   },
   "modules": [
     {
@@ -388,6 +388,22 @@
     {
       "path": "packages/projects/src/research-package.ts",
       "sha256": "9de482283f6cad4c91cc2b1f8a4aeeb86f23f4826f73640028cd5ed8af741f18"
+    },
+    {
+      "path": "apps/web/chain-campaign/view.mjs",
+      "sha256": "ae6a03b6351a96ea029f161bb0af7a6f77e02da6ff88644e1cbe21d955c821e5"
+    },
+    {
+      "path": "packages/chains/src/chain-campaign-controller.ts",
+      "sha256": "4d1bb3ee6f072359d7d66e95e9960b145f684ded180ded676795e0acb37b37bd"
+    },
+    {
+      "path": "packages/chains/src/chain-campaign-project.ts",
+      "sha256": "5fd3d0fecba29a1811436365d61412dcb5ba18430d0bf1792fe364a9be75c2e1"
+    },
+    {
+      "path": "packages/chains/src/chain-campaign.ts",
+      "sha256": "feb7a1f79ab98fe64e6e04371fd709c21079d3f7aecd3649ab7b2cca6e0de630"
     }
   ],
   "assets": [
