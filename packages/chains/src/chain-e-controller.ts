@@ -1,4 +1,4 @@
-import { chainEDefinition, sealChainERecord, prepareExternalChainERecord, runChainE, exportChainEProject, reopenChainEProject } from './chain-e.ts';
+import { chainEDefinition, sealChainERecord, prepareExternalChainERecord, runChainE, exportChainEProject, reopenChainEProject, type ChainERecord } from './chain-e.ts';
 import { freezeChain } from './chain-executor.ts';
 
 /** Declared mathematical fixtures, with no measured material or external source. */
@@ -23,10 +23,18 @@ export class ChainEController {
   #abort: AbortController | null = null;
   #busy = false;
   #result: Result | null = null;
+  #input: ChainERecord | null = null;
+  #alternatives: Result[] = [];
+  #selection = 0;
   #importedText: string | null = null;
   readonly services: Services;
   constructor(services: Services = native) { this.services = services; }
-  get state() { return { busy: this.#busy, result: this.#result, imported: this.#importedText !== null }; }
+  get state() { return { busy: this.#busy, result: this.#result, imported: this.#importedText !== null,
+    canCompare: this.#input !== null, alternatives: [...this.#alternatives], selection: this.#selection }; }
+  #retain(input: ChainERecord, result: Result) {
+    this.#input = input; this.#alternatives = [result]; this.#selection = 0;
+    this.#result = result; this.#importedText = null;
+  }
   #begin() {
     this.#abort?.abort(); this.#abort = new AbortController(); this.#busy = true;
     return { generation: ++this.#generation, signal: this.#abort.signal };
@@ -45,7 +53,7 @@ export class ChainEController {
       if (generation !== this.#generation) return false;
       const result = await this.services.run(chainEDefinition(selected), input, signal);
       if (generation !== this.#generation) return false;
-      this.#result = result; this.#importedText = null; return true;
+      this.#retain(input, result); return true;
     } catch (error) { if (generation !== this.#generation) return false; throw error; }
     finally { this.#finish(generation); }
   }
@@ -57,16 +65,37 @@ export class ChainEController {
       if (generation !== this.#generation) return false;
       const result = await this.services.run(chainEDefinition(selected), input, signal);
       if (generation !== this.#generation) return false;
-      this.#result = result; this.#importedText = null; return true;
+      this.#retain(input, result); return true;
     } catch (error) { if (generation !== this.#generation) return false; throw error; }
     finally { this.#finish(generation); }
+  }
+  /** Compare one additional native plane against the first retained source snapshot. */
+  async compare(indices: number[]) {
+    if (this.#busy || !this.#input || !this.#alternatives.length || this.#importedText !== null)
+      throw new Error('A native retained source is required for comparison.');
+    const selected = [...indices], input = this.#input, first = this.#alternatives[0];
+    const original = first.definition.nodes.find(node => node.id === 'plane')!.parameters.millerIndices;
+    if (JSON.stringify(original) === JSON.stringify(selected)) throw new Error('Choose a different HKL.');
+    const { generation, signal } = this.#begin();
+    try {
+      const result = await this.services.run(chainEDefinition(selected), input, signal);
+      if (generation !== this.#generation) return false;
+      this.#alternatives = [first, result]; this.#selection = 1; this.#result = result; return true;
+    } catch (error) { if (generation !== this.#generation) return false; throw error; }
+    finally { this.#finish(generation); }
+  }
+  selectAlternative(index: number) {
+    if (this.#busy || this.#importedText !== null || !Number.isSafeInteger(index) || !this.#alternatives[index])
+      throw new Error('No native comparison alternative is available.');
+    ++this.#generation; this.#selection = index; this.#result = this.#alternatives[index];
   }
   async reopen(text: string) {
     const { generation } = this.#begin();
     try {
       const imported = await this.services.reopen(text);
       if (generation !== this.#generation) return false;
-      this.#result = imported.result; this.#importedText = text; return true;
+      this.#result = imported.result; this.#importedText = text;
+      this.#input = null; this.#alternatives = []; this.#selection = 0; return true;
     } catch (error) { if (generation !== this.#generation) return false; throw error; }
     finally { this.#finish(generation); }
   }
@@ -76,6 +105,22 @@ export class ChainEController {
     const text = this.#importedText ?? await this.services.export(result);
     return generation === this.#generation ? text : null;
   }
+}
+
+/** Read-only lineage for each retained alternative. Missing planes have no spacing. */
+export function inspectChainEComparison(results: Result[]) {
+  return freezeChain(results.map(result => {
+    const plane = result.results.find(node => node.id === 'plane');
+    const value = plane?.artifact?.value as any;
+    const definition = result.definition.nodes.find(node => node.id === 'plane');
+    return { source: result.inputs.record.source, definitionSHA256: result.definitionSHA256,
+      inputsSHA256: result.inputsSHA256, millerIndices: definition?.parameters.millerIndices,
+      reciprocalConvention: definition?.parameters.reciprocalConvention,
+      reciprocalUnits: definition?.parameters.reciprocalUnits, spacingUnits: 'angstrom',
+      status: plane?.status ?? 'unavailable', code: plane?.code ?? null,
+      dSpacingAngstrom: plane?.status === 'succeeded' ? value?.plane?.dSpacingAngstrom ?? null : null,
+      artifactSHA256: plane?.artifact?.sha256 ?? null, receipt: plane?.receipt ?? null };
+  }));
 }
 
 /** View data only. No geometry or plane calculation occurs during inspection. */

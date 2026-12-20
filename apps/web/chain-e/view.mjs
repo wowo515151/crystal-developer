@@ -1,4 +1,4 @@
-import { ChainEController, inspectChainE } from '../../../packages/chains/src/chain-e-controller.ts';
+import { ChainEController, inspectChainE, inspectChainEComparison } from '../../../packages/chains/src/chain-e-controller.ts';
 
 /** Mount an independent declared-fixture view. Each caller supplies a unique ID prefix. */
 export function mountChainE(container, { prefix = '', saveEvidence, externalSource } = {}) {
@@ -42,6 +42,12 @@ export function mountChainE(container, { prefix = '', saveEvidence, externalSour
     <h4>Fractional site mapping</h4><pre ${part('mapping')}></pre>
     <h4>Plane geometry</h4><pre ${part('plane')}></pre>
     <h4>Ordered steps and receipts</h4><ol ${part('steps')}></ol>
+    <fieldset><legend>Compare retained planes</legend>
+      <p>Run a different HKL from the inputs above against the first retained source. Up to two alternatives are kept in memory. Select one to inspect, save or export its individual project. No physical ranking is implied.</p>
+      <button ${part('compare')} type="button" disabled>Compare entered HKL</button>
+      <label>Selected alternative <select ${part('alternative')} disabled></select></label>
+      <pre ${part('comparison')}>No native alternatives retained.</pre>
+    </fieldset>
     <h3>Portable evidence</h3>
     <p>Results live in memory. Copy the JSON to retain it. Reopening checks content and lineage without running the chain or granting native authority.</p>
     <label>Project JSON <textarea ${part('package')} rows="8" spellcheck="false"></textarea></label>
@@ -56,10 +62,12 @@ export function mountChainE(container, { prefix = '', saveEvidence, externalSour
   const status = message => { element('status').textContent = message; };
   const on = (name, handler) => element(name).addEventListener('click', handler, { signal: listeners.signal });
   function controls() {
-    const { busy, result, imported } = controller.state;
+    const { busy, result, imported, canCompare, alternatives } = controller.state;
     for (const id of ['fixture','h','k','l','run','reopen']) element(id).disabled = busy || saving || sourceBusy;
     element('cancel').disabled = !busy && !['search','load','run'].includes(sourceOperation);
     element('export').disabled = busy || saving || sourceBusy || !result;
+    element('compare').disabled = busy || saving || sourceBusy || !canCompare;
+    element('alternative').disabled = busy || saving || sourceBusy || alternatives.length < 2;
     if (saveEvidence) element('save-evidence').disabled = busy || saving || sourceBusy || !result || imported;
     if (externalSource) {
       for (const id of ['nomad-query','nomad-search','nomad-results','nomad-refresh','nomad-saved']) element(id).disabled = sourceBusy || busy || saving;
@@ -69,7 +77,14 @@ export function mountChainE(container, { prefix = '', saveEvidence, externalSour
     }
   }
   function render() {
-    const { result, imported } = controller.state;
+    const { result, imported, alternatives, selection } = controller.state;
+    const select = element('alternative'); select.replaceChildren();
+    alternatives.forEach((_, index) => {
+      const option = document.createElement('option'); option.value = String(index); option.textContent = 'Alternative ' + (index + 1); select.append(option);
+    });
+    select.value = String(selection);
+    element('comparison').textContent = alternatives.length ? JSON.stringify(inspectChainEComparison(alternatives), null, 2)
+      : 'No native alternatives retained.';
     if (!result) { controls(); return; }
     const view = inspectChainE(result);
     element('identity').textContent = (imported ? 'Imported, integrity checked only' : 'Native result') +
@@ -99,6 +114,20 @@ export function mountChainE(container, { prefix = '', saveEvidence, externalSour
     catch (error) { if (current(token)) status('Run rejected: ' + error.message); }
     finally { if (current(token)) controls(); }
   });
+  on('compare', async () => {
+    const indices = ['h','k','l'].map(id => element(id).valueAsNumber);
+    if (!indices.every(n => Number.isSafeInteger(n) && Math.abs(n) <= 20)) { status('Enter integer indices within ±20.'); return; }
+    const token = ++generation;
+    try {
+      const pending = controller.compare(indices); controls(); status('Comparing retained source.');
+      if (await pending && current(token)) { render(); status('Comparison completed. Inspect each retained outcome.'); }
+    } catch (error) { if (current(token)) status('Comparison rejected: ' + error.message); }
+    finally { if (current(token)) controls(); }
+  });
+  element('alternative').addEventListener('change', () => {
+    try { controller.selectAlternative(Number(element('alternative').value)); render(); status('Selected retained alternative.'); }
+    catch (error) { status('Selection rejected: ' + error.message); }
+  }, { signal: listeners.signal });
   on('cancel', () => {
     ++generation;
     if (['search','load','run'].includes(sourceOperation)) {

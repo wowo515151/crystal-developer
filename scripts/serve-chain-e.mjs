@@ -3,9 +3,10 @@ import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { createStaticModuleHandler } from './local-static-host.mjs';
 export const chainEStaticFiles = Object.freeze([
-  'apps/web/chain-e/index.html', 'apps/web/chain-e/entry.mjs', 'apps/web/chain-e/style.css',
+  'apps/web/chain-e/index.html', 'apps/web/chain-e/entry.mjs', 'apps/web/chain-e/view.mjs', 'apps/web/chain-e/style.css',
   'packages/chains/src/chain-e-controller.ts', 'packages/chains/src/chain-e.ts', 'packages/chains/src/chain-executor.ts',
-  'packages/chains/src/sha256.ts', 'packages/contracts/src/json.ts', 'packages/imports/src/json.ts',
+  'packages/chains/src/sha256.ts', 'packages/chains/src/chain-outcome.ts', 'packages/contracts/src/json.ts', 'packages/imports/src/json.ts',
+  'packages/data/src/external-periodic-structure.ts',
   'packages/runner/src/scheduler.ts', 'packages/projects/src/owned-project-contracts.ts', 'packages/projects/src/store.ts',
   'dataviewer/crystal/lattice.mjs', 'dataviewer/crystal/record-geometry.mjs',
   'dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-core.mjs',
