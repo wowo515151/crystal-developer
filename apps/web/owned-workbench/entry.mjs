@@ -30,6 +30,7 @@ import { inspectSchinkeKnot } from './schinke-query.mjs';
 import { mountChainE } from '../chain-e/view.mjs';
 import { createWorkbenchChainESource } from '../../headless/src/workbench-chain-e-source.ts';
 import { mountChainD } from '../chain-d/view.mjs';
+import { mountCapturedChainB } from '../chain-b/view.mjs';
 import { mountSyntheticThermal } from '../chain-thermal/view.mjs';
 import { mountSyntheticCeramic } from '../chain-ceramic/view.mjs';
 import { mountSyntheticZT } from '../chain-zt/view.mjs';
@@ -53,9 +54,11 @@ import {
 } from '../../../packages/data/src/mgo-process-reference.ts';
 
 const byId = id => document.getElementById(id);
-let session, busy = false, evidenceSaving = false, savedChainEvidence = [], evidenceRevision = null, chainDView;
+let session, busy = false, evidenceSaving = false, savedChainEvidence = [], evidenceRevision = null, chainDView, chainBView;
 export const chainAView = mountChainA(byId('chain-a-panel'), { prefix: 'workbench-chain-a-', saveEvidence,
-  onCaptureChange: cids => chainDView?.setCaptureOptions(cids) });
+  onCaptureChange: cids => { chainDView?.setCaptureOptions(cids); chainBView?.setCaptureOptions(cids); } });
+chainBView = mountCapturedChainB(byId('chain-b-panel'), { prefix: 'workbench-chain-b-',
+  getCapture: cid => chainAView.retainedCapture(cid) });
 const chainESource = createWorkbenchChainESource(() => session, text => hashText(text), current => showProjectState(current, false));
 const chainEView = mountChainE(byId('chain-e-panel'), { prefix: 'workbench-chain-e-', saveEvidence, externalSource: chainESource,
   loadReplaySource: loadEReplaySource, isReplayCurrent, prepareReplay: prepareEReplay,

@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "58582e74c426cf102370b8d378984509c578a9505bc46fea0cc876c75ba2fb1d"
+    "sha256": "4578c6258a62df1312749fd0e89f26e3b85ac28d7734606805d94705a4109551"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "1b82dc2815884157c85b8e528142bc8ce6b40c575245a63e3bdd60fcfd8eeddf"
+    "sha256": "66cca40b1f98c482b55fa1e3f1137da386dee57ea2637e350ec60ccccd7ae651"
   },
   "modules": [
     {
@@ -656,6 +656,38 @@
     {
       "path": "apps/headless/commands/chain-e-replay.mjs",
       "sha256": "a4bfd950f8bde0f9b3f3cbe6981dc2b3f1cfd1ed5eddb7bb14848fd85bbfe27e"
+    },
+    {
+      "path": "apps/web/chain-b/view.mjs",
+      "sha256": "dcfc442f53ddd13f3b36881b330801761cc7c867ec1f49da4d4531694aae63ec"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",
+      "sha256": "da560ede84c7062dfd6b681368a798f7ab4c392dcde460685c996f1006f388a9"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openchemlib-ensemble-core.mjs",
+      "sha256": "45a81dcd367e27956900924d76e26faee029395c83d1677433f05f741db679bd"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/rdkit-descriptors-contract.mjs",
+      "sha256": "325ab4d3e97bb1f434fdbfb18f98415157bd3ff7e53a60edd355bb746b062c1e"
+    },
+    {
+      "path": "packages/chains/src/chain-b-captured-source.ts",
+      "sha256": "008ebe1add40edeadc53c27095f898ee8429b446c938d89430b781b9a90f339f"
+    },
+    {
+      "path": "packages/chains/src/chain-b-study.ts",
+      "sha256": "1938c4173e34281fa34ae67be614ae725d0d200613a06b68fc4e0a395789cfc2"
+    },
+    {
+      "path": "apps/web/chain-d/capture-source.mjs",
+      "sha256": "6b1bf3fb16b1ea4e4cc2d06a84be5aa82df662dc524f528caf0e20cc51ed82c9"
+    },
+    {
+      "path": "packages/chains/src/ocl-neighbour-preparation.ts",
+      "sha256": "5ec50bee81e4f0df0f26a1cac884e4d069a4d2228e97ddc2adc256cd3c4a2b26"
     }
   ],
   "assets": [
