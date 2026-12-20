@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "owned-chain-b-retained-replay-authored",
-  "sourceBase": "36c16e65282fbbcf1baf733e0c8524ea36ffc5a4",
+  "sourceBase": "68e68b092e033768f20548d1a528fb23b18373a7",
   "inactiveAcquisitionDiagnosticImports": [
     "@jitl/quickjs-wasmfile-release-sync",
     "@playwright/test",
@@ -1221,9 +1221,9 @@
     },
     {
       "path": "scripts/verify-owned-chain-b-replay.mjs",
-      "gitBlob": "6fef27bb12033e2bcf99ee7b176562a5c0c49218",
-      "sha256": "14ad01d10db4d8f11da3a29f2b631a02f5a158aaf9dc3901867e19c829bd5d22",
-      "bytes": 20738
+      "gitBlob": "124ebd7d713980140fa014ad2668604fad159716",
+      "sha256": "8f9bb312654fd1e90a8dfd18805a15d31da996abb22ada0ca3af347dd4445b6e",
+      "bytes": 21579
     },
     {
       "path": "scripts/verify-owned-workbench-build.mjs",

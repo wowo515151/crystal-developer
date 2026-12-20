@@ -48,7 +48,7 @@ jobs:
           profile='solver-pipeline/hosted-owned-chain-b-replay/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d' ' -f1)" == "73ea5a6b8d23d68a5eaeba6c19ae40f5db13dcc92daa7b3c1efbdb6e00862a88" ]]
+          [[ "$(sha256sum "$profile" | cut -d' ' -f1)" == "695a0d756af18135adbe702d8beaeedd35fba643e1543029a5f5d4b08f620479" ]]
           jq -e '.version == 1 and (.files | length) > 0 and ((.files | length) + (.assets | length)) <= 1500' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do

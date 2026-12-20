@@ -108,8 +108,26 @@ async function exercise(){
   b('prepare-replay').click();await wait(()=>bt('replay-status').startsWith('Fresh request prepared.'));
   check(!b('run-replay').disabled&&b('save-evidence').disabled,'PREPARE_ONLY');
   const {capturedChainBBrowserSnapshot:pool}=await import('/crystal-developer/dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs');
-  b('run-replay').click();await wait(()=>pool().busy>0);
-  b('cancel').click();await wait(()=>pool().busy===0);
+  // Observe and forward the actual fixed worker dispatch in the same turn.
+  // Polling the pool can miss a short computation. This wrapper does not
+  // replace the worker, its input, or its response.
+  const post=Worker.prototype.postMessage;
+  let dispatch=null;
+  Worker.prototype.postMessage=function(...args){
+    const answer=Reflect.apply(post,this,args);
+    if(!dispatch && args[0]?.type==='run' && args[0]?.request?.version===1){
+      dispatch={before:pool(),after:null};
+      queueMicrotask(()=>{b('cancel').click();dispatch.after=pool();});
+    }
+    return answer;
+  };
+  try{
+    b('run-replay').click();
+    await wait(()=>dispatch!==null||bt('status').startsWith('Replay unavailable:'));
+    check(dispatch && dispatch.before.busy>0 && dispatch.after?.busy>0,
+      'REPLAY_DISPATCH_'+bt('status').replace(/[^A-Za-z0-9_]/g,'').slice(0,80));
+  }finally{Worker.prototype.postMessage=post;}
+  await wait(()=>pool().busy===0);
   check(bt('result-summary')===prior&&b('save-evidence').disabled,'CANCEL_PRESERVES_IMPORT');
   b('export-project').click();check(b('project').value===original,'CANCEL_PRESERVES_EXPORT');
   b('run-replay').click();await wait(()=>bt('status').startsWith('Fresh result retained.')||bt('status').startsWith('Replay unavailable:'));
@@ -148,7 +166,7 @@ async function exercise(){
       await rejects(()=>saveChainBReplay(session,3,source,first,()=>true)),'STALE_FORGED');
   }finally{await backend.close();}
   return {id,original,fresh,comparison,receiptSHA256:receipts[0].sha256,providerCalls:globalThis.__bReplayCalls.length,
-    pool:pool(),source:'authored water V2000; mocked provider response'};
+    dispatch, pool:pool(),source:'authored water V2000; mocked provider response'};
 }
 
 try{
