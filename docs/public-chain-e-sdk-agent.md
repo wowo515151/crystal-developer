@@ -1,0 +1,9 @@
+# Public-shaped Chain E SDK and agent
+
+The opt-in R1 host exposes `studies.runPublicChainE` and `studies.inspectPublicChainEProject` through the SDK, with `runPublicChainE` and `inspectPublicChainEProject` for host agents. The global registry and default R0 remain unavailable; the existing synthetic Chain E methods are unchanged.
+
+`runPublicChainE` takes a version 1 request containing `projectId`, a bounded normalized `reference`, and three integer `millerIndices` in +/-20, not all zero. The project ID is caller-supplied lineage, not proof of current host project ownership. The existing external-record validator and Chain E executor check the supplied record and run the geometry and plane steps. No provider is contacted. Source IDs, URLs and rights are caller claims. The reference remains `caller-supplied-unverified` and scientific qualification is false.
+
+The result is a version 1 `chain-e-public-wire` with the portable project and a summary of bound identities, steps and spacing. `inspectPublicChainEProject` takes `{ project }` and validates the retained project without fetching or rerunning it. Inspection returns `integrity-checked-untrusted` and grants no native handle or replay authority. Existing reference, site, project and transport bounds apply.
+
+The [hosted isolated native SDK/serialized-agent check](https://github.com/wowo515151/crystal-developer/actions/runs/50607592842) used an authored public-shaped cubic fixture at [d0c68f7](https://github.com/wowo515151/crystal-developer/commit/d0c68f7162deb33783341a5758b784a99edde22e). It checked 4 angstrom spacing within 1e-12, parity, inert inspection, invalid inputs, damaged outer project, pre-abort and delayed completed-response suppression. This does not qualify actual public-record SDK parity, full workbench sessions, production generated SDK/guest compilation, CPU termination, or scientific or rights verification.
