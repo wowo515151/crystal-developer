@@ -248,13 +248,13 @@ try {
   const makeStore = () => projects.createOwnedProjectStore(new storeModule.MemoryProjectBackend(), {
     hash: sha256Text, timestamp: () => new Date().toISOString()
   });
-  const store = makeStore(), id = 'project:native-terminal-evidence';
-  const session = await sessions.WorkbenchProjectSession.open(store, id, 'Native evidence fixture', { ...initial, authoredRecords: [] });
+  const store = makeStore(), nativeProjectId = 'project:native-terminal-evidence';
+  const session = await sessions.WorkbenchProjectSession.open(store, nativeProjectId, 'Native evidence fixture', { ...initial, authoredRecords: [] });
   const live = await sdk.runDeclaredCandidateTerminal(request);
-  const save = (result, revision, parent = null) => host.saveCandidateTerminalEvidence(session, result, id, revision, parent, () => true);
+  const save = (result, revision, parent = null) => host.saveCandidateTerminalEvidence(session, result, nativeProjectId, revision, parent, () => true);
   await checkReject(() => save(JSON.parse(JSON.stringify(live)), 1), 'VALIDATION_FAILED');
   const saved = await save(live, 1);
-  check(saved.projectId === id && saved.revision === 2 && saved.accepted === 'unsaved-memory' &&
+  check(saved.projectId === nativeProjectId && saved.revision === 2 && saved.accepted === 'unsaved-memory' &&
     saved.readback === 'verified-untrusted', 'NATIVE_SAVE');
   await checkReject(() => save(live, 1), 'VALIDATION_FAILED');
   const records = session.document.authoredRecords;
@@ -264,7 +264,7 @@ try {
   const tampered = JSON.parse(JSON.stringify(records));
   tampered[0].result.terminal.hypotheses[0].unresolved.manufacturingYield = 'measured';
   check((await sdk.inspectCandidateTerminalEvidence(tampered)).entries[0].status === 'invalid', 'TAMPER');
-  const packageText = await host.exportCandidateTerminalResearchPackage(session, id, 2, () => true);
+  const packageText = await host.exportCandidateTerminalResearchPackage(session, nativeProjectId, 2, () => true);
   const packageInspection = await sdk.inspectCandidateTerminalResearchPackage(packageText);
   check(isDeepStrictEqual(packageInspection.evidence, inspected) && !packageInspection.imported && !packageInspection.executed,
     'PACKAGE_INSPECTION');
@@ -283,7 +283,7 @@ try {
   const history = await sdk.inspectCandidateTerminalEvidence(imported.document.authoredRecords);
   check(next.revision === 2 && history.entries.length === 2 &&
     isDeepStrictEqual(history.entries[0], inspected.entries[0]) &&
-    history.entries[1].record.parent.projectId === id && history.entries[1].record.parent.sha256 === saved.recordSHA256,
+    history.entries[1].record.parent.projectId === nativeProjectId && history.entries[1].record.parent.sha256 === saved.recordSHA256,
     'FRESH_PREPARATION_LINEAGE');
   const commandPath = join(output, 'apps/headless/commands/candidate-proposals.mjs');
   const rawCommands = {};
