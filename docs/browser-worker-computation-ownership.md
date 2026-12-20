@@ -55,3 +55,11 @@ failed its final export comparison. The fixture could observe a previous
 ready status before the new asynchronous export populated the text field.
 The corrected fixture waits for the new text as well. The failure remains a
 failed run; it emitted no complete result. Both runs confirmed cleanup.
+
+The [survivor-direction cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50661385890)
+at `9b90399b7dffc08e72387136c408ca37459c81dd` additionally completed a
+standalone adapter request while the other graph computation remained paused.
+Its normalized result matched the baseline, one lease remained busy, and no
+new worker was allocated. The graph survivor then completed under the same
+held lease. All ten dispatched computations settled after release. The
+earlier successful cohort did not establish this standalone survivor direction.
