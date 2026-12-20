@@ -23,7 +23,7 @@ The [GitHub-only probe](https://github.com/wowo515151/crystal-developer/actions/
 
 The observed maps were self-inverse and could not establish mapping direction. The probe did not establish SMILES serialization or graph roundtrip, general stereo preservation, a production bridge, physical accuracy or quantum handoff. The bridge remains unavailable.
 
-## Parser-frame diagnostic, December 20, 2026
+## Parser-frame diagnostic, December 19, 2026 ABT (December 20 UTC)
 
 The [version-bound parser source](https://github.com/cheminfo/openchemlib-js/blob/a365da1d195d55cc942d40561be179ddb6301efb/src/com/actelion/research/gwt/chemlib/com/actelion/research/chem/MolfileParser.java#L303-L308) stores V2000 coordinates in the internal frame `(x,-y,-z)`. The [hydrogen-map source](https://github.com/cheminfo/openchemlib-js/blob/a365da1d195d55cc942d40561be179ddb6301efb/src/com/actelion/research/gwt/chemlib/com/actelion/research/chem/ExtendedMolecule.java#L3842-L3885) documents current-to-new indices for hydrogen handling. This source review does not independently prove reproducible correspondence to the published npm artifact.
 
