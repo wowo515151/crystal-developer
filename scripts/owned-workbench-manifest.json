@@ -11,11 +11,11 @@
   "modules": [
     {
       "path": "apps/web/candidate-proposals/view.mjs",
-      "sha256": "4d774554bd67ca06feab212b3f07257bdf4d6541ae3544c96e093f7e8d8f7112"
+      "sha256": "e6d46cd92d4b5f804d82d74aa4f49814eab272f7314ef848647a2106fbcc95fc"
     },
     {
       "path": "packages/chains/src/candidate-proposal-service.ts",
-      "sha256": "bed9eaad4ad5b9d83deecccaed95ff97c6f496d839fd6e24c073ee02c348348a"
+      "sha256": "ec8ba278fb8532f64127a51bbc0611683149c6877170d699b4bea3f674690b3c"
     },
     {
       "path": "packages/candidates/src/proposals.ts",

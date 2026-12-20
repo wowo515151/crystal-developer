@@ -247,13 +247,24 @@ try {
     const screen = direct.screening, candidate = screen.batch.candidates[0], decision = screen.decisions[0];
     await checkReject(() => emptyAuthority.screen({}, JSON.parse(JSON.stringify(screen.batch)), {}), 'PROTOTYPE_NOT_ADMITTED');
     check(direct.scientificQualification === false && screen.referenceKind === 'reviewed-reference-snapshot' &&
-      screen.reference.entries.length === 2 && screen.oxidationPolicy === null && screen.oxidationSHA256 === null &&
-      decision.charge.status === 'unknown' && decision.referenceComparison.status === 'not-found-in-searched-reference-scope' &&
+      screen.reference.entries.length === 2 && screen.oxidationPolicy?.id === 'policy:formal-binary-kcl-zro2-v1' &&
+      screen.oxidationSHA256 === '7cda96cbb2d2bed457be1d6ef38114186b59b95a4a5a15d18d5618797dd4f6e0' &&
+      decision.charge.status === 'balanced' && decision.charge.netOrderedCellCharge === 0 &&
+      decision.charge.heuristicOnly === true && decision.charge.policyKind === 'native-reviewed-oxidation-states' &&
+      decision.referenceComparison.status === 'not-found-in-searched-reference-scope' &&
       decision.referenceComparison.completeEquivalence === 'unknown' && decision.modelApplicability.status === 'not-evaluated' &&
       decision.evaluationDisposition === 'abstained' && decision.inheritedProperties.length === 0 &&
       candidate.geometryStatus === 'hypothetical_unrelaxed' && candidate.inheritedProperties.length === 0 &&
       isDeepStrictEqual(candidate.structure.lattice, screen.batch.parentPrototype.structure.lattice) &&
       isDeepStrictEqual(candidate.structure.sites.map(s => s.fractional), screen.batch.parentPrototype.structure.sites.map(s => s.fractional)), 'SCOPE_AND_LINEAGE');
+    const pinned = new CandidateScreenAuthority([{ referenceSHA256: screen.referenceSHA256,
+      referenceKind: 'reviewed-reference-snapshot', oxidationSHA256: screen.oxidationSHA256,
+      oxidationKind: 'native-reviewed-oxidation-states' }], { ...services, Fraction: undefined });
+    await pinned.admitReference(screen.reference, screen.oxidationPolicy);
+    const altered = JSON.parse(JSON.stringify(screen.oxidationPolicy)); altered.states[0].oxidation = -2;
+    await checkReject(() => pinned.admitReference(screen.reference, altered), 'REFERENCE_NOT_ADMITTED');
+    await checkReject(() => emptyAuthority.admitReference(screen.reference, screen.oxidationPolicy), 'REFERENCE_NOT_ADMITTED');
+    await checkReject(() => sdk.runDeclaredCandidateScreen({ ...request, oxidationPolicy: altered }), 'VALIDATION_FAILED');
     const limited = await sdk.runDeclaredCandidateScreen({ ...request, budget: { ...request.budget, maxSiteVisits: 1 } });
     check(limited.screening.decisions.length === 0 && limited.screening.batch.accounting.stop === 'site-budget', 'BUDGET');
     await checkReject(() => sdk.runDeclaredCandidateScreen({ ...request, prototype: 'caller-supplied' }), 'SERIALIZATION_INVALID');
@@ -265,7 +276,8 @@ try {
     check(!rejected.ok && rejected.error.code === 'VALIDATION_FAILED', 'SERIALIZED_BATCH_REJECTED');
     invoke('screen', { ...request, policyId: 'unknown' }, false);
     results.push({ parentId: selection.parentId, resultSHA256: sha(JSON.stringify(direct)), decisions: screen.decisions.length,
-      referenceSHA256: screen.referenceSHA256, geometry: decision.geometry, charge: decision.charge.status,
+      referenceSHA256: screen.referenceSHA256, oxidationSHA256: screen.oxidationSHA256,
+      geometry: decision.geometry, charge: decision.charge.status, heuristicOnly: decision.charge.heuristicOnly,
       reference: decision.referenceComparison.status, model: decision.modelApplicability.status });
   }
   report = { sourceCommit: expected, probe, runId: process.env.GITHUB_RUN_ID, node: process.versions.node,

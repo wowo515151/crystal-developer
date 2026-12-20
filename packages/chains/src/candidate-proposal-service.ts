@@ -5,7 +5,7 @@ import { ownedCatalogueContracts } from '../../projects/src/owned-project-contra
 import { inspectJson } from '../../contracts/src/json.ts';
 import { executePlannedChain, freezeChain, orderTypedChain, type TypedChainDefinition } from './chain-executor.ts';
 import { sha256Text } from './sha256.ts';
-import { CandidateScreenAuthority, type ReferenceCollection, type ScopePin } from '../../candidates/src/screen.ts';
+import { CandidateScreenAuthority, type ReferenceCollection, type ScopePin, type OxidationPolicy } from '../../candidates/src/screen.ts';
 
 /** Native-owned selections. Adding an entry requires review of both canonical pins and source rights. */
 interface Selection { parentId: string; policyId: string; label: string; prototype: PrototypeBundle; policy: SelectionPolicy; pin: PrototypePin }
@@ -119,6 +119,33 @@ const referencePin: ScopePin = {
   referenceSHA256: '9808d06a074e7c9d093fc730c773b64380e5778275138dc5303491db5298c525',
   referenceKind: 'reviewed-reference-snapshot', oxidationSHA256: null, oxidationKind: null,
 };
+// Conditional conventional chloride/oxide bookkeeping for these exact native products only.
+const formalPolicy: OxidationPolicy = { schema: 1, id: 'policy:formal-binary-kcl-zro2-v1',
+  states: [{ element: 'Cl', oxidation: -1 }, { element: 'K', oxidation: 1 },
+    { element: 'O', oxidation: -2 }, { element: 'Zr', oxidation: 4 }] };
+const formalSHA256 = '7cda96cbb2d2bed457be1d6ef38114186b59b95a4a5a15d18d5618797dd4f6e0';
+function eligibleFormalPolicy(selection: Selection, batch: ProposalBatch): OxidationPolicy | null {
+  const cases = [
+    { parent: 'JVASP-8555', policy: 'policy:JVASP-8555-Na-K',
+      prototype: 'd63649967b2012e9da9b683ddbb6e5b0444ca960ca01587eebc0fe9b5cb8385a',
+      policyHash: '4100ac294f51dbb6f30f8fff7092a3a6f364b1a1bcb7934333c58f0cfbae7305',
+      target: 'K', counts: { K: 1, Cl: 1 } },
+    { parent: 'JVASP-5', policy: 'policy:JVASP-5-Ti-Zr',
+      prototype: '68cbf8778796a1cc26427db08bd3f0eec287bb518825d1fe4f528d7da2e60ccc',
+      policyHash: '81f99e54850e67e9a40611ca02e222a43e2e098a1badd263d511b3cfc3ef2cf1',
+      target: 'Zr', counts: { O: 4, Zr: 2 } },
+  ];
+  const scope = cases.find(item => item.parent === selection.parentId && item.policy === selection.policyId &&
+    item.prototype === batch.admission.prototypeSHA256 && item.policyHash === batch.admission.policySHA256);
+  if (!scope || !batch.candidates.length) return null;
+  return batch.candidates.every(candidate => {
+    const parent = candidate.generation.parent;
+    const actual = new Map<string, string>(candidate.composition.elements.map(entry => [entry.element, entry.amount]));
+    return parent.prototypeSHA256 === scope.prototype && parent.policySHA256 === scope.policyHash &&
+      candidate.generation.transforms.length === 1 && candidate.generation.transforms[0].targetElement === scope.target &&
+      actual.size === 2 && Object.entries(scope.counts).every(([element, count]) => actual.get(element) === String(count));
+  }) ? formalPolicy : null;
+}
 
 /** Generate and screen inside one native authority boundary. Serialized batches cannot be admitted here. */
 export async function runDeclaredCandidateScreen(raw: unknown, signal?: AbortSignal) {
@@ -140,17 +167,20 @@ export async function runDeclaredCandidateScreen(raw: unknown, signal?: AbortSig
     active(taskSignal);
     const batch = await owner.generate(token, { runId: request.runId, seed: request.seed, budget: request.budget }, { signal: taskSignal });
     active(taskSignal);
-    const screen = new CandidateScreenAuthority([referencePin], {
+    const oxidation = eligibleFormalPolicy(selection, batch);
+    const pin: ScopePin = oxidation ? { ...referencePin, oxidationSHA256: formalSHA256,
+      oxidationKind: 'native-reviewed-oxidation-states' } : referencePin;
+    const screen = new CandidateScreenAuthority([pin], {
       contracts: ownedCatalogueContracts, hash: sha256Text, Fraction: undefined,
       yieldControl: async () => { active(taskSignal); await new Promise(resolve => setTimeout(resolve, 0)); active(taskSignal); },
     });
-    const scope = await screen.admitReference(referenceCollection);
+    const scope = await screen.admitReference(referenceCollection, oxidation);
     active(taskSignal);
     const result = await screen.screen(owner, batch, scope);
     active(taskSignal);
     return { value: result, receipt: { parentId: selection.parentId, policyId: selection.policyId,
       prototypeSHA256: token.prototypeSHA256, policySHA256: token.policySHA256,
-      referenceSHA256: referencePin.referenceSHA256, oxidationPolicy: null, scientificQualification: false } };
+      referenceSHA256: referencePin.referenceSHA256, oxidationPolicy: pin.oxidationSHA256, scientificQualification: false } };
   }, signal);
   active(signal);
   const output = execution.outputs[0];

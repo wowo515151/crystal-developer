@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "1e1f0b87902962be00ce234703867e7286db696b",
+  "sourceBase": "69d7ba8e8e78b919175fade2b4d7beb0b6798ca7",
   "scope": "owned-candidate-screen",
   "test": "scripts/verify-owned-candidate-screen.mjs",
   "node": "24.22.3",
@@ -103,9 +103,9 @@
     },
     {
       "path": "apps/web/candidate-proposals/view.mjs",
-      "sha256": "4d774554bd67ca06feab212b3f07257bdf4d6541ae3544c96e093f7e8d8f7112",
-      "gitBlob": "4a6ea23003a18c4e6bd1f8324d1ae9c92847120f",
-      "bytes": 4491
+      "sha256": "e6d46cd92d4b5f804d82d74aa4f49814eab272f7314ef848647a2106fbcc95fc",
+      "gitBlob": "e1e70c40d81c1c47b4eb753ab0a966aa5081c054",
+      "bytes": 4673
     },
     {
       "path": "apps/web/chain-a-graph/view.mjs",
@@ -349,9 +349,9 @@
     },
     {
       "path": "docs/candidate-screen-workflow.md",
-      "sha256": "71d9fb0d7142eb4640ef8a74b5d22855f7fca4daa74f706db42741dba7ab753a",
-      "gitBlob": "9b93b5fd20456979e3385926448fcede9c8004cf",
-      "bytes": 2224
+      "sha256": "81e008c3c9bd3e93b7cfaaee3ccd22a6535e87147908425ecfb877465913f003",
+      "gitBlob": "e867a67efca68ba24944066ac5329bd391d76c24",
+      "bytes": 3201
     },
     {
       "path": "LICENSE",
@@ -415,9 +415,9 @@
     },
     {
       "path": "packages/chains/src/candidate-proposal-service.ts",
-      "sha256": "bed9eaad4ad5b9d83deecccaed95ff97c6f496d839fd6e24c073ee02c348348a",
-      "gitBlob": "926a56602bb9c3e93b6340dcaa6a264737af6d19",
-      "bytes": 10996
+      "sha256": "ec8ba278fb8532f64127a51bbc0611683149c6877170d699b4bea3f674690b3c",
+      "gitBlob": "6b87b65211418ee5a0372884380813b808cfc3a1",
+      "bytes": 13227
     },
     {
       "path": "packages/chains/src/chain-a-controller.ts",
@@ -433,15 +433,15 @@
     },
     {
       "path": "packages/chains/src/chain-a-graph-controller.ts",
-      "sha256": "93aa1f8d2e71919dc5dba68d8ece81f2385e321c6170e956bd31903446a4e69c",
-      "gitBlob": "86f1ea8350cef71b002fcc2054c0b102b444a0f3",
-      "bytes": 5879
+      "sha256": "24a011fcaf28592271ad55487e609c0b3b8c3c18cd7605a35b72c59051e802ef",
+      "gitBlob": "844a3aa96f357b6d0afcbcf8ea918e8aa100283a",
+      "bytes": 6308
     },
     {
       "path": "packages/chains/src/chain-a-graph.ts",
-      "sha256": "b366541f51c3b587bbf44178e94767efb6b513e56473b96090264659e2ef39cd",
-      "gitBlob": "dc9badccebe360a0b09ec804a123335deb31e314",
-      "bytes": 16630
+      "sha256": "e287f22e1deb12bf95434272cd2e548ad99d8503a4834846df1e0a24e87bccd0",
+      "gitBlob": "90d9e7bef953277c1a6942c6217e2396d5fc3878",
+      "bytes": 17031
     },
     {
       "path": "packages/chains/src/chain-a-result-cache.ts",
@@ -529,9 +529,9 @@
     },
     {
       "path": "packages/chains/src/chain-executor.ts",
-      "sha256": "34c814bc992bac6eecc5e65781e421ca326bd3fe05c35f67215b74a0c13c6284",
-      "gitBlob": "79c6de792db5afa4c3e0a20ae324958f864882a7",
-      "bytes": 11036
+      "sha256": "ce91ed67514cd37c7989a93821fbf056e06b5b5cdd3cc9cce5c2e8f2188b8958",
+      "gitBlob": "bae7d40f2018c03e6f513b54473555f67c1f6de4",
+      "bytes": 11621
     },
     {
       "path": "packages/chains/src/chain-f-comparison.ts",
@@ -973,8 +973,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "cbf88e2fb8e1c09af35e408e9e375dc53a11552e14c143716c712e09ce6ce1c8",
-      "gitBlob": "f3c4a9d3e0a8f5e5ab00066058127a13751eea77",
+      "sha256": "82254e21f9005d0ca8d0af2c7e14b16f3cc60bbfa58a1afbe348d07a0bbac9b1",
+      "gitBlob": "10f9189152cccfbb7be1fbd9fdf85f6896fc4b1b",
       "bytes": 28847
     },
     {
@@ -991,9 +991,9 @@
     },
     {
       "path": "scripts/verify-owned-candidate-screen.mjs",
-      "sha256": "c36a8c896085f1b69aee52435494c3bac181e32eecfc0d39a4d4f023136d29ee",
-      "gitBlob": "f2b397a3d335300b8b6d262f25a257386f5c7b21",
-      "bytes": 19840
+      "sha256": "18c3c60f5cf601af6dfecc82aa91995d3e2612849b9251cb522ebb24ae942549",
+      "gitBlob": "b64b3ab094e902faed53f4c199875858627f2922",
+      "bytes": 21027
     },
     {
       "path": "scripts/verify-owned-workbench-build.mjs",

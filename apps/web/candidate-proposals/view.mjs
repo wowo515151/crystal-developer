@@ -55,7 +55,9 @@ export function mountCandidateProposals(container, client) {
       if (current.signal.aborted) throw Error('Cancelled');
       get('result').textContent = JSON.stringify(result, null, 2);
       get('status').textContent = screen
-        ? 'Scoped screening abstained: ' + result.screening.decisions.length + ' hypothetical candidates. No scientific qualification.'
+        ? 'Scoped screening abstained: ' + result.screening.decisions.length + ' hypothetical candidates. ' +
+          (result.screening.oxidationPolicy ? 'Formal-state balance is conditional on conventional chloride/oxide assumptions. ' : 'Formal-state balance unknown. ') +
+          'No scientific qualification.'
         : 'Hypothetical unrelaxed proposals: ' + result.batch.candidates.length + '. No scientific qualification.';
     } catch (error) {
       const code = current.signal.aborted ? 'CANCELLED' : error?.code;
