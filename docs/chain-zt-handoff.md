@@ -44,3 +44,20 @@ engine and codec. The prior [50562765962](https://github.com/wowo515151/crystal-
 at `a0e7479db08e24e1b7e6b3db466e9c23fa1bcffd` failed native JSON validation because the
 adapter read a nonexistent `.text` from the project string. The correction preserves that string.
 No scientific admission or default capability activation follows from this check.
+
+
+## Bounded in-flight bridge cancellation
+
+GitHub Actions [50564719507](https://github.com/wowo515151/crystal-developer/actions/runs/50564719507)
+at `bc6f02e49d23617961a3c8de8ed2272f95cb3dba` passed one hosted test with 306 pinned
+files and 85 observed source modules. An in-process transport connected the existing synthetic
+SDK factory, BridgeSession, native broker and real ZT service. A scheduling hook held the real
+native task after its calculation completed. Closing the bridge cancelled the pending guest and
+broker request while the earlier completed result remained unchanged. The occupied scheduler
+slot stayed held until settlement, then one queued recovery ran and the scheduler drained.
+
+A separate case delayed an actual successful broker response in transport. Closing the bridge
+returned cancellation and the late successful callback was ignored. The synthetic Node VM realm
+and isolated first-party native contract generation do not qualify production QuickJS, the full
+RunController or worker termination. This test does not establish CPU preemption, durable
+artifact recovery, full interface parity or scientific admission.
