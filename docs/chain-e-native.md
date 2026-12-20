@@ -76,7 +76,7 @@ reopening and contradictory sidecar rejection. No provider request was made on
 recalculation. The earlier runs
 [50619679766](https://github.com/wowo515151/crystal-developer/actions/runs/50619679766)
 and [50620277392](https://github.com/wowo515151/crystal-developer/actions/runs/50620277392)
-failed in the fixture. The first timeout did not identify its phase. The second
+failed. The first timeout did not identify its phase or cause. The second
 identified an export-status literal mismatch, corrected in the successful run.
 This scope establishes no live rights, physical qualification, worker stop,
 OS durability, arbitrary historical build replay or full CD-076/HS completion.
