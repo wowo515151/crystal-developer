@@ -1,0 +1,108 @@
+import { ChainAGraphController } from '../../../packages/chains/src/chain-a-graph-controller.ts';
+
+/** Shared view of the fixed two-branch graph. Each mount owns its controller. */
+export function mountChainAGraph(container, { prefix = '' } = {}) {
+  if (typeof prefix !== 'string' || (prefix && !/^[A-Za-z][A-Za-z0-9_-]*-$/.test(prefix)))
+    throw new Error('Invalid graph view ID prefix.');
+  const document = container.ownerDocument, root = document.createElement('div');
+  const part = name => `id="${prefix}${name}" data-part="${name}"`;
+  root.className = 'chain-a-graph-view';
+  root.innerHTML = `
+    <p>Two declared synthetic finite-point branches collect histogram references. No aggregate score or ranking is produced. Scientific qualification is zero.</p>
+    <label>Declared fixture <select ${part('preset')}>
+      <option value="triangles">Two valid triangles</option>
+      <option value="range-failure">Right branch outside operator range</option>
+      <option value="invalid-port">Duplicate join port</option>
+    </select></label>
+    <button ${part('run')} type="button">Run graph</button>
+    <button ${part('cancel')} type="button" disabled>Cancel</button>
+    <p ${part('status')} role="status" aria-live="polite">Ready.</p>
+    <h3>Graph and source bindings</h3><pre ${part('identity')}>No graph retained.</pre>
+    <label>Inspect retained node <select ${part('selection')} disabled></select></label>
+    <pre ${part('selected')}></pre>
+    <h3>Reference collection</h3><pre ${part('collection')}>No collection retained.</pre>
+    <fieldset><legend>Portable graph evidence</legend>
+      <p>Inspection checks bindings without executing operators. Imported evidence remains untrusted.</p>
+      <label>Package JSON <textarea ${part('package')} rows="8" maxlength="8388608" spellcheck="false"></textarea></label>
+      <button ${part('export')} type="button" disabled>Export to text</button>
+      <button ${part('reopen')} type="button">Inspect package</button>
+    </fieldset>`;
+  container.replaceChildren(root);
+  const el = name => root.querySelector(`[data-part="${name}"]`);
+  const listeners = new AbortController(), controller = new ChainAGraphController();
+  let disposed = false, generation = 0, saving = false;
+  const current = token => !disposed && token === generation;
+  const status = message => { el('status').textContent = message; };
+  const on = (name, event, handler) => el(name).addEventListener(event, handler, { signal: listeners.signal });
+  function controls() {
+    const { busy, evidence } = controller.state;
+    el('run').disabled = busy || saving; el('preset').disabled = busy || saving;
+    el('cancel').disabled = !busy; el('selection').disabled = busy || saving || !evidence;
+    el('export').disabled = busy || saving || !evidence; el('reopen').disabled = busy || saving;
+    el('package').disabled = busy || saving;
+  }
+  function showSelection() {
+    const evidence = controller.state.evidence;
+    if (!evidence) return;
+    const node = evidence.result.results.find(item => item.id === evidence.selection.node);
+    const definition = evidence.result.definition.nodes.find(item => item.id === node.id);
+    el('selected').textContent = JSON.stringify({ trust: evidence.imported ? 'integrity-checked-untrusted' : 'native',
+      selection: evidence.selection, definition, outcome: node }, null, 2);
+  }
+  function render() {
+    const evidence = controller.state.evidence;
+    if (!evidence) { controls(); return; }
+    const result = evidence.result;
+    el('identity').textContent = JSON.stringify({ trust: evidence.imported ? 'integrity-checked-untrusted' : 'native',
+      definitionSHA256: result.definitionSHA256, inputsSHA256: result.inputsSHA256,
+      definition: result.definition, inputs: result.inputs,
+      outcomes: result.results.map(({ id, status, code, artifact, receipt }) =>
+        ({ id, status, code, artifactSHA256: artifact?.sha256, receipt })) }, null, 2);
+    const select = el('selection'); select.replaceChildren();
+    for (const node of result.results) {
+      const option = document.createElement('option'); option.value = node.id;
+      option.textContent = node.id + ' · ' + node.status; select.append(option);
+    }
+    select.value = evidence.selection.node; showSelection();
+    const collection = result.results.find(node =>
+      result.definition.nodes.find(def => def.id === node.id)?.operator === 'collect-pair-distance-references@1');
+    el('collection').textContent = collection?.artifact ? JSON.stringify(collection.artifact.value, null, 2)
+      : 'Collection withheld · ' + (collection?.code ?? 'unavailable');
+    controls();
+  }
+  on('selection', 'change', () => { controller.select(el('selection').value); showSelection(); });
+  on('run', 'click', async () => {
+    const token = ++generation, pending = controller.run(el('preset').value);
+    controls(); status('Running declared graph.');
+    try {
+      if (await pending && current(token)) { render(); status('Graph outcomes retained.'); }
+    } catch (error) { if (current(token)) status('Graph rejected: ' + error.message); }
+    finally { if (current(token)) controls(); }
+  });
+  on('cancel', 'click', () => {
+    controller.cancel(); controls();
+    status(controller.state.busy ? 'Cancellation requested. Waiting for bounded outcomes.'
+      : 'Inspection superseded. Prior evidence is unchanged.');
+  });
+  on('export', 'click', async () => {
+    const token = ++generation; saving = true; controls();
+    try {
+      const text = await controller.export();
+      if (text !== null && current(token)) { el('package').value = text; status('Graph package ready in text.'); }
+    } catch (error) { if (current(token)) status('Export rejected: ' + error.message); }
+    finally { if (current(token)) { saving = false; controls(); } }
+  });
+  on('reopen', 'click', async () => {
+    const token = ++generation, pending = controller.reopen(el('package').value);
+    controls(); status('Inspecting graph package.');
+    try {
+      if (await pending && current(token)) { render(); status('Graph package checked. Imported evidence remains untrusted.'); }
+    } catch (error) { if (current(token)) status('Package rejected: ' + error.message); }
+    finally { if (current(token)) controls(); }
+  });
+  controls();
+  return { dispose() {
+    if (disposed) return;
+    disposed = true; ++generation; controller.dispose(); listeners.abort(); root.remove();
+  } };
+}

@@ -29,6 +29,7 @@ import { createDeclaredChainFClient } from '../../../packages/chains/src/chain-f
 import published from '../../../packages/data/published-packs.json' with { type: 'json' };
 import { mountChainA } from '../chain-a/view.mjs';
 import { mountChainCampaign } from '../chain-campaign/view.mjs';
+import { mountChainAGraph } from '../chain-a-graph/view.mjs';
 import { prepareWorkbenchChainACapture } from '../chain-a/workbench-capture.mjs';
 import { searchCodCrystals, inspectCodCrystal } from './cod-crystal-lookup.mjs';
 import {
@@ -45,6 +46,7 @@ mountChainE(byId('chain-e-panel'), { prefix: 'workbench-chain-e-', saveEvidence 
 mountChainD(byId('chain-d-panel'), { prefix: 'workbench-chain-d-', saveEvidence });
 mountSyntheticZT(byId('chain-zt-panel'), { prefix: 'workbench-chain-zt-' });
 mountChainCampaign(byId('chain-campaign-panel'), { prefix: 'workbench-campaign-' });
+mountChainAGraph(byId('chain-a-graph-panel'), { prefix: 'workbench-chain-a-graph-' });
 const display = (id, value) => { byId(id).textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2); };
 function paragraph(parent, text) {
   const p = document.createElement('p'); p.textContent = text; parent.append(p);

@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "ae2a140bc621de92429ba48ab79504a572ed280094ec86969f80032ab1be7525"
+    "sha256": "427d616c7a385dff63882e528b82d3a06e28c3b7099ce29ed6dc15bc658e1ab2"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "abd213e4c9e224e910f2b2084115b7273a8b07c6f49f854f6c4bf608d05beecd"
+    "sha256": "826abb51577e4c49446cdf33743a79a61272e82879535e795c73d1a6cd9145f2"
   },
   "modules": [
     {
@@ -326,7 +326,7 @@
       "path": "packages/data/src/mgo-process-flow-reference.ts"
     },
     {
-      "sha256": "ffa8b61c3bfdf2df4bd716bf38587f115cc5a695f316c6a8ba405d292eab09e1",
+      "sha256": "def3e81fd1c63ca80424625efc8a50dd2684c546bd4650fc2a0aff5b07fe3016",
       "path": "packages/runner/src/bridge.ts"
     },
     {
@@ -428,6 +428,18 @@
     {
       "path": "packages/chains/src/chain-campaign.ts",
       "sha256": "d180373c917b30f3ded22645c06b542aa72bda0f6df6d39be742c1038d3b3f49"
+    },
+    {
+      "path": "apps/web/chain-a-graph/view.mjs",
+      "sha256": "0b578ab6c1ccd5b052e72ea2f9deeb52ffaaab0105f8dd96ef206a5c36ac07cf"
+    },
+    {
+      "path": "packages/chains/src/chain-a-graph.ts",
+      "sha256": "b366541f51c3b587bbf44178e94767efb6b513e56473b96090264659e2ef39cd"
+    },
+    {
+      "path": "packages/chains/src/chain-a-graph-controller.ts",
+      "sha256": "44b30f6fa54f0be564e15c5ca117a232ecc6e03bfa34f12a925b1e0c52faac93"
     }
   ],
   "assets": [
