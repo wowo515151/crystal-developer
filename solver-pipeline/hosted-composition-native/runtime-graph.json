@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "sourceCommit": "0d306b4d0435819a26c63c412e157559cd2cd8ee",
+  "scope": "Native CD024 original assertion block with owned contracts and native ratio; type-only imports erased",
+  "roots": [
+    "tests/composition/native-checks.ts",
+    "packages/projects/src/owned-project-contracts.ts"
+  ],
+  "files": {
+    "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+    "packages/core/src/composition.ts": "9a52f7f8ca05f44d008edfbe0fc9255f215e6e8b24c61f29b557fd4a9ae913f9",
+    "packages/core/src/conservation.ts": "dfb2d58736e3f1897c00863efe941c256aefca623737f7b4bc1bfdafd0e5ec5d",
+    "packages/core/src/formula.ts": "5a3466559e2dc2d02c6bf69554a6e4df486c9a448e95a2605fe7619d5a28995d",
+    "packages/core/src/rational.ts": "a6e25b426e1ffb7bff29726f2553769280684e51e8ef697116e66420047607f1",
+    "packages/core/src/species.ts": "c08e536827a4b388b55fcde2caf9e4ae1b7980eac4c607b32f0385eecd1b56aa",
+    "packages/projects/src/owned-project-contracts.ts": "c43029d2111e638c5710b0ee7c5e3fd1b105017b8f3193b808546dcca5fcf919",
+    "packages/projects/src/store.ts": "6d710d533b16eb63ab859f55c995edd4c42bed5af696ad1c48e6ce75106a76d9",
+    "tests/composition/fixtures.ts": "574d47b57c4daf5643948b453ae3fb526180b9f89089f97462488345ec2cc70c",
+    "tests/composition/native-checks.ts": "e29cf6cfc71e68a275cebd72423deaca1d31b9d7fe8b2a4f9d298ffd81240016"
+  },
+  "edges": {
+    "packages/contracts/src/json.ts": [],
+    "packages/core/src/composition.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/core/src/conservation.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/species.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/core/src/formula.ts": [
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/core/src/rational.ts": [],
+    "packages/core/src/species.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/projects/src/owned-project-contracts.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/projects/src/store.ts"
+    ],
+    "packages/projects/src/store.ts": [
+      "packages/contracts/src/json.ts"
+    ],
+    "tests/composition/fixtures.ts": [],
+    "tests/composition/native-checks.ts": [
+      "packages/core/src/rational.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/formula.ts",
+      "packages/core/src/species.ts",
+      "packages/core/src/conservation.ts",
+      "tests/composition/fixtures.ts",
+      "node:assert/strict"
+    ]
+  },
+  "externalRuntimeImports": [],
+  "unparsedImports": []
+}
