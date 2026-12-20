@@ -2,7 +2,7 @@ import type { NativeSpecies } from '../../packages/core/src/species.ts';
 import type { ReactionContracts, ReactionTerm } from '../../packages/core/src/reaction.ts';
 import { RationalArithmetic } from '../../packages/core/src/rational.ts';
 import { buildProducerIndex, type PlannerCatalogue } from '../../packages/planner/src/index.ts';
-import { TerminalHypothesisAuthority, terminalHypothesisProfile, type TerminalChoice, type TerminalTemplatePack, type TerminalRequest } from '../../packages/candidates/src/terminal-hypotheses.ts';
+import { TerminalHypothesisAuthority, phaseResolvedTerminalMethod, terminalHypothesisProfile, type TerminalChoice, type TerminalTemplatePack, type TerminalRequest } from '../../packages/candidates/src/terminal-hypotheses.ts';
 import { proposalCanonical } from '../../packages/candidates/src/proposals.ts';
 import { assert, clone, equal, fixture, rejects, request, type Services } from '../candidates/fixtures.ts';
 import { species } from '../material-flow/fixtures.ts';
@@ -34,6 +34,23 @@ function packFixture(): TerminalTemplatePack {
     analogs: [{ id: 'analog:synthetic', evidenceKind: 'synthetic-fixture', sourceIds: ['source:terminal-analog'], applicability: 'Hand-authored nominal K/Cl software algebra only.', limitations: ['No real chemical analog or demonstrated process.'] }],
     targetCharge: '0', conditions: { id: 'conditions:fixture', limitations: ['Synthetic inferred conditions; no operational setpoint.'] }, provenance: clone(syntheticProvenance), choices: [choiceFor()] }] };
 }
+/** Synthetic identity graph only. The transition name makes no claim of physical feasibility. */
+function phasePack(pack: TerminalTemplatePack) {
+  pack.schema = 2;
+  const choice = pack.templates[0].choices[0], recipe = mutable(choice.recipe);
+  const original = recipe.states.find(state => state.id === choice.targetOutputStateId)!;
+  const final = { ...mutable(original), id: 'state:final' };
+  original.speciesId = 'template:dissolved';
+  original.identity = { status: 'known', value: { compositionId: target.composition.id } };
+  original.form = { status: 'known', value: 'solution' };
+  const step = mutable(recipe.steps[0]); step.id = 'step:transfer'; step.operation = 'thermal-treatment'; delete step.reactionId;
+  step.inputs = [{ stateId: original.id, amount: { status: 'unknown', reasons: ['Synthetic'] } }];
+  step.outputs = [{ stateId: final.id, amount: { status: 'unknown', reasons: ['Synthetic'] } }];
+  recipe.states.push(final); recipe.steps.push(step); recipe.outputs = [final.id];
+  const { phaseId: _phaseId, ...product } = clone(target);
+  choice.phaseBinding = { conversionProduct: { ...product, speciesId: 'template:dissolved', state: { status: 'known', value: 'aqueous' } }, transferStepIds: [step.id] };
+  choice.recipe = recipe; choice.targetOutputStateId = final.id;
+}
 const servicesClock = (services: TerminalServices) => { let tick = 0; return { now: () => tick++, yieldControl: services.yieldControl }; };
 async function nativeBatch(services: TerminalServices) {
   const f = await fixture(services, (parent, policy) => { parent.structure.lattice.vectors = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
@@ -52,6 +69,55 @@ async function prepare(services: TerminalServices, editPack?: (pack: TerminalTem
   return { ...f, proposalAuthority: f.authority, pack, pins, authority, token, index, input, run };
 }
 export async function runTerminalHypothesisChecks(services: TerminalServices, observe: (name: string, run: () => Promise<void>) => Promise<void>) {
+  await observe('terminal-legacy-contradictory-phase-rebinding-rejected', async () => {
+    await rejects(() => prepare(services, pack => {
+      const choice = pack.templates[0].choices[0], recipe = mutable(choice.recipe), before = recipe.states.find(state => state.id === choice.targetOutputStateId)!;
+      const after = { ...mutable(before), id: 'state:contradictory', identity: { status: 'known' as const, value: { compositionId: target.composition.id, phaseId: 'phase:other' } } };
+      const step = mutable(recipe.steps[0]); step.id = 'step:transfer'; step.operation = 'thermal-treatment'; delete step.reactionId;
+      step.inputs = [{ stateId: before.id, amount: { status: 'unknown', reasons: ['Synthetic'] } }];
+      step.outputs = [{ stateId: after.id, amount: { status: 'unknown', reasons: ['Synthetic'] } }];
+      recipe.states.push(after); recipe.steps.push(step); recipe.outputs = [after.id]; choice.recipe = recipe; choice.targetOutputStateId = after.id;
+    }), 'VALIDATION_FAILED');
+  });
+  await observe('terminal-phase-resolved-conversion-and-final-identities', async () => {
+    const f = await prepare(services, phasePack), before = clone(f.pack), r = await f.run(), h = r.hypotheses[0];
+    assert(r.schema === 2 && r.method === phaseResolvedTerminalMethod && h.phaseBinding && h.phaseBinding.conversionSpeciesId !== h.phaseBinding.finalSpeciesId);
+    const product = h.reaction.products[0]; assert(product.kind === 'material' && product.species.speciesId === h.phaseBinding.conversionSpeciesId);
+    assert(product.species.phaseId === undefined && product.species.state.status === 'known' && product.species.state.value === 'aqueous');
+    const intermediate = h.recipe.states.find(state => state.speciesId === h.phaseBinding!.conversionSpeciesId)!;
+    const final = h.recipe.states.find(state => state.id === h.processAssessment.outputStateId)!;
+    assert(intermediate.identity.status === 'known' && intermediate.identity.value.phaseId === undefined);
+    assert(final.speciesId === h.phaseBinding.finalSpeciesId && final.identity.status === 'known' && final.identity.value.phaseId === f.candidate.phase.id);
+    assert(h.processAssessment.checks.conditions.status === 'unknown' && h.unresolved.manufacturingYield === 'unknown' && h.classification === 'incomplete');
+    equal(r.templatePack, before);
+  });
+  await observe('terminal-phase-binding-rejects-swapped-missing-and-ambiguous-paths', async () => {
+    for (const mode of ['swapped', 'missing', 'duplicate', 'disconnected'] as const) {
+      await rejects(() => prepare(services, pack => {
+        phasePack(pack); const choice = pack.templates[0].choices[0], binding = choice.phaseBinding!;
+        if (mode === 'swapped') choice.targetOutputStateId = choice.recipe.steps[0].outputs[0].stateId;
+        if (mode === 'missing') binding.transferStepIds = [];
+        if (mode === 'duplicate') binding.transferStepIds.push(binding.transferStepIds[0]);
+        if (mode === 'disconnected') binding.transferStepIds = [choice.conversionStepId];
+      }), 'VALIDATION_FAILED');
+    }
+  });
+  await observe('terminal-phase-binding-rejects-mismatch-and-unsupported-transition', async () => {
+    for (const mode of ['phase', 'transition'] as const) {
+      await rejects(() => prepare(services, pack => {
+        phasePack(pack); const choice = pack.templates[0].choices[0];
+        if (mode === 'phase') { const recipe = mutable(choice.recipe), state = recipe.states.find(s => s.speciesId === 'template:dissolved')!;
+          state.identity = { status: 'known', value: { compositionId: target.composition.id, phaseId: 'phase:wrong' } }; choice.recipe = recipe; }
+        else { const recipe = mutable(choice.recipe); recipe.steps[1].operation = 'isolation'; choice.recipe = recipe; }
+      }), 'VALIDATION_FAILED');
+    }
+  });
+  await observe('terminal-phase-binding-version-pin-and-owner-isolation', async () => {
+    const f = await prepare(services, phasePack), other = new TerminalHypothesisAuthority(f.pins, services), otherToken = await other.admit(f.pack);
+    await rejects(() => f.authority.generate(f.proposalAuthority, f.batch, otherToken, f.index, f.input, servicesClock(services)), 'TEMPLATE_NOT_ADMITTED');
+    const altered = clone(f.pack); altered.schema = 1; await rejects(() => f.authority.admit(altered), 'TEMPLATE_NOT_ADMITTED');
+    await rejects(() => prepare(services, pack => { phasePack(pack); pack.schema = 1; }), 'VALIDATION_FAILED');
+  });
   await observe('terminal-native-issued-batch-pack-pin-and-token-required', async () => {
     const f = await prepare(services); await rejects(() => f.authority.generate(f.proposalAuthority, clone(f.batch), f.token, f.index, f.input, servicesClock(services)), 'PROTOTYPE_NOT_ADMITTED');
     await rejects(() => f.authority.generate(f.authority as never, f.batch, f.token, f.index, f.input, servicesClock(services)), 'PROTOTYPE_NOT_ADMITTED');

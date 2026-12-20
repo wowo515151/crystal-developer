@@ -1,5 +1,15 @@
 # Bounded terminal hypotheses source preparation
 
+## Phase-resolved binding
+
+Schema 2 opts into `reviewed-phase-resolved-terminal-exact-balance-v2` with a separately hash-pinned native pack. Each choice declares a conversion-product species and an ordered, explicit transfer-step path to the final target. The supported subset uses one conversion and an unambiguous chain of single-input, single-output transfer steps. The conversion product has the candidate composition by conditional template assumption and an explicit charge and physical state. Its phase ID is absent. Only the final target is bound to the candidate phase. The generated hypothesis records both species IDs, the method and the transfer steps. Source graph, pack pin and candidate lineage remain available. No phase, process compatibility, yield or synthesis is inferred from a formula.
+
+The existing process assessor permits phase changes through growth or thermal treatment. An operation label alone supplies no supporting evidence. Unsupported transitions are rejected at admission and all transferred compatibility and quantities remain unknown or assumed. Other multiphase paths remain unsupported. Schema 1 retains its valid single-identity output semantics and historical pins. Contradictory target identities are now rejected before substitution. Previously retained contradictory packs require explicit review and a new version and pin, never automatic migration.
+
+The hosted checks include synthetic legacy-rebinding regression, distinct conversion/final identities, unknown intermediate phase, path and transition rejection, pin and owner isolation. These checks qualify software identity handling only. The published KCl process remains reference-only and no KCl/B2 template or route is admitted.
+
+## Existing exact-balance contract
+
 Frozen method: `reviewed-terminal-choices-exact-balance-v1`. Native code hash-pins a finite template pack, chooses at most eight actual native-issued candidate IDs and eight admitted template IDs, sorts each by ID, and visits each template's at most four explicit reactant/coproduct choices in ID order. Domain applicability requires every target element and the exact admitted parent family to occur in the template's declared domain. No arbitrary species combinations, inferred precursor, analog, charge, reservoir or reaction direction are invented.
 
 Each choice includes a full process recipe, target placeholder species ID, selected chemical conversion step, final target output state and required operations. Existing process validators check the graph. Generated records rebind only the placeholder to the native candidate's exact composition/phase ID, preserve original generation geometry and parent/history in the returned batch, and label phase selectivity unresolved. Template conditions are explicitly inferred. Supporting analogs retain their ID, source IDs, evidence kind, applicability statement and limitations. A synthetic reviewed software template is never evidence of an actual chemical analog; imported published steps remain template lineage rather than experimentally demonstrated candidate synthesis.

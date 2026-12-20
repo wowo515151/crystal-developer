@@ -11,15 +11,17 @@ import { planRoutes, type PlannerResult, type PlannerServices } from '../../plan
 import { assertNativeProposalBatch, proposalCanonical, type CandidateProposal, type ProposalAuthority, type ProposalBatch, type ProposalHash } from './proposals.ts';
 
 export const terminalHypothesisMethod = 'reviewed-terminal-choices-exact-balance-v1';
+export const phaseResolvedTerminalMethod = 'reviewed-phase-resolved-terminal-exact-balance-v2';
 export const terminalHypothesisProfile = Object.freeze({ maxCandidates: 8, maxTemplates: 8, maxChoices: 4, maxTerms: 16, maxRecipeSteps: 8,
   maxRecipeStates: 64, packBytes: 1048576, requestBytes: 262144, maxAttempts: 64, maxHypotheses: 16, maxSiteVisits: 16384,
   maxBalanceOperations: 1280000, maxOperationsPerAttempt: 20000, maxRouteCalls: 16, maxRouteTargets: 32 });
 export interface TerminalAnalog { id: string; evidenceKind: 'synthetic-fixture' | 'imported-published'; sourceIds: string[]; applicability: string; limitations: string[] }
 export interface TerminalChoice { id: string; reactants: ReactionTerm[]; coproducts: ReactionTerm[]; recipe: NativeRecipe;
-  targetSpeciesId: string; conversionStepId: string; targetOutputStateId: string; requiredOperations: NativeProcessStep['operation'][] }
+  targetSpeciesId: string; conversionStepId: string; targetOutputStateId: string; requiredOperations: NativeProcessStep['operation'][];
+  phaseBinding?: { conversionProduct: NativeSpecies; transferStepIds: string[] } }
 export interface TerminalTemplate { id: string; domain: { elements: Element[]; parentFamilies: string[] }; analogs: TerminalAnalog[];
   targetCharge: string; conditions: ReactionConditions; provenance: Provenance; choices: TerminalChoice[] }
-export interface TerminalTemplatePack { schema: 1; id: string; version: string; templates: TerminalTemplate[] }
+export interface TerminalTemplatePack { schema: 1 | 2; id: string; version: string; templates: TerminalTemplate[] }
 export interface TerminalPackPin { sha256: string; kind: 'synthetic-fixture' | 'native-reviewed-template-pack' }
 export interface AdmittedTerminalPack { readonly sha256: string; readonly packId: string }
 export interface TerminalBudget { maxAttempts: number; maxHypotheses: number; maxSiteVisits: number; maxBalanceOperations: number; maxRouteCalls: number; maxRouteTargets: number }
@@ -42,9 +44,49 @@ const unknown = () => ({ status: 'unknown' as const, reasons: ['Not established 
 const known = <T>(value: T) => ({ status: 'known' as const, value });
 const termId = (term: ReactionTerm) => term.kind === 'material' ? term.species.speciesId : term.speciesId;
 const sorted = <T extends { id: string }>(values: T[]) => [...values].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+/** Check placeholder identities before substitution can erase a conflicting phase. */
+function validateTargetBinding(choice: TerminalChoice, schema: 1 | 2, contracts: ReactionContracts, arithmetic: RationalArithmetic, charge: string) {
+  const states = new Map(choice.recipe.states.map(state => [state.id, state]));
+  const conversion = choice.recipe.steps.find(step => step.id === choice.conversionStepId)!;
+  const targetStates = choice.recipe.states.filter(state => state.speciesId === choice.targetSpeciesId);
+  const sameIdentity = (a: typeof targetStates[number], b: typeof targetStates[number]) =>
+    a.identity.status === 'known' && b.identity.status === 'known' && a.identity.value.compositionId === b.identity.value.compositionId && a.identity.value.phaseId === b.identity.value.phaseId;
+  check(targetStates.length > 0 && targetStates.every(state => sameIdentity(state, targetStates[0])));
+  if (schema === 1) return;
+  const binding = choice.phaseBinding; check(binding); keys(binding, ['conversionProduct', 'transferStepIds']);
+  const product = normalizeNativeSpecies(binding.conversionProduct, contracts, arithmetic);
+  check(product.speciesId !== choice.targetSpeciesId && product.phaseId === undefined && product.charge.status === 'known' && product.charge.value === charge);
+  ids(binding.transferStepIds, 1, terminalHypothesisProfile.maxRecipeSteps);
+  check(!binding.transferStepIds.includes(choice.conversionStepId));
+  const productStates = choice.recipe.states.filter(state => state.speciesId === product.speciesId);
+  check(productStates.length > 0 && productStates.every(state => state.identity.status === 'known' && state.identity.value.compositionId === product.composition.id && state.identity.value.phaseId === undefined));
+  check(targetStates[0].identity.status === 'known' && targetStates[0].identity.value.compositionId === product.composition.id && !!targetStates[0].identity.value.phaseId);
+  const starts = conversion.outputs.map(port => states.get(port.stateId)!).filter(state => state.speciesId === product.speciesId);
+  check(starts.length === 1 && !conversion.outputs.some(port => states.get(port.stateId)?.speciesId === choice.targetSpeciesId));
+  let current = starts[0].id;
+  for (const stepId of binding.transferStepIds) {
+    const step = choice.recipe.steps.find(item => item.id === stepId);
+    check(step && !step.reactionId && step.inputs.length === 1 && step.outputs.length === 1 && step.inputs[0].stateId === current);
+    const before = states.get(current)!, after = states.get(step.outputs[0].stateId)!;
+    check([product.speciesId, choice.targetSpeciesId].includes(after.speciesId ?? '') && before.identity.status === 'known' && after.identity.status === 'known');
+    check(before.identity.value.compositionId === after.identity.value.compositionId);
+    if (before.identity.value.phaseId !== after.identity.value.phaseId) check(step.operation === 'growth' || step.operation === 'thermal-treatment');
+    current = after.id;
+  }
+  check(current === choice.targetOutputStateId && states.get(current)?.speciesId === choice.targetSpeciesId);
+  check(!choice.reactants.concat(choice.coproducts).some(term => termId(term) === product.speciesId));
+  // Every occurrence of these placeholders must be on the declared conversion-to-output chain.
+  const pathStates = new Set([starts[0].id, ...binding.transferStepIds.map(id => choice.recipe.steps.find(step => step.id === id)!.outputs[0].stateId)]);
+  check([...productStates, ...targetStates].every(state => pathStates.has(state.id)));
+  check(choice.recipe.inputs.every(id => !pathStates.has(id)) && choice.recipe.outputs.filter(id => pathStates.has(id)).every(id => id === current));
+  check(choice.recipe.steps.every(step =>
+    step.reservoirSpeciesIds.every(id => id !== product.speciesId && id !== choice.targetSpeciesId) &&
+    step.inputs.every(port => !pathStates.has(port.stateId) || binding.transferStepIds.includes(step.id))));
+}
 export interface TerminalHypothesis {
   id: string; candidateId: string; templateId: string; choiceId: string; equivalentChoiceIds: string[]; templatePackSHA256: string; templatePackKind: TerminalPackPin['kind'];
   evidenceKind: 'generated-hypothesis'; analogs: TerminalAnalog[]; applicability: { elements: Element[]; parentFamily: string; status: 'within-declared-template-domain'; candidateValidation: 'not-evaluated' };
+  phaseBinding?: { method: typeof phaseResolvedTerminalMethod; conversionSpeciesId: string; finalSpeciesId: string; transferStepIds: string[]; status: 'conditional-template-binding' };
   reaction: NativeReaction; conservation: NonNullable<ReturnType<typeof validateReaction>['conservation']>; recipe: NativeRecipe; processAssessment: ProcessAssessment;
   requiredOperationCheck: { missing: NativeProcessStep['operation'][]; required: NativeProcessStep['operation'][] };
   conditionsStatus: 'inferred-from-template'; classification: 'incomplete';
@@ -72,7 +114,7 @@ export class TerminalHypothesisAuthority {
   async admit(input: TerminalTemplatePack): Promise<AdmittedTerminalPack> {
     inspectJson(input, { maxBytes: terminalHypothesisProfile.packBytes, maxNodes: 50000, maxDepth: 40, maxArrayLength: 1024 });
     const pack = clone(input), sha256 = await this.#sha(pack), pin = this.#pins.find(item => item.sha256 === sha256); check(pin, 'TEMPLATE_NOT_ADMITTED');
-    keys(pack, ['schema', 'id', 'version', 'templates']); check(pack.schema === 1); id(pack.id); id(pack.version); list(pack.templates, 1, 8);
+    keys(pack, ['schema', 'id', 'version', 'templates']); check(pack.schema === 1 || pack.schema === 2); id(pack.id); id(pack.version); list(pack.templates, 1, 8);
     const allIds = new Set<string>();
     for (const template of pack.templates) {
       keys(template, ['id', 'domain', 'analogs', 'targetCharge', 'conditions', 'provenance', 'choices']); id(template.id); check(!allIds.has(template.id)); allIds.add(template.id);
@@ -85,7 +127,7 @@ export class TerminalHypothesisAuthority {
         ids(analog.sourceIds, 1, 16); text(analog.applicability); list(analog.limitations, 1, 16); analog.limitations.forEach(text); }
       list(template.choices, 1, 4); const choiceIds = new Set<string>();
       for (const choice of template.choices) {
-        keys(choice, ['id', 'reactants', 'coproducts', 'recipe', 'targetSpeciesId', 'conversionStepId', 'targetOutputStateId', 'requiredOperations']); id(choice.id); check(!choiceIds.has(choice.id)); choiceIds.add(choice.id);
+        keys(choice, ['id', 'reactants', 'coproducts', 'recipe', 'targetSpeciesId', 'conversionStepId', 'targetOutputStateId', 'requiredOperations', ...(pack.schema === 2 ? ['phaseBinding'] : [])]); id(choice.id); check(!choiceIds.has(choice.id)); choiceIds.add(choice.id);
         id(choice.targetSpeciesId); id(choice.conversionStepId); id(choice.targetOutputStateId); list(choice.reactants, 1, 8); list(choice.coproducts, 0, 7);
         check(choice.reactants.length + choice.coproducts.length + 1 <= terminalHypothesisProfile.maxTerms, 'RESOURCE_LIMIT');
         const speciesIds = new Set<string>();
@@ -95,9 +137,12 @@ export class TerminalHypothesisAuthority {
         const conversion = choice.recipe.steps.find(step => step.id === choice.conversionStepId);
         check(conversion?.operation === 'chemical-conversion' && !!conversion.reactionId && choice.recipe.steps.filter(step => !!step.reactionId).length === 1);
         check(choice.recipe.outputs.includes(choice.targetOutputStateId) && choice.recipe.states.find(state => state.id === choice.targetOutputStateId)?.speciesId === choice.targetSpeciesId);
-        for (const state of choice.recipe.states) check(state.speciesId === choice.targetSpeciesId || !!state.speciesId && speciesIds.has(state.speciesId));
+        validateTargetBinding(choice, pack.schema, this.#contracts, this.#math(), template.targetCharge);
+        const conversionSpeciesId = pack.schema === 2 ? choice.phaseBinding!.conversionProduct.speciesId : choice.targetSpeciesId;
+        check(!speciesIds.has(conversionSpeciesId));
+        for (const state of choice.recipe.states) check(state.speciesId === choice.targetSpeciesId || state.speciesId === conversionSpeciesId || !!state.speciesId && speciesIds.has(state.speciesId));
         const states = new Map(choice.recipe.states.map(state => [state.id, state]));
-        for (const [requiredIds, ports] of [[choice.reactants.map(termId), conversion.inputs], [[choice.targetSpeciesId, ...choice.coproducts.map(termId)], conversion.outputs]] as const) {
+        for (const [requiredIds, ports] of [[choice.reactants.map(termId), conversion.inputs], [[conversionSpeciesId, ...choice.coproducts.map(termId)], conversion.outputs]] as const) {
           const available = [...ports.map(port => states.get(port.stateId)?.speciesId), ...conversion.reservoirSpeciesIds];
           check(requiredIds.every(id => available.includes(id)));
         }
@@ -107,10 +152,11 @@ export class TerminalHypothesisAuthority {
     }
     const token = immutable({ sha256, packId: pack.id }); packs.set(token, { owner: this, pack: immutable(pack), pin: immutable(clone(pin)) }); return token;
   }
-  #recipe(choice: TerminalChoice, target: NativeSpecies, reaction: NativeReaction, provenance: Provenance): NativeRecipe {
+  #recipe(choice: TerminalChoice, target: NativeSpecies, reaction: NativeReaction, provenance: Provenance, conversionProduct?: NativeSpecies): NativeRecipe {
     const evidence: ProcessEvidence = { status: 'assumption', references: reaction.evidence.references, provenance, limitations: ['Template transfer to candidate is unvalidated.'] };
     const recipe: NativeRecipe = { ...clone(choice.recipe), id: reaction.id.replace(':reaction:', ':recipe:'), evidence,
       states: choice.recipe.states.map(state => ({ ...clone(state), ...(state.speciesId === choice.targetSpeciesId ? { speciesId: target.speciesId, identity: known({ compositionId: target.composition.id, phaseId: target.phaseId }) } : {}),
+        ...(conversionProduct && state.speciesId === choice.phaseBinding?.conversionProduct.speciesId ? { speciesId: conversionProduct.speciesId, identity: known({ compositionId: conversionProduct.composition.id }) } : {}),
         evidence, purity: unknown(), grade: unknown(), dimensions: unknown(), propertyConditions: {} })),
       steps: choice.recipe.steps.map(step => ({ ...clone(step), ...(step.id === choice.conversionStepId ? { reactionId: reaction.id } : {}),
         reservoirSpeciesIds: step.reservoirSpeciesIds.map(id => id === choice.targetSpeciesId ? target.speciesId : id),
@@ -144,13 +190,19 @@ export class TerminalHypothesisAuthority {
       if (!template.domain.parentFamilies.includes(candidate.generation.parent.family) || candidate.composition.elements.some(entry => !template.domain.elements.includes(entry.element))) {
         decision.disposition = 'outside-domain'; accounting.outsideDomain++; decisions.push(decision); continue;
       }
+      const method = native.pack.schema === 2 ? phaseResolvedTerminalMethod : terminalHypothesisMethod;
       const references = [...new Set(template.analogs.flatMap(analog => analog.sourceIds))], provenance: Provenance = { ...clone(template.provenance), origin: 'heuristic', extraction: 'derived', review: 'validated_schema', phaseMatch: 'unresolved',
-        methodId: terminalHypothesisMethod, methodVersion: '1', inputIds: [native.pack.id, template.id, choice.id, ...template.analogs.map(analog => analog.id), candidate.id, candidate.generation.parent.structureId],
+        methodId: method, methodVersion: native.pack.schema === 2 ? '2' : '1', inputIds: [native.pack.id, template.id, choice.id, ...template.analogs.map(analog => analog.id), candidate.id, candidate.generation.parent.structureId],
         limitations: ['Generated terminal hypothesis; balance and analog transfer establish no candidate synthesis, selectivity, kinetics, stability, growth or yield.'] };
       const target: NativeSpecies = { speciesId: 'terminal:target:' + candidate.id.slice('candidate:'.length), composition: candidate.composition, phaseId: candidate.phase.id,
         state: { status: 'unknown', reason: 'Hypothetical unrelaxed candidate; state and selective formation unresolved.' }, charge: { status: 'known', value: template.targetCharge }, role: 'material' };
+      const conversionProduct: NativeSpecies | undefined = native.pack.schema === 2 ? {
+        ...clone(choice.phaseBinding!.conversionProduct), composition: candidate.composition,
+        speciesId: 'terminal:conversion:' + await this.#sha({ method, candidateId: candidate.id, pack: token.sha256, product: choice.phaseBinding!.conversionProduct }),
+      } : undefined;
+      if (cancelled()) break outer;
       const arithmetic = this.#math(Math.min(20000, request.budget.maxBalanceOperations - accounting.balanceOperations));
-      const reactionInput: NativeReaction = { id: 'terminal:pending', basis: 'explicit candidate ordered-cell equation extent', reactants: clone(choice.reactants), products: [{ kind: 'material', species: target, coefficient: '1' }, ...clone(choice.coproducts)],
+      const reactionInput: NativeReaction = { id: 'terminal:pending', basis: 'explicit candidate ordered-cell equation extent', reactants: clone(choice.reactants), products: [{ kind: 'material', species: conversionProduct ?? target, coefficient: '1' }, ...clone(choice.coproducts)],
         direction: 'forward', reverse: { status: 'not-authorized' }, conditions: template.conditions, evidence: { references, provenance }, phaseSpecificity: 'unresolved' };
       const balanced = balanceReaction(reactionInput, this.#contracts, arithmetic); accounting.balanceOperations += arithmetic.operations;
       if (balanced.status !== 'balanced' || !balanced.record || !balanced.validation?.conservation) {
@@ -171,9 +223,9 @@ export class TerminalHypothesisAuthority {
       if (seen.has(reactionKey)) { decision.disposition = 'duplicate'; decision.duplicateOf = seen.get(reactionKey)!;
         const prior = hypotheses.find(hypothesis => hypothesis.id === decision.duplicateOf); check(prior); prior.equivalentChoiceIds.push(choice.id);
         accounting.duplicates++; decisions.push(decision); continue; }
-      const hash = await this.#sha({ method: terminalHypothesisMethod, requestId: request.id, candidateId: candidate.id, templatePack: token.sha256, templateId: template.id, choiceId: choice.id, reaction: balanced.record });
+      const hash = await this.#sha({ method, requestId: request.id, candidateId: candidate.id, templatePack: token.sha256, templateId: template.id, choiceId: choice.id, reaction: balanced.record });
       if (cancelled()) break outer;
-      const hypothesisId = 'terminal:hypothesis:' + hash, reaction: NativeReaction = { ...balanced.record, id: 'terminal:reaction:' + hash }, recipe = this.#recipe(choice, target, reaction, provenance);
+      const hypothesisId = 'terminal:hypothesis:' + hash, reaction: NativeReaction = { ...balanced.record, id: 'terminal:reaction:' + hash }, recipe = this.#recipe(choice, target, reaction, provenance, conversionProduct);
       const spec: NativeProductSpec = { id: 'terminal:spec:' + hash, target: { compositionId: candidate.composition.id, phaseId: candidate.phase.id, phaseMatchPolicy: 'exact' },
         form: known(request.requiredForm), grade: unknown(), dimensions: [], minimumPurity: '1', acceptedQuantity: unknown(), propertyConditions: {} };
       const processAssessment = assessRecipeProduct(recipe, spec, choice.targetOutputStateId, { equipment: { status: 'unknown', reasons: ['No candidate equipment verification.'] }, reactionRecords: new Map([[reaction.id, reaction]]) }, this.#processContracts());
@@ -199,13 +251,14 @@ export class TerminalHypothesisAuthority {
       }
       if (cancelled()) break outer;
       const hypothesis: TerminalHypothesis = { id: hypothesisId, candidateId: candidate.id, templateId: template.id, choiceId: choice.id, equivalentChoiceIds: [choice.id], templatePackSHA256: token.sha256, templatePackKind: native.pin.kind, evidenceKind: 'generated-hypothesis', analogs: clone(template.analogs),
+        ...(conversionProduct ? { phaseBinding: { method: phaseResolvedTerminalMethod, conversionSpeciesId: conversionProduct.speciesId, finalSpeciesId: target.speciesId, transferStepIds: clone(choice.phaseBinding!.transferStepIds), status: 'conditional-template-binding' as const } } : {}),
         applicability: { elements: candidate.composition.elements.map(entry => entry.element), parentFamily: candidate.generation.parent.family, status: 'within-declared-template-domain', candidateValidation: 'not-evaluated' },
         reaction, conservation: balanced.validation.conservation, recipe, processAssessment, requiredOperationCheck: { missing, required }, conditionsStatus: 'inferred-from-template', classification: 'incomplete', precursorConnection: connection,
         unresolved: { kinetics: 'unknown', phaseSelectivity: 'unknown', formationEnergy: 'unknown', stability: 'unknown', growthConditions: 'unknown', manufacturingYield: 'unknown', thermodynamics: 'not-evaluated', completeCandidateRoute: 'not-established' } };
       hypotheses.push(hypothesis); seen.set(reactionKey, hypothesisId); accounting.retained++; decision.disposition = 'retained'; decision.hypothesisId = hypothesisId; decisions.push(decision);
     }
     check(accounting.visited === decisions.length && accounting.visited + accounting.unvisited === total && accounting.visited === accounting.retained + accounting.outsideDomain + accounting.balanceRejected + accounting.duplicates + accounting.cancelledAttempts);
-    return immutable({ schema: 1 as const, method: terminalHypothesisMethod, batch, templatePack: native.pack, templatePackSHA256: token.sha256, templatePackKind: native.pin.kind,
+    return immutable({ schema: native.pack.schema, method: native.pack.schema === 2 ? phaseResolvedTerminalMethod : terminalHypothesisMethod, batch, templatePack: native.pack, templatePackSHA256: token.sha256, templatePackKind: native.pin.kind,
       request, catalogueScope: index.scope, hypotheses, decisions, accounting,
       limitations: ['Generated hypotheses only; no producer/catalogue/SDK activation, joint precursor stock allocation, complete candidate route, model support, stability, energy, selectivity, kinetics, growth or yield proof.'] });
   }
