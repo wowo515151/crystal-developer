@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "fac96b8cb1cd3e54a89a1edf08c87969441c1b88",
+  "sourceBase": "9acaa37b0912a6d37a1748bf224772fa28fca912",
   "scope": "documented-owned-workbench-version-bound-retained-e",
   "node": "24.22.3",
   "files": [
@@ -731,8 +731,8 @@
     },
     {
       "path": "scripts/verify-owned-e-replay.mjs",
-      "sha256": "4e261db867cfda24160dc8efe1d0263cd9bed4e644b9c0cd8f92d9ce348602f4",
-      "gitBlob": "5eee801862809b169f94e6ec43e947388c5b8eac"
+      "sha256": "4863fa5081a7ef5a05e4f293c416dd1e3ae86f5772771fc60388e69c4fb12cdc",
+      "gitBlob": "1bd63a18abf85de9d4836205b2d2dbfe280be0ff"
     }
   ],
   "assets": [
