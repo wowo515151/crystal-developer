@@ -1,3 +1,4 @@
+import { AcquiredCampaignSession } from '../../../packages/chains/src/chain-acquired-campaign-session.ts';
 import { runDeclaredAcquiredChainACampaign, inspectDeclaredAcquiredChainACampaignProject, type AcquiredCampaignRequest } from '../../../packages/chains/src/chain-acquired-campaign-sdk-service.ts';
 import { runDeclaredPublicChainE, inspectDeclaredPublicChainEProject } from '../../../packages/chains/src/chain-e-public-sdk-service.ts';
 import { runDeclaredChainE, inspectDeclaredChainEProject } from '../../../packages/chains/src/chain-e-service.ts';
@@ -125,6 +126,7 @@ export class WorkbenchSession {
   #controller: RunController; #store: ArtifactStore; #backend: ArtifactBackend;
   #compiler?: CompilerService; #compilerPending?: Promise<CompilerService>;
   #compilerStartup?: AbortController;
+  #acquiredCampaignOwner = new AcquiredCampaignSession();
   #container?: HTMLElement; #editorAbort = new AbortController(); #disposed = false;
   #native = new Map<string, R0NativeRun | R1NativeRun>(); #inspectable = new Set<string>();
   #catalogHash: string; #schemaHash: string; #latestResult?: ControlledRunResult;
@@ -272,6 +274,10 @@ export class WorkbenchSession {
       readSharedStudyConditionalCost: request => this.readSharedStudyConditionalCost(request),
       compareNistSeebeckReference: request => this.compareNistSeebeckReference(request),
       readLiuDetectorResponse: request => this.readLiuDetectorResponse(request),
+      startAcquiredChainACampaignSession: (request, signal) => this.#declaredChainOperation(async () => this.#acquiredCampaignOwner.start(request, signal)),
+      resumeAcquiredChainACampaignSession: (request, signal) => this.#declaredChainOperation(async () => this.#acquiredCampaignOwner.resume(request, signal)),
+      getAcquiredChainACampaignSession: (request) => this.#declaredChainOperation(async () => this.#acquiredCampaignOwner.status()),
+      closeAcquiredChainACampaignSession: (request) => this.#declaredChainOperation(async () => this.#acquiredCampaignOwner.close()),
       runAcquiredChainACampaign: (request, signal) => this.#declaredChainOperation(() => runDeclaredAcquiredChainACampaign(request, signal)),
       inspectAcquiredChainACampaignProject: (request, signal) => this.#declaredChainOperation(() => inspectDeclaredAcquiredChainACampaignProject(request, signal)),
       runPublicChainE: request => this.runPublicChainE(request),
@@ -1335,8 +1341,10 @@ export class WorkbenchSession {
   }
   dispose(): Promise<void> {
     if (this.#disposeTask) return this.#disposeTask;
+    const campaignShutdown = this.#acquiredCampaignOwner.dispose();
     this.#disposed = true; this.#preparing = undefined; this.#editorAbort.abort(); this.#researchImportStaging?.close();
     return this.#disposeTask = (async () => {
+      await campaignShutdown;
       await this.#controller.dispose();
       while (this.#tasks.size) await Promise.allSettled([...this.#tasks]);
       await this.#compilerPending?.catch(() => {});

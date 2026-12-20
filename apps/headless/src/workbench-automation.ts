@@ -39,6 +39,10 @@ export interface AutomationHooks {
   readSharedStudyConditionalCost?(request: DTO.SharedStudyCostReadRequest): Promise<DTO.JsonRecord>;
   compareNistSeebeckReference?(request: DTO.NistSeebeckComparisonReadRequest): Promise<DTO.JsonRecord>;
   readLiuDetectorResponse?(request: DTO.LiuDetectorResponseReadRequest): Promise<DTO.JsonRecord>;
+  startAcquiredChainACampaignSession?(request: import('../../../packages/chains/src/chain-acquired-campaign-sdk-service.ts').AcquiredCampaignRequest, signal?: AbortSignal): Promise<DTO.JsonRecord>;
+  resumeAcquiredChainACampaignSession?(request: { reference: import('../../../packages/chains/src/chain-acquired-campaign-session.ts').AcquiredCampaignReference }, signal?: AbortSignal): Promise<DTO.JsonRecord>;
+  getAcquiredChainACampaignSession?(request: Record<string, never>): Promise<DTO.JsonRecord>;
+  closeAcquiredChainACampaignSession?(request: Record<string, never>): Promise<DTO.JsonRecord>;
   runAcquiredChainACampaign?(request: import('../../../packages/chains/src/chain-acquired-campaign-sdk-service.ts').AcquiredCampaignRequest, signal?: AbortSignal): Promise<DTO.JsonRecord>;
   inspectAcquiredChainACampaignProject?(request: { project: string }, signal?: AbortSignal): Promise<DTO.JsonRecord>;
   runPublicChainE?(request: import('../../../packages/chains/src/chain-e-public-sdk-service.ts').PublicChainERequest): Promise<DTO.JsonRecord>;
@@ -224,7 +228,7 @@ export class WorkbenchAutomation {
   }
   async dispatch(method: AutomationMethod, raw: DTO.JsonRecord, signal?: AbortSignal): Promise<unknown> {
     if (!this.#hooks.enabled) throw new AutomationFault('UNAVAILABLE', 'The R1 in-page automation profile is unavailable.');
-    if (signal && !['runChainAGraph','runAcquiredChainACampaign','inspectAcquiredChainACampaignProject'].includes(method)) throw new AutomationFault('UNAVAILABLE', 'Host cancellation is not available for this operation.');
+    if (signal && !['startAcquiredChainACampaignSession','resumeAcquiredChainACampaignSession','runChainAGraph','runAcquiredChainACampaign','inspectAcquiredChainACampaignProject'].includes(method)) throw new AutomationFault('UNAVAILABLE', 'Host cancellation is not available for this operation.');
     switch (method) {
       case 'getCapabilities': return automationCopy({ protocolVersion: 1, profileVersion, methods: hostMethods,
         identity: this.#identity, registryHash: await this.#registryHash, limits, retention, samePageOnly: true, r2: 'unavailable' });
@@ -268,6 +272,26 @@ export class WorkbenchAutomation {
         const request = checked(validators.validateLiuDetectorResponseReadRequest, raw);
         if (!this.#hooks.readLiuDetectorResponse) throw new AutomationFault('UNAVAILABLE', 'Native response reader is unavailable.');
         return this.#hooks.readLiuDetectorResponse(request);
+      }
+      case 'startAcquiredChainACampaignSession': {
+        const request = checked(validators.validateAcquiredChainACampaignRequest, raw);
+        if (!this.#hooks.startAcquiredChainACampaignSession) throw new AutomationFault('UNAVAILABLE', 'Native campaign owner unavailable.');
+        return this.#hooks.startAcquiredChainACampaignSession(request, signal);
+      }
+      case 'resumeAcquiredChainACampaignSession': {
+        const request = checked(validators.validateAcquiredChainACampaignSessionActionRequest, raw);
+        if (!this.#hooks.resumeAcquiredChainACampaignSession) throw new AutomationFault('UNAVAILABLE', 'Native campaign owner unavailable.');
+        return this.#hooks.resumeAcquiredChainACampaignSession(request, signal);
+      }
+      case 'getAcquiredChainACampaignSession': {
+        const request = checked(validators.validateAcquiredChainACampaignSessionStatusRequest, raw);
+        if (!this.#hooks.getAcquiredChainACampaignSession) throw new AutomationFault('UNAVAILABLE', 'Native campaign owner unavailable.');
+        return this.#hooks.getAcquiredChainACampaignSession(request);
+      }
+      case 'closeAcquiredChainACampaignSession': {
+        const request = checked(validators.validateAcquiredChainACampaignSessionStatusRequest, raw);
+        if (!this.#hooks.closeAcquiredChainACampaignSession) throw new AutomationFault('UNAVAILABLE', 'Native campaign owner unavailable.');
+        return this.#hooks.closeAcquiredChainACampaignSession(request);
       }
       case 'runAcquiredChainACampaign': {
         const request = checked(validators.validateAcquiredChainACampaignRequest, raw);

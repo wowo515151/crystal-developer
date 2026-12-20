@@ -1,0 +1,34 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:AcquiredChainACampaignSessionResult",
+  "title": "AcquiredChainACampaignSessionResult",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "const": "acquired-chain-a-campaign-session-result"
+    },
+    "version": {
+      "const": 1
+    },
+    "result": {
+      "$ref": "urn:crystal:v1:AcquiredChainACampaignWire"
+    },
+    "reference": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "urn:crystal:v1:AcquiredChainACampaignSessionReference"
+        }
+      ]
+    }
+  },
+  "required": [
+    "kind",
+    "version",
+    "result",
+    "reference"
+  ],
+  "additionalProperties": false
+}

@@ -51,7 +51,8 @@ import {
   assessR1Product
 } from './r1-process.ts';
 import { projectCostFlowView } from './r1-cost-flow-view.ts';
-import { runDeclaredAcquiredChainACampaign, inspectDeclaredAcquiredChainACampaign } from '../../../packages/chains/src/chain-acquired-campaign-sdk-service.ts';
+import { runDeclaredAcquiredChainACampaign, inspectDeclaredAcquiredChainACampaignProject } from '../../../packages/chains/src/chain-acquired-campaign-sdk-service.ts';
+import { AcquiredCampaignSession } from '../../../packages/chains/src/chain-acquired-campaign-session.ts';
 import { runDeclaredPublicChainE, inspectDeclaredPublicChainEProject } from '../../../packages/chains/src/chain-e-public-sdk-service.ts';
 import { runDeclaredChainE, inspectDeclaredChainEProject } from '../../../packages/chains/src/chain-e-service.ts';
 import { runDeclaredChainAGraph, inspectDeclaredChainAGraphProject } from '../../../packages/chains/src/chain-a-graph-service.ts';
@@ -203,53 +204,85 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
   const scopes = new Map<string, DTO.JsonRecord>();
   let closed = false;
   const brokers = new Set<CapabilityBroker>();
+  const acquiredCampaignOwner = new AcquiredCampaignSession();
   const derivedIds = new Set<string>();
+  const scheduleScientific = (name: string, signal: AbortSignal, work: () => unknown | Promise<unknown>) => {
+    const task = sequence.then(async () => {
+      if (closed) throw new BridgeFault('CANCELLED', 'Native run is closed');
+      active(signal);
+      science.signal = signal;
+      try {
+        const output = json(await work());
+        if (output && typeof output === 'object' && !Array.isArray(output)) {
+          const coverage = output.coverage;
+          if (coverage && typeof coverage === 'object' && !Array.isArray(coverage)) {
+            coveragePartial ||= coverage.status === 'partial'
+              || coverage.state !== undefined && coverage.state !== 'complete-needed-kinds';
+          }
+          coveragePartial ||= output.completion === 'partial';
+          if (coverage !== undefined || output.completion !== undefined) {
+            const scope = record({
+              method: name,
+              ...(coverage !== undefined ? { coverage } : {}),
+              ...(output.completion !== undefined ? { completion: output.completion } : {}),
+              ...(output.stopReason !== undefined ? { stopReason: output.stopReason } : {}),
+            });
+            if (scopes.size < 128) scopes.set(canonical(scope), scope);
+          }
+        }
+        return output;
+      } catch (error) {
+        if (error instanceof BridgeFault) throw error;
+        const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string' ? errors[error.code]: undefined;
+        throw new BridgeFault(code ?? 'INTERNAL_ERROR', error instanceof Error ? error.message: 'Native capability failed');
+      } finally {
+        partial ||= signal.aborted;
+        science.signal = options.signal;
+      }
+    });
+    sequence = task.then(() => undefined, () => undefined);
+    return task;
+  };
   const add = <T extends readonly unknown[]>(
     name: string,
     validator: (value: unknown) => value is T,
     work: (args: T, context: CapabilityContext, signal: AbortSignal) => unknown | Promise<unknown>,
   ) => {
     handlers.set(name, (args, context) => {
-      // Snapshot actual validated guest data before any await. No callbacks or data-authored code.
       const request = freeze(copyData(checked(validator, args)));
       const signal = AbortSignal.any([options.signal, context.signal]);
-      const task = sequence.then(async () => {
-        if (closed) throw new BridgeFault('CANCELLED', 'Native run is closed');
-        active(signal);
-        science.signal = signal;
-        try {
-          const output = json(await work(checked(validator, request), context, signal));
-          if (output && typeof output === 'object' && !Array.isArray(output)) {
-            const coverage = output.coverage;
-            if (coverage && typeof coverage === 'object' && !Array.isArray(coverage)) {
-              coveragePartial ||= coverage.status === 'partial'
-                || coverage.state !== undefined && coverage.state !== 'complete-needed-kinds';
-            }
-            coveragePartial ||= output.completion === 'partial';
-            if (coverage !== undefined || output.completion !== undefined) {
-              const scope = record({
-                method: name,
-                ...(coverage !== undefined ? { coverage } : {}),
-                ...(output.completion !== undefined ? { completion: output.completion } : {}),
-                ...(output.stopReason !== undefined ? { stopReason: output.stopReason } : {}),
-              });
-              if (scopes.size < 128) scopes.set(canonical(scope), scope);
-            }
-          }
-          return output;
-        } catch (error) {
-          if (error instanceof BridgeFault) throw error;
-          const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string' ? errors[error.code]: undefined;
-          throw new BridgeFault(code ?? 'INTERNAL_ERROR', error instanceof Error ? error.message: 'Native capability failed');
-        } finally {
-          partial ||= signal.aborted;
-          science.signal = options.signal;
-        }
-      });
-      sequence = task.then(() => undefined, () => undefined);
-      return task;
+      return scheduleScientific(name, signal, () => work(checked(validator, request), context, signal));
     });
   };
+  // Admission reserves the owner slot before scheduling; only status and
+  // close bypass the scientific queue, so control cannot deadlock.
+  const addCampaignOwner = <T extends readonly unknown[]>(
+    name: string, validator: (value: unknown) => value is T,
+    work: (args: T, signal: AbortSignal) => unknown | Promise<unknown>
+  ) => {
+    handlers.set(name, async (args, context) => {
+      const request = freeze(copyData(checked(validator, args)));
+      const signal = AbortSignal.any([options.signal, context.signal]);
+      if (closed) throw new BridgeFault('CANCELLED', 'Native run is closed');
+      active(signal);
+      try { return json(await work(checked(validator, request), signal)); }
+      catch (error) {
+        if (error instanceof BridgeFault) throw error;
+        const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string' ? errors[error.code] : undefined;
+        throw new BridgeFault(code ?? 'INTERNAL_ERROR', error instanceof Error ? error.message : 'Native capability failed');
+      } finally { partial ||= signal.aborted; }
+    });
+  };
+  addCampaignOwner('studies.startAcquiredChainACampaignSession', validators.validateStartAcquiredChainACampaignSessionArguments,
+    ([request], signal) => acquiredCampaignOwner.start(request, signal,
+      (scheduledSignal, work) => scheduleScientific('studies.startAcquiredChainACampaignSession', scheduledSignal, work)));
+  addCampaignOwner('studies.resumeAcquiredChainACampaignSession', validators.validateResumeAcquiredChainACampaignSessionArguments,
+    ([request], signal) => acquiredCampaignOwner.resume(request, signal,
+      (scheduledSignal, work) => scheduleScientific('studies.resumeAcquiredChainACampaignSession', scheduledSignal, work)));
+  addCampaignOwner('studies.getAcquiredChainACampaignSession', validators.validateGetAcquiredChainACampaignSessionArguments,
+    () => acquiredCampaignOwner.status());
+  addCampaignOwner('studies.closeAcquiredChainACampaignSession', validators.validateCloseAcquiredChainACampaignSessionArguments,
+    () => acquiredCampaignOwner.close());
   add('studies.read', validators.validateSharedStudyReadArguments, async ([request], _context, signal) => {
     if (!options.readSharedMaterialStudy) throw new BridgeFault('UNAVAILABLE', 'An active project study reader is required.');
     active(signal);
@@ -1021,6 +1054,7 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
       return broker;
     },
     async finish(status) {
+      await acquiredCampaignOwner.dispose();
       await sequence;
       partial ||= status !== 'succeeded';
       closed = true;

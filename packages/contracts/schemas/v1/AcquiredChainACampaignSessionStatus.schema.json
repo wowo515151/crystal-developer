@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:AcquiredChainACampaignSessionStatus",
+  "title": "AcquiredChainACampaignSessionStatus",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "state": {
+          "const": "ready"
+        },
+        "reference": {
+          "$ref": "urn:crystal:v1:AcquiredChainACampaignSessionReference"
+        },
+        "summary": {
+          "$ref": "urn:crystal:v1:AcquiredChainACampaignSessionSummary"
+        }
+      },
+      "required": [
+        "state",
+        "reference",
+        "summary"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "empty",
+            "running",
+            "closing"
+          ]
+        },
+        "reference": {
+          "type": "null"
+        },
+        "summary": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "state",
+        "reference",
+        "summary"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}
