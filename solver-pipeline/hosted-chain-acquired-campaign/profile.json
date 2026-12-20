@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "4c81963fdf8172251e5c4729000d9f506ffbab69",
+  "sourceBase": "9f507fc0e617528ee624da83d4b38ea34cd49b24",
   "files": [
     {
       "path": "LICENSE",
@@ -802,8 +802,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "e3402bc3d921d12167f71c6e01f8e678d5765497",
-      "sha256": "7df0396fbcec90497738ee379217c7e9062710ff7689403c718fd042a8709b5d",
+      "gitBlob": "8f797f1be5494625cb1284e636f76f2b8c2e21e0",
+      "sha256": "323fb7477dd076d640596836a77a12401c296a5365aca68edaea26e15214290f",
       "bytes": 25899
     },
     {
