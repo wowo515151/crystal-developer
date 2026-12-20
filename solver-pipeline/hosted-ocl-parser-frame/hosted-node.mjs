@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { stageSolverPackages } from '../../scripts/stage-solver-packages.mjs';
+import { expectedHashes, fixtureHash, serializeFixture } from './fixture-source.mjs';
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const json = file => JSON.parse(readFileSync(file, 'utf8'));
@@ -17,7 +18,7 @@ const boundary = {
 };
 const required = ['scripts/stage-solver-packages.mjs', 'scripts/acquisition.mjs',
   'scripts/bootstrap-policy.mjs', 'scripts/build-diagnostic.mjs', 'solver-pipeline/packages.json',
-  'solver-pipeline/ocl-identity-reference/fixtures.json', `${here}/hosted-node.mjs`];
+  'solver-pipeline/ocl-identity-reference/fixtures.json', `${here}/fixture-source.mjs`, `${here}/hosted-node.mjs`];
 assert.equal(process.env.GITHUB_ACTIONS, 'true');
 assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted');
 assert.equal(process.env.RUNNER_OS, 'Linux');
@@ -51,8 +52,16 @@ assert.deepEqual(fixtures.cases.map(item => item.id), ['water', 'methanol']);
 assert.deepEqual(fixtures.cases.map(item => item.atoms.length), [3, 6]);
 assert.equal(fixtures.mapDirection, boundary.mapDirection);
 assert.equal(fixtures.coordinateTolerance, boundary.coordinateTolerance);
+const prepared = fixtures.cases.map(fixture => {
+  const molfile = serializeFixture(fixture);
+  const molfileSHA256 = fixtureHash(molfile);
+  assert.equal(molfileSHA256, expectedHashes[fixture.id], fixture.id);
+  return { fixture, molfile, molfileSHA256 };
+});
 
 let phase = 'stage';
+let currentFixture = null;
+const results = [];
 async function diagnose() {
   const cwd = process.cwd();
   const root = mkdtempSync(path.join(process.env.RUNNER_TEMP, 'ocl-parser-frame-'));
@@ -85,21 +94,8 @@ async function diagnose() {
     };
     const { Molecule } = await import(pathToFileURL(path.join(root, 'assets/solvers/openchemlib.js')).href);
     assert.equal(typeof Molecule?.fromMolfileWithAtomMap, 'function');
-    const results = [];
-    for (const fixture of fixtures.cases) {
-      const lines = [fixture.id, '  CrystalDeveloper  3D', '',
-        `${String(fixture.atoms.length).padStart(3)}${String(fixture.bonds.length).padStart(3)}  0  0  0  0            999 V2000`];
-      for (const atom of fixture.atoms) {
-        lines.push(atom.xyz.map(n => n.toFixed(4).padStart(10)).join('') + ' ' + atom.element.padEnd(3) + ' 0  0  0  0  0  0  0  0  0  0  0  0');
-      }
-      for (const [a, b] of fixture.bonds) lines.push(`${String(a + 1).padStart(3)}${String(b + 1).padStart(3)}  1  0  0  0  0`);
-      lines.push('M  END');
-      const molfile = lines.join('\n') + '\n';
-      const molfileSHA256 = hash(molfile);
-      assert.equal(molfileSHA256, {
-        water: 'cce274f4f39bdb418281d6720a4c087f6c9ab0118bbc6b69babe612f52508f2a',
-        methanol: 'bce8e73569d545544b5f99c4b4cfcbba61beef3a275566987c72854a0f030196'
-      }[fixture.id]);
+    for (const { fixture, molfile, molfileSHA256 } of prepared) {
+      currentFixture = fixture.id;
       const parsed = Molecule.fromMolfileWithAtomMap(molfile);
       const mol = parsed?.molecule;
       const map = parsed?.map && Array.from(parsed.map);
@@ -125,7 +121,9 @@ async function diagnose() {
         checks.rawCoordinates = coordinates.every(row => matches(row.actualXYZ, row.sourceXYZ));
         checks.parserCoordinates = coordinates.every(row => matches(row.actualXYZ, row.expectedParserXYZ));
       }
-      results.push({ id: fixture.id, molfileSHA256, map: map ?? null, checks, coordinates });
+      const result = { id: fixture.id, molfileSHA256, map: map ?? null, checks, coordinates };
+      results.push(result);
+      console.log('HOSTED_PARSER_FRAME_CASE=' + JSON.stringify(result));
     }
     return { asset, results };
   } finally {
@@ -141,7 +139,8 @@ try {
     runId: process.env.GITHUB_RUN_ID, probeId: process.env.PROBE_ID, node: process.version, cleanup: 'owned-temp-removed', asset, results }));
 } catch (error) {
   console.log('HOSTED_PARSER_FRAME_RESULT=' + JSON.stringify({ ...boundary, state: 'unavailable', phase,
-    reason: String(error?.message || 'unknown').slice(0, 160), sourceCommit: process.env.GITHUB_SHA,
+    reason: String(error?.message || 'unknown').slice(0, 160), currentFixture, completedCases: results,
+    sourceCommit: process.env.GITHUB_SHA,
     runId: process.env.GITHUB_RUN_ID, probeId: process.env.PROBE_ID }));
   process.exitCode = 1;
 }

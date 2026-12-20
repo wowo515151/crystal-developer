@@ -31,9 +31,14 @@
       "sha256": "2ac2a902fe5cc8f4b631b789cebcf8dc01aebffe89724137a54e9fa119c3724a"
     },
     {
-      "gitBlob": "f5505d145d3d22714564ae98e8308457d023ff06",
+      "gitBlob": "91c6e0b4b836a36609db561cf9c5fec11e72e764",
+      "path": "solver-pipeline/hosted-ocl-parser-frame/fixture-source.mjs",
+      "sha256": "f6573d8a1abb5830862d537bf35802e50f5e449f2d38683d9768810b4dfcdd50"
+    },
+    {
+      "gitBlob": "a613954199d0dba3eb81aef90216a833fb11033e",
       "path": "solver-pipeline/hosted-ocl-parser-frame/hosted-node.mjs",
-      "sha256": "6bd186c155a3aa96d5295533fe098751f2ed625c4769a6a65bf0009a698f588d"
+      "sha256": "3320fb5d99979e76011c18d1f1e3e96c8fdf91bb7012c0496eda8e4791314750"
     }
   ],
   "version": 1

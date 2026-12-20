@@ -62,6 +62,7 @@ jobs:
             '/scripts/bootstrap-policy.mjs' '/scripts/build-diagnostic.mjs' \
             '/solver-pipeline/packages.json' '/solver-pipeline/ocl-identity-reference/fixtures.json' \
             '/solver-pipeline/hosted-ocl-parser-frame/hosted-node.mjs' \
+            '/solver-pipeline/hosted-ocl-parser-frame/fixture-source.mjs' \
             '/solver-pipeline/hosted-ocl-parser-frame/profile.json'
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
