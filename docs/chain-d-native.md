@@ -16,3 +16,9 @@ From the source root, run `node --experimental-strip-types scripts/serve-chain-d
 The [stock Chrome DOM cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50549659592) at `82492aa` exercised the line at cutoff 2 Å, a reduced site selection, text export and identical untrusted reexport, and a coincident case with the model withheld. Its fixture was injected in memory. The [hosted SDK cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50543541212) checked opt-in native bridge and host/agent parity for declared synthetic selections.
 
 These checks qualify relative mathematical contacts and modes only. Physical dynamics, worker termination, in-flight cancellation, pixels, accessibility, GPU, deployment and full HS11 remain unqualified.
+
+## Comparing retained networks
+
+Run a declared source and site order, then compare a different cutoff or mode count against that exact baseline. The view retains the baseline and latest completed alternative in memory, including failed or skipped outcomes. A new run replaces the window. Selecting an alternative changes the result used for export or project save. Each export contains that selected result, not the comparison window. Imported projects remain untrusted and cannot authorize comparison or native save.
+
+The [hosted comparison cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50596625604) at `1e2130dd4169064a12af672ba412d9e4f0047d65` checked both views against the existing three-site path and complete-graph references at absolute tolerance 1e-10. It also checked strict-cutoff mapping, a failed degenerate split, a skipped disconnected model, selected text export, inert reopen and immediate publication cancellation. The 250 ms observation does not establish worker termination. The quantities are relative and uncalibrated.
