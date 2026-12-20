@@ -1,6 +1,6 @@
 # Chain interface index v1
 
-Qualification snapshot as of 20 December 2026, 05:52 UTC (19 December, 23:52 ABT)
+Qualification snapshot as of 20 December 2026, 06:13 UTC (20 December, 00:13 ABT)
 (19 December, 22:35 ABT). Each link identifies
 a particular source revision and hosted run. Later source edits do not inherit
 that qualification. The [registry](../packages/contracts/registry.json) and
@@ -41,6 +41,25 @@ uses authored NOMAD responses, bounded 1–12 sites and three periodic axes.
 Normalized XYZ and metadata are retained, with source rights unverified.
 Broader acquired campaign breadth remains pending. No full H4, 95-task or HS
 qualification follows.
+
+The later [16-record acquired campaign](chain-a-acquired-campaign.md)
+[03276da](https://github.com/wowo515151/crystal-developer/commit/03276daeb776070f5b24c69742a8662afe2f8d7c) /
+[50588307943](https://github.com/wowo515151/crystal-developer/actions/runs/50588307943)
+used authored responses. Six successes, two duplicate references, four ineligible
+and four unavailable outcomes remain bound to the requested cohort. The 17th
+CID rejects before acquisition. Existing byte limits still apply.
+[Source cancellation](chain-e-native.md) at
+[f9210e3](https://github.com/wowo515151/crystal-developer/commit/f9210e39418513298d289a63d44f57eeab4f0ce1) /
+[50588592484](https://github.com/wowo515151/crystal-developer/actions/runs/50588592484)
+checks delayed authored search/load and project switching, with a 100 ms
+observation. It does not qualify in-flight save rollback or worker termination.
+The separate fixed public NOMAD native cohort
+[1717920](https://github.com/wowo515151/crystal-developer/commit/17179201) /
+[50589536027](https://github.com/wowo515151/crystal-developer/actions/runs/50589536027)
+used two guarded anonymous data requests for the predeclared two-site entry.
+Native geometry/plane and portable inert binding passed. Declared CC BY remains
+unverified; browser, SDK, persistent-project and scientific qualification are
+outside this result.
 
 ## Interfaces
 
