@@ -1,0 +1,7 @@
+# Reviewed candidate parent coexistence
+
+The native-owned candidate registry offers JVASP-8555 and JVASP-5 by parent and policy ID. The existing workbench selector, isolated SDK, emitted command and serialized agent use the same closed service. No caller can supply a parent, policy or backend.
+
+`packages/candidates/reference/jvasp-5.json` copies the source-computed TiO2 composition, phase and six-site ordered cell from [NIST JARVIS-DFT Figshare v11](https://doi.org/10.6084/m9.figshare.6815699.v11), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The separate policy permits the two Ti sites to remain unchanged or both be replaced by Zr. Source coordinates, lattice, attribution and source provenance remain intact. The historical computational label is not experimental phase validation. Source data licensing remains separate from code licensing.
+
+The bounded hosted cohort checks both parents through the actual workbench, isolated native SDK, emitted command and serialized agent. The second case visits two tuples and twelve sites, excludes the unchanged source and retains one hypothetical unrelaxed decoration. Unknown or mismatched pairs, caller-supplied authority, altered pins, excess budgets and pre-abort are rejected. No measured properties, relaxation, stability, synthesis, novelty, producer eligibility or scientific qualification follows. The global registry and default R0 remain unchanged.

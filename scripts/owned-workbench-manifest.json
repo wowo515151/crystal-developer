@@ -11,11 +11,11 @@
   "modules": [
     {
       "path": "apps/web/candidate-proposals/view.mjs",
-      "sha256": "6aedbbc0c3df0520cbae0bacbd6b7f75faff56ef31a9f11a90f2749c85141686"
+      "sha256": "74c3cb1f5fe4aaa55af4591fc6f62abe53945e345a8977f08a47840603deb775"
     },
     {
       "path": "packages/chains/src/candidate-proposal-service.ts",
-      "sha256": "428fdda7378ee7dcb5cb9e440bcee4cab628740e9768bed67b61ae7d1892c229"
+      "sha256": "7077870ee61d3f8898b67ba555a0093c30c2521221c196582b26f4f98bc114f4"
     },
     {
       "path": "packages/candidates/src/proposals.ts",
@@ -24,6 +24,10 @@
     {
       "path": "packages/candidates/reference/jvasp-8555.json",
       "sha256": "04c532c24e0b3de23a53fdc80a16807e226c0e9e3481c6659e93492b5cfa7cf5"
+    },
+    {
+      "path": "packages/candidates/reference/jvasp-5.json",
+      "sha256": "dde85244bccaeb611166dbdc486e730be7d16fd92a06ee04223e63d127387877"
     },
     {
       "path": "packages/chains/src/chain-f-comparison.ts",

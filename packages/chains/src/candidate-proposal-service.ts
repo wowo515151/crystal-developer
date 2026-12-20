@@ -1,4 +1,5 @@
 import source from '../../candidates/reference/jvasp-8555.json' with { type: 'json' };
+import titaniumSource from '../../candidates/reference/jvasp-5.json' with { type: 'json' };
 import { ProposalAuthority, proposalCanonical, type ProposalBatch, type ProposalRequest, type PrototypeBundle, type SelectionPolicy, type PrototypePin } from '../../candidates/src/proposals.ts';
 import { ownedCatalogueContracts } from '../../projects/src/owned-project-contracts.ts';
 import { inspectJson } from '../../contracts/src/json.ts';
@@ -12,6 +13,11 @@ const selections: readonly Selection[] = [{
   prototype: source.prototype as unknown as PrototypeBundle, policy: source.policy as unknown as SelectionPolicy,
   pin: { prototypeSHA256: 'd63649967b2012e9da9b683ddbb6e5b0444ca960ca01587eebc0fe9b5cb8385a',
     policySHA256: '4100ac294f51dbb6f30f8fff7092a3a6f364b1a1bcb7934333c58f0cfbae7305', scope: 'reviewed-source-prototype' }
+}, {
+  parentId: 'JVASP-5', policyId: 'policy:JVASP-5-Ti-Zr', label: 'JARVIS JVASP-5 TiO2 · Ti to Zr or unchanged',
+  prototype: titaniumSource.prototype as unknown as PrototypeBundle, policy: titaniumSource.policy as unknown as SelectionPolicy,
+  pin: { prototypeSHA256: '68cbf8778796a1cc26427db08bd3f0eec287bb518825d1fe4f528d7da2e60ccc',
+    policySHA256: '81f99e54850e67e9a40611ca02e222a43e2e098a1badd263d511b3cfc3ef2cf1', scope: 'reviewed-source-prototype' }
 }];
 const operators = Object.freeze({
   'candidate-substitution@1': { input: 'candidate-selection@1', output: 'hypothetical-batch@1', kind: 'operator', method: 'ordered-whole-site-substitution-v1' },

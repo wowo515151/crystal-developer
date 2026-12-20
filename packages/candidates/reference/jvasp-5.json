@@ -1,0 +1,324 @@
+{
+  "schema": 1,
+  "id": "reference:JVASP-5-source-parent",
+  "scope": "source-geometry-and-ordered-substitution-only",
+  "sourcePack": {
+    "id": "crystal:real:curated-v1",
+    "version": "v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955",
+    "manifestSHA256": "1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3",
+    "snapshotSHA256": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+    "shardPins": {
+      "compositions": {
+        "path": "compositions/compositions_000_ee73941431856fe4.json",
+        "sha256": "ee73941431856fe4605a41387b9c91159e76b974498b997d46406eaa3c6a69f5"
+      },
+      "phases": {
+        "path": "phases/phases_000_e948275631624d21.json",
+        "sha256": "e948275631624d21f07da99adcc22cf84c6349b84d983e757711f8575ae8c4a7"
+      },
+      "structures": {
+        "path": "structures/structures_000_bb9b5e88b383c3fc.json",
+        "sha256": "bb9b5e88b383c3fc3dbf77713ec12a29ada764d2484dc906c855097cb81c1dd1"
+      }
+    }
+  },
+  "attribution": {
+    "title": "JARVIS-DFT, NIST",
+    "source": {
+      "doi": "10.6084/m9.figshare.6815699.v11",
+      "id": "jarvis-dft-6815699-v11",
+      "license": "CC BY 4.0",
+      "originalRecord": "JVASP-5",
+      "retrievedAt": "2026-12-01T06:13:43.198752+00:00",
+      "snapshotHash": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+      "snapshotVersion": "figshare-v11",
+      "url": "https://api.figshare.com/v2/articles/6815699/versions/11"
+    },
+    "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "Source-computed composition, phase and structure copied unchanged into a bounded parent profile; policy and hypothetical decoration are new first-party analysis."
+  },
+  "historicalComparison": {
+    "receiptSHA256": "3afa203ae971fb3d53b604786a5b6ac96f0c5c790143e35680123e25a32d24d7",
+    "sourceCommit": "23308498937d2102c7a85492e118d32da44b279c",
+    "artifactReportSHA256": "5574933407effcb59a313f83f80f192471aa45ea493ab3e857e0dbfc9853c7f2",
+    "method": "AFLOW 4.1.0 compare2prototypes",
+    "label": "A2B_tP6_136_f_a-001",
+    "scope": "Historical computational prototype-label observation only; no experimental phase mapping."
+  },
+  "structureSHA256": "2ed9119234f45920df542c72d2d4b3d4013879f32905374c6e1635d4d292ec60",
+  "coordinateSHA256": "1138655cf3dd1aa933351669dd10ea5ca20455c99a3ab500a2b6d6592143daaa",
+  "scientificLimits": [
+    "Source-computed structure; external experimental phase mapping unresolved.",
+    "Pressure, stability and relaxation not established.",
+    "No source property, specimen, model applicability, or measured performance inherited.",
+    "CC BY 4.0 source data retains attribution separately from first-party code licensing."
+  ],
+  "prototype": {
+    "schema": 1,
+    "id": "prototype:jarvis:JVASP-5",
+    "family": "family:JVASP-5-source-cell",
+    "composition": {
+      "basis": "ordered source unit cell",
+      "basisStatus": "exact",
+      "elements": [
+        {
+          "amount": "4",
+          "element": "O"
+        },
+        {
+          "amount": "2",
+          "element": "Ti"
+        }
+      ],
+      "formulaLabel": "TiO2",
+      "id": "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-5:composition",
+      "kind": "composition",
+      "provenance": {
+        "extraction": "derived",
+        "inputIds": [
+          "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-5:structure"
+        ],
+        "limitations": [
+          "Source-owned computed structure; no external experimental phase match.",
+          "DFT calculated quantity; not a measurement or model-quality assessment.",
+          "Exact nominal ordered unit-cell counts; reduced formula is a label, not a measured composition or global phase identity."
+        ],
+        "methodId": "curation:ordered-site-count",
+        "methodVersion": "1",
+        "origin": "first_principles",
+        "phaseMatch": "unresolved",
+        "review": "validated_schema",
+        "sources": [
+          {
+            "doi": "10.6084/m9.figshare.6815699.v11",
+            "id": "jarvis-dft-6815699-v11",
+            "license": "CC BY 4.0",
+            "originalRecord": "JVASP-5",
+            "retrievedAt": "2026-12-01T06:13:43.198752+00:00",
+            "snapshotHash": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+            "snapshotVersion": "figshare-v11",
+            "url": "https://api.figshare.com/v2/articles/6815699/versions/11"
+          }
+        ]
+      }
+    },
+    "phase": {
+      "compositionId": "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-5:composition",
+      "formulaLabel": "TiO2",
+      "id": "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-5:phase",
+      "kind": "phase",
+      "label": "Source-computed TiO2 (JVASP-5)",
+      "provenance": {
+        "extraction": "derived",
+        "inputIds": [
+          "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-5:structure",
+          "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-5:composition"
+        ],
+        "limitations": [
+          "Source-owned computed structure; no external experimental phase match.",
+          "DFT calculated quantity; not a measurement or model-quality assessment.",
+          "Exact nominal ordered unit-cell counts; reduced formula is a label, not a measured composition or global phase identity."
+        ],
+        "methodId": "curation:source-owned-phase",
+        "methodVersion": "1",
+        "origin": "first_principles",
+        "phaseMatch": "unresolved",
+        "review": "validated_schema",
+        "sources": [
+          {
+            "doi": "10.6084/m9.figshare.6815699.v11",
+            "id": "jarvis-dft-6815699-v11",
+            "license": "CC BY 4.0",
+            "originalRecord": "JVASP-5",
+            "retrievedAt": "2026-12-01T06:13:43.198752+00:00",
+            "snapshotHash": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+            "snapshotVersion": "figshare-v11",
+            "url": "https://api.figshare.com/v2/articles/6815699/versions/11"
+          }
+        ]
+      },
+      "structureIds": [
+        "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-5:structure"
+      ]
+    },
+    "structure": {
+      "id": "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-5:structure",
+      "kind": "structure",
+      "lattice": {
+        "convention": "row_vectors",
+        "unit": "angstrom",
+        "vectors": [
+          [
+            4.632141952004253,
+            0,
+            0
+          ],
+          [
+            0,
+            4.632141952004253,
+            0
+          ],
+          [
+            0,
+            0,
+            2.9717611709237692
+          ]
+        ]
+      },
+      "periodic": [
+        true,
+        true,
+        true
+      ],
+      "phaseId": "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-5:phase",
+      "provenance": {
+        "extraction": "direct_record",
+        "inputIds": [],
+        "limitations": [
+          "Source-owned computed structure; no external experimental phase match.",
+          "DFT calculated quantity; not a measurement or model-quality assessment."
+        ],
+        "methodId": "jarvis:optb88vdw",
+        "methodVersion": "figshare-v11",
+        "origin": "first_principles",
+        "phaseMatch": "unresolved",
+        "review": "validated_schema",
+        "sources": [
+          {
+            "doi": "10.6084/m9.figshare.6815699.v11",
+            "id": "jarvis-dft-6815699-v11",
+            "license": "CC BY 4.0",
+            "originalRecord": "JVASP-5",
+            "retrievedAt": "2026-12-01T06:13:43.198752+00:00",
+            "snapshotHash": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+            "snapshotVersion": "figshare-v11",
+            "url": "https://api.figshare.com/v2/articles/6815699/versions/11"
+          }
+        ]
+      },
+      "sites": [
+        {
+          "fractional": [
+            0.4999997892978806,
+            0.4999997892978806,
+            0.49999980299160973
+          ],
+          "id": "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-5:site:0",
+          "species": [
+            {
+              "element": "Ti",
+              "occupancy": 1
+            }
+          ]
+        },
+        {
+          "fractional": [
+            0,
+            0,
+            0
+          ],
+          "id": "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-5:site:1",
+          "species": [
+            {
+              "element": "Ti",
+              "occupancy": 1
+            }
+          ]
+        },
+        {
+          "fractional": [
+            0.6957641211632298,
+            0.6957641211632298,
+            0
+          ],
+          "id": "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-5:site:2",
+          "species": [
+            {
+              "element": "O",
+              "occupancy": 1
+            }
+          ]
+        },
+        {
+          "fractional": [
+            0.19576433186534928,
+            0.8042352467304118,
+            0.49999980299160973
+          ],
+          "id": "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-5:site:3",
+          "species": [
+            {
+              "element": "O",
+              "occupancy": 1
+            }
+          ]
+        },
+        {
+          "fractional": [
+            0.3042354574325313,
+            0.3042354574325313,
+            0
+          ],
+          "id": "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-5:site:4",
+          "species": [
+            {
+              "element": "O",
+              "occupancy": 1
+            }
+          ]
+        },
+        {
+          "fractional": [
+            0.8042352467304119,
+            0.1957643318653493,
+            0.49999980299160973
+          ],
+          "id": "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-5:site:5",
+          "species": [
+            {
+              "element": "O",
+              "occupancy": 1
+            }
+          ]
+        }
+      ],
+      "symmetry": {
+        "externalPhaseMapping": "unresolved",
+        "status": "source-expanded"
+      }
+    }
+  },
+  "policy": {
+    "schema": 1,
+    "id": "policy:JVASP-5-Ti-Zr",
+    "prototypeSHA256": "68cbf8778796a1cc26427db08bd3f0eec287bb518825d1fe4f528d7da2e60ccc",
+    "groups": [
+      {
+        "id": "group:source-Ti-sites",
+        "siteIds": [
+          "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-5:site:0",
+          "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-5:site:1"
+        ],
+        "allowedElements": [
+          "Ti",
+          "Zr"
+        ]
+      }
+    ],
+    "compositionLimits": {
+      "maxDistinctElements": 2,
+      "counts": []
+    },
+    "limits": {
+      "maxCandidates": 2,
+      "maxSites": 6,
+      "maxTuples": 2,
+      "maxSiteVisits": 12
+    }
+  },
+  "pin": {
+    "prototypeSHA256": "68cbf8778796a1cc26427db08bd3f0eec287bb518825d1fe4f528d7da2e60ccc",
+    "policySHA256": "81f99e54850e67e9a40611ca02e222a43e2e098a1badd263d511b3cfc3ef2cf1",
+    "scope": "reviewed-source-prototype"
+  }
+}

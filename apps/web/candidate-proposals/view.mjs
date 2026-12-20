@@ -17,7 +17,7 @@ export function mountCandidateProposals(container, client) {
   const get = name => root.querySelector('[data-' + name + ']');
   let choices = [], current;
   function select() {
-    const item = choices[Number(get('selection').value)];
+    const item = choices.find(choice => choice.parentId === get('selection').value);
     for (const [field, key] of [['candidates','maxCandidates'], ['tuples','maxTuples'], ['visits','maxSiteVisits']]) {
       get(field).value = item ? String(item.limits[key]) : '';
       get(field).max = item ? String(item.limits[key]) : '';
@@ -30,9 +30,9 @@ export function mountCandidateProposals(container, client) {
     try {
       choices = await client.choices();
       get('selection').replaceChildren();
-      choices.forEach((item, index) => {
+      choices.forEach(item => {
         const option = document.createElement('option');
-        option.value = String(index); option.textContent = item.label; get('selection').append(option);
+        option.value = item.parentId; option.textContent = item.label; get('selection').append(option);
       });
       select(); get('status').textContent = choices.length ? 'Admitted selections loaded.' : 'No admitted selections.';
     } catch { choices = []; get('status').textContent = 'Selection unavailable.'; }
@@ -41,7 +41,7 @@ export function mountCandidateProposals(container, client) {
   get('cancel').addEventListener('click', () => current?.abort());
   get('start').addEventListener('click', async () => {
     if (current) return;
-    const item = choices[Number(get('selection').value)];
+    const item = choices.find(choice => choice.parentId === get('selection').value);
     if (!item) return;
     current = new AbortController();
     get('start').disabled = get('load').disabled = get('selection').disabled = true;
