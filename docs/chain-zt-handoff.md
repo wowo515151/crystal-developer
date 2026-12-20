@@ -17,3 +17,28 @@ GitHub Actions run [50559700667](https://github.com/wowo515151/crystal-developer
 at `b54cb7256463c7b2dca85efa75f7d98d445c2fd2` passed the three fixed hosted groups with
 13 source pins. They cover nominal ZT = 1, the three withheld cases, serialized-token denial
 and pre-cancelled execution. This is synthetic software evidence for the exact source revision.
+
+
+## Opt-in SDK and automation handoff
+
+The R1 SDK exposes `studies.runSyntheticZT({ case })` and
+`studies.inspectSyntheticZTProject({ project })`. The existing headless and in-page automation
+interfaces expose the corresponding `runSyntheticZT` and `inspectSyntheticZTProject` methods.
+The case is one of `reference`, `thermal-boundary`, `phase-mismatch` or
+`temperature-mismatch`. The native host creates its own process-local fixture token on an explicit
+run. Inspection checks a bounded portable project and returns untrusted evidence without executing
+or granting authority. The default R0 profile and global registry availability remain unchanged.
+
+The SDK source contracts are additive. Production generated contracts remain stale and held.
+The hosted check generated isolated first-party native contracts and exercised the synthetic SDK
+factory in a Node VM realm. It does not qualify the production compiler, QuickJS, generated
+distribution, measured transport or device performance.
+
+GitHub Actions [50563216374](https://github.com/wowo515151/crystal-developer/actions/runs/50563216374)
+at `dece2a88925bc6ba23cc138e64da442208ab6d97` passed one bounded SDK and agent test with
+306 pinned files and 90 observed source modules. It checked the reference and three unknown
+outcomes, shared controller evidence, inert inspection, invalid requests, cancellation and
+zero observed fetch calls. The prior [50562765962](https://github.com/wowo515151/crystal-developer/actions/runs/50562765962)
+at `a0e7479db08e24e1b7e6b3db466e9c23fa1bcffd` failed native JSON validation because the
+adapter read a nonexistent `.text` from the project string. The correction preserves that string.
+No scientific admission or default capability activation follows from this check.
