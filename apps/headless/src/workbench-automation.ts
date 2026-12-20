@@ -39,6 +39,8 @@ export interface AutomationHooks {
   readSharedStudyConditionalCost?(request: DTO.SharedStudyCostReadRequest): Promise<DTO.JsonRecord>;
   compareNistSeebeckReference?(request: DTO.NistSeebeckComparisonReadRequest): Promise<DTO.JsonRecord>;
   readLiuDetectorResponse?(request: DTO.LiuDetectorResponseReadRequest): Promise<DTO.JsonRecord>;
+  runPublicChainE?(request: import('../../../packages/chains/src/chain-e-public-sdk-service.ts').PublicChainERequest): Promise<DTO.JsonRecord>;
+  inspectPublicChainEProject?(request: { project: string }): Promise<DTO.JsonRecord>;
   runChainE?(request: DTO.ChainEFixtureRequest): Promise<DTO.JsonRecord>;
   inspectChainEProject?(request: DTO.ChainEProjectInspectRequest): Promise<DTO.JsonRecord>;
   runChainAGraph?(request: import('../../../packages/chains/src/chain-a-graph-service.ts').ChainAGraphRequest): Promise<DTO.JsonRecord>;
@@ -263,6 +265,16 @@ export class WorkbenchAutomation {
         const request = checked(validators.validateLiuDetectorResponseReadRequest, raw);
         if (!this.#hooks.readLiuDetectorResponse) throw new AutomationFault('UNAVAILABLE', 'Native response reader is unavailable.');
         return this.#hooks.readLiuDetectorResponse(request);
+      }
+      case 'runPublicChainE': {
+        const request = checked(validators.validatePublicChainERequest, raw);
+        if (!this.#hooks.runPublicChainE) throw new AutomationFault('UNAVAILABLE', 'Public-shaped Chain E is unavailable.');
+        return this.#hooks.runPublicChainE(request);
+      }
+      case 'inspectPublicChainEProject': {
+        const request = checked(validators.validatePublicChainEProjectInspectRequest, raw);
+        if (!this.#hooks.inspectPublicChainEProject) throw new AutomationFault('UNAVAILABLE', 'Public-shaped Chain E inspection is unavailable.');
+        return this.#hooks.inspectPublicChainEProject(request);
       }
       case 'runChainE': {
         const request = checked(validators.validateChainEFixtureRequest, raw);

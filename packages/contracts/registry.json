@@ -3,6 +3,94 @@
   "protocolVersion": 1,
   "status": "development",
   "methods": [
+    {
+      "name": "studies.runPublicChainE",
+      "surface": "sdk",
+      "parameterStyle": "tuple",
+      "requestSchema": "urn:crystal:v1:PublicChainEArguments",
+      "responseSchema": "urn:crystal:v1:PublicChainEWire",
+      "capability": "studies.runPublicChainE",
+      "documentation": "Prepare and run a caller-supplied public-shaped Chain E reference.",
+      "contractStatus": "defined",
+      "availability": "unavailable",
+      "phase": "R1",
+      "resourceClass": "native",
+      "execution": "async",
+      "errorCodes": [
+        "UNAVAILABLE",
+        "VALIDATION_FAILED",
+        "RESOURCE_LIMIT",
+        "UNSUPPORTED",
+        "CANCELLED"
+      ],
+      "units": {}
+    },
+    {
+      "name": "runPublicChainE",
+      "surface": "host",
+      "parameterStyle": "object",
+      "requestSchema": "urn:crystal:v1:PublicChainERequest",
+      "responseSchema": "urn:crystal:v1:PublicChainEWire",
+      "capability": "host.runPublicChainE",
+      "documentation": "Prepare and run a caller-supplied public-shaped Chain E reference.",
+      "contractStatus": "defined",
+      "availability": "unavailable",
+      "phase": "R1",
+      "resourceClass": "native",
+      "execution": "async",
+      "errorCodes": [
+        "UNAVAILABLE",
+        "VALIDATION_FAILED",
+        "RESOURCE_LIMIT",
+        "UNSUPPORTED",
+        "CANCELLED"
+      ],
+      "units": {}
+    },
+    {
+      "name": "studies.inspectPublicChainEProject",
+      "surface": "sdk",
+      "parameterStyle": "tuple",
+      "requestSchema": "urn:crystal:v1:PublicChainEProjectInspectArguments",
+      "responseSchema": "urn:crystal:v1:PublicChainEWire",
+      "capability": "studies.inspectPublicChainEProject",
+      "documentation": "Inspect a public-shaped Chain E project without execution.",
+      "contractStatus": "defined",
+      "availability": "unavailable",
+      "phase": "R1",
+      "resourceClass": "data",
+      "execution": "async",
+      "errorCodes": [
+        "UNAVAILABLE",
+        "VALIDATION_FAILED",
+        "RESOURCE_LIMIT",
+        "UNSUPPORTED",
+        "CANCELLED"
+      ],
+      "units": {}
+    },
+    {
+      "name": "inspectPublicChainEProject",
+      "surface": "host",
+      "parameterStyle": "object",
+      "requestSchema": "urn:crystal:v1:PublicChainEProjectInspectRequest",
+      "responseSchema": "urn:crystal:v1:PublicChainEWire",
+      "capability": "host.inspectPublicChainEProject",
+      "documentation": "Inspect a public-shaped Chain E project without execution.",
+      "contractStatus": "defined",
+      "availability": "unavailable",
+      "phase": "R1",
+      "resourceClass": "data",
+      "execution": "async",
+      "errorCodes": [
+        "UNAVAILABLE",
+        "VALIDATION_FAILED",
+        "RESOURCE_LIMIT",
+        "UNSUPPORTED",
+        "CANCELLED"
+      ],
+      "units": {}
+    },
 {
   "name": "studies.runAcquiredChainD",
   "surface": "sdk",

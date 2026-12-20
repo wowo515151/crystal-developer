@@ -1,0 +1,234 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:PublicChainERequest",
+  "title": "PublicChainERequest",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "projectId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "reference": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": 1
+        },
+        "kind": {
+          "const": "external-periodic-structure-reference"
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 56,
+          "pattern": "^nomad-structure:[A-Za-z0-9_-]{20,40}$"
+        },
+        "providerId": {
+          "const": "optimade-nomad"
+        },
+        "providerRecordId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[A-Za-z0-9_-]{20,40}$"
+        },
+        "sourceUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "capturedProjectRevision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "retrievedAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "capturedAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "rights": {
+          "type": "object",
+          "properties": {
+            "declaredLicense": {
+              "type": "string",
+              "enum": [
+                "CC BY 4.0",
+                "CC-BY-4.0"
+              ]
+            },
+            "sourceLicenseLabel": {
+              "type": "string",
+              "enum": [
+                "CC BY 4.0",
+                "CC-BY-4.0"
+              ]
+            },
+            "status": {
+              "const": "source-declared-rights-not-independently-verified"
+            },
+            "attribution": {
+              "const": "NOMAD"
+            },
+            "rawSourceBytesRetained": {
+              "const": false
+            }
+          },
+          "required": [
+            "declaredLicense",
+            "sourceLicenseLabel",
+            "status",
+            "attribution",
+            "rawSourceBytesRetained"
+          ],
+          "additionalProperties": false
+        },
+        "representation": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "normalized-optimaDE-xyz"
+            },
+            "sourceFormat": {
+              "const": "NOMAD Graph metadata.optimade"
+            },
+            "retrievalMode": {
+              "const": "NOMAD public Entries API + exact-entry Graph metadata.optimade"
+            },
+            "data": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 65536
+            },
+            "utf8Bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65536
+            },
+            "dataSHA256": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "latticeVectors": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "coordinateUnits": {
+              "const": "angstrom"
+            },
+            "dimensionTypes": {
+              "type": "array",
+              "items": {
+                "const": 1
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "siteCount": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            },
+            "providerFormula": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                }
+              ]
+            },
+            "metadata": {
+              "$ref": "urn:crystal:v1:JsonRecord"
+            }
+          },
+          "required": [
+            "kind",
+            "sourceFormat",
+            "retrievalMode",
+            "data",
+            "utf8Bytes",
+            "dataSHA256",
+            "latticeVectors",
+            "coordinateUnits",
+            "dimensionTypes",
+            "siteCount",
+            "providerFormula",
+            "metadata"
+          ],
+          "additionalProperties": false
+        },
+        "upstreamRawBodySHA256": {
+          "type": "null"
+        },
+        "recordSHA256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "schema",
+        "kind",
+        "projectId",
+        "id",
+        "providerId",
+        "providerRecordId",
+        "sourceUrl",
+        "capturedProjectRevision",
+        "retrievedAt",
+        "capturedAt",
+        "rights",
+        "representation",
+        "upstreamRawBodySHA256",
+        "recordSHA256"
+      ],
+      "additionalProperties": false
+    },
+    "millerIndices": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": -20,
+        "maximum": 20
+      },
+      "minItems": 3,
+      "maxItems": 3
+    }
+  },
+  "required": [
+    "version",
+    "projectId",
+    "reference",
+    "millerIndices"
+  ],
+  "additionalProperties": false
+}

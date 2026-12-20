@@ -51,6 +51,7 @@ import {
   assessR1Product
 } from './r1-process.ts';
 import { projectCostFlowView } from './r1-cost-flow-view.ts';
+import { runDeclaredPublicChainE, inspectDeclaredPublicChainEProject } from '../../../packages/chains/src/chain-e-public-sdk-service.ts';
 import { runDeclaredChainE, inspectDeclaredChainEProject } from '../../../packages/chains/src/chain-e-service.ts';
 import { runDeclaredChainAGraph, inspectDeclaredChainAGraphProject } from '../../../packages/chains/src/chain-a-graph-service.ts';
 import { runDeclaredSyntheticCeramic, inspectDeclaredSyntheticCeramicProject } from '../../../packages/chains/src/chain-ceramic-service.ts';
@@ -251,6 +252,8 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
     active(signal);
     return study;
   });
+  add('studies.runPublicChainE', validators.validatePublicChainEArguments, ([request], _context, signal) => runDeclaredPublicChainE(request, signal));
+  add('studies.inspectPublicChainEProject', validators.validatePublicChainEProjectInspectArguments, ([request], _context, signal) => inspectDeclaredPublicChainEProject(request, signal));
   add('studies.runChainE', validators.validateChainEFixtureArguments, ([request], _context, signal) =>
     runDeclaredChainE(request, signal));
   add('studies.inspectChainEProject', validators.validateChainEProjectInspectArguments, ([request], _context, signal) =>

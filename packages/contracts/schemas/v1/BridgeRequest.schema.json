@@ -39,6 +39,8 @@
         "studies.inspectChainFProject",
         "studies.runChainD",
         "studies.inspectChainDProject",
+        "studies.runPublicChainE",
+        "studies.inspectPublicChainEProject",
         "studies.runChainE",
         "studies.inspectChainEProject",
         "materials.search",

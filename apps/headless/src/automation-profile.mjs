@@ -2,7 +2,7 @@
 export const hostMethods = Object.freeze([
   'getCapabilities', 'getApiReference', 'getSource', 'setSource', 'getInputs',
   'setInputs', 'validate', 'submitRun', 'getRun', 'cancelRun', 'readEvents',
-  'listArtifacts', 'readArtifact', 'exportProject', 'importProject', 'readSharedMaterialStudy', 'readSharedStudyConditionalCost', 'compareNistSeebeckReference', 'readLiuDetectorResponse', 'runChainE', 'inspectChainEProject', 'runSyntheticCeramic', 'inspectSyntheticCeramicProject', 'runSyntheticThermal', 'inspectSyntheticThermalProject', 'runSyntheticZT', 'runSyntheticSLME', 'inspectSyntheticZTProject', 'inspectSyntheticSLMEProject', 'runChainAGraph', 'inspectChainAGraphProject', 'runChainA', 'inspectChainAProject', 'runAcquiredChainD', 'inspectAcquiredChainDProject', 'compareChainF', 'inspectChainFComparison', 'runChainF', 'inspectChainFProject', 'runChainD', 'inspectChainDProject',
+  'listArtifacts', 'readArtifact', 'exportProject', 'importProject', 'readSharedMaterialStudy', 'readSharedStudyConditionalCost', 'compareNistSeebeckReference', 'readLiuDetectorResponse', 'runPublicChainE', 'inspectPublicChainEProject', 'runChainE', 'inspectChainEProject', 'runSyntheticCeramic', 'inspectSyntheticCeramicProject', 'runSyntheticThermal', 'inspectSyntheticThermalProject', 'runSyntheticZT', 'runSyntheticSLME', 'inspectSyntheticZTProject', 'inspectSyntheticSLMEProject', 'runChainAGraph', 'inspectChainAGraphProject', 'runChainA', 'inspectChainAProject', 'runAcquiredChainD', 'inspectAcquiredChainDProject', 'compareChainF', 'inspectChainFComparison', 'runChainF', 'inspectChainFProject', 'runChainD', 'inspectChainDProject',
   'exportResearchPackage', 'stageImport', 'writeImportChunk', 'importResearchPackage',
   'readImportArchive', 'readImportArtifactEvidence',
   'registerHypothesis', 'importScientificRecord', 'listImportedEvidence', 'compareExperiment', 'exportResult',
@@ -22,4 +22,4 @@ export const retention = Object.freeze({
   runs: 'Current WorkbenchSession lifetime; no eviction. Persisted project artifacts survive separately.',
   events: 'Bounded per-run ring; dropped sequences are explicit gap/truncation metadata.',
 });
-export const profileVersion = 'crystal-in-page-r1/1.4.0';
+export const profileVersion = 'crystal-in-page-r1/1.5.0';

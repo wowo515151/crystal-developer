@@ -46,6 +46,8 @@
         "inspectChainFProject",
         "runChainD",
         "inspectChainDProject",
+        "runPublicChainE",
+        "inspectPublicChainEProject",
         "runChainE",
         "inspectChainEProject",
         "exportProject",

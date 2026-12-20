@@ -1,0 +1,155 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:crystal:v1:PublicChainEWire",
+  "title": "PublicChainEWire",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "const": "chain-e-public-wire"
+    },
+    "version": {
+      "const": 1
+    },
+    "trust": {
+      "type": "string",
+      "enum": [
+        "native-produced",
+        "integrity-checked-untrusted"
+      ]
+    },
+    "sourceCaptureTrust": {
+      "const": "caller-supplied-unverified"
+    },
+    "scientificQualification": {
+      "const": false
+    },
+    "project": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 131072
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "sourceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 56,
+          "pattern": "^nomad-structure:[A-Za-z0-9_-]{20,40}$"
+        },
+        "sourceSHA256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "referenceSHA256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "definitionSHA256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "inputsSHA256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "millerIndices": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": -20,
+            "maximum": 20
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "enum": [
+                  "geometry",
+                  "plane"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "succeeded",
+                  "failed",
+                  "cancelled",
+                  "timed-out",
+                  "skipped"
+                ]
+              },
+              "artifactSHA256": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "status",
+              "artifactSHA256"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "dSpacingAngstrom": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          ]
+        }
+      },
+      "required": [
+        "sourceId",
+        "sourceSHA256",
+        "referenceSHA256",
+        "definitionSHA256",
+        "inputsSHA256",
+        "millerIndices",
+        "steps",
+        "dSpacingAngstrom"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "kind",
+    "version",
+    "trust",
+    "sourceCaptureTrust",
+    "scientificQualification",
+    "project",
+    "summary"
+  ],
+  "additionalProperties": false
+}

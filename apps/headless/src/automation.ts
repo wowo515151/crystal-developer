@@ -6,7 +6,7 @@ import { isContractResourceLimit } from '../../../packages/contracts/src/validat
 import { hostMethods, limits } from './automation-profile.mjs';
 
 export const automationMethods = hostMethods;
-export type AutomationMethod = DTO.HostCommand['method'] | 'runSyntheticCeramic' | 'inspectSyntheticCeramicProject' | 'runSyntheticThermal' | 'inspectSyntheticThermalProject' | 'runSyntheticZT' | 'inspectSyntheticZTProject' | 'runSyntheticSLME' | 'inspectSyntheticSLMEProject' | 'runChainAGraph' | 'inspectChainAGraphProject' | 'runAcquiredChainD' | 'inspectAcquiredChainDProject' | 'compareChainF' | 'inspectChainFComparison';
+export type AutomationMethod = DTO.HostCommand['method'] | 'runSyntheticCeramic' | 'inspectSyntheticCeramicProject' | 'runSyntheticThermal' | 'inspectSyntheticThermalProject' | 'runSyntheticZT' | 'inspectSyntheticZTProject' | 'runSyntheticSLME' | 'inspectSyntheticSLMEProject' | 'runChainAGraph' | 'inspectChainAGraphProject' | 'runAcquiredChainD' | 'inspectAcquiredChainDProject' | 'compareChainF' | 'inspectChainFComparison' | 'runPublicChainE' | 'inspectPublicChainEProject';
 export interface AutomationSession {
   automation(method: AutomationMethod, request: DTO.JsonRecord): Promise<unknown>;
 }
@@ -135,6 +135,8 @@ export function createAutomation(session: AutomationSession) {
     readSharedStudyConditionalCost: (request: DTO.SharedStudyCostReadRequest) => typed('readSharedStudyConditionalCost', request, validators.validateJsonRecord),
     compareNistSeebeckReference: (request: DTO.NistSeebeckComparisonReadRequest) => typed('compareNistSeebeckReference', request, validators.validateJsonRecord),
     readLiuDetectorResponse: (request: DTO.LiuDetectorResponseReadRequest) => typed('readLiuDetectorResponse', request, validators.validateJsonRecord),
+    runPublicChainE: (request: import('../../../packages/chains/src/chain-e-public-sdk-service.ts').PublicChainERequest) => typed('runPublicChainE', request, validators.validatePublicChainEWire),
+    inspectPublicChainEProject: (request: { project: string }) => typed('inspectPublicChainEProject', request, validators.validatePublicChainEWire),
     runChainE: (request: DTO.ChainEFixtureRequest) => typed('runChainE', request, validators.validateJsonRecord),
     inspectChainEProject: (request: DTO.ChainEProjectInspectRequest) => typed('inspectChainEProject', request, validators.validateJsonRecord),
     runChainAGraph: (request: import('../../../packages/chains/src/chain-a-graph-service.ts').ChainAGraphRequest) => typed('runChainAGraph', request, validators.validateJsonRecord),

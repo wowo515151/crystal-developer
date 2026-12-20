@@ -1,3 +1,4 @@
+import { runDeclaredPublicChainE, inspectDeclaredPublicChainEProject } from '../../../packages/chains/src/chain-e-public-sdk-service.ts';
 import { runDeclaredChainE, inspectDeclaredChainEProject } from '../../../packages/chains/src/chain-e-service.ts';
 import { runDeclaredChainAGraph, inspectDeclaredChainAGraphProject, type ChainAGraphRequest, type ChainAGraphProjectInspectRequest } from '../../../packages/chains/src/chain-a-graph-service.ts';
 import { runDeclaredSyntheticCeramic, inspectDeclaredSyntheticCeramicProject, type SyntheticCeramicRequest, type SyntheticCeramicProjectInspectRequest } from '../../../packages/chains/src/chain-ceramic-service.ts';
@@ -270,6 +271,8 @@ export class WorkbenchSession {
       readSharedStudyConditionalCost: request => this.readSharedStudyConditionalCost(request),
       compareNistSeebeckReference: request => this.compareNistSeebeckReference(request),
       readLiuDetectorResponse: request => this.readLiuDetectorResponse(request),
+      runPublicChainE: request => this.runPublicChainE(request),
+      inspectPublicChainEProject: request => this.inspectPublicChainEProject(request),
       runChainE: request => this.runChainE(request),
       inspectChainEProject: request => this.inspectChainEProject(request),
       runChainAGraph: request => this.runChainAGraph(request),
@@ -382,6 +385,12 @@ export class WorkbenchSession {
       const result = await work();
       return JSON.parse(JSON.stringify(result)) as JsonRecord;
     }, () => {}));
+  }
+  runPublicChainE(request: import('../../../packages/chains/src/chain-e-public-sdk-service.ts').PublicChainERequest): Promise<JsonRecord> {
+    return this.#declaredChainOperation(() => runDeclaredPublicChainE(request));
+  }
+  inspectPublicChainEProject(request: { project: string }): Promise<JsonRecord> {
+    return this.#declaredChainOperation(() => inspectDeclaredPublicChainEProject(request));
   }
   runChainE(request: import('../../../packages/contracts/generated/dtos.js').ChainEFixtureRequest): Promise<JsonRecord> {
     return this.#declaredChainOperation(() => runDeclaredChainE(request));

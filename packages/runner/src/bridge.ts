@@ -172,6 +172,7 @@ function argumentReferences(schema:string,args:unknown,contracts:BridgeContracts
     case 'SyntheticThermalArguments':case 'SyntheticThermalProjectInspectArguments':
     case 'SyntheticSLMEArguments':case 'SyntheticSLMEProjectInspectArguments':
     case 'SyntheticZTArguments':case 'SyntheticZTProjectInspectArguments':
+    case 'PublicChainEArguments':case 'PublicChainEProjectInspectArguments':return [];
     case 'AcquiredChainDArguments':case 'AcquiredChainDProjectInspectArguments':case 'ChainFComparisonArguments':case 'ChainFComparisonInspectArguments':return [];
     case 'ChainAArguments':case 'ChainAProjectInspectArguments':case 'ChainFArguments':case 'ChainFProjectInspectArguments':case 'ChainDFixtureArguments':case 'ChainDProjectInspectArguments':return[];
     case 'CatalogDescribeArguments':case 'ResultsPageArguments':return[tuple[0]];
@@ -255,7 +256,7 @@ export class RunHandleRegistry {
       case 'RunEvent':
         if((value as Record<string,unknown>).runId!==this.runId)throw new BridgeFault('INVALID_REQUEST','Returned event belongs to another run.');return;
       // Comparison wire values contain portable evidence, never native handles.
-      case 'ChainFComparisonWire':case 'JsonRecord':case 'MaterialRecord':case 'ResultPage':case 'ViewAck':
+      case 'PublicChainEWire':case 'ChainFComparisonWire':case 'JsonRecord':case 'MaterialRecord':case 'ResultPage':case 'ViewAck':
       case 'PropertyDerivationResult':case 'ReactionValidationResult':case 'ReactionBalanceResult':return;
       default:throw new BridgeFault('INTERNAL_ERROR','Typed result ownership policy is not defined for '+schemaName(schema)+'.');
     }
