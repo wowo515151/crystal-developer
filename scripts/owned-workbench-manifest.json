@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "24238cd508322a6460eb45efa4c4ddd3d342b719830b080a0ef23c39329beff6"
+    "sha256": "10b8a02a4cfc01cc76c04c67d637412436b1ecd5a963e28b892dbadf17430ace"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "826abb51577e4c49446cdf33743a79a61272e82879535e795c73d1a6cd9145f2"
+    "sha256": "dbe3fa4d978807e4d56d6e070f6d380aa42a97c1e967ebce38bc3c8a4edbcfb4"
   },
   "modules": [
     {
@@ -440,6 +440,26 @@
     {
       "path": "packages/chains/src/chain-a-graph-controller.ts",
       "sha256": "93aa1f8d2e71919dc5dba68d8ece81f2385e321c6170e956bd31903446a4e69c"
+    },
+    {
+      "path": "apps/web/chain-ceramic/entry.mjs",
+      "sha256": "cba16531d19ddc9bb45c67eadbb8117eeb8eec84e367ecffb1c29a4d52150648"
+    },
+    {
+      "path": "apps/web/chain-ceramic/view.mjs",
+      "sha256": "fb696b2534907bb433a23bb61f346e49e4cb5dbc3af02f89f5a09d2de469cdc0"
+    },
+    {
+      "path": "packages/chains/src/chain-ceramic-controller.ts",
+      "sha256": "4c18385605917ee9a94769d024a7539fbb35f0bbca5c45d76323d9490e6a5b6d"
+    },
+    {
+      "path": "packages/chains/src/chain-ceramic.ts",
+      "sha256": "2d21a1ed3fdbe3cf28b48e5c5e089e68e22bf286094c1ab9e0b4c8b16ce10f5f"
+    },
+    {
+      "path": "packages/ceramics/src/elastic.ts",
+      "sha256": "dbf7f303c10284bca76651a12ad81fcd124f79e19b96866ff928ab9adff7057b"
     }
   ],
   "assets": [
