@@ -31,6 +31,14 @@
       <img id="molecule-image" alt="" hidden>
       <div id="molecule-image-data"></div>
       <details><summary>Retrieved SDF text</summary><pre id="molecule-raw"></pre></details>
+      <h3>PubChem chemical identity capture</h3>
+      <p>Explicitly request up to 16 public CIDs. Provider CID association does not validate atom mapping, hydrogen, charge, stereochemistry or normalization. Review item-specific rights before sharing.</p>
+      <label>Public CIDs, comma separated <input id="identity-cids" maxlength="175" placeholder="962,241"></label>
+      <button id="identity-selected">Use selected CID</button>
+      <button id="identity-capture">Capture SDF and identity metadata</button>
+      <button id="identity-save" disabled>Retain companion in selected project</button>
+      <p id="identity-status" role="status">No companion capture.</p>
+      <details><summary>Inert companion JSON</summary><textarea id="identity-raw" readonly rows="5"></textarea></details>
       <button id="chain-a-use" type="button" disabled>Use retained SDF in Chain A</button>
     </section>
     <section><h2>Inspect a COD crystal record</h2>

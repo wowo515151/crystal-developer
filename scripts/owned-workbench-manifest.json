@@ -2,13 +2,33 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "59e2600eb5eaafcae17743370163e70bc61ec7898930f07cf371b936f482d842"
+    "sha256": "58582e74c426cf102370b8d378984509c578a9505bc46fea0cc876c75ba2fb1d"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "ec19c2ddf557d08366c0c4cdb85578cc2f8be04590afd139e7c2a6f7297c8ee3"
+    "sha256": "d24ff6b1df29412127007bf84024a5bc177b8f665606ea84de6eda2c173bfffc"
   },
   "modules": [
+    {
+      "path": "packages/chains/src/pubchem-identity.ts",
+      "sha256": "da6aa6744e8b9141a1b467f9ec2046247d01434d275b6895ba86387fb2d46804"
+    },
+    {
+      "path": "packages/chains/src/pubchem-identity-data.ts",
+      "sha256": "6a45582e7969322db07837ee74d2a6cff235e1430bfe9e1a0773579e6489faac"
+    },
+    {
+      "path": "packages/sdk/src/pubchem-identity.mjs",
+      "sha256": "f8e613f934e5daf4c21dfd6081e523d6e214309f8d2f1581ac0c44091521fbe6"
+    },
+    {
+      "path": "packages/sdk/src/pubchem-identity-agent.mjs",
+      "sha256": "1b4984b9c95334e4b70b8879e3e5a3c443d0d21bd90aa8d482f6e54d83bfcd32"
+    },
+    {
+      "path": "apps/headless/commands/pubchem-identity.mjs",
+      "sha256": "003e4ca526606293c01425ee0dfff180f4cccf9239955b1c9401e0380c0b66c2"
+    },
     {
       "path": "apps/headless/src/candidate-terminal-project.ts",
       "sha256": "92c1e404cf62b09c204efa833b8b57b3f5a8ff933bf16772d3b5eacfb4b2448d"
@@ -247,11 +267,11 @@
     },
     {
       "path": "apps/web/owned-workbench/pubchem-lookup.mjs",
-      "sha256": "3fa07ea52ca1df3a69ee3a30de1ac97c029e50ef2f65ef6c6f81ac331c1cb1cb"
+      "sha256": "44a89e6c0499c5794c5ab3f77d2b3748c8394238716f98a0c05c96167ace36e9"
     },
     {
       "path": "dataviewer/clients/pubchem.mjs",
-      "sha256": "2cf250d1dd80a17ff8ddffad90635999da21e7556de8230924caf7b724a7e269"
+      "sha256": "f97b49e9c0144d2da91d1977e873d0926da79a173fce88fb41f2a507c8c00ff3"
     },
     {
       "path": "dataviewer/clients/http.mjs",

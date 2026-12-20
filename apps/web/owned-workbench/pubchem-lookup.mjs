@@ -39,7 +39,8 @@ function pacedFetch(fetchImpl = globalThis.fetch) {
       if (init.signal?.aborted) throw init.signal.reason;
       if (Date.now() < blockedUntil) throw new DataSourceError('pubchem', 'provider backoff is active',
         { kind: 'rate-limit', retryAfterMs: blockedUntil - Date.now() });
-      nextStart = Date.now() + 250;
+      // Shared across all PubChem calls. Keep below the NCBI scripting limit of 3/s.
+      nextStart = Date.now() + 350;
     });
     startGate = ready.catch(() => {});
     await ready;
@@ -84,6 +85,17 @@ export async function loadPubChemMolecule(cid, options = {}) {
   }
   return { ...result, sourceUrl: 'https://pubchem.ncbi.nlm.nih.gov/compound/' + cid, license,
     identityCheck: headers.length ? 'Embedded CID matches the requested CID.' : 'Requested CID endpoint only; embedded CID unavailable.' };
+}
+
+// Companion capture uses the same pacing and bounded client. Keep the legacy
+// molecule loader and its capture schema unchanged.
+export async function loadPubChemIdentitySdf(cid, options = {}) {
+  if (!validCid(cid)) throw new TypeError('A positive numeric PubChem CID is required.');
+  return pubchem.load(cid, { ...requestOptions(options), exactText: true, onAttempt: options.onAttempt });
+}
+export async function loadPubChemIdentityProperties(cid, options = {}) {
+  if (!validCid(cid)) throw new TypeError('A positive numeric PubChem CID is required.');
+  return pubchem.loadIdentityProperties(cid, requestOptions(options));
 }
 
 /** Retrieve a provider-rendered 2D PNG for exactly one selected CID. */

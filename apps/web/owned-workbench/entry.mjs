@@ -24,6 +24,8 @@ import { createSavedStudyScene } from '../../../dataviewer/crystal/saved-study-s
 import { nominalProcessExample } from './preview-examples.mjs';
 import { applyCostForm, basisFields, createCostDraft, nonEnergyCategories, variants } from './cost-draft.mjs';
 import { searchPubChemMolecules, loadPubChemMolecule, loadPubChemDepiction } from './pubchem-lookup.mjs';
+import { acquirePubChemIdentityCapture } from '../../../packages/chains/src/pubchem-identity-data.ts';
+import { inspectPubChemIdentityCapture, validatePubChemIdentityCids } from '../../../packages/chains/src/pubchem-identity.ts';
 import { inspectSchinkeKnot } from './schinke-query.mjs';
 import { mountChainE } from '../chain-e/view.mjs';
 import { createWorkbenchChainESource } from '../../headless/src/workbench-chain-e-source.ts';
@@ -466,7 +468,7 @@ async function run(action) {
     busy = false;
     buttons.forEach(button => { button.disabled = ['cancel-molecule', 'cancel-cod'].includes(button.id); });
     byId('chain-a-acquire-cancel').disabled = !cohortRequest;
-    syncCodInspect(); syncChainAUse();
+    syncCodInspect(); syncChainAUse(); syncIdentityCapture();
   }
 }
 function on(id, action) { byId(id).addEventListener('click', () => { void run(action); }); }
@@ -973,6 +975,47 @@ on('molecule-load', async () => {
     const link = document.createElement('a'); link.href = result.sourceUrl; link.textContent = 'PubChem compound record ' + cid; target.append(link);
     display('molecule-raw', result.data); retainedMolecule = result; syncChainAUse();
   });
+});
+let identityCapture;
+function syncIdentityCapture() { byId('identity-save').disabled = !identityCapture; }
+function clearIdentityCapture() {
+  identityCapture = undefined;
+  byId('identity-save').disabled = true;
+  byId('identity-raw').value = '';
+  display('identity-status', 'No companion capture.');
+}
+byId('identity-cids').addEventListener('input', () => { moleculeRequest?.abort(); clearIdentityCapture(); });
+on('identity-selected', async () => {
+  const cid = byId('molecule-result').value;
+  requireValue(moleculeResults.some(row => row.id === cid), 'Search and select a PubChem CID first.');
+  clearIdentityCapture(); byId('identity-cids').value = cid;
+});
+on('identity-capture', async () => {
+  clearIdentityCapture();
+  const input = byId('identity-cids').value;
+  const cids = validatePubChemIdentityCids(input.split(',').map(value => value.trim()));
+  await requestMolecule(async signal => {
+    const capture = await acquirePubChemIdentityCapture(cids, { signal });
+    requireValue(byId('identity-cids').value === input, 'CID selection changed.');
+    identityCapture = capture;
+    const captured = capture.records.filter(row => row.sdf.status === 'captured' && row.properties.status === 'captured').length;
+    display('identity-status', captured + ' of ' + cids.length + ' have both provider representations. Inspect CID checks and limitations.');
+    byId('identity-raw').value = JSON.stringify(capture, null, 2);
+    byId('identity-save').disabled = false;
+  });
+});
+on('identity-save', async () => {
+  requireValue(identityCapture, 'Capture a companion first.');
+  const current = active(), { id, revision } = current.state.project;
+  const checked = await inspectPubChemIdentityCapture(identityCapture);
+  context(current, revision);
+  const existing = current.document.authoredRecords.filter(row => row.format === checked.capture.format);
+  requireValue(existing.length < 32, 'Companion record limit reached.');
+  const appended = await current.appendAuthoredRecords(revision, [checked.capture]);
+  if (session === current) {
+    showProjectState(current);
+    display('identity-status', 'Retained inert companion in ' + id + ' at revision ' + appended.state.project.revision + ' · ' + appended.accepted);
+  }
 });
 on('molecule-depict', async () => {
   clearDepiction();

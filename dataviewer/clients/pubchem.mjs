@@ -1,4 +1,4 @@
-import { boundedFetch, boundedJson, DataSourceError, queryText } from './http.mjs';
+import { boundedBytes, boundedFetch, boundedJson, DataSourceError, queryText } from './http.mjs';
 import { resolveQuery, sameMolecularFormula } from './query.mjs';
 
 const origin = 'https://pubchem.ncbi.nlm.nih.gov';
@@ -39,13 +39,29 @@ export async function search(query, { signal, fetchImpl } = {}) {
   }).slice(0, 20);
 }
 
-export async function load(id, { signal, fetchImpl } = {}) {
+export async function load(id, { signal, fetchImpl, exactText = false, onAttempt } = {}) {
   if (!/^\d{1,10}$/u.test(String(id))) throw new TypeError('PubChem CID must be a positive integer');
   const cid = String(id);
   const baseUrl = `${origin}/rest/pug/compound/cid/${cid}/SDF`;
   const url = `${baseUrl}?record_type=3d`;
+  async function sdfText(address) {
+    const options = { source, allowedOrigins: [origin], signal, fetchImpl, maxBytes: exactText ? 65536 : 4 * 1024 * 1024,
+      headers: { Accept: 'chemical/x-mdl-sdfile' } };
+    if (!exactText) return (await boundedFetch(address, options)).data;
+    try {
+      const { data } = await boundedBytes(address, options);
+      let text;
+      try { text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(data); }
+      catch { throw new DataSourceError(source, 'SDF is not valid UTF-8', { kind: 'invalid-response' }); }
+      onAttempt?.({ url: address, recordedAt: new Date().toISOString(), outcome: 'response-received', text });
+      return text;
+    } catch (error) {
+      onAttempt?.({ url: address, recordedAt: new Date().toISOString(), outcome: error?.kind ?? 'provider-error' });
+      throw error;
+    }
+  }
   let data, missing3d = null;
-  try { ({ data } = await boundedFetch(url, { source, allowedOrigins: [origin], signal, fetchImpl, maxBytes: 4 * 1024 * 1024, headers: { Accept: 'chemical/x-mdl-sdfile' } })); }
+  try { data = await sdfText(url); }
   catch (error) {
     if (!(error instanceof DataSourceError) || error.status !== 404 || error.kind === 'rate-limit' || error.retryAfterMs != null) throw error;
     // A 404 on the 3D endpoint is ambiguous until the same CID's 2D record is
@@ -59,7 +75,7 @@ export async function load(id, { signal, fetchImpl } = {}) {
   if (missing3d) {
     const twoDUrl = `${baseUrl}?record_type=2d`;
     let twoD;
-    try { ({ data: twoD } = await boundedFetch(twoDUrl, { source, allowedOrigins: [origin], signal, fetchImpl, maxBytes: 4 * 1024 * 1024, headers: { Accept: 'chemical/x-mdl-sdfile' } })); }
+    try { twoD = await sdfText(twoDUrl); }
     catch (error) {
       if (error instanceof DataSourceError && error.status === 404) {
         throw new DataSourceError(source, `3D conformer unavailable for CID ${cid} (HTTP 404), and PubChem has no retrievable 2D SDF record`, { status: 404, kind: 'missing-conformer', cause: error });
@@ -78,4 +94,17 @@ export async function load(id, { signal, fetchImpl } = {}) {
   return { id: cid, source, title: `PubChem CID ${cid}`, format: 'sdf', data,
     metadata: { cid, geometryType: 'PubChem3D computed conformer', geometryDimension: 3, coordinateUnits: 'angstrom', retrievedAt: new Date().toISOString(), retrievalUrl: url },
     sourceUrl: `${origin}/compound/${encodeURIComponent(cid)}`, license };
+}
+
+/** Exact UTF-8 provider property text for one CID. No graph interpretation. */
+export async function loadIdentityProperties(id, { signal, fetchImpl } = {}) {
+  if (!/^[1-9]\d{0,9}$/u.test(String(id))) throw new TypeError('PubChem CID must be a positive integer');
+  const cid = String(id);
+  const url = `${origin}/rest/pug/compound/cid/${cid}/property/SMILES,ConnectivitySMILES,InChIKey,MolecularFormula,Charge/JSON`;
+  const { data } = await boundedBytes(url, { source, allowedOrigins: [origin], signal, fetchImpl,
+    maxBytes: 32768, expectedMediaType: 'application/json', headers: { Accept: 'application/json' } });
+  let text;
+  try { text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(data); }
+  catch { throw new DataSourceError(source, 'Property response is not valid UTF-8', { kind: 'invalid-response' }); }
+  return { cid, source, url, retrievedAt: new Date().toISOString(), text };
 }
