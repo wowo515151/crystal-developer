@@ -73,11 +73,14 @@ test('shared scheduler cancellation retains the worker slot until exit without s
   const scheduler = new NativeScheduler({ concurrency: 2 });
   const events = [], signals = [];
   let retainedAtCancellation = false;
+  let runningBefore = 0, runningAfter = 0;
   const worker = createNativeHistogramHost(event => {
     events.push(event);
     if (event.type === 'dispatched' && event.name === 'leftFixture') {
+      runningBefore = scheduler.snapshot().running;
       scheduler.cancelRun('twoBranches:leftHist');
-      retainedAtCancellation = scheduler.snapshot().running > 0 &&
+      runningAfter = scheduler.snapshot().running;
+      retainedAtCancellation = runningBefore > 0 && runningAfter === runningBefore &&
         !events.some(e => e.type === 'exited' && e.name === 'leftFixture');
     }
   });
@@ -96,6 +99,6 @@ test('shared scheduler cancellation retains the worker slot until exit without s
   assert.ok(signals.every(signal => getEventListeners(signal, 'abort').length === 0));
   assert.equal(scheduler.snapshot().running, 0);
   scheduler.close();
-  console.log('CHAIN_SHARED_STOP_RESULT=' + JSON.stringify({ retainedAtCancellation, independentSibling: true,
+  console.log('CHAIN_SHARED_STOP_RESULT=' + JSON.stringify({ retainedAtCancellation, runningBefore, runningAfter, independentSibling: true,
     listenersRemoved: true, exited: true }));
 });

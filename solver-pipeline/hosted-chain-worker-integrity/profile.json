@@ -79,13 +79,13 @@
     },
     {
       "path": "scripts/verify-chain-worker-integrity.mjs",
-      "gitBlob": "2cdfa67d08f366027df0f18f1313b295aa05b58e",
-      "sha256": "1e0616d0f53c265f34dc9465704c0a7d8798986c61be8004101fb4d0be3b3283"
+      "gitBlob": "98f7d65c1d01b73bd7eb8ad39b3e0f87d1b3a533",
+      "sha256": "c398342dfce645812dc7e71f316b3dfcea95617e136107d6a1f4da25ec208870"
     },
     {
       "path": "tests/chain-worker-integrity.test.mjs",
-      "gitBlob": "d600fdcc6e3ccd5cd60a7d83df3456d7ddb32604",
-      "sha256": "30f00667e79955eba20ca637746decf33918ffafd5a90a80866b3b0acf9046ae"
+      "gitBlob": "1952cbd32784adaec4892a1daa1bf6b7dda8c94d",
+      "sha256": "c570cd59eb8bbdfe246d3fec0128a3dead1f896d40c42cde013b7a65e016b434"
     }
   ]
 }

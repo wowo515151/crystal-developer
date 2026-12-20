@@ -35,7 +35,8 @@ const result = JSON.parse(markers[0][1]);
 const sharedMarkers = [...tap.matchAll(/^# CHAIN_SHARED_STOP_RESULT=(.+)$/gm)];
 check(sharedMarkers.length === 1, 'SHARED_MARKER');
 const shared = JSON.parse(sharedMarkers[0][1]);
-check(shared.retainedAtCancellation && shared.independentSibling && shared.listenersRemoved && shared.exited, 'SHARED_RESULT');
+check(shared.retainedAtCancellation && shared.runningBefore > 0 && shared.runningAfter === shared.runningBefore &&
+  shared.independentSibling && shared.listenersRemoved && shared.exited, 'SHARED_RESULT');
 check(result.peak === 2 && result.spawned === result.exited && result.dispatched > 0 &&
   result.healthyParity && result.independentFailure && result.cancelledArtifactsAbsent && result.subsequentParity, 'RESULT');
 console.log('CHAIN_WORKER_INTEGRITY_HOSTED=' + JSON.stringify({ sourceCommit: expected, probeId: probe,
