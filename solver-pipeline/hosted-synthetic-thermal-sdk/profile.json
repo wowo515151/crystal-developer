@@ -1950,8 +1950,8 @@
     },
     {
       "path": "scripts/verify-hosted-synthetic-thermal-sdk.mjs",
-      "gitBlob": "f8e49960c23603a7c190ab678f09631f756f302d",
-      "sha256": "59a618b304a662ff7d7039edefbaccdc1a751f0d7222be0cc1757eedf235818c",
+      "gitBlob": "5fff08aa3e89ebb0e079a8f2b2bf0f5bce45c329",
+      "sha256": "88812e9640e840b1210c5d3bcaad3053b9efb31c7a06e7ca396e16b02339a0b5",
       "bytes": 5435
     },
     {
@@ -1977,6 +1977,12 @@
       "gitBlob": "660dcb713642116fb746dd8c2b46b46246dd048e",
       "sha256": "7769cc7e36fd94794e5e986ecfb4ae1f1b1842084c8f018642ba6f0d955cae35",
       "bytes": 480
+    },
+    {
+      "path": "packages/applications/src/thermal-substrate.ts",
+      "gitBlob": "9988e7912ce69c5a9445f24bdeb29b17c43182e7",
+      "sha256": "1f250f0f7e6715541e51a37327ab3397155047de71fab0a388434d030bb4188a",
+      "bytes": 12045
     }
   ],
   "assets": [

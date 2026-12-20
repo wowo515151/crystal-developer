@@ -51,7 +51,7 @@ jobs:
           git sparse-checkout set --no-cone '/solver-pipeline/hosted-synthetic-thermal-sdk/profile.json'
           git checkout --detach FETCH_HEAD
           profile='solver-pipeline/hosted-synthetic-thermal-sdk/profile.json'
-          jq -e '.version == 1 and (.files | length) == 329 and (.assets | length) == 1' "$profile" >/dev/null
+          jq -e '.version == 1 and (.files | length) == 330 and (.assets | length) == 1' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
             case "$file" in
