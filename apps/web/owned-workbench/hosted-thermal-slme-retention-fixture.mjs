@@ -23,6 +23,7 @@ let fetchCount = 0;
 globalThis.fetch = (...args) => { fetchCount++; return realFetch(...args); };
 const status = root => part(root, 'status').textContent;
 async function clickStatus(root, button, expected) {
+  await wait(() => part(root, button) && !part(root, button).disabled);
   part(root, button).click();
   await wait(() => status(root).startsWith(expected) || status(root).includes('rejected:'));
   check(status(root).startsWith(expected), phase);
@@ -51,10 +52,10 @@ async function initial() {
   chainAView.setCapture({ schemaVersion: 2, cids: ['11','13'], records: [record,
     { cid: '13', unavailable: { code: 'UNAVAILABLE', message: 'Authored missing fixture.' } }] });
   phase = 'A_RUN'; await clickStatus(a, 'run', 'Completed 1 of 2 requested records.');
-  phase = 'A_SAVE'; await clickStatus(a, 'save-evidence', 'Evidence retained in ' + id + ' Â· durable.');
+  phase = 'A_SAVE'; await clickStatus(a, 'save-evidence', 'Evidence retained in ' + id + ' \u00b7 durable.');
   phase = 'F_RUN'; await wait(() => status(f) === 'Source studies loaded.');
   await clickStatus(f, 'run', 'Native case retained. Inspect the conditional evidence.');
-  phase = 'F_SAVE'; await clickStatus(f, 'save-evidence', 'Evidence retained in ' + id + ' Â· durable.');
+  phase = 'F_SAVE'; await clickStatus(f, 'save-evidence', 'Evidence retained in ' + id + ' \u00b7 durable.');
   phase = 'EXPORT'; const text = await projectText(), project = JSON.parse(text);
   const records = project.revisions.at(-1).document.authoredRecords.filter(row => row.kind === 'retained-chain-evidence');
   check(records.length === 2 && records[0].owner === 'chain-a' && records[1].owner === 'chain-f', 'RECORDS');
@@ -65,35 +66,35 @@ async function initial() {
   chainAView.setCapture({ schemaVersion: 2, cids: ['13'], records: [{ cid: '13',
     unavailable: { code: 'UNAVAILABLE', message: 'Authored missing fixture.' } }] });
   phase = 'A_NEGATIVE'; await clickStatus(a, 'run', 'Completed 0 of 1 requested records.');
-  await clickStatus(a, 'save-evidence', 'Evidence retained in ' + id + ' Â· durable.');
+  await clickStatus(a, 'save-evidence', 'Evidence retained in ' + id + ' \u00b7 durable.');
   const z = el('chain-zt-panel'), g = el('chain-a-graph-panel');
   phase = 'ZT_UNKNOWN'; part(z, 'fixture').value = 'phase-mismatch';
   await clickStatus(z, 'run', 'Synthetic handoff retained.');
-  await clickStatus(z, 'save-evidence', 'Evidence retained in ' + id + ' Â· durable.');
+  await clickStatus(z, 'save-evidence', 'Evidence retained in ' + id + ' \u00b7 durable.');
   phase = 'ZT_KNOWN'; part(z, 'fixture').value = 'reference';
   await clickStatus(z, 'run', 'Synthetic handoff retained.');
-  await clickStatus(z, 'save-evidence', 'Evidence retained in ' + id + ' Â· durable.');
+  await clickStatus(z, 'save-evidence', 'Evidence retained in ' + id + ' \u00b7 durable.');
   phase = 'GRAPH'; await clickStatus(g, 'run', 'Graph outcomes retained.');
   part(g, 'selection').value = 'leftHist'; part(g, 'selection').dispatchEvent(new Event('change'));
-  await clickStatus(g, 'save-evidence', 'Evidence retained in ' + id + ' Â· durable.');
+  await clickStatus(g, 'save-evidence', 'Evidence retained in ' + id + ' \u00b7 durable.');
   part(g, 'preset').value = 'range-failure'; await clickStatus(g, 'run', 'Graph outcomes retained.');
-  await clickStatus(g, 'save-evidence', 'Evidence retained in ' + id + ' Â· durable.');
+  await clickStatus(g, 'save-evidence', 'Evidence retained in ' + id + ' \u00b7 durable.');
   const c = el('chain-ceramic-panel');
   for (const fixture of ['reference','unrelaxed-volume','invalid-unit']) {
     phase = 'CERAMIC_' + fixture; part(c, 'fixture').value = fixture;
     await clickStatus(c, 'run', 'Synthetic handoff retained.');
-    await clickStatus(c, 'save-evidence', 'Evidence retained in ' + id + ' Â· durable.');
+    await clickStatus(c, 'save-evidence', 'Evidence retained in ' + id + ' \u00b7 durable.');
   }
   const t = el('chain-thermal-panel'), l = el('chain-slme-panel');
   for (const fixture of ['reference','strength-required','bounds-required']) {
     phase = 'THERMAL_' + fixture; part(t, 'fixture').value = fixture;
     await clickStatus(t, 'run', 'Synthetic screen retained.');
-    await clickStatus(t, 'save-evidence', 'Evidence retained in ' + id + ' Â· durable.');
+    await clickStatus(t, 'save-evidence', 'Evidence retained in ' + id + ' \u00b7 durable.');
   }
   for (const fixture of ['complete','missing-coverage','context-mismatch']) {
     phase = 'SLME_' + fixture; part(l, 'fixture').value = fixture;
     await clickStatus(l, 'run', 'Synthetic screening retained.');
-    await clickStatus(l, 'save-evidence', 'Evidence retained in ' + id + ' Â· durable.');
+    await clickStatus(l, 'save-evidence', 'Evidence retained in ' + id + ' \u00b7 durable.');
   }
   phase = 'EXPORT'; const finalText = await projectText(), final = JSON.parse(finalText);
   const all = final.revisions.at(-1).document.authoredRecords.filter(row => row.kind === 'retained-chain-evidence');
@@ -109,7 +110,7 @@ async function reopened(saved) {
   phase = 'OPEN'; const z = el('chain-zt-panel'), g = el('chain-a-graph-panel');
   check(status(z) === 'Ready for a declared synthetic fixture.' && status(g) === 'Ready.', 'NO_AUTO_RUN');
   el('project-id').value = saved.id; el('open').click();
-  await wait(() => el('project-state').textContent.includes('revision ' + saved.revision + ' Â· indexeddb'));
+  await wait(() => el('project-state').textContent.includes('revision ' + saved.revision + ' \u00b7 indexeddb'));
   phase = 'INSPECT'; const before = fetchCount;
   el('inspect-chain-evidence').click(); await wait(() => el('retained-chain-select').options.length === 16);
   const rows = JSON.parse(el('retained-chain-data').textContent);
