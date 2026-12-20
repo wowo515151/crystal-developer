@@ -1,10 +1,12 @@
 # Retained chain evidence
 
-Open or create an owned-workbench project. Run a Chain A or Chain F study,
+Open or create an owned-workbench project. Run a Chain A, D, E or F study,
 then choose **Save evidence to open project**. The save binds the selected
 source, inputs, definition, methods and output artifacts to the current project
-revision. Chain A saves the selected successful result with its captured
-cohort. Chain F saves the declared synthetic scenario. These records have no
+revision. Chain A retains the captured cohort and selection, including missing
+and rejected outcomes. Chains D and E retain the declared synthetic network
+or reciprocal geometry, including failed or skipped steps. Chain F retains the
+declared synthetic scenario. These records have no
 implied connection to the workbench's selected material or phase.
 
 After reopening the project, choose **Inspect saved evidence**. Inspection
@@ -26,3 +28,20 @@ storage-write failure on an isolated test database. It checked explicit save,
 IndexedDB reopen, inert inspection, export, rejected malformed or stale records,
 and size limits. It does not qualify native replay, source authenticity,
 scientific results, compiler isolation, or the full holistic scope.
+
+The [outcomes browser cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50559798124)
+passed at `aefbd4c19c295cf8d4a99a8711557a294f1d5d01`. It checked explicit
+save, IndexedDB reopen, exact project export, inert inspection and rejection
+of altered bindings using authored synthetic fixtures. It included a D
+coincident-site failure with a skipped model, an E zero-plane failure,
+unavailable and rejected A records, and readable v1 A/F records. The earlier
+[failed run](https://github.com/wowo515151/crystal-developer/actions/runs/50559571883)
+failed a combined import/network assertion before startup readiness was
+established. The corrected fixture waits for startup and checks the assertions
+separately.
+
+Version 2 retains outcome codes, available artifacts and receipts, definitions,
+and cohort counts. Missing artifacts and methods remain absent. A request
+rejected before a native result exists cannot be saved. Version 1 records keep
+their original identities. The tests do not establish source authenticity,
+rights, scientific qualification, replay authority, or full workbench coverage.
