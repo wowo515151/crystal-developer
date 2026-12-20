@@ -1,0 +1,17 @@
+# Candidate terminal evidence
+
+The owned workbench can save an actual live native terminal demonstration to the selected project. The save uses the existing revision-checked authored-record append. The record retains the native plan, inputs, source and candidate lineage, template and operator identities, raw outcome, unknowns, build identity, and optional prior-record link. It explicitly records native execution and a null compiler identity. A later selection change does not undo a committed write.
+
+The native service privately associates the original result object, or a settled execution failure, with its issuance. A copied result, imported JSON, matching digest or native-produced label cannot authorize a save. Preflight failures before a plan is executed have no issued record. The original record remains unchanged when a fresh native preparation is saved with a prior-record link.
+
+Use **Inspect saved terminal evidence** after reopening. Inspection checks bounded structure, digests and selected identity bindings. Its result remains untrusted historical data and grants no batch, template, model, cache or replay authority. **Seal selected whole project as research package** uses the existing bounded project package service and displays the complete project package as text. Review its contents before copying. Package inspection does not import or execute it. Existing inert project restoration retains its own compatibility checks.
+
+The isolated native SDK exports record and package inspection. The native command accepts `terminal-inspect` with a record array and `terminal-inspect-package` with a package text string on standard input. The serialized agent uses `candidates.terminal.inspect` and `candidates.terminal.inspect-package` with the same single argument. These paths never save a serialized result. Saving is available in the selected workbench host with the original live object. No guest or production compiler capability is enabled.
+
+## Bounded evidence
+
+Hosted [run 50672274216](https://github.com/wowo515151/crystal-developer/actions/runs/50672274216) at `ce8d7987855843cf7a91975f9158b558aace373c` passed the owned UI save/reopen, package inspection and inert native restore, fresh preparation with preserved prior lineage, clone/tamper/stale revision rejection, and native CLI/agent inspection parity. The native restore fixture uses the existing R1 import compatibility profile with a nonempty cost-scenario input. The UI package was inspected separately. This does not qualify arbitrary project imports.
+
+The fixture is synthetic. It retains distinct conversion and final species, zero conservation residuals, unknown conditions and yield, and unevaluated candidate validation. No physical route, model, relaxation, synthesis, or strict type qualification follows. The full raw outputs are distinct per operation; inspection parity compares the same retained records or package, not independently generated raw executions.
+
+Earlier runs [50670397369](https://github.com/wowo515151/crystal-developer/actions/runs/50670397369), [50670748843](https://github.com/wowo515151/crystal-developer/actions/runs/50670748843), and [50671474333](https://github.com/wowo515151/crystal-developer/actions/runs/50671474333) remain failed evidence. They respectively stopped at verifier parsing, a reopen timeout with unresolved cause, and a reopened save-control state defect. The last defect was corrected without granting serialized save authority.
