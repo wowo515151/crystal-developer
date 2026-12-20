@@ -51,7 +51,7 @@ jobs:
           git sparse-checkout set --no-cone '/solver-pipeline/hosted-native-reaction-flow/profile.json'
           git checkout --detach FETCH_HEAD
           profile='solver-pipeline/hosted-native-reaction-flow/profile.json'
-          [[ "$(sha256sum "$profile" | cut -d' ' -f1)" == "1f5f090a37a49b06a3825f3b2bf5323b383f081f5c74a1551aa4477e0a1bb136" ]]
+          [[ "$(sha256sum "$profile" | cut -d' ' -f1)" == "1a599a4623196c44fe95f0a2f0d4081a3c0b6141fe3c77cb87ad9e648905160b" ]]
           jq -e '.version == 1 and .scope == "native-reaction-flow-regression" and (.files | length) > 0 and (.files | length) <= 256' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do

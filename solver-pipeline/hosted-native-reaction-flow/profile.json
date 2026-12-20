@@ -102,9 +102,9 @@
     },
     {
       "path": "tests/material-flow/native-regression-cases.mjs",
-      "gitBlob": "50050ec3ef73853603b0fd9fc75e7760fdd0b3bd",
-      "sha256": "2914386834815a359bd169d7cf498508de33bf7d10e100b3415403dee7515f35",
-      "bytes": 19832
+      "gitBlob": "2c40309087ae950cbeeeca3dffed9a67a4d4f58c",
+      "sha256": "047189397d183e1514e541a43133ae7d66a0119ac9a541813fb6b0d09e082626",
+      "bytes": 19907
     },
     {
       "path": "tests/process/fixtures.ts",
