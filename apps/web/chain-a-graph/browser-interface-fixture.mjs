@@ -28,7 +28,8 @@ async function runGraph(expected = 'Graph outcomes retained.') {
 }
 async function exportGraph() {
   part('package').value = ''; part('export').click();
-  await wait(() => status() === 'Graph package ready in text.' || status().startsWith('Export rejected:'), 'EXPORT_WAIT');
+  await wait(() => (status() === 'Graph package ready in text.' && part('package').value.length > 0) ||
+    status().startsWith('Export rejected:'), 'EXPORT_WAIT');
   check(status() === 'Graph package ready in text.', 'EXPORT'); return part('package').value;
 }
 async function rejected(promise, predicate, code) {

@@ -95,8 +95,8 @@
     },
     {
       "path": "apps/web/chain-a-graph/browser-interface-fixture.mjs",
-      "gitBlob": "b33cb0452b2cb354d5d0047eec811ca86d438a04",
-      "sha256": "4733e67a7461c9ee988c9c4f371445b68b91082b17424ed8ab4837ced0d6ce26"
+      "gitBlob": "b669599cd83c2e91f33ccd9f6afb01c1dd057fd1",
+      "sha256": "9635d4a7ee3b3deed2da6be420f228c7412a479d52959b20d0c050af30183d08"
     },
     {
       "path": "apps/web/chain-a-graph/view.mjs",
