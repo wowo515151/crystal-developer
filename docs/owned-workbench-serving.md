@@ -28,3 +28,11 @@ failed before serving because the owned headless output prefix was omitted.
 Neither run launched a browser or requested provider data. This check does not
 qualify browser storage, file transfer, deployment, scientific results or the
 historical preview acceptance controls.
+
+The separate [actual-host boot check](https://github.com/wowo515151/crystal-developer/actions/runs/50581477175)
+at `01eaf26` loaded the unmodified server and 156-file build in stock Chrome.
+It observed all ten shared view mounts, initial controls and the loaded source
+study choices. The browser used a fresh temporary profile with external access
+blocked. No project actions, scientific runs or provider requests were made.
+This check covers startup markers only. It does not qualify pixels, storage
+durability, file transfer or deployment.

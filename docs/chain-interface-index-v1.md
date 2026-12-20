@@ -1,7 +1,7 @@
 # Chain interface index v1
 
-Qualification snapshot as of 20 December 2026, 04:10 UTC
-(19 December, 22:10 ABT). Each link identifies
+Qualification snapshot as of 20 December 2026, 04:35 UTC
+(19 December, 22:35 ABT). Each link identifies
 a particular source revision and hosted run. Later source edits do not inherit
 that qualification. The [registry](../packages/contracts/registry.json) and
 [R1 profile](../apps/headless/src/sdk-profiles.json) describe opt-in contracts.
@@ -40,8 +40,13 @@ predeclared mixed-live predicate because no live record was rejected or unavaila
 No provider retry followed. The later ownership cohort checked synthetic overlap
 in both directions and idle cancel state with a 250 ms post-release observation.
 It made no live provider requests and does not qualify a live browser or all races.
-As of this snapshot, a separate two-CID stock-browser live handoff is pending.
-Its outcome is independent of the earlier failed mixed-live predicate.
+The separate [two-CID stock-browser handoff](chain-a-browser-binding.md) at
+[cd6f760](https://github.com/wowo515151/crystal-developer/commit/cd6f7602371124fcf06cbbe97f6e80972561b59b) /
+[50579796418](https://github.com/wowo515151/crystal-developer/actions/runs/50579796418)
+completed CIDs 962 and 241 with bound selection and export. The selected
+Chain A software exit is accepted across these dated scopes. The earlier
+mixed-live predicate remains failed. Neither scope authenticates provider
+identity or rights, or qualifies scientific accuracy or all H2/HS criteria.
 
 The proposed H2 Chain C handoff remains source-prepared and runtime-unavailable.
 Packet 703d2883 and the mixed source publication at
