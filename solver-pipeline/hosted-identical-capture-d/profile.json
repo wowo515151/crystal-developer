@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "9afd501d7c13c9171e3fc5e692d3b2ae2cc43023",
+  "sourceBase": "393c7990cd4c78c8cda513371d0c5850097497f9",
   "scope": "first-party-identical-capture-d",
   "test": "tests/native-identical-capture-d-sdk.test.mjs",
   "node": "24.22.3",
@@ -309,6 +309,11 @@
       "path": "packages/chains/src/chain-e-controller.ts",
       "sha256": "8d2ad1c137c756769c0052915a04f8a60b28d62cfb4dac1e88e408df23bb2a08",
       "gitBlob": "ea87b54e82673b3441b3e9782a0734d641ce66f5"
+    },
+    {
+      "path": "packages/chains/src/chain-e-public-sdk-service.ts",
+      "sha256": "d85357061a5a41a9d316b0db7aea61c5c3f3e137262bed148c7067391670496a",
+      "gitBlob": "fdb24b12cfb46ea81f34f6f06293ca61f3cc6170"
     },
     {
       "path": "packages/chains/src/chain-e-service.ts",
