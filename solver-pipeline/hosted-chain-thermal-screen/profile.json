@@ -16,8 +16,8 @@
     },
     {
       "path": "packages/chains/src/chain-thermal-screen.ts",
-      "gitBlob": "a040a480d233f381dec1aeb4237182e3ca01803e",
-      "sha256": "7266abc0baa12b769936d4d08e1158d4543a7d8946b6e3bbadd5ff0eda2b2c75"
+      "gitBlob": "c27ef53f4e1650f69862e16a62e12f58bf00ac1c",
+      "sha256": "76cf42bcc754121c4d7fd8d2c092df2a551b7c1d451c8cc9db4b9529cb5f55f6"
     },
     {
       "path": "packages/chains/src/sha256.ts",
@@ -61,13 +61,13 @@
     },
     {
       "path": "scripts/verify-hosted-chain-thermal-screen.mjs",
-      "gitBlob": "c9db12f14a86d4e944929c6da95d5d7c383b2ccd",
-      "sha256": "bda041981c9f04903c408889ebedaf8a5b0775882c8f3f15d0eefc170e96c754"
+      "gitBlob": "24a99398ac5ef2a1724ad377eed0536287442aab",
+      "sha256": "cd14f7c68c4380b538f2be661ed401b42b696199953d28fa20b76a6e788e15a2"
     },
     {
       "path": "tests/chain-thermal-screen-native.test.mjs",
-      "gitBlob": "12fe74590aeb8154c39c74662e908e86fa315e0f",
-      "sha256": "e1ae350bc1756dd510976b344b76cc130ffa8ecccc763e1e549747b9317f211b"
+      "gitBlob": "0bef0f2ec2276121ec1f26fee0a1cfe98d664e7b",
+      "sha256": "09cef03e45fff61027f307f55fccf9c2a0d94c991977ee3764e6c1fa82feb19a"
     }
   ]
 }

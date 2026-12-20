@@ -44,7 +44,7 @@ async function makeBundle(name: SyntheticThermalCase) {
   const electrical = { ...common, doping: 'declared-undoped', carrierType: 'declared-insulating',
     carrierConcentration: { value: 0, unit: '1/m3' }, measurementMethod: 'synthetic:electrical', electricalBoundary: 'declared DC field' };
   const record = (id: string, propertyId: string, unit: string, value: number, conditions: unknown) => ({
-    id, subject, propertyId, unit, conditions, method: { id: 'fixture:method', version: '1' },
+    id, subject, propertyId, unit, conditions, method: { id: source.id, version: source.version },
     value: { kind: 'scalar', value: { status: 'known', value } },
     uncertainty: { kind: 'unknown', reasons: ['Synthetic uncertainty unavailable'] }, provenance,
     applicability: { requiredConditions: [], limitations: ['Synthetic fixture'] } });

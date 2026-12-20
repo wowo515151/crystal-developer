@@ -1,21 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSyntheticThermalCase, runSyntheticThermal } from '../packages/chains/src/chain-thermal-screen.ts';
-import { assessThermalSubstrate } from '../packages/applications/src/thermal-substrate.ts';
-import { ownedCatalogueContracts } from '../packages/projects/src/owned-project-contracts.ts';
 import { canonical } from '../packages/imports/src/json.ts';
 import { sha256Text } from '../packages/chains/src/sha256.ts';
 
-const runCase = async name => {
-  const run = await runSyntheticThermal(createSyntheticThermalCase(name));
-  if (run.outputs[0].status === 'failed') {
-    let diagnostic = { fixture: name, code: run.outputs[0].code };
-    try { assessThermalSubstrate(run.inputs.bundle.request, ownedCatalogueContracts); }
-    catch (error) { diagnostic = { ...diagnostic, error: String(error?.message ?? 'unknown').slice(0, 160) }; }
-    console.log('THERMAL_DIAGNOSTIC ' + JSON.stringify(diagnostic));
-  }
-  return run;
-};
+const runCase = name => runSyntheticThermal(createSyntheticThermalCase(name));
 const hash = value => sha256Text(canonical(value));
 
 test('fixed conditional reference retains source, conditions and bounded lineage', async () => {
