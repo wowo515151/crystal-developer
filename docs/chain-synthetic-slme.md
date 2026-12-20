@@ -57,6 +57,9 @@ generated outputs or the production VM. The [profile](../solver-pipeline/hosted-
 pins the source inventory.
 
 The [cancellation correction](https://github.com/wowo515151/crystal-developer/actions/runs/50575082856)
-at `231ed79838d0611cdec25188b3e3e9176d66c55a` also checked cancellation during
-asynchronous preparation. It suppresses publication and reports cancellation.
-It establishes no worker termination guarantee.
+at `231ed79838d0611cdec25188b3e3e9176d66c55a` checked cancellation during
+preparation of a valid complete-case run. Publication was suppressed and
+cancellation reported. The inspection check used invalid JSON evidence and
+established cancellation precedence over rejection. It did not establish
+cancellation of a valid in-flight inspection. There is no worker termination
+guarantee.
