@@ -3,8 +3,9 @@
 The shared Chain A graph view uses a fixed browser host for the existing
 pair-distance operator. The host owns at most two module workers per importing
 browser realm. It never accepts a worker URL or executable capability from a
-graph or package. The native host and the older standalone histogram adapter
-retain their separate contracts.
+graph or package. The public standalone histogram adapter shares this fixed
+pool and retains its validation, response, cancellation and timeout contract.
+The native host retains its separate contract.
 
 The fixed worker sends a completion only after the synchronous core returns
 or throws. The host checks the request identity and validates the result
@@ -38,3 +39,19 @@ The 178-file build manifest was
 `cc0c04ad97ea30738b76a39c106da3bd98d2112ad47468faf4f90b764f180310`.
 This observation covers the fixed hosted case. It does not establish an
 operating-system exit signal or recovery from every worker failure.
+
+The [shared-interface cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50660265143)
+at `c64dccaa80f05d3b64d7babed0945b97e43f1239` exercised the actual visible
+graph controls and standalone adapter in the same browser realm. Two fixed
+workers were paused in the core. Graph and adapter cancellation kept leases
+occupied, both interfaces rejected exhausted capacity, and the graph survivor
+and selected export matched the baseline after settlement. The pool finished
+with two allocated workers, nine completions and three cancellations. Public
+result parity and 12 adapter binding checks passed. Debugger pauses are a
+test observation, not production stop authority.
+
+The [earlier attempt](https://github.com/wowo515151/crystal-developer/actions/runs/50659893847)
+failed its final export comparison. The fixture could observe a previous
+ready status before the new asynchronous export populated the text field.
+The corrected fixture waits for the new text as well. The failure remains a
+failed run; it emitted no complete result. Both runs confirmed cleanup.
