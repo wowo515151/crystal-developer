@@ -1,0 +1,292 @@
+{
+  "schema": 1,
+  "scope": "Original data query cases; native row validator, owned contracts and native ratio",
+  "roots": [
+    "packages/projects/src/owned-project-contracts.ts",
+    "tests/data-query/cases.mjs",
+    "tests/data-query/native-material-row-cases.ts",
+    "packages/data/src/native-material-row.ts",
+    "packages/core/src/rational.ts"
+  ],
+  "files": {
+    "literature-pipeline/adopted-pin.json": "5a98d039d53d65ba200fd9654592760facf998dc68ef0386ef0960acf3e5f44a",
+    "literature-pipeline/facts.json": "1e4d045ee32cbd20e31528d354283cc402bd8906f064e249db85c2173cef4964",
+    "literature-pipeline/sources.json": "3813ec050e85c5b18f1da4ec411c82bf5fdfd315de16305b3be8204b78037d0f",
+    "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+    "packages/core/src/composition.ts": "9a52f7f8ca05f44d008edfbe0fc9255f215e6e8b24c61f29b557fd4a9ae913f9",
+    "packages/core/src/derive.ts": "92343d3f4838790e81807446d40333dd82ac769d7c4a6ef7977db616059a9dfb",
+    "packages/core/src/formula.ts": "5a3466559e2dc2d02c6bf69554a6e4df486c9a448e95a2605fe7619d5a28995d",
+    "packages/core/src/material-flow.ts": "4859b3bd0df168bb14463b71ff6f5550b1178250e9c2199c6bcd701b8c7a2af1",
+    "packages/core/src/process.ts": "735b947fc5a3218599f9981a8b7a291e2dd69bb76859dae68f14bb68d0986374",
+    "packages/core/src/properties.ts": "a61fd9235e41ef711f73bf66086513677feaeaad4016e2bbacf3a24b3d52bd47",
+    "packages/core/src/rational.ts": "a6e25b426e1ffb7bff29726f2553769280684e51e8ef697116e66420047607f1",
+    "packages/core/src/reaction-matrix.ts": "7b990807e3c7051d255cb8ea6157bfaf65badf0b0f8604f80ac082695bed5458",
+    "packages/core/src/reaction.ts": "6b0943ff7fe48bc75eac6a946a6ab74dcc8c7d2495584f268a328f9b4d0d7325",
+    "packages/core/src/species.ts": "c08e536827a4b388b55fcde2caf9e4ae1b7980eac4c607b32f0385eecd1b56aa",
+    "packages/core/src/structures.ts": "92f004044e2cb855fea00950307ebbac9eaec12400c5a57234d3b44fe14f9e3a",
+    "packages/data/src/catalogue.ts": "03b25b1d65c694649ae3c38e1c46e8a6b9842fdec05caf45440a4a3d124a4c94",
+    "packages/data/src/literature-reference.ts": "b929da6700000b9481807240cefce94f52f9407805bad8777cba071ce77f66e6",
+    "packages/data/src/native-material-row.ts": "70c8228ccc76b42b9ff8f591c270dda73afa096f0d96c56ed368680c3da544d3",
+    "packages/data/src/pack.ts": "9000dc00cd5ac9f5516e62b52f827d569962af086a1646e5a689f09e9d3a8b67",
+    "packages/data/src/planning-reference-audit.ts": "bd6bf19fe0619537a10c09688676f6a58108deb0be75ed607b852299497848d8",
+    "packages/data/src/property-reference.ts": "bac4671fd8eecd016be67760d8fae7710372e76daec1b6d7a902fb82d98c5a23",
+    "packages/data/src/query.ts": "fe2163e5af2aed4cef7aa8cf8b7591b6a71e5855e4b6c7c046dcebd7bde5d914",
+    "packages/data/src/reference-extension.ts": "13e27e29151be2c410f8835e3a69e2af20bd68c7dc7f557ab04b3c5eb11b545b",
+    "packages/economics/src/decimal.ts": "407fe6aab6eacd990a0fe8b4eae834d331200b478bcc0d364a2f65f20b4998ac",
+    "packages/economics/src/evaluate.ts": "cf84b630ba2d25d4e716f82ab0e321f447115682de278fe834a831890fe4b0da",
+    "packages/economics/src/replan.ts": "04157f37874ef3bbfd732f2b809627aab68072b0e2f4b1e5f29fe43e8880bcde",
+    "packages/economics/src/scenario.ts": "7391b5caebcbcbaec5b4e057a3dd182402bf6cd5330482e301bdeea45cc581a1",
+    "packages/planner/src/index.ts": "e9570f84f80201a14bdeb47d67333f3e7886e522a7132844778388593dd5c86b",
+    "packages/planner/src/search.ts": "dbac57a6a0fbac79f22acae6b75583b574bf85a1db1fa20ae26513f5e0cb4276",
+    "packages/projects/src/owned-project-contracts.ts": "c43029d2111e638c5710b0ee7c5e3fd1b105017b8f3193b808546dcca5fcf919",
+    "packages/projects/src/store.ts": "6d710d533b16eb63ab859f55c995edd4c42bed5af696ad1c48e6ce75106a76d9",
+    "recipe-pipeline/semantic-review.ts": "b80806b424e83114e01d3bec17678ba93a9dae5b24e3c62275f5aea3523e5231",
+    "reference-pipeline/adopted-pins.json": "83da1909a5100e61739c79c61f5ef6b39183ddf7f1c24fe0e1a731e37bafd459",
+    "reference-pipeline/facts.json": "eb59677e1ac65064eff5d9f999f5f6ae5ae0cd26d3e8b21006fe3db6ba9254ce",
+    "reference-pipeline/planning-assumptions.json": "ac5d2836ac05345a8b18868e155518849e6ae912627e558a4d2d00958d67b2c2",
+    "tests/composition/fixtures.ts": "574d47b57c4daf5643948b453ae3fb526180b9f89089f97462488345ec2cc70c",
+    "tests/data-query/cases.mjs": "7b252a0997d8ca852a229e72c184b2dbf1cabda73500048dfed6c32d94af511f",
+    "tests/data-query/native-material-row-cases.ts": "9f08346a129594acf2c6c659cc0188b8a98a2e4eaa5807836442acdcc15eabc7",
+    "tests/derivation/cases.ts": "c5f0679b83cd56164f4544dae91cb0c8eb7055de0f87ba16bdd17a753341228e",
+    "tests/material-flow/fixtures.ts": "4fba2aeb198e1488c8d73cf68cbcfb1e47cf44abc305ea0e5a06722e8851e857",
+    "tests/planner/fixtures.ts": "5d46966f6ea887bce9cacfdf0560b20319d449096a107acd1e34ab2f69457529",
+    "tests/process/fixtures.ts": "7df644c99ea0f938e2a4187a610f74e9645f806d6c3cdd63d6a90d336cfd868b",
+    "tests/properties/cases.ts": "86e2f76ad31e7f3d6a2f7d1256ca21f28faced34f43b70d12e682ecf6ea26507",
+    "tests/reactions/fixtures.ts": "ecaedf1fd7f04e45ce3713f46d9400438481346a9fe563dabf942e4562c46614"
+  },
+  "edges": {
+    "literature-pipeline/adopted-pin.json": [],
+    "literature-pipeline/facts.json": [],
+    "literature-pipeline/sources.json": [],
+    "packages/contracts/src/json.ts": [],
+    "packages/core/src/composition.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/core/src/derive.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/properties.ts",
+      "packages/core/src/structures.ts"
+    ],
+    "packages/core/src/formula.ts": [
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/core/src/material-flow.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts",
+      "packages/core/src/species.ts",
+      "packages/core/src/reaction.ts"
+    ],
+    "packages/core/src/process.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/properties.ts"
+    ],
+    "packages/core/src/properties.ts": [
+      "packages/contracts/src/json.ts"
+    ],
+    "packages/core/src/rational.ts": [],
+    "packages/core/src/reaction-matrix.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/core/src/reaction.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/species.ts",
+      "packages/core/src/rational.ts",
+      "packages/core/src/properties.ts",
+      "packages/core/src/reaction-matrix.ts"
+    ],
+    "packages/core/src/species.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/core/src/structures.ts": [
+      "packages/contracts/src/json.ts"
+    ],
+    "packages/data/src/catalogue.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/structures.ts",
+      "packages/core/src/properties.ts",
+      "packages/data/src/pack.ts",
+      "packages/planner/src/index.ts",
+      "packages/planner/src/search.ts",
+      "packages/core/src/material-flow.ts",
+      "packages/economics/src/scenario.ts",
+      "recipe-pipeline/semantic-review.ts",
+      "packages/data/src/literature-reference.ts",
+      "literature-pipeline/adopted-pin.json",
+      "packages/data/src/reference-extension.ts"
+    ],
+    "packages/data/src/literature-reference.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/reaction.ts",
+      "packages/core/src/process.ts",
+      "packages/core/src/properties.ts",
+      "literature-pipeline/facts.json",
+      "literature-pipeline/sources.json"
+    ],
+    "packages/data/src/native-material-row.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/projects/src/owned-project-contracts.ts"
+    ],
+    "packages/data/src/pack.ts": [
+      "packages/contracts/src/json.ts"
+    ],
+    "packages/data/src/planning-reference-audit.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/reaction.ts",
+      "packages/economics/src/decimal.ts",
+      "packages/economics/src/evaluate.ts",
+      "packages/economics/src/scenario.ts",
+      "packages/data/src/literature-reference.ts",
+      "reference-pipeline/planning-assumptions.json",
+      "literature-pipeline/adopted-pin.json"
+    ],
+    "packages/data/src/property-reference.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/properties.ts",
+      "reference-pipeline/adopted-pins.json",
+      "reference-pipeline/facts.json"
+    ],
+    "packages/data/src/query.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/properties.ts",
+      "packages/data/src/pack.ts",
+      "packages/data/src/catalogue.ts"
+    ],
+    "packages/data/src/reference-extension.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/data/src/pack.ts",
+      "packages/data/src/property-reference.ts",
+      "packages/data/src/planning-reference-audit.ts",
+      "reference-pipeline/adopted-pins.json",
+      "literature-pipeline/adopted-pin.json",
+      "reference-pipeline/planning-assumptions.json"
+    ],
+    "packages/economics/src/decimal.ts": [],
+    "packages/economics/src/evaluate.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/material-flow.ts",
+      "packages/core/src/rational.ts",
+      "packages/economics/src/decimal.ts",
+      "packages/economics/src/scenario.ts",
+      "packages/economics/src/replan.ts"
+    ],
+    "packages/economics/src/replan.ts": [
+      "packages/core/src/material-flow.ts",
+      "packages/core/src/reaction.ts",
+      "packages/core/src/rational.ts",
+      "packages/economics/src/scenario.ts",
+      "packages/economics/src/decimal.ts"
+    ],
+    "packages/economics/src/scenario.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/economics/src/decimal.ts"
+    ],
+    "packages/planner/src/index.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts",
+      "packages/core/src/species.ts",
+      "packages/core/src/reaction.ts",
+      "packages/core/src/process.ts"
+    ],
+    "packages/planner/src/search.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts",
+      "packages/core/src/process.ts",
+      "packages/core/src/material-flow.ts",
+      "packages/planner/src/index.ts"
+    ],
+    "packages/projects/src/owned-project-contracts.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/projects/src/store.ts"
+    ],
+    "packages/projects/src/store.ts": [
+      "packages/contracts/src/json.ts"
+    ],
+    "recipe-pipeline/semantic-review.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/formula.ts",
+      "packages/core/src/reaction.ts",
+      "packages/core/src/process.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "reference-pipeline/adopted-pins.json": [],
+    "reference-pipeline/facts.json": [],
+    "reference-pipeline/planning-assumptions.json": [],
+    "tests/composition/fixtures.ts": [],
+    "tests/data-query/cases.mjs": [
+      "node:assert/strict",
+      "node:crypto",
+      "packages/data/src/catalogue.ts",
+      "packages/data/src/query.ts",
+      "packages/data/src/pack.ts",
+      "packages/core/src/derive.ts",
+      "tests/derivation/cases.ts",
+      "tests/planner/fixtures.ts"
+    ],
+    "tests/data-query/native-material-row-cases.ts": [
+      "packages/data/src/native-material-row.ts",
+      "tests/properties/cases.ts"
+    ],
+    "tests/derivation/cases.ts": [
+      "packages/core/src/derive.ts",
+      "tests/properties/cases.ts"
+    ],
+    "tests/material-flow/fixtures.ts": [
+      "packages/core/src/material-flow.ts",
+      "tests/reactions/fixtures.ts",
+      "tests/composition/fixtures.ts",
+      "tests/process/fixtures.ts"
+    ],
+    "tests/planner/fixtures.ts": [
+      "packages/core/src/material-flow.ts",
+      "packages/planner/src/search.ts",
+      "tests/process/fixtures.ts",
+      "tests/reactions/fixtures.ts",
+      "tests/material-flow/fixtures.ts"
+    ],
+    "tests/process/fixtures.ts": [
+      "packages/core/src/process.ts",
+      "tests/reactions/fixtures.ts"
+    ],
+    "tests/properties/cases.ts": [
+      "packages/core/src/properties.ts"
+    ],
+    "tests/reactions/fixtures.ts": [
+      "tests/composition/fixtures.ts"
+    ]
+  },
+  "externalRuntimeImports": [],
+  "unparsedImports": [],
+  "cases": [
+    "actual-loader-generated-native-two-specimen-reference",
+    "threshold-excludes-b-without-rounding-or-transferring-a",
+    "element-and-integer-composition-use-explicit-counts-not-label",
+    "phase-subjects-do-not-inherit-specimen-properties",
+    "wrong-temperature-and-source-policy-keep-unknown",
+    "unresolved-declared-condition-cannot-become-a-query-match",
+    "duplicate-conflicting-observations-are-retained-never-preferred",
+    "curves-do-not-become-scalars-at-matching-sample",
+    "missing-and-corrupt-shards-produce-partial-coverage",
+    "partial-property-partitions-withhold-only-affected-aggregate-decisions",
+    "invalid-later-record-rolls-back-entire-shard",
+    "record-source-hash-and-rights-must-match-verified-manifest",
+    "bounded-load-and-query-limits-remain-visible",
+    "cancelled-and-unsupported-queries-are-not-empty-success",
+    "immutable-get-paging-and-explicit-projection",
+    "wrong-alias-user-url-getter-and-forged-catalogue-denied",
+    "recipe-and-index-native-inputs-discard-oracle-fields"
+  ]
+}
