@@ -45,7 +45,9 @@ checked both views with the declared orthorhombic source. The two HKLs gave
 2 Å and 3 Å within 1e-12 Å. Selected exports, workbench saves, a failed zero
 plane, immediate cancellation and inert reopen/reexport were checked. The
 earlier [50592952484](https://github.com/wowo515151/crystal-developer/actions/runs/50592952484)
-stopped before browser launch because standalone inputs were missing from the
-sparse profile. The correction added those pins and preserved the primary error
-when cleanup precedes launch. This is authored geometry evidence without a
-live provider, physical ranking, worker termination or full HS qualification.
+stopped before browser launch. The retained log reports CLEANUP_UNCONFIRMED,
+which masked the primary error. Source review found missing standalone input
+pins; the correction added those pins and preserves the primary error when
+cleanup precedes launch. The original error remains unknown. This is authored
+geometry evidence without a live provider, physical ranking, worker termination
+or full HS qualification.
