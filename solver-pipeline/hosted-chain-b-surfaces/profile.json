@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "captured-chain-b-shared-ui-native-agent-authored-hosted",
-  "sourceBase": "da45ed546bbbd0d84bebf20dc3c2275f6cdb6059",
+  "sourceBase": "19635816bc816c8b5f9b43a0f81044bc436da1ad",
   "inactiveAcquisitionDiagnosticImports": [
     "@jitl/quickjs-wasmfile-release-sync",
     "@playwright/test",
@@ -30,6 +30,12 @@
       "gitBlob": "ddf5c7bc536d71f07b05bb10cb37a5a49aec3bc5",
       "sha256": "12a27f931dc9ad5e2e4eef6af4b07ac76abfda08f22a7d8686790cfaad0e083f",
       "bytes": 5665
+    },
+    {
+      "path": "apps/headless/commands/chain-b-captured.mjs",
+      "gitBlob": "7e4731500a666b192294587bf11d527255135b9c",
+      "sha256": "c11742196dbaddaac577110d63b6aa4ec30bddbb63946022d2eaa6c52cbb8bbf",
+      "bytes": 603
     },
     {
       "path": "apps/headless/commands/chain-d-replay.mjs",
@@ -1179,9 +1185,9 @@
     },
     {
       "path": "scripts/verify-chain-b-surfaces.mjs",
-      "gitBlob": "9ed8ffd140a1ab18ae1c1632a8420481d37e74f2",
-      "sha256": "0f2f85a7d1fcbe2a29564bcf1a094eb7ef42f54b0e20013e58dcc764cc6fdf38",
-      "bytes": 14922
+      "gitBlob": "7aad59cec0f76f9eb846f9311ebd9880e77ca66e",
+      "sha256": "06aed51616b03382f0232411b035ac6f90c99ad181222e277b4d0f676afd5e89",
+      "bytes": 15640
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",

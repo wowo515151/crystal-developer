@@ -37,7 +37,7 @@ const temp = mkdtempSync(join(process.env.RUNNER_TEMP,'chain-b-surfaces-'));
 const assets = resolve('assets/solvers'), evidence = resolve('dataviewer-evidence/solver-packages.json');
 check(!existsSync(assets) && !existsSync(evidence), 'STAGING_COLLISION');
 const cleanup = { browserExitObserved:false, serverClosed:false, tempRemoved:false, stagedAssetsRemoved:false };
-let browser, server, timer, result, primary;
+let browser, server, timer, result, primary, cliDiagnostic;
 try {
   const manifest = join(temp,'manifest.json');
   writeFileSync(manifest, JSON.stringify({schema:1,packages:[spec]}));
@@ -113,9 +113,17 @@ try {
   check(agent.ok && agent.value.trust === 'native-produced', 'AGENT');
   const cliProcess=spawnSync(process.execPath,['apps/headless/commands/chain-b-captured.mjs'], { input:JSON.stringify({
     protocolVersion:1,requestId:'chain-b-cli',method:'studies.runCapturedChainB',arguments:[request]}),
-    encoding:'utf8',timeout:60000,maxBuffer:1046528 });
-  check(!cliProcess.error && cliProcess.status === 0, 'CLI_EXIT');
-  const cli=JSON.parse(cliProcess.stdout);
+    timeout:60000,maxBuffer:1046528 });
+  if (cliProcess.error || cliProcess.status !== 0) {
+    const code = value => String(value ?? 'none').replace(/[^A-Za-z0-9_]/g,'').slice(0,48);
+    const stderr = cliProcess.stderr ?? Buffer.alloc(0);
+    const stderrCode = /\b(?:ERR_[A-Z_]+|MODULE_NOT_FOUND|ENOENT|EPIPE|EACCES)\b/.exec(stderr.toString('utf8'))?.[0];
+    cliDiagnostic = { status:cliProcess.status, signal:cliProcess.signal, errorCode:code(cliProcess.error?.code),
+      stderrCode:code(stderrCode), stderrBytes:stderr.length, stderrSHA256:sha(stderr), stdoutBytes:cliProcess.stdout?.length ?? 0 };
+    throw Error('CLI_EXIT_STATUS_' + code(cliProcess.status) + '_SIGNAL_' + code(cliProcess.signal) +
+      '_ERROR_' + code(cliProcess.error?.code) + '_STDERR_' + code(stderrCode));
+  }
+  const cli=JSON.parse(cliProcess.stdout.toString('utf8'));
   check(cli.ok && cli.value.trust === 'native-produced', 'CLI');
   const nv=native.evidence.result.outputs[0].artifact.value, av=agent.value.evidence.result.outputs[0].artifact.value;
   const bv=imported.evidence.result.outputs[0].artifact.value;
@@ -194,6 +202,6 @@ finally {
 }
 console.log('CHAIN_B_SURFACES_CLEANUP=' + JSON.stringify(cleanup));
 if (primary || !cleanup.browserExitObserved || !cleanup.serverClosed || !cleanup.tempRemoved || !cleanup.stagedAssetsRemoved) {
-  console.log('CHAIN_B_SURFACES_FAILURE=' + JSON.stringify({sourceCommit:expected,runId:process.env.GITHUB_RUN_ID,primary,cleanup}));
+  console.log('CHAIN_B_SURFACES_FAILURE=' + JSON.stringify({sourceCommit:expected,runId:process.env.GITHUB_RUN_ID,primary,cliDiagnostic,cleanup}));
   process.exitCode=1;
 } else console.log('CHAIN_B_SURFACES_RESULT=' + JSON.stringify({...result,cleanup}));
