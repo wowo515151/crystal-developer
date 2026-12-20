@@ -1,0 +1,5 @@
+# Chain B fixed-coordinate handoff
+
+**Unavailable.** The opt-in implementation is restricted to two code-owned synthetic V2000 fixtures. The [hosted cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50569569138) at `28a83f679d8eb0f5dd8338b76898b6ece05131b0` failed the predeclared `1e-8` energy-consistency criterion for both fixtures. The shared executor retained both failures. The source-order and parser-frame energies differed despite the recorded graph, mapping and coordinate checks.
+
+The handoff retains source bytes, the explicit `(x,-y,-z)` rotation, source-to-native mappings, evaluated coordinates and method bindings on success. Portable inspection remains untrusted and cannot execute. The energy and coordinate conventions are inherited, with no independent unit or physical accuracy verification. No conformer generation, minimization, SMILES conversion or quantum admission is established. The production identity bridge remains unavailable. No tolerance adjustment or fallback is authorized by this result.
