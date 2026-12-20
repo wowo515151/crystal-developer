@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "scope": "Native software integration of generated hypothetical candidates with the existing scoped screen",
+  "qualification": {
+    "sourceCommit": "bfaed1003b46189bd178926873acc19302cc8eae",
+    "probe": "51de7094-409d-4b9a-9af9-7726ccb4a5b5",
+    "runId": "50652222271",
+    "node": "24.22.3",
+    "image": "20261129.29.1",
+    "chrome": "158.0.8127.88",
+    "profileSHA256": "755e2a4114df8158afbb12d4db368db6f093fbcf575fb9adf7d3a1b4b5859deb",
+    "buildFiles": 175,
+    "buildManifestSHA256": "0f0e06a993cae484edb413bf856ab9017cbe5ea0beb6468656d5fdf4034e0c07",
+    "buildIdentity": {
+      "format": "owned-workbench-build@1",
+      "sha256": "beba8d20202a99c3808077bc73a123a24bc9f2bcce7c6150de2ea8fa41418d41"
+    },
+    "binding": {
+      "version": 1,
+      "baseManifestSHA256": "0f0e06a993cae484edb413bf856ab9017cbe5ea0beb6468656d5fdf4034e0c07",
+      "profileSHA256": "23684f6e99e9690a5faa31d1c5feda8b8801df1e9d36cd33a9d4c20cf5e281ed",
+      "emitted": {
+        "apps/headless/commands/candidate-proposals.mjs": "817f9fd2593e1e721da414de402f469ea466c0e10fdc7fad796d88e99ccb4379",
+        "packages/sdk/src/candidate-proposal-agent.mjs": "e7cc3dbc61a242873d1b97d60c65c8f6af3c0173e062da99e7e6886b9f078352",
+        "packages/sdk/src/candidate-proposals.js": "614a997eaf9fbd1c2c2d4d95c98fdbe305634504a6c099fa0832f6f022700b8e"
+      }
+    },
+    "results": [
+      {
+        "parentId": "JVASP-8555",
+        "resultSHA256": "3107d894fe54503912fc32066b79dfbf55d7e77bc02957785717dadae012d8b3",
+        "decisions": 1,
+        "referenceSHA256": "9808d06a074e7c9d093fc730c773b64380e5778275138dc5303491db5298c525",
+        "geometry": "clear-in-supported-screen",
+        "charge": "unknown",
+        "reference": "not-found-in-searched-reference-scope",
+        "model": "not-evaluated"
+      },
+      {
+        "parentId": "JVASP-5",
+        "resultSHA256": "94b92377d4f11f9c0bc3b56a05148866964ecd43db5bd840ed8757283a21f582",
+        "decisions": 1,
+        "referenceSHA256": "9808d06a074e7c9d093fc730c773b64380e5778275138dc5303491db5298c525",
+        "geometry": "clear-in-supported-screen",
+        "charge": "unknown",
+        "reference": "not-found-in-searched-reference-scope",
+        "model": "not-evaluated"
+      }
+    ],
+    "cliProcess": true,
+    "serializedAgentProcess": true,
+    "directSDK": true,
+    "uiParity": true,
+    "negatives": true,
+    "scientificQualification": false,
+    "cleanup": {
+      "browserExitObserved": true,
+      "serverExitObserved": true,
+      "tempRemoved": true,
+      "browserGroup": "sent"
+    }
+  },
+  "runURL": "https://github.com/wowo515151/crystal-developer/actions/runs/50652222271",
+  "rawLogSHA256": "7fb899f9d86ae4043a8d77f168473bab45c166cd550e21461856c2e5441d0cd1",
+  "sourceScopeDecisionSHA256": "bc7420b0ae6066779b66b510c0f2c09c56b24fd96e0e357af947398d8968d4ea",
+  "priorAttempts": [
+    {
+      "runId": "50650677020",
+      "rawLogSHA256": "0cddd5ff75d738dba344255b2ed8bca6345b1ea263f44acc577ac07b04b6db4d",
+      "stage": "Browser status assertion",
+      "cause": "Expected a period after count; UI displays descriptive text."
+    },
+    {
+      "runId": "50651243120",
+      "rawLogSHA256": "396942b0fc2b0fbc1f86c6e6fb8ada320841cdc5e6d16427f0a9c1492aea9d19",
+      "stage": "Browser status assertion",
+      "cause": "Same source-proven text mismatch. Emitted SDK preflight passed."
+    },
+    {
+      "runId": "50651579615",
+      "rawLogSHA256": "f695cb68a0383b49316ca26ff654c59c9def9fe79bb2a8f6a2f2cc13ae11759d",
+      "stage": "Negative assertion",
+      "cause": "Forbidden prototype key returns SERIALIZATION_INVALID at wire inspection."
+    },
+    {
+      "runId": "50651874304",
+      "rawLogSHA256": "1affe0cb93d99e772ba80f1cc53892df7d419b2af4f8f1c2d66538e93908edc6",
+      "stage": "Indexed profile verification",
+      "cause": "Concurrent unrelated working-tree change entered profile; corrected using previously verified Git-tree inventory.",
+      "rejectedProfileSHA256": "69423a8e4925788618c7f8845e4492ad45bd3e2b1158216ae01a1eccb20ca04b"
+    }
+  ],
+  "limits": [
+    "Only two retained source-computed parent records; CC BY 4.0 attribution remains in source packs.",
+    "No oxidation policy, external phase search, global novelty, relaxation, stability, synthesis or model qualification.",
+    "Geometry clear only in supported diagonal-cell screen. Charge unknown, model not evaluated, evaluation abstained, no inherited properties.",
+    "The CLI fetch counter applies after static imports and does not establish OS-wide network containment.",
+    "No production guest or global default activation. Full CD069 and overall 95/HS acceptance remain open."
+  ]
+}
