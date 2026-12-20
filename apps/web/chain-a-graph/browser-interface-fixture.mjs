@@ -77,6 +77,11 @@ try {
   check(await exportGraph() === cancelledText, 'PRESERVE_CANCELLED_EXPORT');
   phase = 'SURVIVOR'; await control('resume-latest');
   await wait(() => browserHistogramSnapshot().completed === before.completed + 2, 'PUBLIC_SETTLED');
+  const publicSurvivor = await runFirstPartyPairDistanceHistogram(projection);
+  const publicSurvivorState = browserHistogramSnapshot();
+  check(same(publicSurvivor, validateSolverResult(histogram.value)) && publicSurvivorState.busy === 1 &&
+    publicSurvivorState.unavailable === 1 && publicSurvivorState.allocated === 2 &&
+    publicSurvivorState.completed === before.completed + 3, 'PUBLIC_SURVIVOR');
   await runGraph();
   part('selection').value = 'leftHist'; part('selection').dispatchEvent(new Event('change'));
   const survivorText = await exportGraph();
@@ -89,7 +94,7 @@ try {
   const final = browserHistogramSnapshot();
   check(final.allocated === 2 && final.quarantined === 0 && final.cancelled === 3 &&
     final.dispatched === final.completed, 'FINAL_POOL');
-  report = { ok: true, before, held, publicHeld, survivorState, final,
+  report = { ok: true, before, held, publicHeld, publicSurvivorState, publicSurvivorParity: true, survivorState, final,
     definitionSHA256: baseline.result.definitionSHA256, inputsSHA256: baseline.result.inputsSHA256,
     selectedArtifactSHA256: histogram.sha256, cancelled: cancelled.result.results.map(({ id, status, artifact }) =>
       ({ id, status, artifact: !!artifact })), exportMatched: true, publicParity: true };
