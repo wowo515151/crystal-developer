@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "5cc06159dbf0c2250d73457810fc7086aabc38c6",
+  "sourceBase": "6a8792f6c36b93df7d47678b2140366ba89403bb",
   "scope": "authored-finite-point-retained-record-comparison-both-mounts",
   "files": [
     {
@@ -85,8 +85,8 @@
     },
     {
       "path": "apps/web/chain-a/hosted-comparison-fixture.mjs",
-      "gitBlob": "23901630e67ef790f812a50af38b7384ec967de4",
-      "sha256": "aa599a238f4e631b62f5fba18afde38efab4b2df8cf2f4ba8dd10a295341ef05"
+      "gitBlob": "bae5a880a936b45a0d4b4a2d72c8e84570ce91ce",
+      "sha256": "7c656c0ab7d78be8c645bbcecb210bdfc8333b319b12c93f0a202d492bc36bbc"
     },
     {
       "path": "apps/web/chain-a/index.html",

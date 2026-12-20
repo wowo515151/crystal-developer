@@ -30,12 +30,14 @@ async function exercise(root, textExport) {
   change(root, 'compare-left', '11'); change(root, 'compare-right', '12');
   let detail = JSON.parse(part(root, 'compare-detail').textContent);
   const [a,b] = detail.rows;
-  const expected = [[0,0,0,1,2,3,0,0,0,0,0,0], [0,0,1,1,0,1,0,0,0,0,0,0]];
-  check(detail.compatibleBins && a.pointCount === 4 && a.pairCount === 6 && b.pointCount === 3 && b.pairCount === 3 &&
-    same(a.binCounts, expected[0]) && same(b.binCounts, expected[1]) && a.distanceUnits === 'Å' && b.distanceUnits === 'Å' &&
-    [a,b].every(row => [row.source.sha256,row.geometrySHA256,row.definitionSHA256,row.inputsSHA256,
-      row.projectionSHA256,row.artifactSHA256].every(h => /^[0-9a-f]{64}$/.test(h))) &&
-    part(root, 'compare-bins').children.length === 11, 'HAND_REFERENCE');
+  const expected = [[0,0,0,1,2,3,0,0,0,0,0], [0,0,1,1,0,1,0,0,0,0,0]];
+  check(detail.compatibleBins, 'COMPARE_COMPATIBILITY');
+  check(a.pointCount === 4 && a.pairCount === 6 && b.pointCount === 3 && b.pairCount === 3, 'POINT_PAIR_COUNTS');
+  check(same(a.binCounts, expected[0]) && same(b.binCounts, expected[1]), 'HAND_BINS');
+  check(a.distanceUnits === 'Å' && b.distanceUnits === 'Å', 'DISTANCE_UNITS');
+  check([a,b].every(row => [row.source.sha256,row.geometrySHA256,row.definitionSHA256,row.inputsSHA256,
+    row.projectionSHA256,row.artifactSHA256].every(h => /^[0-9a-f]{64}$/.test(h))), 'IDENTITY_HASHES');
+  check(part(root, 'compare-bins').children.length === 11, 'BIN_ROWS');
   const identities = detail.rows.map(row => [row.cid,row.source.sha256,row.artifactSHA256]);
   change(root, 'selection', '12'); change(root, 'compare-right', '13');
   detail = JSON.parse(part(root, 'compare-detail').textContent);
