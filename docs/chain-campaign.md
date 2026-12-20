@@ -65,3 +65,50 @@ between-entry cancellation and original-owner resume after deselection. An
 imported partial project could neither resume nor seed the independent mount.
 This did not assess the standalone full page, accessibility, CPU preemption,
 durable restart or live providers.
+
+## Explicit native acquired-campaign sessions
+
+The opt-in R1 host exposes `startAcquiredChainACampaignSession`,
+`getAcquiredChainACampaignSession`, `resumeAcquiredChainACampaignSession` and
+`closeAcquiredChainACampaignSession`. The global profile and R0 leave these
+operations unavailable. The existing stateless run and inert inspection
+operations remain separate.
+
+Start accepts a bounded caller-supplied capture, selected CID and cache choice.
+It snapshots the request before scheduling. The native owner reserves one slot
+and runs the work through the shared scientific queue. Status remains available
+while work is running and exposes no reference until the work has settled.
+A cancelled incomplete campaign retains its original process-local controller
+and completed rows. The same owner can obtain its reference from status and
+explicitly resume with the exact manifest, capture, method and evidence bindings.
+Resume processes only eligible missing work. References from another owner,
+stale references and portable imports cannot issue or recreate this authority.
+
+Close takes an empty request. It signals an active operation and waits for
+settlement before releasing the slot. The owner can start again after close.
+Disposing the whole owner permanently invalidates its slot. Neither operation
+promises CPU preemption or durable restart. Imported projects remain available
+for inert inspection only. Caller capture claims remain unverified and
+scientific qualification remains zero.
+
+The [bounded native SDK and serialized-agent cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50673131338)
+at `4489c5aa99497ef2ea357667568ffa43629cb456` passed with four authored
+capture rows. The cancelled result retained succeeded, skipped, ineligible and
+unavailable outcomes. Explicit same-owner resume produced succeeded, succeeded,
+ineligible and unavailable outcomes and matched the uninterrupted evidence
+digest. The test also checked status without an active reference, overlap and
+cross-owner denial, close after actual settlement, subsequent owner reuse,
+pre-abort and inert inspection. Its test-only digest hold targeted the campaign
+execution boundary. The native cohort used isolated first-party contract
+generation and SDK bindings. It did not qualify production compiler or guest
+execution, browser persistence, live providers, CPU stop, durable restart or
+scientific validity.
+
+Earlier runs [50671623611](https://github.com/wowo515151/crystal-developer/actions/runs/50671623611),
+[50672110521](https://github.com/wowo515151/crystal-developer/actions/runs/50672110521)
+and [50672559843](https://github.com/wowo515151/crystal-developer/actions/runs/50672559843)
+failed before acceptance. Their retained markers show an import-phase
+TypeError, a cancellation status assertion, and a coverage assertion after
+ready status, respectively. Source review identified the missing fixture hash
+hook and an overly broad digest hold. The third raw marker did not include the
+actual coverage values. These failures are not qualified runtime results.
