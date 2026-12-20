@@ -15,48 +15,8 @@ const safePath = value => typeof value === 'string' && value.length <= 240 &&
     ['LICENSE','THIRD_PARTY_NOTICES','solar-reference/schinke-2015-silicon-alpha-table-i.json'].includes(value)) &&
   value.split('/').every(part => part && !part.startsWith('-') && !part.startsWith('.'));
 
-// Reviewed immutable source snapshots. Updating a member requires a new reviewed identity.
-const reviews = Object.freeze({
-  'd-model-failure': Object.freeze({ commit: '3ddd98216c3e44d36670822096089336785593b6',
-    profile: 'solver-pipeline/hosted-d-model-failure/profile.json',
-    sha256: '2047d03fcd63573806d6587c1f62c00cd07c7a71562545a108727106ec60685c',
-    schemas: 234 }),
-  'candidate-proposals': Object.freeze({ commit: '8f65d72424b01387f82d82ea242288dcf743a1b5',
-    profile: 'solver-pipeline/hosted-candidate-proposals/profile.json',
-    sha256: 'cf8a915fbab7a06612f724b03321c0411de18cef439234f5c8404460c77d51ad',
-    schemas: 234 }),
-});
-const schemaDirectory = 'packages/contracts/schemas/v1/';
-const generatorPath = 'scripts/generate-contracts-native.mjs';
-const generatorInputs = [generatorPath, 'packages/contracts/registry.json', 'packages/contracts/errors.json',
-  'packages/contracts/units.json', 'packages/contracts/src/native-schema-runtime.mjs',
-  'packages/contracts/generated/manifest.json'];
-
-/** Check the reviewed bytes and the enumerated schema consumer's complete input set. */
-export function verifyReviewedInventory(bytes, review, schemaPaths, generatorText) {
-  requireValue(digest('sha256', bytes) === review.sha256, 'Reviewed profile SHA-256 mismatch');
-  const profile = JSON.parse(bytes.toString('utf8'));
-  requireValue(profile.version === 1 && Array.isArray(profile.files) && Array.isArray(profile.assets) &&
-    profile.files.length > 0 && profile.files.length + profile.assets.length <= 5000, 'Reviewed profile inventory limit');
-  const paths = [...profile.files, ...profile.assets].map(row => row?.path);
-  requireValue(paths.every(safePath) && new Set(paths).size === paths.length, 'Duplicate or invalid reviewed member');
-  const members = new Set(paths);
-  const listed = paths.filter(path => path.startsWith(schemaDirectory));
-  requireValue(schemaPaths.length === review.schemas && new Set(schemaPaths).size === schemaPaths.length &&
-    schemaPaths.every(path => path.startsWith(schemaDirectory) && /^[A-Za-z][A-Za-z0-9]*\.schema\.json$/.test(path.slice(schemaDirectory.length))) &&
-    listed.length === schemaPaths.length && schemaPaths.every(path => members.has(path)), 'Schema directory closure mismatch');
-  requireValue(generatorText.includes("const directory = 'packages/contracts/schemas/v1';") &&
-    generatorText.includes('readdirSync(path.join(sourceRoot, directory))') &&
-    generatorText.includes("load(directory + '/' + name)"), 'Schema consumer contract changed');
-  const loads = [...generatorText.matchAll(/load\('([^']+)'\)/g)].map(match => match[1]);
-  requireValue(generatorInputs.every(path => members.has(path)) && loads.every(path => members.has(path)) &&
-    generatorInputs.filter(path => path !== generatorPath).every(path => loads.includes(path)),
-    'Schema consumer input closure mismatch');
-  return { schemas: schemaPaths.length, consumerInputs: loads.length };
-}
-
 /** Check one hosted profile and its sources in stage zero of this repository's index. */
-function verifySourceProfile(repo, profile, review = null) {
+export function verifyIndexedSourceProfile(repo, profile) {
   requireValue(safePath(profile) && /^solver-pipeline\/hosted-[a-z0-9-]+\/profile\.json$/.test(profile),
     'Expected a repository-relative hosted profile path');
   const root = realpathSync(repo);
@@ -72,24 +32,12 @@ function verifySourceProfile(repo, profile, review = null) {
   requireValue(text(['config','--local','--no-includes','--get','remote.origin.url']) === origin, 'Unexpected repository origin');
   requireValue(text(['rev-parse','--show-object-format']) === 'sha1', 'Expected SHA-1 Git object format');
   const index = new Map();
-  if (review) {
-    requireValue(/^[0-9a-f]{40}$/.test(review.commit) && text(['cat-file','-t',review.commit]) === 'commit',
-      'Reviewed commit unavailable');
-    for (const entry of git(['ls-tree','-r','-z','--full-tree',review.commit]).toString('utf8').split('\0')) {
-      if (!entry) continue;
-      const match = /^(\d{6}) (blob|commit) ([0-9a-f]{40})\t([\s\S]+)$/.exec(entry);
-      requireValue(match, 'Malformed Git tree entry');
-      const [, mode, type, oid, name] = match;
-      if (type === 'blob') index.set(name, [{ mode, oid, stage: '0' }]);
-    }
-  } else {
-    for (const entry of git(['ls-files','--stage','-z']).toString('utf8').split('\0')) {
-      if (!entry) continue;
-      const match = /^(\d{6}) ([0-9a-f]{40}) ([0-3])\t([\s\S]+)$/.exec(entry);
-      requireValue(match, 'Malformed Git index entry');
-      const [, mode, oid, stage, name] = match;
-      const rows = index.get(name) ?? []; rows.push({ mode, oid, stage }); index.set(name, rows);
-    }
+  for (const entry of git(['ls-files','--stage','-z']).toString('utf8').split('\0')) {
+    if (!entry) continue;
+    const match = /^(\d{6}) ([0-9a-f]{40}) ([0-3])\t([\s\S]+)$/.exec(entry);
+    requireValue(match, 'Malformed Git index entry');
+    const [, mode, oid, stage, name] = match;
+    const rows = index.get(name) ?? []; rows.push({ mode, oid, stage }); index.set(name, rows);
   }
   const indexed = name => {
     const rows = index.get(name);
@@ -107,13 +55,7 @@ function verifySourceProfile(repo, profile, review = null) {
     return bytes;
   };
   const profileOid = indexed(profile);
-  const profileBytes = readBlob(profileOid);
-  let reviewProof = null;
-  if (review) {
-    const schemas = [...index.keys()].filter(path => path.startsWith(schemaDirectory));
-    reviewProof = verifyReviewedInventory(profileBytes, review, schemas, readBlob(indexed(generatorPath)).toString('utf8'));
-  }
-  const manifest = JSON.parse(profileBytes.toString('utf8'));
+  const manifest = JSON.parse(readBlob(profileOid).toString('utf8'));
   requireValue(manifest.version === 1 && Array.isArray(manifest.files) && manifest.files.length > 0 &&
     (manifest.assets === undefined || Array.isArray(manifest.assets)), 'Invalid profile inventory');
   const entries = [...manifest.files, ...(manifest.assets ?? [])];
@@ -157,30 +99,14 @@ function verifySourceProfile(repo, profile, review = null) {
   }
   requireValue(offset === batch.length, 'Unexpected Git batch data');
   return { profile, profileGitBlob: profileOid, files: manifest.files.length, assets: (manifest.assets ?? []).length,
-    bytes: total, entries: result, ...(review ? { commit: review.commit, profileSHA256: review.sha256, ...reviewProof } : {}) };
-}
-
-/** Check the current index without fetching or executing profile members. */
-export function verifyIndexedSourceProfile(repo, profile) {
-  return verifySourceProfile(repo, profile);
-}
-
-/** Check only an explicitly reviewed immutable snapshot. */
-export function verifyReviewedSourceProfile(repo, name) {
-  requireValue(Object.hasOwn(reviews, name), 'Unknown reviewed profile');
-  const review = reviews[name];
-  return verifySourceProfile(repo, review.profile, review);
+    bytes: total, entries: result };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   try {
-    requireValue(process.argv.length === 4 && ['--profile','--reviewed'].includes(process.argv[2]),
-      'Usage: node scripts/verify-indexed-source-profile.mjs --profile PATH | --reviewed NAME');
-    if (process.argv[2] === '--profile') console.log(JSON.stringify(verifyIndexedSourceProfile(process.cwd(), process.argv[3])));
-    else {
-      const { entries, ...proof } = verifyReviewedSourceProfile(process.cwd(), process.argv[3]);
-      console.log(JSON.stringify(proof));
-    }
+    requireValue(process.argv.length === 4 && process.argv[2] === '--profile',
+      'Usage: node scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-NAME/profile.json');
+    console.log(JSON.stringify(verifyIndexedSourceProfile(process.cwd(), process.argv[3])));
   } catch (error) {
     console.error(error.message); process.exitCode = 1;
   }

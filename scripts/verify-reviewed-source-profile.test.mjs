@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { verifyReviewedInventory, verifyReviewedSourceProfile } from './verify-indexed-source-profile.mjs';
+import { verifyReviewedInventory, verifyReviewedSourceProfile } from './verify-reviewed-source-profile.mjs';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const directory = 'packages/contracts/schemas/v1/';

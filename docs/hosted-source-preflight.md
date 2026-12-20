@@ -3,8 +3,8 @@
 Run from the repository root with Git and the project's Node version.
 
 ~~~sh
-node scripts/verify-indexed-source-profile.mjs --reviewed d-model-failure
-node scripts/verify-indexed-source-profile.mjs --reviewed candidate-proposals
+node scripts/verify-reviewed-source-profile.mjs d-model-failure
+node scripts/verify-reviewed-source-profile.mjs candidate-proposals
 node scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-NAME/profile.json
 ~~~
 
@@ -17,7 +17,7 @@ historical proof.
 The profile mode checks the proposed profile against stage zero of the index.
 It does not establish a reviewed identity or complete schema coverage. Add a
 reviewed snapshot only after reviewing its actual membership and consumer
-scope. The fixed names and hashes live in the helper.
+scope. The fixed names and hashes live in the reviewed-snapshot helper.
 
 These checks do not run the listed files, qualify their runtime behavior,
 authorize a hosted job or establish scientific results. The structural
