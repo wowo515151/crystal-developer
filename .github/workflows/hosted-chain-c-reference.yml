@@ -1,0 +1,88 @@
+name: Hosted fixed H2 reference precursor
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+      probe_id:
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: hosted-chain-c-reference
+  cancel-in-progress: false
+jobs:
+  reference:
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      EXPECTED_SHA: ${{ inputs.expected_sha }}
+      PROBE_ID: ${{ inputs.probe_id }}
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+    steps:
+      - name: Retrieve reviewed first-party source only
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$PROBE_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
+          [[ "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          profile='solver-pipeline/hosted-chain-c-reference/profile.json'
+          git sparse-checkout set --no-cone "/$profile"
+          git checkout --detach FETCH_HEAD
+          jq -e '.version == 1 and .scope == "fixed-h2-reference-browser" and (.files | length) == 14' "$profile" >/dev/null
+          paths=("/$profile")
+          while IFS= read -r file; do
+            [[ "$file" =~ ^(packages|scripts|dataviewer|solver-pipeline)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]]
+            paths+=("/$file")
+          done < <(jq -r '.files[].path' "$profile")
+          git sparse-checkout set --no-cone "${paths[@]}"
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+      - name: Verify first-party pins and preinstalled runtime
+        id: preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" && -x /opt/google/chrome/google-chrome ]]
+          "$node" scripts/verify-hosted-chain-c-reference.mjs --preflight
+      - name: Stage exact QFT core on the hosted runner only
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node" scripts/stage-hosted-chain-c-qft.mjs
+      - name: Run one fixed reference in stock Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node" scripts/verify-hosted-chain-c-reference.mjs
+      - name: Remove any remaining owned staged core
+        if: ${{ always() && steps.preflight.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f scripts/stage-hosted-chain-c-qft.mjs ]]; then
+            "$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node" scripts/stage-hosted-chain-c-qft.mjs --cleanup
+          fi

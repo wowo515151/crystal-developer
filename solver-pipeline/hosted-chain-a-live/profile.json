@@ -752,6 +752,78 @@
       "gitBlob": "28be649b097f7d19a71c0a0c89dc74c21919a0ac",
       "sha256": "9e24407593c612460a3f13a257c8e73ea41e92f3c41286c0f352202947283e3a",
       "bytes": 4121
+    },
+    {
+      "path": "apps/web/chain-slme/entry.mjs",
+      "gitBlob": "c2450857482d4f2c65a0ac74188acde71c262019",
+      "sha256": "6c6af84fc2a52937f91395f0b5f71c43cedc760a8d83c43fb83b2e051fb1132a",
+      "bytes": 114
+    },
+    {
+      "path": "apps/web/chain-slme/view.mjs",
+      "gitBlob": "47d7f453bb4f637d1b9663f819fe71da7103e4a0",
+      "sha256": "0db372797a55b8e6c97ae2fbbb898626f1c6fc899867b479b65183936c99e193",
+      "bytes": 6666
+    },
+    {
+      "path": "packages/chains/src/chain-slme-controller.ts",
+      "gitBlob": "77d626c0982b427223869c0888019bb3b896179d",
+      "sha256": "e185f0b2115c86b4b00a8269a3cda151086d23c9107ac63b8cdeb9cac43c5da3",
+      "bytes": 3642
+    },
+    {
+      "path": "packages/chains/src/chain-slme.ts",
+      "gitBlob": "0f4c868a60c93f53094ef38ee9f71511e80802bb",
+      "sha256": "8e5104ac0e282894df757ece06e485d9126d8af70f0c271ac3084f607841b0d9",
+      "bytes": 9138
+    },
+    {
+      "path": "packages/solar/src/illumination.ts",
+      "gitBlob": "fe8cd73d9315adb979c99f23722c34097382a425",
+      "sha256": "38774c3f187e807b15ddc3eba233565ddf377b6abc56119280ad23151278e3df",
+      "bytes": 12639
+    },
+    {
+      "path": "packages/solar/src/referenced-slme.ts",
+      "gitBlob": "10445acda02338d85123ffbd08ccd6d5550b8c36",
+      "sha256": "8e71b1f3977a9b751345d903ef743056d12dd7e02d87524942f8a797442991a7",
+      "bytes": 18051
+    },
+    {
+      "path": "packages/solar/src/thermal-tail.ts",
+      "gitBlob": "ece8fc82c4c05efea6e66dd0ffac86a721dd8f89",
+      "sha256": "15ba97b5960effc662111844611665e3e63b295a7bc00377c0a8144080d96063",
+      "bytes": 8763
+    },
+    {
+      "path": "apps/web/chain-thermal/entry.mjs",
+      "gitBlob": "8a51ab920b1f14f198a29dff0e84661596bf9f36",
+      "sha256": "a441de50ff468e075600b8382c7eabf264d19c85df043b9b234fabbac576ce79",
+      "bytes": 123
+    },
+    {
+      "path": "apps/web/chain-thermal/view.mjs",
+      "gitBlob": "c6b0e48357dd2efa04ea34b5591411287939709f",
+      "sha256": "58a2c33c25d1bd8a3b9f9c313f0c6bdaae26f1824313d3b189767f503c4a537a",
+      "bytes": 6711
+    },
+    {
+      "path": "packages/chains/src/chain-thermal-controller.ts",
+      "gitBlob": "afea543dbbe0e87b6edf79fc8e7e3136d54b386b",
+      "sha256": "5608babe4180123944772ca83fbcf6ab9f6863ab7cbd857efecfdf5b71954677",
+      "bytes": 2327
+    },
+    {
+      "path": "packages/chains/src/chain-thermal-screen.ts",
+      "gitBlob": "ab51895582e68aaa2157454b17878b47f8aa145d",
+      "sha256": "e8c44cda6c8d572ad508e91c29e8a8c2c1cd6b9762a0a4cb87c055a5ac8d9a58",
+      "bytes": 14491
+    },
+    {
+      "path": "packages/applications/src/thermal-substrate.ts",
+      "gitBlob": "9988e7912ce69c5a9445f24bdeb29b17c43182e7",
+      "sha256": "1f250f0f7e6715541e51a37327ab3397155047de71fab0a388434d030bb4188a",
+      "bytes": 12045
     }
   ],
   "assets": [
