@@ -83,6 +83,8 @@ async function reopened(saved) {
   check(status(a) === 'No retained capture.' && status(d) === 'Ready.' && status(e) === 'Ready for a declared fixture.', 'NO_AUTO_RUN');
   el('project-id').value = saved.id; el('open').click();
   await wait(() => el('project-state').textContent.includes('revision ' + saved.revision + ' · indexeddb'));
+  phase = 'STARTUP';
+  await wait(() => status(el('chain-f-panel')) === 'Source studies loaded.');
   phase = 'INSPECT'; const before = fetchCount;
   el('inspect-chain-evidence').click(); await wait(() => el('retained-chain-select').options.length === 8);
   const rows = JSON.parse(el('retained-chain-data').textContent);
@@ -112,7 +114,8 @@ async function reopened(saved) {
     check(part(root, 'save-evidence').disabled, 'IMPORTED_SAVE_DISABLED');
   }
   part(a, 'package').value = packages[5]; await click(a, 'reopen', 'Package integrity checked.');
-  check(part(a, 'save-evidence').disabled && fetchCount === before, 'INERT_NETWORK');
+  check(part(a, 'save-evidence').disabled, 'A_IMPORTED_SAVE_DISABLED');
+  check(fetchCount === before, 'INERT_NETWORK');
   phase = 'TAMPER'; const text = await projectText();
   check(await sha256Text(text) === saved.projectSHA256, 'EXACT_PROJECT_EXPORT');
   const records = JSON.parse(text).revisions.at(-1).document.authoredRecords;

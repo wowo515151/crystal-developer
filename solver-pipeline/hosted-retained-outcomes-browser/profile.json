@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "c79535c3e74fb763b3e14425612ff13004d1d180",
+  "sourceBase": "b54cb7256463c7b2dca85efa75f7d98d445c2fd2",
   "scope": "retained-outcomes-workbench-browser",
   "files": [
     {
@@ -125,9 +125,9 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-retained-outcomes-fixture.mjs",
-      "gitBlob": "be506b0745c20663427397d964e298778c6813ec",
-      "sha256": "3c997844be9e39fc899297cf467b3445957b9dd303db1b5a6ac16f14b19d8699",
-      "bytes": 11405
+      "gitBlob": "7f71babc9a3209fe5870cbde1ade437ccbd3ef05",
+      "sha256": "88bf6e002e69a04818d776ce583e055f386507d0bfd0d7e2a85ea7ac2e04aa78",
+      "bytes": 11539
     },
     {
       "path": "apps/web/owned-workbench/index.html",
