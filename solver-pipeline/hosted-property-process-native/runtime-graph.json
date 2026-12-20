@@ -1,0 +1,170 @@
+{
+  "schema": 1,
+  "scope": "Original native property/process functional cases; owned validators and native ratio",
+  "roots": [
+    "packages/projects/src/owned-project-contracts.ts",
+    "packages/core/src/rational.ts",
+    "packages/core/src/reaction.ts",
+    "tests/properties/cases.ts",
+    "tests/process/cases.ts"
+  ],
+  "files": {
+    "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+    "packages/core/src/composition.ts": "9a52f7f8ca05f44d008edfbe0fc9255f215e6e8b24c61f29b557fd4a9ae913f9",
+    "packages/core/src/process.ts": "735b947fc5a3218599f9981a8b7a291e2dd69bb76859dae68f14bb68d0986374",
+    "packages/core/src/properties.ts": "a61fd9235e41ef711f73bf66086513677feaeaad4016e2bbacf3a24b3d52bd47",
+    "packages/core/src/rational.ts": "a6e25b426e1ffb7bff29726f2553769280684e51e8ef697116e66420047607f1",
+    "packages/core/src/reaction-matrix.ts": "7b990807e3c7051d255cb8ea6157bfaf65badf0b0f8604f80ac082695bed5458",
+    "packages/core/src/reaction.ts": "6b0943ff7fe48bc75eac6a946a6ab74dcc8c7d2495584f268a328f9b4d0d7325",
+    "packages/core/src/species.ts": "c08e536827a4b388b55fcde2caf9e4ae1b7980eac4c607b32f0385eecd1b56aa",
+    "packages/projects/src/owned-project-contracts.ts": "c43029d2111e638c5710b0ee7c5e3fd1b105017b8f3193b808546dcca5fcf919",
+    "packages/projects/src/store.ts": "6d710d533b16eb63ab859f55c995edd4c42bed5af696ad1c48e6ce75106a76d9",
+    "tests/composition/fixtures.ts": "574d47b57c4daf5643948b453ae3fb526180b9f89089f97462488345ec2cc70c",
+    "tests/process/cases.ts": "d4165bee9aebc9ce76ee915516ca2ba177db99d3ecfa2d2124cc9011b3b9c8ac",
+    "tests/process/fixtures.ts": "7df644c99ea0f938e2a4187a610f74e9645f806d6c3cdd63d6a90d336cfd868b",
+    "tests/properties/cases.ts": "86e2f76ad31e7f3d6a2f7d1256ca21f28faced34f43b70d12e682ecf6ea26507",
+    "tests/reactions/fixtures.ts": "ecaedf1fd7f04e45ce3713f46d9400438481346a9fe563dabf942e4562c46614"
+  },
+  "edges": {
+    "packages/contracts/src/json.ts": [],
+    "packages/core/src/composition.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/core/src/process.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/properties.ts"
+    ],
+    "packages/core/src/properties.ts": [
+      "packages/contracts/src/json.ts"
+    ],
+    "packages/core/src/rational.ts": [],
+    "packages/core/src/reaction-matrix.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/core/src/reaction.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/species.ts",
+      "packages/core/src/rational.ts",
+      "packages/core/src/properties.ts",
+      "packages/core/src/reaction-matrix.ts"
+    ],
+    "packages/core/src/species.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/projects/src/owned-project-contracts.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/projects/src/store.ts"
+    ],
+    "packages/projects/src/store.ts": [
+      "packages/contracts/src/json.ts"
+    ],
+    "tests/composition/fixtures.ts": [],
+    "tests/process/cases.ts": [
+      "packages/core/src/process.ts",
+      "tests/process/fixtures.ts"
+    ],
+    "tests/process/fixtures.ts": [
+      "packages/core/src/process.ts",
+      "tests/reactions/fixtures.ts"
+    ],
+    "tests/properties/cases.ts": [
+      "packages/core/src/properties.ts"
+    ],
+    "tests/reactions/fixtures.ts": [
+      "tests/composition/fixtures.ts"
+    ]
+  },
+  "externalRuntimeImports": [],
+  "unparsedImports": [],
+  "propertyCases": [
+    "unresolved-condition-text-is-retained-but-never-establishes-applicability",
+    "absolute-celsius-offset-and-inverse",
+    "temperature-interval-has-no-offset",
+    "historical scalar and interval identity preserve raw numbers",
+    "identity conversion avoids offset cancellation",
+    "historical and SI temperature conversions fail in both directions",
+    "historical property and uncertainty retain source coordinates",
+    "property scale mismatch remains unknown in both directions",
+    "temperature conditions require the same reference scale",
+    "reported uncertainty requires the same reference scale group",
+    "free text cannot authorize a historical scale correction",
+    "absolute-zero-domain-and-overflow",
+    "angstrom-si-and-density",
+    "conductivity-seebeck-pressure-prefixes",
+    "current-si-electronvolt-factor",
+    "mole-basis-required-and-preserved",
+    "per-atom-energy-and-finance-never-inferred",
+    "unsupported-unit-refused",
+    "valid-record-frozen-independent-copy",
+    "matching-context-applicable",
+    "physically-equivalent-context-units",
+    "temperature-mismatch-visible",
+    "missing-temperature-not-assumed-room-temperature",
+    "pellet-to-film-needs-explicit-transfer-record",
+    "direction-doping-carrier-contribution-mismatches-visible",
+    "evidence-request-and-phase-mismatch-visible",
+    "unit-and-reference-mismatch-not-favorable",
+    "missing-values-remain-tagged",
+    "unknown-uncertainty-is-not-zero-width",
+    "reported-uncertainty-has-linked-source",
+    "temperature-uncertainty-is-an-interval",
+    "derived-model-interval-links-inputs-method-and-point",
+    "cost-scenario-not-an-uncertainty-kind",
+    "scientific-origins-need-source-links",
+    "derived-record-needs-input-identities",
+    "method-provenance-identity-cannot-disagree",
+    "scalar-and-sampled-curve-preserved",
+    "all-missing-curve-cannot-be-unqualified-applicable",
+    "curve-coordinate-domains-do-not-accept-negative-wavelength",
+    "tensor-reference-never-implicitly-reduced",
+    "disagreements-and-origins-preserved",
+    "known-zero-is-distinct-from-missing",
+    "signed-seebeck-not-clipped",
+    "nonfinite-extra-fields-and-invalid-units-refused",
+    "accessors-cycles-and-prototypes-refused-before-read",
+    "condition-shapes-and-vocabulary-validated",
+    "bounded-record-collections-and-curve-size"
+  ],
+  "processCases": [
+    "explicit-product-and-process-frozen",
+    "separate-compatibility-checks-no-feasible-flag",
+    "powder-cannot-satisfy-single-crystal",
+    "operation-name-growth-does-not-prove-suitability",
+    "assumed-growth-remains-unknown",
+    "mixing-cannot-claim-new-single-crystal",
+    "explicit-compatible-growth-sequence-preserves-steps",
+    "wrong-polymorph-and-grade-remain-failures",
+    "composition-only-policy-is-explicit",
+    "missing-phase-and-form-stay-unknown",
+    "condition-interval-is-not-a-setpoint",
+    "temperature-offsets-and-property-context",
+    "equipment-class-absence-vs-unknown",
+    "capacity-limit-and-unknown-basis",
+    "atmosphere-incompatibility-is-explicit",
+    "separate-conditional-fraction-bases",
+    "unknown-fraction-is-not-zero-or-one",
+    "zero-acceptance-and-subunit-purity-are-not-free-product",
+    "purity-uses-exact-entered-decimal-comparison",
+    "unvalidated-status-certificate-cannot-authorize-chemistry",
+    "actual-unbalanced-reaction-record-fails-recomputation",
+    "all-required-reactants-are-linked-to-ports",
+    "same-species-id-cannot-hide-other-phase-or-composition",
+    "operation-with-unlinked-composition-change-fails",
+    "dimensions-interval-containment-and-missing-data",
+    "independent-flow-accounting-remains-required",
+    "state-matching-keeps-quality-and-identity",
+    "state-assay-mismatch-needs-flow-recomputation",
+    "acyclic-sequence-and-recycle-diagnostic",
+    "supported-label-requires-reviewed-evidence",
+    "unsupported-units-and-reversed-intervals-refused",
+    "resource-consumption-and-labor-are-not-finance",
+    "malformed-record-and-accessor-rejected-before-read",
+    "native-step-and-state-validators-are-independent"
+  ]
+}
