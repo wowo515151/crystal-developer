@@ -2,13 +2,33 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "d8887dc43a12e0378eff7fcbbc0fb65ded083bd2b3f63b1be96260b37be76292"
+    "sha256": "59e2600eb5eaafcae17743370163e70bc61ec7898930f07cf371b936f482d842"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
     "sha256": "ec19c2ddf557d08366c0c4cdb85578cc2f8be04590afd139e7c2a6f7297c8ee3"
   },
   "modules": [
+    {
+      "path": "apps/headless/src/candidate-terminal-project.ts",
+      "sha256": "92c1e404cf62b09c204efa833b8b57b3f5a8ff933bf16772d3b5eacfb4b2448d"
+    },
+    {
+      "path": "apps/headless/src/project-research-package.ts",
+      "sha256": "58d58de57c2131a08edc910cd061620a86a1eaf16fd5e64addec11fab88e846f"
+    },
+    {
+      "path": "apps/headless/src/project-import-compat.ts",
+      "sha256": "970c6dac03176176e7ca9bc420911708f7a48010d9dc8564adc00ec280440147"
+    },
+    {
+      "path": "packages/projects/src/research-native-synthetic-pack.ts",
+      "sha256": "d540a3b725b28ff067f364a5612c1611099e6460136a5dc289d3873056fcd091"
+    },
+    {
+      "path": "packages/projects/src/research-package-dependencies.ts",
+      "sha256": "2af1c12a02e6d9b2b3748492e31cb4943458748ca27a017cb9655e29536b4e7b"
+    },
     {
       "path": "packages/candidates/src/terminal-hypotheses.ts",
       "sha256": "a592927c2db0c56f05e9c0eefdf864f74e3f4fbfee416e56073d1ca5dcc4c624"
@@ -19,11 +39,11 @@
     },
     {
       "path": "apps/web/candidate-proposals/view.mjs",
-      "sha256": "8302c73e040f4a572155b1a5173770e0085c233a42b6245a3ad0d932b6f83537"
+      "sha256": "0cf87c23efe88bfcbb2312b3e2e1220ef879cfffe21513a4e457e9cfe29d8f2d"
     },
     {
       "path": "packages/chains/src/candidate-proposal-service.ts",
-      "sha256": "641415cf908aa02498f7f0851ae75b62d6aa88a67330df0ab744cb9eabea5e89"
+      "sha256": "162e7a694e074bef82d7babd047c02c180de373d101197e6887c7eeb8cf0b761"
     },
     {
       "path": "packages/candidates/src/proposals.ts",

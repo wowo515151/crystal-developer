@@ -203,6 +203,16 @@ export const declaredTerminalDemo = Object.freeze({
   templateId: 'demo:terminal-template', label: 'Synthetic phase-identity demonstration',
   kind: 'synthetic-fixture' as const, physicallyAdmittedChoices: 0,
 });
+// Object identity is local to this native service instance. Serialized results,
+// including exact copies of a result, never receive this capability.
+type TerminalPlan = Readonly<{ definition: TypedChainDefinition; inputs: unknown; order: string[];
+  definitionSHA256: string; inputsSHA256: string }>;
+const issuedTerminalResults = new WeakMap<object, Readonly<{ plan: TerminalPlan; outcome: unknown }>>();
+export function readIssuedCandidateTerminal(result: unknown) {
+  const issued = result && typeof result === 'object' ? issuedTerminalResults.get(result) : undefined;
+  check(issued);
+  return issued;
+}
 export async function runDeclaredCandidateTerminal(raw: unknown, signal?: AbortSignal) {
   inspectJson(raw, { maxBytes: 8192, maxDepth: 8, maxNodes: 96 });
   const input = raw as { selection: unknown; templateId: string; requiredForm: 'powder' | 'film' | 'single-crystal' | 'dense-ceramic'; budget: TerminalBudget };
@@ -257,11 +267,19 @@ export async function runDeclaredCandidateTerminal(raw: unknown, signal?: AbortS
       templateKind: 'synthetic-fixture', candidateSelection: 'first-eight-by-id', excludedCandidates: batch.candidates.length - candidateIds.length,
       scientificQualification: false } };
   }, signal);
-  active(signal);
   const output = execution.outputs[0];
-  if (output.status !== 'succeeded' || !output.artifact)
-    throw Object.assign(new Error('Candidate terminal demonstration unavailable.'), { code: output.code ?? 'OPERATOR_FAILED' });
-  return freezeChain({ kind: 'declared-candidate-terminal-demo' as const, version: 1, trust: 'native-produced' as const,
+  if (signal?.aborted || output.status !== 'succeeded' || !output.artifact) {
+    const failure = Object.assign(new Error('Candidate terminal demonstration unavailable.'),
+      { code: signal?.aborted ? 'CANCELLED' : output.code ?? 'OPERATOR_FAILED' });
+    const outcome = freezeChain({ kind: 'declared-candidate-terminal-failure' as const, version: 1 as const,
+      trust: 'native-produced' as const, scientificQualification: false as const,
+      settlement: signal?.aborted ? 'caller-cancelled' as const : 'executor-nonsuccess' as const, execution });
+    issuedTerminalResults.set(failure, freezeChain({ plan, outcome }));
+    throw failure;
+  }
+  const result = freezeChain({ kind: 'declared-candidate-terminal-demo' as const, version: 1, trust: 'native-produced' as const,
     scientificQualification: false as const, terminal: output.artifact.value, receipt: output.receipt,
     executionSHA256: output.artifact.sha256, definitionSHA256: execution.definitionSHA256, inputsSHA256: execution.inputsSHA256 });
+  issuedTerminalResults.set(result, freezeChain({ plan, outcome: result }));
+  return result;
 }

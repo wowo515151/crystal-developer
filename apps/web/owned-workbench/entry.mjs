@@ -7,6 +7,7 @@ import { EconomicsEngine } from '../../../packages/economics/src/evaluate.ts';
 import { createOwnedProjectStore, ownedCatalogueContracts, ownedProjectSchemaPins } from '../../../packages/projects/src/owned-project-contracts.ts';
 import { NativeIndexedDbProjectBackend } from '../../../packages/projects/src/native-indexeddb.ts';
 import { WorkbenchProjectSession } from '../../headless/src/project-session.ts';
+import { exportCandidateTerminalResearchPackage, inspectCandidateTerminalEvidence, saveCandidateTerminalEvidence } from '../../headless/src/candidate-terminal-project.ts';
 import { readRetainedChainEvidence, saveRetainedChainEvidence } from '../../headless/src/retained-chain-evidence.ts';
 import { readChainDReplaySource, prepareChainDReplay, compareChainDReplay, saveChainDReplay, readChainDReplayReceipts, saveChainDNativeEvidence } from '../../headless/src/chain-d-replay.ts';
 import { readChainEReplaySource, prepareChainEReplay, compareChainEReplay, saveChainEReplay, readChainEReplayReceipts, saveChainENativeEvidence } from '../../headless/src/chain-e-replay.ts';
@@ -33,7 +34,7 @@ import { mountSyntheticZT } from '../chain-zt/view.mjs';
 import { mountSyntheticSLME } from '../chain-slme/view.mjs';
 import { mountChainF } from '../chain-f/view.mjs';
 import { mountCandidateProposals } from '../candidate-proposals/view.mjs';
-import { declaredCandidateChoices, declaredTerminalDemo, runDeclaredCandidateProposal, runDeclaredCandidateScreen, runDeclaredCandidateTerminal } from '../../../packages/chains/src/candidate-proposal-service.ts';
+import { declaredCandidateChoices, declaredTerminalDemo, readIssuedCandidateTerminal, runDeclaredCandidateProposal, runDeclaredCandidateScreen, runDeclaredCandidateTerminal } from '../../../packages/chains/src/candidate-proposal-service.ts';
 import { createDeclaredChainFClient } from '../../../packages/chains/src/chain-f-service.ts';
 import published from '../../../packages/data/published-packs.json' with { type: 'json' };
 import { mountChainA } from '../chain-a/view.mjs';
@@ -228,7 +229,33 @@ const registry = new CatalogueRegistry(location.origin, pointers, {
 }, ownedCatalogueContracts, { allowLoopbackTestOrigin: location.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) });
 export const chainFClient = createDeclaredChainFClient(registry);
 mountChainF(byId('chain-f-panel'), chainFClient, { prefix: 'workbench-chain-f-', saveEvidence });
-mountCandidateProposals(byId('candidate-proposals-panel'), { choices: declaredCandidateChoices, run: runDeclaredCandidateProposal, screen: runDeclaredCandidateScreen, terminal: runDeclaredCandidateTerminal, terminalDemo: declaredTerminalDemo });
+mountCandidateProposals(byId('candidate-proposals-panel'), { choices: declaredCandidateChoices, run: runDeclaredCandidateProposal,
+  screen: runDeclaredCandidateScreen, terminal: runDeclaredCandidateTerminal, terminalDemo: declaredTerminalDemo,
+  canSaveTerminal: result => { try { readIssuedCandidateTerminal(result); return true; } catch { return false; } },
+  saveTerminal: async (result, parent) => {
+    requireValue(!busy && !evidenceSaving, 'The workbench is busy.');
+    const current = active(), { id, revision } = current.state.project;
+    evidenceSaving = true;
+    try {
+      const saved = await saveCandidateTerminalEvidence(current, result, id, revision, parent, () => session === current);
+      if (saved.publicationAllowed) showProjectState(current);
+      return saved;
+    } finally { evidenceSaving = false; }
+  },
+  inspectTerminal: async () => {
+    const current = active(), { id, revision } = current.state.project;
+    const inspected = await inspectCandidateTerminalEvidence(current.document.authoredRecords);
+    requireValue(session === current && current.state.project.id === id && current.state.project.revision === revision, 'Project changed');
+    return inspected;
+  },
+  exportTerminal: async () => {
+    requireValue(!busy && !evidenceSaving, 'The workbench is busy.');
+    const current = active(), { id, revision } = current.state.project;
+    evidenceSaving = true;
+    try { return await exportCandidateTerminalResearchPackage(current, id, revision, () => session === current); }
+    finally { evidenceSaving = false; }
+  }
+});
 // The native registry accepts HTTPS or an explicitly permitted loopback origin.
 // This local workbench is served from loopback. No public deployment is configured here.
 let cataloguePromise;
