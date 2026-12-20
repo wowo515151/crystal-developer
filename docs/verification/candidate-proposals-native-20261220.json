@@ -1,0 +1,82 @@
+{
+  "scope": "owned-candidate-proposals-native-interface",
+  "result": {
+    "sourceCommit": "2bc83257137bf3d563f639b77175b8c6e99ca99c",
+    "probe": "149d4eed-6307-4a37-8953-fb6e35a9878b",
+    "runId": "50643629654",
+    "node": "24.22.3",
+    "image": "20261129.29.1",
+    "chrome": "158.0.8127.88",
+    "profileSHA256": "d6d99cbc96fcb6c4d4518dbbf556e9b7099e6885cff040ee2787ed66deb78d41",
+    "buildFiles": 173,
+    "buildManifestSHA256": "7a18998fc046e093466558c7f29447c0c08afe4ee4ce77560691e20b77502f73",
+    "buildIdentity": {
+      "format": "owned-workbench-build@1",
+      "sha256": "5a2a5623a36db389086aad1cf50aed187b1b1603592d09f42e5219219c04cde4"
+    },
+    "resultSHA256": "b7b94c762209c7025fcf942161ccd13a798e261a38fbd8d7d7c2675df274439e",
+    "parentId": "d63649967b2012e9da9b683ddbb6e5b0444ca960ca01587eebc0fe9b5cb8385a",
+    "retained": 1,
+    "unchanged": 1,
+    "scientificQualification": false,
+    "counts": {
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "cleanup": {
+      "browserExitObserved": true,
+      "serverExitObserved": true,
+      "tempRemoved": true,
+      "browserGroup": "sent"
+    }
+  },
+  "priorAttempts": [
+    {
+      "runId": "50642639607",
+      "stage": "profile retrieval",
+      "finding": "Copied fixed counts rejected the declared profile before execution."
+    },
+    {
+      "runId": "50643083736",
+      "stage": "browser UI readiness",
+      "finding": "Control lookup preceded observed mount; no candidate action or native test completed."
+    },
+    {
+      "runId": "50643383710",
+      "stage": "native assertion",
+      "finding": "Owned UI generated the candidate; native test failed its assertion. The corrected test preserves SERIALIZATION_INVALID for the forbidden prototype key."
+    }
+  ],
+  "retainedLogs": [
+    {
+      "runId": "50642639607",
+      "url": "https://github.com/wowo515151/crystal-developer/actions/runs/50642639607",
+      "retainedLogSHA256": "58b88ce5266b9b8ac5f8000b2ad7e0360bf173108338d68636a1355c457fb259"
+    },
+    {
+      "runId": "50643083736",
+      "url": "https://github.com/wowo515151/crystal-developer/actions/runs/50643083736",
+      "retainedLogSHA256": "cabf12bb33a6ad6e547b1e27b5934d67686016a6c99912e591f122c2f9173d7e"
+    },
+    {
+      "runId": "50643383710",
+      "url": "https://github.com/wowo515151/crystal-developer/actions/runs/50643383710",
+      "retainedLogSHA256": "106b492600615e9da0b2d9f25e21ab96e98033d3df7e0e4d7164c30fce7860a3"
+    },
+    {
+      "runId": "50643629654",
+      "url": "https://github.com/wowo515151/crystal-developer/actions/runs/50643629654",
+      "retainedLogSHA256": "713c2bbe9c44920a5a4016954a81af86c2e3ec9d826affdfeb199caaa6f57cc5"
+    }
+  ],
+  "limitations": [
+    "Only the reviewed JVASP-8555 parent and policy were exercised.",
+    "Hypothetical unrelaxed output only. No scientific qualification, property inheritance, stability, synthesis, novelty, phase selectivity or producer admission.",
+    "No production guest or compiler capability is enabled.",
+    "Native review refusal and later strengthened clearance are retained privately. Raw logs are retained locally and hosted logs remain at the run URLs."
+  ]
+}
