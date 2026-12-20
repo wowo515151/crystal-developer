@@ -14,6 +14,8 @@ export const graphStaticFiles = Object.freeze([
   'packages/runner/src/browser-histogram-host.mjs',
   'dataviewer/solvers/adapters/molstar-view-contract.mjs',
   'dataviewer/solvers/adapters/first-party-pair-distance-histogram-adapter.mjs',
+  'dataviewer/solvers/adapters/first-party-pair-distance-histogram-pool.mjs',
+  'dataviewer/solvers/adapters/first-party-pair-distance-histogram-validation.mjs',
   'dataviewer/solvers/adapters/first-party-pair-distance-histogram-worker.mjs',
   'dataviewer/solvers/adapters/first-party-pair-distance-histogram-core.mjs',
   'dataviewer/solvers/adapters/first-party-pair-distance-histogram-contract.mjs'

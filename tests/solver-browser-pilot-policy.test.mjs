@@ -32,6 +32,8 @@ const coulombSpectrumContractSource = readFileSync(new URL('../dataviewer/solver
 const pairHistogramContract = readFileSync(new URL('../dataviewer/solvers/adapters/first-party-pair-distance-histogram-contract.mjs', import.meta.url), 'utf8');
 const pairHistogramCore = readFileSync(new URL('../dataviewer/solvers/adapters/first-party-pair-distance-histogram-core.mjs', import.meta.url), 'utf8');
 const pairHistogramAdapter = readFileSync(new URL('../dataviewer/solvers/adapters/first-party-pair-distance-histogram-adapter.mjs', import.meta.url), 'utf8');
+const pairHistogramPool = readFileSync(new URL('../dataviewer/solvers/adapters/first-party-pair-distance-histogram-pool.mjs', import.meta.url), 'utf8');
+const pairHistogramValidation = readFileSync(new URL('../dataviewer/solvers/adapters/first-party-pair-distance-histogram-validation.mjs', import.meta.url), 'utf8');
 const pairHistogramWorker = readFileSync(new URL('../dataviewer/solvers/adapters/first-party-pair-distance-histogram-worker.mjs', import.meta.url), 'utf8');
 const harmonicContract = readFileSync(new URL('../dataviewer/solvers/adapters/openmm-harmonic-bond-contract.mjs', import.meta.url), 'utf8');
 const openmmAngleFixtureBytes = readFileSync(new URL('./fixtures/openmm-harmonic-angle-curated-reference.json', import.meta.url));
@@ -273,10 +275,11 @@ test('current solver browser checker covers all twenty-one candidate numeric and
   assert.match(pairHistogramContract, /MAX_EDGE_COUNT = 33/u);
   assert.match(pairHistogramCore, /Math\.hypot\(dx, dy, dz\)/u);
   assert.match(pairHistogramCore, /no chemistry.*RDF\/g\(r\).*physical PDF/iu);
-  assert.match(pairHistogramAdapter, /new Worker\(new URL\('\.\/first-party-pair-distance-histogram-worker\.mjs', import\.meta\.url\)/u);
-  assert.match(pairHistogramAdapter, /validateSolverResult/u);
-  assert.match(pairHistogramAdapter, /deriveExpectedRequest/u);
-  assert.match(pairHistogramAdapter, /assertPairResultMatchesRequest/u);
+  assert.match(pairHistogramAdapter, /startBrowserHistogram/u);
+  assert.match(pairHistogramPool, /new Worker\(new URL\('\.\/first-party-pair-distance-histogram-worker\.mjs', import\.meta\.url\)/u);
+  assert.match(pairHistogramValidation, /validateSolverResult/u);
+  assert.match(pairHistogramValidation, /deriveExpectedRequest/u);
+  assert.match(pairHistogramValidation, /assertPairResultMatchesRequest/u);
   assert.match(adapterContractSource, /PAIR_MEASUREMENT_EXACT_KEYS = Object\.freeze/u);
   assert.match(adapterContractSource, /count < 2 \|\| count > 32/u);
   assert.match(adapterContractSource, /Pair measurement must agree with maximum-pair provenance/u);

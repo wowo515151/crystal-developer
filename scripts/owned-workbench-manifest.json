@@ -195,7 +195,7 @@
     },
     {
       "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-adapter.mjs",
-      "sha256": "700f4a251311b89720aa1665455d0a3e572f151a0b30d21806609feb206aefef"
+      "sha256": "15c9e3c74c2abce3a5669861ca2a664e55175145ac4759c7cc688a7d7ef5f02d"
     },
     {
       "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-worker.mjs",
@@ -203,7 +203,7 @@
     },
     {
       "path": "packages/runner/src/browser-histogram-host.mjs",
-      "sha256": "6b012ac04ac93f0591eee7a2dcbeb2b39c303529e3b97372bc1dc29d7d335cf5"
+      "sha256": "13e198df7204027252a15d317eb02f90faa9607e9dab36594b3b2ec7c2167ca2"
     },
     {
       "path": "packages/runner/src/scheduler.ts",
@@ -279,7 +279,7 @@
     },
     {
       "path": "packages/core/src/process.ts",
-      "sha256": "9d32a7d7734500f60ad0ac2836d508ab456928c1ae15128f1ca1b9b0d9a5aa8b"
+      "sha256": "735b947fc5a3218599f9981a8b7a291e2dd69bb76859dae68f14bb68d0986374"
     },
     {
       "path": "packages/core/src/properties.ts",
@@ -468,6 +468,14 @@
     {
       "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-contract.mjs",
       "sha256": "b3f61854fb3df93861d286a03e96c5fa5ebfbd86adb6d4120c330e7c15c77b90"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-pool.mjs",
+      "sha256": "e9c10803f58d19af04f55ead75560cd3a3f9b2e96eeadb44f679bfde588d28a7"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-validation.mjs",
+      "sha256": "26605c6266eb53a3f89a2d39a71855bdae261960c7cdababee04d8c92babf079"
     },
     {
       "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-core.mjs",

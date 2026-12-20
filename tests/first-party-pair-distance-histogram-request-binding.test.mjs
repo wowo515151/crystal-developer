@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { calculateFirstPartyPairDistanceHistogram } from '../dataviewer/solvers/adapters/first-party-pair-distance-histogram-core.mjs';
+import { installPairHistogramWorkerFixture } from './helpers/pair-histogram-worker-fixture.mjs';
 import { runFirstPartyPairDistanceHistogram } from '../dataviewer/solvers/adapters/first-party-pair-distance-histogram-adapter.mjs';
 
 const input = {
@@ -10,34 +11,12 @@ const input = {
   binEdgesAngstrom: [0, 2, 3.5, 5],
 };
 
-function installWorker(makeResult, { mutateRequest = false } = {}) {
-  const previous = globalThis.Worker;
-  const workers = [];
-  globalThis.Worker = class {
-    listeners = new Map();
-    terminated = false;
-    terminateCalls = 0;
-    constructor(url, options) { this.url = url; this.options = options; workers.push(this); }
-    addEventListener(type, listener) { this.listeners.set(type, listener); }
-    removeEventListener() {}
-    terminate() { this.terminated = true; this.terminateCalls++; }
-    postMessage(message) {
-      this.request = message;
-      if (mutateRequest) {
-        try { message.input.coordinatesAngstrom[0][0] = 199; } catch (error) { this.mutationError = error; }
-      }
-      queueMicrotask(() => this.listeners.get('message')?.({ data: {
-        type: 'result', requestId: 1, result: makeResult(message.input),
-      } }));
-    }
-  };
-  return { workers, restore: () => { globalThis.Worker = previous; } };
+function installWorker(makeResult, options = {}) {
+  return installPairHistogramWorkerFixture({ makeResult, ...options });
 }
-
-function expectOneTermination(harness) {
+function expectCompletedLease(harness) {
   assert.equal(harness.workers.length, 1);
-  assert.equal(harness.workers[0].terminateCalls, 1);
-  assert.equal(harness.workers[0].terminated, true);
+  assert.equal(harness.workers[0].terminateCalls, 0);
 }
 
 test('valid worker reply binds summaries, first maximum identity, labels, centered geometry, and frozen request snapshot', async () => {
@@ -58,11 +37,11 @@ test('valid worker reply binds summaries, first maximum identity, labels, center
     assert.ok(Object.isFrozen(worker.request.input));
     assert.ok(Object.isFrozen(worker.request.input.coordinatesAngstrom[0]));
     assert.ok(worker.mutationError instanceof TypeError);
-    expectOneTermination(harness);
+    expectCompletedLease(harness);
   } finally { harness.restore(); }
 });
 
-test('worker replies missing or null pairMeasurement are rejected and terminate once', async () => {
+test('worker replies missing or null pairMeasurement are rejected and release the completed lease', async () => {
   for (const nullField of [false, true]) {
     const harness = installWorker(request => {
       const result = calculateFirstPartyPairDistanceHistogram(request);
@@ -72,7 +51,7 @@ test('worker replies missing or null pairMeasurement are rejected and terminate 
     });
     try {
       await assert.rejects(runFirstPartyPairDistanceHistogram(input), /canonical result with a pair measurement|non-null pair measurement/u);
-      expectOneTermination(harness);
+      expectCompletedLease(harness);
     } finally { harness.restore(); }
   }
 });
@@ -84,7 +63,7 @@ test('coherent reflected-geometry counterfeit is rejected against the request-de
   }));
   try {
     await assert.rejects(runFirstPartyPairDistanceHistogram(input), /centroid-centered coordinates must match the request/u);
-    expectOneTermination(harness);
+    expectCompletedLease(harness);
   } finally { harness.restore(); }
 });
 
@@ -105,7 +84,7 @@ test('alternate exact maximum tie is rejected in favor of first lexicographic i<
   });
   try {
     await assert.rejects(runFirstPartyPairDistanceHistogram(square), /first request-derived maximum pair/u);
-    expectOneTermination(harness);
+    expectCompletedLease(harness);
   } finally { harness.restore(); }
 });
 
@@ -124,7 +103,7 @@ test('worker summary/provenance counterfeit is rejected even when generic geomet
       const expectedError = counterfeit === 'summary' ? /rms pair separation must match the validated request/u
         : /agree with maximum-pair provenance|maximum-pair provenance must match/iu;
       await assert.rejects(runFirstPartyPairDistanceHistogram(input), expectedError);
-      expectOneTermination(harness);
+      expectCompletedLease(harness);
     } finally { harness.restore(); }
   }
 });
@@ -142,7 +121,7 @@ test('input accessors reject before worker construction or getter execution', as
   } finally { harness.restore(); }
 });
 
-test('accessor in worker measurement is rejected without invocation and worker terminates once', async () => {
+test('accessor in worker measurement is rejected without invocation and worker completes', async () => {
   let calls = 0;
   const harness = installWorker(request => {
     const result = calculateFirstPartyPairDistanceHistogram(request);
@@ -154,6 +133,6 @@ test('accessor in worker measurement is rejected without invocation and worker t
   try {
     await assert.rejects(runFirstPartyPairDistanceHistogram(input), /data properties only/u);
     assert.equal(calls, 0);
-    expectOneTermination(harness);
+    expectCompletedLease(harness);
   } finally { harness.restore(); }
 });
