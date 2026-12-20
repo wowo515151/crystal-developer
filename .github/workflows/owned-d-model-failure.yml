@@ -51,7 +51,7 @@ jobs:
           git sparse-checkout set --no-cone '/solver-pipeline/hosted-d-model-failure/profile.json'
           git checkout --detach FETCH_HEAD
           profile='solver-pipeline/hosted-d-model-failure/profile.json'
-          jq -e '.version == 1 and (.files | length) == 418 and (.assets | length) == 24' "$profile" >/dev/null
+          jq -e '.version == 1 and (.files | length) == 428 and (.assets | length) == 24' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
             case "$file" in

@@ -126,13 +126,13 @@ const waitExit = child => new Promise(resolve => {
 });
 try {
   const built = buildOwnedWorkbench(join(temp, 'build'));
-  check(built.files === 169, 'BUILD_COUNT');
+  check(built.files === 173, 'BUILD_COUNT');
   const manifestBytes = readFileSync(join(built.output, 'workbench-build.json'));
   check(sha(manifestBytes) === built.manifestSHA256, 'BUILD_MANIFEST');
   const manifest = JSON.parse(manifestBytes), identity = manifest.identityInputs;
   check(identity.format === 'owned-workbench-build@1' && identity.nodeVersion === process.version &&
     identity.builderSHA256 === sha(readFileSync('scripts/build-owned-workbench.mjs')) &&
-    manifest.files.length === 168 && identity.files.length === 167, 'BUILD_IDENTITY_INPUTS');
+    manifest.files.length === 172 && identity.files.length === 171, 'BUILD_IDENTITY_INPUTS');
   for (const file of manifest.files) {
     const bytes = readFileSync(join(built.output, file.path));
     check(bytes.length === file.bytes && sha(bytes) === file.sha256, 'BUILD_OUTPUT_' + file.path);
@@ -144,6 +144,7 @@ try {
   const generated = readFileSync(join(built.output, 'apps/web/owned-workbench/assets.mjs'), 'utf8');
   const firstLine = generated.slice(0, generated.indexOf('\n') + 1);
   const buildIdentity = { format: identity.format, sha256: sha(JSON.stringify(identity)) };
+  check(buildIdentity.sha256 === '5a2a5623a36db389086aad1cf50aed187b1b1603592d09f42e5219219c04cde4', 'BUILD_IDENTITY');
   check(sha(firstLine) === identity.packDeclarationSHA256 && generated === firstLine +
     'export const workbenchBuildIdentity = Object.freeze(' + JSON.stringify(buildIdentity) + ');\n', 'GENERATED_IDENTITY');
   const url = 'http://127.0.0.1:' + ownedWorkbenchPort + '/crystal-developer/';
@@ -157,7 +158,7 @@ try {
       clearTimeout(timer); try { resolve(JSON.parse(text.trim())); } catch (error) { reject(error); }
     } });
   });
-  check(ready.url === url && ready.files === 168 && ready.manifestSHA256 === built.manifestSHA256, 'SERVER_IDENTITY');
+  check(ready.url === url && ready.files === 172 && ready.manifestSHA256 === built.manifestSHA256, 'SERVER_IDENTITY');
   const userData = join(temp, 'chrome');
   browser = spawn(chrome, ['--headless','--no-first-run','--no-default-browser-check','--disable-background-networking',
     '--disable-component-update','--disable-sync','--disable-extensions','--disable-gpu',
@@ -235,7 +236,8 @@ try {
   if (run.status !== 0) {
     const phase = stdout.match(/D_FAILURE_PHASE [A-Z]+/)?.[0] ?? 'NO_PHASE';
     const frame = stdout.match(/native-acquired-d-model-failure-sdk-agent\.test\.mjs:\d+:\d+/)?.[0] ?? 'NO_FRAME';
-    throw Error('NATIVE_TEST_' + run.status + '_' + phase + '_' + frame);
+    const diagnostic = stdout.match(/\b(ERR_[A-Z_]+|ENOENT|EACCES)\b/)?.[0] ?? 'UNCLASSIFIED';
+    throw Error('NATIVE_TEST_' + run.status + '_' + phase + '_' + frame + '_' + diagnostic);
   }
   const counts = Object.fromEntries(['tests','pass','fail','cancelled','skipped','todo'].map(key =>
     [key, Number(stdout.match(new RegExp('^# ' + key + ' ([0-9]+)\\s*$','m'))?.[1] ?? -1)]));
