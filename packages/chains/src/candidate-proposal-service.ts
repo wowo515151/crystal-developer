@@ -198,7 +198,7 @@ export async function runDeclaredCandidateScreen(raw: unknown, signal?: AbortSig
 }
 
 // This installed pack is authored software demonstration data, never a physical route.
-const terminalDemoSHA256 = 'd34f9ada4301d48922041addf7df5f8ef4f7547119e173c66dbc9e0356b56376';
+const terminalDemoSHA256 = '33e0511bc98c1093087d2c4296c4456352bc1c7e66e116181a1285c55efdc201';
 export const declaredTerminalDemo = Object.freeze({
   templateId: 'demo:terminal-template', label: 'Synthetic phase-identity demonstration',
   kind: 'synthetic-fixture' as const, physicallyAdmittedChoices: 0,

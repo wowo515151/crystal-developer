@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "7ac78f7471a52054b4c5f09df8484e122bae345c",
+  "sourceBase": "be9dd15048b737bfabe540657b00e2d72d5eae76",
   "scope": "owned-candidate-terminal",
   "test": "scripts/verify-owned-candidate-terminal.mjs",
   "node": "24.22.3",
@@ -379,9 +379,9 @@
     },
     {
       "path": "docs/candidate-terminal-interface.md",
-      "sha256": "2ad9bd38bc0ca207b95be6b05081d619f12c3e1db68eb81207093b109ebd8a2d",
-      "gitBlob": "88efb596ac55d2fb6e5b35e557d867b795d90494",
-      "bytes": 2109
+      "sha256": "36eff0f9696ade16dfee210fdac1868f7f2cda696de8bb09ca912f461cfc20a4",
+      "gitBlob": "b3d01430ee04dd1c72f0cf2c9b35d56a5097a2fb",
+      "bytes": 2257
     },
     {
       "path": "LICENSE",
@@ -427,9 +427,9 @@
     },
     {
       "path": "packages/candidates/reference/terminal-demo-v2.json",
-      "sha256": "d34f9ada4301d48922041addf7df5f8ef4f7547119e173c66dbc9e0356b56376",
-      "gitBlob": "81dbb2b022c7a57eeb271cac0b34cfbf98440be1",
-      "bytes": 9244
+      "sha256": "33e0511bc98c1093087d2c4296c4456352bc1c7e66e116181a1285c55efdc201",
+      "gitBlob": "1ddab169fc614aac8e94e33588267bef336c2c18",
+      "bytes": 9358
     },
     {
       "path": "packages/candidates/src/proposals.ts",
@@ -457,8 +457,8 @@
     },
     {
       "path": "packages/chains/src/candidate-proposal-service.ts",
-      "sha256": "7eeba848394cbc7794061b9c0fa979c3396816382b67906165d7c7cf7074c58b",
-      "gitBlob": "67a9b1eb7d42cf67821bced2469c0d80516ae356",
+      "sha256": "641415cf908aa02498f7f0851ae75b62d6aa88a67330df0ab744cb9eabea5e89",
+      "gitBlob": "fb97e8a9911fa11107e5a604b08596d027b84e23",
       "bytes": 19157
     },
     {
@@ -1021,8 +1021,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "5929a7dd5411268239ca5260feb547e4d52a8796f10cb0fe1f0997b10914b6ed",
-      "gitBlob": "7110cd0d43d1d97b85e76888e9828a4615632430",
+      "sha256": "ef113a00a8ded29b4d9546bafe665e328e74d0818135ef5ce840615de315b63d",
+      "gitBlob": "33a8a513ddc13547a387548311dbd6f777525f68",
       "bytes": 30087
     },
     {
@@ -1039,9 +1039,9 @@
     },
     {
       "path": "scripts/verify-owned-candidate-terminal.mjs",
-      "sha256": "37ad60a49c740796e0fbc3206cc98a788e60bf402c4f0088374ab5cbd77c64ae",
-      "gitBlob": "e4c132f12143045f640b3cf4cbd4f78e760563b7",
-      "bytes": 19621
+      "sha256": "2e12f17d3e0b5078cfb7e2fe129618e34213760eff5dc8a47fd365f17febaf86",
+      "gitBlob": "2fe0cd8e08f8711c32f1b0f2098545098ad546ed",
+      "bytes": 20038
     },
     {
       "path": "scripts/verify-owned-workbench-build.mjs",

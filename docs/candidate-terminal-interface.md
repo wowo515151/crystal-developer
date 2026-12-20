@@ -19,6 +19,9 @@ procedure. The returned hypothesis retains exact conservation residuals,
 candidate lineage, process checks, required operations and unresolved
 conditions, yield, selectivity and stability.
 
+The synthetic gas term has an explicit condition and evidence link with
+unknown supply availability. This supplies no physical availability claim.
+
 The separate native precursor index has no admitted producers or purchases.
 Its bounded search cannot establish a complete route or physical feasibility.
 There are zero physically admitted terminal choices. No candidate properties,

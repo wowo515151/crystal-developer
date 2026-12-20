@@ -195,6 +195,10 @@ try {
     templateId: 'demo:terminal-template', requiredForm: 'powder',
     budget: { maxAttempts: 8, maxHypotheses: 8, maxSiteVisits: 128, maxBalanceOperations: 20000, maxRouteCalls: 1, maxRouteTargets: 2 } };
   const direct = await sdk.runDeclaredCandidateTerminal(request);
+  const disposition = direct.terminal.decisions[0]?.disposition;
+  const knownDispositions = ['retained','outside-domain','balance-ambiguous','balance-sign-incompatible','balance-unsupported','balance-invalid','duplicate','cancelled'];
+  check(direct.terminal.hypotheses.length === 1, 'TERMINAL_DECISION_' +
+    (knownDispositions.includes(disposition) ? disposition.toUpperCase().replaceAll('-', '_') : 'UNKNOWN'));
   const h = direct.terminal.hypotheses[0], candidate = direct.terminal.batch.candidates[0];
   check(direct.scientificQualification === false && direct.terminal.templatePackKind === 'synthetic-fixture' &&
     direct.terminal.hypotheses.length === 1 && h.phaseBinding.conversionSpeciesId !== h.phaseBinding.finalSpeciesId &&

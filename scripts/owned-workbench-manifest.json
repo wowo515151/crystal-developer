@@ -15,7 +15,7 @@
     },
     {
       "path": "packages/candidates/reference/terminal-demo-v2.json",
-      "sha256": "d34f9ada4301d48922041addf7df5f8ef4f7547119e173c66dbc9e0356b56376"
+      "sha256": "33e0511bc98c1093087d2c4296c4456352bc1c7e66e116181a1285c55efdc201"
     },
     {
       "path": "apps/web/candidate-proposals/view.mjs",
@@ -23,7 +23,7 @@
     },
     {
       "path": "packages/chains/src/candidate-proposal-service.ts",
-      "sha256": "7eeba848394cbc7794061b9c0fa979c3396816382b67906165d7c7cf7074c58b"
+      "sha256": "641415cf908aa02498f7f0851ae75b62d6aa88a67330df0ab744cb9eabea5e89"
     },
     {
       "path": "packages/candidates/src/proposals.ts",
