@@ -21,8 +21,13 @@ check(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY ===
 const chrome = '/opt/google/chrome/google-chrome';
 check(execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).trim() ===
   'Google Chrome 158.0.8127.88', 'BROWSER_VERSION');
-const pins = new Set(profile.files.map(file => file.path));
-for (const file of [...profile.files, ...profile.assets]) check(sha(readFileSync(file.path)) === file.sha256, 'SOURCE_PIN');
+const pins = new Map();
+for (const file of [...profile.files, ...profile.assets]) {
+  check(typeof file.path === 'string' && /^[A-Za-z0-9_./-]+$/.test(file.path) && !file.path.startsWith('/') &&
+    !file.path.split('/').includes('..') && !pins.has(file.path) && /^[0-9a-f]{64}$/.test(file.sha256) &&
+    /^[0-9a-f]{40}$/.test(file.gitBlob) && sha(readFileSync(file.path)) === file.sha256, 'SOURCE_PIN');
+  pins.set(file.path, file.sha256);
+}
 const fixture = 'apps/web/chain-d/hosted-identical-capture-fixture.mjs';
 const extras = ['apps/web/chain-a/view.mjs','packages/chains/src/chain-a-controller.ts',fixture];
 check([...chainDStaticFiles, ...extras, 'scripts/serve-chain-d.mjs','scripts/local-static-host.mjs',
@@ -133,7 +138,8 @@ try {
   }
   sdkEvidence = JSON.parse(readFileSync(evidencePath, 'utf8'));
   check(sdkEvidence.d.browserBindingEqual && sdkEvidence.networkCalls === 0, 'SDK_BINDING');
-  for (const [file, hash] of Object.entries(sdkEvidence.graph)) check(pins.has(file) && sha(readFileSync(file)) === hash, 'SDK_GRAPH');
+  for (const [file, hash] of Object.entries(sdkEvidence.graph))
+    check(pins.has(file) && hash === pins.get(file) && sha(readFileSync(file)) === pins.get(file), 'SDK_GRAPH');
 } finally {
   const actual = realpathSync(sdkTemp), parent = realpathSync(process.env.RUNNER_TEMP);
   check(dirname(actual) === parent && actual.startsWith(resolve(parent, 'identical-d-sdk-')), 'SDK_TEMP_CONTAINMENT');

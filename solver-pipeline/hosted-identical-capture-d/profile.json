@@ -1882,8 +1882,8 @@
     },
     {
       "path": "scripts/verify-identical-capture-d.mjs",
-      "sha256": "f65738599eaee4d0e022381f0b62e654a87761c14a718af0e3f379b12b25d8e3",
-      "gitBlob": "a75eaf0eae446171195d7786a3e06c2fe812b237"
+      "sha256": "d6c5fa001d54c88208c1c586871b8b75bf0eaa6f09ff3cb5d4dfee618b737aba",
+      "gitBlob": "b6e4e7b3b5c89d2c26a713cbbac4c67b0fd6b359"
     },
     {
       "path": "tests/native-acquired-d-f-comparison-sdk-agent.test.mjs",
