@@ -139,14 +139,18 @@ test('native acquired campaign retains only its own settled cancellation for res
       const entered = new Promise(resolve => { enter = resolve; });
       const released = new Promise(resolve => { release = resolve; });
       crypto.subtle.digest = async (algorithm, bytes) => {
-        const result = await digest(algorithm, bytes);
+        let target = false;
         if (armed) {
           let value;
           try { value = JSON.parse(new TextDecoder().decode(bytes)); } catch {}
-          if (value?.source?.id === 'pubchem12' && Array.isArray(value.coordinatesAngstrom)) {
-            armed = false; enter(); await released;
-          }
+          // Capture the synchronous caller before awaiting WebCrypto. The study
+          // also hashes geometry directly; only campaign perform() is held.
+          const stack = value?.source?.id === 'pubchem12' ? new Error().stack ?? '' : '';
+          target = value?.source?.id === 'pubchem12' && Array.isArray(value.coordinatesAngstrom) &&
+            /\bat (?:async )?perform \(.*chain-campaign\.ts:\d+:\d+\)/.test(stack);
         }
+        const result = await digest(algorithm, bytes);
+        if (target && armed) { armed = false; enter(); await released; }
         return result;
       };
       return { entered, release, restore() { release(); crypto.subtle.digest = digest; } };
@@ -177,6 +181,7 @@ test('native acquired campaign retains only its own settled cancellation for res
       assert.equal(cancelled.error?.code, 'CANCELLED');
       partial = await guest('getAcquiredChainACampaignSession', {});
     } finally { gate.restore(); }
+    phase = 'NATIVE_CANCEL_' + partial.state.toUpperCase();
     assert.equal(partial.state, 'ready'); assert.ok(partial.reference);
     assert.deepEqual(partial.summary.coverage.map(row => row.status), ['succeeded','skipped','ineligible','unavailable']);
     assert.equal(partial.summary.requested, 4);

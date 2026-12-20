@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "cc9388f2d63f2244b24eb7b5095a4cf3efeda16b",
+  "sourceBase": "ce8d7987855843cf7a91975f9158b558aace373c",
   "scope": "first-party-acquired-campaign-session-native-sdk-agent",
   "test": "tests/native-acquired-campaign-session-sdk-agent.test.mjs",
   "node": "24.22.3",
@@ -2647,9 +2647,9 @@
     },
     {
       "path": "tests/native-acquired-campaign-session-sdk-agent.test.mjs",
-      "gitBlob": "40958dc2b0fa09fe9d2f05de42872f6f983d120c",
-      "sha256": "7573583c3cedfb792b5b85c9a5b87472ff351d5f8585a695bb7f5ab938556264",
-      "bytes": 17675
+      "gitBlob": "8e5dde4dd335d808e44447fa820b50de508ecaef",
+      "sha256": "ffa42842c2b79036cc2239730eee7bd0012caa7fa5deba634ca1a73f88475440",
+      "bytes": 18109
     }
   ],
   "assets": [
