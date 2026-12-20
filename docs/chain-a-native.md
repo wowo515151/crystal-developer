@@ -49,3 +49,11 @@ The [browser-only overlap cohort](https://github.com/wowo515151/crystal-develope
 The [sixteen-record authored browser cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50588307943)
 covered the expanded workbench handoff, boundary rejection and partial
 cancellation. The earlier live mixed-outcome predicate remains unmet.
+
+## Comparing retained records
+
+The shared Chain A view compares any two distinct rows of one retained 1–16-record cohort. Choose the left and right records independently of the selected export record. The view shows source, geometry, definition, input, projection and histogram identities, outcomes, point and pair counts, and the bin edges and raw counts when compatible. Rejected and unavailable records have no invented metrics. Comparison reads retained artifacts without running an operator.
+
+Export contains the whole cohort with the selected CID and artifact binding. Reopened packages remain unverified and cannot run or save native evidence. Comparison choices are temporary view state. The counts do not establish bonds, bulk correlations, material rankings or scientific qualification.
+
+The [hosted comparison cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50595618124) at `9cc36e2149859d9627e30039062fc4e0187d7b3a` used authored captures and existing hand-reference points in the built workbench and standalone views. It checked 4/3 points, 6/3 pairs, twelve bins, rejected and unavailable rows, matching identities, and workbench selected export and inert reopen. The [first run](https://github.com/wowo515151/crystal-developer/actions/runs/50595021502) failed a combined assertion without isolating its predicate. Source review found the DOM row-count expectation was eleven. The [second run](https://github.com/wowo515151/crystal-developer/actions/runs/50595342865) failed the bin assertion after the fixture arrays were incorrectly shortened. The final correction reconciled all counts to the thirteen declared edges. No live provider, file transfer, durable retention or broader scientific qualification was tested.
