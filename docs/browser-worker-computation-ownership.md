@@ -63,3 +63,18 @@ Its normalized result matched the baseline, one lease remained busy, and no
 new worker was allocated. The graph survivor then completed under the same
 held lease. All ten dispatched computations settled after release. The
 earlier successful cohort did not establish this standalone survivor direction.
+
+The [deadline cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50664249296)
+at `d4b9ad96c87f89eec769939bcb6802994abe8a96` observed a graph timeout
+after approximately 2016.8 ms and a public adapter TimeoutError after
+30000.6 ms. In each case the paused computation retained one of two slots
+while the other served an independent request. Releasing the paused core
+allowed settlement and reuse. The graph export stayed unchanged after late
+completion. Eleven computations settled with two workers allocated.
+
+The [first deadline attempt](https://github.com/wowo515151/crystal-developer/actions/runs/50664044509)
+failed before observing the public deadline. The test's target selection
+could differ from pool allocation order. The correction armed both targets
+and disarmed the idle one after observing the pause. No production deadline
+or capacity changed. These are browser computation-settlement observations,
+not worker-exit or early CPU-stop guarantees.
