@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "6a8792f6c36b93df7d47678b2140366ba89403bb",
+  "sourceBase": "5fbb807ab3e35fa63f776445c75624674a6471b8",
   "scope": "authored-finite-point-retained-record-comparison-both-mounts",
   "files": [
     {
@@ -85,8 +85,8 @@
     },
     {
       "path": "apps/web/chain-a/hosted-comparison-fixture.mjs",
-      "gitBlob": "bae5a880a936b45a0d4b4a2d72c8e84570ce91ce",
-      "sha256": "7c656c0ab7d78be8c645bbcecb210bdfc8333b319b12c93f0a202d492bc36bbc"
+      "gitBlob": "fa642a8a46106ae800812dafa071103e2daca8a3",
+      "sha256": "17d8aa1da673fa1683a66e63000b63f13eaa1d97bde264c7c29b5bc54ea0b7c0"
     },
     {
       "path": "apps/web/chain-a/index.html",
@@ -715,8 +715,8 @@
     },
     {
       "path": "scripts/verify-chain-a-comparison-browser.mjs",
-      "gitBlob": "141ecf6f5db0575a65b1a07f3dfe8b8ce847927d",
-      "sha256": "eb97cf60abc2714701778d18c41f61c6ea6ea884cb849cf1773d4d61bd1c4b89"
+      "gitBlob": "d64ac81b2304b9b07741d9d8184efbcfd549fedb",
+      "sha256": "32eac3fdd25266b66475e5bda871ce0c846b55aa1cd39ad9ddc83075837e66b0"
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",

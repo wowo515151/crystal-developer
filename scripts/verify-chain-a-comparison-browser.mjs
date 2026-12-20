@@ -99,7 +99,7 @@ try {
     JSON.stringify(report.embedded.identities) === JSON.stringify(report.standalone.identities) &&
     JSON.stringify(report.embedded.bins) === JSON.stringify(report.standalone.bins),
     'FIXTURE_' + String(report.code ?? 'INVALID').replace(/[^A-Z_0-9]/g, '').slice(0, 64));
-  const expectedBins = [[0,0,0,1,2,3,0,0,0,0,0], [0,0,1,1,0,1,0,0,0,0,0]];
+  const expectedBins = [[0,0,0,1,2,3,0,0,0,0,0,0],[0,0,1,1,0,1,0,0,0,0,0,0]];
   for (const mount of [report.embedded, report.standalone]) {
     check(JSON.stringify(mount.bins) === JSON.stringify(expectedBins) &&
       JSON.stringify(mount.points) === '[4,3]' && JSON.stringify(mount.pairs) === '[6,3]' &&
