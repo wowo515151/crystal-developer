@@ -70,3 +70,45 @@ The comparison reports exact binding match or mismatch against the preserved ori
 The result remains relative and uncalibrated. A matching binding does not establish source authenticity, rights, physical validity or cross-runtime numerical equivalence.
 
 The [documented-app replay cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50614866145) at [06d90ee](https://github.com/wowo515151/crystal-developer/commit/06d90ee2903ac22f8f0f9955f70120a01242c9c9) used one authored CID 11 capture, a real IndexedDB project and fresh page realms. The selected saved capture was prepared and run explicitly without another provider call. The old and new binding summaries matched, and the saved receipt linked the existing evidence record. A delayed completed-receipt digest checked publication cancellation and prior-result preservation. The sidecar reader rejected isolated wrong-version, bad-digest and resealed contradictory-artifact copies with the original history intact. This does not test CPU termination or browser-process durability.
+
+## Current-build native command
+
+The documented workbench binds newly saved acquired D evidence to the emitted
+static build. Legacy records without a build binding remain inspectable as
+untrusted evidence. They cannot be prepared for replay or assigned a historical
+build. A different build is rejected. Exact duplicate record bytes cannot be
+relabelled as newly build-bound.
+
+Build into a new directory with the maintained first-party builder and the
+recorded Node version. From the emitted build, use the fixed command with a
+project envelope on standard input and the selected retained record's SHA-256 as
+the second argument. For example, in a POSIX shell
+
+```sh
+node scripts/build-owned-workbench.mjs "$BUILD"
+node "$BUILD/apps/headless/commands/chain-d-replay.mjs" inspect "$RECORD_SHA256" < "$PROJECT_JSON"
+node "$BUILD/apps/headless/commands/chain-d-replay.mjs" recalculate "$RECORD_SHA256" < "$PROJECT_JSON"
+```
+
+`inspect` validates data without calculating. `recalculate` explicitly prepares a
+fresh native input, runs the recorded selection, and returns a comparison and
+updated project text with a versioned lineage receipt in isolated memory. The
+input project is unchanged. Standard output from recalculation contains the
+updated project, which may include sensitive project text. The command does not
+select code from the project or write a durable project. Its fetch guard covers
+the JavaScript fetch API, not OS-level network isolation.
+
+The [integrated cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50631286003)
+at [8f5bf76](https://github.com/wowo515151/crystal-developer/commit/8f5bf769d35bb51b9dd4da85eaa89cdcafad9ec2)
+used the real workbench controls, one authored CID 11 response, and a native
+IndexedDB project. It saved a legacy unpinned record and current build-bound
+evidence, reloaded the page, and rejected the legacy selection. The source reader
+also rejected a different build for the valid current record. The UI then
+explicitly prepared, ran and saved the current selection. The fixed native
+command consumed the same exported data-only project and matched the UI binding
+comparison for C3/C2/C1 at 2 angstrom and two modes. The relative references
+were checked at 1e-10. The command preserved the original revisions and inertly
+reinspected its memory output. The browser used one substituted provider response;
+replay made no further provider call. These checks do not establish live rights,
+physical qualification, OS durability, historical build availability, production
+SDK or compiler parity, or full CD-076/HS acceptance.
