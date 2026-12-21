@@ -21,7 +21,11 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         raise ValueError("redirect refused")
 
 
+phase = "context"
+
+
 def main():
+    global phase
     assert os.environ.get("GITHUB_ACTIONS") == "true"
     assert os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted"
     assert os.environ.get("RUNNER_OS") == "Linux"
@@ -33,6 +37,7 @@ def main():
     lock = json.loads(Path("package-lock.json").read_bytes())["packages"]["node_modules/typescript"]
     assert lock["version"] == "5.9.3" and lock["resolved"] == URL and lock["integrity"] == SRI
     assert lock["license"] == "Apache-2.0" and not lock.get("dependencies") and not lock.get("optionalDependencies")
+    phase = "fetch"
     opener = urllib.request.build_opener(NoRedirect())
     with opener.open(urllib.request.Request(URL, headers={"Accept": "application/octet-stream"}), timeout=30) as response:
         assert response.status == 200 and response.geturl() == URL
@@ -40,7 +45,9 @@ def main():
         assert size is not None and 0 < int(size) <= 16 * 1024 * 1024
         archive = response.read(16 * 1024 * 1024 + 1)
         assert len(archive) == int(size)
+    phase = "integrity"
     assert hashlib.sha512(archive).digest() == base64.b64decode(SRI.split("-", 1)[1], validate=True)
+    phase = "archive"
     entry, libs, seen, total, lib_bytes = None, {}, set(), 0, 0
     with tarfile.open(fileobj=io.BytesIO(archive), mode="r|gz") as stream:
         for member in stream:
@@ -70,6 +77,7 @@ def main():
     assert entry and "lib.es2022.d.ts" in libs
     payload = json.dumps({"entry": entry, "libraries": libs}, separators=(",", ":")).encode("utf8")
     assert len(payload) <= 24 * 1024 * 1024
+    phase = "node-bootstrap"
     root = Path(os.environ["RUNNER_TOOL_CACHE"]).resolve(strict=True)
     node = (root / "node/24.22.3/x64/bin/node").resolve(strict=True)
     assert node.is_relative_to(root) and node.is_file()
@@ -80,10 +88,18 @@ def main():
         input=payload, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         env={"NODE_DISABLE_COMPILE_CACHE": "1"}, timeout=60, check=False,
     )
-    assert result.returncode == 0
-    with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf8") as output:
-        output.write("result=positive-and-type-error-assertions-passed\n")
+    phase = {0: "passed", 20: "compiler-init", 21: "libraries", 22: "positive", 23: "type-error"}.get(
+        result.returncode, "node-bootstrap")
+    return result.returncode == 0
 
 
 if __name__ == "__main__":
-    main()
+    success = False
+    try:
+        success = main()
+    except Exception:
+        pass
+    finally:
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf8") as output:
+            output.write("phase=" + phase + "\n")
+    raise SystemExit(0 if success else 1)

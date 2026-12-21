@@ -7,6 +7,8 @@ import { compileResearch } from '../packages/compiler/src/research-policy.ts';
 
 const check = condition => { if (!condition) throw new Error('FIXED_ASSERTION_FAILED'); };
 const sha256 = text => createHash('sha256').update(text).digest('hex');
+let failureCode = 20;
+try {
 const input = JSON.parse(readFileSync(0, 'utf8'));
 check(typeof input.entry === 'string' && input.entry.length <= 13_000_000);
 const entry = Buffer.from(input.entry, 'base64');
@@ -21,6 +23,7 @@ const ts = realm.module.exports;
 check(ts && ts.version === '5.9.3' && typeof ts.createProgram === 'function');
 
 // Match the existing standalone worker's bounded ES2022 reference closure.
+failureCode = 21;
 const available = input.libraries;
 check(available && typeof available === 'object' && Object.keys(available).length <= 150);
 const libraries = new Map();
@@ -52,6 +55,7 @@ const fixtures = [
   },
 ];
 for (const [index, fixture] of fixtures.entries()) {
+  failureCode = index === 0 ? 22 : 23;
   const snapshot = { documentId: 'typescript-static-' + fixture.name, revision: index, hash: sha256(fixture.source), source: fixture.source };
   const result = compileResearch(ts, { snapshot, sdkDeclarations, libraries });
   check(result.documentId === snapshot.documentId && result.revision === snapshot.revision && result.hash === snapshot.hash);
@@ -63,5 +67,9 @@ for (const [index, fixture] of fixtures.entries()) {
   } else {
     check(!result.accepted && !result.emitted && result.diagnostics.some(d => d.code === 2322 && d.severity === 'error'));
   }
+}
+} catch {
+  // Only these fixed exit codes cross the child boundary.
+  process.exit(failureCode);
 }
 // Input and emitted JavaScript are never evaluated.
