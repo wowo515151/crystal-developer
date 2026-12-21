@@ -1,0 +1,64 @@
+# INACTIVE candidate. This file is outside .github/workflows.
+name: Qualify TypeScript research compiler API
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+      execution_scope:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  check:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true' &&
+      inputs.execution_scope == 'typescript-5.9.3-compileResearch-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - id: check
+        name: Run fixed research compiler assertions
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "${ImageVersion:-}" == 20261129.29.1 ]]
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone \
+            /scripts/typescript-functional-candidate.py /scripts/typescript-functional-candidate.mjs \
+            /packages/compiler/src/research-policy.ts /package.json /package-lock.json
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          sha256sum --check --strict <<'PINS'
+          c9003cdc817585fa0b2cc42b0407d0ed60baeb4e0078e0eb08fc4a935d067bac  scripts/typescript-functional-candidate.py
+          bcc5870bd7226129242c186155169af56a7bb7b130faaef81fdccdabb8473870  scripts/typescript-functional-candidate.mjs
+          bbb14ea61d0939d77c3c16b60475c9eb56299b36d84ea8dd60e8a47048ffcecc  packages/compiler/src/research-policy.ts
+          252fa5f98445899d9383c48c763a72e40f19cabf54aafb1ab0c39e516380d931  package.json
+          ed9d520ec934ea12bd618313ef6609f727e1e19aeed5ff0ea9620109851af121  package-lock.json
+          PINS
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+          export GIT_NO_LAZY_FETCH=1
+          python3 -I -B scripts/typescript-functional-candidate.py 2>/dev/null
+      - name: "Fixed compiler assertions ${{ steps.check.outputs.result }}"
+        if: steps.check.outcome == 'success'
+        run: ':'
