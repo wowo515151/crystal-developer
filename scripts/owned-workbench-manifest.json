@@ -6,7 +6,7 @@
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "5f18956a231c2d7273198b26ea649b6c85ed9de29f17b96a6298efeb7ac3c3bd"
+    "sha256": "c26f3731c5eccb767a51d73f2d935ddce6192b27070a89fe504ea76c20cdf008"
   },
   "modules": [
     { "path": "apps/web/project-feedback.mjs", "sha256": "5b51250dec36064ab950bff059723e7e926b9fef18af078e9365da4507bcedcc" },
@@ -926,7 +926,7 @@
   ],
   "style": {
     "path": "apps/web/owned-workbench/workbench.css",
-    "sha256": "6146e0f31f0cd8069aaae716bd28ed402626b35c28b7351aa24b42bc45b4c234"
+    "sha256": "5272137c7a01ec5d650d98e8e6c86cde2deaae099654c0520ca25bba3aa9bd4d"
   },
   "notices": [
     {

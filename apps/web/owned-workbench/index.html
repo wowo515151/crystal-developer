@@ -9,9 +9,14 @@
 </head>
 <body>
   <main>
-    <h1>CrystalDeveloper guided preview</h1>
-    <p>Follow the local project workflow below. Source records and conditional accounting do not establish measured performance or actual cost.</p>
-    <nav aria-label="Preview steps"><a href="#project">1 Project</a> · <a href="#source-study">2 Source</a> · <a href="#nominal-process">3 Process</a> · <a href="#cost-study">4 Cost</a> · <a href="#replay">5 Replay</a></nav>
+    <h1>CrystalDeveloper source workbench</h1>
+    <p>Inspect sources, manage local projects and run bounded studies. Source records and conditional accounting do not establish measured performance or actual cost.</p>
+    <nav class="workbench-nav" aria-label="Workbench sections">
+      <div><strong>Acquire and inspect</strong><a href="#molecule-source">PubChem</a><a href="#cod-source">COD</a><a href="#orbital-source-panel">Orbital source</a><a href="#source-study">Computed study</a></div>
+      <div><strong>Project and studies</strong><a href="#project">Project and evidence</a><a href="#detector-study">Declared detector</a><a href="#route-references">Route and price references</a><a href="#silicon-source">Silicon input</a></div>
+      <div><strong>Chains and candidates</strong><a href="#chain-a">Chain A</a><a href="#chain-a-graph">Graph</a><a href="#chain-campaign">Campaign</a><a href="#chain-b">Chain B</a><a href="#chain-d">Chain D</a><a href="#chain-e">Chain E</a><a href="#chain-f">Chain F</a><a href="#candidate-proposals-panel">Candidates</a></div>
+      <div><strong>Conditional tools</strong><a href="#thermal-screen">Thermal</a><a href="#zt-handoff">Ceramic and ZT</a><a href="#slme-screen">SLME</a><a href="#nominal-process">Process</a><a href="#cost-study">Cost</a><a href="#replay">Read-only replay</a><a href="#native-command-console">Native console</a></div>
+    </nav>
     <details><summary>Worked example and limits</summary>
       <ol><li>Create a project and save the JVASP-116 study. Reopen the study to inspect its source and scene.</li>
       <li>Save the Glinski Batch II route and both 2025 EIA references. Enter nominal process assumptions or load the synthetic example. Assess the saved input explicitly.</li>
@@ -19,7 +24,7 @@
       <li>Copy the project ID, reload the page and open that ID. Validate the saved export read-only to inspect the same declarations.</li></ol>
       <p>Examples are synthetic. Physical specimen, product form, measured yield, actual cost and ranking remain unknown.</p>
     </details>
-    <section><h2>Retrieve a molecule on demand</h2>
+    <section id="molecule-source"><h2>Retrieve a molecule on demand</h2>
       <p>Search PubChem by compound name, exact molecular formula or CID. Requests go directly to PubChem only when you choose Search or Retrieve. The selected SDF is session-only source data and does not establish a physical specimen.</p>
       <label>Compound name, formula or CID <input id="molecule-query" maxlength="120" placeholder="Water, H2O or 962"></label>
       <button id="molecule-search">Search PubChem</button>
@@ -41,7 +46,7 @@
       <details><summary>Inert companion JSON</summary><textarea id="identity-raw" readonly rows="5"></textarea></details>
       <button id="chain-a-use" type="button" disabled>Use retained SDF in Chain A</button>
     </section>
-    <section><h2>Inspect a COD crystal record</h2>
+    <section id="cod-source"><h2>Inspect a COD crystal record</h2>
       <p>Search the Crystallography Open Database by exact reduced formula. Your query is sent directly to COD only when you choose Search. Inspecting a selected record sends its ID. The record is session-only and does not establish a physical specimen or property join.</p>
       <label>Chemical formula <input id="cod-query" maxlength="64" placeholder="MgO"></label>
       <button id="cod-search">Search COD</button>
@@ -51,7 +56,7 @@
       <div id="cod-data"></div>
       <details><summary>Source record fields</summary><pre id="cod-raw"></pre></details>
     </section>
-    <section id="project"><h2>1 · Project</h2>
+    <section id="project"><h2>Project</h2>
       <label>New project title <input id="title" maxlength="120"></label>
       <button id="create">Create project</button>
       <label>Existing project ID <input id="project-id" maxlength="160"></label>
@@ -74,8 +79,8 @@
       <label>Saved project JSON <textarea id="retained-project-text" rows="5" readonly></textarea></label>
     </section>
     <section id="orbital-source-panel"></section>
-    <section><h2>Declared detector study</h2><div id="declared-detector-panel"></div></section>
-    <section id="source-study"><h2>2 · Computed source study</h2>
+    <section id="detector-study"><h2>Declared detector study</h2><div id="declared-detector-panel"></div></section>
+    <section id="source-study"><h2>Computed source study</h2>
       <p>JARVIS JVASP-116, CC BY 4.0. Physical specimen and product form are unknown. The source is a computed record.</p>
       <button id="study">Save JVASP-116 source study</button>
       <button id="read-study">Reopen saved study</button>
@@ -85,7 +90,7 @@
       <button id="scene-reset">Reset view</button><button id="scene-in">Zoom in</button><button id="scene-out">Zoom out</button>
       <details><summary>Source study records</summary><pre id="study-raw"></pre></details>
     </section>
-    <section><h2>Documentary routes and price references</h2>
+    <section id="route-references"><h2>Documentary routes and price references</h2>
       <label>Route <select id="route"><option value="batch">Glinski Batch II</option><option value="dolomite">Bouchekrit dolomite</option></select></label>
       <button id="save-route">Save selected route</button>
       <label>EIA reference <select id="price"><option value="national">US industrial, 2025</option><option value="state">State industrial, 2025</option></select></label>
@@ -94,7 +99,7 @@
       <div id="references"></div>
       <details><summary>Reference records and validation issues</summary><pre id="references-raw"></pre></details>
     </section>
-    <section><h2>Retained finite points · Chain A</h2>
+    <section id="chain-a"><h2>Retained finite points · Chain A</h2>
       <p>Use the selected retained PubChem SDF above. Source identity and rights remain unverified.</p>
       <p>Acquire an ordered cohort of up to sixteen public PubChem CIDs. This sends the CIDs to PubChem. Source terms and identity remain unverified.</p>
       <label>Ordered CIDs <input id="chain-a-cids" maxlength="191" placeholder="962,241"></label>
@@ -103,42 +108,42 @@
       <p id="chain-a-acquire-status" role="status" aria-live="polite">No cohort requested.</p>
       <div id="chain-a-panel" data-independent-chain-view></div>
     </section>
-      <section><h2>Typed finite-point graph</h2>
+      <section id="chain-a-graph"><h2>Typed finite-point graph</h2>
         <p>Inspect two independent histogram branches and their retained references.</p>
         <div id="chain-a-graph-panel" data-independent-chain-view></div>
       </section>
-      <section><h2>Synthetic finite-point campaign · H4</h2>
+      <section id="chain-campaign"><h2>Synthetic finite-point campaign · H4</h2>
       <p>This declared campaign is independent of the selected material and saved workbench project.</p>
       <div id="chain-campaign-panel" data-independent-chain-view></div>
     </section>
-    <section><h2>Synthetic conditional route economics · Chain F</h2>
+    <section id="chain-f"><h2>Synthetic conditional route economics · Chain F</h2>
       <p>Fictional CAD scenarios are independent of the selected material, phase and saved workbench project.</p>
       <div id="chain-f-panel" data-independent-chain-view></div>
     </section>
-    <section><h2>Captured conformer ensemble · Chain B</h2>
+    <section id="chain-b"><h2>Captured conformer ensemble · Chain B</h2>
       <p>The explicitly provisioned native worker is required for calculation. Imported projects are inspected only.</p>
       <div id="chain-b-panel" data-independent-chain-view></div>
     </section>
-    <section><h2>Synthetic relative Gaussian network · Chain D</h2>
+    <section id="chain-d"><h2>Synthetic relative Gaussian network · Chain D</h2>
       <p>This independent mathematical study uses declared synthetic sites. It does not change the saved workbench project.</p>
       <div id="chain-d-panel" data-independent-chain-view></div>
     </section>
-    <section><h2>Synthetic reciprocal geometry · Chain E</h2>
+    <section id="chain-e"><h2>Synthetic reciprocal geometry · Chain E</h2>
       <p>This independent mathematical study uses declared synthetic cells. It does not change the saved workbench project.</p>
       <div id="chain-e-panel" data-independent-chain-view></div>
     </section>
     <section id="native-command-console"></section>
-    <section><h2>Synthetic thermal screen</h2>
+    <section id="thermal-screen"><h2>Synthetic thermal screen</h2>
       <div id="chain-thermal-panel" data-independent-chain-view></div>
     </section>
-    <section><h2>Synthetic ZT handoff</h2>
+    <section id="zt-handoff"><h2>Synthetic ZT handoff</h2>
       <div id="chain-ceramic-panel" data-independent-chain-view></div>
       <div id="chain-zt-panel" data-independent-chain-view></div>
     </section>
-    <section><h2>Synthetic SLME screening</h2>
+    <section id="slme-screen"><h2>Synthetic SLME screening</h2>
       <div id="chain-slme-panel" data-independent-chain-view></div>
     </section>
-    <section><h2>Crystalline silicon source input</h2>
+    <section id="silicon-source"><h2>Crystalline silicon source input</h2>
       <p>Inspect one exact Schinke Table I band-to-band absorption knot at 295 K. The source wavelength medium is unspecified. Choose the wavelength interpretation explicitly. No interpolation, extrapolation or device calculation is performed.</p>
       <label>Source wavelength (nm) <input id="schinke-nm" inputmode="decimal" maxlength="15"></label>
       <label><input id="schinke-vacuum" type="checkbox"> Assume the source's nm values are vacuum wavelengths for this inspection.</label>
@@ -146,7 +151,7 @@
       <div id="schinke-data"></div>
       <details><summary>Source input details</summary><pre id="schinke-raw"></pre></details>
     </section>
-    <section id="nominal-process"><h2>3 · Nominal MgO calcination</h2>
+    <section id="nominal-process"><h2>Nominal MgO calcination</h2>
       <p>Bind a formula-level user model to the saved Glinski Batch II documentary route. The source does not establish the model's conversion, recovery, acceptance, purity, physical form or operating conditions. Amounts are mol of the declared formula units. Blank fractions remain unknown.</p>
       <button id="example-flow">Load synthetic process example</button>
       <form id="flow-form"><div class="grid">
@@ -169,7 +174,7 @@
       <div id="flow-data"></div>
       <details><summary>Model declarations and transient assessment details</summary><pre id="flow-raw"></pre></details>
     </section>
-    <section id="cost-study"><h2>4 · Conditional cost comparison</h2>
+    <section id="cost-study"><h2>Conditional cost comparison</h2>
       <p>Choose saved references and enter only assumptions you intend to make. Empty fields remain unknown. Price references are annual averages. The calculation is conditional on your declarations.</p>
       <button id="example-cost">Load synthetic cost example</button>
       <form id="cost-form">
@@ -190,7 +195,7 @@
       <div id="cost-data"></div>
       <details><summary>Verified comparison records and issues</summary><pre id="cost-raw"></pre></details>
     </section>
-    <section id="replay"><h2>5 · Read-only source-study replay</h2>
+    <section id="replay"><h2>Read-only source-study replay</h2>
       <p>Export the saved project locally, or inspect a portable snapshot without importing it. Replay checks source bindings, recomputes conditional accounting and displays validated process-input declarations without assessing them. It does not run project source or restore a project.</p>
       <button id="export-project">Export saved project</button>
       <button id="replay-saved">Validate saved export read-only</button>

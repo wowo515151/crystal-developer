@@ -18,6 +18,13 @@ p, li { overflow-wrap: anywhere; }
 #saved-scene canvas { display: block; width: 100%; height: 320px; touch-action: none; }
 #saved-scene canvas:focus-visible { outline: 3px solid #157b9b; outline-offset: 2px; }
 nav { padding: .6rem 0; }
+.workbench-nav { display: grid; gap: .5rem; }
+.workbench-nav > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .8rem; }
+.workbench-nav strong { min-width: min(100%, 10rem); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid #157b9b;
+  outline-offset: 2px;
+}
 .chain-e-view textarea { display: block; width: 100%; font: inherit; }
 .chain-e-view .indices { display: flex; gap: .75rem; flex-wrap: wrap; }
 .chain-e-view .indices input { width: 5rem; }
