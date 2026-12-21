@@ -42,6 +42,8 @@ import { mountSyntheticZT } from '../chain-zt/view.mjs';
 import { mountSyntheticSLME } from '../chain-slme/view.mjs';
 import { mountChainF } from '../chain-f/view.mjs';
 import { mountCandidateProposals } from '../candidate-proposals/view.mjs';
+import { mountGeneratedDiscoveryInspector } from '../generated-discovery/view.mjs';
+import { inspectGeneratedDiscoveryEvidence, inspectGeneratedDiscoveryPackage, exportGeneratedDiscoveryPackage } from './generated-discovery-project.ts';
 import { declaredCandidateChoices, declaredTerminalDemo, readIssuedCandidateTerminal, runDeclaredCandidateProposal, runDeclaredCandidateScreen, runDeclaredCandidateTerminal } from '../../../packages/chains/src/candidate-proposal-service.ts';
 import { createDeclaredChainFClient } from '../../../packages/chains/src/chain-f-service.ts';
 import published from '../../../packages/data/published-packs.json' with { type: 'json' };
@@ -61,6 +63,11 @@ import {
 const byId = id => document.getElementById(id);
 mountDeclaredDetector(byId('declared-detector-panel'));
 let session, busy = false, evidenceSaving = false, savedChainEvidence = [], evidenceRevision = null, chainDView, chainBView;
+const generatedDiscoveryView = mountGeneratedDiscoveryInspector(byId('generated-discovery-panel'), {
+  current: () => session, inspectSaved: inspectGeneratedDiscoveryEvidence, inspectPortable: inspectGeneratedDiscoveryPackage,
+  exportPackage: exportGeneratedDiscoveryPackage
+});
+window.addEventListener('pagehide', event => { if (!event.persisted) generatedDiscoveryView.dispose(); });
 let orbitalProjectId = null;
 const orbitalView = mountOrbitalSource(byId('orbital-source-panel'), {
   save: async value => {
@@ -321,6 +328,7 @@ function context(current, revision) {
 }
 function showProjectState(current, refreshExternal = true) {
   const project = current.state.project;
+  generatedDiscoveryView.invalidate();
   if (orbitalProjectId !== project.id) { orbitalView.invalidate(); orbitalProjectId = project.id; }
   display('project-state', project.id + ' · revision ' + project.revision + ' · ' + current.state.durability
     + (current.state.unsaved ? ' · unsaved' : '')
