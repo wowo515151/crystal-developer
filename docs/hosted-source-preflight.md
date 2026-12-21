@@ -19,6 +19,14 @@ It does not establish a reviewed identity or complete schema coverage. Add a
 reviewed snapshot only after reviewing its actual membership and consumer
 scope. The fixed names and hashes live in the reviewed-snapshot helper.
 
+For a consumer that requires an entire tracked directory, opt in to exact
+coverage with `--tree-prefix packages/contracts/schemas/v1/`. Repeat the flag
+for additional required directories. The check compares profile members with
+the same index or `--commit` tree used for blob verification, rejecting
+missing, extra and non-regular members. It requires a nonempty tree. Omit the
+flag for intentionally partial profiles. It does not infer consumer needs or
+change the reviewed-snapshot helper's existing schema checks.
+
 For an owned-workbench browser profile, the optional consumer check binds the
 selected workflow's literal profile and runner pins and checks every input in
 the owned-workbench manifest against the same canonical Git bytes. For example

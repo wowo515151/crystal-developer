@@ -75,6 +75,28 @@ function fixture(work) {
   }
 }
 
+test('optional tree coverage binds the selected index or exact commit', () => fixture(({ root, git, put, entry, stageProfile }) => {
+  const options = { treePrefixes: ['packages/'] };
+  assert.equal(verifyIndexedSourceProfile(root, profile, options).files, 1);
+  const tree = git(['write-tree']).toString().trim();
+  const commit = git(['-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit-tree',tree], 'fixture\n').toString().trim();
+  const extra = 'packages/extra.mjs', bytes = Buffer.from('// extra\n');
+  put(extra, bytes); git(['add','--',extra]);
+  assert.throws(() => verifyIndexedSourceProfile(root, profile, options), /tree coverage mismatch/);
+  assert.equal(verifyIndexedSourceProfile(root, profile, { ...options, commit }).commit, commit);
+  assert.equal(verifyIndexedSourceProfile(root, profile).files, 1);
+  const extraEntry = { path: extra, gitBlob: git(['rev-parse', ':' + extra]).toString().trim(), sha256: sha(bytes) };
+  stageProfile([entry, extraEntry]);
+  assert.equal(verifyIndexedSourceProfile(root, profile, options).files, 2);
+  git(['update-index','--force-remove','--',extra]);
+  assert.throws(() => verifyIndexedSourceProfile(root, profile, options), /tree coverage mismatch/);
+  const badTree = git(['write-tree']).toString().trim();
+  const badCommit = git(['-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit-tree',badTree], 'fixture\n').toString().trim();
+  assert.throws(() => verifyIndexedSourceProfile(root, profile, { ...options, commit: badCommit }), /tree coverage mismatch/);
+  for (const prefix of ['../','packages','packages/../','--bad/'])
+    assert.throws(() => verifyIndexedSourceProfile(root, profile, { treePrefixes: [prefix] }), /Invalid tree prefix/);
+}));
+
 test('uses staged canonical bytes despite CRLF working bytes', () => fixture(({ root, raw, canonical, entry, stageProfile }) => {
   assert.notEqual(sha(raw), sha(canonical));
   const result = verifyIndexedSourceProfile(root, profile);

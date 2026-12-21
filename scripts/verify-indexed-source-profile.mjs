@@ -128,7 +128,7 @@ export function verifyIndexedSourceProfile(repo, profile, requirements) {
       const match = /^(\d{6}) (blob|commit) ([0-9a-f]{40})\t([\s\S]+)$/.exec(entry);
       requireValue(match, 'Malformed Git tree entry');
       const [, mode, type, oid, name] = match;
-      if (type === 'blob') index.set(name, [{ mode, oid, stage: '0' }]);
+      index.set(name, [{ mode, oid, stage: '0' }]);
     }
   } else for (const entry of git(['ls-files','--stage','-z']).toString('utf8').split('\0')) {
     if (!entry) continue;
@@ -158,6 +158,18 @@ export function verifyIndexedSourceProfile(repo, profile, requirements) {
     (manifest.assets === undefined || Array.isArray(manifest.assets)), 'Invalid profile inventory');
   const entries = [...manifest.files, ...(manifest.assets ?? [])];
   requireValue(entries.length <= 5000, 'Profile entry limit exceeded');
+  const treePrefixes = requirements?.treePrefixes ?? [];
+  requireValue(Array.isArray(treePrefixes) && treePrefixes.length <= 16 &&
+    new Set(treePrefixes).size === treePrefixes.length &&
+    treePrefixes.every(prefix => typeof prefix === 'string' && prefix.endsWith('/') &&
+      safePath(prefix.slice(0, -1))), 'Invalid tree prefix');
+  for (const prefix of treePrefixes) {
+    const listed = new Set(entries.filter(entry => typeof entry?.path === 'string' && entry.path.startsWith(prefix)).map(entry => entry.path));
+    const actual = [...index.keys()].filter(name => name.startsWith(prefix));
+    requireValue(actual.length > 0 && actual.length === listed.size && actual.every(name => listed.has(name)),
+      'Git tree coverage mismatch: ' + prefix);
+    for (const name of actual) indexed(name);
+  }
   const seen = new Set([profile]), selected = [];
   for (const entry of entries) {
     requireValue(entry && safePath(entry.path) && !seen.has(entry.path) &&
@@ -212,7 +224,7 @@ export function verifyIndexedSourceProfile(repo, profile, requirements) {
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   try {
     requireValue(process.argv.length >= 4 && process.argv[2] === '--profile',
-      'Usage: node scripts/verify-indexed-source-profile.mjs --profile PATH [--commit SHA] [--workflow PATH] [--runner PATH --runner-sha256 SHA] [--workbench] [--sha-pinned]');
+      'Usage: node scripts/verify-indexed-source-profile.mjs --profile PATH [--commit SHA] [--workflow PATH] [--runner PATH --runner-sha256 SHA] [--workbench] [--sha-pinned] [--tree-prefix PATH/]');
     const options = {}, args = process.argv.slice(4);
     while (args.length) {
       const flag = args.shift();
@@ -223,6 +235,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
       else if (flag === '--runner' && !options.runner && args[0] && !args[0].startsWith('--')) options.runner = args.shift();
       else if (flag === '--runner-sha256' && !options.runnerSHA256 && args[0] && !args[0].startsWith('--')) options.runnerSHA256 = args.shift();
       else if (flag === '--fixture' && !options.fixture && args[0] && !args[0].startsWith('--')) options.fixture = args.shift();
+      else if (flag === '--tree-prefix' && args[0] && !args[0].startsWith('--')) (options.treePrefixes ??= []).push(args.shift());
       else throw new Error('Invalid hosted consumer option');
     }
     console.log(JSON.stringify(verifyIndexedSourceProfile(process.cwd(), process.argv[3], Object.keys(options).length ? options : undefined)));
