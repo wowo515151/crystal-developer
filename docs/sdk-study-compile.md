@@ -53,3 +53,9 @@ the study on the Node host. The 24-package lock subset uses integrity-pinned
 entries with lifecycle scripts disabled. This is a bounded headless R0
 log/output check. It does not qualify browser worker isolation, all advertised
 SDK methods, strict production builds, or scientific results.
+
+[Run 50894648388](https://github.com/wowo515151/crystal-developer/actions/runs/50894648388)
+repeated the bounded check at `409befab8088fefedc594587be1959102fed58fd`.
+Its final identity binds the effective R0 method records. The earlier run's
+fifth digest covered the unmodified registry's empty implemented set and
+does not identify the effective R0 profile. The other four identities matched.
