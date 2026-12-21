@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "repository": "FEAScript/FEAScript-core",
+  "version": "0.4.3",
+  "commit": "3528f98f749e42a4b30530b208285813da44f9c1",
+  "runtime": [
+    {"path":"src/solvers/webgpuJacobiSolver.js","gitBlob":"261a226722029a19c5eb34c14c3927f6fb300db8","bytes":6879},
+    {"path":"src/utilities/logging.js","gitBlob":"9cf37d8aa2bc90ac2008fb6d24ac7a6cbc7a584a","bytes":2143},
+    {"path":"src/vendor/taichi.esm.js","gitBlob":"2efa091584a64270c728487a9d782682703aa015","bytes":3634580}
+  ],
+  "notices": [
+    {"path":"LICENSE","gitBlob":"cbf4f2adb0f4cdf90e5746f9009ff9b24d626517","bytes":1071},
+    {"path":"NOTICE.md","gitBlob":"dc15c46c03cd3a5f127839f000506b394299dec0","bytes":2385}
+  ],
+  "dependencyBoundary": "The vendored Taichi distribution includes the TypeScript compiler. This new dependency is not the held CrystalDeveloper production compiler/generated graph and does not authorize that graph. Inspect and obtain native clearance for the exact GitHub-only trial before execution.",
+  "scope": "Existing upstream dense Jacobi GPU engine, not a new FEM implementation or a physical material model. No local acquisition or execution. No public provisioning or hardware speed claim."
+}
