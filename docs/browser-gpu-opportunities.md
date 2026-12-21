@@ -78,3 +78,28 @@ The orbital path needs a WASM-derived basis and molecular-orbital coefficients. 
 | [GLPK.js](https://github.com/jvail/glpk.js) | Browser LP/MILP uses an asynchronous Worker API. The repository declares GPL-3.0. This is an independent-worker lead; no threaded kernel or qualified project integration was established. |
 
 These are source and release-metadata observations. No solver was executed or acquired locally for this screen.
+
+## Materials PDE and diffraction screen — 2026-12-21 UTC
+
+| Path | Evidence and disposition |
+| --- | --- |
+| [FEAScript](https://github.com/FEAScript/FEAScript-core/releases/tag/0.3.1) | MIT core; [WebGPU heat tutorial](https://feascript.com/tutorials/heat-conduction-2d-fin-webgpu.html) uses `solveAsync` with `jacobi-gpu`. [Solver docs](https://docs.feascript.com/fundamentals/solvers) specify Taichi.js worker, heat conduction only, f32 and dense quadratic memory, with default residual tolerance 1e-4. Lite excludes GPU and the [worker wrapper](https://docs.feascript.com/api/web-worker) cannot call `solveAsync`. The [bounded source screen](https://github.com/wowo515151/crystal-developer/actions/runs/50742608286) failed in the inspector; its exact cause is unknown. The full-build/Taichi closure and actual compute remain unqualified. Parked without a CPU fallback or numerical claim. |
+| [ebsdsim](https://github.com/ZacharyVarley/ebsdsim) | MIT project documents a browser WebGPU EBSD master-pattern demo. Its documented callable example is Python `master_pattern_from_cif`; a thin browser API and complete diffraction/source-data closure were not established. No runtime tested. |
+| [Resonance](https://github.com/jlvoiseux/resonance) | GPLv3 project documents Rust wgpu FDTD, Python API and a Vue frontend. The frontend is not evidence of a browser compute kernel. Parked. |
+| [Huygens](https://huygens.dev/) | Browser FDTD is described by the site. A pinned callable API and rights for a reusable solver were not established. Parked. |
+
+## GPU qualification boundary
+
+The mandatory WebGPU-MD result is a fixed authored software-adapter
+qualification through the solver registry and common result validator. The
+host rejects unavailable or non-SwiftShader outcomes. The tested source is
+`a9c92d0eaf15a416c73eccabd2d1ba9640adc681`; later documentation is
+source-only. No physical GPU, performance, trajectory, public provisioning or
+general input-domain qualification follows. Earlier refused output remains
+unknown. OpenChemLib's qualified independent workers are separate from
+kernel threading. The MOrbVis public code-view attempt was stopped by the
+user with Escape and was not retried through another surface. Its published
+orbital evaluation is not SCF. GenerativeQC's source-only orbital interface
+requires upstream WASM basis and coefficients; its CPU pthread option is a
+separate capability. No runnable GPU adapter was established for these
+parked paths.
