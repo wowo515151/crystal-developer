@@ -25,6 +25,7 @@ jobs:
       contents: read
     steps:
       - name: Retrieve and verify exact first-party build inputs
+        id: retrieve
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
@@ -34,12 +35,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          phase=identity
+          trap 'printf "phase=%s\n" "$phase" >> "$GITHUB_OUTPUT"' ERR
           [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
           [[ "$PROBE_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
           [[ "${ImageVersion:-}" == 20261129.29.1 ]]
           export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
           export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
           export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          phase=fetch
           git init --template= .
           git config core.hooksPath /dev/null
           git config core.autocrlf false
@@ -54,10 +58,12 @@ jobs:
           runner=scripts/verify-declared-detector-browser.mjs
           git sparse-checkout set --no-cone "/$profile" "/$runner"
           git checkout --detach FETCH_HEAD
+          phase=profile
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == "$PROFILE_SHA256" ]]
           [[ "$(sha256sum "$runner" | cut -d ' ' -f 1)" == "$RUNNER_SHA256" ]]
           paths=("/$profile" "/$runner")
+          phase=inventory
           while IFS= read -r file; do
             case "$file" in
               LICENSE|THIRD_PARTY_NOTICES|solar-reference/schinke-2015-silicon-alpha-table-i.json|literature-pipeline/adopted-pin.json|literature-pipeline/facts.json|literature-pipeline/sources.json|reference-pipeline/adopted-pins.json|reference-pipeline/facts.json|reference-pipeline/planning-assumptions.json) ;;
@@ -65,14 +71,34 @@ jobs:
             esac
             paths+=("/$file")
           done < <(jq -r '.files[].path, .assets[].path' "$profile")
+          phase=checkout
           git sparse-checkout set --no-cone "${paths[@]}"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+          phase=member-pins
           while IFS=$'\t' read -r file digest; do
             [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
             [[ "$(sha256sum "$file" | cut -d ' ' -f 1)" == "$digest" ]]
           done < <(jq -r '.files[] , .assets[] | [.path,.sha256] | @tsv' "$profile")
+      - name: Failed retrieval identity
+        if: always() && steps.retrieve.outputs.phase == 'identity'
+        run: exit 1
+      - name: Failed retrieval fetch
+        if: always() && steps.retrieve.outputs.phase == 'fetch'
+        run: exit 1
+      - name: Failed retrieval profile
+        if: always() && steps.retrieve.outputs.phase == 'profile'
+        run: exit 1
+      - name: Failed retrieval inventory
+        if: always() && steps.retrieve.outputs.phase == 'inventory'
+        run: exit 1
+      - name: Failed retrieval checkout
+        if: always() && steps.retrieve.outputs.phase == 'checkout'
+        run: exit 1
+      - name: Failed retrieval member pins
+        if: always() && steps.retrieve.outputs.phase == 'member-pins'
+        run: exit 1
       - name: Build and exercise the owned detector form in stock Chrome
         id: execute
         env:
