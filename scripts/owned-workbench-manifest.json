@@ -515,7 +515,7 @@
     },
     {
       "path": "dataviewer/solvers/adapter-contract.mjs",
-      "sha256": "baa285c1de625849f6a6f4d8e5d1c9584ba6df7789fc2e234f4fecfaa20ecab8"
+      "sha256": "a4a2ea6d0e8c869ea5b44aeb85bd084edb8724363012c4daf62d97b801648640"
     },
     {
       "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-contract.mjs",
