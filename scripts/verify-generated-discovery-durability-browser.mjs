@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { buildOwnedWorkbench, rewriteOwnedModule } from './build-owned-workbench.mjs';
@@ -27,7 +27,13 @@ check([...manifest.modules, ...manifest.assets, ...manifest.notices, manifest.en
   .every(item => pins.has(item.path)), 'BUILD_INPUT_CLOSURE');
 const temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'discovery-durability-'));
 const cleanup = { browserExitObserved: false, groupSignal: null, serverClosed: false, tempRemoved: false };
-let browser, server, timer, result;
+let browser, server, timer, result, phase = 'BUILD', code = 'UNCLASSIFIED';
+const fixturePhases = new Set(['BIND','BIND_PV','BIND_TE','BIND_CERAMIC','BIND_DENSITY','BIND_HOST','CHOICES',
+  'RUN','RESUME','OPEN','SAVE_FIRST','SAVE_GUARDS','SAVE_SECOND','REOPEN','INSPECT','PORTABLE']);
+const fixtureCodes = new Set(['UNCLASSIFIED','ACCOUNTING','CONTEXT','SYNTHETIC','FIRST_SAVE','FORGED','STALE','SELECTION',
+  'SECOND_SAVE','DURABLE_REOPEN','RECORDS','PARENT','IDENTITY','RETAINED_CONTEXT','EXPORT_SELECTION','PORTABLE','TAMPER','INERT',
+  'AbortError','ConstraintError','DataCloneError','DataError','InvalidStateError','NotFoundError','QuotaExceededError',
+  'SecurityError','TransactionInactiveError','UnknownError','VersionError']);
 try {
   const built = buildOwnedWorkbench(join(temp, 'build'));
   const bytes = readFileSync(join(built.output, 'workbench-build.json'));
@@ -39,6 +45,7 @@ try {
     check(body.length === item.bytes && sha(body) === item.sha256, 'OUTPUT_PIN');
     routes.set('/' + item.path, body);
   }
+  phase = 'TEST_MODULES';
   const testSources = ['tests/models/fixtures.ts', 'apps/web/src/tutorial.ts'];
   const allowed = new Set([...manifest.modules.map(item => item.path), 'apps/web/owned-workbench/assets.mjs', ...testSources]);
   for (const path of testSources) {
@@ -49,6 +56,7 @@ try {
   const fixture = 'apps/web/owned-workbench/hosted-generated-discovery-durability-fixture.mjs';
   check(pins.has(fixture), 'FIXTURE_PIN');
   routes.set('/' + fixture, readFileSync(fixture));
+  phase = 'HOST';
   const nonce = randomBytes(24).toString('hex');
   let accept, reject, origin;
   const outcome = new Promise((resolve, fail) => { accept = resolve; reject = fail; });
@@ -77,6 +85,7 @@ try {
   });
   await new Promise((resolve, fail) => { server.once('error', fail); server.listen(0, '127.0.0.1', resolve); });
   origin = 'http://127.0.0.1:' + server.address().port;
+  phase = 'BROWSER';
   browser = spawn(chrome, ['--headless', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
     '--disable-component-update', '--disable-sync', '--disable-extensions', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
     '--user-data-dir=' + join(temp, 'chrome'), origin + '/index.html?nonce=' + nonce],
@@ -88,6 +97,10 @@ try {
     ? 'BROWSER_SANDBOX_UNAVAILABLE' : 'BROWSER_EXIT_' + code)));
   timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
   const report = await outcome;
+  if (!report.ok) {
+    phase = fixturePhases.has(report.phase) ? report.phase : 'FIXTURE';
+    code = fixtureCodes.has(report.code) ? report.code : 'UNCLASSIFIED';
+  }
   const digest = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
   check(report.ok && report.durable && report.reopened && report.bindings === 3 && report.parent && report.inert &&
     report.scientificAdmission === false && digest(report.recordSHA256) && digest(report.packageSHA256),
@@ -96,6 +109,10 @@ try {
     node: process.versions.node, imageVersion: process.env.ImageVersion, chrome: '158.0.8127.88',
     profileSHA256: sha(readFileSync(profilePath)), buildManifestSHA256: built.manifestSHA256, buildFiles: built.files, report,
     scope: 'Synthetic three-family native handles in one browser realm; IndexedDB close/new backend/reopen and inert package inspection only.' };
+} catch {
+  // Only fixed, independently allowlisted classifications reach Actions metadata.
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'phase=' + phase + '\ncode=' + code + '\n');
+  throw Error('DISCOVERY_DURABILITY_FAILED');
 } finally {
   clearTimeout(timer);
   if (browser?.pid) {

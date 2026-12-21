@@ -339,7 +339,7 @@
       "path": "apps/web/owned-workbench/generated-discovery-source-pins.mjs"
     },
     {
-      "sha256": "70f38ef27f8a6cc78da6df8a7b1fb16cfdb8baa83821462a78e23a80ac7559c7",
+      "sha256": "de3f3274b0113c44aa4bf72b073289406a0adad0a9e54abdad0591d1d1faf8d9",
       "path": "apps/web/owned-workbench/hosted-generated-discovery-durability-fixture.mjs"
     },
     {
@@ -1075,7 +1075,7 @@
       "path": "scripts/owned-workbench-manifest.json"
     },
     {
-      "sha256": "3ab628a6bdc09f2021f269b557afce9abe25ac7400e7b15d4f8539f93ebe0a44",
+      "sha256": "a4f27da582f1cfb25715afc67074c75c1ac5dc86d307af993def05e7edd6e35b",
       "path": "scripts/verify-generated-discovery-durability-browser.mjs"
     },
     {

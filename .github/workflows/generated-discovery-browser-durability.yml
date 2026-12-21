@@ -48,7 +48,7 @@ jobs:
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'cde944bd3ef74c4490d9dae69b201661b182745ab5909bcd02ea3eb0df3fa93f' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '05b245ad0dc1b3cb6ce7ae2ffda51d193daf3975330570530e93835c9bf0b7a1' ]]
           jq -e '.version == 1 and .scope == "generated-discovery-browser-durability" and (.files | length) == 257 and (.assets | length) == 23' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
@@ -71,7 +71,7 @@ jobs:
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
           export GIT_NO_LAZY_FETCH=1
-          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-generated-discovery-durability/profile.json --sha-pinned --workbench --runner scripts/verify-generated-discovery-durability-browser.mjs --runner-sha256 3ab628a6bdc09f2021f269b557afce9abe25ac7400e7b15d4f8539f93ebe0a44 --fixture apps/web/owned-workbench/hosted-generated-discovery-durability-fixture.mjs | jq -c '{profile,profileGitBlob,files,assets,bytes,buildInputs,resultRoute}'
+          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-generated-discovery-durability/profile.json --sha-pinned --workbench --runner scripts/verify-generated-discovery-durability-browser.mjs --runner-sha256 a4f27da582f1cfb25715afc67074c75c1ac5dc86d307af993def05e7edd6e35b --fixture apps/web/owned-workbench/hosted-generated-discovery-durability-fixture.mjs | jq -c '{profile,profileGitBlob,files,assets,bytes,buildInputs,resultRoute}'
       - name: Verify existing native project and discovery cases
         shell: bash
         run: |
@@ -84,6 +84,7 @@ jobs:
             exit 1
           fi
       - name: Verify browser IndexedDB durability and inert inspection
+        id: browser
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
@@ -92,3 +93,7 @@ jobs:
           set -euo pipefail
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           "$node" --experimental-strip-types scripts/verify-generated-discovery-durability-browser.mjs
+      - name: "Browser failure classification ${{ steps.browser.outputs.phase || 'UNKNOWN' }} / ${{ steps.browser.outputs.code || 'UNCLASSIFIED' }}"
+        if: ${{ failure() && steps.browser.outcome == 'failure' }}
+        shell: bash
+        run: exit 1

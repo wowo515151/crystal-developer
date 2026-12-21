@@ -8,7 +8,7 @@ import { saveGeneratedDiscoveryEvidence, exportGeneratedDiscoveryPackage, inspec
   inspectGeneratedDiscoveryEvidence } from '/apps/web/owned-workbench/generated-discovery-project.js';
 import { sha256Text } from '/packages/chains/src/sha256.js';
 
-const check = (value, code) => { if (!value) throw Error(code); };
+const check = (value, code) => { if (!value) throw Object.assign(Error(), { fixtureCode: code }); };
 const rejects = async action => { try { await action(); return false; } catch { return true; } };
 const nonce = new URL(location.href).searchParams.get('nonce');
 const name = 'crystal-discovery-test-' + nonce;
@@ -25,16 +25,22 @@ try {
     });
     return { model: await f.admit(), table: await f.authority.admitTable(f.tableText) };
   };
+  phase = 'BIND_PV';
   const pv = await make('band_gap_fundamental', 'eV', { min: 0, max: 10 }, common);
+  phase = 'BIND_TE';
   const te = await make('seebeck', 'V/K', { min: -10, max: 10 }, teContext);
+  phase = 'BIND_CERAMIC';
   const ceramic = await make('bulk_modulus', 'Pa', { min: 0.001, max: 10 }, ceramicContext);
+  phase = 'BIND_DENSITY';
   const density = await make('density', 'kg/m3', { min: 0.001, max: 10 }, { ...ceramicContext, averaging: 'not-applicable' });
+  phase = 'BIND_HOST';
   const host = createNativeGeneratedDiscovery({
     pv: { ...pv, conditions: { temperatureK: 300 }, context: common, request: {
       temperatureK: 300, thicknessM: 5e-7, spectrumSHA256: 'a'.repeat(64), orientation: 'isotropic-polycrystal' } },
     te: { models: [te], conditions: { temperatureK: 301 }, context: teContext },
     ceramic: { models: [ceramic, { ...density, densityAveraging: 'not-applicable' }], conditions: { temperatureK: 302 }, context: ceramicContext }
   });
+  phase = 'CHOICES';
   const choice = (await declaredCandidateChoices())[0];
   const selection = { parentId: choice.parentId, policyId: choice.policyId, runId: 'run:browser-three',
     seed: 'seed:browser-three', budget: { maxCandidates: 2, maxTuples: 2, maxSiteVisits: 4 } };
@@ -44,7 +50,9 @@ try {
   ] };
   phase = 'ISSUE';
   const abort = new AbortController();
+  phase = 'RUN';
   const partial = await host.run(request, abort.signal, row => { if (row.id === 'ceramic') abort.abort(); });
+  phase = 'RESUME';
   const resumed = await host.resume(partial, request);
   const p = readIssuedGeneratedDiscovery(partial), r = readIssuedGeneratedDiscovery(resumed);
   check(p.accounting.pending === 1 && r.accounting.complete === 4, 'ACCOUNTING');
@@ -59,14 +67,17 @@ try {
     schemaHash: ownedProjectSchemaPins.JsonRecord, inputs: {}, hash: await sha256Text('{}') },
     packs: [], priceOverrides: {}, authoredRecords: [], preferences: {} };
   const openStore = b => createOwnedProjectStore(b, { hash: sha256Text, timestamp: () => new Date().toISOString() });
-  phase = 'SAVE';
+  phase = 'OPEN';
   backend = new NativeIndexedDbProjectBackend(name);
   const session = await WorkbenchProjectSession.open(openStore(backend), 'project:browser-bound', 'Synthetic bound', document);
+  phase = 'SAVE_FIRST';
   const first = await saveGeneratedDiscoveryEvidence(session, partial, 'project:browser-bound', 1, null, () => true);
   check(first.accepted === 'durable' && first.readback === 'verified-untrusted', 'FIRST_SAVE');
+  phase = 'SAVE_GUARDS';
   check(await rejects(() => saveGeneratedDiscoveryEvidence(session, structuredClone(resumed), 'project:browser-bound', first.revision, null, () => true)), 'FORGED');
   check(await rejects(() => saveGeneratedDiscoveryEvidence(session, resumed, 'project:browser-bound', 1, null, () => true)), 'STALE');
   check(await rejects(() => saveGeneratedDiscoveryEvidence(session, resumed, 'project:browser-bound', first.revision, null, () => false)), 'SELECTION');
+  phase = 'SAVE_SECOND';
   const second = await saveGeneratedDiscoveryEvidence(session, resumed, 'project:browser-bound', first.revision, first.recordSHA256, () => true);
   check(second.accepted === 'durable' && second.readback === 'verified-untrusted', 'SECOND_SAVE');
   phase = 'REOPEN';
@@ -74,6 +85,7 @@ try {
   backend = new NativeIndexedDbProjectBackend(name);
   const reopened = await WorkbenchProjectSession.open(openStore(backend), 'project:browser-bound', 'Synthetic bound', document);
   check(reopened.state.project.revision === second.revision && reopened.state.durability === 'indexeddb', 'DURABLE_REOPEN');
+  phase = 'INSPECT';
   const inspected = await inspectGeneratedDiscoveryEvidence(reopened.document.authoredRecords);
   check(inspected.entries.length === 2 && inspected.entries.every(e => e.status === 'integrity-checked-untrusted'), 'RECORDS');
   const [a,b] = inspected.entries.map(e => e.record);
@@ -95,7 +107,15 @@ try {
     await rejects(() => saveGeneratedDiscoveryEvidence(reopened, structuredClone(resumed), 'project:browser-bound', second.revision, null, () => true)), 'INERT');
   report = { ok: true, durable: true, reopened: true, bindings: 3, parent: true, inert: true,
     recordSHA256: second.recordSHA256, packageSHA256: await sha256Text(text), scientificAdmission: false };
-} catch (error) { report = { ok: false, phase, code: String(error.message).slice(0,64) }; }
+} catch (error) {
+  const dom = ['AbortError','ConstraintError','DataCloneError','DataError','InvalidStateError','NotFoundError',
+    'QuotaExceededError','SecurityError','TransactionInactiveError','UnknownError','VersionError'];
+  const assertions = ['ACCOUNTING','CONTEXT','SYNTHETIC','FIRST_SAVE','FORGED','STALE','SELECTION','SECOND_SAVE',
+    'DURABLE_REOPEN','RECORDS','PARENT','IDENTITY','RETAINED_CONTEXT','EXPORT_SELECTION','PORTABLE','TAMPER','INERT'];
+  const code = assertions.includes(error?.fixtureCode) ? error.fixtureCode :
+    dom.includes(error?.name) ? error.name : 'UNCLASSIFIED';
+  report = { ok: false, phase, code };
+}
 finally { if (backend) await backend.close(); }
 await fetch('/__discovery_durability_result', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Fixture-Nonce': nonce },
   body: JSON.stringify(report) });
