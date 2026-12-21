@@ -1,5 +1,8 @@
 # Synthetic native Chain A campaigns
 
+See [project-text feedback](project-feedback.md) for portable inspection errors
+and pending-edit handling.
+
 `runChainCampaign` runs a declared manifest through the existing native Chain A interface. The claim is limited to distances between synthetic finite points. The host must review the source declaration and the method inventory before running a manifest. There is no acquisition, dynamic operator loading or external solver in this interface.
 
 The manifest pins each source representation, coordinates, labels, chain definition and parameters through canonical SHA-256 digests. The current `71871f6c…` method bundle covers the LF-normalized Chain A operator implementation and its helper dependencies, including the optional cache helper. Campaign execution defaults to the uncached path. A host may explicitly select process-local reuse for new runs. The campaign descriptor is bound separately by the reviewed source commit and hosted profile. The bundle is a component identity and does not authenticate the whole application.

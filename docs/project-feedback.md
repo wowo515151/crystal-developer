@@ -17,3 +17,11 @@ fixture checked distinct field links, malformed-text focus, clearing on edit,
 pending-edit suppression and retained export identity. The runner required
 all three rows and no unexpected fetch. This is a bounded authored cohort,
 not a full accessibility assessment or physical qualification.
+
+The same field association and pending-edit handling are available in the
+SLME evidence and campaign project views. Their [mandatory hosted cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50756432197)
+at [55a86f5d](https://github.com/wowo515151/crystal-developer/commit/55a86f5d2420f6e2a89a807678facaba2ef38acf)
+also retained the three earlier view checks. The campaign keeps its text
+editable during inspection while disabling it during execution and save.
+The cohort used fixed authored studies and checked prior imported export
+identity. It did not acquire a source or establish physical qualification.

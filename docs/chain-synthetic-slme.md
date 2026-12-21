@@ -1,5 +1,8 @@
 # Synthetic SLME handoff
 
+See [project-text feedback](project-feedback.md) for evidence inspection errors
+and pending-edit handling.
+
 The [native handoff](../packages/chains/src/chain-slme.ts) passes a closed,
 code-owned synthetic spectrum and scenario to the existing referenced SLME
 service through the shared executor. The portable receipt binds the input and
