@@ -1,3 +1,4 @@
+let nextBudgetFeedbackId = 0;
 /** Host-owned proposal controls. No guest, catalogue writes or model activation. */
 export function mountCandidateProposals(container, client) {
   const document = container.ownerDocument;
@@ -10,9 +11,9 @@ export function mountCandidateProposals(container, client) {
     <label>Parent and policy <select data-selection></select></label>
     <label>Run ID <input data-run value="candidate-run"></label>
     <label>Seed <input data-seed value="seed-1"></label>
-    <label>Maximum candidates <input data-candidates type="number" min="1"></label>
-    <label>Maximum tuples <input data-tuples type="number" min="1"></label>
-    <label>Maximum site visits <input data-visits type="number" min="1"></label>
+    <label>Maximum candidates <input data-candidates type="number" min="1" step="1"></label><span data-candidates-error></span>
+    <label>Maximum tuples <input data-tuples type="number" min="1" step="1"></label><span data-tuples-error></span>
+    <label>Maximum site visits <input data-visits type="number" min="1" step="1"></label><span data-visits-error></span>
     <button data-start disabled>Generate proposals</button><button data-screen disabled>Generate and screen</button><button data-cancel disabled>Cancel</button>
     <p data-demo-label>Terminal processing is an authored synthetic demonstration. No physically admitted template is available.</p>
     <label>Requested form <select data-form><option>powder</option><option>film</option><option>single-crystal</option><option>dense-ceramic</option></select></label>
@@ -31,6 +32,30 @@ export function mountCandidateProposals(container, client) {
   let choices = [], current, liveTerminal, saving = false, loading = false, disposed = false, generation = 0;
   const listeners = new AbortController();
   const on = (name, event, handler) => get(name).addEventListener(event, handler, { signal: listeners.signal });
+  const budgets = [['candidates','maxCandidates','Maximum candidates'], ['tuples','maxTuples','Maximum tuples'],
+    ['visits','maxSiteVisits','Maximum site visits']];
+  function clearBudgetError(name) {
+    get(name).removeAttribute('aria-invalid'); get(name + '-error').textContent = '';
+  }
+  for (const [name] of budgets) {
+    let id;
+    do { id = 'candidate-budget-error-' + (++nextBudgetFeedbackId); } while (document.getElementById(id));
+    get(name + '-error').id = id; get(name).setAttribute('aria-describedby', id);
+  }
+  function validBudgets(item) {
+    let first;
+    for (const [name, key, label] of budgets) {
+      clearBudgetError(name);
+      const value = get(name).valueAsNumber, max = item.limits[key];
+      if (!Number.isSafeInteger(value) || value < 1 || value > max) {
+        get(name).setAttribute('aria-invalid', 'true');
+        get(name + '-error').textContent = label + ' must be a whole number from 1 to ' + max + '.';
+        first ??= name;
+      }
+    }
+    if (first) { get(first).focus(); get('status').textContent = 'Check the highlighted budget fields.'; return false; }
+    return true;
+  }
   const owns = token => !disposed && generation === token;
   function controls() {
     if (disposed) return;
@@ -54,6 +79,7 @@ export function mountCandidateProposals(container, client) {
   }
   function select() {
     const item = choices[get('selection').selectedIndex];
+    for (const [field] of budgets) clearBudgetError(field);
     for (const [field, key] of [['candidates','maxCandidates'], ['tuples','maxTuples'], ['visits','maxSiteVisits']]) {
       get(field).value = item ? String(item.limits[key]) : '';
       get(field).max = item ? String(item.limits[key]) : '';
@@ -62,7 +88,10 @@ export function mountCandidateProposals(container, client) {
   }
   on('selection', 'change', () => { invalidate('Selection changed. Run explicitly.'); select(); });
   for (const name of ['run','seed','candidates','tuples','visits','form'])
-    on(name, 'input', () => invalidate('Inputs changed. Run explicitly.'));
+    on(name, 'input', () => {
+      if (budgets.some(([field]) => field === name)) clearBudgetError(name);
+      invalidate('Inputs changed. Run explicitly.');
+    });
   on('load', 'click', async () => {
     if (current || saving || loading) return;
     invalidate(); const token = generation; loading = true; controls();
@@ -84,7 +113,7 @@ export function mountCandidateProposals(container, client) {
   async function execute(mode) {
     if (current || saving || loading || disposed) return;
     const item = choices[get('selection').selectedIndex];
-    if (!item) return;
+    if (!item || !validBudgets(item)) return;
     invalidate();
     const token = generation, operation = new AbortController();
     current = operation; controls();

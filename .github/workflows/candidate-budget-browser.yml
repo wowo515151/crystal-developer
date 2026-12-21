@@ -1,0 +1,156 @@
+name: Console feedback owned browser cohort
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+      probe_id:
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: candidate-budget-browser
+  cancel-in-progress: false
+jobs:
+  browser:
+    if: >-
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Retrieve and verify exact first-party build inputs
+        id: retrieve
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+          PROFILE_SHA256: a146dfc6bda621c14eb60bb32f6f20b8a0621afaeff85bf14b8c088481bbdbec
+          RUNNER_SHA256: 6209315dae95a4897e5e6319ce817a19ef7fa9123307b58da53b1bfdf23791f9
+        shell: bash
+        run: |
+          set -euo pipefail
+          phase=identity
+          member=0
+          kind=unknown
+          trap 'printf "phase=%s\nmember=%s\nkind=%s\n" "$phase" "$member" "$kind" >> "$GITHUB_OUTPUT"' ERR
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$PROBE_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
+          [[ "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          phase=fetch
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          profile=solver-pipeline/hosted-candidate-budget-browser/profile.json
+          runner=scripts/verify-candidate-budget-browser.mjs
+          git sparse-checkout set --no-cone "/$profile" "/$runner"
+          git checkout --detach FETCH_HEAD
+          phase=profile
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == "$PROFILE_SHA256" ]]
+          [[ "$(sha256sum "$runner" | cut -d ' ' -f 1)" == "$RUNNER_SHA256" ]]
+          paths=("/$profile" "/$runner")
+          phase=inventory
+          while IFS= read -r file; do
+            case "$file" in
+              LICENSE|THIRD_PARTY_NOTICES|solar-reference/schinke-2015-silicon-alpha-table-i.json|literature-pipeline/adopted-pin.json|literature-pipeline/facts.json|literature-pipeline/sources.json|reference-pipeline/adopted-pins.json|reference-pipeline/facts.json|reference-pipeline/planning-assumptions.json) ;;
+              electronic-pipeline/fixtures/baseline-728871/library.json|electronic-pipeline/fixtures/baseline-728871/data/water-b3lyp-631gstar/mo4.cube.gz|electronic-pipeline/fixtures/baseline-728871/data/water-b3lyp-631gstar/density.cube.gz) ;;
+              *) [[ "$file" =~ ^(apps/web|apps/headless|packages|dataviewer|scripts|recipe-pipeline)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
+            esac
+            paths+=("/$file")
+          done < <(jq -r '.files[].path, .assets[].path' "$profile")
+          phase=checkout
+          git sparse-checkout set --no-cone "${paths[@]}"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+          phase=member-pins
+          while IFS=$'\t' read -r file digest; do
+            kind=digest-shape
+            [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+            kind=missing-file
+            [[ -f "$file" ]]
+            kind=hash-mismatch
+            [[ "$(sha256sum "$file" | cut -d ' ' -f 1)" == "$digest" ]]
+            member=$((member + 1))
+          done < <(jq -r '.files[] , .assets[] | [.path,.sha256] | @tsv' "$profile")
+      - name: Failed retrieval identity
+        if: always() && steps.retrieve.outputs.phase == 'identity'
+        run: exit 1
+      - name: Failed retrieval fetch
+        if: always() && steps.retrieve.outputs.phase == 'fetch'
+        run: exit 1
+      - name: Failed retrieval profile
+        if: always() && steps.retrieve.outputs.phase == 'profile'
+        run: exit 1
+      - name: Failed retrieval inventory
+        if: always() && steps.retrieve.outputs.phase == 'inventory'
+        run: exit 1
+      - name: Failed retrieval checkout
+        if: always() && steps.retrieve.outputs.phase == 'checkout'
+        run: exit 1
+      - name: Failed retrieval member ${{ steps.retrieve.outputs.member }} ${{ steps.retrieve.outputs.kind }}
+        if: always() && steps.retrieve.outputs.phase == 'member-pins'
+        run: exit 1
+      - name: Build and exercise the candidate budget view in stock Chrome
+        id: execute
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          PROFILE_SHA256: a146dfc6bda621c14eb60bb32f6f20b8a0621afaeff85bf14b8c088481bbdbec
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_NO_LAZY_FETCH=1
+          unset NODE_OPTIONS NODE_PATH
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" && -x /opt/google/chrome/google-chrome ]]
+          set +e
+          "$node" scripts/verify-candidate-budget-browser.mjs 2>/dev/null
+          result=$?
+          set -e
+          case "$result" in
+            0) phase=success ;;
+            10) phase=preflight ;;
+            11) phase=owned-build ;;
+            12) phase=browser-start ;;
+            13) phase=browser-fixture ;;
+            14) phase=cleanup ;;
+            15) phase=dispose ;;
+            *) phase=unclassified ;;
+          esac
+          printf 'phase=%s\n' "$phase" >> "$GITHUB_OUTPUT"
+          exit "$result"
+      - name: Failed preflight or unclassified
+        if: always() && (steps.execute.outputs.phase == 'preflight' || steps.execute.outputs.phase == 'unclassified')
+        run: exit 1
+      - name: Failed owned build
+        if: always() && steps.execute.outputs.phase == 'owned-build'
+        run: exit 1
+      - name: Failed browser start
+        if: always() && steps.execute.outputs.phase == 'browser-start'
+        run: exit 1
+      - name: Failed browser fixture
+        if: always() && steps.execute.outputs.phase == 'browser-fixture'
+        run: exit 1
+      - name: Failed cleanup
+        if: always() && steps.execute.outputs.phase == 'cleanup'
+        run: exit 1
+      - name: Failed disposal fixture
+        if: always() && steps.execute.outputs.phase == 'dispose'
+        run: exit 1
