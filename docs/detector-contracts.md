@@ -1,5 +1,7 @@
 # Native detector calculation and response-reference scope
 
+The [declared detector study](declared-detector-study.md) exposes these calculators through opt-in native SDK and agent entries. Inputs remain unverified declarations, with physical, source and production qualification limits unchanged.
+
 The owner accepted CD-061 for a narrow response-conversion reference on 2026-12-01. It covers two prose-reported EQE/responsivity pairs from a source-bound CC BY 4.0 article and their conditional SI conversions. It does not qualify a complete detector, resolve CD-062 real-noise evidence, or activate public R2. The existing calculator remains a finite declared-input foundation; source temperature and orientation, noise association and experimental uncertainty remain unknown.
 
 `prepareDetector(raw, issuedEQESpectrum)` accepts the existing spectral validator's native snapshot, requires external no-gain EQE, copies a strict versioned device scenario, and issues a native calculation token. The scenario includes device ID, bias, temperature, active area and its units, thickness or explicit unknown, orientation, power regime, electrical band, ENBW or explicit unknown, source references and exact spectrum/context bindings. A caller's device ID/source hash is an explicit association claim, not proof that a spectrum was measured on that device. Source admission must independently establish that relationship before results can be promoted beyond declared-input calculations. Serialized token clones cannot bypass native validation.
