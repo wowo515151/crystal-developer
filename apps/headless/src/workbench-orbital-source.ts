@@ -79,8 +79,42 @@ export async function prepareWorkbenchOrbitalEvidence(selection: unknown, signal
   if (!response.ok) fail('DEPENDENCY_UNAVAILABLE');
   const build = await response.json(), identity = build.identityInputs;
   if (await sha(new TextEncoder().encode(JSON.stringify(identity))) !== workbenchBuildIdentity.sha256) fail('DATA_CORRUPT');
-  const files = Object.fromEntries(identity.files.map((f: any) => [f.path, f.sha256]));
-  const manifest = { format: 'owned-browser-build@1', files };
+  // Bind the operator's emitted dependency closure, not the entire workbench
+  // file inventory. The complete build identity remains separately bound.
+  const required = [
+    "apps/headless/src/orbital-evidence-project-core.js",
+    "apps/headless/src/project-import-compat.js",
+    "apps/headless/src/project-research-package.js",
+    "apps/headless/src/workbench-orbital-evidence.js",
+    "apps/headless/src/workbench-orbital-source.js",
+    "apps/web/orbital-source/view.mjs",
+    "dataviewer/clients/iochem-spatial.mjs",
+    "dataviewer/clients/query.mjs",
+    "dataviewer/orbitals/gaussian-output.mjs",
+    "dataviewer/orbitals/library.mjs",
+    "dataviewer/orbitals/stored-gaussian.mjs",
+    "dataviewer/orbitals/stored-qh9.mjs",
+    "dataviewer/orbitals/volume.mjs",
+    "packages/chains/src/chain-executor.js",
+    "packages/chains/src/sha256.js",
+    "packages/contracts/src/json.js",
+    "packages/data/src/orbital-source-capture.mjs",
+    "packages/data/src/pack.js",
+    "packages/imports/src/json.js",
+    "packages/projects/src/owned-project-contracts.js",
+    "packages/projects/src/research-native-synthetic-pack.js",
+    "packages/projects/src/research-package-dependencies.js",
+    "packages/projects/src/research-package.js",
+    "packages/projects/src/store.js",
+    "packages/runner/src/scheduler.js"
+  ];
+  const files: Record<string, string> = {};
+  for (const path of required) {
+    const file = identity.files.find((f: any) => f.path === path);
+    if (!file) fail('DEPENDENCY_UNAVAILABLE');
+    files[path] = file.sha256;
+  }
+  const manifest = { format: 'owned-browser-build@1', buildIdentity: workbenchBuildIdentity.sha256, files };
   const dependencies = freeze({ format: manifest.format, sha256: await sha256Text(canonical(manifest)), manifest,
     issuanceSHA256: files['apps/headless/src/workbench-orbital-source.js'],
     runtime: { id: 'browser', version: 'unavailable', engineVersion: 'unavailable', binaryIdentity: 'unavailable' } });

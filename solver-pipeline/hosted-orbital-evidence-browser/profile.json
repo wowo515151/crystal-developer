@@ -89,9 +89,9 @@
     },
     {
       "path": "apps/headless/src/orbital-evidence-project-core.ts",
-      "gitBlob": "6efbe68d04b10d9294d6dc942e8a63c000ea3108",
-      "sha256": "c1799b31f31ec92b96864e9a72bc60803db086ec79ab03158f08356a04a72dd5",
-      "bytes": 10829
+      "gitBlob": "94ae3ae07ce91228051a2471132424a41e3a7026",
+      "sha256": "f45749ce18b1361101e21c0607f8b4c75b324a20103e8143222314b221bb1a21",
+      "bytes": 10992
     },
     {
       "path": "apps/headless/src/portable-source-study-replay.ts",
@@ -149,9 +149,9 @@
     },
     {
       "path": "apps/headless/src/workbench-orbital-source.ts",
-      "gitBlob": "ae5446cb9471cb30eca0daa6ae1699f1ff3f239a",
-      "sha256": "9b2afaecd25002888ca74a89e57ebd67977fbde58a7791fe6af8a684e186243b",
-      "bytes": 6293
+      "gitBlob": "09a9a6694de90831b10bf94a1b42e8ec8a58d0c5",
+      "sha256": "d14d5b92d47c068e964762738bc9c3a87acd433076fd551bd7b643ed7612dcab",
+      "bytes": 7807
     },
     {
       "path": "apps/web/candidate-proposals/view.mjs",
@@ -1151,8 +1151,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "2df431aee27b0b6ffce7b5cbc9910d0f90f39ff9",
-      "sha256": "d25160961e5b4b7279ce2ad08b35b9bf74db060620fd7be7893bc831a271e95d",
+      "gitBlob": "8f4abb0a010cb3668d448e0ce2ae95682d22d63b",
+      "sha256": "95a555de3816a637d16f285c955dcfa45c89cc6c469f8e0409ac0717635bbd2a",
       "bytes": 35077
     },
     {

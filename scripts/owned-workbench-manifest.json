@@ -707,7 +707,7 @@
     },
     {
       "path": "apps/headless/src/workbench-orbital-source.ts",
-      "sha256": "9b2afaecd25002888ca74a89e57ebd67977fbde58a7791fe6af8a684e186243b"
+      "sha256": "d14d5b92d47c068e964762738bc9c3a87acd433076fd551bd7b643ed7612dcab"
     },
     {
       "path": "apps/headless/src/workbench-orbital-evidence.ts",
@@ -715,7 +715,7 @@
     },
     {
       "path": "apps/headless/src/orbital-evidence-project-core.ts",
-      "sha256": "c1799b31f31ec92b96864e9a72bc60803db086ec79ab03158f08356a04a72dd5"
+      "sha256": "f45749ce18b1361101e21c0607f8b4c75b324a20103e8143222314b221bb1a21"
     },
     {
       "path": "packages/data/src/orbital-source-capture.mjs",

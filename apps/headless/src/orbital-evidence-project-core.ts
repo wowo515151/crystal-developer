@@ -39,13 +39,15 @@ async function verify(v: any) {
     && p.request.indices.every((i: unknown) => Number.isSafeInteger(i) && Number(i) >= 0)
     && new Set(p.request.indices).size === p.request.indices.length);
   exact(c, ['format','sha256','manifest','issuanceSHA256','runtime']);
-  exact(c.manifest, ['format','files']); exact(c.runtime, ['id','version','engineVersion','binaryIdentity']);
+  exact(c.manifest, c.format === 'owned-browser-build@1' ? ['format','files','buildIdentity'] : ['format','files']);
+  if (c.format === 'owned-browser-build@1') check(digest(c.manifest.buildIdentity));
+  exact(c.runtime, ['id','version','engineVersion','binaryIdentity']);
   check((c.format === 'native-orbital-source-closure@1' || c.format === 'owned-browser-build@1') && c.manifest.format === c.format && digest(c.sha256)
     && digest(c.issuanceSHA256) && ((c.runtime.id === 'node' && /^v[0-9]+\.[0-9]+\.[0-9]+$/.test(c.runtime.version)) || (c.runtime.id === 'browser' && c.runtime.version === 'unavailable'))
     && typeof c.runtime.engineVersion === 'string' && c.runtime.engineVersion.length <= 80
     && c.runtime.binaryIdentity === 'unavailable');
   check(c.manifest.files && typeof c.manifest.files === 'object' && !Array.isArray(c.manifest.files)
-    && Object.keys(c.manifest.files).length > 0 && Object.keys(c.manifest.files).length <= 512
+    && Object.keys(c.manifest.files).length > 0 && Object.keys(c.manifest.files).length <= 128
     && Object.values(c.manifest.files).every(digest) && await hash(c.manifest) === c.sha256);
   check(p.definition?.schemaVersion === 1 && p.definition.id === 'orbital-source-inspection'
     && p.definitionSHA256 === await hash(p.definition) && p.inputsSHA256 === await hash({ selection: p.request })
