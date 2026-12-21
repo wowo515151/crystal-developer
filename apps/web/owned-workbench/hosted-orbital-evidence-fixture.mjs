@@ -91,11 +91,6 @@ async function validation() {
   check(status().startsWith('Load and select an installed dataset and field')
     && part('indices').getAttribute('aria-invalid') === 'false' && part('indices-error').textContent === ''
     && document.activeElement === part('list') && part('cancel').disabled, 'SELECTION_REQUIRED');
-  part('indices').value = '1,1'; part('inspect').click();
-  check(part('indices').getAttribute('aria-invalid') === 'true' && part('indices-error').textContent.length > 0
-    && document.activeElement === part('indices'), 'INDEX_FOCUS');
-  part('indices').value = '0,1'; edit('indices');
-  check(part('indices').getAttribute('aria-invalid') === 'false' && part('indices-error').textContent === '', 'INDEX_CLEAR');
   part('package').value = '{'; part('reopen').click();
   await wait(() => part('package').getAttribute('aria-invalid') === 'true' || status() === 'Package inspection is unavailable.');
   check(part('package').getAttribute('aria-invalid') === 'true' && part('package-error').textContent.length > 0
@@ -113,6 +108,11 @@ async function initial() {
   phase = 'LIST'; await click('list', 'Manifest fields listed');
   keyboardSelect(part('dataset'), 'water-b3lyp-631gstar');
   keyboardSelect(part('field'), 'mo4');
+  part('indices').value = '1,1'; part('inspect').click();
+  check(part('indices').getAttribute('aria-invalid') === 'true' && part('indices-error').textContent.length > 0
+    && document.activeElement === part('indices'), 'INDEX_FOCUS');
+  part('indices').value = '0,1'; edit('indices');
+  check(part('indices').getAttribute('aria-invalid') === 'false' && part('indices-error').textContent === '', 'INDEX_CLEAR');
   part('inspect').click(); part('cancel').click();
   check(status() === 'Inspection cancelled.' && part('save').disabled, 'CANCELLED');
   phase = 'INSPECT'; await click('inspect', 'orbital ·');
