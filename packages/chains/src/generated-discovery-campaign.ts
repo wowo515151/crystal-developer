@@ -42,6 +42,11 @@ interface EntryRow {
   proposal: Proposal | null; decisions: DecisionRow[]; reason: string | null;
 }
 const issued = new WeakMap<object, { request: DiscoveryRequest; rows: EntryRow[]; binding?: CampaignBinding }>();
+/** Read-only evidence from an actual live issuance. This grants no resume or model authority. */
+export function readIssuedGeneratedDiscovery(handle: unknown) {
+  if (!handle || typeof handle !== 'object' || !issued.has(handle)) return fail('NATIVE_HANDLE_REQUIRED');
+  return (handle as Awaited<ReturnType<typeof perform>>).evidence;
+}
 const hash = (value: unknown) => sha256Text(canonical(value));
 const fail = (code = 'VALIDATION_FAILED'): never => { throw Object.assign(Error(code), { code }); };
 const id = (value: unknown) => typeof value === 'string' && /^[A-Za-z][A-Za-z0-9_.:@-]{0,159}$/.test(value);
