@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "scope": "hosted-inert-bootstrap-and-notice-indicators",
+  "url": "https://registry.npmjs.org/lammps.js/-/lammps.js-1.6.2.tgz",
+  "integrity": "sha512-8VkygwFxcR73Qu0V2C+B32k6H4UwTwrT8ql+nRyy38QqsW6eKFF16V762cN6YvIUcppb9oRCDTLwynSB6B8WxA==",
+  "limits": {
+    "fetchMilliseconds": 45000,
+    "expandedBytes": 134217728,
+    "compressedBytes": 33554432,
+    "members": 512
+  },
+  "source": {
+    "gitBlob": "6b8ccedef0c36724842d655ea68730ce8a420a01",
+    "sha256": "6b2d02bd7ccbb4241e1e3328ea45b6f8f77b910b3171969762ccff24225075ea",
+    "path": "scripts/inspect-lammps-kokkos-bootstrap.mjs",
+    "bytes": 10170
+  }
+}
