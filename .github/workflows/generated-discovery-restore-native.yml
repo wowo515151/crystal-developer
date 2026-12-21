@@ -70,6 +70,13 @@ jobs:
           [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
           export GIT_NO_LAZY_FETCH=1
           "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-generated-discovery-restore/profile.json --sha-pinned | jq -c '{profile,profileGitBlob,files,assets,bytes}'
+      - name: Exercise inert generated discovery restoration
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_NO_LAZY_FETCH=1
           if "$node" --experimental-strip-types --test tests/generated-discovery-restore.test.mjs >/dev/null 2>&1; then
             echo DISCOVERY_RESTORE_PASSED
           else
