@@ -154,3 +154,13 @@ capacity and reuse checks also passed. The test uses the solver registry,
 adapter and browser host together. This demonstrates independent worker jobs,
 not kernel pthreads, measured CPU overlap or a speedup. The fixture does not
 qualify physical accuracy or live-source rights.
+
+The [corrected cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50723538027)
+also checks that accessors and serialization hooks are rejected without
+invocation, oversized UTF-8 input is rejected, and tampered project evidence
+fails inspection. The adapter inspects both returned projects with the existing
+inert inspector from the provisioned owned build before reporting bindings.
+Energy units and their convention come from that inspected evidence.
+The [preceding run](https://github.com/wowo515151/crystal-developer/actions/runs/50722717897)
+failed after a stale variable reference in the adapter. The correction did
+not change the scientific method or grant imported projects execution authority.
