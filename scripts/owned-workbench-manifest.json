@@ -2,13 +2,14 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "7fc23e63ce568a2dc38d73b7e27e2828aca541eb9dd274c459cffcb6b4d700f3"
+    "sha256": "2c92c8a2c5347eb17d2ee099ef18e56e5c22b62b04833e71bea3d065d08c187e"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
     "sha256": "876bf6772f7c9ac034068910a45a3a9c029297cf23456f45126e9e6fd38231b5"
   },
   "modules": [
+    { "path": "apps/web/owned-workbench/declared-detector-project.ts", "sha256": "e5b49b2c412cd816e844a7b52d43af151f4c21885d868822165828ab85dc7dc3" },
     { "path": "apps/web/generated-discovery/view.mjs", "sha256": "aa1981de2e6ff0df0061c6143a18bdd6cd86029453834984f2e95d3e30086086" },
     { "path": "apps/headless/src/generated-discovery-project-core.ts", "sha256": "f5caa52d2a14d6bca7833bae063b2ae3669081a4ca0f99f547d0b02309c8adb3" },
     { "path": "packages/chains/src/generated-discovery-campaign.ts", "sha256": "6b6c69836fa29718d19aebf7561d0915f9dfbf3848c8e253ea6069324a1ce9b7" },
@@ -37,7 +38,7 @@
     { "path": "packages/detectors/src/context.ts", "sha256": "5b393a4d304c4d524dbda5eb7c1afb47f61454c2131ebffac2771df6674ece84" },
     { "path": "packages/detectors/src/response.ts", "sha256": "9e766e5a0243c120b4004511c2e238a184987c15409f7a9b3ece95cd3a2bedf4" },
     { "path": "packages/detectors/src/noise.ts", "sha256": "06dbdb9eefc04477e506f571dfb1f9fb82de88cec3b8a3040dc1ff86154a1232" },
-    { "path": "apps/web/declared-detector/view.mjs", "sha256": "340848bdd98c397aac0b806efff6a61cb7594014ca5a9d6d7bf3dfa48dd27ca7" },
+    { "path": "apps/web/declared-detector/view.mjs", "sha256": "d175ce0d83f45254a36f93d9afa50a5b817c88968eb934c8a90bcbf1a9e76359" },
     {
       "path": "packages/chains/src/pubchem-identity.ts",
       "sha256": "da6aa6744e8b9141a1b467f9ec2046247d01434d275b6895ba86387fb2d46804"

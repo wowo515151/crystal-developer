@@ -1,5 +1,6 @@
 import { acquireSelectedChainACohort, validateDataCids } from '../../../packages/chains/src/chain-a-data.ts';
 import { mountDeclaredDetector } from '../declared-detector/view.mjs';
+import { inspectDetectorObservations, saveDetectorObservation, exportDetectorObservationPackage, inspectDetectorObservationPackage } from './declared-detector-project.ts';
 import { CatalogueRegistry, catalogueSnapshot } from '../../../packages/data/src/catalogue.ts';
 import { canonicalPackJson } from '../../../packages/data/src/pack.ts';
 import { RationalArithmetic } from '../../../packages/core/src/rational.ts';
@@ -61,7 +62,20 @@ import {
 } from '../../../packages/data/src/mgo-process-reference.ts';
 
 const byId = id => document.getElementById(id);
-mountDeclaredDetector(byId('declared-detector-panel'));
+const detectorView = mountDeclaredDetector(byId('declared-detector-panel'), {
+  current: () => session,
+  save: async (ctx, text) => {
+    requireValue(!busy && !evidenceSaving && ctx.current(), 'Project is busy or changed.');
+    evidenceSaving = true;
+    try { return await saveDetectorObservation(ctx.session, text, ctx.id, ctx.revision, ctx.selected); }
+    finally { evidenceSaving = false; }
+  },
+  changed: current => { if (session === current) showProjectState(current); },
+  inspectSaved: inspectDetectorObservations,
+  exportPackage: ctx => exportDetectorObservationPackage(ctx.session, ctx.id, ctx.revision, ctx.selected),
+  inspectPackage: inspectDetectorObservationPackage
+});
+window.addEventListener('pagehide', event => { if (!event.persisted) detectorView.dispose(); });
 let session, busy = false, evidenceSaving = false, savedChainEvidence = [], evidenceRevision = null, chainDView, chainBView;
 const generatedDiscoveryView = mountGeneratedDiscoveryInspector(byId('generated-discovery-panel'), {
   current: () => session, inspectSaved: inspectGeneratedDiscoveryEvidence, inspectPortable: inspectGeneratedDiscoveryPackage,
@@ -603,6 +617,7 @@ on('create', async () => {
   const doc = await blankDocument();
   await store.create(id, title, doc);
   session = await WorkbenchProjectSession.open(store, id, title, doc);
+  detectorView.invalidateProject();
   candidateView.invalidate();
   await refresh();
 });
@@ -610,6 +625,7 @@ on('open', async () => {
   const id = byId('project-id').value.trim();
   const existing = await store.open(id); // Never create a project on a mistyped ID.
   session = await WorkbenchProjectSession.open(store, id, existing.project.title, await blankDocument());
+  detectorView.invalidateProject();
   candidateView.invalidate();
   await refresh();
 });

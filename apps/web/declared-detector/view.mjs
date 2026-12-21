@@ -4,8 +4,9 @@ import { parseJSON } from '../../../packages/imports/src/json.ts';
 let nextPanelId = 0;
 
 /** Reusable workbench section for explicit, editable detector declarations. */
-export function mountDeclaredDetector(container) {
+export function mountDeclaredDetector(container, project = null) {
   const doc = container.ownerDocument, root = doc.createElement('div');
+  root.dataset.independentChainView = '';
   const panelId = 'declared-detector-' + (++nextPanelId);
   root.innerHTML = `
     <p>Evaluate declared external EQE and detector conditions. The starting example is synthetic.
@@ -36,6 +37,17 @@ export function mountDeclaredDetector(container) {
       <label>Study JSON <textarea data-part="portable" rows="8" maxlength="140000" spellcheck="false"></textarea></label><span data-error="portable"></span>
       <button data-part="inspect" type="button">Inspect pasted study</button>
     </fieldset>`;
+  if (project) root.insertAdjacentHTML('beforeend', `<fieldset><legend>Project observations</legend>
+    <p>Retain the current calculated declaration as caller-unverified data. This does not establish device or source admission.</p>
+    <button data-part="project-save" type="button" disabled>Retain current observation</button>
+    <button data-part="project-list" type="button">List saved observations</button>
+    <label>Saved observation <select data-part="project-select"></select></label>
+    <button data-part="project-open" type="button" disabled>Inspect selected observation</button>
+    <button data-part="project-export" type="button">Export project package to text</button>
+    <label>Project package JSON <textarea data-part="project-text" rows="6" maxlength="8388608" spellcheck="false"></textarea></label>
+    <button data-part="project-inspect" type="button">Inspect package text</button>
+    <p data-part="project-status" role="status" aria-live="polite">Open a project to retain observations.</p>
+  </fieldset>`);
   container.replaceChildren(root);
   const el = name => root.querySelector('[data-part="' + name + '"]');
   const fields = ['wavelength', 'bias', 'temperature', 'request', 'portable'];
@@ -53,6 +65,14 @@ export function mountDeclaredDetector(container) {
   }
   const controller = new DeclaredDetectorController(), listeners = new AbortController();
   let generation = 0, disposed = false, quickDirty = false, quickAvailable = false, activeTarget = null;
+  let projectGeneration = 0, observations = [], observationContext = null;
+  const projectStatus = message => { if (project) el('project-status').textContent = message; };
+  function invalidateProject() {
+    ++projectGeneration; observations = []; observationContext = null;
+    if (!project) return;
+    el('project-select').replaceChildren(); el('project-open').disabled = true;
+    el('project-text').value = ''; projectStatus('Project changed. List saved observations explicitly.');
+  }
   const current = token => !disposed && generation === token;
   const status = message => { el('status').textContent = message; };
   const show = (name, value) => { el(name).textContent = JSON.stringify(value, null, 2); };
@@ -80,6 +100,7 @@ export function mountDeclaredDetector(container) {
     const state = controller.state;
     el('cancel').disabled = !state.busy;
     el('export').disabled = state.busy || !state.study;
+    if (project) el('project-save').disabled = state.busy || !state.study || state.imported;
     el('run').disabled = quickDirty;
     el('apply').disabled = !quickAvailable || !quickDirty;
     for (const name of ['wavelength', 'bias', 'temperature']) el(name).disabled = !quickAvailable;
@@ -104,6 +125,7 @@ export function mountDeclaredDetector(container) {
   }
   async function operation(action, message, target) {
     const token = ++generation;
+    ++projectGeneration;
     activeTarget = target;
     clearErrors();
     try {
@@ -121,7 +143,7 @@ export function mountDeclaredDetector(container) {
     } finally { if (current(token)) { activeTarget = null; controls(); } }
   }
   function edited() {
-    ++generation; activeTarget = null; clearErrors(); controller.invalidate(); clearResult(); controls();
+    ++generation; ++projectGeneration; activeTarget = null; clearErrors(); controller.invalidate(); clearResult(); controls();
     status('Declarations changed. Evaluate again to produce a current result.');
   }
   on('request', 'input', () => { quickDirty = false; syncQuick(); edited(); });
@@ -174,6 +196,64 @@ export function mountDeclaredDetector(container) {
     try { el('portable').value = controller.export(); status('Captured study ready to copy.'); }
     catch { status('No current study to export.'); }
   });
+  if (project) {
+    const snapshot = () => {
+      const session = project.current();
+      if (!session) { projectStatus('Open a project first.'); return null; }
+      const { id, revision } = session.state.project, token = ++projectGeneration;
+      const selected = () => !disposed && token === projectGeneration && project.current() === session;
+      const current = () => selected() && session.state.project.id === id && session.state.project.revision === revision;
+      return { session, id, revision, selected, current };
+    };
+    on('project-save', 'click', async () => {
+      const state = controller.state;
+      if (state.busy || !state.study || state.imported) return;
+      const ctx = snapshot(); if (!ctx) return;
+      const text = controller.export();
+      try {
+        const saved = await project.save(ctx, text);
+        if (ctx.selected() && saved.publicationAllowed) {
+          project.changed(ctx.session);
+          projectStatus('Retained caller-unverified observation at revision ' + saved.revision + ' · ' + saved.accepted + '.');
+        }
+      } catch { if (ctx.current()) projectStatus('Observation was not retained. Check the project revision.'); }
+    });
+    on('project-list', 'click', async () => {
+      const ctx = snapshot(); if (!ctx) return;
+      try {
+        const result = await project.inspectSaved(ctx.session.document.authoredRecords);
+        if (!ctx.current()) return;
+        observations = result.entries.filter(e => e.status === 'integrity-checked-caller-unverified').map(e => e.record);
+        observationContext = ctx.current;
+        const select = el('project-select'); select.replaceChildren();
+        observations.forEach((record, index) => { const option = doc.createElement('option'); option.value = String(index);
+          option.textContent = record.study.input.scenario.id + ' · ' + record.sha256; select.append(option); });
+        el('project-open').disabled = !observations.length;
+        projectStatus(observations.length + ' caller-unverified observations available for inspection.');
+      } catch { if (ctx.current()) projectStatus('Saved observations could not be inspected.'); }
+    });
+    on('project-open', 'click', () => {
+      if (!observationContext?.()) { invalidateProject(); return; }
+      const record = observations[Number(el('project-select').value)];
+      if (!record) return;
+      el('portable').value = JSON.stringify(record.study);
+      void operation(() => controller.inspect(el('portable').value), 'Imported study inspected. It remains untrusted.', 'portable');
+    });
+    on('project-export', 'click', async () => {
+      const ctx = snapshot(); if (!ctx) return;
+      try { const text = await project.exportPackage(ctx); if (!ctx.current()) return;
+        el('project-text').value = text; projectStatus('Project package ready to copy.');
+      } catch { if (ctx.current()) projectStatus('Project package unavailable.'); }
+    });
+    on('project-inspect', 'click', async () => {
+      const token = ++projectGeneration, text = el('project-text').value;
+      try { const result = await project.inspectPackage(text);
+        if (!disposed && token === projectGeneration && el('project-text').value === text)
+          projectStatus('Package ' + result.packageSHA256 + ' inspected as untrusted data. Nothing was imported or executed.');
+      } catch { if (!disposed && token === projectGeneration) projectStatus('Package could not be inspected.'); }
+    });
+    on('project-text', 'input', () => { ++projectGeneration; projectStatus('Package text changed. Inspect explicitly.'); });
+  }
   controls();
-  return { dispose() { if (disposed) return; disposed = true; ++generation; controller.cancel(); listeners.abort(); root.remove(); } };
+  return { invalidateProject, dispose() { if (disposed) return; disposed = true; ++generation; ++projectGeneration; controller.cancel(); listeners.abort(); root.remove(); } };
 }
