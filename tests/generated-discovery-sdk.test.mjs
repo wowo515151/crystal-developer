@@ -1,0 +1,105 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createHash } from 'node:crypto';
+import { createNativeGeneratedDiscovery, generatedDiscoveryMethod, readIssuedGeneratedDiscovery } from '../packages/sdk/src/generated-discovery-native.ts';
+import { fixture } from './models/fixtures.ts';
+import { declaredCandidateChoices } from '../packages/chains/src/candidate-proposal-service.ts';
+import { createOwnedProjectStore, ownedProjectSchemaPins } from '../packages/projects/src/owned-project-contracts.ts';
+import { MemoryProjectBackend } from '../packages/projects/src/store.ts';
+import { WorkbenchProjectSession } from '../apps/headless/src/project-session.ts';
+import { saveGeneratedDiscoveryEvidence, exportGeneratedDiscoveryPackage, inspectGeneratedDiscoveryPackage, inspectGeneratedDiscoveryEvidence } from '../packages/sdk/src/generated-discovery-native.ts';
+
+const hash = async text => createHash('sha256').update(text).digest('hex');
+test('opt-in native SDK three-family campaign and custody agree with inert agent inspection', async () => {
+  const hash = async text => createHash('sha256').update(text).digest('hex');
+  const common = { form: 'synthetic-composition-fixture', measurementMethod: 'synthetic-math-fixture' };
+  const teContext = { ...common, direction: 'longitudinal', tensorConvention: 'named-scalar-no-tensor-multiplication',
+    carrierType: 'n', dopingModel: 'fixture:declared-doping', electricalBoundary: 'open-circuit', relaxationTimeModel: 'fixture:declared-tau' };
+  const ceramicContext = { ...common, averaging: 'hill' };
+  const make = async (metric, unit, bounds, context) => {
+    const f = await fixture(hash, (m, r, _c, table) => {
+      m.domain.elements = ['K', 'Cl']; table.elements[0].element = 'K';
+      m.domain.context = { ...context }; m.outputs[0].metric = metric; m.outputs[0].unit = unit;
+      m.outputs[0].bounds = bounds; r.heldOut.outputs[0].unit = unit;
+    });
+    return { model: await f.admit(), table: await f.authority.admitTable(f.tableText) };
+  };
+  const pv = await make('band_gap_fundamental', 'eV', { min: 0, max: 10 }, common);
+  const te = await make('seebeck', 'V/K', { min: -10, max: 10 }, teContext);
+  const ceramic = await make('bulk_modulus', 'Pa', { min: 0.001, max: 10 }, ceramicContext);
+  const density = await make('density', 'kg/m3', { min: 0.001, max: 10 }, { ...ceramicContext, averaging: 'not-applicable' });
+  const bindings = {
+    pv: { ...pv, conditions: { temperatureK: 300 }, context: common, request: {
+      temperatureK: 300, thicknessM: 5e-7, spectrumSHA256: 'a'.repeat(64), orientation: 'isotropic-polycrystal' } },
+    te: { models: [te], conditions: { temperatureK: 301 }, context: teContext },
+    ceramic: { models: [ceramic, { ...density, densityAveraging: 'not-applicable' }], conditions: { temperatureK: 302 }, context: ceramicContext },
+  };
+  const host = createNativeGeneratedDiscovery(bindings), choice = (await declaredCandidateChoices())[0];
+  const selection = { parentId: choice.parentId, policyId: choice.policyId, runId: 'run:three',
+    seed: 'seed:three', budget: { maxCandidates: 2, maxTuples: 2, maxSiteVisits: 4 } };
+  const request = { method: generatedDiscoveryMethod, id: 'discovery:three', entries: [
+    { id: 'pv', domain: 'photovoltaic', selection }, { id: 'te', domain: 'thermoelectric', selection },
+    { id: 'ceramic', domain: 'ceramic', selection }, { id: 'again', domain: 'ceramic', selection },
+  ] };
+
+  const abort = new AbortController();
+  const partial = await host.run(request, abort.signal, row => { if (row.id === 'ceramic') abort.abort(); });
+  const resumed = await host.resume(partial, request);
+  assert.ok(partial.evidence.pvBinding && partial.evidence.teBinding && partial.evidence.ceramicBinding);
+  assert.equal(partial.evidence.accounting.pending, 1);
+  assert.equal(resumed.evidence.rows[0], partial.evidence.rows[0]);
+  for (const key of ['pvBinding','teBinding','ceramicBinding']) assert.deepEqual(resumed.evidence[key], partial.evidence[key]);
+  assert.equal(resumed.evidence.rows[0].decisions.find(d => d.pv).pv.assessment.outputs.bandgap.reason, 'SYNTHETIC_OR_UNQUALIFIED_MODEL');
+  assert.equal(resumed.evidence.rows[1].decisions.find(d => d.te).te.assessment.models[0].outputs[0].reason, 'SYNTHETIC_OR_UNQUALIFIED_MODEL');
+  assert.equal(resumed.evidence.rows[2].decisions.find(d => d.ceramic).ceramic.assessment.models[0].outputs[0].reason, 'SYNTHETIC_OR_UNQUALIFIED_MODEL');
+  const source = { documentId: 'document:bound', revision: 1, source: '// authored fixture', hash: await hash('// authored fixture') };
+  const document = { source, input: { revision: 1, schemaId: 'urn:crystal:v1:JsonRecord', schemaVersion: '1',
+    schemaHash: ownedProjectSchemaPins.JsonRecord, inputs: {}, hash: await hash('{}') },
+    packs: [], priceOverrides: {}, authoredRecords: [], preferences: {} };
+  const store = createOwnedProjectStore(new MemoryProjectBackend(), { hash, timestamp: () => new Date().toISOString() });
+  const session = await WorkbenchProjectSession.open(store, 'project:bound', 'Bound synthetic', document);
+  const first = await saveGeneratedDiscoveryEvidence(session, partial, 'project:bound', 1, null, () => true);
+  const second = await saveGeneratedDiscoveryEvidence(session, resumed, 'project:bound', first.revision, first.recordSHA256, () => true);
+  const reopened = await WorkbenchProjectSession.open(store, 'project:bound', 'Bound synthetic', document);
+  const text = await exportGeneratedDiscoveryPackage(reopened, 'project:bound', second.revision, () => true);
+  const inspected = await inspectGeneratedDiscoveryPackage(text);
+  assert.equal(inspected.authority, 'none');
+  const records = inspected.evidence.entries.map(e => { assert.equal(e.status, 'integrity-checked-untrusted'); return e.record; });
+  assert.equal(records[1].parent.sha256, records[0].sha256);
+  for (const key of ['pvBinding','teBinding','ceramicBinding']) {
+    assert.deepEqual(records[0].evidence[key], partial.evidence[key]);
+    assert.deepEqual(records[1].evidence[key], resumed.evidence[key]);
+  }
+  const tampered = structuredClone(records);
+  tampered[1].evidence.teBinding.contextSHA256 = '0'.repeat(64);
+  assert.equal((await inspectGeneratedDiscoveryEvidence(tampered)).entries[1].status, 'invalid');
+  assert.throws(() => readIssuedGeneratedDiscovery(records[1].evidence));
+  await assert.rejects(() => host.resume(records[0].evidence, request), { code: 'NATIVE_HANDLE_REQUIRED' });
+  await assert.rejects(() => saveGeneratedDiscoveryEvidence(reopened, structuredClone(resumed), 'project:bound', second.revision, null, () => true));
+
+  const { dispatchCandidateAgent } = await import('../packages/sdk/src/candidate-proposal-agent.mjs');
+  const call = async (method, arg, signal) => JSON.parse(await dispatchCandidateAgent(JSON.stringify({
+    protocolVersion: 1, requestId: 'test:discovery', method, arguments: [arg],
+  }), signal));
+  const direct = await inspectGeneratedDiscoveryEvidence(records.slice(0, 1));
+  const response = await call('candidates.discovery.inspect', records.slice(0, 1));
+  assert.equal(response.ok, true);
+  assert.deepEqual(response.value, direct);
+  assert.equal(response.value.authority, 'none');
+  assert.equal(response.value.executed, false);
+  const packageResponse = await call('candidates.discovery.inspect-package', text);
+  assert.equal(packageResponse.ok, true);
+  assert.deepEqual(packageResponse.value, inspected);
+  const forged = structuredClone(records[0]);
+  forged.evidence.scope = 'qualified';
+  const invalid = await call('candidates.discovery.inspect', [forged]);
+  assert.equal(invalid.ok, true);
+  assert.equal(invalid.value.entries[0].status, 'invalid');
+  assert.equal((await call('candidates.discovery.inspect-package', '{')).ok, false);
+  assert.equal((await call('candidates.discovery.inspect', { records: [] })).ok, false);
+  assert.equal((await call('candidates.discovery.inspect-package', 'x'.repeat(4200001))).error.code, 'RESOURCE_LIMIT');
+  const cancelled = new AbortController();
+  const pending = call('candidates.discovery.inspect', records, cancelled.signal);
+  cancelled.abort();
+  assert.equal((await pending).error.code, 'CANCELLED');
+});
