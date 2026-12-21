@@ -1,0 +1,70 @@
+name: Inspect TypeScript entry metadata
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  inspect:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - id: inspect
+        name: Inspect pinned entry metadata in memory
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "${ImageVersion:-}" == 20261129.29.1 ]]
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone /scripts/inspect-typescript-entry-metadata.py /package-lock.json
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          [[ "$(sha256sum scripts/inspect-typescript-entry-metadata.py | cut -d' ' -f1)" == d6b7832640c8d5361458996c47e2b0a1ea270f8ed90586e8b0ef788214666920 ]]
+          [[ "$(sha256sum package-lock.json | cut -d' ' -f1)" == ed9d520ec934ea12bd618313ef6609f727e1e19aeed5ff0ea9620109851af121 ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+          export GIT_NO_LAZY_FETCH=1
+          python3 -I -B scripts/inspect-typescript-entry-metadata.py 2>/dev/null
+      - name: "Entry ${{ steps.inspect.outputs.member0 }} imports ${{ steps.inspect.outputs.imports0 }}"
+        if: steps.inspect.outcome == 'success'
+        run: ':'
+      - name: "Entry ${{ steps.inspect.outputs.member1 }} imports ${{ steps.inspect.outputs.imports1 }}"
+        if: steps.inspect.outcome == 'success'
+        run: ':'
+      - name: "Entry ${{ steps.inspect.outputs.member2 }} imports ${{ steps.inspect.outputs.imports2 }}"
+        if: steps.inspect.outcome == 'success'
+        run: ':'
+      - name: "Entry ${{ steps.inspect.outputs.member3 }} imports ${{ steps.inspect.outputs.imports3 }}"
+        if: steps.inspect.outcome == 'success'
+        run: ':'
+      - name: "Entry ${{ steps.inspect.outputs.member4 }} imports ${{ steps.inspect.outputs.imports4 }}"
+        if: steps.inspect.outcome == 'success'
+        run: ':'
+      - name: "Entry ${{ steps.inspect.outputs.member5 }} imports ${{ steps.inspect.outputs.imports5 }}"
+        if: steps.inspect.outcome == 'success'
+        run: ':'
+      - name: "Entry ${{ steps.inspect.outputs.member6 }} imports ${{ steps.inspect.outputs.imports6 }}"
+        if: steps.inspect.outcome == 'success'
+        run: ':'
