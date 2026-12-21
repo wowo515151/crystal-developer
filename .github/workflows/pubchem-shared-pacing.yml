@@ -1,0 +1,59 @@
+name: Shared PubChem pacing fixture
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Retrieve and verify exact first-party fixture inputs
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "${ImageVersion:-}" == 20261129.29.1 ]]
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone /dataviewer/clients/http.mjs /dataviewer/clients/query.mjs /dataviewer/clients/pubchem.mjs /dataviewer/clients/pubchem-pacing.mjs /apps/web/owned-workbench/pubchem-lookup.mjs /tests/pubchem-shared-pacing.test.mjs
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          [[ "$(sha256sum dataviewer/clients/http.mjs | cut -d' ' -f1)" == "252a24b97b9f17b34c97bb54b25a16f10ef20d9d43d7cf3b4957565045c6b349" ]]
+          [[ "$(sha256sum dataviewer/clients/query.mjs | cut -d' ' -f1)" == "61ddff8e4c08d8f5987555c950b90d09d2b31db2f7e96bf39d08d2e61dc89455" ]]
+          [[ "$(sha256sum dataviewer/clients/pubchem.mjs | cut -d' ' -f1)" == "dee53d43d748480549146630f809d8880c737e2c1274d6ed0bd05e3f148fc5ae" ]]
+          [[ "$(sha256sum dataviewer/clients/pubchem-pacing.mjs | cut -d' ' -f1)" == "45f661e17c01bb1feccefbac7e764616aa5ec10460400e9b0d01ac9eb67c2d35" ]]
+          [[ "$(sha256sum apps/web/owned-workbench/pubchem-lookup.mjs | cut -d' ' -f1)" == "184bc66dc71f870d369ceadb42ef7e05182230dbb114a600a2b041c739e40924" ]]
+          [[ "$(sha256sum tests/pubchem-shared-pacing.test.mjs | cut -d' ' -f1)" == "52ba874dc20b243a9628ae64649dd9b01987e8bb1160b16280e934cf1d028dcb" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+      - name: Exercise shared pacing with authored responses
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_NO_LAZY_FETCH=1
+          unset NODE_OPTIONS NODE_PATH GITHUB_TOKEN
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" ]]
+          "$node" --test tests/pubchem-shared-pacing.test.mjs

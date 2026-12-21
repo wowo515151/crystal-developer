@@ -1,11 +1,13 @@
 import { boundedBytes, boundedFetch, boundedJson, DataSourceError, queryText } from './http.mjs';
 import { resolveQuery, sameMolecularFormula } from './query.mjs';
+import { pacedPubChemFetch } from './pubchem-pacing.mjs';
 
 const origin = 'https://pubchem.ncbi.nlm.nih.gov';
 const source = 'pubchem';
 const license = 'PubChem data are public domain in the United States; individual third-party annotations may have separate terms.';
 
-export async function search(query, { signal, fetchImpl } = {}) {
+export async function search(query, { signal, fetchImpl: suppliedFetch } = {}) {
+  const fetchImpl = pacedPubChemFetch(suppliedFetch);
   const intent = typeof query === 'object' && query?.intent ? query : resolveQuery(query);
   const term = queryText(intent.text);
   if (intent.intent === 'identifier' && /^\d{1,10}$/u.test(term)) return [{ id: term, source, title: `PubChem CID ${term}`, format: 'sdf', sourceUrl: `${origin}/compound/${term}`, metadata: { cid: term }, license }];
@@ -39,7 +41,8 @@ export async function search(query, { signal, fetchImpl } = {}) {
   }).slice(0, 20);
 }
 
-export async function load(id, { signal, fetchImpl, exactText = false, onAttempt } = {}) {
+export async function load(id, { signal, fetchImpl: suppliedFetch, exactText = false, onAttempt } = {}) {
+  const fetchImpl = pacedPubChemFetch(suppliedFetch);
   if (!/^\d{1,10}$/u.test(String(id))) throw new TypeError('PubChem CID must be a positive integer');
   const cid = String(id);
   const baseUrl = `${origin}/rest/pug/compound/cid/${cid}/SDF`;
@@ -97,7 +100,8 @@ export async function load(id, { signal, fetchImpl, exactText = false, onAttempt
 }
 
 /** Exact UTF-8 provider property text for one CID. No graph interpretation. */
-export async function loadIdentityProperties(id, { signal, fetchImpl } = {}) {
+export async function loadIdentityProperties(id, { signal, fetchImpl: suppliedFetch } = {}) {
+  const fetchImpl = pacedPubChemFetch(suppliedFetch);
   if (!/^[1-9]\d{0,9}$/u.test(String(id))) throw new TypeError('PubChem CID must be a positive integer');
   const cid = String(id);
   const url = `${origin}/rest/pug/compound/cid/${cid}/property/SMILES,ConnectivitySMILES,InChIKey,MolecularFormula,Charge/JSON`;

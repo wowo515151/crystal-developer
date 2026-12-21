@@ -279,11 +279,15 @@
     },
     {
       "path": "apps/web/owned-workbench/pubchem-lookup.mjs",
-      "sha256": "44a89e6c0499c5794c5ab3f77d2b3748c8394238716f98a0c05c96167ace36e9"
+      "sha256": "184bc66dc71f870d369ceadb42ef7e05182230dbb114a600a2b041c739e40924"
     },
     {
       "path": "dataviewer/clients/pubchem.mjs",
-      "sha256": "f97b49e9c0144d2da91d1977e873d0926da79a173fce88fb41f2a507c8c00ff3"
+      "sha256": "dee53d43d748480549146630f809d8880c737e2c1274d6ed0bd05e3f148fc5ae"
+    },
+    {
+      "path": "dataviewer/clients/pubchem-pacing.mjs",
+      "sha256": "45f661e17c01bb1feccefbac7e764616aa5ec10460400e9b0d01ac9eb67c2d35"
     },
     {
       "path": "dataviewer/clients/http.mjs",
