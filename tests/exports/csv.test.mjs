@@ -47,3 +47,18 @@ test('empty CSV retains zero presence counts', () => {
   assert.equal(csv.text, '"Missing"\r\n');
   assert.deepEqual(csv.manifest.columnPresence, [{ field: 'missing', absentPathCount: 0, explicitNullCount: 0 }]);
 });
+
+test('overlapping JSON columns stop formatting once the output budget is exhausted', () => {
+  let value = 'x'.repeat(800000);
+  for (let i = 0; i < 12; i++) value = { nested: value };
+  const columns = Array.from({ length: 12 }, (_, i) => ({
+    field: Array(i + 1).fill('nested').join('.'), label: 'Column ' + i, kind: 'json'
+  }));
+  const stringify = JSON.stringify;
+  let formatted = 0;
+  try {
+    JSON.stringify = function (...args) { formatted++; return stringify.apply(this, args); };
+    assert.throws(() => csvPresentation([value], columns), /CSV exceeds/);
+  } finally { JSON.stringify = stringify; }
+  assert.equal(formatted, 3);
+});

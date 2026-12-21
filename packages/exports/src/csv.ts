@@ -43,15 +43,26 @@ export function csvPresentation(rows: readonly JsonRecord[], columns: readonly C
   let textCells = 0, headers = 0, bytes = 0;
   const columnPresence = columns.map(column => ({ field: column.field, absentPathCount: 0, explicitNullCount: 0 }));
   const lines: string[] = [];
-  const append = (values: string[]) => {
-    const line = values.map(quoted).join(',') + '\r\n'; bytes += new TextEncoder().encode(line).byteLength;
-    if (bytes > csvLimits.bytes) throw new CsvExportError('CSV exceeds the2MiB export bound; use bounded immutable JSON pages.');
-    lines.push(line);
+  const encoder = new TextEncoder();
+  const append = (valueAt: (index: number) => string) => {
+    const parts: string[] = [];
+    const addPart = (part: string) => {
+      const size = encoder.encode(part).byteLength;
+      if (size > csvLimits.bytes - bytes) throw new CsvExportError('CSV exceeds the2MiB export bound; use bounded immutable JSON pages.');
+      bytes += size; parts.push(part);
+    };
+    for (let index = 0; index < columns.length; index++) {
+      if (index) addPart(',');
+      addPart(quoted(valueAt(index)));
+    }
+    addPart('\r\n');
+    lines.push(parts.join(''));
   };
-  append(columns.map(column => { const result = safeText(column.label); headers += Number(result.escaped); return result.text; }));
+  append(index => { const result = safeText(columns[index].label); headers += Number(result.escaped); return result.text; });
   for (const row of rows) {
     if (!row || typeof row !== 'object' || Array.isArray(row)) throw new CsvExportError('CSV requires record rows.');
-    append(columns.map((column, index) => {
+    append(index => {
+      const column = columns[index];
       const value = field(row, column.field);
       if (value === undefined) columnPresence[index].absentPathCount++;
       else if (value === null) columnPresence[index].explicitNullCount++;
@@ -66,7 +77,7 @@ export function csvPresentation(rows: readonly JsonRecord[], columns: readonly C
       }
       const raw = column.kind === 'json' ? JSON.stringify(value) : typeof value === 'string' ? value : JSON.stringify(value);
       const result = safeText(raw); textCells += Number(result.escaped); return result.text;
-    }));
+    });
   }
   return Object.freeze({ text: lines.join(''), manifest: Object.freeze({ schema: 1, format: 'csv-presentation', encoding: 'UTF-8', lineEnding: 'CRLF',
     rows: rows.length, columns: Object.freeze(columns.map(column => Object.freeze({ ...column }))),
