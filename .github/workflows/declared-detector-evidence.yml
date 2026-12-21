@@ -61,7 +61,15 @@ jobs:
             [[ "$(sha256sum "$file" | cut -d ' ' -f 1)" == "$digest" ]]
           done < <(jq -r '.files | to_entries[] | [.key,.value] | @tsv' "$profile")
           export GIT_NO_LAZY_FETCH=1
+      - name: Execute declared detector evidence assertions
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROFILE_SHA256: e1071c850efde25a95390741eb8063c99eda5e348caa04b77ef7415d4c764387
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_NO_LAZY_FETCH=1
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" ]]
           unset NODE_OPTIONS NODE_PATH
-          "$node" "$runner"
+          "$node" scripts/check-declared-detector-evidence.mjs
