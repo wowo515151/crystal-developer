@@ -50,12 +50,19 @@ const hook = registerHooks({
     return next(url, context);
   }
 });
+let phase = 'bootstrap';
+const phaseExit = { bootstrap: 10, issuance: 11, 'project-cas': 12, 'portable-package': 13, 'fresh-lineage': 14 };
 try {
   const { runDeclaredDetectorEvidenceCases } = await import(pathToFileURL(path.join(root, 'tests/detectors/declared-evidence-cases.mjs')).href);
   const cases = [];
-  await runDeclaredDetectorEvidenceCases(async (name, fn) => { await fn(); cases.push(name); });
+  await runDeclaredDetectorEvidenceCases(async (name, fn) => { await fn(); cases.push(name); }, name => {
+    assert.ok(Object.hasOwn(phaseExit, name));
+    phase = name;
+  });
   assert.deepEqual(cases, profile.cases);
   console.log('DECLARED_DETECTOR_EVIDENCE_REPORT ' + JSON.stringify({ schema: 1, state: 'succeeded',
     sourceCommit: process.env.GITHUB_SHA, runId: process.env.GITHUB_RUN_ID, profileSHA256: process.env.PROFILE_SHA256,
     cases, persistence: 'memory-project-cas-and-inert-package', strictTypes: 'not-run', physicalAdmission: false }));
+} catch {
+  process.exitCode = phaseExit[phase];
 } finally { hook.deregister(); }

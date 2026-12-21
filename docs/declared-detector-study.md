@@ -33,7 +33,9 @@ strict TypeScript qualification or public R2 availability.
 
 ## Retained evidence
 
-The opt-in native project helper in
+The separate opt-in native SDK entry
+`packages/sdk/src/detector-study-evidence-native.mjs` issues a live result for
+retention. The ordinary evaluation entry remains data-only. The project helper in
 [`declared-detector-project.ts`](../apps/headless/src/declared-detector-project.ts)
 appends only a live issued study to the selected project at its expected
 revision. It retains the declarations, results, method, digests and unknowns.

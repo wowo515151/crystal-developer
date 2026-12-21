@@ -5,6 +5,7 @@
     "tests/detectors/declared-evidence-cases.mjs"
   ],
   "files": {
+    "packages/sdk/src/detector-study-evidence-native.mjs": "2641fd35b9dcb5c17f585ffbdb77a9426e83cfdb5770921009cb6f139e2efc6b",
     "apps/headless/src/native-catalogue-query-closure.json": "7747499bf5cb67e420a2e5a99634693290c229399eb270fd6464be722d830680",
     "apps/headless/src/native-catalogue-query-host.mjs": "592e477f1c688e98f84063f6ba79ea812dd41b000a674cc5a8ec5dcba4bc9059",
     "apps/headless/src/native-catalogue-query-issuance.mjs": "e69dd4ed3867dcd326b74c3f3a0e87985d34cfd21d1c9fe62bc88f6a625f9ab4",
@@ -69,12 +70,14 @@
     "packages/sdk/src/detector-study-agent.mjs": "50c07f905c2ef8f7aa83aa53033bb02d9118d52dd6081b118f5a74c470b02389",
     "tests/detectors/fixtures.ts": "118494653b7c6af5c30b6d1ce9d36b028010319c12f618d2a9fb8302c9e8bb25",
     "apps/headless/src/declared-detector-project.ts": "4ccc699297e31208e58852cff49b4f0ffe6173be1ad5daed612039b2a5b63f36",
-    "tests/detectors/declared-evidence-cases.mjs": "f03f417b8744ff39bfb55b38852763ac1cb3500f1f7e677a3f27538c700bbcef",
-    "packages/sdk/src/detector-study-native.mjs": "4e505bcf1356a7dc60fc252c04bf945f0838b433bc48a182fd4789a3523248a1",
+    "tests/detectors/declared-evidence-cases.mjs": "3a6813fdca34f61369d0fa382936554ba2077a36d27ccc7c84855bc34e38b4ca",
+    "packages/sdk/src/detector-study-native.mjs": "18fb1ad43fe98602a7c74e0a485986654a2c8129edcd95258cf091f0b11dbb82",
     "apps/headless/src/declared-detector-issuance.mjs": "daa37c26cdf1015eefe2059532cc522264f3429766b1275e01a912bb876bc230",
     "apps/headless/src/declared-detector-closure.json": "cc6910579f857f80f66fa3f3bde65a730cfaba005d20d0ceb1232beb3a87518c"
   },
   "edges": {
+    "packages/sdk/src/detector-study-evidence-native.mjs": ["apps/headless/src/declared-detector-issuance.mjs"],
+    "tests/detectors/declared-evidence-cases.mjs": ["node:assert/strict", "packages/sdk/src/detector-study-evidence-native.mjs", "packages/sdk/src/detector-study-native.mjs", "packages/spectra/src/series.ts", "tests/detectors/fixtures.ts", "apps/headless/src/project-session.ts", "packages/projects/src/owned-project-contracts.ts", "packages/projects/src/store.ts", "apps/headless/src/project-research-package.ts", "apps/headless/src/declared-detector-project.ts", "packages/chains/src/sha256.ts"],
     "apps/headless/src/native-catalogue-query-closure.json": [],
     "apps/headless/src/native-catalogue-query-host.mjs": [
       "node:fs/promises",

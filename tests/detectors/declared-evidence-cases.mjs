@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { evaluateDeclaredDetectorStudyForEvidence } from '../../packages/sdk/src/detector-study-evidence-native.mjs';
 import { evaluateDeclaredDetectorStudy } from '../../packages/sdk/src/detector-study-native.mjs';
 import { normalizeSpectrum } from '../../packages/spectra/src/series.ts';
 import { eqeInput, scenario, measured, point } from './fixtures.ts';
@@ -10,10 +11,12 @@ import { saveDeclaredDetectorEvidence, inspectDeclaredDetectorEvidence, exportDe
   inspectDeclaredDetectorPackage } from '../../apps/headless/src/declared-detector-project.ts';
 import { sha256Text } from '../../packages/chains/src/sha256.ts';
 
-export async function runDeclaredDetectorEvidenceCases(check) {
+export async function runDeclaredDetectorEvidenceCases(check, mark) {
   const spectrum = eqeInput(), device = scenario(normalizeSpectrum(spectrum));
   const request = { schemaVersion: 1, spectrum, scenario: device, point, illumination: null, noise: measured(device) };
-  const live = await evaluateDeclaredDetectorStudy(request);
+  mark('issuance');
+  const live = await evaluateDeclaredDetectorStudyForEvidence(request);
+  mark('project-cas');
   const store = () => createOwnedProjectStore(new MemoryProjectBackend(), { hash: sha256Text, timestamp: () => new Date().toISOString() });
   const source = { documentId: 'document:detector-evidence', revision: 1, source: 'Synthetic detector study', hash: await sha256Text('Synthetic detector study') };
   const inputs = {};
@@ -23,6 +26,8 @@ export async function runDeclaredDetectorEvidenceCases(check) {
   const id = 'project:detector-evidence', session = await WorkbenchProjectSession.open(store(), id, 'Detector evidence', doc);
   const save = (s, result, project, revision, parent = null) => saveDeclaredDetectorEvidence(s, result, project, revision, () => true, parent);
   await check('live-only-cas-and-tamper', async () => {
+    const plain = await evaluateDeclaredDetectorStudy(request);
+    await assert.rejects(save(session, plain, id, 1));
     await assert.rejects(save(session, structuredClone(live), id, 1));
     const saved = await save(session, live, id, 1);
     assert.equal(saved.revision, 2); assert.equal(saved.readback, 'verified-untrusted');
@@ -36,6 +41,7 @@ export async function runDeclaredDetectorEvidenceCases(check) {
     assert.equal((await inspectDeclaredDetectorEvidence(tampered)).entries[0].status, 'invalid');
   });
   await check('portable-inert-and-explicit-fresh-lineage', async () => {
+    mark('portable-package');
     const records = session.document.authoredRecords, text = await exportDeclaredDetectorPackage(session, id, 2, () => true);
     const inspected = await inspectDeclaredDetectorPackage(text);
     assert.equal(inspected.executed, false); assert.equal(inspected.authority, 'none');
@@ -46,7 +52,8 @@ export async function runDeclaredDetectorEvidenceCases(check) {
     const imported = await WorkbenchProjectSession.open(target, importedId, 'Imported', doc);
     assert.deepEqual(await inspectDeclaredDetectorEvidence(imported.document.authoredRecords), inspected.evidence);
     await assert.rejects(save(imported, inspected.evidence.entries[0].record.study, importedId, 2));
-    const fresh = await evaluateDeclaredDetectorStudy(request);
+    mark('fresh-lineage');
+    const fresh = await evaluateDeclaredDetectorStudyForEvidence(request);
     const saved = await save(imported, fresh, importedId, 2, records[0].sha256);
     assert.equal(saved.revision, 3);
     const history = await inspectDeclaredDetectorEvidence(imported.document.authoredRecords);
