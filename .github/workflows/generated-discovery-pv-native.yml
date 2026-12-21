@@ -49,7 +49,7 @@ jobs:
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '08186b8da197258aa0243ec16a8a5f511c6523c1eb381954cddade7f10c48754' ]]
-          jq -e '.version == 1 and .scope == "generated-discovery-native" and (.files | length) == 38' "$profile" >/dev/null
+          jq -e '.version == 1 and .scope == "generated-discovery-pv-native" and (.files | length) == 38' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
             [[ "$file" =~ ^(apps|packages|scripts|tests)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]]
