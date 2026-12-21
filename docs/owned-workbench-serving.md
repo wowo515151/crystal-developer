@@ -131,3 +131,8 @@ blockers remain visible. A restore does not execute, replay, or scientifically
 qualify the package. If a write is not confirmed, try opening the displayed target
 ID before retrying. Cancellation can prevent a pending commit but cannot undo a committed
 project.
+
+The explicit restore uses the shared bounded import staging service. It checks
+the exact UTF-8 transfer hash and byte count and submits contiguous UTF-16
+chunks before the inert new-project commit. Staging failures leave the active
+project unchanged. Cancellation cannot undo a commit that has already completed.

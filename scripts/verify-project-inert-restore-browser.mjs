@@ -93,7 +93,7 @@ try {
   const report = await outcome;
   if (report.ok !== true) {
     const phases = ['STUDY','CREATE','SAVE','INSPECT','RESTORE','OPEN','TAMPER','GUARDS'];
-    const codes = ['TIMEOUT','STUDY','CREATE','SAVE','INSPECT','RESTORE','OPEN','IDENTITY','TAMPER','COLLISION','PACK','SCHEMA','CANCEL','ABSENT','UNCLASSIFIED'];
+    const codes = ['TIMEOUT','STUDY','CREATE','SAVE','INSPECT','RESTORE','OPEN','IDENTITY','TAMPER','COLLISION','PACK','SCHEMA','CANCEL','ABSENT','LIMIT','STAGING','UNCLASSIFIED'];
     const phase = phases.includes(report.phase) ? report.phase : 'UNKNOWN';
     const code = codes.includes(report.code) ? report.code : 'UNCLASSIFIED';
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'fixture_phase=' + phase + '\nfixture_code=' + code + '\n');
@@ -101,7 +101,9 @@ try {
   }
   check(report.explicitInspectRestoreOpen === true && report.durableReopen === true && report.inert === true
     && report.unchangedOriginal === true && report.tamper === true && report.collision === true
-    && report.pack === true && report.schema === true && report.cancel === true && report.noMutation === true, 'FIXTURE');
+    && report.pack === true && report.schema === true && report.cancel === true && report.noMutation === true
+    && report.stagedMultiChunk === true && report.utf8 === true && report.cancelNoCommit === true
+    && report.stagingLimits === true, 'FIXTURE');
   result = { sourceCommit: expected, probeId: probe, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
     profileSHA256: sha(profileBytes), buildManifestSHA256: built.manifestSHA256, buildFiles: built.files,
     node: process.versions.node, imageVersion: process.env.ImageVersion, chrome: '158.0.8127.88', report,

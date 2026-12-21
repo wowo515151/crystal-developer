@@ -3,6 +3,10 @@
   "scope": "project-inert-restore",
   "files": [
     {
+      "path": "apps/headless/src/research-import-staging.ts",
+      "sha256": "fc82e7428477a9dc0b2a8d99d2cec8bd6babfc3e4a596e5c8e88efb1d042155b"
+    },
+    {
       "path": "apps/headless/commands/chain-d-replay.mjs",
       "sha256": "6b40464574e01592b4d647fbb0caf30f05ebc70da15cf730a0a44e2f509cc007"
     },
@@ -236,7 +240,7 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-project-inert-restore-fixture.mjs",
-      "sha256": "9ea853fb7574746102e1f9f8d82cd5279188042da658a67bb515f8a7493f0c55"
+      "sha256": "c8d972b3754f5dbd7d69d965d69a70f37287f25d9f59d83cc26a9823e765d8a5"
     },
     {
       "path": "apps/web/owned-workbench/index.html",
@@ -248,7 +252,7 @@
     },
     {
       "path": "apps/web/owned-workbench/project-restore-view.mjs",
-      "sha256": "ee8526b4cb77f8783082eeff12cfb25d4f86a17bced81171a6a9dcfb09692b87"
+      "sha256": "93f1572fd098c4d3caa144c46dfb8a2b081b9028ce4869a55c4fcebf81055498"
     },
     {
       "path": "apps/web/owned-workbench/pubchem-lookup.mjs",
@@ -968,11 +972,11 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "1804188fdd1279c959aa47febe67e0ab38098587714c20479ea61cae03ca0af2"
+      "sha256": "62a0d11efdad48d38f373316ba6e0079fd33a141001bdc20039bd53da266a121"
     },
     {
       "path": "scripts/verify-project-inert-restore-browser.mjs",
-      "sha256": "92f9bab895855ed63e2de2ee59a75056354ff42efa6cfc78b1c5195581a7c0fc"
+      "sha256": "330cb3c0457e001bc340853843a56017650607e338bd69e3f3085b98b84d8fba"
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",
