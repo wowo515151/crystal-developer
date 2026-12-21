@@ -1,4 +1,5 @@
 import { acquireSelectedChainACohort, validateDataCids } from '../../../packages/chains/src/chain-a-data.ts';
+import { mountDeclaredDetector } from '../declared-detector/view.mjs';
 import { CatalogueRegistry, catalogueSnapshot } from '../../../packages/data/src/catalogue.ts';
 import { canonicalPackJson } from '../../../packages/data/src/pack.ts';
 import { RationalArithmetic } from '../../../packages/core/src/rational.ts';
@@ -58,6 +59,7 @@ import {
 } from '../../../packages/data/src/mgo-process-reference.ts';
 
 const byId = id => document.getElementById(id);
+mountDeclaredDetector(byId('declared-detector-panel'));
 let session, busy = false, evidenceSaving = false, savedChainEvidence = [], evidenceRevision = null, chainDView, chainBView;
 let orbitalProjectId = null;
 const orbitalView = mountOrbitalSource(byId('orbital-source-panel'), {

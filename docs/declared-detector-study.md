@@ -56,3 +56,19 @@ inspection, inert package restoration and explicit fresh lineage. It does not
 establish browser durability or physical qualification. Earlier failed runs
 remain dated evidence. The last failure reached portable packaging, where the
 fixture did not meet the existing import input contract.
+
+## Owned workbench
+
+The Declared detector study section evaluates an editable, bounded declaration
+through the shared detector calculator. The initial EQE is an authored
+synthetic example, with its source declaration in
+`packages/chains/src/chain-declared-detector.ts`. Update the explicit EQE
+binding alongside any changed device conditions. The view reports unknown
+illumination, noise and response time where the inputs do not establish them.
+Editing invalidates the current result and its export until a fresh evaluation.
+
+Export copies the captured study, including its input and result identities.
+Pasted study text is inspected for integrity only and remains untrusted. It
+does not run a study or issue native project-save authority. Cancellation
+suppresses late publication; the bounded synchronous calculation is not a
+worker-stop guarantee. The existing source, device and production limits apply.

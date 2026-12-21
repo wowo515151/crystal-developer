@@ -2,13 +2,19 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "778abe2654955d5b93b395c8872ae10a8de481b2006c8b0235b3b496f5716888"
+    "sha256": "2bbbecf4fdfc33d61838e186625c6c93a6a879f9a88a5e0b40c42809dccd4c39"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "912c156b15f7f78f98c7bb8f5857f1c533bfed2b67296f9da7dfc990133e7111"
+    "sha256": "5f18956a231c2d7273198b26ea649b6c85ed9de29f17b96a6298efeb7ac3c3bd"
   },
   "modules": [
+    { "path": "packages/chains/src/chain-declared-detector.ts", "sha256": "0264ab89b2eb964581211497821068c0cb81859e84d0f0878fb7146f02fc6b36" },
+    { "path": "packages/detectors/src/declared-study.ts", "sha256": "ce848bdc820d7f37ace4a42845b216214805db0c88f5633a6a76fd5d4ac00c69" },
+    { "path": "packages/detectors/src/context.ts", "sha256": "5b393a4d304c4d524dbda5eb7c1afb47f61454c2131ebffac2771df6674ece84" },
+    { "path": "packages/detectors/src/response.ts", "sha256": "9e766e5a0243c120b4004511c2e238a184987c15409f7a9b3ece95cd3a2bedf4" },
+    { "path": "packages/detectors/src/noise.ts", "sha256": "06dbdb9eefc04477e506f571dfb1f9fb82de88cec3b8a3040dc1ff86154a1232" },
+    { "path": "apps/web/declared-detector/view.mjs", "sha256": "de6b509b6104505ab9c756381cc1d59f996580ef4dd0f20ad12693364eefe0b9" },
     {
       "path": "packages/chains/src/pubchem-identity.ts",
       "sha256": "da6aa6744e8b9141a1b467f9ec2046247d01434d275b6895ba86387fb2d46804"
