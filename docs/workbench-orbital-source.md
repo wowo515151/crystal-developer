@@ -28,3 +28,14 @@ The hosted qualification serves only the pinned existing manifest and two
 water fields on a private loopback host. It exercises the actual workbench
 view, browser-owned issuance and IndexedDB. It uses focused DOM keyboard
 events and does not qualify public deployment, strict typing or physical data.
+
+Hosted run 50709039344 at c9d9f8a61bc85a6658b308d7a7313efde8c2f838
+passed the bounded browser workflow, including durable IndexedDB reopen,
+stale-selection and stale-revision rejection, forged-result rejection and inert
+package inspection with zero source fetches. The browser records the relevant
+emitted operator/inspection closure and separately binds the full build
+identity. Browser binary identity remains unavailable. Earlier runs
+50707963090 and 50708454148 failed during export. The latter identified a
+property-count limit in the package codec; the correction retained that limit.
+The result covers the private pinned water fixture and focused DOM keyboard
+events, without establishing scientific validity or public deployment.
