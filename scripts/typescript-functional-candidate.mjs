@@ -31,12 +31,12 @@ const allowed = /^lib\.(?:es(?:5|6|20(?:15|16|17|18|19|20|21|22))(?:\.[a-z0-9]+)
 let bytes = 0;
 function collect(name) {
   check(allowed.test(name) && !name.includes('.full.'));
-  if (libraries.has('/' + name)) return;
+  if (libraries.has(name)) return;
   const source = available[name];
   check(typeof source === 'string' && libraries.size < 100);
   bytes += Buffer.byteLength(source, 'utf8');
   check(bytes <= 8 * 1024 * 1024);
-  libraries.set('/' + name, source);
+  libraries.set(name, source);
   const parsed = ts.createSourceFile(name, source, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
   check(parsed.referencedFiles.length === 0 && parsed.typeReferenceDirectives.length === 0);
   for (const ref of parsed.libReferenceDirectives) collect('lib.' + ref.fileName + '.d.ts');

@@ -51,7 +51,7 @@ jobs:
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           sha256sum --check --strict <<'PINS'
           0d6fb7ff5022a4bd35051c9668c46589b3f34dcee956ddf25bca9654986aa3cf  scripts/typescript-functional-candidate.py
-          a75b2b0ea119abd9e086bd29b49d65a5375e568cc1929df9d3d66585ae313ea9  scripts/typescript-functional-candidate.mjs
+          1af91b8d7be38a58f06fe28c4fbb1408c39cd79a02318d94daa78ef301f67057  scripts/typescript-functional-candidate.mjs
           bbb14ea61d0939d77c3c16b60475c9eb56299b36d84ea8dd60e8a47048ffcecc  packages/compiler/src/research-policy.ts
           252fa5f98445899d9383c48c763a72e40f19cabf54aafb1ab0c39e516380d931  package.json
           ed9d520ec934ea12bd618313ef6609f727e1e19aeed5ff0ea9620109851af121  package-lock.json
