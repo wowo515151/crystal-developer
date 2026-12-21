@@ -36,6 +36,12 @@ The workflow check recognizes the maintained literal forms and fails on an
 ambiguous binding. It does not interpret arbitrary workflow expressions or
 discover new inputs.
 
+For a selected browser fixture, add `--fixture apps/web/...mjs` together with
+the runner binding. The check compares the fixture's literal POST route with
+the runner's literal accepted route in the same verified profile. Missing,
+ambiguous or different routes fail. This source check does not establish that
+the browser reaches the route.
+
 These checks do not run the listed files, qualify their runtime behavior,
 authorize a hosted job or establish scientific results. The structural
 consumer check covers the pinned native generator's directory and literal

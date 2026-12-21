@@ -5,13 +5,29 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { verifyHostedWorkflowBinding, verifyIndexedSourceProfile } from '../scripts/verify-indexed-source-profile.mjs';
+import { verifyHostedConsumerInputs, verifyHostedWorkflowBinding, verifyIndexedSourceProfile } from '../scripts/verify-indexed-source-profile.mjs';
 
 const sourceRoot = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
 const profile = 'solver-pipeline/hosted-fixture/profile.json';
 const source = 'packages/example.mjs';
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const origin = 'https://github.com/wowo515151/crystal-developer.git';
+
+test('binds the selected fixture POST route to the selected runner', () => {
+  const runner = 'scripts/fixture-runner.mjs', fixture = 'apps/web/fixture.mjs';
+  const check = (post, accept) => {
+    const bytes = new Map([[runner, Buffer.from(accept)], [fixture, Buffer.from(post)]]);
+    const entries = [...bytes].map(([path, data]) => ({ path, sha256: sha(data) }));
+    return verifyHostedConsumerInputs(entries, path => bytes.get(path), { runner, runnerSHA256: sha(bytes.get(runner)), fixture });
+  };
+  const post = "fetch('/__example_result', { method: 'POST' })";
+  const accept = "request.method === 'POST' && request.url === '/__example_result'";
+  assert.equal(check(post, accept).resultRoute, '/__example_result');
+  assert.throws(() => check(post, accept.replace('example', 'other')), /route mismatch/);
+  assert.throws(() => check('', accept), /Missing or ambiguous/);
+  assert.throws(() => check(post + '\n' + post, accept), /Missing or ambiguous/);
+  assert.throws(() => check(post, accept + '\n' + accept), /Missing or ambiguous/);
+});
 
 function fixture(work) {
   const parent = path.join(sourceRoot, '.runtime');

@@ -21,7 +21,7 @@ const safePath = value => typeof value === 'string' && value.length <= 240 &&
 /** Check explicitly selected hosted consumers against already verified canonical blobs.
  * The caller supplies the workflow's reviewed runner hash. No paths are added to the profile.
  */
-export function verifyHostedConsumerInputs(entries, readMember, { runner, runnerSHA256, workbench = false } = {}) {
+export function verifyHostedConsumerInputs(entries, readMember, { runner, runnerSHA256, fixture, workbench = false } = {}) {
   const members = new Map(entries.map(entry => [entry.path, entry]));
   requireValue(members.size === entries.length, 'Duplicate hosted member');
   const read = name => {
@@ -34,6 +34,15 @@ export function verifyHostedConsumerInputs(entries, readMember, { runner, runner
     requireValue(safePath(runner) && /^scripts\/[A-Za-z0-9_./-]+\.mjs$/.test(runner) &&
       typeof runnerSHA256 === 'string' && /^[0-9a-f]{64}$/.test(runnerSHA256), 'Invalid hosted runner binding');
     requireValue(digest('sha256', read(runner)) === runnerSHA256, 'Hosted runner SHA-256 mismatch: ' + runner);
+  }
+  let resultRoute;
+  if (fixture !== undefined) {
+    requireValue(runner && safePath(fixture) && /^apps\/web\/[A-Za-z0-9_./-]+\.mjs$/.test(fixture), 'Invalid hosted fixture binding');
+    const posted = [...read(fixture).toString('utf8').matchAll(/\b(?:fetch|realFetch)\(\s*['"](\/__[A-Za-z0-9_]+)['"]\s*,\s*\{\s*method:\s*['"]POST['"]/g)];
+    const accepted = [...read(runner).toString('utf8').matchAll(/request\.method\s*===\s*['"]POST['"]\s*&&\s*request\.url\s*===\s*['"](\/__[A-Za-z0-9_]+)['"]/g)];
+    requireValue(posted.length === 1 && accepted.length === 1, 'Missing or ambiguous hosted result route');
+    requireValue(posted[0][1] === accepted[0][1], 'Hosted result route mismatch');
+    resultRoute = posted[0][1];
   }
   let buildInputs = 0;
   if (workbench) {
@@ -52,7 +61,7 @@ export function verifyHostedConsumerInputs(entries, readMember, { runner, runner
     }
     buildInputs = inputs.length;
   }
-  return { ...(runner ? { runner } : {}), ...(workbench ? { buildInputs } : {}) };
+  return { ...(runner ? { runner } : {}), ...(fixture ? { fixture, resultRoute } : {}), ...(workbench ? { buildInputs } : {}) };
 }
 
 /** Bind the two maintained workflow forms to their literal profile and runner pins.
@@ -207,6 +216,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
       else if (flag === '--commit' && !options.commit && args[0] && !args[0].startsWith('--')) options.commit = args.shift();
       else if (flag === '--runner' && !options.runner && args[0] && !args[0].startsWith('--')) options.runner = args.shift();
       else if (flag === '--runner-sha256' && !options.runnerSHA256 && args[0] && !args[0].startsWith('--')) options.runnerSHA256 = args.shift();
+      else if (flag === '--fixture' && !options.fixture && args[0] && !args[0].startsWith('--')) options.fixture = args.shift();
       else throw new Error('Invalid hosted consumer option');
     }
     console.log(JSON.stringify(verifyIndexedSourceProfile(process.cwd(), process.argv[3], Object.keys(options).length ? options : undefined)));
