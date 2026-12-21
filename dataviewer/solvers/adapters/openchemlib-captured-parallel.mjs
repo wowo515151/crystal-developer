@@ -79,6 +79,7 @@ export async function runOpenChemLibCapturedParallel(input, { signal } = {}) {
     const inspector = new URL('../../../packages/chains/src/chain-b-study.js', import.meta.url);
     const { inspectCapturedChainBProject } = await import(inspector.href);
     const inspected = await Promise.all(projects.map(project => inspectCapturedChainBProject(project, owner.signal)));
+    if (signal?.aborted) throw cancelled();
     const bindings = inspected.map(({ trust, evidence }) => {
       if (trust !== 'integrity-checked-untrusted') throw new Error('Captured result was not inspected.');
       const result = evidence.result, node = result.outputs[0], value = node.artifact.value;
