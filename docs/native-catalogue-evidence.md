@@ -32,3 +32,9 @@ passed at `268640fe1c9d51e79a51c0d1a9f751bf25f4a1b7`. Four ordered checks
 covered live issuance, tamper and lineage, inert portable restore with explicit
 fresh preparation, and missing-project-pack or selection denial. The official
 aggregate and step logs contain identical complete report payloads.
+
+The [source-closure qualification](https://github.com/wowo515151/crystal-developer/actions/runs/50699885050)
+passed at `41242f1e32bbe29cf6ddaca430bf48c526f87ffb`. Its four ordered
+checks include the version 2 source-closure and runtime identity assertions.
+Version 1 records remain readable with their original unavailable closure.
+The runtime binary is still unidentified and no exact replay is claimed.
