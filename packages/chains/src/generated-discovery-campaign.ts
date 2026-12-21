@@ -3,6 +3,12 @@ import { canonical } from '../../imports/src/json.ts';
 import { freezeChain } from './chain-executor.ts';
 import { sha256Text } from './sha256.ts';
 import { runDeclaredCandidateProposal, type DeclaredCandidateRequest } from './candidate-proposal-service.ts';
+import { ownedCatalogueContracts } from '../../projects/src/owned-project-contracts.ts';
+import { RationalArithmetic } from '../../core/src/rational.ts';
+import { modelData, tableData, type AdmittedModel, type AdmittedTable } from '../../models/src/admission.ts';
+import { prepareHypotheticalFeatures } from '../../models/src/features.ts';
+import { assessPhotovoltaicCandidate, type PVCandidateRequest, type PVAssessment } from '../../models/src/photovoltaic-candidate.ts';
+import type { CompositionDescriptorProfile } from '../../models/src/composition-descriptors.ts';
 
 export const generatedDiscoveryMethod = 'generated-discovery-campaign@1';
 export type DiscoveryDomain = 'photovoltaic' | 'thermoelectric' | 'ceramic';
@@ -14,12 +20,21 @@ export interface DiscoveryRequest {
 type Proposal = Awaited<ReturnType<typeof runDeclaredCandidateProposal>>;
 type Decision = Proposal['batch']['decisions'][number];
 type Outcome = 'missing-evidence' | 'duplicate' | 'unchanged-source' | 'out-of-domain' | 'cancelled' | 'budget' | 'pending';
-interface DecisionRow { outcome: Outcome; decision: Decision | null; candidateId: string | null; reason: string }
+interface PVReceipt {
+  candidateId: string; geometrySHA256: string; inputSHA256: string; modelSHA256: string;
+  features: Awaited<ReturnType<typeof prepareHypotheticalFeatures>>; assessment: PVAssessment | null;
+}
+interface PVBinding {
+  model: AdmittedModel; table?: AdmittedTable; compositionDescriptorProfile?: CompositionDescriptorProfile;
+  conditions: Record<string, number>; context: Record<string, string>;
+  request: Omit<PVCandidateRequest, 'candidateId' | 'inputSHA256'>;
+}
+interface DecisionRow { outcome: Outcome | 'assessed'; decision: Decision | null; candidateId: string | null; reason: string; pv?: PVReceipt }
 interface EntryRow {
   id: string; domain: DiscoveryDomain; requestSHA256: string; status: 'complete' | 'cancelled' | 'pending' | 'failed';
   proposal: Proposal | null; decisions: DecisionRow[]; reason: string | null;
 }
-const issued = new WeakMap<object, { request: DiscoveryRequest; rows: EntryRow[] }>();
+const issued = new WeakMap<object, { request: DiscoveryRequest; rows: EntryRow[]; binding?: PVBinding }>();
 const hash = (value: unknown) => sha256Text(canonical(value));
 const fail = (code = 'VALIDATION_FAILED'): never => { throw Object.assign(Error(code), { code }); };
 const id = (value: unknown) => typeof value === 'string' && /^[A-Za-z][A-Za-z0-9_.:@-]{0,159}$/.test(value);
@@ -41,16 +56,33 @@ function capture(raw: unknown): DiscoveryRequest {
   }
   return freezeChain(JSON.parse(JSON.stringify(request)));
 }
-// No installed candidate-bound PV model, transport curves or ceramic property
-// evidence exists for these native JARVIS substitutions. A domain label does
-// not grant any of those capabilities. Never transfer parent properties.
+// A domain label alone grants no candidate-bound model or property evidence.
+// Never transfer parent properties.
 function missingBinding(domain: DiscoveryDomain) {
   return domain === 'photovoltaic' ? 'CANDIDATE_BOUND_PV_MODEL_AND_FEATURES_MISSING' :
     domain === 'thermoelectric' ? 'CANDIDATE_BOUND_TRANSPORT_CURVES_MISSING' :
     'CANDIDATE_BOUND_CERAMIC_PROPERTY_EVIDENCE_MISSING';
 }
 type Progress = (entry: Readonly<{ id: string; status: EntryRow['status'] }>) => void;
-async function perform(request: DiscoveryRequest, prior?: EntryRow[], signal?: AbortSignal, progress?: Progress) {
+async function assessPV(candidate: Proposal['batch']['candidates'][number], binding: PVBinding): Promise<PVReceipt> {
+  const input = { composition: candidate.composition, phase: candidate.phase, structure: candidate.structure,
+    conditions: binding.conditions, context: binding.context };
+  const [geometrySHA256, inputSHA256] = await Promise.all([hash(candidate.structure), hash(input)]);
+  const features = await prepareHypotheticalFeatures(binding.model, input, {
+    contracts: ownedCatalogueContracts, arithmetic: new RationalArithmetic(),
+    compositionDescriptorProfile: binding.compositionDescriptorProfile,
+  }, binding.table);
+  let assessment: PVAssessment | null = null;
+  if (features.status === 'prepared') {
+    const subjectId = features.subject.kind === 'composition' ? candidate.composition.id : candidate.structure.id;
+    if (features.inputSHA256 !== inputSHA256 || features.subject.id !== subjectId) return fail('INTEGRITY_MISMATCH');
+    assessment = await assessPhotovoltaicCandidate(binding.model, features, { ...binding.request, candidateId: subjectId, inputSHA256 });
+  }
+  // Evidence is a portable description, not a reusable native feature token.
+  const description = JSON.parse(JSON.stringify(features)) as typeof features;
+  return { candidateId: candidate.id, geometrySHA256, inputSHA256, modelSHA256: binding.model.sha256, features: description, assessment };
+}
+async function perform(request: DiscoveryRequest, prior?: EntryRow[], signal?: AbortSignal, progress?: Progress, binding?: PVBinding) {
   const rows: EntryRow[] = [];
   const seen = new Map<string, string>();
   for (const [index, entry] of request.entries.entries()) {
@@ -59,7 +91,7 @@ async function perform(request: DiscoveryRequest, prior?: EntryRow[], signal?: A
     if (old && old.requestSHA256 !== requestSHA256) return fail('INTEGRITY_MISMATCH');
     if (old && (old.status === 'complete' || old.status === 'failed')) {
       rows.push(old);
-      for (const decision of old.decisions) if (decision.outcome === 'missing-evidence' && decision.candidateId)
+      for (const decision of old.decisions) if ((decision.outcome === 'missing-evidence' || decision.outcome === 'assessed') && decision.candidateId)
         seen.set(entry.domain + ':' + old.proposal!.batch.candidates.find(c => c.id === decision.candidateId)!.generation.fingerprint, decision.candidateId);
       continue;
     }
@@ -84,7 +116,15 @@ async function perform(request: DiscoveryRequest, prior?: EntryRow[], signal?: A
         const key = entry.domain + ':' + decision.fingerprint;
         const duplicate = seen.has(key);
         if (!duplicate) seen.set(key, decision.candidateId);
-        decisions.push({ outcome: duplicate ? 'duplicate' : 'missing-evidence', decision,
+        const candidate = proposal.batch.candidates.find(c => c.id === decision.candidateId);
+        if (!candidate) return fail('INTEGRITY_MISMATCH');
+        if (!duplicate && entry.domain === 'photovoltaic' && binding) {
+          // A started entry settles its bounded assessments before cancellation
+          // is observed at the next entry boundary. Retain the generated evidence.
+          const pv = await assessPV(candidate, binding);
+          decisions.push({ outcome: 'assessed', decision, candidateId: candidate.id,
+            reason: pv.assessment ? 'NATIVE_PV_ASSESSMENT' : 'NATIVE_FEATURES_ABSTAINED', pv });
+        } else decisions.push({ outcome: duplicate ? 'duplicate' : 'missing-evidence', decision,
           candidateId: decision.candidateId, reason: duplicate ? 'DUPLICATE_REPRESENTED_CELL' : missingBinding(entry.domain) });
       } else {
         const outcome = decision.disposition === 'duplicate' ? 'duplicate' :
@@ -100,7 +140,11 @@ async function perform(request: DiscoveryRequest, prior?: EntryRow[], signal?: A
     try { progress?.(Object.freeze({ id: entry.id, status: 'complete' })); } catch { /* advisory only */ }
   }
   const body = { method: generatedDiscoveryMethod, scope: 'hypothetical-unqualified' as const,
-    request, requestSHA256: await hash(request), rows,
+    request, requestSHA256: await hash(request), pvBinding: binding ? {
+      modelSHA256: binding.model.sha256, tableSHA256: binding.table?.sha256 ?? null,
+      contextSHA256: await hash({ conditions: binding.conditions, context: binding.context, request: binding.request }),
+      compositionProfileSHA256: binding.compositionDescriptorProfile?.sha256 ?? null,
+    } : null, rows,
     accounting: { requested: request.entries.length, complete: rows.filter(r => r.status === 'complete').length,
       failed: rows.filter(r => r.status === 'failed').length, pending: rows.filter(r => r.status === 'pending').length,
       cancelled: rows.filter(r => r.status === 'cancelled').length,
@@ -108,7 +152,7 @@ async function perform(request: DiscoveryRequest, prior?: EntryRow[], signal?: A
       unvisitedTuples: rows.reduce((n, r) => n + (r.proposal?.batch.accounting.unvisitedTuples ?? 0), 0) } };
   const evidence = freezeChain({ ...body, evidenceSHA256: await hash(body) });
   const handle = Object.freeze({ evidence });
-  issued.set(handle, { request, rows });
+  issued.set(handle, { request, rows, binding });
   return handle;
 }
 /** Native-only handle. Imported or serialized evidence cannot authorize resume. */
@@ -118,7 +162,29 @@ export async function runGeneratedDiscovery(raw: unknown, signal?: AbortSignal, 
 export async function resumeGeneratedDiscovery(handle: object, raw: unknown, signal?: AbortSignal) {
   const prior = issued.get(handle);
   if (!prior) return fail('NATIVE_HANDLE_REQUIRED');
+  if (prior.binding) return fail('NATIVE_HANDLE_REQUIRED');
   const request = capture(raw);
   if (await hash(request) !== await hash(prior.request)) return fail('INTEGRITY_MISMATCH');
   return perform(prior.request, prior.rows, signal);
+}
+
+/** Native host only. Serialized tokens cannot grant model or checkpoint authority. */
+export function createPVGeneratedDiscovery(binding: PVBinding) {
+  modelData(binding.model);
+  tableData(binding.model, binding.table);
+  inspectJson({ conditions: binding.conditions, context: binding.context, request: binding.request },
+    { maxBytes: 8192, maxDepth: 8, maxNodes: 128 });
+  const native: PVBinding = { model: binding.model, table: binding.table,
+    compositionDescriptorProfile: binding.compositionDescriptorProfile,
+    ...freezeChain(JSON.parse(JSON.stringify({ conditions: binding.conditions, context: binding.context, request: binding.request }))) };
+  return Object.freeze({
+    run: (raw: unknown, signal?: AbortSignal, progress?: Progress) => perform(capture(raw), undefined, signal, progress, native),
+    async resume(handle: object, raw: unknown, signal?: AbortSignal) {
+      const prior = issued.get(handle);
+      if (!prior || prior.binding !== native) return fail('NATIVE_HANDLE_REQUIRED');
+      const request = capture(raw);
+      if (await hash(request) !== await hash(prior.request)) return fail('INTEGRITY_MISMATCH');
+      return perform(prior.request, prior.rows, signal, undefined, native);
+    },
+  });
 }

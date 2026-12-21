@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { generatedDiscoveryMethod, runGeneratedDiscovery, resumeGeneratedDiscovery } from '../packages/chains/src/generated-discovery-campaign.ts';
+import { createHash } from 'node:crypto';
+import { generatedDiscoveryMethod, runGeneratedDiscovery, resumeGeneratedDiscovery, createPVGeneratedDiscovery } from '../packages/chains/src/generated-discovery-campaign.ts';
 import { declaredCandidateChoices } from '../packages/chains/src/candidate-proposal-service.ts';
+import { fixture } from './models/fixtures.ts';
+import { canonical } from '../packages/imports/src/json.ts';
 
 test('generated discovery retains requested and generated denominators across cancellation and resume', async t => {
   let network = 0;
@@ -46,4 +49,56 @@ test('generated discovery retains requested and generated denominators across ca
   await assert.rejects(() => resumeGeneratedDiscovery(resumed, altered), { code: 'INTEGRITY_MISMATCH' });
   await assert.rejects(() => resumeGeneratedDiscovery(structuredClone(resumed), request), { code: 'NATIVE_HANDLE_REQUIRED' });
   assert.equal(network, 0);
+});
+
+test('native PV binding prepares actual generated candidates without granting scientific qualification', async () => {
+  const hash = async text => createHash('sha256').update(text).digest('hex');
+  const f = await fixture(hash, (m, r, _c, table) => {
+    m.domain.elements = ['K', 'Cl'];
+    table.elements[0].element = 'K';
+    m.outputs[0].metric = 'band_gap_fundamental'; m.outputs[0].unit = 'eV';
+    m.outputs[0].bounds = { min: 0, max: 10 }; r.heldOut.outputs[0].unit = 'eV';
+  });
+  const model = await f.admit(), table = await f.authority.admitTable(f.tableText);
+  const conditions = { temperatureK: 300 }, context = {
+    form: 'synthetic-composition-fixture', measurementMethod: 'synthetic-math-fixture',
+  };
+  const binding = { model, table, conditions, context, request: {
+    temperatureK: 300, thicknessM: 5e-7, spectrumSHA256: 'a'.repeat(64), orientation: 'isotropic-polycrystal',
+  } };
+  assert.throws(() => createPVGeneratedDiscovery({ ...binding, model: { ...model } }), { code: 'MODEL_NOT_ADMITTED' });
+  const host = createPVGeneratedDiscovery(binding);
+  const choice = (await declaredCandidateChoices())[0];
+  const selection = { parentId: choice.parentId, policyId: choice.policyId, runId: 'run:pv', seed: 'seed:pv',
+    budget: { maxCandidates: 2, maxTuples: 2, maxSiteVisits: 4 } };
+  const request = { method: generatedDiscoveryMethod, id: 'discovery:pv', entries: [
+    { id: 'pv', domain: 'photovoltaic', selection }, { id: 'te', domain: 'thermoelectric', selection },
+  ] };
+  // Host options are captured, not read from mutable caller state during run/resume.
+  conditions.temperatureK = 999; context.form = 'changed'; binding.request.temperatureK = 999;
+  const abort = new AbortController();
+  const partial = await host.run(request, abort.signal, row => { if (row.id === 'pv') abort.abort(); });
+  const row = partial.evidence.rows[0], decision = row.decisions.find(d => d.outcome === 'assessed');
+  assert.ok(decision?.pv);
+  assert.equal(decision.pv.features.status, 'prepared');
+  assert.equal(decision.pv.assessment.status, 'abstain');
+  assert.equal(decision.pv.assessment.outputs.bandgap.reason, 'SYNTHETIC_OR_UNQUALIFIED_MODEL');
+  assert.equal(decision.pv.assessment.inputSHA256, decision.pv.inputSHA256);
+  assert.equal(decision.pv.candidateId, decision.candidateId);
+  assert.equal(decision.pv.modelSHA256, model.sha256);
+  const candidate = row.proposal.batch.candidates.find(c => c.id === decision.candidateId);
+  assert.equal(decision.pv.geometrySHA256, await hash(canonical(candidate.structure)));
+  assert.equal(decision.pv.inputSHA256, await hash(canonical({
+    composition: candidate.composition, phase: candidate.phase, structure: candidate.structure,
+    conditions: { temperatureK: 300 },
+    context: { form: 'synthetic-composition-fixture', measurementMethod: 'synthetic-math-fixture' },
+  })));
+  assert.equal(partial.evidence.accounting.pending, 1);
+  const other = createPVGeneratedDiscovery({ ...binding, conditions: { temperatureK: 301 } });
+  await assert.rejects(() => other.resume(partial, request), { code: 'NATIVE_HANDLE_REQUIRED' });
+  await assert.rejects(() => resumeGeneratedDiscovery(partial, request), { code: 'NATIVE_HANDLE_REQUIRED' });
+  const resumed = await host.resume(partial, request);
+  assert.equal(resumed.evidence.rows[0], row);
+  assert.equal(resumed.evidence.rows[1].decisions.find(d => d.outcome === 'missing-evidence').reason,
+    'CANDIDATE_BOUND_TRANSPORT_CURVES_MISSING');
 });
