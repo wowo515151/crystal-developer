@@ -69,3 +69,12 @@ the source screens establishes physical GPU execution or hardware speedup.
 The [pinned source screen](https://github.com/wowo515151/crystal-developer/actions/runs/50741062760) inspected structural metadata at [ae3c7806](https://github.com/jinzhezenggroup/generativeqc/tree/ae3c7806f6526c3703716b730dac5ac2ab73d612). The browser app references separate GPU, compute and orbital modules. The orbital exports include `readOrbitalBasis(wasmModule)`, `packBasisGeometryForGpu(basisJson)` and `contractMoShellCoefficients(basisJson, spin, moIndex, …)`. Compute exports include F32 and double-single reference GEMM. The inspected orbital path contains GPU dispatch and readback markers. The upstream [workbench documentation](https://qc.jinzhezeng.group/en/latest/user/web_workbench.html) separately describes optional CPU WASM pthreads and single-thread fallback.
 
 The orbital path needs a WASM-derived basis and molecular-orbital coefficients. Our stored cube samples do not supply that contract. Export names and unit tokens do not establish complete units, argument semantics, or a compatible minimal runtime closure. GPL-3.0-or-later source and third-party notices would need review for the actual bundled assets. Park this route without a custom build or new coefficient engine. This source-only inspection did not run the upstream code, qualify GPU computation or demonstrate kernel threading.
+
+## Optimization browser leads — 2026-12-20 ABT
+
+| Candidate | Evidence and limit |
+| --- | --- |
+| [HiGHS-JS](https://ergo-code.github.io/highs-js/) | [v1.16.1](https://github.com/ERGO-Code/highs-js/releases/tag/v1.16.1), commit `faf4c1d4d19187d4ea11c88d61d10c34720333a2`, lists prebuilt `highs.mjs` and `highs.wasm` with SHA-256 `2ff9053ac85e9474a4ad9b373c5ed85b71e3c49c549b61d4551301debb6bbaf5` and `6d9b2ac11cf8e748df49ad1a55866dcc41ebf0669a907b4c7193fbeaa9cfe708`. The MIT browser API accepts LP/MPS models and supports LP, MILP and convex QP. Its documentation specifies a single-threaded solve and recommends a Worker. Separate models could use independent owned workers. Native HiGHS parallelism does not establish browser kernel threads. No existing project LP criterion was identified for qualification. |
+| [GLPK.js](https://github.com/jvail/glpk.js) | Browser LP/MILP uses an asynchronous Worker API. The repository declares GPL-3.0. This is an independent-worker lead; no threaded kernel or qualified project integration was established. |
+
+These are source and release-metadata observations. No solver was executed or acquired locally for this screen.
