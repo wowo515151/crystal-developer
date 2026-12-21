@@ -1368,6 +1368,18 @@
       "gitBlob": "660dcb713642116fb746dd8c2b46b46246dd048e",
       "sha256": "7769cc7e36fd94794e5e986ecfb4ae1f1b1842084c8f018642ba6f0d955cae35",
       "bytes": 480
+    },
+    {
+      "path": "apps/headless/src/native-chain-b-replay.mjs",
+      "gitBlob": "b64513f78491dadad328177724432e91d5e851f9",
+      "sha256": "0e672e19cdf6a46ef19a70a077b84735c9fcfb2f4c104b8e6437b549d444343b",
+      "bytes": 1295
+    },
+    {
+      "path": "packages/runner/src/native-study-worker-broker.mjs",
+      "gitBlob": "fe119a6fff4f79ac2143086065207a3926609cb6",
+      "sha256": "d3a08f00dddaf678b91ee9990c3ed27fd1e67a4582c4654b06a3eaaee635cea3",
+      "bytes": 547
     }
   ],
   "assets": [
