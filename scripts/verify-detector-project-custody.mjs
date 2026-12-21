@@ -93,7 +93,7 @@ try {
   const report = await outcome;
   if (report.ok !== true) {
     const phases = ['MOUNT','CREATE','SAVE','SECOND','REOPEN','PACKAGE','TAMPER'];
-    const codes = ['TIMEOUT','ACTION','STUDY','READBACK','SELECTION','STALE_CAS','INERT','STUDY_IDENTITY','PACKAGE','PACKAGE_IDENTITY','TAMPER','UNCLASSIFIED'];
+    const codes = ['TIMEOUT','ACTION','STUDY','READBACK','SELECTION','STALE_CAS','SAVE_PENDING','SAVE_SETTLED','INERT','STUDY_IDENTITY','PACKAGE','PACKAGE_IDENTITY','TAMPER','UNCLASSIFIED'];
     const phase = phases.includes(report.phase) ? report.phase : 'UNKNOWN';
     const code = codes.includes(report.code) ? report.code : 'UNCLASSIFIED';
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'fixture_phase=' + phase + '\nfixture_code=' + code + '\n');

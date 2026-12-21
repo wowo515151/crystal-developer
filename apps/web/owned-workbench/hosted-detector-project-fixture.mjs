@@ -6,6 +6,7 @@ import { sha256Text } from '/packages/chains/src/sha256.js';
 
 const check = (condition, code) => { if (!condition) throw Object.assign(Error(), { fixtureCode: code }); };
 const rejects = async action => { try { await action(); return false; } catch { return true; } };
+const rejectsCode = async (action, code) => { try { await action(); return false; } catch (error) { return error?.code === code; } };
 const part = name => document.querySelector('#declared-detector-panel [data-part="' + name + '"]');
 const status = () => part('project-status').textContent;
 async function wait(predicate) {
@@ -45,8 +46,12 @@ try {
     checked.entries[0].record.study.resultSHA256 === first.resultSHA256, 'READBACK');
   check(await rejects(() => saveDetectorObservation(stale, study, id, revision, () => false)), 'SELECTION');
   phase = 'SECOND';
-  await click('project-save', 'Retained caller-unverified observation');
-  check(await rejects(() => stale.appendAuthoredRecords(revision, [])), 'STALE_CAS');
+  part('project-save').click();
+  check(part('project-save').disabled && status().startsWith('Retaining caller-unverified'), 'SAVE_PENDING');
+  await wait(() => status().startsWith('Retained caller-unverified observation'));
+  const settled = await store.open(id);
+  check(settled.project.revision === revision + 1 && settled.project.revisions.at(-1).document.authoredRecords.length === 2, 'SAVE_SETTLED');
+  check(await rejectsCode(() => stale.appendAuthoredRecords(revision, []), 'REVISION_CONFLICT'), 'STALE_CAS');
   phase = 'REOPEN';
   await create('Separate detector project');
   document.getElementById('project-id').value = id;

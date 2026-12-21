@@ -65,7 +65,7 @@ export function mountDeclaredDetector(container, project = null) {
   }
   const controller = new DeclaredDetectorController(), listeners = new AbortController();
   let generation = 0, disposed = false, quickDirty = false, quickAvailable = false, activeTarget = null;
-  let projectGeneration = 0, observations = [], observationContext = null;
+  let projectGeneration = 0, observations = [], observationContext = null, projectPending = false;
   const projectStatus = message => { if (project) el('project-status').textContent = message; };
   function invalidateProject() {
     ++projectGeneration; observations = []; observationContext = null;
@@ -100,7 +100,7 @@ export function mountDeclaredDetector(container, project = null) {
     const state = controller.state;
     el('cancel').disabled = !state.busy;
     el('export').disabled = state.busy || !state.study;
-    if (project) el('project-save').disabled = state.busy || !state.study || state.imported;
+    if (project) el('project-save').disabled = projectPending || state.busy || !state.study || state.imported;
     el('run').disabled = quickDirty;
     el('apply').disabled = !quickAvailable || !quickDirty;
     for (const name of ['wavelength', 'bias', 'temperature']) el(name).disabled = !quickAvailable;
@@ -207,16 +207,18 @@ export function mountDeclaredDetector(container, project = null) {
     };
     on('project-save', 'click', async () => {
       const state = controller.state;
-      if (state.busy || !state.study || state.imported) return;
+      if (projectPending || state.busy || !state.study || state.imported) return;
       const ctx = snapshot(); if (!ctx) return;
       const text = controller.export();
+      projectPending = true; controls(); projectStatus('Retaining caller-unverified observation…');
       try {
         const saved = await project.save(ctx, text);
         if (ctx.selected() && saved.publicationAllowed) {
           project.changed(ctx.session);
           projectStatus('Retained caller-unverified observation at revision ' + saved.revision + ' · ' + saved.accepted + '.');
         }
-      } catch { if (ctx.current()) projectStatus('Observation was not retained. Check the project revision.'); }
+      } catch { if (ctx.selected()) projectStatus('Observation could not be retained. Check the project revision.'); }
+      finally { projectPending = false; if (!disposed) controls(); }
     });
     on('project-list', 'click', async () => {
       const ctx = snapshot(); if (!ctx) return;
