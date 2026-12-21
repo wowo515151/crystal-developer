@@ -70,7 +70,7 @@ emit(outBase+'/WEBGPU-MD-LICENSE.txt',load('LICENSE'));
 emit(outBase+'/runtime.mjs',readFileSync('solver-pipeline/webgpu-md-runtime/entry.mjs'));
 emit(outBase+'/contract.mjs',readFileSync('dataviewer/solvers/adapters/webgpu-md-lj-contract.mjs'));
 const registryBytes=readFileSync('solver-pipeline/webgpu-md-runtime/registry-profile.json');
-check(sha(registryBytes)==='57cb3aed6991cae4b0fb82a611ccd0ea33ee75218ff2ad29fe529fb18daf6c66','REGISTRY_PIN');
+check(sha(registryBytes)==='eec9e27576218a2d9e7f48c16bdd6d0714e7166b584bb433f1e808cba9d07d25','REGISTRY_PIN');
 const registry=JSON.parse(registryBytes);
 check(registry.schema===1 && registry.files.length===65,'REGISTRY_PROFILE');
 for(const f of registry.files) {

@@ -5,8 +5,8 @@
   "files": [
     {
       "path": "dataviewer/solvers/adapter-contract.mjs",
-      "sha256": "869b3e2537770df38e9c298d845e17d0ee99a6e0df512cad2d4b003e4e72b663",
-      "bytes": 44939
+      "sha256": "a4a2ea6d0e8c869ea5b44aeb85bd084edb8724363012c4daf62d97b801648640",
+      "bytes": 44950
     },
     {
       "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",

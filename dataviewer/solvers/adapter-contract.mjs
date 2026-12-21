@@ -598,7 +598,7 @@ function validateShiftedLJResult(value, metrics, provenance, hasGeometry) {
   const exact=(o,keys)=>o && !Array.isArray(o) && typeof o==='object' && Object.keys(o).length===keys.length && keys.every(k=>Object.hasOwn(o,k));
   const triple=a=>Array.isArray(a) && a.length===3 && a.every(x=>typeof x==='number' && Number.isFinite(x) && Math.fround(x)===x);
   const id=s=>typeof s==='string' && /^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/.test(s);
-  const info=s=>typeof s==='string' && /^[A-Za-z0-9 ._+()/-]{0,96}$/.test(s);
+  const info=s=>typeof s==='string' && s.length<=96 && !/[\p{Cc}\p{Zl}\p{Zp}]/u.test(s);
   const convention='full-neighbor-list; half pair sum; potential shifted to zero at cutoff';
   if (hasGeometry || !exact(v,['schema','state','sourceId','inputSHA256','model','units','energyConvention','evaluatedPositions','evaluatedParameters','energy','forces','runtime']) ||
     v.schema!==1 || v.state!=='completed' || typeof v.sourceId!=='string' || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(v.sourceId) ||
