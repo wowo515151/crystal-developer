@@ -22,8 +22,12 @@ export default async function main(ctx: StudyContext): Promise<void> {
 const loop = `import type { StudyContext } from "@crystal/sdk";
 export default async function main(ctx: StudyContext): Promise<void> { while (true) {} }`;
 
+type ProbePhase = 'ENVIRONMENT' | 'SETUP' | 'POSITIVE' | 'STOP' | 'RECOVERY';
+let probePhase: ProbePhase = 'ENVIRONMENT';
 async function run() {
+  probePhase = 'ENVIRONMENT';
   const environment = await createBrowserR1Environment(new URL('/crystal-developer/', location.href).href, new AbortController().signal, { allowLoopbackTestOrigin: true });
+  probePhase = 'SETUP';
   const store = new ArtifactStore({ projectId: 'project:browser-r1', backend: new MemoryArtifactBackend(),
     validators: environment.services.contracts.validators, authorizeSelection: () => true });
   const nativeRuns = new Map<string, ReturnType<typeof createR1NativeRun>>();
@@ -68,7 +72,9 @@ async function run() {
     return sha(JSON.stringify(value));
   }
   try {
+    probePhase = 'POSITIVE';
     const first = await positive('run:browser-r1-positive');
+    probePhase = 'STOP';
     const running = new Promise<void>(resolve => { loopRunning = resolve; });
     const looping = await submit('run:browser-r1-loop', loop);
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -79,8 +85,13 @@ async function run() {
     const stopped = await looping.stop();
     check(stopped.state === 'cancelled' && stopped.runtime?.stats.hardStop && stopped.runtime.stats.workerTerminated);
     check(stopped.artifacts.length === 0);
+    probePhase = 'RECOVERY';
     check(await positive('run:browser-r1-recovered') === first && terminated === workers);
     return { passed: true, workers, terminated, resultSHA256: first };
   } finally { await controller.dispose(); environment.close(); }
 }
-Object.defineProperty(window, 'sdkR1Probe', { value: Object.freeze({ run }), configurable: false });
+async function probe() {
+  try { return await run(); }
+  catch { return { passed: false, phase: probePhase }; }
+}
+Object.defineProperty(window, 'sdkR1Probe', { value: Object.freeze({ run: probe }), configurable: false });

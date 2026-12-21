@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = path.join(root, '.sdk-r1-browser-dist');
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const pack = 'synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b';
-const phases = Object.freeze(['BOOTSTRAP', 'BUILD', 'HOST', 'CHROME', 'PROBE']);
+const phases = Object.freeze(['BOOTSTRAP', 'BUILD', 'HOST', 'CHROME', 'PAGE', 'MODULE', 'PROBE', 'ENVIRONMENT', 'SETUP', 'POSITIVE', 'STOP', 'RECOVERY']);
 let phase = 'BOOTSTRAP', server, browser;
 try {
   assert.equal(process.env.GITHUB_ACTIONS, 'true');
@@ -77,10 +77,22 @@ try {
     external++; return route.abort();
   });
   const page = await context.newPage();
-  phase = 'PROBE';
+  phase = 'PAGE';
   await page.goto('http://127.0.0.1:4187/crystal-developer/', { waitUntil: 'load', timeout: 30000 });
+  phase = 'MODULE';
   await page.waitForFunction(() => !!window.sdkR1Probe, null, { timeout: 30000 });
+  phase = 'PROBE';
   const result = await page.evaluate(async () => window.sdkR1Probe.run());
+  if (!result.passed) {
+    switch (result.phase) {
+      case 'ENVIRONMENT': phase = 'ENVIRONMENT'; break;
+      case 'SETUP': phase = 'SETUP'; break;
+      case 'POSITIVE': phase = 'POSITIVE'; break;
+      case 'STOP': phase = 'STOP'; break;
+      case 'RECOVERY': phase = 'RECOVERY'; break;
+    }
+    throw new Error('PROBE_FAILED');
+  }
   assert.equal(result.passed, true); assert.equal(result.workers, 3); assert.equal(result.terminated, 3);
   assert.match(result.resultSHA256, /^[a-f0-9]{64}$/); assert.equal(external, 0);
   await context.close();
