@@ -1,0 +1,657 @@
+name: FEAScript 0.4.0 inert closure review
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+      probe_id:
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: feascript-040-closure
+  cancel-in-progress: false
+jobs:
+  inspect:
+    if: github.repository == 'wowo515151/crystal-developer' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - name: Retrieve exact first-party inspector
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$PROBE_ID" =~ ^[0-9a-f-]{36}$ && "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone /scripts/inspect-feascript-040-closure.mjs
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+      - name: Verify pinned upstream tree as metadata
+        id: tree
+        env:
+          HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" ]]
+          "$node" scripts/inspect-feascript-040-closure.mjs tree 2>/dev/null
+      - name: Verify pinned source blobs as inert data
+        id: inspect
+        env:
+          HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" ]]
+          "$node" scripts/inspect-feascript-040-closure.mjs inspect 2>/dev/null
+      - name: Tree ${{ steps.tree.outputs.status }} ${{ steps.tree.outputs.commit }} ${{ steps.tree.outputs.tree }} count ${{ steps.tree.outputs.count }} bundles ${{ steps.tree.outputs.browserBundles }}
+        if: always()
+        run: 'true'
+      - name: Blobs ${{ steps.inspect.outputs.status }} ${{ steps.inspect.outputs.package }}
+        if: always()
+        run: 'true'
+      - name: "file00 ${{ steps.inspect.outputs.file00 }}"
+        if: steps.inspect.outputs.file00 != ''
+        run: 'true'
+      - name: "imports00 ${{ steps.inspect.outputs.imports00 }}"
+        if: steps.inspect.outputs.file00 != ''
+        run: 'true'
+      - name: "signals00 ${{ steps.inspect.outputs.signals00 }}"
+        if: steps.inspect.outputs.file00 != ''
+        run: 'true'
+      - name: "counts00 ${{ steps.inspect.outputs.counts00 }}"
+        if: steps.inspect.outputs.file00 != ''
+        run: 'true'
+      - name: "file01 ${{ steps.inspect.outputs.file01 }}"
+        if: steps.inspect.outputs.file01 != ''
+        run: 'true'
+      - name: "imports01 ${{ steps.inspect.outputs.imports01 }}"
+        if: steps.inspect.outputs.file01 != ''
+        run: 'true'
+      - name: "signals01 ${{ steps.inspect.outputs.signals01 }}"
+        if: steps.inspect.outputs.file01 != ''
+        run: 'true'
+      - name: "counts01 ${{ steps.inspect.outputs.counts01 }}"
+        if: steps.inspect.outputs.file01 != ''
+        run: 'true'
+      - name: "file02 ${{ steps.inspect.outputs.file02 }}"
+        if: steps.inspect.outputs.file02 != ''
+        run: 'true'
+      - name: "imports02 ${{ steps.inspect.outputs.imports02 }}"
+        if: steps.inspect.outputs.file02 != ''
+        run: 'true'
+      - name: "signals02 ${{ steps.inspect.outputs.signals02 }}"
+        if: steps.inspect.outputs.file02 != ''
+        run: 'true'
+      - name: "counts02 ${{ steps.inspect.outputs.counts02 }}"
+        if: steps.inspect.outputs.file02 != ''
+        run: 'true'
+      - name: "file03 ${{ steps.inspect.outputs.file03 }}"
+        if: steps.inspect.outputs.file03 != ''
+        run: 'true'
+      - name: "imports03 ${{ steps.inspect.outputs.imports03 }}"
+        if: steps.inspect.outputs.file03 != ''
+        run: 'true'
+      - name: "signals03 ${{ steps.inspect.outputs.signals03 }}"
+        if: steps.inspect.outputs.file03 != ''
+        run: 'true'
+      - name: "counts03 ${{ steps.inspect.outputs.counts03 }}"
+        if: steps.inspect.outputs.file03 != ''
+        run: 'true'
+      - name: "file04 ${{ steps.inspect.outputs.file04 }}"
+        if: steps.inspect.outputs.file04 != ''
+        run: 'true'
+      - name: "imports04 ${{ steps.inspect.outputs.imports04 }}"
+        if: steps.inspect.outputs.file04 != ''
+        run: 'true'
+      - name: "signals04 ${{ steps.inspect.outputs.signals04 }}"
+        if: steps.inspect.outputs.file04 != ''
+        run: 'true'
+      - name: "counts04 ${{ steps.inspect.outputs.counts04 }}"
+        if: steps.inspect.outputs.file04 != ''
+        run: 'true'
+      - name: "file05 ${{ steps.inspect.outputs.file05 }}"
+        if: steps.inspect.outputs.file05 != ''
+        run: 'true'
+      - name: "imports05 ${{ steps.inspect.outputs.imports05 }}"
+        if: steps.inspect.outputs.file05 != ''
+        run: 'true'
+      - name: "signals05 ${{ steps.inspect.outputs.signals05 }}"
+        if: steps.inspect.outputs.file05 != ''
+        run: 'true'
+      - name: "counts05 ${{ steps.inspect.outputs.counts05 }}"
+        if: steps.inspect.outputs.file05 != ''
+        run: 'true'
+      - name: "file06 ${{ steps.inspect.outputs.file06 }}"
+        if: steps.inspect.outputs.file06 != ''
+        run: 'true'
+      - name: "imports06 ${{ steps.inspect.outputs.imports06 }}"
+        if: steps.inspect.outputs.file06 != ''
+        run: 'true'
+      - name: "signals06 ${{ steps.inspect.outputs.signals06 }}"
+        if: steps.inspect.outputs.file06 != ''
+        run: 'true'
+      - name: "counts06 ${{ steps.inspect.outputs.counts06 }}"
+        if: steps.inspect.outputs.file06 != ''
+        run: 'true'
+      - name: "file07 ${{ steps.inspect.outputs.file07 }}"
+        if: steps.inspect.outputs.file07 != ''
+        run: 'true'
+      - name: "imports07 ${{ steps.inspect.outputs.imports07 }}"
+        if: steps.inspect.outputs.file07 != ''
+        run: 'true'
+      - name: "signals07 ${{ steps.inspect.outputs.signals07 }}"
+        if: steps.inspect.outputs.file07 != ''
+        run: 'true'
+      - name: "counts07 ${{ steps.inspect.outputs.counts07 }}"
+        if: steps.inspect.outputs.file07 != ''
+        run: 'true'
+      - name: "file08 ${{ steps.inspect.outputs.file08 }}"
+        if: steps.inspect.outputs.file08 != ''
+        run: 'true'
+      - name: "imports08 ${{ steps.inspect.outputs.imports08 }}"
+        if: steps.inspect.outputs.file08 != ''
+        run: 'true'
+      - name: "signals08 ${{ steps.inspect.outputs.signals08 }}"
+        if: steps.inspect.outputs.file08 != ''
+        run: 'true'
+      - name: "counts08 ${{ steps.inspect.outputs.counts08 }}"
+        if: steps.inspect.outputs.file08 != ''
+        run: 'true'
+      - name: "file09 ${{ steps.inspect.outputs.file09 }}"
+        if: steps.inspect.outputs.file09 != ''
+        run: 'true'
+      - name: "imports09 ${{ steps.inspect.outputs.imports09 }}"
+        if: steps.inspect.outputs.file09 != ''
+        run: 'true'
+      - name: "signals09 ${{ steps.inspect.outputs.signals09 }}"
+        if: steps.inspect.outputs.file09 != ''
+        run: 'true'
+      - name: "counts09 ${{ steps.inspect.outputs.counts09 }}"
+        if: steps.inspect.outputs.file09 != ''
+        run: 'true'
+      - name: "file10 ${{ steps.inspect.outputs.file10 }}"
+        if: steps.inspect.outputs.file10 != ''
+        run: 'true'
+      - name: "imports10 ${{ steps.inspect.outputs.imports10 }}"
+        if: steps.inspect.outputs.file10 != ''
+        run: 'true'
+      - name: "signals10 ${{ steps.inspect.outputs.signals10 }}"
+        if: steps.inspect.outputs.file10 != ''
+        run: 'true'
+      - name: "counts10 ${{ steps.inspect.outputs.counts10 }}"
+        if: steps.inspect.outputs.file10 != ''
+        run: 'true'
+      - name: "file11 ${{ steps.inspect.outputs.file11 }}"
+        if: steps.inspect.outputs.file11 != ''
+        run: 'true'
+      - name: "imports11 ${{ steps.inspect.outputs.imports11 }}"
+        if: steps.inspect.outputs.file11 != ''
+        run: 'true'
+      - name: "signals11 ${{ steps.inspect.outputs.signals11 }}"
+        if: steps.inspect.outputs.file11 != ''
+        run: 'true'
+      - name: "counts11 ${{ steps.inspect.outputs.counts11 }}"
+        if: steps.inspect.outputs.file11 != ''
+        run: 'true'
+      - name: "file12 ${{ steps.inspect.outputs.file12 }}"
+        if: steps.inspect.outputs.file12 != ''
+        run: 'true'
+      - name: "imports12 ${{ steps.inspect.outputs.imports12 }}"
+        if: steps.inspect.outputs.file12 != ''
+        run: 'true'
+      - name: "signals12 ${{ steps.inspect.outputs.signals12 }}"
+        if: steps.inspect.outputs.file12 != ''
+        run: 'true'
+      - name: "counts12 ${{ steps.inspect.outputs.counts12 }}"
+        if: steps.inspect.outputs.file12 != ''
+        run: 'true'
+      - name: "file13 ${{ steps.inspect.outputs.file13 }}"
+        if: steps.inspect.outputs.file13 != ''
+        run: 'true'
+      - name: "imports13 ${{ steps.inspect.outputs.imports13 }}"
+        if: steps.inspect.outputs.file13 != ''
+        run: 'true'
+      - name: "signals13 ${{ steps.inspect.outputs.signals13 }}"
+        if: steps.inspect.outputs.file13 != ''
+        run: 'true'
+      - name: "counts13 ${{ steps.inspect.outputs.counts13 }}"
+        if: steps.inspect.outputs.file13 != ''
+        run: 'true'
+      - name: "file14 ${{ steps.inspect.outputs.file14 }}"
+        if: steps.inspect.outputs.file14 != ''
+        run: 'true'
+      - name: "imports14 ${{ steps.inspect.outputs.imports14 }}"
+        if: steps.inspect.outputs.file14 != ''
+        run: 'true'
+      - name: "signals14 ${{ steps.inspect.outputs.signals14 }}"
+        if: steps.inspect.outputs.file14 != ''
+        run: 'true'
+      - name: "counts14 ${{ steps.inspect.outputs.counts14 }}"
+        if: steps.inspect.outputs.file14 != ''
+        run: 'true'
+      - name: "file15 ${{ steps.inspect.outputs.file15 }}"
+        if: steps.inspect.outputs.file15 != ''
+        run: 'true'
+      - name: "imports15 ${{ steps.inspect.outputs.imports15 }}"
+        if: steps.inspect.outputs.file15 != ''
+        run: 'true'
+      - name: "signals15 ${{ steps.inspect.outputs.signals15 }}"
+        if: steps.inspect.outputs.file15 != ''
+        run: 'true'
+      - name: "counts15 ${{ steps.inspect.outputs.counts15 }}"
+        if: steps.inspect.outputs.file15 != ''
+        run: 'true'
+      - name: "file16 ${{ steps.inspect.outputs.file16 }}"
+        if: steps.inspect.outputs.file16 != ''
+        run: 'true'
+      - name: "imports16 ${{ steps.inspect.outputs.imports16 }}"
+        if: steps.inspect.outputs.file16 != ''
+        run: 'true'
+      - name: "signals16 ${{ steps.inspect.outputs.signals16 }}"
+        if: steps.inspect.outputs.file16 != ''
+        run: 'true'
+      - name: "counts16 ${{ steps.inspect.outputs.counts16 }}"
+        if: steps.inspect.outputs.file16 != ''
+        run: 'true'
+      - name: "file17 ${{ steps.inspect.outputs.file17 }}"
+        if: steps.inspect.outputs.file17 != ''
+        run: 'true'
+      - name: "imports17 ${{ steps.inspect.outputs.imports17 }}"
+        if: steps.inspect.outputs.file17 != ''
+        run: 'true'
+      - name: "signals17 ${{ steps.inspect.outputs.signals17 }}"
+        if: steps.inspect.outputs.file17 != ''
+        run: 'true'
+      - name: "counts17 ${{ steps.inspect.outputs.counts17 }}"
+        if: steps.inspect.outputs.file17 != ''
+        run: 'true'
+      - name: "file18 ${{ steps.inspect.outputs.file18 }}"
+        if: steps.inspect.outputs.file18 != ''
+        run: 'true'
+      - name: "imports18 ${{ steps.inspect.outputs.imports18 }}"
+        if: steps.inspect.outputs.file18 != ''
+        run: 'true'
+      - name: "signals18 ${{ steps.inspect.outputs.signals18 }}"
+        if: steps.inspect.outputs.file18 != ''
+        run: 'true'
+      - name: "counts18 ${{ steps.inspect.outputs.counts18 }}"
+        if: steps.inspect.outputs.file18 != ''
+        run: 'true'
+      - name: "file19 ${{ steps.inspect.outputs.file19 }}"
+        if: steps.inspect.outputs.file19 != ''
+        run: 'true'
+      - name: "imports19 ${{ steps.inspect.outputs.imports19 }}"
+        if: steps.inspect.outputs.file19 != ''
+        run: 'true'
+      - name: "signals19 ${{ steps.inspect.outputs.signals19 }}"
+        if: steps.inspect.outputs.file19 != ''
+        run: 'true'
+      - name: "counts19 ${{ steps.inspect.outputs.counts19 }}"
+        if: steps.inspect.outputs.file19 != ''
+        run: 'true'
+      - name: "file20 ${{ steps.inspect.outputs.file20 }}"
+        if: steps.inspect.outputs.file20 != ''
+        run: 'true'
+      - name: "imports20 ${{ steps.inspect.outputs.imports20 }}"
+        if: steps.inspect.outputs.file20 != ''
+        run: 'true'
+      - name: "signals20 ${{ steps.inspect.outputs.signals20 }}"
+        if: steps.inspect.outputs.file20 != ''
+        run: 'true'
+      - name: "counts20 ${{ steps.inspect.outputs.counts20 }}"
+        if: steps.inspect.outputs.file20 != ''
+        run: 'true'
+      - name: "file21 ${{ steps.inspect.outputs.file21 }}"
+        if: steps.inspect.outputs.file21 != ''
+        run: 'true'
+      - name: "imports21 ${{ steps.inspect.outputs.imports21 }}"
+        if: steps.inspect.outputs.file21 != ''
+        run: 'true'
+      - name: "signals21 ${{ steps.inspect.outputs.signals21 }}"
+        if: steps.inspect.outputs.file21 != ''
+        run: 'true'
+      - name: "counts21 ${{ steps.inspect.outputs.counts21 }}"
+        if: steps.inspect.outputs.file21 != ''
+        run: 'true'
+      - name: "file22 ${{ steps.inspect.outputs.file22 }}"
+        if: steps.inspect.outputs.file22 != ''
+        run: 'true'
+      - name: "imports22 ${{ steps.inspect.outputs.imports22 }}"
+        if: steps.inspect.outputs.file22 != ''
+        run: 'true'
+      - name: "signals22 ${{ steps.inspect.outputs.signals22 }}"
+        if: steps.inspect.outputs.file22 != ''
+        run: 'true'
+      - name: "counts22 ${{ steps.inspect.outputs.counts22 }}"
+        if: steps.inspect.outputs.file22 != ''
+        run: 'true'
+      - name: "file23 ${{ steps.inspect.outputs.file23 }}"
+        if: steps.inspect.outputs.file23 != ''
+        run: 'true'
+      - name: "imports23 ${{ steps.inspect.outputs.imports23 }}"
+        if: steps.inspect.outputs.file23 != ''
+        run: 'true'
+      - name: "signals23 ${{ steps.inspect.outputs.signals23 }}"
+        if: steps.inspect.outputs.file23 != ''
+        run: 'true'
+      - name: "counts23 ${{ steps.inspect.outputs.counts23 }}"
+        if: steps.inspect.outputs.file23 != ''
+        run: 'true'
+      - name: "file24 ${{ steps.inspect.outputs.file24 }}"
+        if: steps.inspect.outputs.file24 != ''
+        run: 'true'
+      - name: "imports24 ${{ steps.inspect.outputs.imports24 }}"
+        if: steps.inspect.outputs.file24 != ''
+        run: 'true'
+      - name: "signals24 ${{ steps.inspect.outputs.signals24 }}"
+        if: steps.inspect.outputs.file24 != ''
+        run: 'true'
+      - name: "counts24 ${{ steps.inspect.outputs.counts24 }}"
+        if: steps.inspect.outputs.file24 != ''
+        run: 'true'
+      - name: "file25 ${{ steps.inspect.outputs.file25 }}"
+        if: steps.inspect.outputs.file25 != ''
+        run: 'true'
+      - name: "imports25 ${{ steps.inspect.outputs.imports25 }}"
+        if: steps.inspect.outputs.file25 != ''
+        run: 'true'
+      - name: "signals25 ${{ steps.inspect.outputs.signals25 }}"
+        if: steps.inspect.outputs.file25 != ''
+        run: 'true'
+      - name: "counts25 ${{ steps.inspect.outputs.counts25 }}"
+        if: steps.inspect.outputs.file25 != ''
+        run: 'true'
+      - name: "file26 ${{ steps.inspect.outputs.file26 }}"
+        if: steps.inspect.outputs.file26 != ''
+        run: 'true'
+      - name: "imports26 ${{ steps.inspect.outputs.imports26 }}"
+        if: steps.inspect.outputs.file26 != ''
+        run: 'true'
+      - name: "signals26 ${{ steps.inspect.outputs.signals26 }}"
+        if: steps.inspect.outputs.file26 != ''
+        run: 'true'
+      - name: "counts26 ${{ steps.inspect.outputs.counts26 }}"
+        if: steps.inspect.outputs.file26 != ''
+        run: 'true'
+      - name: "file27 ${{ steps.inspect.outputs.file27 }}"
+        if: steps.inspect.outputs.file27 != ''
+        run: 'true'
+      - name: "imports27 ${{ steps.inspect.outputs.imports27 }}"
+        if: steps.inspect.outputs.file27 != ''
+        run: 'true'
+      - name: "signals27 ${{ steps.inspect.outputs.signals27 }}"
+        if: steps.inspect.outputs.file27 != ''
+        run: 'true'
+      - name: "counts27 ${{ steps.inspect.outputs.counts27 }}"
+        if: steps.inspect.outputs.file27 != ''
+        run: 'true'
+      - name: "file28 ${{ steps.inspect.outputs.file28 }}"
+        if: steps.inspect.outputs.file28 != ''
+        run: 'true'
+      - name: "imports28 ${{ steps.inspect.outputs.imports28 }}"
+        if: steps.inspect.outputs.file28 != ''
+        run: 'true'
+      - name: "signals28 ${{ steps.inspect.outputs.signals28 }}"
+        if: steps.inspect.outputs.file28 != ''
+        run: 'true'
+      - name: "counts28 ${{ steps.inspect.outputs.counts28 }}"
+        if: steps.inspect.outputs.file28 != ''
+        run: 'true'
+      - name: "file29 ${{ steps.inspect.outputs.file29 }}"
+        if: steps.inspect.outputs.file29 != ''
+        run: 'true'
+      - name: "imports29 ${{ steps.inspect.outputs.imports29 }}"
+        if: steps.inspect.outputs.file29 != ''
+        run: 'true'
+      - name: "signals29 ${{ steps.inspect.outputs.signals29 }}"
+        if: steps.inspect.outputs.file29 != ''
+        run: 'true'
+      - name: "counts29 ${{ steps.inspect.outputs.counts29 }}"
+        if: steps.inspect.outputs.file29 != ''
+        run: 'true'
+      - name: "file30 ${{ steps.inspect.outputs.file30 }}"
+        if: steps.inspect.outputs.file30 != ''
+        run: 'true'
+      - name: "imports30 ${{ steps.inspect.outputs.imports30 }}"
+        if: steps.inspect.outputs.file30 != ''
+        run: 'true'
+      - name: "signals30 ${{ steps.inspect.outputs.signals30 }}"
+        if: steps.inspect.outputs.file30 != ''
+        run: 'true'
+      - name: "counts30 ${{ steps.inspect.outputs.counts30 }}"
+        if: steps.inspect.outputs.file30 != ''
+        run: 'true'
+      - name: "file31 ${{ steps.inspect.outputs.file31 }}"
+        if: steps.inspect.outputs.file31 != ''
+        run: 'true'
+      - name: "imports31 ${{ steps.inspect.outputs.imports31 }}"
+        if: steps.inspect.outputs.file31 != ''
+        run: 'true'
+      - name: "signals31 ${{ steps.inspect.outputs.signals31 }}"
+        if: steps.inspect.outputs.file31 != ''
+        run: 'true'
+      - name: "counts31 ${{ steps.inspect.outputs.counts31 }}"
+        if: steps.inspect.outputs.file31 != ''
+        run: 'true'
+      - name: "file32 ${{ steps.inspect.outputs.file32 }}"
+        if: steps.inspect.outputs.file32 != ''
+        run: 'true'
+      - name: "imports32 ${{ steps.inspect.outputs.imports32 }}"
+        if: steps.inspect.outputs.file32 != ''
+        run: 'true'
+      - name: "signals32 ${{ steps.inspect.outputs.signals32 }}"
+        if: steps.inspect.outputs.file32 != ''
+        run: 'true'
+      - name: "counts32 ${{ steps.inspect.outputs.counts32 }}"
+        if: steps.inspect.outputs.file32 != ''
+        run: 'true'
+      - name: "file33 ${{ steps.inspect.outputs.file33 }}"
+        if: steps.inspect.outputs.file33 != ''
+        run: 'true'
+      - name: "imports33 ${{ steps.inspect.outputs.imports33 }}"
+        if: steps.inspect.outputs.file33 != ''
+        run: 'true'
+      - name: "signals33 ${{ steps.inspect.outputs.signals33 }}"
+        if: steps.inspect.outputs.file33 != ''
+        run: 'true'
+      - name: "counts33 ${{ steps.inspect.outputs.counts33 }}"
+        if: steps.inspect.outputs.file33 != ''
+        run: 'true'
+      - name: "file34 ${{ steps.inspect.outputs.file34 }}"
+        if: steps.inspect.outputs.file34 != ''
+        run: 'true'
+      - name: "imports34 ${{ steps.inspect.outputs.imports34 }}"
+        if: steps.inspect.outputs.file34 != ''
+        run: 'true'
+      - name: "signals34 ${{ steps.inspect.outputs.signals34 }}"
+        if: steps.inspect.outputs.file34 != ''
+        run: 'true'
+      - name: "counts34 ${{ steps.inspect.outputs.counts34 }}"
+        if: steps.inspect.outputs.file34 != ''
+        run: 'true'
+      - name: "file35 ${{ steps.inspect.outputs.file35 }}"
+        if: steps.inspect.outputs.file35 != ''
+        run: 'true'
+      - name: "imports35 ${{ steps.inspect.outputs.imports35 }}"
+        if: steps.inspect.outputs.file35 != ''
+        run: 'true'
+      - name: "signals35 ${{ steps.inspect.outputs.signals35 }}"
+        if: steps.inspect.outputs.file35 != ''
+        run: 'true'
+      - name: "counts35 ${{ steps.inspect.outputs.counts35 }}"
+        if: steps.inspect.outputs.file35 != ''
+        run: 'true'
+      - name: "file36 ${{ steps.inspect.outputs.file36 }}"
+        if: steps.inspect.outputs.file36 != ''
+        run: 'true'
+      - name: "imports36 ${{ steps.inspect.outputs.imports36 }}"
+        if: steps.inspect.outputs.file36 != ''
+        run: 'true'
+      - name: "signals36 ${{ steps.inspect.outputs.signals36 }}"
+        if: steps.inspect.outputs.file36 != ''
+        run: 'true'
+      - name: "counts36 ${{ steps.inspect.outputs.counts36 }}"
+        if: steps.inspect.outputs.file36 != ''
+        run: 'true'
+      - name: "file37 ${{ steps.inspect.outputs.file37 }}"
+        if: steps.inspect.outputs.file37 != ''
+        run: 'true'
+      - name: "imports37 ${{ steps.inspect.outputs.imports37 }}"
+        if: steps.inspect.outputs.file37 != ''
+        run: 'true'
+      - name: "signals37 ${{ steps.inspect.outputs.signals37 }}"
+        if: steps.inspect.outputs.file37 != ''
+        run: 'true'
+      - name: "counts37 ${{ steps.inspect.outputs.counts37 }}"
+        if: steps.inspect.outputs.file37 != ''
+        run: 'true'
+      - name: "file38 ${{ steps.inspect.outputs.file38 }}"
+        if: steps.inspect.outputs.file38 != ''
+        run: 'true'
+      - name: "imports38 ${{ steps.inspect.outputs.imports38 }}"
+        if: steps.inspect.outputs.file38 != ''
+        run: 'true'
+      - name: "signals38 ${{ steps.inspect.outputs.signals38 }}"
+        if: steps.inspect.outputs.file38 != ''
+        run: 'true'
+      - name: "counts38 ${{ steps.inspect.outputs.counts38 }}"
+        if: steps.inspect.outputs.file38 != ''
+        run: 'true'
+      - name: "file39 ${{ steps.inspect.outputs.file39 }}"
+        if: steps.inspect.outputs.file39 != ''
+        run: 'true'
+      - name: "imports39 ${{ steps.inspect.outputs.imports39 }}"
+        if: steps.inspect.outputs.file39 != ''
+        run: 'true'
+      - name: "signals39 ${{ steps.inspect.outputs.signals39 }}"
+        if: steps.inspect.outputs.file39 != ''
+        run: 'true'
+      - name: "counts39 ${{ steps.inspect.outputs.counts39 }}"
+        if: steps.inspect.outputs.file39 != ''
+        run: 'true'
+      - name: "file40 ${{ steps.inspect.outputs.file40 }}"
+        if: steps.inspect.outputs.file40 != ''
+        run: 'true'
+      - name: "imports40 ${{ steps.inspect.outputs.imports40 }}"
+        if: steps.inspect.outputs.file40 != ''
+        run: 'true'
+      - name: "signals40 ${{ steps.inspect.outputs.signals40 }}"
+        if: steps.inspect.outputs.file40 != ''
+        run: 'true'
+      - name: "counts40 ${{ steps.inspect.outputs.counts40 }}"
+        if: steps.inspect.outputs.file40 != ''
+        run: 'true'
+      - name: "file41 ${{ steps.inspect.outputs.file41 }}"
+        if: steps.inspect.outputs.file41 != ''
+        run: 'true'
+      - name: "imports41 ${{ steps.inspect.outputs.imports41 }}"
+        if: steps.inspect.outputs.file41 != ''
+        run: 'true'
+      - name: "signals41 ${{ steps.inspect.outputs.signals41 }}"
+        if: steps.inspect.outputs.file41 != ''
+        run: 'true'
+      - name: "counts41 ${{ steps.inspect.outputs.counts41 }}"
+        if: steps.inspect.outputs.file41 != ''
+        run: 'true'
+      - name: "file42 ${{ steps.inspect.outputs.file42 }}"
+        if: steps.inspect.outputs.file42 != ''
+        run: 'true'
+      - name: "imports42 ${{ steps.inspect.outputs.imports42 }}"
+        if: steps.inspect.outputs.file42 != ''
+        run: 'true'
+      - name: "signals42 ${{ steps.inspect.outputs.signals42 }}"
+        if: steps.inspect.outputs.file42 != ''
+        run: 'true'
+      - name: "counts42 ${{ steps.inspect.outputs.counts42 }}"
+        if: steps.inspect.outputs.file42 != ''
+        run: 'true'
+      - name: "file43 ${{ steps.inspect.outputs.file43 }}"
+        if: steps.inspect.outputs.file43 != ''
+        run: 'true'
+      - name: "imports43 ${{ steps.inspect.outputs.imports43 }}"
+        if: steps.inspect.outputs.file43 != ''
+        run: 'true'
+      - name: "signals43 ${{ steps.inspect.outputs.signals43 }}"
+        if: steps.inspect.outputs.file43 != ''
+        run: 'true'
+      - name: "counts43 ${{ steps.inspect.outputs.counts43 }}"
+        if: steps.inspect.outputs.file43 != ''
+        run: 'true'
+      - name: "file44 ${{ steps.inspect.outputs.file44 }}"
+        if: steps.inspect.outputs.file44 != ''
+        run: 'true'
+      - name: "imports44 ${{ steps.inspect.outputs.imports44 }}"
+        if: steps.inspect.outputs.file44 != ''
+        run: 'true'
+      - name: "signals44 ${{ steps.inspect.outputs.signals44 }}"
+        if: steps.inspect.outputs.file44 != ''
+        run: 'true'
+      - name: "counts44 ${{ steps.inspect.outputs.counts44 }}"
+        if: steps.inspect.outputs.file44 != ''
+        run: 'true'
+      - name: "file45 ${{ steps.inspect.outputs.file45 }}"
+        if: steps.inspect.outputs.file45 != ''
+        run: 'true'
+      - name: "imports45 ${{ steps.inspect.outputs.imports45 }}"
+        if: steps.inspect.outputs.file45 != ''
+        run: 'true'
+      - name: "signals45 ${{ steps.inspect.outputs.signals45 }}"
+        if: steps.inspect.outputs.file45 != ''
+        run: 'true'
+      - name: "counts45 ${{ steps.inspect.outputs.counts45 }}"
+        if: steps.inspect.outputs.file45 != ''
+        run: 'true'
+      - name: "file46 ${{ steps.inspect.outputs.file46 }}"
+        if: steps.inspect.outputs.file46 != ''
+        run: 'true'
+      - name: "imports46 ${{ steps.inspect.outputs.imports46 }}"
+        if: steps.inspect.outputs.file46 != ''
+        run: 'true'
+      - name: "signals46 ${{ steps.inspect.outputs.signals46 }}"
+        if: steps.inspect.outputs.file46 != ''
+        run: 'true'
+      - name: "counts46 ${{ steps.inspect.outputs.counts46 }}"
+        if: steps.inspect.outputs.file46 != ''
+        run: 'true'
+      - name: "file47 ${{ steps.inspect.outputs.file47 }}"
+        if: steps.inspect.outputs.file47 != ''
+        run: 'true'
+      - name: "imports47 ${{ steps.inspect.outputs.imports47 }}"
+        if: steps.inspect.outputs.file47 != ''
+        run: 'true'
+      - name: "signals47 ${{ steps.inspect.outputs.signals47 }}"
+        if: steps.inspect.outputs.file47 != ''
+        run: 'true'
+      - name: "counts47 ${{ steps.inspect.outputs.counts47 }}"
+        if: steps.inspect.outputs.file47 != ''
+        run: 'true'

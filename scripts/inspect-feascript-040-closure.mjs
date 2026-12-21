@@ -1,0 +1,93 @@
+// Hosted-only structural inspection. Upstream source is never imported or written.
+import { createHash } from 'node:crypto';
+import { appendFileSync } from 'node:fs';
+
+const commit = '9819f386fe5f46a82bf6292ea4f1a59db52bb450';
+const base = 'https://api.github.com/repos/FEAScript/FEAScript-core/';
+const check = (v, code) => { if (!v) throw Error(code); };
+const hash = (alg, b) => createHash(alg).update(b).digest('hex');
+const emit = obj => appendFileSync(process.env.GITHUB_OUTPUT,
+  Object.entries(obj).map(([k,v]) => `${k}=${v}`).join('\n') + '\n');
+async function get(path, limit) {
+  const r = await fetch(base + path, {headers:{Accept:'application/vnd.github+json',
+    Authorization:'Bearer '+process.env.GITHUB_TOKEN, 'X-GitHub-Api-Version':'2022-11-28'},
+    redirect:'error', signal:AbortSignal.timeout(15000)});
+  check(r.ok && r.body, 'HTTP');
+  const reader=r.body.getReader(), chunks=[]; let length=0;
+  try { for (;;) { const {value,done}=await reader.read(); if(done) break;
+    length+=value.length; check(length<=limit,'SIZE'); chunks.push(Buffer.from(value)); } }
+  finally { await reader.cancel().catch(()=>{}); }
+  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));
+}
+async function tree() {
+  const c=await get('commits/'+commit,100000);
+  check(c.sha===commit && /^[0-9a-f]{40}$/.test(c.commit.tree.sha),'COMMIT');
+  const t=await get('git/trees/'+c.commit.tree.sha+'?recursive=1',4000000);
+  check(t.sha===c.commit.tree.sha && t.truncated===false,'TREE');
+  return t;
+}
+function selected(t) {
+  return t.tree.filter(f=>f.type==='blob' && (['LICENSE','package.json','src/index.js','src/FEAScript.js'].includes(f.path)
+    || /^src\/[A-Za-z0-9_/-]*(?:gpu|taichi|jacobi|worker|solver|heatConduction)[A-Za-z0-9_/-]*\.js$/i.test(f.path)))
+    .sort((a,b)=>a.path.localeCompare(b.path,'en'));
+}
+async function blob(f) {
+  check(/^[A-Za-z0-9_/-]+(?:\.[A-Za-z0-9_-]+)?$/.test(f.path) && /^[0-9a-f]{40}$/.test(f.sha)
+    && f.size>0 && f.size<=250000,'BLOB_PROFILE');
+  const b=await get('git/blobs/'+f.sha,400000);
+  check(b.sha===f.sha && b.encoding==='base64','BLOB_ID');
+  const bytes=Buffer.from(b.content,'base64');
+  check(bytes.length===f.size && hash('sha1',Buffer.concat([Buffer.from('blob '+f.size+'\0'),bytes]))===f.sha,'BLOB_HASH');
+  return new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+}
+function describe(s) {
+  const specs=new Set(); let unknown=0;
+  const re=/(?:\b(?:import|export)\s+(?:[^'";]{0,900}?\bfrom\s*)?|\bimport\s*\(\s*)['"]([^'"\r\n]{1,100})['"]/gu;
+  for(const m of s.matchAll(re)) {
+    if (/^(?:\.{1,2}\/|@?[A-Za-z0-9_])[A-Za-z0-9_./@-]{0,99}$/.test(m[1])) specs.add(m[1]);
+    else unknown++;
+  }
+  const imports=[...specs].sort().join(',')||'NONE';
+  const terms=['solveAsync','jacobi-gpu','taichi.js','Taichi','Worker','WebGPU','requestAdapter',
+    'dispatchWorkgroups','postMessage','importScripts','SharedArrayBuffer','fetch'];
+  return {imports:imports.length<=180?imports:'OVERFLOW', unknown,
+    signals:terms.filter(x=>s.includes(x)).join(',')||'NONE',
+    dynamic:(s.match(/\bimport\s*\(/gu)||[]).length};
+}
+try {
+  check(process.env.GITHUB_ACTIONS==='true' && process.env.GITHUB_REPOSITORY==='wowo515151/crystal-developer'
+    && process.env.GITHUB_EVENT_NAME==='workflow_dispatch' && process.env.GITHUB_REF==='refs/heads/main'
+    && process.env.GITHUB_RUN_ATTEMPT==='1' && process.env.HOSTED_EXECUTION_AUTHORIZED==='true'
+    && /^[0-9a-f]{40}$/.test(process.env.EXPECTED_SHA??'') && process.env.EXPECTED_SHA===process.env.GITHUB_SHA
+    && /^[0-9a-f-]{36}$/.test(process.env.PROBE_ID??'') && process.env.GITHUB_TOKEN && process.env.GITHUB_OUTPUT
+    && process.version==='v24.22.3','HOST');
+  const t=await tree(), files=selected(t);
+  check(files.length>2 && files.length<=48 && files.reduce((a,f)=>a+f.size,0)<=4000000,'PROFILE');
+  if(process.argv[2]==='tree') {
+    emit({status:'TREE_VERIFIED',commit,tree:t.sha,count:files.length,
+      browserBundles:t.tree.filter(f=>f.type==='blob' && /^(?:dist|build)\/.*\.(?:m?js|wasm)$/i.test(f.path)).length});
+  } else {
+    check(process.argv[2]==='inspect','MODE');
+    const out={status:'BLOBS_VERIFIED',commit,tree:t.sha,count:files.length};
+    for(const [i,f] of files.entries()) {
+      const s=await blob(f), k=String(i).padStart(2,'0');
+      out['file'+k]=f.path+'_'+f.sha;
+      const d=describe(s);
+      out['imports'+k]=d.imports; out['signals'+k]=d.signals;
+      out['counts'+k]=`dynamic${d.dynamic}_unknown${d.unknown}`;
+      if(f.path==='package.json') {
+        const p=JSON.parse(s);
+        check(p.version==='0.4.0' && p.license==='MIT','PACKAGE');
+        const deps=Object.entries({...p.dependencies,...p.devDependencies}).filter(([n])=>n==='taichi.js');
+        check(deps.length===1 && /^\^?\d+\.\d+\.\d+$/.test(deps[0][1]),'TAICHI_DECLARATION');
+        out.package='0.4.0_MIT_taichi.js_'+deps[0][1];
+      }
+    }
+    emit(out);
+  }
+} catch (error) {
+  const codes=new Set(['HOST','HTTP','SIZE','COMMIT','TREE','BLOB_PROFILE','BLOB_ID','BLOB_HASH',
+    'PROFILE','MODE','PACKAGE','TAICHI_DECLARATION']);
+  if(process.env.GITHUB_OUTPUT) emit({status:'FAILED_'+(codes.has(error?.message)?error.message:'UNKNOWN')});
+  process.exitCode=1;
+}
