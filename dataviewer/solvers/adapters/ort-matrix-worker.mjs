@@ -29,10 +29,20 @@ self.addEventListener('message', async ({ data }) => {
     ort.env.wasm.wasmPaths = new URL('./ort-runtime/', import.meta.url).href;
     if (adapter) ort.env.webgpu.adapter = adapter;
     code = 'ORT_SESSION';
-    session = await ort.InferenceSession.create(authoredOrtGraph(), {
-      executionProviders: [request.provider], graphOptimizationLevel: 'disabled',
-      extra: { session: { disable_cpu_ep_fallback: '1' } },
-    });
+    try {
+      session = await ort.InferenceSession.create(authoredOrtGraph(), {
+        executionProviders: [request.provider], graphOptimizationLevel: 'disabled',
+        ...(request.provider === 'webgpu' ? { extra: { session: { disable_cpu_ep_fallback: '1' } } } : {}),
+      });
+    } catch (error) {
+      // Fixed diagnostic categories only. Never publish foreign error text.
+      const message = typeof error?.message === 'string' ? error.message.slice(0, 4096) : '';
+      code = /fallback|CPU EP|CPUExecutionProvider/i.test(message) ? 'ORT_SESSION_FALLBACK'
+        : /protobuf|model proto|invalid graph|invalid model|opset|ir.version|deserialize/i.test(message) ? 'ORT_SESSION_MODEL'
+        : /content security|unsafe.evals?|CSP|violat.*policy/i.test(message) ? 'ORT_SESSION_POLICY'
+        : /wasm|webassembly|fetch|module|import|network|worker/i.test(message) ? 'ORT_SESSION_RUNTIME' : 'ORT_SESSION_OTHER';
+      throw Error();
+    }
     if (adapter) { code = 'ORT_DEVICE'; device = ort.env.webgpu.device; if (!device) throw Error(); }
     code = 'ORT_TENSOR';
     const feeds = { A: new ort.Tensor('float32', Float32Array.from(request.matrix), [2, 2]),

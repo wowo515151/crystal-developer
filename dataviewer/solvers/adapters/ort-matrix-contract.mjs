@@ -40,5 +40,6 @@ export async function ortRequestHash(request) {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', data))].map(n => n.toString(16).padStart(2, '0')).join('');
 }
 export const ORT_CODES = Object.freeze(['ORT_BIND', 'ORT_ISOLATION', 'ORT_ADAPTER', 'ORT_DEVICE',
-  'ORT_IMPORT', 'ORT_FLAGS', 'ORT_SESSION', 'ORT_TENSOR', 'ORT_RUN', 'ORT_OUTPUT', 'ORT_WORKERS',
+  'ORT_IMPORT', 'ORT_FLAGS', 'ORT_SESSION', 'ORT_SESSION_MODEL', 'ORT_SESSION_RUNTIME', 'ORT_SESSION_POLICY',
+  'ORT_SESSION_FALLBACK', 'ORT_SESSION_OTHER', 'ORT_TENSOR', 'ORT_RUN', 'ORT_OUTPUT', 'ORT_WORKERS',
   'ORT_DISPATCH', 'ORT_RELEASE', 'ORT_PROTOCOL']);

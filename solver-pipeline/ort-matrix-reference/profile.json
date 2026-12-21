@@ -247,7 +247,7 @@
     },
     {
       "path": "dataviewer/solvers/adapters/ort-matrix-contract.mjs",
-      "sha256": "f7d3fb607977b47fccd3b14ff3639c33ce41e2e6bc60625c6c660326befda19d"
+      "sha256": "764a17a360d9276f700b5941aeaaad8ee800b183c70162d15c3be11dfa073515"
     },
     {
       "path": "dataviewer/solvers/adapters/ort-matrix-host.mjs",
@@ -255,7 +255,7 @@
     },
     {
       "path": "dataviewer/solvers/adapters/ort-matrix-worker.mjs",
-      "sha256": "a13b4a491fe7f6c72cc9a73d0bb63f34446922e1a7d484414d1648c03153a261"
+      "sha256": "9ffbc38abf41f5665f8d344d1ec6f7e96c6a3f95b1e1cabaab97c3998ff87a9c"
     },
     {
       "path": "dataviewer/solvers/adapters/qft-rhf-sto3g-adapter.mjs",
