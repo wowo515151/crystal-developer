@@ -53,7 +53,7 @@ jobs:
           git sparse-checkout set --no-cone "/$profile" "/$inspector"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum "$profile" | cut -d' ' -f1)" == 24da75e600eeded618c534c597be4b6809fe89ecda25e52b8234b2679cbed289 ]]
+          [[ "$(sha256sum "$profile" | cut -d' ' -f1)" == de554a2b7d6f3c803005f0b7b11f7e40e18575dc7546d0ffa826dc02cde654a0 ]]
           [[ "$(sha256sum "$inspector" | cut -d' ' -f1)" == "$(jq -r '.source.sha256' "$profile")" ]]
           [[ "$(git rev-parse "HEAD:$inspector")" == "$(jq -r '.source.gitBlob' "$profile")" ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
@@ -61,7 +61,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
-          PROFILE_SHA256: 24da75e600eeded618c534c597be4b6809fe89ecda25e52b8234b2679cbed289
+          PROFILE_SHA256: de554a2b7d6f3c803005f0b7b11f7e40e18575dc7546d0ffa826dc02cde654a0
         shell: bash
         run: |
           set -euo pipefail
