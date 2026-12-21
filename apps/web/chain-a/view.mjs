@@ -1,5 +1,6 @@
 import { ChainAController } from '../../../packages/chains/src/chain-a-controller.ts';
 import { inspectChainASelection, inspectChainAComparison } from '../../../packages/chains/src/chain-a-study.ts';
+import { bindProjectFeedback } from '../project-feedback.mjs';
 
 /** Mount the same finite-point inspection in a standalone page or workbench. */
 export function mountChainA(container, { prefix = '', portable = 'text', saveEvidence, onCaptureChange } = {}) {
@@ -33,12 +34,12 @@ export function mountChainA(container, { prefix = '', portable = 'text', saveEvi
     </fieldset>
     <h3>Open a portable package</h3><p>Reopening checks integrity and source bindings without running the chain.</p>
     ${portable === 'file' ? `<label>Package JSON file <input ${part('package-file')} type="file" accept=".json,application/json"></label>`
-      : `<label>Package JSON <textarea ${part('package')} rows="8" spellcheck="false"></textarea></label>`}
+      : `<label>Package JSON <textarea ${part('package')} rows="8" spellcheck="false"></textarea></label><p data-part="package-feedback"></p>`}
     <button ${part('reopen')} type="button" disabled>Inspect package</button>`;
   container.replaceChildren(root);
   const el = name => root.querySelector(`[data-part="${name}"]`);
   const listeners = new AbortController(), urls = new Set();
-  let controller = new ChainAController(), capture = null, disposed = false, generation = 0, saving = false;
+  let controller = new ChainAController(), capture = null, disposed = false, generation = 0, saving = false, reopening = false;
   const current = token => !disposed && token === generation;
   const status = message => { el('status').textContent = message; };
   const on = (name, event, handler) => el(name).addEventListener(event, handler, { signal: listeners.signal });
@@ -52,7 +53,13 @@ export function mountChainA(container, { prefix = '', portable = 'text', saveEvi
     el('selection').disabled = busy || saving || !study;
     for (const name of ['compare-left','compare-right']) el(name).disabled = busy || saving || !study || study.rows.length < 2;
     if (portable === 'file') el('package-file').disabled = busy || saving;
+    else el('package').disabled = (busy && !reopening) || saving;
   }
+  const feedback = portable === 'text' ? bindProjectFeedback(el('package'), el('package-feedback'), listeners.signal, () => {
+    if (!reopening) return;
+    ++generation; reopening = false; controller.cancel(); controls();
+    status('Pending inspection superseded. Any prior retained evidence is unchanged.');
+  }) : null;
   function showComparison() {
     const { study, imported } = controller.state;
     const body = el('compare-bins'); body.replaceChildren();
@@ -136,12 +143,12 @@ export function mountChainA(container, { prefix = '', portable = 'text', saveEvi
   }
   function setCapture(value, message = 'No retained capture.') {
     if (disposed) return;
-    ++generation; controller.cancel(); controller = new ChainAController(); saving = false;
+    ++generation; controller.cancel(); controller = new ChainAController(); saving = false; reopening = false;
     capture = value ? JSON.parse(JSON.stringify(value)) : null;
     onCaptureChange?.(capture?.records.map(record => record.cid) ?? []);
     for (const name of ['cohort','source','identity','metrics','sites','steps','selection','compare-left','compare-right','compare-bins']) el(name).replaceChildren();
     el('compare-detail').textContent = 'No retained comparison.';
-    if (portable === 'file') el('package-file').value = ''; else el('package').value = '';
+    if (portable === 'file') el('package-file').value = ''; else { el('package').value = ''; feedback.clear(); }
     el('cohort').textContent = capture ? 'Requested CIDs in order: ' + capture.records.map(record => record.cid).join(', ') : '';
     status(capture ? capture.records.length + ' retained outcomes ready.' : message); controls();
   }
@@ -181,7 +188,7 @@ export function mountChainA(container, { prefix = '', portable = 'text', saveEvi
     try {
       const result = await controller.export();
       if (!result || !current(token)) return;
-      if (portable === 'text') { el('package').value = result.text; status('Portable JSON ready in the text field.'); }
+      if (portable === 'text') { el('package').value = result.text; feedback.clear(); status('Portable JSON ready in the text field.'); }
       else {
         const url = URL.createObjectURL(new Blob([result.text], { type: 'application/json;charset=utf-8' })); urls.add(url);
         const link = document.createElement('a'); link.href = url; link.download = 'chain-a-cid-' + controller.state.study.selection.cid + '.json';
@@ -195,14 +202,22 @@ export function mountChainA(container, { prefix = '', portable = 'text', saveEvi
   on('reopen', 'click', async () => {
     const file = portable === 'file' ? el('package-file').files[0] : null;
     if (portable === 'file' && !file) return;
+    if (portable === 'text') { reopening = true; feedback.clear(); }
     const token = ++generation, pending = file ? controller.reopenFile(file) : controller.reopen(el('package').value);
     controls(); status('Inspecting portable evidence.');
     try {
       if (await pending && current(token)) {
         onCaptureChange?.([]); render(); status('Package integrity checked. Imported evidence remains unverified.');
       }
-    } catch (error) { if (current(token)) status('Package rejected: ' + error.message); }
-    finally { if (current(token)) controls(); }
+    } catch (error) { if (current(token)) {
+      if (portable === 'text') {
+        const code = error instanceof SyntaxError ? 'VALIDATION_FAILED'
+          : error?.code === 'INTEGRITY_MISMATCH' ? 'DATA_CORRUPT' : error?.code;
+        const invalid = feedback.show({ code });
+        status(invalid ? 'Package rejected: check the package JSON.' : 'Package inspection unavailable.');
+      } else status('Package rejected: ' + error.message);
+    } }
+    finally { if (current(token)) { reopening = false; controls(); } }
   });
   if (portable === 'file') on('package-file', 'change', controls);
   controls();

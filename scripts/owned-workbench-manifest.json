@@ -515,7 +515,7 @@
     },
     {
       "path": "apps/web/chain-a/view.mjs",
-      "sha256": "f7d4be9a510b44e64bfe680cebe9252210c1eca2354a81e4a6e683aa6c3e4427"
+      "sha256": "68f2c52e84a98bdaa1e1662992e4eb68e29b9192642c6ec73868bd272d3509d6"
     },
     {
       "path": "apps/web/chain-a/workbench-capture.mjs",
