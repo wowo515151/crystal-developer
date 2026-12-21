@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { verifyHostedConsumerInputs, verifyHostedWorkflowBinding } from './verify-indexed-source-profile.mjs';
 
 const origin = 'https://github.com/wowo515151/crystal-developer.git';
 const maxBlob = 32 * 1024 * 1024, maxTotal = 256 * 1024 * 1024;
@@ -56,7 +57,7 @@ export function verifyReviewedInventory(bytes, review, schemaPaths, generatorTex
 }
 
 /** Check one hosted profile and its sources in the reviewed immutable commit. */
-function verifySourceProfile(repo, profile, review) {
+function verifySourceProfile(repo, profile, review, requirements) {
   requireValue(safePath(profile) && /^solver-pipeline\/hosted-[a-z0-9-]+\/profile\.json$/.test(profile),
     'Expected a repository-relative hosted profile path');
   const root = realpathSync(repo);
@@ -108,11 +109,12 @@ function verifySourceProfile(repo, profile, review) {
   const seen = new Set([profile]), selected = [];
   for (const entry of entries) {
     requireValue(entry && safePath(entry.path) && !seen.has(entry.path) &&
-      typeof entry.gitBlob === 'string' && /^[0-9a-f]{40}$/.test(entry.gitBlob) &&
+      ((requirements?.shaPinned === true && entry.gitBlob === undefined) ||
+        (typeof entry.gitBlob === 'string' && /^[0-9a-f]{40}$/.test(entry.gitBlob))) &&
       typeof entry.sha256 === 'string' && /^[0-9a-f]{64}$/.test(entry.sha256), 'Invalid or duplicate profile entry');
     seen.add(entry.path);
     const oid = indexed(entry.path);
-    requireValue(oid === entry.gitBlob, 'Indexed Git blob mismatch: ' + entry.path);
+    requireValue(entry.gitBlob === undefined || oid === entry.gitBlob, 'Indexed Git blob mismatch: ' + entry.path);
     selected.push({ entry, oid });
   }
   const input = selected.map(({ oid }) => oid + '\n').join('');
@@ -127,7 +129,7 @@ function verifySourceProfile(repo, profile, review) {
     requireValue(total <= maxTotal, 'Profile byte limit exceeded');
   });
   const batch = git(['cat-file','--batch'], input, total + selected.length * 100 + 1024);
-  const result = [];
+  const result = [], canonical = new Map();
   let offset = 0;
   for (const { entry, oid, size } of selected) {
     const end = batch.indexOf(10, offset);
@@ -140,18 +142,25 @@ function verifySourceProfile(repo, profile, review) {
     for (const field of ['bytes','size']) if (Object.hasOwn(entry, field))
       requireValue(Number.isSafeInteger(entry[field]) && entry[field] === bytes.length, 'Byte count mismatch: ' + entry.path);
     requireValue(digest('sha256', bytes) === entry.sha256, 'Indexed SHA-256 mismatch: ' + entry.path);
+    if (requirements) canonical.set(entry.path, bytes);
     result.push({ path: entry.path, gitBlob: oid, bytes: bytes.length });
   }
   requireValue(offset === batch.length, 'Unexpected Git batch data');
+  let consumerOptions = requirements;
+  if (requirements?.workflow) {
+    requireValue(/^\.github\/workflows\/[a-z0-9-]+\.yml$/.test(requirements.workflow), 'Invalid hosted workflow path');
+    consumerOptions = verifyHostedWorkflowBinding(readBlob(indexed(requirements.workflow)), profile, review.sha256, requirements);
+  }
+  const consumerProof = consumerOptions ? verifyHostedConsumerInputs(entries, name => canonical.get(name), consumerOptions) : {};
   return { profile, profileGitBlob: profileOid, files: manifest.files.length, assets: (manifest.assets ?? []).length,
-    bytes: total, entries: result, commit: review.commit, profileSHA256: review.sha256, ...reviewProof };
+    bytes: total, entries: result, commit: review.commit, profileSHA256: review.sha256, ...reviewProof, ...consumerProof };
 }
 
 /** Check only an explicitly reviewed immutable snapshot. */
-export function verifyReviewedSourceProfile(repo, name) {
+export function verifyReviewedSourceProfile(repo, name, requirements) {
   requireValue(Object.hasOwn(reviews, name), 'Unknown reviewed profile');
   const review = reviews[name];
-  return verifySourceProfile(repo, review.profile, review);
+  return verifySourceProfile(repo, review.profile, review, requirements);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

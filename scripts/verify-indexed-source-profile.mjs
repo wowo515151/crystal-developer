@@ -12,11 +12,83 @@ const safePath = value => typeof value === 'string' && value.length <= 240 &&
   /^[A-Za-z0-9_.][A-Za-z0-9_./-]*$/.test(value) &&
   (['apps','packages','dataviewer','scripts','tests','solver-pipeline','docs','reference-pipeline',
     'recipe-pipeline','literature-pipeline'].includes(value.split('/')[0]) ||
-    ['LICENSE','THIRD_PARTY_NOTICES','solar-reference/schinke-2015-silicon-alpha-table-i.json'].includes(value)) &&
+    ['LICENSE','THIRD_PARTY_NOTICES','solar-reference/schinke-2015-silicon-alpha-table-i.json',
+      'electronic-pipeline/fixtures/baseline-728871/library.json',
+      'electronic-pipeline/fixtures/baseline-728871/data/water-b3lyp-631gstar/mo4.cube.gz',
+      'electronic-pipeline/fixtures/baseline-728871/data/water-b3lyp-631gstar/density.cube.gz'].includes(value)) &&
   value.split('/').every(part => part && !part.startsWith('-') && !part.startsWith('.'));
 
+/** Check explicitly selected hosted consumers against already verified canonical blobs.
+ * The caller supplies the workflow's reviewed runner hash. No paths are added to the profile.
+ */
+export function verifyHostedConsumerInputs(entries, readMember, { runner, runnerSHA256, workbench = false } = {}) {
+  const members = new Map(entries.map(entry => [entry.path, entry]));
+  requireValue(members.size === entries.length, 'Duplicate hosted member');
+  const read = name => {
+    requireValue(safePath(name) && members.has(name), 'Missing hosted consumer input: ' + name);
+    const bytes = readMember(name);
+    requireValue(digest('sha256', bytes) === members.get(name).sha256, 'Hosted member SHA-256 mismatch: ' + name);
+    return bytes;
+  };
+  if (runner !== undefined || runnerSHA256 !== undefined) {
+    requireValue(safePath(runner) && /^scripts\/[A-Za-z0-9_./-]+\.mjs$/.test(runner) &&
+      typeof runnerSHA256 === 'string' && /^[0-9a-f]{64}$/.test(runnerSHA256), 'Invalid hosted runner binding');
+    requireValue(digest('sha256', read(runner)) === runnerSHA256, 'Hosted runner SHA-256 mismatch: ' + runner);
+  }
+  let buildInputs = 0;
+  if (workbench) {
+    const manifest = JSON.parse(read('scripts/owned-workbench-manifest.json').toString('utf8'));
+    requireValue(manifest.version === 1 && Array.isArray(manifest.modules) && Array.isArray(manifest.assets) &&
+      (manifest.notices === undefined || Array.isArray(manifest.notices)), 'Invalid owned workbench manifest');
+    const inputs = [...manifest.modules, ...manifest.assets, ...(manifest.notices ?? []), manifest.entry, manifest.html, manifest.style];
+    const paths = inputs.map(item => item?.path);
+    requireValue(paths.every(safePath) && new Set(paths).size === paths.length && paths.length <= 5000,
+      'Invalid or duplicate owned workbench input');
+    for (const item of inputs) {
+      requireValue(typeof item.sha256 === 'string' && /^[0-9a-f]{64}$/.test(item.sha256), 'Invalid workbench input hash');
+      const bytes = read(item.path);
+      const normalized = manifest.assets.includes(item) ? bytes : Buffer.from(bytes.toString('utf8').replace(/\r\n/g, '\n'));
+      requireValue(digest('sha256', normalized) === item.sha256, 'Owned workbench input SHA-256 mismatch: ' + item.path);
+    }
+    buildInputs = inputs.length;
+  }
+  return { ...(runner ? { runner } : {}), ...(workbench ? { buildInputs } : {}) };
+}
+
+/** Bind the two maintained workflow forms to their literal profile and runner pins.
+ * This is a source check of the selected workflow, not a general YAML interpreter.
+ */
+export function verifyHostedWorkflowBinding(bytes, profile, profileSHA256, options = {}) {
+  const text = bytes.toString('utf8');
+  const one = (pattern, label) => {
+    const matches = [...text.matchAll(pattern)];
+    requireValue(matches.length === 1, 'Missing or ambiguous hosted workflow ' + label);
+    return matches[0][1];
+  };
+  const declaredProfile = one(/^\s*profile=['"]?([A-Za-z0-9_./-]+)['"]?\s*$/gm, 'profile');
+  requireValue(declaredProfile === profile, 'Hosted workflow profile mismatch');
+  const values = name => text.split(/\r?\n/).filter(line => new RegExp('^\\s*' + name + ':').test(line))
+    .map(line => line.trim().slice(name.length + 1).trim());
+  const profilePins = values('PROFILE_SHA256');
+  requireValue(new Set(profilePins).size <= 1 && profilePins.every(pin => /^[0-9a-f]{64}$/.test(pin) && pin === profileSHA256),
+    'Hosted workflow profile SHA-256 mismatch');
+  const runners = [...text.matchAll(/^\s*runner=([A-Za-z0-9_./-]+)\s*$/gm)];
+  const pins = [...new Set(values('RUNNER_SHA256'))];
+  requireValue(runners.length <= 1 && pins.length <= 1 && pins.every(pin => /^[0-9a-f]{64}$/.test(pin)) && runners.length === pins.length,
+    'Ambiguous hosted workflow runner binding');
+  if (runners.length) {
+    requireValue(!options.runner || options.runner === runners[0][1], 'Hosted workflow runner mismatch');
+    requireValue(!options.runnerSHA256 || options.runnerSHA256 === pins[0], 'Hosted workflow runner pin mismatch');
+    return { ...options, runner: runners[0][1], runnerSHA256: pins[0] };
+  }
+  requireValue(safePath(options.runner) && /^scripts\/[A-Za-z0-9_./-]+\.mjs$/.test(options.runner) &&
+    text.split(/\r?\n/).some(line => /^\s*"\$node"(?:\s+--[a-z-]+)*\s+/.test(line) &&
+      line.trim().replace(/\s+>\/dev\/null 2>&1$/, '').split(/\s+/).at(-1) === options.runner), 'Missing literal hosted workflow runner');
+  return options;
+}
+
 /** Check one hosted profile and its sources in stage zero of this repository's index. */
-export function verifyIndexedSourceProfile(repo, profile) {
+export function verifyIndexedSourceProfile(repo, profile, requirements) {
   requireValue(safePath(profile) && /^solver-pipeline\/hosted-[a-z0-9-]+\/profile\.json$/.test(profile),
     'Expected a repository-relative hosted profile path');
   const root = realpathSync(repo);
@@ -32,7 +104,18 @@ export function verifyIndexedSourceProfile(repo, profile) {
   requireValue(text(['config','--local','--no-includes','--get','remote.origin.url']) === origin, 'Unexpected repository origin');
   requireValue(text(['rev-parse','--show-object-format']) === 'sha1', 'Expected SHA-1 Git object format');
   const index = new Map();
-  for (const entry of git(['ls-files','--stage','-z']).toString('utf8').split('\0')) {
+  if (requirements?.commit !== undefined) {
+    const commit = requirements.commit;
+    requireValue(typeof commit === 'string' && /^[0-9a-f]{40}$/.test(commit) && text(['cat-file','-t',commit]) === 'commit',
+      'Expected an available exact commit');
+    for (const entry of git(['ls-tree','-r','-z','--full-tree',commit]).toString('utf8').split('\0')) {
+      if (!entry) continue;
+      const match = /^(\d{6}) (blob|commit) ([0-9a-f]{40})\t([\s\S]+)$/.exec(entry);
+      requireValue(match, 'Malformed Git tree entry');
+      const [, mode, type, oid, name] = match;
+      if (type === 'blob') index.set(name, [{ mode, oid, stage: '0' }]);
+    }
+  } else for (const entry of git(['ls-files','--stage','-z']).toString('utf8').split('\0')) {
     if (!entry) continue;
     const match = /^(\d{6}) ([0-9a-f]{40}) ([0-3])\t([\s\S]+)$/.exec(entry);
     requireValue(match, 'Malformed Git index entry');
@@ -63,11 +146,12 @@ export function verifyIndexedSourceProfile(repo, profile) {
   const seen = new Set([profile]), selected = [];
   for (const entry of entries) {
     requireValue(entry && safePath(entry.path) && !seen.has(entry.path) &&
-      typeof entry.gitBlob === 'string' && /^[0-9a-f]{40}$/.test(entry.gitBlob) &&
+      ((requirements?.shaPinned === true && entry.gitBlob === undefined) ||
+        (typeof entry.gitBlob === 'string' && /^[0-9a-f]{40}$/.test(entry.gitBlob))) &&
       typeof entry.sha256 === 'string' && /^[0-9a-f]{64}$/.test(entry.sha256), 'Invalid or duplicate profile entry');
     seen.add(entry.path);
     const oid = indexed(entry.path);
-    requireValue(oid === entry.gitBlob, 'Indexed Git blob mismatch: ' + entry.path);
+    requireValue(entry.gitBlob === undefined || oid === entry.gitBlob, 'Indexed Git blob mismatch: ' + entry.path);
     selected.push({ entry, oid });
   }
   const input = selected.map(({ oid }) => oid + '\n').join('');
@@ -82,7 +166,7 @@ export function verifyIndexedSourceProfile(repo, profile) {
     requireValue(total <= maxTotal, 'Profile byte limit exceeded');
   });
   const batch = git(['cat-file','--batch'], input, total + selected.length * 100 + 1024);
-  const result = [];
+  const result = [], canonical = new Map();
   let offset = 0;
   for (const { entry, oid, size } of selected) {
     const end = batch.indexOf(10, offset);
@@ -95,18 +179,37 @@ export function verifyIndexedSourceProfile(repo, profile) {
     for (const field of ['bytes','size']) if (Object.hasOwn(entry, field))
       requireValue(Number.isSafeInteger(entry[field]) && entry[field] === bytes.length, 'Byte count mismatch: ' + entry.path);
     requireValue(digest('sha256', bytes) === entry.sha256, 'Indexed SHA-256 mismatch: ' + entry.path);
+    if (requirements) canonical.set(entry.path, bytes);
     result.push({ path: entry.path, gitBlob: oid, bytes: bytes.length });
   }
   requireValue(offset === batch.length, 'Unexpected Git batch data');
-  return { profile, profileGitBlob: profileOid, files: manifest.files.length, assets: (manifest.assets ?? []).length,
-    bytes: total, entries: result };
+  let consumerOptions = requirements;
+  if (requirements?.workflow) {
+    requireValue(/^\.github\/workflows\/[a-z0-9-]+\.yml$/.test(requirements.workflow), 'Invalid hosted workflow path');
+    consumerOptions = verifyHostedWorkflowBinding(readBlob(indexed(requirements.workflow)), profile,
+      digest('sha256', readBlob(profileOid)), requirements);
+  }
+  const consumerProof = consumerOptions ? verifyHostedConsumerInputs(entries, name => canonical.get(name), consumerOptions) : {};
+  return { profile, profileGitBlob: profileOid, ...(requirements?.commit ? { commit: requirements.commit } : {}), files: manifest.files.length, assets: (manifest.assets ?? []).length,
+    bytes: total, entries: result, ...consumerProof };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   try {
-    requireValue(process.argv.length === 4 && process.argv[2] === '--profile',
-      'Usage: node scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-NAME/profile.json');
-    console.log(JSON.stringify(verifyIndexedSourceProfile(process.cwd(), process.argv[3])));
+    requireValue(process.argv.length >= 4 && process.argv[2] === '--profile',
+      'Usage: node scripts/verify-indexed-source-profile.mjs --profile PATH [--commit SHA] [--workflow PATH] [--runner PATH --runner-sha256 SHA] [--workbench] [--sha-pinned]');
+    const options = {}, args = process.argv.slice(4);
+    while (args.length) {
+      const flag = args.shift();
+      if (flag === '--workbench' && !options.workbench) options.workbench = true;
+      else if (flag === '--sha-pinned' && !options.shaPinned) options.shaPinned = true;
+      else if (flag === '--workflow' && !options.workflow && args[0] && !args[0].startsWith('--')) options.workflow = args.shift();
+      else if (flag === '--commit' && !options.commit && args[0] && !args[0].startsWith('--')) options.commit = args.shift();
+      else if (flag === '--runner' && !options.runner && args[0] && !args[0].startsWith('--')) options.runner = args.shift();
+      else if (flag === '--runner-sha256' && !options.runnerSHA256 && args[0] && !args[0].startsWith('--')) options.runnerSHA256 = args.shift();
+      else throw new Error('Invalid hosted consumer option');
+    }
+    console.log(JSON.stringify(verifyIndexedSourceProfile(process.cwd(), process.argv[3], Object.keys(options).length ? options : undefined)));
   } catch (error) {
     console.error(error.message); process.exitCode = 1;
   }

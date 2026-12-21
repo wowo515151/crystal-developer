@@ -19,6 +19,23 @@ It does not establish a reviewed identity or complete schema coverage. Add a
 reviewed snapshot only after reviewing its actual membership and consumer
 scope. The fixed names and hashes live in the reviewed-snapshot helper.
 
+For an owned-workbench browser profile, the optional consumer check binds the
+selected workflow's literal profile and runner pins and checks every input in
+the owned-workbench manifest against the same canonical Git bytes. For example
+
+~~~sh
+node scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-declared-detector-browser/profile.json --commit 86bcc9a70f678306f73b18a3c0eb1214987386c0 --workflow .github/workflows/declared-detector-browser.yml --workbench --sha-pinned
+~~~
+
+Omit `--commit` to inspect the index. `--sha-pinned` explicitly selects the
+existing SHA-256-only profile format; Git blob identities are still computed
+and checked, and any supplied Git blob pin must match. Without it, each row
+must carry a Git blob pin. For a workflow invoking a literal runner without a
+runner SHA variable, also supply its reviewed `--runner` and `--runner-sha256`.
+The workflow check recognizes the maintained literal forms and fails on an
+ambiguous binding. It does not interpret arbitrary workflow expressions or
+discover new inputs.
+
 These checks do not run the listed files, qualify their runtime behavior,
 authorize a hosted job or establish scientific results. The structural
 consumer check covers the pinned native generator's directory and literal

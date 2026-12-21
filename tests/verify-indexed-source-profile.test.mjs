@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { verifyIndexedSourceProfile } from '../scripts/verify-indexed-source-profile.mjs';
+import { verifyHostedWorkflowBinding, verifyIndexedSourceProfile } from '../scripts/verify-indexed-source-profile.mjs';
 
 const sourceRoot = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
 const profile = 'solver-pipeline/hosted-fixture/profile.json';
@@ -55,6 +55,61 @@ test('uses staged canonical bytes despite CRLF working bytes', () => fixture(({ 
   assert.throws(() => verifyIndexedSourceProfile(root, profile), /SHA-256 mismatch/);
   stageProfile([{ ...entry, bytes: canonical.length + 1 }]);
   assert.throws(() => verifyIndexedSourceProfile(root, profile), /Byte count mismatch/);
+}));
+
+test('checks the selected runner and every owned workbench input before dispatch', () => fixture(({ root, git, put, entry, stageProfile }) => {
+  const pin = (name, bytes) => {
+    put(name, bytes); git(['add','--',name]);
+    const gitBlob = git(['rev-parse', ':' + name]).toString().trim();
+    const canonical = git(['cat-file','blob',gitBlob]);
+    return { path: name, gitBlob, sha256: sha(canonical) };
+  };
+  const runner = 'scripts/fixture-runner.mjs';
+  const old = pin(runner, '// old\n');
+  const current = pin(runner, '// current\n');
+  const extra = pin('packages/extra.mjs', '// required\n');
+  const row = item => ({ path: item.path, sha256: item.sha256 });
+  const manifest = pin('scripts/owned-workbench-manifest.json', JSON.stringify({ version: 1,
+    modules: [row(entry), row(extra)], assets: [], entry: row(pin('apps/entry.mjs', '// entry\n')),
+    html: row(pin('apps/index.html', '<html>\n')), style: row(pin('apps/style.css', 'body {}\n')) }));
+  const app = ['apps/entry.mjs','apps/index.html','apps/style.css'].map(path => {
+    const gitBlob = git(['rev-parse', ':' + path]).toString().trim();
+    return { path, gitBlob, sha256: sha(git(['cat-file','blob',gitBlob])) };
+  });
+  const options = { runner, runnerSHA256: current.sha256, workbench: true };
+  stageProfile([entry, extra, ...app, manifest, old]);
+  assert.throws(() => verifyIndexedSourceProfile(root, profile, options), /Git blob mismatch/);
+  stageProfile([entry, ...app, manifest, current]);
+  assert.throws(() => verifyIndexedSourceProfile(root, profile, options), /Missing hosted consumer input: packages\/extra/);
+  stageProfile([entry, extra, ...app, manifest, current]);
+  assert.equal(verifyIndexedSourceProfile(root, profile, options).buildInputs, 5);
+  assert.throws(() => verifyIndexedSourceProfile(root, profile, { ...options, runnerSHA256: old.sha256 }), /runner SHA-256 mismatch/);
+  const workflow = '.github/workflows/fixture.yml';
+  const writeWorkflow = hash => {
+    put(workflow, 'profile=' + profile + '\nrunner=' + runner + '\n  RUNNER_SHA256: ' + hash + '\n');
+    git(['add','--',workflow]);
+  };
+  writeWorkflow(old.sha256);
+  assert.throws(() => verifyIndexedSourceProfile(root, profile, { workflow, workbench: true }), /runner SHA-256 mismatch/);
+  writeWorkflow(current.sha256);
+  assert.equal(verifyIndexedSourceProfile(root, profile, { workflow, workbench: true }).buildInputs, 5);
+  const shaOnly = [entry, extra, ...app, manifest, current].map(({ gitBlob, ...row }) => row);
+  stageProfile(shaOnly);
+  assert.throws(() => verifyIndexedSourceProfile(root, profile, { workflow, workbench: true }), /Invalid or duplicate profile entry/);
+  assert.equal(verifyIndexedSourceProfile(root, profile, { workflow, workbench: true, shaPinned: true }).buildInputs, 5);
+  stageProfile(shaOnly.map(row => row.path === runner ? { ...row, sha256: old.sha256 } : row));
+  assert.throws(() => verifyIndexedSourceProfile(root, profile, { workflow, workbench: true, shaPinned: true }), /SHA-256 mismatch/);
+  stageProfile(shaOnly);
+  const tree = git(['write-tree']).toString().trim();
+  const commit = git(['-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit-tree',tree], 'fixture\n').toString().trim();
+  stageProfile([entry, ...app, manifest, current]);
+  assert.throws(() => verifyIndexedSourceProfile(root, profile, { workflow, workbench: true, shaPinned: true }), /Missing hosted consumer input/);
+  assert.equal(verifyIndexedSourceProfile(root, profile, { commit, workflow, workbench: true, shaPinned: true }).buildInputs, 5);
+  const literal = Buffer.from('profile=\'' + profile + '\'\n"$node" --experimental-strip-types ' + runner + ' >/dev/null 2>&1\n');
+  assert.equal(verifyHostedWorkflowBinding(literal, profile, '0'.repeat(64), options).runner, runner);
+  assert.throws(() => verifyHostedWorkflowBinding(literal, 'solver-pipeline/hosted-other/profile.json', '0'.repeat(64), options), /profile mismatch/);
+  assert.throws(() => verifyHostedWorkflowBinding(Buffer.concat([literal, Buffer.from('PROFILE_SHA256: invalid\n')]),
+    profile, '0'.repeat(64), options), /profile SHA-256 mismatch/);
 }));
 
 test('accepts only the pinned workbench notice and solar input paths outside standard roots', () => fixture(({ root, git, put, stageProfile }) => {
