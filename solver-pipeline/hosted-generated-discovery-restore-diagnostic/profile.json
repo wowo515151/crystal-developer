@@ -394,8 +394,8 @@
       "path": "tests/generated-discovery-project.test.mjs"
     },
     {
-      "bytes": 10195,
-      "sha256": "801a2d834d7d4a7e621659fb271d07e7259c201859ec58a18fea610030f65f78",
+      "bytes": 10263,
+      "sha256": "48fda6b29d01d96ffce4f5b3d64f03f2377f45bb7bdf755011b620df2718ea95",
       "path": "tests/generated-discovery-restore-exercise.mjs"
     },
     {

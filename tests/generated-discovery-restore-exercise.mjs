@@ -55,8 +55,9 @@ export async function exerciseGeneratedDiscoveryRestore(mark) {
   assert.equal(resumed.evidence.rows[2].decisions.find(d => d.ceramic).ceramic.assessment.models[0].outputs[0].reason, 'SYNTHETIC_OR_UNQUALIFIED_MODEL');
   mark('SAVE_EXPORT');
   const source = { documentId: 'document:bound', revision: 1, source: '// authored fixture', hash: await hash('// authored fixture') };
+  const inputs = { costScenarios: { baseline: {} } };
   const document = { source, input: { revision: 1, schemaId: 'urn:crystal:v1:JsonRecord', schemaVersion: '1',
-    schemaHash: ownedProjectSchemaPins.JsonRecord, inputs: {}, hash: await hash('{}') },
+    schemaHash: ownedProjectSchemaPins.JsonRecord, inputs, hash: await hash(JSON.stringify(inputs)) },
     packs: [], priceOverrides: {}, authoredRecords: [], preferences: {} };
   const store = createOwnedProjectStore(new MemoryProjectBackend(), { hash, timestamp: () => new Date().toISOString() });
   const session = await WorkbenchProjectSession.open(store, 'project:bound', 'Bound synthetic', document);
