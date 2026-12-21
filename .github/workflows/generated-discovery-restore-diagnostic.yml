@@ -1,0 +1,90 @@
+name: Generated discovery restore phase diagnosis
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+      probe_id:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Retrieve reviewed first-party graph
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$PROBE_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          profile=solver-pipeline/hosted-generated-discovery-restore-diagnostic/profile.json
+          git sparse-checkout set --no-cone "/$profile"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '4d30c65e03ebfb8474fa4807634ef6f782bfa3f3e3b9b8fe2e9470f74e1f14b6' ]]
+          jq -e '.version == 1 and .scope == "generated-discovery-restore-diagnostic" and (.files | length) == 85' "$profile" >/dev/null
+          paths=("/$profile" "/.github/workflows/generated-discovery-restore-diagnostic.yml")
+          while IFS= read -r file; do
+            [[ "$file" =~ ^(apps|packages|scripts|tests)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]]
+            paths+=("/$file")
+          done < <(jq -r '.files[].path' "$profile")
+          git sparse-checkout set --no-cone "${paths[@]}"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+      - name: Verify native generated discovery restore
+        env:
+          RUNNER_SHA256: d7d48f0e83984effa5a32683fe5def8aa97c79994ce133e07d44e0eb65d39571
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_NO_LAZY_FETCH=1
+          runner=scripts/check-generated-discovery-restore-phases.mjs
+          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-generated-discovery-restore-diagnostic/profile.json --sha-pinned --workflow .github/workflows/generated-discovery-restore-diagnostic.yml | jq -c '{profile,profileGitBlob,files,assets,bytes}'
+      - name: Exercise inert generated discovery restoration
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_NO_LAZY_FETCH=1
+          result=$("$node" --experimental-strip-types scripts/check-generated-discovery-restore-phases.mjs 2>/dev/null) || {
+            case "$result" in
+              RESTORE_PHASE_BOOTSTRAP_FAILED|RESTORE_PHASE_FIXTURE_FAILED|RESTORE_PHASE_CAMPAIGN_FAILED|RESTORE_PHASE_SAVE_EXPORT_FAILED|RESTORE_PHASE_INSPECT_FAILED|RESTORE_PHASE_AGENT_FAILED|RESTORE_PHASE_RESTORE_FAILED|RESTORE_PHASE_REJECT_FAILED) echo "$result" ;;
+              *) echo RESTORE_PHASE_BOOTSTRAP_FAILED ;;
+            esac
+            exit 1
+          }
+          [[ "$result" == RESTORE_EXERCISE_PASSED ]]
+          echo RESTORE_EXERCISE_PASSED
