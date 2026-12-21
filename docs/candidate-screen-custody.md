@@ -10,7 +10,7 @@ BOOTSTRAP marker means the fixed phase was absent or BOOTSTRAP. The internal
 cause remains unknown. The hosted workflow is disabled. Neither attempt
 qualifies the screen custody behavior.
 
-The following describes the intended isolated implementation, not an available
+The experimental module was subsequently removed from the current tree and the shared candidate service and workbench manifest were restored to their exact baseline. The implementation remains in the dated source commits above. The following describes the historical intended implementation, not an available
 workbench feature.
 
 The owned workbench can save an explicitly run candidate screen to the selected
