@@ -18,15 +18,23 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
     <button data-part="export">Export selected project package to text</button>
     <button data-part="reopen">Inspect package text without execution</button>`;
   const el = name => root.querySelector('[data-part="' + name + '"]');
-  let datasets = [], live = null, controller = null, epoch = 0, publication = 0, disposed = false;
+  let datasets = [], live = null, controller = null, epoch = 0, publication = 0, pending = 0, disposed = false;
   const current = token => !disposed && token === epoch;
   const status = text => { el('status').textContent = text; };
   const show = value => { el('raw').textContent = JSON.stringify(value, null, 2); };
   function invalidate() {
     if (disposed) return;
-    epoch++; publication++; controller?.abort(); controller = null; live = null;
+    epoch++; publication++; pending = 0; controller?.abort(); controller = null; live = null;
     el('raw').textContent = '';
     el('save').disabled = true; el('cancel').disabled = true;
+  }
+  function begin(token) {
+    if (!current(token)) return;
+    pending++; el('cancel').disabled = false;
+  }
+  function finish(token) {
+    if (!current(token)) return;
+    pending--; el('cancel').disabled = pending === 0;
   }
   function options(select, items, key, label) {
     select.replaceChildren(...items.map(item => {
@@ -42,16 +50,17 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
   el('package').oninput = () => { invalidate(); status('Package changed. Inspect explicitly.'); };
   el('cancel').onclick = () => { invalidate(); status('Inspection cancelled.'); };
   el('list').onclick = async () => {
-    invalidate(); const token = epoch; controller = new AbortController();
+    invalidate(); const token = epoch; controller = new AbortController(); begin(token);
     try {
       const list = await listWorkbenchOrbitalSources(controller.signal);
       if (!current(token)) return;
       datasets = list; options(el('dataset'), list, 'datasetId', d => d.name); fields();
       status('Manifest fields listed. Local availability is checked on inspection.');
     } catch { if (current(token)) status('Installed orbital source is unavailable.'); }
+    finally { finish(token); }
   };
   el('inspect').onclick = async () => {
-    invalidate(); const token = epoch; controller = new AbortController(); el('cancel').disabled = false;
+    invalidate(); const token = epoch; controller = new AbortController(); begin(token);
     try {
       const parts = el('indices').value.split(',').map(s => s.trim());
       if (!parts.length || parts.some(s => !/^\d+$/.test(s))) throw Error();
@@ -61,7 +70,7 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
       live = value; show(value); el('save').disabled = false;
       status(value.field.quantity + ' · ' + value.field.units + ' · ' + value.samples.length + ' source samples. Physical accuracy unknown.');
     } catch { if (current(token)) status('Inspection unavailable or selection invalid.'); }
-    finally { if (current(token)) el('cancel').disabled = true; }
+    finally { finish(token); }
   };
   el('save').onclick = async () => {
     const value = live, token = epoch;
@@ -71,23 +80,25 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
     catch { if (current(token)) status('Save rejected. Reinspect the selected project and revision.'); }
   };
   el('saved').onclick = async () => {
-    invalidate(); const token = epoch;
+    invalidate(); const token = epoch; begin(token);
     try {
       const value = await inspectSaved();
       if (!current(token)) return;
       show(value); status('Saved observations inspected as untrusted data.');
     } catch { if (current(token)) status('No selected project or inspection unavailable.'); }
+    finally { finish(token); }
   };
   el('reopen').onclick = async () => {
-    invalidate(); const token = epoch;
+    invalidate(); const token = epoch; begin(token);
     try {
       const value = await inspectPackage(el('package').value);
       if (!current(token)) return;
       show(value); status('Package inspected without execution.');
     } catch { if (current(token)) status('Package is invalid or exceeds limits.'); }
+    finally { finish(token); }
   };
   el('export').onclick = async () => {
-    const token = epoch, request = ++publication;
+    const token = epoch, request = ++publication; begin(token);
     try {
       const value = await exportPackage();
       if (!current(token) || request !== publication) return;
@@ -95,7 +106,7 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
     } catch (error) {
       if (current(token) && request === publication) status('Project package unavailable · ' +
         (/^[A-Z_]{1,64}$/.test(error?.code ?? '') ? error.code : 'UNCLASSIFIED'));
-    }
+    } finally { finish(token); }
   };
   function dispose() {
     if (disposed) return;

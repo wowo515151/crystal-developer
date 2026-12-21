@@ -311,9 +311,9 @@
     },
     {
       "path": "apps/web/orbital-source/view.mjs",
-      "gitBlob": "c6c62a23b79021dc668e4c53e54f40dd1a1bce95",
-      "sha256": "7e4e0899f0a766fcb87a5b2f73d73ab2dd2a54b7a83dbbcddad42aee69fbbfe0",
-      "bytes": 6380
+      "gitBlob": "22164c8853cc9113747c8cac687083f9ea41716b",
+      "sha256": "2d083b3ebd958b4d7777e0e918433aee9779ddf73fd40fa3042ff25255429e89",
+      "bytes": 6757
     },
     {
       "path": "apps/web/owned-workbench/cod-crystal-lookup.mjs",
@@ -335,9 +335,9 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-orbital-evidence-fixture.mjs",
-      "gitBlob": "b0667639874fb9c0f83dba58aa04de2dac168fd0",
-      "sha256": "f88245841d02a39ae51910330092b2daa43357bf533c48020d1054882536ed23",
-      "bytes": 7818
+      "gitBlob": "d65a8a8153aa0fa8ae0eb858d1bba5762d58baa0",
+      "sha256": "02fb989724cb3024291a4fa1bca9becc59f6971ce5a85193a5bf771eb62d9f02",
+      "bytes": 8394
     },
     {
       "path": "apps/web/owned-workbench/index.html",
@@ -1307,15 +1307,15 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "2f1857baea7ef1f28687bf90005f91e70bf0dd73",
-      "sha256": "f07774c9fe6441d3ee22bd93727394a56cf69e67e3aa54a12c14581aa8f4e514",
+      "gitBlob": "97fdd1951f0914402d3d30acd292c88b0a0b17b0",
+      "sha256": "6c3baf1bbf80bcdf3416941785e79565efe7656367d350777363d34864ff37b0",
       "bytes": 39151
     },
     {
       "path": "scripts/verify-orbital-evidence-browser.mjs",
-      "gitBlob": "b3ff5c4ea2134dd3d94d4bd39c7649fcf40f933c",
-      "sha256": "6b6b717f3797ec2cb61439f21818d0890fab2d20ec792c67ea50cfbf8b9118a2",
-      "bytes": 9649
+      "gitBlob": "37d19c801ae52c53f418b74a37a6bd5bdfd7c2d5",
+      "sha256": "c522eee35d5867cf75d74bc29921148a5ba9f360f696300cbe1d5446f0228463",
+      "bytes": 9750
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",

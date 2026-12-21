@@ -12,7 +12,8 @@ const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 let stage = 'SOURCE', failedStage;
 const fixedFixtureCodes = new Set(['STALE_SAVED', 'STALE_REOPEN', 'STALE_EXPORT', 'ACTIVE_EXPORT',
   'ACTIVE_REOPEN', 'DISPOSED', 'FORGED', 'STALE', 'SAVED_IDENTITY', 'INERT_PACKAGE',
-  'OBSERVATION', 'CANCELLED', 'STALE_DISABLED', 'NO_AUTO_ISSUANCE', 'INERT_NO_SOURCE_FETCH']);
+  'OBSERVATION', 'CANCELLED', 'STALE_DISABLED', 'NO_AUTO_ISSUANCE', 'INERT_NO_SOURCE_FETCH',
+  'CANCEL_ENABLED', 'CANCEL_DISABLED', 'OVERLAP_PENDING', 'OVERLAP_SETTLED', 'SAVED_CANCEL_ENABLED']);
 function output(code) {
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'code=' + code + '\n');
 }

@@ -52,13 +52,23 @@ async function lifecycle() {
   edit('package', 'input'); pending.resolve({ stale: true }); await reopened;
   check(part('raw').textContent === '' && part('status').textContent.startsWith('Package changed'), 'STALE_REOPEN');
   const exported = part('export').onclick();
-  part('cancel').onclick(); pending.resolve('obsolete'); await exported;
+  check(!part('cancel').disabled, 'CANCEL_ENABLED');
+  part('cancel').click(); check(part('cancel').disabled, 'CANCEL_DISABLED');
+  pending.resolve('obsolete'); await exported;
   check(part('package').value === 'current' && part('status').textContent === 'Inspection cancelled.', 'STALE_EXPORT');
   const valid = part('export').onclick(); pending.resolve('valid'); await valid;
-  check(part('package').value === 'valid' && part('status').textContent.startsWith('Project package exported'), 'ACTIVE_EXPORT');
+  check(part('package').value === 'valid' && part('status').textContent.startsWith('Project package exported')
+    && part('cancel').disabled, 'ACTIVE_EXPORT');
+  const older = part('export').onclick(), first = pending;
+  const newer = part('export').onclick(), second = pending;
+  second.resolve('newest'); await newer;
+  check(!part('cancel').disabled && part('package').value === 'newest', 'OVERLAP_PENDING');
+  first.resolve('older'); await older;
+  check(part('cancel').disabled && part('package').value === 'newest', 'OVERLAP_SETTLED');
   const active = part('reopen').onclick(); pending.resolve({ authority: 'none' }); await active;
   check(JSON.parse(part('raw').textContent).authority === 'none', 'ACTIVE_REOPEN');
-  const late = part('saved').onclick(); view.dispose(); const status = part('status').textContent;
+  const late = part('saved').onclick(); check(!part('cancel').disabled, 'SAVED_CANCEL_ENABLED');
+  view.dispose(); const status = part('status').textContent;
   pending.resolve({ stale: true }); await late;
   check(part('raw').textContent === '' && part('status').textContent === status && part('saved').onclick === null, 'DISPOSED');
   panel.remove();
