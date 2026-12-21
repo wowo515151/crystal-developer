@@ -30,3 +30,17 @@ The [hosted check](../scripts/check-declared-detector-study.mjs) exercises both
 native entries with authored synthetic inputs and the existing Decimal reference
 values. It does not establish measured device performance, source admission,
 strict TypeScript qualification or public R2 availability.
+
+## Retained evidence
+
+The opt-in native project helper in
+[`declared-detector-project.ts`](../apps/headless/src/declared-detector-project.ts)
+appends only a live issued study to the selected project at its expected
+revision. It retains the declarations, results, method, digests and unknowns.
+The native issuance path checks a pinned source closure and records the Node
+version and issuance source hash. Runtime binary identity remains unavailable.
+Existing research packages preserve the
+record as inert data. Inspection checks integrity without executing or trusting
+the result. A fresh explicit evaluation is required for a new append; an
+optional parent digest preserves the original record's lineage. No source,
+device or production qualification follows from saving or reopening.
