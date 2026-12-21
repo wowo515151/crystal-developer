@@ -44,6 +44,15 @@ try {
     exampleRequest.options.forceFieldTable === request.options.forceFieldTable &&
     exampleRequest.options.maxIterations === request.options.maxIterations &&
     exampleRequest.options.conformerCount === request.options.conformerCount, 'REGISTRY_EXAMPLE');
+  let hookCalls = 0;
+  const accessor = { get parallelCaptures() { hookCalls++; return example.input.parallelCaptures; } };
+  const hook = { parallelCaptures:[{ toJSON() { hookCalls++; return request; } }, request] };
+  const oversized = { parallelCaptures:[{ text:'é'.repeat(33000) }, {}] };
+  for (const input of [accessor, hook, oversized]) {
+    const rejected = await Promise.resolve().then(() => entry.run(input, { signal:new AbortController().signal }))
+      .then(() => false, () => true);
+    check(rejected && hookCalls === 0, 'WIRE_REJECTION');
+  }
   const pending = entry.run(example.input, { signal:new AbortController().signal });
   const deadline = Date.now() + 10000;
   while (snapshot().busy !== 2 && Date.now() < deadline) await new Promise(done => setTimeout(done, 1));
@@ -80,6 +89,10 @@ try {
   await second.settled;
   const inspected = await inspectCapturedChainBProject(survivorProject);
   check(inspected.trust === 'integrity-checked-untrusted', 'SURVIVOR_INSPECTION');
+  const tampered = JSON.parse(survivorProject);
+  tampered.revisions.at(-1).document.authoredRecords[0].result.inputsSHA256 = '0'.repeat(64);
+  const rejectedTamper = await inspectCapturedChainBProject(JSON.stringify(tampered)).then(() => false, () => true);
+  check(rejectedTamper, 'TAMPER_REJECTION');
   const released = snapshot();
   check(released.busy === 0 && released.allocated === 2 && released.quarantined === 0, 'RELEASED');
   const reuse = startBrowserCapturedChainB(request, new AbortController().signal);
@@ -90,7 +103,7 @@ try {
   const again = await inspectCapturedChainBProject(reuseProject);
   const artifact = x => x.evidence.result.outputs[0].artifact.sha256;
   check(artifact(inspected) === artifact(again), 'REUSE_BINDING');
-  await report({ ok:true, request, mode:'independent-worker-jobs',
+  await report({ ok:true, request, mode:'independent-worker-jobs', wireRejections:3, hookCalls, rejectedTamper,
     pair:{ before:pairBefore, occupied:pairOccupied, done:pairDone, workers:workerEvents, bindings:pairBindings },
     snapshots:{ before, occupied, afterCancel, released, reusing, final:snapshot() },
     cancelledPublicationRejected:true, survivorProject, reuseProject });

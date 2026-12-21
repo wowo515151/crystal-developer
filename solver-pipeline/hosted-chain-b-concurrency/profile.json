@@ -79,6 +79,8 @@
     "dataviewer/solvers/adapters/openmm-lj-contract.mjs",
     "dataviewer/solvers/adapters/qft-rhf-sto3g-adapter.mjs",
     "dataviewer/solvers/adapters/qft-rhf-sto3g-contract.mjs",
+    "dataviewer/solvers/adapters/webgpu-md-lj-adapter.mjs",
+    "dataviewer/solvers/adapters/webgpu-md-lj-contract.mjs",
     "dataviewer/solvers/adapters/webgpu-q-adapter.mjs",
     "dataviewer/solvers/adapters/webgpu-q-contract.mjs",
     "dataviewer/solvers/registry.mjs"
@@ -1184,9 +1186,9 @@
     },
     {
       "path": "scripts/chain-b-hosted-concurrency.mjs",
-      "gitBlob": "df820ab794bf4cda5149a349ba0ed18d7a5a04d9",
-      "sha256": "a1c0b2db1672f5e31a9d40a5bf59d41a71304839f9efbc185a28ece02117173c",
-      "bytes": 6252
+      "gitBlob": "cb72b2194a1bbe4794349e2969d9ec2e0e8d7253",
+      "sha256": "80fd99ce1b4178ab575c5ecac36335a39267e88b5d07a947cab6799f05149f00",
+      "bytes": 7163
     },
     {
       "path": "scripts/chain-b-runtime-identity.json",
@@ -1694,9 +1696,9 @@
     },
     {
       "path": "dataviewer/solvers/adapters/openchemlib-captured-parallel.mjs",
-      "gitBlob": "3a3ea64cc69f120db397fb47516fb80edb0b78c3",
-      "sha256": "a3be25756c480353546e4b08b586c40cfd0e1c702f7596757c8cefd81c1498fd",
-      "bytes": 5843
+      "gitBlob": "933aec9ad13d48f0e4bee65667f60e24751c31ee",
+      "sha256": "4197b30e7d30cb651e1d247647abf65e1f8eeda18be34ea948d5d2394bb2f6f0",
+      "bytes": 8644
     },
     {
       "path": "dataviewer/solvers/adapters/openmm-dispatcher.mjs",
@@ -1753,6 +1755,18 @@
       "bytes": 3458
     },
     {
+      "path": "dataviewer/solvers/adapters/webgpu-md-lj-adapter.mjs",
+      "gitBlob": "6cf0567458e438a5b8e07ec0b2a4956edc89a96d",
+      "sha256": "f1feab8ce54caabc181a3ca5b9db12409111225f28aceed79b9bc9fcc9590523",
+      "bytes": 1938
+    },
+    {
+      "path": "dataviewer/solvers/adapters/webgpu-md-lj-contract.mjs",
+      "gitBlob": "e955eb597ee45906c6758f54e366f46a1ee65a47",
+      "sha256": "c97a40e87f11541949081756d4467de083960848d18b1b2a8556b962a2f1e54c",
+      "bytes": 2763
+    },
+    {
       "path": "dataviewer/solvers/adapters/webgpu-q-adapter.mjs",
       "gitBlob": "8302cf3cba30625d2531c008c4eb8cb915daf49d",
       "sha256": "ca9fe7ee5721e9043b4f6263ede7c109aae5bdfba0b258c78c6009e9a6b9262c",
@@ -1766,9 +1780,9 @@
     },
     {
       "path": "dataviewer/solvers/registry.mjs",
-      "gitBlob": "23d781e60f890ce0bfe651fa30da415524837f59",
-      "sha256": "581feb7912f9181586eb920559e36e9d7fe2b35a014359d256e5e4e807eb8575",
-      "bytes": 91820
+      "gitBlob": "05894efb62a3848e5d1cf99a9b8981ccc31652b8",
+      "sha256": "e0c120af11e398be799871644b6142fe0018c27e9e769f79146b39f4519247ad",
+      "bytes": 93629
     }
   ],
   "assets": [
