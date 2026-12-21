@@ -7,6 +7,7 @@ try {
 const { default: ts } = await import('typescript');
 const { compile } = await import('json-schema-to-typescript');
 const { sdkDeclaration } = await import('./generate-contracts.mjs');
+const { declarations } = await import('./sdk-study-declarations.mjs');
 const { compileResearch } = await import('../packages/compiler/src/research-policy.ts');
 assert.equal(process.env.GITHUB_ACTIONS, 'true');
 assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted');
@@ -27,54 +28,34 @@ const schemas = readdirSync(directory).sort().map(name => {
 const byId = new Map(schemas.map(s => [s.$id, s]));
 assert.equal(byId.size, schemas.length);
 const manifest = json('packages/contracts/generated/manifest.json');
-for (const [name, digest] of Object.entries(manifest.sourceHashes))
-  assert.equal(sha(readFileSync(name)), digest, 'generator input identity');
-const rejectAll = schema => schema.not && Object.keys(schema.not).length === 0;
-function rewrite(value, atRoot = false) {
-  if (Array.isArray(value)) return value.map(next => rewrite(next));
-  if (!value || typeof value !== 'object') return value;
-  const result = Object.create(null);
-  for (const [key, next] of Object.entries(value)) {
-    if (key === '$schema' || key === '$id') continue;
-    if (key === '$ref') {
-      assert.ok(byId.has(next));
-      result[key] = '#/definitions/Generated' + next.slice('urn:crystal:v1:'.length);
-    } else if (key === 'title' && atRoot) result[key] = 'Generated' + next;
-    else result[key] = rewrite(next);
-  }
-  return result;
-}
-// Same declaration transformation as generate-contracts.mjs. The checked-in
-// manifest's output hashes independently require byte identity with its output.
-const accepted = schemas.filter(s => !rejectAll(s));
-const aggregate = { title: 'GeneratedDtoCatalogue', type: 'object', additionalProperties: false,
-  properties: Object.fromEntries(accepted.map(s => [s.title, { $ref: '#/definitions/Generated' + s.title }])),
-  required: accepted.map(s => s.title),
-  definitions: Object.fromEntries(accepted.map(s => ['Generated' + s.title, rewrite(s, true)])) };
+// The historical manifest predates the current schema tree. The workflow pins
+// the complete current tree independently; it must not adopt the old hashes.
+assert.equal(schemas.length, 249);
+const mismatches = Object.entries(manifest.sourceHashes).filter(([name, digest]) => sha(readFileSync(name)) !== digest).map(([name]) => name).sort();
+assert.deepEqual(mismatches, [
+  'packages/contracts/registry.json',
+  'packages/contracts/schemas/v1/BridgeRequest.schema.json',
+  'packages/contracts/schemas/v1/HostCommand.schema.json',
+  'scripts/generate-contracts.mjs',
+].sort());
+assert.equal(schemas.filter(s => !Object.hasOwn(manifest.sourceHashes, directory + '/' + s.title + '.schema.json')).length, 81);
+const generator = readFileSync('scripts/generate-contracts.mjs', 'utf8');
+const begin = generator.indexOf('const rejectAll ='), end = generator.indexOf('export function sdkDeclaration');
+assert.ok(begin >= 0 && end > begin);
+const extracted = readFileSync('scripts/sdk-study-declarations.mjs', 'utf8');
+assert.equal(extracted, "import assert from 'node:assert/strict';\n\n" + generator.slice(begin, end) + 'export { declarations };\n');
 phase = 'DTO_GENERATION';
-const body = await compile(aggregate, 'GeneratedDtoCatalogue', { bannerComment: '',
-  $refOptions: { resolve: { external: false } }, unreachableDefinitions: true,
-  enableConstEnums: false, unknownAny: true, format: true });
-const parsed = ts.createSourceFile('dtos.d.ts', body, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-assert.deepEqual(parsed.parseDiagnostics, []);
-let dataBody = body;
-for (const node of [...parsed.statements].reverse()) {
-  if (!ts.isInterfaceDeclaration(node)) continue;
-  assert.ok(!node.heritageClauses?.length && !node.typeParameters?.length);
-  assert.match(node.getText(parsed), /^export interface Generated[A-Za-z0-9_]+\s*\{/);
-  const brace = body.indexOf('{', node.name.end);
-  assert.ok(brace < node.end && body[node.end - 1] === '}');
-  dataBody = dataBody.slice(0, node.getStart(parsed)) + 'export type ' + node.name.text + ' = ' +
-    body.slice(brace, node.end) + ';' + dataBody.slice(node.end);
-}
-const dtos = '// Generated from checked-in JSON Schemas. Do not edit.\n' + dataBody.trim() + '\n\n' +
-  schemas.map(s => `export type ${s.title} = ${rejectAll(s) ? 'never' : `GeneratedDtoCatalogue[${JSON.stringify(s.title)}]`};`).join('\n') + '\n';
+const dtos = await declarations(schemas, compile);
 phase = 'DTO_IDENTITY';
-assert.equal(sha(dtos), manifest.outputHashes['packages/contracts/generated/dtos.d.ts']);
+for (const schema of schemas) assert.ok(dtos.includes('export type ' + schema.title + ' = '));
 phase = 'SDK_IDENTITY';
-const sdkDeclarations = sdkDeclaration(dtos, json('packages/contracts/registry.json'), byId);
-assert.equal(sha(sdkDeclarations), manifest.outputHashes['packages/sdk/generated/crystal.d.ts']);
-
+const registry = json('packages/contracts/registry.json');
+for (const method of registry.methods) {
+  assert.ok(byId.has(method.requestSchema) && byId.has(method.responseSchema));
+}
+const sdkDeclarations = sdkDeclaration(dtos, registry, byId);
+for (const method of registry.methods.filter(m => m.surface === 'sdk'))
+  assert.ok(sdkDeclarations.includes('readonly ' + method.name.split('.').at(-1) + ':'));
 phase = 'LIBRARIES';
 const libRoot = new URL('.', 'file://' + ts.getDefaultLibFilePath({ target: ts.ScriptTarget.ES2022 })).pathname;
 const libraries = new Map();

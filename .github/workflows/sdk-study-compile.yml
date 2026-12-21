@@ -22,7 +22,7 @@ jobs:
       contents: read
     env:
       EXPECTED_SHA: ${{ inputs.expected_sha }}
-      PROFILE_SHA256: dd2b83ebbd4aa4e8a750380d67e17aeec737700778f7cbb6fa14c87442f9769e
+      PROFILE_SHA256: 2415294a19bec67cad5f19e1936240f58def5d75e64a653bed60fd105cab6592
       LOCK_SHA256: ed9d520ec934ea12bd618313ef6609f727e1e19aeed5ff0ea9620109851af121
     steps:
       - name: Retrieve and verify fixed first-party inputs
