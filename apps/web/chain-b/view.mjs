@@ -1,3 +1,4 @@
+import { bindProjectFeedback } from '../project-feedback.mjs';
 import { diagnoseCapturedChainBPreflight, snapshotCapturedChainBRequest, inspectCapturedChainBProject,
   selectCapturedChainBCandidate } from '../../../packages/chains/src/chain-b-study.ts';
 import { probeBrowserCapturedChainB } from '../../../dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs';
@@ -18,6 +19,7 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
     ${getCapture ? `<label>Retained CID <select ${part('cid')}></select></label>
       <button type="button" ${part('use')}>Use retained capture</button>` : ''}
     <label>Import capture JSON <textarea ${part('capture')} rows="8" maxlength="73728" spellcheck="false"></textarea></label>
+    <p data-part="capture-feedback"></p>
     <label>Force field <select ${part('table')}><option>MMFF94</option><option>MMFF94s</option><option>MMFF94s+</option></select></label>
     <label>Iterations <input ${part('iterations')} type="number" min="50" max="1000" value="1000"></label>
     <label>Seeds <input ${part('count')} type="number" min="2" max="4" value="2"></label>
@@ -34,6 +36,7 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
     <button type="button" ${part('export-project')} disabled>Show portable project</button>
     <button type="button" ${part('export-candidate')} disabled>Show selected candidate</button>
     <label>Portable project for inert inspection <textarea ${part('project')} rows="8" maxlength="8388608" spellcheck="false"></textarea></label>
+    <p data-part="project-feedback"></p>
     <button type="button" ${part('inspect')}>Inspect project</button>
     <fieldset><legend>Explicit retained-source recalculation</legend>
       <p>Inspect the retained source and parameters first. A fresh run uses the fixed host runtime, without fetching the source.
@@ -50,7 +53,7 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
   container.replaceChildren(root);
   const el = name => root.querySelector('[data-part="' + name + '"]');
   const on = (name, type, fn) => el(name).addEventListener(type, fn, { signal: listeners.signal });
-  let generation = 0, selectionRevision = 0, exportSequence = 0, abort = null, prepared = null, inspected = null, disposed = false, available = false;
+  let generation = 0, selectionRevision = 0, exportSequence = 0, abort = null, prepared = null, inspected = null, disposed = false, available = false, inspecting = false;
   let replayGeneration = 0, replaySource = null, replayPrepared = false, replayActive = false, replayResult = null, replayResultSource = null, saving = false;
   void probeBrowserCapturedChainB().then(ok => {
     if (disposed) return;
@@ -73,9 +76,9 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
       (inspected === replayResult && !isReplayCurrent(replayResultSource));
   }
   function invalidate() {
-    ++generation; ++selectionRevision; abort?.abort(); abort = null; prepared = null; replayActive = false;
+    ++generation; ++selectionRevision; abort?.abort(); abort = null; prepared = null; replayActive = false; inspecting = false;
     el('preflight').textContent = ''; el('source-summary').textContent = 'No source inspected.';
-    el('selection').value = ''; controls();
+    controls();
   }
   function display(value) {
     inspected = value;
@@ -114,24 +117,34 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
   const request = () => snapshotCapturedChainBRequest({ version: 1, capture: JSON.parse(el('capture').value),
     options: { forceFieldTable: el('table').value, maxIterations: el('iterations').valueAsNumber,
       conformerCount: el('count').valueAsNumber } });
+  const captureFeedback = bindProjectFeedback(el('capture'), root.querySelector('[data-part="capture-feedback"]'), listeners.signal, () => {});
+  const projectFeedback = bindProjectFeedback(el('project'), root.querySelector('[data-part="project-feedback"]'), listeners.signal, () => {
+    if (!inspecting) return;
+    invalidate(); status('Inspection superseded. Prior result retained.');
+  });
+  const inputError = error => error instanceof SyntaxError ? { code: 'VALIDATION_FAILED' } : error;
   for (const name of ['capture','table','iterations','count']) on(name, 'input', invalidate);
   if (getCapture) on('use', 'click', () => {
-    invalidate();
+    invalidate(); captureFeedback.clear();
     try { el('capture').value = JSON.stringify(getCapture(el('cid').value), null, 2); status('Capture copied. Inspect separately.'); }
     catch (e) { status('Capture unavailable: ' + e.message); }
   });
   on('prepare', 'click', async () => {
-    invalidate(); const token = generation;
+    invalidate(); captureFeedback.clear(); const token = generation; let validInput = false;
     try {
-      const r = request(), receipt = await inspectSource(r);
+      const r = request(); validInput = true;
+      const receipt = await inspectSource(r);
       if (disposed || token !== generation) return;
       prepared = r; el('preflight').textContent = JSON.stringify(receipt, null, 2);
       el('source-summary').textContent = 'CID ' + r.capture.cid + ' · ' + r.capture.retrievedAt + ' · ' +
         r.capture.rights + ' · ' + r.options.forceFieldTable + ' · ' + r.options.maxIterations +
         ' iterations · ' + r.options.conformerCount + ' seeds';
       status('Source inspected. Run separately to issue a native calculation.');
-    } catch (e) { if (!disposed && token === generation) status(e instanceof SourceDiagnosticError
-      ? 'Source ' + e.message : 'Source rejected or unavailable. Check capture JSON.'); }
+    } catch (e) { if (!disposed && token === generation) {
+      if (!validInput) captureFeedback.show(inputError(e));
+      status(e instanceof SourceDiagnosticError ? 'Source ' + e.message
+        : validInput ? 'Source inspection unavailable.' : 'Capture rejected: check the capture JSON.');
+    } }
     controls();
   });
   on('run', 'click', async () => {
@@ -147,12 +160,16 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
   });
   on('cancel', 'click', () => { invalidate(); status('Publication cancelled. Worker lease remains held until settlement.'); });
   on('inspect', 'click', async () => {
-    invalidate(); const token = generation;
+    invalidate(); projectFeedback.clear(); const token = generation; inspecting = true;
+    status('Inspecting project.');
     try {
       const result = await inspectCapturedChainBProject(el('project').value);
       if (disposed || token !== generation) return;
       display(result); status('Imported evidence inspected. No native handle or execution authority.');
-    } catch (e) { if (!disposed && token === generation) status('Project rejected: ' + e.message); }
+    } catch (e) { if (!disposed && token === generation) {
+      const invalid = projectFeedback.show(inputError(e));
+      status(invalid ? 'Project rejected: check the portable project text.' : 'Project inspection unavailable.');
+    } } finally { if (token === generation) inspecting = false; }
   });
   const replayCurrent = source => Boolean(source && (!isReplayCurrent || isReplayCurrent(source)));
   function invalidateReplaySource() {
@@ -226,7 +243,7 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
   on('export-project', 'click', () => {
     if (!inspected) return;
     if (!loadReplaySource) invalidateReplaySource();
-    el('project').value = inspected.project;
+    el('project').value = inspected.project; projectFeedback.clear();
   });
   on('export-candidate', 'click', async () => {
     const previous = inspected, seed = Number(el('candidate').value), revision = selectionRevision, sequence = ++exportSequence;
