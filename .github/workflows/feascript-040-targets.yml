@@ -1,0 +1,128 @@
+name: FEAScript 0.4.0 worker target inspection
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+      probe_id:
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: feascript-040-targets
+  cancel-in-progress: false
+jobs:
+  inspect:
+    if: github.repository == 'wowo515151/crystal-developer' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - name: Retrieve exact first-party inspector
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$PROBE_ID" =~ ^[0-9a-f-]{36}$ && "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone /scripts/inspect-feascript-040-closure.mjs
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+
+
+
+      - name: Inspect fixed worker targets as inert data
+        id: targets
+        env:
+          HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" ]]
+          "$node" scripts/inspect-feascript-040-closure.mjs targets 2>/dev/null
+      - name: Targets ${{ steps.targets.outputs.status }} ${{ steps.targets.outputs.commit }} ${{ steps.targets.outputs.tree }}
+        if: always()
+        run: 'true'
+      - name: "file00 ${{ steps.targets.outputs.file00 }}"
+        if: steps.targets.outputs.file00 != ''
+        run: 'true'
+      - name: "urls00 ${{ steps.targets.outputs.urls00 }}"
+        if: steps.targets.outputs.file00 != ''
+        run: 'true'
+      - name: "imports00 ${{ steps.targets.outputs.imports00 }}"
+        if: steps.targets.outputs.file00 != ''
+        run: 'true'
+      - name: "workers00 ${{ steps.targets.outputs.workers00 }}"
+        if: steps.targets.outputs.file00 != ''
+        run: 'true'
+      - name: "file01 ${{ steps.targets.outputs.file01 }}"
+        if: steps.targets.outputs.file01 != ''
+        run: 'true'
+      - name: "urls01 ${{ steps.targets.outputs.urls01 }}"
+        if: steps.targets.outputs.file01 != ''
+        run: 'true'
+      - name: "imports01 ${{ steps.targets.outputs.imports01 }}"
+        if: steps.targets.outputs.file01 != ''
+        run: 'true'
+      - name: "workers01 ${{ steps.targets.outputs.workers01 }}"
+        if: steps.targets.outputs.file01 != ''
+        run: 'true'
+      - name: "file02 ${{ steps.targets.outputs.file02 }}"
+        if: steps.targets.outputs.file02 != ''
+        run: 'true'
+      - name: "urls02 ${{ steps.targets.outputs.urls02 }}"
+        if: steps.targets.outputs.file02 != ''
+        run: 'true'
+      - name: "imports02 ${{ steps.targets.outputs.imports02 }}"
+        if: steps.targets.outputs.file02 != ''
+        run: 'true'
+      - name: "workers02 ${{ steps.targets.outputs.workers02 }}"
+        if: steps.targets.outputs.file02 != ''
+        run: 'true'
+      - name: "file03 ${{ steps.targets.outputs.file03 }}"
+        if: steps.targets.outputs.file03 != ''
+        run: 'true'
+      - name: "urls03 ${{ steps.targets.outputs.urls03 }}"
+        if: steps.targets.outputs.file03 != ''
+        run: 'true'
+      - name: "imports03 ${{ steps.targets.outputs.imports03 }}"
+        if: steps.targets.outputs.file03 != ''
+        run: 'true'
+      - name: "workers03 ${{ steps.targets.outputs.workers03 }}"
+        if: steps.targets.outputs.file03 != ''
+        run: 'true'
+      - name: "file04 ${{ steps.targets.outputs.file04 }}"
+        if: steps.targets.outputs.file04 != ''
+        run: 'true'
+      - name: "urls04 ${{ steps.targets.outputs.urls04 }}"
+        if: steps.targets.outputs.file04 != ''
+        run: 'true'
+      - name: "imports04 ${{ steps.targets.outputs.imports04 }}"
+        if: steps.targets.outputs.file04 != ''
+        run: 'true'
+      - name: "workers04 ${{ steps.targets.outputs.workers04 }}"
+        if: steps.targets.outputs.file04 != ''
+        run: 'true'

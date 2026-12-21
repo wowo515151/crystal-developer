@@ -98,6 +98,33 @@ async function inspectLoaders(t) {
   }
   emit(out);
 }
+async function inspectWorkerTargets(t) {
+  const pins=[
+    ['dist/feascript.esm.js','c55ff3a089a9466f35f53ddbd6553a18604b8b63'],
+    ['dist/feascript-worker.esm.js','3f823c09bbfe3279f56c4ae53c4955577cee42ce'],
+    ['src/solvers/linearSystemSolver.js','41a4dcc613f00b3ab16d43174dac094b2424864f'],
+    ['src/solvers/webgpuJacobiSolver.js','f34de5f9f99f0cc513bec718382307d7965efee0'],
+    ['src/workers/webgpuWorker.js','4ef87bc3ef2211e54f92a88f5e63c0eb25fcc27e']];
+  const out={status:'TARGETS_IDENTIFIED',commit,tree:t.sha};
+  const safe=v=>/^(?:\.{1,2}\/|[A-Za-z0-9_@])[A-Za-z0-9_./@-]{0,100}$/.test(v)?v:'OTHER';
+  for(const [i,[path,sha]] of pins.entries()) {
+    const f=t.tree.find(x=>x.type==='blob' && x.path===path && x.sha===sha);
+    check(f && f.size>0 && f.size<=400000,'BLOB_PROFILE');
+    const b=await get('git/blobs/'+sha,600000);
+    check(b.sha===sha && b.encoding==='base64','BLOB_ID');
+    const bytes=Buffer.from(b.content,'base64');
+    check(bytes.length===f.size && hash('sha1',Buffer.concat([Buffer.from('blob '+f.size+'\0'),bytes]))===sha,'BLOB_HASH');
+    const s=new TextDecoder('utf-8',{fatal:true}).decode(bytes), k=String(i).padStart(2,'0');
+    const urls=[...new Set([...s.matchAll(/new\s+URL\s*\(\s*['"]([^'"\r\n]{1,120})['"]/gu)].map(m=>safe(m[1])))];
+    const imports=[...new Set([...s.matchAll(/\bimport\s*\(\s*['"]([^'"\r\n]{1,120})['"]/gu)].map(m=>safe(m[1])))];
+    const workers=[...s.matchAll(/new\s+Worker\s*\(\s*([^\r\n]{0,120})/gu)].map(m=>
+      /^new\s+URL\s*\(/.test(m[1])?'URL':/^URL\.createObjectURL/.test(m[1])?'BLOB':/^['"]/.test(m[1])?'LITERAL':'VARIABLE');
+    const pack=a=>a.join(',').length<=180?(a.join(',')||'NONE'):'OVERFLOW';
+    out['file'+k]=path+'_'+sha; out['urls'+k]=pack(urls); out['imports'+k]=pack(imports);
+    out['workers'+k]=pack([...new Set(workers)]);
+  }
+  emit(out);
+}
 function describe(s) {
   const specs=new Set(); let unknown=0;
   const re=/(?:\b(?:import|export)\s+(?:[^'";]{0,900}?\bfrom\s*)?|\bimport\s*\(\s*)['"]([^'"\r\n]{1,100})['"]/gu;
@@ -122,6 +149,7 @@ try {
   const t=await tree();
   if(process.argv[2]==='assets') {await inspectAssets(t);}
   else if(process.argv[2]==='loaders') {await inspectLoaders(t);}
+  else if(process.argv[2]==='targets') {await inspectWorkerTargets(t);}
   else {
   const files=selected(t);
   check(files.length>2 && files.length<=48 && files.reduce((a,f)=>a+f.size,0)<=4000000,'PROFILE');
