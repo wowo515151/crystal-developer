@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createHash } from 'node:crypto';
-import { generatedDiscoveryMethod, runGeneratedDiscovery, resumeGeneratedDiscovery, createPVGeneratedDiscovery } from '../packages/chains/src/generated-discovery-campaign.ts';
+import { generatedDiscoveryMethod, runGeneratedDiscovery, resumeGeneratedDiscovery, createPVGeneratedDiscovery, createThermoelectricGeneratedDiscovery } from '../packages/chains/src/generated-discovery-campaign.ts';
 import { declaredCandidateChoices } from '../packages/chains/src/candidate-proposal-service.ts';
 import { fixture } from './models/fixtures.ts';
 import { canonical } from '../packages/imports/src/json.ts';
+import { scalarPowerFactor, scalarZT } from '../packages/thermoelectric/src/scalar.ts';
+import { handCases, arithmeticTolerance } from './thermoelectric/fixtures.ts';
+import { runThermoelectricChecks } from './thermoelectric/cases.ts';
 
 test('generated discovery retains requested and generated denominators across cancellation and resume', async t => {
   let network = 0;
@@ -139,4 +142,86 @@ test('a real PV assessor rejection retains the candidate and does not erase late
   assert.equal(resumed.evidence.accounting.complete, 3);
   assert.ok(resumed.evidence.rows[1].decisions.some(d => d.reason === 'CANDIDATE_BOUND_TRANSPORT_CURVES_MISSING'));
   assert.ok(resumed.evidence.rows[2].decisions.some(d => d.outcome === 'duplicate'));
+});
+
+test('native thermoelectric bindings evaluate generated candidates without promoting synthetic predictions', async () => {
+  const hash = async text => createHash('sha256').update(text).digest('hex');
+  const context = { form: 'synthetic-composition-fixture', measurementMethod: 'synthetic-math-fixture',
+    direction: 'longitudinal', tensorConvention: 'named-scalar-no-tensor-multiplication', carrierType: 'n',
+    dopingModel: 'fixture:declared-doping', electricalBoundary: 'open-circuit', relaxationTimeModel: 'fixture:declared-tau' };
+  const models = [];
+  for (const [metric, unit, bounds] of [
+    ['seebeck', 'V/K', { min: -10, max: 10 }],
+    ['electrical_conductivity', 'S/m', { min: 0, max: 10 }],
+    ['kappa_total', 'W/(m*K)', { min: 0, max: 10 }],
+  ]) {
+    const f = await fixture(hash, (m, r, _c, table) => {
+      m.domain.elements = ['K', 'Cl']; table.elements[0].element = 'K';
+      m.domain.context = { ...context };
+      m.outputs[0].metric = metric; m.outputs[0].unit = unit; m.outputs[0].bounds = bounds;
+      r.heldOut.outputs[0].unit = unit;
+    });
+    models.push({ model: await f.admit(), table: await f.authority.admitTable(f.tableText) });
+  }
+  const conditions = { temperatureK: 300 };
+  const host = createThermoelectricGeneratedDiscovery({ models, conditions, context });
+  assert.throws(() => createThermoelectricGeneratedDiscovery({
+    models: [{ ...models[0], model: { ...models[0].model } }], conditions, context,
+  }), { code: 'MODEL_NOT_ADMITTED' });
+  const choice = (await declaredCandidateChoices())[0];
+  const selection = { parentId: choice.parentId, policyId: choice.policyId, runId: 'run:te',
+    seed: 'seed:te', budget: { maxCandidates: 2, maxTuples: 2, maxSiteVisits: 4 } };
+  const request = { method: generatedDiscoveryMethod, id: 'discovery:te', entries: [
+    { id: 'te', domain: 'thermoelectric', selection },
+    { id: 'duplicate', domain: 'thermoelectric', selection },
+    { id: 'ceramic', domain: 'ceramic', selection },
+  ] };
+  conditions.temperatureK = 999; context.direction = 'changed';
+  const abort = new AbortController();
+  const partial = await host.run(request, abort.signal, row => { if (row.id === 'te') abort.abort(); });
+  const first = partial.evidence.rows[0], decision = first.decisions.find(d => d.outcome === 'assessed');
+  assert.ok(decision?.te);
+  const result = decision.te.assessment;
+  assert.equal(result.temperatureK, 300);
+  assert.equal(result.context.direction, 'longitudinal');
+  assert.equal(result.inputSHA256, decision.te.inputSHA256);
+  assert.equal(result.models.length, 3);
+  for (const model of result.models) {
+    assert.equal(model.features.status, 'prepared');
+    assert.ok(model.predictionSHA256);
+    assert.equal(model.outputs[0].reason, 'SYNTHETIC_OR_UNQUALIFIED_MODEL');
+    assert.equal(model.outputs[0].value, null);
+  }
+  assert.equal(result.powerFactor.status, 'unknown');
+  assert.equal(result.zt.status, 'unknown');
+  assert.equal(result.scientificAdmission, false);
+  assert.equal(result.deviceEfficiency, 'not-assessed');
+  assert.equal(partial.evidence.accounting.pending, 2);
+  const other = createThermoelectricGeneratedDiscovery({ models, conditions, context });
+  await assert.rejects(() => other.resume(partial, request), { code: 'NATIVE_HANDLE_REQUIRED' });
+  const resumed = await host.resume(partial, request);
+  assert.equal(resumed.evidence.rows[0], first);
+  assert.ok(resumed.evidence.rows[1].decisions.some(d => d.outcome === 'duplicate'));
+  assert.ok(resumed.evidence.rows[2].decisions.some(d => d.reason === 'CANDIDATE_BOUND_CERAMIC_PROPERTY_EVIDENCE_MISSING'));
+});
+
+test('shared thermoelectric scalar arithmetic retains original nominal reference cases', () => {
+  const close = (value, expected) => assert.ok(value !== null && Math.abs(value - expected) <= arithmeticTolerance * Math.abs(expected));
+  for (const row of handCases.slice(0, 3)) {
+    const pf = scalarPowerFactor(Number(row.seebeckVPerK), Number(row.sigmaSPerM));
+    close(pf, Number(row.powerFactor));
+    close(scalarZT(pf, Number(row.temperatureK), Number(row.kappaWPerMK)), Number(row.zt));
+  }
+  assert.equal(scalarZT(1, 500, 0), null);
+  assert.equal(scalarPowerFactor(1e150, 1e150), null);
+});
+
+test('existing matched-transport derivation retains its original contract checks', async t => {
+  const hash = async text => createHash('sha256').update(text).digest('hex');
+  let count = 0;
+  await runThermoelectricChecks(async (name, work) => {
+    count++;
+    await t.test(name, work);
+  }, hash);
+  assert.equal(count, 23);
 });

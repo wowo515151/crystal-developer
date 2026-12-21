@@ -3,12 +3,12 @@ import { canonical,freeze } from '../../imports/src/json.ts';
 import { convertQuantity,type Quantity } from '../../core/src/properties.ts';
 import { fail,NativeThermoelectricAuthority,object } from './curves.ts';
 import type { CanonicalTransportCurve,TransportCurveToken } from './types.ts';
+import { scalarPowerFactor, scalarZT } from './scalar.ts';
 const unknown=(reason:string)=>({status:'unknown' as const,reason,value:null});
 function same(a:unknown,b:unknown){return canonical(a)===canonical(b);}
 function contextIssue(curve:CanonicalTransportCurve):string|null{const c=curve.context;const missingCarrierModel=c.carrierConcentration===null&&c.dopingModel===null&&curve.relaxation.kind!=='measured';return c.direction===null||c.tensorConvention===null||c.carrierType===null||c.form===null||c.measurementBasis===null||missingCarrierModel?'CONTEXT_UNKNOWN':null;}
 function relaxationIssue(curve:CanonicalTransportCurve):string|null{return curve.relaxation.kind==='unknown'||['conductivity','resistivity','kappa-electronic'].includes(curve.quantity)&&curve.relaxation.kind==='not-applicable'?'RELAXATION_TREATMENT_UNKNOWN':null;}
 function compatible(a:CanonicalTransportCurve,b:CanonicalTransportCurve):string|null{return !same(a.identity,b.identity)?'SPECIMEN_SOURCE_MISMATCH':contextIssue(a)||contextIssue(b)||(!same(a.context,b.context)?'CONTEXT_MISMATCH':null);}
-function checked(value:number,positiveInputs:boolean):number|null{return !Number.isFinite(value)||value<0||value>1e150||positiveInputs&&value===0?null:value;}
 /** Exact-knot scalar arithmetic only. This never issues a measured/eligible property. */
 export function calculateMatchedThermoelectric(authority:NativeThermoelectricAuthority,tokens:readonly TransportCurveToken[],request:{temperature:Quantity}){
   inspectJson(tokens,{maxBytes:2048,maxDepth:3,maxNodes:32,maxArrayLength:5,maxProperties:1});
@@ -36,7 +36,7 @@ export function calculateMatchedThermoelectric(authority:NativeThermoelectricAut
     sourceUnit:sigma.normalization.inputUnit,sourceValue:sigmap.inputValue,sourceIndex:sigmap.sourceIndex,curveId:sigma.id,curveSHA256:sigma.normalization.curveSHA256,
     temperatureK:sigmap.temperatureK,...(sigma.quantity==='resistivity'?{canonicalResistivityOhmM:sigmap.value,relation:'conductivity_S_per_m = 1 / resistivity_ohm_m'}:{}),
     uncertainty:sigma.uncertainty.kind==='reported'?'reported-input-retained-unpropagated':'unknown-input-retained-unpropagated'};
-  const square=checked(sv*sv,sv!==0),pf=square===null?null:checked(square*sigmav,square!==0&&sigmav!==0);
+  const pf=scalarPowerFactor(sv,sigmav);
   if(pf===null)return freeze({...metadata,powerFactor:unknown('NUMERICAL_RANGE'),zt:unknown('NUMERICAL_RANGE')});
   const conditional=s.relaxation.kind==='assumed-tau'||sigma.relaxation.kind==='assumed-tau'||s.context.carrierConcentration===null;
   const powerFactor={status:'known' as const,value:pf,unit:'W/(m*K^2)',conditional,seebeckVPerK:sv,conductivitySPerM:sigmav,conductivityProvenance,inputIds:[s.id,sigma.id]};
@@ -53,7 +53,7 @@ export function calculateMatchedThermoelectric(authority:NativeThermoelectricAut
     const point=sample(curve);if(!point||point.value===null)return unavailable('EXACT_TEMPERATURE_OR_VALUE_MISSING');kappa+=point.value;
   }
   if(!Number.isFinite(kappa)||kappa<=0)return unavailable('POSITIVE_TOTAL_KAPPA_REQUIRED');
-  const numerator=checked(pf*temperature.value,pf!==0),zt=numerator===null?null:checked(numerator/kappa,numerator!==0);
+  const zt=scalarZT(pf,temperature.value,kappa);
   if(zt===null)return unavailable('NUMERICAL_RANGE');
   return freeze({...metadata,powerFactor,zt:{status:'known' as const,value:zt,unit:'1',conditional:ztConditional,totalKappaWPerMK:kappa,kappaInput:total?'explicit-total':'electronic-plus-lattice',inputIds:[s.id,sigma.id,...thermal.map(c=>c.id)]}});
 }

@@ -8,6 +8,7 @@ import { RationalArithmetic } from '../../core/src/rational.ts';
 import { modelData, tableData, type AdmittedModel, type AdmittedTable } from '../../models/src/admission.ts';
 import { prepareHypotheticalFeatures } from '../../models/src/features.ts';
 import { assessPhotovoltaicCandidate, type PVCandidateRequest, type PVAssessment } from '../../models/src/photovoltaic-candidate.ts';
+import { assessThermoelectricCandidate, type ThermoelectricBinding } from '../../models/src/thermoelectric-candidate.ts';
 import type { CompositionDescriptorProfile } from '../../models/src/composition-descriptors.ts';
 
 export const generatedDiscoveryMethod = 'generated-discovery-campaign@1';
@@ -29,12 +30,15 @@ interface PVBinding {
   conditions: Record<string, number>; context: Record<string, string>;
   request: Omit<PVCandidateRequest, 'candidateId' | 'inputSHA256'>;
 }
-interface DecisionRow { outcome: Outcome | 'assessed' | 'assessment-failed'; decision: Decision | null; candidateId: string | null; reason: string; pv?: PVReceipt }
+type TEPayload = Awaited<ReturnType<typeof assessThermoelectricCandidate>>;
+interface TEReceipt { candidateId: string; geometrySHA256: string; inputSHA256: string; assessment: TEPayload }
+type CampaignBinding = { kind: 'pv'; value: PVBinding } | { kind: 'te'; value: ThermoelectricBinding };
+interface DecisionRow { outcome: Outcome | 'assessed' | 'assessment-failed'; decision: Decision | null; candidateId: string | null; reason: string; pv?: PVReceipt; te?: TEReceipt }
 interface EntryRow {
   id: string; domain: DiscoveryDomain; requestSHA256: string; status: 'complete' | 'cancelled' | 'pending' | 'failed';
   proposal: Proposal | null; decisions: DecisionRow[]; reason: string | null;
 }
-const issued = new WeakMap<object, { request: DiscoveryRequest; rows: EntryRow[]; binding?: PVBinding }>();
+const issued = new WeakMap<object, { request: DiscoveryRequest; rows: EntryRow[]; binding?: CampaignBinding }>();
 const hash = (value: unknown) => sha256Text(canonical(value));
 const fail = (code = 'VALIDATION_FAILED'): never => { throw Object.assign(Error(code), { code }); };
 const id = (value: unknown) => typeof value === 'string' && /^[A-Za-z][A-Za-z0-9_.:@-]{0,159}$/.test(value);
@@ -82,7 +86,14 @@ async function assessPV(candidate: Proposal['batch']['candidates'][number], bind
   const description = JSON.parse(JSON.stringify(features)) as typeof features;
   return { candidateId: candidate.id, geometrySHA256, inputSHA256, modelSHA256: binding.model.sha256, features: description, assessment };
 }
-async function perform(request: DiscoveryRequest, prior?: EntryRow[], signal?: AbortSignal, progress?: Progress, binding?: PVBinding) {
+async function assessTE(candidate: Proposal['batch']['candidates'][number], binding: ThermoelectricBinding): Promise<TEReceipt> {
+  const input = { composition: candidate.composition, phase: candidate.phase, structure: candidate.structure,
+    conditions: binding.conditions, context: binding.context };
+  const [geometrySHA256, inputSHA256] = await Promise.all([hash(candidate.structure), hash(input)]);
+  const assessment = await assessThermoelectricCandidate(binding, input, inputSHA256);
+  return { candidateId: candidate.id, geometrySHA256, inputSHA256, assessment };
+}
+async function perform(request: DiscoveryRequest, prior?: EntryRow[], signal?: AbortSignal, progress?: Progress, binding?: CampaignBinding) {
   const rows: EntryRow[] = [];
   const seen = new Map<string, string>();
   for (const [index, entry] of request.entries.entries()) {
@@ -118,11 +129,11 @@ async function perform(request: DiscoveryRequest, prior?: EntryRow[], signal?: A
         if (!duplicate) seen.set(key, decision.candidateId);
         const candidate = proposal.batch.candidates.find(c => c.id === decision.candidateId);
         if (!candidate) return fail('INTEGRITY_MISMATCH');
-        if (!duplicate && entry.domain === 'photovoltaic' && binding) {
+        if (!duplicate && entry.domain === 'photovoltaic' && binding?.kind === 'pv') {
           // A started entry settles its bounded assessments before cancellation
           // is observed at the next entry boundary. Retain the generated evidence.
           try {
-            const pv = await assessPV(candidate, binding);
+            const pv = await assessPV(candidate, binding.value);
             decisions.push({ outcome: 'assessed', decision, candidateId: candidate.id,
               reason: pv.assessment ? 'NATIVE_PV_ASSESSMENT' : 'NATIVE_FEATURES_ABSTAINED', pv });
           } catch {
@@ -130,6 +141,13 @@ async function perform(request: DiscoveryRequest, prior?: EntryRow[], signal?: A
             // exception text or replace a failed assessment with a prediction.
             decisions.push({ outcome: 'assessment-failed', decision, candidateId: candidate.id,
               reason: 'NATIVE_PV_ASSESSMENT_FAILED' });
+          }
+        } else if (!duplicate && entry.domain === 'thermoelectric' && binding?.kind === 'te') {
+          try {
+            const te = await assessTE(candidate, binding.value);
+            decisions.push({ outcome: 'assessed', decision, candidateId: candidate.id, reason: 'NATIVE_TE_ASSESSMENT', te });
+          } catch {
+            decisions.push({ outcome: 'assessment-failed', decision, candidateId: candidate.id, reason: 'NATIVE_TE_ASSESSMENT_FAILED' });
           }
         } else decisions.push({ outcome: duplicate ? 'duplicate' : 'missing-evidence', decision,
           candidateId: decision.candidateId, reason: duplicate ? 'DUPLICATE_REPRESENTED_CELL' : missingBinding(entry.domain) });
@@ -147,10 +165,14 @@ async function perform(request: DiscoveryRequest, prior?: EntryRow[], signal?: A
     try { progress?.(Object.freeze({ id: entry.id, status: 'complete' })); } catch { /* advisory only */ }
   }
   const body = { method: generatedDiscoveryMethod, scope: 'hypothetical-unqualified' as const,
-    request, requestSHA256: await hash(request), pvBinding: binding ? {
-      modelSHA256: binding.model.sha256, tableSHA256: binding.table?.sha256 ?? null,
-      contextSHA256: await hash({ conditions: binding.conditions, context: binding.context, request: binding.request }),
-      compositionProfileSHA256: binding.compositionDescriptorProfile?.sha256 ?? null,
+    request, requestSHA256: await hash(request), pvBinding: binding?.kind === 'pv' ? {
+      modelSHA256: binding.value.model.sha256, tableSHA256: binding.value.table?.sha256 ?? null,
+      contextSHA256: await hash({ conditions: binding.value.conditions, context: binding.value.context, request: binding.value.request }),
+      compositionProfileSHA256: binding.value.compositionDescriptorProfile?.sha256 ?? null,
+    } : null, teBinding: binding?.kind === 'te' ? {
+      models: binding.value.models.map(item => ({ modelSHA256: item.model.sha256, tableSHA256: item.table?.sha256 ?? null,
+        compositionProfileSHA256: item.compositionDescriptorProfile?.sha256 ?? null })),
+      contextSHA256: await hash({ conditions: binding.value.conditions, context: binding.value.context }),
     } : null, rows,
     accounting: { requested: request.entries.length, complete: rows.filter(r => r.status === 'complete').length,
       failed: rows.filter(r => r.status === 'failed').length, pending: rows.filter(r => r.status === 'pending').length,
@@ -181,9 +203,34 @@ export function createPVGeneratedDiscovery(binding: PVBinding) {
   tableData(binding.model, binding.table);
   inspectJson({ conditions: binding.conditions, context: binding.context, request: binding.request },
     { maxBytes: 8192, maxDepth: 8, maxNodes: 128 });
-  const native: PVBinding = { model: binding.model, table: binding.table,
+  const value: PVBinding = { model: binding.model, table: binding.table,
     compositionDescriptorProfile: binding.compositionDescriptorProfile,
     ...freezeChain(JSON.parse(JSON.stringify({ conditions: binding.conditions, context: binding.context, request: binding.request }))) };
+  const native: CampaignBinding = { kind: 'pv', value };
+  return Object.freeze({
+    run: (raw: unknown, signal?: AbortSignal, progress?: Progress) => perform(capture(raw), undefined, signal, progress, native),
+    async resume(handle: object, raw: unknown, signal?: AbortSignal) {
+      const prior = issued.get(handle);
+      if (!prior || prior.binding !== native) return fail('NATIVE_HANDLE_REQUIRED');
+      const request = capture(raw);
+      if (await hash(request) !== await hash(prior.request)) return fail('INTEGRITY_MISMATCH');
+      return perform(prior.request, prior.rows, signal, undefined, native);
+    },
+  });
+}
+
+/** Native host binding only. A serialized model or campaign receipt cannot resume it. */
+export function createThermoelectricGeneratedDiscovery(binding: ThermoelectricBinding) {
+  if (!Array.isArray(binding.models) || !binding.models.length || binding.models.length > 4) return fail();
+  const models = binding.models.map(item => {
+    modelData(item.model);
+    tableData(item.model, item.table);
+    return Object.freeze({ model: item.model, table: item.table, compositionDescriptorProfile: item.compositionDescriptorProfile });
+  });
+  if (new Set(models.map(item => item.model.sha256)).size !== models.length) return fail();
+  inspectJson({ conditions: binding.conditions, context: binding.context }, { maxBytes: 8192, maxDepth: 8, maxNodes: 128 });
+  const options = freezeChain(JSON.parse(JSON.stringify({ conditions: binding.conditions, context: binding.context })));
+  const native: CampaignBinding = { kind: 'te', value: Object.freeze({ models: Object.freeze(models), ...options }) };
   return Object.freeze({
     run: (raw: unknown, signal?: AbortSignal, progress?: Progress) => perform(capture(raw), undefined, signal, progress, native),
     async resume(handle: object, raw: unknown, signal?: AbortSignal) {

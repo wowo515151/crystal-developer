@@ -1,0 +1,23 @@
+# Native generated discovery
+
+The generated campaign selects only native-owned prototype/policy pairs and
+retains the generator's exact traversal, candidate, and unvisited denominators.
+Its native host factories capture admitted model/table identities and conditions
+before execution. Resume requires the same host binding and native handle.
+Serialized evidence is descriptive and cannot grant resume or model authority.
+
+The thermoelectric host prepares each generated candidate with the existing
+native feature service and evaluates up to four admitted models. Matching
+Seebeck, conductivity and either total thermal conductivity or both components
+are required for conditional scalar PF/ZT arithmetic. The declared temperature,
+direction, tensor convention, carrier, doping, form, electrical boundary,
+relaxation and measurement method must match the model contexts. Missing or
+ambiguous heads remain unknown. Synthetic models abstain. No parent property,
+measured curve or specimen identity is inherited.
+
+The shared scalar arithmetic retains unknown uncertainty propagation and grants
+no physical admission or device-efficiency claim. Per-candidate failures retain
+the generated decision and allow later entries to continue. Cancellation is
+observed at entry boundaries, preserving completed rows for native resume.
+Ceramic candidate-property binding, route/cost integration and full scientific
+qualification remain separate work.
