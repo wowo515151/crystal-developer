@@ -21,9 +21,10 @@ check(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY ===
 const chrome = '/opt/google/chrome/google-chrome';
 check(execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).trim() ===
   'Google Chrome 158.0.8127.88', 'BROWSER_VERSION');
-for (const item of profile.files) check(sha(readFileSync(item.path)) === item.sha256, 'SOURCE_PIN');
+const reviewedInputs = [...profile.files, ...profile.assets];
+for (const item of reviewedInputs) check(sha(readFileSync(item.path)) === item.sha256, 'SOURCE_PIN');
 const manifest = JSON.parse(readFileSync('scripts/owned-workbench-manifest.json', 'utf8'));
-const pins = new Set(profile.files.map(item => item.path));
+const pins = new Set(reviewedInputs.map(item => item.path));
 check([...manifest.modules, ...manifest.assets, ...manifest.notices, manifest.entry, manifest.html, manifest.style]
   .every(item => pins.has(item.path)), 'BUILD_INPUT_CLOSURE');
 return { manifest, pins };
