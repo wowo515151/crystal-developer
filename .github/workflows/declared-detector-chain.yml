@@ -61,6 +61,15 @@ jobs:
             [[ "$(sha256sum "$file" | cut -d ' ' -f 1)" == "$digest" ]]
           done < <(jq -r '.files | to_entries[] | [.key,.value] | @tsv' "$profile")
           export GIT_NO_LAZY_FETCH=1
+      - name: Execute declared detector chain assertions
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROFILE_SHA256: b6b6b1c9470f4132b81a6beab4306a5f5ec644da8026f5cde2456dec0d9b5097
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          export GIT_NO_LAZY_FETCH=1
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" ]]
           unset NODE_OPTIONS NODE_PATH
