@@ -1,4 +1,5 @@
 import { Worker } from 'node:worker_threads';
+import { scheduleNativeStudyWorker } from './native-study-worker-broker.mjs';
 import { validateFirstPartyPairDistanceHistogramInput } from '../../../dataviewer/solvers/adapters/first-party-pair-distance-histogram-contract.mjs';
 import { validateSolverResult } from '../../../dataviewer/solvers/adapter-contract.mjs';
 import { executeChainAGraph } from '../../chains/src/chain-a-graph.ts';
@@ -9,7 +10,7 @@ const failed = () => Object.assign(Error('Native worker failed.'), { code: 'OPER
 /** Native host only. The returned promise settles after Worker.terminate acknowledges exit. */
 export function createNativeHistogramHost(observe = () => {}) {
   const notify = event => { try { observe(event); } catch { /* Observation cannot change worker ownership. */ } };
-  return async (input, signal) => {
+  const run = async (input, signal) => {
     const snapshot = validateFirstPartyPairDistanceHistogramInput(input);
     if (signal.aborted) throw cancelled();
     const worker = new Worker(new URL('./native-histogram-worker.mjs', import.meta.url), { workerData: snapshot, execArgv: [] });
@@ -44,6 +45,10 @@ export function createNativeHistogramHost(observe = () => {}) {
       notify({ type: 'exited', name: snapshot.name, exitCode });
       worker.removeAllListeners();
     }
+  };
+  return async (input, signal) => {
+    const task = scheduleNativeStudyWorker(active => run(input, active), { runId: 'native-a-histogram', signal });
+    try { return await task.result; } finally { await task.settled; }
   };
 }
 
