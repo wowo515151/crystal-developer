@@ -63,6 +63,17 @@ try {
   part(root, 'export').click();
   const original = part(root, 'portable').value;
   check(canonical(JSON.parse(original)) === canonical(first), 'EXPORT_CAPTURE');
+  phase = 'stale-inspection';
+  const portable = part(root, 'portable');
+  part(root, 'inspect').click();
+  check(!part(root, 'cancel').disabled, 'INSPECTION_PENDING');
+  portable.value = '{'; portable.dispatchEvent(new Event('input', { bubbles: true }));
+  check(status(root).startsWith('Pasted study changed.') && part(root, 'cancel').disabled, 'INSPECTION_EDIT_CANCELLED');
+  await new Promise(resolve => setTimeout(resolve, 250));
+  check(status(root).startsWith('Pasted study changed.') &&
+    part(root, 'identity').textContent.startsWith('Calculated from declarations') &&
+    JSON.parse(part(root, 'result').textContent).resultSHA256 === first.resultSHA256, 'STALE_INSPECTION_SUPPRESSED');
+  part(root, 'export').click(); check(portable.value === original, 'RETAINED_EXPORT_IDENTITY');
   phase = 'edited';
   const wavelength = part(root, 'wavelength'); wavelength.value = '700';
   wavelength.dispatchEvent(new Event('input', { bubbles: true }));
@@ -107,7 +118,8 @@ try {
   report = { ok: true, inputSHA256: first.inputSHA256, resultSHA256: first.resultSHA256,
     editedInputSHA256: second.inputSHA256, editedResultSHA256: second.resultSHA256,
     sourceSHA256: request.spectrum.source.sha256, focus: true, mismatchRejected: true, cancellationObservedMs: 250,
-    inertTamperRejected: true, fieldErrorsAndFocus: true, clearAfterEdit: true, noFetch: true, disposal: true };
+    inertTamperRejected: true, fieldErrorsAndFocus: true, clearAfterEdit: true, staleInspectionSuppressed: true,
+    retainedExportIdentity: true, noFetch: true, disposal: true };
 } catch { report = { ok: false, phase }; }
 await realFetch('/__declared_detector_result', { method: 'POST', headers: { 'Content-Type': 'application/json',
   'X-Fixture-Nonce': nonce }, body: JSON.stringify(report) });

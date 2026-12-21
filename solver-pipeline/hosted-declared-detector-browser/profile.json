@@ -192,7 +192,7 @@
     },
     {
       "path": "apps/web/declared-detector/view.mjs",
-      "sha256": "a7051cddeb933348aa507d59f8a3c858e48b636a7e05f7fe3b297210b2f9a491"
+      "sha256": "340848bdd98c397aac0b806efff6a61cb7594014ca5a9d6d7bf3dfa48dd27ca7"
     },
     {
       "path": "apps/web/native-command-console/view.mjs",
@@ -200,7 +200,7 @@
     },
     {
       "path": "apps/web/orbital-source/view.mjs",
-      "sha256": "9e397495c3d038aa3925d3b2060536b23971e7c5d8f6cda4a561e9f0c18b9c40"
+      "sha256": "7e4e0899f0a766fcb87a5b2f73d73ab2dd2a54b7a83dbbcddad42aee69fbbfe0"
     },
     {
       "path": "apps/web/owned-workbench/cod-crystal-lookup.mjs",
@@ -212,11 +212,11 @@
     },
     {
       "path": "apps/web/owned-workbench/entry.mjs",
-      "sha256": "2bbbecf4fdfc33d61838e186625c6c93a6a879f9a88a5e0b40c42809dccd4c39"
+      "sha256": "a5a074f0fe8208e9cc15d5ea30e7a00265820622ec177ac23c314542c714c35f"
     },
     {
       "path": "apps/web/owned-workbench/hosted-declared-detector-fixture.mjs",
-      "sha256": "9beddc8fb9c53527e9232503c9f03a4c015776894f284b1bda3cdf2506b49bd5"
+      "sha256": "28f5b89965d2a1783adee2bc7deac08b085fe4e7856be1653882e52066e12902"
     },
     {
       "path": "apps/web/owned-workbench/index.html",
@@ -868,11 +868,11 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "865e3068b997f10dfeb662b48962e88a2148429ce8d24397a438cf9193eb2237"
+      "sha256": "f07774c9fe6441d3ee22bd93727394a56cf69e67e3aa54a12c14581aa8f4e514"
     },
     {
       "path": "scripts/verify-declared-detector-browser.mjs",
-      "sha256": "a83aaf6b304163c2e0413cbaa24d987987e564c4be4c47028f06cb0765fc798d"
+      "sha256": "3e7988e96c43bee982a4d06cc43ae568f83407256bf897d5a514adff52402e63"
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",

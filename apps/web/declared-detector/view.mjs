@@ -52,7 +52,7 @@ export function mountDeclaredDetector(container) {
     if (focus && !el(name).disabled) el(name).focus();
   }
   const controller = new DeclaredDetectorController(), listeners = new AbortController();
-  let generation = 0, disposed = false, quickDirty = false, quickAvailable = false;
+  let generation = 0, disposed = false, quickDirty = false, quickAvailable = false, activeTarget = null;
   const current = token => !disposed && generation === token;
   const status = message => { el('status').textContent = message; };
   const show = (name, value) => { el(name).textContent = JSON.stringify(value, null, 2); };
@@ -104,6 +104,7 @@ export function mountDeclaredDetector(container) {
   }
   async function operation(action, message, target) {
     const token = ++generation;
+    activeTarget = target;
     clearErrors();
     try {
       const pending = action(); controls(); status('Working on declared study.');
@@ -117,10 +118,10 @@ export function mountDeclaredDetector(container) {
           quick ? 'Check this value and its declaration binding.' : 'Check the study JSON and its declared conditions' + field + '.');
         status('Study rejected' + field + '. Check the declarations and try again.');
       }
-    } finally { if (current(token)) controls(); }
+    } finally { if (current(token)) { activeTarget = null; controls(); } }
   }
   function edited() {
-    ++generation; clearErrors(); controller.invalidate(); clearResult(); controls();
+    ++generation; activeTarget = null; clearErrors(); controller.invalidate(); clearResult(); controls();
     status('Declarations changed. Evaluate again to produce a current result.');
   }
   on('request', 'input', () => { quickDirty = false; syncQuick(); edited(); });
@@ -160,9 +161,14 @@ export function mountDeclaredDetector(container) {
     const text = el('portable').value;
     void operation(() => controller.inspect(text), 'Imported study inspected. It remains untrusted.', 'portable');
   });
-  on('portable', 'input', () => { clearErrors(); });
+  on('portable', 'input', () => {
+    el('portable').removeAttribute('aria-invalid'); errorEl('portable').textContent = '';
+    if (activeTarget !== 'portable') return;
+    ++generation; activeTarget = null; controller.cancel(); controls();
+    status('Pasted study changed. Pending inspection cancelled. Prior result retained.');
+  });
   on('cancel', 'click', () => {
-    ++generation; controller.cancel(); controls(); status('Pending study cancelled. Prior result retained.');
+    ++generation; activeTarget = null; controller.cancel(); controls(); status('Pending study cancelled. Prior result retained.');
   });
   on('export', 'click', () => {
     try { el('portable').value = controller.export(); status('Captured study ready to copy.'); }

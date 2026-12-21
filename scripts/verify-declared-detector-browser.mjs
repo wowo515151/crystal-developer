@@ -95,7 +95,8 @@ try {
     report.editedResultSHA256, report.sourceSHA256].every(digest)
     && report.inputSHA256 !== report.editedInputSHA256 && report.focus === true && report.mismatchRejected === true
     && report.cancellationObservedMs === 250 && report.inertTamperRejected === true
-    && report.fieldErrorsAndFocus === true && report.clearAfterEdit === true && report.noFetch === true
+    && report.fieldErrorsAndFocus === true && report.clearAfterEdit === true
+    && report.staleInspectionSuppressed === true && report.retainedExportIdentity === true && report.noFetch === true
     && report.disposal === true, 'FIXTURE');
   result = { sourceCommit: expected, probeId: probe, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
     profileSHA256: sha(profileBytes), buildManifestSHA256: built.manifestSHA256, buildFiles: built.files,
