@@ -2,7 +2,7 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "6fa970140234d56dc9571cebff90ad08b9d95301b67615ac965c533ecf342403"
+    "sha256": "39619a0abc8e131e8cad435ab95e6bab6b80ed5cd6b4c3c96b49d472257bda71"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
@@ -62,10 +62,6 @@
       "sha256": "003e4ca526606293c01425ee0dfff180f4cccf9239955b1c9401e0380c0b66c2"
     },
     {
-      "path": "apps/headless/src/candidate-screen-project.ts",
-      "sha256": "86141ea92c896204842b774b794484b4f8cb0a55af78bbb9495ffeb391663f46"
-    },
-    {
       "path": "apps/headless/src/candidate-terminal-project.ts",
       "sha256": "92c1e404cf62b09c204efa833b8b57b3f5a8ff933bf16772d3b5eacfb4b2448d"
     },
@@ -95,7 +91,7 @@
     },
     {
       "path": "apps/web/candidate-proposals/view.mjs",
-      "sha256": "2b0dab196eb588839618b67bcce8093e4810d4d37b1a5e5a5bf8d93ecf6d2dc7"
+      "sha256": "367c1d5dea611813ad996efb1c06038aab257307c1325f1d8bba8205d821adf8"
     },
     {
       "path": "packages/chains/src/candidate-proposal-service.ts",

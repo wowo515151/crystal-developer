@@ -1,5 +1,18 @@
 # Candidate screen custody
 
+**Experimental and unqualified.** The implementation was isolated from the
+active workbench after the hosted attempts failed. Commit
+`0cc4a9c6fda53df075967a16798e6c047626e77f` / run
+`50925729153` retrieved its inputs but failed the combined verification step.
+Commit `928d31e64c6bd48b7ea1ca20427f4fc829d9f80c` / run
+`50926417194` passed canonical preflight and failed the exercise. Its
+BOOTSTRAP marker means the fixed phase was absent or BOOTSTRAP. The internal
+cause remains unknown. The hosted workflow is disabled. Neither attempt
+qualifies the screen custody behavior.
+
+The following describes the intended isolated implementation, not an available
+workbench feature.
+
 The owned workbench can save an explicitly run candidate screen to the selected
 project. The screen remains a hypothetical, unrelaxed substitution study.
 Reference comparisons apply only to the installed reference scope. Charge

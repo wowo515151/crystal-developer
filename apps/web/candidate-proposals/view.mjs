@@ -22,9 +22,6 @@ export function mountCandidateProposals(container, client) {
     <label>Prior evidence SHA256 (optional lineage) <input data-parent maxlength="64"></label>
     <button data-save disabled>Save live terminal evidence to selected project</button>
     <button data-inspect>Inspect saved terminal evidence</button>
-    <button data-save-screen disabled>Save live screening evidence to selected project</button>
-    <button data-inspect-screen>Inspect saved screening evidence</button>
-    <button data-export-screen>Seal selected project as screening research package</button>
     <button data-export>Seal selected whole project as research package</button>
     <label>Research package text (includes the entire selected project) <textarea data-package readonly rows="4"></textarea></label>
     <p>Saved and imported evidence is inert. Package text remains in this workbench until explicitly copied.</p>
@@ -32,7 +29,7 @@ export function mountCandidateProposals(container, client) {
     <details><summary>Proposal and lineage receipt</summary><pre data-result></pre></details>`;
   container.append(root);
   const get = name => root.querySelector('[data-' + name + ']');
-  let choices = [], current, liveTerminal, liveScreen, saving = false, loading = false, disposed = false, generation = 0;
+  let choices = [], current, liveTerminal, saving = false, loading = false, disposed = false, generation = 0;
   const listeners = new AbortController();
   const on = (name, event, handler) => get(name).addEventListener(event, handler, { signal: listeners.signal });
   const budgets = [['candidates','maxCandidates','Maximum candidates'], ['tuples','maxTuples','Maximum tuples'],
@@ -70,11 +67,10 @@ export function mountCandidateProposals(container, client) {
     for (const name of ['run','seed','candidates','tuples','visits','parent']) get(name).disabled = busy;
     get('cancel').disabled = !current || current.signal.aborted;
     get('save').disabled = busy || !liveTerminal;
-    get('save-screen').disabled = busy || !liveScreen;
-    get('inspect').disabled = get('inspect-screen').disabled = get('export').disabled = get('export-screen').disabled = busy;
+    get('inspect').disabled = get('export').disabled = busy;
   }
   function invalidate(message, clear = true) {
-    ++generation; current?.abort(); liveTerminal = liveScreen = undefined;
+    ++generation; current?.abort(); liveTerminal = undefined;
     if (clear) {
       get('result').textContent = ''; get('terminal-summary').textContent = ''; get('package').value = '';
     }
@@ -132,7 +128,6 @@ export function mountCandidateProposals(container, client) {
         : await (mode === 'screen' ? client.screen : client.run)(selection, operation.signal);
       if (!owns(token) || operation.signal.aborted) return;
       get('result').textContent = JSON.stringify(result, null, 2);
-      if (mode === 'screen') liveScreen = result;
       if (mode === 'terminal') {
         liveTerminal = result;
         get('terminal-summary').textContent = result.terminal.hypotheses.map(h =>
@@ -161,31 +156,6 @@ export function mountCandidateProposals(container, client) {
   on('start', 'click', () => execute('generate'));
   on('screen', 'click', () => execute('screen'));
   on('terminal', 'click', () => execute('terminal'));
-  on('save-screen', 'click', async () => {
-    if (!liveScreen || current || saving) return;
-    const token = ++generation, issued = liveScreen, parent = get('parent').value.trim() || null;
-    saving = true; controls();
-    try {
-      const saved = await client.saveScreen(issued, parent);
-      if (!owns(token)) return;
-      liveScreen = undefined;
-      if (saved.publicationAllowed) get('status').textContent = 'Screening evidence committed to project ' +
-        saved.projectId + ' at revision ' + saved.revision + ' · ' + saved.readback + '.';
-    } catch { if (owns(token)) get('status').textContent = 'Save unavailable or project changed. Inspect the selected project before retrying.'; }
-    finally { saving = false; controls(); }
-  });
-  on('inspect-screen', 'click', async () => {
-    if (current || saving || loading) return;
-    liveScreen = liveTerminal = undefined; controls();
-    get('result').textContent = ''; get('terminal-summary').textContent = '';
-    const token = ++generation;
-    try {
-      const evidence = await client.inspectScreen();
-      if (!owns(token)) return;
-      get('result').textContent = JSON.stringify(evidence, null, 2);
-      get('status').textContent = 'Saved screening evidence is integrity-checked untrusted data. No execution authority.';
-    } catch { if (owns(token)) get('status').textContent = 'Saved screening evidence unavailable or invalid.'; }
-  });
   on('save', 'click', async () => {
     if (!liveTerminal || current || saving) return;
     const token = ++generation, issued = liveTerminal, parent = get('parent').value.trim() || null;
@@ -201,7 +171,7 @@ export function mountCandidateProposals(container, client) {
   });
   on('inspect', 'click', async () => {
     if (current || saving || loading) return;
-    liveTerminal = liveScreen = undefined;
+    liveTerminal = undefined;
     get('save').disabled = true;
     get('result').textContent = ''; get('terminal-summary').textContent = '';
     const token = ++generation;
@@ -212,20 +182,18 @@ export function mountCandidateProposals(container, client) {
       get('status').textContent = 'Saved terminal evidence is integrity-checked untrusted data. No execution authority.';
     } catch { if (owns(token)) get('status').textContent = 'Saved terminal evidence unavailable or invalid.'; }
   });
-  async function exportProject(screen) {
+  on('export', 'click', async () => {
     if (current || saving || loading) return;
     const token = ++generation;
     saving = true; controls(); get('package').value = '';
     try {
-      const text = await (screen ? client.exportScreen() : client.exportTerminal());
+      const text = await client.exportTerminal();
       if (!owns(token)) return;
       get('package').value = text;
       get('status').textContent = 'Selected whole project sealed as an incomplete research package. No replay was performed.';
     } catch { if (owns(token)) get('status').textContent = 'Research package export unavailable or project changed.'; }
     finally { saving = false; controls(); }
-  }
-  on('export', 'click', () => exportProject(false));
-  on('export-screen', 'click', () => exportProject(true));
+  });
   controls();
   return Object.freeze({
     invalidate: () => { if (!disposed) invalidate('Project changed. Prior output is no longer displayed.'); },
