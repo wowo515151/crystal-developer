@@ -20,3 +20,11 @@ during running cancellation, observed exits, independent failure, sibling
 completion and reuse. The queue drained. This run did not execute A or B
 scientific computations or load OpenChemLib. It does not qualify simultaneous
 scientific output, browser hard-stop behavior or physical results.
+
+Run 50716402062 at 169183c041d884da609725a12ade18bc96647d7b
+also checked the A input snapshot. The native host validates and copies the
+request before queueing. With both slots held, the cohort mutated the caller's
+name, coordinates, labels and bin edges. The released first-party histogram
+used the original two points, labels and bins. A/B queued cancellation still
+prevented their worker starts. This does not qualify B computation or browser
+threading.
