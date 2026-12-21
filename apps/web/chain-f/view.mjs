@@ -1,4 +1,5 @@
 import { ChainFController, inspectChainF } from '../../../packages/chains/src/chain-f-controller.ts';
+import { bindProjectFeedback } from '../project-feedback.mjs';
 
 /** Mount the shared conditional-study view with a host-owned Chain F client. */
 export function mountChainF(container, client, { prefix = '', saveEvidence } = {}) {
@@ -37,7 +38,7 @@ export function mountChainF(container, client, { prefix = '', saveEvidence } = {
     <h3>Route, flow and cost evidence</h3><pre ${part('steps')}>No result.</pre>
     <fieldset><legend>Portable evidence</legend>
       <p>Text export and inspection only. Reopened evidence is integrity checked and remains untrusted. View state is temporary.</p>
-      <label>Portable project JSON <textarea ${part('package')} rows="8" spellcheck="false"></textarea></label>
+      <label>Portable project JSON <textarea ${part('package')} rows="8" spellcheck="false"></textarea></label><span data-feedback-for="package"></span>
       <button ${part('export')} type="button" disabled>Export retained result to text</button>
       <button ${part('reopen')} type="button" disabled>Inspect portable text</button>
     </fieldset>
@@ -55,17 +56,23 @@ export function mountChainF(container, client, { prefix = '', saveEvidence } = {
         <option value="0">First requested study</option><option value="1">Second requested study</option>
       </select></label>
       <button ${part('comparison-individual-export')} type="button" disabled>Export selected individual text</button>
-      <label>Comparison project JSON <textarea ${part('comparison-package')} rows="8" spellcheck="false"></textarea></label>
+      <label>Comparison project JSON <textarea ${part('comparison-package')} rows="8" spellcheck="false"></textarea></label><span data-feedback-for="comparison-package"></span>
       <button ${part('comparison-export')} type="button" disabled>Export comparison text</button>
       <button ${part('comparison-reopen')} type="button" disabled>Inspect comparison text</button>
     </fieldset>`;
   container.replaceChildren(root);
   const el = name => root.querySelector(`[data-part="${name}"]`);
   const controller = new ChainFController(client), listeners = new AbortController();
-  let disposed = false, generation = 0, saving = false;
+  let disposed = false, generation = 0, saving = false, inspecting = null;
   const current = token => !disposed && token === generation;
   const on = (name, handler) => el(name).addEventListener('click', handler, { signal: listeners.signal });
   const status = message => { el('status').textContent = message; };
+  const feedback = Object.fromEntries(["package","comparison-package"].map(field => [field,
+    bindProjectFeedback(el(field), root.querySelector('[data-feedback-for="' + field + '"]'), listeners.signal, () => {
+      if (inspecting !== field) return;
+      ++generation; inspecting = null; controller.cancel(); controls();
+      status('Project text changed. Pending inspection cancelled. Prior result retained.');
+    })]));
   const show = (name, data) => { el(name).textContent = JSON.stringify(data, null, 2); };
   function controls() {
     const { busy, choices, presentation } = controller.state;
@@ -114,18 +121,19 @@ export function mountChainF(container, client, { prefix = '', saveEvidence } = {
         source: { phase: row.sources.phase?.id, specimen: row.sources.specimen?.id,
           processing: row.sources.processing, economicHash: row.sources.economic?.outputHash } })) ?? [] });
   }
-  async function operation(action, working, success, rejected) {
+  async function operation(action, working, success, rejected, field = null) {
+    inspecting = field; if (field) feedback[field].clear();
     const token = ++generation, pending = action(); controls(); status(working);
     try { if (await pending && current(token)) { render(); renderComparison(); status(success); } }
-    catch (error) { if (current(token)) status(rejected + error.message); }
-    finally { if (current(token)) controls(); }
+    catch (error) { if (current(token)) { if (field) feedback[field].show(error); status(rejected + error.message); } }
+    finally { if (current(token)) { inspecting = null; controls(); } }
   }
   on('run', () => {
     const unknowns = [...el('unknowns').querySelectorAll('input:checked')].map(input => input.value);
     return operation(() => controller.run(el('study').value, unknowns), 'Running the declared native case.',
       'Native case retained. Inspect the conditional evidence.', 'Run rejected: ');
   });
-  on('cancel', () => { ++generation; controller.cancel(); controls(); status('Pending request superseded. Previous evidence retained.'); });
+  on('cancel', () => { inspecting = null; ++generation; controller.cancel(); controls(); status('Pending request superseded. Previous evidence retained.'); });
   if (saveEvidence) on('save-evidence', async () => {
     if (controller.state.busy || controller.state.presentation?.trust !== 'native-produced') return;
     const token = ++generation; saving = true; controls(); status('Saving retained evidence.');
@@ -140,7 +148,7 @@ export function mountChainF(container, client, { prefix = '', saveEvidence } = {
     catch (error) { status('Export rejected: ' + error.message); }
   });
   on('reopen', () => operation(() => controller.reopen(el('package').value), 'Inspecting portable evidence.',
-    'Integrity checked. Imported evidence remains untrusted.', 'Package rejected: '));
+    'Integrity checked. Imported evidence remains untrusted.', 'Package rejected: ', 'package'));
   on('compare', () => {
     try {
       const cases = [...el('comparison-unknowns').querySelectorAll('[data-study]')].map(group => ({
@@ -172,7 +180,7 @@ export function mountChainF(container, client, { prefix = '', saveEvidence } = {
     }
   });
   on('comparison-reopen', () => operation(() => controller.reopenComparison(el('comparison-package').value),
-    'Inspecting comparison.', 'Comparison integrity checked. Imported evidence remains untrusted.', 'Comparison rejected: '));
+    'Inspecting comparison.', 'Comparison integrity checked. Imported evidence remains untrusted.', 'Comparison rejected: ', 'comparison-package'));
   if (saveEvidence) on('save-comparison', async () => {
     if (controller.state.busy || controller.state.comparison?.trust !== 'native-produced') return;
     const token = ++generation; saving = true; controls(); status('Saving comparison.');

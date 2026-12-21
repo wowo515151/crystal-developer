@@ -1,5 +1,6 @@
 import { ChainDController, inspectChainD, inspectChainDComparison } from '../../../packages/chains/src/chain-d-controller.ts';
 import { prepareChainDAcquisition } from '../../../packages/chains/src/chain-d-acquired.ts';
+import { bindProjectFeedback } from '../project-feedback.mjs';
 
 /** Mount an independent view of the declared synthetic relative-network chain. */
 export function mountChainD(container, { prefix = '', saveEvidence, saveNativeEvidence, getCapture,
@@ -51,17 +52,23 @@ export function mountChainD(container, { prefix = '', saveEvidence, saveNativeEv
       <pre ${part('comparison')}>No native alternatives retained.</pre>
     </fieldset>
     <h3>Portable project text</h3><p>Copy the JSON to retain it. Pasted projects remain untrusted and do not execute.</p>
-    <label>Project JSON <textarea ${part('project')} rows="8" maxlength="8388608" spellcheck="false"></textarea></label>
+    <label>Project JSON <textarea ${part('project')} rows="8" maxlength="8388608" spellcheck="false"></textarea></label><span data-feedback-for="project"></span>
     <button ${part('export')} type="button" disabled>Export to text</button><button ${part('reopen')} type="button">Inspect pasted project</button>`;
   container.replaceChildren(root);
   const el = name => root.querySelector(`[data-part="${name}"]`);
   const controller = new ChainDController(), listeners = new AbortController();
-  let disposed = false, generation = 0, saving = false, sourceGeneration = 0, prepared = null, activeAcquired = null;
+  let disposed = false, generation = 0, saving = false, sourceGeneration = 0, prepared = null, activeAcquired = null, inspecting = null;
   let replayGeneration = 0, replaySource = null, replayHandle = null, replayActive = null;
   let replayResult = null, replayResultSource = null;
   const current = token => !disposed && token === generation;
   const on = (name, handler) => el(name).addEventListener('click', handler, { signal: listeners.signal });
   const status = message => { el('status').textContent = message; };
+  const feedback = Object.fromEntries(["project"].map(field => [field,
+    bindProjectFeedback(el(field), root.querySelector('[data-feedback-for="' + field + '"]'), listeners.signal, () => {
+      if (inspecting !== field) return;
+      ++generation; inspecting = null; controller.cancel(); controls();
+      status('Project text changed. Pending inspection cancelled. Prior result retained.');
+    })]));
   function controls() {
     const state = controller.state;
     for (const id of ['fixture','sites','cutoff','modes','path','complete','split','disconnected','overlap','run','reopen']) el(id).disabled = state.busy || saving;
@@ -117,15 +124,16 @@ export function mountChainD(container, { prefix = '', saveEvidence, saveNativeEv
   for (const [name, [fixture, cutoff, modes]] of Object.entries(presets)) on(name, () => {
     el('fixture').value = fixture; el('sites').value = 'C,B,A'; el('cutoff').value = cutoff; el('modes').value = modes;
   });
-  async function operation(action, success, acquired = false, replay = false) {
+  async function operation(action, success, acquired = false, replay = false, field = null) {
     const token = ++generation;
+    inspecting = field; if (field) feedback[field].clear();
     if (acquired) activeAcquired = token;
     if (replay) replayActive = token;
     const pending = action(); controls(); status('Working locally.');
     try { if (await pending && current(token)) { render(); status(success); } }
-    catch (error) { if (current(token)) status('Operation rejected: ' + error.message); }
+    catch (error) { if (current(token)) { if (field) feedback[field].show(error); status('Operation rejected: ' + error.message); } }
     finally { if (activeAcquired === token) activeAcquired = null;
-      if (replayActive === token) replayActive = null; if (current(token)) controls(); }
+      if (replayActive === token) replayActive = null; if (current(token)) { inspecting = null; controls(); } }
   }
   on('run', () => operation(() => controller.run(el('fixture').value,
     el('sites').value.split(',').map(id => id.trim()), el('cutoff').valueAsNumber, el('modes').valueAsNumber), 'Result retained. Inspect step outcomes.'));
@@ -135,7 +143,7 @@ export function mountChainD(container, { prefix = '', saveEvidence, saveNativeEv
     try { controller.selectAlternative(Number(el('alternative').value)); render(); status('Selected retained alternative.'); }
     catch (error) { status('Selection rejected: ' + error.message); }
   }, { signal: listeners.signal });
-  on('cancel', () => { ++generation; activeAcquired = null; controller.cancel(); controls(); status('Pending operation superseded. Prior result retained.'); });
+  on('cancel', () => { inspecting = null; ++generation; activeAcquired = null; controller.cancel(); controls(); status('Pending operation superseded. Prior result retained.'); });
   function invalidateCapture() {
     ++sourceGeneration; prepared = null;
     if (activeAcquired !== null) {
@@ -241,7 +249,7 @@ export function mountChainD(container, { prefix = '', saveEvidence, saveNativeEv
     const accepted = await controller.reopen(el('project').value);
     if (accepted && !disposed) invalidateCapture();
     return accepted;
-  }, 'Imported evidence inspected. It remains untrusted.'));
+  }, 'Imported evidence inspected. It remains untrusted.', false, false, 'project'));
   if (saveEvidence) on('save-evidence', async () => {
     if (controller.state.busy || !controller.state.result || controller.state.imported || saving) return;
     const token = ++generation; saving = true; controls(); status('Saving retained evidence.');

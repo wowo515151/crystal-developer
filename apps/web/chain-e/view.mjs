@@ -1,4 +1,5 @@
 import { ChainEController, inspectChainE, inspectChainEComparison } from '../../../packages/chains/src/chain-e-controller.ts';
+import { bindProjectFeedback } from '../project-feedback.mjs';
 
 /** Mount an independent declared-fixture view. Each caller supplies a unique ID prefix. */
 export function mountChainE(container, { prefix = '', saveEvidence, saveNativeE, externalSource,
@@ -59,18 +60,24 @@ export function mountChainE(container, { prefix = '', saveEvidence, saveNativeE,
     </fieldset>
     <h3>Portable evidence</h3>
     <p>Results live in memory. Copy the JSON to retain it. Reopening checks content and lineage without running the chain or granting native authority.</p>
-    <label>Project JSON <textarea ${part('package')} rows="8" spellcheck="false"></textarea></label>
+    <label>Project JSON <textarea ${part('package')} rows="8" spellcheck="false"></textarea></label><span data-feedback-for="package"></span>
     <button ${part('export')} type="button" disabled>Export to text</button>
     <button ${part('reopen')} type="button">Inspect pasted project</button>`;
   container.replaceChildren(root);
   const element = name => root.querySelector(`[data-part="${name}"]`);
   const controller = new ChainEController(), listeners = new AbortController();
-  let disposed = false, generation = 0, saving = false;
+  let disposed = false, generation = 0, saving = false, inspecting = null;
   let replayGeneration = 0, replaySource = null, replayHandle = null, replayActive = null;
   let replayResult = null, replayResultSource = null;
   let sourceGeneration = 0, sourceBusy = false, sourceOperation = null, searchId = '', captureId = '', sourceContext = '', requestAbort, savedSources = [];
   const current = token => !disposed && token === generation;
   const status = message => { element('status').textContent = message; };
+  const feedback = Object.fromEntries(["package"].map(field => [field,
+    bindProjectFeedback(element(field), root.querySelector('[data-feedback-for="' + field + '"]'), listeners.signal, () => {
+      if (inspecting !== field) return;
+      ++generation; inspecting = null; controller.cancel(); controls();
+      status('Project text changed. Pending inspection cancelled. Prior result retained.');
+    })]));
   const on = (name, handler) => element(name).addEventListener('click', handler, { signal: listeners.signal });
   function controls() {
     const { busy, result, imported, canCompare, alternatives } = controller.state;
@@ -147,7 +154,7 @@ export function mountChainE(container, { prefix = '', saveEvidence, saveNativeE,
     catch (error) { status('Selection rejected: ' + error.message); }
   }, { signal: listeners.signal });
   on('cancel', () => {
-    ++generation;
+    inspecting = null; ++generation;
     if (['search','load','run'].includes(sourceOperation)) {
       ++sourceGeneration; requestAbort?.abort(); requestAbort = undefined;
       if (sourceOperation === 'search') { searchId = ''; element('nomad-results').replaceChildren(); }
@@ -336,11 +343,12 @@ export function mountChainE(container, { prefix = '', saveEvidence, saveNativeE,
   });
   on('reopen', async () => {
     invalidateReplaySource();
+    inspecting = 'package'; feedback.package.clear();
     const token = ++generation, pending = controller.reopen(element('package').value);
     controls(); status('Inspecting portable evidence.');
     try { if (await pending && current(token)) { render(); status('Integrity checked. Imported evidence remains unverified.'); } }
-    catch (error) { if (current(token)) status('Package rejected: ' + error.message); }
-    finally { if (current(token)) controls(); }
+    catch (error) { if (current(token)) { feedback.package.show(error); status('Package rejected: ' + error.message); } }
+    finally { if (current(token)) { inspecting = null; controls(); } }
   });
   return { refreshExternal, invalidateReplaySource, dispose() {
     if (disposed) return;
