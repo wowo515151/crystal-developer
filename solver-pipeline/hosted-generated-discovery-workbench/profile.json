@@ -201,7 +201,7 @@
     },
     {
       "path": "apps/web/generated-discovery/view.mjs",
-      "sha256": "463db75733050281a180a5f61337af269caf0043190407c800f31091f1b760f5"
+      "sha256": "cde767601778cffdf9dcd59841c73a89fed570db7c796fe98aeb88c635b26358"
     },
     {
       "path": "apps/web/native-command-console/view.mjs",
@@ -233,7 +233,7 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-generated-discovery-workbench-fixture.mjs",
-      "sha256": "7ed9596187e1b2274d02aff4eefe88aa3278ef49b7cd537e5beedff17bab0217"
+      "sha256": "15579a481f45398f800ee79c37afd7073c1d225d7fedc32d3c7cb44dfa8dafd2"
     },
     {
       "path": "apps/web/owned-workbench/index.html",
@@ -965,11 +965,11 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "3361cda1fb0282bd740e78bf25d8922ecab7f1e8019921d81bbccf1a9dbc5ec6"
+      "sha256": "2790a725003363eced80482fc049fd4fe10b93fc12155165b88ba3a527bf6b53"
     },
     {
       "path": "scripts/verify-generated-discovery-workbench.mjs",
-      "sha256": "edaf41b7bb6c259072ce5b06cad8aec8d22fe3c5d1f562f238c92b42f67f7d04"
+      "sha256": "e9f56f73d347537b816076bddc8601709c818249ba324f4bedd5a02442217b1c"
     },
     {
       "path": "scripts/verify-indexed-source-profile.mjs",

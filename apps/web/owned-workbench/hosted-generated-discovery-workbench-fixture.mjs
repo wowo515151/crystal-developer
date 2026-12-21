@@ -1,4 +1,4 @@
-import { createNativeGeneratedDiscovery, generatedDiscoveryMethod } from '/packages/chains/src/generated-discovery-campaign.js';
+import { createNativeGeneratedDiscovery, generatedDiscoveryMethod, readIssuedGeneratedDiscovery } from '/packages/chains/src/generated-discovery-campaign.js';
 import { declaredCandidateChoices } from '/packages/chains/src/candidate-proposal-service.js';
 import { fixture } from '/tests/models/fixtures.js';
 import { createOwnedProjectStore, ownedProjectSchemaPins } from '/packages/projects/src/owned-project-contracts.js';
@@ -100,6 +100,17 @@ try {
   check(saved.authority === 'none' && !saved.executed && saved.entries.length === 2 &&
     saved.entries[1].sha256 === second.recordSHA256 && saved.entries[1].parent.sha256 === first.recordSHA256 &&
     ['photovoltaic','thermoelectric','ceramic'].every(key => saved.entries[1].bindings[key]), 'SAVED');
+  const originalRows = readIssuedGeneratedDiscovery(resumed).rows;
+  check(saved.entries[1].rows.length === originalRows.length && originalRows.every((row, index) => {
+    const shown = saved.entries[1].rows[index].outcomes;
+    const counts = {};
+    for (const decision of row.decisions) counts[decision.outcome] = (counts[decision.outcome] ?? 0) + 1;
+    return JSON.stringify(shown.counts) === JSON.stringify(counts) &&
+      shown.unvisitedTuples === (row.proposal?.batch?.accounting?.unvisitedTuples ?? null) &&
+      JSON.stringify(shown.candidates) === JSON.stringify(row.decisions.filter(d => d.candidateId !== null)
+        .map(d => ({ candidateId: d.candidateId, outcome: d.outcome, reason: d.reason })));
+  }) && originalRows.some(row => row.decisions.some(d => d.outcome === 'duplicate')) &&
+    originalRows.some(row => row.decisions.some(d => d.outcome === 'assessed')), 'OUTCOMES');
   phase = 'EXPORT';
   part('export').click();
   await wait(() => part('package').value.length > 0);
@@ -130,10 +141,10 @@ try {
   check(part('result').textContent === '' && part('package').value === '', 'PROJECT_STALE');
   part('saved').click(); await wait(() => part('status').textContent.startsWith('Saved evidence inspected'));
   check(JSON.parse(part('result').textContent).entries.length === 0, 'OTHER');
-  report = { ok: true, commitSelectionSuppressed: true, savedBindings: 3, portableInert: true, tamperRejected: true, editSuppressed: true,
+  report = { ok: true, candidateOutcomes: true, commitSelectionSuppressed: true, savedBindings: 3, portableInert: true, tamperRejected: true, editSuppressed: true,
     projectSwitchSuppressed: true, scientificAdmission: false };
 } catch (error) {
-  const codes = ['WAIT','SEED','COMMIT_SELECTION','SAVED','PORTABLE','FOCUS','TAMPER_INPUT','CLEAR','TAMPER','EDIT_STALE','PROJECT_STALE','OTHER'];
+  const codes = ['WAIT','SEED','COMMIT_SELECTION','SAVED','OUTCOMES','PORTABLE','FOCUS','TAMPER_INPUT','CLEAR','TAMPER','EDIT_STALE','PROJECT_STALE','OTHER'];
   report = { ok: false, phase, code: codes.includes(error?.fixtureCode) ? error.fixtureCode : 'UNCLASSIFIED' };
 } finally { if (backend) await backend.close(); }
 await fetch('/__generated_discovery_workbench_result', { method: 'POST',

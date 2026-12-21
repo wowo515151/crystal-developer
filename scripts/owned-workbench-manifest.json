@@ -9,7 +9,7 @@
     "sha256": "876bf6772f7c9ac034068910a45a3a9c029297cf23456f45126e9e6fd38231b5"
   },
   "modules": [
-    { "path": "apps/web/generated-discovery/view.mjs", "sha256": "463db75733050281a180a5f61337af269caf0043190407c800f31091f1b760f5" },
+    { "path": "apps/web/generated-discovery/view.mjs", "sha256": "cde767601778cffdf9dcd59841c73a89fed570db7c796fe98aeb88c635b26358" },
     { "path": "apps/headless/src/generated-discovery-project-core.ts", "sha256": "bd69438829ff644b0f8ea2a1178f059a2e015b328ce622dff991b64de845b65d" },
     { "path": "packages/chains/src/generated-discovery-campaign.ts", "sha256": "6b6c69836fa29718d19aebf7561d0915f9dfbf3848c8e253ea6069324a1ce9b7" },
     { "path": "packages/data/src/native-catalogue-query.ts", "sha256": "1d3bdd040aa5e9c0fba33352a08d277a215d738ec4a5f24409c9f9a735bd91ad" },

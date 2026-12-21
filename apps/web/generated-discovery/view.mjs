@@ -25,6 +25,25 @@ export function mountGeneratedDiscoveryInspector(container, services) {
   }
   const feedback = bindProjectFeedback(get('text'), get('error'), listeners.signal, invalidate);
   const owns = token => !disposed && token === generation;
+  // Project only recorded outcomes. Integrity-checked imports remain untrusted;
+  // malformed nested data is reported as unavailable rather than inferred.
+  function outcomes(row) {
+    const decisions = row?.decisions;
+    if (!Array.isArray(decisions) || decisions.length > 4096) return { status: 'unavailable' };
+    const counts = Object.create(null), candidates = [];
+    const allowed = new Set(['missing-evidence','duplicate','unchanged-source','out-of-domain',
+      'cancelled','budget','pending','assessed','assessment-failed']);
+    for (const decision of decisions) {
+      if (!decision || !allowed.has(decision.outcome) ||
+          !(decision.candidateId === null || typeof decision.candidateId === 'string' && decision.candidateId.length <= 160) ||
+          typeof decision.reason !== 'string' || decision.reason.length > 160) return { status: 'unavailable' };
+      counts[decision.outcome] = (counts[decision.outcome] ?? 0) + 1;
+      if (decision.candidateId !== null) candidates.push({ candidateId: decision.candidateId,
+        outcome: decision.outcome, reason: decision.reason });
+    }
+    const unvisited = row?.proposal?.batch?.accounting?.unvisitedTuples;
+    return { counts, candidates, unvisitedTuples: Number.isSafeInteger(unvisited) && unvisited >= 0 ? unvisited : null };
+  }
   function summary(inspection) {
     return inspection.entries.map(entry => {
       if (entry.status !== 'integrity-checked-untrusted') return { status: entry.status };
@@ -35,7 +54,8 @@ export function mountGeneratedDiscoveryInspector(container, services) {
           externalBodies: r.dependencies.externalBodies },
         method: e.method, scope: e.scope, requestSHA256: e.requestSHA256, accounting: e.accounting,
         bindings: { photovoltaic: e.pvBinding, thermoelectric: e.teBinding, ceramic: e.ceramicBinding },
-        rows: e.rows.map(row => ({ id: row.id, domain: row.domain, status: row.status, reason: row.reason })) };
+        rows: e.rows.map(row => ({ id: row.id, domain: row.domain, status: row.status, reason: row.reason,
+          outcomes: outcomes(row) })) };
     });
   }
   on('saved', 'click', async () => {
