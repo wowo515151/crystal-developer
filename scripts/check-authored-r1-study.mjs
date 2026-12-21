@@ -43,7 +43,11 @@ try {
     import('../packages/runner/src/runtime-core.ts'), import('../packages/compiler/src/research-policy.ts'),
     import(pathToFileURL(validator).href)]);
   phase = 'FIXTURE';
-  const fixture = await sourceFixture({ validators, Fraction, Decimal });
+  // Match the native R1 fixture contract: catalogue construction requires the
+  // checked element enumeration alongside generated validators.
+  const elements = JSON.parse(readFileSync('packages/contracts/schemas/v1/Element.schema.json', 'utf8')).enum;
+  assert.ok(Array.isArray(elements) && elements.every(symbol => validators.validateElement(symbol)));
+  const fixture = await sourceFixture({ validators: { ...validators, elements }, Fraction, Decimal });
   const libraries = new Map();
   const libRoot = path.dirname(ts.getDefaultLibFilePath({ target: ts.ScriptTarget.ES2022 }));
   function collect(name) {

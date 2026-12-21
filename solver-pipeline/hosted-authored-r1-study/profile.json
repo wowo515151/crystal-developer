@@ -377,7 +377,7 @@
     "reference-pipeline/planning-assumptions.json": "ac5d2836ac05345a8b18868e155518849e6ae912627e558a4d2d00958d67b2c2",
     "scripts/acquisition.mjs": "0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1",
     "scripts/bootstrap-policy.mjs": "5fe17809f5af9f648a7856a32041ac347356c3a5538755055ecbeae47f25aa2f",
-    "scripts/check-authored-r1-study.mjs": "a8966f6fd18314f58bb9470a43e943ee3a5ff77669b2dc1e364c1d2b2d0d3010",
+    "scripts/check-authored-r1-study.mjs": "1aa15f3c375d161437ff4c2fdc8dc6d9e170e57ca7c2b2092ed319273e1c7098",
     "scripts/check-sdk-guest-workflow.mjs": "7b0e0f0ce8427b9bc46793ac3349c78f577aace501b880890f57fc7b2a282fad",
     "scripts/check-sdk-study-compile.mjs": "ebf82297675b818b2b380cc6a73c9b3f14c97dde956b6689b0a3679dca0c07c2",
     "scripts/generate-contracts-native.mjs": "4f0e56381f8f4431d1ecc2093290c3a6c0f9322b9123a191ef84dce1def999c0",
