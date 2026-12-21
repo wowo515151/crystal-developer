@@ -30,7 +30,7 @@ SHA256 of local file bytes at review time, relative to `.source`.
 | `.github/workflows/qft-numeric-trial.yml` | `701fa62773ec458cf3efcf74365d7c463bc0d3de8b5e13663f48acc774d1e048` |
 | `.github/workflows/dataviewer-pages.yml` | `f3386dabbeff428f16a53fd778f0aec527629fbb4096f0d3f7db8311dbda867a` |
 
-## Browser multithreading source screen — 2026-12-21
+## Browser multithreading source screen — 2026-12-20 ABT / 2026-12-21 UTC
 
 This is a documentation screen, not an installed or qualified solver list. The owned OpenChemLib worker integration remains a separate bounded path. The first-party four-u32 WebGPU probe found SwiftShader fallback under explicit software flags; it does not qualify a solver, physical GPU or performance.
 

@@ -69,3 +69,19 @@ Top-level and nested getters and `toJSON` hooks, a class instance, a symbol,
 a sparse array and an array subclass were rejected with zero hook calls.
 The same SwiftShader numerical gates passed. This does not establish
 protection against arbitrary code already executing in the caller's realm.
+
+The selectable adapter now returns the common solver result shape. Its metrics
+and provenance bind the energy, particle count, source and input identity.
+The optional `shiftedLJ` payload retains evaluated Float32 positions, parameters
+and reduced-unit forces. These forces are not physical-unit molecular
+`forceVectors`. The common validator checks the payload and its bindings before
+the workbench copies or exports the result.
+
+The [consumer-path workflow](https://github.com/wowo515151/crystal-developer/actions/runs/50726987955)
+completed successfully at `081988ef`. Its checked-in probe exercises common
+validation and JSON round-trip before the fixed numerical comparison. The host
+also permits an unavailable or non-SwiftShader adapter to exit successfully.
+The official job metadata therefore does not establish which branch ran.
+The requested full-log retrieval was rejected by native review, so the actual
+consumer and numerical outcomes for this run remain unverified. The earlier
+numerical runs above retain their narrower raw-result scope.
