@@ -39,7 +39,7 @@ export async function assessCeramicCandidate(binding: CeramicBinding, input: {
       effectiveInputSHA256: inputHash, densityAveraging: item.densityAveraging ?? null,
       features: JSON.parse(JSON.stringify(features)) as typeof features, predictionSHA256: null as string | null,
       abstention: null as readonly string[] | null, outputs: [] as { id: string; metric: string; unit: string; methodId: string;
-        methodVersion: string; uncertainty: unknown; status: 'conditional' | 'abstain'; reason: string | null; value: number | null }[] };
+        methodVersion: string; context: CeramicContext; uncertainty: unknown; status: 'conditional' | 'abstain'; reason: string | null; value: number | null }[] };
     models.push(record);
     if (features.status !== 'prepared') { record.abstention = features.reasons; continue; }
     if (features.inputSHA256 !== inputHash) reject('ceramic.input', 'INTEGRITY_MISMATCH');
@@ -54,8 +54,10 @@ export async function assessCeramicCandidate(binding: CeramicBinding, input: {
       if (!unit) continue;
       const rights = data.manifest.rights, ctx = effective.context, temperature = effective.conditions.temperatureK;
       const averaging = ['isotropic', 'voigt', 'reuss', 'hill', 'not-applicable'].includes(ctx.averaging) ? ctx.averaging as CeramicContext['averaging'] : null;
+      const temperatureBound = data.manifest.domain.conditionBounds.temperatureK;
       const thermodynamic = ctx.thermodynamicTreatment === STATIC_TREATMENT && temperature === undefined ? { kind: ceramicStaticTreatment } as const :
-        ctx.thermodynamicTreatment === 'temperature-dependent' && Number.isFinite(temperature) && temperature > 0 ?
+        ctx.thermodynamicTreatment === undefined && temperatureBound && Number.isFinite(temperature) &&
+          temperature >= temperatureBound.min && temperature <= temperatureBound.max && temperature > 0 && temperature <= 1e5 ?
           { kind: 'temperature-dependent', temperatureK: temperature } as const : null;
       const context: CeramicContext = { subject: features.subject, method: { id: output.methodId, version: output.methodVersion },
         thermodynamic, form: ctx.form ?? null, averaging };
@@ -64,7 +66,7 @@ export async function assessCeramicCandidate(binding: CeramicBinding, input: {
         output.unit !== unit || !context.form || !averaging || !thermodynamic ? 'CERAMIC_CONTEXT_OR_UNIT_UNRESOLVED' : null;
       const value = reason ? null : output.value;
       record.outputs.push({ id: output.id, metric: output.metric, unit: output.unit, methodId: output.methodId,
-        methodVersion: output.methodVersion, uncertainty: output.uncertainty, status: reason ? 'abstain' : 'conditional', reason, value });
+        methodVersion: output.methodVersion, context, uncertainty: output.uncertainty, status: reason ? 'abstain' : 'conditional', reason, value });
       const role = output.metric === 'bulk_modulus' ? 'bulk' : output.metric === 'shear_modulus' ? 'shear' : 'density';
       const terms = heads.get(role) ?? [];
       terms.push(value === null ? null : { id: 'prediction:' + prediction.outputSHA256 + ':' + role, version: output.methodVersion, status: 'known', value, unit,

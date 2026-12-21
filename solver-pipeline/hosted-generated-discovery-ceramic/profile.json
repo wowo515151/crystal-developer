@@ -1,6 +1,6 @@
 {
   "test": "tests/native-generated-discovery.test.mjs",
-  "sourceBase": "22c23a68d65b595c5850d50952d1470a01aca696",
+  "sourceBase": "e4c195afa7f06614bb99d6fa0e52c3cc1750f4f4",
   "version": 1,
   "files": [
     {
@@ -124,8 +124,8 @@
       "path": "packages/models/src/admission.ts"
     },
     {
-      "bytes": 6879,
-      "sha256": "44862293fdaab683e38d346f543dd7d163f3fbe097e6c58860eaccf2ac556104",
+      "bytes": 7111,
+      "sha256": "535278bfca1e182349d669a642d9b74d72cd568a1f564a84e0a7845bcbd431e5",
       "path": "packages/models/src/ceramic-candidate.ts"
     },
     {
@@ -229,8 +229,8 @@
       "path": "tests/models/fixtures.ts"
     },
     {
-      "bytes": 21641,
-      "sha256": "f9d174a3b810280206179b49af1864b611373a6afe383cf20e8bef608564b051",
+      "bytes": 23389,
+      "sha256": "96bb8d02441bb79e29d342b9eecf150d03061b306ac62237ec1bd4c9de11961e",
       "path": "tests/native-generated-discovery.test.mjs"
     },
     {

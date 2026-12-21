@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { createHash } from 'node:crypto';
 import { generatedDiscoveryMethod, runGeneratedDiscovery, resumeGeneratedDiscovery, createPVGeneratedDiscovery, createThermoelectricGeneratedDiscovery, createNativeGeneratedDiscovery } from '../packages/chains/src/generated-discovery-campaign.ts';
 import { declaredCandidateChoices } from '../packages/chains/src/candidate-proposal-service.ts';
-import { fixture } from './models/fixtures.ts';
+import { fixture, makeStaticFixture } from './models/fixtures.ts';
 import { canonical } from '../packages/imports/src/json.ts';
 import { scalarPowerFactor, scalarZT } from '../packages/thermoelectric/src/scalar.ts';
 import { handCases, arithmeticTolerance } from './thermoelectric/fixtures.ts';
@@ -314,6 +314,7 @@ test('three-family native host evaluates distinct synthetic bindings without phy
   assert.equal(rows[1].decisions.find(d => d.te).te.assessment.models[0].outputs[0].reason, 'SYNTHETIC_OR_UNQUALIFIED_MODEL');
   const c = rows[2].decisions.find(d => d.ceramic).ceramic.assessment;
   assert.equal(c.models[0].outputs[0].reason, 'SYNTHETIC_OR_UNQUALIFIED_MODEL');
+  assert.deepEqual(c.models[0].outputs[0].context.thermodynamic, { kind: 'temperature-dependent', temperatureK: 302 });
   assert.equal(c.models[1].features.status, 'prepared');
   assert.equal(c.models[1].densityAveraging, 'not-applicable');
   assert.notEqual(c.models[0].effectiveInputSHA256, c.models[1].effectiveInputSHA256);
@@ -324,4 +325,25 @@ test('three-family native host evaluates distinct synthetic bindings without phy
   const resumed = await host.resume(partial, request);
   for (let i = 0; i < 3; i++) assert.equal(resumed.evidence.rows[i], rows[i]);
   assert.ok(resumed.evidence.rows[3].decisions.some(d => d.outcome === 'duplicate'));
+});
+
+test('native static ceramic context has no invented temperature', async () => {
+  const hash = async text => createHash('sha256').update(text).digest('hex');
+  const context = { form: 'synthetic-composition-fixture', measurementMethod: 'synthetic-math-fixture', averaging: 'hill',
+    thermodynamicTreatment: 'static-electronic-calculation-no-temperature-model' };
+  const f = await fixture(hash, (m, _r, c, table) => {
+    m.domain.elements = ['K', 'Cl']; table.elements[0].element = 'K'; m.domain.context = { ...context };
+    m.outputs[0].metric = 'bulk_modulus'; m.outputs[0].unit = 'Pa'; m.outputs[0].bounds = { min: 0.001, max: 10 };
+    _r.heldOut.outputs[0].unit = 'Pa'; makeStaticFixture(m, c);
+  });
+  const model = await f.admit(), table = await f.authority.admitTable(f.tableText);
+  const host = createNativeGeneratedDiscovery({ ceramic: { models: [{ model, table }], conditions: {}, context } });
+  const choice = (await declaredCandidateChoices())[0];
+  const selection = { parentId: choice.parentId, policyId: choice.policyId, runId: 'run:static',
+    seed: 'seed:static', budget: { maxCandidates: 2, maxTuples: 2, maxSiteVisits: 4 } };
+  const result = await host.run({ method: generatedDiscoveryMethod, id: 'discovery:static',
+    entries: [{ id: 'ceramic', domain: 'ceramic', selection }] });
+  const output = result.evidence.rows[0].decisions.find(d => d.ceramic).ceramic.assessment.models[0].outputs[0];
+  assert.equal(output.reason, 'SYNTHETIC_OR_UNQUALIFIED_MODEL');
+  assert.deepEqual(output.context.thermodynamic, { kind: 'static-electronic-calculation-no-temperature-model' });
 });
