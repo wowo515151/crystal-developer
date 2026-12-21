@@ -1,6 +1,6 @@
 # Native generated-discovery example
 
-The [hosted example workflow](../.github/workflows/generated-discovery-example-native.yml) qualifies the first-party example with Node 24. Its test imports the same entry point used by this command on the hosted runner.
+The example is unqualified. The [hosted workflow](../.github/workflows/generated-discovery-example-native.yml) failed its combined verification in [run 50860405031](https://github.com/wowo515151/crystal-developer/actions/runs/50860405031). In [run 50860735196](https://github.com/wowo515151/crystal-developer/actions/runs/50860735196), canonical verification passed and the example assertions failed. The internal cause is unknown. The local disposition is recorded in `.runtime/generated-discovery-example-20261221/terminal-disposition.json`. The command below describes the intended entry point, not a verified execution.
 
 ```sh
 node --experimental-strip-types scripts/examples/generated-discovery-native.mjs
