@@ -59,11 +59,7 @@ export interface RunControllerOptions {
   historyLimit?: number;
 }
 
-export const defaultRunBudget: Readonly<RunBudget> = Object.freeze({
-  sourceBytes: 262144, inputBytes: 2097152, rpcBytes: 1048576, guestHeapBytes: 64 * 1024 * 1024,
-  guestStackBytes: 256 * 1024, pendingCalls: 32, logEvents: 2000, logBytes: 1048576,
-  wallTimeMs: 30000, compileTimeMs: 15000, artifactBytes: 16 * 1024 * 1024, nativeWorkers: 2,
-});
+export { defaultRunBudget } from './run-budget.ts';
 const phases: readonly RunState[] = ['queued', 'validating', 'compiling', 'initializing', 'running', 'finalizing'];
 const terminal = (state: RunState): state is TerminalRunState => !phases.includes(state);
 const defaultClock: ControllerClock = { ...nativeClock, now: () => performance.now(), timestamp: () => new Date().toISOString() };
