@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "scope": "native-browser-project-cas",
+  "files": {
+    "apps/web/owned-workbench/hosted-project-cas-fixture.mjs": "644655e20dd47175eaa2a231fdb82b0d461474e77d95a0a10b4eca6963e1af03",
+    "packages/projects/src/native-indexeddb.ts": "e74967f7517ca8814c0b54ec88f44a346e42b96b5bc7a6eb99ca4b28ef82ccf6",
+    "packages/projects/src/store.ts": "6d710d533b16eb63ab859f55c995edd4c42bed5af696ad1c48e6ce75106a76d9",
+    "packages/projects/src/owned-project-contracts.ts": "c43029d2111e638c5710b0ee7c5e3fd1b105017b8f3193b808546dcca5fcf919",
+    "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+    "packages/chains/src/sha256.ts": "d87c26027ec3676c3fbe1f2398bdb083085e695949e52cd1d5b8f5b4ac76fd0c",
+    "scripts/local-static-host.mjs": "30984683b21962c8e7c273abd33614feab42d4b8e9fe171f64f28632a32632c3"
+  }
+}
