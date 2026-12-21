@@ -7,7 +7,7 @@ import path from 'node:path';
 const check=(v,c)=>{if(!v) throw Error(c);};
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const pinBytes=readFileSync('solver-pipeline/webgpu-md-runtime/source-pin.json');
-check(sha(pinBytes)==='376a4a97caa40570aa5a5f14464d6341bb49bf690b1789328964cd83058722fc','PIN');
+check(sha(pinBytes)==='44d39937ec2cb1d5560829538d4323504cdee2c6104877c7b1692d0c96c1bfad','PIN');
 check(process.env.GITHUB_ACTIONS==='true' && process.env.RUNNER_ENVIRONMENT==='github-hosted' &&
   process.env.GITHUB_REPOSITORY==='wowo515151/crystal-developer' && process.env.GITHUB_SHA===process.env.EXPECTED_SHA &&
   process.env.GITHUB_RUN_ATTEMPT==='1' && process.env.HOSTED_EXECUTION_AUTHORIZED==='true' &&

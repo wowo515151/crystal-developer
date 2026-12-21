@@ -10,7 +10,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 PIN = ROOT / 'solver-pipeline/webgpu-md-runtime/source-pin.json'
-PIN_SHA = '376a4a97caa40570aa5a5f14464d6341bb49bf690b1789328964cd83058722fc'
+PIN_SHA = '44d39937ec2cb1d5560829538d4323504cdee2c6104877c7b1692d0c96c1bfad'
 COMMIT = 'f18e180488b6b8512ae8f858100e9d57248fe944'
 TREE = '01b43c08651c03bac4158dd97cf290928a705918'
 REPO = 'andeplane/webgpu-md'
