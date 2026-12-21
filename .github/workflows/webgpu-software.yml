@@ -51,7 +51,7 @@ jobs:
           git sparse-checkout set --no-cone /scripts/verify-webgpu-software.mjs /scripts/webgpu-environment-page.mjs
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum scripts/verify-webgpu-software.mjs | cut -d' ' -f1)" == '5b1f61d37438f24a80efcdabb8aa54f8a45f00da56f9b43ccca4b493032b9013' ]]
+          [[ "$(sha256sum scripts/verify-webgpu-software.mjs | cut -d' ' -f1)" == 'd1fa0f4e4d46236c10ded3f094896a12f8c1964e1b483bb746e39e4801305cd4' ]]
           [[ "$(sha256sum scripts/webgpu-environment-page.mjs | cut -d' ' -f1)" == 'b4546dede97b642b3bb22f1f70f34524f54f17550319945db31660ab3a228776' ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
       - name: Probe explicit software Chrome adapter and bounded compute
@@ -62,6 +62,8 @@ jobs:
         run: |
           set -euo pipefail
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
-          [[ -x "$node" && -x /opt/google/chrome/google-chrome ]]
-          [[ -f /opt/google/chrome/libvk_swiftshader.so && -f /opt/google/chrome/vk_swiftshader_icd.json ]]
+          [[ -x "$node" ]] || { echo WEBGPU_PRECHECK_NODE; exit 1; }
+          [[ -x /opt/google/chrome/google-chrome ]] || { echo WEBGPU_PRECHECK_CHROME; exit 1; }
+          [[ -f /opt/google/chrome/libvk_swiftshader.so ]] || { echo WEBGPU_PRECHECK_SWIFTSHADER_LIBRARY; exit 1; }
+          [[ -f /opt/google/chrome/vk_swiftshader_icd.json ]] || { echo WEBGPU_PRECHECK_SWIFTSHADER_ICD; exit 1; }
           "$node" scripts/verify-webgpu-software.mjs

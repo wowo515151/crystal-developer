@@ -18,7 +18,7 @@ check(execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim() === expe
 const chrome = '/opt/google/chrome/google-chrome';
 const browserVersion = execFileSync(chrome,['--version'],{encoding:'utf8',timeout:15000}).trim();
 check(browserVersion === 'Google Chrome 158.0.8127.88', 'BROWSER_VERSION');
-const page = readFileSync('scripts/webgpu-software-page.mjs');
+const page = readFileSync('scripts/webgpu-environment-page.mjs');
 const parent = realpathSync(process.env.RUNNER_TEMP);
 const temp = mkdtempSync(join(parent,'webgpu-software-'));
 const nonce = randomBytes(24).toString('hex');
