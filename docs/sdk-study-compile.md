@@ -24,3 +24,13 @@ observed in source review.
 
 This is a compile-only authored cohort, not a full project typecheck,
 production compiler activation, guest execution, or scientific qualification.
+
+[Run 50883803874](https://github.com/wowo515151/crystal-developer/actions/runs/50883803874)
+repeated the same six cases with fixed-width generated output identities at
+`32150323d866882f145588396bc2fb728915533d`. The successful official step
+recorded DTO SHA256
+`6e3c0eb7c7f4722ecf1bda3046a7914568d49f90d56c024a4ffb76538089f39d`
+and SDK SHA256
+`fd3fdd2833a086d228900232a1b97852c63322b3aedd1dbb7df8ac8a5cfb00a0`.
+Only digests cross the step boundary. These identities describe generated
+strings in that hosted run and do not adopt a new manifest baseline.
