@@ -10,8 +10,7 @@ const failed = () => Object.assign(Error('Native worker failed.'), { code: 'OPER
 /** Native host only. The returned promise settles after Worker.terminate acknowledges exit. */
 export function createNativeHistogramHost(observe = () => {}) {
   const notify = event => { try { observe(event); } catch { /* Observation cannot change worker ownership. */ } };
-  const run = async (input, signal) => {
-    const snapshot = validateFirstPartyPairDistanceHistogramInput(input);
+  const run = async (snapshot, signal) => {
     if (signal.aborted) throw cancelled();
     const worker = new Worker(new URL('./native-histogram-worker.mjs', import.meta.url), { workerData: snapshot, execArgv: [] });
     notify({ type: 'spawned', name: snapshot.name });
@@ -47,7 +46,9 @@ export function createNativeHistogramHost(observe = () => {}) {
     }
   };
   return async (input, signal) => {
-    const task = scheduleNativeStudyWorker(active => run(input, active), { runId: 'native-a-histogram', signal });
+    // Snapshot synchronously before scheduling can yield to another caller.
+    const snapshot = validateFirstPartyPairDistanceHistogramInput(input);
+    const task = scheduleNativeStudyWorker(active => run(snapshot, active), { runId: 'native-a-histogram', signal });
     try { return await task.result; } finally { await task.settled; }
   };
 }

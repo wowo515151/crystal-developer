@@ -136,6 +136,25 @@ const reuse = fixture('reuse');
 await bounded(reuse.started, 'REUSE_READY'); reuse.send('finish');
 check((await bounded(reuse.result, 'REUSE_RESULT')).ok, 'REUSE');
 await bounded(reuse.settled, 'REUSE_EXIT');
+
+// The real A host must own its validated input before waiting for a slot.
+const holdA = fixture('snapshot-holder-a'), holdB = fixture('snapshot-holder-b');
+await bounded(Promise.all([holdA.started, holdB.started]), 'SNAPSHOT_HOLDERS');
+const mutable = { name:'Original', coordinatesAngstrom:[[0,0,0],[3,0,0]],
+  siteLabels:['left','right'], binEdgesAngstrom:[0,2,4] };
+const snapshotEvents = [];
+const histogram = outcome(createNativeHistogramHost(e => snapshotEvents.push(e))(mutable, new AbortController().signal));
+check(snapshot().queued === 1 && snapshotEvents.length === 0, 'SNAPSHOT_QUEUED');
+mutable.name = 'Changed'; mutable.coordinatesAngstrom[1][0] = 9;
+mutable.coordinatesAngstrom.push([4,0,0]); mutable.siteLabels[0] = 'changed'; mutable.binEdgesAngstrom[1] = 1;
+holdA.send('finish'); holdB.send('finish');
+await bounded(Promise.all([holdA.settled, holdB.settled]), 'SNAPSHOT_HOLDERS_EXIT');
+const captured = await bounded(histogram, 'SNAPSHOT_RESULT');
+check(captured.ok && captured.value.pairMeasurement.distanceAngstrom === 3 &&
+  captured.value.pairMeasurement.firstLabel === 'left' && captured.value.pairMeasurement.secondLabel === 'right' &&
+  captured.value.network.label.endsWith('Original') && captured.value.network.nodeCoordinatesAngstrom.length === 2 &&
+  captured.value.metrics.some(m => m.label === 'Bin 2 pair count [2, 4] Å' && m.value === 1) &&
+  snapshotEvents.some(e => e.type === 'exited' && e.name === 'Original'), 'SNAPSHOT_ORIGINAL');
 const final = snapshot(), bFinal = capturedChainBNativeSnapshot();
 check(final.running === 0 && final.queued === 0 && alive === 0 && peak === 2 &&
   events.filter(e => e.type === 'spawned').length === events.filter(e => e.type === 'exited').length &&
@@ -144,8 +163,8 @@ report = { sourceCommit:expected, probeId:probe,
   runId:process.env.GITHUB_RUN_ID, profileSHA256:sha(profileBytes), node:process.versions.node,
   imageVersion:process.env.ImageVersion, queued, held, final, bQueued, bFinal, peak,
   events, queuedARejectedBeforeWorker:true, queuedBRejectedBeforeWorker:true,
-  runningCancellationRetainedUntilExit:true, failureAndReuse:true,
-  scope:'Non-numerical fixture workers exercise shared broker; real A/B entries cancelled while queued. No A/B scientific execution or OCL qualification.' };
+  runningCancellationRetainedUntilExit:true, failureAndReuse:true, queuedAOwnsOriginalSnapshot:true,
+  scope:'Nonnumerical workers exercise broker lifecycle; A/B queued cancellation prevents start. A fixed first-party histogram also verifies the queued input snapshot. No B execution or OCL qualification.' };
 } finally {
   aAbort.abort(); bAbort.abort();
   for (const owner of fixtureOwners) owner.abort();

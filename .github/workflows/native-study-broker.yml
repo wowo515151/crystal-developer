@@ -54,7 +54,7 @@ jobs:
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum "$profile" | cut -d' ' -f1)" == f2d93182530a6230d48bd6eeb53b6d829469540a8fae808ac90255ac9f69e127 ]]
+          [[ "$(sha256sum "$profile" | cut -d' ' -f1)" == 8580fd065a1a98cc85c3e1285b742db8fd75e4d7342e51c5cf09d49121dfa496 ]]
           jq -e '.version == 1 and (.files | length == 30)' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
@@ -65,11 +65,11 @@ jobs:
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
-      - name: Run bounded non-numerical shared broker cohort
+      - name: Run bounded shared broker and snapshot cohort
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
-          PROFILE_SHA256: f2d93182530a6230d48bd6eeb53b6d829469540a8fae808ac90255ac9f69e127
+          PROFILE_SHA256: 8580fd065a1a98cc85c3e1285b742db8fd75e4d7342e51c5cf09d49121dfa496
         shell: bash
         run: |
           set -euo pipefail

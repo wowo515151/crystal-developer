@@ -143,9 +143,9 @@
     },
     {
       "path": "packages/runner/src/native-histogram-host.mjs",
-      "gitBlob": "a4b270b207924e3b3cac76e06c2e4077ac802ffa",
-      "sha256": "f1789eca69095f19e388ca98a95548aee5cf96cd860a991da3b270f88c71070a",
-      "bytes": 3233
+      "gitBlob": "ad8478d8a39068405819d23fb268f06357cbe68a",
+      "sha256": "807189f6f6661984564c27b515248ab78627766c7a04d049f05167104bcbc513",
+      "bytes": 3316
     },
     {
       "path": "packages/runner/src/native-histogram-worker.mjs",
@@ -167,9 +167,9 @@
     },
     {
       "path": "scripts/verify-native-study-worker-broker.mjs",
-      "gitBlob": "63f582d66a74f75622b282a32c88f7453a750462",
-      "sha256": "09574edc159d3c198775481e0722fe79182cc8d5452ed06b732c3ded4542e74d",
-      "bytes": 9498
+      "gitBlob": "ce3a8b50ce3597dd86b41812d813b84b0328352d",
+      "sha256": "8139d0ff8fbe72d8041b3067cfea2216868af4b86a01eb74e5b2fe03248588fa",
+      "bytes": 11057
     },
     {
       "path": "tests/fixtures/native-study-worker-control.mjs",
