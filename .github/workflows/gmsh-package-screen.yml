@@ -1,0 +1,83 @@
+name: Gmsh official package structural screen
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: gmsh-package-screen
+  cancel-in-progress: false
+jobs:
+  inspect:
+    if: >-
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      contents: read
+    steps:
+      - name: Retrieve reviewed first-party inspector
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" && "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone /scripts/inspect-gmsh-package.mjs
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
+      - name: Inspect pinned official package as data
+        id: inspect
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" ]]
+          "$node" scripts/inspect-gmsh-package.mjs 2>/dev/null
+      - name: "Member 0 ${{ steps.inspect.outputs.member0 }}"
+        run: 'true'
+      - name: "Member 1 ${{ steps.inspect.outputs.member1 }}"
+        run: 'true'
+      - name: "Member 2 ${{ steps.inspect.outputs.member2 }}"
+        run: 'true'
+      - name: "Member 3 ${{ steps.inspect.outputs.member3 }}"
+        run: 'true'
+      - name: "Member 4 ${{ steps.inspect.outputs.member4 }}"
+        run: 'true'
+      - name: "Member 5 ${{ steps.inspect.outputs.member5 }}"
+        run: 'true'
+      - name: "Member 6 ${{ steps.inspect.outputs.member6 }}"
+        run: 'true'
+      - name: "Member 7 ${{ steps.inspect.outputs.member7 }}"
+        run: 'true'
+      - name: "Member 8 ${{ steps.inspect.outputs.member8 }}"
+        run: 'true'
+      - name: "Member 9 ${{ steps.inspect.outputs.member9 }}"
+        run: 'true'
+      - name: "Member 10 ${{ steps.inspect.outputs.member10 }}"
+        run: 'true'
+      - name: "Member 11 ${{ steps.inspect.outputs.member11 }}"
+        run: 'true'
+      - name: "Member 12 ${{ steps.inspect.outputs.member12 }}"
+        run: 'true'
