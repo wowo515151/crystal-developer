@@ -97,7 +97,8 @@ for (const [revision, fixture] of fixtures.entries()) {
       (fixture.code === undefined || d.code === fixture.code) && (fixture.category === undefined || d.category === fixture.category)));
   }
 }
-console.log('SDK_STUDY_COMPILE_PASSED');
+// Only fixed-width identities cross the hosted step boundary.
+console.log('SDK_STUDY_COMPILE_PASSED ' + sha(dtos) + ' ' + sha(sdkDeclarations));
 } catch {
   console.log('SDK_PHASE_' + phase + '_FAILED');
   process.exitCode = 1;

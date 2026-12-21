@@ -22,7 +22,7 @@ jobs:
       contents: read
     env:
       EXPECTED_SHA: ${{ inputs.expected_sha }}
-      PROFILE_SHA256: 2415294a19bec67cad5f19e1936240f58def5d75e64a653bed60fd105cab6592
+      PROFILE_SHA256: 0d38068f8c18603923db696860850c31f110a72a36db9882363197de58c43e3a
       LOCK_SHA256: ed9d520ec934ea12bd618313ef6609f727e1e19aeed5ff0ea9620109851af121
     steps:
       - name: Retrieve and verify fixed first-party inputs
@@ -95,7 +95,12 @@ jobs:
           export GIT_NO_LAZY_FETCH=1
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           if result=$("$node" --experimental-strip-types scripts/check-sdk-study-compile.mjs 2>/dev/null); then
-            [[ "$result" == SDK_STUDY_COMPILE_PASSED ]] && phase=PASS || phase=BOOTSTRAP
+            if [[ "$result" =~ ^SDK_STUDY_COMPILE_PASSED\ ([a-f0-9]{64})\ ([a-f0-9]{64})$ ]]; then
+              phase=PASS
+              printf 'dto_sha256=%s\nsdk_sha256=%s\n' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" >> "$GITHUB_OUTPUT"
+            else
+              phase=BOOTSTRAP
+            fi
           else
             case "$result" in
               SDK_PHASE_SCHEMAS_FAILED) phase=SCHEMAS ;;
@@ -113,6 +118,15 @@ jobs:
             esac
           fi
           printf 'phase=%s\n' "$phase" >> "$GITHUB_OUTPUT"
+      - name: SDK declaration identities DTO ${{ steps.compile.outputs.dto_sha256 }} SDK ${{ steps.compile.outputs.sdk_sha256 }}
+        if: steps.compile.outputs.phase == 'PASS'
+        shell: bash
+        env:
+          DTO_SHA256: ${{ steps.compile.outputs.dto_sha256 }}
+          SDK_SHA256: ${{ steps.compile.outputs.sdk_sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$DTO_SHA256" =~ ^[a-f0-9]{64}$ && "$SDK_SHA256" =~ ^[a-f0-9]{64}$ ]]
       - name: SDK compile phase ${{ steps.compile.outputs.phase }}
         if: always() && steps.compile.outcome == 'success'
         shell: bash
