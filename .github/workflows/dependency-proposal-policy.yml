@@ -1,0 +1,53 @@
+name: Verify dependency proposal policy
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Verify first-party dependency proposal policy
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "${ImageVersion:-}" == 20261129.29.1 ]]
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone /scripts/dependency-proposal.mjs /scripts/dependency-proposal.test.mjs /scripts/bootstrap-policy.mjs /scripts/acquisition.mjs /.github/workflows/dependency-proposal.yml
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          [[ "$(sha256sum scripts/dependency-proposal.mjs | cut -d' ' -f1)" == "ca64bb1b3ae658470b7bab045fbb14909488cad0c56c0473c422b14c1c3c33f3" ]]
+          [[ "$(sha256sum scripts/dependency-proposal.test.mjs | cut -d' ' -f1)" == "c88de3ed5bd5e616d31557ae0e6a54b0a0bb731423b4a3107b62c7d3f93b82c4" ]]
+          [[ "$(sha256sum scripts/bootstrap-policy.mjs | cut -d' ' -f1)" == "5fe17809f5af9f648a7856a32041ac347356c3a5538755055ecbeae47f25aa2f" ]]
+          [[ "$(sha256sum scripts/acquisition.mjs | cut -d' ' -f1)" == "0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1" ]]
+          [[ "$(sha256sum .github/workflows/dependency-proposal.yml | cut -d' ' -f1)" == "374e6bffe9e4d88d766347b2c4397c045041252c47d7f884515665ad1a5deede" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+          export GIT_NO_LAZY_FETCH=1
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" ]]
+          "$node" --test scripts/dependency-proposal.test.mjs

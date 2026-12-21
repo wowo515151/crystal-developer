@@ -51,13 +51,20 @@ export function validateDirectMetadata(name, value) {
   };
 }
 export function changesBetween(before, after) {
+  // Compare complete lock entries, including dependency/peer/engine metadata.
+  // Keep the evidence summary small without hiding changes outside its fields.
+  const stable = value => Array.isArray(value) ? value.map(stable) : value && typeof value === 'object'
+    ? Object.fromEntries(Object.keys(value).sort().map(key => [key, stable(value[key])])) : value;
+  const same = (a, b) => JSON.stringify(stable(a)) === JSON.stringify(stable(b));
   const changes = [];
   for (const location of [...new Set([...Object.keys(before.packages), ...Object.keys(after.packages)])].sort()) {
-    if (!location) continue;
     const summarize = entry => entry ? Object.fromEntries(['version', 'resolved', 'integrity', 'license', 'hasInstallScript', 'link'].filter(key => Object.hasOwn(entry, key)).map(key => [key, entry[key]])) : null;
-    const previous = summarize(before.packages[location]);
-    const proposed = summarize(after.packages[location]);
-    if (JSON.stringify(previous) !== JSON.stringify(proposed)) changes.push({ location, previous, proposed });
+    const oldEntry = before.packages[location], newEntry = after.packages[location];
+    if (same(oldEntry, newEntry)) continue;
+    const previous = summarize(oldEntry), proposed = summarize(newEntry);
+    const changedFields = [...new Set([...Object.keys(oldEntry ?? {}), ...Object.keys(newEntry ?? {})])].sort()
+      .filter(key => !same(oldEntry?.[key], newEntry?.[key]));
+    changes.push({ location, previous, proposed, changedFields });
   }
   return changes;
 }
@@ -133,7 +140,7 @@ async function main() {
   const metadata = await directMetadata(manifest);
   assertManifestsUnchanged(sourceManifestHashes, snapshotManifests(process.cwd()));
   const proposal = {
-    schema: 1, kind: 'transitive-lock-proposal', state: 'produced-not-adopted', outcome: changes.length ? 'candidate-changes' : 'no-op',
+    schema: 1, kind: 'transitive-lock-proposal', state: 'produced-not-adopted', outcome: changes.length ? 'candidate-changes' : digest(originalBytes) === digest(candidateBytes) ? 'no-op' : 'lock-encoding-changed',
     sourceRepository: process.env.GITHUB_REPOSITORY, sourceCommit: process.env.GITHUB_SHA, sourceRef: process.env.GITHUB_REF,
     workflowRunId: process.env.GITHUB_RUN_ID, workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT,
     runner: { label: 'ubuntu-24.04', imageOS: process.env.ImageOS, imageVersion: process.env.ImageVersion, architecture: process.arch },

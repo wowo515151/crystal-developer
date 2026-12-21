@@ -50,6 +50,21 @@ test('no-op is honest and changed license or hook identity remains visible', () 
   assert.equal(changes[0].proposed.license, 'UNKNOWN');
 });
 
+test('dependency graph and root metadata changes cannot be reported as no-op', () => {
+  const before = { packages: { '': { dependencies: { a: '1', b: '2' } },
+    'node_modules/a': { version: '1.0.0', peerDependencies: { b: '2' }, engines: { node: '>=18' } } } };
+  const after = structuredClone(before);
+  after.packages[''].dependencies = { b: '2', a: '1' };
+  assert.deepEqual(changesBetween(before, after), []);
+  after.packages[''].dependencies.a = '2';
+  after.packages['node_modules/a'].peerDependencies.b = '3';
+  after.packages['node_modules/a'].engines.node = '>=20';
+  assert.deepEqual(changesBetween(before, after).map(({ location, changedFields }) => ({ location, changedFields })), [
+    { location: '', changedFields: ['dependencies'] },
+    { location: 'node_modules/a', changedFields: ['engines', 'peerDependencies'] }
+  ]);
+});
+
 test('proposal workflow has manual trusted read-only authority and exactly two inert artifact paths', () => {
   const workflow = readFileSync(new URL('../.github/workflows/dependency-proposal.yml', import.meta.url), 'utf8');
   assert.match(workflow, /workflow_dispatch:/);
