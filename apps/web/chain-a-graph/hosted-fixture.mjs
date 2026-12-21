@@ -66,9 +66,11 @@ async function cases(root) {
     && document.getElementById(feedback.id) === feedback && document.activeElement === input, 'FEEDBACK');
   input.value = '{'; input.dispatchEvent(new Event('input', { bubbles: true }));
   check(!input.hasAttribute('aria-invalid') && feedback.textContent === '', 'FEEDBACK_CLEAR');
+  input.value = text; input.dispatchEvent(new Event('input', { bubbles: true }));
   part(root, 'reopen').click();
+  check(status(root) === 'Inspecting graph package.' && !input.disabled, 'INSPECTION_PENDING');
   input.value = 'edited'; input.dispatchEvent(new Event('input', { bubbles: true }));
-  await new Promise(done => setTimeout(done, 0));
+  await new Promise(done => setTimeout(done, 250));
   check(status(root) === 'Inspection superseded. Prior evidence is unchanged.' && !input.hasAttribute('aria-invalid'), 'EDIT_PENDING');
   check(await exported(root) === text, 'PRIOR_EXPORT');
 

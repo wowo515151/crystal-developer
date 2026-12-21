@@ -191,9 +191,9 @@
     },
     {
       "path": "apps/web/chain-a-graph/hosted-fixture.mjs",
-      "gitBlob": "e8cd3f3f926c74690686e17aa6b4a43f2c128f81",
-      "sha256": "d85c75c97d702c6bf3ae2ac02d3ab127a90cc3215df62a7484360f150e899c8a",
-      "bytes": 7852
+      "gitBlob": "3f24dc37e3c00a1763efcb27634312dd1cb6d497",
+      "sha256": "79011e1c7ba7439dcbab0151a98ebc862cb5f5a0ed933191ddc83df64217f201",
+      "bytes": 8032
     },
     {
       "path": "apps/web/chain-a-graph/index.html",
