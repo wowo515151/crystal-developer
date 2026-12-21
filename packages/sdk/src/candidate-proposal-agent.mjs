@@ -1,6 +1,5 @@
 import { inspectJson } from '../../contracts/src/json.ts';
 import { runDeclaredCandidateProposal, runDeclaredCandidateScreen, runDeclaredCandidateTerminal } from '../../chains/src/candidate-proposal-service.ts';
-import { inspectCandidateTerminalEvidence, inspectCandidateTerminalResearchPackage } from '../../../apps/headless/src/candidate-terminal-project.ts';
 import { inspectGeneratedDiscoveryEvidence, inspectGeneratedDiscoveryPackage } from '../../../apps/headless/src/generated-discovery-project.ts';
 
 const safeCodes = new Set(['CANCELLED','VALIDATION_FAILED','RESOURCE_LIMIT','PROTOTYPE_NOT_ADMITTED','REFERENCE_NOT_ADMITTED',
@@ -30,10 +29,12 @@ export async function dispatchCandidateAgent(text, signal) {
         'candidates.discovery.inspect','candidates.discovery.inspect-package'].includes(command.method) || !Array.isArray(command.arguments) || command.arguments.length !== 1)
       throw Object.assign(Error(), { code: 'VALIDATION_FAILED' });
     requestId = command.requestId; method = command.method;
+    const terminalInspect = inspecting || packageInspection
+      ? await import('../../../apps/headless/src/candidate-terminal-project.ts') : undefined;
     const value = discoveryPackage ? await inspectGeneratedDiscoveryPackage(command.arguments[0])
       : discoveryInspection ? await inspectGeneratedDiscoveryEvidence(command.arguments[0])
-      : packageInspection ? await inspectCandidateTerminalResearchPackage(command.arguments[0])
-      : inspecting ? await inspectCandidateTerminalEvidence(command.arguments[0])
+      : packageInspection ? await terminalInspect.inspectCandidateTerminalResearchPackage(command.arguments[0])
+      : inspecting ? await terminalInspect.inspectCandidateTerminalEvidence(command.arguments[0])
       : await (method === 'candidates.terminal' ? runDeclaredCandidateTerminal : method === 'candidates.screen' ? runDeclaredCandidateScreen : runDeclaredCandidateProposal)(command.arguments[0], signal);
     if (signal?.aborted) throw Object.assign(Error(), { code: 'CANCELLED' });
     const response = JSON.stringify({ protocolVersion: 1, requestId, method, ok: true, value });

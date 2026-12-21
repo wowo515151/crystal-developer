@@ -1,8 +1,18 @@
 {
   "scope": "generated-discovery-agent-native",
-  "sourceBase": "038f3a0700008ab08ffc7bdaf6404d4fab6a33db",
+  "sourceBase": "776a447542e03772e997cae7a6defa5159d43438",
   "version": 1,
   "files": [
+    {
+      "bytes": 10328,
+      "sha256": "92c1e404cf62b09c204efa833b8b57b3f5a8ff933bf16772d3b5eacfb4b2448d",
+      "path": "apps/headless/src/candidate-terminal-project.ts"
+    },
+    {
+      "bytes": 10170,
+      "sha256": "bd69438829ff644b0f8ea2a1178f059a2e015b328ce622dff991b64de845b65d",
+      "path": "apps/headless/src/generated-discovery-project-core.ts"
+    },
     {
       "bytes": 2222,
       "sha256": "5f51530978e85f02b2714eee53bd2c7f25e1920d45b0c5cc2b0b17b18c9fd69d",
@@ -319,8 +329,8 @@
       "path": "packages/runner/src/scheduler.ts"
     },
     {
-      "bytes": 3835,
-      "sha256": "be253c0a8d16ea09081c2c5b54efd39206fa43a835fbda6789a7b46f53f8bae7",
+      "bytes": 3871,
+      "sha256": "f90d0cc5de7727069aba332fbfaab3d8504dc6430bfc769a24de1326674506c9",
       "path": "packages/sdk/src/candidate-proposal-agent.mjs"
     },
     {
