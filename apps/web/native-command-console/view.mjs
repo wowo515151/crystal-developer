@@ -1,7 +1,8 @@
 import { createWorkbenchNativeCommandConsole } from '../../headless/src/workbench-native-command-console.ts';
-import { ConsoleJSONError, consoleLimits, consoleResponseText, parseConsoleJSON } from '../src/console-json.ts';
+import { ConsoleJSONError, consoleResponseText, parseConsoleJSON } from '../src/console-json.ts';
 
 const methods = ['getCapabilities','getApiReference','runSyntheticThermal','inspectSyntheticThermalProject'];
+let nextFeedbackId = 0;
 
 /** Local text controls for the fixed native study interface. */
 export function mountNativeCommandConsole(root) {
@@ -16,6 +17,7 @@ export function mountNativeCommandConsole(root) {
       <option value="inspectSyntheticThermalProject">Inspect retained project text</option>
     </select></label>
     <label>JSON request <textarea data-part="request" rows="8" spellcheck="false"></textarea></label>
+    <span data-part="request-error"></span>
     <button data-part="check" disabled>Check command structure</button>
     <button data-part="run" disabled>Run command</button>
     <button data-part="cancel" disabled>Cancel pending command</button>
@@ -24,6 +26,24 @@ export function mountNativeCommandConsole(root) {
     <p data-part="freshness">No response yet.</p>`;
   const el = name => root.querySelector('[data-part="' + name + '"]');
   let host, generation = 0, pending = null, lastProject = '', disposed = false;
+  const listeners = new AbortController();
+  const on = (name, event, handler) => el(name).addEventListener(event, handler, { signal: listeners.signal });
+  let feedbackId;
+  do { feedbackId = 'console-request-error-' + (++nextFeedbackId); } while (root.ownerDocument.getElementById(feedbackId));
+  el('request-error').id = feedbackId; el('request').setAttribute('aria-describedby', feedbackId);
+  function clearFeedback() { el('request').removeAttribute('aria-invalid'); el('request-error').textContent = ''; }
+  function requestFeedback(error) {
+    const message = error instanceof ConsoleJSONError ? error.message
+      : error?.code === 'VALIDATION_FAILED' ? 'Check the command method, fields and argument types.' : null;
+    if (!message) return;
+    el('request-error').textContent = message; el('request').setAttribute('aria-invalid', 'true'); el('request').focus();
+  }
+  function validateRequest() {
+    try {
+      const request = parseConsoleJSON(el('request').value);
+      host.validate(request); return request;
+    } catch (error) { requestFeedback(error); throw error; }
+  }
   const command = (method, args = {}) => ({ protocolVersion: 1, requestId: 'console:' + crypto.randomUUID(), method, arguments: args });
   const template = method => command(method, method === 'getApiReference' ? { section: 'host' }
     : method === 'runSyntheticThermal' ? { case: 'reference' }
@@ -35,11 +55,11 @@ export function mountNativeCommandConsole(root) {
     if (el('response').value) el('freshness').textContent = 'Response belongs to an earlier request.';
   }
   el('request').value = JSON.stringify(template('getCapabilities'), null, 2);
-  el('request').addEventListener('input', () => { invalidate(); status('Request changed. Check or run explicitly.'); });
-  el('template').addEventListener('change', () => {
+  on('request', 'input', () => { clearFeedback(); invalidate(); status('Request changed. Check or run explicitly.'); });
+  on('template', 'change', () => {
     const method = el('template').value;
     if (!methods.includes(method)) return;
-    invalidate(); el('request').value = JSON.stringify(template(method), null, 2);
+    clearFeedback(); invalidate(); el('request').value = JSON.stringify(template(method), null, 2);
     el('template').value = ''; status('Template prepared. Check or run explicitly.');
   });
   function errorResponse(error) {
@@ -53,15 +73,17 @@ export function mountNativeCommandConsole(root) {
     catch { el('response').value = JSON.stringify(errorResponse({ code: 'RESOURCE_LIMIT' }), null, 2); }
     el('freshness').textContent = 'Response for the current request.';
   }
-  el('check').addEventListener('click', () => {
-    try { host.validate(parseConsoleJSON(el('request').value)); status('Command structure is valid. No study was run.'); }
+  on('check', 'click', () => {
+    clearFeedback();
+    try { validateRequest(); status('Command structure is valid. No study was run.'); }
     catch (error) { show(errorResponse(error)); status('Command structure rejected.'); }
   });
-  el('run').addEventListener('click', async () => {
+  on('run', 'click', async () => {
+    clearFeedback();
     const token = ++generation; pending?.abort(); pending = new AbortController();
     el('run').disabled = true; el('check').disabled = true; el('cancel').disabled = false; status('Running local command.');
     try {
-      const request = parseConsoleJSON(el('request').value);
+      const request = validateRequest();
       const response = await host.dispatch(request, pending.signal);
       if (disposed || token !== generation) return;
       if (response.ok && response.method === 'runSyntheticThermal' && typeof response.value?.project === 'string') lastProject = response.value.project;
@@ -72,9 +94,9 @@ export function mountNativeCommandConsole(root) {
       if (!disposed && token === generation) { pending = null; el('run').disabled = false; el('check').disabled = false; el('cancel').disabled = true; }
     }
   });
-  el('cancel').addEventListener('click', () => { invalidate(); status('Pending command cancelled.'); });
+  on('cancel', 'click', () => { invalidate(); status('Pending command cancelled.'); });
   void createWorkbenchNativeCommandConsole().then(value => {
     if (disposed) return; host = value; el('check').disabled = false; el('run').disabled = false; status('Native study commands are ready.');
   }).catch(() => { if (!disposed) status('Native study interface is unavailable.'); });
-  return () => { disposed = true; invalidate(); };
+  return () => { if (disposed) return; disposed = true; listeners.abort(); host = null; invalidate(); };
 }

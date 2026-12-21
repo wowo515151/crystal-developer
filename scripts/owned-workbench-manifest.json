@@ -771,7 +771,7 @@
     },
     {
       "path": "apps/web/native-command-console/view.mjs",
-      "sha256": "61c9019dc3edb5cd076392ea010626219561091fd0e1a944ef0bb8ec993b9383"
+      "sha256": "54135c5054810a503db34da2db6aed692f494e596a4f714db0b746a4b46e5a4f"
     },
     {
       "path": "apps/web/src/console-json.ts",
