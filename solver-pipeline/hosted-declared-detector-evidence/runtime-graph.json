@@ -70,7 +70,7 @@
     "packages/sdk/src/detector-study-agent.mjs": "50c07f905c2ef8f7aa83aa53033bb02d9118d52dd6081b118f5a74c470b02389",
     "tests/detectors/fixtures.ts": "118494653b7c6af5c30b6d1ce9d36b028010319c12f618d2a9fb8302c9e8bb25",
     "apps/headless/src/declared-detector-project.ts": "4ccc699297e31208e58852cff49b4f0ffe6173be1ad5daed612039b2a5b63f36",
-    "tests/detectors/declared-evidence-cases.mjs": "3a6813fdca34f61369d0fa382936554ba2077a36d27ccc7c84855bc34e38b4ca",
+    "tests/detectors/declared-evidence-cases.mjs": "4e626e2d230e074fa23a0cbd1b8f284b9b4496816b5e28b11daf103e202613c8",
     "packages/sdk/src/detector-study-native.mjs": "18fb1ad43fe98602a7c74e0a485986654a2c8129edcd95258cf091f0b11dbb82",
     "apps/headless/src/declared-detector-issuance.mjs": "daa37c26cdf1015eefe2059532cc522264f3429766b1275e01a912bb876bc230",
     "apps/headless/src/declared-detector-closure.json": "cc6910579f857f80f66fa3f3bde65a730cfaba005d20d0ceb1232beb3a87518c"

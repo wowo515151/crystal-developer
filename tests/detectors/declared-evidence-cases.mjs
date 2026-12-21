@@ -19,7 +19,7 @@ export async function runDeclaredDetectorEvidenceCases(check, mark) {
   mark('project-cas');
   const store = () => createOwnedProjectStore(new MemoryProjectBackend(), { hash: sha256Text, timestamp: () => new Date().toISOString() });
   const source = { documentId: 'document:detector-evidence', revision: 1, source: 'Synthetic detector study', hash: await sha256Text('Synthetic detector study') };
-  const inputs = {};
+  const inputs = { costScenarios: { fixture: {} } };
   const doc = { source, input: { revision: 1, schemaId: 'urn:crystal:v1:JsonRecord', schemaVersion: '1',
     schemaHash: ownedProjectSchemaPins.JsonRecord, inputs, hash: await sha256Text(JSON.stringify(inputs)) },
     packs: [], priceOverrides: {}, authoredRecords: [], preferences: {} };

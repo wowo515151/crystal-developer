@@ -22,7 +22,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           GITHUB_TOKEN: ${{ github.token }}
-          PROFILE_SHA256: ce6af6ba8ac1d1c80e80fa8b4c731cb67c3f4d7d01b5d806027b80044a18eb50
+          PROFILE_SHA256: d38de445ac626a90b0e7836ba0b6a54cb0144995a60cbb331fcb95814bba7312
           RUNNER_SHA256: 45d10b454cd8a6e2c0bcac47dcfb779a11b6931d38b1cc77562e26fc63d220b7
         shell: bash
         run: |
@@ -65,7 +65,7 @@ jobs:
         id: execute
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
-          PROFILE_SHA256: ce6af6ba8ac1d1c80e80fa8b4c731cb67c3f4d7d01b5d806027b80044a18eb50
+          PROFILE_SHA256: d38de445ac626a90b0e7836ba0b6a54cb0144995a60cbb331fcb95814bba7312
         shell: bash
         run: |
           set -euo pipefail
