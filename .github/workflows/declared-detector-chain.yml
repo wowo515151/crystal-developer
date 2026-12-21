@@ -17,13 +17,16 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+    env:
+      EXPECTED_SHA: ${{ inputs.expected_sha }}
+      PROFILE_SHA256: b6b6b1c9470f4132b81a6beab4306a5f5ec644da8026f5cde2456dec0d9b5097
     steps:
       - name: Retrieve and verify exact first-party sources
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           GITHUB_TOKEN: ${{ github.token }}
           PROFILE_SHA256: b6b6b1c9470f4132b81a6beab4306a5f5ec644da8026f5cde2456dec0d9b5097
-          RUNNER_SHA256: 6e8d9a7c93366b31f0cf391f217102c3c3507f674405b4311909e9d1c6223be1
+          RUNNER_SHA256: 6b7950371d3cf6b426eb314ec97ace2fef15a5a8ff56b144a0dee4c962438b4d
         shell: bash
         run: |
           set -euo pipefail
@@ -61,10 +64,7 @@ jobs:
             [[ "$(sha256sum "$file" | cut -d ' ' -f 1)" == "$digest" ]]
           done < <(jq -r '.files | to_entries[] | [.key,.value] | @tsv' "$profile")
           export GIT_NO_LAZY_FETCH=1
-      - name: Execute declared detector chain assertions
-        env:
-          EXPECTED_SHA: ${{ inputs.expected_sha }}
-          PROFILE_SHA256: b6b6b1c9470f4132b81a6beab4306a5f5ec644da8026f5cde2456dec0d9b5097
+      - name: Bootstrap detector chain imports
         shell: bash
         run: |
           set -euo pipefail
@@ -73,4 +73,28 @@ jobs:
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" ]]
           unset NODE_OPTIONS NODE_PATH
-          "$node" "$runner"
+          "$node" scripts/check-declared-detector-chain.mjs bootstrap
+      - name: Verify declared study and oracle bindings
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          export GIT_NO_LAZY_FETCH=1
+          unset NODE_OPTIONS NODE_PATH
+          "$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node" scripts/check-declared-detector-chain.mjs nominal
+      - name: Verify unknown and invalid detector inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          export GIT_NO_LAZY_FETCH=1
+          unset NODE_OPTIONS NODE_PATH
+          "$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node" scripts/check-declared-detector-chain.mjs unknown-invalid
+      - name: Verify detector chain cancellation
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          export GIT_NO_LAZY_FETCH=1
+          unset NODE_OPTIONS NODE_PATH
+          "$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node" scripts/check-declared-detector-chain.mjs cancel

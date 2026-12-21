@@ -15,6 +15,9 @@ assert.equal(process.env.GITHUB_SHA, process.env.EXPECTED_SHA);
 assert.equal(process.env.GITHUB_RUN_ATTEMPT, '1');
 assert.equal(process.version, 'v24.22.3');
 assert.ok(!process.env.NODE_OPTIONS && !process.env.NODE_PATH);
+const phase=process.argv[2];
+assert.equal(process.argv.length,3);
+assert.ok(['bootstrap','nominal','unknown-invalid','cancel'].includes(phase));
 const root = realpathSync(process.cwd());
 const bytes = readFileSync('solver-pipeline/hosted-declared-detector-chain/runtime-graph.json');
 assert.equal(sha(bytes), process.env.PROFILE_SHA256);
@@ -48,6 +51,7 @@ try {
   const spectrum=eqeInput(), device=scenario(normalizeSpectrum(spectrum));
   const request={schemaVersion:1,spectrum,scenario:device,point,
     illumination:{kind:'total-power',value:1e-6,unit:'W',coupling:'incident-on-active-area'},noise:measured(device)};
+  if (phase==='nominal') {
   const run=await runDeclaredDetectorChain(request), node=run.outputs[0];
   assert.equal(node.status,'succeeded');
   const study=node.artifact.value;
@@ -62,16 +66,17 @@ try {
   assert.equal(node.receipt.inputsSHA256,run.inputsSHA256);
   assert.equal(node.receipt.scientificAdmission,false);
   assert.equal(node.receipt.outputSHA256,node.artifact.sha256);
+  }
+  if (phase==='unknown-invalid') {
   const unknown=await runDeclaredDetectorChain({...request,illumination:null,noise:null});
   assert.equal(unknown.outputs[0].artifact.value.result.current.status,'unknown');
   assert.equal(unknown.outputs[0].artifact.value.result.noise.status,'unknown');
   const invalid=await runDeclaredDetectorChain({...request,schemaVersion:2});
   assert.equal(invalid.outputs[0].status,'failed');
+  }
+  if (phase==='cancel') {
   const stop=new AbortController(); stop.abort();
   const cancelled=await runDeclaredDetectorChain(request,stop.signal);
   assert.equal(cancelled.outputs[0].status,'cancelled');
-  console.log('DECLARED_DETECTOR_CHAIN_REPORT '+JSON.stringify({schema:1,state:'succeeded',
-    sourceCommit:process.env.GITHUB_SHA,runId:process.env.GITHUB_RUN_ID,profileSHA256:process.env.PROFILE_SHA256,
-    cases:['declared-study','unverified-port','oracle','output-binding','unknowns','invalid','cancelled'],
-    scientificAdmission:false,strictTypeCheck:'not-run'}));
+  }
 } finally { hook.deregister(); }
