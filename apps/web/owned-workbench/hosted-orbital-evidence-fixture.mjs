@@ -111,7 +111,7 @@ async function initial() {
   part('indices').value = '1,1'; part('inspect').click();
   check(part('indices').getAttribute('aria-invalid') === 'true' && part('indices-error').textContent.length > 0
     && document.activeElement === part('indices'), 'INDEX_FOCUS');
-  part('indices').value = '0,1'; edit('indices');
+  part('indices').value = '0,1'; part('indices').dispatchEvent(new Event('input', { bubbles: true }));
   check(part('indices').getAttribute('aria-invalid') === 'false' && part('indices-error').textContent === '', 'INDEX_CLEAR');
   part('inspect').click(); part('cancel').click();
   check(status() === 'Inspection cancelled.' && part('save').disabled, 'CANCELLED');

@@ -335,9 +335,9 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-orbital-evidence-fixture.mjs",
-      "gitBlob": "33d6820cc7df720fee7a20ddff1dd3e6df09ff1a",
-      "sha256": "8e140272910c734ce1da4a137044fc193d56d1a30e5aa41826c491773309c7d2",
-      "bytes": 10737
+      "gitBlob": "29cbf32586c2f5a384194fe0002004640b036666",
+      "sha256": "60ab8fdc87f3ccc9758a40f62c462632ace5e28a62d5885f635691a117ed2be1",
+      "bytes": 10790
     },
     {
       "path": "apps/web/owned-workbench/index.html",
