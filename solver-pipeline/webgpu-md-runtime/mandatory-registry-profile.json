@@ -325,8 +325,8 @@
     },
     {
       "path": "dataviewer/solvers/registry.mjs",
-      "sha256": "e0c120af11e398be799871644b6142fe0018c27e9e769f79146b39f4519247ad",
-      "bytes": 93629
+      "sha256": "6f86dab21403e39a445e2247f4fa92d85bed0294c054d2d9e68d9a5c1cd08758",
+      "bytes": 95151
     }
   ]
 }
