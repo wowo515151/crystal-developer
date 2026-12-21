@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "scope": "conditional-source-class-nominal-rounding-only",
+  "files": {
+    "packages/data/src/te-bi2te3-reference.mjs": "a15c01dda22eea2db906a75a659327932f1296a808adf83f415539f3c05ed70c",
+    "packages/thermoelectric/src/source-reference.ts": "db2f722547618005297f570fe28d77d4187b6092405a35c314e451d6f1656822",
+    "packages/thermoelectric/src/curves.ts": "edfa6afffc13365bd70417714b2281f11dd0477994c1c1c064c99f7554d19a9a",
+    "packages/thermoelectric/src/derive.ts": "2e163bee47c03d68ab614fc49a0ec7d10f8ef2afb1f1b7b62513ecc80322d35b",
+    "packages/core/src/properties.ts": "a61fd9235e41ef711f73bf66086513677feaeaad4016e2bbacf3a24b3d52bd47",
+    "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+    "packages/imports/src/json.ts": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e"
+  }
+}
