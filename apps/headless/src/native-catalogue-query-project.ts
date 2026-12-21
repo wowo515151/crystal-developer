@@ -25,14 +25,27 @@ function bounded(v: unknown) {
 async function verify(v: any) {
   bounded(v);
   exact(v, ['kind','version','projectId','baseRevision','executionKind','compiler','dependencies','parent','plan','result','sha256']);
-  check(v.kind === kind && v.version === 1 && id(v.projectId) && Number.isSafeInteger(v.baseRevision) &&
+  check(v.kind === kind && [1, 2].includes(v.version) && id(v.projectId) && Number.isSafeInteger(v.baseRevision) &&
     v.baseRevision >= 1 && v.executionKind === 'native' && v.compiler === null && digest(v.sha256));
   exact(v.dependencies, ['catalogueBodies','runtime','operatorClosure']);
   check(v.dependencies.catalogueBodies === 'not-embedded' && v.dependencies.runtime === 'not-embedded' &&
-    v.dependencies.operatorClosure === 'unavailable');
+    v.dependencies.operatorClosure === (v.version === 1 ? 'unavailable' : 'source-closure-bound'));
   if (v.parent !== null) { exact(v.parent, ['projectId','sha256']); check(id(v.parent.projectId) && digest(v.parent.sha256)); }
   const p = v.plan, r = v.result;
-  exact(p, ['operator','host','request','catalogue','resources']);
+  exact(p, v.version === 1 ? ['operator','host','request','catalogue','resources'] :
+    ['operator','host','request','catalogue','resources','closure']);
+  if (v.version === 2) {
+    const c = p.closure;
+    exact(c, ['format','sha256','manifest','runtime']);
+    exact(c.manifest, ['format','files']);
+    exact(c.runtime, ['id','version','engineVersion','binaryIdentity']);
+    check(c.format === 'native-catalogue-source-closure@1' && c.manifest.format === c.format && digest(c.sha256) &&
+      c.runtime.id === 'node' && /^v[0-9]+\.[0-9]+\.[0-9]+$/.test(c.runtime.version) &&
+      typeof c.runtime.engineVersion === 'string' && c.runtime.engineVersion.length <= 80 && c.runtime.binaryIdentity === 'unavailable');
+    check(c.manifest.files && typeof c.manifest.files === 'object' && !Array.isArray(c.manifest.files) &&
+      Object.keys(c.manifest.files).length > 0 && Object.keys(c.manifest.files).length <= 128 &&
+      Object.values(c.manifest.files).every(digest) && await hash(c.manifest) === c.sha256);
+  }
   exact(p.operator, ['id','version']); exact(p.host, ['id','version','sourceSHA256']);
   check(p.operator.id === 'native-catalogue-query' && p.operator.version === '1' &&
     p.host.id === 'fixed-synthetic-tutorial-node' && p.host.version === '1' && digest(p.host.sourceSHA256));
@@ -86,8 +99,8 @@ export async function planNativeCatalogueEvidence(records: readonly unknown[], p
     const record = (matches[0] as any).record;
     parent = { projectId: record.projectId, sha256: record.sha256 };
   }
-  const body = { kind, version: 1, projectId, baseRevision: revision, executionKind: 'native',
-    compiler: null, dependencies: { catalogueBodies: 'not-embedded', runtime: 'not-embedded', operatorClosure: 'unavailable' },
+  const body = { kind, version: 2, projectId, baseRevision: revision, executionKind: 'native',
+    compiler: null, dependencies: { catalogueBodies: 'not-embedded', runtime: 'not-embedded', operatorClosure: 'source-closure-bound' },
     parent, plan: issued.plan, result: issued.result };
   bounded(body);
   const record = freeze({ ...body, sha256: await hash(body) });

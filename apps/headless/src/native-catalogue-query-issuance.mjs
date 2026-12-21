@@ -8,6 +8,25 @@ const manifestURL = new URL('../../web/public/data-packs/packs/synthetic_v1-1220
 const manifestSHA256 = '64dc0a10df82b2471a6eb12a56d08e7b1e8dca402094294ae7ed312d5dc1d1ec';
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const issued = new WeakMap();
+async function sourceClosure(signal) {
+  const manifestBytes = await readFile(new URL('./native-catalogue-query-closure.json', import.meta.url), { signal });
+  if (manifestBytes.length > 65536) throw Object.assign(Error('Closure exceeds bound'), { code: 'RESOURCE_LIMIT' });
+  const manifest = JSON.parse(manifestBytes.toString('utf8'));
+  if (manifest.format !== 'native-catalogue-source-closure@1' || !manifest.files ||
+      Object.keys(manifest.files).length > 128 || !Object.keys(manifest.files).length)
+    throw Object.assign(Error('Source closure unavailable'), { code: 'DEPENDENCY_UNAVAILABLE' });
+  for (const [path, expected] of Object.entries(manifest.files)) {
+    if (!/^(packages|apps\/headless\/src|recipe-pipeline|literature-pipeline|reference-pipeline)\/[A-Za-z0-9_./-]+\.(ts|mjs|json)$/.test(path) ||
+        path.includes('..') || !/^[a-f0-9]{64}$/.test(expected))
+      throw Object.assign(Error('Invalid source closure'), { code: 'DATA_CORRUPT' });
+    let bytes;
+    try { bytes = await readFile(new URL('../../../' + path, import.meta.url), { signal }); }
+    catch { throw Object.assign(Error('Source closure unavailable'), { code: signal?.aborted ? 'CANCELLED' : 'DEPENDENCY_UNAVAILABLE' }); }
+    if (sha(bytes) !== expected) throw Object.assign(Error('Source closure differs'), { code: 'DATA_CORRUPT' });
+  }
+  return { format: manifest.format, sha256: sha(manifestBytes), manifest,
+    runtime: { id: 'node', version: process.version, engineVersion: process.versions.v8, binaryIdentity: 'unavailable' } };
+}
 
 /** Explicit fresh preparation on the fixed host. Imported data cannot mint issuance. */
 export async function prepareNativeCatalogueQuery(request, signal) {
@@ -20,7 +39,8 @@ export async function prepareNativeCatalogueQuery(request, signal) {
   const hostSource = await readFile(new URL('./native-catalogue-query-host.mjs', import.meta.url), { signal });
   const manifest = JSON.parse(bytes.toString('utf8'));
   if (signal?.aborted) throw Object.assign(Error('Cancelled'), { code: 'CANCELLED' });
-  const plan = immutableData({ operator: { id: 'native-catalogue-query', version: '1' },
+  const closure = await sourceClosure(signal);
+  const plan = immutableData({ operator: { id: 'native-catalogue-query', version: '1' }, closure,
     host: { id: 'fixed-synthetic-tutorial-node', version: '1', sourceSHA256: sha(hostSource) },
     request: input, catalogue: result.catalogue,
     resources: manifest.shards.map(shard => ({ id: shard.id, path: shard.path, sha256: shard.sha256, bytes: shard.bytes })) });

@@ -14,7 +14,10 @@ manifest and resource identities, operator and host versions, and the hash
 of the fixed host source file. That hash identifies the file, not a compiler
 or complete runtime build. Compiler identity is null. Catalogue bodies and
 runtime are not embedded. The operator closure is unavailable in the record,
-so exact replay readiness is unproven. The fixed host uses the synthetic tutorial pack.
+in version 1 records. Version 2 binds the reachable first-party source files in a
+separate source-closure manifest and records Node and engine versions. The
+runtime binary identity remains unavailable, so exact replay readiness is
+unproven. The fixed host uses the synthetic tutorial pack.
 
 The existing research-package service exports the selected project.
 Inspection and inert restore check integrity without issuing a live result,
