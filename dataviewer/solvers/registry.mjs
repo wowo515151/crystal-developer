@@ -843,17 +843,17 @@ const optionalHighsLP = Object.freeze({
 });
 
 const optionalOrtMatrix = Object.freeze({
-  id: 'onnx-runtime-web-matrix', name: 'ONNX Runtime Web · bounded MatMul',
-  description: 'Evaluate an authored 2×2 identity MatMul on an explicitly selected browser provider.',
+  id: 'onnx-runtime-web-matrix', name: 'ONNX Runtime Web · bounded WASM MatMul',
+  description: 'Evaluate an authored 2×2 identity MatMul on the browser WASM provider.',
   status: 'Opt-in provisioned browser adapter',
   browserExecution: 'Requires pinned same-origin ORT Web assets, cross-origin isolation and a dedicated worker.',
-  outputEvidence: 'Reports exact matrix readback and observed worker messages or GPU dispatches.',
+  outputEvidence: 'Reports exact matrix readback and observed nested-worker messages.',
   inputExample: { provider: 'wasm', matrix: [1, 2, 3, 4] },
   evidence: [{ title: 'ORT Web 1.31.1', url: 'https://github.com/microsoft/onnxruntime/tree/v1.31.1/js/web', checkedAt: '2026-12-21' }],
   licenseNotice: 'ONNX Runtime Web declares MIT. Review and retain applicable upstream third-party notices on distribution.',
   licenseUrl: 'https://github.com/microsoft/onnxruntime/blob/v1.31.1/LICENSE',
   limits: ['Fixed float32 2×2 MatMul with identity; integer inputs within ±16.',
-    'WASM requests two threads; worker allocation does not prove kernel overlap or speed. WebGPU requires observed dispatch, with no CPU fallback.'],
+    'WASM requests two threads; worker allocation does not prove kernel overlap or speed. WebGPU remains unqualified.'],
   run: async (...args) => (await import('./adapters/ort-matrix-host.mjs')).runOrtMatrix(...args),
 });
 

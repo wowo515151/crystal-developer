@@ -14,10 +14,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   qualify:
-    if: >-
-      github.repository == 'wowo515151/crystal-developer' &&
-      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
-      github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    # Historical combined-provider cohort. WebGPU session initialization was
+    # unqualified; retain the workflow as evidence without redispatching it.
+    if: ${{ false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 7
     permissions:

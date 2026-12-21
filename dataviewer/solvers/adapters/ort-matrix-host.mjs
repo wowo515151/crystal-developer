@@ -8,6 +8,8 @@ export function runOrtMatrix(input, { signal } = {}) {
   if (scheduler.snapshot().closed) return Promise.reject(Error('ORT_HOST_UNAVAILABLE'));
   let request;
   try { request = prepareOrtMatrix(input); } catch (e) { return Promise.reject(e); }
+  // Only the dated WASM lane passed. The GPU session remains unqualified.
+  if (request.provider !== 'wasm') return Promise.reject(Error('ORT_PROVIDER_UNQUALIFIED'));
   if (sequence === Number.MAX_SAFE_INTEGER) return Promise.reject(Error('RESOURCE_LIMIT'));
   const id = ++sequence;
   const task = scheduler.scheduleTracked(async active => {
