@@ -262,7 +262,7 @@ const registry = new CatalogueRegistry(location.origin, pointers, {
 }, ownedCatalogueContracts, { allowLoopbackTestOrigin: location.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) });
 export const chainFClient = createDeclaredChainFClient(registry);
 mountChainF(byId('chain-f-panel'), chainFClient, { prefix: 'workbench-chain-f-', saveEvidence });
-mountCandidateProposals(byId('candidate-proposals-panel'), { choices: declaredCandidateChoices, run: runDeclaredCandidateProposal,
+const candidateView = mountCandidateProposals(byId('candidate-proposals-panel'), { choices: declaredCandidateChoices, run: runDeclaredCandidateProposal,
   screen: runDeclaredCandidateScreen, terminal: runDeclaredCandidateTerminal, terminalDemo: declaredTerminalDemo,
   canSaveTerminal: result => { try { readIssuedCandidateTerminal(result); return true; } catch { return false; } },
   saveTerminal: async (result, parent) => {
@@ -289,6 +289,7 @@ mountCandidateProposals(byId('candidate-proposals-panel'), { choices: declaredCa
     finally { evidenceSaving = false; }
   }
 });
+window.addEventListener('pagehide', event => { if (!event.persisted) candidateView.dispose(); });
 // The native registry accepts HTTPS or an explicitly permitted loopback origin.
 // This local workbench is served from loopback. No public deployment is configured here.
 let cataloguePromise;
@@ -594,12 +595,14 @@ on('create', async () => {
   const doc = await blankDocument();
   await store.create(id, title, doc);
   session = await WorkbenchProjectSession.open(store, id, title, doc);
+  candidateView.invalidate();
   await refresh();
 });
 on('open', async () => {
   const id = byId('project-id').value.trim();
   const existing = await store.open(id); // Never create a project on a mistyped ID.
   session = await WorkbenchProjectSession.open(store, id, existing.project.title, await blankDocument());
+  candidateView.invalidate();
   await refresh();
 });
 function studySession(current) {

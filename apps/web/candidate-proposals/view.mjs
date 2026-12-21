@@ -28,20 +28,48 @@ export function mountCandidateProposals(container, client) {
     <details><summary>Proposal and lineage receipt</summary><pre data-result></pre></details>`;
   container.append(root);
   const get = name => root.querySelector('[data-' + name + ']');
-  let choices = [], current, liveTerminal, saving = false;
+  let choices = [], current, liveTerminal, saving = false, loading = false, disposed = false, generation = 0;
+  const listeners = new AbortController();
+  const on = (name, event, handler) => get(name).addEventListener(event, handler, { signal: listeners.signal });
+  const owns = token => !disposed && generation === token;
+  function controls() {
+    if (disposed) return;
+    const busy = !!current || saving || loading;
+    const selected = !!choices[get('selection').selectedIndex];
+    get('load').disabled = busy;
+    get('start').disabled = get('screen').disabled = get('terminal').disabled = busy || !selected;
+    get('selection').disabled = get('form').disabled = busy;
+    for (const name of ['run','seed','candidates','tuples','visits','parent']) get(name).disabled = busy;
+    get('cancel').disabled = !current || current.signal.aborted;
+    get('save').disabled = busy || !liveTerminal;
+    get('inspect').disabled = get('export').disabled = busy;
+  }
+  function invalidate(message, clear = true) {
+    ++generation; current?.abort(); liveTerminal = undefined;
+    if (clear) {
+      get('result').textContent = ''; get('terminal-summary').textContent = ''; get('package').value = '';
+    }
+    if (message) get('status').textContent = message;
+    controls();
+  }
   function select() {
     const item = choices[get('selection').selectedIndex];
     for (const [field, key] of [['candidates','maxCandidates'], ['tuples','maxTuples'], ['visits','maxSiteVisits']]) {
       get(field).value = item ? String(item.limits[key]) : '';
       get(field).max = item ? String(item.limits[key]) : '';
     }
-    get('start').disabled = get('screen').disabled = get('terminal').disabled = !item;
+    controls();
   }
-  get('selection').addEventListener('change', () => { liveTerminal = undefined; get('save').disabled = true; select(); });
-  get('load').addEventListener('click', async () => {
-    get('load').disabled = true; get('start').disabled = true;
+  on('selection', 'change', () => { invalidate('Selection changed. Run explicitly.'); select(); });
+  for (const name of ['run','seed','candidates','tuples','visits','form'])
+    on(name, 'input', () => invalidate('Inputs changed. Run explicitly.'));
+  on('load', 'click', async () => {
+    if (current || saving || loading) return;
+    invalidate(); const token = generation; loading = true; controls();
     try {
-      choices = await client.choices();
+      const loaded = await client.choices();
+      if (!owns(token)) return;
+      choices = loaded;
       get('selection').replaceChildren();
       choices.forEach((item, index) => {
         const option = document.createElement('option');
@@ -49,18 +77,17 @@ export function mountCandidateProposals(container, client) {
         option.textContent = item.label; get('selection').append(option);
       });
       select(); get('status').textContent = choices.length ? 'Admitted selections loaded.' : 'No admitted selections.';
-    } catch { choices = []; get('status').textContent = 'Selection unavailable.'; }
-    finally { get('load').disabled = false; }
+    } catch { if (owns(token)) { choices = []; get('selection').replaceChildren(); get('status').textContent = 'Selection unavailable.'; } }
+    finally { loading = false; controls(); }
   });
-  get('cancel').addEventListener('click', () => current?.abort());
+  on('cancel', 'click', () => { if (current) invalidate('Cancellation requested. Pending output will not be displayed.'); });
   async function execute(mode) {
-    if (current || saving) return;
+    if (current || saving || loading || disposed) return;
     const item = choices[get('selection').selectedIndex];
     if (!item) return;
-    current = new AbortController();
-    liveTerminal = undefined; get('save').disabled = true;
-    get('start').disabled = get('screen').disabled = get('terminal').disabled = get('load').disabled = get('selection').disabled = get('form').disabled = true;
-    get('cancel').disabled = false; get('result').textContent = ''; get('terminal-summary').textContent = '';
+    invalidate();
+    const token = generation, operation = new AbortController();
+    current = operation; controls();
     get('status').textContent = 'Running bounded candidate operation.';
     try {
       const selection = { parentId: item.parentId, policyId: item.policyId,
@@ -68,9 +95,9 @@ export function mountCandidateProposals(container, client) {
         budget: { maxCandidates: Number(get('candidates').value), maxTuples: Number(get('tuples').value), maxSiteVisits: Number(get('visits').value) } };
       const result = mode === 'terminal'
         ? await client.terminal({ selection, templateId: client.terminalDemo.templateId, requiredForm: get('form').value,
-          budget: { maxAttempts: 8, maxHypotheses: 8, maxSiteVisits: 128, maxBalanceOperations: 20000, maxRouteCalls: 1, maxRouteTargets: 2 } }, current.signal)
-        : await (mode === 'screen' ? client.screen : client.run)(selection, current.signal);
-      if (current.signal.aborted) throw Error('Cancelled');
+          budget: { maxAttempts: 8, maxHypotheses: 8, maxSiteVisits: 128, maxBalanceOperations: 20000, maxRouteCalls: 1, maxRouteTargets: 2 } }, operation.signal)
+        : await (mode === 'screen' ? client.screen : client.run)(selection, operation.signal);
+      if (!owns(token) || operation.signal.aborted) return;
       get('result').textContent = JSON.stringify(result, null, 2);
       if (mode === 'terminal') {
         liveTerminal = result;
@@ -87,46 +114,60 @@ export function mountCandidateProposals(container, client) {
           'No scientific qualification.'
         : 'Hypothetical unrelaxed proposals: ' + result.batch.candidates.length + '. No scientific qualification.';
     } catch (error) {
+      if (!owns(token)) return;
       if (mode === 'terminal' && client.canSaveTerminal(error)) liveTerminal = error;
-      const code = current.signal.aborted ? 'CANCELLED' : error?.code;
+      const code = operation.signal.aborted ? 'CANCELLED' : error?.code;
       const safe = ['CANCELLED','VALIDATION_FAILED','RESOURCE_LIMIT','PROTOTYPE_NOT_ADMITTED','REFERENCE_NOT_ADMITTED','INTEGRITY_MISMATCH','UNSUPPORTED','DEPENDENCY_UNAVAILABLE'].includes(code) ? code : 'OPERATOR_FAILED';
       get('status').textContent = 'Proposal unavailable: ' + safe;
     } finally {
-      current = undefined; get('load').disabled = get('selection').disabled = get('form').disabled = false;
-      get('cancel').disabled = true; select();
-      get('save').disabled = !liveTerminal;
+      if (current === operation) current = undefined;
+      controls();
     }
   }
-  get('start').addEventListener('click', () => execute('generate'));
-  get('screen').addEventListener('click', () => execute('screen'));
-  get('terminal').addEventListener('click', () => execute('terminal'));
-  get('save').addEventListener('click', async () => {
+  on('start', 'click', () => execute('generate'));
+  on('screen', 'click', () => execute('screen'));
+  on('terminal', 'click', () => execute('terminal'));
+  on('save', 'click', async () => {
     if (!liveTerminal || current || saving) return;
-    saving = true; get('save').disabled = get('inspect').disabled = true;
+    const token = ++generation, issued = liveTerminal, parent = get('parent').value.trim() || null;
+    saving = true; controls();
     try {
-      const saved = await client.saveTerminal(liveTerminal, get('parent').value.trim() || null);
+      const saved = await client.saveTerminal(issued, parent);
+      if (!owns(token)) return;
       if (saved.publicationAllowed) get('status').textContent = 'Saved to project ' + saved.projectId +
         ' at revision ' + saved.revision + ' · ' + saved.accepted + ' · ' + saved.readback;
       liveTerminal = undefined;
-    } catch { get('status').textContent = 'Save unavailable or project changed. Inspect the selected project before retrying.'; }
-    finally { saving = false; get('save').disabled = !liveTerminal; get('inspect').disabled = false; }
+    } catch { if (owns(token)) get('status').textContent = 'Save unavailable or project changed. Inspect the selected project before retrying.'; }
+    finally { saving = false; controls(); }
   });
-  get('inspect').addEventListener('click', async () => {
-    if (current || saving) return;
+  on('inspect', 'click', async () => {
+    if (current || saving || loading) return;
+    liveTerminal = undefined;
+    get('save').disabled = true;
+    get('result').textContent = ''; get('terminal-summary').textContent = '';
+    const token = ++generation;
     try {
       const evidence = await client.inspectTerminal();
+      if (!owns(token)) return;
       get('result').textContent = JSON.stringify(evidence, null, 2);
       get('status').textContent = 'Saved terminal evidence is integrity-checked untrusted data. No execution authority.';
-    } catch { get('status').textContent = 'Saved terminal evidence unavailable or invalid.'; }
+    } catch { if (owns(token)) get('status').textContent = 'Saved terminal evidence unavailable or invalid.'; }
   });
-  get('export').addEventListener('click', async () => {
-    if (current || saving) return;
-    saving = true; get('export').disabled = true; get('package').value = '';
+  on('export', 'click', async () => {
+    if (current || saving || loading) return;
+    const token = ++generation;
+    saving = true; controls(); get('package').value = '';
     try {
       const text = await client.exportTerminal();
+      if (!owns(token)) return;
       get('package').value = text;
       get('status').textContent = 'Selected whole project sealed as an incomplete research package. No replay was performed.';
-    } catch { get('status').textContent = 'Research package export unavailable or project changed.'; }
-    finally { saving = false; get('export').disabled = false; }
+    } catch { if (owns(token)) get('status').textContent = 'Research package export unavailable or project changed.'; }
+    finally { saving = false; controls(); }
+  });
+  controls();
+  return Object.freeze({
+    invalidate: () => { if (!disposed) invalidate('Project changed. Prior output is no longer displayed.'); },
+    dispose: () => { if (disposed) return; disposed = true; ++generation; current?.abort(); listeners.abort(); root.remove(); }
   });
 }

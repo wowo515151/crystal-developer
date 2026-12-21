@@ -2,7 +2,7 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "a5a074f0fe8208e9cc15d5ea30e7a00265820622ec177ac23c314542c714c35f"
+    "sha256": "09b17dacb70f0b3cd73c13a9be348785da0a9797d0cc35cefc9867d5937e71e2"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
@@ -67,7 +67,7 @@
     },
     {
       "path": "apps/web/candidate-proposals/view.mjs",
-      "sha256": "1b2194191a33ec028be34022441a70a6b389ec8742ec2d831efa662c696d95e3"
+      "sha256": "1783dab45ef78ecc6830c3eeb6b2ea331e27468a84de8c45013d9fd8597b418f"
     },
     {
       "path": "packages/chains/src/candidate-proposal-service.ts",
