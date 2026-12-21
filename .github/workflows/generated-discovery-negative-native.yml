@@ -1,0 +1,145 @@
+name: Generated discovery negative workflow
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+      probe_id:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      RUNNER_SHA256: b1e13060d84d3c027d5c5399d242e1209da472bc8ae9626fed7b8f83cbdf404a
+    steps:
+      - name: Retrieve reviewed first-party graph
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$PROBE_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          profile=solver-pipeline/hosted-generated-discovery-negative/profile.json
+          git sparse-checkout set --no-cone "/$profile"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '160eadcd2d08df7dd6cdd802245f322607bf2284ad3487d002cf237bfcf7a279' ]]
+          jq -e '.version == 1 and .scope == "generated-discovery-negative-native" and (.files | length) == 83' "$profile" >/dev/null
+          paths=("/$profile")
+          while IFS= read -r file; do
+            [[ "$file" =~ ^(apps|packages|scripts|tests)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]]
+            paths+=("/$file")
+          done < <(jq -r '.files[].path' "$profile")
+          git sparse-checkout set --no-cone "${paths[@]}"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+      - name: Verify canonical negative graph
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_NO_LAZY_FETCH=1
+          runner=scripts/check-generated-discovery-negatives.mjs
+          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-generated-discovery-negative/profile.json --sha-pinned | jq -c '{profile,profileGitBlob,files,assets,bytes}'
+      - name: Exercise negative discovery workflow
+        id: exercise
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          export GIT_NO_LAZY_FETCH=1
+          negative_runner=scripts/check-generated-discovery-negatives.mjs
+          [[ "$(sha256sum "$negative_runner" | cut -d ' ' -f 1)" == "$RUNNER_SHA256" ]]
+          if result=$("$node" --experimental-strip-types "$negative_runner" 2>/dev/null); then
+            [[ "$result" == NEGATIVE_EXERCISE_PASSED ]] && phase=PASS || phase=BOOTSTRAP
+          else
+            case "$result" in
+              NEGATIVE_PHASE_SELECTION_FAILED) phase=SELECTION ;;
+              NEGATIVE_PHASE_CAMPAIGN_FAILED) phase=CAMPAIGN ;;
+              NEGATIVE_PHASE_RESUME_FAILED) phase=RESUME ;;
+              NEGATIVE_PHASE_SCREEN_FAILED) phase=SCREEN ;;
+              NEGATIVE_PHASE_AGENT_FAILED) phase=AGENT ;;
+              NEGATIVE_PHASE_SAVE_FAILED) phase=SAVE ;;
+              NEGATIVE_PHASE_INSPECT_FAILED) phase=INSPECT ;;
+              NEGATIVE_PHASE_ACCOUNTING_FAILED) phase=ACCOUNTING ;;
+              NEGATIVE_PHASE_DECISIONS_FAILED) phase=DECISIONS ;;
+              NEGATIVE_PHASE_PARITY_FAILED) phase=PARITY ;;
+              NEGATIVE_PHASE_CUSTODY_FAILED) phase=CUSTODY ;;
+              NEGATIVE_PHASE_AUTHORITY_FAILED) phase=AUTHORITY ;;
+              *) phase=BOOTSTRAP ;;
+            esac
+          fi
+          printf 'phase=%s\n' "$phase" >> "$GITHUB_OUTPUT"
+      - name: Negative failure at BOOTSTRAP
+        if: steps.exercise.outputs.phase == 'BOOTSTRAP'
+        run: exit 1
+      - name: Negative failure at SELECTION
+        if: steps.exercise.outputs.phase == 'SELECTION'
+        run: exit 1
+      - name: Negative failure at CAMPAIGN
+        if: steps.exercise.outputs.phase == 'CAMPAIGN'
+        run: exit 1
+      - name: Negative failure at RESUME
+        if: steps.exercise.outputs.phase == 'RESUME'
+        run: exit 1
+      - name: Negative failure at SCREEN
+        if: steps.exercise.outputs.phase == 'SCREEN'
+        run: exit 1
+      - name: Negative failure at AGENT
+        if: steps.exercise.outputs.phase == 'AGENT'
+        run: exit 1
+      - name: Negative failure at SAVE
+        if: steps.exercise.outputs.phase == 'SAVE'
+        run: exit 1
+      - name: Negative failure at INSPECT
+        if: steps.exercise.outputs.phase == 'INSPECT'
+        run: exit 1
+      - name: Negative failure at ACCOUNTING
+        if: steps.exercise.outputs.phase == 'ACCOUNTING'
+        run: exit 1
+      - name: Negative failure at DECISIONS
+        if: steps.exercise.outputs.phase == 'DECISIONS'
+        run: exit 1
+      - name: Negative failure at PARITY
+        if: steps.exercise.outputs.phase == 'PARITY'
+        run: exit 1
+      - name: Negative failure at CUSTODY
+        if: steps.exercise.outputs.phase == 'CUSTODY'
+        run: exit 1
+      - name: Negative failure at AUTHORITY
+        if: steps.exercise.outputs.phase == 'AUTHORITY'
+        run: exit 1
+      - name: Require successful negative assertions
+        run: test "${{ steps.exercise.outputs.phase }}" = PASS
