@@ -15,7 +15,7 @@ const provenance = { origin: 'synthetic_fixture', extraction: 'derived', review:
   phaseMatch: 'unresolved', sources: [], methodId: 'method:automation-fixture', methodVersion: '1',
   inputIds: [], limitations: ['Native metadata fixture; no source execution.'] };
 const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; };
-const rejected = (work, code) => assert.rejects(work, e => e instanceof AutomationFault && e.code === code);
+const rejected = (work, code) => assert.rejects(async () => work(), e => e instanceof AutomationFault && e.code === code);
 
 /** Real shared automation and artifact store with fixed, non-executing host callbacks. */
 export async function runNativeAutomationCases(contracts, observe, stage) {
