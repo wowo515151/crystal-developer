@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "files": {
+    "packages/chains/src/chain-declared-detector.ts": "8c593076f970de2b85057d7e8e5d78c59f22f488e0be55af6776174f4fbaecfa",
+    "packages/chains/src/chain-executor.ts": "ce91ed67514cd37c7989a93821fbf056e06b5b5cdd3cc9cce5c2e8f2188b8958",
+    "packages/chains/src/sha256.ts": "d87c26027ec3676c3fbe1f2398bdb083085e695949e52cd1d5b8f5b4ac76fd0c",
+    "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+    "packages/detectors/src/context.ts": "5b393a4d304c4d524dbda5eb7c1afb47f61454c2131ebffac2771df6674ece84",
+    "packages/detectors/src/declared-study.ts": "ce848bdc820d7f37ace4a42845b216214805db0c88f5633a6a76fd5d4ac00c69",
+    "packages/detectors/src/noise.ts": "06dbdb9eefc04477e506f571dfb1f9fb82de88cec3b8a3040dc1ff86154a1232",
+    "packages/detectors/src/response.ts": "9e766e5a0243c120b4004511c2e238a184987c15409f7a9b3ece95cd3a2bedf4",
+    "packages/imports/src/json.ts": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e",
+    "packages/runner/src/scheduler.ts": "190aec9efec2b9781247c96d4e450f1000bb12a6e39c1c9016ddb9fb97df48bc",
+    "packages/spectra/src/constants.ts": "f578bae2a62985c67efd1c16158c8ae1611e763cef9bc94735764c7fd97ba1bd",
+    "packages/spectra/src/series.ts": "70193a7788c1a5c439ac14a4ae3b2ebfedec450026227679ab168981b0fc38ee",
+    "tests/detectors/fixtures.ts": "118494653b7c6af5c30b6d1ce9d36b028010319c12f618d2a9fb8302c9e8bb25"
+  }
+}
