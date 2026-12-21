@@ -11,7 +11,6 @@ import { assessPhotovoltaicCandidate, type PVCandidateRequest, type PVAssessment
 import { assessThermoelectricCandidate, type ThermoelectricBinding } from '../../models/src/thermoelectric-candidate.ts';
 import { assessCeramicCandidate, type CeramicBinding } from '../../models/src/ceramic-candidate.ts';
 import type { CompositionDescriptorProfile } from '../../models/src/composition-descriptors.ts';
-import { assessCandidateRoute, candidateRouteBindingIdentity } from './generated-route-cost.ts';
 
 export const generatedDiscoveryMethod = 'generated-discovery-campaign@1';
 export type DiscoveryDomain = 'photovoltaic' | 'thermoelectric' | 'ceramic';
@@ -34,10 +33,10 @@ interface PVBinding {
 }
 type TEPayload = Awaited<ReturnType<typeof assessThermoelectricCandidate>>;
 interface TEReceipt { candidateId: string; geometrySHA256: string; inputSHA256: string; assessment: TEPayload }
-type CampaignBinding = { pv?: PVBinding; te?: ThermoelectricBinding; ceramic?: CeramicBinding; route?: object };
-interface DiscoveryBindings { pv?: PVBinding; te?: ThermoelectricBinding; ceramic?: CeramicBinding; route?: object }
+type CampaignBinding = { pv?: PVBinding; te?: ThermoelectricBinding; ceramic?: CeramicBinding };
+interface DiscoveryBindings { pv?: PVBinding; te?: ThermoelectricBinding; ceramic?: CeramicBinding }
 interface CeramicReceipt { candidateId: string; geometrySHA256: string; inputSHA256: string; assessment: Awaited<ReturnType<typeof assessCeramicCandidate>> }
-interface DecisionRow { outcome: Outcome | 'assessed' | 'assessment-failed'; decision: Decision | null; candidateId: string | null; reason: string; pv?: PVReceipt; te?: TEReceipt; ceramic?: CeramicReceipt; route?: Awaited<ReturnType<typeof assessCandidateRoute>> | { status: 'failed'; reason: 'NATIVE_ROUTE_ASSESSMENT_FAILED' } }
+interface DecisionRow { outcome: Outcome | 'assessed' | 'assessment-failed'; decision: Decision | null; candidateId: string | null; reason: string; pv?: PVReceipt; te?: TEReceipt; ceramic?: CeramicReceipt }
 interface EntryRow {
   id: string; domain: DiscoveryDomain; requestSHA256: string; status: 'complete' | 'cancelled' | 'pending' | 'failed';
   proposal: Proposal | null; decisions: DecisionRow[]; reason: string | null;
@@ -176,13 +175,6 @@ async function perform(request: DiscoveryRequest, prior?: EntryRow[], signal?: A
         decisions.push({ outcome, decision, candidateId: null, reason: decision.disposition });
       }
     }
-    if (binding?.route) for (const row of decisions) {
-      if (!row.candidateId || row.outcome === 'duplicate') continue;
-      const candidate = proposal.batch.candidates.find(c => c.id === row.candidateId);
-      if (!candidate) return fail('INTEGRITY_MISMATCH');
-      try { row.route = await assessCandidateRoute(candidate, binding.route); }
-      catch { row.route = { status: 'failed', reason: 'NATIVE_ROUTE_ASSESSMENT_FAILED' }; }
-    }
     // Unvisited tuples remain in the generator's exact denominator; no candidate
     // or assessment is invented for them.
     rows.push({ ...base, status: 'complete', proposal, decisions,
@@ -203,7 +195,7 @@ async function perform(request: DiscoveryRequest, prior?: EntryRow[], signal?: A
         densityAveraging: item.densityAveraging ?? null,
         compositionProfileSHA256: item.compositionDescriptorProfile?.sha256 ?? null })),
       contextSHA256: await hash({ conditions: binding.ceramic.conditions, context: binding.ceramic.context }),
-    } : null, routeBinding: binding?.route ? candidateRouteBindingIdentity(binding.route) : null, rows,
+    } : null, rows,
     accounting: { requested: request.entries.length, complete: rows.filter(r => r.status === 'complete').length,
       failed: rows.filter(r => r.status === 'failed').length, pending: rows.filter(r => r.status === 'pending').length,
       cancelled: rows.filter(r => r.status === 'cancelled').length,
@@ -230,7 +222,6 @@ export async function resumeGeneratedDiscovery(handle: object, raw: unknown, sig
 /** Native host only. Serialized tokens cannot grant model or checkpoint authority. */
 export function createNativeGeneratedDiscovery(bindings: DiscoveryBindings) {
   const native: CampaignBinding = {};
-  if (bindings.route) { candidateRouteBindingIdentity(bindings.route); native.route = bindings.route; }
   const options = (value: unknown) => {
     inspectJson(value, { maxBytes: 8192, maxDepth: 8, maxNodes: 128 });
     return freezeChain(JSON.parse(JSON.stringify(value)));

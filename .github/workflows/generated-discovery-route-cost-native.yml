@@ -11,8 +11,9 @@ on:
 permissions: {}
 jobs:
   verify:
+    # Disabled: the route/cost experiment remains unqualified and is isolated.
     if: >-
-      github.event_name == 'workflow_dispatch' &&
+      false && github.event_name == 'workflow_dispatch' &&
       github.repository == 'wowo515151/crystal-developer' &&
       github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
       vars.HOSTED_EXECUTION_AUTHORIZED == 'true'

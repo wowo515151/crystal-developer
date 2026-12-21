@@ -3,15 +3,6 @@ import { test } from 'node:test';
 import { createHash } from 'node:crypto';
 import { generatedDiscoveryMethod, runGeneratedDiscovery, resumeGeneratedDiscovery, createPVGeneratedDiscovery, createThermoelectricGeneratedDiscovery, createNativeGeneratedDiscovery } from '../packages/chains/src/generated-discovery-campaign.ts';
 import { declaredCandidateChoices } from '../packages/chains/src/candidate-proposal-service.ts';
-import { runDeclaredCandidateProposal } from '../packages/chains/src/candidate-proposal-service.ts';
-import { createCandidateRouteBinding, createNativeRouteCostScenario } from '../packages/chains/src/generated-route-cost.ts';
-import { buildProducerIndex } from '../packages/planner/src/index.ts';
-import { defaultPlannerLimits } from '../packages/planner/src/search.ts';
-import { ownedCatalogueContracts } from '../packages/projects/src/owned-project-contracts.ts';
-import { RationalArithmetic } from '../packages/core/src/rational.ts';
-import { catalogue, producer, lot, spec, context } from './planner/fixtures.ts';
-import { species, molarMass } from './material-flow/fixtures.ts';
-import { costScenario, quote } from './economics/fixtures.ts';
 import { fixture, makeStaticFixture } from './models/fixtures.ts';
 import { canonical } from '../packages/imports/src/json.ts';
 import { scalarPowerFactor, scalarZT } from '../packages/thermoelectric/src/scalar.ts';
@@ -355,59 +346,4 @@ test('native static ceramic context has no invented temperature', async () => {
   const output = result.evidence.rows[0].decisions.find(d => d.ceramic).ceramic.assessment.models[0].outputs[0];
   assert.equal(output.reason, 'SYNTHETIC_OR_UNQUALIFIED_MODEL');
   assert.deepEqual(output.context.thermodynamic, { kind: 'static-electronic-calculation-no-temperature-model' });
-});
-
-test('native candidate route binding runs finite planning, flow and cost without promoting the recipe', async () => {
-  const hash = value => createHash('sha256').update(canonical(value)).digest('hex');
-  const choice = (await declaredCandidateChoices())[0];
-  const selection = { parentId: choice.parentId, policyId: choice.policyId, runId: 'run:route', seed: 'seed:route',
-    budget: { maxCandidates: 2, maxTuples: 2, maxSiteVisits: 4 } };
-  const proposal = await runDeclaredCandidateProposal(selection);
-  const candidate = proposal.batch.candidates[0];
-  assert.ok(candidate);
-  // Authored nominal phase-conversion catalogue, not a demonstrated synthesis route.
-  const target = { ...species('route-target', { H: '1' }), composition: candidate.composition, phaseId: candidate.phase.id };
-  const feed = { ...species('route-feed', { H: '1' }), composition: candidate.composition };
-  const p = producer('route-convert', [{ species: feed, coefficient: '1' }], [{ species: target, coefficient: '1' }]);
-  const stock = lot(feed, '10');
-  const cat = catalogue([feed, target], [p], [stock]);
-  const ctx = context(cat); ctx.molarMasses = [molarMass(feed, '0.001'), molarMass(target, '0.001')];
-  const index = buildProducerIndex(cat, ownedCatalogueContracts, () => new RationalArithmetic(), ctx);
-  const cost = costScenario(); cost.acceptedTargetIds = ['target:route'];
-  cost.stockPrices = [{ ...cost.stockPrices[0], stockId: stock.id, speciesId: feed.speciesId,
-    compositionId: feed.composition.id, formulaBasis: feed.composition.basis, quantityBasis: stock.offered.basis,
-    replacement: quote('2'), purchase: quote('2'), minimumOrder: '1' }];
-  cost.categories = cost.categories.map(c => ({ category: c.category, status: 'not-applicable',
-    evidence: { kind: 'user-assumption', reference: 'fixture:route', rationale: 'Authored conditional nominal test only' } }));
-  delete cost.operatingModels;
-  const issuedCost = createNativeRouteCostScenario(cost);
-  const mapping = { compositionSHA256: hash(candidate.composition), phaseSHA256: hash(candidate.phase),
-    structureSHA256: hash(candidate.structure), speciesId: target.speciesId, targetId: 'target:route', spec: spec(target) };
-  const options = { index, cost: issuedCost, targets: [mapping], inventory: [], limits: { ...defaultPlannerLimits } };
-  await assert.rejects(() => createCandidateRouteBinding({ ...options, cost: { ...issuedCost } }), { code: 'NATIVE_ROUTE_BINDING_REQUIRED' });
-  const route = await createCandidateRouteBinding(options);
-  const host = createNativeGeneratedDiscovery({ route });
-  const request = { method: generatedDiscoveryMethod, id: 'discovery:route', entries: [
-    { id: 'pv', domain: 'photovoltaic', selection }, { id: 'repeat', domain: 'photovoltaic', selection },
-  ] };
-  mapping.spec.target.phaseId = 'phase:changed'; cost.stockPrices[0].replacement = { status: 'unknown', reasons: ['changed'] };
-  const abort = new AbortController();
-  const partial = await host.run(request, abort.signal, row => { if (row.id === 'pv') abort.abort(); });
-  const decision = partial.evidence.rows[0].decisions.find(d => d.route?.status === 'evaluated');
-  assert.ok(decision, JSON.stringify(partial.evidence.rows[0].decisions.map(d => d.route?.status ?? d.route?.reason)));
-  assert.equal(decision.route.candidateId, candidate.id);
-  assert.equal(decision.route.plan.outcomes[0].state, 'found');
-  assert.ok(decision.route.routes.length > 0);
-  assert.equal(decision.route.routes[0].flow.checks.nominalMass.status, 'pass');
-  assert.equal(decision.route.routes[0].cost.scenarioId, cost.id);
-  assert.equal(decision.route.routes[0].cost.materials[0].consumedValue, '2');
-  assert.equal(partial.evidence.accounting.pending, 1);
-  await assert.rejects(() => createNativeGeneratedDiscovery({ route }).resume(partial, request), { code: 'NATIVE_HANDLE_REQUIRED' });
-  const resumed = await host.resume(partial, request);
-  assert.equal(resumed.evidence.rows[0], partial.evidence.rows[0]);
-  assert.ok(resumed.evidence.rows[1].decisions.some(d => d.outcome === 'duplicate' && !d.route));
-  const mismatch = await createCandidateRouteBinding({ ...options, targets: [{ ...mapping, speciesId: feed.speciesId }] });
-  const bad = await createNativeGeneratedDiscovery({ route: mismatch }).run(request);
-  assert.ok(bad.evidence.rows[0].decisions.some(d => d.route?.reason === 'CANDIDATE_TARGET_IDENTITY_MISMATCH'));
-  assert.ok(bad.evidence.rows[0].decisions.some(d => d.route?.reason === 'CANDIDATE_TARGET_MAPPING_MISSING'));
 });
