@@ -292,12 +292,13 @@ test('three-family native host evaluates distinct synthetic bindings without phy
   };
   const pv = await make('band_gap_fundamental', 'eV', { min: 0, max: 10 }, common);
   const te = await make('seebeck', 'V/K', { min: -10, max: 10 }, teContext);
-  const ceramic = await make('bulk_modulus', 'Pa', { min: 0, max: 10 }, ceramicContext);
+  const ceramic = await make('bulk_modulus', 'Pa', { min: 0.001, max: 10 }, ceramicContext);
+  const density = await make('density', 'kg/m3', { min: 0.001, max: 10 }, { ...ceramicContext, averaging: 'not-applicable' });
   const bindings = {
     pv: { ...pv, conditions: { temperatureK: 300 }, context: common, request: {
       temperatureK: 300, thicknessM: 5e-7, spectrumSHA256: 'a'.repeat(64), orientation: 'isotropic-polycrystal' } },
     te: { models: [te], conditions: { temperatureK: 301 }, context: teContext },
-    ceramic: { models: [ceramic], conditions: { temperatureK: 302 }, context: ceramicContext },
+    ceramic: { models: [ceramic, { ...density, densityAveraging: 'not-applicable' }], conditions: { temperatureK: 302 }, context: ceramicContext },
   };
   const host = createNativeGeneratedDiscovery(bindings), choice = (await declaredCandidateChoices())[0];
   const selection = { parentId: choice.parentId, policyId: choice.policyId, runId: 'run:three',
@@ -313,6 +314,9 @@ test('three-family native host evaluates distinct synthetic bindings without phy
   assert.equal(rows[1].decisions.find(d => d.te).te.assessment.models[0].outputs[0].reason, 'SYNTHETIC_OR_UNQUALIFIED_MODEL');
   const c = rows[2].decisions.find(d => d.ceramic).ceramic.assessment;
   assert.equal(c.models[0].outputs[0].reason, 'SYNTHETIC_OR_UNQUALIFIED_MODEL');
+  assert.equal(c.models[1].features.status, 'prepared');
+  assert.equal(c.models[1].densityAveraging, 'not-applicable');
+  assert.notEqual(c.models[0].effectiveInputSHA256, c.models[1].effectiveInputSHA256);
   assert.equal(c.elasticity.values.youngModulus.status, 'unknown');
   assert.equal(c.scientificAdmission, false);
   assert.ok(partial.evidence.pvBinding && partial.evidence.teBinding && partial.evidence.ceramicBinding);

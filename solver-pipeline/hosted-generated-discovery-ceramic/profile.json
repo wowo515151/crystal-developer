@@ -1,6 +1,6 @@
 {
   "test": "tests/native-generated-discovery.test.mjs",
-  "sourceBase": "a1e599214392b9fa4261e7946b5783dd1ce7dc3e",
+  "sourceBase": "22c23a68d65b595c5850d50952d1470a01aca696",
   "version": 1,
   "files": [
     {
@@ -54,8 +54,8 @@
       "path": "packages/chains/src/chain-executor.ts"
     },
     {
-      "bytes": 18133,
-      "sha256": "68cca7e813e0f9c471f7f1f16662b2f4724a52b144db9fdc5070028900f50552",
+      "bytes": 18239,
+      "sha256": "ae38a07daad8c8808a7c04ac2fa91675287da087b079268106bd8dbc3629e431",
       "path": "packages/chains/src/generated-discovery-campaign.ts"
     },
     {
@@ -124,8 +124,8 @@
       "path": "packages/models/src/admission.ts"
     },
     {
-      "bytes": 6153,
-      "sha256": "cb18016f822026d72b0d5fa205da2cbb1ab1ac3e1f5b568b317c1749f4118742",
+      "bytes": 6879,
+      "sha256": "44862293fdaab683e38d346f543dd7d163f3fbe097e6c58860eaccf2ac556104",
       "path": "packages/models/src/ceramic-candidate.ts"
     },
     {
@@ -229,8 +229,8 @@
       "path": "tests/models/fixtures.ts"
     },
     {
-      "bytes": 21250,
-      "sha256": "fb15f4ff64a8d2e0089edb793ffea72c0994b45c49c4f923d603df6c2f1cb58e",
+      "bytes": 21641,
+      "sha256": "f9d174a3b810280206179b49af1864b611373a6afe383cf20e8bef608564b051",
       "path": "tests/native-generated-discovery.test.mjs"
     },
     {

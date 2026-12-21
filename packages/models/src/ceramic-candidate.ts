@@ -6,9 +6,10 @@ import { ownedCatalogueContracts } from '../../projects/src/owned-project-contra
 import { RationalArithmetic } from '../../core/src/rational.ts';
 import { ceramicStaticTreatment, deriveIsotropicElasticity, type CeramicContext, type HashText } from '../../ceramics/src/elastic.ts';
 import type { ThermoelectricModelBinding } from './thermoelectric-candidate.ts';
+import { canonical } from '../../imports/src/json.ts';
 
 export interface CeramicBinding {
-  readonly models: readonly ThermoelectricModelBinding[];
+  readonly models: readonly (ThermoelectricModelBinding & { readonly densityAveraging?: 'not-applicable' })[];
   readonly conditions: Record<string, number>;
   readonly context: Record<string, string>;
 }
@@ -23,29 +24,35 @@ export async function assessCeramicCandidate(binding: CeramicBinding, input: {
   const heads = new Map<string, unknown[]>();
   for (const item of binding.models) {
     const data = modelData(item.model); tableData(item.model, item.table);
-    const features = await prepareHypotheticalFeatures(item.model, input, {
+    if (item.densityAveraging !== undefined && (item.densityAveraging !== 'not-applicable' ||
+        !data.manifest.outputs.every(output => output.metric === 'density'))) reject('ceramic.densityAveraging');
+    const effective = item.densityAveraging ? { ...input, context: { ...input.context, averaging: item.densityAveraging } } : input;
+    // Hash the actual canonical input, including the explicit density-only averaging.
+    const inputHash = item.densityAveraging ? await hash(canonical(effective)) : inputSHA256;
+    const features = await prepareHypotheticalFeatures(item.model, effective, {
       contracts: ownedCatalogueContracts, arithmetic: new RationalArithmetic(),
       compositionDescriptorProfile: item.compositionDescriptorProfile,
     }, item.table);
     const record = { modelSHA256: item.model.sha256, scope: item.model.scope, tableSHA256: item.table?.sha256 ?? null,
       profileSHA256: item.compositionDescriptorProfile?.sha256 ?? null, coefficientsSHA256: data.manifest.coefficients.sha256,
       validationReceiptSHA256: data.manifest.validationReceiptSHA256, rights: data.manifest.rights,
+      effectiveInputSHA256: inputHash, densityAveraging: item.densityAveraging ?? null,
       features: JSON.parse(JSON.stringify(features)) as typeof features, predictionSHA256: null as string | null,
       abstention: null as readonly string[] | null, outputs: [] as { id: string; metric: string; unit: string; methodId: string;
         methodVersion: string; uncertainty: unknown; status: 'conditional' | 'abstain'; reason: string | null; value: number | null }[] };
     models.push(record);
     if (features.status !== 'prepared') { record.abstention = features.reasons; continue; }
-    if (features.inputSHA256 !== inputSHA256) reject('ceramic.input', 'INTEGRITY_MISMATCH');
+    if (features.inputSHA256 !== inputHash) reject('ceramic.input', 'INTEGRITY_MISMATCH');
     const prediction = (await evaluateModel(item.model, [features]))[0];
     if (prediction.status !== 'predicted') { record.abstention = prediction.reasons; continue; }
-    if (prediction.modelSHA256 !== item.model.sha256 || prediction.inputSHA256 !== inputSHA256 ||
+    if (prediction.modelSHA256 !== item.model.sha256 || prediction.inputSHA256 !== inputHash ||
         prediction.vectorSHA256 !== features.vectorSHA256 || prediction.contextSHA256 !== features.contextSHA256 ||
         prediction.scope !== item.model.scope || prediction.subject.id !== features.subject.id) reject('ceramic.prediction', 'INTEGRITY_MISMATCH');
     record.predictionSHA256 = prediction.outputSHA256;
     for (const output of prediction.outputs) {
       const unit = output.metric === 'bulk_modulus' || output.metric === 'shear_modulus' ? 'Pa' : output.metric === 'density' ? 'kg/m3' : null;
       if (!unit) continue;
-      const rights = data.manifest.rights, ctx = input.context, temperature = input.conditions.temperatureK;
+      const rights = data.manifest.rights, ctx = effective.context, temperature = effective.conditions.temperatureK;
       const averaging = ['isotropic', 'voigt', 'reuss', 'hill', 'not-applicable'].includes(ctx.averaging) ? ctx.averaging as CeramicContext['averaging'] : null;
       const thermodynamic = ctx.thermodynamicTreatment === STATIC_TREATMENT && temperature === undefined ? { kind: ceramicStaticTreatment } as const :
         ctx.thermodynamicTreatment === 'temperature-dependent' && Number.isFinite(temperature) && temperature > 0 ?

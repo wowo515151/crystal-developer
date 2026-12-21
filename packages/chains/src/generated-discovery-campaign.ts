@@ -192,6 +192,7 @@ async function perform(request: DiscoveryRequest, prior?: EntryRow[], signal?: A
       contextSHA256: await hash({ conditions: binding.te.conditions, context: binding.te.context }),
     } : null, ceramicBinding: binding?.ceramic ? {
       models: binding.ceramic.models.map(item => ({ modelSHA256: item.model.sha256, tableSHA256: item.table?.sha256 ?? null,
+        densityAveraging: item.densityAveraging ?? null,
         compositionProfileSHA256: item.compositionDescriptorProfile?.sha256 ?? null })),
       contextSHA256: await hash({ conditions: binding.ceramic.conditions, context: binding.ceramic.context }),
     } : null, rows,
@@ -247,7 +248,8 @@ export function createNativeGeneratedDiscovery(bindings: DiscoveryBindings) {
     if (!Array.isArray(b.models) || !b.models.length || b.models.length > 4) return fail();
     const models = b.models.map(item => {
       modelData(item.model); tableData(item.model, item.table);
-      return Object.freeze({ model: item.model, table: item.table, compositionDescriptorProfile: item.compositionDescriptorProfile });
+      return Object.freeze({ model: item.model, table: item.table, compositionDescriptorProfile: item.compositionDescriptorProfile,
+        densityAveraging: item.densityAveraging });
     });
     if (new Set(models.map(item => item.model.sha256)).size !== models.length) return fail();
     native.ceramic = Object.freeze({ models: Object.freeze(models), ...options({ conditions: b.conditions, context: b.context }) });
