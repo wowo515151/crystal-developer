@@ -54,3 +54,12 @@ This is a documentation screen, not an installed or qualified solver list. The o
 These decisions concern the inspected paths. WASM, a Worker, shared memory,
 and actual parallel numerical execution are different observations. None of
 the source screens establishes physical GPU execution or hardware speedup.
+
+## GPU follow-on decisions — 2026-12-21 UTC
+
+| Path | Evidence and disposition |
+| --- | --- |
+| [WebGPU-MD](webgpu-md-shifted-lj.md) | The new mandatory-compute [hosted run](https://github.com/wowo515151/crystal-developer/actions/runs/50740153743) passed the fixed four-particle shifted-LJ reference and common-consumer assertions on the software adapter. Only job metadata was read. This does not establish hardware speed, trajectories or all inputs. The earlier refused full-log read remains held. |
+| [webgpu-q](https://github.com/abgnydn/webgpu-q/blob/main/CLAUDE.md) | Upstream describes a fully GPU density-fitted HF path and a hybrid GPU/WASM path, with f32 precision limits. The existing pinned project adapter is CPU-only. The newer DF path needs separate basis, convergence and device contracts; no thin qualified integration was established. |
+| [GANSU Lite](https://github.com/Yasuaki-Ito/GANSU-Lite) | The published browser SCF pipeline uses a Worker and JS/WASM with optional SIMD. A shader directory does not prove GPU SCF dispatch. No GPU qualification or shared-memory kernel claim was established. |
+| [MOrbVis](https://pmc.ncbi.nlm.nih.gov/articles/PMC13294918/) | Published WebGPU basis evaluation computes orbitals and density from existing coefficients. It does not solve SCF. The bounded source inspection did not establish the complete reusable semantic closure, so integration remains parked. |
