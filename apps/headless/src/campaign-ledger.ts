@@ -86,7 +86,9 @@ function boundReference(project: ProjectEnvelope, binding: Pin, batchId: string,
   const ref = reference(project, batchId, key, requestHash, runId);
   const run = project.runs.find(r => r.runId === runId)!;
   const revision = project.revisions.find(r => r.revision === binding.projectRevision)!;
-  check(run.input.hash === binding.inputHash && same(run.packs, revision.document.packs)
+  check(run.input.revision === binding.inputRevision && run.input.hash === binding.inputHash
+    && same(run.input, revision.document.input) && same(run.source, revision.document.source)
+    && same(run.packs, revision.document.packs)
     && run.manifest.seed === binding.seed, 'Run inputs, packs or seed differ from campaign');
   for (const model of run.manifest.models) {
     check(binding.profile.dependencies.some(d => d.id === model.id && d.version === model.version && d.sha256 === model.sha256),

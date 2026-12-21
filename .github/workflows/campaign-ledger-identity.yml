@@ -1,0 +1,59 @@
+name: Verify campaign ledger snapshot identity
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  check:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' &&
+      github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check pinned native campaign identity fixtures
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "${ImageVersion:-}" == 20261129.29.1 ]]
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone \
+            /apps/headless/src/campaign-ledger.ts /apps/headless/src/project-session.ts \
+            /packages/projects/src/store.ts /packages/projects/src/owned-project-contracts.ts \
+            /packages/contracts/src/json.ts /tests/campaign-ledger/identity.test.mjs
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          sha256sum --check --strict <<'PINS'
+          e4eaa2fdd2a7e83e54dc93b742aea1775bbe1fc56f9212b7f9b5b1584067430f  apps/headless/src/campaign-ledger.ts
+          d52e112f2629c0f3ff26fedb4774608c39de2c83f05fceb00b5fdbc33a2ff159  apps/headless/src/project-session.ts
+          e41bd38c7ce281506815efac642ba4750e7be901814c6aaa5b12fc5b412a7249  packages/projects/src/store.ts
+          c43029d2111e638c5710b0ee7c5e3fd1b105017b8f3193b808546dcca5fcf919  packages/projects/src/owned-project-contracts.ts
+          dbfb3d09323102d50bd10afc1949dce65dad51997192b1ebe5e44a782d67ce8a  packages/contracts/src/json.ts
+          a9b98c4d6c91f7b74c86227293518b3d915a88cb38929543676b175aafa70f1e  tests/campaign-ledger/identity.test.mjs
+          PINS
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+          export GIT_NO_LAZY_FETCH=1 NODE_DISABLE_COMPILE_CACHE=1
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" ]]
+          "$node" --experimental-strip-types --test tests/campaign-ledger/identity.test.mjs
