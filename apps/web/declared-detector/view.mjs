@@ -1,4 +1,4 @@
-import { DeclaredDetectorController, declaredDetectorExample } from '../../../packages/chains/src/chain-declared-detector.ts';
+import { DeclaredDetectorController, declaredDetectorExample } from '../../../packages/chains/src/declared-detector-workbench.ts';
 import { parseJSON } from '../../../packages/imports/src/json.ts';
 
 /** Reusable workbench section for explicit, editable detector declarations. */

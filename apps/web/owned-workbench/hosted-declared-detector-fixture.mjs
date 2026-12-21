@@ -1,6 +1,6 @@
 import { canonical } from '/packages/imports/src/json.js';
 import { sha256Text } from '/packages/chains/src/sha256.js';
-import { declaredDetectorExampleSource } from '/packages/chains/src/chain-declared-detector.js';
+import { declaredDetectorExampleSource } from '/packages/chains/src/declared-detector-workbench.js';
 import { mountDeclaredDetector } from '/apps/web/declared-detector/view.mjs';
 
 const check = (condition, code) => { if (!condition) throw Error(code); };
