@@ -710,7 +710,7 @@
     },
     {
       "path": "apps/web/orbital-source/view.mjs",
-      "sha256": "2d083b3ebd958b4d7777e0e918433aee9779ddf73fd40fa3042ff25255429e89"
+      "sha256": "8e8c3645ace2c5f7eb0f42daf4013913728235888c8490122400df8e30a65634"
     },
     {
       "path": "apps/headless/src/workbench-orbital-source.ts",

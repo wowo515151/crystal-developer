@@ -1,20 +1,27 @@
 import { listWorkbenchOrbitalSources, prepareWorkbenchOrbitalEvidence } from '../../headless/src/workbench-orbital-source.ts';
 import { inspectNativeOrbitalResearchPackage } from '../../headless/src/workbench-orbital-evidence.ts';
 
+let nextViewId = 0;
+
 /** One focused view, reusable in the owned workbench. No automatic preparation. */
 export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, inspectPackage = inspectNativeOrbitalResearchPackage }) {
+  let id;
+  do { id = 'orbital-source-' + ++nextViewId; }
+  while (document.getElementById(id + '-indices-error') || document.getElementById(id + '-package-error'));
   root.innerHTML = `<h2>Archived orbital fields</h2>
     <p>Inspect a stored calculation field. Values are parsed grid samples. Phase, normalization, physical accuracy and upstream geometry rights remain unqualified.</p>
     <button data-part="list">Load installed field list</button>
     <label>Calculation <select data-part="dataset"></select></label>
     <label>Field <select data-part="field"></select></label>
-    <label>Linear grid indices, comma separated <input data-part="indices" value="0,1" maxlength="250"></label>
+    <label>Linear grid indices, comma separated <input data-part="indices" value="0,1" maxlength="250" aria-describedby="${id}-indices-error" aria-invalid="false"></label>
+    <span id="${id}-indices-error" data-part="indices-error"></span>
     <button data-part="inspect">Inspect field</button><button data-part="cancel" disabled>Cancel</button>
     <button data-part="save" disabled>Retain observation in project</button>
     <button data-part="saved">Inspect saved observations</button>
     <p data-part="status" role="status">Load the field list to begin.</p>
     <details><summary>Observation and source identities</summary><pre data-part="raw"></pre></details>
-    <label>Research package text <textarea data-part="package" rows="4"></textarea></label>
+    <label>Research package text <textarea data-part="package" rows="4" aria-describedby="${id}-package-error" aria-invalid="false"></textarea></label>
+    <span id="${id}-package-error" data-part="package-error"></span>
     <button data-part="export">Export selected project package to text</button>
     <button data-part="reopen">Inspect package text without execution</button>`;
   const el = name => root.querySelector('[data-part="' + name + '"]');
@@ -22,6 +29,11 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
   const current = token => !disposed && token === epoch;
   const status = text => { el('status').textContent = text; };
   const show = value => { el('raw').textContent = JSON.stringify(value, null, 2); };
+  function fieldError(name, message = '') {
+    el(name).setAttribute('aria-invalid', message ? 'true' : 'false');
+    el(name + '-error').textContent = message;
+    if (message) el(name).focus();
+  }
   function invalidate() {
     if (disposed) return;
     epoch++; publication++; pending = 0; controller?.abort(); controller = null; live = null;
@@ -45,9 +57,9 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
     const dataset = datasets.find(d => d.datasetId === el('dataset').value);
     options(el('field'), dataset?.fields ?? [], 'fieldId', f => f.fieldId + ' · ' + f.quantity + ' · ' + f.units);
   }
-  el('dataset').onchange = () => { invalidate(); fields(); status('Selection changed. Inspect explicitly.'); };
-  el('field').onchange = el('indices').oninput = () => { invalidate(); status('Selection changed. Inspect explicitly.'); };
-  el('package').oninput = () => { invalidate(); status('Package changed. Inspect explicitly.'); };
+  el('dataset').onchange = () => { invalidate(); fieldError('indices'); fields(); status('Selection changed. Inspect explicitly.'); };
+  el('field').onchange = el('indices').oninput = () => { invalidate(); fieldError('indices'); status('Selection changed. Inspect explicitly.'); };
+  el('package').oninput = () => { invalidate(); fieldError('package'); status('Package changed. Inspect explicitly.'); };
   el('cancel').onclick = () => { invalidate(); status('Inspection cancelled.'); };
   el('list').onclick = async () => {
     invalidate(); const token = epoch; controller = new AbortController(); begin(token);
@@ -60,16 +72,28 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
     finally { finish(token); }
   };
   el('inspect').onclick = async () => {
-    invalidate(); const token = epoch; controller = new AbortController(); begin(token);
+    invalidate(); const token = epoch; controller = new AbortController(); begin(token); fieldError('indices');
     try {
       const parts = el('indices').value.split(',').map(s => s.trim());
-      if (!parts.length || parts.some(s => !/^\d+$/.test(s))) throw Error();
+      const indices = parts.map(Number);
+      if (!parts.length || parts.length > 32 || parts.some(s => !/^\d+$/.test(s))
+        || indices.some(n => !Number.isSafeInteger(n)) || new Set(indices).size !== indices.length) {
+        fieldError('indices', 'Enter 1–32 distinct nonnegative integer indices, separated by commas.');
+        status('Check the grid indices.'); return;
+      }
       const value = await prepareWorkbenchOrbitalEvidence({ datasetId: el('dataset').value,
-        fieldId: el('field').value, indices: parts.map(Number) }, controller.signal);
+        fieldId: el('field').value, indices }, controller.signal);
       if (!current(token)) return;
       live = value; show(value); el('save').disabled = false;
       status(value.field.quantity + ' · ' + value.field.units + ' · ' + value.samples.length + ' source samples. Physical accuracy unknown.');
-    } catch { if (current(token)) status('Inspection unavailable or selection invalid.'); }
+    } catch (error) {
+      if (current(token)) {
+        if (error?.code === 'VALIDATION_FAILED') {
+          fieldError('indices', 'Check that each index is within the selected grid.');
+          status('Check the grid indices.');
+        } else status('Installed orbital source is unavailable.');
+      }
+    }
     finally { finish(token); }
   };
   el('save').onclick = async () => {
@@ -89,12 +113,20 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
     finally { finish(token); }
   };
   el('reopen').onclick = async () => {
-    invalidate(); const token = epoch; begin(token);
+    invalidate(); const token = epoch; begin(token); fieldError('package');
     try {
       const value = await inspectPackage(el('package').value);
       if (!current(token)) return;
       show(value); status('Package inspected without execution.');
-    } catch { if (current(token)) status('Package is invalid or exceeds limits.'); }
+    } catch (error) {
+      if (current(token)) {
+        if (['VALIDATION_FAILED', 'RESOURCE_LIMIT', 'INTEGRITY_MISMATCH'].includes(error?.code)) {
+          fieldError('package', error.code === 'RESOURCE_LIMIT' ? 'Package exceeds the supported size or structure limits.'
+            : 'Enter a valid, intact research package JSON.');
+          status('Check the research package text.');
+        } else status('Package inspection is unavailable.');
+      }
+    }
     finally { finish(token); }
   };
   el('export').onclick = async () => {

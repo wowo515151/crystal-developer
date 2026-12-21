@@ -13,7 +13,8 @@ let stage = 'SOURCE', failedStage;
 const fixedFixtureCodes = new Set(['STALE_SAVED', 'STALE_REOPEN', 'STALE_EXPORT', 'ACTIVE_EXPORT',
   'ACTIVE_REOPEN', 'DISPOSED', 'FORGED', 'STALE', 'SAVED_IDENTITY', 'INERT_PACKAGE',
   'OBSERVATION', 'CANCELLED', 'STALE_DISABLED', 'NO_AUTO_ISSUANCE', 'INERT_NO_SOURCE_FETCH',
-  'CANCEL_ENABLED', 'CANCEL_DISABLED', 'OVERLAP_PENDING', 'OVERLAP_SETTLED', 'SAVED_CANCEL_ENABLED']);
+  'CANCEL_ENABLED', 'CANCEL_DISABLED', 'OVERLAP_PENDING', 'OVERLAP_SETTLED', 'SAVED_CANCEL_ENABLED',
+  'ERROR_LINKS', 'ERROR_UNIQUE', 'INDEX_FOCUS', 'INDEX_CLEAR', 'PACKAGE_FOCUS', 'PACKAGE_CLEAR', 'VALIDATION_NO_FETCH']);
 function output(code) {
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'code=' + code + '\n');
 }
@@ -114,7 +115,7 @@ try {
   stage = 'REPORT';
   const hash = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
   check(report.ok === true && report.durable && report.keyboardFocus && report.staleSelectionDisabled &&
-    report.forgedRejected && report.staleRevisionRejected && report.lifecycle === true && report.inertSourceFetches === 0 &&
+    report.forgedRejected && report.staleRevisionRejected && report.lifecycle === true && report.validation === true && report.inertSourceFetches === 0 &&
     report.browserIdentity === 'browser-build' && report.packageInspected,
     'FIXTURE_' + String(report.phase ?? '') + '_' + String(report.code ?? 'INVALID').slice(0, 64));
   resultReport = { sourceCommit: expected, probeId: probe, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,

@@ -73,8 +73,36 @@ async function lifecycle() {
   check(part('raw').textContent === '' && part('status').textContent === status && part('saved').onclick === null, 'DISPOSED');
   panel.remove();
 }
+async function validation() {
+  phase = 'VALIDATION';
+  const before = orbitalFetches;
+  const linked = name => {
+    const input = part(name), feedback = part(name + '-error');
+    return input.getAttribute('aria-describedby') === feedback.id && document.getElementById(feedback.id) === feedback;
+  };
+  const edit = name => part(name).dispatchEvent(new Event('input', { bubbles: true }));
+  check(linked('indices') && linked('package') && part('indices-error').id !== part('package-error').id, 'ERROR_LINKS');
+  const other = document.createElement('section'); document.body.append(other);
+  const otherView = mountOrbitalSource(other, { save: () => {}, inspectSaved: () => {}, exportPackage: () => {} });
+  check(other.querySelector('[data-part="indices-error"]').id !== part('indices-error').id
+    && other.querySelector('[data-part="package-error"]').id !== part('package-error').id, 'ERROR_UNIQUE');
+  otherView.dispose(); other.remove();
+  part('indices').value = '1,1'; part('inspect').click();
+  check(part('indices').getAttribute('aria-invalid') === 'true' && part('indices-error').textContent.length > 0
+    && document.activeElement === part('indices'), 'INDEX_FOCUS');
+  part('indices').value = '0,1'; edit('indices');
+  check(part('indices').getAttribute('aria-invalid') === 'false' && part('indices-error').textContent === '', 'INDEX_CLEAR');
+  part('package').value = '{'; part('reopen').click();
+  await wait(() => part('package').getAttribute('aria-invalid') === 'true' || status() === 'Package inspection is unavailable.');
+  check(part('package').getAttribute('aria-invalid') === 'true' && part('package-error').textContent.length > 0
+    && document.activeElement === part('package'), 'PACKAGE_FOCUS');
+  part('package').value = ''; edit('package');
+  check(part('package').getAttribute('aria-invalid') === 'false' && part('package-error').textContent === '', 'PACKAGE_CLEAR');
+  check(orbitalFetches === before, 'VALIDATION_NO_FETCH');
+}
 async function initial() {
   await lifecycle();
+  await validation();
   phase = 'CREATE'; el('title').value = 'Orbital evidence qualification'; el('create').click();
   await wait(() => el('project-state').textContent.includes('indexeddb'));
   const id = el('project-id').value;
@@ -117,7 +145,7 @@ async function reopened(saved) {
   await backend.close();
   sessionStorage.removeItem('orbital-fixture');
   return { ok: true, durable: true, keyboardFocus: true, staleSelectionDisabled: true, forgedRejected: true,
-    staleRevisionRejected: true, lifecycle: true, inertSourceFetches: 0, browserIdentity: 'browser-build', packageInspected: true };
+    staleRevisionRejected: true, lifecycle: true, validation: true, inertSourceFetches: 0, browserIdentity: 'browser-build', packageInspected: true };
 }
 let report;
 try {
