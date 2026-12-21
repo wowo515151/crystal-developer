@@ -8,6 +8,7 @@ import { runNmaJsGNM } from './adapters/nmajs-adapter.mjs';
 import { runOpenMMVariant } from './adapters/openmm-dispatcher.mjs';
 import { lammpsDispatcher } from './adapters/lammps-dispatcher.mjs';
 import { runWebgpuQCpuH2 } from './adapters/webgpu-q-adapter.mjs';
+import { webgpuMdLJAdapter, checkWebgpuMdLJAvailability } from './adapters/webgpu-md-lj-adapter.mjs';
 import { runHuckelPi } from './adapters/huckel-pi-adapter.mjs';
 import { runFirstPartyGNM } from './adapters/first-party-gnm-adapter.mjs';
 import { runFirstPartyANMVariant } from './adapters/first-party-anm-dispatcher.mjs';
@@ -807,12 +808,31 @@ Object.freeze({
   run: runMolstarTMAlign,
 })]);
 
-export function getSolver(id) {
-  return solverRegistry.find(entry => entry.id === id) ?? null;
+// An explicitly provisioned host may opt in. The default registry stays unchanged.
+const optionalWebgpuMdLJ=Object.freeze({
+  id:webgpuMdLJAdapter.id,name:'WebGPU-MD · shifted Lennard-Jones',
+  description:'Evaluate bounded supplied periodic coordinates using the fixed WebGPU-MD pair kernel.',
+  status:'Opt-in provisioned WebGPU adapter',
+  browserExecution:'Requires the fixed same-origin runtime and a compatible WebGPU adapter. No CPU fallback.',
+  outputEvidence:'Reports shifted pair energy, per-particle forces, input identity, Float32 evaluated coordinates and runtime identity.',
+  inputExample:{schema:1,sourceId:'authored-pair-1',units:'reduced-lj',model:'lj-cut-shifted',box:[12,12,12],
+    particles:[{id:'left',type:0,position:[4,5,5]},{id:'right',type:0,position:[5.5,5,5]}],epsilon:1,sigma:1,cutoff:3},
+  evidence:[{title:'Pinned WebGPU-MD source',url:'https://github.com/andeplane/webgpu-md/tree/f18e180488b6b8512ae8f858100e9d57248fe944',checkedAt:'2026-12-21'}],
+  licenseNotice:'WebGPU-MD Apache-2.0 and Three MIT; original licenses accompany the provisioned runtime.',
+  licenseUrl:'../../assets/solvers/webgpu-md-f18e180488b6/WEBGPU-MD-LICENSE.txt',
+  limits:['One species, 2–32 particles, orthorhombic periodic reduced LJ units, shifted potential at cutoff.',
+    'The runtime is optional and must be provisioned separately. No trajectory or physical calibration is implied.'],
+  availability:checkWebgpuMdLJAvailability,run:webgpuMdLJAdapter.run,
+});
+
+export function getSolver(id, {enableWebgpuMdLJ=false}={}) {
+  return solverRegistry.find(entry => entry.id === id) ??
+    (enableWebgpuMdLJ===true && id===optionalWebgpuMdLJ.id ? optionalWebgpuMdLJ : null);
 }
 
-export function publicSolverList() {
-  return solverRegistry.map(({ id, name, description, status, browserExecution, outputEvidence, evidence, limits, licenseNotice, licenseUrl, inputExample, curatedExamples }) => ({
+export function publicSolverList({enableWebgpuMdLJ=false}={}) {
+  const entries=enableWebgpuMdLJ===true?[...solverRegistry,optionalWebgpuMdLJ]:solverRegistry;
+  return entries.map(({ id, name, description, status, browserExecution, outputEvidence, evidence, limits, licenseNotice, licenseUrl, inputExample, curatedExamples }) => ({
     id, name, description, status, browserExecution, outputEvidence, limits, licenseNotice, licenseUrl,
     evidence: evidence.map(({ title, url, checkedAt }) => ({ title, url, checkedAt })),
     inputExample: structuredClone(inputExample),

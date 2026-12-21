@@ -1,0 +1,95 @@
+name: Bounded WebGPU-MD shifted LJ software qualification
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+      probe_id:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  qualify:
+    if: github.repository == 'wowo515151/crystal-developer' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    env:
+      EXPECTED_SHA: ${{ inputs.expected_sha }}
+      PROBE_ID: ${{ inputs.probe_id }}
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+    steps:
+      - name: Retrieve exact first-party qualification graph
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$PROBE_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
+          [[ "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git show "$EXPECTED_SHA:solver-pipeline/webgpu-md-runtime/registry-profile.json" > "$RUNNER_TEMP/webgpu-md-registry-profile.json"
+          [[ "$(sha256sum "$RUNNER_TEMP/webgpu-md-registry-profile.json" | cut -d' ' -f1)" == ace1fb907240ed3a138d149dfbea07d8d7fd1eadc8bc1ef5f15d8828348cbacb ]]
+          mapfile -t registry_paths < <(jq -r '.files[].path | "/" + .' "$RUNNER_TEMP/webgpu-md-registry-profile.json")
+          [[ "${#registry_paths[@]}" == 65 ]]
+          for p in "${registry_paths[@]}"; do
+            [[ "$p" =~ ^/dataviewer/solvers/[A-Za-z0-9_./-]+\.(mjs|js)$ && "$p" != *..* ]]
+          done
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone \
+            /scripts/stage-webgpu-md-private.py /scripts/link-webgpu-md-private.mjs /scripts/verify-webgpu-md-private.mjs \
+            /solver-pipeline/webgpu-md-runtime/source-pin.json /solver-pipeline/webgpu-md-runtime/registry-profile.json /solver-pipeline/webgpu-md-runtime/entry.mjs \
+            /solver-pipeline/webgpu-md-runtime/probe-page.mjs \
+            "${registry_paths[@]}"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+      - name: Stage pinned upstream and Three on hosted runner only
+        env:
+          GH_API_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/stage-webgpu-md-private.py
+      - name: Link fixed reviewed modules and shaders
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" ]]
+          "$node" --input-type=module -e 'import("./scripts/link-webgpu-md-private.mjs").catch(e=>{console.error("LINK_"+(/^[A-Z_]{1,64}$/.test(e.message)?e.message:"FAILURE"));process.exitCode=1})' 2>/dev/null
+      - name: Run authored fixed pair in isolated software WebGPU Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          "$node" --input-type=module -e 'import("./scripts/verify-webgpu-md-private.mjs").catch(e=>{console.error("RUNNER_FAILURE");process.exitCode=1})' 2>/dev/null
+      - name: Remove hosted private staging
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, pathlib, re, shutil
+          run = os.environ.get('GITHUB_RUN_ID', '')
+          if not re.fullmatch(r'[0-9]+', run):
+              raise SystemExit('RUN_ID')
+          parent = pathlib.Path(os.environ['RUNNER_TEMP']).resolve()
+          target = parent / ('webgpu-md-private-' + run)
+          if target.exists():
+              if target.is_symlink() or target.resolve().parent != parent:
+                  raise SystemExit('CONTAINMENT')
+              shutil.rmtree(target)
+          PY

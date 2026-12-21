@@ -1,0 +1,90 @@
+{
+  "schema": "crystaldeveloper.webgpu-md-source-pin.v1",
+  "repository": "andeplane/webgpu-md",
+  "commit": "f18e180488b6b8512ae8f858100e9d57248fe944",
+  "tree": "01b43c08651c03bac4158dd97cf290928a705918",
+  "files": [
+    {
+      "name": "LICENSE",
+      "blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bytes": 11357
+    },
+    {
+      "name": "package.json",
+      "blob": "7fbb898c4ffe30860c049f1d099826369007a3b2",
+      "sha256": "092b3ba0656f07c6b44b3f12a905fb7e2c0ecc119529bd09e02c64d254c312b5",
+      "bytes": 531
+    },
+    {
+      "name": "src/compute/CellList.ts",
+      "blob": "4dd96b07f33d19dc145172a4f3c303c6842d9ea7",
+      "sha256": "44e271c9d57c969ad564166079aa8941d4a55402eea79b3b519ad5c818fd97a9",
+      "bytes": 7775
+    },
+    {
+      "name": "src/compute/NeighborList.ts",
+      "blob": "0ab9cdbc2112fe9304d10b35828776e200415475",
+      "sha256": "baefc6d4b57946b035bd31854d94353ba9ea03e6e1736a4aadcf529b5c9a4456",
+      "bytes": 7816
+    },
+    {
+      "name": "src/compute/WebGPUContext.ts",
+      "blob": "3ce2ca5099b7927e0fd5a46cb4e05fb2a14d2b44",
+      "sha256": "c08d96d30c665e91f6a7a8088e76aa68b0bad5c85ced94c5cc1b9847097b2b74",
+      "bytes": 7369
+    },
+    {
+      "name": "src/core/SimulationBox.ts",
+      "blob": "04e04225eda49da3203b30c46df5e2a3bd73f07c",
+      "sha256": "112eefac13ffadca50f418a523a4370b8efb98d8f968306b1da7bab8b01257aa",
+      "bytes": 3894
+    },
+    {
+      "name": "src/core/SimulationState.ts",
+      "blob": "b867a68c1889da5ddb0e512838f5297be24389cf",
+      "sha256": "6d9cb2d2f627c2e568eb13d81f587e4fbeea4518c0824d88e71819831e26dfcc",
+      "bytes": 15130
+    },
+    {
+      "name": "src/pair-styles/PairLJCut.ts",
+      "blob": "d294442b9dc27b5da48707ac26fe69fda949767f",
+      "sha256": "0761026c86645bb8b6a7f9deef1d8247faec80288f89eefc46da2c062ebf2d27",
+      "bytes": 8959
+    },
+    {
+      "name": "src/pair-styles/PairStyle.ts",
+      "blob": "bb3347f7525406acfe3b988451184c0165a0e60a",
+      "sha256": "b932058d7323873305751d0003b8018eb2f3aaf967d3db6c7069f4d1617ae8e6",
+      "bytes": 4899
+    },
+    {
+      "name": "src/shaders/cellList.wgsl",
+      "blob": "78ba327116a56a130190b155c72aa7a4b01ace10",
+      "sha256": "f7d4dc6445ffa4dac4e1690dc6c62cc9638273f54d8b6d700bfc149543c26f57",
+      "bytes": 2846
+    },
+    {
+      "name": "src/shaders/neighborList.wgsl",
+      "blob": "27cdb202d91d9553ee8a7f782c3caf367781213f",
+      "sha256": "a8dfb1c778d5a6dd3e72ee593576b3b64d6a123fc56e5aad22657f7e8044544c",
+      "bytes": 5050
+    },
+    {
+      "name": "src/shaders/pairLJCut.wgsl",
+      "blob": "e674d42cc0fa67e3b61bc0731f89030fedd45a32",
+      "sha256": "e8795c585e833f08a6b23d296fe0e99f82d9a2d6a3604c6c61bfd069231fccd9",
+      "bytes": 4660
+    }
+  ],
+  "three": {
+    "version": "0.181.2",
+    "url": "https://registry.npmjs.org/three/-/three-0.181.2.tgz",
+    "integrity": "sha512-k/CjiZ80bYss6Qs7/ex1TBlPD11whT9oKfT8oTGiHa34W4JRd1NiH/Tr1DbHWQ2/vMUypxksLnF2CfmlmM5XFQ==",
+    "license": "MIT",
+    "members": [
+      "package/build/three.core.js",
+      "package/LICENSE"
+    ]
+  }
+}
