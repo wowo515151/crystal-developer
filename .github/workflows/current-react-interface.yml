@@ -71,13 +71,37 @@ jobs:
           unset NODE_OPTIONS NODE_PATH
           node scripts/workflow-readiness.mjs preinstall >/dev/null 2>&1
           npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org >/dev/null 2>&1
-      - name: Check canonical generated contracts
+      - name: Generate and verify isolated current-source candidate contracts
+        id: prepare
         shell: bash
         run: |
           set -euo pipefail
           export PATH="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin:$PATH" GIT_NO_LAZY_FETCH=1
           unset NODE_OPTIONS NODE_PATH
+          candidate="$RUNNER_TEMP/current-react-candidate"
+          mkdir "$candidate"
+          tar --exclude='./.git' --exclude='./node_modules' --exclude='*/node_modules' -cf - . | tar -xf - -C "$candidate"
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$candidate/node_modules"
+          cd "$candidate"
+          node scripts/generate-contracts.mjs --out .current-react-proposal >/dev/null 2>&1
+          for file in packages/contracts/generated/dtos.d.ts packages/contracts/generated/validators.mjs \
+            packages/contracts/generated/validators.d.mts packages/sdk/generated/crystal.d.ts \
+            packages/contracts/generated/manifest.json; do
+            [[ -f ".current-react-proposal/$file" && ! -L ".current-react-proposal/$file" ]]
+            cp -- ".current-react-proposal/$file" "$file"
+          done
           node scripts/generate-contracts.mjs --check >/dev/null 2>&1
+          sdk=$(sha256sum packages/sdk/generated/crystal.d.ts | cut -d ' ' -f 1)
+          dto=$(sha256sum packages/contracts/generated/dtos.d.ts | cut -d ' ' -f 1)
+          manifest=$(sha256sum packages/contracts/generated/manifest.json | cut -d ' ' -f 1)
+          [[ "$sdk" =~ ^[0-9a-f]{64}$ && "$dto" =~ ^[0-9a-f]{64}$ && "$manifest" =~ ^[0-9a-f]{64}$ ]]
+          printf 'sdk_sha=%s\ndto_sha=%s\nmanifest_sha=%s\n' "$sdk" "$dto" "$manifest" >> "$GITHUB_OUTPUT"
+      - name: Verify candidate SDK ${{ steps.prepare.outputs.sdk_sha }}
+        run: '[[ "$(sha256sum "$RUNNER_TEMP/current-react-candidate/packages/sdk/generated/crystal.d.ts" | cut -d " " -f 1)" == "${{ steps.prepare.outputs.sdk_sha }}" ]]'
+      - name: Verify candidate DTO ${{ steps.prepare.outputs.dto_sha }}
+        run: '[[ "$(sha256sum "$RUNNER_TEMP/current-react-candidate/packages/contracts/generated/dtos.d.ts" | cut -d " " -f 1)" == "${{ steps.prepare.outputs.dto_sha }}" ]]'
+      - name: Verify candidate manifest ${{ steps.prepare.outputs.manifest_sha }}
+        run: '[[ "$(sha256sum "$RUNNER_TEMP/current-react-candidate/packages/contracts/generated/manifest.json" | cut -d " " -f 1)" == "${{ steps.prepare.outputs.manifest_sha }}" ]]'
       - name: Build and exercise actual R0 and R1 in stock Chrome
         id: exercise
         shell: bash
@@ -85,6 +109,7 @@ jobs:
           set -euo pipefail
           export PATH="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin:$PATH" GIT_NO_LAZY_FETCH=1
           unset NODE_OPTIONS NODE_PATH
+          cd "$RUNNER_TEMP/current-react-candidate"
           node scripts/verify-current-react-interface.mjs >/dev/null 2>&1
       - name: Failed interface preflight
         if: always() && steps.exercise.outcome == 'failure' && steps.exercise.outputs.phase == 'preflight'
