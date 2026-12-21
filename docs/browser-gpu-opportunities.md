@@ -64,20 +64,22 @@ the source screens establishes physical GPU execution or hardware speedup.
 | [GANSU Lite](https://github.com/Yasuaki-Ito/GANSU-Lite) | The published browser SCF pipeline uses a Worker and JS/WASM with optional SIMD. A shader directory does not prove GPU SCF dispatch. No GPU qualification or shared-memory kernel claim was established. |
 | [MOrbVis](https://pmc.ncbi.nlm.nih.gov/articles/PMC13294918/) | Published WebGPU basis evaluation computes orbitals and density from existing coefficients. It does not solve SCF. The bounded source inspection did not establish the complete reusable semantic closure, so integration remains parked. |
 
-## GenerativeQC API screen — 2026-12-20 ABT
+## GenerativeQC API screen — 2026-12-21 UTC
 
 The [pinned source screen](https://github.com/wowo515151/crystal-developer/actions/runs/50741062760) inspected structural metadata at [ae3c7806](https://github.com/jinzhezenggroup/generativeqc/tree/ae3c7806f6526c3703716b730dac5ac2ab73d612). The browser app references separate GPU, compute and orbital modules. The orbital exports include `readOrbitalBasis(wasmModule)`, `packBasisGeometryForGpu(basisJson)` and `contractMoShellCoefficients(basisJson, spin, moIndex, …)`. Compute exports include F32 and double-single reference GEMM. The inspected orbital path contains GPU dispatch and readback markers. The upstream [workbench documentation](https://qc.jinzhezeng.group/en/latest/user/web_workbench.html) separately describes optional CPU WASM pthreads and single-thread fallback.
 
 The orbital path needs a WASM-derived basis and molecular-orbital coefficients. Our stored cube samples do not supply that contract. Export names and unit tokens do not establish complete units, argument semantics, or a compatible minimal runtime closure. GPL-3.0-or-later source and third-party notices would need review for the actual bundled assets. Park this route without a custom build or new coefficient engine. This source-only inspection did not run the upstream code, qualify GPU computation or demonstrate kernel threading.
 
-## Optimization browser leads — 2026-12-20 ABT
+## Optimization browser leads — 2026-12-21 UTC
 
 | Candidate | Evidence and limit |
 | --- | --- |
-| [HiGHS-JS](https://ergo-code.github.io/highs-js/) | [v1.16.1](https://github.com/ERGO-Code/highs-js/releases/tag/v1.16.1), commit `faf4c1d4d19187d4ea11c88d61d10c34720333a2`, lists prebuilt `highs.mjs` and `highs.wasm` with SHA-256 `2ff9053ac85e9474a4ad9b373c5ed85b71e3c49c549b61d4551301debb6bbaf5` and `6d9b2ac11cf8e748df49ad1a55866dcc41ebf0669a907b4c7193fbeaa9cfe708`. The MIT browser API accepts LP/MPS models and supports LP, MILP and convex QP. Its documentation specifies a single-threaded solve and recommends a Worker. Separate models could use independent owned workers. Native HiGHS parallelism does not establish browser kernel threads. No existing project LP criterion was identified for qualification. |
+| [HiGHS-JS](https://ergo-code.github.io/highs-js/) | [v1.16.1](https://github.com/ERGO-Code/highs-js/releases/tag/v1.16.1), commit `faf4c1d4d19187d4ea11c88d61d10c34720333a2`, supplies pinned `highs.mjs` and `highs.wasm`. The [hosted qualification](https://github.com/wowo515151/crystal-developer/actions/runs/50744052540) passed two authored continuous maximization LPs with independent primal/dual certificates, model/result binding, invalid input, cancellation, lease retention and reuse assertions. The opt-in adapter uses the existing scheduler and common result contract. | The WASM kernel is single-threaded. Two independent browser workers do not prove kernel threads or speedup. The MIT release is provisioned separately. This bounded two-variable LP result does not qualify MILP, QP, general process models or economic claims. |
 | [GLPK.js](https://github.com/jvail/glpk.js) | Browser LP/MILP uses an asynchronous Worker API. The repository declares GPL-3.0. This is an independent-worker lead; no threaded kernel or qualified project integration was established. |
 
 These are source and release-metadata observations. No solver was executed or acquired locally for this screen.
+
+The subsequent HiGHS qualification uses `highsLPAdapter.run({objective, rows}, {signal})` from `dataviewer/solvers/adapters/highs-lp-host.mjs`. It accepts two integer objective coefficients and one to four upper-bound rows over nonnegative variables. The host must provision the pinned `highs.mjs` and `highs.wasm` under the worker's same-origin `highs-runtime/` directory. The worker checks their hashes before use. The existing scheduler limits concurrency to two and retains a cancelled running slot until the worker acknowledges completion. The default solver registry remains unchanged. See the [release screen](https://github.com/wowo515151/crystal-developer/actions/runs/50742668565) and [qualification](https://github.com/wowo515151/crystal-developer/actions/runs/50744052540) for the separate source and runtime observations.
 
 ## Materials PDE and diffraction screen — 2026-12-21 UTC
 
