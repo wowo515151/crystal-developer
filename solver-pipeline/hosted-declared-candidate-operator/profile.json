@@ -2383,9 +2383,9 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "04628f2d40d7a14e1dac57a5aca8c583d1c02f3381bf3f576ce4f16d88576f79",
-      "gitBlob": "19c245fac1bc55c6831bd9bf9b598010f61e457a",
-      "bytes": 28544
+      "sha256": "e3e22abed2473312d2d3591213538b5d4e2a85d1a7edb2163b4b0872f0bec469",
+      "gitBlob": "3cfea9ef6ede31acb11431d384647cd73791be7f",
+      "bytes": 39278
     },
     {
       "path": "scripts/serve-owned-workbench.mjs",
