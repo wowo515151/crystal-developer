@@ -32,3 +32,13 @@ Strength, porosity, manufacturing and thermal shock remain unassessed.
 The standalone generated-route-cost module is an unqualified source experiment.
 It is not connected to the native discovery host. Its hosted qualification failed
 before the route/cost check executed. No route or cost admission is established.
+
+The optional `terminal` host binding selects the installed synthetic
+JVASP-8555 terminal demonstration pack and an explicit form and bounded budget.
+It consumes the original live proposal authority internally. A copied proposal
+or campaign cannot authorize terminal generation or resume. Each entry retains
+its selected and excluded candidate IDs and the terminal choice accounting.
+The demonstration pack has partial precursor coverage and no admitted producers
+or purchases. Outside-domain candidates, missing coverage and unfinished
+budgets remain explicit. Hypotheses are incomplete and never become producers,
+manufacturing recipes, property predictions or physical qualification.

@@ -7,7 +7,7 @@ import { executePlannedChain, freezeChain, orderTypedChain, type TypedChainDefin
 import { sha256Text } from './sha256.ts';
 import { CandidateScreenAuthority, type ReferenceCollection, type ScopePin, type OxidationPolicy } from '../../candidates/src/screen.ts';
 import terminalDemo from '../../candidates/reference/terminal-demo-v2.json' with { type: 'json' };
-import { TerminalHypothesisAuthority, type TerminalTemplatePack, type TerminalBudget } from '../../candidates/src/terminal-hypotheses.ts';
+import { TerminalHypothesisAuthority, terminalHypothesisProfile, phaseResolvedTerminalMethod, type TerminalTemplatePack, type TerminalBudget } from '../../candidates/src/terminal-hypotheses.ts';
 import { buildProducerIndex } from '../../planner/src/index.ts';
 import { RationalArithmetic } from '../../core/src/rational.ts';
 
@@ -33,11 +33,14 @@ const operators = Object.freeze({
   [declaredCandidateOperator.id]: declaredCandidateOperator,
   'candidate-generation-screen@1': { input: 'candidate-selection@1', output: 'candidate-scope-screen@1', kind: 'operator', method: 'native-issued-batch-scoped-screen-v1' },
   'candidate-terminal-demo@1': { input: 'candidate-terminal-selection@1', output: 'candidate-terminal-hypotheses@1', kind: 'operator', method: 'native-issued-batch-phase-resolved-demo-v2' },
+  'candidate-terminal-issued@1': { input: 'candidate-terminal-issued-selection@1', output: 'candidate-terminal-hypotheses@1', kind: 'operator', method: phaseResolvedTerminalMethod },
 });
 const hash = (value: unknown) => sha256Text(proposalCanonical(value));
 const active = (signal?: AbortSignal) => {
   if (signal?.aborted) throw Object.assign(new Error('Candidate request cancelled.'), { code: 'CANCELLED' });
 };
+// A live proposal is the only downstream authority. Copies remain inert.
+const issuedProposals = new WeakMap<object, { owner: ProposalAuthority; batch: ProposalBatch }>();
 function check(value: unknown): asserts value {
   if (!value) throw Object.assign(new Error('Invalid declared candidate selection.'), { code: 'VALIDATION_FAILED' });
 }
@@ -92,6 +95,7 @@ export async function runDeclaredCandidateProposal(raw: unknown, signal?: AbortS
   });
   const plan = freezeChain({ definition, inputs: request, order, definitionSHA256: await hash(definition), inputsSHA256: await hash(request) });
   active(signal);
+  const issuance: { value?: { owner: ProposalAuthority; batch: ProposalBatch } } = {};
   const execution = await executePlannedChain(plan, async (_node, _parent, taskSignal) => {
     active(taskSignal);
     const owner = authority();
@@ -99,6 +103,7 @@ export async function runDeclaredCandidateProposal(raw: unknown, signal?: AbortS
     active(taskSignal);
     const batch = await owner.generate(token, { runId: request.runId, seed: request.seed, budget: request.budget }, { signal: taskSignal });
     active(taskSignal);
+    issuance.value = { owner, batch };
     return { value: batch, receipt: { operator: declaredCandidateOperator.id, inputPort: declaredCandidateOperator.input,
       outputPort: declaredCandidateOperator.output, method: declaredCandidateOperator.method,
       parentId: selection.parentId, policyId: selection.policyId,
@@ -109,9 +114,12 @@ export async function runDeclaredCandidateProposal(raw: unknown, signal?: AbortS
   if (output.status !== 'succeeded' || !output.artifact)
     throw Object.assign(new Error('Candidate execution unavailable.'), { code: output.code ?? 'OPERATOR_FAILED' });
   const batch = output.artifact.value as ProposalBatch;
-  return freezeChain({ kind: 'declared-candidate-proposal' as const, version: 1, trust: 'native-produced' as const,
+  const result = freezeChain({ kind: 'declared-candidate-proposal' as const, version: 1, trust: 'native-produced' as const,
     scientificQualification: false as const, batch, operatorReceipt: output.receipt, executionSHA256: output.artifact.sha256,
     definitionSHA256: execution.definitionSHA256, inputsSHA256: execution.inputsSHA256 });
+  check(issuance.value && issuance.value.batch === batch);
+  issuedProposals.set(result, issuance.value);
+  return result;
 }
 
 // This is a bounded comparison set, not a public catalogue or experimental phase registry.
@@ -206,10 +214,85 @@ export async function runDeclaredCandidateScreen(raw: unknown, signal?: AbortSig
 
 // This installed pack is authored software demonstration data, never a physical route.
 const terminalDemoSHA256 = '33e0511bc98c1093087d2c4296c4456352bc1c7e66e116181a1285c55efdc201';
+export const declaredTerminalSource = Object.freeze({
+  method: 'candidate-terminal-issued@1', templatePackSHA256: terminalDemoSHA256,
+  templatePackKind: 'synthetic-fixture', indexPolicy: 'demo-empty-precursor-coverage@2',
+});
 export const declaredTerminalDemo = Object.freeze({
   templateId: 'demo:terminal-template', label: 'Synthetic phase-identity demonstration',
   kind: 'synthetic-fixture' as const, physicallyAdmittedChoices: 0,
 });
+export interface DeclaredTerminalConfiguration {
+  templateId: typeof declaredTerminalDemo.templateId;
+  requiredForm: 'powder' | 'film' | 'single-crystal' | 'dense-ceramic';
+  budget: TerminalBudget;
+}
+/** Select the installed synthetic pack only. This does not admit caller data. */
+export function captureDeclaredTerminalConfiguration(raw: unknown): DeclaredTerminalConfiguration {
+  inspectJson(raw, { maxBytes: 4096, maxDepth: 5, maxNodes: 32 });
+  const input = raw as DeclaredTerminalConfiguration;
+  check(input && Object.keys(input).length === 3 && ['templateId', 'requiredForm', 'budget'].every(key => Object.hasOwn(input, key)) &&
+    input.templateId === declaredTerminalDemo.templateId && ['powder', 'film', 'single-crystal', 'dense-ceramic'].includes(input.requiredForm) &&
+    input.budget && Object.keys(input.budget).length === 6);
+  for (const key of ['maxAttempts', 'maxHypotheses', 'maxSiteVisits', 'maxBalanceOperations', 'maxRouteCalls', 'maxRouteTargets'] as const)
+    check(Object.hasOwn(input.budget, key) && Number.isSafeInteger(input.budget[key]) && input.budget[key] >= 1 &&
+      input.budget[key] <= terminalHypothesisProfile[key]);
+  return freezeChain(JSON.parse(JSON.stringify(input)) as DeclaredTerminalConfiguration);
+}
+
+/** Consume the original native batch, never a reconstructed authority or a serialized batch. */
+export async function runIssuedDeclaredCandidateTerminal(handle: unknown, raw: unknown, candidateIds: string[]) {
+  const issued = handle && typeof handle === 'object' ? issuedProposals.get(handle) : undefined;
+  check(issued);
+  const config = captureDeclaredTerminalConfiguration(raw);
+  check(Array.isArray(candidateIds) && candidateIds.length > 0 && candidateIds.length <= 8 &&
+    new Set(candidateIds).size === candidateIds.length &&
+    candidateIds.every(id => issued.batch.candidates.some(candidate => candidate.id === id)));
+  const proposal = handle as { executionSHA256: string; definitionSHA256: string; inputsSHA256: string };
+  const inputs = { method: 'candidate-terminal-issued@1', proposalExecutionSHA256: proposal.executionSHA256,
+    proposalDefinitionSHA256: proposal.definitionSHA256, proposalInputsSHA256: proposal.inputsSHA256,
+    templatePackSHA256: terminalDemoSHA256, indexPolicy: 'demo-empty-precursor-coverage@2',
+    config, candidateIds: [...candidateIds] };
+  const definition: TypedChainDefinition = {
+    schemaVersion: 1, id: 'candidate-issued-terminal-demo',
+    nodes: [{ id: 'terminal', operator: 'candidate-terminal-issued@1', parameters: {}, binding: { input: 'proposal' } }],
+    outputs: ['terminal'], limits: { maxNodes: 1, concurrency: 1, timeoutMs: 10000, runTimeoutMs: 15000 },
+  };
+  const order = orderTypedChain(definition.nodes, definition.outputs, operators, (_node, name, port) => {
+    check(name === 'proposal' && port === 'candidate-terminal-issued-selection@1');
+  });
+  const plan = freezeChain({ definition, inputs, order, definitionSHA256: await hash(definition), inputsSHA256: await hash(inputs) });
+  const execution = await executePlannedChain(plan, async (_node, _parent, taskSignal) => {
+    active(taskSignal);
+    const pack = terminalDemo as unknown as TerminalTemplatePack;
+    const terminal = new TerminalHypothesisAuthority([{ sha256: terminalDemoSHA256, kind: 'synthetic-fixture' }],
+      { contracts: ownedCatalogueContracts, Fraction: undefined, hash: sha256Text });
+    const admitted = await terminal.admit(pack);
+    const species = pack.templates[0].choices[0].reactants.map(term => {
+      check(term.kind === 'material'); return term.species;
+    });
+    const index = buildProducerIndex({ scope: { id: 'demo:empty-precursor-coverage', version: '2', coverage: 'partial',
+      references: ['demo:authored-identity-graph'], limitations: ['No precursor producers or purchases are admitted.'],
+      allowedSpeciesIds: species.map(item => item.speciesId), allowedProducerIds: [], allowedPurchaseIds: [] },
+      species, producers: [], purchases: [] }, ownedCatalogueContracts, () => new RationalArithmetic(),
+      { equipment: { status: 'unknown', reasons: ['No equipment admitted.'] }, reactionRecords: new Map(), molarMasses: [] });
+    const indexSHA256 = await hash({ scope: index.scope, species, producers: [], purchases: [] });
+    active(taskSignal);
+    const result = await terminal.generate(issued.owner, issued.batch, admitted, index, {
+      id: 'terminal:' + await hash(inputs), candidateIds: inputs.candidateIds, templateIds: [config.templateId],
+      requiredForm: config.requiredForm, inventory: [], budget: config.budget,
+    }, { now: () => performance.now(), yieldControl: async () => {
+      active(taskSignal); await new Promise(resolve => setTimeout(resolve, 0)); active(taskSignal);
+    }, signal: taskSignal });
+    active(taskSignal);
+    return { value: result, receipt: { ...inputs, indexSHA256, scientificQualification: false } };
+  });
+  const output = execution.outputs[0];
+  if (output.status !== 'succeeded' || !output.artifact)
+    throw Object.assign(new Error('Candidate terminal demonstration unavailable.'), { code: output.code ?? 'OPERATOR_FAILED' });
+  return freezeChain({ terminal: output.artifact.value, receipt: output.receipt, executionSHA256: output.artifact.sha256,
+    definitionSHA256: execution.definitionSHA256, inputsSHA256: execution.inputsSHA256 });
+}
 // Object identity is local to this native service instance. Serialized results,
 // including exact copies of a result, never receive this capability.
 type TerminalPlan = Readonly<{ definition: TypedChainDefinition; inputs: unknown; order: string[];

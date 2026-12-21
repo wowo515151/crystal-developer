@@ -2,7 +2,8 @@ import { inspectJson } from '../../contracts/src/json.ts';
 import { canonical } from '../../imports/src/json.ts';
 import { freezeChain } from './chain-executor.ts';
 import { sha256Text } from './sha256.ts';
-import { runDeclaredCandidateProposal, type DeclaredCandidateRequest } from './candidate-proposal-service.ts';
+import { runDeclaredCandidateProposal, runIssuedDeclaredCandidateTerminal, captureDeclaredTerminalConfiguration, declaredTerminalSource,
+  type DeclaredCandidateRequest, type DeclaredTerminalConfiguration } from './candidate-proposal-service.ts';
 import { ownedCatalogueContracts } from '../../projects/src/owned-project-contracts.ts';
 import { RationalArithmetic } from '../../core/src/rational.ts';
 import { modelData, tableData, type AdmittedModel, type AdmittedTable } from '../../models/src/admission.ts';
@@ -33,13 +34,16 @@ interface PVBinding {
 }
 type TEPayload = Awaited<ReturnType<typeof assessThermoelectricCandidate>>;
 interface TEReceipt { candidateId: string; geometrySHA256: string; inputSHA256: string; assessment: TEPayload }
-type CampaignBinding = { pv?: PVBinding; te?: ThermoelectricBinding; ceramic?: CeramicBinding };
-interface DiscoveryBindings { pv?: PVBinding; te?: ThermoelectricBinding; ceramic?: CeramicBinding }
+type CampaignBinding = { pv?: PVBinding; te?: ThermoelectricBinding; ceramic?: CeramicBinding; terminal?: DeclaredTerminalConfiguration };
+interface DiscoveryBindings { pv?: PVBinding; te?: ThermoelectricBinding; ceramic?: CeramicBinding; terminal?: DeclaredTerminalConfiguration }
 interface CeramicReceipt { candidateId: string; geometrySHA256: string; inputSHA256: string; assessment: Awaited<ReturnType<typeof assessCeramicCandidate>> }
 interface DecisionRow { outcome: Outcome | 'assessed' | 'assessment-failed'; decision: Decision | null; candidateId: string | null; reason: string; pv?: PVReceipt; te?: TEReceipt; ceramic?: CeramicReceipt }
 interface EntryRow {
   id: string; domain: DiscoveryDomain; requestSHA256: string; status: 'complete' | 'cancelled' | 'pending' | 'failed';
   proposal: Proposal | null; decisions: DecisionRow[]; reason: string | null;
+  terminal?: { status: 'evaluated'; selectedCandidateIds: string[]; excludedCandidateIds: string[];
+    result: Awaited<ReturnType<typeof runIssuedDeclaredCandidateTerminal>> } |
+    { status: 'not-run' | 'failed'; selectedCandidateIds: string[]; excludedCandidateIds: string[]; reason: string };
 }
 const issued = new WeakMap<object, { request: DiscoveryRequest; rows: EntryRow[]; binding?: CampaignBinding }>();
 /** Read-only evidence from an actual live issuance. This grants no resume or model authority. */
@@ -182,11 +186,34 @@ async function perform(request: DiscoveryRequest, prior?: EntryRow[], signal?: A
     }
     // Unvisited tuples remain in the generator's exact denominator; no candidate
     // or assessment is invented for them.
-    rows.push({ ...base, status: 'complete', proposal, decisions,
+    let terminal: EntryRow['terminal'];
+    if (binding?.terminal) {
+      // Duplicate rows stay in the denominator but do not trigger another traversal.
+      const eligible = decisions.filter(d => d.candidateId && d.outcome !== 'duplicate')
+        .map(d => d.candidateId!);
+      const selectedCandidateIds = [...eligible].sort().slice(0, 8);
+      const excludedCandidateIds = proposal.batch.candidates.map(c => c.id)
+        .filter(id => !selectedCandidateIds.includes(id)).sort();
+      if (!selectedCandidateIds.length) {
+        terminal = { status: 'not-run', selectedCandidateIds, excludedCandidateIds, reason: 'NO_ELIGIBLE_CANDIDATES' };
+      } else {
+        try {
+          // Like model assessment, a started entry settles before cancellation
+          // is observed at the next entry boundary.
+          const result = await runIssuedDeclaredCandidateTerminal(proposal, binding.terminal, selectedCandidateIds);
+          terminal = { status: 'evaluated', selectedCandidateIds, excludedCandidateIds, result };
+        } catch {
+          terminal = { status: 'failed', selectedCandidateIds, excludedCandidateIds, reason: 'NATIVE_TERMINAL_EVALUATION_FAILED' };
+        }
+      }
+    }
+    rows.push({ ...base, status: 'complete', proposal, decisions, ...(terminal ? { terminal } : {}),
       reason: proposal.batch.accounting.unvisitedTuples ? 'UNVISITED_' + proposal.batch.accounting.stop : null });
     try { progress?.(Object.freeze({ id: entry.id, status: 'complete' })); } catch { /* advisory only */ }
   }
   const body = { method: generatedDiscoveryMethod, scope: 'hypothetical-unqualified' as const,
+    ...(binding?.terminal ? { terminalBinding: { ...declaredTerminalSource,
+      configuration: binding.terminal, configurationSHA256: await hash(binding.terminal) } } : {}),
     request, requestSHA256: await hash(request), pvBinding: binding?.pv ? {
       modelSHA256: binding.pv.model.sha256, tableSHA256: binding.pv.table?.sha256 ?? null,
       contextSHA256: await hash({ conditions: binding.pv.conditions, context: binding.pv.context, request: binding.pv.request }),
@@ -231,6 +258,7 @@ export function createNativeGeneratedDiscovery(bindings: DiscoveryBindings) {
     inspectJson(value, { maxBytes: 8192, maxDepth: 8, maxNodes: 128 });
     return freezeChain(JSON.parse(JSON.stringify(value)));
   };
+  if (bindings.terminal) native.terminal = captureDeclaredTerminalConfiguration(bindings.terminal);
   if (bindings.pv) {
     const b = bindings.pv;
     modelData(b.model); tableData(b.model, b.table);

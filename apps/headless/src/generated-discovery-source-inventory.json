@@ -1,6 +1,6 @@
 {
   "files": {
-    "apps/headless/src/generated-discovery-project.ts": "8a5558ea7a95e08aa7026b74dcb6132bd5aa7c212af8184568af94c6f60434c7",
+    "apps/headless/src/generated-discovery-project.ts": "de8c957174e5ae0ccb64f762ae9f1651a94f51e72b0401c1548b2fdb3641cce4",
     "apps/headless/src/native-catalogue-query-host.mjs": "592e477f1c688e98f84063f6ba79ea812dd41b000a674cc5a8ec5dcba4bc9059",
     "apps/headless/src/native-catalogue-query-issuance.mjs": "e69dd4ed3867dcd326b74c3f3a0e87985d34cfd21d1c9fe62bc88f6a625f9ab4",
     "apps/headless/src/native-catalogue-query-project.ts": "dd4beefdca823cdee6d22d9db9aed73af9ce25ed83cf18a514bbe8e18bfd0d91",
@@ -11,9 +11,9 @@
     "packages/candidates/src/screen.ts": "8fb77afce2e74f22a3215f850c40bb54488e2dce5d24f3e96a5d33722c8cf7f9",
     "packages/candidates/src/terminal-hypotheses.ts": "a592927c2db0c56f05e9c0eefdf864f74e3f4fbfee416e56073d1ca5dcc4c624",
     "packages/ceramics/src/elastic.ts": "dbf7f303c10284bca76651a12ad81fcd124f79e19b96866ff928ab9adff7057b",
-    "packages/chains/src/candidate-proposal-service.ts": "2836fb6e3303f87600ca70ae31fcc04103bf3d3693a4440a192ff5ad4979411f",
+    "packages/chains/src/candidate-proposal-service.ts": "ea6129c5fbb9793d63cc0abd58ce65b21642fc0310858da0939faaabd504189c",
     "packages/chains/src/chain-executor.ts": "ce91ed67514cd37c7989a93821fbf056e06b5b5cdd3cc9cce5c2e8f2188b8958",
-    "packages/chains/src/generated-discovery-campaign.ts": "00274d963213091105c9fdb8a4b5e955e0d3c5214151f8d798c06f128ee9e99f",
+    "packages/chains/src/generated-discovery-campaign.ts": "6b6c69836fa29718d19aebf7561d0915f9dfbf3848c8e253ea6069324a1ce9b7",
     "packages/chains/src/sha256.ts": "d87c26027ec3676c3fbe1f2398bdb083085e695949e52cd1d5b8f5b4ac76fd0c",
     "packages/contracts/src/json.ts": "dbfb3d09323102d50bd10afc1949dce65dad51997192b1ebe5e44a782d67ce8a",
     "packages/core/src/composition.ts": "9a52f7f8ca05f44d008edfbe0fc9255f215e6e8b24c61f29b557fd4a9ae913f9",

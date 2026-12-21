@@ -63,7 +63,15 @@ async function verify(v: any) {
     Object.entries(source.manifest.files).every(([p,h]) => /^(packages|apps\/headless\/src)\/[A-Za-z0-9_./-]+\.(ts|mjs)$/.test(p) && !p.includes('..') && digest(h)));
   if (v.parent !== null) { exact(v.parent, ['projectId','sha256']); check(id(v.parent.projectId) && digest(v.parent.sha256)); }
   const e = v.evidence;
-  exact(e, ['method','scope','request','requestSHA256','pvBinding','teBinding','ceramicBinding','rows','accounting','evidenceSHA256']);
+  exact(e, ['method','scope','request','requestSHA256','pvBinding','teBinding','ceramicBinding',
+    ...(Object.hasOwn(e, 'terminalBinding') ? ['terminalBinding'] : []), 'rows','accounting','evidenceSHA256']);
+  if (Object.hasOwn(e, 'terminalBinding')) {
+    exact(e.terminalBinding, ['method','templatePackSHA256','templatePackKind','indexPolicy','configuration','configurationSHA256']);
+    check(e.terminalBinding.method === 'candidate-terminal-issued@1' && digest(e.terminalBinding.templatePackSHA256) &&
+      e.terminalBinding.templatePackKind === 'synthetic-fixture' && e.terminalBinding.indexPolicy === 'demo-empty-precursor-coverage@2' &&
+      digest(e.terminalBinding.configurationSHA256) &&
+      await hash(e.terminalBinding.configuration) === e.terminalBinding.configurationSHA256);
+  }
   const { evidenceSHA256, ...eBody } = e;
   check(e.method === 'generated-discovery-campaign@1' && e.scope === 'hypothetical-unqualified' &&
     digest(evidenceSHA256) && await hash(eBody) === evidenceSHA256 &&
