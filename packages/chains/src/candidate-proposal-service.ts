@@ -207,9 +207,11 @@ export async function runDeclaredCandidateScreen(raw: unknown, signal?: AbortSig
   if (output.status !== 'succeeded' || !output.artifact)
     throw Object.assign(new Error('Candidate screening unavailable.'), { code: output.code ?? 'OPERATOR_FAILED' });
   const screening = output.artifact.value;
-  return freezeChain({ kind: 'declared-candidate-screen' as const, version: 1, trust: 'native-produced' as const,
+  const result = freezeChain({ kind: 'declared-candidate-screen' as const, version: 1, trust: 'native-produced' as const,
     scientificQualification: false as const, screening, executionSHA256: output.artifact.sha256,
     definitionSHA256: execution.definitionSHA256, inputsSHA256: execution.inputsSHA256 });
+  issuedScreenResults.set(result, freezeChain({ plan, outcome: result }));
+  return result;
 }
 
 // This installed pack is authored software demonstration data, never a physical route.
@@ -297,6 +299,12 @@ export async function runIssuedDeclaredCandidateTerminal(handle: unknown, raw: u
 // including exact copies of a result, never receive this capability.
 type TerminalPlan = Readonly<{ definition: TypedChainDefinition; inputs: unknown; order: string[];
   definitionSHA256: string; inputsSHA256: string }>;
+const issuedScreenResults = new WeakMap<object, Readonly<{ plan: TerminalPlan; outcome: unknown }>>();
+export function readIssuedCandidateScreen(result: unknown) {
+  const issued = result && typeof result === 'object' ? issuedScreenResults.get(result) : undefined;
+  check(issued);
+  return issued;
+}
 const issuedTerminalResults = new WeakMap<object, Readonly<{ plan: TerminalPlan; outcome: unknown }>>();
 export function readIssuedCandidateTerminal(result: unknown) {
   const issued = result && typeof result === 'object' ? issuedTerminalResults.get(result) : undefined;

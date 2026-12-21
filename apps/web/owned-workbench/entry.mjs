@@ -11,6 +11,7 @@ import { createOwnedProjectStore, ownedCatalogueContracts, ownedProjectSchemaPin
 import { NativeIndexedDbProjectBackend } from '../../../packages/projects/src/native-indexeddb.ts';
 import { WorkbenchProjectSession } from '../../headless/src/project-session.ts';
 import { exportCandidateTerminalResearchPackage, inspectCandidateTerminalEvidence, saveCandidateTerminalEvidence } from '../../headless/src/candidate-terminal-project.ts';
+import { exportCandidateScreenResearchPackage, inspectCandidateScreenEvidence, saveCandidateScreenEvidence } from '../../headless/src/candidate-screen-project.ts';
 import { readRetainedChainEvidence, saveRetainedChainEvidence } from '../../headless/src/retained-chain-evidence.ts';
 import { readChainDReplaySource, prepareChainDReplay, compareChainDReplay, saveChainDReplay, readChainDReplayReceipts, saveChainDNativeEvidence } from '../../headless/src/chain-d-replay.ts';
 import { readChainEReplaySource, prepareChainEReplay, compareChainEReplay, saveChainEReplay, readChainEReplayReceipts, saveChainENativeEvidence } from '../../headless/src/chain-e-replay.ts';
@@ -286,6 +287,29 @@ export const chainFClient = createDeclaredChainFClient(registry);
 mountChainF(byId('chain-f-panel'), chainFClient, { prefix: 'workbench-chain-f-', saveEvidence });
 const candidateView = mountCandidateProposals(byId('candidate-proposals-panel'), { choices: declaredCandidateChoices, run: runDeclaredCandidateProposal,
   screen: runDeclaredCandidateScreen, terminal: runDeclaredCandidateTerminal, terminalDemo: declaredTerminalDemo,
+  saveScreen: async (result, parent) => {
+    requireValue(!busy && !evidenceSaving, 'The workbench is busy.');
+    const current = active(), { id, revision } = current.state.project;
+    evidenceSaving = true;
+    try {
+      const saved = await saveCandidateScreenEvidence(current, result, id, revision, parent, () => session === current);
+      if (saved.publicationAllowed) showProjectState(current);
+      return saved;
+    } finally { evidenceSaving = false; }
+  },
+  inspectScreen: async () => {
+    const current = active(), { id, revision } = current.state.project;
+    const inspected = await inspectCandidateScreenEvidence(current.document.authoredRecords);
+    requireValue(session === current && current.state.project.id === id && current.state.project.revision === revision, 'Project changed');
+    return inspected;
+  },
+  exportScreen: async () => {
+    requireValue(!busy && !evidenceSaving, 'The workbench is busy.');
+    const current = active(), { id, revision } = current.state.project;
+    evidenceSaving = true;
+    try { return await exportCandidateScreenResearchPackage(current, id, revision, () => session === current); }
+    finally { evidenceSaving = false; }
+  },
   canSaveTerminal: result => { try { readIssuedCandidateTerminal(result); return true; } catch { return false; } },
   saveTerminal: async (result, parent) => {
     requireValue(!busy && !evidenceSaving, 'The workbench is busy.');
