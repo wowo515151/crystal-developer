@@ -2,6 +2,7 @@ import sdkDeclarations from './sdk.d.ts.txt?raw';
 import { RunController, defaultRunBudget } from '../../../packages/runner/src/run-controller.ts';
 import { createStandaloneCompilerService } from '../../../packages/compiler/src/standalone-adapter.ts';
 import { createR1NativeRun } from '../../headless/src/r1-native.ts';
+import { r1Contracts } from '../../headless/src/r1-contracts.ts';
 import { createBrowserR1Environment } from '../../headless/src/r1-bootstrap.ts';
 import { ArtifactStore, MemoryArtifactBackend } from '../../../packages/artifacts/src/store.ts';
 
@@ -29,7 +30,7 @@ async function run() {
   const environment = await createBrowserR1Environment(new URL('/crystal-developer/', location.href).href, new AbortController().signal, { allowLoopbackTestOrigin: true });
   probePhase = 'SETUP';
   const store = new ArtifactStore({ projectId: 'project:browser-r1', backend: new MemoryArtifactBackend(),
-    validators: environment.services.contracts.validators, authorizeSelection: () => true });
+    validators: r1Contracts.validators, authorizeSelection: () => true });
   const nativeRuns = new Map<string, ReturnType<typeof createR1NativeRun>>();
   let workers = 0, terminated = 0, loopRunning: (() => void) | undefined;
   const controller = new RunController({
