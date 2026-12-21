@@ -164,7 +164,7 @@
     },
     {
       "path": "apps/web/chain-d/view.mjs",
-      "sha256": "dcd5e32eb23ce1e335d7d02065a2cf36bb2f73ab58d974a14c7746c41900de88"
+      "sha256": "310f2663f03416b1d3aade401e965ef399e6984debdf92ae8d1c9ed0cb29fbe4"
     },
     {
       "path": "apps/web/chain-e/view.mjs",
@@ -888,7 +888,7 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "f2b60b550cb713ae2563181f8eadd72b689db14b33053b2e772054c35e216b5e"
+      "sha256": "12e439e2b5ee849fa92403c0e9e71f0d6a646aef9b44f3a76b8a61bc45588ea5"
     },
     {
       "path": "scripts/verify-def-feedback-browser.mjs",

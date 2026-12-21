@@ -30,7 +30,7 @@ jobs:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
           GITHUB_TOKEN: ${{ github.token }}
-          PROFILE_SHA256: f92f5c45dc9b6d359795ef5ceb1aa9be678540cb6907c379ae596665497d1f9d
+          PROFILE_SHA256: 9ea8a21b234cb82237aa04b043c34c639583dd4fbe77b1b3c76bd0b3fa658170
           RUNNER_SHA256: 09839ff4bc4bc1ed05f16fe11d797904c71867dd45df3e1a93aacf73e5e1cc5b
         shell: bash
         run: |
@@ -112,7 +112,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
-          PROFILE_SHA256: f92f5c45dc9b6d359795ef5ceb1aa9be678540cb6907c379ae596665497d1f9d
+          PROFILE_SHA256: 9ea8a21b234cb82237aa04b043c34c639583dd4fbe77b1b3c76bd0b3fa658170
         shell: bash
         run: |
           set -euo pipefail
@@ -160,6 +160,6 @@ jobs:
       - name: Failed cleanup
         if: always() && steps.execute.outputs.phase == 'cleanup'
         run: exit 1
-      - name: Failed fixed fixture stage
+      - name: Failed fixed fixture stage ${{ steps.execute.outputs.phase }}
         if: always() && (steps.execute.outputs.phase == 'mount' || steps.execute.outputs.phase == 'thermal' || steps.execute.outputs.phase == 'zt' || steps.execute.outputs.phase == 'ceramic' || steps.execute.outputs.phase == 'slme' || steps.execute.outputs.phase == 'campaign' || steps.execute.outputs.phase == 'd' || steps.execute.outputs.phase == 'e' || steps.execute.outputs.phase == 'f' || steps.execute.outputs.phase == 'f-comparison')
         run: exit 1

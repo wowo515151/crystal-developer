@@ -187,7 +187,7 @@
     },
     {
       "path": "apps/web/chain-d/view.mjs",
-      "sha256": "dcd5e32eb23ce1e335d7d02065a2cf36bb2f73ab58d974a14c7746c41900de88"
+      "sha256": "310f2663f03416b1d3aade401e965ef399e6984debdf92ae8d1c9ed0cb29fbe4"
     },
     {
       "path": "packages/chains/src/chain-d-acquired.ts",

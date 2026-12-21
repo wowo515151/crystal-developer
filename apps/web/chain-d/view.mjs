@@ -131,7 +131,10 @@ export function mountChainD(container, { prefix = '', saveEvidence, saveNativeEv
     if (replay) replayActive = token;
     const pending = action(); controls(); status('Working locally.');
     try { if (await pending && current(token)) { render(); status(success); } }
-    catch (error) { if (current(token)) { if (field) feedback[field].show(error); status('Operation rejected: ' + error.message); } }
+    catch (error) { if (current(token)) {
+      if (field) feedback[field].show(error instanceof SyntaxError ? { code: 'VALIDATION_FAILED' } : error);
+      status('Operation rejected: ' + error.message);
+    } }
     finally { if (activeAcquired === token) activeAcquired = null;
       if (replayActive === token) replayActive = null; if (current(token)) { inspecting = null; controls(); } }
   }
