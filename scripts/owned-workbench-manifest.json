@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "973cf591fc1b2ea233a12312b08efcffbab03859f437e2728bae17102cc5c7d1"
+    "sha256": "778abe2654955d5b93b395c8872ae10a8de481b2006c8b0235b3b496f5716888"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "cd3af6375851c21fef8801228b21ff05b0b28a29d5788cca5abe1da9b6865015"
+    "sha256": "912c156b15f7f78f98c7bb8f5857f1c533bfed2b67296f9da7dfc990133e7111"
   },
   "modules": [
     {
@@ -679,7 +679,7 @@
     },
     {
       "path": "dataviewer/solvers/adapters/rdkit-descriptors-contract.mjs",
-      "sha256": "325ab4d3e97bb1f434fdbfb18f98415157bd3ff7e53a60edd355bb746b062c1e"
+      "sha256": "67a21cb10c970cc62e319a8954faad962b442eed32b28e8e4cc1dd34f55ecf44"
     },
     {
       "path": "packages/chains/src/chain-b-captured-source.ts",
@@ -744,6 +744,82 @@
     {
       "path": "dataviewer/orbitals/gaussian-output.mjs",
       "sha256": "f00fa8fc84d1fe15b14736c83a76131630fe63c85da89e6887834c1522501890"
+    },
+    {
+      "path": "apps/headless/src/automation-common.ts",
+      "sha256": "b6f77ca22021c697e3778ced8559b0852ea40f2b4929b76ae4bc8b8c038ee85d"
+    },
+    {
+      "path": "apps/headless/src/automation-facade-core.ts",
+      "sha256": "2540801c4be93e68132878d0d69171bb3615e11430aa18f292ecf8d9ef2962b5"
+    },
+    {
+      "path": "apps/headless/src/automation-profile.mjs",
+      "sha256": "04baebaabc6241caab7ec38df46ab1ecf9c81874a862ed238aa8ec930540d0b6"
+    },
+    {
+      "path": "apps/headless/src/workbench-native-command-console.ts",
+      "sha256": "82bdea2dedec4eeeddd48b3149ac8706c63b2cd91aa8f45bb6c936e91a307b5f"
+    },
+    {
+      "path": "apps/web/native-command-console/view.mjs",
+      "sha256": "132d0151de9aa8f57827e794a7008fbf719e6a69d170b27393f0065020da67c3"
+    },
+    {
+      "path": "apps/web/src/console-json.ts",
+      "sha256": "aabc1f20f54f9eb144d1bb864d6680e26ed3d3ffa438382b3e965c02144b9ebc"
+    },
+    {
+      "path": "packages/chains/src/chain-thermal-service.ts",
+      "sha256": "2fd1b68455fccc88a85a6997d46b9f57d49529695faa2329320cca55af40db60"
+    },
+    {
+      "path": "packages/contracts/registry.json",
+      "sha256": "9e9ef6cd45538e1e0f66d2962dd69b1789a194123990b3764b20c461ff1628b2"
+    },
+    {
+      "path": "packages/contracts/src/native-schema-runtime.mjs",
+      "sha256": "026e2dcf63a4712165b9a21526e24f22138ca9736d2394e44c19f97359492774"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/Diagnostic.schema.json",
+      "sha256": "f688e233bda2203bd49e78ede2a7b5232d52aaf91528bf2a356049b5bf21bc5d"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/GetApiReferenceRequest.schema.json",
+      "sha256": "13e36c87874b6a8d121a4191065109d616598254d9568f837369ff2f8dde539e"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/GetCapabilitiesRequest.schema.json",
+      "sha256": "895baa0e57ec2d5c4afd986ad00c25384140889ca7389c6d2ba6107888457557"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/HostCommand.schema.json",
+      "sha256": "a75021394c6fe2c0ea3f5f909e396e3fc07aea84bb016391fb334cb495650274"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/Identifier.schema.json",
+      "sha256": "51842406719e78fa2ed563d8553f209aa89373ceb273c7cd35d2984cbd98b81d"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/JsonRecord.schema.json",
+      "sha256": "0d1c3834de7cc28f2c762708d629a98478088a9636e3b26d7f30d972ae7b102c"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/JsonValue.schema.json",
+      "sha256": "8ab0525e71d1b40605e1210e7e41c04ddbc439360f5828b52b1978fb02240549"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/ProtocolError.schema.json",
+      "sha256": "cb7a32df731fca58b6dac7d2af395f14508920cd03c6dbbffdbc00b76e24b7d2"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/SyntheticThermalProjectInspectRequest.schema.json",
+      "sha256": "b7dcdf7b08138ab9dacbbc73d3bec355ec810acb284d843cb0105ed78cd4514d"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/SyntheticThermalRequest.schema.json",
+      "sha256": "7769cc7e36fd94794e5e986ecfb4ae1f1b1842084c8f018642ba6f0d955cae35"
     }
   ],
   "assets": [

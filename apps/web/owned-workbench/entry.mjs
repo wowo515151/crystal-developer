@@ -34,6 +34,7 @@ import { mountChainE } from '../chain-e/view.mjs';
 import { createWorkbenchChainESource } from '../../headless/src/workbench-chain-e-source.ts';
 import { mountChainD } from '../chain-d/view.mjs';
 import { mountCapturedChainB } from '../chain-b/view.mjs';
+import { mountNativeCommandConsole } from '../native-command-console/view.mjs';
 import { mountSyntheticThermal } from '../chain-thermal/view.mjs';
 import { mountSyntheticCeramic } from '../chain-ceramic/view.mjs';
 import { mountSyntheticZT } from '../chain-zt/view.mjs';
@@ -89,6 +90,7 @@ const chainEView = mountChainE(byId('chain-e-panel'), { prefix: 'workbench-chain
 chainDView = mountChainD(byId('chain-d-panel'), { prefix: 'workbench-chain-d-', saveEvidence,
   getCapture: cid => chainAView.retainedCapture(cid), loadReplaySource, isReplayCurrent,
   prepareReplay: prepareDReplay, compareReplay: compareChainDReplay, saveReplayEvidence, saveNativeEvidence: saveNativeDEvidence });
+mountNativeCommandConsole(byId('native-command-console'));
 mountSyntheticThermal(byId('chain-thermal-panel'), { prefix: 'workbench-chain-thermal-', saveEvidence });
 mountSyntheticCeramic(byId('chain-ceramic-panel'), { prefix: 'workbench-chain-ceramic-', saveEvidence });
 mountSyntheticZT(byId('chain-zt-panel'), { prefix: 'workbench-chain-zt-', saveEvidence });
