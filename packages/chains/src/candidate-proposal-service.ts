@@ -24,8 +24,13 @@ const selections: readonly Selection[] = [{
   pin: { prototypeSHA256: '68cbf8778796a1cc26427db08bd3f0eec287bb518825d1fe4f528d7da2e60ccc',
     policySHA256: '81f99e54850e67e9a40611ca02e222a43e2e098a1badd263d511b3cfc3ef2cf1', scope: 'reviewed-source-prototype' }
 }];
+/** Opt-in native operator contract; it grants no scientific admission. */
+export const declaredCandidateOperator = Object.freeze({
+  id: 'candidate-substitution@1', input: 'candidate-selection@1', output: 'hypothetical-batch@1',
+  kind: 'operator', method: 'ordered-whole-site-substitution-v1', scientificAdmission: false,
+});
 const operators = Object.freeze({
-  'candidate-substitution@1': { input: 'candidate-selection@1', output: 'hypothetical-batch@1', kind: 'operator', method: 'ordered-whole-site-substitution-v1' },
+  [declaredCandidateOperator.id]: declaredCandidateOperator,
   'candidate-generation-screen@1': { input: 'candidate-selection@1', output: 'candidate-scope-screen@1', kind: 'operator', method: 'native-issued-batch-scoped-screen-v1' },
   'candidate-terminal-demo@1': { input: 'candidate-terminal-selection@1', output: 'candidate-terminal-hypotheses@1', kind: 'operator', method: 'native-issued-batch-phase-resolved-demo-v2' },
 });
@@ -94,7 +99,9 @@ export async function runDeclaredCandidateProposal(raw: unknown, signal?: AbortS
     active(taskSignal);
     const batch = await owner.generate(token, { runId: request.runId, seed: request.seed, budget: request.budget }, { signal: taskSignal });
     active(taskSignal);
-    return { value: batch, receipt: { parentId: selection.parentId, policyId: selection.policyId,
+    return { value: batch, receipt: { operator: declaredCandidateOperator.id, inputPort: declaredCandidateOperator.input,
+      outputPort: declaredCandidateOperator.output, method: declaredCandidateOperator.method,
+      parentId: selection.parentId, policyId: selection.policyId,
       prototypeSHA256: token.prototypeSHA256, policySHA256: token.policySHA256, geometry: 'hypothetical-unrelaxed', scientificQualification: false } };
   }, signal);
   active(signal);
@@ -103,7 +110,7 @@ export async function runDeclaredCandidateProposal(raw: unknown, signal?: AbortS
     throw Object.assign(new Error('Candidate execution unavailable.'), { code: output.code ?? 'OPERATOR_FAILED' });
   const batch = output.artifact.value as ProposalBatch;
   return freezeChain({ kind: 'declared-candidate-proposal' as const, version: 1, trust: 'native-produced' as const,
-    scientificQualification: false as const, batch, executionSHA256: output.artifact.sha256,
+    scientificQualification: false as const, batch, operatorReceipt: output.receipt, executionSHA256: output.artifact.sha256,
     definitionSHA256: execution.definitionSHA256, inputsSHA256: execution.inputsSHA256 });
 }
 

@@ -50,6 +50,12 @@ test('native candidate selection retains source lineage and rejects caller autho
   phase = 'LINEAGE';
   assert.deepEqual(result.batch.parentPrototype, source.prototype);
   assert.deepEqual(result.batch.policy, source.policy);
+  assert.deepEqual(result.operatorReceipt, {
+    operator: 'candidate-substitution@1', inputPort: 'candidate-selection@1', outputPort: 'hypothetical-batch@1',
+    method: 'ordered-whole-site-substitution-v1', parentId: request.parentId, policyId: request.policyId,
+    prototypeSHA256: source.pin.prototypeSHA256, policySHA256: source.pin.policySHA256,
+    geometry: 'hypothetical-unrelaxed', scientificQualification: false,
+  });
   assert.equal(result.batch.accounting.unchangedSource, 1);
   assert.equal(result.batch.candidates.length, 1);
   const candidate = result.batch.candidates[0];
@@ -64,9 +70,16 @@ test('native candidate selection retains source lineage and rejects caller autho
     { ...request, budget: { ...request.budget, maxSiteVisits: 5 } }])
     await assert.rejects(() => sdk.runDeclaredCandidateProposal(bad), { code: 'VALIDATION_FAILED' });
   await assert.rejects(() => sdk.runDeclaredCandidateProposal({ ...request, prototype: source.prototype }), { code: 'SERIALIZATION_INVALID' });
+  const limited = await sdk.runDeclaredCandidateProposal({ ...request, budget: { ...request.budget, maxSiteVisits: 1 } });
+  assert.equal(limited.batch.accounting.stop, 'site-budget');
+  assert.equal(limited.batch.candidates.length, 0);
   phase = 'CANCELLATION';
   const cancelled = new AbortController(); cancelled.abort();
   await assert.rejects(() => sdk.runDeclaredCandidateProposal(request, cancelled.signal), { code: 'CANCELLED' });
+  const pending = new AbortController();
+  const running = sdk.runDeclaredCandidateProposal(request, pending.signal);
+  queueMicrotask(() => pending.abort());
+  await assert.rejects(() => running, { code: 'CANCELLED' });
   assert.equal(network, 0);
   assert.equal(sha(readFileSync(sourcePath)), sha(original));
   if (process.env.CRYSTAL_CANDIDATE_EVIDENCE)
