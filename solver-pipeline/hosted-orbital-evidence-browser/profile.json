@@ -89,9 +89,9 @@
     },
     {
       "path": "apps/headless/src/orbital-evidence-project-core.ts",
-      "gitBlob": "04b77086f6451439eb3361e76777490cc5f4d3d4",
-      "sha256": "edd74c3ed880fd7903606e7545577c1514945e645cdadc0b79be3de47440ffb9",
-      "bytes": 10309
+      "gitBlob": "6efbe68d04b10d9294d6dc942e8a63c000ea3108",
+      "sha256": "c1799b31f31ec92b96864e9a72bc60803db086ec79ab03158f08356a04a72dd5",
+      "bytes": 10829
     },
     {
       "path": "apps/headless/src/portable-source-study-replay.ts",
@@ -275,9 +275,9 @@
     },
     {
       "path": "apps/web/orbital-source/view.mjs",
-      "gitBlob": "500610ae7b6d3e7fdf8d47a4326da5e5154667f8",
-      "sha256": "c7b2ceb3ce15bc3bbd36b1c41cfebf761ef73d6358e19125541a35c3976aabb8",
-      "bytes": 5255
+      "gitBlob": "3f9667dd6607da36dc5199f991acb8c8a83326a6",
+      "sha256": "9e397495c3d038aa3925d3b2060536b23971e7c5d8f6cda4a561e9f0c18b9c40",
+      "bytes": 5347
     },
     {
       "path": "apps/web/owned-workbench/cod-crystal-lookup.mjs",
@@ -299,9 +299,9 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-orbital-evidence-fixture.mjs",
-      "gitBlob": "b00894b21c6bf958cf2224f4b9c9859603267731",
-      "sha256": "2c18128628c9ab5f005b74e5750d0672febc8990d3f42139907dfb234c471c18",
-      "bytes": 5520
+      "gitBlob": "14d5d744d784e5a0c2feb807eacd6e2a0264c0d2",
+      "sha256": "5ba2338e78b9bd56cda62b3de638a7950a3f968633858934fccb6e66ac90e546",
+      "bytes": 5703
     },
     {
       "path": "apps/web/owned-workbench/index.html",
@@ -1151,8 +1151,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "79057d41f5cde1da6e5782e15ae14ddde184778c",
-      "sha256": "f1b23c2de695d8fbc43e7ac43347b58767f5fcdf215da8cd7f0732e4cedee2a2",
+      "gitBlob": "2df431aee27b0b6ffce7b5cbc9910d0f90f39ff9",
+      "sha256": "d25160961e5b4b7279ce2ad08b35b9bf74db060620fd7be7893bc831a271e95d",
       "bytes": 35077
     },
     {

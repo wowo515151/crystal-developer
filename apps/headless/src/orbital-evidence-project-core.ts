@@ -123,14 +123,23 @@ async function exportNativeOrbitalResearchPackage(session: WorkbenchProjectSessi
   revision: number, isSelected: () => boolean) {
   const current = () => isSelected() && session.state.project.id === id && session.state.project.revision === revision;
   check(current());
-  const sealed = await createProjectResearchPackage(session.store, id, {
+  let sealed: Awaited<ReturnType<typeof createProjectResearchPackage>>;
+  try { sealed = await createProjectResearchPackage(session.store, id, {
     packageId: 'native-orbital-project-package', createdAt: new Date().toISOString(),
     producer: { id: 'owned-workbench', version: '1' }, dependencyInventory: 'unknown'
-  }, sha256Text);
+  }, sha256Text); }
+  catch (error) {
+    const code = (error as { code?: string })?.code;
+    throw Object.assign(Error('Orbital package unavailable.'), {
+      code: 'PACKAGE_BUILD_' + (['VALIDATION_FAILED','RESOURCE_LIMIT','INTEGRITY_MISMATCH','REFERENCE_UNRESOLVED'].includes(code ?? '') ? code : 'UNCLASSIFIED')
+    });
+  }
   const native = sealed.manifest.entries.find(entry => entry.id === 'entry:native-project');
-  check(native?.availability === 'included' && typeof native.data === 'string');
+  if (native?.availability !== 'included' || typeof native.data !== 'string')
+    throw Object.assign(Error(), { code: 'PACKAGE_NATIVE_MISSING' });
   const captured = JSON.parse(native.data);
-  check(current() && captured.id === id && captured.revision === revision);
+  if (!current() || captured.id !== id || captured.revision !== revision)
+    throw Object.assign(Error(), { code: 'PACKAGE_REVISION_CHANGED' });
   return sealed.text;
 }
 async function inspectNativeOrbitalResearchPackage(text: string) {

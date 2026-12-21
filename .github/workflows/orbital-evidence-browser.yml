@@ -1,4 +1,4 @@
-name: Ceramic retention browser cohort
+name: Orbital evidence browser cohort
 on:
   workflow_dispatch:
     inputs:

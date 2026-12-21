@@ -78,7 +78,8 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage }) 
   };
   el('export').onclick = async () => {
     try { el('package').value = await exportPackage(); status('Project package exported to text.'); }
-    catch { status('Project package unavailable.'); }
+    catch (error) { status('Project package unavailable · ' +
+      (/^[A-Z_]{1,64}$/.test(error?.code ?? '') ? error.code : 'UNCLASSIFIED')); }
   };
   return { invalidate };
 }

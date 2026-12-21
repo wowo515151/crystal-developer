@@ -25,7 +25,8 @@ async function wait(predicate) {
 }
 const status = () => part('status').textContent;
 async function click(name, prefix) {
-  part(name).click(); await wait(() => status().startsWith(prefix));
+  part(name).click(); await wait(() => status().startsWith(prefix) || status().startsWith('Project package unavailable'));
+  check(status().startsWith(prefix), status().startsWith('Project package unavailable') ? status().split(' · ')[1] : 'STATUS');
 }
 async function rejected(fn, code) { try { await fn(); return false; } catch (e) { return e.code === code; } }
 function keyboardSelect(select, value) {

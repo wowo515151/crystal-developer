@@ -703,7 +703,7 @@
     },
     {
       "path": "apps/web/orbital-source/view.mjs",
-      "sha256": "c7b2ceb3ce15bc3bbd36b1c41cfebf761ef73d6358e19125541a35c3976aabb8"
+      "sha256": "9e397495c3d038aa3925d3b2060536b23971e7c5d8f6cda4a561e9f0c18b9c40"
     },
     {
       "path": "apps/headless/src/workbench-orbital-source.ts",
@@ -715,7 +715,7 @@
     },
     {
       "path": "apps/headless/src/orbital-evidence-project-core.ts",
-      "sha256": "edd74c3ed880fd7903606e7545577c1514945e645cdadc0b79be3de47440ffb9"
+      "sha256": "c1799b31f31ec92b96864e9a72bc60803db086ec79ab03158f08356a04a72dd5"
     },
     {
       "path": "packages/data/src/orbital-source-capture.mjs",
