@@ -349,8 +349,8 @@
       "path": "tests/ceramics/reference.json"
     },
     {
-      "bytes": 4529,
-      "sha256": "2a4c9bc573fbd1a28e9d6abb5ae3aa9e36a0985fa8a5bc8fed92f19125cae4f0",
+      "bytes": 10229,
+      "sha256": "62ed3dc3095738d4bb352f04911a79b09f11446c3ab6aeac4b93539ab2dd1548",
       "path": "tests/generated-discovery-project.test.mjs"
     },
     {

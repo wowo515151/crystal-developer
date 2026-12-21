@@ -48,7 +48,7 @@ jobs:
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '9641de76713f24f3466dd45ce377d8db87fe6ee61b892f09c46a1743c977d74e' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '13426de93dfafaa5a52b2b12db0e7665891a2b0791d5a66ed8497509c1a0b5b2' ]]
           jq -e '.version == 1 and .scope == "generated-discovery-project-native" and (.files | length) == 75' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
@@ -70,7 +70,7 @@ jobs:
           [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
           export GIT_NO_LAZY_FETCH=1
           "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-generated-discovery-project/profile.json --sha-pinned | jq -c '{profile,profileGitBlob,files,assets,bytes}'
-          if "$node" --experimental-strip-types --test tests/generated-discovery-project.test.mjs >/dev/null 2>&1; then
+          if "$node" --experimental-strip-types --test tests/generated-discovery-project.test.mjs tests/native-generated-discovery.test.mjs >/dev/null 2>&1; then
             echo DISCOVERY_PROJECT_PASSED
           else
             echo DISCOVERY_PROJECT_FAILED
