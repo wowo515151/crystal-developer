@@ -28,6 +28,8 @@ import { searchPubChemMolecules, loadPubChemMolecule, loadPubChemDepiction } fro
 import { acquirePubChemIdentityCapture } from '../../../packages/chains/src/pubchem-identity-data.ts';
 import { inspectPubChemIdentityCapture, validatePubChemIdentityCids } from '../../../packages/chains/src/pubchem-identity.ts';
 import { inspectSchinkeKnot } from './schinke-query.mjs';
+import { mountOrbitalSource } from '../orbital-source/view.mjs';
+import { saveNativeOrbitalEvidence, inspectNativeOrbitalEvidence, exportNativeOrbitalResearchPackage } from '../../headless/src/workbench-orbital-evidence.ts';
 import { mountChainE } from '../chain-e/view.mjs';
 import { createWorkbenchChainESource } from '../../headless/src/workbench-chain-e-source.ts';
 import { mountChainD } from '../chain-d/view.mjs';
@@ -56,6 +58,25 @@ import {
 
 const byId = id => document.getElementById(id);
 let session, busy = false, evidenceSaving = false, savedChainEvidence = [], evidenceRevision = null, chainDView, chainBView;
+let orbitalProjectId = null;
+const orbitalView = mountOrbitalSource(byId('orbital-source-panel'), {
+  save: async value => {
+    requireValue(!busy && !evidenceSaving, 'The workbench is busy.');
+    const current = active(), revision = current.state.project.revision, id = current.state.project.id;
+    evidenceSaving = true;
+    try {
+      const saved = await saveNativeOrbitalEvidence(current, value, id, revision, null,
+        () => session === current && current.state.project.id === id);
+      if (saved.publicationAllowed) showProjectState(current);
+      return 'Observation retained in ' + saved.projectId + ' · ' + saved.accepted + '.';
+    } finally { evidenceSaving = false; }
+  },
+  inspectSaved: () => inspectNativeOrbitalEvidence(active().document.authoredRecords),
+  exportPackage: () => {
+    const current = active(), id = current.state.project.id, revision = current.state.project.revision;
+    return exportNativeOrbitalResearchPackage(current, id, revision, () => session === current);
+  }
+});
 export const chainAView = mountChainA(byId('chain-a-panel'), { prefix: 'workbench-chain-a-', saveEvidence,
   onCaptureChange: cids => { chainDView?.setCaptureOptions(cids); chainBView?.setCaptureOptions(cids); } });
 chainBView = mountCapturedChainB(byId('chain-b-panel'), { prefix: 'workbench-chain-b-',
@@ -294,6 +315,7 @@ function context(current, revision) {
 }
 function showProjectState(current, refreshExternal = true) {
   const project = current.state.project;
+  if (orbitalProjectId !== project.id) { orbitalView.invalidate(); orbitalProjectId = project.id; }
   display('project-state', project.id + ' · revision ' + project.revision + ' · ' + current.state.durability
     + (current.state.unsaved ? ' · unsaved' : '')
     + (current.state.warning ? ' · ' + current.state.warning : ''));

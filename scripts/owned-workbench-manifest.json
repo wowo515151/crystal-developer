@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "5e3df45662565c155b8af45844730dd4f44651267abe865ed31e7ee81d2b6122"
+    "sha256": "973cf591fc1b2ea233a12312b08efcffbab03859f437e2728bae17102cc5c7d1"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "7bb4c06dcbdfea8134a9fd1d00f72a3911037d5f985b0894e46579d97cdbf1ee"
+    "sha256": "cd3af6375851c21fef8801228b21ff05b0b28a29d5788cca5abe1da9b6865015"
   },
   "modules": [
     {
@@ -667,7 +667,7 @@
     },
     {
       "path": "apps/web/chain-b/view.mjs",
-      "sha256": "06e9eac7fff5a48d064288f255103a052def2862bf947272147c6f450f86532c"
+      "sha256": "7db8efa31614949a745985f0cccf25a9e037fef483a0608ec7aeb062d8463ad1"
     },
     {
       "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",
@@ -691,7 +691,7 @@
     },
     {
       "path": "packages/chains/src/chain-b-study.ts",
-      "sha256": "1938c4173e34281fa34ae67be614ae725d0d200613a06b68fc4e0a395789cfc2"
+      "sha256": "8c2c37d5033d92db349529004fdb660004229f0d1995ec4a8e86439abd0dce76"
     },
     {
       "path": "apps/web/chain-d/capture-source.mjs",
@@ -700,6 +700,50 @@
     {
       "path": "packages/chains/src/ocl-neighbour-preparation.ts",
       "sha256": "5ec50bee81e4f0df0f26a1cac884e4d069a4d2228e97ddc2adc256cd3c4a2b26"
+    },
+    {
+      "path": "apps/web/orbital-source/view.mjs",
+      "sha256": "c7b2ceb3ce15bc3bbd36b1c41cfebf761ef73d6358e19125541a35c3976aabb8"
+    },
+    {
+      "path": "apps/headless/src/workbench-orbital-source.ts",
+      "sha256": "9b2afaecd25002888ca74a89e57ebd67977fbde58a7791fe6af8a684e186243b"
+    },
+    {
+      "path": "apps/headless/src/workbench-orbital-evidence.ts",
+      "sha256": "c4ac18e07edf4fdcb387681c33ab88e7e2fd20981157dd67d4e7653d94a2c323"
+    },
+    {
+      "path": "apps/headless/src/orbital-evidence-project-core.ts",
+      "sha256": "edd74c3ed880fd7903606e7545577c1514945e645cdadc0b79be3de47440ffb9"
+    },
+    {
+      "path": "packages/data/src/orbital-source-capture.mjs",
+      "sha256": "bfda2224adb38e0a2a0c0edeefdd6da52ace5fdaf967e05d919694aca6ca5c2f"
+    },
+    {
+      "path": "dataviewer/orbitals/library.mjs",
+      "sha256": "b027ff1a50d178ebb07c52ef579ac4eb60d1a64f2c4594127bf6d5ec791e970a"
+    },
+    {
+      "path": "dataviewer/orbitals/volume.mjs",
+      "sha256": "516685d9b48c821f2777d4f79779d9a5a3844306fd207ac456c68051d16b9eeb"
+    },
+    {
+      "path": "dataviewer/orbitals/stored-gaussian.mjs",
+      "sha256": "dce4442f268692c740a9f7d20ea5b43cd0ed643ac89968bb5ff6c76a7b000eaf"
+    },
+    {
+      "path": "dataviewer/orbitals/stored-qh9.mjs",
+      "sha256": "9d6cf8d685489b59edb2b5cc68ef6d1091c8e8a4491167c0555643ba167ce54e"
+    },
+    {
+      "path": "dataviewer/clients/iochem-spatial.mjs",
+      "sha256": "5d2856c332f9df6ac1c6002a545974f886e50543e4a883bf7bbe856d70534b65"
+    },
+    {
+      "path": "dataviewer/orbitals/gaussian-output.mjs",
+      "sha256": "f00fa8fc84d1fe15b14736c83a76131630fe63c85da89e6887834c1522501890"
     }
   ],
   "assets": [
