@@ -11,7 +11,7 @@ const pins = [
   ['ort-wasm-simd-threaded.jsep.mjs', 47250, '7838b4b2e77d6f1a739cd0de800e7f18a089328b365e6af4d416a88a94fd7fd3'],
   ['ort-wasm-simd-threaded.jsep.wasm', 29520971, '5ab8361783822d02a57d1e97cf2514bceb451a628f2b29ae0d7b6e618201ff8f'],
 ];
-export async function readOrtRuntime() {
+export async function readOrtRuntime({ wasmOnly = false } = {}) {
   check(process.env.GITHUB_ACTIONS === 'true' && process.env.RUNNER_ENVIRONMENT === 'github-hosted'
     && process.env.RUNNER_OS === 'Linux' && process.env.GITHUB_REPOSITORY === 'wowo515151/crystal-developer'
     && process.env.GITHUB_REF === 'refs/heads/main' && process.env.GITHUB_EVENT_NAME === 'workflow_dispatch'
@@ -28,6 +28,7 @@ export async function readOrtRuntime() {
   const archive = Buffer.concat(chunks);
   check(createHash('sha512').update(archive).digest('base64') === integrity);
   const tar = gunzipSync(archive, { maxOutputLength: 512 * 1024 * 1024 });
+  const required = wasmOnly ? pins.filter(([name]) => !name.includes('.jsep')) : pins;
   const found = new Map(); let pos = 0, count = 0, end = false;
   const str = b => b.toString('utf8').split('\0', 1)[0];
   const oct = b => { const s = str(b).trim(); check(/^[0-7]+$/.test(s)); return parseInt(s, 8); };
@@ -43,7 +44,7 @@ export async function readOrtRuntime() {
       && Number.isSafeInteger(length) && pos + 512 + length <= tar.length && ++count <= 2000);
     if (kind === '5') check(length === 0);
     else {
-      const pin = pins.find(([n]) => name === 'package/dist/' + n);
+      const pin = required.find(([n]) => name === 'package/dist/' + n);
       if (pin) {
         const body = tar.subarray(pos + 512, pos + 512 + length);
         check(!found.has(pin[0]) && length === pin[1] && hash(body) === pin[2]); found.set(pin[0], body);
@@ -51,6 +52,6 @@ export async function readOrtRuntime() {
     }
     pos += 512 + Math.ceil(length / 512) * 512;
   }
-  check(end && found.size === pins.length);
+  check(end && found.size === required.length);
   return found;
 }
