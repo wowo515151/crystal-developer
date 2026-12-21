@@ -842,30 +842,14 @@ const optionalHighsLP = Object.freeze({
   run: async (...args) => (await import('./adapters/highs-lp-host.mjs')).runHighsLP(...args),
 });
 
-const optionalGmshMesh = Object.freeze({
-  id: 'gmsh-unit-cube-mesh', name: 'Gmsh · unit-cube mesh',
-  description: 'Generate a bounded first-order tetrahedral mesh of an authored unit cube.',
-  status: 'Opt-in provisioned browser adapter',
-  browserExecution: 'Requires isolated same-origin Gmsh WASM, shared memory and a dedicated worker.',
-  outputEvidence: 'Reports node and tetrahedron counts, checked volume, and observed runtime worker allocation.',
-  inputExample: { schema: 1, geometry: 'unit-cube', size: 0.5, threads: 2 },
-  evidence: [{ title: 'Gmsh WASM browser usage', url: 'https://loumalouomega.github.io/GMSH-JS/guide/browser/', checkedAt: '2026-12-21' }],
-  licenseNotice: 'gmsh-wasm 0.4.0 declares GPL-2.0-or-later; review bundled component and corresponding-source obligations before distribution.',
-  licenseUrl: 'https://loumalouomega.github.io/GMSH-JS/licensing/',
-  limits: ['Unit cube, size 0.25 or 0.5 coordinate units, one or two requested threads.',
-    'Runtime worker allocation does not establish concurrent kernel work or speedup. No physical qualification.'],
-  run: async (...args) => (await import('./adapters/gmsh-mesh-host.mjs')).runGmshMesh(...args),
-});
-
-export function getSolver(id, {enableWebgpuMdLJ=false, enableHighsLP=false, enableGmshMesh=false}={}) {
+export function getSolver(id, {enableWebgpuMdLJ=false, enableHighsLP=false}={}) {
   return solverRegistry.find(entry => entry.id === id) ??
-    [...(enableWebgpuMdLJ === true ? [optionalWebgpuMdLJ] : []), ...(enableHighsLP === true ? [optionalHighsLP] : []),
-      ...(enableGmshMesh === true ? [optionalGmshMesh] : [])].find(entry => entry.id === id) ?? null;
+    [...(enableWebgpuMdLJ === true ? [optionalWebgpuMdLJ] : []), ...(enableHighsLP === true ? [optionalHighsLP] : [])].find(entry => entry.id === id) ?? null;
 }
 
-export function publicSolverList({enableWebgpuMdLJ=false, enableHighsLP=false, enableGmshMesh=false}={}) {
+export function publicSolverList({enableWebgpuMdLJ=false, enableHighsLP=false}={}) {
   const entries = [...solverRegistry, ...(enableWebgpuMdLJ === true ? [optionalWebgpuMdLJ] : []),
-    ...(enableHighsLP === true ? [optionalHighsLP] : []), ...(enableGmshMesh === true ? [optionalGmshMesh] : [])];
+    ...(enableHighsLP === true ? [optionalHighsLP] : [])];
   return entries.map(({ id, name, description, status, browserExecution, outputEvidence, evidence, limits, licenseNotice, licenseUrl, inputExample, curatedExamples }) => ({
     id, name, description, status, browserExecution, outputEvidence, limits, licenseNotice, licenseUrl,
     evidence: evidence.map(({ title, url, checkedAt }) => ({ title, url, checkedAt })),
