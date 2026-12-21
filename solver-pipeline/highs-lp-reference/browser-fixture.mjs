@@ -1,4 +1,5 @@
-import { highsLPAdapter, highsLPWorkerSnapshot } from '../../dataviewer/solvers/adapters/highs-lp-host.mjs';
+import { getSolver, publicSolverList } from '../../dataviewer/solvers/registry.mjs';
+import { highsLPWorkerSnapshot } from '../../dataviewer/solvers/adapters/highs-lp-host.mjs';
 import { prepareHighsLP, validateHighsLPResult } from '../../dataviewer/solvers/adapters/highs-lp-contract.mjs';
 
 // Authored continuous LPs. Primal and dual certificates are fixed before execution.
@@ -11,7 +12,9 @@ const fixtures = [
     primal: [2, 3], dual: [3, 1, 0], objective: 17 },
 ];
 const check = (condition, code) => { if (!condition) throw Error(code); };
-const runHighsLP = (...args) => highsLPAdapter.run(...args);
+const id = 'highs-js-bounded-lp';
+const entry = getSolver(id, { enableHighsLP: true });
+const runHighsLP = (...args) => entry.run(...args);
 const tick = () => new Promise(done => setTimeout(done, 20));
 let workerFailure;
 async function until(predicate) {
@@ -36,7 +39,7 @@ function checkResult(result, fixture) {
   check(values[0] === fixture.objective && values[1] === fixture.primal[0]
     && values[2] === fixture.primal[1], 'OPTIMUM');
 }
-let created = 0, started = 0, held = [], gate = true;
+let created = 0, started = 0, held = [], gate = true, fault = false;
 const RealWorker = globalThis.Worker;
 // Test-only delivery gate. It never replaces worker computation or its messages.
 globalThis.Worker = class extends RealWorker {
@@ -44,6 +47,11 @@ globalThis.Worker = class extends RealWorker {
     super(...args); created++;
     this.addEventListener('message', event => {
       if (event.data?.type === 'started') started++;
+      if (event.data?.type === 'result' && fault) {
+        fault = false; event.stopImmediatePropagation();
+        this.dispatchEvent(new MessageEvent('message', { data: { type: 'result', id: -1 } }));
+        return;
+      }
       if (event.data?.type === 'result' && gate) {
         event.stopImmediatePropagation(); held.push([this, event.data]);
       }
@@ -55,6 +63,10 @@ function release() {
   for (const [worker, data] of held.splice(0)) worker.dispatchEvent(new MessageEvent('message', { data }));
 }
 async function main() {
+  check(getSolver(id) === null && !publicSolverList().some(e => e.id === id), 'DEFAULT_REGISTRY');
+  check(entry && publicSolverList({ enableHighsLP: true }).filter(e => e.id === id).length === 1
+    && getSolver(id, { enableWebgpuMdLJ: true }) === null
+    && getSolver(id, { enableWebgpuMdLJ: true, enableHighsLP: true }) === entry, 'OPT_IN_REGISTRY');
   fixtures.forEach(certificate);
   const first = fixtures.map(f => track(runHighsLP(f.model)));
   await until(() => held.length === 2);
@@ -86,12 +98,33 @@ async function main() {
   checkResult(await runHighsLP(fixtures[0].model), fixtures[0]);
   await until(() => highsLPWorkerSnapshot().running === 0);
   check(created === 5 && started === 5, 'REUSE');
-  return { ok: true, created, started, certified: 2, cancelled: 2, reused: true, bound: true, invalid: true, leasesHeld: true };
+  // Inject only a malformed envelope after an actual worker computed a result.
+  fault = true;
+  const unavailable = p => p.then(() => false, e => e.message === 'HIGHS_HOST_UNAVAILABLE');
+  check(await unavailable(runHighsLP(fixtures[0].model)), 'FAULT_RESPONSE');
+  check(highsLPWorkerSnapshot().closed && highsLPWorkerSnapshot().running === 1
+    && created === 6 && started === 6, 'FAULT_LEASE');
+  check(await unavailable(runHighsLP(fixtures[1].model)) && created === 6, 'FAULT_CLOSED');
 }
 const nonce = new URL(location.href).searchParams.get('nonce');
+const key = 'highs-lp-fault-' + nonce;
 try {
-  const report = await main();
-  await fetch('/result', { method: 'POST', headers: { 'x-probe-nonce': nonce }, body: JSON.stringify(report) });
+  if (sessionStorage.getItem(key) === null) {
+    await main();
+    sessionStorage.setItem(key, 'checked');
+    location.reload();
+  } else {
+    check(sessionStorage.getItem(key) === 'checked', 'RECOVERY_STATE');
+    sessionStorage.removeItem(key);
+    gate = false;
+    check(!highsLPWorkerSnapshot().closed, 'RECOVERY_HOST');
+    checkResult(await runHighsLP(fixtures[1].model), fixtures[1]);
+    await until(() => highsLPWorkerSnapshot().running === 0);
+    check(created === 1 && started === 1, 'RECOVERY_WORKER');
+    const report = { ok: true, created: 7, started: 7, certified: 2, cancelled: 2,
+      reused: true, bound: true, invalid: true, leasesHeld: true, registry: true, faultClosed: true, freshRealm: true };
+    await fetch('/result', { method: 'POST', headers: { 'x-probe-nonce': nonce }, body: JSON.stringify(report) });
+  }
 } catch (error) {
   const code = /^[A-Z_]{1,32}$/.test(error?.message ?? '') ? error.message : 'UNCLASSIFIED';
   await fetch('/result', { method: 'POST', headers: { 'x-probe-nonce': nonce }, body: JSON.stringify({ ok: false, code }) });

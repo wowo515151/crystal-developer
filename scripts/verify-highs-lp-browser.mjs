@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { execFileSync, spawn } from 'node:child_process';
 import { appendFileSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
+import { rewriteOwnedModule } from './build-owned-workbench.mjs';
 import { dirname, join, resolve } from 'node:path';
 import { sendLocalText } from './local-static-host.mjs';
 
@@ -47,14 +48,22 @@ try {
     === 'Google Chrome 158.0.8127.88', 'BROWSER_VERSION');
   phase = 'SOURCE';
   const profile = JSON.parse(readFileSync(profilePath, 'utf8')), routes = new Map();
-  check(profile.version === 1 && profile.files.length === 9, 'PROFILE');
+  check(profile.version === 1 && profile.files.length > 9 && profile.files.length <= 100, 'PROFILE');
+  const allowed = new Set(profile.files.map(f => f.path));
+  check(allowed.size === profile.files.length, 'PROFILE');
   for (const file of profile.files) {
     check(/^(scripts|packages|dataviewer|solver-pipeline)\/[A-Za-z0-9_./-]+$/.test(file.path)
       && file.path.split('/').every(p => p && p !== '.' && p !== '..') && !routes.has('/' + file.path), 'PATH');
     const bytes = readFileSync(file.path);
     check(sha(bytes) === file.sha256, 'SOURCE_PIN');
-    routes.set('/' + file.path, file.path.endsWith('.ts')
-      ? Buffer.from(stripTypeScriptTypes(bytes.toString('utf8'), { mode: 'strip' })) : bytes);
+    if (file.path.startsWith('dataviewer/') || file.path.startsWith('packages/')
+      || file.path.startsWith('solver-pipeline/highs-lp-reference/') && file.path.endsWith('.mjs')) {
+      const source = bytes.toString('utf8');
+      const body = rewriteOwnedModule(file.path.endsWith('.ts') ? stripTypeScriptTypes(source, { mode: 'strip' }) : source,
+        file.path, allowed);
+      const output = file.path.endsWith('.ts') ? file.path.slice(0, -3) + '.js' : file.path;
+      routes.set('/' + output, Buffer.from(body));
+    }
   }
   phase = 'RELEASE';
   const [loader, wasm] = await Promise.all(assets.map(releaseAsset));
@@ -87,8 +96,9 @@ try {
         const c = typeof r.code === 'string' && /^[A-Z_]{1,32}$/.test(r.code) ? r.code : 'UNCLASSIFIED';
         reject(Error('FIXTURE_' + c)); res.writeHead(200).end(); return;
       }
-      check(r.created === 5 && r.started === 5 && r.certified === 2 && r.cancelled === 2
-        && r.reused === true && r.bound === true && r.invalid === true && r.leasesHeld === true, 'REPORT');
+      check(r.created === 7 && r.started === 7 && r.certified === 2 && r.cancelled === 2
+        && r.reused === true && r.bound === true && r.invalid === true && r.leasesHeld === true
+        && r.registry === true && r.faultClosed === true && r.freshRealm === true, 'REPORT');
       res.writeHead(200).end(); accept(r);
     } catch { res.writeHead(400).end(); reject(Error('REPORT')); }
   });

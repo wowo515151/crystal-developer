@@ -825,13 +825,31 @@ const optionalWebgpuMdLJ=Object.freeze({
   availability:checkWebgpuMdLJAvailability,run:webgpuMdLJAdapter.run,
 });
 
-export function getSolver(id, {enableWebgpuMdLJ=false}={}) {
+const optionalHighsLP = Object.freeze({
+  id: 'highs-js-bounded-lp', name: 'HiGHS-JS · bounded continuous LP',
+  description: 'Maximize a two-variable continuous linear model with bounded integer coefficients and upper-bound rows.',
+  status: 'Opt-in provisioned browser adapter',
+  browserExecution: 'Requires the pinned same-origin HiGHS-JS 1.16.1 loader and WASM. Two independent workers share a bounded scheduler.',
+  outputEvidence: 'Reports the objective, two variable values and the bound model hash.',
+  inputExample: { objective: [3, 2], rows: [{ coefficients: [1, 1], upper: 4 },
+    { coefficients: [1, 0], upper: 2 }, { coefficients: [0, 1], upper: 3 }] },
+  evidence: [{ title: 'HiGHS-JS 1.16.1 release',
+    url: 'https://github.com/ERGO-Code/highs-js/releases/tag/v1.16.1', checkedAt: '2026-12-21' }],
+  licenseNotice: 'HiGHS-JS 1.16.1 is MIT. Provision the reviewed release and retain its license.',
+  licenseUrl: 'https://github.com/ERGO-Code/highs-js/blob/faf4c1d4d19187d4ea11c88d61d10c34720333a2/LICENSE',
+  limits: ['Two nonnegative continuous variables, one to four upper-bound rows, integer coefficients within ±1000.',
+    'Single-threaded WASM per worker. No MILP, general physical or economic qualification is implied.'],
+  run: async (...args) => (await import('./adapters/highs-lp-host.mjs')).runHighsLP(...args),
+});
+
+export function getSolver(id, {enableWebgpuMdLJ=false, enableHighsLP=false}={}) {
   return solverRegistry.find(entry => entry.id === id) ??
-    (enableWebgpuMdLJ===true && id===optionalWebgpuMdLJ.id ? optionalWebgpuMdLJ : null);
+    [...(enableWebgpuMdLJ === true ? [optionalWebgpuMdLJ] : []), ...(enableHighsLP === true ? [optionalHighsLP] : [])].find(entry => entry.id === id) ?? null;
 }
 
-export function publicSolverList({enableWebgpuMdLJ=false}={}) {
-  const entries=enableWebgpuMdLJ===true?[...solverRegistry,optionalWebgpuMdLJ]:solverRegistry;
+export function publicSolverList({enableWebgpuMdLJ=false, enableHighsLP=false}={}) {
+  const entries = [...solverRegistry, ...(enableWebgpuMdLJ === true ? [optionalWebgpuMdLJ] : []),
+    ...(enableHighsLP === true ? [optionalHighsLP] : [])];
   return entries.map(({ id, name, description, status, browserExecution, outputEvidence, evidence, limits, licenseNotice, licenseUrl, inputExample, curatedExamples }) => ({
     id, name, description, status, browserExecution, outputEvidence, limits, licenseNotice, licenseUrl,
     evidence: evidence.map(({ title, url, checkedAt }) => ({ title, url, checkedAt })),
