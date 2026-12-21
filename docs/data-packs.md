@@ -6,4 +6,20 @@
 
 The browser fetch adapter bounds decoded stream bytes before buffering. The loader snapshots pointers before awaits, verifies cached bytes on every use, discards corrupt cached bytes and fetches again, and treats cache failures/quota as optional-storage warnings. Cache keys include manifest and shard hashes, preventing version mixing. `IndexedDBPackCache` owns only `crystal-catalogue-cache-v1/resources`; it never opens saved-project or source/history stores. Cache eviction therefore only removes retrievable catalogue copies. Callers close owned cache handles at disposal.
 
-The native tests use hand-authored synthetic values and injected cache/network services. They cover pointer/source/hash/path/count admission, corruption, missing resources, cache failures, cancellation and bounded streaming, preserving limit errors separately from missing coverage. A separate browser fixture checks actual IndexedDB close/reopen and cache-only clearing against retained user artifacts/source. Real curated pack publication, deployed resource loading and full project-manager integration remain open. CD040/041 remain open until their acceptance and data prerequisites pass.
+The native tests use hand-authored synthetic values and injected cache/network services. They cover pointer/source/hash/path/count admission, corruption, missing resources, cache failures, cancellation and bounded streaming, preserving limit errors separately from missing coverage. A separate browser fixture checks actual IndexedDB close/reopen and cache-only clearing against retained user artifacts/source. Deployed resource loading, actual browser storage behavior and real-data admission require their separate evidence.
+
+## Native data-pack loading qualification
+
+The [bounded native cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50698384882)
+at `67e17688ae1bd20d4d7f14fee1896e35aacd5e52` passed the 23 original
+pack-boundary cases without installing dependencies. It also opened the pinned
+synthetic tutorial pack and an authored identity fixture through the native
+catalogue validators. Together these cover compositions, phases, structures,
+specimens, properties, recipes and indexes.
+
+The additional checks exercised a resealed source-claim contradiction with
+whole-shard rollback, missing and corrupt resources, budget and cancellation
+outcomes, and preservation of an owned project through cache eviction and
+reload. The transport and cache faults were injected. This cohort did not run
+a browser, exhaust storage, validate production generated contracts or admit
+real scientific data. The separate browser evidence retains its own scope.
