@@ -5,7 +5,7 @@ retains the generator's exact traversal, candidate, and unvisited denominators.
 Its native host factories capture admitted model/table identities and conditions
 before execution. Resume requires the same host binding and native handle.
 Serialized evidence is descriptive and cannot grant resume or model authority.
-Use `createNativeGeneratedDiscovery({ pv, te })` to capture both optional native
+Use `createNativeGeneratedDiscovery({ pv, te, ceramic })` to capture optional native
 bindings in one host. The individual PV and TE factories remain compatible
 wrappers. Each domain uses its own model and context; a new host cannot resume
 another host's handle.
@@ -23,5 +23,9 @@ The shared scalar arithmetic retains unknown uncertainty propagation and grants
 no physical admission or device-efficiency claim. Per-candidate failures retain
 the generated decision and allow later entries to continue. Cancellation is
 observed at entry boundaries, preserving completed rows for native resume.
-Ceramic candidate-property binding, route/cost integration and full scientific
-qualification remain separate work.
+The ceramic binding evaluates admitted bulk, shear and direct-density heads.
+Matched subject, method/version, form, thermodynamic treatment and averaging
+are checked by the existing elastic derivation. Static treatment has no
+temperature claim. Unrelaxed cell volume is never equilibrium density.
+Strength, porosity, manufacturing and thermal shock remain unassessed.
+Route/cost integration and full scientific qualification remain separate work.

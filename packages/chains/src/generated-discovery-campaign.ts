@@ -9,6 +9,7 @@ import { modelData, tableData, type AdmittedModel, type AdmittedTable } from '..
 import { prepareHypotheticalFeatures } from '../../models/src/features.ts';
 import { assessPhotovoltaicCandidate, type PVCandidateRequest, type PVAssessment } from '../../models/src/photovoltaic-candidate.ts';
 import { assessThermoelectricCandidate, type ThermoelectricBinding } from '../../models/src/thermoelectric-candidate.ts';
+import { assessCeramicCandidate, type CeramicBinding } from '../../models/src/ceramic-candidate.ts';
 import type { CompositionDescriptorProfile } from '../../models/src/composition-descriptors.ts';
 
 export const generatedDiscoveryMethod = 'generated-discovery-campaign@1';
@@ -32,9 +33,10 @@ interface PVBinding {
 }
 type TEPayload = Awaited<ReturnType<typeof assessThermoelectricCandidate>>;
 interface TEReceipt { candidateId: string; geometrySHA256: string; inputSHA256: string; assessment: TEPayload }
-type CampaignBinding = { pv?: PVBinding; te?: ThermoelectricBinding };
-interface DiscoveryBindings { pv?: PVBinding; te?: ThermoelectricBinding }
-interface DecisionRow { outcome: Outcome | 'assessed' | 'assessment-failed'; decision: Decision | null; candidateId: string | null; reason: string; pv?: PVReceipt; te?: TEReceipt }
+type CampaignBinding = { pv?: PVBinding; te?: ThermoelectricBinding; ceramic?: CeramicBinding };
+interface DiscoveryBindings { pv?: PVBinding; te?: ThermoelectricBinding; ceramic?: CeramicBinding }
+interface CeramicReceipt { candidateId: string; geometrySHA256: string; inputSHA256: string; assessment: Awaited<ReturnType<typeof assessCeramicCandidate>> }
+interface DecisionRow { outcome: Outcome | 'assessed' | 'assessment-failed'; decision: Decision | null; candidateId: string | null; reason: string; pv?: PVReceipt; te?: TEReceipt; ceramic?: CeramicReceipt }
 interface EntryRow {
   id: string; domain: DiscoveryDomain; requestSHA256: string; status: 'complete' | 'cancelled' | 'pending' | 'failed';
   proposal: Proposal | null; decisions: DecisionRow[]; reason: string | null;
@@ -94,6 +96,13 @@ async function assessTE(candidate: Proposal['batch']['candidates'][number], bind
   const assessment = await assessThermoelectricCandidate(binding, input, inputSHA256);
   return { candidateId: candidate.id, geometrySHA256, inputSHA256, assessment };
 }
+async function assessCeramic(candidate: Proposal['batch']['candidates'][number], binding: CeramicBinding): Promise<CeramicReceipt> {
+  const input = { composition: candidate.composition, phase: candidate.phase, structure: candidate.structure,
+    conditions: binding.conditions, context: binding.context };
+  const [geometrySHA256, inputSHA256] = await Promise.all([hash(candidate.structure), hash(input)]);
+  const assessment = await assessCeramicCandidate(binding, input, inputSHA256, sha256Text);
+  return { candidateId: candidate.id, geometrySHA256, inputSHA256, assessment };
+}
 async function perform(request: DiscoveryRequest, prior?: EntryRow[], signal?: AbortSignal, progress?: Progress, binding?: CampaignBinding) {
   const rows: EntryRow[] = [];
   const seen = new Map<string, string>();
@@ -150,6 +159,13 @@ async function perform(request: DiscoveryRequest, prior?: EntryRow[], signal?: A
           } catch {
             decisions.push({ outcome: 'assessment-failed', decision, candidateId: candidate.id, reason: 'NATIVE_TE_ASSESSMENT_FAILED' });
           }
+        } else if (!duplicate && entry.domain === 'ceramic' && binding?.ceramic) {
+          try {
+            const ceramic = await assessCeramic(candidate, binding.ceramic);
+            decisions.push({ outcome: 'assessed', decision, candidateId: candidate.id, reason: 'NATIVE_CERAMIC_ASSESSMENT', ceramic });
+          } catch {
+            decisions.push({ outcome: 'assessment-failed', decision, candidateId: candidate.id, reason: 'NATIVE_CERAMIC_ASSESSMENT_FAILED' });
+          }
         } else decisions.push({ outcome: duplicate ? 'duplicate' : 'missing-evidence', decision,
           candidateId: decision.candidateId, reason: duplicate ? 'DUPLICATE_REPRESENTED_CELL' : missingBinding(entry.domain) });
       } else {
@@ -174,6 +190,10 @@ async function perform(request: DiscoveryRequest, prior?: EntryRow[], signal?: A
       models: binding.te.models.map(item => ({ modelSHA256: item.model.sha256, tableSHA256: item.table?.sha256 ?? null,
         compositionProfileSHA256: item.compositionDescriptorProfile?.sha256 ?? null })),
       contextSHA256: await hash({ conditions: binding.te.conditions, context: binding.te.context }),
+    } : null, ceramicBinding: binding?.ceramic ? {
+      models: binding.ceramic.models.map(item => ({ modelSHA256: item.model.sha256, tableSHA256: item.table?.sha256 ?? null,
+        compositionProfileSHA256: item.compositionDescriptorProfile?.sha256 ?? null })),
+      contextSHA256: await hash({ conditions: binding.ceramic.conditions, context: binding.ceramic.context }),
     } : null, rows,
     accounting: { requested: request.entries.length, complete: rows.filter(r => r.status === 'complete').length,
       failed: rows.filter(r => r.status === 'failed').length, pending: rows.filter(r => r.status === 'pending').length,
@@ -221,6 +241,16 @@ export function createNativeGeneratedDiscovery(bindings: DiscoveryBindings) {
     });
     if (new Set(models.map(item => item.model.sha256)).size !== models.length) return fail();
     native.te = Object.freeze({ models: Object.freeze(models), ...options({ conditions: b.conditions, context: b.context }) });
+  }
+  if (bindings.ceramic) {
+    const b = bindings.ceramic;
+    if (!Array.isArray(b.models) || !b.models.length || b.models.length > 4) return fail();
+    const models = b.models.map(item => {
+      modelData(item.model); tableData(item.model, item.table);
+      return Object.freeze({ model: item.model, table: item.table, compositionDescriptorProfile: item.compositionDescriptorProfile });
+    });
+    if (new Set(models.map(item => item.model.sha256)).size !== models.length) return fail();
+    native.ceramic = Object.freeze({ models: Object.freeze(models), ...options({ conditions: b.conditions, context: b.context }) });
   }
   Object.freeze(native);
   return Object.freeze({

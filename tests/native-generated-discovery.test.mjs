@@ -8,6 +8,8 @@ import { canonical } from '../packages/imports/src/json.ts';
 import { scalarPowerFactor, scalarZT } from '../packages/thermoelectric/src/scalar.ts';
 import { handCases, arithmeticTolerance } from './thermoelectric/fixtures.ts';
 import { runThermoelectricChecks } from './thermoelectric/cases.ts';
+import { runCeramicChecks } from './ceramics/elastic.test.ts';
+import ceramicReferences from './ceramics/reference.json' with { type: 'json' };
 
 test('generated discovery retains requested and generated denominators across cancellation and resume', async t => {
   let network = 0;
@@ -267,4 +269,55 @@ test('one native host retains both domain bindings across cancellation and resum
   assert.deepEqual(resumed.evidence.pvBinding, partial.evidence.pvBinding);
   assert.deepEqual(resumed.evidence.teBinding, partial.evidence.teBinding);
   assert.ok(resumed.evidence.rows[2].decisions.some(d => d.outcome === 'duplicate'));
+});
+
+test('existing ceramic elastic and equilibrium contracts retain their reference checks', async t => {
+  const hash = async text => createHash('sha256').update(text).digest('hex');
+  await runCeramicChecks(hash, ceramicReferences, async (name, work) => { await t.test(name, work); });
+});
+
+test('three-family native host evaluates distinct synthetic bindings without physical admission', async () => {
+  const hash = async text => createHash('sha256').update(text).digest('hex');
+  const common = { form: 'synthetic-composition-fixture', measurementMethod: 'synthetic-math-fixture' };
+  const teContext = { ...common, direction: 'longitudinal', tensorConvention: 'named-scalar-no-tensor-multiplication',
+    carrierType: 'n', dopingModel: 'fixture:declared-doping', electricalBoundary: 'open-circuit', relaxationTimeModel: 'fixture:declared-tau' };
+  const ceramicContext = { ...common, averaging: 'hill' };
+  const make = async (metric, unit, bounds, context) => {
+    const f = await fixture(hash, (m, r, _c, table) => {
+      m.domain.elements = ['K', 'Cl']; table.elements[0].element = 'K';
+      m.domain.context = { ...context }; m.outputs[0].metric = metric; m.outputs[0].unit = unit;
+      m.outputs[0].bounds = bounds; r.heldOut.outputs[0].unit = unit;
+    });
+    return { model: await f.admit(), table: await f.authority.admitTable(f.tableText) };
+  };
+  const pv = await make('band_gap_fundamental', 'eV', { min: 0, max: 10 }, common);
+  const te = await make('seebeck', 'V/K', { min: -10, max: 10 }, teContext);
+  const ceramic = await make('bulk_modulus', 'Pa', { min: 0, max: 10 }, ceramicContext);
+  const bindings = {
+    pv: { ...pv, conditions: { temperatureK: 300 }, context: common, request: {
+      temperatureK: 300, thicknessM: 5e-7, spectrumSHA256: 'a'.repeat(64), orientation: 'isotropic-polycrystal' } },
+    te: { models: [te], conditions: { temperatureK: 301 }, context: teContext },
+    ceramic: { models: [ceramic], conditions: { temperatureK: 302 }, context: ceramicContext },
+  };
+  const host = createNativeGeneratedDiscovery(bindings), choice = (await declaredCandidateChoices())[0];
+  const selection = { parentId: choice.parentId, policyId: choice.policyId, runId: 'run:three',
+    seed: 'seed:three', budget: { maxCandidates: 2, maxTuples: 2, maxSiteVisits: 4 } };
+  const request = { method: generatedDiscoveryMethod, id: 'discovery:three', entries: [
+    { id: 'pv', domain: 'photovoltaic', selection }, { id: 'te', domain: 'thermoelectric', selection },
+    { id: 'ceramic', domain: 'ceramic', selection }, { id: 'again', domain: 'ceramic', selection },
+  ] };
+  const abort = new AbortController();
+  const partial = await host.run(request, abort.signal, row => { if (row.id === 'ceramic') abort.abort(); });
+  const rows = partial.evidence.rows;
+  assert.equal(rows[0].decisions.find(d => d.pv).pv.assessment.outputs.bandgap.reason, 'SYNTHETIC_OR_UNQUALIFIED_MODEL');
+  assert.equal(rows[1].decisions.find(d => d.te).te.assessment.models[0].outputs[0].reason, 'SYNTHETIC_OR_UNQUALIFIED_MODEL');
+  const c = rows[2].decisions.find(d => d.ceramic).ceramic.assessment;
+  assert.equal(c.models[0].outputs[0].reason, 'SYNTHETIC_OR_UNQUALIFIED_MODEL');
+  assert.equal(c.elasticity.values.youngModulus.status, 'unknown');
+  assert.equal(c.scientificAdmission, false);
+  assert.ok(partial.evidence.pvBinding && partial.evidence.teBinding && partial.evidence.ceramicBinding);
+  await assert.rejects(() => createNativeGeneratedDiscovery(bindings).resume(partial, request), { code: 'NATIVE_HANDLE_REQUIRED' });
+  const resumed = await host.resume(partial, request);
+  for (let i = 0; i < 3; i++) assert.equal(resumed.evidence.rows[i], rows[i]);
+  assert.ok(resumed.evidence.rows[3].decisions.some(d => d.outcome === 'duplicate'));
 });
