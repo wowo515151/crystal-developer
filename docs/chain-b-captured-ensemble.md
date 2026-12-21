@@ -137,3 +137,20 @@ and `52974f7bbbef8d3e69a4c051ac54a5725d6a53a96324eda7500ccd41dcece85e`.
 Raw bodies were not retained for replay or redistribution. The two cohorts
 remain separate. No additional live attempts or relaxed format checks were
 used.
+
+## Selectable independent-worker mode
+
+The OpenChemLib solver registry exposes the authored two-capture example
+through `parallelCaptures`. The adapter uses the existing opt-in captured
+Chain B browser host and its bounded worker leases. Without that provisioned
+host the operation reports unavailable. The ordinary single-input mode is
+unchanged.
+
+The [hosted registry cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50720808720)
+at `d843ad6b6e314fd72ea2e04fc19669a3179e201c` started two real browser
+workers for the authored water captures, inspected both results and checked
+input, definition and artifact identities. The existing cancellation,
+capacity and reuse checks also passed. The test uses the solver registry,
+adapter and browser host together. This demonstrates independent worker jobs,
+not kernel pthreads, measured CPU overlap or a speedup. The fixture does not
+qualify physical accuracy or live-source rights.
