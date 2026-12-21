@@ -29,7 +29,7 @@ interface PVBinding {
   conditions: Record<string, number>; context: Record<string, string>;
   request: Omit<PVCandidateRequest, 'candidateId' | 'inputSHA256'>;
 }
-interface DecisionRow { outcome: Outcome | 'assessed'; decision: Decision | null; candidateId: string | null; reason: string; pv?: PVReceipt }
+interface DecisionRow { outcome: Outcome | 'assessed' | 'assessment-failed'; decision: Decision | null; candidateId: string | null; reason: string; pv?: PVReceipt }
 interface EntryRow {
   id: string; domain: DiscoveryDomain; requestSHA256: string; status: 'complete' | 'cancelled' | 'pending' | 'failed';
   proposal: Proposal | null; decisions: DecisionRow[]; reason: string | null;
@@ -91,7 +91,7 @@ async function perform(request: DiscoveryRequest, prior?: EntryRow[], signal?: A
     if (old && old.requestSHA256 !== requestSHA256) return fail('INTEGRITY_MISMATCH');
     if (old && (old.status === 'complete' || old.status === 'failed')) {
       rows.push(old);
-      for (const decision of old.decisions) if ((decision.outcome === 'missing-evidence' || decision.outcome === 'assessed') && decision.candidateId)
+      for (const decision of old.decisions) if ((decision.outcome === 'missing-evidence' || decision.outcome === 'assessed' || decision.outcome === 'assessment-failed') && decision.candidateId)
         seen.set(entry.domain + ':' + old.proposal!.batch.candidates.find(c => c.id === decision.candidateId)!.generation.fingerprint, decision.candidateId);
       continue;
     }
@@ -121,9 +121,16 @@ async function perform(request: DiscoveryRequest, prior?: EntryRow[], signal?: A
         if (!duplicate && entry.domain === 'photovoltaic' && binding) {
           // A started entry settles its bounded assessments before cancellation
           // is observed at the next entry boundary. Retain the generated evidence.
-          const pv = await assessPV(candidate, binding);
-          decisions.push({ outcome: 'assessed', decision, candidateId: candidate.id,
-            reason: pv.assessment ? 'NATIVE_PV_ASSESSMENT' : 'NATIVE_FEATURES_ABSTAINED', pv });
+          try {
+            const pv = await assessPV(candidate, binding);
+            decisions.push({ outcome: 'assessed', decision, candidateId: candidate.id,
+              reason: pv.assessment ? 'NATIVE_PV_ASSESSMENT' : 'NATIVE_FEATURES_ABSTAINED', pv });
+          } catch {
+            // Keep the generated candidate and its denominator. Never expose
+            // exception text or replace a failed assessment with a prediction.
+            decisions.push({ outcome: 'assessment-failed', decision, candidateId: candidate.id,
+              reason: 'NATIVE_PV_ASSESSMENT_FAILED' });
+          }
         } else decisions.push({ outcome: duplicate ? 'duplicate' : 'missing-evidence', decision,
           candidateId: decision.candidateId, reason: duplicate ? 'DUPLICATE_REPRESENTED_CELL' : missingBinding(entry.domain) });
       } else {

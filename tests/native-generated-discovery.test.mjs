@@ -102,3 +102,41 @@ test('native PV binding prepares actual generated candidates without granting sc
   assert.equal(resumed.evidence.rows[1].decisions.find(d => d.outcome === 'missing-evidence').reason,
     'CANDIDATE_BOUND_TRANSPORT_CURVES_MISSING');
 });
+
+test('a real PV assessor rejection retains the candidate and does not erase later or resumed entries', async () => {
+  const hash = async text => createHash('sha256').update(text).digest('hex');
+  const f = await fixture(hash, (m, r, _c, table) => {
+    m.domain.elements = ['K', 'Cl']; table.elements[0].element = 'K';
+    m.outputs[0].metric = 'band_gap_fundamental'; m.outputs[0].unit = 'eV';
+    m.outputs[0].bounds = { min: 0, max: 10 }; r.heldOut.outputs[0].unit = 'eV';
+  });
+  const model = await f.admit(), table = await f.authority.admitTable(f.tableText);
+  const host = createPVGeneratedDiscovery({ model, table,
+    conditions: { temperatureK: 300 },
+    context: { form: 'synthetic-composition-fixture', measurementMethod: 'synthetic-math-fixture' },
+    request: { temperatureK: 300, thicknessM: 5e-7, spectrumSHA256: 'invalid', orientation: 'isotropic-polycrystal' },
+  });
+  const choice = (await declaredCandidateChoices())[0];
+  const selection = { parentId: choice.parentId, policyId: choice.policyId, runId: 'run:failure',
+    seed: 'seed:failure', budget: { maxCandidates: 2, maxTuples: 2, maxSiteVisits: 4 } };
+  const request = { method: generatedDiscoveryMethod, id: 'discovery:failure', entries: [
+    { id: 'pv', domain: 'photovoltaic', selection },
+    { id: 'te', domain: 'thermoelectric', selection },
+    { id: 'duplicate', domain: 'photovoltaic', selection },
+  ] };
+  const abort = new AbortController();
+  const partial = await host.run(request, abort.signal, row => { if (row.id === 'pv') abort.abort(); });
+  const first = partial.evidence.rows[0], failed = first.decisions.find(d => d.outcome === 'assessment-failed');
+  assert.ok(failed?.candidateId);
+  assert.equal(failed.reason, 'NATIVE_PV_ASSESSMENT_FAILED');
+  assert.equal(failed.pv, undefined);
+  assert.ok(first.proposal.batch.candidates.some(c => c.id === failed.candidateId));
+  assert.equal(first.decisions.length + first.proposal.batch.accounting.unvisitedTuples,
+    first.proposal.batch.traversal.totalTuples);
+  assert.equal(partial.evidence.accounting.pending, 2);
+  const resumed = await host.resume(partial, request);
+  assert.equal(resumed.evidence.rows[0], first);
+  assert.equal(resumed.evidence.accounting.complete, 3);
+  assert.ok(resumed.evidence.rows[1].decisions.some(d => d.reason === 'CANDIDATE_BOUND_TRANSPORT_CURVES_MISSING'));
+  assert.ok(resumed.evidence.rows[2].decisions.some(d => d.outcome === 'duplicate'));
+});
