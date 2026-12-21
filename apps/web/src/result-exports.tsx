@@ -3,42 +3,16 @@ import type { ArtifactSummary, JsonRecord, JsonValue } from '../../../packages/c
 import type { InPageAutomation } from '../../headless/src/automation.ts';
 import type { WorkbenchSnapshot } from '../../headless/src/workbench-session.ts';
 import { parseConsoleJSON } from './console-json.ts';
-import { checkResultTransferPage } from './scientific-view-data.ts';
+import { readResultTransfer } from './result-transfer.ts';
+export { readResultTransfer } from './result-transfer.ts';
 import './result-exports.css';
 
 function record(value: unknown): value is JsonRecord { return Boolean(value && typeof value === 'object' && !Array.isArray(value)); }
-async function hash(text: string): Promise<string> { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(value => value.toString(16).padStart(2, '0')).join(''); }
 function download(text: string, filename: string, type: string): void {
   const url = URL.createObjectURL(new Blob([text], { type })), anchor = document.createElement('a');
   anchor.href = url; anchor.download = filename.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 160); anchor.click();
   requestAnimationFrame(() => URL.revokeObjectURL(url));
 }
-/** Reads the same bounded native export artifact used by the JSON console. */
-export async function readResultTransfer(api: InPageAutomation, summary: ArtifactSummary): Promise<JsonRecord> {
-  let text = '', offset = 0, total: number | undefined;
-  for (;;) {
-    const page = await api.readArtifact({ runId: summary.runId, artifactId: summary.id, offset, limit: 1000 });
-    checkResultTransferPage(page, summary, offset, total);
-    const row = page.rows[0];
-    if (total === undefined) total = page.total;
-    if (page.offset !== offset || page.total !== total || !record(row) || row.format !== 'json-text' || row.encoding !== 'utf-16'
-      || typeof row.text !== 'string' || typeof row.nextOffset !== 'number' || row.nextOffset !== offset + row.text.length
-      || page.truncated !== (row.nextOffset < total)) throw new Error('Native export chunk identity or count changed.');
-    text += row.text;
-    if (text.length > 2097152 || new TextEncoder().encode(text).length > 2097152) throw new Error('Native export exceeds the 2 MiB transfer bound.');
-    if (!page.truncated) break;
-    if (row.nextOffset <= offset) throw new Error('Native export chunk did not advance.');
-    offset = row.nextOffset;
-  }
-  const value: unknown = JSON.parse(text);
-  if (!record(value) || value.format !== 'crystal-result-text' || value.version !== 1 || value.encoding !== 'utf-8'
-    || typeof value.text !== 'string' || typeof value.filename !== 'string' || value.filename.length > 160
-    || !['application/json', 'text/csv'].includes(String(value.mediaType)) || typeof value.bytes !== 'number'
-    || value.bytes !== new TextEncoder().encode(value.text).length || value.bytes > 2097152
-    || typeof value.sha256 !== 'string' || await hash(value.text) !== value.sha256) throw new Error('Native export transfer failed its exact text hash or byte check.');
-  return value;
-}
-
 export default function ResultExports({ api, snapshot }: { api?: InPageAutomation; snapshot: WorkbenchSnapshot }) {
   const [selected, setSelected] = useState(''), [pending, setPending] = useState(false), [message, setMessage] = useState('');
   const [columns, setColumns] = useState(''), [csvManifest, setCsvManifest] = useState<JsonRecord>();
