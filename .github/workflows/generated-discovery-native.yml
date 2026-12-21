@@ -1,0 +1,78 @@
+name: Generated discovery native contract
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+      probe_id:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Retrieve reviewed first-party graph
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$PROBE_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          profile=solver-pipeline/hosted-generated-discovery/profile.json
+          git sparse-checkout set --no-cone "/$profile"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'cd933a62da5f8bf715cd7b228cfcca52c319b2c1f19fc8a0c1cb9826c4b13764' ]]
+          jq -e '.version == 1 and .scope == "generated-discovery-native" and (.files | length) == 28' "$profile" >/dev/null
+          paths=("/$profile")
+          while IFS= read -r file; do
+            [[ "$file" =~ ^(packages|scripts|tests)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]]
+            paths+=("/$file")
+          done < <(jq -r '.files[].path' "$profile")
+          git sparse-checkout set --no-cone "${paths[@]}"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+      - name: Verify native generated discovery contract
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_NO_LAZY_FETCH=1
+          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-generated-discovery/profile.json --sha-pinned | jq -c '{profile,profileGitBlob,files,assets,bytes}'
+          if "$node" --experimental-strip-types --test tests/native-generated-discovery.test.mjs >/dev/null 2>&1; then
+            echo DISCOVERY_CONTRACT_PASSED
+          else
+            echo DISCOVERY_CONTRACT_FAILED
+            exit 1
+          fi
