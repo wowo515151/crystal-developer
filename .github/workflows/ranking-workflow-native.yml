@@ -1,0 +1,110 @@
+name: Native ranking workflow
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+      probe_id:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      EXPECTED_SHA: ${{ inputs.expected_sha }}
+      PROFILE_SHA256: 15bed205acea0d6d2e14249efc5bc42ca0dcd82f23e823b33179e87b3ac6aac0
+      RUNNER_SHA256: 5e0f96136936f76b3d0403ba638ae08bd148e75109f799ce35a972268c88f541
+    steps:
+      - name: Retrieve fixed first-party graph
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PROBE_ID: ${{ inputs.probe_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$PROBE_ID" =~ ^[0-9a-f-]{36}$ ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          profile=solver-pipeline/hosted-ranking-workflow/runtime-graph.json
+          git sparse-checkout set --no-cone "/$profile"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == "$PROFILE_SHA256" ]]
+          paths=("/$profile")
+          while IFS= read -r file; do
+            [[ "$file" =~ ^(packages|scripts|tests)/[A-Za-z0-9_./-]+\.(ts|mjs)$ && "$file" != *..* ]]
+            paths+=("/$file")
+          done < <(jq -r '.files | keys[]' "$profile")
+          git sparse-checkout set --no-cone "${paths[@]}"
+          git checkout --detach FETCH_HEAD
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+      - name: Verify and exercise native ranking
+        id: exercise
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_NO_LAZY_FETCH=1
+          unset NODE_OPTIONS NODE_PATH
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" ]]
+          runner=scripts/check-ranking-workflow.mjs
+          [[ "$(sha256sum "$runner" | cut -d ' ' -f 1)" == "$RUNNER_SHA256" ]]
+          if result=$("$node" --experimental-strip-types "$runner" 2>/dev/null); then
+            [[ "$result" == RANKING_WORKFLOW_PASSED ]] && phase=PASS || phase=BOOTSTRAP
+          else
+            case "$result" in
+              RANKING_PHASE_CONSTRAINTS_FAILED) phase=CONSTRAINTS ;;
+              RANKING_PHASE_PARITY_FAILED) phase=PARITY ;;
+              RANKING_PHASE_IMPOSSIBLE_FAILED) phase=IMPOSSIBLE ;;
+              RANKING_PHASE_CONTEXT_FAILED) phase=CONTEXT ;;
+              RANKING_PHASE_CANCEL_FAILED) phase=CANCEL ;;
+              RANKING_PHASE_REJECT_FAILED) phase=REJECT ;;
+              *) phase=BOOTSTRAP ;;
+            esac
+          fi
+          printf 'phase=%s\n' "$phase" >> "$GITHUB_OUTPUT"
+      - name: Ranking bootstrap failure
+        if: steps.exercise.outputs.phase == 'BOOTSTRAP'
+        run: exit 1
+      - name: Ranking constraints failure
+        if: steps.exercise.outputs.phase == 'CONSTRAINTS'
+        run: exit 1
+      - name: Ranking parity failure
+        if: steps.exercise.outputs.phase == 'PARITY'
+        run: exit 1
+      - name: Ranking impossible bound failure
+        if: steps.exercise.outputs.phase == 'IMPOSSIBLE'
+        run: exit 1
+      - name: Ranking context failure
+        if: steps.exercise.outputs.phase == 'CONTEXT'
+        run: exit 1
+      - name: Ranking cancellation failure
+        if: steps.exercise.outputs.phase == 'CANCEL'
+        run: exit 1
+      - name: Ranking rejection failure
+        if: steps.exercise.outputs.phase == 'REJECT'
+        run: exit 1
+      - name: Require successful ranking assertions
+        run: test "${{ steps.exercise.outputs.phase }}" = PASS
