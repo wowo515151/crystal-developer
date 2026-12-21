@@ -2,9 +2,11 @@
 // This example uses the owned synthetic candidate catalogue without model
 // bindings. It demonstrates custody and explicit missing evidence.
 import { pathToFileURL } from 'node:url';
-import { createNativeGeneratedDiscovery, generatedDiscoveryMethod, readIssuedGeneratedDiscovery, declaredCandidateChoices,
+import { createNativeGeneratedDiscovery, generatedDiscoveryMethod, readIssuedGeneratedDiscovery,
   saveGeneratedDiscoveryEvidence, exportGeneratedDiscoveryPackage, inspectGeneratedDiscoveryPackage
 } from '../../packages/sdk/src/generated-discovery-native.ts';
+// The catalogue is fixed by the native host, not supplied by the caller.
+import { declaredCandidateChoices } from '../../packages/chains/src/candidate-proposal-service.ts';
 import { dispatchCandidateAgent } from '../../packages/sdk/src/candidate-proposal-agent.mjs';
 import { createOwnedProjectStore, ownedProjectSchemaPins } from '../../packages/projects/src/owned-project-contracts.ts';
 import { MemoryProjectBackend } from '../../packages/projects/src/store.ts';

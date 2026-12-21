@@ -1,6 +1,6 @@
 {
   "scope": "generated-discovery-example-native",
-  "sourceBase": "c3d72dcbe5f04d62cfcafa92080e7cb774cbce8b",
+  "sourceBase": "2f807b15067e8716c3b5470bd29c9cd25178e4f0",
   "version": 1,
   "files": [
     {
@@ -334,8 +334,8 @@
       "path": "packages/sdk/src/candidate-proposal-agent.mjs"
     },
     {
-      "bytes": 845,
-      "sha256": "8b29bfc0a968786462a59c35217dbf0831e39cf95d6a1a1351645cc3dd8a5905",
+      "bytes": 668,
+      "sha256": "92131b918bfe405b864d24707cc4852f0c387a86c8b37be21067fd0d7c7e7832",
       "path": "packages/sdk/src/generated-discovery-native.ts"
     },
     {
@@ -359,8 +359,8 @@
       "path": "scripts/check-generated-discovery-example-phases.mjs"
     },
     {
-      "bytes": 4164,
-      "sha256": "64f81ece90bfcc65e560c067d582b27208c13484792059cf190c5000376410e3",
+      "bytes": 4312,
+      "sha256": "46d11528d4be20810e480000c353243b9ebfaaeddb6686bead07c841509128b8",
       "path": "scripts/examples/generated-discovery-native.mjs"
     },
     {
