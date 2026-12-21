@@ -64,11 +64,81 @@ jobs:
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" ]]
           "$node" scripts/inspect-generativeqc-browser-source.mjs 2>/dev/null
-      - name: "gpu exported names ${{ steps.inspect.outputs['gpu-exports'] }}"
+      - name: "gpu functions 0 ${{ steps.inspect.outputs['gpu-fn0'] }}"
         run: 'true'
-      - name: "compute exported names ${{ steps.inspect.outputs['compute-exports'] }}"
+      - name: "gpu functions 1 ${{ steps.inspect.outputs['gpu-fn1'] }}"
         run: 'true'
-      - name: "orbitals exported names ${{ steps.inspect.outputs['orbitals-exports'] }}"
+      - name: "gpu functions 2 ${{ steps.inspect.outputs['gpu-fn2'] }}"
         run: 'true'
-      - name: "xc exported names ${{ steps.inspect.outputs['xc-exports'] }}"
+      - name: "gpu functions 3 ${{ steps.inspect.outputs['gpu-fn3'] }}"
+        run: 'true'
+      - name: "gpu functions 4 ${{ steps.inspect.outputs['gpu-fn4'] }}"
+        run: 'true'
+      - name: "gpu functions 5 ${{ steps.inspect.outputs['gpu-fn5'] }}"
+        run: 'true'
+      - name: "gpu functions 6 ${{ steps.inspect.outputs['gpu-fn6'] }}"
+        run: 'true'
+      - name: "gpu functions 7 ${{ steps.inspect.outputs['gpu-fn7'] }}"
+        run: 'true'
+      - name: "compute functions 0 ${{ steps.inspect.outputs['compute-fn0'] }}"
+        run: 'true'
+      - name: "compute functions 1 ${{ steps.inspect.outputs['compute-fn1'] }}"
+        run: 'true'
+      - name: "compute functions 2 ${{ steps.inspect.outputs['compute-fn2'] }}"
+        run: 'true'
+      - name: "compute functions 3 ${{ steps.inspect.outputs['compute-fn3'] }}"
+        run: 'true'
+      - name: "compute functions 4 ${{ steps.inspect.outputs['compute-fn4'] }}"
+        run: 'true'
+      - name: "compute functions 5 ${{ steps.inspect.outputs['compute-fn5'] }}"
+        run: 'true'
+      - name: "compute functions 6 ${{ steps.inspect.outputs['compute-fn6'] }}"
+        run: 'true'
+      - name: "compute functions 7 ${{ steps.inspect.outputs['compute-fn7'] }}"
+        run: 'true'
+      - name: "orbitals functions 0 ${{ steps.inspect.outputs['orbitals-fn0'] }}"
+        run: 'true'
+      - name: "orbitals functions 1 ${{ steps.inspect.outputs['orbitals-fn1'] }}"
+        run: 'true'
+      - name: "orbitals functions 2 ${{ steps.inspect.outputs['orbitals-fn2'] }}"
+        run: 'true'
+      - name: "orbitals functions 3 ${{ steps.inspect.outputs['orbitals-fn3'] }}"
+        run: 'true'
+      - name: "orbitals functions 4 ${{ steps.inspect.outputs['orbitals-fn4'] }}"
+        run: 'true'
+      - name: "orbitals functions 5 ${{ steps.inspect.outputs['orbitals-fn5'] }}"
+        run: 'true'
+      - name: "orbitals functions 6 ${{ steps.inspect.outputs['orbitals-fn6'] }}"
+        run: 'true'
+      - name: "orbitals functions 7 ${{ steps.inspect.outputs['orbitals-fn7'] }}"
+        run: 'true'
+      - name: "xc functions 0 ${{ steps.inspect.outputs['xc-fn0'] }}"
+        run: 'true'
+      - name: "xc functions 1 ${{ steps.inspect.outputs['xc-fn1'] }}"
+        run: 'true'
+      - name: "xc functions 2 ${{ steps.inspect.outputs['xc-fn2'] }}"
+        run: 'true'
+      - name: "xc functions 3 ${{ steps.inspect.outputs['xc-fn3'] }}"
+        run: 'true'
+      - name: "xc functions 4 ${{ steps.inspect.outputs['xc-fn4'] }}"
+        run: 'true'
+      - name: "xc functions 5 ${{ steps.inspect.outputs['xc-fn5'] }}"
+        run: 'true'
+      - name: "xc functions 6 ${{ steps.inspect.outputs['xc-fn6'] }}"
+        run: 'true'
+      - name: "xc functions 7 ${{ steps.inspect.outputs['xc-fn7'] }}"
+        run: 'true'
+      - name: "app usage ${{ steps.inspect.outputs['app-usage'] }} imports ${{ steps.inspect.outputs['app-imports'] }}"
+        run: 'true'
+      - name: "engine usage ${{ steps.inspect.outputs['engine-usage'] }} imports ${{ steps.inspect.outputs['engine-imports'] }}"
+        run: 'true'
+      - name: "worker usage ${{ steps.inspect.outputs['worker-usage'] }} imports ${{ steps.inspect.outputs['worker-imports'] }}"
+        run: 'true'
+      - name: "gpu usage ${{ steps.inspect.outputs['gpu-usage'] }} imports ${{ steps.inspect.outputs['gpu-imports'] }}"
+        run: 'true'
+      - name: "compute usage ${{ steps.inspect.outputs['compute-usage'] }} imports ${{ steps.inspect.outputs['compute-imports'] }}"
+        run: 'true'
+      - name: "orbitals usage ${{ steps.inspect.outputs['orbitals-usage'] }} imports ${{ steps.inspect.outputs['orbitals-imports'] }}"
+        run: 'true'
+      - name: "xc usage ${{ steps.inspect.outputs['xc-usage'] }} imports ${{ steps.inspect.outputs['xc-imports'] }}"
         run: 'true'

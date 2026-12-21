@@ -5,6 +5,7 @@ import { appendFileSync } from 'node:fs';
 const commit = 'ae3c7806f6526c3703716b730dac5ac2ab73d612';
 const base = 'https://api.github.com/repos/jinzhezenggroup/generativeqc/git/blobs/';
 const files = [
+  ['app','examples/web/app.mjs','302fbd40d89b3b5dd86e66dc55b16bd2a6e1cc4c',154583],
   ['license','LICENSE','94a9ed024d3859793618152ea559a168bbcbb5e2',35147],
   ['readme','examples/web/README.md','b04bf4a8643cc603c40a78e05cb6919b206a3a20',13024],
   ['headers','examples/web/_headers','81c3500d7ff7ec2d9cd50c46d8bccb2dc310823b',534],
@@ -25,7 +26,7 @@ async function blob(sha, size) {
   if (!res.ok) fail();
   const reader=res.body.getReader(), chunks=[]; let n=0;
   try { for (;;) { const {value,done}=await reader.read(); if(done) break;
-    n+=value.length; if(n>150000) fail(); chunks.push(Buffer.from(value)); } }
+    n+=value.length; if(n>350000) fail(); chunks.push(Buffer.from(value)); } }
   finally { await reader.cancel().catch(()=>{}); }
   const obj=JSON.parse(Buffer.concat(chunks).toString('utf8'));
   if(obj.sha!==sha || obj.encoding!=='base64') fail();
@@ -34,13 +35,21 @@ async function blob(sha, size) {
   return new TextDecoder('utf-8',{fatal:true}).decode(b);
 }
 function exportsMetadata(s) {
-  // Structural names only, never source lines, bodies, literals, or executable content.
+  // Bounded structural metadata only; no source lines, bodies or literals.
   const found=[];
-  for(const m of s.matchAll(/\bexport\s+(?:(?:async\s+)?function|class|const)\s+([A-Za-z][A-Za-z0-9_]{0,27})\b/gu)) {
-    if(!found.includes(m[1])) found.push(m[1]);
-    if(found.length>32) fail();
+  const re=/\bexport\s+(?:async\s+)?function\s+([A-Za-z][A-Za-z0-9_]{0,27})\s*\(([^)]{0,180})\)/gu;
+  for(const m of s.matchAll(re)) {
+    const args=m[2].trim()?m[2].split(',').map(x=>x.trim().match(/^([A-Za-z][A-Za-z0-9_]{0,13})(?:\s*=.*)?$/u)?.[1]??'_'):[];
+    const item=m[1]+'('+args.slice(0,3).join(',')+(args.length>3?',more':'')+')';
+    if(!found.includes(item)) found.push(item);
+    if(found.length>24) fail();
   }
-  return (found.slice(0,8).join(',')||'NONE')+'-COUNT-'+found.length;
+  return Array.from({length:8},(_,i)=>found.slice(i*3,i*3+3).join(';')||'NONE');
+}
+function usage(s) {
+  const terms=['webgpu.mjs','webgpu-compute.mjs','webgpu-orbitals.mjs','webgpu-xc.mjs',
+    'angstrom','bohr','hartree','electronvolt','Float32Array','Float64Array','dispatchWorkgroups','mapAsync'];
+  return terms.filter(t=>s.toLowerCase().includes(t.toLowerCase())).join(',')||'NONE';
 }
 function signals(s) {
   // Emit only fixed vocabulary. No upstream source, arbitrary identifiers or text.
@@ -61,11 +70,15 @@ try {
     || !/^[0-9a-f-]{36}$/.test(process.env.PROBE_ID??'') || process.version!=='v24.22.3'
     || !process.env.GITHUB_TOKEN || !process.env.GITHUB_OUTPUT) fail();
   const result=[];
-  for(const [key,path,sha,size] of files.filter(([key])=>['gpu','compute','orbitals','xc'].includes(key))) {
+  for(const [key,path,sha,size] of files.filter(([key])=>['app','engine','worker','gpu','compute','orbitals','xc'].includes(key))) {
     const s=await blob(sha,size);
     const v=signals(s);
     // Only fixed-vocabulary strings are written to the Actions output channel.
-    result.push(key+'-exports='+exportsMetadata(s));
+    if(['gpu','compute','orbitals','xc'].includes(key)) {
+      const groups=exportsMetadata(s);
+      groups.forEach((v,i)=>result.push(key+'-fn'+i+'='+v));
+    }
+    result.push(key+'-usage='+usage(s),key+'-imports='+v.imports);
   }
   result.push('commit='+commit);
   appendFileSync(process.env.GITHUB_OUTPUT,result.join('\n')+'\n');
