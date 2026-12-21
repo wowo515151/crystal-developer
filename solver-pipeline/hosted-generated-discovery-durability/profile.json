@@ -1075,7 +1075,7 @@
       "path": "scripts/owned-workbench-manifest.json"
     },
     {
-      "sha256": "a4f27da582f1cfb25715afc67074c75c1ac5dc86d307af993def05e7edd6e35b",
+      "sha256": "0c0f1ab067ca0133980331b6d43bcbfe6209da08478ba092689b60d9694244c6",
       "path": "scripts/verify-generated-discovery-durability-browser.mjs"
     },
     {

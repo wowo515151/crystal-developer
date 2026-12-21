@@ -12,6 +12,7 @@ const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const profilePath = 'solver-pipeline/hosted-generated-discovery-durability/profile.json';
 const profile = JSON.parse(readFileSync(profilePath, 'utf8'));
 const expected = process.env.EXPECTED_SHA ?? '', probe = process.env.PROBE_ID ?? '';
+function verifyHost() {
 check(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY === 'wowo515151/crystal-developer' &&
   /^[0-9a-f]{40}$/.test(expected) && process.env.GITHUB_SHA === expected &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(probe) &&
@@ -25,16 +26,23 @@ const manifest = JSON.parse(readFileSync('scripts/owned-workbench-manifest.json'
 const pins = new Set(profile.files.map(item => item.path));
 check([...manifest.modules, ...manifest.assets, ...manifest.notices, manifest.entry, manifest.html, manifest.style]
   .every(item => pins.has(item.path)), 'BUILD_INPUT_CLOSURE');
+return { manifest, pins };
+}
 const temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'discovery-durability-'));
 const cleanup = { browserExitObserved: false, groupSignal: null, serverClosed: false, tempRemoved: false };
-let browser, server, timer, result, phase = 'BUILD', code = 'UNCLASSIFIED';
-const fixturePhases = new Set(['BIND','BIND_PV','BIND_TE','BIND_CERAMIC','BIND_DENSITY','BIND_HOST','CHOICES',
+let browser, server, timer, result, phase = 'PREFLIGHT', code = 'UNCLASSIFIED';
+const chrome = '/opt/google/chrome/google-chrome';
+const hostCodes = new Set(['IDENTITY','BROWSER_VERSION','SOURCE_PIN','BUILD_INPUT_CLOSURE','BUILD_MANIFEST',
+  'OUTPUT_PATH','OUTPUT_PIN','TEST_SOURCE_PIN','FIXTURE_PIN','BROWSER_SPAWN','BROWSER_TIMEOUT','BROWSER_SANDBOX_UNAVAILABLE']);
+const fixturePhases = new Set(['BOOTSTRAP','BIND','BIND_PV','BIND_TE','BIND_CERAMIC','BIND_DENSITY','BIND_HOST','CHOICES',
   'RUN','RESUME','OPEN','SAVE_FIRST','SAVE_GUARDS','SAVE_SECOND','REOPEN','INSPECT','PORTABLE']);
-const fixtureCodes = new Set(['UNCLASSIFIED','ACCOUNTING','CONTEXT','SYNTHETIC','FIRST_SAVE','FORGED','STALE','SELECTION',
+const fixtureCodes = new Set(['MODULE_IMPORT','BOOTSTRAP_RUNTIME','UNHANDLED_REJECTION','UNCLASSIFIED','ACCOUNTING','CONTEXT','SYNTHETIC','FIRST_SAVE','FORGED','STALE','SELECTION',
   'SECOND_SAVE','DURABLE_REOPEN','RECORDS','PARENT','IDENTITY','RETAINED_CONTEXT','EXPORT_SELECTION','PORTABLE','TAMPER','INERT',
   'AbortError','ConstraintError','DataCloneError','DataError','InvalidStateError','NotFoundError','QuotaExceededError',
   'SecurityError','TransactionInactiveError','UnknownError','VersionError']);
 try {
+  const { manifest, pins } = verifyHost();
+  phase = 'BUILD';
   const built = buildOwnedWorkbench(join(temp, 'build'));
   const bytes = readFileSync(join(built.output, 'workbench-build.json'));
   check(sha(bytes) === built.manifestSHA256, 'BUILD_MANIFEST');
@@ -58,6 +66,16 @@ try {
   routes.set('/' + fixture, readFileSync(fixture));
   phase = 'HOST';
   const nonce = randomBytes(24).toString('hex');
+  // No imports: this observer runs before fixture dependency linking/evaluation.
+  const bootstrap = `const nonce = new URL(location.href).searchParams.get('nonce');
+let sent = false;
+const fail = code => { if (sent) return; sent = true; fetch('/__discovery_durability_result', {
+method:'POST', headers:{'Content-Type':'application/json','X-Fixture-Nonce':nonce},
+body:JSON.stringify({ok:false,phase:'BOOTSTRAP',code})}); };
+addEventListener('error', () => fail('BOOTSTRAP_RUNTIME'));
+addEventListener('unhandledrejection', () => fail('UNHANDLED_REJECTION'));
+try { await import('/${fixture}'); } catch { fail('MODULE_IMPORT'); }`;
+  routes.set('/__discovery_bootstrap.mjs', Buffer.from(bootstrap));
   let accept, reject, origin;
   const outcome = new Promise((resolve, fail) => { accept = resolve; reject = fail; });
   server = createServer(async (request, response) => {
@@ -75,7 +93,7 @@ try {
     }
     const url = new URL(request.url, origin);
     if (request.method === 'GET' && url.pathname === '/index.html' && url.search === '?nonce=' + nonce) {
-      sendLocalText(response, '<!doctype html><html><body><script type="module" src="/' + fixture + '"></script></body></html>', 'text/html; charset=utf-8'); return;
+      sendLocalText(response, '<!doctype html><html><body><script type="module" src="/__discovery_bootstrap.mjs"></script></body></html>', 'text/html; charset=utf-8'); return;
     }
     const body = routes.get(url.pathname);
     if (request.method !== 'GET' || !body || url.search) { response.writeHead(404); response.end(); return; }
@@ -109,8 +127,9 @@ try {
     node: process.versions.node, imageVersion: process.env.ImageVersion, chrome: '158.0.8127.88',
     profileSHA256: sha(readFileSync(profilePath)), buildManifestSHA256: built.manifestSHA256, buildFiles: built.files, report,
     scope: 'Synthetic three-family native handles in one browser realm; IndexedDB close/new backend/reopen and inert package inspection only.' };
-} catch {
+} catch (error) {
   // Only fixed, independently allowlisted classifications reach Actions metadata.
+  if (hostCodes.has(error?.message)) code = error.message;
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'phase=' + phase + '\ncode=' + code + '\n');
   throw Error('DISCOVERY_DURABILITY_FAILED');
 } finally {
@@ -132,6 +151,7 @@ try {
     check(dirname(actual) === parent && actual.startsWith(resolve(parent, 'discovery-durability-')), 'TEMP_CONTAINMENT');
     rmSync(actual, { recursive: true, force: true }); cleanup.tempRemoved = true;
   } catch { /* reported by cleanup check */ }
-  check(cleanup.browserExitObserved && cleanup.groupSignal !== 'failed' && cleanup.serverClosed && cleanup.tempRemoved, 'CLEANUP_UNCONFIRMED');
+  check((!browser || cleanup.browserExitObserved && cleanup.groupSignal !== 'failed') &&
+    (!server || cleanup.serverClosed) && cleanup.tempRemoved, 'CLEANUP_UNCONFIRMED');
 }
 console.log('DISCOVERY_DURABILITY_RESULT=' + JSON.stringify({ ...result, cleanup }));
