@@ -1,0 +1,32 @@
+# Declared detector studies
+
+The opt-in native SDK entry `packages/sdk/src/detector-study-native.mjs` exports
+`declaredDetectorStudyProfile` and `evaluateDeclaredDetectorStudy(request, signal)`.
+The serialized agent entry `detector-study-agent.mjs` exports
+`dispatchDeclaredDetectorAgent(text, signal)`. Protocol version 1 accepts
+`detectors.describe` with no arguments and `detectors.evaluate` with one request.
+These entries do not activate the default R0 or the held production guest.
+
+The closed request contains `schemaVersion: 1`, `spectrum`, `scenario`, `point`,
+`illumination` and `noise`. The [existing detector contracts](detector-contracts.md)
+describe each field and its units. The [synthetic fixtures](../tests/detectors/fixtures.ts)
+show how to construct matching declarations. Edit the scenario and its explicit
+EQE binding together. A change to bias, temperature, area, orientation or source
+does not establish a new measurement. The study accepts at most 32 KiB and 32
+items per array. Null illumination or noise yields unknown dependent outputs.
+
+The shared controller normalizes the external no-gain EQE, prepares a private
+native detector, and calls the existing response and noise calculators. Returned
+input and result digests bind canonical JSON, including the method and input
+digest. They establish identity, not scientific truth or source rights. The
+returned input is a frozen copy and no reusable native token is exposed. Noise
+baseline, one-sided density, band, ENBW and response declarations remain explicit.
+Response time and experimental uncertainty remain unknown. Incompatible
+bindings reject, and missing support withholds dependent metrics. The signal is
+checked before work and after hashing; synchronous calculation is bounded and
+is not a cancellable worker.
+
+The [hosted check](../scripts/check-declared-detector-study.mjs) exercises both
+native entries with authored synthetic inputs and the existing Decimal reference
+values. It does not establish measured device performance, source admission,
+strict TypeScript qualification or public R2 availability.
