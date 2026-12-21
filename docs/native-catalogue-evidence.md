@@ -1,0 +1,24 @@
+# Native catalogue evidence
+
+The fixed native host exposes `prepareNativeCatalogueQuery` in
+`apps/headless/src/native-catalogue-query-issuance.mjs`. Only the original live
+result from this explicit preparation can be saved through
+`saveNativeCatalogueEvidence` in `native-catalogue-query-project.ts`.
+The selected project must pin the same catalogue. The existing session appends
+one record with its expected revision and retains prior authored records.
+The receipt distinguishes durable storage from unsaved memory and identifies
+the committed target even if selection subsequently changes.
+
+The record retains the exact request, result, coverage, unknowns, catalogue
+manifest and resource identities, operator and host versions, and the hash
+of the fixed host source file. That hash identifies the file, not a compiler
+or complete runtime build. Compiler identity is null. Catalogue bodies and
+runtime are not embedded. The fixed host uses the synthetic tutorial pack.
+
+The existing research-package service exports the selected project.
+Inspection and inert restore check integrity without issuing a live result,
+loading a catalogue or executing a query. Hashes and native labels do not grant
+save authority. A new preparation is explicit and uses only the fixed host;
+its new record may link to the preserved historical record. Missing pack or
+runtime dependencies remain unavailable. No production guest, physical
+qualification or real-data admission follows.
