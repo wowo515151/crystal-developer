@@ -46,3 +46,13 @@ record as inert data. Inspection checks integrity without executing or trusting
 the result. A fresh explicit evaluation is required for a new append; an
 optional parent digest preserves the original record's lineage. No source,
 device or production qualification follows from saving or reopening.
+
+The [native retention check](../.github/workflows/declared-detector-evidence.yml)
+completed in [run 50737036795](https://github.com/wowo515151/crystal-developer/actions/runs/50737036795)
+at `75cb1ca8b0b1bc8c61ae2a7bf9476c58c504b5cd`. Source verification and the
+mandatory assertions succeeded. The check uses a memory project backend and
+authored declarations. It covers live-only save, revision conflict, tamper
+inspection, inert package restoration and explicit fresh lineage. It does not
+establish browser durability or physical qualification. Earlier failed runs
+remain dated evidence. The last failure reached portable packaging, where the
+fixture did not meet the existing import input contract.
