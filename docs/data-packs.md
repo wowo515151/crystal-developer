@@ -23,3 +23,18 @@ outcomes, and preservation of an owned project through cache eviction and
 reload. The transport and cache faults were injected. This cohort did not run
 a browser, exhaust storage, validate production generated contracts or admit
 real scientific data. The separate browser evidence retains its own scope.
+
+## Browser cache lifecycle
+
+The [bounded Chromium cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50700073773)
+at `613aaf31b35b7eddef2072b20dfbd4b64bbe7252` used actual IndexedDB
+with a fixed synthetic in-memory transport. It verified cold storage, close and
+reopen with a warm hit, distinct manifest-bound shard keys, corrupt-cache
+refetch, cache-only clearing and refetch. The separately stored owned project
+reopened with its exact export and both source revisions preserved.
+
+The [initial attempt](https://github.com/wowo515151/crystal-developer/actions/runs/50699802268)
+failed before browser startup because the initial sparse checkout omitted the
+pinned runner. The corrected workflow includes it before checking its hash.
+This cohort does not establish live HTTP, storage exhaustion, OS durability,
+deployment, real-data admission or full SDK qualification.
