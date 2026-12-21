@@ -22,6 +22,12 @@ function parseFixedDecimalInteger(field, label) {
   return Number(field.trim());
 }
 
+// CTfile Formats 2020, chapter 6: blank numeric fields represent zero.
+// Only use this for optional fields whose nonzero values are still rejected.
+function optionalZero(field, label) {
+  return field.trim() === '' ? 0 : parseFixedDecimalInteger(field, label);
+}
+
 function parseCount(field, label, minimum, maximum) {
   const count = parseFixedDecimalInteger(field, `V2000 ${label} count`);
   if (!Number.isInteger(count) || count < minimum || count > maximum) {
@@ -58,8 +64,8 @@ export function validateRDKitDescriptorInput(input) {
 
   const countsLine = lines[3];
   if (countsLine.length !== 39 || countsLine.slice(33) !== ' V2000'
-      || [6, 9, 12, 15, 18, 21, 24, 27].some(start => parseFixedDecimalInteger(countsLine.slice(start, start + 3), 'V2000 reserved count field') !== 0)
-      || countsLine.slice(30, 33) !== '999') {
+      || [6, 9, 12, 15, 18, 21, 24, 27].some(start => optionalZero(countsLine.slice(start, start + 3), 'V2000 reserved count field') !== 0)
+      || !['', '0', '999'].includes(countsLine.slice(30, 33).trim())) {
     throw new TypeError('MOL block requires one reduced fixed-width V2000 counts line without extra property lists.');
   }
   const atomCount = parseCount(countsLine.slice(0, 3), 'atom', 1, MAX_ATOMS);
@@ -72,11 +78,11 @@ export function validateRDKitDescriptorInput(input) {
   const atoms = [];
   for (let index = 0; index < atomCount; index++) {
     const line = lines[4 + index];
-    if (line.length !== 69 || line[30] !== ' ' || line.slice(34, 36) !== '  ') {
+    if (line.length !== 69 || line[30] !== ' ' || !['', '0'].includes(line.slice(34, 36).trim())) {
       throw new TypeError(`V2000 atom ${index + 1} must use the reduced fixed-width atom record.`);
     }
     for (let field = 0; field < 11; field++) {
-      if (parseFixedDecimalInteger(line.slice(36 + field * 3, 39 + field * 3), `V2000 atom ${index + 1} property field ${field + 1}`) !== 0) {
+      if (optionalZero(line.slice(36 + field * 3, 39 + field * 3), `V2000 atom ${index + 1} property field ${field + 1}`) !== 0) {
         throw new TypeError(`V2000 atom ${index + 1} has unsupported charge, isotope, radical, stereo, or atom properties.`);
       }
     }
@@ -94,9 +100,15 @@ export function validateRDKitDescriptorInput(input) {
   const bonds = [];
   for (let index = 0; index < bondCount; index++) {
     const line = lines[4 + atomCount + index];
-    if (line.length !== 12) throw new TypeError(`V2000 bond ${index + 1} must contain four width-three fields.`);
+    if (line.length !== 12 && line.length !== 21) throw new TypeError(`V2000 bond ${index + 1} must contain four or seven width-three fields.`);
+    if (line.length === 21) for (const start of [12, 15, 18]) {
+      if (optionalZero(line.slice(start, start + 3), `V2000 bond ${index + 1} property field`) !== 0) {
+        throw new TypeError(`V2000 bond ${index + 1} has unsupported topology or reaction properties.`);
+      }
+    }
     const fields = [line.slice(0, 3), line.slice(3, 6), line.slice(6, 9), line.slice(9, 12)];
-    const [first, second, order, stereo] = fields.map((field, fieldIndex) => parseFixedDecimalInteger(field, `V2000 bond ${index + 1} field ${fieldIndex + 1}`));
+    const [first, second, order] = fields.slice(0, 3).map((field, fieldIndex) => parseFixedDecimalInteger(field, `V2000 bond ${index + 1} field ${fieldIndex + 1}`));
+    const stereo = optionalZero(fields[3], `V2000 bond ${index + 1} stereo field`);
     if (!Number.isInteger(first) || !Number.isInteger(second) || first < 1 || second < 1 || first > atomCount || second > atomCount || first === second) {
       throw new RangeError(`V2000 bond ${index + 1} has invalid atom indices.`);
     }
