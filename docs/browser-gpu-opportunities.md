@@ -90,6 +90,9 @@ The HiGHS adapter is available through `getSolver('highs-js-bounded-lp', {enable
 | [Resonance](https://github.com/jlvoiseux/resonance) | GPLv3 project documents Rust wgpu FDTD, Python API and a Vue frontend. The frontend is not evidence of a browser compute kernel. Parked. |
 | [Huygens](https://huygens.dev/) | Browser FDTD is described by the site. A pinned callable API and rights for a reusable solver were not established. Parked. |
 
+The [consolidated browser solver matrix](browser-solver-capability-matrix.md)
+separates the latest bounded results from historical source screens.
+
 ## GPU qualification boundary
 
 The mandatory WebGPU-MD result is a fixed authored software-adapter
