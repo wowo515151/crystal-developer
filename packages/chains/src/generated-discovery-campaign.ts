@@ -32,7 +32,8 @@ interface PVBinding {
 }
 type TEPayload = Awaited<ReturnType<typeof assessThermoelectricCandidate>>;
 interface TEReceipt { candidateId: string; geometrySHA256: string; inputSHA256: string; assessment: TEPayload }
-type CampaignBinding = { kind: 'pv'; value: PVBinding } | { kind: 'te'; value: ThermoelectricBinding };
+type CampaignBinding = { pv?: PVBinding; te?: ThermoelectricBinding };
+interface DiscoveryBindings { pv?: PVBinding; te?: ThermoelectricBinding }
 interface DecisionRow { outcome: Outcome | 'assessed' | 'assessment-failed'; decision: Decision | null; candidateId: string | null; reason: string; pv?: PVReceipt; te?: TEReceipt }
 interface EntryRow {
   id: string; domain: DiscoveryDomain; requestSHA256: string; status: 'complete' | 'cancelled' | 'pending' | 'failed';
@@ -129,11 +130,11 @@ async function perform(request: DiscoveryRequest, prior?: EntryRow[], signal?: A
         if (!duplicate) seen.set(key, decision.candidateId);
         const candidate = proposal.batch.candidates.find(c => c.id === decision.candidateId);
         if (!candidate) return fail('INTEGRITY_MISMATCH');
-        if (!duplicate && entry.domain === 'photovoltaic' && binding?.kind === 'pv') {
+        if (!duplicate && entry.domain === 'photovoltaic' && binding?.pv) {
           // A started entry settles its bounded assessments before cancellation
           // is observed at the next entry boundary. Retain the generated evidence.
           try {
-            const pv = await assessPV(candidate, binding.value);
+            const pv = await assessPV(candidate, binding.pv);
             decisions.push({ outcome: 'assessed', decision, candidateId: candidate.id,
               reason: pv.assessment ? 'NATIVE_PV_ASSESSMENT' : 'NATIVE_FEATURES_ABSTAINED', pv });
           } catch {
@@ -142,9 +143,9 @@ async function perform(request: DiscoveryRequest, prior?: EntryRow[], signal?: A
             decisions.push({ outcome: 'assessment-failed', decision, candidateId: candidate.id,
               reason: 'NATIVE_PV_ASSESSMENT_FAILED' });
           }
-        } else if (!duplicate && entry.domain === 'thermoelectric' && binding?.kind === 'te') {
+        } else if (!duplicate && entry.domain === 'thermoelectric' && binding?.te) {
           try {
-            const te = await assessTE(candidate, binding.value);
+            const te = await assessTE(candidate, binding.te);
             decisions.push({ outcome: 'assessed', decision, candidateId: candidate.id, reason: 'NATIVE_TE_ASSESSMENT', te });
           } catch {
             decisions.push({ outcome: 'assessment-failed', decision, candidateId: candidate.id, reason: 'NATIVE_TE_ASSESSMENT_FAILED' });
@@ -165,14 +166,14 @@ async function perform(request: DiscoveryRequest, prior?: EntryRow[], signal?: A
     try { progress?.(Object.freeze({ id: entry.id, status: 'complete' })); } catch { /* advisory only */ }
   }
   const body = { method: generatedDiscoveryMethod, scope: 'hypothetical-unqualified' as const,
-    request, requestSHA256: await hash(request), pvBinding: binding?.kind === 'pv' ? {
-      modelSHA256: binding.value.model.sha256, tableSHA256: binding.value.table?.sha256 ?? null,
-      contextSHA256: await hash({ conditions: binding.value.conditions, context: binding.value.context, request: binding.value.request }),
-      compositionProfileSHA256: binding.value.compositionDescriptorProfile?.sha256 ?? null,
-    } : null, teBinding: binding?.kind === 'te' ? {
-      models: binding.value.models.map(item => ({ modelSHA256: item.model.sha256, tableSHA256: item.table?.sha256 ?? null,
+    request, requestSHA256: await hash(request), pvBinding: binding?.pv ? {
+      modelSHA256: binding.pv.model.sha256, tableSHA256: binding.pv.table?.sha256 ?? null,
+      contextSHA256: await hash({ conditions: binding.pv.conditions, context: binding.pv.context, request: binding.pv.request }),
+      compositionProfileSHA256: binding.pv.compositionDescriptorProfile?.sha256 ?? null,
+    } : null, teBinding: binding?.te ? {
+      models: binding.te.models.map(item => ({ modelSHA256: item.model.sha256, tableSHA256: item.table?.sha256 ?? null,
         compositionProfileSHA256: item.compositionDescriptorProfile?.sha256 ?? null })),
-      contextSHA256: await hash({ conditions: binding.value.conditions, context: binding.value.context }),
+      contextSHA256: await hash({ conditions: binding.te.conditions, context: binding.te.context }),
     } : null, rows,
     accounting: { requested: request.entries.length, complete: rows.filter(r => r.status === 'complete').length,
       failed: rows.filter(r => r.status === 'failed').length, pending: rows.filter(r => r.status === 'pending').length,
@@ -198,15 +199,30 @@ export async function resumeGeneratedDiscovery(handle: object, raw: unknown, sig
 }
 
 /** Native host only. Serialized tokens cannot grant model or checkpoint authority. */
-export function createPVGeneratedDiscovery(binding: PVBinding) {
-  modelData(binding.model);
-  tableData(binding.model, binding.table);
-  inspectJson({ conditions: binding.conditions, context: binding.context, request: binding.request },
-    { maxBytes: 8192, maxDepth: 8, maxNodes: 128 });
-  const value: PVBinding = { model: binding.model, table: binding.table,
-    compositionDescriptorProfile: binding.compositionDescriptorProfile,
-    ...freezeChain(JSON.parse(JSON.stringify({ conditions: binding.conditions, context: binding.context, request: binding.request }))) };
-  const native: CampaignBinding = { kind: 'pv', value };
+export function createNativeGeneratedDiscovery(bindings: DiscoveryBindings) {
+  const native: CampaignBinding = {};
+  const options = (value: unknown) => {
+    inspectJson(value, { maxBytes: 8192, maxDepth: 8, maxNodes: 128 });
+    return freezeChain(JSON.parse(JSON.stringify(value)));
+  };
+  if (bindings.pv) {
+    const b = bindings.pv;
+    modelData(b.model); tableData(b.model, b.table);
+    native.pv = Object.freeze({ model: b.model, table: b.table,
+      compositionDescriptorProfile: b.compositionDescriptorProfile,
+      ...options({ conditions: b.conditions, context: b.context, request: b.request }) });
+  }
+  if (bindings.te) {
+    const b = bindings.te;
+    if (!Array.isArray(b.models) || !b.models.length || b.models.length > 4) return fail();
+    const models = b.models.map(item => {
+      modelData(item.model); tableData(item.model, item.table);
+      return Object.freeze({ model: item.model, table: item.table, compositionDescriptorProfile: item.compositionDescriptorProfile });
+    });
+    if (new Set(models.map(item => item.model.sha256)).size !== models.length) return fail();
+    native.te = Object.freeze({ models: Object.freeze(models), ...options({ conditions: b.conditions, context: b.context }) });
+  }
+  Object.freeze(native);
   return Object.freeze({
     run: (raw: unknown, signal?: AbortSignal, progress?: Progress) => perform(capture(raw), undefined, signal, progress, native),
     async resume(handle: object, raw: unknown, signal?: AbortSignal) {
@@ -219,26 +235,6 @@ export function createPVGeneratedDiscovery(binding: PVBinding) {
   });
 }
 
-/** Native host binding only. A serialized model or campaign receipt cannot resume it. */
-export function createThermoelectricGeneratedDiscovery(binding: ThermoelectricBinding) {
-  if (!Array.isArray(binding.models) || !binding.models.length || binding.models.length > 4) return fail();
-  const models = binding.models.map(item => {
-    modelData(item.model);
-    tableData(item.model, item.table);
-    return Object.freeze({ model: item.model, table: item.table, compositionDescriptorProfile: item.compositionDescriptorProfile });
-  });
-  if (new Set(models.map(item => item.model.sha256)).size !== models.length) return fail();
-  inspectJson({ conditions: binding.conditions, context: binding.context }, { maxBytes: 8192, maxDepth: 8, maxNodes: 128 });
-  const options = freezeChain(JSON.parse(JSON.stringify({ conditions: binding.conditions, context: binding.context })));
-  const native: CampaignBinding = { kind: 'te', value: Object.freeze({ models: Object.freeze(models), ...options }) };
-  return Object.freeze({
-    run: (raw: unknown, signal?: AbortSignal, progress?: Progress) => perform(capture(raw), undefined, signal, progress, native),
-    async resume(handle: object, raw: unknown, signal?: AbortSignal) {
-      const prior = issued.get(handle);
-      if (!prior || prior.binding !== native) return fail('NATIVE_HANDLE_REQUIRED');
-      const request = capture(raw);
-      if (await hash(request) !== await hash(prior.request)) return fail('INTEGRITY_MISMATCH');
-      return perform(prior.request, prior.rows, signal, undefined, native);
-    },
-  });
-}
+/** Compatibility wrappers retain the same native-only capture and resume boundary. */
+export function createPVGeneratedDiscovery(binding: PVBinding) { return createNativeGeneratedDiscovery({ pv: binding }); }
+export function createThermoelectricGeneratedDiscovery(binding: ThermoelectricBinding) { return createNativeGeneratedDiscovery({ te: binding }); }

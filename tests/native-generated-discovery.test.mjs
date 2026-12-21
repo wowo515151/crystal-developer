@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createHash } from 'node:crypto';
-import { generatedDiscoveryMethod, runGeneratedDiscovery, resumeGeneratedDiscovery, createPVGeneratedDiscovery, createThermoelectricGeneratedDiscovery } from '../packages/chains/src/generated-discovery-campaign.ts';
+import { generatedDiscoveryMethod, runGeneratedDiscovery, resumeGeneratedDiscovery, createPVGeneratedDiscovery, createThermoelectricGeneratedDiscovery, createNativeGeneratedDiscovery } from '../packages/chains/src/generated-discovery-campaign.ts';
 import { declaredCandidateChoices } from '../packages/chains/src/candidate-proposal-service.ts';
 import { fixture } from './models/fixtures.ts';
 import { canonical } from '../packages/imports/src/json.ts';
@@ -224,4 +224,47 @@ test('existing matched-transport derivation retains its original contract checks
     await t.test(name, work);
   }, hash);
   assert.equal(count, 23);
+});
+
+test('one native host retains both domain bindings across cancellation and resume', async () => {
+  const hash = async text => createHash('sha256').update(text).digest('hex');
+  const common = { form: 'synthetic-composition-fixture', measurementMethod: 'synthetic-math-fixture' };
+  const teContext = { ...common, direction: 'longitudinal', tensorConvention: 'named-scalar-no-tensor-multiplication',
+    carrierType: 'n', dopingModel: 'fixture:declared-doping', electricalBoundary: 'open-circuit',
+    relaxationTimeModel: 'fixture:declared-tau' };
+  const make = async (metric, unit, bounds, context) => {
+    const f = await fixture(hash, (m, r, _c, table) => {
+      m.domain.elements = ['K', 'Cl']; table.elements[0].element = 'K';
+      m.domain.context = { ...context }; m.outputs[0].metric = metric; m.outputs[0].unit = unit;
+      m.outputs[0].bounds = bounds; r.heldOut.outputs[0].unit = unit;
+    });
+    return { model: await f.admit(), table: await f.authority.admitTable(f.tableText) };
+  };
+  const pv = await make('band_gap_fundamental', 'eV', { min: 0, max: 10 }, common);
+  const te = await make('seebeck', 'V/K', { min: -10, max: 10 }, teContext);
+  const bindings = { pv: { ...pv, conditions: { temperatureK: 300 }, context: common, request: {
+    temperatureK: 300, thicknessM: 5e-7, spectrumSHA256: 'a'.repeat(64), orientation: 'isotropic-polycrystal',
+  } }, te: { models: [te], conditions: { temperatureK: 300 }, context: teContext } };
+  const host = createNativeGeneratedDiscovery(bindings);
+  const choice = (await declaredCandidateChoices())[0];
+  const selection = { parentId: choice.parentId, policyId: choice.policyId, runId: 'run:mixed',
+    seed: 'seed:mixed', budget: { maxCandidates: 2, maxTuples: 2, maxSiteVisits: 4 } };
+  const request = { method: generatedDiscoveryMethod, id: 'discovery:mixed', entries: [
+    { id: 'pv', domain: 'photovoltaic', selection }, { id: 'te', domain: 'thermoelectric', selection },
+    { id: 'pvAgain', domain: 'photovoltaic', selection }, { id: 'ceramic', domain: 'ceramic', selection },
+  ] };
+  const abort = new AbortController();
+  const partial = await host.run(request, abort.signal, row => { if (row.id === 'te') abort.abort(); });
+  assert.ok(partial.evidence.pvBinding && partial.evidence.teBinding);
+  assert.equal(partial.evidence.accounting.complete, 2);
+  assert.equal(partial.evidence.accounting.pending, 2);
+  assert.equal(partial.evidence.rows[0].decisions.find(d => d.pv)?.pv.assessment.outputs.bandgap.reason, 'SYNTHETIC_OR_UNQUALIFIED_MODEL');
+  assert.equal(partial.evidence.rows[1].decisions.find(d => d.te)?.te.assessment.models[0].outputs[0].reason, 'SYNTHETIC_OR_UNQUALIFIED_MODEL');
+  await assert.rejects(() => createNativeGeneratedDiscovery(bindings).resume(partial, request), { code: 'NATIVE_HANDLE_REQUIRED' });
+  const resumed = await host.resume(partial, request);
+  assert.equal(resumed.evidence.rows[0], partial.evidence.rows[0]);
+  assert.equal(resumed.evidence.rows[1], partial.evidence.rows[1]);
+  assert.deepEqual(resumed.evidence.pvBinding, partial.evidence.pvBinding);
+  assert.deepEqual(resumed.evidence.teBinding, partial.evidence.teBinding);
+  assert.ok(resumed.evidence.rows[2].decisions.some(d => d.outcome === 'duplicate'));
 });

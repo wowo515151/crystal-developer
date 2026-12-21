@@ -5,6 +5,10 @@ retains the generator's exact traversal, candidate, and unvisited denominators.
 Its native host factories capture admitted model/table identities and conditions
 before execution. Resume requires the same host binding and native handle.
 Serialized evidence is descriptive and cannot grant resume or model authority.
+Use `createNativeGeneratedDiscovery({ pv, te })` to capture both optional native
+bindings in one host. The individual PV and TE factories remain compatible
+wrappers. Each domain uses its own model and context; a new host cannot resume
+another host's handle.
 
 The thermoelectric host prepares each generated candidate with the existing
 native feature service and evaluates up to four admitted models. Matching
