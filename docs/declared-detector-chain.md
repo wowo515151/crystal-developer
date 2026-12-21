@@ -28,3 +28,11 @@ then corrected to use the base study's frozen data rather than an unavailable
 issuance API. The [corrected run](https://github.com/wowo515151/crystal-developer/actions/runs/50735577909)
 again passed verification and failed execution. The precise execution failure
 is unknown from the permitted metadata. No runtime qualification is claimed.
+
+The split execution step had also referred to a shell-local runner variable
+from the preceding step. The corrected workflow uses a fixed runner path and
+requires bootstrap, nominal/oracle, unknown/invalid and cancellation phases.
+All four phases passed in the [hosted check](https://github.com/wowo515151/crystal-developer/actions/runs/50736607379)
+at `d652559c`. Each phase is mandatory; the result covers the authored declared
+study and its executor bindings. It does not establish device qualification,
+strict type checking or public-release readiness. Earlier failures remain above.
