@@ -233,7 +233,7 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-generated-discovery-workbench-fixture.mjs",
-      "sha256": "ac8248e98624b0e9fc86322329a892a4bc8e6d681d8d83a13d05742347b29bf4"
+      "sha256": "7ed9596187e1b2274d02aff4eefe88aa3278ef49b7cd537e5beedff17bab0217"
     },
     {
       "path": "apps/web/owned-workbench/index.html",
@@ -969,7 +969,7 @@
     },
     {
       "path": "scripts/verify-generated-discovery-workbench.mjs",
-      "sha256": "2b8af925d76ebbc9b80216c80aa4c301ff53866ad033d4d73f1fc5d884b5eb35"
+      "sha256": "edaf41b7bb6c259072ce5b06cad8aec8d22fe3c5d1f562f238c92b42f67f7d04"
     },
     {
       "path": "scripts/verify-indexed-source-profile.mjs",

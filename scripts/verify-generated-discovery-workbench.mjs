@@ -37,7 +37,7 @@ const hostCodes = new Set(['IDENTITY','BROWSER_VERSION','SOURCE_PIN','BUILD_INPU
   'OUTPUT_PATH','OUTPUT_PIN','TEST_SOURCE_PIN','FIXTURE_PIN','BROWSER_SPAWN','BROWSER_TIMEOUT','BROWSER_SANDBOX_UNAVAILABLE']);
 const fixturePhases = new Set(['BOOTSTRAP','BIND','ISSUE','SEED','OPEN','INSPECT','EXPORT','INVALID','STALE']);
 const fixtureCodes = new Set(['MODULE_IMPORT','BOOTSTRAP_RUNTIME','UNHANDLED_REJECTION','UNCLASSIFIED',
-  'WAIT','SEED','SAVED','PORTABLE','FOCUS','TAMPER_INPUT','CLEAR','TAMPER','EDIT_STALE','PROJECT_STALE','OTHER']);
+  'WAIT','SEED','COMMIT_SELECTION','SAVED','PORTABLE','FOCUS','TAMPER_INPUT','CLEAR','TAMPER','EDIT_STALE','PROJECT_STALE','OTHER']);
 try {
   const { manifest, pins } = verifyHost();
   phase = 'BUILD';
@@ -119,7 +119,7 @@ try { await import('/${fixture}'); } catch { fail('MODULE_IMPORT'); }`;
     phase = fixturePhases.has(report.phase) ? report.phase : 'FIXTURE';
     code = fixtureCodes.has(report.code) ? report.code : 'UNCLASSIFIED';
   }
-  check(report.ok && report.savedBindings === 3 && report.portableInert && report.tamperRejected &&
+  check(report.ok && report.commitSelectionSuppressed && report.savedBindings === 3 && report.portableInert && report.tamperRejected &&
     report.editSuppressed && report.projectSwitchSuppressed && report.scientificAdmission === false, 'FIXTURE_RESULT');
   result = { sourceCommit: expected, probeId: probe, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
     node: process.versions.node, imageVersion: process.env.ImageVersion, chrome: '158.0.8127.88',

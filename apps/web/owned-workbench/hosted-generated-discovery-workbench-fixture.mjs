@@ -8,6 +8,20 @@ import { saveGeneratedDiscoveryEvidence } from '/apps/web/owned-workbench/genera
 import { sha256Text } from '/packages/chains/src/sha256.js';
 
 const check = (value, code) => { if (!value) throw Object.assign(Error(), { fixtureCode: code }); };
+// Observe the real IDB commit boundary, then change the active selection while
+// the save is still settling. All storage operations remain native.
+class SelectionRaceBackend extends NativeIndexedDbProjectBackend {
+  afterCommit;
+  async compareAndSwap(id, revision, text) {
+    const committed = await super.compareAndSwap(id, revision, text);
+    if (committed && this.afterCommit && id === 'project:ui-race') {
+      const notify = this.afterCommit;
+      this.afterCommit = undefined;
+      notify();
+    }
+    return committed;
+  }
+}
 const wait = async predicate => {
   const end = performance.now() + 15000;
   while (!predicate()) {
@@ -56,13 +70,23 @@ try {
     schemaHash: ownedProjectSchemaPins.JsonRecord, inputs: {}, hash: await sha256Text('{}') },
     packs: [], priceOverrides: {}, authoredRecords: [], preferences: {} };
   phase = 'SEED';
-  backend = new NativeIndexedDbProjectBackend();
+  backend = new SelectionRaceBackend();
   const store = createOwnedProjectStore(backend, { hash: sha256Text, timestamp: () => new Date().toISOString() });
   const session = await WorkbenchProjectSession.open(store, 'project:ui-bound', 'Synthetic bound', projectDocument);
   const first = await saveGeneratedDiscoveryEvidence(session, partial, 'project:ui-bound', 1, null, () => true);
   const second = await saveGeneratedDiscoveryEvidence(session, resumed, 'project:ui-bound', first.revision, first.recordSHA256, () => true);
   check(first.accepted === 'durable' && second.accepted === 'durable', 'SEED');
-  await WorkbenchProjectSession.open(store, 'project:ui-other', 'Other project', projectDocument);
+  const other = await WorkbenchProjectSession.open(store, 'project:ui-other', 'Other project', projectDocument);
+  const race = await WorkbenchProjectSession.open(store, 'project:ui-race', 'Race project', projectDocument);
+  let selected = race, switched = false;
+  backend.afterCommit = () => { selected = other; switched = true; };
+  const raced = await saveGeneratedDiscoveryEvidence(race, resumed, 'project:ui-race', race.state.project.revision,
+    null, () => selected === race);
+  const committed = await store.open('project:ui-race');
+  check(switched && selected === other && raced.accepted === 'durable' && !raced.publicationAllowed &&
+    raced.projectId === 'project:ui-race' && committed.project.revision === raced.revision &&
+    committed.project.revisions.at(-1).document.authoredRecords.length === 1 &&
+    other.document.authoredRecords.length === 0, 'COMMIT_SELECTION');
   await backend.close(); backend = undefined;
   const el = id => document.getElementById(id);
   const panel = el('generated-discovery-panel'), part = name => panel.querySelector('[data-' + name + ']');
@@ -106,10 +130,10 @@ try {
   check(part('result').textContent === '' && part('package').value === '', 'PROJECT_STALE');
   part('saved').click(); await wait(() => part('status').textContent.startsWith('Saved evidence inspected'));
   check(JSON.parse(part('result').textContent).entries.length === 0, 'OTHER');
-  report = { ok: true, savedBindings: 3, portableInert: true, tamperRejected: true, editSuppressed: true,
+  report = { ok: true, commitSelectionSuppressed: true, savedBindings: 3, portableInert: true, tamperRejected: true, editSuppressed: true,
     projectSwitchSuppressed: true, scientificAdmission: false };
 } catch (error) {
-  const codes = ['WAIT','SEED','SAVED','PORTABLE','FOCUS','TAMPER_INPUT','CLEAR','TAMPER','EDIT_STALE','PROJECT_STALE','OTHER'];
+  const codes = ['WAIT','SEED','COMMIT_SELECTION','SAVED','PORTABLE','FOCUS','TAMPER_INPUT','CLEAR','TAMPER','EDIT_STALE','PROJECT_STALE','OTHER'];
   report = { ok: false, phase, code: codes.includes(error?.fixtureCode) ? error.fixtureCode : 'UNCLASSIFIED' };
 } finally { if (backend) await backend.close(); }
 await fetch('/__generated_discovery_workbench_result', { method: 'POST',
