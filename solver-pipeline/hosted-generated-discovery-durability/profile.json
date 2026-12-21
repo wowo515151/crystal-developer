@@ -136,7 +136,7 @@
       "path": "apps/headless/src/chain-e-replay.ts"
     },
     {
-      "sha256": "bd69438829ff644b0f8ea2a1178f059a2e015b328ce622dff991b64de845b65d",
+      "sha256": "f5caa52d2a14d6bca7833bae063b2ae3669081a4ca0f99f547d0b02309c8adb3",
       "path": "apps/headless/src/generated-discovery-project-core.ts"
     },
     {
@@ -144,7 +144,7 @@
       "path": "apps/headless/src/generated-discovery-project.ts"
     },
     {
-      "sha256": "d7deb8140e687c579131d2a25fdd375799fee11e8e5caed9b18105ae6093987d",
+      "sha256": "e5883853fa3ec1f94129ffe2da8eea0e2846dabb62671b001e4a15e63eb1b9b0",
       "path": "apps/headless/src/generated-discovery-source-inventory.json"
     },
     {
@@ -336,7 +336,7 @@
       "path": "apps/web/owned-workbench/generated-discovery-project.ts"
     },
     {
-      "sha256": "eeee899f1dc6c1bceb973637b629534b07e08942749eac083ce90918e7cb6a5a",
+      "sha256": "a09461694bf99d104583b9d082004f166edaa3561575dadc3d8f0b35d8a45efc",
       "path": "apps/web/owned-workbench/generated-discovery-source-pins.mjs"
     },
     {
@@ -1072,7 +1072,7 @@
       "path": "scripts/local-static-host.mjs"
     },
     {
-      "sha256": "44602d7e17deb47581c7f51e6b2ad456f178794e38eb144611f4aa562ca4c474",
+      "sha256": "a8f34da71f9526f3a9a7f224b7b2454520ac028ad41d8150097fdaf91d7fd402",
       "path": "scripts/owned-workbench-manifest.json"
     },
     {
@@ -1124,7 +1124,7 @@
       "path": "THIRD_PARTY_NOTICES"
     }
   ],
-  "sourceBase": "aa5a45dfd952e515ee0a2a0e9ad0e884fef7bf6c",
+  "sourceBase": "bf8b7b646fe510b619eb138b8da82a1ead8f6f30",
   "version": 1,
   "scope": "generated-discovery-browser-durability"
 }

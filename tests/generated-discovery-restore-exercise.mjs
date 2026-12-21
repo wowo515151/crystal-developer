@@ -69,6 +69,43 @@ export async function exerciseGeneratedDiscoveryRestore(mark) {
   const inspected = await inspectGeneratedDiscoveryPackage(text);
   assert.equal(inspected.authority, 'none');
   const records = inspected.evidence.entries.map(e => { assert.equal(e.status, 'integrity-checked-untrusted'); return e.record; });
+  const disclosure = inspected.dependencyDisclosure;
+  assert.equal(disclosure.status, 'integrity-checked-untrusted');
+  assert.equal(disclosure.authority, 'none');
+  assert.equal(disclosure.value.externalBodies, 'not-embedded');
+  assert.equal(disclosure.value.modelVersions, 'unavailable');
+  assert.equal(disclosure.value.bodySizes, 'unavailable');
+  assert.equal(disclosure.value.rights, 'unresolved');
+  for (let i = 0; i < records.length; i++) {
+    const d = disclosure.value.records[i], e = records[i].evidence;
+    assert.equal(d.recordSHA256, records[i].sha256);
+    assert.equal(d.sourceInventorySHA256, records[i].dependencies.source.sha256);
+    for (const key of ['pvBinding','teBinding','ceramicBinding']) assert.deepEqual(d[key], e[key]);
+  }
+  // A valid package seal cannot make a fabricated disclosure agree with the
+  // independently verified native project history.
+  const { sealResearchPackage } = await import('../packages/projects/src/research-package.ts');
+  const manifest = JSON.parse(text);
+  assert.equal(manifest.dependencies.length, 0);
+  const reseal = async entries => sealResearchPackage({
+    packageId: manifest.packageId, createdAt: manifest.createdAt, producer: manifest.producer,
+    completeness: { requestedState: manifest.completeness.requestedState,
+      dependencyInventory: manifest.completeness.dependencyInventory, reasons: manifest.completeness.reasons },
+    replayCompatibility: { state: 'requires-dependencies' },
+    entries: entries.map(e => {
+      const base = { id: e.id, kind: e.kind, path: e.path, required: e.required,
+        ...(e.dependencyKind ? { dependencyKind: e.dependencyKind } : {}) };
+      if (e.availability === 'included') return { ...base, availability: 'included', data: e.data };
+      if (e.availability === 'reference-only') return { ...base, availability: 'reference-only', reference: e.reference };
+      return { ...base, availability: 'unavailable', unavailableReason: e.unavailableReason };
+    }), dependencies: []
+  }, hash);
+  const forgedEntries = structuredClone(manifest.entries);
+  forgedEntries.find(e => e.id === 'entry:generated-discovery-disclosure').data.records[0].pvBinding.modelSHA256 = '0'.repeat(64);
+  const forgedPackage = await reseal(forgedEntries);
+  await assert.rejects(() => inspectGeneratedDiscoveryPackage(forgedPackage.text));
+  const legacy = await reseal(manifest.entries.filter(e => e.id !== 'entry:generated-discovery-disclosure'));
+  assert.equal((await inspectGeneratedDiscoveryPackage(legacy.text)).dependencyDisclosure.status, 'not-recorded');
   assert.equal(records[1].parent.sha256, records[0].sha256);
   for (const key of ['pvBinding','teBinding','ceramicBinding']) {
     assert.deepEqual(records[0].evidence[key], partial.evidence[key]);

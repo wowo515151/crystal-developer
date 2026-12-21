@@ -4,6 +4,8 @@ import { inspectJson } from '../../../packages/contracts/src/json.ts';
 import { canonical, freeze } from '../../../packages/imports/src/json.ts';
 import { createOwnedProjectStore } from '../../../packages/projects/src/owned-project-contracts.ts';
 import { MemoryProjectBackend } from '../../../packages/projects/src/store.ts';
+import { sealResearchPackage, type ResearchPackage, type ResearchEntryDraft,
+  type ResearchDependencyDraft, type ResearchPackageDraft } from '../../../packages/projects/src/research-package.ts';
 import { createProjectResearchPackage, inspectProjectResearchPackageArtifacts } from './project-research-package.ts';
 import type { WorkbenchProjectSession } from './project-session.ts';
 import type { JsonRecord } from '../../../packages/contracts/generated/dtos.js';
@@ -13,6 +15,7 @@ const kind = 'generated-discovery-evidence';
 const hash = (v: unknown) => sha256Text(canonical(v));
 const digest = (v: unknown): v is string => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v);
 const id = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:@/-]{0,159}$/.test(v);
+const disclosureId = 'entry:generated-discovery-disclosure';
 function check(v: unknown): asserts v {
   if (!v) throw Object.assign(Error('Invalid generated discovery evidence'), { code: 'VALIDATION_FAILED' });
 }
@@ -125,6 +128,54 @@ async function saveGeneratedDiscoveryEvidence(session: WorkbenchProjectSession, 
     accepted: appended.accepted, readback, publicationAllowed: isSelected() && session.state.project.id === projectId &&
       session.state.project.revision === savedRevision };
 }
+
+// This describes recorded identities only. No model body, version, size, rights
+// admission or replay capability can be inferred from a retained hash.
+async function dependencyDisclosure(records: readonly unknown[]) {
+  const inspected = await inspectGeneratedDiscoveryEvidence(records);
+  check(inspected.entries.length > 0 && inspected.entries.every((e: any) => e.status === 'integrity-checked-untrusted'));
+  return freeze({ format: 'generated-discovery-dependency-disclosure@1', authority: 'none',
+    externalBodies: 'not-embedded', modelVersions: 'unavailable', bodySizes: 'unavailable', rights: 'unresolved',
+    records: inspected.entries.map((entry: any) => {
+      const r = entry.record, e = r.evidence;
+      return { projectId: r.projectId, baseRevision: r.baseRevision, recordSHA256: r.sha256,
+        evidenceSHA256: e.evidenceSHA256, requestSHA256: e.requestSHA256,
+        sourceInventorySHA256: r.dependencies.source.sha256, executionKind: r.executionKind, compiler: r.compiler,
+        pvBinding: e.pvBinding, teBinding: e.teBinding, ceramicBinding: e.ceramicBinding,
+        ...(Object.hasOwn(e, 'terminalBinding') ? { terminalBinding: e.terminalBinding } : {}) };
+    }) });
+}
+
+// Reseal through the existing package service. Keep every original entry and
+// dependency; the additional evidence is a checked projection, never a body.
+async function sealWithDisclosure(manifest: ResearchPackage, disclosure: unknown) {
+  check(manifest.replayCompatibility.state === 'requires-dependencies' &&
+    !manifest.entries.some(e => e.id === disclosureId));
+  const entries: ResearchEntryDraft[] = manifest.entries.map(e => {
+    const base = { id: e.id, kind: e.kind, path: e.path, required: e.required,
+      ...(e.dependencyKind ? { dependencyKind: e.dependencyKind } : {}) };
+    if (e.availability === 'included') { check(e.data !== undefined); return { ...base, availability: 'included', data: e.data }; }
+    if (e.availability === 'reference-only') { check(e.reference); return { ...base, availability: 'reference-only', reference: e.reference }; }
+    check(e.unavailableReason);
+    return { ...base, availability: 'unavailable', unavailableReason: e.unavailableReason };
+  });
+  entries.push({ id: disclosureId, kind: 'evidence', path: 'evidence/generated-discovery-dependencies.json',
+    required: true, availability: 'included', data: disclosure as any });
+  const dependencies: ResearchDependencyDraft[] = manifest.dependencies.map(d => {
+    const base = { kind: d.kind, id: d.id, version: d.version,
+      ...(d.kind === 'license' ? { rightsStatus: d.rightsStatus!,
+        ...(d.rightsStatus === 'evidence-recorded' ? { rightsEvidenceEntryId: d.rightsEvidenceEntryId! } : {}) } : {}) };
+    if (d.availability === 'included') { check(d.entryId); return { ...base, availability: 'included', entryId: d.entryId }; }
+    if (d.availability === 'reference-only') { check(d.sha256 && d.bytes !== null); return { ...base, availability: 'reference-only', sha256: d.sha256, bytes: d.bytes }; }
+    check(d.unavailableReason);
+    return { ...base, availability: 'unavailable', unavailableReason: d.unavailableReason };
+  });
+  const draft: ResearchPackageDraft = { packageId: manifest.packageId, createdAt: manifest.createdAt,
+    producer: manifest.producer, completeness: { requestedState: manifest.completeness.requestedState,
+      dependencyInventory: manifest.completeness.dependencyInventory, reasons: [...manifest.completeness.reasons] },
+    replayCompatibility: { state: 'requires-dependencies' }, entries, dependencies };
+  return sealResearchPackage(draft, sha256Text);
+}
 async function exportGeneratedDiscoveryPackage(session: WorkbenchProjectSession, id: string, revision: number, isSelected: () => boolean) {
   const current = () => isSelected() && session.state.project.id === id && session.state.project.revision === revision;
   check(current());
@@ -134,14 +185,27 @@ async function exportGeneratedDiscoveryPackage(session: WorkbenchProjectSession,
   check(native?.availability === 'included' && typeof native.data === 'string');
   const captured = JSON.parse(native.data);
   check(current() && captured.id === id && captured.revision === revision);
-  return sealed.text;
+  const project = JSON.parse(native.data);
+  const disclosure = await dependencyDisclosure(project.revisions.at(-1).document.authoredRecords);
+  const disclosed = await sealWithDisclosure(sealed.manifest, disclosure);
+  check(current());
+  return disclosed.text;
 }
 async function inspectGeneratedDiscoveryPackage(text: string) {
   const store = createOwnedProjectStore(new MemoryProjectBackend(), { hash: sha256Text, timestamp: () => new Date().toISOString() });
   const opened = await inspectProjectResearchPackageArtifacts(text, store.services, sha256Text);
   const latest = opened.original.revisions.at(-1); check(latest);
+  const evidence = await inspectGeneratedDiscoveryEvidence(latest.document.authoredRecords);
+  const entry = opened.manifest.entries.find(e => e.id === disclosureId);
+  let disclosure: unknown = { status: 'not-recorded', authority: 'none' };
+  if (entry) {
+    check(entry.kind === 'evidence' && entry.required && entry.availability === 'included' && entry.data !== undefined);
+    const expected = await dependencyDisclosure(latest.document.authoredRecords);
+    check(canonical(entry.data) === canonical(expected));
+    disclosure = { status: 'integrity-checked-untrusted', value: expected, authority: 'none' };
+  }
   return freeze({ packageSHA256: opened.manifest.integrity.sha256, originalProjectId: opened.original.id,
-    revision: latest.revision, evidence: await inspectGeneratedDiscoveryEvidence(latest.document.authoredRecords),
+    revision: latest.revision, evidence, dependencyDisclosure: disclosure,
     imported: false as const, executed: false as const, authority: 'none' as const });
 }
 

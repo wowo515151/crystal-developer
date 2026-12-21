@@ -23,5 +23,6 @@ export async function restoreGeneratedDiscoveryPackageInert(store: ProjectStore,
   const restored = await restoreOwnedProjectResearchPackageInert(store, text, captured, sha256Text);
   const latest = restored.state.project.revisions.at(-1);
   const evidence = await inspectGeneratedDiscoveryEvidence(latest?.document.authoredRecords ?? []);
-  return { ...restored, evidence, originalProjectId: inspected.originalProjectId };
+  return { ...restored, evidence, dependencyDisclosure: inspected.dependencyDisclosure,
+    originalProjectId: inspected.originalProjectId };
 }
