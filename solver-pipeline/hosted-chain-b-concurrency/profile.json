@@ -1696,9 +1696,9 @@
     },
     {
       "path": "dataviewer/solvers/adapters/openchemlib-captured-parallel.mjs",
-      "gitBlob": "933aec9ad13d48f0e4bee65667f60e24751c31ee",
-      "sha256": "4197b30e7d30cb651e1d247647abf65e1f8eeda18be34ea948d5d2394bb2f6f0",
-      "bytes": 8644
+      "gitBlob": "8c2e90964dc45741c2c0c23c0997769e61a1be58",
+      "sha256": "029875ee439af9162f7e747006cac01a0257e7ac911eb6f674f082d8fba0af84",
+      "bytes": 8646
     },
     {
       "path": "dataviewer/solvers/adapters/openmm-dispatcher.mjs",

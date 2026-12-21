@@ -83,7 +83,7 @@ export async function runOpenChemLibCapturedParallel(input, { signal } = {}) {
       if (trust !== 'integrity-checked-untrusted') throw new Error('Captured result was not inspected.');
       const result = evidence.result, node = result.outputs[0], value = node.artifact.value;
       const selected = value.attempts.find(attempt => attempt.seed === value.selectedSeed && attempt.status === 'success');
-      if (record.kind !== 'chain-b-captured-native@1' || result.executionKind !== 'native' ||
+      if (evidence.kind !== 'chain-b-captured-native@1' || result.executionKind !== 'native' ||
           value.engine !== 'OpenChemLib JS 9.26.0' || !selected || !Number.isFinite(selected.minimizedEnergy))
         throw new Error('Captured result has no supported successful candidate.');
       return { inputs:result.inputsSHA256, definition:result.definitionSHA256, artifact:node.artifact.sha256,

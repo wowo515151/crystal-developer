@@ -48,7 +48,7 @@ jobs:
           profile='solver-pipeline/hosted-chain-b-concurrency/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d' ' -f1)" == "8a152d2ea37a60a752eb972ca0ba34b0dcfbd274f09e0d5c545596c37215720e" ]]
+          [[ "$(sha256sum "$profile" | cut -d' ' -f1)" == "e4a2c7724d9e155201cb6ad923ed5b37b8b423fc7dd5033e453f4bebbb7013f8" ]]
           jq -e '.version == 1 and (.files | length) > 0 and ((.files | length) + (.assets | length)) <= 1500' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
