@@ -1,0 +1,68 @@
+const check = (condition, code) => { if (!condition) throw Error(code); };
+const part = (root, name) => root.querySelector('[data-part="' + name + '"]');
+const status = root => part(root, 'status').textContent;
+const edit = (field, value) => {
+  field.value = value;
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+};
+async function wait(predicate) {
+  const end = performance.now() + 15000;
+  while (!predicate()) {
+    check(performance.now() < end, 'DOM_TIMEOUT');
+    await new Promise(resolve => setTimeout(resolve, 25));
+  }
+}
+async function click(root, name, expected) {
+  check(!part(root, name).disabled, 'CONTROL_DISABLED');
+  part(root, name).click();
+  await wait(() => status(root).startsWith(expected) || status(root).startsWith('Operation rejected:'));
+  check(status(root).startsWith(expected), 'ACTION_REJECTED');
+}
+const nonce = new URL(location.href).searchParams.get('nonce');
+let phase = 'MOUNT', fetchCount = 0;
+const realFetch = globalThis.fetch.bind(globalThis);
+globalThis.fetch = (...args) => { fetchCount++; return realFetch(...args); };
+let report;
+try {
+  await wait(() => status(document.getElementById('chain-f-panel')) === 'Source studies loaded.');
+  const before = fetchCount, ids = new Set(), rows = [];
+  for (const name of ['thermal', 'zt', 'ceramic']) {
+    phase = name.toUpperCase();
+    const root = document.getElementById('chain-' + name + '-panel');
+    const field = part(root, 'project'), id = field.getAttribute('aria-describedby');
+    const message = document.getElementById(id);
+    check(id && !ids.has(id) && message && root.contains(message), 'FIELD_ASSOCIATION');
+    ids.add(id);
+    await click(root, 'run', name === 'thermal' ? 'Synthetic screen retained.' : 'Synthetic handoff retained.');
+    await click(root, 'export', 'Project JSON ready to copy.');
+    const original = field.value;
+    check(original.length > 0, 'EXPORT_EMPTY');
+    await click(root, 'reopen', 'Imported evidence inspected.');
+    const identity = part(root, 'identity').textContent;
+    check(identity.startsWith('Imported, integrity checked only'), 'IMPORTED_IDENTITY');
+    edit(field, '{');
+    part(root, 'reopen').click();
+    await wait(() => status(root).startsWith('Operation rejected:'));
+    check(field.getAttribute('aria-invalid') === 'true' && message.textContent &&
+      document.activeElement === field && part(root, 'identity').textContent === identity, 'INLINE_ERROR');
+    edit(field, original);
+    check(!field.hasAttribute('aria-invalid') && !message.textContent, 'ERROR_CLEARED');
+    part(root, 'reopen').click();
+    check(!part(root, 'cancel').disabled, 'INSPECTION_PENDING');
+    edit(field, '{');
+    const cancelled = 'Project text changed. Pending inspection cancelled. Prior result retained.';
+    check(status(root) === cancelled && part(root, 'cancel').disabled, 'EDIT_CANCEL');
+    await new Promise(resolve => setTimeout(resolve, 250));
+    check(status(root) === cancelled && part(root, 'identity').textContent === identity, 'LATE_PUBLICATION');
+    await click(root, 'export', 'Project JSON ready to copy.');
+    check(field.value === original, 'EXPORT_IDENTITY');
+    rows.push({ name, association: true, focus: true, clear: true, pendingEdit: true, retainedExport: true });
+  }
+  check(fetchCount === before, 'UNEXPECTED_FETCH');
+  report = { ok: true, rows, noFetch: true };
+} catch {
+  report = { ok: false, phase };
+}
+globalThis.fetch = realFetch;
+await realFetch('/__project_feedback_result', { method: 'POST',
+  headers: { 'content-type': 'application/json', 'x-fixture-nonce': nonce }, body: JSON.stringify(report) });

@@ -9,6 +9,7 @@
     "sha256": "5f18956a231c2d7273198b26ea649b6c85ed9de29f17b96a6298efeb7ac3c3bd"
   },
   "modules": [
+    { "path": "apps/web/project-feedback.mjs", "sha256": "5b51250dec36064ab950bff059723e7e926b9fef18af078e9365da4507bcedcc" },
     { "path": "packages/chains/src/declared-detector-workbench.ts", "sha256": "0264ab89b2eb964581211497821068c0cb81859e84d0f0878fb7146f02fc6b36" },
     { "path": "packages/chains/src/chain-declared-detector.ts", "sha256": "8c593076f970de2b85057d7e8e5d78c59f22f488e0be55af6776174f4fbaecfa" },
     { "path": "packages/detectors/src/declared-study.ts", "sha256": "ce848bdc820d7f37ace4a42845b216214805db0c88f5633a6a76fd5d4ac00c69" },
@@ -134,7 +135,7 @@
     },
     {
       "path": "apps/web/chain-zt/view.mjs",
-      "sha256": "e06cfd0c440250fc3d19a8c4f91e10ad3d595945cfeec3303e5030404ed1ef1c"
+      "sha256": "99d0849a2bd993c109b088ea61f23cf64e9c76af6fb572dd6d7ff60ee2c9cc5e"
     },
     {
       "path": "packages/chains/src/chain-zt-controller.ts",
@@ -598,7 +599,7 @@
     },
     {
       "path": "apps/web/chain-ceramic/view.mjs",
-      "sha256": "e53db06422222e54810838125b4dffeaa44be603858fe93bf276ea55fce925c5"
+      "sha256": "c25fa5ce3f422810e78881459c408cbeb8a66e6c0c57d9f24a682067b6bef363"
     },
     {
       "path": "packages/chains/src/chain-ceramic-controller.ts",
@@ -618,7 +619,7 @@
     },
     {
       "path": "apps/web/chain-thermal/view.mjs",
-      "sha256": "58a2c33c25d1bd8a3b9f9c313f0c6bdaae26f1824313d3b189767f503c4a537a"
+      "sha256": "3cf418f17fde0ec992e852307d862a082883555c9e5fbfc64c786257ab91f2a7"
     },
     {
       "path": "packages/chains/src/chain-thermal-controller.ts",
