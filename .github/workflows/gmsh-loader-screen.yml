@@ -41,7 +41,7 @@ jobs:
           git symbolic-ref HEAD refs/heads/qualification
           git update-ref refs/heads/qualification FETCH_HEAD
           git sparse-checkout init --no-cone
-          git sparse-checkout set --no-cone /scripts/inspect-gmsh-loader-contract.mjs
+          git sparse-checkout set --no-cone /scripts/inspect-gmsh-loader-contract.mjs /scripts/inspect-gmsh-package.mjs
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
