@@ -2,7 +2,7 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "2bbbecf4fdfc33d61838e186625c6c93a6a879f9a88a5e0b40c42809dccd4c39"
+    "sha256": "a5a074f0fe8208e9cc15d5ea30e7a00265820622ec177ac23c314542c714c35f"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
@@ -710,7 +710,7 @@
     },
     {
       "path": "apps/web/orbital-source/view.mjs",
-      "sha256": "9e397495c3d038aa3925d3b2060536b23971e7c5d8f6cda4a561e9f0c18b9c40"
+      "sha256": "7e4e0899f0a766fcb87a5b2f73d73ab2dd2a54b7a83dbbcddad42aee69fbbfe0"
     },
     {
       "path": "apps/headless/src/workbench-orbital-source.ts",

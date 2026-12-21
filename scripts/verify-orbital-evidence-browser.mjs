@@ -97,7 +97,7 @@ try {
   const report = await outcome;
   const hash = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
   check(report.ok === true && report.durable && report.keyboardFocus && report.staleSelectionDisabled &&
-    report.forgedRejected && report.staleRevisionRejected && report.inertSourceFetches === 0 &&
+    report.forgedRejected && report.staleRevisionRejected && report.lifecycle === true && report.inertSourceFetches === 0 &&
     report.browserIdentity === 'browser-build' && report.packageInspected,
     'FIXTURE_' + String(report.phase ?? '') + '_' + String(report.code ?? 'INVALID').slice(0, 64));
   resultReport = { sourceCommit: expected, probeId: probe, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,

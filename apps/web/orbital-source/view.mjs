@@ -2,7 +2,7 @@ import { listWorkbenchOrbitalSources, prepareWorkbenchOrbitalEvidence } from '..
 import { inspectNativeOrbitalResearchPackage } from '../../headless/src/workbench-orbital-evidence.ts';
 
 /** One focused view, reusable in the owned workbench. No automatic preparation. */
-export function mountOrbitalSource(root, { save, inspectSaved, exportPackage }) {
+export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, inspectPackage = inspectNativeOrbitalResearchPackage }) {
   root.innerHTML = `<h2>Archived orbital fields</h2>
     <p>Inspect a stored calculation field. Values are parsed grid samples. Phase, normalization, physical accuracy and upstream geometry rights remain unqualified.</p>
     <button data-part="list">Load installed field list</button>
@@ -18,11 +18,14 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage }) 
     <button data-part="export">Export selected project package to text</button>
     <button data-part="reopen">Inspect package text without execution</button>`;
   const el = name => root.querySelector('[data-part="' + name + '"]');
-  let datasets = [], live = null, controller = null, epoch = 0;
+  let datasets = [], live = null, controller = null, epoch = 0, publication = 0, disposed = false;
+  const current = token => !disposed && token === epoch;
   const status = text => { el('status').textContent = text; };
   const show = value => { el('raw').textContent = JSON.stringify(value, null, 2); };
   function invalidate() {
-    epoch++; controller?.abort(); controller = null; live = null;
+    if (disposed) return;
+    epoch++; publication++; controller?.abort(); controller = null; live = null;
+    el('raw').textContent = '';
     el('save').disabled = true; el('cancel').disabled = true;
   }
   function options(select, items, key, label) {
@@ -36,15 +39,16 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage }) 
   }
   el('dataset').onchange = () => { invalidate(); fields(); status('Selection changed. Inspect explicitly.'); };
   el('field').onchange = el('indices').oninput = () => { invalidate(); status('Selection changed. Inspect explicitly.'); };
+  el('package').oninput = () => { invalidate(); status('Package changed. Inspect explicitly.'); };
   el('cancel').onclick = () => { invalidate(); status('Inspection cancelled.'); };
   el('list').onclick = async () => {
     invalidate(); const token = epoch; controller = new AbortController();
     try {
       const list = await listWorkbenchOrbitalSources(controller.signal);
-      if (token !== epoch) return;
+      if (!current(token)) return;
       datasets = list; options(el('dataset'), list, 'datasetId', d => d.name); fields();
       status('Manifest fields listed. Local availability is checked on inspection.');
-    } catch { if (token === epoch) status('Installed orbital source is unavailable.'); }
+    } catch { if (current(token)) status('Installed orbital source is unavailable.'); }
   };
   el('inspect').onclick = async () => {
     invalidate(); const token = epoch; controller = new AbortController(); el('cancel').disabled = false;
@@ -53,33 +57,52 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage }) 
       if (!parts.length || parts.some(s => !/^\d+$/.test(s))) throw Error();
       const value = await prepareWorkbenchOrbitalEvidence({ datasetId: el('dataset').value,
         fieldId: el('field').value, indices: parts.map(Number) }, controller.signal);
-      if (token !== epoch) return;
+      if (!current(token)) return;
       live = value; show(value); el('save').disabled = false;
       status(value.field.quantity + ' · ' + value.field.units + ' · ' + value.samples.length + ' source samples. Physical accuracy unknown.');
-    } catch { if (token === epoch) status('Inspection unavailable or selection invalid.'); }
-    finally { if (token === epoch) el('cancel').disabled = true; }
+    } catch { if (current(token)) status('Inspection unavailable or selection invalid.'); }
+    finally { if (current(token)) el('cancel').disabled = true; }
   };
   el('save').onclick = async () => {
     const value = live, token = epoch;
     if (!value) return;
     el('save').disabled = true;
-    try { const message = await save(value); if (token === epoch) status(message); }
-    catch { if (token === epoch) status('Save rejected. Reinspect the selected project and revision.'); }
+    try { const message = await save(value); if (current(token)) status(message); }
+    catch { if (current(token)) status('Save rejected. Reinspect the selected project and revision.'); }
   };
   el('saved').onclick = async () => {
-    invalidate();
-    try { show(await inspectSaved()); status('Saved observations inspected as untrusted data.'); }
-    catch { status('No selected project or inspection unavailable.'); }
+    invalidate(); const token = epoch;
+    try {
+      const value = await inspectSaved();
+      if (!current(token)) return;
+      show(value); status('Saved observations inspected as untrusted data.');
+    } catch { if (current(token)) status('No selected project or inspection unavailable.'); }
   };
   el('reopen').onclick = async () => {
-    invalidate();
-    try { show(await inspectNativeOrbitalResearchPackage(el('package').value)); status('Package inspected without execution.'); }
-    catch { status('Package is invalid or exceeds limits.'); }
+    invalidate(); const token = epoch;
+    try {
+      const value = await inspectPackage(el('package').value);
+      if (!current(token)) return;
+      show(value); status('Package inspected without execution.');
+    } catch { if (current(token)) status('Package is invalid or exceeds limits.'); }
   };
   el('export').onclick = async () => {
-    try { el('package').value = await exportPackage(); status('Project package exported to text.'); }
-    catch (error) { status('Project package unavailable · ' +
-      (/^[A-Z_]{1,64}$/.test(error?.code ?? '') ? error.code : 'UNCLASSIFIED')); }
+    const token = epoch, request = ++publication;
+    try {
+      const value = await exportPackage();
+      if (!current(token) || request !== publication) return;
+      el('package').value = value; status('Project package exported to text.');
+    } catch (error) {
+      if (current(token) && request === publication) status('Project package unavailable · ' +
+        (/^[A-Z_]{1,64}$/.test(error?.code ?? '') ? error.code : 'UNCLASSIFIED'));
+    }
   };
-  return { invalidate };
+  function dispose() {
+    if (disposed) return;
+    invalidate(); disposed = true;
+    for (const name of ['dataset', 'field', 'indices', 'package', 'cancel', 'list', 'inspect', 'save', 'saved', 'reopen', 'export']) {
+      const node = el(name); node.onclick = node.onchange = node.oninput = null;
+    }
+  }
+  return { invalidate, dispose };
 }

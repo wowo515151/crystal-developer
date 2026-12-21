@@ -80,6 +80,7 @@ const orbitalView = mountOrbitalSource(byId('orbital-source-panel'), {
     return exportNativeOrbitalResearchPackage(current, id, revision, () => session === current);
   }
 });
+window.addEventListener('pagehide', event => { if (!event.persisted) orbitalView.dispose(); });
 export const chainAView = mountChainA(byId('chain-a-panel'), { prefix: 'workbench-chain-a-', saveEvidence,
   onCaptureChange: cids => { chainDView?.setCaptureOptions(cids); chainBView?.setCaptureOptions(cids); } });
 chainBView = mountCapturedChainB(byId('chain-b-panel'), { prefix: 'workbench-chain-b-',

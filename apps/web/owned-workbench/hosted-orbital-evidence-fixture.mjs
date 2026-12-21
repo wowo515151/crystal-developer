@@ -1,3 +1,4 @@
+import { mountOrbitalSource } from '/apps/web/orbital-source/view.mjs';
 import { prepareWorkbenchOrbitalEvidence } from '/apps/headless/src/workbench-orbital-source.js';
 import { saveNativeOrbitalEvidence } from '/apps/headless/src/workbench-orbital-evidence.js';
 import { WorkbenchProjectSession } from '/apps/headless/src/project-session.js';
@@ -35,7 +36,35 @@ function keyboardSelect(select, value) {
   select.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
   select.dispatchEvent(new Event('change', { bubbles: true }));
 }
+async function lifecycle() {
+  phase = 'LIFECYCLE';
+  const panel = document.createElement('section'); panel.hidden = true; document.body.append(panel);
+  let pending;
+  const deferred = () => new Promise((resolve, reject) => { pending = { resolve, reject }; });
+  const view = mountOrbitalSource(panel, { save: () => {}, inspectSaved: deferred, exportPackage: deferred, inspectPackage: deferred });
+  const part = name => panel.querySelector('[data-part="' + name + '"]');
+  const edit = (name, event) => part(name).dispatchEvent(new Event(event, { bubbles: true }));
+  const saved = part('saved').onclick();
+  edit('indices', 'input'); pending.resolve({ stale: true }); await saved;
+  check(part('raw').textContent === '' && part('status').textContent.startsWith('Selection changed'), 'STALE_SAVED');
+  part('package').value = 'current';
+  const reopened = part('reopen').onclick();
+  edit('package', 'input'); pending.resolve({ stale: true }); await reopened;
+  check(part('raw').textContent === '' && part('status').textContent.startsWith('Package changed'), 'STALE_REOPEN');
+  const exported = part('export').onclick();
+  part('cancel').onclick(); pending.resolve('obsolete'); await exported;
+  check(part('package').value === 'current' && part('status').textContent === 'Inspection cancelled.', 'STALE_EXPORT');
+  const valid = part('export').onclick(); pending.resolve('valid'); await valid;
+  check(part('package').value === 'valid' && part('status').textContent.startsWith('Project package exported'), 'ACTIVE_EXPORT');
+  const active = part('reopen').onclick(); pending.resolve({ authority: 'none' }); await active;
+  check(JSON.parse(part('raw').textContent).authority === 'none', 'ACTIVE_REOPEN');
+  const late = part('saved').onclick(); view.dispose(); const status = part('status').textContent;
+  pending.resolve({ stale: true }); await late;
+  check(part('raw').textContent === '' && part('status').textContent === status && part('saved').onclick === null, 'DISPOSED');
+  panel.remove();
+}
 async function initial() {
+  await lifecycle();
   phase = 'CREATE'; el('title').value = 'Orbital evidence qualification'; el('create').click();
   await wait(() => el('project-state').textContent.includes('indexeddb'));
   const id = el('project-id').value;
@@ -78,7 +107,7 @@ async function reopened(saved) {
   await backend.close();
   sessionStorage.removeItem('orbital-fixture');
   return { ok: true, durable: true, keyboardFocus: true, staleSelectionDisabled: true, forgedRejected: true,
-    staleRevisionRejected: true, inertSourceFetches: 0, browserIdentity: 'browser-build', packageInspected: true };
+    staleRevisionRejected: true, lifecycle: true, inertSourceFetches: 0, browserIdentity: 'browser-build', packageInspected: true };
 }
 let report;
 try {

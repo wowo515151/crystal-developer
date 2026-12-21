@@ -275,9 +275,9 @@
     },
     {
       "path": "apps/web/orbital-source/view.mjs",
-      "gitBlob": "3f9667dd6607da36dc5199f991acb8c8a83326a6",
-      "sha256": "9e397495c3d038aa3925d3b2060536b23971e7c5d8f6cda4a561e9f0c18b9c40",
-      "bytes": 5347
+      "gitBlob": "c6c62a23b79021dc668e4c53e54f40dd1a1bce95",
+      "sha256": "7e4e0899f0a766fcb87a5b2f73d73ab2dd2a54b7a83dbbcddad42aee69fbbfe0",
+      "bytes": 6380
     },
     {
       "path": "apps/web/owned-workbench/cod-crystal-lookup.mjs",
@@ -293,21 +293,21 @@
     },
     {
       "path": "apps/web/owned-workbench/entry.mjs",
-      "gitBlob": "c96aa04b5d96cbd7699d812f65e08b98724adc79",
-      "sha256": "973cf591fc1b2ea233a12312b08efcffbab03859f437e2728bae17102cc5c7d1",
-      "bytes": 70524
+      "gitBlob": "de2bf7e3406ed1216532cd517f7d8d51253ef2bf",
+      "sha256": "a5a074f0fe8208e9cc15d5ea30e7a00265820622ec177ac23c314542c714c35f",
+      "bytes": 70886
     },
     {
       "path": "apps/web/owned-workbench/hosted-orbital-evidence-fixture.mjs",
-      "gitBlob": "14d5d744d784e5a0c2feb807eacd6e2a0264c0d2",
-      "sha256": "5ba2338e78b9bd56cda62b3de638a7950a3f968633858934fccb6e66ac90e546",
-      "bytes": 5703
+      "gitBlob": "b0667639874fb9c0f83dba58aa04de2dac168fd0",
+      "sha256": "f88245841d02a39ae51910330092b2daa43357bf533c48020d1054882536ed23",
+      "bytes": 7818
     },
     {
       "path": "apps/web/owned-workbench/index.html",
-      "gitBlob": "f7cc3a67ff259576cf0daac172aa05c7dc389049",
-      "sha256": "cd3af6375851c21fef8801228b21ff05b0b28a29d5788cca5abe1da9b6865015",
-      "bytes": 16671
+      "gitBlob": "883012ab5e7a5af32e5c3c782774877b40af2d23",
+      "sha256": "5f18956a231c2d7273198b26ea649b6c85ed9de29f17b96a6298efeb7ac3c3bd",
+      "bytes": 16819
     },
     {
       "path": "apps/web/owned-workbench/preview-examples.mjs",
@@ -413,9 +413,9 @@
     },
     {
       "path": "dataviewer/solvers/adapter-contract.mjs",
-      "gitBlob": "b8d66fee57e90ea9d9d6b9c8c5c5102e354e3f40",
-      "sha256": "baa285c1de625849f6a6f4d8e5d1c9584ba6df7789fc2e234f4fecfaa20ecab8",
-      "bytes": 39293
+      "gitBlob": "accb33bde7bf569be35b2111b97a2b35a66cbdce",
+      "sha256": "a4a2ea6d0e8c869ea5b44aeb85bd084edb8724363012c4daf62d97b801648640",
+      "bytes": 44950
     },
     {
       "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",
@@ -503,9 +503,9 @@
     },
     {
       "path": "dataviewer/solvers/adapters/rdkit-descriptors-contract.mjs",
-      "gitBlob": "fad57815c909cfae7f81c6ab22435412fdedf4a4",
-      "sha256": "325ab4d3e97bb1f434fdbfb18f98415157bd3ff7e53a60edd355bb746b062c1e",
-      "bytes": 6417
+      "gitBlob": "b6f5450158e59b534d55f5fb7cf96defcfd573cd",
+      "sha256": "67a21cb10c970cc62e319a8954faad962b442eed32b28e8e4cc1dd34f55ecf44",
+      "bytes": 7109
     },
     {
       "path": "literature-pipeline/adopted-pin.json",
@@ -1031,9 +1031,9 @@
     },
     {
       "path": "packages/projects/src/store.ts",
-      "gitBlob": "c37f24cba7139d71ceb7573514b608731c738837",
-      "sha256": "6d710d533b16eb63ab859f55c995edd4c42bed5af696ad1c48e6ce75106a76d9",
-      "bytes": 22636
+      "gitBlob": "1090ee5e26e826204e4fa7421eff319fef0c8cc9",
+      "sha256": "e41bd38c7ce281506815efac642ba4750e7be901814c6aaa5b12fc5b412a7249",
+      "bytes": 22938
     },
     {
       "path": "packages/ranking/src/ranking.ts",
@@ -1151,15 +1151,15 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "8f4abb0a010cb3668d448e0ce2ae95682d22d63b",
-      "sha256": "95a555de3816a637d16f285c955dcfa45c89cc6c469f8e0409ac0717635bbd2a",
-      "bytes": 35077
+      "gitBlob": "3e91f83cfa2dc14f251881006822674e531c8012",
+      "sha256": "e3e3a96379f463d95b19da954b5fad46b589e68f603551d9638be79d4e69d743",
+      "bytes": 39151
     },
     {
       "path": "scripts/verify-orbital-evidence-browser.mjs",
-      "gitBlob": "3fa7f6dc7c7fc818f91edf18c6906bc9d462e7f5",
-      "sha256": "f4d24ae70d827cc3fbef585559ff174929b3903f971e4ba93cd098f144eb654e",
-      "bytes": 8686
+      "gitBlob": "37e30abf95ed24eb29c890b2f164efbe063be821",
+      "sha256": "7206918e7bdb11e10d3a76fb570544b693040fdcbd72d68629659069f948509c",
+      "bytes": 8715
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",
