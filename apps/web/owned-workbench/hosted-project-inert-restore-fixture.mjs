@@ -63,7 +63,7 @@ try {
     input: { ...doc.input, schemaHash: '0'.repeat(64) } }, sha256Text), 'DEPENDENCY_UNAVAILABLE'), 'SCHEMA');
   const aborted = new AbortController(); aborted.abort();
   check(await rejected(() => restoreOwnedProjectResearchPackageInert(store, packageText, { ...options, newProjectId: target,
-    signal: aborted.signal }, sha256Text), 'CANCEL'), 'CANCEL');
+    signal: aborted.signal }, sha256Text), 'CANCELLED'), 'CANCEL');
   check(await rejected(() => store.open(target), 'NOT_FOUND') && (await store.open(originalId)).project.revision === original.project.revision, 'ABSENT');
   report = { ok: true, explicitInspectRestoreOpen: true, durableReopen: true, inert: true, unchangedOriginal: true,
     tamper: true, collision: true, pack: true, schema: true, cancel: true, noMutation: true };

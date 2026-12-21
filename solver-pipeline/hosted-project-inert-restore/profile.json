@@ -236,7 +236,7 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-project-inert-restore-fixture.mjs",
-      "sha256": "5ef3e924ffdb1aca5943c11972f2414c96e72fef7801c3342a5d9fbaa4704ad6"
+      "sha256": "6a761b94e9ff3728adbcde01c617f3ea917e72fc28e00ebb72c67d292986a838"
     },
     {
       "path": "apps/web/owned-workbench/index.html",
