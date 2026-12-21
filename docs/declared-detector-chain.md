@@ -21,3 +21,10 @@ at `34c0b337` failed in the combined retrieve/verify/execute step. Official
 metadata does not identify the failing substage. The source-only graph check
 matched 13 committed files. The new chain's runtime qualification remains open;
 the earlier declared-study qualification does not establish this integration.
+
+The [stage-separated run](https://github.com/wowo515151/crystal-developer/actions/runs/50735125198)
+passed source retrieval and verification but failed execution. The runner was
+then corrected to use the base study's frozen data rather than an unavailable
+issuance API. The [corrected run](https://github.com/wowo515151/crystal-developer/actions/runs/50735577909)
+again passed verification and failed execution. The precise execution failure
+is unknown from the permitted metadata. No runtime qualification is claimed.
