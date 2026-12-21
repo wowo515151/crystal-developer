@@ -41,10 +41,12 @@ const temp=mkdtempSync(join(parent,'webgpu-md-browser-'));
 const cleanup={browserExitObserved:false,groupSignal:null,serverClosed:false,tempRemoved:false};
 let browser,server,timer,report=null,primary=null,origin;
 function validateReport(r) {
-  check(r && Object.keys(r).every(k=>['schema','stage','secure','api','adapter','registry','negatives','leases','inputSHA256','result',
+  check(r && Object.keys(r).every(k=>['schema','stage','secure','api','adapter','registry','negatives','inert','leases','inputSHA256','result',
     'reference','errors','passed','error'].includes(k)) && r.schema===1 && r.secure===true &&
     typeof r.api==='boolean' && r.inputSHA256===identity &&
     JSON.stringify(r.registry)===JSON.stringify({defaultExcluded:true,optInListed:true,provisioned:true,id:'webgpu-md-lj-shifted'}) &&
+    JSON.stringify(r.inert)===JSON.stringify({rejected:['top-getter','deep-getter','top-toJSON','deep-toJSON',
+      'class','symbol','sparse','array-class'],hookCalls:0}) &&
     JSON.stringify(r.negatives)===JSON.stringify(['units','overlap','duplicate','cell','count','preabort']),'REPORT');
   const info=r.adapter;
   if(info!==null) check(info && Object.keys(info).length===4 && ['vendor','architecture','description'].every(k=>
@@ -58,7 +60,7 @@ function validateReport(r) {
     check(r.passed===false && info!==null && r.result===null && r.leases===null && !r.error &&
       (info.fallback!==true || !/swiftshader/i.test(Object.values(info).join(' '))),'NON_SOFTWARE'); return r;
   }
-  const safeErrors=['REGISTRY','AVAILABILITY','NEGATIVE','PREABORT','BINDING','GEOMETRY','FORCE_SHAPE','TOLERANCE','WEBGPU_UNAVAILABLE','DEVICE_LIMIT',
+  const safeErrors=['REGISTRY','AVAILABILITY','NEGATIVE','INERT_INPUT','PREABORT','BINDING','GEOMETRY','FORCE_SHAPE','TOLERANCE','WEBGPU_UNAVAILABLE','DEVICE_LIMIT',
     'GPU_VALIDATION','INPUT_IDENTITY','LEASE_BUSY','LEASE_CANCEL','GPU_BUSY','Error','TypeError','OperationError',
     'GPUValidationError','AbortError','NotSupportedError','UNCLASSIFIED'];
   if(r.error) {

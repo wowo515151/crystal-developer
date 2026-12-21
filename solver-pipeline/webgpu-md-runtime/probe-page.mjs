@@ -5,7 +5,7 @@ import { input, evaluatedInput, reference } from './fixture-coverage.mjs';
 const check=(v,c)=>{if(!v) throw Error(c);};
 const clean=x=>typeof x==='string'?x.replace(/[^A-Za-z0-9 ._+()/-]/g,'').slice(0,96):'';
 const report={schema:1,stage:'validation',secure:globalThis.isSecureContext,api:!!navigator.gpu,adapter:null,
-  registry:null,negatives:[],leases:null,inputSHA256:null,result:null,reference:null,errors:null,passed:false};
+  registry:null,negatives:[],inert:null,leases:null,inputSHA256:null,result:null,reference:null,errors:null,passed:false};
 try {
   const solver=getSolver('webgpu-md-lj-shifted',{enableWebgpuMdLJ:true});
   check(!getSolver('webgpu-md-lj-shifted') && solver && typeof solver.run==='function' &&
@@ -26,6 +26,24 @@ try {
     let rejected=false; try {validateWebgpuMdLJ(v);} catch {rejected=true;}
     check(rejected,'NEGATIVE'); report.negatives.push(name);
   }
+  let hooks=0;
+  const top=structuredClone(input), deep=structuredClone(input), jsonTop=structuredClone(input),
+    jsonDeep=structuredClone(input), instance=Object.assign(new (class Request {})(),input),
+    symbol=structuredClone(input), sparse=structuredClone(input), arrayClass=structuredClone(input);
+  Object.defineProperty(top,'schema',{enumerable:true,get(){hooks++;return 1;}});
+  Object.defineProperty(deep.particles[0].position,'0',{enumerable:true,get(){hooks++;return 0.25;}});
+  jsonTop.toJSON=()=>{hooks++;return input;};
+  jsonDeep.particles[0].toJSON=()=>{hooks++;return input.particles[0];};
+  symbol[Symbol('extra')]=true;
+  delete sparse.particles[0].position[0];
+  arrayClass.box=new (class Cell extends Array {})(...input.box);
+  const inertCases=[['top-getter',top],['deep-getter',deep],['top-toJSON',jsonTop],['deep-toJSON',jsonDeep],
+    ['class',instance],['symbol',symbol],['sparse',sparse],['array-class',arrayClass]];
+  for(const [name,v] of inertCases) {
+    let rejected=false; try {await runWebgpuMdLJ(v);} catch {rejected=true;}
+    check(rejected && hooks===0,'INERT_INPUT');
+  }
+  report.inert={rejected:inertCases.map(([name])=>name),hookCalls:hooks};
   const abort=new AbortController(); abort.abort();
   let aborted=false; try {await runWebgpuMdLJ(input,{signal:abort.signal});} catch(e) {aborted=e.name==='AbortError';}
   check(aborted,'PREABORT'); report.negatives.push('preabort');
@@ -72,7 +90,7 @@ try {
     }
   }
 } catch(e) {
-  const codes=['REGISTRY','AVAILABILITY','NEGATIVE','PREABORT','BINDING','GEOMETRY','REFERENCE','FORCE_SHAPE','TOLERANCE','WEBGPU_UNAVAILABLE','DEVICE_LIMIT','GPU_VALIDATION','INPUT_IDENTITY','LEASE_BUSY','LEASE_CANCEL','GPU_BUSY'];
+  const codes=['REGISTRY','AVAILABILITY','NEGATIVE','INERT_INPUT','PREABORT','BINDING','GEOMETRY','REFERENCE','FORCE_SHAPE','TOLERANCE','WEBGPU_UNAVAILABLE','DEVICE_LIMIT','GPU_VALIDATION','INPUT_IDENTITY','LEASE_BUSY','LEASE_CANCEL','GPU_BUSY'];
   report.error=codes.includes(e?.message)?e.message:['Error','TypeError','OperationError','GPUValidationError','AbortError','NotSupportedError'].includes(e?.name)?e.name:'UNCLASSIFIED';
 }
 await fetch('/result',{method:'POST',headers:{'content-type':'application/json','x-probe-nonce':new URL(location.href).searchParams.get('nonce')},
