@@ -1,6 +1,7 @@
 {
   "files": {
-    "apps/headless/src/generated-discovery-project.ts": "de8c957174e5ae0ccb64f762ae9f1651a94f51e72b0401c1548b2fdb3641cce4",
+    "apps/headless/src/generated-discovery-project.ts": "5f51530978e85f02b2714eee53bd2c7f25e1920d45b0c5cc2b0b17b18c9fd69d",
+    "apps/headless/src/generated-discovery-project-core.ts": "bd69438829ff644b0f8ea2a1178f059a2e015b328ce622dff991b64de845b65d",
     "apps/headless/src/native-catalogue-query-host.mjs": "592e477f1c688e98f84063f6ba79ea812dd41b000a674cc5a8ec5dcba4bc9059",
     "apps/headless/src/native-catalogue-query-issuance.mjs": "e69dd4ed3867dcd326b74c3f3a0e87985d34cfd21d1c9fe62bc88f6a625f9ab4",
     "apps/headless/src/native-catalogue-query-project.ts": "dd4beefdca823cdee6d22d9db9aed73af9ce25ed83cf18a514bbe8e18bfd0d91",
