@@ -224,7 +224,7 @@
     },
     {
       "path": "apps/web/owned-workbench/entry.mjs",
-      "sha256": "e0f89323ad19a00938878971f9f2a5ec26aa41f9a9d63e5d89ec006556931595"
+      "sha256": "39619a0abc8e131e8cad435ab95e6bab6b80ed5cd6b4c3c96b49d472257bda71"
     },
     {
       "path": "apps/web/owned-workbench/generated-discovery-project.ts",
@@ -236,7 +236,7 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-project-inert-restore-fixture.mjs",
-      "sha256": "6a761b94e9ff3728adbcde01c617f3ea917e72fc28e00ebb72c67d292986a838"
+      "sha256": "9ea853fb7574746102e1f9f8d82cd5279188042da658a67bb515f8a7493f0c55"
     },
     {
       "path": "apps/web/owned-workbench/index.html",
@@ -248,7 +248,7 @@
     },
     {
       "path": "apps/web/owned-workbench/project-restore-view.mjs",
-      "sha256": "277cdbc87f2371007fa1a5c04a275b18fea366ad3edc846c6e058bd73e5ad7b0"
+      "sha256": "ee8526b4cb77f8783082eeff12cfb25d4f86a17bced81171a6a9dcfb09692b87"
     },
     {
       "path": "apps/web/owned-workbench/pubchem-lookup.mjs",
@@ -968,7 +968,7 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "308d84758aadfad2e03e82397be2af27976c37bdb5a1fa404c43c234f13f39e8"
+      "sha256": "1804188fdd1279c959aa47febe67e0ab38098587714c20479ea61cae03ca0af2"
     },
     {
       "path": "scripts/verify-project-inert-restore-browser.mjs",

@@ -128,6 +128,6 @@ and input-schema identities and writes a new project ID. Open it explicitly
 after the committed ID is shown. Existing projects are never overwritten.
 Imported evidence remains untrusted, and missing dependencies and replay
 blockers remain visible. A restore does not execute, replay, or scientifically
-qualify the package. If a write is not confirmed, check the project list before
-retrying. Cancellation can prevent a pending commit but cannot undo a committed
+qualify the package. If a write is not confirmed, try opening the displayed target
+ID before retrying. Cancellation can prevent a pending commit but cannot undo a committed
 project.

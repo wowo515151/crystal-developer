@@ -49,7 +49,7 @@ export function mountProjectRestore(container, { store, compatibility, openProje
         replayBlockers: result.replayBlockers, missingDependencies: result.missingDependencies });
     } catch (error) {
       if (!disposed && ticket === generation) show(error?.code === 'CANCELLED' ? 'Restore cancelled before commit.'
-        : 'Restore not confirmed. Check the project list before retrying. Target: ' + id);
+        : 'Restore not confirmed. Try opening the target ID before retrying. Target: ' + id);
     } finally { if (pending === controller) pending = null; if (!disposed) sync(); }
   };
   const cancelRestore = () => pending?.abort();

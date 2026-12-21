@@ -551,7 +551,7 @@ async function run(action) {
   }
   if (busy) return;
   busy = true;
-  const buttons = [...document.querySelectorAll('button')].filter(button => !button.closest('[data-independent-chain-view]'));
+  const buttons = [...document.querySelectorAll('button')].filter(button => !button.closest('[data-independent-chain-view], #project-restore-panel'));
   buttons.forEach(button => { if (!['cancel-molecule', 'cancel-cod'].includes(button.id)) button.disabled = true; });
   try {
     display('status', 'Working…');

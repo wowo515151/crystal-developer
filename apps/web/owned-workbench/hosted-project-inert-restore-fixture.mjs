@@ -21,6 +21,7 @@ try {
   phase = 'CREATE'; document.getElementById('title').value = 'Authored inert restore source';
   document.getElementById('create').click();
   await wait(() => document.getElementById('status').textContent === 'Completed.' && document.getElementById('project-id').value);
+  check(part('restore').disabled && part('open').disabled && part('cancel').disabled, 'IDENTITY');
   const originalId = document.getElementById('project-id').value;
   phase = 'SAVE'; detector('project-save').click();
   await wait(() => detector('project-status').textContent.startsWith('Retained caller-unverified observation'));
@@ -35,6 +36,10 @@ try {
   const inspection = JSON.parse(part('status').textContent);
   check(inspection.originalProjectId === originalId && inspection.executed === false && inspection.replayPerformed === false
     && !part('restore').disabled && part('open').disabled, 'INSPECT');
+  const inspectedStatus = part('status').textContent;
+  part('text').value = '{}'; part('restore').click();
+  check(part('status').textContent === inspectedStatus && part('open').disabled, 'INSPECT');
+  part('text').value = packageText;
   phase = 'RESTORE'; part('restore').click();
   await wait(() => part('status').textContent.includes('Committed as a new project'));
   const restored = JSON.parse(part('status').textContent);
@@ -49,6 +54,7 @@ try {
   phase = 'OPEN'; part('open').click();
   await wait(() => document.getElementById('status').textContent === 'Completed.' &&
     document.getElementById('project-state').textContent.startsWith(restored.projectId));
+  check(part('restore').disabled && !part('open').disabled && part('cancel').disabled, 'IDENTITY');
   phase = 'TAMPER'; const tampered = JSON.parse(packageText); tampered.integrity.sha256 = '0'.repeat(64);
   part('text').value = JSON.stringify(tampered); part('text').dispatchEvent(new Event('input')); part('inspect').click();
   await wait(() => part('status').textContent.includes('could not be validated'));
