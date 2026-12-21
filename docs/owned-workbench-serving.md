@@ -21,6 +21,88 @@ The existing loopback policy permits explicit PubChem and COD connections.
 Opening the workbench does not acquire data. Source terms and native limits
 still apply to any explicit acquisition.
 
+## Use the native workbench
+
+1. Under **Project**, enter a title and select **Create project**. Keep the
+   displayed project ID. To return later, use **Open project** at the same
+   origin. The status identifies IndexedDB or an unsaved in-memory fallback.
+2. Follow the guided source, process and cost steps. Save each source or
+   reference explicitly. Review the assumptions before assessing a process or
+   comparison. Unknown values stay unknown. The examples are synthetic and do
+   not establish measured yield or actual cost.
+3. To use a retained molecule, search and retrieve it explicitly, then use
+   **Capture SDF and identity metadata** or **Acquire cohort**. Select the
+   retained capture in the relevant chain. For Chain B, inspect the source,
+   review the parameters and select **Run prepared capture** only when the
+   fixed host is provisioned. Its default unavailable state explains the
+   missing dependency. A provider CID does not establish source rights or
+   physical identity. See [Chain B](chain-b-captured-ensemble.md) for its
+   supported chemistry and host limits.
+4. Save fresh chain evidence with the panel's project-save control. Use
+   **Inspect saved evidence** in the project section to select a retained
+   record. **Export saved project to text** shows the current portable JSON;
+   keep a copy securely if you need a backup. It can contain source text.
+   Browser storage is not a backup.
+5. To examine a portable result, paste it into the matching chain's project
+   field and inspect it. Inspection does not run a model or grant a native
+   handle. For supported retained-source replay, select the saved source,
+   prepare it separately, then explicitly recalculate. Save the fresh evidence
+   and lineage together as a new revision. The original result remains intact. Missing or
+   mismatched runtime identities make replay unavailable.
+
+The [project guide](projects.md) describes revisions and storage limits.
+[Chain D](chain-d-workbench.md), [Chain E](chain-e-workbench.md) and
+[Chain F](chain-f-workbench.md) describe their independent inputs and limits.
+The workbench's **Native study command console** supports the fixed synthetic
+thermal interface. Choose a template, check its structure, then run it
+explicitly. It does not enable the public R1 facade or execute source code.
+
+## Native SDK and command inspection
+
+The console accepts this request for capability discovery
+
+```json
+{"protocolVersion":1,"requestId":"agent:1","method":"getCapabilities","arguments":{}}
+```
+
+Choose **Read command reference** for the supported console methods. Its
+response is local to the page. The [headless guide](headless.md) describes
+the separate R1 facade and its activation limits.
+
+The opt-in native Chain B SDK and serialized agent share the fixed host.
+For an existing portable B project, an integration can inspect its text
+without starting a calculation. In a Node 24 module at the source root
+
+```js
+import { readFile } from 'node:fs/promises';
+import { inspectCapturedChainBProject } from './packages/sdk/src/chain-b-native.mjs';
+const project = await readFile('saved-b-project.json', 'utf8');
+const result = await inspectCapturedChainBProject(project);
+console.log(result.trust);
+```
+
+Run that module with `node --experimental-strip-types <module.mjs>`. The
+fixed command also accepts one serialized agent request on standard input.
+For example, with `$project` set to the saved B JSON file in PowerShell
+
+```powershell
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$text = Get-Content -Raw -Encoding utf8 $project
+$request = @{ protocolVersion = 1; requestId = 'agent:inspect';
+  method = 'studies.inspectCapturedChainBProject'; arguments = @(@{ project = $text }) }
+$request | ConvertTo-Json -Depth 5 -Compress |
+  node --experimental-strip-types apps/headless/commands/chain-b-captured.mjs
+```
+
+The response reports `ok` and either `value` or `error`. The fixed B host
+requires separately provisioned, verified runtime assets for calculation;
+inspection does not provision or execute them. The command accepts bounded
+data, not an executable path. See the [B interface guide](chain-b-captured-ensemble.md)
+for explicit run and replay contracts. The [E command guide](chain-e-native-command.md)
+documents current and fixed historical build selection. Native interfaces do
+not establish scientific validity, source rights, generated-compiler parity
+or public deployment.
+
 The [hosted static-serving check](https://github.com/wowo515151/crystal-developer/actions/runs/50580858845)
 at `0507229` checked all 155 manifest routes, the fixed-origin CLI, headers and
 negative integrity/containment cases. The preceding [run](https://github.com/wowo515151/crystal-developer/actions/runs/50580710258)

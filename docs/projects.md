@@ -1,5 +1,24 @@
 # Local project persistence
 
+## Owned workbench workflow
+
+Use **Create project** or enter an existing ID and select **Open project**
+in the [owned workbench](owned-workbench-serving.md). Reopening does not run
+a study. Save fresh evidence explicitly, then use **Inspect saved evidence**
+and **Export saved project to text** to inspect or retain it. Copy the JSON
+securely if you need a backup. It can include source text.
+
+The displayed storage status distinguishes IndexedDB from an unsaved
+in-memory fallback. Export before closing an unsaved project. A conflicting
+revision is refused, so reopen the current project before retrying an edit.
+Portable inspection checks internal bindings and leaves imported evidence
+untrusted. A new calculation requires an explicit supported preparation and
+run; imported records do not confer execution authority.
+
+The project profile retains up to 100 revisions, 100 runs and 16 packs within
+8 MiB. It does not silently discard history. The historical implementation
+notes below also describe the earlier Dexie and generated R1 paths.
+
 The native ProjectStore keeps exact source, ordered input JSON and decimal strings, immutable pack versions/hashes, local price overrides, authored records, preferences, revision history and immutable run manifests. Generated schemas validate source/input/artifact summaries; source, input, revision and run hashes are checked before admission. A run must retain the source/input/packs of its captured project revision. Reusing a run ID with different content is refused.
 
 `ProjectRun` now retains `emittedJavaScript: string | null` and a required native `RunManifest`. The store recomputes the actual retained JavaScript hash; it never executes that text. A failed compilation or earlier failure records both emission and emitted hash as explicit null. A succeeded run requires retained emission and non-null compiler/runtime versions. Component versions may be null only when that component did not execute; callers must obtain real versions from the release/compiler/runtime. The synthetic native fixtures explicitly identify their invented test versions and do not claim actual compiler execution.

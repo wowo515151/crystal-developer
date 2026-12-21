@@ -1,3 +1,20 @@
+# Headless and native command access
+
+For the current owned workbench, follow [Serve the owned workbench](owned-workbench-serving.md).
+Its **Native study command console** exposes a fixed synthetic thermal interface.
+Choose a template, check the JSON structure and run explicitly. Changing the
+request marks the previous response stale. Cancel rejects pending publication.
+The console does not install `window.crystalDeveloper` or enable guest code.
+
+For a fixed native command, use the source-root examples in the
+[workbench guide](owned-workbench-serving.md#native-sdk-and-command-inspection).
+The opt-in native interfaces are distinct from the R1 generated facade below.
+The R1 entry requires an explicitly enabled native build and its existing
+compiler/runtime qualification. A URL cannot enable it.
+
+## R1 reference and historical verification
+
+
 The minimal browser entry is `headless/index.html`, relative to the application base. Its actual HTML output path is verified by the hosted fixture after a multi-entry Vite build. The parent release build owns publication wiring; this candidate does not enable R1 or change the public R0 registry.
 
 The page statically imports only native build-profile selection and bounded JSON command parsing. If the native R1 flag is false, it displays an explicit unavailable state, leaves command controls disabled, installs no facade and imports no session/science/compiler/runtime modules. Query parameters cannot enable the native flag. If enabled, it lazily calls `createWorkbenchSession({mode:'headless',profile:'r1',r1:nativeR1Options()})` and installs the same `window.crystalDeveloper` facade as the visual workbench. It does not submit a study automatically. Its plain DOM controls use the same generated command schemas and bounded dispatcher; no React, Monaco or scientific rendering adapter is required by this entry.
