@@ -90,7 +90,7 @@ try {
   const report = await outcome;
   const hash = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
   check(report.ok === true && report.readAborts === 1 && report.nativeReadAborts === 1 &&
-    report.writeAborts === 1 && report.attempts === 0 && report.originalRevision === 1 &&
+    report.writeAborts === 1 && report.attempts === 0 && report.createImportAborts === 3 && report.createImportPreserved === true && report.originalRevision === 1 &&
     report.recoveredRevision === 2 && report.freshPage && report.uiPreserved && report.testDatabaseRemoved &&
     [report.bHash, report.originalHash, report.recoveredHash, report.portableHash].every(hash),
     'FIXTURE_' + String(report.phase ?? '') + '_' + String(report.code ?? 'INVALID').slice(0, 64));

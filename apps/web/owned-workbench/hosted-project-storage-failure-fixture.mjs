@@ -82,6 +82,28 @@ async function initial() {
   } finally { proto.get = get; NativeIndexedDbProjectBackend.prototype.compareAndSwap = cas; }
   check(await backend.get(id) === original, 'READ_PRESERVED');
 
+  // Abort the actual create/import CAS transaction. An unknown target must
+  // never be shadowed by an unsaved fallback, even when the ID already exists.
+  phase = 'CREATE_IMPORT_ABORT';
+  let createImportAborts = 0;
+  const missingId = 'project:storage-unconfirmed';
+  proto.get = function (key) {
+    const request = get.call(this, key);
+    if (this.transaction.db.name === dbName && this.transaction.mode === 'readwrite' && (key === id || key === missingId)) {
+      createImportAborts++; this.transaction.abort();
+    }
+    return request;
+  };
+  try {
+    check(await rejected(() => store.create(id, 'Must not shadow', doc), 'STORAGE_UNAVAILABLE'), 'CREATE_ABORT_CODE');
+    check(await rejected(() => store.import(original, id), 'STORAGE_UNAVAILABLE'), 'IMPORT_ABORT_CODE');
+    check(await rejected(() => store.create(missingId, 'Unconfirmed', doc), 'STORAGE_UNAVAILABLE'), 'NEW_ABORT_CODE');
+  } finally { proto.get = get; }
+  const preserved = await store.open(id);
+  check(createImportAborts === 3 && preserved.durability === 'indexeddb' && !preserved.unsaved &&
+    await store.export(id) === original && await backend.get(id) === original &&
+    await rejected(() => store.open(missingId), 'NOT_FOUND'), 'CREATE_IMPORT_PRESERVED');
+
   // Abort after scheduling the actual put, before the transaction commits.
   phase = 'WRITE_ABORT';
   const session = await WorkbenchProjectSession.open(store, id, '', doc);
@@ -109,7 +131,7 @@ async function initial() {
   await backend.close();
   sessionStorage.setItem(key, JSON.stringify({ a, b, bHash: await sha256Text(bText), id, recoveredId,
     originalHash: await sha256Text(original), recoveredHash: await sha256Text(recoveredText),
-    portableHash: await sha256Text(portable), readAborts, nativeReadAborts, writeAborts, attempts }));
+    portableHash: await sha256Text(portable), readAborts, nativeReadAborts, writeAborts, attempts, createImportAborts, createImportPreserved: true }));
   location.reload();
 }
 async function reopened(saved) {

@@ -197,7 +197,12 @@ export class ProjectStore {
       if (memory) { if (memory.revision !== expected) fail('REVISION_CONFLICT', 'Project changed since the expected revision'); this.#fallback.set(project.id, clone(project)); return this.open(project.id); }
       let committed: boolean;
       try { committed = await this.backend.compareAndSwap(project.id, expected, text); }
-      catch { this.#fallback.set(project.id, clone(project)); return this.open(project.id); }
+      catch {
+        // An unavailable create/import CAS cannot establish that this ID is
+        // absent. Never shadow a possibly existing durable project in memory.
+        if (expected === null) fail('STORAGE_UNAVAILABLE', 'Project storage is unavailable; creation or import was not confirmed');
+        this.#fallback.set(project.id, clone(project)); return this.open(project.id);
+      }
       if (!committed) fail('REVISION_CONFLICT', 'Project changed in another session; the stored revision was preserved');
       return { project: freeze(clone(project)), durability: this.backend.durability, unsaved: this.backend.durability === 'memory',
         ...(this.backend.durability === 'memory' ? { warning: 'Project changes are in memory. Export a portable copy before closing.' } : {}) };
