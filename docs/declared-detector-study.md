@@ -72,3 +72,10 @@ Pasted study text is inspected for integrity only and remains untrusted. It
 does not run a study or issue native project-save authority. Cancellation
 suppresses late publication; the bounded synchronous calculation is not a
 worker-stop guarantee. The existing source, device and production limits apply.
+
+The [owned-browser cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50739365732)
+completed at `59fff1352a5c1d66e1b8292309d0656f010e97fe`. Its mandatory
+stock-Chrome checks exercised the owned build, condition editing, binding
+rejection, cancellation, captured export and inert inspection. This establishes
+the bounded form workflow for the authored example. Browser storage durability,
+physical accuracy and the separate CD079 storage checks remain unqualified here.
