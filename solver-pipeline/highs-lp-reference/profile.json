@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "scripts/verify-highs-lp-browser.mjs",
+      "sha256": "5afe3b17334fbe2b2b087acd1a5d21c9ef2b9508481587189f989b2050430951"
+    },
+    {
+      "path": "scripts/local-static-host.mjs",
+      "sha256": "30984683b21962c8e7c273abd33614feab42d4b8e9fe171f64f28632a32632c3"
+    },
+    {
+      "path": "packages/runner/src/scheduler.ts",
+      "sha256": "190aec9efec2b9781247c96d4e450f1000bb12a6e39c1c9016ddb9fb97df48bc"
+    },
+    {
+      "path": "dataviewer/solvers/adapter-contract.mjs",
+      "sha256": "a4a2ea6d0e8c869ea5b44aeb85bd084edb8724363012c4daf62d97b801648640"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/molstar-view-contract.mjs",
+      "sha256": "aa81a47b24b792b9a0cfa18936c81c5fcbe795f4b419d95286d08bf71abe69b4"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/highs-lp-contract.mjs",
+      "sha256": "11a8d0a2d06afc1e52750e17cdf055a9ca7968b1f7aef90fcc4f3c7e948a5f3a"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/highs-lp-host.mjs",
+      "sha256": "5867dfe490a629711db8ca5d234d901923310c548b93f588142aa8890148722b"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/highs-lp-worker.mjs",
+      "sha256": "f2f81ead3e43c56a0ab68608746966605d849f4504faf84b5f5a7b7567f184e0"
+    },
+    {
+      "path": "solver-pipeline/highs-lp-reference/browser-fixture.mjs",
+      "sha256": "7ca9d842f3e90051ea65cf2da55dc3606ce87aa5c5c018ed64cbe1a4e19ea347"
+    }
+  ]
+}
