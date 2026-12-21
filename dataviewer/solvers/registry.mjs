@@ -842,31 +842,14 @@ const optionalHighsLP = Object.freeze({
   run: async (...args) => (await import('./adapters/highs-lp-host.mjs')).runHighsLP(...args),
 });
 
-const optionalJaxWebgpu = Object.freeze({
-  id: 'jax-js-webgpu-linear', name: 'JAX-js · WebGPU linear solve',
-  description: 'Solve a bounded two-by-two linear system on WebGPU.',
-  status: 'Opt-in provisioned browser adapter',
-  browserExecution: 'Requires the pinned same-origin JAX-js runtime and WebGPU. No CPU fallback.',
-  outputEvidence: 'Reports the solution, residual and observed WebGPU dispatch count.',
-  inputExample: { matrix: [[4, 1], [1, 3]], rhs: [1, 2] },
-  evidence: [{ title: 'JAX-js solve API', url: 'https://jax-js.com/docs/_jax-js/jax/numpy/linalg/solve', checkedAt: '2026-12-21' }],
-  licenseNotice: 'JAX-js 0.1.30 declares MIT. Retain the upstream license with the provisioned runtime.',
-  licenseUrl: 'https://github.com/ekzhang/jax-js/blob/jax/v0.1.30/LICENSE',
-  limits: ['Nonsingular 2×2 systems with integer entries within ±1000.',
-    'Float32 numerical results are checked by residual. No physical or hardware-performance qualification.'],
-  run: async (...args) => (await import('./adapters/jax-webgpu-host.mjs')).runJaxWebgpu(...args),
-});
-
-export function getSolver(id, {enableWebgpuMdLJ=false, enableHighsLP=false, enableJaxWebgpu=false}={}) {
+export function getSolver(id, {enableWebgpuMdLJ=false, enableHighsLP=false}={}) {
   return solverRegistry.find(entry => entry.id === id) ??
-    [...(enableWebgpuMdLJ === true ? [optionalWebgpuMdLJ] : []), ...(enableHighsLP === true ? [optionalHighsLP] : []),
-      ...(enableJaxWebgpu === true ? [optionalJaxWebgpu] : [])].find(entry => entry.id === id) ?? null;
+    [...(enableWebgpuMdLJ === true ? [optionalWebgpuMdLJ] : []), ...(enableHighsLP === true ? [optionalHighsLP] : [])].find(entry => entry.id === id) ?? null;
 }
 
-export function publicSolverList({enableWebgpuMdLJ=false, enableHighsLP=false, enableJaxWebgpu=false}={}) {
+export function publicSolverList({enableWebgpuMdLJ=false, enableHighsLP=false}={}) {
   const entries = [...solverRegistry, ...(enableWebgpuMdLJ === true ? [optionalWebgpuMdLJ] : []),
-    ...(enableHighsLP === true ? [optionalHighsLP] : []),
-    ...(enableJaxWebgpu === true ? [optionalJaxWebgpu] : [])];
+    ...(enableHighsLP === true ? [optionalHighsLP] : [])];
   return entries.map(({ id, name, description, status, browserExecution, outputEvidence, evidence, limits, licenseNotice, licenseUrl, inputExample, curatedExamples }) => ({
     id, name, description, status, browserExecution, outputEvidence, limits, licenseNotice, licenseUrl,
     evidence: evidence.map(({ title, url, checkedAt }) => ({ title, url, checkedAt })),
