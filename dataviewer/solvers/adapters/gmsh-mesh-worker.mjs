@@ -1,5 +1,15 @@
 import { prepareGmshMesh, gmshRequestHash } from './gmsh-mesh-contract.mjs';
 
+// Only fixed policy categories are retained. No blocked URL, source, or error text is reported.
+let violation = '';
+self.addEventListener('securitypolicyviolation', event => {
+  const directive = event.effectiveDirective;
+  const kind = event.blockedURI === 'eval' && directive === 'script-src' ? 'EVAL'
+    : event.blockedURI === 'wasm-eval' ? 'WASM'
+      : directive === 'worker-src' ? 'WORKER' : directive === 'connect-src' ? 'CONNECT' : 'OTHER';
+  if (!violation || kind === 'EVAL') violation = kind;
+});
+
 self.addEventListener('message', async ({ data }) => {
   if (!Number.isSafeInteger(data?.id) || data.id < 1) return;
   let code = 'GMSH_BINDING', gmsh, initialized = false;
@@ -18,9 +28,11 @@ self.addEventListener('message', async ({ data }) => {
       if (memory.buffer instanceof SharedArrayBuffer) sharedMemory = true;
       return memory;
     } });
-    code = 'GMSH_RUNTIME';
+    code = 'GMSH_IMPORT';
     const { default: initialize } = await import('../../../assets/solvers/gmsh-0.4.0/gmsh.mjs');
+    code = 'GMSH_INIT';
     gmsh = await initialize(); gmsh.initialize(); initialized = true;
+    code = 'GMSH_OPTIONS';
     gmsh.option.setNumber('General.Terminal', 0);
     gmsh.option.setNumber('General.NumThreads', request.threads);
     gmsh.option.setNumber('Mesh.MaxNumThreads3D', request.threads);
@@ -28,6 +40,7 @@ self.addEventListener('message', async ({ data }) => {
     gmsh.option.setNumber('Mesh.MeshSizeMax', request.size);
     gmsh.option.setNumber('Mesh.ElementOrder', 1);
     gmsh.option.setNumber('Mesh.Algorithm3D', 1);
+    code = 'GMSH_GEOMETRY';
     gmsh.model.add('unit-cube');
     gmsh.model.occ.addBox(0, 0, 0, 1, 1, 1); gmsh.model.occ.synchronize();
     if (gmsh.option.getNumber('General.NumThreads') !== request.threads) throw Error();
@@ -58,6 +71,11 @@ self.addEventListener('message', async ({ data }) => {
       runtimeWorkers, sharedMemory, isolated: crossOriginIsolated, threads: request.threads };
     gmsh.finalize(); initialized = false;
     self.postMessage({ type: 'result', id: data.id, result });
-  } catch { self.postMessage({ type: 'error', id: data.id, code }); }
+  } catch {
+    // CSP violation events are queued separately from the rejected import or call.
+    await new Promise(resolve => setTimeout(resolve, 50));
+    if (violation && ['GMSH_IMPORT', 'GMSH_INIT', 'GMSH_OPTIONS', 'GMSH_GEOMETRY'].includes(code)) code += '_' + violation;
+    self.postMessage({ type: 'error', id: data.id, code });
+  }
   finally { if (initialized) try { gmsh.finalize(); } catch {} }
 });

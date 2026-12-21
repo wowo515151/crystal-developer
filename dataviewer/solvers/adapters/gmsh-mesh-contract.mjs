@@ -1,6 +1,9 @@
 import { validateSolverResult } from '../adapter-contract.mjs';
 
 const invalid = () => { throw new TypeError('Invalid bounded Gmsh cube mesh request or result.'); };
+export const GMSH_FAILURE_CODES = Object.freeze(['GMSH_BINDING', 'GMSH_MESH', 'GMSH_RESULT',
+  ...['GMSH_IMPORT', 'GMSH_INIT', 'GMSH_OPTIONS', 'GMSH_GEOMETRY'].flatMap(phase =>
+    [phase, ...['EVAL', 'WASM', 'WORKER', 'CONNECT', 'OTHER'].map(kind => phase + '_' + kind)])]);
 export function prepareGmshMesh(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)
     || ![Object.prototype, null].includes(Object.getPrototypeOf(value))) invalid();

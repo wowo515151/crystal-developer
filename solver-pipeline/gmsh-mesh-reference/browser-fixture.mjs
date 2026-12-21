@@ -1,5 +1,6 @@
 import { getSolver, publicSolverList } from '../../dataviewer/solvers/registry.mjs';
 import { gmshMeshSnapshot } from '../../dataviewer/solvers/adapters/gmsh-mesh-host.mjs';
+import { GMSH_FAILURE_CODES } from '../../dataviewer/solvers/adapters/gmsh-mesh-contract.mjs';
 
 const check = (ok, code) => { if (!ok) throw Error(code); };
 const id = 'gmsh-unit-cube-mesh';
@@ -60,7 +61,7 @@ try {
   await fetch('/result', { method: 'POST', headers: { 'x-probe-nonce': nonce },
     body: JSON.stringify({ ok: true, created, started, checked: 3, cancelled: 1, shared: true, allocated: true }) });
 } catch (error) {
-  const code = /^(WAIT|MESH|RUNTIME|ISOLATION|REGISTRY|INVALID|BINDING|LEASE|REUSE|GMSH_BINDING|GMSH_RUNTIME|GMSH_MESH|GMSH_RESULT|GMSH_HOST_UNAVAILABLE)$/.test(error?.message ?? '')
+  const code = GMSH_FAILURE_CODES.includes(error?.message) || /^(WAIT|MESH|RUNTIME|ISOLATION|REGISTRY|INVALID|BINDING|LEASE|REUSE|GMSH_HOST_UNAVAILABLE)$/.test(error?.message ?? '')
     ? error.message : 'UNCLASSIFIED';
   await fetch('/result', { method: 'POST', headers: { 'x-probe-nonce': nonce }, body: JSON.stringify({ ok: false, code }) });
 }

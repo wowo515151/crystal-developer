@@ -1,5 +1,5 @@
 import { NativeScheduler, NativeTaskError } from '../../../packages/runner/src/scheduler.ts';
-import { prepareGmshMesh, gmshRequestHash, validateGmshMeshResult } from './gmsh-mesh-contract.mjs';
+import { prepareGmshMesh, gmshRequestHash, validateGmshMeshResult, GMSH_FAILURE_CODES } from './gmsh-mesh-contract.mjs';
 import { validateAdapter } from '../adapter-contract.mjs';
 
 const scheduler = new NativeScheduler({ concurrency: 1, maxQueued: 4 });
@@ -24,7 +24,7 @@ export function runGmshMesh(input, { signal } = {}) {
       worker.addEventListener('message', ({ data }) => {
         if (data?.id !== id) { quarantine(); return; }
         if (data.type === 'started' && !started) { started = true; return; }
-        if (data.type === 'error' && ['GMSH_BINDING', 'GMSH_RUNTIME', 'GMSH_MESH', 'GMSH_RESULT'].includes(data.code)) {
+        if (data.type === 'error' && GMSH_FAILURE_CODES.includes(data.code)) {
           worker.terminate(); reject(Error(data.code)); return;
         }
         if (!started || data.type !== 'result') { quarantine(); return; }

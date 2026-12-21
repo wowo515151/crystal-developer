@@ -87,7 +87,7 @@ try {
       for await (const chunk of req) { size += chunk.length; check(size <= 1024, 'REPORT'); chunks.push(chunk); }
       const r = JSON.parse(Buffer.concat(chunks).toString('utf8'));
       if (r.ok !== true) {
-        const c = typeof r.code === 'string' && /^(WAIT|MESH|RUNTIME|ISOLATION|REGISTRY|INVALID|BINDING|LEASE|REUSE|GMSH_BINDING|GMSH_RUNTIME|GMSH_MESH|GMSH_RESULT|GMSH_HOST_UNAVAILABLE|UNCLASSIFIED)$/.test(r.code) ? r.code : 'UNCLASSIFIED';
+        const c = typeof r.code === 'string' && /^(WAIT|MESH|RUNTIME|ISOLATION|REGISTRY|INVALID|BINDING|LEASE|REUSE|GMSH_BINDING|GMSH_MESH|GMSH_RESULT|GMSH_HOST_UNAVAILABLE|GMSH_(IMPORT|INIT|OPTIONS|GEOMETRY)(_(EVAL|WASM|WORKER|CONNECT|OTHER))?|UNCLASSIFIED)$/.test(r.code) ? r.code : 'UNCLASSIFIED';
         reject(Error('FIXTURE_' + c)); res.writeHead(200).end(); return;
       }
       check(r.created === 4 && r.started === 4 && r.checked === 3 && r.cancelled === 1

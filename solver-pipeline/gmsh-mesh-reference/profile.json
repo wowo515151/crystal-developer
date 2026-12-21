@@ -139,15 +139,15 @@
     },
     {
       "path": "dataviewer/solvers/adapters/gmsh-mesh-contract.mjs",
-      "sha256": "9e2631b73a802a5299e03e4f3ae0aca7d568b2c43c8967e510896a880b6c4e64"
+      "sha256": "47ff422daca2d4e8d8a14621b4ce448688ddfaacac9fd742ee722f3c0bc706dd"
     },
     {
       "path": "dataviewer/solvers/adapters/gmsh-mesh-host.mjs",
-      "sha256": "d044944123a51d1ea057a9926d81a9e5966901bad49997a06abe3b52a621c9cf"
+      "sha256": "24f06e2a0c9bc2f2497a539928872cd05c9fb34b39c6144ed3bd2190dc4d21e9"
     },
     {
       "path": "dataviewer/solvers/adapters/gmsh-mesh-worker.mjs",
-      "sha256": "d30f34f53163146bcd41c5bda66d8c204ab17a3d891515feac53ee0e0a4bba91"
+      "sha256": "f2fec96663f1749e529a5d64102db8c7ef1b0ea100065ea62849734282629e66"
     },
     {
       "path": "dataviewer/solvers/adapters/highs-lp-contract.mjs",
@@ -303,11 +303,11 @@
     },
     {
       "path": "scripts/verify-gmsh-mesh-browser.mjs",
-      "sha256": "4d2b9f7762be73572a77270956d0d945cd39e0c9a7dbfc3b947ed4bce6cf448b"
+      "sha256": "cccce021fcfb5ffc67dba14454d8d496028ebbb15dde620786017aeecc23367b"
     },
     {
       "path": "solver-pipeline/gmsh-mesh-reference/browser-fixture.mjs",
-      "sha256": "d9e98123a37016c329a288f15098adcdb3817f845ba5f538686e5bd433335a24"
+      "sha256": "078495266887583bb10aa7e723d179dc887d8f2d7773b7f789fb5966ebd437ac"
     }
   ]
 }
