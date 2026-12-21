@@ -1,0 +1,23 @@
+# Declared detector chain
+
+`runDeclaredDetectorChain(request, signal)` in
+[`chain-declared-detector.ts`](../packages/chains/src/chain-declared-detector.ts)
+uses the shared native chain executor and the existing declared detector study.
+The input is the same bounded declared study request accepted by
+`evaluateDeclaredDetectorStudy`. The fixed operator is
+`declared-detector-study@1`. Its ports are
+`declared-detector-request-unverified@1` and
+`declared-detector-study-unverified@1`.
+
+The returned chain records definition/input hashes, node status and a receipt
+binding the study output. A successful node retains the live study issued by
+the detector service. A serialized copy cannot acquire that service's native
+issuance authority. Unknown inputs remain unknown. The chain makes no device,
+source, rights, scientific or public-release admission claim. Cancellation is
+forwarded to the existing executor and study service.
+
+The [hosted qualification](https://github.com/wowo515151/crystal-developer/actions/runs/50734005917)
+at `34c0b337` failed in the combined retrieve/verify/execute step. Official
+metadata does not identify the failing substage. The source-only graph check
+matched 13 committed files. The new chain's runtime qualification remains open;
+the earlier declared-study qualification does not establish this integration.
