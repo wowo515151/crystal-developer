@@ -51,7 +51,7 @@ jobs:
           git sparse-checkout set --no-cone '/solver-pipeline/hosted-candidate-screen-custody/profile.json'
           git checkout --detach FETCH_HEAD
           profile='solver-pipeline/hosted-candidate-screen-custody/profile.json'
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '74a37c8e974c2ed7bb005e262a5cb84fe35ef2551366e9beaebaf8112f39d6a7' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '106acb9792ecf59eb5f77e344fb62a4e2528599e5f8ec07b980156652eef7485' ]]
           jq -e '.version == 1 and .scope == "owned-candidate-screen-custody" and
             .test == "scripts/verify-candidate-screen-custody.mjs" and
             (.files | type == "array" and length > 0) and
@@ -72,7 +72,7 @@ jobs:
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
-      - name: Verify candidate screen custody
+      - name: Verify canonical candidate screen inputs
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
@@ -82,5 +82,40 @@ jobs:
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" ]]
           export GIT_NO_LAZY_FETCH=1
-          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-candidate-screen-custody/profile.json --commit "$EXPECTED_SHA" --workbench --sha-pinned --runner scripts/verify-candidate-screen-custody.mjs --runner-sha256 a4a743a30253ebcdfe20fd93a5425e094efbd4b28632577be2db85bc7a1f3f35
+          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-candidate-screen-custody/profile.json --commit "$EXPECTED_SHA" --workbench --sha-pinned --runner scripts/verify-candidate-screen-custody.mjs --runner-sha256 67787f61a6f7c3b4acac3930b1645fb1cb564b24c91fa7e2323eb1bbcdaf43b0
+      - name: Exercise candidate screen custody
+        id: browser
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" ]]
+          export GIT_NO_LAZY_FETCH=1
           "$node" scripts/verify-candidate-screen-custody.mjs
+      - name: Browser failure BOOTSTRAP
+        if: always() && steps.browser.outcome == 'failure' && (steps.browser.outputs.phase == '' || steps.browser.outputs.phase == 'BOOTSTRAP')
+        run: exit 1
+      - name: Browser failure BUILD
+        if: always() && steps.browser.outcome == 'failure' && steps.browser.outputs.phase == 'BUILD'
+        run: exit 1
+      - name: Browser failure SERVER
+        if: always() && steps.browser.outcome == 'failure' && steps.browser.outputs.phase == 'SERVER'
+        run: exit 1
+      - name: Browser failure BROWSER_START
+        if: always() && steps.browser.outcome == 'failure' && steps.browser.outputs.phase == 'BROWSER_START'
+        run: exit 1
+      - name: Browser failure UI
+        if: always() && steps.browser.outcome == 'failure' && steps.browser.outputs.phase == 'UI'
+        run: exit 1
+      - name: Browser failure REOPEN
+        if: always() && steps.browser.outcome == 'failure' && steps.browser.outputs.phase == 'REOPEN'
+        run: exit 1
+      - name: Browser failure NATIVE
+        if: always() && steps.browser.outcome == 'failure' && steps.browser.outputs.phase == 'NATIVE'
+        run: exit 1
+      - name: Browser failure LINEAGE
+        if: always() && steps.browser.outcome == 'failure' && steps.browser.outputs.phase == 'LINEAGE'
+        run: exit 1

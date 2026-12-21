@@ -1,7 +1,7 @@
 // GitHub-hosted only. Real owned workbench, native issuance and inert custody.
 import { createHash } from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
@@ -71,6 +71,8 @@ async function reopen(id) {
 
 const prefix = 'candidate-screen-custody-', temp = mkdtempSync(join(process.env.RUNNER_TEMP, prefix));
 let browser, server, socket, failure, report;
+const phases = Object.freeze(['BOOTSTRAP', 'BUILD', 'SERVER', 'BROWSER_START', 'UI', 'REOPEN', 'NATIVE', 'LINEAGE', 'CLEANUP']);
+let phase = 'BOOTSTRAP';
 const cleanup = { browser: false, server: false, temporary: false };
 const exited = child => new Promise(resolve => {
   if (!child || child.exitCode !== null || child.signalCode !== null) return resolve(true);
@@ -78,7 +80,9 @@ const exited = child => new Promise(resolve => {
   child.once('exit', () => { clearTimeout(timer); resolve(true); });
 });
 try {
+  phase = 'BUILD';
   const built = buildOwnedWorkbench(join(temp, 'build'));
+  phase = 'SERVER';
   const url = 'http://127.0.0.1:' + ownedWorkbenchPort + '/crystal-developer/';
   server = spawn(process.execPath, ['scripts/serve-owned-workbench.mjs', built.output, built.manifestSHA256],
     { stdio: ['ignore','pipe','pipe'] });
@@ -90,6 +94,7 @@ try {
     } });
   });
   check(ready.url === url && ready.manifestSHA256 === built.manifestSHA256, 'SERVER_IDENTITY');
+  phase = 'BROWSER_START';
   browser = spawn(chrome, ['--headless','--no-first-run','--no-default-browser-check','--disable-background-networking',
     '--disable-component-update','--disable-sync','--disable-extensions','--disable-gpu',
     '--proxy-server=http://127.0.0.1:9','--proxy-bypass-list=127.0.0.1',
@@ -135,7 +140,9 @@ try {
     try { if ((await command('Runtime.evaluate', { expression: 'location.href', returnByValue: true })).result.value === url) break; } catch {}
     await sleep(100);
   }
+  phase = 'UI';
   const ui = await evaluate(exercise);
+  phase = 'REOPEN';
   const prior = (await command('Runtime.evaluate', { expression: 'performance.timeOrigin', returnByValue: true })).result.value;
   await command('Page.reload');
   let fresh = false;
@@ -145,6 +152,7 @@ try {
   }
   check(fresh, 'FRESH_REALM');
   check(isDeepStrictEqual(await evaluate(reopen, ui.id), ui.evidence), 'REOPEN_EQUAL');
+  phase = 'NATIVE';
   const moduleAt = path => import(pathToFileURL(join(built.output, path)).href);
   const host = await moduleAt('apps/headless/src/candidate-screen-project.js');
   const sdk = await moduleAt('packages/chains/src/candidate-proposal-service.js');
@@ -180,6 +188,7 @@ try {
   const tampered = JSON.parse(JSON.stringify(session.document.authoredRecords));
   tampered[0].result.screening.decisions[0].evaluationDisposition = 'qualified';
   check((await host.inspectCandidateScreenEvidence(tampered)).entries[0].status === 'invalid', 'TAMPER');
+  phase = 'LINEAGE';
   const fresh = await sdk.runDeclaredCandidateScreen(request);
   const next = await save(fresh, 2, saved.recordSHA256);
   const history = await host.inspectCandidateScreenEvidence(session.document.authoredRecords);
@@ -193,13 +202,18 @@ try {
     nativeCloneStaleTamperLineageCancel: true, scientificQualification: false };
 } catch (error) { failure = error; }
 finally {
+  const failedPhase = phase;
   socket?.close();
   if (browser?.pid) { try { process.kill(-browser.pid, 'SIGKILL'); } catch {} cleanup.browser = await exited(browser); }
   if (server) { if (server.exitCode === null) server.kill('SIGTERM'); cleanup.server = await exited(server); }
   const actual = realpathSync(temp), parent = realpathSync(process.env.RUNNER_TEMP);
   check(dirname(actual) === parent && actual.startsWith(resolve(parent, prefix)), 'TEMP_CONTAINMENT');
   rmSync(actual, { recursive: true, force: true }); cleanup.temporary = true;
+  if (failure) {
+    check(phases.includes(failedPhase) && process.env.GITHUB_OUTPUT, 'PHASE_OUTPUT');
+    appendFileSync(process.env.GITHUB_OUTPUT, 'phase=' + failedPhase + '\n');
+  }
 }
 check(cleanup.browser && cleanup.server && cleanup.temporary, 'CLEANUP');
-if (failure) throw failure;
-console.log('CANDIDATE_SCREEN_CUSTODY=' + JSON.stringify({ ...report, cleanup }));
+if (failure) process.exitCode = 1;
+else console.log('CANDIDATE_SCREEN_CUSTODY=' + JSON.stringify({ ...report, cleanup }));

@@ -1465,9 +1465,9 @@
     },
     {
       "path": "scripts/verify-candidate-screen-custody.mjs",
-      "sha256": "a4a743a30253ebcdfe20fd93a5425e094efbd4b28632577be2db85bc7a1f3f35",
-      "gitBlob": "4bdbecead58cefd4eefc09cc2695b4d71aa2a9ca",
-      "bytes": 13985
+      "sha256": "67787f61a6f7c3b4acac3930b1645fb1cb564b24c91fa7e2323eb1bbcdaf43b0",
+      "gitBlob": "b3d291123401ceced813937a683d53d9804767c5",
+      "bytes": 14524
     },
     {
       "path": "scripts/verify-indexed-source-profile.mjs",
