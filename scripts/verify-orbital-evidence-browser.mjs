@@ -1,13 +1,26 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { buildOwnedWorkbench } from './build-owned-workbench.mjs';
 import { sendLocalText } from './local-static-host.mjs';
 
 const check = (condition, code) => { if (!condition) throw Error(code); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+// Only fixed first-party codes enter workflow metadata. Never forward error text.
+let stage = 'SOURCE', failedStage;
+const fixedFixtureCodes = new Set(['STALE_SAVED', 'STALE_REOPEN', 'STALE_EXPORT', 'ACTIVE_EXPORT',
+  'ACTIVE_REOPEN', 'DISPOSED', 'FORGED', 'STALE', 'SAVED_IDENTITY', 'INERT_PACKAGE',
+  'OBSERVATION', 'CANCELLED', 'STALE_DISABLED', 'NO_AUTO_ISSUANCE', 'INERT_NO_SOURCE_FETCH']);
+function output(code) {
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'code=' + code + '\n');
+}
+process.on('uncaughtException', error => {
+  const code = [...fixedFixtureCodes].find(value => error?.message?.startsWith('FIXTURE_')
+    && error.message.endsWith('_' + value)) ?? (failedStage ?? stage);
+  output(code); process.exitCode = 1;
+});
 const profilePath = 'solver-pipeline/hosted-orbital-evidence-browser/profile.json';
 const profile = JSON.parse(readFileSync(profilePath, 'utf8'));
 const expected = process.env.EXPECTED_SHA ?? '', probe = process.env.PROBE_ID ?? '';
@@ -24,6 +37,7 @@ const manifest = JSON.parse(readFileSync('scripts/owned-workbench-manifest.json'
 const pins = new Set([...profile.files, ...profile.assets].map(file => file.path));
 check([...manifest.modules, ...manifest.assets, ...manifest.notices, manifest.entry, manifest.html, manifest.style]
   .every(item => pins.has(item.path)), 'BUILD_INPUT_CLOSURE');
+stage = 'BUILD';
 const temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'orbital-evidence-'));
 const cleanup = { browserExitObserved: false, groupSignal: null, serverClosed: false, tempRemoved: false };
 let browser, server, timer, resultReport;
@@ -55,6 +69,7 @@ try {
     return html.replace('</body>', '<script type="module" src="/' + fixture + '"></script>\n</body>');
   };
   routes.set('/index.html', inject(routes.get('/index.html')));
+  stage = 'BROWSER';
   const nonce = randomBytes(24).toString('hex');
   let accept, reject, origin;
   const outcome = new Promise((resolve, fail) => { accept = resolve; reject = fail; });
@@ -95,6 +110,7 @@ try {
     ? 'BROWSER_SANDBOX_UNAVAILABLE' : 'BROWSER_EXIT_' + code)));
   timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
   const report = await outcome;
+  stage = 'REPORT';
   const hash = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
   check(report.ok === true && report.durable && report.keyboardFocus && report.staleSelectionDisabled &&
     report.forgedRejected && report.staleRevisionRejected && report.lifecycle === true && report.inertSourceFetches === 0 &&
@@ -104,7 +120,10 @@ try {
     node: process.versions.node, imageVersion: process.env.ImageVersion, chrome: '158.0.8127.88',
     profileSHA256: sha(readFileSync(profilePath)), buildManifestSHA256: built.manifestSHA256, buildFiles: built.files, report,
     scope: 'Fixed installed orbital CUBE inspection, browser-owned issuance and IndexedDB retention; inert portable inspection. No scientific admission.' };
+} catch (error) {
+  failedStage = stage; throw error;
 } finally {
+  stage = 'CLEANUP';
   clearTimeout(timer);
   if (browser?.pid) {
     try { process.kill(-browser.pid, 'SIGKILL'); cleanup.groupSignal = 'sent'; }
@@ -127,4 +146,5 @@ try {
   console.log('ORBITAL_EVIDENCE_CLEANUP=' + JSON.stringify(cleanup));
   check(cleanup.browserExitObserved && cleanup.groupSignal !== 'failed' && cleanup.serverClosed && cleanup.tempRemoved, 'CLEANUP_UNCONFIRMED');
 }
+output('PASS');
 console.log('ORBITAL_EVIDENCE_RESULT=' + JSON.stringify({ ...resultReport, cleanup }));

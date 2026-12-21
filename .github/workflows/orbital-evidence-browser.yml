@@ -68,6 +68,7 @@ jobs:
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
       - name: Build owned workbench and run one bounded stock Chrome DOM cohort
+        id: qualify
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
@@ -76,4 +77,7 @@ jobs:
           set -euo pipefail
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" && -x /opt/google/chrome/google-chrome ]]
-          "$node" --experimental-strip-types scripts/verify-orbital-evidence-browser.mjs
+          "$node" --experimental-strip-types scripts/verify-orbital-evidence-browser.mjs >/dev/null 2>&1
+      - name: "Orbital qualification code ${{ steps.qualify.outputs.code || 'UNKNOWN' }}"
+        if: always()
+        run: 'true'
