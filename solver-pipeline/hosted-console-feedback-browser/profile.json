@@ -896,7 +896,7 @@
     },
     {
       "path": "scripts/verify-console-feedback-browser.mjs",
-      "sha256": "4542b88ac1301ce933d221c33b4a4138916415d324c197e54449df5467fbe654"
+      "sha256": "b0a710f61357ce4ac55b36d9cb6507dc10c9b66ac878ec9d1ff99509f8076230"
     },
     {
       "path": "scripts/verify-def-feedback-browser.mjs",

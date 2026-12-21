@@ -59,7 +59,7 @@ try {
   const outcome = new Promise((resolve, fail) => { accept = resolve; reject = fail; });
   server = createServer(async (request, response) => {
     if (request.headers.host !== new URL(origin).host) { response.writeHead(400); response.end(); return; }
-    if (request.method === 'POST' && request.url === '/__def_feedback_result') {
+    if (request.method === 'POST' && request.url === '/__console_feedback_result') {
       if (request.headers.origin !== origin || request.headers['x-fixture-nonce'] !== nonce) {
         response.writeHead(403); response.end(); return;
       }
