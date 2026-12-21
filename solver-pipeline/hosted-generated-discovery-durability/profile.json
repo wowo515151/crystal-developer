@@ -339,7 +339,7 @@
       "path": "apps/web/owned-workbench/generated-discovery-source-pins.mjs"
     },
     {
-      "sha256": "de3f3274b0113c44aa4bf72b073289406a0adad0a9e54abdad0591d1d1faf8d9",
+      "sha256": "af84d26456f42ab5fbf796d1be58d1f924f69b7d06aebd59f419f2bafce02337",
       "path": "apps/web/owned-workbench/hosted-generated-discovery-durability-fixture.mjs"
     },
     {

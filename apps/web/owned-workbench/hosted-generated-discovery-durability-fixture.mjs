@@ -11,7 +11,7 @@ import { sha256Text } from '/packages/chains/src/sha256.js';
 const check = (value, code) => { if (!value) throw Object.assign(Error(), { fixtureCode: code }); };
 const rejects = async action => { try { await action(); return false; } catch { return true; } };
 const nonce = new URL(location.href).searchParams.get('nonce');
-const name = 'crystal-discovery-test-' + nonce;
+const name = 'crystal-project-test-' + nonce;
 let backend, phase = 'BIND', report;
 try {
   const common = { form: 'synthetic-composition-fixture', measurementMethod: 'synthetic-math-fixture' };
