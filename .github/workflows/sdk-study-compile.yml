@@ -1,0 +1,85 @@
+name: Bounded SDK study compilation
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+      probe_id:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  compile:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    env:
+      EXPECTED_SHA: ${{ inputs.expected_sha }}
+      PROFILE_SHA256: 2e54303e7f9b3fa70e2f2caaf2cd29d278281cd0db88ffd683c4610e62ad7c1b
+      LOCK_SHA256: ed9d520ec934ea12bd618313ef6609f727e1e19aeed5ff0ea9620109851af121
+    steps:
+      - name: Retrieve and verify fixed first-party inputs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PROBE_ID: ${{ inputs.probe_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$PROBE_ID" =~ ^[0-9a-f-]{36}$ ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          profile=solver-pipeline/hosted-sdk-study-compile/profile.json
+          git sparse-checkout set --no-cone "/$profile"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == "$PROFILE_SHA256" ]]
+          paths=("/$profile")
+          while IFS= read -r file; do
+            [[ "$file" =~ ^[A-Za-z0-9_./-]+\.(mjs|ts|json)$ && "$file" != *..* ]]
+            paths+=("/$file")
+          done < <(jq -r '.files | keys[]' "$profile")
+          git sparse-checkout set --no-cone "${paths[@]}"
+          git checkout --detach FETCH_HEAD
+          jq -r '.files | to_entries[] | "\(.value)  \(.key)"' "$profile" | sha256sum --check --strict --quiet
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+      - name: Prepare only the reviewed locked declaration dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin:$PATH"
+          export GIT_NO_LAZY_FETCH=1 NPM_CONFIG_USERCONFIG=/dev/null NPM_CONFIG_GLOBALCONFIG=/dev/null
+          export NPM_CONFIG_CACHE="$RUNNER_TEMP/crystal-sdk-study-npm-cache"
+          unset NODE_OPTIONS NODE_PATH
+          [[ "$(node --version)" == v24.22.3 ]]
+          node scripts/prepare-sdk-study-deps.mjs
+          npm ci --prefix "$RUNNER_TEMP/crystal-sdk-study-deps" --ignore-scripts --no-audit --no-fund --workspaces=false --registry=https://registry.npmjs.org/ >/dev/null 2>&1
+          [[ ! -e node_modules ]]
+          ln -s "$RUNNER_TEMP/crystal-sdk-study-deps/node_modules" node_modules
+      - name: Generate exact SDK declarations and compile authored studies without execution
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset NODE_OPTIONS NODE_PATH
+          export GIT_NO_LAZY_FETCH=1
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          result=$("$node" --experimental-strip-types scripts/check-sdk-study-compile.mjs 2>/dev/null)
+          [[ "$result" == SDK_STUDY_COMPILE_PASSED ]]
