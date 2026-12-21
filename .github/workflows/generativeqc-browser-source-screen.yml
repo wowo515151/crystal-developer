@@ -64,23 +64,11 @@ jobs:
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" ]]
           "$node" scripts/inspect-generativeqc-browser-source.mjs 2>/dev/null
-      - name: "license imports ${{ steps.inspect.outputs['license-imports'] }} signals ${{ steps.inspect.outputs['license-signals'] }}"
+      - name: "gpu exported names ${{ steps.inspect.outputs['gpu-exports'] }}"
         run: 'true'
-      - name: "readme imports ${{ steps.inspect.outputs['readme-imports'] }} signals ${{ steps.inspect.outputs['readme-signals'] }}"
+      - name: "compute exported names ${{ steps.inspect.outputs['compute-exports'] }}"
         run: 'true'
-      - name: "headers imports ${{ steps.inspect.outputs['headers-imports'] }} signals ${{ steps.inspect.outputs['headers-signals'] }}"
+      - name: "orbitals exported names ${{ steps.inspect.outputs['orbitals-exports'] }}"
         run: 'true'
-      - name: "engine imports ${{ steps.inspect.outputs['engine-imports'] }} signals ${{ steps.inspect.outputs['engine-signals'] }}"
-        run: 'true'
-      - name: "wasmpkg imports ${{ steps.inspect.outputs['wasmpkg-imports'] }} signals ${{ steps.inspect.outputs['wasmpkg-signals'] }}"
-        run: 'true'
-      - name: "worker imports ${{ steps.inspect.outputs['worker-imports'] }} signals ${{ steps.inspect.outputs['worker-signals'] }}"
-        run: 'true'
-      - name: "gpu imports ${{ steps.inspect.outputs['gpu-imports'] }} signals ${{ steps.inspect.outputs['gpu-signals'] }}"
-        run: 'true'
-      - name: "compute imports ${{ steps.inspect.outputs['compute-imports'] }} signals ${{ steps.inspect.outputs['compute-signals'] }}"
-        run: 'true'
-      - name: "orbitals imports ${{ steps.inspect.outputs['orbitals-imports'] }} signals ${{ steps.inspect.outputs['orbitals-signals'] }}"
-        run: 'true'
-      - name: "xc imports ${{ steps.inspect.outputs['xc-imports'] }} signals ${{ steps.inspect.outputs['xc-signals'] }}"
+      - name: "xc exported names ${{ steps.inspect.outputs['xc-exports'] }}"
         run: 'true'

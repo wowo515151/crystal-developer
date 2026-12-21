@@ -33,6 +33,15 @@ async function blob(sha, size) {
   if(b.length!==size || hash('sha1',Buffer.concat([Buffer.from('blob '+size+'\0'),b]))!==sha) fail();
   return new TextDecoder('utf-8',{fatal:true}).decode(b);
 }
+function exportsMetadata(s) {
+  // Structural names only, never source lines, bodies, literals, or executable content.
+  const found=[];
+  for(const m of s.matchAll(/\bexport\s+(?:(?:async\s+)?function|class|const)\s+([A-Za-z][A-Za-z0-9_]{0,27})\b/gu)) {
+    if(!found.includes(m[1])) found.push(m[1]);
+    if(found.length>32) fail();
+  }
+  return (found.slice(0,8).join(',')||'NONE')+'-COUNT-'+found.length;
+}
 function signals(s) {
   // Emit only fixed vocabulary. No upstream source, arbitrary identifiers or text.
   const known=new Set(['./webgpu.mjs','./webgpu-compute.mjs','./webgpu-orbitals.mjs',
@@ -52,11 +61,11 @@ try {
     || !/^[0-9a-f-]{36}$/.test(process.env.PROBE_ID??'') || process.version!=='v24.22.3'
     || !process.env.GITHUB_TOKEN || !process.env.GITHUB_OUTPUT) fail();
   const result=[];
-  for(const [key,path,sha,size] of files) {
+  for(const [key,path,sha,size] of files.filter(([key])=>['gpu','compute','orbitals','xc'].includes(key))) {
     const s=await blob(sha,size);
     const v=signals(s);
     // Only fixed-vocabulary strings are written to the Actions output channel.
-    result.push(key+'-imports='+v.imports, key+'-signals='+v.signals);
+    result.push(key+'-exports='+exportsMetadata(s));
   }
   result.push('commit='+commit);
   appendFileSync(process.env.GITHUB_OUTPUT,result.join('\n')+'\n');
