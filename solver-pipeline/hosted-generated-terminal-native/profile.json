@@ -1,6 +1,6 @@
 {
   "scope": "generated-terminal-native",
-  "sourceBase": "a0028a762e03b38735e34ec597c5a1a75f4de726",
+  "sourceBase": "0aa04764946bb101bbb3316966b09d935888e6e6",
   "version": 1,
   "files": [
     {
@@ -355,8 +355,8 @@
     },
     {
       "path": "tests/generated-terminal-discovery.test.mjs",
-      "sha256": "a8c619e317ee7f310185eae4b36c5bbe9ea3434d404e53c49ebfd7a016ac1c54",
-      "bytes": 4034
+      "sha256": "c6630ca8f867ea75ded3bb5205c8a4ca0beb1e3952df931143d8f446da7dfec0",
+      "bytes": 4092
     },
     {
       "bytes": 10618,

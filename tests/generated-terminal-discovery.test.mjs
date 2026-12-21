@@ -15,7 +15,8 @@ test('issued generated terminal hypotheses retain bounded lineage and inert proj
   const request = { method: generatedDiscoveryMethod, id: 'discovery:terminal', entries: [
     { id: 'first', domain: 'photovoltaic', selection },
     { id: 'duplicate', domain: 'photovoltaic', selection },
-    { id: 'outside', domain: 'ceramic', selection: { ...selection, parentId: choices[1].parentId, policyId: choices[1].policyId } },
+    { id: 'outside', domain: 'ceramic', selection: { ...selection, parentId: choices[1].parentId, policyId: choices[1].policyId,
+      budget: { ...selection.budget, maxSiteVisits: 12 } } },
     { id: 'later', domain: 'thermoelectric', selection },
   ] };
   const abort = new AbortController();
