@@ -87,6 +87,10 @@ async function validation() {
   check(other.querySelector('[data-part="indices-error"]').id !== part('indices-error').id
     && other.querySelector('[data-part="package-error"]').id !== part('package-error').id, 'ERROR_UNIQUE');
   otherView.dispose(); other.remove();
+  part('indices').value = '0,1'; part('inspect').click();
+  check(status().startsWith('Load and select an installed dataset and field')
+    && part('indices').getAttribute('aria-invalid') === 'false' && part('indices-error').textContent === ''
+    && document.activeElement === part('list') && part('cancel').disabled, 'SELECTION_REQUIRED');
   part('indices').value = '1,1'; part('inspect').click();
   check(part('indices').getAttribute('aria-invalid') === 'true' && part('indices-error').textContent.length > 0
     && document.activeElement === part('indices'), 'INDEX_FOCUS');

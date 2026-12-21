@@ -73,6 +73,11 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
   };
   el('inspect').onclick = async () => {
     invalidate(); const token = epoch; controller = new AbortController(); begin(token); fieldError('indices');
+    const dataset = datasets.find(item => item.datasetId === el('dataset').value);
+    if (!dataset || !dataset.fields.some(item => item.fieldId === el('field').value)) {
+      status('Load and select an installed dataset and field before inspecting.');
+      el(dataset ? 'field' : 'list').focus(); finish(token); return;
+    }
     try {
       const parts = el('indices').value.split(',').map(s => s.trim());
       const indices = parts.map(Number);
