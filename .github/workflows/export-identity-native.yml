@@ -1,0 +1,59 @@
+name: Export chunk identity native helper
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  check:
+    if: >-
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Retrieve pinned first-party helper inputs
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone /apps/web/src/scientific-view-data.ts /apps/web/src/result-exports.tsx /packages/contracts/src/json.ts /tests/scientific-views/export-identity.test.mjs
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+          sha256sum --check <<'PINS'
+8688e7010c0c167cd94d5c8dfeb91150da6e409547db387efe85034753ab0c75  apps/web/src/scientific-view-data.ts
+          07a64251915752fc6c7cffac32632f23fb96ccf11db7ec49eabf8c8eca232145  apps/web/src/result-exports.tsx
+          dbfb3d09323102d50bd10afc1949dce65dad51997192b1ebe5e44a782d67ce8a  packages/contracts/src/json.ts
+          fb3a0e7f973e7446f960f950b01aa324c4ac0bed2806a341bd7986d30fbfc194  tests/scientific-views/export-identity.test.mjs
+          PINS
+      - name: Check bounded authored chunk identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset NODE_OPTIONS NODE_PATH
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" ]]
+          "$node" --experimental-strip-types tests/scientific-views/export-identity.test.mjs

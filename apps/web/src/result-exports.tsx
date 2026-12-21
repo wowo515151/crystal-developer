@@ -3,6 +3,7 @@ import type { ArtifactSummary, JsonRecord, JsonValue } from '../../../packages/c
 import type { InPageAutomation } from '../../headless/src/automation.ts';
 import type { WorkbenchSnapshot } from '../../headless/src/workbench-session.ts';
 import { parseConsoleJSON } from './console-json.ts';
+import { checkResultTransferPage } from './scientific-view-data.ts';
 import './result-exports.css';
 
 function record(value: unknown): value is JsonRecord { return Boolean(value && typeof value === 'object' && !Array.isArray(value)); }
@@ -17,6 +18,7 @@ export async function readResultTransfer(api: InPageAutomation, summary: Artifac
   let text = '', offset = 0, total: number | undefined;
   for (;;) {
     const page = await api.readArtifact({ runId: summary.runId, artifactId: summary.id, offset, limit: 1000 });
+    checkResultTransferPage(page, summary, offset, total);
     const row = page.rows[0];
     if (total === undefined) total = page.total;
     if (page.offset !== offset || page.total !== total || !record(row) || row.format !== 'json-text' || row.encoding !== 'utf-16'

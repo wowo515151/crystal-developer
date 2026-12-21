@@ -7,6 +7,14 @@ export interface DataArtifact { readonly id: string; readonly hash: string; read
 export interface PageRequest { readonly offset: number; readonly limit: number; readonly expectedHash?: string; readonly expectedCount?: number }
 export interface ScientificPage { readonly summary: ArtifactSummary; readonly source: SourceSnapshot; readonly rowType: string; readonly format: 'json' | 'table'; readonly rows: readonly JsonRecord[]; readonly offset: number; readonly limit: number; readonly total: number; readonly truncated: boolean }
 export type ReadScientificPage = (id: string, request: PageRequest) => Promise<ScientificPage>;
+/** Bind every native export chunk to the requested immutable artifact and run. */
+export function checkResultTransferPage(page: {
+  artifactId: string; runId: string; offset: number; limit: number; total: number; truncated: boolean;
+}, summary: Pick<ArtifactSummary, 'id' | 'runId'>, offset: number, total?: number): void {
+  if (page.artifactId !== summary.id || page.runId !== summary.runId || page.offset !== offset || page.limit !== 1000
+    || !Number.isSafeInteger(page.total) || page.total < 0 || page.total > scientificViewLimits.exportBytes
+    || (total !== undefined && page.total !== total)) throw new Error('Native export chunk identity or count changed.');
+}
 export const scientificViewLimits = Object.freeze({ pageSize: 50, maxRows: 10000, maxColumns: 32, maxPoints: 2000, maxNodes: 256, maxEdges: 512, exportBytes: 2097152 });
 export function record(value: unknown): value is JsonRecord { return Boolean(value && typeof value === 'object' && !Array.isArray(value)); }
 export function cellText(value: unknown): string { if (value === undefined) return 'unavailable'; if (value === null) return 'unknown'; return typeof value === 'object' ? JSON.stringify(value) : String(value); }
