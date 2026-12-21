@@ -63,6 +63,7 @@ export class MemoryArtifactBackend implements ArtifactBackend {
 export class ArtifactStore {
   readonly durability: ArtifactBackend['durability'];
   #options: StoreOptions; #selections = new WeakMap<object, RecordData>(); #runIds = new Set<string>();
+  #chunkText?: { record: RecordData; text: string };
   constructor(options: StoreOptions) { validate(options.validators, 'Identifier', options.projectId); this.#options = options; this.durability = options.backend.durability; }
   id(): string { const value = this.#options.id?.() ?? crypto.randomUUID(); validate(this.#options.validators, 'Identifier', value); return value; }
   check(name: string, value: unknown): void { inspectJson(value); validate(this.#options.validators, name, value); }
@@ -107,7 +108,9 @@ export class ArtifactStore {
   readChunk(selection: ArtifactSelection, options: { offset: number; limit: number }): { text: string; offset: number; nextOffset: number; total: number; truncated: boolean } {
     const record = this.selected(selection);
     if (!Number.isSafeInteger(options.offset) || options.offset < 0 || !Number.isSafeInteger(options.limit) || options.limit < 1 || options.limit > 65_536) fail('VALIDATION_FAILED', 'Invalid chunk bounds');
-    const text = canonicalJson(record.payload.value), offset = Math.min(options.offset, text.length);
+    // Selected records are deeply frozen. Keep only the most recently read identity.
+    if (this.#chunkText?.record !== record) this.#chunkText = { record, text: canonicalJson(record.payload.value) };
+    const text = this.#chunkText.text, offset = Math.min(options.offset, text.length);
     let end = Math.min(text.length, offset + options.limit);
     if (end < text.length && end > offset && /[\uD800-\uDBFF]/.test(text[end - 1])) end--;
     if (end === offset && end < text.length) fail('VALIDATION_FAILED', 'Chunk must fit a Unicode code point');

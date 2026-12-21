@@ -1,0 +1,54 @@
+name: Verify Artifact chunk reuse
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Verify bounded first-party artifact chunk reuse
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "${ImageVersion:-}" == 20261129.29.1 ]]
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone /packages/artifacts/src/store.ts /packages/contracts/src/json.ts /packages/contracts/src/native-schema-runtime.mjs /tests/artifacts/fixtures.ts /tests/artifacts/chunk-reuse.mjs /packages/contracts/schemas/v1/
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          [[ "$(sha256sum packages/artifacts/src/store.ts | cut -d' ' -f1)" == "6338ab5e800b566806ff965527cf5477cc8a97d107dd9295cb975da8da4b96d5" ]]
+          [[ "$(sha256sum packages/contracts/src/json.ts | cut -d' ' -f1)" == "dbfb3d09323102d50bd10afc1949dce65dad51997192b1ebe5e44a782d67ce8a" ]]
+          [[ "$(sha256sum packages/contracts/src/native-schema-runtime.mjs | cut -d' ' -f1)" == "026e2dcf63a4712165b9a21526e24f22138ca9736d2394e44c19f97359492774" ]]
+          [[ "$(sha256sum tests/artifacts/fixtures.ts | cut -d' ' -f1)" == "457bf3eb3bf27f2c5025203185dac651e8ad134982b8f72a04a1589ca1446094" ]]
+          [[ "$(sha256sum tests/artifacts/chunk-reuse.mjs | cut -d' ' -f1)" == "54f9ece24aa3868911940b0346f9ec9667e27c26f8d6e62dff28729e2e003b4e" ]]
+          [[ "$(git rev-parse HEAD:packages/contracts/schemas/v1)" == "9e646c5a6aee9b273d60781475b69298c0156c0a" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+          export GIT_NO_LAZY_FETCH=1
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" ]]
+          "$node" --experimental-strip-types tests/artifacts/chunk-reuse.mjs
