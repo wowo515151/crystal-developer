@@ -487,7 +487,7 @@
     },
     {
       "path": "packages/spectra/src/series.ts",
-      "sha256": "70193a7788c1a5c439ac14a4ae3b2ebfedec450026227679ab168981b0fc38ee"
+      "sha256": "d3196b74221a31ad5855f32638f2c8ea82df46007d07aef7061813f19fa1eb56"
     },
     {
       "path": "packages/spectra/src/constants.ts",

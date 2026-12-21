@@ -14,6 +14,15 @@ const issued = new WeakSet<object>();
 export function frozen<T>(value: T): T { if (value && typeof value === 'object') { for (const child of Object.values(value)) frozen(child); Object.freeze(value); } return value; }
 export function object(value: unknown, fields: readonly string[]): Record<string, unknown> { if (!value || typeof value !== 'object' || Array.isArray(value)) fail('object'); const data = value as Record<string, unknown>; if (Object.keys(data).length !== fields.length || fields.some(key => !Object.hasOwn(data, key))) fail('fields'); return data; }
 export function inspect(value: unknown): void { inspectJson(value, { maxBytes: spectralLimits.bytes, maxNodes: 50000, maxDepth: 20, maxArrayLength: spectralLimits.samples, maxProperties: 64 }); }
+// Reject oversized arrays before general JSON inspection enumerates their keys.
+// Do not read through an accessor; the wire inspector rejects it separately.
+function boundArrayField(value: unknown, field: string, limit: number): void {
+  if (!value || typeof value !== 'object') return;
+  const descriptor = Object.getOwnPropertyDescriptor(value, field);
+  const array: unknown = descriptor && 'value' in descriptor ? descriptor.value : undefined;
+  if (Array.isArray(array) && Object.getOwnPropertyDescriptor(array, 'length')!.value > limit)
+    fail(field, 'RESOURCE_LIMIT');
+}
 function text(value: unknown, field: string, max = 256): asserts value is string { if (typeof value !== 'string' || !value.trim() || value.length > max) fail(field); }
 export function quantity(value: unknown): asserts value is SpectralQuantity { if (!['irradiance', 'photon-flux', 'absorption', 'eqe'].includes(value as string)) fail('quantity', 'UNSUPPORTED_CAPABILITY'); }
 export function isDensity(value: SpectralQuantity): value is 'irradiance' | 'photon-flux' { return value === 'irradiance' || value === 'photon-flux'; }
@@ -24,6 +33,7 @@ export function contextIssue(series: CanonicalSpectrum): string | undefined {
   if (series.context.collection === null) return 'COLLECTION_UNKNOWN'; if (series.context.subGap === null) return 'SUB_GAP_POLICY_UNKNOWN'; return undefined;
 }
 export function normalizeSpectrum(raw: unknown): CanonicalSpectrum {
+  boundArrayField(raw, 'samples', spectralLimits.samples);
   inspect(raw); const data = object(raw, ['schemaVersion', 'id', 'quantity', 'axis', 'wavelength', 'unit', 'samples', 'interpolation', 'context', 'source']);
   if (data.schemaVersion !== 1 || data.wavelength !== 'vacuum') fail('schema.wavelength', 'UNSUPPORTED_CAPABILITY'); text(data.id, 'id', 160); quantity(data.quantity); axis(data.axis); text(data.unit, 'unit', 64);
   let scale = 1; const canonicalUnit = unitFor(data.quantity, data.axis); if (data.quantity === 'absorption' && data.unit === '1/cm') scale = 100; else if (data.unit !== canonicalUnit) fail('unit', 'UNSUPPORTED_CAPABILITY');
@@ -75,7 +85,8 @@ export function sampleSpectrum(token: CanonicalSpectrum, request: { axis: Spectr
   return frozen({ status: 'known', axis: request.axis, x: request.x, quantity: q, value: ordinate(series, value, native.x, request.axis, q), unit: unitFor(q, request.axis), sourceIndices: [left.sourceIndex, right.sourceIndex] as const, axisRoundtripKnotMatch: native.matched });
 }
 export function sampleSpectrumView(token: CanonicalSpectrum, request: { axis: SpectralAxis; xs: readonly number[]; quantity?: SpectralQuantity }) {
-  const series = getSpectrum(token); inspect(request); object(request, request.quantity === undefined ? ['axis', 'xs'] : ['axis', 'xs', 'quantity']); axis(request.axis); const q = request.quantity ?? series.quantity; compatibleQuantity(series, q); if (!Array.isArray(request.xs) || request.xs.length < 1 || request.xs.length > spectralLimits.queryPoints) fail('query.points', 'RESOURCE_LIMIT');
+  const series = getSpectrum(token); boundArrayField(request, 'xs', spectralLimits.queryPoints);
+  inspect(request); object(request, request.quantity === undefined ? ['axis', 'xs'] : ['axis', 'xs', 'quantity']); axis(request.axis); const q = request.quantity ?? series.quantity; compatibleQuantity(series, q); if (!Array.isArray(request.xs) || request.xs.length < 1 || request.xs.length > spectralLimits.queryPoints) fail('query.points', 'RESOURCE_LIMIT');
   const points = request.xs.map((x, queryIndex) => { positiveCoordinate(x, request.axis); return { x, queryIndex }; }).sort((a, b) => a.x - b.x); for (let i = 1; i < points.length; i++) if (points[i].x === points[i - 1].x) fail('query.duplicateAxis');
   return frozen({ schemaVersion: 1, kind: 'spectral-sample-view', axis: request.axis, quantity: q, unit: unitFor(q, request.axis), samples: points.map(({ x, queryIndex }) => ({ queryIndex, x, result: sampleSpectrum(series, { axis: request.axis, x, quantity: q }) })),
     interpolationBasis: { axis: series.axis, quantity: series.quantity, unit: series.unit, ...series.interpolation }, source: series.source, context: series.context, limitation: 'Display samples only; no new linear interpolation basis is asserted in the converted coordinates.' });

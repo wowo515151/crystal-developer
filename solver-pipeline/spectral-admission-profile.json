@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "files": {
+    "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+    "packages/spectra/src/constants.ts": "f578bae2a62985c67efd1c16158c8ae1611e763cef9bc94735764c7fd97ba1bd",
+    "packages/spectra/src/series.ts": "d3196b74221a31ad5855f32638f2c8ea82df46007d07aef7061813f19fa1eb56",
+    "packages/spectra/src/integrate.ts": "a82ad5d433624423c2aaa31628fd2586b00f8825794a59483386c0a811a16ec8",
+    "tests/spectra/admission.test.ts": "e54382326bcb14e1296f2da0729f4c00ecc656cef34c07b15ced4d4dd35e78d7",
+    "tests/spectra/boundaries.test.ts": "7e204528a181bd898f4ee348b5015dc4eb30b048bc98195b77d4d94c98aadb16",
+    "tests/spectra/fixtures.ts": "1237a704a76ab5f24855f9196b073a9e8477a82149000b19216e9c8599d8389d",
+    "tests/spectra/oracles.json": "fbc2724d88b9606b22cef108a425a143ea65421581df3adc25eec3a23f20213e"
+  }
+}
