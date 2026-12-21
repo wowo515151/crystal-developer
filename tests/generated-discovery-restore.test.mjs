@@ -113,7 +113,7 @@ test('inert generated discovery restoration preserves lineage without issuing ha
   assert.equal(restored.replayPerformed, false);
   assert.equal(restored.scientificQualification, 'not-assessed');
   assert.equal(restored.replayReadiness.status, 'blocked');
-  assert.deepEqual(restored.evidence.entries, inspection.evidence.entries);
+  assert.deepEqual(restored.evidence.entries, inspected.evidence.entries);
   assert.throws(() => readIssuedGeneratedDiscovery(restored.evidence.entries[1].record.evidence));
   await assert.rejects(() => host.resume(restored.evidence.entries[1].record.evidence, request));
   await assert.rejects(() => saveGeneratedDiscoveryEvidence(reopened, restored.evidence.entries[1].record.evidence, 'project:bound', second.revision, null, () => true));
