@@ -66,11 +66,23 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin:$PATH"
-          export GIT_NO_LAZY_FETCH=1 NPM_CONFIG_USERCONFIG=/dev/null NPM_CONFIG_GLOBALCONFIG=/dev/null
-          export NPM_CONFIG_CACHE="$RUNNER_TEMP/crystal-sdk-study-npm-cache"
+          export GIT_NO_LAZY_FETCH=1
           unset NODE_OPTIONS NODE_PATH
           [[ "$(node --version)" == v24.22.3 ]]
           node scripts/prepare-sdk-study-deps.mjs
+      - name: Install the isolated lock without lifecycle scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin:$PATH"
+          export GIT_NO_LAZY_FETCH=1
+          export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/crystal-sdk-study-deps/user.npmrc"
+          export NPM_CONFIG_GLOBALCONFIG="$RUNNER_TEMP/crystal-sdk-study-deps/global.npmrc"
+          export NPM_CONFIG_CACHE="$RUNNER_TEMP/crystal-sdk-study-npm-cache"
+          unset NODE_OPTIONS NODE_PATH
+          [[ "$(node --version)" == v24.22.3 ]]
+          : > "$NPM_CONFIG_USERCONFIG"
+          : > "$NPM_CONFIG_GLOBALCONFIG"
           npm ci --prefix "$RUNNER_TEMP/crystal-sdk-study-deps" --ignore-scripts --no-audit --no-fund --workspaces=false --registry=https://registry.npmjs.org/ >/dev/null 2>&1
           [[ ! -e node_modules ]]
           ln -s "$RUNNER_TEMP/crystal-sdk-study-deps/node_modules" node_modules
