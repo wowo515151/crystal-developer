@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "scope": "native-chromium-indexeddb-synthetic-pack-cache",
+  "files": {
+    "apps/web/owned-workbench/hosted-pack-cache-fixture.mjs": "d347b82ae7cec5a443b98e95eaaf5c97bbe934ee511b4113479ed43418e0cd7a",
+    "packages/contracts/src/json.ts": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590",
+    "packages/data/src/cache.ts": "0d2bebddbc57913ed7315e9b0e373f76cae14fe82023c426b7a3d6e3bf56878e",
+    "packages/data/src/pack.ts": "9000dc00cd5ac9f5516e62b52f827d569962af086a1646e5a689f09e9d3a8b67",
+    "packages/projects/src/native-indexeddb.ts": "e74967f7517ca8814c0b54ec88f44a346e42b96b5bc7a6eb99ca4b28ef82ccf6",
+    "packages/projects/src/owned-project-contracts.ts": "c43029d2111e638c5710b0ee7c5e3fd1b105017b8f3193b808546dcca5fcf919",
+    "packages/projects/src/store.ts": "6d710d533b16eb63ab859f55c995edd4c42bed5af696ad1c48e6ce75106a76d9",
+    "scripts/local-static-host.mjs": "30984683b21962c8e7c273abd33614feab42d4b8e9fe171f64f28632a32632c3"
+  }
+}
