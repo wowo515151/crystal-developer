@@ -13,7 +13,12 @@ export async function runWebgpuMdLJ(input, {signal} = {}) {
     if (signal?.aborted) throw new DOMException('Cancelled','AbortError');
     const result=await engine.evaluateShiftedLJ(request, inputSHA256, signal);
     if (signal?.aborted) throw new DOMException('Cancelled','AbortError');
-    return result;
+    return {schema:1,summary:'Shifted single-species Lennard-Jones energy and forces in reduced LJ units.',
+      metrics:[{label:'Shifted LJ energy',value:result.energy,units:'reduced LJ energy'},
+        {label:'Particle count',value:result.forces.length,units:'particles'}],
+      provenance:{engine:result.runtime.engine,commit:result.runtime.commit,three:result.runtime.three,
+        sourceId:result.sourceId,inputSHA256:result.inputSHA256,model:result.model,units:result.units,
+        energyConvention:result.energyConvention,execution:result.runtime.execution},shiftedLJ:result};
   } finally { occupied--; } // Release after actual engine settlement, including queue cleanup.
 }
 

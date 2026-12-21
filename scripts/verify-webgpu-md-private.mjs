@@ -41,7 +41,7 @@ const temp=mkdtempSync(join(parent,'webgpu-md-browser-'));
 const cleanup={browserExitObserved:false,groupSignal:null,serverClosed:false,tempRemoved:false};
 let browser,server,timer,report=null,primary=null,origin;
 function validateReport(r) {
-  check(r && Object.keys(r).every(k=>['schema','stage','secure','api','adapter','registry','negatives','inert','leases','inputSHA256','result',
+  check(r && Object.keys(r).every(k=>['schema','stage','secure','api','adapter','registry','negatives','inert','leases','consumer','inputSHA256','result',
     'reference','errors','passed','error'].includes(k)) && r.schema===1 && r.secure===true &&
     typeof r.api==='boolean' && r.inputSHA256===identity &&
     JSON.stringify(r.registry)===JSON.stringify({defaultExcluded:true,optInListed:true,provisioned:true,id:'webgpu-md-lj-shifted'}) &&
@@ -61,7 +61,7 @@ function validateReport(r) {
       (info.fallback!==true || !/swiftshader/i.test(Object.values(info).join(' '))),'NON_SOFTWARE'); return r;
   }
   const safeErrors=['REGISTRY','AVAILABILITY','NEGATIVE','INERT_INPUT','PREABORT','BINDING','GEOMETRY','FORCE_SHAPE','TOLERANCE','WEBGPU_UNAVAILABLE','DEVICE_LIMIT',
-    'GPU_VALIDATION','INPUT_IDENTITY','LEASE_BUSY','LEASE_CANCEL','GPU_BUSY','Error','TypeError','OperationError',
+    'GPU_VALIDATION','INPUT_IDENTITY','LEASE_BUSY','LEASE_CANCEL','GPU_BUSY','CONSUMER','Error','TypeError','OperationError',
     'GPUValidationError','AbortError','NotSupportedError','UNCLASSIFIED'];
   if(r.error) {
     check(['validation','adapter','compute','compare'].includes(r.stage) && r.passed===false && safeErrors.includes(r.error),'ERROR_CODE');
@@ -71,6 +71,9 @@ function validateReport(r) {
     /swiftshader/i.test(Object.values(info).join(' ')),'COMPUTE');
   check(JSON.stringify(r.leases)===JSON.stringify({busyRejected:true,cancelledBeforeCompletion:true,release:'after settlement',cap:1}),'LEASES');
   const v=r.result;
+  check(JSON.stringify(r.consumer)===JSON.stringify({validated:true,jsonRoundtrip:true,metricCount:2,
+    sourceId:input.sourceId,inputSHA256:identity,energy:v?.energy,metricRejected:true,bindingRejected:true,
+    physicalForceVectors:false}),'CONSUMER');
   check(v && Object.keys(v).every(k=>['schema','state','sourceId','inputSHA256','model','units','energyConvention',
     'evaluatedPositions','evaluatedParameters','energy','forces','runtime'].includes(k)) &&
     v.schema===1 && v.state==='completed' && v.sourceId===input.sourceId && v.inputSHA256===identity &&

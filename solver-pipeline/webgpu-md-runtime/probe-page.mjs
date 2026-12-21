@@ -1,11 +1,12 @@
 import { validateWebgpuMdLJ, webgpuMdInputIdentity } from '../../dataviewer/solvers/adapters/webgpu-md-lj-contract.mjs';
 import { getSolver, publicSolverList } from '../../dataviewer/solvers/registry.mjs';
+import { validateSolverResult } from '../../dataviewer/solvers/adapter-contract.mjs';
 import { input, evaluatedInput, reference } from './fixture-coverage.mjs';
 
 const check=(v,c)=>{if(!v) throw Error(c);};
 const clean=x=>typeof x==='string'?x.replace(/[^A-Za-z0-9 ._+()/-]/g,'').slice(0,96):'';
 const report={schema:1,stage:'validation',secure:globalThis.isSecureContext,api:!!navigator.gpu,adapter:null,
-  registry:null,negatives:[],inert:null,leases:null,inputSHA256:null,result:null,reference:null,errors:null,passed:false};
+  registry:null,negatives:[],inert:null,leases:null,consumer:null,inputSHA256:null,result:null,reference:null,errors:null,passed:false};
 try {
   const solver=getSolver('webgpu-md-lj-shifted',{enableWebgpuMdLJ:true});
   check(!getSolver('webgpu-md-lj-shifted') && solver && typeof solver.run==='function' &&
@@ -65,7 +66,21 @@ try {
       const active=runWebgpuMdLJ(input);
       let busy=false; try {await runWebgpuMdLJ(input);} catch(e) {busy=e.message==='GPU_BUSY';}
       check(busy,'LEASE_BUSY');
-      const result=await active;
+      const common=validateSolverResult(await active);
+      const exported=validateSolverResult(JSON.parse(JSON.stringify(common)));
+      const result=exported.shiftedLJ;
+      check(result && JSON.stringify(result)===JSON.stringify(common.shiftedLJ) &&
+        exported.metrics[0].value===result.energy && exported.provenance.inputSHA256===result.inputSHA256 &&
+        exported.forceVectors===undefined && exported.structure===null,'CONSUMER');
+      const badMetric=structuredClone(common), badBinding=structuredClone(common);
+      badMetric.metrics[0].value+=1; badBinding.shiftedLJ.sourceId='wrong-source';
+      let metricRejected=false,bindingRejected=false;
+      try {validateSolverResult(badMetric);} catch {metricRejected=true;}
+      try {validateSolverResult(badBinding);} catch {bindingRejected=true;}
+      check(metricRejected && bindingRejected,'CONSUMER');
+      report.consumer={validated:true,jsonRoundtrip:true,metricCount:exported.metrics.length,
+        sourceId:exported.provenance.sourceId,inputSHA256:exported.provenance.inputSHA256,
+        energy:exported.metrics[0].value,metricRejected,bindingRejected,physicalForceVectors:false};
       const cancel=new AbortController(), pending=runWebgpuMdLJ(input,{signal:cancel.signal});
       cancel.abort();
       let cancelled=false; try {await pending;} catch(e) {cancelled=e.name==='AbortError';}
@@ -90,7 +105,7 @@ try {
     }
   }
 } catch(e) {
-  const codes=['REGISTRY','AVAILABILITY','NEGATIVE','INERT_INPUT','PREABORT','BINDING','GEOMETRY','REFERENCE','FORCE_SHAPE','TOLERANCE','WEBGPU_UNAVAILABLE','DEVICE_LIMIT','GPU_VALIDATION','INPUT_IDENTITY','LEASE_BUSY','LEASE_CANCEL','GPU_BUSY'];
+  const codes=['REGISTRY','AVAILABILITY','NEGATIVE','INERT_INPUT','PREABORT','BINDING','GEOMETRY','REFERENCE','FORCE_SHAPE','TOLERANCE','WEBGPU_UNAVAILABLE','DEVICE_LIMIT','GPU_VALIDATION','INPUT_IDENTITY','LEASE_BUSY','LEASE_CANCEL','GPU_BUSY','CONSUMER'];
   report.error=codes.includes(e?.message)?e.message:['Error','TypeError','OperationError','GPUValidationError','AbortError','NotSupportedError'].includes(e?.name)?e.name:'UNCLASSIFIED';
 }
 await fetch('/result',{method:'POST',headers:{'content-type':'application/json','x-probe-nonce':new URL(location.href).searchParams.get('nonce')},

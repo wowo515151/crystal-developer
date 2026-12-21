@@ -5,8 +5,8 @@
   "files": [
     {
       "path": "dataviewer/solvers/adapter-contract.mjs",
-      "sha256": "baa285c1de625849f6a6f4d8e5d1c9584ba6df7789fc2e234f4fecfaa20ecab8",
-      "bytes": 39293
+      "sha256": "869b3e2537770df38e9c298d845e17d0ee99a6e0df512cad2d4b003e4e72b663",
+      "bytes": 44939
     },
     {
       "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",
@@ -305,8 +305,8 @@
     },
     {
       "path": "dataviewer/solvers/adapters/webgpu-md-lj-adapter.mjs",
-      "sha256": "f1feab8ce54caabc181a3ca5b9db12409111225f28aceed79b9bc9fcc9590523",
-      "bytes": 1938
+      "sha256": "5246a587ac63505be9cf608967ffdb693be69debb659abebe49ad3dc834fc1db",
+      "bytes": 2508
     },
     {
       "path": "dataviewer/solvers/adapters/webgpu-md-lj-contract.mjs",

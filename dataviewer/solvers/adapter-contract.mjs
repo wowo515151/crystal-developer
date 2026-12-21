@@ -557,6 +557,79 @@ export function selectOpenChemLibConformerView(result, key) {
   };
 }
 
+// Reduced-LJ quantities have their own units and are not molecular forceVectors.
+// Snapshot the closed payload without invoking accessors or serialization hooks.
+function validateShiftedLJResult(value, metrics, provenance, hasGeometry) {
+  let nodes=0, chars=0;
+  const active=new WeakSet();
+  const invalid=()=>{throw new TypeError('Invalid bounded shifted-LJ result.');};
+  function copy(v, depth) {
+    if (++nodes>1024 || depth>6) return invalid();
+    if (v===null || typeof v==='boolean' || (typeof v==='number' && Number.isFinite(v))) return v;
+    if (typeof v==='string') { if ((chars+=v.length)>8192) return invalid(); return v; }
+    if (typeof v!=='object' || active.has(v)) return invalid();
+    const array=Array.isArray(v), proto=Object.getPrototypeOf(v), keys=Reflect.ownKeys(v);
+    if (array ? proto!==Array.prototype : proto!==Object.prototype && proto!==null) return invalid();
+    active.add(v);
+    let out;
+    if (array) {
+      const length=Object.getOwnPropertyDescriptor(v,'length')?.value;
+      if (!Number.isSafeInteger(length) || length<0 || length>32 || keys.length!==length+1) return invalid();
+      out=new Array(length);
+      for (let i=0;i<length;i++) {
+        const d=Object.getOwnPropertyDescriptor(v,String(i));
+        if (!d || !Object.hasOwn(d,'value') || !d.enumerable) return invalid();
+        out[i]=copy(d.value,depth+1);
+      }
+    } else {
+      if (keys.length>16) return invalid();
+      out=Object.create(null);
+      for (const key of keys) {
+        if (typeof key!=='string' || ['__proto__','constructor','prototype','toJSON'].includes(key)) return invalid();
+        const d=Object.getOwnPropertyDescriptor(v,key);
+        if (!d || !Object.hasOwn(d,'value') || !d.enumerable) return invalid();
+        out[key]=copy(d.value,depth+1);
+      }
+    }
+    active.delete(v);
+    return out;
+  }
+  const v=copy(value,0);
+  const exact=(o,keys)=>o && !Array.isArray(o) && typeof o==='object' && Object.keys(o).length===keys.length && keys.every(k=>Object.hasOwn(o,k));
+  const triple=a=>Array.isArray(a) && a.length===3 && a.every(x=>typeof x==='number' && Number.isFinite(x) && Math.fround(x)===x);
+  const id=s=>typeof s==='string' && /^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/.test(s);
+  const info=s=>typeof s==='string' && /^[A-Za-z0-9 ._+()/-]{0,96}$/.test(s);
+  const convention='full-neighbor-list; half pair sum; potential shifted to zero at cutoff';
+  if (hasGeometry || !exact(v,['schema','state','sourceId','inputSHA256','model','units','energyConvention','evaluatedPositions','evaluatedParameters','energy','forces','runtime']) ||
+    v.schema!==1 || v.state!=='completed' || typeof v.sourceId!=='string' || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(v.sourceId) ||
+    typeof v.inputSHA256!=='string' || !/^[0-9a-f]{64}$/.test(v.inputSHA256) || v.model!=='lj-cut-shifted' || v.units!=='reduced-lj' ||
+    v.energyConvention!==convention || typeof v.energy!=='number' || !Number.isFinite(v.energy) ||
+    !exact(v.evaluatedParameters,['epsilon','sigma','cutoff','box']) || !triple(v.evaluatedParameters.box) ||
+    !['epsilon','sigma','cutoff'].every(k=>typeof v.evaluatedParameters[k]==='number' && Math.fround(v.evaluatedParameters[k])===v.evaluatedParameters[k]) ||
+    !Array.isArray(v.evaluatedPositions) || v.evaluatedPositions.length<2 || !Array.isArray(v.forces) || v.forces.length!==v.evaluatedPositions.length ||
+    !exact(v.runtime,['engine','commit','three','execution','adapter']) || v.runtime.engine!=='webgpu-md' ||
+    v.runtime.commit!=='f18e180488b6b8512ae8f858100e9d57248fe944' || v.runtime.three!=='0.181.2' ||
+    v.runtime.execution!=='WebGPU compute and mapped readback' || !exact(v.runtime.adapter,['vendor','architecture','description','fallback']) ||
+    !['vendor','architecture','description'].every(k=>info(v.runtime.adapter[k])) ||
+    !(typeof v.runtime.adapter.fallback==='boolean' || v.runtime.adapter.fallback===null)) return invalid();
+  const p=v.evaluatedParameters, ids=new Set();
+  if (p.epsilon<0.5 || p.epsilon>1.5 || p.sigma<0.75 || p.sigma>1.25 || p.cutoff<2.5 || p.cutoff>3.5 ||
+    p.box.some(x=>x<=0 || x>24)) return invalid();
+  for (let i=0;i<v.evaluatedPositions.length;i++) {
+    const pos=v.evaluatedPositions[i], force=v.forces[i];
+    if (!exact(pos,['id','xyz']) || !id(pos.id) || ids.has(pos.id) || !triple(pos.xyz) ||
+      pos.xyz.some((x,j)=>x<0 || x>p.box[j]) || !exact(force,['id','xyz']) || force.id!==pos.id ||
+      !Array.isArray(force.xyz) || force.xyz.length!==3 || !force.xyz.every(Number.isFinite)) return invalid();
+    ids.add(pos.id);
+  }
+  if (metrics.length!==2 || metrics[0].label!=='Shifted LJ energy' || metrics[0].value!==v.energy || metrics[0].units!=='reduced LJ energy' ||
+    metrics[1].label!=='Particle count' || metrics[1].value!==ids.size || metrics[1].units!=='particles' ||
+    provenance.engine!==v.runtime.engine || provenance.commit!==v.runtime.commit || provenance.three!==v.runtime.three ||
+    provenance.sourceId!==v.sourceId || provenance.inputSHA256!==v.inputSHA256 || provenance.model!==v.model ||
+    provenance.units!==v.units || provenance.energyConvention!==v.energyConvention || provenance.execution!==v.runtime.execution) return invalid();
+  return v;
+}
+
 export function validateSolverResult(result) {
   if (!result || typeof result !== 'object' || Array.isArray(result)) throw new TypeError('Adapter returned no result object.');
   const pairMeasurementDescriptor = Object.getOwnPropertyDescriptor(result, 'pairMeasurement');
@@ -603,6 +676,11 @@ export function validateSolverResult(result) {
     normalized.molstarTraceViews = validateMolstarTraceViews(result.molstarTraceViews, structure, alignedLength);
   }
   if (sphereGeometry) normalized.sphereGeometry = sphereGeometry;
+  const shiftedDescriptor=Object.getOwnPropertyDescriptor(result,'shiftedLJ');
+  if (shiftedDescriptor) {
+    if (!Object.hasOwn(shiftedDescriptor,'value') || !shiftedDescriptor.enumerable) throw new TypeError('Shifted-LJ output must be an enumerable data property.');
+    normalized.shiftedLJ=validateShiftedLJResult(shiftedDescriptor.value,metrics,provenance,!!(structure || network || sphereGeometry || forceVectors));
+  }
   if (result.rotor != null) normalized.rotor = validateRotor(result.rotor, metrics, network, structure, sphereGeometry);
   if (pairMeasurementDescriptor) {
     normalized.pairMeasurement = validatePairMeasurement(pairMeasurementDescriptor.value,
