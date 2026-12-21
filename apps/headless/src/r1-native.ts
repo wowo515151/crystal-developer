@@ -1,4 +1,4 @@
-import { r1Contracts, r1Methods } from './r1-contracts.ts';
+import { effectiveR1Contracts, r1Methods } from './r1-contracts.ts';
 import * as validators from '../../../packages/contracts/generated/validators.mjs';
 import type * as DTO from '../../../packages/contracts/generated/dtos.js';
 import {
@@ -1033,7 +1033,7 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
   if (handlers.size !== r1Methods.size || [...r1Methods].some(name => !handlers.has(name))) {
     throw new BridgeFault('INTERNAL_ERROR', 'Candidate profile does not match actual installed native handlers');
   }
-  const contracts = r1Contracts;
+  const contracts = effectiveR1Contracts(options);
   return {
     artifacts,
     contracts,

@@ -1,0 +1,59 @@
+name: Verify native capability readers
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Verify first-party native reader availability
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "${ImageVersion:-}" == 20261129.29.1 ]]
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone /apps/headless/src/r1-contracts.ts /apps/headless/src/r1-native.ts /apps/headless/src/sdk-profiles.json /packages/contracts/registry.json /packages/contracts/errors.json /packages/contracts/units.json /packages/contracts/generated/manifest.json /packages/contracts/src/native-schema-runtime.mjs /scripts/generate-contracts-native.mjs /tests/native-capability-readers.test.mjs /packages/contracts/schemas/v1/
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          [[ "$(sha256sum apps/headless/src/r1-contracts.ts | cut -d' ' -f1)" == "0c0bdd1e82af7bd7d88de5340e94094c1f9bc84d4eafb9849be9f8d6ba78d568" ]]
+          [[ "$(sha256sum apps/headless/src/r1-native.ts | cut -d' ' -f1)" == "ae5b0fa3a5407ca8b8287d7025721eb21bc4591ed7a0feafde281efa2ad561f8" ]]
+          [[ "$(sha256sum apps/headless/src/sdk-profiles.json | cut -d' ' -f1)" == "a12f93aeb3035426f2bf0c09f7b82dd9d169726791a243b487bb59964fa2dd55" ]]
+          [[ "$(sha256sum packages/contracts/registry.json | cut -d' ' -f1)" == "9e9ef6cd45538e1e0f66d2962dd69b1789a194123990b3764b20c461ff1628b2" ]]
+          [[ "$(sha256sum packages/contracts/errors.json | cut -d' ' -f1)" == "e609958d4db07144f8757b5238bede6ea4e9be6851f3d21dba5f4202c510a7c7" ]]
+          [[ "$(sha256sum packages/contracts/units.json | cut -d' ' -f1)" == "c03900a3fc26731eb56a8c09f3c7874b08209938f8ae3ea9f6aab066c04284b4" ]]
+          [[ "$(sha256sum packages/contracts/generated/manifest.json | cut -d' ' -f1)" == "b6353a8c5aa06d2971e3cf4e89ec66b95e5bcf4f1bfd63142277f914edb5c57e" ]]
+          [[ "$(sha256sum packages/contracts/src/native-schema-runtime.mjs | cut -d' ' -f1)" == "026e2dcf63a4712165b9a21526e24f22138ca9736d2394e44c19f97359492774" ]]
+          [[ "$(sha256sum scripts/generate-contracts-native.mjs | cut -d' ' -f1)" == "4f0e56381f8f4431d1ecc2093290c3a6c0f9322b9123a191ef84dce1def999c0" ]]
+          [[ "$(sha256sum tests/native-capability-readers.test.mjs | cut -d' ' -f1)" == "f6ea4137de6aa58191cf9a9b0a849345682c726f61f5b78d75cc372b367ae21b" ]]
+          [[ "$(git rev-parse HEAD:packages/contracts/schemas/v1)" == "9e646c5a6aee9b273d60781475b69298c0156c0a" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+          export GIT_NO_LAZY_FETCH=1
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" ]]
+          "$node" --experimental-strip-types --test tests/native-capability-readers.test.mjs
