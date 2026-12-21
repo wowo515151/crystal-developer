@@ -2,13 +2,14 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "2c92c8a2c5347eb17d2ee099ef18e56e5c22b62b04833e71bea3d065d08c187e"
+    "sha256": "e0f89323ad19a00938878971f9f2a5ec26aa41f9a9d63e5d89ec006556931595"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "876bf6772f7c9ac034068910a45a3a9c029297cf23456f45126e9e6fd38231b5"
+    "sha256": "d0bdf52061298835a0625f5df3af8b60f191adce73faf76ad39945234988080d"
   },
   "modules": [
+    { "path": "apps/web/owned-workbench/project-restore-view.mjs", "sha256": "277cdbc87f2371007fa1a5c04a275b18fea366ad3edc846c6e058bd73e5ad7b0" },
     { "path": "apps/web/owned-workbench/declared-detector-project.ts", "sha256": "024460d2d8e7d214db23b8b0baba1093c3a8b9aeb973789b81ae7cb35c8c1076" },
     { "path": "apps/web/generated-discovery/view.mjs", "sha256": "aa1981de2e6ff0df0061c6143a18bdd6cd86029453834984f2e95d3e30086086" },
     { "path": "apps/headless/src/generated-discovery-project-core.ts", "sha256": "f5caa52d2a14d6bca7833bae063b2ae3669081a4ca0f99f547d0b02309c8adb3" },

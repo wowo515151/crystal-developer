@@ -1,5 +1,6 @@
 import { acquireSelectedChainACohort, validateDataCids } from '../../../packages/chains/src/chain-a-data.ts';
 import { mountDeclaredDetector } from '../declared-detector/view.mjs';
+import { mountProjectRestore } from './project-restore-view.mjs';
 import { inspectDetectorObservations, saveDetectorObservation, exportDetectorObservationPackage, inspectDetectorObservationPackage } from './declared-detector-project.ts';
 import { CatalogueRegistry, catalogueSnapshot } from '../../../packages/data/src/catalogue.ts';
 import { canonicalPackJson } from '../../../packages/data/src/pack.ts';
@@ -334,6 +335,10 @@ byId('scene-in').addEventListener('click', () => scene?.zoom(1.2));
 byId('scene-out').addEventListener('click', () => scene?.zoom(0.8));
 const backend = new NativeIndexedDbProjectBackend();
 const store = createOwnedProjectStore(backend, { hash: hashText, timestamp: () => new Date().toISOString() });
+const projectRestore = mountProjectRestore(byId('project-restore-panel'), { store,
+  compatibility: blankDocument,
+  openProject: id => { byId('project-id').value = id; byId('open').click(); } });
+window.addEventListener('pagehide', event => { if (!event.persisted) projectRestore.dispose(); });
 const money = new FinancialArithmetic();
 let studyRecords = [], routes = [], prices = [], flowInputs = [], flowGeneration = 0;
 function active() { requireValue(session, 'Open or create a project first'); return session; }

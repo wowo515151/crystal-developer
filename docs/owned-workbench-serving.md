@@ -118,3 +118,16 @@ study choices. The browser used a fresh temporary profile with external access
 blocked. No project actions, scientific runs or provider requests were made.
 This check covers startup markers only. It does not qualify pixels, storage
 durability, file transfer or deployment.
+
+## Restore a research package
+
+Under **Project**, paste exported research-package text and select **Inspect
+package**. Inspection checks integrity and displays declared dependencies without
+running the contents. **Restore as new project** checks the current owned pack
+and input-schema identities and writes a new project ID. Open it explicitly
+after the committed ID is shown. Existing projects are never overwritten.
+Imported evidence remains untrusted, and missing dependencies and replay
+blockers remain visible. A restore does not execute, replay, or scientifically
+qualify the package. If a write is not confirmed, check the project list before
+retrying. Cancellation can prevent a pending commit but cannot undo a committed
+project.
