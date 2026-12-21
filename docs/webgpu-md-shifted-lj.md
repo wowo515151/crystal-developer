@@ -16,6 +16,13 @@ pair sign convention. Results bind the input identity, Float32 coordinates and
 parameters, source commit and runtime identity. They are static energy/force
 evaluations, with no trajectory, mixed-species or physical calibration claim.
 
+Requests are copied through own data descriptors before validation or
+serialization. Only ordinary records and arrays are accepted, with bounded
+depth, nodes, strings and UTF-8 size. Accessors, custom serialization hooks,
+symbols, sparse arrays and class instances are rejected. This is an input
+contract for a trusted JavaScript realm, not a sandbox against Proxy traps or
+modified built-ins.
+
 One request occupies the adapter and runtime slot per module realm. Cancellation
 prevents publication at cooperative boundaries. The slot is retained until
 the operation settles and the runtime completes its cleanup. This does not
@@ -55,3 +62,10 @@ Both runs also checked invalid inputs, pre-abort, occupied-slot rejection and
 an immediate cooperative cancellation. The cancellation check did not prove
 interruption of submitted GPU work. Hosted browser exit, server closure and
 temporary-profile cleanup were observed. No production GPU flags were added.
+
+The [corrected inert-input run](https://github.com/wowo515151/crystal-developer/actions/runs/50724950789)
+repeated the fixed four-particle case after the descriptor boundary change.
+Top-level and nested getters and `toJSON` hooks, a class instance, a symbol,
+a sparse array and an array subclass were rejected with zero hook calls.
+The same SwiftShader numerical gates passed. This does not establish
+protection against arbitrary code already executing in the caller's realm.
