@@ -1,15 +1,22 @@
 # Native generated-discovery package restoration
 
-**Experimental and unqualified.** Hosted run 50862249047 failed during combined verification. Run 50862602459 passed canonical verification and failed the mandatory exercise. The internal failure cause is unknown. Source review found an undeclared assertion variable, corrected separately; that finding does not establish the CI failure cause.
+The opt-in `restoreGeneratedDiscoveryPackageInert` entry in
+`packages/sdk/src/generated-discovery-restore.ts` accepts an owned project
+store, package text, and explicit new-project, pack, input and cancellation
+options. It checks generated evidence and uses the shared project import/CAS
+service. Generic project input identity is checked independently of the R1
+cost-study schema. The existing R1 startup path retains its cost-scenario guard.
 
-The opt-in `restoreGeneratedDiscoveryPackageInert` entry from
-`packages/sdk/src/generated-discovery-restore.ts` with an owned project store,
-the original package text, and explicit new-project, pack, input and cancellation
-options. The shared project service checks compatibility before committing.
+Restored records remain untrusted evidence from the original project. Restoration
+does not issue a live campaign handle, resume work, execute code, or establish
+scientific qualification. No current replay inventory is supplied by this entry.
 
-The restored records remain untrusted evidence from the original project.
-Restoration does not issue a live campaign handle, resume work, execute code,
-or establish scientific qualification. Replay readiness is blocked when no
-current dependency inventory is supplied. The hosted restore test is intended to exercise
-synthetic evidence, malformed paths, oversize input, cancellation and attempted
-reuse of imported evidence as authority.
+The bounded hosted synthetic roundtrip passed at source
+`7590b1612fcc086c27fe1d29654eced52b0e511a`, run 50865697021. It covers
+generic empty inputs, R1 rejection, identity mismatches, collision, cancellation,
+invalid paths, oversize input and attempted reuse of imported evidence.
+Earlier runs 50862249047, 50862602459, 50863112468, 50863430849 and
+50864549090 remain historical failures. Their internal causes are not established.
+The last diagnostic identified a restore-phase failure; source review found the
+fixture's R1-only input assumption. This result does not qualify replay,
+persistent browser storage, physical models or the full task.
