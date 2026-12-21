@@ -12,7 +12,7 @@
     "packages/detectors/src/noise.ts": "06dbdb9eefc04477e506f571dfb1f9fb82de88cec3b8a3040dc1ff86154a1232",
     "packages/detectors/src/declared-study.ts": "ce848bdc820d7f37ace4a42845b216214805db0c88f5633a6a76fd5d4ac00c69",
     "packages/sdk/src/detector-study-native.mjs": "18fb1ad43fe98602a7c74e0a485986654a2c8129edcd95258cf091f0b11dbb82",
-    "packages/sdk/src/detector-study-agent.mjs": "3de1ba5ac54e3df92125bcf81d31d52c9612f2bf07ff989f785f2e16c5f319fe",
+    "packages/sdk/src/detector-study-agent.mjs": "50c07f905c2ef8f7aa83aa53033bb02d9118d52dd6081b118f5a74c470b02389",
     "tests/detectors/fixtures.ts": "118494653b7c6af5c30b6d1ce9d36b028010319c12f618d2a9fb8302c9e8bb25"
   }
 }

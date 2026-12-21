@@ -113,6 +113,15 @@ try {
     }
     assert.equal((await call('source.execute', [request])).ok, false);
     assert.equal((await dispatch('{"__proto__":{},"method":"detectors.describe"}')).includes('"ok":false'), true);
+    const encode = TextEncoder.prototype.encode;
+    let encodings = 0, oversized;
+    try {
+      TextEncoder.prototype.encode = function (...args) { encodings++; return encode.apply(this, args); };
+      oversized = JSON.parse(await dispatch('x'.repeat(35001)));
+    } finally { TextEncoder.prototype.encode = encode; }
+    assert.equal(encodings, 0); assert.equal(oversized.ok, false); assert.equal(oversized.error.code, 'RESOURCE_LIMIT');
+    const multibyte = JSON.parse(await dispatch('é'.repeat(17501)));
+    assert.equal(multibyte.error.code, 'RESOURCE_LIMIT');
   });
   await check('snapshot-and-cancellation', async () => {
     const editable = structuredClone(request), pending = sdk.evaluateDeclaredDetectorStudy(editable);

@@ -9,7 +9,7 @@ export async function dispatchDeclaredDetectorAgent(text, signal) {
   let requestId = 'invalid-request', method = 'invalid-request';
   try {
     if (signal?.aborted) throw Object.assign(Error(), { code: 'CANCELLED' });
-    if (typeof text !== 'string' || new TextEncoder().encode(text).length > 35000)
+    if (typeof text !== 'string' || text.length > 35000 || new TextEncoder().encode(text).length > 35000)
       throw Object.assign(Error(), { code: 'RESOURCE_LIMIT' });
     const command = JSON.parse(text);
     inspectJson(command, { maxBytes: 35000, maxDepth: 14, maxNodes: 2112, maxArrayLength: 32, maxProperties: 32 });
