@@ -140,7 +140,7 @@ async function main() {
   const metadata = await directMetadata(manifest);
   assertManifestsUnchanged(sourceManifestHashes, snapshotManifests(process.cwd()));
   const proposal = {
-    schema: 1, kind: 'transitive-lock-proposal', state: 'produced-not-adopted', outcome: changes.length ? 'candidate-changes' : digest(originalBytes) === digest(candidateBytes) ? 'no-op' : 'lock-encoding-changed',
+    schema: 1, kind: 'transitive-lock-proposal', state: 'produced-not-adopted', outcome: changes.length ? 'candidate-changes' : digest(originalBytes) === digest(candidateBytes) ? 'no-op' : 'lock-bytes-changed',
     sourceRepository: process.env.GITHUB_REPOSITORY, sourceCommit: process.env.GITHUB_SHA, sourceRef: process.env.GITHUB_REF,
     workflowRunId: process.env.GITHUB_RUN_ID, workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT,
     runner: { label: 'ubuntu-24.04', imageOS: process.env.ImageOS, imageVersion: process.env.ImageVersion, architecture: process.arch },
