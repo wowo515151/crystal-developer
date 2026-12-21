@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { createOrbitalSourceCapture } from '../../../packages/data/src/orbital-source-capture.mjs';
 import { executePlannedChain } from '../../../packages/chains/src/chain-executor.ts';
 import { sha256Text } from '../../../packages/chains/src/sha256.ts';
-import { canonical } from '../../../packages/imports/src/json.ts';
+import { canonical, freeze } from '../../../packages/imports/src/json.ts';
 import { inspectJson } from '../../../packages/contracts/src/json.ts';
 
 const root = new URL('../../../electronic-pipeline/fixtures/baseline-728871/', import.meta.url);
@@ -70,7 +70,7 @@ const capture = createOrbitalSourceCapture({ fetchLocal, manifestUrl, baseUrl, m
 export const listNativeOrbitalSources = signal => capture.list(signal);
 
 // The fixed native operator has no caller-selected implementation or graph.
-const definition = Object.freeze({ schemaVersion: 1, id: 'orbital-source-inspection',
+export const orbitalInspectionDefinition = freeze({ schemaVersion: 1, id: 'orbital-source-inspection',
   nodes: [{ id: 'inspect', operator: 'orbital-source.inspect@1', parameters: {}, binding: { input: 'selection' } }],
   outputs: ['inspect'], limits: { maxNodes: 1, concurrency: 1, timeoutMs: 20000, runTimeoutMs: 25000 } });
 export async function inspectNativeOrbitalSource(request, signal) {
@@ -78,9 +78,9 @@ export async function inspectNativeOrbitalSource(request, signal) {
   inspectJson(request, { maxBytes: 4096, maxDepth: 4, maxNodes: 64, maxArrayLength: 32 });
   const inputs = { selection: JSON.parse(JSON.stringify(request)) };
   const [definitionSHA256, inputsSHA256] = await Promise.all([
-    sha256Text(canonical(definition)), sha256Text(canonical(inputs))
+    sha256Text(canonical(orbitalInspectionDefinition)), sha256Text(canonical(inputs))
   ]);
-  const result = await executePlannedChain({ definition, inputs, order: ['inspect'], definitionSHA256, inputsSHA256 },
+  const result = await executePlannedChain({ definition: orbitalInspectionDefinition, inputs, order: ['inspect'], definitionSHA256, inputsSHA256 },
     async (_node, _parent, taskSignal) => ({
       value: { ...await capture.inspect(inputs.selection, taskSignal), operator: 'orbital-source.inspect@1', executionKind: 'native' },
       receipt: { method: 'orbital-source.inspect@1', source: manifestIdentity }
