@@ -43,6 +43,7 @@ export async function runCatalogueEvidenceCases(check) {
     assert.equal(record.plan.host.id, 'fixed-synthetic-tutorial-node');
     assert.equal(record.plan.resources.length, 6);
     assert.equal(record.compiler, null); assert.equal(record.dependencies.catalogueBodies, 'not-embedded');
+    assert.equal(record.dependencies.operatorClosure, 'unavailable');
     const changed = JSON.parse(JSON.stringify(records)); changed[0].result.result.matches[0].formulaLabel = 'tampered';
     assert.equal((await inspectNativeCatalogueEvidence(changed)).entries[0].status, 'invalid');
   });

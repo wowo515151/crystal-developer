@@ -27,8 +27,9 @@ async function verify(v: any) {
   exact(v, ['kind','version','projectId','baseRevision','executionKind','compiler','dependencies','parent','plan','result','sha256']);
   check(v.kind === kind && v.version === 1 && id(v.projectId) && Number.isSafeInteger(v.baseRevision) &&
     v.baseRevision >= 1 && v.executionKind === 'native' && v.compiler === null && digest(v.sha256));
-  exact(v.dependencies, ['catalogueBodies','runtime']);
-  check(v.dependencies.catalogueBodies === 'not-embedded' && v.dependencies.runtime === 'not-embedded');
+  exact(v.dependencies, ['catalogueBodies','runtime','operatorClosure']);
+  check(v.dependencies.catalogueBodies === 'not-embedded' && v.dependencies.runtime === 'not-embedded' &&
+    v.dependencies.operatorClosure === 'unavailable');
   if (v.parent !== null) { exact(v.parent, ['projectId','sha256']); check(id(v.parent.projectId) && digest(v.parent.sha256)); }
   const p = v.plan, r = v.result;
   exact(p, ['operator','host','request','catalogue','resources']);
@@ -86,7 +87,7 @@ export async function planNativeCatalogueEvidence(records: readonly unknown[], p
     parent = { projectId: record.projectId, sha256: record.sha256 };
   }
   const body = { kind, version: 1, projectId, baseRevision: revision, executionKind: 'native',
-    compiler: null, dependencies: { catalogueBodies: 'not-embedded', runtime: 'not-embedded' },
+    compiler: null, dependencies: { catalogueBodies: 'not-embedded', runtime: 'not-embedded', operatorClosure: 'unavailable' },
     parent, plan: issued.plan, result: issued.result };
   bounded(body);
   const record = freeze({ ...body, sha256: await hash(body) });

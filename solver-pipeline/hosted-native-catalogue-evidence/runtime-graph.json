@@ -7,7 +7,7 @@
   "files": {
     "apps/headless/src/native-catalogue-query-host.mjs": "592e477f1c688e98f84063f6ba79ea812dd41b000a674cc5a8ec5dcba4bc9059",
     "apps/headless/src/native-catalogue-query-issuance.mjs": "6932e537da0da080d1bf4ea6b479988ea124b4569f482c7a47f63e1168f42101",
-    "apps/headless/src/native-catalogue-query-project.ts": "a91165f1b4b9e5b0417c560cb50c35824de535fdc836554d8f9d0d63127658df",
+    "apps/headless/src/native-catalogue-query-project.ts": "0e34a29f99121fafee8be8438a06f23bcb355ea5db857bba8a6f344162ae41ed",
     "apps/headless/src/project-import-compat.ts": "970c6dac03176176e7ca9bc420911708f7a48010d9dc8564adc00ec280440147",
     "apps/headless/src/project-research-package.ts": "58d58de57c2131a08edc910cd061620a86a1eaf16fd5e64addec11fab88e846f",
     "apps/headless/src/project-session.ts": "d52e112f2629c0f3ff26fedb4774608c39de2c83f05fceb00b5fdbc33a2ff159",
@@ -58,7 +58,7 @@
     "reference-pipeline/adopted-pins.json": "83da1909a5100e61739c79c61f5ef6b39183ddf7f1c24fe0e1a731e37bafd459",
     "reference-pipeline/facts.json": "eb59677e1ac65064eff5d9f999f5f6ae5ae0cd26d3e8b21006fe3db6ba9254ce",
     "reference-pipeline/planning-assumptions.json": "ac5d2836ac05345a8b18868e155518849e6ae912627e558a4d2d00958d67b2c2",
-    "tests/native-catalogue-query/evidence-cases.mjs": "b91430e0f63332e13b41a83fba476fef7252918202d10b6cf9c6f5758d0945b6"
+    "tests/native-catalogue-query/evidence-cases.mjs": "d0d614b16a80b33ccad73168b3370b3d4be845d5b1bcd2a8f12e4dc44cdf015b"
   },
   "edges": {
     "apps/headless/src/native-catalogue-query-host.mjs": [
