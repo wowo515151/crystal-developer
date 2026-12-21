@@ -51,6 +51,20 @@ while (pos + 512 <= tar.length) {
 check(end && members.has('package.json'));
 const pkg = JSON.parse(members.get('package.json').toString('utf8'));
 check(pkg.name === 'onnxruntime-web' && pkg.version === '1.31.1' && pkg.license === 'MIT');
+// Bound the published notice inventory and inspect only module import syntax.
+const notices = [...members].filter(([name]) => /(?:^|\/)(?:license|licence|notice|thirdpartynotices)(?:\.txt|\.md)?$/i.test(name))
+  .sort(([a], [b]) => a.localeCompare(b, 'en'));
+check(notices.length <= 12 && notices.every(([name]) => /^[A-Za-z0-9_./-]{1,100}$/.test(name)));
+for (let i = 0; i < 12; i++) {
+  const item = notices[i];
+  appendFileSync(process.env.GITHUB_OUTPUT, `notice${i}=${item ? item[0] + ':' + item[1].length + ':' + hash(item[1]) : 'absent'}\n`);
+}
+for (const [i, name] of selected.slice(3, 6).entries()) {
+  const source = members.get(name)?.toString('utf8'); check(source);
+  const imports = [...source.matchAll(/(?:\bfrom\s*|\bimport\s*)['"]([^'"]+)['"]/g)].map(m => m[1]);
+  const external = imports.filter(s => !s.startsWith('.'));
+  appendFileSync(process.env.GITHUB_OUTPUT, `imports${i}=${imports.length} static, ${external.length} external, ${(source.match(/\bimport\s*\(/g) ?? []).length} dynamic\n`);
+}
 const lines = selected.map((name, i) => {
   const b = members.get(name);
   return `member${i}=${b ? name + ':' + b.length + ':' + hash(b) : 'absent'}`;

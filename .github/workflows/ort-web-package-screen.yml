@@ -73,3 +73,33 @@ jobs:
         run: 'true'
       - name: "GPU binary ${{ steps.inspect.outputs.member8 }}"
         run: 'true'
+      - name: "Notice 0 ${{ steps.inspect.outputs.notice0 }}"
+        run: 'true'
+      - name: "Notice 1 ${{ steps.inspect.outputs.notice1 }}"
+        run: 'true'
+      - name: "Notice 2 ${{ steps.inspect.outputs.notice2 }}"
+        run: 'true'
+      - name: "Notice 3 ${{ steps.inspect.outputs.notice3 }}"
+        run: 'true'
+      - name: "Notice 4 ${{ steps.inspect.outputs.notice4 }}"
+        run: 'true'
+      - name: "Notice 5 ${{ steps.inspect.outputs.notice5 }}"
+        run: 'true'
+      - name: "Notice 6 ${{ steps.inspect.outputs.notice6 }}"
+        run: 'true'
+      - name: "Notice 7 ${{ steps.inspect.outputs.notice7 }}"
+        run: 'true'
+      - name: "Notice 8 ${{ steps.inspect.outputs.notice8 }}"
+        run: 'true'
+      - name: "Notice 9 ${{ steps.inspect.outputs.notice9 }}"
+        run: 'true'
+      - name: "Notice 10 ${{ steps.inspect.outputs.notice10 }}"
+        run: 'true'
+      - name: "Notice 11 ${{ steps.inspect.outputs.notice11 }}"
+        run: 'true'
+      - name: "Imports 0 ${{ steps.inspect.outputs.imports0 }}"
+        run: 'true'
+      - name: "Imports 1 ${{ steps.inspect.outputs.imports1 }}"
+        run: 'true'
+      - name: "Imports 2 ${{ steps.inspect.outputs.imports2 }}"
+        run: 'true'
