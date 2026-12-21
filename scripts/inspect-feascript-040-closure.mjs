@@ -70,6 +70,34 @@ async function inspectAssets(t) {
   }
   emit(out);
 }
+async function inspectLoaders(t) {
+  const pins=[
+    ['dist/feascript.esm.js','c55ff3a089a9466f35f53ddbd6553a18604b8b63'],
+    ['dist/feascript-worker.esm.js','3f823c09bbfe3279f56c4ae53c4955577cee42ce'],
+    ['src/solvers/webgpuJacobiSolver.js','f34de5f9f99f0cc513bec718382307d7965efee0'],
+    ['src/workers/webgpuWorker.js','4ef87bc3ef2211e54f92a88f5e63c0eb25fcc27e'],
+    ['src/vendor/taichi.esm.js','2efa091584a64270c728487a9d782682703aa015']];
+  const out={status:'LOADERS_IDENTIFIED',commit,tree:t.sha};
+  for(const [i,[path,sha]] of pins.entries()) {
+    const f=t.tree.find(x=>x.type==='blob' && x.path===path && x.sha===sha);
+    check(f && f.size>0 && f.size<=4000000,'BLOB_PROFILE');
+    const b=await get('git/blobs/'+sha,5500000);
+    check(b.sha===sha && b.encoding==='base64','BLOB_ID');
+    const bytes=Buffer.from(b.content,'base64');
+    check(bytes.length===f.size && hash('sha1',Buffer.concat([Buffer.from('blob '+f.size+'\0'),bytes]))===sha,'BLOB_HASH');
+    const s=new TextDecoder('utf-8',{fatal:true}).decode(bytes), k=String(i).padStart(2,'0');
+    const d=describe(s);
+    const refs=['taichi.esm.js','taichi.js','feascript-worker.esm.js','webgpuWorker.js','comlink.mjs',
+      'wasmBinaryFile','wasmBinary','locateFile','import.meta.url','data:application','new Function','eval(',
+      'FEAScriptModel','setGeometry','setMeshConfig','setModelConfig','solveAsync','jacobi-gpu','heatConduction',
+      'addToKernelScope','archs.webgpu','dispatchWorkgroups','postMessage'];
+    out['file'+k]=path+'_'+sha;
+    out['imports'+k]=d.imports;
+    out['counts'+k]=`dynamic${d.dynamic}_unknown${d.unknown}`;
+    out['signals'+k]=refs.filter(x=>s.includes(x)).join(',')||'NONE';
+  }
+  emit(out);
+}
 function describe(s) {
   const specs=new Set(); let unknown=0;
   const re=/(?:\b(?:import|export)\s+(?:[^'";]{0,900}?\bfrom\s*)?|\bimport\s*\(\s*)['"]([^'"\r\n]{1,100})['"]/gu;
@@ -93,6 +121,7 @@ try {
     && process.version==='v24.22.3','HOST');
   const t=await tree();
   if(process.argv[2]==='assets') {await inspectAssets(t);}
+  else if(process.argv[2]==='loaders') {await inspectLoaders(t);}
   else {
   const files=selected(t);
   check(files.length>2 && files.length<=48 && files.reduce((a,f)=>a+f.size,0)<=4000000,'PROFILE');
