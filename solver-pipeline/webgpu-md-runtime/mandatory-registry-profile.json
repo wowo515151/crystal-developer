@@ -1,0 +1,332 @@
+{
+  "schema": 1,
+  "kind": "first-party-registry-static-imports",
+  "entry": "dataviewer/solvers/registry.mjs",
+  "files": [
+    {
+      "path": "dataviewer/solvers/adapter-contract.mjs",
+      "sha256": "a4a2ea6d0e8c869ea5b44aeb85bd084edb8724363012c4daf62d97b801648640",
+      "bytes": 44950
+    },
+    {
+      "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",
+      "sha256": "da560ede84c7062dfd6b681368a798f7ab4c392dcde460685c996f1006f388a9",
+      "bytes": 4698
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-anm-adapter.mjs",
+      "sha256": "c674a2afeef3888e6e08fe25231733746bbafa8bd3a000e583e2153a27d19d6e",
+      "bytes": 2671
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-anm-contract.mjs",
+      "sha256": "fab8c4319db3389e26b62817cd625eb077d0b725e69b20ba956752c7261ad029",
+      "bytes": 2607
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-anm-dispatcher.mjs",
+      "sha256": "8ac98c041e7e8deda03d7679a458be8aa50a511670c99c7fbbdec0b2ff62aeb3",
+      "bytes": 1618
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-coulomb-matrix-spectrum-adapter.mjs",
+      "sha256": "6d760d63331dd63ec3b22968e19da14108e7db4a864d1c9d15f2e6f41881e7a3",
+      "bytes": 3077
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-coulomb-matrix-spectrum-contract.mjs",
+      "sha256": "287438c7f463d4653de7cfb413c3c45ee124325f0752428138b9546e7c010c0d",
+      "bytes": 5232
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-debye-point-scattering-adapter.mjs",
+      "sha256": "27dedade853c87277aa4770ca5be42b21b2baf93c6964f36aed8e0d84c65d011",
+      "bytes": 8702
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-debye-point-scattering-contract.mjs",
+      "sha256": "e717f6a539b8008ee041395bfc190c5d6b55050c3e0bf50e53a8522a88d63172",
+      "bytes": 8171
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-debye-point-scattering-core.mjs",
+      "sha256": "693df5239f9a22f7b2743cd5ddcf41e0eaa585457cd612b6a899c44b1f2dd12a",
+      "bytes": 6092
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-distance-geometry-adapter.mjs",
+      "sha256": "a84053e39496da727e6629fb63dd425c83949cc41f4dddb4835af2ab0baff933",
+      "bytes": 2843
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-distance-geometry-contract.mjs",
+      "sha256": "b191e098a57ca49f6226d89b4ed6012c1a08ccd1405014d4cd02b57c5241ca91",
+      "bytes": 3563
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-gnm-adapter.mjs",
+      "sha256": "2bf4232963b0b2547e76926461807ed4114becccc056b3c9d7bf6e9f4283447a",
+      "bytes": 2671
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-gnm-contract.mjs",
+      "sha256": "37974e01da74aaa0c9507bc44762a0bc4bf6dbda30b9a70d3343a142dda1c81f",
+      "bytes": 3057
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-graph-automorphism-adapter.mjs",
+      "sha256": "8aad9636ccb02c8feb533858477af056ba85893036814ce1c7b439e80c0de1a2",
+      "bytes": 4908
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-graph-automorphism-contract.mjs",
+      "sha256": "e3623536981dd04713b50c0e6f2305eee2ad086a8696ce6f47733f5de481d811",
+      "bytes": 7765
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-mass-inertia-adapter.mjs",
+      "sha256": "22317b3e371495334afcf7e21500fdb222e4e1e8cf3c20e5bced7913c5e8ed23",
+      "bytes": 2761
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-mass-inertia-contract.mjs",
+      "sha256": "d41d21e771f8c428a090e3cc50cd52bd7265ec9ae3faa05c65377e810ceeb6e2",
+      "bytes": 3542
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-mass-weighted-anm-adapter.mjs",
+      "sha256": "42fc87c35f90c6f7613f8a567f1a7a27b7995b26ffd2b28fe5ccdae358af5fa6",
+      "bytes": 11283
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-mass-weighted-anm-contract.mjs",
+      "sha256": "10735db62888e413fc9c5bc4905c3a57138f0362b3d2898e1b0d24f3c34dacbe",
+      "bytes": 9903
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-morse-bond-graph-adapter.mjs",
+      "sha256": "245ee53834c05eb8a3d60759ca27789481b3f2e23cb2afe44b3b261cd5c85901",
+      "bytes": 4781
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-morse-bond-graph-contract.mjs",
+      "sha256": "c9a80ed531945891b11301038c8f650f0b0c700753505fba3c65e62e65a68404",
+      "bytes": 9746
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-adapter.mjs",
+      "sha256": "15c9e3c74c2abce3a5669861ca2a664e55175145ac4759c7cc688a7d7ef5f02d",
+      "bytes": 1507
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-contract.mjs",
+      "sha256": "b3f61854fb3df93861d286a03e96c5fa5ebfbd86adb6d4120c330e7c15c77b90",
+      "bytes": 7676
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-pool.mjs",
+      "sha256": "e9c10803f58d19af04f55ead75560cd3a3f9b2e96eeadb44f679bfde588d28a7",
+      "bytes": 4427
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-validation.mjs",
+      "sha256": "26605c6266eb53a3f89a2d39a71855bdae261960c7cdababee04d8c92babf079",
+      "bytes": 9977
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-point-charge-coulomb-adapter.mjs",
+      "sha256": "f232203c27a060b36cbe9d98522de9da74cd7bf7dafe73442187c5fe5ddf02e1",
+      "bytes": 3023
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-point-charge-coulomb-contract.mjs",
+      "sha256": "d498d78a91e9efb81563e216c3ce0e7b17244cd6f11bc154529f7e20317cb8cb",
+      "bytes": 10397
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-proper-superposition-adapter.mjs",
+      "sha256": "766cc1464c442cb7573ad1c0cda7d3b64fadae7a6159a579885b41819d4e18f8",
+      "bytes": 2889
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-proper-superposition-contract.mjs",
+      "sha256": "b3b7807c38d6a5d252d744be7e5303bb2db31fae6828c45a54b68034262e063d",
+      "bytes": 6547
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-signed-torsion-geometry-adapter.mjs",
+      "sha256": "81cc177bfb1ee3f9585f8d26d774259c0da2bac5191583f00d0be7b333e15147",
+      "bytes": 3202
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-signed-torsion-geometry-contract.mjs",
+      "sha256": "5e3b69b704c5acbff8902129ed5820e7c1cf39e2ec865aa0a9f08e7b2465c028",
+      "bytes": 7125
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-sphere-union-area-adapter.mjs",
+      "sha256": "430388092e4aeeae667aca91e5b18ff54025b8bbcf07fc0af5c30ae7ddc20b7a",
+      "bytes": 3945
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-sphere-union-area-contract.mjs",
+      "sha256": "02213f4d582e8ef6e7be0bb1421c4cd02d41aae230c0d5f3216428c0fbbf3a22",
+      "bytes": 9020
+    },
+    {
+      "path": "dataviewer/solvers/adapters/huckel-pi-adapter.mjs",
+      "sha256": "8801bfe706340fcc55d55f98d49a5d03a645d14b839729ed8af2a2889b9b3981",
+      "bytes": 2722
+    },
+    {
+      "path": "dataviewer/solvers/adapters/huckel-pi-contract.mjs",
+      "sha256": "ea6f62bedecb05a43a12c844bf76496d15ec11332709f9b11ef611832e5ee3d1",
+      "bytes": 4174
+    },
+    {
+      "path": "dataviewer/solvers/adapters/lammps-dispatcher.mjs",
+      "sha256": "2c85fd27dd228970d2db35151ee9ae535f5ab1cefc9cf8b130483a45e41cba60",
+      "bytes": 2016
+    },
+    {
+      "path": "dataviewer/solvers/adapters/lammps-harmonic-valence-adapter.mjs",
+      "sha256": "d62cae3ace6e8d5dba36e9aa3855bc5cac2957954638e853094019f145127ef8",
+      "bytes": 5339
+    },
+    {
+      "path": "dataviewer/solvers/adapters/lammps-harmonic-valence-contract.mjs",
+      "sha256": "f850d50b71ac79a4259ab03e3594eb0f9aa6462d22e178c5e3ce10336045b613",
+      "bytes": 25212
+    },
+    {
+      "path": "dataviewer/solvers/adapters/lammps-lj-adapter.mjs",
+      "sha256": "50e0ee66e820fdfea5e00881f278483214b1c2fdd6b23cef1e964e00cbf8a0d6",
+      "bytes": 2556
+    },
+    {
+      "path": "dataviewer/solvers/adapters/lammps-lj-contract.mjs",
+      "sha256": "292f304255d9bf6032fbbccd7a6032c8a8f34b22f63711467629aabde1919b9e",
+      "bytes": 2005
+    },
+    {
+      "path": "dataviewer/solvers/adapters/molstar-tmalign-adapter.mjs",
+      "sha256": "adbf2ee6027ab42290e0392da0230547c18e3b4451afcf585323873cadcab28f",
+      "bytes": 3093
+    },
+    {
+      "path": "dataviewer/solvers/adapters/molstar-tmalign-contract.mjs",
+      "sha256": "f44c2b52f52035b366bd5a7b1d288ecfd8c29466338862e737e7714c795c1ae8",
+      "bytes": 4787
+    },
+    {
+      "path": "dataviewer/solvers/adapters/molstar-tmalign-example.mjs",
+      "sha256": "4aacbf0b6e1d349816a99f022345cfbea28a930c7245961249dfa1cc77512c37",
+      "bytes": 3386
+    },
+    {
+      "path": "dataviewer/solvers/adapters/molstar-view-contract.mjs",
+      "sha256": "aa81a47b24b792b9a0cfa18936c81c5fcbe795f4b419d95286d08bf71abe69b4",
+      "bytes": 12677
+    },
+    {
+      "path": "dataviewer/solvers/adapters/nmajs-adapter.mjs",
+      "sha256": "ee59e46a17edced878d574f3dc242d637ffb496515561242e45eb56b1549ce43",
+      "bytes": 2392
+    },
+    {
+      "path": "dataviewer/solvers/adapters/nmajs-contract.mjs",
+      "sha256": "dc932663f4b7e4b2aafef278b129b7075dca48dc18cf615683b6fb149eb2ee1e",
+      "bytes": 2438
+    },
+    {
+      "path": "dataviewer/solvers/adapters/nmajs-mode-view-core.js",
+      "sha256": "9faa53e921a2ddb3274ec4be0f1c996ed5dfd303110f3ef851a08ced39df4e37",
+      "bytes": 3265
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openchemlib-adapter.mjs",
+      "sha256": "048fb70e7e09cd8d4a1ae713af3d851bac141e2fabab0dfa340bb59685bb8168",
+      "bytes": 3394
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openchemlib-captured-parallel.mjs",
+      "sha256": "a446edc5e0744b22f22f78cdcd9eaea0b76a905ce561b447501ba6d15bcb600a",
+      "bytes": 8690
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openchemlib-ensemble-core.mjs",
+      "sha256": "45a81dcd367e27956900924d76e26faee029395c83d1677433f05f741db679bd",
+      "bytes": 6540
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openmm-dispatcher.mjs",
+      "sha256": "82c6a3ec50cd086ac5c431fd707d00b3af18097d717d2baa542a620599c7ba40",
+      "bytes": 1966
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openmm-harmonic-angle-adapter.mjs",
+      "sha256": "721c65b8aaf9da4a4f7f109b8b1340fc5d56cac3a5604910d3eb33e428be11c7",
+      "bytes": 4273
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openmm-harmonic-angle-contract.mjs",
+      "sha256": "54ad6d58d5635ac55a6e0aa7112eddce17dd16c74dd2813cd61c37d988fc85f7",
+      "bytes": 14868
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openmm-harmonic-bond-adapter.mjs",
+      "sha256": "39c347bdce9cf5b741edd82b515a234de44df40f8f99a70c342251e1753d6845",
+      "bytes": 4254
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openmm-harmonic-bond-contract.mjs",
+      "sha256": "78131c6b054837bf1cb761b7e9e0c6f6a7d1c0ca28f877ca43471d33edb6d131",
+      "bytes": 15508
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openmm-lj-adapter.mjs",
+      "sha256": "0a165ea61d3b6ccb962f6114c2254f786d33a431d797f49de18bb099fe324458",
+      "bytes": 1677
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openmm-lj-contract.mjs",
+      "sha256": "e5ddf76172678c73a961a16e8dcce3250b52e989e08892854898e5f8bf905a6d",
+      "bytes": 7896
+    },
+    {
+      "path": "dataviewer/solvers/adapters/qft-rhf-sto3g-adapter.mjs",
+      "sha256": "9cb169ec220e094b38e0fe2e48a588d1d7f58b4b39f18d974a0b62585164774d",
+      "bytes": 1917
+    },
+    {
+      "path": "dataviewer/solvers/adapters/qft-rhf-sto3g-contract.mjs",
+      "sha256": "3715383c5a9dbf0177e398fcf93dc2e3e86b6d03c9f3669a0cf7035ce3c21947",
+      "bytes": 3458
+    },
+    {
+      "path": "dataviewer/solvers/adapters/webgpu-md-lj-adapter.mjs",
+      "sha256": "5246a587ac63505be9cf608967ffdb693be69debb659abebe49ad3dc834fc1db",
+      "bytes": 2508
+    },
+    {
+      "path": "dataviewer/solvers/adapters/webgpu-md-lj-contract.mjs",
+      "sha256": "8f58e1a88c7a6f46d6e949c010a885f538a9cd8f80968bed4a314bcdfa2b89f4",
+      "bytes": 5144
+    },
+    {
+      "path": "dataviewer/solvers/adapters/webgpu-q-adapter.mjs",
+      "sha256": "ca9fe7ee5721e9043b4f6263ede7c109aae5bdfba0b258c78c6009e9a6b9262c",
+      "bytes": 1740
+    },
+    {
+      "path": "dataviewer/solvers/adapters/webgpu-q-contract.mjs",
+      "sha256": "c53b6318384b2b70427555f0ee17644a0b4380e5dfec6b6c70c220504ec6e1f4",
+      "bytes": 2887
+    },
+    {
+      "path": "dataviewer/solvers/registry.mjs",
+      "sha256": "e0c120af11e398be799871644b6142fe0018c27e9e769f79146b39f4519247ad",
+      "bytes": 93629
+    }
+  ]
+}
