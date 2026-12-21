@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "b9579becd31442aea22f84ac03e8959897d5d3c9",
+  "sourceBase": "9eefc6736ea677df45ad1c6388fb466f1630f0ea",
   "scope": "shared-candidate-consumer-baseline",
   "test": "tests/native-candidate-proposals.test.mjs",
   "node": "24.22.3",
@@ -996,6 +996,72 @@
       "bytes": 101872
     },
     {
+      "path": "packages/contracts/schemas/v1/AcquiredChainACampaignArguments.schema.json",
+      "sha256": "23190605e8a771b63292f4ab15099ad01cdd853e5830ca38d87e845650eeb6c0",
+      "gitBlob": "859f676d265e863ed8573860c5e18e22ed657007",
+      "bytes": 336
+    },
+    {
+      "path": "packages/contracts/schemas/v1/AcquiredChainACampaignProjectInspectArguments.schema.json",
+      "sha256": "bde130266e9b2728b44b79f011c76fb73f92d475f1827e6da4ebac3ca9c2a471",
+      "gitBlob": "fdbe1939ebaabe30ebcb81e9901b366d4a8c1a8a",
+      "bytes": 378
+    },
+    {
+      "path": "packages/contracts/schemas/v1/AcquiredChainACampaignProjectInspectRequest.schema.json",
+      "sha256": "0001eb588d38158f6452a61249941f9a300766f11b5d61a74609ab2c15b01796",
+      "gitBlob": "4793b1505c3c4019702a371311b9b7a8469436f1",
+      "bytes": 395
+    },
+    {
+      "path": "packages/contracts/schemas/v1/AcquiredChainACampaignRequest.schema.json",
+      "sha256": "070e19102dc88be3203ffca69676f3402e614840d75d3110c7ab4c7a2987322f",
+      "gitBlob": "b9163644483174c05644fd75bba58c2479f89176",
+      "bytes": 519
+    },
+    {
+      "path": "packages/contracts/schemas/v1/AcquiredChainACampaignSessionActionRequest.schema.json",
+      "sha256": "504df567d8e3df6762391bfeb27af7d19f6bb32def512c909a42a8526612a57a",
+      "gitBlob": "61b9a7059d5b09116c2909cfad61522dde51ea39",
+      "bytes": 394
+    },
+    {
+      "path": "packages/contracts/schemas/v1/AcquiredChainACampaignSessionReference.schema.json",
+      "sha256": "5c8e8426890f1fdfa80e1fb04cfdd2aec4070ffcbd1a10c65b90a4f2c06175d7",
+      "gitBlob": "b58ab7e3923cad5ace91820db6264296379e1f12",
+      "bytes": 816
+    },
+    {
+      "path": "packages/contracts/schemas/v1/AcquiredChainACampaignSessionResult.schema.json",
+      "sha256": "1269a738c03cd7227645a9e053177ac8690b0f35f7323ad854b21c504ed389bc",
+      "gitBlob": "fb7388270a8696459fbc41d72d2b372a5b0ddd9f",
+      "bytes": 717
+    },
+    {
+      "path": "packages/contracts/schemas/v1/AcquiredChainACampaignSessionStatus.schema.json",
+      "sha256": "79415a129ca3fb876c2c8f6e98920ec8e8688d82e0210d80b5396e10a8474f45",
+      "gitBlob": "02bd319273985dea326a8f80bd8ec86afc6c96ab",
+      "bytes": 1106
+    },
+    {
+      "path": "packages/contracts/schemas/v1/AcquiredChainACampaignSessionStatusRequest.schema.json",
+      "sha256": "830ed821b48f019cadd8ddd537c081d2407adaadf663bab355ac3bfa54cff6c8",
+      "gitBlob": "809d602e8312d3dcd3a2c9d600eac32d9a2d2ccb",
+      "bytes": 277
+    },
+    {
+      "path": "packages/contracts/schemas/v1/AcquiredChainACampaignSessionSummary.schema.json",
+      "sha256": "1ea3bf51a3bbfae0feb2b1447645c5bac4b42c67d0aee8831c58822009b5cf5a",
+      "gitBlob": "8d8aa756cec8226a73955d9d85234a3e1c4161ed",
+      "bytes": 3560
+    },
+    {
+      "path": "packages/contracts/schemas/v1/AcquiredChainACampaignWire.schema.json",
+      "sha256": "6a58be05d3beb50db03b4d9d3fcbdd53bdfebff5affb4a2fea613bc873949f22",
+      "gitBlob": "d1110f3c0af939c81f58080c5d2b616d13a8e836",
+      "bytes": 4883
+    },
+    {
       "path": "packages/contracts/schemas/v1/AcquiredChainDArguments.schema.json",
       "sha256": "65f3513b0a6d2fb341423471898335dfdb75f76967b3fa30b774bdfc361d55e2",
       "gitBlob": "404b59443e69183aff5981c4fbc8e2a03c9f466b",
@@ -1266,6 +1332,12 @@
       "bytes": 502
     },
     {
+      "path": "packages/contracts/schemas/v1/CloseAcquiredChainACampaignSessionArguments.schema.json",
+      "sha256": "c3aea44a4141614e94cb41abfffb2fd7912492120553ea5c699e553d4df71677",
+      "gitBlob": "917c6bc52ed2f92ea8a61075f572b647b6fb2f44",
+      "bytes": 373
+    },
+    {
       "path": "packages/contracts/schemas/v1/CollectionRef.schema.json",
       "sha256": "d8eaf9a04e151322bf39fd223cb2176e20e8b4f25030a643d39f0d2c0e3b374d",
       "gitBlob": "dd2e827d2532a6d46fd575a9b2aad8f03eb18ca1",
@@ -1390,6 +1462,12 @@
       "sha256": "f43d24d2b4f7a9f993ff0f9d2f2d734984a11de3f41eaf0838954fb4642b5b0a",
       "gitBlob": "c721df38f56861227f62a714ed0318f0ff7ca964",
       "bytes": 691
+    },
+    {
+      "path": "packages/contracts/schemas/v1/GetAcquiredChainACampaignSessionArguments.schema.json",
+      "sha256": "ea29931c74cd1641c997926cae64cc96e5b1d125db6753285c0ed01d2fd789f9",
+      "gitBlob": "855f692c750d14e56020767920d400fb23280f64",
+      "bytes": 369
     },
     {
       "path": "packages/contracts/schemas/v1/GetApiReferenceRequest.schema.json",
@@ -2004,6 +2082,12 @@
       "bytes": 2803
     },
     {
+      "path": "packages/contracts/schemas/v1/ResumeAcquiredChainACampaignSessionArguments.schema.json",
+      "sha256": "ad2cf8b13d67198fae58d88e247cef1016fc91361563fc548c81100717cf5b7a",
+      "gitBlob": "e3ea286d9fe3dec09fd90047a3eecc7919bc2b76",
+      "bytes": 375
+    },
+    {
       "path": "packages/contracts/schemas/v1/RouteCollectionRef.schema.json",
       "sha256": "813312666bb5e85fa673c2efb294c48fb6cdb95641e4a43c92379041e738f64f",
       "gitBlob": "8093f9b0ee155a3c11b4b8398493e1b6a9c6e204",
@@ -2158,6 +2242,12 @@
       "sha256": "bf247510bd11e2822f676217e987e14be1d00aa97e9181e3a5f4f696a9a4c939",
       "gitBlob": "8de0c5463c742a653f0af9932fd9a40248e9a827",
       "bytes": 517
+    },
+    {
+      "path": "packages/contracts/schemas/v1/StartAcquiredChainACampaignSessionArguments.schema.json",
+      "sha256": "df4db02f6c8716132dcf35213adc2d7652103409af2fd773e4618cd06c9679cd",
+      "gitBlob": "ba36eb94eaa1624cda5ab8f403ed9887cf4ebc7d",
+      "bytes": 360
     },
     {
       "path": "packages/contracts/schemas/v1/Structure.schema.json",
