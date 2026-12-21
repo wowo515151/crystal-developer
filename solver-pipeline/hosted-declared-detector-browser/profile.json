@@ -872,7 +872,7 @@
     },
     {
       "path": "scripts/verify-declared-detector-browser.mjs",
-      "sha256": "4a00a93450aa4aecc7865c9550663e1b6d25a78a4ea8af2c0426246d609539b7"
+      "sha256": "a83aaf6b304163c2e0413cbaa24d987987e564c4be4c47028f06cb0765fc798d"
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",
