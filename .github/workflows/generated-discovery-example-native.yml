@@ -20,6 +20,8 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+    env:
+      RUNNER_SHA256: 588376829b7ba5c1a10410040c04321a0a5817cb3d04db0515de4305a3d5d60c
     steps:
       - name: Retrieve reviewed first-party graph
         env:
@@ -48,8 +50,8 @@ jobs:
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '639b7e7b8c0e173a15c873a1b6db13fde8439309967b2efffe03286602b4b008' ]]
-          jq -e '.version == 1 and .scope == "generated-discovery-example-native" and (.files | length) == 83' "$profile" >/dev/null
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'edde9ccf99a593222973816227942f4474beb7d213925c83525d098097893ba3' ]]
+          jq -e '.version == 1 and .scope == "generated-discovery-example-native" and (.files | length) == 85' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
             [[ "$file" =~ ^(apps|packages|scripts|tests)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]]
@@ -69,6 +71,7 @@ jobs:
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
           export GIT_NO_LAZY_FETCH=1
+          runner=scripts/check-generated-discovery-example-phases.mjs
           "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-generated-discovery-example/profile.json --sha-pinned | jq -c '{profile,profileGitBlob,files,assets,bytes}'
       - name: Execute native generated discovery example assertions
         shell: bash
@@ -76,9 +79,14 @@ jobs:
           set -euo pipefail
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           export GIT_NO_LAZY_FETCH=1
-          if "$node" --experimental-strip-types --test tests/generated-discovery-example.test.mjs >/dev/null 2>&1; then
-            echo DISCOVERY_EXAMPLE_PASSED
-          else
-            echo DISCOVERY_EXAMPLE_FAILED
+          example_runner=scripts/check-generated-discovery-example-phases.mjs
+          [[ "$(sha256sum "$example_runner" | cut -d ' ' -f 1)" == "$RUNNER_SHA256" ]]
+          result=$("$node" --experimental-strip-types "$example_runner" 2>/dev/null) || {
+            case "$result" in
+              EXAMPLE_PHASE_BOOTSTRAP_FAILED|EXAMPLE_PHASE_CHOICES_FAILED|EXAMPLE_PHASE_CAMPAIGN_FAILED|EXAMPLE_PHASE_RESUME_FAILED|EXAMPLE_PHASE_OPEN_FAILED|EXAMPLE_PHASE_SAVE_PARTIAL_FAILED|EXAMPLE_PHASE_SAVE_RESUMED_FAILED|EXAMPLE_PHASE_EXPORT_FAILED|EXAMPLE_PHASE_INSPECT_FAILED|EXAMPLE_PHASE_AGENT_FAILED|EXAMPLE_PHASE_ACCOUNTING_FAILED|EXAMPLE_PHASE_DECISIONS_FAILED|EXAMPLE_PHASE_CUSTODY_FAILED|EXAMPLE_PHASE_AGENT_RESULT_FAILED) echo "$result" ;;
+              *) echo EXAMPLE_PHASE_BOOTSTRAP_FAILED ;;
+            esac
             exit 1
-          fi
+          }
+          [[ "$result" == EXAMPLE_EXERCISE_PASSED ]]
+          echo EXAMPLE_EXERCISE_PASSED

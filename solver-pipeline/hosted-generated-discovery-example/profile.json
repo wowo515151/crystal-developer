@@ -1,6 +1,6 @@
 {
   "scope": "generated-discovery-example-native",
-  "sourceBase": "ccc484fc2ca5063e94da8ed7d63fa5fb129a386c",
+  "sourceBase": "fd09f8d174b10dd4593e9c24def1ccd36c005f31",
   "version": 1,
   "files": [
     {
@@ -9,8 +9,8 @@
       "path": "apps/headless/src/candidate-terminal-project.ts"
     },
     {
-      "bytes": 10170,
-      "sha256": "bd69438829ff644b0f8ea2a1178f059a2e015b328ce622dff991b64de845b65d",
+      "bytes": 14855,
+      "sha256": "f5caa52d2a14d6bca7833bae063b2ae3669081a4ca0f99f547d0b02309c8adb3",
       "path": "apps/headless/src/generated-discovery-project-core.ts"
     },
     {
@@ -20,7 +20,7 @@
     },
     {
       "bytes": 7098,
-      "sha256": "a4a7f6b9eba179ad498aa2bf6370306be54267bcd04ec0437104d12f4ed0647f",
+      "sha256": "e5883853fa3ec1f94129ffe2da8eea0e2846dabb62671b001e4a15e63eb1b9b0",
       "path": "apps/headless/src/generated-discovery-source-inventory.json"
     },
     {
@@ -39,13 +39,13 @@
       "path": "apps/headless/src/native-catalogue-query-project.ts"
     },
     {
-      "bytes": 2170,
-      "sha256": "970c6dac03176176e7ca9bc420911708f7a48010d9dc8564adc00ec280440147",
+      "bytes": 2606,
+      "sha256": "a4b0202a8552d1871ec3f09c35af45df7eeae6345a0098d277b6df074b4b0a2f",
       "path": "apps/headless/src/project-import-compat.ts"
     },
     {
-      "bytes": 35982,
-      "sha256": "58d58de57c2131a08edc910cd061620a86a1eaf16fd5e64addec11fab88e846f",
+      "bytes": 36820,
+      "sha256": "5aa33ee6fd3edce1f934bec61140ebb7f133ae33e01f03f70be8a439ee8db0c8",
       "path": "apps/headless/src/project-research-package.ts"
     },
     {
@@ -354,8 +354,13 @@
       "path": "packages/thermoelectric/src/scalar.ts"
     },
     {
-      "bytes": 4038,
-      "sha256": "a3ffede68e9ec145746b832919b9247f8e81ca2752bfde8ec50aec4f55c73045",
+      "bytes": 649,
+      "sha256": "588376829b7ba5c1a10410040c04321a0a5817cb3d04db0515de4305a3d5d60c",
+      "path": "scripts/check-generated-discovery-example-phases.mjs"
+    },
+    {
+      "bytes": 4228,
+      "sha256": "a994db4f2dc59718ca1d9fc7c298cfac71cb16effbf79ad7c51c0df53878f71f",
       "path": "scripts/examples/generated-discovery-native.mjs"
     },
     {
@@ -379,8 +384,13 @@
       "path": "tests/generated-discovery-agent.test.mjs"
     },
     {
-      "bytes": 1072,
-      "sha256": "a1d0a86069c5ecd5d347a58f7a40a4c16626cd8aef3f5a9c80e048bbef32abea",
+      "bytes": 1180,
+      "sha256": "771ed6f3babdab835676a48e31a92186cdc036d074f8e7b76b65fdcbafa507fc",
+      "path": "tests/generated-discovery-example-checks.mjs"
+    },
+    {
+      "bytes": 247,
+      "sha256": "bc60205a2ee55e05a9892cf6553930829aed8ea65538c3ff1d20426a5d38dfb0",
       "path": "tests/generated-discovery-example.test.mjs"
     },
     {
