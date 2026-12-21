@@ -111,6 +111,15 @@ try {
         .map(d => ({ candidateId: d.candidateId, outcome: d.outcome, reason: d.reason })));
   }) && originalRows.some(row => row.decisions.some(d => d.outcome === 'duplicate')) &&
     originalRows.some(row => row.decisions.some(d => d.outcome === 'assessed')), 'OUTCOMES');
+  const filter = part('outcome-filter');
+  filter.value = 'duplicate'; filter.dispatchEvent(new Event('change', { bubbles: true }));
+  const filtered = JSON.parse(part('result').textContent);
+  const visible = filtered.entries[1].rows.flatMap(row => row.outcomes.candidates);
+  check(filtered.outcomeFilter === 'duplicate' && visible.length > 0 && visible.every(c => c.outcome === 'duplicate') &&
+    JSON.stringify(filtered.entries[1].rows.map(r => r.outcomes.counts)) ===
+      JSON.stringify(saved.entries[1].rows.map(r => r.outcomes.counts)), 'FILTER');
+  filter.value = ''; filter.dispatchEvent(new Event('change', { bubbles: true }));
+  check(JSON.stringify(JSON.parse(part('result').textContent)) === JSON.stringify(saved), 'FILTER');
   phase = 'EXPORT';
   part('export').click();
   await wait(() => part('package').value.length > 0);
@@ -141,10 +150,10 @@ try {
   check(part('result').textContent === '' && part('package').value === '', 'PROJECT_STALE');
   part('saved').click(); await wait(() => part('status').textContent.startsWith('Saved evidence inspected'));
   check(JSON.parse(part('result').textContent).entries.length === 0, 'OTHER');
-  report = { ok: true, candidateOutcomes: true, commitSelectionSuppressed: true, savedBindings: 3, portableInert: true, tamperRejected: true, editSuppressed: true,
+  report = { ok: true, outcomeFilter: true, candidateOutcomes: true, commitSelectionSuppressed: true, savedBindings: 3, portableInert: true, tamperRejected: true, editSuppressed: true,
     projectSwitchSuppressed: true, scientificAdmission: false };
 } catch (error) {
-  const codes = ['WAIT','SEED','COMMIT_SELECTION','SAVED','OUTCOMES','PORTABLE','FOCUS','TAMPER_INPUT','CLEAR','TAMPER','EDIT_STALE','PROJECT_STALE','OTHER'];
+  const codes = ['WAIT','SEED','COMMIT_SELECTION','SAVED','OUTCOMES','FILTER','PORTABLE','FOCUS','TAMPER_INPUT','CLEAR','TAMPER','EDIT_STALE','PROJECT_STALE','OTHER'];
   report = { ok: false, phase, code: codes.includes(error?.fixtureCode) ? error.fixtureCode : 'UNCLASSIFIED' };
 } finally { if (backend) await backend.close(); }
 await fetch('/__generated_discovery_workbench_result', { method: 'POST',

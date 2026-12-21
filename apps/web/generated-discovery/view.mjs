@@ -10,21 +10,41 @@ export function mountGeneratedDiscoveryInspector(container, services) {
     <label>Exported whole-project package (copy explicitly) <textarea data-package rows="4" readonly></textarea></label>
     <label>Portable research package JSON <textarea data-text rows="4" maxlength="8388608"></textarea></label>
     <span data-error></span><button type="button" data-portable>Inspect pasted package</button>
+    <label>Show recorded candidates <select data-outcome-filter>
+      <option value="">All outcomes</option><option value="assessed">Assessed</option>
+      <option value="assessment-failed">Assessment failed</option><option value="missing-evidence">Missing evidence</option>
+      <option value="duplicate">Duplicate</option><option value="out-of-domain">Out of domain</option>
+      <option value="unchanged-source">Unchanged source</option><option value="cancelled">Cancelled</option>
+      <option value="budget">Budget</option><option value="pending">Pending</option>
+    </select></label>
     <p data-status role="status" aria-live="polite">No evidence inspected.</p>
     <details><summary>Evidence identities and coverage</summary><pre data-result></pre></details>`;
   container.append(root);
   const get = name => root.querySelector('[data-' + name + ']');
   const listeners = new AbortController();
-  let generation = 0, disposed = false;
+  let generation = 0, disposed = false, inspected = null;
   const on = (name, event, handler) => get(name).addEventListener(event, handler, { signal: listeners.signal });
   function invalidate() {
     ++generation;
     if (disposed) return;
-    feedback.clear(); get('result').textContent = ''; get('package').value = '';
+    feedback.clear(); inspected = null; get('result').textContent = ''; get('package').value = '';
     get('status').textContent = 'Inspect explicitly after changing the project or text.';
   }
   const feedback = bindProjectFeedback(get('text'), get('error'), listeners.signal, invalidate);
   const owns = token => !disposed && token === generation;
+  function render(value) {
+    if (value !== undefined) inspected = value;
+    if (!inspected) return;
+    const filter = get('outcome-filter').value;
+    // Counts remain the complete recorded denominator. Only the visible
+    // candidate list changes; the retained evidence and package stay intact.
+    const entries = inspected.entries.map(entry => !entry.rows ? entry : { ...entry,
+      rows: entry.rows.map(row => !row.outcomes?.candidates ? row : { ...row, outcomes: {
+        ...row.outcomes, candidates: filter ? row.outcomes.candidates.filter(c => c.outcome === filter) : row.outcomes.candidates
+      } }) });
+    get('result').textContent = JSON.stringify({ ...inspected, outcomeFilter: filter || 'all', entries }, null, 2);
+  }
+  on('outcome-filter', 'change', () => render());
   // Project only recorded outcomes. Integrity-checked imports remain untrusted;
   // malformed nested data is reported as unavailable rather than inferred.
   function outcomes(row) {
@@ -60,7 +80,7 @@ export function mountGeneratedDiscoveryInspector(container, services) {
   }
   on('saved', 'click', async () => {
     const token = ++generation, current = services.current();
-    feedback.clear(); get('result').textContent = '';
+    feedback.clear(); inspected = null; get('result').textContent = '';
     if (!current) { get('status').textContent = 'Open a project first.'; return; }
     const { id, revision } = current.state.project, records = current.document.authoredRecords;
     const stillCurrent = () => owns(token) && services.current() === current &&
@@ -69,8 +89,7 @@ export function mountGeneratedDiscoveryInspector(container, services) {
     try {
       const result = await services.inspectSaved(records);
       if (!stillCurrent()) return;
-      get('result').textContent = JSON.stringify({ projectId: id, revision, authority: 'none',
-        executed: false, entries: summary(result) }, null, 2);
+      render({ projectId: id, revision, authority: 'none', executed: false, entries: summary(result) });
       get('status').textContent = 'Saved evidence inspected as untrusted data.';
     } catch {
       if (stillCurrent()) get('status').textContent = 'Saved evidence could not be inspected.';
@@ -78,14 +97,14 @@ export function mountGeneratedDiscoveryInspector(container, services) {
   });
   on('portable', 'click', async () => {
     const token = ++generation, text = get('text').value;
-    feedback.clear(); get('result').textContent = '';
+    feedback.clear(); inspected = null; get('result').textContent = '';
     get('status').textContent = 'Inspecting package…';
     try {
       const result = await services.inspectPortable(text);
       if (!owns(token) || get('text').value !== text) return;
-      get('result').textContent = JSON.stringify({ projectId: result.originalProjectId, revision: result.revision,
+      render({ projectId: result.originalProjectId, revision: result.revision,
         packageSHA256: result.packageSHA256, authority: result.authority, executed: result.executed,
-        entries: summary(result.evidence) }, null, 2);
+        entries: summary(result.evidence) });
       get('status').textContent = 'Package inspected as untrusted data. Nothing was imported or executed.';
     } catch (error) {
       if (!owns(token) || get('text').value !== text) return;
