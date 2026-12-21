@@ -1,0 +1,167 @@
+name: JAX WebGPU pinned package inspection
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+      probe_id:
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: jax-webgpu-package-screen
+  cancel-in-progress: false
+jobs:
+  inspect:
+    if: github.repository == 'wowo515151/crystal-developer' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - name: Retrieve exact first-party inspector
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$PROBE_ID" =~ ^[0-9a-f-]{36}$ && "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone /scripts/inspect-jax-webgpu-package.mjs /scripts/jax-webgpu-package.mjs
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+
+
+
+
+      - name: Inspect pinned npm package as inert data
+        id: inspect
+        env:
+          HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" ]]
+          "$node" scripts/inspect-jax-webgpu-package.mjs 2>/dev/null
+      - name: Package ${{ steps.inspect.outputs.status }} ${{ steps.inspect.outputs.version }} count ${{ steps.inspect.outputs.count }} ${{ steps.inspect.outputs.integrity }}
+        if: always()
+        run: 'true'
+      - name: Signals ${{ steps.inspect.outputs.signals }} dynamic ${{ steps.inspect.outputs.dynamic }}
+        if: always()
+        run: 'true'
+      - name: "file00 ${{ steps.inspect.outputs.file00 }}"
+        if: steps.inspect.outputs.file00 != ''
+        run: 'true'
+      - name: "file01 ${{ steps.inspect.outputs.file01 }}"
+        if: steps.inspect.outputs.file01 != ''
+        run: 'true'
+      - name: "file02 ${{ steps.inspect.outputs.file02 }}"
+        if: steps.inspect.outputs.file02 != ''
+        run: 'true'
+      - name: "file03 ${{ steps.inspect.outputs.file03 }}"
+        if: steps.inspect.outputs.file03 != ''
+        run: 'true'
+      - name: "file04 ${{ steps.inspect.outputs.file04 }}"
+        if: steps.inspect.outputs.file04 != ''
+        run: 'true'
+      - name: "file05 ${{ steps.inspect.outputs.file05 }}"
+        if: steps.inspect.outputs.file05 != ''
+        run: 'true'
+      - name: "file06 ${{ steps.inspect.outputs.file06 }}"
+        if: steps.inspect.outputs.file06 != ''
+        run: 'true'
+      - name: "file07 ${{ steps.inspect.outputs.file07 }}"
+        if: steps.inspect.outputs.file07 != ''
+        run: 'true'
+      - name: "file08 ${{ steps.inspect.outputs.file08 }}"
+        if: steps.inspect.outputs.file08 != ''
+        run: 'true'
+      - name: "file09 ${{ steps.inspect.outputs.file09 }}"
+        if: steps.inspect.outputs.file09 != ''
+        run: 'true'
+      - name: "file10 ${{ steps.inspect.outputs.file10 }}"
+        if: steps.inspect.outputs.file10 != ''
+        run: 'true'
+      - name: "file11 ${{ steps.inspect.outputs.file11 }}"
+        if: steps.inspect.outputs.file11 != ''
+        run: 'true'
+      - name: "file12 ${{ steps.inspect.outputs.file12 }}"
+        if: steps.inspect.outputs.file12 != ''
+        run: 'true'
+      - name: "file13 ${{ steps.inspect.outputs.file13 }}"
+        if: steps.inspect.outputs.file13 != ''
+        run: 'true'
+      - name: "file14 ${{ steps.inspect.outputs.file14 }}"
+        if: steps.inspect.outputs.file14 != ''
+        run: 'true'
+      - name: "file15 ${{ steps.inspect.outputs.file15 }}"
+        if: steps.inspect.outputs.file15 != ''
+        run: 'true'
+      - name: "file16 ${{ steps.inspect.outputs.file16 }}"
+        if: steps.inspect.outputs.file16 != ''
+        run: 'true'
+      - name: "file17 ${{ steps.inspect.outputs.file17 }}"
+        if: steps.inspect.outputs.file17 != ''
+        run: 'true'
+      - name: "file18 ${{ steps.inspect.outputs.file18 }}"
+        if: steps.inspect.outputs.file18 != ''
+        run: 'true'
+      - name: "file19 ${{ steps.inspect.outputs.file19 }}"
+        if: steps.inspect.outputs.file19 != ''
+        run: 'true'
+      - name: "file20 ${{ steps.inspect.outputs.file20 }}"
+        if: steps.inspect.outputs.file20 != ''
+        run: 'true'
+      - name: "file21 ${{ steps.inspect.outputs.file21 }}"
+        if: steps.inspect.outputs.file21 != ''
+        run: 'true'
+      - name: "file22 ${{ steps.inspect.outputs.file22 }}"
+        if: steps.inspect.outputs.file22 != ''
+        run: 'true'
+      - name: "file23 ${{ steps.inspect.outputs.file23 }}"
+        if: steps.inspect.outputs.file23 != ''
+        run: 'true'
+      - name: "file24 ${{ steps.inspect.outputs.file24 }}"
+        if: steps.inspect.outputs.file24 != ''
+        run: 'true'
+      - name: "file25 ${{ steps.inspect.outputs.file25 }}"
+        if: steps.inspect.outputs.file25 != ''
+        run: 'true'
+      - name: "file26 ${{ steps.inspect.outputs.file26 }}"
+        if: steps.inspect.outputs.file26 != ''
+        run: 'true'
+      - name: "file27 ${{ steps.inspect.outputs.file27 }}"
+        if: steps.inspect.outputs.file27 != ''
+        run: 'true'
+      - name: "file28 ${{ steps.inspect.outputs.file28 }}"
+        if: steps.inspect.outputs.file28 != ''
+        run: 'true'
+      - name: "file29 ${{ steps.inspect.outputs.file29 }}"
+        if: steps.inspect.outputs.file29 != ''
+        run: 'true'
+      - name: "file30 ${{ steps.inspect.outputs.file30 }}"
+        if: steps.inspect.outputs.file30 != ''
+        run: 'true'
+      - name: "file31 ${{ steps.inspect.outputs.file31 }}"
+        if: steps.inspect.outputs.file31 != ''
+        run: 'true'
