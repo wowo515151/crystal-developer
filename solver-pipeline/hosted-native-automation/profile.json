@@ -3,7 +3,7 @@
   "memberCount": 262,
   "files": {
     "apps/headless/src/automation-common.ts": "b6f77ca22021c697e3778ced8559b0852ea40f2b4929b76ae4bc8b8c038ee85d",
-    "apps/headless/src/automation-facade-core.ts": "c7001b9a0614b36d4015313d01270e9bad8c5e616575ff8993c49f5e4ffa106c",
+    "apps/headless/src/automation-facade-core.ts": "2540801c4be93e68132878d0d69171bb3615e11430aa18f292ecf8d9ef2962b5",
     "apps/headless/src/automation-ledger-core.ts": "383d9ba2dbcf1a955bd155bd6c727874412b7d66bb98431e59105dd3002d2b0a",
     "apps/headless/src/automation-profile.mjs": "04baebaabc6241caab7ec38df46ab1ecf9c81874a862ed238aa8ec930540d0b6",
     "apps/headless/src/workbench-automation-core.ts": "8d0589ac5ce5b1c1c1f5aa40b0f9907d7dc20a7c7b82941865d3cf9d04269a8b",

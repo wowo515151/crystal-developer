@@ -151,5 +151,5 @@ function createAutomation(session: AutomationSession) {
     exportResult: (request: DTO.ExportResultRequest) => typed('exportResult', request, validators.validateArtifactSummary),
   });
 }
-  return { automationError, createAutomation, installAutomation };
+  return { automationError, createAutomation };
 }
