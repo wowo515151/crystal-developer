@@ -55,3 +55,25 @@ Failed/partial experiments may have no measured properties and unknown actual sp
 Proposed session hooks: native UI resolves a saved run and owner-authorized retained route/cost descriptors, registers the hypothesis using immutable pack process context, then prepares/appends a bounded user file. Store the full entry/receipt as authored project evidence; never merge its record into native catalogue/planner sources automatically. Explicit user scenario revisions create new records/runs. Automation should expose the same bounded import/append path; resolver callbacks and hypothesis registration remain native ownership, not caller-provided JSON functions.
 
 The guarded hosted checker proposes26 native cases using actual generated/native validators and actual ProjectStore/ArtifactStore records. Its saved-run fixture is explicitly synthetic and performs no compiler/VM execution or laboratory experiment. The report `imports-evidence/report.json` contains names, codes, positions, counts and hashes only. Hosted strict/runtime evidence is pending; no local dependency execution, dataset acquisition or public activation occurred.
+
+
+## Native schema and domain qualification
+
+The [bounded no-install cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50708344671)
+at `f4a965ab46ce8a2eef5f77890f2c03dfa2a6aa08` passed the original 26
+import checks using the pinned first-party native schema runtime, its closed
+249-schema inventory, and native rational and financial arithmetic. The
+fixed-schema preflight rejects unsupported keywords, unresolved references
+and duplicate identities. The existing domain validators and import ledger
+check structures, properties, recipes, scenarios and experiments.
+
+The cases retain failed/partial evidence against the original hypothesis,
+reject conflicting identities and forged prepared tokens, and keep imported
+text, URLs and code inert. Imported evidence remains quarantined user input.
+This is native source-contract qualification, not generated-compiler parity,
+browser transfer, physical validation or execution eligibility.
+
+The [initial attempt](https://github.com/wowo515151/crystal-developer/actions/runs/50708122530)
+failed in the workflow shell before Node started because the fixed Node
+environment variable was changed by template substitution. The corrected
+workflow restores that variable.
