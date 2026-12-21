@@ -1,6 +1,7 @@
 import { inspectJson } from '../../contracts/src/json.ts';
 import { runDeclaredCandidateProposal, runDeclaredCandidateScreen, runDeclaredCandidateTerminal } from '../../chains/src/candidate-proposal-service.ts';
 import { inspectCandidateTerminalEvidence, inspectCandidateTerminalResearchPackage } from '../../../apps/headless/src/candidate-terminal-project.ts';
+import { inspectGeneratedDiscoveryEvidence, inspectGeneratedDiscoveryPackage } from '../../../apps/headless/src/generated-discovery-project.ts';
 
 const safeCodes = new Set(['CANCELLED','VALIDATION_FAILED','RESOURCE_LIMIT','PROTOTYPE_NOT_ADMITTED','REFERENCE_NOT_ADMITTED',
   'INTEGRITY_MISMATCH','UNSUPPORTED','DEPENDENCY_UNAVAILABLE','SERIALIZATION_INVALID']);
@@ -12,20 +13,26 @@ export async function dispatchCandidateAgent(text, signal) {
   let requestId = 'invalid-request', method = 'invalid-request';
   try {
     if (signal?.aborted) throw Object.assign(Error(), { code: 'CANCELLED' });
-    if (typeof text !== 'string' || new TextEncoder().encode(text).length > 4200000)
+    if (typeof text !== 'string' || text.length > 4200000 || new TextEncoder().encode(text).length > 4200000)
       throw Object.assign(Error(), { code: 'RESOURCE_LIMIT' });
     const command = JSON.parse(text);
     const inspecting = command?.method === 'candidates.terminal.inspect';
     const packageInspection = command?.method === 'candidates.terminal.inspect-package';
-    inspectJson(command, packageInspection ? { maxBytes: 4200000, maxDepth: 8, maxNodes: 64 }
+    const discoveryInspection = command?.method === 'candidates.discovery.inspect';
+    const discoveryPackage = command?.method === 'candidates.discovery.inspect-package';
+    inspectJson(command, packageInspection || discoveryPackage ? { maxBytes: 4200000, maxDepth: 8, maxNodes: 64 }
+      : discoveryInspection ? { maxBytes: 4200000, maxDepth: 64, maxNodes: 200000, maxArrayLength: 10000, maxProperties: 1024 }
       : inspecting ? { maxBytes: 600000, maxDepth: 64, maxNodes: 100000 }
       : { maxBytes: 4096, maxDepth: 8, maxNodes: 64 });
     if (!command || Object.keys(command).length !== 4 || command.protocolVersion !== 1 ||
       typeof command.requestId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$/.test(command.requestId) ||
-      !['candidates.generate','candidates.screen','candidates.terminal','candidates.terminal.inspect','candidates.terminal.inspect-package'].includes(command.method) || !Array.isArray(command.arguments) || command.arguments.length !== 1)
+      !['candidates.generate','candidates.screen','candidates.terminal','candidates.terminal.inspect','candidates.terminal.inspect-package',
+        'candidates.discovery.inspect','candidates.discovery.inspect-package'].includes(command.method) || !Array.isArray(command.arguments) || command.arguments.length !== 1)
       throw Object.assign(Error(), { code: 'VALIDATION_FAILED' });
     requestId = command.requestId; method = command.method;
-    const value = packageInspection ? await inspectCandidateTerminalResearchPackage(command.arguments[0])
+    const value = discoveryPackage ? await inspectGeneratedDiscoveryPackage(command.arguments[0])
+      : discoveryInspection ? await inspectGeneratedDiscoveryEvidence(command.arguments[0])
+      : packageInspection ? await inspectCandidateTerminalResearchPackage(command.arguments[0])
       : inspecting ? await inspectCandidateTerminalEvidence(command.arguments[0])
       : await (method === 'candidates.terminal' ? runDeclaredCandidateTerminal : method === 'candidates.screen' ? runDeclaredCandidateScreen : runDeclaredCandidateProposal)(command.arguments[0], signal);
     if (signal?.aborted) throw Object.assign(Error(), { code: 'CANCELLED' });

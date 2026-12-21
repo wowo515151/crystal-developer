@@ -1,0 +1,392 @@
+{
+  "scope": "generated-discovery-agent-native",
+  "sourceBase": "038f3a0700008ab08ffc7bdaf6404d4fab6a33db",
+  "version": 1,
+  "files": [
+    {
+      "bytes": 2222,
+      "sha256": "5f51530978e85f02b2714eee53bd2c7f25e1920d45b0c5cc2b0b17b18c9fd69d",
+      "path": "apps/headless/src/generated-discovery-project.ts"
+    },
+    {
+      "bytes": 7098,
+      "sha256": "a4a7f6b9eba179ad498aa2bf6370306be54267bcd04ec0437104d12f4ed0647f",
+      "path": "apps/headless/src/generated-discovery-source-inventory.json"
+    },
+    {
+      "bytes": 2777,
+      "sha256": "592e477f1c688e98f84063f6ba79ea812dd41b000a674cc5a8ec5dcba4bc9059",
+      "path": "apps/headless/src/native-catalogue-query-host.mjs"
+    },
+    {
+      "bytes": 3852,
+      "sha256": "e69dd4ed3867dcd326b74c3f3a0e87985d34cfd21d1c9fe62bc88f6a625f9ab4",
+      "path": "apps/headless/src/native-catalogue-query-issuance.mjs"
+    },
+    {
+      "bytes": 10344,
+      "sha256": "dd4beefdca823cdee6d22d9db9aed73af9ce25ed83cf18a514bbe8e18bfd0d91",
+      "path": "apps/headless/src/native-catalogue-query-project.ts"
+    },
+    {
+      "bytes": 2170,
+      "sha256": "970c6dac03176176e7ca9bc420911708f7a48010d9dc8564adc00ec280440147",
+      "path": "apps/headless/src/project-import-compat.ts"
+    },
+    {
+      "bytes": 35982,
+      "sha256": "58d58de57c2131a08edc910cd061620a86a1eaf16fd5e64addec11fab88e846f",
+      "path": "apps/headless/src/project-research-package.ts"
+    },
+    {
+      "bytes": 7792,
+      "sha256": "d52e112f2629c0f3ff26fedb4774608c39de2c83f05fceb00b5fdbc33a2ff159",
+      "path": "apps/headless/src/project-session.ts"
+    },
+    {
+      "bytes": 2089,
+      "sha256": "96e8b49a95d431470f07c19fb83d847ddc20a59114c3cab1ff698897c74e20ab",
+      "path": "apps/web/src/tutorial.ts"
+    },
+    {
+      "bytes": 11498,
+      "sha256": "dde85244bccaeb611166dbdc486e730be7d16fd92a06ee04223e63d127387877",
+      "path": "packages/candidates/reference/jvasp-5.json"
+    },
+    {
+      "bytes": 9940,
+      "sha256": "04c532c24e0b3de23a53fdc80a16807e226c0e9e3481c6659e93492b5cfa7cf5",
+      "path": "packages/candidates/reference/jvasp-8555.json"
+    },
+    {
+      "bytes": 9358,
+      "sha256": "33e0511bc98c1093087d2c4296c4456352bc1c7e66e116181a1285c55efdc201",
+      "path": "packages/candidates/reference/terminal-demo-v2.json"
+    },
+    {
+      "bytes": 24103,
+      "sha256": "2af6ddd569425f5735ff1c3c0a5f462c57c116e18a44ce9a7994c7e1507213e7",
+      "path": "packages/candidates/src/proposals.ts"
+    },
+    {
+      "bytes": 17574,
+      "sha256": "8fb77afce2e74f22a3215f850c40bb54488e2dce5d24f3e96a5d33722c8cf7f9",
+      "path": "packages/candidates/src/screen.ts"
+    },
+    {
+      "bytes": 34468,
+      "sha256": "a592927c2db0c56f05e9c0eefdf864f74e3f4fbfee416e56073d1ca5dcc4c624",
+      "path": "packages/candidates/src/terminal-hypotheses.ts"
+    },
+    {
+      "bytes": 16375,
+      "sha256": "dbf7f303c10284bca76651a12ad81fcd124f79e19b96866ff928ab9adff7057b",
+      "path": "packages/ceramics/src/elastic.ts"
+    },
+    {
+      "bytes": 27000,
+      "sha256": "ea6129c5fbb9793d63cc0abd58ce65b21642fc0310858da0939faaabd504189c",
+      "path": "packages/chains/src/candidate-proposal-service.ts"
+    },
+    {
+      "bytes": 11621,
+      "sha256": "ce91ed67514cd37c7989a93821fbf056e06b5b5cdd3cc9cce5c2e8f2188b8958",
+      "path": "packages/chains/src/chain-executor.ts"
+    },
+    {
+      "bytes": 20608,
+      "sha256": "6b6c69836fa29718d19aebf7561d0915f9dfbf3848c8e253ea6069324a1ce9b7",
+      "path": "packages/chains/src/generated-discovery-campaign.ts"
+    },
+    {
+      "bytes": 566,
+      "sha256": "d87c26027ec3676c3fbe1f2398bdb083085e695949e52cd1d5b8f5b4ac76fd0c",
+      "path": "packages/chains/src/sha256.ts"
+    },
+    {
+      "bytes": 6092,
+      "sha256": "dbfb3d09323102d50bd10afc1949dce65dad51997192b1ebe5e44a782d67ce8a",
+      "path": "packages/contracts/src/json.ts"
+    },
+    {
+      "bytes": 1800,
+      "sha256": "9a52f7f8ca05f44d008edfbe0fc9255f215e6e8b24c61f29b557fd4a9ae913f9",
+      "path": "packages/core/src/composition.ts"
+    },
+    {
+      "bytes": 4344,
+      "sha256": "5a3466559e2dc2d02c6bf69554a6e4df486c9a448e95a2605fe7619d5a28995d",
+      "path": "packages/core/src/formula.ts"
+    },
+    {
+      "bytes": 44755,
+      "sha256": "4859b3bd0df168bb14463b71ff6f5550b1178250e9c2199c6bcd701b8c7a2af1",
+      "path": "packages/core/src/material-flow.ts"
+    },
+    {
+      "bytes": 43012,
+      "sha256": "735b947fc5a3218599f9981a8b7a291e2dd69bb76859dae68f14bb68d0986374",
+      "path": "packages/core/src/process.ts"
+    },
+    {
+      "bytes": 28897,
+      "sha256": "a61fd9235e41ef711f73bf66086513677feaeaad4016e2bbacf3a24b3d52bd47",
+      "path": "packages/core/src/properties.ts"
+    },
+    {
+      "bytes": 6670,
+      "sha256": "a6e25b426e1ffb7bff29726f2553769280684e51e8ef697116e66420047607f1",
+      "path": "packages/core/src/rational.ts"
+    },
+    {
+      "bytes": 4639,
+      "sha256": "7b990807e3c7051d255cb8ea6157bfaf65badf0b0f8604f80ac082695bed5458",
+      "path": "packages/core/src/reaction-matrix.ts"
+    },
+    {
+      "bytes": 27364,
+      "sha256": "6b0943ff7fe48bc75eac6a946a6ab74dcc8c7d2495584f268a328f9b4d0d7325",
+      "path": "packages/core/src/reaction.ts"
+    },
+    {
+      "bytes": 3710,
+      "sha256": "c08e536827a4b388b55fcde2caf9e4ae1b7980eac4c607b32f0385eecd1b56aa",
+      "path": "packages/core/src/species.ts"
+    },
+    {
+      "bytes": 20915,
+      "sha256": "92f004044e2cb855fea00950307ebbac9eaec12400c5a57234d3b44fe14f9e3a",
+      "path": "packages/core/src/structures.ts"
+    },
+    {
+      "bytes": 40054,
+      "sha256": "03b25b1d65c694649ae3c38e1c46e8a6b9842fdec05caf45440a4a3d124a4c94",
+      "path": "packages/data/src/catalogue.ts"
+    },
+    {
+      "bytes": 18878,
+      "sha256": "b929da6700000b9481807240cefce94f52f9407805bad8777cba071ce77f66e6",
+      "path": "packages/data/src/literature-reference.ts"
+    },
+    {
+      "bytes": 2321,
+      "sha256": "1d3bdd040aa5e9c0fba33352a08d277a215d738ec4a5f24409c9f9a735bd91ad",
+      "path": "packages/data/src/native-catalogue-query.ts"
+    },
+    {
+      "bytes": 3871,
+      "sha256": "70c8228ccc76b42b9ff8f591c270dda73afa096f0d96c56ed368680c3da544d3",
+      "path": "packages/data/src/native-material-row.ts"
+    },
+    {
+      "bytes": 16214,
+      "sha256": "9000dc00cd5ac9f5516e62b52f827d569962af086a1646e5a689f09e9d3a8b67",
+      "path": "packages/data/src/pack.ts"
+    },
+    {
+      "bytes": 14634,
+      "sha256": "bd6bf19fe0619537a10c09688676f6a58108deb0be75ed607b852299497848d8",
+      "path": "packages/data/src/planning-reference-audit.ts"
+    },
+    {
+      "bytes": 7988,
+      "sha256": "bac4671fd8eecd016be67760d8fae7710372e76daec1b6d7a902fb82d98c5a23",
+      "path": "packages/data/src/property-reference.ts"
+    },
+    {
+      "bytes": 21087,
+      "sha256": "fe2163e5af2aed4cef7aa8cf8b7591b6a71e5855e4b6c7c046dcebd7bde5d914",
+      "path": "packages/data/src/query.ts"
+    },
+    {
+      "bytes": 10881,
+      "sha256": "13e27e29151be2c410f8835e3a69e2af20bd68c7dc7f557ab04b3c5eb11b545b",
+      "path": "packages/data/src/reference-extension.ts"
+    },
+    {
+      "bytes": 9814,
+      "sha256": "407fe6aab6eacd990a0fe8b4eae834d331200b478bcc0d364a2f65f20b4998ac",
+      "path": "packages/economics/src/decimal.ts"
+    },
+    {
+      "bytes": 41013,
+      "sha256": "cf84b630ba2d25d4e716f82ab0e321f447115682de278fe834a831890fe4b0da",
+      "path": "packages/economics/src/evaluate.ts"
+    },
+    {
+      "bytes": 16932,
+      "sha256": "04157f37874ef3bbfd732f2b809627aab68072b0e2f4b1e5f29fe43e8880bcde",
+      "path": "packages/economics/src/replan.ts"
+    },
+    {
+      "bytes": 20656,
+      "sha256": "7391b5caebcbcbaec5b4e057a3dd182402bf6cd5330482e301bdeea45cc581a1",
+      "path": "packages/economics/src/scenario.ts"
+    },
+    {
+      "bytes": 6336,
+      "sha256": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e",
+      "path": "packages/imports/src/json.ts"
+    },
+    {
+      "bytes": 36670,
+      "sha256": "4f4ea051030b6ad951bb577ca1104d3602a42ffe868f916617741dfa4eaa3a2f",
+      "path": "packages/models/src/admission.ts"
+    },
+    {
+      "bytes": 7111,
+      "sha256": "535278bfca1e182349d669a642d9b74d72cd568a1f564a84e0a7845bcbd431e5",
+      "path": "packages/models/src/ceramic-candidate.ts"
+    },
+    {
+      "bytes": 6272,
+      "sha256": "19c6d596dd5c311f4626a1c46fc1bdde742fa3917b4aae15c15d11f84c478ed1",
+      "path": "packages/models/src/coefficients.ts"
+    },
+    {
+      "bytes": 9172,
+      "sha256": "dd1e270105de7f3a5f96431bbe73f6794b4895878403bfdc947dee91f6cea1ff",
+      "path": "packages/models/src/composition-descriptors.ts"
+    },
+    {
+      "bytes": 13011,
+      "sha256": "99e0f70c31472f0a603237749d3d8462bab3f915f26b50984ef4c30ecfda2368",
+      "path": "packages/models/src/features.ts"
+    },
+    {
+      "bytes": 25672,
+      "sha256": "ec29d5ce246c57b94474953ada580e490834eb8e06449abdd4caf24eb475d325",
+      "path": "packages/models/src/manifest.ts"
+    },
+    {
+      "bytes": 3041,
+      "sha256": "c070766609beb9d7cccaf9625fb8d7ec154d8d31d8b041632ae5af309f241020",
+      "path": "packages/models/src/native-rbf.ts"
+    },
+    {
+      "bytes": 18468,
+      "sha256": "364bdb05501ee97a8cf07786b56d4e925bd7d060add2adb38dbab3ff545d1f24",
+      "path": "packages/models/src/photovoltaic-candidate.ts"
+    },
+    {
+      "bytes": 11391,
+      "sha256": "29b38b283fb4d8a776c81b9bb69187ad8f372d868a8e8859bae9aa38cb805192",
+      "path": "packages/models/src/rbf.ts"
+    },
+    {
+      "bytes": 7810,
+      "sha256": "daf5069e56ebf90f0c83dcfc39f147e0c014c0bf7195cf37a21d71b7471f82e2",
+      "path": "packages/models/src/thermoelectric-candidate.ts"
+    },
+    {
+      "bytes": 17223,
+      "sha256": "e9570f84f80201a14bdeb47d67333f3e7886e522a7132844778388593dd5c86b",
+      "path": "packages/planner/src/index.ts"
+    },
+    {
+      "bytes": 28395,
+      "sha256": "dbac57a6a0fbac79f22acae6b75583b574bf85a1db1fa20ae26513f5e0cb4276",
+      "path": "packages/planner/src/search.ts"
+    },
+    {
+      "bytes": 15265,
+      "sha256": "c43029d2111e638c5710b0ee7c5e3fd1b105017b8f3193b808546dcca5fcf919",
+      "path": "packages/projects/src/owned-project-contracts.ts"
+    },
+    {
+      "bytes": 4710,
+      "sha256": "d540a3b725b28ff067f364a5612c1611099e6460136a5dc289d3873056fcd091",
+      "path": "packages/projects/src/research-native-synthetic-pack.ts"
+    },
+    {
+      "bytes": 2630,
+      "sha256": "2af1c12a02e6d9b2b3748492e31cb4943458748ca27a017cb9655e29536b4e7b",
+      "path": "packages/projects/src/research-package-dependencies.ts"
+    },
+    {
+      "bytes": 30450,
+      "sha256": "9de482283f6cad4c91cc2b1f8a4aeeb86f23f4826f73640028cd5ed8af741f18",
+      "path": "packages/projects/src/research-package.ts"
+    },
+    {
+      "bytes": 22938,
+      "sha256": "e41bd38c7ce281506815efac642ba4750e7be901814c6aaa5b12fc5b412a7249",
+      "path": "packages/projects/src/store.ts"
+    },
+    {
+      "bytes": 6580,
+      "sha256": "190aec9efec2b9781247c96d4e450f1000bb12a6e39c1c9016ddb9fb97df48bc",
+      "path": "packages/runner/src/scheduler.ts"
+    },
+    {
+      "bytes": 3835,
+      "sha256": "be253c0a8d16ea09081c2c5b54efd39206fa43a835fbda6789a7b46f53f8bae7",
+      "path": "packages/sdk/src/candidate-proposal-agent.mjs"
+    },
+    {
+      "bytes": 9337,
+      "sha256": "edfa6afffc13365bd70417714b2281f11dd0477994c1c1c064c99f7554d19a9a",
+      "path": "packages/thermoelectric/src/curves.ts"
+    },
+    {
+      "bytes": 7556,
+      "sha256": "c8210743000510461810e2a1fc3c5fd1a01ec6c4ed3d2cb57ff973007ee03ae7",
+      "path": "packages/thermoelectric/src/derive.ts"
+    },
+    {
+      "bytes": 944,
+      "sha256": "b83bf442068058c50a7443aed50c82ef55b1143fc5b076f86cf6cb90484b079d",
+      "path": "packages/thermoelectric/src/scalar.ts"
+    },
+    {
+      "bytes": 16639,
+      "sha256": "c934351cc14656874de06afabfb90b71e4a0a2239af5b8fdc1b97c070091bc7a",
+      "path": "scripts/verify-indexed-source-profile.mjs"
+    },
+    {
+      "bytes": 19909,
+      "sha256": "cfbd566b7fe7bf367d2898d630382c7b126c131c7b923f2b34453e53c336c8bd",
+      "path": "tests/ceramics/elastic.test.ts"
+    },
+    {
+      "bytes": 2297,
+      "sha256": "3c267e210aba277d21951647f98b254d35b6a68a9911833e65c0565ff857402f",
+      "path": "tests/ceramics/reference.json"
+    },
+    {
+      "bytes": 8203,
+      "sha256": "1cd8a1c72502e293ff4e80d54dfe81bbe8b8138b6294aa5b45f028b37ff73f8d",
+      "path": "tests/generated-discovery-agent.test.mjs"
+    },
+    {
+      "bytes": 10229,
+      "sha256": "62ed3dc3095738d4bb352f04911a79b09f11446c3ab6aeac4b93539ab2dd1548",
+      "path": "tests/generated-discovery-project.test.mjs"
+    },
+    {
+      "bytes": 10618,
+      "sha256": "56dae294490e255e9cbb48e7e3dd108c1031c8e81cf31ff84bc84124c8943a5b",
+      "path": "tests/models/fixtures.ts"
+    },
+    {
+      "bytes": 23389,
+      "sha256": "96bb8d02441bb79e29d342b9eecf150d03061b306ac62237ec1bd4c9de11961e",
+      "path": "tests/native-generated-discovery.test.mjs"
+    },
+    {
+      "bytes": 18778,
+      "sha256": "0cdb8d35290dcab2c3969f8bdee5c500e0d4ef132ed654d8f14c71f42a7ee38a",
+      "path": "tests/thermoelectric/cases.ts"
+    },
+    {
+      "bytes": 2075,
+      "sha256": "232cd5d6150cd075efefb352d114b84296efed4bc916269026b93879b6ce433e",
+      "path": "tests/thermoelectric/fixtures.ts"
+    },
+    {
+      "bytes": 605,
+      "sha256": "c23f7bec7581f5618b74b5f7883fe9fe0beaabfd2a571f3da60da411d7de05ae",
+      "path": "tests/thermoelectric/oracles.json"
+    }
+  ]
+}
