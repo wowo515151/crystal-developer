@@ -19,6 +19,35 @@ try {
     representation:'PubChem SDF text returned by maintained client', dimension:3,
     identityCheck:'Embedded CID matches the requested CID.', sdf, sha256:await digest(sdf) };
   const request = { version:1, capture, options:{ forceFieldTable:'MMFF94', maxIterations:1000, conformerCount:2 } };
+  // Two independent real OCL runs must both complete before testing cancellation.
+  // Observe real browser Workers without replacing their implementation or messages.
+  const BrowserWorker = globalThis.Worker, workerEvents = [];
+  globalThis.Worker = class extends BrowserWorker {
+    constructor(url, options) {
+      super(url, options);
+      check(new URL(url, location.href).pathname === '/assets/solvers/chain-b-captured-worker.mjs', 'WORKER_PATH');
+      const worker = workerEvents.length;
+      workerEvents.push({ worker, created:true, results:0 });
+      this.addEventListener('message', ({ data }) => {
+        if (data?.type === 'result') workerEvents[worker].results++;
+      });
+    }
+  };
+  const pairBefore = snapshot();
+  const pair = [0,1].map(() => startBrowserCapturedChainB(request, new AbortController().signal));
+  const pairOccupied = snapshot();
+  check(pairOccupied.busy === 2 && pairOccupied.allocated === 2, 'PAIR_OCCUPIED');
+  const pairProjects = await Promise.all(pair.map(task => task.result));
+  await Promise.all(pair.map(task => task.settled));
+  globalThis.Worker = BrowserWorker;
+  const pairInspected = await Promise.all(pairProjects.map(project => inspectCapturedChainBProject(project)));
+  const binding = value => ({ inputs:value.evidence.result.inputsSHA256,
+    definition:value.evidence.result.definitionSHA256, artifact:value.evidence.result.outputs[0].artifact.sha256 });
+  const pairBindings = pairInspected.map(binding), pairDone = snapshot();
+  check(pairInspected.every(value => value.trust === 'integrity-checked-untrusted') &&
+    JSON.stringify(pairBindings[0]) === JSON.stringify(pairBindings[1]) &&
+    workerEvents.length === 2 && workerEvents.every(event => event.created && event.results === 1) &&
+    pairDone.busy === 0 && pairDone.quarantined === 0, 'PAIR_SUCCESS');
   const before = snapshot(), cancel = new AbortController(), survivor = new AbortController();
   const first = startBrowserCapturedChainB(request, cancel.signal);
   const cancelled = first.result.then(() => false, e => e.code === 'CANCELLED');
@@ -50,7 +79,9 @@ try {
   const again = await inspectCapturedChainBProject(reuseProject);
   const artifact = x => x.evidence.result.outputs[0].artifact.sha256;
   check(artifact(inspected) === artifact(again), 'REUSE_BINDING');
-  await report({ ok:true, request, snapshots:{ before, occupied, afterCancel, released, reusing, final:snapshot() },
+  await report({ ok:true, request, mode:'independent-worker-jobs',
+    pair:{ before:pairBefore, occupied:pairOccupied, done:pairDone, workers:workerEvents, bindings:pairBindings },
+    snapshots:{ before, occupied, afterCancel, released, reusing, final:snapshot() },
     cancelledPublicationRejected:true, survivorProject, reuseProject });
 } catch (e) {
   await report({ ok:false, code:String(e.message).replace(/[^A-Za-z0-9_]/g,'').slice(0,80) });

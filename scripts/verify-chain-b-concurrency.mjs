@@ -123,12 +123,15 @@ try {
   const q=await inspectCapturedChainBProject(queuedProject);
   const binding=x=>x.evidence.result.outputs[0].artifact.sha256;
   check(binding(a)===binding(b) && binding(c)===binding(q),'SURVIVOR_BINDING');
+  check(browserReport.mode === 'independent-worker-jobs' && browserReport.pair.bindings.length === 2 &&
+    browserReport.pair.bindings.every(value => value.artifact === binding(a) &&
+      value.inputs === a.evidence.result.inputsSHA256 && value.definition === a.evidence.result.definitionSHA256), 'PAIR_BINDING');
   check(a.evidence.result.inputsSHA256===c.evidence.result.inputsSHA256 &&
     a.evidence.result.definitionSHA256===c.evidence.result.definitionSHA256,'SOURCE_BINDING');
   result={sourceCommit:expected,runId:process.env.GITHUB_RUN_ID,probeId:probe,profileSHA256:sha(readFileSync(profilePath)),
     buildManifestSHA256:built.manifestSHA256,buildFiles:built.files,browserReport,
     native:{snapshots:{before,full,running,afterCancel,final},cancelledPublicationRejected:true,nativeProject,queuedProject},
-    scope:'Independent authored water requests; fixed B-only pools. Browser cooperative cancellation settles on acknowledgment; Node waits for worker exit. No early browser CPU-stop, global A+B cap, or DAG branch claim.'};
+    scope:'Independent worker jobs on authored water; two browser computations acknowledged and inspected. Persistent browser workers do not expose OS exit or CPU overlap. Browser cooperative cancellation settles on acknowledgment; Node waits for worker exit. No kernel threads, speed, global A+B cap, or DAG branch claim.'};
 } catch(e){primary=String(e.message).replace(/[^A-Za-z0-9_ -]/g,'').slice(0,96);}
 finally {
   clearTimeout(timer);
