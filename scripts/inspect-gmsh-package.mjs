@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { pathToFileURL } from 'node:url';
 
 const integrity = 'kHM60uvq2qWGUpmW3jv3DB2i/CYhywzKY4neHX+CDWXGpvv57OEm2LC5CG9RDMChYHS8M5lF5RWvayAgQBTfBQ==';
 const url = 'https://registry.npmjs.org/@loumalouomega/gmsh-wasm/-/gmsh-wasm-0.4.0.tgz';
@@ -50,11 +51,18 @@ function inspect(bytes) {
   check(p.name === '@loumalouomega/gmsh-wasm' && p.version === '0.4.0' && p.license === 'GPL-2.0-or-later'
     && ['dependencies', 'optionalDependencies', 'peerDependencies', 'bundledDependencies'].every(k => !Object.keys(p[k] ?? {}).length)
     && members.has('package/dist/gmsh.mjs') && members.has('package/dist/gmsh-core.wasm'));
-  const output = [...members].sort(([a], [b]) => a.localeCompare(b, 'en')).map(([name, body]) =>
-    `${name}:${body.length}:${digest(body)}`);
-  return output;
+  return members;
 }
-try {
+export async function readHostedGmshPackage() {
+  check(process.env.GITHUB_ACTIONS === 'true' && process.env.RUNNER_ENVIRONMENT === 'github-hosted'
+    && process.env.RUNNER_OS === 'Linux' && process.env.GITHUB_REPOSITORY === 'wowo515151/crystal-developer'
+    && process.env.GITHUB_REF === 'refs/heads/main' && process.env.GITHUB_EVENT_NAME === 'workflow_dispatch'
+    && process.env.GITHUB_RUN_ATTEMPT === '1' && process.env.EXPECTED_SHA === process.env.GITHUB_SHA
+    && /^[0-9a-f]{40}$/.test(process.env.EXPECTED_SHA ?? '') && process.version === 'v24.22.3'
+    && process.env.ImageVersion === '20261129.29.1' && !process.env.NODE_OPTIONS && !process.env.NODE_PATH);
+  return inspect(await fetchPackage());
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) try {
   check(process.env.GITHUB_ACTIONS === 'true' && process.env.RUNNER_ENVIRONMENT === 'github-hosted'
     && process.env.RUNNER_OS === 'Linux' && process.env.GITHUB_REPOSITORY === 'wowo515151/crystal-developer'
     && process.env.GITHUB_REF === 'refs/heads/main' && process.env.GITHUB_EVENT_NAME === 'workflow_dispatch'
@@ -63,6 +71,7 @@ try {
     && /^[0-9a-f]{40}$/.test(process.env.EXPECTED_SHA ?? '') && process.env.EXPECTED_SHA === process.env.GITHUB_SHA
     && process.env.GITHUB_OUTPUT && process.version === 'v24.22.3' && process.env.ImageVersion === '20261129.29.1'
     && !process.env.NODE_OPTIONS && !process.env.NODE_PATH);
-  const inventory = inspect(await fetchPackage());
+  const inventory = [...await readHostedGmshPackage()].sort(([a], [b]) => a.localeCompare(b, 'en'))
+    .map(([name, body]) => `${name}:${body.length}:${digest(body)}`);
   appendFileSync(process.env.GITHUB_OUTPUT, inventory.map((v, i) => `member${i}=${v}\n`).join(''));
 } catch { process.exitCode = 1; }
