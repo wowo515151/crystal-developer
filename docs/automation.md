@@ -70,3 +70,20 @@ cost. Use `cost.evaluate` with an issued route collection and scenario for
 the separate native planning workflow. The registry marks these host and SDK
 capabilities unavailable by default. Controlled native qualification does not
 activate the deployed site.
+
+
+## Native controller qualification
+
+Run 50711302508 qualified the shared first-party controller, ledger and API
+facade at source 74d780889e8f85d1cab384e4ef1493d7be114bfe. Fixed native schema
+validation and non-executing host callbacks exercised competing revisions,
+interleaved edits, immutable duplicate/conflicting submissions, event gaps,
+artifact storage/readback, cancellation, recovery and the 256-key capacity.
+Production wrappers retain their existing validator and budget defaults.
+
+This is a native controller proof. It does not establish generated-validator
+equivalence, compiler or guest execution, actual editor/browser integration,
+strict typing, or public R1 activation. The December 1 browser receipt remains
+dated evidence. Failed native runs 50710516852, 50710866132 and 50711083843
+remain recorded in the private custody receipts. The final correction changed
+only the fixture's handling of synchronous capacity rejection.
