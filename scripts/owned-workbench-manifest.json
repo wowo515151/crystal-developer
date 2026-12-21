@@ -675,7 +675,7 @@
     },
     {
       "path": "apps/web/chain-b/view.mjs",
-      "sha256": "2c7cd214ba5400d526aa4f44da0a6700315bcd1681b2a9a54233852087bf4ca2"
+      "sha256": "e03abe3eb8149e530ce14be81fbac1035520365d5eb62dbdd9dae229620e8e59"
     },
     {
       "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",

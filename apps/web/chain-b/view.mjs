@@ -78,7 +78,7 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
   function invalidate() {
     ++generation; ++selectionRevision; abort?.abort(); abort = null; prepared = null; replayActive = false; inspecting = false;
     el('preflight').textContent = ''; el('source-summary').textContent = 'No source inspected.';
-    controls();
+    el('selection').value = ''; controls();
   }
   function display(value) {
     inspected = value;
