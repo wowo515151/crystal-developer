@@ -6,8 +6,8 @@ const methods = ['getCapabilities','getApiReference','runSyntheticThermal','insp
 /** Local text controls for the fixed native study interface. */
 export function mountNativeCommandConsole(root) {
   root.innerHTML = `<h2>Native study command console</h2>
-    <p>Discover and inspect a fixed synthetic thermal study. Commands are JSON data.
-    Source programs, guest execution and public R1 are unavailable here.</p>
+    <p>Run a declared synthetic thermal study or inspect its saved result. Commands are JSON data.
+    Synthetic results do not establish measured performance.</p>
     <label>Command template <select data-part="template">
       <option value="">Choose a template</option>
       <option value="getCapabilities">Discover capabilities</option>

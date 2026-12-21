@@ -299,9 +299,9 @@
     },
     {
       "path": "apps/web/native-command-console/view.mjs",
-      "gitBlob": "a8c542978448c7010b8b8820db4463242dcad880",
-      "sha256": "132d0151de9aa8f57827e794a7008fbf719e6a69d170b27393f0065020da67c3",
-      "bytes": 5511
+      "gitBlob": "7e7fd3cf04d3917732ce5ad3a0c86e19c28b858e",
+      "sha256": "61c9019dc3edb5cd076392ea010626219561091fd0e1a944ef0bb8ec993b9383",
+      "bytes": 5513
     },
     {
       "path": "apps/web/orbital-source/view.mjs",
@@ -1265,8 +1265,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "f03b543bf97279371b2006240570126a27bc239a",
-      "sha256": "afce09e38520a4df3c070223bea9212cdcf97b9bd3bdc156931a2d159b4fedbb",
+      "gitBlob": "431f705c174167057a5d0832af43c07050ba30a8",
+      "sha256": "981823f51e65e379775c512671922bb831a45c794bd3e6cbc21e365802cabebe",
       "bytes": 38196
     },
     {
