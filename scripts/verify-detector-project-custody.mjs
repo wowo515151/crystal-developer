@@ -92,8 +92,8 @@ try {
   timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
   const report = await outcome;
   if (report.ok !== true) {
-    const phases = ['MOUNT','CREATE','SAVE','SECOND','REOPEN','PACKAGE','TAMPER'];
-    const codes = ['TIMEOUT','ACTION','STUDY','READBACK','SELECTION','STALE_CAS','SAVE_PENDING','SAVE_SETTLED','INERT','STUDY_IDENTITY','PACKAGE','PACKAGE_IDENTITY','TAMPER','UNCLASSIFIED'];
+    const phases = ['MOUNT','CREATE','SAVE','SECOND','REOPEN','PACKAGE','TAMPER','READBACK_FAILURE'];
+    const codes = ['TIMEOUT','ACTION','STUDY','READBACK','SELECTION','STALE_CAS','SAVE_PENDING','SAVE_SETTLED','INERT','STUDY_IDENTITY','PACKAGE','PACKAGE_IDENTITY','TAMPER','COMMITTED_UNAVAILABLE','RECONCILED','UNCLASSIFIED'];
     const phase = phases.includes(report.phase) ? report.phase : 'UNKNOWN';
     const code = codes.includes(report.code) ? report.code : 'UNCLASSIFIED';
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'fixture_phase=' + phase + '\nfixture_code=' + code + '\n');
@@ -101,6 +101,7 @@ try {
   }
   check(report.durableReopen === true && report.callerUnverified === true && report.staleCAS === true &&
     report.selectionGuard === true && report.inertPackage === true && report.tamperRejected === true &&
+    report.committedReadbackUnavailable === true && report.reconciled === true &&
     digest(report.studySHA256) && digest(report.packageSHA256), 'FIXTURE');
   result = { sourceCommit: expected, probeId: probe, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
     profileSHA256: sha(profileBytes), buildManifestSHA256: built.manifestSHA256, buildFiles: built.files,

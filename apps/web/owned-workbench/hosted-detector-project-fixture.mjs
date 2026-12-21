@@ -73,10 +73,46 @@ try {
   phase = 'TAMPER';
   const tampered = structuredClone(checked.entries[0].record); tampered.study.result.scientificAdmission = true;
   check((await inspectDetectorObservations([tampered])).entries[0].status === 'invalid', 'TAMPER');
+  phase = 'READBACK_FAILURE';
+  await backend.close();
+  let committed = false, faulted = false;
+  class FaultAfterCommitBackend extends NativeIndexedDbProjectBackend {
+    async compareAndSwap(...args) {
+      const result = await super.compareAndSwap(...args);
+      if (result) committed = true;
+      return result;
+    }
+  }
+  backend = new FaultAfterCommitBackend();
+  const faultStore = createOwnedProjectStore(backend, { hash: sha256Text, timestamp: () => new Date().toISOString() });
+  const beforeFault = await faultStore.open(id);
+  const faultSession = await WorkbenchProjectSession.open(faultStore, id, beforeFault.project.title,
+    beforeFault.project.revisions.at(-1).document);
+  const subtle = crypto.subtle, ownDigest = Object.getOwnPropertyDescriptor(subtle, 'digest');
+  const realDigest = subtle.digest.bind(subtle);
+  let outcome;
+  Object.defineProperty(subtle, 'digest', { configurable: true, value: async (...args) => {
+    if (committed) { faulted = true; throw Error('Authored post-commit digest fault'); }
+    return realDigest(...args);
+  } });
+  try {
+    outcome = await saveDetectorObservation(faultSession, study, id, beforeFault.project.revision, () => true);
+  } finally {
+    if (ownDigest) Object.defineProperty(subtle, 'digest', ownDigest);
+    else delete subtle.digest;
+  }
+  check(committed && faulted && outcome.projectId === id && outcome.revision === beforeFault.project.revision + 1 &&
+    outcome.accepted === 'durable' && outcome.readback === 'unavailable' && outcome.publicationAllowed, 'COMMITTED_UNAVAILABLE');
+  const reconciled = await faultStore.open(id);
+  const reconciledEvidence = await inspectDetectorObservations(reconciled.project.revisions.at(-1).document.authoredRecords);
+  check(reconciled.project.revision === outcome.revision && reconciledEvidence.entries.some(entry =>
+    entry.status === 'integrity-checked-caller-unverified' && entry.record.sha256 === outcome.sha256), 'RECONCILED');
   report = { ok: true, durableReopen: true, callerUnverified: true, staleCAS: true, selectionGuard: true,
-    inertPackage: true, tamperRejected: true, studySHA256: first.resultSHA256, packageSHA256: pack.packageSHA256 };
+    inertPackage: true, tamperRejected: true, committedReadbackUnavailable: true, reconciled: true,
+    studySHA256: first.resultSHA256, packageSHA256: pack.packageSHA256 };
 } catch (error) {
-  const codes = ['TIMEOUT','ACTION','STUDY','READBACK','SELECTION','STALE_CAS','INERT','STUDY_IDENTITY','PACKAGE','PACKAGE_IDENTITY','TAMPER'];
+  const codes = ['TIMEOUT','ACTION','STUDY','READBACK','SELECTION','STALE_CAS','INERT','STUDY_IDENTITY','PACKAGE','PACKAGE_IDENTITY',
+    'TAMPER','COMMITTED_UNAVAILABLE','RECONCILED'];
   report = { ok: false, phase, code: codes.includes(error?.fixtureCode) ? error.fixtureCode : 'UNCLASSIFIED' };
 } finally { if (backend) await backend.close(); }
 await fetch('/__detector_project_result', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Fixture-Nonce': nonce },

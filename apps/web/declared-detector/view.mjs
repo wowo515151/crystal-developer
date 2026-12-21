@@ -215,7 +215,8 @@ export function mountDeclaredDetector(container, project = null) {
         const saved = await project.save(ctx, text);
         if (ctx.selected() && saved.publicationAllowed) {
           project.changed(ctx.session);
-          projectStatus('Retained caller-unverified observation at revision ' + saved.revision + ' · ' + saved.accepted + '.');
+          projectStatus('Retained caller-unverified observation at revision ' + saved.revision + ' · ' + saved.accepted + '.' +
+            (saved.readback === 'unavailable' ? ' Readback unavailable. List saved observations before retrying.' : ''));
         }
       } catch { if (ctx.selected()) projectStatus('Observation could not be retained. Check the project revision.'); }
       finally { projectPending = false; if (!disposed) controls(); }

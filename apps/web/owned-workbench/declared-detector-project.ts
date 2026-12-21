@@ -46,9 +46,13 @@ export async function saveDetectorObservation(session: WorkbenchProjectSession, 
   check(current());
   const saved = await session.appendAuthoredRecords(revision, [record as unknown as JsonRecord]);
   const savedRevision = saved.state.project.revision;
-  const readback = await inspectDetectorObservations(saved.state.project.revisions.at(-1)!.document.authoredRecords);
-  check(readback.entries.some(e => e.status !== 'invalid' && e.record.sha256 === record.sha256));
-  return { projectId: id, revision: savedRevision, sha256: record.sha256, accepted: saved.accepted,
+  let readback: 'verified-untrusted' | 'unavailable' = 'unavailable';
+  try {
+    const row = saved.state.project.revisions.find(item => item.revision === savedRevision);
+    const inspected = row && await inspectDetectorObservations(row.document.authoredRecords);
+    if (inspected?.entries.some(e => e.status !== 'invalid' && e.record.sha256 === record.sha256)) readback = 'verified-untrusted';
+  } catch { /* A committed write remains committed if readback is unavailable. */ }
+  return { projectId: saved.state.project.id, revision: savedRevision, sha256: record.sha256, accepted: saved.accepted, readback,
     publicationAllowed: isSelected() && session.state.project.id === id && session.state.project.revision === savedRevision };
 }
 
