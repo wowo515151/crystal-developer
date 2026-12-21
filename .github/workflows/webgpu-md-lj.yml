@@ -41,7 +41,7 @@ jobs:
           git config remote.origin.partialclonefilter blob:none
           git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
           git show "$EXPECTED_SHA:solver-pipeline/webgpu-md-runtime/registry-profile.json" > "$RUNNER_TEMP/webgpu-md-registry-profile.json"
-          [[ "$(sha256sum "$RUNNER_TEMP/webgpu-md-registry-profile.json" | cut -d' ' -f1)" == caa083eacfb1bf952182823ff91c6338ddd05f36061c3482cc328bc096c69ce9 ]]
+          [[ "$(sha256sum "$RUNNER_TEMP/webgpu-md-registry-profile.json" | cut -d' ' -f1)" == 2d89d9609b2311ff092de77a6e0125955a1e4e402c45a62b5e36bb99c78967c8 ]]
           mapfile -t registry_paths < <(jq -r '.files[].path | "/" + .' "$RUNNER_TEMP/webgpu-md-registry-profile.json")
           [[ "${#registry_paths[@]}" == 65 ]]
           for p in "${registry_paths[@]}"; do
