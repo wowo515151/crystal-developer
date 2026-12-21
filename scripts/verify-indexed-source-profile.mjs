@@ -84,7 +84,12 @@ export function verifyHostedWorkflowBinding(bytes, profile, profileSHA256, optio
   }
   const values = name => text.split(/\r?\n/).filter(line => new RegExp('^\\s*' + name + ':').test(line))
     .map(line => line.trim().slice(name.length + 1).trim());
-  const profilePins = values('PROFILE_SHA256');
+  // Maintained literal shell guard: compare against the canonical profile blob,
+  // never a CRLF worktree digest. Unsupported/duplicate guards fail explicitly.
+  const inlineGuards = text.split(/\r?\n/).filter(line => line.includes('sha256sum "$profile"'));
+  const inlinePins = inlineGuards.map(line => line.match(/^\s*\[\[\s*"\$\(sha256sum "\$profile" \| cut -d ' ' -f 1\)"\s*==\s*'([0-9a-f]{64})'\s*\]\]\s*$/)?.[1]);
+  requireValue(inlineGuards.length <= 1 && inlinePins.every(Boolean), 'Unsupported or duplicate inline profile SHA-256 guard');
+  const profilePins = [...values('PROFILE_SHA256'), ...inlinePins];
   requireValue(new Set(profilePins).size <= 1 && profilePins.every(pin => /^[0-9a-f]{64}$/.test(pin) && pin === profileSHA256),
     'Hosted workflow profile SHA-256 mismatch');
   const runners = [...text.matchAll(/^\s*runner=([A-Za-z0-9_./-]+)\s*$/gm)];

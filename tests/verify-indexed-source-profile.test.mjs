@@ -13,6 +13,21 @@ const source = 'packages/example.mjs';
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const origin = 'https://github.com/wowo515151/crystal-developer.git';
 
+test('inline profile guard uses canonical digest and rejects CRLF, conflicts and ambiguity', () => {
+  const canonical = sha(Buffer.from('{\n}\n'));
+  const worktree = sha(Buffer.from('{\r\n}\r\n'));
+  assert.notEqual(canonical, worktree);
+  const guard = pin => `[[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '${pin}' ]]`;
+  const check = extra => verifyHostedWorkflowBinding(Buffer.from(`profile=${profile}\n${extra}\n"$node" scripts/fixture.mjs\n`),
+    profile, canonical, { runner: 'scripts/fixture.mjs' });
+  assert.doesNotThrow(() => check(guard(canonical)));
+  assert.throws(() => check(guard(worktree)), /profile SHA-256 mismatch/);
+  assert.throws(() => check(guard(canonical) + '\nPROFILE_SHA256: ' + worktree), /profile SHA-256 mismatch/);
+  assert.throws(() => check(guard(canonical) + '\n' + guard(canonical)), /duplicate inline/);
+  assert.throws(() => check(guard(canonical).replace('==', '!=')), /Unsupported/);
+  assert.doesNotThrow(() => check(''));
+});
+
 test('checks literal workflow profile counts against the verified inventory', () => {
   const profile = 'solver-pipeline/hosted-fixture/profile.json';
   const check = guard => verifyHostedWorkflowBinding(Buffer.from('profile=' + profile + '\n' + guard), profile,

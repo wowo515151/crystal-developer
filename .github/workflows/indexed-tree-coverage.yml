@@ -47,7 +47,7 @@ jobs:
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
-      - name: Check optional tree coverage on authored Git fixtures
+      - name: Check inline canonical pins and existing source-binding fixtures
         shell: bash
         run: |
           set -euo pipefail
@@ -55,4 +55,4 @@ jobs:
           unset NODE_OPTIONS NODE_PATH GITHUB_TOKEN
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" ]]
-          "$node" --test --test-name-pattern='optional tree coverage' tests/verify-indexed-source-profile.test.mjs
+          "$node" --test --test-name-pattern='inline profile guard|uses staged canonical|selected runner|optional tree coverage' tests/verify-indexed-source-profile.test.mjs
