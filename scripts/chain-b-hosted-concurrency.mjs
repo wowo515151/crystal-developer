@@ -1,5 +1,7 @@
 import { startBrowserCapturedChainB, capturedChainBBrowserSnapshot as snapshot } from '../dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs';
 import { inspectCapturedChainBProject } from '../packages/chains/src/chain-b-study.js';
+import { getSolver, getCuratedExample } from '../dataviewer/solvers/registry.mjs';
+import { validateSolverResult } from '../dataviewer/solvers/adapter-contract.mjs';
 
 const check = (value, code) => { if (!value) throw Error(code); };
 const digest = async text => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
@@ -34,17 +36,26 @@ try {
     }
   };
   const pairBefore = snapshot();
-  const pair = [0,1].map(() => startBrowserCapturedChainB(request, new AbortController().signal));
+  const entry = getSolver('openchemlib-mmff94');
+  const example = getCuratedExample('openchemlib-mmff94', 'ocl-two-captured-water');
+  const exampleRequest = example?.input.parallelCaptures[0];
+  check(entry && example && example.input.parallelCaptures.length === 2 &&
+    exampleRequest.capture.sha256 === request.capture.sha256 && exampleRequest.capture.sdf === request.capture.sdf &&
+    exampleRequest.options.forceFieldTable === request.options.forceFieldTable &&
+    exampleRequest.options.maxIterations === request.options.maxIterations &&
+    exampleRequest.options.conformerCount === request.options.conformerCount, 'REGISTRY_EXAMPLE');
+  const pending = entry.run(example.input, { signal:new AbortController().signal });
+  const deadline = Date.now() + 10000;
+  while (snapshot().busy !== 2 && Date.now() < deadline) await new Promise(done => setTimeout(done, 1));
   const pairOccupied = snapshot();
   check(pairOccupied.busy === 2 && pairOccupied.allocated === 2, 'PAIR_OCCUPIED');
-  const pairProjects = await Promise.all(pair.map(task => task.result));
-  await Promise.all(pair.map(task => task.settled));
+  const pairResult = validateSolverResult(await pending);
   globalThis.Worker = BrowserWorker;
-  const pairInspected = await Promise.all(pairProjects.map(project => inspectCapturedChainBProject(project)));
-  const binding = value => ({ inputs:value.evidence.result.inputsSHA256,
-    definition:value.evidence.result.definitionSHA256, artifact:value.evidence.result.outputs[0].artifact.sha256 });
-  const pairBindings = pairInspected.map(binding), pairDone = snapshot();
-  check(pairInspected.every(value => value.trust === 'integrity-checked-untrusted') &&
+  const p = pairResult.provenance;
+  const pairBindings = [1,2].map(i => ({ inputs:p['job'+i+'Inputs'],
+    definition:p['job'+i+'Definition'], artifact:p['job'+i+'Artifact'] }));
+  const pairDone = snapshot();
+  check(p.mode === 'independent browser worker jobs' && pairResult.metrics.length === 4 &&
     JSON.stringify(pairBindings[0]) === JSON.stringify(pairBindings[1]) &&
     workerEvents.length === 2 && workerEvents.every(event => event.created && event.results === 1) &&
     pairDone.busy === 0 && pairDone.quarantined === 0, 'PAIR_SUCCESS');

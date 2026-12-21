@@ -1,10 +1,12 @@
 import { validateEnsembleCount } from './openchemlib-ensemble-core.mjs';
+import { runOpenChemLibCapturedParallel } from './openchemlib-captured-parallel.mjs';
 
 const MAX_INPUT_CHARS = 4_000;
 const ENSEMBLE_TIMEOUT_MS = 45_000;
 const FORCE_FIELD_TABLES = Object.freeze(['MMFF94', 'MMFF94s', 'MMFF94s+']);
 
 export function runOpenChemLibMMFF94(input, { signal } = {}) {
+  if (input && Object.hasOwn(input, 'parallelCaptures')) return runOpenChemLibCapturedParallel(input, { signal });
   if (!input || typeof input !== 'object' || Array.isArray(input)) return Promise.reject(new TypeError('Input must be a JSON object.'));
   const smiles = typeof input.smiles === 'string' ? input.smiles.trim() : '';
   if (!smiles || smiles.length > MAX_INPUT_CHARS || /[\r\n\0]/u.test(smiles)) {

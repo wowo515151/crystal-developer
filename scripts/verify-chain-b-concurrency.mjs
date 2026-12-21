@@ -52,6 +52,11 @@ try {
   }
   for (const path of ['scripts/chain-b-hosted-concurrency.mjs','tests/fixtures/rdkit-descriptors-reference.json'])
     routes.set('/'+path,readFileSync(path));
+  const pinned = new Set(profile.files.map(file => file.path));
+  check(Array.isArray(profile.registryModules) && profile.registryModules.length <= 100 &&
+    profile.registryModules.every(path => /^dataviewer\/solvers\/[A-Za-z0-9_./-]+\.(?:mjs|js)$/.test(path) &&
+      !path.includes('..') && pinned.has(path)), 'REGISTRY_CLOSURE');
+  for (const path of profile.registryModules) routes.set('/'+path, readFileSync(path));
   for (const name of ['openchemlib.js','resources.json']) routes.set('/assets/solvers/'+name,readFileSync(join(assets,name)));
   routes.set('/assets/solvers/chain-b-captured-worker.mjs',readFileSync('scripts/chain-b-captured-browser-worker.mjs'));
   routes.set('/assets/solvers/chain-b-runtime.json',readFileSync('scripts/chain-b-runtime-identity.json'));

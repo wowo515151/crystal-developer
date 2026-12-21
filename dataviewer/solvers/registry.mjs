@@ -2,6 +2,7 @@
 // been reviewed against public source evidence. Survey candidates are not yet
 // runnable adapters and must not be represented as such.
 import { runOpenChemLibMMFF94 } from './adapters/openchemlib-adapter.mjs';
+import { openChemLibParallelExample } from './adapters/openchemlib-captured-parallel.mjs';
 import { runQftRHFSTO3G } from './adapters/qft-rhf-sto3g-adapter.mjs';
 import { runNmaJsGNM } from './adapters/nmajs-adapter.mjs';
 import { runOpenMMVariant } from './adapters/openmm-dispatcher.mjs';
@@ -53,6 +54,7 @@ const firstPartyGraphAutomorphismExamples = [
   { id: "cycle4-alternating-classes", label: "Cycle with alternating classes", input: {"name":"cycle4-alternating-classes","coordinatesAngstrom":[[0,0,0],[2,0,0],[3,1,0],[0,3,0]],"siteLabels":["P","Q","R","S"],"vertexClasses":[0,1,0,1],"edges":[[0,1],[1,2],[2,3],[0,3]]} },
 ];
 const openChemLibMMFF94Examples = [
+  openChemLibParallelExample,
   { id: 'ocl-methane', label: 'Methane · MMFF94', input: { smiles: 'C', maxIterations: 1000 } },
   { id: 'ocl-ethane', label: 'Ethane · MMFF94', input: { smiles: 'CC', maxIterations: 1000 } },
   { id: 'ocl-cyclopropane', label: 'Cyclopropane · MMFF94', input: { smiles: 'C1CC1', maxIterations: 1000 } },
@@ -63,9 +65,9 @@ const openChemLibMMFF94Examples = [
 export const solverRegistry = Object.freeze([Object.freeze({
   id: 'openchemlib-mmff94',
   name: 'OpenChemLib MMFF94-family table minimizer',
-  description: 'Parse one SMILES string, add explicit hydrogens, generate a starting geometry, and minimize with a selected MMFF94-family force-field table (MMFF94 by default) in a dedicated browser worker. Optionally minimize and rank up to four seeded generated candidates.',
+  description: 'Minimize one SMILES input in a dedicated worker, or submit two captured-source requests in parallelCaptures through the fixed two-worker host when provisioned.',
   status: 'Browser adapter',
-  browserExecution: 'The OpenChemLib JavaScript package is loaded as a pinned same-origin module and runs in a disposable browser worker.',
+  browserExecution: 'The SMILES path uses a disposable browser worker. The opt-in captured-source path uses two fixed reusable workers when its pinned runtime is provisioned.',
   outputEvidence: 'Default one-candidate runs report initial and minimized energy. Optional bounded ensemble runs report every candidate status, finite successful candidate energies, selected-table provenance, and the lowest-energy successful sampled candidate as XYZ.',
   inputExample: { smiles: 'CCO', maxIterations: 1000 },
   curatedExamples: openChemLibMMFF94Examples,
@@ -83,7 +85,7 @@ export const solverRegistry = Object.freeze([Object.freeze({
     'When conformerCount is omitted or 1, one starting conformer is minimized; no ensemble ranking or global-minimum search is performed.',
     'Optional conformerCount accepts 2–4 generated candidates with fixed seeds 1–4; omitted or 1 preserves the original single-seed path. Ensembles require at most 24 heavy atoms and maxIterations 50–1000 per candidate. Candidates may duplicate; failures, including nonfinite energy differences, are reported and only finite, converged candidates are ranked. If none succeed, the run fails with all attempt statuses.',
     'An ensemble minimum is only the lowest energy among this bounded generated sample under one selected MMFF94-family table. It does not establish a global minimum, conformer uniqueness, equilibrium populations, experimental structure, binding affinity, or quantum accuracy.',
-    'Only SMILES input is accepted by this first adapter. Unparameterized chemistry is reported as an error without substituting another method.',
+    'The SMILES path and opt-in two-capture path use separate fixed contracts. Captured sources remain caller-supplied and unverified; the parallel host must be provisioned. Unparameterized chemistry is reported as an error.',
     'The energy zero is force-field dependent; use it for comparisons only under matching modeling conditions.',
     'forceFieldTable accepts MMFF94, MMFF94s, or MMFF94s+; omission defaults to MMFF94. This selector does not rank accuracy.',
   ],
