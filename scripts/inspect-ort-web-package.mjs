@@ -63,7 +63,10 @@ for (const [i, name] of selected.slice(3, 6).entries()) {
   const source = members.get(name)?.toString('utf8'); check(source);
   const imports = [...source.matchAll(/(?:\bfrom\s*|\bimport\s*)['"]([^'"]+)['"]/g)].map(m => m[1]);
   const external = imports.filter(s => !s.startsWith('.'));
-  appendFileSync(process.env.GITHUB_OUTPUT, `imports${i}=${imports.length} static, ${external.length} external, ${(source.match(/\bimport\s*\(/g) ?? []).length} dynamic\n`);
+  const known = new Set(['fs', 'path', 'url', 'module', 'os', 'worker_threads', 'node:fs', 'node:path', 'node:url',
+    'node:module', 'node:os', 'node:worker_threads', 'onnxruntime-common', 'onnxruntime-web']);
+  const labels = external.map(s => known.has(s) ? s : 'unknown-' + hash(s).slice(0, 12)).sort();
+  appendFileSync(process.env.GITHUB_OUTPUT, `imports${i}=${imports.length} static, ${labels.join(',') || 'none'}\n`);
 }
 const lines = selected.map((name, i) => {
   const b = members.get(name);
