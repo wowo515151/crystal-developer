@@ -35,3 +35,20 @@ Every visited tuple has one decision. Accounting separates retained, unchanged, 
 Hosted run `46713739961` used the reviewed workflow, strict checking, pinned Fraction.js 5.3.4 and actual generated validators. It passed 34 groups: 16 existing proposal regressions and 18 new scoped cases, with zero strict diagnostics. Those checks cover exact stoichiometry/geometry, new identities, deterministic seeds, source immutability, pin/token tampering, disorder and phase mismatch, finite bounds, composition exclusions, independent arrangement fingerprints, explicit prior-batch duplicates and partial cancellation. The checker saves only bounded codes/positions, counts, source hashes and pass metadata; no source record, generated structure, compiled code, raw exception or stack is uploaded. Local syntax checks alone do not establish this hosted result.
 
 The tracked generated manifest belongs in `sourceHashes`. Derived validators and DTO declarations instead have bounded `generatedArtifacts` byte/hash receipts, each checked against that manifest's `outputHashes`; the accepted run verified 18 source hashes and both generated outputs. The 34-group hosted pass supports CD-068 deterministic-generator acceptance. Real source-prototype admission and campaign integration remain pending.
+
+## Workbench publication ownership
+
+The candidate panel owns a local generation for each asynchronous action.
+New actions, selection/input changes, project replacement, cancellation and
+disposal suppress stale panel publication. Disposal removes the panel's
+listeners. Inspection clears the live-save affordance. Cancellation signals the
+existing operation and suppresses its late display. It does not roll back a
+save or stop underlying computation. Project saves retain their existing
+issuance, revision and publication checks.
+
+Run 50765876549 at 2bb85afe passed the mandatory stock-Chrome cohort for the
+built workbench view with authored deferred callbacks. It checked supersession,
+selection, cancellation, project invalidation, active inert inspection/export
+and disposal. The callbacks issue no scientific or save authority. This is a
+view lifecycle check, not solver, persistence, physical or full accessibility
+qualification.
