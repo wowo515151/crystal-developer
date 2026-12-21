@@ -2,11 +2,12 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
-import ts from 'typescript';
-import { compile } from 'json-schema-to-typescript';
-import { sdkDeclaration } from './generate-contracts.mjs';
-import { compileResearch } from '../packages/compiler/src/research-policy.ts';
-
+let phase = 'BOOTSTRAP';
+try {
+const { default: ts } = await import('typescript');
+const { compile } = await import('json-schema-to-typescript');
+const { sdkDeclaration } = await import('./generate-contracts.mjs');
+const { compileResearch } = await import('../packages/compiler/src/research-policy.ts');
 assert.equal(process.env.GITHUB_ACTIONS, 'true');
 assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted');
 assert.equal(process.env.RUNNER_OS, 'Linux');
@@ -17,6 +18,7 @@ assert.equal(process.version, 'v24.22.3');
 assert.equal(ts.version, '5.9.3');
 const sha = value => createHash('sha256').update(value).digest('hex');
 const json = name => JSON.parse(readFileSync(name, 'utf8'));
+phase = 'SCHEMAS';
 const directory = 'packages/contracts/schemas/v1';
 const schemas = readdirSync(directory).sort().map(name => {
   assert.match(name, /^[A-Za-z][A-Za-z0-9]*\.schema\.json$/);
@@ -49,6 +51,7 @@ const aggregate = { title: 'GeneratedDtoCatalogue', type: 'object', additionalPr
   properties: Object.fromEntries(accepted.map(s => [s.title, { $ref: '#/definitions/Generated' + s.title }])),
   required: accepted.map(s => s.title),
   definitions: Object.fromEntries(accepted.map(s => ['Generated' + s.title, rewrite(s, true)])) };
+phase = 'DTO_GENERATION';
 const body = await compile(aggregate, 'GeneratedDtoCatalogue', { bannerComment: '',
   $refOptions: { resolve: { external: false } }, unreachableDefinitions: true,
   enableConstEnums: false, unknownAny: true, format: true });
@@ -66,10 +69,13 @@ for (const node of [...parsed.statements].reverse()) {
 }
 const dtos = '// Generated from checked-in JSON Schemas. Do not edit.\n' + dataBody.trim() + '\n\n' +
   schemas.map(s => `export type ${s.title} = ${rejectAll(s) ? 'never' : `GeneratedDtoCatalogue[${JSON.stringify(s.title)}]`};`).join('\n') + '\n';
+phase = 'DTO_IDENTITY';
 assert.equal(sha(dtos), manifest.outputHashes['packages/contracts/generated/dtos.d.ts']);
+phase = 'SDK_IDENTITY';
 const sdkDeclarations = sdkDeclaration(dtos, json('packages/contracts/registry.json'), byId);
 assert.equal(sha(sdkDeclarations), manifest.outputHashes['packages/sdk/generated/crystal.d.ts']);
 
+phase = 'LIBRARIES';
 const libRoot = new URL('.', 'file://' + ts.getDefaultLibFilePath({ target: ts.ScriptTarget.ES2022 })).pathname;
 const libraries = new Map();
 function collect(name) {
@@ -94,6 +100,7 @@ const fixtures = [
   { source: 'export default async function main(ctx: number): Promise<void> {}', code: 'ENTRY_SIGNATURE' },
 ];
 for (const [revision, fixture] of fixtures.entries()) {
+  phase = ['POSITIVE', 'LOG_TYPE', 'UNKNOWN_MEMBER', 'PENDING', 'IMPORT_POLICY', 'SIGNATURE'][revision];
   const snapshot = { documentId: 'document:sdk-study', revision, hash: sha(fixture.source), source: fixture.source };
   const result = compileResearch(ts, { snapshot, sdkDeclarations, libraries });
   assert.equal(result.documentId, snapshot.documentId); assert.equal(result.revision, revision);
@@ -110,3 +117,7 @@ for (const [revision, fixture] of fixtures.entries()) {
   }
 }
 console.log('SDK_STUDY_COMPILE_PASSED');
+} catch {
+  console.log('SDK_PHASE_' + phase + '_FAILED');
+  process.exitCode = 1;
+}

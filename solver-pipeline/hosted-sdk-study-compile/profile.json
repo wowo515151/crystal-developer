@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "sourceBase": "22a889f5558a04d88fd5bc9c298cb21708768963",
+  "sourceBase": "0b27e558ad65a961461e9e9555418a3fdf4d2caa",
   "scope": "Bounded declaration-only SDK study compilation",
   "files": {
     "package-lock.json": "ed9d520ec934ea12bd618313ef6609f727e1e19aeed5ff0ea9620109851af121",
@@ -179,7 +179,7 @@
     "packages/contracts/units.json": "c03900a3fc26731eb56a8c09f3c7874b08209938f8ae3ea9f6aab066c04284b4",
     "scripts/acquisition.mjs": "0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1",
     "scripts/bootstrap-policy.mjs": "5fe17809f5af9f648a7856a32041ac347356c3a5538755055ecbeae47f25aa2f",
-    "scripts/check-sdk-study-compile.mjs": "5c6f8348d3fd1905b29f23a83c0e17bb656d87385993df74bbe1d9da361360e1",
+    "scripts/check-sdk-study-compile.mjs": "5d7755de480ea32500fb7676fce035498b8a7fbee236943a675b04de845a1dfd",
     "scripts/generate-contracts.mjs": "3709819c32e9069186e9621c8bdff26b6fdf9985cedcc684b6eeaa48f3416d3e",
     "scripts/prepare-sdk-study-deps.mjs": "1720855bcc2ca4db77524926df78762a084d8bb360a60409645671aa0d8380c8"
   }

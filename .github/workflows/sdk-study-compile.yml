@@ -22,7 +22,7 @@ jobs:
       contents: read
     env:
       EXPECTED_SHA: ${{ inputs.expected_sha }}
-      PROFILE_SHA256: 2e54303e7f9b3fa70e2f2caaf2cd29d278281cd0db88ffd683c4610e62ad7c1b
+      PROFILE_SHA256: dd2b83ebbd4aa4e8a750380d67e17aeec737700778f7cbb6fa14c87442f9769e
       LOCK_SHA256: ed9d520ec934ea12bd618313ef6609f727e1e19aeed5ff0ea9620109851af121
     steps:
       - name: Retrieve and verify fixed first-party inputs
@@ -87,11 +87,33 @@ jobs:
           [[ ! -e node_modules ]]
           ln -s "$RUNNER_TEMP/crystal-sdk-study-deps/node_modules" node_modules
       - name: Generate exact SDK declarations and compile authored studies without execution
+        id: compile
         shell: bash
         run: |
           set -euo pipefail
           unset NODE_OPTIONS NODE_PATH
           export GIT_NO_LAZY_FETCH=1
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
-          result=$("$node" --experimental-strip-types scripts/check-sdk-study-compile.mjs 2>/dev/null)
-          [[ "$result" == SDK_STUDY_COMPILE_PASSED ]]
+          if result=$("$node" --experimental-strip-types scripts/check-sdk-study-compile.mjs 2>/dev/null); then
+            [[ "$result" == SDK_STUDY_COMPILE_PASSED ]] && phase=PASS || phase=BOOTSTRAP
+          else
+            case "$result" in
+              SDK_PHASE_SCHEMAS_FAILED) phase=SCHEMAS ;;
+              SDK_PHASE_DTO_GENERATION_FAILED) phase=DTO_GENERATION ;;
+              SDK_PHASE_DTO_IDENTITY_FAILED) phase=DTO_IDENTITY ;;
+              SDK_PHASE_SDK_IDENTITY_FAILED) phase=SDK_IDENTITY ;;
+              SDK_PHASE_LIBRARIES_FAILED) phase=LIBRARIES ;;
+              SDK_PHASE_POSITIVE_FAILED) phase=POSITIVE ;;
+              SDK_PHASE_LOG_TYPE_FAILED) phase=LOG_TYPE ;;
+              SDK_PHASE_UNKNOWN_MEMBER_FAILED) phase=UNKNOWN_MEMBER ;;
+              SDK_PHASE_PENDING_FAILED) phase=PENDING ;;
+              SDK_PHASE_IMPORT_POLICY_FAILED) phase=IMPORT_POLICY ;;
+              SDK_PHASE_SIGNATURE_FAILED) phase=SIGNATURE ;;
+              *) phase=BOOTSTRAP ;;
+            esac
+          fi
+          printf 'phase=%s\n' "$phase" >> "$GITHUB_OUTPUT"
+      - name: SDK compile phase ${{ steps.compile.outputs.phase }}
+        if: always() && steps.compile.outcome == 'success'
+        shell: bash
+        run: test "${{ steps.compile.outputs.phase }}" = PASS
