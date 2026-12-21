@@ -1,0 +1,57 @@
+# Opt-in WebGPU-MD shifted Lennard-Jones evaluation
+
+The DataViewer solver registry exposes `webgpu-md-lj-shifted` only when the
+caller explicitly sets `enableWebgpuMdLJ: true` in `getSolver` or
+`publicSolverList`. Existing registry defaults remain unchanged. Call the
+entry's `availability()` before offering a run. It checks the WebGPU API and
+the fixed same-origin runtime asset; a compatible adapter is still required
+when `run` executes. No CPU fallback is provided.
+
+The closed request uses reduced LJ units, one species, a periodic orthorhombic
+box, 2–32 identified particles, and explicit epsilon, sigma and cutoff. The
+contract rejects unsupported bounds, duplicate IDs and close contacts. The
+upstream kernel uses a full neighbor list, halves the pair energy sum and
+shifts the potential to zero at the cutoff. Forces retain the corresponding
+pair sign convention. Results bind the input identity, Float32 coordinates and
+parameters, source commit and runtime identity. They are static energy/force
+evaluations, with no trajectory, mixed-species or physical calibration claim.
+
+One request occupies the adapter and runtime slot per module realm. Cancellation
+prevents publication at cooperative boundaries. The slot is retained until
+the operation settles and the runtime completes its cleanup. This does not
+establish early GPU preemption or OS-wide resource isolation.
+
+## Provisioning and qualification
+
+The runtime is not checked into the repository or enabled in the public
+deployment. The bounded GitHub-hosted workflow
+[`webgpu-md-lj.yml`](../.github/workflows/webgpu-md-lj.yml) stages the fixed
+upstream source and Apache-2.0 license at
+[`f18e1804`](https://github.com/andeplane/webgpu-md/tree/f18e180488b6b8512ae8f858100e9d57248fe944)
+and the SRI-pinned [Three 0.181.2](https://www.npmjs.com/package/three/v/0.181.2)
+MIT archive on the hosted runner only. The fixed linker preserves the upstream
+kernel and shaders, converts TypeScript modules to browser JavaScript and
+includes both licenses. Exact members and hashes are in
+[`source-pin.json`](../solver-pipeline/webgpu-md-runtime/source-pin.json).
+The registry source profile binds the first-party import graph. A changed
+member requires a reviewed profile refresh before another qualification.
+The workflow is ephemeral and removes its staged files; it does not publish
+or distribute a public runtime. Do not download solver code to the local drive.
+Any new run requires exact-source native clearance.
+
+The [two-particle run](https://github.com/wowo515151/crystal-developer/actions/runs/50722645362)
+and [four-particle coverage run](https://github.com/wowo515151/crystal-developer/actions/runs/50723474327)
+used Chrome 158 and explicitly enabled bundled SwiftShader. The adapter reported
+Google/SwiftShader with fallback true. Both exercised the opt-in registry,
+fixed runtime, compute dispatch and mapped readback. The second fixture used
+nondefault parameters, periodic imaging, two included and four excluded pairs,
+and non-exact Float32 coordinates. Its absolute energy and maximum force errors
+were 7.42e-8 and 1.93e-7 against the independent analytic reference, within
+the predeclared 2e-5 and 5e-5 limits. The first errors were 2.73e-8 and 9.97e-9.
+These are bounded software-adapter checks, not hardware performance evidence
+or a guarantee over the entire input domain.
+
+Both runs also checked invalid inputs, pre-abort, occupied-slot rejection and
+an immediate cooperative cancellation. The cancellation check did not prove
+interruption of submitted GPU work. Hosted browser exit, server closure and
+temporary-profile cleanup were observed. No production GPU flags were added.
