@@ -48,7 +48,7 @@ jobs:
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '21aefa0462d8a6bce70775e8dccc1f913b2ff3a0cefaee698b5eb3ad403f4fdf' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '7ae4b20a8f39cb8398d5c3d1b0fd06f0cbb5798717f34c95a5233f1dc80f87af' ]]
           jq -e '.version == 1 and .scope == "generated-discovery-restore-diagnostic" and (.files | length) == 85' "$profile" >/dev/null
           paths=("/$profile" "/.github/workflows/generated-discovery-restore-diagnostic.yml")
           while IFS= read -r file; do

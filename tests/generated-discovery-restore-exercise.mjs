@@ -55,7 +55,7 @@ export async function exerciseGeneratedDiscoveryRestore(mark) {
   assert.equal(resumed.evidence.rows[2].decisions.find(d => d.ceramic).ceramic.assessment.models[0].outputs[0].reason, 'SYNTHETIC_OR_UNQUALIFIED_MODEL');
   mark('SAVE_EXPORT');
   const source = { documentId: 'document:bound', revision: 1, source: '// authored fixture', hash: await hash('// authored fixture') };
-  const inputs = { costScenarios: { baseline: {} } };
+  const inputs = {};
   const document = { source, input: { revision: 1, schemaId: 'urn:crystal:v1:JsonRecord', schemaVersion: '1',
     schemaHash: ownedProjectSchemaPins.JsonRecord, inputs, hash: await hash(JSON.stringify(inputs)) },
     packs: [], priceOverrides: {}, authoredRecords: [], preferences: {} };
@@ -111,7 +111,20 @@ export async function exerciseGeneratedDiscoveryRestore(mark) {
   mark('RESTORE');
   const { restoreGeneratedDiscoveryPackageInert } = await import('../packages/sdk/src/generated-discovery-restore.ts');
   const options = { newProjectId: 'project:restored', packs: [], input: document.input, signal: new AbortController().signal };
+  const { restoreProjectResearchPackageInert } = await import('../apps/headless/src/project-research-package.ts');
+  await assert.rejects(() => restoreProjectResearchPackageInert(store, text,
+    { ...options, newProjectId: 'project:r1' }, hash, null), { code: 'DEPENDENCY_UNAVAILABLE' });
+  await assert.rejects(() => store.open('project:r1'));
   const restored = await restoreGeneratedDiscoveryPackageInert(store, text, options);
+  await assert.rejects(() => restoreGeneratedDiscoveryPackageInert(store, text, options), { code: 'REVISION_CONFLICT' });
+  await assert.rejects(() => restoreGeneratedDiscoveryPackageInert(store, text, {
+    ...options, newProjectId: 'project:schema', input: { ...document.input, schemaHash: '0'.repeat(64) }
+  }), { code: 'DEPENDENCY_UNAVAILABLE' });
+  await assert.rejects(() => store.open('project:schema'));
+  await assert.rejects(() => restoreGeneratedDiscoveryPackageInert(store, text, {
+    ...options, newProjectId: 'project:packs', packs: [{ id: 'pack:missing', version: '1', manifestSHA256: '0'.repeat(64) }]
+  }), { code: 'DEPENDENCY_UNAVAILABLE' });
+  await assert.rejects(() => store.open('project:packs'));
   assert.equal(restored.state.project.id, 'project:restored');
   assert.equal(restored.originalProjectId, 'project:bound');
   assert.equal(restored.importedInert, true);

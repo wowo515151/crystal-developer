@@ -1,7 +1,7 @@
 import type { ProjectStore } from '../../../packages/projects/src/store.ts';
 import { sha256Text } from '../../../packages/chains/src/sha256.ts';
 import { inspectJson } from '../../../packages/contracts/src/json.ts';
-import { restoreProjectResearchPackageInert, type InertPackageRestoreOptions } from './project-research-package.ts';
+import { restoreOwnedProjectResearchPackageInert, type InertPackageRestoreOptions } from './project-research-package.ts';
 import { inspectGeneratedDiscoveryPackage, inspectGeneratedDiscoveryEvidence } from './generated-discovery-project.ts';
 
 /** Explicit inert restore. Evidence identities remain those of the original project. */
@@ -20,7 +20,7 @@ export async function restoreGeneratedDiscoveryPackageInert(store: ProjectStore,
   }
   // No current replay inventory is asserted. The shared service checks package
   // compatibility and cancellation before its project-store commit.
-  const restored = await restoreProjectResearchPackageInert(store, text, captured, sha256Text, null);
+  const restored = await restoreOwnedProjectResearchPackageInert(store, text, captured, sha256Text);
   const latest = restored.state.project.revisions.at(-1);
   const evidence = await inspectGeneratedDiscoveryEvidence(latest?.document.authoredRecords ?? []);
   return { ...restored, evidence, originalProjectId: inspected.originalProjectId };

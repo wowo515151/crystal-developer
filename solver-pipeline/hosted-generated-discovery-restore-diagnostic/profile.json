@@ -19,13 +19,13 @@
       "path": "apps/headless/src/generated-discovery-project.ts"
     },
     {
-      "bytes": 2084,
-      "sha256": "57255234662bc5ce8049cbd13dbb8d193ced89fc6d74530d909d49e69fa3b478",
+      "bytes": 2088,
+      "sha256": "9b5342ec85f8adb567fa039327888bdcafea0ab55b08f689f44bc0210d3817af",
       "path": "apps/headless/src/generated-discovery-restore.ts"
     },
     {
       "bytes": 7098,
-      "sha256": "a4a7f6b9eba179ad498aa2bf6370306be54267bcd04ec0437104d12f4ed0647f",
+      "sha256": "d7deb8140e687c579131d2a25fdd375799fee11e8e5caed9b18105ae6093987d",
       "path": "apps/headless/src/generated-discovery-source-inventory.json"
     },
     {
@@ -44,13 +44,13 @@
       "path": "apps/headless/src/native-catalogue-query-project.ts"
     },
     {
-      "bytes": 2170,
-      "sha256": "970c6dac03176176e7ca9bc420911708f7a48010d9dc8564adc00ec280440147",
+      "bytes": 2606,
+      "sha256": "a4b0202a8552d1871ec3f09c35af45df7eeae6345a0098d277b6df074b4b0a2f",
       "path": "apps/headless/src/project-import-compat.ts"
     },
     {
-      "bytes": 35982,
-      "sha256": "58d58de57c2131a08edc910cd061620a86a1eaf16fd5e64addec11fab88e846f",
+      "bytes": 36820,
+      "sha256": "5aa33ee6fd3edce1f934bec61140ebb7f133ae33e01f03f70be8a439ee8db0c8",
       "path": "apps/headless/src/project-research-package.ts"
     },
     {
@@ -394,8 +394,8 @@
       "path": "tests/generated-discovery-project.test.mjs"
     },
     {
-      "bytes": 10263,
-      "sha256": "48fda6b29d01d96ffce4f5b3d64f03f2377f45bb7bdf755011b620df2718ea95",
+      "bytes": 11297,
+      "sha256": "e5d6093d76f7b4ae596bdddb1378c2e8e7d93672777c50d4f952e7d48c9707a5",
       "path": "tests/generated-discovery-restore-exercise.mjs"
     },
     {

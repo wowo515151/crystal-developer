@@ -10,8 +10,8 @@ function samePacks(a: readonly PinnedPack[], b: readonly PinnedPack[]): boolean 
     pack.id === other.id && pack.version === other.version && pack.manifestSHA256 === other.manifestSHA256));
 }
 
-/** Check the validated incoming snapshot before ProjectStore commits a startup import. */
-export function assertProjectImportCompatible(project: Readonly<ProjectEnvelope>, packs: readonly PinnedPack[], input: InputSnapshot,
+/** Check the validated project identity before an inert import. */
+export function assertOwnedProjectImportCompatible(project: Readonly<ProjectEnvelope>, packs: readonly PinnedPack[], input: InputSnapshot,
   signal: AbortSignal): void {
   if (signal.aborted) reject('Workbench startup cancelled', 'CANCELLED');
   const document = project.revisions.at(-1)?.document;
@@ -21,6 +21,14 @@ export function assertProjectImportCompatible(project: Readonly<ProjectEnvelope>
   if (savedInput.schemaId !== input.schemaId || savedInput.schemaVersion !== input.schemaVersion || savedInput.schemaHash !== input.schemaHash) {
     reject('Saved input-schema version/hash is unavailable in this build', 'DEPENDENCY_UNAVAILABLE');
   }
+  if (signal.aborted) reject('Workbench startup cancelled', 'CANCELLED');
+}
+
+/** R1 startup additionally requires its declared cost-scenario input shape. */
+export function assertProjectImportCompatible(project: Readonly<ProjectEnvelope>, packs: readonly PinnedPack[], input: InputSnapshot,
+  signal: AbortSignal): void {
+  assertOwnedProjectImportCompatible(project, packs, input, signal);
+  const savedInput = project.revisions.at(-1)!.document.input;
   const values = savedInput.inputs, scenarios = values.costScenarios;
   if (Object.keys(values).join(',') !== 'costScenarios' || !scenarios || typeof scenarios !== 'object' || Array.isArray(scenarios)
     || Object.keys(scenarios).length < 1 || Object.keys(scenarios).length > 16

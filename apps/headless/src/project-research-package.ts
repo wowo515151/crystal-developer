@@ -4,7 +4,7 @@ import {
   type ResearchDependencyDraft, type ResearchEntryDraft, type ResearchPackage, type ResearchPackageDraft, type ResearchPackageHash
 } from '../../../packages/projects/src/research-package.ts';
 import { ProjectStore, validatePortableProject, type ProjectServices, type PinnedPack, type ProjectEnvelope, type ProjectRun, type ProjectState } from '../../../packages/projects/src/store.ts';
-import { assertProjectImportCompatible } from './project-import-compat.ts';
+import { assertOwnedProjectImportCompatible, assertProjectImportCompatible } from './project-import-compat.ts';
 import { canonical, copy, freeze, ImportError, inspect, parseJSON } from '../../../packages/imports/src/json.ts';
 import { missingNativeDependencies } from '../../../packages/projects/src/research-package-dependencies.ts';
 import { isNativeSyntheticPackBundle, isReviewedSyntheticPack, verifyNativeSyntheticPackBundle, type NativeSyntheticPackBundle } from '../../../packages/projects/src/research-native-synthetic-pack.ts';
@@ -432,8 +432,8 @@ export async function inspectProjectResearchPackageArtifacts(text: string, servi
 }
 
 /** Validate the package and return detached evidence; import only the native project through the precommit gate. */
-export async function restoreProjectResearchPackageInert(store: ProjectStore, text: string,
-  options: InertPackageRestoreOptions, hashText: ResearchPackageHash, currentInventory: unknown): Promise<{
+async function restoreProjectResearchPackage(store: ProjectStore, text: string,
+  options: InertPackageRestoreOptions, hashText: ResearchPackageHash, currentInventory: unknown, purpose: 'r1' | 'owned'): Promise<{
     state: ProjectState; importedInert: true; executed: false; replayPerformed: false;
     replayBlockers: string[]; missingDependencies: ResearchPackage['dependencies']; scientificQualification: 'not-assessed';
   replayReadiness: ReplayReadiness; retainedArtifacts: readonly ImportedArtifactEvidence[];
@@ -468,7 +468,8 @@ export async function restoreProjectResearchPackageInert(store: ProjectStore, te
   let missingDependencies: ResearchPackage['dependencies'] = [];
   const state = await store.import(nativeText, capturedOptions.newProjectId,
     candidate => {
-      assertProjectImportCompatible(candidate, capturedOptions.packs, capturedOptions.input, signal);
+      const compatible = purpose === 'r1' ? assertProjectImportCompatible : assertOwnedProjectImportCompatible;
+      compatible(candidate, capturedOptions.packs, capturedOptions.input, signal);
       missingDependencies = missingNativeDependencies(candidate, manifest);
     });
   let replayReadiness = assessNativeHistoryBindings(state.project, manifest, capturedInventory, manifestReadiness);
@@ -483,4 +484,16 @@ export async function restoreProjectResearchPackageInert(store: ProjectStore, te
     replayBlockers: [...replayReadiness.blockers],
     missingDependencies,
     scientificQualification: 'not-assessed', replayReadiness };
+}
+
+/** Existing startup imports retain the R1 input-shape check. */
+export function restoreProjectResearchPackageInert(store: ProjectStore, text: string,
+  options: InertPackageRestoreOptions, hashText: ResearchPackageHash, currentInventory: unknown) {
+  return restoreProjectResearchPackage(store, text, options, hashText, currentInventory, 'r1');
+}
+
+/** Generic owned-project restoration checks identity without applying an R1 study schema. */
+export function restoreOwnedProjectResearchPackageInert(store: ProjectStore, text: string,
+  options: InertPackageRestoreOptions, hashText: ResearchPackageHash) {
+  return restoreProjectResearchPackage(store, text, options, hashText, null, 'owned');
 }
