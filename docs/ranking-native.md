@@ -27,3 +27,20 @@ The hosted authored cases cover constraint outcomes, frontier parity, impossible
 bounds, incompatible context, cancellation and rejected commands. This is an
 opt-in native path. Production SDK activation, strict type checking, physical
 qualification and complete search remain outside this proof.
+
+## Project evidence retention
+
+[Run 50887238964](https://github.com/wowo515151/crystal-developer/actions/runs/50887238964)
+passed the authored native ranking study retention checks at
+`b9d7151cd6bff5f9e8596c45690a3eb47fb82b6f`. The opt-in issuer binds the
+captured request and result to an original in-process handle. The headless
+service appends its evidence through the existing project revision contract,
+checks readback, and exports through the research-package service. Inspection
+of a portable package remains inert and cannot issue a save handle.
+
+The hosted test covers constraint outcomes, agent parity, cancellation,
+selection and revision rejection, duplicate evidence, forged handles and
+tampered records. It uses the memory backend. The source inventory identifies
+a declared checked subset, with the runtime binary identity unavailable.
+This does not establish durable storage, physical evidence qualification,
+global optimality, production SDK activation or full replay identity.
