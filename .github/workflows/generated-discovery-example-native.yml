@@ -74,6 +74,7 @@ jobs:
           runner=scripts/check-generated-discovery-example-phases.mjs
           "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-generated-discovery-example/profile.json --sha-pinned | jq -c '{profile,profileGitBlob,files,assets,bytes}'
       - name: Execute native generated discovery example assertions
+        id: exercise
         shell: bash
         run: |
           set -euo pipefail
@@ -81,12 +82,69 @@ jobs:
           export GIT_NO_LAZY_FETCH=1
           example_runner=scripts/check-generated-discovery-example-phases.mjs
           [[ "$(sha256sum "$example_runner" | cut -d ' ' -f 1)" == "$RUNNER_SHA256" ]]
-          result=$("$node" --experimental-strip-types "$example_runner" 2>/dev/null) || {
+          if result=$("$node" --experimental-strip-types "$example_runner" 2>/dev/null); then
+            [[ "$result" == EXAMPLE_EXERCISE_PASSED ]] && phase=PASS || phase=BOOTSTRAP
+          else
             case "$result" in
-              EXAMPLE_PHASE_BOOTSTRAP_FAILED|EXAMPLE_PHASE_CHOICES_FAILED|EXAMPLE_PHASE_CAMPAIGN_FAILED|EXAMPLE_PHASE_RESUME_FAILED|EXAMPLE_PHASE_OPEN_FAILED|EXAMPLE_PHASE_SAVE_PARTIAL_FAILED|EXAMPLE_PHASE_SAVE_RESUMED_FAILED|EXAMPLE_PHASE_EXPORT_FAILED|EXAMPLE_PHASE_INSPECT_FAILED|EXAMPLE_PHASE_AGENT_FAILED|EXAMPLE_PHASE_ACCOUNTING_FAILED|EXAMPLE_PHASE_DECISIONS_FAILED|EXAMPLE_PHASE_CUSTODY_FAILED|EXAMPLE_PHASE_AGENT_RESULT_FAILED) echo "$result" ;;
-              *) echo EXAMPLE_PHASE_BOOTSTRAP_FAILED ;;
+              EXAMPLE_PHASE_CHOICES_FAILED) phase=CHOICES ;;
+              EXAMPLE_PHASE_CAMPAIGN_FAILED) phase=CAMPAIGN ;;
+              EXAMPLE_PHASE_RESUME_FAILED) phase=RESUME ;;
+              EXAMPLE_PHASE_OPEN_FAILED) phase=OPEN ;;
+              EXAMPLE_PHASE_SAVE_PARTIAL_FAILED) phase=SAVE_PARTIAL ;;
+              EXAMPLE_PHASE_SAVE_RESUMED_FAILED) phase=SAVE_RESUMED ;;
+              EXAMPLE_PHASE_EXPORT_FAILED) phase=EXPORT ;;
+              EXAMPLE_PHASE_INSPECT_FAILED) phase=INSPECT ;;
+              EXAMPLE_PHASE_AGENT_FAILED) phase=AGENT ;;
+              EXAMPLE_PHASE_ACCOUNTING_FAILED) phase=ACCOUNTING ;;
+              EXAMPLE_PHASE_DECISIONS_FAILED) phase=DECISIONS ;;
+              EXAMPLE_PHASE_CUSTODY_FAILED) phase=CUSTODY ;;
+              EXAMPLE_PHASE_AGENT_RESULT_FAILED) phase=AGENT_RESULT ;;
+              *) phase=BOOTSTRAP ;;
             esac
-            exit 1
-          }
-          [[ "$result" == EXAMPLE_EXERCISE_PASSED ]]
-          echo EXAMPLE_EXERCISE_PASSED
+          fi
+          printf 'phase=%s\n' "$phase" >> "$GITHUB_OUTPUT"
+      # Fixed step names expose the failed phase in run metadata without reading logs.
+      - name: Example failure at BOOTSTRAP
+        if: steps.exercise.outputs.phase == 'BOOTSTRAP'
+        run: exit 1
+      - name: Example failure at CHOICES
+        if: steps.exercise.outputs.phase == 'CHOICES'
+        run: exit 1
+      - name: Example failure at CAMPAIGN
+        if: steps.exercise.outputs.phase == 'CAMPAIGN'
+        run: exit 1
+      - name: Example failure at RESUME
+        if: steps.exercise.outputs.phase == 'RESUME'
+        run: exit 1
+      - name: Example failure at OPEN
+        if: steps.exercise.outputs.phase == 'OPEN'
+        run: exit 1
+      - name: Example failure at SAVE_PARTIAL
+        if: steps.exercise.outputs.phase == 'SAVE_PARTIAL'
+        run: exit 1
+      - name: Example failure at SAVE_RESUMED
+        if: steps.exercise.outputs.phase == 'SAVE_RESUMED'
+        run: exit 1
+      - name: Example failure at EXPORT
+        if: steps.exercise.outputs.phase == 'EXPORT'
+        run: exit 1
+      - name: Example failure at INSPECT
+        if: steps.exercise.outputs.phase == 'INSPECT'
+        run: exit 1
+      - name: Example failure at AGENT
+        if: steps.exercise.outputs.phase == 'AGENT'
+        run: exit 1
+      - name: Example failure at ACCOUNTING
+        if: steps.exercise.outputs.phase == 'ACCOUNTING'
+        run: exit 1
+      - name: Example failure at DECISIONS
+        if: steps.exercise.outputs.phase == 'DECISIONS'
+        run: exit 1
+      - name: Example failure at CUSTODY
+        if: steps.exercise.outputs.phase == 'CUSTODY'
+        run: exit 1
+      - name: Example failure at AGENT_RESULT
+        if: steps.exercise.outputs.phase == 'AGENT_RESULT'
+        run: exit 1
+      - name: Require successful example assertions
+        run: test "${{ steps.exercise.outputs.phase }}" = PASS
