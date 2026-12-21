@@ -54,7 +54,7 @@ jobs:
           set -euo pipefail
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" ]]
-          "$node" scripts/inspect-ort-web-package.mjs 2>/dev/null
+          "$node" --experimental-vm-modules scripts/inspect-ort-web-package.mjs 2>/dev/null
       - name: "Package ${{ steps.inspect.outputs.member0 }}"
         run: 'true'
       - name: "License ${{ steps.inspect.outputs.member1 }}"

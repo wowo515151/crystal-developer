@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { SourceTextModule } from 'node:vm';
 const integrity = '5GeH+bWQ+HxM10z7erGlsWqryrwMbSvm/1tkIsKTT48g0fI19VXVVC435t4t7VsPdSQeS7NmuZPXrQ73k82URw==';
 const url = 'https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.31.1.tgz';
 const check = ok => { if (!ok) throw Error('ORT_INSPECTION_FAILED'); };
@@ -61,7 +62,7 @@ for (let i = 0; i < 12; i++) {
 }
 for (const [i, name] of selected.slice(3, 6).entries()) {
   const source = members.get(name)?.toString('utf8'); check(source);
-  const imports = [...source.matchAll(/(?:\bfrom\s*|\bimport\s*)['"]([^'"]+)['"]/g)].map(m => m[1]);
+  const imports = new SourceTextModule(source).dependencySpecifiers;
   const external = imports.filter(s => !s.startsWith('.'));
   const known = new Set(['fs', 'path', 'url', 'module', 'os', 'worker_threads', 'node:fs', 'node:path', 'node:url',
     'node:module', 'node:os', 'node:worker_threads', 'onnxruntime-common', 'onnxruntime-web']);
