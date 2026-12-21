@@ -51,13 +51,13 @@ jobs:
           git update-ref refs/heads/qualification FETCH_HEAD
           git sparse-checkout init --no-cone
           profile='solver-pipeline/hosted-data-pack-browser/profile.json'
-          git sparse-checkout set --no-cone "/$profile"
+          git sparse-checkout set --no-cone "/$profile" "/scripts/verify-data-pack-browser.mjs"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           [[ "$(sha256sum "$profile" | cut -d' ' -f1)" == '25073b3318e0b28575bdabd8553cbe141d1d2a815c4a545a4f3b9b4e9c77fdfc' ]]
           [[ "$(sha256sum scripts/verify-data-pack-browser.mjs | cut -d' ' -f1)" == '80a7123aa250942eb693785f2533875dc39433e663ff83489814389572cad2a9' ]]
           jq -e '.version == 1 and (.files | length) == 8' "$profile" >/dev/null
-          paths=("/$profile")
+          paths=("/$profile" "/scripts/verify-data-pack-browser.mjs")
           while IFS= read -r file; do
             [[ "$file" =~ ^(apps/web/owned-workbench|packages/(contracts|data|projects)/src|scripts)/[A-Za-z0-9_./-]+\.(ts|mjs)$ && "$file" != *..* ]]
             paths+=("/$file")
