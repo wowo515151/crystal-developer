@@ -1,0 +1,100 @@
+name: FEAScript pinned GPU source screen
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+      probe_id:
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: feascript-gpu-source-screen
+  cancel-in-progress: false
+jobs:
+  inspect:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Retrieve reviewed first-party inspector
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$PROBE_ID" =~ ^[0-9a-f-]{36}$ && "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone /scripts/inspect-feascript-gpu-source.mjs
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+      - name: Inspect pinned public GitHub blobs without execution
+        id: inspect
+        env:
+          HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" ]]
+          "$node" scripts/inspect-feascript-gpu-source.mjs 2>/dev/null
+      - name: "Pinned commit ${{ steps.inspect.outputs.commit }} tree ${{ steps.inspect.outputs.tree }} count ${{ steps.inspect.outputs.count }}"
+        run: 'true'
+      - name: "File ${{ steps.inspect.outputs.file0 }} signals ${{ steps.inspect.outputs.signals0 }}"
+        run: 'true'
+      - name: "File ${{ steps.inspect.outputs.file1 }} signals ${{ steps.inspect.outputs.signals1 }}"
+        run: 'true'
+      - name: "File ${{ steps.inspect.outputs.file2 }} signals ${{ steps.inspect.outputs.signals2 }}"
+        run: 'true'
+      - name: "File ${{ steps.inspect.outputs.file3 }} signals ${{ steps.inspect.outputs.signals3 }}"
+        run: 'true'
+      - name: "File ${{ steps.inspect.outputs.file4 }} signals ${{ steps.inspect.outputs.signals4 }}"
+        run: 'true'
+      - name: "File ${{ steps.inspect.outputs.file5 }} signals ${{ steps.inspect.outputs.signals5 }}"
+        run: 'true'
+      - name: "File ${{ steps.inspect.outputs.file6 }} signals ${{ steps.inspect.outputs.signals6 }}"
+        run: 'true'
+      - name: "File ${{ steps.inspect.outputs.file7 }} signals ${{ steps.inspect.outputs.signals7 }}"
+        run: 'true'
+      - name: "File ${{ steps.inspect.outputs.file8 }} signals ${{ steps.inspect.outputs.signals8 }}"
+        run: 'true'
+      - name: "File ${{ steps.inspect.outputs.file9 }} signals ${{ steps.inspect.outputs.signals9 }}"
+        run: 'true'
+      - name: "File ${{ steps.inspect.outputs.file10 }} signals ${{ steps.inspect.outputs.signals10 }}"
+        run: 'true'
+      - name: "File ${{ steps.inspect.outputs.file11 }} signals ${{ steps.inspect.outputs.signals11 }}"
+        run: 'true'
+      - name: "File ${{ steps.inspect.outputs.file12 }} signals ${{ steps.inspect.outputs.signals12 }}"
+        run: 'true'
+      - name: "File ${{ steps.inspect.outputs.file13 }} signals ${{ steps.inspect.outputs.signals13 }}"
+        run: 'true'
+      - name: "File ${{ steps.inspect.outputs.file14 }} signals ${{ steps.inspect.outputs.signals14 }}"
+        run: 'true'
+      - name: "File ${{ steps.inspect.outputs.file15 }} signals ${{ steps.inspect.outputs.signals15 }}"
+        run: 'true'
