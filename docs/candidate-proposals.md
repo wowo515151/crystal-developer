@@ -52,3 +52,11 @@ selection, cancellation, project invalidation, active inert inspection/export
 and disposal. The callbacks issue no scientific or save authority. This is a
 view lifecycle check, not solver, persistence, physical or full accessibility
 qualification.
+
+The candidate budget controls now link invalid values to their individual
+fields and focus the first invalid field. Values must be safe integers from
+1 through the selected policy's corresponding limit. Editing clears the
+field error. The backend remains authoritative for admission and all other
+validation. Run 50771040938 at 27d89b5b passed the mandatory stock-Chrome
+checks with authored callbacks, including invalid fields, valid dispatch and
+the existing stale/cancel/dispose checks. This adds no scientific qualification.
