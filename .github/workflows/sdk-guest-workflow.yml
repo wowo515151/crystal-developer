@@ -1,0 +1,109 @@
+name: Bounded SDK guest workflow
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+      probe_id:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  guest:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    env:
+      EXPECTED_SHA: ${{ inputs.expected_sha }}
+      PROFILE_SHA256: 37d3e75713eb5df73b8293692d4b5114b6686e682a327dd4ab339ddd54be5de8
+      LOCK_SHA256: ed9d520ec934ea12bd618313ef6609f727e1e19aeed5ff0ea9620109851af121
+    outputs:
+      identities: ${{ steps.exercise.outputs.identities }}
+    steps:
+      - name: Retrieve exact first-party inputs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PROBE_ID: ${{ inputs.probe_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$PROBE_ID" =~ ^[0-9a-f-]{36}$ ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          profile=solver-pipeline/hosted-sdk-guest-workflow/profile.json
+          git sparse-checkout set --no-cone "/$profile"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == "$PROFILE_SHA256" ]]
+          jq -e '.schema == 1 and (.files | length) == 272' "$profile" >/dev/null
+          paths=("/$profile")
+          while IFS= read -r file; do
+            [[ "$file" =~ ^[A-Za-z0-9_./-]+\.(mjs|ts|json)$ && "$file" != *..* ]]
+            paths+=("/$file")
+          done < <(jq -r '.files | keys[]' "$profile")
+          git sparse-checkout set --no-cone "${paths[@]}"
+          git checkout --detach FETCH_HEAD
+          jq -r '.files | to_entries[] | "\(.value)  \(.key)"' "$profile" | sha256sum --check --strict --quiet
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+      - name: Prepare and install the exact 24-package lock without scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin:$PATH" GIT_NO_LAZY_FETCH=1
+          export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/crystal-sdk-guest-deps/user.npmrc"
+          export NPM_CONFIG_GLOBALCONFIG="$RUNNER_TEMP/crystal-sdk-guest-deps/global.npmrc"
+          export NPM_CONFIG_CACHE="$RUNNER_TEMP/crystal-sdk-guest-npm-cache"
+          unset NODE_OPTIONS NODE_PATH
+          [[ "$(node --version)" == v24.22.3 ]]
+          node scripts/prepare-sdk-guest-deps.mjs
+          : > "$NPM_CONFIG_USERCONFIG"
+          : > "$NPM_CONFIG_GLOBALCONFIG"
+          npm ci --prefix "$RUNNER_TEMP/crystal-sdk-guest-deps" --ignore-scripts --no-audit --no-fund --workspaces=false --registry=https://registry.npmjs.org/ >/dev/null 2>&1
+          [[ ! -e node_modules ]]
+          ln -s "$RUNNER_TEMP/crystal-sdk-guest-deps/node_modules" node_modules
+      - name: Compile and execute the authored study in QuickJS
+        id: exercise
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset NODE_OPTIONS NODE_PATH
+          export GIT_NO_LAZY_FETCH=1
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          if result=$("$node" --experimental-strip-types scripts/check-sdk-guest-workflow.mjs 2>/dev/null); then
+            [[ "$result" =~ ^SDK_GUEST_PASSED\ ([a-f0-9]{64})\ ([a-f0-9]{64})\ ([a-f0-9]{64})\ ([a-f0-9]{64})\ ([a-f0-9]{64})$ ]]
+            printf 'identities=%s,%s,%s,%s,%s\n' "${BASH_REMATCH[@]:1}" >> "$GITHUB_OUTPUT"
+          else
+            case "$result" in
+              SDK_GUEST_PHASE_SCHEMAS_FAILED|SDK_GUEST_PHASE_DECLARATIONS_FAILED|SDK_GUEST_PHASE_COMPILE_FAILED|SDK_GUEST_PHASE_VALIDATORS_FAILED|SDK_GUEST_PHASE_GUEST_FAILED|SDK_GUEST_PHASE_CANCEL_FAILED|SDK_GUEST_PHASE_RECOVERY_FAILED) echo "$result" ;;
+              *) echo SDK_GUEST_BOOTSTRAP_FAILED ;;
+            esac
+            exit 1
+          fi
+  identities:
+    needs: guest
+    name: SDK guest identities ${{ needs.guest.outputs.identities }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Confirm fixed-width identity metadata
+        run: 'true'
