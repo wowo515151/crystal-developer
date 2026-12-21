@@ -1,5 +1,7 @@
 # Synthetic ceramic chain handoff
 
+See [project-text feedback and stale-inspection handling](project-feedback.md) for the shared study views.
+
 The native chain composes the existing equilibrium-density and isotropic-elastic
 services on one shared executor. The closed fixture selector creates a local
 token. Serialized tokens, imported results and measured records cannot start

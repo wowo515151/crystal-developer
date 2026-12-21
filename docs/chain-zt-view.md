@@ -1,5 +1,7 @@
 # Synthetic ZT handoff
 
+See [project-text feedback and stale-inspection handling](project-feedback.md) for the shared study views.
+
 The standalone view and owned workbench share `mountSyntheticZT` and
 `SyntheticZTController`. Choose the matched reference or a thermal-boundary,
 phase or temperature mismatch. The code owns these four fixtures. The panel
