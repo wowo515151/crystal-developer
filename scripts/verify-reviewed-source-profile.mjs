@@ -149,7 +149,8 @@ function verifySourceProfile(repo, profile, review, requirements) {
   let consumerOptions = requirements;
   if (requirements?.workflow) {
     requireValue(/^\.github\/workflows\/[a-z0-9-]+\.yml$/.test(requirements.workflow), 'Invalid hosted workflow path');
-    consumerOptions = verifyHostedWorkflowBinding(readBlob(indexed(requirements.workflow)), profile, review.sha256, requirements);
+    consumerOptions = verifyHostedWorkflowBinding(readBlob(indexed(requirements.workflow)), profile, review.sha256, requirements,
+      { files: manifest.files.length, assets: (manifest.assets ?? []).length });
   }
   const consumerProof = consumerOptions ? verifyHostedConsumerInputs(entries, name => canonical.get(name), consumerOptions) : {};
   return { profile, profileGitBlob: profileOid, files: manifest.files.length, assets: (manifest.assets ?? []).length,

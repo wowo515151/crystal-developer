@@ -13,6 +13,19 @@ const source = 'packages/example.mjs';
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const origin = 'https://github.com/wowo515151/crystal-developer.git';
 
+test('checks literal workflow profile counts against the verified inventory', () => {
+  const profile = 'solver-pipeline/hosted-fixture/profile.json';
+  const check = guard => verifyHostedWorkflowBinding(Buffer.from('profile=' + profile + '\n' + guard), profile,
+    '0'.repeat(64), { runner: 'scripts/fixture.mjs' }, { files: 227, assets: 23 });
+  const invocation = '\n"$node" scripts/fixture.mjs\n';
+  const guard = "jq -e '(.files | length == 227) and (.assets | length == 23)' \"$profile\"";
+  assert.doesNotThrow(() => check(guard + invocation));
+  assert.throws(() => check(guard.replace('227', '225') + invocation), /files count mismatch/);
+  assert.throws(() => check(guard + '\n' + guard + invocation), /count mismatch or ambiguity/);
+  assert.throws(() => check(guard.replace('== 227', '> 0') + invocation), /files count mismatch/);
+  assert.doesNotThrow(() => check("jq -e '(.files | length) == 227' \"$profile\"" + invocation));
+});
+
 test('binds the selected fixture POST route to the selected runner', () => {
   const runner = 'scripts/fixture-runner.mjs', fixture = 'apps/web/fixture.mjs';
   const check = (post, accept) => {

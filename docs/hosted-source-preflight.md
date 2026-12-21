@@ -42,6 +42,11 @@ the runner's literal accepted route in the same verified profile. Missing,
 ambiguous or different routes fail. This source check does not establish that
 the browser reaches the route.
 
+When a selected workflow contains literal file or asset length guards, the
+workflow check also compares them to the verified profile counts. Conflicting,
+unsupported or repeated length guards fail. Workflows without literal length
+guards retain the other checks.
+
 These checks do not run the listed files, qualify their runtime behavior,
 authorize a hosted job or establish scientific results. The structural
 consumer check covers the pinned native generator's directory and literal

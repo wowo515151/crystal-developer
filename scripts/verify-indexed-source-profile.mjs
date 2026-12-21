@@ -67,7 +67,7 @@ export function verifyHostedConsumerInputs(entries, readMember, { runner, runner
 /** Bind the two maintained workflow forms to their literal profile and runner pins.
  * This is a source check of the selected workflow, not a general YAML interpreter.
  */
-export function verifyHostedWorkflowBinding(bytes, profile, profileSHA256, options = {}) {
+export function verifyHostedWorkflowBinding(bytes, profile, profileSHA256, options = {}, counts) {
   const text = bytes.toString('utf8');
   const one = (pattern, label) => {
     const matches = [...text.matchAll(pattern)];
@@ -76,6 +76,12 @@ export function verifyHostedWorkflowBinding(bytes, profile, profileSHA256, optio
   };
   const declaredProfile = one(/^\s*profile=['"]?([A-Za-z0-9_./-]+)['"]?\s*$/gm, 'profile');
   requireValue(declaredProfile === profile, 'Hosted workflow profile mismatch');
+  if (counts) for (const name of ['files', 'assets']) {
+    const occurrences = [...text.matchAll(new RegExp('\\.' + name + '\\s*\\|\\s*length\\b', 'g'))];
+    const guards = [...text.matchAll(new RegExp('\\(\\.' + name + '\\s*\\|\\s*length\\s*(?:==\\s*(\\d+)\\)|\\)\\s*==\\s*(\\d+))', 'g'))];
+    requireValue(occurrences.length === guards.length && guards.length <= 1 &&
+      guards.every(match => Number(match[1] ?? match[2]) === counts[name]), 'Hosted workflow ' + name + ' count mismatch or ambiguity');
+  }
   const values = name => text.split(/\r?\n/).filter(line => new RegExp('^\\s*' + name + ':').test(line))
     .map(line => line.trim().slice(name.length + 1).trim());
   const profilePins = values('PROFILE_SHA256');
@@ -196,7 +202,7 @@ export function verifyIndexedSourceProfile(repo, profile, requirements) {
   if (requirements?.workflow) {
     requireValue(/^\.github\/workflows\/[a-z0-9-]+\.yml$/.test(requirements.workflow), 'Invalid hosted workflow path');
     consumerOptions = verifyHostedWorkflowBinding(readBlob(indexed(requirements.workflow)), profile,
-      digest('sha256', readBlob(profileOid)), requirements);
+      digest('sha256', readBlob(profileOid)), requirements, { files: manifest.files.length, assets: (manifest.assets ?? []).length });
   }
   const consumerProof = consumerOptions ? verifyHostedConsumerInputs(entries, name => canonical.get(name), consumerOptions) : {};
   return { profile, profileGitBlob: profileOid, ...(requirements?.commit ? { commit: requirements.commit } : {}), files: manifest.files.length, assets: (manifest.assets ?? []).length,
