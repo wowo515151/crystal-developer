@@ -85,3 +85,13 @@ The official job metadata therefore does not establish which branch ran.
 The requested full-log retrieval was rejected by native review, so the actual
 consumer and numerical outcomes for this run remain unverified. The earlier
 numerical runs above retain their narrower raw-result scope.
+
+The [mandatory-compute qualification](https://github.com/wowo515151/crystal-developer/actions/runs/50740153743)
+at `a9c92d0eaf15a416c73eccabd2d1ba9640adc681` completed successfully.
+Unlike the earlier consumer-path workflow, this host fails unless the
+completed software-adapter report passes the common consumer, fixed
+four-particle reference and binding checks. Its required compute and cleanup
+steps succeeded. Only official job/step metadata was read. The earlier
+full-log refusal and unknown outcome remain unchanged. This qualifies the
+fixed authored SwiftShader case, not physical GPU performance, trajectories,
+or every supported input.
