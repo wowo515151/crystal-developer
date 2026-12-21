@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const sha = value => createHash('sha256').update(value).digest('hex');
+const phases = Object.freeze(['BOOTSTRAP', 'FIXTURE', 'COMPILE', 'EXECUTE', 'VERIFY']);
 let phase = 'BOOTSTRAP', directory, validator, hook;
 try {
   assert.equal(process.env.GITHUB_ACTIONS, 'true');
@@ -108,7 +109,7 @@ export default async function main(ctx: StudyContext): Promise<void> {
     console.log('AUTHORED_R1_PASSED ' + sha(source) + ' ' + sha(compiled.emitted.javascript) + ' ' + sha(JSON.stringify(value)));
   } finally { broker.close(); }
 } catch {
-  console.log('AUTHORED_R1_PHASE_' + phase + '_FAILED'); process.exitCode = 1;
+  console.log('AUTHORED_R1_PHASE_' + (phases.includes(phase) ? phase : 'BOOTSTRAP') + '_FAILED'); process.exitCode = 1;
 } finally {
   hook?.deregister();
   if (validator) unlinkSync(validator);

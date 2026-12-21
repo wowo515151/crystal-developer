@@ -19,7 +19,7 @@ jobs:
       contents: read
     env:
       EXPECTED_SHA: ${{ inputs.expected_sha }}
-      PROFILE_SHA256: bd3f5f46e68c500a4c8b9d6718ced9ca1719b4bc92a2fe09aedda8009026b49d
+      PROFILE_SHA256: 6246ea1cf5f240dd815035e755850a40deeeda3c73ea0d0cd8803ca4ca0b25ad
       LOCK_SHA256: ed9d520ec934ea12bd618313ef6609f727e1e19aeed5ff0ea9620109851af121
     outputs:
       identities: ${{ steps.exercise.outputs.identities }}
@@ -50,8 +50,8 @@ jobs:
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == "$PROFILE_SHA256" ]]
-          jq -e '.schema == 1 and (.files | length) == 390' "$profile" >/dev/null
-          paths=("/$profile")
+          jq -e '.schema == 1 and (.files | length) == 391' "$profile" >/dev/null
+          paths=("/$profile" '/.github/workflows/authored-r1-study.yml')
           while IFS= read -r file; do
             [[ "$file" =~ ^[A-Za-z0-9_./-]+\.(mjs|ts|json)$ && "$file" != *..* ]]
             paths+=("/$file")
@@ -60,6 +60,15 @@ jobs:
           git checkout --detach FETCH_HEAD
           jq -r '.files | to_entries[] | "\(.value)  \(.key)"' "$profile" | sha256sum --check --strict --quiet
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+      - name: Preflight fixed phase and success bindings
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_NO_LAZY_FETCH=1
+          unset NODE_OPTIONS NODE_PATH
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ "$("$node" --version)" == v24.22.3 ]]
+          "$node" scripts/verify-hosted-phase-binding.mjs
       - name: Prepare exact hosted graph without lifecycle scripts
         shell: bash
         run: |
