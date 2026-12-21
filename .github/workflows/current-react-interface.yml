@@ -1,0 +1,109 @@
+name: Current React workbench interface
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+      probe_id:
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: current-react-interface
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Verify exact current first-party inputs
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$PROBE_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
+          [[ "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= . >/dev/null
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA" >/dev/null 2>&1
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone \
+            '/package.json' '/package-lock.json' '/.npmrc' '/apps/*/package.json' '/packages/' \
+            '/apps/web/index.html' '/apps/web/src/' '/apps/web/public/' '/apps/headless/src/' '/interface-fixture/' \
+            '/dataviewer/clients/' '/dataviewer/crystal/' '/dataviewer/orbitals/' '/dataviewer/solvers/' \
+            '/detector-reference/' '/electronic-pipeline/fixtures/' '/literature-pipeline/' \
+            '/reference-pipeline/' '/recipe-pipeline/' '/solver-pipeline/ocl-identity-reference/fixtures.json' \
+            '/apps/web/tests/crystal-display-cases.ts' '/tests/runtime/build-assets.d.ts' '/scripts/acquisition.mjs' '/scripts/bootstrap-policy.mjs' \
+            '/scripts/workflow-readiness.mjs' '/scripts/generate-contracts.mjs' '/scripts/verify-current-react-interface.mjs'
+          git checkout --detach FETCH_HEAD >/dev/null 2>&1
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+          export GIT_NO_LAZY_FETCH=1
+          [[ "$(sha256sum package.json | cut -d ' ' -f 1)" == 252fa5f98445899d9383c48c763a72e40f19cabf54aafb1ab0c39e516380d931 ]]
+          [[ "$(sha256sum package-lock.json | cut -d ' ' -f 1)" == ed9d520ec934ea12bd618313ef6609f727e1e19aeed5ff0ea9620109851af121 ]]
+          [[ "$(sha256sum scripts/verify-current-react-interface.mjs | cut -d ' ' -f 1)" == 302c7523a6018459e41d4b4b991b181cb15ba858bc4084b985fd7805bd0ed9da ]]
+      - name: Guard and install reviewed lock without hooks
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin:$PATH" GIT_NO_LAZY_FETCH=1
+          export NPM_CONFIG_USERCONFIG=/dev/null NPM_CONFIG_IGNORE_SCRIPTS=true
+          unset NODE_OPTIONS NODE_PATH
+          node scripts/workflow-readiness.mjs preinstall >/dev/null 2>&1
+          npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org >/dev/null 2>&1
+      - name: Check canonical generated contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin:$PATH" GIT_NO_LAZY_FETCH=1
+          unset NODE_OPTIONS NODE_PATH
+          node scripts/generate-contracts.mjs --check >/dev/null 2>&1
+      - name: Build and exercise actual R0 and R1 in stock Chrome
+        id: exercise
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin:$PATH" GIT_NO_LAZY_FETCH=1
+          unset NODE_OPTIONS NODE_PATH
+          node scripts/verify-current-react-interface.mjs >/dev/null 2>&1
+      - name: Failed interface preflight
+        if: always() && steps.exercise.outcome == 'failure' && steps.exercise.outputs.phase == 'preflight'
+        run: exit 1
+      - name: Failed interface typecheck
+        if: always() && steps.exercise.outcome == 'failure' && steps.exercise.outputs.phase == 'typecheck'
+        run: exit 1
+      - name: Failed stock Chrome launch
+        if: always() && steps.exercise.outcome == 'failure' && steps.exercise.outputs.phase == 'browser-launch'
+        run: exit 1
+      - name: Failed R0 build
+        if: always() && steps.exercise.outcome == 'failure' && steps.exercise.outputs.phase == 'r0-build'
+        run: exit 1
+      - name: Failed R0 browser interaction
+        if: always() && steps.exercise.outcome == 'failure' && steps.exercise.outputs.phase == 'r0-browser'
+        run: exit 1
+      - name: Failed R1 build
+        if: always() && steps.exercise.outcome == 'failure' && steps.exercise.outputs.phase == 'r1-build'
+        run: exit 1
+      - name: Failed R1 browser interaction
+        if: always() && steps.exercise.outcome == 'failure' && steps.exercise.outputs.phase == 'r1-browser'
+        run: exit 1
