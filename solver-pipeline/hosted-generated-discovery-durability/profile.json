@@ -94,6 +94,7 @@
     }
   ],
   "files": [
+    { "sha256": "aa1981de2e6ff0df0061c6143a18bdd6cd86029453834984f2e95d3e30086086", "path": "apps/web/generated-discovery/view.mjs" },
     {
       "sha256": "6b40464574e01592b4d647fbb0caf30f05ebc70da15cf730a0a44e2f509cc007",
       "path": "apps/headless/commands/chain-d-replay.mjs"
@@ -143,7 +144,7 @@
       "path": "apps/headless/src/generated-discovery-project.ts"
     },
     {
-      "sha256": "a4a7f6b9eba179ad498aa2bf6370306be54267bcd04ec0437104d12f4ed0647f",
+      "sha256": "d7deb8140e687c579131d2a25fdd375799fee11e8e5caed9b18105ae6093987d",
       "path": "apps/headless/src/generated-discovery-source-inventory.json"
     },
     {
@@ -187,11 +188,11 @@
       "path": "apps/headless/src/portable-source-study-replay.ts"
     },
     {
-      "sha256": "970c6dac03176176e7ca9bc420911708f7a48010d9dc8564adc00ec280440147",
+      "sha256": "a4b0202a8552d1871ec3f09c35af45df7eeae6345a0098d277b6df074b4b0a2f",
       "path": "apps/headless/src/project-import-compat.ts"
     },
     {
-      "sha256": "58d58de57c2131a08edc910cd061620a86a1eaf16fd5e64addec11fab88e846f",
+      "sha256": "5aa33ee6fd3edce1f934bec61140ebb7f133ae33e01f03f70be8a439ee8db0c8",
       "path": "apps/headless/src/project-research-package.ts"
     },
     {
@@ -327,7 +328,7 @@
       "path": "apps/web/owned-workbench/cost-draft.mjs"
     },
     {
-      "sha256": "09b17dacb70f0b3cd73c13a9be348785da0a9797d0cc35cefc9867d5937e71e2",
+      "sha256": "7fc23e63ce568a2dc38d73b7e27e2828aca541eb9dd274c459cffcb6b4d700f3",
       "path": "apps/web/owned-workbench/entry.mjs"
     },
     {
@@ -335,7 +336,7 @@
       "path": "apps/web/owned-workbench/generated-discovery-project.ts"
     },
     {
-      "sha256": "d8e1f4c1878b31b7af12982d565dcf0b35d15fc218a0bf879bdb8bf151949c03",
+      "sha256": "eeee899f1dc6c1bceb973637b629534b07e08942749eac083ce90918e7cb6a5a",
       "path": "apps/web/owned-workbench/generated-discovery-source-pins.mjs"
     },
     {
@@ -343,7 +344,7 @@
       "path": "apps/web/owned-workbench/hosted-generated-discovery-durability-fixture.mjs"
     },
     {
-      "sha256": "c26f3731c5eccb767a51d73f2d935ddce6192b27070a89fe504ea76c20cdf008",
+      "sha256": "876bf6772f7c9ac034068910a45a3a9c029297cf23456f45126e9e6fd38231b5",
       "path": "apps/web/owned-workbench/index.html"
     },
     {
@@ -1071,7 +1072,7 @@
       "path": "scripts/local-static-host.mjs"
     },
     {
-      "sha256": "372b0c1ecac4e74e7e6e5a746fccd79644db3ece02f3362b51a5a335e54460e8",
+      "sha256": "44602d7e17deb47581c7f51e6b2ad456f178794e38eb144611f4aa562ca4c474",
       "path": "scripts/owned-workbench-manifest.json"
     },
     {
@@ -1079,7 +1080,7 @@
       "path": "scripts/verify-generated-discovery-durability-browser.mjs"
     },
     {
-      "sha256": "c934351cc14656874de06afabfb90b71e4a0a2239af5b8fdc1b97c070091bc7a",
+      "sha256": "1a00d0c0f16c0823264e284af82fef957a0aef15e3977cf78711bb9d17baa967",
       "path": "scripts/verify-indexed-source-profile.mjs"
     },
     {
@@ -1123,7 +1124,7 @@
       "path": "THIRD_PARTY_NOTICES"
     }
   ],
-  "sourceBase": "fc7877cef80130b98429c1dd395bbe50c3fc4be0",
+  "sourceBase": "aa5a45dfd952e515ee0a2a0e9ad0e884fef7bf6c",
   "version": 1,
   "scope": "generated-discovery-browser-durability"
 }
