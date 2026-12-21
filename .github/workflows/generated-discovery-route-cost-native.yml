@@ -59,7 +59,7 @@ jobs:
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
-      - name: Verify native generated discovery route and cost binding
+      - name: Verify indexed first-party source profile
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
@@ -70,9 +70,17 @@ jobs:
           [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
           export GIT_NO_LAZY_FETCH=1
           "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-generated-discovery-route-cost/profile.json --sha-pinned | jq -c '{profile,profileGitBlob,files,assets,bytes}'
-          if "$node" --experimental-strip-types --test tests/native-generated-discovery.test.mjs >/dev/null 2>&1; then
-            echo DISCOVERY_CONTRACT_PASSED
-          else
-            echo DISCOVERY_CONTRACT_FAILED
-            exit 1
-          fi
+      - name: Check existing native discovery contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          export GIT_NO_LAZY_FETCH=1
+          "$node" --experimental-strip-types --test --test-name-pattern='^(?!native candidate route binding)' tests/native-generated-discovery.test.mjs >/dev/null 2>&1
+      - name: Check candidate route cost contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          export GIT_NO_LAZY_FETCH=1
+          "$node" --experimental-strip-types --test --test-name-pattern='^native candidate route binding' tests/native-generated-discovery.test.mjs >/dev/null 2>&1
