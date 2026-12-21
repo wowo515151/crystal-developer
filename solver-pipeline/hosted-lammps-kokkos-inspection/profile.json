@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "scope": "hosted-inert-archive-inventory",
+  "url": "https://registry.npmjs.org/lammps.js/-/lammps.js-1.6.2.tgz",
+  "integrity": "sha512-8VkygwFxcR73Qu0V2C+B32k6H4UwTwrT8ql+nRyy38QqsW6eKFF16V762cN6YvIUcppb9oRCDTLwynSB6B8WxA==",
+  "limits": {
+    "fetchMilliseconds": 45000,
+    "expandedBytes": 134217728,
+    "compressedBytes": 33554432,
+    "members": 512
+  },
+  "source": {
+    "gitBlob": "5c325389b3091bf7adb5fc5595ba69ec500cd012",
+    "sha256": "3e712c99f9d213d2d3305e4969cb24af6cfa68efa97cc3eac4ddc221a1f2f11d",
+    "path": "scripts/inspect-lammps-kokkos-archive.mjs",
+    "bytes": 8132
+  }
+}
