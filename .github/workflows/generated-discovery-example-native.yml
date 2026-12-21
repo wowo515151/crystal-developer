@@ -59,7 +59,7 @@ jobs:
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
-      - name: Verify native generated discovery example
+      - name: Verify canonical example graph
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
@@ -70,6 +70,12 @@ jobs:
           [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
           export GIT_NO_LAZY_FETCH=1
           "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-generated-discovery-example/profile.json --sha-pinned | jq -c '{profile,profileGitBlob,files,assets,bytes}'
+      - name: Execute native generated discovery example assertions
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          export GIT_NO_LAZY_FETCH=1
           if "$node" --experimental-strip-types --test tests/generated-discovery-example.test.mjs >/dev/null 2>&1; then
             echo DISCOVERY_EXAMPLE_PASSED
           else
