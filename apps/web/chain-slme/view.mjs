@@ -1,4 +1,5 @@
 import { SyntheticSLMEController, syntheticSLMECases } from '../../../packages/chains/src/chain-slme-controller.ts';
+import { bindProjectFeedback } from '../project-feedback.mjs';
 
 /** Independent, fixed-input synthetic SLME view. No workbench material is inferred. */
 export function mountSyntheticSLME(container, { prefix = '', saveEvidence } = {}) {
@@ -25,17 +26,22 @@ export function mountSyntheticSLME(container, { prefix = '', saveEvidence } = {}
     <h3>Method and receipt</h3><pre ${part('binding')}></pre>
     <fieldset><legend>Portable evidence</legend>
       <p>Inspection is inert and untrusted. Approval metadata omits the full source bundle and grants no replay authority.</p>
-      <label>Evidence JSON <textarea ${part('project')} rows="8" maxlength="140000" spellcheck="false"></textarea></label>
+      <label>Evidence JSON <textarea ${part('project')} rows="8" maxlength="140000" spellcheck="false"></textarea></label><span data-project-error></span>
       <button ${part('export')} type="button" disabled>Export to text</button>
       <button ${part('reopen')} type="button">Inspect pasted evidence</button>
     </fieldset>`;
   container.replaceChildren(root);
   const el = name => root.querySelector(`[data-part="${name}"]`), controller = new SyntheticSLMEController();
   const listeners = new AbortController();
-  let disposed = false, generation = 0, saving = false;
+  let disposed = false, generation = 0, saving = false, inspecting = false;
   const current = token => !disposed && token === generation;
   const status = message => { el('status').textContent = message; };
   const on = (name, handler) => el(name).addEventListener('click', handler, { signal:listeners.signal });
+  const feedback = bindProjectFeedback(el('project'), root.querySelector('[data-project-error]'), listeners.signal, () => {
+    if (!inspecting) return;
+    ++generation; inspecting = false; controller.cancel(); controls();
+    status('Evidence text changed. Pending inspection cancelled. Prior result retained.');
+  });
   const show = (name, value) => { el(name).textContent = JSON.stringify(value, null, 2); };
   function controls() {
     const { busy, result } = controller.state;
@@ -59,13 +65,20 @@ export function mountSyntheticSLME(container, { prefix = '', saveEvidence } = {}
     show('binding', { definition:result.definition, definitionSHA256:result.definitionSHA256,
       status:node.status, receipt:node.receipt ?? null, outputSHA256:node.artifact?.sha256 ?? null });
   }
-  async function operation(action, success) {
+  async function operation(action, success, reopen = false) {
     const token = ++generation;
+    inspecting = reopen;
+    if (reopen) feedback.clear();
     try {
       const pending = action(); controls(); status('Working locally.');
       if (await pending && current(token)) { render(); status(success); }
-    } catch (error) { if (current(token)) status('Operation rejected: ' + error.message); }
-    finally { if (current(token)) controls(); }
+    } catch (error) {
+      if (current(token)) {
+        if (reopen) feedback.show(error?.message === 'Invalid synthetic SLME evidence.' ? { code: 'VALIDATION_FAILED' } : error);
+        status('Operation rejected: ' + error.message);
+      }
+    }
+    finally { if (current(token)) { inspecting = false; controls(); } }
   }
   on('run', () => {
     const name = el('fixture').value;
@@ -73,8 +86,8 @@ export function mountSyntheticSLME(container, { prefix = '', saveEvidence } = {}
     void operation(() => controller.run(name), 'Synthetic screening retained. Inspect its status.');
   });
   on('reopen', () => { const text = el('project').value;
-    void operation(() => controller.reopen(text), 'Imported evidence inspected. It remains untrusted.'); });
-  on('cancel', () => { ++generation; controller.cancel(); controls(); status('Pending request superseded. Prior evidence retained.'); });
+    void operation(() => controller.reopen(text), 'Imported evidence inspected. It remains untrusted.', true); });
+  on('cancel', () => { ++generation; inspecting = false; controller.cancel(); controls(); status('Pending request superseded. Prior evidence retained.'); });
   on('export', async () => {
     const token = ++generation;
     try { const text = await controller.export(); if (text && current(token)) { el('project').value = text; status('Evidence JSON ready to copy.'); } }

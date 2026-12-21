@@ -1,5 +1,6 @@
 import { CampaignController, inspectCampaign } from '../../../packages/chains/src/chain-campaign-controller.ts';
 import { campaignMethodAvailability } from '../../../packages/chains/src/chain-campaign.ts';
+import { bindProjectFeedback } from '../project-feedback.mjs';
 
 /** Mount the declared synthetic campaign without sharing execution handles between views. */
 export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, saveEvidence } = {}) {
@@ -28,7 +29,7 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
     <pre ${part('selected')}></pre>
     <fieldset><legend>Portable project text</legend>
       <p>Copy the JSON to retain it. Imported evidence remains untrusted and cannot resume execution.</p>
-      <label>Project JSON <textarea ${part('project')} rows="8" maxlength="8388608" spellcheck="false"></textarea></label>
+      <label>Project JSON <textarea ${part('project')} rows="8" maxlength="8388608" spellcheck="false"></textarea></label><span data-project-error></span>
       <button ${part('export')} type="button" disabled>Export to text</button>
       <button ${part('reopen')} type="button">Inspect pasted project</button>
       ${saveEvidence ? `<button ${part('save-evidence')} type="button" disabled>Save acquired campaign to open project</button>` : ''}
@@ -36,11 +37,16 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
   container.replaceChildren(root);
   const el = name => root.querySelector(`[data-part="${name}"]`);
   const listeners = new AbortController();
-  let disposed = false, generation = 0, saving = false, cancelling = false;
+  let disposed = false, generation = 0, saving = false, cancelling = false, inspecting = false;
   const current = token => !disposed && token === generation;
   const status = message => { el('status').textContent = message; };
   const on = (name, handler) => el(name).addEventListener('click', handler, { signal: listeners.signal });
   const controller = new CampaignController(undefined, render);
+  const feedback = bindProjectFeedback(el('project'), root.querySelector('[data-project-error]'), listeners.signal, () => {
+    if (!inspecting) return;
+    ++generation; inspecting = false; controller.cancel(); controls();
+    status('Project text changed. Pending inspection cancelled. Prior campaign retained.');
+  });
   function controls() {
     const state = controller.state;
     el('run').disabled = state.busy || saving;
@@ -57,7 +63,7 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
     el('reopen').disabled = state.busy || saving;
     el('export').disabled = state.busy || saving || !state.evidence;
     el('selection').disabled = state.busy || saving || !state.evidence;
-    el('project').disabled = state.busy || saving;
+    el('project').disabled = (state.busy && !inspecting) || saving;
     if (saveEvidence) el('save-evidence').disabled = state.busy || saving || !state.evidence || state.imported || state.evidence.schemaVersion !== 2;
   }
   function render() {
@@ -158,13 +164,19 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
     finally { if (current(token)) { saving = false; controls(); } }
   });
   on('reopen', async () => {
-    const token = ++generation; status('Inspecting portable evidence.');
+    const token = ++generation; inspecting = true; feedback.clear(); status('Inspecting portable evidence.');
+    const text = el('project').value;
     try {
-      if (await controller.reopen(el('project').value) && current(token)) {
+      if (await controller.reopen(text) && current(token)) {
         render(); status('Imported evidence checked for consistency. Restart unavailable.');
       }
-    } catch (error) { if (current(token)) status('Project rejected: ' + error.message); }
-    finally { if (current(token)) controls(); }
+    } catch (error) {
+      if (current(token)) {
+        feedback.show(error?.code === 'CAMPAIGN_VALIDATION_FAILED' ? { code: 'VALIDATION_FAILED' } : error);
+        status('Project rejected: ' + error.message);
+      }
+    }
+    finally { if (current(token)) { inspecting = false; controls(); } }
   });
   controls();
   return { dispose() {

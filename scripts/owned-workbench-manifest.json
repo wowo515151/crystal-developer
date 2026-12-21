@@ -107,7 +107,7 @@
     },
     {
       "path": "apps/web/chain-slme/view.mjs",
-      "sha256": "0db372797a55b8e6c97ae2fbbb898626f1c6fc899867b479b65183936c99e193"
+      "sha256": "ebfc8f6c75d159356b1a5e4d70aaad3d96a3265f8fb36d5999fa281d089c31c4"
     },
     {
       "path": "packages/chains/src/chain-slme-controller.ts",
@@ -567,7 +567,7 @@
     },
     {
       "path": "apps/web/chain-campaign/view.mjs",
-      "sha256": "1ec6e837b3c8e24bb2842fc7d66893884638f9f20112d6e61e071ffc57c5f7e9"
+      "sha256": "1314dca1ba1bce77d0e4e32b85b1ca4ce4bb3b7af0c45110c70aa907b68cba77"
     },
     {
       "path": "packages/chains/src/chain-campaign-controller.ts",
