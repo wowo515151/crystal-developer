@@ -61,6 +61,11 @@ export function inspectJson(value: unknown, limits?: JsonLimits): JsonStats {
   };
   const stack: Frame[] = [{ kind: 'value', value, depth: 0 }];
   const active = new WeakSet<object>();
+  const schedule = (count: number, parentDepth: number) => {
+    if (count > bound.maxNodes - scheduled) limited('JSON node budget exceeded');
+    if (count && parentDepth >= bound.maxDepth) limited('JSON depth budget exceeded');
+    scheduled += count;
+  };
   while (stack.length) {
     const frame = stack.pop()!;
     if (frame.kind === 'exit') { active.delete(frame.value); continue; }
@@ -77,14 +82,15 @@ export function inspectJson(value: unknown, limits?: JsonLimits): JsonStats {
     if (typeof item === 'string') { stringBytes(item); continue; }
     if (typeof item !== 'object') invalid('Value is not JSON data');
     if (active.has(item)) invalid('Cyclic JSON data');
-    if (Object.getOwnPropertySymbols(item).length) invalid('Symbol keys are not JSON data');
     const children: unknown[] = [];
     if (Array.isArray(item)) {
       if (Object.getPrototypeOf(item) !== Array.prototype) invalid('Non-ordinary array');
       const length = Object.getOwnPropertyDescriptor(item, 'length')?.value as number;
       if (length > bound.maxArrayLength) limited('JSON array budget exceeded');
+      schedule(length, frame.depth);
       const keys = Reflect.ownKeys(item);
-      if (keys.length !== length + 1) invalid('Sparse arrays and extra array properties are forbidden');
+      if (keys.length !== length + 1 || keys.some(key => typeof key !== 'string'))
+        invalid('Sparse arrays and extra array properties are forbidden');
       for (let index = 0; index < length; index++) {
         const descriptor = Object.getOwnPropertyDescriptor(item, String(index));
         if (!descriptor || !('value' in descriptor)) invalid('Sparse arrays and accessors are forbidden');
@@ -96,6 +102,7 @@ export function inspectJson(value: unknown, limits?: JsonLimits): JsonStats {
       if (prototype !== null && prototype !== Object.prototype) invalid('Non-plain JSON object');
       const keys = Reflect.ownKeys(item);
       if (keys.length > bound.maxProperties) limited('JSON property budget exceeded');
+      schedule(keys.length, frame.depth);
       add(2 + Math.max(0, keys.length - 1));
       for (const key of keys) {
         if (typeof key !== 'string' || forbidden.has(key)) invalid('Forbidden JSON property');
@@ -105,9 +112,6 @@ export function inspectJson(value: unknown, limits?: JsonLimits): JsonStats {
         children.push(descriptor.value);
       }
     }
-    if (children.length > bound.maxNodes - scheduled) limited('JSON node budget exceeded');
-    scheduled += children.length;
-    if (children.length && frame.depth >= bound.maxDepth) limited('JSON depth budget exceeded');
     active.add(item);
     stack.push({ kind: 'exit', value: item });
     for (let index = children.length - 1; index >= 0; index--)

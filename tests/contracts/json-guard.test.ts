@@ -79,3 +79,22 @@ test('iterative traversal bounds deep and broad data without stack overflow', ()
   assert.throws(() => inspectJson(broad), code('RESOURCE_LIMIT'));
   assert.throws(() => inspectJson('x'.repeat(100_000), { maxBytes: 4 }), code('RESOURCE_LIMIT'));
 });
+
+test('oversized root and nested arrays reject before enumerating keys', () => {
+  let enumerations = 0;
+  const large = new Proxy(new Array(10001), {
+    ownKeys() { enumerations++; throw Error('unexpected enumeration'); }
+  });
+  for (const value of [large, { nested: [large] }])
+    assert.throws(() => inspectJson(value), code('RESOURCE_LIMIT'));
+  assert.equal(enumerations, 0);
+});
+
+test('bounded arrays and objects enumerate keys once per wire occurrence', () => {
+  let arrays = 0, objects = 0;
+  const array = new Proxy([1, 2], { ownKeys(target) { arrays++; return Reflect.ownKeys(target); } });
+  const object = new Proxy({ a: array }, { ownKeys(target) { objects++; return Reflect.ownKeys(target); } });
+  assert.deepEqual(inspectJson([object, object]), { bytes: 25, nodes: 9, depth: 3 });
+  assert.equal(arrays, 2);
+  assert.equal(objects, 2);
+});

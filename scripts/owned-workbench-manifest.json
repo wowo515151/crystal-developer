@@ -323,7 +323,7 @@
     },
     {
       "path": "packages/contracts/src/json.ts",
-      "sha256": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590"
+      "sha256": "dbfb3d09323102d50bd10afc1949dce65dad51997192b1ebe5e44a782d67ce8a"
     },
     {
       "path": "packages/core/src/composition.ts",
