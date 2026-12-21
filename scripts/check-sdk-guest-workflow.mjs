@@ -95,6 +95,8 @@ try {
   } });
   try {
     const { createR0NativeRun, r0Contracts } = await import('../apps/headless/src/r0-native.ts');
+    const effectiveMethods = r0Contracts.registry.methods.filter(m => m.surface === 'sdk' && m.availability === 'implemented');
+    assert.deepEqual(effectiveMethods.map(m => m.name).sort(), json('apps/headless/src/sdk-profiles.json').r0.slice().sort());
     const { ArtifactStore, MemoryArtifactBackend } = await import('../packages/artifacts/src/store.ts');
     const { runGuest } = await import('../packages/runner/src/runtime-core.ts');
     const { capabilityToken } = await import('../packages/runner/src/bridge.ts');
@@ -154,7 +156,7 @@ try {
     assert.equal(recovered.logs[0].data, value.sample);
     assert.equal(recovered.result.stats.disposed, true);
     console.log('SDK_GUEST_PASSED ' + sha(dtos) + ' ' + sha(sdk) + ' ' + sha(compiled.emitted.javascript) +
-      ' ' + sha(raw) + ' ' + sha(JSON.stringify(registry.methods.filter(m => m.surface === 'sdk' && m.availability === 'implemented'))));
+      ' ' + sha(raw) + ' ' + sha(JSON.stringify(effectiveMethods)));
   } finally { hook.deregister(); }
 } catch {
   console.log('SDK_GUEST_PHASE_' + phase + '_FAILED');

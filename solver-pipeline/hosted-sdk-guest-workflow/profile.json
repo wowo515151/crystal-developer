@@ -269,7 +269,7 @@
     "packages/runner/src/runtime-core.ts": "03ee34397fc513d887416545bc63d5e4b9bed9ffc16c6b8bd116d704f809d10c",
     "scripts/acquisition.mjs": "0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1",
     "scripts/bootstrap-policy.mjs": "5fe17809f5af9f648a7856a32041ac347356c3a5538755055ecbeae47f25aa2f",
-    "scripts/check-sdk-guest-workflow.mjs": "412c9ed1bd5366599385776ee584df43c2a7eb096b8087098adf5030a813e10d",
+    "scripts/check-sdk-guest-workflow.mjs": "7b0e0f0ce8427b9bc46793ac3349c78f577aace501b880890f57fc7b2a282fad",
     "scripts/check-sdk-study-compile.mjs": "ebf82297675b818b2b380cc6a73c9b3f14c97dde956b6689b0a3679dca0c07c2",
     "scripts/generate-contracts.mjs": "3709819c32e9069186e9621c8bdff26b6fdf9985cedcc684b6eeaa48f3416d3e",
     "scripts/prepare-sdk-guest-deps.mjs": "63666568e56903b7b72af553109528911617c6749db88f55d928768964041edf",

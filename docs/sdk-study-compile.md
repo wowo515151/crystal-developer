@@ -34,3 +34,22 @@ and SDK SHA256
 `fd3fdd2833a086d228900232a1b97852c63322b3aedd1dbb7df8ac8a5cfb00a0`.
 Only digests cross the step boundary. These identities describe generated
 strings in that hosted run and do not adopt a new manifest baseline.
+
+## Authored study through the native guest bridge
+
+[Run 50894288393](https://github.com/wowo515151/crystal-developer/actions/runs/50894288393)
+passed at `5b1e2745269e25f4ec96540b34ad963d2d959c8b`. The fixed authored
+study used the generated declarations and research compiler, then the emitted
+module ran inside the existing QuickJS runtime with the real R0 capability
+broker, log and artifact services. The check read back the synthetic JSON
+artifact, compared it with the log, cancelled a fresh run before entry and
+verified a subsequent run. Invalid log types and pending methods were rejected
+at compilation.
+
+The hosted adapter uses the generator's Ajv standalone configuration with a
+Node CJS-to-ESM wrapper in place of its Vite bundle. A narrowly scoped loader
+adapts only the R0 module's JSON registry import. Neither adapter evaluates
+the study on the Node host. The 24-package lock subset uses integrity-pinned
+entries with lifecycle scripts disabled. This is a bounded headless R0
+log/output check. It does not qualify browser worker isolation, all advertised
+SDK methods, strict production builds, or scientific results.
