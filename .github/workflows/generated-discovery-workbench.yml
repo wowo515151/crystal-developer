@@ -71,7 +71,7 @@ jobs:
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
           export GIT_NO_LAZY_FETCH=1
-          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-generated-discovery-workbench/profile.json --sha-pinned --workbench --runner scripts/verify-generated-discovery-workbench-browser.mjs --runner-sha256 2b8af925d76ebbc9b80216c80aa4c301ff53866ad033d4d73f1fc5d884b5eb35 --fixture apps/web/owned-workbench/hosted-generated-discovery-workbench-fixture.mjs | jq -c '{profile,profileGitBlob,files,assets,bytes,buildInputs,resultRoute}'
+          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-generated-discovery-workbench/profile.json --sha-pinned --workbench --runner scripts/verify-generated-discovery-workbench.mjs --runner-sha256 2b8af925d76ebbc9b80216c80aa4c301ff53866ad033d4d73f1fc5d884b5eb35 --fixture apps/web/owned-workbench/hosted-generated-discovery-workbench-fixture.mjs | jq -c '{profile,profileGitBlob,files,assets,bytes,buildInputs,resultRoute}'
       - name: Verify workbench generated evidence inspection
         id: browser
         env:
@@ -81,7 +81,7 @@ jobs:
         run: |
           set -euo pipefail
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
-          "$node" --experimental-strip-types scripts/verify-generated-discovery-workbench-browser.mjs
+          "$node" --experimental-strip-types scripts/verify-generated-discovery-workbench.mjs
       - name: "Browser failure classification ${{ steps.browser.outputs.phase || 'UNKNOWN' }} / ${{ steps.browser.outputs.code || 'UNCLASSIFIED' }}"
         if: ${{ failure() && steps.browser.outcome == 'failure' }}
         shell: bash
