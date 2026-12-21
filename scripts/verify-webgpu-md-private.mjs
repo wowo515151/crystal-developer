@@ -4,7 +4,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync, realpathSync, mkdtempSync, rmSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { webgpuMdInputIdentity } from '../dataviewer/solvers/adapters/webgpu-md-lj-contract.mjs';
-import { lennardJonesPairEnergy } from '../dataviewer/solvers/adapters/lammps-lj-contract.mjs';
+import { input, evaluatedInput, reference } from '../solver-pipeline/webgpu-md-runtime/fixture-coverage.mjs';
 
 const check=(v,c)=>{if(!v) throw Error(c);};
 const sha=b=>createHash('sha256').update(b).digest('hex');
@@ -34,8 +34,6 @@ for(const f of manifest.files) {
   check(bytes.length===f.bytes && sha(bytes)===f.sha256,'SITE_IDENTITY');
   routes.set('/'+f.name,bytes);
 }
-const input={schema:1,sourceId:'authored-pair-1',units:'reduced-lj',model:'lj-cut-shifted',box:[12,12,12],
-  particles:[{id:'left',type:0,position:[4,5,5]},{id:'right',type:0,position:[5.5,5,5]}],epsilon:1,sigma:1,cutoff:3};
 const identity=await webgpuMdInputIdentity(input);
 const nonce=randomBytes(24).toString('hex');
 const parent=realpathSync(process.env.RUNNER_TEMP);
@@ -76,12 +74,12 @@ function validateReport(r) {
     v.schema===1 && v.state==='completed' && v.sourceId===input.sourceId && v.inputSHA256===identity &&
     v.model===input.model && v.units===input.units && v.runtime?.engine==='webgpu-md' && v.runtime?.commit===manifest.sourceCommit &&
     v.runtime?.three==='0.181.2' && Number.isFinite(v.energy) && Math.abs(v.energy)<100 &&
-    JSON.stringify(v.evaluatedPositions)===JSON.stringify(input.particles.map(p=>({id:p.id,xyz:p.position}))) &&
-    JSON.stringify(v.evaluatedParameters)===JSON.stringify({epsilon:1,sigma:1,cutoff:3,box:[12,12,12]}),'BINDING');
-  const q=(1/1.5)**6, energy=lennardJonesPairEnergy(1.5,1,1)-lennardJonesPairEnergy(3,1,1);
-  const fx=24*(2*q*q-q)/(1.5*1.5)*(-1.5);
-  const forces=[{id:'left',xyz:[fx,0,0]},{id:'right',xyz:[-fx,0,0]}];
-  check(Array.isArray(v.forces) && v.forces.length===2 && v.forces.every((f,i)=>f.id===forces[i].id &&
+    JSON.stringify(v.evaluatedPositions)===JSON.stringify(evaluatedInput().positions) &&
+    JSON.stringify(v.evaluatedParameters)===JSON.stringify(evaluatedInput().parameters),'BINDING');
+  const oracle=reference(), {energy,forces}=oracle;
+  check(oracle.includedPairs===2 && oracle.excludedPairs===4 && oracle.periodicPairs===1 &&
+    r.reference?.includedPairs===2 && r.reference?.excludedPairs===4 && r.reference?.periodicPairs===1,'PAIR_COUNTS');
+  check(Array.isArray(v.forces) && v.forces.length===4 && v.forces.every((f,i)=>f.id===forces[i].id &&
     Array.isArray(f.xyz) && f.xyz.length===3 && f.xyz.every(x=>Number.isFinite(x) && Math.abs(x)<100)),'FORCES');
   const eError=Math.abs(v.energy-energy), fError=Math.max(...v.forces.flatMap((f,i)=>f.xyz.map((x,j)=>Math.abs(x-forces[i].xyz[j]))));
   check(eError<=0.00002 && fError<=0.00005 && r.errors?.energyTolerance===0.00002 &&

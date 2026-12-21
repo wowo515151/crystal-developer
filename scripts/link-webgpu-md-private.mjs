@@ -70,7 +70,7 @@ emit(outBase+'/WEBGPU-MD-LICENSE.txt',load('LICENSE'));
 emit(outBase+'/runtime.mjs',readFileSync('solver-pipeline/webgpu-md-runtime/entry.mjs'));
 emit(outBase+'/contract.mjs',readFileSync('dataviewer/solvers/adapters/webgpu-md-lj-contract.mjs'));
 const registryBytes=readFileSync('solver-pipeline/webgpu-md-runtime/registry-profile.json');
-check(sha(registryBytes)==='ace1fb907240ed3a138d149dfbea07d8d7fd1eadc8bc1ef5f15d8828348cbacb','REGISTRY_PIN');
+check(sha(registryBytes)==='caa083eacfb1bf952182823ff91c6338ddd05f36061c3482cc328bc096c69ce9','REGISTRY_PIN');
 const registry=JSON.parse(registryBytes);
 check(registry.schema===1 && registry.files.length===65,'REGISTRY_PROFILE');
 for(const f of registry.files) {
@@ -78,6 +78,7 @@ for(const f of registry.files) {
   const b=readFileSync(f.path);check(b.length===f.bytes && sha(b)===f.sha256,'REGISTRY_IDENTITY');emit(f.path,b);
 }
 emit('solver-pipeline/webgpu-md-runtime/probe-page.mjs',readFileSync('solver-pipeline/webgpu-md-runtime/probe-page.mjs'));
+emit('solver-pipeline/webgpu-md-runtime/fixture-coverage.mjs',readFileSync('solver-pipeline/webgpu-md-runtime/fixture-coverage.mjs'));
 const manifest={schema:1,sourceCommit:pin.commit,sourceTree:pin.tree,threeVersion:pin.three.version,
   threeIntegrity:pin.three.integrity,files:[...outputs.values()].sort((a,b)=>a.name.localeCompare(b.name,'en'))};
 writeFileSync(path.join(root,'site-manifest.json'),JSON.stringify(manifest));

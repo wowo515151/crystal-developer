@@ -250,8 +250,8 @@
     },
     {
       "path": "dataviewer/solvers/adapters/openchemlib-captured-parallel.mjs",
-      "sha256": "a3be25756c480353546e4b08b586c40cfd0e1c702f7596757c8cefd81c1498fd",
-      "bytes": 5843
+      "sha256": "4197b30e7d30cb651e1d247647abf65e1f8eeda18be34ea948d5d2394bb2f6f0",
+      "bytes": 8644
     },
     {
       "path": "dataviewer/solvers/adapters/openchemlib-ensemble-core.mjs",
