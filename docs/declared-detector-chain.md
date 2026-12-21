@@ -10,9 +10,9 @@ The input is the same bounded declared study request accepted by
 `declared-detector-study-unverified@1`.
 
 The returned chain records definition/input hashes, node status and a receipt
-binding the study output. A successful node retains the live study issued by
-the detector service. A serialized copy cannot acquire that service's native
-issuance authority. Unknown inputs remain unknown. The chain makes no device,
+binding the study output. A successful node retains the frozen declaration-derived
+study returned by the detector service. This base result does not establish
+project-retention authority. Unknown inputs remain unknown. The chain makes no device,
 source, rights, scientific or public-release admission claim. Cancellation is
 forwarded to the existing executor and study service.
 

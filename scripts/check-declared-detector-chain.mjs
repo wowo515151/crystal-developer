@@ -43,7 +43,6 @@ const hook = registerHooks({
 try {
   const local = file => import(pathToFileURL(path.join(root, file)).href);
   const { runDeclaredDetectorChain, declaredDetectorOperator } = await local('packages/chains/src/chain-declared-detector.ts');
-  const { readIssuedDeclaredDetectorStudy } = await local('packages/detectors/src/declared-study.ts');
   const { normalizeSpectrum } = await local('packages/spectra/src/series.ts');
   const { eqeInput, scenario, measured, point } = await local('tests/detectors/fixtures.ts');
   const spectrum=eqeInput(), device=scenario(normalizeSpectrum(spectrum));
@@ -51,7 +50,9 @@ try {
     illumination:{kind:'total-power',value:1e-6,unit:'W',coupling:'incident-on-active-area'},noise:measured(device)};
   const run=await runDeclaredDetectorChain(request), node=run.outputs[0];
   assert.equal(node.status,'succeeded');
-  const study=readIssuedDeclaredDetectorStudy(node.artifact.value);
+  const study=node.artifact.value;
+  assert.ok(Object.isFrozen(study) && Object.isFrozen(study.result));
+  assert.equal(study.method,'declared-detector-study-v1');
   assert.equal(study.result.scientificAdmission,false);
   assert.equal(study.result.sourceAssociation,'caller-declared-not-verified');
   assert.equal(study.result.response.status,'known');
@@ -60,7 +61,7 @@ try {
   assert.equal(node.receipt.outputPort,declaredDetectorOperator.output);
   assert.equal(node.receipt.inputsSHA256,run.inputsSHA256);
   assert.equal(node.receipt.scientificAdmission,false);
-  assert.throws(()=>readIssuedDeclaredDetectorStudy(structuredClone(study)));
+  assert.equal(node.receipt.outputSHA256,node.artifact.sha256);
   const unknown=await runDeclaredDetectorChain({...request,illumination:null,noise:null});
   assert.equal(unknown.outputs[0].artifact.value.result.current.status,'unknown');
   assert.equal(unknown.outputs[0].artifact.value.result.noise.status,'unknown');
@@ -71,6 +72,6 @@ try {
   assert.equal(cancelled.outputs[0].status,'cancelled');
   console.log('DECLARED_DETECTOR_CHAIN_REPORT '+JSON.stringify({schema:1,state:'succeeded',
     sourceCommit:process.env.GITHUB_SHA,runId:process.env.GITHUB_RUN_ID,profileSHA256:process.env.PROFILE_SHA256,
-    cases:['native-study','unverified-port','oracle','issued-not-serialized','unknowns','invalid','cancelled'],
+    cases:['declared-study','unverified-port','oracle','output-binding','unknowns','invalid','cancelled'],
     scientificAdmission:false,strictTypeCheck:'not-run'}));
 } finally { hook.deregister(); }
