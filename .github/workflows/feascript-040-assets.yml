@@ -1,0 +1,174 @@
+name: FEAScript 0.4.0 vendored asset inspection
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+      probe_id:
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: feascript-040-assets
+  cancel-in-progress: false
+jobs:
+  inspect:
+    if: github.repository == 'wowo515151/crystal-developer' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - name: Retrieve exact first-party inspector
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$PROBE_ID" =~ ^[0-9a-f-]{36}$ && "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone /scripts/inspect-feascript-040-closure.mjs
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+
+      - name: Verify vendored and browser assets as inert data
+        id: assets
+        env:
+          HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" ]]
+          "$node" scripts/inspect-feascript-040-closure.mjs assets 2>/dev/null
+      - name: Assets ${{ steps.assets.outputs.status }} ${{ steps.assets.outputs.inspection }} ${{ steps.assets.outputs.count }} ${{ steps.assets.outputs.commit }} ${{ steps.assets.outputs.tree }}
+        if: always()
+        run: 'true'
+      - name: "file00 ${{ steps.assets.outputs.file00 }}"
+        if: steps.assets.outputs.file00 != ''
+        run: 'true'
+      - name: "digest00 ${{ steps.assets.outputs.digest00 }}"
+        if: steps.assets.outputs.file00 != ''
+        run: 'true'
+      - name: "signals00 ${{ steps.assets.outputs.signals00 }}"
+        if: steps.assets.outputs.file00 != ''
+        run: 'true'
+      - name: "file01 ${{ steps.assets.outputs.file01 }}"
+        if: steps.assets.outputs.file01 != ''
+        run: 'true'
+      - name: "digest01 ${{ steps.assets.outputs.digest01 }}"
+        if: steps.assets.outputs.file01 != ''
+        run: 'true'
+      - name: "signals01 ${{ steps.assets.outputs.signals01 }}"
+        if: steps.assets.outputs.file01 != ''
+        run: 'true'
+      - name: "file02 ${{ steps.assets.outputs.file02 }}"
+        if: steps.assets.outputs.file02 != ''
+        run: 'true'
+      - name: "digest02 ${{ steps.assets.outputs.digest02 }}"
+        if: steps.assets.outputs.file02 != ''
+        run: 'true'
+      - name: "signals02 ${{ steps.assets.outputs.signals02 }}"
+        if: steps.assets.outputs.file02 != ''
+        run: 'true'
+      - name: "file03 ${{ steps.assets.outputs.file03 }}"
+        if: steps.assets.outputs.file03 != ''
+        run: 'true'
+      - name: "digest03 ${{ steps.assets.outputs.digest03 }}"
+        if: steps.assets.outputs.file03 != ''
+        run: 'true'
+      - name: "signals03 ${{ steps.assets.outputs.signals03 }}"
+        if: steps.assets.outputs.file03 != ''
+        run: 'true'
+      - name: "file04 ${{ steps.assets.outputs.file04 }}"
+        if: steps.assets.outputs.file04 != ''
+        run: 'true'
+      - name: "digest04 ${{ steps.assets.outputs.digest04 }}"
+        if: steps.assets.outputs.file04 != ''
+        run: 'true'
+      - name: "signals04 ${{ steps.assets.outputs.signals04 }}"
+        if: steps.assets.outputs.file04 != ''
+        run: 'true'
+      - name: "file05 ${{ steps.assets.outputs.file05 }}"
+        if: steps.assets.outputs.file05 != ''
+        run: 'true'
+      - name: "digest05 ${{ steps.assets.outputs.digest05 }}"
+        if: steps.assets.outputs.file05 != ''
+        run: 'true'
+      - name: "signals05 ${{ steps.assets.outputs.signals05 }}"
+        if: steps.assets.outputs.file05 != ''
+        run: 'true'
+      - name: "file06 ${{ steps.assets.outputs.file06 }}"
+        if: steps.assets.outputs.file06 != ''
+        run: 'true'
+      - name: "digest06 ${{ steps.assets.outputs.digest06 }}"
+        if: steps.assets.outputs.file06 != ''
+        run: 'true'
+      - name: "signals06 ${{ steps.assets.outputs.signals06 }}"
+        if: steps.assets.outputs.file06 != ''
+        run: 'true'
+      - name: "file07 ${{ steps.assets.outputs.file07 }}"
+        if: steps.assets.outputs.file07 != ''
+        run: 'true'
+      - name: "digest07 ${{ steps.assets.outputs.digest07 }}"
+        if: steps.assets.outputs.file07 != ''
+        run: 'true'
+      - name: "signals07 ${{ steps.assets.outputs.signals07 }}"
+        if: steps.assets.outputs.file07 != ''
+        run: 'true'
+      - name: "file08 ${{ steps.assets.outputs.file08 }}"
+        if: steps.assets.outputs.file08 != ''
+        run: 'true'
+      - name: "digest08 ${{ steps.assets.outputs.digest08 }}"
+        if: steps.assets.outputs.file08 != ''
+        run: 'true'
+      - name: "signals08 ${{ steps.assets.outputs.signals08 }}"
+        if: steps.assets.outputs.file08 != ''
+        run: 'true'
+      - name: "file09 ${{ steps.assets.outputs.file09 }}"
+        if: steps.assets.outputs.file09 != ''
+        run: 'true'
+      - name: "digest09 ${{ steps.assets.outputs.digest09 }}"
+        if: steps.assets.outputs.file09 != ''
+        run: 'true'
+      - name: "signals09 ${{ steps.assets.outputs.signals09 }}"
+        if: steps.assets.outputs.file09 != ''
+        run: 'true'
+      - name: "file10 ${{ steps.assets.outputs.file10 }}"
+        if: steps.assets.outputs.file10 != ''
+        run: 'true'
+      - name: "digest10 ${{ steps.assets.outputs.digest10 }}"
+        if: steps.assets.outputs.file10 != ''
+        run: 'true'
+      - name: "signals10 ${{ steps.assets.outputs.signals10 }}"
+        if: steps.assets.outputs.file10 != ''
+        run: 'true'
+      - name: "file11 ${{ steps.assets.outputs.file11 }}"
+        if: steps.assets.outputs.file11 != ''
+        run: 'true'
+      - name: "digest11 ${{ steps.assets.outputs.digest11 }}"
+        if: steps.assets.outputs.file11 != ''
+        run: 'true'
+      - name: "signals11 ${{ steps.assets.outputs.signals11 }}"
+        if: steps.assets.outputs.file11 != ''
+        run: 'true'

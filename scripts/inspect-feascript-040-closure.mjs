@@ -40,6 +40,36 @@ async function blob(f) {
   check(bytes.length===f.size && hash('sha1',Buffer.concat([Buffer.from('blob '+f.size+'\0'),bytes]))===f.sha,'BLOB_HASH');
   return new TextDecoder('utf-8',{fatal:true}).decode(bytes);
 }
+async function inspectAssets(t) {
+  const files=t.tree.filter(f=>f.type==='blob' && (
+    ['src/vendor/taichi.esm.js','src/vendor/comlink.mjs'].includes(f.path) ||
+    /^dist\/[A-Za-z0-9_./-]+\.(?:m?js|wasm)$/i.test(f.path) ||
+    /^src\/vendor\/[A-Za-z0-9_./-]*(?:license|notice|copyright)[A-Za-z0-9_./-]*$/i.test(f.path)))
+    .sort((a,b)=>a.path.localeCompare(b.path,'en'));
+  check(files.length>=2 && files.length<=12,'PROFILE');
+  const out={status:'ASSETS_IDENTIFIED',commit,tree:t.sha,count:files.length};
+  const total=files.reduce((a,f)=>a+f.size,0);
+  const readable=total<=32000000 && files.every(f=>f.size>0 && f.size<=16000000);
+  out.inspection=readable?'BOUNDED':'METADATA_ONLY_SIZE';
+  for(const [i,f] of files.entries()) {
+    check(/^[A-Za-z0-9_/-]+(?:\.[A-Za-z0-9_-]+)+$/.test(f.path) && /^[0-9a-f]{40}$/.test(f.sha),'BLOB_PROFILE');
+    const k=String(i).padStart(2,'0');
+    out['file'+k]=f.path+'_'+f.sha+'_'+f.size;
+    if(!readable) { out['signals'+k]='SIZE_LIMIT'; continue; }
+    const b=await get('git/blobs/'+f.sha,22000000);
+    check(b.sha===f.sha && b.encoding==='base64','BLOB_ID');
+    const bytes=Buffer.from(b.content,'base64');
+    check(bytes.length===f.size && hash('sha1',Buffer.concat([Buffer.from('blob '+f.size+'\0'),bytes]))===f.sha,'BLOB_HASH');
+    out['digest'+k]=hash('sha256',bytes);
+    if(/\.wasm$/i.test(f.path)) {out['signals'+k]='WASM_BINARY';continue;}
+    const s=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+    const terms=['Taichi','WebAssembly','wasm','data:application/wasm','base64,','fetch(',
+      'importScripts','new Worker','SharedArrayBuffer','requestAdapter','requestDevice',
+      'dispatchWorkgroups','import(','new Function','eval(','Apache License','MIT License','SPDX-License-Identifier'];
+    out['signals'+k]=terms.filter(x=>s.includes(x)).join(',')||'NONE';
+  }
+  emit(out);
+}
 function describe(s) {
   const specs=new Set(); let unknown=0;
   const re=/(?:\b(?:import|export)\s+(?:[^'";]{0,900}?\bfrom\s*)?|\bimport\s*\(\s*)['"]([^'"\r\n]{1,100})['"]/gu;
@@ -61,7 +91,10 @@ try {
     && /^[0-9a-f]{40}$/.test(process.env.EXPECTED_SHA??'') && process.env.EXPECTED_SHA===process.env.GITHUB_SHA
     && /^[0-9a-f-]{36}$/.test(process.env.PROBE_ID??'') && process.env.GITHUB_TOKEN && process.env.GITHUB_OUTPUT
     && process.version==='v24.22.3','HOST');
-  const t=await tree(), files=selected(t);
+  const t=await tree();
+  if(process.argv[2]==='assets') {await inspectAssets(t);}
+  else {
+  const files=selected(t);
   check(files.length>2 && files.length<=48 && files.reduce((a,f)=>a+f.size,0)<=4000000,'PROFILE');
   if(process.argv[2]==='tree') {
     emit({status:'TREE_VERIFIED',commit,tree:t.sha,count:files.length,
@@ -84,6 +117,7 @@ try {
       }
     }
     emit(out);
+  }
   }
 } catch (error) {
   const codes=new Set(['HOST','HTTP','SIZE','COMMIT','TREE','BLOB_PROFILE','BLOB_ID','BLOB_HASH',
