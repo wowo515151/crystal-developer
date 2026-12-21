@@ -15,7 +15,7 @@
     { "path": "packages/detectors/src/context.ts", "sha256": "5b393a4d304c4d524dbda5eb7c1afb47f61454c2131ebffac2771df6674ece84" },
     { "path": "packages/detectors/src/response.ts", "sha256": "9e766e5a0243c120b4004511c2e238a184987c15409f7a9b3ece95cd3a2bedf4" },
     { "path": "packages/detectors/src/noise.ts", "sha256": "06dbdb9eefc04477e506f571dfb1f9fb82de88cec3b8a3040dc1ff86154a1232" },
-    { "path": "apps/web/declared-detector/view.mjs", "sha256": "6c2ecb984dd19a163d4616ea67b46024c904826a742bc029ed4b86d84a906cf3" },
+    { "path": "apps/web/declared-detector/view.mjs", "sha256": "a7051cddeb933348aa507d59f8a3c858e48b636a7e05f7fe3b297210b2f9a491" },
     {
       "path": "packages/chains/src/pubchem-identity.ts",
       "sha256": "da6aa6744e8b9141a1b467f9ec2046247d01434d275b6895ba86387fb2d46804"

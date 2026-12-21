@@ -37,6 +37,22 @@ try {
     request.spectrum.source.sha256 === await sha256Text(declaredDetectorExampleSource), 'SOURCE');
   const field = part(root, 'request'); field.focus();
   check(document.activeElement === field && !part(root, 'run').disabled, 'KEYBOARD_FOCUS');
+  const temperature = part(root, 'temperature');
+  temperature.value = ''; temperature.dispatchEvent(new Event('input', { bubbles: true }));
+  part(root, 'apply').click();
+  const temperatureError = document.getElementById(temperature.getAttribute('aria-describedby'));
+  check(temperature.getAttribute('aria-invalid') === 'true' && temperatureError?.textContent &&
+    document.activeElement === temperature, 'INLINE_CONDITION_ERROR');
+  temperature.value = '300'; temperature.dispatchEvent(new Event('input', { bubbles: true }));
+  check(!temperature.hasAttribute('aria-invalid') && !temperatureError.textContent, 'CONDITION_ERROR_CLEARED');
+  part(root, 'apply').click();
+  edit(root, '{'); part(root, 'run').click();
+  await wait(() => status(root).startsWith('Study rejected'));
+  const requestError = document.getElementById(field.getAttribute('aria-describedby'));
+  check(field.getAttribute('aria-invalid') === 'true' && requestError?.textContent && document.activeElement === field,
+    'INLINE_JSON_ERROR');
+  edit(root, initial);
+  check(!field.hasAttribute('aria-invalid') && !requestError.textContent, 'JSON_ERROR_CLEARED');
   await click(root, 'run', 'Declared study complete.');
   const first = JSON.parse(part(root, 'result').textContent), summary = JSON.parse(part(root, 'summary').textContent);
   check(first.result.response.status === 'known' && first.result.response.unit === 'A/W' &&
@@ -62,7 +78,9 @@ try {
   phase = 'incompatible';
   changed.scenario.biasV = 0; edit(root, JSON.stringify(changed)); part(root, 'run').click();
   await wait(() => status(root).startsWith('Study rejected'));
-  check(status(root).includes('response.contextBinding') && part(root, 'export').disabled, 'CONTEXT_REJECT');
+  check(status(root).includes('response.contextBinding') && part(root, 'export').disabled &&
+    field.getAttribute('aria-invalid') === 'true' && document.activeElement === field && requestError.textContent,
+  'CONTEXT_REJECT');
   phase = 'cancel';
   part(root, 'example').click(); part(root, 'run').click();
   check(!part(root, 'cancel').disabled, 'PENDING');
@@ -89,7 +107,7 @@ try {
   report = { ok: true, inputSHA256: first.inputSHA256, resultSHA256: first.resultSHA256,
     editedInputSHA256: second.inputSHA256, editedResultSHA256: second.resultSHA256,
     sourceSHA256: request.spectrum.source.sha256, focus: true, mismatchRejected: true, cancellationObservedMs: 250,
-    inertTamperRejected: true, noFetch: true, disposal: true };
+    inertTamperRejected: true, fieldErrorsAndFocus: true, clearAfterEdit: true, noFetch: true, disposal: true };
 } catch { report = { ok: false, phase }; }
 await realFetch('/__declared_detector_result', { method: 'POST', headers: { 'Content-Type': 'application/json',
   'X-Fixture-Nonce': nonce }, body: JSON.stringify(report) });

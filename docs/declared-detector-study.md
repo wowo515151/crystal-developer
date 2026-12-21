@@ -66,6 +66,10 @@ synthetic example, with its source declaration in
 binding alongside any changed device conditions. The view reports unknown
 illumination, noise and response time where the inputs do not establish them.
 Editing invalidates the current result and its export until a fresh evaluation.
+Applying invalid common conditions identifies the affected fields beside the
+controls and moves focus to the first error. Invalid study or portable JSON
+is identified beside its editor. Editing clears the displayed errors. These
+messages report validation of declarations, not verification of the device.
 
 Export copies the captured study, including its input and result identities.
 Pasted study text is inspected for integrity only and remains untrusted. It

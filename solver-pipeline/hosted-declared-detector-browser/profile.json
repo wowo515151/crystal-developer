@@ -192,7 +192,7 @@
     },
     {
       "path": "apps/web/declared-detector/view.mjs",
-      "sha256": "6c2ecb984dd19a163d4616ea67b46024c904826a742bc029ed4b86d84a906cf3"
+      "sha256": "a7051cddeb933348aa507d59f8a3c858e48b636a7e05f7fe3b297210b2f9a491"
     },
     {
       "path": "apps/web/native-command-console/view.mjs",
@@ -216,7 +216,7 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-declared-detector-fixture.mjs",
-      "sha256": "3e7d08c13df7c520bc95f6e0a913ec6049ac9fd5fd5c970d16b91c57b0c84331"
+      "sha256": "9beddc8fb9c53527e9232503c9f03a4c015776894f284b1bda3cdf2506b49bd5"
     },
     {
       "path": "apps/web/owned-workbench/index.html",
@@ -868,7 +868,7 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "5991f53c7f9d66e34dbdf2ab45c0159d77d56f67499d52ca2ad39c01e6ae0256"
+      "sha256": "865e3068b997f10dfeb662b48962e88a2148429ce8d24397a438cf9193eb2237"
     },
     {
       "path": "scripts/verify-declared-detector-browser.mjs",
