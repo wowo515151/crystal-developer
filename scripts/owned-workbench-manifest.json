@@ -583,7 +583,7 @@
     },
     {
       "path": "apps/web/chain-a-graph/view.mjs",
-      "sha256": "fac6f92cc8ed312d57133be582df123cf5f2b035f6405084ec5ce758b1678015"
+      "sha256": "1c495df016fd811c224a4c6f69973dacbde1037d42a1c19999f7ce766ff2ff19"
     },
     {
       "path": "packages/chains/src/chain-a-graph.ts",

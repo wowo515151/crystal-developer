@@ -1,3 +1,4 @@
+import { bindProjectFeedback } from '../project-feedback.mjs';
 import { ChainAGraphController } from '../../../packages/chains/src/chain-a-graph-controller.ts';
 import { executeBrowserChainAGraph } from '../../../packages/runner/src/browser-histogram-host.mjs';
 
@@ -26,13 +27,14 @@ export function mountChainAGraph(container, { prefix = '', saveEvidence } = {}) 
     <fieldset><legend>Portable graph evidence</legend>
       <p>Inspection checks bindings without executing operators. Imported evidence remains untrusted.</p>
       <label>Package JSON <textarea ${part('package')} rows="8" maxlength="8388608" spellcheck="false"></textarea></label>
+      <p data-part="package-feedback"></p>
       <button ${part('export')} type="button" disabled>Export to text</button>
       <button ${part('reopen')} type="button">Inspect package</button>
     </fieldset>`;
   container.replaceChildren(root);
   const el = name => root.querySelector(`[data-part="${name}"]`);
   const listeners = new AbortController(), controller = new ChainAGraphController(executeBrowserChainAGraph);
-  let disposed = false, generation = 0, saving = false;
+  let disposed = false, generation = 0, saving = false, reopening = false;
   const current = token => !disposed && token === generation;
   const status = message => { el('status').textContent = message; };
   const on = (name, event, handler) => el(name).addEventListener(event, handler, { signal: listeners.signal });
@@ -41,7 +43,7 @@ export function mountChainAGraph(container, { prefix = '', saveEvidence } = {}) 
     el('run').disabled = busy || saving; el('preset').disabled = busy || saving;
     el('cancel').disabled = !busy; el('selection').disabled = busy || saving || !evidence;
     el('export').disabled = busy || saving || !evidence; el('reopen').disabled = busy || saving;
-    el('package').disabled = busy || saving;
+    el('package').disabled = (busy && !reopening) || saving;
     if (saveEvidence) el('save-evidence').disabled = busy || saving || !evidence || evidence.imported;
   }
   function showSelection() {
@@ -73,6 +75,11 @@ export function mountChainAGraph(container, { prefix = '', saveEvidence } = {}) 
       : 'Collection withheld · ' + (collection?.code ?? 'unavailable');
     controls();
   }
+  const feedback = bindProjectFeedback(el('package'), el('package-feedback'), listeners.signal, () => {
+    if (!reopening) return;
+    ++generation; reopening = false; controller.cancel(); controls();
+    status('Inspection superseded. Prior evidence is unchanged.');
+  });
   on('selection', 'change', () => { controller.select(el('selection').value); showSelection(); });
   on('run', 'click', async () => {
     const token = ++generation, pending = controller.run(el('preset').value);
@@ -83,6 +90,7 @@ export function mountChainAGraph(container, { prefix = '', saveEvidence } = {}) 
     finally { if (current(token)) controls(); }
   });
   on('cancel', 'click', () => {
+    if (reopening) { ++generation; reopening = false; }
     controller.cancel(); controls();
     status(controller.state.busy ? 'Cancellation requested. Waiting for bounded outcomes.'
       : 'Inspection superseded. Prior evidence is unchanged.');
@@ -91,17 +99,27 @@ export function mountChainAGraph(container, { prefix = '', saveEvidence } = {}) 
     const token = ++generation; saving = true; controls();
     try {
       const text = await controller.export();
-      if (text !== null && current(token)) { el('package').value = text; status('Graph package ready in text.'); }
+      if (text !== null && current(token)) { el('package').value = text; feedback.clear(); status('Graph package ready in text.'); }
     } catch (error) { if (current(token)) status('Export rejected: ' + error.message); }
     finally { if (current(token)) { saving = false; controls(); } }
   });
   on('reopen', 'click', async () => {
-    const token = ++generation, pending = controller.reopen(el('package').value);
+    const token = ++generation; reopening = true; feedback.clear();
+    const pending = controller.reopen(el('package').value);
     controls(); status('Inspecting graph package.');
     try {
       if (await pending && current(token)) { render(); status('Graph package checked. Imported evidence remains untrusted.'); }
-    } catch (error) { if (current(token)) status('Package rejected: ' + error.message); }
-    finally { if (current(token)) controls(); }
+    } catch (error) {
+      if (current(token)) {
+        const invalid = error instanceof SyntaxError || ['Invalid graph package.', 'Graph package hash mismatch.',
+          'Graph selection binding mismatch.', 'Graph package exceeds the byte limit.'].includes(error?.message);
+        const code = error?.message === 'Graph package exceeds the byte limit.' ? 'RESOURCE_LIMIT'
+          : error?.message === 'Graph package hash mismatch.' || error?.message === 'Graph selection binding mismatch.'
+            ? 'DATA_CORRUPT' : 'VALIDATION_FAILED';
+        if (invalid) feedback.show({ code });
+        status(invalid ? 'Package rejected: check the graph package text.' : 'Package inspection unavailable.');
+      }
+    } finally { if (current(token)) { reopening = false; controls(); } }
   });
   if (saveEvidence) on('save-evidence', 'click', async () => {
     const { busy, evidence } = controller.state;

@@ -58,8 +58,20 @@ async function cases(root) {
   check(imported.trust === 'integrity-checked-untrusted' && same(imported.selection, selected.selection) &&
     same(imported.outcome, selected.outcome), 'IMPORTED');
   check(await exported(root) === text, 'REEXPORT');
+
   const bad = structuredClone(packageData); bad.selection.artifactSHA256 = '0'.repeat(64);
   await reopen(root, JSON.stringify(bad), 'Package rejected:');
+  const input = part(root, 'package'), feedback = part(root, 'package-feedback');
+  check(input.getAttribute('aria-invalid') === 'true' && input.getAttribute('aria-describedby') === feedback.id
+    && document.getElementById(feedback.id) === feedback && document.activeElement === input, 'FEEDBACK');
+  input.value = '{'; input.dispatchEvent(new Event('input', { bubbles: true }));
+  check(!input.hasAttribute('aria-invalid') && feedback.textContent === '', 'FEEDBACK_CLEAR');
+  part(root, 'reopen').click();
+  input.value = 'edited'; input.dispatchEvent(new Event('input', { bubbles: true }));
+  await new Promise(done => setTimeout(done, 0));
+  check(status(root) === 'Inspection superseded. Prior evidence is unchanged.' && !input.hasAttribute('aria-invalid'), 'EDIT_PENDING');
+  check(await exported(root) === text, 'PRIOR_EXPORT');
+
   check(JSON.parse(part(root, 'selected').textContent).trust === 'integrity-checked-untrusted', 'PRESERVE');
   phase = 'INVALID'; await run(root, 'invalid-port', 'Graph rejected:');
   check(JSON.parse(part(root, 'selected').textContent).trust === 'integrity-checked-untrusted', 'INVALID_PRESERVE');
@@ -69,7 +81,7 @@ async function cases(root) {
     part(root, 'collection').textContent.startsWith('Collection withheld'), 'FAILURE_DENOMINATOR');
   return { definition: identity.definitionSHA256, inputs: identity.inputsSHA256,
     artifacts: identity.outcomes.map(node => node.artifactSHA256), package: await digest(text),
-    failure: failed.outcomes.map(node => node.status) };
+    failure: failed.outcomes.map(node => node.status), feedback: true };
 }
 async function isolation() {
   const { mountChainAGraph } = await import('./view.mjs');

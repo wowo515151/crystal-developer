@@ -91,7 +91,7 @@ try {
   check(JSON.stringify(report.workbench) === JSON.stringify(report.standalone), 'CROSS_VIEW');
   const row = report.workbench;
   check([row.definition,row.inputs,row.package,...row.artifacts].every(hash => /^[0-9a-f]{64}$/.test(hash)) &&
-    row.artifacts.length === 5 && JSON.stringify(row.failure) === JSON.stringify(['succeeded','succeeded','failed','skipped','skipped']), 'CASE_BINDING');
+    row.feedback === true && row.artifacts.length === 5 && JSON.stringify(row.failure) === JSON.stringify(['succeeded','succeeded','failed','skipped','skipped']), 'CASE_BINDING');
   resultReport = { sourceCommit: expected, probeId: probe, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
     node: process.versions.node, imageVersion: process.env.ImageVersion, chrome: '158.0.8127.88',
     profileSHA256: sha(readFileSync(profilePath)), buildManifestSHA256: built.manifestSHA256, buildFiles: built.files, report,
