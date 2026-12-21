@@ -23,6 +23,7 @@ jobs:
       LOCK_SHA256: ed9d520ec934ea12bd618313ef6609f727e1e19aeed5ff0ea9620109851af121
     outputs:
       identities: ${{ steps.exercise.outputs.identities }}
+      phase: ${{ steps.exercise.outputs.phase }}
     steps:
       - name: Retrieve exact first-party study inputs
         env:
@@ -86,8 +87,8 @@ jobs:
             printf 'identities=%s,%s,%s\n' "${BASH_REMATCH[@]:1}" >> "$GITHUB_OUTPUT"
           else
             case "$result" in
-              AUTHORED_R1_PHASE_BOOTSTRAP_FAILED|AUTHORED_R1_PHASE_FIXTURE_FAILED|AUTHORED_R1_PHASE_COMPILE_FAILED|AUTHORED_R1_PHASE_EXECUTE_FAILED|AUTHORED_R1_PHASE_VERIFY_FAILED) echo "$result" ;;
-              *) echo AUTHORED_R1_BOOTSTRAP_FAILED ;;
+              AUTHORED_R1_PHASE_BOOTSTRAP_FAILED|AUTHORED_R1_PHASE_FIXTURE_FAILED|AUTHORED_R1_PHASE_COMPILE_FAILED|AUTHORED_R1_PHASE_EXECUTE_FAILED|AUTHORED_R1_PHASE_VERIFY_FAILED) printf 'phase=%s\n' "$result" >> "$GITHUB_OUTPUT" ;;
+              *) printf 'phase=AUTHORED_R1_BOOTSTRAP_FAILED\n' >> "$GITHUB_OUTPUT" ;;
             esac
             exit 1
           fi
@@ -99,4 +100,14 @@ jobs:
     permissions: {}
     steps:
       - name: Confirm fixed-width identity metadata
+        run: 'true'
+  failure-phase:
+    if: ${{ always() && needs.study.result == 'failure' }}
+    needs: study
+    name: R1 phase ${{ needs.study.outputs.phase }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Confirm bounded phase metadata
         run: 'true'
