@@ -262,7 +262,7 @@
     "packages/contracts/src/native-schema-runtime.mjs": "026e2dcf63a4712165b9a21526e24f22138ca9736d2394e44c19f97359492774",
     "packages/contracts/src/validation-fault.ts": "3c9182249225c93518325cda605f78d0e295c09a3239924d168d30c2453ee3c0",
     "packages/runner/src/run-budget.ts": "8fea6805ea77b03cf13f0f7e7195023abead885dc592d7ab28ad0cebdb7660d8",
-    "scripts/verify-native-automation.mjs": "8480d114670e6d9fe05a3e20080b15874cc4d340b0330c1bad941bfee22d32b4",
-    "tests/native-automation-cases.mjs": "594dbe5e1c867e650eaf28b672863c138547c69039743a1852d564b39ef581f7"
+    "scripts/verify-native-automation.mjs": "43a2e25a5244fdca1d74515e14cae404fbde0885d0feeabc690afdc39db2a521",
+    "tests/native-automation-cases.mjs": "e6a09c4921a750a0604a62498b9f546c16e867602d0472bd9db07064ac2d3ed1"
   }
 }

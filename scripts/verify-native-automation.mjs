@@ -61,11 +61,17 @@ try {
   const contracts = createNativeValidators(schemas);
   const { runNativeAutomationCases } = await import('../tests/native-automation-cases.mjs');
   stage = 'native-cases';
-  report.result = await runNativeAutomationCases(contracts, name => report.checks.push(name));
+  report.result = await runNativeAutomationCases(contracts, name => report.checks.push(name), name => { report.activeCase = name; });
   check(report.checks.length === 9, 'CASE_COUNT');
   report.state = 'passed';
 } catch (error) {
   report.state = 'failed'; report.stage = stage;
+  const code = error?.code;
+  report.failureKind = ['ERR_ASSERTION','REVISION_CONFLICT','IDEMPOTENCY_CONFLICT','RESOURCE_LIMIT','VALIDATION_FAILED',
+    'SERIALIZATION_INVALID','INTERNAL_ERROR','ARTIFACT_NOT_FOUND'].includes(code) ? code
+    : ['TypeError','ReferenceError','SyntaxError','AssertionError','Error'].includes(error?.name) ? error.name : 'UNKNOWN';
+  const match = typeof error?.stack === 'string' && error.stack.match(/(?:tests\/native-automation-cases\.mjs|apps\/headless\/src\/(?:automation-facade-core|automation-ledger-core|workbench-automation-core|automation-common)\.ts):([0-9]{1,5}):([0-9]{1,5})/);
+  if (match) report.sourcePosition = { line: Number(match[1]), column: Number(match[2]) };
   report.errorCode = /^(HOST|PROFILE|SCHEMA_CLOSURE|SCHEMA_IDENTITY|SCHEMA_KEYWORD|SCHEMA_REF|SCHEMA_TYPE|SOURCE_PIN|CASE_COUNT)$/.test(error?.message) ? error.message : 'NATIVE_CHECK_FAILED';
   process.exitCode = 1;
 }

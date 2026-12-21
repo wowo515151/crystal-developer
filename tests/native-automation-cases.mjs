@@ -18,7 +18,8 @@ const deferred = () => { let resolve; const promise = new Promise(r => { resolve
 const rejected = (work, code) => assert.rejects(work, e => e instanceof AutomationFault && e.code === code);
 
 /** Real shared automation and artifact store with fixed, non-executing host callbacks. */
-export async function runNativeAutomationCases(contracts, observe) {
+export async function runNativeAutomationCases(contracts, observe, stage) {
+  stage('initialize');
   const WorkbenchAutomation = createWorkbenchAutomation(contracts, defaultRunBudget);
   const AutomationLedger = createAutomationLedger(contracts);
   const { createAutomation } = createAutomationFacade(contracts);
@@ -73,7 +74,7 @@ export async function runNativeAutomationCases(contracts, observe) {
   };
   automation = new WorkbenchAutomation(hooks, initial);
   const api = createAutomation({ automation: (method, request, signal) => automation.dispatch(method, request, signal) });
-  const check = (name, work) => Promise.resolve().then(work).then(() => observe(name));
+  const check = (name, work) => { stage(name); return Promise.resolve().then(work).then(() => observe(name)); };
   await check('source-cas-interleaved-human-edit', async () => {
     const before = await api.getSource();
     const results = await Promise.allSettled([
