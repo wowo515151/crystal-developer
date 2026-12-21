@@ -26,3 +26,12 @@ focused DOM input events, not physical-device testing. Cleanup was observed.
 The original CD-048 historical evidence remains separate. This run does not
 qualify the broader source/input editing, submission, polling, artifact,
 chunked export, clipboard/download, public R1, strict typing or guest paths.
+
+The December 21 ABT request-feedback change associates input errors with the
+request field and removes its event listeners on disposal. Its new hosted
+browser qualification remains unqualified. Run 50760992501 at 8cc91562 failed
+the browser-fixture step; the runner's result endpoint differed from the
+fixture's endpoint. The corrected runner at 39ae0f3f failed the same step in
+run 50761484784. Retrieval succeeded in both runs. The second failure's exact
+assertion or cause is unknown. The bounded attempt ended without another run.
+The historical qualification above applies to its original source only.
