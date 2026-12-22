@@ -88,6 +88,8 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/stage-public-solver-runtimes.mjs
       - name: Build the R1 workbench and package the DataViewer portal
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/build-dataviewer-site.mjs
       - name: Test the exact packaged site in Chromium
         env:

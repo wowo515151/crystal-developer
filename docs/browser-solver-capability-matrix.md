@@ -140,7 +140,15 @@ The experiment was restored to its exact pre-experiment source in
 remains scoped to its original hosted path. Normal ORT provisioning is unproved.
 GPU.js selected staging passed its earlier emitted-path check on software WebGPU.
 GANSU remains hosted-only pending complete runtime notices. The normal HiGHS-JS
-scheduler import was source-reviewed; no normal-build HiGHS solve was qualified.
+selected builder now stages the pinned 1.16.1 loader, WASM and MIT notice and
+emits the scheduler. The [selected-path packaged check](https://github.com/wowo515151/crystal-developer/actions/runs/51183542195)
+passed the actual versioned opt-in page, fixed primal/dual example, invalid
+input and pending cancellation acknowledgment at source
+55091837a73b65c6ea82a8f4286f955a410b8d34. The documentation-only successor
+c3564e9ee61cabca0c2862d9a6b7fceb1ff606c7 records that result. The earlier
+checkout failure 51183261673 preceded execution. Full site build and public
+deployment remain unverified. No general LP, MILP, hardware or speed claim
+follows. The separate threaded wrapper remains rights-held.
 The CP-SAT native refusal remains operation-specific, with no retry or reroute.
 
 The first [WebGPU source screen](https://github.com/wowo515151/crystal-developer/actions/runs/51098448569)
