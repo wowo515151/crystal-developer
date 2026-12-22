@@ -105,6 +105,8 @@ export const propertyDefinitions: Readonly<Record<string, PropertyDefinition>> =
   zt: { dimension: 'dimensionless', requiredConditions: [...directional, 'contribution', 'electricalBoundary'] },
   thermal_conductivity: { dimension: 'thermal-conductivity', requiredConditions: ['temperature', 'direction', 'tensorConvention', 'form', 'contribution', 'measurementMethod'] },
   elastic_modulus: { dimension: 'pressure', requiredConditions: ['temperature', 'direction', 'tensorConvention', 'form', 'measurementMethod'] },
+  flexural_strength: { dimension: 'pressure', requiredConditions: ['temperature', 'pressure', 'direction', 'tensorConvention', 'form', 'measurementMethod'] },
+  total_porosity: { dimension: 'dimensionless', requiredConditions: ['temperature', 'pressure', 'form', 'measurementMethod'] },
   melting_temperature: { dimension: 'absolute-temperature', requiredConditions: ['pressure', 'measurementMethod'] },
   optical_absorption_coefficient: { dimension: 'inverse-length', requiredConditions: ['temperature', 'direction', 'tensorConvention', 'form', 'frequency', 'measurementMethod'] },
 });

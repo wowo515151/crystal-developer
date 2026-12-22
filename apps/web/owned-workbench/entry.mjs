@@ -36,6 +36,7 @@ import { mountSiliconDirectionalPrediction } from './silicon-directional-view.mj
 import { mountSiliconAggregate } from './silicon-aggregate-view.mjs';
 import { mountMgoEos } from './mgo-eos-view.mjs';
 import { mountSnSeSourceView } from './snse-source-view.mjs';
+import { mountStructuralCeramicView } from './structural-ceramic-view.mjs';
 import { mountNist3451CalibrationView } from './nist-srm3451-calibration-view.mjs';
 import { mountLiuResponseView } from './liu-response-view.mjs';
 import { mountNist3452View } from './nist-srm3452-view.mjs';
@@ -146,6 +147,7 @@ mountMgoEos(byId('mgo-eos-panel'));
 mountNist3452View(byId('nist-srm3452-panel'));
 mountLiuResponseView(byId('liu-response-panel'));
 mountSnSeSourceView(byId('snse-source-panel'));
+mountStructuralCeramicView(byId('structural-ceramic-panel'));
 mountNist3451CalibrationView(byId('nist-srm3451-calibration-panel'));
 mountSyntheticZT(byId('chain-zt-panel'), { prefix: 'workbench-chain-zt-', saveEvidence });
 mountSyntheticSLME(byId('chain-slme-panel'), { prefix: 'workbench-chain-slme-', saveEvidence });

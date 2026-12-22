@@ -2,13 +2,17 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "6345b007f7733daa12edd5699ea5425b171ba11f28c81912d52bafb4a2ac2320"
+    "sha256": "51649bdee0a3a330dfa024122a35fd6eef3a861941ed4c9883b18082910964c6"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "cb8e4235547c115e0bb3667dbd691cfff8d15074b7502df556db66f70accbfd2"
+    "sha256": "712ffa6d1d50b5b4e13186b46927637a3f27e31aed39bc0485abd3768bf0ccc3"
   },
   "modules": [
+    {"path":"apps/web/owned-workbench/structural-ceramic-view.mjs","sha256":"a6691b3a56b82121bbb413bffac38ae2a14acdab4dd5ef44ad4f05b3812af532"},
+    {"path":"packages/applications/src/structural-ceramic.ts","sha256":"bf4f8ffe742d0646089b4c5d944f35800000b76edfab6353a8f41ec9d813bfa2"},
+    {"path":"packages/chains/src/structural-ceramic-screen.ts","sha256":"3269ea15e05e4a27fcdc2837f6b9372474c609e638f5e1e6c5d0b2f113eea7d7"},
+
     {"path":"packages/ceramics/data/mgo-speziale-2001-eos.json","sha256":"9718fb86751093264b95b032479d11ff9e0fc09003597e7cc62bcf052a14aa05"},
     {"path":"apps/web/owned-workbench/mgo-eos-view.mjs","sha256":"e60256dc6d4461fb7741725b4bea9bdd3023818f73dbd2b40f202ed020c51660"},
     {"path":"packages/chains/src/mgo-eos-service.ts","sha256":"a93ebe971a2d050f92beed5409e4e6b18ff766569befd6d575be1e2339e7b1d8"},
@@ -406,7 +410,7 @@
     },
     {
       "path": "packages/core/src/properties.ts",
-      "sha256": "a61fd9235e41ef711f73bf66086513677feaeaad4016e2bbacf3a24b3d52bd47"
+      "sha256": "43e74c68dee26cfd96f187e90274156fd027d7cc53c3d1e1c9ee2f04dfa8df84"
     },
     {
       "path": "packages/core/src/rational.ts",
