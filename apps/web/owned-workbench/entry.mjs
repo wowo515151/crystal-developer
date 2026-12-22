@@ -31,6 +31,7 @@ import { searchPubChemMolecules, loadPubChemMolecule, loadPubChemDepiction } fro
 import { acquirePubChemIdentityCapture } from '../../../packages/chains/src/pubchem-identity-data.ts';
 import { inspectPubChemIdentityCapture, validatePubChemIdentityCids } from '../../../packages/chains/src/pubchem-identity.ts';
 import { inspectSchinkeKnot } from './schinke-query.mjs';
+import { mountSiliconCubicView } from './silicon-cubic-view.mjs';
 import { mountOrbitalSource } from '../orbital-source/view.mjs';
 import { saveNativeOrbitalEvidence, inspectNativeOrbitalEvidence, exportNativeOrbitalResearchPackage } from '../../headless/src/workbench-orbital-evidence.ts';
 import { mountChainE } from '../chain-e/view.mjs';
@@ -131,6 +132,7 @@ chainDView = mountChainD(byId('chain-d-panel'), { prefix: 'workbench-chain-d-', 
   prepareReplay: prepareDReplay, compareReplay: compareChainDReplay, saveReplayEvidence, saveNativeEvidence: saveNativeDEvidence });
 mountSyntheticThermal(byId('chain-thermal-panel'), { prefix: 'workbench-chain-thermal-', saveEvidence });
 mountSyntheticCeramic(byId('chain-ceramic-panel'), { prefix: 'workbench-chain-ceramic-', saveEvidence });
+mountSiliconCubicView(byId('silicon-cubic-panel'));
 mountSyntheticZT(byId('chain-zt-panel'), { prefix: 'workbench-chain-zt-', saveEvidence });
 mountSyntheticSLME(byId('chain-slme-panel'), { prefix: 'workbench-chain-slme-', saveEvidence });
 mountChainCampaign(byId('chain-campaign-panel'), { prefix: 'workbench-campaign-', getAcquiredStudy: () => chainAView.campaignSnapshot(), saveEvidence });

@@ -2,13 +2,18 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "4d025a518e629f2d7dbda0d67ed19b1610fe3cbb1c2c94e61d0708e2b7909cc8"
+    "sha256": "fcde03dcad87707cff82dc6741126942b11c3803a1667ebff8cf4f9f408eb234"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "7c06791e7faa0d84621e3f67113ed7f663704df471fc27815f3dd8f4f34235fe"
+    "sha256": "5ce65943104e096ab910048e4750c9fb94879d4c1e67f47736b48132e5d50579"
   },
   "modules": [
+    {"path": "apps/web/owned-workbench/silicon-cubic-view.mjs","sha256": "a65c31c84f7dc652b63977401b7a7222fdd2ec6d79f503e1418997c4c8dcf3e0"},
+    {"path": "packages/chains/src/silicon-cubic-service.ts","sha256": "fd85fdc3331756226afe57895404ff323ba3517031c23cb9abf121d5ea0fb820"},
+    {"path": "packages/ceramics/src/cubic-directional.ts","sha256": "e942b290663386473beb345fce122d2f37a9739eab80ee9297935d43f6649ed1"},
+    {"path": "packages/ceramics/src/silicon-cubic-reference.ts","sha256": "bffa97aa24bcb8c436b83f695b3be974fa2fb9896dfade4f1d0dedea61b36f02"},
+    {"path": "packages/ceramics/data/silicon-cubic-zhang-2014.json","sha256": "065bee2d02b3bf201ce483ea9bc2dedf9488dd42ca3ead1c389df22e367369c8"},
     {"path": "apps/web/chain-f/replay.mjs", "sha256": "ddb465fb06ae257bf853a3c8b774cf366b66340ce4efd0dadfb086f2c452fa31"},
     { "path": "apps/headless/src/research-import-staging.ts", "sha256": "fc82e7428477a9dc0b2a8d99d2cec8bd6babfc3e4a596e5c8e88efb1d042155b" },
     { "path": "apps/web/owned-workbench/project-restore-view.mjs", "sha256": "9ed6858194402815d4bd5bf7eb874d8653fc4f18fabec4dddd931355dffd918e" },
