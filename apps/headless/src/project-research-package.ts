@@ -72,6 +72,30 @@ function addReference(map: Map<string, { id: string; version: string; sha256: st
   else if (!old) map.set(key, { ...value });
 }
 
+// Retain every distinct source declaration, including conflicting hashes for
+// the same id/version. The first identity is only the dependency index key.
+function nativeReferences(project: Readonly<ProjectEnvelope>) {
+  const packs = new Map<string, { id: string; version: string; sha256: string }>();
+  const models = new Map<string, { id: string; version: string; sha256: string }>();
+  const packDeclarations = new Map<string, { id: string; version: string; manifestSHA256: string }>();
+  const modelDeclarations = new Map<string, { id: string; version: string; sha256: string }>();
+  const conflicts = new Set<string>();
+  const addPack = (pack: PinnedPack) => {
+    addReference(packs, { id: pack.id, version: pack.version, sha256: pack.manifestSHA256 }, conflicts, 'PACK');
+    packDeclarations.set([pack.id, pack.version, pack.manifestSHA256].join('\0'),
+      { id: pack.id, version: pack.version, manifestSHA256: pack.manifestSHA256 });
+  };
+  for (const revision of project.revisions) for (const pack of revision.document.packs) addPack(pack);
+  for (const run of project.runs) {
+    for (const pack of run.packs) addPack(pack);
+    for (const model of run.manifest.models) {
+      addReference(models, model, conflicts, 'MODEL');
+      modelDeclarations.set([model.id, model.version, model.sha256].join('\0'), { ...model });
+    }
+  }
+  return { packs, models, packDeclarations, modelDeclarations, conflicts };
+}
+
 // These are the source's recorded notices, not a legal review or permission.
 function syntheticSourceNotices(bundle: NativeSyntheticPackBundle) {
   const manifest = validatePackManifest(JSON.parse(bundle.manifest));
@@ -228,24 +252,7 @@ export async function createProjectResearchPackage(store: ProjectStore, projectI
     { id: 'entry:source-snapshot', kind: 'source', path: 'source/current-snapshot.json.txt', required: true, availability: 'included', data: sourceText },
     { id: 'entry:input-snapshot', kind: 'inputs', path: 'inputs/current-snapshot.json.txt', required: true, availability: 'included', data: inputText }
   ];
-  const packs = new Map<string, { id: string; version: string; sha256: string }>();
-  const models = new Map<string, { id: string; version: string; sha256: string }>();
-  const packDeclarations = new Map<string, { id: string; version: string; manifestSHA256: string }>();
-  const modelDeclarations = new Map<string, { id: string; version: string; sha256: string }>();
-  const conflicts = new Set<string>();
-  const addPack = (pack: PinnedPack) => {
-    addReference(packs, { id: pack.id, version: pack.version, sha256: pack.manifestSHA256 }, conflicts, 'PACK');
-    packDeclarations.set([pack.id, pack.version, pack.manifestSHA256].join('\0'),
-      { id: pack.id, version: pack.version, manifestSHA256: pack.manifestSHA256 });
-  };
-  for (const revision of project.revisions) for (const pack of revision.document.packs) addPack(pack);
-  for (const run of project.runs) {
-    for (const pack of run.packs) addPack(pack);
-    for (const model of run.manifest.models) {
-      addReference(models, model, conflicts, 'MODEL');
-      modelDeclarations.set([model.id, model.version, model.sha256].join('\0'), { ...model });
-    }
-  }
+  const { packs, models, packDeclarations, modelDeclarations, conflicts } = nativeReferences(project);
   const dependencies: ResearchDependencyDraft[] = [];
   const includedPacks = new Set<string>();
   for (const bundle of capturedPacks) {
@@ -431,6 +438,38 @@ async function verifyIncludedArtifacts(project: Readonly<ProjectEnvelope>, pkg: 
   return { retained: freeze(retained), missing: missing || expected.size > 0 };
 }
 
+/** Bind descriptive inventories to the embedded history. These checks establish
+ * internal consistency only; the original project and declarations remain untrusted. */
+function verifyContentInventories(project: Readonly<ProjectEnvelope>, pkg: ResearchPackage) {
+  const readInventory = (id: string, path: string): unknown | undefined => {
+    const entry = pkg.entries.find(item => item.id === id);
+    // Older packages may omit an inventory. Report the gap without inventing it.
+    if (!entry) return undefined;
+    if (entry.kind !== 'evidence' || entry.path !== path || !entry.required ||
+      entry.availability !== 'included' || typeof entry.data !== 'string') throw new ResearchPackageError('INTEGRITY_MISMATCH');
+    try { return parseJSON(entry.data); } catch { throw new ResearchPackageError('INTEGRITY_MISMATCH'); }
+  };
+  const index = readInventory('entry:artifact-index', 'artifacts/index.json.txt');
+  if (index !== undefined && canonical(index) !== canonical(project.runs.map(run => ({ runId: run.runId, artifacts: run.artifacts }))))
+    throw new ResearchPackageError('INTEGRITY_MISMATCH');
+  const declarations = readInventory('entry:dependency-declarations', 'dependencies/host-declarations.json.txt');
+  if (declarations !== undefined) {
+    const refs = nativeReferences(project);
+    if (!exactFields(declarations, ['packs','models','runtime','dependencyInventory','rightsAssessment','conflicts']) ||
+      canonical(declarations.packs) !== canonical([...refs.packDeclarations.values()]) ||
+      canonical(declarations.models) !== canonical([...refs.modelDeclarations.values()]) ||
+      canonical(declarations.conflicts) !== canonical([...refs.conflicts].sort()) ||
+      declarations.rightsAssessment !== 'unresolved' || declarations.dependencyInventory !== pkg.completeness.dependencyInventory)
+      throw new ResearchPackageError('INTEGRITY_MISMATCH');
+    for (const [kind, references] of [['data', refs.packs], ['model', refs.models]] as const) {
+      if ([...references.values()].some(ref => !pkg.dependencies.some(dep => dep.kind === kind && dep.id === ref.id && dep.version === ref.version)))
+        throw new ResearchPackageError('INTEGRITY_MISMATCH');
+    }
+  }
+  return { artifactIndex: index === undefined ? 'legacy-unavailable' as const : 'history-consistent' as const,
+    dependencyDeclarations: declarations === undefined ? 'legacy-unavailable' as const : 'history-consistent' as const };
+}
+
 /** Inspect only verified package evidence; no project import or artifact registration. */
 export async function inspectProjectResearchPackageArtifacts(text: string, services: ProjectServices, hashText: ResearchPackageHash) {
   const checked = await validateResearchPackageJSON(text, hashText), entries = checked.manifest.entries;
@@ -441,6 +480,18 @@ export async function inspectProjectResearchPackageArtifacts(text: string, servi
   projectEnvelope(nativeText);
   const original = await validatePortableProject(nativeText, services), latest = latestDocument(original as ProjectEnvelope);
   if (JSON.stringify(latest.source) !== sourceText || JSON.stringify(latest.input) !== inputText) throw new ResearchPackageError('INTEGRITY_MISMATCH');
+  const inventories = verifyContentInventories(original, checked.manifest);
+  // The owned exporter only includes the reviewed synthetic pack. Check the
+  // payload even when a historical package has no source-notice entry.
+  for (const dependency of checked.manifest.dependencies.filter(item => item.kind === 'data' && item.availability === 'included')) {
+    const pins = [...original.revisions.flatMap(row => row.document.packs), ...original.runs.flatMap(run => run.packs)]
+      .filter(pin => pin.id === dependency.id && pin.version === dependency.version);
+    const bundle = entries.find(item => item.id === dependency.entryId);
+    if (!pins.length || pins.some(pin => pin.manifestSHA256 !== pins[0].manifestSHA256) ||
+      !isReviewedSyntheticPack(pins[0]) || !bundle || bundle.kind !== 'dependency' || bundle.availability !== 'included')
+      throw new ResearchPackageError('INTEGRITY_MISMATCH');
+    await verifyNativeSyntheticPackBundle(bundle.data, pins[0], hashText);
+  }
   const notices = entries.find(item => item.id === 'entry:synthetic-source-notices');
   if (notices) {
     const pack = [...original.revisions.flatMap(row => row.document.packs), ...original.runs.flatMap(row => row.packs)]
@@ -459,7 +510,7 @@ export async function inspectProjectResearchPackageArtifacts(text: string, servi
       throw new ResearchPackageError('INTEGRITY_MISMATCH');
   }
   const artifacts = await verifyIncludedArtifacts(original, checked.manifest, hashText);
-  return { manifest: checked.manifest, original, nativeText, artifacts };
+  return { manifest: checked.manifest, original, nativeText, artifacts, inventories };
 }
 
 /** Validate the package and return detached evidence; import only the native project through the precommit gate. */
@@ -468,6 +519,7 @@ async function restoreProjectResearchPackage(store: ProjectStore, text: string,
     state: ProjectState; importedInert: true; executed: false; replayPerformed: false;
     replayBlockers: string[]; missingDependencies: ResearchPackage['dependencies']; scientificQualification: 'not-assessed';
   replayReadiness: ReplayReadiness; retainedArtifacts: readonly ImportedArtifactEvidence[];
+  inventories: ReturnType<typeof verifyContentInventories>;
   }> {
   const own = (key: 'newProjectId' | 'packs' | 'input' | 'signal'): unknown => {
     const descriptor = Object.getOwnPropertyDescriptor(options, key);
@@ -479,7 +531,7 @@ async function restoreProjectResearchPackage(store: ProjectStore, text: string,
   const capturedInventory = currentInventory === null ? null : captureReplayIdentityInventory(currentInventory);
   inspect(plainOptions);
   const capturedOptions = copy(plainOptions) as Pick<InertPackageRestoreOptions, 'newProjectId' | 'packs' | 'input'>;
-  const { manifest, original, nativeText, artifacts } = await inspectProjectResearchPackageArtifacts(text, store.services, hashText);
+  const { manifest, original, nativeText, artifacts, inventories } = await inspectProjectResearchPackageArtifacts(text, store.services, hashText);
   // Validate the recognized bundle against native history before any store
   // mutation. Its payload hash was independently checked by package validation.
   const verified = new Map<string, string>();
@@ -504,14 +556,17 @@ async function restoreProjectResearchPackage(store: ProjectStore, text: string,
       missingDependencies = missingNativeDependencies(candidate, manifest);
     });
   let replayReadiness = assessNativeHistoryBindings(state.project, manifest, capturedInventory, manifestReadiness);
-  if (artifacts.missing) {
+  if (artifacts.missing || Object.values(inventories).includes('legacy-unavailable')) {
     const blockers = new Set(replayReadiness.blockers);
-    if (!blockers.has('ARTIFACT_PAYLOADS_NOT_ACCESSIBLE') && blockers.size >= 64)
-      blockers.delete([...blockers].sort().at(-1)!);
-    blockers.add('ARTIFACT_PAYLOADS_NOT_ACCESSIBLE');
+    const block = (code: string) => {
+      if (!blockers.has(code) && blockers.size >= 64) blockers.delete([...blockers].sort().at(-1)!);
+      blockers.add(code);
+    };
+    if (artifacts.missing) block('ARTIFACT_PAYLOADS_NOT_ACCESSIBLE');
+    if (Object.values(inventories).includes('legacy-unavailable')) block('RESEARCH_INVENTORY_UNAVAILABLE');
     replayReadiness = { status: 'blocked', blockers: [...blockers].sort() };
   }
-  return { state, retainedArtifacts: artifacts.retained, importedInert: true, executed: false, replayPerformed: false,
+  return { state, retainedArtifacts: artifacts.retained, inventories, importedInert: true, executed: false, replayPerformed: false,
     replayBlockers: [...replayReadiness.blockers],
     missingDependencies,
     scientificQualification: 'not-assessed', replayReadiness };

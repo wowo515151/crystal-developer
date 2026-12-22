@@ -6,9 +6,77 @@ import { createOwnedProjectStore, ownedProjectSchemaPins } from '../packages/pro
 import { MemoryProjectBackend, ProjectError } from '../packages/projects/src/store.ts';
 import { ResearchPackageError, sealResearchPackage } from '../packages/projects/src/research-package.ts';
 import { createProjectResearchPackage, inspectProjectResearchPackageArtifacts, restoreOwnedProjectResearchPackageInert } from '../apps/headless/src/project-research-package.ts';
+import { projectRunFixture } from './projects/cases.ts';
+import { canonical } from '../packages/imports/src/json.ts';
 
 const hash = async text => createHash('sha256').update(text).digest('hex');
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+
+test('export inventories bind retained route/cost evidence and native model declarations', async () => {
+  const services = { hash, timestamp: () => '2026-12-22T00:00:00.000Z' };
+  const sourceText = '// authored inventory fixture', inputs = { a: { status: 'unknown' } };
+  const document = { source: { documentId: 'document:inventory', revision: 1, source: sourceText, hash: await hash(sourceText) },
+    input: { revision: 1, schemaId: 'urn:crystal:v1:JsonRecord', schemaVersion: '1', schemaHash: ownedProjectSchemaPins.JsonRecord,
+      inputs, hash: await hash(JSON.stringify(inputs)) }, packs: [], priceOverrides: {}, authoredRecords: [], preferences: {} };
+  const store = createOwnedProjectStore(new MemoryProjectBackend(), services);
+  await store.create('project:inventory', 'Synthetic inventory fixture', document);
+  const run = await projectRunFixture(services, document), provenance = {
+    origin: 'synthetic_fixture', extraction: 'derived', review: 'validated_schema', phaseMatch: 'unresolved',
+    sources: [], methodId: 'fixture:inventory', methodVersion: '1', inputIds: [], limitations: ['Authored synthetic evidence.'] };
+  const payloads = [];
+  for (const kind of ['route', 'cost']) {
+    const value = { kind, status: 'unknown' }, payload = { format: 'json', kind, value, rowType: kind, source: document.source, provenance };
+    const summary = { id: 'artifact:' + kind, runId: run.runId, kind, name: kind + '.json', status: 'complete',
+      hash: await hash(canonical(payload)), bytes: new TextEncoder().encode(canonical(value)).length,
+      mediaType: 'application/json', provenance };
+    run.artifacts.push(summary);
+    run.manifest.artifacts.push({ id: summary.id, hash: summary.hash, bytes: summary.bytes, status: summary.status });
+    payloads.push({ artifactId: summary.id, status: 'retained', summary, source: document.source,
+      format: 'json', kind, rowType: kind, provenance, value, durability: 'memory' });
+  }
+  await store.finalize('project:inventory', 1, run);
+  const sealed = await createProjectResearchPackage(store, 'project:inventory', {
+    packageId: 'research:inventory', createdAt: services.timestamp(), producer: { id: 'fixture:producer', version: '1' }
+  }, hash, async () => ({ runId: run.runId, events: { status: 'unavailable', reason: 'not-retained' }, artifacts: payloads }));
+  const opened = await inspectProjectResearchPackageArtifacts(sealed.text, store.services, hash);
+  assert.deepEqual(opened.inventories, { artifactIndex: 'history-consistent', dependencyDeclarations: 'history-consistent' });
+  assert.deepEqual(opened.artifacts.retained.map(item => item.kind), ['route', 'cost']);
+  const draft = (changed, omit = false) => ({
+    packageId: sealed.manifest.packageId, createdAt: sealed.manifest.createdAt, producer: sealed.manifest.producer,
+    completeness: { requestedState: 'incomplete', dependencyInventory: 'unknown', reasons: [] },
+    replayCompatibility: { state: 'requires-dependencies' },
+    entries: sealed.manifest.entries.filter(item => !omit || item.id !== changed).map(item => {
+      const base = { id: item.id, kind: item.kind, path: item.path, required: item.required,
+        ...(item.kind === 'dependency' ? { dependencyKind: item.dependencyKind } : {}) };
+      if (item.availability === 'included') {
+        let data = item.data;
+        if (!omit && item.id === changed) {
+          const value = JSON.parse(data);
+          if (changed === 'entry:artifact-index') value[0].artifacts[0].kind = 'cost';
+          else value.models[0].sha256 = 'e'.repeat(64);
+          data = JSON.stringify(value);
+        }
+        return { ...base, availability: 'included', data };
+      }
+      return { ...base, availability: 'unavailable', unavailableReason: item.unavailableReason };
+    }),
+    dependencies: sealed.manifest.dependencies.map(item => ({ kind: item.kind, id: item.id, version: item.version,
+      availability: 'unavailable', unavailableReason: item.unavailableReason }))
+  });
+  const target = createOwnedProjectStore(new MemoryProjectBackend(), services);
+  for (const id of ['entry:artifact-index', 'entry:dependency-declarations']) {
+    const forged = await sealResearchPackage(draft(id), hash);
+    await assert.rejects(inspectProjectResearchPackageArtifacts(forged.text, store.services, hash),
+      error => error instanceof ResearchPackageError && error.code === 'INTEGRITY_MISMATCH');
+    await assert.rejects(restoreOwnedProjectResearchPackageInert(target, forged.text, {
+      newProjectId: 'project:inventory-forged', packs: [], input: document.input, signal: new AbortController().signal
+    }, hash), error => error instanceof ResearchPackageError && error.code === 'INTEGRITY_MISMATCH');
+    await assert.rejects(target.open('project:inventory-forged'), error => error instanceof ProjectError && error.code === 'NOT_FOUND');
+    const legacy = await sealResearchPackage(draft(id, true), hash);
+    const checked = await inspectProjectResearchPackageArtifacts(legacy.text, store.services, hash);
+    assert.equal(id === 'entry:artifact-index' ? checked.inventories.artifactIndex : checked.inventories.dependencyDeclarations, 'legacy-unavailable');
+  }
+});
 test('shared workbench consumers bind the current package exporter', async () => {
   const service = 'apps/headless/src/project-research-package.ts';
   const expected = await hash(read(service));
