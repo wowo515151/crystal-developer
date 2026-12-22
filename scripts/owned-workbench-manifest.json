@@ -2,7 +2,7 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "79a6f0ef24fb4ce81ef2749fa71160f52b2afb37f5d5009a72bfb6ea471df072"
+    "sha256": "4d025a518e629f2d7dbda0d67ed19b1610fe3cbb1c2c94e61d0708e2b7909cc8"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
@@ -797,11 +797,11 @@
     },
     {
       "path": "apps/headless/src/workbench-native-command-console.ts",
-      "sha256": "82bdea2dedec4eeeddd48b3149ac8706c63b2cd91aa8f45bb6c936e91a307b5f"
+      "sha256": "7000f47bd0beaac09d75db373c8c5744379ec57f712296abd48e829582806f24"
     },
     {
       "path": "apps/web/native-command-console/view.mjs",
-      "sha256": "54135c5054810a503db34da2db6aed692f494e596a4f714db0b746a4b46e5a4f"
+      "sha256": "c29927be52e42e52424f805bf3241c76631a87d161343f61d1378e3714a335a9"
     },
     {
       "path": "apps/web/src/console-json.ts",
@@ -818,6 +818,14 @@
     {
       "path": "packages/contracts/src/native-schema-runtime.mjs",
       "sha256": "026e2dcf63a4712165b9a21526e24f22138ca9736d2394e44c19f97359492774"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/ChainFRequest.schema.json",
+      "sha256": "3ba87f8753c3d18b335a4101ca64c04a0a448c0ce6656220552173f93569c6ab"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/ChainFProjectInspectRequest.schema.json",
+      "sha256": "3668e9e9b6fad428908e9ecd2c145f33ed87000735824fd6e9c4045896f5ba3a"
     },
     {
       "path": "packages/contracts/schemas/v1/Diagnostic.schema.json",

@@ -1,20 +1,22 @@
 import { createWorkbenchNativeCommandConsole } from '../../headless/src/workbench-native-command-console.ts';
 import { ConsoleJSONError, consoleResponseText, parseConsoleJSON } from '../src/console-json.ts';
 
-const methods = ['getCapabilities','getApiReference','runSyntheticThermal','inspectSyntheticThermalProject'];
+const methods = ['getCapabilities','getApiReference','runSyntheticThermal','inspectSyntheticThermalProject','runChainF','inspectChainFProject'];
 let nextFeedbackId = 0;
 
 /** Local text controls for the fixed native study interface. */
-export function mountNativeCommandConsole(root) {
+export function mountNativeCommandConsole(root, catalogues) {
   root.innerHTML = `<h2>Native study command console</h2>
-    <p>Run a declared synthetic thermal study or inspect its saved result. Commands are JSON data.
+    <p>Run a declared synthetic thermal or route-cost study, or inspect its saved result. Commands are JSON data.
     Synthetic results do not establish measured performance.</p>
     <label>Command template <select data-part="template">
       <option value="">Choose a template</option>
       <option value="getCapabilities">Discover capabilities</option>
       <option value="getApiReference">Read command reference</option>
       <option value="runSyntheticThermal">Run synthetic thermal study</option>
-      <option value="inspectSyntheticThermalProject">Inspect retained project text</option>
+      <option value="inspectSyntheticThermalProject">Inspect retained thermal project</option>
+      <option value="runChainF">Run synthetic route-cost study</option>
+      <option value="inspectChainFProject">Inspect retained route-cost project</option>
     </select></label>
     <label>JSON request <textarea data-part="request" rows="8" spellcheck="false"></textarea></label>
     <span data-part="request-error"></span>
@@ -47,7 +49,8 @@ export function mountNativeCommandConsole(root) {
   const command = (method, args = {}) => ({ protocolVersion: 1, requestId: 'console:' + crypto.randomUUID(), method, arguments: args });
   const template = method => command(method, method === 'getApiReference' ? { section: 'host' }
     : method === 'runSyntheticThermal' ? { case: 'reference' }
-    : method === 'inspectSyntheticThermalProject' ? { project: lastProject || 'Replace with returned project text' } : {});
+    : method === 'runChainF' ? { studyId: 'synthetic:reference:pellet-a', unknowns: [] }
+    : method === 'inspectSyntheticThermalProject' || method === 'inspectChainFProject' ? { project: lastProject || 'Replace with returned project text' } : {});
   const status = text => { el('status').textContent = text; };
   function invalidate() {
     generation++; pending?.abort(); pending = null;
@@ -86,7 +89,7 @@ export function mountNativeCommandConsole(root) {
       const request = validateRequest();
       const response = await host.dispatch(request, pending.signal);
       if (disposed || token !== generation) return;
-      if (response.ok && response.method === 'runSyntheticThermal' && typeof response.value?.project === 'string') lastProject = response.value.project;
+      if (response.ok && ['runSyntheticThermal','runChainF'].includes(response.method) && typeof response.value?.project === 'string') lastProject = response.value.project;
       show(response); status(response.ok ? 'Command completed.' : 'Command rejected.');
     } catch (error) {
       if (!disposed && token === generation) { show(errorResponse(error)); status('Command rejected.'); }
@@ -95,7 +98,7 @@ export function mountNativeCommandConsole(root) {
     }
   });
   on('cancel', 'click', () => { invalidate(); status('Pending command cancelled.'); });
-  void createWorkbenchNativeCommandConsole().then(value => {
+  void createWorkbenchNativeCommandConsole(catalogues).then(value => {
     if (disposed) return; host = value; el('check').disabled = false; el('run').disabled = false; status('Native study commands are ready.');
   }).catch(() => { if (!disposed) status('Native study interface is unavailable.'); });
   return () => { if (disposed) return; disposed = true; listeners.abort(); host = null; invalidate(); };

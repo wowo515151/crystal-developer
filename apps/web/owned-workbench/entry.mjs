@@ -129,7 +129,6 @@ const chainEView = mountChainE(byId('chain-e-panel'), { prefix: 'workbench-chain
 chainDView = mountChainD(byId('chain-d-panel'), { prefix: 'workbench-chain-d-', saveEvidence,
   getCapture: cid => chainAView.retainedCapture(cid), loadReplaySource, isReplayCurrent,
   prepareReplay: prepareDReplay, compareReplay: compareChainDReplay, saveReplayEvidence, saveNativeEvidence: saveNativeDEvidence });
-mountNativeCommandConsole(byId('native-command-console'));
 mountSyntheticThermal(byId('chain-thermal-panel'), { prefix: 'workbench-chain-thermal-', saveEvidence });
 mountSyntheticCeramic(byId('chain-ceramic-panel'), { prefix: 'workbench-chain-ceramic-', saveEvidence });
 mountSyntheticZT(byId('chain-zt-panel'), { prefix: 'workbench-chain-zt-', saveEvidence });
@@ -296,6 +295,8 @@ const registry = new CatalogueRegistry(location.origin, pointers, {
   createArithmetic: () => new RationalArithmetic(), createMoney: () => new FinancialArithmetic(),
   referenceAudit: { createEconomics: () => new EconomicsEngine(ownedCatalogueContracts) },
 }, ownedCatalogueContracts, { allowLoopbackTestOrigin: location.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) });
+mountNativeCommandConsole(byId('native-command-console'), registry);
+export { registry as workbenchCatalogues };
 export const chainFClient = createDeclaredChainFClient(registry);
 mountChainF(byId('chain-f-panel'), chainFClient, { prefix: 'workbench-chain-f-', saveEvidence });
 const candidateView = mountCandidateProposals(byId('candidate-proposals-panel'), { choices: declaredCandidateChoices, run: runDeclaredCandidateProposal,

@@ -3,18 +3,21 @@ import registry from '../../../packages/contracts/registry.json' with { type: 'j
 import { createAutomationFacade } from './automation-facade-core.ts';
 import { AutomationFault } from './automation-common.ts';
 import { runDeclaredSyntheticThermal, inspectDeclaredSyntheticThermalProject } from '../../../packages/chains/src/chain-thermal-service.ts';
+import { runDeclaredChainF, inspectDeclaredChainFProject } from '../../../packages/chains/src/chain-f-service.ts';
+import type { CatalogueRegistry } from '../../../packages/data/src/catalogue.ts';
 import { workbenchBuildIdentity } from '../../web/owned-workbench/assets.mjs';
 
-const methods = Object.freeze(['getCapabilities', 'getApiReference', 'runSyntheticThermal', 'inspectSyntheticThermalProject']);
+const availableMethods = Object.freeze(['getCapabilities', 'getApiReference', 'runSyntheticThermal', 'inspectSyntheticThermalProject', 'runChainF', 'inspectChainFProject']);
 const names = Object.freeze(['Diagnostic','GetApiReferenceRequest','GetCapabilitiesRequest','HostCommand','Identifier',
-  'JsonRecord','JsonValue','ProtocolError','SyntheticThermalProjectInspectRequest','SyntheticThermalRequest']);
+  'JsonRecord','JsonValue','ProtocolError','SyntheticThermalProjectInspectRequest','SyntheticThermalRequest','ChainFRequest','ChainFProjectInspectRequest']);
 const paths = names.map(name => 'packages/contracts/schemas/v1/' + name + '.schema.json');
 const sha = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
   value => value.toString(16).padStart(2, '0')).join('');
 const fail = (code, message) => { throw new AutomationFault(code, message); };
 
 /** Private, same-page native study interface. No source execution or caller-provided host. */
-export async function createWorkbenchNativeCommandConsole() {
+export async function createWorkbenchNativeCommandConsole(catalogues?: CatalogueRegistry) {
+  const methods = catalogues ? availableMethods : availableMethods.slice(0, 4);
   const response = await fetch('/workbench-build.json', { redirect: 'error', cache: 'no-store' });
   if (!response.ok) fail('UNAVAILABLE', 'The workbench build identity is unavailable.');
   const { identityInputs } = await response.json();
@@ -96,13 +99,19 @@ export async function createWorkbenchNativeCommandConsole() {
   };
   const api = createAutomation({ automation: async (method, request, signal) => {
     if (!methods.includes(method)) fail('UNAVAILABLE', 'This command is unavailable in the native study console.');
-    if (method === 'getCapabilities') return { protocolVersion: 1, profileVersion: 'native-thermal-console@1',
+    if (method === 'getCapabilities') return { protocolVersion: 1, profileVersion: 'native-study-console@2',
       methods: [...methods], execution: 'fixed-synthetic-study', sourceExecution: false, publicR1: false };
-    if (method === 'getApiReference') return { protocolVersion: 1, profileVersion: 'native-thermal-console@1',
+    if (method === 'getApiReference') return { protocolVersion: 1, profileVersion: 'native-study-console@2',
       methods: definitions.map(item => ({ ...item, availability: 'implemented' })) };
+    if (method === 'runChainF') {
+      if (!catalogues) return fail('UNAVAILABLE', 'The host catalogue is unavailable.');
+      return runDeclaredChainF(request as Parameters<typeof runDeclaredChainF>[0], catalogues, signal);
+    }
+    if (method === 'inspectChainFProject') return inspectDeclaredChainFProject(request as Parameters<typeof inspectDeclaredChainFProject>[0], signal);
     if (method === 'runSyntheticThermal') return runDeclaredSyntheticThermal(request, signal);
     if (method === 'inspectSyntheticThermalProject') return inspectDeclaredSyntheticThermalProject(request, signal);
     return fail('UNAVAILABLE', 'This command is unavailable in the native study console.');
   } });
-  return Object.freeze({ validate, dispatch: (command, signal) => api.dispatch(validate(command), signal) });
+  return Object.freeze({ validate, dispatch: (command, signal) => api.dispatch(validate(command), signal),
+    agent: Object.freeze({ runChainF: api.runChainF, inspectChainFProject: api.inspectChainFProject }) });
 }
