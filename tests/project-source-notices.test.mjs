@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { createOwnedProjectStore, ownedProjectSchemaPins } from '../packages/projects/src/owned-project-contracts.ts';
 import { MemoryProjectBackend, ProjectError } from '../packages/projects/src/store.ts';
@@ -18,6 +18,8 @@ const hash = async text => createHash('sha256').update(text).digest('hex');
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
 test('native result producer is explicitly retained, exported and restored inertly', async () => {
+  let phase = 'REPORT_FIXTURE';
+  try {
   const services = { hash, timestamp: () => '2026-12-22T00:00:00.000Z' };
   const sourceText = '// authored report fixture', inputs = {};
   const document = { source: { documentId: 'document:report', revision: 1, source: sourceText, hash: await hash(sourceText) },
@@ -47,27 +49,33 @@ test('native result producer is explicitly retained, exported and restored inert
   const hooks = { store: artifacts, hash, identity: { releaseId: 'fixture:report', sourceCommit: 'e'.repeat(40),
     sdkVersion: 'fixture-sdk', runtimeVersion: 'fixture-runtime' } };
   const revision = session.state.project.revision;
+  phase = 'REPORT_AUTHORITY';
   await assert.rejects(() => retainProjectResultReport(session, revision + 1, run.runId, hooks), e => e.code === 'REVISION_CONFLICT');
   const abort = new AbortController(); abort.abort();
   await assert.rejects(() => retainProjectResultReport(session, revision, run.runId, { ...hooks, signal: abort.signal }));
   assert.equal(session.state.project.revision, revision);
+  phase = 'REPORT_RETAIN';
   const saved = await retainProjectResultReport(session, revision, run.runId, hooks);
   assert.equal(saved.projectId, 'project:report');
   assert.equal(saved.accepted, 'unsaved-memory');
+  phase = 'REPORT_EXPORT';
   const sealed = await createProjectResearchPackage(store, 'project:report', {
     packageId: 'research:report', createdAt: services.timestamp(), producer: { id: 'fixture:producer', version: '1' }
   }, hash);
+  phase = 'REPORT_INSPECT';
   const inspected = await inspectProjectResearchPackageArtifacts(sealed.text, store.services, hash);
   assert.equal(inspected.inventories.reportInventory, 'history-consistent');
   const reports = JSON.parse(inspected.manifest.entries.find(item => item.id === 'entry:result-reports').data);
   assert.equal(reports.length, 1); assert.equal(reports[0].bindingSHA256, saved.bindingSHA256);
   assert.equal(JSON.parse(reports[0].report.text).run.originalRunHash, session.state.project.runs[0].hash);
   const target = createOwnedProjectStore(new MemoryProjectBackend(), services);
+  phase = 'REPORT_RESTORE';
   const restored = await restoreOwnedProjectResearchPackageInert(target, sealed.text, {
     newProjectId: 'project:report-copy', packs: [], input: document.input, signal: new AbortController().signal
   }, hash);
   assert.equal(restored.executed, false); assert.equal(restored.replayPerformed, false);
   assert.deepEqual(restored.state.project.revisions.at(-1).document.authoredRecords[0], reports[0]);
+  phase = 'REPORT_FORGERY';
   const forged = structuredClone(reports[0]);
   forged.report.text = forged.report.text.replace('1.000', '2.000');
   const { bindingSHA256: ignored, ...body } = forged;
@@ -76,6 +84,12 @@ test('native result producer is explicitly retained, exported and restored inert
   await assert.rejects(() => createProjectResearchPackage(store, 'project:report', {
     packageId: 'research:forged', createdAt: services.timestamp(), producer: { id: 'fixture:producer', version: '1' }
   }, hash), e => e instanceof ResearchPackageError && e.code === 'INTEGRITY_MISMATCH');
+  } catch (error) {
+    if (process.env.GITHUB_OUTPUT && ['REPORT_FIXTURE','REPORT_AUTHORITY','REPORT_RETAIN','REPORT_EXPORT',
+      'REPORT_INSPECT','REPORT_RESTORE','REPORT_FORGERY'].includes(phase))
+      appendFileSync(process.env.GITHUB_OUTPUT, 'report_phase=' + phase + '\n');
+    throw error;
+  }
 });
 
 test('export inventories bind retained route/cost evidence and native model declarations', async () => {

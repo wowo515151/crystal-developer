@@ -1,6 +1,6 @@
 {
   "scope": "cd074-content-inventories",
-  "sourceBase": "87cf60d0deb989311e4cbc3ea147bcd274d1fd33",
+  "sourceBase": "e33ee55e9f30ddd43450ec8f876f64b521343f85",
   "version": 1,
   "files": [
     {
@@ -385,8 +385,8 @@
     },
     {
       "path": "scripts/run-cd074-source-notices.mjs",
-      "bytes": 131,
-      "sha256": "f7bb409e2d721ec42c6f76c2746daeab292a97cd57d6b94744364ffb6dfd9dc6"
+      "bytes": 342,
+      "sha256": "32520a96d61ae799181fa514dcc2ce670f848b487a456328aa404a7b867e9caa"
     },
     {
       "path": "scripts/verify-indexed-source-profile.mjs",
@@ -420,8 +420,8 @@
     },
     {
       "path": "tests/project-source-notices.test.mjs",
-      "bytes": 18358,
-      "sha256": "8133b4cbd51033f9fec7ce6ec89003bf8b0907dcba9f5d8a4917e2443769683c"
+      "bytes": 18886,
+      "sha256": "598801f5a8fabcc857338b6f330fb3eb6077004d73a30a712ab6ba230819701c"
     },
     {
       "path": "tests/projects/cases.ts",
