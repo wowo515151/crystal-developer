@@ -558,17 +558,30 @@ def main():
         report["aflowContractEvidence"] = {"run": contract["source"]["workflowRunId"],
             "binarySHA256": contract["execution"]["aflowSha256"], "version": "4.1.0",
             "scope": "Prior synthetic observations; one lattice-mismatch false positive. Not universal validation."}
+        phase = "interpreter-profile"
         pins = json.loads((ROOT / "data-pipeline/reviewed-pins.json").read_bytes(), object_pairs_hook=G.AUDIT._unique)
         _, pins = G.BASE.BASE.select_runtime_pins(pins, G.BASE.BASE.observed_python_profile())
+        phase = "dependency-contract"
         source, _, _, _, _, _ = G.BASE.BASE.dependencies(G.BASE.load_broad_policy(), pins)
+        phase = "hosted-environment"
         G.CONTROLLER.assert_hosted(pins)
+        phase = "runtime-isolation"
         _, runtime_error = G.COMMON._runtime_identity(args.network_isolation)
         if (args.metadata_only or args.network_isolation != "netns" or runtime_error is not None
                 or os.environ.get("HOSTED_EXECUTION_AUTHORIZED") != "true"
                 or os.environ.get("GITHUB_RUN_ATTEMPT") != "1"):
             raise ValueError("HOSTED_ISOLATED_FIRST_ATTEMPT_REQUIRED")
+        phase = "source-identity"
         G.CONTROLLER.source_identity(pins["source"])
-        G.CONTROLLER.source_identity(source["source"])
+        # The survey policy is a different contract from the publisher pins.
+        # Bind its version/file/archive fields without treating it as a publisher response.
+        survey_source = source["source"]
+        if (survey_source["id"] != pins["source"]["id"]
+                or survey_source["articleVersion"] != pins["source"]["version"]
+                or survey_source["fileId"] != pins["source"]["fileId"]
+                or survey_source["archiveSHA256"] != pins["source"]["sha256"]
+                or survey_source["records"] != 93902):
+            raise ValueError("VERSION_RIGHTS_IDENTITY")
         phase = "retained-source-verification"
         expected_dir = (Path(os.environ["RUNNER_TEMP"]) / "cd-broad-compact").resolve()
         if args.archive.resolve() != expected_dir / "snapshot.zip" or args.deb.resolve() != expected_dir / "aflow.deb":
