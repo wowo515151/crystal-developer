@@ -62,7 +62,7 @@ jobs:
           paths=("/$profile")
           while IFS= read -r file; do
             case "$file" in
-              LICENSE|THIRD_PARTY_NOTICES|solar-reference/schinke-2015-silicon-alpha-table-i.json|literature-pipeline/adopted-pin.json|literature-pipeline/facts.json|literature-pipeline/sources.json|reference-pipeline/adopted-pins.json|reference-pipeline/facts.json|reference-pipeline/planning-assumptions.json) ;;
+              LICENSE|THIRD_PARTY_NOTICES|detector-reference/liu-2023-response.json|solar-reference/schinke-2015-silicon-alpha-table-i.json|literature-pipeline/adopted-pin.json|literature-pipeline/facts.json|literature-pipeline/sources.json|reference-pipeline/adopted-pins.json|reference-pipeline/facts.json|reference-pipeline/planning-assumptions.json) ;;
               *) [[ "$file" =~ ^(apps/web|apps/headless|packages|dataviewer|scripts|recipe-pipeline|electronic-pipeline)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
             esac
             paths+=("/$file")
