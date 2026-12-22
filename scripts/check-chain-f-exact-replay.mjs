@@ -9,7 +9,7 @@ import { createExactChainFHost } from './chain-f-exact-host.mjs';
 import { buildOwnedWorkbench } from './build-owned-workbench.mjs';
 import { createOwnedWorkbenchServer } from './serve-owned-workbench.mjs';
 
-const phases = ['HOST','PROFILE','HOST_LOAD','NATIVE_F','NATIVE_GUARDS','NATIVE_D','COMMAND','BUILD_EMIT','BUILD_SERVE','BROWSER','BROWSER_F','BROWSER_D','BROWSER_CONSOLE','BROWSER_STALL','CLEANUP','PASS'];
+const phases = ['HOST','PROFILE','HOST_LOAD','NATIVE_F','NATIVE_GUARDS','NATIVE_D','COMMAND','BUILD_EMIT','BUILD_SERVE','BROWSER','BROWSER_F','BROWSER_D','BROWSER_CONSOLE','BROWSER_STALL_NAV','BROWSER_STALL_CORE','BROWSER_STALL_ABORT','CLEANUP','PASS'];
 let phase = 'HOST', browser, server, stalledServer, temp, exact, identities;
 const mark = p => { assert.ok(phases.includes(p)); phase = p; appendFileSync(process.env.GITHUB_OUTPUT, 'phase=' + p + '\n'); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -148,7 +148,7 @@ try {
   socket.close();
   if (phases.includes(report?.stage)) mark(report.stage);
   assert.deepEqual(report, { graphicalChainF: true, graphicalModel: true, consoleModel: true, originalPreserved: true });
-  mark('BROWSER_STALL');
+  mark('BROWSER_STALL_NAV');
   // Forward the real emitted site unchanged except for a capability response that never arrives.
   let probeSeen = false, probeAborted = false;
   stalledServer = createServer((req, res) => {
@@ -165,10 +165,27 @@ try {
   });
   await new Promise((ok, fail) => { stalledServer.once('error', fail); stalledServer.listen(0, '127.0.0.1', ok); });
   const stalledOrigin = 'http://127.0.0.1:' + stalledServer.address().port;
-  const stalledTab = await (await fetch('http://127.0.0.1:' + port + '/json/new?' + encodeURIComponent(stalledOrigin + '/crystal-developer/'), { method: 'PUT' })).json();
+  const stalledTab = await (await fetch('http://127.0.0.1:' + port + '/json/new?about:blank', { method: 'PUT' })).json();
   const stalledSocket = new WebSocket(stalledTab.webSocketDebuggerUrl);
   await new Promise((ok, fail) => { stalledSocket.onopen = ok; stalledSocket.onerror = fail; });
   try {
+    // Wait for the actual navigation before evaluating in its execution context.
+    await new Promise((ok, fail) => {
+      const timer = setTimeout(() => fail(Error('NAVIGATION_TIMEOUT')), 30000);
+      let navigated = false;
+      stalledSocket.onmessage = event => {
+        const message = JSON.parse(event.data);
+        if (message.error || (message.id === 3 && message.result?.errorText)) {
+          clearTimeout(timer); fail(Error('NAVIGATION_FAILED'));
+        } else if (message.id === 2) {
+          stalledSocket.send(JSON.stringify({ id: 3, method: 'Page.navigate', params: { url: stalledOrigin + '/crystal-developer/' } }));
+        } else if (message.method === 'Page.frameNavigated' && message.params?.frame?.url === stalledOrigin + '/crystal-developer/') {
+          navigated = true;
+        } else if (navigated && message.method === 'Page.loadEventFired') { clearTimeout(timer); ok(); }
+      };
+      stalledSocket.send(JSON.stringify({ id: 2, method: 'Page.enable' }));
+    });
+    mark('BROWSER_STALL_CORE');
     const usable = await evaluate(stalledSocket, '(' + (async function () {
       const wait = async fn => { const end = Date.now() + 30000; while (Date.now() < end) {
         if (fn()) return; await new Promise(r => setTimeout(r, 30)); } throw Error('UI_TIMEOUT'); };
@@ -181,6 +198,7 @@ try {
       return !!document.querySelector('#native-command-console [data-submit]');
     }).toString() + ')()');
     assert.equal(usable, true);
+    mark('BROWSER_STALL_ABORT');
     await until(() => probeSeen && probeAborted, 5000);
   } finally { stalledSocket.close(); }
   identities = [build.manifestSHA256, saved.binding.runtime.sha256, mp.binding.methodContractsSHA256];
