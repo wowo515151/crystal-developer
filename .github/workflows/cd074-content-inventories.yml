@@ -48,8 +48,8 @@ jobs:
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '1541ff8bc9187cd03291d3822e326c72515fdde532236250b9e891109c2e83b8' ]]
-          jq -e '.version == 1 and .scope == "cd074-content-inventories" and (.files | length) == 106' "$profile" >/dev/null
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'a5e4b89c8a73738756dfa76331003fb7a52ca6c26d622d47030a6266506a3081' ]]
+          jq -e '.version == 1 and .scope == "cd074-content-inventories" and (.files | length) == 88' "$profile" >/dev/null
           paths=("/$profile" "/.github/workflows/cd074-content-inventories.yml")
           while IFS= read -r file; do
             [[ "$file" =~ ^(apps|packages|scripts|tests)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]]
@@ -60,9 +60,8 @@ jobs:
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
       - name: Verify native-history inventories and inert restoration
-        id: verify
         env:
-          RUNNER_SHA256: 32520a96d61ae799181fa514dcc2ce670f848b487a456328aa404a7b867e9caa
+          RUNNER_SHA256: f7bb409e2d721ec42c6f76c2746daeab292a97cd57d6b94744364ffb6dfd9dc6
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
         shell: bash
@@ -79,14 +78,3 @@ jobs:
             echo CONTENT_INVENTORIES_FAILED
             exit 1
           fi
-      - name: Report boundary ${{ steps.verify.outputs.report_phase || 'UNOBSERVED' }}
-        if: always() && steps.verify.outcome == 'failure'
-        env:
-          REPORT_PHASE: ${{ steps.verify.outputs.report_phase }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          case "$REPORT_PHASE" in
-            REPORT_FIXTURE|REPORT_AUTHORITY|REPORT_RETAIN|REPORT_EXPORT|REPORT_INSPECT|REPORT_RESTORE|REPORT_FORGERY|REPORT_COMMITTED|REPORT_BINDING|REPORT_TEXT|REPORT_SHAPE|REPORT_SNAPSHOT|REPORT_ARTIFACT|REPORT_PRODUCER|REPORT_CAS|REPORT_RETAIN_UNKNOWN|BOOTSTRAP_IMPORT|'') ;;
-            *) exit 1 ;;
-          esac

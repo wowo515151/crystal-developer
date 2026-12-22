@@ -9,7 +9,6 @@ import { canonical, copy, freeze, ImportError, inspect, parseJSON } from '../../
 import { missingNativeDependencies } from '../../../packages/projects/src/research-package-dependencies.ts';
 import { isNativeSyntheticPackBundle, isReviewedSyntheticPack, verifyNativeSyntheticPackBundle, type NativeSyntheticPackBundle } from '../../../packages/projects/src/research-native-synthetic-pack.ts';
 import { validatePackManifest } from '../../../packages/data/src/pack.ts';
-import { projectResultReports } from './project-result-report.ts';
 
 export interface NativePackageDeclarations {
   readonly packageId: string; readonly createdAt: string;
@@ -301,9 +300,6 @@ export async function createProjectResearchPackage(store: ProjectStore, projectI
   const artifactIndex = project.runs.map(run => ({ runId: run.runId, artifacts: run.artifacts }));
   entries.push({ id: 'entry:artifact-index', kind: 'evidence', path: 'artifacts/index.json.txt', required: true,
     availability: 'included', data: JSON.stringify(artifactIndex) });
-  const reports = await projectResultReports(project, hashText);
-  entries.push({ id: 'entry:result-reports', kind: 'evidence', path: 'evidence/result-reports.json',
-    required: true, availability: 'included', data: JSON.stringify(reports) });
   const completenessReasons = new Set<string>();
   let eventRows: JsonValue[] = [], eventBytes = 0, artifactBytes = 0, artifactOrdinal = 0;
   const coverageRuns: JsonValue[] = [];
@@ -510,17 +506,6 @@ export async function inspectProjectResearchPackageArtifacts(text: string, servi
   const original = await validatePortableProject(nativeText, services), latest = latestDocument(original as ProjectEnvelope);
   if (JSON.stringify(latest.source) !== sourceText || JSON.stringify(latest.input) !== inputText) throw new ResearchPackageError('INTEGRITY_MISMATCH');
   const inventories = verifyContentInventories(original, checked.manifest);
-  const reportEntry = entries.find(item => item.id === 'entry:result-reports');
-  const reports = await projectResultReports(original, hashText);
-  if (!reportEntry && reports.length) throw new ResearchPackageError('INTEGRITY_MISMATCH');
-  let reportData: unknown;
-  if (reportEntry && typeof reportEntry.data === 'string') {
-    try { reportData = parseJSON(reportEntry.data); } catch { throw new ResearchPackageError('INTEGRITY_MISMATCH'); }
-  }
-  if (reportEntry && (reportEntry.kind !== 'evidence' || reportEntry.path !== 'evidence/result-reports.json' ||
-    !reportEntry.required || reportEntry.availability !== 'included' || typeof reportEntry.data !== 'string' ||
-    canonical(reportData) !== canonical(reports))) throw new ResearchPackageError('INTEGRITY_MISMATCH');
-  const reportInventory = reportEntry ? 'history-consistent' as const : 'legacy-unavailable' as const;
   // The owned exporter only includes the reviewed synthetic pack. Check the
   // payload even when a historical package has no source-notice entry.
   for (const dependency of checked.manifest.dependencies.filter(item => item.kind === 'data' && item.availability === 'included')) {
@@ -550,7 +535,7 @@ export async function inspectProjectResearchPackageArtifacts(text: string, servi
       throw new ResearchPackageError('INTEGRITY_MISMATCH');
   }
   const artifacts = await verifyIncludedArtifacts(original, checked.manifest, hashText);
-  return { manifest: checked.manifest, original, nativeText, artifacts, inventories: { ...inventories, reportInventory } };
+  return { manifest: checked.manifest, original, nativeText, artifacts, inventories };
 }
 
 /** Validate the package and return detached evidence; import only the native project through the precommit gate. */

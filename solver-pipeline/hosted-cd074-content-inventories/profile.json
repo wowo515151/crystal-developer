@@ -1,6 +1,6 @@
 {
   "scope": "cd074-content-inventories",
-  "sourceBase": "4e8fcfaa60bbd27c918c7a6b8061d24e00972827",
+  "sourceBase": "391eb63db5a8e3063a2789a260c99f99d24bbf25",
   "version": 1,
   "files": [
     {
@@ -10,8 +10,8 @@
     },
     {
       "path": "apps/headless/src/generated-discovery-source-inventory.json",
-      "bytes": 7536,
-      "sha256": "f7abf02e01b2479d921fbcd68614c3a868c1d277b3eacd14744acc2eabeb4896"
+      "bytes": 7098,
+      "sha256": "3778cf397b145489c1a12ba766e44edf387bf519a840bc2dfdb6e61005f66cf6"
     },
     {
       "path": "apps/headless/src/native-catalogue-query-host.mjs",
@@ -35,8 +35,8 @@
     },
     {
       "path": "apps/headless/src/project-research-package.ts",
-      "bytes": 46316,
-      "sha256": "34e39a933b948d612e52248db5791fbd9ce879abbd30930e969dfdfa3108bdfb"
+      "bytes": 45086,
+      "sha256": "c79acc953fbc268fb0033a044b70995acddaf15c09e5f40ef301251bf4df8b10"
     },
     {
       "path": "apps/headless/src/project-session.ts",
@@ -45,13 +45,13 @@
     },
     {
       "path": "apps/headless/src/ranking-study-source-inventory.json",
-      "bytes": 8084,
-      "sha256": "364e4b18364fe6b14be4fd45ca28f4a839a203cab8ad3a402392225af7863ac4"
+      "bytes": 7646,
+      "sha256": "bade6115abccfa505c0ec7e746fcbb0c51253b78b29e08ce390691c392c9834b"
     },
     {
       "path": "apps/web/owned-workbench/generated-discovery-source-pins.mjs",
-      "bytes": 6692,
-      "sha256": "9c34f73abbdc572d32bca29b5a277fc25bd4932c9790511980448a90226dd7bb"
+      "bytes": 6278,
+      "sha256": "776e8f0799a44e9ea0a10a3ff9b195c338b50099ad290dbf8cced72a69758457"
     },
     {
       "path": "apps/web/public/data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/compositions/compositions_000_f4a74373245bd203.json",
@@ -380,13 +380,13 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "bytes": 43295,
-      "sha256": "a4cf9841763500c47b0a1a8088a3174f576f4af8e7bc4c7ad61569482fc009d2"
+      "bytes": 42769,
+      "sha256": "807bebe47abc40b63906e40cd299cdb8bc31077d38f493f64232dea611d83f55"
     },
     {
       "path": "scripts/run-cd074-source-notices.mjs",
-      "bytes": 342,
-      "sha256": "32520a96d61ae799181fa514dcc2ce670f848b487a456328aa404a7b867e9caa"
+      "bytes": 131,
+      "sha256": "f7bb409e2d721ec42c6f76c2746daeab292a97cd57d6b94744364ffb6dfd9dc6"
     },
     {
       "path": "scripts/verify-indexed-source-profile.mjs",
@@ -420,8 +420,8 @@
     },
     {
       "path": "tests/project-source-notices.test.mjs",
-      "bytes": 19560,
-      "sha256": "5063ec2a41064613d4c7304b0f5c16daff07338af399f3afd2ee40afb7f45513"
+      "bytes": 12287,
+      "sha256": "b9a586bd3a7660c5c7aebecc4e7d5e2b42fae136b5435904419f35bf1487b209"
     },
     {
       "path": "tests/projects/cases.ts",
@@ -442,96 +442,6 @@
       "path": "tests/thermoelectric/oracles.json",
       "bytes": 605,
       "sha256": "c23f7bec7581f5618b74b5f7883fe9fe0beaabfd2a571f3da60da411d7de05ae"
-    },
-    {
-      "path": "apps/headless/src/project-result-report.ts",
-      "bytes": 5960,
-      "sha256": "ccee3abff78907a04984da01469a06f7ac1490d72eb0ded3cac8b24ed1aa93d0"
-    },
-    {
-      "path": "apps/headless/src/result-export.ts",
-      "bytes": 11262,
-      "sha256": "564529d0b6b23bfb94d58221fe743c23d602ea30974a24c4eeda231dc36dd6b5"
-    },
-    {
-      "path": "packages/artifacts/src/store.ts",
-      "bytes": 19800,
-      "sha256": "6338ab5e800b566806ff965527cf5477cc8a97d107dd9295cb975da8da4b96d5"
-    },
-    {
-      "path": "packages/exports/src/csv.ts",
-      "bytes": 5924,
-      "sha256": "b19c0b3ed703e4de44b6ce6262601fdfda43a5dc381f484a40f4c5549a506362"
-    },
-    {
-      "path": "packages/contracts/src/native-schema-runtime.mjs",
-      "bytes": 8391,
-      "sha256": "026e2dcf63a4712165b9a21526e24f22138ca9736d2394e44c19f97359492774"
-    },
-    {
-      "path": "scripts/generate-contracts-native.mjs",
-      "bytes": 16434,
-      "sha256": "4f0e56381f8f4431d1ecc2093290c3a6c0f9322b9123a191ef84dce1def999c0"
-    },
-    {
-      "path": "packages/contracts/schemas/v1/ArtifactSummary.schema.json",
-      "bytes": 1311,
-      "sha256": "c22cc26213e26b1258b6ff826b4703bb0b338ed9184c2843713ba01a7863c71b"
-    },
-    {
-      "path": "packages/contracts/schemas/v1/CollectionRef.schema.json",
-      "bytes": 935,
-      "sha256": "d8eaf9a04e151322bf39fd223cb2176e20e8b4f25030a643d39f0d2c0e3b374d"
-    },
-    {
-      "path": "packages/contracts/schemas/v1/Hash.schema.json",
-      "bytes": 272,
-      "sha256": "0b70fb377a1f50eac919bef682a0f6f362d0c16ef739d93a8eb2e53b12f003ba"
-    },
-    {
-      "path": "packages/contracts/schemas/v1/Identifier.schema.json",
-      "bytes": 233,
-      "sha256": "51842406719e78fa2ed563d8553f209aa89373ceb273c7cd35d2984cbd98b81d"
-    },
-    {
-      "path": "packages/contracts/schemas/v1/InlineTable.schema.json",
-      "bytes": 1159,
-      "sha256": "1399b0d7dc2bd6216bd45ed499c699a7baaf7c53a628f9b8348b5750aa36e917"
-    },
-    {
-      "path": "packages/contracts/schemas/v1/JsonRecord.schema.json",
-      "bytes": 416,
-      "sha256": "0d1c3834de7cc28f2c762708d629a98478088a9636e3b26d7f30d972ae7b102c"
-    },
-    {
-      "path": "packages/contracts/schemas/v1/JsonValue.schema.json",
-      "bytes": 1019,
-      "sha256": "8ab0525e71d1b40605e1210e7e41c04ddbc439360f5828b52b1978fb02240549"
-    },
-    {
-      "path": "packages/contracts/schemas/v1/OutputTableArguments.schema.json",
-      "bytes": 693,
-      "sha256": "6f9ad81ae06ad0084c7ee14d4ed123aef8287fadc7286c37f7dab0a59ef504b8"
-    },
-    {
-      "path": "packages/contracts/schemas/v1/Provenance.schema.json",
-      "bytes": 1786,
-      "sha256": "bec6bf80d8ebad410fe8431d11808d4e472243aa45c26b0b47bad3744f6a0c2c"
-    },
-    {
-      "path": "packages/contracts/schemas/v1/SourceRef.schema.json",
-      "bytes": 1260,
-      "sha256": "e33c987c11902441e9fc29e87b299694e6aee46517abc8237318245e6735ec03"
-    },
-    {
-      "path": "packages/contracts/schemas/v1/SourceSnapshot.schema.json",
-      "bytes": 792,
-      "sha256": "e054a2791c954b59836cd99a616f8e1976e7b33c32e6bb73b7d030d3b46920a2"
-    },
-    {
-      "path": "packages/contracts/schemas/v1/TableData.schema.json",
-      "bytes": 251,
-      "sha256": "53d631efa37dff191fa299f8352c0b1dc56eb43b316c56280600c9fbdf395571"
     }
   ]
 }
