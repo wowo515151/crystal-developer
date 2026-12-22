@@ -48,7 +48,7 @@ jobs:
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '9c54c9edc4ee742a3659ebbafe3729a5964aa9d8aaa6a68f355cbf5a40d58246' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'd0882b522086288774fa4a2285219a28bb1e4c543de865917ffd69fd16b507e0' ]]
           jq -e '.version == 1 and .scope == "generated-discovery-workbench" and (.files | length) == 250 and (.assets | length) == 23' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
@@ -71,7 +71,7 @@ jobs:
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
           export GIT_NO_LAZY_FETCH=1
-          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-generated-discovery-workbench/profile.json --sha-pinned --workbench --runner scripts/verify-generated-discovery-workbench.mjs --runner-sha256 e7c8665dc5df553366d48d58efc7016745d4191174405df453d8cd6da6cd0516 --fixture apps/web/owned-workbench/hosted-generated-discovery-workbench-fixture.mjs | jq -c '{profile,profileGitBlob,files,assets,bytes,buildInputs,resultRoute}'
+          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-generated-discovery-workbench/profile.json --sha-pinned --workbench --runner scripts/verify-generated-discovery-workbench.mjs --runner-sha256 b674555722b0671d8f68a406e41f11ef936695bfedbbb399f8045628e2d1bf5a --fixture apps/web/owned-workbench/hosted-generated-discovery-workbench-fixture.mjs | jq -c '{profile,profileGitBlob,files,assets,bytes,buildInputs,resultRoute}'
       - name: Verify workbench generated evidence inspection
         id: browser
         env:

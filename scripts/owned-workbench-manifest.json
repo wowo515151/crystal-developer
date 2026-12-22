@@ -12,7 +12,7 @@
     { "path": "apps/headless/src/research-import-staging.ts", "sha256": "fc82e7428477a9dc0b2a8d99d2cec8bd6babfc3e4a596e5c8e88efb1d042155b" },
     { "path": "apps/web/owned-workbench/project-restore-view.mjs", "sha256": "9ed6858194402815d4bd5bf7eb874d8653fc4f18fabec4dddd931355dffd918e" },
     { "path": "apps/web/owned-workbench/declared-detector-project.ts", "sha256": "024460d2d8e7d214db23b8b0baba1093c3a8b9aeb973789b81ae7cb35c8c1076" },
-    {"path": "apps/web/generated-discovery/campaign-view.mjs", "sha256": "2e78fac37f7371058244ddfa18547aadfe1efb70886d0550bbbdaf13c639d292"},
+    {"path": "apps/web/generated-discovery/campaign-view.mjs", "sha256": "c07234e5fdccbf89e3ebae02c6d4ab330076435de40b499ee8ce881fa9bfba6d"},
     { "path": "apps/web/generated-discovery/view.mjs", "sha256": "aa1981de2e6ff0df0061c6143a18bdd6cd86029453834984f2e95d3e30086086" },
     { "path": "apps/headless/src/generated-discovery-project-core.ts", "sha256": "f5caa52d2a14d6bca7833bae063b2ae3669081a4ca0f99f547d0b02309c8adb3" },
     { "path": "packages/chains/src/generated-discovery-campaign.ts", "sha256": "6b6c69836fa29718d19aebf7561d0915f9dfbf3848c8e253ea6069324a1ce9b7" },

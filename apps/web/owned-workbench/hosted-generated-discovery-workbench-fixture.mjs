@@ -150,18 +150,21 @@ try {
   check(part('result').textContent === '' && part('package').value === '', 'PROJECT_STALE');
   part('saved').click(); await wait(() => part('status').textContent.startsWith('Saved evidence inspected'));
   check(JSON.parse(part('result').textContent).entries.length === 0, 'OTHER');
-  phase = 'CAMPAIGN';
+  phase = 'CAMPAIGN_START';
   const campaign = el('generated-discovery-campaign'), control = name => campaign.querySelector('[data-' + name + ']');
   el('project-id').value = 'project:ui-bound'; el('open').click();
   await wait(() => el('project-state').textContent.includes('project:ui-bound') && el('status').textContent !== 'Working…');
   await wait(() => !control('run').disabled);
   control('run').click(); control('cancel').click();
   await wait(() => control('status').textContent.startsWith('Native campaign settled'));
+  phase = 'CAMPAIGN_PARTIAL';
   const partialUI = JSON.parse(control('result').textContent);
   check(partialUI.accounting.pending > 0 && !control('resume').disabled && !control('save').disabled, 'CAMPAIGN');
+  phase = 'CAMPAIGN_SAVE';
   control('save').click();
   await wait(() => control('status').textContent.startsWith('Project evidence committed'));
   check(control('save').disabled, 'CAMPAIGN');
+  phase = 'CAMPAIGN_RESUME';
   control('resume').click();
   await wait(() => control('status').textContent.startsWith('Native campaign settled'));
   const completeUI = JSON.parse(control('result').textContent);
@@ -169,11 +172,13 @@ try {
     completeUI.rows.some(row => row.outcomes.some(outcome => outcome.outcome === 'missing-evidence')), 'CAMPAIGN');
   control('save').click();
   await wait(() => control('status').textContent.startsWith('Project evidence committed'));
+  phase = 'CAMPAIGN_LINEAGE';
   part('saved').click(); await wait(() => part('status').textContent.startsWith('Saved evidence inspected'));
   const retainedUI = JSON.parse(part('result').textContent).entries;
   check(retainedUI.length === 4 && retainedUI[3].parent.sha256 === retainedUI[2].sha256 &&
     retainedUI[3].requestSHA256 === retainedUI[2].requestSHA256 && retainedUI[3].bindings.photovoltaic === null, 'CAMPAIGN');
   part('export').click(); await wait(() => part('package').value.length > 0);
+  phase = 'CAMPAIGN_IMPORT';
   const exportedUI = part('package').value;
   el('project-id').value = 'project:ui-other'; el('open').click();
   await wait(() => el('project-state').textContent.includes('project:ui-other') && el('status').textContent !== 'Working…');

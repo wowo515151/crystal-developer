@@ -2,6 +2,7 @@
 export function mountGeneratedDiscoveryCampaign(container, services) {
   const doc = container.ownerDocument, root = doc.createElement('div');
   root.dataset.discoveryCampaign = '';
+  root.dataset.independentChainView = '';
   root.innerHTML = `<p>Run a bounded hypothetical campaign using declared candidates. No candidate-bound models are configured here, so missing evidence remains explicit. Results are unqualified.</p>
     <label>Declared parent and policy <select data-choice></select></label>
     <button type="button" data-run>Run new campaign</button>

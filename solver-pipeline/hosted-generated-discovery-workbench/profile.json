@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "generated-discovery-workbench",
-  "sourceBase": "0bb30bbe17939ebdd0e1ea1e9287826ab2e9bc19",
+  "sourceBase": "afef8f38ff185cf4a6671f254cbd99403d088404",
   "files": [
     {
       "path": "apps/headless/commands/chain-d-replay.mjs",
@@ -233,7 +233,7 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-generated-discovery-workbench-fixture.mjs",
-      "sha256": "32c0251661aaab9cdd8296f57080834ff980038100e792b16078a3cc5db9b69b"
+      "sha256": "c8bda5b8617cce978543931c5cb6c3f15b2e2e9cb86cef56fd60c9d3c063de04"
     },
     {
       "path": "apps/web/owned-workbench/index.html",
@@ -965,11 +965,11 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "2ee2b5713608c4a27c3da1245405e8fe32ce9740ce98311370381ea8fe503b11"
+      "sha256": "9b9d6f399c46bf3b0dfc76fe58c60241e9fde0839af3d9477fa89afe1797f3f9"
     },
     {
       "path": "scripts/verify-generated-discovery-workbench.mjs",
-      "sha256": "e7c8665dc5df553366d48d58efc7016745d4191174405df453d8cd6da6cd0516"
+      "sha256": "b674555722b0671d8f68a406e41f11ef936695bfedbbb399f8045628e2d1bf5a"
     },
     {
       "path": "scripts/verify-indexed-source-profile.mjs",
@@ -1001,7 +1001,7 @@
     },
     {
       "path": "apps/web/generated-discovery/campaign-view.mjs",
-      "sha256": "2e78fac37f7371058244ddfa18547aadfe1efb70886d0550bbbdaf13c639d292"
+      "sha256": "c07234e5fdccbf89e3ebae02c6d4ab330076435de40b499ee8ce881fa9bfba6d"
     }
   ],
   "assets": [
