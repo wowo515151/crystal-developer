@@ -25,6 +25,7 @@ import { runFirstPartyGraphAutomorphism } from './adapters/first-party-graph-aut
 import { runFirstPartyCoulombMatrixSpectrum } from './adapters/first-party-coulomb-matrix-spectrum-adapter.mjs';
 import { runMolstarTMAlign } from './adapters/molstar-tmalign-adapter.mjs';
 import { molstarTMAlignExample } from './adapters/molstar-tmalign-example.mjs';
+import { gansuRHFAdapter } from './adapters/gansu-rhf-host.mjs';
 
 const firstPartyMorseBondGraphExamples = [
   { id: 'morse-equilibrium-pair', label: 'Morse bond: equilibrium', input: {
@@ -825,6 +826,22 @@ const optionalWebgpuMdLJ=Object.freeze({
   availability:checkWebgpuMdLJAvailability,run:webgpuMdLJAdapter.run,
 });
 
+const optionalGansuRHF = Object.freeze({
+  id: gansuRHFAdapter.id, name: 'GANSU Lite · H2 RHF/STO-3G',
+  description: 'Run a bounded neutral singlet H2 restricted Hartree–Fock calculation with a fixed STO-3G basis.',
+  status: 'Opt-in provisioned browser adapter',
+  browserExecution: 'Requires the pinned same-origin GANSU worker and WASM assets. Two independent browser jobs are supported; JS fallback is rejected.',
+  outputEvidence: 'Returns total energy in hartree for the supplied bond length. The worker reports the active WASM backend.',
+  inputExample: { bondBohr: 1.4 },
+  evidence: gansuRHFAdapter.evidence,
+  licenseNotice: 'GANSU Lite is BSD-3-Clause. Provisioning must retain upstream license and applicable component notices.',
+  licenseUrl: 'https://github.com/Yasuaki-Ito/GANSU-Lite/blob/58237bc616e9795f393b3d5272805ecef6d377ad/LICENSE',
+  limits: ['Neutral singlet H2 only, 1–3 bohr, fixed STO-3G and RHF.',
+    'Independent workers do not establish kernel threading, GPU compute, or speedup.',
+    'No broader physical or method validation is implied.'],
+  run: gansuRHFAdapter.run,
+});
+
 const optionalHighsLP = Object.freeze({
   id: 'highs-js-bounded-lp', name: 'HiGHS-JS · bounded continuous LP',
   description: 'Maximize a two-variable continuous linear model with bounded integer coefficients and upper-bound rows.',
@@ -857,15 +874,17 @@ const optionalOrtMatrix = Object.freeze({
   run: async (...args) => (await import('./adapters/ort-matrix-host.mjs')).runOrtMatrix(...args),
 });
 
-export function getSolver(id, {enableWebgpuMdLJ=false, enableHighsLP=false, enableOrtMatrix=false}={}) {
+export function getSolver(id, {enableWebgpuMdLJ=false, enableHighsLP=false, enableOrtMatrix=false, enableGansuRHF=false}={}) {
   return solverRegistry.find(entry => entry.id === id) ??
     [...(enableWebgpuMdLJ === true ? [optionalWebgpuMdLJ] : []), ...(enableHighsLP === true ? [optionalHighsLP] : []),
-      ...(enableOrtMatrix === true ? [optionalOrtMatrix] : [])].find(entry => entry.id === id) ?? null;
+      ...(enableOrtMatrix === true ? [optionalOrtMatrix] : []),
+      ...(enableGansuRHF === true ? [optionalGansuRHF] : [])].find(entry => entry.id === id) ?? null;
 }
 
-export function publicSolverList({enableWebgpuMdLJ=false, enableHighsLP=false, enableOrtMatrix=false}={}) {
+export function publicSolverList({enableWebgpuMdLJ=false, enableHighsLP=false, enableOrtMatrix=false, enableGansuRHF=false}={}) {
   const entries = [...solverRegistry, ...(enableWebgpuMdLJ === true ? [optionalWebgpuMdLJ] : []),
-    ...(enableHighsLP === true ? [optionalHighsLP] : []), ...(enableOrtMatrix === true ? [optionalOrtMatrix] : [])];
+    ...(enableHighsLP === true ? [optionalHighsLP] : []), ...(enableOrtMatrix === true ? [optionalOrtMatrix] : []),
+    ...(enableGansuRHF === true ? [optionalGansuRHF] : [])];
   return entries.map(({ id, name, description, status, browserExecution, outputEvidence, evidence, limits, licenseNotice, licenseUrl, inputExample, curatedExamples }) => ({
     id, name, description, status, browserExecution, outputEvidence, limits, licenseNotice, licenseUrl,
     evidence: evidence.map(({ title, url, checkedAt }) => ({ title, url, checkedAt })),
