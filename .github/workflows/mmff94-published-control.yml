@@ -1,0 +1,89 @@
+name: Published MMFF94 control
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - name: Retrieve exact first-party inputs
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone /scripts/verify-mmff94-published-control.mjs /scripts/stage-solver-packages.mjs /scripts/acquisition.mjs /scripts/bootstrap-policy.mjs /scripts/build-diagnostic.mjs /solver-pipeline/packages.json
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          echo 'b75ee86befca9e7ef69b312e4773dd194bdbaf3ef161d3086a5f980b6f623eb2  scripts/verify-mmff94-published-control.mjs' | sha256sum --check --status
+          echo 'd40bbed388dd3492c00b100dd032411c6167f08e8b57776692ba9ade305df00d  scripts/stage-solver-packages.mjs' | sha256sum --check --status
+          echo '0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1  scripts/acquisition.mjs' | sha256sum --check --status
+          echo '5fe17809f5af9f648a7856a32041ac347356c3a5538755055ecbeae47f25aa2f  scripts/bootstrap-policy.mjs' | sha256sum --check --status
+          echo 'ac9db5b80871292c7f7c436a96007cf51392e75cd96f5f74dfa2c6d66dfdf753  scripts/build-diagnostic.mjs' | sha256sum --check --status
+          echo 'cd62526f09c22ea472cccb419dd6cbd49e4a59031679815908bf2bc2968670c9  solver-pipeline/packages.json' | sha256sum --check --status
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+      - name: Evaluate published formaldehyde control
+        id: control
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GIT_NO_LAZY_FETCH: '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" ]]
+          "$node" scripts/verify-mmff94-published-control.mjs >/dev/null 2>&1
+      - name: Boundary ${{ steps.control.outputs.phase || 'BOOTSTRAP' }}
+        if: ${{ always() && steps.control.outcome == 'failure' }}
+        run: ':'
+      - name: Geometry ${{ steps.control.outputs.geometry }}
+        if: ${{ success() }}
+        run: ':'
+      - name: Structure ${{ steps.control.outputs.structure }}
+        if: ${{ success() }}
+        run: ':'
+      - name: Energies ${{ steps.control.outputs.energies }}
+        if: ${{ success() }}
+        run: ':'
+      - name: Archive ${{ steps.control.outputs.archive }}
+        if: ${{ success() }}
+        run: ':'
+      - name: Metrics ${{ steps.control.outputs.metrics }}
+        if: ${{ success() }}
+        env:
+          METRICS: ${{ steps.control.outputs.metrics }}
+        run: |
+          python3 - <<'PY'
+          import os
+          fields = os.environ['METRICS'].split(',')
+          if len(fields) != 5 or fields[4] != 'true':
+              raise SystemExit(1)
+          PY
