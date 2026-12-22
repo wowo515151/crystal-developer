@@ -43,7 +43,7 @@ jobs:
           git sparse-checkout set --no-cone /scripts/verify-mmff94-published-control.mjs /scripts/stage-solver-packages.mjs /scripts/acquisition.mjs /scripts/bootstrap-policy.mjs /scripts/build-diagnostic.mjs /solver-pipeline/packages.json
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          echo 'b75ee86befca9e7ef69b312e4773dd194bdbaf3ef161d3086a5f980b6f623eb2  scripts/verify-mmff94-published-control.mjs' | sha256sum --check --status
+          echo '451c5d8e35690c0d4d3e16364e5a6acaf8c3b508d2210c142ad16aa76c1a3a3f  scripts/verify-mmff94-published-control.mjs' | sha256sum --check --status
           echo 'd40bbed388dd3492c00b100dd032411c6167f08e8b57776692ba9ade305df00d  scripts/stage-solver-packages.mjs' | sha256sum --check --status
           echo '0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1  scripts/acquisition.mjs' | sha256sum --check --status
           echo '5fe17809f5af9f648a7856a32041ac347356c3a5538755055ecbeae47f25aa2f  scripts/bootstrap-policy.mjs' | sha256sum --check --status

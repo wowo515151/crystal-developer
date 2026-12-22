@@ -84,16 +84,17 @@ try {
   globalThis.fetch=async url=>{ check(String(url)===resource,'ENGINE'); return new Response(readFileSync(join(temp,'assets/solvers/resources.json'))); };
   const OCL=await import(pathToFileURL(join(temp,'assets/solvers/openchemlib.js')).href);
   await OCL.Resources.registerFromUrl(resource);
-  const molNative=new OCL.Molecule(), mapping=[];
+  const molNative=new OCL.Molecule(control.atoms.length, control.bonds.length), mapping=[];
   for (const a of control.atoms) {
     const i=molNative.addAtom({C:6,O:8,H:1}[a.element]); mapping.push(i);
     molNative.setAtomX(i,a.xyz[0]); molNative.setAtomY(i,a.xyz[1]); molNative.setAtomZ(i,a.xyz[2]);
   }
-  for (const b of control.bonds) molNative.addBond(mapping[b.a-1],mapping[b.b-1],
+  for (const b of control.bonds) molNative.addOrChangeBond(mapping[b.a-1],mapping[b.b-1],
     b.order===1 ? OCL.Molecule.cBondTypeSingle : OCL.Molecule.cBondTypeDouble);
   check(molNative.getAllAtoms()===4 && molNative.getAllBonds()===3 && mapping.every((i,j)=>
     molNative.getAtomicNo(i)==={C:6,O:8,H:1}[control.atoms[j].element] && molNative.getAtomCharge(i)===0 &&
-    [molNative.getAtomX(i),molNative.getAtomY(i),molNative.getAtomZ(i)].every((x,k)=>x===control.atoms[j].xyz[k])), 'ENGINE');
+    [molNative.getAtomX(i),molNative.getAtomY(i),molNative.getAtomZ(i)].every((x,k)=>x===control.atoms[j].xyz[k])) &&
+    control.bonds.every(b=>molNative.getBondOrder(molNative.getBond(mapping[b.a-1],mapping[b.b-1]))===b.order), 'ENGINE');
   phase='EVALUATION';
   const energy=new OCL.ForceFieldMMFF94(molNative,protocol.table).getTotalEnergy();
   check(Number.isFinite(energy), 'EVALUATION');
