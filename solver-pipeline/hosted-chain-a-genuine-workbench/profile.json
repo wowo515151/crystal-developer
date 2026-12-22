@@ -369,9 +369,9 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-chain-a-genuine-workbench.mjs",
-      "gitBlob": "03be8f23fc8964109da54456885edc1e739fe12b",
-      "sha256": "80a0ad877a60e86a50f91f4492fdd4877dee273eec8113593efe74c2871ed090",
-      "bytes": 5887
+      "gitBlob": "f1a44113e2a969a8be22d4868ff955015eb91aea",
+      "sha256": "47b9680070d137bcaf89af9b0dc9cbac833dd1c3286a8f7d8524e7e0c3686870",
+      "bytes": 6268
     },
     {
       "path": "apps/web/owned-workbench/index.html",

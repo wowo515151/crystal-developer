@@ -47,7 +47,7 @@ jobs:
           profile='solver-pipeline/hosted-chain-a-genuine-workbench/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '6b5abac82b6dd8a56bd33cb87fcdd43f610d4069878ba1f83b42d799c80a0555' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '0c4b484edabaf5efe28fd55a2953dbe3cfd86509beca3c4bf0cc6ec921683db1' ]]
           jq -e '.version == 1 and (.files | length) == 271 and (.assets | length) == 0' "$profile" >/dev/null
           paths=("/$profile" '/.github/workflows/chain-a-genuine-workbench.yml')
           while IFS= read -r file; do

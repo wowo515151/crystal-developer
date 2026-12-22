@@ -55,16 +55,20 @@ try {
   await wait(() => el('retained-chain-data').textContent.includes('integrity-checked-untrusted'), 'INSPECT_PROJECT');
   const retained = JSON.parse(el('retained-chain-data').textContent);
   check(retained.length === 1 && retained[0].owner === 'chain-a' &&
-    retained[0].binding.selectedCid === cid && retained[0].binding.source.sha256 === sourceHash &&
+    retained[0].binding.selectedCid === cid && retained[0].binding.source.id === 'pubchem' + cid &&
+    /^[0-9a-f]{64}$/.test(retained[0].binding.source.sha256) &&
     retained[0].binding.steps.at(-1).outputSHA256 === artifactHash && retained[0].trust === 'integrity-checked-untrusted', 'RETAINED_BINDING');
   el('show-chain-package').click();
   await wait(() => el('retained-chain-package').value.length > 0, 'SHOW_PACKAGE');
   const retainedText = el('retained-chain-package').value;
+  const retainedCapture = JSON.parse(retainedText).entries.find(item => item.id === 'source').data;
+  check(retainedCapture.records.find(row => row.cid === cid)?.sha256 === sourceHash, 'RETAINED_BINDING');
   part('export').click(); await wait(() => part('package').value.length > 0, 'EXPORT');
   const pkg = JSON.parse(part('package').value), project = JSON.parse(pkg.entries.find(item => item.id === 'project').data);
   const study = project.revisions.at(-1).document.authoredRecords[0].study;
   check(study.selection.cid === cid && study.selection.artifactSHA256 === artifactHash &&
     study.capture.records.find(row => row.cid === cid)?.sha256 === sourceHash &&
+    study.rows.find(row => row.cid === cid)?.geometry?.source.sha256 === retained[0].binding.source.sha256 &&
     study.counts.requested === cids.length && study.counts.scientificallyQualified === 0 &&
     JSON.parse(retainedText).entries.find(item => item.id === 'inputs').data.selection.cid === cid, 'EXPORT_BINDING');
   part('reopen').click();
