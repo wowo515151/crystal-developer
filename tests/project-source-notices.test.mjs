@@ -11,6 +11,8 @@ import { canonical } from '../packages/imports/src/json.ts';
 import { ArtifactStore, MemoryArtifactBackend } from '../packages/artifacts/src/store.ts';
 import { WorkbenchProjectSession } from '../apps/headless/src/project-session.ts';
 import { retainProjectResultReport } from '../apps/headless/src/project-result-report.ts';
+import { createNativeValidators } from '../packages/contracts/src/native-schema-runtime.mjs';
+import { admitSchema } from '../scripts/generate-contracts-native.mjs';
 
 const hash = async text => createHash('sha256').update(text).digest('hex');
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
@@ -26,8 +28,15 @@ test('native result producer is explicitly retained, exported and restored inert
   const run = await projectRunFixture(services, document);
   const provenance = { origin: 'synthetic_fixture', extraction: 'derived', review: 'validated_schema', phaseMatch: 'unresolved',
     sources: [], methodId: 'fixture:report', methodVersion: '1', inputIds: [], limitations: ['Authored synthetic evidence.'] };
-  const allowed = new Set(), artifacts = new ArtifactStore({ projectId: 'project:report', backend: new MemoryArtifactBackend(),
-    validators: store.services.contracts, authorizeSelection: item => allowed.has(item.summary.id), id: () => 'artifact:report' });
+  const schemaNames = ['ArtifactSummary', 'CollectionRef', 'Hash', 'Identifier', 'InlineTable', 'JsonRecord', 'JsonValue',
+    'OutputTableArguments', 'Provenance', 'SourceRef', 'SourceSnapshot', 'TableData'];
+  const schemas = schemaNames.map(name => JSON.parse(read('packages/contracts/schemas/v1/' + name + '.schema.json')));
+  const byId = new Map(schemas.map(schema => [schema.$id, schema]));
+  for (const schema of schemas) admitSchema(schema, byId, true);
+  const allowed = new Set(); let artifactId = 0;
+  const artifacts = new ArtifactStore({ projectId: 'project:report', backend: new MemoryArtifactBackend(),
+    validators: createNativeValidators(schemas), authorizeSelection: item => allowed.has(item.summary.id),
+    id: () => 'artifact:report:' + artifactId++ });
   const native = artifacts.openRun({ runId: run.runId, source: document.source, provenance });
   await native.outputTable({ name: 'synthetic-table', data: native.createCollection([{ id: 'row:one', value: '1.000' }]) });
   run.artifacts = await native.finish('succeeded');

@@ -1,6 +1,6 @@
 {
   "scope": "cd074-content-inventories",
-  "sourceBase": "e4161d066ae7ce43eed07a66865f62521d8a4f19",
+  "sourceBase": "87cf60d0deb989311e4cbc3ea147bcd274d1fd33",
   "version": 1,
   "files": [
     {
@@ -420,8 +420,8 @@
     },
     {
       "path": "tests/project-source-notices.test.mjs",
-      "bytes": 17674,
-      "sha256": "652266f243528e2d2eb9889c169c3c3cea45f97fe7dceff0890aa4a41234d9a6"
+      "bytes": 18358,
+      "sha256": "8133b4cbd51033f9fec7ce6ec89003bf8b0907dcba9f5d8a4917e2443769683c"
     },
     {
       "path": "tests/projects/cases.ts",
@@ -462,6 +462,76 @@
       "path": "packages/exports/src/csv.ts",
       "bytes": 5924,
       "sha256": "b19c0b3ed703e4de44b6ce6262601fdfda43a5dc381f484a40f4c5549a506362"
+    },
+    {
+      "path": "packages/contracts/src/native-schema-runtime.mjs",
+      "bytes": 8391,
+      "sha256": "026e2dcf63a4712165b9a21526e24f22138ca9736d2394e44c19f97359492774"
+    },
+    {
+      "path": "scripts/generate-contracts-native.mjs",
+      "bytes": 16434,
+      "sha256": "4f0e56381f8f4431d1ecc2093290c3a6c0f9322b9123a191ef84dce1def999c0"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/ArtifactSummary.schema.json",
+      "bytes": 1311,
+      "sha256": "c22cc26213e26b1258b6ff826b4703bb0b338ed9184c2843713ba01a7863c71b"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/CollectionRef.schema.json",
+      "bytes": 935,
+      "sha256": "d8eaf9a04e151322bf39fd223cb2176e20e8b4f25030a643d39f0d2c0e3b374d"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/Hash.schema.json",
+      "bytes": 272,
+      "sha256": "0b70fb377a1f50eac919bef682a0f6f362d0c16ef739d93a8eb2e53b12f003ba"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/Identifier.schema.json",
+      "bytes": 233,
+      "sha256": "51842406719e78fa2ed563d8553f209aa89373ceb273c7cd35d2984cbd98b81d"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/InlineTable.schema.json",
+      "bytes": 1159,
+      "sha256": "1399b0d7dc2bd6216bd45ed499c699a7baaf7c53a628f9b8348b5750aa36e917"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/JsonRecord.schema.json",
+      "bytes": 416,
+      "sha256": "0d1c3834de7cc28f2c762708d629a98478088a9636e3b26d7f30d972ae7b102c"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/JsonValue.schema.json",
+      "bytes": 1019,
+      "sha256": "8ab0525e71d1b40605e1210e7e41c04ddbc439360f5828b52b1978fb02240549"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/OutputTableArguments.schema.json",
+      "bytes": 693,
+      "sha256": "6f9ad81ae06ad0084c7ee14d4ed123aef8287fadc7286c37f7dab0a59ef504b8"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/Provenance.schema.json",
+      "bytes": 1786,
+      "sha256": "bec6bf80d8ebad410fe8431d11808d4e472243aa45c26b0b47bad3744f6a0c2c"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/SourceRef.schema.json",
+      "bytes": 1260,
+      "sha256": "e33c987c11902441e9fc29e87b299694e6aee46517abc8237318245e6735ec03"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/SourceSnapshot.schema.json",
+      "bytes": 792,
+      "sha256": "e054a2791c954b59836cd99a616f8e1976e7b33c32e6bb73b7d030d3b46920a2"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/TableData.schema.json",
+      "bytes": 251,
+      "sha256": "53d631efa37dff191fa299f8352c0b1dc56eb43b316c56280600c9fbdf395571"
     }
   ]
 }
