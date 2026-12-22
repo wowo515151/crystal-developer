@@ -215,7 +215,7 @@ export async function checkThermoelectricLegContract(environment) {
     checkpoint('LEG_ASSERT');
     for (const result of legacy) { assert.equal(result.profile, 'densified-ceramic-mass'); assert.equal(result.basis.unit, 'CAD/kg'); }
     const incompatible = { ...request.product, conditions: { ...conditions, carrierType: 'unmatched-carrier',
-      direction: 'unmatched-direction', electricalBoundary: 'open-circuit' } };
+      direction: 'unmatched-direction', tensorConvention: 'fictional-declared-frame', electricalBoundary: 'open-circuit' } };
     checkpoint('INCOMPATIBLE');
     const uncertain = await inspect('synthesis.planThermoelectricLeg', incompatible, true);
     checkpoint('LEG_ASSERT');

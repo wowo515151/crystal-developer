@@ -113,7 +113,7 @@ function dimensions(value: unknown): asserts value is ProcessDimension[] {
 }
 function propertyConditions(value: unknown): asserts value is PropertyConditions {
   const numeric: Record<string, string> = { temperature: 'absolute-temperature', pressure: 'pressure', frequency: 'frequency', carrierConcentration: 'number-density', strain: 'dimensionless' };
-  const data = object(value, [...Object.keys(numeric), 'direction', 'tensorConvention', 'doping', 'carrierType', 'form', 'measurementMethod', 'contribution'], []);
+  const data = object(value, [...Object.keys(numeric), 'direction', 'tensorConvention', 'doping', 'carrierType', 'form', 'measurementMethod', 'contribution', 'electricalBoundary'], []);
   for (const [key, item] of Object.entries(data)) {
     if (Object.hasOwn(numeric, key)) { const q = object(item, ['value', 'unit', 'basis'], ['value', 'unit']); text(q.unit); if (!Object.hasOwn(physicalUnits, q.unit) || physicalUnits[q.unit].dimension !== numeric[key]) invalid('Invalid property context dimension'); if (typeof q.value !== 'number' || !Number.isFinite(q.value) || Math.abs(q.value) > 1e15 || !['temperature', 'strain'].includes(key) && q.value < 0) invalid('Invalid physical property condition'); convertQuantity(item as Quantity, q.unit); }
     else text(item);
