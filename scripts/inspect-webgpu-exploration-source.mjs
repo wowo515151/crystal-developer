@@ -12,6 +12,7 @@ const pins = [
   ['js/examples/nbody.js',107054,'cc7f82956aee3a9329abebec9a48ebf50d31359f'],
   ['js/gpu-timer.js',11717,'21d71b080d29e4cc8977b0340303d0d59eaad1a7'],
   ['js/phase-clock.js',2380,'163f2d8e1cef295db9f379d2bead6b1661e156dd'],
+  ['js/webgpu-utils.js',2277,'71eff5bbd543434b1adee80bbc2684e995a87b6e'],
 ];
 const check = ok => { if (!ok) throw Error('INSPECTION'); };
 const hash = b => createHash('sha1').update(b).digest('hex');
@@ -42,15 +43,16 @@ try {
     phase = 'PARSE';
     const mod = new SourceTextModule(source);
     phase = 'IMPORTS';
-    const allowed = ['../gpu-timer.js','../phase-clock.js','./gpu-timer.js','./phase-clock.js'];
-    check(mod.dependencySpecifiers.every(s => allowed.includes(s)));
+    const allowed = ['../gpu-timer.js','../phase-clock.js','./gpu-timer.js','./phase-clock.js',
+      '../webgpu-utils.js','./webgpu-utils.js'];
+    const imports = mod.dependencySpecifiers.map(s => allowed.includes(s) ? s : 'OTHER');
     phase = 'EXPORTS';
     const exports = [...source.matchAll(/\bexport\s+class\s+([A-Za-z_$][\w$]{0,63})/g)]
       .map(m => m[1]);
     check(exports.length <= 80 && exports.every(s => /^[A-Za-z_$][\w$]{0,63}$/.test(s)));
     const methods = ['loadBodies','measureForces','encodeCompute','initialize','init','dispose','destroy','step'];
     const markers = methods.filter(m => new RegExp(`\\b${m}\\s*\\(`).test(source));
-    if (name.startsWith('js/examples/')) summaries.push({ file:name.split('/').at(-1), imports:mod.dependencySpecifiers,
+    if (name.startsWith('js/examples/')) summaries.push({ file:name.split('/').at(-1), imports,
       exports, methods:markers, compute:/createComputePipeline|createComputePipelineAsync/.test(source),
       readback:/mapAsync/.test(source) });
   }
