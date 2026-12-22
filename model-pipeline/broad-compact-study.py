@@ -331,6 +331,54 @@ def fit_stage(archive, entry, pins, policy, frozen_rows, freeze_path, freeze_has
         "nativeAdmission": False, "scientificAdmission": False}
 
 
+def prepare_source(args):
+    phase, observed = "entry-guard", None
+    try:
+        if args.network_isolation != "unavailable" or args.metadata_only:
+            raise ValueError("HOSTED_ISOLATED_FIRST_ATTEMPT_REQUIRED")
+        phase = "interpreter-profile"
+        observed = G.BASE.BASE.observed_python_profile()
+        pins = json.loads((ROOT / "data-pipeline/reviewed-pins.json").read_bytes(), object_pairs_hook=G.AUDIT._unique)
+        _, pins = G.BASE.BASE.select_runtime_pins(pins, observed)
+        phase = "hosted-identity"
+        G.CONTROLLER.assert_hosted(pins)
+        if os.environ.get("HOSTED_EXECUTION_AUTHORIZED") != "true" or os.environ.get("GITHUB_RUN_ATTEMPT") != "1":
+            raise ValueError("HOSTED_ISOLATED_FIRST_ATTEMPT_REQUIRED")
+        destination = (Path(os.environ["RUNNER_TEMP"]) / "cd-broad-compact").resolve()
+        if args.archive.resolve() != destination / "snapshot.zip" or args.deb.resolve() != destination / "aflow.deb":
+            raise ValueError("HOSTED_ISOLATED_FIRST_ATTEMPT_REQUIRED")
+        phase = "source-identity"
+        G.CONTROLLER.source_identity(pins["source"])
+        phase = "publisher-metadata"
+        metadata = G.CONTROLLER.verify_metadata(pins["source"], pins["bounds"])
+        phase = "bounded-data-acquisition"
+        acquired = G.CONTROLLER.acquire(pins["source"], args.archive)
+        args.archive.chmod(0o400)
+        print(json.dumps({"publisherVerified": bool(metadata), "acquisition": acquired}, sort_keys=True))
+        return 0
+    except Exception as error:
+        # Fixed classifications only. Never emit exception text or provider bodies.
+        allowed = {"INTERPRETER_PIN_MISMATCH", "INTERPRETER_CANDIDATES_INVALID",
+                   "INTERPRETER_IDENTITY_EVIDENCE_MISMATCH", "HOSTED_ENVIRONMENT_GUARD",
+                   "SOURCE_COMMIT_INVALID", "INTERPRETER_MODE_INVALID", "INTERPRETER_PIN_MISMATCH",
+                   "PUBLISHER_IDENTITY_MISMATCH", "ACQUISITION_NOT_REVIEWED",
+                   "METADATA_RESPONSE_INVALID", "METADATA_BYTE_BOUND", "PUBLISHER_SNAPSHOT_MISMATCH",
+                   "PUBLISHER_LICENSE_MISMATCH", "PUBLISHER_FILE_AMBIGUOUS", "PUBLISHER_FILE_METADATA_MISMATCH",
+                   "DATA_RESPONSE_INVALID", "DATA_DECLARED_LENGTH_MISMATCH", "DATA_BYTE_BOUND",
+                   "DATA_BYTES_OR_MD5_MISMATCH", "DATA_SHA256_MISMATCH", "HOSTED_ISOLATED_FIRST_ATTEMPT_REQUIRED"}
+        code = getattr(error, "code", None)
+        if type(error) is ValueError and str(error) in allowed:
+            code = str(error)
+        report = {"schemaVersion": 1, "kind": "broad-compact-formation-study", "state": "preparation-failed",
+                  "sourceCommit": os.environ.get("GITHUB_SHA"), "workflowRunId": os.environ.get("GITHUB_RUN_ID"),
+                  "targetAccess": False, "failure": {"stage": phase, "code": code if code in allowed else "BOUNDED_PREPARATION_FAILURE"},
+                  "observedInterpreter": observed}
+        REPORT.parent.mkdir(parents=True, exist_ok=True)
+        with REPORT.open("x", encoding="utf-8") as out:
+            out.write(json.dumps(report, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n")
+        return 1
+
+
 def main():
     import argparse
     parser = argparse.ArgumentParser()
@@ -341,22 +389,7 @@ def main():
     parser.add_argument("--prepare-source", action="store_true")
     args = parser.parse_args()
     if args.prepare_source:
-        if args.network_isolation != "unavailable" or args.metadata_only:
-            raise ValueError("HOSTED_ISOLATED_FIRST_ATTEMPT_REQUIRED")
-        pins = json.loads((ROOT / "data-pipeline/reviewed-pins.json").read_bytes(), object_pairs_hook=G.AUDIT._unique)
-        _, pins = G.BASE.BASE.select_runtime_pins(pins, G.BASE.BASE.observed_python_profile())
-        G.CONTROLLER.assert_hosted(pins)
-        if os.environ.get("HOSTED_EXECUTION_AUTHORIZED") != "true" or os.environ.get("GITHUB_RUN_ATTEMPT") != "1":
-            raise ValueError("HOSTED_ISOLATED_FIRST_ATTEMPT_REQUIRED")
-        destination = (Path(os.environ["RUNNER_TEMP"]) / "cd-broad-compact").resolve()
-        if args.archive.resolve() != destination / "snapshot.zip" or args.deb.resolve() != destination / "aflow.deb":
-            raise ValueError("HOSTED_ISOLATED_FIRST_ATTEMPT_REQUIRED")
-        G.CONTROLLER.source_identity(pins["source"])
-        metadata = G.CONTROLLER.verify_metadata(pins["source"], pins["bounds"])
-        acquired = G.CONTROLLER.acquire(pins["source"], args.archive)
-        args.archive.chmod(0o400)
-        print(json.dumps({"publisherVerified": bool(metadata), "acquisition": acquired}, sort_keys=True))
-        return 0
+        return prepare_source(args)
     report = {"schemaVersion": 1, "kind": "broad-compact-formation-study", "state": "running",
         "sourceRepository": os.environ.get("GITHUB_REPOSITORY"), "sourceCommit": os.environ.get("GITHUB_SHA"),
         "sourceRef": os.environ.get("GITHUB_REF"), "workflowRunId": os.environ.get("GITHUB_RUN_ID"),
