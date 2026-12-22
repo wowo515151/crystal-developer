@@ -2,13 +2,16 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "305a3f65247415adea1f89a33a906d6c5b4516bf7670217df099f7de1b66ed1c"
+    "sha256": "e87af4ef72e040bbe3725415de6e531b2b31bd05427594f9dbeffc4fd1173b36"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "de28617cada9204c021f801fa59b6d06bf8c01517c02015b018cd89c7e59fb5c"
+    "sha256": "9b14d105124731807809b74d7bf62a2236ffe698928001bce307611cb1e4f2d0"
   },
   "modules": [
+    {"path":"packages/chains/src/sapphire-optical-window-screen.ts","sha256":"e130b4e875d8446340bc238739f7a6cea7f3b2395f872d26d2dba8a6d132557a"},
+    {"path":"apps/web/owned-workbench/sapphire-optical-window-screen-view.mjs","sha256":"2b60573fa8f776444b938f41955b2a5145d4ca1a0cb36b2410948ffecbcbe32f"},
+
     {"path":"packages/ceramics/data/mgo-sinogeikin-2000-aggregate.json","sha256":"babb0014c19dd0eeee7424519da4aacdd755d08c9ad7d119f97960c746ca2191"},
     {"path":"packages/ceramics/src/mgo-aggregate-specific-stiffness.ts","sha256":"52e2d398289ea84e902bb454ba91e39c928efd175307f3aa2e81fa756322d0c1"},
     {"path":"packages/chains/src/mgo-aggregate-specific-stiffness-service.ts","sha256":"942e65d1a9ee5b59233180515c7ecbfe35dc2dc7d43a3c2d63a0cb8a2a80ecab"},
