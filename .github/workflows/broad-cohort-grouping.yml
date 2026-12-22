@@ -18,3 +18,4 @@ jobs:
         run: |
           /usr/bin/python3 -I -B -m unittest discover -s tests/model-training -p test_broad_cohort_grouping_core.py
           /usr/bin/python3 -I -B -m unittest discover -s tests/model-training -p test_broad_cohort_grouping.py
+          /usr/bin/python3 -I -B -m unittest discover -s tests/model-training -p test_broad_compact_contracts.py

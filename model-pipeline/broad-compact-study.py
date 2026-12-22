@@ -106,6 +106,9 @@ def structural_stage(archive, entry, pins, policy, work, deb, report):
     if counts["domainRecords"] != expected["records"] or counts["domainCompositions"] != expected["compositions"]:
         raise ValueError("BROAD_POPULATION_MISMATCH")
     selected, sampling = G.CORE.sample_compositions(groups, G.load_policy())
+    # Freeze joins must cover exactly the selected cohort, not the broad population.
+    selected_ordinals = {i for group in selected for i in group["recordOrdinals"]}
+    prepared = {i: prepared[i] for i in selected_ordinals}
     report["population"] = counts
     report["sampling"] = sampling
     if not sampling["recordBoundMet"]:
@@ -551,6 +554,7 @@ def main():
             name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in (
                 "model-pipeline/broad-compact-training-policy.json", "model-pipeline/broad-compact-study.py",
                 "model-pipeline/broad_compact_grouping.py", "tests/model-training/test_broad_cohort_grouping.py",
+                "tests/model-training/test_broad_compact_contracts.py",
                 "model-pipeline/gap-pchem-first-fit.py", "model-pipeline/fit-volume-pchem.py",
                 "model-pipeline/volume-pchem-policy.json", "formation-pipeline/pchem-first-fit.py",
                 "formation-pipeline/pchem-policy-v2.json", "model-pipeline/composition-descriptors.py",
