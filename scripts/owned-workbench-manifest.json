@@ -2,13 +2,18 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "f8ea7054efbe026e5c529df35721c3d3ce410ce18ba45ceea3c0203d49329b74"
+    "sha256": "b1ae17db3073214949b60986051e36969082847a6cd5903ba37090911d003762"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "f5cce71178658294987d83e2117e512bf4cd56a4933d92970144c2ab807ff169"
+    "sha256": "ceaad80683bd92d2a9cdfe2752f84512b7b73d5eba115b2c26dacbbb0ca3b4a1"
   },
   "modules": [
+    {"path":"packages/applications/src/heat-spreader.ts","sha256":"e3b7a6273942c641a0ed010285ec5e1d08e607d0c366435fcb00a01b906e237f"},
+    {"path":"packages/chains/src/declared-heat-spreader-service.ts","sha256":"08f5c422d76d54fc06de8376f32b9d20ba399149276d44c498367ae32445b4eb"},
+    {"path":"apps/web/owned-workbench/heat-spreader-view.mjs","sha256":"e2fb87d9d14d03ea275669c24ac033d4846423b66ca2e03b6c4a6b74b943a590"},
+    {"path":"apps/web/owned-workbench/heat-spreader-example.mjs","sha256":"e96ca4d00124138166326d59fb10b26a4f5299aec6c89dc0c304bf63227a4b79"},
+
     {"path":"packages/chains/src/declared-thermal-substrate-service.ts","sha256":"a56099862b490d3dca71db9da8d286d9969702bf0749ffed0f1a6cba747b16c4"},
     {"path":"apps/web/owned-workbench/thermal-substrate-screen-view.mjs","sha256":"8b0aaa088f51537ec2afaad376a4ee9bf2acf1fbc94b22874886f0e0915b6635"},
     {"path":"apps/web/owned-workbench/thermal-substrate-example.mjs","sha256":"a5bbd4b2ecd61443dd6546716e4e3029e265f1fac855687a8e910fe474bd6c38"},
@@ -442,7 +447,7 @@
     },
     {
       "path": "packages/core/src/properties.ts",
-      "sha256": "43e74c68dee26cfd96f187e90274156fd027d7cc53c3d1e1c9ee2f04dfa8df84"
+      "sha256": "33e9dbb06b630d3ac8854fbc887f6358dc1feb812bd31494b0c3620955f20f91"
     },
     {
       "path": "packages/core/src/rational.ts",

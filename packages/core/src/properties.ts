@@ -35,6 +35,7 @@ export const physicalUnits: Readonly<Record<string, UnitDefinition>> = Object.fr
   'V/K': unit('Seebeck'), 'uV/K': unit('Seebeck', 1e-6), 'W/(m*K)': unit('thermal-conductivity'),
   Hz: unit('frequency'), kHz: unit('frequency', 1e3), '1/m3': unit('number-density'), '1/cm3': unit('number-density', 1e6),
   '1/m': unit('inverse-length'), '1/cm': unit('inverse-length', 100), '1': unit('dimensionless'),
+  '1/K': unit('linear-thermal-expansion'),
 });
 function definition(name: unknown): UnitDefinition {
   if (typeof name !== 'string' || !Object.hasOwn(physicalUnits, name)) return unsupported('Unsupported physical unit');
@@ -109,6 +110,7 @@ export const propertyDefinitions: Readonly<Record<string, PropertyDefinition>> =
   total_porosity: { dimension: 'dimensionless', requiredConditions: ['temperature', 'pressure', 'form', 'measurementMethod'] },
   melting_temperature: { dimension: 'absolute-temperature', requiredConditions: ['pressure', 'measurementMethod'] },
   optical_absorption_coefficient: { dimension: 'inverse-length', requiredConditions: ['temperature', 'direction', 'tensorConvention', 'form', 'frequency', 'measurementMethod'] },
+  linear_thermal_expansion: { dimension: 'linear-thermal-expansion', requiredConditions: ['temperature', 'direction', 'tensorConvention', 'form', 'measurementMethod'] },
 });
 function conditions(value: unknown): asserts value is PropertyConditions {
   const data = object(value, conditionKeys, []);
@@ -202,7 +204,7 @@ export function validatePropertyRecord(value: unknown, validators: PropertyValid
   if (data.basis !== undefined) text(data.basis);
   const def = definition(data.unit); if (def.dimension !== propertyDefinitions[data.propertyId].dimension) fail('Property dimension and unit disagree');
   quantity({ value: 0, unit: data.unit, ...(data.basis ? { basis: data.basis } : {}) }); conditions(data.conditions); propertyValue(data.value, data.unit as string, data.basis as string | undefined);
-  if (data.propertyId !== 'seebeck' && def.dimension !== 'absolute-temperature' && numericValues(data.value).some(number => number < 0)) fail('Negative value outside supported property domain');
+  if (!['seebeck','linear_thermal_expansion'].includes(data.propertyId as string) && def.dimension !== 'absolute-temperature' && numericValues(data.value).some(number => number < 0)) fail('Negative value outside supported property domain');
   const app = object(data.applicability, ['requiredConditions', 'limitations']); strings(app.requiredConditions, 0, conditionKeys.length); strings(app.limitations, 0, 128); if (app.requiredConditions.some(key => !conditionKeys.includes(key as ConditionKey))) fail('Unrecognized required condition');
   uncertainty(data.uncertainty, data as unknown as PropertyRecord); return copied(data as unknown as PropertyRecord);
 }
