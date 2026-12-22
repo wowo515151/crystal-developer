@@ -3,7 +3,7 @@ import { lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { extname, relative, resolve, sep } from 'node:path';
 
 // Shared read-only verification for the static server and fixed native E lane.
-export const ownedServingLimits = Object.freeze({ files: 256, bytes: 64 * 1024 * 1024, manifestBytes: 256 * 1024 });
+export const ownedServingLimits = Object.freeze({ files: 512, bytes: 64 * 1024 * 1024, manifestBytes: 256 * 1024 });
 const check = (condition, message) => { if (!condition) throw new Error(message); };
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -11,7 +11,7 @@ const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 function ownedPath(path) {
   return typeof path === 'string' && /^[A-Za-z0-9_./-]+$/.test(path) &&
     path.split('/').every(part => part && part !== '.' && part !== '..') &&
-    (['index.html', 'LICENSE', 'THIRD_PARTY_NOTICES'].includes(path) ||
+    (['index.html', 'LICENSE', 'THIRD_PARTY_NOTICES', 'detector-reference/liu-2023-response.json'].includes(path) ||
       /^(apps\/(web|headless)|packages|dataviewer|data-packs|literature-pipeline|recipe-pipeline|reference-pipeline|solar-reference)\//.test(path));
 }
 function readContained(root, name, limit) {

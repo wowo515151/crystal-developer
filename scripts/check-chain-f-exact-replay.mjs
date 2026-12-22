@@ -8,7 +8,7 @@ import { createExactChainFHost } from './chain-f-exact-host.mjs';
 import { buildOwnedWorkbench } from './build-owned-workbench.mjs';
 import { createOwnedWorkbenchServer } from './serve-owned-workbench.mjs';
 
-const phases = ['HOST','PROFILE','HOST_LOAD','NATIVE_F','NATIVE_GUARDS','NATIVE_D','COMMAND','BUILD','BROWSER','BROWSER_F','BROWSER_D','BROWSER_CONSOLE','CLEANUP','PASS'];
+const phases = ['HOST','PROFILE','HOST_LOAD','NATIVE_F','NATIVE_GUARDS','NATIVE_D','COMMAND','BUILD_EMIT','BUILD_SERVE','BROWSER','BROWSER_F','BROWSER_D','BROWSER_CONSOLE','CLEANUP','PASS'];
 let phase = 'HOST', browser, server, temp, exact, identities;
 const mark = p => { assert.ok(phases.includes(p)); phase = p; appendFileSync(process.env.GITHUB_OUTPUT, 'phase=' + p + '\n'); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -89,9 +89,10 @@ try {
   const cliRun = command({ method: 'recalculate-model', capsule: model.capsule, preview: mp });
   assert.equal(cliRun.status, 0); assert.equal(JSON.parse(cliRun.stdout).result.comparison.sameValues, true);
   assert.notEqual(command({ method: 'prepare', capsule: first.project }).status, 0);
-  mark('BUILD');
+  mark('BUILD_EMIT');
   temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'chain-f-exact-'));
   const build = buildOwnedWorkbench(join(temp, 'build'));
+  mark('BUILD_SERVE');
   ({ server } = createOwnedWorkbenchServer(build.output, build.manifestSHA256, exact));
   await new Promise((ok, fail) => { server.once('error', fail); server.listen(0, '127.0.0.1', ok); });
   const origin = 'http://127.0.0.1:' + server.address().port;
