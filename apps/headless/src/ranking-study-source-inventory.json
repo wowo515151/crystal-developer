@@ -6,7 +6,7 @@
     "apps/headless/src/native-catalogue-query-issuance.mjs": "e69dd4ed3867dcd326b74c3f3a0e87985d34cfd21d1c9fe62bc88f6a625f9ab4",
     "apps/headless/src/native-catalogue-query-project.ts": "dd4beefdca823cdee6d22d9db9aed73af9ce25ed83cf18a514bbe8e18bfd0d91",
     "apps/headless/src/project-import-compat.ts": "a4b0202a8552d1871ec3f09c35af45df7eeae6345a0098d277b6df074b4b0a2f",
-    "apps/headless/src/project-research-package.ts": "817c37f84efbd50309b31d92dfa1cf4eb3bf6e2a133675b02d8490fde5c64587",
+    "apps/headless/src/project-research-package.ts": "c79acc953fbc268fb0033a044b70995acddaf15c09e5f40ef301251bf4df8b10",
     "apps/headless/src/project-session.ts": "d52e112f2629c0f3ff26fedb4774608c39de2c83f05fceb00b5fdbc33a2ff159",
     "apps/headless/src/ranking-study-project.mjs": "53478f94d16f17dd63920bb8fde272a9ad54711e9429de52a35fe9cb7149d4c7",
     "packages/candidates/src/proposals.ts": "2af6ddd569425f5735ff1c3c0a5f462c57c116e18a44ce9a7994c7e1507213e7",

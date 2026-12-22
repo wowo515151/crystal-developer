@@ -1,6 +1,6 @@
 {
   "scope": "cd074-content-inventories",
-  "sourceBase": "22abd820680e996fb2ad43bf6947631d47b69965",
+  "sourceBase": "391eb63db5a8e3063a2789a260c99f99d24bbf25",
   "version": 1,
   "files": [
     {
@@ -11,7 +11,7 @@
     {
       "path": "apps/headless/src/generated-discovery-source-inventory.json",
       "bytes": 7098,
-      "sha256": "d6f8228088130b63f8f26d14d83dc45f0098c6a82a48f179b3cdcf5982e4a807"
+      "sha256": "3778cf397b145489c1a12ba766e44edf387bf519a840bc2dfdb6e61005f66cf6"
     },
     {
       "path": "apps/headless/src/native-catalogue-query-host.mjs",
@@ -35,8 +35,8 @@
     },
     {
       "path": "apps/headless/src/project-research-package.ts",
-      "bytes": 43367,
-      "sha256": "817c37f84efbd50309b31d92dfa1cf4eb3bf6e2a133675b02d8490fde5c64587"
+      "bytes": 45086,
+      "sha256": "c79acc953fbc268fb0033a044b70995acddaf15c09e5f40ef301251bf4df8b10"
     },
     {
       "path": "apps/headless/src/project-session.ts",
@@ -46,12 +46,12 @@
     {
       "path": "apps/headless/src/ranking-study-source-inventory.json",
       "bytes": 7646,
-      "sha256": "a5b9c95746017c255a39fe58aaa713c3a4f46298040e77f2013a4d2173c0fc4b"
+      "sha256": "bade6115abccfa505c0ec7e746fcbb0c51253b78b29e08ce390691c392c9834b"
     },
     {
       "path": "apps/web/owned-workbench/generated-discovery-source-pins.mjs",
       "bytes": 6278,
-      "sha256": "0d420450d4fa90773106be7228a9cceef7aaf17a9751b1f6c0b8984dac4309e0"
+      "sha256": "776e8f0799a44e9ea0a10a3ff9b195c338b50099ad290dbf8cced72a69758457"
     },
     {
       "path": "apps/web/public/data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/compositions/compositions_000_f4a74373245bd203.json",
@@ -381,7 +381,7 @@
     {
       "path": "scripts/owned-workbench-manifest.json",
       "bytes": 42769,
-      "sha256": "e6369646fe8b4365853461315f10786090dfd8f90ee97ceee9ee54609245e4b0"
+      "sha256": "807bebe47abc40b63906e40cd299cdb8bc31077d38f493f64232dea611d83f55"
     },
     {
       "path": "scripts/run-cd074-source-notices.mjs",
@@ -420,8 +420,8 @@
     },
     {
       "path": "tests/project-source-notices.test.mjs",
-      "bytes": 11630,
-      "sha256": "8b27fa141cd23dd53ed9f70106b65a8b7767d8cda82a193f75aeb43259cbec5e"
+      "bytes": 12287,
+      "sha256": "b9a586bd3a7660c5c7aebecc4e7d5e2b42fae136b5435904419f35bf1487b209"
     },
     {
       "path": "tests/projects/cases.ts",

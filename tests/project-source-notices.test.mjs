@@ -39,7 +39,12 @@ test('export inventories bind retained route/cost evidence and native model decl
     packageId: 'research:inventory', createdAt: services.timestamp(), producer: { id: 'fixture:producer', version: '1' }
   }, hash, async () => ({ runId: run.runId, events: { status: 'unavailable', reason: 'not-retained' }, artifacts: payloads }));
   const opened = await inspectProjectResearchPackageArtifacts(sealed.text, store.services, hash);
-  assert.deepEqual(opened.inventories, { artifactIndex: 'history-consistent', dependencyDeclarations: 'history-consistent' });
+  assert.deepEqual(opened.inventories, { artifactIndex: 'history-consistent', dependencyDeclarations: 'history-consistent',
+    rightsDisclosure: 'manifest-consistent' });
+  const rights = opened.manifest.entries.find(item => item.id === 'entry:dependency-rights').data;
+  assert.equal(rights.basis, 'exporter-disclosure-only');
+  assert.deepEqual(rights.dependencies.map(item => [item.kind, item.rightsStatus, item.sourceDeclaredSHA256]),
+    [['model', 'unresolved', ['c'.repeat(64)]]]);
   assert.deepEqual(opened.artifacts.retained.map(item => item.kind), ['route', 'cost']);
   const draft = (changed, omit = false) => ({
     packageId: sealed.manifest.packageId, createdAt: sealed.manifest.createdAt, producer: sealed.manifest.producer,
@@ -51,10 +56,11 @@ test('export inventories bind retained route/cost evidence and native model decl
       if (item.availability === 'included') {
         let data = item.data;
         if (!omit && item.id === changed) {
-          const value = JSON.parse(data);
+          const value = typeof data === 'string' ? JSON.parse(data) : structuredClone(data);
           if (changed === 'entry:artifact-index') value[0].artifacts[0].kind = 'cost';
-          else value.models[0].sha256 = 'e'.repeat(64);
-          data = JSON.stringify(value);
+          else if (changed === 'entry:dependency-declarations') value.models[0].sha256 = 'e'.repeat(64);
+          else value.dependencies[0].rightsStatus = 'approved';
+          data = typeof data === 'string' ? JSON.stringify(value) : value;
         }
         return { ...base, availability: 'included', data };
       }
@@ -64,7 +70,7 @@ test('export inventories bind retained route/cost evidence and native model decl
       availability: 'unavailable', unavailableReason: item.unavailableReason }))
   });
   const target = createOwnedProjectStore(new MemoryProjectBackend(), services);
-  for (const id of ['entry:artifact-index', 'entry:dependency-declarations']) {
+  for (const id of ['entry:artifact-index', 'entry:dependency-declarations', 'entry:dependency-rights']) {
     const forged = await sealResearchPackage(draft(id), hash);
     await assert.rejects(inspectProjectResearchPackageArtifacts(forged.text, store.services, hash),
       error => error instanceof ResearchPackageError && error.code === 'INTEGRITY_MISMATCH');
@@ -74,7 +80,8 @@ test('export inventories bind retained route/cost evidence and native model decl
     await assert.rejects(target.open('project:inventory-forged'), error => error instanceof ProjectError && error.code === 'NOT_FOUND');
     const legacy = await sealResearchPackage(draft(id, true), hash);
     const checked = await inspectProjectResearchPackageArtifacts(legacy.text, store.services, hash);
-    assert.equal(id === 'entry:artifact-index' ? checked.inventories.artifactIndex : checked.inventories.dependencyDeclarations, 'legacy-unavailable');
+    const key = id === 'entry:artifact-index' ? 'artifactIndex' : id === 'entry:dependency-declarations' ? 'dependencyDeclarations' : 'rightsDisclosure';
+    assert.equal(checked.inventories[key], 'legacy-unavailable');
   }
 });
 test('shared workbench consumers bind the current package exporter', async () => {

@@ -96,6 +96,23 @@ function nativeReferences(project: Readonly<ProjectEnvelope>) {
   return { packs, models, packDeclarations, modelDeclarations, conflicts };
 }
 
+// This exporter has no rights-decision service. Disclose that limitation for
+// each dependency, including data and models whose schema has no rights field.
+function dependencyRightsRows(dependencies: readonly {
+  kind: string; id: string; version: string; availability: string; unavailableReason?: string
+}[], project: Readonly<ProjectEnvelope>) {
+  const refs = nativeReferences(project);
+  return dependencies.map(({ kind, id, version, availability, unavailableReason }) => ({
+    kind, id, version, availability, unavailableReason: unavailableReason ?? null,
+    sourceDeclaredSHA256: [...new Set(kind === 'data'
+      ? [...refs.packDeclarations.values()].filter(pin => pin.id === id && pin.version === version).map(pin => pin.manifestSHA256)
+      : kind === 'model'
+        ? [...refs.modelDeclarations.values()].filter(pin => pin.id === id && pin.version === version).map(pin => pin.sha256)
+        : [])].sort(),
+    rightsStatus: 'unresolved', basis: 'not-assessed'
+  }));
+}
+
 // These are the source's recorded notices, not a legal review or permission.
 function syntheticSourceNotices(bundle: NativeSyntheticPackBundle) {
   const manifest = validatePackManifest(JSON.parse(bundle.manifest));
@@ -276,6 +293,8 @@ export async function createProjectResearchPackage(store: ProjectStore, projectI
       availability: 'unavailable', unavailableReason: 'not-accessible' });
   for (const reference of models.values()) dependencies.push({ kind: 'model', id: reference.id, version: reference.version,
     availability: 'unavailable', unavailableReason: 'not-accessible' });
+  entries.push({ id: 'entry:dependency-rights', kind: 'evidence', path: 'evidence/dependency-rights.json',
+    required: true, availability: 'included', data: { basis: 'exporter-disclosure-only', dependencies: dependencyRightsRows(dependencies, project) } });
   if (!captureRetainedRun) entries.push({ id: 'entry:events', kind: 'events', path: 'events/session-log.json', required: true,
     availability: 'unavailable', unavailableReason: 'not-retained' });
   const artifactIndex = project.runs.map(run => ({ runId: run.runId, artifacts: run.artifacts }));
@@ -446,8 +465,9 @@ function verifyContentInventories(project: Readonly<ProjectEnvelope>, pkg: Resea
     // Older packages may omit an inventory. Report the gap without inventing it.
     if (!entry) return undefined;
     if (entry.kind !== 'evidence' || entry.path !== path || !entry.required ||
-      entry.availability !== 'included' || typeof entry.data !== 'string') throw new ResearchPackageError('INTEGRITY_MISMATCH');
-    try { return parseJSON(entry.data); } catch { throw new ResearchPackageError('INTEGRITY_MISMATCH'); }
+      entry.availability !== 'included' || entry.data === undefined) throw new ResearchPackageError('INTEGRITY_MISMATCH');
+    try { return typeof entry.data === 'string' ? parseJSON(entry.data) : entry.data; }
+    catch { throw new ResearchPackageError('INTEGRITY_MISMATCH'); }
   };
   const index = readInventory('entry:artifact-index', 'artifacts/index.json.txt');
   if (index !== undefined && canonical(index) !== canonical(project.runs.map(run => ({ runId: run.runId, artifacts: run.artifacts }))))
@@ -466,8 +486,13 @@ function verifyContentInventories(project: Readonly<ProjectEnvelope>, pkg: Resea
         throw new ResearchPackageError('INTEGRITY_MISMATCH');
     }
   }
+  const rights = readInventory('entry:dependency-rights', 'evidence/dependency-rights.json');
+  if (rights !== undefined && canonical(rights) !== canonical({
+    basis: 'exporter-disclosure-only', dependencies: dependencyRightsRows(pkg.dependencies, project)
+  })) throw new ResearchPackageError('INTEGRITY_MISMATCH');
   return { artifactIndex: index === undefined ? 'legacy-unavailable' as const : 'history-consistent' as const,
-    dependencyDeclarations: declarations === undefined ? 'legacy-unavailable' as const : 'history-consistent' as const };
+    dependencyDeclarations: declarations === undefined ? 'legacy-unavailable' as const : 'history-consistent' as const,
+    rightsDisclosure: rights === undefined ? 'legacy-unavailable' as const : 'manifest-consistent' as const };
 }
 
 /** Inspect only verified package evidence; no project import or artifact registration. */

@@ -48,7 +48,7 @@ jobs:
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '00078dffecef9f7e2a240033ca1d0958ec10012f0f6adbbd189b5b9539b763e4' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'a5e4b89c8a73738756dfa76331003fb7a52ca6c26d622d47030a6266506a3081' ]]
           jq -e '.version == 1 and .scope == "cd074-content-inventories" and (.files | length) == 88' "$profile" >/dev/null
           paths=("/$profile" "/.github/workflows/cd074-content-inventories.yml")
           while IFS= read -r file; do
