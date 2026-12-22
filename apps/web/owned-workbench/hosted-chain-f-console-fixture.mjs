@@ -25,7 +25,9 @@ async function command(method, args, expected = true) {
   check(response.ok === expected, 'COMMAND_OUTCOME');
   return response;
 }
-const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const canonical = value => JSON.stringify(value, (_, item) => item && typeof item === 'object' && !Array.isArray(item)
+  ? Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]])) : item);
+const equal = (a, b) => canonical(a) === canonical(b);
 let report;
 try {
   const { chainFClient, workbenchCatalogues } = await import('/apps/web/owned-workbench/entry.mjs');
@@ -61,11 +63,12 @@ try {
     checkpoint = 'CONSOLE_RUN';
     const result = await command('runChainF', request);
     check(result.value.trust === 'native-produced' && typeof result.value.project === 'string', 'NATIVE_RESULT');
-    checkpoint = 'PARITY';
     const a = fromView.evidence, b = result.value.evidence;
-    check(equal(a.case, b.case) && equal(a.effective, b.effective) &&
-      equal(a.result.outputs, b.result.outputs) && equal(a.result.results.map(x => x.artifact),
-        b.result.results.map(x => x.artifact)), 'SCIENTIFIC_PARITY');
+    checkpoint = 'PARITY_CASE'; check(equal(a.case, b.case), 'CASE_PARITY');
+    checkpoint = 'PARITY_EFFECTIVE'; check(equal(a.effective, b.effective), 'EFFECTIVE_PARITY');
+    checkpoint = 'PARITY_OUTPUTS'; check(equal(a.result.outputs, b.result.outputs), 'OUTPUT_PARITY');
+    checkpoint = 'PARITY_ARTIFACTS'; check(equal(a.result.results.map(x => x.artifact),
+      b.result.results.map(x => x.artifact)), 'ARTIFACT_PARITY');
     checkpoint = 'AGENT_RUN';
     const agentResult = await agent.runChainF(request);
     check(agentResult.trust === 'native-produced' && equal(agentResult.evidence.case, a.case) &&
