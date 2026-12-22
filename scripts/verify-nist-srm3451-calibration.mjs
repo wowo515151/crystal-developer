@@ -75,7 +75,10 @@ async function main() {
   }
   const bad = JSON.parse(await dispatchNist3451CalibrationAgent(JSON.stringify({ protocolVersion:1, requestId:'bad',
     method:'materials.nist3451.calibration', arguments:[{...valid, extra:true}] })));
-  check(!bad.ok && bad.error.code === 'VALIDATION_FAILED', 'AGENT_GUARD');
+  check(!bad.ok && bad.error.code === 'RESOURCE_LIMIT', 'AGENT_BUDGET');
+  const invalid = JSON.parse(await dispatchNist3451CalibrationAgent(JSON.stringify({ protocolVersion:1, requestId:'invalid',
+    method:'materials.nist3451.calibration', arguments:[{...valid, materialId:'other'}] })));
+  check(!invalid.ok && invalid.error.code === 'VALIDATION_FAILED', 'AGENT_GUARD');
   const temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'nist3451-calibration-'));
   let server, browser, timer, result;
   const cleanup = { browserExitObserved: false, groupSignal: null, serverClosed: false, tempRemoved: false };
