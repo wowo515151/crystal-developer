@@ -331,7 +331,7 @@
     },
     {
       "path": "scripts/stage-dataviewer-ort-wasm.mjs",
-      "sha256": "c4b3e92996bcc3247e6a696c8f84d90c84002eaecc557682f43490348ccf3078"
+      "sha256": "f8b88482fab03f3e6d4105092bc4af830ee8b6f580e80b1b714648917928481f"
     },
     {
       "path": "scripts/stage-dataviewer-selected-solvers.mjs",

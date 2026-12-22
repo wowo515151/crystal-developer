@@ -11,6 +11,9 @@ export async function stageDataViewerOrtWasm(siteRoot, { publisher = false } = {
   mkdirSync(directory, { recursive: false });
   const inventory = [];
   for (const [name, bytes] of assets) {
+    // The legacy reader also verifies the WebGPU entry in its WASM subset.
+    // That unqualified provider must never be published by this stage.
+    if (name === 'ort.webgpu.min.mjs') continue;
     assert.ok(['ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm',
       'LICENSE', 'ThirdPartyNotices.txt'].includes(name));
     writeFileSync(path.join(directory, name), bytes, { flag: 'wx' });
