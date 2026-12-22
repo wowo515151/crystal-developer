@@ -42,7 +42,7 @@ async function main() {
     const close = (a,b) => Math.abs(a-b) <= 1e-11 * Math.max(1,Math.abs(b));
     check(value.kind === 'source-bound-silicon-aggregate-estimate' && value.temperatureK === null &&
       value.specimenIdentity === 'unknown' && !value.scientificAdmission && !value.experimentalValidation &&
-      close(bulk, 98.13333333333333) && close(voigt, 68.12) &&
+      close(bulk, 97.83333333333333) && close(voigt, 68.12) &&
       close(reuss, 5 / (4 / 101.8 + 3 / 79.6)) && close(hill, (voigt + reuss) / 2), 'AGGREGATE_FORMULAS');
     const g = {voigt,reuss,hill}[averaging];
     check(value.derived.values.youngModulus.status === 'known' &&

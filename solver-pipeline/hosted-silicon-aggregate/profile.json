@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "6294c68d61a69d351abe1b52a42e045957617c80",
+  "sourceBase": "20a88829799a96c6f948260d0240e4c8e0a6a8c2",
   "scope": "silicon-aggregate-consumers",
   "files": [
     {
@@ -1709,8 +1709,8 @@
     },
     {
       "path": "scripts/verify-silicon-aggregate-consumers.mjs",
-      "gitBlob": "3fa753edb86d4bba863aba818febb55f8008b3d5",
-      "sha256": "b9937b43e37abfe2ee9eef08921e5f175831fb0604370da742994297e3cd2b73",
+      "gitBlob": "2818ac1fc5357f587a9cc73e338e0f61b250d462",
+      "sha256": "7ca4f77ae99466a20b2e9e703d791f5cf25b4d518e3814857f07327138db8d2e",
       "bytes": 10808
     },
     {
