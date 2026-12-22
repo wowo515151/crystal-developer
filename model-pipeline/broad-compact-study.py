@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -333,6 +334,66 @@ class PublisherMismatch(ValueError):
         self.observation = observation
 
 
+DATACITE_DOI = "10.6084/m9.figshare.6815699.v11"
+DATACITE_URL = "https://api.datacite.org/dois/" + DATACITE_DOI
+DATACITE_METADATA_SHA256 = "fd8ae86be5258a4365ab7842ac6ee5d4baf1cc57dcb54eb51d4f2476e45d095f"
+FIGSHARE_NULL_METADATA_SHA256 = "2ce7db0e4aeeacdf942e9b9dd8879b6c88d7df3cb43d5d440d63dc5d62ab5f96"
+DATACITE_RECEIPT = "docs/verification/cd057-datacite-rights-51173273866.json"
+DATACITE_RECEIPT_SHA256 = "da5c4ef91efc581e317afb818f3f2e8b6550f2e7ee1613c326338e80230a950d"
+
+
+class NoMetadataRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def verify_version_rights(source, observation):
+    """Require affirmative version DOI rights and an independently matched file.
+
+    The legacy Figshare license check remains unchanged. This separate path
+    applies only to the exact observed null-license response, never conflicting
+    or unrecognized license values.
+    """
+    receipt_bytes = (ROOT / DATACITE_RECEIPT).read_bytes()
+    if (hashlib.sha256(receipt_bytes).hexdigest() != DATACITE_RECEIPT_SHA256
+            or source["doi"] != DATACITE_DOI or source["version"] != 11 or source["fileId"] != 64391379
+            or source["sha256"] != "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5"
+            or observation["metadataSHA256"] != FIGSHARE_NULL_METADATA_SHA256
+            or not observation["fileIdentityMatches"] or not observation["licenseObject"]
+            or observation["licenseFields"] != {"name": "null", "url": "null", "value": "null"}):
+        raise ValueError("VERSION_RIGHTS_IDENTITY")
+    receipt = json.loads(receipt_bytes, object_pairs_hook=G.AUDIT._unique)
+    expected_rights = [{"rights": "Creative Commons Attribution 4.0 International",
+        "rightsIdentifier": "cc-by-4.0", "rightsIdentifierScheme": "SPDX",
+        "rightsUri": "https://creativecommons.org/licenses/by/4.0/legalcode",
+        "schemeUri": "https://spdx.org/licenses/"}]
+    if (receipt["doi"] != DATACITE_DOI or receipt["version"] != "11"
+            or receipt["metadataSHA256"] != DATACITE_METADATA_SHA256
+            or receipt["rightsList"] != expected_rights or receipt["rightsListTruncated"]):
+        raise ValueError("VERSION_RIGHTS_IDENTITY")
+    opener = build_opener(ProxyHandler({}), NoMetadataRedirect())
+    request = Request(DATACITE_URL, headers={"Accept": "application/vnd.api+json",
+        "User-Agent": "CrystalDeveloper-version-rights/1"})
+    with opener.open(request, timeout=20) as response:
+        if response.status != 200 or response.headers.get_content_type() not in ("application/json", "application/vnd.api+json"):
+            raise ValueError("VERSION_RIGHTS_IDENTITY")
+        raw = response.read(1048577)
+    if len(raw) > 1048576 or hashlib.sha256(raw).hexdigest() != DATACITE_METADATA_SHA256:
+        raise ValueError("VERSION_RIGHTS_IDENTITY")
+    data = json.loads(raw, object_pairs_hook=G.AUDIT._unique)["data"]
+    attributes = data["attributes"]
+    rights = attributes["rightsList"]
+    if (data["id"].lower() != DATACITE_DOI or attributes["doi"].lower() != DATACITE_DOI
+            or attributes["version"] != "11" or len(rights) != 1
+            or any(rights[0].get(key) != value for key, value in expected_rights[0].items())):
+        raise ValueError("VERSION_RIGHTS_IDENTITY")
+    return {"url": DATACITE_URL, "responseSHA256": DATACITE_METADATA_SHA256,
+            "receiptSHA256": DATACITE_RECEIPT_SHA256, "rights": "CC BY 4.0",
+            "doi": DATACITE_DOI, "fileId": source["fileId"],
+            "figshareMetadataSHA256": observation["metadataSHA256"],
+            "basis": "version DOI rights plus separately verified Figshare file identity"}
+
+
 def verify_publisher(source, bounds):
     """Same strict publisher checks as the shared controller, with bounded diagnostics."""
     with G.CONTROLLER.open_public(source["metadataURL"]) as response:
@@ -405,10 +466,11 @@ def prepare_source(args):
         try:
             metadata = verify_publisher(pins["source"], pins["bounds"])
         except PublisherMismatch as mismatch:
-            if not args.metadata_only:
-                raise
             metadata = None
             observation = mismatch.observation
+            if not args.metadata_only:
+                phase = "version-bound-rights"
+                metadata = verify_version_rights(pins["source"], observation)
         else:
             observation = metadata["observation"]
         if args.metadata_only:
@@ -422,6 +484,10 @@ def prepare_source(args):
         phase = "bounded-data-acquisition"
         acquired = G.CONTROLLER.acquire(pins["source"], args.archive)
         args.archive.chmod(0o400)
+        rights_record = {"sourceCommit": os.environ["GITHUB_SHA"], "workflowRunId": os.environ["GITHUB_RUN_ID"],
+                         "publisher": metadata, "acquisition": acquired}
+        with (destination / "source-rights.json").open("x", encoding="utf-8") as out:
+            out.write(json.dumps(rights_record, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n")
         print(json.dumps({"publisherVerified": bool(metadata), "acquisition": acquired}, sort_keys=True))
         return 0
     except Exception as error:
@@ -433,7 +499,7 @@ def prepare_source(args):
                    "METADATA_RESPONSE_INVALID", "METADATA_BYTE_BOUND", "PUBLISHER_SNAPSHOT_MISMATCH",
                    "PUBLISHER_LICENSE_MISMATCH", "PUBLISHER_FILE_AMBIGUOUS", "PUBLISHER_FILE_METADATA_MISMATCH",
                    "DATA_RESPONSE_INVALID", "DATA_DECLARED_LENGTH_MISMATCH", "DATA_BYTE_BOUND",
-                   "DATA_BYTES_OR_MD5_MISMATCH", "DATA_SHA256_MISMATCH", "HOSTED_ISOLATED_FIRST_ATTEMPT_REQUIRED"}
+                   "DATA_BYTES_OR_MD5_MISMATCH", "DATA_SHA256_MISMATCH", "VERSION_RIGHTS_IDENTITY", "HOSTED_ISOLATED_FIRST_ATTEMPT_REQUIRED"}
         code = getattr(error, "code", None)
         if type(error) is ValueError and str(error) in allowed:
             code = str(error)
@@ -481,6 +547,7 @@ def main():
                 "model-pipeline/n-chalcogen-formation-policy.json", "model-pipeline/n-chalcogen-survey.py",
                 "model-pipeline/aflow-xtalfinder-synthetic-trial-policy.json",
                 "docs/verification/aflow-normalized-trial-2330849.json",
+                DATACITE_RECEIPT,
                 ".github/workflows/broad-compact-study.yml")}}
         contract = json.loads((ROOT / "docs/verification/aflow-normalized-trial-2330849.json").read_bytes())
         if (contract["execution"]["aflowSha256"] != G.COMMON.DEB_SHA256
@@ -510,6 +577,15 @@ def main():
             archive_hash = hashlib.file_digest(source_file, "sha256").hexdigest()
         if archive_hash != pins["source"]["sha256"]:
             raise ValueError("BROAD_POPULATION_MISMATCH")
+        rights_record = json.loads((expected_dir / "source-rights.json").read_bytes(), object_pairs_hook=G.AUDIT._unique)
+        publisher = rights_record["publisher"]
+        if (rights_record["sourceCommit"] != os.environ["GITHUB_SHA"]
+                or rights_record["workflowRunId"] != os.environ["GITHUB_RUN_ID"]
+                or rights_record["acquisition"]["sha256"] != archive_hash
+                or publisher["doi"] != pins["source"]["doi"] or publisher["fileId"] != pins["source"]["fileId"]
+                or publisher["rights"] not in ("CC BY 4.0", pins["source"]["license"])):
+            raise ValueError("VERSION_RIGHTS_IDENTITY")
+        report["sourceRights"] = rights_record
         report["acquisition"] = {"sha256": archive_hash, "verifiedInsideIsolation": True}
         with tempfile.TemporaryDirectory(prefix="cd-broad-compact-") as directory:
             temporary = Path(directory)
@@ -546,7 +622,7 @@ def main():
         allowed = {"FROZEN_POLICY_INVALID","BROAD_POPULATION_MISMATCH","SAMPLE_BOUND","POSCAR_BOUND",
                    "POSCAR_TOTAL_BOUND","AFLOW_ARTIFACT_PREFLIGHT","AFLOW_EXECUTABLE",
                    "FROZEN_MEMBERSHIP_CHANGED","TARGET_STRUCTURE_JOIN","TARGET_POPULATION_JOIN",
-                   "INDEPENDENT_REFERENCE_OR_MODEL_IDENTITY","HOSTED_ISOLATED_FIRST_ATTEMPT_REQUIRED",
+                   "INDEPENDENT_REFERENCE_OR_MODEL_IDENTITY","VERSION_RIGHTS_IDENTITY","HOSTED_ISOLATED_FIRST_ATTEMPT_REQUIRED",
                    "TEMPORARY_CLEANUP_FAILED"}
         report["failure"] = {"stage": phase, "code": str(error) if type(error) is ValueError and str(error) in allowed else "BOUNDED_STAGE_FAILURE"}
         report["cleanup"] = temporary is not None and not temporary.exists()
