@@ -2,20 +2,13 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "12ded7696bcc898d199a0f2a81b4c824f94bfaeed9955561e1f81ee71e208baa"
+    "sha256": "07a6755b99ff619669dc1006530f61110c29f51178925a3a2fbe00621d3cfc96"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "1f0537749384ff3e43ab1c56c36f63d655250d0e56c80f39a9dc2454bed02391"
+    "sha256": "a166741999872a536e773cb2936ee57de75a39211eb561516a6b61db09243e7d"
   },
   "modules": [
-    {"path": "apps/web/owned-workbench/silicon-am0-finite-screen-view.mjs","sha256": "1573e03d5507bf97bb05c9d755252867a96c8ca7d4128faf3dc094f2394dc5d3"},
-    {"path": "packages/sdk/src/silicon-am0-finite-screen.mjs","sha256": "4076950c6785d01860da04a273b718c6ebe7048d6fc9a397a0587e34b845e58d"},
-    {"path": "packages/chains/src/silicon-am0-finite-screen.ts","sha256": "0829677f146431a5f4d532dfcd6c5c1c75bc81849b6e78de6fb2868b1fcf80cb"},
-    {"path": "packages/solar/src/lasp-am0-reference.ts","sha256": "e1017bb3ead5aa260efb6a9624f56f382e418bacb71bbdda64a25af7dd09a2e8"},
-    {"path": "packages/solar/src/slme.ts","sha256": "ab17a8f226dd552dd54351a0a97818a5a39c588f5cbbd4c6167440c849414554"},
-    {"path": "packages/spectra/src/integrate.ts","sha256": "a82ad5d433624423c2aaa31628fd2586b00f8825794a59483386c0a811a16ec8"},
-    {"path": "solar-reference/lasp-am0-v2.bundle.json","sha256": "f64bb0108b8de491fa61c995f3d34d36d22a4fe0380f83fce0d644c0e0756776"},
     {"path": "apps/web/owned-workbench/nist-srm3452-calibration-view.mjs","sha256": "b487d78a6a31f31f86b4a6db69ce93bb7873b413aa609cd97f8092c250a9ad4e"},
     {"path": "packages/chains/src/nist-srm3452-calibration-service.ts","sha256": "9ed96858fd52ed825ae925773d9f3ab470b36d01bb700b6b337b6723325e79b5"},
     {"path": "packages/data/src/nist-srm3452-calibration.ts","sha256": "b7f3a2f20d0690a6e183f885c2abb2fd69311ff1961c60f4158e7d111c673f08"},
