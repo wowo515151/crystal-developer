@@ -178,8 +178,8 @@
     },
     {
       "path": "dataviewer/solvers/adapters/gansu-rhf-host.mjs",
-      "gitBlob": "4c4e33a6b19270b848f8c5b1c2b00769350f7492",
-      "sha256": "7f166fbd942be73e154869e577ae86a1a2f258e3f4441ccfedb377e3556a9c5d"
+      "gitBlob": "e5a58cf13314db5f35b9f2a04e47a62608708940",
+      "sha256": "f28ea2cbae476d017ae3f91f15f6bd7a7158e3b91307911b7281b578f967c0be"
     },
     {
       "path": "dataviewer/solvers/adapters/highs-lp-contract.mjs",

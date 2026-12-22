@@ -44,8 +44,9 @@ export function runGansuRHF(input, { signal } = {}) {
     worker.addEventListener('messageerror', () => finish(Error('GANSU_PROTOCOL')), { once: true });
     worker.addEventListener('message', ({ data }) => {
       if (data?.type === 'progress' && typeof data.message === 'string') {
-        if (data.message === 'Config: WASM' || data.message === 'Config: WASM SIMD') wasm = true;
-        if (data.message === 'Config: JS') finish(Error('GANSU_FALLBACK'));
+        if (data.message === 'Config: WASM, convergence 1e-8'
+          || data.message === 'Config: WASM SIMD, convergence 1e-8') wasm = true;
+        if (data.message === 'Config: JS, convergence 1e-8') finish(Error('GANSU_FALLBACK'));
       } else if (data?.type === 'error') finish(Error('GANSU_SOLVE'));
       else if (data?.type === 'result') {
         if (!wasm || !Number.isFinite(data.totalEnergy) || data.numBasis !== 2 || data.numOccupied !== 1
