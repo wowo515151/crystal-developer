@@ -7,7 +7,10 @@ import { canonicalJson } from '../../../packages/artifacts/src/store.ts';
 import { canonical, inspect, parseJSON } from '../../../packages/imports/src/json.ts';
 import { ResearchPackageError } from '../../../packages/projects/src/research-package.ts';
 
-const invalid = (): never => { throw new ResearchPackageError('INTEGRITY_MISMATCH'); };
+type ReportBoundary = 'REPORT_BINDING' | 'REPORT_TEXT' | 'REPORT_SHAPE' | 'REPORT_SNAPSHOT' | 'REPORT_ARTIFACT';
+const invalid = (reportBoundary: ReportBoundary = 'REPORT_BINDING'): never => {
+  throw Object.assign(new ResearchPackageError('INTEGRITY_MISMATCH'), { reportBoundary });
+};
 const record = (value: unknown): value is JsonRecord => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 const same = (a: unknown, b: unknown) => canonical(a) === canonical(b);
 const digest = /^[a-f0-9]{64}$/;
@@ -25,25 +28,25 @@ async function verifyReport(value: JsonRecord, run: Readonly<ProjectRun>, hash: 
   if (report.format !== 'crystal-result-text' || report.version !== 1 || report.encoding !== 'utf-8' ||
     report.mediaType !== 'application/json' || typeof report.text !== 'string' ||
     typeof report.sha256 !== 'string' || !digest.test(report.sha256) ||
-    report.bytes !== textBytes(report.text) || await hash(report.text) !== report.sha256) return invalid();
+    report.bytes !== textBytes(report.text) || await hash(report.text) !== report.sha256) return invalid('REPORT_TEXT');
   let result: unknown;
-  try { result = parseJSON(report.text); } catch { return invalid(); }
+  try { result = parseJSON(report.text); } catch { return invalid('REPORT_TEXT'); }
   if (!record(result) || result.format !== 'crystal-results' || result.schema !== 1 || result.kind !== 'run' ||
-    !record(result.run) || !Array.isArray(result.artifacts)) return invalid();
+    !record(result.run) || !Array.isArray(result.artifacts)) return invalid('REPORT_SHAPE');
   const snapshot = result.run;
   if (snapshot.runId !== run.runId || snapshot.originalRunHash !== run.hash ||
     snapshot.projectRevision !== run.projectRevision || snapshot.state !== run.state ||
     !same(snapshot.source, run.source) || !same(snapshot.input, run.input) || !same(snapshot.packs, run.packs) ||
     !same(snapshot.manifest, run.manifest) || !same(snapshot.artifacts, run.artifacts) ||
-    result.artifacts.length !== run.artifacts.length) return invalid();
+    result.artifacts.length !== run.artifacts.length) return invalid('REPORT_SNAPSHOT');
   for (const [index, artifact] of result.artifacts.entries()) {
     const summary = run.artifacts[index];
     if (!record(artifact) || !same(artifact.summary, summary) || !['json', 'table'].includes(String(artifact.format)) ||
-      typeof artifact.rowType !== 'string' || !Object.hasOwn(artifact, 'value')) return invalid();
+      typeof artifact.rowType !== 'string' || !Object.hasOwn(artifact, 'value')) return invalid('REPORT_ARTIFACT');
     const payload = { format: artifact.format, kind: summary.kind, value: artifact.value, rowType: artifact.rowType,
       source: run.source, provenance: summary.provenance };
     if (await hash(canonicalJson(payload)) !== summary.hash || textBytes(canonicalJson(artifact.value)) !== summary.bytes)
-      return invalid();
+      return invalid('REPORT_ARTIFACT');
   }
 }
 

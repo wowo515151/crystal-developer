@@ -1,7 +1,7 @@
 {
   "format": "ranking-study-source-inventory@1",
   "files": {
-    "apps/headless/src/project-result-report.ts": "6d6bd1bf4556bfdf2f6b93d0e2967ea60ab73bb25eb419e6e848cd806efecc63",
+    "apps/headless/src/project-result-report.ts": "ccee3abff78907a04984da01469a06f7ac1490d72eb0ded3cac8b24ed1aa93d0",
     "apps/headless/src/result-export.ts": "564529d0b6b23bfb94d58221fe743c23d602ea30974a24c4eeda231dc36dd6b5",
     "packages/artifacts/src/store.ts": "6338ab5e800b566806ff965527cf5477cc8a97d107dd9295cb975da8da4b96d5",
     "packages/exports/src/csv.ts": "b19c0b3ed703e4de44b6ce6262601fdfda43a5dc381f484a40f4c5549a506362",

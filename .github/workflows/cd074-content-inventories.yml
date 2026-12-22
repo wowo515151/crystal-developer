@@ -48,7 +48,7 @@ jobs:
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '51cf3edfc873c01d960921b1e967e2b4a5ac8e820d1b9a3ee2e0aaf48de5110d' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '1541ff8bc9187cd03291d3822e326c72515fdde532236250b9e891109c2e83b8' ]]
           jq -e '.version == 1 and .scope == "cd074-content-inventories" and (.files | length) == 106' "$profile" >/dev/null
           paths=("/$profile" "/.github/workflows/cd074-content-inventories.yml")
           while IFS= read -r file; do
@@ -87,6 +87,6 @@ jobs:
         run: |
           set -euo pipefail
           case "$REPORT_PHASE" in
-            REPORT_FIXTURE|REPORT_AUTHORITY|REPORT_RETAIN|REPORT_EXPORT|REPORT_INSPECT|REPORT_RESTORE|REPORT_FORGERY|BOOTSTRAP_IMPORT|'') ;;
+            REPORT_FIXTURE|REPORT_AUTHORITY|REPORT_RETAIN|REPORT_EXPORT|REPORT_INSPECT|REPORT_RESTORE|REPORT_FORGERY|REPORT_COMMITTED|REPORT_BINDING|REPORT_TEXT|REPORT_SHAPE|REPORT_SNAPSHOT|REPORT_ARTIFACT|REPORT_PRODUCER|REPORT_CAS|REPORT_RETAIN_UNKNOWN|BOOTSTRAP_IMPORT|'') ;;
             *) exit 1 ;;
           esac

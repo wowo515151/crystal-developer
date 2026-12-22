@@ -13,6 +13,7 @@ import { WorkbenchProjectSession } from '../apps/headless/src/project-session.ts
 import { retainProjectResultReport } from '../apps/headless/src/project-result-report.ts';
 import { createNativeValidators } from '../packages/contracts/src/native-schema-runtime.mjs';
 import { admitSchema } from '../scripts/generate-contracts-native.mjs';
+import { ResultExportError } from '../apps/headless/src/result-export.ts';
 
 const hash = async text => createHash('sha256').update(text).digest('hex');
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
@@ -56,6 +57,7 @@ test('native result producer is explicitly retained, exported and restored inert
   assert.equal(session.state.project.revision, revision);
   phase = 'REPORT_RETAIN';
   const saved = await retainProjectResultReport(session, revision, run.runId, hooks);
+  phase = 'REPORT_COMMITTED';
   assert.equal(saved.projectId, 'project:report');
   assert.equal(saved.accepted, 'unsaved-memory');
   phase = 'REPORT_EXPORT';
@@ -85,8 +87,15 @@ test('native result producer is explicitly retained, exported and restored inert
     packageId: 'research:forged', createdAt: services.timestamp(), producer: { id: 'fixture:producer', version: '1' }
   }, hash), e => e instanceof ResearchPackageError && e.code === 'INTEGRITY_MISMATCH');
   } catch (error) {
+    if (phase === 'REPORT_RETAIN') {
+      const boundaries = ['REPORT_BINDING','REPORT_TEXT','REPORT_SHAPE','REPORT_SNAPSHOT','REPORT_ARTIFACT'];
+      phase = boundaries.includes(error?.reportBoundary) ? error.reportBoundary
+        : error instanceof ResultExportError ? 'REPORT_PRODUCER'
+        : error instanceof ProjectError ? 'REPORT_CAS' : 'REPORT_RETAIN_UNKNOWN';
+    }
     if (process.env.GITHUB_OUTPUT && ['REPORT_FIXTURE','REPORT_AUTHORITY','REPORT_RETAIN','REPORT_EXPORT',
-      'REPORT_INSPECT','REPORT_RESTORE','REPORT_FORGERY'].includes(phase))
+      'REPORT_INSPECT','REPORT_RESTORE','REPORT_FORGERY','REPORT_COMMITTED','REPORT_BINDING','REPORT_TEXT',
+      'REPORT_SHAPE','REPORT_SNAPSHOT','REPORT_ARTIFACT','REPORT_PRODUCER','REPORT_CAS','REPORT_RETAIN_UNKNOWN'].includes(phase))
       appendFileSync(process.env.GITHUB_OUTPUT, 'report_phase=' + phase + '\n');
     throw error;
   }

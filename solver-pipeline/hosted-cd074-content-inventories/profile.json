@@ -1,6 +1,6 @@
 {
   "scope": "cd074-content-inventories",
-  "sourceBase": "8f0c902661fcc3be1232bc6fb253ef15331e471f",
+  "sourceBase": "4e8fcfaa60bbd27c918c7a6b8061d24e00972827",
   "version": 1,
   "files": [
     {
@@ -11,7 +11,7 @@
     {
       "path": "apps/headless/src/generated-discovery-source-inventory.json",
       "bytes": 7536,
-      "sha256": "d52d3e01032db86d34db57db3612e00ff564bb7726f8a5a2b6da0723f1ed1d9c"
+      "sha256": "f7abf02e01b2479d921fbcd68614c3a868c1d277b3eacd14744acc2eabeb4896"
     },
     {
       "path": "apps/headless/src/native-catalogue-query-host.mjs",
@@ -46,12 +46,12 @@
     {
       "path": "apps/headless/src/ranking-study-source-inventory.json",
       "bytes": 8084,
-      "sha256": "ac5e3e39f5826bc6fbeb23b42c1ee089a3ef11a08f6c2b2ef5309cd858fde46e"
+      "sha256": "364e4b18364fe6b14be4fd45ca28f4a839a203cab8ad3a402392225af7863ac4"
     },
     {
       "path": "apps/web/owned-workbench/generated-discovery-source-pins.mjs",
       "bytes": 6692,
-      "sha256": "99acc19c8096707d9e1a71a0a67cdbf091a5e8ef2e1e2a9eff46a1cab60ccf26"
+      "sha256": "9c34f73abbdc572d32bca29b5a277fc25bd4932c9790511980448a90226dd7bb"
     },
     {
       "path": "apps/web/public/data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/compositions/compositions_000_f4a74373245bd203.json",
@@ -381,7 +381,7 @@
     {
       "path": "scripts/owned-workbench-manifest.json",
       "bytes": 43295,
-      "sha256": "5beea9d9f2ea7f7be695b1b40cea9611cf08cde3a5764a53f5051049d077aa70"
+      "sha256": "a4cf9841763500c47b0a1a8088a3174f576f4af8e7bc4c7ad61569482fc009d2"
     },
     {
       "path": "scripts/run-cd074-source-notices.mjs",
@@ -420,8 +420,8 @@
     },
     {
       "path": "tests/project-source-notices.test.mjs",
-      "bytes": 18912,
-      "sha256": "7cf032fb102c2188f3095f11f5c9b99485dca8ddd79f25defb511d3107d7a67a"
+      "bytes": 19560,
+      "sha256": "5063ec2a41064613d4c7304b0f5c16daff07338af399f3afd2ee40afb7f45513"
     },
     {
       "path": "tests/projects/cases.ts",
@@ -445,8 +445,8 @@
     },
     {
       "path": "apps/headless/src/project-result-report.ts",
-      "bytes": 5670,
-      "sha256": "6d6bd1bf4556bfdf2f6b93d0e2967ea60ab73bb25eb419e6e848cd806efecc63"
+      "bytes": 5960,
+      "sha256": "ccee3abff78907a04984da01469a06f7ac1490d72eb0ded3cac8b24ed1aa93d0"
     },
     {
       "path": "apps/headless/src/result-export.ts",
