@@ -108,3 +108,10 @@ orbital evaluation is not SCF. GenerativeQC's source-only orbital interface
 requires upstream WASM basis and coefficients; its CPU pthread option is a
 separate capability. No runnable GPU adapter was established for these
 parked paths.
+
+
+### Selected DataViewer HiGHS LP provisioning
+
+The ordinary DataViewer builder now calls `stageDataViewerHighsLP` alongside its existing selected-runtime staging. It verifies the pinned HiGHS-JS 1.16.1 release loader and WASM and retains the upstream MIT license from the pinned source commit. The emitted scheduler and worker use the same selected path. The opt-in page requires `solver=highs-js-bounded-lp&optIn=highs-lp`; the default catalogue stays unchanged.
+
+The [packaged selected-path check](https://github.com/wowo515151/crystal-developer/actions/runs/51183542195) exercised the actual emitted page, worker, fixed primal/dual example, invalid input, cancellation and acknowledgment. It used the builder's staging functions without custom runtime routes. The earlier checkout failure 51183261673 preceded execution and was corrected in the workflow. This is selected-path evidence, not a full site build or public deployment. The separate threaded wrapper remains rights-held. No general LP, MILP, hardware, speed or scientific qualification follows.
