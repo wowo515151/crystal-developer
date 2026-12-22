@@ -16,6 +16,7 @@ const status = () => part('status').textContent;
 async function command(method, args, expected = true) {
   commands++;
   const request = { protocolVersion: 1, requestId: 'fixture:' + commands, method, arguments: args };
+  part('request').focus(); check(document.activeElement === part('request'), 'KEYBOARD_FOCUS');
   part('request').value = JSON.stringify(request);
   part('request').dispatchEvent(new InputEvent('input', { bubbles: true }));
   part('run').click();
@@ -93,7 +94,8 @@ try {
   check(status() === 'Pending command cancelled.', 'CANCEL');
   await new Promise(resolve => setTimeout(resolve, 100));
   check(status() === 'Pending command cancelled.', 'STALE');
-  report = { ok: true, checks, commands, parity: true, inertInspection: true, syntheticOnly: true, staleSuppressed: true };
+  report = { ok: true, checks, commands, keyboardFocus: true, parity: true, inertInspection: true,
+    syntheticOnly: true, sourceExecution: false, publicR1: false, staleSuppressed: true };
 } catch (error) {
   report = { ok: false, phase, code: /^[A-Z_]+$/.test(error.message) ? error.message : 'UNEXPECTED', checks, commands };
 }

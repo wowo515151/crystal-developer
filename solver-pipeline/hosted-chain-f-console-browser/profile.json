@@ -383,9 +383,9 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-chain-f-console-fixture.mjs",
-      "gitBlob": "5d2de87838ca9f077369ce98b0e0ea21914ac9c5",
-      "sha256": "85cd5a05b6af5917ea5cad1c1be31cd2deb92c665017b291ba833b7d82ffa301",
-      "bytes": 6966
+      "gitBlob": "1d7cdad859e93a38bbf10e86024a1631eac5974d",
+      "sha256": "dd65bdb65e8e5edc902f6ccf294fc863e1573ded8086f4bb2d0c4c80225d69be",
+      "bytes": 7128
     },
     {
       "path": "apps/web/owned-workbench/index.html",
