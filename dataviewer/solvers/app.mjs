@@ -8,8 +8,14 @@ function selectedLP(id) {
     && params.get('solver') === id && params.getAll('optIn').length === 1
     && params.get('optIn') === 'highs-lp';
 }
+function selectedWebgpuMd(id) {
+  const params = new URL(location.href).searchParams;
+  return id === 'webgpu-md-lj-shifted' && params.getAll('solver').length === 1
+    && params.get('solver') === id && params.getAll('optIn').length === 1
+    && params.get('optIn') === 'webgpu-md';
+}
 function getSolver(id) {
-  return lookupSolver(id, { enableHighsLP: selectedLP(id) });
+  return lookupSolver(id, { enableHighsLP: selectedLP(id), enableWebgpuMdLJ: selectedWebgpuMd(id) });
 }
 import { parseJsonInput, selectOpenChemLibConformerView, validateAdapter, validateSolverResult } from './adapter-contract.mjs';
 import { cloneSolverResult } from './solver-result-copy.mjs';
@@ -717,7 +723,7 @@ function openSolver(entry) {
   el.nmaModeControl.hidden = entry.id !== 'nmajs-gnm';
   if (entry.id === 'first-party-gnm') updateGnmCorrelationControl(entry.inputExample ?? {});
   if (entry.id === 'nmajs-gnm') updateNmaModeControl(entry.inputExample ?? {});
-  const examples = publicSolverList({ enableHighsLP: selectedLP(entry.id) }).find(item => item.id === entry.id)?.examples ?? [];
+  const examples = publicSolverList({ enableHighsLP: selectedLP(entry.id), enableWebgpuMdLJ: selectedWebgpuMd(entry.id) }).find(item => item.id === entry.id)?.examples ?? [];
   const options = [];
   if (entry.inputExample && examples.length) {
     const option = document.createElement('option');

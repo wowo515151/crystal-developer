@@ -104,3 +104,5 @@ export async function stageDataViewerHighsLP(siteRoot) {
   return { version: '1.16.1', commit, licenseBlob: metadata.sha,
     files: files.map(([name, bytes]) => ({ name, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') })) };
 }
+
+export { stageDataViewerWebgpuMd } from './stage-dataviewer-webgpu-md.mjs';

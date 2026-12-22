@@ -90,6 +90,7 @@ jobs:
       - name: Build the R1 workbench and package the DataViewer portal
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ github.sha }}
         run: node scripts/build-dataviewer-site.mjs
       - name: Test the exact packaged site in Chromium
         env:

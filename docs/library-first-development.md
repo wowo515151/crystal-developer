@@ -22,5 +22,5 @@ Continue independent research-package, staged import and exact-version replay wo
 
 1. Record library source/license/release/integrity/API/runtime/bundle metadata.
 2. Check browser compatibility in hosted CI with pinned dependencies.
-3. Integrate at the numerical boundary; retain existing reference behavior and scientific checks.
+3. Integrate at the numerical boundary; retain existing reference behavior and scientific checks. Assess independent browser workers, shared-memory kernel threads and WebGPU compute separately. Prefer a stronger available mode when its exact runtime, rights, limits, fallback behavior and numerical checks are qualified. Keep opt-in and unavailable states explicit. Record speed or hardware claims only from measured evidence.
 4. Run R2 and required final campaigns; document results and unresolved validation.

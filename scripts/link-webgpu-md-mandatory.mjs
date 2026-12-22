@@ -8,11 +8,12 @@ const check=(v,c)=>{if(!v) throw Error(c);};
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const pinBytes=readFileSync('solver-pipeline/webgpu-md-runtime/source-pin.json');
 check(sha(pinBytes)==='44d39937ec2cb1d5560829538d4323504cdee2c6104877c7b1692d0c96c1bfad','PIN');
+const selected=process.env.WEBGPU_MD_SELECTED_ONLY==='true';
 check(process.env.GITHUB_ACTIONS==='true' && process.env.RUNNER_ENVIRONMENT==='github-hosted' &&
   process.env.GITHUB_REPOSITORY==='wowo515151/crystal-developer' && process.env.GITHUB_SHA===process.env.EXPECTED_SHA &&
-  process.env.GITHUB_RUN_ATTEMPT==='1' && process.env.HOSTED_EXECUTION_AUTHORIZED==='true' &&
+  (selected?/^[1-9][0-9]*$/.test(process.env.GITHUB_RUN_ATTEMPT??''):process.env.GITHUB_RUN_ATTEMPT==='1') && process.env.HOSTED_EXECUTION_AUTHORIZED==='true' &&
   /^[0-9]+$/.test(process.env.GITHUB_RUN_ID??'') && process.version==='v24.22.3','HOST');
-const root=path.join(process.env.RUNNER_TEMP,'webgpu-md-private-'+process.env.GITHUB_RUN_ID);
+const root=path.join(process.env.RUNNER_TEMP,'webgpu-md-private-'+process.env.GITHUB_RUN_ID+(selected?'-'+process.env.GITHUB_RUN_ATTEMPT+'-selected':''));
 const pin=JSON.parse(pinBytes), stage=JSON.parse(readFileSync(path.join(root,'stage-report.json')));
 check(stage.sourceCommit===pin.commit && stage.sourceTree===pin.tree && stage.three.integrity===pin.three.integrity &&
   stage.files.length===pin.files.length,'STAGE');
@@ -69,6 +70,7 @@ emit(outBase+'/THREE-LICENSE.txt',license);
 emit(outBase+'/WEBGPU-MD-LICENSE.txt',load('LICENSE'));
 emit(outBase+'/runtime.mjs',readFileSync('solver-pipeline/webgpu-md-runtime/entry.mjs'));
 emit(outBase+'/contract.mjs',readFileSync('dataviewer/solvers/adapters/webgpu-md-lj-contract.mjs'));
+if(!selected) {
 const registryBytes=readFileSync('solver-pipeline/webgpu-md-runtime/mandatory-registry-profile.json');
 check(sha(registryBytes)==='f2b685852b35f6033d557174edec45f9ceb29b4c72c7fcd361fcb53ee9c9a8ab','REGISTRY_PIN');
 const registry=JSON.parse(registryBytes);
@@ -79,6 +81,7 @@ for(const f of registry.files) {
 }
 emit('solver-pipeline/webgpu-md-runtime/probe-page.mjs',readFileSync('solver-pipeline/webgpu-md-runtime/probe-page.mjs'));
 emit('solver-pipeline/webgpu-md-runtime/fixture-coverage.mjs',readFileSync('solver-pipeline/webgpu-md-runtime/fixture-coverage.mjs'));
+}
 const manifest={schema:1,sourceCommit:pin.commit,sourceTree:pin.tree,threeVersion:pin.three.version,
   threeIntegrity:pin.three.integrity,files:[...outputs.values()].sort((a,b)=>a.name.localeCompare(b.name,'en'))};
 writeFileSync(path.join(root,'site-manifest.json'),JSON.stringify(manifest));
