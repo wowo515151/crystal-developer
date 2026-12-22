@@ -1604,6 +1604,12 @@
       "bytes": 42769
     },
     {
+      "path": "scripts/run-chain-a-genuine-workbench-phase.mjs",
+      "gitBlob": "0312ab6f2823becc7efcb61154642f20f12d4fd2",
+      "sha256": "03f7e0ab0270326d7dcce01c34ae647d02461bcc4c2d6c4cecf764ef3f0931b4",
+      "bytes": 1175
+    },
+    {
       "path": "scripts/verify-chain-a-genuine-workbench.mjs",
       "gitBlob": "41d5d33fb9721816dc561de2f6ac1472606729cd",
       "sha256": "aee6285a3d63bf986a1550c2c5f7ab7778bcb0f279169062fb5f600119000d7f",

@@ -47,8 +47,8 @@ jobs:
           profile='solver-pipeline/hosted-chain-a-genuine-workbench/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '90a997be3cb517118b7c9bfb60453a137464bea3068602a2ece8917e8ff42181' ]]
-          jq -e '.version == 1 and (.files | length) == 270 and (.assets | length) == 0' "$profile" >/dev/null
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '6b5abac82b6dd8a56bd33cb87fcdd43f610d4069878ba1f83b42d799c80a0555' ]]
+          jq -e '.version == 1 and (.files | length) == 271 and (.assets | length) == 0' "$profile" >/dev/null
           paths=("/$profile" '/.github/workflows/chain-a-genuine-workbench.yml')
           while IFS= read -r file; do
             [[ "$file" =~ ^(apps|packages|scripts|dataviewer|literature-pipeline|recipe-pipeline|reference-pipeline)/[A-Za-z0-9_./-]+$ || "$file" == LICENSE || "$file" == THIRD_PARTY_NOTICES || "$file" == solar-reference/schinke-2015-silicon-alpha-table-i.json ]]
@@ -58,7 +58,7 @@ jobs:
           git sparse-checkout set --no-cone "${paths[@]}"
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
-      - name: Verify current closure and exercise genuine workbench custody
+      - name: Verify current closure
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
@@ -72,4 +72,18 @@ jobs:
           runner=scripts/verify-chain-a-genuine-workbench.mjs
           [[ "$(sha256sum "$runner" | cut -d ' ' -f 1)" == "$RUNNER_SHA256" ]]
           "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-chain-a-genuine-workbench/profile.json --commit "$EXPECTED_SHA" --workflow .github/workflows/chain-a-genuine-workbench.yml --runner "$runner" --runner-sha256 "$RUNNER_SHA256" --fixture apps/web/owned-workbench/hosted-chain-a-genuine-workbench.mjs --workbench >/dev/null
-          "$node" --experimental-strip-types "$runner"
+      - name: Exercise genuine workbench custody
+        id: exercise
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" && -n "${GITHUB_OUTPUT:-}" ]]
+          export GIT_NO_LAZY_FETCH=1
+          "$node" --experimental-strip-types scripts/run-chain-a-genuine-workbench-phase.mjs >/dev/null 2>&1
+      - name: Workbench phase ${{ steps.exercise.outputs.phase || 'BOOTSTRAP' }}
+        if: ${{ always() && steps.exercise.outcome == 'failure' }}
+        run: ':'
