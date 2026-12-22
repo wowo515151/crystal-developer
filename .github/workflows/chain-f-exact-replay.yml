@@ -51,8 +51,8 @@ jobs:
           profile=solver-pipeline/hosted-chain-f-exact-replay/profile.json
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '8d5e0618b31b5925a41f69b918d5d9551b9cc8b347ae4a24a82afb49a1d17bdd' ]]
-          jq -e '.version == 1 and .scope == "chain-f-exact-native-replay" and (.files | length == 341) and (.assets | length == 23)' "$profile" >/dev/null
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'd59db2292701bb269439a7124b28f1f4dddd63e85d5332dd199091be13198f7e' ]]
+          jq -e '.version == 1 and .scope == "chain-f-exact-native-replay" and (.files | length == 342) and (.assets | length == 23)' "$profile" >/dev/null
           paths=("/$profile" "/.github/workflows/chain-f-exact-replay.yml")
           while IFS= read -r file; do
             case "$file" in
@@ -72,7 +72,7 @@ jobs:
           set -euo pipefail
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           export GIT_NO_LAZY_FETCH=1
-          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-chain-f-exact-replay/profile.json --commit "$EXPECTED_SHA" --workflow .github/workflows/chain-f-exact-replay.yml --workbench --runner scripts/check-chain-f-exact-replay.mjs --runner-sha256 83e835ba77f1bff4ce8e820c01ee31531c12be3e6b951032a23e22d8cb21c209 >/dev/null
+          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-chain-f-exact-replay/profile.json --commit "$EXPECTED_SHA" --workflow .github/workflows/chain-f-exact-replay.yml --workbench --runner scripts/check-chain-f-exact-replay.mjs --runner-sha256 42f749fdca35fa6ec922745bc9ceda23c1fa6f3da45a3f8323f52df4d8d65bfe >/dev/null
       - name: Exercise native, headless and emitted workbench replay
         id: exercise
         env:

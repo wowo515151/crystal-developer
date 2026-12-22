@@ -8,7 +8,7 @@ import { createExactChainFHost } from './chain-f-exact-host.mjs';
 import { buildOwnedWorkbench } from './build-owned-workbench.mjs';
 import { createOwnedWorkbenchServer } from './serve-owned-workbench.mjs';
 
-const phases = ['HOST','PROFILE','NATIVE_F','NATIVE_GUARDS','NATIVE_D','COMMAND','BUILD','BROWSER','BROWSER_F','BROWSER_D','BROWSER_CONSOLE','CLEANUP','PASS'];
+const phases = ['HOST','PROFILE','HOST_LOAD','NATIVE_F','NATIVE_GUARDS','NATIVE_D','COMMAND','BUILD','BROWSER','BROWSER_F','BROWSER_D','BROWSER_CONSOLE','CLEANUP','PASS'];
 let phase = 'HOST', browser, server, temp, exact, identities;
 const mark = p => { assert.ok(phases.includes(p)); phase = p; appendFileSync(process.env.GITHUB_OUTPUT, 'phase=' + p + '\n'); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -54,6 +54,7 @@ try {
   const profile = JSON.parse(readFileSync(profilePath));
   for (const item of [...profile.files, ...profile.assets]) assert.equal(sha(readFileSync(item.path)), item.sha256);
   // Initialize the observer before importing any scientific modules.
+  mark('HOST_LOAD');
   exact = await createExactChainFHost();
   mark('NATIVE_F');
   const first = await exact.dispatch({ method: 'create', studyId: 'synthetic:reference:pellet-a', unknowns: ['prices'] });
