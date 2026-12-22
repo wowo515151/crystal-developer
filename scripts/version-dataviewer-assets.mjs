@@ -10,6 +10,9 @@ export function versionDataViewerAssets(directory, commit) {
     for (const entry of readdirSync(folder, { withFileTypes: true })) {
       assert.ok(!entry.isSymbolicLink());
       const file = path.join(folder, entry.name);
+      // Published ORT assets are byte-pinned upstream files. Version the
+      // first-party import of the entry, without rewriting the vendor bundle.
+      if (entry.isDirectory() && entry.name === 'ort-runtime') continue;
       if (entry.isDirectory()) visit(file);
       else if (entry.name.endsWith('.mjs')) {
         const source = readFileSync(file, 'utf8');
