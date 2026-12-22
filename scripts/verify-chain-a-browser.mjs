@@ -76,7 +76,7 @@ try {
     'CID 11 · succeeded','CID 12 · rejected','CID 13 · unavailable']) &&
     report.counts?.requested === 3 && report.counts.completed === 1 && report.counts.rejected === 1 &&
     report.counts.unavailable === 1 && report.counts.scientificallyQualified === 0 &&
-    report.importedUntrusted === true && report.reexportBindingsEqual === true &&
+    report.partialCancellationReopened === true && report.importedUntrusted === true && report.reexportBindingsEqual === true &&
     [report.sourceSHA256, report.captureSHA256, report.artifactSHA256, report.projectSHA256].every(v => /^[0-9a-f]{64}$/.test(v)),
     'FIXTURE_' + String(report.code ?? 'INVALID').replace(/[^A-Z_0-9]/g, '').slice(0, 64));
   resultReport = { sourceCommit: expected, probeId: probe,

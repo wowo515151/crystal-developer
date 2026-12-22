@@ -17,6 +17,8 @@ export function mountChainA(container, { prefix = '', portable = 'text', saveEvi
       <button ${part('cancel')} type="button" disabled>Cancel</button>
       ${saveEvidence ? `<button ${part('save-evidence')} type="button" disabled>Save evidence to open project</button>` : ''}
       <button ${part('export')} type="button" disabled>${portable === 'file' ? 'Save package file' : 'Export to text'}</button></div>
+    <h3>Run progress</h3><p>Settled records remain available when cancellation is requested.</p>
+    <ol ${part('progress')} aria-label="Settled record outcomes"></ol>
     <h3>Records</h3><label>Selected record <select ${part('selection')} disabled></select></label>
     <p ${part('source')}></p><h3>Selected result</h3><p ${part('identity')}></p>
     <table><thead><tr><th scope="col">Metric</th><th scope="col">Value</th><th scope="col">Unit</th></tr></thead><tbody ${part('metrics')}></tbody></table>
@@ -146,7 +148,7 @@ export function mountChainA(container, { prefix = '', portable = 'text', saveEvi
     ++generation; controller.cancel(); controller = new ChainAController(); saving = false; reopening = false;
     capture = value ? JSON.parse(JSON.stringify(value)) : null;
     onCaptureChange?.(capture?.records.map(record => record.cid) ?? []);
-    for (const name of ['cohort','source','identity','metrics','sites','steps','selection','compare-left','compare-right','compare-bins']) el(name).replaceChildren();
+    for (const name of ['cohort','source','identity','metrics','sites','steps','selection','compare-left','compare-right','compare-bins','progress']) el(name).replaceChildren();
     el('compare-detail').textContent = 'No retained comparison.';
     if (portable === 'file') el('package-file').value = ''; else { el('package').value = ''; feedback.clear(); }
     el('cohort').textContent = capture ? 'Requested CIDs in order: ' + capture.records.map(record => record.cid).join(', ') : '';
@@ -155,7 +157,20 @@ export function mountChainA(container, { prefix = '', portable = 'text', saveEvi
   on('selection', 'change', () => { controller.select(el('selection').value); showSelection(); showComparison(); controls(); });
   for (const name of ['compare-left','compare-right']) on(name, 'change', showComparison);
   on('run', 'click', async () => {
-    const token = ++generation, pending = controller.run(capture); controls(); status('Running retained cohort.');
+    const token = ++generation;
+    el('progress').replaceChildren();
+    const pending = controller.run(capture, progress => {
+      if (!current(token)) return;
+      const list = el('progress');
+      if (progress.last && list.children.length < progress.completed) {
+        const item = document.createElement('li');
+        item.textContent = 'CID ' + progress.last.cid + ' · ' + progress.last.status;
+        list.append(item);
+      }
+      status((progress.cancelled ? 'Cancelling retained cohort: ' : 'Running retained cohort: ')
+        + progress.completed + ' of ' + progress.total + ' records settled.');
+    });
+    controls(); status('Running retained cohort.');
     try {
       if (await pending && current(token)) {
         render(); const counts = controller.state.study.counts;

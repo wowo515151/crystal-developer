@@ -117,12 +117,21 @@ function cohortCounts(capture: CapturedCohort, rows: ChainAStudy['rows'], cids: 
     scientificallyQualified: 0
   };
 }
-export async function runCapturedCohort(raw: unknown, signal?: AbortSignal) {
+export type ChainAProgress = Readonly<{ completed: number; total: number; cancelled: boolean;
+  last: Readonly<{ cid: string; status: string }> | null }>;
+export async function runCapturedCohort(raw: unknown, signal?: AbortSignal, progress?: (value: ChainAProgress) => void) {
   inspectJson(raw, { maxBytes: 262144, maxDepth: 12, maxNodes: 4096 });
   const capture = freeze(copy(raw)) as CapturedCohort;
   const cids = cohortIds(capture);
-  const rows = [];
+  const rows: ChainAStudy['rows'] = [];
+  const notify = () => {
+    const last = rows.at(-1);
+    try { progress?.(Object.freeze({ completed: rows.length, total: capture.records.length, cancelled: !!signal?.aborted,
+      last: last ? Object.freeze({ cid: last.cid, status: last.status }) : null })); }
+    catch { /* Observers cannot change the calculation. */ }
+  };
   for (const record of capture.records) {
+    notify();
     if (signal?.aborted) { rows.push({ cid: record.cid, status: 'cancelled', geometry: null, result: null, reason: 'CANCELLED' }); continue; }
     if ('unavailable' in record) {
       fields(record, ['cid','unavailable']); fields(record.unavailable, ['code','message']);
@@ -138,6 +147,7 @@ export async function runCapturedCohort(raw: unknown, signal?: AbortSignal) {
     const status = result.outputs[0].status;
     rows.push({ cid: record.cid, status, geometry, result, reason: status === 'succeeded' ? null : result.outputs[0].code ?? status });
   }
+  notify();
   const result = { schemaVersion: capture.schemaVersion, executionKind: 'native' as const, scope: 'finite-supplied-point-distances' as const,
     capture, captureSHA256: await hash(capture), rows, counts: cohortCounts(capture, rows, cids),
     selection: { cid: cids[0], artifactSHA256: rows[0]?.result?.outputs[0]?.artifact?.sha256 ?? null } };

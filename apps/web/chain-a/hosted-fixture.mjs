@@ -47,6 +47,19 @@ async function run() {
   const capture = await (await fetch('/retained-cohort.json')).json();
   await wait(() => status() === '3 retained outcomes ready.' || status().includes('unavailable'));
   check(status() === '3 retained outcomes ready.' && !el('run').disabled, 'LOAD');
+  const progress = el('progress');
+  const observer = new MutationObserver(() => {
+    if (progress.children.length === 1 && !el('cancel').disabled) el('cancel').click();
+  });
+  observer.observe(progress, { childList: true });
+  el('run').click();
+  await wait(() => status().startsWith('Completed '));
+  observer.disconnect();
+  check(same(Array.from(progress.children, n => n.textContent),
+    ['CID 11 · succeeded','CID 12 · cancelled','CID 13 · cancelled']), 'PARTIAL_PROGRESS');
+  const partial = await save(), partialStudy = unpack(await partial.text()).study;
+  check(same(partialStudy.rows.map(r => r.status), ['succeeded','cancelled','cancelled'])
+    && partialStudy.counts.completed === 1 && partialStudy.counts.cancelled === 2, 'PARTIAL_EXPORT');
   el('run').click();
   await wait(() => status().startsWith('Completed ') || status().includes('Error'));
   check(status() === 'Completed 1 of 3 requested records. Scientific qualification: 0.', 'COUNTS');
@@ -87,11 +100,23 @@ async function run() {
   check(status() === 'Package integrity checked. Imported evidence remains unverified.' &&
     el('identity').textContent.startsWith('Imported result, integrity checked only') &&
     same(cells('sites'), mapping) && same(steps(), nativeSteps), 'REOPEN');
+  const partialTransfer = new DataTransfer();
+  partialTransfer.items.add(new File([partial], 'partial.json', { type: 'application/json' }));
+  el('package-file').files = partialTransfer.files;
+  el('package-file').dispatchEvent(new Event('change', { bubbles: true }));
+  el('reopen').click();
+  await wait(() => status() === 'Package integrity checked. Imported evidence remains unverified.' && el('selection').options[1]?.textContent === 'CID 12 · cancelled');
+  const partialReexport = unpack(await (await save()).text());
+  check(same(partialReexport.study, partialStudy), 'PARTIAL_REEXPORT');
+  el('package-file').files = transfer.files;
+  el('package-file').dispatchEvent(new Event('change', { bubbles: true }));
+  el('reopen').click();
+  await wait(() => status() === 'Package integrity checked. Imported evidence remains unverified.' && el('selection').options[1]?.textContent === 'CID 12 · rejected');
   const reexport = unpack(await (await save()).text());
   check(same(reexport.study, study) && same(reexport.doc.source, doc.source) &&
     same(reexport.doc.input, doc.input) && same(reexport.entries.find(e => e.id === 'events').data,
       entries.find(e => e.id === 'events').data), 'REEXPORT_BINDING');
-  return { ok: true, options, mapping, sourceSHA256: capture.records[0].sha256,
+  return { ok: true, partialCancellationReopened: true, options, mapping, sourceSHA256: capture.records[0].sha256,
     captureSHA256: study.captureSHA256, artifactSHA256: study.selection.artifactSHA256,
     projectSHA256: await digest(text), counts: study.counts, steps: nativeSteps.map(step => step.title),
     importedUntrusted: true, reexportBindingsEqual: true };

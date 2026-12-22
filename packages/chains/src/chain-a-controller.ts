@@ -1,4 +1,4 @@
-import { exportChainAStudy, reopenChainAStudy, runCapturedCohort, selectChainAResult, type ChainAStudy, type CapturedCohort } from './chain-a-study.ts';
+import { exportChainAStudy, reopenChainAStudy, runCapturedCohort, selectChainAResult, type ChainAStudy, type CapturedCohort, type ChainAProgress } from './chain-a-study.ts';
 import { researchPackageLimits } from '../../projects/src/research-package.ts';
 
 /** Read only a user-selected bounded JSON package. No URL or executable content is resolved. */
@@ -39,10 +39,12 @@ export class ChainAController {
   #finish(generation: number) {
     if (generation === this.#generation) { this.#busy = false; this.#abort = null; this.#operation = null; }
   }
-  async run(capture: CapturedCohort) {
+  async run(capture: CapturedCohort, progress?: (value: ChainAProgress) => void) {
     const { generation, signal } = this.#begin('run');
     try {
-      const study = await this.services.run(capture, signal);
+      const study = await this.services.run(capture, signal, value => {
+        if (generation === this.#generation) progress?.(value);
+      });
       if (generation !== this.#generation) return false;
       this.#study = study; this.#imported = false;
       if (this.services === native) locallyRunStudies.add(study);

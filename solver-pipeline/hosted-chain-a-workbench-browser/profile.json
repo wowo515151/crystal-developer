@@ -75,8 +75,8 @@
     },
     {
       "path": "apps/web/chain-a/view.mjs",
-      "gitBlob": "c0db4400df09ff0c60487e2137ea746cff5e94de",
-      "sha256": "3c78da31c63563f07a165ae3e555b3ce1d7eb1a9d3c7efd19d9827854504086f"
+      "gitBlob": "088230a4edd8523a36d29f5c703fcb90d62dfe65",
+      "sha256": "9b1a649adfd9243d6c56c0785b153255f13ac2150e02ad0fa029d922225ddc87"
     },
     {
       "path": "apps/web/chain-a/workbench-capture.mjs",
@@ -235,13 +235,13 @@
     },
     {
       "path": "packages/chains/src/chain-a-controller.ts",
-      "gitBlob": "be19fc4e140c783e48d3bf7786d116dd88d2cf52",
-      "sha256": "e2b65942732f484eb5cb18829fb87afcbd410c2a617562c400f61ee45c1e7570"
+      "gitBlob": "a8058a56888727f682f671d2b7d6f4f761e55d3e",
+      "sha256": "8a75b6c3e146cf8b9d959abd6f90a7d791bdfa89ce028eac305f931011d56db3"
     },
     {
       "path": "packages/chains/src/chain-a-study.ts",
-      "gitBlob": "145658048d0d0a86997cdf505a152dea8dfc1822",
-      "sha256": "94135626774cbdf35514488a5622a4d69c64fdfd8a500af36839e61c264b2768"
+      "gitBlob": "5123885822d3443ca4d6b3de38175b3bc9d83362",
+      "sha256": "99763ccf36629d9e833f4872e95c73cb6e9511ca94b8ea0762baa90645f7ee51"
     },
     {
       "path": "packages/chains/src/chain-a.ts",
