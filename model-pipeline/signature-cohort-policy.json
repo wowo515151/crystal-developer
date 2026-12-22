@@ -3,7 +3,7 @@
   "id": "jarvis-v11-chemistry-signature-prototype-cohort-v1",
   "state": "prospective-one-hosted-run",
   "basePolicyCanonicalSHA256": "40ef2d2bf7ea861e4ab6ba5f2114eadd07ebad125da1ac5bb0d2ea7df4864284",
-  "sourceMembershipSHA256": "c2fc0853aa80c32dee0ea72cb5d8485c7cf0d58e3d29e2b0ed27cf76caa45f6d",
+  "sourceMembershipSHA256": "c2fc0853aa80c32dee0ea72cb5d8485c7cf0d58e3d29e2b0ed27acd3c122cc05",
   "signature": "Existing anonymous_signature of fully occupied reduced positive species counts; assign the existing family axis using the canonical signature hash and unchanged assignment policy. Retain only compositions whose original chemistry role agrees with that axis. This is conservative potential-match grouping, not observed equivalence.",
   "selection": {
     "sampleSize": 1450,
