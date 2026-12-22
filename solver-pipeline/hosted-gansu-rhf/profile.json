@@ -317,6 +317,16 @@
       "sha256": "e5ddf76172678c73a961a16e8dcce3250b52e989e08892854898e5f8bf905a6d"
     },
     {
+      "path": "dataviewer/solvers/adapters/ort-matrix-contract.mjs",
+      "gitBlob": "209ab05ff59a06de9ab4c1d6dc2fd82875438ac4",
+      "sha256": "764a17a360d9276f700b5941aeaaad8ee800b183c70162d15c3be11dfa073515"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/ort-matrix-host.mjs",
+      "gitBlob": "60fc319facf7e389b8d4fc3de1af7b484b07f844",
+      "sha256": "c12d4661389f3edc2422e121b18077130b6c173b678a49b020c83accce1c830e"
+    },
+    {
       "path": "dataviewer/solvers/adapters/qft-rhf-sto3g-adapter.mjs",
       "gitBlob": "2cc927d9d8284dc3535736c694f3b83e812bc58e",
       "sha256": "9cb169ec220e094b38e0fe2e48a588d1d7f58b4b39f18d974a0b62585164774d"
