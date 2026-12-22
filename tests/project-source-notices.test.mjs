@@ -8,9 +8,66 @@ import { ResearchPackageError, sealResearchPackage } from '../packages/projects/
 import { createProjectResearchPackage, inspectProjectResearchPackageArtifacts, restoreOwnedProjectResearchPackageInert } from '../apps/headless/src/project-research-package.ts';
 import { projectRunFixture } from './projects/cases.ts';
 import { canonical } from '../packages/imports/src/json.ts';
+import { ArtifactStore, MemoryArtifactBackend } from '../packages/artifacts/src/store.ts';
+import { WorkbenchProjectSession } from '../apps/headless/src/project-session.ts';
+import { retainProjectResultReport } from '../apps/headless/src/project-result-report.ts';
 
 const hash = async text => createHash('sha256').update(text).digest('hex');
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+
+test('native result producer is explicitly retained, exported and restored inertly', async () => {
+  const services = { hash, timestamp: () => '2026-12-22T00:00:00.000Z' };
+  const sourceText = '// authored report fixture', inputs = {};
+  const document = { source: { documentId: 'document:report', revision: 1, source: sourceText, hash: await hash(sourceText) },
+    input: { revision: 1, schemaId: 'urn:crystal:v1:JsonRecord', schemaVersion: '1', schemaHash: ownedProjectSchemaPins.JsonRecord,
+      inputs, hash: await hash(JSON.stringify(inputs)) }, packs: [], priceOverrides: {}, authoredRecords: [], preferences: {} };
+  const store = createOwnedProjectStore(new MemoryProjectBackend(), services);
+  await store.create('project:report', 'Synthetic report', document);
+  const run = await projectRunFixture(services, document);
+  const provenance = { origin: 'synthetic_fixture', extraction: 'derived', review: 'validated_schema', phaseMatch: 'unresolved',
+    sources: [], methodId: 'fixture:report', methodVersion: '1', inputIds: [], limitations: ['Authored synthetic evidence.'] };
+  const allowed = new Set(), artifacts = new ArtifactStore({ projectId: 'project:report', backend: new MemoryArtifactBackend(),
+    validators: store.services.contracts, authorizeSelection: item => allowed.has(item.summary.id), id: () => 'artifact:report' });
+  const native = artifacts.openRun({ runId: run.runId, source: document.source, provenance });
+  await native.outputTable({ name: 'synthetic-table', data: native.createCollection([{ id: 'row:one', value: '1.000' }]) });
+  run.artifacts = await native.finish('succeeded');
+  for (const item of run.artifacts) allowed.add(item.id);
+  run.manifest.artifacts = run.artifacts.map(({ id, hash, bytes, status }) => ({ id, hash, bytes, status }));
+  await store.finalize('project:report', 1, run);
+  const session = await WorkbenchProjectSession.open(store, 'project:report', 'Synthetic report', document);
+  const hooks = { store: artifacts, hash, identity: { releaseId: 'fixture:report', sourceCommit: 'e'.repeat(40),
+    sdkVersion: 'fixture-sdk', runtimeVersion: 'fixture-runtime' } };
+  const revision = session.state.project.revision;
+  await assert.rejects(() => retainProjectResultReport(session, revision + 1, run.runId, hooks), e => e.code === 'REVISION_CONFLICT');
+  const abort = new AbortController(); abort.abort();
+  await assert.rejects(() => retainProjectResultReport(session, revision, run.runId, { ...hooks, signal: abort.signal }));
+  assert.equal(session.state.project.revision, revision);
+  const saved = await retainProjectResultReport(session, revision, run.runId, hooks);
+  assert.equal(saved.projectId, 'project:report');
+  assert.equal(saved.accepted, 'unsaved-memory');
+  const sealed = await createProjectResearchPackage(store, 'project:report', {
+    packageId: 'research:report', createdAt: services.timestamp(), producer: { id: 'fixture:producer', version: '1' }
+  }, hash);
+  const inspected = await inspectProjectResearchPackageArtifacts(sealed.text, store.services, hash);
+  assert.equal(inspected.inventories.reportInventory, 'history-consistent');
+  const reports = JSON.parse(inspected.manifest.entries.find(item => item.id === 'entry:result-reports').data);
+  assert.equal(reports.length, 1); assert.equal(reports[0].bindingSHA256, saved.bindingSHA256);
+  assert.equal(JSON.parse(reports[0].report.text).run.originalRunHash, session.state.project.runs[0].hash);
+  const target = createOwnedProjectStore(new MemoryProjectBackend(), services);
+  const restored = await restoreOwnedProjectResearchPackageInert(target, sealed.text, {
+    newProjectId: 'project:report-copy', packs: [], input: document.input, signal: new AbortController().signal
+  }, hash);
+  assert.equal(restored.executed, false); assert.equal(restored.replayPerformed, false);
+  assert.deepEqual(restored.state.project.revisions.at(-1).document.authoredRecords[0], reports[0]);
+  const forged = structuredClone(reports[0]);
+  forged.report.text = forged.report.text.replace('1.000', '2.000');
+  const { bindingSHA256: ignored, ...body } = forged;
+  forged.bindingSHA256 = await hash(canonical(body));
+  await session.appendAuthoredRecords(session.state.project.revision, [forged]);
+  await assert.rejects(() => createProjectResearchPackage(store, 'project:report', {
+    packageId: 'research:forged', createdAt: services.timestamp(), producer: { id: 'fixture:producer', version: '1' }
+  }, hash), e => e instanceof ResearchPackageError && e.code === 'INTEGRITY_MISMATCH');
+});
 
 test('export inventories bind retained route/cost evidence and native model declarations', async () => {
   const services = { hash, timestamp: () => '2026-12-22T00:00:00.000Z' };
@@ -40,7 +97,7 @@ test('export inventories bind retained route/cost evidence and native model decl
   }, hash, async () => ({ runId: run.runId, events: { status: 'unavailable', reason: 'not-retained' }, artifacts: payloads }));
   const opened = await inspectProjectResearchPackageArtifacts(sealed.text, store.services, hash);
   assert.deepEqual(opened.inventories, { artifactIndex: 'history-consistent', dependencyDeclarations: 'history-consistent',
-    rightsDisclosure: 'manifest-consistent' });
+    rightsDisclosure: 'manifest-consistent', reportInventory: 'history-consistent' });
   const rights = opened.manifest.entries.find(item => item.id === 'entry:dependency-rights').data;
   assert.equal(rights.basis, 'exporter-disclosure-only');
   assert.deepEqual(rights.dependencies.map(item => [item.kind, item.rightsStatus, item.sourceDeclaredSHA256]),
@@ -92,7 +149,14 @@ test('shared workbench consumers bind the current package exporter', async () =>
   const pins = read('apps/web/owned-workbench/generated-discovery-source-pins.mjs');
   assert.ok(pins.includes(JSON.stringify(service) + ':' + JSON.stringify(expected)));
   const manifest = JSON.parse(read('scripts/owned-workbench-manifest.json'));
-  for (const path of [service, 'apps/web/owned-workbench/generated-discovery-source-pins.mjs']) {
+  const reportGraph = ['apps/headless/src/project-result-report.ts', 'apps/headless/src/result-export.ts',
+    'packages/artifacts/src/store.ts', 'packages/exports/src/csv.ts'];
+  for (const path of reportGraph) {
+    for (const file of ['apps/headless/src/generated-discovery-source-inventory.json', 'apps/headless/src/ranking-study-source-inventory.json'])
+      assert.equal(JSON.parse(read(file)).files[path], await hash(read(path)));
+    assert.ok(pins.includes(JSON.stringify(path) + ':' + JSON.stringify(await hash(read(path)))));
+  }
+  for (const path of [service, 'apps/web/owned-workbench/generated-discovery-source-pins.mjs', ...reportGraph]) {
     const member = manifest.modules.find(item => item.path === path);
     assert.ok(member); assert.equal(member.sha256, await hash(read(path)));
   }

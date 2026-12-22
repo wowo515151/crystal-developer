@@ -1,6 +1,6 @@
 {
   "scope": "cd074-content-inventories",
-  "sourceBase": "391eb63db5a8e3063a2789a260c99f99d24bbf25",
+  "sourceBase": "e4161d066ae7ce43eed07a66865f62521d8a4f19",
   "version": 1,
   "files": [
     {
@@ -10,8 +10,8 @@
     },
     {
       "path": "apps/headless/src/generated-discovery-source-inventory.json",
-      "bytes": 7098,
-      "sha256": "3778cf397b145489c1a12ba766e44edf387bf519a840bc2dfdb6e61005f66cf6"
+      "bytes": 7536,
+      "sha256": "d52d3e01032db86d34db57db3612e00ff564bb7726f8a5a2b6da0723f1ed1d9c"
     },
     {
       "path": "apps/headless/src/native-catalogue-query-host.mjs",
@@ -35,8 +35,8 @@
     },
     {
       "path": "apps/headless/src/project-research-package.ts",
-      "bytes": 45086,
-      "sha256": "c79acc953fbc268fb0033a044b70995acddaf15c09e5f40ef301251bf4df8b10"
+      "bytes": 46316,
+      "sha256": "34e39a933b948d612e52248db5791fbd9ce879abbd30930e969dfdfa3108bdfb"
     },
     {
       "path": "apps/headless/src/project-session.ts",
@@ -45,13 +45,13 @@
     },
     {
       "path": "apps/headless/src/ranking-study-source-inventory.json",
-      "bytes": 7646,
-      "sha256": "bade6115abccfa505c0ec7e746fcbb0c51253b78b29e08ce390691c392c9834b"
+      "bytes": 8084,
+      "sha256": "ac5e3e39f5826bc6fbeb23b42c1ee089a3ef11a08f6c2b2ef5309cd858fde46e"
     },
     {
       "path": "apps/web/owned-workbench/generated-discovery-source-pins.mjs",
-      "bytes": 6278,
-      "sha256": "776e8f0799a44e9ea0a10a3ff9b195c338b50099ad290dbf8cced72a69758457"
+      "bytes": 6692,
+      "sha256": "99acc19c8096707d9e1a71a0a67cdbf091a5e8ef2e1e2a9eff46a1cab60ccf26"
     },
     {
       "path": "apps/web/public/data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/compositions/compositions_000_f4a74373245bd203.json",
@@ -380,8 +380,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "bytes": 42769,
-      "sha256": "807bebe47abc40b63906e40cd299cdb8bc31077d38f493f64232dea611d83f55"
+      "bytes": 43295,
+      "sha256": "5beea9d9f2ea7f7be695b1b40cea9611cf08cde3a5764a53f5051049d077aa70"
     },
     {
       "path": "scripts/run-cd074-source-notices.mjs",
@@ -420,8 +420,8 @@
     },
     {
       "path": "tests/project-source-notices.test.mjs",
-      "bytes": 12287,
-      "sha256": "b9a586bd3a7660c5c7aebecc4e7d5e2b42fae136b5435904419f35bf1487b209"
+      "bytes": 17674,
+      "sha256": "652266f243528e2d2eb9889c169c3c3cea45f97fe7dceff0890aa4a41234d9a6"
     },
     {
       "path": "tests/projects/cases.ts",
@@ -442,6 +442,26 @@
       "path": "tests/thermoelectric/oracles.json",
       "bytes": 605,
       "sha256": "c23f7bec7581f5618b74b5f7883fe9fe0beaabfd2a571f3da60da411d7de05ae"
+    },
+    {
+      "path": "apps/headless/src/project-result-report.ts",
+      "bytes": 5670,
+      "sha256": "6d6bd1bf4556bfdf2f6b93d0e2967ea60ab73bb25eb419e6e848cd806efecc63"
+    },
+    {
+      "path": "apps/headless/src/result-export.ts",
+      "bytes": 11262,
+      "sha256": "564529d0b6b23bfb94d58221fe743c23d602ea30974a24c4eeda231dc36dd6b5"
+    },
+    {
+      "path": "packages/artifacts/src/store.ts",
+      "bytes": 19800,
+      "sha256": "6338ab5e800b566806ff965527cf5477cc8a97d107dd9295cb975da8da4b96d5"
+    },
+    {
+      "path": "packages/exports/src/csv.ts",
+      "bytes": 5924,
+      "sha256": "b19c0b3ed703e4de44b6ce6262601fdfda43a5dc381f484a40f4c5549a506362"
     }
   ]
 }

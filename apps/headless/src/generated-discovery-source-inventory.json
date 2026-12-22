@@ -1,12 +1,16 @@
 {
   "files": {
+    "apps/headless/src/project-result-report.ts": "6d6bd1bf4556bfdf2f6b93d0e2967ea60ab73bb25eb419e6e848cd806efecc63",
+    "apps/headless/src/result-export.ts": "564529d0b6b23bfb94d58221fe743c23d602ea30974a24c4eeda231dc36dd6b5",
+    "packages/artifacts/src/store.ts": "6338ab5e800b566806ff965527cf5477cc8a97d107dd9295cb975da8da4b96d5",
+    "packages/exports/src/csv.ts": "b19c0b3ed703e4de44b6ce6262601fdfda43a5dc381f484a40f4c5549a506362",
     "apps/headless/src/generated-discovery-project.ts": "5f51530978e85f02b2714eee53bd2c7f25e1920d45b0c5cc2b0b17b18c9fd69d",
     "apps/headless/src/generated-discovery-project-core.ts": "f5caa52d2a14d6bca7833bae063b2ae3669081a4ca0f99f547d0b02309c8adb3",
     "apps/headless/src/native-catalogue-query-host.mjs": "592e477f1c688e98f84063f6ba79ea812dd41b000a674cc5a8ec5dcba4bc9059",
     "apps/headless/src/native-catalogue-query-issuance.mjs": "e69dd4ed3867dcd326b74c3f3a0e87985d34cfd21d1c9fe62bc88f6a625f9ab4",
     "apps/headless/src/native-catalogue-query-project.ts": "dd4beefdca823cdee6d22d9db9aed73af9ce25ed83cf18a514bbe8e18bfd0d91",
     "apps/headless/src/project-import-compat.ts": "a4b0202a8552d1871ec3f09c35af45df7eeae6345a0098d277b6df074b4b0a2f",
-    "apps/headless/src/project-research-package.ts": "c79acc953fbc268fb0033a044b70995acddaf15c09e5f40ef301251bf4df8b10",
+    "apps/headless/src/project-research-package.ts": "34e39a933b948d612e52248db5791fbd9ce879abbd30930e969dfdfa3108bdfb",
     "apps/headless/src/project-session.ts": "d52e112f2629c0f3ff26fedb4774608c39de2c83f05fceb00b5fdbc33a2ff159",
     "packages/candidates/src/proposals.ts": "2af6ddd569425f5735ff1c3c0a5f462c57c116e18a44ce9a7994c7e1507213e7",
     "packages/candidates/src/screen.ts": "8fb77afce2e74f22a3215f850c40bb54488e2dce5d24f3e96a5d33722c8cf7f9",
