@@ -35,6 +35,16 @@ const program = ts.createProgram(['apps/headless/src/r1-science.ts'], {
   allowSyntheticDefaultImports: true, types: [], lib: ['lib.es2022.d.ts', 'lib.esnext.disposable.d.ts', 'lib.dom.d.ts'],
 });
 const diagnostics = ts.getPreEmitDiagnostics(program);
+if (diagnostics.length) {
+  // Publish only a bounded compiler code and an allowlisted first-party location.
+  const first = diagnostics[0];
+  const file = first.file?.fileName.replaceAll('\\', '/') ?? '';
+  const location = file.endsWith('/apps/headless/src/r1-science.ts') ? 'R1' :
+    file.endsWith('/packages/applications/src/product-form-cost-context.ts') ? 'FORM' : 'OTHER';
+  const line = first.file && first.start !== undefined ? first.file.getLineAndCharacterOfPosition(first.start).line + 1 : 0;
+  assert.ok(Number.isSafeInteger(first.code) && first.code >= 1000 && first.code <= 99999 && line <= 99999);
+  appendFileSync(process.env.GITHUB_OUTPUT, `typeIssue=TS${first.code}_${location}_${line}\n`);
+}
 assert.equal(diagnostics.length, 0, 'Strict type diagnostics present');
 } else {
 phase('PAIRING');

@@ -18,6 +18,7 @@ jobs:
       contents: read
     outputs:
       phase: ${{ steps.pairing.outputs.phase }}
+      typeIssue: ${{ steps.types.outputs.typeIssue }}
     env:
       NPM_CONFIG_IGNORE_SCRIPTS: 'true'
       NPM_CONFIG_AUDIT: 'false'
@@ -64,7 +65,7 @@ jobs:
   boundary:
     needs: verify
     if: always() && needs.verify.result != 'skipped'
-    name: CD066 film boundary ${{ needs.verify.outputs.phase || 'UNAVAILABLE' }}
+    name: CD066 film boundary ${{ needs.verify.outputs.phase || 'UNAVAILABLE' }} ${{ needs.verify.outputs.typeIssue || 'NONE' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions: {}
