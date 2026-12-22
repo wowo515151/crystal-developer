@@ -21,7 +21,7 @@ test('native result producer is explicitly retained, exported and restored inert
   let phase = 'REPORT_FIXTURE';
   try {
   const services = { hash, timestamp: () => '2026-12-22T00:00:00.000Z' };
-  const sourceText = '// authored report fixture', inputs = {};
+  const sourceText = '// authored report fixture', inputs = { a: { status: 'unknown' } };
   const document = { source: { documentId: 'document:report', revision: 1, source: sourceText, hash: await hash(sourceText) },
     input: { revision: 1, schemaId: 'urn:crystal:v1:JsonRecord', schemaVersion: '1', schemaHash: ownedProjectSchemaPins.JsonRecord,
       inputs, hash: await hash(JSON.stringify(inputs)) }, packs: [], priceOverrides: {}, authoredRecords: [], preferences: {} };

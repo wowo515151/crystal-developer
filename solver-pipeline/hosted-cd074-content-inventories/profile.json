@@ -1,6 +1,6 @@
 {
   "scope": "cd074-content-inventories",
-  "sourceBase": "e33ee55e9f30ddd43450ec8f876f64b521343f85",
+  "sourceBase": "8f0c902661fcc3be1232bc6fb253ef15331e471f",
   "version": 1,
   "files": [
     {
@@ -420,8 +420,8 @@
     },
     {
       "path": "tests/project-source-notices.test.mjs",
-      "bytes": 18886,
-      "sha256": "598801f5a8fabcc857338b6f330fb3eb6077004d73a30a712ab6ba230819701c"
+      "bytes": 18912,
+      "sha256": "7cf032fb102c2188f3095f11f5c9b99485dca8ddd79f25defb511d3107d7a67a"
     },
     {
       "path": "tests/projects/cases.ts",
