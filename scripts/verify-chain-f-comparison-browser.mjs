@@ -99,7 +99,7 @@ try {
       JSON.stringify(row.scores) === '["0.65","0.6"]' && JSON.stringify(row.frontier) === JSON.stringify([ids[0]]) &&
       row.counts.requested === 2 && row.counts.processed === 2 && row.counts.comparable === 2 && row.counts.excluded === 0 &&
       row.unknownCounts.requested === 2 && row.unknownCounts.comparable === 1 && row.unknownCounts.excluded === 1 &&
-      row.rejectedResealed === true && row.rejectedWeight === true &&
+      row.tradeoff === true && row.reverseTradeoff === true && row.rejectedResealed === true && row.rejectedWeight === true &&
       [row.projectSHA256,...row.hashes].every(hash => /^[0-9a-f]{64}$/.test(hash)), 'ORACLE_BINDING');
   }
   const { projectSHA256: _a, ...embedded } = report.embedded;

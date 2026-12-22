@@ -92,6 +92,40 @@ async function cohort(root, workbench) {
   await wait(() => status(root).startsWith('Comparison rejected:') || status(root).startsWith('Comparison integrity checked.'));
   check(status(root).startsWith('Comparison rejected:'), 'RESEALED_REJECTED');
   check(JSON.parse(part(root, 'comparison-result').textContent).trust === 'integrity-checked-untrusted', 'REJECT_PRESERVES');
+  // Two declared cases each accept 1 kg. Opposing objectives preserve both
+  // alternatives on the frontier; equal weights and bounds yield a tie.
+  phase = 'TRADEOFF';
+  const groups = [...part(root, 'objectives').querySelectorAll('[data-objective]')];
+  const perKg = groups[0], batch = groups[1];
+  const field = (group, selector) => group.querySelector(selector);
+  field(batch, '[data-enable]').checked = true;
+  for (const group of [perKg, batch]) {
+    field(group, '[data-weight]').value = '0.5';
+    field(group, '[data-upper]').value = '100';
+  }
+  field(perKg, '[data-direction]').value = 'minimize';
+  field(batch, '[data-direction]').value = 'maximize';
+  await click(root, 'compare', 'Comparison retained.', 'Comparison rejected:');
+  const tradeoff = JSON.parse(part(root, 'comparison-result').textContent);
+  check(same(tradeoff.frontier, ids) && same(tradeoff.weightedOrder, [{ score: '0.5', ids }]) &&
+    tradeoff.rows.every((row, i) => row.metrics.batchCost.value === ['35','40'][i] &&
+      row.metrics.costPerKgAccepted.value === ['35','40'][i]), 'TRADEOFF');
+  part(root, 'comparison-export').click();
+  const tradeoffText = part(root, 'comparison-package').value;
+  check(JSON.parse(tradeoffText).revisions.at(-1).document.authoredRecords[0].request.objectives.length === 2, 'TRADEOFF_EXPORT');
+  await click(root, 'comparison-reopen', 'Comparison integrity checked.', 'Comparison rejected:');
+  const tradeoffRead = JSON.parse(part(root, 'comparison-result').textContent);
+  check(tradeoffRead.trust === 'integrity-checked-untrusted' && same(tradeoffRead.frontier, ids), 'TRADEOFF_REOPEN');
+  if (workbench) check(part(root, 'save-comparison').disabled, 'TRADEOFF_INERT');
+  field(perKg, '[data-direction]').value = 'maximize';
+  field(batch, '[data-direction]').value = 'minimize';
+  await click(root, 'compare', 'Comparison retained.', 'Comparison rejected:');
+  const reverse = JSON.parse(part(root, 'comparison-result').textContent);
+  check(same(reverse.frontier, ids) && same(reverse.weightedOrder, [{ score: '0.5', ids }]) &&
+    same(reverse.request.objectives.map(item => item.direction), ['maximize','minimize']), 'REVERSE_TRADEOFF');
+  field(perKg, '[data-direction]').value = 'minimize';
+  field(perKg, '[data-weight]').value = '1';
+  field(batch, '[data-enable]').checked = false;
   // Authored inert codec shape matching the ranker's unprocessed row, not a new native run.
   phase = 'UNPROCESSED';
   const partial = JSON.parse(project), comparison = partial.revisions.at(-1).document.authoredRecords[0].comparison;
@@ -148,7 +182,7 @@ async function cohort(root, workbench) {
   }
   return { counts: known.counts, ids, costs: known.rows.map(row => row.metrics.costPerKgAccepted.value),
     scores: known.rows.map(row => row.score), frontier: known.frontier, hashes: known.rows.map(row => row.source.economicHash),
-    projectSHA256: await sha256Text(project), unknownCounts: unknown.counts, rejectedResealed: true, rejectedWeight: true };
+    projectSHA256: await sha256Text(project), unknownCounts: unknown.counts, tradeoff: true, reverseTradeoff: true, rejectedResealed: true, rejectedWeight: true };
 }
 async function isolation(client) {
   phase = 'CANCEL';
