@@ -2,13 +2,18 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "5f53e4f1687c8e462ddb2e7eb986f147f2bc044ba44e06c2aee614758077cb13"
+    "sha256": "305a3f65247415adea1f89a33a906d6c5b4516bf7670217df099f7de1b66ed1c"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "48d0c73dd697797c3d71820777c4766fe539ae182a830ea719cb54f214e49628"
+    "sha256": "de28617cada9204c021f801fa59b6d06bf8c01517c02015b018cd89c7e59fb5c"
   },
   "modules": [
+    {"path":"packages/ceramics/data/mgo-sinogeikin-2000-aggregate.json","sha256":"babb0014c19dd0eeee7424519da4aacdd755d08c9ad7d119f97960c746ca2191"},
+    {"path":"packages/ceramics/src/mgo-aggregate-specific-stiffness.ts","sha256":"52e2d398289ea84e902bb454ba91e39c928efd175307f3aa2e81fa756322d0c1"},
+    {"path":"packages/chains/src/mgo-aggregate-specific-stiffness-service.ts","sha256":"942e65d1a9ee5b59233180515c7ecbfe35dc2dc7d43a3c2d63a0cb8a2a80ecab"},
+    {"path":"apps/web/owned-workbench/mgo-aggregate-specific-stiffness-view.mjs","sha256":"655a6b694f7f0003de51c96aa38aa437b6f6920729943bbc8e61477a681d2a9a"},
+
     {"path":"packages/applications/data/aln-duarte-2021.json","sha256":"793663a4009b05ac2886f5f34be30be6c5fd1a6da86e4b1f6bda40261f5094ba"},
     {"path":"packages/applications/src/aln-nanocrystalline-thermal.ts","sha256":"236428b026935ed4d6ebcb31b6f7a51fce3a1676bb057761423b0c8ba7c7942e"},
     {"path":"packages/chains/src/aln-nanocrystalline-thermal-service.ts","sha256":"575cd7ca81e239de06e4abeb489ccb273d1bcead0196e0c41bb84bdb98e7d636"},

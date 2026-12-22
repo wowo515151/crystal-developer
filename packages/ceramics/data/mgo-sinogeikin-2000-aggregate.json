@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "id": "sinogeikin-2000-mgo-aggregate",
+  "version": "table-i-selected-runs-1",
+  "source": {
+    "citation": "S. V. Sinogeikin, J. M. Jackson, B. O’Neill, J. W. Palko and J. D. Bass, Compact high-temperature cell for Brillouin scattering measurements, Review of Scientific Instruments 71, 201–206 (2000).",
+    "doi": "10.1063/1.1150183",
+    "url": "https://web.gps.caltech.edu/~jackson/pdf/Sinogeikin_RSI00_71_201.pdf",
+    "location": "Table I, selected mtf runs",
+    "rights": "Selected factual numerical measurements transcribed with attribution. AIP copyright applies to the article; no article, figures or complete table is redistributed and no article license is asserted.",
+    "conditions": "Single-crystal MgO, high-temperature Brillouin scattering. Density was calculated from published thermal expansion data; pressure was not quantified. Elastic constants are adiabatic.",
+    "limitations": "Exact tabulated runs only. Ideal random-orientation Voigt–Reuss–Hill aggregate, not a measured polycrystal. No porosity, strength or specimen admission."
+  },
+  "runs": [
+    {
+      "run": "mtf1",
+      "temperatureK": 300,
+      "temperatureUncertaintyK": 2,
+      "densityGPerCm3": 3.584,
+      "c11GPa": 297.8,
+      "c12GPa": 95.2,
+      "c44GPa": 156.4,
+      "reportedBulkSGPa": 162.7,
+      "reportedShearVRHGPa": 131.4
+    },
+    {
+      "run": "mtf3",
+      "temperatureK": 673,
+      "temperatureUncertaintyK": null,
+      "densityGPerCm3": 3.534,
+      "c11GPa": 276.1,
+      "c12GPa": 96.6,
+      "c44GPa": 151.0,
+      "reportedBulkSGPa": 156.4,
+      "reportedShearVRHGPa": 122.6
+    },
+    {
+      "run": "mtf5",
+      "temperatureK": 1073,
+      "temperatureUncertaintyK": null,
+      "densityGPerCm3": 3.474,
+      "c11GPa": 251.7,
+      "c12GPa": 97.2,
+      "c44GPa": 144.6,
+      "reportedBulkSGPa": 148.7,
+      "reportedShearVRHGPa": 112.4
+    },
+    {
+      "run": "mtf10",
+      "temperatureK": 1510,
+      "temperatureUncertaintyK": 10,
+      "densityGPerCm3": 3.405,
+      "c11GPa": 224.5,
+      "c12GPa": 97.2,
+      "c44GPa": 136.3,
+      "reportedBulkSGPa": 139.6,
+      "reportedShearVRHGPa": 100.4
+    }
+  ]
+}
