@@ -109,16 +109,20 @@ export async function checkProductPropertyPairing(environment) {
         const view = await invoke('view.costs', [{ id: 'view:pairing', evaluationId: row.id }]);
         const descriptor = store.read(await store.select(view.descriptorArtifactId), { offset: 0, limit: 1 }).rows[0].value;
         const context = descriptor.productCostContext;
-        checkpoint('ASSERT');
+        checkpoint('STATUS');
         assert.equal(context.status, 'known');
+        checkpoint('PAIR');
         assert.equal(context.candidatePropertyPairing, expected);
+        checkpoint('ADMISSION');
         assert.equal(context.scientificAdmission, false);
+        checkpoint('EVIDENCE');
         assert.ok(context.propertyEvidence.some(record => record.propertyId === 'density' &&
           record.status === (expected === 'unavailable' ? 'unknown' : 'matched') && record.provenance.origin === 'synthetic_fixture'));
       }
     }
     // The process contract cannot represent the full transport context. It
     // must not turn the separately retained ZT record into a route match.
+    checkpoint('UNSUPPORTED');
     const unsupported = await broker.dispatch({ protocolVersion: 1, runId: 'run:product-pairing', requestId: 'request:' + ++sequence,
       method: 'synthesis.plan', arguments: [{ catalog, targets: found.matches, scenario,
         product: { form: 'ceramic-body', acceptedMassKg: 1, conditions: { temperature: { value: 500, unit: 'K' },

@@ -122,7 +122,9 @@ export function deriveApplicationProductCostContext(raw: unknown, services: Appl
     : profile.basis === 'piece-accepted'
       ? { kind: 'piece-accepted' as const, ...(data.count !== undefined ? { count: data.count as SupportedProductMeasure } : {}) }
       : { kind: 'kg-accepted' as const };
-  const basis = deriveProductCostBasis(services.economics, evaluation, { targetId: data.targetId, productForm: profile.form,
+  // The basis contract binds the exact emitted form, including ceramic-body.
+  const productForm = target.spec.form.status === 'known' ? target.spec.form.value : profile.form;
+  const basis = deriveProductCostBasis(services.economics, evaluation, { targetId: data.targetId, productForm,
     context: target.spec.propertyConditions, basis: basisRequest }, services.Decimal, services.processContracts);
   return freeze({ schemaVersion: 1 as const, profile: data.profile, targetId: data.targetId,
     status: basis.status, basis, routeStatus: 'matched' as const, routeOperationIds,
