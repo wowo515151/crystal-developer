@@ -6,6 +6,9 @@ import { dirname, join, resolve } from 'node:path';
 import { buildOwnedWorkbench } from './build-owned-workbench.mjs';
 import { sendLocalText } from './local-static-host.mjs';
 
+const phases = new Set(['BOOTSTRAP','BUILD','HOST','BROWSER','FIXTURE','FIXTURE_BOOT','FIXTURE_CAPABILITIES','FIXTURE_CASES','FIXTURE_GUARDS','REPORT_CONTRACT','CLEANUP']);
+let phase = 'BOOTSTRAP';
+async function main() {
 const check = (condition, code) => { if (!condition) throw Error(code); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const profilePath = 'solver-pipeline/hosted-chain-f-console-browser/profile.json';
@@ -28,6 +31,7 @@ const temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'native-console-'));
 const cleanup = { browserExitObserved: false, groupSignal: null, serverClosed: false, tempRemoved: false };
 let browser, server, timer, resultReport;
 try {
+  phase = 'BUILD';
   const built = buildOwnedWorkbench(join(temp, 'build'));
   const buildBytes = readFileSync(join(built.output, 'workbench-build.json'));
   check(sha(buildBytes) === built.manifestSHA256, 'BUILD_MANIFEST');
@@ -52,6 +56,7 @@ try {
   const nonce = randomBytes(24).toString('hex');
   let accept, reject, origin;
   const outcome = new Promise((resolve, fail) => { accept = resolve; reject = fail; });
+  phase = 'HOST';
   server = createServer(async (request, response) => {
     if (request.headers.host !== new URL(origin).host) { response.writeHead(400); response.end(); return; }
     if (request.method === 'POST' && request.url === '/__native_console_result') {
@@ -78,6 +83,7 @@ try {
   });
   await new Promise((resolve, fail) => { server.once('error', fail); server.listen(0, '127.0.0.1', resolve); });
   origin = 'http://127.0.0.1:' + server.address().port;
+  phase = 'BROWSER';
   browser = spawn(chrome, ['--headless', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
     '--disable-component-update', '--disable-sync', '--disable-extensions', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
     '--user-data-dir=' + join(temp, 'chrome'), origin + '/index.html?nonce=' + nonce],
@@ -88,7 +94,10 @@ try {
   browser.once('exit', code => reject(Error(/No usable sandbox|Failed to move to new namespace/i.test(diagnostic)
     ? 'BROWSER_SANDBOX_UNAVAILABLE' : 'BROWSER_EXIT_' + code)));
   timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
+  phase = 'FIXTURE';
   const report = await outcome;
+  if (report.ok !== true && ['BOOT','CAPABILITIES','CASES','GUARDS'].includes(report.phase)) phase = 'FIXTURE_' + report.phase;
+  else phase = 'REPORT_CONTRACT';
   const hash = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
   check(report.ok === true && Number.isSafeInteger(report.checks) && report.checks >= 18 &&
     Number.isSafeInteger(report.commands) && report.commands >= 10 && report.keyboardFocus &&
@@ -119,7 +128,18 @@ try {
     check(dirname(actual) === parent && actual.startsWith(resolve(parent, 'native-console-')), 'TEMP_CONTAINMENT');
     rmSync(actual, { recursive: true, force: true }); cleanup.tempRemoved = true;
   } catch { /* recorded below */ }
-  console.log('NATIVE_CONSOLE_CLEANUP=' + JSON.stringify(cleanup));
+  if (resultReport) phase = 'CLEANUP';
   check(cleanup.browserExitObserved && cleanup.groupSignal !== 'failed' && cleanup.serverClosed && cleanup.tempRemoved, 'CLEANUP_UNCONFIRMED');
 }
-console.log('NATIVE_CONSOLE_RESULT=' + JSON.stringify({ ...resultReport, cleanup }));
+return { ...resultReport, cleanup };
+
+}
+try {
+  const result = await main();
+  const hashes = [result.sourceCommit, result.profileSHA256, result.buildManifestSHA256];
+  if (!/^[0-9a-f]{40}$/.test(hashes[0]) || !hashes.slice(1).every(x => /^[0-9a-f]{64}$/.test(x))) throw Error('OUTPUT_IDENTITY');
+  console.log('CHAIN_F_CONSOLE_PASSED ' + hashes.join(',') + ',' + result.report.checks + ',' + result.report.commands + ',' + result.buildFiles);
+} catch {
+  console.log('CHAIN_F_CONSOLE_PHASE_' + (phases.has(phase) ? phase : 'BOOTSTRAP') + '_FAILED');
+  process.exitCode = 1;
+}

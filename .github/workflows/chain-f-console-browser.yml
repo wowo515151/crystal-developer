@@ -25,6 +25,9 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+    outputs:
+      phase: ${{ steps.exercise.outputs.phase }}
+      identities: ${{ steps.exercise.outputs.identities }}
     steps:
       - name: Retrieve only reviewed first-party sources
         env:
@@ -68,6 +71,7 @@ jobs:
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
       - name: Build owned workbench and run bounded native console controls
+        id: exercise
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
@@ -76,4 +80,36 @@ jobs:
           set -euo pipefail
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" && -x /opt/google/chrome/google-chrome ]]
-          "$node" --experimental-strip-types scripts/verify-chain-f-console-browser.mjs
+          run_exercise() {
+            "$node" --experimental-strip-types scripts/verify-chain-f-console-browser.mjs
+          }
+          if result=$(run_exercise 2>/dev/null); then
+            [[ "$result" =~ ^CHAIN_F_CONSOLE_PASSED\ ([a-f0-9]{40},[a-f0-9]{64},[a-f0-9]{64},[0-9]+,[0-9]+,[0-9]+)$ ]]
+            printf 'identities=%s\n' "${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          else
+            case "$result" in
+              CHAIN_F_CONSOLE_PHASE_BOOTSTRAP_FAILED|CHAIN_F_CONSOLE_PHASE_BUILD_FAILED|CHAIN_F_CONSOLE_PHASE_HOST_FAILED|CHAIN_F_CONSOLE_PHASE_BROWSER_FAILED|CHAIN_F_CONSOLE_PHASE_FIXTURE_FAILED|CHAIN_F_CONSOLE_PHASE_FIXTURE_BOOT_FAILED|CHAIN_F_CONSOLE_PHASE_FIXTURE_CAPABILITIES_FAILED|CHAIN_F_CONSOLE_PHASE_FIXTURE_CASES_FAILED|CHAIN_F_CONSOLE_PHASE_FIXTURE_GUARDS_FAILED|CHAIN_F_CONSOLE_PHASE_REPORT_CONTRACT_FAILED|CHAIN_F_CONSOLE_PHASE_CLEANUP_FAILED) printf 'phase=%s\n' "$result" >> "$GITHUB_OUTPUT" ;;
+              *) printf 'phase=CHAIN_F_CONSOLE_PHASE_BOOTSTRAP_FAILED\n' >> "$GITHUB_OUTPUT" ;;
+            esac
+            exit 1
+          fi
+
+  identities:
+    needs: browser
+    name: Chain F console identities ${{ needs.browser.outputs.identities }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Confirm fixed identity metadata
+        run: 'true'
+  failure-phase:
+    if: ${{ always() && needs.browser.result == 'failure' }}
+    needs: browser
+    name: Chain F console phase ${{ needs.browser.outputs.phase }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Confirm fixed phase metadata
+        run: 'true'
