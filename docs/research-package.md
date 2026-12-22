@@ -11,3 +11,10 @@ Entries describe source, inputs, events, artifact data, evidence, and included d
 Entry hashes and byte counts cover each entry's canonical JSON encoding. The manifest identity covers the canonical JSON object before its `integrity` member is added. Duplicate raw JSON keys and nonzero numeric underflow are rejected through the existing import JSON guard. When adapting native project or input envelopes whose identity uses `JSON.stringify` property order, carry the original envelope as raw JSON text so package canonicalization does not silently change that hash. This version does not restore data, substitute newer dependencies, or certify that recorded external references remain available.
 
 Hosted checks use synthetic fixtures. Uploaded evidence is limited to run/source/dependency identities, hashes, counts, type codes, and outcomes. Package and fixture bodies remain inside the hosted process. ZIP transport and visible UI acceptance are software-only; they do not establish complete scientific inspection, rights, exact-version replay, qualification, or CD-074–076 acceptance.
+New packages containing the caller-declared `not-redistributable` reason carry
+`formatCapability: "unavailable-reason:not-redistributable@1"`. The canonical
+manifest digest includes this field. Readers reject unknown capability values
+before import. Historical v1 packages, including earlier unmarked packages with
+this reason, remain readable without rewriting their bytes. Their missing marker
+cannot identify the producer's capabilities. Older strict readers reject the
+new field. The staged-import version remains the transport protocol version.

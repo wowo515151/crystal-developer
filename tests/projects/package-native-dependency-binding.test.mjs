@@ -81,6 +81,48 @@ async function packageFor(f, mode) {
     ...sealed.manifest.dependencies.map(d => ({ kind: d.kind, id: d.id, version: d.version, sha256: d.sha256 }))] };
   return { sealed, inventory };
 }
+test('capability-bound packages retain legacy readability and reject unsupported variants before storage', async () => {
+  const f = await fixture();
+  const reseal = async manifest => {
+    const body = { ...manifest }; delete body.integrity;
+    const text = canonical(body);
+    return canonical({ ...body, integrity: { sha256: await hash(text), bytes: new TextEncoder().encode(text).length } });
+  };
+  const modern = structuredClone(f.native.manifest);
+  assert.equal(modern.formatCapability, undefined);
+  const dependency = modern.dependencies.find(d => d.availability === 'unavailable');
+  assert.ok(dependency);
+  dependency.unavailableReason = 'not-redistributable';
+  modern.formatCapability = 'unavailable-reason:not-redistributable@1';
+  const markedText = await reseal(modern);
+  const legacy = structuredClone(modern); delete legacy.formatCapability;
+  const legacyText = await reseal(legacy);
+  for (const [index, text] of [f.native.text, legacyText, markedText].entries()) {
+    const backend = new MemoryProjectBackend(), store = new ProjectStore(backend, f.services);
+    const result = await restoreProjectResearchPackageInert(store, text, { newProjectId: 'project:version-' + index,
+      packs: f.document.packs, input: f.document.input, signal: new AbortController().signal }, hash, null);
+    assert.equal(result.importedInert, true); assert.equal(result.executed, false); assert.equal(result.replayPerformed, false);
+  }
+  for (const [index, mutate] of [
+    m => { m.formatCapability = 'unavailable-reason:future@1'; },
+    m => { m.packageVersion = 99; },
+    m => { m.dependencies.find(d => d.availability === 'unavailable').unavailableReason = 'future-reason'; }
+  ].entries()) {
+    const bad = structuredClone(modern); mutate(bad);
+    const backend = new MemoryProjectBackend(), store = new ProjectStore(backend, f.services), id = 'project:unsupported-' + index;
+    await assert.rejects(restoreProjectResearchPackageInert(store, await reseal(bad), { newProjectId: id,
+      packs: f.document.packs, input: f.document.input, signal: new AbortController().signal }, hash, null),
+      error => error instanceof ResearchPackageError && error.code === 'VALIDATION_FAILED');
+    assert.equal(await backend.get(id), undefined);
+  }
+  const stripped = JSON.parse(markedText); delete stripped.formatCapability;
+  const backend = new MemoryProjectBackend(), store = new ProjectStore(backend, f.services);
+  await assert.rejects(restoreProjectResearchPackageInert(store, canonical(stripped), { newProjectId: 'project:stripped',
+    packs: f.document.packs, input: f.document.input, signal: new AbortController().signal }, hash, null),
+    error => error instanceof ResearchPackageError && error.code === 'INTEGRITY_MISMATCH');
+  assert.equal(await backend.get('project:stripped'), undefined);
+});
+
 test('exported source pins remain distinguishable from absent payloads and conflicting declarations', async () => {
   const f = await fixture();
   const pins = inspectResearchPackageDeclaredIdentities(f.native.manifest);

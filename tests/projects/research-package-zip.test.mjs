@@ -7,13 +7,13 @@ import { decodeResearchPackageZip, encodeResearchPackageZip, researchPackageZipL
 
 const sha256 = async text => createHash('sha256').update(text, 'utf8').digest('hex');
 const entry = (id, kind, path, data) => ({ id, kind, path, required: true, availability: 'included', data });
-async function fixture() {
+async function fixture(nonRedistributable = false) {
   return sealResearchPackage({
     packageId: 'research:zip-fixture', createdAt: '2026-12-02T00:00:00.000Z', producer: { id: 'crystal-workbench', version: 'fixture-1' },
     completeness: { requestedState: 'incomplete', dependencyInventory: 'unknown', reasons: ['MODEL_BODY_INVENTORY_UNAVAILABLE'] },
     replayCompatibility: { state: 'requires-dependencies' },
     entries: [
-      { id: 'evidence:missing', kind: 'evidence', path: 'evidence/missing.json', required: true, availability: 'unavailable', unavailableReason: 'not-retained' },
+      { id: 'evidence:missing', kind: 'evidence', path: 'evidence/missing.json', required: true, availability: 'unavailable', unavailableReason: nonRedistributable ? 'not-redistributable' : 'not-retained' },
       { id: 'evidence:reference', kind: 'evidence', path: 'evidence/reference.json', required: true, availability: 'reference-only',
         reference: { dependencyKind: 'data', id: 'input-ref', version: '1', sha256: 'a'.repeat(64), bytes: 20 } },
       entry('source:1', 'source', 'source/source.json', 'export default function inertOnly() {}'),
@@ -26,6 +26,16 @@ async function fixture() {
       { kind: 'license', id: 'license:unknown', version: '1', availability: 'unavailable', unavailableReason: 'rights-unresolved', rightsStatus: 'unresolved' }]
   }, sha256);
 }
+
+test('ZIP preserves the digest-bound format capability and legacy identity', async () => {
+  for (const marked of [false, true]) {
+    const sealed = await fixture(marked);
+    assert.equal(sealed.manifest.formatCapability, marked ? 'unavailable-reason:not-redistributable@1' : undefined);
+    const decoded = await decodeResearchPackageZip(await encodeResearchPackageZip(sealed.manifest, sha256), sha256);
+    assert.equal(decoded.text, sealed.text);
+    assert.equal(decoded.manifest.integrity.sha256, sealed.manifest.integrity.sha256);
+  }
+});
 
 test('round-trips a deterministic stored ZIP through the existing inert package validator', async () => {
   const sealed = await fixture();

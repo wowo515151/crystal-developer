@@ -27,6 +27,7 @@ export function mountProjectRestore(container, { store, compatibility, openProje
       const latest = result.original.revisions.at(-1);
       show({ status: 'Integrity checked, untrusted; no execution authority', originalProjectId: result.original.id,
         revision: latest.revision, packageSHA256: result.manifest.integrity.sha256,
+        formatCapability: result.manifest.formatCapability ?? 'legacy-unadvertised',
         dependencies: result.manifest.dependencies.map(({ id, version, kind, availability, rightsStatus, unavailableReason }) =>
           ({ id, version, kind, availability, rightsStatus, unavailableReason })),
         declaredNativeIdentities: inspectResearchPackageDeclaredIdentities(result.manifest),

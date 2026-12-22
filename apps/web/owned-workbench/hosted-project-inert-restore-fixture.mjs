@@ -117,9 +117,15 @@ try {
   const rightsPackage = await sealResearchPackage({ packageId: 'research:fixture-rights', createdAt: manifest.createdAt,
     producer: manifest.producer, completeness: { requestedState: 'incomplete', dependencyInventory: 'unknown', reasons: [] },
     replayCompatibility: { state: 'requires-dependencies' }, entries, dependencies }, sha256Text);
+  check(rightsPackage.manifest.formatCapability === 'unavailable-reason:not-redistributable@1', 'RIGHTS');
+  const unsupported = JSON.parse(rightsPackage.text); unsupported.formatCapability = 'unavailable-reason:future@1';
+  part('text').value = JSON.stringify(unsupported); part('text').dispatchEvent(new Event('input')); part('inspect').click();
+  await wait(() => part('status').textContent.includes('could not be validated'));
+  check(part('restore').disabled && (await store.open(originalId)).project.revision === original.project.revision, 'RIGHTS');
   part('text').value = rightsPackage.text; part('text').dispatchEvent(new Event('input')); part('inspect').click();
   await wait(() => part('status').textContent.startsWith('{'));
-  const declared = JSON.parse(part('status').textContent).dependencies;
+  const inspectedRights = JSON.parse(part('status').textContent), declared = inspectedRights.dependencies;
+  check(inspectedRights.formatCapability === rightsPackage.manifest.formatCapability, 'RIGHTS');
   check(declared.some(d => d.id === 'license:fixture-unresolved' && d.rightsStatus === 'unresolved')
     && ['data', 'model', 'license'].every(kind => declared.some(d => d.kind === kind && d.id === kind + ':fixture-restricted'
       && d.unavailableReason === 'not-redistributable')), 'RIGHTS');

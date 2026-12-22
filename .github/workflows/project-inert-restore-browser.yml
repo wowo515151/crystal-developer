@@ -30,7 +30,7 @@ jobs:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
           GITHUB_TOKEN: ${{ github.token }}
-          PROFILE_SHA256: 158cd20c00b0bc02bb78c382b1b57a81d7e131c2756db242699d2f17ca940029
+          PROFILE_SHA256: 59e0171866abafb54f71bd17c0e3709795c76c1df233b1f561b96de54689fe3f
           RUNNER_SHA256: 353e72fb6b78ba44ca2940d76837eb7d1ff1b6a2ebaae194e95a356dd2eee0f4
         shell: bash
         run: |
@@ -106,7 +106,7 @@ jobs:
       - name: Failed retrieval member ${{ steps.retrieve.outputs.member }} ${{ steps.retrieve.outputs.kind }}
         if: always() && steps.retrieve.outputs.phase == 'member-pins'
         run: exit 1
-      - name: Verify native named dependency rights
+      - name: Verify native package capability and dependency rights
         shell: bash
         run: |
           set -euo pipefail
@@ -114,10 +114,10 @@ jobs:
           unset NODE_OPTIONS NODE_PATH
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
-          if "$node" --experimental-strip-types --test tests/projects/package-native-dependency-binding.test.mjs tests/projects/research-package.test.mjs >/dev/null 2>&1; then
-            echo NATIVE_DEPENDENCY_RIGHTS_PASSED
+            if "$node" --experimental-strip-types --test tests/projects/package-native-dependency-binding.test.mjs tests/projects/research-package.test.mjs tests/projects/research-package-zip.test.mjs >/dev/null 2>&1; then
+              echo NATIVE_PACKAGE_CAPABILITY_PASSED
           else
-            echo NATIVE_DEPENDENCY_RIGHTS_FAILED
+              echo NATIVE_PACKAGE_CAPABILITY_FAILED
             exit 1
           fi
       - name: Exercise inert project restore in stock Chrome
@@ -125,7 +125,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
-          PROFILE_SHA256: 158cd20c00b0bc02bb78c382b1b57a81d7e131c2756db242699d2f17ca940029
+          PROFILE_SHA256: 59e0171866abafb54f71bd17c0e3709795c76c1df233b1f561b96de54689fe3f
         shell: bash
         run: |
           set -euo pipefail

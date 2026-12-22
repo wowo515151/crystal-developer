@@ -31,6 +31,8 @@ export interface ResearchDependency {
 }
 export interface ResearchPackage {
   schema: 1; format: 'crystal-research-package'; packageVersion: 1; packageId: string; createdAt: string;
+  /** Optional for historical v1 packages. Included in the canonical manifest digest when present. */
+  formatCapability?: 'unavailable-reason:not-redistributable@1';
   producer: { id: string; version: string };
   completeness: { requestedState: 'complete' | 'incomplete' | 'abstained'; state: 'complete' | 'incomplete' | 'abstained'; dependencyInventory: 'complete' | 'incomplete' | 'unknown'; reasons: string[] };
   replayCompatibility: { state: 'not-assessed' | 'requires-dependencies' | 'declared-compatible'; runtime: { id: string; version: string; sha256: string } | null; blockers: string[] };
@@ -79,6 +81,7 @@ const digest = /^[a-f0-9]{64}$/;
 const identifier = /^[A-Za-z0-9][A-Za-z0-9:_.@/-]{0,159}$/;
 const reasonCodes = /^[A-Z][A-Z0-9_]{0,63}$/;
 const unavailableReasons = new Set(['not-retained', 'not-accessible', 'rights-unresolved', 'not-redistributable', 'unsupported-format', 'redacted']);
+const nonRedistributableCapability = 'unavailable-reason:not-redistributable@1' as const;
 const encoder = new TextEncoder();
 function fail(code: ResearchPackageErrorCode): never { throw new ResearchPackageError(code); }
 function record(value: unknown): value is Record<string, unknown> { return Boolean(value && typeof value === 'object' && !Array.isArray(value)); }
@@ -144,8 +147,11 @@ function replayBlockers(pkg: Omit<ResearchPackage, 'integrity'>, runtime: { id: 
 }
 
 function validatePathAndDescriptors(value: unknown): asserts value is ResearchPackage {
-  exact(value, ['schema', 'format', 'packageVersion', 'packageId', 'createdAt', 'producer', 'completeness', 'replayCompatibility', 'entries', 'dependencies', 'integrity']);
+  const hasCapability = record(value) && Object.hasOwn(value, 'formatCapability');
+  exact(value, ['schema', 'format', 'packageVersion', 'packageId', 'createdAt', 'producer', 'completeness', 'replayCompatibility', 'entries', 'dependencies', 'integrity',
+    ...(hasCapability ? ['formatCapability'] : [])]);
   if (value.schema !== 1 || value.format !== 'crystal-research-package' || value.packageVersion !== 1) fail('VALIDATION_FAILED');
+  if (hasCapability && value.formatCapability !== nonRedistributableCapability) fail('VALIDATION_FAILED');
   id(value.packageId); text(value.createdAt, 64); if (!Number.isFinite(Date.parse(value.createdAt))) fail('VALIDATION_FAILED');
   exact(value.producer, ['id', 'version']); id(value.producer.id); text(value.producer.version);
   exact(value.completeness, ['requestedState', 'state', 'dependencyInventory', 'reasons']);
@@ -237,6 +243,7 @@ function validatePathAndDescriptors(value: unknown): asserts value is ResearchPa
 
   // Structural fields are checked above; now evaluate cross-field rules.
   const checked = value as unknown as ResearchPackage;
+  if (hasCapability && ![...checked.entries, ...checked.dependencies].some(item => item.unavailableReason === 'not-redistributable')) fail('VALIDATION_FAILED');
   const expectedCoverage = checked.completeness.requestedState === 'abstained' ? 'abstained'
     : checked.completeness.requestedState === 'complete' && coverageBlockers(checked.completeness.requestedState, checked.completeness.dependencyInventory, checked.entries, checked.dependencies).length === 0 ? 'complete' : 'incomplete';
   if (checked.completeness.state !== expectedCoverage) fail('VALIDATION_FAILED');
@@ -368,6 +375,8 @@ export async function sealResearchPackage(rawDraft: ResearchPackageDraft, hashTe
   } else exact(draft.replayCompatibility, ['state']);
   const provisional: Omit<ResearchPackage, 'integrity'> = {
     schema: 1, format: 'crystal-research-package', packageVersion: 1, packageId: draft.packageId, createdAt: draft.createdAt,
+    ...([...entries, ...dependencies].some(item => item.unavailableReason === 'not-redistributable')
+      ? { formatCapability: nonRedistributableCapability } : {}),
     producer: { id: draft.producer.id, version: draft.producer.version }, completeness, entries, dependencies,
     replayCompatibility: { state: replayState as ResearchPackage['replayCompatibility']['state'], runtime, blockers: [] }
   };

@@ -111,6 +111,7 @@ test('preserves caller-declared nonredistributable dependency identities without
   draft.replayCompatibility = { state: 'requires-dependencies' };
   const sealed = await sealResearchPackage(draft, sha256);
   const checked = await validateResearchPackageJSON(sealed.text, sha256);
+  assert.equal(checked.manifest.formatCapability, 'unavailable-reason:not-redistributable@1');
   assert.deepEqual(checked.manifest.dependencies.map(({ kind, id, availability, unavailableReason, sha256, bytes }) =>
     ({ kind, id, availability, unavailableReason, sha256, bytes })), draft.dependencies.map(({ kind, id }) =>
     ({ kind, id, availability: 'unavailable', unavailableReason: 'not-redistributable', sha256: null, bytes: null })));
