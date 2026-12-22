@@ -20,7 +20,7 @@ try {
   const sdk = readFileSync('packages/sdk/generated/crystal.d.ts');
   const manifestBytes = readFileSync('packages/contracts/generated/manifest.json'), manifest = JSON.parse(manifestBytes);
   assert.equal(sha(sdk), manifest.outputHashes['packages/sdk/generated/crystal.d.ts']);
-  const sourceText = readFileSync('tests/r1-native/thermoelectric-leg-study.ts', 'utf8');
+  const sourceText = readFileSync('apps/web/src/r1-thermoelectric-leg-study.ts', 'utf8');
   const [{ default: Fraction }, { default: Decimal }, { newQuickJSWASMModuleFromVariant }, { default: variant },
     { loadCompilerPolicyInputs }, { compileResearch }, { RunController, defaultRunBudget }, { runGuest },
     { createR1NativeRun }, { ArtifactStore, MemoryArtifactBackend }, { capabilityToken },
@@ -89,8 +89,9 @@ try {
     assert.deepEqual(value, { scope: 'fictional-native-leg', summaries: [
       { kind: 'leg', routes: 2, evaluations: 2, views: 2 }, { kind: 'scaled', routes: 2, evaluations: 2, views: 2 },
       { kind: 'legacy', routes: 2, evaluations: 2, views: 2 }], invalidCode: 'VALIDATION_FAILED' });
-    const views = native.views(); assert.equal(views.length, 6);
-    for (const view of views) {
+    const views = native.views(); assert.equal(views.length, 12);
+    assert.equal(views.filter(view => view.kind === 'routes').length, 6);
+    for (const view of views.filter(view => view.kind === 'costs')) {
       const descriptor = store.read(await store.select(view.artifactId), { offset: 0, limit: 1 }).rows[0].value;
       const cost = descriptor.productCostContext;
       assert.equal(cost.scientificAdmission, false);

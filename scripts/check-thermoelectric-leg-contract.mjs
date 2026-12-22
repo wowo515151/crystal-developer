@@ -32,7 +32,7 @@ try {
     phase('TYPES');
     const { default: ts } = await import('typescript'); assert.equal(ts.version, '5.9.3');
     const program = ts.createProgram(['apps/headless/src/r1-science.ts', 'packages/runner/src/bridge.ts',
-      'tests/r1-native/thermoelectric-leg-sdk.ts', 'packages/sdk/generated/crystal.d.ts'], {
+      'tests/r1-native/thermoelectric-leg-sdk.ts', 'apps/web/src/r1-thermoelectric-leg-study.ts', 'packages/sdk/generated/crystal.d.ts'], {
       target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
       strict: true, noEmit: true, skipLibCheck: false, allowImportingTsExtensions: true, resolveJsonModule: true,
       allowSyntheticDefaultImports: true, types: [], lib: ['lib.es2022.d.ts', 'lib.esnext.disposable.d.ts', 'lib.dom.d.ts'],

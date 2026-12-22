@@ -1,0 +1,95 @@
+name: CD-066 thermoelectric leg workbench consumer
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: cd066-thermoelectric-leg-workbench
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    outputs:
+      browserPhase: ${{ steps.browser.outputs.phase }}
+      browserIdentity: ${{ steps.browser.outputs.identity }}
+      sdkPhase: ${{ steps.sdk.outputs.phase }}
+      sdkIdentity: ${{ steps.sdk.outputs.sourceIdentity }}
+      resultIdentity: ${{ steps.sdk.outputs.resultIdentity }}
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Guard and install exact hosted dependencies
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify and materialize current generated contracts
+        run: |
+          set -euo pipefail
+          node scripts/generate-contracts.mjs --out .leg-workbench-generated >/dev/null
+          manifest=.leg-workbench-generated/packages/contracts/generated/manifest.json
+          cmp "$manifest" packages/contracts/generated/manifest.json
+          jq -r '.outputHashes | to_entries[] | [.key, .value] | @tsv' "$manifest" | while IFS=$'\t' read -r path digest; do
+            [[ "$path" =~ ^packages/(contracts|sdk)/generated/[A-Za-z0-9_.-]+$ && "$digest" =~ ^[0-9a-f]{64}$ ]]
+            [[ "$(sha256sum ".leg-workbench-generated/$path" | cut -d ' ' -f 1)" == "$digest" ]]
+          done
+          cp .leg-workbench-generated/packages/contracts/generated/{dtos.d.ts,validators.mjs,validators.d.mts} packages/contracts/generated/
+          mkdir -p packages/sdk/generated
+          cp .leg-workbench-generated/packages/sdk/generated/crystal.d.ts packages/sdk/generated/
+          node scripts/check-contracts.mjs
+          git diff --exit-code
+      - name: Strictly check the authored study and native contract
+        id: types
+        run: node scripts/check-thermoelectric-leg-contract.mjs types
+      - name: Strictly check full native host
+        id: host
+        run: node scripts/check-r1-native-host-strict.mjs
+      - name: Require zero native diagnostics
+        env:
+          COUNT: ${{ steps.host.outputs.count }}
+        run: '[[ "$COUNT" == 0 ]]'
+      - name: Exercise the authored study through generated SDK and native broker
+        id: sdk
+        run: node --experimental-strip-types scripts/check-thermoelectric-leg-sdk-runtime.mjs
+      - name: Exercise visible workbench and native cost descriptors in Chromium
+        id: browser
+        run: node --experimental-strip-types scripts/check-thermoelectric-leg-workbench.mjs
+      - name: Require fixed success markers
+        env:
+          SDK: ${{ steps.sdk.outputs.phase }}
+          BROWSER: ${{ steps.browser.outputs.phase }}
+          IDENTITY: ${{ steps.browser.outputs.identity }}
+        run: |
+          [[ "$SDK" == PASS && "$BROWSER" == PASS && "$IDENTITY" =~ ^[0-9a-f]{64}$ ]]
+  identity:
+    needs: verify
+    if: always() && needs.verify.outputs.browserIdentity != ''
+    name: Leg workbench ${{ needs.verify.outputs.browserIdentity }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - env:
+          IDENTITY: ${{ needs.verify.outputs.browserIdentity }}
+          BROWSER: ${{ needs.verify.outputs.browserPhase }}
+          SDK: ${{ needs.verify.outputs.sdkPhase }}
+          SOURCE: ${{ needs.verify.outputs.sdkIdentity }}
+          RESULT: ${{ needs.verify.outputs.resultIdentity }}
+        run: |
+          [[ "$IDENTITY" =~ ^[0-9a-f]{64}$ && "$BROWSER" == PASS && "$SDK" == PASS ]]
+          [[ "$SOURCE" =~ ^[0-9a-f]{64}-[0-9a-f]{64}-[0-9a-f]{64}$ && "$RESULT" =~ ^[0-9a-f]{64}-[0-9a-f]{64}$ ]]

@@ -5,6 +5,7 @@ import type { InlineTable, Structure } from '../../../packages/contracts/generat
 import { tutorialStudy } from './tutorial.ts';
 import { r1TutorialStudy } from './r1-tutorial.ts';
 import { r1SensitivityStudy } from './r1-sensitivity-study.ts';
+import thermoelectricLegStudy from './r1-thermoelectric-leg-study.ts?raw';
 import { nativeR1Options, profileURL } from './ui-profile.ts';
 import type { LinkedSelection, ReadScientificPage } from './scientific-views.tsx';
 import { CrystalView } from './crystal-view.tsx';
@@ -274,6 +275,7 @@ function Workbench({ session, r1Available }: { session: WorkbenchSession; r1Avai
         <div className="source-tools">
           <button onClick={() => { act(() => replaceSource(r1 ? r1TutorialStudy : tutorialStudy)); }}>Load tutorial</button>
           {r1 && <button onClick={() => { act(() => replaceSource(r1SensitivityStudy)); }}>Load synthetic sensitivity example</button>}
+          {r1 && <button onClick={() => { act(() => replaceSource(thermoelectricLegStudy)); }}>Load synthetic TE-leg comparison</button>}
           <button onClick={() => fileInput.current?.click()}>Import .ts</button>
           <button onClick={() => act(copySource)}>Copy source</button>
           <button onClick={() => act(paste)}>Paste source</button>
@@ -281,6 +283,7 @@ function Workbench({ session, r1Available }: { session: WorkbenchSession; r1Avai
           {replacement !== undefined && <button onClick={() => { act(() => session.setSource(replacement)); setReplacement(undefined); setNotice('Previous source restored.'); }}>Undo replacement</button>}
           <input ref={fileInput} type="file" accept=".ts,.txt,text/plain" className="sr-only" aria-label="Import TypeScript source" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; act(() => importSource(file)); }}/>
         </div>
+        {r1 && <p className="fineprint">The TE-leg example requests an explicit ceramic leg, compares a mismatched batch mass and the legacy mass basis, and retains route and cost views. Piece costs require a matching source-owned batch count and processing history. The tutorial catalogue may have no eligible leg.</p>}
         {clipboardPanel && <div className="clipboard-panel" role="group" aria-label={clipboardPanel === 'copy' ? 'Manual source copy' : 'Manual source paste'}>
           <label htmlFor="clipboard-source">{clipboardPanel === 'copy' ? 'Copy this source using your keyboard or touch selection menu' : 'Paste source here for replacement'}</label>
           <textarea id="clipboard-source" aria-label={clipboardPanel === 'copy' ? 'Source to copy' : 'Source to paste'} readOnly={clipboardPanel === 'copy'} value={clipboardPanel === 'copy' ? snapshot.source : pasteSource} spellCheck={false} maxLength={sourceLimit}
