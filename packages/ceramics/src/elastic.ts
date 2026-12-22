@@ -28,11 +28,11 @@ export type Averaging = 'isotropic' | 'voigt' | 'reuss' | 'hill' | 'not-applicab
 export interface CeramicContext {
   subject: { kind: 'composition' | 'structure' | 'specimen'; id: string } | null;
   method: { id: string; version: string } | null;
-  thermodynamic: { kind: typeof ceramicStaticTreatment } | { kind: 'temperature-dependent'; temperatureK: number } | null;
+  thermodynamic: { kind: typeof ceramicStaticTreatment } | { kind: 'temperature-dependent'; temperatureK: number } | { kind: 'temperature-unspecified' } | null;
   form: string | null; averaging: Averaging | null;
 }
 type Role = 'bulk' | 'shear' | 'density' | 'massPerAtom' | 'equilibriumVolume';
-interface Term { id: string; status: 'known' | 'unknown'; value: number | null; context: CeramicContext | null; volumeState: 'equilibrium' | 'hypothetical-unrelaxed' | 'unknown' | null }
+interface Term { id: string; status: 'known' | 'unknown'; value: number | null; context: CeramicContext | null; sourceIdentity: string; volumeState: 'equilibrium' | 'hypothetical-unrelaxed' | 'unknown' | null }
 interface Value { status: 'known' | 'unknown'; value: number | null; unit: string; context: CeramicContext | null; reasons: string[] }
 const units: Record<Role, string> = { bulk: 'Pa', shear: 'Pa', density: 'kg/m3', massPerAtom: 'kg/atom', equilibriumVolume: 'angstrom^3/atom' };
 const ranges: Record<Role, readonly [number, number]> = {
@@ -56,6 +56,7 @@ function parseContext(raw: unknown): CeramicContext | null {
   if (data.thermodynamic !== undefined && data.thermodynamic !== null) {
     const thermodynamic = object(data.thermodynamic, ['kind', 'temperatureK'], ['temperatureK']);
     if (thermodynamic.kind === ceramicStaticTreatment) { object(thermodynamic, ['kind']); result.thermodynamic = { kind: ceramicStaticTreatment }; }
+    else if (thermodynamic.kind === 'temperature-unspecified') { object(thermodynamic, ['kind']); result.thermodynamic = { kind: 'temperature-unspecified' }; }
     else if (thermodynamic.kind === 'temperature-dependent') {
       object(thermodynamic, ['kind', 'temperatureK']); positive(thermodynamic.temperatureK, 1e-6, 1e5, 'context.temperatureK');
       result.thermodynamic = { kind: 'temperature-dependent', temperatureK: thermodynamic.temperatureK };
@@ -98,7 +99,7 @@ function parseTerm(raw: unknown, role: Role): Term | null {
     if (role !== 'equilibriumVolume' || !['equilibrium', 'hypothetical-unrelaxed', 'unknown'].includes(data.volumeState as string)) reject('volume.state');
     volumeState = data.volumeState as Term['volumeState'];
   }
-  return { id: data.id, status: data.status, value: data.value as number | null, context: parseContext(data.context), volumeState };
+  return { id: data.id, status: data.status, value: data.value as number | null, context: parseContext(data.context), sourceIdentity: canonical(provenance), volumeState };
 }
 function complete(context: CeramicContext | null): context is CeramicContext {
   return Boolean(context && context.subject && context.method && context.thermodynamic && context.form && context.averaging
@@ -108,9 +109,12 @@ function compatible(terms: readonly Term[]): { context: CeramicContext; reason: 
   if (terms.some(term => !complete(term.context))) return { context: null, reason: 'DECLARED_CONTEXT_INCOMPLETE' };
   const context = terms[0].context!;
   if (terms.some(term => canonical(term.context) !== canonical(context))) return { context: null, reason: 'DECLARED_CONTEXT_MISMATCH' };
+  if (context.thermodynamic?.kind === 'temperature-unspecified' && terms.some(term => term.sourceIdentity !== terms[0].sourceIdentity))
+    return { context: null, reason: 'UNSPECIFIED_TEMPERATURE_REQUIRES_COMMON_SOURCE' };
   return { context, reason: null };
 }
 function compatibleDensity(elasticContext: CeramicContext, density: Term): ReturnType<typeof compatible> {
+  if (elasticContext.thermodynamic?.kind === 'temperature-unspecified') return { context: null, reason: 'UNSPECIFIED_TEMPERATURE_DENSITY_JOIN_UNSUPPORTED' };
   const context = density.context;
   if (!complete(context)) return { context: null, reason: 'DECLARED_CONTEXT_INCOMPLETE' };
   if (context.averaging !== 'not-applicable' && context.averaging !== elasticContext.averaging) return { context: null, reason: 'DECLARED_CONTEXT_MISMATCH' };

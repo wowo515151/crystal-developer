@@ -2,13 +2,15 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "c33f67299b9bc54c93b463829371b2e99aea8219bbcac9f5c3d85d594f9e64a1"
+    "sha256": "aa94b8db8a7511b16c35e2a44d4a908aad1387d467937c9b588aea97c13234e5"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "badb94c59a949a7152fbbec9a823508b8654f44ea216f9edc27a1f2e4094c0fb"
+    "sha256": "c88bae9134c4b32fbd88a60a87b7ac7273c4cd10c8885ec9c2fc51edd46ebd64"
   },
   "modules": [
+    {"path":"apps/web/owned-workbench/silicon-aggregate-view.mjs","sha256":"89306c27ac40f6bccad7373795b1fc3310e837b9b2525671fc6575a2166a9fb0"},
+    {"path":"packages/chains/src/silicon-aggregate-elasticity.ts","sha256":"9658af9cd73ca47ff31fcbfb3674a4a7c804ca742e69af61e2c64b1888aa99d4"},
     {"path": "apps/web/owned-workbench/silicon-directional-view.mjs","sha256": "d8d0045e1e702a2cb7713a0cab4cb283ec7f2a5f7b4d697e5beb15660a2a792f"},
     {"path": "packages/chains/src/silicon-directional-prediction.ts","sha256": "559fde6bfaad174175b0da2f3fa9d2ea07498bd09c920a9f4458991d867ac13c"},
     {"path": "apps/web/owned-workbench/nist-srm3452-calibration-view.mjs","sha256": "b487d78a6a31f31f86b4a6db69ce93bb7873b413aa609cd97f8092c250a9ad4e"},
@@ -668,7 +670,7 @@
     },
     {
       "path": "packages/ceramics/src/elastic.ts",
-      "sha256": "dbf7f303c10284bca76651a12ad81fcd124f79e19b96866ff928ab9adff7057b"
+      "sha256": "70949c9f8252d0e95d573dea567921f4b1a8195784faf2a3ad2b61ade90c9b4d"
     },
     {
       "path": "apps/web/chain-thermal/entry.mjs",
