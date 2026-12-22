@@ -3,11 +3,12 @@ import { inspectChainASelection, inspectChainAComparison } from '../../../packag
 import { bindProjectFeedback } from '../project-feedback.mjs';
 
 /** Mount the same finite-point inspection in a standalone page or workbench. */
-export function mountChainA(container, { prefix = '', portable = 'text', saveEvidence, onCaptureChange } = {}) {
+export function mountChainA(container, { prefix = '', portable = 'text', saveEvidence, onCaptureChange, exactCommand } = {}) {
   if (typeof prefix !== 'string' || (prefix && !/^[A-Za-z][A-Za-z0-9_-]*-$/.test(prefix)) ||
       !['text','file'].includes(portable)) throw new Error('Invalid Chain A view options.');
   const document = container.ownerDocument, root = document.createElement('div');
   root.className = 'chain-a-view';
+  root.dataset.independentChainView = '';
   const part = name => `id="${prefix}${name}" data-part="${name}"`;
   root.innerHTML = `
     <p>Chain A inspects supplied finite points. Distances do not establish bonds or bulk properties.</p>
@@ -35,7 +36,17 @@ export function mountChainA(container, { prefix = '', portable = 'text', saveEvi
     <h3>Open a portable package</h3><p>Reopening checks integrity and source bindings without running the chain.</p>
     ${portable === 'file' ? `<label>Package JSON file <input ${part('package-file')} type="file" accept=".json,application/json"></label>`
       : `<label>Package JSON <textarea ${part('package')} rows="8" spellcheck="false"></textarea></label><p data-part="package-feedback"></p>`}
-    <button ${part('reopen')} type="button" disabled>Inspect package</button>`;
+    <button ${part('reopen')} type="button" disabled>Inspect package</button>
+    ${exactCommand ? `<fieldset><legend>Exact native replay</legend>
+      <p>Create a new version-bound baseline from the current locally run study. An older package has no observed runtime identity. Preparation does not run a study.</p>
+      <button ${part('exact-create')} type="button" disabled>Create native baseline</button>
+      <label>Exact capsule JSON <textarea ${part('exact-capsule')} rows="6" spellcheck="false"></textarea></label>
+      <button ${part('exact-prepare')} type="button">Prepare exact replay</button>
+      <button ${part('exact-run')} type="button" disabled>Recalculate explicitly</button>
+      <p ${part('exact-status')} role="status">No exact version prepared.</p>
+      <pre ${part('exact-comparison')}>No comparison.</pre>
+      <label>Fresh capsule <textarea ${part('exact-fresh')} rows="6" readonly></textarea></label>
+    </fieldset>` : ''}`;
   container.replaceChildren(root);
   const el = name => root.querySelector(`[data-part="${name}"]`);
   const listeners = new AbortController(), urls = new Set();
@@ -45,6 +56,7 @@ export function mountChainA(container, { prefix = '', portable = 'text', saveEvi
   const on = (name, event, handler) => el(name).addEventListener(event, handler, { signal: listeners.signal });
   function controls() {
     const { busy, study } = controller.state;
+    if (exactCommand) el('exact-create').disabled = busy || saving || !study || controller.state.imported;
     el('run').disabled = busy || saving || !capture || controller.state.imported;
     el('cancel').disabled = !busy;
     el('export').disabled = busy || saving || !study;
@@ -220,6 +232,52 @@ export function mountChainA(container, { prefix = '', portable = 'text', saveEvi
     finally { if (current(token)) { reopening = false; controls(); } }
   });
   if (portable === 'file') on('package-file', 'change', controls);
+  if (exactCommand) {
+    let exactGeneration = 0, pendingExact = null, prepared = null;
+    function invalidateExact() {
+      ++exactGeneration; pendingExact?.abort(); pendingExact = null; prepared = null; el('exact-run').disabled = true;
+    }
+    async function exactOperation(command, publish) {
+      invalidateExact();
+      const token = exactGeneration, abort = new AbortController(); pendingExact = abort;
+      el('exact-status').textContent = 'Checking native replay request.';
+      try { const result = await exactCommand(command, abort.signal); if (token === exactGeneration) publish(result); }
+      catch { if (token === exactGeneration) el('exact-status').textContent = 'Replay unavailable or rejected. Prior output retained.'; }
+      finally { if (token === exactGeneration) pendingExact = null; }
+    }
+    listeners.signal.addEventListener('abort', invalidateExact, { once: true });
+    on('exact-capsule', 'input', invalidateExact);
+    on('exact-create', 'click', async () => {
+      const state = controller.state;
+      if (state.busy || state.imported || !state.study || saving) return;
+      let exported;
+      try { exported = await controller.export(); }
+      catch { if (!disposed && controller.state.study === state.study) el('exact-status').textContent = 'Study export unavailable. Prior output retained.'; return; }
+      if (!exported || controller.state.study !== state.study || disposed) return;
+      void exactOperation({ method: 'create-a', project: exported.text }, result => {
+        if (controller.state.study !== state.study) return;
+        el('exact-capsule').value = result.capsule;
+        el('exact-status').textContent = 'New native baseline created. Prepare separately.';
+      });
+    });
+    on('exact-prepare', 'click', () => {
+      const capsule = el('exact-capsule').value;
+      void exactOperation({ method: 'prepare-a', capsule }, preview => {
+        if (el('exact-capsule').value !== capsule) return;
+        prepared = { capsule, preview }; el('exact-run').disabled = false;
+        el('exact-status').textContent = 'Versions match. Recalculate separately.';
+      });
+    });
+    on('exact-run', 'click', () => {
+      const selected = prepared;
+      if (!selected || selected.capsule !== el('exact-capsule').value) return;
+      void exactOperation({ method: 'recalculate-a', ...selected }, result => {
+        el('exact-comparison').textContent = JSON.stringify(result.comparison, null, 2);
+        el('exact-fresh').value = result.capsule;
+        el('exact-status').textContent = 'Fresh result compared. Original capsule unchanged.';
+      });
+    });
+  }
   controls();
   return { setCapture, retainedCapture(cid) {
     if (disposed || controller.state.imported || !capture) throw new Error('No native retained capture is available.');

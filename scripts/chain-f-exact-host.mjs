@@ -39,9 +39,10 @@ function fileIdentity(url) {
   check(rel && rel !== '..' && !rel.startsWith('..' + sep) && !rel.includes(':') && statSync(path).isFile(), 'RUNTIME_GRAPH_OUTSIDE_ROOT');
   return { path: rel.split(sep).join('/'), sha256: sha(readFileSync(path)) };
 }
-function observeRuntime() {
+function observeRuntime(includeChainA = false) {
   const roots = ['scripts/serve-chain-f.mjs','packages/chains/src/chain-f-service.ts','apps/web/chain-f/replay.mjs',
     'scripts/chain-d-exact-adapter.mjs'];
+  if (includeChainA) roots.push('scripts/chain-a-exact-adapter.mjs');
   const visited = new Set(), files = [], builtins = new Set();
   function visit(url) {
     if (visited.has(url)) return;
@@ -88,6 +89,8 @@ export async function createExactChainFHost() {
     const { NativeScheduler } = await import('../packages/runner/src/scheduler.ts');
     const replay = await import('../apps/web/chain-f/replay.mjs');
     const { createChainDExactAdapter } = await import('./chain-d-exact-adapter.mjs');
+    const { createChainAExactAdapter } = await import('./chain-a-exact-adapter.mjs');
+    const acquired = createChainAExactAdapter(observeRuntime);
     const model = createChainDExactAdapter(observeRuntime);
     const client = createBoundChainFReplayClient(new ChainFService(await localCatalogue()));
     const scheduler = new NativeScheduler({ concurrency: 2, maxQueued: 4 });
@@ -140,6 +143,9 @@ export async function createExactChainFHost() {
       if (command.method === 'create-model' && keys === 'method,request') return model.create(command.request, signal);
       if (command.method === 'prepare-model' && keys === 'capsule,method') return model.prepare(command.capsule, signal);
       if (command.method === 'recalculate-model' && keys === 'capsule,method,preview') return model.recalculate(command.capsule, command.preview, signal);
+      if (command.method === 'create-a' && keys === 'method,project') return acquired.create(command.project, signal);
+      if (command.method === 'prepare-a' && keys === 'capsule,method') return acquired.prepare(command.capsule, signal);
+      if (command.method === 'recalculate-a' && keys === 'capsule,method,preview') return acquired.recalculate(command.capsule, command.preview, signal);
       check(false, 'COMMAND_INVALID');
     };
     const dispatch = (command, signal) => scheduler.schedule(active => execute(command, active),

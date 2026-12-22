@@ -51,8 +51,8 @@ jobs:
           profile=solver-pipeline/hosted-chain-f-exact-replay/profile.json
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '650ebcb8aa89a3b9423e0ea6463c326df6d9779da42ddd35656a83ac42b89727' ]]
-          jq -e '.version == 1 and .scope == "chain-f-exact-native-replay" and (.files | length == 342) and (.assets | length == 23)' "$profile" >/dev/null
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'bfe841d1d2e5bb16bb4fd86b4a8fdbc01f2bf99e39affd65e5a168f50f6de9d1' ]]
+          jq -e '.version == 1 and .scope == "chain-f-exact-native-replay" and (.files | length == 345) and (.assets | length == 23)' "$profile" >/dev/null
           paths=("/$profile" "/.github/workflows/chain-f-exact-replay.yml")
           while IFS= read -r file; do
             case "$file" in
@@ -72,7 +72,7 @@ jobs:
           set -euo pipefail
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           export GIT_NO_LAZY_FETCH=1
-          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-chain-f-exact-replay/profile.json --commit "$EXPECTED_SHA" --workflow .github/workflows/chain-f-exact-replay.yml --workbench --runner scripts/check-chain-f-exact-replay.mjs --runner-sha256 98ca353895abb8efcc4647711e09892a168a481bf193678614ac65a8ca18e077 >/dev/null
+          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-chain-f-exact-replay/profile.json --commit "$EXPECTED_SHA" --workflow .github/workflows/chain-f-exact-replay.yml --workbench --runner scripts/check-chain-f-exact-replay.mjs --runner-sha256 4f1f5a08bb14db0d64973b0ef06d8eb2f011b3b1f7a7adfc82dcb3459b4cfbb1 >/dev/null
       - name: Exercise native, headless and emitted workbench replay
         id: exercise
         env:
@@ -95,7 +95,7 @@ jobs:
       - env:
           IDS: ${{ needs.verify.outputs.identities }}
           PHASE: ${{ needs.verify.outputs.phase }}
-        run: '[[ "$PHASE" == PASS && "$IDS" =~ ^[a-f0-9]{64},[a-f0-9]{64},[a-f0-9]{64}$ ]]'
+        run: '[[ "$PHASE" == PASS && "$IDS" =~ ^[a-f0-9]{64},[a-f0-9]{64},[a-f0-9]{64},[a-f0-9]{64}$ ]]'
   failure-phase:
     needs: verify
     if: always() && needs.verify.result == 'failure'

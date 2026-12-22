@@ -9,7 +9,7 @@ import { createExactChainFHost } from './chain-f-exact-host.mjs';
 import { buildOwnedWorkbench } from './build-owned-workbench.mjs';
 import { createOwnedWorkbenchServer } from './serve-owned-workbench.mjs';
 
-const phases = ['HOST','PROFILE','HOST_LOAD','NATIVE_F','NATIVE_GUARDS','NATIVE_D','COMMAND','BUILD_EMIT','BUILD_SERVE','BROWSER','BROWSER_F','BROWSER_D','BROWSER_CONSOLE','BROWSER_STALL_NAV','BROWSER_STALL_CORE','BROWSER_STALL_LOAD','BROWSER_STALL_STUDY','BROWSER_STALL_CONSOLE','BROWSER_STALL_ABORT','CLEANUP','PASS'];
+const phases = ['HOST','PROFILE','HOST_LOAD','NATIVE_F','NATIVE_GUARDS','NATIVE_D','NATIVE_A','COMMAND','BUILD_EMIT','BUILD_SERVE','BROWSER','BROWSER_F','BROWSER_D','BROWSER_A','BROWSER_CONSOLE','BROWSER_STALL_NAV','BROWSER_STALL_CORE','BROWSER_STALL_LOAD','BROWSER_STALL_STUDY','BROWSER_STALL_CONSOLE','BROWSER_STALL_ABORT','CLEANUP','PASS'];
 let phase = 'HOST', browser, server, stalledServer, temp, exact, identities;
 const mark = p => { assert.ok(phases.includes(p)); phase = p; appendFileSync(process.env.GITHUB_OUTPUT, 'phase=' + p + '\n'); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -83,12 +83,38 @@ try {
   const mr = await exact.dispatch({ method: 'recalculate-model', capsule: model.capsule, preview: mp });
   assert.equal(mr.comparison.sameValues, true);
   await assert.rejects(exact.dispatch({ method: 'create-model', request: { fixture: 'external', siteIds: ['C','B','A'], cutoffAngstrom: 2, modeCount: 2 } }));
+  mark('NATIVE_A');
+  // This is the existing explicitly synthetic Chain A fixture, never a provider acquisition.
+  const { hostedCapture } = await import('../apps/web/chain-a/hosted-capture.mjs');
+  const { runDeclaredChainA } = await import('../packages/chains/src/chain-a-service.ts');
+  const captureA = hostedCapture();
+  const originalA = await runDeclaredChainA({ capture: captureA, selectedCID: '11' });
+  const baselineA = await exact.dispatch({ method: 'create-a', project: originalA.project });
+  const capsuleA = JSON.parse(baselineA.capsule);
+  const previewA = await exact.dispatch({ method: 'prepare-a', capsule: baselineA.capsule });
+  assert.equal(previewA.binding.sourceCaptureTrust, 'caller-supplied-unverified');
+  assert.equal(previewA.binding.selection.cid, '11');
+  assert.ok(previewA.binding.runtime.files.some(f => f.path === 'packages/chains/src/chain-a-study.ts'));
+  const resultA = await exact.dispatch({ method: 'recalculate-a', capsule: baselineA.capsule, preview: previewA });
+  assert.equal(resultA.comparison.sameValues, true);
+  assert.equal(resultA.comparison.originalRows.length, 3);
+  assert.deepEqual(resultA.comparison.originalRows.map(r => r.status), ['succeeded','rejected','unavailable']);
+  assert.equal(JSON.stringify(capsuleA), JSON.stringify(JSON.parse(baselineA.capsule)));
+  await assert.rejects(exact.dispatch({ method: 'prepare-a', capsule: originalA.project }));
+  await assert.rejects(exact.dispatch({ method: 'recalculate-a', capsule: baselineA.capsule,
+    preview: { ...previewA, bindingSHA256: '0'.repeat(64) } }));
+  const changedA = structuredClone(capsuleA); changedA.binding.runtime.executableSHA256 = '0'.repeat(64);
+  const { sha256: ignoredA, ...bodyA } = changedA; changedA.sha256 = sha(canonical(bodyA));
+  await assert.rejects(exact.dispatch({ method: 'prepare-a', capsule: JSON.stringify(changedA) }), e => e.code === 'VERSION_UNAVAILABLE');
   mark('COMMAND');
   const cli = command({ method: 'prepare', capsule: first.capsule });
   assert.equal(cli.status, 0); const cliPreview = JSON.parse(cli.stdout);
   assert.equal(cliPreview.fetchAttempts, 0); assert.deepEqual(cliPreview.result, preview);
   const cliRun = command({ method: 'recalculate-model', capsule: model.capsule, preview: mp });
   assert.equal(cliRun.status, 0); assert.equal(JSON.parse(cliRun.stdout).result.comparison.sameValues, true);
+  const cliA = command({ method: 'recalculate-a', capsule: baselineA.capsule, preview: previewA });
+  assert.equal(cliA.status, 0); assert.equal(JSON.parse(cliA.stdout).fetchAttempts, 0);
+  assert.equal(JSON.parse(cliA.stdout).result.comparison.sameValues, true);
   assert.notEqual(command({ method: 'prepare', capsule: first.project }).status, 0);
   mark('BUILD_EMIT');
   temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'chain-f-exact-'));
@@ -132,6 +158,16 @@ try {
     d.querySelector('[data-prepare]').click(); await wait(() => !d.querySelector('[data-run]').disabled);
     d.querySelector('[data-run]').click(); await wait(() => d.querySelector('[data-fresh]').value.length > 0);
     check(d.querySelector('[data-capsule]').value === modelCapsule && JSON.parse(d.querySelector('[data-comparison]').textContent).sameValues, 'D');
+    stage = 'BROWSER_A';
+    const { chainAView } = await import('/crystal-developer/apps/web/owned-workbench/entry.mjs');
+    chainAView.setCapture(CAPTURE_A);
+    const a = document.querySelector('#chain-a-panel'), ap = n => a.querySelector('[data-part="' + n + '"]');
+    ap('run').click(); await wait(() => !ap('exact-create').disabled);
+    ap('exact-create').click(); await wait(() => ap('exact-capsule').value.length > 0);
+    const originalACapsule = ap('exact-capsule').value;
+    ap('exact-prepare').click(); await wait(() => !ap('exact-run').disabled);
+    ap('exact-run').click(); await wait(() => ap('exact-fresh').value.length > 0);
+    check(ap('exact-capsule').value === originalACapsule && JSON.parse(ap('exact-comparison').textContent).sameValues, 'A');
     stage = 'BROWSER_CONSOLE';
     const consoleRoot = document.querySelector('#native-command-console');
     const input = consoleRoot.querySelector('[data-command]'), button = consoleRoot.querySelector('[data-submit]');
@@ -142,12 +178,19 @@ try {
     consoleRoot.querySelector('[data-status]').textContent = ''; button.click();
     await wait(() => consoleRoot.querySelector('[data-status]').textContent === 'Command completed.');
     check(JSON.parse(consoleRoot.querySelector('[data-response]').value).comparison.sameValues, 'CONSOLE');
-    return { graphicalChainF: true, graphicalModel: true, consoleModel: true, originalPreserved: true };
+    input.value = JSON.stringify({ method: 'prepare-a', capsule: originalACapsule }); button.click();
+    await wait(() => consoleRoot.querySelector('[data-status]').textContent === 'Command completed.');
+    const previewA = JSON.parse(consoleRoot.querySelector('[data-response]').value);
+    input.value = JSON.stringify({ method: 'recalculate-a', capsule: originalACapsule, preview: previewA });
+    consoleRoot.querySelector('[data-status]').textContent = ''; button.click();
+    await wait(() => consoleRoot.querySelector('[data-status]').textContent === 'Command completed.');
+    check(JSON.parse(consoleRoot.querySelector('[data-response]').value).comparison.sameValues, 'CONSOLE_A');
+    return { graphicalChainF: true, graphicalModel: true, graphicalChainA: true, consoleModel: true, consoleChainA: true, originalPreserved: true };
     } catch { return { stage }; }
-  }).toString() + ')()');
+  }).toString().replace('CAPTURE_A', JSON.stringify(captureA)) + ')()');
   socket.close();
   if (phases.includes(report?.stage)) mark(report.stage);
-  assert.deepEqual(report, { graphicalChainF: true, graphicalModel: true, consoleModel: true, originalPreserved: true });
+  assert.deepEqual(report, { graphicalChainF: true, graphicalModel: true, graphicalChainA: true, consoleModel: true, consoleChainA: true, originalPreserved: true });
   mark('BROWSER_STALL_NAV');
   // Forward the real emitted site unchanged except for a capability response that never arrives.
   let probeSeen = false, probeAborted = false;
@@ -212,7 +255,7 @@ try {
     mark('BROWSER_STALL_ABORT');
     await until(() => probeSeen && probeAborted, 5000);
   } finally { stalledSocket.close(); }
-  identities = [build.manifestSHA256, saved.binding.runtime.sha256, mp.binding.methodContractsSHA256];
+  identities = [build.manifestSHA256, saved.binding.runtime.sha256, mp.binding.methodContractsSHA256, previewA.binding.runtime.sha256];
 } catch { process.exitCode = 1; }
 finally {
   if (identities) mark('CLEANUP');
@@ -229,6 +272,6 @@ finally {
 }
 if (!process.exitCode) {
   mark('PASS');
-  assert.ok(identities?.length === 3 && identities.every(x => /^[a-f0-9]{64}$/.test(x)));
+  assert.ok(identities?.length === 4 && identities.every(x => /^[a-f0-9]{64}$/.test(x)));
   appendFileSync(process.env.GITHUB_OUTPUT, 'identities=' + identities.join(',') + '\n');
 }

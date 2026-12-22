@@ -139,7 +139,7 @@ const orbitalView = mountOrbitalSource(byId('orbital-source-panel'), {
   }
 });
 window.addEventListener('pagehide', event => { if (!event.persisted) orbitalView.dispose(); });
-export const chainAView = mountChainA(byId('chain-a-panel'), { prefix: 'workbench-chain-a-', saveEvidence,
+export const chainAView = mountChainA(byId('chain-a-panel'), { prefix: 'workbench-chain-a-', saveEvidence, exactCommand: exactChainFCommand,
   onCaptureChange: cids => { chainDView?.setCaptureOptions(cids); chainBView?.setCaptureOptions(cids); } });
 chainBView = mountCapturedChainB(byId('chain-b-panel'), { prefix: 'workbench-chain-b-',
   getCapture: cid => chainAView.retainedCapture(cid), loadReplaySource: loadBReplaySource, isReplayCurrent,
