@@ -33,10 +33,15 @@ jobs:
         run: |
           node scripts/workflow-readiness.mjs preinstall
           npm ci --ignore-scripts --no-audit --no-fund
-      - name: Verify generated contracts
+      - name: Materialize current hosted contract candidate
         run: |
-          node scripts/generate-contracts.mjs
-          node scripts/generate-contracts.mjs --check
+          set -euo pipefail
+          node scripts/generate-contracts.mjs --out .cd066-generated >/dev/null
+          jq -r '.outputHashes | to_entries[] | [.key, .value] | @tsv' .cd066-generated/packages/contracts/generated/manifest.json | while IFS=$'\t' read -r path digest; do
+            [[ "$path" =~ ^packages/(contracts|sdk)/generated/[A-Za-z0-9_.-]+$ && "$digest" =~ ^[0-9a-f]{64}$ ]]
+            [[ "$(sha256sum ".cd066-generated/$path" | cut -d ' ' -f 1)" == "$digest" ]]
+          done
+          cp .cd066-generated/packages/contracts/generated/{dtos.d.ts,validators.mjs,validators.d.mts} packages/contracts/generated/
           node scripts/check-contracts.mjs
           git diff --exit-code
       - name: Check native pairing

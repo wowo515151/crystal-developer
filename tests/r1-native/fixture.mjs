@@ -13,7 +13,10 @@ export const sha = value => createHash('sha256').update(value).digest('hex');
 export const copy = value => JSON.parse(JSON.stringify(value));
 
 /** Actual first-party source-pack JSON, actual native cores and loader; no broker oracle answers. */
-export async function sourceFixture({ validators, Fraction, Decimal }, alter = () => {}) {
+export async function sourceFixture({ validators, Fraction, Decimal }, alter = () => {},
+  label = 'Actual first-party fictional pellet reference source JSON') {
+  assert.ok(['Actual first-party fictional pellet reference source JSON',
+    'Actual first-party fictional ceramic-body property and cost source JSON'].includes(label));
   const contracts = validators;
   const createRational = () => new RationalArithmetic(Fraction);
   const createMoney = () => new FinancialArithmetic(Decimal);
@@ -63,7 +66,7 @@ export async function sourceFixture({ validators, Fraction, Decimal }, alter = (
   });
   const manifest = {
     schema: 1, id: 'crystal:synthetic:curated-v1', version,
-    label: 'Actual first-party fictional pellet reference source JSON',
+    label,
     content: 'synthetic', recordSchema: 'crystal-native-pack-v1', sources,
     chemicalSystems: ['Al-O'], coverage: ['explicit fictional specimens and bounded source recipes'],
     limitations: ['Synthetic hand values; no empirical performance, real prices or manufacturing advice'],

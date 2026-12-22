@@ -36,7 +36,7 @@ export async function checkProductPropertyPairing(environment) {
       for (const operation of record.costFlow.operations) recipe(operation.recipe);
       for (const target of record.costFlow.targets) form(target.spec.form);
     }
-  });
+  }, 'Actual first-party fictional ceramic-body property and cost source JSON');
   const source = '', abort = new AbortController();
   const store = new ArtifactStore({ projectId: 'project:product-pairing', backend: new MemoryArtifactBackend(),
     validators: environment.validators, authorizeSelection: () => true });
