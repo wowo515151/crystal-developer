@@ -30,8 +30,8 @@ jobs:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
           GITHUB_TOKEN: ${{ github.token }}
-          PROFILE_SHA256: 65c35e127da45d2ee5ad2230cb6d1bb2611f049cfbec301d544747835406be49
-          RUNNER_SHA256: 330cb3c0457e001bc340853843a56017650607e338bd69e3f3085b98b84d8fba
+          PROFILE_SHA256: 52b6ffc785c04ea77816cb99c3d4721bdd761e75631d4c1274c8137c6029a26a
+          RUNNER_SHA256: 353e72fb6b78ba44ca2940d76837eb7d1ff1b6a2ebaae194e95a356dd2eee0f4
         shell: bash
         run: |
           set -euo pipefail
@@ -69,7 +69,7 @@ jobs:
           while IFS= read -r file; do
             case "$file" in
               LICENSE|THIRD_PARTY_NOTICES|solar-reference/schinke-2015-silicon-alpha-table-i.json|literature-pipeline/adopted-pin.json|literature-pipeline/facts.json|literature-pipeline/sources.json|reference-pipeline/adopted-pins.json|reference-pipeline/facts.json|reference-pipeline/planning-assumptions.json) ;;
-              *) [[ "$file" =~ ^(apps/web|apps/headless|packages|dataviewer|scripts|recipe-pipeline)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
+              *) [[ "$file" =~ ^(apps/web|apps/headless|packages|dataviewer|scripts|recipe-pipeline|tests)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
             esac
             paths+=("/$file")
           done < <(jq -r '.files[].path, .assets[].path' "$profile")
@@ -106,12 +106,26 @@ jobs:
       - name: Failed retrieval member ${{ steps.retrieve.outputs.member }} ${{ steps.retrieve.outputs.kind }}
         if: always() && steps.retrieve.outputs.phase == 'member-pins'
         run: exit 1
+      - name: Verify native named dependency rights
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_NO_LAZY_FETCH=1
+          unset NODE_OPTIONS NODE_PATH
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
+          if "$node" --experimental-strip-types --test tests/projects/package-native-dependency-binding.test.mjs >/dev/null 2>&1; then
+            echo NATIVE_DEPENDENCY_RIGHTS_PASSED
+          else
+            echo NATIVE_DEPENDENCY_RIGHTS_FAILED
+            exit 1
+          fi
       - name: Exercise inert project restore in stock Chrome
         id: execute
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
-          PROFILE_SHA256: 65c35e127da45d2ee5ad2230cb6d1bb2611f049cfbec301d544747835406be49
+          PROFILE_SHA256: 52b6ffc785c04ea77816cb99c3d4721bdd761e75631d4c1274c8137c6029a26a
         shell: bash
         run: |
           set -euo pipefail

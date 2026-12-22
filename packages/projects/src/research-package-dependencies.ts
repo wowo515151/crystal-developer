@@ -2,9 +2,11 @@ import { parseJSON } from '../../imports/src/json.ts';
 import { ResearchPackageError, researchPackageLimits, type ResearchPackage } from './research-package.ts';
 import type { ProjectEnvelope } from './store.ts';
 
-/** Report omitted native references without inventing package payload hashes or sizes. */
+/** Report omitted native references and licenses without retained rights evidence. */
 export function missingNativeDependencies(project: Readonly<ProjectEnvelope>, pkg: ResearchPackage): ResearchPackage['dependencies'] {
-  const missing = pkg.dependencies.filter(item => item.availability !== 'included');
+  const missing = pkg.dependencies.filter(item => item.availability !== 'included' || (item.kind === 'license'
+    && (item.rightsStatus !== 'evidence-recorded' || !pkg.entries.some(entry => entry.id === item.rightsEvidenceEntryId
+      && entry.kind === 'evidence' && entry.availability === 'included'))));
   const key = (kind: string, id: string, version: string) => [kind, id, version].join('\0');
   const declared = new Set(pkg.dependencies.map(item => key(item.kind, item.id, item.version)));
   const add = (kind: 'data' | 'model', id: string, version: string) => {

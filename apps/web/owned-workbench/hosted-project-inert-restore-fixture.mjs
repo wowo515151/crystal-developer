@@ -2,9 +2,10 @@ import { createOwnedProjectStore } from '/packages/projects/src/owned-project-co
 import { NativeIndexedDbProjectBackend } from '/packages/projects/src/native-indexeddb.js';
 import { restoreOwnedProjectResearchPackageInert } from '/apps/headless/src/project-research-package.js';
 import { ResearchImportStaging } from '/apps/headless/src/research-import-staging.js';
+import { sealResearchPackage } from '/packages/projects/src/research-package.js';
 import { sha256Text } from '/packages/chains/src/sha256.js';
 
-const codes = ['TIMEOUT','STUDY','CREATE','SAVE','INSPECT','RESTORE','OPEN','IDENTITY','TAMPER','COLLISION','PACK','SCHEMA','CANCEL','ABSENT','LIMIT','STAGING'];
+const codes = ['TIMEOUT','STUDY','CREATE','SAVE','INSPECT','RESTORE','OPEN','IDENTITY','TAMPER','COLLISION','PACK','SCHEMA','CANCEL','ABSENT','LIMIT','STAGING','RIGHTS'];
 const check = (condition, code) => { if (!condition) throw Object.assign(Error(), { code }); };
 const part = name => document.querySelector('#project-restore-panel [data-part="' + name + '"]');
 const detector = name => document.querySelector('#declared-detector-panel [data-part="' + name + '"]');
@@ -94,9 +95,34 @@ try {
   check(await rejected(() => restoreOwnedProjectResearchPackageInert(store, packageText, { ...options, newProjectId: target,
     signal: aborted.signal }, sha256Text), 'CANCELLED'), 'CANCEL');
   check(await rejected(() => store.open(target), 'NOT_FOUND') && (await store.open(originalId)).project.revision === original.project.revision, 'ABSENT');
+  // An included license body does not establish rights. Preserve the body and
+  // report the named unresolved rights dependency after the real inert restore.
+  phase = 'RIGHTS';
+  const manifest = JSON.parse(packageText);
+  const entries = manifest.entries.map(({ sha256, bytes, ...entry }) => entry);
+  const dependencies = manifest.dependencies.map(dependency => {
+    if (dependency.availability === 'reference-only') return dependency;
+    const { sha256, bytes, ...draft } = dependency; return draft;
+  });
+  entries.push({ id: 'entry:fixture-license', kind: 'dependency', dependencyKind: 'license',
+    path: 'dependencies/fixture-license.json', required: false, availability: 'included', data: { fixture: 'synthetic notice' } });
+  dependencies.push({ kind: 'license', id: 'license:fixture-unresolved', version: '1', availability: 'included',
+    entryId: 'entry:fixture-license', rightsStatus: 'unresolved' });
+  const rightsPackage = await sealResearchPackage({ packageId: 'research:fixture-rights', createdAt: manifest.createdAt,
+    producer: manifest.producer, completeness: { requestedState: 'incomplete', dependencyInventory: 'unknown', reasons: [] },
+    replayCompatibility: { state: 'requires-dependencies' }, entries, dependencies }, sha256Text);
+  part('text').value = rightsPackage.text; part('text').dispatchEvent(new Event('input')); part('inspect').click();
+  await wait(() => part('status').textContent.startsWith('{'));
+  check(JSON.parse(part('status').textContent).dependencies.some(d => d.id === 'license:fixture-unresolved' && d.rightsStatus === 'unresolved'), 'RIGHTS');
+  part('restore').click(); await wait(() => part('status').textContent.includes('Committed as a new project'));
+  const rightsResult = JSON.parse(part('status').textContent);
+  const named = rightsResult.missingDependencies.find(d => d.id === 'license:fixture-unresolved');
+  check(named?.availability === 'included' && named.rightsStatus === 'unresolved' && named.entryId === 'entry:fixture-license'
+    && rightsResult.replayBlockers.includes('RIGHTS_EVIDENCE_MISSING') && !rightsResult.executed
+    && !rightsResult.replayPerformed && (await store.open(rightsResult.projectId)).project.revision === rightsResult.revision, 'RIGHTS');
   report = { ok: true, explicitInspectRestoreOpen: true, durableReopen: true, inert: true, unchangedOriginal: true,
     stagedMultiChunk: true, utf8: true, cancelNoCommit: true, stagingLimits: true,
-    tamper: true, collision: true, pack: true, schema: true, cancel: true, noMutation: true };
+    tamper: true, collision: true, pack: true, schema: true, cancel: true, noMutation: true, namedRights: true };
 } catch (error) { report = { ok: false, phase, code: codes.includes(error?.code) ? error.code : 'UNCLASSIFIED' }; }
 finally { if (backend) await backend.close(); }
 await fetch('/__project_inert_restore_result', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Fixture-Nonce': nonce }, body: JSON.stringify(report) });

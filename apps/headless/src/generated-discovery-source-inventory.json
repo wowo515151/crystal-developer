@@ -55,7 +55,7 @@
     "packages/planner/src/search.ts": "dbac57a6a0fbac79f22acae6b75583b574bf85a1db1fa20ae26513f5e0cb4276",
     "packages/projects/src/owned-project-contracts.ts": "c43029d2111e638c5710b0ee7c5e3fd1b105017b8f3193b808546dcca5fcf919",
     "packages/projects/src/research-native-synthetic-pack.ts": "d540a3b725b28ff067f364a5612c1611099e6460136a5dc289d3873056fcd091",
-    "packages/projects/src/research-package-dependencies.ts": "2af1c12a02e6d9b2b3748492e31cb4943458748ca27a017cb9655e29536b4e7b",
+    "packages/projects/src/research-package-dependencies.ts": "e7dca9caac41e983272f0ec07e39aa94581ef52b40fb95e3fd5ab83f47f00179",
     "packages/projects/src/research-package.ts": "9de482283f6cad4c91cc2b1f8a4aeeb86f23f4826f73640028cd5ed8af741f18",
     "packages/projects/src/store.ts": "e41bd38c7ce281506815efac642ba4750e7be901814c6aaa5b12fc5b412a7249",
     "packages/runner/src/scheduler.ts": "190aec9efec2b9781247c96d4e450f1000bb12a6e39c1c9016ddb9fb97df48bc",

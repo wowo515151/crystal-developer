@@ -48,6 +48,10 @@ async function packageFor(f, mode) {
     availability: 'included', data: { fixture: 'synthetic rights evidence only' } });
   const dependencies = [{ kind: 'license', id: 'license:fixture', version: '1', availability: 'included',
     entryId: 'entry:license', rightsStatus: 'evidence-recorded', rightsEvidenceEntryId: 'entry:rights' }];
+  if (mode === 'rights-unresolved') {
+    dependencies[0] = { kind: 'license', id: 'license:fixture', version: '1', availability: 'included',
+      entryId: 'entry:license', rightsStatus: 'unresolved' };
+  }
   if (mode === 'declared-missing') {
     dependencies.push({ kind: 'data', id: f.document.packs[0].id, version: f.document.packs[0].version,
       availability: 'unavailable', unavailableReason: 'not-accessible' });
@@ -67,18 +71,19 @@ async function packageFor(f, mode) {
   }
   const sealed = await sealResearchPackage({ packageId: 'research:' + mode, createdAt: f.services.timestamp(),
     producer: { id: 'fixture:producer', version: '1' },
-    completeness: { requestedState: mode === 'declared-missing' ? 'incomplete' : 'complete',
+    completeness: { requestedState: ['declared-missing', 'rights-unresolved'].includes(mode) ? 'incomplete' : 'complete',
       dependencyInventory: mode === 'declared-missing' ? 'incomplete' : 'complete', reasons: [] },
-    replayCompatibility: mode === 'declared-missing' ? { state: 'requires-dependencies' }
+    replayCompatibility: ['declared-missing', 'rights-unresolved'].includes(mode) ? { state: 'requires-dependencies' }
       : { state: 'declared-compatible', runtime: { id: 'runtime:fixture', version: '1', sha256: 'd'.repeat(64) } },
     entries, dependencies }, hash);
-  const inventory = { state: 'available', identities: [{ kind: 'runtime', ...sealed.manifest.replayCompatibility.runtime },
+  const runtime = sealed.manifest.replayCompatibility.runtime;
+  const inventory = { state: 'available', identities: [...(runtime ? [{ kind: 'runtime', ...runtime }] : []),
     ...sealed.manifest.dependencies.map(d => ({ kind: d.kind, id: d.id, version: d.version, sha256: d.sha256 }))] };
   return { sealed, inventory };
 }
 test('native history dependency bindings constrain replay readiness without executing or rejecting inert import', async () => {
   const f = await fixture();
-  for (const mode of ['missing', 'history-missing', 'declared-missing', 'mismatch', 'matching']) {
+  for (const mode of ['missing', 'history-missing', 'declared-missing', 'rights-unresolved', 'mismatch', 'matching']) {
     const { sealed, inventory } = await packageFor(f, mode);
     const target = new ProjectStore(new MemoryProjectBackend(), f.services);
     const restored = await restoreProjectResearchPackageInert(target, sealed.text, {
@@ -108,6 +113,14 @@ test('native history dependency bindings constrain replay readiness without exec
       }
     }
     if (mode === 'mismatch') assert.ok(restored.replayBlockers.includes('MODEL_IDENTITY_MISMATCH'));
+    if (mode === 'rights-unresolved') {
+      assert.equal(restored.replayReadiness.status, 'blocked');
+      assert.ok(restored.replayBlockers.includes('RIGHTS_EVIDENCE_MISSING'));
+      assert.deepEqual(restored.missingDependencies, [sealed.manifest.dependencies[0]]);
+      assert.equal(restored.missingDependencies[0].availability, 'included');
+      assert.equal(restored.missingDependencies[0].rightsStatus, 'unresolved');
+      assert.ok(sealed.manifest.entries.some(entry => entry.id === 'entry:license' && entry.availability === 'included'));
+    }
     if (mode === 'history-missing') {
       assert.ok(restored.replayBlockers.includes('DATA_IDENTITY_UNAVAILABLE'));
       assert.deepEqual(restored.missingDependencies.map(({ kind, id, version }) => ({ kind, id, version })),
