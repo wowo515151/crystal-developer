@@ -56,7 +56,7 @@ jobs:
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           jq -e '.version == 1 and (.files | length == 23)' "$profile" >/dev/null
-          paths=("/$profile")
+          paths=("/$profile" "/scripts/run-chain-a-progress-qualification.mjs")
           while IFS= read -r file; do
             [[ "$file" =~ ^(apps/web|packages|dataviewer|scripts)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]]
             paths+=("/$file")
