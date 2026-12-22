@@ -2,13 +2,17 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "bee1a0bc34f6dac7e0326c5b262f70dfc8e39c69f7a763162f040580cd50ff94"
+    "sha256": "f575367eb63993bac5eb81f6c725d3802610147fd4226f92521eb22f0080115b"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "99dacdfbc2c72c0f09661d2de284c0de668f1a5831d003a68b2b472bc501989d"
+    "sha256": "02a8be0051e63708df273c3f2d4a5300b62ffd3e627e4639779ed9adca4b763f"
   },
   "modules": [
+    {"path": "apps/web/owned-workbench/nist-srm3451-calibration-view.mjs","sha256": "4c5862078e759a5e26858228ce7ba10e6434bb25296ab76e59a0cf607b89846b"},
+    {"path": "packages/chains/src/nist-srm3451-calibration-service.ts","sha256": "b0391c270482d0ebe3a19c71d7bda3634ee285fb422427d4b43d736854c6f3b1"},
+    {"path": "packages/data/src/nist-srm3451-calibration.ts","sha256": "3a39df45b45aff9bc4a206b1453f54e5e15f1d85f19a1dfddb74a6eebf6a7348"},
+    {"path": "packages/data/src/nist-srm3451-reference.ts","sha256": "24f210ef231656746cfcbac107046677561aab02d861691c2d80f1c0f1240ad9"},
     {"path": "apps/web/owned-workbench/snse-source-view.mjs","sha256": "4bed3d955eb9ec7e13162cb6e94c3bfcb1c19dd11743c7096fdb8548212c2fe2"},
     {"path": "packages/chains/src/snse-source-comparison.ts","sha256": "867e2e1051d5c709fe41aeaa4f623053e065b6e96ce5e46176d6bdea990508c7"},
     {"path": "packages/data/src/te-nguyen-snse-reference.mjs","sha256": "ffeff62037b81b2e5d2acd24277696a65260009f86364911cb461b39435be7c9"},
