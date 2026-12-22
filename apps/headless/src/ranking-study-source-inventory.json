@@ -57,7 +57,7 @@
     "packages/projects/src/owned-project-contracts.ts": "c43029d2111e638c5710b0ee7c5e3fd1b105017b8f3193b808546dcca5fcf919",
     "packages/projects/src/research-native-synthetic-pack.ts": "d540a3b725b28ff067f364a5612c1611099e6460136a5dc289d3873056fcd091",
     "packages/projects/src/research-package-dependencies.ts": "e7dca9caac41e983272f0ec07e39aa94581ef52b40fb95e3fd5ab83f47f00179",
-    "packages/projects/src/research-package.ts": "9de482283f6cad4c91cc2b1f8a4aeeb86f23f4826f73640028cd5ed8af741f18",
+    "packages/projects/src/research-package.ts": "8a65299ecfb72f5c1962f10a4f824ba5c9a643133cd7138b21c28c711eedfa41",
     "packages/projects/src/store.ts": "e41bd38c7ce281506815efac642ba4750e7be901814c6aaa5b12fc5b412a7249",
     "packages/ranking/src/ranking.ts": "0ef0ac8c0cb702dd83928fccbccd8823bb53181c8b082cfd5cf34febdee44645",
     "packages/ranking/src/specimen-processing.ts": "25e645eeee2543b4b6fe959c8ba0b0d69f4dedb6ca04b995fe5b5c975e5c4a7b",

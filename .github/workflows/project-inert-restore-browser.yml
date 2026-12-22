@@ -30,7 +30,7 @@ jobs:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
           GITHUB_TOKEN: ${{ github.token }}
-          PROFILE_SHA256: 52b6ffc785c04ea77816cb99c3d4721bdd761e75631d4c1274c8137c6029a26a
+          PROFILE_SHA256: 62fc4bf32cf4218603049d5f9ce1f4672babfdfddae5d210f2c1a5f5b894cdeb
           RUNNER_SHA256: 353e72fb6b78ba44ca2940d76837eb7d1ff1b6a2ebaae194e95a356dd2eee0f4
         shell: bash
         run: |
@@ -114,7 +114,7 @@ jobs:
           unset NODE_OPTIONS NODE_PATH
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
-          if "$node" --experimental-strip-types --test tests/projects/package-native-dependency-binding.test.mjs >/dev/null 2>&1; then
+          if "$node" --experimental-strip-types --test tests/projects/package-native-dependency-binding.test.mjs tests/projects/research-package.test.mjs >/dev/null 2>&1; then
             echo NATIVE_DEPENDENCY_RIGHTS_PASSED
           else
             echo NATIVE_DEPENDENCY_RIGHTS_FAILED
@@ -125,7 +125,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
-          PROFILE_SHA256: 52b6ffc785c04ea77816cb99c3d4721bdd761e75631d4c1274c8137c6029a26a
+          PROFILE_SHA256: 62fc4bf32cf4218603049d5f9ce1f4672babfdfddae5d210f2c1a5f5b894cdeb
         shell: bash
         run: |
           set -euo pipefail

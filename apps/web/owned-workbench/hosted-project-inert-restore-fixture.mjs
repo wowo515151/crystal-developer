@@ -108,16 +108,24 @@ try {
     path: 'dependencies/fixture-license.json', required: false, availability: 'included', data: { fixture: 'synthetic notice' } });
   dependencies.push({ kind: 'license', id: 'license:fixture-unresolved', version: '1', availability: 'included',
     entryId: 'entry:fixture-license', rightsStatus: 'unresolved' });
+  for (const kind of ['data', 'model', 'license']) dependencies.push({ kind, id: kind + ':fixture-restricted', version: '1',
+    availability: 'unavailable', unavailableReason: 'not-redistributable', ...(kind === 'license' ? { rightsStatus: 'unresolved' } : {}) });
   const rightsPackage = await sealResearchPackage({ packageId: 'research:fixture-rights', createdAt: manifest.createdAt,
     producer: manifest.producer, completeness: { requestedState: 'incomplete', dependencyInventory: 'unknown', reasons: [] },
     replayCompatibility: { state: 'requires-dependencies' }, entries, dependencies }, sha256Text);
   part('text').value = rightsPackage.text; part('text').dispatchEvent(new Event('input')); part('inspect').click();
   await wait(() => part('status').textContent.startsWith('{'));
-  check(JSON.parse(part('status').textContent).dependencies.some(d => d.id === 'license:fixture-unresolved' && d.rightsStatus === 'unresolved'), 'RIGHTS');
+  const declared = JSON.parse(part('status').textContent).dependencies;
+  check(declared.some(d => d.id === 'license:fixture-unresolved' && d.rightsStatus === 'unresolved')
+    && ['data', 'model', 'license'].every(kind => declared.some(d => d.kind === kind && d.id === kind + ':fixture-restricted'
+      && d.unavailableReason === 'not-redistributable')), 'RIGHTS');
   part('restore').click(); await wait(() => part('status').textContent.includes('Committed as a new project'));
   const rightsResult = JSON.parse(part('status').textContent);
   const named = rightsResult.missingDependencies.find(d => d.id === 'license:fixture-unresolved');
   check(named?.availability === 'included' && named.rightsStatus === 'unresolved' && named.entryId === 'entry:fixture-license'
+    && ['data', 'model', 'license'].every(kind => rightsResult.missingDependencies.some(d => d.kind === kind
+      && d.id === kind + ':fixture-restricted' && d.availability === 'unavailable' && d.unavailableReason === 'not-redistributable'
+      && d.sha256 === null && d.bytes === null))
     && rightsResult.replayBlockers.includes('RIGHTS_EVIDENCE_MISSING') && !rightsResult.executed
     && !rightsResult.replayPerformed && (await store.open(rightsResult.projectId)).project.revision === rightsResult.revision, 'RIGHTS');
   report = { ok: true, explicitInspectRestoreOpen: true, durableReopen: true, inert: true, unchangedOriginal: true,

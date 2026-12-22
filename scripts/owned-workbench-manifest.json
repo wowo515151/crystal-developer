@@ -10,7 +10,7 @@
   },
   "modules": [
     { "path": "apps/headless/src/research-import-staging.ts", "sha256": "fc82e7428477a9dc0b2a8d99d2cec8bd6babfc3e4a596e5c8e88efb1d042155b" },
-    { "path": "apps/web/owned-workbench/project-restore-view.mjs", "sha256": "93f1572fd098c4d3caa144c46dfb8a2b081b9028ce4869a55c4fcebf81055498" },
+    { "path": "apps/web/owned-workbench/project-restore-view.mjs", "sha256": "6d8caf9a45eb63216470bbf0ccc4894dd9d26a87a6fc1ad4adc6a679ae55d99d" },
     { "path": "apps/web/owned-workbench/declared-detector-project.ts", "sha256": "024460d2d8e7d214db23b8b0baba1093c3a8b9aeb973789b81ae7cb35c8c1076" },
     { "path": "apps/web/generated-discovery/view.mjs", "sha256": "aa1981de2e6ff0df0061c6143a18bdd6cd86029453834984f2e95d3e30086086" },
     { "path": "apps/headless/src/generated-discovery-project-core.ts", "sha256": "f5caa52d2a14d6bca7833bae063b2ae3669081a4ca0f99f547d0b02309c8adb3" },
@@ -32,7 +32,7 @@
     { "path": "packages/thermoelectric/src/derive.ts", "sha256": "c8210743000510461810e2a1fc3c5fd1a01ec6c4ed3d2cb57ff973007ee03ae7" },
     { "path": "packages/thermoelectric/src/scalar.ts", "sha256": "b83bf442068058c50a7443aed50c82ef55b1143fc5b076f86cf6cb90484b079d" },
     { "path": "apps/web/owned-workbench/generated-discovery-project.ts", "sha256": "86138d31a0397d82c2d992a28003e4da8b39584534887fc286454dd1483afd8f" },
-    { "path": "apps/web/owned-workbench/generated-discovery-source-pins.mjs", "sha256": "e6eb58553fcb15559a4bd0b583a331dd87c79ad42a2473a1153a1ee6bbdf50f7" },
+    { "path": "apps/web/owned-workbench/generated-discovery-source-pins.mjs", "sha256": "d22808782a74fcd12cf709f2bc1ca8457f82a0109c93160712c9dbf1fc0a71b2" },
     { "path": "apps/web/project-feedback.mjs", "sha256": "5b51250dec36064ab950bff059723e7e926b9fef18af078e9365da4507bcedcc" },
     { "path": "packages/chains/src/declared-detector-workbench.ts", "sha256": "0264ab89b2eb964581211497821068c0cb81859e84d0f0878fb7146f02fc6b36" },
     { "path": "packages/chains/src/chain-declared-detector.ts", "sha256": "8c593076f970de2b85057d7e8e5d78c59f22f488e0be55af6776174f4fbaecfa" },
@@ -591,7 +591,7 @@
     },
     {
       "path": "packages/projects/src/research-package.ts",
-      "sha256": "9de482283f6cad4c91cc2b1f8a4aeeb86f23f4826f73640028cd5ed8af741f18"
+      "sha256": "8a65299ecfb72f5c1962f10a4f824ba5c9a643133cd7138b21c28c711eedfa41"
     },
     {
       "path": "apps/web/chain-campaign/view.mjs",

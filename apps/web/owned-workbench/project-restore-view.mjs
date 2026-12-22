@@ -26,7 +26,8 @@ export function mountProjectRestore(container, { store, compatibility, openProje
       const latest = result.original.revisions.at(-1);
       show({ status: 'Integrity checked, untrusted; no execution authority', originalProjectId: result.original.id,
         revision: latest.revision, packageSHA256: result.manifest.integrity.sha256,
-        dependencies: result.manifest.dependencies.map(({ id, version, kind, availability, rightsStatus }) => ({ id, version, kind, availability, rightsStatus })),
+        dependencies: result.manifest.dependencies.map(({ id, version, kind, availability, rightsStatus, unavailableReason }) =>
+          ({ id, version, kind, availability, rightsStatus, unavailableReason })),
         executed: false, replayPerformed: false });
     } catch { if (!disposed && ticket === generation) show('Package could not be validated. Nothing was restored.'); }
     finally {

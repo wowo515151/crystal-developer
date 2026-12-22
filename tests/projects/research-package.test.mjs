@@ -98,6 +98,29 @@ test('missing models and unresolved rights cannot claim declared replay compatib
   await rejectsCode(sealResearchPackage(unresolvedRights, sha256), 'VALIDATION_FAILED');
 });
 
+test('preserves caller-declared nonredistributable dependency identities without embedding or rights admission', async () => {
+  const draft = completeDraft();
+  draft.entries = draft.entries.filter(row => row.kind !== 'dependency');
+  draft.dependencies = [
+    { kind: 'data', id: 'data:restricted', version: '1', availability: 'unavailable', unavailableReason: 'not-redistributable' },
+    { kind: 'model', id: 'model:restricted', version: '1', availability: 'unavailable', unavailableReason: 'not-redistributable' },
+    { kind: 'license', id: 'license:restricted', version: '1', availability: 'unavailable',
+      unavailableReason: 'not-redistributable', rightsStatus: 'unresolved' }
+  ];
+  draft.completeness.requestedState = 'incomplete';
+  draft.replayCompatibility = { state: 'requires-dependencies' };
+  const sealed = await sealResearchPackage(draft, sha256);
+  const checked = await validateResearchPackageJSON(sealed.text, sha256);
+  assert.deepEqual(checked.manifest.dependencies.map(({ kind, id, availability, unavailableReason, sha256, bytes }) =>
+    ({ kind, id, availability, unavailableReason, sha256, bytes })), draft.dependencies.map(({ kind, id }) =>
+    ({ kind, id, availability: 'unavailable', unavailableReason: 'not-redistributable', sha256: null, bytes: null })));
+  assert.equal(checked.manifest.dependencies[2].rightsStatus, 'unresolved');
+  assert.equal(checked.manifest.replayCompatibility.state, 'requires-dependencies');
+  assert.ok(checked.manifest.replayCompatibility.blockers.includes('LICENSE_NOT_INCLUDED'));
+  draft.dependencies[0].unavailableReason = 'unrecognized-rights-claim';
+  await rejectsCode(sealResearchPackage(draft, sha256), 'VALIDATION_FAILED');
+});
+
 test('rejects path traversal and duplicate package paths', async () => {
   const traversal = completeDraft(); traversal.entries[0].path = '../source.json';
   await rejectsCode(sealResearchPackage(traversal, sha256), 'VALIDATION_FAILED');

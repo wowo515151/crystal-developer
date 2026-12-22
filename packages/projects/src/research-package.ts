@@ -19,7 +19,8 @@ export interface ResearchReference {
 export interface ResearchPackageEntry {
   id: string; kind: ResearchEntryKind; path: string; required: boolean; availability: ResearchAvailability;
   sha256: string | null; bytes: number | null; data?: JsonValue; reference?: ResearchReference;
-  unavailableReason?: 'not-retained' | 'not-accessible' | 'rights-unresolved' | 'unsupported-format' | 'redacted';
+  /** A producer declaration about omission, never a verified rights determination. */
+  unavailableReason?: 'not-retained' | 'not-accessible' | 'rights-unresolved' | 'not-redistributable' | 'unsupported-format' | 'redacted';
   dependencyKind?: ResearchDependencyKind;
 }
 export interface ResearchDependency {
@@ -77,7 +78,7 @@ export interface ValidatedResearchPackage {
 const digest = /^[a-f0-9]{64}$/;
 const identifier = /^[A-Za-z0-9][A-Za-z0-9:_.@/-]{0,159}$/;
 const reasonCodes = /^[A-Z][A-Z0-9_]{0,63}$/;
-const unavailableReasons = new Set(['not-retained', 'not-accessible', 'rights-unresolved', 'unsupported-format', 'redacted']);
+const unavailableReasons = new Set(['not-retained', 'not-accessible', 'rights-unresolved', 'not-redistributable', 'unsupported-format', 'redacted']);
 const encoder = new TextEncoder();
 function fail(code: ResearchPackageErrorCode): never { throw new ResearchPackageError(code); }
 function record(value: unknown): value is Record<string, unknown> { return Boolean(value && typeof value === 'object' && !Array.isArray(value)); }
