@@ -107,7 +107,7 @@ export async function checkProductPropertyPairing(environment) {
       for (const row of rows) {
         checkpoint('VIEW');
         const view = await invoke('view.costs', [{ id: 'view:pairing', evaluationId: row.id }]);
-        const descriptor = store.read(await store.select(view.backing.id), { offset: 0, limit: 1 }).rows[0].value;
+        const descriptor = store.read(await store.select(view.descriptorArtifactId), { offset: 0, limit: 1 }).rows[0].value;
         const context = descriptor.productCostContext;
         checkpoint('ASSERT');
         assert.equal(context.status, 'known');
