@@ -32,7 +32,9 @@ export async function sourceFixture({ validators, Fraction, Decimal, checkpoint 
   }
   // Derived records are frozen by the scientific service. Scenario edits apply
   // only to a detached JSON pack snapshot, never to issued native records.
-  dataset = copy(dataset);
+  const detached = copy(dataset);
+  assert.equal(JSON.stringify(detached), JSON.stringify(dataset), 'Synthetic snapshot serialization must be unchanged');
+  dataset = detached;
   checkpoint?.('ALTER');
   alter(dataset);
   checkpoint?.('PACK');
@@ -71,7 +73,7 @@ export async function sourceFixture({ validators, Fraction, Decimal, checkpoint 
     return {
       id: 'shard:' + item.kind, path, sha256: item.sha256, bytes: item.bytes.length,
       compressedBytes: null, records: item.records.length, kind: item.kind,
-      elements: ['Al', 'O'], propertyIds: item.kind === 'properties' ? ['seebeck', 'electrical_conductivity', 'thermal_conductivity', 'zt'] : [],
+      elements: ['Al', 'O'], propertyIds: item.kind === 'properties' ? [...new Set(item.records.map(record => record.propertyId))] : [],
       sourceIds: sources.map(source => source.id),
     };
   });
@@ -106,7 +108,14 @@ export async function sourceFixture({ validators, Fraction, Decimal, checkpoint 
   }, contracts);
   checkpoint?.('LOAD');
   const catalogue = await catalogues.open('tutorial-solid-state@1');
-  checkpoint?.(catalogue.describe().coverage.state === 'complete-needed-kinds' ? 'STUDIES' : 'LOAD_PARTIAL');
+  const coverage = catalogue.describe().coverage;
+  if (coverage.state === 'complete-needed-kinds') checkpoint?.('STUDIES');
+  else {
+    const missing = coverage.missingShards[0];
+    const kind = ['shard:compositions', 'shard:phases', 'shard:specimens', 'shard:properties', 'shard:recipes', 'shard:index'].includes(missing?.id) ? missing.id.slice(6).toUpperCase() : 'OTHER';
+    const reason = ['DATA_CORRUPT', 'RESOURCE_LIMIT', 'CANCELLED', 'UNSUPPORTED_CAPABILITY', 'COVERAGE_UNAVAILABLE'].includes(missing?.reason) ? missing.reason : 'OTHER';
+    checkpoint?.('LOAD_' + kind + '_' + reason);
+  }
   const studies = catalogue.studies();
   assert.equal(studies.length, 2);
   const inputs = { costScenarios: { baseline: copy(studies[0].costScenario) } };

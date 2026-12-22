@@ -12,7 +12,7 @@ const codes = ['ERR_ASSERTION', 'DATA_CORRUPT', 'RESOURCE_LIMIT', 'VALIDATION_FA
   'UNSUPPORTED', 'SYNTHETIC_REFERENCE_REJECTED', 'COVERAGE_UNAVAILABLE', 'TYPE_ERROR', 'OTHER'];
 let lastPhase;
 const phase = name => {
-  assert.ok(phases.includes(name));
+  assert.ok(phases.includes(name) || /^LOAD_(COMPOSITIONS|PHASES|SPECIMENS|PROPERTIES|RECIPES|INDEX|OTHER)_(DATA_CORRUPT|RESOURCE_LIMIT|CANCELLED|UNSUPPORTED_CAPABILITY|COVERAGE_UNAVAILABLE|OTHER)$/.test(name));
   lastPhase = name;
   appendFileSync(process.env.GITHUB_OUTPUT, 'phase=' + name + '\n');
 };
@@ -44,7 +44,7 @@ const { default: Decimal } = await import('decimal.js');
 const { checkProductPropertyPairing } = await import('../tests/r1-native/product-property-pairing.mjs');
 try {
   const result = await checkProductPropertyPairing({ validators, Fraction, Decimal, checkpoint: phase });
-  assert.deepEqual(result, { matched: 2, missingContext: 2 });
+assert.deepEqual(result, { matched: 2, missingContext: 2, unsupportedTransport: true });
 } catch (error) {
   const code = codes.includes(error?.code) ? error.code : error instanceof TypeError ? 'TYPE_ERROR' : 'OTHER';
   appendFileSync(process.env.GITHUB_OUTPUT, 'phase=' + lastPhase + '_' + code + '\n');

@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { deriveZT } from '../../packages/core/src/derive.ts';
 import { ArtifactStore, MemoryArtifactBackend } from '../../packages/artifacts/src/store.ts';
 import { capabilityToken } from '../../packages/runner/src/bridge.ts';
 import { defaultRunBudget } from '../../packages/runner/src/run-controller.ts';
@@ -10,9 +12,7 @@ import { sourceFixture, sha } from './fixture.mjs';
 export async function checkProductPropertyPairing(environment) {
   const checkpoint = name => environment.checkpoint?.(name);
   const requestedConditions = {
-    temperature: { value: 500, unit: 'K' }, direction: 'synthetic-isotropic-average', tensorConvention: 'scalar-isotropic',
-    doping: 'synthetic-undoped', carrierType: 'synthetic-electrons', carrierConcentration: { value: 1e25, unit: '1/m3' },
-    measurementMethod: 'synthetic:hand-transport', contribution: 'total', electricalBoundary: 'open-circuit',
+    temperature: { value: 500, unit: 'K' }, pressure: { value: 100000, unit: 'Pa' },
   };
   checkpoint('FIXTURE');
   const fixture = await sourceFixture(environment, dataset => {
@@ -29,9 +29,38 @@ export async function checkProductPropertyPairing(environment) {
       specimen.form = 'ceramic-body';
     }
     checkpoint('PROPERTIES');
-    for (const property of dataset.properties) {
-      assert.equal(property.conditions.form, 'dense-polycrystalline-pellet');
-      property.conditions.form = 'ceramic-body';
+    const source = { id: 'firstparty:synthetic-ceramic-body-pairing',
+      url: `https://github.com/wowo515151/crystal-developer/blob/${process.env.GITHUB_SHA}/tests/r1-native/product-property-pairing.mjs`,
+      doi: null, originalRecord: 'fictional ceramic-body scenario transformation', snapshotVersion: process.env.GITHUB_SHA,
+      snapshotHash: sha(readFileSync(new URL(import.meta.url))), license: 'MIT',
+      retrievedAt: dataset.phases[0].provenance.sources[0].retrievedAt };
+    const attach = record => record.provenance.sources.push(structuredClone(source));
+    for (const phase of dataset.phases) attach(phase);
+    for (const specimen of dataset.specimens) {
+      attach(specimen);
+      const records = dataset.properties.filter(property => property.subject.kind === 'specimen' && property.subject.id === specimen.id);
+      const inputs = ['seebeck', 'electrical_conductivity', 'thermal_conductivity'].map(id => records.find(record => record.propertyId === id));
+      const previous = records.find(record => record.propertyId === 'zt');
+      assert.ok(inputs.every(Boolean) && previous);
+      for (const input of inputs) {
+        assert.equal(input.conditions.form, 'dense-polycrystalline-pellet');
+        input.conditions.form = 'ceramic-body';
+        attach(input);
+      }
+      const phase = dataset.phases.find(item => item.id === specimen.phaseId);
+      const derived = deriveZT(...inputs, environment.validators, { phase, specimen, outputId: previous.id });
+      assert.equal(derived.status, 'known');
+      dataset.properties[dataset.properties.indexOf(previous)] = structuredClone(derived.record);
+      // Independent declared fixture value, never a measured or derived density.
+      const method = { id: 'synthetic:declared-density', version: '1' };
+      dataset.properties.push({ id: previous.id.replace(/:zt$/, ':density'), subject: structuredClone(previous.subject),
+        propertyId: 'density', unit: 'kg/m3', conditions: { ...structuredClone(requestedConditions), form: 'ceramic-body' },
+        method, value: { kind: 'scalar', value: { status: 'known', value: 3500 } },
+        uncertainty: { kind: 'unknown', reasons: ['Synthetic fixture; no measured uncertainty.'] },
+        provenance: { ...structuredClone(inputs[0].provenance), sources: [structuredClone(source)],
+          methodId: method.id, methodVersion: method.version, inputIds: [],
+          limitations: ['Authored synthetic density for software pairing only; no measured specimen or physical prediction.'] },
+        applicability: { requiredConditions: [], limitations: ['Exact synthetic specimen and declared conditions only.'] } });
     }
     checkpoint('RECIPES');
     for (const record of dataset.recipes) {
@@ -61,7 +90,8 @@ export async function checkProductPropertyPairing(environment) {
     const catalog = await invoke('catalog.open', ['tutorial-solid-state@1']);
     const scenario = await invoke('inputs.costScenario', ['baseline']);
     checkpoint('SEARCH');
-    const found = await invoke('materials.search', [{ catalog, properties: [{ id: 'zt', at: { temperatureK: 500 } }],
+    const found = await invoke('materials.search', [{ catalog, properties: [{ id: 'zt', at: { temperatureK: 500 } },
+      { id: 'density', at: { temperatureK: 500 } }],
       evidencePolicy: 'tutorial-records', unknown: 'separate', limit: 100 }]);
     for (const [conditions, expected] of [[requestedConditions, 'matched-declared-specimen'],
       [{ temperature: { value: 500, unit: 'K' } }, 'unavailable']]) {
@@ -83,10 +113,20 @@ export async function checkProductPropertyPairing(environment) {
         assert.equal(context.status, 'known');
         assert.equal(context.candidatePropertyPairing, expected);
         assert.equal(context.scientificAdmission, false);
-        assert.ok(context.propertyEvidence.some(record => record.propertyId === 'zt' &&
+        assert.ok(context.propertyEvidence.some(record => record.propertyId === 'density' &&
           record.status === (expected === 'unavailable' ? 'unknown' : 'matched') && record.provenance.origin === 'synthetic_fixture'));
       }
     }
-    return { matched: 2, missingContext: 2 };
+    // The process contract cannot represent the full transport context. It
+    // must not turn the separately retained ZT record into a route match.
+    const unsupported = await broker.dispatch({ protocolVersion: 1, runId: 'run:product-pairing', requestId: 'request:' + ++sequence,
+      method: 'synthesis.plan', arguments: [{ catalog, targets: found.matches, scenario,
+        product: { form: 'ceramic-body', acceptedMassKg: 1, conditions: { temperature: { value: 500, unit: 'K' },
+          direction: 'synthetic-isotropic-average', tensorConvention: 'scalar-isotropic', doping: 'synthetic-undoped',
+          carrierType: 'synthetic-electrons', carrierConcentration: { value: 1e25, unit: '1/m3' },
+          measurementMethod: 'synthetic:hand-transport', contribution: 'total', electricalBoundary: 'open-circuit' } },
+        limits: { maxSteps: 4, maxStates: 10000, maxRoutesPerTarget: 3 } }], capabilityToken: token });
+    assert.ok(!unsupported.ok || unsupported.value.routes.count === 0);
+    return { matched: 2, missingContext: 2, unsupportedTransport: true };
   } finally { await native.finish('succeeded'); }
 }
