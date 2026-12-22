@@ -923,7 +923,7 @@
     },
     {
       "path": "apps/web/chain-a/view.mjs",
-      "sha256": "9b1a649adfd9243d6c56c0785b153255f13ac2150e02ad0fa029d922225ddc87"
+      "sha256": "68f2c52e84a98bdaa1e1662992e4eb68e29b9192642c6ec73868bd272d3509d6"
     },
     {
       "path": "apps/web/chain-a/workbench-capture.mjs",
@@ -955,11 +955,11 @@
     },
     {
       "path": "packages/chains/src/chain-a-controller.ts",
-      "sha256": "8a75b6c3e146cf8b9d959abd6f90a7d791bdfa89ce028eac305f931011d56db3"
+      "sha256": "941fafb1297f49259f92dc97310982dff54ff0427bf929d34f18ace21411b9bd"
     },
     {
       "path": "packages/chains/src/chain-a-study.ts",
-      "sha256": "cab09ca807617de96ef4e61b5bf720b9b48d37c5e93622a676095d91b2f9a06d"
+      "sha256": "09364ae00098215a2f1be6eea47413423908970989729dcbff4cd6a11eefcba0"
     },
     {
       "path": "packages/chains/src/chain-a-result-cache.ts",

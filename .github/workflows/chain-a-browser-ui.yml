@@ -56,7 +56,7 @@ jobs:
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           jq -e '.version == 1 and (.files | length == 23)' "$profile" >/dev/null
-          paths=("/$profile" "/scripts/run-chain-a-progress-qualification.mjs")
+          paths=("/$profile")
           while IFS= read -r file; do
             [[ "$file" =~ ^(apps/web|packages|dataviewer|scripts)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]]
             paths+=("/$file")
@@ -66,7 +66,6 @@ jobs:
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
       - name: Run one bounded DOM cohort using preinstalled stock Chrome
-        id: qualify
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
@@ -75,8 +74,4 @@ jobs:
           set -euo pipefail
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" && -x /opt/google/chrome/google-chrome ]]
-          "$node" scripts/run-chain-a-progress-qualification.mjs
-
-      - name: "Chain A fixed outcome ${{ steps.qualify.outputs.code }}"
-        if: always()
-        run: 'true'
+          "$node" scripts/verify-chain-a-browser.mjs
