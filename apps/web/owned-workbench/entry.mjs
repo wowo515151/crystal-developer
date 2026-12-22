@@ -1223,3 +1223,6 @@ on('cod-inspect', async () => {
   });
 });
 makeCostControls();
+
+import { mountNist3452CalibrationView } from './nist-srm3452-calibration-view.mjs';
+mountNist3452CalibrationView(byId('nist-srm3452-calibration-panel'));
