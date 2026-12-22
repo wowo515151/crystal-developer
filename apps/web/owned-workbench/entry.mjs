@@ -32,6 +32,7 @@ import { acquirePubChemIdentityCapture } from '../../../packages/chains/src/pubc
 import { inspectPubChemIdentityCapture, validatePubChemIdentityCids } from '../../../packages/chains/src/pubchem-identity.ts';
 import { inspectSchinkeKnot } from './schinke-query.mjs';
 import { mountSiliconCubicView } from './silicon-cubic-view.mjs';
+import { mountSiliconAM0FiniteScreen } from './silicon-am0-finite-screen-view.mjs';
 import { mountSnSeSourceView } from './snse-source-view.mjs';
 import { mountNist3451CalibrationView } from './nist-srm3451-calibration-view.mjs';
 import { mountLiuResponseView } from './liu-response-view.mjs';
@@ -137,6 +138,7 @@ chainDView = mountChainD(byId('chain-d-panel'), { prefix: 'workbench-chain-d-', 
 mountSyntheticThermal(byId('chain-thermal-panel'), { prefix: 'workbench-chain-thermal-', saveEvidence });
 mountSyntheticCeramic(byId('chain-ceramic-panel'), { prefix: 'workbench-chain-ceramic-', saveEvidence });
 mountSiliconCubicView(byId('silicon-cubic-panel'));
+mountSiliconAM0FiniteScreen(byId('silicon-am0-finite-panel'));
 mountNist3452View(byId('nist-srm3452-panel'));
 mountLiuResponseView(byId('liu-response-panel'));
 mountSnSeSourceView(byId('snse-source-panel'));
