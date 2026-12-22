@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "85fba3608693256c23a4ace620582034495aa2b5",
+  "sourceBase": "e79cea545add8d12ea9b97eeb5e96a518adc0825",
   "scope": "lithium-niobate",
   "files": [
     {
@@ -1859,9 +1859,9 @@
     },
     {
       "path": "scripts/verify-lithium-niobate.mjs",
-      "gitBlob": "6c329607d799bb79433689a689b2b1fcb298cce2",
-      "sha256": "cb002d21990d0185dc299ebc5b3b08b2194aabaa95f902b85a0030914368fa92",
-      "bytes": 10650
+      "gitBlob": "dd653efcb1e01a7dafdb83b6690a71301b3dbdb2",
+      "sha256": "5e354887c3643e187f116b54efda0bd2c432ecdc923c2ae17e5965f59db7e4a8",
+      "bytes": 10680
     },
     {
       "path": "scripts/verify-mgo-eos-consumers.mjs",

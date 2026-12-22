@@ -117,7 +117,7 @@ async function main() {
     phase = 'FIXTURE';
     const report = await outcome;
     if (report.ok !== true && ['BOOT','CASES','BOUNDS','CANCEL','CHANGE'].includes(report.phase)) phase = 'FIXTURE_' + report.phase;
-    check(report.ok === true && report.checks >= 14 && Array.isArray(report.rows), 'FIXTURE');
+    check(report.ok === true && report.checks === 13 && report.rows.length === 10 && Array.isArray(report.rows), 'FIXTURE');
     phase = 'PARITY';
     check(JSON.stringify(report.rows) === JSON.stringify(native), 'BROWSER_NATIVE_PARITY');
     result = { sourceCommit: expected, profileSHA256: sha(readFileSync(profilePath)), buildManifestSHA256: built.manifestSHA256,

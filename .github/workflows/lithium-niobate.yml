@@ -57,7 +57,7 @@ jobs:
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '20ab9e8fa6d3c5d53831eceeef10a5d581a8406609bbe2c083daa0a3c5214dec' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'a6afe68cb66c00762520c04ad494eca9fcaf0b0b2c549e1e09e89d3468f1916c' ]]
           jq -e '.version == 1 and .scope == "lithium-niobate" and (.files | length == 314) and (.assets | length == 23)' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
