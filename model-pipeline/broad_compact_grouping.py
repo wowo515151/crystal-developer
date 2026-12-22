@@ -60,6 +60,28 @@ def anonymous_plan(groups, maximum_calls):
             "crossRoleDegree": cross_degree, "pairs": pairs, "unexaminedPairs": 0}
 
 
+def optimistic_retained_counts(groups, plan):
+    """Upper bound after quarantining unplanned cross-role comparisons.
+
+    This is not an observed structural result. Even perfect planned comparisons
+    cannot rescue a composition with an unplanned cross-role endpoint.
+    """
+    owner = {i: g for g in groups for i in g["recordOrdinals"]}
+    if set(owner) != set(plan["crossRoleDegree"]):
+        raise ValueError("ANONYMOUS_PREFLIGHT_JOIN")
+    planned_cross = Counter()
+    for a, b in plan["pairs"]:
+        if a not in owner or b not in owner or owner[a] is owner[b]:
+            raise ValueError("ANONYMOUS_PREFLIGHT_PAIR")
+        if owner[a]["role"] != owner[b]["role"]:
+            planned_cross[a] += 1
+            planned_cross[b] += 1
+    if any(planned_cross[i] > degree for i, degree in plan["crossRoleDegree"].items()):
+        raise ValueError("ANONYMOUS_PREFLIGHT_DEGREE")
+    return Counter(g["role"] for g in groups
+        if all(planned_cross[i] == plan["crossRoleDegree"][i] for i in g["recordOrdinals"]))
+
+
 def freeze(groups, prepared, labels, anonymous, same_species, core, policy):
     """Keep original roles; quarantine conflicting or unresolved components.
 

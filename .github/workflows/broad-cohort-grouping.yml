@@ -14,5 +14,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
-      - name: Check retained first-party grouping bookkeeping only
-        run: /usr/bin/python3 -I -B -m unittest discover -s tests/model-training -p test_broad_cohort_grouping_core.py
+      - name: Check first-party grouping and prospective preflight bookkeeping only
+        run: |
+          /usr/bin/python3 -I -B -m unittest discover -s tests/model-training -p test_broad_cohort_grouping_core.py
+          /usr/bin/python3 -I -B -m unittest discover -s tests/model-training -p test_broad_cohort_grouping.py

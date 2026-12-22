@@ -23,6 +23,18 @@ def prepared(ordinals):
     return {i: {"keys": {axis: axis + str(i) for axis in AXES}} for i in ordinals}
 
 class JointSplitTests(unittest.TestCase):
+    def test_preflight_bounds_retention_without_treating_unplanned_pairs_as_negative(self):
+        groups = [group("a", "training", [1]), group("b", "selection", [2]),
+                  group("c", "calibration", [3]), group("d", "evaluation", [4])]
+        partial = S.anonymous_plan(groups, 2)
+        self.assertEqual(dict(S.optimistic_retained_counts(groups, partial)), {})
+        full = S.anonymous_plan(groups, 12)
+        self.assertEqual(dict(S.optimistic_retained_counts(groups, full)),
+                         {"training": 1, "selection": 1, "calibration": 1, "evaluation": 1})
+        broken = {**full, "crossRoleDegree": {1: 3}}
+        with self.assertRaises(ValueError):
+            S.optimistic_retained_counts(groups, broken)
+
     def test_pair_budget_is_actual_bidirectional_calls_and_preserves_denominator(self):
         groups = [group("a", "training", [1, 2]), group("b", "selection", [3]),
                   group("c", "evaluation", [4])]

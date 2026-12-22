@@ -110,14 +110,7 @@ def structural_stage(archive, entry, pins, policy, work, deb, report):
     # An optimistic upper bound: even perfect results for every planned pair
     # cannot resolve unplanned cross-role pairs. No AFLOW process is launched
     # when this bound already misses the unchanged role minima.
-    owner = {i: g for g in selected for i in g["recordOrdinals"]}
-    planned_cross = Counter()
-    for a, b in plan["pairs"]:
-        if owner[a]["role"] != owner[b]["role"]:
-            planned_cross[a] += 1
-            planned_cross[b] += 1
-    upper = Counter(g["role"] for g in selected
-        if all(planned_cross[i] == plan["crossRoleDegree"][i] for i in g["recordOrdinals"]))
+    upper = S.optimistic_retained_counts(selected, plan)
     possible = all(upper[role] >= n for role, n in policy["minimumCompositions"].items())
     report["pairPreflight"] = {"candidatePairs": plan["candidatePairs"],
         "signatureExcludedPairs": plan["signatureExcludedPairs"], "plannedPairs": len(plan["pairs"]),
