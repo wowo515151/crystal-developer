@@ -7,6 +7,7 @@ import { deriveProductCostBasis, type ProductCostBasis, type SupportedProductMea
 export type ApplicationProductProfile = 'absorber-film' | 'processed-thermoelectric-leg' | 'densified-ceramic-mass' | 'densified-ceramic-piece';
 export interface ApplicationProductCostRequest {
   readonly profile: ApplicationProductProfile;
+  readonly productIntent?: 'thermoelectric-leg';
   readonly evaluation: CostEvaluation;
   readonly targetId: string;
   readonly density?: SupportedProductMeasure;
@@ -87,9 +88,10 @@ function unknown(profile: ApplicationProductProfile, targetId: string, reasons: 
  */
 export function deriveApplicationProductCostContext(raw: unknown, services: ApplicationProductCostServices): ApplicationProductCostResult {
   inspectJson(raw, { maxBytes: 16 * 1024 * 1024, maxDepth: 48, maxNodes: 400000, maxArrayLength: 20000, maxProperties: 128 });
-  const data = object(raw, ['profile', 'evaluation', 'targetId', 'density', 'thickness', 'count']);
+  const data = object(raw, ['profile', 'evaluation', 'targetId', 'density', 'thickness', 'count', 'productIntent']);
   if (!Object.hasOwn(data, 'profile') || !Object.hasOwn(data, 'evaluation') || !Object.hasOwn(data, 'targetId')) invalid('requiredFields');
   if (data.profile !== 'absorber-film' && data.profile !== 'processed-thermoelectric-leg' && data.profile !== 'densified-ceramic-mass' && data.profile !== 'densified-ceramic-piece') invalid('profile');
+  if (Object.hasOwn(data, 'productIntent') && (data.profile !== 'processed-thermoelectric-leg' || data.productIntent !== 'thermoelectric-leg')) invalid('productIntent');
   text(data.targetId, 'targetId');
   const allowedMeasures = data.profile === 'absorber-film' ? ['density', 'thickness']
     : data.profile === 'densified-ceramic-piece' || data.profile === 'processed-thermoelectric-leg' ? ['count'] : [];
@@ -109,6 +111,7 @@ export function deriveApplicationProductCostContext(raw: unknown, services: Appl
   // is separately required on every route lineage; this does not establish density.
   const acceptedForm = target.spec.form.status === 'known' && (target.spec.form.value === profile.form ||
     data.profile === 'absorber-film' && target.spec.form.value === 'thin-film' ||
+    data.profile === 'processed-thermoelectric-leg' && data.productIntent === 'thermoelectric-leg' && target.spec.form.value === 'ceramic-body' ||
     (data.profile === 'densified-ceramic-mass' || data.profile === 'densified-ceramic-piece') && target.spec.form.value === 'ceramic-body');
   if (!acceptedForm) failedChecks.push('DECLARED_TARGET_FORM_DOES_NOT_MATCH_APPLICATION_PRODUCT');
   if (!routeOperationIds.length) failedChecks.push('TARGET_LINKED_MANUFACTURING_ROUTE_NOT_FOUND');

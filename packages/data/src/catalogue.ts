@@ -129,10 +129,22 @@ function readRecipe(raw: unknown, content: 'real' | 'synthetic', validators: Cat
   const flow = record.costFlow as MaterialFlowScenario; evaluateMaterialFlow(flow, validators, services.createArithmetic(), context);
   const binding = exactKeys(record.binding, ['outputSpecimenId', 'processingHistoryIds', 'allowedProducerIds', 'stableCostOperationId', 'rule']);
   if (typeof binding.rule !== 'string' || !binding.rule.length || binding.rule.length > 2048) fail('DATA_CORRUPT', 'Bounded binding explanation required');
-  if (binding.outputSpecimenId !== record.specimenId || !Array.isArray(binding.allowedProducerIds) || binding.allowedProducerIds.length !== 1
-      || !Array.isArray(binding.processingHistoryIds) || binding.processingHistoryIds.length !== 1 || binding.processingHistoryIds[0] !== record.recipeId
-      || (record.catalogue as PlannerCatalogue).scope.allowedProducerIds.length !== 1 || (record.catalogue as PlannerCatalogue).scope.allowedProducerIds[0] !== binding.allowedProducerIds[0]
-      || flow.operations.length !== 1 || flow.operations[0].id !== binding.stableCostOperationId || flow.operations[0].recipe.id !== record.recipeId) fail('DATA_CORRUPT', 'Explicit specimen/history/producer/cost-flow binding failed');
+  const catalogue = record.catalogue as PlannerCatalogue;
+  // A study may bind one producer or a two-stage ordered lineage. The terminal
+  // operation remains the stable cost identity; every stage must be explicit.
+  if (binding.outputSpecimenId !== record.specimenId || !Array.isArray(binding.allowedProducerIds) ||
+      ![1, 2].includes(binding.allowedProducerIds.length) || new Set(binding.allowedProducerIds).size !== binding.allowedProducerIds.length ||
+      !Array.isArray(binding.processingHistoryIds) || binding.processingHistoryIds.length !== binding.allowedProducerIds.length ||
+      !catalogue || !Array.isArray(catalogue.scope?.allowedProducerIds) || !Array.isArray(catalogue.producers) ||
+      canonicalPackJson(catalogue.scope.allowedProducerIds) !== canonicalPackJson(binding.allowedProducerIds) ||
+      flow.operations.length !== binding.allowedProducerIds.length ||
+      flow.operations.at(-1)?.id !== binding.stableCostOperationId || flow.operations.at(-1)?.recipe.id !== record.recipeId ||
+      flow.operations.some((operation, index) => {
+        const matches = catalogue.producers.filter(producer => producer.id === (binding.allowedProducerIds as unknown[])[index]);
+        return matches.length !== 1 || operation.recipe.id !== (binding.processingHistoryIds as unknown[])[index] ||
+          canonicalPackJson(operation.recipe) !== canonicalPackJson(matches[0].recipe) ||
+          canonicalPackJson(operation.reaction ?? null) !== canonicalPackJson(matches[0].reaction ?? null);
+      })) fail('DATA_CORRUPT', 'Explicit specimen/history/producer/cost-flow binding failed');
   // Intentionally omit expected/observed/grade/status/oracle fields before native storage.
   return copied({ id: record.id as string, kind: 'synthetic-reference-study', study: { id: record.id as string, specimenId: record.specimenId as string, phaseId: record.phaseId as string,
     recipeId: record.recipeId as string, binding: record.binding as NativeRecipeStudy['binding'], catalogue: record.catalogue as PlannerCatalogue,

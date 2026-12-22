@@ -65,6 +65,7 @@
         "chemistry.validateReaction",
         "recipes.find",
         "synthesis.plan",
+        "synthesis.planThermoelectricLeg",
         "synthesis.validate",
         "synthesis.hypothesize",
         "cost.evaluate",

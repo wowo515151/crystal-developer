@@ -64,7 +64,7 @@ export function assertManifestMatches(outputRoot, files) {
     'missing or stale generated manifest baseline; use --out DIR on the approved hosted runner for a reviewed JSON manifest proposal');
 }
 
-function loadInputs() {
+export function loadInputs() {
   const directory = 'packages/contracts/schemas/v1';
   const inputs = {}, schemas = [];
   for (const name of readdirSync(path.join(root, directory)).sort()) {

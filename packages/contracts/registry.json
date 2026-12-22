@@ -1952,6 +1952,34 @@
       }
     },
     {
+      "name": "synthesis.planThermoelectricLeg",
+      "surface": "sdk",
+      "parameterStyle": "tuple",
+      "requestSchema": "urn:crystal:v1:SynthesisPlanThermoelectricLegArguments",
+      "responseSchema": "urn:crystal:v1:RouteSearchResult",
+      "contractStatus": "defined",
+      "capability": "synthesis.planThermoelectricLeg",
+      "availability": "unavailable",
+      "phase": "R1",
+      "resourceClass": "native",
+      "execution": "async",
+      "documentation": "Search explicit ceramic-body thermoelectric-leg routes with source-bound intent; report coverage and limits.",
+      "errorCodes": [
+        "UNAVAILABLE",
+        "VALIDATION_FAILED",
+        "RESOURCE_LIMIT",
+        "HANDLE_INVALID",
+        "UNSUPPORTED",
+        "DATA_INCOMPLETE",
+        "SCIENTIFIC_INVALID"
+      ],
+      "units": {
+        "product.acceptedMassKg": "kg",
+        "elapsedSeconds": "s",
+        "activeLaborSeconds": "s"
+      }
+    },
+    {
       "name": "synthesis.validate",
       "surface": "sdk",
       "parameterStyle": "tuple",

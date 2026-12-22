@@ -18,7 +18,8 @@ export async function sourceFixture({ validators, Fraction, Decimal, checkpoint 
   assert.ok(['Actual first-party fictional pellet reference source JSON',
     'Actual first-party fictional ceramic-body property and cost source JSON',
     'Actual first-party fictional thin-film property and cost source JSON',
-    'Actual first-party fictional ceramic-body accepted-piece batch source JSON'].includes(label));
+    'Actual first-party fictional ceramic-body accepted-piece batch source JSON',
+    'Actual first-party fictional ceramic thermoelectric-leg lineage source JSON'].includes(label));
   const contracts = validators;
   const createRational = () => new RationalArithmetic(Fraction);
   const createMoney = () => new FinancialArithmetic(Decimal);

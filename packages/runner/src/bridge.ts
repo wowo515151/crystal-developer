@@ -180,7 +180,7 @@ function argumentReferences(schema:string,args:unknown,contracts:BridgeContracts
     case 'MaterialsGetArguments':return tuple[0].catalog===undefined?[]:[tuple[0].catalog];
     case 'MaterialsSearchArguments':case 'PropertiesDeriveArguments':return[tuple[0].catalog];
     case 'PropertiesSelectArguments':case 'PropertiesSelectConditionedArguments':case 'RecipesFindArguments':return[tuple[0].catalog,tuple[0].subjects??tuple[0].targets];
-    case 'SynthesisPlanArguments':return[tuple[0].catalog,tuple[0].targets,tuple[0].scenario];
+    case 'SynthesisPlanArguments':case 'SynthesisPlanThermoelectricLegArguments':return[tuple[0].catalog,tuple[0].targets,tuple[0].scenario];
     case 'SynthesisValidateArguments':case 'CostEvaluateArguments':case 'CostSensitivityArguments':return[tuple[0].routes,tuple[0].scenario];
     case 'RankParetoArguments':case 'RankScoreArguments':return[tuple[0].rows];
     case 'ResultsSelectArguments':return[tuple[0].data];

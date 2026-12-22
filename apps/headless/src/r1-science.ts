@@ -92,6 +92,7 @@ export interface RouteBinding {
   readonly planned: PlannedRoute;
   readonly outcome: PlannerOutcome;
   readonly operationProducers: ProcessingBinding['operationProducers'];
+  readonly productIntent?: 'thermoelectric-leg';
 }
 export interface EvaluationBinding {
   readonly row: DTO.EvaluationRow;
@@ -137,7 +138,7 @@ export class R1Science {
   #assessment(source: MaterialFlowScenario, study: NativeRecipeStudy): ProcessAssessment {
     return assessR1Product(source, study.context, this.services);
   }
-  async plan(request: DTO.SynthesisPlanArguments[0]): Promise<DTO.RouteSearchResult> {
+  async plan(request: DTO.SynthesisPlanArguments[0], productIntent?: 'thermoelectric-leg'): Promise<DTO.RouteSearchResult> {
     const catalogue = this.state.catalogue(request.catalog),
     scenario = this.state.scenario(request.scenario),
     materials = this.state.rows(request.targets, 'material');
@@ -200,6 +201,11 @@ export class R1Science {
         const specimen = native.tables.specimens.get(study.specimenId);
         if (!specimen || specimen.form !== request.product.form || !same(specimen.processingHistoryIds, study.binding.processingHistoryIds)) {
           notes.push(diagnostic('SPECIMEN_PRODUCT_MISMATCH', 'Actual specimen/form/history binding differs from requested product'));
+          continue;
+        }
+        if (productIntent && (request.product.form !== 'ceramic-body' || specimen.conditions['productIntent'] !== productIntent ||
+            specimen.provenance.phaseMatch !== 'exact' || !['reviewed_source', 'independently_tested'].includes(specimen.provenance.review))) {
+          notes.push(diagnostic('THERMOELECTRIC_INTENT_UNBOUND', 'Exact reviewed ceramic specimen does not declare thermoelectric-leg intent'));
           continue;
         }
         const input = clone(study.request);
@@ -274,6 +280,7 @@ export class R1Science {
               inputSnapshot: this.state.input.hash,
               catalogHash: native.hash,
               request,
+              ...(productIntent ? { productIntent } : {}),
               source,
               context: {
                 equipment: study.context.equipment,
@@ -316,7 +323,8 @@ export class R1Science {
               source,
               planned: selected,
               outcome,
-              operationProducers: links
+              operationProducers: links,
+              ...(productIntent ? { productIntent } : {})
             };
             freeze(source);
             freeze(row);
@@ -382,7 +390,8 @@ export class R1Science {
     const target = targets[0];
     const form = target.spec.form;
     if (form.status !== 'known') return { status: 'unavailable', reason: 'TARGET_PRODUCT_FORM_UNKNOWN' };
-    const profile = form.value === 'dense-ceramic' || form.value === 'ceramic-body' ? 'densified-ceramic-mass'
+    const profile = route.productIntent === 'thermoelectric-leg' && form.value === 'ceramic-body' ? 'processed-thermoelectric-leg'
+      : form.value === 'dense-ceramic' || form.value === 'ceramic-body' ? 'densified-ceramic-mass'
       : form.value === 'film' || form.value === 'thin-film' ? 'absorber-film'
       : form.value === 'thermoelectric-leg' ? 'processed-thermoelectric-leg' : null;
     if (!profile) return { status: 'unavailable', reason: 'PRODUCT_FORM_PROFILE_UNSUPPORTED' };
@@ -436,21 +445,14 @@ export class R1Science {
           }
         }
       }
-      const productCost = deriveApplicationProductCostContext({ profile, evaluation: cost, targetId: target.id,
-        ...(density ? { density } : {}), ...(thickness ? { thickness } : {}) }, {
-        economics: this.economics, Decimal: this.services.Decimal, processContracts: this.services.contracts
-      });
-      let pieceCostContext: unknown = null;
-      if (profile === 'densified-ceramic-mass' && form.value === 'ceramic-body') {
-        // Optional source-owned batch declaration. A piece count belongs to
-        // this exact accepted batch, never to an inferred mass ratio.
+      const boundCount = (kind: 'densified-ceramic-piece' | 'processed-thermoelectric-leg'): SupportedProductMeasure | undefined => {
         const raw = specimen?.conditions['acceptedProductBatch'];
         const batch = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, unknown> : undefined;
         const keys = ['schemaVersion', 'kind', 'targetId', 'specimenId', 'phaseId', 'processingHistoryIds', 'conditions', 'acceptedMassKg', 'pieceCount', 'sourceId'];
         const source = typeof batch?.sourceId === 'string' ? specimen?.provenance.sources.find(item => item.id === batch.sourceId) : undefined;
         const valid = identity && history.history.status === 'pass' && history.producers.status === 'pass' && !!specimen && !!phase && !!batch &&
           Object.keys(batch).length === keys.length && keys.every(key => Object.hasOwn(batch, key)) &&
-          batch.schemaVersion === 1 && batch.kind === 'densified-ceramic-piece' && batch.targetId === target.id &&
+          batch.schemaVersion === 1 && batch.kind === kind && batch.targetId === target.id &&
           batch.specimenId === specimen.id && batch.phaseId === phase.id && same(batch.processingHistoryIds, specimen.processingHistoryIds) &&
           same(batch.conditions, target.spec.propertyConditions) &&
           (target.spec.propertyConditions.form === undefined || target.spec.propertyConditions.form === form.value) &&
@@ -458,11 +460,25 @@ export class R1Science {
           typeof batch.pieceCount === 'string' && /^[1-9][0-9]{0,39}$/.test(batch.pieceCount) &&
           typeof batch.acceptedMassKg === 'string' && batch.acceptedMassKg.length <= 40 && /^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(batch.acceptedMassKg) &&
           cost.acceptedMassKg.status === 'known' && this.services.createMoney().compare(batch.acceptedMassKg, cost.acceptedMassKg.value) === 0;
-        const count: SupportedProductMeasure | undefined = valid && batch && source ? {
+        return valid && batch && source ? {
           value: batch.pieceCount as string, unit: 'piece', basis: `accepted-target:${target.id}`, context: target.spec.propertyConditions,
           evidence: { status: 'supported-model', references: [source.url ?? source.id], provenance: specimen!.provenance,
             limitations: ['Declared count for this exact accepted batch only; no proportional scaling or physical admission.'] }
         } : undefined;
+      };
+      const legCount = profile === 'processed-thermoelectric-leg' && route.productIntent === 'thermoelectric-leg'
+        ? boundCount('processed-thermoelectric-leg') : undefined;
+      const productCost = deriveApplicationProductCostContext({ profile, evaluation: cost, targetId: target.id,
+        ...(route.productIntent ? { productIntent: route.productIntent } : {}),
+        ...(legCount ? { count: legCount } : {}),
+        ...(density ? { density } : {}), ...(thickness ? { thickness } : {}) }, {
+        economics: this.economics, Decimal: this.services.Decimal, processContracts: this.services.contracts
+      });
+      let pieceCostContext: unknown = null;
+      if (profile === 'densified-ceramic-mass' && form.value === 'ceramic-body') {
+        // Optional source-owned batch declaration. A piece count belongs to
+        // this exact accepted batch, never to an inferred mass ratio.
+        const count = boundCount('densified-ceramic-piece');
         const result = deriveApplicationProductCostContext({ profile: 'densified-ceramic-piece', evaluation: cost, targetId: target.id,
           ...(count ? { count } : {}) }, { economics: this.economics, Decimal: this.services.Decimal, processContracts: this.services.contracts });
         pieceCostContext = { ...result, batchBinding: count ? 'matched-declared-batch' : 'unknown' };

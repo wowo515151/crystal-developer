@@ -794,6 +794,10 @@ export function createR1NativeRun(options: R1NativeOptions): R1NativeRun {
     });
   });
   add('synthesis.plan', validators.validateSynthesisPlanArguments, ([request]) => science.plan(request));
+  add('synthesis.planThermoelectricLeg', validators.validateSynthesisPlanThermoelectricLegArguments, ([request]) => {
+    const { intent, ...product } = request.product;
+    return science.plan({ ...request, product }, intent);
+  });
   add('synthesis.validate', validators.validateSynthesisValidateArguments, ([request]) => {
     state.scenario(request.scenario);
     const valid: DTO.RouteRow[] = [],

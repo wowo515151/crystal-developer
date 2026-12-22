@@ -1,0 +1,112 @@
+name: CD-066 explicit thermoelectric-leg contract
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: cd066-thermoelectric-leg-contract
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.run_attempt == 1 &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      phase: ${{ steps.native.outputs.phase || steps.types.outputs.phase }}
+      typeIssue: ${{ steps.types.outputs.typeIssue }}
+      coreHashes: ${{ steps.contract.outputs.coreHashes }}
+      sdkHashes: ${{ steps.contract.outputs.sdkHashes }}
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Guard and install reviewed dependencies
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Materialize and identify current contract candidate
+        id: contract
+        run: |
+          set -euo pipefail
+          node scripts/generate-contracts.mjs --out .cd066-generated >/dev/null
+          manifest=.cd066-generated/packages/contracts/generated/manifest.json
+          jq -r '.outputHashes | to_entries[] | [.key, .value] | @tsv' "$manifest" | while IFS=$'\t' read -r path digest; do
+            [[ "$path" =~ ^packages/(contracts|sdk)/generated/[A-Za-z0-9_.-]+$ && "$digest" =~ ^[0-9a-f]{64}$ ]]
+            [[ "$(sha256sum ".cd066-generated/$path" | cut -d ' ' -f 1)" == "$digest" ]]
+          done
+          dto=$(jq -r '.outputHashes["packages/contracts/generated/dtos.d.ts"]' "$manifest")
+          validator=$(jq -r '.outputHashes["packages/contracts/generated/validators.mjs"]' "$manifest")
+          declarations=$(jq -r '.outputHashes["packages/contracts/generated/validators.d.mts"]' "$manifest")
+          sdk=$(jq -r '.outputHashes["packages/sdk/generated/crystal.d.ts"]' "$manifest")
+          identity=$(sha256sum "$manifest" | cut -d ' ' -f 1)
+          for digest in "$dto" "$validator" "$declarations" "$sdk" "$identity"; do [[ "$digest" =~ ^[0-9a-f]{64}$ ]]; done
+          echo "coreHashes=$dto-$validator-$declarations" >> "$GITHUB_OUTPUT"
+          echo "sdkHashes=$sdk-$identity" >> "$GITHUB_OUTPUT"
+          cp .cd066-generated/packages/contracts/generated/{dtos.d.ts,validators.mjs,validators.d.mts} packages/contracts/generated/
+          cp .cd066-generated/packages/sdk/generated/crystal.d.ts packages/sdk/generated/
+          node scripts/check-contracts.mjs
+          git diff --exit-code
+      - name: Check strict public and native types
+        id: types
+        run: node scripts/check-thermoelectric-leg-contract.mjs types
+      - name: Check native explicit leg lineage and compatibility
+        id: native
+        run: node scripts/check-thermoelectric-leg-contract.mjs native
+      - name: Require fixed success markers
+        if: always()
+        env:
+          TYPES: ${{ steps.types.outcome }}
+          TYPE_PHASE: ${{ steps.types.outputs.phase }}
+          NATIVE: ${{ steps.native.outcome }}
+          NATIVE_PHASE: ${{ steps.native.outputs.phase }}
+        run: |
+          test "$TYPES" = success && test "$TYPE_PHASE" = PASS && test "$NATIVE" = success && test "$NATIVE_PHASE" = PASS
+  core-identity:
+    needs: verify
+    if: always() && needs.verify.outputs.coreHashes != ''
+    name: CD066 core ${{ needs.verify.outputs.coreHashes }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - env:
+          HASHES: ${{ needs.verify.outputs.coreHashes }}
+        run: '[[ "$HASHES" =~ ^[0-9a-f]{64}-[0-9a-f]{64}-[0-9a-f]{64}$ ]]'
+  sdk-identity:
+    needs: verify
+    if: always() && needs.verify.outputs.sdkHashes != ''
+    name: CD066 SDK ${{ needs.verify.outputs.sdkHashes }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - env:
+          HASHES: ${{ needs.verify.outputs.sdkHashes }}
+        run: '[[ "$HASHES" =~ ^[0-9a-f]{64}-[0-9a-f]{64}$ ]]'
+  boundary:
+    needs: verify
+    if: always() && needs.verify.result != 'skipped'
+    name: CD066 leg boundary ${{ needs.verify.outputs.phase || 'UNAVAILABLE' }} ${{ needs.verify.outputs.typeIssue || 'NONE' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - env:
+          PHASE: ${{ needs.verify.outputs.phase }}
+        run: |
+          pattern='^(GUARDS|TYPES|PAIRING|FIXTURE|BUILD(_(SPECIES|PROCESS|SCENARIO|TRANSPORT|INDEX|SEARCH|FLOW|COST))?|ALTER|PACK|LOAD(_PARTIAL|_(COMPOSITIONS|PHASES|SPECIMENS|PROPERTIES|RECIPES|INDEX|OTHER)_(DATA_CORRUPT|RESOURCE_LIMIT|CANCELLED|UNSUPPORTED_CAPABILITY|COVERAGE_UNAVAILABLE|OTHER))?|STUDIES|OPEN|PLAN|COST|VIEW|PASS)(_(ERR_ASSERTION|DATA_CORRUPT|RESOURCE_LIMIT|VALIDATION_FAILED|UNSUPPORTED_CAPABILITY|UNSUPPORTED|SYNTHETIC_REFERENCE_REJECTED|COVERAGE_UNAVAILABLE|TYPE_ERROR|OTHER))?$'
+          [[ "$PHASE" =~ $pattern ]]
