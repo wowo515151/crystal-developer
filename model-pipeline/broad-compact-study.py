@@ -364,10 +364,19 @@ def verify_publisher(source, bounds):
     safe_name = name if type(name) is str and re.fullmatch(r"[A-Za-z0-9 ._()/\-]{1,100}", name) else None
     safe_url = url if type(url) is str and re.fullmatch(
         r"https?://creativecommons\.org/(?:licenses/(?:by|by-sa|by-nc|by-nd|by-nc-sa|by-nc-nd)/[0-9.]+/|publicdomain/(?:zero|mark)/[0-9.]+/)", url) else None
+    def field_type(key):
+        if key not in license:
+            return "absent"
+        value = license[key]
+        return ("null" if value is None else "string" if type(value) is str else "integer" if type(value) is int
+                else "object" if type(value) is dict else "array" if type(value) is list else "other")
+    license_id = license.get("value")
     observation = {"metadataSHA256": hashlib.sha256(raw).hexdigest(), "httpStatus": 200,
         "contentType": "application/json", "doi": source["doi"], "version": source["version"],
         "fileId": source["fileId"], "fileIdentityMatches": True,
         "licenseObject": type(data.get("license")) is dict,
+        "licenseFields": {key: field_type(key) for key in ("name", "url", "value")},
+        "licenseValue": license_id if type(license_id) is int and 0 <= license_id <= 1000000 else None,
         "observedName": safe_name, "observedCreativeCommonsURL": safe_url,
         "nameMatches": name == source["license"], "urlMatches": url == source["licenseURL"],
         "nameCategory": ("pinned" if name == source["license"] else "expanded-cc-by-4"
