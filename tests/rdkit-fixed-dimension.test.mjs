@@ -8,7 +8,7 @@ import { validateRDKitDescriptorInput } from '../dataviewer/solvers/adapters/rdk
 const fixed = dimension => 'AB' + 'Example '.slice(0, 8) + '1201261234' + dimension;
 const mol = header => ['authored', header, 'fixed-column test',
   '  1' + '  0' + '  0'.repeat(8) + '999 V2000',
-  '    0.0000    0.0000    1.0000 H   ' + '  0'.repeat(11), 'M  END'].join('\n');
+  '    0.0000    0.0000    1.0000 H    ' + '  0'.repeat(11), 'M  END'].join('\n');
 
 test('fixed V2000 dimensional code may directly follow date/time', () => {
   assert.equal(fixed('3D').slice(20, 22), '3D');

@@ -1635,9 +1635,9 @@
     },
     {
       "path": "tests/rdkit-fixed-dimension.test.mjs",
-      "gitBlob": "28e4efa881021a02ddcba9b4a1f81432eb9f8ad0",
-      "sha256": "32e57b75e8fd5610b202f60b9a0af759efc0373b31330d9b7e46057527fd93d9",
-      "bytes": 1711
+      "gitBlob": "da2e02b650616c99dbde4367a7b6cd266942a7bd",
+      "sha256": "7a5fa2cadde2ec171aeca2bfbb0b0e20f1012f164dac0c647cfc75b514d790cb",
+      "bytes": 1712
     }
   ],
   "assets": []
