@@ -113,7 +113,14 @@ export async function checkThermoelectricLegContract(environment) {
   let sequence = 0;
   const dispatch = (method, args) => broker.dispatch({ protocolVersion: 1, runId: 'run:leg-contract',
     requestId: 'request:' + ++sequence, method, arguments: args, capabilityToken: token });
-  const invoke = async (method, args) => { const result = await dispatch(method, args); assert.equal(result.ok, true, method); return result.value; };
+  const invoke = async (method, args) => {
+    const result = await dispatch(method, args);
+    if (!result.ok) {
+      const allowed = ['VALIDATION_FAILED', 'HANDLE_INVALID', 'UNSUPPORTED', 'INTERNAL_ERROR', 'SCIENTIFIC_INVALID', 'DATA_INCOMPLETE', 'RESOURCE_LIMIT', 'UNAVAILABLE'];
+      checkpoint('BROKER_' + (allowed.includes(result.error?.code) ? result.error.code : 'OTHER'));
+    }
+    assert.equal(result.ok, true, method); return result.value;
+  };
   try {
     checkpoint('OPEN');
     const catalog = await invoke('catalog.open', ['tutorial-solid-state@1']);
@@ -123,9 +130,10 @@ export async function checkThermoelectricLegContract(environment) {
     const request = { catalog, targets: found.matches, scenario,
       product: { form: 'ceramic-body', intent: 'thermoelectric-leg', acceptedMassKg: 1, conditions },
       limits: { maxSteps: 4, maxStates: 10000, maxRoutesPerTarget: 3 } };
-    checkpoint('PLAN');
+    checkpoint('WIRE');
     assert.equal(environment.validators.validateSynthesisPlanThermoelectricLegArguments([request]), true);
     assert.equal(environment.validators.validateSynthesisPlanArguments([request]), false);
+    checkpoint('REJECT');
     for (const product of [
       { ...request.product, intent: undefined },
       { ...request.product, intent: 'generic-leg' },
@@ -136,7 +144,9 @@ export async function checkThermoelectricLegContract(environment) {
       assert.equal((await dispatch('synthesis.planThermoelectricLeg', [bad])).ok, false);
     }
     const inspect = async (method, product) => {
+      checkpoint('PLAN');
       const routes = await invoke(method, [{ ...request, product }]);
+      checkpoint('ROUTES_' + (routes.routes.count <= 2 ? routes.routes.count : 'OTHER'));
       assert.equal(routes.routes.count, 2);
       checkpoint('COST');
       const evaluations = await invoke('cost.evaluate', [{ routes: routes.routes, scenario, missingInputs: 'separate' }]);
@@ -149,20 +159,27 @@ export async function checkThermoelectricLegContract(environment) {
       }));
     };
     const positive = await inspect('synthesis.planThermoelectricLeg', request.product);
+    checkpoint('LEG_ASSERT');
     for (const result of positive) {
       assert.equal(result.profile, 'processed-thermoelectric-leg'); assert.equal(result.status, 'known');
       assert.equal(result.basis.unit, 'CAD/piece'); assert.equal(result.basis.basisEvidence.count.value, '4');
       assert.equal(result.routeOperationIds.length, 2); assert.equal(result.scientificAdmission, false);
       assert.ok(['8.75', '10'].includes(result.basis.value));
     }
+    checkpoint('SCALED');
     const scaled = await inspect('synthesis.planThermoelectricLeg', { ...request.product, acceptedMassKg: 2 });
+    checkpoint('LEG_ASSERT');
     for (const result of scaled) { assert.equal(result.status, 'unknown'); assert.ok(result.reasons.includes('Explicit accepted-piece quantity is missing')); }
     const { intent, ...generic } = request.product;
+    checkpoint('LEGACY');
     const legacy = await inspect('synthesis.plan', generic);
+    checkpoint('LEG_ASSERT');
     for (const result of legacy) { assert.equal(result.profile, 'densified-ceramic-mass'); assert.equal(result.basis.unit, 'CAD/kg'); }
     const incompatible = { ...request.product, conditions: { ...conditions, carrierType: 'unmatched-carrier',
       direction: 'unmatched-direction', electricalBoundary: 'open-circuit' } };
+    checkpoint('INCOMPATIBLE');
     const uncertain = await inspect('synthesis.planThermoelectricLeg', incompatible);
+    checkpoint('LEG_ASSERT');
     for (const result of uncertain) assert.equal(result.status, 'unknown');
     return { positive: 2, noScaledCount: 2, legacy: 2, incompatible: 2, unsupported: 3 };
   } finally { await native.finish('succeeded'); }
