@@ -34,6 +34,8 @@ import type {
 import type {
   PropertyRecord
 } from '../../../packages/core/src/properties.ts';
+import { assessPropertyApplicability } from '../../../packages/core/src/properties.ts';
+import { reviewProcessingBinding } from '../../../packages/ranking/src/specimen-processing.ts';
 import {
   FinancialArithmetic
 } from '../../../packages/economics/src/decimal.ts';
@@ -69,7 +71,7 @@ import {
   snapshotFlowContext,
   type MaterialBinding
 } from './r1-state.ts';
-import { deriveApplicationProductCostContext, type ApplicationProductCostResult } from '../../../packages/applications/src/product-form-cost-context.ts';
+import { deriveApplicationProductCostContext } from '../../../packages/applications/src/product-form-cost-context.ts';
 import type { DecimalConstructor } from '../../../packages/economics/src/decimal.ts';
 export interface R1ScienceServices {
   readonly Decimal: DecimalConstructor;
@@ -195,7 +197,14 @@ export class R1Science {
           break;
         }
         const specimen = native.tables.specimens.get(study.specimenId);
-        if (!specimen || specimen.form !== request.product.form || !same(specimen.processingHistoryIds, study.binding.processingHistoryIds)) {
+        // A source may explicitly declare a ceramic product for a pellet specimen.
+        // The shape alone cannot establish the product class or transfer properties.
+        const declared = study.request.targets.length === 1 ? study.request.targets[0].spec : null;
+        const mappedCeramic = specimen?.form === 'dense-polycrystalline-pellet' && request.product.form === 'dense-ceramic' &&
+          declared?.form.status === 'known' && declared.form.value === 'dense-ceramic' &&
+          declared.target.phaseMatchPolicy === 'exact' && declared.target.phaseId === material.phaseId &&
+          declared.target.compositionId === material.compositionId;
+        if (!specimen || specimen.form !== request.product.form && !mappedCeramic || !same(specimen.processingHistoryIds, study.binding.processingHistoryIds)) {
           notes.push(diagnostic('SPECIMEN_PRODUCT_MISMATCH', 'Actual specimen/form/history binding differs from requested product'));
           continue;
         }
@@ -369,9 +378,9 @@ export class R1Science {
     return source;
   }
   /** View-only enrichment of a current-run issued evaluation. No measurement is inferred. */
-  productCost(id: string): ApplicationProductCostResult | { readonly status: 'unavailable'; readonly reason: string } {
+  productCost(id: string) {
     this.#active();
-    const { cost } = this.evaluation(id);
+    const { cost, route } = this.evaluation(id);
     const targets = cost.projectedFlow.targets;
     if (targets.length !== 1 || cost.flow.targets.length !== 1) {
       return { status: 'unavailable', reason: 'ONE_EXACT_ACCEPTED_TARGET_REQUIRED' };
@@ -386,9 +395,49 @@ export class R1Science {
     try {
       // Area and piece measures are not supplied by this view. The application
       // contract retains their absence; a declared form is not route evidence.
-      return deriveApplicationProductCostContext({ profile, evaluation: cost, targetId: target.id }, {
+      const productCost = deriveApplicationProductCostContext({ profile, evaluation: cost, targetId: target.id }, {
         economics: this.economics, Decimal: this.services.Decimal, processContracts: this.services.contracts
       });
+      const graph = catalogueSnapshot(route.material.catalogue);
+      const specimen = route.row.specimenId ? graph.tables.specimens.get(route.row.specimenId) : undefined;
+      const phase = graph.tables.phases.get(route.row.phaseId);
+      const history = reviewProcessingBinding(specimen ?? null, cost.projectedFlow,
+        { catalogue: route.study.catalogue, operationProducers: route.operationProducers }, this.services.contracts,
+        this.services.createRational, route.study.context, () => {});
+      const declared = route.study.request.targets.length === 1 ? route.study.request.targets[0].spec : null;
+      const sourceForm = route.source.targets[0]?.spec.form;
+      const mappedCeramic = specimen?.form === 'dense-polycrystalline-pellet' && form.value === 'dense-ceramic' &&
+        declared?.form.status === 'known' && declared.form.value === form.value &&
+        sourceForm?.status === 'known' && sourceForm.value === form.value &&
+        declared.target.phaseMatchPolicy === 'exact' && declared.target.phaseId === phase?.id &&
+        declared.target.compositionId === phase?.compositionId;
+      const identity = !!specimen && !!phase && specimen.phaseId === phase.id &&
+        target.spec.target.phaseMatchPolicy === 'exact' && target.spec.target.phaseId === phase.id &&
+        target.spec.target.compositionId === phase.compositionId && route.row.materialId === route.material.row.id &&
+        route.material.row.specimenId === specimen.id && same(route.source.targets[0]?.spec.target, target.spec.target) &&
+        (specimen.form === form.value || mappedCeramic) &&
+        same(route.source.operations.map(op => op.recipe), cost.projectedFlow.operations.map(op => op.recipe));
+      const properties = identity && history.history.status === 'pass' && history.producers.status === 'pass' && productCost.status === 'known'
+        ? route.material.observations.filter(record => record.subject.kind === 'specimen' && record.subject.id === specimen!.id)
+          .map(record => {
+            // Only the declared product request supplies conditions. Map its form
+            // to the exact source specimen only for the verified source mapping.
+            const wanted = target.spec.propertyConditions;
+            const formCompatible = wanted.form === undefined || wanted.form === specimen!.form ||
+              (mappedCeramic && wanted.form === form.value);
+            const conditions = formCompatible ? { ...wanted, form: specimen!.form } : wanted;
+            const decision = assessPropertyApplicability(record, { subject: { kind: 'specimen', id: specimen!.id },
+              propertyId: record.propertyId, unit: record.unit, ...(record.basis ? { basis: record.basis } : {}), conditions,
+              evidence: { phaseMatch: 'exact' } }, this.services.contracts);
+            const matched = decision.status === 'applicable' && record.value.kind === 'scalar' && record.value.value.status === 'known' &&
+              Object.entries(target.spec.propertyConditions).length > 0 &&
+              formCompatible;
+            return { recordId: record.id, propertyId: record.propertyId, status: matched ? 'matched' as const : 'unknown' as const,
+              provenance: record.provenance, reasons: matched ? [] : decision.reasons.map(reason => reason.field + ':' + reason.message).concat('Exact scalar product context required') };
+          }) : [];
+      return { ...productCost, candidatePropertyPairing: properties.some(property => property.status === 'matched') ? 'matched-declared-specimen' as const : 'unavailable' as const,
+        propertyEvidence: properties, specimenId: specimen?.id ?? null, phaseId: phase?.id ?? null,
+        scientificAdmission: false, limitations: [...productCost.limitations, 'Exact declared specimen/history evidence only; no transfer to a different product or physical qualification.'] };
     } catch {
       return { status: 'unavailable', reason: 'PRODUCT_COST_CONTEXT_NOT_VALIDATED' };
     }
