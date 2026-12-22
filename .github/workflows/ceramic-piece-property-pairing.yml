@@ -1,0 +1,78 @@
+name: CD-066 ceramic-piece native property and piece cost pairing
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: cd066-ceramic-piece-property-pairing
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.run_attempt == 1 &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      phase: ${{ steps.pairing.outputs.phase }}
+      typeIssue: ${{ steps.types.outputs.typeIssue }}
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Guard and install reviewed dependencies
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Materialize current hosted contract candidate
+        run: |
+          set -euo pipefail
+          node scripts/generate-contracts.mjs --out .cd066-generated >/dev/null
+          jq -r '.outputHashes | to_entries[] | [.key, .value] | @tsv' .cd066-generated/packages/contracts/generated/manifest.json | while IFS=$'\t' read -r path digest; do
+            [[ "$path" =~ ^packages/(contracts|sdk)/generated/[A-Za-z0-9_.-]+$ && "$digest" =~ ^[0-9a-f]{64}$ ]]
+            [[ "$(sha256sum ".cd066-generated/$path" | cut -d ' ' -f 1)" == "$digest" ]]
+          done
+          cp .cd066-generated/packages/contracts/generated/{dtos.d.ts,validators.mjs,validators.d.mts} packages/contracts/generated/
+          node scripts/check-contracts.mjs
+          git diff --exit-code
+      - name: Check native strict types
+        id: types
+        run: node scripts/check-product-property-pairing.mjs types
+      - name: Check native ceramic-piece pairing
+        id: pairing
+        run: node scripts/check-product-property-pairing.mjs piece
+      - name: Require fixed success marker
+        if: always()
+        env:
+          PHASE: ${{ steps.pairing.outputs.phase }}
+          OUTCOME: ${{ steps.pairing.outcome }}
+          TYPES: ${{ steps.types.outcome }}
+          TYPE_PHASE: ${{ steps.types.outputs.phase }}
+        run: |
+          test "$TYPES" = success && test "$TYPE_PHASE" = PASS && test "$OUTCOME" = success && test "$PHASE" = PASS
+  boundary:
+    needs: verify
+    if: always() && needs.verify.result != 'skipped'
+    name: CD066 ceramic piece boundary ${{ needs.verify.outputs.phase || 'UNAVAILABLE' }} ${{ needs.verify.outputs.typeIssue || 'NONE' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Validate fixed boundary metadata
+        env:
+          PHASE: ${{ needs.verify.outputs.phase }}
+        run: |
+          pattern='^(GUARDS|TYPES|PAIRING|FIXTURE|BUILD(_(SPECIES|PROCESS|SCENARIO|TRANSPORT|INDEX|SEARCH|FLOW|COST))?|ALTER|SPECIMENS|PROPERTIES|RECIPES|PACK|LOAD(_PARTIAL|_(COMPOSITIONS|PHASES|SPECIMENS|PROPERTIES|RECIPES|INDEX|OTHER)_(DATA_CORRUPT|RESOURCE_LIMIT|CANCELLED|UNSUPPORTED_CAPABILITY|COVERAGE_UNAVAILABLE|OTHER))?|STUDIES|OPEN|SEARCH|PLAN|COST|VIEW|ASSERT|STATUS|PAIR|ADMISSION|EVIDENCE|UNSUPPORTED|PASS)(_(ERR_ASSERTION|DATA_CORRUPT|RESOURCE_LIMIT|VALIDATION_FAILED|UNSUPPORTED_CAPABILITY|UNSUPPORTED|SYNTHETIC_REFERENCE_REJECTED|COVERAGE_UNAVAILABLE|TYPE_ERROR|OTHER))?$'
+          [[ "$PHASE" =~ $pattern ]]

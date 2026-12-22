@@ -440,6 +440,33 @@ export class R1Science {
         ...(density ? { density } : {}), ...(thickness ? { thickness } : {}) }, {
         economics: this.economics, Decimal: this.services.Decimal, processContracts: this.services.contracts
       });
+      let pieceCostContext: unknown = null;
+      if (profile === 'densified-ceramic-mass' && form.value === 'ceramic-body') {
+        // Optional source-owned batch declaration. A piece count belongs to
+        // this exact accepted batch, never to an inferred mass ratio.
+        const raw = specimen?.conditions['acceptedProductBatch'];
+        const batch = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, unknown> : undefined;
+        const keys = ['schemaVersion', 'kind', 'targetId', 'specimenId', 'phaseId', 'processingHistoryIds', 'conditions', 'acceptedMassKg', 'pieceCount', 'sourceId'];
+        const source = typeof batch?.sourceId === 'string' ? specimen?.provenance.sources.find(item => item.id === batch.sourceId) : undefined;
+        const valid = identity && history.history.status === 'pass' && history.producers.status === 'pass' && !!specimen && !!phase && !!batch &&
+          Object.keys(batch).length === keys.length && keys.every(key => Object.hasOwn(batch, key)) &&
+          batch.schemaVersion === 1 && batch.kind === 'densified-ceramic-piece' && batch.targetId === target.id &&
+          batch.specimenId === specimen.id && batch.phaseId === phase.id && same(batch.processingHistoryIds, specimen.processingHistoryIds) &&
+          same(batch.conditions, target.spec.propertyConditions) &&
+          (target.spec.propertyConditions.form === undefined || target.spec.propertyConditions.form === form.value) &&
+          !!source && specimen.provenance.phaseMatch === 'exact' && ['reviewed_source', 'independently_tested'].includes(specimen.provenance.review) &&
+          typeof batch.pieceCount === 'string' && /^[1-9][0-9]{0,39}$/.test(batch.pieceCount) &&
+          typeof batch.acceptedMassKg === 'string' && batch.acceptedMassKg.length <= 40 && /^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(batch.acceptedMassKg) &&
+          cost.acceptedMassKg.status === 'known' && this.services.createMoney().compare(batch.acceptedMassKg, cost.acceptedMassKg.value) === 0;
+        const count: SupportedProductMeasure | undefined = valid && batch && source ? {
+          value: batch.pieceCount as string, unit: 'piece', basis: `accepted-target:${target.id}`, context: target.spec.propertyConditions,
+          evidence: { status: 'supported-model', references: [source.url ?? source.id], provenance: specimen!.provenance,
+            limitations: ['Declared count for this exact accepted batch only; no proportional scaling or physical admission.'] }
+        } : undefined;
+        const result = deriveApplicationProductCostContext({ profile: 'densified-ceramic-piece', evaluation: cost, targetId: target.id,
+          ...(count ? { count } : {}) }, { economics: this.economics, Decimal: this.services.Decimal, processContracts: this.services.contracts });
+        pieceCostContext = { ...result, batchBinding: count ? 'matched-declared-batch' : 'unknown' };
+      }
       const properties = identity && history.history.status === 'pass' && history.producers.status === 'pass' && productCost.status === 'known'
         ? route.material.observations.filter(record => record.subject.kind === 'specimen' && record.subject.id === specimen!.id)
           .map(record => {
@@ -457,7 +484,7 @@ export class R1Science {
             return { recordId: record.id, propertyId: record.propertyId, status: matched ? 'matched' as const : 'unknown' as const,
               provenance: record.provenance, reasons: matched ? [] : decision.reasons.map(reason => reason.field + ':' + reason.message).concat('Exact scalar product context required') };
           }) : [];
-      return { ...productCost, candidatePropertyPairing: properties.some(property => property.status === 'matched') ? 'matched-declared-specimen' as const : 'unavailable' as const,
+      return { ...productCost, ...(pieceCostContext ? { pieceCostContext } : {}), candidatePropertyPairing: properties.some(property => property.status === 'matched') ? 'matched-declared-specimen' as const : 'unavailable' as const,
         propertyEvidence: properties, specimenId: specimen?.id ?? null, phaseId: phase?.id ?? null,
         scientificAdmission: false, limitations: [...productCost.limitations, 'Exact declared specimen/history evidence only; no transfer to a different product or physical qualification.'] };
     } catch {
