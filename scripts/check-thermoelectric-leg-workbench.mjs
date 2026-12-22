@@ -6,7 +6,9 @@ import { assertNoRootExtensions } from './bootstrap-policy.mjs';
 import { withHostedBrowser } from './hosted-browser.mjs';
 
 const sha = value => createHash('sha256').update(value).digest('hex');
-const phases = ['GUARDS', 'NATIVE_FIXTURE', 'NATIVE_ROUTES', 'BUILD_BROWSER', 'WORKBENCH', 'RENDERER', 'PASS'];
+const phases = ['GUARDS', 'NATIVE_FIXTURE', 'NATIVE_ROUTES', 'BUILD_BROWSER', 'WORKBENCH_BOOT', 'WORKBENCH_LOAD',
+  'WORKBENCH_RUN', 'WORKBENCH_SUMMARY', 'WORKBENCH_ARTIFACT', 'RENDERER_BOOT', 'RENDERER_LEG',
+  'RENDERER_SCALED', 'RENDERER_LEGACY', 'BROWSER_CLEANUP', 'PASS'];
 let phase = 'GUARDS';
 function mark(value) {
   assert.ok(phases.includes(value)); phase = value;
@@ -86,14 +88,15 @@ try {
     port: 4187, report, save() {}, metadataOnlyErrors: true }, async ({ context, url }) => {
     const page = await context.newPage();
     try {
-      mark('WORKBENCH'); await page.goto(url + '?mode=headless');
+      mark('WORKBENCH_BOOT'); await page.goto(url + '?mode=headless');
+      mark('WORKBENCH_LOAD');
       await page.getByRole('button', { name: 'Load synthetic TE-leg comparison' }).click();
       const sourceHash = sha(readFileSync('apps/web/src/r1-thermoelectric-leg-study.ts'));
       assert.equal(sha(await page.evaluate(() => window.crystalWorkbench.snapshot.source)), sourceHash);
-      await page.getByRole('button', { name: 'Run study' }).click();
+      mark('WORKBENCH_RUN'); await page.getByRole('button', { name: 'Run study' }).click();
       await page.waitForFunction(() => ['succeeded', 'failed', 'cancelled', 'timed_out'].includes(window.crystalWorkbench?.snapshot.state), null, { timeout: 90000 });
       assert.equal(await page.evaluate(() => window.crystalWorkbench.snapshot.state), 'succeeded');
-      const observed = await page.evaluate(async () => {
+      mark('WORKBENCH_SUMMARY'); const observed = await page.evaluate(async () => {
         const session = window.crystalWorkbench, snapshot = session.snapshot;
         const artifact = snapshot.artifacts.find(item => item.name === 'leg-consumer-summary');
         if (!artifact) throw Error('Summary unavailable');
@@ -101,16 +104,17 @@ try {
       });
       assert.equal(observed.invalidCode, 'VALIDATION_FAILED');
       assert.equal(observed.summaries.length, 3);
-      await page.getByRole('tab', { name: /Artifacts/ }).click();
+      mark('WORKBENCH_ARTIFACT'); await page.getByRole('tab', { name: /Artifacts/ }).click();
       await page.getByLabel('Select artifact').selectOption({ label: 'leg-consumer-summary · complete' });
       await page.getByText('leg-consumer-summary', { exact: true }).waitFor();
       await page.close();
-      mark('RENDERER');
+      mark('RENDERER_BOOT');
       const renderer = await context.newPage();
       try {
         await renderer.goto(url + 'leg-view-fixture.html');
         await renderer.waitForFunction(() => typeof window.renderHostedLegView === 'function');
         for (const record of records) {
+          mark(record.kind === 'leg' ? 'RENDERER_LEG' : record.kind === 'scaled' ? 'RENDERER_SCALED' : 'RENDERER_LEGACY');
           await renderer.evaluate(({ descriptor, summary }) => window.renderHostedLegView(descriptor, summary), record);
           const leg = renderer.getByTestId('thermoelectric-leg-cost-status');
           if (record.kind === 'leg') {
@@ -125,6 +129,7 @@ try {
           }
         }
       } finally { await renderer.close(); }
+      mark('BROWSER_CLEANUP');
     } finally { if (!page.isClosed()) await page.close(); }
   });
   const digest = sha(JSON.stringify({ source: sha(readFileSync('apps/web/src/r1-thermoelectric-leg-study.ts')),
@@ -132,7 +137,8 @@ try {
     nativeCases: records.length, browser: report.browserVersion, assets: report.assets.map(item => [item.path, item.sha256]) }));
   appendFileSync(process.env.GITHUB_OUTPUT, 'identity=' + digest + '\n');
   mark('PASS');
-} catch {
-  appendFileSync(process.env.GITHUB_OUTPUT, 'phase=' + phase + '_FAILED\n');
+} catch (error) {
+  const category = ['AssertionError', 'TimeoutError', 'TypeError', 'Error', 'RangeError'].includes(error?.name) ? error.name : 'Other';
+  appendFileSync(process.env.GITHUB_OUTPUT, 'phase=' + phase + '_FAILED_' + category + '\n');
   throw Error('CD066_LEG_WORKBENCH_FIXED_CHECK_FAILED');
 }

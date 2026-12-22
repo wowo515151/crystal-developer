@@ -93,3 +93,14 @@ jobs:
         run: |
           [[ "$IDENTITY" =~ ^[0-9a-f]{64}$ && "$BROWSER" == PASS && "$SDK" == PASS ]]
           [[ "$SOURCE" =~ ^[0-9a-f]{64}-[0-9a-f]{64}-[0-9a-f]{64}$ && "$RESULT" =~ ^[0-9a-f]{64}-[0-9a-f]{64}$ ]]
+  browser-phase:
+    needs: verify
+    if: always() && needs.verify.outputs.browserPhase != ''
+    name: Leg browser ${{ needs.verify.outputs.browserPhase }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - env:
+          PHASE: ${{ needs.verify.outputs.browserPhase }}
+        run: '[[ "$PHASE" =~ ^[A-Za-z0-9_]{1,80}$ ]]'
