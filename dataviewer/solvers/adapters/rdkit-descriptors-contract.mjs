@@ -58,7 +58,11 @@ export function validateRDKitDescriptorInput(input) {
   if (lines.length < 6 || lines.some(line => line.length > 120 || /[^\x20-\x7e]/u.test(line))) {
     throw new TypeError('MOL block must contain bounded printable ASCII V2000 records.');
   }
-  if (lines.slice(0, 3).some(line => line.length > 80) || !/(?:^|\s)3D(?:\s|$)/u.test(lines[1])) {
+  // CTfile Formats, V2000 Header Block: the dimensional code occupies columns
+  // 21–22 and can directly follow the date/time. Retain the existing authored
+  // whitespace-delimited form as well. Neither form substitutes for coordinates.
+  const explicit3D = lines[1].slice(20, 22) === '3D' || /(?:^|\s)3D(?:\s|$)/u.test(lines[1]);
+  if (lines.slice(0, 3).some(line => line.length > 80) || !explicit3D) {
     throw new TypeError('MOL block must have three bounded headers and an explicit 3D marker.');
   }
 
