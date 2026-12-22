@@ -12,7 +12,7 @@ const check = (condition, code) => { if (!condition) throw Error(code); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const profilePath = 'solver-pipeline/hosted-lithium-niobate/profile.json';
 const fixture = 'apps/web/owned-workbench/hosted-lithium-niobate-fixture.mjs';
-const phases = new Set(['IDENTITY','SOURCE','NATIVE','BUILD','HOST','BROWSER','FIXTURE','PARITY','CLEANUP']);
+const phases = new Set(['IDENTITY','SOURCE','NATIVE','BUILD','HOST','BROWSER','FIXTURE','FIXTURE_BOOT','FIXTURE_CASES','FIXTURE_BOUNDS','FIXTURE_CANCEL','FIXTURE_CHANGE','PARITY','CLEANUP']);
 let phase = 'IDENTITY';
 async function main() {
   const expected = process.env.EXPECTED_SHA ?? '', probe = process.env.PROBE_ID ?? '';
@@ -116,6 +116,7 @@ async function main() {
     timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
     phase = 'FIXTURE';
     const report = await outcome;
+    if (report.ok !== true && ['BOOT','CASES','BOUNDS','CANCEL','CHANGE'].includes(report.phase)) phase = 'FIXTURE_' + report.phase;
     check(report.ok === true && report.checks >= 14 && Array.isArray(report.rows), 'FIXTURE');
     phase = 'PARITY';
     check(JSON.stringify(report.rows) === JSON.stringify(native), 'BROWSER_NATIVE_PARITY');

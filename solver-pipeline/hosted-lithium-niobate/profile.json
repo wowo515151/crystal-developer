@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "0cf9f12cb320fe4073b52efa43c2d6254da3e61f",
+  "sourceBase": "85fba3608693256c23a4ace620582034495aa2b5",
   "scope": "lithium-niobate",
   "files": [
     {
@@ -401,9 +401,9 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-lithium-niobate-fixture.mjs",
-      "gitBlob": "a8cc794c4dc42fc5f7830bf407a8ce1d9f846492",
-      "sha256": "f067a178e153432299b5834838f5eb09514af1931450173567cff978a6a8f985",
-      "bytes": 2546
+      "gitBlob": "a57e2c54f81b4999dc8d85b37a067b22c9202d07",
+      "sha256": "d5f46e3a5b700a84decf983da5f33dd45a1d0588b5584c2010cd7dffa143df90",
+      "bytes": 2648
     },
     {
       "path": "apps/web/owned-workbench/hosted-mgo-eos-fixture.mjs",
@@ -1859,9 +1859,9 @@
     },
     {
       "path": "scripts/verify-lithium-niobate.mjs",
-      "gitBlob": "4e4389da343966336952af57d573fd58fea4fe02",
-      "sha256": "b7002f1312f3477fb7fa9c8d5d5313bc002c003883ffa4aa09f5ad01eba94a73",
-      "bytes": 10435
+      "gitBlob": "6c329607d799bb79433689a689b2b1fcb298cce2",
+      "sha256": "cb002d21990d0185dc299ebc5b3b08b2194aabaa95f902b85a0030914368fa92",
+      "bytes": 10650
     },
     {
       "path": "scripts/verify-mgo-eos-consumers.mjs",
