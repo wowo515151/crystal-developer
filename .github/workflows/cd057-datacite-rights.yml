@@ -1,0 +1,30 @@
+name: CD-057 exact DOI rights metadata observation
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  observe:
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
+      github.ref == 'refs/heads/main' && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Observe one version DOI metadata response
+        run: /usr/bin/python3 -I -B model-pipeline/observe-cd057-datacite-rights.py
+      - name: Retain bounded first-party metadata report
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: cd057-datacite-rights-observation
+          path: cd057-datacite-evidence/report.json
+          if-no-files-found: error
+          retention-days: 30
