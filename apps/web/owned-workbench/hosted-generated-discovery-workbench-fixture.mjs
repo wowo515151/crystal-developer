@@ -150,10 +150,41 @@ try {
   check(part('result').textContent === '' && part('package').value === '', 'PROJECT_STALE');
   part('saved').click(); await wait(() => part('status').textContent.startsWith('Saved evidence inspected'));
   check(JSON.parse(part('result').textContent).entries.length === 0, 'OTHER');
-  report = { ok: true, outcomeFilter: true, candidateOutcomes: true, commitSelectionSuppressed: true, savedBindings: 3, portableInert: true, tamperRejected: true, editSuppressed: true,
+  phase = 'CAMPAIGN';
+  const campaign = el('generated-discovery-campaign'), control = name => campaign.querySelector('[data-' + name + ']');
+  el('project-id').value = 'project:ui-bound'; el('open').click();
+  await wait(() => el('project-state').textContent.includes('project:ui-bound') && el('status').textContent !== 'Working…');
+  await wait(() => !control('run').disabled);
+  control('run').click(); control('cancel').click();
+  await wait(() => control('status').textContent.startsWith('Native campaign settled'));
+  const partialUI = JSON.parse(control('result').textContent);
+  check(partialUI.accounting.pending > 0 && !control('resume').disabled && !control('save').disabled, 'CAMPAIGN');
+  control('save').click();
+  await wait(() => control('status').textContent.startsWith('Project evidence committed'));
+  check(control('save').disabled, 'CAMPAIGN');
+  control('resume').click();
+  await wait(() => control('status').textContent.startsWith('Native campaign settled'));
+  const completeUI = JSON.parse(control('result').textContent);
+  check(completeUI.accounting.complete === 3 && completeUI.accounting.pending === 0 &&
+    completeUI.rows.some(row => row.outcomes.some(outcome => outcome.outcome === 'missing-evidence')), 'CAMPAIGN');
+  control('save').click();
+  await wait(() => control('status').textContent.startsWith('Project evidence committed'));
+  part('saved').click(); await wait(() => part('status').textContent.startsWith('Saved evidence inspected'));
+  const retainedUI = JSON.parse(part('result').textContent).entries;
+  check(retainedUI.length === 4 && retainedUI[3].parent.sha256 === retainedUI[2].sha256 &&
+    retainedUI[3].requestSHA256 === retainedUI[2].requestSHA256 && retainedUI[3].bindings.photovoltaic === null, 'CAMPAIGN');
+  part('export').click(); await wait(() => part('package').value.length > 0);
+  const exportedUI = part('package').value;
+  el('project-id').value = 'project:ui-other'; el('open').click();
+  await wait(() => el('project-state').textContent.includes('project:ui-other') && el('status').textContent !== 'Working…');
+  part('text').value = exportedUI; part('text').dispatchEvent(new Event('input', { bubbles: true })); part('portable').click();
+  await wait(() => part('status').textContent.startsWith('Package inspected'));
+  check(JSON.parse(part('result').textContent).authority === 'none' && control('save').disabled && control('resume').disabled,
+    'CAMPAIGN');
+  report = { ok: true, campaignWorkflow: true, outcomeFilter: true, candidateOutcomes: true, commitSelectionSuppressed: true, savedBindings: 3, portableInert: true, tamperRejected: true, editSuppressed: true,
     projectSwitchSuppressed: true, scientificAdmission: false };
 } catch (error) {
-  const codes = ['WAIT','SEED','COMMIT_SELECTION','SAVED','OUTCOMES','FILTER','PORTABLE','FOCUS','TAMPER_INPUT','CLEAR','TAMPER','EDIT_STALE','PROJECT_STALE','OTHER'];
+  const codes = ['WAIT','SEED','COMMIT_SELECTION','SAVED','OUTCOMES','FILTER','PORTABLE','FOCUS','TAMPER_INPUT','CLEAR','TAMPER','EDIT_STALE','PROJECT_STALE','OTHER','CAMPAIGN'];
   report = { ok: false, phase, code: codes.includes(error?.fixtureCode) ? error.fixtureCode : 'UNCLASSIFIED' };
 } finally { if (backend) await backend.close(); }
 await fetch('/__generated_discovery_workbench_result', { method: 'POST',

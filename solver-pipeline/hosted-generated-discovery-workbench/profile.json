@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "generated-discovery-workbench",
-  "sourceBase": "f9bce3127dd50c318785975d1129a92794f243ea",
+  "sourceBase": "0bb30bbe17939ebdd0e1ea1e9287826ab2e9bc19",
   "files": [
     {
       "path": "apps/headless/commands/chain-d-replay.mjs",
@@ -45,7 +45,7 @@
     },
     {
       "path": "apps/headless/src/generated-discovery-project-core.ts",
-      "sha256": "bd69438829ff644b0f8ea2a1178f059a2e015b328ce622dff991b64de845b65d"
+      "sha256": "f5caa52d2a14d6bca7833bae063b2ae3669081a4ca0f99f547d0b02309c8adb3"
     },
     {
       "path": "apps/headless/src/mgo-eia-reference-save.ts",
@@ -77,11 +77,11 @@
     },
     {
       "path": "apps/headless/src/project-import-compat.ts",
-      "sha256": "970c6dac03176176e7ca9bc420911708f7a48010d9dc8564adc00ec280440147"
+      "sha256": "a4b0202a8552d1871ec3f09c35af45df7eeae6345a0098d277b6df074b4b0a2f"
     },
     {
       "path": "apps/headless/src/project-research-package.ts",
-      "sha256": "58d58de57c2131a08edc910cd061620a86a1eaf16fd5e64addec11fab88e846f"
+      "sha256": "c79acc953fbc268fb0033a044b70995acddaf15c09e5f40ef301251bf4df8b10"
     },
     {
       "path": "apps/headless/src/project-session.ts",
@@ -197,7 +197,7 @@
     },
     {
       "path": "apps/web/declared-detector/view.mjs",
-      "sha256": "340848bdd98c397aac0b806efff6a61cb7594014ca5a9d6d7bf3dfa48dd27ca7"
+      "sha256": "f0fb2ee84cf20554fe76531f900fa0a2cf9b4835d2254bc3807690d0ea0fb12a"
     },
     {
       "path": "apps/web/generated-discovery/view.mjs",
@@ -221,7 +221,7 @@
     },
     {
       "path": "apps/web/owned-workbench/entry.mjs",
-      "sha256": "7fc23e63ce568a2dc38d73b7e27e2828aca541eb9dd274c459cffcb6b4d700f3"
+      "sha256": "79a6f0ef24fb4ce81ef2749fa71160f52b2afb37f5d5009a72bfb6ea471df072"
     },
     {
       "path": "apps/web/owned-workbench/generated-discovery-project.ts",
@@ -229,15 +229,15 @@
     },
     {
       "path": "apps/web/owned-workbench/generated-discovery-source-pins.mjs",
-      "sha256": "d8e1f4c1878b31b7af12982d565dcf0b35d15fc218a0bf879bdb8bf151949c03"
+      "sha256": "776e8f0799a44e9ea0a10a3ff9b195c338b50099ad290dbf8cced72a69758457"
     },
     {
       "path": "apps/web/owned-workbench/hosted-generated-discovery-workbench-fixture.mjs",
-      "sha256": "0c44346353a6fe9020164f29b738436a1e5e3bed1a84f6989617622532020415"
+      "sha256": "32c0251661aaab9cdd8296f57080834ff980038100e792b16078a3cc5db9b69b"
     },
     {
       "path": "apps/web/owned-workbench/index.html",
-      "sha256": "876bf6772f7c9ac034068910a45a3a9c029297cf23456f45126e9e6fd38231b5"
+      "sha256": "7c06791e7faa0d84621e3f67113ed7f663704df471fc27815f3dd8f4f34235fe"
     },
     {
       "path": "apps/web/owned-workbench/preview-examples.mjs",
@@ -329,7 +329,7 @@
     },
     {
       "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",
-      "sha256": "da560ede84c7062dfd6b681368a798f7ab4c392dcde460685c996f1006f388a9"
+      "sha256": "406bff8fb9573403c0734ecd4643c269c1f95741be2b0c548b9de1b577f95f44"
     },
     {
       "path": "dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs",
@@ -385,7 +385,7 @@
     },
     {
       "path": "dataviewer/solvers/adapters/rdkit-descriptors-contract.mjs",
-      "sha256": "67a21cb10c970cc62e319a8954faad962b442eed32b28e8e4cc1dd34f55ecf44"
+      "sha256": "c10fd739e6aefeae5b42677cc16f3b74861c4f747ebdbafa404765c20e0c130d"
     },
     {
       "path": "LICENSE",
@@ -469,7 +469,7 @@
     },
     {
       "path": "packages/chains/src/chain-b-captured-source.ts",
-      "sha256": "008ebe1add40edeadc53c27095f898ee8429b446c938d89430b781b9a90f339f"
+      "sha256": "e23a9c7459ea42b28ba02eddf72a49292782bef901a01e673f1e65db52b2df2e"
     },
     {
       "path": "packages/chains/src/chain-b-replay.ts",
@@ -477,7 +477,7 @@
     },
     {
       "path": "packages/chains/src/chain-b-study.ts",
-      "sha256": "8c2c37d5033d92db349529004fdb660004229f0d1995ec4a8e86439abd0dce76"
+      "sha256": "702870b6f90d21c0b34d63cbb4ad77964b873bcaa812cb5a1aac3bd8b5d5da32"
     },
     {
       "path": "packages/chains/src/chain-campaign-controller.ts",
@@ -865,11 +865,11 @@
     },
     {
       "path": "packages/projects/src/research-package-dependencies.ts",
-      "sha256": "2af1c12a02e6d9b2b3748492e31cb4943458748ca27a017cb9655e29536b4e7b"
+      "sha256": "48e0fa5b8cdb0f1c62e3a14be6e154ea1b8031282da9eee7ff2cf602987e7258"
     },
     {
       "path": "packages/projects/src/research-package.ts",
-      "sha256": "9de482283f6cad4c91cc2b1f8a4aeeb86f23f4826f73640028cd5ed8af741f18"
+      "sha256": "c3b280a2442755697b892ff03dde117717ede70abee480ba0e91811fe45cd4b3"
     },
     {
       "path": "packages/projects/src/store.ts",
@@ -965,11 +965,11 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "ac419f44b2493402cdcae47274839d7175072a4c1f4057341fad437b71c1fffc"
+      "sha256": "2ee2b5713608c4a27c3da1245405e8fe32ce9740ce98311370381ea8fe503b11"
     },
     {
       "path": "scripts/verify-generated-discovery-workbench.mjs",
-      "sha256": "046c640b9d387b4fc5b48815c2ef59fa23a502ee003eb351dc0bf7b41b8dd071"
+      "sha256": "e7c8665dc5df553366d48d58efc7016745d4191174405df453d8cd6da6cd0516"
     },
     {
       "path": "scripts/verify-indexed-source-profile.mjs",
@@ -986,6 +986,22 @@
     {
       "path": "THIRD_PARTY_NOTICES",
       "sha256": "12a27f931dc9ad5e2e4eef6af4b07ac76abfda08f22a7d8686790cfaad0e083f"
+    },
+    {
+      "path": "apps/headless/src/research-import-staging.ts",
+      "sha256": "fc82e7428477a9dc0b2a8d99d2cec8bd6babfc3e4a596e5c8e88efb1d042155b"
+    },
+    {
+      "path": "apps/web/owned-workbench/project-restore-view.mjs",
+      "sha256": "9ed6858194402815d4bd5bf7eb874d8653fc4f18fabec4dddd931355dffd918e"
+    },
+    {
+      "path": "apps/web/owned-workbench/declared-detector-project.ts",
+      "sha256": "024460d2d8e7d214db23b8b0baba1093c3a8b9aeb973789b81ae7cb35c8c1076"
+    },
+    {
+      "path": "apps/web/generated-discovery/campaign-view.mjs",
+      "sha256": "2e78fac37f7371058244ddfa18547aadfe1efb70886d0550bbbdaf13c639d292"
     }
   ],
   "assets": [

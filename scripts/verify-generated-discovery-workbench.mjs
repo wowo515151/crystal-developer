@@ -35,9 +35,9 @@ let browser, server, timer, result, phase = 'PREFLIGHT', code = 'UNCLASSIFIED';
 const chrome = '/opt/google/chrome/google-chrome';
 const hostCodes = new Set(['IDENTITY','BROWSER_VERSION','SOURCE_PIN','BUILD_INPUT_CLOSURE','BUILD_MANIFEST',
   'OUTPUT_PATH','OUTPUT_PIN','TEST_SOURCE_PIN','FIXTURE_PIN','BROWSER_SPAWN','BROWSER_TIMEOUT','BROWSER_SANDBOX_UNAVAILABLE']);
-const fixturePhases = new Set(['BOOTSTRAP','BIND','ISSUE','SEED','OPEN','INSPECT','EXPORT','INVALID','STALE']);
+const fixturePhases = new Set(['BOOTSTRAP','BIND','ISSUE','SEED','OPEN','INSPECT','EXPORT','INVALID','STALE','CAMPAIGN']);
 const fixtureCodes = new Set(['MODULE_IMPORT','BOOTSTRAP_RUNTIME','UNHANDLED_REJECTION','UNCLASSIFIED',
-  'WAIT','SEED','COMMIT_SELECTION','SAVED','OUTCOMES','FILTER','PORTABLE','FOCUS','TAMPER_INPUT','CLEAR','TAMPER','EDIT_STALE','PROJECT_STALE','OTHER']);
+  'WAIT','SEED','COMMIT_SELECTION','SAVED','OUTCOMES','FILTER','PORTABLE','FOCUS','TAMPER_INPUT','CLEAR','TAMPER','EDIT_STALE','PROJECT_STALE','OTHER','CAMPAIGN']);
 try {
   const { manifest, pins } = verifyHost();
   phase = 'BUILD';
@@ -119,12 +119,12 @@ try { await import('/${fixture}'); } catch { fail('MODULE_IMPORT'); }`;
     phase = fixturePhases.has(report.phase) ? report.phase : 'FIXTURE';
     code = fixtureCodes.has(report.code) ? report.code : 'UNCLASSIFIED';
   }
-  check(report.ok && report.outcomeFilter && report.candidateOutcomes && report.commitSelectionSuppressed && report.savedBindings === 3 && report.portableInert && report.tamperRejected &&
+  check(report.ok && report.campaignWorkflow && report.outcomeFilter && report.candidateOutcomes && report.commitSelectionSuppressed && report.savedBindings === 3 && report.portableInert && report.tamperRejected &&
     report.editSuppressed && report.projectSwitchSuppressed && report.scientificAdmission === false, 'FIXTURE_RESULT');
   result = { sourceCommit: expected, probeId: probe, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
     node: process.versions.node, imageVersion: process.env.ImageVersion, chrome: '158.0.8127.88',
     profileSHA256: sha(readFileSync(profilePath)), buildManifestSHA256: built.manifestSHA256, buildFiles: built.files, report,
-    scope: 'Existing workbench read-only generated evidence and package controls with authored synthetic three-family records; no execution authority or physical admission.' };
+    scope: 'Opt-in declared-candidate campaign with missing model bindings, cancellation/resume, explicit project save and inert inspection/export; separate authored synthetic three-family inspector controls. No physical admission.' };
 } catch (error) {
   // Only fixed, independently allowlisted classifications reach Actions metadata.
   if (hostCodes.has(error?.message)) code = error.message;

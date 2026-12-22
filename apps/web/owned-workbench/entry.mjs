@@ -45,7 +45,9 @@ import { mountSyntheticSLME } from '../chain-slme/view.mjs';
 import { mountChainF } from '../chain-f/view.mjs';
 import { mountCandidateProposals } from '../candidate-proposals/view.mjs';
 import { mountGeneratedDiscoveryInspector } from '../generated-discovery/view.mjs';
-import { inspectGeneratedDiscoveryEvidence, inspectGeneratedDiscoveryPackage, exportGeneratedDiscoveryPackage } from './generated-discovery-project.ts';
+import { mountGeneratedDiscoveryCampaign } from '../generated-discovery/campaign-view.mjs';
+import { createNativeGeneratedDiscovery, readIssuedGeneratedDiscovery } from '../../../packages/chains/src/generated-discovery-campaign.ts';
+import { inspectGeneratedDiscoveryEvidence, inspectGeneratedDiscoveryPackage, exportGeneratedDiscoveryPackage, saveGeneratedDiscoveryEvidence } from './generated-discovery-project.ts';
 import { declaredCandidateChoices, declaredTerminalDemo, readIssuedCandidateTerminal, runDeclaredCandidateProposal, runDeclaredCandidateScreen, runDeclaredCandidateTerminal } from '../../../packages/chains/src/candidate-proposal-service.ts';
 import { createDeclaredChainFClient } from '../../../packages/chains/src/chain-f-service.ts';
 import published from '../../../packages/data/published-packs.json' with { type: 'json' };
@@ -83,6 +85,18 @@ const generatedDiscoveryView = mountGeneratedDiscoveryInspector(byId('generated-
   exportPackage: exportGeneratedDiscoveryPackage
 });
 window.addEventListener('pagehide', event => { if (!event.persisted) generatedDiscoveryView.dispose(); });
+const discoveryCampaign = mountGeneratedDiscoveryCampaign(byId('generated-discovery-campaign'), {
+  current: () => session, createHost: () => createNativeGeneratedDiscovery({}), read: readIssuedGeneratedDiscovery,
+  choices: declaredCandidateChoices,
+  save: async (current, handle, id, revision, parent, selected) => {
+    requireValue(!busy && !evidenceSaving && selected(), 'Project is busy or changed.');
+    evidenceSaving = true;
+    try { return await saveGeneratedDiscoveryEvidence(current, handle, id, revision, parent, selected); }
+    finally { evidenceSaving = false; }
+  },
+  changed: current => { if (session === current) showProjectState(current); }
+});
+window.addEventListener('pagehide', event => { if (!event.persisted) discoveryCampaign.dispose(); });
 let orbitalProjectId = null;
 const orbitalView = mountOrbitalSource(byId('orbital-source-panel'), {
   save: async value => {
@@ -348,6 +362,7 @@ function context(current, revision) {
 function showProjectState(current, refreshExternal = true) {
   const project = current.state.project;
   generatedDiscoveryView.invalidate();
+  discoveryCampaign.projectChanged(current);
   if (orbitalProjectId !== project.id) { orbitalView.invalidate(); orbitalProjectId = project.id; }
   display('project-state', project.id + ' · revision ' + project.revision + ' · ' + current.state.durability
     + (current.state.unsaved ? ' · unsaved' : '')

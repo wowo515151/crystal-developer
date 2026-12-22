@@ -48,8 +48,8 @@ jobs:
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '4d7e0257a79ab5d35994682055ea7d3659fc9a24b670337fdb98f41d76b0ceb5' ]]
-          jq -e '.version == 1 and .scope == "generated-discovery-workbench" and (.files | length) == 246 and (.assets | length) == 23' "$profile" >/dev/null
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '9c54c9edc4ee742a3659ebbafe3729a5964aa9d8aaa6a68f355cbf5a40d58246' ]]
+          jq -e '.version == 1 and .scope == "generated-discovery-workbench" and (.files | length) == 250 and (.assets | length) == 23' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
             case "$file" in
@@ -71,7 +71,7 @@ jobs:
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
           export GIT_NO_LAZY_FETCH=1
-          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-generated-discovery-workbench/profile.json --sha-pinned --workbench --runner scripts/verify-generated-discovery-workbench.mjs --runner-sha256 046c640b9d387b4fc5b48815c2ef59fa23a502ee003eb351dc0bf7b41b8dd071 --fixture apps/web/owned-workbench/hosted-generated-discovery-workbench-fixture.mjs | jq -c '{profile,profileGitBlob,files,assets,bytes,buildInputs,resultRoute}'
+          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-generated-discovery-workbench/profile.json --sha-pinned --workbench --runner scripts/verify-generated-discovery-workbench.mjs --runner-sha256 e7c8665dc5df553366d48d58efc7016745d4191174405df453d8cd6da6cd0516 --fixture apps/web/owned-workbench/hosted-generated-discovery-workbench-fixture.mjs | jq -c '{profile,profileGitBlob,files,assets,bytes,buildInputs,resultRoute}'
       - name: Verify workbench generated evidence inspection
         id: browser
         env:
