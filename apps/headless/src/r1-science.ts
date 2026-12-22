@@ -197,14 +197,7 @@ export class R1Science {
           break;
         }
         const specimen = native.tables.specimens.get(study.specimenId);
-        // A source may explicitly declare a ceramic product for a pellet specimen.
-        // The shape alone cannot establish the product class or transfer properties.
-        const declared = study.request.targets.length === 1 ? study.request.targets[0].spec : null;
-        const mappedCeramic = specimen?.form === 'dense-polycrystalline-pellet' && request.product.form === 'dense-ceramic' &&
-          declared?.form.status === 'known' && declared.form.value === 'dense-ceramic' &&
-          declared.target.phaseMatchPolicy === 'exact' && declared.target.phaseId === material.phaseId &&
-          declared.target.compositionId === material.compositionId;
-        if (!specimen || specimen.form !== request.product.form && !mappedCeramic || !same(specimen.processingHistoryIds, study.binding.processingHistoryIds)) {
+        if (!specimen || specimen.form !== request.product.form || !same(specimen.processingHistoryIds, study.binding.processingHistoryIds)) {
           notes.push(diagnostic('SPECIMEN_PRODUCT_MISMATCH', 'Actual specimen/form/history binding differs from requested product'));
           continue;
         }
@@ -388,7 +381,7 @@ export class R1Science {
     const target = targets[0];
     const form = target.spec.form;
     if (form.status !== 'known') return { status: 'unavailable', reason: 'TARGET_PRODUCT_FORM_UNKNOWN' };
-    const profile = form.value === 'dense-ceramic' ? 'densified-ceramic-mass'
+    const profile = form.value === 'dense-ceramic' || form.value === 'ceramic-body' ? 'densified-ceramic-mass'
       : form.value === 'film' ? 'absorber-film'
       : form.value === 'thermoelectric-leg' ? 'processed-thermoelectric-leg' : null;
     if (!profile) return { status: 'unavailable', reason: 'PRODUCT_FORM_PROFILE_UNSUPPORTED' };
@@ -404,27 +397,19 @@ export class R1Science {
       const history = reviewProcessingBinding(specimen ?? null, cost.projectedFlow,
         { catalogue: route.study.catalogue, operationProducers: route.operationProducers }, this.services.contracts,
         this.services.createRational, route.study.context, () => {});
-      const declared = route.study.request.targets.length === 1 ? route.study.request.targets[0].spec : null;
-      const sourceForm = route.source.targets[0]?.spec.form;
-      const mappedCeramic = specimen?.form === 'dense-polycrystalline-pellet' && form.value === 'dense-ceramic' &&
-        declared?.form.status === 'known' && declared.form.value === form.value &&
-        sourceForm?.status === 'known' && sourceForm.value === form.value &&
-        declared.target.phaseMatchPolicy === 'exact' && declared.target.phaseId === phase?.id &&
-        declared.target.compositionId === phase?.compositionId;
       const identity = !!specimen && !!phase && specimen.phaseId === phase.id &&
         target.spec.target.phaseMatchPolicy === 'exact' && target.spec.target.phaseId === phase.id &&
         target.spec.target.compositionId === phase.compositionId && route.row.materialId === route.material.row.id &&
         route.material.row.specimenId === specimen.id && same(route.source.targets[0]?.spec.target, target.spec.target) &&
-        (specimen.form === form.value || mappedCeramic) &&
+        specimen.form === form.value &&
         same(route.source.operations.map(op => op.recipe), cost.projectedFlow.operations.map(op => op.recipe));
       const properties = identity && history.history.status === 'pass' && history.producers.status === 'pass' && productCost.status === 'known'
         ? route.material.observations.filter(record => record.subject.kind === 'specimen' && record.subject.id === specimen!.id)
           .map(record => {
-            // Only the declared product request supplies conditions. Map its form
-            // to the exact source specimen only for the verified source mapping.
+            // Only the declared product request supplies property conditions.
+            // The exact bound specimen provides the separately checked form.
             const wanted = target.spec.propertyConditions;
-            const formCompatible = wanted.form === undefined || wanted.form === specimen!.form ||
-              (mappedCeramic && wanted.form === form.value);
+            const formCompatible = wanted.form === undefined || wanted.form === specimen!.form;
             const conditions = formCompatible ? { ...wanted, form: specimen!.form } : wanted;
             const decision = assessPropertyApplicability(record, { subject: { kind: 'specimen', id: specimen!.id },
               propertyId: record.propertyId, unit: record.unit, ...(record.basis ? { basis: record.basis } : {}), conditions,

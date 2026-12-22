@@ -35,6 +35,7 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
       - name: Verify generated contracts
         run: |
+          node scripts/generate-contracts.mjs
           node scripts/generate-contracts.mjs --check
           node scripts/check-contracts.mjs
           git diff --exit-code

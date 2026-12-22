@@ -105,7 +105,11 @@ export function deriveApplicationProductCostContext(raw: unknown, services: Appl
     lineage.length > 0 && profile.requiredOperations.every(required => lineage.some(id =>
       operations.get(id)?.recipe.steps.some(step => step.operation === required))));
   const failedChecks = Object.entries(flowTarget.checks).filter(([, check]) => check.status !== 'pass').map(([name]) => `TARGET_${name.toUpperCase()}_CHECK_NOT_PASS`);
-  if (target.spec.form.status !== 'known' || target.spec.form.value !== profile.form) failedChecks.push('DECLARED_TARGET_FORM_DOES_NOT_MATCH_APPLICATION_PRODUCT');
+  // The public specimen contract calls this form ceramic-body. Densification
+  // is separately required on every route lineage; this does not establish density.
+  const acceptedForm = target.spec.form.status === 'known' && (target.spec.form.value === profile.form ||
+    data.profile === 'densified-ceramic-mass' && target.spec.form.value === 'ceramic-body');
+  if (!acceptedForm) failedChecks.push('DECLARED_TARGET_FORM_DOES_NOT_MATCH_APPLICATION_PRODUCT');
   if (!routeOperationIds.length) failedChecks.push('TARGET_LINKED_MANUFACTURING_ROUTE_NOT_FOUND');
   if (route.withdrawalLineages.some(lineage => lineage.length === 0)) failedChecks.push('TARGET_WITHDRAWAL_HAS_NO_NATIVE_PRODUCER_ROUTE');
   if (routeOperationIds.length && !routeCoversRequiredOperations) for (const required of profile.requiredOperations)

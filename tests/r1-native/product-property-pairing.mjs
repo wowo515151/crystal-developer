@@ -5,8 +5,8 @@ import { defaultRunBudget } from '../../packages/runner/src/run-controller.ts';
 import { createR1NativeRun } from '../../apps/headless/src/r1-native.ts';
 import { sourceFixture, sha } from './fixture.mjs';
 
-// Explicitly author a ceramic product declaration for the existing fictional
-// pellet study. The specimen remains a pellet and no real material is admitted.
+// Explicitly declare a ceramic specimen in this fictional study. The source
+// catalogue requires specimen and product forms to match exactly.
 export async function checkProductPropertyPairing(environment) {
   const requestedConditions = {
     temperature: { value: 500, unit: 'K' }, direction: 'synthetic-isotropic-average', tensorConvention: 'scalar-isotropic',
@@ -14,13 +14,21 @@ export async function checkProductPropertyPairing(environment) {
     measurementMethod: 'synthetic:hand-transport', contribution: 'total', electricalBoundary: 'open-circuit',
   };
   const fixture = await sourceFixture(environment, dataset => {
-    const form = value => { if (value?.status === 'known' && value.value === 'dense-polycrystalline-pellet') value.value = 'dense-ceramic'; };
+    const form = value => { if (value?.status === 'known' && value.value === 'dense-polycrystalline-pellet') value.value = 'ceramic-body'; };
     const recipe = item => {
       for (const state of item.states) if (item.outputs.includes(state.id)) {
         form(state.form);
         state.propertyConditions = structuredClone(requestedConditions);
       }
     };
+    for (const specimen of dataset.specimens) {
+      assert.equal(specimen.form, 'dense-polycrystalline-pellet');
+      specimen.form = 'ceramic-body';
+    }
+    for (const property of dataset.properties) {
+      assert.equal(property.conditions.form, 'dense-polycrystalline-pellet');
+      property.conditions.form = 'ceramic-body';
+    }
     for (const record of dataset.recipes) {
       assert.equal(record.kind, 'synthetic-reference-study');
       for (const target of record.request.targets) form(target.spec.form);
@@ -51,7 +59,7 @@ export async function checkProductPropertyPairing(environment) {
     for (const [conditions, expected] of [[requestedConditions, 'matched-declared-specimen'],
       [{ temperature: { value: 500, unit: 'K' } }, 'unavailable']]) {
       const paths = await invoke('synthesis.plan', [{ catalog, targets: found.matches, scenario,
-        product: { form: 'dense-ceramic', acceptedMassKg: 1, conditions },
+        product: { form: 'ceramic-body', acceptedMassKg: 1, conditions },
         limits: { maxSteps: 4, maxStates: 10000, maxRoutesPerTarget: 3 } }]);
       assert.equal(paths.routes.count, 2);
       const evaluations = await invoke('cost.evaluate', [{ routes: paths.routes, scenario, missingInputs: 'separate' }]);
