@@ -11,7 +11,7 @@ const check = (condition, code) => { if (!condition) throw Error(code); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const profilePath = 'solver-pipeline/hosted-nist3451-calibration/profile.json';
 const fixture = 'apps/web/owned-workbench/hosted-nist-srm3451-calibration-fixture.mjs';
-const phases = new Set(['IDENTITY','SOURCE','NATIVE','BUILD','HOST','BROWSER','FIXTURE','PARITY','CLEANUP']);
+const phases = new Set(['IDENTITY','SOURCE','NATIVE','NATIVE_CALL','NATIVE_AGENT','NATIVE_SCOPE','NATIVE_RANGE','NATIVE_FIT','NATIVE_FLAGS','NATIVE_GUARD','BUILD','HOST','BROWSER','FIXTURE','PARITY','CLEANUP']);
 let phase = 'IDENTITY';
 async function main() {
   const expected = process.env.EXPECTED_SHA ?? '', probe = process.env.PROBE_ID ?? '';
@@ -37,28 +37,35 @@ async function main() {
     [390,-210,null],[10.09,-20.83,null],[9,-20,null],[391,-208.17,null]
   ]) {
     const request = { materialId: 'NIST-SRM-3451', temperatureK, observedMicroVPerK, expandedUncertainty };
+    phase = 'NATIVE_CALL';
     const value = await compareNist3451Calibration(request);
     const command = { protocolVersion: 1, requestId: 'nist3451:' + temperatureK,
       method: 'materials.nist3451.calibration', arguments: [request] };
+    phase = 'NATIVE_AGENT';
     const response = JSON.parse(await dispatchNist3451CalibrationAgent(JSON.stringify(command)));
     check(response.ok && response.requestId === command.requestId && JSON.stringify(response.value) === JSON.stringify(value), 'AGENT_PARITY');
+    phase = 'NATIVE_SCOPE';
     check(value.inputTrust === 'caller-declared-unverified' && value.specimenIdentity === 'unverified' &&
       value.scientificAdmission === false && value.statisticalSignificance === 'not-assessed' &&
       value.source.pdfSHA256 === 'eea5776af218cd2c95aeffcf3bb3c865fbd5e5c86604428ad16eaa7cf0a2ffbf' &&
       value.certification.expires === '2031-09-01', 'SCOPE');
+    phase = 'NATIVE_RANGE';
     if (temperatureK < 10.09 || temperatureK > 390) check(value.status === 'unknown' && value.reference === null && value.residual === null, 'RANGE');
     else {
+      phase = 'NATIVE_FIT';
       const x = temperatureK - 295;
       const expectedFit = -230.03 - 0.22040*x + 0.0039706*x**2 + 0.0000072922*x**3 - 1.0864e-9*x**4;
       check(value.status === 'compared' && Math.abs(value.reference.seebeck - expectedFit) < 1e-11 &&
         Math.abs(value.residual - (observedMicroVPerK - expectedFit)) < 1e-11 &&
         value.reference.uncertainty.coverageFactor === 2 &&
         value.reference.uncertainty.kind === 'source-nearby-expanded-approximation', 'SOURCE_FIT');
+      phase = 'NATIVE_FLAGS';
       if (temperatureK === 240.52) check(value.reference.uncertainty.sourceKnot.rowFlags.includes('PRINTED_UNCERTAINTY_INCONSISTENCY'), 'PRINTED_FLAG');
       if (temperatureK === 390) check(value.reference.uncertainty.sourceKnot.rowFlags.includes('OUTSIDE_NOMINAL_TITLE_RANGE'), 'EDGE_FLAG');
     }
     native.push(value);
   }
+  phase = 'NATIVE_GUARD';
   const valid = { materialId: 'NIST-SRM-3451', temperatureK: 295, observedMicroVPerK: -230.03, expandedUncertainty: null };
   const abort = new AbortController(); abort.abort();
   for (const [request, signal] of [[{...valid, materialId:'other'},undefined], [{...valid, temperatureK:NaN},undefined],
