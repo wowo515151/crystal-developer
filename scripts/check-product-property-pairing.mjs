@@ -23,7 +23,7 @@ assertNoRootExtensions(process.cwd());
 assert.match(process.env.GITHUB_SHA ?? '', /^[a-f0-9]{40}$/);
 assert.equal(process.env.GITHUB_REPOSITORY, 'wowo515151/crystal-developer');
 const mode = process.argv[2];
-assert.ok(mode === 'types' || mode === 'pairing');
+assert.ok(mode === 'types' || mode === 'pairing' || mode === 'film');
 if (mode === 'types') {
 phase('TYPES');
 const { default: ts } = await import('typescript');
@@ -44,7 +44,7 @@ const { default: Fraction } = await import('fraction.js');
 const { default: Decimal } = await import('decimal.js');
 const { checkProductPropertyPairing } = await import('../tests/r1-native/product-property-pairing.mjs');
 try {
-  const result = await checkProductPropertyPairing({ validators, Fraction, Decimal, checkpoint: phase });
+  const result = await checkProductPropertyPairing({ validators, Fraction, Decimal, checkpoint: phase }, mode === 'film' ? 'film' : 'ceramic');
 assert.deepEqual(result, { matched: 2, missingContext: 2, unsupportedTransport: true });
 } catch (error) {
   const code = codes.includes(error?.code) ? error.code : error instanceof TypeError ? 'TYPE_ERROR' : 'OTHER';

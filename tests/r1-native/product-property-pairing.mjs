@@ -9,29 +9,34 @@ import { sourceFixture, sha } from './fixture.mjs';
 
 // Explicitly declare a ceramic specimen in this fictional study. The source
 // catalogue requires specimen and product forms to match exactly.
-export async function checkProductPropertyPairing(environment) {
+export async function checkProductPropertyPairing(environment, product = 'ceramic') {
+  assert.ok(product === 'ceramic' || product === 'film');
+  const film = product === 'film', formName = film ? 'thin-film' : 'ceramic-body';
+  const dimension = { axis: 'thickness', range: { lower: { value: 2, unit: 'um' }, upper: { value: 2, unit: 'um' } } };
   const checkpoint = name => environment.checkpoint?.(name);
   const requestedConditions = {
     temperature: { value: 500, unit: 'K' }, pressure: { value: 100000, unit: 'Pa' },
   };
   checkpoint('FIXTURE');
   const fixture = await sourceFixture(environment, dataset => {
-    const form = value => { if (value?.status === 'known' && value.value === 'dense-polycrystalline-pellet') value.value = 'ceramic-body'; };
+    const form = value => { if (value?.status === 'known' && value.value === 'dense-polycrystalline-pellet') value.value = formName; };
     const recipe = item => {
       for (const state of item.states) if (item.outputs.includes(state.id)) {
         form(state.form);
         state.propertyConditions = structuredClone(requestedConditions);
+        if (film) state.dimensions = { status: 'known', value: [structuredClone(dimension)] };
       }
+      if (film) for (const step of item.steps) step.operation = 'growth';
     };
     checkpoint('SPECIMENS');
     for (const specimen of dataset.specimens) {
       assert.equal(specimen.form, 'dense-polycrystalline-pellet');
-      specimen.form = 'ceramic-body';
+      specimen.form = formName;
     }
     checkpoint('PROPERTIES');
-    const source = { id: 'firstparty:synthetic-ceramic-body-pairing',
+    const source = { id: 'firstparty:synthetic-' + formName + '-pairing',
       url: `https://github.com/wowo515151/crystal-developer/blob/${process.env.GITHUB_SHA}/tests/r1-native/product-property-pairing.mjs`,
-      doi: null, originalRecord: 'fictional ceramic-body scenario transformation', snapshotVersion: process.env.GITHUB_SHA,
+      doi: null, originalRecord: 'fictional ' + formName + ' scenario transformation', snapshotVersion: process.env.GITHUB_SHA,
       snapshotHash: sha(readFileSync(new URL(import.meta.url))), license: 'MIT',
       retrievedAt: dataset.phases[0].provenance.sources[0].retrievedAt };
     const attach = record => record.provenance.sources.push(structuredClone(source));
@@ -44,7 +49,7 @@ export async function checkProductPropertyPairing(environment) {
       assert.ok(inputs.every(Boolean) && previous);
       for (const input of inputs) {
         assert.equal(input.conditions.form, 'dense-polycrystalline-pellet');
-        input.conditions.form = 'ceramic-body';
+        input.conditions.form = formName;
         attach(input);
       }
       const phase = dataset.phases.find(item => item.id === specimen.phaseId);
@@ -54,7 +59,7 @@ export async function checkProductPropertyPairing(environment) {
       // Independent declared fixture value, never a measured or derived density.
       const method = { id: 'synthetic:declared-density', version: '1' };
       dataset.properties.push({ id: previous.id.replace(/:zt$/, ':density'), subject: structuredClone(previous.subject),
-        propertyId: 'density', unit: 'kg/m3', conditions: { ...structuredClone(requestedConditions), form: 'ceramic-body' },
+        propertyId: 'density', unit: 'kg/m3', conditions: { ...structuredClone(requestedConditions), form: formName },
         method, value: { kind: 'scalar', value: { status: 'known', value: 3500 } },
         uncertainty: { kind: 'unknown', reasons: ['Synthetic fixture; no measured uncertainty.'] },
         provenance: { ...structuredClone(inputs[0].provenance), sources: [structuredClone(source)],
@@ -65,12 +70,12 @@ export async function checkProductPropertyPairing(environment) {
     checkpoint('RECIPES');
     for (const record of dataset.recipes) {
       assert.equal(record.kind, 'synthetic-reference-study');
-      for (const target of record.request.targets) form(target.spec.form);
+      for (const target of record.request.targets) { form(target.spec.form); if (film) target.spec.dimensions = [structuredClone(dimension)]; }
       for (const producer of record.catalogue.producers) recipe(producer.recipe);
       for (const operation of record.costFlow.operations) recipe(operation.recipe);
-      for (const target of record.costFlow.targets) form(target.spec.form);
+      for (const target of record.costFlow.targets) { form(target.spec.form); if (film) target.spec.dimensions = [structuredClone(dimension)]; }
     }
-  }, 'Actual first-party fictional ceramic-body property and cost source JSON');
+  }, film ? 'Actual first-party fictional thin-film property and cost source JSON' : 'Actual first-party fictional ceramic-body property and cost source JSON');
   const source = '', abort = new AbortController();
   const store = new ArtifactStore({ projectId: 'project:product-pairing', backend: new MemoryArtifactBackend(),
     validators: environment.validators, authorizeSelection: () => true });
@@ -93,11 +98,13 @@ export async function checkProductPropertyPairing(environment) {
     const found = await invoke('materials.search', [{ catalog, properties: [{ id: 'zt', at: { temperatureK: 500 } },
       { id: 'density', at: { temperatureK: 500 } }],
       evidencePolicy: 'tutorial-records', unknown: 'separate', limit: 100 }]);
-    for (const [conditions, expected] of [[requestedConditions, 'matched-declared-specimen'],
-      [{ temperature: { value: 500, unit: 'K' } }, 'unavailable']]) {
+    const cases = [[requestedConditions, 'matched-declared-specimen', true],
+      [{ temperature: { value: 500, unit: 'K' } }, 'unavailable', true],
+      ...(film ? [[requestedConditions, 'unavailable', false]] : [])];
+    for (const [conditions, expected, includeThickness] of cases) {
       checkpoint('PLAN');
       const paths = await invoke('synthesis.plan', [{ catalog, targets: found.matches, scenario,
-        product: { form: 'ceramic-body', acceptedMassKg: 1, conditions },
+        product: { form: formName, acceptedMassKg: 1, conditions, ...(film ? { dimensions: includeThickness ? [dimension] : [] } : {}) },
         limits: { maxSteps: 4, maxStates: 10000, maxRoutesPerTarget: 3 } }]);
       assert.equal(paths.routes.count, 2);
       checkpoint('COST');
@@ -110,13 +117,21 @@ export async function checkProductPropertyPairing(environment) {
         const descriptor = store.read(await store.select(view.descriptorArtifactId), { offset: 0, limit: 1 }).rows[0].value;
         const context = descriptor.productCostContext;
         checkpoint('STATUS');
-        assert.equal(context.status, 'known');
+        assert.equal(context.status, film && expected === 'unavailable' ? 'unknown' : 'known');
+        if (film && expected !== 'unavailable') {
+          assert.equal(context.basis.unit, 'CAD/m2');
+          assert.equal(context.basis.basisEvidence.density.value, '3500');
+          assert.equal(context.basis.basisEvidence.thickness.value, '0.000002');
+          assert.ok(['0.245', '0.28'].includes(context.basis.value));
+        }
+        if (film && !includeThickness) assert.ok(context.reasons.includes('Independently supported thickness is missing'));
         checkpoint('PAIR');
         assert.equal(context.candidatePropertyPairing, expected);
         checkpoint('ADMISSION');
         assert.equal(context.scientificAdmission, false);
         checkpoint('EVIDENCE');
-        assert.ok(context.propertyEvidence.some(record => record.propertyId === 'density' &&
+        if (film && expected === 'unavailable') assert.equal(context.basis.status, 'unknown');
+        else assert.ok(context.propertyEvidence.some(record => record.propertyId === 'density' &&
           record.status === (expected === 'unavailable' ? 'unknown' : 'matched') && record.provenance.origin === 'synthetic_fixture'));
       }
     }
@@ -125,7 +140,7 @@ export async function checkProductPropertyPairing(environment) {
     checkpoint('UNSUPPORTED');
     const unsupported = await broker.dispatch({ protocolVersion: 1, runId: 'run:product-pairing', requestId: 'request:' + ++sequence,
       method: 'synthesis.plan', arguments: [{ catalog, targets: found.matches, scenario,
-        product: { form: 'ceramic-body', acceptedMassKg: 1, conditions: { temperature: { value: 500, unit: 'K' },
+        product: { form: formName, acceptedMassKg: 1, conditions: { temperature: { value: 500, unit: 'K' },
           direction: 'synthetic-isotropic-average', tensorConvention: 'scalar-isotropic', doping: 'synthetic-undoped',
           carrierType: 'synthetic-electrons', carrierConcentration: { value: 1e25, unit: '1/m3' },
           measurementMethod: 'synthetic:hand-transport', contribution: 'total', electricalBoundary: 'open-circuit' } },

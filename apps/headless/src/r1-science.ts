@@ -34,7 +34,8 @@ import type {
 import type {
   PropertyRecord
 } from '../../../packages/core/src/properties.ts';
-import { assessPropertyApplicability } from '../../../packages/core/src/properties.ts';
+import { assessPropertyApplicability, convertQuantity } from '../../../packages/core/src/properties.ts';
+import type { SupportedProductMeasure } from '../../../packages/applications/src/product-cost.ts';
 import { reviewProcessingBinding } from '../../../packages/ranking/src/specimen-processing.ts';
 import {
   FinancialArithmetic
@@ -382,15 +383,10 @@ export class R1Science {
     const form = target.spec.form;
     if (form.status !== 'known') return { status: 'unavailable', reason: 'TARGET_PRODUCT_FORM_UNKNOWN' };
     const profile = form.value === 'dense-ceramic' || form.value === 'ceramic-body' ? 'densified-ceramic-mass'
-      : form.value === 'film' ? 'absorber-film'
+      : form.value === 'film' || form.value === 'thin-film' ? 'absorber-film'
       : form.value === 'thermoelectric-leg' ? 'processed-thermoelectric-leg' : null;
     if (!profile) return { status: 'unavailable', reason: 'PRODUCT_FORM_PROFILE_UNSUPPORTED' };
     try {
-      // Area and piece measures are not supplied by this view. The application
-      // contract retains their absence; a declared form is not route evidence.
-      const productCost = deriveApplicationProductCostContext({ profile, evaluation: cost, targetId: target.id }, {
-        economics: this.economics, Decimal: this.services.Decimal, processContracts: this.services.contracts
-      });
       const graph = catalogueSnapshot(route.material.catalogue);
       const specimen = route.row.specimenId ? graph.tables.specimens.get(route.row.specimenId) : undefined;
       const phase = graph.tables.phases.get(route.row.phaseId);
@@ -403,6 +399,45 @@ export class R1Science {
         route.material.row.specimenId === specimen.id && same(route.source.targets[0]?.spec.target, target.spec.target) &&
         specimen.form === form.value &&
         same(route.source.operations.map(op => op.recipe), cost.projectedFlow.operations.map(op => op.recipe));
+      let density: SupportedProductMeasure | undefined, thickness: SupportedProductMeasure | undefined;
+      if (profile === 'absorber-film' && form.value === 'thin-film' && identity && history.history.status === 'pass' && history.producers.status === 'pass') {
+        const context = target.spec.propertyConditions;
+        const measures = route.material.observations.filter(record => record.propertyId === 'density' && record.unit === 'kg/m3' &&
+          record.subject.kind === 'specimen' && record.subject.id === specimen!.id && record.value.kind === 'scalar' && record.value.value.status === 'known' &&
+          assessPropertyApplicability(record, { subject: { kind: 'specimen', id: specimen!.id }, propertyId: 'density', unit: 'kg/m3',
+            conditions: { ...context, form: form.value }, evidence: { phaseMatch: 'exact' } }, this.services.contracts).status === 'applicable');
+        const record = measures.length === 1 ? measures[0] : undefined;
+        if (record?.value.kind === 'scalar' && record.value.value.status === 'known' && record.value.value.value > 0 &&
+            ['reviewed_source', 'independently_tested'].includes(record.provenance.review)) {
+          density = { value: new this.services.Decimal(record.value.value.value).toFixed(), unit: 'kg/m3', basis: `accepted-target:${target.id}`, context,
+            evidence: { status: 'supported-model', references: record.provenance.sources.map(source => source.url), provenance: record.provenance,
+              limitations: ['Exact declared specimen density only; no physical admission.'] } };
+        }
+        // Each accepted withdrawal must have the same explicit, supported
+        // terminal thickness. Requested dimensions alone are not measurements.
+        const states = target.withdrawals.map(withdrawal => {
+          const producers = cost.projectedFlow.operations.filter(op => op.outputs.some(output => output.lotId === withdrawal.lotId));
+          const op = producers.length === 1 ? producers[0] : undefined;
+          const output = op?.outputs.find(item => item.lotId === withdrawal.lotId);
+          return op?.recipe.states.find(state => state.id === output?.stateId);
+        });
+        const state = states[0];
+        if (state && states.every(item => item && same(item.dimensions, state.dimensions) && same(item.evidence, state.evidence)) &&
+            state.form.status === 'known' && state.form.value === 'thin-film' && state.dimensions.status === 'known' &&
+            (state.evidence.status === 'supported-model' || state.evidence.status === 'experimental') &&
+            state.evidence.provenance.phaseMatch === 'exact' && ['reviewed_source', 'independently_tested'].includes(state.evidence.provenance.review)) {
+          const dimension = state.dimensions.value.find(item => item.axis === 'thickness');
+          if (dimension && target.spec.dimensions.some(item => same(item, dimension))) {
+            const lower = convertQuantity(dimension.range.lower, 'm'), upper = convertQuantity(dimension.range.upper, 'm');
+            if (lower.value > 0 && same(lower, upper)) thickness = { value: new this.services.Decimal(lower.value).toFixed(), unit: 'm',
+              basis: `accepted-target:${target.id}`, context, evidence: state.evidence };
+          }
+        }
+      }
+      const productCost = deriveApplicationProductCostContext({ profile, evaluation: cost, targetId: target.id,
+        ...(density ? { density } : {}), ...(thickness ? { thickness } : {}) }, {
+        economics: this.economics, Decimal: this.services.Decimal, processContracts: this.services.contracts
+      });
       const properties = identity && history.history.status === 'pass' && history.producers.status === 'pass' && productCost.status === 'known'
         ? route.material.observations.filter(record => record.subject.kind === 'specimen' && record.subject.id === specimen!.id)
           .map(record => {

@@ -108,6 +108,7 @@ export function deriveApplicationProductCostContext(raw: unknown, services: Appl
   // The public specimen contract calls this form ceramic-body. Densification
   // is separately required on every route lineage; this does not establish density.
   const acceptedForm = target.spec.form.status === 'known' && (target.spec.form.value === profile.form ||
+    data.profile === 'absorber-film' && target.spec.form.value === 'thin-film' ||
     data.profile === 'densified-ceramic-mass' && target.spec.form.value === 'ceramic-body');
   if (!acceptedForm) failedChecks.push('DECLARED_TARGET_FORM_DOES_NOT_MATCH_APPLICATION_PRODUCT');
   if (!routeOperationIds.length) failedChecks.push('TARGET_LINKED_MANUFACTURING_ROUTE_NOT_FOUND');
