@@ -93,12 +93,15 @@ def prototype_labels(executable, poscars, home, deadline, grouping_policy):
 
 
 def structural_stage(archive, entry, pins, policy, work, deb, report):
+    report["activeBoundary"] = "structural-dependencies"
     broad = G.BASE.load_broad_policy()
     _, _, split, elements, refs, assignment = G.BASE.BASE.dependencies(broad, pins)
+    report["activeBoundary"] = "structural-population"
     with archive.open(entry) as stream:
         groups, prepared, counts = G.structural_population(
             G.CONTROLLER.normalization.iter_records(stream, pins["bounds"]),
-            split, elements, refs, assignment, pins["source"]["records"])
+            split, elements, refs, assignment, broad["source"]["records"])
+    report["activeBoundary"] = "structural-population-identity"
     expected = G.load_policy()["source"]["broadMembership"]
     if counts["domainRecords"] != expected["records"] or counts["domainCompositions"] != expected["compositions"]:
         raise ValueError("BROAD_POPULATION_MISMATCH")
@@ -107,6 +110,7 @@ def structural_stage(archive, entry, pins, policy, work, deb, report):
     report["sampling"] = sampling
     if not sampling["recordBoundMet"]:
         raise ValueError("SAMPLE_BOUND")
+    report["activeBoundary"] = "structural-pair-preflight"
     plan = S.anonymous_plan(selected, policy["anonymous"]["maximumCalls"])
     # An optimistic upper bound: even perfect results for every planned pair
     # cannot resolve unplanned cross-role pairs. No AFLOW process is launched
@@ -126,6 +130,7 @@ def structural_stage(archive, entry, pins, policy, work, deb, report):
         freeze_path, freeze_hash = seal(rows, summary, {}, empty, [], policy, work, report)
         return rows, summary, freeze_path, freeze_hash, split, elements
     ordinals = {i for g in selected for i in g["recordOrdinals"]}
+    report["activeBoundary"] = "structural-poscar-preparation"
     poscars, states = {}, Counter()
     with archive.open(entry) as stream:
         for i, record in enumerate(G.CONTROLLER.normalization.iter_records(stream, pins["bounds"])):
@@ -162,6 +167,7 @@ def structural_stage(archive, entry, pins, policy, work, deb, report):
     home.mkdir(mode=0o700)
     start = time.monotonic()
     deadline = start + policy["anonymous"]["overallSeconds"]
+    report["activeBoundary"] = "structural-prototype-calls"
     labels, call_states = prototype_labels(executables[0], poscars, home,
         start + policy["anonymous"]["prototypeSeconds"], G.load_policy())
     for i in ordinals:
@@ -171,6 +177,7 @@ def structural_stage(archive, entry, pins, policy, work, deb, report):
         "resolution": G.CORE.summarize_resolution(selected, labels)}
     results, outcomes = [[None, None] for _ in plan["pairs"]], Counter()
     calls = 0
+    report["activeBoundary"] = "structural-anonymous-calls"
     for index, (a, b) in enumerate(plan["pairs"]):
         if time.monotonic() >= deadline - policy["anonymous"]["stopLaunchingSecondsBeforeDeadline"]:
             break
@@ -187,6 +194,7 @@ def structural_stage(archive, entry, pins, policy, work, deb, report):
         [{"compositionKey": g["compositionKey"], "recordOrdinal": i} for g in selected for i in g["recordOrdinals"]],
         policy["anonymous"]["sameSpeciesMaximumCalls"])
     same_results, same_calls = [[None, None] for _ in same_plan["plannedPairs"]], 0
+    report["activeBoundary"] = "structural-same-species-calls"
     for index, (a, b) in enumerate(same_plan["plannedPairs"]):
         if time.monotonic() >= deadline - 60:
             break
@@ -202,6 +210,7 @@ def structural_stage(archive, entry, pins, policy, work, deb, report):
     report["anonymous"] = {"candidatePairs": plan["candidatePairs"], "plannedPairs": len(plan["pairs"]),
         "unexaminedPairs": plan["unexaminedPairs"], "actualCalls": calls, "callStates": dict(outcomes)}
     report["sameSpecies"] = same
+    report["activeBoundary"] = "structural-freeze"
     rows, summary = S.freeze(selected, prepared, labels, anonymous, same, G.CORE, policy)
     path, frozen_hash = seal(rows, summary, labels, anonymous, same_results, policy, work, report)
     return rows, summary, path, frozen_hash, split, elements
@@ -229,10 +238,12 @@ def seal(rows, summary, labels, anonymous, same_results, policy, work, report):
 
 
 def fit_stage(archive, entry, pins, policy, frozen_rows, freeze_path, freeze_hash, split, elements, report):
+    report["activeBoundary"] = "fit-frozen-membership"
     if hashlib.sha256(freeze_path.read_bytes()).hexdigest() != freeze_hash:
         raise ValueError("FROZEN_MEMBERSHIP_CHANGED")
     consumed = []
     def stage(role):
+        report["activeBoundary"] = "fit-" + role
         if role != ROLES[len(consumed)] or hashlib.sha256(freeze_path.read_bytes()).hexdigest() != freeze_hash:
             raise ValueError("FROZEN_MEMBERSHIP_CHANGED")
         consumed.append(role)
