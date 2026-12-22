@@ -83,8 +83,27 @@ scheduler and runtime closure for any deployed opt-in use.
 
 The normal staging script currently covers NMA.js, OpenMM, WebGPU-Q, LAMMPS
 and Molstar. Its copy step validates engine-specific manifests and notices.
-GANSU would need reviewed loader, worker and WASM distribution and dependency
-notices. GPU.js would need the pinned browser bundle and its distribution
-notices. Both would also need the scheduler emitted as browser JavaScript at
-a resolvable site URL. The hosted qualification server supplied these routes.
-No normal-build provisioning or public redistribution qualification is claimed.
+The pinned GANSU tree supplies the loader, worker and two WASM binaries, but
+its Rust lock includes wasm-bindgen and supporting crates. The repository
+license alone does not establish a binary notice inventory. GPU.js supplies
+the pinned browser bundle and MIT license. Its lock declares acorn 8.14.0,
+gpu-mock.js 1.4.1 and webgpu 0.2.9 as MIT dependencies. The pinned `dist` tree
+has no separate license-notice file for the bundle. The exact bundled subset
+and applicable notices still need review before public distribution.
+
+Both adapters also need the scheduler emitted as browser JavaScript at a
+resolvable site URL. The hosted qualification server supplied these routes.
+The existing staging and copy steps do not provision either runtime or the
+scheduler. No normal-build provisioning or public redistribution qualification
+is claimed. Adding a new distribution manifest and notice closure is outside
+the bounded consumer check.
+
+The [TensorFlow.js 4.22.0 WebGPU backend](https://github.com/tensorflow/tfjs/blob/master/tfjs-backend-webgpu/README.md)
+requires a matching core and backend bundle and explicit backend selection.
+Matrix multiplication would duplicate the qualified GPU.js operator. A
+distinct solver would require selecting and checking its constituent kernels
+and observing dispatch without backend fallback. No such solver closure was
+qualified. [PFFFT.wasm](https://github.com/JorenSix/pffft.wasm) provides a
+Hamming-windowed forward transform in scalar and SIMD builds. SIMD is not
+shared-memory threading or WebGPU. Independent wrapper workers would not prove
+either capability. Both remain source-only screens.
