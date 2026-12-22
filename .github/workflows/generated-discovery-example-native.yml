@@ -21,7 +21,7 @@ jobs:
     permissions:
       contents: read
     env:
-      RUNNER_SHA256: 588376829b7ba5c1a10410040c04321a0a5817cb3d04db0515de4305a3d5d60c
+      RUNNER_SHA256: ae804e4d7649ef1e673dc7bf7d52ef968b0092dee85be6eda758f3ba7c4d1f41
     steps:
       - name: Retrieve reviewed first-party graph
         env:
@@ -50,8 +50,8 @@ jobs:
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '4376eceaf5f8c53ed3f833ee941f4a9a0016cadf2621dcd0d921713b45d3d432' ]]
-          jq -e '.version == 1 and .scope == "generated-discovery-example-native" and (.files | length) == 85' "$profile" >/dev/null
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '7b906feb8e9a3bfd392816632840e7a4ea034c42d571a16508ec1ccbe0676572' ]]
+          jq -e '.version == 1 and .scope == "generated-discovery-example-native" and (.files | length) == 86' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
             [[ "$file" =~ ^(apps|packages|scripts|tests)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]]
@@ -98,6 +98,12 @@ jobs:
               EXAMPLE_PHASE_ACCOUNTING_FAILED) phase=ACCOUNTING ;;
               EXAMPLE_PHASE_DECISIONS_FAILED) phase=DECISIONS ;;
               EXAMPLE_PHASE_CUSTODY_FAILED) phase=CUSTODY ;;
+              EXAMPLE_PHASE_BOUND_MODELS_FAILED) phase=BOUND_MODELS ;;
+              EXAMPLE_PHASE_BOUND_RUN_FAILED) phase=BOUND_RUN ;;
+              EXAMPLE_PHASE_BOUND_RESUME_FAILED) phase=BOUND_RESUME ;;
+              EXAMPLE_PHASE_BOUND_SAVE_FAILED) phase=BOUND_SAVE ;;
+              EXAMPLE_PHASE_BOUND_INSPECT_FAILED) phase=BOUND_INSPECT ;;
+              EXAMPLE_PHASE_BOUND_ASSERTIONS_FAILED) phase=BOUND_ASSERTIONS ;;
               EXAMPLE_PHASE_AGENT_RESULT_FAILED) phase=AGENT_RESULT ;;
               *) phase=BOOTSTRAP ;;
             esac
@@ -145,6 +151,24 @@ jobs:
         run: exit 1
       - name: Example failure at AGENT_RESULT
         if: steps.exercise.outputs.phase == 'AGENT_RESULT'
+        run: exit 1
+      - name: Example failure at BOUND_MODELS
+        if: steps.exercise.outputs.phase == 'BOUND_MODELS'
+        run: exit 1
+      - name: Example failure at BOUND_RUN
+        if: steps.exercise.outputs.phase == 'BOUND_RUN'
+        run: exit 1
+      - name: Example failure at BOUND_RESUME
+        if: steps.exercise.outputs.phase == 'BOUND_RESUME'
+        run: exit 1
+      - name: Example failure at BOUND_SAVE
+        if: steps.exercise.outputs.phase == 'BOUND_SAVE'
+        run: exit 1
+      - name: Example failure at BOUND_INSPECT
+        if: steps.exercise.outputs.phase == 'BOUND_INSPECT'
+        run: exit 1
+      - name: Example failure at BOUND_ASSERTIONS
+        if: steps.exercise.outputs.phase == 'BOUND_ASSERTIONS'
         run: exit 1
       - name: Require successful example assertions
         run: test "${{ steps.exercise.outputs.phase }}" = PASS

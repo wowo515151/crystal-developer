@@ -11,3 +11,9 @@ The example uses the installed reviewed candidate catalogue with an authored req
 The project backend is memory-only. Exported text does not retain a live handle or authorize resume. The example does not establish physical predictions, a manufacturing route, costs, novelty or durable storage. A host that needs model assessment must supply independently admitted native model handles through the programmatic interface.
 
 The [bounded negative example](generated-discovery-negatives.md) covers exhausted search bounds, rejected selection, duplicate candidates and cancellation across native and serialized interfaces.
+
+## Bound synthetic study
+
+The [bound study](../scripts/examples/generated-discovery-bound.mjs) uses the existing authored model-admission fixture for distinct PV, thermoelectric and ceramic contexts. It runs the native host, cancels at an entry boundary, resumes the original handle, saves both revisions and inspects the inert package through the serialized agent.
+
+The model fixture numbers and validation receipts are synthetic software data. The PV, TE and ceramic outputs abstain as unqualified; missing properties remain unknown. The example uses a memory project. It does not establish physical predictions, qualified model packs, routes, costs, durable storage or full CD-073. Run the maintained hosted qualification for this example.

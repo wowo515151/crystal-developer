@@ -1,6 +1,6 @@
 {
   "scope": "generated-discovery-example-native",
-  "sourceBase": "2f807b15067e8716c3b5470bd29c9cd25178e4f0",
+  "sourceBase": "f90318ff781bcbc08d152734b84fe514dd52e071",
   "version": 1,
   "files": [
     {
@@ -20,7 +20,7 @@
     },
     {
       "bytes": 7098,
-      "sha256": "e5883853fa3ec1f94129ffe2da8eea0e2846dabb62671b001e4a15e63eb1b9b0",
+      "sha256": "ca9a18017f9e687192c347703231654ded8ce95feccac4d8f8e97f833da81d9d",
       "path": "apps/headless/src/generated-discovery-source-inventory.json"
     },
     {
@@ -309,13 +309,13 @@
       "path": "packages/projects/src/research-native-synthetic-pack.ts"
     },
     {
-      "bytes": 2630,
-      "sha256": "2af1c12a02e6d9b2b3748492e31cb4943458748ca27a017cb9655e29536b4e7b",
+      "bytes": 6262,
+      "sha256": "48e0fa5b8cdb0f1c62e3a14be6e154ea1b8031282da9eee7ff2cf602987e7258",
       "path": "packages/projects/src/research-package-dependencies.ts"
     },
     {
-      "bytes": 30450,
-      "sha256": "9de482283f6cad4c91cc2b1f8a4aeeb86f23f4826f73640028cd5ed8af741f18",
+      "bytes": 31411,
+      "sha256": "c3b280a2442755697b892ff03dde117717ede70abee480ba0e91811fe45cd4b3",
       "path": "packages/projects/src/research-package.ts"
     },
     {
@@ -354,9 +354,14 @@
       "path": "packages/thermoelectric/src/scalar.ts"
     },
     {
-      "bytes": 649,
-      "sha256": "588376829b7ba5c1a10410040c04321a0a5817cb3d04db0515de4305a3d5d60c",
+      "bytes": 896,
+      "sha256": "ae804e4d7649ef1e673dc7bf7d52ef968b0092dee85be6eda758f3ba7c4d1f41",
       "path": "scripts/check-generated-discovery-example-phases.mjs"
+    },
+    {
+      "bytes": 5888,
+      "sha256": "3286562c3770aaaccec3a8ac7cf1645fcff5966ddd72a130296d60dd6cdb5610",
+      "path": "scripts/examples/generated-discovery-bound.mjs"
     },
     {
       "bytes": 4312,
@@ -384,8 +389,8 @@
       "path": "tests/generated-discovery-agent.test.mjs"
     },
     {
-      "bytes": 1180,
-      "sha256": "771ed6f3babdab835676a48e31a92186cdc036d074f8e7b76b65fdcbafa507fc",
+      "bytes": 2917,
+      "sha256": "6ca6be5fca6a5bd5cba65987955a55903331639c8e0cb43133081c94574920e8",
       "path": "tests/generated-discovery-example-checks.mjs"
     },
     {
