@@ -132,6 +132,8 @@ export async function runCapturedCohort(raw: unknown, signal?: AbortSignal, prog
   };
   for (const record of capture.records) {
     notify();
+    // Yield between records so the UI can paint progress and deliver cancellation.
+    if (rows.length) await new Promise<void>(resolve => setTimeout(resolve, 0));
     if (signal?.aborted) { rows.push({ cid: record.cid, status: 'cancelled', geometry: null, result: null, reason: 'CANCELLED' }); continue; }
     if ('unavailable' in record) {
       fields(record, ['cid','unavailable']); fields(record.unavailable, ['code','message']);
