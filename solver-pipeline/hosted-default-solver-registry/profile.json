@@ -398,8 +398,8 @@
     },
     {
       "path": "scripts/verify-default-solver-registry-browser.mjs",
-      "gitBlob": "2878506995087de3838de0b924fd74d6000d9f84",
-      "sha256": "c4be54d1b8d77c7aed4aea7942bada0728020a1350f724876b6b87fff30ddf5f"
+      "gitBlob": "2398169ced615bf734bcfb15eeb33f06d1cd38dd",
+      "sha256": "1b615ac73a41ed1062fec68872ec6026f2e25171984bbc6151a949df4bacdb53"
     },
     {
       "path": "scripts/verify-gansu-rhf-browser.mjs",

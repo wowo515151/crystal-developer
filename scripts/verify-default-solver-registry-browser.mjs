@@ -56,7 +56,7 @@ try {
         'text/html; charset=utf-8', 200, policy); return;
     }
     if (request.method === 'GET' && (!url.search || url.search === '?v=' + expected) && routes.has(url.pathname)
-      && url.pathname.endsWith('.mjs')) {
+      && /\.(?:mjs|js)$/.test(url.pathname)) {
       sendLocalText(response, readFileSync(routes.get(url.pathname)), 'text/javascript; charset=utf-8', 200, policy); return;
     }
     if (request.method === 'POST' && request.url === '/__registry_result') {

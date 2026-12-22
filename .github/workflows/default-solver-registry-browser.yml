@@ -26,7 +26,7 @@ jobs:
       - name: Retrieve exact reviewed first-party graph
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
-          RUNNER_SHA256: c4be54d1b8d77c7aed4aea7942bada0728020a1350f724876b6b87fff30ddf5f
+          RUNNER_SHA256: 1b615ac73a41ed1062fec68872ec6026f2e25171984bbc6151a949df4bacdb53
           PROBE_ID: ${{ inputs.probe_id }}
           GITHUB_TOKEN: ${{ github.token }}
         shell: bash
@@ -51,7 +51,7 @@ jobs:
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'd1a8cd8ce642fca578d0fd91e573f35d5cb3ab1566630281b515bf9490c7d5a3' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '032ad82a0fce7d3b07384d4a45053b6964ca6cd843617071eedd4541c8392987' ]]
           jq -e '.version == 1 and (.files | length) == 85' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
@@ -66,7 +66,7 @@ jobs:
         id: run
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
-          RUNNER_SHA256: c4be54d1b8d77c7aed4aea7942bada0728020a1350f724876b6b87fff30ddf5f
+          RUNNER_SHA256: 1b615ac73a41ed1062fec68872ec6026f2e25171984bbc6151a949df4bacdb53
           PROBE_ID: ${{ inputs.probe_id }}
           GITHUB_TOKEN: ${{ github.token }}
         shell: bash
