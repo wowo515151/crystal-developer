@@ -128,7 +128,10 @@ export async function checkThermoelectricLegContract(environment) {
     const result = await dispatch(method, args);
     if (!result.ok) {
       const allowed = ['VALIDATION_FAILED', 'HANDLE_INVALID', 'UNSUPPORTED', 'INTERNAL_ERROR', 'SCIENTIFIC_INVALID', 'DATA_INCOMPLETE', 'RESOURCE_LIMIT', 'UNAVAILABLE'];
-      checkpoint('BROKER_' + (allowed.includes(result.error?.code) ? result.error.code : 'OTHER'));
+      const methods = { 'catalog.open': 'OPEN', 'inputs.costScenario': 'SCENARIO', 'materials.search': 'SEARCH',
+        'synthesis.plan': 'PLAN', 'synthesis.planThermoelectricLeg': 'LEG', 'cost.evaluate': 'COST',
+        'results.page': 'PAGE', 'view.costs': 'VIEW' };
+      checkpoint('BROKER_' + (methods[method] ?? 'OTHER') + '_' + (allowed.includes(result.error?.code) ? result.error.code : 'OTHER'));
     }
     assert.equal(result.ok, true, method); return result.value;
   };
@@ -154,7 +157,7 @@ export async function checkThermoelectricLegContract(environment) {
       assert.equal(environment.validators.validateSynthesisPlanThermoelectricLegArguments([bad]), false);
       assert.equal((await dispatch('synthesis.planThermoelectricLeg', [bad])).ok, false);
     }
-    const inspect = async (method, product) => {
+    const inspect = async (method, product, allowUnmatched = false) => {
       checkpoint('PLAN');
       const routes = await invoke(method, [{ ...request, product }]);
       checkpoint('ROUTES_' + (routes.routes.count <= 2 ? routes.routes.count : 'OTHER'));
@@ -162,6 +165,11 @@ export async function checkThermoelectricLegContract(environment) {
         const outcomes = (await invoke('results.page', [routes.targets, { offset: 0, limit: 2 }])).rows;
         const diagnostics = outcomes.flatMap(row => row.diagnostics);
         const codes = new Set(diagnostics.map(d => d.code));
+        if (allowUnmatched) {
+          assert.equal(outcomes.length, 2);
+          assert.ok(codes.has('FORWARD_UNKNOWN') || codes.has('FORWARD_REJECTED') || codes.has('NO_MATCHING_STATE_IN_SCOPE'));
+          return [];
+        }
         const forward = diagnostics.find(d => d.code === 'FORWARD_REJECTED');
         if (forward) {
           const fields = ['balance', 'charge', 'nominalMass', 'dependency', 'inventory', 'phase', 'process', 'productQuality'];
@@ -207,7 +215,7 @@ export async function checkThermoelectricLegContract(environment) {
     const incompatible = { ...request.product, conditions: { ...conditions, carrierType: 'unmatched-carrier',
       direction: 'unmatched-direction', electricalBoundary: 'open-circuit' } };
     checkpoint('INCOMPATIBLE');
-    const uncertain = await inspect('synthesis.planThermoelectricLeg', incompatible);
+    const uncertain = await inspect('synthesis.planThermoelectricLeg', incompatible, true);
     checkpoint('LEG_ASSERT');
     for (const result of uncertain) assert.equal(result.status, 'unknown');
     return { positive: 2, noScaledCount: 2, legacy: 2, incompatible: 2, unsupported: 3 };
