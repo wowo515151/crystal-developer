@@ -1,0 +1,18 @@
+name: Retained broad structural grouping protocol
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  protocol:
+    if: github.event_name == 'workflow_dispatch' && github.run_attempt == 1 && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Check retained first-party grouping bookkeeping only
+        run: /usr/bin/python3 -I -B -m unittest discover -s tests/model-training -p test_broad_cohort_grouping_core.py

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "jarvis-v11-broad-structural-formation-compact-v1",
+  "state": "prospective-one-hosted-run",
+  "groupingPolicy": "model-pipeline/broad-cohort-grouping-policy.json",
+  "grouping": "Retain original chemistry roles. Union entire reduced compositions by every observed exact AFLOW catalogue label and source structural proxy. Quarantine components spanning original roles or containing any unresolved prototype. No reassignment, resampling or target-based filtering.",
+  "duplicates": "All source variants of each exact reduced composition stay together. Bidirectional same-species AFLOW checks within each composition are separately counted; unknowns remain unknown, never evidence of equivalence or universal duplicate absence.",
+  "anonymous": {
+    "relation": "AFLOW 4.1 compare_structures, both argument orders, for distinct-composition records with identical sorted reduced positive integer species multiplicities. Fully occupied validated POSCARs only. Other signatures are incompatible with the declared bijective species mapping and are counted as untested, not observed negatives. Cross-role pairs first, then within-role, ordered by signature/composition/ordinal. Positive pairs join; unresolved cross-role endpoints and their components are quarantined. Within-role unknowns remain explicitly unexamined.",
+    "semanticBasis": "AFLOW authors' aflow++ paper https://coreyoses.com/publications/10.1016_j.commatsci.2022.111889.pdf describes structure-type matching with equal stoichiometric ratios. AFLOW-XtalFinder https://www.nature.com/articles/s41524-020-00483-4 resolves supercells and prohibits cross-matching species. Selected binary SHA256 fdfb87dffbc46aa49eccf81b700acf0ee1266fe7236cdf5f4c3ec94512aca04e; prior aflow-xtalfinder-synthetic-trial-policy v2 covers primitive/supercell, renamed species and changed ratio. This filter does not establish universal similarity or physical equivalence.",
+    "preflight": "Compute exact candidate and incompatible denominators and optimistic retained cross-role coverage before AFLOW. Do not launch AFLOW if even perfect planned observations cannot meet the fixed role minima. Quarantine all unresolved cross-role endpoints. Retain the original role, never reassign.",
+    "maximumCalls": 20000,
+    "sameSpeciesMaximumCalls": 20000,
+    "prototypeSeconds": 1200,
+    "overallSeconds": 2400,
+    "stopLaunchingSecondsBeforeDeadline": 60,
+    "resourceBasis": "Same reviewed AFLOW 4.1 binary, isolation, 60-second per-call limit and 2-GiB address-space cap as the retained grouping policy. One shared absolute deadline. A bounded prefix is not complete coverage."
+  },
+  "minimumCompositions": {"training": 200, "selection": 50, "calibration": 50, "evaluation": 50},
+  "minimumBasis": "Unchanged count minima from broad nonchalcogen feasibility and formation-training-policy; applied after prospective structural quarantine.",
+  "features": "Existing atomic-number-stoichiometry-v1 composition descriptors, exact atom counts; no target, geometry or source identifier as features.",
+  "target": {"field": "formation_energy_peratom", "method": "OptB88vdW", "unit": "eV/atom", "aggregation": "Equal mean of all finite signed source variants; any missing, incompatible or malformed variant makes the composition unknown."},
+  "model": {"landmarks": 16, "widthGrid": [0.5, 1.0, 2.0], "lambdaGrid": [0.01, 0.1, 1.0, 10.0], "outputBounds": [-50, 50]},
+  "criteria": {"minimumAvailability": 0.8, "maximumMAE": 0.5, "minimumRelativeImprovement": 0.1, "maximumIntervalHalfWidth": 1.0, "minimumIntervalCoverage": 0.8, "rankingMargin": 0.5, "minimumRankingPairs": 20, "minimumRankingAccuracy": 0.8, "unavailablePenalty": 2.0},
+  "bounds": {"rankingPairs": 2000000, "records": 100000, "fitCandidates": 12},
+  "criteriaBasis": "Unchanged prospective coarse static formation engineering criteria from n-chalcogen-formation-policy; no adjustment after structural or target results. 90% empirical residual intervals, no chemistry-shift coverage guarantee.",
+  "evaluation": "Freeze and hash membership, original roles, quarantine, axes and this policy before reading any target field. Train and normalize on training only; select the fixed grid on selection only; freeze coefficients before calibration and evaluation. Compare to training mean, account for every eligible composition and abstention. Independently recompute aggregate errors against held-out source references. No refit or evaluation-based tuning.",
+  "limits": "The deterministic 1024-composition sample is not the full cohort or a fresh unseen population. AFLOW labels are method outputs, not experimental phase truth. Prior source-wide marginal summaries were exposed. The old 925/1006 and other failed cohorts, deferred ONNX pilot and prior partitions remain unchanged. No physical, stability or device qualification."
+}

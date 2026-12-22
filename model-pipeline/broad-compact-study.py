@@ -1,0 +1,475 @@
+"""One prospective hosted structural split and conditional compact-model fit.
+
+The source archive is acquired only on the authorized hosted runner. No target
+field is read until the complete, label-blind membership has been sealed.
+"""
+from collections import Counter
+from fractions import Fraction
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+POLICY = ROOT / "model-pipeline/broad-compact-training-policy.json"
+REPORT = ROOT / "broad-compact-evidence/report.json"
+PROPOSAL = REPORT.with_name("proposal.json")
+
+
+def owned(name, path):
+    spec = importlib.util.spec_from_file_location(name, ROOT / path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+G = owned("cd_broad_structural_grouping", "model-pipeline/broad_cohort_grouping.py")
+S = owned("cd_broad_compact_split", "model-pipeline/broad_compact_grouping.py")
+N = owned("cd_broad_compact_numerics", "model-pipeline/gap-pchem-first-fit.py")
+F = owned("cd_broad_formation_reference", "model-pipeline/n-chalcogen-formation-first-fit.py")
+ROLES = ("training", "selection", "calibration", "evaluation")
+
+
+def digest(value):
+    return hashlib.sha256(G.CORE.canonical(value)).hexdigest()
+
+
+def load_policy():
+    p = json.loads(POLICY.read_bytes(), object_pairs_hook=G.AUDIT._unique)
+    if (p["schemaVersion"] != 1 or p["state"] != "prospective-one-hosted-run"
+            or p["minimumCompositions"] != {"training": 200, "selection": 50, "calibration": 50, "evaluation": 50}
+            or p["anonymous"]["maximumCalls"] != 20000 or p["anonymous"]["sameSpeciesMaximumCalls"] != 20000
+            or p["anonymous"]["prototypeSeconds"] != 1200 or p["anonymous"]["overallSeconds"] != 2400
+            or p["criteria"] != F.load_policy()["criteria"]
+            or p["model"] != {"landmarks": 16, "widthGrid": [0.5, 1.0, 2.0],
+                              "lambdaGrid": [0.01, 0.1, 1.0, 10.0], "outputBounds": [-50, 50]}):
+        raise ValueError("FROZEN_POLICY_INVALID")
+    return p
+
+
+def prototype_labels(executable, poscars, home, deadline, grouping_policy):
+    """Use the existing bounded AFLOW process interface without waiting after exhaustion."""
+    labels, states, active = {i: None for i in poscars}, {i: "not-started" for i in poscars}, {}
+    pending = iter(sorted(poscars))
+    exhausted = False
+    while active or not exhausted:
+        while len(active) < 4 and not exhausted and time.monotonic() < deadline - 60:
+            ordinal = next(pending, None)
+            if ordinal is None:
+                exhausted = True
+                break
+            handle, error = G.AFLOW._start_matches(executable, poscars[ordinal], home, deadline,
+                                                    memory_bytes=2147483648)
+            if error is not None:
+                states[ordinal] = error["state"]
+            else:
+                active[ordinal] = handle
+                states[ordinal] = "running"
+        if time.monotonic() >= deadline - 60:
+            exhausted = True
+        changed = False
+        for ordinal, handle in list(active.items()):
+            if time.monotonic() - handle["started"] >= G.AFLOW.PER_CALL_SECONDS:
+                result = G.AFLOW._stop_matches(handle, "call-timeout")
+            else:
+                result = G.AFLOW._finish_matches_if_complete(handle)
+            if result is not None:
+                states[ordinal] = result["state"]
+                labels[ordinal] = G._catalog_result(result, grouping_policy)
+                active.pop(ordinal)
+                changed = True
+        if not changed and active:
+            time.sleep(0.05)
+    return labels, states
+
+
+def structural_stage(archive, entry, pins, policy, work, deb, report):
+    broad = G.BASE.load_broad_policy()
+    _, _, split, elements, refs, assignment = G.BASE.BASE.dependencies(broad, pins)
+    with archive.open(entry) as stream:
+        groups, prepared, counts = G.structural_population(
+            G.CONTROLLER.normalization.iter_records(stream, pins["bounds"]),
+            split, elements, refs, assignment, pins["source"]["records"])
+    expected = G.load_policy()["source"]["broadMembership"]
+    if counts["domainRecords"] != expected["records"] or counts["domainCompositions"] != expected["compositions"]:
+        raise ValueError("BROAD_POPULATION_MISMATCH")
+    selected, sampling = G.CORE.sample_compositions(groups, G.load_policy())
+    report["population"] = counts
+    report["sampling"] = sampling
+    if not sampling["recordBoundMet"]:
+        raise ValueError("SAMPLE_BOUND")
+    plan = S.anonymous_plan(selected, policy["anonymous"]["maximumCalls"])
+    # An optimistic upper bound: even perfect results for every planned pair
+    # cannot resolve unplanned cross-role pairs. No AFLOW process is launched
+    # when this bound already misses the unchanged role minima.
+    owner = {i: g for g in selected for i in g["recordOrdinals"]}
+    planned_cross = Counter()
+    for a, b in plan["pairs"]:
+        if owner[a]["role"] != owner[b]["role"]:
+            planned_cross[a] += 1
+            planned_cross[b] += 1
+    upper = Counter(g["role"] for g in selected
+        if all(planned_cross[i] == plan["crossRoleDegree"][i] for i in g["recordOrdinals"]))
+    possible = all(upper[role] >= n for role, n in policy["minimumCompositions"].items())
+    report["pairPreflight"] = {"candidatePairs": plan["candidatePairs"],
+        "signatureExcludedPairs": plan["signatureExcludedPairs"], "plannedPairs": len(plan["pairs"]),
+        "unexaminedPairs": plan["unexaminedPairs"], "optimisticRetainedCompositions": dict(upper),
+        "minimumCountsPossible": possible}
+    if not possible:
+        empty = {**plan, "pairs": [], "results": [], "unexaminedPairs": plan["candidatePairs"]}
+        rows, summary = S.freeze(selected, prepared, {}, empty, {"complete": False}, G.CORE, policy)
+        report["prototype"] = {"state": "not-run-preflight-insufficient"}
+        report["anonymous"] = {"state": "not-run-preflight-insufficient", "actualCalls": 0}
+        report["sameSpecies"] = {"state": "not-run-preflight-insufficient"}
+        freeze_path, freeze_hash = seal(rows, summary, {}, empty, [], policy, work, report)
+        return rows, summary, freeze_path, freeze_hash, split, elements
+    ordinals = {i for g in selected for i in g["recordOrdinals"]}
+    poscars, states = {}, Counter()
+    with archive.open(entry) as stream:
+        for i, record in enumerate(G.CONTROLLER.normalization.iter_records(stream, pins["bounds"])):
+            if i not in ordinals:
+                continue
+            try:
+                data, _ = G.AFLOW._poscar_and_binding(G.poscar_record(record, i))
+                if len(data) > G.load_policy()["selection"]["maximumPoscarBytesPerRecord"]:
+                    raise ValueError("POSCAR_BOUND")
+                path = work / ("record-" + str(i) + ".poscar")
+                path.write_bytes(data)
+                poscars[i] = path
+                states["ready"] += 1
+            except (ValueError, TypeError, KeyError):
+                states["unsupported"] += 1
+    if sum(p.stat().st_size for p in poscars.values()) > G.load_policy()["selection"]["maximumAggregatePoscarBytes"]:
+        raise ValueError("POSCAR_TOTAL_BOUND")
+    report["poscars"] = dict(states)
+    metadata, dependencies, error = G.COMMON._deb_metadata(deb)
+    report["aflow"] = {"validation": error or "sha256-size-package-verified",
+                       "version": metadata.get("Version"), "architecture": metadata.get("Architecture"),
+                       "dependencyMetadataCount": len(dependencies)}
+    if error:
+        raise ValueError("AFLOW_ARTIFACT_PREFLIGHT")
+    extracted = work / "pkg"
+    extracted.mkdir(mode=0o700)
+    subprocess.run(["dpkg-deb", "-x", str(deb), str(extracted)], check=True, capture_output=True,
+                   timeout=60, env={"PATH": "/usr/bin:/bin", "LANG": "C"})
+    executables = [extracted / name for name in G.AFLOW.EXECUTABLE_PATHS
+                   if (extracted / name).is_file() and os.access(extracted / name, os.X_OK)]
+    if len(executables) != 1:
+        raise ValueError("AFLOW_EXECUTABLE")
+    home = work / "home"
+    home.mkdir(mode=0o700)
+    start = time.monotonic()
+    deadline = start + policy["anonymous"]["overallSeconds"]
+    labels, call_states = prototype_labels(executables[0], poscars, home,
+        start + policy["anonymous"]["prototypeSeconds"], G.load_policy())
+    for i in ordinals:
+        labels.setdefault(i, None)
+        call_states.setdefault(i, "unsupported-poscar")
+    report["prototype"] = {"states": dict(Counter(call_states.values())),
+        "resolution": G.CORE.summarize_resolution(selected, labels)}
+    results, outcomes = [[None, None] for _ in plan["pairs"]], Counter()
+    calls = 0
+    for index, (a, b) in enumerate(plan["pairs"]):
+        if time.monotonic() >= deadline - policy["anonymous"]["stopLaunchingSecondsBeforeDeadline"]:
+            break
+        for direction, (left, right) in enumerate(((a, b), (b, a))):
+            if left not in poscars or right not in poscars or time.monotonic() >= deadline - 60:
+                continue
+            result = G.COMMON._run_pair(executables[0], poscars[left], poscars[right], "anonymous-structure",
+                deadline, home, per_call_seconds=60, memory_bytes=2147483648)
+            calls += int(result.get("callAttempted", False))
+            outcomes[result["state"]] += 1
+            results[index][direction] = result.get("observed") if result["state"] == "observed" else None
+    anonymous = {**plan, "results": results}
+    same_plan = G.CORE.plan_same_species_pairs(
+        [{"compositionKey": g["compositionKey"], "recordOrdinal": i} for g in selected for i in g["recordOrdinals"]],
+        policy["anonymous"]["sameSpeciesMaximumCalls"])
+    same_results, same_calls = [[None, None] for _ in same_plan["plannedPairs"]], 0
+    for index, (a, b) in enumerate(same_plan["plannedPairs"]):
+        if time.monotonic() >= deadline - 60:
+            break
+        for direction, (left, right) in enumerate(((a, b), (b, a))):
+            if left not in poscars or right not in poscars or time.monotonic() >= deadline - 60:
+                continue
+            result = G.COMMON._run_pair(executables[0], poscars[left], poscars[right], "same-species-material",
+                deadline, home, per_call_seconds=60, memory_bytes=2147483648)
+            same_calls += int(result.get("callAttempted", False))
+            same_results[index][direction] = result.get("observed") if result["state"] == "observed" else None
+    same = G.CORE.summarize_pair_results(same_plan, same_results)
+    same["actualCalls"] = same_calls
+    report["anonymous"] = {"candidatePairs": plan["candidatePairs"], "plannedPairs": len(plan["pairs"]),
+        "unexaminedPairs": plan["unexaminedPairs"], "actualCalls": calls, "callStates": dict(outcomes)}
+    report["sameSpecies"] = same
+    rows, summary = S.freeze(selected, prepared, labels, anonymous, same, G.CORE, policy)
+    path, frozen_hash = seal(rows, summary, labels, anonymous, same_results, policy, work, report)
+    return rows, summary, path, frozen_hash, split, elements
+
+
+def seal(rows, summary, labels, anonymous, same_results, policy, work, report):
+    # Bind the exact included and excluded population and all policy/axis evidence
+    # before the first target-field access. The private file never leaves the runner.
+    frozen = {"policySHA256": digest(policy), "groupingPolicySHA256": digest(G.load_policy()),
+              "membership": rows, "summary": summary, "prototypeLabelsSHA256": digest(labels),
+              "anonymousResultsSHA256": digest(anonymous), "sameSpeciesResultsSHA256": digest(same_results),
+              "validationAxes": ["original-chemistry", "source-structural-proxies", "exact-AFLOW-prototypes",
+                                 "bidirectional-anonymous-structures", "same-species-materials"]}
+    frozen_bytes = G.CORE.canonical(frozen)
+    path = work / "frozen-membership.json"
+    with path.open("xb") as out:
+        out.write(frozen_bytes)
+    path.chmod(0o400)
+    frozen_hash = hashlib.sha256(frozen_bytes).hexdigest()
+    if hashlib.sha256(path.read_bytes()).hexdigest() != frozen_hash:
+        raise ValueError("FROZEN_MEMBERSHIP_CHANGED")
+    report["freeze"] = {**summary, "sha256": frozen_hash, "policySHA256": digest(policy),
+                        "beforeTargetAccess": True, "axes": frozen["validationAxes"]}
+    return path, frozen_hash
+
+
+def fit_stage(archive, entry, pins, policy, frozen_rows, freeze_path, freeze_hash, split, elements, report):
+    if hashlib.sha256(freeze_path.read_bytes()).hexdigest() != freeze_hash:
+        raise ValueError("FROZEN_MEMBERSHIP_CHANGED")
+    consumed = []
+    def stage(role):
+        if role != ROLES[len(consumed)] or hashlib.sha256(freeze_path.read_bytes()).hexdigest() != freeze_hash:
+            raise ValueError("FROZEN_MEMBERSHIP_CHANGED")
+        consumed.append(role)
+        report["consumedRoles"] = list(consumed)
+        active = [row for row in frozen_rows if row["role"] == role]
+        by_ordinal = {i: row for row in active for i in row["recordOrdinals"]}
+        raw, compositions = {}, {}
+        with archive.open(entry) as stream:
+            for i, record in enumerate(G.CONTROLLER.normalization.iter_records(stream, pins["bounds"])):
+                if i not in by_ordinal:
+                    continue
+                projection = {k: record.get(k) for k in ("jid", "spg_number", "atoms")}
+                item = G.AUDIT.prepare_record(projection, split, elements)
+                row = by_ordinal[i]
+                if item["keys"]["composition"] != row["compositionKey"]:
+                    raise ValueError("TARGET_STRUCTURE_JOIN")
+                compositions[row["compositionKey"]] = item["composition"]
+                raw[i] = {"func": record.get("func")}
+                field = policy["target"]["field"]
+                if field in record:
+                    raw[i][field] = record[field]
+        if set(raw) != set(by_ordinal):
+            raise ValueError("TARGET_POPULATION_JOIN")
+        rows = []
+        for row in active:
+            states, total = Counter(), Fraction(0)
+            for i in row["recordOrdinals"]:
+                state, exact = F.source_label(raw[i], policy)
+                states[state] += 1
+                if exact is not None:
+                    total += exact
+            complete = states["valid"] == len(row["recordOrdinals"])
+            mean = total / len(row["recordOrdinals"]) if complete else None
+            target = float(mean) if complete else None
+            if complete and mean != 0 and target == 0:
+                complete, target = False, None
+            composition = compositions[row["compositionKey"]]
+            try:
+                vector = N.DESCRIPTORS.descriptors({"basis": "atom-count-ratio", "basisStatus": "exact",
+                    "elements": [{"element": e, "amount": str(n)} for e, n in composition]})
+            except N.DESCRIPTORS.DescriptorError:
+                vector = None
+            chemistry = G.CORE.sha256(G.CORE.canonical([e for e, _ in composition]))
+            rows.append({"id": row["compositionKey"], "chemistry": chemistry, "complete": complete,
+                "target": target, "vector": vector, "sourceRecords": len(row["recordOrdinals"]),
+                "sourceLabelStates": {k: states[k] for k in ("valid", "missing", "unknown", "malformed", "incompatible")}})
+        return rows
+    report["stagePopulation"] = dict(Counter(row["role"] or "quarantined" for row in frozen_rows))
+    train_rows, selection = stage("training"), stage("selection")
+    training = [{"vector": r["vector"], "target": r["target"], "weight": 1.0}
+                for r in train_rows if r["complete"] and r["vector"] is not None]
+    if len(training) / len(train_rows) < policy["criteria"]["minimumAvailability"]:
+        report["fitState"] = "training-availability-failed"
+        return None
+    grid, choices = N.select_model(training, selection, policy)
+    report["selectionGrid"] = grid
+    if not choices:
+        report["fitState"] = "no-selection-candidate"
+        return None
+    _, ordinal, model = min(choices, key=lambda row: (row[0], row[1]))
+    model_hash = N.digest(N.numeric_coefficients(model))
+    report["selection"] = {"ordinal": ordinal, "modelSHA256": model_hash, "refit": False}
+    calibration = N.predict_rows(model, stage("calibration"))
+    intervals = N.COMMON.calibrate(calibration)
+    report["calibration"] = intervals
+    cal_metrics = N.metrics(calibration, model["training"]["baseline"], policy)
+    evaluation = N.predict_rows(model, stage("evaluation"))
+    observed = N.metrics(evaluation, model["training"]["baseline"], policy, intervals["composition"]["halfWidth"])
+    report["evaluation"] = observed
+    # Independent summation of held-out residuals verifies the reported aggregate.
+    errors = [abs(r["target"] - r["prediction"]["value"]) for r in evaluation
+              if r["complete"] and r["prediction"]["status"] == "predicted"]
+    import math
+    independent_mae = math.fsum(x / len(errors) for x in errors) if errors else None
+    if independent_mae != observed["mae"] or N.digest(N.numeric_coefficients(model)) != model_hash:
+        raise ValueError("INDEPENDENT_REFERENCE_OR_MODEL_IDENTITY")
+    checks = N.COMMON.engineering_checks(observed, intervals["composition"]["halfWidth"], policy)
+    checks.update(calibrationAvailability=N.COMMON.availability(cal_metrics, policy),
+                  finiteCalibrationRank=intervals["composition"]["finiteRankAvailable"])
+    report["independentMAE"] = independent_mae
+    report["checks"] = checks
+    report["fitState"] = "engineering-checks-passed" if all(checks.values()) else "engineering-checks-failed"
+    if not all(checks.values()):
+        return None
+    return {"schemaVersion": 1, "kind": "unadopted-broad-formation-coefficient-proposal",
+        "version": "1.0.0", "policySHA256": digest(policy), "membershipSHA256": report["freeze"]["sha256"],
+        "descriptorProfileSHA256": N.DESCRIPTORS.PROFILE_SHA256, "featureNames": list(N.DESCRIPTORS.FEATURES),
+        "target": policy["target"], "numericCoefficients": N.numeric_coefficients(model),
+        "numericalModel": model,
+        "fitSHA256": model_hash, "interval": intervals, "rightsReview": "pending",
+        "nativeAdmission": False, "scientificAdmission": False}
+
+
+def main():
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--deb", type=Path, required=True)
+    parser.add_argument("--archive", type=Path, required=True)
+    parser.add_argument("--network-isolation", choices=("netns", "unavailable"), required=True)
+    parser.add_argument("--metadata-only", action="store_true")
+    parser.add_argument("--prepare-source", action="store_true")
+    args = parser.parse_args()
+    if args.prepare_source:
+        if args.network_isolation != "unavailable" or args.metadata_only:
+            raise ValueError("HOSTED_ISOLATED_FIRST_ATTEMPT_REQUIRED")
+        pins = json.loads((ROOT / "data-pipeline/reviewed-pins.json").read_bytes(), object_pairs_hook=G.AUDIT._unique)
+        _, pins = G.BASE.BASE.select_runtime_pins(pins, G.BASE.BASE.observed_python_profile())
+        G.CONTROLLER.assert_hosted(pins)
+        if os.environ.get("HOSTED_EXECUTION_AUTHORIZED") != "true" or os.environ.get("GITHUB_RUN_ATTEMPT") != "1":
+            raise ValueError("HOSTED_ISOLATED_FIRST_ATTEMPT_REQUIRED")
+        destination = (Path(os.environ["RUNNER_TEMP"]) / "cd-broad-compact").resolve()
+        if args.archive.resolve() != destination / "snapshot.zip" or args.deb.resolve() != destination / "aflow.deb":
+            raise ValueError("HOSTED_ISOLATED_FIRST_ATTEMPT_REQUIRED")
+        G.CONTROLLER.source_identity(pins["source"])
+        metadata = G.CONTROLLER.verify_metadata(pins["source"], pins["bounds"])
+        acquired = G.CONTROLLER.acquire(pins["source"], args.archive)
+        args.archive.chmod(0o400)
+        print(json.dumps({"publisherVerified": bool(metadata), "acquisition": acquired}, sort_keys=True))
+        return 0
+    report = {"schemaVersion": 1, "kind": "broad-compact-formation-study", "state": "running",
+        "sourceRepository": os.environ.get("GITHUB_REPOSITORY"), "sourceCommit": os.environ.get("GITHUB_SHA"),
+        "sourceRef": os.environ.get("GITHUB_REF"), "workflowRunId": os.environ.get("GITHUB_RUN_ID"),
+        "workflowRunAttempt": os.environ.get("GITHUB_RUN_ATTEMPT"), "targetAccess": False,
+        "nativeAdmission": False, "scientificAdmission": False, "browserEquivalence": "not-observed",
+        "policySHA256": None, "sourceHashes": {}, "cleanup": False,
+        "limits": "Scoped source-computed static formation screening only; no independent experimental, phase, stability, device or universal structural claim."}
+    temporary, proposal, phase, exit_code = None, None, "policy", 1
+    try:
+        policy = load_policy()
+        report["policySHA256"] = digest(policy)
+        report["sourceHashes"] = {**G.BASE.BASE.source_hashes(), **G.source_hashes(), **{
+            name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in (
+                "model-pipeline/broad-compact-training-policy.json", "model-pipeline/broad-compact-study.py",
+                "model-pipeline/broad_compact_grouping.py", "tests/model-training/test_broad_cohort_grouping.py",
+                "model-pipeline/gap-pchem-first-fit.py", "model-pipeline/fit-volume-pchem.py",
+                "model-pipeline/volume-pchem-policy.json", "formation-pipeline/pchem-first-fit.py",
+                "formation-pipeline/pchem-policy-v2.json", "model-pipeline/composition-descriptors.py",
+                "model-pipeline/rbf.py", "model-pipeline/ridge.py", "model-pipeline/n-chalcogen-formation-first-fit.py",
+                "model-pipeline/n-chalcogen-formation-policy.json", "model-pipeline/n-chalcogen-survey.py",
+                "model-pipeline/aflow-xtalfinder-synthetic-trial-policy.json",
+                "docs/verification/aflow-normalized-trial-2330849.json",
+                ".github/workflows/broad-compact-study.yml")}}
+        contract = json.loads((ROOT / "docs/verification/aflow-normalized-trial-2330849.json").read_bytes())
+        if (contract["execution"]["aflowSha256"] != G.COMMON.DEB_SHA256
+                or contract["execution"]["packageVersion"] != "4.1.0"
+                or contract["expectationSummary"]["rowsFailing"] != 1
+                or contract["expectationSummary"]["mismatch"]["case"] != "same-formula-lattice-mismatch"):
+            raise ValueError("AFLOW_CONTRACT_IDENTITY")
+        report["aflowContractEvidence"] = {"run": contract["source"]["workflowRunId"],
+            "binarySHA256": contract["execution"]["aflowSha256"], "version": "4.1.0",
+            "scope": "Prior synthetic observations; one lattice-mismatch false positive. Not universal validation."}
+        pins = json.loads((ROOT / "data-pipeline/reviewed-pins.json").read_bytes(), object_pairs_hook=G.AUDIT._unique)
+        _, pins = G.BASE.BASE.select_runtime_pins(pins, G.BASE.BASE.observed_python_profile())
+        source, _, _, _, _, _ = G.BASE.BASE.dependencies(G.BASE.load_broad_policy(), pins)
+        G.CONTROLLER.assert_hosted(pins)
+        _, runtime_error = G.COMMON._runtime_identity(args.network_isolation)
+        if (args.metadata_only or args.network_isolation != "netns" or runtime_error is not None
+                or os.environ.get("HOSTED_EXECUTION_AUTHORIZED") != "true"
+                or os.environ.get("GITHUB_RUN_ATTEMPT") != "1"):
+            raise ValueError("HOSTED_ISOLATED_FIRST_ATTEMPT_REQUIRED")
+        G.CONTROLLER.source_identity(pins["source"])
+        G.CONTROLLER.source_identity(source["source"])
+        phase = "retained-source-verification"
+        expected_dir = (Path(os.environ["RUNNER_TEMP"]) / "cd-broad-compact").resolve()
+        if args.archive.resolve() != expected_dir / "snapshot.zip" or args.deb.resolve() != expected_dir / "aflow.deb":
+            raise ValueError("HOSTED_ISOLATED_FIRST_ATTEMPT_REQUIRED")
+        with args.archive.open("rb") as source_file:
+            archive_hash = hashlib.file_digest(source_file, "sha256").hexdigest()
+        if archive_hash != pins["source"]["sha256"]:
+            raise ValueError("BROAD_POPULATION_MISMATCH")
+        report["acquisition"] = {"sha256": archive_hash, "verifiedInsideIsolation": True}
+        with tempfile.TemporaryDirectory(prefix="cd-broad-compact-") as directory:
+            temporary = Path(directory)
+            with zipfile.ZipFile(args.archive) as archive:
+                entry = G.CONTROLLER.normalization.inspect_archive(archive, pins["bounds"], pins["source"]["archiveEntry"])
+                phase = "baseline-reproduction"
+                with archive.open(entry) as first, archive.open(entry) as second:
+                    baseline, broad = G.BASE.audit_two_studies(
+                        G.CONTROLLER.normalization.iter_records(first, pins["bounds"]),
+                        G.CONTROLLER.normalization.iter_records(second, pins["bounds"]),
+                        G.BASE.BASE.load_policy(), G.BASE.load_broad_policy(), pins)
+                observed_broad = G.BASE.baseline_summary(broad)
+                if {key: observed_broad[key] for key in ("records", "compositions", "chemistries", "membershipSHA256")} != G.load_policy()["source"]["broadMembership"]:
+                    raise ValueError("BROAD_POPULATION_MISMATCH")
+                report["reproducedBroad"] = observed_broad
+                phase = "structural-grouping"
+                rows, summary, freeze_path, freeze_hash, split, elements = structural_stage(
+                    archive, entry, pins, policy, temporary, args.deb, report)
+                if summary["fitEligible"]:
+                    phase = "conditional-fit"
+                    report["targetAccess"] = True
+                    proposal = fit_stage(archive, entry, pins, policy, rows, freeze_path, freeze_hash, split, elements, report)
+                    report["state"] = "conditional-fit-complete"
+                else:
+                    report["state"] = "completed-structural-coverage-insufficient"
+                    report["fitState"] = "withheld-before-target-access"
+        report["cleanup"] = not temporary.exists()
+        if not report["cleanup"]:
+            raise ValueError("TEMPORARY_CLEANUP_FAILED")
+        exit_code = 0
+    except Exception as error:
+        report["state"] = "failed-closed"
+        # Never publish source records, solver output or arbitrary exception text.
+        allowed = {"FROZEN_POLICY_INVALID","BROAD_POPULATION_MISMATCH","SAMPLE_BOUND","POSCAR_BOUND",
+                   "POSCAR_TOTAL_BOUND","AFLOW_ARTIFACT_PREFLIGHT","AFLOW_EXECUTABLE",
+                   "FROZEN_MEMBERSHIP_CHANGED","TARGET_STRUCTURE_JOIN","TARGET_POPULATION_JOIN",
+                   "INDEPENDENT_REFERENCE_OR_MODEL_IDENTITY","HOSTED_ISOLATED_FIRST_ATTEMPT_REQUIRED",
+                   "TEMPORARY_CLEANUP_FAILED"}
+        report["failure"] = {"stage": phase, "code": str(error) if type(error) is ValueError and str(error) in allowed else "BOUNDED_STAGE_FAILURE"}
+        report["cleanup"] = temporary is not None and not temporary.exists()
+    REPORT.parent.mkdir(parents=True, exist_ok=True)
+    if proposal is not None and exit_code == 0:
+        body = json.dumps(proposal, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        if len(body.encode()) > 131072:
+            raise ValueError("PROPOSAL_BOUND")
+        PROPOSAL.write_text(body + "\n", encoding="utf-8")
+        report["proposalSHA256"] = hashlib.sha256(body.encode()).hexdigest()
+    text = json.dumps(report, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n"
+    if len(text.encode()) > 1048576:
+        raise ValueError("REPORT_BOUND")
+    REPORT.write_text(text, encoding="utf-8")
+    # Only bounded status and hashes are printed. No source records or coefficients.
+    print(json.dumps({"state": report["state"], "reportSHA256": hashlib.sha256(text.encode()).hexdigest(),
+                      "freezeSHA256": (report.get("freeze") or {}).get("sha256")}, sort_keys=True))
+    return exit_code
+
+
+if __name__ == "__main__":
+    try:
+        result = main()
+    except Exception:
+        # Preparation failures must not expose redirect URLs or provider bodies.
+        print("BOUNDED_ENTRY_FAILURE", file=sys.stderr)
+        result = 1
+    raise SystemExit(result)

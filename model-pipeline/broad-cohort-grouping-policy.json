@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "id": "broad-nonchalcogen-label-blind-grouping-v1",
+  "state": "review-ready-not-dispatched",
+  "purpose": "One bounded, label-blind grouping-feasibility study over a deterministic sample of the already counted broad nonchalcogen cohort. It does not fit a model or establish scientific admission.",
+  "source": {
+    "snapshotId": "jarvis-dft-6815699-v11",
+    "archiveSHA256": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+    "sourceRecords": 93902,
+    "license": "CC BY 4.0",
+    "broadFeasibilityPolicy": "model-pipeline/broad-nonchalcogen-feasibility-policy.json",
+    "broadFeasibilityPolicyCanonicalSHA256": "a07ef313bbdf28602d5b8c49cfb975a81b8e98695c5a117cecb15df42f4bc3b5",
+    "broadMembership": {
+      "records": 46015,
+      "compositions": 33729,
+      "chemistries": 15378,
+      "membershipSHA256": "c2fc0853aa80c32dee0ea72cb5d8485c7cf0d58e3d29e2b0ed27acd3c122cc05"
+    },
+    "publicReferenceExclusions": {
+      "count": 28,
+      "idsSHA256": "c35c89b5f789dc66e089cb2d60e40fa411102840a5044f31fa4ad3e243b7f497"
+    }
+  },
+  "baselineReproduction": {
+    "requiredBeforeSampleOrAFLOW": true,
+    "records": 485,
+    "compositions": 228,
+    "chemistries": 61,
+    "membershipSHA256": "8336e5ee19ec8c98bfac32cc91e1db45191a12404e665b44e263044b59bf0a81",
+    "roleCompositionCounts": {"training": 136, "selection": 42, "calibration": 29, "evaluation": 21}
+  },
+  "selection": {
+    "unit": "unique reduced composition within original whole-chemistry role",
+    "sampleSize": 1024,
+    "roleQuotas": {"training": 512, "selection": 205, "calibration": 154, "evaluation": 153},
+    "seed": "jarvis-v11-broad-grouping-sample-20261202-1",
+    "ranking": "Ascending SHA256 of canonical JSON [seed, original-role, reduced-composition-key]; lexicographic composition-key tie break.",
+    "retention": "Retain every broad-cohort record for every selected reduced composition. Do not truncate variants, substitute records, or resample if a bound is exceeded.",
+    "recordBound": 4096,
+    "recordBoundFailure": "Fail/unsupported before any AFLOW call; report selected composition and record counts without POSCARs or IDs.",
+    "maximumPoscarBytesPerRecord": 2000000,
+    "maximumAggregatePoscarBytes": 256000000,
+    "poscarBoundFailure": "Fail/unsupported before AFLOW; never drop an over-bound record or composition."
+  },
+  "structuralValidation": {
+    "helper": "Existing split-audit prepare_record with a structural-only projection {jid, spg_number, atoms}; never pass target-bearing source records to the helper.",
+    "poscarHelper": "Existing aflow_real_reference_trial POSCAR serializer after a deterministic adapter from validated JARVIS atoms arrays.",
+    "coordinates": "Preserve source coordinate mode in POSCAR: Direct for cartesian=false, Cartesian for cartesian=true; do not invert, wrap, rotate, reduce, round, or otherwise transform coordinates.",
+    "speciesOrdering": "Sort element blocks lexically while moving complete site coordinate rows; preserve source order within each element.",
+    "siteBinding": "Commit to source row order, element symbol, coordinate mode, and exact finite coordinate values via a SHA256 binding; do not report coordinates or raw IDs.",
+    "unsupported": "Invalid/partial occupancy, unsupported atom metadata, malformed/nonfinite lattice or coordinates, or unsupported POSCAR encoding remains explicit unsupported/unknown; never silently skip a selected variant."
+  },
+  "aflowPrototypeAxis": {
+    "tool": "AFLOW-XtalFinder v4.1.0 exact reviewed Ubuntu 24 amd64 asset; SHA256 fdfb87dffbc46aa49eccf81b700acf0ee1266fe7236cdf5f4c3ec94512aca04e.",
+    "command": ["--compare2prototypes", "--catalog=aflow", "--print=json", "--screen_only", "--quiet", "--np=1", "--misfit_match=0.1", "--misfit_family=0.2", "--optimize_match"],
+    "calls": "At most one call per selected record; one returned name set may contain multiple exact AFLOW labels.",
+    "components": "Merge all variants of each selected reduced composition, then conservatively connect composition units when any record has any identical exact reported prototype name. Use connected components; do not normalize label text or claim physical equivalence.",
+    "multipleLabels": "Retain every parsed exact label in-memory for grouping; count records with multiple labels and do not emit raw labels.",
+    "catalogLabelGrammar": "Full-match only: formula tokens (uppercase element-symbol placeholders with optional positive stoichiometric integer), underscore, Pearson symbol (lowercase crystal-system letter + approved uppercase lattice centering + positive atom count), underscore, space-group number 1..230, underscore, one or more lowercase-letter/digit Wyckoff tokens separated by underscores, hyphen, exactly three decimal catalog suffix digits. No trimming, normalization, or representative-name inference.",
+    "unknown": "Nonzero, timeout, output bound, malformed/empty output, parse limit, or unsupported input is unknown. If any record in a composition lacks a resolved result, its entire prototype component is unknown and excluded from prototype-axis role assignments, while all selected records/compositions remain in denominators.",
+    "roleAssignment": {
+      "seed": "jarvis-v11-broad-prototype-components-20261202-1",
+      "function": "Existing survey-formation axis_partition(source, 'family', prototype-component-SHA256), unchanged 50/20/15/15 role widths.",
+      "widths": {"training": 5000, "selection": 2000, "calibration": 1500, "evaluation": 1500},
+      "claim": "Separate prototype-component axis only; do not imply chemistry and prototype novelty jointly or claim a representative/full-cohort split."
+    },
+    "callBounds": {
+      "perCallSeconds": 60,
+      "overallSeconds": 2400,
+      "concurrency": 4,
+      "scope": "One absolute monotonic 2400-second budget begins before the first AFLOW process and covers both prototype calls and same-species duplicate calls; never reset the deadline between phases.",
+      "stopLaunchingSecondsBeforeDeadline": 60,
+      "onDeadline": "Stop new launches 60 seconds before the overall deadline. At the deadline terminate every in-flight process group; account unfinished and unstarted work as unknown. Duplicate phase uses only time remaining after prototype phase; no second/unbounded budget.",
+      "outputBytesPerStream": 2000000,
+      "addressSpaceBytesPerAflowProcess": 2147483648,
+      "memoryEnforcement": "POSIX RLIMIT_AS applied to each AFLOW child process group leader and inherited process limits; no peak resident-memory sampler is enabled, so observed peak bytes are reported as unavailable.",
+      "maxDistinctLabelsPerRecord": 4096,
+      "maxLabelCharacters": 512
+    }
+  },
+  "sameSpeciesDuplicateAxis": {
+    "relation": "same-species-material",
+    "command": "AFLOW-XtalFinder v4.1 --compare_materials; species identities retained.",
+    "candidateScope": "Compare only record pairs within the same exact reduced-composition bucket in the selected sample.",
+    "order": "Sort by reduced-composition key, then source record ordinal; enumerate unordered index pairs lexicographically.",
+    "maximumPairCalls": 20000,
+    "maximumFullyBidirectionalPairs": 10000,
+    "directionChecks": "Run each unordered candidate pair in both argument orders. Both true is an observed positive; both false is an observed negative; different results are asymmetric/ambiguous; one-sided or otherwise unresolved results remain unknown.",
+    "budgetMeaning": "20,000 is actual AFLOW CLI invocations, not pair count; reserve two invocations per fully checked pair.",
+    "unexamined": "Every candidate pair beyond the frozen invocation budget and every unstarted, timed-out, malformed, one-sided, or asymmetric result remains unknown. No pair sampling or resampling.",
+    "semantics": "This is a bounded same-species material-comparison relation, not anonymous species-remapping and not proof of universal near-duplicate absence."
+  },
+  "accounting": {
+    "byOriginalChemistryRole": "Report selected composition counts and selected record counts, separately partitioned as fully resolved, partially resolved, or unknown for AFLOW calls; also report unsupported POSCAR counts and same-species pair known-positive, known-negative, unknown and unexamined counts.",
+    "prototypeAxis": "Report fully resolved assigned composition/record counts by prototype role, unknown/quarantined composition/record counts, group sizes and cross-axis role overlaps. Keep original chemistry roles alongside prototype-axis roles.",
+    "noCompletedSubsetClaim": "Incomplete AFLOW results may be structure-complexity dependent; do not describe only completed records as representative or independent."
+  },
+  "execution": {
+    "mode": "One manual default-branch workflow_dispatch, first attempt only, standard GitHub-hosted ubuntu-24.04 runner; use the reviewed same-binary Python runtime profile selector.",
+    "network": "Acquire only the reviewed JARVIS v11 snapshot and exact AFLOW release on the hosted runner. Run AFLOW within the established unprivileged network namespace guard. No local data/package acquisition, build, dependency install, or external structure fetch.",
+    "temporary": "Source archive, selected POSCARs, and AFLOW outputs exist only in a private runner temporary directory and are deleted in all outcomes.",
+    "workflowTimeoutMinutes": 50,
+    "reportBytes": 65536,
+    "artifact": "One bounded JSON report only; no source rows, raw IDs, structures, POSCARs, AFLOW stdout/stderr, labels, target values, or model data."
+  },
+  "scienceLimits": {
+    "targetValuesInspected": false,
+    "modelFittingPerformed": false,
+    "scientificAdmission": false,
+    "freshUnseenPopulationClaim": false,
+    "experimentalPhaseTruth": false,
+    "prototypePhysicalEquivalence": false,
+    "jointChemistryAndPrototypeNoveltyClaim": false,
+    "fullCohortStructuralIndependence": false,
+    "notes": [
+      "The prior source-wide marginal target summaries were exposed; this does not establish that all source rows were used in fitting, selection, calibration or evaluation.",
+      "The 1,024-composition sample is an explicitly scoped feasibility sample, not a qualified model cohort or representative population.",
+      "AFLOW prototype names are method outputs, not experimental phase identity or physical-equivalence certificates.",
+      "The existing 8-element minimum failure and all prior 925/1006 failures remain unchanged."
+    ]
+  }
+}
