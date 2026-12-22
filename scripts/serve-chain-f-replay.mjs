@@ -13,6 +13,10 @@ export async function createChainFReplayServer({ fixtureNonce, report } = {}) {
     ['/replay-view.mjs', ['apps/web/chain-f/replay-view.mjs', 'text/javascript; charset=utf-8']],
     ['/replay.mjs', ['apps/web/chain-f/replay.mjs', 'text/javascript; charset=utf-8']]
   ]);
+  if (fixtureNonce && report) for (const file of [
+    'apps/web/chain-f/view.mjs', 'apps/web/chain-f/replay.mjs', 'apps/web/project-feedback.mjs',
+    'packages/chains/src/chain-f-controller.ts'
+  ]) files.set('/' + file, [file, 'text/javascript; charset=utf-8']);
   if (fixtureNonce && report) files.set('/fixture.mjs', ['apps/web/chain-f/replay-fixture.mjs', 'text/javascript; charset=utf-8']);
   server = createServer(async (req, res) => {
     const host = '127.0.0.1:' + server.address()?.port;
@@ -32,6 +36,10 @@ export async function createChainFReplayServer({ fixtureNonce, report } = {}) {
     }
     try {
       let bytes = await readFile(new URL('../' + file[0], import.meta.url));
+      if (file[0].endsWith('.ts')) {
+        const { stripTypeScriptTypes } = await import('node:module');
+        bytes = Buffer.from(stripTypeScriptTypes(bytes.toString('utf8'), { mode: 'strip' }));
+      }
       if (fixtureNonce && req.url === '/?nonce=' + fixtureNonce) bytes = Buffer.from(bytes.toString('utf8').replace('</body>', '<script type="module" src="/fixture.mjs"></script></body>'));
       res.writeHead(200, { 'Content-Type': file[1], 'Cache-Control': 'no-store',
         'Content-Security-Policy': "default-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'" });

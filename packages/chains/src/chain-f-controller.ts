@@ -13,6 +13,7 @@ export interface ChainFPresentation {
   readonly project: string;
 }
 export interface ChainFClient {
+  prepareReplay?(project: string, signal: AbortSignal): Promise<unknown>;
   choices(signal: AbortSignal): Promise<ChainFChoice[]>;
   run(studyId: string, unknowns: string[], signal: AbortSignal): Promise<ChainFPresentation>;
   inspect(project: string, signal: AbortSignal): Promise<ChainFPresentation>;

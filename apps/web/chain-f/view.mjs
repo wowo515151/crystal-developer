@@ -1,5 +1,6 @@
 import { ChainFController, inspectChainF } from '../../../packages/chains/src/chain-f-controller.ts';
 import { bindProjectFeedback } from '../project-feedback.mjs';
+import { prepareChainFReplay, runChainFReplay } from './replay.mjs';
 
 /** Mount the shared conditional-study view with a host-owned Chain F client. */
 export function mountChainF(container, client, { prefix = '', saveEvidence } = {}) {
@@ -42,6 +43,15 @@ export function mountChainF(container, client, { prefix = '', saveEvidence } = {
       <button ${part('export')} type="button" disabled>Export retained result to text</button>
       <button ${part('reopen')} type="button" disabled>Inspect portable text</button>
     </fieldset>
+    ${client.prepareReplay ? `<fieldset><legend>Version-bound recalculation</legend>
+      <p>Recheck the retained study against the current fixed scientific and data contracts.
+      This starts a new synthetic study only after a separate action. Runtime code is not pinned.</p>
+      <button ${part('prepare-replay')} type="button" disabled>Inspect retained study versions</button>
+      <button ${part('run-replay')} type="button" disabled>Recalculate declared study</button>
+      <p ${part('replay-status')} role="status">No version binding prepared.</p>
+      <pre ${part('replay-comparison')}>No comparison.</pre>
+      <label>Fresh project JSON <textarea ${part('replay-project')} rows="6" readonly></textarea></label>
+    </fieldset>` : ''}
     <fieldset><legend>Compare the two declared synthetic alternatives</legend>
       <p>Financial objectives use the declared scenario only. Initial weights and bounds are software demonstration assumptions.</p>
       <p>Processed counts source cases handled. Comparable counts ranking assessments eligible for the displayed frontier and weighted groups. Excluded cases remain visible.</p>
@@ -64,6 +74,13 @@ export function mountChainF(container, client, { prefix = '', saveEvidence } = {
   const el = name => root.querySelector(`[data-part="${name}"]`);
   const controller = new ChainFController(client), listeners = new AbortController();
   let disposed = false, generation = 0, saving = false, inspecting = null;
+  let replayGeneration = 0, replayAbort = null, preparedReplay = null;
+  function invalidateReplay() {
+    ++replayGeneration; replayAbort?.abort(); replayAbort = null; preparedReplay = null;
+    if (!client.prepareReplay) return;
+    el('run-replay').disabled = true;
+    el('replay-status').textContent = 'No version binding prepared.';
+  }
   const current = token => !disposed && token === generation;
   const on = (name, handler) => el(name).addEventListener('click', handler, { signal: listeners.signal });
   const status = message => { el('status').textContent = message; };
@@ -76,6 +93,10 @@ export function mountChainF(container, client, { prefix = '', saveEvidence } = {
   const show = (name, data) => { el(name).textContent = JSON.stringify(data, null, 2); };
   function controls() {
     const { busy, choices, presentation } = controller.state;
+    if (client.prepareReplay) {
+      el('prepare-replay').disabled = busy || saving || !presentation;
+      el('run-replay').disabled = busy || saving || !preparedReplay;
+    }
     for (const id of ['study','run','reopen']) el(id).disabled = busy || saving || !choices.length;
     for (const input of el('unknowns').querySelectorAll('input')) input.disabled = busy || saving;
     el('cancel').disabled = !busy; el('export').disabled = busy || saving || !presentation;
@@ -122,11 +143,45 @@ export function mountChainF(container, client, { prefix = '', saveEvidence } = {
           processing: row.sources.processing, economicHash: row.sources.economic?.outputHash } })) ?? [] });
   }
   async function operation(action, working, success, rejected, field = null) {
+    invalidateReplay();
     inspecting = field; if (field) feedback[field].clear();
     const token = ++generation, pending = action(); controls(); status(working);
     try { if (await pending && current(token)) { render(); renderComparison(); status(success); } }
     catch (error) { if (current(token)) { if (field) feedback[field].show(error); status(rejected + error.message); } }
     finally { if (current(token)) { inspecting = null; controls(); } }
+  }
+  if (client.prepareReplay) {
+    on('prepare-replay', async () => {
+      invalidateReplay();
+      const project = controller.state.presentation?.project, token = replayGeneration;
+      if (!project || controller.state.busy || saving) return;
+      replayAbort = new AbortController();
+      el('replay-status').textContent = 'Checking retained versions without calculation.';
+      try {
+        const preview = await prepareChainFReplay(client, project, replayAbort.signal);
+        if (disposed || token !== replayGeneration || controller.state.presentation?.project !== project) return;
+        preparedReplay = { project, preview };
+        el('replay-status').textContent = 'Versions match. Recalculate separately.';
+      } catch {
+        if (!disposed && token === replayGeneration) el('replay-status').textContent = 'Version binding unavailable or mismatched.';
+      } finally { if (!disposed && token === replayGeneration) { replayAbort = null; controls(); } }
+    });
+    on('run-replay', async () => {
+      const selected = preparedReplay;
+      if (!selected || controller.state.busy || saving || controller.state.presentation?.project !== selected.project) return;
+      invalidateReplay();
+      const token = replayGeneration; replayAbort = new AbortController();
+      el('replay-status').textContent = 'Recalculating the fixed declared study.';
+      try {
+        const result = await runChainFReplay(client, selected.project, selected.preview, replayAbort.signal);
+        if (disposed || token !== replayGeneration || controller.state.presentation?.project !== selected.project) return;
+        el('replay-comparison').textContent = JSON.stringify(result.comparison, null, 2);
+        el('replay-project').value = result.project;
+        el('replay-status').textContent = 'Fresh result compared. Original retained study is unchanged.';
+      } catch {
+        if (!disposed && token === replayGeneration) el('replay-status').textContent = 'Recalculation rejected or unavailable.';
+      } finally { if (!disposed && token === replayGeneration) { replayAbort = null; controls(); } }
+    });
   }
   on('run', () => {
     const unknowns = [...el('unknowns').querySelectorAll('input:checked')].map(input => input.value);
@@ -217,6 +272,7 @@ export function mountChainF(container, client, { prefix = '', saveEvidence } = {
   })();
   return { dispose() {
     if (disposed) return;
+    invalidateReplay();
     disposed = true; ++generation; controller.cancel(); listeners.abort(); root.remove();
   } };
 }

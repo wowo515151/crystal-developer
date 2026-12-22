@@ -9,6 +9,7 @@
     "sha256": "7c06791e7faa0d84621e3f67113ed7f663704df471fc27815f3dd8f4f34235fe"
   },
   "modules": [
+    {"path": "apps/web/chain-f/replay.mjs", "sha256": "a002218334034c919a51475944619ea2553738e4a4dc2ee2ef9e3ce2b5da1f63"},
     { "path": "apps/headless/src/research-import-staging.ts", "sha256": "fc82e7428477a9dc0b2a8d99d2cec8bd6babfc3e4a596e5c8e88efb1d042155b" },
     { "path": "apps/web/owned-workbench/project-restore-view.mjs", "sha256": "9ed6858194402815d4bd5bf7eb874d8653fc4f18fabec4dddd931355dffd918e" },
     { "path": "apps/web/owned-workbench/declared-detector-project.ts", "sha256": "024460d2d8e7d214db23b8b0baba1093c3a8b9aeb973789b81ae7cb35c8c1076" },
@@ -192,19 +193,19 @@
     },
     {
       "path": "apps/web/chain-f/view.mjs",
-      "sha256": "d18943970478d04a06272a0c5b1cfa288b92767d90eaa7713b7084a4f5efe9dd"
+      "sha256": "df173fd5d5a3146cbdfd70a892d7b7fcea6da00bfcaa1e65b605cb5acb4f3bd8"
     },
     {
       "path": "packages/chains/src/chain-f-controller.ts",
-      "sha256": "18820960f0db1c14f28b2d932702ce2ab9487b472fb608362c723d7d0dac02f7"
+      "sha256": "d26e763b3529d80f1359c2b5aa929cd5b4a64ca0bde5ba254f08848707441bc4"
     },
     {
       "path": "packages/chains/src/chain-f-service.ts",
-      "sha256": "d2615dd3f813508f6dc1cd67048f9603a2193702b3f6cf51db161de290885bd6"
+      "sha256": "289265634f42f7ed41cf9212b9a76d70c89b2ca09b65585c5e93d0a191509d07"
     },
     {
       "path": "packages/chains/src/chain-f.ts",
-      "sha256": "771a03c6c35008f5996b5c1a85028b84648e260ebba668371dd5753d752d5bc1"
+      "sha256": "15185de0c195469afbf8ae1d94b4d5321d256ac1a8ae9f1cbf0f271b8ca6cce4"
     },
     {
       "path": "packages/data/published-packs.json",

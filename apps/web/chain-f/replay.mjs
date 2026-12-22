@@ -16,15 +16,17 @@ export async function prepareChainFReplay(client, project, signal) {
   check(typeof project === 'string' && project.length > 0 && project.length <= 1048576 &&
     new TextEncoder().encode(project).byteLength <= 1048576, 'Project exceeds the supported limit.');
   const opened = await client.inspect(project, signal);
-  const choices = await client.choices(signal);
+  check(typeof client.prepareReplay === 'function', 'Version-bound replay is unavailable.');
+  const binding = await client.prepareReplay(project, signal);
   const { evidence } = opened, ref = evidence.case;
-  const choice = choices.find(item => item.source.studyId === ref.source.studyId);
-  check(choice && equal(choice.source, ref.source) && Array.isArray(ref.unreported) &&
-    ref.unreported.every(key => choice.unknowns.includes(key)), 'The current declared source does not match this project.');
+  check(binding.protocol === 'chain-f-replay@2' && equal(binding.source, ref.source) &&
+    equal(binding.case, ref) && equal(binding.definition, evidence.result.definition) &&
+    binding.definitionSHA256 === evidence.result.definitionSHA256 &&
+    binding.inputsSHA256 === evidence.result.inputsSHA256, 'The current declared versions do not match this project.');
   check(!signal?.aborted, 'Cancelled.');
   return { projectSHA256: await hash(project), case: ref, definition: evidence.result.definition,
     definitionSHA256: evidence.result.definitionSHA256, inputsSHA256: evidence.result.inputsSHA256,
-    trust: 'integrity-checked-untrusted', runtimeIdentity: 'not-pinned', scientificQualification: false,
+    versionBinding: binding, trust: 'integrity-checked-untrusted', runtimeIdentity: 'not-pinned', scientificQualification: false,
     outcomes: evidence.result.results.map(node => ({ id: node.id, status: node.status, code: node.code ?? null,
       artifactSHA256: node.artifact?.sha256 ?? null })) };
 }
@@ -54,6 +56,7 @@ export async function runChainFReplay(client, project, preview, signal) {
     a.result.definitionSHA256 === b.result.definitionSHA256 && a.result.inputsSHA256 === b.result.inputsSHA256;
   const sameValues = sameInputs && equal(comparable(a.result), comparable(b.result));
   const comparison = { kind: 'chain-f-declared-recalculation@1', parentProjectSHA256: verified.projectSHA256,
+    versionBinding: verified.versionBinding,
     newProjectSHA256: await hash(next.project), sameInputs, sameValues,
     comparison: !sameInputs ? 'source-or-definition-mismatch' : sameValues ? 'declared-values-match' : 'result-mismatch',
     excludedFromValueComparison: ['new cost id', 'cost outputHash', 'cost artifact hash'],

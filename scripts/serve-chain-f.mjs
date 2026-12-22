@@ -16,7 +16,7 @@ const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const read = file => readFile(new URL('../' + file, import.meta.url));
 const indexHtml = 'apps/web/chain-f/index.html';
 export const chainFStaticFiles = Object.freeze([indexHtml, 'apps/web/chain-f/entry.mjs', 'apps/web/chain-f/view.mjs', 'apps/web/chain-e/style.css',
-  'packages/chains/src/chain-f-controller.ts']);
+  'apps/web/chain-f/replay.mjs', 'apps/web/project-feedback.mjs', 'packages/chains/src/chain-f-controller.ts']);
 const studyIds = ['synthetic:reference:pellet-a', 'synthetic:reference:pellet-b'];
 const syntheticPin = Object.freeze({
   version: 'v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b',
@@ -30,7 +30,7 @@ function fields(value, names) {
   check(value && typeof value === 'object' && !Array.isArray(value) &&
     Object.keys(value).length === names.length && names.every(name => Object.hasOwn(value, name)), 'Unexpected request fields.');
 }
-async function localCatalogue() {
+export async function localCatalogue() {
   const index = JSON.parse(await read('packages/data/published-packs.json'));
   const published = index.packs.find(pack => pack.id === 'crystal:synthetic:curated-v1');
   check(published?.content === 'synthetic' && published.version === syntheticPin.version &&
@@ -79,7 +79,7 @@ export async function createChainFRouteHandler(getPort) {
   const sources = await Promise.all(studyIds.map(id => service.describe(id)));
   const scheduler = new NativeScheduler({ concurrency: 2, maxQueued: 4 });
   const handle = async (request, response) => {
-    if (!['/chain-f/cases', '/chain-f/run', '/chain-f/inspect', '/chain-f/compare', '/chain-f/inspect-comparison'].includes(request.url)) return false;
+    if (!['/chain-f/cases', '/chain-f/run', '/chain-f/inspect', '/chain-f/prepare-replay', '/chain-f/compare', '/chain-f/inspect-comparison'].includes(request.url)) return false;
     const controller = new AbortController();
     response.on('close', () => { if (!response.writableEnded) controller.abort(); });
     const json = (value, status = 200) => {
@@ -91,11 +91,17 @@ export async function createChainFRouteHandler(getPort) {
       check(request.headers.host === host, 'Local host required.');
       if (request.method === 'GET' && request.url === '/chain-f/cases')
         return json(sources.map(source => ({ source, unknowns: chainFUnknowns })));
-      if (request.method !== 'POST' || !['/chain-f/run', '/chain-f/inspect', '/chain-f/compare', '/chain-f/inspect-comparison'].includes(request.url)) {
+      if (request.method !== 'POST' || !['/chain-f/run', '/chain-f/inspect', '/chain-f/prepare-replay', '/chain-f/compare', '/chain-f/inspect-comparison'].includes(request.url)) {
         response.writeHead(404); response.end(); return true;
       }
       check(request.headers.origin === 'http://' + host, 'Same-origin request required.');
       const value = await body(request);
+      if (request.url === '/chain-f/prepare-replay') {
+        fields(value, ['project']);
+        const prepared = await scheduler.schedule(signal => service.prepareReplay(value.project, signal),
+          { runId: 'chain-f-prepare-replay', signal: controller.signal, timeoutMs: 30000 });
+        return json(prepared);
+      }
       if (request.url === '/chain-f/compare') {
         const result = await scheduler.schedule(async signal => {
           const comparison = await service.compare(value, signal);

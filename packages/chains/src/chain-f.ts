@@ -237,6 +237,24 @@ export class ChainFService {
     await store.create(projectId, 'Conditional synthetic route study', document);
     return store.export(projectId);
   }
+  /** Inspect and rebind against the exact currently available scientific contracts.
+   * This does not run a chain or recover execution authority from the project. */
+  async prepareReplay(project: string, signal?: AbortSignal) {
+    requireF(!signal?.aborted, 'replay cancelled');
+    const { evidence } = await reopenChainFProject(project);
+    const source = await this.describe(evidence.case.source.studyId);
+    const current = await this.bind(source, [...evidence.case.unreported]);
+    const definition = chainFDefinition();
+    requireF(!signal?.aborted && canonical(current) === canonical(evidence.case) &&
+      canonical(definition) === canonical(evidence.result.definition) &&
+      await hash(definition) === evidence.result.definitionSHA256 &&
+      await hash({ case: current }) === evidence.result.inputsSHA256,
+      'retained scientific or data version is unavailable');
+    return freezeChain({ protocol: 'chain-f-replay@2', source, case: current, definition,
+      definitionSHA256: evidence.result.definitionSHA256, inputsSHA256: evidence.result.inputsSHA256,
+      operatorContractsSHA256: await hash(chainFOperators),
+      model: 'none-declared', runtimeIdentity: 'not-pinned', scientificQualification: false });
+  }
   /** Only closed source declarations enter; all rows and financial inputs are host-owned. */
   async compare(raw: unknown, signal?: AbortSignal) {
     const request = snapshotChainFComparison(raw);

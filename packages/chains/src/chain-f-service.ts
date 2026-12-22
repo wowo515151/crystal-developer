@@ -61,6 +61,40 @@ export async function inspectDeclaredChainFProject(request: { project: string },
   active(signal);
   return { ...reopened, project };
 }
+/** Rebind retained data to the exact current closed scientific/data contracts.
+ * Preparation never dispatches a scientific calculation. */
+export async function prepareDeclaredChainFReplay(project: string, catalogues: CatalogueRegistry, signal?: AbortSignal) {
+  inspectJson({ project }, { maxBytes: 1048576, maxDepth: 4, maxNodes: 4 });
+  const service = await openDeclaredChainF(catalogues, signal);
+  const prepared = await service.prepareReplay(project, signal);
+  active(signal);
+  return prepared;
+}
+/** Fixed native replay adapter for the local command host. No imported code or
+ * caller-supplied definition is accepted. */
+export function createBoundChainFReplayClient(service: ChainFService) {
+  return {
+    prepareReplay: (project: string, signal?: AbortSignal) => service.prepareReplay(project, signal),
+    inspect: async (project: string, signal?: AbortSignal) => {
+      active(signal);
+      const opened = await reopenChainFProject(project);
+      active(signal);
+      return { ...opened, project };
+    },
+    run: async (studyId: string, unknowns: string[], signal?: AbortSignal) => {
+      active(signal);
+      const source = await service.describe(studyId);
+      const ref = await service.bind(source, unknowns as Unknown[]);
+      active(signal);
+      const result = await service.run(chainFDefinition(), { case: ref }, signal);
+      active(signal);
+      const project = await service.exportProject(result);
+      const opened = await reopenChainFProject(project);
+      active(signal);
+      return { trust: 'native-produced' as const, evidence: opened.evidence, project };
+    }
+  };
+}
 export async function compareDeclaredChainF(raw: unknown, catalogues: CatalogueRegistry, signal?: AbortSignal) {
   const request = snapshotChainFComparison(raw);
   const service = await openDeclaredChainF(catalogues, signal);
@@ -83,6 +117,7 @@ export async function inspectDeclaredChainFComparison(request: { project: string
 /** Adapt the existing native service to the shared view controller. */
 export function createDeclaredChainFClient(catalogues: CatalogueRegistry): ChainFClient {
   return {
+    prepareReplay: (project: string, signal?: AbortSignal) => prepareDeclaredChainFReplay(project, catalogues, signal),
     choices: signal => declaredChainFChoices(catalogues, signal),
     run: (studyId, unknowns, signal) => runDeclaredChainF({ studyId, unknowns: unknowns as Unknown[] }, catalogues, signal),
     inspect: (project, signal) => inspectDeclaredChainFProject({ project }, signal),

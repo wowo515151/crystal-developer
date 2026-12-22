@@ -1,4 +1,5 @@
 import { prepareChainFReplay, runChainFReplay } from './replay.mjs';
+import { mountChainF } from '/apps/web/chain-f/view.mjs';
 const check = (value, code) => { if (!value) throw Error(code); };
 const el = id => document.getElementById(id);
 const wait = async predicate => {
@@ -15,6 +16,7 @@ const request = async (path, signal, body) => {
   check(response.ok, 'NATIVE'); return response.json();
 };
 const client = { choices: signal => request('/chain-f/cases', signal),
+  prepareReplay: (project, signal) => request('/chain-f/prepare-replay', signal, { project }),
   inspect: (project, signal) => request('/chain-f/inspect', signal, { project }),
   run: (studyId, unknowns, signal) => request('/chain-f/run', signal, { studyId, unknowns }) };
 let report;
@@ -30,7 +32,10 @@ try {
     check(calls.filter(x => x === '/chain-f/run').length === before, 'INSPECTION_EXECUTED');
     const preview = JSON.parse(el('preview').textContent);
     check(preview.case.source.studyId === id && preview.case.unreported.includes('prices') === unknown &&
-      preview.trust === 'integrity-checked-untrusted' && preview.runtimeIdentity === 'not-pinned', 'PREVIEW');
+      preview.trust === 'integrity-checked-untrusted' && preview.runtimeIdentity === 'not-pinned' &&
+      preview.versionBinding.protocol === 'chain-f-replay@2' &&
+      /^[a-f0-9]{64}$/.test(preview.versionBinding.operatorContractsSHA256) &&
+      preview.versionBinding.source.manifestSHA256 === preview.case.source.manifestSHA256, 'PREVIEW');
     const changed = structuredClone(preview); changed.projectSHA256 = '0'.repeat(64);
     let rejected = false;
     try { await runChainFReplay(client, project, changed); } catch { rejected = true; }
@@ -52,7 +57,21 @@ try {
   check(el('fresh').value === old && el('recalculate').disabled, 'BAD_PRESERVES');
   let rejected = false; try { await prepareChainFReplay(client, '{bad'); } catch { rejected = true; }
   check(rejected, 'MALFORMED');
-  report = { ok: true, cases, invalidPreserved: true, noRunDuringPreparation: true, changedPreviewRejected: true };
+  const container = document.createElement('section'); document.body.append(container);
+  const mounted = mountChainF(container, client);
+  const part = name => container.querySelector('[data-part="' + name + '"]');
+  await wait(() => part('status').textContent === 'Source studies loaded.');
+  part('run').click(); await wait(() => !part('prepare-replay').disabled);
+  const before = calls.filter(x => x === '/chain-f/run').length;
+  part('prepare-replay').click(); await wait(() => !part('run-replay').disabled);
+  check(calls.filter(x => x === '/chain-f/run').length === before, 'VIEW_INSPECTION_EXECUTED');
+  part('run-replay').click();
+  await wait(() => part('replay-status').textContent === 'Fresh result compared. Original retained study is unchanged.');
+  const viewComparison = JSON.parse(part('replay-comparison').textContent);
+  check(viewComparison.sameInputs && viewComparison.sameValues &&
+    viewComparison.versionBinding.protocol === 'chain-f-replay@2' && part('replay-project').value.length > 0, 'VIEW_REPLAY');
+  mounted.dispose();
+  report = { ok: true, cases, viewReplay: true, invalidPreserved: true, noRunDuringPreparation: true, changedPreviewRejected: true };
 } catch { report = { ok: false, code: 'REPLAY_FIXTURE_FAILED' }; }
 await fetch('/__fixture', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Fixture-Nonce': nonce },
   body: JSON.stringify(report) });

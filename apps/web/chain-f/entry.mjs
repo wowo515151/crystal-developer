@@ -9,6 +9,7 @@ async function request(path, signal, value) {
   return body;
 }
 mountChainF(document.getElementById('chain-f-root'), {
+  prepareReplay: (project, signal) => request('/chain-f/prepare-replay', signal, { project }),
   choices: signal => request('/chain-f/cases', signal),
   run: (studyId, unknowns, signal) => request('/chain-f/run', signal, { studyId, unknowns }),
   inspect: (project, signal) => request('/chain-f/inspect', signal, { project }),
