@@ -62,3 +62,45 @@ export function emitDataViewerSolverScheduler(siteRoot, root = process.cwd()) {
     writeFileSync(filename, original.replace(from, './native-scheduler.mjs'));
   }
 }
+
+// Shared by the ordinary DataViewer builder and selected-path browser verification.
+export async function stageDataViewerHighsLP(siteRoot) {
+  assertHostedEnvironment();
+  const pins = [
+    [897647765, 'highs.mjs', 168194, '2ff9053ac85e9474a4ad9b373c5ed85b71e3c49c549b61d4551301debb6bbaf5'],
+    [897647763, 'highs.wasm', 4149570, '6d9b2ac11cf8e748df49ad1a55866dcc41ebf0669a907b4c7193fbeaa9cfe708'],
+  ];
+  const headers = { Accept: 'application/octet-stream', Authorization: 'Bearer ' + process.env.GITHUB_TOKEN,
+    'User-Agent': 'crystal-developer-highs-stage', 'X-GitHub-Api-Version': '2022-11-28' };
+  assert.ok(process.env.GITHUB_TOKEN, 'GitHub release access required');
+  async function readBounded(url, options, maximum) {
+    const response = await fetch(url, { ...options, signal: AbortSignal.timeout(30000) });
+    assert.ok(response.ok && response.body, 'HiGHS asset unavailable');
+    const reader = response.body.getReader(), chunks = []; let length = 0;
+    try { for (;;) {
+      const { value, done } = await reader.read(); if (done) break;
+      length += value.length; assert.ok(length <= maximum); chunks.push(Buffer.from(value));
+    } } finally { await reader.cancel().catch(() => {}); }
+    return Buffer.concat(chunks);
+  }
+  const files = [];
+  for (const [id, name, length, digest] of pins) {
+    const bytes = await readBounded('https://api.github.com/repos/ERGO-Code/highs-js/releases/assets/' + id, { headers }, length);
+    assert.equal(bytes.length, length); assert.equal(createHash('sha256').update(bytes).digest('hex'), digest);
+    files.push([name, bytes]);
+  }
+  const commit = 'faf4c1d4d19187d4ea11c88d61d10c34720333a2';
+  const metadata = JSON.parse((await readBounded('https://api.github.com/repos/ERGO-Code/highs-js/contents/LICENSE?ref=' + commit,
+    { headers: { ...headers, Accept: 'application/vnd.github+json' }, redirect: 'error' }, 16384)).toString('utf8'));
+  assert.equal(metadata.encoding, 'base64');
+  const license = Buffer.from(metadata.content, 'base64');
+  assert.equal(createHash('sha1').update('blob ' + license.length + '\0').update(license).digest('hex'), metadata.sha);
+  assert.match(license.toString('utf8'), /Permission is hereby granted/);
+  assert.match(license.toString('utf8'), /THE SOFTWARE IS PROVIDED/);
+  files.push(['LICENSE.txt', license]);
+  const directory = path.join(siteRoot, 'dataviewer/solvers/adapters/highs-runtime');
+  mkdirSync(directory, { recursive: true });
+  for (const [name, bytes] of files) writeFileSync(path.join(directory, name), bytes, { flag: 'wx' });
+  return { version: '1.16.1', commit, licenseBlob: metadata.sha,
+    files: files.map(([name, bytes]) => ({ name, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') })) };
+}

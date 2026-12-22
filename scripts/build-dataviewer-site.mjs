@@ -7,7 +7,7 @@ import { validateElectronicPackage } from './validate-electronic-package.mjs';
 import { buildCafesSpatialLibrary } from './build-cafes-spatial-library.mjs';
 import { stageVerifiedElectronicBaseline } from './stage-verified-electronic-baseline.mjs';
 import { versionDataViewerAssets } from './version-dataviewer-assets.mjs';
-import { emitDataViewerSolverScheduler, stageDataViewerSelectedSolvers } from './stage-dataviewer-selected-solvers.mjs';
+import { emitDataViewerSolverScheduler, stageDataViewerSelectedSolvers, stageDataViewerHighsLP } from './stage-dataviewer-selected-solvers.mjs';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { compactSiteReleaseDatasetSummary } from './compact-site-release-summary.mjs';
 import { stageSolverPackages } from './stage-solver-packages.mjs';
@@ -74,6 +74,7 @@ cpSync(path.join(root, 'dataviewer'), path.join(dist, 'dataviewer'), { recursive
 } });
 emitDataViewerSolverScheduler(dist, root);
 const selectedSolverAssets = await stageDataViewerSelectedSolvers(dist);
+const highsLPAssets = await stageDataViewerHighsLP(dist);
 versionDataViewerAssets(path.join(dist, 'dataviewer'), process.env.GITHUB_SHA);
 
 const molPath = path.join(root, 'node_modules/3dmol/build/3Dmol-min.js');
@@ -542,7 +543,7 @@ const record = {
   browserSolverPackages: { manifestPath: 'assets/solvers/packages.json',
     manifestSHA256: sha256(readFileSync(path.join(dist, 'assets/solvers/packages.json'))),
     packages: solverPackages.packages,
-    qftRuntime, publicSolverRuntimes, selectedSolverAssets,
+    qftRuntime, publicSolverRuntimes, selectedSolverAssets, highsLPAssets,
     note: 'Separate pinned numerical engines. Stored orbital-library records below remain acquired data, not solver output.' },
   projectLicense: { sourcePath: 'LICENSE', publishedPath: 'LICENSE', bytes: projectLicenseBytes.length,
     sha256: sha256(projectLicenseBytes), declaredLicense: 'MIT', exactCopy: true },
