@@ -17,6 +17,9 @@ test('fixed V2000 dimensional code may directly follow date/time', () => {
   assert.equal(parsed.molBlock, text);
   assert.deepEqual(parsed.atoms[0].coordinates, [0, 0, 1]);
   assert.throws(() => validateRDKitDescriptorInput({ molBlock: mol(fixed('2D')) }), /explicit 3D/);
+  assert.throws(() => validateRDKitDescriptorInput({ molBlock: mol(fixed('2D') + ' 3D') }), /explicit 3D/);
+  assert.throws(() => validateRDKitDescriptorInput({ molBlock: mol(fixed('9D') + ' 3D') }), /explicit 3D/);
+  assert.throws(() => validateRDKitDescriptorInput({ molBlock: mol(fixed('XX') + ' 3D') }), /explicit 3D/);
   assert.throws(() => validateRDKitDescriptorInput({ molBlock: mol(fixed('  ')) }), /explicit 3D/);
   assert.throws(() => validateRDKitDescriptorInput({ molBlock: mol('prefix3D') }), /explicit 3D/);
   assert.throws(() => validateRDKitDescriptorInput({ molBlock: text.replace('1.0000', 'NaN   ') }), /coordinate/);

@@ -61,7 +61,9 @@ export function validateRDKitDescriptorInput(input) {
   // CTfile Formats, V2000 Header Block: the dimensional code occupies columns
   // 21–22 and can directly follow the date/time. Retain the existing authored
   // whitespace-delimited form as well. Neither form substitutes for coordinates.
-  const explicit3D = lines[1].slice(20, 22) === '3D' || /(?:^|\s)3D(?:\s|$)/u.test(lines[1]);
+  const dimensionField = lines[1].slice(20, 22);
+  // A populated fixed field is authoritative. A stray token cannot override it.
+  const explicit3D = dimensionField.trim() ? dimensionField === '3D' : /(?:^|\s)3D(?:\s|$)/u.test(lines[1]);
   if (lines.slice(0, 3).some(line => line.length > 80) || !explicit3D) {
     throw new TypeError('MOL block must have three bounded headers and an explicit 3D marker.');
   }

@@ -715,7 +715,7 @@
     },
     {
       "path": "dataviewer/solvers/adapters/rdkit-descriptors-contract.mjs",
-      "sha256": "ca82b7abdafad69b073ddb587d3f467a40e08800f6acb67779de7cc8e667a6e6"
+      "sha256": "c10fd739e6aefeae5b42677cc16f3b74861c4f747ebdbafa404765c20e0c130d"
     },
     {
       "path": "packages/chains/src/chain-b-captured-source.ts",

@@ -47,7 +47,7 @@ jobs:
           profile='solver-pipeline/hosted-genuine-descriptor-fixed-column/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'b29cfe8eab7a893819ad8869947a9e6d221110eb3cd44d721c7614a911ccd8d2' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '51f99c98b1fc4fe3dd900882ba6670d06f9b8fa2f3201ce0edd1fe6dacaa1088' ]]
           jq -e '.version == 1 and (.files | length) == 273 and (.assets | length) == 0' "$profile" >/dev/null
           paths=("/$profile" '/.github/workflows/genuine-descriptor-fixed-column.yml')
           while IFS= read -r file; do
