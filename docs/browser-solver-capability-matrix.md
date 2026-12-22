@@ -171,7 +171,7 @@ builder now stages the existing fixed WebGPU-MD shifted-LJ runtime and its
 Apache-2.0 and MIT notices. Three 0.181.2 is bound to GitHub commit
 `7a4f6b6637fbf10f1f36c9bb1f34b32452e516c6` and the exact core and license blobs.
 The check used the actual selected staging, emitted scheduler and versioned
-workbench page, with explicit opt-in, fixed four-particle reference comparison,
+DataViewer solver page, with explicit opt-in, fixed four-particle reference comparison,
 invalid-input rejection and no default registration. SwiftShader supplied
 software WebGPU. Cancellation remains cooperative after submission. Full site
 build, public deployment, physical GPU, speed and trajectory qualification remain
