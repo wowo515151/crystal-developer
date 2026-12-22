@@ -2,125 +2,421 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "11b27483da3270d8f930f8b5806337aa9e54a67de51a8a3f069448fed137412b"
+    "sha256": "3aac2015afc661f87525d60e74070d75be84ea085e5c2e12f7a71478a0b84bcc"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "17227c67a99c81fcfb0f5e69cc18f8fcd15dbd09c10e428c023b22e87ae3d520"
+    "sha256": "ac33749b6a3db96e74359e562364410009a187b4d47dcd309f6522777ecab8a0"
   },
   "modules": [
-    {"path":"packages/chains/src/lithium-niobate-screen.ts","sha256":"16b3dc1e1aa2470ba77a2b0d521720e54ed13fcdd44a325e4640d9a879d378d0"},
-    {"path":"apps/web/owned-workbench/lithium-niobate-screen-view.mjs","sha256":"2c1e0355d671eeb7b368c88575f90000b58add79ae3d9b77cec1ce9ba9d3c3cd"},
-    {"path":"apps/web/owned-workbench/lithium-niobate-screen-example.mjs","sha256":"163ad7ed7f14e8607282301558c69aa962cd35fba9be405677e73975a5535e17"},
-
-    {"path":"packages/applications/src/heat-spreader.ts","sha256":"e3b7a6273942c641a0ed010285ec5e1d08e607d0c366435fcb00a01b906e237f"},
-    {"path":"packages/chains/src/declared-heat-spreader-service.ts","sha256":"08f5c422d76d54fc06de8376f32b9d20ba399149276d44c498367ae32445b4eb"},
-    {"path":"apps/web/owned-workbench/heat-spreader-view.mjs","sha256":"e2fb87d9d14d03ea275669c24ac033d4846423b66ca2e03b6c4a6b74b943a590"},
-    {"path":"apps/web/owned-workbench/heat-spreader-example.mjs","sha256":"e96ca4d00124138166326d59fb10b26a4f5299aec6c89dc0c304bf63227a4b79"},
-
-    {"path":"packages/chains/src/declared-thermal-substrate-service.ts","sha256":"a56099862b490d3dca71db9da8d286d9969702bf0749ffed0f1a6cba747b16c4"},
-    {"path":"apps/web/owned-workbench/thermal-substrate-screen-view.mjs","sha256":"8b0aaa088f51537ec2afaad376a4ee9bf2acf1fbc94b22874886f0e0915b6635"},
-    {"path":"apps/web/owned-workbench/thermal-substrate-example.mjs","sha256":"a5bbd4b2ecd61443dd6546716e4e3029e265f1fac855687a8e910fe474bd6c38"},
-
-    {"path":"packages/chains/src/sapphire-optical-window-screen.ts","sha256":"e130b4e875d8446340bc238739f7a6cea7f3b2395f872d26d2dba8a6d132557a"},
-    {"path":"apps/web/owned-workbench/sapphire-optical-window-screen-view.mjs","sha256":"2b60573fa8f776444b938f41955b2a5145d4ca1a0cb36b2410948ffecbcbe32f"},
-
-    {"path":"packages/ceramics/data/mgo-sinogeikin-2000-aggregate.json","sha256":"babb0014c19dd0eeee7424519da4aacdd755d08c9ad7d119f97960c746ca2191"},
-    {"path":"packages/ceramics/src/mgo-aggregate-specific-stiffness.ts","sha256":"52e2d398289ea84e902bb454ba91e39c928efd175307f3aa2e81fa756322d0c1"},
-    {"path":"packages/chains/src/mgo-aggregate-specific-stiffness-service.ts","sha256":"942e65d1a9ee5b59233180515c7ecbfe35dc2dc7d43a3c2d63a0cb8a2a80ecab"},
-    {"path":"apps/web/owned-workbench/mgo-aggregate-specific-stiffness-view.mjs","sha256":"655a6b694f7f0003de51c96aa38aa437b6f6920729943bbc8e61477a681d2a9a"},
-
-    {"path":"packages/applications/data/aln-duarte-2021.json","sha256":"793663a4009b05ac2886f5f34be30be6c5fd1a6da86e4b1f6bda40261f5094ba"},
-    {"path":"packages/applications/src/aln-nanocrystalline-thermal.ts","sha256":"236428b026935ed4d6ebcb31b6f7a51fce3a1676bb057761423b0c8ba7c7942e"},
-    {"path":"packages/chains/src/aln-nanocrystalline-thermal-service.ts","sha256":"575cd7ca81e239de06e4abeb489ccb273d1bcead0196e0c41bb84bdb98e7d636"},
-    {"path":"apps/web/owned-workbench/aln-nanocrystalline-thermal-view.mjs","sha256":"bc068b2d2aebbd56e42fd4285d57bd7410507ecfe7e3eca9c580684e998f03e1"},
-
-    {"path":"packages/applications/data/sapphire-malitson-dodge.json","sha256":"dbdc839efce897cd5af2c14863138fdfe9246a859d417496127f1afc141bcf1b"},
-    {"path":"packages/applications/src/sapphire-dispersion.ts","sha256":"7bc7dbb65cac228ee3e5d5ec6c6d4752d8897cda5c2a16aebb8619456535a173"},
-    {"path":"packages/chains/src/sapphire-dispersion-service.ts","sha256":"78cb1e04f26716e7a109c7bdf860e918957feaf3cf355cfb1595dd445b152dd8"},
-    {"path":"apps/web/owned-workbench/sapphire-dispersion-view.mjs","sha256":"6fdde0b958e7b4751a64972e0f3e313381c0499bb31fdc1c274ca1a5e03d9b7c"},
-
-    {"path":"packages/applications/data/lithium-niobate-bouchy-2022.json","sha256":"9db58187f9cafe96a90acaf5c709e8ff1b80f3d0917249ba9534be36f276ffe4"},
-    {"path":"packages/applications/src/lithium-niobate.ts","sha256":"e40e7bed69d35bd8708c5a78dce36558d147d383f696867b6f613225787d39d9"},
-    {"path":"packages/chains/src/lithium-niobate-service.ts","sha256":"c43061d717af08ef264fb007325d162b3f1dbd21fb26ce37dc6f64c1d99a303f"},
-    {"path":"apps/web/owned-workbench/lithium-niobate-view.mjs","sha256":"b1a4ef7ee3346c6a078a6b89def0776d304849e876c8f7d33241e4eb89e0db4e"},
-
-    {"path":"packages/ceramics/data/munro-2004-elasticity.json","sha256":"0c760f118ac6c794f647b833d460fe71e81f8d6bdcdd1a3ce318c3ce0fbba23c"},
-    {"path":"packages/ceramics/src/munro-elasticity.ts","sha256":"8ba38253bf000a0fdcdeb8a9fabf8d8ea6d78b6e7b7d22ef39e1c70badefd2ce"},
-    {"path":"packages/chains/src/munro-ceramic-service.ts","sha256":"72fb5f4a20051bd7400040b68e3e6212d6241bba0e2f3c118a486364b2fe4518"},
-    {"path":"apps/web/owned-workbench/munro-ceramic-view.mjs","sha256":"6a0375545218aecaa61af9b61ad24df109d9f04d893c28c21e3cc9fe747b4d0e"},
-
-    {"path":"apps/web/owned-workbench/structural-ceramic-view.mjs","sha256":"a6691b3a56b82121bbb413bffac38ae2a14acdab4dd5ef44ad4f05b3812af532"},
-    {"path":"packages/applications/src/structural-ceramic.ts","sha256":"bf4f8ffe742d0646089b4c5d944f35800000b76edfab6353a8f41ec9d813bfa2"},
-    {"path":"packages/chains/src/structural-ceramic-screen.ts","sha256":"3269ea15e05e4a27fcdc2837f6b9372474c609e638f5e1e6c5d0b2f113eea7d7"},
-
-    {"path":"packages/ceramics/data/mgo-speziale-2001-eos.json","sha256":"9718fb86751093264b95b032479d11ff9e0fc09003597e7cc62bcf052a14aa05"},
-    {"path":"apps/web/owned-workbench/mgo-eos-view.mjs","sha256":"e60256dc6d4461fb7741725b4bea9bdd3023818f73dbd2b40f202ed020c51660"},
-    {"path":"packages/chains/src/mgo-eos-service.ts","sha256":"a93ebe971a2d050f92beed5409e4e6b18ff766569befd6d575be1e2339e7b1d8"},
-    {"path":"packages/ceramics/src/mgo-eos-reference.ts","sha256":"584a11964c503cc389250769f1375755b69d222ffb2ec33fd1b8811e3b836556"},
-    {"path":"apps/web/owned-workbench/silicon-aggregate-view.mjs","sha256":"89306c27ac40f6bccad7373795b1fc3310e837b9b2525671fc6575a2166a9fb0"},
-    {"path":"packages/chains/src/silicon-aggregate-elasticity.ts","sha256":"9658af9cd73ca47ff31fcbfb3674a4a7c804ca742e69af61e2c64b1888aa99d4"},
-    {"path": "apps/web/owned-workbench/silicon-directional-view.mjs","sha256": "d8d0045e1e702a2cb7713a0cab4cb283ec7f2a5f7b4d697e5beb15660a2a792f"},
-    {"path": "packages/chains/src/silicon-directional-prediction.ts","sha256": "559fde6bfaad174175b0da2f3fa9d2ea07498bd09c920a9f4458991d867ac13c"},
-    {"path": "apps/web/owned-workbench/nist-srm3452-calibration-view.mjs","sha256": "b487d78a6a31f31f86b4a6db69ce93bb7873b413aa609cd97f8092c250a9ad4e"},
-    {"path": "packages/chains/src/nist-srm3452-calibration-service.ts","sha256": "9ed96858fd52ed825ae925773d9f3ab470b36d01bb700b6b337b6723325e79b5"},
-    {"path": "packages/data/src/nist-srm3452-calibration.ts","sha256": "b7f3a2f20d0690a6e183f885c2abb2fd69311ff1961c60f4158e7d111c673f08"},
-    {"path": "apps/web/owned-workbench/nist-srm3451-calibration-view.mjs","sha256": "4c5862078e759a5e26858228ce7ba10e6434bb25296ab76e59a0cf607b89846b"},
-    {"path": "packages/chains/src/nist-srm3451-calibration-service.ts","sha256": "b0391c270482d0ebe3a19c71d7bda3634ee285fb422427d4b43d736854c6f3b1"},
-    {"path": "packages/data/src/nist-srm3451-calibration.ts","sha256": "3a39df45b45aff9bc4a206b1453f54e5e15f1d85f19a1dfddb74a6eebf6a7348"},
-    {"path": "packages/data/src/nist-srm3451-reference.ts","sha256": "24f210ef231656746cfcbac107046677561aab02d861691c2d80f1c0f1240ad9"},
-    {"path": "apps/web/owned-workbench/snse-source-view.mjs","sha256": "4bed3d955eb9ec7e13162cb6e94c3bfcb1c19dd11743c7096fdb8548212c2fe2"},
-    {"path": "packages/chains/src/snse-source-comparison.ts","sha256": "867e2e1051d5c709fe41aeaa4f623053e065b6e96ce5e46176d6bdea990508c7"},
-    {"path": "packages/data/src/te-nguyen-snse-reference.mjs","sha256": "ffeff62037b81b2e5d2acd24277696a65260009f86364911cb461b39435be7c9"},
-    {"path": "packages/data/src/te-zhou-snse-reference.mjs","sha256": "890666563663fbc10a7ad2fff7610cc776f327f0d48367ec2bb8ef1c7a409678"},
-    {"path": "packages/thermoelectric/src/nguyen-snse-reference.ts","sha256": "12c22c1c04f95a868059b7cb31e564e15aa716c936f4d54baccb337532dad18e"},
-    {"path": "packages/thermoelectric/src/zhou-snse-reference.ts","sha256": "6038daf84121ef8a30db1f18838e3cbe78568ad7720aa6e640d3aa890b5387ad"},
-    {"path": "apps/web/owned-workbench/liu-response-view.mjs", "sha256": "d67c6e9c7405e20c76920f4c1212908a7c9b2b491bbb2da26490aaa3c385468c"},
-    {"path": "packages/chains/src/liu-response-comparison.ts", "sha256": "3e309808504c7bddb82ee160b2cd8ee25e08f14d71c716436aecc82bb48ca8a9"},
-    {"path": "packages/detectors/src/liu-response-reference.ts", "sha256": "9879d5a4da32a53bd6693f6403fd573822d61fb3c2e01fecee83abadd8bf1500"},
-    {"path": "detector-reference/liu-2023-response.json", "sha256": "ae25bda9b62cb4574ec1123f119715a5829529a1f3ab3cffddc9ab31e2fe2401"},
-    {"path": "apps/web/owned-workbench/nist-srm3452-view.mjs","sha256": "97d65b11affd53483a680b5543af964b57c14ed79c6a02219d75233cbc4f7e47"},
-    {"path": "packages/chains/src/nist-srm3452-service.ts","sha256": "97f8aca1724c17034594a9137f28a0fc01171a36793e5a088f9e593f65b0806e"},
-    {"path": "packages/thermoelectric/data/nist-srm3452-2021.json","sha256": "b0ae19c2f9e180162d744006ab8a42c87e553d2b30e9da552d68193c5dfafce1"},
-    {"path": "apps/web/owned-workbench/silicon-cubic-view.mjs","sha256": "7baf94042c8a06b2ddf4cc5387570c07edb08c3dd77cf949893a823aa3c96fbe"},
-    {"path": "packages/chains/src/silicon-cubic-service.ts","sha256": "fd85fdc3331756226afe57895404ff323ba3517031c23cb9abf121d5ea0fb820"},
-    {"path": "packages/ceramics/src/cubic-directional.ts","sha256": "e942b290663386473beb345fce122d2f37a9739eab80ee9297935d43f6649ed1"},
-    {"path": "packages/ceramics/src/silicon-cubic-reference.ts","sha256": "bffa97aa24bcb8c436b83f695b3be974fa2fb9896dfade4f1d0dedea61b36f02"},
-    {"path": "packages/ceramics/data/silicon-cubic-zhang-2014.json","sha256": "065bee2d02b3bf201ce483ea9bc2dedf9488dd42ca3ead1c389df22e367369c8"},
-    {"path": "apps/web/chain-f/replay.mjs", "sha256": "ddb465fb06ae257bf853a3c8b774cf366b66340ce4efd0dadfb086f2c452fa31"},
-    { "path": "apps/headless/src/research-import-staging.ts", "sha256": "fc82e7428477a9dc0b2a8d99d2cec8bd6babfc3e4a596e5c8e88efb1d042155b" },
-    { "path": "apps/web/owned-workbench/project-restore-view.mjs", "sha256": "9ed6858194402815d4bd5bf7eb874d8653fc4f18fabec4dddd931355dffd918e" },
-    { "path": "apps/web/owned-workbench/declared-detector-project.ts", "sha256": "024460d2d8e7d214db23b8b0baba1093c3a8b9aeb973789b81ae7cb35c8c1076" },
-    {"path": "apps/web/generated-discovery/campaign-view.mjs", "sha256": "c07234e5fdccbf89e3ebae02c6d4ab330076435de40b499ee8ce881fa9bfba6d"},
-    { "path": "apps/web/generated-discovery/view.mjs", "sha256": "aa1981de2e6ff0df0061c6143a18bdd6cd86029453834984f2e95d3e30086086" },
-    { "path": "apps/headless/src/generated-discovery-project-core.ts", "sha256": "f5caa52d2a14d6bca7833bae063b2ae3669081a4ca0f99f547d0b02309c8adb3" },
-    { "path": "packages/chains/src/generated-discovery-campaign.ts", "sha256": "6b6c69836fa29718d19aebf7561d0915f9dfbf3848c8e253ea6069324a1ce9b7" },
-    { "path": "packages/data/src/native-catalogue-query.ts", "sha256": "1d3bdd040aa5e9c0fba33352a08d277a215d738ec4a5f24409c9f9a735bd91ad" },
-    { "path": "packages/data/src/native-material-row.ts", "sha256": "70c8228ccc76b42b9ff8f591c270dda73afa096f0d96c56ed368680c3da544d3" },
-    { "path": "packages/data/src/query.ts", "sha256": "fe2163e5af2aed4cef7aa8cf8b7591b6a71e5855e4b6c7c046dcebd7bde5d914" },
-    { "path": "packages/models/src/admission.ts", "sha256": "4f4ea051030b6ad951bb577ca1104d3602a42ffe868f916617741dfa4eaa3a2f" },
-    { "path": "packages/models/src/ceramic-candidate.ts", "sha256": "535278bfca1e182349d669a642d9b74d72cd568a1f564a84e0a7845bcbd431e5" },
-    { "path": "packages/models/src/coefficients.ts", "sha256": "19c6d596dd5c311f4626a1c46fc1bdde742fa3917b4aae15c15d11f84c478ed1" },
-    { "path": "packages/models/src/composition-descriptors.ts", "sha256": "dd1e270105de7f3a5f96431bbe73f6794b4895878403bfdc947dee91f6cea1ff" },
-    { "path": "packages/models/src/features.ts", "sha256": "99e0f70c31472f0a603237749d3d8462bab3f915f26b50984ef4c30ecfda2368" },
-    { "path": "packages/models/src/manifest.ts", "sha256": "ec29d5ce246c57b94474953ada580e490834eb8e06449abdd4caf24eb475d325" },
-    { "path": "packages/models/src/native-rbf.ts", "sha256": "c070766609beb9d7cccaf9625fb8d7ec154d8d31d8b041632ae5af309f241020" },
-    { "path": "packages/models/src/photovoltaic-candidate.ts", "sha256": "364bdb05501ee97a8cf07786b56d4e925bd7d060add2adb38dbab3ff545d1f24" },
-    { "path": "packages/models/src/rbf.ts", "sha256": "29b38b283fb4d8a776c81b9bb69187ad8f372d868a8e8859bae9aa38cb805192" },
-    { "path": "packages/models/src/thermoelectric-candidate.ts", "sha256": "daf5069e56ebf90f0c83dcfc39f147e0c014c0bf7195cf37a21d71b7471f82e2" },
-    { "path": "packages/thermoelectric/src/curves.ts", "sha256": "edfa6afffc13365bd70417714b2281f11dd0477994c1c1c064c99f7554d19a9a" },
-    { "path": "packages/thermoelectric/src/derive.ts", "sha256": "c8210743000510461810e2a1fc3c5fd1a01ec6c4ed3d2cb57ff973007ee03ae7" },
-    { "path": "packages/thermoelectric/src/scalar.ts", "sha256": "b83bf442068058c50a7443aed50c82ef55b1143fc5b076f86cf6cb90484b079d" },
-    { "path": "apps/web/owned-workbench/generated-discovery-project.ts", "sha256": "86138d31a0397d82c2d992a28003e4da8b39584534887fc286454dd1483afd8f" },
-    { "path": "apps/web/owned-workbench/generated-discovery-source-pins.mjs", "sha256": "776e8f0799a44e9ea0a10a3ff9b195c338b50099ad290dbf8cced72a69758457" },
-    { "path": "apps/web/project-feedback.mjs", "sha256": "5b51250dec36064ab950bff059723e7e926b9fef18af078e9365da4507bcedcc" },
-    { "path": "packages/chains/src/declared-detector-workbench.ts", "sha256": "0264ab89b2eb964581211497821068c0cb81859e84d0f0878fb7146f02fc6b36" },
-    { "path": "packages/chains/src/chain-declared-detector.ts", "sha256": "8c593076f970de2b85057d7e8e5d78c59f22f488e0be55af6776174f4fbaecfa" },
-    { "path": "packages/detectors/src/declared-study.ts", "sha256": "ce848bdc820d7f37ace4a42845b216214805db0c88f5633a6a76fd5d4ac00c69" },
-    { "path": "packages/detectors/src/context.ts", "sha256": "5b393a4d304c4d524dbda5eb7c1afb47f61454c2131ebffac2771df6674ece84" },
-    { "path": "packages/detectors/src/response.ts", "sha256": "9e766e5a0243c120b4004511c2e238a184987c15409f7a9b3ece95cd3a2bedf4" },
-    { "path": "packages/detectors/src/noise.ts", "sha256": "06dbdb9eefc04477e506f571dfb1f9fb82de88cec3b8a3040dc1ff86154a1232" },
-    { "path": "apps/web/declared-detector/view.mjs", "sha256": "f0fb2ee84cf20554fe76531f900fa0a2cf9b4835d2254bc3807690d0ea0fb12a" },
+    {
+      "path": "packages/chains/src/lithium-niobate-screen.ts",
+      "sha256": "16b3dc1e1aa2470ba77a2b0d521720e54ed13fcdd44a325e4640d9a879d378d0"
+    },
+    {
+      "path": "apps/web/owned-workbench/lithium-niobate-screen-view.mjs",
+      "sha256": "2c1e0355d671eeb7b368c88575f90000b58add79ae3d9b77cec1ce9ba9d3c3cd"
+    },
+    {
+      "path": "apps/web/owned-workbench/lithium-niobate-screen-example.mjs",
+      "sha256": "163ad7ed7f14e8607282301558c69aa962cd35fba9be405677e73975a5535e17"
+    },
+    {
+      "path": "packages/applications/src/heat-spreader.ts",
+      "sha256": "e3b7a6273942c641a0ed010285ec5e1d08e607d0c366435fcb00a01b906e237f"
+    },
+    {
+      "path": "packages/chains/src/declared-heat-spreader-service.ts",
+      "sha256": "08f5c422d76d54fc06de8376f32b9d20ba399149276d44c498367ae32445b4eb"
+    },
+    {
+      "path": "apps/web/owned-workbench/heat-spreader-view.mjs",
+      "sha256": "e2fb87d9d14d03ea275669c24ac033d4846423b66ca2e03b6c4a6b74b943a590"
+    },
+    {
+      "path": "apps/web/owned-workbench/heat-spreader-example.mjs",
+      "sha256": "e96ca4d00124138166326d59fb10b26a4f5299aec6c89dc0c304bf63227a4b79"
+    },
+    {
+      "path": "packages/chains/src/declared-thermal-substrate-service.ts",
+      "sha256": "a56099862b490d3dca71db9da8d286d9969702bf0749ffed0f1a6cba747b16c4"
+    },
+    {
+      "path": "apps/web/owned-workbench/thermal-substrate-screen-view.mjs",
+      "sha256": "8b0aaa088f51537ec2afaad376a4ee9bf2acf1fbc94b22874886f0e0915b6635"
+    },
+    {
+      "path": "apps/web/owned-workbench/thermal-substrate-example.mjs",
+      "sha256": "a5bbd4b2ecd61443dd6546716e4e3029e265f1fac855687a8e910fe474bd6c38"
+    },
+    {
+      "path": "packages/chains/src/sapphire-optical-window-screen.ts",
+      "sha256": "e130b4e875d8446340bc238739f7a6cea7f3b2395f872d26d2dba8a6d132557a"
+    },
+    {
+      "path": "apps/web/owned-workbench/sapphire-optical-window-screen-view.mjs",
+      "sha256": "2b60573fa8f776444b938f41955b2a5145d4ca1a0cb36b2410948ffecbcbe32f"
+    },
+    {
+      "path": "packages/ceramics/data/mgo-sinogeikin-2000-aggregate.json",
+      "sha256": "babb0014c19dd0eeee7424519da4aacdd755d08c9ad7d119f97960c746ca2191"
+    },
+    {
+      "path": "packages/ceramics/src/mgo-aggregate-specific-stiffness.ts",
+      "sha256": "52e2d398289ea84e902bb454ba91e39c928efd175307f3aa2e81fa756322d0c1"
+    },
+    {
+      "path": "packages/chains/src/mgo-aggregate-specific-stiffness-service.ts",
+      "sha256": "942e65d1a9ee5b59233180515c7ecbfe35dc2dc7d43a3c2d63a0cb8a2a80ecab"
+    },
+    {
+      "path": "apps/web/owned-workbench/mgo-aggregate-specific-stiffness-view.mjs",
+      "sha256": "655a6b694f7f0003de51c96aa38aa437b6f6920729943bbc8e61477a681d2a9a"
+    },
+    {
+      "path": "packages/applications/data/aln-duarte-2021.json",
+      "sha256": "793663a4009b05ac2886f5f34be30be6c5fd1a6da86e4b1f6bda40261f5094ba"
+    },
+    {
+      "path": "packages/applications/src/aln-nanocrystalline-thermal.ts",
+      "sha256": "236428b026935ed4d6ebcb31b6f7a51fce3a1676bb057761423b0c8ba7c7942e"
+    },
+    {
+      "path": "packages/chains/src/aln-nanocrystalline-thermal-service.ts",
+      "sha256": "575cd7ca81e239de06e4abeb489ccb273d1bcead0196e0c41bb84bdb98e7d636"
+    },
+    {
+      "path": "apps/web/owned-workbench/aln-nanocrystalline-thermal-view.mjs",
+      "sha256": "bc068b2d2aebbd56e42fd4285d57bd7410507ecfe7e3eca9c580684e998f03e1"
+    },
+    {
+      "path": "packages/applications/data/sapphire-malitson-dodge.json",
+      "sha256": "dbdc839efce897cd5af2c14863138fdfe9246a859d417496127f1afc141bcf1b"
+    },
+    {
+      "path": "packages/applications/src/sapphire-dispersion.ts",
+      "sha256": "7bc7dbb65cac228ee3e5d5ec6c6d4752d8897cda5c2a16aebb8619456535a173"
+    },
+    {
+      "path": "packages/chains/src/sapphire-dispersion-service.ts",
+      "sha256": "78cb1e04f26716e7a109c7bdf860e918957feaf3cf355cfb1595dd445b152dd8"
+    },
+    {
+      "path": "apps/web/owned-workbench/sapphire-dispersion-view.mjs",
+      "sha256": "6fdde0b958e7b4751a64972e0f3e313381c0499bb31fdc1c274ca1a5e03d9b7c"
+    },
+    {
+      "path": "packages/applications/data/lithium-niobate-bouchy-2022.json",
+      "sha256": "9db58187f9cafe96a90acaf5c709e8ff1b80f3d0917249ba9534be36f276ffe4"
+    },
+    {
+      "path": "packages/applications/src/lithium-niobate.ts",
+      "sha256": "e40e7bed69d35bd8708c5a78dce36558d147d383f696867b6f613225787d39d9"
+    },
+    {
+      "path": "packages/chains/src/lithium-niobate-service.ts",
+      "sha256": "c43061d717af08ef264fb007325d162b3f1dbd21fb26ce37dc6f64c1d99a303f"
+    },
+    {
+      "path": "apps/web/owned-workbench/lithium-niobate-view.mjs",
+      "sha256": "b1a4ef7ee3346c6a078a6b89def0776d304849e876c8f7d33241e4eb89e0db4e"
+    },
+    {
+      "path": "packages/ceramics/data/munro-2004-elasticity.json",
+      "sha256": "0c760f118ac6c794f647b833d460fe71e81f8d6bdcdd1a3ce318c3ce0fbba23c"
+    },
+    {
+      "path": "packages/ceramics/src/munro-elasticity.ts",
+      "sha256": "8ba38253bf000a0fdcdeb8a9fabf8d8ea6d78b6e7b7d22ef39e1c70badefd2ce"
+    },
+    {
+      "path": "packages/chains/src/munro-ceramic-service.ts",
+      "sha256": "72fb5f4a20051bd7400040b68e3e6212d6241bba0e2f3c118a486364b2fe4518"
+    },
+    {
+      "path": "apps/web/owned-workbench/munro-ceramic-view.mjs",
+      "sha256": "6a0375545218aecaa61af9b61ad24df109d9f04d893c28c21e3cc9fe747b4d0e"
+    },
+    {
+      "path": "apps/web/owned-workbench/structural-ceramic-view.mjs",
+      "sha256": "a6691b3a56b82121bbb413bffac38ae2a14acdab4dd5ef44ad4f05b3812af532"
+    },
+    {
+      "path": "packages/applications/src/structural-ceramic.ts",
+      "sha256": "bf4f8ffe742d0646089b4c5d944f35800000b76edfab6353a8f41ec9d813bfa2"
+    },
+    {
+      "path": "packages/chains/src/structural-ceramic-screen.ts",
+      "sha256": "3269ea15e05e4a27fcdc2837f6b9372474c609e638f5e1e6c5d0b2f113eea7d7"
+    },
+    {
+      "path": "packages/ceramics/data/mgo-speziale-2001-eos.json",
+      "sha256": "9718fb86751093264b95b032479d11ff9e0fc09003597e7cc62bcf052a14aa05"
+    },
+    {
+      "path": "apps/web/owned-workbench/mgo-eos-view.mjs",
+      "sha256": "e60256dc6d4461fb7741725b4bea9bdd3023818f73dbd2b40f202ed020c51660"
+    },
+    {
+      "path": "packages/chains/src/mgo-eos-service.ts",
+      "sha256": "a93ebe971a2d050f92beed5409e4e6b18ff766569befd6d575be1e2339e7b1d8"
+    },
+    {
+      "path": "packages/ceramics/src/mgo-eos-reference.ts",
+      "sha256": "584a11964c503cc389250769f1375755b69d222ffb2ec33fd1b8811e3b836556"
+    },
+    {
+      "path": "apps/web/owned-workbench/silicon-aggregate-view.mjs",
+      "sha256": "89306c27ac40f6bccad7373795b1fc3310e837b9b2525671fc6575a2166a9fb0"
+    },
+    {
+      "path": "packages/chains/src/silicon-aggregate-elasticity.ts",
+      "sha256": "9658af9cd73ca47ff31fcbfb3674a4a7c804ca742e69af61e2c64b1888aa99d4"
+    },
+    {
+      "path": "apps/web/owned-workbench/silicon-directional-view.mjs",
+      "sha256": "d8d0045e1e702a2cb7713a0cab4cb283ec7f2a5f7b4d697e5beb15660a2a792f"
+    },
+    {
+      "path": "packages/chains/src/silicon-directional-prediction.ts",
+      "sha256": "559fde6bfaad174175b0da2f3fa9d2ea07498bd09c920a9f4458991d867ac13c"
+    },
+    {
+      "path": "apps/web/owned-workbench/nist-srm3452-calibration-view.mjs",
+      "sha256": "b487d78a6a31f31f86b4a6db69ce93bb7873b413aa609cd97f8092c250a9ad4e"
+    },
+    {
+      "path": "packages/chains/src/nist-srm3452-calibration-service.ts",
+      "sha256": "9ed96858fd52ed825ae925773d9f3ab470b36d01bb700b6b337b6723325e79b5"
+    },
+    {
+      "path": "packages/data/src/nist-srm3452-calibration.ts",
+      "sha256": "b7f3a2f20d0690a6e183f885c2abb2fd69311ff1961c60f4158e7d111c673f08"
+    },
+    {
+      "path": "apps/web/owned-workbench/nist-srm3451-calibration-view.mjs",
+      "sha256": "4c5862078e759a5e26858228ce7ba10e6434bb25296ab76e59a0cf607b89846b"
+    },
+    {
+      "path": "packages/chains/src/nist-srm3451-calibration-service.ts",
+      "sha256": "b0391c270482d0ebe3a19c71d7bda3634ee285fb422427d4b43d736854c6f3b1"
+    },
+    {
+      "path": "packages/data/src/nist-srm3451-calibration.ts",
+      "sha256": "3a39df45b45aff9bc4a206b1453f54e5e15f1d85f19a1dfddb74a6eebf6a7348"
+    },
+    {
+      "path": "packages/data/src/nist-srm3451-reference.ts",
+      "sha256": "24f210ef231656746cfcbac107046677561aab02d861691c2d80f1c0f1240ad9"
+    },
+    {
+      "path": "apps/web/owned-workbench/snse-source-view.mjs",
+      "sha256": "4bed3d955eb9ec7e13162cb6e94c3bfcb1c19dd11743c7096fdb8548212c2fe2"
+    },
+    {
+      "path": "packages/chains/src/snse-source-comparison.ts",
+      "sha256": "867e2e1051d5c709fe41aeaa4f623053e065b6e96ce5e46176d6bdea990508c7"
+    },
+    {
+      "path": "packages/data/src/te-nguyen-snse-reference.mjs",
+      "sha256": "ffeff62037b81b2e5d2acd24277696a65260009f86364911cb461b39435be7c9"
+    },
+    {
+      "path": "packages/data/src/te-zhou-snse-reference.mjs",
+      "sha256": "890666563663fbc10a7ad2fff7610cc776f327f0d48367ec2bb8ef1c7a409678"
+    },
+    {
+      "path": "packages/thermoelectric/src/nguyen-snse-reference.ts",
+      "sha256": "12c22c1c04f95a868059b7cb31e564e15aa716c936f4d54baccb337532dad18e"
+    },
+    {
+      "path": "packages/thermoelectric/src/zhou-snse-reference.ts",
+      "sha256": "6038daf84121ef8a30db1f18838e3cbe78568ad7720aa6e640d3aa890b5387ad"
+    },
+    {
+      "path": "apps/web/owned-workbench/liu-response-view.mjs",
+      "sha256": "d67c6e9c7405e20c76920f4c1212908a7c9b2b491bbb2da26490aaa3c385468c"
+    },
+    {
+      "path": "packages/chains/src/liu-response-comparison.ts",
+      "sha256": "3e309808504c7bddb82ee160b2cd8ee25e08f14d71c716436aecc82bb48ca8a9"
+    },
+    {
+      "path": "packages/detectors/src/liu-response-reference.ts",
+      "sha256": "9879d5a4da32a53bd6693f6403fd573822d61fb3c2e01fecee83abadd8bf1500"
+    },
+    {
+      "path": "detector-reference/liu-2023-response.json",
+      "sha256": "ae25bda9b62cb4574ec1123f119715a5829529a1f3ab3cffddc9ab31e2fe2401"
+    },
+    {
+      "path": "apps/web/owned-workbench/nist-srm3452-view.mjs",
+      "sha256": "97d65b11affd53483a680b5543af964b57c14ed79c6a02219d75233cbc4f7e47"
+    },
+    {
+      "path": "packages/chains/src/nist-srm3452-service.ts",
+      "sha256": "97f8aca1724c17034594a9137f28a0fc01171a36793e5a088f9e593f65b0806e"
+    },
+    {
+      "path": "packages/thermoelectric/data/nist-srm3452-2021.json",
+      "sha256": "b0ae19c2f9e180162d744006ab8a42c87e553d2b30e9da552d68193c5dfafce1"
+    },
+    {
+      "path": "apps/web/owned-workbench/silicon-cubic-view.mjs",
+      "sha256": "7baf94042c8a06b2ddf4cc5387570c07edb08c3dd77cf949893a823aa3c96fbe"
+    },
+    {
+      "path": "packages/chains/src/silicon-cubic-service.ts",
+      "sha256": "fd85fdc3331756226afe57895404ff323ba3517031c23cb9abf121d5ea0fb820"
+    },
+    {
+      "path": "packages/ceramics/src/cubic-directional.ts",
+      "sha256": "e942b290663386473beb345fce122d2f37a9739eab80ee9297935d43f6649ed1"
+    },
+    {
+      "path": "packages/ceramics/src/silicon-cubic-reference.ts",
+      "sha256": "bffa97aa24bcb8c436b83f695b3be974fa2fb9896dfade4f1d0dedea61b36f02"
+    },
+    {
+      "path": "packages/ceramics/data/silicon-cubic-zhang-2014.json",
+      "sha256": "065bee2d02b3bf201ce483ea9bc2dedf9488dd42ca3ead1c389df22e367369c8"
+    },
+    {
+      "path": "apps/web/chain-f/replay.mjs",
+      "sha256": "ddb465fb06ae257bf853a3c8b774cf366b66340ce4efd0dadfb086f2c452fa31"
+    },
+    {
+      "path": "apps/headless/src/research-import-staging.ts",
+      "sha256": "fc82e7428477a9dc0b2a8d99d2cec8bd6babfc3e4a596e5c8e88efb1d042155b"
+    },
+    {
+      "path": "apps/web/owned-workbench/project-restore-view.mjs",
+      "sha256": "9ed6858194402815d4bd5bf7eb874d8653fc4f18fabec4dddd931355dffd918e"
+    },
+    {
+      "path": "apps/web/owned-workbench/declared-detector-project.ts",
+      "sha256": "024460d2d8e7d214db23b8b0baba1093c3a8b9aeb973789b81ae7cb35c8c1076"
+    },
+    {
+      "path": "apps/web/generated-discovery/campaign-view.mjs",
+      "sha256": "c07234e5fdccbf89e3ebae02c6d4ab330076435de40b499ee8ce881fa9bfba6d"
+    },
+    {
+      "path": "apps/web/generated-discovery/view.mjs",
+      "sha256": "aa1981de2e6ff0df0061c6143a18bdd6cd86029453834984f2e95d3e30086086"
+    },
+    {
+      "path": "apps/headless/src/generated-discovery-project-core.ts",
+      "sha256": "f5caa52d2a14d6bca7833bae063b2ae3669081a4ca0f99f547d0b02309c8adb3"
+    },
+    {
+      "path": "packages/chains/src/generated-discovery-campaign.ts",
+      "sha256": "6b6c69836fa29718d19aebf7561d0915f9dfbf3848c8e253ea6069324a1ce9b7"
+    },
+    {
+      "path": "packages/data/src/native-catalogue-query.ts",
+      "sha256": "1d3bdd040aa5e9c0fba33352a08d277a215d738ec4a5f24409c9f9a735bd91ad"
+    },
+    {
+      "path": "packages/data/src/native-material-row.ts",
+      "sha256": "70c8228ccc76b42b9ff8f591c270dda73afa096f0d96c56ed368680c3da544d3"
+    },
+    {
+      "path": "packages/data/src/query.ts",
+      "sha256": "fe2163e5af2aed4cef7aa8cf8b7591b6a71e5855e4b6c7c046dcebd7bde5d914"
+    },
+    {
+      "path": "packages/models/src/admission.ts",
+      "sha256": "4f4ea051030b6ad951bb577ca1104d3602a42ffe868f916617741dfa4eaa3a2f"
+    },
+    {
+      "path": "packages/models/src/ceramic-candidate.ts",
+      "sha256": "535278bfca1e182349d669a642d9b74d72cd568a1f564a84e0a7845bcbd431e5"
+    },
+    {
+      "path": "packages/models/src/coefficients.ts",
+      "sha256": "19c6d596dd5c311f4626a1c46fc1bdde742fa3917b4aae15c15d11f84c478ed1"
+    },
+    {
+      "path": "packages/models/src/composition-descriptors.ts",
+      "sha256": "dd1e270105de7f3a5f96431bbe73f6794b4895878403bfdc947dee91f6cea1ff"
+    },
+    {
+      "path": "packages/models/src/features.ts",
+      "sha256": "99e0f70c31472f0a603237749d3d8462bab3f915f26b50984ef4c30ecfda2368"
+    },
+    {
+      "path": "packages/models/src/manifest.ts",
+      "sha256": "ec29d5ce246c57b94474953ada580e490834eb8e06449abdd4caf24eb475d325"
+    },
+    {
+      "path": "packages/models/src/native-rbf.ts",
+      "sha256": "c070766609beb9d7cccaf9625fb8d7ec154d8d31d8b041632ae5af309f241020"
+    },
+    {
+      "path": "packages/models/src/photovoltaic-candidate.ts",
+      "sha256": "364bdb05501ee97a8cf07786b56d4e925bd7d060add2adb38dbab3ff545d1f24"
+    },
+    {
+      "path": "packages/models/src/rbf.ts",
+      "sha256": "29b38b283fb4d8a776c81b9bb69187ad8f372d868a8e8859bae9aa38cb805192"
+    },
+    {
+      "path": "packages/models/src/thermoelectric-candidate.ts",
+      "sha256": "daf5069e56ebf90f0c83dcfc39f147e0c014c0bf7195cf37a21d71b7471f82e2"
+    },
+    {
+      "path": "packages/thermoelectric/src/curves.ts",
+      "sha256": "edfa6afffc13365bd70417714b2281f11dd0477994c1c1c064c99f7554d19a9a"
+    },
+    {
+      "path": "packages/thermoelectric/src/derive.ts",
+      "sha256": "c8210743000510461810e2a1fc3c5fd1a01ec6c4ed3d2cb57ff973007ee03ae7"
+    },
+    {
+      "path": "packages/thermoelectric/src/scalar.ts",
+      "sha256": "b83bf442068058c50a7443aed50c82ef55b1143fc5b076f86cf6cb90484b079d"
+    },
+    {
+      "path": "apps/web/owned-workbench/generated-discovery-project.ts",
+      "sha256": "86138d31a0397d82c2d992a28003e4da8b39584534887fc286454dd1483afd8f"
+    },
+    {
+      "path": "apps/web/owned-workbench/generated-discovery-source-pins.mjs",
+      "sha256": "776e8f0799a44e9ea0a10a3ff9b195c338b50099ad290dbf8cced72a69758457"
+    },
+    {
+      "path": "apps/web/project-feedback.mjs",
+      "sha256": "5b51250dec36064ab950bff059723e7e926b9fef18af078e9365da4507bcedcc"
+    },
+    {
+      "path": "packages/chains/src/declared-detector-workbench.ts",
+      "sha256": "0264ab89b2eb964581211497821068c0cb81859e84d0f0878fb7146f02fc6b36"
+    },
+    {
+      "path": "packages/chains/src/chain-declared-detector.ts",
+      "sha256": "8c593076f970de2b85057d7e8e5d78c59f22f488e0be55af6776174f4fbaecfa"
+    },
+    {
+      "path": "packages/detectors/src/declared-study.ts",
+      "sha256": "ce848bdc820d7f37ace4a42845b216214805db0c88f5633a6a76fd5d4ac00c69"
+    },
+    {
+      "path": "packages/detectors/src/context.ts",
+      "sha256": "5b393a4d304c4d524dbda5eb7c1afb47f61454c2131ebffac2771df6674ece84"
+    },
+    {
+      "path": "packages/detectors/src/response.ts",
+      "sha256": "9e766e5a0243c120b4004511c2e238a184987c15409f7a9b3ece95cd3a2bedf4"
+    },
+    {
+      "path": "packages/detectors/src/noise.ts",
+      "sha256": "06dbdb9eefc04477e506f571dfb1f9fb82de88cec3b8a3040dc1ff86154a1232"
+    },
+    {
+      "path": "apps/web/declared-detector/view.mjs",
+      "sha256": "f0fb2ee84cf20554fe76531f900fa0a2cf9b4835d2254bc3807690d0ea0fb12a"
+    },
     {
       "path": "packages/chains/src/pubchem-identity.ts",
       "sha256": "da6aa6744e8b9141a1b467f9ec2046247d01434d275b6895ba86387fb2d46804"
@@ -944,6 +1240,18 @@
     {
       "path": "packages/contracts/schemas/v1/SyntheticThermalRequest.schema.json",
       "sha256": "7769cc7e36fd94794e5e986ecfb4ae1f1b1842084c8f018642ba6f0d955cae35"
+    },
+    {
+      "path": "packages/chains/src/sapphire-absorption-screen.ts",
+      "sha256": "34ba6fe2a5b2ffeb828d0a63042a4faf27b12237564ad3e939cf35e2ce3bb98f"
+    },
+    {
+      "path": "apps/web/owned-workbench/sapphire-absorption-view.mjs",
+      "sha256": "b2b6d66eece99feab7bccb6dd1c02460716046892762dac39aa503ece123c297"
+    },
+    {
+      "path": "apps/web/owned-workbench/sapphire-absorption-example.mjs",
+      "sha256": "36b54fa370fcedc976a77179dafc7f3f0b220a522b37062da07035d8f9157b65"
     }
   ],
   "assets": [
