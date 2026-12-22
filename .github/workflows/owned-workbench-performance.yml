@@ -1,0 +1,100 @@
+name: Owned workbench performance
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+      probe_id:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Retrieve reviewed first-party graph
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$PROBE_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          profile=solver-pipeline/hosted-owned-workbench-performance/profile.json
+          git sparse-checkout set --no-cone "/$profile"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'a7a9e74c6a6899f3f6c320bf2ef6fead04bd19b747ac7fc4879f8c1cf085138b' ]]
+          jq -e '.version == 1 and .scope == "owned-workbench-performance" and (.files | length) == 252 and (.assets | length) == 23' "$profile" >/dev/null
+          paths=("/$profile")
+          while IFS= read -r file; do
+            case "$file" in
+              LICENSE|THIRD_PARTY_NOTICES|solar-reference/schinke-2015-silicon-alpha-table-i.json|literature-pipeline/adopted-pin.json|literature-pipeline/facts.json|literature-pipeline/sources.json|reference-pipeline/adopted-pins.json|reference-pipeline/facts.json|reference-pipeline/planning-assumptions.json) ;;
+              *) [[ "$file" =~ ^(apps|packages|scripts|tests|dataviewer|recipe-pipeline)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
+            esac
+            paths+=("/$file")
+          done < <(jq -r '.files[].path, .assets[].path' "$profile")
+          git sparse-checkout set --no-cone "${paths[@]}"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+      - name: Verify reviewed canonical inputs and browser build closure
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_NO_LAZY_FETCH=1
+          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-owned-workbench-performance/profile.json --sha-pinned --workbench --runner scripts/verify-owned-workbench-performance.mjs --runner-sha256 b26e03874a0c66dcf57b6c87f105e95cdfa5d85466fec3475a144a070f55f4c8 --fixture apps/web/owned-workbench/hosted-workbench-performance-fixture.mjs | jq -c '{profile,profileGitBlob,files,assets,bytes,buildInputs,resultRoute}'
+      - name: Measure emitted workbench cold and warm
+        id: browser
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          "$node" --experimental-strip-types scripts/verify-owned-workbench-performance.mjs
+      - name: "Browser failure classification ${{ steps.browser.outputs.phase || 'UNKNOWN' }} / ${{ steps.browser.outputs.code || 'UNCLASSIFIED' }}"
+        if: ${{ failure() && steps.browser.outcome == 'failure' }}
+        shell: bash
+        run: exit 1
+      - name: "Cold ready/action ms, heap before/after, transfer/encoded/decoded bytes, resources/zero transfer - ${{ steps.browser.outputs.cold }}"
+        if: ${{ success() }}
+        shell: bash
+        run: ':'
+      - name: "Warm ready/action ms, heap before/after, transfer/encoded/decoded bytes, resources/zero transfer - ${{ steps.browser.outputs.warm }}"
+        if: ${{ success() }}
+        shell: bash
+        run: ':'
+      - name: "Emitted shell, editor/compiler/VM, data, model, viewer bytes - ${{ steps.browser.outputs.inventory }}"
+        if: ${{ success() }}
+        shell: bash
+        run: ':'
