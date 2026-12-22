@@ -149,12 +149,21 @@ export async function checkThermoelectricLegContract(environment) {
       checkpoint('ROUTES_' + (routes.routes.count <= 2 ? routes.routes.count : 'OTHER'));
       if (routes.routes.count === 0) {
         const outcomes = (await invoke('results.page', [routes.targets, { offset: 0, limit: 2 }])).rows;
-        const codes = new Set(outcomes.flatMap(row => row.diagnostics.map(d => d.code)));
+        const diagnostics = outcomes.flatMap(row => row.diagnostics);
+        const codes = new Set(diagnostics.map(d => d.code));
+        const forward = diagnostics.find(d => d.code === 'FORWARD_REJECTED');
+        if (forward) {
+          const fields = ['balance', 'charge', 'nominalMass', 'dependency', 'inventory', 'phase', 'process', 'productQuality'];
+          const field = fields.find(field => forward.message.endsWith(': ' + field));
+          checkpoint('D_FORWARD_' + (field?.toUpperCase() ?? 'OTHER'));
+        } else if (codes.has('FORWARD_UNKNOWN')) checkpoint('D_FORWARD_UNKNOWN');
+        else {
         const known = ['THERMOELECTRIC_INTENT_UNBOUND', 'SPECIMEN_PRODUCT_MISMATCH', 'HISTORY_BINDING_REJECTED',
           'RECIPE_BINDING_MISSING', 'NO_MATCHING_STATE_IN_SCOPE', 'REQUIRED_AND_INPUT_UNSUPPLIED', 'YIELD_OR_LOSS_UNKNOWN',
           'FORWARD_REJECTED', 'FORWARD_UNKNOWN', 'TARGET_BASIS_OR_MASS_MISSING', 'PROFILE_UNSUPPORTED',
           'PUBLIC_NATIVE_LIMIT', 'DEPTH_LIMIT', 'RESOURCE_LIMIT'];
         checkpoint('D_' + (known.find(code => codes.has(code)) ?? 'OTHER'));
+        }
       }
       assert.equal(routes.routes.count, 2);
       checkpoint('COST');
