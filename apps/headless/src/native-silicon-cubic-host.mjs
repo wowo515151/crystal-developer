@@ -5,7 +5,7 @@ const source = new URL('../../../packages/ceramics/data/silicon-cubic-zhang-2014
 const reject = code => { throw Object.assign(new Error('Silicon source unavailable.'), { code }); };
 
 /** Opt-in fixed installed data only. There is no external URL or filesystem argument. */
-export async function inspectNativeSiliconCubicReference(request, signal) {
+export async function readNativeSiliconCubicSource(signal) {
   if (signal?.aborted) reject('CANCELLED');
   let bytes;
   try {
@@ -18,5 +18,8 @@ export async function inspectNativeSiliconCubicReference(request, signal) {
     reject('COVERAGE_UNAVAILABLE');
   }
   if (bytes.length !== 1348) reject('DATA_CORRUPT');
-  return inspectSiliconCubicReference(new TextDecoder('utf-8', { fatal: true }).decode(bytes), request, signal);
+  return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+}
+export async function inspectNativeSiliconCubicReference(request, signal) {
+  return inspectSiliconCubicReference(await readNativeSiliconCubicSource(signal), request, signal);
 }

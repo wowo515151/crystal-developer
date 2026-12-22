@@ -2,13 +2,15 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "07a6755b99ff619669dc1006530f61110c29f51178925a3a2fbe00621d3cfc96"
+    "sha256": "c33f67299b9bc54c93b463829371b2e99aea8219bbcac9f5c3d85d594f9e64a1"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "a166741999872a536e773cb2936ee57de75a39211eb561516a6b61db09243e7d"
+    "sha256": "badb94c59a949a7152fbbec9a823508b8654f44ea216f9edc27a1f2e4094c0fb"
   },
   "modules": [
+    {"path": "apps/web/owned-workbench/silicon-directional-view.mjs","sha256": "d8d0045e1e702a2cb7713a0cab4cb283ec7f2a5f7b4d697e5beb15660a2a792f"},
+    {"path": "packages/chains/src/silicon-directional-prediction.ts","sha256": "559fde6bfaad174175b0da2f3fa9d2ea07498bd09c920a9f4458991d867ac13c"},
     {"path": "apps/web/owned-workbench/nist-srm3452-calibration-view.mjs","sha256": "b487d78a6a31f31f86b4a6db69ce93bb7873b413aa609cd97f8092c250a9ad4e"},
     {"path": "packages/chains/src/nist-srm3452-calibration-service.ts","sha256": "9ed96858fd52ed825ae925773d9f3ab470b36d01bb700b6b337b6723325e79b5"},
     {"path": "packages/data/src/nist-srm3452-calibration.ts","sha256": "b7f3a2f20d0690a6e183f885c2abb2fd69311ff1961c60f4158e7d111c673f08"},
