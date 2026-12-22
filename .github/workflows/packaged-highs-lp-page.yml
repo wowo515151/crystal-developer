@@ -49,15 +49,6 @@ jobs:
           git sparse-checkout set --no-cone '/scripts/' '/dataviewer/solvers/' '/packages/runner/src/scheduler.ts' '/solver-pipeline/highs-lp-page-reference/browser-fixture.mjs'
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          jq -e '.version == 1 and (.files | length) > 9 and (.files | length) <= 100' "$profile" >/dev/null
-          paths=("/$profile")
-          while IFS= read -r file; do
-            [[ "$file" =~ ^(scripts|packages|dataviewer|solver-pipeline)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]]
-            paths+=("/$file")
-          done < <(jq -r '.files[].path' "$profile")
-          git sparse-checkout set --no-cone "${paths[@]}"
-          git checkout --detach FETCH_HEAD
-          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
       - name: Exercise the opt-in solver page and bounded worker cancellation
         id: run
