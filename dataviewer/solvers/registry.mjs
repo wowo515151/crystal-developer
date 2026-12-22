@@ -26,6 +26,7 @@ import { runFirstPartyCoulombMatrixSpectrum } from './adapters/first-party-coulo
 import { runMolstarTMAlign } from './adapters/molstar-tmalign-adapter.mjs';
 import { molstarTMAlignExample } from './adapters/molstar-tmalign-example.mjs';
 import { gansuRHFAdapter } from './adapters/gansu-rhf-host.mjs';
+import { gpuJsMatmulAdapter } from './adapters/gpujs-matmul-host.mjs';
 
 const firstPartyMorseBondGraphExamples = [
   { id: 'morse-equilibrium-pair', label: 'Morse bond: equilibrium', input: {
@@ -826,6 +827,20 @@ const optionalWebgpuMdLJ=Object.freeze({
   availability:checkWebgpuMdLJAvailability,run:webgpuMdLJAdapter.run,
 });
 
+const optionalGpuJsMatmul = Object.freeze({
+  id: gpuJsMatmulAdapter.id, name: 'GPU.js · WebGPU matrix product',
+  description: 'Multiply two bounded square matrices using a fixed WebGPU compute kernel.',
+  status: 'Opt-in provisioned WebGPU adapter',
+  browserExecution: 'Requires the pinned same-origin GPU.js bundle and a WebGPU adapter. No CPU or WebGL fallback.',
+  outputEvidence: 'Returns row-major dimensionless matrix entries and observed dispatch, submission and readback counts.',
+  inputExample: { a: [[1, 2], [3, 4]], b: [[5, 6], [7, 8]] },
+  evidence: gpuJsMatmulAdapter.evidence,
+  licenseNotice: 'GPU.js is MIT. Provisioning must retain applicable component notices.',
+  licenseUrl: 'https://github.com/gpujs/gpu.js/blob/95c1d6922e8f14f1a9693193c9efe69cfd58dd48/LICENSE',
+  limits: ['Square matrices of size 2–8, finite entries within ±16; f32 compute.',
+    'Explicit WebGPU only. No hardware or performance qualification is implied.'],
+  run: gpuJsMatmulAdapter.run,
+});
 const optionalGansuRHF = Object.freeze({
   id: gansuRHFAdapter.id, name: 'GANSU Lite · H2 RHF/STO-3G',
   description: 'Run a bounded neutral singlet H2 restricted Hartree–Fock calculation with a fixed STO-3G basis.',
@@ -874,17 +889,19 @@ const optionalOrtMatrix = Object.freeze({
   run: async (...args) => (await import('./adapters/ort-matrix-host.mjs')).runOrtMatrix(...args),
 });
 
-export function getSolver(id, {enableWebgpuMdLJ=false, enableHighsLP=false, enableOrtMatrix=false, enableGansuRHF=false}={}) {
+export function getSolver(id, {enableWebgpuMdLJ=false, enableHighsLP=false, enableOrtMatrix=false, enableGansuRHF=false, enableGpuJsMatmul=false}={}) {
   return solverRegistry.find(entry => entry.id === id) ??
     [...(enableWebgpuMdLJ === true ? [optionalWebgpuMdLJ] : []), ...(enableHighsLP === true ? [optionalHighsLP] : []),
       ...(enableOrtMatrix === true ? [optionalOrtMatrix] : []),
-      ...(enableGansuRHF === true ? [optionalGansuRHF] : [])].find(entry => entry.id === id) ?? null;
+      ...(enableGansuRHF === true ? [optionalGansuRHF] : []),
+      ...(enableGpuJsMatmul === true ? [optionalGpuJsMatmul] : [])].find(entry => entry.id === id) ?? null;
 }
 
-export function publicSolverList({enableWebgpuMdLJ=false, enableHighsLP=false, enableOrtMatrix=false, enableGansuRHF=false}={}) {
+export function publicSolverList({enableWebgpuMdLJ=false, enableHighsLP=false, enableOrtMatrix=false, enableGansuRHF=false, enableGpuJsMatmul=false}={}) {
   const entries = [...solverRegistry, ...(enableWebgpuMdLJ === true ? [optionalWebgpuMdLJ] : []),
     ...(enableHighsLP === true ? [optionalHighsLP] : []), ...(enableOrtMatrix === true ? [optionalOrtMatrix] : []),
-    ...(enableGansuRHF === true ? [optionalGansuRHF] : [])];
+    ...(enableGansuRHF === true ? [optionalGansuRHF] : []),
+    ...(enableGpuJsMatmul === true ? [optionalGpuJsMatmul] : [])];
   return entries.map(({ id, name, description, status, browserExecution, outputEvidence, evidence, limits, licenseNotice, licenseUrl, inputExample, curatedExamples }) => ({
     id, name, description, status, browserExecution, outputEvidence, limits, licenseNotice, licenseUrl,
     evidence: evidence.map(({ title, url, checkedAt }) => ({ title, url, checkedAt })),
