@@ -51,15 +51,20 @@ export function createCapturedOpenChemLibService(OCL: any) {
        (y === indices[b.first-1] && x === indices[b.second-1])))), 'Native bond identity mismatch');
   }
 
-  function mapped(m: any, graph: ReturnType<typeof validateRDKitDescriptorInput>): number[] {
-    require(typeof m?.getAtomMapNo === 'function' && m.getAllAtoms() === graph.atomCount, 'Mapped atom count mismatch');
+  function mapped(m: any, graph: ReturnType<typeof validateRDKitDescriptorInput>, observe?: (phase: string) => void): number[] {
+    observe?.('API');
+    require(typeof m?.getAtomMapNo === 'function' && typeof m.getAllAtoms === 'function', 'Mapped atom API unavailable');
+    observe?.('COUNT');
+    require(m.getAllAtoms() === graph.atomCount, 'Mapped atom count mismatch');
     const indices = Array<number>(graph.atomCount).fill(-1);
+    observe?.('TAG');
     for (let i = 0; i < m.getAllAtoms(); i++) {
       const tag = m.getAtomMapNo(i);
       require(Number.isInteger(tag) && tag >= 1 && tag <= indices.length && indices[tag-1] === -1,
         'Missing, duplicate or foreign atom tag');
       indices[tag-1] = i;
     }
+    observe?.('COVERAGE');
     require(indices.every(i => i >= 0), 'Incomplete atom tags');
     return indices;
   }
@@ -212,7 +217,7 @@ export function createCapturedOpenChemLibService(OCL: any) {
       phase = 'PARSE';
       const restored = OCL.Molecule.fromSmiles(smiles, { noCoordinates: true });
       phase = 'MAP';
-      const sourceToSmiles = mapped(restored, source!.graph);
+      const sourceToSmiles = mapped(restored, source!.graph, subphase => { phase = 'MAP_' + subphase; });
       phase = 'GRAPH';
       verifyGraph(restored, sourceToSmiles, source!.graph, false);
       require(!signal?.aborted, 'Inspection cancelled');

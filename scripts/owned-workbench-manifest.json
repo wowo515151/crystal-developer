@@ -703,11 +703,11 @@
     },
     {
       "path": "apps/web/chain-b/view.mjs",
-      "sha256": "64f17c5741bdac3065eb4dc9d43377a212b70bd25a5eb67b84709800a0513754"
+      "sha256": "0ba418d8ea7f4de41b581414ce2c9dc84f32d1184a0d99d76610d96aa61f6d93"
     },
     {
       "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",
-      "sha256": "f5053ea55afbe4261d8f746a9e73a6369b56c6c898bc160c1b8db39455f53053"
+      "sha256": "406bff8fb9573403c0734ecd4643c269c1f95741be2b0c548b9de1b577f95f44"
     },
     {
       "path": "dataviewer/solvers/adapters/openchemlib-ensemble-core.mjs",
@@ -719,7 +719,7 @@
     },
     {
       "path": "packages/chains/src/chain-b-captured-source.ts",
-      "sha256": "6ade906fbdbb0b7d2d2f3354480f41dee8920325490e0b0d55bd72b2a9709c7f"
+      "sha256": "e23a9c7459ea42b28ba02eddf72a49292782bef901a01e673f1e65db52b2df2e"
     },
     {
       "path": "packages/chains/src/chain-b-replay.ts",

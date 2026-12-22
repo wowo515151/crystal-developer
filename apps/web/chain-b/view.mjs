@@ -161,7 +161,7 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
       el('smiles-receipt').textContent = JSON.stringify(receipt, null, 2);
       status('Mapped SMILES roundtrip inspected. Coordinates are not carried.');
     } catch (e) {
-      const codes = ['SMILES_SOURCE','SMILES_SERIALIZE','SMILES_PARSE','SMILES_MAP','SMILES_GRAPH','SMILES_DIGEST'];
+      const codes = ['SMILES_SOURCE','SMILES_SERIALIZE','SMILES_PARSE','SMILES_MAP','SMILES_MAP_API','SMILES_MAP_COUNT','SMILES_MAP_TAG','SMILES_MAP_COVERAGE','SMILES_GRAPH','SMILES_DIGEST'];
       if (!disposed && token === generation) status('Mapped SMILES roundtrip unavailable or rejected.' +
         (codes.includes(e?.code) ? ' ' + e.code : ''));
     }

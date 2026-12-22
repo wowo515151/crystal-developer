@@ -225,9 +225,9 @@
     },
     {
       "path": "apps/web/chain-b/view.mjs",
-      "gitBlob": "18db6ae0fe3594792f7542304c75b8fb76ee4b3e",
-      "sha256": "64f17c5741bdac3065eb4dc9d43377a212b70bd25a5eb67b84709800a0513754",
-      "bytes": 19695
+      "gitBlob": "42294f8fea40eb4f767bc4e198b38f6c5ef8c8e9",
+      "sha256": "0ba418d8ea7f4de41b581414ce2c9dc84f32d1184a0d99d76610d96aa61f6d93",
+      "bytes": 19770
     },
     {
       "path": "apps/web/chain-campaign/view.mjs",
@@ -369,9 +369,9 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-genuine-chain-b-mapped-smiles.mjs",
-      "gitBlob": "f41fbac7cf6765fb4ecdf9adf05faa68d01f4457",
-      "sha256": "5fb1d6e09e83fbefda99249ba964dd84c89c65a1b8a479ac1f219ba738ddfd49",
-      "bytes": 10405
+      "gitBlob": "86d1181cfa9ffb9623ac6c9ea5f7500d75531242",
+      "sha256": "2266978182693bb97324547b53bfd0424f6242863fa1e08cbcd6105c45e2fd48",
+      "bytes": 10499
     },
     {
       "path": "apps/web/owned-workbench/index.html",
@@ -651,9 +651,9 @@
     },
     {
       "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",
-      "gitBlob": "a74bc63531e2c30c5dc124619a1b2e33a292db0d",
-      "sha256": "f5053ea55afbe4261d8f746a9e73a6369b56c6c898bc160c1b8db39455f53053",
-      "bytes": 5485
+      "gitBlob": "59d0f3c1abc55bf3f8d3f4692e93a42a37376a76",
+      "sha256": "406bff8fb9573403c0734ecd4643c269c1f95741be2b0c548b9de1b577f95f44",
+      "bytes": 5560
     },
     {
       "path": "dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs",
@@ -855,9 +855,9 @@
     },
     {
       "path": "packages/chains/src/chain-b-captured-source.ts",
-      "gitBlob": "6c8efba0ecaa64af0b9305b7c0b387f8c2b91075",
-      "sha256": "6ade906fbdbb0b7d2d2f3354480f41dee8920325490e0b0d55bd72b2a9709c7f",
-      "bytes": 15357
+      "gitBlob": "7ea49581c6d6bdf83a694c5429611265bd8449a4",
+      "sha256": "e23a9c7459ea42b28ba02eddf72a49292782bef901a01e673f1e65db52b2df2e",
+      "bytes": 15612
     },
     {
       "path": "packages/chains/src/chain-b-replay.ts",
@@ -1611,9 +1611,9 @@
     },
     {
       "path": "scripts/chain-b-captured-browser-worker.mjs",
-      "gitBlob": "af215393b0ca8f3eaaca83f695696aec54b32ae7",
-      "sha256": "437ee4a0985f054d24a4c98920cb74f1c8cc0acf49b6eef51de8da5bfe398a27",
-      "bytes": 3877
+      "gitBlob": "912e3c011ef1e52349455d46095b68930a8da4d6",
+      "sha256": "efa1b5fe136b2e288905bd149286ca1017069917f60e49d163ecc35d192eef19",
+      "bytes": 3952
     },
     {
       "path": "scripts/chain-b-runtime-identity.json",
@@ -1629,15 +1629,15 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "23105d540f9f3d0c7a6ca2af97fbae74e3e9b2ac",
-      "sha256": "dd990f9c032bff3dcfea11a12561897a1b73560007a636dd1f045b4a107275e2",
+      "gitBlob": "36bda68de535e780b2e24d5be4dad5ce31ab7fa5",
+      "sha256": "c7477ab2ac9e4ba095ab261ac6e54a5c13b18b134536221c29b61ef76732c9d2",
       "bytes": 42769
     },
     {
       "path": "scripts/run-genuine-chain-b-mapped-smiles-phase.mjs",
-      "gitBlob": "7af832932407194f9b32b4bdd07aa3dd3f26cebd",
-      "sha256": "697c8f5d571fba0b977d1a25768e814f5411bd40ff0763943a2978c739230540",
-      "bytes": 2014
+      "gitBlob": "777d6aeb8d5ef715620931cb69dde8fdb8d2e634",
+      "sha256": "73137c07072a55f0e2737f14e3d18a4d66ac08aa858f5da9c9a9252b0753680f",
+      "bytes": 2061
     },
     {
       "path": "scripts/stage-solver-packages.mjs",

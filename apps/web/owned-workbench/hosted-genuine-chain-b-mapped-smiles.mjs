@@ -62,7 +62,7 @@ try {
   b('inspect-smiles').click();
   await wait(() => b('status').textContent === 'Mapped SMILES roundtrip inspected. Coordinates are not carried.' ||
     b('status').textContent.startsWith('Mapped SMILES roundtrip unavailable'), 'SMILES_STATUS');
-  for (const phase of ['SOURCE','SERIALIZE','PARSE','MAP','GRAPH','DIGEST']) {
+  for (const phase of ['SOURCE','SERIALIZE','PARSE','MAP','MAP_API','MAP_COUNT','MAP_TAG','MAP_COVERAGE','GRAPH','DIGEST']) {
     if (b('status').textContent === 'Mapped SMILES roundtrip unavailable or rejected. SMILES_' + phase) throw Error('SMILES_' + phase);
   }
   check(b('status').textContent.startsWith('Mapped SMILES roundtrip inspected.'), 'SMILES_STATUS');
@@ -119,7 +119,7 @@ try {
   const codes = [...preflightCodes, 'CREATE','ACQUIRE','ACQUISITION_HANDOFF','CHAIN_A','SOURCE_EXPORT','SOURCE_ORDER','RUNTIME',
     'PREPARE','SOURCE_BINDING','RUN','RESULT','NO_CANDIDATE','CANDIDATE','SELECTED_BINDING','SAVE','COMMIT','OPEN',
     'SMILES_NEGATIVE','SMILES_PREPARE','SMILES_STATUS','SMILES_BINDING','PARAMETER_BINDING','METHOD_GRAPH_BINDING','REVISION','INSPECT_SAVED','RETAINED','EXPORT','REOPEN','INERT','INERT_SELECTION','INERT_BINDING','PROVIDER_SCOPE'];
-  codes.push(...['SOURCE','SERIALIZE','PARSE','MAP','GRAPH','DIGEST'].map(phase => 'SMILES_' + phase));
+  codes.push(...['SOURCE','SERIALIZE','PARSE','MAP','MAP_API','MAP_COUNT','MAP_TAG','MAP_COVERAGE','GRAPH','DIGEST'].map(phase => 'SMILES_' + phase));
   report = { ok:false, phase:codes.includes(error?.message) ? error.message : 'UNCLASSIFIED' };
 } finally { globalThis.fetch = realFetch; }
 await realFetch('/__genuine_chain_b_mapped_smiles', { method:'POST', headers:{
