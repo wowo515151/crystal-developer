@@ -2,13 +2,17 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "b1ae17db3073214949b60986051e36969082847a6cd5903ba37090911d003762"
+    "sha256": "11b27483da3270d8f930f8b5806337aa9e54a67de51a8a3f069448fed137412b"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "ceaad80683bd92d2a9cdfe2752f84512b7b73d5eba115b2c26dacbbb0ca3b4a1"
+    "sha256": "17227c67a99c81fcfb0f5e69cc18f8fcd15dbd09c10e428c023b22e87ae3d520"
   },
   "modules": [
+    {"path":"packages/chains/src/lithium-niobate-screen.ts","sha256":"16b3dc1e1aa2470ba77a2b0d521720e54ed13fcdd44a325e4640d9a879d378d0"},
+    {"path":"apps/web/owned-workbench/lithium-niobate-screen-view.mjs","sha256":"2c1e0355d671eeb7b368c88575f90000b58add79ae3d9b77cec1ce9ba9d3c3cd"},
+    {"path":"apps/web/owned-workbench/lithium-niobate-screen-example.mjs","sha256":"163ad7ed7f14e8607282301558c69aa962cd35fba9be405677e73975a5535e17"},
+
     {"path":"packages/applications/src/heat-spreader.ts","sha256":"e3b7a6273942c641a0ed010285ec5e1d08e607d0c366435fcb00a01b906e237f"},
     {"path":"packages/chains/src/declared-heat-spreader-service.ts","sha256":"08f5c422d76d54fc06de8376f32b9d20ba399149276d44c498367ae32445b4eb"},
     {"path":"apps/web/owned-workbench/heat-spreader-view.mjs","sha256":"e2fb87d9d14d03ea275669c24ac033d4846423b66ca2e03b6c4a6b74b943a590"},
