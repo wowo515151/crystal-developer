@@ -11,7 +11,14 @@ const check = (condition, code) => { if (!condition) throw Error(code); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const profilePath = 'solver-pipeline/hosted-silicon-am0-finite/profile.json';
 const fixture = 'apps/web/owned-workbench/hosted-silicon-am0-finite-fixture.mjs';
-const phases = new Set(['IDENTITY','SOURCE','NATIVE','NATIVE_SCOPE','NATIVE_GUARD','BUILD','HOST','BROWSER','FIXTURE','PARITY','CLEANUP']);
+const abstentions = new Set(['DIODE_APPROXIMATION_OUTSIDE_DOMAIN','INTERPOLATION_UNAVAILABLE',
+  'NONPOSITIVE_INCIDENT_POWER','NONPOSITIVE_RADIATIVE_CURRENT','NUMERICAL_WORK_LIMIT',
+  'QUADRATURE_AXIS_RESOLUTION','QUADRATURE_NOT_CONVERGED','RADIATIVE_FRACTION_UNDERFLOW',
+  'REFERENCE_COVERAGE_UNAVAILABLE','SPECTRAL_CONTEXT_MISMATCH','SPECTRAL_CONTEXT_UNKNOWN',
+  'ORIENTATION_UNKNOWN','TEMPERATURE_UNKNOWN','COLLECTION_UNKNOWN','SUB_GAP_POLICY_UNKNOWN',
+  'OUTSIDE_COVERAGE','AXIS_RESOLUTION','INTERPOLATION_GAP','MISSING_SAMPLE']);
+const phases = new Set(['IDENTITY','SOURCE','NATIVE','NATIVE_SCOPE','NATIVE_GUARD','BUILD','HOST','BROWSER','FIXTURE','PARITY','CLEANUP',
+  ...Array.from(abstentions, reason => 'NATIVE_UNKNOWN_' + reason)]);
 let phase = 'IDENTITY';
 function equivalent(a, b) {
   if (typeof a === 'number' && typeof b === 'number') return Math.abs(a-b) <= 1e-10 * Math.max(Math.abs(a), Math.abs(b), 1e-300);
@@ -45,6 +52,10 @@ async function main() {
   for (const thicknessM of [0.0001, 0.0002]) {
     const value = await screenSiliconAM0Finite(alpha, solar, { thicknessM });
     phase = 'NATIVE_SCOPE';
+    if (value.result.status === 'unknown' && abstentions.has(value.result.reason)) {
+      phase = 'NATIVE_UNKNOWN_' + value.result.reason;
+      throw Error('SCREEN_ABSTAINED');
+    }
     check(value.result.status === 'calculated-finite-band' && value.result.scenario.thicknessM === thicknessM &&
       value.result.efficiencyFraction > 0 && value.result.efficiencyFraction < 1 &&
       value.result.coverage.absorptionSolar === 'full' && value.result.coverage.absorptionThermal === 'full' &&

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "d8fda7c5db7c44bff9963eb23793838f74fa4e17",
+  "sourceBase": "b96de7b8620f7d264781a78b2c1a527114cecb68",
   "scope": "silicon-am0-finite-screen",
   "files": [
     {
@@ -1685,9 +1685,9 @@
     },
     {
       "path": "scripts/verify-silicon-am0-finite-screen.mjs",
-      "gitBlob": "ff6c1a30d444939e868737e6d988724dbbeb3449",
-      "sha256": "4c94780d27261b6a916a3ad41ed383c0fec48fe6a92dada82903938ce80abbc6",
-      "bytes": 10907
+      "gitBlob": "12cf48186c3084c76a09f68e24518f3d83b26872",
+      "sha256": "48776605fbe20fd2ad04dd7b2c0a1e4e722f4216815157be51241c2416ca7266",
+      "bytes": 11695
     },
     {
       "path": "solar-reference/lasp-am0-v2.bundle.json",
