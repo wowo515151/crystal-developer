@@ -1,0 +1,59 @@
+name: Browser solver notice inspection
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  inspect:
+    if: github.repository == 'wowo515151/crystal-developer' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/inspect-browser-solver-notices.mjs
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Inspect pinned upstream notice markers without executing code
+        id: inspect
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: node scripts/inspect-browser-solver-notices.mjs
+      - name: Bundle references Acorn
+        if: steps.inspect.outputs.acorn == 'true'
+        run: 'true'
+      - name: Bundle references vendored wiretap
+        if: steps.inspect.outputs.gl_wiretap == 'true'
+        run: 'true'
+      - name: Bundle references GPU mock
+        if: steps.inspect.outputs.gpu_mock == 'true'
+        run: 'true'
+      - name: Bundle references WebGPU
+        if: steps.inspect.outputs.webgpu == 'true'
+        run: 'true'
+      - name: Bundle includes module paths
+        if: steps.inspect.outputs.node_modules_ == 'true'
+        run: 'true'
+      - name: Bundle contains copyright marker
+        if: steps.inspect.outputs.Copyright == 'true'
+        run: 'true'
+      - name: Bundle contains permission marker
+        if: steps.inspect.outputs.Permission_is_hereby_granted == 'true'
+        run: 'true'
+      - name: Wiretap header identifies MIT
+        if: steps.inspect.outputs.vendorHeaderMIT == 'true'
+        run: 'true'
+      - name: Wiretap header identifies copyright
+        if: steps.inspect.outputs.vendorHeaderCopyright == 'true'
+        run: 'true'
+      - name: Build references WebGPU
+        if: steps.inspect.outputs.build_webgpu == 'true'
+        run: 'true'
