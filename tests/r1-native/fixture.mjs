@@ -30,6 +30,9 @@ export async function sourceFixture({ validators, Fraction, Decimal, checkpoint 
       checkpoint?.('BUILD_' + error.checkpoint.toUpperCase());
     throw error;
   }
+  // Derived records are frozen by the scientific service. Scenario edits apply
+  // only to a detached JSON pack snapshot, never to issued native records.
+  dataset = copy(dataset);
   checkpoint?.('ALTER');
   alter(dataset);
   checkpoint?.('PACK');
