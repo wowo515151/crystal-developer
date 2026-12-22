@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "jarvis-v11-chemistry-signature-prototype-cohort-v1",
+  "state": "prospective-one-hosted-run",
+  "basePolicyCanonicalSHA256": "40ef2d2bf7ea861e4ab6ba5f2114eadd07ebad125da1ac5bb0d2ea7df4864284",
+  "sourceMembershipSHA256": "c2fc0853aa80c32dee0ea72cb5d8485c7cf0d58e3d29e2b0ed27cf76caa45f6d",
+  "signature": "Existing anonymous_signature of fully occupied reduced positive species counts; assign the existing family axis using the canonical signature hash and unchanged assignment policy. Retain only compositions whose original chemistry role agrees with that axis. This is conservative potential-match grouping, not observed equivalence.",
+  "selection": {
+    "sampleSize": 1450,
+    "roleQuotas": {"training": 800, "selection": 250, "calibration": 200, "evaluation": 200},
+    "seed": "jarvis-v11-chemistry-signature-prototype-20261223-1",
+    "recordBound": 4096
+  },
+  "prototype": "Use the existing pinned AFLOW exact-catalogue matcher once per selected source record. Join shared exact labels with existing components; quarantine components with unresolved labels or differing original chemistry roles. Never reassign roles or discard variants.",
+  "bounds": {"prototypeSeconds": 1200, "overallSeconds": 1500, "perCallSeconds": 60, "concurrency": 4, "memoryBytes": 2147483648},
+  "freeze": "Seal all selected and excluded membership, original roles, signature identities, observed prototype components, unknowns, source identities and unchanged base model/criteria before target access. No resampling, retuning or changes to prior cohorts.",
+  "limits": "Scoped method-defined grouping only. Exact prototype and same-species composition grouping plus conservative anonymous stoichiometry are not proof of universal structural or physical equivalence. No independent experimental validation or production admission."
+}
