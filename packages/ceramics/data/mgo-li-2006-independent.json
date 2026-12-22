@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "id": "periclase:li-woody-kung-2006:compression-branch",
+  "source": {
+    "doi": "10.1029/2005JB004251",
+    "table": "1",
+    "url": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2005JB004251",
+    "rights": "Attributed numerical facts only; no article or dataset license asserted."
+  },
+  "conditions": {
+    "phase": "MgO periclase",
+    "form": "hot-pressed polycrystalline",
+    "temperatureK": 300,
+    "pressureBasis": "calculated acoustic/XRD pressure; correlated with density",
+    "measurement": "in situ X-ray diffraction and ultrasonic interferometry",
+    "porosity": "bulk sample density 3.566(5) g/cm3 at ambient; crystal volume comparison only",
+    "uncertainty": "Table 1 density one standard deviation 0.006–0.007 g/cm3; pressure is derived and correlated"
+  },
+  "protocol": {
+    "selection": "First seven Table 1 rows, initial compression branch, in printed order; remaining eleven decompression rows excluded to avoid repeated states.",
+    "maxPressureGPa": 11,
+    "relativeDensityTolerance": 0.005,
+    "toleranceBasis": "Predeclared engineering screening threshold of 0.5% relative density, not statistical significance or model uncertainty. No fit adjustment.",
+    "model": "Speziale et al. 2001 fixed-K BM3 300 K, 0–52.2 GPa"
+  },
+  "excluded": {
+    "count": 11,
+    "reason": "decompression branch outside declared selection"
+  },
+  "rows": [
+    {
+      "pressureGPa": 1.7,
+      "densityGPerCm3": 3.603,
+      "densitySDGPerCm3": 0.006
+    },
+    {
+      "pressureGPa": 3.78,
+      "densityGPerCm3": 3.647,
+      "densitySDGPerCm3": 0.006
+    },
+    {
+      "pressureGPa": 5.17,
+      "densityGPerCm3": 3.675,
+      "densitySDGPerCm3": 0.006
+    },
+    {
+      "pressureGPa": 6.23,
+      "densityGPerCm3": 3.696,
+      "densitySDGPerCm3": 0.006
+    },
+    {
+      "pressureGPa": 8.29,
+      "densityGPerCm3": 3.736,
+      "densitySDGPerCm3": 0.007
+    },
+    {
+      "pressureGPa": 8.89,
+      "densityGPerCm3": 3.747,
+      "densitySDGPerCm3": 0.006
+    },
+    {
+      "pressureGPa": 10.95,
+      "densityGPerCm3": 3.786,
+      "densitySDGPerCm3": 0.006
+    }
+  ]
+}

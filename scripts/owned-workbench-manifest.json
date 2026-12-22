@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "3aac2015afc661f87525d60e74070d75be84ea085e5c2e12f7a71478a0b84bcc"
+    "sha256": "a6ecddb26b5313c61069ad7cc161354d10f64e90bbda57d71f9280f5cc074ca2"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "ac33749b6a3db96e74359e562364410009a187b4d47dcd309f6522777ecab8a0"
+    "sha256": "86b11b239668d50ec40de903de0c547c967b71eb421a83b72c06e699f56e90f3"
   },
   "modules": [
     {
@@ -1252,6 +1252,14 @@
     {
       "path": "apps/web/owned-workbench/sapphire-absorption-example.mjs",
       "sha256": "36b54fa370fcedc976a77179dafc7f3f0b220a522b37062da07035d8f9157b65"
+    },
+    {
+      "path": "packages/chains/src/mgo-independent-reference.ts",
+      "sha256": "70872fa5335fd21b34b7628f2b1b285aa02bdb29a0f8b2bbded3130689cb4d08"
+    },
+    {
+      "path": "apps/web/owned-workbench/mgo-independent-view.mjs",
+      "sha256": "1bbb186b4aafd2d190c7c03d562517b803f76ee348a2c5845d301f74adf74a47"
     }
   ],
   "assets": [
@@ -1346,6 +1354,10 @@
     {
       "path": "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/structures/structures_000_bb9b5e88b383c3fc.json",
       "sha256": "bb9b5e88b383c3fc3dbf77713ec12a29ada764d2484dc906c855097cb81c1dd1"
+    },
+    {
+      "path": "packages/ceramics/data/mgo-li-2006-independent.json",
+      "sha256": "98326a8d64798020891a8bb0471951a30859dad6a23a476531c98ac589d7baa2"
     }
   ],
   "style": {
