@@ -331,7 +331,7 @@
     },
     {
       "path": "scripts/stage-dataviewer-ort-wasm.mjs",
-      "sha256": "f8b88482fab03f3e6d4105092bc4af830ee8b6f580e80b1b714648917928481f"
+      "sha256": "2b6e72be4b87534f3db59869a76542a9d148e135c4f0cae64117c5e4c2f3eabf"
     },
     {
       "path": "scripts/stage-dataviewer-selected-solvers.mjs",
@@ -347,7 +347,7 @@
     },
     {
       "path": "scripts/verify-packaged-ort-wasm.mjs",
-      "sha256": "c769314fd85257cc23e46a72ee4ea34bdf8cfd54a888289b8230798fbe0eb8c5"
+      "sha256": "c97a070f5452bf03dc391ffb9bee9c44d8b827d747e9553d1fe802e471f108f3"
     },
     {
       "path": "scripts/version-dataviewer-assets.mjs",

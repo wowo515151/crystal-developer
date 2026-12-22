@@ -34,7 +34,7 @@ try {
     check(/^(scripts|packages|dataviewer|solver-pipeline)\/[A-Za-z0-9_./-]+$/.test(f.path)
       && f.path.split('/').every(p => p && p !== '.' && p !== '..') && sha(readFileSync(f.path)) === f.sha256, 'SOURCE');
   }
-  phase = 'STAGE';
+  phase = 'COPY';
   const parent = realpathSync(process.env.RUNNER_TEMP);
   temp = mkdtempSync(join(parent, 'ort-packaged-'));
   const site = join(temp, 'site'); mkdirSync(site);
@@ -42,9 +42,12 @@ try {
     || f.path === 'solver-pipeline/ort-wasm-reference/browser-fixture.mjs')) {
     const target = join(site, f.path); mkdirSync(dirname(target), { recursive: true }); copyFileSync(f.path, target);
   }
+  phase = 'SCHEDULER';
   emitDataViewerSolverScheduler(site);
+  phase = 'ASSETS';
   const assets = await stageDataViewerOrtWasm(site);
   check(assets.inventory.length === 5 && assets.provider === 'wasm', 'STAGE');
+  phase = 'VERSION';
   versionDataViewerAssets(join(site, 'dataviewer'), expected);
   phase = 'BROWSER';
   const nonce = sha(Buffer.from(temp + probe));
@@ -92,7 +95,7 @@ try {
   timer = setTimeout(() => reject(Error('TIMEOUT')), 120000);
   report = await outcome; code = report.code === 'PASS' ? 'PASS' : 'CAPABILITY_FAILED';
 } catch (e) {
-  code = ['IDENTITY', 'PROFILE', 'SOURCE', 'STAGE', 'REPORT', 'BROWSER', 'TIMEOUT'].includes(e?.message) ? e.message : 'UNCLASSIFIED';
+  code = ['IDENTITY', 'PROFILE', 'SOURCE', 'STAGE', 'ORT_STAGE_ARCHIVE', 'ORT_STAGE_WRITE', 'REPORT', 'BROWSER', 'TIMEOUT'].includes(e?.message) ? e.message : 'UNCLASSIFIED';
 } finally {
   clearTimeout(timer);
   if (browser?.pid) {
