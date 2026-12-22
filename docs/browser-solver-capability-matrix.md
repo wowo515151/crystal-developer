@@ -105,3 +105,51 @@ qualified. [PFFFT.wasm](https://github.com/JorenSix/pffft.wasm) provides a
 Hamming-windowed forward transform in scalar and SIMD builds. SIMD is not
 shared-memory threading or WebGPU. Independent wrapper workers would not prove
 either capability. Both remain source-only screens.
+
+## Second bounded MT/GPU pass — 2026-12-22 UTC
+
+The 45-path table above is the prior screen. Nine additional upstream paths
+are recorded below. Revisited existing paths, including TensorFlow.js, were
+not counted again. The source-only decisions describe the inspected paths,
+and do not establish execution or deployment.
+
+| New path | Evidence and disposition |
+| --- | --- |
+| [highs-wasm](https://github.com/the-aiway/highs-wasm/tree/b76a69ac4e582d4ddff7e1be30548b34f62f905c) | Alternate HiGHS wrapper 2.0.0, HiGHS submodule `3be639f037e0001b617c59830d3965f246ab5beb`. [Hosted source screen](https://github.com/wowo515151/crystal-developer/actions/runs/51094839541) found the README MIT claim, absent package license and separate MT assets. [Registered browser qualification](https://github.com/wowo515151/crystal-developer/actions/runs/51096589932) passed two fixed continuous LPs with primal/dual certificates, forced MT, shared memory, two nested workers and eight messages. Two threads were requested. No numerical overlap, speedup, MILP or hardware claim follows. The package lacks a license field and root LICENSE/NOTICE; the README install example names another owner. The runtime is hosted-only and not provisioned for public distribution. |
+| [WebGPU Compute Exploration](https://github.com/scttfrdmn/webgpu-compute-exploration/tree/5fe96eb267bb1d4a35fab87aff1c4c30e857172c) | MIT repository. [N-body source](https://github.com/scttfrdmn/webgpu-compute-exploration/blob/5fe96eb267bb1d4a35fab87aff1c4c30e857172c/js/examples/nbody.js) embeds softened gravity and Barnes–Hut WGSL. The [SPH source](https://github.com/scttfrdmn/webgpu-compute-exploration/blob/5fe96eb267bb1d4a35fab87aff1c4c30e857172c/js/examples/sph-fluid.js) imports timer and WebGPU utilities. [Contract screen](https://github.com/wowo515151/crystal-developer/actions/runs/51100521630) identified `initSPHFluid(gpuDevice)` and `measureSPHFrame(gpuDevice, OBJECT, warmup, repeats)`, plus a `sphDensities` reference export. The source screen did not establish caller-controlled frame state, readback semantics or a full-frame independent reference suitable for a thin adapter. No solver execution. The demo's periodic LJ, wave and windowed FFT are distinct from the existing qualified shifted-LJ path. |
+| [WebGPU Fluid Sim](https://github.com/jeroenwjb/webgpu-fluid-sim) | Reported pressure projection with multigrid, red-black Gauss–Seidel and Jacobi. TypeScript/Vite source; exact commit and reuse license remain unestablished. No standalone callable closure or execution. |
+| [Metarapi fluid sim](https://github.com/metarapi/fluid-sim-webgpu) | MIT project reports GPU PCG pressure and subgroup scans. Requires subgroup support and Vite shader imports; exact pin and standalone closure remain unestablished. No execution. |
+| [Holtsetio softbodies](https://github.com/holtsetio/softbodies) | MIT Three.js TSL tetrahedral compute demo. The Three.js closure and quantitative FEM validation remain unestablished. No execution. |
+| [POUNCE](https://kitchingroup.cheme.cmu.edu/pounce/wasm.html) | Browser nonlinear optimization is documented using Rust WASM without threads. No MT/GPU proof or pinned project integration. |
+| [Z3 full](https://github.com/wi-ski/z3-solver-full) | Node-specific loader and independent workers; browser loader is described as planned. No browser kernel-thread qualification. |
+| [Optimization solvers](https://github.com/fedemagnani/optimization-solvers) | WASM demo advertised. No established threaded or GPU numerical path in the reviewed material. |
+| [Webblas](https://github.com/waylonflinn/weblas) | WebGL BLAS primitives, distinct from WebGPU compute. No new solver-specific capability established beyond the existing qualified matrix path. |
+
+The alternate HiGHS wrapper is distinct from the earlier HiGHS-JS single-thread
+cohort. Shared memory and worker messages establish runtime conditions and
+communication, not measured simultaneous numerical execution. The new opt-in
+adapter requires pinned assets and cross-origin isolation. No normal public
+asset staging was added for it.
+
+The [initial ORT selected-path attempt](https://github.com/wowo515151/crystal-developer/actions/runs/51091754172)
+and [corrected reader attempt](https://github.com/wowo515151/crystal-developer/actions/runs/51092152621)
+failed at STAGE. The [fixed-enum diagnostic](https://github.com/wowo515151/crystal-developer/actions/runs/51092790070)
+failed at ASSETS/ORT_STAGE_ARCHIVE. The internal archive cause is unknown.
+The experiment was restored to its exact pre-experiment source in
+`3177e1683e69d7614b950993b576b856276202a1`. The older WASM-only qualification
+remains scoped to its original hosted path. Normal ORT provisioning is unproved.
+GPU.js selected staging passed its earlier emitted-path check on software WebGPU.
+GANSU remains hosted-only pending complete runtime notices. The normal HiGHS-JS
+scheduler import was source-reviewed; no normal-build HiGHS solve was qualified.
+The CP-SAT native refusal remains operation-specific, with no retry or reroute.
+
+The first [WebGPU source screen](https://github.com/wowo515151/crystal-developer/actions/runs/51098448569)
+failed without a classified cause. The [fixed-phase screen](https://github.com/wowo515151/crystal-developer/actions/runs/51098701526)
+stopped at IMPORTS for the MD module. After binding the pinned WebGPU utility,
+the [source inventory](https://github.com/wowo515151/crystal-developer/actions/runs/51099221354)
+passed. The [callable screen](https://github.com/wowo515151/crystal-developer/actions/runs/51099744835)
+failed at SUMMARY after three named metadata steps completed. The final SPH
+contract screen passed. These were inert source inspections, with no upstream
+evaluation or GPU dispatch. The reported GPU and CPU test references are source
+markers, not executed project tests. No additional GPU solver was integrated
+from this repository.
