@@ -44,14 +44,19 @@ jobs:
           cp .cd066-generated/packages/contracts/generated/{dtos.d.ts,validators.mjs,validators.d.mts} packages/contracts/generated/
           node scripts/check-contracts.mjs
           git diff --exit-code
+      - name: Check native strict types
+        id: types
+        run: node scripts/check-product-property-pairing.mjs types
       - name: Check native pairing
         id: pairing
-        run: node scripts/check-product-property-pairing.mjs
+        run: node scripts/check-product-property-pairing.mjs pairing
       - name: Require fixed success marker
         if: always()
         env:
           PHASE: ${{ steps.pairing.outputs.phase }}
           OUTCOME: ${{ steps.pairing.outcome }}
+          TYPES: ${{ steps.types.outcome }}
+          TYPE_PHASE: ${{ steps.types.outputs.phase }}
         run: |
           case "$PHASE" in GUARDS|TYPES|PAIRING|PASS) ;; *) exit 1 ;; esac
-          test "$OUTCOME" = success && test "$PHASE" = PASS
+          test "$TYPES" = success && test "$TYPE_PHASE" = PASS && test "$OUTCOME" = success && test "$PHASE" = PASS
