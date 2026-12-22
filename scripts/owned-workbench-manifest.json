@@ -2,13 +2,18 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "721bbf7c4c1c9e847e69264d500e7256a8670aca3ff01790c4db01bc8dd18e04"
+    "sha256": "5f53e4f1687c8e462ddb2e7eb986f147f2bc044ba44e06c2aee614758077cb13"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "c2d1e6d5bd0a891b35a081d7021bf19c8c20e0e8da8ea4afa46b12d71d0ceab8"
+    "sha256": "48d0c73dd697797c3d71820777c4766fe539ae182a830ea719cb54f214e49628"
   },
   "modules": [
+    {"path":"packages/applications/data/aln-duarte-2021.json","sha256":"793663a4009b05ac2886f5f34be30be6c5fd1a6da86e4b1f6bda40261f5094ba"},
+    {"path":"packages/applications/src/aln-nanocrystalline-thermal.ts","sha256":"236428b026935ed4d6ebcb31b6f7a51fce3a1676bb057761423b0c8ba7c7942e"},
+    {"path":"packages/chains/src/aln-nanocrystalline-thermal-service.ts","sha256":"575cd7ca81e239de06e4abeb489ccb273d1bcead0196e0c41bb84bdb98e7d636"},
+    {"path":"apps/web/owned-workbench/aln-nanocrystalline-thermal-view.mjs","sha256":"bc068b2d2aebbd56e42fd4285d57bd7410507ecfe7e3eca9c580684e998f03e1"},
+
     {"path":"packages/applications/data/sapphire-malitson-dodge.json","sha256":"dbdc839efce897cd5af2c14863138fdfe9246a859d417496127f1afc141bcf1b"},
     {"path":"packages/applications/src/sapphire-dispersion.ts","sha256":"7bc7dbb65cac228ee3e5d5ec6c6d4752d8897cda5c2a16aebb8619456535a173"},
     {"path":"packages/chains/src/sapphire-dispersion-service.ts","sha256":"78cb1e04f26716e7a109c7bdf860e918957feaf3cf355cfb1595dd445b152dd8"},

@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "duarte-aln-nanocrystalline-thermal",
+  "version": "materials-14-5565-2021-eq3-4",
+  "source": {
+    "citation": "M. A. Duarte, V. Mishra, C. Dames, Y. Kodera, J. E. Garay, Processing and Thermal Conductivity of Bulk Nanocrystalline Aluminum Nitride, Materials 14, 5565 (2021).",
+    "doi": "10.3390/ma14195565",
+    "url": "https://www.mdpi.com/1996-1944/14/19/5565",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "adaptation": "Numerical parameters and two examples transcribed from equations 3–4 and accompanying discussion; no figures or text reproduced.",
+    "conditions": "Room temperature as reported, nanocrystalline AlN. Gray mean-free-path model; beta approximately 4 is borrowed from nanocrystalline silicon to represent ballistic pore scattering.",
+    "limitations": "Parameters and published model values are approximate. Two examples do not validate a continuous domain. No specimen or device qualification."
+  },
+  "parameters": {
+    "singleCrystalConductivityWPerMK": 300,
+    "grayMeanFreePathNm": 1000,
+    "alpha": 0.86,
+    "beta": 4
+  },
+  "implementationBounds": {
+    "grainSizeNm": [
+      110,
+      220
+    ],
+    "porosity": [
+      0.01,
+      0.09
+    ],
+    "temperatureCondition": "room-temperature-as-reported"
+  },
+  "examples": [
+    {
+      "grainSizeNm": 110,
+      "porosity": 0.09,
+      "reportedApproximateModelWPerMK": 17,
+      "sameStudyMeasuredWPerMK": 13
+    },
+    {
+      "grainSizeNm": 220,
+      "porosity": 0.01,
+      "reportedApproximateModelWPerMK": 46,
+      "sameStudyMeasuredWPerMK": 43
+    }
+  ]
+}
