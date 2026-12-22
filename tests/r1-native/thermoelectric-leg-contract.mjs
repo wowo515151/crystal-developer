@@ -61,6 +61,17 @@ export async function checkThermoelectricLegContract(environment) {
       const step = structuredClone(recipe.steps[0]);
       step.id += ':cut'; step.operation = 'cutting';
       step.inputs[0].stateId = output.id; step.outputs[0].stateId = final.id;
+      // Native flow recomputes the charged basis using the recipe identity.
+      // Give the separate cutting equipment its own matching capacity basis.
+      const originalClass = step.equipment.classId, cutClass = 'equipment:' + cutId;
+      const machine = study.context.equipment.value.find(item => item.classId === originalClass);
+      assert.ok(machine && step.equipment.capacity.status === 'known' && step.batchLoad.status === 'known');
+      step.equipment.classId = cutClass;
+      step.equipment.capacity.value.lower.basis = 'charged:' + cutRecipeId;
+      step.equipment.capacity.value.upper.basis = 'charged:' + cutRecipeId;
+      step.batchLoad.value.basis = 'charged:' + cutRecipeId;
+      study.context.equipment.value.push({ ...structuredClone(machine), classId: cutClass,
+        capacity: structuredClone(step.equipment.capacity) });
       for (const fraction of Object.values(step.fractions)) if (fraction.status === 'known') fraction.value = '1';
       step.elapsedSeconds = { status: 'known', value: 0 };
       step.activeLaborSeconds = { status: 'known', value: 0 };
