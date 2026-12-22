@@ -9,7 +9,7 @@
     "sha256": "5ce65943104e096ab910048e4750c9fb94879d4c1e67f47736b48132e5d50579"
   },
   "modules": [
-    {"path": "apps/web/owned-workbench/silicon-cubic-view.mjs","sha256": "a65c31c84f7dc652b63977401b7a7222fdd2ec6d79f503e1418997c4c8dcf3e0"},
+    {"path": "apps/web/owned-workbench/silicon-cubic-view.mjs","sha256": "7baf94042c8a06b2ddf4cc5387570c07edb08c3dd77cf949893a823aa3c96fbe"},
     {"path": "packages/chains/src/silicon-cubic-service.ts","sha256": "fd85fdc3331756226afe57895404ff323ba3517031c23cb9abf121d5ea0fb820"},
     {"path": "packages/ceramics/src/cubic-directional.ts","sha256": "e942b290663386473beb345fce122d2f37a9739eab80ee9297935d43f6649ed1"},
     {"path": "packages/ceramics/src/silicon-cubic-reference.ts","sha256": "bffa97aa24bcb8c436b83f695b3be974fa2fb9896dfade4f1d0dedea61b36f02"},

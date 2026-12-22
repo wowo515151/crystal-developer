@@ -115,7 +115,7 @@ async function main() {
     timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
     phase = 'FIXTURE';
     const report = await outcome;
-    check(report.ok === true && report.checks >= 10 && report.staleSuppressed && report.cancelled && Array.isArray(report.rows), 'FIXTURE');
+    check(report.ok === true && report.checks >= 10 && report.projectControls && report.staleSuppressed && report.cancelled && Array.isArray(report.rows), 'FIXTURE');
     phase = 'PARITY';
     check(JSON.stringify(report.rows) === JSON.stringify(native), 'BROWSER_NATIVE_PARITY');
     result = { sourceCommit: expected, profileSHA256: sha(readFileSync(profilePath)), buildManifestSHA256: built.manifestSHA256,

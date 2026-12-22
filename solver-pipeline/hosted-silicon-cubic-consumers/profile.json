@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "e0548fb38f64b3d1a376a4302de2fcfaf3a3a32c",
+  "sourceBase": "27a9c850b21c7b655fe0a58b16f4c76a590ea30d",
   "scope": "silicon-cubic-consumers",
   "files": [
     {
@@ -389,9 +389,9 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-silicon-cubic-fixture.mjs",
-      "gitBlob": "e0548b19d634f5fbf33cdc7ab574be42a6090e8d",
-      "sha256": "3f27beaaffbf4f6b214e99348605daa29f7b051c4b02bebb3fe47f59f8912866",
-      "bytes": 2264
+      "gitBlob": "841a17a73007da6e0a246506a114b7a24220c8cd",
+      "sha256": "31438338e26395b1d58db00f23b3d1db72463fad6b0c8efd415538ca0c14b668",
+      "bytes": 4011
     },
     {
       "path": "apps/web/owned-workbench/index.html",
@@ -425,9 +425,9 @@
     },
     {
       "path": "apps/web/owned-workbench/silicon-cubic-view.mjs",
-      "gitBlob": "e8bf1b3a632740e0a307f2537d72857f2829cc04",
-      "sha256": "a65c31c84f7dc652b63977401b7a7222fdd2ec6d79f503e1418997c4c8dcf3e0",
-      "bytes": 3534
+      "gitBlob": "ea84d06a98240a9874594c12387b2eb34effca44",
+      "sha256": "7baf94042c8a06b2ddf4cc5387570c07edb08c3dd77cf949893a823aa3c96fbe",
+      "bytes": 3576
     },
     {
       "path": "apps/web/owned-workbench/workbench.css",
@@ -1541,8 +1541,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "f3ee5eab0daefd54d0286286e3f04992d75367f9",
-      "sha256": "d1673ba84a5cd189fd2dbaa5e8d07b978ffd4dfa2bf5d6930fdf5ca4264a4edf",
+      "gitBlob": "2a6c49539d8b1ad6e47c74380dfa1f919b23b95f",
+      "sha256": "9fb4593e16ef57c35ace7d282c6376c6107f58cef3817a126cd9cb7ac331f3dc",
       "bytes": 44094
     },
     {
@@ -1553,9 +1553,9 @@
     },
     {
       "path": "scripts/verify-silicon-cubic-consumers.mjs",
-      "gitBlob": "0007ddb468010717520b2b151a128db5e690ae6d",
-      "sha256": "005cb78b9d7b989bfd2d24d412ba7ab9242596f4235aca2496483d045c9c1acb",
-      "bytes": 10016
+      "gitBlob": "bc73de10863c3e57601bcad19ae73f5331a8b8e9",
+      "sha256": "f841337a97fe7516de400a115eccd585a22801b4ca9828fc88274f11867a13c9",
+      "bytes": 10042
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",

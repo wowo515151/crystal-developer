@@ -3,6 +3,7 @@ import { inspectSiliconCubicReference, siliconCubicDirections } from '../../../p
 /** Read-only comparison of the installed source. Selection cannot change the source. */
 export function mountSiliconCubicView(container) {
   const doc = container.ownerDocument, root = doc.createElement('div');
+  root.dataset.independentChainView = '';
   root.innerHTML = `<fieldset><legend>Published silicon comparison</legend>
     <label>Crystal direction <select data-direction>${siliconCubicDirections.map(d => `<option value="${d}">[${d}]</option>`).join('')}</select></label>
     <button type="button" data-inspect>Compare direction</button><button type="button" data-cancel disabled>Cancel</button></fieldset>
