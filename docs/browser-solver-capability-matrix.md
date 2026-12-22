@@ -68,9 +68,8 @@ mandatory compute and readback evidence.
 
 ## DataViewer consumer boundary — 2026-12-22 UTC
 
-GANSU and GPU.js compute results above are dated hosted qualifications. Their
-runtime assets and the TypeScript scheduler are not provisioned by the normal
-DataViewer build. The registry now imports their hosts only on explicit use,
+GANSU and GPU.js compute results above are dated hosted qualifications. The
+registry imports their hosts only on explicit use,
 so the default module graph does not require that hosted-only closure. The
 [first import check](https://github.com/wowo515151/crystal-developer/actions/runs/50977579935)
 failed at IMPORT. Its source omitted a required `.js` module from the test
@@ -78,25 +77,24 @@ server allowlist. The [corrected check](https://github.com/wowo515151/crystal-de
 passed default and opt-in metadata lookup using copied pinned DataViewer files
 and the actual site versioning transform. It did not execute a solver, build
 the complete site, provision public assets or qualify the opt-in runtime on
-Pages. Existing HiGHS and ONNX hosts likewise require a separately supplied
-scheduler and runtime closure for any deployed opt-in use.
+Pages. The later selected-path build emits the shared scheduler for existing
+adapter consumers. HiGHS and ONNX runtime assets still require separate
+provisioning for deployed opt-in use.
 
-The normal staging script currently covers NMA.js, OpenMM, WebGPU-Q, LAMMPS
-and Molstar. Its copy step validates engine-specific manifests and notices.
-The pinned GANSU tree supplies the loader, worker and two WASM binaries, but
-its Rust lock includes wasm-bindgen and supporting crates. The repository
-license alone does not establish a binary notice inventory. GPU.js supplies
-the pinned browser bundle and MIT license. Its lock declares acorn 8.14.0,
-gpu-mock.js 1.4.1 and webgpu 0.2.9 as MIT dependencies. The pinned `dist` tree
-has no separate license-notice file for the bundle. The exact bundled subset
-and applicable notices still need review before public distribution.
+The normal DataViewer builder now stages the pinned GPU.js bundle and original
+GPU.js, Acorn and vendored wiretap notices, and emits the shared scheduler as
+browser JavaScript. The [notice inspection](https://github.com/wowo515151/crystal-developer/actions/runs/50983742607)
+identified Acorn and the wiretap MIT attribution in the pinned source. The
+[selected emitted-path check](https://github.com/wowo515151/crystal-developer/actions/runs/50984691540)
+passed the registered GPU.js consumer from the ordinary staging and versioning
+functions at `01a4129576a1767539b761de9c3a33c5481e0c22`. It used software WebGPU,
+not a public deployment or physical GPU. The HiGHS host uses the emitted
+scheduler; its runtime provisioning was not changed.
 
-Both adapters also need the scheduler emitted as browser JavaScript at a
-resolvable site URL. The hosted qualification server supplied these routes.
-The existing staging and copy steps do not provision either runtime or the
-scheduler. No normal-build provisioning or public redistribution qualification
-is claimed. Adding a new distribution manifest and notice closure is outside
-the bounded consumer check.
+GANSU remains hosted-only. Its pinned Rust lock lists wasm-bindgen and eleven
+other dependency crates. The prebuilt WASM's complete standard-library and
+toolchain notice set is not established by the repository license and lock
+alone. No GANSU runtime is published by the normal builder.
 
 The [TensorFlow.js 4.22.0 WebGPU backend](https://github.com/tensorflow/tfjs/blob/master/tfjs-backend-webgpu/README.md)
 requires a matching core and backend bundle and explicit backend selection.
