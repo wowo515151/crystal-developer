@@ -61,12 +61,12 @@ jobs:
       - name: "MD ${{ steps.inspect.outputs.summary0 }}"
         if: always()
         run: 'true'
-      - name: "N-body ${{ steps.inspect.outputs.summary1 }}"
-        if: always()
-        run: 'true'
       - name: "SPH ${{ steps.inspect.outputs.summary2 }}"
         if: always()
         run: 'true'
       - name: "Wave ${{ steps.inspect.outputs.summary3 }}"
+        if: always()
+        run: 'true'
+      - name: "N-body ${{ steps.inspect.outputs.summary1 }}"
         if: always()
         run: 'true'

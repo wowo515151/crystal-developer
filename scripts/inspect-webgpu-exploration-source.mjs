@@ -47,13 +47,20 @@ try {
       '../webgpu-utils.js','./webgpu-utils.js'];
     const imports = mod.dependencySpecifiers.map(s => allowed.includes(s) ? s : 'OTHER');
     phase = 'EXPORTS';
-    const exports = [...source.matchAll(/\bexport\s+class\s+([A-Za-z_$][\w$]{0,63})/g)]
+    const exports = [...source.matchAll(/\bexport\s+(?:default\s+)?(?:async\s+)?(?:class|function)\s+([A-Za-z_$][\w$]{0,63})/g)]
       .map(m => m[1]);
+    for (const m of source.matchAll(/\bexport\s*\{([^}]{1,500})\}/g)) {
+      for (const item of m[1].split(',')) {
+        const name = item.trim().split(/\s+as\s+/).at(-1);
+        if (/^[A-Za-z_$][\w$]{0,63}$/.test(name)) exports.push(name);
+      }
+    }
     check(exports.length <= 80 && exports.every(s => /^[A-Za-z_$][\w$]{0,63}$/.test(s)));
-    const methods = ['loadBodies','measureForces','encodeCompute','initialize','init','dispose','destroy','step'];
+    const methods = ['loadBodies','measureForces','encodeCompute','initialize','init','dispose','destroy','step','readState','readback','readbackState'];
     const markers = methods.filter(m => new RegExp(`\\b${m}\\s*\\(`).test(source));
     if (name.startsWith('js/examples/')) summaries.push({ file:name.split('/').at(-1), imports,
-      exports, methods:markers, compute:/createComputePipeline|createComputePipelineAsync/.test(source),
+      exports:exports.slice(0,6), exportCount:exports.length, methods:markers,
+      compute:/createComputePipeline|createComputePipelineAsync/.test(source),
       readback:/mapAsync/.test(source) });
   }
   phase = 'SUMMARY';
