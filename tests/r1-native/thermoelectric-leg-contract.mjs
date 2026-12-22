@@ -72,6 +72,12 @@ export async function checkThermoelectricLegContract(environment) {
       study.binding.processingHistoryIds = structuredClone(specimen.processingHistoryIds);
       study.binding.allowedProducerIds.push(cutId);
       const flow = study.costFlow, first = flow.operations[0], withdrawal = flow.targets[0].withdrawals[0];
+      // The catalogue checks the declared study target against the specimen,
+      // independently of the caller's later product request.
+      for (const target of [study.request.targets[0], flow.targets[0]]) {
+        target.spec.form = { status: 'known', value: 'ceramic-body' };
+        target.spec.propertyConditions = structuredClone(conditions);
+      }
       first.recipe = structuredClone(recipe);
       const cutOpId = 'synthetic-op:' + cutId, lotId = 'synthetic-lot:' + cutId;
       const cut = { id: cutOpId, recipe: structuredClone(cutRecipe),
