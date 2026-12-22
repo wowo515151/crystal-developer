@@ -31,6 +31,7 @@ const equal = (a, b) => canonical(a) === canonical(b);
 let report;
 try {
   const { chainFClient, workbenchCatalogues } = await import('/apps/web/owned-workbench/entry.mjs');
+  const { comparableChainFResult } = await import('/apps/web/chain-f/replay.mjs');
   const { createWorkbenchNativeCommandConsole } = await import('/apps/headless/src/workbench-native-command-console.js');
   const { agent } = await createWorkbenchNativeCommandConsole(workbenchCatalogues);
   await wait(() => status() === 'Native study commands are ready.' || status().includes('unavailable'));
@@ -66,13 +67,18 @@ try {
     const a = fromView.evidence, b = result.value.evidence;
     checkpoint = 'PARITY_CASE'; check(equal(a.case, b.case), 'CASE_PARITY');
     checkpoint = 'PARITY_EFFECTIVE'; check(equal(a.effective, b.effective), 'EFFECTIVE_PARITY');
-    checkpoint = 'PARITY_OUTPUTS'; check(equal(a.result.outputs, b.result.outputs), 'OUTPUT_PARITY');
-    checkpoint = 'PARITY_ARTIFACTS'; check(equal(a.result.results.map(x => x.artifact),
-      b.result.results.map(x => x.artifact)), 'ARTIFACT_PARITY');
+    checkpoint = 'PARITY_OUTPUTS';
+    for (const result of [a.result, b.result]) {
+      check(equal(result.outputs, result.definition.outputs.map(id => result.results.find(node => node.id === id))),
+        'OUTPUT_INTEGRITY');
+    }
+    checkpoint = 'PARITY_ARTIFACTS';
+    check(equal(comparableChainFResult(a.result), comparableChainFResult(b.result)), 'DECLARED_VALUE_PARITY');
     checkpoint = 'AGENT_RUN';
     const agentResult = await agent.runChainF(request);
     check(agentResult.trust === 'native-produced' && equal(agentResult.evidence.case, a.case) &&
-      equal(agentResult.evidence.effective, a.effective) && equal(agentResult.evidence.result.outputs, a.result.outputs), 'AGENT_PARITY');
+      equal(agentResult.evidence.effective, a.effective) &&
+      equal(comparableChainFResult(agentResult.evidence.result), comparableChainFResult(a.result)), 'AGENT_PARITY');
     checkpoint = 'AGENT_INSPECT';
     const agentInspection = await agent.inspectChainFProject({ project: result.value.project });
     check(agentInspection.trust === 'integrity-checked-untrusted' && equal(agentInspection.evidence, b), 'AGENT_INSPECTION');

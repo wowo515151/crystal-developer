@@ -33,7 +33,7 @@ export async function prepareChainFReplay(client, project, signal) {
 
 // Native cost evaluations issue new IDs. Compare the retained value excluding
 // only that ID and its dependent output hash, and report both original hashes.
-function comparable(result) {
+export function comparableChainFResult(result) {
   return result.results.map(node => {
     if (node.id !== 'cost' || !node.artifact) return node;
     const { id, outputHash, ...cost } = node.artifact.value.cost;
@@ -54,7 +54,7 @@ export async function runChainFReplay(client, project, preview, signal) {
   const a = original.evidence, b = next.evidence;
   const sameInputs = equal(a.case, b.case) && equal(a.result.definition, b.result.definition) &&
     a.result.definitionSHA256 === b.result.definitionSHA256 && a.result.inputsSHA256 === b.result.inputsSHA256;
-  const sameValues = sameInputs && equal(comparable(a.result), comparable(b.result));
+  const sameValues = sameInputs && equal(comparableChainFResult(a.result), comparableChainFResult(b.result));
   const comparison = { kind: 'chain-f-declared-recalculation@1', parentProjectSHA256: verified.projectSHA256,
     versionBinding: verified.versionBinding,
     newProjectSHA256: await hash(next.project), sameInputs, sameValues,
