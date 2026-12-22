@@ -9,7 +9,7 @@ import { createExactChainFHost } from './chain-f-exact-host.mjs';
 import { buildOwnedWorkbench } from './build-owned-workbench.mjs';
 import { createOwnedWorkbenchServer } from './serve-owned-workbench.mjs';
 
-const phases = ['HOST','PROFILE','HOST_LOAD','NATIVE_F','NATIVE_GUARDS','NATIVE_D','COMMAND','BUILD_EMIT','BUILD_SERVE','BROWSER','BROWSER_F','BROWSER_D','BROWSER_CONSOLE','BROWSER_STALL_NAV','BROWSER_STALL_CORE','BROWSER_STALL_ABORT','CLEANUP','PASS'];
+const phases = ['HOST','PROFILE','HOST_LOAD','NATIVE_F','NATIVE_GUARDS','NATIVE_D','COMMAND','BUILD_EMIT','BUILD_SERVE','BROWSER','BROWSER_F','BROWSER_D','BROWSER_CONSOLE','BROWSER_STALL_NAV','BROWSER_STALL_CORE','BROWSER_STALL_LOAD','BROWSER_STALL_STUDY','BROWSER_STALL_CONSOLE','BROWSER_STALL_ABORT','CLEANUP','PASS'];
 let phase = 'HOST', browser, server, stalledServer, temp, exact, identities;
 const mark = p => { assert.ok(phases.includes(p)); phase = p; appendFileSync(process.env.GITHUB_OUTPUT, 'phase=' + p + '\n'); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -189,20 +189,26 @@ try {
     const usable = await evaluate(stalledSocket, '(' + (async function () {
       const wait = async fn => { const end = Date.now() + 30000; while (Date.now() < end) {
         if (fn()) return; await new Promise(r => setTimeout(r, 30)); } throw Error('UI_TIMEOUT'); };
+      let stage = 'BROWSER_STALL_LOAD';
+      try {
       await wait(() => document.querySelector('#chain-f-panel [data-part="study"]')?.options.length);
       const panel = document.querySelector('#chain-f-panel');
-      if (panel.querySelector('[data-part="exact-create"]')) return false;
+      if (panel.querySelector('[data-part="exact-create"]')) return { stage };
+      stage = 'BROWSER_STALL_STUDY';
       const run = panel.querySelector('[data-part="run"]');
       await wait(() => !run.disabled); run.click();
       await wait(() => panel.querySelector('[data-part="status"]').textContent === 'Native case retained. Inspect the conditional evidence.');
+      stage = 'BROWSER_STALL_CONSOLE';
       const consoleRoot = document.querySelector('#native-command-console');
-      if (consoleRoot.querySelector('[data-submit]')) return false; // Exact console is unavailable.
+      if (consoleRoot.querySelector('[data-submit]')) return { stage };
       const command = consoleRoot.querySelector('[data-part="run"]');
       await wait(() => !command.disabled); command.click();
       await wait(() => consoleRoot.querySelector('[data-part="status"]').textContent === 'Command completed.');
-      return JSON.parse(consoleRoot.querySelector('[data-part="response"]').value).ok === true;
+      return { ok: JSON.parse(consoleRoot.querySelector('[data-part="response"]').value).ok === true };
+      } catch { return { stage }; }
     }).toString() + ')()');
-    assert.equal(usable, true);
+    if (phases.includes(usable?.stage)) mark(usable.stage);
+    assert.equal(usable?.ok, true);
     mark('BROWSER_STALL_ABORT');
     await until(() => probeSeen && probeAborted, 5000);
   } finally { stalledSocket.close(); }

@@ -1991,9 +1991,9 @@
     },
     {
       "path": "scripts/check-chain-f-exact-replay.mjs",
-      "gitBlob": "e38425b569f62eb5b2a34b62c57db565fbd78848",
-      "sha256": "4f7bd66f10ef64875160a5d68928df7db5a3c8f1628d651ea9d4a235f6a39d09",
-      "bytes": 15943
+      "gitBlob": "11d26cafa25bad1943c792472b6a88eb245dd8e2",
+      "sha256": "98ca353895abb8efcc4647711e09892a168a481bf193678614ac65a8ca18e077",
+      "bytes": 16221
     },
     {
       "path": "scripts/local-static-host.mjs",
