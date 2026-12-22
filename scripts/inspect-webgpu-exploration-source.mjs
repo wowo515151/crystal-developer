@@ -15,7 +15,7 @@ const pins = [
 ];
 const check = ok => { if (!ok) throw Error('INSPECTION'); };
 const hash = b => createHash('sha1').update(b).digest('hex');
-let code = 'FAILED';
+let code = 'FAILED', phase = 'IDENTITY', index = 0;
 try {
   check(process.env.GITHUB_ACTIONS === 'true' && process.env.RUNNER_ENVIRONMENT === 'github-hosted'
     && process.env.RUNNER_OS === 'Linux' && process.env.GITHUB_REPOSITORY === 'wowo515151/crystal-developer'
@@ -25,7 +25,8 @@ try {
     && process.env.GITHUB_WORKFLOW_REF === 'wowo515151/crystal-developer/.github/workflows/webgpu-exploration-screen.yml@refs/heads/main'
     && process.version === 'v24.22.3' && !process.env.NODE_OPTIONS && !process.env.NODE_PATH);
   const summaries = [];
-  for (const [name,size,blob] of pins) {
+  for (const [i,[name,size,blob]] of pins.entries()) {
+    index = i; phase = 'FETCH';
     const response = await fetch(`https://raw.githubusercontent.com/scttfrdmn/webgpu-compute-exploration/${commit}/${name}`,
       { redirect:'error', credentials:'omit', signal:AbortSignal.timeout(30000) });
     check(response.status === 200 && response.body);
@@ -34,12 +35,16 @@ try {
       length += value.length; check(length <= size); chunks.push(Buffer.from(value)); } }
     finally { await reader.cancel().catch(() => {}); }
     const bytes = Buffer.concat(chunks);
+    phase = 'PIN';
     check(length === size && hash(Buffer.concat([Buffer.from(`blob ${size}\0`),bytes])) === blob);
     const source = bytes.toString('utf8');
-    if (name === 'LICENSE') { check(source.includes('MIT License')); continue; }
+    if (name === 'LICENSE') { phase = 'LICENSE'; check(source.includes('MIT License')); continue; }
+    phase = 'PARSE';
     const mod = new SourceTextModule(source);
+    phase = 'IMPORTS';
     const allowed = ['../gpu-timer.js','../phase-clock.js','./gpu-timer.js','./phase-clock.js'];
     check(mod.dependencySpecifiers.every(s => allowed.includes(s)));
+    phase = 'EXPORTS';
     const exports = [...source.matchAll(/\bexport\s+class\s+([A-Za-z_$][\w$]{0,63})/g)]
       .map(m => m[1]);
     check(exports.length <= 80 && exports.every(s => /^[A-Za-z_$][\w$]{0,63}$/.test(s)));
@@ -49,6 +54,7 @@ try {
       exports, methods:markers, compute:/createComputePipeline|createComputePipelineAsync/.test(source),
       readback:/mapAsync/.test(source) });
   }
+  phase = 'SUMMARY';
   check(summaries.length === 4);
   for (const [i, summary] of summaries.entries()) {
     const value = JSON.stringify(summary);
@@ -57,5 +63,5 @@ try {
   }
   code = 'PASS';
 } catch {}
-if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `code=${code}\n`);
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `code=${code}\nphase=${phase}\nindex=${index}\n`);
 if (code !== 'PASS') process.exitCode = 1;

@@ -55,7 +55,7 @@ jobs:
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" ]]
           "$node" --experimental-vm-modules scripts/inspect-webgpu-exploration-source.mjs 2>/dev/null
-      - name: "WebGPU source ${{ steps.inspect.outputs.code }}"
+      - name: "WebGPU source ${{ steps.inspect.outputs.code }} ${{ steps.inspect.outputs.phase }} index ${{ steps.inspect.outputs.index }}"
         if: always()
         run: 'true'
       - name: "MD ${{ steps.inspect.outputs.summary0 }}"
