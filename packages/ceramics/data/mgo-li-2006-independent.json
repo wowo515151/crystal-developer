@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "id": "periclase:li-woody-kung-2006:compression-branch",
+  "id": "periclase:li-woody-kung-2006:initial-increasing-pressure",
   "source": {
     "doi": "10.1029/2005JB004251",
     "table": "1",
@@ -11,13 +11,14 @@
     "phase": "MgO periclase",
     "form": "hot-pressed polycrystalline",
     "temperatureK": 300,
+    "temperatureBasis": "Room-temperature measurements; article compares the 300 K isotherm. Exact specimen temperature is not established here.",
     "pressureBasis": "calculated acoustic/XRD pressure; correlated with density",
     "measurement": "in situ X-ray diffraction and ultrasonic interferometry",
     "porosity": "bulk sample density 3.566(5) g/cm3 at ambient; crystal volume comparison only",
     "uncertainty": "Table 1 density one standard deviation 0.006–0.007 g/cm3; pressure is derived and correlated"
   },
   "protocol": {
-    "selection": "First seven Table 1 rows, initial compression branch, in printed order; remaining ten decompression rows excluded to avoid repeated states.",
+    "selection": "First seven Table 1 rows, in initial increasing-pressure order; remaining ten rows excluded by the fixed table-order selection.",
     "maxPressureGPa": 11,
     "relativeDensityTolerance": 0.005,
     "toleranceBasis": "Predeclared engineering screening threshold of 0.5% relative density, not statistical significance or model uncertainty. No fit adjustment.",
@@ -25,7 +26,7 @@
   },
   "excluded": {
     "count": 10,
-    "reason": "decompression branch outside declared selection"
+    "reason": "later table rows outside declared selection"
   },
   "rows": [
     {

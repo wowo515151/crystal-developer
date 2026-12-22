@@ -10,7 +10,7 @@ export async function compareNativeMgoIndependent(signal) {
     if (signal?.aborted) throw Object.assign(Error('Cancelled.'), { code: 'CANCELLED' });
     try {
       const info = await stat(path);
-      if (!info.isFile() || info.size !== [1477, 2144][i]) throw Error();
+      if (!info.isFile() || info.size !== [1477, 2281][i]) throw Error();
       texts.push(new TextDecoder('utf-8', { fatal: true }).decode(await readFile(path, { signal })));
     } catch {
       throw Object.assign(Error('Reference unavailable.'), { code: signal?.aborted ? 'CANCELLED' : 'COVERAGE_UNAVAILABLE' });

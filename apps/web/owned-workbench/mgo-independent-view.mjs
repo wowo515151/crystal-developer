@@ -4,7 +4,7 @@ export function mountMgoIndependent(container) {
   const root = container.ownerDocument.createElement('div');
   root.dataset.independentChainView = '';
   root.innerHTML = `<fieldset><legend>Periclase cross-study density screen</legend>
-    <p>Compare the fixed 300 K model with the declared Li et al. compression branch. The 0.5% threshold is a screening choice.</p>
+    <p>Compare the fixed 300 K model with the Li et al. initial increasing-pressure rows. The 0.5% threshold is a screening choice.</p>
     <button type="button" data-run>Compare references</button><button type="button" data-cancel disabled>Cancel</button></fieldset>
     <p data-status role="status" aria-live="polite">No comparison requested.</p><pre data-result></pre>`;
   container.replaceChildren(root);
@@ -34,7 +34,7 @@ export function mountMgoIndependent(container) {
     try {
       const base = '../../../packages/ceramics/data/';
       const model = await read(new URL(base + 'mgo-speziale-2001-eos.json', import.meta.url), 1477, controller.signal);
-      const reference = await read(new URL(base + 'mgo-li-2006-independent.json', import.meta.url), 2144, controller.signal);
+      const reference = await read(new URL(base + 'mgo-li-2006-independent.json', import.meta.url), 2281, controller.signal);
       const result = await compareMgoIndependentReference(model, reference, controller.signal);
       if (!disposed && token === generation) {
         el('result').textContent = JSON.stringify(result, null, 2);

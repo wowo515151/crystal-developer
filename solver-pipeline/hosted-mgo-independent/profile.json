@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "b142b5c19f938ee077a957efbc3de13826c1c75b",
+  "sourceBase": "95a6a6756652d7b5abc4d85216d21a985df6d526",
   "scope": "mgo-independent",
   "files": [
     {
@@ -107,8 +107,8 @@
     },
     {
       "path": "apps/headless/src/native-mgo-independent-host.mjs",
-      "gitBlob": "4f44220129f541ff06f34e6f20ff8bf1855a9b20",
-      "sha256": "bebce61beb1c039aa74aa1a498146d331fb2790f6f254e1525cbab41a0a50b95",
+      "gitBlob": "36caa2b6fd9d5c3edd3ed00aa6e4b5a8e9d9bb3b",
+      "sha256": "0bee598886fbfc432a75f00424862306549c36af517f598bd7a1dff05a403764",
       "bytes": 1018
     },
     {
@@ -551,9 +551,9 @@
     },
     {
       "path": "apps/web/owned-workbench/mgo-independent-view.mjs",
-      "gitBlob": "89974d39d1adb4b26278a51390fdb68d2b32149b",
-      "sha256": "1bbb186b4aafd2d190c7c03d562517b803f76ee348a2c5845d301f74adf74a47",
-      "bytes": 3226
+      "gitBlob": "741d6e47dabbd2954588d8e1d224a2488e66e539",
+      "sha256": "c2a3fbb71b32d80aee0c2670c28fafb4983f562ca9dedfad8b86e26f0ff91da8",
+      "bytes": 3231
     },
     {
       "path": "apps/web/owned-workbench/munro-ceramic-view.mjs",
@@ -1319,9 +1319,9 @@
     },
     {
       "path": "packages/chains/src/mgo-independent-reference.ts",
-      "gitBlob": "78a8e352145dba7fd31e9c10c34db3c0928d41a1",
-      "sha256": "8fb27b615f5e14911e51e42e5c628dc2c78634194de351c2a2aa514fb1226915",
-      "bytes": 3015
+      "gitBlob": "d93e50223edf2e257772a95daa916e8814284323",
+      "sha256": "ee8ca551029ffa8bb6c405f3e1d863dc1a8cb262e6937087d13c480e0fb5a98f",
+      "bytes": 3098
     },
     {
       "path": "packages/chains/src/munro-ceramic-service.ts",
@@ -2195,8 +2195,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "da65252fd24cd08aac84d00458c8ddfcbf14d8ca",
-      "sha256": "1d29ff7f8fcf144ddfb9b872488cddffffdc4fc0f6d4fd87066f96bba7c1c4c4",
+      "gitBlob": "c3095e8ed6c2be2f67e7f0a8344a6059313a8e1e",
+      "sha256": "204fb3191de51f7ac364819b4e773b0b7cc8fbc52ac8ba428b71796f6c451bbe",
       "bytes": 56084
     },
     {
@@ -2425,9 +2425,9 @@
     },
     {
       "path": "packages/ceramics/data/mgo-li-2006-independent.json",
-      "gitBlob": "8f6e599616cea455f8be91a469ad472ba0feae81",
-      "sha256": "bba25260d4391724d911d6281ed93818ce11e65525a4e721c62b3c7b4d48c373",
-      "bytes": 2141
+      "gitBlob": "34b25b67f3628d7ca0b5a4719946cea1fc079c12",
+      "sha256": "460617400a41c0cad172c5e678b2692f366a271425aca2549e546f7d021c2409",
+      "bytes": 2281
     }
   ]
 }

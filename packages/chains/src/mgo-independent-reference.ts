@@ -2,9 +2,9 @@ import { estimateMgoEos } from './mgo-eos-service.ts';
 import { sha256Text } from './sha256.ts';
 import { freeze, fail, parseJSON } from '../../imports/src/json.ts';
 
-export const mgoIndependentReferenceSHA256 = 'bba25260d4391724d911d6281ed93818ce11e65525a4e721c62b3c7b4d48c373';
+export const mgoIndependentReferenceSHA256 = '460617400a41c0cad172c5e678b2692f366a271425aca2549e546f7d021c2409';
 interface Reference {
-  id: string; source: { doi: string }; conditions: { temperatureK: number };
+  id: string; source: { doi: string }; conditions: { temperatureK: number; temperatureBasis: string };
   protocol: { maxPressureGPa: number; relativeDensityTolerance: number };
   excluded: { count: number }; rows: { pressureGPa: number; densityGPerCm3: number; densitySDGPerCm3: number }[];
 }
@@ -30,7 +30,7 @@ export async function compareMgoIndependentReference(model: string, referenceTex
   active();
   return freeze({ schemaVersion: 1, method: 'cross-study-mgo-density-screen', sourceId: reference.id,
     sourceDOI: reference.source.doi, referenceSHA256: mgoIndependentReferenceSHA256,
-    temperatureK: reference.conditions.temperatureK, relativeDensityTolerance: reference.protocol.relativeDensityTolerance,
+    temperatureK: reference.conditions.temperatureK, temperatureBasis: reference.conditions.temperatureBasis, relativeDensityTolerance: reference.protocol.relativeDensityTolerance,
     rows, accounting: { attempted: rows.length + reference.excluded.count, eligible: rows.length,
       succeeded: rows.filter(r => r.screen === 'pass').length, failed: rows.filter(r => r.screen === 'fail').length,
       excluded: reference.excluded.count },
