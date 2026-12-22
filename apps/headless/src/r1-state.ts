@@ -86,7 +86,11 @@ export function checked<T>(validator: (value: unknown) => value is T, value: unk
   });
   if (!validator(value)) {
     if (isContractResourceLimit(validator)) throw new BridgeFault('RESOURCE_LIMIT', 'Native contract validation exceeded its work or wire budget.');
-    throw new BridgeFault('VALIDATION_FAILED', 'Native projection failed its generated contract');
+    // Fixed contract names identify a rejected projection without exposing its data.
+    const name = validator === validators.validateRouteRow ? 'RouteRow' :
+      validator === validators.validateTargetRouteOutcomeRow ? 'TargetRouteOutcomeRow' :
+      validator === validators.validateRouteSearchResult ? 'RouteSearchResult' : 'Other';
+    throw new BridgeFault('VALIDATION_FAILED', 'Native projection failed its generated contract: ' + name);
   }
   return value;
 }
