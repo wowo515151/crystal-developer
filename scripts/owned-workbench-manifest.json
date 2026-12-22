@@ -2,13 +2,18 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "99219f1660da63234ea864319932affa26d71bd9eb034c158053af33a77a20ae"
+    "sha256": "721bbf7c4c1c9e847e69264d500e7256a8670aca3ff01790c4db01bc8dd18e04"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "8d42295d357e64e4e4e34ed3117f1d549b76b204e01435ac5a209c0b8d66d42d"
+    "sha256": "c2d1e6d5bd0a891b35a081d7021bf19c8c20e0e8da8ea4afa46b12d71d0ceab8"
   },
   "modules": [
+    {"path":"packages/applications/data/sapphire-malitson-dodge.json","sha256":"dbdc839efce897cd5af2c14863138fdfe9246a859d417496127f1afc141bcf1b"},
+    {"path":"packages/applications/src/sapphire-dispersion.ts","sha256":"7bc7dbb65cac228ee3e5d5ec6c6d4752d8897cda5c2a16aebb8619456535a173"},
+    {"path":"packages/chains/src/sapphire-dispersion-service.ts","sha256":"78cb1e04f26716e7a109c7bdf860e918957feaf3cf355cfb1595dd445b152dd8"},
+    {"path":"apps/web/owned-workbench/sapphire-dispersion-view.mjs","sha256":"6fdde0b958e7b4751a64972e0f3e313381c0499bb31fdc1c274ca1a5e03d9b7c"},
+
     {"path":"packages/applications/data/lithium-niobate-bouchy-2022.json","sha256":"9db58187f9cafe96a90acaf5c709e8ff1b80f3d0917249ba9534be36f276ffe4"},
     {"path":"packages/applications/src/lithium-niobate.ts","sha256":"e40e7bed69d35bd8708c5a78dce36558d147d383f696867b6f613225787d39d9"},
     {"path":"packages/chains/src/lithium-niobate-service.ts","sha256":"c43061d717af08ef264fb007325d162b3f1dbd21fb26ce37dc6f64c1d99a303f"},

@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "id": "refractiveindex-info-malitson-dodge-sapphire",
+  "version": "cc0-records-e6d15e36",
+  "source": {
+    "database": "RefractiveIndex.INFO",
+    "databaseCitation": "M. N. Polyanskiy, Scientific Data 11, 94 (2024), DOI 10.1038/s41597-023-02898-2",
+    "repository": "https://github.com/polyanskiy/refractiveindex.info-database",
+    "commit": "e6d15e364f70de1cad8a96a20f75689f2fba8b21",
+    "records": {
+      "ordinary": {
+        "path": "database/data/main/Al2O3/nk/Malitson-o.yml",
+        "gitBlob": "c0152077f5d867cd32d0c9c6d8f95c67d34b241a"
+      },
+      "extraordinary": {
+        "path": "database/data/main/Al2O3/nk/Malitson-e.yml",
+        "gitBlob": "2a8de649cba51f698902d6fd08b587843ae75bab"
+      }
+    },
+    "attribution": "I. H. Malitson and M. J. Dodge, Refractive index and birefringence of synthetic sapphire, JOSA 62, 1405 (1972), conference abstract; M. J. Dodge, Refractive index, Handbook of Laser Science and Technology IV, Part 2 (1986), p. 30, dispersion formula.",
+    "rights": "Database records explicitly CC0 1.0; https://creativecommons.org/publicdomain/zero/1.0/. Numerical coefficients transcribed; original publications are separately attributed.",
+    "conditions": "Synthetic sapphire, principal ordinary and extraordinary indices at 20 °C. Database metadata rounds temperature to 293 K.",
+    "adaptation": "Formula 1 coefficients transcribed as amplitude and resonance wavelength in µm; no text or figures reproduced."
+  },
+  "wavelengthNm": [
+    200,
+    5000
+  ],
+  "temperatureC": 20,
+  "coefficients": {
+    "ordinary": [
+      [
+        1.4313493,
+        0.0726631
+      ],
+      [
+        0.65054713,
+        0.1193242
+      ],
+      [
+        5.3414021,
+        18.028251
+      ]
+    ],
+    "extraordinary": [
+      [
+        1.5039759,
+        0.0740288
+      ],
+      [
+        0.55069141,
+        0.1216529
+      ],
+      [
+        6.5927379,
+        20.072248
+      ]
+    ]
+  }
+}
