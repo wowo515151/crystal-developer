@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
-import { assertDataViewerPublisherIdentity } from './solver-publisher-identity.mjs';
 const check = ok => { if (!ok) throw Error('ORT_ASSET'); };
 const hash = b => createHash('sha256').update(b).digest('hex');
 const integrity = '5GeH+bWQ+HxM10z7erGlsWqryrwMbSvm/1tkIsKTT48g0fI19VXVVC435t4t7VsPdSQeS7NmuZPXrQ73k82URw==';
@@ -12,9 +11,8 @@ const pins = [
   ['ort-wasm-simd-threaded.jsep.mjs', 47250, '7838b4b2e77d6f1a739cd0de800e7f18a089328b365e6af4d416a88a94fd7fd3'],
   ['ort-wasm-simd-threaded.jsep.wasm', 29520971, '5ab8361783822d02a57d1e97cf2514bceb451a628f2b29ae0d7b6e618201ff8f'],
 ];
-export async function readOrtRuntime({ wasmOnly = false, notices = false, publisher = false } = {}) {
-  if (publisher) assertDataViewerPublisherIdentity();
-  else check(process.env.GITHUB_ACTIONS === 'true' && process.env.RUNNER_ENVIRONMENT === 'github-hosted'
+export async function readOrtRuntime({ wasmOnly = false } = {}) {
+  check(process.env.GITHUB_ACTIONS === 'true' && process.env.RUNNER_ENVIRONMENT === 'github-hosted'
     && process.env.RUNNER_OS === 'Linux' && process.env.GITHUB_REPOSITORY === 'wowo515151/crystal-developer'
     && process.env.GITHUB_REF === 'refs/heads/main' && process.env.GITHUB_EVENT_NAME === 'workflow_dispatch'
     && process.env.GITHUB_RUN_ATTEMPT === '1' && process.env.EXPECTED_SHA === process.env.GITHUB_SHA
@@ -46,11 +44,6 @@ export async function readOrtRuntime({ wasmOnly = false, notices = false, publis
       && Number.isSafeInteger(length) && pos + 512 + length <= tar.length && ++count <= 2000);
     if (kind === '5') check(length === 0);
     else {
-      if (notices && ['LICENSE', 'ThirdPartyNotices.txt'].some(n => name === 'package/' + n)) {
-        const key = name.slice('package/'.length), body = tar.subarray(pos + 512, pos + 512 + length);
-        check(!found.has(key) && length > 0 && length <= 1024 * 1024 && !body.includes(0));
-        found.set(key, body);
-      }
       const pin = required.find(([n]) => name === 'package/dist/' + n);
       if (pin) {
         const body = tar.subarray(pos + 512, pos + 512 + length);
@@ -59,6 +52,6 @@ export async function readOrtRuntime({ wasmOnly = false, notices = false, publis
     }
     pos += 512 + Math.ceil(length / 512) * 512;
   }
-  check(end && found.size === required.length + (notices ? 2 : 0));
+  check(end && found.size === required.length);
   return found;
 }

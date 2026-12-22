@@ -7,7 +7,7 @@
     },
     {
       "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",
-      "sha256": "406bff8fb9573403c0734ecd4643c269c1f95741be2b0c548b9de1b577f95f44"
+      "sha256": "da560ede84c7062dfd6b681368a798f7ab4c392dcde460685c996f1006f388a9"
     },
     {
       "path": "dataviewer/solvers/adapters/first-party-anm-adapter.mjs",
@@ -255,7 +255,7 @@
     },
     {
       "path": "dataviewer/solvers/adapters/ort-matrix-worker.mjs",
-      "sha256": "3fda57c26a1c79a4074724651e9930e11d028cd2b7292548ad87e1ae90ec1efd"
+      "sha256": "9ffbc38abf41f5665f8d344d1ec6f7e96c6a3f95b1e1cabaab97c3998ff87a9c"
     },
     {
       "path": "dataviewer/solvers/adapters/qft-rhf-sto3g-adapter.mjs",
@@ -283,7 +283,7 @@
     },
     {
       "path": "dataviewer/solvers/registry.mjs",
-      "sha256": "efc1a9c24e11ef29d01321386b780e82d33c27ebb7a598b8112e932323f9bee3"
+      "sha256": "592a8ba171f73313712f6c71d20a52466f80b5d31399b43736eec703968615e0"
     },
     {
       "path": "packages/runner/src/scheduler.ts",
@@ -299,7 +299,7 @@
     },
     {
       "path": "scripts/ort-web-runtime-assets.mjs",
-      "sha256": "2b67739c4c27c014ba47827a5cb0a8c1f8f524197d87874dc8bbf005944cb7a1"
+      "sha256": "8b1d6603e2d5b86050078914f5b6f91653ad80fed199b8927422fbe0b547d77c"
     },
     {
       "path": "scripts/verify-highs-lp-browser.mjs",
@@ -316,19 +316,6 @@
     {
       "path": "solver-pipeline/ort-wasm-reference/browser-fixture.mjs",
       "sha256": "9e1df6be844b9f43edf76e34be03e6026d1723cd39d35349b99517aca1ff2c15"
-    }
-,
-    {
-      "path": "scripts/acquisition.mjs",
-      "sha256": "0a08b2f9de31a78daa2087eecde14cfca0d20a57d24abd03b61c04f9488f4ed1"
-    },
-    {
-      "path": "scripts/bootstrap-policy.mjs",
-      "sha256": "5fe17809f5af9f648a7856a32041ac347356c3a5538755055ecbeae47f25aa2f"
-    },
-    {
-      "path": "scripts/solver-publisher-identity.mjs",
-      "sha256": "485c0e690a1fb2e4beab339b89c61f8af49c6535df19d0baab9fbe0db14b5045"
     }
   ]
 }

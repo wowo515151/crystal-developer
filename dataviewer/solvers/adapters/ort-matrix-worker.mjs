@@ -4,8 +4,6 @@ self.addEventListener('message', async ({ data }) => {
   let code = 'ORT_BIND', session, device, adapter, dispatches = 0, workers = 0, workerMessages = 0;
   try {
     const request = prepareOrtMatrix(data.request);
-    // The WebGPU session never qualified. Reject direct worker calls as well.
-    if (request.provider !== 'wasm') throw Error();
     if (await ortRequestHash(request) !== data.hash) throw Error();
     code = 'ORT_ISOLATION';
     if (!crossOriginIsolated || typeof SharedArrayBuffer !== 'function') throw Error();
