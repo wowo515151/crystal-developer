@@ -2,13 +2,18 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "c7be070c467aa71417d3140413918608d32336deb7c67da420d9d41f81e86178"
+    "sha256": "99219f1660da63234ea864319932affa26d71bd9eb034c158053af33a77a20ae"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "d681953e018a1707017ef3f3b5ce7c1c07aadcb67b14d11496bd8f1d53870d8a"
+    "sha256": "8d42295d357e64e4e4e34ed3117f1d549b76b204e01435ac5a209c0b8d66d42d"
   },
   "modules": [
+    {"path":"packages/applications/data/lithium-niobate-bouchy-2022.json","sha256":"9db58187f9cafe96a90acaf5c709e8ff1b80f3d0917249ba9534be36f276ffe4"},
+    {"path":"packages/applications/src/lithium-niobate.ts","sha256":"e40e7bed69d35bd8708c5a78dce36558d147d383f696867b6f613225787d39d9"},
+    {"path":"packages/chains/src/lithium-niobate-service.ts","sha256":"c43061d717af08ef264fb007325d162b3f1dbd21fb26ce37dc6f64c1d99a303f"},
+    {"path":"apps/web/owned-workbench/lithium-niobate-view.mjs","sha256":"b1a4ef7ee3346c6a078a6b89def0776d304849e876c8f7d33241e4eb89e0db4e"},
+
     {"path":"packages/ceramics/data/munro-2004-elasticity.json","sha256":"0c760f118ac6c794f647b833d460fe71e81f8d6bdcdd1a3ce318c3ce0fbba23c"},
     {"path":"packages/ceramics/src/munro-elasticity.ts","sha256":"8ba38253bf000a0fdcdeb8a9fabf8d8ea6d78b6e7b7d22ef39e1c70badefd2ce"},
     {"path":"packages/chains/src/munro-ceramic-service.ts","sha256":"72fb5f4a20051bd7400040b68e3e6212d6241bba0e2f3c118a486364b2fe4518"},

@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "id": "bouchy-2022-congruent-lithium-niobate",
+  "version": "table-3-transcription-1",
+  "source": {
+    "authors": [
+      "Sevan Bouchy",
+      "Ricardo J. Zednik",
+      "Pierre Bélanger"
+    ],
+    "title": "Characterization of the Elastic, Piezoelectric, and Dielectric Properties of Lithium Niobate from 25 °C to 900 °C Using Electrochemical Impedance Spectroscopy Resonance Method",
+    "doi": "10.3390/ma15134716",
+    "url": "https://www.mdpi.com/1996-1944/15/13/4716",
+    "location": "Table 3, equation 2",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "adaptation": "Selected numeric Table 3 entries transcribed to SI; no figures or text reproduced.",
+    "conditions": "Congruent monocrystalline LiNbO3, Y- and Z-cut, atmospheric pressure; inverse EIS model, 20 Hz–20 MHz sweep, 500 mV excitation, one-hour temperature dwell.",
+    "limitations": "Source-extracted coefficients; no specimen-specific calibration or independent validation. Long-term stability unestablished."
+  },
+  "knots": [
+    {
+      "temperatureC": 25,
+      "e33Cm2": 1.71,
+      "epsilon33FPerM": 2.13e-10,
+      "tanDelta33": 4e-05
+    },
+    {
+      "temperatureC": 100,
+      "e33Cm2": 1.7,
+      "epsilon33FPerM": 2.17e-10,
+      "tanDelta33": 5e-05
+    },
+    {
+      "temperatureC": 200,
+      "e33Cm2": 1.64,
+      "epsilon33FPerM": 2.25e-10,
+      "tanDelta33": 0.0001
+    },
+    {
+      "temperatureC": 300,
+      "e33Cm2": 1.76,
+      "epsilon33FPerM": 2.34e-10,
+      "tanDelta33": 0.0001
+    },
+    {
+      "temperatureC": 400,
+      "e33Cm2": 1.98,
+      "epsilon33FPerM": 2.84e-10,
+      "tanDelta33": 0.017
+    },
+    {
+      "temperatureC": 500,
+      "e33Cm2": 2.3,
+      "epsilon33FPerM": 3.74e-10,
+      "tanDelta33": 0.034
+    },
+    {
+      "temperatureC": 600,
+      "e33Cm2": 2.7,
+      "epsilon33FPerM": 4.69e-10,
+      "tanDelta33": 0.036
+    },
+    {
+      "temperatureC": 700,
+      "e33Cm2": 2.75,
+      "epsilon33FPerM": 4.99e-10,
+      "tanDelta33": 0.041
+    },
+    {
+      "temperatureC": 800,
+      "e33Cm2": 2.9,
+      "epsilon33FPerM": 6.82e-10,
+      "tanDelta33": 0.079
+    },
+    {
+      "temperatureC": 900,
+      "e33Cm2": 3.13,
+      "epsilon33FPerM": 1.026e-09,
+      "tanDelta33": 0.19
+    }
+  ]
+}
