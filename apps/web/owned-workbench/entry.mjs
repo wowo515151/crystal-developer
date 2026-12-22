@@ -32,6 +32,7 @@ import { acquirePubChemIdentityCapture } from '../../../packages/chains/src/pubc
 import { inspectPubChemIdentityCapture, validatePubChemIdentityCids } from '../../../packages/chains/src/pubchem-identity.ts';
 import { inspectSchinkeKnot } from './schinke-query.mjs';
 import { mountSiliconCubicView } from './silicon-cubic-view.mjs';
+import { mountLiuResponseView } from './liu-response-view.mjs';
 import { mountNist3452View } from './nist-srm3452-view.mjs';
 import { mountOrbitalSource } from '../orbital-source/view.mjs';
 import { saveNativeOrbitalEvidence, inspectNativeOrbitalEvidence, exportNativeOrbitalResearchPackage } from '../../headless/src/workbench-orbital-evidence.ts';
@@ -135,6 +136,7 @@ mountSyntheticThermal(byId('chain-thermal-panel'), { prefix: 'workbench-chain-th
 mountSyntheticCeramic(byId('chain-ceramic-panel'), { prefix: 'workbench-chain-ceramic-', saveEvidence });
 mountSiliconCubicView(byId('silicon-cubic-panel'));
 mountNist3452View(byId('nist-srm3452-panel'));
+mountLiuResponseView(byId('liu-response-panel'));
 mountSyntheticZT(byId('chain-zt-panel'), { prefix: 'workbench-chain-zt-', saveEvidence });
 mountSyntheticSLME(byId('chain-slme-panel'), { prefix: 'workbench-chain-slme-', saveEvidence });
 mountChainCampaign(byId('chain-campaign-panel'), { prefix: 'workbench-campaign-', getAcquiredStudy: () => chainAView.campaignSnapshot(), saveEvidence });
@@ -581,7 +583,9 @@ async function run(action) {
   catch (error) { display('status', String(error?.message ?? error)); }
   finally {
     busy = false;
-    buttons.forEach(button => { button.disabled = ['cancel-molecule', 'cancel-cod'].includes(button.id); });
+    buttons.forEach(button => { button.disabled = false; });
+    byId('cancel-molecule').disabled = !moleculeRequest;
+    byId('cancel-cod').disabled = !codRequest;
     byId('chain-a-acquire-cancel').disabled = !cohortRequest;
     syncCodInspect(); syncChainAUse(); syncIdentityCapture();
   }

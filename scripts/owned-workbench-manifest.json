@@ -2,13 +2,17 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "c0a478a86474f2c72ea34e7e03476b1138467d953c5c8f28778d5eacc34ef605"
+    "sha256": "497997a6ebde6cbfba406050f2217878975d9dacdaaea19ff3ef24e544aba24e"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "d15f7d6ad1b171d8898b287194db57d21530aed13045d56cfb211f59998a04ae"
+    "sha256": "ea1efecc2aab778fa9a3cbdd65fc4c7616a970d120a6760d09c6bb3d203f5c98"
   },
   "modules": [
+    {"path": "apps/web/owned-workbench/liu-response-view.mjs", "sha256": "d67c6e9c7405e20c76920f4c1212908a7c9b2b491bbb2da26490aaa3c385468c"},
+    {"path": "packages/chains/src/liu-response-comparison.ts", "sha256": "3e309808504c7bddb82ee160b2cd8ee25e08f14d71c716436aecc82bb48ca8a9"},
+    {"path": "packages/detectors/src/liu-response-reference.ts", "sha256": "9879d5a4da32a53bd6693f6403fd573822d61fb3c2e01fecee83abadd8bf1500"},
+    {"path": "detector-reference/liu-2023-response.json", "sha256": "ae25bda9b62cb4574ec1123f119715a5829529a1f3ab3cffddc9ab31e2fe2401"},
     {"path": "apps/web/owned-workbench/nist-srm3452-view.mjs","sha256": "97d65b11affd53483a680b5543af964b57c14ed79c6a02219d75233cbc4f7e47"},
     {"path": "packages/chains/src/nist-srm3452-service.ts","sha256": "97f8aca1724c17034594a9137f28a0fc01171a36793e5a088f9e593f65b0806e"},
     {"path": "packages/thermoelectric/data/nist-srm3452-2021.json","sha256": "b0ae19c2f9e180162d744006ab8a42c87e553d2b30e9da552d68193c5dfafce1"},

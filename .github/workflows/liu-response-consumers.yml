@@ -1,0 +1,116 @@
+name: Liu response consumers browser cohort
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Exact reviewed main commit
+        required: true
+        type: string
+      probe_id:
+        description: Qualification UUID
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: liu-response-consumers
+  cancel-in-progress: false
+jobs:
+  browser:
+    if: >-
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      phase: ${{ steps.exercise.outputs.phase }}
+      identities: ${{ steps.exercise.outputs.identities }}
+    steps:
+      - name: Retrieve only reviewed first-party sources
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$PROBE_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
+          [[ "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          profile='solver-pipeline/hosted-liu-response/profile.json'
+          git sparse-checkout set --no-cone "/$profile"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '30ca7ce41bbd3502f0f8d80d57270ea49372d7020afeb41fd54d68adab7f6d04' ]]
+          jq -e '.version == 1 and .scope == "liu-response" and (.files | length == 266) and (.assets | length == 23)' "$profile" >/dev/null
+          paths=("/$profile")
+          while IFS= read -r file; do
+            case "$file" in
+              LICENSE|THIRD_PARTY_NOTICES|detector-reference/liu-2023-response.json|solar-reference/schinke-2015-silicon-alpha-table-i.json|literature-pipeline/adopted-pin.json|literature-pipeline/facts.json|literature-pipeline/sources.json|reference-pipeline/adopted-pins.json|reference-pipeline/facts.json|reference-pipeline/planning-assumptions.json) ;;
+              *) [[ "$file" =~ ^(apps/web|apps/headless|packages|dataviewer|scripts|recipe-pipeline|electronic-pipeline)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
+            esac
+            paths+=("/$file")
+          done < <(jq -r '.files[].path, .assets[].path' "$profile")
+          git sparse-checkout set --no-cone "${paths[@]}"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+      - name: Build owned workbench and inspect fixed Liu response source
+        id: exercise
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" && -x /opt/google/chrome/google-chrome ]]
+          run_exercise() {
+            "$node" --experimental-strip-types scripts/verify-liu-response.mjs
+          }
+          if result=$(run_exercise 2>/dev/null); then
+            [[ "$result" =~ ^LIU_RESPONSE_CONSUMERS_PASSED\ ([a-f0-9]{40},[a-f0-9]{64},[a-f0-9]{64},[0-9]+,[0-9]+,[0-9]+)$ ]]
+            printf 'identities=%s\n' "${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          else
+            case "$result" in
+              LIU_RESPONSE_CONSUMERS_PHASE_IDENTITY_FAILED|LIU_RESPONSE_CONSUMERS_PHASE_SOURCE_FAILED|LIU_RESPONSE_CONSUMERS_PHASE_NATIVE_FAILED|LIU_RESPONSE_CONSUMERS_PHASE_BUILD_FAILED|LIU_RESPONSE_CONSUMERS_PHASE_HOST_FAILED|LIU_RESPONSE_CONSUMERS_PHASE_BROWSER_FAILED|LIU_RESPONSE_CONSUMERS_PHASE_FIXTURE_FAILED|LIU_RESPONSE_CONSUMERS_PHASE_PARITY_FAILED|LIU_RESPONSE_CONSUMERS_PHASE_CLEANUP_FAILED) printf 'phase=%s\n' "$result" >> "$GITHUB_OUTPUT" ;;
+              *) printf 'phase=LIU_RESPONSE_CONSUMERS_PHASE_IDENTITY_FAILED\n' >> "$GITHUB_OUTPUT" ;;
+            esac
+            exit 1
+          fi
+
+  identities:
+    needs: browser
+    name: Liu response consumers identities ${{ needs.browser.outputs.identities }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Confirm fixed identity metadata
+        run: 'true'
+  failure-phase:
+    if: ${{ always() && needs.browser.result == 'failure' }}
+    needs: browser
+    name: Liu response consumers phase ${{ needs.browser.outputs.phase }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Confirm fixed phase metadata
+        run: 'true'
