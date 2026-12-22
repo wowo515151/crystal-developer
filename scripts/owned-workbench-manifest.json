@@ -2,13 +2,16 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "aa94b8db8a7511b16c35e2a44d4a908aad1387d467937c9b588aea97c13234e5"
+    "sha256": "6345b007f7733daa12edd5699ea5425b171ba11f28c81912d52bafb4a2ac2320"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "c88bae9134c4b32fbd88a60a87b7ac7273c4cd10c8885ec9c2fc51edd46ebd64"
+    "sha256": "cb8e4235547c115e0bb3667dbd691cfff8d15074b7502df556db66f70accbfd2"
   },
   "modules": [
+    {"path":"apps/web/owned-workbench/mgo-eos-view.mjs","sha256":"e60256dc6d4461fb7741725b4bea9bdd3023818f73dbd2b40f202ed020c51660"},
+    {"path":"packages/chains/src/mgo-eos-service.ts","sha256":"a93ebe971a2d050f92beed5409e4e6b18ff766569befd6d575be1e2339e7b1d8"},
+    {"path":"packages/ceramics/src/mgo-eos-reference.ts","sha256":"584a11964c503cc389250769f1375755b69d222ffb2ec33fd1b8811e3b836556"},
     {"path":"apps/web/owned-workbench/silicon-aggregate-view.mjs","sha256":"89306c27ac40f6bccad7373795b1fc3310e837b9b2525671fc6575a2166a9fb0"},
     {"path":"packages/chains/src/silicon-aggregate-elasticity.ts","sha256":"9658af9cd73ca47ff31fcbfb3674a4a7c804ca742e69af61e2c64b1888aa99d4"},
     {"path": "apps/web/owned-workbench/silicon-directional-view.mjs","sha256": "d8d0045e1e702a2cb7713a0cab4cb283ec7f2a5f7b4d697e5beb15660a2a792f"},
@@ -898,6 +901,7 @@
     }
   ],
   "assets": [
+    {"path":"packages/ceramics/data/mgo-speziale-2001-eos.json","sha256":"9718fb86751093264b95b032479d11ff9e0fc09003597e7cc62bcf052a14aa05"},
     {
       "path": "apps/web/public/data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/manifest.json",
       "sha256": "64dc0a10df82b2471a6eb12a56d08e7b1e8dca402094294ae7ed312d5dc1d1ec"

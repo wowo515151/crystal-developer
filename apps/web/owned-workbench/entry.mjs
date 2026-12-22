@@ -34,6 +34,7 @@ import { inspectSchinkeKnot } from './schinke-query.mjs';
 import { mountSiliconCubicView } from './silicon-cubic-view.mjs';
 import { mountSiliconDirectionalPrediction } from './silicon-directional-view.mjs';
 import { mountSiliconAggregate } from './silicon-aggregate-view.mjs';
+import { mountMgoEos } from './mgo-eos-view.mjs';
 import { mountSnSeSourceView } from './snse-source-view.mjs';
 import { mountNist3451CalibrationView } from './nist-srm3451-calibration-view.mjs';
 import { mountLiuResponseView } from './liu-response-view.mjs';
@@ -141,6 +142,7 @@ mountSyntheticCeramic(byId('chain-ceramic-panel'), { prefix: 'workbench-chain-ce
 mountSiliconCubicView(byId('silicon-cubic-panel'));
 mountSiliconDirectionalPrediction(byId('silicon-directional-panel'));
 mountSiliconAggregate(byId('silicon-aggregate-panel'));
+mountMgoEos(byId('mgo-eos-panel'));
 mountNist3452View(byId('nist-srm3452-panel'));
 mountLiuResponseView(byId('liu-response-panel'));
 mountSnSeSourceView(byId('snse-source-panel'));

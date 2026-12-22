@@ -1,0 +1,32 @@
+{
+  "id": "periclase:speziale-2001:bm3-300k-fixed-k",
+  "version": "table-2-figure-5-transcription-1",
+  "source": {
+    "citation": "Speziale et al., J. Geophys. Res. 106 (2001), 515–528, Table 2 and Figure 5",
+    "doi": "10.1029/2000JB900318",
+    "url": "https://duffy.princeton.edu/sites/g/files/toruqf616/files/speziale_et_al-2001-jgrse.pdf",
+    "massUrl": "https://webbook.nist.gov/cgi/cbook.cgi?ID=1309-48-4&Units=SI",
+    "avogadroUrl": "https://www.nist.gov/pml/owm/si-units-amount-substance",
+    "rights": "Small factual numerical transcription with attribution; no article or dataset redistribution grant asserted.",
+    "limitations": ["300 K isotherm only", "Bulk modulus fixed to sound-velocity value", "Fit and comparison data share the source study", "No product porosity, strength or specimen qualification"]
+  },
+  "reference": {
+    "temperatureK": 300,
+    "volumeA3PerConventionalCell": 74.71,
+    "volumeStandardUncertaintyA3": 0.01,
+    "bulkIsothermalGPa": 160.2,
+    "bulkFixed": true,
+    "bulkPressureDerivative": 3.99,
+    "bulkPressureDerivativeStandardUncertainty": 0.01,
+    "formulaUnitsPerConventionalCell": 4,
+    "atomsPerFormulaUnit": 2,
+    "molarMassGPerMol": 40.3044,
+    "avogadroPerMol": 6.02214076e23
+  },
+  "comparisonTable1": [
+    { "pressureGPa": 0.8, "volumeA3": 74.442 },
+    { "pressureGPa": 16.0, "volumeA3": 68.719 },
+    { "pressureGPa": 35.2, "volumeA3": 63.780 },
+    { "pressureGPa": 52.2, "volumeA3": 60.301 }
+  ]
+}
