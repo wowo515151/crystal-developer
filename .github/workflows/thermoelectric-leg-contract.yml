@@ -19,6 +19,7 @@ jobs:
     outputs:
       phase: ${{ steps.native.outputs.phase || steps.types.outputs.phase }}
       typeIssue: ${{ steps.types.outputs.typeIssue }}
+      contracts: ${{ steps.contracts.outcome }}
       coreHashes: ${{ steps.contract.outputs.coreHashes }}
       sdkHashes: ${{ steps.contract.outputs.sdkHashes }}
     env:
@@ -57,7 +58,11 @@ jobs:
           echo "coreHashes=$dto-$validator-$declarations" >> "$GITHUB_OUTPUT"
           echo "sdkHashes=$sdk-$identity" >> "$GITHUB_OUTPUT"
           cp .cd066-generated/packages/contracts/generated/{dtos.d.ts,validators.mjs,validators.d.mts} packages/contracts/generated/
+          mkdir -p packages/sdk/generated
           cp .cd066-generated/packages/sdk/generated/crystal.d.ts packages/sdk/generated/
+      - name: Validate current contract registry
+        id: contracts
+        run: |
           node scripts/check-contracts.mjs
           git diff --exit-code
       - name: Check strict public and native types
@@ -70,11 +75,12 @@ jobs:
         if: always()
         env:
           TYPES: ${{ steps.types.outcome }}
+          CONTRACTS: ${{ steps.contracts.outcome }}
           TYPE_PHASE: ${{ steps.types.outputs.phase }}
           NATIVE: ${{ steps.native.outcome }}
           NATIVE_PHASE: ${{ steps.native.outputs.phase }}
         run: |
-          test "$TYPES" = success && test "$TYPE_PHASE" = PASS && test "$NATIVE" = success && test "$NATIVE_PHASE" = PASS
+          test "$CONTRACTS" = success && test "$TYPES" = success && test "$TYPE_PHASE" = PASS && test "$NATIVE" = success && test "$NATIVE_PHASE" = PASS
   core-identity:
     needs: verify
     if: always() && needs.verify.outputs.coreHashes != ''
@@ -100,7 +106,7 @@ jobs:
   boundary:
     needs: verify
     if: always() && needs.verify.result != 'skipped'
-    name: CD066 leg boundary ${{ needs.verify.outputs.phase || 'UNAVAILABLE' }} ${{ needs.verify.outputs.typeIssue || 'NONE' }}
+    name: CD066 leg boundary ${{ needs.verify.outputs.phase || 'UNAVAILABLE' }} ${{ needs.verify.outputs.typeIssue || 'NONE' }} ${{ needs.verify.outputs.contracts || 'UNKNOWN' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions: {}
