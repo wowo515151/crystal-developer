@@ -26,16 +26,18 @@ function fields(value: unknown, keys: string[]): asserts value is Record<string,
 export const campaignMethod = 'synthetic-finite-point-chain-a@1';
 export const acquiredCampaignMethod = 'acquired-finite-point-chain-a@1';
 export const acquiredProjectionMethod = 'pubchem-v2000-finite-points@1';
-export const acquiredProjectionBundleSHA256 = 'e35dd0f13ffca23094a190a41b53abd125b3f0d306c8f9f02f6f6b3cefeb5f26';
+export const acquiredProjectionBundleSHA256 = '3d50d26b901ce7e21057a78a5654da091a1fe27c0ed35613868797ecd6de6d9d';
+export const priorAcquiredProjectionBundleSHA256 = 'e35dd0f13ffca23094a190a41b53abd125b3f0d306c8f9f02f6f6b3cefeb5f26';
 /** SHA-256 of the reviewed LF-normalized Chain A runtime source inventory. */
-export const campaignMethodBundleSHA256 = '71871f6c6f25d825e7c9fd0a877305f0893db7db292080a39bdf5f95beb4c56e';
+export const campaignMethodBundleSHA256 = '97b75a25e8455a5c1e264fccb00dfc8caaa3a9165837ae46299151ec3127e231';
+export const precedingCampaignMethodBundleSHA256 = '71871f6c6f25d825e7c9fd0a877305f0893db7db292080a39bdf5f95beb4c56e';
 /** The preceding operator inventory remains available for inert inspection only. */
 export const previousCampaignMethodBundleSHA256 = 'faf0b80a1b248a8526ecd239351b4ff3990d9ae9b4233e9a3fa8524d474ad9b7';
 /** Historical inventory before opt-in Chain A cache support. Inspection only. */
 export const historicalCampaignMethodBundleSHA256 = '3581c2dd1777f6fbea47658a2f434aabe316a041f957df0021a8910a79b73d8c';
 export function campaignMethodAvailability(bundle: string) {
   if (bundle === campaignMethodBundleSHA256) return 'current-native' as const;
-  if (bundle === historicalCampaignMethodBundleSHA256 || bundle === previousCampaignMethodBundleSHA256) return 'historical-unavailable-for-replay' as const;
+  if (bundle === precedingCampaignMethodBundleSHA256 || bundle === historicalCampaignMethodBundleSHA256 || bundle === previousCampaignMethodBundleSHA256) return 'historical-unavailable-for-replay' as const;
   throw Object.assign(new Error('Campaign method bundle is unavailable'), { code: 'CAMPAIGN_METHOD_UNAVAILABLE' });
 }
 export interface CampaignEntry { id: string; geometry: GeometryCapture; definition: ChainDefinition }
@@ -106,7 +108,8 @@ async function verifyAcquisition(manifest: CampaignManifest) {
   requireValue(binding, 'Acquisition binding required');
   fields(binding, ['projectionMethod','projectionBundleSHA256','study','capture','captureSHA256','studySHA256','selection','rows']);
   fields(binding.selection, ['cid','artifactSHA256']);
-  requireValue(binding.projectionMethod === acquiredProjectionMethod && binding.projectionBundleSHA256 === acquiredProjectionBundleSHA256 &&
+  const expectedProjection = manifest.methodBundleSHA256 === campaignMethodBundleSHA256 ? acquiredProjectionBundleSHA256 : priorAcquiredProjectionBundleSHA256;
+  requireValue(binding.projectionMethod === acquiredProjectionMethod && binding.projectionBundleSHA256 === expectedProjection &&
     pin(binding.studySHA256) && pin(binding.captureSHA256) &&
     await hash(binding.capture) === binding.captureSHA256 &&
     validateChainACohort(binding.capture).includes(binding.selection.cid) &&

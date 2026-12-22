@@ -48,9 +48,24 @@ jobs:
           cp .native-host-generated/packages/contracts/generated/{dtos.d.ts,validators.mjs,validators.d.mts} packages/contracts/generated/
           mkdir -p packages/sdk/generated
           cp .native-host-generated/packages/sdk/generated/crystal.d.ts packages/sdk/generated/
-      - name: Enforce strict native host types
+      - name: Inspect strict native host types
         id: types
         run: node scripts/check-r1-native-host-strict.mjs
+      - name: Check affected native chain boundaries
+        if: steps.types.outcome == 'success'
+        run: >-
+          node --experimental-strip-types --test --test-reporter=dot
+          tests/chain-a-graph-native.test.mjs tests/chain-d-native.test.mjs
+          tests/chain-f-native.test.mjs tests/chain-zt-native.test.mjs tests/chain-thermal-screen-native.test.mjs
+      - name: Check generated SDK through native R1 runtime
+        if: steps.types.outcome == 'success'
+        id: sdk
+        run: node --experimental-strip-types scripts/check-thermoelectric-leg-sdk-runtime.mjs
+      - name: Require SDK runtime success
+        if: steps.types.outcome == 'success'
+        env:
+          SDK_PHASE: ${{ steps.sdk.outputs.phase }}
+        run: '[[ "$SDK_PHASE" == PASS ]]'
   enforce:
     needs: verify
     if: always()

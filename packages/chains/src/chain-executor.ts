@@ -33,7 +33,7 @@ function reject(reason: string): never {
   throw Object.assign(new Error('Chain definition rejected: ' + reason), { code: 'VALIDATION_FAILED' });
 }
 const identifier = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z][A-Za-z0-9_-]{0,47}$/.test(value);
-function exact(value: unknown, keys: string[]): asserts value is Record<string, any> {
+function exact(value: unknown, keys: string[]): void {
   if (!value || typeof value !== 'object' || Array.isArray(value) ||
       Object.keys(value).length !== keys.length || keys.some(key => !Object.hasOwn(value, key))) reject('fields');
 }
@@ -52,7 +52,7 @@ export function orderTypedChain(nodes: readonly TypedChainNode[], outputs: reado
     const node = byId.get(key); if (!node) reject('missing node');
     visiting.add(key);
     const binding = node.binding;
-    if (binding && Object.hasOwn(binding, 'input')) {
+    if (binding && 'input' in binding) {
       exact(binding, ['input']); if (!identifier(binding.input)) reject('input id');
       validateInput(node, binding.input, operators[node.operator].input);
     } else {

@@ -207,6 +207,7 @@ export async function inspectChainAGraph(raw: unknown, definition: unknown, inpu
       prior.set(node.id, item); continue;
     }
     fields(item, ['id','status','artifact','receipt']); fields(item.artifact, ['sha256','value']);
+    if (typeof item.artifact.sha256 !== 'string') reject('artifact hash');
     const limits = plan.definition.limits;
     const bytes = inspectJson({ value: item.artifact.value, receipt: item.receipt }, {
       maxBytes: limits.maxArtifactBytes, maxDepth: limits.maxArtifactDepth, maxNodes: 20000, maxArrayLength: 1024, maxProperties: 64
@@ -242,7 +243,8 @@ export async function inspectChainAGraph(raw: unknown, definition: unknown, inpu
       if (canonical(item.artifact.value) !== canonical(expected.value) || canonical(item.receipt) !== canonical(expected.receipt))
         reject('collection lineage');
     }
-    prior.set(node.id, item);
+    prior.set(node.id, { id: node.id, status: 'succeeded',
+      artifact: { sha256: item.artifact.sha256, value: item.artifact.value }, receipt: item.receipt });
   }
   if (canonical(result.outputs) !== canonical(plan.definition.outputs.map(id => prior.get(id)))) reject('output binding');
   return Object.freeze({ trust: 'integrity-checked-untrusted' as const, result });

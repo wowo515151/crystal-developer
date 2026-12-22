@@ -6,6 +6,7 @@ import { sealResearchPackage, validateResearchPackageJSON } from '../../projects
 import { chainOperators, executeChain, geometryContentHash, type ChainDefinition, type GeometryCapture } from './chain-a.ts';
 import { sha256Text } from './sha256.ts';
 import { validateSolverResult } from '../../../dataviewer/solvers/adapter-contract.mjs';
+import type { JsonRecord } from '../../contracts/generated/dtos.js';
 
 export const chainACohort = Object.freeze(['962', '241']);
 export interface PubChemCapture {
@@ -290,10 +291,15 @@ function events(study: ChainAStudy) {
 }
 async function document(study: ChainAStudy): Promise<ProjectDocument> {
   const source = canonical(study.capture), inputs = { captureSHA256: study.captureSHA256, cohort: cohortIds(study.capture), selection: study.selection };
+  const authored: unknown = { kind: 'chain-a-study', study: copy(study), sha256: await hash(study) };
+  // Project records must be finite plain JSON. Validate the complete value
+  // before assigning the recursive wire type.
+  inspectJson(authored, { maxBytes: 8 * 1024 * 1024, maxDepth: 64, maxNodes: 200000,
+    maxArrayLength: 10000, maxProperties: 1024 });
   return { source: { documentId: 'chain-a-source', revision: 1, source, hash: await sha256Text(source) },
     input: { revision: 1, schemaId: 'urn:crystal:v1:JsonRecord', schemaVersion: '1.0.0', schemaHash: ownedProjectSchemaPins.JsonRecord,
       inputs: copy(inputs), hash: await sha256Text(JSON.stringify(inputs)) },
-    packs: [], priceOverrides: {}, authoredRecords: [{ kind: 'chain-a-study', study: copy(study), sha256: await hash(study) }], preferences: {} };
+    packs: [], priceOverrides: {}, authoredRecords: [authored as JsonRecord], preferences: {} };
 }
 /** Verify content and bindings only. Imported evidence is inert and gains no execution authority. */
 async function verifyDocument(doc: ProjectDocument): Promise<ChainAStudy> {

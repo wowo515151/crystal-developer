@@ -555,7 +555,7 @@
     },
     {
       "path": "packages/chains/src/chain-outcome.ts",
-      "sha256": "2f894c084d478a955b3b6ad80c241ec98f5d561915fe2047e4a6e5b704186cea"
+      "sha256": "303a0650f10a58ef12701d4119bd070ef6d2e11a705a0d110ffdc83f46778522"
     },
     {
       "path": "apps/headless/src/chain-b-replay.ts",
@@ -603,7 +603,7 @@
     },
     {
       "path": "packages/chains/src/chain-d.ts",
-      "sha256": "0430caac4de53913228c24728a01086ea57705e6997502b126a4e4956eee64a4"
+      "sha256": "899b095114f86b3f0bfdc22284d29a7297713c5291b1b5cc092e38a5bf83e959"
     },
     {
       "path": "dataviewer/solvers/adapters/first-party-gnm-core.mjs",
@@ -651,7 +651,7 @@
     },
     {
       "path": "packages/chains/src/chain-executor.ts",
-      "sha256": "ce91ed67514cd37c7989a93821fbf056e06b5b5cdd3cc9cce5c2e8f2188b8958"
+      "sha256": "aa2b6078e45fe50dabdd7f476191b0fd65c138bcd1b99fa0404c6dff4497266c"
     },
     {
       "path": "packages/chains/src/sha256.ts",
@@ -775,7 +775,7 @@
     },
     {
       "path": "packages/data/src/catalogue.ts",
-      "sha256": "03b25b1d65c694649ae3c38e1c46e8a6b9842fdec05caf45440a4a3d124a4c94"
+      "sha256": "464e298d010c83e040c60311ea91d83bf8c9e69f43c686ea80dd4d4c2b203779"
     },
     {
       "path": "packages/data/src/literature-reference.ts",
@@ -835,7 +835,7 @@
     },
     {
       "path": "packages/projects/src/owned-project-contracts.ts",
-      "sha256": "c43029d2111e638c5710b0ee7c5e3fd1b105017b8f3193b808546dcca5fcf919"
+      "sha256": "6f5dcdfc2ac0f7fda4c7e3f0c09f4a7a7ede7ecb78b30957370312f6af2682ab"
     },
     {
       "path": "packages/projects/src/store.ts",
@@ -959,7 +959,7 @@
     },
     {
       "path": "packages/chains/src/chain-a-study.ts",
-      "sha256": "4d57b0a8e614b2293a8652d60c20cb539d1eb1779fe5dc559511bf14ab8a7d92"
+      "sha256": "09364ae00098215a2f1be6eea47413423908970989729dcbff4cd6a11eefcba0"
     },
     {
       "path": "packages/chains/src/chain-a-result-cache.ts",
@@ -987,7 +987,7 @@
     },
     {
       "path": "packages/chains/src/chain-campaign.ts",
-      "sha256": "6a0b404d2ad3dff400bc57e68c7be7b9901f63b00e9316a44e1f25649919fe0f"
+      "sha256": "d173f8633483d816513d1c001f99fe591c012a9f836f138189cbe150b80fae4a"
     },
     {
       "path": "apps/web/chain-a-graph/view.mjs",
@@ -995,7 +995,7 @@
     },
     {
       "path": "packages/chains/src/chain-a-graph.ts",
-      "sha256": "e287f22e1deb12bf95434272cd2e548ad99d8503a4834846df1e0a24e87bccd0"
+      "sha256": "122da8b8d81c46eef69af133f1969d2cc87cfc64c9f06ee825b4d235ac038b4b"
     },
     {
       "path": "packages/chains/src/chain-a-graph-controller.ts",

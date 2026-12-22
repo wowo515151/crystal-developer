@@ -63,6 +63,17 @@ export function chainDDefinition(siteIds: string[], cutoffAngstrom: number, mode
     { id: 'gnm', operator: 'relative-gnm@1', parameters: {}, binding: { node: 'contacts', port: 'result' } }
   ], outputs: ['gnm'], limits: { maxNodes: 2, concurrency: 2, timeoutMs: 10000, runTimeoutMs: 30000 } };
 }
+function contactParameters(parameters: Record<string, unknown>) {
+  exact(parameters, ['siteIds','cutoffAngstrom','modeCount','contactRule']);
+  const { siteIds, cutoffAngstrom, modeCount, contactRule } = parameters;
+  requireD(Array.isArray(siteIds) && siteIds.length >= 2 && siteIds.length <= 64 && new Set(siteIds).size === siteIds.length &&
+    siteIds.every(id => typeof id === 'string' && /^[A-Za-z][A-Za-z0-9_-]{0,47}$/.test(id)) &&
+    typeof cutoffAngstrom === 'number' && Number.isFinite(cutoffAngstrom) && cutoffAngstrom > 0 && cutoffAngstrom <= 100 &&
+    typeof modeCount === 'number' && Number.isSafeInteger(modeCount) && modeCount >= 1 && modeCount < siteIds.length &&
+    contactRule === 'distance-lt-cutoff', 'invalid selection or contact rule');
+  return { siteIds: siteIds.map((id: unknown) => { requireD(typeof id === 'string', 'invalid site id'); return id; }),
+    cutoffAngstrom, modeCount, contactRule };
+}
 function planDefinition(raw: unknown) {
   inspectJson(raw, { maxBytes: 32768, maxDepth: 12, maxNodes: 1024 });
   const definition = copy(raw) as TypedChainDefinition;
@@ -78,13 +89,7 @@ function planDefinition(raw: unknown) {
     exact(node, ['id','operator','parameters','binding']);
     requireD(Object.hasOwn(chainDOperators, node.operator), 'unknown operator');
     if (node.operator === 'contact-projection@1') {
-      exact(node.parameters, ['siteIds','cutoffAngstrom','modeCount','contactRule']);
-      const { siteIds, cutoffAngstrom, modeCount, contactRule } = node.parameters;
-      requireD(Array.isArray(siteIds) && siteIds.length >= 2 && siteIds.length <= 64 && new Set(siteIds).size === siteIds.length &&
-        siteIds.every(id => typeof id === 'string' && /^[A-Za-z][A-Za-z0-9_-]{0,47}$/.test(id)) &&
-        typeof cutoffAngstrom === 'number' && Number.isFinite(cutoffAngstrom) && cutoffAngstrom > 0 && cutoffAngstrom <= 100 &&
-        Number.isSafeInteger(modeCount) && modeCount >= 1 && modeCount < siteIds.length && contactRule === 'distance-lt-cutoff',
-        'invalid selection or contact rule');
+      contactParameters(node.parameters);
     } else exact(node.parameters, []);
   }
   const order = orderTypedChain(definition.nodes, definition.outputs, chainDOperators, (_node, input, port) => {
@@ -101,7 +106,7 @@ export async function runChainD(rawDefinition: unknown, rawRecord: unknown, sign
     const method = chainDOperators[node.operator as keyof typeof chainDOperators].method;
     const methodContractSHA256 = await hash(chainDMethodContracts[node.operator as keyof typeof chainDMethodContracts]);
     if (node.operator === 'contact-projection@1') {
-      const { siteIds, cutoffAngstrom, modeCount } = node.parameters;
+      const { siteIds, cutoffAngstrom, modeCount } = contactParameters(node.parameters);
       const mapping = siteIds.map((id: string, index: number) => {
         const sourceIndex = record.sites.findIndex(site => site.id === id);
         requireD(sourceIndex >= 0, 'selected site not in source');
@@ -180,7 +185,7 @@ export async function reopenChainDProject(text: string) {
             value.result.provenance.cutoffAngstrom === projection.input.cutoffAngstrom &&
             value.result.provenance.selectedPositiveModeCount === projection.input.modeCount, 'model projection mismatch');
         } else {
-          const projection = node.artifact.value, parameters = definition.parameters;
+          const projection = node.artifact.value, parameters = contactParameters(definition.parameters);
           const mapping = parameters.siteIds.map((id: string, modelIndex: number) => ({
             sourceId: id, sourceIndex: input.sites.findIndex(site => site.id === id), modelIndex
           }));

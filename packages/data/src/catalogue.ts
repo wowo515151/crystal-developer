@@ -382,6 +382,12 @@ export class NativeCatalogue {
   }
   sourceRecipes(): readonly NativeSourceRecipe[] { return Object.freeze([...catalogueSnapshot(this).tables.recipes.values()].filter((record): record is Extract<NativeRecipeRecord, { kind: 'source-recipe-metadata' }> => record.kind === 'source-recipe-metadata').map(record => record.source)); }
   indexes(): readonly NativeCatalogueIndex[] { return Object.freeze([...catalogueSnapshot(this).tables.index.values()]); }
+  get(kind: 'compositions', id: string): Composition;
+  get(kind: 'phases', id: string): Phase;
+  get(kind: 'structures', id: string): Structure;
+  get(kind: 'specimens', id: string): Specimen;
+  get(kind: 'properties', id: string): PropertyRecord;
+  get(kind: CatalogueKind, id: string): Composition | Phase | Structure | Specimen | PropertyRecord;
   get(kind: CatalogueKind, id: string): Composition | Phase | Structure | Specimen | PropertyRecord {
     if (!neededKinds.includes(kind) || typeof id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$/.test(id)) fail('VALIDATION_FAILED', 'Bounded record kind/identity required');
     const data = catalogueSnapshot(this), value = data.tables[kind].get(id);

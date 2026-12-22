@@ -191,7 +191,8 @@ export function validateOwnedSpecimen(value: unknown): boolean {
 }
 /** Native catalogue contracts; scientific identity and geometry checks remain in the core. */
 export const ownedCatalogueContracts = Object.freeze({ ...ownedReactionContracts, validatePhase: validateOwnedPhase,
-  validateStructure: validateOwnedStructure, validateSpecimen: validateOwnedSpecimen });
+  validateStructure: validateOwnedStructure, validateSpecimen: validateOwnedSpecimen,
+  validateProvenance: validateOwnedProvenance });
 export function validateOwnedDiagnostic(v: unknown): boolean {
   return wire(v) && record(v) && shape(v,['code','severity','message','evidenceIds'],['path','sourceRevision','line','column'])
     && typeof v.code === 'string' && /^[A-Z][A-Z0-9_]{1,63}$/.test(v.code)
