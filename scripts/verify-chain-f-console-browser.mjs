@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import { buildOwnedWorkbench } from './build-owned-workbench.mjs';
 import { sendLocalText } from './local-static-host.mjs';
 
-const phases = new Set(['BOOTSTRAP','BUILD','HOST','BROWSER','FIXTURE','FIXTURE_BOOT','FIXTURE_CAPABILITIES','FIXTURE_CASES','FIXTURE_GUARDS','REPORT_CONTRACT','CLEANUP']);
+const phases = new Set(['BOOTSTRAP','BUILD','HOST','BROWSER','FIXTURE','FIXTURE_BOOT','FIXTURE_CAPABILITIES','FIXTURE_CASES','FIXTURE_GUARDS','REPORT_CONTRACT','CLEANUP','FIXTURE_BOOT','FIXTURE_VIEW_RUN','FIXTURE_VIEW_EXPORT','FIXTURE_CONSOLE_RUN','FIXTURE_PARITY','FIXTURE_AGENT_RUN','FIXTURE_AGENT_INSPECT','FIXTURE_CONSOLE_INSPECT','FIXTURE_VIEW_REOPEN','FIXTURE_INERT_INSPECT','FIXTURE_TAMPER','FIXTURE_GUARDS']);
 let phase = 'BOOTSTRAP';
 async function main() {
 const check = (condition, code) => { if (!condition) throw Error(code); };
@@ -96,7 +96,7 @@ try {
   timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
   phase = 'FIXTURE';
   const report = await outcome;
-  if (report.ok !== true && ['BOOT','CAPABILITIES','CASES','GUARDS'].includes(report.phase)) phase = 'FIXTURE_' + report.phase;
+  if (report.ok !== true && ["BOOT","VIEW_RUN","VIEW_EXPORT","CONSOLE_RUN","PARITY","AGENT_RUN","AGENT_INSPECT","CONSOLE_INSPECT","VIEW_REOPEN","INERT_INSPECT","TAMPER","GUARDS"].includes(report.checkpoint)) phase = 'FIXTURE_' + report.checkpoint;
   else phase = 'REPORT_CONTRACT';
   const hash = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
   check(report.ok === true && Number.isSafeInteger(report.checks) && report.checks >= 18 &&

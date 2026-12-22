@@ -3,7 +3,7 @@ const viewRoot = document.getElementById('chain-f-panel');
 const part = name => consoleRoot.querySelector('[data-part="' + name + '"]');
 const view = name => viewRoot.querySelector('[data-part="' + name + '"]');
 const nonce = new URL(location.href).searchParams.get('nonce');
-let phase = 'BOOT', checks = 0, commands = 0;
+let phase = 'BOOT', checkpoint = 'BOOT', checks = 0, commands = 0;
 const check = (ok, code) => { if (!ok) throw Error(code); checks++; };
 async function wait(predicate) {
   const end = performance.now() + 25000;
@@ -47,41 +47,52 @@ try {
     { studyId: 'synthetic:reference:pellet-a', unknowns: [] },
     { studyId: 'synthetic:reference:pellet-b', unknowns: ['energy','prices'] }
   ]) {
+    checkpoint = 'VIEW_RUN';
     const select = view('study'); select.value = request.studyId;
     for (const input of view('unknowns').querySelectorAll('input')) input.checked = request.unknowns.includes(input.value);
     view('run').click();
     await wait(() => view('status').textContent === 'Native case retained. Inspect the conditional evidence.' ||
       view('status').textContent.startsWith('Run rejected:'));
     check(view('status').textContent.startsWith('Native case retained.'), 'VIEW_RUN');
+    checkpoint = 'VIEW_EXPORT';
     view('export').click();
     const viewProject = view('package').value;
     const fromView = await chainFClient.inspect(viewProject);
+    checkpoint = 'CONSOLE_RUN';
     const result = await command('runChainF', request);
     check(result.value.trust === 'native-produced' && typeof result.value.project === 'string', 'NATIVE_RESULT');
+    checkpoint = 'PARITY';
     const a = fromView.evidence, b = result.value.evidence;
     check(equal(a.case, b.case) && equal(a.effective, b.effective) &&
       equal(a.result.outputs, b.result.outputs) && equal(a.result.results.map(x => x.artifact),
         b.result.results.map(x => x.artifact)), 'SCIENTIFIC_PARITY');
+    checkpoint = 'AGENT_RUN';
     const agentResult = await agent.runChainF(request);
     check(agentResult.trust === 'native-produced' && equal(agentResult.evidence.case, a.case) &&
       equal(agentResult.evidence.effective, a.effective) && equal(agentResult.evidence.result.outputs, a.result.outputs), 'AGENT_PARITY');
+    checkpoint = 'AGENT_INSPECT';
     const agentInspection = await agent.inspectChainFProject({ project: result.value.project });
     check(agentInspection.trust === 'integrity-checked-untrusted' && equal(agentInspection.evidence, b), 'AGENT_INSPECTION');
     const cost = b.result.outputs[0].artifact.value.cost;
     check(request.unknowns.length ? cost.costPerKgAccepted.status === 'unknown' && !cost.financiallyRankable :
       cost.costPerKgAccepted.status === 'known', 'COST_SCOPE');
+    checkpoint = 'CONSOLE_INSPECT';
     const inspected = await command('inspectChainFProject', { project: viewProject });
     check(inspected.value.trust === 'integrity-checked-untrusted' && equal(inspected.value.evidence, a), 'INERT_VIEW');
+    checkpoint = 'VIEW_REOPEN';
     view('package').value = result.value.project; view('reopen').click();
     await wait(() => view('status').textContent === 'Integrity checked. Imported evidence remains untrusted.' ||
       view('status').textContent.startsWith('Package rejected:'));
     check(view('status').textContent.startsWith('Integrity checked.'), 'VIEW_REOPEN');
+    checkpoint = 'INERT_INSPECT';
     const imported = await command('inspectChainFProject', { project: result.value.project });
     check(imported.value.trust === 'integrity-checked-untrusted' && equal(imported.value.evidence, b), 'INERT_CONSOLE');
+    checkpoint = 'TAMPER';
     const damaged = JSON.parse(result.value.project);
     damaged.revisions[0].document.authoredRecords[0].effective.flow.id = 'tampered';
     await command('inspectChainFProject', { project: JSON.stringify(damaged) }, false);
   }
+  checkpoint = 'GUARDS';
   phase = 'GUARDS';
   check((await command('runChainF', { studyId: 'other', unknowns: [] }, false)).error.code === 'VALIDATION_FAILED', 'INVALID_STUDY');
   await command('runChainF', { studyId: 'synthetic:reference:pellet-a', unknowns: ['energy','energy'] }, false);
@@ -97,7 +108,7 @@ try {
   report = { ok: true, checks, commands, keyboardFocus: true, parity: true, inertInspection: true,
     syntheticOnly: true, sourceExecution: false, publicR1: false, staleSuppressed: true };
 } catch (error) {
-  report = { ok: false, phase, code: /^[A-Z_]+$/.test(error.message) ? error.message : 'UNEXPECTED', checks, commands };
+  report = { ok: false, phase, checkpoint, code: /^[A-Z_]+$/.test(error.message) ? error.message : 'UNEXPECTED', checks, commands };
 }
 await fetch('/__native_console_result', { method: 'POST', headers: {
   'Content-Type': 'application/json', 'X-Fixture-Nonce': nonce }, body: JSON.stringify(report) });
