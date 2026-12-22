@@ -9,11 +9,11 @@ import { sourceFixture, sha } from './fixture.mjs';
 
 // A fictional ceramic body with explicit leg intent. The two native producers
 // retain separate recipes and a real intermediate lot. No count is scaled.
-export async function checkThermoelectricLegContract(environment) {
+export async function createThermoelectricLegFixture(environment) {
   const conditions = { temperature: { value: 500, unit: 'K' }, pressure: { value: 100000, unit: 'Pa' } };
   const checkpoint = name => environment.checkpoint?.(name);
   checkpoint('FIXTURE');
-  const fixture = await sourceFixture(environment, dataset => {
+  return sourceFixture(environment, dataset => {
     const source = { id: 'firstparty:synthetic-ceramic-leg-lineage',
       url: `https://github.com/wowo515151/crystal-developer/blob/${process.env.GITHUB_SHA}/tests/r1-native/thermoelectric-leg-contract.mjs`,
       doi: null, originalRecord: 'Authored fictional ceramic-leg lineage and accepted batch',
@@ -114,6 +114,12 @@ export async function checkThermoelectricLegContract(environment) {
       }
     }
   }, 'Actual first-party fictional ceramic thermoelectric-leg lineage source JSON');
+}
+
+export async function checkThermoelectricLegContract(environment) {
+  const conditions = { temperature: { value: 500, unit: 'K' }, pressure: { value: 100000, unit: 'Pa' } };
+  const checkpoint = name => environment.checkpoint?.(name);
+  const fixture = await createThermoelectricLegFixture(environment);
   const source = '', signal = new AbortController().signal;
   const store = new ArtifactStore({ projectId: 'project:leg-contract', backend: new MemoryArtifactBackend(),
     validators: environment.validators, authorizeSelection: () => true });

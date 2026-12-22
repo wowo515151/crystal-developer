@@ -22,6 +22,10 @@ jobs:
       contracts: ${{ steps.contracts.outcome }}
       coreHashes: ${{ steps.contract.outputs.coreHashes }}
       sdkHashes: ${{ steps.contract.outputs.sdkHashes }}
+      sdkPhase: ${{ steps.sdk.outputs.phase }}
+      sourceIdentity: ${{ steps.sdk.outputs.sourceIdentity }}
+      resultIdentity: ${{ steps.sdk.outputs.resultIdentity }}
+      hostTypes: ${{ steps.hostTypes.outputs.report }}
     env:
       NPM_CONFIG_IGNORE_SCRIPTS: 'true'
       NPM_CONFIG_AUDIT: 'false'
@@ -72,6 +76,12 @@ jobs:
       - name: Check native explicit leg lineage and compatibility
         id: native
         run: node scripts/check-thermoelectric-leg-contract.mjs native
+      - name: Inspect full native-host strict typing boundary
+        id: hostTypes
+        run: node scripts/check-r1-native-host-types.mjs
+      - name: Compile and execute the actual generated leg SDK consumer
+        id: sdk
+        run: node --experimental-strip-types scripts/check-thermoelectric-leg-sdk-runtime.mjs
       - name: Require fixed success markers
         if: always()
         env:
@@ -80,8 +90,47 @@ jobs:
           TYPE_PHASE: ${{ steps.types.outputs.phase }}
           NATIVE: ${{ steps.native.outcome }}
           NATIVE_PHASE: ${{ steps.native.outputs.phase }}
+          SDK: ${{ steps.sdk.outcome }}
+          SDK_PHASE: ${{ steps.sdk.outputs.phase }}
+          HOST_TYPES: ${{ steps.hostTypes.outputs.report }}
         run: |
           test "$CONTRACTS" = success && test "$TYPES" = success && test "$TYPE_PHASE" = PASS && test "$NATIVE" = success && test "$NATIVE_PHASE" = PASS
+          test "$SDK" = success && test "$SDK_PHASE" = PASS && [[ "$HOST_TYPES" =~ ^(PASS|OPEN_[A-Za-z0-9_.-]+)$ ]]
+  sdk-runtime-identity:
+    needs: verify
+    if: always() && needs.verify.outputs.sourceIdentity != '' && needs.verify.outputs.resultIdentity != ''
+    name: CD066 runtime ${{ needs.verify.outputs.sourceIdentity }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - env:
+          SOURCE: ${{ needs.verify.outputs.sourceIdentity }}
+        run: |
+          [[ "$SOURCE" =~ ^[0-9a-f]{64}-[0-9a-f]{64}-[0-9a-f]{64}$ ]]
+  sdk-result-identity:
+    needs: verify
+    if: always() && needs.verify.outputs.resultIdentity != ''
+    name: CD066 result ${{ needs.verify.outputs.resultIdentity }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - env:
+          RESULT: ${{ needs.verify.outputs.resultIdentity }}
+        run: |
+          [[ "$RESULT" =~ ^[0-9a-f]{64}-[0-9a-f]{64}$ ]]
+  host-types-observation:
+    needs: verify
+    if: always() && needs.verify.outputs.hostTypes != ''
+    name: CD066 host types ${{ needs.verify.outputs.hostTypes }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - env:
+          REPORT: ${{ needs.verify.outputs.hostTypes }}
+        run: '[[ "$REPORT" =~ ^(PASS|OPEN_[A-Za-z0-9_.-]+)$ ]]'
   core-identity:
     needs: verify
     if: always() && needs.verify.outputs.coreHashes != ''
