@@ -49,6 +49,14 @@ export function verifyHostedConsumerInputs(entries, readMember, { runner, runner
     const manifest = JSON.parse(read('scripts/owned-workbench-manifest.json').toString('utf8'));
     requireValue(manifest.version === 1 && Array.isArray(manifest.modules) && Array.isArray(manifest.assets) &&
       (manifest.notices === undefined || Array.isArray(manifest.notices)), 'Invalid owned workbench manifest');
+    // Mirror the builder's input classes so malformed manifests fail before hosted execution.
+    requireValue(manifest.entry?.path === 'apps/web/owned-workbench/entry.mjs' &&
+      manifest.html?.path === 'apps/web/owned-workbench/index.html' &&
+      manifest.style?.path === 'apps/web/owned-workbench/workbench.css' &&
+      manifest.modules.every(item => typeof item?.path === 'string' && /\.(?:ts|json|mjs)$/.test(item.path)) &&
+      manifest.assets.every(item => typeof item?.path === 'string' && item.path.startsWith('apps/web/public/data-packs/')) &&
+      (manifest.notices ?? []).every(item => ['LICENSE', 'THIRD_PARTY_NOTICES'].includes(item?.path)),
+      'Owned workbench input class mismatch');
     const inputs = [...manifest.modules, ...manifest.assets, ...(manifest.notices ?? []), manifest.entry, manifest.html, manifest.style];
     const paths = inputs.map(item => item?.path);
     requireValue(paths.every(safePath) && new Set(paths).size === paths.length && paths.length <= 5000,

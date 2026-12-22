@@ -10,6 +10,10 @@
   },
   "modules": [
     {
+      "path": "packages/ceramics/data/mgo-li-2006-independent.json",
+      "sha256": "98326a8d64798020891a8bb0471951a30859dad6a23a476531c98ac589d7baa2"
+    },
+    {
       "path": "packages/chains/src/lithium-niobate-screen.ts",
       "sha256": "16b3dc1e1aa2470ba77a2b0d521720e54ed13fcdd44a325e4640d9a879d378d0"
     },
@@ -1354,10 +1358,6 @@
     {
       "path": "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/structures/structures_000_bb9b5e88b383c3fc.json",
       "sha256": "bb9b5e88b383c3fc3dbf77713ec12a29ada764d2484dc906c855097cb81c1dd1"
-    },
-    {
-      "path": "packages/ceramics/data/mgo-li-2006-independent.json",
-      "sha256": "98326a8d64798020891a8bb0471951a30859dad6a23a476531c98ac589d7baa2"
     }
   ],
   "style": {

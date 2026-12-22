@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "843482466e11e3c6fd12b38de459ad2465eda7d2",
+  "sourceBase": "c786ec7256492ffc52f243b98405bdebec0202f7",
   "scope": "mgo-independent",
   "files": [
     {
@@ -2195,8 +2195,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "dcf48fc828a867e7763d39744b97c9d8a439df2b",
-      "sha256": "fd52eca4720b8a844748667cbff9e5ad887ae1ae457e1eb22ee9f1eabb38a3bd",
+      "gitBlob": "321069b46f1eb363d2bcab3b14ca814d0ecb89ad",
+      "sha256": "d3834ac196a77115437e8684533cac9c616c95c4beb51a3b9998255a69ee6a79",
       "bytes": 56084
     },
     {
