@@ -12,7 +12,8 @@ import { sourceFixture, sha } from './fixture.mjs';
 export async function checkProductPropertyPairing(environment, product = 'ceramic') {
   assert.ok(product === 'ceramic' || product === 'film');
   const film = product === 'film', formName = film ? 'thin-film' : 'ceramic-body';
-  const dimension = { axis: 'thickness', range: { lower: { value: 2, unit: 'um' }, upper: { value: 2, unit: 'um' } } };
+  const dimension = { axis: 'thickness', range: { lower: { value: 2, unit: 'um', basis: 'film-thickness' },
+    upper: { value: 2, unit: 'um', basis: 'film-thickness' } } };
   const checkpoint = name => environment.checkpoint?.(name);
   const requestedConditions = {
     temperature: { value: 500, unit: 'K' }, pressure: { value: 100000, unit: 'Pa' },
