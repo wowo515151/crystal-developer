@@ -63,7 +63,7 @@ export async function checkProductPropertyPairing(environment, product = 'cerami
         propertyId: 'density', unit: 'kg/m3', conditions: { ...structuredClone(requestedConditions), form: formName },
         method, value: { kind: 'scalar', value: { status: 'known', value: 3500 } },
         uncertainty: { kind: 'unknown', reasons: ['Synthetic fixture; no measured uncertainty.'] },
-        provenance: { ...structuredClone(inputs[0].provenance), sources: [structuredClone(source)],
+        provenance: { ...structuredClone(inputs[0].provenance), ...(film ? { review: 'reviewed_source' } : {}), sources: [structuredClone(source)],
           methodId: method.id, methodVersion: method.version, inputIds: [],
           limitations: ['Authored synthetic density for software pairing only; no measured specimen or physical prediction.'] },
         applicability: { requiredConditions: [], limitations: ['Exact synthetic specimen and declared conditions only.'] } });
