@@ -72,7 +72,7 @@ try {
         const report = JSON.parse(body);
         const fields = report.ok === true ? ['ok','phase','attempts','successful'] : ['ok','phase'];
         check(report && Object.keys(report).length === fields.length && fields.every(k => Object.hasOwn(report,k)) &&
-          typeof report.ok === 'boolean' && typeof report.phase === 'string' && /^[A-Z_]{1,40}$/.test(report.phase), 'REPORT_SHAPE');
+          typeof report.ok === 'boolean' && typeof report.phase === 'string' && /^[A-Z_]{1,90}$/.test(report.phase), 'REPORT_SHAPE');
         if (report.ok) check(report.phase === 'COMPLETE' && report.attempts === 2 &&
           Number.isSafeInteger(report.successful) && report.successful >= 1 && report.successful <= 2, 'REPORT_VALUES');
         response.writeHead(200); response.end(); accept(report);

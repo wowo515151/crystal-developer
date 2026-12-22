@@ -47,7 +47,7 @@ jobs:
           profile='solver-pipeline/hosted-genuine-chain-b/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'e11d9430605a796e018834fc2b32650d26858292c4503f6bcfcb27c209518277' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '2b43f5c3fada806b1003c22a9421fd5bc7dd4bf230a30384cb5502a0e952df2a' ]]
           jq -e '.version == 1 and (.files | length) == 278 and (.assets | length) == 0' "$profile" >/dev/null
           paths=("/$profile" '/.github/workflows/genuine-chain-b.yml')
           while IFS= read -r file; do
@@ -62,7 +62,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
-          RUNNER_SHA256: eb42ec12907185a164595de39d4889db6aa0ca78d93c5d498c6ef448f4887558
+          RUNNER_SHA256: 6af9c3ccf8d8eb3b3c46964494751f3dc3202c3317e4c38e38717cfe9c8a12b1
         shell: bash
         run: |
           set -euo pipefail

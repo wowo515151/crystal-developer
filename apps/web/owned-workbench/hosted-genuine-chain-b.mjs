@@ -11,6 +11,14 @@ const el = id => document.getElementById(id);
 const part = (panel, name) => el(panel + '-panel').querySelector('[data-part="' + name + '"]');
 const a = name => part('chain-a', name), b = name => part('chain-b', name);
 const cids = ['180','887','2519'], cid = cids[0];
+// The view exposes only the existing fixed preflight stage/reason vocabulary.
+const preflightStages = ['request','capture','projection','descriptor','graph'];
+const preflightReasons = ['CANCELLED','RESOURCE_LIMIT','INVALID_WIRE_DATA','REQUIRES_3D','REQUIRES_EMBEDDED_CID',
+  'V2000_3D_REQUIRED','INVALID_ATOM_COUNT','ATOM_COUNT_OUTSIDE_SCOPE','CID_MISMATCH','MALFORMED_ATOM_ROW',
+  'COORDINATE_OUTSIDE_SCOPE','PROJECTION_REJECTED','DUPLICATE_COORDINATES','VALIDATION_REJECTED',
+  'UNSUPPORTED_DESCRIPTOR_FEATURE','DESCRIPTOR_FORMAT_REJECTED','IMPLEMENTATION_FAILURE'];
+const preflightCodes = preflightStages.flatMap(stage => preflightReasons.map(reason =>
+  'PREPARE_' + stage.toUpperCase() + '_' + reason));
 const allowed = new Set(cids.flatMap(id => ['3d','2d'].map(d =>
   'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/' + id + '/SDF?record_type=' + d)));
 const realFetch = globalThis.fetch.bind(globalThis), seen = new Set();
@@ -35,7 +43,12 @@ try {
   check(capture.cids.join(',') === cids.join(',') && !('unavailable' in capture.records[0]), 'SOURCE_ORDER');
   await wait(() => b('runtime').textContent.startsWith('Fixed OpenChemLib'), 'RUNTIME');
   b('cid').value = cid; b('cid').dispatchEvent(new Event('change')); b('use').click();
-  b('prepare').click(); await wait(() => !b('run').disabled, 'PREPARE');
+  b('prepare').click(); await wait(() => {
+    const status = b('status').textContent;
+    for (const stage of preflightStages) for (const reason of preflightReasons)
+      if (status === 'Source ' + stage + ': ' + reason) throw Error('PREPARE_' + stage.toUpperCase() + '_' + reason);
+    return !b('run').disabled;
+  }, 'PREPARE');
   const request = JSON.parse(b('capture').value), receipt = JSON.parse(b('preflight').textContent);
   check(request.cid === cid && request.sha256 === capture.records[0].sha256 && receipt.captureSHA256 === request.sha256, 'SOURCE_BINDING');
   b('run').click(); await wait(() => b('status').textContent === 'Ensemble retained. Inspect attempt outcomes.', 'RUN');
@@ -67,7 +80,7 @@ try {
   report = { ok:true, phase:'COMPLETE', attempts:result.attempts.length,
     successful:result.attempts.filter(row => row.status === 'success').length };
 } catch (error) {
-  const codes = ['CREATE','ACQUIRE','ACQUISITION_HANDOFF','CHAIN_A','SOURCE_EXPORT','SOURCE_ORDER','RUNTIME',
+  const codes = [...preflightCodes, 'CREATE','ACQUIRE','ACQUISITION_HANDOFF','CHAIN_A','SOURCE_EXPORT','SOURCE_ORDER','RUNTIME',
     'PREPARE','SOURCE_BINDING','RUN','RESULT','NO_CANDIDATE','CANDIDATE','SELECTED_BINDING','SAVE','COMMIT','OPEN',
     'REVISION','INSPECT_SAVED','RETAINED','EXPORT','REOPEN','INERT','INERT_SELECTION','INERT_BINDING','PROVIDER_SCOPE'];
   report = { ok:false, phase:codes.includes(error?.message) ? error.message : 'UNCLASSIFIED' };

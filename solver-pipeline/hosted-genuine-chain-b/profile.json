@@ -369,9 +369,9 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-genuine-chain-b.mjs",
-      "gitBlob": "e14e93f5e1c887bb3113ed6d6008b63fd7e315a6",
-      "sha256": "476184ab150cb0aa34e41e2369fdb1cbd915431ac31e08a9efb34621ca568478",
-      "bytes": 5998
+      "gitBlob": "466674bd9da0379a3d832ab146241cc8f53c102f",
+      "sha256": "e19abcaafaf2e60e6fba19f0b910a737dde2e2d8b0ae78d133bfec2a500318cf",
+      "bytes": 6987
     },
     {
       "path": "apps/web/owned-workbench/index.html",
@@ -1635,9 +1635,9 @@
     },
     {
       "path": "scripts/run-genuine-chain-b-phase.mjs",
-      "gitBlob": "33bcdf5c5eaa0fc2972853636b4ed8f5419afdfd",
-      "sha256": "c18423f2c2076d2824959e65ac8ebae6882ec4e096c33e1fe45d989c8afa356c",
-      "bytes": 1184
+      "gitBlob": "ecea872241a28dd63f3b9f65669b5ef480a7a892",
+      "sha256": "a34fc2438509520baf19b2affbd24a915ea69c2457049a57d8d9e8a4dfa164d1",
+      "bytes": 1789
     },
     {
       "path": "scripts/stage-solver-packages.mjs",
@@ -1647,8 +1647,8 @@
     },
     {
       "path": "scripts/verify-genuine-chain-b.mjs",
-      "gitBlob": "0f9207c3d687a5e06c777ef43a9a85842846e242",
-      "sha256": "eb42ec12907185a164595de39d4889db6aa0ca78d93c5d498c6ef448f4887558",
+      "gitBlob": "bf54bae8531b0136c6392a2f2676cb42b6533f40",
+      "sha256": "6af9c3ccf8d8eb3b3c46964494751f3dc3202c3317e4c38e38717cfe9c8a12b1",
       "bytes": 10022
     },
     {
