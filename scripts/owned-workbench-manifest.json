@@ -32,7 +32,7 @@
     { "path": "packages/thermoelectric/src/derive.ts", "sha256": "c8210743000510461810e2a1fc3c5fd1a01ec6c4ed3d2cb57ff973007ee03ae7" },
     { "path": "packages/thermoelectric/src/scalar.ts", "sha256": "b83bf442068058c50a7443aed50c82ef55b1143fc5b076f86cf6cb90484b079d" },
     { "path": "apps/web/owned-workbench/generated-discovery-project.ts", "sha256": "86138d31a0397d82c2d992a28003e4da8b39584534887fc286454dd1483afd8f" },
-    { "path": "apps/web/owned-workbench/generated-discovery-source-pins.mjs", "sha256": "e411b36b97bb5e2f06caba66ce087f9f3e4c278006f62e3e8fc5bd0616f82041" },
+    { "path": "apps/web/owned-workbench/generated-discovery-source-pins.mjs", "sha256": "9eff1f3cbe8dde9619cd3fd0bb095f45d333449ddaa7cc345945b7cbdbeb29a5" },
     { "path": "apps/web/project-feedback.mjs", "sha256": "5b51250dec36064ab950bff059723e7e926b9fef18af078e9365da4507bcedcc" },
     { "path": "packages/chains/src/declared-detector-workbench.ts", "sha256": "0264ab89b2eb964581211497821068c0cb81859e84d0f0878fb7146f02fc6b36" },
     { "path": "packages/chains/src/chain-declared-detector.ts", "sha256": "8c593076f970de2b85057d7e8e5d78c59f22f488e0be55af6776174f4fbaecfa" },
@@ -67,7 +67,7 @@
     },
     {
       "path": "apps/headless/src/project-research-package.ts",
-      "sha256": "5aa33ee6fd3edce1f934bec61140ebb7f133ae33e01f03f70be8a439ee8db0c8"
+      "sha256": "d2f798d191134681ae94923b9f0a1d36f021e59947900031192b727aa1c7f278"
     },
     {
       "path": "apps/headless/src/project-import-compat.ts",

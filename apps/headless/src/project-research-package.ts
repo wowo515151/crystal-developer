@@ -8,6 +8,7 @@ import { assertOwnedProjectImportCompatible, assertProjectImportCompatible } fro
 import { canonical, copy, freeze, ImportError, inspect, parseJSON } from '../../../packages/imports/src/json.ts';
 import { missingNativeDependencies } from '../../../packages/projects/src/research-package-dependencies.ts';
 import { isNativeSyntheticPackBundle, isReviewedSyntheticPack, verifyNativeSyntheticPackBundle, type NativeSyntheticPackBundle } from '../../../packages/projects/src/research-native-synthetic-pack.ts';
+import { validatePackManifest } from '../../../packages/data/src/pack.ts';
 
 export interface NativePackageDeclarations {
   readonly packageId: string; readonly createdAt: string;
@@ -69,6 +70,14 @@ function addReference(map: Map<string, { id: string; version: string; sha256: st
   const key = value.id + '\0' + value.version, old = map.get(key);
   if (old && old.sha256 !== value.sha256) conflicts.add(kind + '_REFERENCE_IDENTITY_CONFLICT');
   else if (!old) map.set(key, { ...value });
+}
+
+// These are the source's recorded notices, not a legal review or permission.
+function syntheticSourceNotices(bundle: NativeSyntheticPackBundle) {
+  const manifest = validatePackManifest(JSON.parse(bundle.manifest));
+  return { basis: 'source-declaration-only', pack: { id: manifest.id, version: manifest.version },
+    sources: manifest.sources.map(({ id, version, sha256, license, licenseURL, attribution }) =>
+      ({ id, version, sha256, license, licenseURL, attribution })) };
 }
 
 const replayIdentityHash = /^[a-f0-9]{64}$/;
@@ -248,6 +257,11 @@ export async function createProjectResearchPackage(store: ProjectStore, projectI
     entries.push({ id: entryId, kind: 'dependency', dependencyKind: 'data', path: 'dependencies/synthetic-native-pack.json',
       required: true, availability: 'included', data: data as unknown as JsonValue });
     dependencies.push({ kind: 'data', id: pack.id, version: pack.version, availability: 'included', entryId });
+    const notices = syntheticSourceNotices(data);
+    entries.push({ id: 'entry:synthetic-source-notices', kind: 'evidence', path: 'evidence/synthetic-source-notices.json',
+      required: true, availability: 'included', data: notices });
+    for (const source of notices.sources) dependencies.push({ kind: 'license', id: source.id, version: source.version,
+      availability: 'unavailable', unavailableReason: 'rights-unresolved', rightsStatus: 'unresolved' });
     includedPacks.add(pack.id + '\0' + pack.version);
   }
   for (const reference of packs.values()) if (!includedPacks.has(reference.id + '\0' + reference.version))
@@ -427,6 +441,23 @@ export async function inspectProjectResearchPackageArtifacts(text: string, servi
   projectEnvelope(nativeText);
   const original = await validatePortableProject(nativeText, services), latest = latestDocument(original as ProjectEnvelope);
   if (JSON.stringify(latest.source) !== sourceText || JSON.stringify(latest.input) !== inputText) throw new ResearchPackageError('INTEGRITY_MISMATCH');
+  const notices = entries.find(item => item.id === 'entry:synthetic-source-notices');
+  if (notices) {
+    const pack = [...original.revisions.flatMap(row => row.document.packs), ...original.runs.flatMap(row => row.packs)]
+      .filter(isReviewedSyntheticPack);
+    const dependency = checked.manifest.dependencies.find(item => item.kind === 'data' && item.availability === 'included'
+      && pack.some(pin => pin.id === item.id && pin.version === item.version));
+    const bundle = entries.find(item => item.id === dependency?.entryId);
+    if (!notices.required || notices.kind !== 'evidence' || notices.availability !== 'included' || !pack.length
+      || pack.some(pin => pin.manifestSHA256 !== pack[0].manifestSHA256) || !bundle)
+      throw new ResearchPackageError('INTEGRITY_MISMATCH');
+    const verified = await verifyNativeSyntheticPackBundle(bundle.data, pack[0], hashText);
+    const expected = syntheticSourceNotices(verified);
+    if (canonical(notices.data) !== canonical(expected) || expected.sources.some(source =>
+      !checked.manifest.dependencies.some(item => item.kind === 'license' && item.id === source.id && item.version === source.version
+        && item.availability === 'unavailable' && item.unavailableReason === 'rights-unresolved' && item.rightsStatus === 'unresolved')))
+      throw new ResearchPackageError('INTEGRITY_MISMATCH');
+  }
   const artifacts = await verifyIncludedArtifacts(original, checked.manifest, hashText);
   return { manifest: checked.manifest, original, nativeText, artifacts };
 }
