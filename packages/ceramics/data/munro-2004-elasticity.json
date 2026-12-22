@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "id": "munro-2004-polycrystalline-oxide",
+  "version": "table-1-transcription-1",
+  "source": {
+    "citation": "R. G. Munro, Analytical Representations of Elastic Moduli Data With Simultaneous Dependence on Temperature and Porosity, J. Res. NIST 109, 497–503 (2004)",
+    "doi": "10.6028/jres.109.036",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4849566/",
+    "rights": "Journal notice identifies papers as US public domain; separately copyrighted illustrations are excluded. Only factual table coefficients and equations are transcribed.",
+    "location": "Table 1; equations 6–8",
+    "scope": "Polycrystalline isotropic oxide ceramics; empirical fit, not an individual specimen."
+  },
+  "uncertainty": {
+    "relativeExpanded": 0.05,
+    "coverageFactor": 2,
+    "appliesTo": [
+      "E",
+      "B"
+    ],
+    "note": "Source estimate for computed moduli; covariance and derived shear uncertainty not supplied."
+  },
+  "materials": {
+    "alumina": {
+      "formula": "Al2O3",
+      "temperatureC": [
+        0,
+        1000
+      ],
+      "porosity": [
+        0,
+        0.9
+      ],
+      "E0GPa": 393,
+      "alphaPerC": 0.000133,
+      "n": 3.06,
+      "B0GPa": 241,
+      "betaPerC": 8.4e-05,
+      "m": 3.33
+    },
+    "spinel": {
+      "formula": "MgAl2O4",
+      "temperatureC": [
+        0,
+        1200
+      ],
+      "porosity": [
+        0,
+        0.38
+      ],
+      "E0GPa": 278,
+      "alphaPerC": 0.000198,
+      "n": 3.2,
+      "B0GPa": 187,
+      "betaPerC": 0.000197,
+      "m": 3.57
+    }
+  }
+}

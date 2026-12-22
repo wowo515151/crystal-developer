@@ -2,13 +2,18 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "51649bdee0a3a330dfa024122a35fd6eef3a861941ed4c9883b18082910964c6"
+    "sha256": "c7be070c467aa71417d3140413918608d32336deb7c67da420d9d41f81e86178"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "712ffa6d1d50b5b4e13186b46927637a3f27e31aed39bc0485abd3768bf0ccc3"
+    "sha256": "d681953e018a1707017ef3f3b5ce7c1c07aadcb67b14d11496bd8f1d53870d8a"
   },
   "modules": [
+    {"path":"packages/ceramics/data/munro-2004-elasticity.json","sha256":"0c760f118ac6c794f647b833d460fe71e81f8d6bdcdd1a3ce318c3ce0fbba23c"},
+    {"path":"packages/ceramics/src/munro-elasticity.ts","sha256":"8ba38253bf000a0fdcdeb8a9fabf8d8ea6d78b6e7b7d22ef39e1c70badefd2ce"},
+    {"path":"packages/chains/src/munro-ceramic-service.ts","sha256":"72fb5f4a20051bd7400040b68e3e6212d6241bba0e2f3c118a486364b2fe4518"},
+    {"path":"apps/web/owned-workbench/munro-ceramic-view.mjs","sha256":"6a0375545218aecaa61af9b61ad24df109d9f04d893c28c21e3cc9fe747b4d0e"},
+
     {"path":"apps/web/owned-workbench/structural-ceramic-view.mjs","sha256":"a6691b3a56b82121bbb413bffac38ae2a14acdab4dd5ef44ad4f05b3812af532"},
     {"path":"packages/applications/src/structural-ceramic.ts","sha256":"bf4f8ffe742d0646089b4c5d944f35800000b76edfab6353a8f41ec9d813bfa2"},
     {"path":"packages/chains/src/structural-ceramic-screen.ts","sha256":"3269ea15e05e4a27fcdc2837f6b9372474c609e638f5e1e6c5d0b2f113eea7d7"},
