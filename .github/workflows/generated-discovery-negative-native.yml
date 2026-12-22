@@ -21,7 +21,7 @@ jobs:
     permissions:
       contents: read
     env:
-      RUNNER_SHA256: b1e13060d84d3c027d5c5399d242e1209da472bc8ae9626fed7b8f83cbdf404a
+      RUNNER_SHA256: 0d730522f4b2a62ced16fac6c164684afaaff00afee1ca15a98266b9e24f9cbe
     steps:
       - name: Retrieve reviewed first-party graph
         env:
@@ -50,7 +50,7 @@ jobs:
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '160eadcd2d08df7dd6cdd802245f322607bf2284ad3487d002cf237bfcf7a279' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '19179178b764c59e29bff98deb4eab2762507513ea38112689de409dce2eea8d' ]]
           jq -e '.version == 1 and .scope == "generated-discovery-negative-native" and (.files | length) == 83' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
@@ -94,6 +94,7 @@ jobs:
               NEGATIVE_PHASE_SAVE_FAILED) phase=SAVE ;;
               NEGATIVE_PHASE_INSPECT_FAILED) phase=INSPECT ;;
               NEGATIVE_PHASE_ACCOUNTING_FAILED) phase=ACCOUNTING ;;
+              NEGATIVE_PHASE_FAULT_FAILED) phase=FAULT ;;
               NEGATIVE_PHASE_DECISIONS_FAILED) phase=DECISIONS ;;
               NEGATIVE_PHASE_PARITY_FAILED) phase=PARITY ;;
               NEGATIVE_PHASE_CUSTODY_FAILED) phase=CUSTODY ;;
@@ -128,6 +129,9 @@ jobs:
         run: exit 1
       - name: Negative failure at ACCOUNTING
         if: steps.exercise.outputs.phase == 'ACCOUNTING'
+        run: exit 1
+      - name: Negative failure at FAULT
+        if: steps.exercise.outputs.phase == 'FAULT'
         run: exit 1
       - name: Negative failure at DECISIONS
         if: steps.exercise.outputs.phase == 'DECISIONS'

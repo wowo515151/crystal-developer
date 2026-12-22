@@ -31,6 +31,29 @@ export async function runNegativeDiscoveryExample(mark = () => {}) {
   mark('RESUME');
   const resumed = await host.resume(partial, request);
   const before = readIssuedGeneratedDiscovery(partial), after = readIssuedGeneratedDiscovery(resumed);
+  // A controlled first-party hash failure at proposal planning distinguishes
+  // software failure from a completed bounded search with no candidates.
+  mark('FAULT');
+  const faultRequest = { method: generatedDiscoveryMethod, id: 'discovery:fault-control',
+    entries: [{ id: 'fault-control', domain: 'photovoltaic', selection }] };
+  const subtle = globalThis.crypto.subtle, original = subtle.digest;
+  const own = Object.getOwnPropertyDescriptor(subtle, 'digest');
+  let injected = 0, fault;
+  try {
+    Object.defineProperty(subtle, 'digest', { configurable: true, writable: true, value: async function (...args) {
+      const text = new TextDecoder().decode(args[1]);
+      if (text.includes('"id":"candidate-source-selection"') && text.includes('"operator":"candidate-substitution@1"')) {
+        injected++; throw new Error('Authored proposal-planning fault');
+      }
+      return Reflect.apply(original, subtle, args);
+    } });
+    fault = await host.run(faultRequest);
+  } finally {
+    if (own) Object.defineProperty(subtle, 'digest', own); else delete subtle.digest;
+  }
+  const recovered = await host.run(faultRequest);
+  const faultEvidence = readIssuedGeneratedDiscovery(fault);
+  const recoveryEvidence = readIssuedGeneratedDiscovery(recovered);
   mark('SCREEN');
   const screen = await runDeclaredCandidateScreen(selection);
   const call = async (method, argument, signal) => JSON.parse(await dispatchCandidateAgent(JSON.stringify({
@@ -55,7 +78,7 @@ export async function runNegativeDiscoveryExample(mark = () => {}) {
   const text = await exportGeneratedDiscoveryPackage(session, 'project:negative', second.revision, () => true);
   const inspection = await inspectGeneratedDiscoveryPackage(text);
   const agentPackage = await call('candidates.discovery.inspect-package', text);
-  return { host, request, partial, resumed, before, after, screen, agentScreen, agentRejected, agentCancelled,
+  return { host, request, partial, resumed, before, after, faultEvidence, recoveryEvidence, injected, screen, agentScreen, agentRejected, agentCancelled,
     first, second, inspection, agentPackage };
 }
 

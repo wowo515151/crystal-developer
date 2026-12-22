@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { runNegativeDiscoveryExample } from './examples/generated-discovery-negatives.mjs';
 
-const phases = new Set(['SELECTION','CAMPAIGN','RESUME','SCREEN','AGENT','SAVE','INSPECT',
+const phases = new Set(['SELECTION','CAMPAIGN','RESUME','FAULT','SCREEN','AGENT','SAVE','INSPECT',
   'ACCOUNTING','DECISIONS','PARITY','CUSTODY','AUTHORITY']);
 let phase = 'BOOTSTRAP';
 const mark = value => { if (!phases.has(value)) throw Error('Unknown phase'); phase = value; };
@@ -20,6 +20,17 @@ try {
   assert.equal(r.after.rows[1].status, 'failed');
   assert.equal(r.after.rows[1].reason, 'SELECTION_OR_GENERATION_UNAVAILABLE');
   assert.equal(r.after.rows[1].proposal, null);
+  mark('FAULT');
+  assert.equal(r.injected, 1);
+  assert.equal(r.faultEvidence.accounting.failed, 1);
+  assert.equal(r.faultEvidence.rows[0].status, 'failed');
+  assert.equal(r.faultEvidence.rows[0].reason, 'SELECTION_OR_GENERATION_UNAVAILABLE');
+  assert.equal(r.faultEvidence.rows[0].proposal, null);
+  assert.equal(r.recoveryEvidence.accounting.complete, 1);
+  assert.equal(r.recoveryEvidence.rows[0].status, 'complete');
+  assert.ok(r.recoveryEvidence.rows[0].proposal.batch.candidates.length > 0);
+  assert.equal(r.after.rows[0].status, 'complete');
+  assert.equal(r.after.rows[0].proposal.batch.candidates.length, 0);
   mark('DECISIONS');
   assert.equal(r.after.rows[2], r.before.rows[2]);
   assert.ok(r.after.rows[2].decisions.some(d => d.outcome === 'missing-evidence'));
