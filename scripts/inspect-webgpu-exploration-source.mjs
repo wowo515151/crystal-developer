@@ -59,7 +59,8 @@ try {
     const methods = ['loadBodies','measureForces','encodeCompute','initialize','init','dispose','destroy','step','readState','readback','readbackState'];
     const markers = methods.filter(m => new RegExp(`\\b${m}\\s*\\(`).test(source));
     if (name.startsWith('js/examples/')) summaries.push({ file:name.split('/').at(-1), imports,
-      exports:exports.slice(0,6), exportCount:exports.length, methods:markers,
+      api:exports.filter(s => s.length <= 24 && /sim|init|create|step|load|read|measure|destroy/i.test(s)).slice(0,3),
+      exportCount:exports.length, methods:markers.slice(0,5),
       compute:/createComputePipeline|createComputePipelineAsync/.test(source),
       readback:/mapAsync/.test(source) });
   }
