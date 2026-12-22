@@ -29,6 +29,12 @@ jobs:
           /usr/bin/python3 -I -B -m unittest discover -s tests/model-training -p test_broad_cohort_grouping.py
       - name: Reserve private runner directory
         run: mkdir -m 700 "$RUNNER_TEMP/cd-broad-compact"
+      - id: source
+        name: Verify publisher metadata and acquire exact data snapshot on GitHub
+        run: |
+          /usr/bin/python3 -I -B model-pipeline/broad-compact-study.py --prepare-source \
+            --deb "$RUNNER_TEMP/cd-broad-compact/aflow.deb" \
+            --archive "$RUNNER_TEMP/cd-broad-compact/snapshot.zip" --network-isolation unavailable
       - id: aflow
         name: Acquire exact reviewed AFLOW release on GitHub
         shell: bash
@@ -38,12 +44,6 @@ jobs:
             --connect-timeout 20 --max-time 180 --max-filesize 25000000 \
             'https://github.com/aflow-org/aflow/releases/download/v4.1/aflow-4.1-ubuntu24-amd64.deb' \
             --output "$RUNNER_TEMP/cd-broad-compact/aflow.deb"
-      - id: source
-        name: Verify publisher metadata and acquire exact data snapshot on GitHub
-        run: |
-          /usr/bin/python3 -I -B model-pipeline/broad-compact-study.py --prepare-source \
-            --deb "$RUNNER_TEMP/cd-broad-compact/aflow.deb" \
-            --archive "$RUNNER_TEMP/cd-broad-compact/snapshot.zip" --network-isolation unavailable
       - id: study
         name: Run fixed structural split and conditional fit in isolated network
         if: steps.aflow.outcome == 'success' && steps.source.outcome == 'success'
