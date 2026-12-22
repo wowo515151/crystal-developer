@@ -43,6 +43,9 @@ try {
     sources.set(name, bytes.toString('utf8'));
   }
   const pkg = JSON.parse(sources.get('package.json'));
+  check(typeof pkg.version === 'string' && /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(pkg.version));
+  const license = ['MIT','UNLICENSED','Apache-2.0','BSD-3-Clause','GPL-3.0','AGPL-3.0'].includes(pkg.license)
+    ? pkg.license : pkg.license === undefined ? 'ABSENT' : 'OTHER';
   const modules = ['dist/lazy.mjs','dist/highs.mt.mjs','dist/worker.mt.js'].map(name => {
     const source = sources.get(name);
     const module = new SourceTextModule(source); // parse only
@@ -50,7 +53,7 @@ try {
       shared: /SharedArrayBuffer|shared\s*:\s*(?:true|!0)/.test(source),
       worker: /new\s+Worker\s*\(/.test(source),
       pthread: /PThread|pthread/.test(source),
-      embedded: /data:application\/octet-stream;base64,|AGFzbQ/.test(source),
+      embedded: /data:application\/(?:octet-stream|wasm);base64,|AGFzbQ/.test(source),
       notice: /Copyright|copyright|SPDX-License-Identifier/.test(source) };
   });
   const flags = [pkg.license === 'MIT', /MIT/.test(sources.get('README.md')),
@@ -58,7 +61,7 @@ try {
     /threads/.test(sources.get('src/solver.ts')), /threads/.test(sources.get('src/worker-mt.ts')),
     /pthread/.test(sources.get('build/build-mt.sh'))];
   const bits = values => values.map(Boolean).map(Number).join('');
-  appendFileSync(process.env.GITHUB_OUTPUT, `flags=${bits(flags)}\nmodules=${modules.map(m =>
+  appendFileSync(process.env.GITHUB_OUTPUT, `metadata=${pkg.version}-${license}\nflags=${bits(flags)}\nmodules=${modules.map(m =>
     `${m.imports}-${bits([m.shared,m.worker,m.pthread,m.embedded,m.notice])}`).join('_')}\n`);
   code = 'PASS';
 } catch {}

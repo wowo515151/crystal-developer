@@ -55,6 +55,6 @@ jobs:
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" ]]
           "$node" --experimental-vm-modules scripts/inspect-highs-wasm-threaded-source.mjs 2>/dev/null
-      - name: "HiGHS source ${{ steps.inspect.outputs.code }} flags ${{ steps.inspect.outputs.flags }} modules ${{ steps.inspect.outputs.modules }}"
+      - name: "HiGHS source ${{ steps.inspect.outputs.code }} metadata ${{ steps.inspect.outputs.metadata }} flags ${{ steps.inspect.outputs.flags }} modules ${{ steps.inspect.outputs.modules }}"
         if: always()
         run: 'true'
