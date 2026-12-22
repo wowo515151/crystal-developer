@@ -1267,7 +1267,7 @@
     },
     {
       "path": "apps/web/chain-f/exact-client.mjs",
-      "sha256": "3b8231faa7bb395a9521cef2d39ee02fd3b06d5bef800be146828a92fdac7a9a"
+      "sha256": "2f4fd1869e6d3feb57454abffba5ee75ec73317168819581bea78e08d499a04d"
     },
     {
       "path": "apps/web/native-command-console/exact.mjs",

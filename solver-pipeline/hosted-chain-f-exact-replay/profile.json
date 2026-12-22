@@ -287,9 +287,9 @@
     },
     {
       "path": "apps/web/chain-f/exact-client.mjs",
-      "gitBlob": "376d7852071018875bfb5c5afe11133a3d42a1c9",
-      "sha256": "3b8231faa7bb395a9521cef2d39ee02fd3b06d5bef800be146828a92fdac7a9a",
-      "bytes": 778
+      "gitBlob": "e69c55a135b806ff963430a1ff5c07aa7f9c18b0",
+      "sha256": "2f4fd1869e6d3feb57454abffba5ee75ec73317168819581bea78e08d499a04d",
+      "bytes": 1243
     },
     {
       "path": "apps/web/chain-f/replay-fixture.mjs",
@@ -1991,9 +1991,9 @@
     },
     {
       "path": "scripts/check-chain-f-exact-replay.mjs",
-      "gitBlob": "46349d4ff02c3d1f84472150b66a0a028df5bdd6",
-      "sha256": "0cf17c1e92d46c7a04c67ad5c284c26522f62f3427bc350472d48b28d709d0d2",
-      "bytes": 11925
+      "gitBlob": "46c6c91ca59a8fa2c27c7bd05758b451b43e01a0",
+      "sha256": "32ba40bf0bf63a561f51ed8937c334c97919dadc26b81c0a0c85ec3c5ccc5dd3",
+      "bytes": 14437
     },
     {
       "path": "scripts/local-static-host.mjs",
@@ -2003,8 +2003,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "96c6d13c9280813f45b089986d408fb6369e72ac",
-      "sha256": "a854c1427ce8ead686cb324b7853906b10e68a9a42323ba302ea61eb3afce42c",
+      "gitBlob": "cb54f75fab6f1077c8e155d3232dd8a9cc11188c",
+      "sha256": "a202f453a4af7478f939ef39236a0aba0111d58a223e98c2fe98781f8cb46364",
       "bytes": 56386
     },
     {

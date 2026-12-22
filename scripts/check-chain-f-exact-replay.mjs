@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { createServer, request as httpRequest } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
 import { createExactChainFHost } from './chain-f-exact-host.mjs';
 import { buildOwnedWorkbench } from './build-owned-workbench.mjs';
 import { createOwnedWorkbenchServer } from './serve-owned-workbench.mjs';
 
-const phases = ['HOST','PROFILE','HOST_LOAD','NATIVE_F','NATIVE_GUARDS','NATIVE_D','COMMAND','BUILD_EMIT','BUILD_SERVE','BROWSER','BROWSER_F','BROWSER_D','BROWSER_CONSOLE','CLEANUP','PASS'];
-let phase = 'HOST', browser, server, temp, exact, identities;
+const phases = ['HOST','PROFILE','HOST_LOAD','NATIVE_F','NATIVE_GUARDS','NATIVE_D','COMMAND','BUILD_EMIT','BUILD_SERVE','BROWSER','BROWSER_F','BROWSER_D','BROWSER_CONSOLE','BROWSER_STALL','CLEANUP','PASS'];
+let phase = 'HOST', browser, server, stalledServer, temp, exact, identities;
 const mark = p => { assert.ok(phases.includes(p)); phase = p; appendFileSync(process.env.GITHUB_OUTPUT, 'phase=' + p + '\n'); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const canonical = v => Array.isArray(v) ? '[' + v.map(canonical).join(',') + ']' :
@@ -147,6 +148,41 @@ try {
   socket.close();
   if (phases.includes(report?.stage)) mark(report.stage);
   assert.deepEqual(report, { graphicalChainF: true, graphicalModel: true, consoleModel: true, originalPreserved: true });
+  mark('BROWSER_STALL');
+  // Forward the real emitted site unchanged except for a capability response that never arrives.
+  let probeSeen = false, probeAborted = false;
+  stalledServer = createServer((req, res) => {
+    if (req.url === '/chain-f/exact-capability') {
+      probeSeen = true;
+      res.on('close', () => { if (!res.writableEnded) probeAborted = true; });
+      return;
+    }
+    const upstream = httpRequest({ hostname: '127.0.0.1', port: server.address().port,
+      path: req.url, method: req.method, headers: { ...req.headers, host: '127.0.0.1:' + server.address().port }
+    }, reply => { res.writeHead(reply.statusCode, reply.headers); reply.pipe(res); });
+    upstream.on('error', () => res.destroy());
+    req.pipe(upstream);
+  });
+  await new Promise((ok, fail) => { stalledServer.once('error', fail); stalledServer.listen(0, '127.0.0.1', ok); });
+  const stalledOrigin = 'http://127.0.0.1:' + stalledServer.address().port;
+  const stalledTab = await (await fetch('http://127.0.0.1:' + port + '/json/new?' + encodeURIComponent(stalledOrigin + '/crystal-developer/'), { method: 'PUT' })).json();
+  const stalledSocket = new WebSocket(stalledTab.webSocketDebuggerUrl);
+  await new Promise((ok, fail) => { stalledSocket.onopen = ok; stalledSocket.onerror = fail; });
+  try {
+    const usable = await evaluate(stalledSocket, '(' + (async function () {
+      const wait = async fn => { const end = Date.now() + 30000; while (Date.now() < end) {
+        if (fn()) return; await new Promise(r => setTimeout(r, 30)); } throw Error('UI_TIMEOUT'); };
+      await wait(() => document.querySelector('#chain-f-panel [data-part="study"]')?.options.length);
+      const panel = document.querySelector('#chain-f-panel');
+      if (panel.querySelector('[data-part="exact-create"]')) return false;
+      const run = panel.querySelector('[data-part="run"]');
+      await wait(() => !run.disabled); run.click();
+      await wait(() => panel.querySelector('[data-part="status"]').textContent === 'Native case retained. Inspect the conditional evidence.');
+      return !!document.querySelector('#native-command-console [data-submit]');
+    }).toString() + ')()');
+    assert.equal(usable, true);
+    await until(() => probeSeen && probeAborted, 5000);
+  } finally { stalledSocket.close(); }
   identities = [build.manifestSHA256, saved.binding.runtime.sha256, mp.binding.methodContractsSHA256];
 } catch { process.exitCode = 1; }
 finally {
@@ -158,6 +194,7 @@ finally {
         browser.once('exit', () => { clearTimeout(timer); ok(); }); });
   }
   if (server?.listening) { server.closeAllConnections(); await new Promise(r => server.close(r)); }
+  if (stalledServer?.listening) { stalledServer.closeAllConnections(); await new Promise(r => stalledServer.close(r)); }
   exact?.close();
   if (temp && dirname(realpathSync(temp)) === realpathSync(process.env.RUNNER_TEMP)) rmSync(temp, { recursive: true, force: true });
 }
