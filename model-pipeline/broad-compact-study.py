@@ -10,6 +10,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -348,12 +349,26 @@ def verify_publisher(source, bounds):
     if len(raw) > bounds["metadataBytes"]:
         raise ValueError("METADATA_BYTE_BOUND")
     data = json.loads(raw, object_pairs_hook=G.CONTROLLER.normalization.no_duplicates)
-    if data["doi"] != source["doi"] or data["version"] != source["version"]:
+    if type(data) is not dict or data["doi"] != source["doi"] or data["version"] != source["version"]:
         raise ValueError("PUBLISHER_SNAPSHOT_MISMATCH")
+    matches = [item for item in data["files"] if type(item) is dict and item["id"] == source["fileId"]]
+    if len(matches) != 1:
+        raise ValueError("PUBLISHER_FILE_AMBIGUOUS")
+    for key, expected in {"name": source["filename"], "size": source["bytes"],
+                          "computed_md5": source["md5"], "download_url": source["url"]}.items():
+        if matches[0].get(key) != expected:
+            raise ValueError("PUBLISHER_FILE_METADATA_MISMATCH")
     license = data.get("license")
     license = license if type(license) is dict else {}
     name, url = license.get("name"), license.get("url")
-    observation = {"metadataSHA256": hashlib.sha256(raw).hexdigest(),
+    safe_name = name if type(name) is str and re.fullmatch(r"[A-Za-z0-9 ._()/\-]{1,100}", name) else None
+    safe_url = url if type(url) is str and re.fullmatch(
+        r"https?://creativecommons\.org/(?:licenses/(?:by|by-sa|by-nc|by-nd|by-nc-sa|by-nc-nd)/[0-9.]+/|publicdomain/(?:zero|mark)/[0-9.]+/)", url) else None
+    observation = {"metadataSHA256": hashlib.sha256(raw).hexdigest(), "httpStatus": 200,
+        "contentType": "application/json", "doi": source["doi"], "version": source["version"],
+        "fileId": source["fileId"], "fileIdentityMatches": True,
+        "licenseObject": type(data.get("license")) is dict,
+        "observedName": safe_name, "observedCreativeCommonsURL": safe_url,
         "nameMatches": name == source["license"], "urlMatches": url == source["licenseURL"],
         "nameCategory": ("pinned" if name == source["license"] else "expanded-cc-by-4"
                          if name == "Creative Commons Attribution 4.0 International" else "other"),
@@ -361,21 +376,15 @@ def verify_publisher(source, bounds):
                         if url == "http://creativecommons.org/licenses/by/4.0/" else "other")}
     if not observation["nameMatches"] or not observation["urlMatches"]:
         raise PublisherMismatch(observation)
-    matches = [item for item in data["files"] if item["id"] == source["fileId"]]
-    if len(matches) != 1:
-        raise ValueError("PUBLISHER_FILE_AMBIGUOUS")
-    for key, expected in {"name": source["filename"], "size": source["bytes"],
-                          "computed_md5": source["md5"], "download_url": source["url"]}.items():
-        if matches[0].get(key) != expected:
-            raise ValueError("PUBLISHER_FILE_METADATA_MISMATCH")
     return {"url": source["metadataURL"], "responseSHA256": observation["metadataSHA256"],
-            "rights": source["license"], "doi": source["doi"], "fileId": source["fileId"]}
+            "rights": source["license"], "doi": source["doi"], "fileId": source["fileId"],
+            "observation": observation}
 
 
 def prepare_source(args):
     phase, observed = "entry-guard", None
     try:
-        if args.network_isolation != "unavailable" or args.metadata_only:
+        if args.network_isolation != "unavailable":
             raise ValueError("HOSTED_ISOLATED_FIRST_ATTEMPT_REQUIRED")
         phase = "interpreter-profile"
         observed = G.BASE.BASE.observed_python_profile()
@@ -391,7 +400,23 @@ def prepare_source(args):
         phase = "source-identity"
         G.CONTROLLER.source_identity(pins["source"])
         phase = "publisher-metadata"
-        metadata = verify_publisher(pins["source"], pins["bounds"])
+        try:
+            metadata = verify_publisher(pins["source"], pins["bounds"])
+        except PublisherMismatch as mismatch:
+            if not args.metadata_only:
+                raise
+            metadata = None
+            observation = mismatch.observation
+        else:
+            observation = metadata["observation"]
+        if args.metadata_only:
+            REPORT.parent.mkdir(parents=True, exist_ok=True)
+            with REPORT.open("x", encoding="utf-8") as out:
+                out.write(json.dumps({"schemaVersion": 1, "state": "publisher-diagnostic-only",
+                    "sourceCommit": os.environ.get("GITHUB_SHA"), "workflowRunId": os.environ.get("GITHUB_RUN_ID"),
+                    "targetAccess": False, "dataAcquisition": False, "publisherObservation": observation},
+                    sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n")
+            return 0
         phase = "bounded-data-acquisition"
         acquired = G.CONTROLLER.acquire(pins["source"], args.archive)
         args.archive.chmod(0o400)

@@ -1,6 +1,12 @@
 name: Prospective broad compact formation study
 on:
   workflow_dispatch:
+    inputs:
+      metadata_diagnostic:
+        description: Inspect bounded publisher-license metadata only
+        type: boolean
+        default: false
+        required: true
 permissions: {}
 concurrency:
   group: broad-compact-formation-v1
@@ -31,12 +37,20 @@ jobs:
         run: mkdir -m 700 "$RUNNER_TEMP/cd-broad-compact"
       - id: source
         name: Verify publisher metadata and acquire exact data snapshot on GitHub
+        if: inputs.metadata_diagnostic != true
         run: |
           /usr/bin/python3 -I -B model-pipeline/broad-compact-study.py --prepare-source \
             --deb "$RUNNER_TEMP/cd-broad-compact/aflow.deb" \
             --archive "$RUNNER_TEMP/cd-broad-compact/snapshot.zip" --network-isolation unavailable
+      - name: Inspect publisher-license metadata only
+        if: inputs.metadata_diagnostic == true
+        run: |
+          /usr/bin/python3 -I -B model-pipeline/broad-compact-study.py --prepare-source --metadata-only \
+            --deb "$RUNNER_TEMP/cd-broad-compact/aflow.deb" \
+            --archive "$RUNNER_TEMP/cd-broad-compact/snapshot.zip" --network-isolation unavailable
       - id: aflow
         name: Acquire exact reviewed AFLOW release on GitHub
+        if: inputs.metadata_diagnostic != true
         shell: bash
         run: |
           set -euo pipefail
