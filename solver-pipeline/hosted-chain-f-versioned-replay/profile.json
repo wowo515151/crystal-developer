@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "declared-chain-f-versioned-replay",
-  "sourceBase": "b7ca929d6376ce9375a7603e768ca2b1488d50af",
+  "sourceBase": "7ef2b77e4aef03fcaa37d93b0ca81538452f37cb",
   "files": [
     {
       "path": "LICENSE",
@@ -334,6 +334,12 @@
       "bytes": 2110
     },
     {
+      "path": "scripts/qualify-chain-f-versioned-replay.mjs",
+      "gitBlob": "f454b06a8f2e55e6470f550532dd0280506b3c66",
+      "sha256": "9345f1371563a94e043baafd41026a9400552d974e3ab946aec2062afc0b7645",
+      "bytes": 676
+    },
+    {
       "path": "scripts/serve-chain-f-replay.mjs",
       "gitBlob": "4047ac3e9d5af80db7f6a0e4bd2fab9da1ede9a8",
       "sha256": "abe63a6cd8c67e6f3e5ecbb3e7a1a1f2501a61ec0b5eda0c7e85ba62dbc74f07",
@@ -347,9 +353,9 @@
     },
     {
       "path": "scripts/verify-chain-f-versioned-replay.mjs",
-      "gitBlob": "15c1ae8a720bf92f0f64b0d05c0bf71a7ee9be79",
-      "sha256": "ab485f2302c55411ca1334f0a352d16556e229648b21ef5c02f1435cf72b2a27",
-      "bytes": 6111
+      "gitBlob": "110a9429183231c8a40beb65750c22274faf84ef",
+      "sha256": "e585865899cb70617f7662371728894fb7fd6da9149f11dbabc32793e8bef8fc",
+      "bytes": 6353
     },
     {
       "path": "scripts/verify-indexed-source-profile.mjs",

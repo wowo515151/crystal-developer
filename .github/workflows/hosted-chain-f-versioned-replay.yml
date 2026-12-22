@@ -48,9 +48,9 @@ jobs:
           profile='solver-pipeline/hosted-chain-f-versioned-replay/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '581fd553c141c570475e3ca3c4a612fa88eccffd3b4321a9b98a0e7bb5fbe6d1' ]]
-          jq -e '.version == 1 and (.files | length) == 59 and (.assets | length) == 7' "$profile" >/dev/null
-          paths=("/$profile")
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'd6df253fc5f517cc422d312981ca4ef933e7fed81375faa729fc7de5ad4b609d' ]]
+          jq -e '.version == 1 and (.files | length) == 60 and (.assets | length) == 7' "$profile" >/dev/null
+          paths=("/$profile" "/.github/workflows/hosted-chain-f-versioned-replay.yml")
           while IFS= read -r file; do
             [[ "$file" =~ ^(apps|packages|scripts|dataviewer|solver-pipeline|tests|literature-pipeline|recipe-pipeline|reference-pipeline)/[A-Za-z0-9_./-]+$ || "$file" == LICENSE || "$file" == THIRD_PARTY_NOTICES || "$file" == package.json || "$file" == solar-reference/schinke-2015-silicon-alpha-table-i.json ]]
             [[ "$file" != *..* ]]
@@ -59,7 +59,18 @@ jobs:
           git sparse-checkout set --no-cone "${paths[@]}"
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
-      - name: Run declared retained-source replay
+      - name: Verify committed profile and workflow binding
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" ]]
+          export GIT_NO_LAZY_FETCH=1
+          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-chain-f-versioned-replay/profile.json --commit "$EXPECTED_SHA" --workflow .github/workflows/hosted-chain-f-versioned-replay.yml --runner scripts/qualify-chain-f-versioned-replay.mjs --runner-sha256 9345f1371563a94e043baafd41026a9400552d974e3ab946aec2062afc0b7645 >/dev/null
+      - name: Qualify version-bound replay
+        id: qualification
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
@@ -69,5 +80,25 @@ jobs:
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" ]]
           export GIT_NO_LAZY_FETCH=1
-          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-chain-f-versioned-replay/profile.json --commit "$EXPECTED_SHA" --workflow .github/workflows/hosted-chain-f-versioned-replay.yml --runner scripts/verify-chain-f-versioned-replay.mjs --runner-sha256 ab485f2302c55411ca1334f0a352d16556e229648b21ef5c02f1435cf72b2a27 >/dev/null
-          "$node" --experimental-strip-types scripts/verify-chain-f-versioned-replay.mjs
+          "$node" --experimental-strip-types scripts/qualify-chain-f-versioned-replay.mjs
+      - name: Recorded phase BOOTSTRAP
+        if: ${{ always() && steps.qualification.outputs.phase == 'BOOTSTRAP' }}
+        run: echo "Recorded phase BOOTSTRAP"
+      - name: Recorded phase HOST
+        if: ${{ always() && steps.qualification.outputs.phase == 'HOST' }}
+        run: echo "Recorded phase HOST"
+      - name: Recorded phase PROFILE
+        if: ${{ always() && steps.qualification.outputs.phase == 'PROFILE' }}
+        run: echo "Recorded phase PROFILE"
+      - name: Recorded phase COMMAND
+        if: ${{ always() && steps.qualification.outputs.phase == 'COMMAND' }}
+        run: echo "Recorded phase COMMAND"
+      - name: Recorded phase BROWSER
+        if: ${{ always() && steps.qualification.outputs.phase == 'BROWSER' }}
+        run: echo "Recorded phase BROWSER"
+      - name: Recorded phase CLEANUP
+        if: ${{ always() && steps.qualification.outputs.phase == 'CLEANUP' }}
+        run: echo "Recorded phase CLEANUP"
+      - name: Recorded phase PASS
+        if: ${{ always() && steps.qualification.outputs.phase == 'PASS' }}
+        run: echo "Recorded phase PASS"

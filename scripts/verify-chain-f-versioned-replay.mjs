@@ -9,6 +9,7 @@ import { createBoundChainFReplayClient } from '../packages/chains/src/chain-f-se
 
 const check = (value, code) => { if (!value) throw Error(code); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+globalThis.chainFQualificationPhase = 'HOST';
 const expected = process.env.EXPECTED_SHA ?? '', probe = process.env.PROBE_ID ?? '';
 check(process.env.GITHUB_ACTIONS === 'true' && process.env.RUNNER_ENVIRONMENT === 'github-hosted' &&
   process.env.RUNNER_OS === 'Linux' && process.env.GITHUB_REPOSITORY === 'wowo515151/crystal-developer' &&
@@ -18,11 +19,13 @@ check(process.env.GITHUB_ACTIONS === 'true' && process.env.RUNNER_ENVIRONMENT ==
   process.version === 'v24.22.3' && process.env.ImageVersion === '20261129.29.1', 'HOST_IDENTITY');
 check(execFileSync('git', ['rev-parse','HEAD'], { encoding: 'utf8' }).trim() === expected, 'HEAD');
 const profilePath = 'solver-pipeline/hosted-chain-f-versioned-replay/profile.json';
+globalThis.chainFQualificationPhase = 'PROFILE';
 const profile = JSON.parse(readFileSync(profilePath));
 for (const item of [...profile.files, ...profile.assets])
   check(sha(readFileSync(item.path)) === item.sha256 &&
     execFileSync('git', ['rev-parse','HEAD:' + item.path], { encoding: 'utf8' }).trim() === item.gitBlob, 'SOURCE_PIN');
 // Exercise the actual fixed command on the same closed, verified synthetic source.
+globalThis.chainFQualificationPhase = 'COMMAND';
 const client = createBoundChainFReplayClient(new ChainFService(await localCatalogue()));
 const original = await client.run('synthetic:reference:pellet-a', ['prices']);
 const invoke = (operation, input) => spawnSync(process.execPath,
@@ -42,6 +45,7 @@ check(inspected.preview.versionBinding.protocol === 'chain-f-replay@2' &&
   replayed.fetchAttempts === 0 && inspected.fetchAttempts === 0 &&
   invoke('recalculate', '{bad').status !== 0, 'COMMAND_BINDING');
 const chrome = '/opt/google/chrome/google-chrome';
+globalThis.chainFQualificationPhase = 'BROWSER';
 check(execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).trim() === 'Google Chrome 158.0.8127.88', 'CHROME');
 const nonce = randomBytes(24).toString('hex');
 let accept;
@@ -77,6 +81,7 @@ try {
   check(dirname(realpathSync(temp)) === realpathSync(process.env.RUNNER_TEMP), 'TEMP_CONTAINMENT');
   rmSync(temp, { recursive: true, force: true });
 }
+globalThis.chainFQualificationPhase = 'CLEANUP';
 check(exited && closed, 'CLEANUP');
 console.log('CHAIN_F_REPLAY_RESULT=' + JSON.stringify({ sourceCommit: expected, runId: process.env.GITHUB_RUN_ID,
   command: { inspect: true, recalculation: true, malformedRejected: true, fetchAttempts: 0 },
