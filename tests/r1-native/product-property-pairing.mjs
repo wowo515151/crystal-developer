@@ -10,13 +10,14 @@ import { sourceFixture, sha } from './fixture.mjs';
 // Explicitly declare a ceramic specimen in this fictional study. The source
 // catalogue requires specimen and product forms to match exactly.
 export async function checkProductPropertyPairing(environment, product = 'ceramic') {
-  assert.ok(product === 'ceramic' || product === 'film');
-  const film = product === 'film', formName = film ? 'thin-film' : 'ceramic-body';
+  assert.ok(product === 'ceramic' || product === 'film' || product === 'film-conflict');
+  const conflict = product === 'film-conflict', film = product !== 'ceramic', formName = film ? 'thin-film' : 'ceramic-body';
   const dimension = { axis: 'thickness', range: { lower: { value: 2, unit: 'um', basis: 'film-thickness' },
     upper: { value: 2, unit: 'um', basis: 'film-thickness' } } };
   const checkpoint = name => environment.checkpoint?.(name);
   const requestedConditions = {
     temperature: { value: 500, unit: 'K' }, pressure: { value: 100000, unit: 'Pa' },
+    ...(conflict ? { form: 'ceramic-body' } : {}),
   };
   checkpoint('FIXTURE');
   const fixture = await sourceFixture(environment, dataset => {
@@ -24,7 +25,7 @@ export async function checkProductPropertyPairing(environment, product = 'cerami
     const recipe = item => {
       for (const state of item.states) if (item.outputs.includes(state.id)) {
         form(state.form);
-        state.propertyConditions = structuredClone(requestedConditions);
+        state.propertyConditions = { ...structuredClone(requestedConditions), ...(film && !conflict ? { form: formName } : {}) };
         if (film) state.dimensions = { status: 'known', value: [structuredClone(dimension)] };
       }
       if (film) for (const step of item.steps) step.operation = 'growth';
@@ -99,7 +100,9 @@ export async function checkProductPropertyPairing(environment, product = 'cerami
     const found = await invoke('materials.search', [{ catalog, properties: [{ id: 'zt', at: { temperatureK: 500 } },
       { id: 'density', at: { temperatureK: 500 } }],
       evidencePolicy: 'tutorial-records', unknown: 'separate', limit: 100 }]);
-    const cases = [[requestedConditions, 'matched-declared-specimen', true],
+    // The contradictory request is deliberately backed by a contradictory
+    // synthetic process declaration, so the native view must reject the pairing.
+    const cases = conflict ? [[requestedConditions, 'unavailable', true]] : [[requestedConditions, 'matched-declared-specimen', true],
       [{ temperature: { value: 500, unit: 'K' } }, 'unavailable', true],
       ...(film ? [[requestedConditions, 'unavailable', false]] : [])];
     for (const [conditions, expected, includeThickness] of cases) {
@@ -126,6 +129,7 @@ export async function checkProductPropertyPairing(environment, product = 'cerami
           assert.ok(['0.245', '0.28'].includes(context.basis.value));
         }
         if (film && !includeThickness) assert.ok(context.reasons.includes('Independently supported thickness is missing'));
+        if (conflict) assert.ok(context.reasons.includes('Independently supported density is missing'));
         checkpoint('PAIR');
         assert.equal(context.candidatePropertyPairing, expected);
         checkpoint('ADMISSION');
@@ -147,6 +151,6 @@ export async function checkProductPropertyPairing(environment, product = 'cerami
           measurementMethod: 'synthetic:hand-transport', contribution: 'total', electricalBoundary: 'open-circuit' } },
         limits: { maxSteps: 4, maxStates: 10000, maxRoutesPerTarget: 3 } }], capabilityToken: token });
     assert.ok(!unsupported.ok || unsupported.value.routes.count === 0);
-    return { matched: 2, missingContext: 2, unsupportedTransport: true };
+    return { matched: conflict ? 0 : 2, missingContext: 2, unsupportedTransport: true };
   } finally { await native.finish('succeeded'); }
 }

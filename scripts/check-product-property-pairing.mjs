@@ -56,6 +56,10 @@ const { checkProductPropertyPairing } = await import('../tests/r1-native/product
 try {
   const result = await checkProductPropertyPairing({ validators, Fraction, Decimal, checkpoint: phase }, mode === 'film' ? 'film' : 'ceramic');
 assert.deepEqual(result, { matched: 2, missingContext: 2, unsupportedTransport: true });
+  if (mode === 'film') {
+    const conflict = await checkProductPropertyPairing({ validators, Fraction, Decimal, checkpoint: phase }, 'film-conflict');
+    assert.deepEqual(conflict, { matched: 0, missingContext: 2, unsupportedTransport: true });
+  }
 } catch (error) {
   const code = codes.includes(error?.code) ? error.code : error instanceof TypeError ? 'TYPE_ERROR' : 'OTHER';
   appendFileSync(process.env.GITHUB_OUTPUT, 'phase=' + lastPhase + '_' + code + '\n');

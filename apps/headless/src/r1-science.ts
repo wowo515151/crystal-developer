@@ -400,7 +400,9 @@ export class R1Science {
         specimen.form === form.value &&
         same(route.source.operations.map(op => op.recipe), cost.projectedFlow.operations.map(op => op.recipe));
       let density: SupportedProductMeasure | undefined, thickness: SupportedProductMeasure | undefined;
-      if (profile === 'absorber-film' && form.value === 'thin-film' && identity && history.history.status === 'pass' && history.producers.status === 'pass') {
+      if (profile === 'absorber-film' && form.value === 'thin-film' &&
+          (target.spec.propertyConditions.form === undefined || target.spec.propertyConditions.form === form.value) &&
+          identity && history.history.status === 'pass' && history.producers.status === 'pass') {
         const context = target.spec.propertyConditions;
         const measures = route.material.observations.filter(record => record.propertyId === 'density' && record.unit === 'kg/m3' &&
           record.subject.kind === 'specimen' && record.subject.id === specimen!.id && record.value.kind === 'scalar' && record.value.value.status === 'known' &&
