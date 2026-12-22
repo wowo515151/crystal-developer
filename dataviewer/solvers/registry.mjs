@@ -872,6 +872,22 @@ const optionalHighsLP = Object.freeze({
   run: async (...args) => (await import('./adapters/highs-lp-host.mjs')).runHighsLP(...args),
 });
 
+const optionalHighsWasmMT = Object.freeze({
+  id: 'highs-wasm-mt-lp', name: 'HiGHS WASM · bounded MT LP',
+  description: 'Maximize a two-variable continuous linear model with bounded integer coefficients and upper-bound rows.',
+  status: 'Opt-in hosted-only adapter',
+  browserExecution: 'Requires the pinned self-hosted MT assets and cross-origin isolation. Requests two HiGHS threads.',
+  outputEvidence: 'Reports the bounded optimum, model hash, observed shared memory and nested worker messages.',
+  inputExample: { objective: [3, 2], rows: [{ coefficients: [1, 1], upper: 4 },
+    { coefficients: [1, 0], upper: 2 }, { coefficients: [0, 1], upper: 3 }] },
+  evidence: [{ title: 'highs-wasm 2.0.0 source',
+    url: 'https://github.com/the-aiway/highs-wasm/tree/b76a69ac4e582d4ddff7e1be30548b34f62f905c', checkedAt: '2026-12-22' }],
+  licenseNotice: 'Repository README states MIT. Package license field and root license/notice files are absent. Public provisioning remains unqualified.',
+  limits: ['Two continuous nonnegative variables; one to four upper-bound rows.',
+    'Explicit MT build and two requested threads. Worker activity does not establish parallel numerical overlap or speedup.'],
+  run: async (...args) => (await import('./adapters/highs-wasm-mt-host.mjs')).runHighsWasmMT(...args),
+});
+
 const optionalOrtMatrix = Object.freeze({
   id: 'onnx-runtime-web-matrix', name: 'ONNX Runtime Web · bounded WASM MatMul',
   description: 'Evaluate an authored 2×2 identity MatMul on the browser WASM provider.',
@@ -887,17 +903,18 @@ const optionalOrtMatrix = Object.freeze({
   run: async (...args) => (await import('./adapters/ort-matrix-host.mjs')).runOrtMatrix(...args),
 });
 
-export function getSolver(id, {enableWebgpuMdLJ=false, enableHighsLP=false, enableOrtMatrix=false, enableGansuRHF=false, enableGpuJsMatmul=false}={}) {
+export function getSolver(id, {enableWebgpuMdLJ=false, enableHighsLP=false, enableOrtMatrix=false, enableGansuRHF=false, enableGpuJsMatmul=false, enableHighsWasmMT=false}={}) {
   return solverRegistry.find(entry => entry.id === id) ??
     [...(enableWebgpuMdLJ === true ? [optionalWebgpuMdLJ] : []), ...(enableHighsLP === true ? [optionalHighsLP] : []),
-      ...(enableOrtMatrix === true ? [optionalOrtMatrix] : []),
+      ...(enableOrtMatrix === true ? [optionalOrtMatrix] : []), ...(enableHighsWasmMT === true ? [optionalHighsWasmMT] : []),
       ...(enableGansuRHF === true ? [optionalGansuRHF] : []),
       ...(enableGpuJsMatmul === true ? [optionalGpuJsMatmul] : [])].find(entry => entry.id === id) ?? null;
 }
 
-export function publicSolverList({enableWebgpuMdLJ=false, enableHighsLP=false, enableOrtMatrix=false, enableGansuRHF=false, enableGpuJsMatmul=false}={}) {
+export function publicSolverList({enableWebgpuMdLJ=false, enableHighsLP=false, enableOrtMatrix=false, enableGansuRHF=false, enableGpuJsMatmul=false, enableHighsWasmMT=false}={}) {
   const entries = [...solverRegistry, ...(enableWebgpuMdLJ === true ? [optionalWebgpuMdLJ] : []),
     ...(enableHighsLP === true ? [optionalHighsLP] : []), ...(enableOrtMatrix === true ? [optionalOrtMatrix] : []),
+    ...(enableHighsWasmMT === true ? [optionalHighsWasmMT] : []),
     ...(enableGansuRHF === true ? [optionalGansuRHF] : []),
     ...(enableGpuJsMatmul === true ? [optionalGpuJsMatmul] : [])];
   return entries.map(({ id, name, description, status, browserExecution, outputEvidence, evidence, limits, licenseNotice, licenseUrl, inputExample, curatedExamples }) => ({
