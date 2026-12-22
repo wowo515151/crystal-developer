@@ -198,24 +198,34 @@ export function createCapturedOpenChemLibService(OCL: any) {
   }
   /** Inspect a mapped SMILES roundtrip without transferring coordinates or execution authority. */
   async function inspectMappedSmiles(handle: object, signal?: AbortSignal) {
-    const source = owners.get(handle);
-    require(source && !signal?.aborted, 'Original prepared source required');
-    const mol = source!.prepared.getCompactCopy();
-    verifyGraph(mol, mapped(mol, source!.graph), source!.graph, true);
-    require(typeof mol.toIsomericSmiles === 'function' && typeof OCL.Molecule.fromSmiles === 'function',
-      'Mapped SMILES API unavailable');
-    const smiles = mol.toIsomericSmiles({ includeMapping: true });
-    require(typeof smiles === 'string' && smiles.length > 0 && smiles.length <= 8192, 'SMILES outside scope');
-    const restored = OCL.Molecule.fromSmiles(smiles, { noCoordinates: true });
-    const sourceToSmiles = mapped(restored, source!.graph);
-    verifyGraph(restored, sourceToSmiles, source!.graph, false);
-    require(!signal?.aborted, 'Inspection cancelled');
-    return freezeChain({ kind: 'captured-mapped-smiles@1', transform: 'ocl-isomeric-smiles-mapped-roundtrip@1',
-      sourceCaptureTrust: 'caller-supplied-unverified', scientificQualification: false,
-      captureSHA256: source!.capture.sha256, molBlockSHA256: source!.molBlockSHA256,
-      graphSHA256: source!.graphSHA256, runtimeIdentity: 'OpenChemLib JS 9.26.0', smiles,
-      smilesSHA256: await sha256Text(smiles), sourceToSmiles, coordinates: 'not-carried',
-      scope: 'explicit-atom neutral nonstereochemical reduced graph' });
+    let phase = 'SOURCE';
+    try {
+      const source = owners.get(handle);
+      require(source && !signal?.aborted, 'Original prepared source required');
+      const mol = source!.prepared.getCompactCopy();
+      verifyGraph(mol, mapped(mol, source!.graph), source!.graph, true);
+      phase = 'SERIALIZE';
+      require(typeof mol.toIsomericSmiles === 'function' && typeof OCL.Molecule.fromSmiles === 'function',
+        'Mapped SMILES API unavailable');
+      const smiles = mol.toIsomericSmiles({ includeMapping: true });
+      require(typeof smiles === 'string' && smiles.length > 0 && smiles.length <= 8192, 'SMILES outside scope');
+      phase = 'PARSE';
+      const restored = OCL.Molecule.fromSmiles(smiles, { noCoordinates: true });
+      phase = 'MAP';
+      const sourceToSmiles = mapped(restored, source!.graph);
+      phase = 'GRAPH';
+      verifyGraph(restored, sourceToSmiles, source!.graph, false);
+      require(!signal?.aborted, 'Inspection cancelled');
+      phase = 'DIGEST';
+      return freezeChain({ kind: 'captured-mapped-smiles@1', transform: 'ocl-isomeric-smiles-mapped-roundtrip@1',
+        sourceCaptureTrust: 'caller-supplied-unverified', scientificQualification: false,
+        captureSHA256: source!.capture.sha256, molBlockSHA256: source!.molBlockSHA256,
+        graphSHA256: source!.graphSHA256, runtimeIdentity: 'OpenChemLib JS 9.26.0', smiles,
+        smilesSHA256: await sha256Text(smiles), sourceToSmiles, coordinates: 'not-carried',
+        scope: 'explicit-atom neutral nonstereochemical reduced graph' });
+    } catch {
+      throw Object.assign(new Error('Mapped SMILES inspection rejected.'), { code: signal?.aborted ? 'CANCELLED' : 'SMILES_' + phase });
+    }
   }
   return Object.freeze({ prepare, run, inspectMappedSmiles });
 }

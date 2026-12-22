@@ -160,7 +160,11 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
       if (disposed || token !== generation) return;
       el('smiles-receipt').textContent = JSON.stringify(receipt, null, 2);
       status('Mapped SMILES roundtrip inspected. Coordinates are not carried.');
-    } catch { if (!disposed && token === generation) status('Mapped SMILES roundtrip unavailable or rejected.'); }
+    } catch (e) {
+      const codes = ['SMILES_SOURCE','SMILES_SERIALIZE','SMILES_PARSE','SMILES_MAP','SMILES_GRAPH','SMILES_DIGEST'];
+      if (!disposed && token === generation) status('Mapped SMILES roundtrip unavailable or rejected.' +
+        (codes.includes(e?.code) ? ' ' + e.code : ''));
+    }
     finally { if (token === generation) { abort = null; controls(); } }
   });
   on('run', 'click', async () => {

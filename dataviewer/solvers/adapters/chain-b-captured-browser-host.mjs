@@ -64,7 +64,11 @@ function allocate() {
     clearTimeout(t.timer);
     t.release();
     if (t.abandoned || t.signal.aborted) { t.reject(error('CANCELLED')); return; }
-    if (data.type === 'error') t.reject(error(data.code === 'VALIDATION_FAILED' ? data.code : 'OPERATOR_FAILED'));
+    if (data.type === 'error') {
+      const inspectionCodes = ['SMILES_SOURCE','SMILES_SERIALIZE','SMILES_PARSE','SMILES_MAP','SMILES_GRAPH','SMILES_DIGEST'];
+      t.reject(error(t.kind === 'inspect-smiles' && inspectionCodes.includes(data.code) ? data.code :
+        data.code === 'VALIDATION_FAILED' ? data.code : 'OPERATOR_FAILED'));
+    }
     else if (t.kind === 'inspect-smiles') {
       const r = data.receipt;
       if (!r || r.kind !== 'captured-mapped-smiles@1' || typeof r.smiles !== 'string' || r.smiles.length > 8192 ||

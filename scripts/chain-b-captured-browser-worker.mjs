@@ -61,7 +61,9 @@ self.addEventListener('message', async ({ data }) => {
     }
     if (controller.signal.aborted) response = { type:'error', id, code:'CANCELLED' };
   } catch (e) {
+    const inspectionCodes = ['SMILES_SOURCE','SMILES_SERIALIZE','SMILES_PARSE','SMILES_MAP','SMILES_GRAPH','SMILES_DIGEST'];
     response = { type:'error', id, code:controller.signal.aborted ? 'CANCELLED' :
+      data.type === 'inspect-smiles' && inspectionCodes.includes(e?.code) ? e.code :
       e?.code === 'VALIDATION_FAILED' ? e.code : 'OPERATOR_FAILED' };
   } finally { active = null; }
   // Settlement acknowledgment occurs only after the run has returned.

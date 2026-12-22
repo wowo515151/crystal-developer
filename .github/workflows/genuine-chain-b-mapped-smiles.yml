@@ -47,7 +47,7 @@ jobs:
           profile='solver-pipeline/hosted-genuine-chain-b-mapped-smiles/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '06568320a013176c78dd67f1e90c8bf948522eec999c4e235249e441134066e1' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '84fe49aad714b0fc798550ea35b8f6ef662d99b116d35b4890f3891bd1001a54' ]]
           jq -e '.version == 1 and (.files | length) == 278 and (.assets | length) == 0' "$profile" >/dev/null
           paths=("/$profile" '/.github/workflows/genuine-chain-b-mapped-smiles.yml')
           while IFS= read -r file; do

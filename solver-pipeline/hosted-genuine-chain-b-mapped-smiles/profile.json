@@ -129,9 +129,9 @@
     },
     {
       "path": "apps/headless/src/project-research-package.ts",
-      "gitBlob": "a5cf78d3e5441b8079ac53139fe132c10d8f741e",
-      "sha256": "5aa33ee6fd3edce1f934bec61140ebb7f133ae33e01f03f70be8a439ee8db0c8",
-      "bytes": 36820
+      "gitBlob": "19af1009980cd297170c0f1c0df7f0a42e967a14",
+      "sha256": "d2f798d191134681ae94923b9f0a1d36f021e59947900031192b727aa1c7f278",
+      "bytes": 39216
     },
     {
       "path": "apps/headless/src/project-session.ts",
@@ -225,9 +225,9 @@
     },
     {
       "path": "apps/web/chain-b/view.mjs",
-      "gitBlob": "f5e2ce8b5f82fa7465edafbaca66019729b9213b",
-      "sha256": "3a745243b035a19acd19035cfeb0e7de2ee77883e8d77874286bb8dc486fea19",
-      "bytes": 19508
+      "gitBlob": "18db6ae0fe3594792f7542304c75b8fb76ee4b3e",
+      "sha256": "64f17c5741bdac3065eb4dc9d43377a212b70bd25a5eb67b84709800a0513754",
+      "bytes": 19695
     },
     {
       "path": "apps/web/chain-campaign/view.mjs",
@@ -363,15 +363,15 @@
     },
     {
       "path": "apps/web/owned-workbench/generated-discovery-source-pins.mjs",
-      "gitBlob": "f1318dbcaeb41333944152d0067ed4f4ac8886a7",
-      "sha256": "e411b36b97bb5e2f06caba66ce087f9f3e4c278006f62e3e8fc5bd0616f82041",
+      "gitBlob": "035584853e215ddc4dfff17038bd0a6ac2c5bbcf",
+      "sha256": "9eff1f3cbe8dde9619cd3fd0bb095f45d333449ddaa7cc345945b7cbdbeb29a5",
       "bytes": 6278
     },
     {
       "path": "apps/web/owned-workbench/hosted-genuine-chain-b-mapped-smiles.mjs",
-      "gitBlob": "752075ce05bdf663472765acb24ded7506328e95",
-      "sha256": "faef6b449cf0836bab48dee155c8a8d230b7170d593e95edc50ad6cfdb5abc65",
-      "bytes": 10082
+      "gitBlob": "f41fbac7cf6765fb4ecdf9adf05faa68d01f4457",
+      "sha256": "5fb1d6e09e83fbefda99249ba964dd84c89c65a1b8a479ac1f219ba738ddfd49",
+      "bytes": 10405
     },
     {
       "path": "apps/web/owned-workbench/index.html",
@@ -651,9 +651,9 @@
     },
     {
       "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",
-      "gitBlob": "2ebf6c80989a8ba0f90321b34a8138339bdef714",
-      "sha256": "aa1053b506441b4219dda74cc763c712652ba40b0e4a5b031cc6272baa1d00fa",
-      "bytes": 5255
+      "gitBlob": "a74bc63531e2c30c5dc124619a1b2e33a292db0d",
+      "sha256": "f5053ea55afbe4261d8f746a9e73a6369b56c6c898bc160c1b8db39455f53053",
+      "bytes": 5485
     },
     {
       "path": "dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs",
@@ -855,9 +855,9 @@
     },
     {
       "path": "packages/chains/src/chain-b-captured-source.ts",
-      "gitBlob": "17dd3425a749c8c11064dd15f7cb00fec32fdede",
-      "sha256": "167b7123768f169fd13c325d022b7c12e6b39ddcfe3bb0b16dc9a9dcc5b6f8e8",
-      "bytes": 15010
+      "gitBlob": "6c8efba0ecaa64af0b9305b7c0b387f8c2b91075",
+      "sha256": "6ade906fbdbb0b7d2d2f3354480f41dee8920325490e0b0d55bd72b2a9709c7f",
+      "bytes": 15357
     },
     {
       "path": "packages/chains/src/chain-b-replay.ts",
@@ -1611,9 +1611,9 @@
     },
     {
       "path": "scripts/chain-b-captured-browser-worker.mjs",
-      "gitBlob": "284b6b5482d7ec8b0293f40ee24cc847607ae6a9",
-      "sha256": "4e5c4608d454b5ed4053ef4595a0dfe47b8cbd274236682a79b0eee5192e9caf",
-      "bytes": 3667
+      "gitBlob": "af215393b0ca8f3eaaca83f695696aec54b32ae7",
+      "sha256": "437ee4a0985f054d24a4c98920cb74f1c8cc0acf49b6eef51de8da5bfe398a27",
+      "bytes": 3877
     },
     {
       "path": "scripts/chain-b-runtime-identity.json",
@@ -1629,15 +1629,15 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "0708d8bf79bc2823bba68f7ccd7f1908eed5aebd",
-      "sha256": "14706622fd2b8219fc60b7219242092db6939711eda00e507cfb4b7a9274044a",
+      "gitBlob": "23105d540f9f3d0c7a6ca2af97fbae74e3e9b2ac",
+      "sha256": "dd990f9c032bff3dcfea11a12561897a1b73560007a636dd1f045b4a107275e2",
       "bytes": 42769
     },
     {
       "path": "scripts/run-genuine-chain-b-mapped-smiles-phase.mjs",
-      "gitBlob": "6d44d417feb01bb021d9a7cfac5cc02601f82fad",
-      "sha256": "3b7e44db0e3c60499a7d1a21b2fa827999ab92419eb7b6c0096954daf82dd5ed",
-      "bytes": 1914
+      "gitBlob": "7af832932407194f9b32b4bdd07aa3dd3f26cebd",
+      "sha256": "697c8f5d571fba0b977d1a25768e814f5411bd40ff0763943a2978c739230540",
+      "bytes": 2014
     },
     {
       "path": "scripts/stage-solver-packages.mjs",
