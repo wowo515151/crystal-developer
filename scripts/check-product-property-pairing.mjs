@@ -6,7 +6,7 @@ import { assertNoRootExtensions } from './bootstrap-policy.mjs';
 // Only fixed phase names reach the official step output. No fixture data or
 // exception text is published. Observe bootstrap failures before imports.
 const phase = name => {
-  assert.ok(['GUARDS', 'TYPES', 'PAIRING', 'FIXTURE', 'OPEN', 'SEARCH', 'PLAN', 'COST', 'VIEW', 'ASSERT', 'PASS'].includes(name));
+  assert.ok(['GUARDS', 'TYPES', 'PAIRING', 'FIXTURE', 'BUILD', 'ALTER', 'PACK', 'LOAD', 'OPEN', 'SEARCH', 'PLAN', 'COST', 'VIEW', 'ASSERT', 'PASS'].includes(name));
   appendFileSync(process.env.GITHUB_OUTPUT, 'phase=' + name + '\n');
 };
 phase('GUARDS');

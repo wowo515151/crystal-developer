@@ -60,7 +60,7 @@ jobs:
           TYPES: ${{ steps.types.outcome }}
           TYPE_PHASE: ${{ steps.types.outputs.phase }}
         run: |
-          case "$PHASE" in GUARDS|TYPES|PAIRING|FIXTURE|OPEN|SEARCH|PLAN|COST|VIEW|ASSERT|PASS) ;; *) exit 1 ;; esac
+          case "$PHASE" in GUARDS|TYPES|PAIRING|FIXTURE|BUILD|ALTER|PACK|LOAD|OPEN|SEARCH|PLAN|COST|VIEW|ASSERT|PASS) ;; *) exit 1 ;; esac
           test "$TYPES" = success && test "$TYPE_PHASE" = PASS && test "$OUTCOME" = success && test "$PHASE" = PASS
   boundary:
     needs: verify
@@ -74,4 +74,4 @@ jobs:
         env:
           PHASE: ${{ needs.verify.outputs.phase }}
         run: |
-          case "$PHASE" in GUARDS|TYPES|PAIRING|FIXTURE|OPEN|SEARCH|PLAN|COST|VIEW|ASSERT|PASS) ;; *) exit 1 ;; esac
+          case "$PHASE" in GUARDS|TYPES|PAIRING|FIXTURE|BUILD|ALTER|PACK|LOAD|OPEN|SEARCH|PLAN|COST|VIEW|ASSERT|PASS) ;; *) exit 1 ;; esac

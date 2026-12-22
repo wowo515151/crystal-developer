@@ -13,18 +13,21 @@ export const sha = value => createHash('sha256').update(value).digest('hex');
 export const copy = value => JSON.parse(JSON.stringify(value));
 
 /** Actual first-party source-pack JSON, actual native cores and loader; no broker oracle answers. */
-export async function sourceFixture({ validators, Fraction, Decimal }, alter = () => {},
+export async function sourceFixture({ validators, Fraction, Decimal, checkpoint }, alter = () => {},
   label = 'Actual first-party fictional pellet reference source JSON') {
   assert.ok(['Actual first-party fictional pellet reference source JSON',
     'Actual first-party fictional ceramic-body property and cost source JSON'].includes(label));
   const contracts = validators;
   const createRational = () => new RationalArithmetic(Fraction);
   const createMoney = () => new FinancialArithmetic(Decimal);
+  checkpoint?.('BUILD');
   const dataset = await buildSyntheticStudy({
     validators: contracts, arithmetic: createRational, digest: sha,
     validateIdentityRecords, validatePropertyRecord, validateSpecimen,
   });
+  checkpoint?.('ALTER');
   alter(dataset);
+  checkpoint?.('PACK');
   const sourceMap = new Map();
   const visit = value => {
     if (!value || typeof value !== 'object') return;
@@ -93,6 +96,7 @@ export async function sourceFixture({ validators, Fraction, Decimal }, alter = (
       return { status: 200, url, bytes };
     },
   }, contracts);
+  checkpoint?.('LOAD');
   const catalogue = await catalogues.open('tutorial-solid-state@1');
   const studies = catalogue.studies();
   assert.equal(studies.length, 2);
