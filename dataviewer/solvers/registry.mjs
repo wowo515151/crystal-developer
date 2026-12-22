@@ -25,8 +25,6 @@ import { runFirstPartyGraphAutomorphism } from './adapters/first-party-graph-aut
 import { runFirstPartyCoulombMatrixSpectrum } from './adapters/first-party-coulomb-matrix-spectrum-adapter.mjs';
 import { runMolstarTMAlign } from './adapters/molstar-tmalign-adapter.mjs';
 import { molstarTMAlignExample } from './adapters/molstar-tmalign-example.mjs';
-import { gansuRHFAdapter } from './adapters/gansu-rhf-host.mjs';
-import { gpuJsMatmulAdapter } from './adapters/gpujs-matmul-host.mjs';
 
 const firstPartyMorseBondGraphExamples = [
   { id: 'morse-equilibrium-pair', label: 'Morse bond: equilibrium', input: {
@@ -828,33 +826,33 @@ const optionalWebgpuMdLJ=Object.freeze({
 });
 
 const optionalGpuJsMatmul = Object.freeze({
-  id: gpuJsMatmulAdapter.id, name: 'GPU.js · WebGPU matrix product',
+  id: 'gpujs-webgpu-matmul', name: 'GPU.js · WebGPU matrix product',
   description: 'Multiply two bounded square matrices using a fixed WebGPU compute kernel.',
-  status: 'Opt-in provisioned WebGPU adapter',
-  browserExecution: 'Requires the pinned same-origin GPU.js bundle and a WebGPU adapter. No CPU or WebGL fallback.',
+  status: 'Hosted qualification only; opt-in',
+  browserExecution: 'The qualification host supplies the pinned bundle and scheduler. The normal DataViewer build does not provision this runtime. No CPU or WebGL fallback.',
   outputEvidence: 'Returns row-major dimensionless matrix entries and observed dispatch, submission and readback counts.',
   inputExample: { a: [[1, 2], [3, 4]], b: [[5, 6], [7, 8]] },
-  evidence: gpuJsMatmulAdapter.evidence,
+  evidence: [{ title: 'GPU.js 2.24.1 WebGPU source', url: 'https://github.com/gpujs/gpu.js/tree/95c1d6922e8f14f1a9693193c9efe69cfd58dd48', checkedAt: '2026-12-22' }],
   licenseNotice: 'GPU.js is MIT. Provisioning must retain applicable component notices.',
   licenseUrl: 'https://github.com/gpujs/gpu.js/blob/95c1d6922e8f14f1a9693193c9efe69cfd58dd48/LICENSE',
   limits: ['Square matrices of size 2–8, finite entries within ±16; f32 compute.',
     'Explicit WebGPU only. No hardware or performance qualification is implied.'],
-  run: gpuJsMatmulAdapter.run,
+  run: async (...args) => (await import('./adapters/gpujs-matmul-host.mjs')).runGpuJsMatmul(...args),
 });
 const optionalGansuRHF = Object.freeze({
-  id: gansuRHFAdapter.id, name: 'GANSU Lite · H2 RHF/STO-3G',
+  id: 'gansu-lite-h2-rhf', name: 'GANSU Lite · H2 RHF/STO-3G',
   description: 'Run a bounded neutral singlet H2 restricted Hartree–Fock calculation with a fixed STO-3G basis.',
-  status: 'Opt-in provisioned browser adapter',
-  browserExecution: 'Requires the pinned same-origin GANSU worker and WASM assets. Two independent browser jobs are supported; JS fallback is rejected.',
+  status: 'Hosted qualification only; opt-in',
+  browserExecution: 'The qualification host supplies the pinned worker, WASM and scheduler. The normal DataViewer build does not provision this runtime. JS fallback is rejected.',
   outputEvidence: 'Returns total energy in hartree for the supplied bond length. The worker reports the active WASM backend.',
   inputExample: { bondBohr: 1.4 },
-  evidence: gansuRHFAdapter.evidence,
+  evidence: [{ title: 'GANSU Lite pinned browser build', url: 'https://github.com/Yasuaki-Ito/GANSU-Lite/tree/58237bc616e9795f393b3d5272805ecef6d377ad', checkedAt: '2026-12-22' }],
   licenseNotice: 'GANSU Lite is BSD-3-Clause. Provisioning must retain upstream license and applicable component notices.',
   licenseUrl: 'https://github.com/Yasuaki-Ito/GANSU-Lite/blob/58237bc616e9795f393b3d5272805ecef6d377ad/LICENSE',
   limits: ['Neutral singlet H2 only, 1–3 bohr, fixed STO-3G and RHF.',
     'Independent workers do not establish kernel threading, GPU compute, or speedup.',
     'No broader physical or method validation is implied.'],
-  run: gansuRHFAdapter.run,
+  run: async (...args) => (await import('./adapters/gansu-rhf-host.mjs')).runGansuRHF(...args),
 });
 
 const optionalHighsLP = Object.freeze({

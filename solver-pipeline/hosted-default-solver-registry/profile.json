@@ -1,0 +1,430 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "apps/web/owned-workbench/hosted-default-solver-registry.mjs",
+      "gitBlob": "e5483de29d86ab14165fb3e02069dd22521ddd84",
+      "sha256": "511337d68b368c3ed699868c7061f86fada4be7632586a9a6618625cdb24dadc"
+    },
+    {
+      "path": "apps/web/owned-workbench/hosted-gansu-rhf.mjs",
+      "gitBlob": "a2686804dbb01258a7817b705044dff25b8dcffc",
+      "sha256": "2d75a4e0e4f92a27f341936e6e3b6c29b2cc92823bd77b9aec4c3c06395d8c30"
+    },
+    {
+      "path": "apps/web/owned-workbench/hosted-gpujs-matmul.mjs",
+      "gitBlob": "0bd2946749c230904dbfd8e40c1b6fa51c25d643",
+      "sha256": "99467a68937e1d3b6a6fd39adcb4c54b16069ed15fc0c01e0c2c4a496bdec9fc"
+    },
+    {
+      "path": "dataviewer/solvers/adapter-contract.mjs",
+      "gitBlob": "accb33bde7bf569be35b2111b97a2b35a66cbdce",
+      "sha256": "a4a2ea6d0e8c869ea5b44aeb85bd084edb8724363012c4daf62d97b801648640"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",
+      "gitBlob": "17de3f0f144a74d0940b2f4aed9b9ae649d86aaa",
+      "sha256": "da560ede84c7062dfd6b681368a798f7ab4c392dcde460685c996f1006f388a9"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-anm-adapter.mjs",
+      "gitBlob": "12a072f1cc46f37561df019985a91e24f18479c5",
+      "sha256": "c674a2afeef3888e6e08fe25231733746bbafa8bd3a000e583e2153a27d19d6e"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-anm-contract.mjs",
+      "gitBlob": "7ce624befcab8cdca9fcc11918f74c340235a03b",
+      "sha256": "fab8c4319db3389e26b62817cd625eb077d0b725e69b20ba956752c7261ad029"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-anm-dispatcher.mjs",
+      "gitBlob": "bc563afbd836960fb179f97d9e8cb51556bcc76a",
+      "sha256": "8ac98c041e7e8deda03d7679a458be8aa50a511670c99c7fbbdec0b2ff62aeb3"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-coulomb-matrix-spectrum-adapter.mjs",
+      "gitBlob": "fecbb6f5c60301ef709e3d3d5dfb7c3fe12b0587",
+      "sha256": "6d760d63331dd63ec3b22968e19da14108e7db4a864d1c9d15f2e6f41881e7a3"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-coulomb-matrix-spectrum-contract.mjs",
+      "gitBlob": "56740343e0822638e8aaa4cc79e6133e1eb24ec8",
+      "sha256": "287438c7f463d4653de7cfb413c3c45ee124325f0752428138b9546e7c010c0d"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-debye-point-scattering-adapter.mjs",
+      "gitBlob": "7626d7f9a0a934a4150c09ddedf543ef9a8d3250",
+      "sha256": "27dedade853c87277aa4770ca5be42b21b2baf93c6964f36aed8e0d84c65d011"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-debye-point-scattering-contract.mjs",
+      "gitBlob": "416273492cdac1a79e728cf3f17a52cf3ab19d81",
+      "sha256": "e717f6a539b8008ee041395bfc190c5d6b55050c3e0bf50e53a8522a88d63172"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-debye-point-scattering-core.mjs",
+      "gitBlob": "429fd16986a28055711bcbb430096120c9f91a6f",
+      "sha256": "693df5239f9a22f7b2743cd5ddcf41e0eaa585457cd612b6a899c44b1f2dd12a"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-distance-geometry-adapter.mjs",
+      "gitBlob": "0f3ec7e51fbaa9ada075afa582a96bebc639e9fd",
+      "sha256": "a84053e39496da727e6629fb63dd425c83949cc41f4dddb4835af2ab0baff933"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-distance-geometry-contract.mjs",
+      "gitBlob": "145f4d964da26402a83a84548a118a9fc3c441db",
+      "sha256": "b191e098a57ca49f6226d89b4ed6012c1a08ccd1405014d4cd02b57c5241ca91"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-gnm-adapter.mjs",
+      "gitBlob": "3a7ce08fec1c946616997ed3dd2a7866fc1b6a72",
+      "sha256": "2bf4232963b0b2547e76926461807ed4114becccc056b3c9d7bf6e9f4283447a"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-gnm-contract.mjs",
+      "gitBlob": "863ed6283a2a6f305b31f7d20e03382e4340acea",
+      "sha256": "37974e01da74aaa0c9507bc44762a0bc4bf6dbda30b9a70d3343a142dda1c81f"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-graph-automorphism-adapter.mjs",
+      "gitBlob": "dd8c6562026c0e4984755e946d31bcf0334e6bfc",
+      "sha256": "8aad9636ccb02c8feb533858477af056ba85893036814ce1c7b439e80c0de1a2"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-graph-automorphism-contract.mjs",
+      "gitBlob": "e76083ebcced7c156c4366d01f97c859018fb11e",
+      "sha256": "e3623536981dd04713b50c0e6f2305eee2ad086a8696ce6f47733f5de481d811"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-mass-inertia-adapter.mjs",
+      "gitBlob": "c8ec3db0b02e6eda6f534fe1bf88a2ee28a0bda5",
+      "sha256": "22317b3e371495334afcf7e21500fdb222e4e1e8cf3c20e5bced7913c5e8ed23"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-mass-inertia-contract.mjs",
+      "gitBlob": "f5186fb7879ed9c7ce867ec9515e4e9b9ce71375",
+      "sha256": "d41d21e771f8c428a090e3cc50cd52bd7265ec9ae3faa05c65377e810ceeb6e2"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-mass-weighted-anm-adapter.mjs",
+      "gitBlob": "004234503c00083886c8d8cdb8dde76d77ff0fe2",
+      "sha256": "42fc87c35f90c6f7613f8a567f1a7a27b7995b26ffd2b28fe5ccdae358af5fa6"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-mass-weighted-anm-contract.mjs",
+      "gitBlob": "348d5c725cac73f45109376e64cc787e32cb7ccf",
+      "sha256": "10735db62888e413fc9c5bc4905c3a57138f0362b3d2898e1b0d24f3c34dacbe"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-morse-bond-graph-adapter.mjs",
+      "gitBlob": "caa712384fc028ba40a02e28820607b07763765e",
+      "sha256": "245ee53834c05eb8a3d60759ca27789481b3f2e23cb2afe44b3b261cd5c85901"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-morse-bond-graph-contract.mjs",
+      "gitBlob": "cf44d004d4e69d32e14326c29b05858a0b75ec8d",
+      "sha256": "c9a80ed531945891b11301038c8f650f0b0c700753505fba3c65e62e65a68404"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-adapter.mjs",
+      "gitBlob": "1c3cca24983ba819771bd1ae5f580c3dadef851e",
+      "sha256": "15c9e3c74c2abce3a5669861ca2a664e55175145ac4759c7cc688a7d7ef5f02d"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-contract.mjs",
+      "gitBlob": "3c7a5e5d17af002420da5365372aa290fbe4d351",
+      "sha256": "b3f61854fb3df93861d286a03e96c5fa5ebfbd86adb6d4120c330e7c15c77b90"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-pool.mjs",
+      "gitBlob": "276a345f1dc1f536596e484ef275d2978ec954d5",
+      "sha256": "e9c10803f58d19af04f55ead75560cd3a3f9b2e96eeadb44f679bfde588d28a7"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-validation.mjs",
+      "gitBlob": "d9fbcbadb9d8d5ac26b6377b228af729a7f7840c",
+      "sha256": "26605c6266eb53a3f89a2d39a71855bdae261960c7cdababee04d8c92babf079"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-point-charge-coulomb-adapter.mjs",
+      "gitBlob": "6cbd3494840114632644f4447b5110a7bc4709aa",
+      "sha256": "f232203c27a060b36cbe9d98522de9da74cd7bf7dafe73442187c5fe5ddf02e1"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-point-charge-coulomb-contract.mjs",
+      "gitBlob": "3b6ca8038c65194c34cf39963ee0e08371e6cb37",
+      "sha256": "d498d78a91e9efb81563e216c3ce0e7b17244cd6f11bc154529f7e20317cb8cb"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-proper-superposition-adapter.mjs",
+      "gitBlob": "12844772ecacf79ae0383a9aa544aa12f470ae31",
+      "sha256": "766cc1464c442cb7573ad1c0cda7d3b64fadae7a6159a579885b41819d4e18f8"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-proper-superposition-contract.mjs",
+      "gitBlob": "9dab60e43e4083df2f6ef827eb19d7e88c229451",
+      "sha256": "b3b7807c38d6a5d252d744be7e5303bb2db31fae6828c45a54b68034262e063d"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-signed-torsion-geometry-adapter.mjs",
+      "gitBlob": "109cd60fe00d89a0898a6a5874f275c90d45916d",
+      "sha256": "81cc177bfb1ee3f9585f8d26d774259c0da2bac5191583f00d0be7b333e15147"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-signed-torsion-geometry-contract.mjs",
+      "gitBlob": "33b0f9792fa41a90b264bd4934cdc2a2ccc83e59",
+      "sha256": "5e3b69b704c5acbff8902129ed5820e7c1cf39e2ec865aa0a9f08e7b2465c028"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-sphere-union-area-adapter.mjs",
+      "gitBlob": "9fd020a9675bc949bd8fc0b9423c196b49d28a0b",
+      "sha256": "430388092e4aeeae667aca91e5b18ff54025b8bbcf07fc0af5c30ae7ddc20b7a"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-sphere-union-area-contract.mjs",
+      "gitBlob": "cad1759e04d565f1583843a3732b0f519e3ed76f",
+      "sha256": "02213f4d582e8ef6e7be0bb1421c4cd02d41aae230c0d5f3216428c0fbbf3a22"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/gansu-rhf-host.mjs",
+      "gitBlob": "e5a58cf13314db5f35b9f2a04e47a62608708940",
+      "sha256": "f28ea2cbae476d017ae3f91f15f6bd7a7158e3b91307911b7281b578f967c0be"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/gpujs-matmul-host.mjs",
+      "gitBlob": "ab93c50bb1b9a5c074b3aad94fae20cfe63736c5",
+      "sha256": "1ef4d9173fd62e127bcd370252f6550713550cc8fcca43fef7d077597da4452b"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/gpujs-matmul-worker.js",
+      "gitBlob": "70a086f6126638ad642a9e01f768ca35e1c7539b",
+      "sha256": "fe0664a5fa7bfb785367734637d372dff00aa424d479ac1bbb924c868e45a92f"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/highs-lp-contract.mjs",
+      "gitBlob": "507e3f4704e16b6e264a742fbfe18e95e03d58a2",
+      "sha256": "11a8d0a2d06afc1e52750e17cdf055a9ca7968b1f7aef90fcc4f3c7e948a5f3a"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/highs-lp-host.mjs",
+      "gitBlob": "963383ef06bec412a5c856ff32bfe3689791e52e",
+      "sha256": "b97dd4c1c9cf206b70751372d41761a4b5b4d1c6642bd02f182128513f1c424e"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/highs-lp-worker.mjs",
+      "gitBlob": "8dcc3d16b5b1403c77d2f60a3c1db3a3a21a8770",
+      "sha256": "f2f81ead3e43c56a0ab68608746966605d849f4504faf84b5f5a7b7567f184e0"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/huckel-pi-adapter.mjs",
+      "gitBlob": "0c42f3425175ba11d0b4c8be6b695c60c8974914",
+      "sha256": "8801bfe706340fcc55d55f98d49a5d03a645d14b839729ed8af2a2889b9b3981"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/huckel-pi-contract.mjs",
+      "gitBlob": "4f0045427495730adb705dcb2e404febb8ccd929",
+      "sha256": "ea6f62bedecb05a43a12c844bf76496d15ec11332709f9b11ef611832e5ee3d1"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/lammps-dispatcher.mjs",
+      "gitBlob": "58fca9013feebcb1ec9b9754681b6ff5c4812e9a",
+      "sha256": "2c85fd27dd228970d2db35151ee9ae535f5ab1cefc9cf8b130483a45e41cba60"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/lammps-harmonic-valence-adapter.mjs",
+      "gitBlob": "e8d34daf9d1f1b5a9505087a8e340e5c25ae9d02",
+      "sha256": "d62cae3ace6e8d5dba36e9aa3855bc5cac2957954638e853094019f145127ef8"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/lammps-harmonic-valence-contract.mjs",
+      "gitBlob": "3a527c53a877dcacc64cd2ed4fc672ca76171c9e",
+      "sha256": "f850d50b71ac79a4259ab03e3594eb0f9aa6462d22e178c5e3ce10336045b613"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/lammps-lj-adapter.mjs",
+      "gitBlob": "e9b5b889a1c42abce584c8840144b62da0bca658",
+      "sha256": "50e0ee66e820fdfea5e00881f278483214b1c2fdd6b23cef1e964e00cbf8a0d6"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/lammps-lj-contract.mjs",
+      "gitBlob": "028b2dcc82ea6002a2c1ab7e2d4627c28a89c298",
+      "sha256": "292f304255d9bf6032fbbccd7a6032c8a8f34b22f63711467629aabde1919b9e"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/molstar-tmalign-adapter.mjs",
+      "gitBlob": "d3c0edea8308dba9386b9caa3468ac25dc04b2d0",
+      "sha256": "adbf2ee6027ab42290e0392da0230547c18e3b4451afcf585323873cadcab28f"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/molstar-tmalign-contract.mjs",
+      "gitBlob": "c673b48f8bf858a18daf0bb8b68e2b1c845d3f72",
+      "sha256": "f44c2b52f52035b366bd5a7b1d288ecfd8c29466338862e737e7714c795c1ae8"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/molstar-tmalign-example.mjs",
+      "gitBlob": "94ec661d4974869fec1397565b941b7e74954bb2",
+      "sha256": "4aacbf0b6e1d349816a99f022345cfbea28a930c7245961249dfa1cc77512c37"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/molstar-view-contract.mjs",
+      "gitBlob": "f741be0ca84e17429f5380a1694ecf48d6ce338b",
+      "sha256": "aa81a47b24b792b9a0cfa18936c81c5fcbe795f4b419d95286d08bf71abe69b4"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/nmajs-adapter.mjs",
+      "gitBlob": "43f02804974666c235edd6958e58354e8af4e103",
+      "sha256": "ee59e46a17edced878d574f3dc242d637ffb496515561242e45eb56b1549ce43"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/nmajs-contract.mjs",
+      "gitBlob": "cfb894c5f64cfee7229a95bcfeabb557c4ca7400",
+      "sha256": "dc932663f4b7e4b2aafef278b129b7075dca48dc18cf615683b6fb149eb2ee1e"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/nmajs-mode-view-core.js",
+      "gitBlob": "8f15e19b04c5282babd2cf12d37bba9a5c8ed072",
+      "sha256": "9faa53e921a2ddb3274ec4be0f1c996ed5dfd303110f3ef851a08ced39df4e37"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openchemlib-adapter.mjs",
+      "gitBlob": "a34f673b63b540b357a3ff77018a1cf6a9fe4342",
+      "sha256": "048fb70e7e09cd8d4a1ae713af3d851bac141e2fabab0dfa340bb59685bb8168"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openchemlib-captured-parallel.mjs",
+      "gitBlob": "80ef2889875d12c6fe9ce2db04234240d6600790",
+      "sha256": "a446edc5e0744b22f22f78cdcd9eaea0b76a905ce561b447501ba6d15bcb600a"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openchemlib-ensemble-core.mjs",
+      "gitBlob": "1c7fbd2fe8457717d474ab9f7516d06f281d9d9c",
+      "sha256": "45a81dcd367e27956900924d76e26faee029395c83d1677433f05f741db679bd"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openmm-dispatcher.mjs",
+      "gitBlob": "086a2ef356aeec26998045f4241bb0ae65caebe6",
+      "sha256": "82c6a3ec50cd086ac5c431fd707d00b3af18097d717d2baa542a620599c7ba40"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openmm-harmonic-angle-adapter.mjs",
+      "gitBlob": "3222cc3dc3f9366d104acb19877aa3b857454800",
+      "sha256": "721c65b8aaf9da4a4f7f109b8b1340fc5d56cac3a5604910d3eb33e428be11c7"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openmm-harmonic-angle-contract.mjs",
+      "gitBlob": "3347807a90d1a972934bda45eee841d8a38896ee",
+      "sha256": "54ad6d58d5635ac55a6e0aa7112eddce17dd16c74dd2813cd61c37d988fc85f7"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openmm-harmonic-bond-adapter.mjs",
+      "gitBlob": "ab73f8ae6905657b3da7192a13253a604f0135e0",
+      "sha256": "39c347bdce9cf5b741edd82b515a234de44df40f8f99a70c342251e1753d6845"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openmm-harmonic-bond-contract.mjs",
+      "gitBlob": "60f3a2db1f202c63afef1d88b9f344fbce627ae2",
+      "sha256": "78131c6b054837bf1cb761b7e9e0c6f6a7d1c0ca28f877ca43471d33edb6d131"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openmm-lj-adapter.mjs",
+      "gitBlob": "4058f45e95937590c3a7dbe20a4f3c282a20fc8f",
+      "sha256": "0a165ea61d3b6ccb962f6114c2254f786d33a431d797f49de18bb099fe324458"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openmm-lj-contract.mjs",
+      "gitBlob": "fe4aa39c50507cd4e094552380229e9466e926fd",
+      "sha256": "e5ddf76172678c73a961a16e8dcce3250b52e989e08892854898e5f8bf905a6d"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/ort-matrix-contract.mjs",
+      "gitBlob": "209ab05ff59a06de9ab4c1d6dc2fd82875438ac4",
+      "sha256": "764a17a360d9276f700b5941aeaaad8ee800b183c70162d15c3be11dfa073515"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/ort-matrix-host.mjs",
+      "gitBlob": "60fc319facf7e389b8d4fc3de1af7b484b07f844",
+      "sha256": "c12d4661389f3edc2422e121b18077130b6c173b678a49b020c83accce1c830e"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/qft-rhf-sto3g-adapter.mjs",
+      "gitBlob": "2cc927d9d8284dc3535736c694f3b83e812bc58e",
+      "sha256": "9cb169ec220e094b38e0fe2e48a588d1d7f58b4b39f18d974a0b62585164774d"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/qft-rhf-sto3g-contract.mjs",
+      "gitBlob": "5c5a350776b6301b4d26df27bac29966c4ffd0b0",
+      "sha256": "3715383c5a9dbf0177e398fcf93dc2e3e86b6d03c9f3669a0cf7035ce3c21947"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/webgpu-md-lj-adapter.mjs",
+      "gitBlob": "aaecb78dca9f20bce0c5a5c127c249436d0b8888",
+      "sha256": "5246a587ac63505be9cf608967ffdb693be69debb659abebe49ad3dc834fc1db"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/webgpu-md-lj-contract.mjs",
+      "gitBlob": "dfdc58484d4d3d132ca923539731a6de3a28362c",
+      "sha256": "8f58e1a88c7a6f46d6e949c010a885f538a9cd8f80968bed4a314bcdfa2b89f4"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/webgpu-q-adapter.mjs",
+      "gitBlob": "8302cf3cba30625d2531c008c4eb8cb915daf49d",
+      "sha256": "ca9fe7ee5721e9043b4f6263ede7c109aae5bdfba0b258c78c6009e9a6b9262c"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/webgpu-q-contract.mjs",
+      "gitBlob": "a74f7a89935cbb03b5049a27d27b74cf7d0262ee",
+      "sha256": "c53b6318384b2b70427555f0ee17644a0b4380e5dfec6b6c70c220504ec6e1f4"
+    },
+    {
+      "path": "dataviewer/solvers/registry.mjs",
+      "gitBlob": "b3f84de5a6c43f6c1253bea412fe0565407ade63",
+      "sha256": "1ae4caaa36b6743f05404801bb98e47af19493fde967c8e3daef6e6394fcff44"
+    },
+    {
+      "path": "packages/runner/src/scheduler.ts",
+      "gitBlob": "a19001c39f3af9551a4bf9ba1a0c4ceff19a5e72",
+      "sha256": "190aec9efec2b9781247c96d4e450f1000bb12a6e39c1c9016ddb9fb97df48bc"
+    },
+    {
+      "path": "scripts/build-owned-workbench.mjs",
+      "gitBlob": "5744e01c7f9a9680129a452985f7f321a7ba5ec7",
+      "sha256": "06dbf6d3c78722ec742db0411f316cdb3b2d7994fc27478b44924cf32cd6db90"
+    },
+    {
+      "path": "scripts/local-static-host.mjs",
+      "gitBlob": "1c6e4753d2db5e6f1e7519d2dc1c9b4543977174",
+      "sha256": "30984683b21962c8e7c273abd33614feab42d4b8e9fe171f64f28632a32632c3"
+    },
+    {
+      "path": "scripts/verify-default-solver-registry-browser.mjs",
+      "gitBlob": "2878506995087de3838de0b924fd74d6000d9f84",
+      "sha256": "c4be54d1b8d77c7aed4aea7942bada0728020a1350f724876b6b87fff30ddf5f"
+    },
+    {
+      "path": "scripts/verify-gansu-rhf-browser.mjs",
+      "gitBlob": "e94b4cec9a0922462ccf2e3a46af369960794ff0",
+      "sha256": "040b7881af0f0e2a3cb1ac9abdd8d0b5126f69977051087850546fbe1b8e9a97"
+    },
+    {
+      "path": "scripts/verify-gpujs-matmul-browser.mjs",
+      "gitBlob": "6a0157536f886043ce67e1fd1ee968f2c88ebae1",
+      "sha256": "1f81e7e04a9877681d53c0926576d7710daf34d711cef0134a7ed54b999d46ff"
+    },
+    {
+      "path": "scripts/verify-highs-lp-browser.mjs",
+      "gitBlob": "cf2695110d0e30e1aec7da26e2850247f153b8c0",
+      "sha256": "52091a9291681305ba26352ebf6dcf6f3dc3b821d08ce082ca66650add7eb554"
+    },
+    {
+      "path": "scripts/version-dataviewer-assets.mjs",
+      "gitBlob": "efdaf0ace0c1505231f77ededef92ce679674ef1",
+      "sha256": "e80220ca1567beca68d0312a01b7b8d1ad2839d277cb2383981c8673b35ccd53"
+    },
+    {
+      "path": "solver-pipeline/highs-lp-reference/browser-fixture.mjs",
+      "gitBlob": "b5d96b389b3bbbd0f381bea273ca5c7cde5e93fe",
+      "sha256": "e75d9f68fe6cbf69342cfffb52e4099c3ad1c46ba3dcad3528db11aa896e91f3"
+    }
+  ]
+}
