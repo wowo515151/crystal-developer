@@ -56,7 +56,7 @@ function allocate() {
   worker.addEventListener('messageerror', quarantine);
   worker.addEventListener('message', ({ data }) => {
     const t = slot.task;
-    if (slot.quarantined || !t || data?.id !== t.id || !['result','error'].includes(data.type)) {
+    if (slot.quarantined || !t || data?.id !== t.id || !['error', t.kind === 'inspect-smiles' ? 'smiles-result' : 'result'].includes(data.type)) {
       quarantine(); return;
     }
     slot.task = null;
@@ -65,13 +65,24 @@ function allocate() {
     t.release();
     if (t.abandoned || t.signal.aborted) { t.reject(error('CANCELLED')); return; }
     if (data.type === 'error') t.reject(error(data.code === 'VALIDATION_FAILED' ? data.code : 'OPERATOR_FAILED'));
-    else if (typeof data.project !== 'string' || new TextEncoder().encode(data.project).length > 1046528)
+    else if (t.kind === 'inspect-smiles') {
+      const r = data.receipt;
+      if (!r || r.kind !== 'captured-mapped-smiles@1' || typeof r.smiles !== 'string' || r.smiles.length > 8192 ||
+          JSON.stringify(r).length > 32768) t.reject(error('VALIDATION_FAILED'));
+      else t.resolve(r);
+    } else if (typeof data.project !== 'string' || new TextEncoder().encode(data.project).length > 1046528)
       t.reject(error('RESOURCE_LIMIT'));
     else t.resolve(data.project);
   });
   return slot;
 }
 export function startBrowserCapturedChainB(request, signal) {
+  return start(request, signal, 'run');
+}
+export function inspectBrowserCapturedChainBSmiles(request, signal) {
+  return start(request, signal, 'inspect-smiles');
+}
+function start(request, signal, kind) {
   if (!signal || signal.aborted) throw error('CANCELLED');
   if (nextId === Number.MAX_SAFE_INTEGER) throw error('RESOURCE_LIMIT');
   const slot = allocate(), id = ++nextId;
@@ -86,9 +97,9 @@ export function startBrowserCapturedChainB(request, signal) {
     };
     const abort = () => abandon('CANCELLED');
     const timer = setTimeout(() => abandon('TIMED_OUT'), 45000);
-    slot.task = { id, signal, resolve, reject, release, abort, timer, abandoned:false };
+    slot.task = { id, kind, signal, resolve, reject, release, abort, timer, abandoned:false };
     signal.addEventListener('abort', abort, { once: true });
-    try { slot.worker.postMessage({ type: 'run', id, request }); }
+    try { slot.worker.postMessage({ type: kind, id, request }); }
     catch {
       slot.quarantined = true; signal.removeEventListener('abort', abort); clearTimeout(timer);
       reject(error('OPERATOR_FAILED'));

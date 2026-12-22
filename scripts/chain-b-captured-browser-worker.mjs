@@ -1,5 +1,5 @@
 // Hosted provisioning places this fixed first-party entry beside the pinned runtime.
-import { createCapturedChainBStudyHost, snapshotCapturedChainBRequest, capturedChainBRuntimeIdentity } from '../../packages/chains/src/chain-b-study.js';
+import { createCapturedChainBStudyHost, inspectCapturedChainBMappedSmiles, snapshotCapturedChainBRequest, capturedChainBRuntimeIdentity } from '../../packages/chains/src/chain-b-study.js';
 
 async function digest(bytes) {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2,'0')).join('');
@@ -33,7 +33,8 @@ const initialized = (async () => {
   };
   const OCL = await import('./openchemlib.js');
   await OCL.Resources.registerFromUrl(resourceURL);
-  return createCapturedChainBStudyHost(OCL, capturedChainBRuntimeIdentity);
+  return { run: createCapturedChainBStudyHost(OCL, capturedChainBRuntimeIdentity),
+    inspect: (request, signal) => inspectCapturedChainBMappedSmiles(OCL, capturedChainBRuntimeIdentity, request, signal) };
 })();
 initialized.catch(() => {});
 let active = null;
@@ -43,16 +44,22 @@ self.addEventListener('message', async ({ data }) => {
     if (active?.id === id) active.controller.abort();
     return;
   }
-  if (data?.type !== 'run' || !Number.isSafeInteger(id) || id < 1 || Object.keys(data).length !== 3 || active) {
+  if (!['run','inspect-smiles'].includes(data?.type) || !Number.isSafeInteger(id) || id < 1 || Object.keys(data).length !== 3 || active) {
     self.postMessage({ type:'error', id, code:'VALIDATION_FAILED' }); return;
   }
   const controller = new AbortController(); active = { id, controller };
   let response;
   try {
     const request = snapshotCapturedChainBRequest(data.request);
-    const run = await initialized;
-    const { project } = await run(request, controller.signal);
-    response = controller.signal.aborted ? { type:'error', id, code:'CANCELLED' } : { type:'result', id, project };
+    const host = await initialized;
+    if (data.type === 'inspect-smiles') {
+      const receipt = await host.inspect(request, controller.signal);
+      response = { type:'smiles-result', id, receipt };
+    } else {
+      const { project } = await host.run(request, controller.signal);
+      response = { type:'result', id, project };
+    }
+    if (controller.signal.aborted) response = { type:'error', id, code:'CANCELLED' };
   } catch (e) {
     response = { type:'error', id, code:controller.signal.aborted ? 'CANCELLED' :
       e?.code === 'VALIDATION_FAILED' ? e.code : 'OPERATOR_FAILED' };

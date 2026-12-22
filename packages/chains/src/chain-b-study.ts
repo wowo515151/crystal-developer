@@ -16,6 +16,19 @@ const projectId = 'chain-b-captured-study';
 export const capturedChainBRuntimeIdentity = Object.freeze({ schemaVersion: 1, engine: 'OpenChemLib JS', version: '9.26.0',
   moduleSHA256: '2d7fb693bc4ee83dbc8d3a2fd3cd7edcc0195ac2af3b5daac948b4f99cede4b3',
   resourcesSHA256: 'd2741130d5a5546aeebebc43eb3dac937881b04755fefe5925e4b228a56bee14' });
+
+/** A source-only graph transformation. It never issues a calculation handle. */
+export async function inspectCapturedChainBMappedSmiles(OCL: unknown, identity: unknown, raw: unknown, signal?: AbortSignal) {
+  check(canonical(identity) === canonical(capturedChainBRuntimeIdentity));
+  const request = snapshotCapturedChainBRequest(raw);
+  active(signal);
+  const service = createCapturedOpenChemLibService(OCL);
+  const prepared = await service.prepare(request.capture);
+  active(signal);
+  const receipt = await service.inspectMappedSmiles(prepared, signal);
+  active(signal);
+  return receipt;
+}
 const hash = (v: unknown) => sha256Text(canonical(v));
 const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const services = { hash: sha256Text, timestamp: () => new Date().toISOString() };

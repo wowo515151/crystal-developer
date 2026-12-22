@@ -1,7 +1,7 @@
 import { bindProjectFeedback } from '../project-feedback.mjs';
 import { diagnoseCapturedChainBPreflight, snapshotCapturedChainBRequest, inspectCapturedChainBProject,
   selectCapturedChainBCandidate } from '../../../packages/chains/src/chain-b-study.ts';
-import { probeBrowserCapturedChainB } from '../../../dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs';
+import { probeBrowserCapturedChainB, inspectBrowserCapturedChainBSmiles } from '../../../dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs';
 import { readCapturedChainBReplay } from '../../../packages/chains/src/chain-b-replay.ts';
 import { runBrowserCapturedChainB, runBrowserChainBReplay } from './issued.mjs';
 
@@ -25,6 +25,8 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
     <label>Seeds <input ${part('count')} type="number" min="2" max="4" value="2"></label>
     <button type="button" ${part('prepare')}>Inspect source</button>
     <button type="button" ${part('run')} disabled>Run prepared capture</button>
+    <button type="button" ${part('inspect-smiles')} disabled>Inspect mapped SMILES roundtrip</button>
+    <pre ${part('smiles-receipt')}></pre>
     <button type="button" ${part('cancel')} disabled>Cancel publication</button>
     <p ${part('status')} role="status">No source prepared.</p>
     <p ${part('source-summary')}>No source inspected.</p>
@@ -65,6 +67,7 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
   const status = text => { el('status').textContent = text; };
   function controls() {
     el('run').disabled = !available || !prepared || !!abort;
+    el('inspect-smiles').disabled = !available || !prepared || !!abort;
     el('cancel').disabled = !abort;
     el('export-project').disabled = !inspected;
     el('export-candidate').disabled = !inspected || !el('candidate').value;
@@ -78,6 +81,7 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
   function invalidate() {
     ++generation; ++selectionRevision; abort?.abort(); abort = null; prepared = null; replayActive = false; inspecting = false;
     el('preflight').textContent = ''; el('source-summary').textContent = 'No source inspected.';
+    el('smiles-receipt').textContent = '';
     el('selection').value = ''; controls();
   }
   function display(value) {
@@ -146,6 +150,18 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
         : validInput ? 'Source inspection unavailable.' : 'Capture rejected: check the capture JSON.');
     } }
     controls();
+  });
+  on('inspect-smiles', 'click', async () => {
+    if (!available || !prepared || abort) return;
+    const token = ++generation, controller = new AbortController(); abort = controller; controls();
+    el('smiles-receipt').textContent = ''; status('Inspecting mapped graph representation.');
+    try {
+      const receipt = await inspectBrowserCapturedChainBSmiles(prepared, controller.signal).result;
+      if (disposed || token !== generation) return;
+      el('smiles-receipt').textContent = JSON.stringify(receipt, null, 2);
+      status('Mapped SMILES roundtrip inspected. Coordinates are not carried.');
+    } catch { if (!disposed && token === generation) status('Mapped SMILES roundtrip unavailable or rejected.'); }
+    finally { if (token === generation) { abort = null; controls(); } }
   });
   on('run', 'click', async () => {
     if (!available || !prepared || abort) return;
