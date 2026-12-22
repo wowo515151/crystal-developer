@@ -5,8 +5,15 @@ import { assertNoRootExtensions } from './bootstrap-policy.mjs';
 
 // Only fixed phase names reach the official step output. No fixture data or
 // exception text is published. Observe bootstrap failures before imports.
+const phases = ['GUARDS', 'TYPES', 'PAIRING', 'FIXTURE', 'BUILD', 'BUILD_SPECIES', 'BUILD_PROCESS', 'BUILD_SCENARIO',
+  'BUILD_TRANSPORT', 'BUILD_INDEX', 'BUILD_SEARCH', 'BUILD_FLOW', 'BUILD_COST', 'ALTER', 'SPECIMENS', 'PROPERTIES',
+  'RECIPES', 'PACK', 'LOAD', 'LOAD_PARTIAL', 'STUDIES', 'OPEN', 'SEARCH', 'PLAN', 'COST', 'VIEW', 'ASSERT', 'PASS'];
+const codes = ['ERR_ASSERTION', 'DATA_CORRUPT', 'RESOURCE_LIMIT', 'VALIDATION_FAILED', 'UNSUPPORTED_CAPABILITY',
+  'UNSUPPORTED', 'SYNTHETIC_REFERENCE_REJECTED', 'COVERAGE_UNAVAILABLE', 'TYPE_ERROR', 'OTHER'];
+let lastPhase;
 const phase = name => {
-  assert.ok(['GUARDS', 'TYPES', 'PAIRING', 'FIXTURE', 'BUILD', 'ALTER', 'PACK', 'LOAD', 'OPEN', 'SEARCH', 'PLAN', 'COST', 'VIEW', 'ASSERT', 'PASS'].includes(name));
+  assert.ok(phases.includes(name));
+  lastPhase = name;
   appendFileSync(process.env.GITHUB_OUTPUT, 'phase=' + name + '\n');
 };
 phase('GUARDS');
@@ -35,7 +42,13 @@ const validators = { ...await import('../packages/contracts/generated/validators
 const { default: Fraction } = await import('fraction.js');
 const { default: Decimal } = await import('decimal.js');
 const { checkProductPropertyPairing } = await import('../tests/r1-native/product-property-pairing.mjs');
-const result = await checkProductPropertyPairing({ validators, Fraction, Decimal, checkpoint: phase });
-assert.deepEqual(result, { matched: 2, missingContext: 2 });
+try {
+  const result = await checkProductPropertyPairing({ validators, Fraction, Decimal, checkpoint: phase });
+  assert.deepEqual(result, { matched: 2, missingContext: 2 });
+} catch (error) {
+  const code = codes.includes(error?.code) ? error.code : error instanceof TypeError ? 'TYPE_ERROR' : 'OTHER';
+  appendFileSync(process.env.GITHUB_OUTPUT, 'phase=' + lastPhase + '_' + code + '\n');
+  throw new Error('CD066_FIXED_CHECK_FAILED');
+}
 }
 phase('PASS');

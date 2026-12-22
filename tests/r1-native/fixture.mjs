@@ -21,10 +21,15 @@ export async function sourceFixture({ validators, Fraction, Decimal, checkpoint 
   const createRational = () => new RationalArithmetic(Fraction);
   const createMoney = () => new FinancialArithmetic(Decimal);
   checkpoint?.('BUILD');
-  const dataset = await buildSyntheticStudy({
+  let dataset;
+  try { dataset = await buildSyntheticStudy({
     validators: contracts, arithmetic: createRational, digest: sha,
     validateIdentityRecords, validatePropertyRecord, validateSpecimen,
-  });
+  }); } catch (error) {
+    if (['species', 'process', 'scenario', 'transport', 'index', 'search', 'flow', 'cost'].includes(error?.checkpoint))
+      checkpoint?.('BUILD_' + error.checkpoint.toUpperCase());
+    throw error;
+  }
   checkpoint?.('ALTER');
   alter(dataset);
   checkpoint?.('PACK');
@@ -98,6 +103,7 @@ export async function sourceFixture({ validators, Fraction, Decimal, checkpoint 
   }, contracts);
   checkpoint?.('LOAD');
   const catalogue = await catalogues.open('tutorial-solid-state@1');
+  checkpoint?.(catalogue.describe().coverage.state === 'complete-needed-kinds' ? 'STUDIES' : 'LOAD_PARTIAL');
   const studies = catalogue.studies();
   assert.equal(studies.length, 2);
   const inputs = { costScenarios: { baseline: copy(studies[0].costScenario) } };

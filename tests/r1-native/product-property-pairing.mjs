@@ -23,14 +23,17 @@ export async function checkProductPropertyPairing(environment) {
         state.propertyConditions = structuredClone(requestedConditions);
       }
     };
+    checkpoint('SPECIMENS');
     for (const specimen of dataset.specimens) {
       assert.equal(specimen.form, 'dense-polycrystalline-pellet');
       specimen.form = 'ceramic-body';
     }
+    checkpoint('PROPERTIES');
     for (const property of dataset.properties) {
       assert.equal(property.conditions.form, 'dense-polycrystalline-pellet');
       property.conditions.form = 'ceramic-body';
     }
+    checkpoint('RECIPES');
     for (const record of dataset.recipes) {
       assert.equal(record.kind, 'synthetic-reference-study');
       for (const target of record.request.targets) form(target.spec.form);
