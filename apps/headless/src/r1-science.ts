@@ -410,7 +410,7 @@ export class R1Science {
         if (record?.value.kind === 'scalar' && record.value.value.status === 'known' && record.value.value.value > 0 &&
             ['reviewed_source', 'independently_tested'].includes(record.provenance.review)) {
           density = { value: new this.services.Decimal(record.value.value.value).toFixed(), unit: 'kg/m3', basis: `accepted-target:${target.id}`, context,
-            evidence: { status: 'supported-model', references: record.provenance.sources.map(source => source.url), provenance: record.provenance,
+            evidence: { status: 'supported-model', references: record.provenance.sources.map(source => source.url ?? source.id), provenance: record.provenance,
               limitations: ['Exact declared specimen density only; no physical admission.'] } };
         }
         // Each accepted withdrawal must have the same explicit, supported
