@@ -1,0 +1,71 @@
+name: Silicon cubic reference comparison
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Exact reviewed main commit
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: silicon-cubic-reference
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Retrieve reviewed first-party source only
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          profile='solver-pipeline/hosted-silicon-cubic-reference/profile.json'
+          git sparse-checkout set --no-cone "/$profile"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'a2af13ec2a2e8928d514ee12e91f428ec711a9cd60395dea8dca53aa5314cc63' ]]
+          jq -e '.version == 1 and .scope == "silicon-cubic-reference" and (.files | length == 9) and (.assets | length == 0)' "$profile" >/dev/null
+          paths=("/$profile")
+          while IFS= read -r file; do
+            [[ "$file" =~ ^(packages|scripts|tests)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]]
+            paths+=("/$file")
+          done < <(jq -r '.files[].path' "$profile")
+          git sparse-checkout set --no-cone "${paths[@]}"
+          git checkout --detach FETCH_HEAD
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+      - name: Verify exact source and published-reference comparison
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" ]]
+          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-silicon-cubic-reference/profile.json --commit "$EXPECTED_SHA" >/dev/null 2>&1
+          "$node" --experimental-strip-types scripts/check-silicon-cubic-reference.mjs >/dev/null 2>&1
+          printf 'SILICON_CUBIC_REFERENCE_PASSED\n'

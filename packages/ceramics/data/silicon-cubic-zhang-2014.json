@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "zhang-2014-single-crystal-silicon",
+  "source": {
+    "title": "Anisotropic elasticity of silicon and its application to the modelling of X-ray optics",
+    "authors": ["Lin Zhang", "Raymond Barrett", "Peter Cloetens", "Carsten Detlefs", "Manuel Sanchez del Rio"],
+    "doi": "10.1107/S1600577514004962",
+    "url": "https://journals.iucr.org/s/issues/2014/03/00/ve5027/",
+    "license": "CC BY",
+    "locator": "Section 2, equations 2–7; coefficients attributed to Mason (1958)",
+    "changes": "Transcribed the three stiffness coefficients and four rounded directional moduli into JSON.",
+    "temperatureK": null,
+    "conditions": "Single-crystal silicon, conventional cubic crystal axes, linear elasticity. The paper does not specify a temperature for the selected coefficients in Section 2.",
+    "referenceKind": "Published matrix-calculated directional values using the same stiffness coefficients; not independent measurements."
+  },
+  "stiffnessGPa": { "c11": 165.7, "c12": 63.9, "c44": 79.6 },
+  "publishedYoungGPa": [
+    { "direction": [1, 0, 0], "value": 130 },
+    { "direction": [1, 1, 0], "value": 169 },
+    { "direction": [1, 1, 1], "value": 188 },
+    { "direction": [3, 1, 1], "value": 152 }
+  ],
+  "comparisonPolicy": "Absolute 0.5 GPa plus 1e-9 GPa for integer-rounded published values."
+}

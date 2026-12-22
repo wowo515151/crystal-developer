@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "sourceBase": "98d9e688010a53f5c7f642527ee61ddcf35c0839",
+  "scope": "silicon-cubic-reference",
+  "files": [
+    {
+      "path": "packages/ceramics/data/silicon-cubic-zhang-2014.json",
+      "gitBlob": "52a69dd670c4028260639b7e3824be4ead6e73c0",
+      "sha256": "065bee2d02b3bf201ce483ea9bc2dedf9488dd42ca3ead1c389df22e367369c8",
+      "bytes": 1348
+    },
+    {
+      "path": "packages/ceramics/src/cubic-directional.ts",
+      "gitBlob": "ffbdacc6c75eedc48d723c56d4628188fd33e3e5",
+      "sha256": "e942b290663386473beb345fce122d2f37a9739eab80ee9297935d43f6649ed1",
+      "bytes": 3279
+    },
+    {
+      "path": "packages/ceramics/src/elastic.ts",
+      "gitBlob": "8732c43f9d6ee1ffad2fb5b92b8299b33be66904",
+      "sha256": "dbf7f303c10284bca76651a12ad81fcd124f79e19b96866ff928ab9adff7057b",
+      "bytes": 16375
+    },
+    {
+      "path": "packages/ceramics/src/silicon-cubic-reference.ts",
+      "gitBlob": "356b974d4c9558efe16018bd56fd85c98478f432",
+      "sha256": "bffa97aa24bcb8c436b83f695b3be974fa2fb9896dfade4f1d0dedea61b36f02",
+      "bytes": 1891
+    },
+    {
+      "path": "packages/contracts/src/json.ts",
+      "gitBlob": "20be6007f7eafa0e431b42c2c62a5418a11d0a4e",
+      "sha256": "dbfb3d09323102d50bd10afc1949dce65dad51997192b1ebe5e44a782d67ce8a",
+      "bytes": 6092
+    },
+    {
+      "path": "packages/imports/src/json.ts",
+      "gitBlob": "7ab7e91f702840751f160adc03623790b963cb41",
+      "sha256": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e",
+      "bytes": 6336
+    },
+    {
+      "path": "scripts/check-silicon-cubic-reference.mjs",
+      "gitBlob": "5703b44d499a93955a52dd21921ec18dfde38a82",
+      "sha256": "6f90f4e0556eac6e09839ef175df05f2dc62dfe9efe86cbe6d197eaa36f60694",
+      "bytes": 151
+    },
+    {
+      "path": "scripts/verify-indexed-source-profile.mjs",
+      "gitBlob": "56e4325cc3301f99e18c6dbe8d86e0612ff1aec3",
+      "sha256": "1a00d0c0f16c0823264e284af82fef957a0aef15e3977cf78711bb9d17baa967",
+      "bytes": 17209
+    },
+    {
+      "path": "tests/ceramics/silicon-cubic-reference.test.mjs",
+      "gitBlob": "4a901b66efcee28c39d8e2e22411bbdb15e6502b",
+      "sha256": "fe73dbb5e95b4a5277223c946cb8bbddf0262fc0fe0ab1068fd82205d77f44e0",
+      "bytes": 2827
+    }
+  ],
+  "assets": []
+}
