@@ -35,6 +35,19 @@ jobs:
         run: |
           node scripts/workflow-readiness.mjs preinstall
           npm ci --ignore-scripts --no-audit --no-fund
+      - name: Materialize and verify current generated contracts
+        run: |
+          set -euo pipefail
+          node scripts/generate-contracts.mjs --out .native-host-generated >/dev/null
+          cmp .native-host-generated/packages/contracts/generated/manifest.json packages/contracts/generated/manifest.json
+          manifest=.native-host-generated/packages/contracts/generated/manifest.json
+          jq -r '.outputHashes | to_entries[] | [.key, .value] | @tsv' "$manifest" | while IFS=$'\t' read -r path digest; do
+            [[ "$path" =~ ^packages/(contracts|sdk)/generated/[A-Za-z0-9_.-]+$ && "$digest" =~ ^[0-9a-f]{64}$ ]]
+            [[ "$(sha256sum ".native-host-generated/$path" | cut -d ' ' -f 1)" == "$digest" ]]
+          done
+          cp .native-host-generated/packages/contracts/generated/{dtos.d.ts,validators.mjs,validators.d.mts} packages/contracts/generated/
+          mkdir -p packages/sdk/generated
+          cp .native-host-generated/packages/sdk/generated/crystal.d.ts packages/sdk/generated/
       - name: Enforce strict native host types
         id: types
         run: node scripts/check-r1-native-host-strict.mjs
