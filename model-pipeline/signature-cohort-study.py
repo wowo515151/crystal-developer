@@ -85,6 +85,7 @@ def freeze_prototypes(selected, labels):
 
 
 def structural(archive, entry, pins, p, base, work, deb, report, deadline):
+    report["activeBoundary"] = "population"
     broad = G.BASE.load_broad_policy()
     _, _, split, elements, refs, assignment = G.BASE.BASE.dependencies(broad, pins)
     with archive.open(entry) as stream:
@@ -104,6 +105,7 @@ def structural(archive, entry, pins, p, base, work, deb, report, deadline):
     selected_keys = {g["compositionKey"] for g in selected}
     for row in ledger:
         row["sampleSelected"] = row["compositionKey"] in selected_keys
+    report["activeBoundary"] = "poscar-preparation"
     poscars, states = {}, Counter()
     with archive.open(entry) as stream:
         for i, record in enumerate(G.CONTROLLER.normalization.iter_records(stream, pins["bounds"])):
@@ -121,6 +123,8 @@ def structural(archive, entry, pins, p, base, work, deb, report, deadline):
                 states["unsupported"] += 1
     if sum(path.stat().st_size for path in poscars.values()) > G.load_policy()["selection"]["maximumAggregatePoscarBytes"]:
         raise ValueError("POSCAR_BOUND")
+    report["poscars"] = dict(states)
+    report["activeBoundary"] = "aflow-artifact"
     metadata, dependencies, error = G.COMMON._deb_metadata(deb)
     if error:
         raise ValueError("AFLOW_ARTIFACT_PREFLIGHT")
@@ -136,17 +140,20 @@ def structural(archive, entry, pins, p, base, work, deb, report, deadline):
     home.mkdir(mode=0o700)
     if time.monotonic() >= deadline - 60:
         raise ValueError("STUDY_DEADLINE")
+    report["activeBoundary"] = "prototype-observation"
     labels, call_states = B.prototype_labels(executables[0], poscars, home,
         min(deadline, time.monotonic() + p["bounds"]["prototypeSeconds"]), G.load_policy())
     for i in ordinals:
         labels.setdefault(i, None)
         call_states.setdefault(i, "unsupported-poscar")
+    report["activeBoundary"] = "prototype-components"
     rows, retained, reasons = freeze_prototypes(selected, labels)
     report["prototype"] = {"states": dict(Counter(call_states.values())), "poscars": dict(states),
         "compositionCounts": retained, "quarantineReasons": reasons,
         "binarySHA256": G.COMMON.DEB_SHA256, "version": metadata.get("Version"),
         "dependencyMetadataCount": len(dependencies)}
     eligible = all(retained.get(role, 0) >= n for role, n in base["minimumCompositions"].items())
+    report["activeBoundary"] = "membership-seal"
     frozen = {"policySHA256": B.digest(p), "basePolicySHA256": B.digest(base),
               "populationLedger": ledger, "selectedRows": rows, "prototypeLabelsSHA256": B.digest(labels),
               "validationAxes": ["original-chemistry", "anonymous-signature-conservative",
@@ -252,9 +259,12 @@ def main():
         if not report["cleanup"]:
             raise ValueError("CLEANUP")
         code = 0
-    except Exception:
+    except Exception as error:
         report["state"] = "failed-closed"
-        report["failure"] = {"stage": phase, "code": "BOUNDED_STAGE_FAILURE"}
+        kinds = (ValueError, TypeError, KeyError, AttributeError, OSError, TimeoutError, RuntimeError, subprocess.SubprocessError)
+        report["failure"] = {"stage": phase, "boundary": report.get("activeBoundary"),
+            "category": next((kind.__name__ for kind in kinds if isinstance(error, kind)), "Other"),
+            "code": "BOUNDED_STAGE_FAILURE"}
         report["cleanup"] = temporary is not None and not temporary.exists()
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     if proposal is not None and code == 0:
