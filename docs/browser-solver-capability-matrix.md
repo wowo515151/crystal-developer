@@ -161,3 +161,18 @@ contract screen passed. These were inert source inspections, with no upstream
 evaluation or GPU dispatch. The reported GPU and CPU test references are source
 markers, not executed project tests. No additional GPU solver was integrated
 from this repository.
+
+
+## Selected WebGPU-MD provisioning
+
+The [selected emitted-path check](https://github.com/wowo515151/crystal-developer/actions/runs/51190211497)
+passed at source `52de608e3231eae879ac3b2d9fb19cd5ae6d6826`. The normal DataViewer
+builder now stages the existing fixed WebGPU-MD shifted-LJ runtime and its
+Apache-2.0 and MIT notices. Three 0.181.2 is bound to GitHub commit
+`7a4f6b6637fbf10f1f36c9bb1f34b32452e516c6` and the exact core and license blobs.
+The check used the actual selected staging, emitted scheduler and versioned
+workbench page, with explicit opt-in, fixed four-particle reference comparison,
+invalid-input rejection and no default registration. SwiftShader supplied
+software WebGPU. Cancellation remains cooperative after submission. Full site
+build, public deployment, physical GPU, speed and trajectory qualification remain
+unverified. This is an existing path, not an additional distinct candidate.

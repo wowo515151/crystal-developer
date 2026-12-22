@@ -95,3 +95,23 @@ steps succeeded. Only official job/step metadata was read. The earlier
 full-log refusal and unknown outcome remain unchanged. This qualifies the
 fixed authored SwiftShader case, not physical GPU performance, trajectories,
 or every supported input.
+
+
+## Selected DataViewer build
+
+The historical hosted-only qualification above remains scoped to its original
+run. The ordinary selected DataViewer builder now uses
+`scripts/stage-dataviewer-webgpu-md.mjs` and the existing linker to provision
+the same pinned shifted-LJ path. It fetches only the reviewed GitHub members.
+The Three 0.181.2 package metadata identifies GitHub commit
+`7a4f6b6637fbf10f1f36c9bb1f34b32452e516c6`. The core and license are pinned
+by Git blob identity. The source pin and both license notices remain bound.
+No local solver acquisition is permitted.
+
+Open `dataviewer/solvers/index.html?solver=webgpu-md-lj-shifted&optIn=webgpu-md`
+on a provisioned site. The default catalogue excludes this optional operator.
+The [selected-path Chrome check](https://github.com/wowo515151/crystal-developer/actions/runs/51190211497)
+passed the rendered page and fixed reference on SwiftShader at source
+`52de608e3231eae879ac3b2d9fb19cd5ae6d6826`. It also checked unselected and
+invalid-input behavior. The check does not establish public deployment,
+physical GPU speed, trajectory integration or experimental accuracy.
