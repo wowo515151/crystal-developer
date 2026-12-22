@@ -2,15 +2,19 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
-import { createChainFRouteHandler } from './serve-chain-f.mjs';
+import { createExactChainFHost } from './chain-f-exact-host.mjs';
+import { handleExactChainF } from './chain-f-exact-http.mjs';
 
 /** Loopback-only host for the existing declared Chain F routes. */
 export async function createChainFReplayServer({ fixtureNonce, report } = {}) {
   let server;
+  const exact = await createExactChainFHost();
+  const { createChainFRouteHandler } = await import('./serve-chain-f.mjs');
   const routes = await createChainFRouteHandler(() => server?.address()?.port);
   const files = new Map([
     ['/', ['apps/web/chain-f/replay.html', 'text/html; charset=utf-8']],
     ['/replay-view.mjs', ['apps/web/chain-f/replay-view.mjs', 'text/javascript; charset=utf-8']],
+    ['/exact-console.mjs', ['apps/web/native-command-console/exact.mjs', 'text/javascript; charset=utf-8']],
     ['/replay.mjs', ['apps/web/chain-f/replay.mjs', 'text/javascript; charset=utf-8']]
   ]);
   if (fixtureNonce && report) for (const file of [
@@ -21,6 +25,7 @@ export async function createChainFReplayServer({ fixtureNonce, report } = {}) {
   server = createServer(async (req, res) => {
     const host = '127.0.0.1:' + server.address()?.port;
     if (req.headers.host !== host) { res.writeHead(400); res.end(); return; }
+    if (await handleExactChainF(req, res, host, exact)) return;
     if (fixtureNonce && report && req.method === 'POST' && req.url === '/__fixture' &&
       req.headers.origin === 'http://' + host && req.headers['x-fixture-nonce'] === fixtureNonce) {
       try {
@@ -46,7 +51,7 @@ export async function createChainFReplayServer({ fixtureNonce, report } = {}) {
       res.end(bytes);
     } catch { res.writeHead(500); res.end(); }
   });
-  server.on('close', routes.close);
+  server.on('close', () => { routes.close(); exact.close(); });
   return server;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

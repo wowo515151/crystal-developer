@@ -4,7 +4,7 @@ import { bindProjectFeedback } from '../project-feedback.mjs';
 
 /** Mount an independent view of the declared synthetic relative-network chain. */
 export function mountChainD(container, { prefix = '', saveEvidence, saveNativeEvidence, getCapture,
-  loadReplaySource, isReplayCurrent, prepareReplay, compareReplay, saveReplayEvidence } = {}) {
+  loadReplaySource, isReplayCurrent, prepareReplay, compareReplay, saveReplayEvidence, exactCommand } = {}) {
   if (typeof prefix !== 'string' || (prefix && !/^[A-Za-z][A-Za-z0-9_-]*-$/.test(prefix)))
     throw new Error('Invalid view ID prefix.');
   const document = container.ownerDocument, root = document.createElement('div');
@@ -56,6 +56,49 @@ export function mountChainD(container, { prefix = '', saveEvidence, saveNativeEv
     <button ${part('export')} type="button" disabled>Export to text</button><button ${part('reopen')} type="button">Inspect pasted project</button>`;
   container.replaceChildren(root);
   const el = name => root.querySelector(`[data-part="${name}"]`);
+  let disposeExact = null;
+  if (exactCommand) {
+    const section = document.createElement('fieldset');
+    section.innerHTML = `<legend>Exact native model replay</legend>
+      <p>Only declared synthetic sites are supported. Acquired records cannot issue runs.</p>
+      <button type="button" data-create>Create native model capsule</button>
+      <label>Model capsule JSON <textarea data-capsule rows="6" spellcheck="false"></textarea></label>
+      <button type="button" data-prepare>Prepare exact model replay</button>
+      <button type="button" data-run disabled>Recalculate model explicitly</button>
+      <p data-status role="status">No exact model prepared.</p><pre data-comparison>No comparison.</pre>
+      <label>Fresh model capsule <textarea data-fresh rows="6" readonly></textarea></label>`;
+    root.append(section);
+    const find = key => section.querySelector('[data-' + key + ']');
+    const listeners = new AbortController(); let generation = 0, pending = null, prepared = null;
+    const invalidate = () => { ++generation; pending?.abort(); pending = null; prepared = null; find('run').disabled = true; };
+    const on = (node, event, fn) => node.addEventListener(event, fn, { signal: listeners.signal });
+    async function operation(command, publish) {
+      invalidate(); const token = generation, controller = new AbortController(); pending = controller;
+      find('status').textContent = 'Checking native model request.';
+      try { const result = await exactCommand(command, controller.signal); if (token === generation) publish(result); }
+      catch { if (token === generation) find('status').textContent = 'Model replay unavailable or rejected. Prior output retained.'; }
+      finally { if (token === generation) pending = null; }
+    }
+    on(find('capsule'), 'input', invalidate);
+    for (const name of ['fixture','sites','cutoff','modes']) on(el(name), 'input', invalidate);
+    on(find('create'), 'click', () => { void operation({ method: 'create-model', request: {
+      fixture: el('fixture').value, siteIds: el('sites').value.split(',').map(id => id.trim()),
+      cutoffAngstrom: el('cutoff').valueAsNumber, modeCount: el('modes').valueAsNumber } }, result => {
+      find('capsule').value = result.capsule; find('status').textContent = 'Native model capsule created. Prepare separately.';
+    }); });
+    on(find('prepare'), 'click', () => { const capsule = find('capsule').value;
+      void operation({ method: 'prepare-model', capsule }, preview => {
+        if (find('capsule').value !== capsule) return;
+        prepared = { capsule, preview }; find('run').disabled = false; find('status').textContent = 'Model versions match. Recalculate separately.';
+      }); });
+    on(find('run'), 'click', () => { const selected = prepared;
+      if (!selected || selected.capsule !== find('capsule').value) return;
+      void operation({ method: 'recalculate-model', ...selected }, result => {
+        find('comparison').textContent = JSON.stringify(result.comparison, null, 2); find('fresh').value = result.capsule;
+        find('status').textContent = 'Fresh model compared. Original capsule unchanged.';
+      }); });
+    disposeExact = () => { invalidate(); listeners.abort(); };
+  }
   const controller = new ChainDController(), listeners = new AbortController();
   let disposed = false, generation = 0, saving = false, sourceGeneration = 0, prepared = null, activeAcquired = null, inspecting = null;
   let replayGeneration = 0, replaySource = null, replayHandle = null, replayActive = null;
@@ -287,6 +330,6 @@ export function mountChainD(container, { prefix = '', saveEvidence, saveNativeEv
   controls();
   return { setCaptureOptions, invalidateReplaySource, dispose() {
     if (disposed) return;
-    disposed = true; ++generation; ++sourceGeneration; controller.cancel(); listeners.abort(); root.remove();
+    disposed = true; ++generation; ++sourceGeneration; disposeExact?.(); controller.cancel(); listeners.abort(); root.remove();
   } };
 }

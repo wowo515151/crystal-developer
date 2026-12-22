@@ -2,17 +2,18 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chain F · Declared study recalculation</title><script type="module" src="/replay-view.mjs"></script></head>
 <body><main><h1>Declared study recalculation</h1>
-<p>Conditional synthetic Chain F studies only. The current host must match the retained source. Runtime code is not pinned and no physical or market qualification is implied.</p>
+<p>Conditional synthetic Chain F studies only. Exact replay requires a capsule created by the observed native host. Older project JSON has no runtime identity and cannot be upgraded by inspection. No physical or market qualification is implied.</p>
 <fieldset><legend>Retained project</legend>
 <label>Declared study <select id="study"></select></label>
 <div id="unknowns" aria-label="Explicitly unknown inputs"></div>
 <button id="create" type="button">Run declared study</button>
-<label>Project JSON <textarea id="project" rows="12" cols="80" spellcheck="false"></textarea></label>
+<label>Exact replay capsule JSON <textarea id="project" rows="12" cols="80" spellcheck="false"></textarea></label>
 <button id="prepare" type="button">Inspect and prepare</button>
 <button id="recalculate" type="button" disabled>Recalculate explicitly</button>
 <button id="cancel" type="button" disabled>Cancel pending request</button></fieldset>
 <p id="status" role="status" aria-live="polite">Loading declared studies.</p>
 <h2>Prepared source</h2><pre id="preview">No source prepared.</pre>
 <h2>Recalculation comparison</h2><pre id="comparison">No comparison.</pre>
-<label>Fresh project JSON <textarea id="fresh" rows="10" cols="80" readonly></textarea></label>
+<label>Fresh replay capsule JSON <textarea id="fresh" rows="10" cols="80" readonly></textarea></label>
+<section id="exact-console" aria-label="Native command console"></section>
 </main></body></html>

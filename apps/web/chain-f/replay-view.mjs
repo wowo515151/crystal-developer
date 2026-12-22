@@ -1,4 +1,4 @@
-import { prepareChainFReplay, runChainFReplay } from './replay.mjs';
+import { mountExactReplayConsole } from '/exact-console.mjs';
 
 async function request(path, signal, value) {
   const response = await fetch(path, value === undefined ? { signal } : {
@@ -8,12 +8,9 @@ async function request(path, signal, value) {
   if (!response.ok) throw Error('Native request rejected or unavailable.');
   return body;
 }
-const client = {
-  prepareReplay: (project, signal) => request('/chain-f/prepare-replay', signal, { project }),
-  choices: signal => request('/chain-f/cases', signal),
-  inspect: (project, signal) => request('/chain-f/inspect', signal, { project }),
-  run: (studyId, unknowns, signal) => request('/chain-f/run', signal, { studyId, unknowns })
-};
+const client = { choices: signal => request('/chain-f/cases', signal),
+  command: (command, signal) => request('/chain-f/exact-command', signal, command) };
+mountExactReplayConsole(document.getElementById('exact-console'), client.command);
 const el = id => document.getElementById(id);
 let generation = 0, pending = null, prepared = null, choices = [];
 const status = text => { el('status').textContent = text; };
@@ -38,15 +35,15 @@ el('create').addEventListener('click', () => {
   const unknowns = [...el('unknowns').querySelectorAll('input:checked')].map(input => input.value);
   void operation(async signal => {
     if (!choices.some(row => row.source.studyId === id)) throw Error('No study.');
-    const result = await client.run(id, unknowns, signal);
+    const result = await client.command({ method: 'create', studyId: id, unknowns }, signal);
     if (result.trust !== 'native-produced') throw Error('No native result.');
-    return () => { el('project').value = result.project; };
+    return () => { el('project').value = result.capsule; };
   }, 'Running declared study.', 'Native project ready. Inspect separately.');
 });
 el('prepare').addEventListener('click', () => {
   const project = el('project').value;
   void operation(async signal => {
-    const preview = await prepareChainFReplay(client, project, signal);
+    const preview = await client.command({ method: 'prepare', capsule: project }, signal);
     return () => { prepared = { project, preview }; el('preview').textContent = JSON.stringify(preview, null, 2);
       el('recalculate').disabled = false; };
   }, 'Inspecting project without execution.', 'Source checked. Recalculation requires a separate action.');
@@ -55,8 +52,8 @@ el('recalculate').addEventListener('click', () => {
   const selected = prepared;
   if (!selected || selected.project !== el('project').value) return;
   void operation(async signal => {
-    const result = await runChainFReplay(client, selected.project, selected.preview, signal);
-    return () => { el('comparison').textContent = JSON.stringify(result.comparison, null, 2); el('fresh').value = result.project; };
+    const result = await client.command({ method: 'recalculate', capsule: selected.project, preview: selected.preview }, signal);
+    return () => { el('comparison').textContent = JSON.stringify(result.comparison, null, 2); el('fresh').value = result.capsule; };
   }, 'Recalculating the current declared study.', 'Fresh project and comparison retained.');
 });
 try {

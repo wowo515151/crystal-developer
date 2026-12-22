@@ -3,7 +3,7 @@ import { bindProjectFeedback } from '../project-feedback.mjs';
 import { prepareChainFReplay, runChainFReplay } from './replay.mjs';
 
 /** Mount the shared conditional-study view with a host-owned Chain F client. */
-export function mountChainF(container, client, { prefix = '', saveEvidence } = {}) {
+export function mountChainF(container, client, { prefix = '', saveEvidence, exactCommand } = {}) {
   if (typeof prefix !== 'string' || (prefix && !/^[A-Za-z][A-Za-z0-9_-]*-$/.test(prefix)))
     throw new Error('Invalid view ID prefix.');
   const document = container.ownerDocument, root = document.createElement('div');
@@ -52,6 +52,16 @@ export function mountChainF(container, client, { prefix = '', saveEvidence } = {
       <pre ${part('replay-comparison')}>No comparison.</pre>
       <label>Fresh project JSON <textarea ${part('replay-project')} rows="6" readonly></textarea></label>
     </fieldset>` : ''}
+    ${exactCommand ? `<fieldset><legend>Exact native replay</legend>
+      <p>Create a new native capsule from the selected study. Retained project JSON without a runtime identity cannot be upgraded. Preparation does not execute.</p>
+      <button ${part('exact-create')} type="button">Create native replay capsule</button>
+      <label>Replay capsule JSON <textarea ${part('exact-capsule')} rows="6" spellcheck="false"></textarea></label>
+      <button ${part('exact-prepare')} type="button">Prepare exact replay</button>
+      <button ${part('exact-run')} type="button" disabled>Recalculate explicitly</button>
+      <p ${part('exact-status')} role="status">No exact version prepared.</p>
+      <pre ${part('exact-comparison')}>No comparison.</pre>
+      <label>Fresh replay capsule JSON <textarea ${part('exact-fresh')} rows="6" readonly></textarea></label>
+    </fieldset>` : ''}
     <fieldset><legend>Compare the two declared synthetic alternatives</legend>
       <p>Financial objectives use the declared scenario only. Initial weights and bounds are software demonstration assumptions.</p>
       <p>Processed counts source cases handled. Comparable counts ranking assessments eligible for the displayed frontier and weighted groups. Excluded cases remain visible.</p>
@@ -75,6 +85,11 @@ export function mountChainF(container, client, { prefix = '', saveEvidence } = {
   const controller = new ChainFController(client), listeners = new AbortController();
   let disposed = false, generation = 0, saving = false, inspecting = null;
   let replayGeneration = 0, replayAbort = null, preparedReplay = null;
+  let exactGeneration = 0, exactAbort = null, exactPreview = null;
+  function invalidateExact() {
+    ++exactGeneration; exactAbort?.abort(); exactAbort = null; exactPreview = null;
+    if (exactCommand) { el('exact-run').disabled = true; el('exact-status').textContent = 'No exact version prepared.'; }
+  }
   function invalidateReplay() {
     ++replayGeneration; replayAbort?.abort(); replayAbort = null; preparedReplay = null;
     if (!client.prepareReplay) return;
@@ -143,12 +158,51 @@ export function mountChainF(container, client, { prefix = '', saveEvidence } = {
           processing: row.sources.processing, economicHash: row.sources.economic?.outputHash } })) ?? [] });
   }
   async function operation(action, working, success, rejected, field = null) {
-    invalidateReplay();
+    invalidateReplay(); invalidateExact();
     inspecting = field; if (field) feedback[field].clear();
     const token = ++generation, pending = action(); controls(); status(working);
     try { if (await pending && current(token)) { render(); renderComparison(); status(success); } }
     catch (error) { if (current(token)) { if (field) feedback[field].show(error); status(rejected + error.message); } }
     finally { if (current(token)) { inspecting = null; controls(); } }
+  }
+  if (exactCommand) {
+    el('exact-capsule').addEventListener('input', invalidateExact, { signal: listeners.signal });
+    el('study').addEventListener('change', invalidateExact, { signal: listeners.signal });
+    el('unknowns').addEventListener('change', invalidateExact, { signal: listeners.signal });
+    async function exactOperation(command, publish) {
+      invalidateExact(); const token = exactGeneration, controller = new AbortController(); exactAbort = controller;
+      el('exact-status').textContent = 'Checking native replay request.';
+      try {
+        const result = await exactCommand(command, controller.signal);
+        if (!disposed && token === exactGeneration) publish(result);
+      } catch {
+        if (!disposed && token === exactGeneration) el('exact-status').textContent = 'Exact replay unavailable or rejected. Prior output retained.';
+      } finally { if (token === exactGeneration) exactAbort = null; }
+    }
+    on('exact-create', () => {
+      const studyId = el('study').value;
+      const unknowns = [...el('unknowns').querySelectorAll('input:checked')].map(input => input.value);
+      void exactOperation({ method: 'create', studyId, unknowns }, result => {
+        el('exact-capsule').value = result.capsule; el('exact-status').textContent = 'Native capsule created. Prepare separately.';
+      });
+    });
+    on('exact-prepare', () => {
+      const capsule = el('exact-capsule').value;
+      void exactOperation({ method: 'prepare', capsule }, preview => {
+        if (el('exact-capsule').value !== capsule) return;
+        exactPreview = { capsule, preview }; el('exact-run').disabled = false;
+        el('exact-status').textContent = 'Exact versions match. Recalculate separately.';
+      });
+    });
+    on('exact-run', () => {
+      const selected = exactPreview;
+      if (!selected || selected.capsule !== el('exact-capsule').value) return;
+      void exactOperation({ method: 'recalculate', ...selected }, result => {
+        el('exact-comparison').textContent = JSON.stringify(result.comparison, null, 2);
+        el('exact-fresh').value = result.capsule;
+        el('exact-status').textContent = 'Fresh result compared. Original capsule unchanged.';
+      });
+    });
   }
   if (client.prepareReplay) {
     on('prepare-replay', async () => {
@@ -272,7 +326,7 @@ export function mountChainF(container, client, { prefix = '', saveEvidence } = {
   })();
   return { dispose() {
     if (disposed) return;
-    invalidateReplay();
+      invalidateReplay(); invalidateExact();
     disposed = true; ++generation; controller.cancel(); listeners.abort(); root.remove();
   } };
 }

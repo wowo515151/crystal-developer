@@ -1,11 +1,12 @@
 import { createWorkbenchNativeCommandConsole } from '../../headless/src/workbench-native-command-console.ts';
 import { ConsoleJSONError, consoleResponseText, parseConsoleJSON } from '../src/console-json.ts';
+import { mountExactReplayConsole } from './exact.mjs';
 
 const methods = ['getCapabilities','getApiReference','runSyntheticThermal','inspectSyntheticThermalProject','runChainF','inspectChainFProject'];
 let nextFeedbackId = 0;
 
 /** Local text controls for the fixed native study interface. */
-export function mountNativeCommandConsole(root, catalogues) {
+export function mountNativeCommandConsole(root, catalogues, exactCommand) {
   root.innerHTML = `<h2>Native study command console</h2>
     <p>Run a declared synthetic thermal or route-cost study, or inspect its saved result. Commands are JSON data.
     Synthetic results do not establish measured performance.</p>
@@ -101,5 +102,8 @@ export function mountNativeCommandConsole(root, catalogues) {
   void createWorkbenchNativeCommandConsole(catalogues).then(value => {
     if (disposed) return; host = value; el('check').disabled = false; el('run').disabled = false; status('Native study commands are ready.');
   }).catch(() => { if (!disposed) status('Native study interface is unavailable.'); });
-  return () => { if (disposed) return; disposed = true; listeners.abort(); host = null; invalidate(); };
+  const exactRoot = exactCommand ? root.ownerDocument.createElement('section') : null;
+  if (exactRoot) root.append(exactRoot);
+  const disposeExact = exactRoot ? mountExactReplayConsole(exactRoot, exactCommand) : null;
+  return () => { if (disposed) return; disposed = true; disposeExact?.(); listeners.abort(); host = null; invalidate(); };
 }

@@ -58,6 +58,7 @@ import { createWorkbenchChainESource } from '../../headless/src/workbench-chain-
 import { mountChainD } from '../chain-d/view.mjs';
 import { mountCapturedChainB } from '../chain-b/view.mjs';
 import { mountNativeCommandConsole } from '../native-command-console/view.mjs';
+import { connectExactChainF } from '../chain-f/exact-client.mjs';
 import { mountSyntheticThermal } from '../chain-thermal/view.mjs';
 import { mountSyntheticCeramic } from '../chain-ceramic/view.mjs';
 import { mountSyntheticZT } from '../chain-zt/view.mjs';
@@ -84,6 +85,7 @@ import {
   sealMgoRouteCostScenarioComparison, verifyMgoRouteCostScenarioComparisonHistory,
 } from '../../../packages/data/src/mgo-process-reference.ts';
 
+const exactChainFCommand = await connectExactChainF();
 const byId = id => document.getElementById(id);
 const detectorView = mountDeclaredDetector(byId('declared-detector-panel'), {
   current: () => session,
@@ -147,6 +149,7 @@ const chainEView = mountChainE(byId('chain-e-panel'), { prefix: 'workbench-chain
   loadReplaySource: loadEReplaySource, isReplayCurrent, prepareReplay: prepareEReplay,
   compareReplay: compareChainEReplay, saveReplayEvidence: saveEReplayEvidence, saveNativeE: saveNativeEEvidence });
 chainDView = mountChainD(byId('chain-d-panel'), { prefix: 'workbench-chain-d-', saveEvidence,
+  exactCommand: exactChainFCommand,
   getCapture: cid => chainAView.retainedCapture(cid), loadReplaySource, isReplayCurrent,
   prepareReplay: prepareDReplay, compareReplay: compareChainDReplay, saveReplayEvidence, saveNativeEvidence: saveNativeDEvidence });
 mountSyntheticThermal(byId('chain-thermal-panel'), { prefix: 'workbench-chain-thermal-', saveEvidence });
@@ -335,10 +338,10 @@ const registry = new CatalogueRegistry(location.origin, pointers, {
   createArithmetic: () => new RationalArithmetic(), createMoney: () => new FinancialArithmetic(),
   referenceAudit: { createEconomics: () => new EconomicsEngine(ownedCatalogueContracts) },
 }, ownedCatalogueContracts, { allowLoopbackTestOrigin: location.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) });
-mountNativeCommandConsole(byId('native-command-console'), registry);
+mountNativeCommandConsole(byId('native-command-console'), registry, exactChainFCommand);
 export { registry as workbenchCatalogues };
 export const chainFClient = createDeclaredChainFClient(registry);
-mountChainF(byId('chain-f-panel'), chainFClient, { prefix: 'workbench-chain-f-', saveEvidence });
+mountChainF(byId('chain-f-panel'), chainFClient, { prefix: 'workbench-chain-f-', saveEvidence, exactCommand: exactChainFCommand });
 const candidateView = mountCandidateProposals(byId('candidate-proposals-panel'), { choices: declaredCandidateChoices, run: runDeclaredCandidateProposal,
   screen: runDeclaredCandidateScreen, terminal: runDeclaredCandidateTerminal, terminalDemo: declaredTerminalDemo,
   canSaveTerminal: result => { try { readIssuedCandidateTerminal(result); return true; } catch { return false; } },

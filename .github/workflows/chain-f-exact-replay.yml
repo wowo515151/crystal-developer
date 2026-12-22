@@ -1,0 +1,109 @@
+name: Native exact-version replay
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+      probe_id:
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: chain-f-exact-replay
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'wowo515151/crystal-developer' && github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      phase: ${{ steps.exercise.outputs.phase }}
+      identities: ${{ steps.exercise.outputs.identities }}
+    steps:
+      - name: Retrieve reviewed first-party closure
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$PROBE_ID" =~ ^[0-9a-f-]{36}$ && "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          profile=solver-pipeline/hosted-chain-f-exact-replay/profile.json
+          git sparse-checkout set --no-cone "/$profile"
+          git checkout --detach FETCH_HEAD
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '8d5e0618b31b5925a41f69b918d5d9551b9cc8b347ae4a24a82afb49a1d17bdd' ]]
+          jq -e '.version == 1 and .scope == "chain-f-exact-native-replay" and (.files | length == 341) and (.assets | length == 23)' "$profile" >/dev/null
+          paths=("/$profile" "/.github/workflows/chain-f-exact-replay.yml")
+          while IFS= read -r file; do
+            case "$file" in
+              LICENSE|THIRD_PARTY_NOTICES|solar-reference/schinke-2015-silicon-alpha-table-i.json|detector-reference/liu-2023-response.json|literature-pipeline/adopted-pin.json|literature-pipeline/facts.json|literature-pipeline/sources.json|reference-pipeline/adopted-pins.json|reference-pipeline/facts.json|reference-pipeline/planning-assumptions.json) ;;
+              *) [[ "$file" =~ ^(apps|packages|scripts|dataviewer|solver-pipeline|tests|literature-pipeline|recipe-pipeline|reference-pipeline|electronic-pipeline)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
+            esac
+            paths+=("/$file")
+          done < <(jq -r '.files[].path, .assets[].path' "$profile")
+          git sparse-checkout set --no-cone "${paths[@]}"
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+      - name: Verify source, workflow and complete workbench input pins
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          export GIT_NO_LAZY_FETCH=1
+          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-chain-f-exact-replay/profile.json --commit "$EXPECTED_SHA" --workflow .github/workflows/chain-f-exact-replay.yml --workbench --runner scripts/check-chain-f-exact-replay.mjs --runner-sha256 83e835ba77f1bff4ce8e820c01ee31531c12be3e6b951032a23e22d8cb21c209 >/dev/null
+      - name: Exercise native, headless and emitted workbench replay
+        id: exercise
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          export GIT_NO_LAZY_FETCH=1
+          "$node" --experimental-strip-types scripts/check-chain-f-exact-replay.mjs
+  identities:
+    needs: verify
+    if: always() && needs.verify.result == 'success'
+    name: Exact replay identities ${{ needs.verify.outputs.identities }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - env:
+          IDS: ${{ needs.verify.outputs.identities }}
+          PHASE: ${{ needs.verify.outputs.phase }}
+        run: '[[ "$PHASE" == PASS && "$IDS" =~ ^[a-f0-9]{64},[a-f0-9]{64},[a-f0-9]{64}$ ]]'
+  failure-phase:
+    needs: verify
+    if: always() && needs.verify.result == 'failure'
+    name: Exact replay phase ${{ needs.verify.outputs.phase }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - env:
+          PHASE: ${{ needs.verify.outputs.phase }}
+        run: '[[ "$PHASE" =~ ^[A-Z_]{1,40}$ ]]'
