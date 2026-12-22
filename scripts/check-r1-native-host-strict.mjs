@@ -21,7 +21,7 @@ const diagnostics = ts.getPreEmitDiagnostics(program);
 assert.ok(diagnostics.length <= 200);
 const locations = diagnostics.map(d => {
   const relative = d.file ? path.relative(process.cwd(), d.file.fileName).replaceAll('\\', '/') : 'GLOBAL';
-  assert.match(relative, /^(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+$/);
+  assert.match(relative, /^(?:[A-Za-z0-9_@.-]+\/)*[A-Za-z0-9_@.-]+$/);
   assert.ok(!relative.split('/').includes('..') && relative.length <= 100);
   const line = d.file && d.start !== undefined ? d.file.getLineAndCharacterOfPosition(d.start).line + 1 : 0;
   assert.ok(d.code >= 1000 && d.code < 100000 && line < 100000);
@@ -35,4 +35,5 @@ for (const location of locations) {
 assert.ok(groups.length <= 40);
 appendFileSync(process.env.GITHUB_OUTPUT, 'count=' + diagnostics.length + '\n');
 appendFileSync(process.env.GITHUB_OUTPUT, 'groups=' + JSON.stringify(groups.length ? groups : ['PASS']) + '\n');
-if (diagnostics.length) throw new Error('NATIVE_HOST_STRICT_DIAGNOSTICS');
+// The workflow's enforcing job requires count zero. Keeping this reporting
+// job successful makes its bounded outputs available to dependent jobs.

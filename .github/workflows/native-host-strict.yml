@@ -38,6 +38,18 @@ jobs:
       - name: Enforce strict native host types
         id: types
         run: node scripts/check-r1-native-host-strict.mjs
+  enforce:
+    needs: verify
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - env:
+          RESULT: ${{ needs.verify.result }}
+          COUNT: ${{ needs.verify.outputs.count }}
+        run: |
+          [[ "$RESULT" == success && "$COUNT" == 0 ]]
   diagnostic-locations:
     needs: verify
     if: always() && needs.verify.outputs.groups != ''
@@ -55,4 +67,4 @@ jobs:
           COUNT: ${{ needs.verify.outputs.count }}
         run: |
           [[ "$COUNT" =~ ^[0-9]+$ ]]
-          [[ "$GROUP" =~ ^(PASS|[A-Za-z0-9_./:,-]+)$ ]]
+          [[ "$GROUP" =~ ^(PASS|[A-Za-z0-9_@./:,-]+)$ ]]
