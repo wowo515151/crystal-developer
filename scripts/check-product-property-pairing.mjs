@@ -6,7 +6,7 @@ import { assertNoRootExtensions } from './bootstrap-policy.mjs';
 // Only fixed phase names reach the official step output. No fixture data or
 // exception text is published. Observe bootstrap failures before imports.
 const phase = name => {
-  assert.ok(['GUARDS', 'TYPES', 'PAIRING', 'PASS'].includes(name));
+  assert.ok(['GUARDS', 'TYPES', 'PAIRING', 'FIXTURE', 'OPEN', 'SEARCH', 'PLAN', 'COST', 'VIEW', 'ASSERT', 'PASS'].includes(name));
   appendFileSync(process.env.GITHUB_OUTPUT, 'phase=' + name + '\n');
 };
 phase('GUARDS');
@@ -35,7 +35,7 @@ const validators = { ...await import('../packages/contracts/generated/validators
 const { default: Fraction } = await import('fraction.js');
 const { default: Decimal } = await import('decimal.js');
 const { checkProductPropertyPairing } = await import('../tests/r1-native/product-property-pairing.mjs');
-const result = await checkProductPropertyPairing({ validators, Fraction, Decimal });
+const result = await checkProductPropertyPairing({ validators, Fraction, Decimal, checkpoint: phase });
 assert.deepEqual(result, { matched: 2, missingContext: 2 });
 }
 phase('PASS');

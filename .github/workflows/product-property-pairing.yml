@@ -16,6 +16,8 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+    outputs:
+      phase: ${{ steps.pairing.outputs.phase }}
     env:
       NPM_CONFIG_IGNORE_SCRIPTS: 'true'
       NPM_CONFIG_AUDIT: 'false'
@@ -58,5 +60,18 @@ jobs:
           TYPES: ${{ steps.types.outcome }}
           TYPE_PHASE: ${{ steps.types.outputs.phase }}
         run: |
-          case "$PHASE" in GUARDS|TYPES|PAIRING|PASS) ;; *) exit 1 ;; esac
+          case "$PHASE" in GUARDS|TYPES|PAIRING|FIXTURE|OPEN|SEARCH|PLAN|COST|VIEW|ASSERT|PASS) ;; *) exit 1 ;; esac
           test "$TYPES" = success && test "$TYPE_PHASE" = PASS && test "$OUTCOME" = success && test "$PHASE" = PASS
+  boundary:
+    needs: verify
+    if: always() && needs.verify.result != 'skipped'
+    name: CD066 boundary ${{ needs.verify.outputs.phase || 'UNAVAILABLE' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Validate fixed boundary metadata
+        env:
+          PHASE: ${{ needs.verify.outputs.phase }}
+        run: |
+          case "$PHASE" in GUARDS|TYPES|PAIRING|FIXTURE|OPEN|SEARCH|PLAN|COST|VIEW|ASSERT|PASS) ;; *) exit 1 ;; esac

@@ -8,11 +8,13 @@ import { sourceFixture, sha } from './fixture.mjs';
 // Explicitly declare a ceramic specimen in this fictional study. The source
 // catalogue requires specimen and product forms to match exactly.
 export async function checkProductPropertyPairing(environment) {
+  const checkpoint = name => environment.checkpoint?.(name);
   const requestedConditions = {
     temperature: { value: 500, unit: 'K' }, direction: 'synthetic-isotropic-average', tensorConvention: 'scalar-isotropic',
     doping: 'synthetic-undoped', carrierType: 'synthetic-electrons', carrierConcentration: { value: 1e25, unit: '1/m3' },
     measurementMethod: 'synthetic:hand-transport', contribution: 'total', electricalBoundary: 'open-circuit',
   };
+  checkpoint('FIXTURE');
   const fixture = await sourceFixture(environment, dataset => {
     const form = value => { if (value?.status === 'known' && value.value === 'dense-polycrystalline-pellet') value.value = 'ceramic-body'; };
     const recipe = item => {
@@ -52,23 +54,29 @@ export async function checkProductPropertyPairing(environment) {
     return result.value;
   };
   try {
+    checkpoint('OPEN');
     const catalog = await invoke('catalog.open', ['tutorial-solid-state@1']);
     const scenario = await invoke('inputs.costScenario', ['baseline']);
+    checkpoint('SEARCH');
     const found = await invoke('materials.search', [{ catalog, properties: [{ id: 'zt', at: { temperatureK: 500 } }],
       evidencePolicy: 'tutorial-records', unknown: 'separate', limit: 100 }]);
     for (const [conditions, expected] of [[requestedConditions, 'matched-declared-specimen'],
       [{ temperature: { value: 500, unit: 'K' } }, 'unavailable']]) {
+      checkpoint('PLAN');
       const paths = await invoke('synthesis.plan', [{ catalog, targets: found.matches, scenario,
         product: { form: 'ceramic-body', acceptedMassKg: 1, conditions },
         limits: { maxSteps: 4, maxStates: 10000, maxRoutesPerTarget: 3 } }]);
       assert.equal(paths.routes.count, 2);
+      checkpoint('COST');
       const evaluations = await invoke('cost.evaluate', [{ routes: paths.routes, scenario, missingInputs: 'separate' }]);
       const rows = (await invoke('results.page', [evaluations, { offset: 0, limit: 2 }])).rows;
       assert.equal(rows.length, 2);
       for (const row of rows) {
+        checkpoint('VIEW');
         const view = await invoke('view.costs', [{ id: 'view:pairing', evaluationId: row.id }]);
         const descriptor = store.read(await store.select(view.backing.id), { offset: 0, limit: 1 }).rows[0].value;
         const context = descriptor.productCostContext;
+        checkpoint('ASSERT');
         assert.equal(context.status, 'known');
         assert.equal(context.candidatePropertyPairing, expected);
         assert.equal(context.scientificAdmission, false);
