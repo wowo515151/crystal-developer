@@ -45,6 +45,7 @@ jobs:
           set -euo pipefail
           node scripts/generate-contracts.mjs --out .cd066-generated >/dev/null
           manifest=.cd066-generated/packages/contracts/generated/manifest.json
+          cmp "$manifest" packages/contracts/generated/manifest.json
           jq -r '.outputHashes | to_entries[] | [.key, .value] | @tsv' "$manifest" | while IFS=$'\t' read -r path digest; do
             [[ "$path" =~ ^packages/(contracts|sdk)/generated/[A-Za-z0-9_.-]+$ && "$digest" =~ ^[0-9a-f]{64}$ ]]
             [[ "$(sha256sum ".cd066-generated/$path" | cut -d ' ' -f 1)" == "$digest" ]]

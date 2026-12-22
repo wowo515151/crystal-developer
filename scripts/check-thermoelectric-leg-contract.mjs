@@ -59,6 +59,12 @@ try {
     const { checkThermoelectricLegContract } = await import('../tests/r1-native/thermoelectric-leg-contract.mjs');
     assert.deepEqual(await checkThermoelectricLegContract({ validators, Fraction, Decimal, checkpoint: phase }),
       { positive: 2, noScaledCount: 2, legacy: 2, incompatible: 2, unsupported: 3 });
+    // The shared catalogue now accepts the explicit two-producer study.
+    // Retain the existing one-producer ceramic-piece consumer unchanged.
+    phase('PAIRING');
+    const { checkProductPropertyPairing } = await import('../tests/r1-native/product-property-pairing.mjs');
+    assert.deepEqual(await checkProductPropertyPairing({ validators, Fraction, Decimal }, 'ceramic-piece'),
+      { matched: 2, missingContext: 2, unsupportedTransport: true, pieceBindings: 2, pieceAbstentions: 4 });
   }
   phase('PASS');
 } catch (error) {
