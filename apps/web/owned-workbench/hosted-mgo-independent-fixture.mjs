@@ -9,7 +9,7 @@ try {
   phase = 'COMPARE'; el('run').click();
   await wait(() => /Comparison complete|Comparison unavailable/.test(el('status').textContent));
   const value = JSON.parse(el('result').textContent), a = value.accounting;
-  if (a.attempted !== 18 || a.eligible !== 7 || a.succeeded + a.failed !== 7 || a.excluded !== 11 ||
+  if (a.attempted !== 17 || a.eligible !== 7 || a.succeeded + a.failed !== 7 || a.excluded !== 10 ||
       value.scientificAdmission || value.independentAbsolutePressureValidation) throw Error();
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(value)));
   const sha = Array.from(new Uint8Array(digest), v => v.toString(16).padStart(2, '0')).join('');

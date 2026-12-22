@@ -41,7 +41,7 @@ async function main() {
   const response=JSON.parse(await dispatchMgoIndependentAgent(JSON.stringify(command)));
   check(response.ok&&JSON.stringify(response.value)===JSON.stringify(value),'AGENT_PARITY');
   const a=value.accounting;
-  check(a.attempted===18&&a.eligible===7&&a.succeeded+a.failed===7&&a.excluded===11&&
+  check(a.attempted===17&&a.eligible===7&&a.succeeded+a.failed===7&&a.excluded===10&&
     !value.scientificAdmission&&!value.independentAbsolutePressureValidation,'ACCOUNTING');
   check(value.rows.every(r=>Math.abs(r.relativeDifference-(r.predictedKgM3-r.densityGPerCm3*1000)/(r.densityGPerCm3*1000))<1e-14&&
     r.screen===(Math.abs(r.relativeDifference)<=0.005?'pass':'fail')),'REFERENCE');

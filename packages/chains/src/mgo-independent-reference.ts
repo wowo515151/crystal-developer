@@ -2,7 +2,7 @@ import { estimateMgoEos } from './mgo-eos-service.ts';
 import { sha256Text } from './sha256.ts';
 import { freeze, fail, parseJSON } from '../../imports/src/json.ts';
 
-export const mgoIndependentReferenceSHA256 = '98326a8d64798020891a8bb0471951a30859dad6a23a476531c98ac589d7baa2';
+export const mgoIndependentReferenceSHA256 = 'bba25260d4391724d911d6281ed93818ce11e65525a4e721c62b3c7b4d48c373';
 interface Reference {
   id: string; source: { doi: string }; conditions: { temperatureK: number };
   protocol: { maxPressureGPa: number; relativeDensityTolerance: number };

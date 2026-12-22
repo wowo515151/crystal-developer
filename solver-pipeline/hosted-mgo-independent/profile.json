@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "c786ec7256492ffc52f243b98405bdebec0202f7",
+  "sourceBase": "b142b5c19f938ee077a957efbc3de13826c1c75b",
   "scope": "mgo-independent",
   "files": [
     {
@@ -461,8 +461,8 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-mgo-independent-fixture.mjs",
-      "gitBlob": "9a8fc9bd8412fbc177a966c094db909f9f000f47",
-      "sha256": "f3022e931e633023b3132d2b9a30538951ad63c7f2d8811bf314924e0522b048",
+      "gitBlob": "d004ff0836c042db3214dd7bc302019f07dab373",
+      "sha256": "f4fabfddfcb04cbec77a26c27fa95d1ba0be3ab2352e8f07e9237557fcf79dee",
       "bytes": 1497
     },
     {
@@ -1319,8 +1319,8 @@
     },
     {
       "path": "packages/chains/src/mgo-independent-reference.ts",
-      "gitBlob": "f0790c8381f14b119ebf285e286d68f91cf8af4f",
-      "sha256": "70872fa5335fd21b34b7628f2b1b285aa02bdb29a0f8b2bbded3130689cb4d08",
+      "gitBlob": "78a8e352145dba7fd31e9c10c34db3c0928d41a1",
+      "sha256": "8fb27b615f5e14911e51e42e5c628dc2c78634194de351c2a2aa514fb1226915",
       "bytes": 3015
     },
     {
@@ -2195,8 +2195,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "321069b46f1eb363d2bcab3b14ca814d0ecb89ad",
-      "sha256": "d3834ac196a77115437e8684533cac9c616c95c4beb51a3b9998255a69ee6a79",
+      "gitBlob": "da65252fd24cd08aac84d00458c8ddfcbf14d8ca",
+      "sha256": "1d29ff7f8fcf144ddfb9b872488cddffffdc4fc0f6d4fd87066f96bba7c1c4c4",
       "bytes": 56084
     },
     {
@@ -2237,8 +2237,8 @@
     },
     {
       "path": "scripts/verify-mgo-independent.mjs",
-      "gitBlob": "b41ab77c6154c0942d12ba19f37b934d94c8f619",
-      "sha256": "61a5db22d6cb012830788d62e7b0faea665a52ddfd81c0d8ac80aebf82198148",
+      "gitBlob": "8efaee70cac67d2be22ae9ac7f9b5b30c863e951",
+      "sha256": "74694491aeeeeee383d62a76e51e487117cc8d1a64f836039ade4e0b20e85b76",
       "bytes": 10403
     },
     {
@@ -2425,9 +2425,9 @@
     },
     {
       "path": "packages/ceramics/data/mgo-li-2006-independent.json",
-      "gitBlob": "978c8d90bfe1ca6171fe3ba8e7c1bdf2533d02dd",
-      "sha256": "98326a8d64798020891a8bb0471951a30859dad6a23a476531c98ac589d7baa2",
-      "bytes": 2144
+      "gitBlob": "8f6e599616cea455f8be91a469ad472ba0feae81",
+      "sha256": "bba25260d4391724d911d6281ed93818ce11e65525a4e721c62b3c7b4d48c373",
+      "bytes": 2141
     }
   ]
 }

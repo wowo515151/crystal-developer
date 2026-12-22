@@ -11,7 +11,7 @@
   "modules": [
     {
       "path": "packages/ceramics/data/mgo-li-2006-independent.json",
-      "sha256": "98326a8d64798020891a8bb0471951a30859dad6a23a476531c98ac589d7baa2"
+      "sha256": "bba25260d4391724d911d6281ed93818ce11e65525a4e721c62b3c7b4d48c373"
     },
     {
       "path": "packages/chains/src/lithium-niobate-screen.ts",
@@ -1259,7 +1259,7 @@
     },
     {
       "path": "packages/chains/src/mgo-independent-reference.ts",
-      "sha256": "70872fa5335fd21b34b7628f2b1b285aa02bdb29a0f8b2bbded3130689cb4d08"
+      "sha256": "8fb27b615f5e14911e51e42e5c628dc2c78634194de351c2a2aa514fb1226915"
     },
     {
       "path": "apps/web/owned-workbench/mgo-independent-view.mjs",

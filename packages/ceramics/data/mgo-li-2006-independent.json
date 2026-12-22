@@ -17,14 +17,14 @@
     "uncertainty": "Table 1 density one standard deviation 0.006–0.007 g/cm3; pressure is derived and correlated"
   },
   "protocol": {
-    "selection": "First seven Table 1 rows, initial compression branch, in printed order; remaining eleven decompression rows excluded to avoid repeated states.",
+    "selection": "First seven Table 1 rows, initial compression branch, in printed order; remaining ten decompression rows excluded to avoid repeated states.",
     "maxPressureGPa": 11,
     "relativeDensityTolerance": 0.005,
     "toleranceBasis": "Predeclared engineering screening threshold of 0.5% relative density, not statistical significance or model uncertainty. No fit adjustment.",
     "model": "Speziale et al. 2001 fixed-K BM3 300 K, 0–52.2 GPa"
   },
   "excluded": {
-    "count": 11,
+    "count": 10,
     "reason": "decompression branch outside declared selection"
   },
   "rows": [
