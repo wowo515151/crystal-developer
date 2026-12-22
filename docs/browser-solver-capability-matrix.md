@@ -65,3 +65,26 @@ native-cleared workflows. It does not waive rights, permit local foreign-code
 downloads, or authorize retrying a refused operation. Preserve exact failures
 and held output routes. New numerical or threading claims need their own actual
 mandatory compute and readback evidence.
+
+## DataViewer consumer boundary — 2026-12-22 UTC
+
+GANSU and GPU.js compute results above are dated hosted qualifications. Their
+runtime assets and the TypeScript scheduler are not provisioned by the normal
+DataViewer build. The registry now imports their hosts only on explicit use,
+so the default module graph does not require that hosted-only closure. The
+[first import check](https://github.com/wowo515151/crystal-developer/actions/runs/50977579935)
+failed at IMPORT. Its source omitted a required `.js` module from the test
+server allowlist. The [corrected check](https://github.com/wowo515151/crystal-developer/actions/runs/50978164646)
+passed default and opt-in metadata lookup using copied pinned DataViewer files
+and the actual site versioning transform. It did not execute a solver, build
+the complete site, provision public assets or qualify the opt-in runtime on
+Pages. Existing HiGHS and ONNX hosts likewise require a separately supplied
+scheduler and runtime closure for any deployed opt-in use.
+
+The normal staging script currently covers NMA.js, OpenMM, WebGPU-Q, LAMMPS
+and Molstar. Its copy step validates engine-specific manifests and notices.
+GANSU would need reviewed loader, worker and WASM distribution and dependency
+notices. GPU.js would need the pinned browser bundle and its distribution
+notices. Both would also need the scheduler emitted as browser JavaScript at
+a resolvable site URL. The hosted qualification server supplied these routes.
+No normal-build provisioning or public redistribution qualification is claimed.
