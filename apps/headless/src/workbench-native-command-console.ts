@@ -18,7 +18,7 @@ const fail = (code, message) => { throw new AutomationFault(code, message); };
 /** Private, same-page native study interface. No source execution or caller-provided host. */
 export async function createWorkbenchNativeCommandConsole(catalogues?: CatalogueRegistry) {
   const methods = catalogues ? availableMethods : availableMethods.slice(0, 4);
-  const response = await fetch('/workbench-build.json', { redirect: 'error', cache: 'no-store' });
+  const response = await fetch('/crystal-developer/workbench-build.json', { redirect: 'error', cache: 'no-store' });
   if (!response.ok) fail('UNAVAILABLE', 'The workbench build identity is unavailable.');
   const { identityInputs } = await response.json();
   const encoder = new TextEncoder();
@@ -29,7 +29,7 @@ export async function createWorkbenchNativeCommandConsole(catalogues?: Catalogue
   for (const [index, path] of paths.entries()) {
     const pin = identityInputs.files.find(file => file.path === path);
     if (!pin || pin.bytes > 131072) fail('UNAVAILABLE', 'A fixed command schema is unavailable.');
-    const resource = await fetch('/' + path, { redirect: 'error', cache: 'no-store' });
+    const resource = await fetch('/crystal-developer/' + path, { redirect: 'error', cache: 'no-store' });
     if (!resource.ok || !resource.body) fail('UNAVAILABLE', 'A fixed command schema is unavailable.');
     const reader = resource.body.getReader(), chunks = []; let count = 0;
     try {

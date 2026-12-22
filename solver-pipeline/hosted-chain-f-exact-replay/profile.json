@@ -185,9 +185,9 @@
     },
     {
       "path": "apps/headless/src/workbench-native-command-console.ts",
-      "gitBlob": "3768df39baf03b1a705c8111c6dc37e4984ed034",
-      "sha256": "7000f47bd0beaac09d75db373c8c5744379ec57f712296abd48e829582806f24",
-      "bytes": 9770
+      "gitBlob": "16f9f6e0fd8e7f34cbded24a1e49fd76089cf339",
+      "sha256": "3d3b0ce0d4d0980e6625033d9272982049704e7ce984259b5fb08684455fd8ca",
+      "bytes": 9806
     },
     {
       "path": "apps/headless/src/workbench-orbital-evidence.ts",
@@ -2003,8 +2003,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "cb54f75fab6f1077c8e155d3232dd8a9cc11188c",
-      "sha256": "a202f453a4af7478f939ef39236a0aba0111d58a223e98c2fe98781f8cb46364",
+      "gitBlob": "daa338af02b58cefb0188eb45efd448c9f9d40d6",
+      "sha256": "c7613726ecd4a7cd7fcaf6f97a912ccd082ca30b5fee25b0e703dadf0b078fd4",
       "bytes": 56386
     },
     {
@@ -2045,9 +2045,9 @@
     },
     {
       "path": "scripts/verify-owned-workbench-build.mjs",
-      "gitBlob": "062525f37c9d5ee6cb2b33f0e831ed4f7e5b3deb",
-      "sha256": "7e383fbac486afc14d51bf54002b6b0751f399896930be2686b36944f3571756",
-      "bytes": 3594
+      "gitBlob": "13e3b59bedce1e96c9aa5c779c96ff3c5a69c0ee",
+      "sha256": "ecc27c05d1a0120a6d74af965a173cde74a6d2192663b50d71dff03004dbccbb",
+      "bytes": 3801
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",

@@ -47,6 +47,8 @@ export function verifyOwnedWorkbenchBuild(directory, expectedSHA256) {
   }
   const index = routes.get('/crystal-developer/index.html');
   check(index && routes.has('/crystal-developer/apps/web/owned-workbench/entry.mjs'), 'Missing workbench entry');
+  check(!routes.has('/crystal-developer/workbench-build.json'), 'Build manifest route collision');
+  routes.set('/crystal-developer/workbench-build.json', { type: 'application/json', body: manifestBytes });
   routes.set('/crystal-developer/', index);
   return { routes, manifest, files: manifest.files.length, bytes: total, manifestSHA256: expectedSHA256 };
 }

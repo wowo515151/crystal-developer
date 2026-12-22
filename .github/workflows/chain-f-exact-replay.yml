@@ -51,7 +51,7 @@ jobs:
           profile=solver-pipeline/hosted-chain-f-exact-replay/profile.json
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '330041a570a3446bed39ce04ba8be80338c9ec384d9e5377af7601f51ae49864' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '650ebcb8aa89a3b9423e0ea6463c326df6d9779da42ddd35656a83ac42b89727' ]]
           jq -e '.version == 1 and .scope == "chain-f-exact-native-replay" and (.files | length == 342) and (.assets | length == 23)' "$profile" >/dev/null
           paths=("/$profile" "/.github/workflows/chain-f-exact-replay.yml")
           while IFS= read -r file; do
