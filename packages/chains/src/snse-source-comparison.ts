@@ -1,0 +1,35 @@
+import { nguyenSnSeCurveInputs } from '../../data/src/te-nguyen-snse-reference.mjs';
+import { zhouSnSeElectricalCurveInputs } from '../../data/src/te-zhou-snse-reference.mjs';
+import { calculateNguyenSnSeReference } from '../../thermoelectric/src/nguyen-snse-reference.ts';
+import { calculateZhouSnSeElectricalReference } from '../../thermoelectric/src/zhou-snse-reference.ts';
+
+export type SnSeSource = 'nguyen' | 'zhou';
+export function snseSourceTemperatures(source: SnSeSource): readonly number[] {
+  if (source !== 'nguyen' && source !== 'zhou') throw Object.assign(Error('Unknown source.'), { code: 'VALIDATION_FAILED' });
+  const curves = source === 'nguyen' ? nguyenSnSeCurveInputs : zhouSnSeElectricalCurveInputs;
+  return curves[0].samples.map(point => point.temperature);
+}
+/** Exact-knot source-class arithmetic. No specimen or transport-model admission. */
+export async function compareSnSeSource(source: SnSeSource, temperatureK: number, signal?: AbortSignal) {
+  const fail = (code: string): never => { throw Object.assign(Error('Source comparison unavailable.'), { code }); };
+  if (signal?.aborted) fail('CANCELLED');
+  if ((source !== 'nguyen' && source !== 'zhou') || !Number.isFinite(temperatureK) || temperatureK <= 0 || temperatureK > 10000)
+    fail('VALIDATION_FAILED');
+  const reference = source === 'nguyen' ? await calculateNguyenSnSeReference() : await calculateZhouSnSeElectricalReference();
+  if (signal?.aborted) fail('CANCELLED');
+  const curves = source === 'nguyen' ? nguyenSnSeCurveInputs : zhouSnSeElectricalCurveInputs;
+  const snapshot = reference.sourceSnapshot as unknown as Record<string, any>;
+  const sourceInfo = source === 'nguyen'
+    ? { citation: snapshot.citation, doi: snapshot.doi, article: snapshot.article, rights: snapshot.rights, class: snapshot.class }
+    : { citation: snapshot.source.citation, doi: snapshot.source.doi, article: snapshot.source.articleURL,
+      rights: snapshot.source.license, class: snapshot.electrical.class };
+  const metadata = { source, temperatureK, sourceInfo, sourceSnapshotSHA256: reference.sourceSnapshotSHA256,
+    curveSHA256: reference.curveSHA256, scope: 'source-class-only' as const, scientificAdmission: false as const,
+    specimenIdentity: 'unverified' as const, uncertainty: 'not-propagated' as const,
+    thermalJoin: 'unavailable' as const, interpolation: 'none' as const };
+  const row = reference.results.find(item => item.temperatureK === temperatureK);
+  if (!row) return { ...metadata, status: 'unknown' as const, reason: 'EXACT_SOURCE_KNOT_REQUIRED', inputs: null, calculation: null };
+  const inputs = curves.map(curve => ({ quantity: curve.quantity, unit: curve.unit,
+    sample: curve.samples.find(point => point.temperature === temperatureK) ?? null }));
+  return { ...metadata, status: 'compared' as const, reason: null, inputs, calculation: row.calculation };
+}

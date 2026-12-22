@@ -2,13 +2,19 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "497997a6ebde6cbfba406050f2217878975d9dacdaaea19ff3ef24e544aba24e"
+    "sha256": "bee1a0bc34f6dac7e0326c5b262f70dfc8e39c69f7a763162f040580cd50ff94"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "ea1efecc2aab778fa9a3cbdd65fc4c7616a970d120a6760d09c6bb3d203f5c98"
+    "sha256": "99dacdfbc2c72c0f09661d2de284c0de668f1a5831d003a68b2b472bc501989d"
   },
   "modules": [
+    {"path": "apps/web/owned-workbench/snse-source-view.mjs","sha256": "4bed3d955eb9ec7e13162cb6e94c3bfcb1c19dd11743c7096fdb8548212c2fe2"},
+    {"path": "packages/chains/src/snse-source-comparison.ts","sha256": "867e2e1051d5c709fe41aeaa4f623053e065b6e96ce5e46176d6bdea990508c7"},
+    {"path": "packages/data/src/te-nguyen-snse-reference.mjs","sha256": "ffeff62037b81b2e5d2acd24277696a65260009f86364911cb461b39435be7c9"},
+    {"path": "packages/data/src/te-zhou-snse-reference.mjs","sha256": "890666563663fbc10a7ad2fff7610cc776f327f0d48367ec2bb8ef1c7a409678"},
+    {"path": "packages/thermoelectric/src/nguyen-snse-reference.ts","sha256": "12c22c1c04f95a868059b7cb31e564e15aa716c936f4d54baccb337532dad18e"},
+    {"path": "packages/thermoelectric/src/zhou-snse-reference.ts","sha256": "6038daf84121ef8a30db1f18838e3cbe78568ad7720aa6e640d3aa890b5387ad"},
     {"path": "apps/web/owned-workbench/liu-response-view.mjs", "sha256": "d67c6e9c7405e20c76920f4c1212908a7c9b2b491bbb2da26490aaa3c385468c"},
     {"path": "packages/chains/src/liu-response-comparison.ts", "sha256": "3e309808504c7bddb82ee160b2cd8ee25e08f14d71c716436aecc82bb48ca8a9"},
     {"path": "packages/detectors/src/liu-response-reference.ts", "sha256": "9879d5a4da32a53bd6693f6403fd573822d61fb3c2e01fecee83abadd8bf1500"},

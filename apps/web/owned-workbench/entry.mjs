@@ -32,6 +32,7 @@ import { acquirePubChemIdentityCapture } from '../../../packages/chains/src/pubc
 import { inspectPubChemIdentityCapture, validatePubChemIdentityCids } from '../../../packages/chains/src/pubchem-identity.ts';
 import { inspectSchinkeKnot } from './schinke-query.mjs';
 import { mountSiliconCubicView } from './silicon-cubic-view.mjs';
+import { mountSnSeSourceView } from './snse-source-view.mjs';
 import { mountLiuResponseView } from './liu-response-view.mjs';
 import { mountNist3452View } from './nist-srm3452-view.mjs';
 import { mountOrbitalSource } from '../orbital-source/view.mjs';
@@ -137,6 +138,7 @@ mountSyntheticCeramic(byId('chain-ceramic-panel'), { prefix: 'workbench-chain-ce
 mountSiliconCubicView(byId('silicon-cubic-panel'));
 mountNist3452View(byId('nist-srm3452-panel'));
 mountLiuResponseView(byId('liu-response-panel'));
+mountSnSeSourceView(byId('snse-source-panel'));
 mountSyntheticZT(byId('chain-zt-panel'), { prefix: 'workbench-chain-zt-', saveEvidence });
 mountSyntheticSLME(byId('chain-slme-panel'), { prefix: 'workbench-chain-slme-', saveEvidence });
 mountChainCampaign(byId('chain-campaign-panel'), { prefix: 'workbench-campaign-', getAcquiredStudy: () => chainAView.campaignSnapshot(), saveEvidence });
