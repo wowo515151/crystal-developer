@@ -828,8 +828,8 @@ const optionalWebgpuMdLJ=Object.freeze({
 const optionalGpuJsMatmul = Object.freeze({
   id: 'gpujs-webgpu-matmul', name: 'GPU.js · WebGPU matrix product',
   description: 'Multiply two bounded square matrices using a fixed WebGPU compute kernel.',
-  status: 'Hosted qualification only; opt-in',
-  browserExecution: 'The qualification host supplies the pinned bundle and scheduler. The normal DataViewer build does not provision this runtime. No CPU or WebGL fallback.',
+  status: 'Opt-in provisioned browser adapter',
+  browserExecution: 'The hosted DataViewer build stages the pinned same-origin GPU.js bundle and emits the shared scheduler. WebGPU availability is required; no CPU or WebGL fallback.',
   outputEvidence: 'Returns row-major dimensionless matrix entries and observed dispatch, submission and readback counts.',
   inputExample: { a: [[1, 2], [3, 4]], b: [[5, 6], [7, 8]] },
   evidence: [{ title: 'GPU.js 2.24.1 WebGPU source', url: 'https://github.com/gpujs/gpu.js/tree/95c1d6922e8f14f1a9693193c9efe69cfd58dd48', checkedAt: '2026-12-22' }],
