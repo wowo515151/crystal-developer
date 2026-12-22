@@ -4,7 +4,7 @@ import test from 'node:test';
 import { canonical } from '../../packages/imports/src/json.ts';
 import { MemoryProjectBackend, ProjectStore, ProjectError } from '../../packages/projects/src/store.ts';
 import { ResearchPackageError, sealResearchPackage } from '../../packages/projects/src/research-package.ts';
-import { inspectImportedResearchPackageDependencies } from '../../packages/projects/src/research-package-dependencies.ts';
+import { inspectImportedResearchPackageDependencies, inspectResearchPackageDeclaredIdentities } from '../../packages/projects/src/research-package-dependencies.ts';
 import { createProjectResearchPackage, restoreProjectResearchPackageInert } from '../../apps/headless/src/project-research-package.ts';
 import { projectFixture, projectRunFixture } from './cases.ts';
 
@@ -81,6 +81,30 @@ async function packageFor(f, mode) {
     ...sealed.manifest.dependencies.map(d => ({ kind: d.kind, id: d.id, version: d.version, sha256: d.sha256 }))] };
   return { sealed, inventory };
 }
+test('exported source pins remain distinguishable from absent payloads and conflicting declarations', async () => {
+  const f = await fixture();
+  const pins = inspectResearchPackageDeclaredIdentities(f.native.manifest);
+  for (const [kind, id, version, basis, sha256] of [
+    ['data', f.document.packs[0].id, f.document.packs[0].version, 'pack-manifest', f.document.packs[0].manifestSHA256],
+    ['data', f.oldPack.id, f.oldPack.version, 'pack-manifest', f.oldPack.manifestSHA256],
+    ['model', f.run.manifest.models[0].id, f.run.manifest.models[0].version, 'model-declaration', f.run.manifest.models[0].sha256]
+  ]) {
+    const row = pins.find(p => p.kind === kind && p.id === id && p.version === version);
+    assert.deepEqual(row.declared, [{ basis, sha256 }]);
+    assert.equal(row.availability, 'unavailable'); assert.equal(row.conflict, false);
+    assert.equal(f.native.manifest.dependencies.find(d => d.kind === kind && d.id === id && d.version === version).sha256, null);
+  }
+  const altered = structuredClone(f.native.manifest), entry = altered.entries.find(e => e.id === 'entry:native-project');
+  const history = JSON.parse(entry.data);
+  history.revisions[0].document.packs.push({ ...f.oldPack, manifestSHA256: 'f'.repeat(64) });
+  entry.data = JSON.stringify(history);
+  const conflict = inspectResearchPackageDeclaredIdentities(altered).find(p => p.kind === 'data' && p.id === f.oldPack.id && p.version === f.oldPack.version);
+  assert.equal(conflict.conflict, true); assert.equal(conflict.declared.length, 2);
+  entry.data = '{}';
+  assert.throws(() => inspectResearchPackageDeclaredIdentities(altered), error => error.code === 'VALIDATION_FAILED');
+  // The projection is not validation or authority; the altered package is never imported.
+});
+
 test('native history dependency bindings constrain replay readiness without executing or rejecting inert import', async () => {
   const f = await fixture();
   for (const mode of ['missing', 'history-missing', 'declared-missing', 'rights-unresolved', 'mismatch', 'matching']) {

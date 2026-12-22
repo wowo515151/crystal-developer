@@ -10,7 +10,7 @@
   },
   "modules": [
     { "path": "apps/headless/src/research-import-staging.ts", "sha256": "fc82e7428477a9dc0b2a8d99d2cec8bd6babfc3e4a596e5c8e88efb1d042155b" },
-    { "path": "apps/web/owned-workbench/project-restore-view.mjs", "sha256": "6d8caf9a45eb63216470bbf0ccc4894dd9d26a87a6fc1ad4adc6a679ae55d99d" },
+    { "path": "apps/web/owned-workbench/project-restore-view.mjs", "sha256": "d536896ebd8e19e0f467e7300982cfd777176a2d34a24568e89894d688028d80" },
     { "path": "apps/web/owned-workbench/declared-detector-project.ts", "sha256": "024460d2d8e7d214db23b8b0baba1093c3a8b9aeb973789b81ae7cb35c8c1076" },
     { "path": "apps/web/generated-discovery/view.mjs", "sha256": "aa1981de2e6ff0df0061c6143a18bdd6cd86029453834984f2e95d3e30086086" },
     { "path": "apps/headless/src/generated-discovery-project-core.ts", "sha256": "f5caa52d2a14d6bca7833bae063b2ae3669081a4ca0f99f547d0b02309c8adb3" },
@@ -32,7 +32,7 @@
     { "path": "packages/thermoelectric/src/derive.ts", "sha256": "c8210743000510461810e2a1fc3c5fd1a01ec6c4ed3d2cb57ff973007ee03ae7" },
     { "path": "packages/thermoelectric/src/scalar.ts", "sha256": "b83bf442068058c50a7443aed50c82ef55b1143fc5b076f86cf6cb90484b079d" },
     { "path": "apps/web/owned-workbench/generated-discovery-project.ts", "sha256": "86138d31a0397d82c2d992a28003e4da8b39584534887fc286454dd1483afd8f" },
-    { "path": "apps/web/owned-workbench/generated-discovery-source-pins.mjs", "sha256": "d22808782a74fcd12cf709f2bc1ca8457f82a0109c93160712c9dbf1fc0a71b2" },
+    { "path": "apps/web/owned-workbench/generated-discovery-source-pins.mjs", "sha256": "83dfd9a510f47e7796c4b56301d974640e65f6abb2d2caf79d9a92e872591ff3" },
     { "path": "apps/web/project-feedback.mjs", "sha256": "5b51250dec36064ab950bff059723e7e926b9fef18af078e9365da4507bcedcc" },
     { "path": "packages/chains/src/declared-detector-workbench.ts", "sha256": "0264ab89b2eb964581211497821068c0cb81859e84d0f0878fb7146f02fc6b36" },
     { "path": "packages/chains/src/chain-declared-detector.ts", "sha256": "8c593076f970de2b85057d7e8e5d78c59f22f488e0be55af6776174f4fbaecfa" },
@@ -79,7 +79,7 @@
     },
     {
       "path": "packages/projects/src/research-package-dependencies.ts",
-      "sha256": "e7dca9caac41e983272f0ec07e39aa94581ef52b40fb95e3fd5ab83f47f00179"
+      "sha256": "48e0fa5b8cdb0f1c62e3a14be6e154ea1b8031282da9eee7ff2cf602987e7258"
     },
     {
       "path": "packages/candidates/src/terminal-hypotheses.ts",

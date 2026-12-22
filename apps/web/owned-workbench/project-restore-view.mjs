@@ -1,6 +1,7 @@
 import { inspectProjectResearchPackageArtifacts, restoreOwnedProjectResearchPackageInert } from '../../headless/src/project-research-package.ts';
 import { ResearchImportStaging } from '../../headless/src/research-import-staging.ts';
 import { sha256Text } from '../../../packages/chains/src/sha256.ts';
+import { inspectResearchPackageDeclaredIdentities } from '../../../packages/projects/src/research-package-dependencies.ts';
 
 /** Explicit, inert new-project import. Package text never supplies host compatibility. */
 export function mountProjectRestore(container, { store, compatibility, openProject }) {
@@ -28,6 +29,8 @@ export function mountProjectRestore(container, { store, compatibility, openProje
         revision: latest.revision, packageSHA256: result.manifest.integrity.sha256,
         dependencies: result.manifest.dependencies.map(({ id, version, kind, availability, rightsStatus, unavailableReason }) =>
           ({ id, version, kind, availability, rightsStatus, unavailableReason })),
+        declaredNativeIdentities: inspectResearchPackageDeclaredIdentities(result.manifest),
+        identityScope: 'Untrusted source declarations; not payload hashes or rights decisions',
         executed: false, replayPerformed: false });
     } catch { if (!disposed && ticket === generation) show('Package could not be validated. Nothing was restored.'); }
     finally {

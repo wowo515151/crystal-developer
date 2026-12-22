@@ -39,6 +39,10 @@ try {
   const inspection = JSON.parse(part('status').textContent);
   check(inspection.originalProjectId === originalId && inspection.executed === false && inspection.replayPerformed === false
     && !part('restore').disabled && part('open').disabled, 'INSPECT');
+  check(doc.packs.length > 0 && Array.isArray(inspection.declaredNativeIdentities)
+    && doc.packs.every(pack => inspection.declaredNativeIdentities.some(row => row.kind === 'data' && row.id === pack.id
+      && row.version === pack.version && row.declared.some(pin => pin.basis === 'pack-manifest' && pin.sha256 === pack.manifestSHA256)))
+    && inspection.identityScope.includes('Untrusted'), 'IDENTITY');
   const inspectedStatus = part('status').textContent;
   part('text').value = '{}'; part('restore').click();
   check(part('status').textContent === inspectedStatus && part('open').disabled, 'INSPECT');

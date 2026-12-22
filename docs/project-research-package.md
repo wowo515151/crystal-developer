@@ -99,3 +99,11 @@ The helper expects a successfully imported, byte-bound package. It does not
 validate native project hashes or authorize replay. Exact-version replay
 requires separately available compatible runtime, data and model identities
 and an explicit run; the current profile does not establish full replay.
+# Declared native source identities
+
+`inspectResearchPackageDeclaredIdentities` projects the embedded native history's
+data-pack manifest and model declaration pins for the package inspector. These
+are untrusted source declarations, not hashes of embedded payloads, legal
+decisions or evidence of availability. Conflicting pins are displayed together.
+Use the package's dependency descriptors for payload availability and integrity;
+the projection grants no execution or replay authority.
