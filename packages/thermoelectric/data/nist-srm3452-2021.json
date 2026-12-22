@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "source": {
+    "publisher": "National Institute of Standards and Technology, U.S. Department of Commerce",
+    "title": "SRM 3452 High-Temperature Seebeck Coefficient Standard",
+    "issueDate": "2021-02-04",
+    "url": "https://tsapps.nist.gov/srmext/certificates/3452.pdf",
+    "pdfSHA256": "b3ff81ca5b6f9dc8443ea004df12e37fc6046b95ec6f2d4ad30c0a9a6ff77bd6",
+    "pdfBytes": 590037,
+    "locator": "Table 1, page 3; certification and procedure pages 1–2 and 5",
+    "transcription": "Numeric table transcribed to decimal strings, with no changes to reported values.",
+    "rights": "NIST employee non-SRD data policy; acknowledge NIST, AS IS, foreign and third-party rights may apply. No endorsement.",
+    "policyURL": "https://www.nist.gov/open/license"
+  },
+  "material": {
+    "id": "NIST-SRM-3452",
+    "composition": "Nominal Si80Ge20, boron-doped p-type polycrystalline silicon-germanium",
+    "form": "bar-shaped artifact",
+    "individualSpecimen": null,
+    "direction": null
+  },
+  "certification": {
+    "rangeK": [295, 900],
+    "expires": "2030-09-01",
+    "sampledArtifacts": 6,
+    "batchArtifacts": 70,
+    "coverageFactor": 2,
+    "uncertainty": "Expanded uncertainty, approximately 95% under the stated normal assumption",
+    "method": "Differential quasi-steady-state two-probe measurement under vacuum with reference-wire correction",
+    "condition": "Certification depends on proper handling and storage; damage, contamination or modification nullifies it."
+  },
+  "columns": ["temperature_K", "certified_uV_per_K", "type_A_uV_per_K", "type_B_uV_per_K", "combined_uV_per_K", "expanded_uV_per_K"],
+  "rows": [
+    ["295", "116.25", "1.24", "1.33", "1.82", "3.63"],
+    ["350", "128.87", "1.34", "1.48", "1.99", "3.99"],
+    ["400", "139.88", "1.44", "1.60", "2.16", "4.31"],
+    ["450", "150.46", "1.55", "1.72", "2.32", "4.63"],
+    ["500", "160.59", "1.66", "1.84", "2.48", "4.95"],
+    ["550", "170.29", "1.77", "1.95", "2.63", "5.26"],
+    ["600", "179.54", "1.88", "2.05", "2.78", "5.57"],
+    ["650", "188.36", "1.99", "2.15", "2.93", "5.86"],
+    ["700", "196.74", "2.11", "2.24", "3.08", "6.15"],
+    ["750", "204.68", "2.22", "2.33", "3.22", "6.44"],
+    ["800", "212.18", "2.34", "2.41", "3.36", "6.72"],
+    ["850", "219.24", "2.46", "2.48", "3.49", "6.99"],
+    ["900", "225.87", "2.58", "2.55", "3.63", "7.26"]
+  ]
+}

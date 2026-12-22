@@ -2,13 +2,16 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "fcde03dcad87707cff82dc6741126942b11c3803a1667ebff8cf4f9f408eb234"
+    "sha256": "c0a478a86474f2c72ea34e7e03476b1138467d953c5c8f28778d5eacc34ef605"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "5ce65943104e096ab910048e4750c9fb94879d4c1e67f47736b48132e5d50579"
+    "sha256": "d15f7d6ad1b171d8898b287194db57d21530aed13045d56cfb211f59998a04ae"
   },
   "modules": [
+    {"path": "apps/web/owned-workbench/nist-srm3452-view.mjs","sha256": "97d65b11affd53483a680b5543af964b57c14ed79c6a02219d75233cbc4f7e47"},
+    {"path": "packages/chains/src/nist-srm3452-service.ts","sha256": "97f8aca1724c17034594a9137f28a0fc01171a36793e5a088f9e593f65b0806e"},
+    {"path": "packages/thermoelectric/data/nist-srm3452-2021.json","sha256": "b0ae19c2f9e180162d744006ab8a42c87e553d2b30e9da552d68193c5dfafce1"},
     {"path": "apps/web/owned-workbench/silicon-cubic-view.mjs","sha256": "7baf94042c8a06b2ddf4cc5387570c07edb08c3dd77cf949893a823aa3c96fbe"},
     {"path": "packages/chains/src/silicon-cubic-service.ts","sha256": "fd85fdc3331756226afe57895404ff323ba3517031c23cb9abf121d5ea0fb820"},
     {"path": "packages/ceramics/src/cubic-directional.ts","sha256": "e942b290663386473beb345fce122d2f37a9739eab80ee9297935d43f6649ed1"},
