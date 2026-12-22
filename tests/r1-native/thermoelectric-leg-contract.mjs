@@ -131,9 +131,9 @@ export async function checkThermoelectricLegContract(environment) {
       const methods = { 'catalog.open': 'OPEN', 'inputs.costScenario': 'SCENARIO', 'materials.search': 'SEARCH',
         'synthesis.plan': 'PLAN', 'synthesis.planThermoelectricLeg': 'LEG', 'cost.evaluate': 'COST',
         'results.page': 'PAGE', 'view.costs': 'VIEW' };
-      const projections = ['RouteRow', 'TargetRouteOutcomeRow', 'RouteSearchResult', 'Other'];
-      const projection = projections.find(name => result.error?.message === 'Native projection failed its generated contract: ' + name);
-      checkpoint(projection ? 'D_PROJECTION_' + projection : 'BROKER_' + (methods[method] ?? 'OTHER') + '_' + (allowed.includes(result.error?.code) ? result.error.code : 'OTHER'));
+      const schemas = ['BridgeRequest', 'BridgeResponse', 'SynthesisPlanThermoelectricLegArguments', 'RouteSearchResult'];
+      const schema = schemas.find(name => result.error?.message === 'Capability payload does not match ' + name + '.');
+      checkpoint(schema ? 'D_WIRE_' + schema : 'BROKER_' + (methods[method] ?? 'OTHER') + '_' + (allowed.includes(result.error?.code) ? result.error.code : 'OTHER'));
     }
     assert.equal(result.ok, true, method); return result.value;
   };
