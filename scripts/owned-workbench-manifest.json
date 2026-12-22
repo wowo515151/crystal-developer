@@ -9,6 +9,7 @@
     "sha256": "cb8e4235547c115e0bb3667dbd691cfff8d15074b7502df556db66f70accbfd2"
   },
   "modules": [
+    {"path":"packages/ceramics/data/mgo-speziale-2001-eos.json","sha256":"9718fb86751093264b95b032479d11ff9e0fc09003597e7cc62bcf052a14aa05"},
     {"path":"apps/web/owned-workbench/mgo-eos-view.mjs","sha256":"e60256dc6d4461fb7741725b4bea9bdd3023818f73dbd2b40f202ed020c51660"},
     {"path":"packages/chains/src/mgo-eos-service.ts","sha256":"a93ebe971a2d050f92beed5409e4e6b18ff766569befd6d575be1e2339e7b1d8"},
     {"path":"packages/ceramics/src/mgo-eos-reference.ts","sha256":"584a11964c503cc389250769f1375755b69d222ffb2ec33fd1b8811e3b836556"},
@@ -901,7 +902,6 @@
     }
   ],
   "assets": [
-    {"path":"packages/ceramics/data/mgo-speziale-2001-eos.json","sha256":"9718fb86751093264b95b032479d11ff9e0fc09003597e7cc62bcf052a14aa05"},
     {
       "path": "apps/web/public/data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/manifest.json",
       "sha256": "64dc0a10df82b2471a6eb12a56d08e7b1e8dca402094294ae7ed312d5dc1d1ec"

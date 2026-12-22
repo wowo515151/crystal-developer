@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "7a93d99cac88cfa5b76c9b6f2a8f65e96b443b45",
+  "sourceBase": "1eceb115ea1fed098a994085140dda7d68595ecf",
   "scope": "mgo-eos-consumers",
   "files": [
     {
@@ -752,6 +752,12 @@
       "gitBlob": "971b0088d3d334f1d739f0424d74f005e7ce905d",
       "sha256": "a592927c2db0c56f05e9c0eefdf864f74e3f4fbfee416e56073d1ca5dcc4c624",
       "bytes": 34468
+    },
+    {
+      "path": "packages/ceramics/data/mgo-speziale-2001-eos.json",
+      "gitBlob": "9f393436278cc19d5e8e4b009b75525cd72826dc",
+      "sha256": "9718fb86751093264b95b032479d11ff9e0fc09003597e7cc62bcf052a14aa05",
+      "bytes": 1477
     },
     {
       "path": "packages/ceramics/data/silicon-cubic-zhang-2014.json",
@@ -1721,8 +1727,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "d4f41fd6d96066928f13b02253948fc27c0715bb",
-      "sha256": "9eb30f39ea045c0beb7e1de0ea51d53ac20090d60be9779406a085a17d0b0d90",
+      "gitBlob": "6accbdcdb885c5605df0d86501ee6dd193137d21",
+      "sha256": "b0d465c3114258d3c2d9c9a307f8f2f201d3abdcfd8c7e4bc0b6f0ae5b9bc4c9",
       "bytes": 48086
     },
     {
@@ -1876,12 +1882,6 @@
       "gitBlob": "eeb3aaf53698cb6aac8399c6b663f031bcbf6003",
       "sha256": "d1c9dcd210b0c62708fd91125f994092a127b3384387e99d1dbd033ef25589ff",
       "bytes": 2127
-    },
-    {
-      "path": "packages/ceramics/data/mgo-speziale-2001-eos.json",
-      "gitBlob": "9f393436278cc19d5e8e4b009b75525cd72826dc",
-      "sha256": "9718fb86751093264b95b032479d11ff9e0fc09003597e7cc62bcf052a14aa05",
-      "bytes": 1477
     }
   ]
 }
