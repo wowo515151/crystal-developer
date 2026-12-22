@@ -195,7 +195,12 @@ try {
       const run = panel.querySelector('[data-part="run"]');
       await wait(() => !run.disabled); run.click();
       await wait(() => panel.querySelector('[data-part="status"]').textContent === 'Native case retained. Inspect the conditional evidence.');
-      return !!document.querySelector('#native-command-console [data-submit]');
+      const consoleRoot = document.querySelector('#native-command-console');
+      if (consoleRoot.querySelector('[data-submit]')) return false; // Exact console is unavailable.
+      const command = consoleRoot.querySelector('[data-part="run"]');
+      await wait(() => !command.disabled); command.click();
+      await wait(() => consoleRoot.querySelector('[data-part="status"]').textContent === 'Command completed.');
+      return JSON.parse(consoleRoot.querySelector('[data-part="response"]').value).ok === true;
     }).toString() + ')()');
     assert.equal(usable, true);
     mark('BROWSER_STALL_ABORT');
