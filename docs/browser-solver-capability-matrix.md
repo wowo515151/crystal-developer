@@ -79,6 +79,35 @@ available in that application.
 | `nmajs-gnm` and generated relative GNM | The DataViewer's supplied-site WASM method is separate from generated geometry. The owned manifest does not emit the nmaJS path. Generated GNM remains experimental and unavailable for execution. The synthetic Chain D proof does not qualify generated studies. |
 | Materials Cloud Al density | The owned builder includes the pinned stored field and library for the shared source reader. This is stored density inspection. Units are assumed and the density convention remains unresolved. NiO remains held. |
 
+### Stored fields and periodic data
+
+The CAFES catalogue has 100 listed records. The
+[SDK and agent](../packages/sdk/src/cafes-catalogue-derived-agent.mjs) expose
+explicit selection and bounded stored-QH9 display sampling. The
+[three-field hosted check](https://github.com/wowo515151/crystal-developer/actions/runs/51416848140)
+and [two-field standalone browser check](https://github.com/wowo515151/crystal-developer/actions/runs/51418586317)
+record their individual cases. The [opt-in workbench check](https://github.com/wowo515151/crystal-developer/actions/runs/51422031433)
+at `ef0f4ac2` matched native observations for one RHF orbital and one CCSD
+density, including cancellation and unavailable assets. The builder shares
+the pinned catalogue and report and provisions two payloads only when enabled.
+Other listed records need their own assets. Retain Li and Sun, CC BY 4.0,
+DOI 10.5281/zenodo.23068308. Display sampling has no independent scientific
+qualification and runs no new solver.
+
+The [NOMAD SDK and agent](nomad-data-agent.md) support explicit search and
+inspection with source-bound normalized XYZ hashes. The
+[authored-response check](https://github.com/wowo515151/crystal-developer/actions/runs/51418739087)
+passed at `9298192a`. The [public MgO attempt](https://github.com/wowo515151/crystal-developer/actions/runs/51420048999)
+stopped during inspection with zero accepted records despite four HTTP 200
+responses. The exact validation failure is unknown. No rights, geometry or
+scientific qualification was established.
+
+The [packaged Pages profile](https://github.com/wowo515151/crystal-developer/actions/runs/51414285316)
+at `3248ef54` passed 177 checks across 19 active routes, with Molstar and
+webgpu-q withheld and six associated checks omitted. This was a hosted
+loopback qualification. It does not establish deployment, rollback or
+independent scientific validation.
+
 Inspect `workbench-build.json` for the actual emitted files. A source manifest
 or prior hosted result does not establish that optional assets are present in a
 particular build. The [notice audit](https://github.com/wowo515151/crystal-developer/actions/runs/51352565417)
@@ -134,8 +163,10 @@ representation hash as the native agent after explicit selection. Its
 checks the emitted workbench against two authored HTTP responses, one eligible
 and one excluded. The check compares the decision, source fields and digest
 with the native agent. It makes no live COD request and qualifies no solver.
-The hosted result must be recorded for the exact source revision before
-claiming browser parity.
+The [hosted parity check](https://github.com/wowo515151/crystal-developer/actions/runs/51413137930)
+passed at `fa18d1af`. Both authored decisions and source-field hashes matched
+the native agent. Live COD coverage, solver execution and browser cancellation
+races remain unqualified.
 
 Stored Materials Cloud Al density passed [native and agent checks](https://github.com/wowo515151/crystal-developer/actions/runs/51341807395)
 at `31a8310c` and the [emitted browser check](https://github.com/wowo515151/crystal-developer/actions/runs/51343390838)
