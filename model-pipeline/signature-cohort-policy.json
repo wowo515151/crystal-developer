@@ -27,7 +27,7 @@
   },
   "freeze": "Seal the fixed selected and excluded membership, original roles, signature identities, preparation states, prototype observations and source identities before any target access. No resampling, retuning or changes to prior cohorts.",
   "limits": "Scoped method-defined grouping only. Exact prototype and same-species composition grouping plus conservative anonymous stoichiometry are not proof of universal structural or physical equivalence. No independent experimental validation or production admission.",
-  "serializerSHA256": "00a5c6d7cec50e203b1c6795ac380c6cf474f813bb2d323e43add06e3e50a537",
+  "serializerSHA256": "5a8da7d95fd922a93f29870edb77d1b271420042a1734d6b60d4c83c09d25a70",
   "fixedSelectedMembershipSHA256": "610d1f40f6a20333eda4d6b00393f4f5d1bc654575b48ed15eeb439b4e4c786e",
   "serializerReference": "https://vasp.at/wiki/POSCAR"
 }

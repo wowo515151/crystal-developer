@@ -90,6 +90,34 @@ def control_records():
     return records
 
 
+def diagnostic_summary(labels, states, diagnostics):
+    """Aggregate only unresolved output shapes and bounded untrusted label-like examples."""
+    categories, fields, examples = Counter(), Counter(), {}
+    for ordinal, label in labels.items():
+        if label is not None:
+            continue
+        d = diagnostics.get(ordinal, {"shape": states[ordinal]})
+        shape = d["shape"]
+        if shape == "array":
+            category = ("parsed-no-catalog-label" if states[ordinal] == "matches-observed"
+                        else "json-array-rejected-by-parser")
+        elif shape == "empty-array":
+            category = "empty-json-array"
+        else:
+            category = shape
+        categories[category] += 1
+        for key, count in d.get("fields", {}).items():
+            fields[key] += count
+        for key, values in d.get("examples", {}).items():
+            bucket = examples.setdefault(key, [])
+            for value in values:
+                if value not in bucket and len(bucket) < 8:
+                    bucket.append(value)
+    return {"categories": dict(categories), "fieldShapes": dict(fields), "labelLikeExamples": examples,
+            "unresolvedRecords": sum(categories.values()),
+            "scope": "Bounded untrusted output shapes, not raw output or physical equivalence; examples are not accepted labels."}
+
+
 def prototype_observations(poscars, bindings, selected, p, assignment, work, report, deb):
     report["activeBoundary"] = "aflow-artifact"
     metadata, dependencies, error = G.COMMON._deb_metadata(deb)
@@ -128,7 +156,8 @@ def prototype_observations(poscars, bindings, selected, p, assignment, work, rep
     if not all(control_ok) or not report["controls"]["sameExactLabels"]:
         raise ValueError("AFLOW_COORDINATE_CONTROL")
     report["activeBoundary"] = "aflow-prototype-observations"
-    labels, states = G._prototype_scheduler(executables[0], poscars, home, deadline, G.load_policy())
+    diagnostics = {}
+    labels, states = G._prototype_scheduler(executables[0], poscars, home, deadline, G.load_policy(), diagnostics=diagnostics)
     all_ordinals = {i for group in selected for i in group["recordOrdinals"]}
     if set(states) != set(poscars) or set(labels) != set(poscars) or not set(poscars).issubset(all_ordinals):
         raise ValueError("PROTOTYPE_JOIN")
@@ -141,6 +170,7 @@ def prototype_observations(poscars, bindings, selected, p, assignment, work, rep
                                       "axisWidths": proto_policy["widths"]}
     components, _ = G.CORE.prototype_components(selected, labels,
         lambda key: G.BASE.BASE.SURVEY.axis_partition(prototype_source, "family", key))
+    report["outputDiagnostics"] = diagnostic_summary(labels, states, diagnostics)
     report["prototype"] = {"states": dict(Counter(states.values())), "resolutionByOriginalRole": resolution,
         "componentAssignment": components, "observedLabelRecords": sum(v is not None for v in labels.values()),
         "callsAttempted": sum(v not in ("not-started", "not-started-deadline", "process-start-failed",

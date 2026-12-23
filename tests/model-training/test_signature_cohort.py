@@ -11,6 +11,21 @@ spec.loader.exec_module(study)
 
 
 class SignatureCohortTests(unittest.TestCase):
+    def test_bounded_output_diagnostics_do_not_change_catalog_acceptance(self):
+        runner = study.G.AFLOW
+        self.assertEqual(runner._output_diagnostic("[]")["shape"], "empty-array")
+        self.assertEqual(runner._output_diagnostic("{")["shape"], "non-json")
+        self.assertEqual(runner._output_diagnostic("{}")["shape"], "root-object")
+        data = '[{"structure_representative":{"name":"input"},"structures_duplicate":[]}]'
+        d = runner._output_diagnostic(data)
+        self.assertEqual(d["examples"]["representativeName"], ["input"])
+        self.assertIsNone(study.G.CORE.catalog_labels(runner._parse_matches(data)))
+        summary = study.diagnostic_summary({0: None, 1: None, 2: None},
+            {0: "matches-observed", 1: "malformed-or-empty-json", 2: "malformed-or-empty-json"},
+            {0: d, 1: runner._output_diagnostic("[]"), 2: runner._output_diagnostic("{")})
+        self.assertEqual(summary["categories"], {"parsed-no-catalog-label": 1, "empty-json-array": 1, "non-json": 1})
+        self.assertNotIn("examples", runner._output_diagnostic('{"untrusted":"ignored"}'))
+
     def test_policy_and_role_intersection(self):
         p, base = study.policy()
         self.assertEqual(base["minimumCompositions"],

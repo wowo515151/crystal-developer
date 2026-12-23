@@ -214,6 +214,65 @@ def _parse_matches(stdout: str) -> tuple[str, ...] | None:
 
 
 
+def _output_diagnostic(stdout: str) -> dict[str, object]:
+    """Bounded untrusted field shapes and label-like names, never raw output."""
+    def shape(value):
+        if value is None: return "null"
+        if isinstance(value, bool): return "boolean"
+        if isinstance(value, str): return "string"
+        if isinstance(value, list): return "array"
+        if isinstance(value, dict): return "object"
+        if isinstance(value, (int, float)): return "number"
+        return "other"
+    def safe_name(value):
+        return value if isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.:+-]{0,95}", value) else None
+    if not stdout.strip():
+        return {"shape": "empty-output"}
+    try:
+        data = json.loads(stdout)
+    except (ValueError, RecursionError):
+        return {"shape": "non-json"}
+    if not isinstance(data, list):
+        return {"shape": "root-" + shape(data)}
+    if not data:
+        return {"shape": "empty-array"}
+    if len(data) > 4096:
+        return {"shape": "group-count-bound"}
+    fields, examples = {}, {}
+    def observe(key, value):
+        fields[key + ":" + shape(value)] = fields.get(key + ":" + shape(value), 0) + 1
+        name = safe_name(value)
+        if key in ("representativeName", "duplicateName", "designatedLabel", "matchingLabelsItem") and name and name not in examples.setdefault(key, []) and len(examples[key]) < 3:
+            examples[key].append(name)
+    for group in data:
+        if not isinstance(group, dict):
+            observe("group", group)
+            continue
+        rep = group.get("structure_representative")
+        observe("representative", rep)
+        if isinstance(rep, dict):
+            observe("representativeName", rep.get("name"))
+        duplicates = group.get("structures_duplicate")
+        observe("duplicates", duplicates)
+        if isinstance(duplicates, list):
+            for item in duplicates[:4096]:
+                observe("duplicate", item)
+                if isinstance(item, dict):
+                    observe("duplicateName", item.get("name"))
+                    observe("duplicateMisfit", item.get("misfit"))
+        for key, label in (("aflow_prototype_label", "designatedLabel"),
+                           ("matching_aflow_prototypes", "matchingLabels")):
+            if key not in group:
+                fields[label + ":absent"] = fields.get(label + ":absent", 0) + 1
+                continue
+            value = group[key]
+            observe(label, value)
+            if isinstance(value, list):
+                for item in value[:4096]:
+                    observe(label + "Item", item)
+    return {"shape": "array", "fields": fields, "examples": examples}
+
+
 def _set_limited_child(memory_bytes: int) -> None:
     common._set_child_file_limit()
     if common.resource is None or memory_bytes <= 0:
@@ -279,10 +338,11 @@ def _finish_matches_if_complete(handle):
             return {"state": "nonzero-exit", "callAttempted": True, "returnCode": process.returncode}
         handle["stdout"].seek(0)
         stdout = handle["stdout"].read(common.MAX_OUTPUT_BYTES).decode("utf-8", errors="replace")
+        diagnostic = _output_diagnostic(stdout)
         names = _parse_matches(stdout)
         if names is None:
-            return {"state": "malformed-or-empty-json", "callAttempted": True}
-        return {"state": "matches-observed", "callAttempted": True, "prototypeNames": names}
+            return {"state": "malformed-or-empty-json", "callAttempted": True, "diagnostic": diagnostic}
+        return {"state": "matches-observed", "callAttempted": True, "prototypeNames": names, "diagnostic": diagnostic}
     except subprocess.TimeoutExpired:
         return {"state": "reap-unconfirmed", "callAttempted": True}
     finally:

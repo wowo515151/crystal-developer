@@ -144,7 +144,7 @@ def _catalog_result(result, policy):
                                limits["maxLabelCharacters"])
 
 
-def _prototype_scheduler(executable, poscars, home, deadline, policy):
+def _prototype_scheduler(executable, poscars, home, deadline, policy, diagnostics=None):
     labels = {ordinal: None for ordinal in poscars}
     states = {ordinal: "not-started" for ordinal in poscars}
     pending = iter(sorted(poscars))
@@ -164,6 +164,8 @@ def _prototype_scheduler(executable, poscars, home, deadline, policy):
                                                      memory_bytes=memory_bytes)
                 if error is not None:
                     states[ordinal] = error["state"]
+                    if diagnostics is not None:
+                        diagnostics[ordinal] = {"shape": error["state"]}
                 else:
                     active[ordinal] = handle
                     states[ordinal] = "running"
@@ -178,6 +180,8 @@ def _prototype_scheduler(executable, poscars, home, deadline, policy):
                     result = AFLOW._finish_matches_if_complete(handle)
                 if result is not None:
                     states[ordinal] = result["state"]
+                    if diagnostics is not None:
+                        diagnostics[ordinal] = result.get("diagnostic", {"shape": result["state"]})
                     active.pop(ordinal)
                     labels[ordinal] = _catalog_result(result, policy)
                     changed = True
@@ -187,6 +191,8 @@ def _prototype_scheduler(executable, poscars, home, deadline, policy):
         for ordinal, handle in list(active.items()):
             result = AFLOW._stop_matches(handle, "trial-deadline")
             states[ordinal] = result["state"]
+            if diagnostics is not None:
+                diagnostics[ordinal] = {"shape": result["state"]}
             active.pop(ordinal)
     for ordinal in pending:
         states[ordinal] = "not-started-deadline"
