@@ -1,0 +1,18 @@
+{
+  "sourceCommit": "429c94eaef6bcf5a8689000bcb397f09137a3ba1",
+  "run": 51335886955,
+  "probeId": "974ddee9-1277-4369-a5de-7230f592db18",
+  "profileSHA256": "01d5f199e0d6e6a53f7da9142d69ebd94cd774dba84a8bbae980597b70173d24",
+  "runnerSHA256": "1e6eb34a96673b8b6b3f560c7a268cc73f041f17ae72a6f56d8d45ad6acc989c",
+  "preflight": {"files":410,"workbenchInputs":366,"status":"passed","remoteRefMatched":true},
+  "hosted": {"conclusion":"failure","closureVerification":"success","cleanupControls":"success","exercise":"failure","phase":"FIXTURE_SDK_AGENT"},
+  "fieldComparisonReturned": false,
+  "solverExecution": "unknown",
+  "crossRuntimeQualified": false,
+  "limits": [
+    "The fixed fixture phase covers save, project export, bridge response and comparison checks. The retained outcome does not identify which operation failed.",
+    "No numerical, mapping, serialization or provenance cause can be inferred from this run.",
+    "No raw provider body was retained in this evidence. No local solver or repeated dispatch was performed."
+  ],
+  "nextDiagnostic": "If separately eligible, subdivide the fixture into fixed redacted save, export, bridge-transport, bridge-response and comparison-validation phase codes. Preserve the predeclared identity and 1e-8 numerical tolerance, and stop on the first terminal outcome."
+}
