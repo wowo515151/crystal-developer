@@ -1407,7 +1407,11 @@
     },
     {
       "path": "apps/headless/src/cafes-field-project.mjs",
-      "sha256": "4a8bbc5cb6bf5a2de6c9186a0db01452e7de1d5f22b68afb5fe3bcc4dcd11de0"
+      "sha256": "72766576142bd01267b9ef31d0d6b852f632c496e74cb71dee05d78a9e15856b"
+    },
+    {
+      "path": "apps/headless/src/cafes-field-records.mjs",
+      "sha256": "4a9df6252b7491f7c067ff5c49dc231d149b66c6322f001f3cff303971c51f17"
     }
   ],
   "assets": [
