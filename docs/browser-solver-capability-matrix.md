@@ -8,14 +8,56 @@ are editable fixtures, not a record of user eligibility or independent validatio
 An input can be prepared for an adapter without having been executed. Execution
 and independent qualification require their own evidence for the exact path.
 
-| Path / interface | Input and backend | Evidence boundary |
+### Per-method input and interface index
+
+The source registry defines 21 default entries and six opt-in entries. The
+reviewed [non-deploy Pages profile](https://github.com/wowo515151/crystal-developer/actions/runs/51395865319)
+at `c62a5f4b` exposed 19 default entries,
+withholding Molstar and webgpu-q. Its hosted selection/unavailability check
+does not requalify every numerical route. The [historical catalogue](../dataviewer/solvers/catalogue.json)
+and [solver contracts](../dataviewer/solvers/README.md) describe earlier
+case-specific proof and limits. DataViewer offers editable manual inputs and
+the `CrystalSolvers` browser script API for admitted entries. A database picker
+or application-free SDK/agent route is a separate interface.
+
+| Registry method | Supplied input class and backend | Selection and evidence boundary |
 | --- | --- | --- |
-| [PubChem picker](pubchem-picker.md) → [standalone MMFF94](pubchem-mmff94-standalone.md) | Name, formula or CID → selected provider SMILES → `openchemlib-mmff94`, OpenChemLib 9.26.0 worker. The engine generates its own conformer. | `d1920677` prepared one synthetic input-shape SDK bridge. [Standalone single-record run](https://github.com/wowo515151/crystal-developer/actions/runs/51328802908) at `5a65463d` and [shared adapter route](https://github.com/wowo515151/crystal-developer/actions/runs/51330098468) at `44c6b5e1` passed bounded hosted checks. [Synthetic input, cancellation and late-event checks](https://github.com/wowo515151/crystal-developer/actions/runs/51329944859) cover synthetic events; the genuine completed run and cleared cancellation state are separate observations. |
-| DataViewer molecular and geometric methods | `qft-rhf-sto3g` accepts supplied XYZ, charge, multiplicity and basis for pinned CPU RHF; `nmajs-gnm` accepts supplied sites, cutoff and mode count for a WASM diagonalizer. | Registry examples describe bounded inputs. The independent H₂ reference is specific to its geometry and method; GNM relative scores are uncalibrated. Neither accepts a PubChem ID directly. |
-| DataViewer explicit model inputs | `openmm-lj-pair` selects LJ, harmonic bond or angle by input shape for the OpenMM WASM worker; LAMMPS dispatch uses explicit reduced-unit topology on serial WASM. | Generic sites and supplied parameters do not imply atom typing or molecular parameterization. No automatic conversion from a 2D depiction. |
-| DataViewer first-party descriptors and geometry | Registry `first-party-*` methods consume supplied coordinates and, where required, masses, charges, edges or classes. Disposable module workers compute the selected bounded operation. | Input limits apply per method. A histogram limit does not constrain another method. Synthetic fixtures and worker execution alone do not establish physical accuracy. |
-| Opt-in numerical and GPU methods | `highs-js-bounded-lp` takes bounded continuous LPs in independent WASM workers; `gpujs-webgpu-matmul` takes bounded matrices; WebGPU-MD takes explicit LJ sites and parameters. | [HiGHS selected path](https://github.com/wowo515151/crystal-developer/actions/runs/51183542195) and [WebGPU-MD selected path](https://github.com/wowo515151/crystal-developer/actions/runs/51190211497) passed bounded hosted checks. [GPU.js selected path](https://github.com/wowo515151/crystal-developer/actions/runs/50984691540) used software WebGPU. These do not establish public deployment, general accuracy or hardware speed. |
-| Hosted-only or separately provisioned | `gansu-lite-h2-rhf` requires the qualification host and fixed H₂ input; `highs-wasm-mt-lp` requires isolated MT assets; `onnx-runtime-web-matrix` requires pinned ORT assets and isolation. | See historical results and rights holds below. Registry presence does not mean normal public assets are provisioned. Do not infer kernel parallelism from independent workers. |
+| `openchemlib-mmff94` | Molecular SMILES, OpenChemLib 9.26.0 CPU worker | Shared PubChem picker, standalone, SDK, agent and workbench paths. Bounded acquired and replay cohorts below. Generated geometry, no independent chemical validation. |
+| `qft-rhf-sto3g` | Neutral singlet H/C/N/O XYZ ≤8 atoms, pinned JavaScript worker | Manual input. H₂ independent reference; [fixed-water attempt](https://github.com/wowo515151/crystal-developer/actions/runs/51395838210) failed staging before browser. |
+| `nmajs-gnm` | C-alpha-like 2–64 sites, cutoff and positive modes, WASM | Manual input. Synthetic graph references; historical 46-site fluctuation comparison failed. |
+| `openmm-lj-pair` | Explicit LJ pair, harmonic bond or angle, OpenMM 8.2 Reference WASM | Manual model parameters. Bounded analytic/native cases; no atom typing. |
+| `lammps-lj-pair` | Explicit reduced LJ, bond, angle or dihedral, serial LAMMPS WASM | Manual reduced model. Bounded analytic cases; no physical species assignment. |
+| `webgpu-q-cpu-h2` | Neutral singlet H₂ at supplied coordinates, JavaScript/compiled CPU | Manual input, withheld in reviewed public profile. Historical fixed H₂ reference. |
+| `huckel-pi` | Explicit carbon pz graph, first-party CPU | Manual graph. Frozen cycle/path analytical cases. |
+| `first-party-gnm` | Coordinates and contact cutoff, first-party CPU | Manual sites. Synthetic graph and 46-node historical regression. Relative fluctuations. |
+| `first-party-anm` | Coordinates, contacts, spring scale and optional masses, first-party CPU | Manual network. Frozen analytic network and mass-weighted cases. |
+| `first-party-distance-geometry` | Complete squared-distance matrix, first-party CPU | Manual matrix. Frozen Euclidean reconstruction cases. |
+| `first-party-proper-superposition` | Ordered coordinate pairs and optional weights, first-party CPU | Manual points. Frozen rigid-fit controls. |
+| `first-party-mass-inertia` | Point coordinates and caller masses, first-party CPU | Manual points. Frozen mass-property controls. |
+| `first-party-point-charge-coulomb` | Explicit point charges and optional probes, first-party CPU | Manual reduced model. Frozen rational controls; no charge assignment. |
+| `first-party-debye-point-scattering` | Generic points and reduced weights, first-party CPU | Manual model. Frozen static sum controls; no calibrated scattering. |
+| `first-party-pair-distance-histogram` | 3D points and explicit Å bins, first-party CPU | Manual points; separate generated-geometry study route. Frozen pair-count controls and bounded generated-geometry evidence. |
+| `first-party-sphere-union-area` | Expanded spheres, first-party CPU | Manual sphere geometry. Historical bounded numeric/display cases; no physical SASA. |
+| `first-party-signed-torsion-geometry` | Ordered points, first-party CPU | Manual geometry. Frozen signed-dihedral controls. |
+| `first-party-morse-bond-graph` | Explicit graph, coordinates and Morse parameters, first-party CPU | Manual model. Frozen analytic controls. |
+| `first-party-graph-automorphism` | Small abstract graph and vertex classes, first-party CPU | Manual graph. Frozen finite controls. |
+| `first-party-coulomb-matrix-spectrum` | Atomic numbers and coordinates, first-party CPU | Manual features. Historical bounded two-site descriptor control. |
+| `molstar-tmalign` | Two ordered C-alpha traces, pinned Molstar JavaScript worker | Manual traces, withheld in reviewed public profile. Two historical low-level controls; integration remains unqualified. |
+| `webgpu-md-lj-shifted` | Explicit periodic sites and LJ parameters, WebGPU | Opt-in. Fixed four-particle reference; no general dynamics or real-GPU speed qualification. |
+| `gpujs-webgpu-matmul` | Bounded 2–8 square f32 matrices, WebGPU | Opt-in and shared chain adapter. Software-WebGPU controls; no hardware speed claim. |
+| `gansu-lite-h2-rhf` | Neutral singlet H₂, STO-3G, pinned WASM | Hosted-only opt-in. One independent fixed-length energy reference. |
+| `highs-js-bounded-lp` | Two nonnegative continuous variables and up to four upper rows, WASM | Opt-in. Bounded continuous LP references; no MILP claim. |
+| `highs-wasm-mt-lp` | Same bounded LP family, isolated WASM MT | Hosted-only opt-in. MT requested and worker activity observed; component rights and numerical overlap unresolved. |
+| `onnx-runtime-web-matrix` | Fixed 2×2 f32 identity MatMul, isolated WASM | Opt-in. Bounded WASM readback; GPU attempt failed. |
+
+The [PubChem picker](pubchem-picker.md) and [standalone solver](pubchem-mmff94-standalone.md)
+passed bounded [single-record](https://github.com/wowo515151/crystal-developer/actions/runs/51328802908),
+[shared adapter](https://github.com/wowo515151/crystal-developer/actions/runs/51330098468)
+and [synthetic cancellation](https://github.com/wowo515151/crystal-developer/actions/runs/51329944859)
+checks. The [HiGHS](https://github.com/wowo515151/crystal-developer/actions/runs/51183542195),
+[WebGPU-MD](https://github.com/wowo515151/crystal-developer/actions/runs/51190211497)
+and [GPU.js](https://github.com/wowo515151/crystal-developer/actions/runs/50984691540)
+selected-path checks remain bounded to their respective inputs and backends.
 
 The [standalone source](../scripts/serve-pubchem-mmff94.mjs) does not install
 assets. Preserve source identity and distinguish provider errors, unsupported
@@ -76,10 +118,24 @@ at `4cb3eb2d` requested, retrieved and prepared 12 records. Ten were eligible,
 attempted, completed and converged, with two explicit pilot exclusions and
 zero independently validated. Class hints are lexical only.
 
-Shared COD selection at `d7b37ec7` covered five synthetic cases. The live
+Shared COD selection at `d7b37ec7` covered five synthetic cases. The
+[native COD data agent](cod-data-agent.md) at `dba7e066` adds explicit
+exact-formula search and selected-record inspection through the same service.
+It returns a periodic geometry decision and source-field representation hash.
+The authored-response check passed locally and in [non-live hosted verification](https://github.com/wowo515151/crystal-developer/actions/runs/51410196361)
+at `5f739360`, with the COD source closure unchanged. The live
 endpoint returned ECONNREFUSED with zero selections. The targeted lattice and
 manifest check at `ecf1edfd` ([run](https://github.com/wowo515151/crystal-developer/actions/runs/51333751409))
 passed synthetically. This does not establish live periodic coverage.
+
+The owned workbench now shows the same periodic decision and source-field
+representation hash as the native agent after explicit selection. Its
+[`cod-workbench-parity.yml`](../.github/workflows/cod-workbench-parity.yml)
+checks the emitted workbench against two authored HTTP responses, one eligible
+and one excluded. The check compares the decision, source fields and digest
+with the native agent. It makes no live COD request and qualifies no solver.
+The hosted result must be recorded for the exact source revision before
+claiming browser parity.
 
 Stored Materials Cloud Al density passed [native and agent checks](https://github.com/wowo515151/crystal-developer/actions/runs/51341807395)
 at `31a8310c` and the [emitted browser check](https://github.com/wowo515151/crystal-developer/actions/runs/51343390838)

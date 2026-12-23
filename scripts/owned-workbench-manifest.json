@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "ac275482cabf6a8c80c57808777ac704432128220856518fe725184c51280785"
+    "sha256": "df5481cb020ab630274cd6c94286d29416c94f51c089cb37a959895b9aa83b1e"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "7ed300c0e086f86043ac04165aadc134a9f901224439d054da98486ca6d23afd"
+    "sha256": "3ddaa341693ce7157cada05449973f62dcdcac7717d5eb402c5c24c1e9cafbbd"
   },
   "modules": [
     {
@@ -719,7 +719,7 @@
     },
     {
       "path": "apps/web/owned-workbench/cod-crystal-lookup.mjs",
-      "sha256": "9d2f5ad278b63d6e116fb49a436671334f2af62a90ea5987c4bc36abe8086107"
+      "sha256": "d85f57b0cc4133dbe02a8c1bb9f9b151d806abc7e80737d6178a5e5f3b62da88"
     },
     {
       "path": "packages/data/src/cod-crystal-lookup.mjs",

@@ -1,0 +1,75 @@
+name: COD authored workbench parity
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  parity:
+    if: >-
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Retrieve exact pinned workbench and first-party checker
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone /scripts/owned-workbench-manifest.json
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          manifest=scripts/owned-workbench-manifest.json
+          paths=(
+            "/$manifest"
+            /scripts/build-owned-workbench.mjs
+            /scripts/serve-owned-workbench.mjs
+            /scripts/verify-owned-workbench-build.mjs
+            /scripts/chain-f-exact-http.mjs
+            /scripts/check-cod-workbench-browser.mjs
+            /packages/sdk/src/cod-data-agent.mjs
+            /packages/contracts/src/json.ts
+            /packages/chains/src/sha256.ts
+            /electronic-pipeline/fixtures/baseline-728871/library.json
+            /electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz
+          )
+          while IFS= read -r file; do
+            [[ "$file" =~ ^[A-Za-z0-9_./-]+$ && "$file" != *..* && "$file" != /* ]]
+            paths+=("/$file")
+          done < <(jq -r '([.entry,.html,.style,.standalone.html,.standalone.style,.standaloneChainB.html] + .modules + .assets + .browserWorkers + .notices) | .[] | .path' "$manifest")
+          git sparse-checkout set --no-cone "${paths[@]}"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+      - name: Check authored HTTP responses in the emitted workbench
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_NO_LAZY_FETCH=1
+          unset NODE_OPTIONS NODE_PATH
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ "$("$node" --version)" == v24.22.3 ]]
+          "$node" scripts/check-cod-workbench-browser.mjs

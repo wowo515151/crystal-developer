@@ -81,7 +81,7 @@ import { mountChainA } from '../chain-a/view.mjs';
 import { mountChainCampaign } from '../chain-campaign/view.mjs';
 import { mountChainAGraph } from '../chain-a-graph/view.mjs';
 import { prepareWorkbenchChainACapture } from '../chain-a/workbench-capture.mjs';
-import { searchCodCrystals, inspectCodCrystal } from './cod-crystal-lookup.mjs';
+import { searchCodCrystals, selectCodPeriodicGeometry } from './cod-crystal-lookup.mjs';
 import {
   mgoRouteReferenceId, mgoDolomiteRouteReferenceId,
   mgoEiaIndustrialPriceReferenceId, mgoEiaMassachusettsPriceReferenceId,
@@ -1331,7 +1331,9 @@ on('cod-inspect', async () => {
   const id = byId('cod-result').value, selected = codResults.find(row => row.id === id);
   requireValue(selected, 'Search and select a COD record first.');
   await requestCod(async signal => {
-    const record = await inspectCodCrystal(id, selected.metadata.reducedFormula ?? selected.metadata.chemicalFormula, { signal });
+    const { record, decision } = await selectCodPeriodicGeometry({ id,
+      formula: selected.metadata.reducedFormula ?? selected.metadata.chemicalFormula }, { signal });
+    const sourceFieldsSHA256 = await hashText(JSON.stringify(record.sourceFields));
     requireValue(!signal.aborted && byId('cod-result').value === id, 'COD selection changed.');
     const target = byId('cod-data'), f = record.sourceFields;
     paragraph(target, 'COD ' + id + ' · ' + (f.chemical_formula_reduced ?? 'formula unknown')
@@ -1339,6 +1341,10 @@ on('cod-inspect', async () => {
     paragraph(target, record.identityCheck + ' ' + record.license + ' Retrieved ' + record.retrievedAt + '.');
     paragraph(target, 'Sites: ' + (f.nsites ?? 'unknown') + ' · periodic dimensions: ' + (f.nperiodic_dimensions ?? 'unknown')
       + ' · dimension types: ' + (f.dimension_types ? JSON.stringify(f.dimension_types) : 'unknown') + '.');
+    paragraph(target, decision.eligible
+      ? 'Ordered 3D geometry passed the periodic input checks · ' + decision.geometry.coordinateKind + '.'
+      : 'Periodic input unavailable · ' + decision.reasons.map(reason => reason.replaceAll('_', ' ').toLowerCase()).join(', ') + '.');
+    paragraph(target, 'Selected source-field representation SHA-256 · ' + sourceFieldsSHA256 + '.');
     paragraph(target, record.units + ' No coordinates are reconstructed. Physical specimen and property applicability are not established.');
     for (const [label, value] of [['Source lattice vectors (angstrom)', f.lattice_vectors],
       ['Source Cartesian positions (angstrom)', f.cartesian_site_positions],
@@ -1349,7 +1355,7 @@ on('cod-inspect', async () => {
       target.append(heading, content);
     }
     const link = document.createElement('a'); link.href = record.sourceUrl; link.textContent = 'COD record and original attribution ' + id; target.append(link);
-    display('cod-raw', record);
+    display('cod-raw', { record, decision, sourceFieldsSHA256 });
   });
 });
 makeCostControls();

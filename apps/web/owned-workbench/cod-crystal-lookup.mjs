@@ -1,1 +1,1 @@
-export { searchCodCrystals, inspectCodCrystal } from '../../../packages/data/src/cod-crystal-lookup.mjs';
+export { searchCodCrystals, inspectCodCrystal, selectCodPeriodicGeometry } from '../../../packages/data/src/cod-crystal-lookup.mjs';
