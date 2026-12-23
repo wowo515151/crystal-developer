@@ -29,14 +29,17 @@ function readPinned(root, item, exact = false) {
 export function rewriteOwnedModule(source, path, allowed) {
   return source.replace(/(^[ \t]*(?:import\s+(?:[\w*$,\s{}]+?\s+from\s+)?|export\s+(?:\{[^}]*\}|\*(?:\s+as\s+\w+)?)\s+from\s+)|(?<![\w.])import\s*\(\s*)(["'])([^"'\r\n]+)\2/gm, (match, prefix, quote, specifier) => {
     check(specifier.startsWith('./') || specifier.startsWith('../'), 'External module in ' + path + ': ' + specifier);
-    const target = posix.normalize(posix.join(posix.dirname(path), specifier));
+    const [modulePath, query] = specifier.split('?');
+    check(query === undefined || (query === 'cafes-fixed-native-v1' && modulePath.endsWith('/dataviewer/orbitals/library.mjs')), 'Unapproved module query');
+    const target = posix.normalize(posix.join(posix.dirname(path), modulePath));
     check(safePath(target) && allowed.has(target), 'Unlisted module in ' + path + ': ' + specifier);
     const rewritten = specifier.endsWith('.ts') ? specifier.slice(0, -3) + '.js' : specifier;
     return prefix + quote + rewritten + quote;
   });
 }
 /** Create a new static directory. Existing directories are never removed or overwritten. */
-export function buildOwnedWorkbench(output, root = rootDefault) {
+export function buildOwnedWorkbench(output, root = rootDefault, { cafes = false } = {}) {
+  check(typeof cafes === 'boolean', 'Invalid CAFES provisioning option');
   root = realpathSync(root);
   check(typeof output === 'string' && output.length > 0, 'A new output directory is required');
   output = resolve(output);
@@ -103,6 +106,20 @@ export function buildOwnedWorkbench(output, root = rootDefault) {
     check(!files.has(path), 'Duplicate orbital asset');
     files.set(path, readPinned(root, { path: orbitalRoot + relative, sha256 }, true));
   }
+  // Opt-in, fixed CAFES data only. The catalogue and report are shared by all views.
+  if (cafes) {
+    const rootPath = 'electronic-pipeline/fixtures/cafes-qm9/catalogue/';
+    for (const [relative, sha256] of [
+      ['catalogue.json', '26b7860c82a274ba178cccde5063534b14dde1dd4539217c4be0fad28dbedc6d'],
+      ['stage-report.json', '0b12fdd27ba24c6a47d046a487e77c351fbba393d63a8e4b15ea36fad83b3a9e'],
+      ['payloads/qm9_000001__frame-000217.json.gz', '0b3e3d495ff6ae464e18ed7cf1825661ff2aac1fbcf02346c9bc23a8cf43083c'],
+      ['payloads/qm9_000002__frame-000226.json.gz', 'c2ecc3c016d3ad78cd651375a9b45e92fb3cd5450bb3c0c36935eb30472c77f0']
+    ]) {
+      const path = 'cafes-catalogue-assets/' + relative;
+      check(!files.has(path), 'Duplicate CAFES asset');
+      files.set(path, readPinned(root, { path: rootPath + relative, sha256 }, true));
+    }
+  }
   // Optional, already provisioned OCL assets. Building never acquires solver code.
   const ocl = [
     ['openchemlib.js', 1101184, '2d7fb693bc4ee83dbc8d3a2fd3cd7edcc0195ac2af3b5daac948b4f99cede4b3'],
@@ -141,7 +158,8 @@ export function buildOwnedWorkbench(output, root = rootDefault) {
   }
   // Bind the actual emitted application bytes conservatively. The generated module
   // is represented by its pack declaration, avoiding a self-referential digest.
-  const packDeclaration = 'export const packAssets = ' + JSON.stringify(assetMap) + ';\n';
+  const packDeclaration = 'export const packAssets = ' + JSON.stringify(assetMap) + ';\n' +
+    'export const cafesProvisioned = ' + JSON.stringify(cafes) + ';\n';
   const identityFiles = [...files].sort(([a], [b]) => a.localeCompare(b, 'en'))
     .map(([path, bytes]) => ({ path, sha256: digest(bytes), bytes: bytes.length }));
   const identityInputs = { format: 'owned-workbench-build@1', nodeVersion: process.version,

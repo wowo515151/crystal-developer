@@ -4,7 +4,7 @@ const reportSHA = '0b12fdd27ba24c6a47d046a487e77c351fbba393d63a8e4b15ea36fad83b3
 const fail = code => { throw Object.assign(new Error('CAFES browser field unavailable.'), { code }); };
 const check = signal => { if (signal?.aborted) fail('CANCELLED'); };
 const sha = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2, '0')).join('');
-const root = () => new URL('/cafes-catalogue-assets/', location.origin).href;
+const root = () => new URL('../../../cafes-catalogue-assets/', import.meta.url).href;
 async function bounded(stream, limit, signal) {
   if (!stream) fail('DATA_CORRUPT');
   const reader = stream.getReader(), chunks = []; let size = 0;

@@ -24,7 +24,8 @@ import { createNominalMgoCalcinationDraft } from '../../headless/src/mgo-nominal
 import { assessR1Product } from '../../headless/src/r1-process.ts';
 import { resolveMgoProcessFlowInputs } from '../../../packages/data/src/mgo-process-flow-reference.ts';
 import { ownedReactionContracts } from '../../../packages/projects/src/owned-project-contracts.ts';
-import { packAssets, workbenchBuildIdentity } from './assets.mjs';
+import { packAssets, workbenchBuildIdentity, cafesProvisioned } from './assets.mjs';
+import { mountCafesField } from '../cafes-field/view.mjs';
 import { createSavedStudyScene } from '../../../dataviewer/crystal/saved-study-scene.mjs';
 import { nominalProcessExample } from './preview-examples.mjs';
 import { applyCostForm, basisFields, createCostDraft, nonEnergyCategories, variants } from './cost-draft.mjs';
@@ -92,6 +93,12 @@ import {
 
 const exactChainFCommand = await connectExactChainF();
 const byId = id => document.getElementById(id);
+if (cafesProvisioned) {
+  const panel = byId('cafes-workbench-panel');
+  panel.hidden = false;
+  const cafesView = mountCafesField(panel);
+  window.addEventListener('pagehide', event => { if (!event.persisted) cafesView.dispose(); });
+}
 const detectorView = mountDeclaredDetector(byId('declared-detector-panel'), {
   current: () => session,
   save: async (ctx, text) => {

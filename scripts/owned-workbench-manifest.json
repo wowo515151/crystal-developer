@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "df5481cb020ab630274cd6c94286d29416c94f51c089cb37a959895b9aa83b1e"
+    "sha256": "62cf65fe3257a3c03148fae8f0a87bb04e135f479dd2d2d1a34ac6c4dd485f15"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "3ddaa341693ce7157cada05449973f62dcdcac7717d5eb402c5c24c1e9cafbbd"
+    "sha256": "5d931cd7a57c4cddbd2603bf7a6d49be72a2615dfc1a5ec7b24d47621613afd2"
   },
   "modules": [
     {
@@ -1380,6 +1380,26 @@
     {
       "path": "packages/chains/src/pubchem-mmff94-descriptor.ts",
       "sha256": "7031159441026b7403ef6be8e7966bcc8ff70a20244840655297329f9966259d"
+    },
+    {
+      "path": "apps/web/cafes-field/view.mjs",
+      "sha256": "031a9b5953be5e47425d111dc379176d1c65e6baee4eb7d17d24164c831cd58f"
+    },
+    {
+      "path": "packages/data/src/cafes-browser-catalogue.mjs",
+      "sha256": "8b9d0a98745cdb018a2f726ed5b3e6f1f074b8e3cb8d7b2ff0776a807ad1fa43"
+    },
+    {
+      "path": "packages/data/src/cafes-derived-field.mjs",
+      "sha256": "2d9d4eb03b9b27ea63b0c6110461e265add7f54eabe678550b8c5e46e102412a"
+    },
+    {
+      "path": "packages/data/src/cafes-catalogue-selection.mjs",
+      "sha256": "3f78597b9191709dee77f5e3c35a6f3cdc47a4a33b5da49cb3b1e818b640689c"
+    },
+    {
+      "path": "dataviewer/clients/cafes-spatial-catalogue.mjs",
+      "sha256": "f5e486517d4c8c7cecc05aa30a5620bbbe4a4b9e6c12ee336db7d0f9a38b78f2"
     }
   ],
   "assets": [

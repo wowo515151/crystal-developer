@@ -63,7 +63,7 @@ export function createCafesDerivedField({ readPinned, hashBytes, resolveSelectio
     // The cache key includes the fixed source and policy identity. This isolated module is never shared with other manifests.
     const dataset = { id: `cafes-fixed-${row.sha}-grid-v1`, name: `CAFES-QM9 ${row.sampleId}`, geometry, fields: [field] };
     const baseUrl = globalThis.location?.origin
-      ? new URL('/cafes-evaluator-internal/', globalThis.location.origin).href : 'https://native-cafes.invalid/';
+      ? new URL('../../../cafes-evaluator-internal/', import.meta.url).href : 'https://native-cafes.invalid/';
     try {
       const loaded = await loadOrbitalField(dataset, field, { baseUrl, signal,
         fetchImpl: async url => { check(signal); if (url !== baseUrl + row.file) fail('COVERAGE_UNAVAILABLE'); return new Response(compressed); } });
