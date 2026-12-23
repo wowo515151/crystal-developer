@@ -78,7 +78,8 @@ separate synthetic GNM contract remains available within its own scope.
 The [release workflow](../.github/workflows/release.yml) and
 [R0 workflow](../.github/workflows/r0-release.yml) retain deployment holds.
 Historical Pages receipts do not qualify the current source. No flag change,
-deployment or rollback is authorized by this handoff. Review rollback identity,
+deployment or rollback is authorized by this handoff. Conditional publication
+requires a rights-safe exact build and fresh native clearance. Review rollback identity,
 prior verified artifact and deployment receipt before any separately authorized
 restoration through the normal verified workflow.
 
