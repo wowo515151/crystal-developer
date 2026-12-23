@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "scope": "fixed-water-reference-browser",
+  "files": [
+    {
+      "path": "dataviewer/solvers/adapters/qft-rhf-sto3g-adapter.mjs",
+      "gitBlob": "2cc927d9d8284dc3535736c694f3b83e812bc58e",
+      "sha256": "9cb169ec220e094b38e0fe2e48a588d1d7f58b4b39f18d974a0b62585164774d",
+      "bytes": 1917
+    },
+    {
+      "path": "dataviewer/solvers/adapters/qft-rhf-sto3g-contract.mjs",
+      "gitBlob": "5c5a350776b6301b4d26df27bac29966c4ffd0b0",
+      "sha256": "3715383c5a9dbf0177e398fcf93dc2e3e86b6d03c9f3669a0cf7035ce3c21947",
+      "bytes": 3458
+    },
+    {
+      "path": "dataviewer/solvers/adapters/qft-rhf-sto3g-worker.js",
+      "gitBlob": "c6170ba9b24095318e0cbc8e36116bc161226e09",
+      "sha256": "b2d1e16dcc50a6f0e6cadd9d4bfdb7406deedbca62eef8bfe4a112b755d265a3",
+      "bytes": 7340
+    },
+    {
+      "path": "solver-pipeline/qft-rhf-sto3g-runtime.json",
+      "gitBlob": "7a9f43e498512e37f5585a4da551150645e1b3ba",
+      "sha256": "cdc04fd07dadc07f7b1a3d43aa81a5e24b70afd22a1f0e3e604235cf64c35c26",
+      "bytes": 1985
+    },
+    {
+      "path": "scripts/stage-qft-water-fixed-reference-qft.mjs",
+      "gitBlob": "1552b7c2287de4999ec1891e048f1f516dad8abb",
+      "sha256": "4a2d536c1fb14a8882bd5c5e59473af88b316e9a9f954f679c312bdda77db10c",
+      "bytes": 4990
+    },
+    {
+      "path": "scripts/qft-water-fixed-reference-fixture.mjs",
+      "gitBlob": "c4ceefcbd9d99d5902ac9dc58c9c2465532cc4d2",
+      "sha256": "5b2528fef3a13e60b2bfad9d3428cc0e18b75b30c05b93f229d75efe9876d77c",
+      "bytes": 1024
+    },
+    {
+      "path": "scripts/verify-qft-water-fixed-reference.mjs",
+      "gitBlob": "846e9d832af9d2a3f5d7c75f16ca0fbcd0cb98df",
+      "sha256": "678a0af9ebfaf39ba13da1e378fb0e62f06c22a195e30202eb4d049b5fa9dfd5",
+      "bytes": 9657
+    }
+  ],
+  "reference": {
+    "source": "https://dornshuld.com/research/first-gaussian-job/",
+    "attribution": "Dornshuld, First Gaussian Job, Gaussian 09 D.01 initial SCF",
+    "method": "RHF/STO-3G",
+    "charge": 0,
+    "multiplicity": 1,
+    "units": "angstrom; hartree",
+    "initialTotalEnergyHartree": -74.9611711632,
+    "geometry": "O 0 0 0; H 0 0 1; H 0 1 0",
+    "toleranceHartree": 0.00002,
+    "toleranceRationale": "Preselected existing adapter H2 engineering comparison bound; accommodates numerical implementation differences, far above reference rounding. Not experimental accuracy.",
+    "rights": "Numerical facts and attribution only; no source prose or code reproduced. No explicit page reuse license observed.",
+    "scope": "One private fixed water single-point comparison; no geometry optimization or general chemical qualification."
+  }
+}
