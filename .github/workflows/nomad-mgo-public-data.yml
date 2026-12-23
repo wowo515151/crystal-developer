@@ -1,0 +1,53 @@
+name: NOMAD MgO public data qualification
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: nomad-mgo-public-data
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: >-
+      github.repository == 'wowo515151/crystal-developer' && github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      inputs.expected_sha == github.sha && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Retrieve exact reviewed first-party files
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_TERMINAL_PROMPT=0
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          for file in scripts/qualify-nomad-mgo-public.mjs packages/sdk/src/nomad-periodic-data.mjs \
+            packages/data/src/nomad-periodic-data.ts packages/data/src/external-periodic-structure.ts \
+            packages/contracts/src/json.ts packages/chains/src/sha256.ts \
+            dataviewer/clients/optimade.mjs dataviewer/clients/query.mjs dataviewer/clients/http.mjs \
+            dataviewer/crystal/lattice.mjs; do
+            mkdir -p "$(dirname "$file")"
+            git show "$EXPECTED_SHA:$file" > "$file"
+          done
+      - name: Run one anonymous public-data cohort
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" && "$("$node" --version)" == 'v24.22.3' ]]
+          "$node" scripts/qualify-nomad-mgo-public.mjs
