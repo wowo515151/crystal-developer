@@ -96,6 +96,17 @@ other dependency crates. The prebuilt WASM's complete standard-library and
 toolchain notice set is not established by the repository license and lock
 alone. No GANSU runtime is published by the normal builder.
 
+The [inert GANSU metadata screen](https://github.com/wowo515151/crystal-developer/actions/runs/51260287371)
+observed the same `rustc 1.93.1 (01f6ddf75)` producer in both pinned WASM variants.
+The [official Rust release metadata screen](https://github.com/wowo515151/crystal-developer/actions/runs/51260720903)
+bound that release to Rust commit `01f6ddf7588f42ae2d7eb0a2f21d44e8e96674cf`.
+Rust's [COPYRIGHT](https://github.com/rust-lang/rust/blob/01f6ddf7588f42ae2d7eb0a2f21d44e8e96674cf/COPYRIGHT)
+describes the generated `COPYRIGHT-library.html` notice. The producer field
+does not attest the original build or the complete linked components. Neither
+that generated notice nor an exact linked-component attestation was established
+for the GANSU artifacts. Normal staging remains unsupported. The prior two-worker
+qualification covers independent workers, not kernel threads or speed.
+
 The [TensorFlow.js 4.22.0 WebGPU backend](https://github.com/tensorflow/tfjs/blob/master/tfjs-backend-webgpu/README.md)
 requires a matching core and backend bundle and explicit backend selection.
 Matrix multiplication would duplicate the qualified GPU.js operator. A
