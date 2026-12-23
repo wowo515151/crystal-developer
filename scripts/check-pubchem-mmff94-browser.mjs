@@ -75,6 +75,7 @@ try {
     throw Error('UI_WAIT_TIMEOUT_' + phase + ': ' + String(state).slice(0, 240));
   };
   if (!genuine) {
+    await send('Page.enable');
     await send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
       const originalFetch = globalThis.fetch;
       globalThis.fetch = (url, ...args) => url === '/runtime-status'
@@ -110,9 +111,11 @@ try {
     await new Promise(resolve => setTimeout(resolve, 500));
     check(await evaluate("document.getElementById('result').textContent === '' && document.getElementById('status').textContent === 'Cancelled.'"), 'LIVE_CANCEL');
   } else {
-    check(await evaluate(`import('/dataviewer/solvers/adapters/openchemlib-adapter.mjs')
+    await wait("typeof globalThis.__createdWorkers === 'number'", 'MOCK_READY');
+    const validation = await evaluate(`import(new URL('/dataviewer/solvers/adapters/openchemlib-adapter.mjs', location.href).href)
       .then(({runOpenChemLibMMFF94}) => runOpenChemLibMMFF94({smiles: ''}))
-      .then(() => false, error => error instanceof TypeError && globalThis.__createdWorkers === 0)`), 'INPUT_VALIDATION');
+      .then(() => ({name:'resolved'}), error => ({name:error.name, created:globalThis.__createdWorkers}))`);
+    check(validation.name === 'TypeError' && validation.created === 0, 'INPUT_VALIDATION_' + JSON.stringify(validation));
     await wait("!document.getElementById('run').disabled", 'RUN_READY');
     await evaluate("document.getElementById('run').click();document.getElementById('cancel').click()");
     await wait("globalThis.__lateWorkers === 1", 'LATE_WORKER');
