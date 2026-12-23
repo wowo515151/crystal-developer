@@ -62,20 +62,21 @@ try {
     const result = await send('Runtime.evaluate', { expression, returnByValue: true });
     check(!result.exceptionDetails, 'UI_EVALUATION'); return result.result.value;
   };
-  const wait = async expression => {
+  const wait = async (expression, phase) => {
     const until = Date.now() + 10000;
     while (Date.now() < until) {
       if (await evaluate(expression)) return;
       await new Promise(resolve => setTimeout(resolve, 50));
     }
-    throw Error('UI_WAIT_TIMEOUT');
+    const state = await evaluate("document.getElementById('status')?.textContent || document.readyState");
+    throw Error('UI_WAIT_TIMEOUT_' + phase + ': ' + String(state).slice(0, 240));
   };
   await send('Page.navigate', { url: 'http://127.0.0.1:' + server.address().port + '/' });
-  await wait("!!document.getElementById('search')");
+  await wait("typeof document.getElementById('search')?.onclick === 'function'", 'MODULE_READY');
   await evaluate("document.getElementById('query').value='synthetic';document.getElementById('search').click()");
-  await wait("document.getElementById('matches').options.length === 1");
+  await wait("document.getElementById('matches').options.length === 1", 'SEARCH');
   await evaluate("document.getElementById('prepare').click()");
-  await wait("document.getElementById('input').value.includes('CCO')");
+  await wait("document.getElementById('input').value.includes('CCO')", 'PREPARE');
   check(await evaluate("document.getElementById('result').textContent === ''"), 'NO_AUTORUN');
   await evaluate("document.getElementById('cancel').click()");
   check(await evaluate("document.getElementById('input').value === '' && document.getElementById('run').disabled"), 'CANCEL');
