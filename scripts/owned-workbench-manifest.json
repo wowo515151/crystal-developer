@@ -243,11 +243,11 @@
     },
     {
       "path": "apps/web/owned-workbench/snse-source-view.mjs",
-      "sha256": "4bed3d955eb9ec7e13162cb6e94c3bfcb1c19dd11743c7096fdb8548212c2fe2"
+      "sha256": "a389fad0fab0e11981ae5d2c0e3f56fa4a663cb22b5b8edec1d52965e49ad486"
     },
     {
       "path": "packages/chains/src/snse-source-comparison.ts",
-      "sha256": "867e2e1051d5c709fe41aeaa4f623053e065b6e96ce5e46176d6bdea990508c7"
+      "sha256": "f448d94d57f3060c38f693c01a684d749714ba19a37c361d1474050a17ee0008"
     },
     {
       "path": "packages/data/src/te-nguyen-snse-reference.mjs",
@@ -260,6 +260,10 @@
     {
       "path": "packages/thermoelectric/src/nguyen-snse-reference.ts",
       "sha256": "12c22c1c04f95a868059b7cb31e564e15aa716c936f4d54baccb337532dad18e"
+    },
+    {
+      "path": "packages/thermoelectric/src/zhou-snse-thermal-join-check.ts",
+      "sha256": "4e0455a33858698d18451ea497440ac181b81ef24669be7a4098d2aa02017ec6"
     },
     {
       "path": "packages/thermoelectric/src/zhou-snse-reference.ts",
