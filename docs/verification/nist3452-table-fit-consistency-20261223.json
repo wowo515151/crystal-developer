@@ -1,0 +1,25 @@
+{
+  "sourceCommit": "92639392d67cd6587373a4b3f4e740a4b49f312e",
+  "run": 51334935064,
+  "conclusion": "success",
+  "sourceSHA256": "b0ae19c2f9e180162d744006ab8a42c87e553d2b30e9da552d68193c5dfafce1",
+  "certificatePDFSHA256": "b3ff81ca5b6f9dc8443ea004df12e37fc6046b95ec6f2d4ad30c0a9a6ff77bd6",
+  "scope": "same-certificate-software-consistency",
+  "material": "NIST SRM 3452, nominal boron-doped p-type polycrystalline Si80Ge20, bar-shaped artifact",
+  "method": "Differential quasi-steady-state two-probe measurement under vacuum with reference-wire correction",
+  "knotsChecked": 13,
+  "rangeK": [295, 900],
+  "toleranceMicroVPerK": 0.00504,
+  "maximumAbsoluteDifferenceMicroVPerK": 0.005006438500032573,
+  "maximumAtK": 900,
+  "allTableFieldsMatched": true,
+  "allWithinPrintedRounding": true,
+  "scientificAdmission": false,
+  "limitations": [
+    "The tolerance covers half the table's last printed digit plus the worst-case printed coefficient rounding over the range.",
+    "Both transcriptions originate in the same certificate. This is not independent physical validation.",
+    "Reported expanded uncertainty has coverage factor 2 and is separate from the software rounding tolerance.",
+    "Certification depends on proper handling and storage. Individual specimen and direction remain unknown.",
+    "NIST data are attributed in the retained source; no NIST endorsement or expanded rights are implied."
+  ]
+}
