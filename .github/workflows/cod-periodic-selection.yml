@@ -42,14 +42,19 @@ jobs:
           git sparse-checkout init --no-cone
           git sparse-checkout set --no-cone \
             /packages/data/src/cod-crystal-lookup.mjs \
+            /packages/sdk/src/cod-data-agent.mjs \
+            /packages/contracts/src/json.ts \
+            /packages/chains/src/sha256.ts \
             /apps/web/owned-workbench/cod-crystal-lookup.mjs \
             /dataviewer/clients/optimade.mjs \
+            /dataviewer/clients/provider-pacing.mjs \
             /dataviewer/clients/http.mjs \
             /dataviewer/clients/query.mjs \
             /dataviewer/crystal/lattice.mjs \
             /tests/cod-crystal-lookup.test.mjs \
             /scripts/build-owned-workbench.mjs \
             /scripts/owned-workbench-manifest.json \
+            /scripts/check-cod-data-agent.mjs \
             /scripts/hosted-cod-periodic-selection.mjs
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
@@ -59,8 +64,10 @@ jobs:
           set -euo pipefail
           export GIT_NO_LAZY_FETCH=1
           unset NODE_OPTIONS NODE_PATH
-          node --version
-          node --test tests/cod-crystal-lookup.test.mjs
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ "$("$node" --version)" == v24.22.3 ]]
+          "$node" --test tests/cod-crystal-lookup.test.mjs
+          "$node" scripts/check-cod-data-agent.mjs
       - name: Inspect public COD records
         if: inputs.live == true
         shell: bash
