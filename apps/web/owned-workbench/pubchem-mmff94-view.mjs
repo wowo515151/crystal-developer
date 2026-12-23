@@ -24,13 +24,15 @@ export function mountPubChemMMFF94(container) {
     <label>Generated indices <input data-part="indices" value="0,1" maxlength="160"></label>
     <button data-part="describe" type="button" disabled>Run distance descriptor</button>
     <button data-part="stop-descriptor" type="button" disabled>Cancel descriptor</button>
+    <button id="mmff94-save-descriptor" type="button" disabled>Save completed descriptor and original study</button>
     <p data-part="descriptor-status" role="status">Complete MMFF94 first.</p>
     <pre data-part="descriptor-result">No descriptor.</pre>`;
   const el = part => container.querySelector(`[data-part="${part}"]`);
   let capture = null, selection = null, completed = null, controller = null, generation = 0, available = false;
-  let descriptorController = null, descriptorGeneration = 0;
+  let descriptorController = null, descriptorGeneration = 0, completedDescriptor = null;
   const clearDescriptor = () => {
     descriptorGeneration++; descriptorController?.abort(); descriptorController = null;
+    completedDescriptor = null; container.querySelector('#mmff94-save-descriptor').disabled = true;
     el('describe').disabled = !completed; el('stop-descriptor').disabled = true;
     el('descriptor-result').textContent = 'No descriptor.';
     el('descriptor-status').textContent = completed ? 'Choose generated indices and run explicitly.' : 'Complete MMFF94 first.';
@@ -75,6 +77,8 @@ export function mountPubChemMMFF94(container) {
       const chain = await executePubChemMMFF94GeometryChain(record, indices, abort.signal);
       if (ticket !== descriptorGeneration || completed !== study || abort.signal.aborted) return;
       if (!chain.result.results.every(node => node.status === 'succeeded')) throw Error('Descriptor did not complete');
+      completedDescriptor = { study: record, indices, execution: chain.result };
+      container.querySelector('#mmff94-save-descriptor').disabled = false;
       el('descriptor-result').textContent = JSON.stringify({ cid: study.cid, studySHA256: chain.prepared.studySHA256,
         binding: chain.prepared.binding, geometrySHA256: chain.prepared.geometry.source.sha256, indices,
         labels: indices.map(i => chain.prepared.geometry.siteLabels[i]), scope: chain.prepared.scope,
@@ -124,6 +128,8 @@ export function mountPubChemMMFF94(container) {
     }
   };
   return Object.freeze({ completed: () => completed, isCurrent: study => !!study && completed === study,
+    descriptor: () => completedDescriptor, isDescriptorCurrent: d => !!d && d === completedDescriptor,
+    markDescriptorSaved(d) { if (d === completedDescriptor) container.querySelector('#mmff94-save-descriptor').disabled = true; },
     markSaved(study) { if (completed === study) container.querySelector('#mmff94-save').disabled = true; }, setCapture(value) {
     capture = value || null; reset(); el('cid').replaceChildren();
     for (const cid of capture?.cids ?? []) {

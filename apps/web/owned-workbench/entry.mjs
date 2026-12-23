@@ -32,7 +32,8 @@ import { searchPubChemMolecules, loadPubChemMolecule, loadPubChemDepiction } fro
 import { acquirePubChemIdentityCapture } from '../../../packages/chains/src/pubchem-identity-data.ts';
 import { mountPubChemMMFF94 } from './pubchem-mmff94-view.mjs';
 import { inspectPubChemMMFF94Studies } from '../../../packages/chains/src/pubchem-mmff94-study.ts';
-import { savePubChemMMFF94Study, exportPubChemMMFF94Project, inspectPubChemMMFF94ProjectPackage } from './pubchem-mmff94-project.ts';
+import { savePubChemMMFF94Study, saveMMFF94Descriptor, exportPubChemMMFF94Project, inspectPubChemMMFF94ProjectPackage } from './pubchem-mmff94-project.ts';
+import { inspectMMFF94Descriptors } from '../../../packages/chains/src/pubchem-mmff94-descriptor.ts';
 import { inspectPubChemIdentityCapture, validatePubChemIdentityCids } from '../../../packages/chains/src/pubchem-identity.ts';
 import { inspectSchinkeKnot } from './schinke-query.mjs';
 import { mountSiliconCubicView } from './silicon-cubic-view.mjs';
@@ -1169,6 +1170,27 @@ on('molecule-load', async () => {
 let identityCapture;
 const pubchemMMFF94 = mountPubChemMMFF94(byId('pubchem-mmff94-panel'));
 let savedMMFF94 = [], savedMMFF94Context = null;
+let savedDescriptors = [], descriptorContext = null;
+on('mmff94-save-descriptor', async () => {
+  const descriptor = pubchemMMFF94.descriptor(), current = active();
+  requireValue(descriptor, 'Run the descriptor explicitly first.');
+  const saved = await saveMMFF94Descriptor(current, descriptor, () => session === current && pubchemMMFF94.isDescriptorCurrent(descriptor));
+  pubchemMMFF94.markDescriptorSaved(descriptor);
+  if (session === current) { showProjectState(current); display('status', 'MMFF94 descriptor retained · ' + saved.accepted + ' · ' + saved.sha256); }
+});
+on('mmff94-descriptor-list', async () => {
+  const current = active(), revision = current.state.project.revision;
+  const read = await inspectMMFF94Descriptors(current.document.authoredRecords); context(current, revision);
+  savedDescriptors = read.entries.filter(e => e.status !== 'invalid').map(e => e.record);
+  descriptorContext = { current, revision };
+  options('mmff94-descriptor-select', savedDescriptors.map((r, i) => ({ id: String(i), r })), x => x.r.studySHA256 + ' · ' + x.r.sha256);
+  display('mmff94-descriptor-data', savedDescriptors.length + ' verified caller-unverified descriptors; ' + (read.entries.length - savedDescriptors.length) + ' invalid. No execution.');
+});
+on('mmff94-descriptor-show', async () => {
+  requireValue(descriptorContext, 'Read saved descriptors first.'); context(descriptorContext.current, descriptorContext.revision);
+  const record = savedDescriptors[Number(byId('mmff94-descriptor-select').value)]; requireValue(record, 'Select a descriptor.');
+  display('mmff94-descriptor-data', { ...record, executed: false });
+});
 on('mmff94-save', async () => {
   const study = pubchemMMFF94.completed();
   requireValue(study, 'Complete an explicit MMFF94 run first.');
@@ -1208,7 +1230,9 @@ on('mmff94-inspect-package', async () => {
   requireValue(text === byId('mmff94-package').value, 'Package changed during inspection.');
   display('mmff94-package-status', { projectId: read.projectId, revision: read.revision, packageSHA256: read.packageSHA256,
     studies: read.studies.entries.map(e => e.status === 'invalid' ? { status: 'invalid' } :
-      { status: e.status, cid: e.record.cid, sha256: e.record.sha256 }), executed: false });
+      { status: e.status, cid: e.record.cid, sha256: e.record.sha256 }),
+    descriptors: read.descriptors.entries.map(e => e.status === 'invalid' ? { status: 'invalid' } :
+      { status: e.status, studySHA256: e.record.studySHA256, sha256: e.record.sha256 }), executed: false });
 });
 function syncIdentityCapture() { byId('identity-save').disabled = !identityCapture; }
 function clearIdentityCapture() {

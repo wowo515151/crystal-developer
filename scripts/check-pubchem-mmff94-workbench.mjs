@@ -127,9 +127,18 @@ try {
   const projectId = await evaluate("document.getElementById('project-id').value");
   await evaluate("document.getElementById('mmff94-save').click()");
   await wait("document.getElementById('status').textContent.startsWith('MMFF94 study retained · durable')", 'SAVE');
+  await evaluate("document.getElementById('mmff94-save-descriptor').click()");
+  await wait("document.getElementById('status').textContent.startsWith('MMFF94 descriptor retained · durable')", 'DESCRIPTOR_SAVE');
   await evaluate(part('run') + '.click();' + part('cancel') + '.click()');
   await new Promise(resolve => setTimeout(resolve, 500));
   assert.equal(await evaluate(part('result') + '.textContent'), 'No result.');
+  await evaluate("document.getElementById('mmff94-descriptor-list').click()");
+  await wait("document.getElementById('mmff94-descriptor-data').textContent.includes('1 verified')", 'DESCRIPTOR_LIST');
+  await evaluate("document.getElementById('mmff94-descriptor-show').click()");
+  await wait("document.getElementById('mmff94-descriptor-data').textContent.includes('caller-unverified')", 'DESCRIPTOR_SHOW');
+  const reopenedDescriptor = await evaluate("JSON.parse(document.getElementById('mmff94-descriptor-data').textContent)");
+  assert.equal(reopenedDescriptor.studySHA256, study.sha256); assert.deepEqual(reopenedDescriptor.indices, [0, 1]);
+  assert.deepEqual(reopenedDescriptor.execution.outputs[0].artifact.value, histogram); assert.equal(reopenedDescriptor.executed, false);
   assert.equal(await evaluate(part('status') + '.textContent'), 'Study cancelled.');
   assert.equal(await evaluate("document.getElementById('mmff94-save').disabled"), true);
   await send('Page.reload');
@@ -150,6 +159,8 @@ try {
   await wait("document.getElementById('mmff94-package-status').textContent.includes('caller-unverified')", 'PACKAGE');
   const packageCheck = await evaluate("(async()=>{ const m=await import('/crystal-developer/packages/chains/src/pubchem-mmff94-study.js'); const p=await import('/crystal-developer/apps/web/owned-workbench/pubchem-mmff94-project.js'); const checked=await p.inspectPubChemMMFF94ProjectPackage(document.getElementById('mmff94-package').value); const record=structuredClone(checked.studies.entries[0].record); record.binding.inputSHA256='0'.repeat(64); try {await m.inspectPubChemMMFF94Study(record);return false;}catch{return checked.executed===false;} })()");
   assert.equal(packageCheck, true);
+  const descriptorCheck = await evaluate("(async()=>{const m=await import('/crystal-developer/packages/chains/src/pubchem-mmff94-descriptor.js');const p=await import('/crystal-developer/apps/web/owned-workbench/pubchem-mmff94-project.js');const read=await p.inspectPubChemMMFF94ProjectPackage(document.getElementById('mmff94-package').value);const d=read.descriptors.entries[0].record,s=read.studies.entries[0].record;const bad=structuredClone(d);bad.indices=[1,0];const altered=structuredClone(s);altered.cid='1';let rejected=0;for(const [a,b] of [[bad,s],[d,altered]]){try{await m.inspectMMFF94Descriptor(a,b);}catch{rejected++;}}return rejected===2 && read.executed===false;})()");
+  assert.equal(descriptorCheck, true);
   console.log(JSON.stringify({ browser: version, buildSHA256: built.manifestSHA256, cid: '8857',
     formulaSearch: 'C4H8O2', formulaSelectedCid: formulaCid, nameSearch: 'ethyl acetate', solverFirst: true,
     generatedGeometryChain: { studySHA256: study.sha256, indices: [0, 1],
@@ -158,7 +169,7 @@ try {
       visibleAction: true, cancellationAndStaleSuppression: true },
     binding: native.binding, workerExecArgv: native.runtime.execArgv, cleanup: native.cleanup.status,
     visibleResult: true, cancellationAndStaleSuppression: true, indexedDBReopen: true, inertPackage: true,
-    invalidBindingRejected: true, rawBodiesPublished: false, scientificQualification: false }));
+    invalidBindingRejected: true, descriptorReopened: true, descriptorLineageRejected: true, rawBodiesPublished: false, scientificQualification: false }));
 } finally {
   socket?.close(); if (child) child.kill(); if (exited) await exited;
   if (server) await new Promise(resolve => server.close(resolve));

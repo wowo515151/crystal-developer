@@ -5,6 +5,8 @@ import { createProjectResearchPackage, inspectProjectResearchPackageArtifacts } 
 import { createOwnedProjectStore } from '../../../packages/projects/src/owned-project-contracts.ts';
 import { MemoryProjectBackend } from '../../../packages/projects/src/store.ts';
 import { sha256Text } from '../../../packages/chains/src/sha256.ts';
+import { createMMFF94Descriptor, inspectMMFF94Descriptors } from '../../../packages/chains/src/pubchem-mmff94-descriptor.ts';
+import { canonical } from '../../../packages/imports/src/json.ts';
 
 function check(value: unknown): asserts value {
   if (!value) throw Object.assign(new Error('Project or study changed, or retained binding is invalid.'), { code: 'VALIDATION_FAILED' });
@@ -18,6 +20,22 @@ export async function savePubChemMMFF94Study(session: WorkbenchProjectSession, s
   check(existing.entries.length < 16 && current());
   const saved = await session.appendAuthoredRecords(revision, [record as unknown as JsonRecord]);
   const read = await inspectPubChemMMFF94Studies(session.document.authoredRecords);
+  check(read.entries.some(e => e.status !== 'invalid' && e.record.sha256 === record.sha256));
+  return { sha256: record.sha256, revision: saved.state.project.revision, accepted: saved.accepted };
+}
+
+export async function saveMMFF94Descriptor(session: WorkbenchProjectSession, descriptor: any, isCurrent: () => boolean) {
+  const { id, revision } = session.state.project;
+  const current = () => isCurrent() && session.state.project.id === id && session.state.project.revision === revision;
+  check(current());
+  const record = await createMMFF94Descriptor(descriptor.study, descriptor.indices, descriptor.execution);
+  const studies = await inspectPubChemMMFF94Studies(session.document.authoredRecords);
+  const descriptors = await inspectMMFF94Descriptors(session.document.authoredRecords);
+  const original = studies.entries.find(e => e.status !== 'invalid' && e.record.sha256 === record.studySHA256);
+  check(descriptors.entries.length < 16 && (original || studies.entries.length < 16) && current());
+  const additions = original ? [record] : [descriptor.study, record];
+  const saved = await session.appendAuthoredRecords(revision, additions as unknown as JsonRecord[]);
+  const read = await inspectMMFF94Descriptors(session.document.authoredRecords);
   check(read.entries.some(e => e.status !== 'invalid' && e.record.sha256 === record.sha256));
   return { sha256: record.sha256, revision: saved.state.project.revision, accepted: saved.accepted };
 }
@@ -39,5 +57,6 @@ export async function inspectPubChemMMFF94ProjectPackage(text: string) {
   const opened = await inspectProjectResearchPackageArtifacts(text, store.services, sha256Text);
   const latest = opened.original.revisions.at(-1); check(latest);
   return { projectId: opened.original.id, revision: latest.revision, packageSHA256: opened.manifest.integrity.sha256,
-    studies: await inspectPubChemMMFF94Studies(latest.document.authoredRecords), executed: false as const };
+    studies: await inspectPubChemMMFF94Studies(latest.document.authoredRecords),
+    descriptors: await inspectMMFF94Descriptors(latest.document.authoredRecords), executed: false as const };
 }

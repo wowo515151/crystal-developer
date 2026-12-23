@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "74bc45463688c7cb200579ad1eb14a87917f7a68df43675e7b4b883e77ad2fbd"
+    "sha256": "93b16c4b08d23831fc41949f6d473af7846b5bccd638cdc152123e7e73f5d284"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "e210a86d8deb9467a20591f6bb0cfae73e81fda83c5293a2303173f29dbc465b"
+    "sha256": "f45b71df624b7ade098b97f2952e10bd94f78a6a72764beaa4a40557a6b49369"
   },
   "modules": [
     {
@@ -1319,7 +1319,7 @@
     },
     {
       "path": "apps/web/owned-workbench/pubchem-mmff94-view.mjs",
-      "sha256": "61a374341fe7dd4f7e3eaf406432c2d9f3e193841fe5f45ea142b578b24bb5a2"
+      "sha256": "64e657c5dd49f9916275db6d1eb6fabe3b6db9e94235dd37fa7c52f59149ac85"
     },
     {
       "path": "packages/chains/src/pubchem-mmff94-selection.ts",
@@ -1343,7 +1343,7 @@
     },
     {
       "path": "apps/web/owned-workbench/pubchem-mmff94-project.ts",
-      "sha256": "198262f19688e64ce9c679dfcd1dcaee58beafc2382ed9c221b11504a43c237a"
+      "sha256": "a7da2a048ce9c3f45c49eb10289e03da0f45d8093fee2877964422317cb61cad"
     },
     {
       "path": "packages/chains/src/pubchem-mmff94-study.ts",
@@ -1356,6 +1356,10 @@
     {
       "path": "packages/chains/src/pubchem-mmff94-geometry-chain.ts",
       "sha256": "142d49bdef0a2965ec96025b5b06831a3302dd75d334b21e473dc30f6a84da72"
+    },
+    {
+      "path": "packages/chains/src/pubchem-mmff94-descriptor.ts",
+      "sha256": "7031159441026b7403ef6be8e7966bcc8ff70a20244840655297329f9966259d"
     }
   ],
   "assets": [
