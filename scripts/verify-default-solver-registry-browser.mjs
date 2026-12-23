@@ -23,8 +23,8 @@ try {
   check(execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).trim()
     === 'Google Chrome 158.0.8127.88', 'BROWSER_VERSION');
   phase = 'SOURCE';
-  const profile = JSON.parse(readFileSync('solver-pipeline/hosted-default-solver-registry/profile-v2.json', 'utf8'));
-  check(profile.version === 2 && profile.files.length > 70 && profile.files.length <= 100, 'PROFILE');
+  const profile = JSON.parse(readFileSync('solver-pipeline/hosted-default-solver-registry/profile-v3.json', 'utf8'));
+  check(profile.version === 3 && profile.files.length > 70 && profile.files.length <= 100, 'PROFILE');
   const paths = new Set(profile.files.map(f => f.path));
   check(paths.size === profile.files.length, 'PROFILE');
   const parent = realpathSync(process.env.RUNNER_TEMP);

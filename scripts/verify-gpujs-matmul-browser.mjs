@@ -44,8 +44,8 @@ try {
   check(execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).trim()
     === 'Google Chrome 158.0.8127.88', 'BROWSER_VERSION');
   phase = 'SOURCE';
-  const profile = JSON.parse(readFileSync('solver-pipeline/hosted-gpujs-matmul/profile-v2.json', 'utf8'));
-  check(profile.version === 2 && profile.files.length > 70 && profile.files.length <= 100, 'PROFILE');
+  const profile = JSON.parse(readFileSync('solver-pipeline/hosted-gpujs-matmul/profile-v3.json', 'utf8'));
+  check(profile.version === 3 && profile.files.length > 70 && profile.files.length <= 100, 'PROFILE');
   const allowed = new Set(profile.files.map(f => f.path)), routes = new Map();
   check(allowed.size === profile.files.length, 'PROFILE');
   for (const file of profile.files) {

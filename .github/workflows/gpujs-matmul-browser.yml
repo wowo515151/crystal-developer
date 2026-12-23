@@ -26,7 +26,7 @@ jobs:
       - name: Retrieve exact reviewed first-party graph
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
-          RUNNER_SHA256: 4770017aafb212fec864f29d6c3fb04a5009b07baaf45564eda7e77537a2017b
+          RUNNER_SHA256: 7d352927d4813f9a6d781bad76f75866afa93dded5c4d932a4d4fa0becd943a9
           PROBE_ID: ${{ inputs.probe_id }}
           GITHUB_TOKEN: ${{ github.token }}
         shell: bash
@@ -47,12 +47,12 @@ jobs:
           git symbolic-ref HEAD refs/heads/qualification
           git update-ref refs/heads/qualification FETCH_HEAD
           git sparse-checkout init --no-cone
-          profile=solver-pipeline/hosted-gpujs-matmul/profile-v2.json
+          profile=solver-pipeline/hosted-gpujs-matmul/profile-v3.json
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'c2b46be6b7c7dbaa9ac7455058e76bdea8dedf3b5cfa438a2c0d700b788ceda0' ]]
-          jq -e '.version == 2 and (.files | length) == 82' "$profile" >/dev/null
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'f585feec58ba574ec1417720074efaa9014a3785b0594953256da06eb7d2859c' ]]
+          jq -e '.version == 3 and (.files | length) == 83' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
             [[ "$file" =~ ^(scripts|packages|dataviewer|apps|solver-pipeline)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]]
@@ -66,7 +66,7 @@ jobs:
         id: run
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
-          RUNNER_SHA256: 4770017aafb212fec864f29d6c3fb04a5009b07baaf45564eda7e77537a2017b
+          RUNNER_SHA256: 7d352927d4813f9a6d781bad76f75866afa93dded5c4d932a4d4fa0becd943a9
           PROBE_ID: ${{ inputs.probe_id }}
           GITHUB_TOKEN: ${{ github.token }}
         shell: bash
