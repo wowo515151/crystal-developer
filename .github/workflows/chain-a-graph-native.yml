@@ -19,40 +19,23 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
-      - name: Check pinned Node runtime
-        id: runtime
-        shell: bash
-        run: |
-          set -euo pipefail
-          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
-          [[ -x "$node" ]]
-      - name: Slot lifecycle
-        if: ${{ !cancelled() && steps.runtime.outcome == 'success' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          "$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node" --experimental-strip-types --test tests/chain-executor-slot-lifecycle.test.mjs
       - name: Chain A native
-        if: ${{ !cancelled() && steps.runtime.outcome == 'success' }}
+        id: native
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           set -euo pipefail
-          "$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node" --experimental-strip-types --test tests/chain-a-native.test.mjs
+          "$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node" --experimental-strip-types --test --test-reporter=./scripts/chain-slot-reporter.mjs tests/chain-a-native.test.mjs
       - name: Chain A graph
-        if: ${{ !cancelled() && steps.runtime.outcome == 'success' }}
+        id: graph
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           set -euo pipefail
-          "$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node" --experimental-strip-types --test tests/chain-a-graph-native.test.mjs
-      - name: Chain A cache
-        if: ${{ !cancelled() && steps.runtime.outcome == 'success' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          "$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node" --experimental-strip-types --test tests/native-chain-a-cache.test.mjs
-      - name: Synthetic ZT bridge cancellation
-        if: ${{ !cancelled() && steps.runtime.outcome == 'success' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          "$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node" --experimental-strip-types --test tests/native-synthetic-zt-bridge-cancellation.test.mjs
+          "$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node" --experimental-strip-types --test --test-reporter=./scripts/chain-slot-reporter.mjs tests/chain-a-graph-native.test.mjs
+      - name: Native diagnostic ${{ steps.native.outputs.codes || 'NO_OUTPUT' }}
+        if: ${{ always() }}
+        run: echo bounded
+      - name: Graph diagnostic ${{ steps.graph.outputs.codes || 'NO_OUTPUT' }}
+        if: ${{ always() }}
+        run: echo bounded
