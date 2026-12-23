@@ -105,7 +105,9 @@ try {
     report.staleSelection && report.staleProject && report.tamperRejected && report.inertReads, 'STUDY_PARITY');
   result = { commit: expected, runId: process.env.GITHUB_RUN_ID, chrome: '158.0.8127.88', buildManifestSHA256: built.manifestSHA256,
     fixtureSHA256: sha(fixture), assetPinsSHA256: sha(Buffer.from(JSON.stringify(assetPins))), existingModesPreserved: true, payloadCount: 100, payloadBytes, outputFiles: manifest.files.length + 1, outputBytes, results: native.map(r => ({ sampleId: r.sampleId, field: r.field,
-      derivedCubeSHA256: r.derivedCubeSHA256, voxelCount: r.voxelCount })), cancelled: true, unavailable: true,
+      derivedCubeSHA256: r.derivedCubeSHA256, voxelCount: r.voxelCount })),
+    recordSHA256: report.record.sha256, displayedCubeSHA256: report.displayed.derivedCubeSHA256,
+    savedAndExportedMatch: true, inertReopen: true, cancelled: true, staleSelection: true, staleProject: true, tamperRejected: true,
     scope: 'one displayed CAFES field saved, exported and inspected inertly in the opt-in owned workbench' };
 } finally {
   clearTimeout(timer);
@@ -121,4 +123,4 @@ try {
   rmSync(actual, { recursive: true, force: true }); tempRemoved = true;
 }
 check(browserExitObserved && serverClosed && tempRemoved, 'CLEANUP');
-console.log('CAFES_WORKBENCH_RESULT=' + JSON.stringify({ ...result, cleanup: { browserExitObserved, serverClosed, tempRemoved } }));
+console.log('CAFES_STUDY_RESULT=' + JSON.stringify({ ...result, cleanup: { browserExitObserved, serverClosed, tempRemoved } }));
