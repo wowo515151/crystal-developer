@@ -10,13 +10,16 @@ export function mountPubChemMMFF94(container) {
     <button data-part="prepare" type="button" disabled>Prepare input</button>
     <button data-part="run" type="button" disabled>Run MMFF94</button>
     <button data-part="cancel" type="button" disabled>Cancel study</button>
+    <button id="mmff94-save" type="button" disabled>Save completed study to selected project</button>
+    <p>Saving retains the captured provider bodies for all requested CIDs and the result in your project. Review item-specific rights and privacy before saving or exporting.</p>
     <p data-part="status" role="status">Capture a PubChem identity first.</p>
     <pre data-part="input">No prepared input.</pre><pre data-part="result">No result.</pre>`;
   const el = part => container.querySelector(`[data-part="${part}"]`);
-  let capture = null, selection = null, controller = null, generation = 0, available = false;
+  let capture = null, selection = null, completed = null, controller = null, generation = 0, available = false;
   const status = text => { el('status').textContent = text; };
   const reset = () => {
-    generation++; controller?.abort(); controller = null; selection = null;
+    generation++; controller?.abort(); controller = null; selection = null; completed = null;
+    container.querySelector('#mmff94-save').disabled = true;
     el('input').textContent = 'No prepared input.'; el('result').textContent = 'No result.';
     el('run').disabled = true; el('cancel').disabled = true;
     el('prepare').disabled = !capture || !el('cid').value;
@@ -46,12 +49,16 @@ export function mountPubChemMMFF94(container) {
   el('run').onclick = async () => {
     if (!selection || !available || controller) return;
     const current = generation, selected = selection, abort = new AbortController(); controller = abort;
+    completed = null; container.querySelector('#mmff94-save').disabled = true; el('result').textContent = 'No result.';
     el('run').disabled = true; el('cancel').disabled = false; status('Running MMFF94.');
     const timer = setTimeout(() => abort.abort('timeout'), 30000);
     try {
       const result = await runOpenChemLibMMFF94(selected.input, { signal: abort.signal });
       if (current !== generation || abort.signal.aborted || selection !== selected) return;
-      el('result').textContent = JSON.stringify(validateSolverResult(result), null, 2);
+      const checked = validateSolverResult(result);
+      completed = { capture, cid: selected.cid, input: selected.input, result: checked };
+      el('result').textContent = JSON.stringify(checked, null, 2);
+      container.querySelector('#mmff94-save').disabled = false;
       status('MMFF94 completed for CID ' + selected.cid + '.');
     } catch (error) {
       if (current === generation) status(abort.signal.aborted ? 'Solver timeout.' : 'Solver or parameter failure · ' + String(error.message).slice(0, 200));
@@ -60,7 +67,8 @@ export function mountPubChemMMFF94(container) {
       if (current === generation) { controller = null; el('run').disabled = !selection || !available; el('cancel').disabled = true; }
     }
   };
-  return Object.freeze({ setCapture(value) {
+  return Object.freeze({ completed: () => completed, isCurrent: study => !!study && completed === study,
+    markSaved(study) { if (completed === study) container.querySelector('#mmff94-save').disabled = true; }, setCapture(value) {
     capture = value || null; reset(); el('cid').replaceChildren();
     for (const cid of capture?.cids ?? []) {
       const option = document.createElement('option'); option.value = cid; option.textContent = 'CID ' + cid; el('cid').append(option);

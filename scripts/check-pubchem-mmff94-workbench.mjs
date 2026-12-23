@@ -84,13 +84,38 @@ try {
   const result = await evaluate('JSON.parse(' + part('result') + '.textContent)');
   assert.ok(result.metrics.some(m => m.label === 'Minimized MMFF94 total energy' && Number.isFinite(m.value)));
   assert.equal(result.provenance.version, '9.26.0');
+  await evaluate("document.getElementById('title').value='Hosted MMFF94 persistence';document.getElementById('create').click()");
+  await wait("document.getElementById('project-state').textContent.startsWith('project:')", 'PROJECT_CREATE');
+  const projectId = await evaluate("document.getElementById('project-id').value");
+  await evaluate("document.getElementById('mmff94-save').click()");
+  await wait("document.getElementById('status').textContent.startsWith('MMFF94 study retained · durable')", 'SAVE');
   await evaluate(part('run') + '.click();' + part('cancel') + '.click()');
   await new Promise(resolve => setTimeout(resolve, 500));
   assert.equal(await evaluate(part('result') + '.textContent'), 'No result.');
   assert.equal(await evaluate(part('status') + '.textContent'), 'Study cancelled.');
+  assert.equal(await evaluate("document.getElementById('mmff94-save').disabled"), true);
+  await send('Page.reload');
+  await wait("document.getElementById('project-state')?.textContent === 'No project open.'", 'FRESH_DOCUMENT');
+  await wait("document.readyState === 'complete' && !!document.getElementById('create') && !!document.querySelector('#pubchem-mmff94-panel [data-part=prepare]')", 'RELOAD');
+  await evaluate("document.getElementById('project-id').value=" + JSON.stringify(projectId) + ";document.getElementById('open').click()");
+  await wait("document.getElementById('project-state').textContent.startsWith(" + JSON.stringify(projectId) + ")", 'REOPEN');
+  await evaluate("document.getElementById('mmff94-list').click()");
+  await wait("document.getElementById('mmff94-saved-data').textContent.includes('1 verified')", 'LIST');
+  await evaluate("document.getElementById('mmff94-show').click()");
+  await wait("document.getElementById('mmff94-saved-data').textContent.includes('caller-unverified')", 'SHOW');
+  const restored = await evaluate("JSON.parse(document.getElementById('mmff94-saved-data').textContent)");
+  assert.equal(restored.cid, '4133'); assert.deepEqual(restored.result, result); assert.equal(restored.executed, false);
+  assert.equal(await evaluate(part('result') + '.textContent'), 'No result.');
+  await evaluate("document.getElementById('mmff94-export').click()");
+  await wait("document.getElementById('mmff94-package').value.length > 0", 'EXPORT');
+  await evaluate("document.getElementById('mmff94-inspect-package').click()");
+  await wait("document.getElementById('mmff94-package-status').textContent.includes('caller-unverified')", 'PACKAGE');
+  const packageCheck = await evaluate("(async()=>{ const m=await import('/crystal-developer/packages/chains/src/pubchem-mmff94-study.js'); const p=await import('/crystal-developer/apps/web/owned-workbench/pubchem-mmff94-project.js'); const checked=await p.inspectPubChemMMFF94ProjectPackage(document.getElementById('mmff94-package').value); const record=structuredClone(checked.studies.entries[0].record); record.binding.inputSHA256='0'.repeat(64); try {await m.inspectPubChemMMFF94Study(record);return false;}catch{return checked.executed===false;} })()");
+  assert.equal(packageCheck, true);
   console.log(JSON.stringify({ browser: version, buildSHA256: built.manifestSHA256, cid: '4133',
     binding: native.binding, workerExecArgv: native.runtime.execArgv, cleanup: native.cleanup.status,
-    visibleResult: true, cancellationAndStaleSuppression: true, rawBodiesPublished: false, scientificQualification: false }));
+    visibleResult: true, cancellationAndStaleSuppression: true, indexedDBReopen: true, inertPackage: true,
+    invalidBindingRejected: true, rawBodiesPublished: false, scientificQualification: false }));
 } finally {
   socket?.close(); if (child) child.kill(); if (exited) await exited;
   if (server) await new Promise(resolve => server.close(resolve));

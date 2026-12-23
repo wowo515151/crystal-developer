@@ -31,6 +31,8 @@ import { applyCostForm, basisFields, createCostDraft, nonEnergyCategories, varia
 import { searchPubChemMolecules, loadPubChemMolecule, loadPubChemDepiction } from './pubchem-lookup.mjs';
 import { acquirePubChemIdentityCapture } from '../../../packages/chains/src/pubchem-identity-data.ts';
 import { mountPubChemMMFF94 } from './pubchem-mmff94-view.mjs';
+import { inspectPubChemMMFF94Studies } from '../../../packages/chains/src/pubchem-mmff94-study.ts';
+import { savePubChemMMFF94Study, exportPubChemMMFF94Project, inspectPubChemMMFF94ProjectPackage } from './pubchem-mmff94-project.ts';
 import { inspectPubChemIdentityCapture, validatePubChemIdentityCids } from '../../../packages/chains/src/pubchem-identity.ts';
 import { inspectSchinkeKnot } from './schinke-query.mjs';
 import { mountSiliconCubicView } from './silicon-cubic-view.mjs';
@@ -631,7 +633,7 @@ async function run(action) {
   }
   if (busy) return;
   busy = true;
-  const buttons = [...document.querySelectorAll('button')].filter(button => !button.closest('[data-independent-chain-view], #project-restore-panel'));
+  const buttons = [...document.querySelectorAll('button')].filter(button => !button.closest('[data-independent-chain-view], #project-restore-panel, #pubchem-mmff94-panel'));
   buttons.forEach(button => { if (!['cancel-molecule', 'cancel-cod'].includes(button.id)) button.disabled = true; });
   try {
     display('status', 'Working…');
@@ -1166,6 +1168,48 @@ on('molecule-load', async () => {
 });
 let identityCapture;
 const pubchemMMFF94 = mountPubChemMMFF94(byId('pubchem-mmff94-panel'));
+let savedMMFF94 = [], savedMMFF94Context = null;
+on('mmff94-save', async () => {
+  const study = pubchemMMFF94.completed();
+  requireValue(study, 'Complete an explicit MMFF94 run first.');
+  const current = active();
+  const saved = await savePubChemMMFF94Study(current, study, () => session === current && pubchemMMFF94.isCurrent(study));
+  pubchemMMFF94.markSaved(study);
+  if (session === current) {
+    showProjectState(current);
+    display('status', 'MMFF94 study retained · ' + saved.accepted + ' · ' + saved.sha256);
+  }
+});
+on('mmff94-list', async () => {
+  const current = active(), revision = current.state.project.revision;
+  const read = await inspectPubChemMMFF94Studies(current.document.authoredRecords); context(current, revision);
+  savedMMFF94 = read.entries.filter(e => e.status !== 'invalid').map(e => e.record);
+  savedMMFF94Context = { current, revision };
+  options('mmff94-saved-select', savedMMFF94.map((r, i) => ({ id: String(i), r })), item => 'CID ' + item.r.cid + ' · ' + item.r.sha256);
+  display('mmff94-saved-data', savedMMFF94.length + ' verified caller-unverified studies; ' +
+    (read.entries.length - savedMMFF94.length) + ' invalid. Select Show to inspect. No solver ran.');
+});
+on('mmff94-show', async () => {
+  requireValue(savedMMFF94Context, 'Read studies from the open project first.');
+  context(savedMMFF94Context.current, savedMMFF94Context.revision);
+  const record = savedMMFF94[Number(byId('mmff94-saved-select').value)];
+  requireValue(record, 'No saved study selected.');
+  display('mmff94-saved-data', { cid: record.cid, input: record.input, result: record.result,
+    binding: record.binding, sha256: record.sha256, trust: record.trust, executed: false });
+});
+on('mmff94-export', async () => {
+  const current = active();
+  byId('mmff94-package').value = await exportPubChemMMFF94Project(current, () => session === current);
+  display('mmff94-package-status', 'Inert project package prepared locally. Review before sharing.');
+});
+on('mmff94-inspect-package', async () => {
+  const text = byId('mmff94-package').value;
+  const read = await inspectPubChemMMFF94ProjectPackage(text);
+  requireValue(text === byId('mmff94-package').value, 'Package changed during inspection.');
+  display('mmff94-package-status', { projectId: read.projectId, revision: read.revision, packageSHA256: read.packageSHA256,
+    studies: read.studies.entries.map(e => e.status === 'invalid' ? { status: 'invalid' } :
+      { status: e.status, cid: e.record.cid, sha256: e.record.sha256 }), executed: false });
+});
 function syncIdentityCapture() { byId('identity-save').disabled = !identityCapture; }
 function clearIdentityCapture() {
   identityCapture = undefined;

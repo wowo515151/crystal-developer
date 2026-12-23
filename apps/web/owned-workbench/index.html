@@ -46,6 +46,17 @@
       <details><summary>Inert companion JSON</summary><textarea id="identity-raw" readonly rows="5"></textarea></details>
       <button id="chain-a-use" type="button" disabled>Use retained SDF in Chain A</button>
       <section id="pubchem-mmff94-panel"></section>
+      <section><h3>Saved MMFF94 studies</h3>
+        <button id="mmff94-list" type="button">Read studies from open project</button>
+        <label>Saved study <select id="mmff94-saved-select"></select></label>
+        <button id="mmff94-show" type="button">Show saved study</button>
+        <pre id="mmff94-saved-data">No saved study inspected.</pre>
+        <p>Project export includes all project records and captured provider bodies. Review rights and privacy before sharing. Inspection never runs a solver.</p>
+        <button id="mmff94-export" type="button">Export inert project research package</button>
+        <label>Research package JSON <textarea id="mmff94-package" rows="5" maxlength="2097152"></textarea></label>
+        <button id="mmff94-inspect-package" type="button">Inspect package without execution</button>
+        <pre id="mmff94-package-status">No package inspected.</pre>
+      </section>
     </section>
     <section id="cod-source"><h2>Inspect a COD crystal record</h2>
       <p>Search the Crystallography Open Database by exact reduced formula. Your query is sent directly to COD only when you choose Search. Inspecting a selected record sends its ID. The record is session-only and does not establish a physical specimen or property join.</p>

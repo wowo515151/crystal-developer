@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "6f3b60afe5218cea6762d8b1535b1582f4313270f1277d1df35e92ab72699aca"
+    "sha256": "74bc45463688c7cb200579ad1eb14a87917f7a68df43675e7b4b883e77ad2fbd"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "d11325609ae41fdad4c5665d522a630ad60d4251bdb91e9ca8147fc14e6e0888"
+    "sha256": "e210a86d8deb9467a20591f6bb0cfae73e81fda83c5293a2303173f29dbc465b"
   },
   "modules": [
     {
@@ -1319,7 +1319,7 @@
     },
     {
       "path": "apps/web/owned-workbench/pubchem-mmff94-view.mjs",
-      "sha256": "5768b3913e7a61769f1360293842366e970ac527b2265c6358cd61584c6c782e"
+      "sha256": "7243a906d3bad99a2c831b4bc9eb3f2138a3ec481fc5c649a84fb774a013224e"
     },
     {
       "path": "packages/chains/src/pubchem-mmff94-selection.ts",
@@ -1340,6 +1340,14 @@
     {
       "path": "dataviewer/solvers/adapters/openchemlib-captured-parallel.mjs",
       "sha256": "a446edc5e0744b22f22f78cdcd9eaea0b76a905ce561b447501ba6d15bcb600a"
+    },
+    {
+      "path": "apps/web/owned-workbench/pubchem-mmff94-project.ts",
+      "sha256": "198262f19688e64ce9c679dfcd1dcaee58beafc2382ed9c221b11504a43c237a"
+    },
+    {
+      "path": "packages/chains/src/pubchem-mmff94-study.ts",
+      "sha256": "9f8e71d3625b9936786d3b236d5bf89ee57491533101bb94e56755f3e0ad71ab"
     }
   ],
   "assets": [
