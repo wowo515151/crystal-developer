@@ -1,0 +1,69 @@
+name: PubChem data agent boundary
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Verify exact first-party inputs
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone /dataviewer/clients/http.mjs /dataviewer/clients/provider-pacing.mjs /dataviewer/clients/pubchem-pacing.mjs /dataviewer/clients/pubchem.mjs /dataviewer/clients/query.mjs /dataviewer/solvers/pubchem-profiles.mjs /dataviewer/solvers/public-runtime-availability.mjs /packages/chains/src/pubchem-identity-data.ts /packages/chains/src/pubchem-identity.ts /packages/chains/src/pubchem-mmff94-selection.ts /packages/chains/src/sha256.ts /packages/contracts/src/json.ts /packages/data/src/pubchem-lookup.mjs /packages/imports/src/json.ts /packages/sdk/src/pubchem-data-agent.mjs /packages/sdk/src/pubchem-solver-selection.mjs /scripts/check-pubchem-data-agent.mjs /scripts/pubchem-identity-fixtures.mjs
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          [[ "$(sha256sum dataviewer/clients/http.mjs | cut -d' ' -f1)" == "252a24b97b9f17b34c97bb54b25a16f10ef20d9d43d7cf3b4957565045c6b349" ]]
+          [[ "$(sha256sum dataviewer/clients/provider-pacing.mjs | cut -d' ' -f1)" == "2a1a797be6dd20eadbfe8079e6f33f94b215c8f0971a0e4239e69f21e81890ad" ]]
+          [[ "$(sha256sum dataviewer/clients/pubchem-pacing.mjs | cut -d' ' -f1)" == "fe45cd55a43a6584869e92d5051715d69edd33a9ffb08c7fb718217932bdbf3f" ]]
+          [[ "$(sha256sum dataviewer/clients/pubchem.mjs | cut -d' ' -f1)" == "dee53d43d748480549146630f809d8880c737e2c1274d6ed0bd05e3f148fc5ae" ]]
+          [[ "$(sha256sum dataviewer/clients/query.mjs | cut -d' ' -f1)" == "61ddff8e4c08d8f5987555c950b90d09d2b31db2f7e96bf39d08d2e61dc89455" ]]
+          [[ "$(sha256sum dataviewer/solvers/pubchem-profiles.mjs | cut -d' ' -f1)" == "e368a18113acb54100c15a3c8f19be44ed5f9f126139feadde6d9c8f8e516598" ]]
+          [[ "$(sha256sum dataviewer/solvers/public-runtime-availability.mjs | cut -d' ' -f1)" == "be826fd0226d1fc87a4383c350ec9a2438d7f121ac4c2019ec9e4762dfa75438" ]]
+          [[ "$(sha256sum packages/chains/src/pubchem-identity-data.ts | cut -d' ' -f1)" == "78360d26a6c3213ae642adb323843819cdaf4a6203c531e4b50ffa0bd93f024d" ]]
+          [[ "$(sha256sum packages/chains/src/pubchem-identity.ts | cut -d' ' -f1)" == "da6aa6744e8b9141a1b467f9ec2046247d01434d275b6895ba86387fb2d46804" ]]
+          [[ "$(sha256sum packages/chains/src/pubchem-mmff94-selection.ts | cut -d' ' -f1)" == "c4d72f389fffff1fe240d1efdf0001cef2748be2fd093d518977911e778b0ae6" ]]
+          [[ "$(sha256sum packages/chains/src/sha256.ts | cut -d' ' -f1)" == "d87c26027ec3676c3fbe1f2398bdb083085e695949e52cd1d5b8f5b4ac76fd0c" ]]
+          [[ "$(sha256sum packages/contracts/src/json.ts | cut -d' ' -f1)" == "dbfb3d09323102d50bd10afc1949dce65dad51997192b1ebe5e44a782d67ce8a" ]]
+          [[ "$(sha256sum packages/data/src/pubchem-lookup.mjs | cut -d' ' -f1)" == "184bc66dc71f870d369ceadb42ef7e05182230dbb114a600a2b041c739e40924" ]]
+          [[ "$(sha256sum packages/imports/src/json.ts | cut -d' ' -f1)" == "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e" ]]
+          [[ "$(sha256sum packages/sdk/src/pubchem-data-agent.mjs | cut -d' ' -f1)" == "402613719d91c7fdde93358960dfce5b610d95abd29a1f323292c064e2b8cc1c" ]]
+          [[ "$(sha256sum packages/sdk/src/pubchem-solver-selection.mjs | cut -d' ' -f1)" == "84f664e66e3b6e55be4c989085b8de83a56054397c79d1441ba1963aedbd5112" ]]
+          [[ "$(sha256sum scripts/check-pubchem-data-agent.mjs | cut -d' ' -f1)" == "52a8ff006129da9b6f9422dc61097ab326737140269c2be0b827045d532032f8" ]]
+          [[ "$(sha256sum scripts/pubchem-identity-fixtures.mjs | cut -d' ' -f1)" == "f9e60f9a0e092e276479c4d1a808fea250e9b1c4349a2f2c5cb19b58f14878e0" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN NODE_OPTIONS NODE_PATH
+      - name: Exercise explicit data commands with authored HTTP responses
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_NO_LAZY_FETCH=1
+          unset NODE_OPTIONS NODE_PATH GITHUB_TOKEN
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ "$("$node" --version)" == v24.22.3 ]]
+          "$node" scripts/check-pubchem-data-agent.mjs

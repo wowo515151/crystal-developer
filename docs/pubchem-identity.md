@@ -72,3 +72,8 @@ failed on a duplicate verifier binding and a readiness lookup before the view
 was mounted, respectively. Their histories remain separate from the successful
 cohort. These checks do not establish in-flight cancellation, full chemical
 identity validation or a general provider availability guarantee.
+# Explicit data commands
+
+The [PubChem data agent](pubchem-data-agent.md) exposes explicit search and
+selected-CID capture. Identity inspection remains inert.
+
