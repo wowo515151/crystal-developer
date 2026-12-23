@@ -11,6 +11,38 @@ spec.loader.exec_module(study)
 
 
 class SignatureCohortTests(unittest.TestCase):
+    def test_verified_catalog_component_bound(self):
+        import json
+        fixture = json.loads((ROOT / "docs/verification/cd057-catalog-component-bound-51218250925.json").read_bytes())
+        bound = study.G.CORE.original_role_count_bound(fixture["componentSummary"], fixture["minimumCompositions"])
+        self.assertEqual({r: v["resolvedComponentCompositions"] for r, v in bound["byOriginalRole"].items()},
+                         {"training": 132, "selection": 82, "calibration": 117, "evaluation": 36})
+        self.assertEqual({r: v["countShortfall"] for r, v in bound["byOriginalRole"].items()},
+                         {"training": 68, "selection": 0, "calibration": 0, "evaluation": 14})
+        self.assertFalse(bound["necessaryCountBoundMet"])
+        self.assertFalse(bound["structuralEligibilityEstablished"])
+        self.assertFalse(bound["fitAuthorized"])
+
+    def test_original_role_bound_does_not_reassign_or_admit(self):
+        core = study.G.CORE
+        roles = core.ROLES
+        columns = (*roles, "unknown")
+        matrix = {r: {c: {"compositions": 0, "records": 0} for c in columns} for r in roles}
+        for r in roles:
+            matrix[r][r] = {"compositions": 2, "records": 3}
+            matrix[r]["unknown"] = {"compositions": 1, "records": 2}
+        counts = {c: {"compositions": sum(matrix[r][c]["compositions"] for r in roles),
+                      "records": sum(matrix[r][c]["records"] for r in roles)} for c in columns}
+        summary = {"componentsSpanningOriginalChemistryRoles": 0,
+                   "originalChemistryRoleToPrototypeRole": matrix, "roleCounts": counts}
+        bound = core.original_role_count_bound(summary, {r: 3 for r in roles})
+        self.assertFalse(bound["necessaryCountBoundMet"])
+        self.assertFalse(bound["fitAuthorized"])
+        self.assertTrue(all(bound["byOriginalRole"][r]["countShortfall"] == 1 for r in roles))
+        summary["componentsSpanningOriginalChemistryRoles"] = 1
+        with self.assertRaises(ValueError):
+            core.original_role_count_bound(summary, {r: 3 for r in roles})
+
     def test_bounded_output_diagnostics_do_not_change_catalog_acceptance(self):
         runner = study.G.AFLOW
         self.assertEqual(runner._output_diagnostic("[]")["shape"], "empty-array")

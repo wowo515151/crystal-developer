@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "06248f83bfcec0345ed418720f3da196614ae413",
+  "workflowRunId": "51218250925",
+  "reportSHA256": "b69664c3aa5b114f73e414d26c6e159f8f34689fd11580ac17463f7c4607127a",
+  "scope": "Aggregate extracted from the verified pre-target report; no structures, target values, or raw identities.",
+  "componentSummary": {
+    "componentsSpanningOriginalChemistryRoles": 0,
+    "originalChemistryRoleToPrototypeRole": {
+      "calibration": {
+        "calibration": {
+          "compositions": 14,
+          "records": 16
+        },
+        "evaluation": {
+          "compositions": 8,
+          "records": 8
+        },
+        "selection": {
+          "compositions": 7,
+          "records": 9
+        },
+        "training": {
+          "compositions": 88,
+          "records": 92
+        },
+        "unknown": {
+          "compositions": 83,
+          "records": 95
+        }
+      },
+      "evaluation": {
+        "calibration": {
+          "compositions": 3,
+          "records": 4
+        },
+        "evaluation": {
+          "compositions": 4,
+          "records": 4
+        },
+        "selection": {
+          "compositions": 4,
+          "records": 8
+        },
+        "training": {
+          "compositions": 25,
+          "records": 27
+        },
+        "unknown": {
+          "compositions": 164,
+          "records": 224
+        }
+      },
+      "selection": {
+        "calibration": {
+          "compositions": 39,
+          "records": 50
+        },
+        "evaluation": {
+          "compositions": 4,
+          "records": 6
+        },
+        "selection": {
+          "compositions": 20,
+          "records": 22
+        },
+        "training": {
+          "compositions": 19,
+          "records": 22
+        },
+        "unknown": {
+          "compositions": 168,
+          "records": 252
+        }
+      },
+      "training": {
+        "calibration": {
+          "compositions": 17,
+          "records": 19
+        },
+        "evaluation": {
+          "compositions": 31,
+          "records": 39
+        },
+        "selection": {
+          "compositions": 27,
+          "records": 32
+        },
+        "training": {
+          "compositions": 57,
+          "records": 63
+        },
+        "unknown": {
+          "compositions": 668,
+          "records": 896
+        }
+      }
+    },
+    "roleCounts": {
+      "calibration": {
+        "components": 27,
+        "compositions": 73,
+        "records": 89
+      },
+      "evaluation": {
+        "components": 23,
+        "compositions": 47,
+        "records": 57
+      },
+      "selection": {
+        "components": 27,
+        "compositions": 58,
+        "records": 71
+      },
+      "training": {
+        "components": 73,
+        "compositions": 189,
+        "records": 204
+      },
+      "unknown": {
+        "components": 553,
+        "compositions": 1083,
+        "records": 1467
+      }
+    }
+  },
+  "minimumCompositions": {
+    "training": 200,
+    "selection": 50,
+    "calibration": 50,
+    "evaluation": 50
+  }
+}

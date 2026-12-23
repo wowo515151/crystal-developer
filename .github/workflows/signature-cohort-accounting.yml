@@ -1,0 +1,19 @@
+name: Signature cohort accounting contract
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    if: github.event_name == 'workflow_dispatch' && github.run_attempt == 1 && github.ref == 'refs/heads/main' && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check first-party accounting contracts without solver execution
+        run: /usr/bin/python3 -I -B tests/model-training/test_signature_cohort.py SignatureCohortTests.test_original_role_bound_does_not_reassign_or_admit
+      - name: Verify bound against retained aggregate evidence
+        run: /usr/bin/python3 -I -B tests/model-training/test_signature_cohort.py SignatureCohortTests.test_verified_catalog_component_bound

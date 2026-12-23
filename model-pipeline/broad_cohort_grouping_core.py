@@ -338,3 +338,46 @@ def prototype_components(groups, labels_by_ordinal, assign_role):
         "scientificAdmission": False,
     }
     return summary, record_role
+
+
+def original_role_count_bound(component_summary, minimum_compositions):
+    """Necessary count bound only, retaining original roles and unknown components.
+
+    A component spanning original roles cannot be assigned safely from the
+    aggregate matrix alone. Fail closed rather than count it as eligible.
+    """
+    if (set(minimum_compositions) != set(ROLES)
+            or any(type(n) is not int or n < 0 for n in minimum_compositions.values())
+            or component_summary.get("componentsSpanningOriginalChemistryRoles") != 0):
+        fail("ORIGINAL_ROLE_BOUND_UNAVAILABLE")
+    matrix = component_summary.get("originalChemistryRoleToPrototypeRole")
+    counts = component_summary.get("roleCounts")
+    columns = (*ROLES, "unknown")
+    if type(matrix) is not dict or set(matrix) != set(ROLES) or type(counts) is not dict or set(counts) != set(columns):
+        fail("ORIGINAL_ROLE_BOUND_SHAPE")
+    by_role = {}
+    for role in ROLES:
+        row = matrix[role]
+        if type(row) is not dict or set(row) != set(columns):
+            fail("ORIGINAL_ROLE_BOUND_SHAPE")
+        for item in row.values():
+            if (type(item) is not dict or set(item) != {"compositions", "records"}
+                    or any(type(n) is not int or n < 0 for n in item.values())):
+                fail("ORIGINAL_ROLE_BOUND_SHAPE")
+        known = sum(row[c]["compositions"] for c in ROLES)
+        unknown = row["unknown"]["compositions"]
+        by_role[role] = {"selectedCompositions": known + unknown,
+                         "resolvedComponentCompositions": known,
+                         "unknownComponentCompositions": unknown,
+                         "minimumCompositions": minimum_compositions[role],
+                         "countShortfall": max(0, minimum_compositions[role] - known)}
+    for column in columns:
+        if (type(counts[column]) is not dict
+                or any(sum(matrix[r][column][field] for r in ROLES) != counts[column].get(field)
+                       for field in ("compositions", "records"))):
+            fail("ORIGINAL_ROLE_BOUND_TOTAL")
+    return {"byOriginalRole": by_role,
+            "necessaryCountBoundMet": all(v["countShortfall"] == 0 for v in by_role.values()),
+            "structuralEligibilityEstablished": False, "fitAuthorized": False,
+            "scope": "Current catalog-component resolution only; original roles retained. "
+                     "Unknown components are not eligible. Direct duplicate and prototype checks remain required."}

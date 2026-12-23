@@ -171,6 +171,8 @@ def prototype_observations(poscars, bindings, selected, p, assignment, work, rep
     components, _ = G.CORE.prototype_components(selected, labels,
         lambda key: G.BASE.BASE.SURVEY.axis_partition(prototype_source, "family", key))
     report["outputDiagnostics"] = diagnostic_summary(labels, states, diagnostics)
+    report["originalRoleCountBound"] = G.CORE.original_role_count_bound(
+        components, B.load_policy()["minimumCompositions"])
     report["prototype"] = {"states": dict(Counter(states.values())), "resolutionByOriginalRole": resolution,
         "componentAssignment": components, "observedLabelRecords": sum(v is not None for v in labels.values()),
         "callsAttempted": sum(v not in ("not-started", "not-started-deadline", "process-start-failed",
