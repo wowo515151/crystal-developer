@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "scope": "CD-058 source-only diagnosis of the disabled finite silicon AM0 screen",
+  "reviewedCommit": "df6466fc901d8b72c2b71b8465c9ccace292eb5d",
+  "restorationCommit": "1ef1c778fd33e43a0815d22ba8179cfdece86553",
+  "observedRuns": ["51041494760", "51041981393"],
+  "observedPhase": "NATIVE_SCOPE",
+  "findings": [
+    "The verifier sets NATIVE_SCOPE after awaiting the native screen. Its recognized abstention list covers the literal Abstention reasons in the pinned SLME source and the spectral sampling reasons reviewed.",
+    "NATIVE_SCOPE also contains the calculated-result shape and scope assertion. The phase does not distinguish that assertion from an unrecognized unknown result.",
+    "The second run emitted no recognized abstention reason. Neither run establishes the failed assertion, result status, numerical value or cause."
+  ],
+  "disposition": "No source correction to the scientific calculation is justified. A future independently authorized diagnostic would separate result status, fixed-code reason and shape checks without exposing source bodies or numerical outputs. The disabled workflow remains disabled.",
+  "limits": "No native or browser execution, held data access, scenario change, physical validation or efficiency admission occurred."
+}
