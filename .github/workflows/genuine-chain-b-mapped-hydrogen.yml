@@ -47,7 +47,7 @@ jobs:
           profile='solver-pipeline/hosted-genuine-chain-b-mapped-hydrogen/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '7ae127bbc5ea9dec43422acf84ca46b10e9a2397411c345639c811e9c4e89171' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '292d78f3fcc4f6f3a0606732fd73f3211aa8714c74217f3726912fcee3ce9658' ]]
           jq -e '.version == 1 and (.files | length) == 375 and (.assets | length) == 0' "$profile" >/dev/null
           paths=("/$profile" '/.github/workflows/genuine-chain-b-mapped-hydrogen.yml')
           while IFS= read -r file; do
