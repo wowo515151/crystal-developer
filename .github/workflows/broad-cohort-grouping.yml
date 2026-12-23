@@ -1,10 +1,14 @@
-name: Retained broad structural grouping protocol
+name: Isolated CD057 reporting classification controls
 on:
   workflow_dispatch:
 permissions: {}
 jobs:
-  protocol:
-    if: github.event_name == 'workflow_dispatch' && github.run_attempt == 1 && github.ref == 'refs/heads/main'
+  controls:
+    if: >-
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
+      github.ref == 'refs/heads/luna-cd057-signature-trial-20261223' &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -14,8 +18,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
-      - name: Check first-party grouping and prospective preflight bookkeeping only
+      - name: Run only mocked nested classification controls
+        shell: bash
         run: |
-          /usr/bin/python3 -I -B -m unittest discover -s tests/model-training -p test_broad_cohort_grouping_core.py
-          /usr/bin/python3 -I -B -m unittest discover -s tests/model-training -p test_broad_cohort_grouping.py
-          /usr/bin/python3 -I -B -m unittest discover -s tests/model-training -p test_broad_compact_contracts.py
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          /usr/bin/python3 -I -B tests/model-training/test_cd057_signature_trial.py \
+            SignatureTrialTests.test_nested_preparation_failure_preserves_classification \
+            SignatureTrialTests.test_nested_raw_failure_is_classified_once

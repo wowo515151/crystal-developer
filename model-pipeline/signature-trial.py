@@ -60,6 +60,8 @@ class PreparationFailure(Exception):
 def preparation_call(phase, operation):
     try:
         return operation()
+    except PreparationFailure:
+        raise
     except Exception as error:
         permitted = {"SOURCE_LOCK", "SOURCE_IDENTITY", "HOSTED_GUARD", "INTERPRETER_IDENTITY",
                      "ISOLATION", "DESTINATION_EXISTS", "METADATA_RESPONSE_INVALID", "METADATA_BYTE_BOUND",

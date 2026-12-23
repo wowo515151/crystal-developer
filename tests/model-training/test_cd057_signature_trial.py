@@ -42,5 +42,24 @@ class SignatureTrialTests(unittest.TestCase):
             trial.eligibility(groups, {7: {"keys": {}}}, {7: "ready"})
 
 
+    def test_nested_preparation_failure_preserves_classification(self):
+        original = trial.PreparationFailure("version-rights", "VERSION_RIGHTS_IDENTITY")
+        def fail():
+            raise original
+        with self.assertRaises(trial.PreparationFailure) as caught:
+            trial.preparation_call("publisher", lambda: trial.preparation_call("version-rights", fail))
+        self.assertIs(caught.exception, original)
+        self.assertEqual((caught.exception.phase, caught.exception.code),
+                         ("version-rights", "VERSION_RIGHTS_IDENTITY"))
+
+    def test_nested_raw_failure_is_classified_once(self):
+        def fail():
+            raise ValueError("VERSION_RIGHTS_IDENTITY")
+        with self.assertRaises(trial.PreparationFailure) as caught:
+            trial.preparation_call("publisher", lambda: trial.preparation_call("version-rights", fail))
+        self.assertEqual((caught.exception.phase, caught.exception.code),
+                         ("version-rights", "VERSION_RIGHTS_IDENTITY"))
+
+
 if __name__ == "__main__":
     unittest.main()
