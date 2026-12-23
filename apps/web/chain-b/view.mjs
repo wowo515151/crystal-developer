@@ -1,6 +1,6 @@
 import { bindProjectFeedback } from '../project-feedback.mjs';
 import { diagnoseCapturedChainBPreflight, snapshotCapturedChainBRequest, inspectCapturedChainBProject,
-  selectCapturedChainBCandidate } from '../../../packages/chains/src/chain-b-study.ts';
+  selectCapturedChainBCandidate, withCapturedChainBChoice } from '../../../packages/chains/src/chain-b-study.ts';
 import { probeBrowserCapturedChainB } from '../../../dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs';
 import { readCapturedChainBReplay } from '../../../packages/chains/src/chain-b-replay.ts';
 import { runBrowserCapturedChainB, runBrowserChainBReplay } from './issued.mjs';
@@ -32,12 +32,14 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
     <h3>Ensemble attempts</h3><p ${part('result-summary')}>No retained result source.</p><p ${part('outcome')}>No retained attempts.</p>
     <table><thead><tr><th>Seed</th><th>Outcome</th><th>Initial energy</th><th>Minimized energy</th><th>Reason</th></tr></thead><tbody ${part('attempts')}></tbody></table>
     <label>Successful candidate <select ${part('candidate')} disabled></select></label>
+    <p ${part('choice-status')} role="status">No explicit candidate preference.</p>
     <details><summary>Advanced evidence and hashes</summary><pre ${part('result')}></pre></details>
     <button type="button" ${part('export-project')} disabled>Show portable project</button>
     <button type="button" ${part('export-candidate')} disabled>Show selected candidate</button>
     <label>Portable project for inert inspection <textarea ${part('project')} rows="8" maxlength="8388608" spellcheck="false"></textarea></label>
     <p data-part="project-feedback"></p>
     <button type="button" ${part('inspect')}>Inspect project</button>
+    ${loadReplaySource ? `<button type="button" ${part('inspect-saved')}>Inspect selected saved B evidence</button>` : ''}
     <fieldset><legend>Explicit retained-source recalculation</legend>
       <p>Inspect the retained source and parameters first. A fresh run uses the fixed host runtime, without fetching the source.
       Imported results and runtime declarations grant no execution authority.</p>
@@ -54,6 +56,7 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
   const el = name => root.querySelector('[data-part="' + name + '"]');
   const on = (name, type, fn) => el(name).addEventListener(type, fn, { signal: listeners.signal });
   let generation = 0, selectionRevision = 0, exportSequence = 0, abort = null, prepared = null, inspected = null, disposed = false, available = false, inspecting = false;
+  let choiceSeed = null;
   let replayGeneration = 0, replaySource = null, replayPrepared = false, replayActive = false, replayResult = null, replayResultSource = null, saving = false;
   void probeBrowserCapturedChainB().then(ok => {
     if (disposed) return;
@@ -68,6 +71,8 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
     el('cancel').disabled = !abort;
     el('export-project').disabled = !inspected;
     el('export-candidate').disabled = !inspected || !el('candidate').value;
+    el('candidate').disabled = !el('candidate').options.length || saving;
+    if (loadReplaySource) el('inspect-saved').disabled = !!abort || saving;
     const validReplay = replaySource && (!isReplayCurrent || isReplayCurrent(replaySource));
     el('prepare-replay').disabled = !validReplay || !!abort || saving;
     el('run-replay').disabled = !available || !validReplay || !replayPrepared || !!abort || saving;
@@ -86,26 +91,34 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
     const select = el('candidate'); select.replaceChildren();
     for (const a of v.attempts.filter(a => a.status === 'success')) {
       const option = doc.createElement('option'); option.value = String(a.seed);
-      option.textContent = 'Seed ' + a.seed + (a.seed === v.selectedSeed ? ' · lowest sampled energy' : ''); select.append(option);
+      option.textContent = 'Seed ' + a.seed + (a.seed === v.selectedSeed ? ' Â· lowest sampled energy' : ''); select.append(option);
     }
     select.disabled = !select.options.length;
-    if (v.selectedSeed !== null) select.value = String(v.selectedSeed);
+    choiceSeed = value.choice?.status === 'valid' ? value.choice.seed : null;
+    if (value.choice?.status === 'invalid' || value.choice?.status === 'unavailable') {
+      const placeholder = doc.createElement('option'); placeholder.value = ''; placeholder.textContent = 'Preference unavailable';
+      select.prepend(placeholder); select.value = '';
+    } else if (choiceSeed !== null) select.value = String(choiceSeed);
+    else if (v.selectedSeed !== null) select.value = String(v.selectedSeed);
+    el('choice-status').textContent = value.choice?.status === 'invalid' || value.choice?.status === 'unavailable'
+      ? 'Imported candidate preference ' + value.choice.status + '. Choose an available candidate explicitly.'
+      : choiceSeed !== null ? 'Explicit candidate preference: seed ' + choiceSeed + '.' : 'No explicit candidate preference.';
     el('result').textContent = JSON.stringify({ trust: value.trust, sourceCaptureTrust: value.sourceCaptureTrust,
       scientificQualification: false, ensembleSHA256: value.evidence.result.outputs[0].artifact.sha256, ...v }, null, 2);
-    el('outcome').textContent = v.outcome + ' · ' + v.parameters.forceFieldTable + ' · ' +
-      v.parameters.maxIterations + ' iterations · ' + v.parameters.conformerCount + ' seeds · energies ' + v.energyUnits +
-      (v.selectedSeed === null ? ' · no selected candidate' : ' · selected seed ' + v.selectedSeed);
+    el('outcome').textContent = v.outcome + ' Â· ' + v.parameters.forceFieldTable + ' Â· ' +
+      v.parameters.maxIterations + ' iterations Â· ' + v.parameters.conformerCount + ' seeds Â· energies ' + v.energyUnits +
+      (v.selectedSeed === null ? ' Â· no selected candidate' : ' Â· selected seed ' + v.selectedSeed);
     const attempts = el('attempts'); attempts.replaceChildren();
     for (const a of v.attempts) {
       const tr = doc.createElement('tr');
-      for (const item of [a.seed, a.status, a.initialEnergy ?? 'Unavailable', a.minimizedEnergy ?? 'Unavailable', a.mappingRejection ?? '—']) {
+      for (const item of [a.seed, a.status, a.initialEnergy ?? 'Unavailable', a.minimizedEnergy ?? 'Unavailable', a.mappingRejection ?? 'â€”']) {
         const td = doc.createElement('td'); td.textContent = String(item); tr.append(td);
       }
       attempts.append(tr);
     }
     const c = value.evidence.result.inputs.source.capture;
-    el('result-summary').textContent = 'Retained result: CID ' + c.cid + ' · ' + c.retrievedAt + ' · ' + c.rights +
-      ' · ' + c.sourceUrl + ' · ' + v.parameters.forceFieldTable + ' · ' + v.parameters.maxIterations + ' iterations';
+    el('result-summary').textContent = 'Retained result: CID ' + c.cid + ' Â· ' + c.retrievedAt + ' Â· ' + c.rights +
+      ' Â· ' + c.sourceUrl + ' Â· ' + v.parameters.forceFieldTable + ' Â· ' + v.parameters.maxIterations + ' iterations';
     el('selection').value = ''; controls();
   }
   class SourceDiagnosticError extends Error {}
@@ -136,9 +149,9 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
       const receipt = await inspectSource(r);
       if (disposed || token !== generation) return;
       prepared = r; el('preflight').textContent = JSON.stringify(receipt, null, 2);
-      el('source-summary').textContent = 'CID ' + r.capture.cid + ' · ' + r.capture.retrievedAt + ' · ' +
-        r.capture.rights + ' · ' + r.options.forceFieldTable + ' · ' + r.options.maxIterations +
-        ' iterations · ' + r.options.conformerCount + ' seeds';
+      el('source-summary').textContent = 'CID ' + r.capture.cid + ' Â· ' + r.capture.retrievedAt + ' Â· ' +
+        r.capture.rights + ' Â· ' + r.options.forceFieldTable + ' Â· ' + r.options.maxIterations +
+        ' iterations Â· ' + r.options.conformerCount + ' seeds';
       status('Source inspected. Run separately to issue a native calculation.');
     } catch (e) { if (!disposed && token === generation) {
       if (!validInput) captureFeedback.show(inputError(e));
@@ -172,6 +185,16 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
     } } finally { if (token === generation) inspecting = false; }
   });
   const replayCurrent = source => Boolean(source && (!isReplayCurrent || isReplayCurrent(source)));
+  if (loadReplaySource) on('inspect-saved', 'click', async () => {
+    invalidate(); const token = generation;
+    status('Inspecting saved B evidence as inert data.');
+    try {
+      const source = await loadReplaySource();
+      const result = await inspectCapturedChainBProject(source.project);
+      if (disposed || token !== generation || !replayCurrent(source)) return;
+      display(result); status('Saved B evidence inspected. No native execution authority.');
+    } catch (e) { if (!disposed && token === generation) status('Saved B inspection rejected: ' + e.message); }
+  });
   function invalidateReplaySource() {
     ++replayGeneration; replaySource = null; replayPrepared = false;
     if (replayActive) {
@@ -227,27 +250,38 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
   if (saveNativeEvidence) on('save-evidence', 'click', async () => {
     const result = inspected;
     if (!result || result.trust !== 'native-produced' || saving || abort) return;
+    const revision = selectionRevision, seed = choiceSeed;
     saving = true; controls();
     try {
       const message = result === replayResult
         ? await saveReplayEvidence(replayResultSource, () => {
-          if (disposed || inspected !== result || !replayCurrent(replayResultSource)) throw Error('Replay changed.');
+          if (disposed || inspected !== result || revision !== selectionRevision || !replayCurrent(replayResultSource)) throw Error('Replay changed.');
           return result;
-        })
-        : await saveNativeEvidence(() => { if (disposed || inspected !== result) throw Error('Result changed.'); return result; });
+        }, seed)
+        : await saveNativeEvidence(() => { if (disposed || inspected !== result || revision !== selectionRevision) throw Error('Result changed.'); return result; }, seed);
       if (!disposed) status(message);
     } catch (e) { if (!disposed) status('Save rejected: ' + e.message); }
     finally { saving = false; controls(); }
   });
-  on('candidate', 'change', () => { ++selectionRevision; el('selection').value = ''; controls(); });
-  on('export-project', 'click', () => {
-    if (!inspected) return;
+  on('candidate', 'change', () => {
+    ++selectionRevision; el('selection').value = '';
+    choiceSeed = el('candidate').value === '' ? null : Number(el('candidate').value);
+    el('choice-status').textContent = choiceSeed === null ? 'No explicit candidate preference.' : 'Explicit candidate preference: seed ' + choiceSeed + '.';
+    controls();
+  });
+  on('export-project', 'click', async () => {
+    const previous = inspected, revision = selectionRevision, seed = choiceSeed;
+    if (!previous) return;
     if (!loadReplaySource) invalidateReplaySource();
-    el('project').value = inspected.project; projectFeedback.clear();
+    try {
+      const project = seed === null ? previous.project : await withCapturedChainBChoice(previous.project, seed);
+      if (disposed || inspected !== previous || revision !== selectionRevision) return;
+      el('project').value = project; projectFeedback.clear();
+    } catch (e) { if (!disposed && inspected === previous && revision === selectionRevision) status('Preference export rejected: ' + e.message); }
   });
   on('export-candidate', 'click', async () => {
     const previous = inspected, seed = Number(el('candidate').value), revision = selectionRevision, sequence = ++exportSequence;
-    if (!previous) return;
+    if (!previous || !el('candidate').value) return;
     el('export-candidate').setAttribute('aria-busy', 'true');
     try {
       const selected = await selectCapturedChainBCandidate(previous.project, seed);

@@ -67,7 +67,7 @@ function preflightDiagnostic(stage: PreflightStage, error: unknown): PreflightDi
       'Embedded CID required': 'REQUIRES_EMBEDDED_CID',
       'One V2000 3D SDF required': 'V2000_3D_REQUIRED',
       'Invalid atom count': 'INVALID_ATOM_COUNT',
-      'Atom count outside 2–32': 'ATOM_COUNT_OUTSIDE_SCOPE',
+      'Atom count outside 2â€“32': 'ATOM_COUNT_OUTSIDE_SCOPE',
       'Embedded CID mismatch': 'CID_MISMATCH',
       'Malformed V2000 atom row': 'MALFORMED_ATOM_ROW',
       'Coordinate outside histogram domain': 'COORDINATE_OUTSIDE_SCOPE',
@@ -274,8 +274,45 @@ export async function inspectCapturedChainBProject(project: string, signal?: Abo
   });
   check(opened && evidence);
   active(signal);
+  const preferences = opened.project.revisions.at(-1)!.document.preferences;
+  const v = evidence.result.outputs[0].artifact.value;
+  const choice = readCandidateChoice(preferences, v, evidence.result.outputs[0].artifact.sha256);
   return freezeChain({ trust: 'integrity-checked-untrusted' as const, sourceCaptureTrust: 'caller-supplied-unverified' as const,
-    scientificQualification: false as const, project, evidence });
+    scientificQualification: false as const, project, evidence, choice });
+}
+
+// Preferences are inert display data. The ensemble's selectedSeed remains its sampled minimum.
+function readCandidateChoice(preferences: Record<string, unknown>, v: any, ensembleSHA256: string) {
+  const p: any = preferences.chainBCandidateChoice;
+  if (p === undefined) return { status: 'none' as const };
+  const keys = ['version','seed','captureSHA256','graphSHA256','ensembleSHA256','candidateSHA256'];
+  if (!p || typeof p !== 'object' || Array.isArray(p) || Object.keys(p).length !== keys.length ||
+    !keys.every(k => Object.hasOwn(p,k)) || p.version !== 1 || !Number.isSafeInteger(p.seed) ||
+    !['captureSHA256','graphSHA256','ensembleSHA256','candidateSHA256'].every(k => typeof p[k] === 'string' && /^[a-f0-9]{64}$/.test(p[k])))
+    return { status: 'invalid' as const };
+  const a = v.attempts.find((a: any) => a.seed === p.seed && a.status === 'success');
+  if (!a || p.captureSHA256 !== v.captureSHA256 || p.graphSHA256 !== v.graphSHA256 ||
+    p.ensembleSHA256 !== ensembleSHA256 || p.candidateSHA256 !== a.candidateSHA256)
+    return { status: 'unavailable' as const };
+  return { status: 'valid' as const, seed: p.seed as number };
+}
+
+/** Save an explicitly chosen display preference in the portable project without changing scientific evidence. */
+export async function withCapturedChainBChoice(project: string, seed: number, signal?: AbortSignal) {
+  const inspected = await inspectCapturedChainBProject(project, signal);
+  if (!Number.isSafeInteger(seed)) throw Object.assign(Error('Candidate preference is invalid.'), {code:'VALIDATION_FAILED'});
+  const v = inspected.evidence.result.outputs[0].artifact.value;
+  const a = v.attempts.find((a: any) => a.seed === seed && a.status === 'success');
+  if (!a) throw Object.assign(Error('Candidate preference is unavailable.'), {code:'VALIDATION_FAILED'});
+  const preference = { version:1, seed, captureSHA256:v.captureSHA256, graphSHA256:v.graphSHA256,
+    ensembleSHA256:inspected.evidence.result.outputs[0].artifact.sha256, candidateSHA256:a.candidateSHA256 };
+  const store = createOwnedProjectStore(new MemoryProjectBackend(), services);
+  const opened = await store.import(project, projectId);
+  const doc = opened.project.revisions.at(-1)!.document;
+  if (canonical(doc.preferences.chainBCandidateChoice ?? null) === canonical(preference)) return project;
+  await store.save(projectId, opened.project.revision, { ...doc, preferences:{...doc.preferences, chainBCandidateChoice:preference} });
+  active(signal);
+  return store.export(projectId);
 }
 
 /** Read a single candidate as an inert, exact-number export. No native capability is issued. */

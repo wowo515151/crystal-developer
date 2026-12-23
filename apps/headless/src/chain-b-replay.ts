@@ -1,3 +1,4 @@
+import { withCapturedChainBChoice } from '../../../packages/chains/src/chain-b-study.ts';
 import { canonical, freeze } from '../../../packages/imports/src/json.ts';
 import { inspectJson } from '../../../packages/contracts/src/json.ts';
 import { sha256Text } from '../../../packages/chains/src/sha256.ts';
@@ -44,10 +45,11 @@ export async function readChainBReplaySource(session: WorkbenchProjectSession, r
 }
 export type ChainBReplaySource = Awaited<ReturnType<typeof readChainBReplaySource>>;
 export async function saveChainBNativeEvidence(session: WorkbenchProjectSession, revision: number,
-  result: unknown, isCurrent: () => boolean) {
+  result: unknown, isCurrent: () => boolean, choiceSeed: number | null = null) {
   const id = session.state.project.id;
   current(session, id, revision);
-  const project = exportIssuedBrowserChainBInitial(result);
+  const original = exportIssuedBrowserChainBInitial(result);
+  const project = choiceSeed === null ? original : await withCapturedChainBChoice(original, choiceSeed);
   const evidence = await prepareRetainedChainEvidence('chain-b', project);
   current(session, id, revision);
   const records = session.document.authoredRecords.filter(row => row.kind === 'retained-chain-evidence');
@@ -57,12 +59,13 @@ export async function saveChainBNativeEvidence(session: WorkbenchProjectSession,
 }
 /** Append fresh evidence and its parent sidecar in the same existing project CAS. */
 export async function saveChainBReplay(session: WorkbenchProjectSession, revision: number,
-  source: ChainBReplaySource, result: unknown, isCurrent: () => boolean) {
+  source: ChainBReplaySource, result: unknown, isCurrent: () => boolean, choiceSeed: number | null = null) {
   const id = session.state.project.id;
   check(source.container.id === id && source.container.revision === revision);
   const verified = await readChainBReplaySource(session, revision, source.recordSHA256);
   check(canonical(verified) === canonical(source));
-  const project = exportIssuedBrowserChainBReplay(result, verified.preview.projectSHA256);
+  const originalProject = exportIssuedBrowserChainBReplay(result, verified.preview.projectSHA256);
+  const project = choiceSeed === null ? originalProject : await withCapturedChainBChoice(originalProject, choiceSeed);
   const lineage = await compareCapturedChainBReplay(verified.preview, project);
   check(lineage.comparison !== 'source-or-definition-mismatch');
   const evidence = await prepareRetainedChainEvidence('chain-b', project);

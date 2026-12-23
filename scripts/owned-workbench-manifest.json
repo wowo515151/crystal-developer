@@ -2,7 +2,7 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "0e746beb8febabfebc1c8eae9f531402a2c8e13c1d6f83cf562969db7992bf68"
+    "sha256": "12eeb0f3baf8c71a589592dd27d99afe8e93bddc160c2d1eb531ea4c7cb4abb3"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
@@ -559,7 +559,7 @@
     },
     {
       "path": "apps/headless/src/chain-b-replay.ts",
-      "sha256": "7c3fe17e82c82c7c3f55b5ce5f965e5c48fb27dfb5a21b622af7333a44621e3c"
+      "sha256": "93055d89f67e761fa6fb8b10fe05b0b6e6981a15760e2e888b1cb3e83ef5b8a3"
     },
     {
       "path": "apps/headless/src/chain-d-replay.ts",
@@ -1083,7 +1083,7 @@
     },
     {
       "path": "apps/web/chain-b/view.mjs",
-      "sha256": "e03abe3eb8149e530ce14be81fbac1035520365d5eb62dbdd9dae229620e8e59"
+      "sha256": "2e0af8ccbcb7f5a47958b64526159ea025318f5b297c1ab4bb0f70e79034ebf7"
     },
     {
       "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",
@@ -1107,7 +1107,7 @@
     },
     {
       "path": "packages/chains/src/chain-b-study.ts",
-      "sha256": "702870b6f90d21c0b34d63cbb4ad77964b873bcaa812cb5a1aac3bd8b5d5da32"
+      "sha256": "3f7063ae70ec402a4aa5ee5f1c4e2deb75df7630b23296625f7d15634428fbc4"
     },
     {
       "path": "apps/web/chain-d/capture-source.mjs",

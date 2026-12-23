@@ -470,25 +470,25 @@ async function loadBReplaySource() {
   requireValue(isReplayCurrent(source), 'Saved selection changed.');
   return source;
 }
-async function saveNativeBEvidence(getResult) {
+async function saveNativeBEvidence(getResult, choiceSeed = null) {
   requireValue(!busy && !evidenceSaving, 'The workbench is busy.');
   const current = active(), revision = current.state.project.revision;
   evidenceSaving = true;
   try {
     const result = getResult(); context(current, revision);
     const saved = await saveChainBNativeEvidence(current, revision, result,
-      () => session === current && current.state.project.revision === revision);
+      () => session === current && current.state.project.revision === revision, choiceSeed);
     showProjectState(current);
     return 'Fresh B evidence retained · ' + saved.accepted + '.';
   } finally { evidenceSaving = false; }
 }
-async function saveBReplayEvidence(source, getResult) {
+async function saveBReplayEvidence(source, getResult, choiceSeed = null) {
   requireValue(!busy && !evidenceSaving && isReplayCurrent(source), 'Saved replay source changed.');
   const current = active(), revision = current.state.project.revision;
   evidenceSaving = true;
   try {
     const result = getResult(); context(current, revision);
-    const saved = await saveChainBReplay(current, revision, source, result, () => isReplayCurrent(source));
+    const saved = await saveChainBReplay(current, revision, source, result, () => isReplayCurrent(source), choiceSeed);
     showProjectState(current);
     return 'B replay evidence and lineage retained · ' + saved.accepted + '.';
   } finally { evidenceSaving = false; }
