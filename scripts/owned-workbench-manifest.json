@@ -2,7 +2,7 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "93b16c4b08d23831fc41949f6d473af7846b5bccd638cdc152123e7e73f5d284"
+    "sha256": "ac275482cabf6a8c80c57808777ac704432128220856518fe725184c51280785"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
@@ -52,6 +52,10 @@
     {
       "path": "apps/web/owned-workbench/lithium-niobate-screen-example.mjs",
       "sha256": "163ad7ed7f14e8607282301558c69aa962cd35fba9be405677e73975a5535e17"
+    },
+    {
+      "path": "packages/applications/src/photovoltaic-comparison-boundary.mjs",
+      "sha256": "e5812b081f950729174d275e92dc1f1823eba67e6e19208870381e88dabb0d2e"
     },
     {
       "path": "packages/applications/src/heat-spreader.ts",
@@ -927,7 +931,7 @@
     },
     {
       "path": "apps/web/owned-workbench/schinke-query.mjs",
-      "sha256": "08780aeb22b166384d44ed05e2f243ff2c2ecca289905e50348e6478346fe10e"
+      "sha256": "d5d159b55a0484deea2baaf68a108e861e27c3f77bb7884267d6bef4696cc47e"
     },
     {
       "path": "packages/solar/src/schinke-silicon-reference.ts",

@@ -1043,6 +1043,11 @@ on('schinke-inspect', async () => {
     paragraph(target, 'No exact source value available · ' + result.sample.reason + '. No interpolation or extrapolation.');
   }
   paragraph(target, 'Physical specimen, thickness, doping and gap values remain unknown. Source input only; SLME and cell results are unqualified.');
+  paragraph(target, 'Comparison scope: ' + result.comparisonScope + '. No modeled performance or measured module efficiency is supplied.');
+  for (const [name, boundary] of Object.entries(result.comparisonBoundary)) {
+    paragraph(target, name + ' · ' + boundary.status + ' · ' + boundary.basis);
+  }
+  paragraph(target, 'No cost evaluation or exact modeled-power denominator is bound to this source inspection.');
   display('schinke-raw', result);
 });
 // Explicit public data acquisition. A superseded request cannot replace the view.

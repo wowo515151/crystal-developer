@@ -1,5 +1,6 @@
 import { prepareSchinkeSiliconReference } from '../../../packages/solar/src/schinke-silicon-reference.ts';
 import { sampleSpectrum } from '../../../packages/spectra/src/series.ts';
+import { photovoltaicComparisonBoundary } from '../../../packages/applications/src/photovoltaic-comparison-boundary.mjs';
 
 /** Inspect one retained source knot under an explicit wavelength interpretation. */
 export async function inspectSchinkeKnot(bytes, wavelengthText, assumption) {
@@ -17,5 +18,7 @@ export async function inspectSchinkeKnot(bytes, wavelengthText, assumption) {
     doping: reference.doping, fundamentalGapEV: reference.fundamentalGapEV,
     directAllowedGapEV: reference.directAllowedGapEV, uncertaintyCovariance: reference.uncertaintyCovariance,
     scientificAdmission: reference.scientificAdmission, slmeValidated: reference.slmeValidated, cellValidated: reference.cellValidated,
+    comparisonBoundary: photovoltaicComparisonBoundary, comparisonScope: 'source-input-only',
+    costEvaluation: 'not-provided', modeledPower: 'not-provided',
   };
 }

@@ -6,6 +6,7 @@ import type { DecimalConstructor } from '../../economics/src/decimal.ts';
 import type { CostEvaluation, EconomicsEngine } from '../../economics/src/evaluate.ts';
 import type { ProcessContracts } from '../../core/src/process.ts';
 import { deriveProductCostBasis, type ProductCostBasis, type SupportedProductMeasure } from './product-cost.ts';
+import { photovoltaicComparisonBoundary } from './photovoltaic-comparison-boundary.mjs';
 
 export interface PVScreeningConditions {
   readonly temperatureK: number;
@@ -56,6 +57,7 @@ export interface PVComparisonResult {
   readonly pairwise: readonly { readonly leftId: string; readonly rightId: string; readonly nominalScreeningDifference: number; readonly unit: '1' }[];
   readonly reasons: readonly string[];
   readonly limitations: readonly string[];
+  readonly interpretation: typeof photovoltaicComparisonBoundary;
 }
 
 const LIMITATIONS = Object.freeze([
@@ -174,5 +176,5 @@ export async function comparePhotovoltaicCandidates(raw: unknown, services: PVCo
   const status = allComparable ? 'matched-screening-comparison' : 'not-comparable';
   return frozenCopy({ schemaVersion: 1 as const, comparisonId, screeningConditions: screeningConditionsMatch ? 'matched' as const : 'mismatched' as const, status,
     conditions, rows: rowResults, pairwise,
-    reasons: [...reasons], limitations: LIMITATIONS });
+    reasons: [...reasons], limitations: LIMITATIONS, interpretation: photovoltaicComparisonBoundary });
 }

@@ -1,0 +1,46 @@
+name: Verify photovoltaic source context
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  source-check:
+    if: >-
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/check-pv-source-context.mjs
+            /apps/web/owned-workbench/schinke-query.mjs
+            /packages/applications/src/photovoltaic-comparison-boundary.mjs
+            /packages/applications/src/photovoltaic-comparison.ts
+            /packages/solar/src/schinke-silicon-reference.ts
+            /packages/spectra/src/series.ts
+            /packages/spectra/src/constants.ts
+            /packages/imports/src/json.ts
+            /packages/contracts/src/json.ts
+            /solar-reference/schinke-2015-silicon-alpha-table-i.json
+      - name: Inspect retained source and comparison boundary
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[a-f0-9]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" && "$("$node" --version)" == v24.22.3 ]]
+          "$node" --experimental-strip-types scripts/check-pv-source-context.mjs
