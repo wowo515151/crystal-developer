@@ -135,11 +135,11 @@
     },
     {
       "path": "packages/chains/src/sapphire-dispersion-service.ts",
-      "sha256": "78cb1e04f26716e7a109c7bdf860e918957feaf3cf355cfb1595dd445b152dd8"
+      "sha256": "32d411c5fdc898e66aaca1e0d1cacdc98e23aa58d84387ba909a11fe0acd603f"
     },
     {
       "path": "apps/web/owned-workbench/sapphire-dispersion-view.mjs",
-      "sha256": "6fdde0b958e7b4751a64972e0f3e313381c0499bb31fdc1c274ca1a5e03d9b7c"
+      "sha256": "146e67b83e6f91bc1842275b99efa46a26cdacb1a879e37b3fe656bc9fda02b1"
     },
     {
       "path": "packages/applications/data/lithium-niobate-bouchy-2022.json",
