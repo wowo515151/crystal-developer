@@ -3691,9 +3691,9 @@
     },
     {
       "path": "scripts/verify-indexed-source-profile.mjs",
-      "sha256": "1ab93f5b8680c518d05d96441c8eff3b7d535345913a9b4638684cd85d0977fd",
-      "gitBlob": "66c7e4ff450a22a7af40675a7808170f322a6316",
-      "bytes": 20557
+      "sha256": "c244eab40a94924ff5933e23f9502401c6f7099638a44ddd71905cc73f5e86ae",
+      "gitBlob": "9b5596323cc99659023beff1f17ed776e10e0021",
+      "bytes": 20995
     },
     {
       "path": "scripts/verify-owned-candidate-proposals.mjs",

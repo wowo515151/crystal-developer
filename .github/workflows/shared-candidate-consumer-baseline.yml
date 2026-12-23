@@ -56,7 +56,7 @@ jobs:
           git sparse-checkout set --no-cone '/solver-pipeline/hosted-shared-candidate-baseline/profile.json'
           git checkout --detach FETCH_HEAD
           profile='solver-pipeline/hosted-shared-candidate-baseline/profile.json'
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '1edddab7cce80fc36ed82f01ac76357f89177607d988d09a314ca26b213a775e' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'aea4370610c7e5e32180cb8bafffda07c89b53bbf9aa9762217467a4e80b0b54' ]]
           jq -e '.version == 1 and .scope == "shared-candidate-consumer-baseline" and
             .test == "tests/native-candidate-proposals.test.mjs" and
             (.files | type == "array" and length > 0) and
@@ -80,13 +80,17 @@ jobs:
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
       - name: Verify exact canonical shared consumer inputs
+        env:
+          RUNNER_SHA256: c244eab40a94924ff5933e23f9502401c6f7099638a44ddd71905cc73f5e86ae
         shell: bash
         run: |
           set -euo pipefail
+          runner=scripts/verify-indexed-source-profile.mjs
+          [[ "$(sha256sum "$runner" | cut -d ' ' -f 1)" == "$RUNNER_SHA256" ]]
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
           export GIT_NO_LAZY_FETCH=1
-          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-shared-candidate-baseline/profile.json --sha-pinned --workbench | jq -c '{profile,profileGitBlob,files,assets,bytes,buildInputs}'
+          "$node" "$runner" --profile solver-pipeline/hosted-shared-candidate-baseline/profile.json --sha-pinned --workbench | jq -c '{profile,profileGitBlob,files,assets,bytes,buildInputs}'
       - name: Verify native candidate proposal source and lineage
         env:
           DIAGNOSTIC_ONLY: ${{ inputs.diagnostic_only }}
