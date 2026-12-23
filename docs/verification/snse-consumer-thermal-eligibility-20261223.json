@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "scope": "CD-064 normal native SDK source comparison and shared workbench response",
+  "commit": "6fec3fb02fa41bccd5be8cb29a9c603aa5379c57",
+  "workflow": ".github/workflows/snse-consumer-thermal-eligibility.yml",
+  "run": "https://github.com/wowo515151/crystal-developer/actions/runs/51364938286",
+  "conclusion": "success",
+  "verified": [
+    "Zhou exact electrical knot retains known conditional power factor and unknown ZT",
+    "Zhou exposes same-declared-class, unestablished physical specimen, unknown thermal boundary, zero common exact temperatures, and null ZT",
+    "Unmatched temperature returns unknown without a calculation",
+    "Invalid temperature is rejected and Nguyen receives no Zhou-specific eligibility"
+  ],
+  "limits": [
+    "Hosted native SDK consumer check only; workbench status text was source reviewed and not browser-tested in this run",
+    "No interpolation, specimen equivalence, independent physical validation, or scientific admission established"
+  ]
+}
