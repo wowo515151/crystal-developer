@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "678b91984d7e55abf138fc5287c8bd121a012a2ed5dee221515b75cc2dfa44f2"
+      "sha256": "491692d31cbdeecd184064845cb3c2a6bd590359f686344c4ae5ec82d43a415b"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "fcae031bc700f0d1b1738d03890e65acab115b910b368ae32415be79ebdf7d41"
+      "sha256": "74d94439cbad2c740891353e842af0894837e8543a70e2d71bd600be1b5c8338"
   },
   "modules": [
     {
@@ -617,6 +617,10 @@
       "path": "apps/headless/src/retained-chain-evidence.ts",
       "sha256": "c2105859611d7e436140ffb05f0d5677f24a1fde2fe872720d2c89b7d1099a09"
     },
+      {
+        "path": "apps/headless/src/retained-plane-project.ts",
+        "sha256": "9bafd4ac2ab98584bf757cc1a0e4cc41d358e562016c2adc447dc7e1d9a34ebf"
+      },
     {
       "path": "apps/web/chain-f/view.mjs",
       "sha256": "8c5f66fa2a946991159de104cbc000a0c41734a2d27f8cc26b1fc92dfed786b5"
@@ -1419,7 +1423,7 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "sha256": "ce8fbf536122c2f6192039dfbac1e6152418a8a55c016c5557b104503c686eb2"
+        "sha256": "62d157c496a0cfea1bb70393edc06d5233b0c60c39d22dc26bf4f7beb05df61b"
     },
     {
       "path": "packages/chains/src/retained-reciprocal-plane.ts",

@@ -1,18 +1,20 @@
-import { executeVerifiedRetainedReciprocalPlane } from '../../../packages/chains/src/retained-reciprocal-plane.ts';
+import { runRetainedPlaneStudy, saveRetainedPlaneStudy, inspectRetainedPlaneRecords,
+  exportRetainedPlaneProject, inspectRetainedPlanePackage } from '../../headless/src/retained-plane-project.ts';
 import { projectVerifiedRetainedGeometry } from '../../../packages/chains/src/retained-geometry-projection.ts';
 import { inspectVerifiedRetainedStructure } from '../../../packages/data/src/retained-structure.ts';
 
 /** Explicit, disposable selection and execution in the owned workbench. */
 export function mountRetainedPlaneView(root, host) {
   const el = part => root.querySelector('[data-part="' + part + '"]');
-  let generation = 0, controller, owner, revision, prepared;
+  let generation = 0, controller, owner, revision, prepared, displayed;
   const status = text => { el('status').textContent = text; };
-  const clear = () => { generation++; controller?.abort(); controller = undefined; prepared = undefined;
-    el('preview').textContent = ''; el('result').textContent = ''; el('run').disabled = true; };
+  const clear = () => { generation++; controller?.abort(); controller = undefined; prepared = undefined; displayed = undefined;
+    el('preview').textContent = ''; el('result').textContent = ''; el('run').disabled = true; el('save').disabled = true; };
   function projectChanged() {
     const current = host.current();
     if (current === owner && current?.state.project.revision === revision) return;
     clear(); owner = current; revision = current?.state.project.revision;
+    el('records').textContent = ''; el('package').value = ''; el('inspection').textContent = '';
     el('structure').replaceChildren(new Option('Select a retained structure', ''));
     status('Load the retained catalogue for the active project.');
   }
@@ -74,7 +76,7 @@ export function mountRetainedPlaneView(root, host) {
       ctx = capture(); status('Calculating reciprocal-plane geometry…');
       const catalogue = await host.openCatalogue();
       if (!ctx.valid()) return;
-      const result = await executeVerifiedRetainedReciprocalPlane(catalogue, { structureId, millerIndices: indices }, ctx.signal);
+      const result = await runRetainedPlaneStudy(catalogue, { structureId, millerIndices: indices }, ctx.signal);
       if (!ctx.valid() || el('structure').value !== structureId) return;
       const node = result.result.outputs[0], plane = node.artifact.value.plane;
       const projection = result.result.inputs.projection, source = projection.source;
@@ -83,13 +85,57 @@ export function mountRetainedPlaneView(root, host) {
       prepared = selection; el('run').disabled = false;
       status(source.structureId + ' · ' + result.method + ' · ' + plane.dSpacingAngstrom + ' Å · inverse-angstrom, no 2π');
       el('result').textContent = JSON.stringify(result, null, 2);
+      displayed = { result, current: ctx.current, rev: ctx.rev, token: ctx.token };
+      el('save').disabled = false;
     } catch (error) { if (!ctx || ctx.valid()) status(error.code || error.message || 'Operation unavailable.'); }
   }
   const changed = () => { clear(); status('Selection changed. Run explicitly.'); };
+  async function save() {
+    const shown = displayed;
+    if (!shown) return;
+    const selected = () => displayed === shown && generation === shown.token &&
+      host.current() === shown.current && shown.current.state.project.revision === shown.rev;
+    el('save').disabled = true;
+    try {
+      const saved = await saveRetainedPlaneStudy(shown.current, shown.result, shown.current.state.project.id, shown.rev, selected);
+      if (host.current() === shown.current) { host.changed(shown.current); status('Retained study saved · ' + saved.sha256); }
+    } catch (error) { if (selected()) { el('save').disabled = false; status(error.code || error.message || 'Save unavailable.'); } }
+  }
+  async function readRecords() {
+    const current = host.current();
+    try {
+      if (!current) throw Error('Open a project first.');
+      const rev = current.state.project.revision;
+      const read = await inspectRetainedPlaneRecords(current.document.authoredRecords);
+      if (host.current() === current && current.state.project.revision === rev) el('records').textContent = JSON.stringify(read, null, 2);
+    } catch (error) { status(error.code || error.message || 'Read unavailable.'); }
+  }
+  async function exportPackage() {
+    const current = host.current();
+    try {
+      if (!current) throw Error('Open a project first.');
+      const rev = current.state.project.revision;
+      const selected = () => host.current() === current && current.state.project.revision === rev;
+      const text = await exportRetainedPlaneProject(current, current.state.project.id, rev, selected);
+      if (selected()) { el('package').value = text; el('inspection').textContent = ''; }
+    } catch (error) { status(error.code || error.message || 'Export unavailable.'); }
+  }
+  async function inspectPackage() {
+    const text = el('package').value;
+    try {
+      const read = await inspectRetainedPlanePackage(text);
+      if (el('package').value === text) el('inspection').textContent = JSON.stringify(read, null, 2);
+    } catch (error) { if (el('package').value === text) el('inspection').textContent = error.code || error.message || 'Invalid package.'; }
+  }
   for (const part of ['structure','h','k','l']) el(part).addEventListener('input', changed);
   el('load').addEventListener('click', load);
   el('check').addEventListener('click', checkSelection);
   el('run').addEventListener('click', run);
+  el('save').addEventListener('click', save);
+  el('read').addEventListener('click', readRecords);
+  el('export').addEventListener('click', exportPackage);
+  el('inspect').addEventListener('click', inspectPackage);
+  el('package').addEventListener('input', () => { el('inspection').textContent = ''; });
   el('cancel').addEventListener('click', () => { clear(); status('Operation cancelled.'); });
   projectChanged();
   return { projectChanged, dispose: clear };

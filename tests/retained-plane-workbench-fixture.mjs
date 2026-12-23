@@ -40,5 +40,33 @@ try {
   phase = 'stale'; el('check').click(); choose('JVASP-101');
   await new Promise(r => setTimeout(r, 100));
   const stale = el('run').disabled && !el('preview').textContent && !el('result').textContent;
-  await report({ ok: true, result, unsupported, cancelled, stale });
+  phase = 'save';
+  const saveSuppressed = el('save').disabled;
+  choose('JVASP-104'); el('check').click(); await wait(() => !el('run').disabled);
+  el('run').click(); await wait(() => !!el('result').textContent);
+  const displayed = JSON.parse(el('result').textContent);
+  el('save').click(); await wait(() => el('status').textContent.startsWith('Retained study saved'));
+  const projectId = document.getElementById('project-id').value;
+  phase = 'read';
+  el('read').click(); await wait(() => !!el('records').textContent);
+  const saved = JSON.parse(el('records').textContent);
+  phase = 'export';
+  el('export').click(); await wait(() => !!el('package').value);
+  const packageText = el('package').value;
+  el('inspect').click(); await wait(() => !!el('inspection').textContent);
+  const inspected = JSON.parse(el('inspection').textContent);
+  phase = 'tamper';
+  const tampered = packageText.replace('retained-jarvis-plane-study@1', 'retained-jarvis-plane-study@2');
+  if (tampered === packageText) throw Error('TAMPER_FIXTURE');
+  el('package').value = tampered; el('package').dispatchEvent(new Event('input'));
+  el('inspect').click(); await wait(() => !!el('inspection').textContent);
+  const tamperRejected = !el('inspection').textContent.includes('"executed": false');
+  phase = 'reopen';
+  document.getElementById('project-id').value = projectId;
+  document.getElementById('open').click();
+  await wait(() => document.getElementById('status').textContent === 'Completed.');
+  el('read').click(); await wait(() => !!el('records').textContent);
+  const reopened = JSON.parse(el('records').textContent);
+  await report({ ok: true, result, displayed, unsupported, cancelled, stale, saveSuppressed,
+    saved, inspected, reopened, tamperRejected });
 } catch (error) { await report({ ok: false, phase, code: error?.message === 'LOAD_UNAVAILABLE' ? 'LOAD_UNAVAILABLE' : 'UNCLASSIFIED' }); }

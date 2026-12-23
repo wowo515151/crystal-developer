@@ -72,7 +72,7 @@ try {
   timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
   const report = await outcome;
   if (!report.ok) {
-    const phases = ['project', 'load', 'check', 'run', 'unsupported', 'cancel', 'stale'];
+    const phases = ['project', 'load', 'check', 'run', 'unsupported', 'cancel', 'stale', 'save', 'read', 'export', 'tamper', 'reopen'];
     throw Error('BROWSER_FIXTURE_' + (phases.includes(report.phase) ? report.phase.toUpperCase() : 'UNKNOWN')
       + (report.code === 'LOAD_UNAVAILABLE' ? '_UNAVAILABLE' : ''));
   }
@@ -80,10 +80,22 @@ try {
   check(report.cancelled === true, 'BROWSER_CANCEL_ASSERTION');
   check(report.stale === true, 'BROWSER_STALE_ASSERTION');
   check(isDeepStrictEqual(report.result, JSON.parse(JSON.stringify(native))), 'BROWSER_NATIVE_RESULT_MISMATCH');
+  check(report.saveSuppressed === true && report.tamperRejected === true &&
+    report.saved?.entries?.length === 1 && report.saved.entries[0].status === 'integrity-checked-untrusted' &&
+    report.inspected?.executed === false && report.inspected.imported === false && report.inspected.authority === 'none' &&
+    report.reopened?.executed === false && report.reopened.authority === 'none', 'BROWSER_STUDY_READBACK');
+  const record = report.saved.entries[0].record;
+  check(isDeepStrictEqual(report.displayed, report.result) && isDeepStrictEqual(record.observation, report.displayed) &&
+    isDeepStrictEqual(report.inspected.evidence.entries[0].record, record) &&
+    isDeepStrictEqual(report.reopened.entries[0].record, record) &&
+    report.inspected.projectId === record.projectId && report.inspected.revision === record.baseRevision + 1,
+    'BROWSER_STUDY_IDENTITY');
   result = { commit: expected, runId: process.env.GITHUB_RUN_ID, buildManifestSHA256: built.manifestSHA256,
     fixtureSHA256: sha(fixture), selected: 'JVASP-104', millerIndices: [0,1,0], parity: true,
     sourceBindingSHA256: native.result.inputs.projection.bindingSHA256,
     artifactSHA256: native.result.outputs[0].artifact.sha256, unsupported: true, cancelled: true, stale: true,
+    recordSHA256: record.sha256, packageSHA256: report.inspected.packageSHA256,
+    displayedSavedExportedReopenedParity: true, saveSuppressed: true, tamperRejected: true,
     scope: 'owned-workbench native-only geometry; no physical qualification' };
 } finally {
   clearTimeout(timer);
