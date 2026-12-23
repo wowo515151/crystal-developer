@@ -89,8 +89,14 @@ and [two-field standalone browser check](https://github.com/wowo515151/crystal-d
 record their individual cases. The [opt-in workbench check](https://github.com/wowo515151/crystal-developer/actions/runs/51422031433)
 at `ef0f4ac2` matched native observations for one RHF orbital and one CCSD
 density, including cancellation and unavailable assets. The builder shares
-the pinned catalogue and report and provisions two payloads only when enabled.
-Other listed records need their own assets. Retain Li and Sun, CC BY 4.0,
+the pinned catalogue and report. The existing two-payload mode remains available.
+The [catalogue-mode check](https://github.com/wowo515151/crystal-developer/actions/runs/51435010032)
+at `1e5572a0` verified all 100 compact payload identities in a 489-file,
+21,623,029-byte build within the 512-file/64 MiB budget. Two newly provisioned
+fields, qm9_000003 RHF MO and qm9_000004 CCSD density, matched native derived
+identity. Cancellation, a deliberately withheld asset and cleanup passed.
+The default build remains unprovisioned. Raw samples and the source shard are
+excluded. Retain Li and Sun, CC BY 4.0,
 DOI 10.5281/zenodo.23068308. Display sampling has no independent scientific
 qualification and runs no new solver.
 
@@ -107,6 +113,14 @@ at `3248ef54` passed 177 checks across 19 active routes, with Molstar and
 webgpu-q withheld and six associated checks omitted. This was a hosted
 loopback qualification. It does not establish deployment, rollback or
 independent scientific validation.
+
+The [candidate consumer check](https://github.com/wowo515151/crystal-developer/actions/runs/51432822590)
+at `12e693df` compared native SDK, emitted CLI and serialized agent proposal
+and screen outputs for JVASP-8555 and JVASP-5. Identity and unrelaxed geometry
+agreed. Conditional charge is heuristic and reference comparison covers two
+records. Model evaluation abstained. Invalid, cancelled and budget cases were
+checked. Discovery planning, ranking, browser parity and physical qualification
+remain open. The disabled custody workflow remains held.
 
 Inspect `workbench-build.json` for the actual emitted files. A source manifest
 or prior hosted result does not establish that optional assets are present in a
