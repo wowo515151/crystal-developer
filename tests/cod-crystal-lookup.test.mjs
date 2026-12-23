@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { searchCodCrystals, inspectCodCrystal } from '../apps/web/owned-workbench/cod-crystal-lookup.mjs';
+import { assessCodPeriodicSelection, selectCodPeriodicGeometry } from '../packages/data/src/cod-crystal-lookup.mjs';
 
 const json = data => new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } });
 const attributes = {
@@ -42,6 +43,27 @@ test('inspection binds ID and formula and leaves source coordinates unconverted'
   assert.equal(result.apiVersion, '1.1.0');
   assert.equal(result.sourceUrl, 'https://www.crystallography.net/cod/1000001.html');
   assert.match(result.license, /CC0/u);
+});
+
+test('application-free selection exposes only evidenced periodic ordered geometry', async () => {
+  const selected = { id: '1000001', formula: 'MgO' };
+  const { record, decision } = await selectCodPeriodicGeometry(selected, { fetchImpl: async () =>
+    json({ data: { id: selected.id, type: 'structures', attributes }, meta: { api_version: '1.1.0' } }) });
+  assert.equal(decision.eligible, true);
+  assert.equal(decision.geometry.coordinateKind, 'fractional');
+  assert.deepEqual(decision.geometry.elements, ['Mg', 'O']);
+  assert.equal(decision.geometry.rightsStatus, 'provider-declared-review-required');
+  assert.equal(assessCodPeriodicSelection(record, { ...selected, id: '1000002' }).eligible, false);
+  for (const change of [
+    { dimension_types: [1, 1, 0], nperiodic_dimensions: 2 },
+    { lattice_vectors: [[1, 0, 0], [1, 0, 0], [0, 0, 1]] },
+    { fractional_site_positions: [[0, 0, 0]] },
+    { species: [{ name: 'Mg', chemical_symbols: ['Mg', 'O'], concentration: [0.5, 0.5] }] },
+  ]) {
+    const candidate = { ...record, sourceFields: { ...record.sourceFields, ...change } };
+    assert.equal(assessCodPeriodicSelection(candidate, selected).eligible, false);
+    assert.equal(assessCodPeriodicSelection(candidate, selected).geometry, null);
+  }
 });
 
 test('invalid input and mismatched or oversized records fail without fallback', async () => {
