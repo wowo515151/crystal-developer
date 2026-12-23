@@ -1,3 +1,4 @@
+import { runGpuJsMatmul } from '/dataviewer/solvers/adapters/gpujs-matmul-host.mjs';
 // Hosted browser-only qualification of the shared fixed-operator chain.
 import { executeGpuJsMatmulChain, planGpuJsMatmulChain, gpuJsMatmulAvailability } from '/packages/chains/src/gpujs-matmul-study.js';
 const check = (condition, code) => { if (!condition) throw Error(code); };
@@ -19,13 +20,21 @@ try {
       node.artifact.value.provenance.backend === 'webgpu' && node.artifact.value.provenance.cleanup === 'completed' &&
       node.artifact.value.provenance.reference === 'f32-input-dot-product' &&
       ['dispatches','submissions','readbacks'].every(k => node.artifact.value.provenance[k] > 0), 'RESULT');
-    return node.artifact.value.metrics.map(x => x.value);
+    const product = node.artifact.value;
+    check(product.kind === 'bounded-matrix-product@1' && product.dimension === value.a.length &&
+      JSON.stringify(product.shape) === JSON.stringify([value.a.length,value.a.length]) &&
+      product.units === 'dimensionless' && product.cells.length === value.a.length &&
+      product.cells.every(row => row.length === value.a.length && row.every(Number.isFinite)), 'PRODUCT');
+    return product.cells.flat();
   };
   const identity = Array.from({length:8},(_,y)=>Array.from({length:8},(_,x)=>+(x===y)));
   const signed = Array.from({length:8},(_,y)=>Array.from({length:8},(_,x)=>(y-x)/2));
   const pair = await Promise.all([run(input),run({a:signed,b:identity})]);
   check(JSON.stringify(pair[0]) === JSON.stringify([19,22,43,50]) &&
     JSON.stringify(pair[1]) === JSON.stringify(signed.flat()), 'REFERENCE');
+  const legacy = await runGpuJsMatmul(input);
+  check(JSON.stringify(legacy.metrics.map(x => x.value)) === JSON.stringify(pair[0]) &&
+    legacy.provenance.backend === 'webgpu' && legacy.provenance.reference === 'f32-input-dot-product', 'LEGACY');
   controller = new AbortController();
   globalThis.Worker = class extends NativeWorker {
     constructor(...args) {
@@ -42,7 +51,7 @@ try {
   check(JSON.stringify(await run(input)) === JSON.stringify([19,22,43,50]), 'REUSE');
   code = 'PASS';
 } catch (error) {
-  code = ['AVAILABILITY','PLAN','INVALID','RESULT','REFERENCE','CANCEL','REUSE'].includes(error?.message) ? error.message : 'OTHER';
+  code = ['AVAILABILITY','PLAN','INVALID','RESULT','PRODUCT','LEGACY','REFERENCE','CANCEL','REUSE'].includes(error?.message) ? error.message : 'OTHER';
 } finally { globalThis.Worker = NativeWorker; }
 await fetch('/__gpujs_chain_result', {method:'POST',headers:{'content-type':'application/json',
   'x-probe-nonce':new URL(location.href).searchParams.get('nonce')},body:JSON.stringify({code})});

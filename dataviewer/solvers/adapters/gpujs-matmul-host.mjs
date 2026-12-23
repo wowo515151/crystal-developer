@@ -52,7 +52,7 @@ export function validateGpuJsMatmulInput(input) {
   return { a: matrix(fields[0].value, n), b: matrix(fields[1].value, n) };
 }
 
-export function runGpuJsMatmul(input, { signal } = {}) {
+export function runGpuJsMatmulProduct(input, { signal } = {}) {
   let a, b, n;
   try {
     ({ a, b } = validateGpuJsMatmulInput(input));
@@ -84,15 +84,24 @@ export function runGpuJsMatmul(input, { signal } = {}) {
       try {
         const result = matrix(data.matrix, n, 2048);
         const maxReferenceError = checkGpuJsMatmulReference(a, b, result);
-        finish(null, validateSolverResult({ summary: 'Bounded WebGPU matrix product checked against an f32-input reference.',
-          metrics: result.flatMap((row, y) => row.map((value, x) => ({ label: `C[${y},${x}]`, value, units: 'dimensionless' }))),
-          provenance: { engine: 'GPU.js', version: '2.24.1', commit: '95c1d6922e8f14f1a9693193c9efe69cfd58dd48',
-            backend: 'webgpu', cleanup: 'completed', size: n, dispatches: data.dispatches, submissions: data.submissions, readbacks: data.readbacks,
-            reference: 'f32-input-dot-product', referencePolicy: '1e-6+gamma(2n)*sumAbs', maxReferenceError } }));
+        const provenance = { engine: 'GPU.js', version: '2.24.1', commit: '95c1d6922e8f14f1a9693193c9efe69cfd58dd48',
+          backend: 'webgpu', cleanup: 'completed', size: n, dispatches: data.dispatches, submissions: data.submissions,
+          readbacks: data.readbacks, reference: 'f32-input-dot-product', referencePolicy: '1e-6+gamma(2n)*sumAbs', maxReferenceError };
+        finish(null, { kind: 'bounded-matrix-product@1', dimension: n, shape: [n,n],
+          units: 'dimensionless', cells: result, provenance });
       } catch (error) { finish(Error(error?.message === 'GPUJS_REFERENCE' ? 'GPUJS_REFERENCE' : 'GPUJS_RESULT')); }
     };
     try { worker.postMessage({ n, a, b }); } catch { finish(Error('GPUJS_RUNTIME')); }
   }), { runId: 'gpujs-matmul-' + (++sequence), signal, timeoutMs: 30000 }).result;
+}
+// Preserve the DataViewer presentation contract over the same validated product.
+export async function runGpuJsMatmul(input, context = {}) {
+  const product = await runGpuJsMatmulProduct(input, context);
+  try {
+    return validateSolverResult({ summary: 'Bounded WebGPU matrix product checked against an f32-input reference.',
+      metrics: product.cells.flatMap((row, y) => row.map((value, x) => ({ label: `C[${y},${x}]`, value, units: 'dimensionless' }))),
+      provenance: product.provenance });
+  } catch { throw Error('GPUJS_RESULT'); }
 }
 export const gpuJsMatmulAdapter = validateAdapter(Object.freeze({ id: 'gpujs-webgpu-matmul',
   evidence: [{ title: 'GPU.js 2.24.1 WebGPU compute', url: 'https://github.com/gpujs/gpu.js/tree/95c1d6922e8f14f1a9693193c9efe69cfd58dd48', checkedAt: '2026-12-22' }],

@@ -2,7 +2,7 @@ import { inspectJson } from '../../contracts/src/json.ts';
 import { canonical } from '../../imports/src/json.ts';
 import { executePlannedChain, freezeChain, orderTypedChain, type TypedChainDefinition } from './chain-executor.ts';
 import { sha256Text } from './sha256.ts';
-import { runGpuJsMatmul, validateGpuJsMatmulInput } from '../../../dataviewer/solvers/adapters/gpujs-matmul-host.mjs';
+import { runGpuJsMatmulProduct, validateGpuJsMatmulInput } from '../../../dataviewer/solvers/adapters/gpujs-matmul-host.mjs';
 
 // Browser-hosted, dimensionless matrix products only. The host provisions the pinned
 // GPU.js runtime beside the fixed worker. No executable source is accepted as input.
@@ -43,7 +43,7 @@ export async function executeGpuJsMatmulChain(raw: unknown, signal?: AbortSignal
   return executePlannedChain(plan, async (_node, _parent, active) => {
     if (!gpuJsMatmulAvailability().available) throw fault('GPUJS_UNAVAILABLE');
     try {
-      const value = await runGpuJsMatmul(plan.inputs.matrices, { signal: active });
+      const value = await runGpuJsMatmulProduct(plan.inputs.matrices, { signal: active });
       return { value, receipt: { method: 'gpujs-webgpu-matmul@1', inputSHA256: plan.inputsSHA256,
         backend: 'webgpu', reference: 'f32-input-dot-product', scope: 'bounded-dimensionless-matrix-product' } };
     } catch (error) {

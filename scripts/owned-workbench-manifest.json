@@ -11,11 +11,11 @@
   "modules": [
     {
       "path": "dataviewer/solvers/adapters/gpujs-matmul-host.mjs",
-      "sha256": "6d8322252a788bb5bd5f29a37bba44a88d11b9d6c73944989b9bfbbfaf68a45e"
+      "sha256": "52fd13e70c6d1e147a9a7f65aea65eab81aab526fd442f7cda3b0c0613b665cd"
     },
     {
       "path": "packages/chains/src/gpujs-matmul-study.ts",
-      "sha256": "7d6f6cc07ce8252fe8bd0065340d1d27a87e5c24bf4742f493cbac67be964aac"
+      "sha256": "c5c37480263fad777136e458d62f4e6b7e1601e5439baec1c5e6cfb7190b04cb"
     },
 
     {
