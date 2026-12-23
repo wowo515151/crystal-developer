@@ -60,6 +60,18 @@
       "bytes": 2474
     },
     {
+      "path": "apps/headless/src/cafes-field-project.mjs",
+      "sha256": "72766576142bd01267b9ef31d0d6b852f632c496e74cb71dee05d78a9e15856b",
+      "gitBlob": "34c27a73cbf6cdc9522c54c1f6f2b907c2e551e5",
+      "bytes": 3262
+    },
+    {
+      "path": "apps/headless/src/cafes-field-records.mjs",
+      "sha256": "4a9df6252b7491f7c067ff5c49dc231d149b66c6322f001f3cff303971c51f17",
+      "gitBlob": "7bf68d93d0513a4ec8c0c96db119d31367f39d40",
+      "bytes": 7820
+    },
+    {
       "path": "apps/headless/src/candidate-terminal-project.ts",
       "sha256": "ca32db3701f33b0932a25ae4ffef394a498b652a2d9aa1c75f69dcbecc81c2bd",
       "gitBlob": "83bbaeafa3b53b97ef758707660b340552d97d10",

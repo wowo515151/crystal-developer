@@ -51,7 +51,7 @@ jobs:
           git sparse-checkout set --no-cone '/solver-pipeline/hosted-candidate-reference-context-v1/profile.json'
           git checkout --detach FETCH_HEAD
           profile='solver-pipeline/hosted-candidate-reference-context-v1/profile.json'
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'cb3a2c3687575e428795ba571f29529a9d24b42c0523a57532d858cad3e48897' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'c0605f9749d954d4eb6e74b6f91dff6c60defb84c7f70aa5e263570a0a37bd88' ]]
           jq -e '.version == 1 and .scope == "owned-candidate-reference-context" and
             .test == "scripts/verify-candidate-reference-context.mjs" and
             (.files | type == "array" and length > 0) and
