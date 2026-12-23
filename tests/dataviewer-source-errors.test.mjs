@@ -1,4 +1,11 @@
-import test from 'node:test';
+import test, { beforeEach, afterEach, mock } from 'node:test';
+
+// Advance the provider clock between independent fixtures. Within each test,
+// shared pacing and backoff still use the real elapsed time.
+const realNow = Date.now.bind(Date);
+let fixtureOffset = 0;
+beforeEach(() => { fixtureOffset += 120_000; mock.method(Date, 'now', () => realNow() + fixtureOffset); });
+afterEach(() => mock.restoreAll());
 import assert from 'node:assert/strict';
 import { boundedFetch, DataSourceError } from '../dataviewer/clients/http.mjs';
 import { createOptimadeClient, optimadeProviders } from '../dataviewer/clients/optimade.mjs';

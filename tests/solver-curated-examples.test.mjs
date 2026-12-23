@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { getCuratedExample, publicSolverList } from '../dataviewer/solvers/registry.mjs';
+import { openChemLibParallelExample } from '../dataviewer/solvers/adapters/openchemlib-captured-parallel.mjs';
 import { molstarTMAlignExample } from '../dataviewer/solvers/adapters/molstar-tmalign-example.mjs';
 import { normalizeQftRHFInput } from '../dataviewer/solvers/adapters/qft-rhf-sto3g-contract.mjs';
 import catalogue from '../dataviewer/solvers/catalogue.json' with { type: 'json' };
@@ -82,7 +83,7 @@ test('script list exposes one hundred eight curated inputs while preserving ever
   const routes = new Map(publicSolverList().map(entry => [entry.id, entry]));
   const expected = [
     ['qft-rhf-sto3g', qftVariety.cases],
-    ['openchemlib-mmff94', openChemLibVariety.cases],
+    ['openchemlib-mmff94', [openChemLibParallelExample, ...openChemLibVariety.cases]],
     ['huckel-pi', [...huckel.cases.filter(item => ['benzene-c6-cycle', 'open-c6-zigzag-chain'].includes(item.input.name)), ...huckelFused.cases]],
     ['first-party-gnm', gnm.cases.filter(item => ['cube-edges-cutoff-4-1', 'cube-distance-1-or-2-cutoff-5-5'].includes(item.input.name))],
     ['first-party-anm', [...anm.positiveCases, ...massWeightedAnmExamples]],
@@ -117,7 +118,7 @@ test('script list exposes one hundred eight curated inputs while preserving ever
       count++;
     }
   }
-  assert.equal(count, 108);
+  assert.equal(count, 109);
   assert.equal(routes.get('molstar-tmalign').examples.length, 1);
   assert.equal(routes.get('molstar-tmalign').examples[0].id, '1crn-ca-rigid-z90-translation');
   assert.equal(routes.get('molstar-tmalign').examples[0].input.referenceCoordinatesAngstrom.length, 46);

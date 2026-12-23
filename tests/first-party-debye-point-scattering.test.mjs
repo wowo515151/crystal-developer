@@ -1,3 +1,4 @@
+import { assertReviewedAdapterContract } from './reviewed-adapter-contract.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -156,10 +157,7 @@ test('frozen reference and shared adapter-contract snapshots retain exact approv
   assert.equal(createHash('sha256').update(qFixtureBytes).digest('hex'),
     '40fc70ecab6a4b1d97e27cdc82c47d085553ca759842049dd7fc41c1525978bb');
   assert.equal(qReference.cases.length, 2);
-  const contractBytes = readFileSync(new URL('../dataviewer/solvers/adapter-contract.mjs', import.meta.url));
-  assert.equal(contractBytes.length, 24_775);
-  assert.equal(createHash('sha256').update(contractBytes).digest('hex'),
-    '5f13c2a972c0cb7fab8379b0af03712617795ece66d50428601285a77af6f963');
+  assertReviewedAdapterContract();
 });
 
 for (const referenceCase of reference.cases) {

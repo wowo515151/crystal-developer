@@ -86,7 +86,7 @@ test('published catalogue distinguishes twenty-one candidate routes, deferred ca
     'openchemlib-mmff94', 'lammps-lj-pair', 'qft-rhf-sto3g', 'nmajs-gnm', 'openmm-lj-pair', 'webgpu-q-cpu-h2', 'huckel-pi', 'molstar-tmalign', 'first-party-gnm', 'first-party-anm', 'first-party-distance-geometry', 'first-party-proper-superposition', 'first-party-mass-inertia', 'first-party-point-charge-coulomb', 'first-party-debye-point-scattering', 'first-party-pair-distance-histogram', 'first-party-signed-torsion-geometry', 'first-party-morse-bond-graph', 'first-party-graph-automorphism', 'first-party-sphere-union-area', 'first-party-coulomb-matrix-spectrum',
   ]);
   const curatedTotal = solverRegistry.reduce((sum, route) => sum + (route.curatedExamples ?? []).length, 0);
-  assert.equal(curatedTotal, 108,
+  assert.equal(curatedTotal, 109,
     'Molstar contributes one primary example and the three inactive candidate prototypes remain excluded');
   const rdkitCandidate = catalogue.candidates.find(candidate => candidate.id === 'rdkitjs-structural-descriptors');
   assert.ok(rdkitCandidate);

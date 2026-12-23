@@ -285,5 +285,8 @@ test('R1 builder sets bounded diagnostic contexts before owned failure phases', 
   assert.match(builder, /setBuildDiagnosticContext\('r1-workbench'\);\s*assert\.equal\(process\.env\.RELEASE_PROFILE/u);
   assert.match(builder, /setBuildDiagnosticContext\('r1-workbench'\);\s*execFileSync/u);
   assert.match(builder, /setBuildDiagnosticContext\('catalogue-fixture-gates'\);\s*const solverCataloguePath/u);
-  assert.match(builder, /setBuildDiagnosticContext\('site-inventory'\);\s*const files = walk\(dist\)/u);
+  const inventoryContext = builder.indexOf("setBuildDiagnosticContext('site-inventory');");
+  const inventoryWalk = builder.indexOf('const files = walk(dist);', inventoryContext);
+  assert.ok(inventoryContext >= 0 && inventoryWalk > inventoryContext);
+  assert.match(builder.slice(inventoryContext, inventoryWalk), /projectPublicSolverCatalogue\(solverCatalogue, root\)/u);
 });

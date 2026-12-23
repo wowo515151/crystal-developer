@@ -516,17 +516,24 @@ test('MC3D terms distinguish withheld starting CIFs from published relaxed recor
 
 test('electronic package requires the exact nine-source baseline and 100-record CAFES subset', () => {
   const validator = readFileSync(path.join(root, 'scripts/validate-electronic-package.mjs'), 'utf8');
-  assert.match(validator, /manifest\.datasets\.length, 9 \+ cafesDatasets\.length/u);
-  assert.match(validator, /baselineDatasets\.length, 9/u);
+  assert.match(validator, /manifest\.datasets\.length, baselineDatasetCount \+ cafesDatasets\.length/u);
+  assert.match(validator, /const baselineDatasetCount = publicRights \? 1 : 9/u);
+  assert.match(validator, /const baselineFieldCount = publicRights \? 1 : 32/u);
+  assert.match(validator, /baselineDatasets\.length, baselineDatasetCount/u);
+  assert.match(validator, /archived-orbital-fields'\)\.length, publicRights \? 0 : 7/u);
+  assert.match(validator, /materials-cloud-nio-spin-projectors'\)\.length, publicRights \? 0 : 1/u);
+  assert.match(validator, /assertPublicElectronicInventory\(manifest\)/u);
   assert.match(validator, /cafesDatasets\.length, 100/u);
-  assert.match(validator, /baselineAssets\.size, 32/u);
+  assert.match(validator, /baselineAssets\.size, baselineFieldCount/u);
   assert.match(validator, /10\.24435\/materialscloud:zb-sz/u);
   assert.match(validator, /f1d1f75058ee63e7d6c66adc43ca98f83c1b04073d6f5b0974293ef02f10a967/u);
-  assert.match(validator, /summary\.retrievedDatasetCount, 2/u);
+  assert.match(validator, /summary\.retrievedDatasetCount, publicRights \? 1 : 2/u);
   assert.match(validator, /summary\.storedGaussianDatasetCount, 0/u);
   assert.match(validator, /cafes-qm9-spatial/u);
   const legacyVerifier = readFileSync(path.join(root, 'scripts/check-lattice-electronic.mjs'), 'utf8');
   assert.match(legacyVerifier, /status: 'not-included-in-release'/u);
   assert.match(legacyVerifier, /the deferred ioChem prototype is not part of this release/u);
+  assert.match(legacyVerifier, /assert\.equal\(manifest\.datasets\.length, 101\)/u);
   assert.match(legacyVerifier, /manifest\.datasets\.length === 109/u);
+  assert.match(legacyVerifier, /assertPublicElectronicInventory\(manifest\)/u);
 });

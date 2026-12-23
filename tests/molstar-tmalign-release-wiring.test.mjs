@@ -49,6 +49,7 @@ test('proposed registry, copy, build, and browser paths include one route and pr
   assert.match(builder, /'molstar-tmalign'/u);
   assert.match(browserChecker, /molstar-tmalign-ca-overlay\.png/u);
   assert.match(browserChecker, /molstar-tmalign/u);
-  assert.match(browserChecker, /adapterRouteCount:\s*21/u);
+  assert.match(browserChecker, /const routeCount = publicProfile \? 19 : 21/u);
+  assert.match(browserChecker, /adapterRouteCount:\s*routeCount/u);
   assert.match(browserChecker, /externalRequestCount/u);
 });

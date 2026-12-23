@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { ENSEMBLE_SEEDS, runOpenChemLibEnsemble, statusCodeMeaning, validateEnsembleCount } from '../dataviewer/solvers/adapters/openchemlib-ensemble-core.mjs';
+import { openChemLibXyz } from '../dataviewer/solvers/adapters/openchemlib-single.mjs';
 import { runOpenChemLibMMFF94 } from '../dataviewer/solvers/adapters/openchemlib-adapter.mjs';
 import { selectOpenChemLibConformerView, validateSolverResult } from '../dataviewer/solvers/adapter-contract.mjs';
 
@@ -197,6 +198,8 @@ test('actual owned worker metrics satisfy the hosted ensemble checker with fake 
   };
   let transformed = workerText
     .replace(/^import \* as OCL from .*;\r?$/mu, 'const OCL = globalThis.__fakeOCL;')
+    .replace(/^import \{ runOpenChemLibSingle, openChemLibXyz as xyzFor \} from .*;\r?$/mu,
+      'const { openChemLibXyz: xyzFor } = globalThis.__fakeSingle;')
     .replace(/^import \{ runOpenChemLibEnsemble, statusCodeMeaning, validateEnsembleCount \} from .*;\r?$/mu,
       'const { runOpenChemLibEnsemble, statusCodeMeaning, validateEnsembleCount } = globalThis.__fakeCore;')
     .replace("new URL('../../../assets/solvers/resources.json', import.meta.url).href", "'fake-resource-url'")
@@ -204,7 +207,7 @@ test('actual owned worker metrics satisfy the hosted ensemble checker with fake 
   assert.doesNotMatch(transformed, /^import /mu, 'worker imports are replaced only in the owned-text test seam');
   const fakeOCL = stubOCL({ heavyAtoms: 7, energyBySeed: { 1: -1, 2: -2 } });
   runInNewContext(transformed, { self, __fakeOCL: fakeOCL,
-    __fakeCore: { runOpenChemLibEnsemble, statusCodeMeaning, validateEnsembleCount } });
+    __fakeSingle: { openChemLibXyz }, __fakeCore: { runOpenChemLibEnsemble, statusCodeMeaning, validateEnsembleCount } });
   assert.equal(typeof messageHandler, 'function');
   await messageHandler({ data: { smiles: 'CCO', maxIterations: 1000, forceFieldTable: 'MMFF94', conformerCount: 2 } });
   assert.equal(posted?.ok, true, posted?.error || 'the owned worker must produce a result');
@@ -273,7 +276,7 @@ test('actual owned worker metrics satisfy the hosted ensemble checker with fake 
   };
   const filteredOCL = stubOCL({ heavyAtoms: 7, noConformerSeeds: [2], energyBySeed: { 1: -1, 3: -3 } });
   runInNewContext(transformed, { self: filteredSelf, __fakeOCL: filteredOCL,
-    __fakeCore: { runOpenChemLibEnsemble, statusCodeMeaning, validateEnsembleCount } });
+    __fakeSingle: { openChemLibXyz }, __fakeCore: { runOpenChemLibEnsemble, statusCodeMeaning, validateEnsembleCount } });
   await filteredHandler({ data: { smiles: 'CCO', maxIterations: 1000, forceFieldTable: 'MMFF94', conformerCount: 3 } });
   assert.equal(filteredPosted?.ok, true, filteredPosted?.error || 'mock worker with one unavailable candidate returns successful views');
   assert.deepEqual(filteredPosted.result.conformerViews.map(view => view.key), ['seed-1', 'seed-3']);

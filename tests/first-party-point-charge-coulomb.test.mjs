@@ -1,3 +1,4 @@
+import { assertReviewedAdapterContract } from './reviewed-adapter-contract.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -96,10 +97,7 @@ test('copied frozen reference and adapter-contract snapshot retain approved raw 
   assert.equal(fixtureSha256, '230a832790474ab0318de757c3978953788a2af17208beabbe3ad750f6398003');
   assert.equal(fixtureBytes.includes(0x0d), false, 'fixture must retain LF-only bytes');
   assert.equal(reference.cases.length, 4);
-  const contractBytes = readFileSync(new URL('../dataviewer/solvers/adapter-contract.mjs', import.meta.url));
-  assert.equal(contractBytes.length, 24_775);
-  assert.equal(createHash('sha256').update(contractBytes).digest('hex'),
-    '5f13c2a972c0cb7fab8379b0af03712617795ece66d50428601285a77af6f963');
+  assertReviewedAdapterContract();
 });
 
 for (const referenceCase of reference.cases) {

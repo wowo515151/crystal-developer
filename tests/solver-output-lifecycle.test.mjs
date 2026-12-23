@@ -7,6 +7,10 @@ import { calculateFirstPartyLinearRigidRotor } from '../dataviewer/solvers/adapt
 import { calculateFirstPartyPairDistanceHistogram } from '../dataviewer/solvers/adapters/first-party-pair-distance-histogram-core.mjs';
 import { getCuratedExample as registryGetCuratedExample, getSolver as registryGetSolver, publicSolverList as registryPublicSolverList } from '../dataviewer/solvers/registry.mjs';
 import { createOpenMMForceOverlayState, drawOpenMMForceArrows, hasOpenMMForceVectors } from '../dataviewer/solvers/adapters/openmm-force-view.mjs';
+import { WITHHELD_PUBLIC_SOLVERS } from '../dataviewer/solvers/public-runtime-availability.mjs';
+import { collectSphereProjectionDiagnostic } from '../dataviewer/solvers/adapters/sphere-viewer-projection-diagnostic.mjs';
+import { firstPartyDebyeDecompositionRows } from '../dataviewer/solvers/adapters/first-party-debye-point-scattering-adapter.mjs';
+import { selectMolstarTraceView } from '../dataviewer/solvers/adapters/molstar-view-contract.mjs';
 import { cloneSolverResult } from '../dataviewer/solvers/solver-result-copy.mjs';
 import { buildOpenMMHarmonicBondResult, openmmHarmonicBondPositionsAngstrom } from '../dataviewer/solvers/adapters/openmm-harmonic-bond-contract.mjs';
 import { downloadSolverResultJson } from '../dataviewer/solvers/solver-export.mjs';
@@ -96,7 +100,11 @@ function makeAppHarness(source = appSource, options = {}) {
   };
   const prelude = [
     'const solverRegistry = [__entry];',
-    'const getSolver = __getSolver;',
+    'const lookupSolver = __getSolver;',
+    'const WITHHELD_PUBLIC_SOLVERS = __withheld;',
+    'const collectSphereProjectionDiagnostic = __sphereDiagnostic;',
+    'const firstPartyDebyeDecompositionRows = __debyeRows;',
+    'const selectMolstarTraceView = __selectMolstarTraceView;',
     'const getCuratedExample = __getCuratedExample;',
     'const publicSolverList = __publicSolverList;',
     'const parseJsonInput = __parseJsonInput;',
@@ -112,7 +120,8 @@ function makeAppHarness(source = appSource, options = {}) {
   const withoutImports = source.split(LF).filter(line => !line.startsWith('import ')).join(LF)
     .replaceAll('import.meta.url', "'https://example.test/dataviewer/solvers/app.mjs'");
   const sandbox = {
-    __entry: entry,
+    __entry: entry, __withheld: WITHHELD_PUBLIC_SOLVERS, __sphereDiagnostic: collectSphereProjectionDiagnostic,
+    __debyeRows: firstPartyDebyeDecompositionRows, __selectMolstarTraceView: selectMolstarTraceView,
     __getSolver: options.getSolver ?? (id => id === entry.id ? entry : null),
     __getCuratedExample: options.getCuratedExample ?? (() => null),
     __publicSolverList: options.publicSolverList ?? (() => [{ ...entry, examples: [] }]),

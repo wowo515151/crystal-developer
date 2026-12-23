@@ -6,6 +6,7 @@ import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wr
 import os from 'node:os';
 import path from 'node:path';
 import { copyPublicSolverRuntimeStages, maxSolverStageFileBytes } from '../scripts/copy-public-solver-runtimes.mjs';
+import { OPENMM_PUBLISHER_ASSETS } from '../scripts/publish-openmm-runtime.mjs';
 import { assertPublisherHeadCommit } from '../scripts/solver-publisher-identity.mjs';
 
 const sha256 = value => createHash('sha256').update(value).digest('hex');
@@ -31,7 +32,9 @@ const EXPECTED = [
   { engine: 'openmm', relative: 'openmm-molarium-v1.0.0', files: [
     ['runtime/molarium-openmm.wasm', 'inert-wasm-fixture'], ['notices/OPENMM-LICENSE.txt', 'openmm notice'],
     ['notices/Molarium-THIRD_PARTY_NOTICES.md', 'molarium notice'], ['notices/3dmol-BSD-3-Clause-LICENSE.txt', 'renderer notice'],
-  ], runtime: { schema: 'crystaldeveloper.openmm-public-runtime.v1', upstream: { version: '1.0.0', bridgeSourceMatchesAssetHashes: false }, files: [{ path: 'recorded-source' }] } },
+  ], runtime: { schema: 'crystaldeveloper.openmm-public-runtime.v1', upstream: { publisher: 'Molarium Local Lab', retrievalBase: 'https://molarium.org/', version: '1.0.0', bridgeSourceMatchesAssetHashes: false },
+    files: OPENMM_PUBLISHER_ASSETS.map(asset => ({ path: 'assets/solvers/openmm-molarium-v1.0.0/' + asset.target,
+      bytes: asset.bytes, sha256: asset.sha256, upstreamUrl: 'https://molarium.org/' + asset.path })) } },
   { engine: 'webgpuQ', relative: 'webgpu-q-v0.12.0/aad6fc7525488242b0665a7e0c5df019a1810b02', files: [
     ['cpu-rhf-sto3g.js', 'inert-js-text-fixture'], ['notices/PySCF-Apache-2.0-LICENSE.txt', 'apache notice'],
     ['notices/webgpu-q-NOTICE.txt', 'basis attribution'],
