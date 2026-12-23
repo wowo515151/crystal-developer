@@ -47,7 +47,7 @@ jobs:
           profile='solver-pipeline/hosted-genuine-chain-b-sdk-parity/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '51a152818e25a0e30f31139e51922b161445a1e555a3c8c6b4a55993c7a89a21' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '9665f2ac3e9547d253b31e80b63210428b1f47a5d734d4f871c5c142b50ea459' ]]
           jq -e '.version == 1 and (.files | length) == 387 and (.assets | length) == 0' "$profile" >/dev/null
           paths=("/$profile" '/.github/workflows/genuine-chain-b-sdk-parity.yml')
           while IFS= read -r file; do
@@ -62,7 +62,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
-          RUNNER_SHA256: 6555576b88b4207dd248d74b5c96cd83dfc528cb5b5c16dd95fa4a03bc964f35
+          RUNNER_SHA256: 7d686b5f68885b72734c8758197735600d3988289d4dd4eb2c1e8bb7deb7e02e
         shell: bash
         run: |
           set -euo pipefail
@@ -94,5 +94,38 @@ jobs:
         if: ${{ always() && steps.exercise.outcome == 'failure' }}
         run: ':'
       - name: Workbench atoms=${{ steps.exercise.outputs.atoms }} successful=${{ steps.exercise.outputs.successful }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
+      - name: captureSHA256=${{ steps.exercise.outputs.captureSHA256 }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
+      - name: graphSHA256=${{ steps.exercise.outputs.graphSHA256 }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
+      - name: browserEnsemble=${{ steps.exercise.outputs.browserEnsemble }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
+      - name: nativeEnsemble=${{ steps.exercise.outputs.nativeEnsemble }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
+      - name: browserCandidate=${{ steps.exercise.outputs.browserCandidate }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
+      - name: nativeCandidate=${{ steps.exercise.outputs.nativeCandidate }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
+      - name: browserSeed=${{ steps.exercise.outputs.browserSeed }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
+      - name: nativeSeed=${{ steps.exercise.outputs.nativeSeed }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
+      - name: sameEnsemble=${{ steps.exercise.outputs.sameEnsemble }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
+      - name: sameCandidate=${{ steps.exercise.outputs.sameCandidate }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
+      - name: sameSeed=${{ steps.exercise.outputs.sameSeed }}
         if: ${{ success() && steps.exercise.outcome == 'success' }}
         run: ':'

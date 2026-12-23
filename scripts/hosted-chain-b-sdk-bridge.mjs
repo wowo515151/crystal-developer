@@ -56,6 +56,6 @@ export async function compareCapturedChainBInterfaces(request) {
   assert.equal(after.workersExited - before.workersExited, 2);
   assert.equal(after.running, 0); assert.equal(after.queued, 0);
   return {captureSHA256:x.captureSHA256,graphSHA256:x.graphSHA256,ensembleSHA256:x.ensembleSHA256,
-    selectedSeed:x.selectedSeed,candidateSHA256:selected.candidate.candidateSHA256};
+    selectedSeed:x.selectedSeed,parameters:x.parameters,candidateSHA256:selected.candidate.candidateSHA256};
   } catch { throw Error('SDK_BRIDGE_' + stage); }
 }

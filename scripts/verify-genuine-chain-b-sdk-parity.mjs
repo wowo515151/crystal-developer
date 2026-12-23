@@ -92,11 +92,18 @@ try {
         let body = '';
         for await (const chunk of request) { body += chunk; check(body.length <= 2048, 'REPORT_SIZE'); }
         const report = JSON.parse(body);
-        const fields = report.ok === true ? ['ok','phase','atoms','successful'] : ['ok','phase'];
+        const fields = report.ok === true ? ['ok','phase','atoms','successful','bindings'] : ['ok','phase'];
         check(report && Object.keys(report).length === fields.length && fields.every(k => Object.hasOwn(report,k)) &&
           typeof report.ok === 'boolean' && typeof report.phase === 'string' && /^[A-Z_]{1,90}$/.test(report.phase), 'REPORT_SHAPE');
         if (report.ok) check(report.phase === 'COMPLETE' && Number.isSafeInteger(report.atoms) && report.atoms >= 2 && report.atoms <= 32 &&
           Number.isSafeInteger(report.successful) && report.successful >= 1 && report.successful <= 2, 'REPORT_VALUES');
+        if (report.ok) {
+          const hashes = ['captureSHA256','graphSHA256','browserEnsemble','nativeEnsemble','browserCandidate','nativeCandidate'];
+          const keys = [...hashes,'browserSeed','nativeSeed'], value = report.bindings;
+          check(value && Object.keys(value).length === keys.length &&
+            hashes.every(k => typeof value[k] === 'string' && /^[a-f0-9]{64}$/.test(value[k])) &&
+            ['browserSeed','nativeSeed'].every(k => [1,2].includes(value[k])), 'REPORT_BINDINGS');
+        }
         response.writeHead(200); response.end(); accept(report);
       } catch { response.writeHead(400); response.end(); reject(Error('REPORT_PARSE')); }
       return;
@@ -133,5 +140,9 @@ finally {
 if (primaryFailure) throw primaryFailure;
 check(process.env.GITHUB_OUTPUT && result?.report?.ok, 'OUTPUT');
 appendFileSync(process.env.GITHUB_OUTPUT, 'atoms=' + result.report.atoms +
-  '\nsuccessful=' + result.report.successful + '\n');
+  '\nsuccessful=' + result.report.successful + '\n' +
+  Object.entries(result.report.bindings).map(([key,value]) => key + '=' + value + '\n').join('') +
+  'sameEnsemble=' + (result.report.bindings.browserEnsemble === result.report.bindings.nativeEnsemble) + '\n' +
+  'sameCandidate=' + (result.report.bindings.browserCandidate === result.report.bindings.nativeCandidate) + '\n' +
+  'sameSeed=' + (result.report.bindings.browserSeed === result.report.bindings.nativeSeed) + '\n');
 console.log('GENUINE_CHAIN_B_SDK_PARITY=' + JSON.stringify({ ...result, cleanup }));

@@ -477,9 +477,9 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-genuine-chain-b-sdk-parity.mjs",
-      "gitBlob": "a9f9fc875ce310df0c4e4172670ed1d06f91cec3",
-      "sha256": "08b6acacd20ffff29f43910f10a830b1e9297762ee54b459054325ec070353dc",
-      "bytes": 6449
+      "gitBlob": "25eefb9e71fd3227671999c7a2aab29e20b5a090",
+      "sha256": "3c55568d24a8e4ce8bfd83340f6b07d0340476e9b0c83b09e53668ac03dae9a0",
+      "bytes": 6936
     },
     {
       "path": "apps/web/owned-workbench/hosted-genuine-chain-b-selected-lineage.mjs",
@@ -2211,9 +2211,9 @@
     },
     {
       "path": "scripts/hosted-chain-b-sdk-bridge.mjs",
-      "gitBlob": "a4e303163f2055d569844180b8d38b49d8da3e0c",
-      "sha256": "e87a8b6710b651edb62ce84dd18ba8146c0486acdae9599791f36e0006790459",
-      "bytes": 3841
+      "gitBlob": "297bdb3620414a57a930012d33032c7d70ea6e48",
+      "sha256": "96c5570a7a47f94f0733b08f3b4abb2154a0b7ab968559fd1a2da5cc0105e9f9",
+      "bytes": 3865
     },
     {
       "path": "scripts/local-static-host.mjs",
@@ -2253,9 +2253,9 @@
     },
     {
       "path": "scripts/run-genuine-chain-b-sdk-parity-phase.mjs",
-      "gitBlob": "b1dc207a60ab8f53f515535a968466a9ff981471",
-      "sha256": "588f37d765952974355203e3663bee89941966f719dcd4eee0422115b9809876",
-      "bytes": 2357
+      "gitBlob": "dda7625466091bd4d43c905d234cd85a20a08eb4",
+      "sha256": "43395313e34463e5ca0913d50e86919e66a47accaf5019e4de7be90d3537d9ca",
+      "bytes": 2374
     },
     {
       "path": "scripts/run-genuine-chain-b-selected-lineage-phase.mjs",
@@ -2295,9 +2295,9 @@
     },
     {
       "path": "scripts/verify-genuine-chain-b-sdk-parity.mjs",
-      "gitBlob": "de1f650f006c7fe052a49d8f8b53069955e7b429",
-      "sha256": "6555576b88b4207dd248d74b5c96cd83dfc528cb5b5c16dd95fa4a03bc964f35",
-      "bytes": 10272
+      "gitBlob": "470da9c3243a74e41190e88ebd7eac0e6724efa5",
+      "sha256": "7d686b5f68885b72734c8758197735600d3988289d4dd4eb2c1e8bb7deb7e02e",
+      "bytes": 11229
     },
     {
       "path": "scripts/verify-genuine-chain-b-selected-lineage.mjs",
