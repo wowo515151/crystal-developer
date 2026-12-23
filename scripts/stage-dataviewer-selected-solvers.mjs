@@ -40,12 +40,15 @@ export async function stageDataViewerSelectedSolvers(siteRoot) {
   }
   const directory = path.join(siteRoot, 'dataviewer/solvers/adapters/gpujs-runtime');
   mkdirSync(directory, { recursive: true });
-  for (const [name, bytes] of [['gpu-browser.min.js', bundle], ['GPU.js-LICENSE.txt', license],
+  const published = [['gpu-browser.min.js', bundle], ['GPU.js-LICENSE.txt', license],
     ['Acorn-LICENSE.txt', acorn], ['gl-wiretap-LICENSE.txt', wiretapLicense],
-    ['gl-wiretap-NOTICE.txt', Buffer.from(notice + '\n')]]) {
+    ['gl-wiretap-NOTICE.txt', Buffer.from(notice + '\n')]];
+  for (const [name, bytes] of published) {
     writeFileSync(path.join(directory, name), bytes, { flag: 'wx' });
   }
-  return { gpuJs: { bundleBlob: assets[0][2], noticeBlobs: assets.slice(1).map(a => a[2]) } };
+  return { gpuJs: { bundleBlob: assets[0][2], noticeBlobs: assets.slice(1).map(a => a[2]),
+    files: published.map(([name, bytes]) => ({ path: `dataviewer/solvers/adapters/gpujs-runtime/${name}`,
+      bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') })) } };
 }
 
 // The source adapters share the TypeScript scheduler. Emit its first-party

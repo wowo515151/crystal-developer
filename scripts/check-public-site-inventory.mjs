@@ -4,12 +4,13 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { projectPublicWorkbenchPacks } from './public-workbench-pack-projection.mjs';
 import { assertPublicElectronicInventory } from './public-electronic-rights-projection.mjs';
+import { checkPublicSolverInventory } from './check-public-solver-inventory.mjs';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 
 // Checks the actual pre-metadata site inventory. Other builder-specific
 // staging and rights checks remain necessary for the generated runtime assets.
-export function checkPublicSiteInventory({ root, files, sourceRoot = process.cwd() }) {
+export function checkPublicSiteInventory({ root, files, stages, sourceRoot = process.cwd() }) {
   const byPath = new Map(files.map(file => [file.path, file]));
   assert.equal(byPath.size, files.length);
   for (const file of files) {
@@ -47,8 +48,22 @@ export function checkPublicSiteInventory({ root, files, sourceRoot = process.cwd
       assert.equal(actual.bytes, license.bytes); assert.equal(actual.sha256, license.sha256);
     }
   }
-  return { files: files.length, bytes: files.reduce((sum, file) => sum + file.bytes, 0),
+  const lock = JSON.parse(readFileSync(path.join(sourceRoot, 'package-lock.json'), 'utf8'));
+  const renderer = lock.packages['node_modules/3dmol'];
+  assert.equal(renderer.version, '3.0.0'); assert.equal(renderer.license, 'BSD-3-Clause');
+  assert.match(renderer.integrity, /^sha512-[A-Za-z0-9+/]+={0,2}$/u);
+  const rendererSource = readFileSync(path.join(sourceRoot, 'node_modules/3dmol/build/3Dmol-min.js'));
+  assert.equal(byPath.get('assets/dataviewer-3dmol.js')?.sha256, sha(rendererSource));
+  const rendererNotice = notices.components.find(component => component.name === '3dmol' && component.version === '3.0.0');
+  assert.equal(rendererNotice?.declaredLicense, 'BSD-3-Clause');
+  const rendererLicense = sha(readFileSync(path.join(sourceRoot, 'node_modules/3dmol/LICENSE')));
+  assert.ok(rendererNotice.licenses.some(license => license.sha256 === rendererLicense), 'renderer license text is not linked');
+  const portal = readFileSync(path.join(sourceRoot, 'dataviewer-portal.html'));
+  assert.equal(byPath.get('index.html')?.sha256, sha(portal));
+  assert.equal(byPath.get('LICENSE')?.sha256, sha(readFileSync(path.join(sourceRoot, 'LICENSE'))));
+  const solverInventory = checkPublicSolverInventory(files, stages);
+  return { files: files.length, bytes: files.reduce((sum, file) => sum + file.bytes, 0), solverInventory,
     packFiles: packs.length, electronicDatasets: 101, electronicFields: 9338,
-    scope: 'pack closure, electronic withholding, workbench inventory and bundled license linkage',
+    scope: 'pack and staged solver closure, electronic withholding, workbench inventory, renderer and bundled license linkage',
     inventorySHA256: sha(JSON.stringify(files)) };
 }

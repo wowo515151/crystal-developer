@@ -81,7 +81,8 @@ export async function stageDataViewerWebgpuMd(siteRoot) {
     mkdirSync(path.dirname(destination),{recursive:true});
     cpSync(path.join(root,'site',prefix),destination,{recursive:true,errorOnExist:true,force:false});
     return {sourceCommit:pin.commit,threeVersion:pin.three.version,threeGitCommit:threeCommit,
-      manifestSHA256:sha(manifestBytes),files:manifest.files.length,execution:'opt-in WebGPU compute'};
+      manifestSHA256:sha(manifestBytes),files:manifest.files.length,
+      publishedFiles:manifest.files.map(file=>({path:file.name,bytes:file.bytes,sha256:file.sha256})),execution:'opt-in WebGPU compute'};
   } finally {
     assert.equal(path.dirname(realpathSync(root)),parent);
     rmSync(root,{recursive:true,force:false});

@@ -8,6 +8,7 @@ import { buildCafesSpatialLibrary } from './build-cafes-spatial-library.mjs';
 import { stageVerifiedElectronicBaseline } from './stage-verified-electronic-baseline.mjs';
 import { PUBLIC_RIGHTS_PROFILE } from './public-electronic-rights-projection.mjs';
 import { checkPublicSiteInventory } from './check-public-site-inventory.mjs';
+import { checkPublicSiteRightsPreflight } from './check-public-site-rights-preflight.mjs';
 import { versionDataViewerAssets } from './version-dataviewer-assets.mjs';
 import { emitDataViewerSolverScheduler, stageDataViewerSelectedSolvers, stageDataViewerHighsLP, stageDataViewerWebgpuMd } from './stage-dataviewer-selected-solvers.mjs';
 import { assertHostedEnvironment } from './acquisition.mjs';
@@ -24,6 +25,7 @@ assertHostedEnvironment();
 setBuildDiagnosticContext('r1-workbench');
 assert.equal(process.env.RELEASE_PROFILE, 'r1', 'DataViewer site uses the R1 native build');
 assert.equal(process.env.RELEASE_R1_ENABLED, 'true', 'DataViewer site requires explicit R1 enablement');
+if (process.env.DATAVIEWER_PUBLIC_RIGHTS_PROFILE === PUBLIC_RIGHTS_PROFILE) checkPublicSiteRightsPreflight();
 
 const root = process.cwd();
 const dist = path.resolve(root, 'dist');
@@ -530,7 +532,8 @@ function walk(directory, collected = [], prefix = '') {
 setBuildDiagnosticContext('site-inventory');
 const files = walk(dist);
 const publicInventoryCheck = rightsProfile === PUBLIC_RIGHTS_PROFILE
-  ? checkPublicSiteInventory({ root: dist, files }) : null;
+  ? checkPublicSiteInventory({ root: dist, files, stages: { selectedSolverAssets, highsLPAssets,
+    webgpuMdAssets, solverPackages, qftRuntime, publicSolverRuntimes } }) : null;
 const record = {
   schema: 1,
   ...(publicInventoryCheck ? { publicInventoryCheck } : {}),
