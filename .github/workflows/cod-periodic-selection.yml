@@ -48,6 +48,8 @@ jobs:
             /dataviewer/clients/query.mjs \
             /dataviewer/crystal/lattice.mjs \
             /tests/cod-crystal-lookup.test.mjs \
+            /scripts/build-owned-workbench.mjs \
+            /scripts/owned-workbench-manifest.json \
             /scripts/hosted-cod-periodic-selection.mjs
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]

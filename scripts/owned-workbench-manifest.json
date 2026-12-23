@@ -712,7 +712,11 @@
     },
     {
       "path": "apps/web/owned-workbench/cod-crystal-lookup.mjs",
-      "sha256": "a2c907e8b5d1413910136e3358d0bdb051aba6969791ce445fdc839bf54d7b83"
+      "sha256": "9d2f5ad278b63d6e116fb49a436671334f2af62a90ea5987c4bc36abe8086107"
+    },
+    {
+      "path": "packages/data/src/cod-crystal-lookup.mjs",
+      "sha256": "90cd7ce87dc0517fab3fa5371c51e1ec661be7a55d942124686322abc375161e"
     },
     {
       "path": "dataviewer/clients/optimade.mjs",

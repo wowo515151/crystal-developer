@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { rewriteOwnedModule } from '../scripts/build-owned-workbench.mjs';
 import { searchCodCrystals, inspectCodCrystal } from '../apps/web/owned-workbench/cod-crystal-lookup.mjs';
 import { assessCodPeriodicSelection, selectCodPeriodicGeometry } from '../packages/data/src/cod-crystal-lookup.mjs';
 
@@ -11,6 +14,20 @@ const attributes = {
   species_at_sites: ['Mg', 'O'], species: [{ name: 'Mg', chemical_symbols: ['Mg'], concentration: [1] },
     { name: 'O', chemical_symbols: ['O'], concentration: [1] }], last_modified: '2025-01-01T00:00:00Z',
 };
+
+test('owned workbench pins and rewrites the COD service import closure', () => {
+  const manifest = JSON.parse(readFileSync('scripts/owned-workbench-manifest.json', 'utf8'));
+  const allowed = new Set(manifest.modules.map(item => item.path));
+  const paths = ['apps/web/owned-workbench/cod-crystal-lookup.mjs',
+    'packages/data/src/cod-crystal-lookup.mjs', 'dataviewer/crystal/lattice.mjs',
+    'dataviewer/clients/optimade.mjs', 'dataviewer/clients/http.mjs', 'dataviewer/clients/query.mjs'];
+  for (const path of paths) {
+    const source = readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
+    const pin = manifest.modules.find(item => item.path === path);
+    assert.equal(pin?.sha256, createHash('sha256').update(source).digest('hex'), path);
+    assert.equal(typeof rewriteOwnedModule(source, path, allowed), 'string');
+  }
+});
 
 test('exact formula search uses the maintained COD endpoint and filters mismatches', async () => {
   const requests = [];
