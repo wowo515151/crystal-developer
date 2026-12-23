@@ -21,3 +21,15 @@ Before any separately authorized future dispatch, derive the full SHA using `git
 At `429c94eaef6bcf5a8689000bcb397f09137a3ba1`, the inert preflight passed 410 profile members and 366 workbench inputs. The profile SHA-256 was `01d5f199e0d6e6a53f7da9142d69ebd94cd774dba84a8bbae980597b70173d24` and runner SHA-256 was `1e6eb34a96673b8b6b3f560c7a268cc73f041f17ae72a6f56d8d45ad6acc989c`. The live main ref matched the full dispatch SHA. [Run 51335886955](https://github.com/wowo515151/crystal-developer/actions/runs/51335886955) passed retrieval, closure verification and cleanup controls, then failed with `FIXTURE_SDK_AGENT`. No field comparison returned. Solver execution is unknown from the retained outcome.
 
 The fixture currently uses `SDK_AGENT` across save, export, bridge response and comparison checks. If a future diagnostic is eligible, assign separate fixed codes to save completion, project export, bridge transport, HTTP response and comparison validation. Emit only these codes and bounded comparison metadata. The existing phase cannot identify the failing operation or explain the original hash mismatch. Do not infer parity or change the predeclared tolerance. The terminal run is preserved in `docs/verification/cid180-field-diagnostic-20261223.json`.
+
+
+## Redacted phase attempt
+
+The [terminal receipt](verification/cid180-field-phases-20261223.json) binds
+`1e0b325f` to [run 51424066376](https://github.com/wowo515151/crystal-developer/actions/runs/51424066376).
+Retrieval, the 429-member source closure and cleanup controls passed. Exercise
+failed with `BOOTSTRAP`, and no field comparison returned. That label includes
+unclassified runner errors. Static review found no concrete new setup defect.
+The internal cause and solver execution remain unknown. The separate fixed
+save, export, transport, response and comparison labels were not observed.
+No additional dispatch is authorized by this result.

@@ -1,0 +1,35 @@
+{
+  "sourceCommit": "1e0b325f4a1832960d5135c1a6f1dbfeac9dbcd3",
+  "probeId": "a57e6bb6-07df-4347-9fe6-e8ee63ba9a86",
+  "run": 51424066376,
+  "job": 158899764189,
+  "profileSHA256": "a926a0ef4c137d1fcfab1866aaa22b5a49ebff2824d23531dbb3f146ec759734",
+  "runnerSHA256": "6de88044d29ee24ae4ef73023f198de06aafcfb20f4d2eb0337cf1d739984e75",
+  "preflight": {
+    "files": 429,
+    "workbenchInputs": 381,
+    "status": "passed",
+    "remoteRefMatched": true
+  },
+  "hosted": {
+    "conclusion": "failure",
+    "retrieval": "success",
+    "closureVerification": "success",
+    "cleanupControls": "success",
+    "exercise": "failure",
+    "phase": "BOOTSTRAP"
+  },
+  "fieldComparisonReturned": false,
+  "solverExecution": "unknown",
+  "crossRuntimeQualified": false,
+  "sourceReview": "The new fixture and bridge separate fixed save, export, transport, response and comparison phases. Static review found no concrete new setup defect. BOOTSTRAP also covers unclassified runner errors, so the internal cause remains unknown.",
+  "priorFailure": {
+    "run": 51335886955,
+    "phase": "FIXTURE_SDK_AGENT"
+  },
+  "limits": [
+    "No raw provider body or unrestricted error retained.",
+    "No numerical or scientific conclusion.",
+    "No further dispatch without a concrete corrected graph and fresh native clearance."
+  ]
+}
