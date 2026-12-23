@@ -25,8 +25,15 @@ export async function runPubChemMMFF94Selection(raw, cid, { signal } = {}) {
     const finish = (error, value) => {
       if (settled) return;
       settled = true; clearTimeout(timer); signal?.removeEventListener('abort', abort);
-      void worker.terminate().catch(() => {});
-      if (error) reject(error); else resolve(value);
+      // The caller's result is fixed here. Wait for the worker's exit acknowledgment.
+      let cleanupTimer;
+      const cleanupLimit = new Promise((_, fail) => {
+        cleanupTimer = setTimeout(() => fail(failure('CLEANUP_UNCONFIRMED')), 3000);
+      });
+      Promise.race([worker.terminate(), cleanupLimit]).then(() => {
+        clearTimeout(cleanupTimer);
+        if (error) reject(error); else resolve({ ...value, cleanup: { status: 'worker-exit-acknowledged' } });
+      }, () => { clearTimeout(cleanupTimer); reject(failure('CLEANUP_UNCONFIRMED')); });
     };
     const abort = () => finish(cancelled());
     const timer = setTimeout(() => finish(failure('RESOURCE_LIMIT')), 30000);
