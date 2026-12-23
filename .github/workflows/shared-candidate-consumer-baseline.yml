@@ -87,10 +87,21 @@ jobs:
         run: |
           set -euo pipefail
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
-          if "$node" --experimental-strip-types --test tests/native-candidate-proposals.test.mjs >/dev/null 2>&1; then
+          # Retain only a fixed phase label. Test output and exception bodies
+          # never enter the Actions log. pipefail preserves the test exit code.
+          set +e
+          phase="$("$node" --experimental-strip-types --test tests/native-candidate-proposals.test.mjs 2>&1 |
+            awk '/^(# )?CANDIDATE_TEST_PHASE (IMPORT|ADMISSION|GENERATION|PARITY|LINEAGE|INVALID_REQUEST|CANCELLATION)$/ { phase=$NF } END { print phase ? phase : "BOOTSTRAP" }')"
+          status=$?
+          set -e
+          if [[ "$status" == 0 ]]; then
             echo CANDIDATE_NATIVE_PASSED
           else
-            echo CANDIDATE_NATIVE_FAILED
+            case "$phase" in
+              IMPORT|ADMISSION|GENERATION|PARITY|LINEAGE|INVALID_REQUEST|CANCELLATION|BOOTSTRAP) ;;
+              *) phase=BOOTSTRAP ;;
+            esac
+            echo "CANDIDATE_NATIVE_FAILED_$phase"
             exit 1
           fi
       - name: Verify native discovery consumer

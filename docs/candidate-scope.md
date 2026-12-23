@@ -15,3 +15,24 @@ An optional exact hash-pinned native oxidation-state policy assigns one explicit
 Private ceilings are 16 references, 64 sites per compared structure, 1024 reference sites, 128 screened native candidates, 1 MiB reference JSON, 2,000,000 distance checks and 2,000,000 matching edge visits per screened batch. Each candidate yields cooperatively. Work exhaustion leaves comparisons unknown and never emits a complete negative search. Unsupported reference representations remain in the searched collection and produce unknown arrangement comparison. Reports retain the actual frozen batch and pinned reference snapshot unchanged.
 
 Hosted run `46713739961` passed 34 cases with zero strict diagnostics: the 16 existing generator regressions and 18 new scope cases. It supports the separate CD-068 deterministic-generator acceptance; CD-069 itself is not accepted. Candidate overall evaluation remains abstained because model applicability is not evaluated, and complete geometry equivalence is unsupported. Real source admission, reference admission, public SDK/campaign integration and full CD-069 acceptance remain outstanding.
+
+## Current source identity and diagnostic boundary
+
+`node scripts/inspect-candidate-source-identity.mjs` reads the two retained
+JARVIS records as JSON and checks their canonical prototype and policy hashes,
+linked IDs and the declared two-parent reference hash against the service.
+This is an inert source check. It does not issue a native batch, validate a
+candidate, establish novelty or transfer parent measurements to a candidate.
+
+The shared consumer attempts 50928942507 and 50929440063 failed after
+canonical preflight. The internal cause remains unknown. The revised workflow
+retains only fixed native test phase codes when a future separately reviewed
+run fails. `BOOTSTRAP` covers failures before a recognized phase marker.
+The prior workflow discarded the test output, so the historical result cannot
+be reconstructed from these labels.
+
+The test phases are import, admission, generation, parity, lineage, invalid
+request and cancellation. The proposal test does not qualify screening.
+Future screen evidence must separately identify reference admission, geometry,
+conditional charge, scoped comparison and output validation, with fixed codes
+and no raw exceptions. Preserve the existing source pins and bounded scope.
