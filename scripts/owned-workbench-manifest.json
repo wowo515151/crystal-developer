@@ -1319,7 +1319,7 @@
     },
     {
       "path": "apps/web/owned-workbench/pubchem-mmff94-view.mjs",
-      "sha256": "7243a906d3bad99a2c831b4bc9eb3f2138a3ec481fc5c649a84fb774a013224e"
+      "sha256": "31195cc4247fe17b1c44fdf6e81cb77f180c96b25e57cc53d1652846b5a51c8a"
     },
     {
       "path": "packages/chains/src/pubchem-mmff94-selection.ts",
@@ -1348,6 +1348,10 @@
     {
       "path": "packages/chains/src/pubchem-mmff94-study.ts",
       "sha256": "9f8e71d3625b9936786d3b236d5bf89ee57491533101bb94e56755f3e0ad71ab"
+    },
+    {
+      "path": "dataviewer/solvers/pubchem-profiles.mjs",
+      "sha256": "e368a18113acb54100c15a3c8f19be44ed5f9f126139feadde6d9c8f8e516598"
     }
   ],
   "assets": [

@@ -1,6 +1,7 @@
 // A solver appears here only after its browser execution and output claims have
 // been reviewed against public source evidence. Survey candidates are not yet
 // runnable adapters and must not be represented as such.
+import { pubchemMmff94Profile } from './pubchem-profiles.mjs';
 import { runOpenChemLibMMFF94 } from './adapters/openchemlib-adapter.mjs';
 import { openChemLibParallelExample } from './adapters/openchemlib-captured-parallel.mjs';
 import { runQftRHFSTO3G } from './adapters/qft-rhf-sto3g-adapter.mjs';
@@ -64,8 +65,8 @@ const openChemLibMMFF94Examples = [
   { id: 'ocl-aniline-mmff94s-plus', label: 'Aniline · MMFF94s+ table', input: { smiles: 'Nc1ccccc1', maxIterations: 1000, forceFieldTable: 'MMFF94s+' } },
 ];
 export const solverRegistry = Object.freeze([Object.freeze({
-  id: 'openchemlib-mmff94',
-  name: 'OpenChemLib MMFF94-family table minimizer',
+  id: pubchemMmff94Profile.id,
+  name: pubchemMmff94Profile.name,
   description: 'Minimize one SMILES input in a dedicated worker, or submit two captured-source requests in parallelCaptures through the fixed two-worker host when provisioned.',
   status: 'Browser adapter',
   browserExecution: 'The SMILES path uses a disposable browser worker. The opt-in captured-source path uses two fixed reusable workers when its pinned runtime is provisioned.',

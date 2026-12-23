@@ -7,11 +7,14 @@ import { createOwnedWorkbenchServer } from './serve-owned-workbench.mjs';
 import { runPubChemMMFF94Selection } from '../packages/sdk/src/pubchem-mmff94-native.mjs';
 import { canonical } from '../packages/imports/src/json.ts';
 import { createHash } from 'node:crypto';
+import { getSolver } from '../dataviewer/solvers/registry.mjs';
+import { pubchemMmff94Profile } from '../dataviewer/solvers/pubchem-profiles.mjs';
 
 assert.equal(process.env.GITHUB_ACTIONS, 'true');
 assert.equal(process.env.GITHUB_WORKFLOW_REF,
   'wowo515151/crystal-developer/.github/workflows/pubchem-mmff94-workbench.yml@refs/heads/main');
 assert.equal(process.env.GITHUB_SHA, process.env.EXPECTED_SHA);
+assert.equal(getSolver(pubchemMmff94Profile.id)?.name, pubchemMmff94Profile.name);
 const hash = value => createHash('sha256').update(canonical(value)).digest('hex');
 const temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'pubchem-mmff94-workbench-'));
 let server, child, socket, exited;
@@ -66,21 +69,37 @@ try {
   await send('Page.navigate', { url: 'http://127.0.0.1:' + server.address().port + '/crystal-developer/' });
   const part = name => "document.querySelector('#pubchem-mmff94-panel [data-part=" + name + "]')";
   await wait("document.readyState === 'complete' && !!" + part('prepare'), 'BOOT');
-  await evaluate("document.getElementById('identity-cids').value='4133';document.getElementById('identity-cids').dispatchEvent(new Event('input'));document.getElementById('identity-capture').click()");
+  // Search first with an exact formula, then choose a compatible solver.
+  await evaluate("document.getElementById('molecule-query').value='C4H8O2';document.getElementById('molecule-search').click()");
+  await wait("document.getElementById('molecule-result').options.length > 0", 'FORMULA_SEARCH');
+  const formulaCid = await evaluate("document.getElementById('molecule-result').value");
+  assert.match(formulaCid, /^[1-9][0-9]{0,9}$/);
+  await evaluate("document.getElementById('identity-selected').click()");
+  await wait("document.getElementById('identity-cids').value === " + JSON.stringify(formulaCid), 'FORMULA_SELECT');
+  assert.equal(await evaluate(part('prepare') + '.disabled'), true);
+  await evaluate(part('solver') + ".value='openchemlib-mmff94';" + part('solver') + ".dispatchEvent(new Event('change'));" + part('find') + '.click()');
+  assert.equal(await evaluate("document.activeElement.id"), 'molecule-query');
+  // Solver first, then a named result outside the curated examples. No capture or run is automatic.
+  await evaluate("document.getElementById('molecule-query').value='ethyl acetate';document.getElementById('molecule-query').dispatchEvent(new Event('input'));document.getElementById('molecule-search').click()");
+  await wait("[...document.getElementById('molecule-result').options].some(o=>o.value==='8857')", 'NAME_SEARCH');
+  await evaluate("document.getElementById('molecule-result').value='8857';document.getElementById('molecule-result').dispatchEvent(new Event('change'));document.getElementById('identity-selected').click()");
+  await wait("document.getElementById('identity-cids').value === '8857'", 'NAME_SELECT');
+  assert.equal(await evaluate(part('result') + '.textContent'), 'No result.');
+  await evaluate("document.getElementById('identity-capture').click()");
   await wait("document.getElementById('identity-status').textContent.startsWith('1 of 1')", 'CAPTURE');
   const capture = await evaluate("JSON.parse(document.getElementById('identity-raw').value)");
-  assert.deepEqual(capture.cids, ['4133']);
+  assert.deepEqual(capture.cids, ['8857']);
   assert.equal(await evaluate(part('result') + ".textContent"), 'No result.');
   await evaluate(part('prepare') + '.click()');
   await wait("!" + part('run') + ".disabled", 'PREPARE');
   const selected = await evaluate('JSON.parse(' + part('input') + '.textContent)');
-  assert.equal(selected.cid, '4133');
-  const native = await runPubChemMMFF94Selection(capture, '4133');
+  assert.equal(selected.cid, '8857');
+  const native = await runPubChemMMFF94Selection(capture, '8857');
   assert.deepEqual(native.runtime.execArgv, []);
   assert.equal(native.binding.inputSHA256, hash(selected.input));
   assert.equal(native.binding.propertiesSHA256, selected.provenance.propertiesSha256);
   await evaluate(part('run') + '.click()');
-  await wait(part('status') + ".textContent === 'MMFF94 completed for CID 4133.'", 'RUN');
+  await wait(part('status') + ".textContent === 'MMFF94 completed for CID 8857.'", 'RUN');
   const result = await evaluate('JSON.parse(' + part('result') + '.textContent)');
   assert.ok(result.metrics.some(m => m.label === 'Minimized MMFF94 total energy' && Number.isFinite(m.value)));
   assert.equal(result.provenance.version, '9.26.0');
@@ -104,7 +123,7 @@ try {
   await evaluate("document.getElementById('mmff94-show').click()");
   await wait("document.getElementById('mmff94-saved-data').textContent.includes('caller-unverified')", 'SHOW');
   const restored = await evaluate("JSON.parse(document.getElementById('mmff94-saved-data').textContent)");
-  assert.equal(restored.cid, '4133'); assert.deepEqual(restored.result, result); assert.equal(restored.executed, false);
+  assert.equal(restored.cid, '8857'); assert.deepEqual(restored.result, result); assert.equal(restored.executed, false);
   assert.equal(await evaluate(part('result') + '.textContent'), 'No result.');
   await evaluate("document.getElementById('mmff94-export').click()");
   await wait("document.getElementById('mmff94-package').value.length > 0", 'EXPORT');
@@ -112,7 +131,8 @@ try {
   await wait("document.getElementById('mmff94-package-status').textContent.includes('caller-unverified')", 'PACKAGE');
   const packageCheck = await evaluate("(async()=>{ const m=await import('/crystal-developer/packages/chains/src/pubchem-mmff94-study.js'); const p=await import('/crystal-developer/apps/web/owned-workbench/pubchem-mmff94-project.js'); const checked=await p.inspectPubChemMMFF94ProjectPackage(document.getElementById('mmff94-package').value); const record=structuredClone(checked.studies.entries[0].record); record.binding.inputSHA256='0'.repeat(64); try {await m.inspectPubChemMMFF94Study(record);return false;}catch{return checked.executed===false;} })()");
   assert.equal(packageCheck, true);
-  console.log(JSON.stringify({ browser: version, buildSHA256: built.manifestSHA256, cid: '4133',
+  console.log(JSON.stringify({ browser: version, buildSHA256: built.manifestSHA256, cid: '8857',
+    formulaSearch: 'C4H8O2', formulaSelectedCid: formulaCid, nameSearch: 'ethyl acetate', solverFirst: true,
     binding: native.binding, workerExecArgv: native.runtime.execArgv, cleanup: native.cleanup.status,
     visibleResult: true, cancellationAndStaleSuppression: true, indexedDBReopen: true, inertPackage: true,
     invalidBindingRejected: true, rawBodiesPublished: false, scientificQualification: false }));

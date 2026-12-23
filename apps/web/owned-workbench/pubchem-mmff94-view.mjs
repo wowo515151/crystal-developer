@@ -1,11 +1,14 @@
 import { preparePubChemMMFF94Input } from '../../../packages/chains/src/pubchem-mmff94-selection.ts';
 import { runOpenChemLibMMFF94 } from '../../../dataviewer/solvers/adapters/openchemlib-adapter.mjs';
 import { validateSolverResult } from '../../../dataviewer/solvers/adapter-contract.mjs';
+import { pubchemSolverProfiles, pubchemMmff94Profile } from '../../../dataviewer/solvers/pubchem-profiles.mjs';
 
 /** A retained selection is inert. Only the Run button starts the fixed worker. */
 export function mountPubChemMMFF94(container) {
   container.innerHTML = `<h3>PubChem MMFF94 study</h3>
-    <p>Select a captured CID and prepare its provider SMILES. MMFF94 generates its own conformer. Parameterization and accuracy require separate review.</p>
+    <p>Choose a compatible solver before searching, or search and capture a molecule first. MMFF94 generates its own conformer. Parameterization and accuracy require separate review.</p>
+    <label>Compatible solver <select data-part="solver"></select></label>
+    <button data-part="find" type="button">Find molecule by name, formula or CID</button>
     <label>Captured CID <select data-part="cid" disabled></select></label>
     <button data-part="prepare" type="button" disabled>Prepare input</button>
     <button data-part="run" type="button" disabled>Run MMFF94</button>
@@ -16,13 +19,18 @@ export function mountPubChemMMFF94(container) {
     <pre data-part="input">No prepared input.</pre><pre data-part="result">No result.</pre>`;
   const el = part => container.querySelector(`[data-part="${part}"]`);
   let capture = null, selection = null, completed = null, controller = null, generation = 0, available = false;
+  const prompt = document.createElement('option'); prompt.value = ''; prompt.textContent = 'Choose solver'; el('solver').append(prompt);
+  for (const profile of pubchemSolverProfiles) {
+    const option = document.createElement('option'); option.value = profile.id; option.textContent = profile.name; el('solver').append(option);
+  }
+  const solverSelected = () => el('solver').value === pubchemMmff94Profile.id;
   const status = text => { el('status').textContent = text; };
   const reset = () => {
     generation++; controller?.abort(); controller = null; selection = null; completed = null;
     container.querySelector('#mmff94-save').disabled = true;
     el('input').textContent = 'No prepared input.'; el('result').textContent = 'No result.';
     el('run').disabled = true; el('cancel').disabled = true;
-    el('prepare').disabled = !capture || !el('cid').value;
+    el('prepare').disabled = !solverSelected() || !capture || !el('cid').value;
   };
   const resource = new URL('../../../assets/solvers/resources.json', import.meta.url);
   fetch(resource, { cache: 'no-store' }).then(async response => {
@@ -31,10 +39,12 @@ export function mountPubChemMMFF94(container) {
     if (selection && !available) status('Input prepared. OpenChemLib runtime is unavailable in this build.');
   }).catch(() => {});
   el('cid').onchange = () => { reset(); status('Selection changed. Prepare the chosen CID.'); };
+  el('solver').onchange = () => { reset(); status(solverSelected() ? 'Solver selected. Capture or choose a CID.' : 'Choose a compatible solver.'); };
+  el('find').onclick = () => { document.getElementById('molecule-query').focus(); };
   el('cancel').onclick = () => { reset(); status('Study cancelled.'); };
   el('prepare').onclick = async () => {
     reset(); const current = generation, cid = el('cid').value, source = capture;
-    if (!source || !cid) return;
+    if (!source || !cid || !solverSelected()) return;
     status('Checking retained identity.');
     try {
       const prepared = await preparePubChemMMFF94Input(source, cid, true);
@@ -73,7 +83,7 @@ export function mountPubChemMMFF94(container) {
     for (const cid of capture?.cids ?? []) {
       const option = document.createElement('option'); option.value = cid; option.textContent = 'CID ' + cid; el('cid').append(option);
     }
-    el('cid').disabled = !capture; el('prepare').disabled = !capture || !el('cid').value;
-    status(capture ? 'Choose a retained CID and prepare it.' : 'Capture a PubChem identity first.');
+    el('cid').disabled = !capture; el('prepare').disabled = !solverSelected() || !capture || !el('cid').value;
+    status(capture ? 'Choose a compatible solver and retained CID.' : 'Capture a PubChem identity first.');
   } });
 }
