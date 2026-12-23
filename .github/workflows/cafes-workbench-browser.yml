@@ -55,6 +55,8 @@ jobs:
           while IFS= read -r file; do
             case "$file" in
               LICENSE|THIRD_PARTY_NOTICES) ;;
+              detector-reference/*.json|literature-pipeline/*.json|reference-pipeline/*.json|solar-reference/*.json)
+                [[ "$file" =~ ^(detector-reference|literature-pipeline|reference-pipeline|solar-reference)/[A-Za-z0-9_./-]+\.json$ && "$file" != *..* ]] ;;
               *) [[ "$file" =~ ^(apps/web|apps/headless|packages|dataviewer|scripts|recipe-pipeline|electronic-pipeline)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
             esac
             paths+=("/$file")
@@ -63,7 +65,7 @@ jobs:
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
-      - name: Verify opt-in workbench overlay at Pages subpath
+      - name: Verify opt-in workbench at Pages subpath
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
         shell: bash
