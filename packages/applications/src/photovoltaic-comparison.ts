@@ -35,6 +35,7 @@ export interface PVComparisonServices {
 export interface PVComparisonRow {
   readonly id: string;
   readonly assessment: PVAssessment;
+  readonly qualification: { readonly status: 'not-established'; readonly gaps: readonly string[] };
   readonly activeLayerCostPerAcceptedM2: ProductCostBasis | null;
   readonly activeLayerCostReason: string | null;
   readonly activeLayerCostPerSLMEScreeningWatt: {
@@ -164,7 +165,14 @@ export async function comparePhotovoltaicCandidates(raw: unknown, services: PVCo
     const activeLayerCostReason = !candidate.cost ? 'PROCESS_COST_EVALUATION_NOT_PROVIDED'
       : !areaCost ? 'COST_TARGET_MISSING_OR_COMPOSITION_MISMATCH'
       : areaCost.status === 'unknown' ? areaCost.reasons.join('|') : null;
-    rowResults.push(Object.freeze({ id: candidate.id, assessment, activeLayerCostPerAcceptedM2: areaCost, activeLayerCostReason,
+    // A matched screening comparison alone cannot qualify a material or device.
+    const gaps = ['bandgap', 'stability', 'performance'].flatMap(key => {
+      const output = assessment.outputs[key as keyof PVAssessment['outputs']];
+      return output.status === 'supported' ? [] : [key + ':' + (output.reason ?? 'OUTPUT_UNAVAILABLE')];
+    });
+    gaps.push('INDEPENDENT_PHYSICAL_QUALIFICATION_NOT_ESTABLISHED');
+    if (activeLayerCostReason) gaps.push(activeLayerCostReason);
+    rowResults.push(Object.freeze({ id: candidate.id, assessment, qualification: Object.freeze({ status: 'not-established' as const, gaps: Object.freeze(gaps) }), activeLayerCostPerAcceptedM2: areaCost, activeLayerCostReason,
       activeLayerCostPerSLMEScreeningWatt: unavailablePower(performance.status === 'supported' ? 'EXACT_SLME_POWER_DENOMINATOR_NOT_BOUND' : 'SLME_SCREENING_OUTPUT_UNAVAILABLE', areaCost) }));
   }
   const fingerprints = outputs.map(comparisonFingerprint), allComparable = fingerprints.every(Boolean)

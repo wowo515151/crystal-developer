@@ -65,6 +65,10 @@ export async function runPhotovoltaicComparisonChecks(input: {
     { economics: costEngine, Decimal, processContracts: contracts });
     assert(result.screeningConditions === 'matched' && result.status === 'not-comparable' && result.pairwise.length === 0);
     assert(result.rows[0].assessment.outputs.performance.status === 'abstain' && result.rows[0].assessment.outputs.performance.value === null);
+    assert(result.rows.every(value => value.qualification.status === 'not-established' &&
+      value.qualification.gaps.includes('INDEPENDENT_PHYSICAL_QUALIFICATION_NOT_ESTABLISHED')));
+    assert(result.rows[0].qualification.gaps.includes('stability:ENERGY_ABOVE_HULL_MODEL_HEAD_UNAVAILABLE') &&
+      result.rows[0].qualification.gaps.includes('performance:SYNTHETIC_OR_UNQUALIFIED_MODEL'));
     assert(result.rows[0].activeLayerCostPerAcceptedM2?.status === 'known' && result.rows[0].activeLayerCostPerAcceptedM2?.unit === 'CAD/m2');
     assert(result.rows[0].activeLayerCostPerAcceptedM2?.scope === 'process-scenario-cost-basis');
     assert(result.rows[1].activeLayerCostReason === 'PROCESS_COST_EVALUATION_NOT_PROVIDED');
