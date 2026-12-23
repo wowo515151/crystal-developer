@@ -81,7 +81,7 @@ try {
   check(chosen.candidate.seed === alternate.seed && chosen.candidate.candidateSHA256 === alternate.candidateSHA256 &&
     chosen.ensembleSHA256 === selected.ensembleSHA256 && chosen.captureSHA256 === selected.captureSHA256 &&
     chosen.graphSHA256 === selected.graphSHA256 && chosen.trust === 'integrity-checked-untrusted', 'ALTERNATE_BINDING');
-  b('save-evidence').click(); await wait(() => b('status').textContent.startsWith('Evidence retained in '), 'SAVE');
+  b('save-evidence').click(); await wait(() => b('status').textContent.startsWith('Fresh B evidence retained · '), 'SAVE');
   check(el('project-state').textContent.includes('revision 2'), 'COMMIT');
   el('open').click(); await wait(() => el('status').textContent === 'Completed.' && !el('open').disabled, 'OPEN');
   check(el('project-id').value === projectId && el('project-state').textContent.includes('revision 2'), 'REVISION');

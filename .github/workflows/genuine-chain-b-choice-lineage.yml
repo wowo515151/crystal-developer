@@ -47,7 +47,7 @@ jobs:
           profile='solver-pipeline/hosted-genuine-chain-b-choice-lineage/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'd1b9b464de61883ba07c2cbd555a1f009040ec6178d6dce1e7b2a571b715078f' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '6c7acb685f00555799820921e062e0598a4c2be171ff8b6d016c07bc82597a23' ]]
           jq -e '.version == 1 and (.files | length) == 363 and (.assets | length) == 0' "$profile" >/dev/null
           paths=("/$profile" '/.github/workflows/genuine-chain-b-choice-lineage.yml')
           while IFS= read -r file; do
