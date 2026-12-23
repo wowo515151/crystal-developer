@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "Fixed native Chain A typed graph, scheduler and inert lineage inspection",
-  "sourceBase": "a9bd4541533cf836d35d09e92d0595599518bf70",
+  "sourceBase": "139ab5b964b2abba1a61b766066801526467e442",
   "files": [
     {
       "path": "dataviewer/solvers/adapter-contract.mjs",
@@ -24,6 +24,11 @@
       "sha256": "aa81a47b24b792b9a0cfa18936c81c5fcbe795f4b419d95286d08bf71abe69b4"
     },
     {
+      "path": "packages/chains/src/chain-a-controller.ts",
+      "gitBlob": "b5d72f874cb8878701f22391c1acdf0a042faacc",
+      "sha256": "941fafb1297f49259f92dc97310982dff54ff0427bf929d34f18ace21411b9bd"
+    },
+    {
       "path": "packages/chains/src/chain-a-graph.ts",
       "gitBlob": "60d5d35708d83c1e08b24543ad99154d3be2ab2d",
       "sha256": "122da8b8d81c46eef69af133f1969d2cc87cfc64c9f06ee825b4d235ac038b4b"
@@ -32,6 +37,11 @@
       "path": "packages/chains/src/chain-a-result-cache.ts",
       "gitBlob": "cf96a284e3eb2b4342b338e6955d4f6b269b1722",
       "sha256": "974a73f80b4110cd1e6fb98778821f7fb6f053807016b62b6c120b0b812afd84"
+    },
+    {
+      "path": "packages/chains/src/chain-a-study.ts",
+      "gitBlob": "142e2f69dd603ec4e8bb868fe99520ecc8b385b6",
+      "sha256": "09364ae00098215a2f1be6eea47413423908970989729dcbff4cd6a11eefcba0"
     },
     {
       "path": "packages/chains/src/chain-a.ts",
@@ -49,6 +59,11 @@
       "sha256": "3e662ac327faf541328fbf0434e50c6ab14c8df6075b8fbb8b75125bf8f8872f"
     },
     {
+      "path": "packages/chains/src/chain-outcome.ts",
+      "gitBlob": "dd6babe04de25a4a66d6d4e012c8925fa263e129",
+      "sha256": "303a0650f10a58ef12701d4119bd070ef6d2e11a705a0d110ffdc83f46778522"
+    },
+    {
       "path": "packages/chains/src/sha256.ts",
       "gitBlob": "2e0e258c6d1d8ec9bacae04c13a1ef13a5cc0007",
       "sha256": "d87c26027ec3676c3fbe1f2398bdb083085e695949e52cd1d5b8f5b4ac76fd0c"
@@ -62,6 +77,21 @@
       "path": "packages/imports/src/json.ts",
       "gitBlob": "7ab7e91f702840751f160adc03623790b963cb41",
       "sha256": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e"
+    },
+    {
+      "path": "packages/projects/src/owned-project-contracts.ts",
+      "gitBlob": "be9fa266bd48dfee375291cc48fd9d476e04ba13",
+      "sha256": "6f5dcdfc2ac0f7fda4c7e3f0c09f4a7a7ede7ecb78b30957370312f6af2682ab"
+    },
+    {
+      "path": "packages/projects/src/research-package.ts",
+      "gitBlob": "5a89d9c491ee2c349fdc59848d66855b598a3d92",
+      "sha256": "c3b280a2442755697b892ff03dde117717ede70abee480ba0e91811fe45cd4b3"
+    },
+    {
+      "path": "packages/projects/src/store.ts",
+      "gitBlob": "1090ee5e26e826204e4fa7421eff319fef0c8cc9",
+      "sha256": "e41bd38c7ce281506815efac642ba4750e7be901814c6aaa5b12fc5b412a7249"
     },
     {
       "path": "packages/runner/src/scheduler.ts",

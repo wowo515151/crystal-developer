@@ -54,7 +54,7 @@ jobs:
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          jq -e '.version == 1 and (.files | length == 15)' "$profile" >/dev/null
+          jq -e '.version == 1 and (.files | length == 21)' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
             [[ "$file" =~ ^(packages|dataviewer|scripts|tests)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]]
