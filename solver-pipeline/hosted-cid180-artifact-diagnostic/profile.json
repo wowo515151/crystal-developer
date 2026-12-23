@@ -392,12 +392,6 @@
       "bytes": 3546
     },
     {
-      "path": "apps/web/owned-workbench/cod-crystal-lookup.mjs",
-      "gitBlob": "130970b2347f2af27b27672b96dfff25d1495896",
-      "sha256": "a2c907e8b5d1413910136e3358d0bdb051aba6969791ce445fdc839bf54d7b83",
-      "bytes": 5958
-    },
-    {
       "path": "apps/web/owned-workbench/cost-draft.mjs",
       "gitBlob": "2d5a96746810cc491b102956f25b0d9c23d49c65",
       "sha256": "1f3dd2729bd04f07e4fe732a21cc52c6d3bdeeebb57ae2cc6800083962a0600f",
@@ -408,12 +402,6 @@
       "gitBlob": "f19855cbcbb1c373465bfa3fb236952265fbf340",
       "sha256": "024460d2d8e7d214db23b8b0baba1093c3a8b9aeb973789b81ae7cb35c8c1076",
       "bytes": 5659
-    },
-    {
-      "path": "apps/web/owned-workbench/entry.mjs",
-      "gitBlob": "d4d3ef6e5661cb57e6e9d1581887107b85619b43",
-      "sha256": "9da5c60a88f1737bcddc8fb002d699b3456692af3ed205eacfe352544aafec34",
-      "bytes": 78346
     },
     {
       "path": "apps/web/owned-workbench/generated-discovery-project.ts",
@@ -486,12 +474,6 @@
       "gitBlob": "8765470c8301001e0fa2a8eebc81732d943e13eb",
       "sha256": "40cb3629489e86bb1b68aaaab5c409139d1b85df3f9168000f0717b5636b00b5",
       "bytes": 7946
-    },
-    {
-      "path": "apps/web/owned-workbench/index.html",
-      "gitBlob": "83228237df8e9eb7239ad02c68bd0af558224a03",
-      "sha256": "ead65e50eff7336f0f63c5b6707b3ce0825bfa5452b298bc72e76bf44b28236a",
-      "bytes": 24094
     },
     {
       "path": "apps/web/owned-workbench/lithium-niobate-screen-example.mjs",
@@ -972,6 +954,12 @@
       "gitBlob": "856f43f3e24f31f666657ed5daf196bc74f659a4",
       "sha256": "f7cd04a85903a903dd1efbd9dd8f71b2f3d9cc2427df89e617e625c30499c9db",
       "bytes": 8222
+    },
+    {
+      "path": "dataviewer/solvers/adapters/gpujs-matmul-worker.js",
+      "gitBlob": "acdc1e012732c8ec2727f190929f567e9d51965f",
+      "sha256": "066606bf337db610b61941be8c63732ce2b9c7769a50752848401ce71962637e",
+      "bytes": 2492
     },
     {
       "path": "dataviewer/solvers/adapters/molstar-view-contract.mjs",
@@ -2228,12 +2216,6 @@
       "bytes": 5139
     },
     {
-      "path": "scripts/build-owned-workbench.mjs",
-      "gitBlob": "2eed79d013166ba67ab4b497fca547192ae95662",
-      "sha256": "aacbe5e7b2bc47bd45188c37ced4ef486d2dec7cc7a420533ff99fbaac2311a2",
-      "bytes": 8098
-    },
-    {
       "path": "scripts/chain-b-captured-browser-worker.mjs",
       "gitBlob": "ba69c4acdb6eaec10fcc4fc16030279148028aef",
       "sha256": "6e3336ba3fb67384fc81e52c179128684909511460eb152f13671310e15a75ae",
@@ -2286,12 +2268,6 @@
       "gitBlob": "1c6e4753d2db5e6f1e7519d2dc1c9b4543977174",
       "sha256": "30984683b21962c8e7c273abd33614feab42d4b8e9fe171f64f28632a32632c3",
       "bytes": 2110
-    },
-    {
-      "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "c8eea140b56927d1cb1ae274e9b1a81cf3a66c48",
-      "sha256": "9482b8cd72d18b87b02690861f758ad18b6ae019cd72d8c014e9f6d9e1f2fd71",
-      "bytes": 58594
     },
     {
       "path": "scripts/run-cid180-artifact-diagnostic-phase.mjs",
@@ -2385,9 +2361,9 @@
     },
     {
       "path": "scripts/verify-indexed-source-profile.mjs",
-      "gitBlob": "349eabcbeac6102d77b63a9196f189f1050215af",
-      "sha256": "158a8282b991adf93bcc9d9e3539949f14b63e21c7de975180fbdcf0580d9a22",
-      "bytes": 18701
+      "gitBlob": "db6fd1e1172dd50aafca45cc5040a3798029d244",
+      "sha256": "1c98fa1127a89508f503aa320520c84f51223f996d93c4e6b201a0a42d30cde7",
+      "bytes": 18773
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",
@@ -2408,10 +2384,82 @@
       "bytes": 5665
     },
     {
-      "path": "dataviewer/solvers/adapters/gpujs-matmul-worker.js",
-      "gitBlob": "acdc1e012732c8ec2727f190929f567e9d51965f",
-      "sha256": "066606bf337db610b61941be8c63732ce2b9c7769a50752848401ce71962637e",
-      "bytes": 2492
+      "path": "dataviewer/solvers/adapters/openchemlib-single.mjs",
+      "gitBlob": "f3e0638de8da848024a2ee907b3649e776c0a867",
+      "sha256": "89dc862f7114e7b2ccbce90c77ff513d7ccf8f781e8cefbbe99e96f8756f5b95",
+      "bytes": 3836
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openchemlib-adapter.mjs",
+      "gitBlob": "b230aa5324193ff0d0f59c12ecc80577ae2e3b24",
+      "sha256": "c0ef664f5018ca5cb7e044b1eb44425d0c494cf00c716201df5f5854db98308e",
+      "bytes": 2234
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openchemlib-input.mjs",
+      "gitBlob": "dd07d915a87d476eb8a8052dccefcdda6097711c",
+      "sha256": "c2e8264318e7684bc869c0320453100f448fad21b892edefe5a01fef495e9cc5",
+      "bytes": 1336
+    },
+    {
+      "path": "packages/chains/src/pubchem-mmff94-selection.ts",
+      "gitBlob": "98664fd80febd8b8a9f430b58e2c18143d2b8254",
+      "sha256": "c4d72f389fffff1fe240d1efdf0001cef2748be2fd093d518977911e778b0ae6",
+      "bytes": 2069
+    },
+    {
+      "path": "apps/web/owned-workbench/pubchem-mmff94-view.mjs",
+      "gitBlob": "a4bd158756de8eefefe8015796a7e5a31d8a31a3",
+      "sha256": "5768b3913e7a61769f1360293842366e970ac527b2265c6358cd61584c6c782e",
+      "bytes": 4703
+    },
+    {
+      "path": "apps/web/owned-workbench/entry.mjs",
+      "gitBlob": "477c67ad9beccf650d9ea3658ac4b289b57de3c4",
+      "sha256": "6f3b60afe5218cea6762d8b1535b1582f4313270f1277d1df35e92ab72699aca",
+      "bytes": 78555
+    },
+    {
+      "path": "apps/web/owned-workbench/cod-crystal-lookup.mjs",
+      "gitBlob": "f7a0172138d28e0deb8f1aeba9afcc6424c34d25",
+      "sha256": "9d2f5ad278b63d6e116fb49a436671334f2af62a90ea5987c4bc36abe8086107",
+      "bytes": 106
+    },
+    {
+      "path": "scripts/owned-workbench-manifest.json",
+      "gitBlob": "c572c88693e5292bdbf964c0396917a0f9d072b9",
+      "sha256": "9379d227af4007d53fdce95bd6e8a8c87f051888e1ac5527a6f31a840f1efd8a",
+      "bytes": 59955
+    },
+    {
+      "path": "scripts/build-owned-workbench.mjs",
+      "gitBlob": "d686085a388312bb60f513da10cf0543c42531f8",
+      "sha256": "c5e53813f3758134d05713ad847ee34ddde1ae5d51c675ee6510166459efcffb",
+      "bytes": 9302
+    },
+    {
+      "path": "apps/web/owned-workbench/index.html",
+      "gitBlob": "2173dd97d6d355ea96728332c5ddbcfc2555ce38",
+      "sha256": "d11325609ae41fdad4c5665d522a630ad60d4251bdb91e9ca8147fc14e6e0888",
+      "bytes": 24146
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openchemlib-captured-parallel.mjs",
+      "gitBlob": "80ef2889875d12c6fe9ce2db04234240d6600790",
+      "sha256": "a446edc5e0744b22f22f78cdcd9eaea0b76a905ce561b447501ba6d15bcb600a",
+      "bytes": 8690
+    },
+    {
+      "path": "packages/data/src/cod-crystal-lookup.mjs",
+      "gitBlob": "1359d7730b68a78d737ba3cefa918dd88fe3b39e",
+      "sha256": "90cd7ce87dc0517fab3fa5371c51e1ec661be7a55d942124686322abc375161e",
+      "bytes": 10654
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openchemlib-worker.mjs",
+      "gitBlob": "f48b5cb116124308406e5822b7a26561b0b1b7c6",
+      "sha256": "2450ed62fc1aef5fd0aa4362137f052978744918dff327533af1322316534453",
+      "bytes": 6065
     }
   ],
   "assets": []

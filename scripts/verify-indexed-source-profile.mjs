@@ -57,7 +57,8 @@ export function verifyHostedConsumerInputs(entries, readMember, { runner, runner
         manifest.standalone?.style?.path === 'apps/web/chain-a/style.css')) &&
       (manifest.standaloneChainB === undefined || manifest.standaloneChainB?.html?.path === 'apps/web/chain-b/index.html') &&
       (manifest.browserWorkers === undefined || (Array.isArray(manifest.browserWorkers) &&
-        manifest.browserWorkers.every(item => item?.path === 'dataviewer/solvers/adapters/gpujs-matmul-worker.js'))) &&
+        manifest.browserWorkers.every(item => ['dataviewer/solvers/adapters/gpujs-matmul-worker.js',
+          'dataviewer/solvers/adapters/openchemlib-worker.mjs'].includes(item?.path)))) &&
       manifest.modules.every(item => typeof item?.path === 'string' && /\.(?:ts|json|mjs)$/.test(item.path)) &&
       manifest.assets.every(item => typeof item?.path === 'string' && item.path.startsWith('apps/web/public/data-packs/')) &&
       (manifest.notices ?? []).every(item => ['LICENSE', 'THIRD_PARTY_NOTICES'].includes(item?.path)),

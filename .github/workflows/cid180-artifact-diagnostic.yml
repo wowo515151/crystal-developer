@@ -47,8 +47,8 @@ jobs:
           profile='solver-pipeline/hosted-cid180-artifact-diagnostic/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '3bcf2c8f30b3fdc27478adda2a85d6245dc911a79d79dfcae9c784e8f6e28bf4' ]]
-          jq -e '.version == 1 and (.files | length) == 402 and (.assets | length) == 0' "$profile" >/dev/null
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '01d5f199e0d6e6a53f7da9142d69ebd94cd774dba84a8bbae980597b70173d24' ]]
+          jq -e '.version == 1 and (.files | length) == 410 and (.assets | length) == 0' "$profile" >/dev/null
           paths=("/$profile" '/.github/workflows/cid180-artifact-diagnostic.yml')
           while IFS= read -r file; do
             [[ "$file" =~ ^(apps|packages|scripts|dataviewer|literature-pipeline|recipe-pipeline|reference-pipeline|solver-pipeline)/[A-Za-z0-9_./-]+$ || "$file" == LICENSE || "$file" == THIRD_PARTY_NOTICES || "$file" == solar-reference/schinke-2015-silicon-alpha-table-i.json || "$file" == detector-reference/liu-2023-response.json ]]
