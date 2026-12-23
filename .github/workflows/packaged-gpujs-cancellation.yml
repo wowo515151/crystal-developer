@@ -39,6 +39,15 @@ jobs:
           origin="$(git config --local --no-includes --get remote.origin.url)"
           [[ "$origin" == "https://github.com/$GITHUB_REPOSITORY" || "$origin" == "https://github.com/$GITHUB_REPOSITORY.git" ]]
           git remote set-url origin "https://github.com/$GITHUB_REPOSITORY.git"
+          profile=solver-pipeline/hosted-gpujs-cancellation/profile.json
+          jq -e '.version == 1 and (.files | length) == 97' "$profile" >/dev/null
+          paths=("/$profile" '/.github/workflows/packaged-gpujs-cancellation.yml')
+          while IFS= read -r file; do
+            [[ "$file" =~ ^(apps|packages|scripts|dataviewer|literature-pipeline|recipe-pipeline|reference-pipeline|solver-pipeline)/[A-Za-z0-9_./-]+$ || "$file" == LICENSE || "$file" == THIRD_PARTY_NOTICES || "$file" == solar-reference/schinke-2015-silicon-alpha-table-i.json || "$file" == detector-reference/liu-2023-response.json ]]
+            [[ "$file" != *..* ]]
+            paths+=("/$file")
+          done < <(jq -r '.files[].path' "$profile")
+          git sparse-checkout set --no-cone "${paths[@]}"
           export GIT_NO_LAZY_FETCH=1
           node scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-gpujs-cancellation/profile.json --commit "$EXPECTED_SHA" >/dev/null
       - name: Build selected normal solver output and test its browser consumer
