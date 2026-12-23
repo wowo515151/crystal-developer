@@ -465,9 +465,9 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-gpujs-chain.mjs",
-      "gitBlob": "9d0289c76d021f365ac72e44db757dfa66404a3d",
-      "sha256": "3b7c50e8ef2de778cb145f96f36e89dd4f043610f162575f741f96aa755a3299",
-      "bytes": 8125
+      "gitBlob": "2bfbd3eb6b67bb093144d1774786d4229900b5a8",
+      "sha256": "a3b964514b1a67dd6959887e64078e628865a49cf8c6ace1e54f22abd0de5e70",
+      "bytes": 9944
     },
     {
       "path": "apps/web/owned-workbench/index.html",
@@ -1406,6 +1406,12 @@
       "bytes": 20608
     },
     {
+      "path": "packages/chains/src/gpujs-matmul-project.ts",
+      "gitBlob": "b5aa91233df28ee40c45f86719c438b78b58f503",
+      "sha256": "1b104013053d971fa62e934eba5303311f3cbe35e7a72fd21b3108ad6b80308c",
+      "bytes": 10166
+    },
+    {
       "path": "packages/chains/src/gpujs-matmul-study.ts",
       "gitBlob": "066893c18303207522b821fc5fca3f78c8774517",
       "sha256": "c5c37480263fad777136e458d62f4e6b7e1601e5439baec1c5e6cfb7190b04cb",
@@ -2037,9 +2043,9 @@
     },
     {
       "path": "packages/sdk/src/gpujs-matmul-browser.mjs",
-      "gitBlob": "509499a3f9881eda3e6a0b295abf9f9b1c2e1d71",
-      "sha256": "7d64ac8e0b5f319af0c88dbe5e2866934972b501b28a70d5c90e865c2738c6fc",
-      "bytes": 203
+      "gitBlob": "5390137bf7f4e17008203cd537e076684cee61fc",
+      "sha256": "eff4e27920bb46217b747a35faaf9294c46273dfc45fb01d82adc5b4093cfeed",
+      "bytes": 385
     },
     {
       "path": "packages/sdk/src/pubchem-identity-agent.mjs",
@@ -2211,9 +2217,9 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "a069926425d1d1420a2ec11bbcc3e7e7f37a5b87",
-      "sha256": "45a875a29ec796c957ef7e0bcff38e440b9e8f6f56fc01f718fe139c74352a77",
-      "bytes": 57786
+      "gitBlob": "9d464d237b168e0ed634784c75e10c083d4e2a95",
+      "sha256": "776ec6b8f41169717e0d0714d8b728a3393d6e30d0e6f908a11cdea679720f2d",
+      "bytes": 57943
     },
     {
       "path": "scripts/run-genuine-chain-b-choice-lineage-phase.mjs",
@@ -2247,9 +2253,9 @@
     },
     {
       "path": "scripts/run-gpujs-chain-phase.mjs",
-      "gitBlob": "c0275dc43d18dc508eb80efa09eca5807703281e",
-      "sha256": "1fd60d815575dac27711bdff32095ca5ff44a04cba81fc36a6a4a4e4913f8175",
-      "bytes": 839
+      "gitBlob": "d727826d97403a198be5466eddb4a58e9df6b45e",
+      "sha256": "ce3a50d3609b0408ea4f3d3c20088495f9975050baa3f586ff91a42341bd14de",
+      "bytes": 874
     },
     {
       "path": "scripts/stage-dataviewer-selected-solvers.mjs",
@@ -2301,9 +2307,9 @@
     },
     {
       "path": "scripts/verify-gpujs-chain.mjs",
-      "gitBlob": "f321c37f5909418960d5958f1067ecc18f3507f4",
-      "sha256": "cecdf4f9c6fb51d59b6c62bc11432d2f6f3ade5c8d9dfc2c94247134e598d9bf",
-      "bytes": 8211
+      "gitBlob": "7784dc8b0676fdbfc298f52c3a5b0986a56a37c5",
+      "sha256": "195c4555d439671e6a6abc1502c152ceeaa273d762d8814ae1467d25ecf24c01",
+      "bytes": 8246
     },
     {
       "path": "scripts/verify-indexed-source-profile.mjs",

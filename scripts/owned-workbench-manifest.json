@@ -14,6 +14,10 @@
       "sha256": "f7cd04a85903a903dd1efbd9dd8f71b2f3d9cc2427df89e617e625c30499c9db"
     },
     {
+      "path": "packages/chains/src/gpujs-matmul-project.ts",
+      "sha256": "1b104013053d971fa62e934eba5303311f3cbe35e7a72fd21b3108ad6b80308c"
+    },
+    {
       "path": "packages/chains/src/gpujs-matmul-study.ts",
       "sha256": "c5c37480263fad777136e458d62f4e6b7e1601e5439baec1c5e6cfb7190b04cb"
     },
@@ -444,7 +448,7 @@
     },
     {
       "path": "packages/sdk/src/gpujs-matmul-browser.mjs",
-      "sha256": "7d64ac8e0b5f319af0c88dbe5e2866934972b501b28a70d5c90e865c2738c6fc"
+      "sha256": "eff4e27920bb46217b747a35faaf9294c46273dfc45fb01d82adc5b4093cfeed"
     },
     {
       "path": "packages/sdk/src/pubchem-identity.mjs",

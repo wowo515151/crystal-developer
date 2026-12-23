@@ -1,7 +1,9 @@
 import { runGpuJsMatmul, runGpuJsMatmulProduct, gpuJsMatmulLifecycleSnapshot } from '/dataviewer/solvers/adapters/gpujs-matmul-host.mjs';
 // Hosted browser-only qualification of the shared fixed-operator chain.
 import { executeGpuJsMatmulChain, planGpuJsMatmulChain, gpuJsMatmulAvailability } from '/packages/chains/src/gpujs-matmul-study.js';
-import { executeGpuJsMatmulChain as sdkRun, gpuJsMatmulAvailability as sdkAvailability } from '/packages/sdk/src/gpujs-matmul-browser.mjs';
+import { executeGpuJsMatmulChain as sdkRun, gpuJsMatmulAvailability as sdkAvailability,
+  exportGpuJsMatmulProject, inspectGpuJsMatmulProject, exportGpuJsMatmulResearchPackage,
+  reopenGpuJsMatmulResearchPackage } from '/packages/sdk/src/gpujs-matmul-browser.mjs';
 import { dispatchGpuJsMatmulAgent } from '/packages/sdk/src/gpujs-matmul-agent.mjs';
 const check = (condition, code) => { if (!condition) throw Error(code); };
 let code = 'OTHER', controller, received = 0;
@@ -82,6 +84,27 @@ try {
   const preAgent = await dispatch(command(input),pre.signal), preSdk = await sdkRun(input,pre.signal);
   check(!preAgent.ok && preAgent.error.code === 'CANCELLED' &&
     preSdk.outputs[0].status === 'cancelled' && !preSdk.outputs[0].artifact, 'SDK_CANCEL');
+  let importedWorkers = 0;
+  globalThis.Worker = class extends NativeWorker { constructor(...args) { super(...args); importedWorkers++; } };
+  const project = await exportGpuJsMatmulProject(directResult);
+  const reopened = await inspectGpuJsMatmulProject(project);
+  const bundle = await exportGpuJsMatmulResearchPackage(project);
+  const restored = await reopenGpuJsMatmulResearchPackage(bundle.text);
+  check(reopened.trust === 'integrity-checked-untrusted' && !reopened.executionAuthority &&
+    restored.trust === 'integrity-checked-untrusted' && !restored.executionAuthority &&
+    identityOf(reopened.result) === identityOf(directResult) && identityOf(restored.result) === identityOf(directResult) &&
+    ['included','reference-only','unavailable'].every(s=>restored.dependencies.some(d=>d.availability===s)) &&
+    restored.missingDependencies.length === 2 && importedWorkers === 0, 'PROJECT_REOPEN');
+  const corrupt = JSON.parse(bundle.text);
+  corrupt.entries.find(e=>e.id==='source').data.a[0][0] = 99;
+  const badResult = JSON.parse(JSON.stringify(directResult)); badResult.outputs[0].artifact.value.cells[0][0] = 999;
+  check(await reopenGpuJsMatmulResearchPackage(JSON.stringify(corrupt)).then(()=>false,()=>true) &&
+    await exportGpuJsMatmulProject(badResult).then(()=>false,()=>true), 'PROJECT_INVALID');
+  const cancelledProject = await exportGpuJsMatmulProject(preSdk);
+  const cancelledOpen = await inspectGpuJsMatmulProject(cancelledProject);
+  check(cancelledOpen.result.outputs[0].status === 'cancelled' && !cancelledOpen.result.outputs[0].artifact &&
+    importedWorkers === 0, 'PROJECT_REOPEN');
+  globalThis.Worker = NativeWorker;
   const legacy = await runGpuJsMatmul(input);
   check(JSON.stringify(legacy.metrics.map(x => x.value)) === JSON.stringify(pair[0]) &&
     legacy.provenance.backend === 'webgpu' && legacy.provenance.reference === 'f32-input-dot-product', 'LEGACY');
@@ -129,7 +152,7 @@ try {
   check(await runGpuJsMatmulProduct(input).then(()=>false, ()=>true), 'Q_REJECT');
   code = 'PASS';
 } catch (error) {
-  code = ['AVAILABILITY','PLAN','INVALID','RESULT','PRODUCT','LEGACY','REFERENCE','CANCEL','REUSE','LEASE','ACK','SURVIVOR','Q_WAIT','Q_ACK','Q_EVENT','Q_CLOSE','Q_REJECT','SDK_AVAILABILITY','SDK_IDENTITY','AGENT_INVALID','SDK_CANCEL'].includes(error?.message) ? error.message : 'OTHER';
+  code = ['AVAILABILITY','PLAN','INVALID','RESULT','PRODUCT','LEGACY','REFERENCE','CANCEL','REUSE','LEASE','ACK','SURVIVOR','Q_WAIT','Q_ACK','Q_EVENT','Q_CLOSE','Q_REJECT','SDK_AVAILABILITY','SDK_IDENTITY','AGENT_INVALID','SDK_CANCEL','PROJECT_REOPEN','PROJECT_INVALID'].includes(error?.message) ? error.message : 'OTHER';
 } finally { globalThis.Worker = NativeWorker; }
 await fetch('/__gpujs_chain_result', {method:'POST',headers:{'content-type':'application/json',
   'x-probe-nonce':new URL(location.href).searchParams.get('nonce')},body:JSON.stringify({code})});
