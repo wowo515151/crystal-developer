@@ -12,6 +12,28 @@ import { versionDataViewerText } from './version-dataviewer-assets.mjs';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 
+// The native inventory also covers the projected packs. Their more specific
+// origin is the independently verified pack receipt, registered below.
+export function nativePublicOriginPath(relative) {
+  if (relative.startsWith('data-packs/')) return null;
+  return relative === 'index.html' ? 'workbench.html' : relative;
+}
+
+export function assertNativePackReceipts(nativeFiles, packs) {
+  const nativePacks = nativeFiles.filter(file => file.path.startsWith('data-packs/'));
+  const expected = new Map(packs.map(pack => [`data-packs/${pack.path}`, pack]));
+  assert.equal(expected.size, packs.length);
+  assert.equal(nativePacks.length, expected.size, 'native pack inventory must match the exact projected pack set');
+  const seen = new Set();
+  for (const file of nativePacks) {
+    const pack = expected.get(file.path);
+    assert.ok(pack && !seen.has(file.path), `unknown or duplicate native pack: ${file.path}`);
+    assert.equal(file.bytes, pack.bytes);
+    assert.equal(file.sha256, pack.sha256);
+    seen.add(file.path);
+  }
+}
+
 // Checks the actual pre-metadata site inventory. Other builder-specific
 // staging and rights checks remain necessary for the generated runtime assets.
 export function checkPublicSiteInventory({ root, files, stages, sourceRoot = process.cwd(), commit = process.env.GITHUB_SHA }) {
@@ -47,6 +69,7 @@ export function checkPublicSiteInventory({ root, files, stages, sourceRoot = pro
     .flatMap(dataset => dataset.fields.map(field => field.sha256)));
   assert.ok(files.every(file => !heldHashes.has(file.sha256)), 'held electronic payload found in site');
   const original = readJson('asset-inventory.json');
+  assertNativePackReceipts(original.files, packs);
   for (const entry of original.files) {
     const actual = byPath.get(entry.path === 'index.html' ? 'workbench.html' : entry.path);
     assert.ok(actual, `missing original workbench file ${entry.path}`);
@@ -87,7 +110,10 @@ export function checkPublicSiteInventory({ root, files, stages, sourceRoot = pro
     origins.set(relative, origin);
   };
   for (const file of sourceFiles) register(file.path, file.origin);
-  for (const entry of original.files) register(entry.path === 'index.html' ? 'workbench.html' : entry.path, 'native-build-inventory');
+  for (const entry of original.files) {
+    const relative = nativePublicOriginPath(entry.path);
+    if (relative !== null) register(relative, 'native-build-inventory');
+  }
   for (const entry of publicSolverReceipts(stages)) register(entry.path, 'pinned-solver-receipt');
   for (const pack of packs) register(`data-packs/${pack.path}`, 'indexed-workbench-pack');
   for (const dataset of manifest.datasets) for (const field of dataset.fields) {
