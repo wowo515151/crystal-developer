@@ -1,3 +1,4 @@
+import { pacedProviderFetch } from '../../../dataviewer/clients/provider-pacing.mjs';
 import { createOptimadeClient, optimadeProviders } from '../../../dataviewer/clients/optimade.mjs';
 import { boundedJson, DataSourceError } from '../../../dataviewer/clients/http.mjs';
 import { parseFormula, sameFormula } from '../../../dataviewer/clients/query.mjs';
@@ -9,57 +10,11 @@ const origin = new URL(provider.base).origin;
 const validId = id => typeof id === 'string' && /^[1-9]\d{6}$/u.test(id);
 const fields = ['chemical_formula_descriptive', 'chemical_formula_reduced', 'nsites', 'lattice_vectors',
   'dimension_types', 'nperiodic_dimensions', 'cartesian_site_positions', 'species_at_sites', 'species', 'last_modified'];
-let nextStart = 0, blockedUntil = 0, gate = Promise.resolve();
-
-function providerDelay(headers, now) {
-  const retry = headers?.get('retry-after')?.trim();
-  const reset = (headers?.get('ratelimit-reset') ?? headers?.get('x-ratelimit-reset'))?.trim();
-  const ceiling = Number.MAX_SAFE_INTEGER - now;
-  const bounded = value => Number.isFinite(value) ? Math.max(0, Math.min(ceiling, value)) : ceiling;
-  if (retry) {
-    if (/^\d+$/u.test(retry)) return bounded(Number(retry) * 1000);
-    const date = Date.parse(retry);
-    if (Number.isFinite(date)) return bounded(date - now);
-  }
-  if (reset && /^\d+(?:\.\d+)?$/u.test(reset)) {
-    const value = Number(reset);
-    return bounded(value >= 1_000_000_000 ? value * 1000 - now : value * 1000);
-  }
-  return 0;
-}
-
-function pacedFetch(fetchImpl = globalThis.fetch) {
-  return async (url, init) => {
-    const ready = gate.then(async () => {
-      const wait = Math.max(0, nextStart - Date.now());
-      if (wait) await new Promise((resolve, reject) => {
-        if (init.signal?.aborted) { reject(init.signal.reason); return; }
-        const abort = () => { clearTimeout(timer); reject(init.signal.reason); };
-        const timer = setTimeout(() => { init.signal?.removeEventListener('abort', abort); resolve(); }, wait);
-        init.signal?.addEventListener('abort', abort, { once: true });
-      });
-      if (init.signal?.aborted) throw init.signal.reason;
-      if (Date.now() < blockedUntil) throw new DataSourceError('optimade-cod', 'provider backoff is active',
-        { kind: 'rate-limit', retryAfterMs: blockedUntil - Date.now() });
-      nextStart = Date.now() + 500;
-    });
-    gate = ready.catch(() => {});
-    await ready;
-    if (typeof fetchImpl !== 'function') throw new DataSourceError('optimade-cod', 'Fetch API unavailable', { kind: 'unavailable' });
-    const response = await fetchImpl(url, init);
-    if (response.status === 429 || response.status === 503) {
-      const now = Date.now(), delay = providerDelay(response.headers, now);
-      blockedUntil = Math.max(blockedUntil, now + Math.max(1000, delay));
-    }
-    return response;
-  };
-}
-
 /** Exact reduced-formula search through the maintained COD OPTIMADE client. */
 export async function searchCodCrystals(text, { signal, fetchImpl } = {}) {
   const formula = parseFormula(text);
   if (!formula) throw new TypeError('Enter an exact chemical formula such as MgO.');
-  const rows = await client.search({ intent: 'formula', text: formula.canonical, formula }, { signal, fetchImpl: pacedFetch(fetchImpl) });
+  const rows = await client.search({ intent: 'formula', text: formula.canonical, formula }, { signal, fetchImpl: pacedProviderFetch('optimade-cod', fetchImpl) });
   return rows.filter(row => row.source === provider.id && validId(row.id)
     && sameFormula(row.metadata.reducedFormula ?? row.metadata.chemicalFormula, formula));
 }
@@ -71,7 +26,7 @@ export async function inspectCodCrystal(id, expectedFormula, { signal, fetchImpl
   const url = new URL(provider.base + '/v1/structures/' + id);
   url.searchParams.set('response_fields', fields.join(','));
   const json = await boundedJson(url.href, {
-    source: provider.id, allowedOrigins: [origin], signal, fetchImpl: pacedFetch(fetchImpl), maxBytes: 1_000_000,
+    source: provider.id, allowedOrigins: [origin], signal, fetchImpl: pacedProviderFetch('optimade-cod', fetchImpl), maxBytes: 1_000_000,
   });
   const item = json?.data, attr = item?.attributes;
   if (item?.type !== 'structures' || item.id !== id || !attr

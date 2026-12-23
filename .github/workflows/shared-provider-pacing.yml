@@ -1,0 +1,61 @@
+name: Shared provider pacing boundary
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Verify exact first-party inputs
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone /dataviewer/clients/http.mjs /dataviewer/clients/query.mjs /dataviewer/clients/pubchem.mjs /dataviewer/clients/pubchem-pacing.mjs /dataviewer/clients/provider-pacing.mjs /dataviewer/clients/optimade.mjs /dataviewer/crystal/lattice.mjs /packages/data/src/cod-crystal-lookup.mjs /scripts/owned-workbench-manifest.json /tests/shared-provider-pacing.test.mjs
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          [[ "$(sha256sum dataviewer/clients/http.mjs | cut -d' ' -f1)" == "252a24b97b9f17b34c97bb54b25a16f10ef20d9d43d7cf3b4957565045c6b349" ]]
+          [[ "$(sha256sum dataviewer/clients/query.mjs | cut -d' ' -f1)" == "61ddff8e4c08d8f5987555c950b90d09d2b31db2f7e96bf39d08d2e61dc89455" ]]
+          [[ "$(sha256sum dataviewer/clients/pubchem.mjs | cut -d' ' -f1)" == "dee53d43d748480549146630f809d8880c737e2c1274d6ed0bd05e3f148fc5ae" ]]
+          [[ "$(sha256sum dataviewer/clients/pubchem-pacing.mjs | cut -d' ' -f1)" == "fe45cd55a43a6584869e92d5051715d69edd33a9ffb08c7fb718217932bdbf3f" ]]
+          [[ "$(sha256sum dataviewer/clients/provider-pacing.mjs | cut -d' ' -f1)" == "2a1a797be6dd20eadbfe8079e6f33f94b215c8f0971a0e4239e69f21e81890ad" ]]
+          [[ "$(sha256sum dataviewer/clients/optimade.mjs | cut -d' ' -f1)" == "4c20b03c222d701158635259759eeb80118fae0125418688daba742a7af6a179" ]]
+          [[ "$(sha256sum dataviewer/crystal/lattice.mjs | cut -d' ' -f1)" == "bf6813dceb2d5f444847aca91e09b4a9a092cef122dc8d8ac9603ce252c662c4" ]]
+          [[ "$(sha256sum packages/data/src/cod-crystal-lookup.mjs | cut -d' ' -f1)" == "a9f7d960ec1c57fe35a5795d17ca5db563c2920bb007d66b1ce4caa3b32b7071" ]]
+          [[ "$(sha256sum scripts/owned-workbench-manifest.json | cut -d' ' -f1)" == "0adf8937de49224a6ad959d3bb763c36c9ba424180a7598c80a54751f3938ec8" ]]
+          [[ "$(sha256sum tests/shared-provider-pacing.test.mjs | cut -d' ' -f1)" == "6c006ce514ae9163c005a3e7a56c5445f4ed28818a4d85723200860549d2ed3e" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN NODE_OPTIONS NODE_PATH
+      - name: Exercise real adapters with authored HTTP responses
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_NO_LAZY_FETCH=1
+          unset NODE_OPTIONS NODE_PATH GITHUB_TOKEN
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ "$("$node" --version)" == v24.22.3 ]]
+          "$node" --test tests/shared-provider-pacing.test.mjs

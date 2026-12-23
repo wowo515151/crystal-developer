@@ -723,7 +723,7 @@
     },
     {
       "path": "packages/data/src/cod-crystal-lookup.mjs",
-      "sha256": "90cd7ce87dc0517fab3fa5371c51e1ec661be7a55d942124686322abc375161e"
+      "sha256": "a9f7d960ec1c57fe35a5795d17ca5db563c2920bb007d66b1ce4caa3b32b7071"
     },
     {
       "path": "dataviewer/clients/optimade.mjs",
@@ -739,7 +739,11 @@
     },
     {
       "path": "dataviewer/clients/pubchem-pacing.mjs",
-      "sha256": "45f661e17c01bb1feccefbac7e764616aa5ec10460400e9b0d01ac9eb67c2d35"
+      "sha256": "fe45cd55a43a6584869e92d5051715d69edd33a9ffb08c7fb718217932bdbf3f"
+    },
+    {
+      "path": "dataviewer/clients/provider-pacing.mjs",
+      "sha256": "2a1a797be6dd20eadbfe8079e6f33f94b215c8f0971a0e4239e69f21e81890ad"
     },
     {
       "path": "dataviewer/clients/http.mjs",
