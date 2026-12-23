@@ -32,6 +32,11 @@ withheld HTTP asset. This covers the retained first-shard selection and does not
 establish all-field accuracy, broader dataset coverage, or public deployment.
 Li and Sun's CC BY 4.0 attribution and conversion details are in
 `cafes-catalogue-assets/NOTICE.md` in catalogue-mode builds.
+The dataset notice requests citation of Li and Sun, *Automated Many-Body
+Simulations of Strongly Correlated Systems Using a Correlation-Aware Agentic
+Framework* (2026), [arXiv:2610.00943](https://doi.org/10.48550/arXiv.2610.00943).
+Retain the dataset citation, license link and description of changes when
+sharing adapted data. Review the rights of any additional material separately.
 
 ## Save a displayed field study
 
@@ -46,3 +51,11 @@ project package to text and inspect it to verify the retained record without
 evaluating a field. The standalone field view remains available without project
 storage. Imported records confer no execution authority or scientific accuracy
 qualification.
+
+The export contains the native project history and source and input snapshots,
+which can include unrelated authored records and private information. Review
+the entire package and confirm permission before sharing it. The field record
+retains attribution and identity hashes. The field record does not embed the
+source payload, derived CUBE or runtime, and the package does not establish dependency
+availability, redistribution rights or scientific suitability. Preserve the
+dataset notice and citation alongside any shared adapted data.
