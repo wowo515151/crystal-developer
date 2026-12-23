@@ -40,7 +40,7 @@ jobs:
           [[ "$origin" == "https://github.com/$GITHUB_REPOSITORY" || "$origin" == "https://github.com/$GITHUB_REPOSITORY.git" ]]
           git remote set-url origin "https://github.com/$GITHUB_REPOSITORY.git"
           profile=solver-pipeline/hosted-gpujs-cancellation/profile.json
-          jq -e '.version == 1 and (.files | length) == 97' "$profile" >/dev/null
+          jq -e '.version == 1 and (.files | length) == 175' "$profile" >/dev/null
           paths=("/$profile" '/.github/workflows/packaged-gpujs-cancellation.yml')
           while IFS= read -r file; do
             [[ "$file" =~ ^(apps|packages|scripts|dataviewer|literature-pipeline|recipe-pipeline|reference-pipeline|solver-pipeline)/[A-Za-z0-9_./-]+$ || "$file" == LICENSE || "$file" == THIRD_PARTY_NOTICES || "$file" == solar-reference/schinke-2015-silicon-alpha-table-i.json || "$file" == detector-reference/liu-2023-response.json ]]
