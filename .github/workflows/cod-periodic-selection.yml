@@ -5,6 +5,10 @@ on:
       expected_sha:
         required: true
         type: string
+      live:
+        required: false
+        default: false
+        type: boolean
 permissions: {}
 jobs:
   selection:
@@ -42,11 +46,12 @@ jobs:
             /dataviewer/clients/optimade.mjs \
             /dataviewer/clients/http.mjs \
             /dataviewer/clients/query.mjs \
+            /dataviewer/crystal/lattice.mjs \
             /tests/cod-crystal-lookup.test.mjs \
             /scripts/hosted-cod-periodic-selection.mjs
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-      - name: Check selection contract and inspect public COD records
+      - name: Check selection contract
         shell: bash
         run: |
           set -euo pipefail
@@ -54,4 +59,11 @@ jobs:
           unset NODE_OPTIONS NODE_PATH
           node --version
           node --test tests/cod-crystal-lookup.test.mjs
+      - name: Inspect public COD records
+        if: inputs.live == true
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_NO_LAZY_FETCH=1
+          unset NODE_OPTIONS NODE_PATH
           node scripts/hosted-cod-periodic-selection.mjs

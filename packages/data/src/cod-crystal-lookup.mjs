@@ -1,6 +1,7 @@
 import { createOptimadeClient, optimadeProviders } from '../../../dataviewer/clients/optimade.mjs';
 import { boundedJson, DataSourceError } from '../../../dataviewer/clients/http.mjs';
 import { parseFormula, sameFormula } from '../../../dataviewer/clients/query.mjs';
+import { validateCell } from '../../../dataviewer/crystal/lattice.mjs';
 
 const provider = optimadeProviders['optimade-cod'];
 const client = createOptimadeClient(provider);
@@ -122,12 +123,12 @@ export function assessCodPeriodicSelection(record, selection) {
   const vector = value => Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
   if (!Array.isArray(cell) || cell.length !== 3 || !cell.every(vector)) reasons.push('CELL_UNAVAILABLE');
   else {
-    const [a, b, c] = cell;
-    const determinant = a[0] * (b[1] * c[2] - b[2] * c[1])
-      - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]);
-    const scale = Math.hypot(...a) * Math.hypot(...b) * Math.hypot(...c);
-    if (!Number.isFinite(determinant) || !Number.isFinite(scale) || scale === 0
-      || Math.abs(determinant) <= 1e-10 * scale) reasons.push('CELL_SINGULAR_OR_ILL_CONDITIONED');
+    try {
+      const validated = validateCell(cell);
+      const scale = validated.lengths.reduce((product, length) => product * length, 1);
+      if (!Number.isFinite(scale) || !validated.angles.every(Number.isFinite) || scale === 0
+        || validated.volume <= 1e-10 * scale) reasons.push('CELL_SINGULAR_OR_ILL_CONDITIONED');
+    } catch { reasons.push('CELL_SINGULAR_OR_ILL_CONDITIONED'); }
   }
   const count = fields.nsites;
   const fractional = fields.fractional_site_positions;
