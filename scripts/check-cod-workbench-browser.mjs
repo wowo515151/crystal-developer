@@ -50,7 +50,7 @@ const native = async id => {
   return result.value;
 };
 const temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'cod-parity-'));
-let server, browser, socket, exited;
+let server, browser, socket, exited, report;
 try {
   const built = buildOwnedWorkbench(join(temp, 'build'));
   server = createOwnedWorkbenchServer(built.output, built.manifestSHA256).server;
@@ -62,7 +62,7 @@ try {
     '--disable-background-networking', '--disable-component-update', '--disable-sync', '--disable-extensions',
     '--proxy-server=http://127.0.0.1:9', '--proxy-bypass-list=127.0.0.1',
     '--remote-debugging-port=0', '--user-data-dir=' + join(temp, 'chrome'), 'about:blank'],
-  { stdio: ['ignore', 'ignore', 'pipe'] });
+  { detached: true, stdio: ['ignore', 'ignore', 'pipe'] });
   exited = new Promise(resolve => browser.once('exit', resolve));
   const endpoint = await new Promise((resolve, reject) => {
     let output = '';
@@ -152,18 +152,20 @@ try {
   }
   assert.deepEqual(failures, []);
   assert.deepEqual(requests, ['/cod/optimade/v1/structures', ...ids.map(id => '/cod/optimade/v1/structures/' + id)]);
-  console.log('COD_WORKBENCH_PARITY=' + JSON.stringify({ source: process.env.GITHUB_SHA, run: process.env.GITHUB_RUN_ID,
+  report = { source: process.env.GITHUB_SHA, run: process.env.GITHUB_RUN_ID,
     buildManifestSHA256: built.manifestSHA256, chrome: version, results,
-    scope: 'Authored intercepted HTTP responses only. No live COD or solver execution.' }));
+    scope: 'Authored intercepted HTTP responses only. No live COD or solver execution.' };
 } finally {
   socket?.close();
-  if (browser && browser.exitCode === null) {
-    browser.kill('SIGTERM');
-    await Promise.race([exited, new Promise(resolve => setTimeout(resolve, 3000))]);
-    if (browser.exitCode === null) browser.kill('SIGKILL');
+  if (browser?.pid) {
+    try { process.kill(-browser.pid, 'SIGKILL'); }
+    catch (error) { if (error.code !== 'ESRCH') throw error; }
+    const stopped = await Promise.race([exited.then(() => true), new Promise(resolve => setTimeout(() => resolve(false), 3000))]);
+    assert.ok(stopped, 'Chrome exit unconfirmed');
   }
   if (server) await new Promise(resolve => server.close(resolve));
   const actual = realpathSync(temp);
   assert.equal(dirname(actual), realpathSync(process.env.RUNNER_TEMP));
-  rmSync(actual, { recursive: true, force: true });
+  rmSync(actual, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 });
 }
+console.log('COD_WORKBENCH_PARITY=' + JSON.stringify({ ...report, cleanup: 'process-group-exited-and-temp-removed' }));
