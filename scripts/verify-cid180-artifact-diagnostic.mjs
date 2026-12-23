@@ -26,7 +26,9 @@ check(execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).
 for (const item of [...profile.files, ...profile.assets]) check(sha(readFileSync(item.path)) === item.sha256, 'SOURCE_PIN');
 const manifest = JSON.parse(readFileSync('scripts/owned-workbench-manifest.json', 'utf8'));
 const pins = new Set([...profile.files, ...profile.assets].map(item => item.path));
-check([...manifest.modules, ...manifest.assets, ...manifest.notices, manifest.entry, manifest.html, manifest.style]
+check([...manifest.modules, ...(manifest.browserWorkers ?? []), ...manifest.assets, ...manifest.notices, manifest.entry, manifest.html, manifest.style,
+  ...(manifest.standalone ? [manifest.standalone.html, manifest.standalone.style] : []),
+  ...(manifest.standaloneChainB ? [manifest.standaloneChainB.html] : [])]
   .every(item => pins.has(item.path)), 'BUILD_INPUT_CLOSURE');
 const spec = JSON.parse(readFileSync('solver-pipeline/packages.json')).packages.find(p => p.name === 'openchemlib');
 check(spec.version === '9.26.0' && spec.license === 'BSD-3-Clause' && spec.url === 'https://registry.npmjs.org/openchemlib/-/openchemlib-9.26.0.tgz' && spec.integrity === 'sha512-pbB641c9ykhZC8eRjqQzaaYhMOWiyp2RTsZo/fvgw7fie6fvMkgzsSvK+6/ERSOTZzyZ4X8ukhJG/MxI7aGFMA==', 'OCL_PIN');

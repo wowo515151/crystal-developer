@@ -428,6 +428,12 @@
       "bytes": 6278
     },
     {
+      "path": "apps/web/owned-workbench/gpujs-workbench-view.mjs",
+      "gitBlob": "7ec9b5cceaaf01caa167be6fe5787955933658d9",
+      "sha256": "8dfe4f0cfd48d0400d3baf1a340dafa27c894c033196a651a22ad0102d1e0391",
+      "bytes": 10383
+    },
+    {
       "path": "apps/web/owned-workbench/heat-spreader-example.mjs",
       "gitBlob": "efdd9921f5f885857c0a5f96680a5ec8f5022380",
       "sha256": "e96ca4d00124138166326d59fb10b26a4f5299aec6c89dc0c304bf63227a4b79",
@@ -962,6 +968,12 @@
       "bytes": 6295
     },
     {
+      "path": "dataviewer/solvers/adapters/gpujs-matmul-host.mjs",
+      "gitBlob": "856f43f3e24f31f666657ed5daf196bc74f659a4",
+      "sha256": "f7cd04a85903a903dd1efbd9dd8f71b2f3d9cc2427df89e617e625c30499c9db",
+      "bytes": 8222
+    },
+    {
       "path": "dataviewer/solvers/adapters/molstar-view-contract.mjs",
       "gitBlob": "f741be0ca84e17429f5380a1694ecf48d6ce338b",
       "sha256": "aa81a47b24b792b9a0cfa18936c81c5fcbe795f4b419d95286d08bf71abe69b4",
@@ -978,6 +990,18 @@
       "gitBlob": "880a45e0e933f4d92f2bbd09d629ce7afec0a923",
       "sha256": "c10fd739e6aefeae5b42677cc16f3b74861c4f747ebdbafa404765c20e0c130d",
       "bytes": 7564
+    },
+    {
+      "path": "dataviewer/solvers/adapters/webgpu-md-lj-adapter.mjs",
+      "gitBlob": "aaecb78dca9f20bce0c5a5c127c249436d0b8888",
+      "sha256": "5246a587ac63505be9cf608967ffdb693be69debb659abebe49ad3dc834fc1db",
+      "bytes": 2508
+    },
+    {
+      "path": "dataviewer/solvers/adapters/webgpu-md-lj-contract.mjs",
+      "gitBlob": "dfdc58484d4d3d132ca923539731a6de3a28362c",
+      "sha256": "8f58e1a88c7a6f46d6e949c010a885f538a9cd8f80968bed4a314bcdfa2b89f4",
+      "bytes": 5144
     },
     {
       "path": "detector-reference/liu-2023-response.json",
@@ -1412,6 +1436,18 @@
       "bytes": 20608
     },
     {
+      "path": "packages/chains/src/gpujs-matmul-project.ts",
+      "gitBlob": "b5aa91233df28ee40c45f86719c438b78b58f503",
+      "sha256": "1b104013053d971fa62e934eba5303311f3cbe35e7a72fd21b3108ad6b80308c",
+      "bytes": 10166
+    },
+    {
+      "path": "packages/chains/src/gpujs-matmul-study.ts",
+      "gitBlob": "066893c18303207522b821fc5fca3f78c8774517",
+      "sha256": "c5c37480263fad777136e458d62f4e6b7e1601e5439baec1c5e6cfb7190b04cb",
+      "bytes": 3494
+    },
+    {
       "path": "packages/chains/src/lithium-niobate-screen.ts",
       "gitBlob": "4522191fac8c7eb671ea48dd844817c4e2fab569",
       "sha256": "16b3dc1e1aa2470ba77a2b0d521720e54ed13fcdd44a325e4640d9a879d378d0",
@@ -1542,6 +1578,12 @@
       "gitBlob": "f2ddf512cd949ae2d028350e7e9ad0a83e8a1884",
       "sha256": "3269ea15e05e4a27fcdc2837f6b9372474c609e638f5e1e6c5d0b2f113eea7d7",
       "bytes": 533
+    },
+    {
+      "path": "packages/chains/src/webgpu-md-lj-study.ts",
+      "gitBlob": "77deb27fd24edd179a5af31caa4aa5070a74d670",
+      "sha256": "23e55364888576463154ea3984a2de2d7ef43bf60a15c7bf14dbc377c706e8dd",
+      "bytes": 4532
     },
     {
       "path": "packages/contracts/registry.json",
@@ -2048,6 +2090,18 @@
       "bytes": 498
     },
     {
+      "path": "packages/sdk/src/gpujs-matmul-agent.mjs",
+      "gitBlob": "e512097d799d90369416e20377a2f1136f190c39",
+      "sha256": "8f3068b2da1c3699223a75185bc9e8583576085cd77074c0ef9d044b675912cb",
+      "bytes": 2185
+    },
+    {
+      "path": "packages/sdk/src/gpujs-matmul-browser.mjs",
+      "gitBlob": "5390137bf7f4e17008203cd537e076684cee61fc",
+      "sha256": "eff4e27920bb46217b747a35faaf9294c46273dfc45fb01d82adc5b4093cfeed",
+      "bytes": 385
+    },
+    {
       "path": "packages/sdk/src/pubchem-identity-agent.mjs",
       "gitBlob": "76fbf5831b2f0980ce609c7d82e304394fd3e6b3",
       "sha256": "1b4984b9c95334e4b70b8879e3e5a3c443d0d21bd90aa8d482f6e54d83bfcd32",
@@ -2289,9 +2343,9 @@
     },
     {
       "path": "scripts/verify-cid180-artifact-diagnostic.mjs",
-      "gitBlob": "6810e3679045eb4af3178012ebdd33a3646c65f3",
-      "sha256": "dee9c54ec742a85ee6b075b8f88192039b77d2f9b139fb95f21bc1a996148008",
-      "bytes": 11870
+      "gitBlob": "8a4cc7bd0c0f46e6d0a59e837af592da920f7539",
+      "sha256": "1e6eb34a96673b8b6b3f560c7a268cc73f041f17ae72a6f56d8d45ad6acc989c",
+      "bytes": 12069
     },
     {
       "path": "scripts/verify-genuine-chain-b-choice-lineage.mjs",
@@ -2354,58 +2408,10 @@
       "bytes": 5665
     },
     {
-      "path": "packages/sdk/src/gpujs-matmul-agent.mjs",
-      "gitBlob": "e512097d799d90369416e20377a2f1136f190c39",
-      "sha256": "8f3068b2da1c3699223a75185bc9e8583576085cd77074c0ef9d044b675912cb",
-      "bytes": 2185
-    },
-    {
-      "path": "dataviewer/solvers/adapters/webgpu-md-lj-adapter.mjs",
-      "gitBlob": "aaecb78dca9f20bce0c5a5c127c249436d0b8888",
-      "sha256": "5246a587ac63505be9cf608967ffdb693be69debb659abebe49ad3dc834fc1db",
-      "bytes": 2508
-    },
-    {
-      "path": "dataviewer/solvers/adapters/webgpu-md-lj-contract.mjs",
-      "gitBlob": "dfdc58484d4d3d132ca923539731a6de3a28362c",
-      "sha256": "8f58e1a88c7a6f46d6e949c010a885f538a9cd8f80968bed4a314bcdfa2b89f4",
-      "bytes": 5144
-    },
-    {
-      "path": "packages/chains/src/webgpu-md-lj-study.ts",
-      "gitBlob": "77deb27fd24edd179a5af31caa4aa5070a74d670",
-      "sha256": "23e55364888576463154ea3984a2de2d7ef43bf60a15c7bf14dbc377c706e8dd",
-      "bytes": 4532
-    },
-    {
-      "path": "apps/web/owned-workbench/gpujs-workbench-view.mjs",
-      "gitBlob": "7ec9b5cceaaf01caa167be6fe5787955933658d9",
-      "sha256": "8dfe4f0cfd48d0400d3baf1a340dafa27c894c033196a651a22ad0102d1e0391",
-      "bytes": 10383
-    },
-    {
-      "path": "dataviewer/solvers/adapters/gpujs-matmul-host.mjs",
-      "gitBlob": "856f43f3e24f31f666657ed5daf196bc74f659a4",
-      "sha256": "f7cd04a85903a903dd1efbd9dd8f71b2f3d9cc2427df89e617e625c30499c9db",
-      "bytes": 8222
-    },
-    {
-      "path": "packages/chains/src/gpujs-matmul-project.ts",
-      "gitBlob": "b5aa91233df28ee40c45f86719c438b78b58f503",
-      "sha256": "1b104013053d971fa62e934eba5303311f3cbe35e7a72fd21b3108ad6b80308c",
-      "bytes": 10166
-    },
-    {
-      "path": "packages/chains/src/gpujs-matmul-study.ts",
-      "gitBlob": "066893c18303207522b821fc5fca3f78c8774517",
-      "sha256": "c5c37480263fad777136e458d62f4e6b7e1601e5439baec1c5e6cfb7190b04cb",
-      "bytes": 3494
-    },
-    {
-      "path": "packages/sdk/src/gpujs-matmul-browser.mjs",
-      "gitBlob": "5390137bf7f4e17008203cd537e076684cee61fc",
-      "sha256": "eff4e27920bb46217b747a35faaf9294c46273dfc45fb01d82adc5b4093cfeed",
-      "bytes": 385
+      "path": "dataviewer/solvers/adapters/gpujs-matmul-worker.js",
+      "gitBlob": "acdc1e012732c8ec2727f190929f567e9d51965f",
+      "sha256": "066606bf337db610b61941be8c63732ce2b9c7769a50752848401ce71962637e",
+      "bytes": 2492
     }
   ],
   "assets": []
