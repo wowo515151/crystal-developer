@@ -28,19 +28,24 @@ globalThis.fetch = (url, init = {}) => {
   check(allowed.has(address) && !seen.has(address) && seen.size < 6, 'PROVIDER_SCOPE');
   seen.add(address); return realFetch(url, { ...init, redirect:'error', credentials:'omit' });
 };
-let report;
+let report, stage = 'START';
 try {
+  stage = 'CREATE';
   await import('/apps/web/owned-workbench/entry.mjs');
   el('title').value = 'Hosted genuine Chain B handoff'; el('create').click();
   await wait(() => el('project-state').textContent.includes('revision 1'), 'CREATE');
   const projectId = el('project-id').value;
+  stage = 'ACQUIRE';
   el('chain-a-cids').value = cids.join(','); el('chain-a-acquire').click();
   await wait(() => el('chain-a-acquire-status').textContent.startsWith('Retained '), 'ACQUIRE');
   check(seen.size >= cids.length && !a('run').disabled, 'ACQUISITION_HANDOFF');
+  stage = 'CHAIN_A';
   a('run').click(); await wait(() => a('status').textContent.startsWith('Completed '), 'CHAIN_A');
   a('export').click(); await wait(() => a('package').value.length > 0, 'SOURCE_EXPORT');
+  stage = 'SOURCE';
   const pkg = JSON.parse(a('package').value), capture = pkg.entries.find(item => item.id === 'source').data;
   check(capture.cids.join(',') === cids.join(',') && !('unavailable' in capture.records[0]), 'SOURCE_ORDER');
+  stage = 'PREPARE';
   await wait(() => b('runtime').textContent.startsWith('Fixed OpenChemLib'), 'RUNTIME');
   b('cid').value = cid; b('cid').dispatchEvent(new Event('change')); b('use').click();
   // Capture the actual separate UI controls before preparing the source.
@@ -52,13 +57,16 @@ try {
       if (status === 'Source ' + stage + ': ' + reason) throw Error('PREPARE_' + stage.toUpperCase() + '_' + reason);
     return !b('run').disabled;
   }, 'PREPARE');
+  stage = 'BIND';
   const request = JSON.parse(b('capture').value), receipt = JSON.parse(b('preflight').textContent);
   check(request.cid === cid && request.sha256 === capture.records[0].sha256 && receipt.captureSHA256 === request.sha256, 'SOURCE_BINDING');
+  stage = 'NEGATIVE';
   const originalCapture = b('capture').value;
   b('capture').value = '{invalid'; b('capture').dispatchEvent(new Event('input'));
   check(b('inspect-smiles').disabled && b('smiles-receipt').textContent === '', 'SMILES_NEGATIVE');
   b('capture').value = originalCapture; b('capture').dispatchEvent(new Event('input')); b('prepare').click();
   await wait(() => !b('inspect-smiles').disabled, 'SMILES_PREPARE');
+  stage = 'INSPECT';
   b('inspect-smiles').click();
   await wait(() => b('status').textContent === 'Mapped SMILES roundtrip inspected. Coordinates are not carried.' ||
     b('status').textContent.startsWith('Mapped SMILES roundtrip unavailable'), 'SMILES_STATUS');
@@ -66,6 +74,7 @@ try {
     if (b('status').textContent === 'Mapped SMILES roundtrip unavailable or rejected. SMILES_' + phase) throw Error('SMILES_' + phase);
   }
   check(b('status').textContent.startsWith('Mapped SMILES roundtrip inspected.'), 'SMILES_STATUS');
+  stage = 'RECEIPT';
   const bridge = JSON.parse(b('smiles-receipt').textContent);
   const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(bridge.smiles))),
     x => x.toString(16).padStart(2,'0')).join('');
@@ -83,7 +92,7 @@ try {
     'PREPARE','SOURCE_BINDING','RUN','RESULT','NO_CANDIDATE','CANDIDATE','SELECTED_BINDING','SAVE','COMMIT','OPEN',
     'SMILES_NEGATIVE','SMILES_PREPARE','SMILES_STATUS','SMILES_BINDING','PARAMETER_BINDING','METHOD_GRAPH_BINDING','REVISION','INSPECT_SAVED','RETAINED','EXPORT','REOPEN','INERT','INERT_SELECTION','INERT_BINDING','PROVIDER_SCOPE'];
   codes.push(...['SOURCE','SERIALIZE','PARSE','MAP','MAP_API','MAP_COUNT','MAP_TAG','MAP_COVERAGE','GRAPH','HYDROGEN','DIGEST'].map(phase => 'SMILES_' + phase));
-  report = { ok:false, phase:codes.includes(error?.message) ? error.message : 'UNCLASSIFIED' };
+  report = { ok:false, phase:codes.includes(error?.message) ? error.message : 'UNCLASSIFIED_' + stage };
 } finally { globalThis.fetch = realFetch; }
 await realFetch('/__genuine_chain_b_mapped_hydrogen', { method:'POST', headers:{
   'Content-Type':'application/json','X-Fixture-Nonce':new URL(location.href).searchParams.get('nonce')
