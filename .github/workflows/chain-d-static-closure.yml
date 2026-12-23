@@ -1,0 +1,90 @@
+name: Chain D static closure
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Verify exact first-party inputs
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone /apps/web/chain-d/capture-source.mjs /apps/web/chain-d/entry.mjs /apps/web/chain-d/index.html /apps/web/chain-d/style.css /apps/web/chain-d/view.mjs /apps/web/owned-workbench/pubchem-lookup.mjs /apps/web/project-feedback.mjs /packages/data/src/pubchem-lookup.mjs /dataviewer/clients/http.mjs /dataviewer/clients/pubchem.mjs /dataviewer/clients/pubchem-pacing.mjs /dataviewer/clients/provider-pacing.mjs /dataviewer/clients/query.mjs /dataviewer/solvers/adapter-contract.mjs /dataviewer/solvers/adapters/first-party-gnm-contract.mjs /dataviewer/solvers/adapters/first-party-gnm-core.mjs /dataviewer/solvers/adapters/first-party-pair-distance-histogram-contract.mjs /dataviewer/solvers/adapters/first-party-pair-distance-histogram-core.mjs /dataviewer/solvers/adapters/first-party-symmetric-eigen.mjs /dataviewer/solvers/adapters/molstar-view-contract.mjs /packages/chains/src/chain-a-data.ts /packages/chains/src/chain-a-result-cache.ts /packages/chains/src/chain-a-study.ts /packages/chains/src/chain-a.ts /packages/chains/src/chain-d-acquired.ts /packages/chains/src/chain-d-controller.ts /packages/chains/src/chain-d.ts /packages/chains/src/chain-executor.ts /packages/chains/src/chain-outcome.ts /packages/chains/src/sha256.ts /packages/contracts/src/json.ts /packages/imports/src/json.ts /packages/projects/src/owned-project-contracts.ts /packages/projects/src/research-package.ts /packages/projects/src/store.ts /packages/runner/src/scheduler.ts /scripts/serve-chain-d.mjs /scripts/local-static-host.mjs /tests/chain-d-static-closure.test.mjs
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          [[ "$(sha256sum apps/web/chain-d/capture-source.mjs | cut -d' ' -f1)" == "6b1bf3fb16b1ea4e4cc2d06a84be5aa82df662dc524f528caf0e20cc51ed82c9" ]]
+          [[ "$(sha256sum apps/web/chain-d/entry.mjs | cut -d' ' -f1)" == "217194574d6a54de23383abbe6b0e2be2a4629e4e55e64668582b5223c8e5dd8" ]]
+          [[ "$(sha256sum apps/web/chain-d/index.html | cut -d' ' -f1)" == "7dce9b934b792331a1256627d694a262b48e41cb23c3455eb1846e02d017ac06" ]]
+          [[ "$(sha256sum apps/web/chain-d/style.css | cut -d' ' -f1)" == "c211da5287f81b54f78390d5ba69cde56ff548c5848202e392872881b532782a" ]]
+          [[ "$(sha256sum apps/web/chain-d/view.mjs | cut -d' ' -f1)" == "be240c97fc40f82fef100d88ce60fd917e4546a5facc6188633471f7e4abe5a7" ]]
+          [[ "$(sha256sum apps/web/owned-workbench/pubchem-lookup.mjs | cut -d' ' -f1)" == "556b5476f2bc4ea2940c5c37e91c899569924b1b2f23cade882e6e7a9d62c568" ]]
+          [[ "$(sha256sum apps/web/project-feedback.mjs | cut -d' ' -f1)" == "5b51250dec36064ab950bff059723e7e926b9fef18af078e9365da4507bcedcc" ]]
+          [[ "$(sha256sum packages/data/src/pubchem-lookup.mjs | cut -d' ' -f1)" == "184bc66dc71f870d369ceadb42ef7e05182230dbb114a600a2b041c739e40924" ]]
+          [[ "$(sha256sum dataviewer/clients/http.mjs | cut -d' ' -f1)" == "252a24b97b9f17b34c97bb54b25a16f10ef20d9d43d7cf3b4957565045c6b349" ]]
+          [[ "$(sha256sum dataviewer/clients/pubchem.mjs | cut -d' ' -f1)" == "dee53d43d748480549146630f809d8880c737e2c1274d6ed0bd05e3f148fc5ae" ]]
+          [[ "$(sha256sum dataviewer/clients/pubchem-pacing.mjs | cut -d' ' -f1)" == "fe45cd55a43a6584869e92d5051715d69edd33a9ffb08c7fb718217932bdbf3f" ]]
+          [[ "$(sha256sum dataviewer/clients/provider-pacing.mjs | cut -d' ' -f1)" == "2a1a797be6dd20eadbfe8079e6f33f94b215c8f0971a0e4239e69f21e81890ad" ]]
+          [[ "$(sha256sum dataviewer/clients/query.mjs | cut -d' ' -f1)" == "61ddff8e4c08d8f5987555c950b90d09d2b31db2f7e96bf39d08d2e61dc89455" ]]
+          [[ "$(sha256sum dataviewer/solvers/adapter-contract.mjs | cut -d' ' -f1)" == "a4a2ea6d0e8c869ea5b44aeb85bd084edb8724363012c4daf62d97b801648640" ]]
+          [[ "$(sha256sum dataviewer/solvers/adapters/first-party-gnm-contract.mjs | cut -d' ' -f1)" == "37974e01da74aaa0c9507bc44762a0bc4bf6dbda30b9a70d3343a142dda1c81f" ]]
+          [[ "$(sha256sum dataviewer/solvers/adapters/first-party-gnm-core.mjs | cut -d' ' -f1)" == "d6ba1163b8487ac7afd98df0fc4ccd310b302f1f35fe34734a3e9f5acdeac318" ]]
+          [[ "$(sha256sum dataviewer/solvers/adapters/first-party-pair-distance-histogram-contract.mjs | cut -d' ' -f1)" == "b3f61854fb3df93861d286a03e96c5fa5ebfbd86adb6d4120c330e7c15c77b90" ]]
+          [[ "$(sha256sum dataviewer/solvers/adapters/first-party-pair-distance-histogram-core.mjs | cut -d' ' -f1)" == "0e314f75a567be9e16a182ff5ffb3749d41aeeb8103cdba11f0e8c1fcde2f2e7" ]]
+          [[ "$(sha256sum dataviewer/solvers/adapters/first-party-symmetric-eigen.mjs | cut -d' ' -f1)" == "dd0e5f586a17b38b8fb535bde566ac6abb6e015d94164c83ace5a564857700c3" ]]
+          [[ "$(sha256sum dataviewer/solvers/adapters/molstar-view-contract.mjs | cut -d' ' -f1)" == "aa81a47b24b792b9a0cfa18936c81c5fcbe795f4b419d95286d08bf71abe69b4" ]]
+          [[ "$(sha256sum packages/chains/src/chain-a-data.ts | cut -d' ' -f1)" == "4515c48ea481c0014e32aecece2c2fcca0571c170cd7a3268f914bf8d4469c96" ]]
+          [[ "$(sha256sum packages/chains/src/chain-a-result-cache.ts | cut -d' ' -f1)" == "974a73f80b4110cd1e6fb98778821f7fb6f053807016b62b6c120b0b812afd84" ]]
+          [[ "$(sha256sum packages/chains/src/chain-a-study.ts | cut -d' ' -f1)" == "09364ae00098215a2f1be6eea47413423908970989729dcbff4cd6a11eefcba0" ]]
+          [[ "$(sha256sum packages/chains/src/chain-a.ts | cut -d' ' -f1)" == "feaada0f6510b4902f3251d5a6de53340575d640bbac8e258dfc8b5f3408aaa4" ]]
+          [[ "$(sha256sum packages/chains/src/chain-d-acquired.ts | cut -d' ' -f1)" == "6f58e862cb44d9acffe7f7d26d8aaf8a79318aff0b07476533f835280b239ba7" ]]
+          [[ "$(sha256sum packages/chains/src/chain-d-controller.ts | cut -d' ' -f1)" == "bc5936ec0601dbb15183fb80fe31219f45b0f18cb2cef8adce4755006b1a6a4f" ]]
+          [[ "$(sha256sum packages/chains/src/chain-d.ts | cut -d' ' -f1)" == "899b095114f86b3f0bfdc22284d29a7297713c5291b1b5cc092e38a5bf83e959" ]]
+          [[ "$(sha256sum packages/chains/src/chain-executor.ts | cut -d' ' -f1)" == "3e662ac327faf541328fbf0434e50c6ab14c8df6075b8fbb8b75125bf8f8872f" ]]
+          [[ "$(sha256sum packages/chains/src/chain-outcome.ts | cut -d' ' -f1)" == "303a0650f10a58ef12701d4119bd070ef6d2e11a705a0d110ffdc83f46778522" ]]
+          [[ "$(sha256sum packages/chains/src/sha256.ts | cut -d' ' -f1)" == "d87c26027ec3676c3fbe1f2398bdb083085e695949e52cd1d5b8f5b4ac76fd0c" ]]
+          [[ "$(sha256sum packages/contracts/src/json.ts | cut -d' ' -f1)" == "dbfb3d09323102d50bd10afc1949dce65dad51997192b1ebe5e44a782d67ce8a" ]]
+          [[ "$(sha256sum packages/imports/src/json.ts | cut -d' ' -f1)" == "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e" ]]
+          [[ "$(sha256sum packages/projects/src/owned-project-contracts.ts | cut -d' ' -f1)" == "6f5dcdfc2ac0f7fda4c7e3f0c09f4a7a7ede7ecb78b30957370312f6af2682ab" ]]
+          [[ "$(sha256sum packages/projects/src/research-package.ts | cut -d' ' -f1)" == "c3b280a2442755697b892ff03dde117717ede70abee480ba0e91811fe45cd4b3" ]]
+          [[ "$(sha256sum packages/projects/src/store.ts | cut -d' ' -f1)" == "306e94849f0a6dcc0b766d9dddf87495a87ce7d5165c238e1c21351c6d87d7cb" ]]
+          [[ "$(sha256sum packages/runner/src/scheduler.ts | cut -d' ' -f1)" == "190aec9efec2b9781247c96d4e450f1000bb12a6e39c1c9016ddb9fb97df48bc" ]]
+          [[ "$(sha256sum scripts/serve-chain-d.mjs | cut -d' ' -f1)" == "d20da290f812566511d9905260db13528040f0eee48051dadeac009af62e633b" ]]
+          [[ "$(sha256sum scripts/local-static-host.mjs | cut -d' ' -f1)" == "30984683b21962c8e7c273abd33614feab42d4b8e9fe171f64f28632a32632c3" ]]
+          [[ "$(sha256sum tests/chain-d-static-closure.test.mjs | cut -d' ' -f1)" == "d01af211d9806301d53f9658a1aad6f833bad13e74e2c66e1115abcdbf6e8b83" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN NODE_OPTIONS NODE_PATH
+      - name: Check fixed static module routes and CSP
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_NO_LAZY_FETCH=1
+          unset NODE_OPTIONS NODE_PATH GITHUB_TOKEN
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ "$("$node" --version)" == v24.22.3 ]]
+          "$node" --test tests/chain-d-static-closure.test.mjs
