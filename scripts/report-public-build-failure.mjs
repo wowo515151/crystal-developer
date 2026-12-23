@@ -22,10 +22,15 @@ export function summarizePublicBuildFailure(report) {
     lastPassedCheck: checks.has(last) ? last : 'NONE_OR_OTHER' };
 }
 
+export function publicBuildFailureAnnotation(report) {
+  const summary = summarizePublicBuildFailure(report);
+  return `::error title=Public build failure::phase=${summary.phase} code=${summary.errorCode} name=${summary.errorName} last=${summary.lastPassedCheck}`;
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   assert.ok(isPublicProfileVerification(process.env));
   const file = 'release-evidence/report.json';
   const report = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
   if (report) assert.equal(report.sourceCommit, process.env.GITHUB_SHA);
-  console.log(JSON.stringify({ state: 'build-failure-summary', ...summarizePublicBuildFailure(report) }));
+  console.log(publicBuildFailureAnnotation(report));
 }
