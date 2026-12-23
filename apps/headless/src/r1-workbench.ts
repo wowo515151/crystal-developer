@@ -25,6 +25,7 @@ import { NomadStructureSession } from './nomad-structure-session.ts';
 import { saveMgoEiaIndustrialPriceReference } from './mgo-eia-reference-save.ts';
 import { saveMgoSupplierCataloguePriceReference } from './mgo-supplier-price-reference-save.ts';
 import { assessSavedMgoProcessFlowInput, saveMgoProcessFlowInput } from './mgo-process-flow-save.ts';
+import { describeMgoFlowCostHandoff } from './mgo-flow-cost-handoff.ts';
 import { assessR1Product } from './r1-process.ts';
 import type { MaterialFlowContext, MaterialFlowScenario } from '../../../packages/core/src/material-flow.ts';
 import type { MgoProcessFlowContextInput } from '../../../packages/data/src/mgo-process-flow-reference.ts';
@@ -396,7 +397,10 @@ export class R1Workbench {
         return assessR1Product(scenario, context, this.environment.services) as unknown as JsonRecord;
       },
     });
-    return { ...assessed, result: assessed.result as JsonRecord };
+    const result = assessed.result as ReturnType<typeof assessR1Product>;
+    const costHandoff = describeMgoFlowCostHandoff({ ...assessed, result }, this.project.document.authoredRecords,
+      this.environment.services.createMoney());
+    return { ...assessed, result: { ...result, costHandoff } as unknown as JsonRecord };
   }
   async saveMgoPhaseFormObservation(renderedProjectId: string, renderedProjectRevision: number, routeBindingSHA256: string): Promise<{ observation: JsonRecord; state: ProjectState; created: boolean }> {
     const before = this.state.project;
