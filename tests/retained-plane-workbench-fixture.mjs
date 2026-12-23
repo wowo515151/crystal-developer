@@ -16,7 +16,11 @@ try {
   document.getElementById('title').value = 'Authored retained plane fixture';
   document.getElementById('create').click();
   await wait(() => document.getElementById('project-state').textContent.includes('revision'));
-  phase = 'load'; el('load').click(); await wait(() => el('structure').options.length === 29);
+  phase = 'load';
+  const beforeLoad = el('status').textContent;
+  el('load').click();
+  await wait(() => el('structure').options.length === 29 || el('status').textContent !== beforeLoad);
+  if (el('structure').options.length !== 29) throw Error('LOAD_UNAVAILABLE');
   const choose = name => {
     const option = [...el('structure').options].find(o => o.textContent === name);
     if (!option) throw Error('SELECTION');
@@ -37,4 +41,4 @@ try {
   await new Promise(r => setTimeout(r, 100));
   const stale = el('run').disabled && !el('preview').textContent && !el('result').textContent;
   await report({ ok: true, result, unsupported, cancelled, stale });
-} catch { await report({ ok: false, phase }); }
+} catch (error) { await report({ ok: false, phase, code: error?.message === 'LOAD_UNAVAILABLE' ? 'LOAD_UNAVAILABLE' : 'UNCLASSIFIED' }); }

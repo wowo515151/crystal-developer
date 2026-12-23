@@ -1,5 +1,6 @@
 import { executeVerifiedRetainedReciprocalPlane } from '../../../packages/chains/src/retained-reciprocal-plane.ts';
 import { projectVerifiedRetainedGeometry } from '../../../packages/chains/src/retained-geometry-projection.ts';
+import { inspectVerifiedRetainedStructure } from '../../../packages/data/src/retained-structure.ts';
 
 /** Explicit, disposable selection and execution in the owned workbench. */
 export function mountRetainedPlaneView(root, host) {

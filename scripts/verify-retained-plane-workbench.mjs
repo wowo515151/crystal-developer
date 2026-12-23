@@ -73,7 +73,8 @@ try {
   const report = await outcome;
   if (!report.ok) {
     const phases = ['project', 'load', 'check', 'run', 'unsupported', 'cancel', 'stale'];
-    throw Error('BROWSER_FIXTURE_' + (phases.includes(report.phase) ? report.phase.toUpperCase() : 'UNKNOWN'));
+    throw Error('BROWSER_FIXTURE_' + (phases.includes(report.phase) ? report.phase.toUpperCase() : 'UNKNOWN')
+      + (report.code === 'LOAD_UNAVAILABLE' ? '_UNAVAILABLE' : ''));
   }
   check(report.unsupported === true, 'BROWSER_UNSUPPORTED_ASSERTION');
   check(report.cancelled === true, 'BROWSER_CANCEL_ASSERTION');
