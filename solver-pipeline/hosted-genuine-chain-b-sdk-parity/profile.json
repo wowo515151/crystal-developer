@@ -2295,8 +2295,8 @@
     },
     {
       "path": "scripts/verify-genuine-chain-b-sdk-parity.mjs",
-      "gitBlob": "1f4d794061fd793cf00c78eb2948d71278718350",
-      "sha256": "b5ebab47547d7dc498496dd03c0eb408666759cbecbc5389e8dca9f1b6214f76",
+      "gitBlob": "326056e80efdcfab9bdfaeab6328524489df18f7",
+      "sha256": "9e420d00389198de4018a669db95b126b14ea192fbd4c0db1f370fc345128fa1",
       "bytes": 9966
     },
     {

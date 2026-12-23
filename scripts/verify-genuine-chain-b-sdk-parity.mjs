@@ -65,7 +65,7 @@ try {
   const outcome = new Promise((resolve, fail) => { accept = resolve; reject = fail; });
   server = createServer(async (request, response) => {
     if (request.headers.host !== new URL(origin).host) { response.writeHead(400); response.end(); return; }
-    if (request.method === 'POST' && request.url === '/__genuine_chain_b_sdk_bridge') {
+    if (request.url === '/__genuine_chain_b_sdk_bridge' && request.method === 'POST') {
       if (bridgeUsed || request.headers.origin !== origin || request.headers['x-fixture-nonce'] !== nonce) {
         response.writeHead(403); response.end(); return;
       }
