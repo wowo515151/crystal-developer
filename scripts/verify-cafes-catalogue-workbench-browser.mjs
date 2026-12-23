@@ -65,8 +65,10 @@ try {
   check(routes.has(missingRoute), 'MISSING_FIXTURE_PRESENT'); routes.delete(missingRoute);
   const html = routes.get(prefix + 'index.html').toString('utf8');
   check(html.split('</body>').length === 2 && html.includes('id="cafes-workbench-panel" hidden'), 'HTML_BINDING');
+  const fixtureURL = new URL('./' + fixturePath, 'http://127.0.0.1' + prefix + 'index.html');
+  check(routes.has(fixtureURL.pathname) && routes.get(fixtureURL.pathname) === fixture, 'FIXTURE_ROUTE_BINDING');
   routes.set(prefix + 'index.html', Buffer.from(html.replace('</body>',
-    '<script type="module" src="./tests/cafes-workbench-browser-fixture.mjs"></script>\n</body>')));
+    '<script type="module" src="./' + fixturePath + '"></script>\n</body>')));
   server = createServer(async (req, res) => {
     if (req.headers.host !== new URL(origin).host) { res.writeHead(400); res.end(); return; }
     if (req.method === 'POST' && req.url === '/__cafes-result') {
