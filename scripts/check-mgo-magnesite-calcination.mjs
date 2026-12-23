@@ -15,6 +15,9 @@ assert.equal(analog.limits.gasMeasurement, null);
 const context = { feedPhase: 'magnesite', feedForm: 'mixed-ore-powder', productPhase: 'periclase',
   temperatureC: 400, dwellSeconds: 1800, atmosphere: null };
 const nominal = assessMgoMagnesiteCalcinationContext(context);
+assert.equal(nominal.source.citation, analog.source.citation);
+assert.equal(nominal.source.licenseUrl, 'https://creativecommons.org/licenses/by-sa/4.0/');
+assert.equal(nominal.source.adaptation, analog.source.adaptation);
 assert.deepEqual(assessNativeMgoMagnesiteCalcination(context), nominal);
 const command = { protocolVersion: 1, requestId: 'analog:context', method: 'materials.mgoMagnesiteCalcination.context', arguments: [context] };
 const response = JSON.parse(dispatchMgoMagnesiteCalcinationAgent(JSON.stringify(command)));
