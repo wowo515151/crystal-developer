@@ -523,7 +523,7 @@
     },
     {
       "path": "packages/chains/src/candidate-proposal-service.ts",
-      "sha256": "35568ba6e56ae941bd1b342b764e72aace65f0ded55c5877b9593181870eeb34"
+      "sha256": "6e7b5b12163773223bc51bd9aaebf7b5eb2a177f1d81987ee3928d9648d45f3a"
     },
     {
       "path": "packages/candidates/src/proposals.ts",

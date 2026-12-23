@@ -213,6 +213,58 @@ export async function runDeclaredCandidateScreen(raw: unknown, signal?: AbortSig
     definitionSHA256: execution.definitionSHA256, inputsSHA256: execution.inputsSHA256 });
 }
 
+// A single independently published powder-diffraction record. These facts do
+// not supply a complete ordered cell and cannot enter the arrangement matcher.
+const kclDiffractionContext = freezeChain({
+  id: 'nbs:circ539v1:section2.38:table39', formula: 'KCl', specimen: 'Mallinckrodt Chemical Works KYD-1',
+  method: 'X-ray powder diffraction', temperatureCelsius: 25, cubicLatticeAngstrom: 6.2931,
+  reportedSpaceGroup: 'Fm-3m', spaceGroupBasis: 'Prior Bragg work cited by the source',
+  pressure: 'unreported', completeSiteCoordinates: false, occupancies: 'unreported',
+  attribution: {
+    author: 'Howard E. Swanson and Eleanor Tatge', title: 'Standard X-ray Diffraction Powder Patterns, NBS Circular 539, volume 1',
+    year: 1953, doi: '10.6028/NBS.CIRC.539v1', section: '2.38, table 39',
+    url: 'https://doi.org/10.6028/NBS.CIRC.539v1',
+    rights: 'US federal government work, generally public domain in the United States',
+    rightsURL: 'https://www.nist.gov/open/license',
+    adaptation: 'Selected factual fields only. No diffraction table or narrative reproduced.',
+  },
+});
+
+/** Separate contextual comparison against one experimental record. The
+ * existing two-parent arrangement screen and its denominator remain intact.
+ * Only a freshly generated native screen can supply the candidate here.
+ */
+export async function runDeclaredCandidateReferenceContext(raw: unknown, signal?: AbortSignal) {
+  const result = await runDeclaredCandidateScreen(raw, signal);
+  active(signal);
+  const screening = result.screening as Awaited<ReturnType<CandidateScreenAuthority['screen']>>;
+  const candidates = screening.batch.candidates.map(candidate => {
+    const parent = candidate.generation.parent;
+    const composition = candidate.composition.elements;
+    const counts = new Map(composition.map(entry => [entry.element, entry.amount]));
+    const k = Number(counts.get('K')), cl = Number(counts.get('Cl'));
+    const eligible = parent.prototypeSHA256 === 'd63649967b2012e9da9b683ddbb6e5b0444ca960ca01587eebc0fe9b5cb8385a' &&
+      parent.policySHA256 === '4100ac294f51dbb6f30f8fff7092a3a6f364b1a1bcb7934333c58f0cfbae7305' &&
+      candidate.generation.transforms.length === 1 && candidate.generation.transforms[0].targetElement === 'K' &&
+      counts.size === 2 && Number.isSafeInteger(k) && k > 0 && k === cl;
+    return { candidateId: candidate.id, geometryStatus: candidate.geometryStatus,
+      compositionContext: eligible ? 'matches-reported-KCl' as const : 'no-composition-match' as const,
+      referenceId: eligible ? kclDiffractionContext.id : null,
+      candidateSpaceGroup: 'not-determined' as const, prototypeAssignment: 'not-established' as const,
+      geometryComparison: 'unknown-incomplete-reference-sites' as const,
+      conditionsComparison: 'unestablished-candidate-conditions' as const,
+      modelApplicability: 'not-evaluated' as const, disposition: 'abstained' as const };
+  });
+  active(signal);
+  return freezeChain({ kind: 'declared-candidate-reference-context' as const, version: 1,
+    scientificQualification: false as const, screen: result, context: {
+      referenceDenominator: 1, reference: kclDiffractionContext, candidates,
+      limitations: ['Composition context only. The source provides no complete site model for arrangement comparison.',
+        'Source lattice and reported space group describe the measured reference. Candidate geometry is unrelaxed.',
+        'No candidate phase, properties, stability, prototype, or global novelty is established.'],
+    } });
+}
+
 // This installed pack is authored software demonstration data, never a physical route.
 const terminalDemoSHA256 = '33e0511bc98c1093087d2c4296c4456352bc1c7e66e116181a1285c55efdc201';
 export const declaredTerminalSource = Object.freeze({
