@@ -110,10 +110,29 @@ export function buildOwnedWorkbench(output, root = rootDefault) {
     ['openchemlib-LICENSE.txt', null, null]
   ];
   if (ocl.every(([name]) => existsSync(resolve(root, 'assets/solvers', name)))) {
+    // The provisioner records the selected archive members after integrity
+    // verification. Require that receipt as well as the fixed module pins.
+    const receiptPath = 'assets/solvers/packages.json', receiptFile = resolve(root, receiptPath);
+    check(relative(root, realpathSync(receiptFile)).split(sep).join('/') === receiptPath, 'Invalid OCL receipt path');
+    const receiptBytes = readFileSync(receiptFile);
+    check(receiptBytes.length <= 65536, 'Oversized OCL receipt');
+    const receipt = JSON.parse(receiptBytes.toString('utf8'));
+    const packages = receipt.packages?.filter(p => p.name === 'openchemlib') ?? [];
+    check(receipt.schema === 1 && packages.length === 1, 'Invalid OCL receipt');
+    const pkg = packages[0];
+    check(pkg.version === '9.26.0' && pkg.license === 'BSD-3-Clause' &&
+      pkg.url === 'https://registry.npmjs.org/openchemlib/-/openchemlib-9.26.0.tgz' &&
+      pkg.integrity === 'sha512-pbB641c9ykhZC8eRjqQzaaYhMOWiyp2RTsZo/fvgw7fie6fvMkgzsSvK+6/ERSOTZzyZ4X8ukhJG/MxI7aGFMA==',
+    'OCL receipt package mismatch');
+    const members = { 'openchemlib.js': 'package/dist/openchemlib.js',
+      'resources.json': 'package/dist/resources.json', 'openchemlib-LICENSE.txt': 'package/LICENSE' };
     for (const [name, size, sha256] of ocl) {
       const path = 'assets/solvers/' + name, full = resolve(root, path);
       check(relative(root, realpathSync(full)).split(sep).join('/') === path, 'Invalid OCL asset path');
       const bytes = readFileSync(full);
+      const records = pkg.files?.filter(f => f.publishedPath === path && f.member === members[name]) ?? [];
+      check(records.length === 1 && records[0].bytes === bytes.length && records[0].sha256 === digest(bytes),
+        'OCL asset does not match provisioning receipt: ' + name);
       if (sha256) check(bytes.length === size && digest(bytes) === sha256, 'OCL asset identity mismatch: ' + name);
       else check(bytes.length > 0 && bytes.length <= 16384 && /copyright/i.test(bytes.toString('utf8')) &&
         /Redistribution and use in source and binary forms/i.test(bytes.toString('utf8')), 'Invalid OCL license notice');
