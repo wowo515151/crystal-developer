@@ -12,7 +12,7 @@ assert.equal(process.env.GITHUB_EVENT_NAME, 'workflow_dispatch');
 assert.equal(process.env.GITHUB_REF, 'refs/heads/main');
 assert.equal(process.env.GITHUB_WORKFLOW_REF,
   'wowo515151/crystal-developer/.github/workflows/' +
-  (process.argv.includes('--workbench') ? 'pubchem-mmff94-workbench.yml' : process.argv.includes('--agent') ? 'pubchem-mmff94-agent.yml' : process.argv.includes('--sdk-parity') ? 'pubchem-mmff94-sdk.yml' :
+  (process.argv.includes('--breadth') ? 'pubchem-mmff94-breadth.yml' : process.argv.includes('--workbench') ? 'pubchem-mmff94-workbench.yml' : process.argv.includes('--agent') ? 'pubchem-mmff94-agent.yml' : process.argv.includes('--sdk-parity') ? 'pubchem-mmff94-sdk.yml' :
     process.argv.includes('--cohort') ? 'pubchem-mmff94-cohort.yml' : 'pubchem-mmff94-genuine.yml') + '@refs/heads/main');
 assert.equal(process.env.GITHUB_RUN_ATTEMPT, '1');
 assert.match(process.env.EXPECTED_SHA || '', /^[0-9a-f]{40}$/);

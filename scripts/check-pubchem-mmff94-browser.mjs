@@ -1,6 +1,6 @@
 // GitHub-hosted UI contract only. Synthetic transport; no solver runtime is provisioned.
 import { spawn, execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { canonical } from '../packages/imports/src/json.ts';
@@ -12,17 +12,42 @@ import { makeFixtureFetch } from './pubchem-identity-fixtures.mjs';
 const check = (condition, code) => { if (!condition) throw Error(code); };
 const genuine = process.argv.includes('--genuine-record');
 const cohort = process.argv.includes('--cohort');
+const breadth = process.argv.includes('--breadth');
 const sdkParity = process.argv.includes('--sdk-parity');
 check(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY === 'wowo515151/crystal-developer'
   && process.env.GITHUB_RUN_ATTEMPT === '1' && process.env.GITHUB_SHA === process.env.EXPECTED_SHA, 'HOST_SCOPE');
 if (genuine) check(process.env.GITHUB_WORKFLOW_REF ===
   'wowo515151/crystal-developer/.github/workflows/' +
-  (sdkParity ? 'pubchem-mmff94-sdk.yml' : cohort ? 'pubchem-mmff94-cohort.yml' : 'pubchem-mmff94-genuine.yml') + '@refs/heads/main', 'LIVE_SCOPE');
+  (breadth ? 'pubchem-mmff94-breadth.yml' : sdkParity ? 'pubchem-mmff94-sdk.yml' : cohort ? 'pubchem-mmff94-cohort.yml' : 'pubchem-mmff94-genuine.yml') + '@refs/heads/main', 'LIVE_SCOPE');
 const chrome = '/opt/google/chrome/google-chrome';
 const version = execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).trim();
 const capture = sdkParity ? await acquirePubChemIdentityCapture(['4133']) : null;
 const native = sdkParity ? await runPubChemMMFF94Selection(capture, '4133') : null;
-const server = sdkParity ? createPubChemMMFF94Server({ acquire: async ([cid]) => {
+const observed = new Map();
+// Notation observations only. Bracket contents are excluded from ring-closure
+// detection, and none of these hints is a chemical interpretation.
+function observe(record) {
+  const p = record.properties;
+  const props = p.status === 'captured' && p.cidCheck === 'matched' ? p.properties : null;
+  const smiles = props?.SMILES;
+  const outsideBrackets = typeof smiles === 'string' ? smiles.replace(/\[[^\]]*\]/gu, '') : null;
+  return {
+    properties: p.status === 'captured' ? (p.cidCheck === 'matched' ? 'matched' : p.cidCheck) : p.reason,
+    charge: props?.Charge ?? null,
+    componentSeparator: typeof smiles === 'string' ? smiles.includes('.') : null,
+    ringClosureNotation: outsideBrackets === null ? null : /[0-9]/u.test(outsideBrackets),
+    heteroatomNotation: typeof smiles === 'string' ? /Cl|Br|[NOSPFIBnos]|\[(?:\d+)?(?:Cl|Br|[NOSPFIBnos])/u.test(smiles) : null,
+    stereoNotation: typeof smiles === 'string' ? /[@/\\]/u.test(smiles) : null,
+    sdfDimension: record.sdf.status === 'captured' && record.sdf.cidCheck === 'matched' ? record.sdf.dimension : null,
+    sdfStatus: record.sdf.status === 'captured' ? record.sdf.cidCheck : record.sdf.reason
+  };
+}
+const server = breadth ? createPubChemMMFF94Server({ acquire: async (cids, options) => {
+  check(cids.length === 1 && !observed.has(cids[0]), 'SINGLE_PREPARATION');
+  const capture = await acquirePubChemIdentityCapture(cids, options);
+  observed.set(cids[0], observe(capture.records[0]));
+  return capture;
+} }) : sdkParity ? createPubChemMMFF94Server({ acquire: async ([cid]) => {
   check(cid === '4133', 'CAPTURE_BINDING'); return capture;
 } }) : genuine ? createPubChemMMFF94Server() : createPubChemMMFF94Server({
   search: async query => [{ id: '900000001', title: query }],
@@ -105,18 +130,21 @@ try {
   }
   await send('Page.navigate', { url: 'http://127.0.0.1:' + server.address().port + '/' });
   await wait("typeof document.getElementById('search')?.onclick === 'function'", 'MODULE_READY');
-  if (cohort) {
+  if (cohort || breadth) {
     check(genuine, 'COHORT_SCOPE');
     // Planned classes are hypotheses. Identity hints describe the captured representation only.
-    const planned = [
+    const planned = breadth ? JSON.parse(readFileSync('scripts/pubchem-mmff94-breadth.json', 'utf8')).records.map(r => [r.cid, r.planned]) : [
       ['702','small alcohol'], ['2519','heterocycle'], ['5793','stereochemical sugar'],
       ['223','ion'], ['5234','disconnected salt']
     ];
+    check(!breadth || planned.length === 12 && new Set(planned.map(r => r[0])).size === 12, 'BREADTH_PROTOCOL');
     const rows = [];
+    let providerStopped = false;
     for (const [cid, plannedClass] of planned) {
       const row = { cid, plannedClass, retrieved: false, inputReady: false, eligible: false,
         attempted: false, completed: false, converged: null, independentlyValidated: false };
       rows.push(row);
+      if (providerStopped) { row.exclusion = 'provider-stop-no-retry'; continue; }
       let phase = 'search';
       try {
         await evaluate("document.getElementById('query').value=" + JSON.stringify(cid) + ";document.getElementById('search').click()");
@@ -128,9 +156,11 @@ try {
         const ready = await evaluate("document.getElementById('input').value.length > 0");
         const state = await evaluate("document.getElementById('status').textContent");
         row.identityHints = hints; row.retrieved = !!hints; row.inputReady = ready;
+        if (breadth) row.observed = observed.get(cid) ?? null;
         if (!hints) {
           row.failure = state.startsWith('Provider failure') ? 'provider-properties-unavailable'
             : state.startsWith('Provider or preparation failure') ? 'request-failure' : 'identity-unavailable';
+          if (breadth && ['rate-limit','access-denied','authentication','timeout','network','temporarily-unavailable','provider-error'].includes(row.observed?.properties)) providerStopped = true;
           continue;
         }
         if (!ready) { row.failure = 'input-shape'; continue; }
@@ -143,20 +173,32 @@ try {
         await evaluate("document.getElementById('run').click()");
         await wait("document.getElementById('status').textContent !== 'Running MMFF94.'", 'COHORT_SOLVER');
         const outcome = await evaluate("document.getElementById('status').textContent");
-        if (outcome !== 'MMFF94 completed.') { row.failure = 'solver-or-parameter'; continue; }
+        if (outcome !== 'MMFF94 completed.') {
+          row.failure = outcome.startsWith('Solver result failed validation') ? 'result-validation'
+            : outcome === 'Solver timeout.' ? 'solver-timeout'
+            : outcome.startsWith('Solver or parameter failure') ? 'solver-or-parameter' : 'solver-interface';
+          continue;
+        }
         const metrics = await evaluate("JSON.parse(document.getElementById('result').textContent).metrics.map(({label,value}) => ({label,value}))");
         row.completed = metrics.some(m => m.label.includes('Minimized') && Number.isFinite(m.value));
         const code = metrics.find(m => m.label === 'Minimizer return code')?.value;
         row.converged = Number.isFinite(code) ? code === 0 : null;
         if (!row.completed) row.failure = 'missing-finite-metric';
-      } catch { row.failure = phase + '-timeout-or-interface'; }
+      } catch {
+        row.failure = phase + '-timeout-or-interface';
+        if (breadth && (phase === 'search' || phase === 'provider')) providerStopped = true;
+      }
     }
     const count = key => rows.filter(row => row[key] === true).length;
-    console.log(JSON.stringify({ browser: version, scope: 'exploratory neutral single-component notation pilot',
+    console.log(JSON.stringify({ browser: version, scope: breadth ? 'bounded exploratory notation and engineering execution; no chemical interpretation' : 'exploratory neutral single-component notation pilot',
       counts: { requested: rows.length, retrieved: count('retrieved'), inputReady: count('inputReady'),
         eligible: count('eligible'), attempted: count('attempted'), completed: count('completed'),
         converged: count('converged'), convergenceReported: rows.filter(r => r.converged !== null).length,
-        independentlyValidated: count('independentlyValidated') }, rows, rawBodiesPublished: false }));
+        independentlyValidated: count('independentlyValidated') }, rows, rawBodiesPublished: false,
+      retrievalDefinition: 'matched provider properties; SDF status reported separately',
+      eligibilityDefinition: 'input-ready, declared zero charge and no component separator',
+      classEvidence: 'observed SMILES notation hints only; no chemical interpretation',
+      scientificQualification: false }));
   } else {
   await evaluate("document.getElementById('query').value=" + JSON.stringify(genuine ? '4133' : 'synthetic') + ";document.getElementById('search').click()");
   await wait("document.getElementById('matches').options.length === 1", 'SEARCH');

@@ -1,0 +1,18 @@
+{
+  "format": "pubchem-mmff94-breadth-protocol@1",
+  "scope": "Exploratory input-shape and engineering execution only; no physical qualification",
+  "records": [
+    { "cid": "962", "planned": "small-neutral" },
+    { "cid": "702", "planned": "small-neutral-alcohol" },
+    { "cid": "887", "planned": "larger-heteroatom-neutral" },
+    { "cid": "241", "planned": "aromatic-ring" },
+    { "cid": "2519", "planned": "heteroatom-ring" },
+    { "cid": "2244", "planned": "larger-heteroatom-ring" },
+    { "cid": "1983", "planned": "larger-heteroatom-ring" },
+    { "cid": "5793", "planned": "stereochemical-notation" },
+    { "cid": "5997", "planned": "larger-stereochemical-ring" },
+    { "cid": "1176", "planned": "larger-heteroatom-neutral" },
+    { "cid": "223", "planned": "possible-ion" },
+    { "cid": "5234", "planned": "possible-disconnected" }
+  ]
+}
