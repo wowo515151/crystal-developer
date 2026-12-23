@@ -465,9 +465,9 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-gpujs-chain.mjs",
-      "gitBlob": "09c455c66b08d899fcd7095c394e31c089df7774",
-      "sha256": "5db8ff92bfa8b66d36d5c8ae0c67179106f4efaab0ee85a8d5e71343d0c756d0",
-      "bytes": 6015
+      "gitBlob": "b84bc50bee5e5c5cbec8f9600899b5f58cef0b30",
+      "sha256": "12121a374108482ef6e5ed3a1d8562ceac0e750cb1c1db023fcd07ab3b4785da",
+      "bytes": 6050
     },
     {
       "path": "apps/web/owned-workbench/index.html",
@@ -2235,9 +2235,9 @@
     },
     {
       "path": "scripts/run-gpujs-chain-phase.mjs",
-      "gitBlob": "899a3e7357b887b829ef6fbdf2316524e8d47dda",
-      "sha256": "82f2375c358aa115d070b457c163512c1e836c31da758c6ae7d1904d2256ae21",
-      "bytes": 730
+      "gitBlob": "2c0d9efd880d82230eab8cee82082652fe2e010a",
+      "sha256": "1fa1717edec20d266cac3c5b4ff0ffbe41d188da8e6469cf131c1e782320f3ab",
+      "bytes": 765
     },
     {
       "path": "scripts/stage-dataviewer-selected-solvers.mjs",
@@ -2289,9 +2289,9 @@
     },
     {
       "path": "scripts/verify-gpujs-chain.mjs",
-      "gitBlob": "5c7b419fcb7c21b9ba5db5140ce51bdbb0c17173",
-      "sha256": "20a78f19ebbdb01b25edff9da7e3868fa3c92dc48d1a412074edce360980f54e",
-      "bytes": 7385
+      "gitBlob": "dfab45c45c54d086ee394343245edd2ccc662287",
+      "sha256": "17d08a94776553971461e29df20891500fb85c217b54fac972691fe7b387e467",
+      "bytes": 7420
     },
     {
       "path": "scripts/verify-indexed-source-profile.mjs",

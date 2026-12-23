@@ -92,16 +92,16 @@ try {
   check(JSON.stringify(await run(input)) === JSON.stringify([19,22,43,50]), 'REUSE');
   const lost = holdFirstAcknowledgement();
   const failed = runGpuJsMatmulProduct(input).then(()=>false, ()=>true);
-  await until(()=>!!lost.delivered, 'QUARANTINE');
-  check(lost.realCleanup, 'QUARANTINE');
+  await until(()=>!!lost.delivered, 'Q_WAIT');
+  check(lost.realCleanup, 'Q_ACK');
   lost.worker.dispatchEvent(new Event('messageerror'));
-  check(await failed, 'QUARANTINE');
+  check(await failed, 'Q_EVENT');
   const closed = gpuJsMatmulLifecycleSnapshot();
-  check(closed.quarantined === 1 && closed.closed && closed.running === 1 &&
-    await runGpuJsMatmulProduct(input).then(()=>false, ()=>true), 'QUARANTINE');
+  check(closed.quarantined === 1 && closed.closed && closed.running === 1, 'Q_CLOSE');
+  check(await runGpuJsMatmulProduct(input).then(()=>false, ()=>true), 'Q_REJECT');
   code = 'PASS';
 } catch (error) {
-  code = ['AVAILABILITY','PLAN','INVALID','RESULT','PRODUCT','LEGACY','REFERENCE','CANCEL','REUSE','LEASE','ACK','SURVIVOR','QUARANTINE'].includes(error?.message) ? error.message : 'OTHER';
+  code = ['AVAILABILITY','PLAN','INVALID','RESULT','PRODUCT','LEGACY','REFERENCE','CANCEL','REUSE','LEASE','ACK','SURVIVOR','Q_WAIT','Q_ACK','Q_EVENT','Q_CLOSE','Q_REJECT'].includes(error?.message) ? error.message : 'OTHER';
 } finally { globalThis.Worker = NativeWorker; }
 await fetch('/__gpujs_chain_result', {method:'POST',headers:{'content-type':'application/json',
   'x-probe-nonce':new URL(location.href).searchParams.get('nonce')},body:JSON.stringify({code})});
