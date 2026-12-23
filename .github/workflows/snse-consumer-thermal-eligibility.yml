@@ -1,0 +1,63 @@
+name: SnSe consumer thermal eligibility
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.repository == 'wowo515151/crystal-developer' && github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Retrieve exact first-party consumer sources
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone \
+            /scripts/check-snse-consumer-thermal-eligibility.mjs \
+            /packages/sdk/src/snse-source-agent.mjs /packages/sdk/src/snse-source-native.mjs \
+            /packages/chains/src/snse-source-comparison.ts /packages/chains/src/sha256.ts \
+            /packages/data/src/te-nguyen-snse-reference.mjs /packages/data/src/te-zhou-snse-reference.mjs \
+            /packages/thermoelectric/src/nguyen-snse-reference.ts /packages/thermoelectric/src/zhou-snse-reference.ts \
+            /packages/thermoelectric/src/zhou-snse-thermal-join-check.ts /packages/thermoelectric/src/derive.ts \
+            /packages/thermoelectric/src/curves.ts /packages/thermoelectric/src/scalar.ts \
+            /packages/contracts/src/json.ts /packages/core/src/properties.ts /packages/imports/src/json.ts
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+      - name: Verify consumer eligibility and unmatched condition
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" ]]
+          export GIT_NO_LAZY_FETCH=1
+          if result=$("$node" --experimental-strip-types scripts/check-snse-consumer-thermal-eligibility.mjs 2>/dev/null); then
+            [[ "$result" == SNSE_CONSUMER_THERMAL_ELIGIBILITY_PASSED ]]
+            echo "$result"
+          else
+            echo SNSE_CONSUMER_THERMAL_ELIGIBILITY_FAILED
+            exit 1
+          fi

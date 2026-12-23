@@ -2,6 +2,7 @@ import { nguyenSnSeCurveInputs } from '../../data/src/te-nguyen-snse-reference.m
 import { zhouSnSeElectricalCurveInputs } from '../../data/src/te-zhou-snse-reference.mjs';
 import { calculateNguyenSnSeReference } from '../../thermoelectric/src/nguyen-snse-reference.ts';
 import { calculateZhouSnSeElectricalReference } from '../../thermoelectric/src/zhou-snse-reference.ts';
+import { inspectZhouSnSeThermalJoin } from '../../thermoelectric/src/zhou-snse-thermal-join-check.ts';
 
 export type SnSeSource = 'nguyen' | 'zhou';
 export function snseSourceTemperatures(source: SnSeSource): readonly number[] {
@@ -16,6 +17,7 @@ export async function compareSnSeSource(source: SnSeSource, temperatureK: number
   if ((source !== 'nguyen' && source !== 'zhou') || !Number.isFinite(temperatureK) || temperatureK <= 0 || temperatureK > 10000)
     fail('VALIDATION_FAILED');
   const reference = source === 'nguyen' ? await calculateNguyenSnSeReference() : await calculateZhouSnSeElectricalReference();
+  const thermalEligibility = source === 'zhou' ? await inspectZhouSnSeThermalJoin() : null;
   if (signal?.aborted) fail('CANCELLED');
   const curves = source === 'nguyen' ? nguyenSnSeCurveInputs : zhouSnSeElectricalCurveInputs;
   const snapshot = reference.sourceSnapshot as unknown as Record<string, any>;
@@ -26,7 +28,7 @@ export async function compareSnSeSource(source: SnSeSource, temperatureK: number
   const metadata = { source, temperatureK, sourceInfo, sourceSnapshotSHA256: reference.sourceSnapshotSHA256,
     curveSHA256: reference.curveSHA256, scope: 'source-class-only' as const, scientificAdmission: false as const,
     specimenIdentity: 'unverified' as const, uncertainty: 'not-propagated' as const,
-    thermalJoin: 'unavailable' as const, interpolation: 'none' as const };
+    thermalJoin: 'unavailable' as const, thermalEligibility, interpolation: 'none' as const };
   const row = reference.results.find(item => item.temperatureK === temperatureK);
   if (!row) return { ...metadata, status: 'unknown' as const, reason: 'EXACT_SOURCE_KNOT_REQUIRED', inputs: null, calculation: null };
   const inputs = curves.map(curve => ({ quantity: curve.quantity, unit: curve.unit,

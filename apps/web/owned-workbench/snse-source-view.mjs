@@ -33,7 +33,8 @@ export function mountSnSeSourceView(container) {
       const value = await compareSnSeSource(el('source').value, Number(el('temperature').value), controller.signal);
       if (!disposed && token === generation) {
         el('result').textContent = JSON.stringify(value, null, 2);
-        el('status').textContent = value.status === 'unknown' ? 'No exact source knot.' : 'Source comparison complete.';
+        el('status').textContent = value.status === 'unknown' ? 'No exact source knot.' :
+          value.thermalEligibility?.status === 'abstained' ? 'Source comparison complete. ZT unavailable: specimen and thermal conditions are unestablished.' : 'Source comparison complete.';
       }
     } catch { if (!disposed && token === generation) el('status').textContent = 'Source comparison unavailable.'; }
     finally { if (!disposed && token === generation) { pending = undefined; el('cancel').disabled = true; } }
