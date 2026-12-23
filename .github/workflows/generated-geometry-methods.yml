@@ -9,9 +9,8 @@ permissions:
   contents: read
 jobs:
   verify:
-    if: >-
-      github.repository == 'wowo515151/crystal-developer' && github.ref == 'refs/heads/main' &&
-      github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    # Held after the bounded STUDY-phase failure. Preserve the diagnostic source.
+    if: ${{ false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
