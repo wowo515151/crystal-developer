@@ -44,7 +44,7 @@ jobs:
             'https://github.com/aflow-org/aflow/releases/download/v4.1/aflow-4.1-ubuntu24-amd64.deb' \
             --output "$RUNNER_TEMP/cd-broad-compact/aflow.deb"
       - id: study
-        name: Run fixed structural split and conditional fit in isolated network
+        name: Run fixed pre-target structural grouping in isolated network
         if: steps.aflow.outcome == 'success' && steps.source.outcome == 'success'
         shell: bash
         run: |
@@ -91,14 +91,6 @@ jobs:
         with:
           name: signature-cohort-study-report
           path: signature-cohort-evidence/report.json
-          if-no-files-found: error
-          retention-days: 30
-      - name: Retain only a passing unadopted coefficient proposal
-        if: success() && hashFiles('signature-cohort-evidence/proposal.json') != ''
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
-        with:
-          name: signature-cohort-unadopted-proposal
-          path: signature-cohort-evidence/proposal.json
           if-no-files-found: error
           retention-days: 30
       - name: Remove exact private runner directory

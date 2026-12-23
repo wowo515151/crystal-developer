@@ -151,10 +151,12 @@ def _prototype_scheduler(executable, poscars, home, deadline, policy):
     active = {}
     width = policy["aflowPrototypeAxis"]["callBounds"]["concurrency"]
     stop_before = policy["aflowPrototypeAxis"]["callBounds"]["stopLaunchingSecondsBeforeDeadline"]
-    while active or time.monotonic() < deadline - stop_before:
-        while len(active) < width and time.monotonic() < deadline - stop_before:
+    exhausted = False
+    while active or not exhausted:
+        while len(active) < width and not exhausted and time.monotonic() < deadline - stop_before:
             ordinal = next(pending, None)
             if ordinal is None:
+                exhausted = True
                 break
             memory_bytes = policy["aflowPrototypeAxis"]["callBounds"]["addressSpaceBytesPerAflowProcess"]
             handle, error = AFLOW._start_matches(executable, poscars[ordinal], home, deadline,
@@ -164,6 +166,8 @@ def _prototype_scheduler(executable, poscars, home, deadline, policy):
             else:
                 active[ordinal] = handle
                 states[ordinal] = "running"
+        if time.monotonic() >= deadline - stop_before:
+            exhausted = True
         changed = False
         for ordinal, handle in list(active.items()):
             elapsed = time.monotonic() - handle["started"]
@@ -176,7 +180,7 @@ def _prototype_scheduler(executable, poscars, home, deadline, policy):
                 labels[ordinal] = _catalog_result(result, policy)
                 active.pop(ordinal)
                 changed = True
-        if not changed:
+        if not changed and active:
             time.sleep(0.05)
     for ordinal, handle in list(active.items()):
         result = AFLOW._stop_matches(handle, "trial-deadline")

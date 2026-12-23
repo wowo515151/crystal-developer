@@ -1,6 +1,8 @@
 import importlib.util
 from pathlib import Path
 import unittest
+from unittest.mock import patch
+import time
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("signature_study_test", ROOT / "model-pipeline/signature-cohort-study.py")
@@ -9,6 +11,19 @@ spec.loader.exec_module(study)
 
 
 class SignatureCohortTests(unittest.TestCase):
+    def test_existing_scheduler_exhausts_finite_inputs(self):
+        grouping = study.G
+        policy = grouping.load_policy()
+        runner = grouping.AFLOW
+        handle = {"started": time.monotonic()}
+        result = {"state": "matches-observed", "prototypeNames": ["AB_cP2_221_a_b-002"]}
+        with patch.object(runner, "_start_matches", return_value=(handle, None)) as start, \
+                patch.object(runner, "_finish_matches_if_complete", return_value=result):
+            labels, states = grouping._prototype_scheduler(None, {7: None}, None, time.monotonic() + 120, policy)
+        self.assertEqual(start.call_count, 1)
+        self.assertEqual(states, {7: "matches-observed"})
+        self.assertEqual(labels, {7: ["AB_cP2_221_a_b-002"]})
+
     def test_policy_and_role_intersection(self):
         p, base = study.policy()
         self.assertEqual(base["minimumCompositions"],

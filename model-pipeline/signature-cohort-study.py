@@ -5,7 +5,6 @@ import importlib.util
 import json
 import os
 from pathlib import Path
-import signal
 import subprocess
 import sys
 import tempfile
@@ -15,7 +14,6 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = ROOT / "model-pipeline/signature-cohort-policy.json"
 REPORT = ROOT / "signature-cohort-evidence/report.json"
-PROPOSAL = REPORT.with_name("proposal.json")
 spec = importlib.util.spec_from_file_location("cd_existing_broad_compact", ROOT / "model-pipeline/broad-compact-study.py")
 B = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(B)
@@ -27,6 +25,7 @@ def policy():
     p = json.loads(POLICY.read_bytes(), object_pairs_hook=G.AUDIT._unique)
     base = B.load_policy()
     if (p["schemaVersion"] != 1 or p["state"] != "prospective-one-hosted-run"
+            or p["executionBoundary"] != "Pre-target grouping and count eligibility only. No target access, fitting or admission in this study."
             or B.digest(base) != p["basePolicyCanonicalSHA256"]
             or p["sourceMembershipSHA256"] != G.load_policy()["source"]["broadMembership"]["membershipSHA256"]
             or p["bounds"] != {"prototypeSeconds": 1200, "overallSeconds": 1500,
@@ -141,7 +140,7 @@ def structural(archive, entry, pins, p, base, work, deb, report, deadline):
     if time.monotonic() >= deadline - 60:
         raise ValueError("STUDY_DEADLINE")
     report["activeBoundary"] = "prototype-observation"
-    labels, call_states = B.prototype_labels(executables[0], poscars, home,
+    labels, call_states = G._prototype_scheduler(executables[0], poscars, home,
         min(deadline, time.monotonic() + p["bounds"]["prototypeSeconds"]), G.load_policy())
     for i in ordinals:
         labels.setdefault(i, None)
@@ -165,7 +164,8 @@ def structural(archive, entry, pins, p, base, work, deb, report, deadline):
     path.chmod(0o400)
     fingerprint = hashlib.sha256(path.read_bytes()).hexdigest()
     report["freeze"] = {"sha256": fingerprint, "policySHA256": B.digest(p), "beforeTargetAccess": True,
-                        "fitEligible": eligible, "compositionCounts": retained, "quarantineReasons": reasons,
+                        "countMinimaMet": eligible, "fitAuthorized": False,
+                        "compositionCounts": retained, "quarantineReasons": reasons,
                         "populationLedgerSHA256": B.digest(ledger), "selectedRowsSHA256": B.digest(rows)}
     return rows, eligible, path, fingerprint, split, elements
 
@@ -180,7 +180,7 @@ def main():
     report = {"schemaVersion": 1, "kind": "signature-cohort-study", "sourceCommit": os.environ.get("GITHUB_SHA"),
         "workflowRunId": os.environ.get("GITHUB_RUN_ID"), "targetAccess": False, "nativeAdmission": False,
         "scientificAdmission": False, "browserEquivalence": "not-observed", "cleanup": False}
-    phase, temporary, proposal, code = "guard", None, None, 1
+    phase, temporary, code = "guard", None, 1
     try:
         p, base = policy()
         report["policySHA256"] = B.digest(p)
@@ -235,26 +235,9 @@ def main():
                 deadline = time.monotonic() + p["bounds"]["overallSeconds"]
                 rows, eligible, path, fingerprint, split, elements = structural(
                     archive, entry, pins, p, base, temporary, args.deb, report, deadline)
-                if eligible:
-                    phase = "conditional-fit"
-                    remaining = int(deadline - time.monotonic())
-                    if remaining < 1:
-                        raise ValueError("STUDY_DEADLINE")
-                    def expired(signum, frame):
-                        raise TimeoutError("STUDY_DEADLINE")
-                    signal.signal(signal.SIGALRM, expired)
-                    signal.alarm(remaining)
-                    try:
-                        report["targetAccess"] = True
-                        proposal = B.fit_stage(archive, entry, pins, base, rows, path, fingerprint, split, elements, report)
-                    finally:
-                        signal.alarm(0)
-                    if proposal:
-                        proposal.update(kind="unadopted-signature-cohort-coefficient-proposal", signaturePolicySHA256=B.digest(p))
-                    report["state"] = "conditional-fit-complete"
-                else:
-                    report["state"] = "completed-structural-coverage-insufficient"
-                    report["fitState"] = "withheld-before-target-access"
+                report["state"] = "completed-pretarget-grouping"
+                report["fitState"] = "withheld-before-target-access"
+                report["countMinimaMet"] = eligible
         report["cleanup"] = not temporary.exists()
         if not report["cleanup"]:
             raise ValueError("CLEANUP")
@@ -267,12 +250,6 @@ def main():
             "code": "BOUNDED_STAGE_FAILURE"}
         report["cleanup"] = temporary is not None and not temporary.exists()
     REPORT.parent.mkdir(parents=True, exist_ok=True)
-    if proposal is not None and code == 0:
-        body = json.dumps(proposal, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
-        if len(body) > 131072:
-            raise ValueError("PROPOSAL_BOUND")
-        PROPOSAL.write_bytes(body + b"\n")
-        report["proposalSHA256"] = hashlib.sha256(body).hexdigest()
     body = json.dumps(report, sort_keys=True, separators=(",", ":"), allow_nan=False).encode() + b"\n"
     if len(body) > 1048576:
         raise ValueError("REPORT_BOUND")
