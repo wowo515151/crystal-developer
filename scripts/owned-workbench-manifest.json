@@ -439,6 +439,14 @@
       "sha256": "6a45582e7969322db07837ee74d2a6cff235e1430bfe9e1a0773579e6489faac"
     },
     {
+      "path": "packages/sdk/src/gpujs-matmul-agent.mjs",
+      "sha256": "8f3068b2da1c3699223a75185bc9e8583576085cd77074c0ef9d044b675912cb"
+    },
+    {
+      "path": "packages/sdk/src/gpujs-matmul-browser.mjs",
+      "sha256": "7d64ac8e0b5f319af0c88dbe5e2866934972b501b28a70d5c90e865c2738c6fc"
+    },
+    {
       "path": "packages/sdk/src/pubchem-identity.mjs",
       "sha256": "f8e613f934e5daf4c21dfd6081e523d6e214309f8d2f1581ac0c44091521fbe6"
     },

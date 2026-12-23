@@ -1,8 +1,17 @@
 import { runGpuJsMatmul, runGpuJsMatmulProduct, gpuJsMatmulLifecycleSnapshot } from '/dataviewer/solvers/adapters/gpujs-matmul-host.mjs';
 // Hosted browser-only qualification of the shared fixed-operator chain.
 import { executeGpuJsMatmulChain, planGpuJsMatmulChain, gpuJsMatmulAvailability } from '/packages/chains/src/gpujs-matmul-study.js';
+import { executeGpuJsMatmulChain as sdkRun, gpuJsMatmulAvailability as sdkAvailability } from '/packages/sdk/src/gpujs-matmul-browser.mjs';
+import { dispatchGpuJsMatmulAgent } from '/packages/sdk/src/gpujs-matmul-agent.mjs';
 const check = (condition, code) => { if (!condition) throw Error(code); };
 let code = 'OTHER', controller, received = 0;
+let directResult;
+const command = input => ({ protocolVersion:1, requestId:'gpu-fixture', method:'studies.runGpuJsMatmul', arguments:[input] });
+const dispatch = async (value, signal) => JSON.parse(await dispatchGpuJsMatmulAgent(JSON.stringify(value), signal));
+const identityOf = result => {
+  const node = result.outputs[0];
+  return JSON.stringify([result.definitionSHA256,result.inputsSHA256,node.status,node.artifact,node.receipt]);
+};
 const NativeWorker = globalThis.Worker;
 // Delay delivery of a genuine worker acknowledgement, without replacing its result.
 function holdFirstAcknowledgement() {
@@ -41,6 +50,7 @@ try {
   }
   const run = async value => {
     const result = await executeGpuJsMatmulChain(value);
+    if (value === input) directResult = result;
     const node = result.outputs[0];
     check(node.status === 'succeeded' && node.receipt.inputSHA256 === result.inputsSHA256 &&
       node.artifact.value.provenance.backend === 'webgpu' && node.artifact.value.provenance.cleanup === 'completed' &&
@@ -58,6 +68,20 @@ try {
   const pair = await Promise.all([run(input),run({a:signed,b:identity})]);
   check(JSON.stringify(pair[0]) === JSON.stringify([19,22,43,50]) &&
     JSON.stringify(pair[1]) === JSON.stringify(signed.flat()), 'REFERENCE');
+  check(sdkAvailability().available, 'SDK_AVAILABILITY');
+  const sdk = await sdkRun(input), agent = await dispatch(command(input));
+  check(agent.ok && agent.requestId === 'gpu-fixture' && agent.method === 'studies.runGpuJsMatmul' &&
+    identityOf(directResult) === identityOf(sdk) && identityOf(sdk) === identityOf(agent.value), 'SDK_IDENTITY');
+  for (const invalid of [{...command(input),method:'studies.runGpuJsMatmul;import'},
+    {...command(input),url:'https://invalid.example/'}, command({...input,kernel:'return 1'}),
+    command({a:[[1]],b:[[1]]})]) {
+    const rejected = await dispatch(invalid);
+    check(!rejected.ok && rejected.error.code === 'VALIDATION_FAILED', 'AGENT_INVALID');
+  }
+  const pre = new AbortController(); pre.abort();
+  const preAgent = await dispatch(command(input),pre.signal), preSdk = await sdkRun(input,pre.signal);
+  check(!preAgent.ok && preAgent.error.code === 'CANCELLED' &&
+    preSdk.outputs[0].status === 'cancelled' && !preSdk.outputs[0].artifact, 'SDK_CANCEL');
   const legacy = await runGpuJsMatmul(input);
   check(JSON.stringify(legacy.metrics.map(x => x.value)) === JSON.stringify(pair[0]) &&
     legacy.provenance.backend === 'webgpu' && legacy.provenance.reference === 'f32-input-dot-product', 'LEGACY');
@@ -70,9 +94,12 @@ try {
       }, {once:true});
     }
   };
-  const cancelled = await executeGpuJsMatmulChain(input, controller.signal);
+  const cancelled = await sdkRun(input, controller.signal);
   check(received === 1 && cancelled.outputs[0].status === 'cancelled' &&
     !cancelled.outputs[0].artifact, 'CANCEL');
+  controller = new AbortController(); received = 0;
+  const agentCancelled = await dispatch(command(input), controller.signal);
+  check(received === 1 && !agentCancelled.ok && agentCancelled.error.code === 'CANCELLED', 'SDK_CANCEL');
   globalThis.Worker = NativeWorker;
   check(JSON.stringify(await run(input)) === JSON.stringify([19,22,43,50]), 'REUSE');
   const held = holdFirstAcknowledgement(), cancel = new AbortController();
@@ -102,7 +129,7 @@ try {
   check(await runGpuJsMatmulProduct(input).then(()=>false, ()=>true), 'Q_REJECT');
   code = 'PASS';
 } catch (error) {
-  code = ['AVAILABILITY','PLAN','INVALID','RESULT','PRODUCT','LEGACY','REFERENCE','CANCEL','REUSE','LEASE','ACK','SURVIVOR','Q_WAIT','Q_ACK','Q_EVENT','Q_CLOSE','Q_REJECT'].includes(error?.message) ? error.message : 'OTHER';
+  code = ['AVAILABILITY','PLAN','INVALID','RESULT','PRODUCT','LEGACY','REFERENCE','CANCEL','REUSE','LEASE','ACK','SURVIVOR','Q_WAIT','Q_ACK','Q_EVENT','Q_CLOSE','Q_REJECT','SDK_AVAILABILITY','SDK_IDENTITY','AGENT_INVALID','SDK_CANCEL'].includes(error?.message) ? error.message : 'OTHER';
 } finally { globalThis.Worker = NativeWorker; }
 await fetch('/__gpujs_chain_result', {method:'POST',headers:{'content-type':'application/json',
   'x-probe-nonce':new URL(location.href).searchParams.get('nonce')},body:JSON.stringify({code})});

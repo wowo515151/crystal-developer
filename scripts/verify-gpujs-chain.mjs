@@ -32,6 +32,14 @@ try {
   const unsupported = await executeGpuJsMatmulChain({a:[[1,0],[0,1]],b:[[1,0],[0,1]]});
   check(unsupported.outputs[0].status === 'failed' && unsupported.outputs[0].code === 'GPUJS_UNAVAILABLE' &&
     !unsupported.outputs[0].artifact,'NODE_UNAVAILABLE');
+  const sdk = await import('../packages/sdk/src/gpujs-matmul-browser.mjs');
+  const { dispatchGpuJsMatmulAgent } = await import('../packages/sdk/src/gpujs-matmul-agent.mjs');
+  const matrices = {a:[[1,0],[0,1]],b:[[1,0],[0,1]]};
+  const command = JSON.stringify({protocolVersion:1,requestId:'node-check',method:'studies.runGpuJsMatmul',arguments:[matrices]});
+  const sdkResult = await sdk.executeGpuJsMatmulChain(matrices);
+  const agentResult = JSON.parse(await dispatchGpuJsMatmulAgent(command));
+  check(!sdk.gpuJsMatmulAvailability().available && sdkResult.outputs[0].code === 'GPUJS_UNAVAILABLE' &&
+    !sdkResult.outputs[0].artifact && !agentResult.ok && agentResult.error.code === 'DEPENDENCY_UNAVAILABLE', 'NODE_SDK');
   const built = buildOwnedWorkbench(join(temp,'build'));
   const manifestBytes = readFileSync(join(built.output,'workbench-build.json'));
   check(sha(manifestBytes) === built.manifestSHA256,'BUILD_MANIFEST');
@@ -62,7 +70,7 @@ try {
         const chunks=[]; let size=0;
         for await (const chunk of request) { size+=chunk.length; check(size<=128,'REPORT'); chunks.push(chunk); }
         const report=JSON.parse(Buffer.concat(chunks).toString('utf8'));
-        check(Object.keys(report).length===1 && ['PASS','AVAILABILITY','PLAN','INVALID','RESULT','PRODUCT','LEGACY','REFERENCE','CANCEL','REUSE','LEASE','ACK','SURVIVOR','Q_WAIT','Q_ACK','Q_EVENT','Q_CLOSE','Q_REJECT','OTHER'].includes(report.code),'REPORT');
+        check(Object.keys(report).length===1 && ['PASS','AVAILABILITY','PLAN','INVALID','RESULT','PRODUCT','LEGACY','REFERENCE','CANCEL','REUSE','LEASE','ACK','SURVIVOR','Q_WAIT','Q_ACK','Q_EVENT','Q_CLOSE','Q_REJECT','SDK_AVAILABILITY','SDK_IDENTITY','AGENT_INVALID','SDK_CANCEL','OTHER'].includes(report.code),'REPORT');
         response.writeHead(200).end(); accept(report.code);
       } catch { response.writeHead(400).end(); reject(Error('REPORT')); }
       return;
