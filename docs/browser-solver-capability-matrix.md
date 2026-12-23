@@ -23,6 +23,25 @@ inputs, missing runtime and solver failures. A selected SMILES is not a
 preserved PubChem 3D conformer or proof of stereochemical equivalence. Other
 registry methods retain their own contracts and evidence below.
 
+### Owned workbench availability
+
+The DataViewer registry is a source-level catalog. The
+[owned manifest](../scripts/owned-workbench-manifest.json) emits a separate,
+bounded application graph. Registry membership alone does not make a method
+available in that application.
+
+| Path | Owned workbench availability |
+| --- | --- |
+| `openchemlib-mmff94` | The shared PubChem profile, selection, adapter and worker are emitted. OpenChemLib 9.26.0 runtime, resources and license are included only when all three already-provisioned assets match the builder's receipt and pins. A missing runtime leaves the explicit run unavailable. |
+| Generated pair-distance descriptor | The workbench exposes an explicit descriptor for selected generated indices, bounded to 32 points. No provider atom mapping is implied. |
+| `nmajs-gnm` and generated relative GNM | The DataViewer's supplied-site WASM method is separate from generated geometry. The owned manifest does not emit the nmaJS path. Generated GNM remains experimental and unavailable for execution. The synthetic Chain D proof does not qualify generated studies. |
+| Materials Cloud Al density | The owned builder includes the pinned stored field and library for the shared source reader. This is stored density inspection. Units are assumed and the density convention remains unresolved. NiO remains held. |
+
+Inspect `workbench-build.json` for the actual emitted files. A source manifest
+or prior hosted result does not establish that optional assets are present in a
+particular build. The [notice audit](https://github.com/wowo515151/crystal-developer/actions/runs/51352565417)
+is a historical internal build check.
+
 The [parallel branch check](https://github.com/wowo515151/crystal-developer/actions/runs/51330842925)
 at `7ef89c04` covers malformed input and pre-abort without running the solver.
 It does not qualify a full emitted path or parallel solve. The single-record

@@ -16,7 +16,7 @@ If the port is occupied, the server fails rather than changing origins.
 
 The server serves only files listed in the pinned build manifest. It checks
 each file's size, hash and containment before accepting requests. The current
-limit is 256 entries and 64 MiB of file content, with a 256 KiB manifest bound.
+limit is 512 entries and 64 MiB of file content, with a 256 KiB manifest bound.
 The existing loopback policy permits explicit PubChem and COD connections.
 Opening the workbench does not acquire data. Source terms and native limits
 still apply to any explicit acquisition.
