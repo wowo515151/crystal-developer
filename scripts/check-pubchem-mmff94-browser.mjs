@@ -7,11 +7,14 @@ import { acquirePubChemIdentityCapture } from '../packages/chains/src/pubchem-id
 import { makeFixtureFetch } from './pubchem-identity-fixtures.mjs';
 
 const check = (condition, code) => { if (!condition) throw Error(code); };
+const genuine = process.argv.includes('--genuine-record');
 check(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY === 'wowo515151/crystal-developer'
   && process.env.GITHUB_RUN_ATTEMPT === '1' && process.env.GITHUB_SHA === process.env.EXPECTED_SHA, 'HOST_SCOPE');
+if (genuine) check(process.env.GITHUB_WORKFLOW_REF ===
+  'wowo515151/crystal-developer/.github/workflows/pubchem-mmff94-genuine.yml@refs/heads/main', 'LIVE_SCOPE');
 const chrome = '/opt/google/chrome/google-chrome';
 const version = execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).trim();
-const server = createPubChemMMFF94Server({
+const server = genuine ? createPubChemMMFF94Server() : createPubChemMMFF94Server({
   search: async query => [{ id: '900000001', title: query }],
   acquire: async (cids, options) => {
     const { fetchFixture } = makeFixtureFetch();
@@ -63,7 +66,7 @@ try {
     check(!result.exceptionDetails, 'UI_EVALUATION'); return result.result.value;
   };
   const wait = async (expression, phase) => {
-    const until = Date.now() + 10000;
+    const until = Date.now() + (genuine ? 40000 : 10000);
     while (Date.now() < until) {
       if (await evaluate(expression)) return;
       await new Promise(resolve => setTimeout(resolve, 50));
@@ -73,14 +76,23 @@ try {
   };
   await send('Page.navigate', { url: 'http://127.0.0.1:' + server.address().port + '/' });
   await wait("typeof document.getElementById('search')?.onclick === 'function'", 'MODULE_READY');
-  await evaluate("document.getElementById('query').value='synthetic';document.getElementById('search').click()");
+  await evaluate("document.getElementById('query').value=" + JSON.stringify(genuine ? '4133' : 'synthetic') + ";document.getElementById('search').click()");
   await wait("document.getElementById('matches').options.length === 1", 'SEARCH');
   await evaluate("document.getElementById('prepare').click()");
-  await wait("document.getElementById('input').value.includes('CCO')", 'PREPARE');
+  await wait("document.getElementById('input').value.length > 0", 'PREPARE');
+  if (!genuine) check(await evaluate("document.getElementById('input').value.includes('CCO')"), 'SYNTHETIC_INPUT');
   check(await evaluate("document.getElementById('result').textContent === ''"), 'NO_AUTORUN');
+  if (genuine) {
+    check(await evaluate("document.getElementById('matches').value === '4133'"), 'CID');
+    await wait("!document.getElementById('run').disabled", 'RUNTIME');
+    await evaluate("document.getElementById('run').click()");
+    await wait("document.getElementById('status').textContent === 'MMFF94 completed.'", 'SOLVER');
+    check(await evaluate("JSON.parse(document.getElementById('result').textContent).metrics.some(m => m.label.includes('Minimized') && Number.isFinite(m.value))"), 'FINITE_METRIC');
+  }
   await evaluate("document.getElementById('cancel').click()");
   check(await evaluate("document.getElementById('input').value === '' && document.getElementById('run').disabled"), 'CANCEL');
-  console.log(JSON.stringify({ browser: version, criterion: 'synthetic search, select, prepare, no autorun, cancel', solverExecuted: false }));
+  console.log(JSON.stringify({ browser: version, criterion: genuine ? 'CID search, prepare, explicit MMFF94 run, finite minimized metric, cancel' : 'synthetic search, select, prepare, no autorun, cancel',
+    cid: genuine ? '4133' : null, solverExecuted: genuine, rawBodiesPublished: false }));
 } finally {
   socket?.close(); child.kill(); await exited;
   await new Promise(resolve => server.close(resolve));
