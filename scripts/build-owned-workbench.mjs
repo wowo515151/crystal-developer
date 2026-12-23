@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync, mkdirSync, realpathSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, realpathSync, existsSync } from 'node:fs';
 import { dirname, resolve, relative, sep, posix } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { stripTypeScriptTypes } from 'node:module';
@@ -44,7 +44,7 @@ export function buildOwnedWorkbench(output, root = rootDefault) {
   check(manifest.version === 1 && Array.isArray(manifest.modules) && Array.isArray(manifest.assets), 'Unsupported manifest');
   const browserWorkers = manifest.browserWorkers ?? [];
   check(Array.isArray(browserWorkers) && browserWorkers.every(item =>
-    item.path === 'dataviewer/solvers/adapters/gpujs-matmul-worker.js'), 'Invalid browser worker');
+    ['dataviewer/solvers/adapters/gpujs-matmul-worker.js', 'dataviewer/solvers/adapters/openchemlib-worker.mjs'].includes(item.path)), 'Invalid browser worker');
   const items = [...manifest.modules, ...browserWorkers, manifest.entry, manifest.html, manifest.style];
   const paths = items.map(item => item.path);
   check(manifest.entry.path === entryPath && manifest.html.path === htmlPath && manifest.style.path === stylePath
@@ -92,6 +92,23 @@ export function buildOwnedWorkbench(output, root = rootDefault) {
   for (const item of manifest.notices ?? []) {
     check(['LICENSE', 'THIRD_PARTY_NOTICES'].includes(item.path), 'Unapproved notice path');
     files.set(item.path, readPinned(root, item));
+  }
+  // Optional, already provisioned OCL assets. Building never acquires solver code.
+  const ocl = [
+    ['openchemlib.js', 1101184, '2d7fb693bc4ee83dbc8d3a2fd3cd7edcc0195ac2af3b5daac948b4f99cede4b3'],
+    ['resources.json', 1351963, 'd2741130d5a5546aeebebc43eb3dac937881b04755fefe5925e4b228a56bee14'],
+    ['openchemlib-LICENSE.txt', null, null]
+  ];
+  if (ocl.every(([name]) => existsSync(resolve(root, 'assets/solvers', name)))) {
+    for (const [name, size, sha256] of ocl) {
+      const path = 'assets/solvers/' + name, full = resolve(root, path);
+      check(relative(root, realpathSync(full)).split(sep).join('/') === path, 'Invalid OCL asset path');
+      const bytes = readFileSync(full);
+      if (sha256) check(bytes.length === size && digest(bytes) === sha256, 'OCL asset identity mismatch: ' + name);
+      else check(bytes.length > 0 && bytes.length <= 16384 && /copyright/i.test(bytes.toString('utf8')) &&
+        /Redistribution and use in source and binary forms/i.test(bytes.toString('utf8')), 'Invalid OCL license notice');
+      check(!files.has(path), 'Duplicate OCL asset'); files.set(path, bytes);
+    }
   }
   // Bind the actual emitted application bytes conservatively. The generated module
   // is represented by its pack declaration, avoiding a self-referential digest.

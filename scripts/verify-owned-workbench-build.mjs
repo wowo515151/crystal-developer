@@ -11,7 +11,8 @@ const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 function ownedPath(path) {
   return typeof path === 'string' && /^[A-Za-z0-9_./-]+$/.test(path) &&
     path.split('/').every(part => part && part !== '.' && part !== '..') &&
-    (['index.html', 'LICENSE', 'THIRD_PARTY_NOTICES', 'detector-reference/liu-2023-response.json'].includes(path) ||
+    (['index.html', 'LICENSE', 'THIRD_PARTY_NOTICES', 'detector-reference/liu-2023-response.json',
+      'assets/solvers/openchemlib.js', 'assets/solvers/resources.json', 'assets/solvers/openchemlib-LICENSE.txt'].includes(path) ||
       /^(apps\/(web|headless)|packages|dataviewer|data-packs|literature-pipeline|recipe-pipeline|reference-pipeline|solar-reference)\//.test(path));
 }
 function readContained(root, name, limit) {
@@ -38,7 +39,7 @@ export function verifyOwnedWorkbenchBuild(directory, expectedSHA256) {
     check(ownedPath(item.path) && Number.isSafeInteger(item.bytes) && item.bytes >= 0 &&
       /^[a-f0-9]{64}$/.test(item.sha256) && !routes.has('/crystal-developer/' + item.path), 'Invalid artifact entry');
     const type = types[extname(item.path)] ??
-      (['LICENSE', 'THIRD_PARTY_NOTICES'].includes(item.path) ? 'text/plain; charset=utf-8' : undefined);
+      (['LICENSE', 'THIRD_PARTY_NOTICES', 'assets/solvers/openchemlib-LICENSE.txt'].includes(item.path) ? 'text/plain; charset=utf-8' : undefined);
     total += item.bytes;
     check(type && total <= ownedServingLimits.bytes, 'Artifact type or total size rejected');
     const body = readContained(root, item.path, item.bytes);

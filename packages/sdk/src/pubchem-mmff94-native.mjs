@@ -20,7 +20,7 @@ export async function runPubChemMMFF94Selection(raw, cid, { signal } = {}) {
   if (signal?.aborted) throw cancelled();
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('../../../apps/headless/src/native-pubchem-mmff94-worker.mjs', import.meta.url),
-      { workerData: selection.input });
+      { workerData: selection.input, execArgv: [] });
     let settled = false;
     const finish = (error, value) => {
       if (settled) return;
@@ -44,8 +44,9 @@ export async function runPubChemMMFF94Selection(raw, cid, { signal } = {}) {
         finish(failure(['VALIDATION_FAILED','DEPENDENCY_UNAVAILABLE'].includes(message.code) ? message.code : 'OPERATOR_FAILED')); return;
       }
       try {
-        if (message?.type !== 'result') throw Error();
-        finish(null, { binding, solverId: 'openchemlib-mmff94', result: validateSolverResult(message.result) });
+        if (message?.type !== 'result' || !Array.isArray(message.execArgv) || message.execArgv.length !== 0) throw Error();
+        finish(null, { binding, solverId: 'openchemlib-mmff94', runtime: { execArgv: [] },
+          result: validateSolverResult(message.result) });
       } catch { finish(failure('VALIDATION_FAILED')); }
     });
     worker.on('error', () => finish(failure('DEPENDENCY_UNAVAILABLE')));

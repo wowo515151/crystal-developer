@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "9da5c60a88f1737bcddc8fb002d699b3456692af3ed205eacfe352544aafec34"
+    "sha256": "6f3b60afe5218cea6762d8b1535b1582f4313270f1277d1df35e92ab72699aca"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "ead65e50eff7336f0f63c5b6707b3ce0825bfa5452b298bc72e76bf44b28236a"
+    "sha256": "d11325609ae41fdad4c5665d522a630ad60d4251bdb91e9ca8147fc14e6e0888"
   },
   "modules": [
     {
@@ -37,7 +37,6 @@
       "path": "packages/chains/src/gpujs-matmul-study.ts",
       "sha256": "c5c37480263fad777136e458d62f4e6b7e1601e5439baec1c5e6cfb7190b04cb"
     },
-
     {
       "path": "packages/ceramics/data/mgo-li-2006-independent.json",
       "sha256": "460617400a41c0cad172c5e678b2692f366a271425aca2549e546f7d021c2409"
@@ -1317,6 +1316,30 @@
     {
       "path": "apps/web/native-command-console/exact.mjs",
       "sha256": "825ab361c369fdc7dd9a264b475aa3b65d3a3ea44a331ad133bea894ca6bde68"
+    },
+    {
+      "path": "apps/web/owned-workbench/pubchem-mmff94-view.mjs",
+      "sha256": "5768b3913e7a61769f1360293842366e970ac527b2265c6358cd61584c6c782e"
+    },
+    {
+      "path": "packages/chains/src/pubchem-mmff94-selection.ts",
+      "sha256": "c4d72f389fffff1fe240d1efdf0001cef2748be2fd093d518977911e778b0ae6"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openchemlib-adapter.mjs",
+      "sha256": "c0ef664f5018ca5cb7e044b1eb44425d0c494cf00c716201df5f5854db98308e"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openchemlib-input.mjs",
+      "sha256": "c2e8264318e7684bc869c0320453100f448fad21b892edefe5a01fef495e9cc5"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openchemlib-single.mjs",
+      "sha256": "89dc862f7114e7b2ccbce90c77ff513d7ccf8f781e8cefbbe99e96f8756f5b95"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openchemlib-captured-parallel.mjs",
+      "sha256": "a446edc5e0744b22f22f78cdcd9eaea0b76a905ce561b447501ba6d15bcb600a"
     }
   ],
   "assets": [
@@ -1417,15 +1440,30 @@
     "path": "apps/web/owned-workbench/workbench.css",
     "sha256": "5272137c7a01ec5d650d98e8e6c86cde2deaae099654c0520ca25bba3aa9bd4d"
   },
-  "standaloneChainB": { "html": { "path": "apps/web/chain-b/index.html", "sha256": "ab765091d50d97a2601c33710e59061dce146080e8fe42934ed758cae66d1983" } },
+  "standaloneChainB": {
+    "html": {
+      "path": "apps/web/chain-b/index.html",
+      "sha256": "ab765091d50d97a2601c33710e59061dce146080e8fe42934ed758cae66d1983"
+    }
+  },
   "standalone": {
-    "html": { "path": "apps/web/chain-a/index.html", "sha256": "7a3b30bcae1ddb98f18ee3af43ea5b8e4aac4bbe6af364161876ccb810115662" },
-    "style": { "path": "apps/web/chain-a/style.css", "sha256": "6ecd1ee3a46e5218330fc4ff4ff0ee088250599cc2042613faca9ecb27786524" }
+    "html": {
+      "path": "apps/web/chain-a/index.html",
+      "sha256": "7a3b30bcae1ddb98f18ee3af43ea5b8e4aac4bbe6af364161876ccb810115662"
+    },
+    "style": {
+      "path": "apps/web/chain-a/style.css",
+      "sha256": "6ecd1ee3a46e5218330fc4ff4ff0ee088250599cc2042613faca9ecb27786524"
+    }
   },
   "browserWorkers": [
     {
       "path": "dataviewer/solvers/adapters/gpujs-matmul-worker.js",
       "sha256": "066606bf337db610b61941be8c63732ce2b9c7769a50752848401ce71962637e"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openchemlib-worker.mjs",
+      "sha256": "2450ed62fc1aef5fd0aa4362137f052978744918dff327533af1322316534453"
     }
   ],
   "notices": [

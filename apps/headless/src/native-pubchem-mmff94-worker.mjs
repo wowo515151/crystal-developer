@@ -25,7 +25,7 @@ try {
   };
   const OCL = await import('../../../assets/solvers/openchemlib.js');
   await OCL.Resources.registerFromUrl(resourceUrl.href);
-  parentPort.postMessage({ type: 'result', result: runOpenChemLibSingle(OCL, request) });
+  parentPort.postMessage({ type: 'result', execArgv: process.execArgv, result: runOpenChemLibSingle(OCL, request) });
 } catch (error) {
   parentPort.postMessage({ type: 'error', code: ['VALIDATION_FAILED','DEPENDENCY_UNAVAILABLE'].includes(error?.code)
     ? error.code : 'OPERATOR_FAILED' });

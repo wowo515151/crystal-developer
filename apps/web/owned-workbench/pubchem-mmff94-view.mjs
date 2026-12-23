@@ -1,0 +1,71 @@
+import { preparePubChemMMFF94Input } from '../../../packages/chains/src/pubchem-mmff94-selection.ts';
+import { runOpenChemLibMMFF94 } from '../../../dataviewer/solvers/adapters/openchemlib-adapter.mjs';
+import { validateSolverResult } from '../../../dataviewer/solvers/adapter-contract.mjs';
+
+/** A retained selection is inert. Only the Run button starts the fixed worker. */
+export function mountPubChemMMFF94(container) {
+  container.innerHTML = `<h3>PubChem MMFF94 study</h3>
+    <p>Select a captured CID and prepare its provider SMILES. MMFF94 generates its own conformer. Parameterization and accuracy require separate review.</p>
+    <label>Captured CID <select data-part="cid" disabled></select></label>
+    <button data-part="prepare" type="button" disabled>Prepare input</button>
+    <button data-part="run" type="button" disabled>Run MMFF94</button>
+    <button data-part="cancel" type="button" disabled>Cancel study</button>
+    <p data-part="status" role="status">Capture a PubChem identity first.</p>
+    <pre data-part="input">No prepared input.</pre><pre data-part="result">No result.</pre>`;
+  const el = part => container.querySelector(`[data-part="${part}"]`);
+  let capture = null, selection = null, controller = null, generation = 0, available = false;
+  const status = text => { el('status').textContent = text; };
+  const reset = () => {
+    generation++; controller?.abort(); controller = null; selection = null;
+    el('input').textContent = 'No prepared input.'; el('result').textContent = 'No result.';
+    el('run').disabled = true; el('cancel').disabled = true;
+    el('prepare').disabled = !capture || !el('cid').value;
+  };
+  const resource = new URL('../../../assets/solvers/resources.json', import.meta.url);
+  fetch(resource, { cache: 'no-store' }).then(async response => {
+    available = response.ok && (await response.text()).length > 0;
+    el('run').disabled = !selection || !available;
+    if (selection && !available) status('Input prepared. OpenChemLib runtime is unavailable in this build.');
+  }).catch(() => {});
+  el('cid').onchange = () => { reset(); status('Selection changed. Prepare the chosen CID.'); };
+  el('cancel').onclick = () => { reset(); status('Study cancelled.'); };
+  el('prepare').onclick = async () => {
+    reset(); const current = generation, cid = el('cid').value, source = capture;
+    if (!source || !cid) return;
+    status('Checking retained identity.');
+    try {
+      const prepared = await preparePubChemMMFF94Input(source, cid, true);
+      if (current !== generation || source !== capture || cid !== el('cid').value) return;
+      if (prepared.status !== 'input-ready') { status('Input unavailable · ' + prepared.reason); return; }
+      selection = prepared;
+      el('input').textContent = JSON.stringify({ cid, input: prepared.input, provenance: prepared.provenance }, null, 2);
+      el('run').disabled = !available;
+      status(available ? 'Input prepared. Run explicitly when ready.' : 'Input prepared. OpenChemLib runtime is unavailable in this build.');
+    } catch { if (current === generation) status('Retained identity failed validation.'); }
+  };
+  el('run').onclick = async () => {
+    if (!selection || !available || controller) return;
+    const current = generation, selected = selection, abort = new AbortController(); controller = abort;
+    el('run').disabled = true; el('cancel').disabled = false; status('Running MMFF94.');
+    const timer = setTimeout(() => abort.abort('timeout'), 30000);
+    try {
+      const result = await runOpenChemLibMMFF94(selected.input, { signal: abort.signal });
+      if (current !== generation || abort.signal.aborted || selection !== selected) return;
+      el('result').textContent = JSON.stringify(validateSolverResult(result), null, 2);
+      status('MMFF94 completed for CID ' + selected.cid + '.');
+    } catch (error) {
+      if (current === generation) status(abort.signal.aborted ? 'Solver timeout.' : 'Solver or parameter failure · ' + String(error.message).slice(0, 200));
+    } finally {
+      clearTimeout(timer);
+      if (current === generation) { controller = null; el('run').disabled = !selection || !available; el('cancel').disabled = true; }
+    }
+  };
+  return Object.freeze({ setCapture(value) {
+    capture = value || null; reset(); el('cid').replaceChildren();
+    for (const cid of capture?.cids ?? []) {
+      const option = document.createElement('option'); option.value = cid; option.textContent = 'CID ' + cid; el('cid').append(option);
+    }
+    el('cid').disabled = !capture; el('prepare').disabled = !capture || !el('cid').value;
+    status(capture ? 'Choose a retained CID and prepare it.' : 'Capture a PubChem identity first.');
+  } });
+}

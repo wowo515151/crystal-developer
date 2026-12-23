@@ -30,6 +30,7 @@ import { nominalProcessExample } from './preview-examples.mjs';
 import { applyCostForm, basisFields, createCostDraft, nonEnergyCategories, variants } from './cost-draft.mjs';
 import { searchPubChemMolecules, loadPubChemMolecule, loadPubChemDepiction } from './pubchem-lookup.mjs';
 import { acquirePubChemIdentityCapture } from '../../../packages/chains/src/pubchem-identity-data.ts';
+import { mountPubChemMMFF94 } from './pubchem-mmff94-view.mjs';
 import { inspectPubChemIdentityCapture, validatePubChemIdentityCids } from '../../../packages/chains/src/pubchem-identity.ts';
 import { inspectSchinkeKnot } from './schinke-query.mjs';
 import { mountSiliconCubicView } from './silicon-cubic-view.mjs';
@@ -1164,9 +1165,11 @@ on('molecule-load', async () => {
   });
 });
 let identityCapture;
+const pubchemMMFF94 = mountPubChemMMFF94(byId('pubchem-mmff94-panel'));
 function syncIdentityCapture() { byId('identity-save').disabled = !identityCapture; }
 function clearIdentityCapture() {
   identityCapture = undefined;
+  pubchemMMFF94.setCapture(null);
   byId('identity-save').disabled = true;
   byId('identity-raw').value = '';
   display('identity-status', 'No companion capture.');
@@ -1185,6 +1188,7 @@ on('identity-capture', async () => {
     const capture = await acquirePubChemIdentityCapture(cids, { signal });
     requireValue(byId('identity-cids').value === input, 'CID selection changed.');
     identityCapture = capture;
+    pubchemMMFF94.setCapture(capture);
     const captured = capture.records.filter(row => row.sdf.status === 'captured' && row.properties.status === 'captured').length;
     display('identity-status', captured + ' of ' + cids.length + ' have both provider representations. Inspect CID checks and limitations.');
     byId('identity-raw').value = JSON.stringify(capture, null, 2);
