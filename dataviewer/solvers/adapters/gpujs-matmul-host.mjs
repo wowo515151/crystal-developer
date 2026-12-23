@@ -2,7 +2,11 @@ import { NativeScheduler, NativeTaskError } from '../../../packages/runner/src/s
 import { validateAdapter, validateSolverResult } from '../adapter-contract.mjs';
 
 const scheduler = new NativeScheduler({ concurrency: 1, maxQueued: 8 });
-let sequence = 0;
+let sequence = 0, workersStarted = 0, cleanupAcknowledged = 0, awaitingCleanup = 0, quarantined = 0;
+/** Read-only host lease counters. Acknowledgement is worker cleanup, not OS exit. */
+export function gpuJsMatmulLifecycleSnapshot() {
+  return Object.freeze({ ...scheduler.snapshot(), workersStarted, cleanupAcknowledged, awaitingCleanup, quarantined });
+}
 function matrix(value, n, limit = 16) {
   if (!Array.isArray(value) || value.length !== n || Reflect.ownKeys(value).length !== n + 1) throw TypeError('Expected a dense square matrix.');
   return Array.from({ length: n }, (_, y) => {
@@ -58,28 +62,59 @@ export function runGpuJsMatmulProduct(input, { signal } = {}) {
     ({ a, b } = validateGpuJsMatmulInput(input));
     n = a.length;
   } catch (error) { return Promise.reject(error); }
+  if (quarantined) return Promise.reject(Error('GPUJS_CLEANUP'));
   if (sequence === Number.MAX_SAFE_INTEGER) return Promise.reject(Error('RESOURCE_LIMIT'));
-  return scheduler.scheduleTracked(active => new Promise((resolve, reject) => {
+  // Caller cancellation is handled by the scheduler. The task owns its slot until
+  // the fixed worker acknowledges cleanup. An unacknowledged worker closes the host.
+  let notifyFailure;
+  const failureNotice = new Promise((_, reject) => { notifyFailure = reject; });
+  const tracked = scheduler.scheduleTracked(active => new Promise((resolve, reject) => {
     if (active.aborted) { reject(new NativeTaskError('CANCELLED', 'Matrix product cancelled.')); return; }
-    let worker, done = false;
-    const finish = (error, result) => {
+    let worker, cleanupTimer, done = false, waiting = false;
+    const onAbort = () => {
+      if (!done && !waiting) {
+        waiting = true; awaitingCleanup++;
+        // No acknowledgement by the existing deadline closes this host without
+        // releasing the unconfirmed slot.
+        cleanupTimer = setTimeout(() => quarantine('GPUJS_CLEANUP'), 30000);
+      }
+    };
+    const detach = () => {
+      active.removeEventListener('abort', onAbort);
+      if (cleanupTimer !== undefined) clearTimeout(cleanupTimer);
+      if (waiting) { waiting = false; awaitingCleanup--; }
+    };
+    const complete = (error, result) => {
       if (done) return;
-      done = true; active.removeEventListener('abort', abort);
-      try { worker?.terminate(); } catch { /* already stopped */ }
+      done = true; detach();
+      try { worker?.terminate(); } catch { /* cleanup was already acknowledged */ }
       if (error) reject(error); else resolve(result);
     };
-    const abort = () => finish(new NativeTaskError('CANCELLED', 'Matrix product cancelled.'));
-    try { worker = new Worker(new URL('./gpujs-matmul-worker.js', import.meta.url)); }
-    catch { finish(Error('GPUJS_RUNTIME')); return; }
-    active.addEventListener('abort', abort, { once: true });
-    worker.onerror = () => finish(Error('GPUJS_RUNTIME'));
-    worker.onmessageerror = () => finish(Error('GPUJS_RESULT'));
+    const quarantine = code => {
+      if (done) return;
+      done = true; detach(); quarantined++;
+      try { worker?.terminate(); } catch { /* no cleanup acknowledgement */ }
+      notifyFailure(Error(code));
+      // The task remains pending. Closing rejects queued callers and retains this
+      // slot until the host is discarded; termination alone cannot release it.
+      scheduler.close();
+    };
+    try { worker = new Worker(new URL('./gpujs-matmul-worker.js', import.meta.url)); workersStarted++; }
+    catch { complete(Error('GPUJS_RUNTIME')); return; }
+    active.addEventListener('abort', onAbort, { once: true });
+    worker.onerror = () => quarantine('GPUJS_RUNTIME');
+    worker.onmessageerror = () => quarantine('GPUJS_RESULT');
     worker.onmessage = ({ data }) => {
-      if (!data?.ok) { finish(Error(['GPUJS_UNAVAILABLE','GPUJS_INPUT','GPUJS_RUNTIME','GPUJS_FALLBACK',
-        'GPUJS_RESULT','GPUJS_COMPUTE','GPUJS_CLEANUP'].includes(data?.code) ? data.code : 'GPUJS_RESULT')); return; }
-      if (data.cleanup !== 'completed') { finish(Error('GPUJS_CLEANUP')); return; }
+      if (done) return;
+      if (!data || data.cleanup !== 'completed' || typeof data.ok !== 'boolean') {
+        quarantine('GPUJS_CLEANUP'); return;
+      }
+      cleanupAcknowledged++;
+      if (active.aborted) { complete(new NativeTaskError('CANCELLED', 'Matrix product cancelled.')); return; }
+      if (!data.ok) { complete(Error(['GPUJS_UNAVAILABLE','GPUJS_INPUT','GPUJS_RUNTIME','GPUJS_FALLBACK',
+        'GPUJS_RESULT','GPUJS_COMPUTE','GPUJS_CLEANUP'].includes(data.code) ? data.code : 'GPUJS_RESULT')); return; }
       if (![data.dispatches, data.submissions, data.readbacks].every(v => Number.isSafeInteger(v) && v > 0)) {
-        finish(Error('GPUJS_FALLBACK')); return;
+        complete(Error('GPUJS_FALLBACK')); return;
       }
       try {
         const result = matrix(data.matrix, n, 2048);
@@ -87,12 +122,13 @@ export function runGpuJsMatmulProduct(input, { signal } = {}) {
         const provenance = { engine: 'GPU.js', version: '2.24.1', commit: '95c1d6922e8f14f1a9693193c9efe69cfd58dd48',
           backend: 'webgpu', cleanup: 'completed', size: n, dispatches: data.dispatches, submissions: data.submissions,
           readbacks: data.readbacks, reference: 'f32-input-dot-product', referencePolicy: '1e-6+gamma(2n)*sumAbs', maxReferenceError };
-        finish(null, { kind: 'bounded-matrix-product@1', dimension: n, shape: [n,n],
+        complete(null, { kind: 'bounded-matrix-product@1', dimension: n, shape: [n,n],
           units: 'dimensionless', cells: result, provenance });
-      } catch (error) { finish(Error(error?.message === 'GPUJS_REFERENCE' ? 'GPUJS_REFERENCE' : 'GPUJS_RESULT')); }
+      } catch (error) { complete(Error(error?.message === 'GPUJS_REFERENCE' ? 'GPUJS_REFERENCE' : 'GPUJS_RESULT')); }
     };
-    try { worker.postMessage({ n, a, b }); } catch { finish(Error('GPUJS_RUNTIME')); }
-  }), { runId: 'gpujs-matmul-' + (++sequence), signal, timeoutMs: 30000 }).result;
+    try { worker.postMessage({ n, a, b }); } catch { quarantine('GPUJS_RUNTIME'); }
+  }), { runId: 'gpujs-matmul-' + (++sequence), signal, timeoutMs: 30000 });
+  return Promise.race([tracked.result, failureNotice]);
 }
 // Preserve the DataViewer presentation contract over the same validated product.
 export async function runGpuJsMatmul(input, context = {}) {

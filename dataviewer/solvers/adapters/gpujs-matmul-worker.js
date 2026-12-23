@@ -31,13 +31,14 @@ self.onmessage = async ({ data }) => {
     }
     const matrix = Array.from({ length: n }, (_, y) => Array.from(values[y]).slice(0, n));
     if (!matrix.every(row => row.every(Number.isFinite))) throw Error('GPUJS_RESULT');
-    response = { ok: true, matrix, dispatches, submissions, readbacks, cleanup: 'completed' };
+    response = { ok: true, matrix, dispatches, submissions, readbacks };
   } catch (error) {
     const codes = ['GPUJS_UNAVAILABLE', 'GPUJS_INPUT', 'GPUJS_RUNTIME', 'GPUJS_FALLBACK', 'GPUJS_RESULT'];
     response = { ok: false, code: codes.includes(error?.message) ? error.message : 'GPUJS_COMPUTE' };
   } finally {
-    try { await gpu?.destroy(); } catch { response = { ok: false, code: 'GPUJS_CLEANUP' }; }
+    try { await gpu?.destroy(); response.cleanup = 'completed'; }
+    catch { response = { ok: false, code: 'GPUJS_CLEANUP', cleanup: 'unconfirmed' }; }
   }
-  // The host terminates this worker on receipt. Acknowledge only after teardown settles.
+  // The host releases its lease only after this cleanup acknowledgement.
   self.postMessage(response);
 };

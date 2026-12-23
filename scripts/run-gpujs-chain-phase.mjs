@@ -4,7 +4,7 @@ try { await import('./verify-gpujs-chain.mjs'); }
 catch (error) {
   const allowed = ['IDENTITY','BROWSER_VERSION','SOURCE_PIN','BUILD_MANIFEST','OUTPUT_PATH','OUTPUT_PIN',
     'GPU_PIN','NODE_AVAILABILITY','NODE_UNAVAILABLE','FIXTURE_PIN','HTML_BINDING','REPORT','BROWSER_SPAWN','BROWSER_EXIT','BROWSER_TIMEOUT','CLEANUP',
-    ...['AVAILABILITY','PLAN','INVALID','RESULT','PRODUCT','LEGACY','REFERENCE','CANCEL','REUSE','OTHER'].map(x=>'FIXTURE_'+x)];
+    ...['AVAILABILITY','PLAN','INVALID','RESULT','PRODUCT','LEGACY','REFERENCE','CANCEL','REUSE','LEASE','ACK','SURVIVOR','QUARANTINE','OTHER'].map(x=>'FIXTURE_'+x)];
   appendFileSync(process.env.GITHUB_OUTPUT,'code='+(allowed.includes(error?.message)?error.message:'BOOTSTRAP')+'\n');
   process.exitCode=1;
 }

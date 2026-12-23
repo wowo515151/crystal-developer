@@ -11,7 +11,7 @@
   "modules": [
     {
       "path": "dataviewer/solvers/adapters/gpujs-matmul-host.mjs",
-      "sha256": "52fd13e70c6d1e147a9a7f65aea65eab81aab526fd442f7cda3b0c0613b665cd"
+      "sha256": "5f09bcbd4eb8d5c3c61607e205fe2bcf5649530d72f73751759820d9d4822cef"
     },
     {
       "path": "packages/chains/src/gpujs-matmul-study.ts",
@@ -1393,7 +1393,7 @@
   "browserWorkers": [
     {
       "path": "dataviewer/solvers/adapters/gpujs-matmul-worker.js",
-      "sha256": "6c641dafe9c0563c954c6c12a76af51da1ed4d45d6f5b499e807a6e8ec8cfdf7"
+      "sha256": "066606bf337db610b61941be8c63732ce2b9c7769a50752848401ce71962637e"
     }
   ],
   "notices": [

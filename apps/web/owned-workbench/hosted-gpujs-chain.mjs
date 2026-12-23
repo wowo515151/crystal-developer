@@ -1,9 +1,35 @@
-import { runGpuJsMatmul } from '/dataviewer/solvers/adapters/gpujs-matmul-host.mjs';
+import { runGpuJsMatmul, runGpuJsMatmulProduct, gpuJsMatmulLifecycleSnapshot } from '/dataviewer/solvers/adapters/gpujs-matmul-host.mjs';
 // Hosted browser-only qualification of the shared fixed-operator chain.
 import { executeGpuJsMatmulChain, planGpuJsMatmulChain, gpuJsMatmulAvailability } from '/packages/chains/src/gpujs-matmul-study.js';
 const check = (condition, code) => { if (!condition) throw Error(code); };
 let code = 'OTHER', controller, received = 0;
 const NativeWorker = globalThis.Worker;
+// Delay delivery of a genuine worker acknowledgement, without replacing its result.
+function holdFirstAcknowledgement() {
+  const state = {};
+  globalThis.Worker = class extends NativeWorker {
+    constructor(...args) {
+      super(...args);
+      if (!state.worker) state.worker = this;
+    }
+    set onmessage(handler) {
+      super.onmessage = event => {
+        if (this === state.worker && !state.delivered) {
+          state.delivered = () => handler(event);
+          state.realCleanup = event.data?.cleanup === 'completed' && event.data?.ok === true;
+        } else handler(event);
+      };
+    }
+  };
+  return state;
+}
+async function until(predicate, code) {
+  const deadline = performance.now() + 25000;
+  while (!predicate()) {
+    if (performance.now() >= deadline) throw Error(code);
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+}
 try {
   check(gpuJsMatmulAvailability().available, 'AVAILABILITY');
   const a = [[1,2],[3,4]], b = [[5,6],[7,8]], input = {a,b};
@@ -49,9 +75,33 @@ try {
     !cancelled.outputs[0].artifact, 'CANCEL');
   globalThis.Worker = NativeWorker;
   check(JSON.stringify(await run(input)) === JSON.stringify([19,22,43,50]), 'REUSE');
+  const held = holdFirstAcknowledgement(), cancel = new AbortController();
+  const first = runGpuJsMatmulProduct(input, {signal:cancel.signal}).then(()=>false, e=>e.code === 'CANCELLED');
+  await until(()=>!!held.worker, 'LEASE');
+  cancel.abort();
+  check(await first, 'LEASE');
+  const survivor = runGpuJsMatmulProduct(input);
+  await until(()=>gpuJsMatmulLifecycleSnapshot().queued === 1, 'LEASE');
+  await until(()=>!!held.delivered, 'ACK');
+  const pending = gpuJsMatmulLifecycleSnapshot();
+  check(held.realCleanup && pending.running === 1 && pending.awaitingCleanup === 1 && pending.queued === 1, 'ACK');
+  held.delivered();
+  const survived = await survivor;
+  check(JSON.stringify(survived.cells.flat()) === JSON.stringify([19,22,43,50]), 'SURVIVOR');
+  globalThis.Worker = NativeWorker;
+  check(JSON.stringify(await run(input)) === JSON.stringify([19,22,43,50]), 'REUSE');
+  const lost = holdFirstAcknowledgement();
+  const failed = runGpuJsMatmulProduct(input).then(()=>false, ()=>true);
+  await until(()=>!!lost.delivered, 'QUARANTINE');
+  check(lost.realCleanup, 'QUARANTINE');
+  lost.worker.dispatchEvent(new Event('messageerror'));
+  check(await failed, 'QUARANTINE');
+  const closed = gpuJsMatmulLifecycleSnapshot();
+  check(closed.quarantined === 1 && closed.closed && closed.running === 1 &&
+    await runGpuJsMatmulProduct(input).then(()=>false, ()=>true), 'QUARANTINE');
   code = 'PASS';
 } catch (error) {
-  code = ['AVAILABILITY','PLAN','INVALID','RESULT','PRODUCT','LEGACY','REFERENCE','CANCEL','REUSE'].includes(error?.message) ? error.message : 'OTHER';
+  code = ['AVAILABILITY','PLAN','INVALID','RESULT','PRODUCT','LEGACY','REFERENCE','CANCEL','REUSE','LEASE','ACK','SURVIVOR','QUARANTINE'].includes(error?.message) ? error.message : 'OTHER';
 } finally { globalThis.Worker = NativeWorker; }
 await fetch('/__gpujs_chain_result', {method:'POST',headers:{'content-type':'application/json',
   'x-probe-nonce':new URL(location.href).searchParams.get('nonce')},body:JSON.stringify({code})});

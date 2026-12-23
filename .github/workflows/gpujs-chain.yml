@@ -47,7 +47,7 @@ jobs:
           profile='solver-pipeline/hosted-gpujs-chain/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'e7894a8cb03ae99b1af8a22007d86d3dbf4391fd6d4b4a299fafcac1c077a579' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '7b3e3499b44b40c00460f80fae37e5dc52e851d79099c54363775f5e222133aa' ]]
           jq -e '.version == 1 and (.files | length) == 385 and (.assets | length) == 0' "$profile" >/dev/null
           paths=("/$profile" '/.github/workflows/gpujs-chain.yml')
           while IFS= read -r file; do
@@ -62,7 +62,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
-          RUNNER_SHA256: bce0981d4ea4c844765985f1fdc4de04aa578435427a647e6ae461e7c009efb0
+          RUNNER_SHA256: 20a78f19ebbdb01b25edff9da7e3868fa3c92dc48d1a412074edce360980f54e
         shell: bash
         run: |
           set -euo pipefail

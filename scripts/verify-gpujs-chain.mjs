@@ -62,7 +62,7 @@ try {
         const chunks=[]; let size=0;
         for await (const chunk of request) { size+=chunk.length; check(size<=128,'REPORT'); chunks.push(chunk); }
         const report=JSON.parse(Buffer.concat(chunks).toString('utf8'));
-        check(Object.keys(report).length===1 && ['PASS','AVAILABILITY','PLAN','INVALID','RESULT','PRODUCT','LEGACY','REFERENCE','CANCEL','REUSE','OTHER'].includes(report.code),'REPORT');
+        check(Object.keys(report).length===1 && ['PASS','AVAILABILITY','PLAN','INVALID','RESULT','PRODUCT','LEGACY','REFERENCE','CANCEL','REUSE','LEASE','ACK','SURVIVOR','QUARANTINE','OTHER'].includes(report.code),'REPORT');
         response.writeHead(200).end(); accept(report.code);
       } catch { response.writeHead(400).end(); reject(Error('REPORT')); }
       return;
