@@ -29,3 +29,14 @@ test('both hosted workflows require controlled static checks before publication'
     assert.ok(workflow.indexOf('node scripts/check-browser-solvers.mjs') < step.index);
   }
 });
+
+test('controlled browser outages cannot suppress subsequent PubChem fixtures', () => {
+  const verifier = readFileSync(new URL('../scripts/check-lattice-electronic.mjs', import.meta.url), 'utf8');
+  const empty = verifier.indexOf('const emptyFixtureUrl =');
+  const outage = verifier.indexOf('const errorFixture =');
+  const partial = verifier.indexOf('const partialPubChemCidsUrl =');
+  const rateLimit = verifier.indexOf('const rateLimitCid =');
+  const reload = verifier.indexOf('await page.reload(', rateLimit);
+  assert.ok(empty >= 0 && outage > empty && partial > outage && rateLimit > partial && reload > rateLimit);
+  assert.match(verifier.slice(outage, partial), /errorFixture = route => route\.fulfill\(\{ status: 500/u);
+});

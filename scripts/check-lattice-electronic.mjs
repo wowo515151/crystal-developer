@@ -1418,42 +1418,6 @@ async function main() {
   } finally { activeSearchContext = null; activeMockFixture = null; await page.unroute(noRepresentation3dRoute, notFoundFixture); await page.unroute(noRepresentation2dRoute, notFoundFixture); await page.unroute(sentinelLeakPattern, noRepresentationSentinelGuard); }
   check('missing-3d-and-2d-representation-keeps-prior-model-unselected-card-and-visible-prior-identity', evidence.resultsWorkspace.unavailableRepresentation);
 
-  const rateLimitCid = '9999999997'; let rate3dRequests = 0, rate2dRequests = 0;
-  const rate3dUrl = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${rateLimitCid}/SDF?record_type=3d`;
-  const rate2dUrl = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${rateLimitCid}/SDF?record_type=2d`;
-  const rate3dRoute = exactUrlPattern(rate3dUrl);
-  const rate2dRoute = exactUrlPattern(rate2dUrl);
-  const rateSentinelPattern = new RegExp(`^https://pubchem\\.ncbi\\.nlm\\.nih\\.gov/rest/pug/compound/cid/${rateLimitCid}/SDF(?:\\?.*)?$`, 'u');
-  let rateSentinelLeaks = 0;
-  const rateSentinelGuard = async route => { rateSentinelLeaks++; await route.abort('blockedbyclient'); };
-  const mockRate3d = async route => { rate3dRequests++; await route.fulfill({ status: 429,
-    headers: { ...mockJsonHeaders, 'retry-after': '17', 'access-control-expose-headers': 'Retry-After' }, body: 'Verifier-controlled 429 fixture; not a provider observation.' }); };
-  const mockRate2d = async route => { rate2dRequests++; await route.fulfill({ status: 200, headers: { ...mockJsonHeaders, 'content-type': 'chemical/x-mdl-sdfile' }, body: 'unexpected fallback must not be requested' }); };
-  await page.route(rateSentinelPattern, rateSentinelGuard);
-  await page.route(rate3dRoute, mockRate3d); await page.route(rate2dRoute, mockRate2d);
-  activeMockFixture = 'controlled-pubchem-rate-limit';
-  const rateContext = { stage: 'visible UI load', query: rateLimitCid, sourceId: 'pubchem', kind: 'structures', recordId: rateLimitCid, mockFixture: activeMockFixture };
-  try {
-    const rateCard = (await search(rateLimitCid, 'pubchem', 'structures')).first();
-    activeSearchContext = rateContext;
-    const outcome = await loadCardOutcome(rateCard, 15_000);
-    assert.match(outcome.failure || '', /rate-limited this request\. No automatic retry was made[\s\S]*17 seconds/u);
-    assert.equal(rate3dRequests, 1); assert.equal(rate2dRequests, 0, '429 must stop before a 2D fallback request');
-    assert.equal(rateSentinelLeaks, 0, 'controlled fake CID must not leak to PubChem if the route matcher misses');
-    const controlledRateResponses = networkObservations.filter(item => item.kind === 'response'
-      && item.host === 'pubchem.ncbi.nlm.nih.gov' && item.path === `/rest/pug/compound/cid/${rateLimitCid}/SDF`
-      && item.search?.stage === 'visible UI load' && item.search?.recordId === rateLimitCid
-      && item.search?.sourceId === 'pubchem' && item.status === 429 && item.recordType === '3d'
-      && item.mockFixture === 'controlled-pubchem-rate-limit');
-    assert.equal(controlledRateResponses.length, 1, 'the visible 429 and Retry-After must come from exactly one controlled response for this exact record request');
-    assert.equal(controlledRateResponses[0].retryAfter, '17', 'the exact controlled 429 response must carry the declared Retry-After header');
-    assert.equal(await page.locator('#detail-id').innerText(), '962');
-    evidence.resultsWorkspace.load429 = { kind: 'controlled browser route fixture, not a live provider observation', recordId: rateLimitCid,
-      recordType3dRequests: rate3dRequests, recordType2dRequests: rate2dRequests, sentinelLeaks: rateSentinelLeaks,
-      controlledResponses: controlledRateResponses, status: outcome.failure };
-  } finally { activeSearchContext = null; activeMockFixture = null; await page.unroute(rate3dRoute, mockRate3d); await page.unroute(rate2dRoute, mockRate2d); await page.unroute(rateSentinelPattern, rateSentinelGuard); }
-  check('mock-429-during-3d-load-honors-retry-after-and-does-not-attempt-2d-fallback', evidence.resultsWorkspace.load429);
-
   const emptyFixtureUrl = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/controlled-empty-result-fixture/cids/JSON';
   const emptyFixture = route => route.fulfill({ status: 200, headers: mockJsonHeaders, body: JSON.stringify({ IdentifierList: { CID: [] } }) });
   await page.route(emptyFixtureUrl, emptyFixture);
@@ -1466,7 +1430,9 @@ async function main() {
   } finally { await page.unroute(emptyFixtureUrl, emptyFixture); }
 
   const errorFixtureUrl = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/controlled-error-fixture/cids/JSON';
-  const errorFixture = route => route.fulfill({ status: 503, headers: mockJsonHeaders, body: JSON.stringify({ Fault: { Message: 'Verifier-controlled temporary outage.' } }) });
+  // A 503 establishes provider-wide backoff. Use a 500 for this UI outage case;
+  // the partial-source fixture below separately covers 503 responses.
+  const errorFixture = route => route.fulfill({ status: 500, headers: mockJsonHeaders, body: JSON.stringify({ Fault: { Message: 'Verifier-controlled temporary outage.' } }) });
   await page.route(errorFixtureUrl, errorFixture);
   try {
     const errorCards = await search('controlled-error-fixture', 'pubchem', 'structures');
@@ -1582,6 +1548,44 @@ async function main() {
     await page.unroute(partialPubChemPropertiesUrl, partialPubChemPropertiesFixture);
     activeMockFixture = null;
   }
+  // The intentional 429 sets provider-wide backoff in this page. Run it last,
+  // then reload to isolate later requests from the synthetic cooldown.
+  const rateLimitCid = '9999999997'; let rate3dRequests = 0, rate2dRequests = 0;
+  const rate3dUrl = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${rateLimitCid}/SDF?record_type=3d`;
+  const rate2dUrl = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${rateLimitCid}/SDF?record_type=2d`;
+  const rate3dRoute = exactUrlPattern(rate3dUrl);
+  const rate2dRoute = exactUrlPattern(rate2dUrl);
+  const rateSentinelPattern = new RegExp(`^https://pubchem\\.ncbi\\.nlm\\.nih\\.gov/rest/pug/compound/cid/${rateLimitCid}/SDF(?:\\?.*)?$`, 'u');
+  let rateSentinelLeaks = 0;
+  const rateSentinelGuard = async route => { rateSentinelLeaks++; await route.abort('blockedbyclient'); };
+  const mockRate3d = async route => { rate3dRequests++; await route.fulfill({ status: 429,
+    headers: { ...mockJsonHeaders, 'retry-after': '17', 'access-control-expose-headers': 'Retry-After' }, body: 'Verifier-controlled 429 fixture; not a provider observation.' }); };
+  const mockRate2d = async route => { rate2dRequests++; await route.fulfill({ status: 200, headers: { ...mockJsonHeaders, 'content-type': 'chemical/x-mdl-sdfile' }, body: 'unexpected fallback must not be requested' }); };
+  await page.route(rateSentinelPattern, rateSentinelGuard);
+  await page.route(rate3dRoute, mockRate3d); await page.route(rate2dRoute, mockRate2d);
+  activeMockFixture = 'controlled-pubchem-rate-limit';
+  const rateContext = { stage: 'visible UI load', query: rateLimitCid, sourceId: 'pubchem', kind: 'structures', recordId: rateLimitCid, mockFixture: activeMockFixture };
+  try {
+    const rateCard = (await search(rateLimitCid, 'pubchem', 'structures')).first();
+    activeSearchContext = rateContext;
+    const outcome = await loadCardOutcome(rateCard, 15_000);
+    assert.match(outcome.failure || '', /rate-limited this request\. No automatic retry was made[\s\S]*17 seconds/u);
+    assert.equal(rate3dRequests, 1); assert.equal(rate2dRequests, 0, '429 must stop before a 2D fallback request');
+    assert.equal(rateSentinelLeaks, 0, 'controlled fake CID must not leak to PubChem if the route matcher misses');
+    const controlledRateResponses = networkObservations.filter(item => item.kind === 'response'
+      && item.host === 'pubchem.ncbi.nlm.nih.gov' && item.path === `/rest/pug/compound/cid/${rateLimitCid}/SDF`
+      && item.search?.stage === 'visible UI load' && item.search?.recordId === rateLimitCid
+      && item.search?.sourceId === 'pubchem' && item.status === 429 && item.recordType === '3d'
+      && item.mockFixture === 'controlled-pubchem-rate-limit');
+    assert.equal(controlledRateResponses.length, 1, 'the visible 429 and Retry-After must come from exactly one controlled response for this exact record request');
+    assert.equal(controlledRateResponses[0].retryAfter, '17', 'the exact controlled 429 response must carry the declared Retry-After header');
+    assert.equal(await page.locator('#detail-id').innerText(), '962');
+    evidence.resultsWorkspace.load429 = { kind: 'controlled browser route fixture, not a live provider observation', recordId: rateLimitCid,
+      recordType3dRequests: rate3dRequests, recordType2dRequests: rate2dRequests, sentinelLeaks: rateSentinelLeaks,
+      controlledResponses: controlledRateResponses, status: outcome.failure };
+  } finally { activeSearchContext = null; activeMockFixture = null; await page.unroute(rate3dRoute, mockRate3d); await page.unroute(rate2dRoute, mockRate2d); await page.unroute(rateSentinelPattern, rateSentinelGuard); }
+  check('mock-429-during-3d-load-honors-retry-after-and-does-not-attempt-2d-fallback', evidence.resultsWorkspace.load429);
+
   recentSearchContext = null;
   await page.reload({ waitUntil: 'domcontentloaded', timeout: 30_000 });
   await page.locator('#viewer-host canvas').first().waitFor({ state: 'visible', timeout: 30_000 });
