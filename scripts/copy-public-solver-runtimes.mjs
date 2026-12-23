@@ -136,7 +136,7 @@ function verifyStageFileAllowlist(engine, directoryRelative, declaredFiles, actu
 // The production builder passes no override: the copier reads and verifies the
 // fixed Git-LF pin file. The explicit test-only seam accepts synthetic pins so
 // copier allowlist tests never need real upstream module bytes.
-export function copyPublicSolverRuntimeStages({ runnerTemp, siteRoot, sourceCommit, runId, attempt, testOnlyMolstarPins = null }) {
+export function copyPublicSolverRuntimeStages({ runnerTemp, siteRoot, sourceCommit, runId, attempt, omitMolstar = false, testOnlyMolstarPins = null }) {
   assert.ok(path.isAbsolute(runnerTemp)); assert.ok(/^[a-f0-9]{40}$/u.test(sourceCommit || ''));
   assert.match(runId || '', /^\d+$/u); assert.match(attempt || '', /^\d+$/u);
   const stageRoot = path.resolve(runnerTemp, `public-solver-runtimes-${runId}-${attempt}`);
@@ -158,6 +158,18 @@ export function copyPublicSolverRuntimeStages({ runnerTemp, siteRoot, sourceComm
     ['lammps', 'lammps-js-1.6.2-c6e5499'],
     ['molstar', 'molstar-5.13.0'],
   ];
+  assert.equal(typeof omitMolstar, 'boolean');
+  if (omitMolstar) {
+    assert.equal(stageManifest.publicRightsProfile, 'al-only-v1');
+    assert.deepEqual(stageManifest.withheld?.map(item => [item.id, item.engine, item.directory]),
+      [['molstar-tmalign', 'molstar', 'assets/solvers/molstar-5.13.0']]);
+    assert.equal(stageManifest.engines?.molstar, undefined, 'held Molstar stage must not exist');
+    assert.equal(existsSync(path.join(stageRoot, 'assets/solvers/molstar-5.13.0')), false);
+    expected.pop();
+  } else {
+    assert.equal(stageManifest.withheld, undefined, 'historical build requires the complete stage');
+  }
+  assert.deepEqual(Object.keys(stageManifest.engines).sort(), expected.map(([id]) => id).sort());
   const copied = [];
   for (const [engine, directoryRelative] of expected) {
     const record = stageManifest.engines?.[engine];

@@ -9,6 +9,7 @@ import { stageVerifiedElectronicBaseline } from './stage-verified-electronic-bas
 import { PUBLIC_RIGHTS_PROFILE } from './public-electronic-rights-projection.mjs';
 import { checkPublicSiteInventory } from './check-public-site-inventory.mjs';
 import { checkPublicSiteRightsPreflight } from './check-public-site-rights-preflight.mjs';
+import { projectPublicSolverCatalogue } from './project-public-solver-catalogue.mjs';
 import { versionDataViewerAssets } from './version-dataviewer-assets.mjs';
 import { emitDataViewerSolverScheduler, stageDataViewerSelectedSolvers, stageDataViewerHighsLP, stageDataViewerWebgpuMd } from './stage-dataviewer-selected-solvers.mjs';
 import { assertHostedEnvironment } from './acquisition.mjs';
@@ -25,7 +26,10 @@ assertHostedEnvironment();
 setBuildDiagnosticContext('r1-workbench');
 assert.equal(process.env.RELEASE_PROFILE, 'r1', 'DataViewer site uses the R1 native build');
 assert.equal(process.env.RELEASE_R1_ENABLED, 'true', 'DataViewer site requires explicit R1 enablement');
-if (process.env.DATAVIEWER_PUBLIC_RIGHTS_PROFILE === PUBLIC_RIGHTS_PROFILE) checkPublicSiteRightsPreflight();
+const rightsProfile = process.env.DATAVIEWER_PUBLIC_RIGHTS_PROFILE;
+assert.ok(rightsProfile === undefined || rightsProfile === PUBLIC_RIGHTS_PROFILE, 'unknown public rights profile');
+const publicRights = rightsProfile === PUBLIC_RIGHTS_PROFILE;
+const withheldRuntime = publicRights ? checkPublicSiteRightsPreflight() : null;
 
 const root = process.cwd();
 const dist = path.resolve(root, 'dist');
@@ -101,7 +105,12 @@ const qftRuntime = publishQftRHFSTO3GRuntime({
 });
 setBuildDiagnosticContext('public-runtime-copy');
 const publicSolverRuntimes = copyPublicSolverRuntimeStages({ runnerTemp: process.env.RUNNER_TEMP,
-  siteRoot: dist, sourceCommit: process.env.GITHUB_SHA, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT });
+  siteRoot: dist, sourceCommit: process.env.GITHUB_SHA, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
+  omitMolstar: publicRights });
+if (publicRights) {
+  assert.equal(publicSolverRuntimes.engines.includes('molstar'), false);
+  assert.equal(existsSync(path.join(dist, withheldRuntime.directory)), false);
+} else {
 assert.ok(publicSolverRuntimes.engines.includes('molstar'), 'the reviewed Molstar runtime stage must be copied to the packaged site');
 const molstarPublishedFiles = publicSolverRuntimes.files.filter(file => file.engine === 'molstar');
 assert.equal(molstarPublishedFiles.length, 14, 'Molstar publication is exactly 12 modules, the original LICENSE, and one runtime manifest');
@@ -111,14 +120,13 @@ assert.equal(molstarModules.length, 12);
 assert.equal(molstarModules.reduce((sum, file) => sum + file.bytes, 0), 151043);
 assert.ok(molstarPublishedFiles.some(file => file.path === `${molstarPrefix}LICENSE` && file.bytes === 1088));
 assert.ok(molstarPublishedFiles.some(file => file.path === `${molstarPrefix}runtime-manifest.json`));
+}
 
 // Acquired data are validated independently of numerical solvers. The original
 // archived reference fields retain their bytes and historical provenance.
 setBuildDiagnosticContext('electronic-data');
 const orbitalEvidencePath = path.join(root, 'electronic-evidence/report.json');
 const baselineFixture = path.join(root, 'electronic-pipeline/fixtures/baseline-728871');
-const rightsProfile = process.env.DATAVIEWER_PUBLIC_RIGHTS_PROFILE;
-assert.ok(rightsProfile === undefined || rightsProfile === PUBLIC_RIGHTS_PROFILE, 'unknown electronic rights profile');
 stageVerifiedElectronicBaseline({ sourceRoot: baselineFixture, destinationRoot: path.join(dist, 'dataviewer/orbitals'),
   publicRights: rightsProfile === PUBLIC_RIGHTS_PROFILE,
   outputEvidencePath: orbitalEvidencePath, identity: { sourceRepository: process.env.GITHUB_REPOSITORY,
@@ -530,6 +538,17 @@ function walk(directory, collected = [], prefix = '') {
   return collected;
 }
 setBuildDiagnosticContext('site-inventory');
+let emittedSolverCatalogueBytes = solverCatalogueBytes;
+let emittedSolverCatalogue = solverCatalogue;
+if (publicRights) {
+  const projected = projectPublicSolverCatalogue(solverCatalogue, root);
+  assert.deepEqual(projected.withheld, withheldRuntime);
+  emittedSolverCatalogue = projected.catalogue;
+  emittedSolverCatalogueBytes = Buffer.from(JSON.stringify(emittedSolverCatalogue, null, 2) + '\n');
+  writeFileSync(solverCataloguePath, emittedSolverCatalogueBytes);
+  writeFileSync(path.join(dist, 'dataviewer/solvers/public-runtime-availability.mjs'),
+    `export const WITHHELD_PUBLIC_SOLVERS = Object.freeze(${JSON.stringify([withheldRuntime.id])});\n`);
+}
 const files = walk(dist);
 const publicInventoryCheck = rightsProfile === PUBLIC_RIGHTS_PROFILE
   ? checkPublicSiteInventory({ root: dist, files, stages: { selectedSolverAssets, highsLPAssets,
@@ -559,10 +578,10 @@ const record = {
     note: 'Separate pinned numerical engines. Stored orbital-library records below remain acquired data, not solver output.' },
   projectLicense: { sourcePath: 'LICENSE', publishedPath: 'LICENSE', bytes: projectLicenseBytes.length,
     sha256: sha256(projectLicenseBytes), declaredLicense: 'MIT', exactCopy: true },
-  solverCatalogue: { path: 'dataviewer/solvers/catalogue.json', sha256: sha256(solverCatalogueBytes),
-    candidateCount: solverCatalogue.candidates.length, implementedCount: solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').length,
-    researchOnlyCount: solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length,
-    skippedCount: solverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length,
+  solverCatalogue: { path: 'dataviewer/solvers/catalogue.json', sha256: sha256(emittedSolverCatalogueBytes),
+    candidateCount: emittedSolverCatalogue.candidates.length, implementedCount: emittedSolverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'implemented').length,
+    researchOnlyCount: emittedSolverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'research-only').length,
+    skippedCount: emittedSolverCatalogue.candidates.filter(candidate => candidate.implementationStatus === 'skipped').length,
     firstPartyCoulombFieldProbeSourceGate: { sourceOnly: true, path: firstPartyCoulombProbeFixturePath,
       bytes: firstPartyCoulombProbeFixtureBytes.length, sha256: firstPartyCoulombProbeFixtureSha256,
       caseIds: firstPartyCoulombProbeFixture.cases.map(item => item.id),

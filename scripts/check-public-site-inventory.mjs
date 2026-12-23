@@ -5,6 +5,7 @@ import path from 'node:path';
 import { projectPublicWorkbenchPacks } from './public-workbench-pack-projection.mjs';
 import { assertPublicElectronicInventory } from './public-electronic-rights-projection.mjs';
 import { checkPublicSolverInventory } from './check-public-solver-inventory.mjs';
+import { projectPublicSolverCatalogue } from './project-public-solver-catalogue.mjs';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 
@@ -18,6 +19,13 @@ export function checkPublicSiteInventory({ root, files, stages, sourceRoot = pro
     assert.ok(!/gansu[^/]*\.(?:wasm|zip|gz)$|\/gansu-runtime\//iu.test(file.path), 'held GANSU runtime is forbidden');
   }
   const readJson = relative => JSON.parse(readFileSync(path.join(root, ...relative.split('/')), 'utf8'));
+  const sourceCatalogue = JSON.parse(readFileSync(path.join(sourceRoot, 'dataviewer/solvers/catalogue.json'), 'utf8'));
+  const { catalogue, withheld } = projectPublicSolverCatalogue(sourceCatalogue, sourceRoot);
+  assert.deepEqual(readJson('dataviewer/solvers/catalogue.json'), catalogue);
+  assert.equal(readFileSync(path.join(root, 'dataviewer/solvers/public-runtime-availability.mjs'), 'utf8'),
+    `export const WITHHELD_PUBLIC_SOLVERS = Object.freeze(${JSON.stringify([withheld.id])});\n`);
+  assert.deepEqual(stages.publicSolverRuntimes.engines, ['nmajs', 'openmm', 'webgpuQ', 'lammps']);
+  assert.ok(!files.some(file => file.path.startsWith(`${withheld.directory}/`)), 'held Molstar runtime found in site');
   const packs = projectPublicWorkbenchPacks(path.join(sourceRoot, 'apps/web/public/data-packs'));
   const actualPacks = files.filter(file => file.path.startsWith('data-packs/'));
   assert.equal(actualPacks.length, packs.length);

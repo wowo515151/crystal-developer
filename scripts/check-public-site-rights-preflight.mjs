@@ -14,6 +14,9 @@ export function checkPublicSiteRightsPreflight(root = process.cwd()) {
   const pins = JSON.parse(bytes);
   assert.equal(pins.package.name, 'molstar');
   assert.equal(pins.package.version, '5.13.0');
-  assert.ok(pins.licenseApplicabilityClosed === true,
-    'Public full-site profile held: Molstar 5.13.0 exact-module license applicability remains unreviewed');
+  assert.equal(pins.licenseApplicabilityClosed, false,
+    'Reassess the public omission when the exact Molstar rights record changes');
+  return Object.freeze({ id: 'molstar-tmalign', engine: 'molstar',
+    directory: 'assets/solvers/molstar-5.13.0',
+    reason: 'Unavailable in this public profile because exact Molstar 5.13.0 module license applicability remains unreviewed. No replacement alignment is provided.' });
 }

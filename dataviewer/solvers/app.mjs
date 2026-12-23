@@ -1,4 +1,5 @@
 import { solverRegistry, getSolver as lookupSolver, getCuratedExample, publicSolverList } from './registry.mjs';
+import { WITHHELD_PUBLIC_SOLVERS } from './public-runtime-availability.mjs';
 
 // The optional LP route requires an explicit selection and provisioned assets.
 // Ordinary directory/catalogue discovery continues to use the default registry.
@@ -817,10 +818,13 @@ if (requestedId) {
     el.researchCatalogue.hidden = true;
     el.workbench.hidden = false; el.directory.hidden = true;
     el.title.textContent = `Solver unavailable: ${requestedId}`;
-    el.description.textContent = 'This ID is not in the evidence-backed browser adapter registry.';
+    const withheld = WITHHELD_PUBLIC_SOLVERS.includes(requestedId);
+    el.description.textContent = withheld
+      ? 'This public profile omits the Molstar runtime because exact-module license applicability remains unreviewed. No replacement is provided.'
+      : 'This ID is not in the evidence-backed browser adapter registry.';
     el.state.textContent = 'NOT AVAILABLE';
     el.run.disabled = true; el.sample.disabled = true;
-    setStatus('No solver adapter is registered for this page.', 'error');
+    setStatus(withheld ? 'The required runtime is withheld from this public profile.' : 'No solver adapter is registered for this page.', 'error');
   }
 }
 

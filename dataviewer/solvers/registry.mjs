@@ -1,6 +1,7 @@
 // A solver appears here only after its browser execution and output claims have
 // been reviewed against public source evidence. Survey candidates are not yet
 // runnable adapters and must not be represented as such.
+import { WITHHELD_PUBLIC_SOLVERS } from './public-runtime-availability.mjs';
 import { pubchemMmff94Profile } from './pubchem-profiles.mjs';
 import { runOpenChemLibMMFF94 } from './adapters/openchemlib-adapter.mjs';
 import { openChemLibParallelExample } from './adapters/openchemlib-captured-parallel.mjs';
@@ -905,6 +906,7 @@ const optionalOrtMatrix = Object.freeze({
 });
 
 export function getSolver(id, {enableWebgpuMdLJ=false, enableHighsLP=false, enableOrtMatrix=false, enableGansuRHF=false, enableGpuJsMatmul=false, enableHighsWasmMT=false}={}) {
+  if (WITHHELD_PUBLIC_SOLVERS.includes(id)) return null;
   return solverRegistry.find(entry => entry.id === id) ??
     [...(enableWebgpuMdLJ === true ? [optionalWebgpuMdLJ] : []), ...(enableHighsLP === true ? [optionalHighsLP] : []),
       ...(enableOrtMatrix === true ? [optionalOrtMatrix] : []), ...(enableHighsWasmMT === true ? [optionalHighsWasmMT] : []),
@@ -918,7 +920,7 @@ export function publicSolverList({enableWebgpuMdLJ=false, enableHighsLP=false, e
     ...(enableHighsWasmMT === true ? [optionalHighsWasmMT] : []),
     ...(enableGansuRHF === true ? [optionalGansuRHF] : []),
     ...(enableGpuJsMatmul === true ? [optionalGpuJsMatmul] : [])];
-  return entries.map(({ id, name, description, status, browserExecution, outputEvidence, evidence, limits, licenseNotice, licenseUrl, inputExample, curatedExamples }) => ({
+  return entries.filter(entry => !WITHHELD_PUBLIC_SOLVERS.includes(entry.id)).map(({ id, name, description, status, browserExecution, outputEvidence, evidence, limits, licenseNotice, licenseUrl, inputExample, curatedExamples }) => ({
     id, name, description, status, browserExecution, outputEvidence, limits, licenseNotice, licenseUrl,
     evidence: evidence.map(({ title, url, checkedAt }) => ({ title, url, checkedAt })),
     inputExample: structuredClone(inputExample),
@@ -931,5 +933,3 @@ export function getCuratedExample(solverId, exampleId) {
   const example = entry?.curatedExamples?.find(item => item.id === exampleId);
   return example ? { id: example.id, label: example.label, input: structuredClone(example.input) } : null;
 }
-
-
