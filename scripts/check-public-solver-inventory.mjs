@@ -6,8 +6,8 @@ const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 // Staging receipts originate in the existing pinned, licensed acquisition
 // paths. Require exact closure, including notices, rather than trusting an
 // extension or merely excluding known held engines.
-export function checkPublicSolverInventory(files, stages) {
-  const expected = [
+export function publicSolverReceipts(stages) {
+  return [
     ...stages.selectedSolverAssets.gpuJs.files,
     ...stages.highsLPAssets.files.map(file => ({ ...file, path: 'dataviewer/solvers/adapters/highs-runtime/' + file.name })),
     ...stages.webgpuMdAssets.publishedFiles,
@@ -17,6 +17,9 @@ export function checkPublicSolverInventory(files, stages) {
     ...stages.qftRuntime.modules, stages.qftRuntime.license, stages.qftRuntime.manifest,
     ...stages.publicSolverRuntimes.files,
   ];
+}
+export function checkPublicSolverInventory(files, stages) {
+  const expected = publicSolverReceipts(stages);
   const actual = files.filter(file => file.path.startsWith('assets/solvers/')
     || file.path.startsWith('dataviewer/solvers/adapters/gpujs-runtime/')
     || file.path.startsWith('dataviewer/solvers/adapters/highs-runtime/'));

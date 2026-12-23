@@ -1,17 +1,20 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import path from 'node:path';
 import { projectPublicWorkbenchPacks } from './public-workbench-pack-projection.mjs';
 import { assertPublicElectronicInventory } from './public-electronic-rights-projection.mjs';
-import { checkPublicSolverInventory } from './check-public-solver-inventory.mjs';
+import { checkPublicSolverInventory, publicSolverReceipts } from './check-public-solver-inventory.mjs';
 import { projectPublicSolverCatalogue } from './project-public-solver-catalogue.mjs';
+import { checkPublicDataViewerSource } from './check-public-dataviewer-source-origin.mjs';
+import { versionDataViewerText } from './version-dataviewer-assets.mjs';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 
 // Checks the actual pre-metadata site inventory. Other builder-specific
 // staging and rights checks remain necessary for the generated runtime assets.
-export function checkPublicSiteInventory({ root, files, stages, sourceRoot = process.cwd() }) {
+export function checkPublicSiteInventory({ root, files, stages, sourceRoot = process.cwd(), commit = process.env.GITHUB_SHA }) {
   const byPath = new Map(files.map(file => [file.path, file]));
   assert.equal(byPath.size, files.length);
   for (const file of files) {
@@ -72,7 +75,38 @@ export function checkPublicSiteInventory({ root, files, stages, sourceRoot = pro
   assert.equal(byPath.get('index.html')?.sha256, sha(portal));
   assert.equal(byPath.get('LICENSE')?.sha256, sha(readFileSync(path.join(sourceRoot, 'LICENSE'))));
   const solverInventory = checkPublicSolverInventory(files, stages);
+  const sourceFiles = checkPublicDataViewerSource(files, { root: sourceRoot, commit });
+  const scheduler = versionDataViewerText(stripTypeScriptTypes(readFileSync(path.join(sourceRoot,
+    'packages/runner/src/scheduler.ts'), 'utf8'), { mode: 'strip' }), 'native-scheduler.mjs', commit);
+  assert.equal(byPath.get('dataviewer/solvers/adapters/native-scheduler.mjs')?.sha256, sha(scheduler),
+    'generated scheduler must match the first-party TypeScript source');
+  // Every emitted path must be covered by an independently checked origin.
+  const origins = new Map();
+  const register = (relative, origin) => {
+    assert.ok(!origins.has(relative), `ambiguous public origin: ${relative}`);
+    origins.set(relative, origin);
+  };
+  for (const file of sourceFiles) register(file.path, file.origin);
+  for (const entry of original.files) register(entry.path === 'index.html' ? 'workbench.html' : entry.path, 'native-build-inventory');
+  for (const entry of publicSolverReceipts(stages)) register(entry.path, 'pinned-solver-receipt');
+  for (const pack of packs) register(`data-packs/${pack.path}`, 'indexed-workbench-pack');
+  for (const dataset of manifest.datasets) for (const field of dataset.fields) {
+    const relative = `dataviewer/orbitals/${field.file}`;
+    if (!origins.has(relative)) register(relative, 'validated-electronic-field');
+  }
+  for (const relative of ['index.html', 'LICENSE', 'assets/dataviewer-3dmol.js', 'asset-inventory.json', 'release.json',
+    'dataviewer/orbitals/library.json', 'dataviewer/orbitals/NOTICES.txt', 'dataviewer/orbitals/CAFES-QM9-NOTICE.txt',
+    'dataviewer/solvers/catalogue.json', 'dataviewer/solvers/public-runtime-availability.mjs',
+    'dataviewer/solvers/adapters/native-scheduler.mjs']) {
+    if (!origins.has(relative)) register(relative, 'checked-builder-output');
+  }
+  for (const file of files) assert.ok(origins.has(file.path), `unclassified public site path: ${file.path}`);
+  const originRows = files.map(file => ({ path: file.path, sha256: file.sha256, origin: origins.get(file.path) }));
+  const originCounts = {};
+  for (const row of originRows) originCounts[row.origin] = (originCounts[row.origin] ?? 0) + 1;
   return { files: files.length, bytes: files.reduce((sum, file) => sum + file.bytes, 0), solverInventory,
+    verifiedDataViewerSourceFiles: sourceFiles.length, classifiedPaths: files.length, originCounts,
+    originInventorySHA256: sha(JSON.stringify(originRows)),
     packFiles: packs.length, electronicDatasets: 101, electronicFields: 9338,
     scope: 'pack and staged solver closure, electronic withholding, workbench inventory, renderer and bundled license linkage',
     inventorySHA256: sha(JSON.stringify(files)) };
