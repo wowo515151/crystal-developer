@@ -47,8 +47,8 @@ jobs:
           profile='solver-pipeline/hosted-genuine-chain-b-choice-lineage/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'b47319b82458612f5ce3aa69fbda7b0393e6bc28cf17d39e2ae3a70a64e5babe' ]]
-          jq -e '.version == 1 and (.files | length) == 281 and (.assets | length) == 0' "$profile" >/dev/null
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'd1b9b464de61883ba07c2cbd555a1f009040ec6178d6dce1e7b2a571b715078f' ]]
+          jq -e '.version == 1 and (.files | length) == 363 and (.assets | length) == 0' "$profile" >/dev/null
           paths=("/$profile" '/.github/workflows/genuine-chain-b-choice-lineage.yml')
           while IFS= read -r file; do
             [[ "$file" =~ ^(apps|packages|scripts|dataviewer|literature-pipeline|recipe-pipeline|reference-pipeline|solver-pipeline)/[A-Za-z0-9_./-]+$ || "$file" == LICENSE || "$file" == THIRD_PARTY_NOTICES || "$file" == solar-reference/schinke-2015-silicon-alpha-table-i.json ]]
