@@ -8,6 +8,36 @@ const origin = 'https://github.com/wowo515151/crystal-developer.git';
 const maxBlob = 32 * 1024 * 1024, maxTotal = 256 * 1024 * 1024;
 const digest = (kind, bytes) => createHash(kind).update(bytes).digest('hex');
 const requireValue = (value, message) => { if (!value) throw new Error(message); };
+
+/** Check the maintained sparse checkout loop against every pinned member.
+ * This recognizes its literal case alternatives and anchored directory guard.
+ * Other workflow forms remain subject to their own binding review.
+ */
+export function verifyHostedSparseRetrievalClosure(workflowBytes, entries) {
+  const text = workflowBytes.toString('utf8');
+  if (!text.includes('git sparse-checkout set --no-cone') || !text.includes('case "$file" in')) return undefined;
+  const blocks = [...text.matchAll(/case "\$file" in\s*([\s\S]*?)\besac/g)];
+  requireValue(blocks.length === 1, 'Ambiguous sparse retrieval guard');
+  const lines = blocks[0][1].split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const literals = new Set(), prefixes = new Set();
+  let guarded = false;
+  for (const line of lines) {
+    const literal = /^([A-Za-z0-9_./|\-]+)\)\s*;;$/.exec(line);
+    if (literal) { for (const path of literal[1].split('|')) literals.add(path); continue; }
+    const guard = /^\*\) \[\[ "\$file" =~ \^\(([A-Za-z0-9_/|\-]+)\)\/\[A-Za-z0-9_\.\/\-\]\+\$ && "\$file" != \*\.\.\* \]\]\s*;;$/.exec(line);
+    requireValue(guard && !guarded, 'Unsupported sparse retrieval guard');
+    guarded = true;
+    for (const prefix of guard[1].split('|')) prefixes.add(prefix);
+  }
+  requireValue(guarded, 'Missing sparse retrieval directory guard');
+  for (const entry of entries) {
+    const path = entry.path;
+    const allowed = literals.has(path) || (!path.includes('..') &&
+      [...prefixes].some(prefix => path.startsWith(prefix + '/') && /^[A-Za-z0-9_./-]+$/.test(path.slice(prefix.length + 1))));
+    requireValue(allowed, 'Sparse retrieval excludes pinned member: ' + path);
+  }
+  return { members: entries.length, literalPaths: literals.size, directoryPrefixes: prefixes.size };
+}
 const safePath = value => typeof value === 'string' && value.length <= 240 &&
   /^[A-Za-z0-9_.][A-Za-z0-9_./-]*$/.test(value) &&
   (['apps','packages','dataviewer','scripts','tests','solver-pipeline','docs','reference-pipeline',

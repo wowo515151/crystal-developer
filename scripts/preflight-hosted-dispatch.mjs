@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { verifyHostedConsumerInputs, verifyHostedWorkflowBinding } from './verify-indexed-source-profile.mjs';
+import { verifyHostedConsumerInputs, verifyHostedWorkflowBinding, verifyHostedSparseRetrievalClosure } from './verify-indexed-source-profile.mjs';
 
 const check = (ok, message) => { if (!ok) throw Error(message); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -71,13 +71,15 @@ export function preflightHostedDispatch(repo, { profile, workflow, fixture, work
   });
   check(offset === batch.length, 'Unexpected batch suffix');
   const workflowBytes = read(workflow), workflowText = workflowBytes.toString('utf8');
+  const sparseRetrieval = verifyHostedSparseRetrievalClosure(workflowBytes, entries);
   const binding = verifyHostedWorkflowBinding(workflowBytes, profile, sha(profileBytes),
     { ...(fixture ? { fixture } : {}), workbench }, { files:inventory.files.length, assets:inventory.assets.length });
   check(binding.runner && /sha256sum "\$profile"/.test(workflowText) &&
     /sha256sum "\$runner"/.test(workflowText) && /\$RUNNER_SHA256/.test(workflowText), 'Missing literal workflow guards');
   const consumers = verifyHostedConsumerInputs(entries, name => members.get(name), binding);
   return { expectedSHA:commit, dispatchArgument:'expected_sha=' + commit, profile, profileSHA256:sha(profileBytes), workflow, runner:binding.runner,
-    runnerSHA256:binding.runnerSHA256, files:inventory.files.length, assets:inventory.assets.length, ...consumers };
+    runnerSHA256:binding.runnerSHA256, files:inventory.files.length, assets:inventory.assets.length,
+    ...(sparseRetrieval ? { sparseRetrieval } : {}), ...consumers };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

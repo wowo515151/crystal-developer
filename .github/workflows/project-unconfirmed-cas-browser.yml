@@ -54,7 +54,7 @@ jobs:
           paths=("/$profile")
           while IFS= read -r file; do
             case "$file" in
-              LICENSE|THIRD_PARTY_NOTICES|electronic-pipeline/fixtures/baseline-728871/library.json|electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz) ;;
+              LICENSE|THIRD_PARTY_NOTICES|electronic-pipeline/fixtures/baseline-728871/library.json|electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz|detector-reference/liu-2023-response.json|literature-pipeline/adopted-pin.json|literature-pipeline/facts.json|literature-pipeline/sources.json|recipe-pipeline/semantic-review.ts|reference-pipeline/adopted-pins.json|reference-pipeline/facts.json|reference-pipeline/planning-assumptions.json|solar-reference/schinke-2015-silicon-alpha-table-i.json) ;;
               *) [[ "$file" =~ ^(apps/web|apps/headless|packages|dataviewer|scripts)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
             esac
             paths+=("/$file")
