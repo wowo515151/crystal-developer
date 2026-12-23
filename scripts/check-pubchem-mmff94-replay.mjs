@@ -42,9 +42,21 @@ try {
   assert.equal(staged.packages.length, 1);
   const capture = await acquirePubChemIdentityCapture(['4133'], { signal: AbortSignal.timeout(90000) });
   const baseline = await retainPubChemMMFF94VersionedStudy(capture, '4133');
+  assert.equal(baseline.runtime.format, 'mmff94-native-runtime@2');
   const originalHash = baseline.sha256;
   const inspected = await inspectPubChemMMFF94ReplayBaseline(baseline);
   assert.equal(inspected.study.cid, '4133');
+  // Format-compatibility fixture only. It is not a historical runtime receipt.
+  const legacyFixture = structuredClone(baseline);
+  legacyFixture.runtime.format = 'mmff94-native-runtime@1';
+  legacyFixture.runtime.scope = 'pinned OCL assets, Node executable and selected first-party sources; OS libraries unbound';
+  delete legacyFixture.runtime.sources['dataviewer/solvers/public-runtime-availability.mjs'];
+  legacyFixture.runtime.sources['dataviewer/solvers/registry.mjs'] = createHash('sha256')
+    .update(readFileSync('dataviewer/solvers/registry.mjs')).digest('hex');
+  const { sha256: legacyHash, ...legacyBody } = legacyFixture;
+  legacyFixture.sha256 = hash(legacyBody);
+  assert.equal((await inspectPubChemMMFF94ReplayBaseline(legacyFixture)).sha256, legacyFixture.sha256);
+  await assert.rejects(replayPubChemMMFF94VersionedStudy(legacyFixture), { code: 'RUNTIME_MISMATCH' });
   const inputs = {}, initial = {
     source: { documentId: 'document:mmff94-replay', revision: 1, source: '', hash: await sha256Text('') },
     input: { revision: 1, schemaId: 'urn:crystal:v1:JsonRecord', schemaVersion: '1',
@@ -89,7 +101,8 @@ try {
     captureSHA256: baseline.study.binding.captureSHA256, inputSHA256: baseline.study.binding.inputSHA256,
     propertiesSHA256: baseline.study.binding.propertiesSHA256, runtimeSHA256: hash(baseline.runtime),
     node: baseline.runtime.node, platform: baseline.runtime.platform, arch: baseline.runtime.arch,
-    comparison: fresh.comparison, inspectionInert: true, alteredBindingRejected: true,
+    comparison: fresh.comparison, runtimeFormat: baseline.runtime.format,
+    legacyFormatFixtureInspectableAndReplayRejected: true, inspectionInert: true, alteredBindingRejected: true,
     runtimeMismatchRejected: true, missingResourceRejected: true, precancelRejected: true, originalPreserved: true,
     projectReopened: true, separateReplayReceipt: true, staleRevisionRejected: true, replaySHA256: fresh.sha256,
     scientificQualification: false, rawBodiesPublished: false, publicDeployment: false }));

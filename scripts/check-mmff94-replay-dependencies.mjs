@@ -19,7 +19,8 @@ const paths = [...new Set(imports.map(specifier => {
   return path;
 }))];
 const replay = read('packages/sdk/src/pubchem-mmff94-replay.mjs').toString('utf8');
-const declaration = replay.match(/const sourcePaths = \[([\s\S]*?)\];/);
+// Compare the historical runtime@1 pins with the historical registry boundary.
+const declaration = replay.match(/const legacySourcePaths = \[([\s\S]*?)\];/);
 if (!declaration) throw Error('REPLAY_SOURCE_PINS_UNOBSERVED');
 const pinned = [...declaration[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
 if (!pinned.includes(registry) || pinned.some(p => !/^[A-Za-z0-9_./-]+$/.test(p) || p.includes('..'))) throw Error('REPLAY_SOURCE_PINS_INVALID');
@@ -34,7 +35,7 @@ const assets = [['openchemlib.js', 1101184, '2d7fb693bc4ee83dbc8d3a2fd3cd7edcc01
   }
   catch { return { name, state: 'missing' }; }
 });
-console.log(JSON.stringify({ scope: 'direct-registry-import-preflight@1', registrySHA256: sha(Buffer.from(text.replace(/\r\n/g, '\n'))),
+console.log(JSON.stringify({ scope: 'historical-runtime-1-direct-registry-import-preflight@1', registrySHA256: sha(Buffer.from(text.replace(/\r\n/g, '\n'))),
   directImports: paths.length, missing, directImportsOutsideReplayPins: paths.filter(p => !pinned.includes(p)),
   missingPinnedSources: pinned.filter(p => !exists(p)), assets, transitiveImports: 'unbound', dynamicImports: 'unbound',
   nodeAndOS: 'not-verified-here', execution: false }));

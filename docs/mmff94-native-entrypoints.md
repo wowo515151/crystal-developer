@@ -72,9 +72,12 @@ export async function inspectSelectedPackage(session, selection) {
 `baseline` and `replay`. The bounded exporter rejects unrelated records. The
 package remains incomplete with reference-only dependencies and unresolved
 item-specific rights. Inspect before sharing private captures. Missing pinned
-assets do not trigger acquisition. Replay checks the declared Node executable,
-selected source and OCL asset pins before and after execution. OS libraries
-and the full import closure remain unbound. Its engineering tolerances are
+assets do not trigger acquisition. New runtime@2 baselines bind the declared
+Node executable, fixed native first-party source graph and OCL asset pins before
+and after execution. Runtime@1 baselines remain inspectable and replay rejects
+them as a runtime mismatch. The [inert source closure check](../scripts/check-mmff94-native-source-closure.mjs)
+checks literal project imports and the fixed worker edge. OS libraries and the
+internals of Node and OCL remain unbound. The engineering tolerances are
 1e-4 kcal/mol and 2e-6 Å, with matching method and atom labels. Imported
 records grant no execution authority.
 

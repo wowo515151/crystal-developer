@@ -21,7 +21,7 @@ const pinnedAssets = Object.freeze({
 });
 // Bind the maintained calculation and request/validation code. OS shared libraries
 // are outside this identity. Paths are fixed, never supplied by a study.
-const sourcePaths = [
+const legacySourcePaths = [
   'apps/headless/src/native-pubchem-mmff94-worker.mjs',
   'dataviewer/solvers/adapters/openchemlib-input.mjs',
   'dataviewer/solvers/adapters/openchemlib-single.mjs',
@@ -40,6 +40,28 @@ const sourcePaths = [
   'packages/contracts/src/json.ts',
   'dataviewer/solvers/registry.mjs',
   'dataviewer/solvers/pubchem-profiles.mjs'
+];
+// Fixed first-party graph for the native entry and its explicitly launched worker.
+// The previous list is retained only to inspect old records without upgrading them.
+const sourcePaths = [
+  'apps/headless/src/native-pubchem-mmff94-worker.mjs',
+  'dataviewer/solvers/adapter-contract.mjs',
+  'dataviewer/solvers/adapters/molstar-view-contract.mjs',
+  'dataviewer/solvers/adapters/openchemlib-ensemble-core.mjs',
+  'dataviewer/solvers/adapters/openchemlib-input.mjs',
+  'dataviewer/solvers/adapters/openchemlib-single.mjs',
+  'dataviewer/solvers/pubchem-profiles.mjs',
+  'dataviewer/solvers/public-runtime-availability.mjs',
+  'packages/chains/src/pubchem-identity.ts',
+  'packages/chains/src/pubchem-mmff94-selection.ts',
+  'packages/chains/src/pubchem-mmff94-study.ts',
+  'packages/chains/src/sha256.ts',
+  'packages/contracts/src/json.ts',
+  'packages/imports/src/json.ts',
+  'packages/sdk/src/pubchem-identity.mjs',
+  'packages/sdk/src/pubchem-mmff94-native.mjs',
+  'packages/sdk/src/pubchem-mmff94-replay.mjs',
+  'packages/sdk/src/pubchem-solver-selection.mjs'
 ];
 const root = new URL('../../../', import.meta.url);
 const tolerance = Object.freeze({ energyKcalMol: 1e-4, coordinateAngstrom: 2e-6 });
@@ -74,9 +96,9 @@ export async function inspectMMFF94ReplayRuntime({ signal } = {}) {
     nodeSHA256 = await executableHash();
   } catch { throw fail('DEPENDENCY_UNAVAILABLE'); }
   cancelled(signal);
-  return freeze({ format: 'mmff94-native-runtime@1', node: process.version, platform: process.platform,
+  return freeze({ format: 'mmff94-native-runtime@2', node: process.version, platform: process.platform,
     arch: process.arch, nodeSHA256, execArgv: [], assets, sources,
-    scope: 'pinned OCL assets, Node executable and selected first-party sources; OS libraries unbound' });
+    scope: 'pinned OCL assets, Node executable and fixed native first-party source graph; OS libraries unbound' });
 }
 /** Explicitly create a new native baseline. Legacy studies cannot acquire a runtime claim retroactively. */
 export async function retainPubChemMMFF94VersionedStudy(capture, cid, { signal } = {}) {
@@ -102,10 +124,10 @@ export async function inspectPubChemMMFF94ReplayBaseline(raw) {
   check(raw.kind === kind && raw.trust === 'caller-unverified' && canonical(raw.tolerance) === canonical(tolerance));
   const study = await inspectPubChemMMFF94Study(raw.study);
   exact(raw.runtime, ['format','node','platform','arch','nodeSHA256','execArgv','assets','sources','scope']);
-  check(raw.runtime.format === 'mmff94-native-runtime@1' && /^[a-f0-9]{64}$/.test(raw.runtime.nodeSHA256) &&
+  check(['mmff94-native-runtime@1','mmff94-native-runtime@2'].includes(raw.runtime.format) && /^[a-f0-9]{64}$/.test(raw.runtime.nodeSHA256) &&
     typeof raw.runtime.node === 'string' && typeof raw.runtime.platform === 'string' && typeof raw.runtime.arch === 'string' &&
     canonical(raw.runtime.execArgv) === '[]' && canonical(raw.runtime.assets) === canonical(pinnedAssets));
-  exact(raw.runtime.sources, sourcePaths);
+  exact(raw.runtime.sources, raw.runtime.format === 'mmff94-native-runtime@1' ? legacySourcePaths : sourcePaths);
   check(Object.values(raw.runtime.sources).every(v => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v)));
   const { sha256, ...body } = raw;
   check(hash(body) === sha256);
@@ -163,6 +185,8 @@ export async function inspectPubChemMMFF94ReplayResult(raw, original) {
 export async function replayPubChemMMFF94VersionedStudy(raw, { signal } = {}) {
   cancelled(signal);
   const baseline = await inspectPubChemMMFF94ReplayBaseline(raw);
+  // Legacy records remain inspectable, but cannot acquire the new closure claim.
+  if (baseline.runtime.format !== 'mmff94-native-runtime@2') throw fail('RUNTIME_MISMATCH');
   const runtime = await inspectMMFF94ReplayRuntime({ signal });
   if (canonical(runtime) !== canonical(baseline.runtime)) throw fail('RUNTIME_MISMATCH');
   cancelled(signal);
