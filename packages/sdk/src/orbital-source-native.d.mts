@@ -17,7 +17,7 @@ export interface OrbitalSourceObservation {
   readonly kind: 'native-orbital-source-observation';
   readonly version: 1;
   readonly observedAt: string;
-  readonly host: 'fixed-archived-orbital-library@1';
+  readonly host: 'fixed-archived-orbital-library@1' | 'fixed-materials-cloud-density@1';
   readonly operator: 'orbital-source.inspect@1';
   readonly executionKind: 'native';
   readonly manifest: { readonly path: string; readonly bytes: number; readonly sha256: string };
@@ -49,7 +49,7 @@ export interface OrbitalSourceObservation {
     readonly atomMapping: 'not-validated'; readonly charge: 'not-inferred'; readonly bonds: 'not-inferred';
     readonly phase: 'unknown'; readonly normalization: 'unknown'; readonly physicalAccuracy: 'not-qualified';
     readonly coefficients: 'unavailable'; readonly wavefunction: 'not-reconstructed';
-    readonly rights: 'repository-declaration-only; upstream-geometry-rights-not-established';
+    readonly rights: 'repository-declaration-only; upstream-geometry-rights-not-established' | 'CC-BY-4.0; attribution-and-transformations-in-dataset-provenance';
   };
 }
 export function listNativeOrbitalSources(signal?: AbortSignal): Promise<readonly OrbitalSourceListing[]>;

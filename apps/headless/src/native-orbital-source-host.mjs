@@ -1,6 +1,6 @@
 import { readFile, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { createOrbitalSourceCapture } from '../../../packages/data/src/orbital-source-capture.mjs';
+import { createOrbitalSourceCapture, isEligibleStoredOrbitalField } from '../../../packages/data/src/orbital-source-capture.mjs';
 import { executePlannedChain } from '../../../packages/chains/src/chain-executor.ts';
 import { sha256Text } from '../../../packages/chains/src/sha256.ts';
 import { canonical, freeze } from '../../../packages/imports/src/json.ts';
@@ -40,10 +40,8 @@ async function fetchLocal(url, { signal } = {}) {
       const manifest = JSON.parse(bytes.toString('utf8'));
       const entries = new Map();
       for (const dataset of manifest.datasets) {
-        if (dataset.providerId !== 'archived-orbital-fields') continue;
         for (const field of dataset.fields) {
-          if (field.evaluator || field.remoteSource || field.runtimePayload || field.compression !== 'gzip'
-            || !/^data\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+\.cube\.gz$/.test(field.file)
+          if (!isEligibleStoredOrbitalField(dataset, field)
             || field.file.split('/').some(part => part === '.' || part === '..')
             || !/^[a-f0-9]{64}$/.test(field.sha256) || !Number.isSafeInteger(field.bytes))
             continue;

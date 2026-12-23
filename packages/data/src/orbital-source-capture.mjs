@@ -4,10 +4,22 @@ import { parseCube } from '../../../dataviewer/orbitals/volume.mjs';
 
 const fail = code => { throw Object.assign(new Error('Orbital source unavailable.'), { code }); };
 const checkAbort = signal => { if (signal?.aborted) fail('CANCELLED'); };
-const eligible = (dataset, field) => dataset.providerId === 'archived-orbital-fields'
+// The reviewed Materials Cloud record is a stored density, with CC BY attribution.
+// Other provider records and evaluator/remote fields remain outside this host.
+export function isEligibleStoredOrbitalField(dataset, field) {
+  const archived = dataset.providerId === 'archived-orbital-fields';
+  const aluminum = dataset.providerId === 'materials-cloud-electron-density'
+    && dataset.id === 'materials-cloud-al-neutral' && field.id === 'neutral-electron-density'
+    && dataset.source?.id === '8sbz4-6ng07' && dataset.source?.doi === '10.24435/materialscloud:1p-1m'
+    && dataset.source?.license === 'CC BY 4.0' && dataset.license === 'CC BY 4.0'
+    && dataset.provenance?.kind === 'retrieved-data' && field.quantity === 'electron-density'
+    && field.units === 'electron/bohr^3' && field.sha256 === 'c4f4607b232ea1e03cd3124e03a733aafddbeb3f96143b5a0f42f53dc244e0a8'
+    && field.textSHA256 === '2f588325d562261a049eae258d9a78829607ff5851b5de3da5c735c65c91889b';
+  return (archived || aluminum)
   && !field.evaluator && !field.remoteSource && !field.runtimePayload
   && field.compression === 'gzip' && /^[A-Za-z0-9._-]+\.cube\.gz$/.test(field.file.split('/').at(-1))
   && /^data\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+\.cube\.gz$/.test(field.file);
+}
 const deepFreeze = value => {
   if (value && typeof value === 'object') {
     for (const item of Object.values(value)) deepFreeze(item);
@@ -32,8 +44,8 @@ export function createOrbitalSourceCapture({ fetchLocal, verifyLocalField, manif
   }
   async function list(signal) {
     const manifest = await library(signal);
-    return deepFreeze(manifest.datasets.filter(d => d.providerId === 'archived-orbital-fields')
-      .map(d => ({ datasetId: d.id, name: d.name, availability: 'manifest-declared; local read required', fields: d.fields.filter(f => eligible(d, f))
+    return deepFreeze(manifest.datasets
+      .map(d => ({ datasetId: d.id, name: d.name, availability: 'manifest-declared; local read required', fields: d.fields.filter(f => isEligibleStoredOrbitalField(d, f))
         .map(f => ({ fieldId: f.id, quantity: f.quantity, units: f.units })) }))
       .filter(d => d.fields.length));
   }
@@ -50,7 +62,7 @@ export function createOrbitalSourceCapture({ fetchLocal, verifyLocalField, manif
     const manifest = await library(signal);
     const dataset = manifest.datasets.find(d => d.id === request.datasetId);
     const field = dataset?.fields.find(f => f.id === request.fieldId);
-    if (!dataset || !field || !eligible(dataset, field)) fail('COVERAGE_UNAVAILABLE');
+    if (!dataset || !field || !isEligibleStoredOrbitalField(dataset, field)) fail('COVERAGE_UNAVAILABLE');
     const count = field.grid.size.reduce((a, b) => a * b, 1);
     if (request.indices.some(i => i >= count)) fail('VALIDATION_FAILED');
     let loaded;
@@ -72,7 +84,7 @@ export function createOrbitalSourceCapture({ fetchLocal, verifyLocalField, manif
       if (dataset.geometry.sha256 && dataset.geometry.sha256 !== geometryHash) fail('DATA_CORRUPT');
       const result = {
         kind: 'native-orbital-source-observation', version: 1, observedAt: now(),
-        host: 'fixed-archived-orbital-library@1', manifest: manifestIdentity,
+        host: dataset.providerId === 'archived-orbital-fields' ? 'fixed-archived-orbital-library@1' : 'fixed-materials-cloud-density@1', manifest: manifestIdentity,
         dataset: { id: dataset.id, name: dataset.name, kind: dataset.kind, method: dataset.method ?? null,
           basis: dataset.basis ?? null, declaredCharge: dataset.charge ?? null,
           declaredMultiplicity: dataset.multiplicity ?? null, source: dataset.source, licenseDeclaration: dataset.license ?? null,
@@ -92,7 +104,8 @@ export function createOrbitalSourceCapture({ fetchLocal, verifyLocalField, manif
         limits: { atomMapping: 'not-validated', charge: 'not-inferred', bonds: 'not-inferred',
           phase: 'unknown', normalization: 'unknown', physicalAccuracy: 'not-qualified',
           coefficients: 'unavailable', wavefunction: 'not-reconstructed',
-          rights: 'repository-declaration-only; upstream-geometry-rights-not-established' }
+          rights: dataset.providerId === 'archived-orbital-fields' ? 'repository-declaration-only; upstream-geometry-rights-not-established'
+            : 'CC-BY-4.0; attribution-and-transformations-in-dataset-provenance' }
       };
       checkAbort(signal);
       return deepFreeze(result);

@@ -1,4 +1,4 @@
-import { createOrbitalSourceCapture } from '../../../packages/data/src/orbital-source-capture.mjs';
+import { createOrbitalSourceCapture, isEligibleStoredOrbitalField } from '../../../packages/data/src/orbital-source-capture.mjs';
 import { executePlannedChain } from '../../../packages/chains/src/chain-executor.ts';
 import { sha256Text } from '../../../packages/chains/src/sha256.ts';
 import { canonical, freeze } from '../../../packages/imports/src/json.ts';
@@ -38,8 +38,8 @@ async function fetchLocal(url: string, { signal }: { signal?: AbortSignal } = {}
     if (!resources) {
       const manifest = JSON.parse(new TextDecoder().decode(bytes));
       resources = new Map();
-      for (const d of manifest.datasets) if (d.providerId === 'archived-orbital-fields') {
-        for (const f of d.fields) if (!f.evaluator && !f.remoteSource && !f.runtimePayload && f.compression === 'gzip'
+      for (const d of manifest.datasets) {
+        for (const f of d.fields) if (isEligibleStoredOrbitalField(d, f)
           && /^data\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+\.cube\.gz$/.test(f.file)
           && !f.file.split('/').some((p: string) => p === '.' || p === '..'))
           resources.set(f.file, { bytes: f.bytes, sha256: f.sha256 });
@@ -70,7 +70,7 @@ export async function prepareWorkbenchOrbitalEvidence(selection: unknown, signal
   const [definitionSHA256, inputsSHA256] = await Promise.all([sha256Text(canonical(definition)), sha256Text(canonical(inputs))]);
   const result = await executePlannedChain({ definition, inputs, order: ['inspect'], definitionSHA256, inputsSHA256 },
     async (_node, _parent, taskSignal) => ({ value: { ...await capture.inspect(request, taskSignal),
-      host: 'owned-workbench-archived-orbital@1', operator: 'orbital-source.inspect@1', executionKind: 'native' },
+      host: inputs.selection.datasetId === 'materials-cloud-al-neutral' ? 'owned-workbench-materials-cloud-density@1' : 'owned-workbench-archived-orbital@1', operator: 'orbital-source.inspect@1', executionKind: 'native' },
       receipt: { method: 'orbital-source.inspect@1', source: manifestIdentity } }), signal);
   const outcome = result.outputs[0];
   if (outcome.status !== 'succeeded') fail(outcome.code ?? 'COVERAGE_UNAVAILABLE');

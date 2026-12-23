@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "scope": "Fixed installed Materials Cloud neutral aluminum density; native SDK and serialized agent",
+  "roots": [
+    "tests/native-orbital-source/materials-cloud-density.mjs"
+  ],
+  "files": {
+    "apps/headless/src/native-orbital-source-host.mjs": "ebad6912af0775c8b38f4774e6bd4725cff5122be7346e2af0e27e24d6c6dce4",
+    "dataviewer/clients/iochem-spatial.mjs": "5d2856c332f9df6ac1c6002a545974f886e50543e4a883bf7bbe856d70534b65",
+    "dataviewer/clients/query.mjs": "61ddff8e4c08d8f5987555c950b90d09d2b31db2f7e96bf39d08d2e61dc89455",
+    "dataviewer/orbitals/gaussian-output.mjs": "f00fa8fc84d1fe15b14736c83a76131630fe63c85da89e6887834c1522501890",
+    "dataviewer/orbitals/library.mjs": "b027ff1a50d178ebb07c52ef579ac4eb60d1a64f2c4594127bf6d5ec791e970a",
+    "dataviewer/orbitals/stored-gaussian.mjs": "dce4442f268692c740a9f7d20ea5b43cd0ed643ac89968bb5ff6c76a7b000eaf",
+    "dataviewer/orbitals/stored-qh9.mjs": "9d6cf8d685489b59edb2b5cc68ef6d1091c8e8a4491167c0555643ba167ce54e",
+    "dataviewer/orbitals/volume.mjs": "516685d9b48c821f2777d4f79779d9a5a3844306fd207ac456c68051d16b9eeb",
+    "electronic-pipeline/fixtures/baseline-728871/data/methane-b3lyp-631gstar/mo4.cube.gz": "7f6e03fbfb22d441daeabb4a4f80b1ad0c8b548bf2b957315b06ae33f36ea6fd",
+    "electronic-pipeline/fixtures/baseline-728871/data/water-b3lyp-631gstar/density.cube.gz": "cf5050f81a84ad220efff0b578848bb44439d453ffe7e56771b24da29a75c82a",
+    "electronic-pipeline/fixtures/baseline-728871/data/water-b3lyp-631gstar/mo4.cube.gz": "1c1056c0101c441f56e8fd3afc6bd651351baeeb12a661b798324c789a6bf9c9",
+    "electronic-pipeline/fixtures/baseline-728871/library.json": "6bf935d3aa5736a17918667e472ee3e35fef5da9ce94075640115f25459810dd",
+    "packages/chains/src/chain-executor.ts": "3e662ac327faf541328fbf0434e50c6ab14c8df6075b8fbb8b75125bf8f8872f",
+    "packages/chains/src/sha256.ts": "d87c26027ec3676c3fbe1f2398bdb083085e695949e52cd1d5b8f5b4ac76fd0c",
+    "packages/contracts/src/json.ts": "dbfb3d09323102d50bd10afc1949dce65dad51997192b1ebe5e44a782d67ce8a",
+    "packages/data/src/orbital-source-capture.mjs": "85282a98ca3c6107dd6cc7701a545ba36920ca150a97743f4eb4ab38b6b860ae",
+    "packages/imports/src/json.ts": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e",
+    "packages/runner/src/scheduler.ts": "190aec9efec2b9781247c96d4e450f1000bb12a6e39c1c9016ddb9fb97df48bc",
+    "packages/sdk/src/orbital-source-agent.mjs": "6a8c5273266c646258b2e947908be78202fd24d170acd8521b268e7bc18c8b0a",
+    "packages/sdk/src/orbital-source-native.mjs": "a1ce17cdbe6bb4e2a3117abbc5d377ebc56b25d70f9c56269f9a34896abb0488",
+    "tests/native-orbital-source/materials-cloud-density.mjs": "b0db384938747a027a7ec2e9d11ebe7db37fd9c85517b52699c78ac9d6715d11",
+    "electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz": "c4f4607b232ea1e03cd3124e03a733aafddbeb3f96143b5a0f42f53dc244e0a8"
+  },
+  "edges": {
+    "apps/headless/src/native-orbital-source-host.mjs": [
+      "node:crypto",
+      "node:fs/promises",
+      "packages/chains/src/chain-executor.ts",
+      "packages/chains/src/sha256.ts",
+      "packages/contracts/src/json.ts",
+      "packages/data/src/orbital-source-capture.mjs",
+      "packages/imports/src/json.ts"
+    ],
+    "dataviewer/clients/iochem-spatial.mjs": [
+      "dataviewer/clients/query.mjs",
+      "dataviewer/orbitals/gaussian-output.mjs"
+    ],
+    "dataviewer/clients/query.mjs": [],
+    "dataviewer/orbitals/gaussian-output.mjs": [],
+    "dataviewer/orbitals/library.mjs": [
+      "dataviewer/clients/iochem-spatial.mjs",
+      "dataviewer/orbitals/stored-gaussian.mjs",
+      "dataviewer/orbitals/stored-qh9.mjs",
+      "dataviewer/orbitals/volume.mjs"
+    ],
+    "dataviewer/orbitals/stored-gaussian.mjs": [],
+    "dataviewer/orbitals/stored-qh9.mjs": [],
+    "dataviewer/orbitals/volume.mjs": [],
+    "packages/chains/src/chain-executor.ts": [
+      "packages/chains/src/sha256.ts",
+      "packages/contracts/src/json.ts",
+      "packages/imports/src/json.ts",
+      "packages/runner/src/scheduler.ts"
+    ],
+    "packages/chains/src/sha256.ts": [],
+    "packages/contracts/src/json.ts": [],
+    "packages/data/src/orbital-source-capture.mjs": [
+      "dataviewer/orbitals/library.mjs",
+      "dataviewer/orbitals/volume.mjs",
+      "packages/contracts/src/json.ts"
+    ],
+    "packages/imports/src/json.ts": [
+      "packages/contracts/src/json.ts"
+    ],
+    "packages/runner/src/scheduler.ts": [],
+    "packages/sdk/src/orbital-source-agent.mjs": [
+      "packages/contracts/src/json.ts",
+      "packages/sdk/src/orbital-source-native.mjs"
+    ],
+    "packages/sdk/src/orbital-source-native.mjs": [
+      "apps/headless/src/native-orbital-source-host.mjs"
+    ],
+    "tests/native-orbital-source/materials-cloud-density.mjs": [
+      "node:assert/strict",
+      "packages/sdk/src/orbital-source-native.mjs",
+      "packages/sdk/src/orbital-source-agent.mjs"
+    ]
+  },
+  "externalRuntimeImports": [],
+  "unparsedImports": [],
+  "cases": [
+    "reviewed density listing",
+    "stored aluminum density",
+    "serialized selected density",
+    "held source and invalid index"
+  ]
+}

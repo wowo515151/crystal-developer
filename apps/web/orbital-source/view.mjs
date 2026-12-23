@@ -8,8 +8,8 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
   let id;
   do { id = 'orbital-source-' + ++nextViewId; }
   while (document.getElementById(id + '-indices-error') || document.getElementById(id + '-package-error'));
-  root.innerHTML = `<h2>Archived orbital fields</h2>
-    <p>Inspect a stored calculation field. Values are parsed grid samples. Phase, normalization, physical accuracy and upstream geometry rights remain unqualified.</p>
+  root.innerHTML = `<h2>Stored orbital and density fields</h2>
+    <p>Inspect stored grid samples. Density and orbital quantities retain their declared units and provenance. Phase, normalization and physical accuracy remain unqualified. Materials Cloud attribution and sampling changes are included with its record.</p>
     <button data-part="list">Load installed field list</button>
     <label>Calculation <select data-part="dataset"></select></label>
     <label>Field <select data-part="field"></select></label>
