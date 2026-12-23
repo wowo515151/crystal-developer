@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "scope": "CD-057/CD-059 separate pilot eligibility review",
+  "outcome": "no-fit",
+  "basis": "The retained JARVIS selections provide reviewed prototype and substitution-policy inputs, not an independently qualified PV target cohort with matching conditions and group-held-out split evidence. The current PV model interfaces require independently observed scope and permitted rights for supported outputs.",
+  "requiredBeforeFit": [
+    "Identify a separate version-bound target dataset with explicit data, coefficient, descriptor and reference rights.",
+    "Declare the observable, units, conditions and independent reference basis before target inspection.",
+    "Freeze chemistry, prototype and duplicate grouping, disjoint partitions, overlap and coverage criteria before target access.",
+    "Use maintained feature, training and validation services on GitHub after native clearance; preserve failed criteria and uncertainty."
+  ],
+  "limits": "No new target data inspected, no fit or model admitted. Frozen cohorts, held acquisition and ONNX refusal remain unchanged. The bounded comparison is software evidence only."
+}
