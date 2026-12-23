@@ -33,7 +33,7 @@ check([...manifest.modules, ...manifest.assets, ...manifest.notices, manifest.en
 check(manifest.standalone?.html?.path === 'apps/web/chain-a/index.html' &&
   manifest.standalone?.style?.path === 'apps/web/chain-a/style.css' &&
   [manifest.standalone.html, manifest.standalone.style].every(item => pins.has(item.path)), 'BUILD_INPUT_CLOSURE');
-const temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'chain-a-parity-'));
+const temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'chain-a-genuine-'));
 const cleanup = { browserExitObserved: false, groupSignal: null, serverClosed: false, tempRemoved: false };
 let browser, server, timer, result, primaryFailure, serverStarted = false;
 try {
