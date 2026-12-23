@@ -240,7 +240,7 @@ def seal(rows, summary, labels, anonymous, same_results, policy, work, report):
     return path, frozen_hash
 
 
-def fit_stage(archive, entry, pins, policy, frozen_rows, freeze_path, freeze_hash, split, elements, report):
+def fit_stage(archive, entry, pins, policy, frozen_rows, freeze_path, freeze_hash, split, elements, report, include_domain_metrics=False):
     report["activeBoundary"] = "fit-frozen-membership"
     if hashlib.sha256(freeze_path.read_bytes()).hexdigest() != freeze_hash:
         raise ValueError("FROZEN_MEMBERSHIP_CHANGED")
@@ -316,6 +316,8 @@ def fit_stage(archive, entry, pins, policy, frozen_rows, freeze_path, freeze_has
     evaluation = N.predict_rows(model, stage("evaluation"))
     observed = N.metrics(evaluation, model["training"]["baseline"], policy, intervals["composition"]["halfWidth"])
     report["evaluation"] = observed
+    if include_domain_metrics:
+        report["evaluationByChemistry"] = N.sensitivity(evaluation, model["training"]["baseline"], policy, intervals["composition"]["halfWidth"])["perChemistry"]
     # Independent summation of held-out residuals verifies the reported aggregate.
     errors = [abs(r["target"] - r["prediction"]["value"]) for r in evaluation
               if r["complete"] and r["prediction"]["status"] == "predicted"]

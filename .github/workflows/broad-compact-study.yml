@@ -3,64 +3,39 @@ on:
   workflow_dispatch:
     inputs:
       metadata_diagnostic:
-        description: Inspect bounded publisher-license metadata only
+        description: Branch-only fixed signature trial; must be false
         type: boolean
         default: false
         required: true
-permissions: {}
+permissions:
+  contents: read
 concurrency:
-  group: broad-compact-formation-v1
+  group: cd057-signature-trial-20261223
   cancel-in-progress: false
 jobs:
   study:
     if: >-
       github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
-      github.ref == 'refs/heads/main' && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+      github.ref == 'refs/heads/luna-cd057-signature-trial-20261223' &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true' && inputs.metadata_diagnostic != true
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    permissions:
-      contents: read
     env:
       HOSTED_EXECUTION_AUTHORIZED: ${{ vars.HOSTED_EXECUTION_AUTHORIZED }}
-      AFLOW_EXPECTED_REF: refs/heads/main
+      AFLOW_EXPECTED_REF: refs/heads/luna-cd057-signature-trial-20261223
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
           fetch-depth: 1
-      - id: tests
-        name: Test first-party synthetic split bookkeeping
-        run: |
-          /usr/bin/python3 -I -B -m unittest discover -s tests/model-training -p test_broad_cohort_grouping_core.py
-          /usr/bin/python3 -I -B -m unittest discover -s tests/model-training -p test_broad_cohort_grouping.py
-      - name: Reserve private runner directory
-        run: mkdir -m 700 "$RUNNER_TEMP/cd-broad-compact"
-      - id: source
-        name: Verify publisher metadata and acquire exact data snapshot on GitHub
-        if: inputs.metadata_diagnostic != true
-        run: |
-          /usr/bin/python3 -I -B model-pipeline/broad-compact-study.py --prepare-source \
-            --deb "$RUNNER_TEMP/cd-broad-compact/aflow.deb" \
-            --archive "$RUNNER_TEMP/cd-broad-compact/snapshot.zip" --network-isolation unavailable
-      - name: Inspect publisher-license metadata only
-        if: inputs.metadata_diagnostic == true
-        run: |
-          /usr/bin/python3 -I -B model-pipeline/broad-compact-study.py --prepare-source --metadata-only \
-            --deb "$RUNNER_TEMP/cd-broad-compact/aflow.deb" \
-            --archive "$RUNNER_TEMP/cd-broad-compact/snapshot.zip" --network-isolation unavailable
-      - id: aflow
-        name: Acquire exact reviewed AFLOW release on GitHub
-        if: inputs.metadata_diagnostic != true
-        shell: bash
-        run: |
-          set -euo pipefail
-          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
-            --connect-timeout 20 --max-time 180 --max-filesize 25000000 \
-            'https://github.com/aflow-org/aflow/releases/download/v4.1/aflow-4.1-ubuntu24-amd64.deb' \
-            --output "$RUNNER_TEMP/cd-broad-compact/aflow.deb"
-      - id: study
-        name: Run fixed structural split and conditional fit in isolated network
-        if: steps.aflow.outcome == 'success' && steps.source.outcome == 'success'
+      - name: Check first-party label-blind controls
+        id: controls
+        run: /usr/bin/python3 -I -B -m unittest discover -s tests/model-training -p test_cd057_signature_trial.py
+      - name: Verify version-bound rights and acquire pinned data on runner
+        id: source
+        run: /usr/bin/python3 -I -B model-pipeline/signature-trial.py prepare
+      - name: Run frozen trial with network and privilege isolation
+        id: study
         shell: bash
         run: |
           set -euo pipefail
@@ -76,51 +51,34 @@ jobs:
             RUNNER_OS="$RUNNER_OS" RUNNER_ARCH="$RUNNER_ARCH" RUNNER_TEMP="$RUNNER_TEMP" \
             ImageOS="${ImageOS:-}" ImageVersion="${ImageVersion:-}" \
             GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_SHA="$GITHUB_SHA" GITHUB_REF="$GITHUB_REF" \
-            GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" GITHUB_RUN_ID="$GITHUB_RUN_ID" \
-            GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" HOSTED_EXECUTION_AUTHORIZED="$HOSTED_EXECUTION_AUTHORIZED" \
-            AFLOW_EXPECTED_REF="$AFLOW_EXPECTED_REF" AFLOW_EXPECTED_UID="$runner_uid" \
-            AFLOW_EXPECTED_GID="$runner_gid" AFLOW_HOST_NETNS="$host_netns" \
-            /usr/bin/python3 -I -B model-pipeline/broad-compact-study.py \
-              --deb "$RUNNER_TEMP/cd-broad-compact/aflow.deb" \
-              --archive "$RUNNER_TEMP/cd-broad-compact/snapshot.zip" --network-isolation netns
-      - name: Record bounded step outcomes if preparation produced no report
-        if: always() && hashFiles('broad-compact-evidence/report.json') == ''
+            GITHUB_WORKFLOW_REF="$GITHUB_WORKFLOW_REF" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" \
+            GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
+            HOSTED_EXECUTION_AUTHORIZED="$HOSTED_EXECUTION_AUTHORIZED" AFLOW_EXPECTED_REF="$AFLOW_EXPECTED_REF" \
+            AFLOW_EXPECTED_UID="$runner_uid" AFLOW_EXPECTED_GID="$runner_gid" AFLOW_HOST_NETNS="$host_netns" \
+            /usr/bin/python3 -I -B model-pipeline/signature-trial.py study
+      - name: Record bounded preparation failure
+        if: always() && hashFiles('cd057-signature-evidence/report.json') == ''
         env:
-          TESTS_OUTCOME: ${{ steps.tests.outcome }}
-          AFLOW_OUTCOME: ${{ steps.aflow.outcome }}
-          SOURCE_OUTCOME: ${{ steps.source.outcome }}
-          STUDY_OUTCOME: ${{ steps.study.outcome }}
+          CONTROLS: ${{ steps.controls.outcome }}
+          SOURCE: ${{ steps.source.outcome }}
+          STUDY: ${{ steps.study.outcome }}
         shell: bash
         run: |
           set -euo pipefail
-          for value in "$TESTS_OUTCOME" "$AFLOW_OUTCOME" "$SOURCE_OUTCOME" "$STUDY_OUTCOME"; do
+          for value in "$CONTROLS" "$SOURCE" "$STUDY"; do
             case "$value" in success|failure|skipped|cancelled|'') ;; *) exit 1 ;; esac
           done
-          mkdir -p broad-compact-evidence
-          printf '{"schemaVersion":1,"state":"preparation-or-entry-failed","sourceCommit":"%s","workflowRunId":"%s","targetAccess":"unknown","stepOutcomes":{"tests":"%s","aflow":"%s","source":"%s","study":"%s"}}\n' \
-            "$GITHUB_SHA" "$GITHUB_RUN_ID" "$TESTS_OUTCOME" "$AFLOW_OUTCOME" "$SOURCE_OUTCOME" "$STUDY_OUTCOME" \
-            > broad-compact-evidence/report.json
-      - name: Retain bounded aggregate report
+          mkdir -p cd057-signature-evidence
+          printf '{"schema":1,"state":"entry-or-preparation-failed","sourceCommit":"%s","workflowRunId":"%s","targetAccess":"unknown","steps":{"controls":"%s","source":"%s","study":"%s"}}\n' \
+            "$GITHUB_SHA" "$GITHUB_RUN_ID" "$CONTROLS" "$SOURCE" "$STUDY" > cd057-signature-evidence/report.json
+      - name: Retain aggregate evidence only
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: broad-compact-study-report
-          path: broad-compact-evidence/report.json
-          if-no-files-found: error
-          retention-days: 30
-      - name: Retain only a passing unadopted coefficient proposal
-        if: success() && hashFiles('broad-compact-evidence/proposal.json') != ''
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
-        with:
-          name: broad-compact-study-unadopted-proposal
-          path: broad-compact-evidence/proposal.json
+          name: cd057-signature-trial-report
+          path: cd057-signature-evidence/report.json
           if-no-files-found: error
           retention-days: 30
       - name: Remove exact private runner directory
         if: always()
-        shell: bash
-        run: |
-          set -euo pipefail
-          path="$RUNNER_TEMP/cd-broad-compact"
-          [[ "$path" == "$RUNNER_TEMP"/cd-broad-compact && ! -L "$path" ]]
-          rm -rf -- "$path"
+        run: rm -rf -- "$RUNNER_TEMP/cd057-signature-trial"
