@@ -6,7 +6,7 @@ import { assertDataViewerPublisherIdentity } from './solver-publisher-identity.m
 
 const ASSET_BASE = 'https://molarium.org/';
 const DIRECTORY = 'openmm-molarium-v1.0.0';
-const ASSETS = [
+export const OPENMM_PUBLISHER_ASSETS = [
   { path: 'openmm/molarium-openmm.js', bytes: 10827, sha256: 'a6eb81f1839ce85fe04e652bfad9bcf5fa5505eebb0ea7ccda47497b739f7e2e', target: 'runtime/molarium-openmm.js' },
   { path: 'openmm/molarium-openmm.wasm', bytes: 905839, sha256: '94e0ec3e81b6d26f52e7e42cfc823e4fcf970ebe428f497aa66db6e64d4bd307', target: 'runtime/molarium-openmm.wasm' },
   { path: 'openmm/OPENMM-LICENSE.txt', bytes: 1101, sha256: '7db02052788ae82c227bf50d6787764734138bc05822723709c6bb69ece8fcd2', target: 'notices/OPENMM-LICENSE.txt' },
@@ -14,6 +14,7 @@ const ASSETS = [
   { path: 'NOTICE', bytes: 110, sha256: '3f70dde8ea08a117f276e4d16c7fa9fe01316eaf9166be3fb7c323d1d0f31f73', target: 'notices/Molarium-NOTICE.txt' },
   { path: 'THIRD_PARTY_NOTICES.md', bytes: 9381, sha256: '1843639e5947713f7ea379179289be5dee5ae25a663e0233e423c4e289057667', target: 'notices/Molarium-THIRD_PARTY_NOTICES.md' },
 ];
+const ASSETS = OPENMM_PUBLISHER_ASSETS;
 const VIEWER_INTEGRITY = 'sha512-GP7Q9w3zLe+MQh9M5uHWGpz8sTp23g9G0f+bCMGCchzy5/4TgjRMY7du+XWYYSNzu9YCJ1jUFJZYIM6ja0/c0Q==';
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { chmodSync, constants, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
+import { OPENMM_PUBLISHER_ASSETS } from './publish-openmm-runtime.mjs';
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const MAX_FILE_BYTES = 4 * 1024 * 1024;
@@ -50,6 +51,15 @@ function verifyRuntimeManifest(engine, directory, sourceCommit, testOnlyMolstarP
     assert.equal(manifest.schema, 'crystaldeveloper.openmm-public-runtime.v1');
     assert.equal(manifest.upstream?.version, '1.0.0');
     assert.equal(manifest.upstream?.bridgeSourceMatchesAssetHashes, false);
+    assert.equal(manifest.upstream?.publisher, 'Molarium Local Lab');
+    assert.equal(manifest.upstream?.retrievalBase, 'https://molarium.org/');
+    for (const asset of OPENMM_PUBLISHER_ASSETS) {
+      const record = manifest.files?.find(file => file.path === `assets/solvers/openmm-molarium-v1.0.0/${asset.target}`);
+      assert.ok(record, `missing exact OpenMM publisher asset ${asset.path}`);
+      assert.equal(record.bytes, asset.bytes);
+      assert.equal(record.sha256, asset.sha256);
+      assert.equal(record.upstreamUrl, `https://molarium.org/${asset.path}`);
+    }
   } else if (engine === 'webgpuQ') {
     assert.equal(manifest.schema, 'crystaldeveloper.webgpu-q-public-runtime.v1');
     assert.equal(manifest.upstream?.commit, 'aad6fc7525488242b0665a7e0c5df019a1810b02');
