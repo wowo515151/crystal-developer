@@ -43,18 +43,38 @@ The fixed agent at `cf19182e` ([run](https://github.com/wowo515151/crystal-devel
 checked exact selection, explicit run, negative and cancellation paths with
 successful exit acknowledgment. The emitted workbench at `0ec8d15a`, source
 `18df94a4` ([run](https://github.com/wowo515151/crystal-developer/actions/runs/51335419828)),
-showed explicit run and SDK binding. Persistence and public deployment remain
-unqualified.
+showed explicit run and SDK binding. [Persistence](https://github.com/wowo515151/crystal-developer/actions/runs/51336923651)
+at `200e8966` was checked in the bounded workbench path. [Search order](https://github.com/wowo515151/crystal-developer/actions/runs/51337993703)
+at `9f259bfb` selected CID 6590 only for formula search and ran named CID 8857.
+The [shared geometry chain](https://github.com/wowo515151/crystal-developer/actions/runs/51338881860)
+at `13dda67b` used generated rounded geometry. The descriptor was
+[visible](https://github.com/wowo515151/crystal-developer/actions/runs/51339547084)
+at `15e4f435` and [persisted](https://github.com/wowo515151/crystal-developer/actions/runs/51340437694)
+at `d57cf999`. Caller-unverified export is inert and does not replay.
+
+The [broader exploratory cohort](https://github.com/wowo515151/crystal-developer/actions/runs/51344557371)
+at `4cb3eb2d` requested, retrieved and prepared 12 records. Ten were eligible,
+attempted, completed and converged, with two explicit pilot exclusions and
+zero independently validated. Class hints are lexical only.
 
 Shared COD selection at `d7b37ec7` covered five synthetic cases. The live
 endpoint returned ECONNREFUSED with zero selections. The targeted lattice and
 manifest check at `ecf1edfd` ([run](https://github.com/wowo515151/crystal-developer/actions/runs/51333751409))
 passed synthetically. This does not establish live periodic coverage.
 
+Stored Materials Cloud Al density passed [native and agent checks](https://github.com/wowo515151/crystal-developer/actions/runs/51341807395)
+at `31a8310c` and the [emitted browser check](https://github.com/wowo515151/crystal-developer/actions/runs/51343390838)
+at `8cb48d3e`. Retain CC BY 4.0 DOI attribution. QE units are assumed,
+valence versus all-electron interpretation remains unresolved, and the path
+reads a stored field without a new calculation. NiO remains held. The earlier
+sparse-check failure remains historical evidence.
+
 CID 180 mismatch remains unexplained. The fresh diagnostic at `429c94ea`
 ([run](https://github.com/wowo515151/crystal-developer/actions/runs/51335886955))
 verified preparation but failed at FIXTURE_SDK_AGENT during exercise. No field
 result was obtained.
+The [terminal diagnostic record](chain-b-cid180-parity-diagnostic.md) retains
+the unresolved phase and the limits of its comparison.
 
 This is a bounded source and qualification record for 2026-12-21 UTC. The
 [earlier screen](browser-gpu-opportunities.md) retains detailed source pins and
