@@ -201,7 +201,26 @@ export class ProjectStore {
         // An unavailable create/import CAS cannot establish that this ID is
         // absent. Never shadow a possibly existing durable project in memory.
         if (expected === null) fail('STORAGE_UNAVAILABLE', 'Project storage is unavailable; creation or import was not confirmed');
-        this.#fallback.set(project.id, clone(project)); return this.open(project.id);
+        // A backend may commit and then lose its acknowledgement. Only the
+        // exact already-validated envelope confirms this write. Never shadow
+        // a concurrent successor or treat an unreadable row as confirmation.
+        let stored: string | undefined;
+        let readAvailable = false;
+        try { stored = await this.backend.get(project.id); readAvailable = true; } catch { /* retain an explicitly unsaved copy */ }
+        if (readAvailable && stored === text) committed = true;
+        else {
+          if (readAvailable) {
+            if (stored === undefined) fail('REVISION_CONFLICT', 'Project disappeared after an unconfirmed write');
+            boundedText(stored);
+            let parsed: unknown;
+            try { parsed = JSON.parse(stored) as unknown; }
+            catch { fail('DATA_CORRUPT', 'Stored project is not valid JSON; no repair or deletion was attempted'); }
+            const current = await validate(parsed, this.services);
+            if (current.id !== project.id) fail('DATA_CORRUPT', 'Stored project ID mismatch');
+            if (current.revision !== expected) fail('REVISION_CONFLICT', 'Project changed after an unconfirmed write; the stored revision was preserved');
+          }
+          this.#fallback.set(project.id, clone(project)); return this.open(project.id);
+        }
       }
       if (!committed) fail('REVISION_CONFLICT', 'Project changed in another session; the stored revision was preserved');
       return { project: freeze(clone(project)), durability: this.backend.durability, unsaved: this.backend.durability === 'memory',
