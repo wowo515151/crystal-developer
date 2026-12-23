@@ -51,6 +51,12 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
       - name: Derive the reviewed Monaco sanitizer
         run: node scripts/monaco-dompurify-derived-patch.mjs
+      - name: Generate and check canonical contracts
+        run: |
+          node scripts/generate-contracts.mjs
+          node scripts/generate-contracts.mjs --check
+          node scripts/check-contracts.mjs
+          git diff --exit-code
       - name: Check public projection source contracts
         run: node --test tests/public-solver-inventory.test.mjs tests/public-dataviewer-source-origin.test.mjs tests/public-electronic-rights-projection.test.mjs
       - name: Stage exact reviewed hosted runtimes
