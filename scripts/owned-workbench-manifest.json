@@ -10,6 +10,10 @@
   },
   "modules": [
     {
+      "path": "packages/candidates/reference/kcl-confined-evaporation-analog.json",
+      "sha256": "d900077434044cb8b02b03e3e4af2048f2a0babd1f7e77b19fbac1a10b7b30a7"
+    },
+    {
       "path": "dataviewer/solvers/adapters/webgpu-md-lj-adapter.mjs",
       "sha256": "5246a587ac63505be9cf608967ffdb693be69debb659abebe49ad3dc834fc1db"
     },
@@ -519,7 +523,7 @@
     },
     {
       "path": "packages/chains/src/candidate-proposal-service.ts",
-      "sha256": "ea6129c5fbb9793d63cc0abd58ce65b21642fc0310858da0939faaabd504189c"
+      "sha256": "35568ba6e56ae941bd1b342b764e72aace65f0ded55c5877b9593181870eeb34"
     },
     {
       "path": "packages/candidates/src/proposals.ts",

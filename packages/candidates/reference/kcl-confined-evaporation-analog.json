@@ -1,0 +1,54 @@
+{
+  "kind": "source-bound-crystallization-analog",
+  "version": 1,
+  "id": "analog:kcl:desarnaud-2016:confined-evaporation",
+  "source": {
+    "authors": [
+      "Julie Desarnaud",
+      "Daniel Bonn",
+      "Noushine Shahidzadeh"
+    ],
+    "title": "The Pressure induced by salt crystallization in confinement",
+    "citation": "J. Desarnaud, D. Bonn and N. Shahidzadeh, Scientific Reports 6, 30856 (2016).",
+    "copyright": "© The Author(s) 2016",
+    "doi": "10.1038/srep30856",
+    "url": "https://doi.org/10.1038/srep30856",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "locator": "Experimental Methods and Materials; Results and Interpretation; Fig. 3",
+    "adaptation": "Factual context and nominal representation summarized for this project. No source figure or narrative reproduced."
+  },
+  "observation": {
+    "feed": "aqueous KCl solution",
+    "product": "KCl crystal",
+    "phaseDesignation": "cubic rock-salt structure as described by authors",
+    "method": "evaporation between glass plates",
+    "temperatureC": 21,
+    "temperatureUncertaintyC": 1,
+    "relativeHumidityPercent": [
+      40,
+      4
+    ],
+    "relativeHumidityUncertaintyPercent": [
+      3,
+      2
+    ],
+    "initialSaturationRatio": 0.9,
+    "kclOnsetSaturationRatio": 1.22,
+    "kclOnsetUncertainty": 0.05,
+    "nominalChange": "KCl(aq) -> KCl(s)",
+    "dwellSeconds": null,
+    "independentPhaseMeasurement": null
+  },
+  "limits": {
+    "acceptedYield": null,
+    "quantitativePhasePurity": null,
+    "mechanismEstablished": false,
+    "physicalQualification": false,
+    "routeAuthority": false,
+    "modelApplicability": "not-evaluated",
+    "candidateSpecificLatticeMeasured": false,
+    "precursorProduction": "unestablished",
+    "cost": "unavailable"
+  }
+}

@@ -1,4 +1,5 @@
 import source from '../../candidates/reference/jvasp-8555.json' with { type: 'json' };
+import kclAnalog from '../../candidates/reference/kcl-confined-evaporation-analog.json' with { type: 'json' };
 import titaniumSource from '../../candidates/reference/jvasp-5.json' with { type: 'json' };
 import { ProposalAuthority, proposalCanonical, type ProposalBatch, type ProposalRequest, type PrototypeBundle, type SelectionPolicy, type PrototypePin } from '../../candidates/src/proposals.ts';
 import { ownedCatalogueContracts } from '../../projects/src/owned-project-contracts.ts';
@@ -372,4 +373,38 @@ export async function runDeclaredCandidateTerminal(raw: unknown, signal?: AbortS
     executionSHA256: output.artifact.sha256, definitionSHA256: execution.definitionSHA256, inputsSHA256: execution.inputsSHA256 });
   issuedTerminalResults.set(result, freezeChain({ plan, outcome: result }));
   return result;
+}
+
+/** Describe a reported KCl crystallization context for an original issued KCl hypothesis.
+ * This does not admit a terminal template or establish that the candidate was synthesized.
+ */
+export function describeIssuedKclCrystallizationAnalog(handle: unknown, candidateId: string) {
+  const issued = handle && typeof handle === 'object' ? issuedProposals.get(handle) : undefined;
+  check(issued && typeof candidateId === 'string');
+  const candidate = issued.batch.candidates.find(item => item.id === candidateId);
+  check(candidate);
+  const parent = candidate.generation.parent;
+  const transforms = candidate.generation.transforms;
+  const composition = candidate.composition.elements;
+  check(parent.prototypeSHA256 === 'd63649967b2012e9da9b683ddbb6e5b0444ca960ca01587eebc0fe9b5cb8385a' &&
+    parent.policySHA256 === '4100ac294f51dbb6f30f8fff7092a3a6f364b1a1bcb7934333c58f0cfbae7305' &&
+    transforms.length === 1 && transforms[0].targetElement === 'K' &&
+    transforms[0].sites.every(site => site.fromElement === 'Na') &&
+    composition.length === 2 && composition.some(e => e.element === 'K' && e.amount === '1') &&
+    composition.some(e => e.element === 'Cl' && e.amount === '1') &&
+    candidate.geometryStatus === 'hypothetical_unrelaxed');
+  return freezeChain({ kind: 'issued-kcl-crystallization-context' as const, status: 'conditional-analog-only' as const,
+    candidateId, parent: { prototypeSHA256: parent.prototypeSHA256, policySHA256: parent.policySHA256 },
+    geometryStatus: candidate.geometryStatus, source: kclAnalog.source, observation: kclAnalog.observation,
+    limits: kclAnalog.limits, candidateAdmission: false, terminalTemplateAdmission: false,
+    applicability: 'Nominal KCl composition only. The source does not establish the candidate lattice or a NaCl-to-KCl synthesis.' });
+}
+/** Issue through the existing bounded proposal authority before contextual inspection. */
+export async function runDeclaredKclCrystallizationContext(raw: unknown, signal?: AbortSignal) {
+  const { request } = selectRequest(raw, signal);
+  check(request.parentId === 'JVASP-8555' && request.policyId === 'policy:JVASP-8555-Na-K');
+  const proposal = await runDeclaredCandidateProposal(request, signal);
+  active(signal);
+  check(proposal.batch.candidates.length === 1);
+  return describeIssuedKclCrystallizationAnalog(proposal, proposal.batch.candidates[0].id);
 }
