@@ -93,6 +93,16 @@ export function buildOwnedWorkbench(output, root = rootDefault) {
     check(['LICENSE', 'THIRD_PARTY_NOTICES'].includes(item.path), 'Unapproved notice path');
     files.set(item.path, readPinned(root, item));
   }
+  // Fixed installed data only. The shared reader checks the manifest and decoded field again.
+  const orbitalRoot = 'electronic-pipeline/fixtures/baseline-728871/';
+  for (const [relative, sha256] of [
+    ['library.json', '6bf935d3aa5736a17918667e472ee3e35fef5da9ce94075640115f25459810dd'],
+    ['data/materials-cloud-al-neutral/neutral-density.cube.gz', 'c4f4607b232ea1e03cd3124e03a733aafddbeb3f96143b5a0f42f53dc244e0a8']
+  ]) {
+    const path = 'orbital-source-assets/' + relative;
+    check(!files.has(path), 'Duplicate orbital asset');
+    files.set(path, readPinned(root, { path: orbitalRoot + relative, sha256 }, true));
+  }
   // Optional, already provisioned OCL assets. Building never acquires solver code.
   const ocl = [
     ['openchemlib.js', 1101184, '2d7fb693bc4ee83dbc8d3a2fd3cd7edcc0195ac2af3b5daac948b4f99cede4b3'],

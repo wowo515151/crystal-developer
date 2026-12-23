@@ -12,6 +12,7 @@ function ownedPath(path) {
   return typeof path === 'string' && /^[A-Za-z0-9_./-]+$/.test(path) &&
     path.split('/').every(part => part && part !== '.' && part !== '..') &&
     (['index.html', 'LICENSE', 'THIRD_PARTY_NOTICES', 'detector-reference/liu-2023-response.json',
+      'orbital-source-assets/library.json', 'orbital-source-assets/data/materials-cloud-al-neutral/neutral-density.cube.gz',
       'assets/solvers/openchemlib.js', 'assets/solvers/resources.json', 'assets/solvers/openchemlib-LICENSE.txt'].includes(path) ||
       /^(apps\/(web|headless)|packages|dataviewer|data-packs|literature-pipeline|recipe-pipeline|reference-pipeline|solar-reference)\//.test(path));
 }
@@ -39,17 +40,20 @@ export function verifyOwnedWorkbenchBuild(directory, expectedSHA256) {
     check(ownedPath(item.path) && Number.isSafeInteger(item.bytes) && item.bytes >= 0 &&
       /^[a-f0-9]{64}$/.test(item.sha256) && !routes.has('/crystal-developer/' + item.path), 'Invalid artifact entry');
     const type = types[extname(item.path)] ??
-      (['LICENSE', 'THIRD_PARTY_NOTICES', 'assets/solvers/openchemlib-LICENSE.txt'].includes(item.path) ? 'text/plain; charset=utf-8' : undefined);
+      (item.path === 'orbital-source-assets/data/materials-cloud-al-neutral/neutral-density.cube.gz' ? 'application/gzip' :
+      ['LICENSE', 'THIRD_PARTY_NOTICES', 'assets/solvers/openchemlib-LICENSE.txt'].includes(item.path) ? 'text/plain; charset=utf-8' : undefined);
     total += item.bytes;
     check(type && total <= ownedServingLimits.bytes, 'Artifact type or total size rejected');
     const body = readContained(root, item.path, item.bytes);
     check(body.length === item.bytes && hash(body) === item.sha256, 'Artifact changed');
     routes.set('/crystal-developer/' + item.path, { type, body });
+    if (item.path.startsWith('orbital-source-assets/')) routes.set('/' + item.path, { type, body });
   }
   const index = routes.get('/crystal-developer/index.html');
   check(index && routes.has('/crystal-developer/apps/web/owned-workbench/entry.mjs'), 'Missing workbench entry');
   check(!routes.has('/crystal-developer/workbench-build.json'), 'Build manifest route collision');
   routes.set('/crystal-developer/workbench-build.json', { type: 'application/json', body: manifestBytes });
+  routes.set('/workbench-build.json', { type: 'application/json', body: manifestBytes });
   routes.set('/crystal-developer/', index);
   return { routes, manifest, files: manifest.files.length, bytes: total, manifestSHA256: expectedSHA256 };
 }

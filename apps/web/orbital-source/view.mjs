@@ -10,6 +10,7 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
   while (document.getElementById(id + '-indices-error') || document.getElementById(id + '-package-error'));
   root.innerHTML = `<h2>Stored orbital and density fields</h2>
     <p>Inspect stored grid samples. Density and orbital quantities retain their declared units and provenance. Phase, normalization and physical accuracy remain unqualified. Materials Cloud attribution and sampling changes are included with its record.</p>
+    <p>Materials Cloud NiO projector fields remain unavailable here because their scalar units were not supplied. Local field bytes must be provisioned and verified for inspection.</p>
     <button data-part="list">Load installed field list</button>
     <label>Calculation <select data-part="dataset"></select></label>
     <label>Field <select data-part="field"></select></label>
@@ -90,7 +91,10 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
         fieldId: el('field').value, indices }, controller.signal);
       if (!current(token)) return;
       live = value; show(value); el('save').disabled = false;
-      status(value.field.quantity + ' · ' + value.field.units + ' · ' + value.samples.length + ' source samples. Physical accuracy unknown.');
+      const source = value.dataset.source;
+      status(value.field.quantity + ' · ' + value.field.units + ' · ' + value.samples.length + ' source samples. Physical accuracy unknown.' +
+        (source?.doi ? ' DOI ' + source.doi + ' · ' + (source.creators ?? []).join('; ') + ' · ' + source.license +
+          ' · ' + (value.dataset.provenance?.densityConvention ?? '') : ''));
     } catch (error) {
       if (current(token)) {
         if (error?.code === 'VALIDATION_FAILED') {
