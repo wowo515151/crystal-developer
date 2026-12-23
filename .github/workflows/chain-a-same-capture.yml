@@ -47,7 +47,7 @@ jobs:
           profile='solver-pipeline/hosted-chain-a-same-capture/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'a92c446a6c5685063868b8f32858a62e9d42a07b76895f084b0d4dcf078c4d64' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '0ce5346b4ed778784f05f4e8e43f92e121bed7b6effb072fd63eb1752e4dfca0' ]]
           jq -e '.version == 1 and (.files | length) == 340 and (.assets | length) == 23' "$profile" >/dev/null
           paths=("/$profile" '/.github/workflows/chain-a-same-capture.yml')
           while IFS= read -r file; do
