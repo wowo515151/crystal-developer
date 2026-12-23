@@ -1,5 +1,6 @@
 // Isolate the existing viewer's caches from every other library manifest.
 import { loadOrbitalField } from '../../../dataviewer/orbitals/library.mjs?cafes-fixed-native-v1';
+import { STORED_QH9_LIMITS } from '../../../dataviewer/orbitals/stored-qh9.mjs';
 import { CAFES_SHARD_SHA256 } from './cafes-catalogue-selection.mjs';
 
 const fail = code => { throw Object.assign(new Error('CAFES derived field unavailable.'), { code }); };
@@ -21,15 +22,19 @@ const selections = Object.freeze([
 export const listCafesDerivedFields = () => selections.map(({ sampleId, kind, index }) => ({ sampleId, kind, index: index ?? null }));
 
 // readPinned returns verified compressed and decoded bytes for the fixed filename only.
-export function createCafesDerivedField({ readPinned, hashBytes }) {
+export function createCafesDerivedField({ readPinned, hashBytes, resolveSelection }) {
   return async function inspect(selection, signal) {
     check(signal);
-    if (!selection || Array.isArray(selection) || Object.keys(selection).sort().join(',') !== 'field,indices,sampleId'
+    const keys = selection?.field === 'rhf-mo' && resolveSelection ? 'field,index,indices,sampleId' : 'field,indices,sampleId';
+    if (!selection || Array.isArray(selection) || Object.keys(selection).sort().join(',') !== keys
       || !Array.isArray(selection.indices) || selection.indices.length > 32
       || selection.indices.some(i => !Number.isSafeInteger(i) || i < 0 || i >= 35000)
       || new Set(selection.indices).size !== selection.indices.length) fail('VALIDATION_FAILED');
-    const row = selections.find(s => s.sampleId === selection.sampleId && s.kind === selection.field);
+    const row = resolveSelection ? await resolveSelection(selection, signal)
+      : selections.find(s => s.sampleId === selection.sampleId && s.kind === selection.field);
     if (!row) fail('COVERAGE_UNAVAILABLE');
+    const sourceIndex = resolveSelection ? selection.index : row.index;
+    if (row.kind === 'rhf-mo' && (!Number.isSafeInteger(sourceIndex) || sourceIndex < 1 || sourceIndex > (row.basisFunctions ?? 256))) fail('COVERAGE_UNAVAILABLE');
     const { compressed, raw } = await readPinned(row, signal);
     check(signal);
     if (compressed.length !== row.bytes || raw.length !== row.rawBytes || await hashBytes(compressed) !== row.sha
@@ -40,7 +45,8 @@ export function createCafesDerivedField({ readPinned, hashBytes }) {
     if (payload.schema !== 'crystal-developer.stored-qh9-spatial-molecular.v1' || source?.sampleId !== row.sampleId
       || source.moleculeId !== row.sampleId.split(':')[0] || source.shardSHA256 !== CAFES_SHARD_SHA256
       || source.geometryFrameSHA256 !== row.frame || source.license !== 'CC BY 4.0' || source.doi !== '10.5281/zenodo.23068308'
-      || payload.sourceIntegrity?.sourceSampleRawSHA256 !== row.extraction) fail('DATA_CORRUPT');
+      || payload.sourceIntegrity?.sourceSampleRawSHA256 !== row.extraction
+      || row.basisFunctions !== undefined && payload.basisFunctions !== row.basisFunctions) fail('DATA_CORRUPT');
     const geometryRows = payload.atoms.map(a => {
       if (!symbols[a.atomicNumber] || !Array.isArray(a.positionAngstrom) || a.positionAngstrom.length !== 3
         || a.positionAngstrom.some(v => !Number.isFinite(v))) fail('DATA_CORRUPT');
@@ -49,11 +55,11 @@ export function createCafesDerivedField({ readPinned, hashBytes }) {
     const geometry = { format: 'xyz', units: 'angstrom', frameSHA256: row.frame,
       data: [String(geometryRows.length), `CAFES-QM9 ${row.sampleId}; source HF/CCSD frame in angstroms; source geometry, no PubChem substitution`, ...geometryRows, ''].join('\n') };
     const mo = row.kind === 'rhf-mo';
-    const field = { id: mo ? 'rhf-mo-1' : 'density', file: row.file, compression: 'gzip', bytes: row.bytes,
+    const field = { id: mo ? `rhf-mo-${sourceIndex}` : 'density', file: row.file, compression: 'gzip', bytes: row.bytes,
       sha256: row.sha, textBytes: row.rawBytes, textSHA256: row.rawSHA,
       evaluator: { type: mo ? 'stored-qh9-rhf-mo' : 'stored-qh9-ccsd-density', aoConvention: 'qh9',
         sourceItemId: source.moleculeId, sourceSampleId: row.sampleId, sourceShardSHA256: CAFES_SHARD_SHA256,
-        geometryFrameSHA256: row.frame, gridPolicy: policy, ...(mo ? { sourceIndex: 1 } : {}) } };
+        geometryFrameSHA256: row.frame, gridPolicy: policy, ...(mo ? { sourceIndex } : {}) } };
     // The cache key includes the fixed source and policy identity. This isolated module is never shared with other manifests.
     const dataset = { id: `cafes-fixed-${row.sha}-grid-v1`, name: `CAFES-QM9 ${row.sampleId}`, geometry, fields: [field] };
     const baseUrl = 'https://native-cafes.invalid/';
@@ -68,7 +74,8 @@ export function createCafesDerivedField({ readPinned, hashBytes }) {
           extractionSHA256: row.extraction, compressedPayloadSHA256: row.sha, decodedPayloadSHA256: row.rawSHA,
           geometryFrameSHA256: row.frame, ccsdArraySHA256: source.ccsdArraySHA256 },
         method: mo ? 'source RHF' : 'source CCSD spin-summed unrelaxed 1-RDM', basis: 'def2-SVP',
-        units: mo ? 'bohr^-3/2' : 'electron/bohr^3', sourceOrbitalIndex: mo ? 1 : null, gridPolicy: policy,
+        units: mo ? 'bohr^-3/2' : 'electron/bohr^3', sourceOrbitalIndex: mo ? sourceIndex : null, gridPolicy: policy,
+        effectiveMaxVoxels: mo ? policy.maxVoxels : Math.min(policy.maxVoxels, Math.max(8, Math.floor(STORED_QH9_LIMITS.maxDensityOps / payload.basisFunctions ** 2))),
         representation: 'derived CUBE UTF-8 from stored QH9 evaluator', derivedCubeSHA256: await hashBytes(loaded.bytes),
         dimensions: loaded.grid.dimensions, voxelCount: loaded.grid.voxelCount,
         origin: loaded.grid.origin, axes: loaded.grid.axes, coordinateUnits: loaded.grid.units,

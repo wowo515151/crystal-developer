@@ -10,6 +10,7 @@ export interface CafesDerivedObservation {
   readonly method: string; readonly basis: string; readonly units: string;
   readonly sourceOrbitalIndex: number | null;
   readonly gridPolicy: Readonly<{ spacingBohr: number; marginBohr: number; maxDimension: number; maxVoxels: number }>;
+  readonly effectiveMaxVoxels: number;
   readonly representation: string; readonly derivedCubeSHA256: string;
   readonly dimensions: readonly number[]; readonly voxelCount: number;
   readonly origin: readonly number[]; readonly axes: readonly (readonly number[])[]; readonly coordinateUnits: string;
