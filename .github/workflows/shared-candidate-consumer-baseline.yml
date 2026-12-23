@@ -10,6 +10,11 @@ on:
         description: Unique qualification UUID
         required: true
         type: string
+      diagnostic_only:
+        description: Run only the redacted native proposal diagnostic
+        required: true
+        default: false
+        type: boolean
 permissions: {}
 jobs:
   verify:
@@ -51,7 +56,7 @@ jobs:
           git sparse-checkout set --no-cone '/solver-pipeline/hosted-shared-candidate-baseline/profile.json'
           git checkout --detach FETCH_HEAD
           profile='solver-pipeline/hosted-shared-candidate-baseline/profile.json'
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '92206bb401133d98860ce677bacd7ebc2739e2b71358b4a65533eb2a193fb3bf' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '1edddab7cce80fc36ed82f01ac76357f89177607d988d09a314ca26b213a775e' ]]
           jq -e '.version == 1 and .scope == "shared-candidate-consumer-baseline" and
             .test == "tests/native-candidate-proposals.test.mjs" and
             (.files | type == "array" and length > 0) and
@@ -61,7 +66,7 @@ jobs:
           paths=("/$profile")
           while IFS= read -r file; do
             case "$file" in
-              LICENSE|THIRD_PARTY_NOTICES|solar-reference/schinke-2015-silicon-alpha-table-i.json|literature-pipeline/adopted-pin.json|literature-pipeline/facts.json|literature-pipeline/sources.json|reference-pipeline/adopted-pins.json|reference-pipeline/facts.json|reference-pipeline/planning-assumptions.json) ;;
+              LICENSE|THIRD_PARTY_NOTICES|detector-reference/liu-2023-response.json|solar-reference/schinke-2015-silicon-alpha-table-i.json|literature-pipeline/adopted-pin.json|literature-pipeline/facts.json|literature-pipeline/sources.json|reference-pipeline/adopted-pins.json|reference-pipeline/facts.json|reference-pipeline/planning-assumptions.json) ;;
               apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/*)
                 [[ "$file" =~ ^apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
               apps/web/public/data-packs/packs/synthetic_v1-1220224a2421b2b5497d5d02812d8cdd4f235893a213514749d78d51ecff180b/*)
@@ -82,10 +87,15 @@ jobs:
           [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
           export GIT_NO_LAZY_FETCH=1
           "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-shared-candidate-baseline/profile.json --sha-pinned --workbench | jq -c '{profile,profileGitBlob,files,assets,bytes,buildInputs}'
-      - name: Verify native candidate source and screening
+      - name: Verify native candidate proposal source and lineage
+        env:
+          DIAGNOSTIC_ONLY: ${{ inputs.diagnostic_only }}
         shell: bash
         run: |
           set -euo pipefail
+          if [[ "$DIAGNOSTIC_ONLY" == true ]]; then
+            echo CANDIDATE_DIAGNOSTIC_ONLY
+          fi
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           # Retain only a fixed phase label. Test output and exception bodies
           # never enter the Actions log. pipefail preserves the test exit code.
@@ -105,6 +115,7 @@ jobs:
             exit 1
           fi
       - name: Verify native discovery consumer
+        if: ${{ inputs.diagnostic_only != true }}
         shell: bash
         run: |
           set -euo pipefail
@@ -116,6 +127,7 @@ jobs:
             exit 1
           fi
       - name: Verify native ranking consumer
+        if: ${{ inputs.diagnostic_only != true }}
         shell: bash
         run: |
           set -euo pipefail

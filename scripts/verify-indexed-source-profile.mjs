@@ -19,11 +19,19 @@ export function verifyHostedSparseRetrievalClosure(workflowBytes, entries) {
   const blocks = [...text.matchAll(/case "\$file" in\s*([\s\S]*?)\besac/g)];
   requireValue(blocks.length === 1, 'Ambiguous sparse retrieval guard');
   const lines = blocks[0][1].split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-  const literals = new Set(), prefixes = new Set();
+  const literals = new Set(), prefixes = new Set(), scopedPrefixes = new Set();
   let guarded = false;
-  for (const line of lines) {
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     const literal = /^([A-Za-z0-9_./|\-]+)\)\s*;;$/.exec(line);
     if (literal) { for (const path of literal[1].split('|')) literals.add(path); continue; }
+    const scoped = /^([A-Za-z0-9_./-]+)\/\*\)$/.exec(line);
+    if (scoped) {
+      const expected = '[[ "$file" =~ ^' + scoped[1] + '/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;';
+      requireValue(lines[++i] === expected, 'Unsupported scoped sparse retrieval guard');
+      scopedPrefixes.add(scoped[1]);
+      continue;
+    }
     const guard = /^\*\) \[\[ "\$file" =~ \^\(([A-Za-z0-9_/|\-]+)\)\/\[A-Za-z0-9_\.\/\-\]\+\$ && "\$file" != \*\.\.\* \]\]\s*;;$/.exec(line);
     requireValue(guard && !guarded, 'Unsupported sparse retrieval guard');
     guarded = true;
@@ -36,7 +44,8 @@ export function verifyHostedSparseRetrievalClosure(workflowBytes, entries) {
       [...prefixes].some(prefix => path.startsWith(prefix + '/') && /^[A-Za-z0-9_./-]+$/.test(path.slice(prefix.length + 1))));
     requireValue(allowed, 'Sparse retrieval excludes pinned member: ' + path);
   }
-  return { members: entries.length, literalPaths: literals.size, directoryPrefixes: prefixes.size };
+  return { members: entries.length, literalPaths: literals.size, directoryPrefixes: prefixes.size,
+    scopedPrefixes: scopedPrefixes.size };
 }
 const safePath = value => typeof value === 'string' && value.length <= 240 &&
   /^[A-Za-z0-9_.][A-Za-z0-9_./-]*$/.test(value) &&
