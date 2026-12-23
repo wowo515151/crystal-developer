@@ -74,6 +74,12 @@ async function checkWorkbench(expected) {
   document.querySelector('#title').value = 'Hosted GPU study'; document.querySelector('#create').click();
   await until(()=>document.querySelector('#project-state').textContent.startsWith('project:'), 'UI_SAVE');
   part('save').click(); await until(()=>state('saved'), 'UI_SAVE');
+  const projectId = document.querySelector('#project-id').value;
+  const savedState = document.querySelector('#project-state').textContent;
+  document.querySelector('#open').click();
+  await until(()=>!document.querySelector('#open').disabled && document.querySelector('#status').textContent === 'Completed.', 'UI_PROJECT');
+  check(document.querySelector('#project-id').value === projectId &&
+    document.querySelector('#project-state').textContent === savedState, 'UI_PROJECT');
   part('list').click(); await until(()=>state('listed'), 'UI_OPEN');
   check(part('selection').options.length === 1 && !part('open').disabled, 'UI_OPEN');
   const starts = gpuJsMatmulLifecycleSnapshot().workersStarted;
@@ -196,7 +202,7 @@ try {
   check(await runGpuJsMatmulProduct(input).then(()=>false, ()=>true), 'Q_REJECT');
   code = 'PASS';
 } catch (error) {
-  code = ['AVAILABILITY','PLAN','INVALID','RESULT','PRODUCT','LEGACY','REFERENCE','CANCEL','REUSE','LEASE','ACK','SURVIVOR','Q_WAIT','Q_ACK','Q_EVENT','Q_CLOSE','Q_REJECT','SDK_AVAILABILITY','SDK_IDENTITY','AGENT_INVALID','SDK_CANCEL','PROJECT_REOPEN','PROJECT_INVALID','UI_READY','UI_INVALID','UI_CANCEL','UI_STALE','UI_RESULT','UI_SAVE','UI_OPEN','UI_PACKAGE'].includes(error?.message) ? error.message : 'OTHER';
+  code = ['AVAILABILITY','PLAN','INVALID','RESULT','PRODUCT','LEGACY','REFERENCE','CANCEL','REUSE','LEASE','ACK','SURVIVOR','Q_WAIT','Q_ACK','Q_EVENT','Q_CLOSE','Q_REJECT','SDK_AVAILABILITY','SDK_IDENTITY','AGENT_INVALID','SDK_CANCEL','PROJECT_REOPEN','PROJECT_INVALID','UI_READY','UI_INVALID','UI_CANCEL','UI_STALE','UI_RESULT','UI_SAVE','UI_PROJECT','UI_OPEN','UI_PACKAGE'].includes(error?.message) ? error.message : 'OTHER';
 } finally { globalThis.Worker = NativeWorker; }
 await fetch('/__gpujs_chain_result', {method:'POST',headers:{'content-type':'application/json',
   'x-probe-nonce':new URL(location.href).searchParams.get('nonce')},body:JSON.stringify({code})});

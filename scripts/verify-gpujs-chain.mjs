@@ -70,7 +70,7 @@ try {
         const chunks=[]; let size=0;
         for await (const chunk of request) { size+=chunk.length; check(size<=128,'REPORT'); chunks.push(chunk); }
         const report=JSON.parse(Buffer.concat(chunks).toString('utf8'));
-        check(Object.keys(report).length===1 && ['PASS','AVAILABILITY','PLAN','INVALID','RESULT','PRODUCT','LEGACY','REFERENCE','CANCEL','REUSE','LEASE','ACK','SURVIVOR','Q_WAIT','Q_ACK','Q_EVENT','Q_CLOSE','Q_REJECT','SDK_AVAILABILITY','SDK_IDENTITY','AGENT_INVALID','SDK_CANCEL','PROJECT_REOPEN','PROJECT_INVALID','UI_READY','UI_INVALID','UI_CANCEL','UI_STALE','UI_RESULT','UI_SAVE','UI_OPEN','UI_PACKAGE','OTHER'].includes(report.code),'REPORT');
+        check(Object.keys(report).length===1 && ['PASS','AVAILABILITY','PLAN','INVALID','RESULT','PRODUCT','LEGACY','REFERENCE','CANCEL','REUSE','LEASE','ACK','SURVIVOR','Q_WAIT','Q_ACK','Q_EVENT','Q_CLOSE','Q_REJECT','SDK_AVAILABILITY','SDK_IDENTITY','AGENT_INVALID','SDK_CANCEL','PROJECT_REOPEN','PROJECT_INVALID','UI_READY','UI_INVALID','UI_CANCEL','UI_STALE','UI_RESULT','UI_SAVE','UI_PROJECT','UI_OPEN','UI_PACKAGE','OTHER'].includes(report.code),'REPORT');
         response.writeHead(200).end(); accept(report.code);
       } catch { response.writeHead(400).end(); reject(Error('REPORT')); }
       return;
