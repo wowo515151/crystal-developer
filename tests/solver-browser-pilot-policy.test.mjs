@@ -519,12 +519,12 @@ test('cell reciprocal-plane source gates preserve the frozen mathematical contra
   assert.match(pagesWorkflow, /tests\/first-party-fractional-phase-sum\.test\.mjs tests\/first-party-fractional-phase-sum-integration\.test\.mjs tests\/first-party-fractional-phase-sum-checker-predicate\.test\.mjs/u);
 });
 
-test('normal Pages build and deployed Chrome jobs both retain the bounded solver report and PNG', () => {
-  assert.equal((pagesWorkflow.match(/node scripts\/check-browser-solvers\.mjs/gu) || []).length, 2);
-  assert.equal((pagesWorkflow.match(/BROWSER_CHANNEL: chrome/gu) || []).length >= 3, true);
+test('normal Pages checks the public profile before and after deployment', () => {
+  assert.equal((pagesWorkflow.match(/node scripts\/check-public-full-profile-browser\.mjs/gu) || []).length, 2);
+  assert.doesNotMatch(pagesWorkflow, /node scripts\/check-browser-solvers\.mjs/u);
   assert.match(pagesWorkflow, /EXPECTED_SOURCE_COMMIT: \$\{\{ github\.sha \}\}/u);
-  assert.match(pagesWorkflow, /dataviewer-evidence\/solver-browser\.json/u);
-  assert.match(pagesWorkflow, /dataviewer-evidence\/solver-browser-images\/\*\.png/u);
+  assert.match(pagesWorkflow, /dataviewer-evidence\/public-profile-browser\.json/u);
+  assert.match(pagesWorkflow, /DATAVIEWER_PUBLIC_RIGHTS_PROFILE: al-only-v1/u);
   assert.match(pagesWorkflow, /stage-qft-rhf-runtime\.py/u);
   assert.match(pagesWorkflow, /stage-public-solver-runtimes\.mjs/u);
   assert.match(pagesWorkflow, /tests\/solver-second-pass\.test\.mjs/u);
@@ -532,10 +532,10 @@ test('normal Pages build and deployed Chrome jobs both retain the bounded solver
   assert.match(pagesWorkflow, /dataviewer-evidence\/solver-runtime-stage\.json/u);
   assert.match(siteBuilder, /publishQftRHFSTO3GRuntime/u);
   assert.ok(pagesWorkflow.indexOf('Build the R1 workbench and package the DataViewer portal')
-    < pagesWorkflow.indexOf('Verify packaged browser molecular solvers in Chrome'));
+    < pagesWorkflow.indexOf('Check emitted public viewer selection and withheld routes'));
   assert.ok(pagesWorkflow.indexOf('Stage exact pinned secondary browser solver runtimes on the hosted runner')
     < pagesWorkflow.indexOf('Build the R1 workbench and package the DataViewer portal'));
-  assert.ok(pagesWorkflow.indexOf('Verify published browser molecular solvers in Chrome')
+  assert.ok(pagesWorkflow.indexOf('Verify published public viewer selection')
     < pagesWorkflow.indexOf('Retain actual-origin JSON evidence'));
   assert.match(siteBuilder, /This stored-field library contains acquired source data[\s\S]*?Separate runnable browser adapters/u);
   assert.match(siteBuilder, /solverCatalogue: \{ path: 'dataviewer\/solvers\/catalogue\.json'/u);

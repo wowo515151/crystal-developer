@@ -63,9 +63,10 @@ test('packaged lattice verifier uses only the reviewed preinstalled Chrome chann
   assert.match(checker, /assert\.equal\(browserVersion, reviewedImage\.browserVersion/u);
   assert.match(checker, /runnerImageIdentityAvailable: Boolean\(runnerImageVersion\)/u);
   assert.match(checker, /officialRunnerManifestUrl/u);
-  const packagedStep = workflow.slice(workflow.indexOf('name: Verify crystal supercells and source electronic-data interactions'),
+  const packagedStep = workflow.slice(workflow.indexOf('name: Check emitted public viewer selection and withheld routes'),
     workflow.indexOf('name: Bind final site metadata digests'));
-  assert.match(packagedStep, /BROWSER_CHANNEL:\s*chrome/u);
+  assert.match(packagedStep, /scripts\/check-public-full-profile-browser\.mjs/u);
+  assert.match(workflow, /DATAVIEWER_PUBLIC_RIGHTS_PROFILE: al-only-v1/u);
   const focusedStep = workflow.slice(workflow.indexOf('name: Optionally run live ioChem orbital and density integration'),
     workflow.indexOf('name: Optionally run live NOMAD molecular-level integration'));
   assert.match(focusedStep, /if: inputs\.run_strict_live_integrations == true/u, 'ioChem remains an explicit strict-live opt-in');
@@ -75,9 +76,10 @@ test('packaged lattice verifier uses only the reviewed preinstalled Chrome chann
   const iochemChecker = readFileSync(path.join(root, 'scripts/check-iochem-on-demand-ui.mjs'), 'utf8');
   assert.match(iochemChecker, /sceneInkPixels: metrics\.sceneInkPixels/u, 'focused ioChem screenshots must record the actual scene-ink metric');
   assert.doesNotMatch(iochemChecker, /sceneInkPixels: metrics\.inkPixels/u);
-  const deployedStep = workflow.slice(workflow.indexOf('name: Verify deployed lattices and acquired electronic-data interactions'),
+  const deployedStep = workflow.slice(workflow.indexOf('name: Verify published public viewer selection'),
     workflow.indexOf('name: Retain actual-origin JSON evidence'));
-  assert.match(deployedStep, /scripts\/check-lattice-electronic\.mjs/u, 'the relevant legacy verifier remains active');
+  assert.match(deployedStep, /scripts\/check-public-full-profile-browser\.mjs/u);
+  assert.doesNotMatch(deployedStep, /scripts\/check-lattice-electronic\.mjs/u, 'the legacy NiO check requires withheld data');
   assert.doesNotMatch(workflow, /node scripts\/check-cafes-spatial-catalogue\.mjs/u, 'historical CAFES UI matrix is not part of this live-source release');
 });
 
@@ -124,13 +126,12 @@ test('controlled-static profile is explicit, versioned, and keeps strict-live be
   ]) assert.ok(checker.includes(`'${id}'`), `the frozen lattice case inventory retains ${id}`);
 });
 
-test('workflow opts into broader live integrations explicitly and retains separate controlled/live evidence', () => {
+test('workflow separates public-profile evidence from opt-in live integrations', () => {
   assert.match(workflow, /run_strict_live_integrations:[\s\S]*type: boolean[\s\S]*default: false/u);
-  assert.match(workflow, /DATAVIEWER_VERIFY_SCOPE: controlled-static/u);
   assert.match(workflow, /if: inputs\.run_strict_live_integrations == true[\s\S]*DATAVIEWER_VERIFY_SCOPE: live/u);
-  assert.match(workflow, /Record one bounded published PubChem Water UI observation[\s\S]*check-pubchem-live-ui\.mjs/u);
-  assert.match(workflow, /report-controlled-static\.json[\s\S]*upgrade-controlled-static\.json[\s\S]*pubchem-live\.json/u);
-  assert.match(workflow, /controlled-static-render-images\/\*\.png/u);
+  assert.match(workflow, /if: inputs\.run_strict_live_integrations == true[\s\S]*check-pubchem-live-ui\.mjs/u);
+  assert.equal((workflow.match(/node scripts\/check-public-full-profile-browser\.mjs/gu) || []).length, 2);
+  assert.match(workflow, /dataviewer-evidence\/public-profile-browser\.json/u);
   assert.match(workflow, /name: dataviewer-strict-live-deployed-evidence/u);
 });
 
