@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "scope": "SnSe workbench emitted module closure",
+  "commit": "9e003d8ef32e50ca4cbd5b08e3bd82b4c9df5017",
+  "workflow": ".github/workflows/snse-workbench-module-closure.yml",
+  "run": "https://github.com/wowo515151/crystal-developer/actions/runs/51365742728",
+  "conclusion": "success",
+  "verified": "Manifest pins and type-erased import rewriting for the SnSe view and its reachable modules, including the thermal join check, and entry linkage.",
+  "limits": "Static build-graph check only. No scientific modules or browser were executed in this check. Separate native consumer run 51364938286 passed."
+}
