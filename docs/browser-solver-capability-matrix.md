@@ -415,3 +415,29 @@ The selected DataViewer browser check covers the existing 2×2 fixture, a
 signed fractional 3×3 case, and the 8×8 size limit. Hardware, speed and
 general numerical accuracy remain unqualified. The versioned source profiles
 retain historical identities and bind current canonical sources separately.
+
+## Retained JARVIS and inert package boundaries
+
+The [retained structure](retained-structure.md), [geometry projection](retained-geometry.md)
+and [reciprocal-plane](retained-reciprocal-plane.md) native interfaces use the
+fixed `retained-jarvis-v11` source profile. The [listing](https://github.com/wowo515151/crystal-developer/actions/runs/51455188726)
+covered 28 records and three selected source geometries. The separate
+[projection](https://github.com/wowo515151/crystal-developer/actions/runs/51456611581)
+projected 25 of 28 records under the complete ordered three-dimensional cell
+limit of 12 sites. JVASP-42723, JVASP-43052 and JVASP-87336 exceeded the limit
+with 28, 14 and 30 sites. Projection does not execute an operator.
+
+The [native operation](https://github.com/wowo515151/crystal-developer/actions/runs/51457749782)
+completed JVASP-1002 (100), JVASP-10076 (010) and JVASP-1219 (111) through the
+shared scheduler and first-party reciprocal-plane operator. SDK and serialized
+agent results matched, and reciprocal duality and d-spacing were checked at
+relative tolerance `1e-9`. Unsupported, missing, invalid and pre-cancelled
+requests were rejected. The public route is inactive. Portable Chain E,
+strict types and physical qualification remain open. No measured properties
+are inherited.
+
+The [actual-origin inert package check](https://github.com/wowo515151/crystal-developer/actions/runs/51451190747)
+exported and separately imported one authored incomplete package with three
+missing dependencies. Tampered packages were rejected and the active project
+was unchanged. No study, solver or replay ran, and scientific qualification
+was not assessed.
