@@ -202,8 +202,8 @@ test('script list exposes one hundred eight curated inputs while preserving ever
   assert.deepEqual(routes.get('nmajs-gnm').inputExample, { name: 'three-node-path', coordinatesAngstrom: [[0, 0, 0], [3.8, 0, 0], [7.6, 0, 0]], cutoffAngstrom: 4.1, modeCount: 2 });
   assert.deepEqual(routes.get('nmajs-gnm').examples.map(item => item.id), nmajsVariety.cases.map(item => item.id));
   assert.deepEqual(routes.get('nmajs-gnm').examples.map(item => item.input), nmajsVariety.cases.map(item => item.input));
-  assert.deepEqual(routes.get('openchemlib-mmff94').examples.map(item => item.id), openChemLibVariety.cases.map(item => item.id));
-  assert.deepEqual(routes.get('openchemlib-mmff94').examples.map(item => item.input), openChemLibVariety.cases.map(item => item.input));
+  assert.deepEqual(routes.get('openchemlib-mmff94').examples.map(item => item.id), [openChemLibParallelExample, ...openChemLibVariety.cases].map(item => item.id));
+  assert.deepEqual(routes.get('openchemlib-mmff94').examples.map(item => item.input), [openChemLibParallelExample, ...openChemLibVariety.cases].map(item => item.input));
   assert.deepEqual(routes.get('huckel-pi').inputExample, routes.get('huckel-pi').examples[0].input);
   assert.deepEqual(routes.get('first-party-gnm').inputExample, routes.get('first-party-gnm').examples[0].input);
   assert.deepEqual(routes.get('first-party-anm').inputExample, routes.get('first-party-anm').examples[0].input);
