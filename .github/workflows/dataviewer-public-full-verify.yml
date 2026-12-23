@@ -78,3 +78,14 @@ jobs:
         run: node node_modules/playwright/cli.js install chromium
       - name: Check emitted viewer selection and withheld solver routes
         run: node scripts/check-public-full-profile-browser.mjs
+      - name: Qualify admitted solver routes on the packaged site
+        run: |
+          node --test tests/browser-solver-public-profile.test.mjs
+          node scripts/check-browser-solvers.mjs
+      - name: Retain bounded solver qualification evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: public-profile-solver-browser
+          path: dataviewer-evidence/solver-browser*
+          if-no-files-found: warn

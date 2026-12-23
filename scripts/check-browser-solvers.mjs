@@ -9,6 +9,7 @@ import { sceneInkMetrics, spherePaletteFootprintMetrics } from './dataviewer-ban
 import { buildSphereProjectionNoticeAnnotation } from '../dataviewer/solvers/adapters/sphere-viewer-projection-notice.mjs';
 import { assertQftRHFManifestPaths } from './publish-qft-rhf-runtime.mjs';
 import { molstarTMAlignExample, molstarTMSyntheticSelfControl } from '../dataviewer/solvers/adapters/molstar-tmalign-example.mjs';
+import { assertPublicSolverRelease, OMITTED_CHECKS, usePublicSolverProfile, WITHHELD_IDS } from './browser-solver-public-profile.mjs';
 
 const BASE = process.env.PAGES_URL || '';
 const EXPECTED_COMMIT = String(process.env.EXPECTED_SOURCE_COMMIT || '').toLowerCase();
@@ -475,6 +476,12 @@ async function checkMolstarTMAlign(page, normalizedBase, capture, check, setDiag
 
 async function run() {
   validateEnv();
+  const publicProfile = usePublicSolverProfile(process.env);
+  let publicBinding;
+  if (publicProfile) {
+    assert.equal(BASE, '', 'public numeric qualification currently covers the packaged site only');
+    assert.equal(EXPECTED_COMMIT, process.env.GITHUB_SHA);
+  }
   const gnmCubeFixtureBytes = readFileSync(new URL('../tests/fixtures/first-party-gnm-cube-reference.json', import.meta.url));
   const gnmCubeFixtureSha256 = sha256(gnmCubeFixtureBytes);
   assert.equal(gnmCubeFixtureSha256, '729f70f4059ad2b1a4f65917de302507404dd018f25e62931ef8215d38a1354a', 'frozen first-party GNM cube fixture changed');
@@ -953,6 +960,21 @@ async function run() {
   if (!BASE) localBase = await servePilot();
   const base = BASE || localBase;
   const normalizedBase = base.endsWith('/') ? base : `${base}/`;
+  if (publicProfile) {
+    const readMetadata = async relative => {
+      const response = await fetch(new URL(relative, normalizedBase), { redirect: 'error', signal: AbortSignal.timeout(15000) });
+      assert.equal(response.status, 200, relative);
+      return boundedResponseBytes(response, 8 * 1024 * 1024, relative);
+    };
+    const releaseBytes = await readMetadata('site-release.json');
+    const inventory = JSON.parse((await readMetadata('site-inventory.json')).toString('utf8'));
+    const catalogueBytes = await readMetadata('dataviewer/solvers/catalogue.json');
+    const availabilityBytes = await readMetadata('dataviewer/solvers/public-runtime-availability.mjs');
+    const binding = assertPublicSolverRelease({ releaseBytes, inventory, catalogueBytes, availabilityBytes, sourceCommit: EXPECTED_COMMIT });
+    publicBinding = binding;
+    evidence.publicProfile = { ...binding, omittedChecks: [...OMITTED_CHECKS], scope: '19 admitted routes; two rights-withheld routes checked for unavailability only' };
+    check('public-profile-release-catalogue-runtime-and-withholding-bound', binding);
+  }
   const projectLicenseBytes = readFileSync(new URL('../LICENSE', import.meta.url));
   const expectedProjectLicenseSha256 = sha256(projectLicenseBytes);
   const projectLicenseUrl = new URL('LICENSE', normalizedBase).href;
@@ -1032,6 +1054,7 @@ async function run() {
     bridgeSourceMatchesAssetHashes: false, publishedFilesVerified: openmmManifest.files.length };
   check('published-openmm-manifest-and-exact-runtime-files-match-versioned-pins', evidence.openmmRuntime);
 
+  if (!publicProfile) {
   const webgpuManifest = await getPinnedManifest('assets/solvers/webgpu-q-v0.12.0/aad6fc7525488242b0665a7e0c5df019a1810b02/runtime-manifest.json', 'crystaldeveloper.webgpu-q-public-runtime.v1');
   assert.equal(webgpuManifest.upstream?.commit, 'aad6fc7525488242b0665a7e0c5df019a1810b02');
   assert.equal(webgpuManifest.upstream?.release, 'v0.12.0');
@@ -1043,6 +1066,7 @@ async function run() {
   evidence.webgpuQRuntime = { upstreamCommit: webgpuManifest.upstream.commit, release: webgpuManifest.upstream.release,
     selectedExecution: webgpuManifest.build.executionProfile, optionalGpuHelpersScanned: false, publishedFilesVerified: webgpuFiles.length };
   check('published-webgpu-q-manifest-binds-cpu-bundle-and-original-notices', evidence.webgpuQRuntime);
+  }
 
   const lammpsManifestPath = `${LAMMPS_ASSET_PREFIX}runtime-manifest.json`;
   const lammpsManifest = await getPinnedManifest(lammpsManifestPath, 'crystaldeveloper.lammps-public-runtime.v1', 256 * 1024);
@@ -1188,6 +1212,11 @@ async function run() {
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 300)); });
   const expectedOrigin = new URL(normalizedBase).origin;
   page.on('request', request => { try { const url = new URL(request.url()); if (['http:', 'https:'].includes(url.protocol) && url.origin !== expectedOrigin) externalRequests.push(request.url().slice(0, 300)); } catch { externalRequests.push('invalid-url'); } });
+  const withheldRequests = [];
+  if (publicProfile) page.on('request', request => {
+    const pathname = new URL(request.url()).pathname;
+    if (/\/assets\/solvers\/(?:molstar-5\.13\.0|webgpu-q-v0\.12\.0)(?:\/|$)/u.test(pathname)) withheldRequests.push(pathname);
+  });
   page.on('response', response => {
     try {
       const url = new URL(response.url());
@@ -1223,11 +1252,13 @@ async function run() {
     publishedPath: 'LICENSE', bytes: projectLicense.bytes, sha256: projectLicense.sha256,
   });
   await page.waitForFunction(() => document.querySelectorAll('#research-catalogue-list .research-candidate').length === 30, null, { timeout: 30000 });
-  assert.equal(await page.locator('#directory .solver-card').count(), 21, 'the twenty-one candidate browser routes should appear in the directory');
-  assert.match(await page.locator('#research-catalogue-title').textContent(), /30 candidates · 21 runnable here/u);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), 21);
+  const routeCount = publicProfile ? 19 : 21;
+  const skippedCount = publicProfile ? 11 : 9;
+  assert.equal(await page.locator('#directory .solver-card').count(), routeCount);
+  assert.match(await page.locator('#research-catalogue-title').textContent(), new RegExp(`30 candidates · ${routeCount} runnable here`, 'u'));
+  assert.equal(await page.locator('#research-catalogue-list .research-state.implemented').count(), routeCount);
   assert.equal(await page.locator('#research-catalogue-list .research-state.research-only').count(), 0);
-  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), 9);
+  assert.equal(await page.locator('#research-catalogue-list .research-state.skipped').count(), skippedCount);
   await page.waitForFunction(() => document.querySelectorAll('#archived-research-candidate-list .research-candidate').length === 7);
   const archivedText = await page.locator('#archived-research-candidate-list').textContent();
   assert.match(archivedText, /AlphaFold Server[\s\S]*no verified automation or authorized integration path/u);
@@ -1240,10 +1271,27 @@ async function run() {
   assert.equal(await page.locator('#archived-research-candidate-list .research-state.implemented').count(), 0, 'archived history must never be presented as a current implemented route');
   assert.match(archivedText, /AlphaFold2 WebGPU\/WASM.*[\s\S]*optional remote MSA transfer[\s\S]*no app, service, model, or source was accessed/u);
   assert.match(archivedText, /MACE via SimpleAtom.*scoped reprioritization.*not a MACE feasibility finding.*no external service was accessed/u);
-  check('published-research-directory-separates-twenty-one-candidate-routes-from-nine-current-deferred-candidates', {
-    candidateCount: 30, implementedCount: 21, researchOnlyCount: 0, skippedCount: 9,
+  check(publicProfile ? 'public-research-directory-separates-nineteen-active-from-eleven-skipped' : 'published-research-directory-separates-twenty-one-candidate-routes-from-nine-current-deferred-candidates', {
+    candidateCount: 30, implementedCount: routeCount, researchOnlyCount: 0, skippedCount,
     archivedCandidateCount: 7, archivedCandidateIds: ['alphafold3-server', 'terachem-cloud-tws', 'chemcompute-gamess', 'chemcompute-psi4', 'chemcompute-pyscf', 'alphafold2-gnps-browser', 'mace-simpleatom'],
   });
+
+  if (publicProfile) {
+    const listed = await page.evaluate(() => window.CrystalSolvers.list().map(item => item.id));
+    assert.deepEqual([...listed].sort(), [...publicBinding.activeIds].sort(), 'browser registry matches every admitted catalogue route');
+    for (const id of WITHHELD_IDS) {
+      await page.goto(new URL('dataviewer/solvers/?solver=' + id, normalizedBase).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await page.getByText('NOT AVAILABLE', { exact: true }).waitFor();
+      assert.match(await page.locator('#solver-description').textContent(), /exact bundled source rights remain unreviewed/u);
+      assert.equal(await page.locator('#run-button').isDisabled(), true);
+      assert.equal(await page.locator('#sample-button').isDisabled(), true);
+      const state = await page.evaluate(() => ({ listed: window.CrystalSolvers.list().map(item => item.id), state: window.CrystalSolvers.getState() }));
+      assert.ok(!state.listed.includes(id));
+      assert.equal(state.state.hasResult, false);
+      assert.equal(state.state.result, null);
+    }
+    check('public-rights-withheld-routes-unavailable-without-substitution', { ids: [...WITHHELD_IDS], count: 2 });
+  }
 
   const pageUrl = new URL('dataviewer/solvers/?solver=openchemlib-mmff94', normalizedBase).href;
   await page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
@@ -2234,6 +2282,7 @@ async function run() {
     scope: 'Actual native energy, nine native force components and nine native positions for one supplied three-site angle. Force-balance and torque checks are separate diagnostics; sites and interaction arms are not atom identities or inferred chemical bonds. No optimization, dynamics or molecular-accuracy claim.',
   });
 
+  if (!publicProfile) {
   const cpuH2Input = { xyzText: '2\nH2 at 0.735 angstrom along X\nH -0.367500 0.000000 0.000000\nH 0.367500 0.000000 0.000000',
     charge: 0, multiplicity: 1, method: 'RHF', basis: 'STO-3G' };
   await openSolver('webgpu-q-cpu-h2');
@@ -2282,6 +2331,7 @@ async function run() {
   await page.locator('#clear-button').click();
   assert.equal(await page.locator('#export-button').isDisabled(), true);
   check('webgpu-q-worker-cancellation-and-clear');
+  }
 
   const lammpsInput = { initialDistance: 1.5, epsilon: 1, sigma: 1, cutoff: 2.5, maxIterations: 1000 };
   await openSolver('lammps-lj-pair');
@@ -5786,11 +5836,13 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     scope: 'Four-or-fewer fixed-seed generated candidates under MMFF94; candidates may duplicate; no global-minimum or population claim.',
   });
 
-  setDiagnosticPhase('molstar-tmalign', 'integrated-page-controls');
-  await checkMolstarTMAlign(page, normalizedBase, capture, check, setDiagnosticPhase);
+  if (!publicProfile) {
+    setDiagnosticPhase('molstar-tmalign', 'integrated-page-controls');
+    await checkMolstarTMAlign(page, normalizedBase, capture, check, setDiagnosticPhase);
+  }
 
-  check('all-twenty-one-candidate-solver-routes-zero-page-console-external-http-and-csp-errors', {
-    adapterRouteCount: 21, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
+  check(publicProfile ? 'nineteen-admitted-solver-routes-browser-error-summary' : 'all-twenty-one-candidate-solver-routes-zero-page-console-external-http-and-csp-errors', {
+    adapterRouteCount: routeCount, pageErrorCount: pageErrors.length, consoleErrorCount: consoleErrors.length,
     externalRequestCount: externalRequests.length, sameOriginHttpFailureCount: browserSignals.sameOriginHttpFailureCount,
     sameOriginHttpFailureSamples: browserSignals.sameOriginHttpFailures.slice(0, 8),
     sameOriginRequestFailureCount: browserSignals.sameOriginRequestFailureCount,
@@ -5799,7 +5851,16 @@ const harmonicDihedralExpectedScalarCounts = { cases: 6, energyMetricsPerActorPh
     cspViolationCount: (await page.evaluate(() => window.__solverCheckCspViolations || [])).length,
   });
   assert.deepEqual(evidence.heldChecks.map(item => item.name), [...HELD_RDKIT_CHECK_IDS, ...HELD_SPEC_EXCLUDED_CHECK_IDS]);
-  assert.equal(evidence.checks.length, 181, 'twelve prototype qualification check IDs are recorded separately as held, not passed');
+  assert.equal(evidence.checks.length, publicProfile ? 181 - OMITTED_CHECKS.length + 2 : 181,
+    'rights-withheld checks and twelve prototype checks are accounted for separately');
+  if (publicProfile) {
+    for (const name of OMITTED_CHECKS) assert.ok(!evidence.checks.some(item => item.name === name), name);
+    assert.deepEqual(withheldRequests, [], 'withheld runtime assets must never be requested');
+    assert.deepEqual(pageErrors, []);
+    assert.deepEqual(consoleErrors, []);
+    assert.deepEqual(externalRequests, []);
+    assert.deepEqual(await page.evaluate(() => window.__solverCheckCspViolations || []), []);
+  }
 }
 
 try {
