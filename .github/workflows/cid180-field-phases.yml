@@ -1,0 +1,138 @@
+name: CID 180 bounded field phase diagnostic
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+      probe_id:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - name: Retrieve exact reviewed first-party closure
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$PROBE_ID" =~ ^[0-9a-f-]{36}$ && "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          profile='solver-pipeline/hosted-cid180-field-phases/profile.json'
+          git sparse-checkout set --no-cone "/$profile"
+          git checkout --detach FETCH_HEAD
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'a926a0ef4c137d1fcfab1866aaa22b5a49ebff2824d23531dbb3f146ec759734' ]]
+          jq -e '.version == 1 and (.files | length) == 429 and (.assets | length) == 0' "$profile" >/dev/null
+          paths=("/$profile" '/.github/workflows/cid180-field-phases.yml')
+          while IFS= read -r file; do
+            [[ "$file" =~ ^(apps|packages|scripts|dataviewer|literature-pipeline|recipe-pipeline|reference-pipeline|solver-pipeline)/[A-Za-z0-9_./-]+$ || "$file" == LICENSE || "$file" == THIRD_PARTY_NOTICES || "$file" == solar-reference/schinke-2015-silicon-alpha-table-i.json || "$file" == detector-reference/liu-2023-response.json ]]
+            [[ "$file" != *..* ]]
+            paths+=("/$file")
+          done < <(jq -r '.files[].path' "$profile")
+          git sparse-checkout set --no-cone "${paths[@]}"
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+      - name: Verify current closure
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          RUNNER_SHA256: 6de88044d29ee24ae4ef73023f198de06aafcfb20f4d2eb0337cf1d739984e75
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" ]]
+          export GIT_NO_LAZY_FETCH=1
+          runner=scripts/verify-cid180-field-phases.mjs
+          [[ "$(sha256sum "$runner" | cut -d ' ' -f 1)" == "$RUNNER_SHA256" ]]
+          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-cid180-field-phases/profile.json --commit "$EXPECTED_SHA" --workflow .github/workflows/cid180-field-phases.yml --runner "$runner" --runner-sha256 "$RUNNER_SHA256" --fixture apps/web/owned-workbench/hosted-cid180-field-phases.mjs --workbench >/dev/null
+      - name: Check first-party cleanup failure controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          "$node" scripts/check-chain-b-workbench-cleanup.mjs
+      - name: Exercise genuine Chain B workbench
+        id: exercise
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" && -n "${GITHUB_OUTPUT:-}" ]]
+          export GIT_NO_LAZY_FETCH=1
+          "$node" --experimental-strip-types scripts/run-cid180-field-phases.mjs >/dev/null 2>&1
+      - name: Workbench phase ${{ steps.exercise.outputs.phase || 'BOOTSTRAP' }}
+        if: ${{ always() && steps.exercise.outcome == 'failure' }}
+        run: ':'
+      - name: Workbench atoms=${{ steps.exercise.outputs.atoms }} successful=${{ steps.exercise.outputs.successful }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
+      - name: captureSHA256=${{ steps.exercise.outputs.captureSHA256 }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
+      - name: graphSHA256=${{ steps.exercise.outputs.graphSHA256 }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
+      - name: browserEnsemble=${{ steps.exercise.outputs.browserEnsemble }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
+      - name: nativeEnsemble=${{ steps.exercise.outputs.nativeEnsemble }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
+      - name: browserCandidate=${{ steps.exercise.outputs.browserCandidate }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
+      - name: nativeCandidate=${{ steps.exercise.outputs.nativeCandidate }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
+      - name: browserSeed=${{ steps.exercise.outputs.browserSeed }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
+      - name: nativeSeed=${{ steps.exercise.outputs.nativeSeed }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
+      - name: sameEnsemble=${{ steps.exercise.outputs.sameEnsemble }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
+      - name: sameCandidate=${{ steps.exercise.outputs.sameCandidate }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
+      - name: sameSeed=${{ steps.exercise.outputs.sameSeed }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
+      - name: crossRuntimeQualified=${{ steps.exercise.outputs.crossRuntimeQualified }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
+
+      - name: comparison=${{ steps.exercise.outputs.comparison }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
