@@ -9,6 +9,8 @@ import { canonical } from '../packages/imports/src/json.ts';
 import { createHash } from 'node:crypto';
 import { getSolver } from '../dataviewer/solvers/registry.mjs';
 import { pubchemMmff94Profile } from '../dataviewer/solvers/pubchem-profiles.mjs';
+import { createPubChemMMFF94Study } from '../packages/chains/src/pubchem-mmff94-study.ts';
+import { executePubChemMMFF94GeometryChain } from '../packages/chains/src/pubchem-mmff94-geometry-chain.ts';
 
 assert.equal(process.env.GITHUB_ACTIONS, 'true');
 assert.equal(process.env.GITHUB_WORKFLOW_REF,
@@ -103,6 +105,16 @@ try {
   const result = await evaluate('JSON.parse(' + part('result') + '.textContent)');
   assert.ok(result.metrics.some(m => m.label === 'Minimized MMFF94 total energy' && Number.isFinite(m.value)));
   assert.equal(result.provenance.version, '9.26.0');
+  const study = await createPubChemMMFF94Study(capture, '8857', selected.input, result);
+  const chain = await executePubChemMMFF94GeometryChain(study, [0, 1]);
+  assert.equal(chain.prepared.studySHA256, study.sha256);
+  assert.ok(chain.result.results.every(node => node.status === 'succeeded'));
+  const histogram = chain.result.results.find(node => node.id === 'histogram').artifact.value;
+  const [a, b] = chain.prepared.geometry.coordinatesAngstrom;
+  const reference = Math.hypot(...a.map((v, i) => v - b[i]));
+  assert.ok(Math.abs(histogram.pairMeasurement.distanceAngstrom - reference) <= 1e-10);
+  assert.deepEqual([histogram.pairMeasurement.firstLabel, histogram.pairMeasurement.secondLabel], chain.prepared.geometry.siteLabels.slice(0, 2));
+  await assert.rejects(executePubChemMMFF94GeometryChain(study, [0, 0]));
   await evaluate("document.getElementById('title').value='Hosted MMFF94 persistence';document.getElementById('create').click()");
   await wait("document.getElementById('project-state').textContent.startsWith('project:')", 'PROJECT_CREATE');
   const projectId = await evaluate("document.getElementById('project-id').value");
@@ -133,6 +145,9 @@ try {
   assert.equal(packageCheck, true);
   console.log(JSON.stringify({ browser: version, buildSHA256: built.manifestSHA256, cid: '8857',
     formulaSearch: 'C4H8O2', formulaSelectedCid: formulaCid, nameSearch: 'ethyl acetate', solverFirst: true,
+    generatedGeometryChain: { studySHA256: study.sha256, indices: [0, 1],
+      geometrySHA256: chain.prepared.geometry.source.sha256, referenceToleranceAngstrom: 1e-10,
+      referenceDifferenceAngstrom: Math.abs(histogram.pairMeasurement.distanceAngstrom - reference), invalidIndicesRejected: true },
     binding: native.binding, workerExecArgv: native.runtime.execArgv, cleanup: native.cleanup.status,
     visibleResult: true, cancellationAndStaleSuppression: true, indexedDBReopen: true, inertPackage: true,
     invalidBindingRejected: true, rawBodiesPublished: false, scientificQualification: false }));
