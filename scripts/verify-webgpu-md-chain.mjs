@@ -26,16 +26,19 @@ check(execFileSync(chrome,['--version'],{encoding:'utf8',timeout:15000}).trim() 
 for (const item of profile.files) check(sha(readFileSync(item.path)) === item.sha256,'SOURCE_PIN');
 const temp = mkdtempSync(join(process.env.RUNNER_TEMP,'genuine-chain-b-'));
 const cleanup = {browserExitObserved:false,groupSignal:null,serverClosed:false,tempRemoved:false};
-let browser,server,timer,result,primaryFailure,serverStarted = false;
+let browser,server,timer,result,primaryFailure,serverStarted = false, phase = 'NODE_IMPORT';
 try {
   const { webgpuMdLJAvailability, executeWebgpuMdLJChain } = await import('../packages/chains/src/webgpu-md-lj-study.ts');
+  phase = 'NODE_AVAILABILITY';
   const input = {schema:1,sourceId:'node-unavailable',units:'reduced-lj',model:'lj-cut-shifted',
     box:[12,12,12],particles:[{id:'a',type:0,position:[1,1,1]},{id:'b',type:0,position:[3,1,1]}],
     epsilon:1,sigma:1,cutoff:2.8};
   check(!(await webgpuMdLJAvailability()).available,'NODE_AVAILABILITY');
+  phase = 'NODE_UNAVAILABLE';
   const unsupported = await executeWebgpuMdLJChain(input);
   check(unsupported.outputs[0].status === 'failed' && unsupported.outputs[0].code === 'WEBGPU_UNAVAILABLE' &&
     !unsupported.outputs[0].artifact,'NODE_UNAVAILABLE');
+  phase = 'BUILD';
   const built = buildOwnedWorkbench(join(temp,'build'));
   const manifestBytes = readFileSync(join(built.output,'workbench-build.json'));
   check(sha(manifestBytes) === built.manifestSHA256,'BUILD_MANIFEST');
@@ -45,8 +48,10 @@ try {
     const bytes = readFileSync(join(built.output,item.path));
     check(bytes.length === item.bytes && sha(bytes) === item.sha256,'OUTPUT_PIN'); routes.set('/'+item.path,bytes);
   }
+  phase = 'STAGE';
   const staged = await stageDataViewerWebgpuMd(built.output);
   check(staged.sourceCommit === 'f18e180488b6b8512ae8f858100e9d57248fe944' && staged.threeVersion === '0.181.2','GPU_PIN');
+  phase = 'ROUTES';
   const runtimeRoot = 'assets/solvers/webgpu-md-f18e180488b6';
   function addRuntime(relative) {
     for (const entry of readdirSync(join(built.output,relative),{withFileTypes:true})) {
@@ -65,6 +70,7 @@ try {
   const html = routes.get('/index.html').toString('utf8');
   check(html.split('</body>').length === 2,'HTML_BINDING');
   routes.set('/index.html',Buffer.from(html.replace('</body>','<script type="module" src="/'+fixture+'"></script>\n</body>')));
+  phase = 'BROWSER_SETUP';
   const nonce = randomBytes(24).toString('hex');
   const policy = "default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'";
   let accept,reject,origin;
@@ -98,11 +104,16 @@ try {
     '--user-data-dir='+join(temp,'chrome'),origin+'/index.html?nonce='+nonce],{detached:true,stdio:'ignore'});
   browser.once('error',()=>reject(Error('BROWSER_SPAWN'))); browser.once('exit',()=>reject(Error('BROWSER_EXIT')));
   timer=setTimeout(()=>reject(Error('BROWSER_TIMEOUT')),120000);
+  phase = 'BROWSER_RESULT';
   const code=await outcome; check(code==='PASS','FIXTURE_'+code);
   result={sourceCommit:expected,probeId:probe,runId:process.env.GITHUB_RUN_ID,profileSHA256:sha(readFileSync(profilePath)),
     buildManifestSHA256:built.manifestSHA256,staged,nodeUnavailable:true,code,
     scope:'Fixed supplied-coordinate shifted LJ single point through the shared typed chain, software WebGPU reference and pre-abort only.'};
-} catch (error) { primaryFailure=error; }
+} catch (error) {
+  const known = ['BROWSER_SPAWN','BROWSER_EXIT','BROWSER_TIMEOUT','FIXTURE_AVAILABILITY','FIXTURE_PLAN','FIXTURE_INVALID',
+    'FIXTURE_RESULT','FIXTURE_REFERENCE','FIXTURE_CANCEL','FIXTURE_OTHER'];
+  primaryFailure = Error(known.includes(error?.message) ? error.message : phase);
+}
 finally {
   await finishChainBWorkbench({browser,server,serverStarted,timer,temp,runnerTemp:process.env.RUNNER_TEMP,
     stagingStarted:false,cleanup},primaryFailure);

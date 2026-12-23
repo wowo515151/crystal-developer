@@ -47,7 +47,7 @@ jobs:
           profile='solver-pipeline/hosted-webgpu-md-chain/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '7df70d3ece8811317228e72612fc18c90ed974bdf2cb42fec81895085222de33' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'e5217dc3711602556b8c58a150922acbd13840aadbabd38646e6a06c5acd57ec' ]]
           jq -e '.version == 1 and (.files | length) == 400 and (.assets | length) == 0' "$profile" >/dev/null
           paths=("/$profile" '/.github/workflows/webgpu-md-chain.yml')
           while IFS= read -r file; do
@@ -62,7 +62,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
-          RUNNER_SHA256: f03a40be59ef524c304129703a0fca9f543eb126172bb05a20644ff3f2135c73
+          RUNNER_SHA256: 8e9a4da6e24caafcedd7ea7b2d193f12617e8b065d6ff60ac7eac5933f481f18
         shell: bash
         run: |
           set -euo pipefail
