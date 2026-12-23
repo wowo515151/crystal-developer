@@ -61,9 +61,13 @@ jobs:
           /usr/bin/python3 -I -B scripts/stage-qft-rhf-runtime.py
           node scripts/stage-public-solver-runtimes.mjs
       - name: Build and check full public-profile inventory
+        id: build
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/build-dataviewer-site.mjs
+      - name: Report bounded build failure state
+        if: failure() && steps.build.outcome == 'failure'
+        run: node scripts/report-public-build-failure.mjs
       - name: Provision locked Playwright Chromium on hosted runner
         run: node node_modules/playwright/cli.js install chromium
       - name: Check emitted viewer selection and withheld solver routes
