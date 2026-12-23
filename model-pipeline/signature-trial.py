@@ -52,6 +52,35 @@ def require(condition, code):
         raise ValueError(code)
 
 
+class PreparationFailure(Exception):
+    def __init__(self, phase, code):
+        self.phase, self.code = phase, code
+
+
+def preparation_call(phase, operation):
+    try:
+        return operation()
+    except Exception as error:
+        permitted = {"SOURCE_LOCK", "SOURCE_IDENTITY", "HOSTED_GUARD", "INTERPRETER_IDENTITY",
+                     "ISOLATION", "DESTINATION_EXISTS", "METADATA_RESPONSE_INVALID", "METADATA_BYTE_BOUND",
+                     "PUBLISHER_SNAPSHOT_MISMATCH", "PUBLISHER_FILE_AMBIGUOUS",
+                     "PUBLISHER_FILE_METADATA_MISMATCH", "PUBLISHER_LICENSE_MISMATCH",
+                     "VERSION_RIGHTS_IDENTITY", "DATA_RESPONSE_INVALID", "DATA_DECLARED_LENGTH_MISMATCH",
+                     "DATA_BYTE_BOUND", "DATA_BYTES_OR_MD5_MISMATCH", "DATA_SHA256_MISMATCH"}
+        code = getattr(error, "code", None)
+        if type(code) is not str or code not in permitted:
+            code = str(error) if type(error) is ValueError and str(error) in permitted else None
+        if code is None:
+            from urllib.error import HTTPError, URLError
+            code = ("HTTP_ERROR" if isinstance(error, HTTPError) else
+                    "URL_ERROR" if isinstance(error, URLError) else
+                    "TIMEOUT" if isinstance(error, TimeoutError) else
+                    "OS_ERROR" if isinstance(error, OSError) else
+                    "CONTRACT_SHAPE" if isinstance(error, (TypeError, KeyError, ValueError)) else
+                    "OTHER_PREPARATION_FAILURE")
+        raise PreparationFailure(phase, code) from None
+
+
 def check_host():
     require(digest(LOCK.read_bytes()) == LOCK_SHA256, "SOURCE_LOCK")
     lock = json.loads(LOCK.read_bytes(), object_pairs_hook=G.AUDIT._unique)
@@ -82,11 +111,13 @@ def check_host():
 def prepare(pins, dest):
     require(not dest.exists(), "DESTINATION_EXISTS")
     dest.mkdir(mode=0o700)
-    try:
-        metadata = B.verify_publisher(pins["source"], pins["bounds"])
-    except B.PublisherMismatch as mismatch:
-        metadata = B.verify_version_rights(pins["source"], mismatch.observation)
-    acquired = G.CONTROLLER.acquire(pins["source"], dest / "snapshot.zip")
+    def publisher():
+        try:
+            return B.verify_publisher(pins["source"], pins["bounds"])
+        except B.PublisherMismatch as mismatch:
+            return preparation_call("version-rights", lambda: B.verify_version_rights(pins["source"], mismatch.observation))
+    metadata = preparation_call("publisher", publisher)
+    acquired = preparation_call("archive", lambda: G.CONTROLLER.acquire(pins["source"], dest / "snapshot.zip"))
     (dest / "snapshot.zip").chmod(0o400)
     rights = {"sourceCommit": os.environ["GITHUB_SHA"], "workflowRunId": os.environ["GITHUB_RUN_ID"],
               "publisher": metadata, "acquisition": acquired}
@@ -278,7 +309,7 @@ def main():
     dest = None
     code = 1
     try:
-        pins, lock = check_host()
+        pins, lock = preparation_call("host-contract", check_host) if args.mode == "prepare" else check_host()
         dest = Path(os.environ["RUNNER_TEMP"]).resolve() / "cd057-signature-trial"
         if args.mode == "prepare":
             require(G.COMMON._runtime_identity("unavailable")[1] is None, "ISOLATION")
@@ -292,7 +323,15 @@ def main():
                    "RECORD_JOIN", "STRUCTURE_JOIN", "LEDGER_CONSERVATION", "FROZEN_MEMBERSHIP_CHANGED",
                    "SIGNATURE_CONTROL", "QUARANTINE_CONTROL", "BRIDGE_CONTROL"}
         report["state"] = "failed-closed"
-        report["failure"] = str(error) if type(error) is ValueError and str(error) in allowed else "BOUNDED_STAGE_FAILURE"
+        if args.mode == "prepare":
+            report["state"] = "preparation-failed"
+            report["failure"] = ({"stage": error.phase, "code": error.code} if isinstance(error, PreparationFailure)
+                                 else {"stage": "preparation", "code": "OTHER_PREPARATION_FAILURE"})
+            OUT.parent.mkdir(parents=True, exist_ok=True)
+            with OUT.open("x", encoding="utf-8") as out:
+                out.write(json.dumps(report, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n")
+        else:
+            report["failure"] = str(error) if type(error) is ValueError and str(error) in allowed else "BOUNDED_STAGE_FAILURE"
     finally:
         if args.mode == "study":
             if dest is not None and dest.exists():
