@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "sourceCommit": "f18e180488b6b8512ae8f858100e9d57248fe944",
+  "files": [
+    {
+      "name": "src/integrators/Integrator.ts",
+      "blob": "645a7f90818c96d44257fa67e8186b9891e41420",
+      "sha256": "8b2545ee0a13f64d52f0594eac5d729323efe16f0d67872ac90dac71fed36f64",
+      "bytes": 1443
+    },
+    {
+      "name": "src/integrators/VelocityVerlet.ts",
+      "blob": "f91f48cad7bc1ed855ec6699aaa505bbc55a9241",
+      "sha256": "c1cf2b82e128df6c4c84020e440a482b712c8e5ba6fb5d8c9e04d4285450d3a8",
+      "bytes": 9989
+    },
+    {
+      "name": "src/shaders/velocityVerlet.wgsl",
+      "blob": "02b2a99f0875ea7644c1bc31de606bb71a8a4955",
+      "sha256": "c5a84082dd297758e5d683e78f41ddb85025f230a1dcacbbddddbf9864b96bb7",
+      "bytes": 5643
+    }
+  ]
+}

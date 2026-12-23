@@ -14,9 +14,9 @@ const cleanup = { browser: false, server: false, temp: false };
 try {
   const expected = process.env.EXPECTED_SHA || '', probe = process.env.PROBE_ID || '';
   check(process.env.GITHUB_ACTIONS === 'true' && process.env.RUNNER_ENVIRONMENT === 'github-hosted'
-    && process.env.GITHUB_REPOSITORY === 'wowo515151/crystal-developer' && process.env.GITHUB_REF === 'refs/heads/main'
+    && process.env.GITHUB_REPOSITORY === 'wowo515151/crystal-developer' && process.env.GITHUB_REF === 'refs/heads/luna-webgpu-md-step-20261223'
     && process.env.GITHUB_EVENT_NAME === 'workflow_dispatch' && process.env.GITHUB_RUN_ATTEMPT === '1'
-    && process.env.GITHUB_WORKFLOW_REF === 'wowo515151/crystal-developer/.github/workflows/packaged-webgpu-md.yml@refs/heads/main'
+    && process.env.GITHUB_WORKFLOW_REF === 'wowo515151/crystal-developer/.github/workflows/packaged-webgpu-md.yml@refs/heads/luna-webgpu-md-step-20261223'
     && /^[a-f0-9]{40}$/.test(expected) && expected === process.env.GITHUB_SHA
     && /^[a-f0-9-]{36}$/.test(probe) && process.version === 'v24.22.3'
     && !process.env.NODE_OPTIONS && !process.env.NODE_PATH, 'IDENTITY');
@@ -31,14 +31,15 @@ try {
   cpSync('dataviewer/solvers', join(site, 'dataviewer/solvers'), { recursive: true, dereference: false,
     filter: source => !/first-party-(?:linear-rigid-rotor|cell-reciprocal-plane|fractional-phase-sum)-/.test(source) });
   emitDataViewerSolverScheduler(site);
+  process.env.WEBGPU_MD_STEP_CANDIDATE='true';
   await stageDataViewerWebgpuMd(site);
   const fixtureRoot = join(site, 'solver-pipeline/webgpu-md-runtime');
   mkdirSync(fixtureRoot, { recursive: true });
   cpSync('solver-pipeline/webgpu-md-runtime/fixture-coverage.mjs', join(fixtureRoot,'fixture-coverage.mjs'));
   versionDataViewerAssets(join(site, 'dataviewer'), expected);
-  const entry = join(site, 'apps/web/owned-workbench/hosted-webgpu-md-page.mjs');
+  const entry = join(site, 'apps/web/owned-workbench/hosted-webgpu-md-step.mjs');
   mkdirSync(dirname(entry), { recursive: true });
-  cpSync('apps/web/owned-workbench/hosted-webgpu-md-page.mjs', entry);
+  cpSync('apps/web/owned-workbench/hosted-webgpu-md-step.mjs', entry);
   phase = 'BROWSER';
   const nonce = createHash('sha256').update(temp + probe).digest('hex');
   let accept, reject;
@@ -48,7 +49,7 @@ try {
     if (request.headers.host !== new URL(origin).host) { response.writeHead(403).end(); return; }
     const url = new URL(request.url, origin);
     if (request.method === 'GET' && url.pathname === '/' && url.search === '?nonce=' + nonce) {
-      sendLocalText(response, '<!doctype html><meta charset="utf-8"><script type="module" src="/apps/web/owned-workbench/hosted-webgpu-md-page.mjs"></script>', 'text/html; charset=utf-8', 200, policy); return;
+      sendLocalText(response, '<!doctype html><meta charset="utf-8"><script type="module" src="/apps/web/owned-workbench/hosted-webgpu-md-step.mjs"></script>', 'text/html; charset=utf-8', 200, policy); return;
     }
     if (request.method === 'POST' && url.pathname === '/__webgpu_md_result') {
       if (request.headers.origin !== origin || request.headers['x-probe-nonce'] !== nonce) { response.writeHead(403).end(); return; }
@@ -56,7 +57,7 @@ try {
         const chunks = []; let size = 0;
         for await (const chunk of request) { size += chunk.length; check(size <= 128, 'REPORT'); chunks.push(chunk); }
         const report = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-        check(['PASS','DEFAULT','OPT_IN','INPUT','COMPUTE','BINDING','REFERENCE','INVALID','OTHER'].includes(report.code), 'REPORT');
+        check(['PASS','BASELINE','STEP','IDENTITY','REFERENCE','INVALID','OTHER'].includes(report.code), 'REPORT');
         response.writeHead(200).end(); accept(report.code);
       } catch { response.writeHead(400).end(); reject(Error('REPORT')); }
       return;

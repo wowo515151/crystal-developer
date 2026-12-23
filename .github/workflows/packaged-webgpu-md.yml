@@ -11,7 +11,7 @@ on:
 permissions: {}
 jobs:
   qualify:
-    if: github.repository == 'wowo515151/crystal-developer' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    if: github.repository == 'wowo515151/crystal-developer' && github.ref == 'refs/heads/luna-webgpu-md-step-20261223' && github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 7
     permissions:
@@ -26,7 +26,7 @@ jobs:
             scripts
             dataviewer/solvers
             packages/runner/src/scheduler.ts
-            apps/web/owned-workbench/hosted-webgpu-md-page.mjs
+            apps/web/owned-workbench/hosted-webgpu-md-step.mjs
             solver-pipeline/webgpu-md-runtime
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:

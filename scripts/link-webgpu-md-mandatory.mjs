@@ -14,7 +14,14 @@ check(process.env.GITHUB_ACTIONS==='true' && process.env.RUNNER_ENVIRONMENT==='g
   (selected?/^[1-9][0-9]*$/.test(process.env.GITHUB_RUN_ATTEMPT??''):process.env.GITHUB_RUN_ATTEMPT==='1') && process.env.HOSTED_EXECUTION_AUTHORIZED==='true' &&
   /^[0-9]+$/.test(process.env.GITHUB_RUN_ID??'') && process.version==='v24.22.3','HOST');
 const root=path.join(process.env.RUNNER_TEMP,'webgpu-md-private-'+process.env.GITHUB_RUN_ID+(selected?'-'+process.env.GITHUB_RUN_ATTEMPT+'-selected':''));
-const pin=JSON.parse(pinBytes), stage=JSON.parse(readFileSync(path.join(root,'stage-report.json')));
+const pin=JSON.parse(pinBytes);
+if(process.env.WEBGPU_MD_STEP_CANDIDATE==='true'){
+  const extraBytes=readFileSync('solver-pipeline/webgpu-md-runtime/step-pins.json');
+  check(sha(extraBytes)==='9c3312b14846795f0fa9119ed993b46b8bd8c09d17351609fee9f12e921be2de','STEP_PIN');
+  const extra=JSON.parse(extraBytes); check(extra.sourceCommit===pin.commit && extra.files.length===3,'STEP_PIN');
+  pin.files.push(...extra.files);
+}
+const stage=JSON.parse(readFileSync(path.join(root,'stage-report.json')));
 check(stage.sourceCommit===pin.commit && stage.sourceTree===pin.tree && stage.three.integrity===pin.three.integrity &&
   stage.files.length===pin.files.length,'STAGE');
 const members=new Map(pin.files.map(x=>[x.name,x]));
@@ -57,9 +64,10 @@ function link(name) {
   emit(outBase+'/linked/'+output,text);
   visiting.delete(name); linked.add(name);
 }
-// Only the static evaluation route, not the upstream UI, parsers or integrator.
+// Static route by default; the isolated step candidate adds only its pinned integrator.
 for(const name of ['src/compute/WebGPUContext.ts','src/compute/NeighborList.ts','src/core/SimulationState.ts',
   'src/core/SimulationBox.ts','src/pair-styles/PairLJCut.ts']) link(name);
+if(process.env.WEBGPU_MD_STEP_CANDIDATE==='true') link('src/integrators/VelocityVerlet.ts');
 const three=readFileSync(path.join(root,'three/build/three.core.js'));
 const license=readFileSync(path.join(root,'three/LICENSE'));
 check(sha(three)===stage.three.members['package/build/three.core.js'].sha256 &&
@@ -70,6 +78,7 @@ emit(outBase+'/THREE-LICENSE.txt',license);
 emit(outBase+'/WEBGPU-MD-LICENSE.txt',load('LICENSE'));
 emit(outBase+'/runtime.mjs',readFileSync('solver-pipeline/webgpu-md-runtime/entry.mjs'));
 emit(outBase+'/contract.mjs',readFileSync('dataviewer/solvers/adapters/webgpu-md-lj-contract.mjs'));
+if(process.env.WEBGPU_MD_STEP_CANDIDATE==='true') emit(outBase+'/runtime-step.mjs',readFileSync('solver-pipeline/webgpu-md-runtime/step-entry.mjs'));
 if(!selected) {
 const registryBytes=readFileSync('solver-pipeline/webgpu-md-runtime/mandatory-registry-profile.json');
 check(sha(registryBytes)==='f2b685852b35f6033d557174edec45f9ceb29b4c72c7fcd361fcb53ee9c9a8ab','REGISTRY_PIN');

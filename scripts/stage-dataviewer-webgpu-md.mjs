@@ -36,8 +36,10 @@ export async function stageDataViewerWebgpuMd(siteRoot) {
     /^[0-9a-f]{40}$/.test(process.env.GITHUB_SHA??'') && process.env.EXPECTED_SHA===process.env.GITHUB_SHA &&
     /^[1-9][0-9]*$/.test(process.env.GITHUB_RUN_ATTEMPT??'') && /^[0-9]+$/.test(process.env.GITHUB_RUN_ID??'') &&
     process.env.GITHUB_EVENT_NAME==='workflow_dispatch' &&
-    ['dataviewer-pages','packaged-webgpu-md'].some(name=>process.env.GITHUB_WORKFLOW_REF===
-      'wowo515151/crystal-developer/.github/workflows/'+name+'.yml@refs/heads/main') &&
+    (['dataviewer-pages','packaged-webgpu-md'].some(name=>process.env.GITHUB_WORKFLOW_REF===
+      'wowo515151/crystal-developer/.github/workflows/'+name+'.yml@refs/heads/main') ||
+     (process.env.WEBGPU_MD_STEP_CANDIDATE==='true' && process.env.GITHUB_WORKFLOW_REF===
+       'wowo515151/crystal-developer/.github/workflows/packaged-webgpu-md.yml@refs/heads/luna-webgpu-md-step-20261223')) &&
     process.env.HOSTED_EXECUTION_AUTHORIZED==='true' && process.version==='v24.22.3' &&
     !process.env.NODE_OPTIONS && !process.env.NODE_PATH, 'selected hosted scope');
   const pinBytes=readFileSync('solver-pipeline/webgpu-md-runtime/source-pin.json');
@@ -47,6 +49,10 @@ export async function stageDataViewerWebgpuMd(siteRoot) {
   assert.equal(pin.commit,'f18e180488b6b8512ae8f858100e9d57248fe944');
   assert.equal(pin.tree,'01b43c08651c03bac4158dd97cf290928a705918');
   assert.equal(pin.three.version,'0.181.2');assert.equal(pin.files.length,12);
+  if(process.env.WEBGPU_MD_STEP_CANDIDATE==='true'){const extraBytes=readFileSync('solver-pipeline/webgpu-md-runtime/step-pins.json');
+  assert.equal(sha(extraBytes),'9c3312b14846795f0fa9119ed993b46b8bd8c09d17351609fee9f12e921be2de');
+  const extra=JSON.parse(extraBytes); assert.equal(extra.sourceCommit,pin.commit); assert.equal(extra.files.length,3);
+  pin.files.push(...extra.files);}
   const parent=realpathSync(process.env.RUNNER_TEMP);
   const root=path.join(parent,'webgpu-md-private-'+process.env.GITHUB_RUN_ID+'-'+process.env.GITHUB_RUN_ATTEMPT+'-selected');
   const destination=path.join(siteRoot,'assets/solvers/webgpu-md-f18e180488b6');
