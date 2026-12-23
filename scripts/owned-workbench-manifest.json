@@ -1082,6 +1082,10 @@
       "sha256": "e8184c7bb64ccb4928791ccb552f4282016bb89dc277efa73733f43344cf52c6"
     },
     {
+      "path": "apps/web/chain-b/entry.mjs",
+      "sha256": "919399f8264851e44e18a54f9daaaa14fae16e518c87bd71987011529c4e8b93"
+    },
+    {
       "path": "apps/web/chain-b/view.mjs",
       "sha256": "63e7d0baec4425854c4c73edc2f534660ff4da6bba893a6f1ad3f55588084ff0"
     },
@@ -1372,6 +1376,7 @@
     "path": "apps/web/owned-workbench/workbench.css",
     "sha256": "5272137c7a01ec5d650d98e8e6c86cde2deaae099654c0520ca25bba3aa9bd4d"
   },
+  "standaloneChainB": { "html": { "path": "apps/web/chain-b/index.html", "sha256": "ab765091d50d97a2601c33710e59061dce146080e8fe42934ed758cae66d1983" } },
   "standalone": {
     "html": { "path": "apps/web/chain-a/index.html", "sha256": "7a3b30bcae1ddb98f18ee3af43ea5b8e4aac4bbe6af364161876ccb810115662" },
     "style": { "path": "apps/web/chain-a/style.css", "sha256": "6ecd1ee3a46e5218330fc4ff4ff0ee088250599cc2042613faca9ecb27786524" }

@@ -69,6 +69,13 @@ export function buildOwnedWorkbench(output, root = rootDefault) {
       files.set(item.path, readPinned(root, item));
     }
   }
+  // Standalone Chain B uses the same emitted view and worker host as the workbench.
+  if (manifest.standaloneChainB) {
+    check(manifest.standaloneChainB.html?.path === 'apps/web/chain-b/index.html', 'Invalid Chain B standalone page');
+    const item = manifest.standaloneChainB.html;
+    check(!files.has(item.path), 'Duplicate standalone output');
+    files.set(item.path, readPinned(root, item));
+  }
   const assetMap = [];
   for (const item of manifest.assets) {
     const prefix = 'apps/web/public/data-packs/';
