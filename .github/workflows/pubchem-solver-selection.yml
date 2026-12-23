@@ -35,5 +35,5 @@ jobs:
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN NODE_OPTIONS NODE_PATH
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ "$("$node" --version)" == v24.22.3 ]]
-          "$node" --test tests/pubchem-solver-selection.test.mjs tests/pubchem-mmff94-standalone.test.mjs
+          "$node" --test tests/pubchem-solver-selection.test.mjs tests/pubchem-mmff94-standalone.test.mjs tests/openchemlib-parallel-branch.test.mjs
           EXPECTED_SHA="$EXPECTED_SHA" "$node" scripts/check-pubchem-mmff94-browser.mjs
