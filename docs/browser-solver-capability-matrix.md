@@ -10,7 +10,7 @@ and independent qualification require their own evidence for the exact path.
 
 | Path / interface | Input and backend | Evidence boundary |
 | --- | --- | --- |
-| [PubChem picker](pubchem-picker.md) → [standalone MMFF94](pubchem-mmff94-standalone.md) | Name, formula or CID → selected provider SMILES → `openchemlib-mmff94`, OpenChemLib 9.26.0 worker. The engine generates its own conformer. | `d1920677` prepared one synthetic input-shape SDK bridge; it did not establish live provider or solver qualification. `7a090cfb` published standalone source; hosted outcome remains pending. Selection, preparation and explicit run are separate. |
+| [PubChem picker](pubchem-picker.md) → [standalone MMFF94](pubchem-mmff94-standalone.md) | Name, formula or CID → selected provider SMILES → `openchemlib-mmff94`, OpenChemLib 9.26.0 worker. The engine generates its own conformer. | `d1920677` prepared one synthetic input-shape SDK bridge. [Standalone single-record run](https://github.com/wowo515151/crystal-developer/actions/runs/51328802908) at `5a65463d` and [shared adapter route](https://github.com/wowo515151/crystal-developer/actions/runs/51330098468) at `44c6b5e1` passed bounded hosted checks. [Synthetic input, cancellation and late-event checks](https://github.com/wowo515151/crystal-developer/actions/runs/51329944859) cover synthetic events; the genuine completed run and cleared cancellation state are separate observations. |
 | DataViewer molecular and geometric methods | `qft-rhf-sto3g` accepts supplied XYZ, charge, multiplicity and basis for pinned CPU RHF; `nmajs-gnm` accepts supplied sites, cutoff and mode count for a WASM diagonalizer. | Registry examples describe bounded inputs. The independent H₂ reference is specific to its geometry and method; GNM relative scores are uncalibrated. Neither accepts a PubChem ID directly. |
 | DataViewer explicit model inputs | `openmm-lj-pair` selects LJ, harmonic bond or angle by input shape for the OpenMM WASM worker; LAMMPS dispatch uses explicit reduced-unit topology on serial WASM. | Generic sites and supplied parameters do not imply atom typing or molecular parameterization. No automatic conversion from a 2D depiction. |
 | DataViewer first-party descriptors and geometry | Registry `first-party-*` methods consume supplied coordinates and, where required, masses, charges, edges or classes. Disposable module workers compute the selected bounded operation. | Input limits apply per method. A histogram limit does not constrain another method. Synthetic fixtures and worker execution alone do not establish physical accuracy. |
@@ -22,6 +22,12 @@ assets. Preserve source identity and distinguish provider errors, unsupported
 inputs, missing runtime and solver failures. A selected SMILES is not a
 preserved PubChem 3D conformer or proof of stereochemical equivalence. Other
 registry methods retain their own contracts and evidence below.
+
+The [parallel branch check](https://github.com/wowo515151/crystal-developer/actions/runs/51330842925)
+at `7ef89c04` covers malformed input and pre-abort without running the solver.
+It does not qualify a full emitted path or parallel solve. The single-record
+checks do not establish broad input coverage, chemical accuracy, fidelity to
+actual source fields or coordinates, or public deployment.
 
 This is a bounded source and qualification record for 2026-12-21 UTC. The
 [earlier screen](browser-gpu-opportunities.md) retains detailed source pins and
