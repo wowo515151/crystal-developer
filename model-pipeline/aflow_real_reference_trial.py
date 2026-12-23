@@ -14,6 +14,7 @@ import math
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -210,6 +211,82 @@ def _parse_matches(stdout: str) -> tuple[str, ...] | None:
                 return None
             names.append(duplicate["name"])
     return tuple(names)
+
+
+
+def _set_limited_child(memory_bytes: int) -> None:
+    common._set_child_file_limit()
+    if common.resource is None or memory_bytes <= 0:
+        raise RuntimeError("memory-limit-unavailable")
+    common.resource.setrlimit(common.resource.RLIMIT_AS, (memory_bytes, memory_bytes))
+
+
+def _start_matches(executable: Path, poscar: Path, home: Path, deadline: float, memory_bytes: int):
+    """Start one bounded catalog query in an isolated per-call working directory."""
+    if time.monotonic() >= deadline:
+        return None, {"state": "trial-deadline", "callAttempted": False}
+    command = [str(executable), "--compare2prototypes", "--catalog=aflow", "--print=json",
+               "--screen_only", "--quiet", "--np=1", "--misfit_match=0.1",
+               "--misfit_family=0.2", "--optimize_match"]
+    call_home = tempfile.TemporaryDirectory(prefix="aflow-call-", dir=home)
+    stdout_file, stderr_file = tempfile.TemporaryFile(), tempfile.TemporaryFile()
+    env = {"PATH": "/usr/bin:/bin", "HOME": call_home.name, "LANG": "C",
+           "LC_ALL": "C", "TMPDIR": call_home.name}
+    try:
+        with poscar.open("rb") as stdin_file:
+            process = subprocess.Popen(command, stdin=stdin_file, cwd=call_home.name, env=env,
+                stdout=stdout_file, stderr=stderr_file, start_new_session=True,
+                preexec_fn=lambda: _set_limited_child(memory_bytes))
+    except (OSError, RuntimeError, subprocess.SubprocessError):
+        stdout_file.close()
+        stderr_file.close()
+        call_home.cleanup()
+        return None, {"state": "process-start-failed", "callAttempted": False}
+    return {"process": process, "stdout": stdout_file, "stderr": stderr_file,
+            "home": call_home, "started": time.monotonic()}, None
+
+
+def _close_matches(handle):
+    handle["stdout"].close()
+    handle["stderr"].close()
+    handle["home"].cleanup()
+
+
+def _stop_matches(handle, state):
+    process = handle["process"]
+    common._kill_process_group(process.pid)
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        state = "timeout-kill-unconfirmed"
+    finally:
+        _close_matches(handle)
+    return {"state": state, "callAttempted": True}
+
+
+def _finish_matches_if_complete(handle):
+    process = handle["process"]
+    if process.poll() is None:
+        return None
+    common._kill_process_group(process.pid)
+    try:
+        process.wait(timeout=5)
+        out_size = handle["stdout"].seek(0, 2)
+        err_size = handle["stderr"].seek(0, 2)
+        if common._output_limit_hit(out_size, err_size):
+            return {"state": "output-limit", "callAttempted": True}
+        if process.returncode != 0:
+            return {"state": "nonzero-exit", "callAttempted": True, "returnCode": process.returncode}
+        handle["stdout"].seek(0)
+        stdout = handle["stdout"].read(common.MAX_OUTPUT_BYTES).decode("utf-8", errors="replace")
+        names = _parse_matches(stdout)
+        if names is None:
+            return {"state": "malformed-or-empty-json", "callAttempted": True}
+        return {"state": "matches-observed", "callAttempted": True, "prototypeNames": names}
+    except subprocess.TimeoutExpired:
+        return {"state": "reap-unconfirmed", "callAttempted": True}
+    finally:
+        _close_matches(handle)
 
 
 def _run_input(executable: Path, poscar: Path, home: Path, deadline: float) -> dict[str, object]:

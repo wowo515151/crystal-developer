@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "jarvis-v11-chemistry-signature-prototype-cohort-v1",
   "state": "prospective-one-hosted-run",
-  "executionBoundary": "Pre-target serializer readiness and count eligibility only. No target access, prototype execution, fitting or admission in this study.",
+  "executionBoundary": "Pre-target bounded AFLOW prototype observations only. No target access, fitting or admission in this study.",
   "basePolicyCanonicalSHA256": "40ef2d2bf7ea861e4ab6ba5f2114eadd07ebad125da1ac5bb0d2ea7df4864284",
   "sourceMembershipSHA256": "c2fc0853aa80c32dee0ea72cb5d8485c7cf0d58e3d29e2b0ed27acd3c122cc05",
   "signature": "Existing anonymous_signature of fully occupied reduced positive species counts; assign the existing family axis using the canonical signature hash and unchanged assignment policy. Retain only compositions whose original chemistry role agrees with that axis. This is conservative potential-match grouping, not observed equivalence.",
@@ -17,7 +17,7 @@
     "seed": "jarvis-v11-chemistry-signature-prototype-20261223-1",
     "recordBound": 4096
   },
-  "prototype": "No prototype calls in this preflight. The pinned serializer supports direct and Cartesian POSCAR coordinates at scale 1; preserve all selected variants and original roles.",
+  "prototype": "Use the committed bounded AFLOW runner and exact catalog flags with direct and Cartesian controls before the fixed cohort. Record failures and unexamined inputs as unknown. Existing prototype-axis assignments are descriptive only; original chemistry roles remain unchanged.",
   "bounds": {
     "prototypeSeconds": 1200,
     "overallSeconds": 1500,
@@ -25,9 +25,9 @@
     "concurrency": 4,
     "memoryBytes": 2147483648
   },
-  "freeze": "Seal selected and excluded membership, original roles, signature identities, preparation states, unknown prototype observations, source identities and unchanged base criteria before target access. No resampling, retuning or changes to prior cohorts.",
+  "freeze": "Seal the fixed selected and excluded membership, original roles, signature identities, preparation states, prototype observations and source identities before any target access. No resampling, retuning or changes to prior cohorts.",
   "limits": "Scoped method-defined grouping only. Exact prototype and same-species composition grouping plus conservative anonymous stoichiometry are not proof of universal structural or physical equivalence. No independent experimental validation or production admission.",
-  "serializerSHA256": "148a4fd642730f10e15676ee2cdb727a7c824537e1b0062e95473baafe617c63",
+  "serializerSHA256": "00a5c6d7cec50e203b1c6795ac380c6cf474f813bb2d323e43add06e3e50a537",
   "fixedSelectedMembershipSHA256": "610d1f40f6a20333eda4d6b00393f4f5d1bc654575b48ed15eeb439b4e4c786e",
   "serializerReference": "https://vasp.at/wiki/POSCAR"
 }

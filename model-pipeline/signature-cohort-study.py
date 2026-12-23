@@ -4,6 +4,8 @@ import hashlib
 import importlib.util
 import json
 import os
+import subprocess
+import time
 from pathlib import Path
 import sys
 import tempfile
@@ -23,7 +25,7 @@ def policy():
     p = json.loads(POLICY.read_bytes(), object_pairs_hook=G.AUDIT._unique)
     base = B.load_policy()
     if (p["schemaVersion"] != 1 or p["state"] != "prospective-one-hosted-run"
-            or p["executionBoundary"] != "Pre-target serializer readiness and count eligibility only. No target access, prototype execution, fitting or admission in this study."
+            or p["executionBoundary"] != "Pre-target bounded AFLOW prototype observations only. No target access, fitting or admission in this study."
             or B.digest(base) != p["basePolicyCanonicalSHA256"]
             or p["sourceMembershipSHA256"] != G.load_policy()["source"]["broadMembership"]["membershipSHA256"]
             or p["bounds"] != {"prototypeSeconds": 1200, "overallSeconds": 1500,
@@ -71,7 +73,89 @@ def readiness_bound(selected, prepared):
     return sorted(rows, key=lambda r: r["compositionKey"]), dict(compositions), dict(records)
 
 
-def structural(archive, entry, pins, p, base, work, report):
+def control_records():
+    # Conventional NaCl cell, independently specified in fractional and angstrom
+    # coordinates. The expected exact catalog label is the retained NaCl control.
+    lattice = {"vectors": [[4, 0, 0], [0, 4, 0], [0, 0, 4]], "convention": "row_vectors", "unit": "angstrom"}
+    fractional = [[0, 0, 0], [0, .5, .5], [.5, 0, .5], [.5, .5, 0],
+                  [.5, 0, 0], [0, .5, 0], [0, 0, .5], [.5, .5, .5]]
+    cartesian = [[0, 0, 0], [0, 2, 2], [2, 0, 2], [2, 2, 0],
+                 [2, 0, 0], [0, 2, 0], [0, 0, 2], [2, 2, 2]]
+    records = []
+    for mode, points in (("direct", fractional), ("cartesian", cartesian)):
+        field = "fractional" if mode == "direct" else "cartesian"
+        sites = [{"id": str(i), "species": [{"element": "Na" if i < 4 else "Cl", "occupancy": 1}],
+                  field: point} for i, point in enumerate(points)]
+        records.append({"coordinateMode": mode, "lattice": lattice, "periodic": [True, True, True], "sites": sites})
+    return records
+
+
+def prototype_observations(poscars, bindings, selected, p, assignment, work, report, deb):
+    report["activeBoundary"] = "aflow-artifact"
+    metadata, dependencies, error = G.COMMON._deb_metadata(deb)
+    report["aflow"] = {"validation": error or "sha256-size-package-verified",
+                       "version": metadata.get("Version"), "architecture": metadata.get("Architecture"),
+                       "dependencyMetadataCount": len(dependencies)}
+    if error:
+        raise ValueError("AFLOW_ARTIFACT_PREFLIGHT")
+    extracted = work / "pkg"
+    extracted.mkdir(mode=0o700)
+    subprocess.run(["dpkg-deb", "-x", str(deb), str(extracted)], check=True, capture_output=True,
+                   timeout=60, env={"PATH": "/usr/bin:/bin", "LANG": "C"})
+    executables = [extracted / name for name in G.AFLOW.EXECUTABLE_PATHS
+                   if (extracted / name).is_file() and os.access(extracted / name, os.X_OK)]
+    if len(executables) != 1:
+        raise ValueError("AFLOW_EXECUTABLE")
+    home = work / "aflow-home"
+    home.mkdir(mode=0o700)
+    # Controls and cohort share the same absolute deadline and process limits.
+    start = time.monotonic()
+    deadline = min(start + p["bounds"]["prototypeSeconds"], start + p["bounds"]["overallSeconds"])
+    report["activeBoundary"] = "aflow-controls"
+    controls = {}
+    for i, record in enumerate(control_records()):
+        data, _ = G.AFLOW._poscar_and_binding(record)
+        path = work / ("control-" + str(i) + ".poscar")
+        with path.open("xb") as out:
+            out.write(data)
+        controls[i] = path
+    labels, states = G._prototype_scheduler(executables[0], controls, home, deadline, G.load_policy())
+    expected = "AB_cF8_225_a_b-001"
+    control_ok = [expected in (labels.get(i) or []) for i in range(2)]
+    report["controls"] = {"expectedCatalogLabel": expected, "direct": {"state": states[0], "matched": control_ok[0]},
+                          "cartesian": {"state": states[1], "matched": control_ok[1]},
+                          "sameExactLabels": labels.get(0) is not None and labels.get(0) == labels.get(1)}
+    if not all(control_ok) or not report["controls"]["sameExactLabels"]:
+        raise ValueError("AFLOW_COORDINATE_CONTROL")
+    report["activeBoundary"] = "aflow-prototype-observations"
+    labels, states = G._prototype_scheduler(executables[0], poscars, home, deadline, G.load_policy())
+    all_ordinals = {i for group in selected for i in group["recordOrdinals"]}
+    if set(states) != set(poscars) or set(labels) != set(poscars) or not set(poscars).issubset(all_ordinals):
+        raise ValueError("PROTOTYPE_JOIN")
+    for i in all_ordinals - set(poscars):
+        labels[i], states[i] = None, "unsupported-poscar"
+    resolution = G.CORE.summarize_resolution(selected, labels)
+    prototype_source = dict(assignment)
+    proto_policy = G.load_policy()["aflowPrototypeAxis"]["roleAssignment"]
+    prototype_source["assignment"] = {**assignment["assignment"], "seed": proto_policy["seed"],
+                                      "axisWidths": proto_policy["widths"]}
+    components, _ = G.CORE.prototype_components(selected, labels,
+        lambda key: G.BASE.BASE.SURVEY.axis_partition(prototype_source, "family", key))
+    report["prototype"] = {"states": dict(Counter(states.values())), "resolutionByOriginalRole": resolution,
+        "componentAssignment": components, "observedLabelRecords": sum(v is not None for v in labels.values()),
+        "callsAttempted": sum(v not in ("not-started", "not-started-deadline", "process-start-failed",
+                                        "trial-deadline", "unsupported-poscar") for v in states.values()),
+        "scope": "Exact catalog method observations only; labels do not establish physical equivalence. Original roles are unchanged."}
+    ledger = [{"ordinal": i, "bindingSHA256": bindings.get(i), "state": states[i], "labels": labels[i]}
+              for i in sorted(all_ordinals)]
+    data = G.CORE.canonical(ledger)
+    with (work / "prototype-observations.json").open("xb") as out:
+        out.write(data)
+    report["prototypeFreeze"] = {"sha256": hashlib.sha256(data).hexdigest(),
+        "beforeTargetAccess": True, "fitAuthorized": False, "selectedMembershipUnchanged": True}
+
+
+def structural(archive, entry, pins, p, base, work, report, deb):
     report["activeBoundary"] = "population"
     broad = G.BASE.load_broad_policy()
     _, _, split, elements, refs, assignment = G.BASE.BASE.dependencies(broad, pins)
@@ -98,7 +182,9 @@ def structural(archive, entry, pins, p, base, work, report):
     serializer = ROOT / "model-pipeline/aflow_real_reference_trial.py"
     if hashlib.sha256(serializer.read_bytes()).hexdigest() != p["serializerSHA256"]:
         raise ValueError("SERIALIZER_IDENTITY")
-    prepared, total_bytes = {}, 0
+    prepared, total_bytes, poscars, bindings = {}, 0, {}, {}
+    poscar_dir = work / "poscars"
+    poscar_dir.mkdir(mode=0o700)
     with archive.open(entry) as stream:
         for i, record in enumerate(G.CONTROLLER.normalization.iter_records(stream, pins["bounds"])):
             if i not in ordinals:
@@ -106,11 +192,15 @@ def structural(archive, entry, pins, p, base, work, report):
             if i in prepared:
                 raise ValueError("PREPARATION_DUPLICATE")
             try:
-                data, _ = G.AFLOW._poscar_and_binding(G.poscar_record(record, i))
+                data, binding = G.AFLOW._poscar_and_binding(G.poscar_record(record, i))
                 if len(data) > G.load_policy()["selection"]["maximumPoscarBytesPerRecord"]:
                     prepared[i] = "serializer-size-bound"
                     continue
                 total_bytes += len(data)
+                path = poscar_dir / ("record-" + str(i) + ".poscar")
+                with path.open("xb") as out:
+                    out.write(data)
+                poscars[i], bindings[i] = path, binding
                 prepared[i] = "ready"
             except (ValueError, TypeError, KeyError):
                 prepared[i] = "serializer-rejected-unclassified"
@@ -138,6 +228,8 @@ def structural(archive, entry, pins, p, base, work, report):
     report["freeze"] = {"sha256": fingerprint, "policySHA256": B.digest(p), "beforeTargetAccess": True,
                         "upperBoundMeetsMinima": eligible, "fitAuthorized": False,
                         "populationLedgerSHA256": B.digest(ledger), "selectedRowsSHA256": B.digest(rows)}
+    if eligible:
+        prototype_observations(poscars, bindings, selected, p, assignment, work, report, deb)
     return eligible
 
 
@@ -145,6 +237,7 @@ def main():
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("--archive", type=Path, required=True)
+    parser.add_argument("--deb", type=Path, required=True)
     parser.add_argument("--network-isolation", required=True)
     args = parser.parse_args()
     report = {"schemaVersion": 1, "kind": "signature-cohort-study", "sourceCommit": os.environ.get("GITHUB_SHA"),
@@ -156,7 +249,9 @@ def main():
         report["policySHA256"] = B.digest(p)
         paths = ("model-pipeline/signature-cohort-policy.json", "model-pipeline/signature-cohort-study.py",
                  "model-pipeline/broad-compact-study.py", "model-pipeline/broad_compact_grouping.py",
-                 "model-pipeline/aflow_real_reference_trial.py",
+                 "model-pipeline/aflow_real_reference_trial.py", "model-pipeline/aflow_xtalfinder_synthetic_trial.py",
+                 "model-pipeline/broad_cohort_grouping.py", "model-pipeline/broad_cohort_grouping_core.py",
+                 "model-pipeline/broad-cohort-grouping-policy.json",
                  "model-pipeline/broad-compact-training-policy.json",
                  "model-pipeline/gap-pchem-first-fit.py", "model-pipeline/fit-volume-pchem.py",
                  "model-pipeline/volume-pchem-policy.json", "formation-pipeline/pchem-first-fit.py",
@@ -175,6 +270,7 @@ def main():
         directory = (Path(os.environ["RUNNER_TEMP"]) / "cd-broad-compact").resolve()
         if (args.network_isolation != "netns" or runtime_error or os.environ.get("HOSTED_EXECUTION_AUTHORIZED") != "true"
                 or os.environ.get("GITHUB_RUN_ATTEMPT") != "1" or args.archive.resolve() != directory / "snapshot.zip"
+                or args.deb.resolve() != directory / "aflow.deb"
                ):
             raise ValueError("HOSTED_GUARD")
         phase = "retained-source"
@@ -203,8 +299,8 @@ def main():
                     raise ValueError("POPULATION_IDENTITY")
                 report["reproducedBroad"] = observed
                 phase = "structural-freeze"
-                eligible = structural(archive, entry, pins, p, base, temporary, report)
-                report["state"] = "completed-pretarget-grouping"
+                eligible = structural(archive, entry, pins, p, base, temporary, report, args.deb)
+                report["state"] = "completed-pretarget-prototype-observations"
                 report["fitState"] = "withheld-before-target-access"
                 report["upperBoundMeetsMinima"] = eligible
         report["cleanup"] = not temporary.exists()

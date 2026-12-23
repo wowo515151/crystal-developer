@@ -152,40 +152,42 @@ def _prototype_scheduler(executable, poscars, home, deadline, policy):
     width = policy["aflowPrototypeAxis"]["callBounds"]["concurrency"]
     stop_before = policy["aflowPrototypeAxis"]["callBounds"]["stopLaunchingSecondsBeforeDeadline"]
     exhausted = False
-    while active or not exhausted:
-        while len(active) < width and not exhausted and time.monotonic() < deadline - stop_before:
-            ordinal = next(pending, None)
-            if ordinal is None:
+    try:
+        while active or not exhausted:
+            while len(active) < width and not exhausted and time.monotonic() < deadline - stop_before:
+                ordinal = next(pending, None)
+                if ordinal is None:
+                    exhausted = True
+                    break
+                memory_bytes = policy["aflowPrototypeAxis"]["callBounds"]["addressSpaceBytesPerAflowProcess"]
+                handle, error = AFLOW._start_matches(executable, poscars[ordinal], home, deadline,
+                                                     memory_bytes=memory_bytes)
+                if error is not None:
+                    states[ordinal] = error["state"]
+                else:
+                    active[ordinal] = handle
+                    states[ordinal] = "running"
+            if time.monotonic() >= deadline - stop_before:
                 exhausted = True
-                break
-            memory_bytes = policy["aflowPrototypeAxis"]["callBounds"]["addressSpaceBytesPerAflowProcess"]
-            handle, error = AFLOW._start_matches(executable, poscars[ordinal], home, deadline,
-                                                 memory_bytes=memory_bytes)
-            if error is not None:
-                states[ordinal] = error["state"]
-            else:
-                active[ordinal] = handle
-                states[ordinal] = "running"
-        if time.monotonic() >= deadline - stop_before:
-            exhausted = True
-        changed = False
+            changed = False
+            for ordinal, handle in list(active.items()):
+                elapsed = time.monotonic() - handle["started"]
+                if elapsed >= AFLOW.PER_CALL_SECONDS:
+                    result = AFLOW._stop_matches(handle, "call-timeout")
+                else:
+                    result = AFLOW._finish_matches_if_complete(handle)
+                if result is not None:
+                    states[ordinal] = result["state"]
+                    active.pop(ordinal)
+                    labels[ordinal] = _catalog_result(result, policy)
+                    changed = True
+            if not changed and active:
+                time.sleep(0.05)
+    finally:
         for ordinal, handle in list(active.items()):
-            elapsed = time.monotonic() - handle["started"]
-            if elapsed >= AFLOW.PER_CALL_SECONDS:
-                result = AFLOW._stop_matches(handle, "call-timeout")
-            else:
-                result = AFLOW._finish_matches_if_complete(handle)
-            if result is not None:
-                states[ordinal] = result["state"]
-                labels[ordinal] = _catalog_result(result, policy)
-                active.pop(ordinal)
-                changed = True
-        if not changed and active:
-            time.sleep(0.05)
-    for ordinal, handle in list(active.items()):
-        result = AFLOW._stop_matches(handle, "trial-deadline")
-        states[ordinal] = result["state"]
-        active.pop(ordinal)
+            result = AFLOW._stop_matches(handle, "trial-deadline")
+            states[ordinal] = result["state"]
+            active.pop(ordinal)
     for ordinal in pending:
         states[ordinal] = "not-started-deadline"
     return labels, states

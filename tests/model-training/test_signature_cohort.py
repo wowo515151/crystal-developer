@@ -1,5 +1,6 @@
 import importlib.util
 import hashlib
+from unittest.mock import patch
 from pathlib import Path
 import unittest
 
@@ -66,6 +67,28 @@ class SignatureCohortTests(unittest.TestCase):
                     {**cart, "sites": [{**cart["sites"][0], "cartesian": [0, float("nan"), 0]}]}):
             with self.assertRaises(ValueError):
                 study.G.AFLOW._poscar_and_binding(bad)
+
+    def test_scheduler_releases_inflight_processes_on_invalid_result(self):
+        runner = study.G.AFLOW
+        policy = study.G.load_policy()
+        handles = [{"started": study.time.monotonic()}, {"started": study.time.monotonic()}]
+        with patch.object(runner, "_start_matches", side_effect=[(h, None) for h in handles]), \
+             patch.object(runner, "_finish_matches_if_complete", return_value={
+                 "state": "matches-observed", "prototypeNames": [123]}), \
+             patch.object(runner, "_stop_matches", return_value={"state": "trial-deadline"}) as stop:
+            with self.assertRaises(ValueError):
+                study.G._prototype_scheduler(None, {0: None, 1: None}, None, study.time.monotonic() + 120, policy)
+        self.assertEqual(stop.call_count, 1)
+        self.assertIs(stop.call_args.args[0], handles[1])
+
+    def test_control_modes_share_known_cell_and_site_order(self):
+        direct, cart = study.control_records()
+        self.assertEqual(direct["lattice"], cart["lattice"])
+        self.assertEqual([s["species"] for s in direct["sites"]], [s["species"] for s in cart["sites"]])
+        self.assertEqual(cart["sites"][1]["cartesian"], [0, 2, 2])
+        self.assertEqual(direct["sites"][1]["fractional"], [0, .5, .5])
+        self.assertNotEqual(study.G.AFLOW._poscar_and_binding(direct)[1],
+                            study.G.AFLOW._poscar_and_binding(cart)[1])
 
     def test_preparation_join_requires_exact_membership(self):
         groups = [{"compositionKey": "a", "role": "training", "recordOrdinals": [0, 1]}]
