@@ -12,9 +12,12 @@ function summary(inspected) {
     selectedSeed:v.selectedSeed, parameters:v.parameters};
 }
 export async function compareCapturedChainBInterfaces(request) {
+  let stage = 'INPUT';
+  try {
   assert.equal(request.version, 1);
   assert.equal(request.capture.cid, '180');
   assert.deepEqual(request.options, {forceFieldTable:'MMFF94',maxIterations:1000,conformerCount:2});
+  stage = 'CONTROLS';
   const before = capturedChainBNativeSnapshot();
   const nativeTask = runNativeCapturedChainB(request);
   const agentTask = dispatch('studies.runCapturedChainB', request);
@@ -23,17 +26,21 @@ export async function compareCapturedChainBInterfaces(request) {
   assert.equal(cancelledResult.ok, false); assert.equal(cancelledResult.error.code, 'CANCELLED');
   const invalid = JSON.parse(await dispatchCapturedChainBAgent('{"protocolVersion":2}'));
   assert.equal(invalid.ok, false); assert.equal(invalid.error.code, 'VALIDATION_FAILED');
+  stage = 'RUN';
   const [native, agent] = await Promise.all([nativeTask, agentTask]);
+  stage = 'SUMMARY';
   assert.equal(agent.ok, true);
   assert.equal(native.trust, 'native-produced'); assert.equal(agent.value.trust, 'native-produced');
   assert.equal(native.scientificQualification, false); assert.equal(agent.value.scientificQualification, false);
   const x = summary(native), y = summary(agent.value);
   assert.deepEqual(x, y); assert.deepEqual(x.parameters, request.options);
   assert.equal(x.captureSHA256, request.capture.sha256); assert.ok(Number.isSafeInteger(x.selectedSeed));
+  stage = 'SELECT';
   const selected = await selectCapturedChainBCandidate(native.project, x.selectedSeed);
   const selectedAgent = await selectCapturedChainBCandidate(agent.value.project, y.selectedSeed);
   assert.equal(selected.trust, 'integrity-checked-untrusted');
   assert.deepEqual(selected, selectedAgent);
+  stage = 'INSPECT';
   const startedBeforeInspect = capturedChainBNativeSnapshot().workersStarted;
   const inspected = await inspectCapturedChainBProject(native.project);
   const agentInspect = await dispatch('studies.inspectCapturedChainBProject', {project:native.project});
@@ -42,6 +49,7 @@ export async function compareCapturedChainBInterfaces(request) {
     assert.equal(value.trust, 'integrity-checked-untrusted');
     assert.equal(value.scientificQualification, false); assert.deepEqual(summary(value), x);
   }
+  stage = 'LIFECYCLE';
   const after = capturedChainBNativeSnapshot();
   assert.equal(after.workersStarted, startedBeforeInspect);
   assert.equal(after.workersStarted - before.workersStarted, 2);
@@ -49,4 +57,5 @@ export async function compareCapturedChainBInterfaces(request) {
   assert.equal(after.running, 0); assert.equal(after.queued, 0);
   return {captureSHA256:x.captureSHA256,graphSHA256:x.graphSHA256,ensembleSHA256:x.ensembleSHA256,
     selectedSeed:x.selectedSeed,candidateSHA256:selected.candidate.candidateSHA256};
+  } catch { throw Error('SDK_BRIDGE_' + stage); }
 }

@@ -76,7 +76,12 @@ try {
         const summary = await compareCapturedChainBInterfaces(JSON.parse(Buffer.concat(chunks).toString('utf8')));
         response.writeHead(200, {'Content-Type':'application/json','Cache-Control':'no-store'});
         response.end(JSON.stringify(summary));
-      } catch { response.writeHead(400); response.end(); }
+      } catch (error) {
+        const code = ['INPUT','CONTROLS','RUN','SUMMARY','SELECT','INSPECT','LIFECYCLE'].map(s => 'SDK_BRIDGE_' + s).includes(error?.message)
+          ? error.message : 'SDK_BRIDGE_INPUT';
+        response.writeHead(400, {'Content-Type':'application/json','Cache-Control':'no-store'});
+        response.end(JSON.stringify({code}));
+      }
       return;
     }
     if (request.method === 'POST' && request.url === '/__genuine_chain_b_sdk_parity') {
