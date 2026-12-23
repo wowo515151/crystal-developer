@@ -19,9 +19,16 @@ test('historical inventory and reviewed successor fingerprints match their decla
   const successor = overlay.successors[0];
   assert.equal(successor.path, 'packages/runner/src/bridge.ts');
   assert.equal(successor.sourceCommit, '8e5545643965f5ef33b60771601af5056273f429');
+  const current = JSON.parse(read('docs/chain-a-inventory-current.json'));
+  assert.equal(current.schemaVersion, 1);
+  assert.equal(current.baseInventorySHA256LF, digest(base));
+  assert.equal(current.priorOverlaySHA256LF, digest(read('docs/chain-a-inventory-successors.json')));
+  assert.equal(current.sourceCommit, 'd325f384ff9a8911543f1095c7ba173a980d1afc');
+  assert.deepEqual(current.entries.map(e => e.path), inventory.entries.map(e => e.path));
   for (const entry of inventory.entries) {
     if (entry.path === successor.path) assert.equal(entry.sha256LF, successor.historicalSHA256LF);
-    assert.equal(digest(read(entry.path)), entry.path === successor.path ? successor.sha256LF : entry.sha256LF, entry.path);
+    const pin = current.entries.find(e => e.path === entry.path);
+    assert.equal(digest(read(entry.path)), pin.sha256LF, entry.path);
   }
 });
 

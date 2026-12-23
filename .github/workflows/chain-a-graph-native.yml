@@ -19,23 +19,10 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
-      - name: Chain A native
-        id: native
-        if: ${{ !cancelled() }}
+      - name: Verify first-party slot lifecycle and affected native regressions
         shell: bash
         run: |
           set -euo pipefail
-          "$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node" --experimental-strip-types --test --test-reporter=./scripts/chain-slot-reporter.mjs tests/chain-a-native.test.mjs
-      - name: Chain A graph
-        id: graph
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          "$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node" --experimental-strip-types --test --test-reporter=./scripts/chain-slot-reporter.mjs tests/chain-a-graph-native.test.mjs
-      - name: Native diagnostic ${{ steps.native.outputs.codes || 'NO_OUTPUT' }}
-        if: ${{ always() }}
-        run: echo bounded
-      - name: Graph diagnostic ${{ steps.graph.outputs.codes || 'NO_OUTPUT' }}
-        if: ${{ always() }}
-        run: echo bounded
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" ]]
+          "$node" --experimental-strip-types --test tests/chain-executor-slot-lifecycle.test.mjs tests/chain-a-native.test.mjs tests/chain-a-graph-native.test.mjs tests/native-chain-a-cache.test.mjs tests/native-synthetic-zt-bridge-cancellation.test.mjs tests/chain-campaign-native.test.mjs
