@@ -1,0 +1,21 @@
+{
+  "sourceCommit": "2a43c02203563c239f614078bb669bde4e13e3bb",
+  "run": 51333882667,
+  "conclusion": "success",
+  "scope": "Synthetic handoff contract only",
+  "route": "literature-route:mgo:glinski-2022:batch-ii-fraction-ii",
+  "implementation": "apps/headless/src/mgo-flow-cost-handoff.ts",
+  "caller": "R1Workbench.assessMgoProcessFlowInputs",
+  "observations": [
+    "Conditional modeled allocation remains separate from measured accepted mass.",
+    "Invalid worksheet history remains unbound.",
+    "Cost per accepted kg remains null and financial rankability remains false."
+  ],
+  "limits": [
+    "The hosted check used synthetic ledger readback, not a measured specimen or a real process calculation.",
+    "The normal workbench integration was source-reviewed; the hosted test does not exercise the full workbench.",
+    "Worksheet association uses route ID only. No physical specimen, product grade, rights expansion or measured yield is admitted.",
+    "The retained precursor yield and calcination charge do not establish recovered or accepted MgO mass.",
+    "No market price, complete cost, scientific qualification or project completion is claimed."
+  ]
+}
