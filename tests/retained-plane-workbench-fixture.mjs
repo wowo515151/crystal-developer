@@ -10,6 +10,8 @@ async function report(value) {
     'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify(value) });
 }
 try {
+  // The entry registers project actions after its top-level initialization.
+  await import('../apps/web/owned-workbench/entry.mjs');
   await wait(() => document.getElementById('create'));
   document.getElementById('title').value = 'Authored retained plane fixture';
   document.getElementById('create').click();
