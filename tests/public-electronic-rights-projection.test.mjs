@@ -7,6 +7,7 @@ import { projectPublicElectronicBaseline } from '../scripts/public-electronic-ri
 import { stageVerifiedElectronicBaseline } from '../scripts/stage-verified-electronic-baseline.mjs';
 import { buildCafesSpatialLibrary } from '../scripts/build-cafes-spatial-library.mjs';
 import { validateElectronicPackage } from '../scripts/validate-electronic-package.mjs';
+import { publicUnavailableEntries } from '../dataviewer/orbitals/public-availability.mjs';
 
 const baseline = JSON.parse(readFileSync(new URL('../electronic-pipeline/fixtures/baseline-728871/library.json', import.meta.url), 'utf8'));
 
@@ -28,6 +29,18 @@ test('unknown identities or changed rights fail closed', () => {
   const changed = structuredClone(baseline);
   changed.datasets.find(dataset => dataset.id === 'materials-cloud-al-neutral').source.license = 'unknown';
   assert.throws(() => projectPublicElectronicBaseline(changed));
+});
+
+test('public availability names withheld sources without creating selectable fields', () => {
+  const projection = projectPublicElectronicBaseline(baseline);
+  const manifest = { datasets: projection.datasets, publicAvailability: { profile: 'al-only-v1', withheld: projection.withheld } };
+  const entries = publicUnavailableEntries(manifest);
+  assert.equal(entries.length, 8);
+  assert.ok(entries.some(entry => entry.label === 'NiO spin-down projector'));
+  assert.ok(entries.every(entry => !Object.hasOwn(entry, 'file') && !Object.hasOwn(entry, 'fields')));
+  assert.deepEqual(publicUnavailableEntries({ datasets: projection.datasets }), []);
+  assert.throws(() => publicUnavailableEntries({ ...manifest, datasets: [...manifest.datasets, baseline.datasets[0]] }));
+  assert.throws(() => publicUnavailableEntries({ ...manifest, publicAvailability: { ...manifest.publicAvailability, withheld: [] } }));
 });
 
 test('public staging writes only the approved field and declares withheld entries', () => {

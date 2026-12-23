@@ -2,6 +2,7 @@ const MAX_QUERY = 180;
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_ATOMS = 25_000;
 import { loadOrbitalField, loadOrbitalLibrary } from './orbitals/library.mjs';
+import { renderPublicAvailability } from './orbitals/public-availability.mjs';
 import { decodeVolumeFile, singleFieldCube, VOLUME_LIMITS } from './orbitals/volume.mjs';
 import { atomVolumeBounds, fitVolumeCameraView, fullGridVolumeBounds, mergeVolumeBounds, visibleVolumeBounds, volumeBoundsRadius } from './orbitals/volume-fit.mjs';
 import { formatSourceFailures, formatSourceFailure, searchableSources, sourceQueryHint } from './source-status.mjs';
@@ -1466,7 +1467,9 @@ function exportOrbitalData() {
 
 async function initializeOrbitalLibrary() {
   try {
-    orbitalManifest = await loadOrbitalLibrary();
+    const manifest = await loadOrbitalLibrary();
+    renderPublicAvailability(manifest, $('orbital-withheld-panel'), $('orbital-withheld-list'));
+    orbitalManifest = manifest;
     el.orbitalDataset.replaceChildren();
     for (const dataset of orbitalManifest.datasets) { const option = document.createElement('option'); option.value = dataset.id; option.textContent = `${dataset.name || dataset.id} · ${dataset.formula || 'formula not supplied'} · ${dataset.source?.provider || dataset.providerId || 'source record'}`; el.orbitalDataset.append(option); }
     el.orbitalDataset.disabled = !orbitalManifest.datasets.length;

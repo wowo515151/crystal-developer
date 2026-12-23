@@ -89,6 +89,11 @@
         <details class="orbital-panel" id="orbital-panel">
           <summary><span><span class="control-label">ELECTRONIC FIELDS</span><strong id="orbital-heading">Orbitals &amp; electron density</strong></span><span id="orbital-library-status" class="orbital-status">Loading source-acquired volumes…</span></summary>
           <div class="orbital-body">
+            <details id="orbital-withheld-panel" hidden>
+              <summary>Unavailable source fields</summary>
+              <p>These fields are excluded from the public library pending review. No replacement field is supplied.</p>
+              <ul id="orbital-withheld-list"></ul>
+            </details>
             <div class="orbital-controls">
               <label>Dataset<select id="orbital-dataset" class="compact-select" disabled><option value="">Search for electronic data</option></select></label>
               <label>Field<select id="orbital-field" class="compact-select" disabled><option value="">Choose a volume field</option></select></label>
