@@ -1,0 +1,21 @@
+{
+  "commit": "20cc34975041f51292d453126ca02b3b7fe57cdb",
+  "run": "https://github.com/wowo515151/crystal-developer/actions/runs/51413901946",
+  "conclusion": "success",
+  "scope": "native metadata only",
+  "samples": [
+    "qm9_000001:frame-000217 RHF MO 1",
+    "qm9_000002:frame-000226 CCSD density"
+  ],
+  "checks": [
+    "catalogue and compressed/raw/matrix hashes",
+    "SDK and agent equality",
+    "missing, invalid and cancelled selection"
+  ],
+  "rights": "CC BY 4.0, Li and Sun; DOI 10.5281/zenodo.23068308",
+  "limitations": [
+    "no derived grid or solver evaluation",
+    "first shard only; 100 retained samples",
+    "scientific accuracy not qualified"
+  ]
+}
