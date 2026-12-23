@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
+import { readBoundedArtifactText } from './bounded-artifact-text.mjs';
 
 assertHostedEnvironment(); assertNoRootExtensions(process.cwd());
 assert.equal(process.env.DATAVIEWER_READINESS_BOUND, 'true');
@@ -72,17 +73,7 @@ try {
   phase = 'export-dispatch';
   const artifact = await dispatch('exportResearchPackage');
   phase = 'export-read';
-  let text = '', offset = 0, complete = false;
-  for (let n = 0; n < 256; n++) {
-    const part = await dispatch('readArtifact', { runId: artifact.runId, artifactId: artifact.id, offset, limit: 1000 });
-    assert.equal(part.offset, offset); assert.equal(part.rows.length, 1);
-    const row = part.rows[0]; assert.equal(row.format, 'json-text'); assert.equal(row.encoding, 'utf-16');
-    text += row.text; assert.ok(Buffer.byteLength(text) <= 2 * 1024 * 1024);
-    assert.equal(row.nextOffset, offset + row.text.length);
-    if (!part.truncated) { assert.equal(row.nextOffset, part.total); complete = true; break; }
-    assert.ok(row.nextOffset > offset); offset = row.nextOffset;
-  }
-  assert.ok(complete);
+  const text = await readBoundedArtifactText(args => dispatch('readArtifact', args), artifact, 2 * 1024 * 1024);
   phase = 'export-parse';
   const pkg = JSON.parse(text); assert.equal(pkg.format, 'crystal-research-package'); assert.equal(pkg.packageVersion, 1);
   phase = 'export-source-identity';
