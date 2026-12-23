@@ -1,5 +1,21 @@
-import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+
+// Check evidence before preparing a publication that will bind these files.
+export function verifyManagedEvidence(workspace, evidence) {
+  const root = realpathSync(workspace);
+  for (const [file, expected] of Object.entries(evidence)) {
+    if (!/^[a-f0-9]{64}$/.test(expected)) throw new Error('Invalid evidence pin: ' + file);
+    const target = realpathSync(resolve(root, file));
+    const local = relative(root, target);
+    // Absolute references are explicit read-only evidence, such as human policy files.
+    if (!isAbsolute(file) && (!local || local === '..' || local.startsWith('..' + sep) || isAbsolute(local)))
+      throw new Error('Evidence outside workspace: ' + file);
+    const actual = createHash('sha256').update(readFileSync(target)).digest('hex');
+    if (actual !== expected) throw new Error('Evidence hash mismatch: ' + file);
+  }
+}
 
 // Reserve the directory before preparing any files. Existing parcels are sealed.
 export function reserveManagedHandoff(workspace, name) {
