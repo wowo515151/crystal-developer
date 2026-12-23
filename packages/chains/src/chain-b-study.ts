@@ -67,7 +67,7 @@ function preflightDiagnostic(stage: PreflightStage, error: unknown): PreflightDi
       'Embedded CID required': 'REQUIRES_EMBEDDED_CID',
       'One V2000 3D SDF required': 'V2000_3D_REQUIRED',
       'Invalid atom count': 'INVALID_ATOM_COUNT',
-      'Atom count outside 2â€“32': 'ATOM_COUNT_OUTSIDE_SCOPE',
+      'Atom count outside 2–32': 'ATOM_COUNT_OUTSIDE_SCOPE',
       'Embedded CID mismatch': 'CID_MISMATCH',
       'Malformed V2000 atom row': 'MALFORMED_ATOM_ROW',
       'Coordinate outside histogram domain': 'COORDINATE_OUTSIDE_SCOPE',

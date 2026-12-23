@@ -91,7 +91,7 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
     const select = el('candidate'); select.replaceChildren();
     for (const a of v.attempts.filter(a => a.status === 'success')) {
       const option = doc.createElement('option'); option.value = String(a.seed);
-      option.textContent = 'Seed ' + a.seed + (a.seed === v.selectedSeed ? ' Â· lowest sampled energy' : ''); select.append(option);
+      option.textContent = 'Seed ' + a.seed + (a.seed === v.selectedSeed ? ' · lowest sampled energy' : ''); select.append(option);
     }
     select.disabled = !select.options.length;
     choiceSeed = value.choice?.status === 'valid' ? value.choice.seed : null;
@@ -105,20 +105,20 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
       : choiceSeed !== null ? 'Explicit candidate preference: seed ' + choiceSeed + '.' : 'No explicit candidate preference.';
     el('result').textContent = JSON.stringify({ trust: value.trust, sourceCaptureTrust: value.sourceCaptureTrust,
       scientificQualification: false, ensembleSHA256: value.evidence.result.outputs[0].artifact.sha256, ...v }, null, 2);
-    el('outcome').textContent = v.outcome + ' Â· ' + v.parameters.forceFieldTable + ' Â· ' +
-      v.parameters.maxIterations + ' iterations Â· ' + v.parameters.conformerCount + ' seeds Â· energies ' + v.energyUnits +
-      (v.selectedSeed === null ? ' Â· no selected candidate' : ' Â· selected seed ' + v.selectedSeed);
+    el('outcome').textContent = v.outcome + ' · ' + v.parameters.forceFieldTable + ' · ' +
+      v.parameters.maxIterations + ' iterations · ' + v.parameters.conformerCount + ' seeds · energies ' + v.energyUnits +
+      (v.selectedSeed === null ? ' · no selected candidate' : ' · selected seed ' + v.selectedSeed);
     const attempts = el('attempts'); attempts.replaceChildren();
     for (const a of v.attempts) {
       const tr = doc.createElement('tr');
-      for (const item of [a.seed, a.status, a.initialEnergy ?? 'Unavailable', a.minimizedEnergy ?? 'Unavailable', a.mappingRejection ?? 'â€”']) {
+      for (const item of [a.seed, a.status, a.initialEnergy ?? 'Unavailable', a.minimizedEnergy ?? 'Unavailable', a.mappingRejection ?? '—']) {
         const td = doc.createElement('td'); td.textContent = String(item); tr.append(td);
       }
       attempts.append(tr);
     }
     const c = value.evidence.result.inputs.source.capture;
-    el('result-summary').textContent = 'Retained result: CID ' + c.cid + ' Â· ' + c.retrievedAt + ' Â· ' + c.rights +
-      ' Â· ' + c.sourceUrl + ' Â· ' + v.parameters.forceFieldTable + ' Â· ' + v.parameters.maxIterations + ' iterations';
+    el('result-summary').textContent = 'Retained result: CID ' + c.cid + ' · ' + c.retrievedAt + ' · ' + c.rights +
+      ' · ' + c.sourceUrl + ' · ' + v.parameters.forceFieldTable + ' · ' + v.parameters.maxIterations + ' iterations';
     el('selection').value = ''; controls();
   }
   class SourceDiagnosticError extends Error {}
@@ -149,9 +149,9 @@ export function mountCapturedChainB(container, { prefix = '', getCapture, loadRe
       const receipt = await inspectSource(r);
       if (disposed || token !== generation) return;
       prepared = r; el('preflight').textContent = JSON.stringify(receipt, null, 2);
-      el('source-summary').textContent = 'CID ' + r.capture.cid + ' Â· ' + r.capture.retrievedAt + ' Â· ' +
-        r.capture.rights + ' Â· ' + r.options.forceFieldTable + ' Â· ' + r.options.maxIterations +
-        ' iterations Â· ' + r.options.conformerCount + ' seeds';
+      el('source-summary').textContent = 'CID ' + r.capture.cid + ' · ' + r.capture.retrievedAt + ' · ' +
+        r.capture.rights + ' · ' + r.options.forceFieldTable + ' · ' + r.options.maxIterations +
+        ' iterations · ' + r.options.conformerCount + ' seeds';
       status('Source inspected. Run separately to issue a native calculation.');
     } catch (e) { if (!disposed && token === generation) {
       if (!validInput) captureFeedback.show(inputError(e));

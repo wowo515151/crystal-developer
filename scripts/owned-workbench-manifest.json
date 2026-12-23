@@ -1083,7 +1083,7 @@
     },
     {
       "path": "apps/web/chain-b/view.mjs",
-      "sha256": "2e0af8ccbcb7f5a47958b64526159ea025318f5b297c1ab4bb0f70e79034ebf7"
+      "sha256": "b4a0f5f1d05c716137b1cac27702ce644a933abb66e24dbde61adcab5317c4e8"
     },
     {
       "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",
@@ -1107,7 +1107,7 @@
     },
     {
       "path": "packages/chains/src/chain-b-study.ts",
-      "sha256": "3f7063ae70ec402a4aa5ee5f1c4e2deb75df7630b23296625f7d15634428fbc4"
+      "sha256": "e788b379225e4d284c62ab661441c486fd9a9573bb2ee578b32c70ff6484954b"
     },
     {
       "path": "apps/web/chain-d/capture-source.mjs",
