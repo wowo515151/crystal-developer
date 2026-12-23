@@ -14,14 +14,15 @@ test('unresolved Molstar rights produce an exact public omission without changin
   const original = structuredClone(source);
   const { catalogue } = projectPublicSolverCatalogue(source);
   assert.deepEqual(source, original);
-  assert.deepEqual(catalogue.withheldPublicSolvers, ['molstar-tmalign']);
-  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'implemented').length, 20);
-  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'skipped').length, 10);
+  assert.deepEqual(catalogue.withheldPublicSolvers, ['molstar-tmalign', 'webgpu-q-cpu-h2']);
+  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'implemented').length, 19);
+  assert.equal(catalogue.candidates.filter(item => item.implementationStatus === 'skipped').length, 11);
   const changed = catalogue.candidates.find(item => item.id === withheld.id);
   assert.equal(changed.implementationStatus, 'skipped');
   assert.match(changed.reason, /license applicability remains unreviewed.*No replacement/u);
-  assert.deepEqual(catalogue.candidates.filter(item => item.id !== withheld.id),
-    source.candidates.filter(item => item.id !== withheld.id));
+  assert.equal(catalogue.candidates.find(item => item.id === 'webgpu-q-cpu-h2').implementationStatus, 'skipped');
+  assert.deepEqual(catalogue.candidates.filter(item => !catalogue.withheldPublicSolvers.includes(item.id)),
+    source.candidates.filter(item => !catalogue.withheldPublicSolvers.includes(item.id)));
   assert.deepEqual(catalogue.archivedCandidates, source.archivedCandidates);
   const missing = structuredClone(source);
   missing.candidates = missing.candidates.filter(item => item.id !== withheld.id);

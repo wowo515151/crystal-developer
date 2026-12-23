@@ -820,7 +820,7 @@ if (requestedId) {
     el.title.textContent = `Solver unavailable: ${requestedId}`;
     const withheld = WITHHELD_PUBLIC_SOLVERS.includes(requestedId);
     el.description.textContent = withheld
-      ? 'This public profile omits the Molstar runtime because exact-module license applicability remains unreviewed. No replacement is provided.'
+      ? 'This public profile omits the required runtime because its exact bundled source rights remain unreviewed. No replacement is provided.'
       : 'This ID is not in the evidence-backed browser adapter registry.';
     el.state.textContent = 'NOT AVAILABLE';
     el.run.disabled = true; el.sample.disabled = true;

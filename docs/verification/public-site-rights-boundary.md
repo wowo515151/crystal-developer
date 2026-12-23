@@ -20,6 +20,13 @@ available as source. The default historical build still requires the runtime.
 The normal runtime stager remains bound to the exact Pages workflow identity.
 No alternate dispatch or identity override has been introduced.
 
+The webgpu-q 0.12.0 source pin also identifies unresolved per-file provenance
+and notice review, including `df.ts` and `dense-eig.ts`. Its hosted bundler can
+include optional static imports. The public profile therefore omits that exact
+runtime stage and marks the H2 route unavailable. The owned host and historical
+default remain intact. The projected catalogue has 19 implemented and 11 skipped
+entries. No replacement computation is supplied.
+
 The public catalogue projection and inventory checks have source-only test
 coverage. The historical browser checker still expects the unfiltered orbital
 inventory and the Molstar route. Review remaining generated asset rights and

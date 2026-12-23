@@ -162,9 +162,13 @@ export function copyPublicSolverRuntimeStages({ runnerTemp, siteRoot, sourceComm
   if (omitMolstar) {
     assert.equal(stageManifest.publicRightsProfile, 'al-only-v1');
     assert.deepEqual(stageManifest.withheld?.map(item => [item.id, item.engine, item.directory]),
-      [['molstar-tmalign', 'molstar', 'assets/solvers/molstar-5.13.0']]);
+      [['molstar-tmalign', 'molstar', 'assets/solvers/molstar-5.13.0'],
+        ['webgpu-q-cpu-h2', 'webgpuQ', 'assets/solvers/webgpu-q-v0.12.0']]);
     assert.equal(stageManifest.engines?.molstar, undefined, 'held Molstar stage must not exist');
     assert.equal(existsSync(path.join(stageRoot, 'assets/solvers/molstar-5.13.0')), false);
+    assert.equal(stageManifest.engines?.webgpuQ, undefined);
+    assert.equal(existsSync(path.join(stageRoot, 'assets/solvers/webgpu-q-v0.12.0')), false);
+    expected.splice(expected.findIndex(([id]) => id === 'webgpuQ'), 1);
     expected.pop();
   } else {
     assert.equal(stageManifest.withheld, undefined, 'historical build requires the complete stage');

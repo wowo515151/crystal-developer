@@ -8,7 +8,7 @@ import { buildCafesSpatialLibrary } from './build-cafes-spatial-library.mjs';
 import { stageVerifiedElectronicBaseline } from './stage-verified-electronic-baseline.mjs';
 import { PUBLIC_RIGHTS_PROFILE } from './public-electronic-rights-projection.mjs';
 import { checkPublicSiteInventory } from './check-public-site-inventory.mjs';
-import { checkPublicSiteRightsPreflight } from './check-public-site-rights-preflight.mjs';
+import { publicWithheldRuntimes } from './check-public-site-rights-preflight.mjs';
 import { projectPublicSolverCatalogue } from './project-public-solver-catalogue.mjs';
 import { versionDataViewerAssets } from './version-dataviewer-assets.mjs';
 import { emitDataViewerSolverScheduler, stageDataViewerSelectedSolvers, stageDataViewerHighsLP, stageDataViewerWebgpuMd } from './stage-dataviewer-selected-solvers.mjs';
@@ -29,7 +29,7 @@ assert.equal(process.env.RELEASE_R1_ENABLED, 'true', 'DataViewer site requires e
 const rightsProfile = process.env.DATAVIEWER_PUBLIC_RIGHTS_PROFILE;
 assert.ok(rightsProfile === undefined || rightsProfile === PUBLIC_RIGHTS_PROFILE, 'unknown public rights profile');
 const publicRights = rightsProfile === PUBLIC_RIGHTS_PROFILE;
-const withheldRuntime = publicRights ? checkPublicSiteRightsPreflight() : null;
+const withheldRuntimes = publicRights ? publicWithheldRuntimes() : null;
 
 const root = process.cwd();
 const dist = path.resolve(root, 'dist');
@@ -109,7 +109,8 @@ const publicSolverRuntimes = copyPublicSolverRuntimeStages({ runnerTemp: process
   omitMolstar: publicRights });
 if (publicRights) {
   assert.equal(publicSolverRuntimes.engines.includes('molstar'), false);
-  assert.equal(existsSync(path.join(dist, withheldRuntime.directory)), false);
+  assert.equal(publicSolverRuntimes.engines.includes('webgpuQ'), false);
+  for (const item of withheldRuntimes) assert.equal(existsSync(path.join(dist, item.directory)), false);
 } else {
 assert.ok(publicSolverRuntimes.engines.includes('molstar'), 'the reviewed Molstar runtime stage must be copied to the packaged site');
 const molstarPublishedFiles = publicSolverRuntimes.files.filter(file => file.engine === 'molstar');
@@ -542,12 +543,12 @@ let emittedSolverCatalogueBytes = solverCatalogueBytes;
 let emittedSolverCatalogue = solverCatalogue;
 if (publicRights) {
   const projected = projectPublicSolverCatalogue(solverCatalogue, root);
-  assert.deepEqual(projected.withheld, withheldRuntime);
+  assert.deepEqual(projected.withheld, withheldRuntimes);
   emittedSolverCatalogue = projected.catalogue;
   emittedSolverCatalogueBytes = Buffer.from(JSON.stringify(emittedSolverCatalogue, null, 2) + '\n');
   writeFileSync(solverCataloguePath, emittedSolverCatalogueBytes);
   writeFileSync(path.join(dist, 'dataviewer/solvers/public-runtime-availability.mjs'),
-    `export const WITHHELD_PUBLIC_SOLVERS = Object.freeze(${JSON.stringify([withheldRuntime.id])});\n`);
+    `export const WITHHELD_PUBLIC_SOLVERS = Object.freeze(${JSON.stringify(withheldRuntimes.map(item => item.id))});\n`);
 }
 const files = walk(dist);
 const publicInventoryCheck = rightsProfile === PUBLIC_RIGHTS_PROFILE

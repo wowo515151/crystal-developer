@@ -23,9 +23,11 @@ export function checkPublicSiteInventory({ root, files, stages, sourceRoot = pro
   const { catalogue, withheld } = projectPublicSolverCatalogue(sourceCatalogue, sourceRoot);
   assert.deepEqual(readJson('dataviewer/solvers/catalogue.json'), catalogue);
   assert.equal(readFileSync(path.join(root, 'dataviewer/solvers/public-runtime-availability.mjs'), 'utf8'),
-    `export const WITHHELD_PUBLIC_SOLVERS = Object.freeze(${JSON.stringify([withheld.id])});\n`);
-  assert.deepEqual(stages.publicSolverRuntimes.engines, ['nmajs', 'openmm', 'webgpuQ', 'lammps']);
-  assert.ok(!files.some(file => file.path.startsWith(`${withheld.directory}/`)), 'held Molstar runtime found in site');
+    `export const WITHHELD_PUBLIC_SOLVERS = Object.freeze(${JSON.stringify(withheld.map(item => item.id))});\n`);
+  assert.deepEqual(stages.publicSolverRuntimes.engines, ['nmajs', 'openmm', 'lammps']);
+  for (const item of withheld) {
+    assert.ok(!files.some(file => file.path.startsWith(`${item.directory}/`)), `held ${item.id} runtime found in site`);
+  }
   const packs = projectPublicWorkbenchPacks(path.join(sourceRoot, 'apps/web/public/data-packs'));
   const actualPacks = files.filter(file => file.path.startsWith('data-packs/'));
   assert.equal(actualPacks.length, packs.length);

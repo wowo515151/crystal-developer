@@ -20,3 +20,16 @@ export function checkPublicSiteRightsPreflight(root = process.cwd()) {
     directory: 'assets/solvers/molstar-5.13.0',
     reason: 'Unavailable in this public profile because exact Molstar 5.13.0 module license applicability remains unreviewed. No replacement alignment is provided.' });
 }
+
+export function publicWithheldRuntimes(root = process.cwd()) {
+  const molstar = checkPublicSiteRightsPreflight(root);
+  const bytes = readFileSync(path.join(root, 'solver-pipeline/webgpu-q-runtime/source-pin.json'));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), 'a986d16e545540890c57456ac7e1ec9ee2f8ca4abf2b4f25f7db13947a128e3f');
+  const pin = JSON.parse(bytes);
+  assert.equal(pin.commit, 'aad6fc7525488242b0665a7e0c5df019a1810b02');
+  assert.ok(pin.files.some(file => file.path === 'src/chemistry/df.ts' && /review pinned provenance/u.test(file.license)));
+  assert.ok(pin.files.some(file => file.path === 'src/manybody/dense-eig.ts' && /review pinned file notice/u.test(file.license)));
+  return [molstar, Object.freeze({ id: 'webgpu-q-cpu-h2', engine: 'webgpuQ',
+    directory: 'assets/solvers/webgpu-q-v0.12.0',
+    reason: 'Unavailable in this public profile because exact webgpu-q bundled source provenance and license applicability remain unreviewed. No replacement is provided.' })];
+}
