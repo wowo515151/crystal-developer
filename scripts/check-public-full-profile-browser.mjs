@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, lstatSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { isPublicProfileVerification } from './public-profile-verification-identity.mjs';
@@ -57,6 +58,22 @@ try {
   }
   assert.deepEqual(external, []);
   assert.deepEqual(fields, []);
+  const release = JSON.parse(readFileSync(path.join(root, 'site-release.json'), 'utf8'));
+  const inventoryBytes = readFileSync(path.join(root, 'site-inventory.json'));
+  const inventory = JSON.parse(inventoryBytes);
+  const check = release.publicInventoryCheck;
+  assert.equal(release.source.commit, process.env.GITHUB_SHA);
+  assert.equal(inventory.source.commit, process.env.GITHUB_SHA);
+  assert.equal(check.classifiedPaths, check.files);
+  assert.match(check.originInventorySHA256, /^[a-f0-9]{64}$/u);
+  for (const value of [check.files, check.bytes, check.packFiles, check.electronicDatasets, check.electronicFields,
+    release.solverCatalogue.implementedCount, release.solverCatalogue.skippedCount]) {
+    assert.ok(Number.isSafeInteger(value) && value >= 0);
+  }
+  assert.equal(release.solverCatalogue.implementedCount, 19);
+  assert.equal(release.solverCatalogue.skippedCount, 11);
+  const inventorySHA256 = createHash('sha256').update(inventoryBytes).digest('hex');
+  console.log(`::notice title=Public profile verified::sha=${process.env.GITHUB_SHA} files=${check.files} bytes=${check.bytes} packs=${check.packFiles} datasets=${check.electronicDatasets} fields=${check.electronicFields} implemented=19 skipped=11 withheldRoutes=2 originSHA256=${check.originInventorySHA256} inventorySHA256=${inventorySHA256} browser=selection-and-unavailable-passed`);
   console.log(JSON.stringify({ source: process.env.GITHUB_SHA, run: process.env.GITHUB_RUN_ID,
     datasets: 101, fields: 9338, withheldRoutes: 2, scope: 'emitted UI selection and unavailable routes only' }));
 } finally {
