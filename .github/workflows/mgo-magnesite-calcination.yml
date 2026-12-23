@@ -27,6 +27,8 @@ jobs:
             /scripts/check-mgo-magnesite-calcination.mjs
             /packages/chains/src/mgo-magnesite-calcination-context.mjs
             /packages/candidates/reference/mgo-magnesite-calcination-analog.json
+            /packages/sdk/src/mgo-magnesite-calcination-native.mjs
+            /packages/sdk/src/mgo-magnesite-calcination-agent.mjs
       - name: Check source contract and bounded applicability
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
