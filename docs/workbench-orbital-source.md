@@ -1,20 +1,23 @@
 # Workbench orbital source
 
-The owned workbench offers an opt-in archived field view. Load the field
+The owned workbench offers an opt-in stored field view. Load the field
 list, select a calculation and quantity, enter up to 32 linear indices, and
 inspect explicitly. Changing the selection invalidates the live observation.
 Retain saves against the selected project revision. Saved observations and
 research-package text are inspected without fetching or executing source data.
 Imported JSON cannot authorize a save.
 
-The distributed workbench build does not contain orbital source data. A
-trusted operator may provision the existing, rights-reviewed baseline files
-on the same private origin as the workbench. Serve
+The owned build includes the selected reviewed Materials Cloud Al density
+field and the pinned baseline manifest. Other fields may be listed by the
+manifest but remain unavailable when their files are absent. The owned
+workbench server serves the pinned Al field only. A separately reviewed private
+host would be needed for approved archived baseline files. Such a host would serve
 `/orbital-source-assets/library.json` from
 `electronic-pipeline/fixtures/baseline-728871/library.json` and each approved
 archived CUBE at `/orbital-source-assets/` followed by its exact manifest
 `file` path. Serve gzip files as opaque bytes without HTTP content encoding.
-Do not expose directory listings or allow arbitrary paths. The host verifies
+Do not expose directory listings or allow arbitrary paths. NiO remains held.
+The host verifies
 the pinned manifest and compressed and decoded hashes. Missing files remain
 unavailable. Review the upstream geometry rights before provisioning; the
 repository license declaration alone does not establish those rights.

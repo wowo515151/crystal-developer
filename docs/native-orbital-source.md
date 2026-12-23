@@ -8,8 +8,9 @@ agent entry `orbital-source-agent.mjs` accepts protocol version 1 methods
 `orbitals.source.list` with no arguments and `orbitals.source.inspect` with
 one selection. The default R0 and production guest remain unchanged.
 
-The native host pins the installed baseline manifest and allows only its
-archived-provider plain CUBE assets. The list reports manifest declarations.
+The native host pins the installed baseline manifest and allows reviewed
+archived-provider plain CUBE assets and the specific Materials Cloud neutral
+Al electron-density field. The list reports manifest declarations.
 Each inspection also checks the local compressed bytes and the decoded text
 identity. Missing installed files remain unavailable. Caller URLs, paths,
 providers, implementations and arbitrary source data are not accepted. No
@@ -32,7 +33,42 @@ license and records upstream geometry provenance where supplied. That
 declaration does not establish independent rights for contributed PubChem
 geometry or authorize raw-data republication.
 
-The fixed hosted qualification covers water MO and density, methane MO,
+The Al record is CC BY 4.0, DOI `10.24435/materialscloud:1p-1m`.
+Its density units use an explicit QE convention assumption. The valence versus
+all-electron convention remains unresolved. NiO is held and is not eligible.
+
+## Source-module example
+
+These opt-in calls use the installed, pinned source tree in the reviewed hosted
+environment. Imports assume a module at the repository root. Listing is inert.
+Inspection explicitly reads and verifies the
+selected local field. No provider request or electronic-structure calculation
+is made.
+
+```js
+import { listNativeOrbitalSources, inspectNativeOrbitalSource }
+  from './packages/sdk/src/orbital-source-native.mjs';
+import { dispatchOrbitalSourceAgent } from './packages/sdk/src/orbital-source-agent.mjs';
+
+export async function inspectAl(signal) {
+  const listing = await listNativeOrbitalSources(signal);
+  const selection = { datasetId: 'materials-cloud-al-neutral',
+    fieldId: 'neutral-electron-density', indices: [0, 1] };
+  const observation = await inspectNativeOrbitalSource(selection, signal);
+  const request = { protocolVersion: 1, requestId: 'al-1',
+    method: 'orbitals.source.inspect', arguments: [selection] };
+  const response = JSON.parse(await dispatchOrbitalSourceAgent(JSON.stringify(request), signal));
+  return { listing, observation, response };
+}
+```
+
+The fixed agent also accepts `orbitals.source.list` with `arguments: []`.
+It rejects extra options, arbitrary paths and unknown methods. Indices must be
+unique, in range and at most 32. A manifest listing does not prove that a
+field is installed. Missing or corrupt data and cancellation remain explicit
+failures. Observations are inert evidence, not authority to execute or save.
+
+The earlier fixed hosted qualification covers water MO and density, methane MO,
 manifest selection, closed requests and bounds, and pre-aborted SDK/agent
 calls. It compares samples to the existing CUBE parser and checks transport
 and semantic parity. It does not establish scientific accuracy, general
