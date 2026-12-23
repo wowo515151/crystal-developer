@@ -55,8 +55,12 @@ These are exact historical source/run pairs, each scoped to its own check.
 | Source | Hosted check | Scope |
 | --- | --- | --- |
 | `44c6b5e1` | [51330098468](https://github.com/wowo515151/crystal-developer/actions/runs/51330098468) | Shared MMFF94 adapter |
+| `025cf203` | [51332602409](https://github.com/wowo515151/crystal-developer/actions/runs/51332602409) | Native SDK comparison |
+| `cf19182e` | [51333425304](https://github.com/wowo515151/crystal-developer/actions/runs/51333425304) | Fixed agent command |
 | `9f259bfb` | [51337993703](https://github.com/wowo515151/crystal-developer/actions/runs/51337993703) | Search-first and solver-first selection, explicit run and reopen |
 | `13dda67b` | [51338881860](https://github.com/wowo515151/crystal-developer/actions/runs/51338881860) | Two generated points and histogram |
+| `18dc33bd` | [51346657843](https://github.com/wowo515151/crystal-developer/actions/runs/51346657843) | Version-bound replay |
+| `424d7a4c` | [51348340947](https://github.com/wowo515151/crystal-developer/actions/runs/51348340947) | Selected private package inspection |
 | `d6f25afd` | [51351036930](https://github.com/wowo515151/crystal-developer/actions/runs/51351036930) | One hosted selection-to-display sample |
 | `6952d221` | [51352565417](https://github.com/wowo515151/crystal-developer/actions/runs/51352565417) | Internal emitted notice inventory, 377 files and 6,690,065 bytes |
 | `795c2330` | [51357435750](https://github.com/wowo515151/crystal-developer/actions/runs/51357435750) | Synthetic storage fault injection |
