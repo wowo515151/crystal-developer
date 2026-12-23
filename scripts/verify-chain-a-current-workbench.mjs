@@ -1,14 +1,15 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { finishChainAWorkbench } from './chain-a-workbench-cleanup.mjs';
 import { buildOwnedWorkbench } from './build-owned-workbench.mjs';
 import { sendLocalText } from './local-static-host.mjs';
 
 const check = (condition, code) => { if (!condition) throw Error(code); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
-const profilePath = 'solver-pipeline/hosted-chain-a-current-workbench/profile.json';
+const profilePath = 'solver-pipeline/hosted-chain-a-current-workbench-v2/profile.json';
 const profile = JSON.parse(readFileSync(profilePath, 'utf8'));
 const expected = process.env.EXPECTED_SHA ?? '', probe = process.env.PROBE_ID ?? '';
 check(process.env.GITHUB_ACTIONS === 'true' && process.env.RUNNER_ENVIRONMENT === 'github-hosted' &&
@@ -27,7 +28,7 @@ check([...manifest.modules, ...manifest.assets, ...manifest.notices, manifest.en
   .every(item => pins.has(item.path)), 'BUILD_INPUT_CLOSURE');
 const temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'chain-a-genuine-'));
 const cleanup = { browserExitObserved: false, groupSignal: null, serverClosed: false, tempRemoved: false };
-let browser, server, timer, result;
+let browser, server, timer, result, primaryFailure, serverStarted = false;
 try {
   const built = buildOwnedWorkbench(join(temp, 'build'));
   const manifestBytes = readFileSync(join(built.output, 'workbench-build.json'));
@@ -82,6 +83,7 @@ try {
     sendLocalText(response, bytes, type, 200, policy);
   });
   await new Promise((resolve, fail) => { server.once('error', fail); server.listen(0, '127.0.0.1', resolve); });
+  serverStarted = true;
   origin = 'http://127.0.0.1:' + server.address().port;
   browser = spawn(chrome, ['--headless', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
     '--disable-component-update', '--disable-sync', '--disable-extensions',
@@ -96,22 +98,10 @@ try {
   result = { sourceCommit: expected, probeId: probe, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
     node: process.versions.node, imageVersion: process.env.ImageVersion, chrome: '158.0.8127.88',
     profileSHA256: sha(readFileSync(profilePath)), buildManifestSHA256: built.manifestSHA256, buildFiles: built.files, report };
+} catch (error) {
+  primaryFailure = error;
+  throw error;
 } finally {
-  clearTimeout(timer);
-  if (browser?.pid) {
-    try { process.kill(-browser.pid, 'SIGKILL'); cleanup.groupSignal = 'sent'; }
-    catch (error) { cleanup.groupSignal = error.code === 'ESRCH' ? 'group-absent' : 'failed'; }
-    if (browser.exitCode === null && browser.signalCode === null)
-      await new Promise(resolve => { const limit = setTimeout(resolve, 2000); browser.once('exit', () => { clearTimeout(limit); resolve(); }); });
-    cleanup.browserExitObserved = browser.exitCode !== null || browser.signalCode !== null;
-  }
-  if (server?.listening) {
-    server.closeAllConnections();
-    await new Promise(resolve => { const limit = setTimeout(resolve, 2000); server.close(() => { cleanup.serverClosed = true; clearTimeout(limit); resolve(); }); });
-  }
-  const actual = realpathSync(temp), parent = realpathSync(process.env.RUNNER_TEMP);
-  check(dirname(actual) === parent && actual.startsWith(resolve(parent, 'chain-a-genuine-')), 'TEMP_CONTAINMENT');
-  rmSync(actual, { recursive: true, force: true }); cleanup.tempRemoved = true;
-  check(cleanup.browserExitObserved && cleanup.groupSignal !== 'failed' && cleanup.serverClosed && cleanup.tempRemoved, 'CLEANUP');
+  await finishChainAWorkbench({ browser, server, serverStarted, timer, temp, runnerTemp: process.env.RUNNER_TEMP, cleanup }, primaryFailure);
 }
-console.log('CHAIN_A_GENUINE_WORKBENCH=' + JSON.stringify({ ...result, cleanup }));
+export const evidence = { ...result, cleanup };

@@ -64,7 +64,8 @@ try {
   const retainedCapture = JSON.parse(retainedText).entries.find(item => item.id === 'source').data;
   check(retainedCapture.records.find(row => row.cid === cid)?.sha256 === sourceHash, 'RETAINED_BINDING');
   part('export').click(); await wait(() => part('package').value.length > 0, 'EXPORT');
-  const pkg = JSON.parse(part('package').value), project = JSON.parse(pkg.entries.find(item => item.id === 'project').data);
+  const packageText = part('package').value;
+  const pkg = JSON.parse(packageText), project = JSON.parse(pkg.entries.find(item => item.id === 'project').data);
   const study = project.revisions.at(-1).document.authoredRecords[0].study;
   check(study.selection.cid === cid && study.selection.artifactSHA256 === artifactHash &&
     study.capture.records.find(row => row.cid === cid)?.sha256 === sourceHash &&
@@ -79,7 +80,7 @@ try {
   check(source && /^[0-9a-f]{64}$/.test(source.sha256) && /^[0-9a-f]{64}$/.test(study.captureSHA256) &&
     study.capture.cids.join(',') === cids.join(',') && study.counts.requested === 3 &&
     study.counts.scientificallyQualified === 0, 'EXPORT_BINDING');
-  const packageHash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(part('package').value)))];
+  const packageHash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(packageText)))];
   report = { ok: true, phase: 'COMPLETE', acquisition: true, inspection: true, projectReopen: true,
     sourceBoundExport: true, inertReopen: true, requested: cids.length, selectedCID: cid,
     counts: study.counts, captureSHA256: study.captureSHA256, sourceSHA256: source.sha256,

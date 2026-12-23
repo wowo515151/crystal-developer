@@ -12,7 +12,8 @@ const allowed = new Set([
 ]);
 if (!process.env.GITHUB_OUTPUT) throw new Error('OUTPUT_UNAVAILABLE');
 try {
-  await import('./verify-chain-a-current-workbench.mjs');
+  const { evidence } = await import('./verify-chain-a-current-workbench.mjs');
+  console.log('CHAIN_A_CURRENT_WORKBENCH=' + JSON.stringify(evidence));
   appendFileSync(process.env.GITHUB_OUTPUT, 'phase=PASS\n');
 } catch (error) {
   appendFileSync(process.env.GITHUB_OUTPUT, 'phase=' + (allowed.has(error?.message) ? error.message : 'BOOTSTRAP') + '\n');
