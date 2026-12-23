@@ -193,13 +193,13 @@
     },
     {
       "path": "dataviewer/solvers/adapters/gpujs-matmul-host.mjs",
-      "gitBlob": "ab93c50bb1b9a5c074b3aad94fae20cfe63736c5",
-      "sha256": "1ef4d9173fd62e127bcd370252f6550713550cc8fcca43fef7d077597da4452b"
+      "gitBlob": "934ee2db77ea02581293c2a31b067e788902d5d4",
+      "sha256": "18c329118ac2fb777e1b801a5b922076b6db6f7d5141a703de89275e8e301709"
     },
     {
       "path": "dataviewer/solvers/adapters/gpujs-matmul-worker.js",
-      "gitBlob": "70a086f6126638ad642a9e01f768ca35e1c7539b",
-      "sha256": "fe0664a5fa7bfb785367734637d372dff00aa424d479ac1bbb924c868e45a92f"
+      "gitBlob": "d001b32b11c9767d4eb64033e95eb8f43d5b019e",
+      "sha256": "6c641dafe9c0563c954c6c12a76af51da1ed4d45d6f5b499e807a6e8ec8cfdf7"
     },
     {
       "path": "dataviewer/solvers/adapters/highs-lp-contract.mjs",

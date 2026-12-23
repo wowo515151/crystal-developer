@@ -29,6 +29,8 @@ jobs:
         with:
           node-version: '24.22.3'
           package-manager-cache: false
+      - name: Check first-party worker teardown ordering
+        run: node scripts/gpujs-worker-lifecycle.test.mjs
       - name: Build selected normal solver output and test its browser consumer
         id: run
         env:

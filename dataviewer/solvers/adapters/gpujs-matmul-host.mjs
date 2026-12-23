@@ -47,7 +47,8 @@ export function runGpuJsMatmul(input, { signal } = {}) {
     worker.onmessageerror = () => finish(Error('GPUJS_RESULT'));
     worker.onmessage = ({ data }) => {
       if (!data?.ok) { finish(Error(['GPUJS_UNAVAILABLE','GPUJS_INPUT','GPUJS_RUNTIME','GPUJS_FALLBACK',
-        'GPUJS_RESULT','GPUJS_COMPUTE'].includes(data?.code) ? data.code : 'GPUJS_RESULT')); return; }
+        'GPUJS_RESULT','GPUJS_COMPUTE','GPUJS_CLEANUP'].includes(data?.code) ? data.code : 'GPUJS_RESULT')); return; }
+      if (data.cleanup !== 'completed') { finish(Error('GPUJS_CLEANUP')); return; }
       if (![data.dispatches, data.submissions, data.readbacks].every(v => Number.isSafeInteger(v) && v > 0)) {
         finish(Error('GPUJS_FALLBACK')); return;
       }
@@ -56,7 +57,7 @@ export function runGpuJsMatmul(input, { signal } = {}) {
         finish(null, validateSolverResult({ summary: 'Bounded WebGPU matrix product.',
           metrics: result.flatMap((row, y) => row.map((value, x) => ({ label: `C[${y},${x}]`, value, units: 'dimensionless' }))),
           provenance: { engine: 'GPU.js', version: '2.24.1', commit: '95c1d6922e8f14f1a9693193c9efe69cfd58dd48',
-            backend: 'webgpu', size: n, dispatches: data.dispatches, submissions: data.submissions, readbacks: data.readbacks } }));
+            backend: 'webgpu', cleanup: 'completed', size: n, dispatches: data.dispatches, submissions: data.submissions, readbacks: data.readbacks } }));
       } catch { finish(Error('GPUJS_RESULT')); }
     };
     try { worker.postMessage({ n, a, b }); } catch { finish(Error('GPUJS_RUNTIME')); }

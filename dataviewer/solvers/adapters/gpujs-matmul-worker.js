@@ -1,6 +1,6 @@
 // Fixed, project-owned kernel. Input data can never supply kernel source.
-let gpu;
 self.onmessage = async ({ data }) => {
+  let gpu, response;
   try {
     if (!navigator.gpu || !await navigator.gpu.requestAdapter()) throw Error('GPUJS_UNAVAILABLE');
     const n = data?.n;
@@ -31,11 +31,13 @@ self.onmessage = async ({ data }) => {
     }
     const matrix = Array.from({ length: n }, (_, y) => Array.from(values[y]).slice(0, n));
     if (!matrix.every(row => row.every(Number.isFinite))) throw Error('GPUJS_RESULT');
-    self.postMessage({ ok: true, matrix, dispatches, submissions, readbacks });
+    response = { ok: true, matrix, dispatches, submissions, readbacks, cleanup: 'completed' };
   } catch (error) {
     const codes = ['GPUJS_UNAVAILABLE', 'GPUJS_INPUT', 'GPUJS_RUNTIME', 'GPUJS_FALLBACK', 'GPUJS_RESULT'];
-    self.postMessage({ ok: false, code: codes.includes(error?.message) ? error.message : 'GPUJS_COMPUTE' });
+    response = { ok: false, code: codes.includes(error?.message) ? error.message : 'GPUJS_COMPUTE' };
   } finally {
-    try { await gpu?.destroy(); } catch { /* worker termination also releases the realm */ }
+    try { await gpu?.destroy(); } catch { response = { ok: false, code: 'GPUJS_CLEANUP' }; }
   }
+  // The host terminates this worker on receipt. Acknowledge only after teardown settles.
+  self.postMessage(response);
 };
