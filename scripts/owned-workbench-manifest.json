@@ -879,7 +879,7 @@
     },
     {
       "path": "packages/projects/src/store.ts",
-      "sha256": "e41bd38c7ce281506815efac642ba4750e7be901814c6aaa5b12fc5b412a7249"
+      "sha256": "306e94849f0a6dcc0b766d9dddf87495a87ce7d5165c238e1c21351c6d87d7cb"
     },
     {
       "path": "recipe-pipeline/semantic-review.ts",
