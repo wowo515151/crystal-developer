@@ -1,6 +1,7 @@
 import { estimateMgoEos } from './mgo-eos-service.ts';
 import { sha256Text } from './sha256.ts';
 import { freeze, fail, parseJSON } from '../../imports/src/json.ts';
+import { describeMgoProductApplicability } from './mgo-product-applicability.mjs';
 
 export const mgoIndependentReferenceSHA256 = '460617400a41c0cad172c5e678b2692f366a271425aca2549e546f7d021c2409';
 interface Reference {
@@ -16,10 +17,12 @@ export async function compareMgoIndependentReference(model: string, referenceTex
       await sha256Text(referenceText) !== mgoIndependentReferenceSHA256) fail('mgoIndependent.sourceIdentity');
   const reference = parseJSON(referenceText) as Reference;
   const rows = [];
+  let modelSource: Record<string, unknown> | undefined, modelSHA256: string | undefined;
   for (const row of reference.rows) {
     active();
     const estimate = await estimateMgoEos(model, { pressureGPa: row.pressureGPa }, signal);
     const density = estimate.density.values.density;
+    modelSource = estimate.source; modelSHA256 = estimate.sourceSHA256;
     if (density.status !== 'known' || density.value === null || estimate.temperatureK !== reference.conditions.temperatureK ||
         row.pressureGPa > reference.protocol.maxPressureGPa) fail('mgoIndependent.domain');
     const measuredKgM3 = row.densityGPerCm3 * 1000;
@@ -30,6 +33,8 @@ export async function compareMgoIndependentReference(model: string, referenceTex
   active();
   return freeze({ schemaVersion: 1, method: 'cross-study-mgo-density-screen', sourceId: reference.id,
     sourceDOI: reference.source.doi, referenceSHA256: mgoIndependentReferenceSHA256,
+    modelSource, modelSHA256,
+    productApplicability: describeMgoProductApplicability(),
     temperatureK: reference.conditions.temperatureK, temperatureBasis: reference.conditions.temperatureBasis, relativeDensityTolerance: reference.protocol.relativeDensityTolerance,
     rows, accounting: { attempted: rows.length + reference.excluded.count, eligible: rows.length,
       succeeded: rows.filter(r => r.screen === 'pass').length, failed: rows.filter(r => r.screen === 'fail').length,

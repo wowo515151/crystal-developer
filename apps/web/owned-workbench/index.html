@@ -211,6 +211,7 @@
     <section id="nominal-process"><h2>Nominal MgO calcination</h2>
       <p>Bind a formula-level user model to the saved Glinski Batch II documentary route. The source does not establish the model's conversion, recovery, acceptance, purity, physical form or operating conditions. Amounts are mol of the declared formula units. Blank fractions remain unknown.</p>
       <button id="example-flow">Load synthetic process example</button>
+      <p>The <a href="#mgo-independent">periclase density screen</a> does not establish this route's product density, accepted yield or cost. This model uses explicit user assumptions.</p>
       <form id="flow-form"><div class="grid">
         <label>Scenario name <input name="id" maxlength="64"></label>
         <label>Mg(OH)2 feed (mol) <input name="feedMol" inputmode="decimal" maxlength="22"></label>
@@ -232,6 +233,7 @@
       <details><summary>Model declarations and transient assessment details</summary><pre id="flow-raw"></pre></details>
     </section>
     <section id="cost-study"><h2>Conditional cost comparison</h2>
+      <p>Do not use the <a href="#mgo-independent">periclase density screen</a> as an accepted product quantity or cost basis. Cost requires its own bound route, quantity and price declarations.</p>
       <p>Choose saved references and enter only assumptions you intend to make. Empty fields remain unknown. Price references are annual averages. The calculation is conditional on your declarations.</p>
       <button id="example-cost">Load synthetic cost example</button>
       <form id="cost-form">

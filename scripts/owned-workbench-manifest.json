@@ -6,7 +6,7 @@
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "f45b71df624b7ade098b97f2952e10bd94f78a6a72764beaa4a40557a6b49369"
+    "sha256": "7ed300c0e086f86043ac04165aadc134a9f901224439d054da98486ca6d23afd"
   },
   "modules": [
     {
@@ -1306,12 +1306,16 @@
       "sha256": "36b54fa370fcedc976a77179dafc7f3f0b220a522b37062da07035d8f9157b65"
     },
     {
+      "path": "packages/chains/src/mgo-product-applicability.mjs",
+      "sha256": "bf237f276a4c605830f0bab270ecd6dbfd8a9193d72fc10b8150ee8a00465126"
+    },
+    {
       "path": "packages/chains/src/mgo-independent-reference.ts",
-      "sha256": "ee8ca551029ffa8bb6c405f3e1d863dc1a8cb262e6937087d13c480e0fb5a98f"
+      "sha256": "e27ef7660cc51c8deea84614dcc2d198fd5b789b69bbddc2155f42f23c10b6a6"
     },
     {
       "path": "apps/web/owned-workbench/mgo-independent-view.mjs",
-      "sha256": "c2a3fbb71b32d80aee0c2670c28fafb4983f562ca9dedfad8b86e26f0ff91da8"
+      "sha256": "2a25b6de8aa93388f5e4f00c7104dc2ac887a049877ac9d455667cff9c7f5024"
     },
     {
       "path": "apps/web/chain-f/exact-client.mjs",

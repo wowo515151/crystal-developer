@@ -1,12 +1,14 @@
 import { compareMgoIndependentReference } from '../../../packages/chains/src/mgo-independent-reference.ts';
+import { renderMgoProductContext } from '../../../packages/chains/src/mgo-product-applicability.mjs';
 
 export function mountMgoIndependent(container) {
   const root = container.ownerDocument.createElement('div');
   root.dataset.independentChainView = '';
   root.innerHTML = `<fieldset><legend>Periclase cross-study density screen</legend>
     <p>Compare the fixed 300 K model with the Li et al. initial increasing-pressure rows. The 0.5% threshold is a screening choice.</p>
+    <p>These crystal-volume estimates cannot supply a product density, accepted yield or cost. See <a href="#nominal-process">nominal process</a> and <a href="#cost-study">cost comparison</a>.</p>
     <button type="button" data-run>Compare references</button><button type="button" data-cancel disabled>Cancel</button></fieldset>
-    <p data-status role="status" aria-live="polite">No comparison requested.</p><pre data-result></pre>`;
+    <p data-status role="status" aria-live="polite">No comparison requested.</p><div data-context></div><pre data-result></pre>`;
   container.replaceChildren(root);
   const el = name => root.querySelector('[data-' + name + ']'), listeners = new AbortController();
   let generation = 0, pending, disposed = false;
@@ -29,7 +31,7 @@ export function mountMgoIndependent(container) {
   }
   el('cancel').addEventListener('click', () => stop('Comparison cancelled.'), { signal: listeners.signal });
   el('run').addEventListener('click', async () => {
-    stop('Reading pinned references.'); el('result').textContent = '';
+    stop('Reading pinned references.'); el('result').textContent = ''; el('context').replaceChildren();
     const token = generation, controller = new AbortController(); pending = controller; el('cancel').disabled = false;
     try {
       const base = '../../../packages/ceramics/data/';
@@ -37,6 +39,7 @@ export function mountMgoIndependent(container) {
       const reference = await read(new URL(base + 'mgo-li-2006-independent.json', import.meta.url), 2281, controller.signal);
       const result = await compareMgoIndependentReference(model, reference, controller.signal);
       if (!disposed && token === generation) {
+        renderMgoProductContext(el('context'), result);
         el('result').textContent = JSON.stringify(result, null, 2);
         el('status').textContent = 'Comparison complete. Absolute pressure and specimen qualification remain unknown.';
       }
