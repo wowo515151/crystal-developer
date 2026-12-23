@@ -10,6 +10,18 @@
   },
   "modules": [
     {
+      "path": "dataviewer/solvers/adapters/webgpu-md-lj-adapter.mjs",
+      "sha256": "5246a587ac63505be9cf608967ffdb693be69debb659abebe49ad3dc834fc1db"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/webgpu-md-lj-contract.mjs",
+      "sha256": "8f58e1a88c7a6f46d6e949c010a885f538a9cd8f80968bed4a314bcdfa2b89f4"
+    },
+    {
+      "path": "packages/chains/src/webgpu-md-lj-study.ts",
+      "sha256": "23e55364888576463154ea3984a2de2d7ef43bf60a15c7bf14dbc377c706e8dd"
+    },
+    {
       "path": "apps/web/owned-workbench/gpujs-workbench-view.mjs",
       "sha256": "8dfe4f0cfd48d0400d3baf1a340dafa27c894c033196a651a22ad0102d1e0391"
     },
