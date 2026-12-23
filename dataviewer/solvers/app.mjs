@@ -708,7 +708,10 @@ async function runSolver(solverId, rawInput) {
     showResult(result, solverId); setStatus('Run completed.', 'success');
     return cloneSolverResult(displayedResult());
   } catch (error) {
-    if (generation === runGeneration && !controller.signal.aborted) showFailure(error);
+    if (generation === runGeneration) {
+      if (controller.signal.aborted) setStatus('Run cancelled.');
+      else showFailure(error);
+    }
     throw error;
   } finally {
     if (generation === runGeneration) {

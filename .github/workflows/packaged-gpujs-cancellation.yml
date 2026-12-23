@@ -1,0 +1,45 @@
+name: Packaged GPU.js cancellation and stale-result handling
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+      probe_id:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  qualify:
+    if: github.repository == 'wowo515151/crystal-developer' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            dataviewer/solvers
+            packages/runner/src/scheduler.ts
+            apps/web/owned-workbench/hosted-gpujs-cancellation.mjs
+            solver-pipeline/hosted-gpujs-cancellation/profile.json
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Verify indexed selected-path source identities
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: node scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-gpujs-cancellation/profile.json --commit "$EXPECTED_SHA" >/dev/null
+      - name: Build selected normal solver output and test its browser consumer
+        id: run
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+        run: node scripts/verify-packaged-gpujs-cancellation.mjs 2>/dev/null
+      - name: "Packaged GPU phase ${{ steps.run.outputs.phase }} code ${{ steps.run.outputs.code }}"
+        if: always()
+        run: 'true'
