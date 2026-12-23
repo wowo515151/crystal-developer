@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync, unlinkSync, rmdirSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, readFileSync, writeFileSync, unlinkSync, rmdirSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -28,6 +28,7 @@ try {
     pins.set(file.path, file.sha256);
   }
   check(pins.has('apps/headless/commands/chain-a-acquire.mjs') && pins.has('scripts/verify-chain-a-acquisition-command.mjs'));
+  phase = 'GENERATED_CONTRACTS';
   const files = generateNativeContracts();
   temporary = mkdtempSync(path.join(tmpdir(), 'chain-a-command-'));
   validator = path.join(temporary, 'validators.mjs');
@@ -131,6 +132,7 @@ try {
     generatedValidatorSHA256: sha(files['packages/contracts/generated/validators.mjs']), loadedFirstPartyModules: loaded.size,
     scope: 'finite supplied point distances; unverified capture; no scientific qualification' }));
 } catch {
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'phase=' + phase + '\n');
   console.error('CHAIN_A_COMMAND_PHASE ' + phase); process.exitCode = 1;
 } finally {
   hook?.deregister();

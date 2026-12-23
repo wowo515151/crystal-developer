@@ -48,8 +48,8 @@ jobs:
           profile='solver-pipeline/hosted-chain-a-acquisition-command/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'c02019f93e1a8968bb4fb3d10739b48c6e583de79c0794b441a94b40fee463b2' ]]
-          jq -e '.version == 1 and (.files | length) == 341 and (.assets | length) == 1' "$profile" >/dev/null
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '5db9fb8188ee04844ab0d31379df7ebda0772d5e0102112b77ef800514e1709d' ]]
+          jq -e '.version == 1 and (.files | length) == 391 and (.assets | length) == 1' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
             [[ "$file" =~ ^(apps|packages|dataviewer|scripts|literature-pipeline|recipe-pipeline|reference-pipeline|solar-reference|electronic-pipeline)/[A-Za-z0-9_./-]+$ || "$file" == LICENSE || "$file" == THIRD_PARTY_NOTICES ]]
@@ -60,6 +60,7 @@ jobs:
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
       - name: Run fixed genuine acquisition and consumer parity
+        id: exercise
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
         shell: bash
@@ -69,3 +70,6 @@ jobs:
           [[ -x "$node" ]]
           export GIT_NO_LAZY_FETCH=1
           "$node" --experimental-strip-types scripts/verify-chain-a-acquisition-command.mjs
+      - name: Fixed failure phase ${{ steps.exercise.outputs.phase || 'BOOTSTRAP' }}
+        if: ${{ always() && steps.exercise.outcome == 'failure' }}
+        run: ':'
