@@ -1,5 +1,8 @@
 # Hosted dispatch preflight
 
+See [source-only operation](source-only-operation.md) for the reviewed Git and
+hosted observation workflow, a stale-profile example and the Pages hold.
+
 Run from the repository root with the selected committed profile and workflow.
 
 ```text

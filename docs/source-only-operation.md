@@ -1,0 +1,70 @@
+# Source-only operation
+
+The workstation workflow uses Git, the existing Node runtime for first-party
+source inspection, and the GitHub CLI for authorized remote operations. Keep
+dependency installation, foreign executable/source acquisition, scientific
+execution and test-browser provisioning off the workstation. Do not use a
+self-hosted runner. Review the exact source, workflow, permissions and pins
+before dispatch and obtain required native clearance. Preserve refusals and do
+not reroute a held operation.
+
+## Reviewed source change and hosted observation
+
+1. Inspect `git status --short` and the diff. Stage only the reviewed paths,
+   commit them with `git commit --only -- <paths>`, and use an ordinary push to
+   the authorized repository. Preserve unrelated changes. Inspect hooks and
+   configuration before operations that could invoke them.
+2. For a profile-based consumer, use the maintained
+   [dispatch preflight](hosted-dispatch-preflight.md) on the exact committed
+   source. A failed member or workflow binding holds that dispatch. Refresh and
+   review the profile before any new authorized attempt. The helper reads
+   committed Git objects and does not dispatch or execute the consumer.
+3. For an individually reviewed workflow, check the remote `main` SHA against
+   the full reviewed commit. The hosted notice audit binds `expected_sha` to
+   `GITHUB_SHA`, uses a standard hosted runner and read-only contents access,
+   and checks the pinned OCL archive only on the runner. After reviewing the
+   operation and obtaining required native clearance, the dispatch form is
+   `gh workflow run owned-notice-audit.yml --repo wowo515151/crystal-developer --ref main -f expected_sha=<full-sha>`.
+4. Read the returned run identity with `gh run view <run-id> --repo
+   wowo515151/crystal-developer --json status,conclusion,headSha,jobs,url`.
+   Verify the source, attempt, job and conclusion before retaining the
+   sanitized inventory from the job log. A successful job is scoped to its
+   actual check. Do not treat an artifact name as provenance.
+
+The notice audit at `6952d221d5d10a9290f265e4157525e9ce75c85e` was pushed
+to `main`; [run 51352565417](https://github.com/wowo515151/crystal-developer/actions/runs/51352565417)
+and job `158651729179` succeeded on attempt 1. It verified the optional OCL
+notices and selected Al field in an internal emitted build, with 377 files and
+6,690,065 bytes. The receipt establishes no Pages deployment or solver
+calculation. A separate current-HEAD dispatch preflight for the CID180 profile
+failed with `Invalid committed member: apps/headless/src/workbench-orbital-source.ts`.
+No CID180 dispatch followed that failed check. The reviewed historical
+`candidate-proposals` source preflight passed at
+`8f65d72424b01387f82d82ea242288dcf743a1b5`; it is not a current-source proof.
+
+The scoped workstation observation found no root `node_modules`, `.venv`,
+`venv`, `.playwright`, `playwright-report`, or provisioned OCL module/receipt.
+The root lockfile and `.npmrc` exist. No active non-sample default Git hook
+was observed and no hooks path override was reported. These are point-in-time
+checks of the named paths. The operation used source inspection, syntax checks,
+Git and GitHub CLI. It did not install packages, run package hooks, execute a
+solver or scientific tool, provision a browser, or use a self-hosted runner.
+This does not establish the workstation's complete history or global state.
+
+## Pages and rollback review
+
+Pages use remains held. The release workflows retain the guard
+`vars.CAMPAIGN_DEPLOYMENT_HOLD != 'true'` alongside hosted authorization,
+default-branch and successful-build/artifact requirements. Do not change flags
+or dispatch a publisher to test the hold. The
+[release packaging](release-packaging.md) and [Pages readiness](pages-readiness.md)
+documents describe release identity and verification boundaries.
+
+For rollback review, identify the prior verified source, release, inventory,
+workflow run and deployment receipt. Review the proposed restoration and its
+dependencies before any authorized release. A reviewed ordinary revert on the
+default branch can restore source through the normal process once release is
+authorized and the hold is independently resolved. The normal publisher must
+build and verify the exact resulting source and the deployed origin must be
+checked against its new receipt. No rollback, Pages dispatch or restoration was
+performed here. Historical releases do not qualify the current source.
