@@ -1,0 +1,50 @@
+name: Observe the published DataViewer R1 workbench
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: dataviewer-r1-readiness
+  cancel-in-progress: false
+jobs:
+  observe:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+    env:
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Bind the completed publication and exact archive
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/bind-dataviewer-readiness.mjs
+      - name: Guard and install the pinned browser verifier
+        run: |
+          node scripts/workflow-readiness.mjs preinstall
+          npm ci --ignore-scripts --no-audit --no-fund
+          node node_modules/playwright/cli.js install --with-deps chromium
+      - name: Observe public cold and same-context workbench readiness
+        run: node scripts/check-dataviewer-r1-readiness.mjs
+      - name: Retain bounded metadata only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: dataviewer-r1-readiness
+          path: dataviewer-readiness-evidence/*.json
+          if-no-files-found: error
+          retention-days: 30
