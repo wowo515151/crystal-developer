@@ -52,3 +52,18 @@ test('public solver qualification binds the actual projected catalogue, runtime 
   assert.equal(OMITTED_CHECKS.length, 6);
   assert.equal(new Set(OMITTED_CHECKS).size, 6);
 });
+
+test('published numerical qualification follows the bound Pages release', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/dataviewer-pages.yml', import.meta.url), 'utf8');
+  const deployed = workflow.slice(workflow.indexOf('  verify-deployed:'));
+  assert.ok(deployed.indexOf('PAGES_URL: https://wowo515151.github.io/crystal-developer/') >= 0);
+  assert.match(deployed, /EXPECTED_SITE_RELEASE_SHA256: \$\{\{ needs\.build-and-test\.outputs\.site_release_sha256 \}\}/u);
+  assert.match(deployed, /EXPECTED_SITE_INVENTORY_SHA256: \$\{\{ needs\.build-and-test\.outputs\.site_inventory_sha256 \}\}/u);
+  assert.match(deployed, /Qualify admitted solver routes on the published site\s+run: node scripts\/check-browser-solvers\.mjs/u);
+  assert.match(deployed, /dataviewer-evidence\/solver-browser\.json/u);
+  const checker = readFileSync(new URL('../scripts/check-browser-solvers.mjs', import.meta.url), 'utf8');
+  assert.match(checker, /if \(BASE\) assert\.ok\(isPublicPagesProfileCheck\(process\.env\)/u);
+  assert.match(checker, /EXPECTED_SITE_RELEASE_SHA256/u);
+  assert.match(checker, /EXPECTED_SITE_INVENTORY_SHA256/u);
+  assert.match(checker, /sha256\(bytes\), expectedDigest/u);
+});

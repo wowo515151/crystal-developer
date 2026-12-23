@@ -233,6 +233,8 @@ jobs:
           node node_modules/playwright/cli.js install --with-deps chromium
       - name: Verify published public viewer selection, withheld routes and release binding
         run: node scripts/check-public-full-profile-browser.mjs
+      - name: Qualify admitted solver routes on the published site
+        run: node scripts/check-browser-solvers.mjs
       - name: Optionally record published PubChem Water UI observation
         if: inputs.run_strict_live_integrations == true
         env:
@@ -261,6 +263,7 @@ jobs:
           name: dataviewer-deployed-evidence
           path: |
             dataviewer-evidence/public-profile-browser.json
+            dataviewer-evidence/solver-browser.json
           if-no-files-found: error
           retention-days: 30
       - name: Retain optional strict-live deployed evidence

@@ -10,6 +10,7 @@ import { buildSphereProjectionNoticeAnnotation } from '../dataviewer/solvers/ada
 import { assertQftRHFManifestPaths } from './publish-qft-rhf-runtime.mjs';
 import { molstarTMAlignExample, molstarTMSyntheticSelfControl } from '../dataviewer/solvers/adapters/molstar-tmalign-example.mjs';
 import { assertPublicSolverRelease, OMITTED_CHECKS, usePublicSolverProfile, WITHHELD_IDS } from './browser-solver-public-profile.mjs';
+import { isPublicPagesProfileCheck } from './public-profile-verification-identity.mjs';
 
 const BASE = process.env.PAGES_URL || '';
 const EXPECTED_COMMIT = String(process.env.EXPECTED_SOURCE_COMMIT || '').toLowerCase();
@@ -479,7 +480,7 @@ async function run() {
   const publicProfile = usePublicSolverProfile(process.env);
   let publicBinding;
   if (publicProfile) {
-    assert.equal(BASE, '', 'public numeric qualification currently covers the packaged site only');
+    if (BASE) assert.ok(isPublicPagesProfileCheck(process.env), 'published numeric qualification requires the exact Pages release identity');
     assert.equal(EXPECTED_COMMIT, process.env.GITHUB_SHA);
   }
   const gnmCubeFixtureBytes = readFileSync(new URL('../tests/fixtures/first-party-gnm-cube-reference.json', import.meta.url));
@@ -961,13 +962,18 @@ async function run() {
   const base = BASE || localBase;
   const normalizedBase = base.endsWith('/') ? base : `${base}/`;
   if (publicProfile) {
-    const readMetadata = async relative => {
+    const readMetadata = async (relative, expectedDigest) => {
       const response = await fetch(new URL(relative, normalizedBase), { redirect: 'error', signal: AbortSignal.timeout(15000) });
       assert.equal(response.status, 200, relative);
-      return boundedResponseBytes(response, 8 * 1024 * 1024, relative);
+      const bytes = await boundedResponseBytes(response, 8 * 1024 * 1024, relative);
+      if (BASE && expectedDigest !== undefined) {
+        assert.match(expectedDigest || '', /^[a-f0-9]{64}$/u, 'published metadata requires a build-bound digest');
+        assert.equal(sha256(bytes), expectedDigest, relative + ' differs from the tested build');
+      }
+      return bytes;
     };
-    const releaseBytes = await readMetadata('site-release.json');
-    const inventory = JSON.parse((await readMetadata('site-inventory.json')).toString('utf8'));
+    const releaseBytes = await readMetadata('site-release.json', BASE ? (process.env.EXPECTED_SITE_RELEASE_SHA256 || '') : undefined);
+    const inventory = JSON.parse((await readMetadata('site-inventory.json', BASE ? (process.env.EXPECTED_SITE_INVENTORY_SHA256 || '') : undefined)).toString('utf8'));
     const catalogueBytes = await readMetadata('dataviewer/solvers/catalogue.json');
     const availabilityBytes = await readMetadata('dataviewer/solvers/public-runtime-availability.mjs');
     const binding = assertPublicSolverRelease({ releaseBytes, inventory, catalogueBytes, availabilityBytes, sourceCommit: EXPECTED_COMMIT });
