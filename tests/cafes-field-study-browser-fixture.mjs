@@ -1,0 +1,59 @@
+import { inspectCafesFieldRecords } from '../apps/headless/src/cafes-field-project.mjs';
+const root = document.getElementById('cafes-workbench-panel');
+const el = name => root.querySelector('[data-part="' + name + '"]');
+const check = value => { if (!value) throw Error('ASSERTION'); };
+const wait = async predicate => {
+  const deadline = Date.now() + 45000;
+  while (!predicate()) { if (Date.now() > deadline) throw Error('TIMEOUT'); await new Promise(r => setTimeout(r, 20)); }
+};
+let phase = 'project', reads = 0;
+const originalFetch = window.fetch.bind(window);
+window.fetch = (...args) => {
+  if (String(args[0]).includes('cafes-catalogue-assets/payloads/')) reads++;
+  return originalFetch(...args);
+};
+const status = text => el('status').textContent.includes(text);
+try {
+  await wait(() => !root.hidden && el('save'));
+  document.getElementById('title').value = 'CAFES bounded field study';
+  document.getElementById('create').click();
+  await wait(() => document.getElementById('project-state').textContent.includes('revision'));
+  phase = 'load'; el('load').click(); await wait(() => el('sample').options.length === 100);
+  const select = () => {
+    el('sample').value = 'qm9_000003:frame-000322'; el('field').value = 'rhf-mo'; el('mo').value = '1';
+    el('indices').value = '0,1'; el('sample').dispatchEvent(new Event('change'));
+  };
+  phase = 'stale-selection'; select(); el('inspect').click(); await wait(() => !el('save').disabled);
+  el('indices').value = '1,0'; el('indices').dispatchEvent(new Event('input'));
+  check(el('save').disabled && !el('result').textContent);
+  phase = 'cancel'; select(); el('inspect').click(); el('cancel').click();
+  await new Promise(r => setTimeout(r, 250)); check(el('save').disabled && !el('result').textContent && status('cancelled'));
+  phase = 'inspect'; select(); el('inspect').click(); await wait(() => !el('save').disabled);
+  const displayed = JSON.parse(el('result').textContent);
+  phase = 'save'; el('save').click(); await wait(() => status('Displayed observation saved'));
+  phase = 'list'; el('saved').click(); await wait(() => status('saved untrusted observations'));
+  el('open').click(); await wait(() => status('Saved observation inspected'));
+  const saved = JSON.parse(el('result').textContent); check(el('save').disabled);
+  phase = 'export'; el('export').click(); await wait(() => status('Project package exported'));
+  const packageText = el('package').value, beforeReopen = reads;
+  phase = 'reopen'; el('reopen').click(); await wait(() => status('Package inspected'));
+  const opened = JSON.parse(el('result').textContent), entry = opened.evidence.entries[0];
+  check(opened.executed === false && opened.authority === 'none' && entry.status === 'integrity-checked-untrusted' &&
+    el('save').disabled && reads === beforeReopen);
+  phase = 'tamper';
+  const bad = JSON.parse(JSON.stringify(entry.record)); bad.observation.samples[0].value += 1;
+  const invalid = await inspectCafesFieldRecords([bad]); check(invalid.entries[0].status === 'invalid');
+  el('package').value = packageText.replace(entry.record.observation.derivedCubeSHA256, '0'.repeat(64));
+  el('reopen').click(); await wait(() => status('Package rejected')); check(reads === beforeReopen);
+  phase = 'stale-project'; select(); el('inspect').click(); await wait(() => !el('save').disabled);
+  document.getElementById('title').value = 'Another CAFES project'; document.getElementById('create').click();
+  await wait(() => !document.getElementById('create').disabled);
+  el('save').click(); await wait(() => status('Save unavailable'));
+  await originalFetch('/__cafes-result', { method: 'POST', headers: { 'content-type': 'application/json',
+    'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') },
+    body: JSON.stringify({ ok: true, displayed, saved, record: entry.record, opened: { executed: opened.executed, authority: opened.authority },
+      cancelled: true, staleSelection: true, staleProject: true, tamperRejected: true, inertReads: reads === beforeReopen + 1 }) });
+} catch {
+  await originalFetch('/__cafes-result', { method: 'POST', headers: { 'content-type': 'application/json',
+    'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify({ ok: false, phase }) });
+}

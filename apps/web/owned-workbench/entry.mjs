@@ -26,6 +26,8 @@ import { resolveMgoProcessFlowInputs } from '../../../packages/data/src/mgo-proc
 import { ownedReactionContracts } from '../../../packages/projects/src/owned-project-contracts.ts';
 import { packAssets, workbenchBuildIdentity, cafesProvisioned } from './assets.mjs';
 import { mountCafesField } from '../cafes-field/view.mjs';
+import { inspectCafesWorkbenchField, saveCafesFieldStudy, inspectCafesFieldRecords,
+  exportCafesFieldProject, inspectCafesFieldPackage } from '../../headless/src/cafes-field-project.mjs';
 import { createSavedStudyScene } from '../../../dataviewer/crystal/saved-study-scene.mjs';
 import { nominalProcessExample } from './preview-examples.mjs';
 import { applyCostForm, basisFields, createCostDraft, nonEnergyCategories, variants } from './cost-draft.mjs';
@@ -96,7 +98,24 @@ const byId = id => document.getElementById(id);
 if (cafesProvisioned) {
   const panel = byId('cafes-workbench-panel');
   panel.hidden = false;
-  const cafesView = mountCafesField(panel);
+  const cafesView = mountCafesField(panel, {
+    inspect: inspectCafesWorkbenchField,
+    capture: () => { const current = active(); return { session: current, id: current.state.project.id, revision: current.state.project.revision }; },
+    save: async (value, snapshot, selected) => {
+      requireValue(!busy && !evidenceSaving && session === snapshot.session, 'Project unavailable.');
+      evidenceSaving = true;
+      try {
+        const saved = await saveCafesFieldStudy(snapshot.session, value, snapshot.id, snapshot.revision,
+          () => session === snapshot.session && selected());
+        if (session === snapshot.session) showProjectState(snapshot.session);
+        return saved;
+      } finally { evidenceSaving = false; }
+    },
+    list: () => inspectCafesFieldRecords(active().document.authoredRecords),
+    exportPackage: () => { const current = active(), { id, revision } = current.state.project;
+      return exportCafesFieldProject(current, id, revision, () => session === current); },
+    inspectPackage: inspectCafesFieldPackage
+  });
   window.addEventListener('pagehide', event => { if (!event.persisted) cafesView.dispose(); });
 }
 const detectorView = mountDeclaredDetector(byId('declared-detector-panel'), {

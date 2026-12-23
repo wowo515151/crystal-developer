@@ -1,7 +1,8 @@
 import { listBrowserCafesFields, inspectBrowserCafesField } from '../../../packages/data/src/cafes-browser-catalogue.mjs';
 
-/** Standalone opt-in CAFES field inspection. Selection and cancellation never trigger evaluation. */
-export function mountCafesField(root) {
+/** Standalone inspection, with optional host-owned project retention. */
+export function mountCafesField(root, project = null) {
+  root.setAttribute('data-independent-chain-view', '');
   root.innerHTML = `<h2>CAFES stored fields</h2>
     <p>Source RHF orbitals and CCSD density from Li and Sun, <a href="https://doi.org/10.5281/zenodo.23068308">CAFES-QM9</a> (CC BY 4.0). Display sampling has no independent scientific qualification.</p>
     <button data-part="load">Load provisioned catalogue</button>
@@ -10,25 +11,47 @@ export function mountCafesField(root) {
     <label>Source MO index <input data-part="mo" type="number" min="1" value="1"></label>
     <label>Grid indices <input data-part="indices" value="0,1" maxlength="250"></label>
     <button data-part="inspect">Inspect field</button><button data-part="cancel" disabled>Cancel</button>
-    <p data-part="status" role="status">Load the catalogue to begin.</p><pre data-part="result"></pre>`;
+    <p data-part="status" role="status">Load the catalogue to begin.</p><pre data-part="result"></pre>
+    ${project ? `<fieldset><legend>Project study</legend>
+      <button data-part="save" disabled>Save displayed observation to project</button>
+      <button data-part="saved">List saved observations</button>
+      <label>Saved observation <select data-part="selection"></select></label>
+      <button data-part="open" disabled>Inspect saved observation</button>
+      <button data-part="export">Export project package</button>
+      <label>Research package JSON <textarea data-part="package" rows="4" maxlength="2097152"></textarea></label>
+      <button data-part="reopen">Inspect package without execution</button>
+    </fieldset>` : ''}`;
   const el = name => root.querySelector('[data-part="' + name + '"]');
-  let rows = [], epoch = 0, controller = null, disposed = false;
-  function invalidate() {
-    epoch++; controller?.abort(); controller = null;
-    el('result').textContent = ''; el('cancel').disabled = true;
-  }
-  const status = text => { el('status').textContent = text; };
+  let rows = [], epoch = 0, controller = null, disposed = false, live = null, snapshot = null, saved = [], saving = false;
   const current = token => !disposed && token === epoch;
+  const status = text => { el('status').textContent = text; };
+  const show = value => { el('result').textContent = JSON.stringify(value, null, 2); };
+  function controls() {
+    if (!project) return;
+    el('save').disabled = saving || !live || !snapshot;
+    for (const name of ['load','sample','field','mo','indices','inspect','cancel','saved','selection','open','export','package','reopen'])
+      el(name).disabled = saving;
+    if (!saving) el('cancel').disabled = !controller;
+    if (!saving) el('open').disabled = !saved.length;
+    if (!saving) el('selection').disabled = !saved.length;
+    updateIndex();
+  }
+  function invalidate() {
+    epoch++; controller?.abort(); controller = null; live = null; snapshot = null;
+    el('result').textContent = ''; el('cancel').disabled = true;
+    if (project) el('save').disabled = true;
+  }
   function updateIndex() {
     const row = rows.find(r => r.sampleId === el('sample').value);
-    el('mo').disabled = el('field').value !== 'rhf-mo';
+    el('mo').disabled = saving || el('field').value !== 'rhf-mo';
     if (row) el('mo').max = String(row.rhfMoCount);
   }
   for (const name of ['sample', 'field', 'mo', 'indices']) el(name).oninput = el(name).onchange = () => {
     invalidate(); updateIndex(); status('Selection changed. Inspect explicitly.');
   };
-  el('cancel').onclick = () => { invalidate(); status('Inspection cancelled.'); };
+  el('cancel').onclick = () => { if (saving) return; invalidate(); status('Inspection cancelled.'); };
   el('load').onclick = async () => {
+    if (saving) return;
     invalidate(); const token = epoch; controller = new AbortController(); el('cancel').disabled = false;
     try {
       const list = await listBrowserCafesFields(controller.signal);
@@ -36,32 +59,76 @@ export function mountCafesField(root) {
       rows = list;
       el('sample').replaceChildren(...rows.map(row => {
         const option = document.createElement('option'); option.value = row.sampleId;
-        option.textContent = row.sampleId + ' · ' + row.formula; return option;
+        option.textContent = row.sampleId + ' Â· ' + row.formula; return option;
       }));
       updateIndex(); status('Catalogue listed. Field assets are checked on inspection.');
     } catch { if (current(token)) status('Provisioned CAFES catalogue unavailable.'); }
-    finally { if (current(token)) el('cancel').disabled = true; }
+    finally { if (current(token)) { controller = null; el('cancel').disabled = true; } }
   };
   el('inspect').onclick = async () => {
+    if (saving) return;
     invalidate(); const token = epoch; controller = new AbortController(); el('cancel').disabled = false;
     const sampleId = el('sample').value, field = el('field').value;
     const parts = el('indices').value.split(',').map(s => s.trim());
     if (!rows.some(r => r.sampleId === sampleId) || !parts.length || parts.length > 32
       || parts.some(s => !/^\d+$/.test(s)) || new Set(parts.map(Number)).size !== parts.length) {
-      status('Select a sample and enter 1–32 distinct grid indices.'); el('cancel').disabled = true; return;
+      status('Select a sample and enter 1â€“32 distinct grid indices.'); controller = null; el('cancel').disabled = true; return;
     }
     const selection = { sampleId, field, indices: parts.map(Number), ...(field === 'rhf-mo' ? { index: Number(el('mo').value) } : {}) };
     try {
-      const result = await inspectBrowserCafesField(selection, controller.signal);
+      let captured = null;
+      if (project) { try { captured = project.capture(); } catch { /* Inspection remains available without a project. */ } }
+      const result = await (project ? project.inspect(selection, controller.signal) : inspectBrowserCafesField(selection, controller.signal));
       if (!current(token)) return;
-      el('result').textContent = JSON.stringify(result, null, 2);
-      status('Derived display samples · ' + result.units + ' · CC BY 4.0.');
+      live = result; snapshot = captured; show(result); controls();
+      status('Derived display samples Â· ' + result.units + ' Â· CC BY 4.0.' + (project && !snapshot ? ' Open a project to save a new inspection.' : ''));
     } catch (error) {
       if (current(token)) status(error?.code === 'COVERAGE_UNAVAILABLE' ? 'Selected field assets unavailable.'
-        : 'Field inspection unavailable · ' + (error?.code ?? 'DATA_CORRUPT') + '.');
-    } finally { if (current(token)) el('cancel').disabled = true; }
+        : 'Field inspection unavailable Â· ' + (error?.code ?? 'DATA_CORRUPT') + '.');
+    } finally { if (current(token)) { controller = null; el('cancel').disabled = true; } }
   };
-  return { dispose() { invalidate(); disposed = true; for (const name of ['load', 'sample', 'field', 'mo', 'indices', 'inspect', 'cancel']) {
-    const node = el(name); node.onclick = node.onchange = node.oninput = null;
-  } } };
+  if (project) {
+    el('save').onclick = async () => {
+      if (saving || !live || !snapshot) return;
+      const token = epoch, value = live, captured = snapshot;
+      saving = true; controls();
+      try {
+        const result = await project.save(value, captured, () => current(token) && live === value);
+        if (current(token)) { snapshot = null; status('Displayed observation saved Â· revision ' + result.revision + ' Â· ' + result.accepted + '.'); }
+      } catch { if (current(token)) { snapshot = null; status('Save unavailable. Reinspect in the active project.'); } }
+      finally { saving = false; if (current(token)) controls(); }
+    };
+    el('saved').onclick = async () => {
+      invalidate(); const token = epoch;
+      try {
+        const read = await project.list(); if (!current(token)) return;
+        saved = read.entries.filter(row => row.status === 'integrity-checked-untrusted');
+        el('selection').replaceChildren(...saved.map((row, i) => {
+          const option = document.createElement('option'); option.value = String(i);
+          option.textContent = row.record.selection.sampleId + ' Â· ' + row.record.sha256; return option;
+        }));
+        status(saved.length + ' saved untrusted observations Â· ' + (read.entries.length - saved.length) + ' invalid.'); controls();
+      } catch { if (current(token)) status('Open a project to inspect saved observations.'); }
+    };
+    el('open').onclick = () => {
+      const row = saved[Number(el('selection').value)]; if (!row) return;
+      invalidate(); show(row.record.observation); status('Saved observation inspected as untrusted data. No evaluation was run.'); controls();
+    };
+    el('export').onclick = async () => {
+      invalidate(); const token = epoch;
+      try { const text = await project.exportPackage(); if (current(token)) { el('package').value = text; status('Project package exported to text.'); } }
+      catch { if (current(token)) status('Project package unavailable.'); }
+    };
+    el('reopen').onclick = async () => {
+      invalidate(); const token = epoch, text = el('package').value;
+      try {
+        const opened = await project.inspectPackage(text); if (!current(token) || text !== el('package').value) return;
+        saved = []; show(opened); status('Package inspected as untrusted data. No evaluation was run.');
+      } catch { if (current(token)) status('Package rejected.'); }
+    };
+    el('package').oninput = () => { invalidate(); status('Package changed. Inspect explicitly.'); };
+    controls();
+  }
+  return { dispose() { invalidate(); disposed = true; for (const node of root.querySelectorAll('[data-part]'))
+    node.onclick = node.onchange = node.oninput = null; } };
 }

@@ -32,3 +32,17 @@ withheld HTTP asset. This covers the retained first-shard selection and does not
 establish all-field accuracy, broader dataset coverage, or public deployment.
 Li and Sun's CC BY 4.0 attribution and conversion details are in
 `cafes-catalogue-assets/NOTICE.md` in catalogue-mode builds.
+
+## Save a displayed field study
+
+In an opt-in owned-workbench build, open or create a project, load the CAFES
+catalogue and inspect a field. Save the displayed observation explicitly to the
+active project. Changing the selection or project revision requires a new
+inspection. Saved observations retain the selection, source identities,
+attribution and sampled values. The source payload and derived CUBE are excluded.
+
+List saved observations to inspect them as untrusted records. Export the active
+project package to text and inspect it to verify the retained record without
+evaluating a field. The standalone field view remains available without project
+storage. Imported records confer no execution authority or scientific accuracy
+qualification.

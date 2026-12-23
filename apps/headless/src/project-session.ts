@@ -35,13 +35,14 @@ export class WorkbenchProjectSession {
     const captured = JSON.parse(JSON.stringify({ source, input })) as { source: SourceSnapshot; input: InputSnapshot };
     return this.#serial(() => this.#save({ ...this.document, ...captured }));
   }
-  appendAuthoredRecords(expectedRevision: number, additions: readonly JsonRecord[]): Promise<{ state: ProjectState; accepted: 'durable' | 'unsaved-memory' }> {
+  appendAuthoredRecords(expectedRevision: number, additions: readonly JsonRecord[], isCurrent: () => boolean = () => true): Promise<{ state: ProjectState; accepted: 'durable' | 'unsaved-memory' }> {
     inspectJson(additions, { maxBytes: 8 * 1024 * 1024, maxDepth: 64, maxNodes: 200000, maxArrayLength: 1000 });
     if (!Array.isArray(additions) || additions.some(row => !row || typeof row !== 'object' || Array.isArray(row))) throw new ProjectError('VALIDATION_FAILED', 'Authored records must be JSON objects');
     const captured = JSON.parse(JSON.stringify(additions)) as JsonRecord[];
     return this.#serial(async () => {
       try {
       if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1 || this.#state.project.revision !== expectedRevision) throw new ProjectError('REVISION_CONFLICT', 'Project revision changed before evidence append');
+      if (!isCurrent()) throw new ProjectError('REVISION_CONFLICT', 'Evidence selection changed before append');
       if (captured.length) await this.#save({ ...this.document, authoredRecords: [...this.document.authoredRecords, ...captured] });
       else this.#state = await this.store.confirmRevision(this.#state.project.id, expectedRevision);
       if (this.#state.durability === 'memory') this.#state = { ...this.#state, unsaved: true, warning: this.#state.warning ?? 'Project changes are in memory. Export a portable copy before closing.' };

@@ -2,7 +2,7 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "62cf65fe3257a3c03148fae8f0a87bb04e135f479dd2d2d1a34ac6c4dd485f15"
+    "sha256": "a76dd39c9b147f7b845d45b62d194dc2cbd918e713079699f13c193df704ff6e"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
@@ -771,7 +771,7 @@
     },
     {
       "path": "apps/headless/src/project-session.ts",
-      "sha256": "d52e112f2629c0f3ff26fedb4774608c39de2c83f05fceb00b5fdbc33a2ff159"
+      "sha256": "721b02814d6528cbae31e12cb02124be1a232cd150e1584a79de8747f428f776"
     },
     {
       "path": "apps/headless/src/shared-material-study-session.ts",
@@ -1387,7 +1387,7 @@
     },
     {
       "path": "apps/web/cafes-field/view.mjs",
-      "sha256": "031a9b5953be5e47425d111dc379176d1c65e6baee4eb7d17d24164c831cd58f"
+      "sha256": "e094dbae7add384b25919c59df94412dbe8d30322f9efe8e11c3a8d7bb2be617"
     },
     {
       "path": "packages/data/src/cafes-browser-catalogue.mjs",
@@ -1404,6 +1404,10 @@
     {
       "path": "dataviewer/clients/cafes-spatial-catalogue.mjs",
       "sha256": "f5e486517d4c8c7cecc05aa30a5620bbbe4a4b9e6c12ee336db7d0f9a38b78f2"
+    },
+    {
+      "path": "apps/headless/src/cafes-field-project.mjs",
+      "sha256": "4a8bbc5cb6bf5a2de6c9186a0db01452e7de1d5f22b68afb5fe3bcc4dcd11de0"
     }
   ],
   "assets": [

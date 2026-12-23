@@ -1,0 +1,87 @@
+name: CAFES field study workbench fixture
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  parity:
+    if: >-
+      github.repository == 'wowo515151/crystal-developer' && github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Retrieve the pinned owned build and fixed CAFES fixture sources
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone '/scripts/owned-workbench-manifest.json' '/electronic-pipeline/fixtures/cafes-qm9/catalogue/stage-report.json'
+          git checkout --detach FETCH_HEAD
+          report='electronic-pipeline/fixtures/cafes-qm9/catalogue/stage-report.json'
+          [[ "$(sha256sum "$report" | cut -d ' ' -f 1)" == '0b12fdd27ba24c6a47d046a487e77c351fbba393d63a8e4b15ea36fad83b3a9e' ]]
+          payloads=$(jq -er '
+            if .schema == 1 and .license == "CC BY 4.0" and .retainedSampleCount == 100 and
+              (.payloads | length) == 100 and ([.payloads[].sampleId] | unique | length) == 100 and
+              all(.payloads[]; (.sampleId | test("^qm9_[0-9]{6}:frame-[0-9]{6}$")) and
+                .artifact == ("payloads/" + (.sampleId | sub(":"; "__")) + ".json.gz"))
+            then .payloads[].artifact else error("invalid CAFES scope") end' "$report")
+          manifest='scripts/owned-workbench-manifest.json'
+          jq -e '.version == 1 and (.modules | length > 0) and (.assets | length > 0)' "$manifest" >/dev/null
+          paths=("/$manifest" '/scripts/build-owned-workbench.mjs' '/scripts/verify-cafes-field-study-browser.mjs'
+            '/tests/cafes-field-study-browser-fixture.mjs' '/apps/web/cafes-field/view.mjs'
+            '/apps/headless/src/native-cafes-catalogue-derived.mjs' '/packages/data/src/cafes-browser-catalogue.mjs'
+            '/packages/data/src/cafes-derived-field.mjs' '/packages/data/src/cafes-catalogue-selection.mjs'
+            '/dataviewer/clients/cafes-spatial-catalogue.mjs'
+            '/electronic-pipeline/fixtures/baseline-728871/library.json'
+            '/electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz'
+            '/electronic-pipeline/fixtures/cafes-qm9/NOTICE.md'
+            '/electronic-pipeline/fixtures/cafes-qm9/catalogue/catalogue.json'
+            "/$report")
+          while IFS= read -r payload; do
+            [[ "$payload" =~ ^payloads/qm9_[0-9]{6}__frame-[0-9]{6}\.json\.gz$ ]]
+            paths+=("/electronic-pipeline/fixtures/cafes-qm9/catalogue/$payload")
+          done <<< "$payloads"
+          while IFS= read -r file; do
+            case "$file" in
+              LICENSE|THIRD_PARTY_NOTICES) ;;
+              detector-reference/*.json|literature-pipeline/*.json|reference-pipeline/*.json|solar-reference/*.json)
+                [[ "$file" =~ ^(detector-reference|literature-pipeline|reference-pipeline|solar-reference)/[A-Za-z0-9_./-]+\.json$ && "$file" != *..* ]] ;;
+              *) [[ "$file" =~ ^(apps/web|apps/headless|packages|dataviewer|scripts|recipe-pipeline|electronic-pipeline)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
+            esac
+            paths+=("/$file")
+          done < <(jq -r '(.modules[]?.path, .assets[]?.path, .browserWorkers[]?.path, .entry.path, .html.path, .style.path, .standalone.html.path, .standalone.style.path, .standaloneChainB.html.path, .notices[]?.path) | select(. != null)' "$manifest")
+          git sparse-checkout set --no-cone "${paths[@]}"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+      - name: Verify opt-in workbench at Pages subpath
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" && -x /opt/google/chrome/google-chrome ]]
+          "$node" --experimental-strip-types scripts/verify-cafes-field-study-browser.mjs
