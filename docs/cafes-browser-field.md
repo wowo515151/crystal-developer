@@ -18,3 +18,17 @@ The hosted harness provisions only two payloads and compares their browser and
 native observations, including derived CUBE hashes. It also checks cancellation
 and an unprovisioned selection. This does not qualify all 100 records, scientific
 accuracy, a public deployment, or integration into the owned workbench.
+
+## Optional owned-workbench catalogue
+
+The owned-workbench builder accepts `{ cafes: 'catalogue' }` to provision the
+100 retained compact viewer payloads, both indexes, and the source notice.
+The default build remains unprovisioned. `{ cafes: true }` retains the existing
+two-payload fixture. Raw samples and the source shard are excluded.
+
+The hosted catalogue fixture checks the build budget, every payload identity,
+two additional browser/native field comparisons, cancellation, and a deliberately
+withheld HTTP asset. This covers the retained first-shard selection and does not
+establish all-field accuracy, broader dataset coverage, or public deployment.
+Li and Sun's CC BY 4.0 attribution and conversion details are in
+`cafes-catalogue-assets/NOTICE.md` in catalogue-mode builds.

@@ -39,7 +39,7 @@ export function rewriteOwnedModule(source, path, allowed) {
 }
 /** Create a new static directory. Existing directories are never removed or overwritten. */
 export function buildOwnedWorkbench(output, root = rootDefault, { cafes = false } = {}) {
-  check(typeof cafes === 'boolean', 'Invalid CAFES provisioning option');
+  check(cafes === false || cafes === true || cafes === 'catalogue', 'Invalid CAFES provisioning option');
   root = realpathSync(root);
   check(typeof output === 'string' && output.length > 0, 'A new output directory is required');
   output = resolve(output);
@@ -106,18 +106,41 @@ export function buildOwnedWorkbench(output, root = rootDefault, { cafes = false 
     check(!files.has(path), 'Duplicate orbital asset');
     files.set(path, readPinned(root, { path: orbitalRoot + relative, sha256 }, true));
   }
-  // Opt-in, fixed CAFES data only. The catalogue and report are shared by all views.
+  // Opt-in, fixed CAFES data only. The catalogue mode includes the 100
+  // retained compact viewer payloads. Raw samples and source shards are excluded.
   if (cafes) {
     const rootPath = 'electronic-pipeline/fixtures/cafes-qm9/catalogue/';
-    for (const [relative, sha256] of [
-      ['catalogue.json', '26b7860c82a274ba178cccde5063534b14dde1dd4539217c4be0fad28dbedc6d'],
-      ['stage-report.json', '0b12fdd27ba24c6a47d046a487e77c351fbba393d63a8e4b15ea36fad83b3a9e'],
-      ['payloads/qm9_000001__frame-000217.json.gz', '0b3e3d495ff6ae464e18ed7cf1825661ff2aac1fbcf02346c9bc23a8cf43083c'],
-      ['payloads/qm9_000002__frame-000226.json.gz', 'c2ecc3c016d3ad78cd651375a9b45e92fb3cd5450bb3c0c36935eb30472c77f0']
-    ]) {
+    const addCafes = (relative, sha256, bytes) => {
       const path = 'cafes-catalogue-assets/' + relative;
       check(!files.has(path), 'Duplicate CAFES asset');
-      files.set(path, readPinned(root, { path: rootPath + relative, sha256 }, true));
+      const body = readPinned(root, { path: rootPath + relative, sha256 }, true);
+      if (bytes !== undefined) check(body.length === bytes, 'CAFES asset size');
+      files.set(path, body);
+      return body;
+    };
+    addCafes('catalogue.json', '26b7860c82a274ba178cccde5063534b14dde1dd4539217c4be0fad28dbedc6d');
+    const reportBytes = addCafes('stage-report.json', '0b12fdd27ba24c6a47d046a487e77c351fbba393d63a8e4b15ea36fad83b3a9e');
+    if (cafes === true) {
+      addCafes('payloads/qm9_000001__frame-000217.json.gz', '0b3e3d495ff6ae464e18ed7cf1825661ff2aac1fbcf02346c9bc23a8cf43083c');
+      addCafes('payloads/qm9_000002__frame-000226.json.gz', 'c2ecc3c016d3ad78cd651375a9b45e92fb3cd5450bb3c0c36935eb30472c77f0');
+    } else {
+      const report = JSON.parse(reportBytes.toString('utf8'));
+      check(report.schema === 1 && report.license === 'CC BY 4.0' && report.doi === '10.5281/zenodo.23068308' &&
+        report.retainedSampleCount === 100 && Array.isArray(report.payloads) && report.payloads.length === 100 &&
+        report.viewerPayloadsGzipBytes === 16983490, 'CAFES catalogue scope');
+      const ids = new Set(); let total = 0;
+      for (const row of report.payloads) {
+        check(/^qm9_\d{6}:frame-\d{6}$/.test(row.sampleId ?? '') && !ids.has(row.sampleId) &&
+          row.artifact === 'payloads/' + row.sampleId.replace(':', '__') + '.json.gz' &&
+          /^[a-f0-9]{64}$/.test(row.gzipSHA256 ?? '') && Number.isSafeInteger(row.gzipBytes) &&
+          row.gzipBytes > 0 && row.gzipBytes <= 6 * 1024 * 1024, 'CAFES payload identity');
+        ids.add(row.sampleId); total += row.gzipBytes;
+        addCafes(row.artifact, row.gzipSHA256, row.gzipBytes);
+      }
+      check(total === report.viewerPayloadsGzipBytes, 'CAFES payload total');
+      const notice = readPinned(root, { path: 'electronic-pipeline/fixtures/cafes-qm9/NOTICE.md',
+        sha256: '1d2218d9c70b257955d8c33dca16aab6ac526eeb83d87c8b730e5d2d26db0eea' });
+      files.set('cafes-catalogue-assets/NOTICE.md', notice);
     }
   }
   // Optional, already provisioned OCL assets. Building never acquires solver code.
@@ -172,6 +195,10 @@ export function buildOwnedWorkbench(output, root = rootDefault, { cafes = false 
     .map(([path, bytes]) => ({ path, sha256: digest(bytes), bytes: bytes.length }));
   files.set('workbench-build.json', Buffer.from(JSON.stringify({ version: 1, files: outputManifest,
     identityInputs }, null, 2) + '\n'));
+  if (cafes === 'catalogue') {
+    const totalBytes = [...files.values()].reduce((sum, bytes) => sum + bytes.length, 0);
+    check(files.size <= 512 && totalBytes <= 64 * 1024 * 1024, 'CAFES catalogue build budget');
+  }
   mkdirSync(output); // Exclusive creation prevents replacing an existing artifact.
   for (const [path, bytes] of files) {
     check(safePath(path), 'Unsafe output path');
