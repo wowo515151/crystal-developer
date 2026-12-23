@@ -36,3 +36,4 @@ jobs:
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ "$("$node" --version)" == v24.22.3 ]]
           "$node" --test tests/pubchem-solver-selection.test.mjs tests/pubchem-mmff94-standalone.test.mjs
+          EXPECTED_SHA="$EXPECTED_SHA" "$node" scripts/check-pubchem-mmff94-browser.mjs
