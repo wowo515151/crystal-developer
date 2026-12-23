@@ -135,7 +135,6 @@ async function executeGraph<D extends GraphDefinition, I, V extends 1 | 2>(plan:
             return freezeChain({ id: key, status: 'succeeded' as const, artifact: { sha256, value }, receipt });
           };
           const options = { runId: plan.definition.id + ':' + key, signal: taskSignal, timeoutMs: plan.definition.limits.timeoutMs };
-          if (!bounds) return nativeScheduler.schedule(work, options);
           // The local slot remains occupied until the global scheduler acknowledges actual release.
           const tracked = nativeScheduler.scheduleTracked(work, options);
           return (async () => { try { return await tracked.result; } finally { await tracked.settled; } })();
@@ -154,8 +153,7 @@ async function executeGraph<D extends GraphDefinition, I, V extends 1 | 2>(plan:
   finally {
     clearTimeout(deadline); signal?.removeEventListener('abort', cancel);
     scheduler.close();
-    // A bounded v2 outcome may return while an uncooperative slot remains held.
-    if (!bounds) await scheduler.drained();
+    // A cancelled or timed-out outcome may return while an uncooperative slot remains held.
   }
   return freezeChain({ schemaVersion: version, executionKind: 'native' as const, definition: plan.definition, inputs: plan.inputs,
     definitionSHA256: plan.definitionSHA256, inputsSHA256: plan.inputsSHA256, results,

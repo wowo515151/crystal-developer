@@ -75,8 +75,8 @@ test('cancelled and timed-out late native results never populate cache or releas
     const timers = [];
     const clock = { after(_ms, callback) { const timer = { callback, cleared: false }; timers.push(timer); return () => { timer.cleared = true; }; } };
     class DelayedScheduler extends NativeScheduler {
-      schedule(task, options) {
-        return super.schedule(async signal => {
+      scheduleTracked(task, options) {
+        return super.scheduleTracked(async signal => {
           const value = await task(signal);
           reached.resolve(); await release.promise; return value;
         }, options);

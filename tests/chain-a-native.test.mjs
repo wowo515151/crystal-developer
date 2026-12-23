@@ -87,9 +87,9 @@ test('chain cancellation withholds in-flight results and retains completed indep
   const ready = new Promise(resolve => { started = resolve; });
   const completed = new Promise(resolve => { histogramDone = resolve; });
   class DelayedScheduler extends NativeScheduler {
-    schedule(task, options) {
+    scheduleTracked(task, options) {
       const delay = options.runId.endsWith(':badProject');
-      return super.schedule(async signal => {
+      return super.scheduleTracked(async signal => {
         const result = await task(signal);
         if (options.runId.endsWith(':histogram')) histogramDone();
         if (delay) { started(); await gate; }
@@ -117,8 +117,8 @@ test('caller cancellation removes queued chain work', async () => {
   let queued;
   const ready = new Promise(resolve => { queued = resolve; });
   class ObservedScheduler extends NativeScheduler {
-    schedule(task, options) {
-      const result = super.schedule(task, options);
+    scheduleTracked(task, options) {
+      const result = super.scheduleTracked(task, options);
       if (options.runId.startsWith('chainA:')) queued();
       return result;
     }
