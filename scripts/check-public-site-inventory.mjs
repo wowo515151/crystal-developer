@@ -9,6 +9,8 @@ import { checkPublicSolverInventory, publicSolverReceipts } from './check-public
 import { projectPublicSolverCatalogue } from './project-public-solver-catalogue.mjs';
 import { checkPublicDataViewerSource } from './check-public-dataviewer-source-origin.mjs';
 import { versionDataViewerText } from './version-dataviewer-assets.mjs';
+import { isPublicProfileVerification } from './public-profile-verification-identity.mjs';
+import { publicInventoryFailureAnnotation } from './public-inventory-diagnostics.mjs';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 
@@ -36,7 +38,18 @@ export function assertNativePackReceipts(nativeFiles, packs) {
 
 // Checks the actual pre-metadata site inventory. Other builder-specific
 // staging and rights checks remain necessary for the generated runtime assets.
-export function checkPublicSiteInventory({ root, files, stages, sourceRoot = process.cwd(), commit = process.env.GITHUB_SHA }) {
+export function checkPublicSiteInventory(options) {
+  let phase = 'initial';
+  try {
+    return checkPublicSiteInventoryImpl(options, value => { phase = value; });
+  } catch (error) {
+    if (isPublicProfileVerification(process.env)) console.log(publicInventoryFailureAnnotation(phase));
+    throw error;
+  }
+}
+
+function checkPublicSiteInventoryImpl({ root, files, stages, sourceRoot = process.cwd(), commit = process.env.GITHUB_SHA }, setPhase) {
+  setPhase('path-safety');
   const byPath = new Map(files.map(file => [file.path, file]));
   assert.equal(byPath.size, files.length);
   for (const file of files) {
@@ -44,6 +57,7 @@ export function checkPublicSiteInventory({ root, files, stages, sourceRoot = pro
     assert.ok(!/gansu[^/]*\.(?:wasm|zip|gz)$|\/gansu-runtime\//iu.test(file.path), 'held GANSU runtime is forbidden');
   }
   const readJson = relative => JSON.parse(readFileSync(path.join(root, ...relative.split('/')), 'utf8'));
+  setPhase('withheld-catalogue');
   const sourceCatalogue = JSON.parse(readFileSync(path.join(sourceRoot, 'dataviewer/solvers/catalogue.json'), 'utf8'));
   const { catalogue, withheld } = projectPublicSolverCatalogue(sourceCatalogue, sourceRoot);
   assert.deepEqual(readJson('dataviewer/solvers/catalogue.json'), catalogue);
@@ -53,6 +67,7 @@ export function checkPublicSiteInventory({ root, files, stages, sourceRoot = pro
   for (const item of withheld) {
     assert.ok(!files.some(file => file.path.startsWith(`${item.directory}/`)), `held ${item.id} runtime found in site`);
   }
+  setPhase('pack-receipts');
   const packs = projectPublicWorkbenchPacks(path.join(sourceRoot, 'apps/web/public/data-packs'));
   const actualPacks = files.filter(file => file.path.startsWith('data-packs/'));
   assert.equal(actualPacks.length, packs.length);
@@ -60,6 +75,7 @@ export function checkPublicSiteInventory({ root, files, stages, sourceRoot = pro
     const actual = byPath.get(`data-packs/${pack.path}`);
     assert.ok(actual); assert.equal(actual.bytes, pack.bytes); assert.equal(actual.sha256, pack.sha256);
   }
+  setPhase('electronic-inventory');
   const manifest = readJson('dataviewer/orbitals/library.json');
   assertPublicElectronicInventory(manifest);
   assert.equal(manifest.datasets.length, 101);
@@ -68,6 +84,7 @@ export function checkPublicSiteInventory({ root, files, stages, sourceRoot = pro
   const heldHashes = new Set(historical.datasets.filter(dataset => dataset.id !== 'materials-cloud-al-neutral')
     .flatMap(dataset => dataset.fields.map(field => field.sha256)));
   assert.ok(files.every(file => !heldHashes.has(file.sha256)), 'held electronic payload found in site');
+  setPhase('native-build-inventory');
   const original = readJson('asset-inventory.json');
   assertNativePackReceipts(original.files, packs);
   for (const entry of original.files) {
@@ -75,6 +92,7 @@ export function checkPublicSiteInventory({ root, files, stages, sourceRoot = pro
     assert.ok(actual, `missing original workbench file ${entry.path}`);
     assert.equal(actual.bytes, entry.bytes); assert.equal(actual.sha256, entry.sha256);
   }
+  setPhase('renderer-notices');
   const notices = readJson('third-party/notices.json');
   for (const component of notices.components.filter(item => item.role === 'observed-browser-bundle')) {
     assert.ok(component.licenses.length, `missing browser license text for ${component.name}`);
@@ -97,13 +115,17 @@ export function checkPublicSiteInventory({ root, files, stages, sourceRoot = pro
   const portal = readFileSync(path.join(sourceRoot, 'dataviewer-portal.html'));
   assert.equal(byPath.get('index.html')?.sha256, sha(portal));
   assert.equal(byPath.get('LICENSE')?.sha256, sha(readFileSync(path.join(sourceRoot, 'LICENSE'))));
+  setPhase('solver-receipts');
   const solverInventory = checkPublicSolverInventory(files, stages);
+  setPhase('source-transform');
   const sourceFiles = checkPublicDataViewerSource(files, { root: sourceRoot, commit });
+  setPhase('scheduler');
   const scheduler = versionDataViewerText(stripTypeScriptTypes(readFileSync(path.join(sourceRoot,
     'packages/runner/src/scheduler.ts'), 'utf8'), { mode: 'strip' }), 'native-scheduler.mjs', commit);
   assert.equal(byPath.get('dataviewer/solvers/adapters/native-scheduler.mjs')?.sha256, sha(scheduler),
     'generated scheduler must match the first-party TypeScript source');
   // Every emitted path must be covered by an independently checked origin.
+  setPhase('origin-registration');
   const origins = new Map();
   const register = (relative, origin) => {
     assert.ok(!origins.has(relative), `ambiguous public origin: ${relative}`);
@@ -126,6 +148,7 @@ export function checkPublicSiteInventory({ root, files, stages, sourceRoot = pro
     'dataviewer/solvers/adapters/native-scheduler.mjs']) {
     if (!origins.has(relative)) register(relative, 'checked-builder-output');
   }
+  setPhase('origin-completeness');
   for (const file of files) assert.ok(origins.has(file.path), `unclassified public site path: ${file.path}`);
   const originRows = files.map(file => ({ path: file.path, sha256: file.sha256, origin: origins.get(file.path) }));
   const originCounts = {};
