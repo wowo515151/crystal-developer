@@ -47,6 +47,12 @@ try {
   await wait(() => el('project-id').value !== previous && el('project-state').textContent.includes('indexeddb'));
   check(!output.dataset.result && !output.textContent, 'PROJECT_CLEAR');
   report = { ok: true, result, staleSuppressed: true, wrongRouteRejected: true, invalidRejected: true, projectCleared: true };
-} catch { report = { ok: false, phase }; }
+} catch (error) {
+  const phases = ['CREATE', 'ROUTE', 'CALCULATE', 'STALE', 'WRONG_ROUTE', 'INVALID', 'PROJECT'];
+  const codes = ['RESULT', 'STALE', 'ROUTE', 'INVALID', 'PROJECT_CLEAR'];
+  const code = error?.message === 'TIMEOUT_' + phase ? 'TIMEOUT' :
+    codes.includes(error?.message) ? error.message : 'UNCLASSIFIED';
+  report = { ok: false, phase: phases.includes(phase) ? phase : 'UNKNOWN', code };
+}
 await fetch('/__mgo_recovery_result', { method: 'POST', headers: { 'content-type': 'application/json',
   'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify(report) });

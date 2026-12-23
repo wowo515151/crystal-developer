@@ -73,7 +73,13 @@ try {
   browser.once('exit', () => reject(Error(/No usable sandbox|Failed to move to new namespace/i.test(diagnostic) ? 'BROWSER_SANDBOX' : 'BROWSER_EXIT')));
   timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
   const report = await outcome;
-  check(report.ok && report.staleSuppressed && report.wrongRouteRejected && report.invalidRejected &&
+  if (report.ok !== true) {
+    const phases = ['CREATE', 'ROUTE', 'CALCULATE', 'STALE', 'WRONG_ROUTE', 'INVALID', 'PROJECT'];
+    const codes = ['TIMEOUT', 'RESULT', 'STALE', 'ROUTE', 'INVALID', 'PROJECT_CLEAR'];
+    throw Error('FIXTURE_' + (phases.includes(report.phase) ? report.phase : 'UNKNOWN') + '_' +
+      (codes.includes(report.code) ? report.code : 'UNCLASSIFIED'));
+  }
+  check(report.staleSuppressed && report.wrongRouteRejected && report.invalidRejected &&
     report.projectCleared && isDeepStrictEqual(report.result, native), 'BROWSER_NATIVE_PARITY');
   result = { commit: expected, runId: process.env.GITHUB_RUN_ID, chrome: '158.0.8127.88',
     buildManifestSHA256: built.manifestSHA256, fixtureSHA256: sha(fixture), resultSHA256: sha(JSON.stringify(native)),
