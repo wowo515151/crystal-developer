@@ -74,7 +74,7 @@ try {
   timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
   const report = await outcome;
   if (report.ok !== true) {
-    const phases = ['CREATE', 'ROUTE', 'CALCULATE', 'STALE', 'WRONG_ROUTE', 'INVALID', 'PROJECT'];
+    const phases = ['BOOT', 'CREATE', 'ROUTE', 'CALCULATE', 'STALE', 'WRONG_ROUTE', 'INVALID', 'PROJECT'];
     const codes = ['TIMEOUT', 'RESULT', 'STALE', 'ROUTE', 'INVALID', 'PROJECT_CLEAR'];
     throw Error('FIXTURE_' + (phases.includes(report.phase) ? report.phase : 'UNKNOWN') + '_' +
       (codes.includes(report.code) ? report.code : 'UNCLASSIFIED'));

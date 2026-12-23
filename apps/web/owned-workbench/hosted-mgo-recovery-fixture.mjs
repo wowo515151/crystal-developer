@@ -7,8 +7,11 @@ async function wait(predicate) {
     await new Promise(resolve => setTimeout(resolve, 20));
   }
 }
-let phase = 'CREATE', report;
+let phase = 'BOOT', report;
 try {
+  // The workbench entry has top-level asynchronous initialization.
+  await import('./entry.mjs');
+  phase = 'CREATE';
   el('title').value = 'MgO recovery qualification';
   el('create').click();
   await wait(() => el('project-state').textContent.includes('indexeddb') && el('project-id').value.startsWith('project:'));
@@ -48,7 +51,7 @@ try {
   check(!output.dataset.result && !output.textContent, 'PROJECT_CLEAR');
   report = { ok: true, result, staleSuppressed: true, wrongRouteRejected: true, invalidRejected: true, projectCleared: true };
 } catch (error) {
-  const phases = ['CREATE', 'ROUTE', 'CALCULATE', 'STALE', 'WRONG_ROUTE', 'INVALID', 'PROJECT'];
+  const phases = ['BOOT', 'CREATE', 'ROUTE', 'CALCULATE', 'STALE', 'WRONG_ROUTE', 'INVALID', 'PROJECT'];
   const codes = ['RESULT', 'STALE', 'ROUTE', 'INVALID', 'PROJECT_CLEAR'];
   const code = error?.message === 'TIMEOUT_' + phase ? 'TIMEOUT' :
     codes.includes(error?.message) ? error.message : 'UNCLASSIFIED';
