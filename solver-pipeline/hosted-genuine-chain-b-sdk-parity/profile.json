@@ -477,9 +477,9 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-genuine-chain-b-sdk-parity.mjs",
-      "gitBlob": "25eefb9e71fd3227671999c7a2aab29e20b5a090",
-      "sha256": "3c55568d24a8e4ce8bfd83340f6b07d0340476e9b0c83b09e53668ac03dae9a0",
-      "bytes": 6936
+      "gitBlob": "5b6a98716f4230080f12ad5b9b7a91c34f76b202",
+      "sha256": "72b1ca627dfe027865e71332bcab0f9acd9d2a63e7070616150480bd7890ad52",
+      "bytes": 6942
     },
     {
       "path": "apps/web/owned-workbench/hosted-genuine-chain-b-selected-lineage.mjs",
@@ -2295,9 +2295,9 @@
     },
     {
       "path": "scripts/verify-genuine-chain-b-sdk-parity.mjs",
-      "gitBlob": "470da9c3243a74e41190e88ebd7eac0e6724efa5",
-      "sha256": "7d686b5f68885b72734c8758197735600d3988289d4dd4eb2c1e8bb7deb7e02e",
-      "bytes": 11229
+      "gitBlob": "a48b201c43193ec96b80898de23adb056f08087e",
+      "sha256": "6f6be9951782db1c6ba5509514a014772a3555c81a8d19c493b125f9354440ce",
+      "bytes": 11309
     },
     {
       "path": "scripts/verify-genuine-chain-b-selected-lineage.mjs",

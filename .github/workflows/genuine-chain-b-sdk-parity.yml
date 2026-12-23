@@ -1,4 +1,4 @@
-name: Genuine Chain B SDK, agent and workbench parity
+name: Genuine Chain B native SDK and agent selection with cross-runtime observation
 on:
   workflow_dispatch:
     inputs:
@@ -47,7 +47,7 @@ jobs:
           profile='solver-pipeline/hosted-genuine-chain-b-sdk-parity/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '945fc5ab3cfd0e2571524fbeb7ad0c916273b41769fb3d352c541857a465ccb5' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '8dc599c2d4521aff749d3ce2f21cde13fee1eb48e47cb2a92feace9d5b6713f1' ]]
           jq -e '.version == 1 and (.files | length) == 387 and (.assets | length) == 0' "$profile" >/dev/null
           paths=("/$profile" '/.github/workflows/genuine-chain-b-sdk-parity.yml')
           while IFS= read -r file; do
@@ -62,7 +62,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
-          RUNNER_SHA256: 7d686b5f68885b72734c8758197735600d3988289d4dd4eb2c1e8bb7deb7e02e
+          RUNNER_SHA256: 6f6be9951782db1c6ba5509514a014772a3555c81a8d19c493b125f9354440ce
         shell: bash
         run: |
           set -euo pipefail
@@ -127,5 +127,8 @@ jobs:
         if: ${{ success() && steps.exercise.outcome == 'success' }}
         run: ':'
       - name: sameSeed=${{ steps.exercise.outputs.sameSeed }}
+        if: ${{ success() && steps.exercise.outcome == 'success' }}
+        run: ':'
+      - name: crossRuntimeQualified=${{ steps.exercise.outputs.crossRuntimeQualified }}
         if: ${{ success() && steps.exercise.outcome == 'success' }}
         run: ':'

@@ -131,7 +131,7 @@ try {
   check(report.ok === true && bridgeUsed, 'FIXTURE_' + report.phase);
   result = { sourceCommit: expected, probeId: probe, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
     node: process.versions.node, imageVersion: process.env.ImageVersion, chrome: '158.0.8127.88',
-    profileSHA256: sha(readFileSync(profilePath)), buildManifestSHA256: built.manifestSHA256, buildFiles: built.files, report };
+    profileSHA256: sha(readFileSync(profilePath)), buildManifestSHA256: built.manifestSHA256, buildFiles: built.files, report, crossRuntimeQualified:false };
 } catch (error) { primaryFailure = error; }
 finally {
   await finishChainBWorkbench({browser, server, serverStarted, timer, temp, runnerTemp:process.env.RUNNER_TEMP,
@@ -144,5 +144,6 @@ appendFileSync(process.env.GITHUB_OUTPUT, 'atoms=' + result.report.atoms +
   Object.entries(result.report.bindings).map(([key,value]) => key + '=' + value + '\n').join('') +
   'sameEnsemble=' + (result.report.bindings.browserEnsemble === result.report.bindings.nativeEnsemble) + '\n' +
   'sameCandidate=' + (result.report.bindings.browserCandidate === result.report.bindings.nativeCandidate) + '\n' +
-  'sameSeed=' + (result.report.bindings.browserSeed === result.report.bindings.nativeSeed) + '\n');
-console.log('GENUINE_CHAIN_B_SDK_PARITY=' + JSON.stringify({ ...result, cleanup }));
+  'sameSeed=' + (result.report.bindings.browserSeed === result.report.bindings.nativeSeed) + '\n' +
+  'crossRuntimeQualified=false\n');
+console.log('GENUINE_CHAIN_B_SDK_SELECTION_OBSERVATION=' + JSON.stringify({ ...result, cleanup }));

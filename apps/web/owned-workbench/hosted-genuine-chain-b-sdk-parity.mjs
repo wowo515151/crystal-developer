@@ -1,4 +1,4 @@
-// Genuine maintained-client capture. No source body leaves the temporary browser.
+// The genuine capture is transferred only to the temporary runner's loopback Node host.
 const check = (v, code) => { if (!v) throw Error(code); };
 const wait = async (predicate, code) => {
   const until = performance.now() + 45000;
