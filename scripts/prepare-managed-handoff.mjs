@@ -2,6 +2,26 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
+// Bind each publication operation to its target and intended revision and content.
+// Call before any mutation so duplicate rows cannot leave a partial publication.
+export function managedOperationIds(namespace, rows) {
+  if (typeof namespace !== 'string' || !/^[a-z0-9][a-z0-9-]{0,30}$/.test(namespace))
+    throw new Error('Invalid operation namespace');
+  const targets = new Set(), ids = new Set();
+  return rows.map(({ target, revision, old, next }) => {
+    if (typeof target !== 'string' || !target || target.split('/').some(p => !/^[A-Za-z0-9_.-]+$/.test(p) || p === '.' || p === '..') ||
+        !Number.isSafeInteger(revision) || revision < 0 || !/^[a-f0-9]{64}$/.test(old) || !/^[a-f0-9]{64}$/.test(next))
+      throw new Error('Invalid operation row');
+    if (targets.has(target.toLowerCase())) throw new Error('Duplicate operation target: ' + target);
+    targets.add(target.toLowerCase());
+    const digest = createHash('sha256').update(JSON.stringify([target, revision, old, next])).digest('hex');
+    const id = namespace + '-' + digest;
+    if (ids.has(id)) throw new Error('Duplicate operation ID');
+    ids.add(id);
+    return id;
+  });
+}
+
 // Check evidence before preparing a publication that will bind these files.
 export function verifyManagedEvidence(workspace, evidence) {
   const root = realpathSync(workspace);
