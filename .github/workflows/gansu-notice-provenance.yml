@@ -1,0 +1,43 @@
+name: GANSU pinned notice provenance screen
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  inspect:
+    if: >-
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/inspect-gansu-notice-provenance.mjs
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Inspect pinned upstream metadata without execution
+        id: screen
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo '4ac3a999b9920919463120be4e8fbc59bbbec87fbf7192304767f6c5989aa3f9  scripts/inspect-gansu-notice-provenance.mjs' | sha256sum --check --status
+          node scripts/inspect-gansu-notice-provenance.mjs
+      - name: Retain bounded metadata only
+        if: always()
+        env:
+          SCREEN: ${{ steps.screen.outputs.screen }}
+        run: printf '%s\n' "$SCREEN"
