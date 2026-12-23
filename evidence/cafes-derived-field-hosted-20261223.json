@@ -1,0 +1,43 @@
+{
+  "commit": "c321e26bd5a8424599662bcf3f10a9dc0eabc363",
+  "run": "https://github.com/wowo515151/crystal-developer/actions/runs/51415477398",
+  "conclusion": "success",
+  "scope": "existing DataViewer stored QH9 evaluator; no solver",
+  "gridPolicy": {
+    "spacingBohr": 0.45,
+    "marginBohr": 4.2,
+    "maxDimension": 36,
+    "maxVoxels": 35000
+  },
+  "results": [
+    {
+      "sample": "qm9_000001:frame-000217",
+      "field": "rhf-mo-1",
+      "voxels": 20412,
+      "cubeSHA256": "57d0b32f6c5b774392561c86d7a0d4f781061290c1182d91f56f5c902c220c7b",
+      "payloadSHA256": "0b3e3d495ff6ae464e18ed7cf1825661ff2aac1fbcf02346c9bc23a8cf43083c",
+      "decodedSHA256": "96075e4df5fc03d3d853c4b6a37e0f62aae01b32350741f4252d148bb078d52a",
+      "frameSHA256": "21ef6e46827ea20bc99f6289fdfa1ad7a7c1df136e715512ad476d190ba22d42"
+    },
+    {
+      "sample": "qm9_000002:frame-000226",
+      "field": "ccsd-density",
+      "voxels": 17550,
+      "cubeSHA256": "7cdc53faaaf21563804f1d64804ef25acf43aeee2333aaff814dadc6d9f87af4",
+      "payloadSHA256": "c2ecc3c016d3ad78cd651375a9b45e92fb3cd5450bb3c0c36935eb30472c77f0",
+      "decodedSHA256": "6c4920ca3073348fc047d8bf6018b36c4771b77665a0f16e4f1a6dd5f8308bb1",
+      "frameSHA256": "e6b40ea21e6bfef3a98b30edc57c72a80fde5b765fe64b5629f4c4b0787f4de7"
+    }
+  ],
+  "license": "CC BY 4.0; Tenghui Li and Chong Sun, DOI 10.5281/zenodo.23068308",
+  "checks": [
+    "SDK/agent equality",
+    "finite samples",
+    "missing, invalid and cancelled selection"
+  ],
+  "limits": [
+    "two fixed records only",
+    "display sampling; scientific accuracy not qualified",
+    "no public deployment"
+  ]
+}
