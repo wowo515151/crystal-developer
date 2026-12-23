@@ -7,6 +7,8 @@ import { gzipSync } from 'node:zlib';
 import { assertHostedEnvironment, inventoryInstalled } from './acquisition.mjs';
 import { assertNoRootExtensions, validateLock, validateManifest } from './bootstrap-policy.mjs';
 import { writeSiteDocumentation } from './site-documentation.mjs';
+import { projectPublicWorkbenchPacks } from './public-workbench-pack-projection.mjs';
+import { PUBLIC_RIGHTS_PROFILE } from './public-electronic-rights-projection.mjs';
 import { releaseHTMLInputs, releaseHTMLOutputs, entryStaticShell } from './release-entries.mjs';
 import { describeModuleChunk, productionModuleInventory } from './release-modules.mjs';
 import { browserErrorMetadata } from './hosted-browser.mjs';
@@ -125,10 +127,18 @@ try {
     runtimeVersion: 'quickjs-emscripten-core@' + toolchain.quickjs + ';release-sync@' + toolchain.quickjsVariant };
   inputs.build.nativeProfile = { r1Enabled: r1Flag === 'true', allowLoopbackTestOrigin: false, identity: nativeBuildIdentity };
   report.phase = 'production-build';
-  await build({ configFile: path.resolve('apps/web/vite.config.mjs'), base, mode: 'production', build: { outDir: dist, emptyOutDir: true, sourcemap: false },
+  const rightsProfile = process.env.DATAVIEWER_PUBLIC_RIGHTS_PROFILE;
+  assert.ok(rightsProfile === undefined || rightsProfile === PUBLIC_RIGHTS_PROFILE, 'unknown public rights profile');
+  const publicRights = rightsProfile === PUBLIC_RIGHTS_PROFILE;
+  await build({ configFile: path.resolve('apps/web/vite.config.mjs'), base, mode: 'production',
+    ...(publicRights ? { publicDir: false } : {}), build: { outDir: dist, emptyOutDir: true, sourcemap: false },
     define: { __CRYSTAL_RELEASE_IDENTITY__: JSON.stringify(nativeBuildIdentity), __CRYSTAL_R1_ENABLED__: r1Flag,
       __CRYSTAL_ALLOW_LOOPBACK_TEST__: 'false' },
     plugins: [inventoryPlugin('main')], worker: { plugins: () => [inventoryPlugin('worker')] } });
+  if (publicRights) {
+    const files = projectPublicWorkbenchPacks(path.resolve('apps/web/public/data-packs'), path.join(dist, 'data-packs'));
+    report.checks.push({ name: 'exact-rights-filtered-workbench-packs', state: 'passed', files });
+  }
   report.checks.push({ name: 'single-production-build', state: 'passed' }); save();
   report.phase = 'module-inventory';
   report.moduleRecords = { total: moduleRecords.length, main: moduleRecords.filter(record => record.lane === 'main').length,

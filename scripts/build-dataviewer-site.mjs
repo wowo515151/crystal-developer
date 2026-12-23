@@ -7,6 +7,7 @@ import { validateElectronicPackage } from './validate-electronic-package.mjs';
 import { buildCafesSpatialLibrary } from './build-cafes-spatial-library.mjs';
 import { stageVerifiedElectronicBaseline } from './stage-verified-electronic-baseline.mjs';
 import { PUBLIC_RIGHTS_PROFILE } from './public-electronic-rights-projection.mjs';
+import { checkPublicSiteInventory } from './check-public-site-inventory.mjs';
 import { versionDataViewerAssets } from './version-dataviewer-assets.mjs';
 import { emitDataViewerSolverScheduler, stageDataViewerSelectedSolvers, stageDataViewerHighsLP, stageDataViewerWebgpuMd } from './stage-dataviewer-selected-solvers.mjs';
 import { assertHostedEnvironment } from './acquisition.mjs';
@@ -528,8 +529,11 @@ function walk(directory, collected = [], prefix = '') {
 }
 setBuildDiagnosticContext('site-inventory');
 const files = walk(dist);
+const publicInventoryCheck = rightsProfile === PUBLIC_RIGHTS_PROFILE
+  ? checkPublicSiteInventory({ root: dist, files }) : null;
 const record = {
   schema: 1,
+  ...(publicInventoryCheck ? { publicInventoryCheck } : {}),
   application: 'Crystal DataViewer + CrystalDeveloper workbench',
   source: { repository: process.env.GITHUB_REPOSITORY, ref: process.env.GITHUB_REF, commit: process.env.GITHUB_SHA,
     workflowRunId: process.env.GITHUB_RUN_ID, workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT },
