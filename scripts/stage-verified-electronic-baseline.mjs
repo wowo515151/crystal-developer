@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { projectPublicElectronicBaseline } from './public-electronic-rights-projection.mjs';
 
 const ORIGINAL_MANIFEST_SHA256 = '6bf935d3aa5736a17918667e472ee3e35fef5da9ce94075640115f25459810dd';
 const ORIGINAL_COMMIT = '728871f0e10bc60d63377e19cc2cc7e5a216afb9';
@@ -53,7 +54,7 @@ function baselineNotices(manifest) {
 }
 
 export function stageVerifiedElectronicBaseline({ sourceRoot = fixtureRoot, destinationRoot = outputRoot,
-  outputEvidencePath = evidencePath, identity = {} } = {}) {
+  outputEvidencePath = evidencePath, identity = {}, publicRights = false } = {}) {
   const source = path.resolve(sourceRoot), destination = path.resolve(destinationRoot);
   const repository = identity.sourceRepository || process.env.GITHUB_REPOSITORY;
   const ref = identity.sourceRef || process.env.GITHUB_REF;
@@ -73,6 +74,13 @@ export function stageVerifiedElectronicBaseline({ sourceRoot = fixtureRoot, dest
   assert.equal(manifest.datasets.length, 9);
   const fieldCount = manifest.datasets.reduce((sum, dataset) => sum + dataset.fields.length, 0);
   assert.equal(fieldCount, 32);
+  let withheld = [];
+  if (publicRights) {
+    const projection = projectPublicElectronicBaseline(manifest);
+    manifest.datasets = projection.datasets;
+    withheld = projection.withheld;
+    manifest.publicAvailability = { profile: 'al-only-v1', withheld };
+  }
   const expectedPaths = new Set();
   const verifiedAssets = [];
   let totalBytes = 0;
@@ -94,7 +102,7 @@ export function stageVerifiedElectronicBaseline({ sourceRoot = fixtureRoot, dest
       verifiedAssets.push({ datasetId: dataset.id, fieldId: field.id, path: relative, bytes: bytes.length, sha256: field.sha256 });
     }
   }
-  assert.equal(verifiedAssets.length, 32);
+  assert.equal(verifiedAssets.length, publicRights ? 1 : 32);
 
   // Only run binding fields change. Per-dataset source, license, geometry,
   // field definitions, and original field hashes stay byte-for-byte identical.
@@ -107,7 +115,15 @@ export function stageVerifiedElectronicBaseline({ sourceRoot = fixtureRoot, dest
   const manifestBytes = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
   assert.ok(manifestBytes.length <= MAX_MANIFEST_BYTES);
   writeFileSync(path.join(destination, 'library.json'), manifestBytes, { flag: 'wx' });
-  const notices = Buffer.from(baselineNotices(manifest), 'utf8');
+  const noticeText = publicRights ? [
+    'CrystalDeveloper DataViewer electronic field data notices', '',
+    `Aluminum source: ${manifest.datasets[0].source.url}; DOI: ${manifest.datasets[0].source.doi}; CC BY 4.0.`,
+    `Creators: ${manifest.datasets[0].source.creators.join('; ')}.`,
+    'The retained neutral aluminum charge-density field has an explicit QE convention assumption. The valence versus all-electron convention remains unresolved.',
+    'Other baseline fields are unavailable in the public package pending source eligibility and republication review.',
+    'No solver is run in this baseline reuse step. No endorsement by the data authors is implied.', '',
+  ].join('\n') : baselineNotices(manifest);
+  const notices = Buffer.from(noticeText, 'utf8');
   assert.equal(manifest.notices, 'NOTICES.txt');
   writeFileSync(path.join(destination, manifest.notices), notices, { flag: 'wx' });
 
@@ -122,6 +138,11 @@ export function stageVerifiedElectronicBaseline({ sourceRoot = fixtureRoot, dest
     deferredSources: [{ provider: 'ioChem-BD', status: 'not-included-in-release', providerRequests: 0,
       reason: 'The reviewed nine-dataset baseline is reused. The prior one-case stored-MO prototype remains historical evidence; no ioChem density was acquired.' }],
     baselineReuse: { state: 'verified', assets: verifiedAssets } };
+  if (publicRights) {
+    report.publicRights = { profile: 'al-only-v1', withheld };
+    report.datasetCount = manifest.datasets.length;
+    report.fieldCount = verifiedAssets.length;
+  }
   mkdirSync(path.dirname(outputEvidencePath), { recursive: true });
   writeFileSync(outputEvidencePath, `${JSON.stringify(report, null, 2)}\n`);
   return report;
