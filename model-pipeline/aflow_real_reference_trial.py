@@ -102,6 +102,10 @@ def _poscar_and_binding(record: dict[str, object]) -> tuple[bytes, str]:
     periodic = record.get("periodic")
     if periodic != [True, True, True]:
         raise ValueError("periodicity-unsupported")
+    coordinate_mode = record.get("coordinateMode", "direct")
+    if coordinate_mode not in ("direct", "cartesian"):
+        raise ValueError("coordinate-mode-unsupported")
+    coordinate_field = "fractional" if coordinate_mode == "direct" else "cartesian"
     sites = record.get("sites")
     if not isinstance(sites, list) or not sites:
         raise ValueError("sites-invalid")
@@ -120,12 +124,13 @@ def _poscar_and_binding(record: dict[str, object]) -> tuple[bytes, str]:
         element = species[0].get("element")
         if not isinstance(element, str) or not re.fullmatch(r"[A-Z][a-z]?$", element) or _number(species[0].get("occupancy")) != 1.0:
             raise ValueError("site-species-unsupported")
-        fractional = site.get("fractional")
-        if not isinstance(fractional, list) or len(fractional) != 3:
-            raise ValueError("fractional-coordinate-invalid")
-        for value in fractional:
+        coordinates = site.get(coordinate_field)
+        other_field = "cartesian" if coordinate_field == "fractional" else "fractional"
+        if other_field in site or not isinstance(coordinates, list) or len(coordinates) != 3:
+            raise ValueError("coordinate-shape-invalid")
+        for value in coordinates:
             _number(value)
-        normalized.append((element, site_id, fractional))
+        normalized.append((element, site_id, coordinates))
     # Stable sort only moves complete site rows into deterministic species blocks.
     normalized.sort(key=lambda row: row[0])
     species_order: list[str] = []
@@ -137,15 +142,16 @@ def _poscar_and_binding(record: dict[str, object]) -> tuple[bytes, str]:
         else:
             counts[-1] += 1
     binding = [{"siteId": site_id, "element": element,
-                "fractional": [_fmt(value) for value in fractional]}
-               for element, site_id, fractional in normalized]
+                coordinate_field: [_fmt(value) for value in coordinates]}
+               for element, site_id, coordinates in normalized]
     binding_bytes = json.dumps(binding, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     lines = ["AFLOW JARVIS reference input", "1.0"]
     lines.extend("  ".join(_fmt(value) for value in row) for row in vectors)
     lines.append("  ".join(species_order))
     lines.append("  ".join(str(value) for value in counts))
-    lines.append("Direct")
-    lines.extend("  ".join(_fmt(value) for value in fractional) for _, _, fractional in normalized)
+    # POSCAR scale 1 preserves Cartesian angstrom coordinates and lattice vectors.
+    lines.append("Direct" if coordinate_mode == "direct" else "Cartesian")
+    lines.extend("  ".join(_fmt(value) for value in coordinates) for _, _, coordinates in normalized)
     return ("\n".join(lines) + "\n").encode("ascii"), _digest(binding_bytes)
 
 

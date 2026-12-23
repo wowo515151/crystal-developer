@@ -17,7 +17,7 @@
     "seed": "jarvis-v11-chemistry-signature-prototype-20261223-1",
     "recordBound": 4096
   },
-  "prototype": "No prototype calls in this preflight. The existing pinned serializer supports fractional coordinates only; unsupported preparation is not a structural exclusion. Preserve original roles and all selected variants.",
+  "prototype": "No prototype calls in this preflight. The pinned serializer supports direct and Cartesian POSCAR coordinates at scale 1; preserve all selected variants and original roles.",
   "bounds": {
     "prototypeSeconds": 1200,
     "overallSeconds": 1500,
@@ -27,5 +27,7 @@
   },
   "freeze": "Seal selected and excluded membership, original roles, signature identities, preparation states, unknown prototype observations, source identities and unchanged base criteria before target access. No resampling, retuning or changes to prior cohorts.",
   "limits": "Scoped method-defined grouping only. Exact prototype and same-species composition grouping plus conservative anonymous stoichiometry are not proof of universal structural or physical equivalence. No independent experimental validation or production admission.",
-  "serializerSHA256": "f2622598590f3e8ffb99258fa7a9447fe84a8dacd8cbd8df2a9d8171cb4682bc"
+  "serializerSHA256": "148a4fd642730f10e15676ee2cdb727a7c824537e1b0062e95473baafe617c63",
+  "fixedSelectedMembershipSHA256": "610d1f40f6a20333eda4d6b00393f4f5d1bc654575b48ed15eeb439b4e4c786e",
+  "serializerReference": "https://vasp.at/wiki/POSCAR"
 }

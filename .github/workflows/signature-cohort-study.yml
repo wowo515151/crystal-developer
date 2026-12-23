@@ -26,6 +26,9 @@ jobs:
         name: Test first-party synthetic split bookkeeping
         run: |
           /usr/bin/python3 -I -B -m unittest discover -s tests/model-training -p test_signature_cohort.py
+          /usr/bin/python3 -I -B tests/model-training/test_aflow_real_reference_trial.py \
+            RealReferenceTrialTests.test_poscar_is_whole_site_sorted_and_lattice_preserved \
+            RealReferenceTrialTests.test_rejects_unsupported_occupancy_and_periodicity
       - name: Reserve private runner directory
         run: mkdir -m 700 "$RUNNER_TEMP/cd-broad-compact"
       - id: source

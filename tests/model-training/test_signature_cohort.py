@@ -1,4 +1,5 @@
 import importlib.util
+import hashlib
 from pathlib import Path
 import unittest
 
@@ -39,6 +40,32 @@ class SignatureCohortTests(unittest.TestCase):
         self.assertTrue(all(r["prototype"] == "not-observed" and r["admittedRole"] is None for r in rows))
         self.assertEqual(compositions["training"], {"partial": 1})
         self.assertEqual(records["training"], {"ready": 1, "serializer-unsupported-cartesian": 1})
+
+    def test_poscar_cartesian_and_direct_preserve_known_cell_and_site_bindings(self):
+        cell = [[2, 0, 0], [1, 3, 0], [0, 0, 4]]
+        common = {"lattice": {"vectors": cell, "convention": "row_vectors", "unit": "angstrom"},
+                  "periodic": [True, True, True]}
+        def site(identifier, element, field, xyz):
+            return {"id": identifier, "species": [{"element": element, "occupancy": 1}], field: xyz}
+        cart = {**common, "coordinateMode": "cartesian",
+                "sites": [site("o", "O", "cartesian", [1.5, 1.5, 2]),
+                          site("al", "Al", "cartesian", [0.75, 0.75, 1])]}
+        direct = {**common, "sites": [site("o", "O", "fractional", [0.5, 0.5, 0.5]),
+                                     site("al", "Al", "fractional", [0.25, 0.25, 0.25])]}
+        c, cb = study.G.AFLOW._poscar_and_binding(cart)
+        d, db = study.G.AFLOW._poscar_and_binding(direct)
+        prefix = b"AFLOW JARVIS reference input\n1.0\n2  0  0\n1  3  0\n0  0  4\nAl  O\n1  1\n"
+        self.assertEqual(c, prefix + b"Cartesian\n0.75  0.75  1\n1.5  1.5  2\n")
+        self.assertEqual(d, prefix + b"Direct\n0.25  0.25  0.25\n0.5  0.5  0.5\n")
+        c_binding = b'[{"cartesian":["0.75","0.75","1"],"element":"Al","siteId":"al"},{"cartesian":["1.5","1.5","2"],"element":"O","siteId":"o"}]'
+        d_binding = b'[{"element":"Al","fractional":["0.25","0.25","0.25"],"siteId":"al"},{"element":"O","fractional":["0.5","0.5","0.5"],"siteId":"o"}]'
+        self.assertEqual(cb, hashlib.sha256(c_binding).hexdigest())
+        self.assertEqual(db, hashlib.sha256(d_binding).hexdigest())
+        for bad in ({**cart, "coordinateMode": "unknown"},
+                    {**cart, "sites": [{**cart["sites"][0], "fractional": [0, 0, 0]}]},
+                    {**cart, "sites": [{**cart["sites"][0], "cartesian": [0, float("nan"), 0]}]}):
+            with self.assertRaises(ValueError):
+                study.G.AFLOW._poscar_and_binding(bad)
 
     def test_preparation_join_requires_exact_membership(self):
         groups = [{"compositionKey": "a", "role": "training", "recordOrdinals": [0, 1]}]

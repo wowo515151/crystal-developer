@@ -86,6 +86,8 @@ def structural(archive, entry, pins, p, base, work, report):
     report["signatureScreen"] = {**counts, "retainedByRole": dict(Counter(g["role"] for g in accepted))}
     selected, sampling = G.CORE.sample_compositions(accepted, {"selection": p["selection"]})
     report["sampling"] = sampling
+    if sampling["selectedMembershipSHA256"] != p["fixedSelectedMembershipSHA256"]:
+        raise ValueError("SAMPLE_IDENTITY")
     if not sampling["recordBoundMet"]:
         raise ValueError("SAMPLE_BOUND")
     ordinals = {i for g in selected for i in g["recordOrdinals"]}
@@ -103,11 +105,6 @@ def structural(archive, entry, pins, p, base, work, report):
                 continue
             if i in prepared:
                 raise ValueError("PREPARATION_DUPLICATE")
-            # The pinned serializer accepts fractional coordinates only. Preserve
-            # Cartesian input as unsupported by this adapter, never as bad geometry.
-            if record["atoms"]["cartesian"]:
-                prepared[i] = "serializer-unsupported-cartesian"
-                continue
             try:
                 data, _ = G.AFLOW._poscar_and_binding(G.poscar_record(record, i))
                 if len(data) > G.load_policy()["selection"]["maximumPoscarBytesPerRecord"]:
@@ -159,6 +156,7 @@ def main():
         report["policySHA256"] = B.digest(p)
         paths = ("model-pipeline/signature-cohort-policy.json", "model-pipeline/signature-cohort-study.py",
                  "model-pipeline/broad-compact-study.py", "model-pipeline/broad_compact_grouping.py",
+                 "model-pipeline/aflow_real_reference_trial.py",
                  "model-pipeline/broad-compact-training-policy.json",
                  "model-pipeline/gap-pchem-first-fit.py", "model-pipeline/fit-volume-pchem.py",
                  "model-pipeline/volume-pchem-policy.json", "formation-pipeline/pchem-first-fit.py",
