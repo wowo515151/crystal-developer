@@ -10,6 +10,23 @@ const HELD_IDS = Object.freeze([
   'diamond-lda-gth-szv', 'materialscloud-nio-down-projectors',
 ]);
 
+export const PUBLIC_RIGHTS_PROFILE = 'al-only-v1';
+
+export function assertPublicElectronicInventory(manifest) {
+  assert.equal(manifest.publicAvailability?.profile, PUBLIC_RIGHTS_PROFILE);
+  assert.deepEqual(manifest.publicAvailability.withheld.map(item => item.id).sort(), [...HELD_IDS].sort());
+  assert.ok(manifest.publicAvailability.withheld.every(item => item.status === 'unavailable'));
+  const baseline = manifest.datasets.filter(dataset => dataset.providerId !== 'cafes-qm9-spatial');
+  assert.equal(baseline.length, 1);
+  assert.equal(baseline[0].id, PUBLIC_AL_ID);
+  assert.equal(baseline[0].providerId, 'materials-cloud-electron-density');
+  assert.equal(baseline[0].source?.doi, '10.24435/materialscloud:1p-1m');
+  assert.equal(baseline[0].source?.license, 'CC BY 4.0');
+  assert.equal(baseline[0].fields.length, 1);
+  assert.equal(baseline[0].fields[0].id, 'neutral-electron-density');
+  assert.equal(baseline[0].fields[0].quantity, 'electron-density');
+}
+
 export function projectPublicElectronicBaseline(source) {
   assert.ok(Array.isArray(source.datasets));
   const ids = source.datasets.map(dataset => dataset.id);

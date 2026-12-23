@@ -6,6 +6,7 @@ import path from 'node:path';
 import { validateElectronicPackage } from './validate-electronic-package.mjs';
 import { buildCafesSpatialLibrary } from './build-cafes-spatial-library.mjs';
 import { stageVerifiedElectronicBaseline } from './stage-verified-electronic-baseline.mjs';
+import { PUBLIC_RIGHTS_PROFILE } from './public-electronic-rights-projection.mjs';
 import { versionDataViewerAssets } from './version-dataviewer-assets.mjs';
 import { emitDataViewerSolverScheduler, stageDataViewerSelectedSolvers, stageDataViewerHighsLP, stageDataViewerWebgpuMd } from './stage-dataviewer-selected-solvers.mjs';
 import { assertHostedEnvironment } from './acquisition.mjs';
@@ -113,7 +114,10 @@ assert.ok(molstarPublishedFiles.some(file => file.path === `${molstarPrefix}runt
 setBuildDiagnosticContext('electronic-data');
 const orbitalEvidencePath = path.join(root, 'electronic-evidence/report.json');
 const baselineFixture = path.join(root, 'electronic-pipeline/fixtures/baseline-728871');
+const rightsProfile = process.env.DATAVIEWER_PUBLIC_RIGHTS_PROFILE;
+assert.ok(rightsProfile === undefined || rightsProfile === PUBLIC_RIGHTS_PROFILE, 'unknown electronic rights profile');
 stageVerifiedElectronicBaseline({ sourceRoot: baselineFixture, destinationRoot: path.join(dist, 'dataviewer/orbitals'),
+  publicRights: rightsProfile === PUBLIC_RIGHTS_PROFILE,
   outputEvidencePath: orbitalEvidencePath, identity: { sourceRepository: process.env.GITHUB_REPOSITORY,
     sourceRef: process.env.GITHUB_REF, sourceCommit: process.env.GITHUB_SHA, workflowRunId: process.env.GITHUB_RUN_ID,
     workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT } });

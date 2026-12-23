@@ -6,6 +6,7 @@ import { gunzipSync } from 'node:zlib';
 import { parseCube } from '../dataviewer/orbitals/volume.mjs';
 import { expandCompactQh9Fields } from '../dataviewer/orbitals/library.mjs';
 import { validateCafesSpatialCatalogue } from '../dataviewer/clients/cafes-spatial-catalogue.mjs';
+import { assertPublicElectronicInventory, PUBLIC_RIGHTS_PROFILE } from './public-electronic-rights-projection.mjs';
 
 const symbols = ['','H','He','Li','Be','B','C','N','O','F','Ne','Na','Mg','Al','Si','P','S','Cl','Ar','K','Ca','Sc','Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn','Ga','Ge','As','Se','Br','Kr','Rb','Sr','Y','Zr','Nb','Mo','Tc','Ru','Rh','Pd','Ag','Cd','In','Sn','Sb','Te','I','Xe','Cs','Ba','La','Ce','Pr','Nd','Pm','Sm','Eu','Gd','Tb','Dy','Ho','Er','Tm','Yb','Lu','Hf','Ta','W','Re','Os','Ir','Pt','Au','Hg','Tl','Pb','Bi','Po','At','Rn','Fr','Ra','Ac','Th','Pa','U','Np','Pu','Am','Cm','Bk','Cf','Es','Fm','Md','No','Lr','Rf','Db','Sg','Bh','Hs','Mt','Ds','Rg','Cn','Nh','Fl','Mc','Lv','Ts','Og'];
 const sha256 = value => createHash('sha256').update(value).digest('hex');
@@ -38,17 +39,26 @@ export function validateElectronicPackage({ siteRoot, evidencePath, identity }) 
     assert.equal(String(manifest[key]), String(value), `source manifest ${key} differs from this workflow`);
     assert.equal(String(evidence[key]), String(value), `acquisition receipt ${key} differs from this workflow`);
   }
-  assert.ok(Array.isArray(manifest.datasets) && manifest.datasets.length >= 9, 'the package must contain the reviewed nine-dataset electronic baseline');
+  const publicRights = evidence.publicRights !== undefined;
+  assert.equal(manifest.publicAvailability !== undefined, publicRights);
+  if (publicRights) {
+    assert.equal(evidence.publicRights.profile, PUBLIC_RIGHTS_PROFILE);
+    assert.deepEqual(evidence.publicRights.withheld, manifest.publicAvailability.withheld);
+    assertPublicElectronicInventory(manifest);
+  }
+  const baselineDatasetCount = publicRights ? 1 : 9;
+  const baselineFieldCount = publicRights ? 1 : 32;
+  assert.ok(Array.isArray(manifest.datasets) && manifest.datasets.length >= baselineDatasetCount);
   const cafesDatasets = manifest.datasets.filter(dataset => dataset.providerId === 'cafes-qm9-spatial');
-  assert.equal(manifest.datasets.length, 9 + cafesDatasets.length, 'no unreviewed electronic datasets may be added beside the named CAFES subset');
+  assert.equal(manifest.datasets.length, baselineDatasetCount + cafesDatasets.length, 'no unreviewed electronic datasets may be added beside the named CAFES subset');
   const baselineDatasets = manifest.datasets.filter(dataset => dataset.providerId !== 'cafes-qm9-spatial');
-  assert.equal(baselineDatasets.length, 9);
-  assert.equal(baselineDatasets.filter(dataset => dataset.providerId === 'archived-orbital-fields').length, 7);
+  assert.equal(baselineDatasets.length, baselineDatasetCount);
+  assert.equal(baselineDatasets.filter(dataset => dataset.providerId === 'archived-orbital-fields').length, publicRights ? 0 : 7);
   assert.equal(baselineDatasets.filter(dataset => dataset.providerId === 'materials-cloud-electron-density').length, 1);
-  assert.equal(baselineDatasets.filter(dataset => dataset.providerId === 'materials-cloud-nio-spin-projectors').length, 1);
+  assert.equal(baselineDatasets.filter(dataset => dataset.providerId === 'materials-cloud-nio-spin-projectors').length, publicRights ? 0 : 1);
   assert.equal(cafesDatasets.length, 100, 'the published CAFES subset must contain exactly 100 retained source molecules');
   const baselineAssets = new Map((evidence.baselineReuse?.assets || []).map(asset => [asset.path, asset]));
-  assert.equal(baselineAssets.size, 32, 'the reused published baseline must carry one exact verification row per field asset');
+  assert.equal(baselineAssets.size, baselineFieldCount, 'the reused baseline must carry one exact verification row per emitted field asset');
   for (const dataset of baselineDatasets) for (const field of dataset.fields) {
     const asset = baselineAssets.get(field.file);
     assert.ok(asset, `reused baseline field ${field.file} is missing its exact cached-asset verification`);
@@ -320,6 +330,7 @@ export function validateElectronicPackage({ siteRoot, evidencePath, identity }) 
           assert.equal(field.units, 'bohr^-3/2');
           assert.equal(field.probabilityAllowed, true);
           assert.equal(orbital.coefficients.length, parsed.basisFunctions);
+          summary.storedSourceOrbitalCount = (summary.storedSourceOrbitalCount ?? 0) + 1;
         } else {
           assert.equal(field.id, 'ccsd-density');
           assert.equal(field.quantity, 'electron-density');
@@ -358,13 +369,13 @@ export function validateElectronicPackage({ siteRoot, evidencePath, identity }) 
     summary.datasets.push({ id: dataset.id, providerId: dataset.providerId, origin: dataset.provenance.kind, atoms: atomCount,
       fields: dataset.fields.map(field => ({ id: field.id, quantity: field.quantity, bytes: field.bytes, sha256: field.sha256 })) });
   }
-  assert.equal(summary.retrievedDatasetCount, 2);
-  assert.equal(summary.archivedDatasetCount, 7);
+  assert.equal(summary.retrievedDatasetCount, publicRights ? 1 : 2);
+  assert.equal(summary.archivedDatasetCount, publicRights ? 0 : 7);
   assert.equal(summary.storedGaussianDatasetCount, 0);
-  assert.equal(summary.datasets.length, 9 + cafesDatasets.length);
+  assert.equal(summary.datasets.length, baselineDatasetCount + cafesDatasets.length);
   assert.equal(summary.cafesSpatialDatasetCount, cafesDatasets.length);
   assert.equal(summary.cafesSpatialMoleculeCount, cafesDatasets.length);
-  assert.equal(summary.fieldCount, 32 + cafesDatasets.reduce((total, dataset) => total + dataset.fields.length, 0));
+  assert.equal(summary.fieldCount, baselineFieldCount + cafesDatasets.reduce((total, dataset) => total + dataset.fields.length, 0));
   if (cafesDatasets.length) {
     assert.equal(evidence.cafesSpatial?.payloadCount, cafesDatasets.length);
     assert.equal(evidence.cafesSpatial?.noSolver, true);
@@ -372,8 +383,12 @@ export function validateElectronicPackage({ siteRoot, evidencePath, identity }) 
     assert.equal(cafesIndex.counts.unsupported, evidence.cafesSpatial.unsupportedSampleCount);
     assert.equal(cafesIndex.counts.total, evidence.cafesSpatial.selectedSampleCount);
   }
-  assert.ok(summary.signedOrbitalCount > 0 && summary.positiveDensityCount > 0);
-  assert.ok(summary.nioProjector, 'the source-locked NiO projector must be present in the package');
+  if (publicRights) {
+    assert.equal(summary.signedOrbitalCount, 0, 'stored coefficients do not establish sampled signed grids');
+    assert.ok(summary.storedSourceOrbitalCount > 0 && summary.positiveDensityCount > 0);
+  } else assert.ok(summary.signedOrbitalCount > 0 && summary.positiveDensityCount > 0);
+  if (publicRights) assert.equal(summary.nioProjector, undefined, 'held NiO must not be published');
+  else assert.ok(summary.nioProjector, 'the source-locked NiO projector must be present in the package');
   const noticesPath = safePath(root, manifest.notices); const noticesBytes = readFileSync(noticesPath);
   assert.ok(noticesBytes.length > 0 && !noticesBytes.includes(0));
   if (cafesDatasets.length) {

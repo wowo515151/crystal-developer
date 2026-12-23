@@ -4,6 +4,7 @@ import { lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { validateCafesSpatialCatalogue } from '../dataviewer/clients/cafes-spatial-catalogue.mjs';
+import { assertPublicElectronicInventory } from './public-electronic-rights-projection.mjs';
 
 const RECORD = 'https://zenodo.org/records/23068308';
 const DOI = '10.5281/zenodo.23068308';
@@ -94,8 +95,10 @@ export function buildCafesSpatialLibrary({ orbitalsRoot, evidencePath, stagedCat
   const manifestPath = path.join(root, 'library.json');
   const manifestBytes = regularFile(manifestPath, MAX_MANIFEST_BYTES);
   const manifest = JSON.parse(manifestBytes.toString('utf8'));
-  assert.ok(Array.isArray(manifest.datasets) && manifest.datasets.length === 9, 'The ordinary acquisition must supply the reviewed nine-dataset baseline.');
-  assert.equal(manifest.datasets.reduce((sum, dataset) => sum + dataset.fields.length, 0), 32,
+  const publicRights = manifest.publicAvailability !== undefined;
+  if (publicRights) assertPublicElectronicInventory(manifest);
+  assert.ok(Array.isArray(manifest.datasets) && manifest.datasets.length === (publicRights ? 1 : 9), 'Unexpected electronic baseline roster.');
+  assert.equal(manifest.datasets.reduce((sum, dataset) => sum + dataset.fields.length, 0), publicRights ? 1 : 32,
     'the cached baseline must preserve its exact 32-field roster before CAFES merging');
   assert.match(sourceCommit || '', /^[a-f0-9]{40}$/iu);
   assert.equal(manifest.sourceCommit, sourceCommit, 'CAFES staging must be merged only into the exact source build commit.');
@@ -185,8 +188,9 @@ export function buildCafesSpatialLibrary({ orbitalsRoot, evidencePath, stagedCat
   manifest.cafesSpatialCatalogue = sourceCatalogueForViewer;
   manifest.datasets = [...manifest.datasets, ...datasets];
   assert.equal(datasets.length, 100);
-  assert.equal(manifest.datasets.length, 109);
-  assert.equal(manifest.datasets.reduce((total, dataset) => total + dataset.fields.length, 0), 9_369);
+  assert.equal(manifest.datasets.length, publicRights ? 101 : 109);
+  assert.equal(manifest.datasets.reduce((total, dataset) => total + dataset.fields.length, 0), publicRights ? 9_338 : 9_369);
+  if (publicRights) assertPublicElectronicInventory(manifest);
   // This index is read at DataViewer startup; emit compact JSON so a 100-molecule
   // catalogue stays inside the existing one-megabyte startup transfer bound.
   const bytes = Buffer.from(`${JSON.stringify(manifest)}\n`, 'utf8');
