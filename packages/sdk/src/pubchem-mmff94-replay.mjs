@@ -6,6 +6,8 @@ import { canonical, freeze } from '../../imports/src/json.ts';
 import { inspectJson } from '../../contracts/src/json.ts';
 import { createPubChemMMFF94Study, inspectPubChemMMFF94Study } from '../../chains/src/pubchem-mmff94-study.ts';
 import { runPubChemMMFF94Selection } from './pubchem-mmff94-native.mjs';
+import { inspectPubChemIdentityCapture } from './pubchem-identity.mjs';
+import { preparePubChemMMFF94Selection } from './pubchem-solver-selection.mjs';
 
 const hash = value => createHash('sha256').update(canonical(value)).digest('hex');
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -79,12 +81,15 @@ export async function inspectMMFF94ReplayRuntime({ signal } = {}) {
 /** Explicitly create a new native baseline. Legacy studies cannot acquire a runtime claim retroactively. */
 export async function retainPubChemMMFF94VersionedStudy(capture, cid, { signal } = {}) {
   cancelled(signal);
+  const snapshot = (await inspectPubChemIdentityCapture(capture)).capture;
+  const selection = await preparePubChemMMFF94Selection(snapshot, cid);
+  if (selection.status !== 'input-ready') throw fail('INPUT_INELIGIBLE');
   const runtime = await inspectMMFF94ReplayRuntime({ signal });
-  const run = await runPubChemMMFF94Selection(capture, cid, { signal });
+  const run = await runPubChemMMFF94Selection(snapshot, cid, { signal });
   cancelled(signal);
-  const study = await createPubChemMMFF94Study(capture, cid, {
-    smiles: capture.records.find(row => row.cid === cid).properties.properties.SMILES.trim(), maxIterations: 1000
-  }, run.result);
+  const after = await inspectMMFF94ReplayRuntime({ signal });
+  if (canonical(runtime) !== canonical(after)) throw fail('RUNTIME_MISMATCH');
+  const study = await createPubChemMMFF94Study(snapshot, cid, selection.input, run.result);
   check(run.binding.captureSHA256 === study.binding.captureSHA256 &&
     run.binding.inputSHA256 === study.binding.inputSHA256 && run.binding.propertiesSHA256 === study.binding.propertiesSHA256);
   const body = { kind, trust: 'caller-unverified', study, runtime, tolerance };
@@ -164,6 +169,8 @@ export async function replayPubChemMMFF94VersionedStudy(raw, { signal } = {}) {
   const { study } = baseline;
   const run = await runPubChemMMFF94Selection(study.capture, study.cid, { signal });
   cancelled(signal);
+  const after = await inspectMMFF94ReplayRuntime({ signal });
+  if (canonical(runtime) !== canonical(after)) throw fail('RUNTIME_MISMATCH');
   check(run.binding.captureSHA256 === study.binding.captureSHA256 &&
     run.binding.inputSHA256 === study.binding.inputSHA256 && run.binding.propertiesSHA256 === study.binding.propertiesSHA256);
   const fresh = await createPubChemMMFF94Study(study.capture, study.cid, study.input, run.result);
