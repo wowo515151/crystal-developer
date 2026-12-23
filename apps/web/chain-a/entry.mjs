@@ -1,7 +1,7 @@
 import { mountChainA } from './view.mjs';
 import { acquireSelectedChainACohort, validateDataCids } from '../../../packages/chains/src/chain-a-data.ts';
 
-const view = mountChainA(document.getElementById('chain-a-root'), { portable: 'file' });
+export const view = mountChainA(document.getElementById('chain-a-root'), { portable: 'file' });
 const el = id => document.getElementById(id);
 let generation = 0, request;
 const status = message => { el('acquire-status').textContent = message; };

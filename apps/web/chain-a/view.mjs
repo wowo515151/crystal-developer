@@ -279,7 +279,10 @@ export function mountChainA(container, { prefix = '', portable = 'text', saveEvi
     });
   }
   controls();
-  return { setCapture, retainedCapture(cid) {
+  return { setCapture, retainedCohort() {
+    if (disposed || controller.state.imported || !capture) throw new Error('No native retained cohort is available.');
+    return JSON.parse(JSON.stringify(capture));
+  }, retainedCapture(cid) {
     if (disposed || controller.state.imported || !capture) throw new Error('No native retained capture is available.');
     const record = capture.records.find(item => item.cid === cid);
     if (!record || 'unavailable' in record) throw new Error('The selected capture is unavailable.');

@@ -919,11 +919,11 @@
     },
     {
       "path": "apps/web/chain-a/entry.mjs",
-      "sha256": "18d36fbc931d7a48b34aa39c03b30568c6d75cdf91066318b605fe9057456b52"
+      "sha256": "b98bfa5d39698c4f7089b7f1d14e086872e9606642992fda29c2ff484b24c2f4"
     },
     {
       "path": "apps/web/chain-a/view.mjs",
-      "sha256": "e298ebca9a6550d00dc7caabc5255bf71d026f9d8761b287c92cc142b80cd0bb"
+      "sha256": "858f8cf69061852b8da4a8c5c0b89c5d2e179cb7598c650d44957f45517fadb1"
     },
     {
       "path": "apps/web/chain-a/workbench-capture.mjs",
