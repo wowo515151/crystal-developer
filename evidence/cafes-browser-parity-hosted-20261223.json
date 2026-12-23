@@ -1,0 +1,36 @@
+{
+  "commit": "d7f16cc6098d556d4883b234ab5432b9de945202",
+  "run": "https://github.com/wowo515151/crystal-developer/actions/runs/51418586317",
+  "conclusion": "success",
+  "chrome": "158.0.8127.88",
+  "scope": "standalone browser/native parity for two provisioned fields",
+  "results": [
+    {
+      "sample": "qm9_000001:frame-000217",
+      "field": "rhf-mo",
+      "index": 1,
+      "cubeSHA256": "57d0b32f6c5b774392561c86d7a0d4f781061290c1182d91f56f5c902c220c7b",
+      "voxels": 20412
+    },
+    {
+      "sample": "qm9_000002:frame-000226",
+      "field": "ccsd-density",
+      "cubeSHA256": "7cdc53faaaf21563804f1d64804ef25acf43aeee2333aaff814dadc6d9f87af4",
+      "voxels": 17550
+    }
+  ],
+  "catalogueSHA256": "26b7860c82a274ba178cccde5063534b14dde1dd4539217c4be0fad28dbedc6d",
+  "stageReportSHA256": "0b12fdd27ba24c6a47d046a487e77c351fbba393d63a8e4b15ea36fad83b3a9e",
+  "checks": [
+    "exact browser/native observation equality",
+    "cancellation and stale suppression",
+    "unprovisioned selection unavailable",
+    "browser/server/temp cleanup"
+  ],
+  "limits": [
+    "two provisioned fields only",
+    "no public deployment or owned workbench integration",
+    "scientific accuracy not qualified"
+  ],
+  "rights": "CC BY 4.0; Li and Sun, DOI 10.5281/zenodo.23068308"
+}
