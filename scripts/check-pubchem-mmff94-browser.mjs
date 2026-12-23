@@ -2,6 +2,9 @@
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { canonical } from '../packages/imports/src/json.ts';
+import { runPubChemMMFF94Selection } from '../packages/sdk/src/pubchem-mmff94-native.mjs';
 import { createPubChemMMFF94Server } from './serve-pubchem-mmff94.mjs';
 import { acquirePubChemIdentityCapture } from '../packages/chains/src/pubchem-identity-data.ts';
 import { makeFixtureFetch } from './pubchem-identity-fixtures.mjs';
@@ -9,14 +12,19 @@ import { makeFixtureFetch } from './pubchem-identity-fixtures.mjs';
 const check = (condition, code) => { if (!condition) throw Error(code); };
 const genuine = process.argv.includes('--genuine-record');
 const cohort = process.argv.includes('--cohort');
+const sdkParity = process.argv.includes('--sdk-parity');
 check(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY === 'wowo515151/crystal-developer'
   && process.env.GITHUB_RUN_ATTEMPT === '1' && process.env.GITHUB_SHA === process.env.EXPECTED_SHA, 'HOST_SCOPE');
 if (genuine) check(process.env.GITHUB_WORKFLOW_REF ===
   'wowo515151/crystal-developer/.github/workflows/' +
-  (cohort ? 'pubchem-mmff94-cohort.yml' : 'pubchem-mmff94-genuine.yml') + '@refs/heads/main', 'LIVE_SCOPE');
+  (sdkParity ? 'pubchem-mmff94-sdk.yml' : cohort ? 'pubchem-mmff94-cohort.yml' : 'pubchem-mmff94-genuine.yml') + '@refs/heads/main', 'LIVE_SCOPE');
 const chrome = '/opt/google/chrome/google-chrome';
 const version = execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).trim();
-const server = genuine ? createPubChemMMFF94Server() : createPubChemMMFF94Server({
+const capture = sdkParity ? await acquirePubChemIdentityCapture(['4133']) : null;
+const native = sdkParity ? await runPubChemMMFF94Selection(capture, '4133') : null;
+const server = sdkParity ? createPubChemMMFF94Server({ acquire: async ([cid]) => {
+  check(cid === '4133', 'CAPTURE_BINDING'); return capture;
+} }) : genuine ? createPubChemMMFF94Server() : createPubChemMMFF94Server({
   search: async query => [{ id: '900000001', title: query }],
   acquire: async (cids, options) => {
     const { fetchFixture } = makeFixtureFetch();
@@ -162,6 +170,32 @@ try {
     await evaluate("document.getElementById('run').click()");
     await wait("document.getElementById('status').textContent === 'MMFF94 completed.'", 'SOLVER');
     check(await evaluate("JSON.parse(document.getElementById('result').textContent).metrics.some(m => m.label.includes('Minimized') && Number.isFinite(m.value))"), 'FINITE_METRIC');
+    if (sdkParity) {
+      const input = await evaluate("JSON.parse(document.getElementById('input').value)");
+      const browser = await evaluate("JSON.parse(document.getElementById('result').textContent)");
+      const hash = value => createHash('sha256').update(canonical(value)).digest('hex');
+      check(hash(input) === native.binding.inputSHA256, 'INPUT_BINDING');
+      const a = native.result, b = browser;
+      for (const key of ['engine','version','forceFieldTable','conformerSeed','maxIterations','funcTol','gradTol'])
+        check(a.provenance[key] === b.provenance[key], 'METHOD_BINDING_' + key);
+      const metric = result => result.metrics.find(m => m.label === 'Minimized MMFF94 total energy')?.value;
+      const delta = Math.abs(metric(a) - metric(b));
+      const xyz = result => result.structure.data.trim().split(/\r?\n/).slice(2).map(line => {
+        const [label, ...values] = line.trim().split(/\s+/); return { label, values: values.map(Number) };
+      });
+      const av = xyz(a), bv = xyz(b);
+      const labelsMatch = av.length === bv.length && av.every((atom, i) => atom.label === bv[i].label);
+      const coordinateDelta = labelsMatch ? Math.max(0, ...av.flatMap((atom, i) =>
+        atom.values.map((value, j) => Math.abs(value - bv[i].values[j])))) : null;
+      const report = { cid: '4133', binding: native.binding, method: a.provenance.method, seed: a.provenance.conformerSeed,
+        energyDeltaKcalMol: delta, energyToleranceKcalMol: 1e-4, labelsMatch, coordinateDeltaAngstrom: coordinateDelta,
+        coordinateToleranceAngstrom: 2e-6, nativeResultSHA256: hash(a), browserResultSHA256: hash(b),
+        energyWithinTolerance: Number.isFinite(delta) && delta <= 1e-4,
+        coordinatesWithinTolerance: labelsMatch && Number.isFinite(coordinateDelta) && coordinateDelta <= 2e-6,
+        scientificQualification: false, rawBodiesPublished: false };
+      console.log(JSON.stringify({ sdkParity: report }));
+      check(report.energyWithinTolerance && report.coordinatesWithinTolerance, 'ENGINEERING_COMPARISON');
+    }
     await evaluate("document.getElementById('run').click();document.getElementById('cancel').click()");
     await new Promise(resolve => setTimeout(resolve, 500));
     check(await evaluate("document.getElementById('result').textContent === '' && document.getElementById('status').textContent === 'Cancelled.'"), 'LIVE_CANCEL');
