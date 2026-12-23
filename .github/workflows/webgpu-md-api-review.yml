@@ -11,7 +11,7 @@ on:
 permissions: {}
 jobs:
   inspect:
-    if: github.repository == 'wowo515151/crystal-developer' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    if: github.repository == 'wowo515151/crystal-developer' && github.ref == 'refs/heads/luna-webgpu-md-integrator-review-20261223' && github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     permissions:
@@ -51,3 +51,10 @@ jobs:
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" ]]
           "$node" scripts/inspect-webgpu-md-api.mjs
+      - name: Retain bounded API metadata only
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: webgpu-md-integrator-metadata
+          path: ${{ runner.temp }}/webgpu-md-integrator-metadata.json
+          if-no-files-found: error
+          retention-days: 1
