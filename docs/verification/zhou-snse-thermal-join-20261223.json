@@ -1,0 +1,24 @@
+{
+  "sourceCommit": "d648580c127a8433ab166d2edf242a321a382772",
+  "run": 51363340549,
+  "conclusion": "success",
+  "sourceSHA256": "4dbbb1e2f9157bc793c49dbd0af265427e67f03c0dc2d89651974892db3449f3",
+  "doi": "10.1038/s41563-021-01064-6",
+  "license": "CC BY 4.0",
+  "scope": "retained-source condition check",
+  "conditions": {
+    "sourceClass": "same-declared-class",
+    "physicalSpecimen": "not-established",
+    "thermalBoundary": "unknown",
+    "exactCommonTemperatureCount": 0
+  },
+  "status": "abstained",
+  "zt": null,
+  "scientificAdmission": false,
+  "limitations": [
+    "The electrical and thermal descriptions share a declared source class. The thermal observation is an independent SNU specimen without an established physical join to the electrical class.",
+    "The thermal electrical boundary is unknown and the retained series have no common exact temperature. No interpolation or extrapolation is used.",
+    "The hosted check verifies source identity and exclusion conditions. It establishes no independent physical validation or device performance."
+  ],
+  "attribution": "Zhou et al., Nature Materials (2021), PMC8463294.1. Source-class metadata normalized from retained CC BY 4.0 source. No author or NLM endorsement."
+}
