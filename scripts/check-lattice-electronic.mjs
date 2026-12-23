@@ -9,12 +9,21 @@ import { bandInkMetrics, decodePngRgb, sceneInkMetrics } from './dataviewer-band
 import { RENDER_IMAGE_BUDGET_NAMES, recordRenderImage } from './render-image-budget.mjs';
 import { expandCompactQh9Fields } from '../dataviewer/orbitals/library.mjs';
 import { CONTROLLED_WATER_FIXTURE, CONTROLLED_WATER_FIXTURE_ID, installControlledProviderFixtures } from './dataviewer-provider-fixtures.mjs';
+import { assertPublicElectronicInventory } from './public-electronic-rights-projection.mjs';
+import { isPublicProfileVerification, isPublicPagesProfileCheck } from './public-profile-verification-identity.mjs';
 
 // Keep all release and workstation guards ahead of loading the hosted browser.
 assertHostedEnvironment();
 const verificationScope = process.env.DATAVIEWER_VERIFY_SCOPE ?? 'live';
 assert.ok(['live', 'controlled-static'].includes(verificationScope), 'DATAVIEWER_VERIFY_SCOPE must be exactly live or controlled-static');
 const baseUrl = process.env.PAGES_URL;
+const publicProfile = process.env.DATAVIEWER_PUBLIC_RIGHTS_PROFILE !== undefined;
+if (publicProfile) {
+  assert.equal(process.env.DATAVIEWER_PUBLIC_RIGHTS_PROFILE, 'al-only-v1');
+  assert.ok(isPublicProfileVerification(process.env) || isPublicPagesProfileCheck(process.env), 'exact hosted public profile identity required');
+  assert.equal(verificationScope, 'controlled-static', 'public lattice qualification is controlled-static only');
+  assert.ok(!baseUrl, 'published-origin numerical qualification remains a separate review');
+}
 const expectedCommit = process.env.EXPECTED_SOURCE_COMMIT;
 const expectedRepository = process.env.GITHUB_REPOSITORY;
 const expectedRef = process.env.GITHUB_REF;
@@ -241,6 +250,21 @@ async function main() {
   assert.equal(manifest.sourceRepository, release.source.repository); assert.equal(manifest.sourceRef, release.source.ref);
   assert.equal(String(manifest.workflowRunId), String(release.source.workflowRunId));
   assert.equal(String(manifest.workflowRunAttempt), String(release.source.workflowRunAttempt));
+  let archivedWater, aluminum, nioProjectors, nioField;
+  if (publicProfile) {
+    assertPublicElectronicInventory(manifest);
+    assert.equal(manifest.datasets.length, 101);
+    assert.equal(manifest.datasets.filter(dataset => dataset.providerId === 'cafes-qm9-spatial').length, 100);
+    assert.equal(manifest.datasets.reduce((sum, dataset) => sum + dataset.fields.length, 0), 9338);
+    aluminum = manifest.datasets.find(dataset => dataset.id === 'materials-cloud-al-neutral');
+    assert.ok(aluminum?.provenance?.kind === 'retrieved-data');
+    assert.ok(aluminum.source?.id && /^https:\/\//u.test(aluminum.source.url || '') && aluminum.source.doi
+      && Array.isArray(aluminum.source.creators) && aluminum.source.creators.length);
+    assert.ok(aluminum.provenance?.sourceUrl?.startsWith('https://') && aluminum.provenance.changes?.length);
+    assert.ok(!manifest.datasets.some(dataset => dataset.providerId === 'archived-orbital-fields'
+      || dataset.providerId === 'materials-cloud-nio-spin-projectors'));
+    evidence.withheldElectronic = manifest.publicAvailability.withheld;
+  } else {
   const cafesDatasets = manifest.datasets.filter(dataset => dataset.providerId === 'cafes-qm9-spatial');
   const baselineDatasets = manifest.datasets.filter(dataset => dataset.providerId !== 'cafes-qm9-spatial');
   assert.ok(Array.isArray(manifest.datasets) && manifest.datasets.length === 109 && cafesDatasets.length === 100 && baselineDatasets.length === 9,
@@ -262,11 +286,11 @@ async function main() {
   const releaseExclusion = release.orbitalLibrary?.excludedDatasets?.find(item => item.candidateId === excludedAlumina.candidateId);
   assert.ok(releaseExclusion, 'public release metadata must expose the excluded candidate and reason');
   assert.equal(releaseExclusion.reason, excludedAlumina.reason);
-  const archivedWater = manifest.datasets.find(dataset => dataset.providerId === 'archived-orbital-fields' && dataset.formula === 'H2O');
+  archivedWater = manifest.datasets.find(dataset => dataset.providerId === 'archived-orbital-fields' && dataset.formula === 'H2O');
   assert.ok(archivedWater?.fields.some(field => field.quantity === 'orbital' && /HOMO/iu.test(field.label)), 'archived water HOMO field is required');
   const materialsCloudDatasets = manifest.datasets.filter(dataset => dataset.providerId === 'materials-cloud-electron-density' && dataset.provenance?.kind === 'retrieved-data');
   assert.ok(materialsCloudDatasets.length >= 1, 'the verified source-retrieved Materials Cloud Al density is required');
-  const aluminum = materialsCloudDatasets.find(dataset => String(dataset.formula).replace(/\s+/gu, '') === 'Al');
+  aluminum = materialsCloudDatasets.find(dataset => String(dataset.formula).replace(/\s+/gu, '') === 'Al');
   assert.ok(aluminum, 'retrieved neutral aluminum density dataset is required');
   assert.equal(materialsCloudDatasets.length, 1, 'only the source-verified neutral Al density is currently indexed');
   assert.equal(manifest.datasets.filter(dataset => dataset.providerId === 'archived-orbital-fields').length, 7, 'all seven archived datasets remain available');
@@ -275,7 +299,7 @@ async function main() {
     'retrieved dataset must bind its source record, URL, DOI, and creators');
   assert.ok(aluminum.provenance?.sourceUrl?.startsWith('https://') && typeof aluminum.provenance.changes === 'string' && aluminum.provenance.changes.length,
     'retrieval provenance must retain source URL and sampling changes');
-  const nioProjectors = manifest.datasets.find(dataset => dataset.providerId === 'materials-cloud-nio-spin-projectors'
+  nioProjectors = manifest.datasets.find(dataset => dataset.providerId === 'materials-cloud-nio-spin-projectors'
     && String(dataset.formula).replace(/\s+/gu, '') === 'NiO');
   assert.ok(nioProjectors, 'the selected CC BY Materials Cloud NiO projector field must be in the source-locked manifest');
   assert.equal(nioProjectors.id, 'materialscloud-nio-down-projectors');
@@ -286,7 +310,7 @@ async function main() {
   const nioElements = nioGeometryLines.slice(2).map(line => line.trim().split(/\s+/u)[0]);
   assert.equal(nioElements.filter(element => element === 'Ni').length, 308);
   assert.equal(nioElements.filter(element => element === 'O').length, 264);
-  const nioField = nioProjectors.fields.find(field => field.id === 'nio-dn-00001');
+  nioField = nioProjectors.fields.find(field => field.id === 'nio-dn-00001');
   assert.ok(nioField, 'selected source member must resolve to the stable NiO field ID');
   assert.equal(nioField.sourceMember, 'linscott-2026-dftuv-is-equivalent-version-1/NiO/01-wannierization/04-wannierize-down/03-w90/NiO.dn_00001.cube');
   assert.equal(nioField.sourceMemberSHA256, 'f1d1f75058ee63e7d6c66adc43ca98f83c1b04073d6f5b0974293ef02f10a967');
@@ -297,9 +321,12 @@ async function main() {
   assert.equal(nioField.rawDeclaredScalarUnits, null); assert.equal(nioField.units, 'source units (not supplied)');
   assert.equal(nioField.unitsUnknown, true); assert.equal(nioField.probabilityAllowed, false);
   assert.ok(nioField.grid?.size?.reduce((a, b) => a * b, 1) <= 300_000, 'sampled NiO grid must fit the bounded interactive renderer');
+  }
 
   evidence.deferredSources = [{ sourceId: 'iochem-bd-pubchemdft', status: 'not-included-in-release', furtherRequests: 0,
-    note: 'The reviewed nine-dataset baseline is retained. A prior one-case stored-MO prototype remains historical evidence; no ioChem density was acquired and this release makes no ioChem payload requests.' }];
+    note: publicProfile
+      ? 'The public baseline retains only reviewed Al density. No ioChem payload is acquired or requested.'
+      : 'The reviewed nine-dataset baseline is retained. A prior one-case stored-MO prototype remains historical evidence; no ioChem density was acquired and this release makes no ioChem payload requests.' }];
 
   const verifiedFields = [];
   const storedGaussianPayloadCache = new Map();
@@ -348,7 +375,7 @@ async function main() {
   evidence.source = { repository: manifest.sourceRepository, ref: manifest.sourceRef, commit: manifest.sourceCommit,
     workflowRunId: manifest.workflowRunId, workflowRunAttempt: String(manifest.workflowRunAttempt) };
   evidence.library = { path: libraryRelease.path, sha256: libraryRelease.sha256, datasetCount: manifest.datasets.length,
-    fieldCount: verifiedFields.length, archivedWaterDataset: archivedWater.id,
+    fieldCount: verifiedFields.length, archivedWaterDataset: archivedWater?.id ?? null,
     materialsCloud: { datasetId: aluminum.id, sourceId: aluminum.source.id, doi: aluminum.source.doi, license: aluminum.license || aluminum.source.license, fields: aluminum.fields.map(field => field.id) } };
   check('source-acquired-manifest-source-identity-and-volume-hashes', { verifiedFields: verifiedFields.length });
 
@@ -967,6 +994,22 @@ async function main() {
 
   await runControlledUiFixtures();
   if (verificationScope === 'controlled-static') {
+    if (publicProfile) {
+      await verifyAluminum();
+      check('materials-cloud-retrieved-al-density-attribution-geometry-render-and-unrelated-structure-clear', evidence.orbitalLoads.at(-1));
+      const availabilityPage = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+      try {
+        await availabilityPage.goto(new URL('dataviewer/', rootUrl).href, { waitUntil: 'domcontentloaded' });
+        await availabilityPage.waitForFunction(() => document.querySelector('#orbital-library-status')?.textContent.includes('101 source-attributed datasets'));
+        await availabilityPage.locator('#orbital-panel > summary').click();
+        await availabilityPage.locator('#orbital-withheld-panel > summary').click();
+        const ids = await availabilityPage.locator('#orbital-withheld-list li').evaluateAll(nodes => nodes.map(node => node.dataset.withheldId).sort());
+        assert.deepEqual(ids, manifest.publicAvailability.withheld.map(item => item.id).sort());
+        const options = await availabilityPage.locator('#orbital-dataset option').evaluateAll(nodes => nodes.map(node => node.value));
+        for (const id of ids) assert.ok(!options.includes(id));
+        check('public-electronic-withheld-datasets-not-selectable', { ids });
+      } finally { await availabilityPage.close(); }
+    }
     const fixtureSummary = controlledProviderFixtures.snapshot();
     assert.deepEqual(fixtureSummary.unmatchedExternal, [], 'controlled profile must abort and report every unmatched external request');
     const requiredCaseIds = [
@@ -985,7 +1028,11 @@ async function main() {
       'controlled-fixture-requests-exact-bounded-no-unmatched-external-traffic',
       'controlled-static-prefix-complete-and-later-field-ui-live-deferred-explicit',
     ];
-    const deferredCaseIds = [
+    if (publicProfile) requiredCaseIds.push(
+      'invalid-local-structure-import-preserves-loaded-field-transactionally',
+      'materials-cloud-retrieved-al-density-attribution-geometry-render-and-unrelated-structure-clear',
+      'public-electronic-withheld-datasets-not-selectable');
+    let deferredCaseIds = [
       'search-discovered-archived-water-homo-hash-locked-signed-volume-and-display-controls',
       'invalid-local-structure-import-preserves-loaded-field-transactionally',
       'search-discovered-nio-projector-units-and-live-affine-oblique-grid-rendering',
@@ -1000,6 +1047,16 @@ async function main() {
       'invalid-local-import-supersedes-provider-and-keeps-last-good-scene-with-error-visible',
       'local-cube-import-supersedes-delayed-acquired-field',
     ];
+    const withheldCaseIds = publicProfile ? [
+      'search-discovered-archived-water-homo-hash-locked-signed-volume-and-display-controls',
+      'search-discovered-nio-projector-units-and-live-affine-oblique-grid-rendering',
+      'mobile-nioprojector-result-loads-exact-volume-identity-and-frame',
+    ] : [];
+    if (publicProfile) {
+      const qualified = ['invalid-local-structure-import-preserves-loaded-field-transactionally',
+        'materials-cloud-retrieved-al-density-attribution-geometry-render-and-unrelated-structure-clear'];
+      deferredCaseIds = deferredCaseIds.filter(id => !withheldCaseIds.includes(id) && !qualified.includes(id));
+    }
     evidence.controlledRouteSummary = { fixtureId: CONTROLLED_WATER_FIXTURE_ID, endpoints: fixtureSummary.fixture.endpoints,
       matched: fixtureSummary.matched, unmatchedExternal: fixtureSummary.unmatchedExternal,
       unmatchedExternalCount: fixtureSummary.unmatchedExternalCount,
@@ -1026,7 +1083,9 @@ async function main() {
     const observedCaseIds = evidence.checks.map(item => item.name);
     assert.deepEqual(requiredCaseIds.filter(id => !observedCaseIds.includes(id)), [], 'all frozen controlled-prefix case IDs must be observed');
     await controlledProviderFixtures.cleanup();
-    evidence.verificationCases = { version: 'controlled-static-v1', requiredCaseIds, observedCaseIds: requiredCaseIds.filter(id => observedCaseIds.includes(id)), deferredCaseIds };
+    evidence.verificationCases = { version: publicProfile ? 'public-controlled-static-v1' : 'controlled-static-v1',
+      requiredCaseIds, observedCaseIds: requiredCaseIds.filter(id => observedCaseIds.includes(id)), deferredCaseIds,
+      ...(publicProfile ? { withheldCaseIds, withheldReason: 'Archived and NiO source data are unavailable in the public rights profile.' } : {}) };
     evidence.state = 'passed-scoped'; evidence.finishedAt = new Date().toISOString(); save();
     return;
   }
@@ -1680,6 +1739,7 @@ async function main() {
     clearedSourceGeometryAtoms: clearedArchive.atomCount });
   check('search-discovered-archived-water-homo-hash-locked-signed-volume-and-display-controls');
 
+  async function verifyAluminum() {
   const aluminumCards = await search('Al', 'materials-cloud-electron-density', 'volumes');
   assert.ok(await aluminumCards.count() > 0, `Materials Cloud Al density lookup failed: ${await page.locator('#search-status').innerText()}`);
   const aluminumState = await loadCard(aluminumCards.first());
@@ -1718,6 +1778,29 @@ async function main() {
     'retrieved electron-density default contour must lie strictly inside its actual sampled range');
   assert.equal(aluminumState.atomCount, Number(aluminum.geometry.data.trim().split(/\r?\n/u)[0]), 'volume uses its exact source geometry atom count');
   const aluminumPixels = await page.locator('#viewer-host canvas').first().screenshot();
+  if (publicProfile) {
+    const exported = await downloadEvidence('#orbital-export');
+    const payload = JSON.parse(exported.bytes.toString('utf8'));
+    assert.equal(payload.dataset.id, aluminum.id);
+    assert.equal(payload.dataset.providerId, aluminum.providerId);
+    assert.equal(payload.field.id, aluminumField.id);
+    assert.equal(payload.field.quantity, 'electron-density');
+    aluminumEvidence.export = { bytes: exported.bytes.length, sha256: exported.sha256, datasetId: payload.dataset.id, fieldId: payload.field.id };
+    const invalidCif = 'data_invalid_while_field_active\nloop_\n_atom_site.type_symbol\n_atom_site.fract_x\n_atom_site.fract_y\n_atom_site.fract_z\nC nope 0.5 0.5\n';
+    await chooseVisibleFile('#import-button', '#file-input', { name: 'invalid-cif-with-active-field.cif', mimeType: 'chemical/x-cif', buffer: Buffer.from(invalidCif) });
+    await page.waitForFunction(() => document.querySelector('#search-status')?.textContent?.startsWith('File could not be rendered:')
+      && document.querySelector('#viewer-host')?.dataset.status === 'rendered', null, { timeout: 20_000 });
+    const after = await page.evaluate(() => window.__dataViewer.getState());
+    assert.equal(after.recordId, aluminumState.recordId);
+    assert.equal(after.selectedSource, aluminumState.selectedSource);
+    assert.equal(after.orbital.datasetId, aluminumState.orbital.datasetId);
+    assert.equal(after.orbital.fieldId, aluminumState.orbital.fieldId);
+    assert.equal(after.orbital.fieldType, 'electron-density');
+    assert.equal(await page.locator('#orbital-provenance').innerText(), aluminumProvenance);
+    assert.equal(await page.locator('#orbital-export').isDisabled(), false);
+    assert.equal(sha256(await page.locator('#viewer-host canvas').first().screenshot()), sha256(aluminumPixels));
+    check('invalid-local-structure-import-preserves-loaded-field-transactionally', { datasetId: after.orbital.datasetId, fieldId: after.orbital.fieldId, pixelsPreserved: true });
+  }
   await page.locator('#orbital-mode').selectOption('density');
   await page.locator('#orbital-show-atoms').uncheck();
   const atomsHiddenDensityPixels = await page.locator('#viewer-host canvas').first().screenshot();
@@ -1731,6 +1814,21 @@ async function main() {
   await page.locator('#orbital-show-atoms').check();
   await page.locator('#orbital-clear').click(); const aluminumClearPixels = await page.locator('#viewer-host canvas').first().screenshot();
   assert.notEqual(sha256(aluminumPixels), sha256(aluminumClearPixels), 'source density must add visible pixels to the matching source geometry');
+  if (publicProfile) {
+    const cards = await search('Al', 'materials-cloud-electron-density', 'volumes');
+    await loadCard(cards.first());
+    const xyz = '2\nControlled unrelated structure\nC 0 0 0\nO 1.2 0 0\n';
+    await chooseVisibleFile('#import-button', '#file-input', { name: 'unrelated.xyz', mimeType: 'text/plain', buffer: Buffer.from(xyz) });
+    await page.waitForFunction(() => window.__dataViewer?.getState()?.selectedSource === 'local-file'
+      && document.querySelector('#viewer-host')?.dataset.status === 'rendered', null, { timeout: 20_000 });
+    const after = await page.evaluate(() => window.__dataViewer.getState());
+    assert.equal(after.orbital.fieldType, null);
+    assert.equal(after.atomCount, 2);
+    Object.assign(aluminumEvidence, { atomsHiddenThresholdPixelChange: true, clearedOnUnrelatedStructure: true });
+  }
+  return { aluminumEvidence, atomsHiddenDensityPixels, outOfRangeThresholdState, outOfRangeDensityPixels };
+  }
+  const { aluminumEvidence, atomsHiddenDensityPixels, outOfRangeThresholdState, outOfRangeDensityPixels } = await verifyAluminum();
 
   const nioCards = await search('NiO', 'materials-cloud-nio-spin-projectors', 'volumes');
   assert.ok(await nioCards.count() > 0, `Materials Cloud NiO projector search failed: ${await page.locator('#search-status').innerText()}`);

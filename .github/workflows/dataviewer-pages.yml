@@ -102,6 +102,13 @@ jobs:
         run: |
           node --test tests/browser-solver-public-profile.test.mjs
           node scripts/check-browser-solvers.mjs
+      - name: Qualify controlled DataViewer and electronic field controls before deployment
+        env:
+          DATAVIEWER_VERIFY_SCOPE: controlled-static
+        run: |
+          node --test tests/public-controlled-browser-wiring.test.mjs
+          node scripts/check-dataviewer.mjs
+          node scripts/check-lattice-electronic.mjs
       - name: Optionally run strict live DataViewer source checks on the packaged site
         if: inputs.run_strict_live_integrations == true
         env:

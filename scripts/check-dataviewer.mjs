@@ -5,11 +5,18 @@ import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { createBrowserResourceDiagnostics } from './browser-resource-diagnostics.mjs';
+import { isPublicProfileVerification, isPublicPagesProfileCheck } from './public-profile-verification-identity.mjs';
 import { inflateSync } from 'node:zlib';
 
 assertHostedEnvironment();
 const verificationScope = process.env.DATAVIEWER_VERIFY_SCOPE ?? 'live';
 assert.ok(['live', 'controlled-static'].includes(verificationScope), 'DATAVIEWER_VERIFY_SCOPE must be exactly live or controlled-static');
+const publicControlled = verificationScope === 'controlled-static' && process.env.DATAVIEWER_PUBLIC_RIGHTS_PROFILE !== undefined;
+if (publicControlled) {
+  assert.equal(process.env.DATAVIEWER_PUBLIC_RIGHTS_PROFILE, 'al-only-v1');
+  assert.ok(isPublicProfileVerification(process.env) || isPublicPagesProfileCheck(process.env), 'exact hosted public profile identity required');
+  assert.ok(!process.env.PAGES_URL, 'public controlled-static qualification is packaged-site only');
+}
 const { chromium } = await import('playwright');
 
 function pngPixels(buffer) {
@@ -156,6 +163,17 @@ async function fetchBytes(url, maxBytes = 1024 * 1024) {
 let browser;
 let resourceDiagnostics;
 try {
+  if (publicControlled) {
+    const { response, bytes } = await fetchBytes(new URL('site-release.json', localBase), 2 * 1024 * 1024);
+    assert.equal(response.status, 200);
+    const release = JSON.parse(bytes.toString('utf8'));
+    assert.equal(release.source?.commit, expectedCommit);
+    assert.equal(release.orbitalLibrary?.datasetCount, 101);
+    assert.equal(release.orbitalLibrary?.fieldCount, 9338);
+    evidence.publicProfile = { profile: 'al-only-v1', source: expectedCommit, releaseSHA256: sha256(bytes),
+      datasets: 101, fields: 9338 };
+    checks.push({ name: 'public-controlled-static-release-identity', state: 'passed', ...evidence.publicProfile });
+  }
   if (baseUrl) {
     const { response, bytes: manifestBytes } = await fetchBytes(new URL('site-release.json', baseUrl));
     assert.equal(response.status, 200, 'deployed site-release.json must be available');
@@ -381,6 +399,7 @@ try {
       'representations-reset-valid-and-invalid-file-import-mobile-layout',
       'workbench-route-and-no-uncaught-page-errors',
     ];
+    if (publicControlled) packagedRequiredCaseIds.push('public-controlled-static-release-identity');
     const publishedOnlyRequiredCaseIds = ['published-site-sha-and-every-inventoried-file'];
     evidence.profilePhase = baseUrl ? 'published' : 'packaged';
     evidence.requiredCaseIds = baseUrl

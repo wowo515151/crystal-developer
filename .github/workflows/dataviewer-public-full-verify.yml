@@ -82,10 +82,21 @@ jobs:
         run: |
           node --test tests/browser-solver-public-profile.test.mjs
           node scripts/check-browser-solvers.mjs
+      - name: Qualify controlled DataViewer and electronic field controls
+        env:
+          DATAVIEWER_VERIFY_SCOPE: controlled-static
+        run: |
+          node --test tests/public-controlled-browser-wiring.test.mjs
+          node scripts/check-dataviewer.mjs
+          node scripts/check-lattice-electronic.mjs
       - name: Retain bounded solver qualification evidence
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: public-profile-solver-browser
-          path: dataviewer-evidence/solver-browser*
+          path: |
+            dataviewer-evidence/solver-browser*
+            dataviewer-evidence/report-controlled-static.json
+            dataviewer-evidence/upgrade-controlled-static.json
+            dataviewer-evidence/controlled-static-render-images/*.png
           if-no-files-found: warn
