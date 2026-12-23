@@ -919,7 +919,7 @@
     },
     {
       "path": "apps/web/chain-a/entry.mjs",
-      "sha256": "f5ad82ea7df3bbdab6dd46d6beee954e0be2b22306ddc39797a8e61c9345c2c5"
+      "sha256": "18d36fbc931d7a48b34aa39c03b30568c6d75cdf91066318b605fe9057456b52"
     },
     {
       "path": "apps/web/chain-a/view.mjs",

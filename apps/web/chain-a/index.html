@@ -10,6 +10,14 @@
 <body>
 <main>
   <h1>Finite point inspection</h1>
+  <fieldset>
+    <legend>Acquire public PubChem records</legend>
+    <p>Enter up to the supported cohort limit. Acquisition is explicit and does not run the chain.</p>
+    <label>PubChem CIDs <input id="acquire-cids" type="text" placeholder="180,887,2519" autocomplete="off"></label>
+    <button id="acquire" type="button">Acquire records</button>
+    <button id="acquire-cancel" type="button" disabled>Cancel acquisition</button>
+    <p id="acquire-status" role="status" aria-live="polite">No acquisition requested.</p>
+  </fieldset>
   <div id="chain-a-root" data-independent-chain-view></div>
 </main>
 </body>
