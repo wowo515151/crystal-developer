@@ -1,6 +1,7 @@
 // Fixed opt-in worker provisioned beside the pinned OCL assets by the host.
 // A cancelled response does not release a computation lease.
 const capacity = 2;
+const idleRetirementMs = 30000;
 const slots = [];
 let nextId = 0, cancellations = 0;
 const runtimeIdentity = Object.freeze({ schemaVersion:1, engine:'OpenChemLib JS', version:'9.26.0',
@@ -37,13 +38,15 @@ export function capturedChainBBrowserSnapshot() {
 }
 function allocate() {
   const idle = slots.find(s => !s.task && !s.quarantined);
-  if (idle) return idle;
+  if (idle) { clearTimeout(idle.idleTimer); idle.idleTimer = null; return idle; }
   if (slots.length >= capacity) throw error('RESOURCE_LIMIT');
   const worker = new Worker(new URL('../../../assets/solvers/chain-b-captured-worker.mjs', import.meta.url),
     { type: 'module', name: 'chain-b-captured-v1' });
-  const slot = { worker, task: null, quarantined: false };
+  const slot = { worker, task: null, quarantined: false, idleTimer: null, retired: false };
   slots.push(slot);
   const quarantine = () => {
+    if (slot.retired) return;
+    clearTimeout(slot.idleTimer);
     slot.quarantined = true;
     if (slot.task) {
       slot.task.signal.removeEventListener('abort', slot.task.abort);
@@ -63,6 +66,15 @@ function allocate() {
     t.signal.removeEventListener('abort', t.abort);
     clearTimeout(t.timer);
     t.release();
+    // Only acknowledged, idle workers may be retired. Active and quarantined leases stay held.
+    slot.idleTimer = setTimeout(() => {
+      if (slot.task || slot.quarantined || slot.retired) return;
+      try { slot.worker.terminate(); }
+      catch { quarantine(); return; }
+      slot.retired = true;
+      const index = slots.indexOf(slot);
+      if (index !== -1) slots.splice(index, 1);
+    }, idleRetirementMs);
     if (t.abandoned || t.signal.aborted) { t.reject(error('CANCELLED')); return; }
     if (data.type === 'error') {
       const inspectionCodes = ['SMILES_SOURCE','SMILES_SERIALIZE','SMILES_PARSE','SMILES_MAP','SMILES_MAP_API','SMILES_MAP_COUNT','SMILES_MAP_TAG','SMILES_MAP_COVERAGE','SMILES_GRAPH','SMILES_DIGEST'];

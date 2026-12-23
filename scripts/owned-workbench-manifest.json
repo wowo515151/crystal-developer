@@ -1087,7 +1087,7 @@
     },
     {
       "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",
-      "sha256": "406bff8fb9573403c0734ecd4643c269c1f95741be2b0c548b9de1b577f95f44"
+      "sha256": "b905a8365ece0ca481588cfbd4312d7b715ffc1b4832a797fa976956044d0976"
     },
     {
       "path": "dataviewer/solvers/adapters/openchemlib-ensemble-core.mjs",
