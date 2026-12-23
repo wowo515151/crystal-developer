@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "scope": "prospective-genuine-chain-a-diverse-cohort",
+  "orderedCids": ["180", "5234", "5988"],
+  "selectionCid": "180",
+  "rationale": [
+    "Acetone: small positive control, previously observed through the maintained client.",
+    "Sodium chloride: ionic salt; PubChem3D describes salts as outside its conformer-generation scope.",
+    "Sucrose: formula C12H22O11 has 45 atoms, exceeding the Chain A 32-point projection limit if a full 3D record is returned."
+  ],
+  "sources": [
+    "https://pubchem.ncbi.nlm.nih.gov/compound/180",
+    "https://pubchem.ncbi.nlm.nih.gov/compound/5234",
+    "https://pubchem.ncbi.nlm.nih.gov/compound/5988",
+    "https://pubchem.ncbi.nlm.nih.gov/release3d.html"
+  ],
+  "rules": [
+    "Use the maintained paced client, 3D first and its same-CID 2D fallback only.",
+    "Retain all three requested outcomes in order. No replacement or retry for a preferred result.",
+    "Observe actual dimensions and projection reasons; no assumed provider result or physical qualification.",
+    "Select only CID 180 for the source-bound export; preserve other outcomes in the package.",
+    "Observe at most six provider requests and retain no provider bodies in the hosted report."
+  ]
+}

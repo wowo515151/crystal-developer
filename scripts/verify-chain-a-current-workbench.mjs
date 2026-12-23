@@ -9,8 +9,12 @@ import { sendLocalText } from './local-static-host.mjs';
 
 const check = (condition, code) => { if (!condition) throw Error(code); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
-const profilePath = 'solver-pipeline/hosted-chain-a-current-workbench-v2/profile.json';
+const profilePath = 'solver-pipeline/hosted-chain-a-current-workbench-v3/profile.json';
 const profile = JSON.parse(readFileSync(profilePath, 'utf8'));
+const protocolBytes = readFileSync('scripts/chain-a-diverse-cohort-protocol.json');
+const protocol = JSON.parse(protocolBytes.toString('utf8'));
+check(protocol.version === 1 && JSON.stringify(protocol.orderedCids) === JSON.stringify(['180','5234','5988']) &&
+  protocol.selectionCid === '180', 'IDENTITY');
 const expected = process.env.EXPECTED_SHA ?? '', probe = process.env.PROBE_ID ?? '';
 check(process.env.GITHUB_ACTIONS === 'true' && process.env.RUNNER_ENVIRONMENT === 'github-hosted' &&
   process.env.GITHUB_REPOSITORY === 'wowo515151/crystal-developer' && process.env.GITHUB_REF === 'refs/heads/main' &&
@@ -40,7 +44,7 @@ try {
     check(bytes.length === item.bytes && sha(bytes) === item.sha256, 'OUTPUT_PIN');
     routes.set('/' + item.path, bytes);
   }
-  const fixture = 'apps/web/owned-workbench/hosted-chain-a-current-workbench.mjs';
+  const fixture = 'apps/web/owned-workbench/hosted-chain-a-diverse-workbench.mjs';
   check(pins.has(fixture), 'FIXTURE_PIN'); routes.set('/' + fixture, readFileSync(fixture));
   const html = routes.get('/index.html').toString('utf8');
   check(html.split('</body>').length === 2, 'HTML_BINDING');
@@ -51,7 +55,7 @@ try {
   const outcome = new Promise((resolve, fail) => { accept = resolve; reject = fail; });
   server = createServer(async (request, response) => {
     if (request.headers.host !== new URL(origin).host) { response.writeHead(400); response.end(); return; }
-    if (request.method === 'POST' && request.url === '/__chain_a_current_workbench') {
+    if (request.method === 'POST' && request.url === '/__chain_a_diverse_workbench') {
       if (request.headers.origin !== origin || request.headers['x-fixture-nonce'] !== nonce) {
         response.writeHead(403); response.end(); return;
       }
@@ -60,7 +64,7 @@ try {
         for await (const chunk of request) { body += chunk; check(body.length <= 2048, 'REPORT_SIZE'); }
         const report = JSON.parse(body);
         const fields = report.ok === true ? ['ok','phase','acquisition','inspection','projectReopen','sourceBoundExport','inertReopen','requested',
-          'selectedCID','counts','captureSHA256','sourceSHA256','packageSHA256'] : ['ok','phase'];
+          'selectedCID','counts','outcomes','coverage','captureSHA256','sourceSHA256','packageSHA256'] : ['ok','phase'];
         check(report && Object.keys(report).length === fields.length && fields.every(k => Object.hasOwn(report, k)) &&
           typeof report.ok === 'boolean' && typeof report.phase === 'string' && /^[A-Z_]{1,40}$/.test(report.phase), 'REPORT_SHAPE');
         if (report.ok) check(report.phase === 'COMPLETE' && report.requested === 3 &&
@@ -69,7 +73,20 @@ try {
           report.counts && Object.keys(report.counts).sort().join(',') ===
             ['requested','captured','unavailable','eligible','completed','rejected','cancelled','failed','scientificallyQualified'].sort().join(',') &&
           Object.values(report.counts).every(n => Number.isSafeInteger(n) && n >= 0 && n <= 3) &&
-          report.counts.requested === 3 && report.counts.scientificallyQualified === 0, 'REPORT_VALUES');
+          report.counts.requested === 3 && report.counts.scientificallyQualified === 0 &&
+          Array.isArray(report.outcomes) && report.outcomes.length === 3 && report.outcomes.every((row, index) =>
+            Object.keys(row).sort().join(',') === ['cid','status','reason','dimension','atomCount','sourceSHA256'].sort().join(',') &&
+            row.cid === ['180','5234','5988'][index] && /^[a-z_]{1,24}$/.test(row.status) &&
+            ['NONE','NOT_3D','ATOM_LIMIT','UNAVAILABLE','OTHER'].includes(row.reason) &&
+            [null,2,3].includes(row.dimension) && (row.atomCount === null || Number.isSafeInteger(row.atomCount) && row.atomCount > 0 && row.atomCount <= 999) &&
+            (row.dimension === null ? row.sourceSHA256 === null : /^[0-9a-f]{64}$/.test(row.sourceSHA256))) &&
+          report.outcomes[0].sourceSHA256 === report.sourceSHA256 &&
+          report.counts.captured === report.outcomes.filter(row => row.dimension !== null).length &&
+          report.counts.completed === report.outcomes.filter(row => row.status === 'succeeded').length &&
+          report.counts.rejected === report.outcomes.filter(row => row.status === 'rejected').length &&
+          Object.keys(report.coverage).sort().join(',') === 'salt2D,sizeRejected' &&
+          report.coverage.salt2D === (report.outcomes[1].dimension === 2 && report.outcomes[1].reason === 'NOT_3D') &&
+          report.coverage.sizeRejected === (report.outcomes[2].reason === 'ATOM_LIMIT'), 'REPORT_VALUES');
         response.writeHead(200); response.end(); accept(report);
       } catch { response.writeHead(400); response.end(); reject(Error('REPORT_PARSE')); }
       return;
@@ -97,7 +114,7 @@ try {
   check(report.ok === true, 'FIXTURE_' + report.phase);
   result = { sourceCommit: expected, probeId: probe, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
     node: process.versions.node, imageVersion: process.env.ImageVersion, chrome: '158.0.8127.88',
-    profileSHA256: sha(readFileSync(profilePath)), buildManifestSHA256: built.manifestSHA256, buildFiles: built.files, report };
+    profileSHA256: sha(readFileSync(profilePath)), protocolSHA256: sha(protocolBytes), buildManifestSHA256: built.manifestSHA256, buildFiles: built.files, report };
 } catch (error) {
   primaryFailure = error;
   throw error;

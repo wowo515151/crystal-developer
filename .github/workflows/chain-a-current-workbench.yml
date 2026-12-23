@@ -44,11 +44,11 @@ jobs:
           git symbolic-ref HEAD refs/heads/qualification
           git update-ref refs/heads/qualification FETCH_HEAD
           git sparse-checkout init --no-cone
-          profile='solver-pipeline/hosted-chain-a-current-workbench-v2/profile.json'
+          profile='solver-pipeline/hosted-chain-a-current-workbench-v3/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '78cb36000ef44cd81f05ed9a2f2a423872c94e703279c026ea7beaa4369880e9' ]]
-          jq -e '.version == 1 and (.files | length) == 330 and (.assets | length) == 23' "$profile" >/dev/null
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '5aff5b221082beb29a515ed08d68640fa8bedadb45c1dc59a5475e5b7fafb6d7' ]]
+          jq -e '.version == 1 and (.files | length) == 332 and (.assets | length) == 23' "$profile" >/dev/null
           paths=("/$profile" '/.github/workflows/chain-a-current-workbench.yml')
           while IFS= read -r file; do
             [[ "$file" =~ ^(apps|packages|scripts|dataviewer|literature-pipeline|recipe-pipeline|reference-pipeline)/[A-Za-z0-9_./-]+$ || "$file" == LICENSE || "$file" == THIRD_PARTY_NOTICES || "$file" == solar-reference/schinke-2015-silicon-alpha-table-i.json || "$file" == detector-reference/liu-2023-response.json ]]
@@ -62,7 +62,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
-          RUNNER_SHA256: e7c94a03952f7abb0fcc454bfb40963a945fe09e7f3a6794667b1d7b45ba67ff
+          RUNNER_SHA256: 9f5c788404e49d65b3534bc1aa45e94c996a6a1dbbe9d070fae7405f3bc0d833
         shell: bash
         run: |
           set -euo pipefail
@@ -71,7 +71,7 @@ jobs:
           export GIT_NO_LAZY_FETCH=1
           runner=scripts/verify-chain-a-current-workbench.mjs
           [[ "$(sha256sum "$runner" | cut -d ' ' -f 1)" == "$RUNNER_SHA256" ]]
-          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-chain-a-current-workbench-v2/profile.json --commit "$EXPECTED_SHA" --workflow .github/workflows/chain-a-current-workbench.yml --runner "$runner" --runner-sha256 "$RUNNER_SHA256" --fixture apps/web/owned-workbench/hosted-chain-a-current-workbench.mjs --workbench >/dev/null
+          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-chain-a-current-workbench-v3/profile.json --commit "$EXPECTED_SHA" --workflow .github/workflows/chain-a-current-workbench.yml --runner "$runner" --runner-sha256 "$RUNNER_SHA256" --fixture apps/web/owned-workbench/hosted-chain-a-diverse-workbench.mjs --workbench >/dev/null
       - name: Exercise genuine workbench custody
         id: exercise
         env:
