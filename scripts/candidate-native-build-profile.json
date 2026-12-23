@@ -2,7 +2,9 @@
   "version": 1,
   "pins": {
     "apps/headless/commands/candidate-proposals.mjs": "3cc4efc72c8215ff882ac8cdde0f8988fec401459e741d72ac23efdfa59cbe2a",
-    "packages/sdk/src/candidate-proposal-agent.mjs": "051e139fd4f55753632399623a9951e030fc69ddd0dbca7656a4d288d278d075",
-    "packages/sdk/src/candidate-proposals.ts": "12282d4463aa2752c3c65c1f09d4e11e8d7a1b59a749eaa7dc10d0dc56883c53"
+    "packages/sdk/src/candidate-proposal-agent.mjs": "f90d0cc5de7727069aba332fbfaab3d8504dc6430bfc769a24de1326674506c9",
+    "packages/sdk/src/candidate-proposals.ts": "12282d4463aa2752c3c65c1f09d4e11e8d7a1b59a749eaa7dc10d0dc56883c53",
+    "apps/headless/src/generated-discovery-project.ts": "5f51530978e85f02b2714eee53bd2c7f25e1920d45b0c5cc2b0b17b18c9fd69d",
+    "apps/headless/src/generated-discovery-source-inventory.json": "3778cf397b145489c1a12ba766e44edf387bf519a840bc2dfdb6e61005f66cf6"
   }
 }

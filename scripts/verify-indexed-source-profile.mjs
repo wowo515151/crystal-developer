@@ -53,6 +53,7 @@ const safePath = value => typeof value === 'string' && value.length <= 240 &&
     'recipe-pipeline','literature-pipeline'].includes(value.split('/')[0]) ||
     ['LICENSE','THIRD_PARTY_NOTICES','detector-reference/liu-2023-response.json','solar-reference/schinke-2015-silicon-alpha-table-i.json',
       'electronic-pipeline/fixtures/baseline-728871/library.json',
+      'electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz',
       'electronic-pipeline/fixtures/baseline-728871/data/water-b3lyp-631gstar/mo4.cube.gz',
       'electronic-pipeline/fixtures/baseline-728871/data/water-b3lyp-631gstar/density.cube.gz'].includes(value)) &&
   value.split('/').every(part => part && !part.startsWith('-') && !part.startsWith('.'));
