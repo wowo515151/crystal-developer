@@ -44,5 +44,6 @@ jobs:
             mkdir -p "$(dirname "$file")"
             git show "$EXPECTED_SHA:$file" > "$file"
           done
-          [[ "$(node --version)" == 'v24.22.3' ]]
-          node --test tests/nomad-periodic-data-sdk-agent.test.mjs
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" && "$("$node" --version)" == 'v24.22.3' ]]
+          "$node" --test tests/nomad-periodic-data-sdk-agent.test.mjs
