@@ -53,7 +53,8 @@ try {
       return;
     }
     const url = new URL(req.url, origin), bytes = routes.get(url.pathname);
-    if (req.method !== 'GET' || !bytes || url.search && !(url.pathname === prefix + 'index.html' && url.search === '?nonce=' + nonce)) {
+    if (req.method !== 'GET' || !bytes || url.search && !(url.pathname === prefix + 'index.html' && url.search === '?nonce=' + nonce)
+      && !(url.pathname === prefix + 'dataviewer/orbitals/library.mjs' && url.search === '?cafes-fixed-native-v1')) {
       res.writeHead(404); res.end(); return;
     }
     const type = url.pathname.endsWith('.html') ? 'text/html' : /\.(mjs|js)$/.test(url.pathname) ? 'text/javascript' :
