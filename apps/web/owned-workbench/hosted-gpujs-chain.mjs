@@ -95,6 +95,7 @@ try {
   await until(()=>!!lost.delivered, 'Q_WAIT');
   check(lost.realCleanup, 'Q_ACK');
   lost.worker.dispatchEvent(new Event('messageerror'));
+  check(gpuJsMatmulLifecycleSnapshot().quarantined === 1, 'Q_EVENT');
   check(await failed, 'Q_EVENT');
   const closed = gpuJsMatmulLifecycleSnapshot();
   check(closed.quarantined === 1 && closed.closed && closed.running === 1, 'Q_CLOSE');

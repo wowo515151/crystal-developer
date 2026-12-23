@@ -103,7 +103,7 @@ export function runGpuJsMatmulProduct(input, { signal } = {}) {
     catch { complete(Error('GPUJS_RUNTIME')); return; }
     active.addEventListener('abort', onAbort, { once: true });
     worker.onerror = () => quarantine('GPUJS_RUNTIME');
-    worker.onmessageerror = () => quarantine('GPUJS_RESULT');
+    worker.addEventListener('messageerror', () => quarantine('GPUJS_RESULT'));
     worker.onmessage = ({ data }) => {
       if (done) return;
       if (!data || data.cleanup !== 'completed' || typeof data.ok !== 'boolean') {

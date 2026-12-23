@@ -11,7 +11,7 @@
   "modules": [
     {
       "path": "dataviewer/solvers/adapters/gpujs-matmul-host.mjs",
-      "sha256": "5f09bcbd4eb8d5c3c61607e205fe2bcf5649530d72f73751759820d9d4822cef"
+      "sha256": "f7cd04a85903a903dd1efbd9dd8f71b2f3d9cc2427df89e617e625c30499c9db"
     },
     {
       "path": "packages/chains/src/gpujs-matmul-study.ts",

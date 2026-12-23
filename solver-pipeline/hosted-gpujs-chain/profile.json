@@ -465,9 +465,9 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-gpujs-chain.mjs",
-      "gitBlob": "b84bc50bee5e5c5cbec8f9600899b5f58cef0b30",
-      "sha256": "12121a374108482ef6e5ed3a1d8562ceac0e750cb1c1db023fcd07ab3b4785da",
-      "bytes": 6050
+      "gitBlob": "45abf39f30471b6bcc983849e530eae7642f8247",
+      "sha256": "1c7b8e282a2590652e5c68e806b6b9802cb753dcf7584e8b0e0f1a4292d28070",
+      "bytes": 6120
     },
     {
       "path": "apps/web/owned-workbench/index.html",
@@ -951,9 +951,9 @@
     },
     {
       "path": "dataviewer/solvers/adapters/gpujs-matmul-host.mjs",
-      "gitBlob": "96f67906a14af0c482478c4e65afdcdfb4890be8",
-      "sha256": "5f09bcbd4eb8d5c3c61607e205fe2bcf5649530d72f73751759820d9d4822cef",
-      "bytes": 8205
+      "gitBlob": "856f43f3e24f31f666657ed5daf196bc74f659a4",
+      "sha256": "f7cd04a85903a903dd1efbd9dd8f71b2f3d9cc2427df89e617e625c30499c9db",
+      "bytes": 8222
     },
     {
       "path": "dataviewer/solvers/adapters/gpujs-matmul-worker.js",
@@ -2199,8 +2199,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "7504174fc7e21b2a57cbf5900e857d4f25fcfeea",
-      "sha256": "183bd5eb392141394e2c7152017a5de794787d9d151d3102deebe87ab680c6ae",
+      "gitBlob": "c6ddbc78a864a92d6d554e762c8e3efa33b8cef7",
+      "sha256": "e593e8e411456bf292e2ab126c903d6da3befa211eaba10763ff64ae7fd00b26",
       "bytes": 57478
     },
     {
