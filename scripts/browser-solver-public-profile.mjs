@@ -33,9 +33,9 @@ export function assertPublicSolverRelease({ releaseBytes, catalogueBytes, availa
   const source = JSON.parse(readFileSync(new URL('../dataviewer/solvers/catalogue.json', import.meta.url), 'utf8'));
   const { catalogue, withheld } = projectPublicSolverCatalogue(source, root);
   assert.deepEqual(withheld.map(item => item.id), WITHHELD_IDS);
-  assert.deepEqual(catalogueBytes, Buffer.from(JSON.stringify(catalogue, null, 2) + '\n'));
+  assert.ok(catalogueBytes.equals(Buffer.from(JSON.stringify(catalogue, null, 2) + '\n')), 'emitted catalogue differs from the exact source projection');
   const availability = `export const WITHHELD_PUBLIC_SOLVERS = Object.freeze(${JSON.stringify(WITHHELD_IDS)});\n`;
-  assert.deepEqual(availabilityBytes, Buffer.from(availability));
+  assert.ok(availabilityBytes.equals(Buffer.from(availability)), 'emitted availability module differs from the exact withheld IDs');
   assert.equal(release.solverCatalogue?.path, 'dataviewer/solvers/catalogue.json');
   assert.equal(release.solverCatalogue.sha256, hash(catalogueBytes));
   assert.deepEqual([release.solverCatalogue.candidateCount, release.solverCatalogue.implementedCount,
