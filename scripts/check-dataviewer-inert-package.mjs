@@ -55,7 +55,12 @@ try {
       { protocolVersion: 1, requestId, method, arguments: args });
     assert.equal(response.requestId, requestId);
     if (expectFailure) { assert.equal(response.ok, false); return response.error?.code; }
-    assert.equal(response.ok, true); return response.value;
+    if (response.ok !== true) {
+      const code = response.error?.code;
+      throw Object.assign(new Error(), { code: ['VALIDATION_FAILED', 'RESOURCE_LIMIT', 'REVISION_CONFLICT',
+        'DEPENDENCY_UNAVAILABLE', 'CANCELLED', 'UNAVAILABLE', 'UNSUPPORTED_CAPABILITY', 'ARTIFACT_NOT_FOUND'].includes(code) ? code : 'UNCLASSIFIED' });
+    }
+    return response.value;
   };
   const caps = await dispatch('getCapabilities'); assert.equal(caps.identity.releaseId, release.nativeBuild.releaseId);
   for (const method of ['exportResearchPackage', 'stageImport', 'writeImportChunk', 'importResearchPackage']) assert.ok(caps.methods.includes(method));
@@ -64,8 +69,9 @@ try {
   const authored = await dispatch('setSource', { expectedRevision: initial.revision, source });
   assert.equal(authored.hash, sha(source));
   const inputs = await dispatch('getInputs');
-  phase = 'export';
+  phase = 'export-dispatch';
   const artifact = await dispatch('exportResearchPackage');
+  phase = 'export-read';
   let text = '', offset = 0, complete = false;
   for (let n = 0; n < 256; n++) {
     const part = await dispatch('readArtifact', { runId: artifact.runId, artifactId: artifact.id, offset, limit: 1000 });
@@ -77,10 +83,13 @@ try {
     assert.ok(row.nextOffset > offset); offset = row.nextOffset;
   }
   assert.ok(complete);
+  phase = 'export-parse';
   const pkg = JSON.parse(text); assert.equal(pkg.format, 'crystal-research-package'); assert.equal(pkg.packageVersion, 1);
+  phase = 'export-source-identity';
   const entry = pkg.entries.find(item => item.id === 'entry:source-snapshot');
   assert.equal(entry?.availability, 'included'); const snapshot = JSON.parse(entry.data);
   assert.equal(snapshot.source, source); assert.equal(snapshot.hash, authored.hash);
+  phase = 'export-replay-boundary';
   assert.equal(pkg.replayCompatibility.state, 'requires-dependencies');
   pass('export-source-identity', { packageId: pkg.packageId, transferSHA256: sha(text), bytes: Buffer.byteLength(text),
     sourceSHA256: authored.hash, entryCount: pkg.entries.length, completeness: pkg.completeness.state });
@@ -116,7 +125,12 @@ try {
   phase = 'final-origin-binding';
   await metadata('site-release.json', report.target.releaseSHA256); await metadata('site-inventory.json', report.target.inventorySHA256);
   report.cleanup = 'closed'; report.state = 'passed'; save();
-} catch { report.state = 'failed'; report.failedPhase = phase; save(); process.exitCode = 1; }
+} catch (error) {
+  report.state = 'failed'; report.failedPhase = phase;
+  report.failureClass = ['VALIDATION_FAILED', 'RESOURCE_LIMIT', 'REVISION_CONFLICT', 'DEPENDENCY_UNAVAILABLE', 'CANCELLED',
+    'UNAVAILABLE', 'UNSUPPORTED_CAPABILITY', 'ARTIFACT_NOT_FOUND', 'UNCLASSIFIED', 'ERR_ASSERTION'].includes(error?.code) ? error.code : 'UNCLASSIFIED';
+  save(); process.exitCode = 1;
+}
 finally {
   try { if (context) await context.close(); } catch { report.cleanupFailure = true; }
   try { if (browser) await browser.close(); } catch { report.cleanupFailure = true; }
