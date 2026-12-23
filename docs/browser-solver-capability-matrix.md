@@ -1,5 +1,28 @@
 # Browser solver capability screen
 
+## User input and runtime bindings — 2026-12-23
+
+The maintained [registry](../dataviewer/solvers/registry.mjs) is the source of
+method IDs, `run` adapters, example inputs and method-specific limits. Examples
+are editable fixtures, not a record of user eligibility or independent validation.
+An input can be prepared for an adapter without having been executed. Execution
+and independent qualification require their own evidence for the exact path.
+
+| Path / interface | Input and backend | Evidence boundary |
+| --- | --- | --- |
+| [PubChem picker](pubchem-picker.md) → [standalone MMFF94](pubchem-mmff94-standalone.md) | Name, formula or CID → selected provider SMILES → `openchemlib-mmff94`, OpenChemLib 9.26.0 worker. The engine generates its own conformer. | `d1920677` prepared one synthetic input-shape SDK bridge; it did not establish live provider or solver qualification. `7a090cfb` published standalone source; hosted outcome remains pending. Selection, preparation and explicit run are separate. |
+| DataViewer molecular and geometric methods | `qft-rhf-sto3g` accepts supplied XYZ, charge, multiplicity and basis for pinned CPU RHF; `nmajs-gnm` accepts supplied sites, cutoff and mode count for a WASM diagonalizer. | Registry examples describe bounded inputs. The independent H₂ reference is specific to its geometry and method; GNM relative scores are uncalibrated. Neither accepts a PubChem ID directly. |
+| DataViewer explicit model inputs | `openmm-lj-pair` selects LJ, harmonic bond or angle by input shape for the OpenMM WASM worker; LAMMPS dispatch uses explicit reduced-unit topology on serial WASM. | Generic sites and supplied parameters do not imply atom typing or molecular parameterization. No automatic conversion from a 2D depiction. |
+| DataViewer first-party descriptors and geometry | Registry `first-party-*` methods consume supplied coordinates and, where required, masses, charges, edges or classes. Disposable module workers compute the selected bounded operation. | Input limits apply per method. A histogram limit does not constrain another method. Synthetic fixtures and worker execution alone do not establish physical accuracy. |
+| Opt-in numerical and GPU methods | `highs-js-bounded-lp` takes bounded continuous LPs in independent WASM workers; `gpujs-webgpu-matmul` takes bounded matrices; WebGPU-MD takes explicit LJ sites and parameters. | [HiGHS selected path](https://github.com/wowo515151/crystal-developer/actions/runs/51183542195) and [WebGPU-MD selected path](https://github.com/wowo515151/crystal-developer/actions/runs/51190211497) passed bounded hosted checks. [GPU.js selected path](https://github.com/wowo515151/crystal-developer/actions/runs/50984691540) used software WebGPU. These do not establish public deployment, general accuracy or hardware speed. |
+| Hosted-only or separately provisioned | `gansu-lite-h2-rhf` requires the qualification host and fixed H₂ input; `highs-wasm-mt-lp` requires isolated MT assets; `onnx-runtime-web-matrix` requires pinned ORT assets and isolation. | See historical results and rights holds below. Registry presence does not mean normal public assets are provisioned. Do not infer kernel parallelism from independent workers. |
+
+The [standalone source](../scripts/serve-pubchem-mmff94.mjs) does not install
+assets. Preserve source identity and distinguish provider errors, unsupported
+inputs, missing runtime and solver failures. A selected SMILES is not a
+preserved PubChem 3D conformer or proof of stereochemical equivalence. Other
+registry methods retain their own contracts and evidence below.
+
 This is a bounded source and qualification record for 2026-12-21 UTC. The
 [earlier screen](browser-gpu-opportunities.md) retains detailed source pins and
 historical runs. Browser execution, independent workers, kernel threads and
