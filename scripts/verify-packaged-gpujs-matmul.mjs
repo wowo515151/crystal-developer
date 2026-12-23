@@ -40,7 +40,7 @@ try {
   const nonce = createHash('sha256').update(temp + probe).digest('hex');
   let accept, reject;
   const outcome = new Promise((a, b) => { accept = a; reject = b; }); void outcome.catch(() => {});
-  const policy = "default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
+  const policy = "default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'";
   server = createServer(async (request, response) => {
     if (request.headers.host !== new URL(origin).host) { response.writeHead(403).end(); return; }
     const url = new URL(request.url, origin);
