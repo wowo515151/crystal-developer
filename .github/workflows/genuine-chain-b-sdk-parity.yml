@@ -47,7 +47,7 @@ jobs:
           profile='solver-pipeline/hosted-genuine-chain-b-sdk-parity/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '2a152e89129c95fd316919f146682cfae6e2d8a228e3bd792b6bcdba2200f3a5' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '51a152818e25a0e30f31139e51922b161445a1e555a3c8c6b4a55993c7a89a21' ]]
           jq -e '.version == 1 and (.files | length) == 387 and (.assets | length) == 0' "$profile" >/dev/null
           paths=("/$profile" '/.github/workflows/genuine-chain-b-sdk-parity.yml')
           while IFS= read -r file; do

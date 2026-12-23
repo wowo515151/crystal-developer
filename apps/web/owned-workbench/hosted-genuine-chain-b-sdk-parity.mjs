@@ -78,13 +78,15 @@ try {
   }, body:JSON.stringify({version:1,capture:request,options:enteredOptions}) });
   const bridge = await response.json();
   if (!response.ok) throw Error(['INPUT','CONTROLS','RUN','SUMMARY','SELECT','INSPECT','LIFECYCLE'].map(s => 'SDK_BRIDGE_' + s).includes(bridge.code) ? bridge.code : 'SDK_AGENT');
-  check(bridge.captureSHA256 === result.captureSHA256 && bridge.graphSHA256 === result.graphSHA256 &&
-    bridge.ensembleSHA256 === result.ensembleSHA256 && bridge.selectedSeed === result.selectedSeed &&
-    bridge.candidateSHA256 === selection.candidate.candidateSHA256, 'SDK_AGENT');
+  check(bridge.captureSHA256 === result.captureSHA256, 'SDK_CAPTURE');
+  check(bridge.graphSHA256 === result.graphSHA256, 'SDK_GRAPH');
+  check(bridge.ensembleSHA256 === result.ensembleSHA256, 'SDK_ENSEMBLE');
+  check(bridge.selectedSeed === result.selectedSeed, 'SDK_SEED');
+  check(bridge.candidateSHA256 === selection.candidate.candidateSHA256, 'SDK_CANDIDATE');
   report = {ok:true, phase:'COMPLETE', atoms:receipt.atomCount, successful:result.attempts.filter(a => a.status === 'success').length};
 } catch (error) {
   const codes = [...preflightCodes,'CREATE','ACQUIRE','ACQUISITION_HANDOFF','CHAIN_A','SOURCE_EXPORT','SOURCE_ORDER',
-    'RUNTIME','PREPARE','SOURCE_BINDING','WORKBENCH_RUN','ARTIFACT_PARITY','SDK_AGENT',...['INPUT','CONTROLS','RUN','SUMMARY','SELECT','INSPECT','LIFECYCLE'].map(s => 'SDK_BRIDGE_' + s),'PROVIDER_SCOPE'];
+    'RUNTIME','PREPARE','SOURCE_BINDING','WORKBENCH_RUN','ARTIFACT_PARITY','SDK_AGENT','SDK_CAPTURE','SDK_GRAPH','SDK_ENSEMBLE','SDK_SEED','SDK_CANDIDATE',...['INPUT','CONTROLS','RUN','SUMMARY','SELECT','INSPECT','LIFECYCLE'].map(s => 'SDK_BRIDGE_' + s),'PROVIDER_SCOPE'];
   report = {ok:false, phase:codes.includes(error?.message) ? error.message : 'UNCLASSIFIED'};
 } finally { globalThis.fetch = realFetch; }
 await realFetch('/__genuine_chain_b_sdk_parity', {method:'POST', headers:{
