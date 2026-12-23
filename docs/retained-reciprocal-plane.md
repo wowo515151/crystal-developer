@@ -16,6 +16,20 @@ This is a native-only cell-geometry calculation. It establishes no measured
 property, equilibrium structure, physical phase match or scientific
 qualification. The public route and portable Chain E evidence are unchanged.
 
+The SDK response and serialized agent's successful value retain the source
+notice in `result.inputs.projection.source.sources`. That array includes
+JARVIS-DFT, NIST, Figshare DOI 10.6084/m9.figshare.6815699.v11, the source
+URL and hash, and the CC BY 4.0 license and link. The projection also retains
+the pack and structure identities, declared indices and site mapping. It wraps
+fractional coordinates into the unit cell for operator input and records the
+original fractional coordinates and their Cartesian conversion in angstroms.
+The plane calculation uses the source lattice and omits 2π.
+
+When sharing a standalone plane artifact, carry the source notice and
+projection identity from the response alongside it. Credit the source, link
+the license, and indicate the coordinate projection and plane calculation.
+The artifact's hash alone cannot convey attribution or these changes.
+
 The companion [structure](retained-structure.md) and
 [geometry projection](retained-geometry.md) interfaces list and inspect the
 28 retained JARVIS records and project 25 eligible cells. The projection
