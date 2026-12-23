@@ -1,6 +1,7 @@
 import { acquireSelectedChainACohort, validateDataCids } from '../../../packages/chains/src/chain-a-data.ts';
 import { mountDeclaredDetector } from '../declared-detector/view.mjs';
 import { mountProjectRestore } from './project-restore-view.mjs';
+import { mountGpuJsWorkbench, readGpuJsWorkbenchEvidence, saveGpuJsWorkbenchEvidence } from './gpujs-workbench-view.mjs';
 import { inspectDetectorObservations, saveDetectorObservation, exportDetectorObservationPackage, inspectDetectorObservationPackage } from './declared-detector-project.ts';
 import { CatalogueRegistry, catalogueSnapshot } from '../../../packages/data/src/catalogue.ts';
 import { canonicalPackJson } from '../../../packages/data/src/pack.ts';
@@ -102,6 +103,24 @@ const detectorView = mountDeclaredDetector(byId('declared-detector-panel'), {
 });
 window.addEventListener('pagehide', event => { if (!event.persisted) detectorView.dispose(); });
 let session, busy = false, evidenceSaving = false, savedChainEvidence = [], evidenceRevision = null, chainDView, chainBView;
+const gpuJsView = mountGpuJsWorkbench(byId('gpujs-workbench-panel'), {
+  save: async (result, selected) => {
+    requireValue(!busy && !evidenceSaving && selected(), 'Project is busy or changed.');
+    const current = active(), {id, revision} = current.state.project;
+    evidenceSaving = true;
+    try {
+      const saved = await saveGpuJsWorkbenchEvidence(current, result, id, revision, () => session === current && selected());
+      if (session === current) showProjectState(current);
+      return saved;
+    } finally { evidenceSaving = false; }
+  },
+  list: async () => {
+    const current = active(), revision = current.state.project.revision;
+    const rows = await readGpuJsWorkbenchEvidence(current.document.authoredRecords);
+    context(current, revision); return rows;
+  }
+});
+window.addEventListener('pagehide', event => { if (!event.persisted) gpuJsView.dispose(); });
 const generatedDiscoveryView = mountGeneratedDiscoveryInspector(byId('generated-discovery-panel'), {
   current: () => session, inspectSaved: inspectGeneratedDiscoveryEvidence, inspectPortable: inspectGeneratedDiscoveryPackage,
   exportPackage: exportGeneratedDiscoveryPackage
@@ -405,6 +424,7 @@ function context(current, revision) {
 }
 function showProjectState(current, refreshExternal = true) {
   const project = current.state.project;
+  gpuJsView.projectChanged();
   generatedDiscoveryView.invalidate();
   discoveryCampaign.projectChanged(current);
   if (orbitalProjectId !== project.id) { orbitalView.invalidate(); orbitalProjectId = project.id; }

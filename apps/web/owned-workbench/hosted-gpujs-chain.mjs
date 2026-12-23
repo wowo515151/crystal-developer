@@ -41,6 +41,49 @@ async function until(predicate, code) {
     await new Promise(resolve => setTimeout(resolve, 10));
   }
 }
+async function checkWorkbench(expected) {
+  await until(()=>!!document.querySelector('[data-gpujs-workbench]'), 'UI_READY');
+  const panel = document.querySelector('[data-gpujs-workbench]');
+  const part = name => panel.querySelector(`[data-part="${name}"]`);
+  const state = name => part('status').dataset.state === name;
+  const edit = text => { part('input').value = text; part('input').dispatchEvent(new Event('input')); };
+  const initial = part('input').value;
+  check(state('ready') && !part('run').disabled, 'UI_READY');
+  edit('{"a":[[1]],"b":[[1]]}'); part('run').click();
+  await until(()=>state('invalid'), 'UI_INVALID'); edit(initial);
+  globalThis.Worker = class extends NativeWorker {
+    constructor(...args) { super(...args); this.addEventListener('message', ({data}) => {
+      if (data?.ok && data.cleanup === 'completed') part('cancel').click();
+    }, {once:true}); }
+  };
+  part('run').click(); await until(()=>state('cancelled'), 'UI_CANCEL');
+  check(JSON.parse(part('result').textContent).outcomes[0].status === 'cancelled', 'UI_CANCEL');
+  globalThis.Worker = class extends NativeWorker {
+    constructor(...args) { super(...args); this.addEventListener('message', ({data}) => {
+      if (data?.ok && data.cleanup === 'completed') edit(initial);
+    }, {once:true}); }
+  };
+  part('run').click(); await until(()=>state('stale'), 'UI_STALE');
+  await until(()=>gpuJsMatmulLifecycleSnapshot().running === 0, 'UI_STALE');
+  check(part('save').disabled && !part('result').textContent.includes('artifact'), 'UI_STALE');
+  globalThis.Worker = NativeWorker;
+  part('run').click(); await until(()=>state('succeeded'), 'UI_RESULT');
+  const shown = JSON.parse(part('result').textContent);
+  check(shown.outcomes[0].artifact.sha256 === expected.outputs[0].artifact.sha256 &&
+    JSON.stringify(shown.inputs) === JSON.stringify(expected.inputs), 'UI_RESULT');
+  document.querySelector('#title').value = 'Hosted GPU study'; document.querySelector('#create').click();
+  await until(()=>document.querySelector('#project-state').textContent.startsWith('project:'), 'UI_SAVE');
+  part('save').click(); await until(()=>state('saved'), 'UI_SAVE');
+  part('list').click(); await until(()=>state('listed'), 'UI_OPEN');
+  check(part('selection').options.length === 1 && !part('open').disabled, 'UI_OPEN');
+  const starts = gpuJsMatmulLifecycleSnapshot().workersStarted;
+  part('open').click(); check(state('opened') && part('save').disabled, 'UI_OPEN');
+  part('export').click(); await until(()=>state('exported'), 'UI_PACKAGE');
+  check(part('package').value.length > 0, 'UI_PACKAGE');
+  part('inspect').click(); await until(()=>state('opened'), 'UI_PACKAGE');
+  check(gpuJsMatmulLifecycleSnapshot().workersStarted === starts && part('save').disabled &&
+    JSON.parse(part('result').textContent).trust === 'integrity-checked-untrusted', 'UI_PACKAGE');
+}
 try {
   check(gpuJsMatmulAvailability().available, 'AVAILABILITY');
   const a = [[1,2],[3,4]], b = [[5,6],[7,8]], input = {a,b};
@@ -74,6 +117,7 @@ try {
   const sdk = await sdkRun(input), agent = await dispatch(command(input));
   check(agent.ok && agent.requestId === 'gpu-fixture' && agent.method === 'studies.runGpuJsMatmul' &&
     identityOf(directResult) === identityOf(sdk) && identityOf(sdk) === identityOf(agent.value), 'SDK_IDENTITY');
+  await checkWorkbench(directResult);
   for (const invalid of [{...command(input),method:'studies.runGpuJsMatmul;import'},
     {...command(input),url:'https://invalid.example/'}, command({...input,kernel:'return 1'}),
     command({a:[[1]],b:[[1]]})]) {
@@ -152,7 +196,7 @@ try {
   check(await runGpuJsMatmulProduct(input).then(()=>false, ()=>true), 'Q_REJECT');
   code = 'PASS';
 } catch (error) {
-  code = ['AVAILABILITY','PLAN','INVALID','RESULT','PRODUCT','LEGACY','REFERENCE','CANCEL','REUSE','LEASE','ACK','SURVIVOR','Q_WAIT','Q_ACK','Q_EVENT','Q_CLOSE','Q_REJECT','SDK_AVAILABILITY','SDK_IDENTITY','AGENT_INVALID','SDK_CANCEL','PROJECT_REOPEN','PROJECT_INVALID'].includes(error?.message) ? error.message : 'OTHER';
+  code = ['AVAILABILITY','PLAN','INVALID','RESULT','PRODUCT','LEGACY','REFERENCE','CANCEL','REUSE','LEASE','ACK','SURVIVOR','Q_WAIT','Q_ACK','Q_EVENT','Q_CLOSE','Q_REJECT','SDK_AVAILABILITY','SDK_IDENTITY','AGENT_INVALID','SDK_CANCEL','PROJECT_REOPEN','PROJECT_INVALID','UI_READY','UI_INVALID','UI_CANCEL','UI_STALE','UI_RESULT','UI_SAVE','UI_OPEN','UI_PACKAGE'].includes(error?.message) ? error.message : 'OTHER';
 } finally { globalThis.Worker = NativeWorker; }
 await fetch('/__gpujs_chain_result', {method:'POST',headers:{'content-type':'application/json',
   'x-probe-nonce':new URL(location.href).searchParams.get('nonce')},body:JSON.stringify({code})});

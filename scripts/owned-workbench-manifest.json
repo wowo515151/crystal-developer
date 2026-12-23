@@ -2,13 +2,17 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "12eeb0f3baf8c71a589592dd27d99afe8e93bddc160c2d1eb531ea4c7cb4abb3"
+    "sha256": "9da5c60a88f1737bcddc8fb002d699b3456692af3ed205eacfe352544aafec34"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "86b11b239668d50ec40de903de0c547c967b71eb421a83b72c06e699f56e90f3"
+    "sha256": "ead65e50eff7336f0f63c5b6707b3ce0825bfa5452b298bc72e76bf44b28236a"
   },
   "modules": [
+    {
+      "path": "apps/web/owned-workbench/gpujs-workbench-view.mjs",
+      "sha256": "8dfe4f0cfd48d0400d3baf1a340dafa27c894c033196a651a22ad0102d1e0391"
+    },
     {
       "path": "dataviewer/solvers/adapters/gpujs-matmul-host.mjs",
       "sha256": "f7cd04a85903a903dd1efbd9dd8f71b2f3d9cc2427df89e617e625c30499c9db"
