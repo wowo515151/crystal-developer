@@ -1,0 +1,297 @@
+{
+  "schema": 1,
+  "scope": "Bounded retained JARVIS reciprocal-plane input projection; no operator execution",
+  "roots": [
+    "tests/retained-geometry/cases.mjs"
+  ],
+  "files": {
+    "apps/headless/src/retained-geometry-projection.ts": "d132a076a8b0e0ed417e16b920be28af60c9105426d9a393fc014522b4fb79ae",
+    "apps/headless/src/retained-structure-host.ts": "14fef131648af3f26d06018846a957d6bc6d413c098846662d79b84ea5ae25cd",
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/compositions_000_ee73941431856fe4.json": "ee73941431856fe4605a41387b9c91159e76b974498b997d46406eaa3c6a69f5",
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/literature_9372468ea2c73fcd.json": "9372468ea2c73fcd1b1fb0adf6bb349c30e4a77996f94866ce6c5a526ff14042",
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/reference_9ef973f9ccdf8fef.json": "9ef973f9ccdf8fefb2209d0e771e285fc0965887bd14e69761da5f70f264747c",
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/index/index_000_5de9ff715fa83dea.json": "5de9ff715fa83dea46ff2a4fe6ecab9bbfce09dbc2a4c8374ea9251e3d80594d",
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/index/reference_845be0244aeb321c.json": "845be0244aeb321c1c7f092924778326e9458d064a018e232215b434f0169529",
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/manifest.json": "1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3",
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/phases/literature_700b213397d14821.json": "700b213397d148210b63b194c9458425ef4711358e90099e89071d035163142e",
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/phases/phases_000_e948275631624d21.json": "e948275631624d21f07da99adcc22cf84c6349b84d983e757711f8575ae8c4a7",
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/phases/reference_277fab0b1ce7d2ce.json": "277fab0b1ce7d2cee101854088af1c560b50aef806b127bd38422fe31b03a659",
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/properties/literature_a25c4a12672b43b1.json": "a25c4a12672b43b144172f9718a8ef2ef4aa912ddc6b45db1d17c627c9520753",
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/properties/properties_000_d22f24d1ea5c2287.json": "d22f24d1ea5c2287096fc616512720fadd3fe77b408d7dd4add1abe674aeec6e",
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/properties/reference_b55f27c273624357.json": "b55f27c2736243572d48060ed7b1ada2381bf7c9f216b7659df094eb1c0f1b33",
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/recipes/literature_01b250db5b435b5a.json": "01b250db5b435b5a9e862f0aeb5d7e2c7fa308ab5b2deec74dd1ab9d08d8fc98",
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/recipes/recipes_000_b9c51cd5822bb3d2.json": "b9c51cd5822bb3d210de186d34cbce535a09e7f7ce2f04ed408d54bd2ebcfdc9",
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/specimens/literature_e32f36d62c6df23d.json": "e32f36d62c6df23dc2821d7b239a07507d352b5c0627b8782203af9960d09328",
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/structures/structures_000_bb9b5e88b383c3fc.json": "bb9b5e88b383c3fc3dbf77713ec12a29ada764d2484dc906c855097cb81c1dd1",
+    "dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs": "c0bcf6fcdb5953674592ac1d33ba16ac7e0b6f8188ba33177bfbb3e21e7c856d",
+    "literature-pipeline/adopted-pin.json": "5a98d039d53d65ba200fd9654592760facf998dc68ef0386ef0960acf3e5f44a",
+    "literature-pipeline/facts.json": "1e4d045ee32cbd20e31528d354283cc402bd8906f064e249db85c2173cef4964",
+    "literature-pipeline/sources.json": "3813ec050e85c5b18f1da4ec411c82bf5fdfd315de16305b3be8204b78037d0f",
+    "packages/chains/src/sha256.ts": "d87c26027ec3676c3fbe1f2398bdb083085e695949e52cd1d5b8f5b4ac76fd0c",
+    "packages/contracts/src/json.ts": "dbfb3d09323102d50bd10afc1949dce65dad51997192b1ebe5e44a782d67ce8a",
+    "packages/core/src/composition.ts": "9a52f7f8ca05f44d008edfbe0fc9255f215e6e8b24c61f29b557fd4a9ae913f9",
+    "packages/core/src/formula.ts": "5a3466559e2dc2d02c6bf69554a6e4df486c9a448e95a2605fe7619d5a28995d",
+    "packages/core/src/material-flow.ts": "4859b3bd0df168bb14463b71ff6f5550b1178250e9c2199c6bcd701b8c7a2af1",
+    "packages/core/src/process.ts": "77716da5791184ba42579aec8742203e3cb9330d0bcdca098b5da52d411e4c36",
+    "packages/core/src/properties.ts": "33e9dbb06b630d3ac8854fbc887f6358dc1feb812bd31494b0c3620955f20f91",
+    "packages/core/src/rational.ts": "a6e25b426e1ffb7bff29726f2553769280684e51e8ef697116e66420047607f1",
+    "packages/core/src/reaction-matrix.ts": "7b990807e3c7051d255cb8ea6157bfaf65badf0b0f8604f80ac082695bed5458",
+    "packages/core/src/reaction.ts": "6b0943ff7fe48bc75eac6a946a6ab74dcc8c7d2495584f268a328f9b4d0d7325",
+    "packages/core/src/species.ts": "c08e536827a4b388b55fcde2caf9e4ae1b7980eac4c607b32f0385eecd1b56aa",
+    "packages/core/src/structures.ts": "92f004044e2cb855fea00950307ebbac9eaec12400c5a57234d3b44fe14f9e3a",
+    "packages/data/src/catalogue.ts": "464e298d010c83e040c60311ea91d83bf8c9e69f43c686ea80dd4d4c2b203779",
+    "packages/data/src/literature-reference.ts": "b929da6700000b9481807240cefce94f52f9407805bad8777cba071ce77f66e6",
+    "packages/data/src/pack.ts": "9000dc00cd5ac9f5516e62b52f827d569962af086a1646e5a689f09e9d3a8b67",
+    "packages/data/src/planning-reference-audit.ts": "bd6bf19fe0619537a10c09688676f6a58108deb0be75ed607b852299497848d8",
+    "packages/data/src/property-reference.ts": "bac4671fd8eecd016be67760d8fae7710372e76daec1b6d7a902fb82d98c5a23",
+    "packages/data/src/reference-extension.ts": "13e27e29151be2c410f8835e3a69e2af20bd68c7dc7f557ab04b3c5eb11b545b",
+    "packages/data/src/shared-material-study.ts": "935fdd3a858b0eb481774456c87c40151517fc6f628bf95bdb39852c4a506b98",
+    "packages/economics/src/decimal.ts": "407fe6aab6eacd990a0fe8b4eae834d331200b478bcc0d364a2f65f20b4998ac",
+    "packages/economics/src/evaluate.ts": "cf84b630ba2d25d4e716f82ab0e321f447115682de278fe834a831890fe4b0da",
+    "packages/economics/src/replan.ts": "04157f37874ef3bbfd732f2b809627aab68072b0e2f4b1e5f29fe43e8880bcde",
+    "packages/economics/src/scenario.ts": "7391b5caebcbcbaec5b4e057a3dd182402bf6cd5330482e301bdeea45cc581a1",
+    "packages/planner/src/index.ts": "e9570f84f80201a14bdeb47d67333f3e7886e522a7132844778388593dd5c86b",
+    "packages/planner/src/search.ts": "dbac57a6a0fbac79f22acae6b75583b574bf85a1db1fa20ae26513f5e0cb4276",
+    "packages/projects/src/owned-project-contracts.ts": "6f5dcdfc2ac0f7fda4c7e3f0c09f4a7a7ede7ecb78b30957370312f6af2682ab",
+    "packages/projects/src/store.ts": "306e94849f0a6dcc0b766d9dddf87495a87ce7d5165c238e1c21351c6d87d7cb",
+    "packages/sdk/src/retained-geometry-agent.mjs": "5206d147ec79ecc394f1ccd0f38c53a51ae6aaca983109c05a9bb5c720e6221b",
+    "packages/sdk/src/retained-geometry-native.mjs": "234378abbf25733960767b999eee4b982c973bc396ba7f565096dc21b48b75d9",
+    "packages/sdk/src/retained-structure-native.mjs": "bdcc27ee65a8544eb335583847b41db6d7cb3bc5b60141c92d61a8152d8276d3",
+    "recipe-pipeline/semantic-review.ts": "b80806b424e83114e01d3bec17678ba93a9dae5b24e3c62275f5aea3523e5231",
+    "reference-pipeline/adopted-pins.json": "83da1909a5100e61739c79c61f5ef6b39183ddf7f1c24fe0e1a731e37bafd459",
+    "reference-pipeline/facts.json": "eb59677e1ac65064eff5d9f999f5f6ae5ae0cd26d3e8b21006fe3db6ba9254ce",
+    "reference-pipeline/planning-assumptions.json": "ac5d2836ac05345a8b18868e155518849e6ae912627e558a4d2d00958d67b2c2",
+    "tests/retained-geometry/cases.mjs": "3d009e65db8e74a1206882fbe9acecab75f9c4f449bbc85603fc079de119ca16"
+  },
+  "edges": {
+    "apps/headless/src/retained-geometry-projection.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/structures.ts",
+      "packages/data/src/pack.ts",
+      "packages/chains/src/sha256.ts",
+      "dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs",
+      "apps/headless/src/retained-structure-host.ts"
+    ],
+    "apps/headless/src/retained-structure-host.ts": [
+      "node:fs/promises",
+      "node:crypto",
+      "packages/data/src/catalogue.ts",
+      "packages/data/src/pack.ts",
+      "packages/data/src/shared-material-study.ts",
+      "packages/contracts/src/json.ts",
+      "packages/projects/src/owned-project-contracts.ts",
+      "packages/core/src/rational.ts",
+      "packages/economics/src/decimal.ts",
+      "packages/economics/src/evaluate.ts",
+      "packages/chains/src/sha256.ts"
+    ],
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/compositions_000_ee73941431856fe4.json": [],
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/literature_9372468ea2c73fcd.json": [],
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/reference_9ef973f9ccdf8fef.json": [],
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/index/index_000_5de9ff715fa83dea.json": [],
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/index/reference_845be0244aeb321c.json": [],
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/manifest.json": [],
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/phases/literature_700b213397d14821.json": [],
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/phases/phases_000_e948275631624d21.json": [],
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/phases/reference_277fab0b1ce7d2ce.json": [],
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/properties/literature_a25c4a12672b43b1.json": [],
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/properties/properties_000_d22f24d1ea5c2287.json": [],
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/properties/reference_b55f27c273624357.json": [],
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/recipes/literature_01b250db5b435b5a.json": [],
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/recipes/recipes_000_b9c51cd5822bb3d2.json": [],
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/specimens/literature_e32f36d62c6df23d.json": [],
+    "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/structures/structures_000_bb9b5e88b383c3fc.json": [],
+    "dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs": [],
+    "literature-pipeline/adopted-pin.json": [],
+    "literature-pipeline/facts.json": [],
+    "literature-pipeline/sources.json": [],
+    "packages/chains/src/sha256.ts": [],
+    "packages/contracts/src/json.ts": [],
+    "packages/core/src/composition.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/core/src/formula.ts": [
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/core/src/material-flow.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts",
+      "packages/core/src/species.ts",
+      "packages/core/src/reaction.ts",
+      "packages/core/src/process.ts"
+    ],
+    "packages/core/src/process.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/properties.ts"
+    ],
+    "packages/core/src/properties.ts": [
+      "packages/contracts/src/json.ts"
+    ],
+    "packages/core/src/rational.ts": [],
+    "packages/core/src/reaction-matrix.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/core/src/reaction.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/species.ts",
+      "packages/core/src/rational.ts",
+      "packages/core/src/properties.ts",
+      "packages/core/src/reaction-matrix.ts"
+    ],
+    "packages/core/src/species.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "packages/core/src/structures.ts": [
+      "packages/contracts/src/json.ts"
+    ],
+    "packages/data/src/catalogue.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/structures.ts",
+      "packages/core/src/properties.ts",
+      "packages/data/src/pack.ts",
+      "packages/planner/src/index.ts",
+      "packages/planner/src/search.ts",
+      "packages/core/src/material-flow.ts",
+      "packages/economics/src/scenario.ts",
+      "recipe-pipeline/semantic-review.ts",
+      "packages/data/src/literature-reference.ts",
+      "literature-pipeline/adopted-pin.json",
+      "packages/data/src/reference-extension.ts"
+    ],
+    "packages/data/src/literature-reference.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/reaction.ts",
+      "packages/core/src/process.ts",
+      "packages/core/src/properties.ts",
+      "literature-pipeline/facts.json",
+      "literature-pipeline/sources.json"
+    ],
+    "packages/data/src/pack.ts": [
+      "packages/contracts/src/json.ts"
+    ],
+    "packages/data/src/planning-reference-audit.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/reaction.ts",
+      "packages/core/src/process.ts",
+      "packages/core/src/material-flow.ts",
+      "packages/economics/src/decimal.ts",
+      "packages/economics/src/evaluate.ts",
+      "packages/economics/src/scenario.ts",
+      "packages/data/src/literature-reference.ts",
+      "reference-pipeline/planning-assumptions.json",
+      "literature-pipeline/adopted-pin.json"
+    ],
+    "packages/data/src/property-reference.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/properties.ts",
+      "reference-pipeline/adopted-pins.json",
+      "reference-pipeline/facts.json"
+    ],
+    "packages/data/src/reference-extension.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/data/src/pack.ts",
+      "packages/data/src/property-reference.ts",
+      "packages/data/src/planning-reference-audit.ts",
+      "reference-pipeline/adopted-pins.json",
+      "literature-pipeline/adopted-pin.json",
+      "reference-pipeline/planning-assumptions.json"
+    ],
+    "packages/data/src/shared-material-study.ts": [
+      "packages/data/src/pack.ts",
+      "packages/core/src/properties.ts"
+    ],
+    "packages/economics/src/decimal.ts": [],
+    "packages/economics/src/evaluate.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/material-flow.ts",
+      "packages/core/src/rational.ts",
+      "packages/economics/src/decimal.ts",
+      "packages/economics/src/scenario.ts",
+      "packages/economics/src/replan.ts"
+    ],
+    "packages/economics/src/replan.ts": [
+      "packages/core/src/material-flow.ts",
+      "packages/core/src/reaction.ts",
+      "packages/core/src/rational.ts",
+      "packages/economics/src/scenario.ts",
+      "packages/economics/src/decimal.ts"
+    ],
+    "packages/economics/src/scenario.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/economics/src/decimal.ts"
+    ],
+    "packages/planner/src/index.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts",
+      "packages/core/src/species.ts",
+      "packages/core/src/reaction.ts",
+      "packages/core/src/process.ts"
+    ],
+    "packages/planner/src/search.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/rational.ts",
+      "packages/core/src/process.ts",
+      "packages/core/src/material-flow.ts",
+      "packages/planner/src/index.ts"
+    ],
+    "packages/projects/src/owned-project-contracts.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/projects/src/store.ts"
+    ],
+    "packages/projects/src/store.ts": [
+      "packages/contracts/src/json.ts"
+    ],
+    "packages/sdk/src/retained-geometry-agent.mjs": [
+      "packages/contracts/src/json.ts",
+      "packages/sdk/src/retained-geometry-native.mjs"
+    ],
+    "packages/sdk/src/retained-geometry-native.mjs": [
+      "apps/headless/src/retained-geometry-projection.ts"
+    ],
+    "packages/sdk/src/retained-structure-native.mjs": [
+      "apps/headless/src/retained-structure-host.ts"
+    ],
+    "recipe-pipeline/semantic-review.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/composition.ts",
+      "packages/core/src/formula.ts",
+      "packages/core/src/reaction.ts",
+      "packages/core/src/process.ts",
+      "packages/core/src/rational.ts"
+    ],
+    "reference-pipeline/adopted-pins.json": [],
+    "reference-pipeline/facts.json": [],
+    "reference-pipeline/planning-assumptions.json": [],
+    "tests/retained-geometry/cases.mjs": [
+      "node:assert/strict",
+      "node:fs/promises",
+      "node:crypto",
+      "packages/sdk/src/retained-geometry-native.mjs",
+      "packages/sdk/src/retained-geometry-agent.mjs",
+      "packages/sdk/src/retained-structure-native.mjs",
+      "packages/data/src/pack.ts",
+      "packages/core/src/structures.ts",
+      "dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs"
+    ]
+  },
+  "externalRuntimeImports": [],
+  "unparsedImports": [],
+  "cases": [
+    "bounded-projection-and-parity",
+    "selected-source-and-method-binding",
+    "invalid-missing-cancelled"
+  ]
+}
