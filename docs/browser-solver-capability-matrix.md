@@ -29,6 +29,33 @@ It does not qualify a full emitted path or parallel solve. The single-record
 checks do not establish broad input coverage, chemical accuracy, fidelity to
 actual source fields or coordinates, or public deployment.
 
+### Bounded acquired-record paths
+
+The exploratory PubChem cohort at `c6daa527` ([run](https://github.com/wowo515151/crystal-developer/actions/runs/51331334894))
+completed 3 of 5 after two explicit pilot exclusions, with zero independently
+validated cases. This pilot does not qualify a broad chemical class.
+The application-free SDK/browser comparison at `025cf203` ([run](https://github.com/wowo515151/crystal-developer/actions/runs/51332602409))
+agreed for retained CID 4133 energy and rounded coordinates within declared
+tolerances; result hashes differed. This is engineering agreement for one
+record, not independent scientific validation.
+
+The fixed agent at `cf19182e` ([run](https://github.com/wowo515151/crystal-developer/actions/runs/51333425304))
+checked exact selection, explicit run, negative and cancellation paths with
+successful exit acknowledgment. The emitted workbench at `0ec8d15a`, source
+`18df94a4` ([run](https://github.com/wowo515151/crystal-developer/actions/runs/51335419828)),
+showed explicit run and SDK binding. Persistence and public deployment remain
+unqualified.
+
+Shared COD selection at `d7b37ec7` covered five synthetic cases. The live
+endpoint returned ECONNREFUSED with zero selections. The targeted lattice and
+manifest check at `ecf1edfd` ([run](https://github.com/wowo515151/crystal-developer/actions/runs/51333751409))
+passed synthetically. This does not establish live periodic coverage.
+
+CID 180 mismatch remains unexplained. The fresh diagnostic at `429c94ea`
+([run](https://github.com/wowo515151/crystal-developer/actions/runs/51335886955))
+verified preparation but failed at FIXTURE_SDK_AGENT during exercise. No field
+result was obtained.
+
 This is a bounded source and qualification record for 2026-12-21 UTC. The
 [earlier screen](browser-gpu-opportunities.md) retains detailed source pins and
 historical runs. Browser execution, independent workers, kernel threads and
