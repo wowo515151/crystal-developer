@@ -2037,9 +2037,9 @@
     },
     {
       "path": "packages/sdk/src/chain-b-agent.mjs",
-      "gitBlob": "440cfe40d2b050d29b01a16e82f8673597c81a60",
-      "sha256": "e58938747d709fb22ff76afadf32df4437e5963c7dc3d59d86397b5ec2c666e6",
-      "bytes": 2456
+      "gitBlob": "02842adf104460c93ae95597df1ba33c0c079c04",
+      "sha256": "c068c7b70477c5d9b0517c66384eee63c70db6329bb5743c672a8fe74e287d77",
+      "bytes": 2980
     },
     {
       "path": "packages/sdk/src/chain-b-native.mjs",
@@ -2211,9 +2211,9 @@
     },
     {
       "path": "scripts/hosted-chain-b-sdk-bridge.mjs",
-      "gitBlob": "297bdb3620414a57a930012d33032c7d70ea6e48",
-      "sha256": "96c5570a7a47f94f0733b08f3b4abb2154a0b7ab968559fd1a2da5cc0105e9f9",
-      "bytes": 3865
+      "gitBlob": "8656ce6f31cdfec80e58ede79652241ca288b2fd",
+      "sha256": "189b4610d2f32196bfc45c13ff1d1ef979b46317c0ef4e35857bbe14b45ef5f2",
+      "bytes": 4309
     },
     {
       "path": "scripts/local-static-host.mjs",

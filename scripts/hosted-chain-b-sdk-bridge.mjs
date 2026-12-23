@@ -36,12 +36,16 @@ export async function compareCapturedChainBInterfaces(request) {
   assert.deepEqual(x, y); assert.deepEqual(x.parameters, request.options);
   assert.equal(x.captureSHA256, request.capture.sha256); assert.ok(Number.isSafeInteger(x.selectedSeed));
   stage = 'SELECT';
+  const startedBeforeInspect = capturedChainBNativeSnapshot().workersStarted;
   const selected = await selectCapturedChainBCandidate(native.project, x.selectedSeed);
   const selectedAgent = await selectCapturedChainBCandidate(agent.value.project, y.selectedSeed);
   assert.equal(selected.trust, 'integrity-checked-untrusted');
   assert.deepEqual(selected, selectedAgent);
   stage = 'INSPECT';
-  const startedBeforeInspect = capturedChainBNativeSnapshot().workersStarted;
+  const agentSelection = await dispatch('studies.selectCapturedChainBCandidate', {project:native.project,seed:x.selectedSeed});
+  assert.equal(agentSelection.ok, true); assert.deepEqual(agentSelection.value, selected);
+  const invalidSelection = await dispatch('studies.selectCapturedChainBCandidate', {project:native.project,seed:5});
+  assert.equal(invalidSelection.ok, false); assert.equal(invalidSelection.error.code, 'VALIDATION_FAILED');
   const inspected = await inspectCapturedChainBProject(native.project);
   const agentInspect = await dispatch('studies.inspectCapturedChainBProject', {project:native.project});
   assert.equal(agentInspect.ok, true);
