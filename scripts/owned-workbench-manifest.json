@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "a6b159b96045abe1bb1a86955c240a0eb851ffab98ae0b6dc3e613dbe11b7f7f"
+    "sha256": "678b91984d7e55abf138fc5287c8bd121a012a2ed5dee221515b75cc2dfa44f2"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "c9c7f858511cc9b948f3e43816b1d8d3590710990fc558e9ccfa3dd0f54d0bd5"
+    "sha256": "fcae031bc700f0d1b1738d03890e65acab115b910b368ae32415be79ebdf7d41"
   },
   "modules": [
     {
@@ -1416,6 +1416,22 @@
     {
       "path": "packages/chains/src/mgo-recovery-projection.ts",
       "sha256": "fa53e4f2182d27f3d65f34f627e14040d6204db47322e3f5ad4a6bb3398b39b6"
+    },
+    {
+      "path": "apps/web/owned-workbench/retained-plane-view.mjs",
+      "sha256": "afe5896f644aadfc6717503d38355ea792db9ff62f4fa933b6ed0ff425888f97"
+    },
+    {
+      "path": "packages/chains/src/retained-reciprocal-plane.ts",
+      "sha256": "ef06fb4c80380c9bd4e00fb521b7c852dbd2b7bd00d5e153fef7fb5245104955"
+    },
+    {
+      "path": "packages/chains/src/retained-geometry-projection.ts",
+      "sha256": "14fde97c10224658c2ed25693f9f1e557a38d1c7d90221600beebaf3fa325c10"
+    },
+    {
+      "path": "packages/data/src/retained-structure.ts",
+      "sha256": "113d237c1351ce66a7c824aaa11ba1ba979f36b678176c10d1e34751f7ef44ea"
     }
   ],
   "assets": [

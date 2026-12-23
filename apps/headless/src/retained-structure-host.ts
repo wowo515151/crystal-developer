@@ -1,9 +1,7 @@
+import { inspectVerifiedRetainedStructure } from '../../../packages/data/src/retained-structure.ts';
 import { readFile, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { CatalogueRegistry, catalogueSnapshot, immutableData, type NativeCatalogue } from '../../../packages/data/src/catalogue.ts';
-import { canonicalPackJson } from '../../../packages/data/src/pack.ts';
-import { bindSharedMaterialStudy } from '../../../packages/data/src/shared-material-study.ts';
-import { inspectJson } from '../../../packages/contracts/src/json.ts';
+import { CatalogueRegistry, catalogueSnapshot, type NativeCatalogue } from '../../../packages/data/src/catalogue.ts';
 import { ownedCatalogueContracts } from '../../../packages/projects/src/owned-project-contracts.ts';
 import { RationalArithmetic } from '../../../packages/core/src/rational.ts';
 import { FinancialArithmetic } from '../../../packages/economics/src/decimal.ts';
@@ -22,7 +20,7 @@ let retained: NativeCatalogue | undefined;
 
 // The pinned manifest defines the complete fixed local resource set. PackLoader
 // independently verifies every resource's length, hash, schema and source links.
-async function open(signal?: AbortSignal) {
+export async function openRetainedCatalogue(signal?: AbortSignal) {
   active(signal);
   if (retained) return retained;
   const bytes = await readFile(new URL('manifest.json', root), { signal });
@@ -53,32 +51,7 @@ async function open(signal?: AbortSignal) {
   return retained;
 }
 
-/** Fixed, read-only source geometry inspection. No caller registry or source URL. */
+/** Fixed read-only source geometry inspection. */
 export async function inspectRetainedStructure(request: unknown, signal?: AbortSignal) {
-  inspectJson(request, { maxBytes: 2048, maxDepth: 3, maxNodes: 8 });
-  if (!request || typeof request !== 'object' || Array.isArray(request)) fail('VALIDATION_FAILED');
-  const input = request as Record<string, unknown>;
-  if (input.operation === 'list' ? Object.keys(input).join(',') !== 'operation'
-    : input.operation !== 'inspect' || Object.keys(input).sort().join(',') !== 'operation,structureId'
-      || typeof input.structureId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$/.test(input.structureId)) fail('VALIDATION_FAILED');
-  const catalogue = await open(signal), snapshot = catalogueSnapshot(catalogue);
-  const pack = { id: snapshot.manifest.id, version: snapshot.manifest.version,
-    manifestSHA256: snapshot.coverage.manifestSHA256, catalogueHash: snapshot.hash };
-  if (input.operation === 'list') {
-    const structures = [...snapshot.tables.structures.values()].map(structure => ({
-      structureId: structure.id, phaseId: structure.phaseId,
-      compositionId: catalogue.get('phases', structure.phaseId).compositionId
-    })).sort((a, b) => a.structureId.localeCompare(b.structureId, 'en'));
-    active(signal);
-    return immutableData({ pack, structures, scope: 'named-finite-pack' });
-  }
-  const structure = catalogue.get('structures', input.structureId as string);
-  const core = bindSharedMaterialStudy(snapshot, { phaseId: structure.phaseId, structureId: structure.id });
-  const structureSHA256 = await sha256Text(canonicalPackJson(structure));
-  const sourceIds = new Set(structure.provenance.sources.map(source => source.id));
-  const sources = snapshot.manifest.sources.filter(source => sourceIds.has(source.id));
-  active(signal);
-  return immutableData({ pack, material: core.material, structure, structureSHA256, sources,
-    scope: 'source-geometry-only', measuredPropertyInheritance: false,
-    relaxationConditions: 'unverified' });
+  return inspectVerifiedRetainedStructure(await openRetainedCatalogue(signal), request, signal);
 }

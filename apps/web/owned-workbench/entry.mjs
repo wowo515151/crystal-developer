@@ -18,6 +18,7 @@ import { readChainDReplaySource, prepareChainDReplay, compareChainDReplay, saveC
 import { readChainEReplaySource, prepareChainEReplay, compareChainEReplay, saveChainEReplay, readChainEReplayReceipts, saveChainENativeEvidence } from '../../headless/src/chain-e-replay.ts';
 import { readChainBReplaySource, saveChainBReplay, saveChainBNativeEvidence, readChainBReplayReceipts } from '../../headless/src/chain-b-replay.ts';
 import { SharedMaterialStudySession } from '../../headless/src/shared-material-study-session.ts';
+import { mountRetainedPlaneView } from './retained-plane-view.mjs';
 import { replayPortableSourceStudy } from '../../headless/src/portable-source-study-replay.ts';
 import { saveMgoEiaIndustrialPriceReference } from '../../headless/src/mgo-eia-reference-save.ts';
 import { saveMgoProcessFlowInput, assessSavedMgoProcessFlowInput } from '../../headless/src/mgo-process-flow-save.ts';
@@ -431,6 +432,8 @@ function openCatalogue() {
   }
   return cataloguePromise;
 }
+const retainedPlaneView = mountRetainedPlaneView(byId('retained-plane-panel'), { current: () => session, openCatalogue });
+window.addEventListener('pagehide', event => { if (!event.persisted) retainedPlaneView.dispose(); });
 const phaseId = 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-116:phase';
 const structureId = 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-116:structure';
 let scene;
@@ -461,6 +464,7 @@ function context(current, revision) {
   requireValue(session === current && current.state.project.revision === revision, 'Project changed; reopen before saving');
 }
 function showProjectState(current, refreshExternal = true) {
+  retainedPlaneView.projectChanged();
   const project = current.state.project;
   clearMgoRecovery();
   if (recoveryContext && (recoveryContext.session !== current || recoveryContext.id !== project.id ||
