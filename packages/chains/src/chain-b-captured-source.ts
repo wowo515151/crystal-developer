@@ -215,11 +215,16 @@ export function createCapturedOpenChemLibService(OCL: any) {
       const smiles = mol.toIsomericSmiles({ includeMapping: true });
       require(typeof smiles === 'string' && smiles.length > 0 && smiles.length <= 8192, 'SMILES outside scope');
       phase = 'PARSE';
-      const restored = OCL.Molecule.fromSmiles(smiles, { noCoordinates: true });
+      const restored = OCL.Molecule.fromSmiles(smiles, { noCoordinates: true, makeHydrogenExplicit: true });
+      restored.ensureHelperArrays(OCL.Molecule.cHelperNeighbours);
       phase = 'MAP';
       const sourceToSmiles = mapped(restored, source!.graph, subphase => { phase = 'MAP_' + subphase; });
       phase = 'GRAPH';
       verifyGraph(restored, sourceToSmiles, source!.graph, false);
+      phase = 'HYDROGEN';
+      require(typeof restored.getImplicitHydrogens === 'function' &&
+        sourceToSmiles.every(i => restored.getImplicitHydrogens(i) === 0),
+        'Unmapped implicit hydrogen outside explicit source graph');
       require(!signal?.aborted, 'Inspection cancelled');
       phase = 'DIGEST';
       return freezeChain({ kind: 'captured-mapped-smiles@1', transform: 'ocl-isomeric-smiles-mapped-roundtrip@1',

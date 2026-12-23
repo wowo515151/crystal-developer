@@ -61,7 +61,7 @@ self.addEventListener('message', async ({ data }) => {
     }
     if (controller.signal.aborted) response = { type:'error', id, code:'CANCELLED' };
   } catch (e) {
-    const inspectionCodes = ['SMILES_SOURCE','SMILES_SERIALIZE','SMILES_PARSE','SMILES_MAP','SMILES_MAP_API','SMILES_MAP_COUNT','SMILES_MAP_TAG','SMILES_MAP_COVERAGE','SMILES_GRAPH','SMILES_DIGEST'];
+    const inspectionCodes = ['SMILES_SOURCE','SMILES_SERIALIZE','SMILES_PARSE','SMILES_MAP','SMILES_MAP_API','SMILES_MAP_COUNT','SMILES_MAP_TAG','SMILES_MAP_COVERAGE','SMILES_GRAPH','SMILES_HYDROGEN','SMILES_DIGEST'];
     response = { type:'error', id, code:controller.signal.aborted ? 'CANCELLED' :
       data.type === 'inspect-smiles' && inspectionCodes.includes(e?.code) ? e.code :
       e?.code === 'VALIDATION_FAILED' ? e.code : 'OPERATOR_FAILED' };

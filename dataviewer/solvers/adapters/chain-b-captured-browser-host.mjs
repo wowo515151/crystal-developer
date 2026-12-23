@@ -77,7 +77,7 @@ function allocate() {
     }, idleRetirementMs);
     if (t.abandoned || t.signal.aborted) { t.reject(error('CANCELLED')); return; }
     if (data.type === 'error') {
-      const inspectionCodes = ['SMILES_SOURCE','SMILES_SERIALIZE','SMILES_PARSE','SMILES_MAP','SMILES_MAP_API','SMILES_MAP_COUNT','SMILES_MAP_TAG','SMILES_MAP_COVERAGE','SMILES_GRAPH','SMILES_DIGEST'];
+      const inspectionCodes = ['SMILES_SOURCE','SMILES_SERIALIZE','SMILES_PARSE','SMILES_MAP','SMILES_MAP_API','SMILES_MAP_COUNT','SMILES_MAP_TAG','SMILES_MAP_COVERAGE','SMILES_GRAPH','SMILES_HYDROGEN','SMILES_DIGEST'];
       t.reject(error(t.kind === 'inspect-smiles' && inspectionCodes.includes(data.code) ? data.code :
         data.code === 'VALIDATION_FAILED' ? data.code : 'OPERATOR_FAILED'));
     }
