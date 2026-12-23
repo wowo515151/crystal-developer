@@ -46,11 +46,11 @@ jobs:
           git symbolic-ref HEAD refs/heads/qualification
           git update-ref refs/heads/qualification FETCH_HEAD
           git sparse-checkout init --no-cone
-          profile=solver-pipeline/highs-lp-page-reference/profile.json
+          profile=solver-pipeline/highs-lp-page-reference/profile-v2.json
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          jq -e '.version == 1 and (.files | length) > 9 and (.files | length) <= 100' "$profile" >/dev/null
+          jq -e '.version == 2 and (.files | length) > 9 and (.files | length) <= 100' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
             [[ "$file" =~ ^(scripts|packages|dataviewer|solver-pipeline)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]]

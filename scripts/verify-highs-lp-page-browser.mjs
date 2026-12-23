@@ -9,7 +9,7 @@ import { sendLocalText } from './local-static-host.mjs';
 
 const sha = b => createHash('sha256').update(b).digest('hex');
 const check = (ok, code) => { if (!ok) throw Error(code); };
-const profilePath = 'solver-pipeline/highs-lp-page-reference/profile.json';
+const profilePath = 'solver-pipeline/highs-lp-page-reference/profile-v2.json';
 const chrome = '/opt/google/chrome/google-chrome';
 const assets = [
   [897647765, 168194, '2ff9053ac85e9474a4ad9b373c5ed85b71e3c49c549b61d4551301debb6bbaf5'],
@@ -48,7 +48,7 @@ try {
     === 'Google Chrome 158.0.8127.88', 'BROWSER_VERSION');
   phase = 'SOURCE';
   const profile = JSON.parse(readFileSync(profilePath, 'utf8')), routes = new Map();
-  check(profile.version === 1 && profile.files.length > 9 && profile.files.length <= 200, 'PROFILE');
+  check(profile.version === 2 && profile.files.length > 9 && profile.files.length <= 200, 'PROFILE');
   const allowed = new Set(profile.files.map(f => f.path));
   check(allowed.size === profile.files.length, 'PROFILE');
   for (const file of profile.files) {

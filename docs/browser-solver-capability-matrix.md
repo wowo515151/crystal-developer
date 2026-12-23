@@ -176,3 +176,16 @@ invalid-input rejection and no default registration. SwiftShader supplied
 software WebGPU. Cancellation remains cooperative after submission. Full site
 build, public deployment, physical GPU, speed and trajectory qualification remain
 unverified. This is an existing path, not an additional distinct candidate.
+
+## GPU.js bounded result verification
+
+The explicit GPU.js matrix adapter checks each returned cell against a bounded
+f32-input dot-product reference before publishing a result. The acceptance
+bound is `1e-6 + gamma(2n) * sumAbs`, where `u = 2^-24` and
+`gamma(k) = ku / (1 - ku)`. The absolute floor covers near-zero and subnormal
+effects. The reference is a correctness check, never a CPU fallback. The
+result reports the maximum absolute discrepancy and the policy identity.
+The selected DataViewer browser check covers the existing 2×2 fixture, a
+signed fractional 3×3 case, and the 8×8 size limit. Hardware, speed and
+general numerical accuracy remain unqualified. The versioned source profiles
+retain historical identities and bind current canonical sources separately.

@@ -54,7 +54,7 @@ try {
         for await (const chunk of request) { size += chunk.length; check(size <= 128, 'REPORT'); chunks.push(chunk); }
         const report = JSON.parse(Buffer.concat(chunks).toString('utf8'));
         check(['PASS','REGISTRY','INVALID','REFERENCE','BINDING','CANCEL','PAGE','GPUJS_UNAVAILABLE','GPUJS_INPUT',
-          'GPUJS_RUNTIME','GPUJS_FALLBACK','GPUJS_RESULT','GPUJS_COMPUTE','OTHER'].includes(report.code), 'REPORT');
+          'GPUJS_RUNTIME','GPUJS_FALLBACK','GPUJS_RESULT','GPUJS_REFERENCE','GPUJS_COMPUTE','OTHER'].includes(report.code), 'REPORT');
         response.writeHead(200).end(); accept(report.code);
       } catch { response.writeHead(400).end(); reject(Error('REPORT')); }
       return;

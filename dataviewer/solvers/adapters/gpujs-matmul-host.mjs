@@ -18,6 +18,29 @@ function matrix(value, n, limit = 16) {
     });
   });
 }
+
+// A bounded correctness check, never a compute fallback. Inputs are rounded to
+// the GPU's f32 representation. The tolerance covers 2n rounded operations plus
+// a small absolute floor for near-zero results and subnormal handling.
+export function checkGpuJsMatmulReference(left, right, output) {
+  const n = left?.length;
+  if (!Number.isInteger(n) || n < 2 || n > 8) throw Error('GPUJS_REFERENCE');
+  const a = matrix(left, n), b = matrix(right, n), c = matrix(output, n, 2048);
+  const u = 2 ** -24, gamma = (2 * n * u) / (1 - 2 * n * u);
+  let maxAbsoluteError = 0;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    let expected = 0, magnitude = 0;
+    for (let k = 0; k < n; k++) {
+      const term = Math.fround(a[y][k]) * Math.fround(b[k][x]);
+      expected += term; magnitude += Math.abs(term);
+    }
+    const error = Math.abs(c[y][x] - expected);
+    if (error > 1e-6 + gamma * magnitude) throw Error('GPUJS_REFERENCE');
+    maxAbsoluteError = Math.max(maxAbsoluteError, error);
+  }
+  return maxAbsoluteError;
+}
+
 export function runGpuJsMatmul(input, { signal } = {}) {
   let a, b, n;
   try {
@@ -54,11 +77,13 @@ export function runGpuJsMatmul(input, { signal } = {}) {
       }
       try {
         const result = matrix(data.matrix, n, 2048);
-        finish(null, validateSolverResult({ summary: 'Bounded WebGPU matrix product.',
+        const maxReferenceError = checkGpuJsMatmulReference(a, b, result);
+        finish(null, validateSolverResult({ summary: 'Bounded WebGPU matrix product checked against an f32-input reference.',
           metrics: result.flatMap((row, y) => row.map((value, x) => ({ label: `C[${y},${x}]`, value, units: 'dimensionless' }))),
           provenance: { engine: 'GPU.js', version: '2.24.1', commit: '95c1d6922e8f14f1a9693193c9efe69cfd58dd48',
-            backend: 'webgpu', cleanup: 'completed', size: n, dispatches: data.dispatches, submissions: data.submissions, readbacks: data.readbacks } }));
-      } catch { finish(Error('GPUJS_RESULT')); }
+            backend: 'webgpu', cleanup: 'completed', size: n, dispatches: data.dispatches, submissions: data.submissions, readbacks: data.readbacks,
+            reference: 'f32-input-dot-product', referencePolicy: '1e-6+gamma(2n)*sumAbs', maxReferenceError } }));
+      } catch (error) { finish(Error(error?.message === 'GPUJS_REFERENCE' ? 'GPUJS_REFERENCE' : 'GPUJS_RESULT')); }
     };
     try { worker.postMessage({ n, a, b }); } catch { finish(Error('GPUJS_RUNTIME')); }
   }), { runId: 'gpujs-matmul-' + (++sequence), signal, timeoutMs: 30000 }).result;

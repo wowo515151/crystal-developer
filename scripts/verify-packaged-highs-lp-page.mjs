@@ -11,7 +11,7 @@ import { sendLocalText } from './local-static-host.mjs';
 
 const sha = b => createHash('sha256').update(b).digest('hex');
 const check = (ok, code) => { if (!ok) throw Error(code); };
-const profilePath = 'solver-pipeline/highs-lp-page-reference/profile.json';
+const profilePath = 'solver-pipeline/highs-lp-page-reference/profile-v2.json';
 const chrome = '/opt/google/chrome/google-chrome';
 const assets = [
   [897647765, 168194, '2ff9053ac85e9474a4ad9b373c5ed85b71e3c49c549b61d4551301debb6bbaf5'],

@@ -44,8 +44,8 @@ try {
   check(execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).trim()
     === 'Google Chrome 158.0.8127.88', 'BROWSER_VERSION');
   phase = 'SOURCE';
-  const profile = JSON.parse(readFileSync('solver-pipeline/hosted-gpujs-matmul/profile-v4.json', 'utf8'));
-  check(profile.version === 4 && profile.files.length > 70 && profile.files.length <= 100, 'PROFILE');
+  const profile = JSON.parse(readFileSync('solver-pipeline/hosted-gpujs-matmul/profile-v5.json', 'utf8'));
+  check(profile.version === 5 && profile.files.length > 70 && profile.files.length <= 100, 'PROFILE');
   const allowed = new Set(profile.files.map(f => f.path)), routes = new Map();
   check(allowed.size === profile.files.length, 'PROFILE');
   for (const file of profile.files) {
@@ -94,7 +94,7 @@ try {
         for await (const chunk of request) { size += chunk.length; check(size <= 512, 'REPORT'); chunks.push(chunk); }
         const r = JSON.parse(Buffer.concat(chunks).toString('utf8'));
         const codes = ['PASS','REGISTRY','PAGE','REFERENCE','BINDING','INVALID','CANCEL','GPUJS_UNAVAILABLE','GPUJS_INPUT',
-          'GPUJS_RUNTIME','GPUJS_FALLBACK','GPUJS_RESULT','GPUJS_COMPUTE','GPUJS_CLEANUP','OTHER'];
+          'GPUJS_RUNTIME','GPUJS_FALLBACK','GPUJS_RESULT','GPUJS_REFERENCE','GPUJS_COMPUTE','GPUJS_CLEANUP','OTHER'];
         check(codes.includes(r.code), 'REPORT');
         response.writeHead(200).end(); accept(r);
       } catch { response.writeHead(400).end(); reject(Error('REPORT')); }
