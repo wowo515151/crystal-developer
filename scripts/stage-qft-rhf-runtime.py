@@ -18,6 +18,14 @@ MAX_REPORT_BYTES = 64 * 1024
 
 
 def hosted_gate() -> None:
+    sha = os.environ.get("GITHUB_SHA", "")
+    verification = (
+        os.environ.get("GITHUB_WORKFLOW_REF") == "wowo515151/crystal-developer/.github/workflows/dataviewer-public-full-verify.yml@refs/heads/main"
+        and os.environ.get("PUBLIC_PROFILE_VERIFY") == "true"
+        and os.environ.get("DATAVIEWER_PUBLIC_RIGHTS_PROFILE") == "al-only-v1"
+        and re.fullmatch(r"[a-f0-9]{40}", sha) is not None
+        and os.environ.get("EXPECTED_SOURCE_COMMIT") == sha
+    )
     expected = {
         "GITHUB_ACTIONS": "true",
         "RUNNER_ENVIRONMENT": "github-hosted",
@@ -26,7 +34,8 @@ def hosted_gate() -> None:
         "GITHUB_REPOSITORY": "wowo515151/crystal-developer",
         "GITHUB_REF": "refs/heads/main",
         "GITHUB_EVENT_NAME": "workflow_dispatch",
-        "GITHUB_WORKFLOW_REF": "wowo515151/crystal-developer/.github/workflows/dataviewer-pages.yml@refs/heads/main",
+        "GITHUB_WORKFLOW_REF": ("wowo515151/crystal-developer/.github/workflows/dataviewer-public-full-verify.yml@refs/heads/main" if verification
+                                else "wowo515151/crystal-developer/.github/workflows/dataviewer-pages.yml@refs/heads/main"),
     }
     for key, value in expected.items():
         if os.environ.get(key) != value:

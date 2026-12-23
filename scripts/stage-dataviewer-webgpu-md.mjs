@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { assertHostedEnvironment } from './acquisition.mjs';
+import { isPublicProfileVerification } from './public-profile-verification-identity.mjs';
 
 const sha = b => createHash('sha256').update(b).digest('hex');
 const blob = b => createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
@@ -36,8 +37,8 @@ export async function stageDataViewerWebgpuMd(siteRoot) {
     /^[0-9a-f]{40}$/.test(process.env.GITHUB_SHA??'') && process.env.EXPECTED_SHA===process.env.GITHUB_SHA &&
     /^[1-9][0-9]*$/.test(process.env.GITHUB_RUN_ATTEMPT??'') && /^[0-9]+$/.test(process.env.GITHUB_RUN_ID??'') &&
     process.env.GITHUB_EVENT_NAME==='workflow_dispatch' &&
-    ['dataviewer-pages','packaged-webgpu-md','webgpu-md-chain'].some(name=>process.env.GITHUB_WORKFLOW_REF===
-      'wowo515151/crystal-developer/.github/workflows/'+name+'.yml@refs/heads/main') &&
+    (['dataviewer-pages','packaged-webgpu-md','webgpu-md-chain'].some(name=>process.env.GITHUB_WORKFLOW_REF===
+      'wowo515151/crystal-developer/.github/workflows/'+name+'.yml@refs/heads/main') || isPublicProfileVerification(process.env)) &&
     process.env.HOSTED_EXECUTION_AUTHORIZED==='true' && process.version==='v24.22.3' &&
     !process.env.NODE_OPTIONS && !process.env.NODE_PATH, 'selected hosted scope');
   const pinBytes=readFileSync('solver-pipeline/webgpu-md-runtime/source-pin.json');

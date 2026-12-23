@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { assertHostedEnvironment } from './acquisition.mjs';
+import { isPublicProfileVerification } from './public-profile-verification-identity.mjs';
 
 const REPOSITORY = 'wowo515151/crystal-developer';
 const WORKFLOW_PATH = '.github/workflows/dataviewer-pages.yml';
@@ -29,7 +30,8 @@ export function assertDataViewerPublisherIdentity(env = process.env) {
   const branch = event.repository?.default_branch;
   assert.ok(typeof branch === 'string' && /^[A-Za-z0-9._/-]{1,120}$/u.test(branch));
   assert.equal(env.GITHUB_REF, `refs/heads/${branch}`);
-  assert.equal(env.GITHUB_WORKFLOW_REF, `${REPOSITORY}/${WORKFLOW_PATH}@refs/heads/${branch}`);
+  assert.ok(env.GITHUB_WORKFLOW_REF === `${REPOSITORY}/${WORKFLOW_PATH}@refs/heads/${branch}`
+    || isPublicProfileVerification(env), 'exact Pages or separately admitted public verification workflow required');
   assert.match(env.GITHUB_SHA || '', /^[a-f0-9]{40}$/u);
   assert.equal(env.EXPECTED_SOURCE_COMMIT, env.GITHUB_SHA);
   const actualHead = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().toLowerCase();
