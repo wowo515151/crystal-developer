@@ -1,10 +1,15 @@
-name: Retained broad structural grouping protocol
+name: Bounded pair resource contract
 on:
   workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Exact reviewed branch commit
+        required: true
+        type: string
 permissions: {}
 jobs:
-  protocol:
-    if: github.event_name == 'workflow_dispatch' && github.run_attempt == 1 && github.ref == 'refs/heads/main'
+  contract:
+    if: github.event_name == 'workflow_dispatch' && github.run_attempt == 1 && github.ref == 'refs/heads/luna-cd057-pair-resource-20261223' && github.sha == inputs.expected_sha && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -14,8 +19,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
-      - name: Check first-party grouping and prospective preflight bookkeeping only
+      - name: Check first-party resource contract and existing mocked pair checks
         run: |
-          /usr/bin/python3 -I -B -m unittest discover -s tests/model-training -p test_broad_cohort_grouping_core.py
-          /usr/bin/python3 -I -B -m unittest discover -s tests/model-training -p test_broad_cohort_grouping.py
-          /usr/bin/python3 -I -B -m unittest discover -s tests/model-training -p test_broad_compact_contracts.py
+          /usr/bin/python3 -I -B -m unittest discover -s tests/model-training -p test_pair_resource_contract.py
+          /usr/bin/python3 -I -B -m unittest discover -s tests/model-training -p test_aflow_xtalfinder_synthetic_trial.py
