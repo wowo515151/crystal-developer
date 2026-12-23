@@ -60,6 +60,15 @@ export function buildOwnedWorkbench(output, root = rootDefault) {
   files.set(entryPath, Buffer.from(rewriteOwnedModule(readPinned(root, manifest.entry).toString('utf8'), entryPath, allowed)));
   files.set('index.html', readPinned(root, manifest.html));
   files.set(stylePath, readPinned(root, manifest.style));
+  // Standalone Chain A shares the emitted module graph with the workbench.
+  if (manifest.standalone) {
+    check(manifest.standalone.html?.path === 'apps/web/chain-a/index.html' &&
+      manifest.standalone.style?.path === 'apps/web/chain-a/style.css', 'Invalid standalone page');
+    for (const item of [manifest.standalone.html, manifest.standalone.style]) {
+      check(!files.has(item.path), 'Duplicate standalone output');
+      files.set(item.path, readPinned(root, item));
+    }
+  }
   const assetMap = [];
   for (const item of manifest.assets) {
     const prefix = 'apps/web/public/data-packs/';

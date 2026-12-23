@@ -53,11 +53,14 @@ export function verifyHostedConsumerInputs(entries, readMember, { runner, runner
     requireValue(manifest.entry?.path === 'apps/web/owned-workbench/entry.mjs' &&
       manifest.html?.path === 'apps/web/owned-workbench/index.html' &&
       manifest.style?.path === 'apps/web/owned-workbench/workbench.css' &&
+      (manifest.standalone === undefined || (manifest.standalone?.html?.path === 'apps/web/chain-a/index.html' &&
+        manifest.standalone?.style?.path === 'apps/web/chain-a/style.css')) &&
       manifest.modules.every(item => typeof item?.path === 'string' && /\.(?:ts|json|mjs)$/.test(item.path)) &&
       manifest.assets.every(item => typeof item?.path === 'string' && item.path.startsWith('apps/web/public/data-packs/')) &&
       (manifest.notices ?? []).every(item => ['LICENSE', 'THIRD_PARTY_NOTICES'].includes(item?.path)),
       'Owned workbench input class mismatch');
-    const inputs = [...manifest.modules, ...manifest.assets, ...(manifest.notices ?? []), manifest.entry, manifest.html, manifest.style];
+    const inputs = [...manifest.modules, ...manifest.assets, ...(manifest.notices ?? []), manifest.entry, manifest.html, manifest.style,
+      ...(manifest.standalone ? [manifest.standalone.html, manifest.standalone.style] : [])];
     const paths = inputs.map(item => item?.path);
     requireValue(paths.every(safePath) && new Set(paths).size === paths.length && paths.length <= 5000,
       'Invalid or duplicate owned workbench input');

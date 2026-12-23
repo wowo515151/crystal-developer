@@ -9,7 +9,7 @@ import { sendLocalText } from './local-static-host.mjs';
 
 const check = (value, code) => { if (!value) throw Error(code); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
-const profilePath = 'solver-pipeline/hosted-chain-a-live-standalone/profile.json';
+const profilePath = 'solver-pipeline/hosted-chain-a-live-standalone-v2/profile.json';
 const profile = JSON.parse(readFileSync(profilePath, 'utf8'));
 const protocolBytes = readFileSync('scripts/chain-a-diverse-cohort-protocol.json');
 const protocol = JSON.parse(protocolBytes.toString('utf8'));
@@ -30,6 +30,9 @@ const manifest = JSON.parse(readFileSync('scripts/owned-workbench-manifest.json'
 const pins = new Set([...profile.files, ...profile.assets].map(item => item.path));
 check([...manifest.modules, ...manifest.assets, ...manifest.notices, manifest.entry, manifest.html, manifest.style]
   .every(item => pins.has(item.path)), 'BUILD_INPUT_CLOSURE');
+check(manifest.standalone?.html?.path === 'apps/web/chain-a/index.html' &&
+  manifest.standalone?.style?.path === 'apps/web/chain-a/style.css' &&
+  [manifest.standalone.html, manifest.standalone.style].every(item => pins.has(item.path)), 'BUILD_INPUT_CLOSURE');
 const temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'chain-a-genuine-'));
 const cleanup = { browserExitObserved: false, groupSignal: null, serverClosed: false, tempRemoved: false };
 let browser, server, timer, result, primaryFailure, serverStarted = false;
@@ -46,9 +49,10 @@ try {
   }
   const fixture = 'apps/web/chain-a/hosted-live-standalone.mjs';
   const htmlPath = 'apps/web/chain-a/index.html', cssPath = 'apps/web/chain-a/style.css';
-  check([fixture, htmlPath, cssPath].every(path => pins.has(path)), 'FIXTURE_PIN');
-  routes.set('/' + fixture, readFileSync(fixture)); routes.set('/' + cssPath, readFileSync(cssPath));
-  const html = readFileSync(htmlPath, 'utf8'), entry = '<script type="module" src="/apps/web/chain-a/entry.mjs"></script>';
+  check([fixture, htmlPath, cssPath].every(path => pins.has(path)) &&
+    routes.has('/' + htmlPath) && routes.has('/' + cssPath) && routes.has('/apps/web/chain-a/entry.mjs'), 'FIXTURE_PIN');
+  routes.set('/' + fixture, readFileSync(fixture));
+  const html = routes.get('/' + htmlPath).toString('utf8'), entry = '<script type="module" src="/apps/web/chain-a/entry.mjs"></script>';
   check(html.split(entry).length === 2, 'HTML_BINDING');
   routes.set('/index.html', Buffer.from(html.replace(entry, '<script type="module" src="/' + fixture + '"></script>')));
   const nonce = randomBytes(24).toString('hex');

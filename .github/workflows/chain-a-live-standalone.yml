@@ -44,10 +44,10 @@ jobs:
           git symbolic-ref HEAD refs/heads/qualification
           git update-ref refs/heads/qualification FETCH_HEAD
           git sparse-checkout init --no-cone
-          profile='solver-pipeline/hosted-chain-a-live-standalone/profile.json'
+          profile='solver-pipeline/hosted-chain-a-live-standalone-v2/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '25a1f3ad446b086892adfbf9315174996ebff1e8721ff9ad400abf46e70a5591' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'a92c446a6c5685063868b8f32858a62e9d42a07b76895f084b0d4dcf078c4d64' ]]
           jq -e '.version == 1 and (.files | length) == 337 and (.assets | length) == 23' "$profile" >/dev/null
           paths=("/$profile" '/.github/workflows/chain-a-live-standalone.yml')
           while IFS= read -r file; do
@@ -62,7 +62,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
-          RUNNER_SHA256: e0dd1b8af21e60fd0d9bf8b621c5856a9187fab1a4a329ebc939b8c187fd17de
+          RUNNER_SHA256: febf1edcab785bf9f308bc1fde6cf01dbbfbfff9c47a68c6b94c6c1061f20c91
         shell: bash
         run: |
           set -euo pipefail
@@ -71,7 +71,7 @@ jobs:
           export GIT_NO_LAZY_FETCH=1
           runner=scripts/verify-chain-a-live-standalone.mjs
           [[ "$(sha256sum "$runner" | cut -d ' ' -f 1)" == "$RUNNER_SHA256" ]]
-          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-chain-a-live-standalone/profile.json --commit "$EXPECTED_SHA" --workflow .github/workflows/chain-a-live-standalone.yml --runner "$runner" --runner-sha256 "$RUNNER_SHA256" --fixture apps/web/chain-a/hosted-live-standalone.mjs --workbench >/dev/null
+          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-chain-a-live-standalone-v2/profile.json --commit "$EXPECTED_SHA" --workflow .github/workflows/chain-a-live-standalone.yml --runner "$runner" --runner-sha256 "$RUNNER_SHA256" --fixture apps/web/chain-a/hosted-live-standalone.mjs --workbench >/dev/null
       - name: Exercise genuine standalone custody
         id: exercise
         env:
