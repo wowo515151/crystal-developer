@@ -1,4 +1,3 @@
-import { workbenchBuildIdentity } from '../../web/owned-workbench/assets.mjs';
 import { readIssuedCandidateTerminal } from '../../../packages/chains/src/candidate-proposal-service.ts';
 import { sha256Text } from '../../../packages/chains/src/sha256.ts';
 import { inspectJson } from '../../../packages/contracts/src/json.ts';
@@ -24,7 +23,8 @@ function exact(value: any, keys: string[]): asserts value is Record<string, any>
 function projectId(value: unknown): value is string {
   return typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:@/-]{0,159}$/.test(value);
 }
-function build() {
+async function build() {
+  const { workbenchBuildIdentity } = await import('../../web/owned-workbench/assets.mjs');
   exact(workbenchBuildIdentity, ['format', 'sha256']);
   check(workbenchBuildIdentity.format === 'owned-workbench-build@1' && digest(workbenchBuildIdentity.sha256));
   return { format: workbenchBuildIdentity.format, sha256: workbenchBuildIdentity.sha256 };
@@ -102,7 +102,7 @@ export async function planCandidateTerminalEvidence(records: readonly unknown[],
     const match: any = matches[0];
     parent = { projectId: match.record.projectId, sha256: match.record.sha256 };
   }
-  const body = { kind, version: 1, projectId: id, baseRevision: revision, build: build(), executionKind: 'native',
+  const body = { kind, version: 1, projectId: id, baseRevision: revision, build: await build(), executionKind: 'native',
     compiler: null, parent, plan: issued.plan, result: issued.outcome };
   bounded(body);
   const record = freeze({ ...body, sha256: await hash(body) });

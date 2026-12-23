@@ -487,7 +487,7 @@
     },
     {
       "path": "apps/headless/src/candidate-terminal-project.ts",
-      "sha256": "92c1e404cf62b09c204efa833b8b57b3f5a8ff933bf16772d3b5eacfb4b2448d"
+      "sha256": "ca32db3701f33b0932a25ae4ffef394a498b652a2d9aa1c75f69dcbecc81c2bd"
     },
     {
       "path": "apps/headless/src/project-research-package.ts",
