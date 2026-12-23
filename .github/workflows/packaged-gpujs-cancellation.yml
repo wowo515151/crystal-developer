@@ -33,7 +33,14 @@ jobs:
       - name: Verify indexed selected-path source identities
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
-        run: node scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-gpujs-cancellation/profile.json --commit "$EXPECTED_SHA" >/dev/null
+        shell: bash
+        run: |
+          set -euo pipefail
+          origin="$(git config --local --no-includes --get remote.origin.url)"
+          [[ "$origin" == "https://github.com/$GITHUB_REPOSITORY" || "$origin" == "https://github.com/$GITHUB_REPOSITORY.git" ]]
+          git remote set-url origin "https://github.com/$GITHUB_REPOSITORY.git"
+          export GIT_NO_LAZY_FETCH=1
+          node scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-gpujs-cancellation/profile.json --commit "$EXPECTED_SHA" >/dev/null
       - name: Build selected normal solver output and test its browser consumer
         id: run
         env:
