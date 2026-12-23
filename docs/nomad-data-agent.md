@@ -1,0 +1,27 @@
+# Explicit NOMAD data commands
+
+Import `searchNomadPeriodicData` and `inspectNomadPeriodicData` from
+`packages/sdk/src/nomad-periodic-data.mjs`. Supply either `{ formula: 'ZnO' }`
+or `{ id: '<exact public entry ID>' }`. Formula lookup uses NOMAD reduced-formula
+matching. Select an ID explicitly from the returned results and call
+`inspectNomadPeriodicData({ query, id })`. Inspection repeats the query and
+confirms the selected entry and upload through the existing public Entries and
+Graph client. Results can change between calls. There is no automatic selection
+or alternate provider.
+
+`packages/sdk/src/nomad-data-agent.mjs` exports `dispatchNomadDataAgent` for a
+JSON command envelope with `protocolVersion`, `requestId`, `method` and
+`arguments`. The methods are `nomad.data.search` and `nomad.data.inspect`.
+
+```json
+{"protocolVersion":1,"requestId":"search-1","method":"nomad.data.search","arguments":[{"formula":"ZnO"}]}
+```
+
+For inspection use `arguments: [{ query: { formula: 'ZnO' }, id: chosenId }]`
+with the returned ID. Both interfaces accept a cancellation signal. A trusted
+transport can supply `fetchImpl` for authored-response checks. The result keeps
+the provider identity, source URL, normalized XYZ, cell, dimensions, units,
+retrieval metadata and source-declared license. The SHA-256 covers UTF-8
+normalized XYZ, not the original provider response. Inspect the eligibility
+reasons even when the command succeeds. Rights are unverified independently.
+No project, retention, solver, replay or hold authority is granted.

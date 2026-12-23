@@ -1,0 +1,48 @@
+name: NOMAD periodic data authored fixture
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  fixture:
+    if: >-
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      inputs.expected_sha == github.sha && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Run only the pinned first-party authored fixture graph
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          for file in \
+            tests/nomad-periodic-data-sdk-agent.test.mjs \
+            packages/sdk/src/nomad-periodic-data.mjs packages/sdk/src/nomad-data-agent.mjs \
+            packages/data/src/nomad-periodic-data.ts packages/data/src/external-periodic-structure.ts \
+            packages/contracts/src/json.ts packages/chains/src/sha256.ts \
+            dataviewer/clients/optimade.mjs dataviewer/clients/query.mjs dataviewer/clients/http.mjs \
+            dataviewer/crystal/lattice.mjs; do
+            mkdir -p "$(dirname "$file")"
+            git show "$EXPECTED_SHA:$file" > "$file"
+          done
+          [[ "$(node --version)" == 'v24.22.3' ]]
+          node --test tests/nomad-periodic-data-sdk-agent.test.mjs
