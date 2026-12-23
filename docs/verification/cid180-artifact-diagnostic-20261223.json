@@ -1,0 +1,15 @@
+{
+  "scope": "CID 180 cross-runtime field diagnostic",
+  "status": "blocked-before-solver",
+  "profileSHA256": "3bcf2c8f30b3fdc27478adda2a85d6245dc911a79d79dfcae9c784e8f6e28bf4",
+  "runnerSHA256": "1e6eb34a96673b8b6b3f560c7a268cc73f041f17ae72a6f56d8d45ad6acc989c",
+  "profileFiles": 402,
+  "runs": [
+    {"id": "51329993516", "phase": "Verify current closure", "reason": "Missing hosted consumer input: dataviewer/solvers/adapters/gpujs-matmul-worker.js"},
+    {"id": "51330460217", "phase": "Verify current closure", "reason": "Runner SHA guard retained old hash"},
+    {"id": "51330821244", "phase": "Retrieve exact reviewed first-party closure", "reason": "EXPECTED_SHA was abbreviated", "dispatchInput": "4b706a3b", "headSHA": "4b706a3b6a8f17408496e8fab6feaf179c5111ed"}
+  ],
+  "solverExecuted": false,
+  "crossRuntimeQualified": false,
+  "nextPreflight": "Derive git rev-parse HEAD, require 40 lowercase hex characters, verify remote ref and committed profile and runner hashes against workflow literals, and pass the full SHA as expected_sha. No further dispatch in this slice."
+}
