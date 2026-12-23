@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { geometryContentHash } from '../packages/chains/src/chain-a.ts';
-import { campaignMethod, campaignMethodBundleSHA256, runChainCampaign, resumeChainCampaign, verifyCampaignEvidence } from '../packages/chains/src/chain-campaign.ts';
+import { campaignMethod, campaignMethodBundleSHA256, supersededCampaignMethodBundleSHA256, campaignMethodAvailability, runChainCampaign, resumeChainCampaign, verifyCampaignEvidence } from '../packages/chains/src/chain-campaign.ts';
 import { exportCampaignProject, reopenCampaignProject } from '../packages/chains/src/chain-campaign-project.ts';
 import { canonical } from '../packages/imports/src/json.ts';
 
@@ -20,6 +20,12 @@ async function fixture() {
     methodBundleSHA256: campaignMethodBundleSHA256,
     policy: { duplicates: 'first-content-and-definition', concurrency: 1, minStartIntervalMs: 0 }, entries: [entry] };
 }
+test('superseded runtime identity remains inert and cannot execute', async () => {
+  assert.equal(campaignMethodAvailability(supersededCampaignMethodBundleSHA256), 'historical-unavailable-for-replay');
+  const manifest = await fixture(); manifest.methodBundleSHA256 = supersededCampaignMethodBundleSHA256;
+  await assert.rejects(() => runChainCampaign(manifest), /Historical campaign method unavailable for execution/);
+});
+
 test('reviewed method bundle matches actual LF-normalized runtime sources', () => {
   const paths = ['dataviewer/solvers/adapter-contract.mjs','dataviewer/solvers/adapters/first-party-pair-distance-histogram-contract.mjs',
     'dataviewer/solvers/adapters/first-party-pair-distance-histogram-core.mjs','dataviewer/solvers/adapters/molstar-view-contract.mjs',

@@ -1,12 +1,12 @@
 {
   "version": 1,
   "scope": "Fixed native Chain A typed graph, scheduler and inert lineage inspection",
-  "sourceBase": "e3c846a42f22b4c447da06375dfbe49bd33cc4e5",
+  "sourceBase": "a9bd4541533cf836d35d09e92d0595599518bf70",
   "files": [
     {
       "path": "dataviewer/solvers/adapter-contract.mjs",
-      "gitBlob": "b8d66fee57e90ea9d9d6b9c8c5c5102e354e3f40",
-      "sha256": "baa285c1de625849f6a6f4d8e5d1c9584ba6df7789fc2e234f4fecfaa20ecab8"
+      "gitBlob": "accb33bde7bf569be35b2111b97a2b35a66cbdce",
+      "sha256": "a4a2ea6d0e8c869ea5b44aeb85bd084edb8724363012c4daf62d97b801648640"
     },
     {
       "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-contract.mjs",
@@ -25,8 +25,8 @@
     },
     {
       "path": "packages/chains/src/chain-a-graph.ts",
-      "gitBlob": "de46e77f99438505f6fa802148c5e1730f0aa2c0",
-      "sha256": "f9227a44d6a6a1e29811f5eb27966a8f292f11009312270f9cff3ef2ecab263e"
+      "gitBlob": "60d5d35708d83c1e08b24543ad99154d3be2ab2d",
+      "sha256": "122da8b8d81c46eef69af133f1969d2cc87cfc64c9f06ee825b4d235ac038b4b"
     },
     {
       "path": "packages/chains/src/chain-a-result-cache.ts",
@@ -40,13 +40,13 @@
     },
     {
       "path": "packages/chains/src/chain-campaign.ts",
-      "gitBlob": "599bbd6fb22554634dd7809ce1f15d1d1c85be9e",
-      "sha256": "d180373c917b30f3ded22645c06b542aa72bda0f6df6d39be742c1038d3b3f49"
+      "gitBlob": "71e7746e187ff3c3127803a44637f6e173fa4f82",
+      "sha256": "bf342a83e3cf186cd755a26a5751ac1cfa858b82bff8e489d3db6651684a240c"
     },
     {
       "path": "packages/chains/src/chain-executor.ts",
-      "gitBlob": "79c6de792db5afa4c3e0a20ae324958f864882a7",
-      "sha256": "34c814bc992bac6eecc5e65781e421ca326bd3fe05c35f67215b74a0c13c6284"
+      "gitBlob": "f0f306f071d62172dd731af668fe3ab50b8f348e",
+      "sha256": "3e662ac327faf541328fbf0434e50c6ab14c8df6075b8fbb8b75125bf8f8872f"
     },
     {
       "path": "packages/chains/src/sha256.ts",
@@ -55,8 +55,8 @@
     },
     {
       "path": "packages/contracts/src/json.ts",
-      "gitBlob": "41f5a6cd0d466d9c3f511115a310cbf62c856248",
-      "sha256": "ca774a456cfcddda4fbdc4e871a295cf6353603c30ba9133a410f454908e0590"
+      "gitBlob": "20be6007f7eafa0e431b42c2c62a5418a11d0a4e",
+      "sha256": "dbfb3d09323102d50bd10afc1949dce65dad51997192b1ebe5e44a782d67ce8a"
     },
     {
       "path": "packages/imports/src/json.ts",

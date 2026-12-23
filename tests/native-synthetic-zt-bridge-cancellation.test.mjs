@@ -100,7 +100,7 @@ test('in-flight synthetic ZT bridge cancellation retains prior evidence and reje
     return { broker, bridge, dispatches, responseReady, run };
   }
   const reached = deferred(), release = deferred(), unblock = deferred();
-  const originalSchedule = NativeScheduler.prototype.schedule;
+  const originalSchedule = NativeScheduler.prototype.scheduleTracked;
   let scheduler, nativeSignal, calls = 0, blockers = [], blockerCompletion, recovery;
   try {
     const connection = connect();
@@ -108,8 +108,8 @@ test('in-flight synthetic ZT bridge cancellation retains prior evidence and reje
     assert.equal(first.ok, true);
     assert.equal(first.value.study.outputs[0].artifact.value.status, 'known');
     const priorHash = sha(JSON.stringify(first.value));
-    NativeScheduler.prototype.schedule = function(task, options) {
-      if (options.runId !== 'syntheticZT:zt' || ++calls !== 2) return originalSchedule.call(this, task, options);
+    NativeScheduler.prototype.scheduleTracked = function(task, options) {
+      if (options.runId !== 'syntheticZT:zt' || ++calls !== 1) return originalSchedule.call(this, task, options);
       // Hold only the real inner task after it has calculated its native result.
       scheduler = this;
       return originalSchedule.call(this, async signal => {
@@ -121,7 +121,7 @@ test('in-flight synthetic ZT bridge cancellation retains prior evidence and reje
     };
     const pending = connection.run();
     const computed = await bounded(reached.promise, 'native calculation reached hold');
-    assert.equal(calls, 2); assert.equal(computed.status, 'succeeded');
+    assert.equal(calls, 1); assert.equal(computed.status, 'succeeded');
     assert.equal(computed.artifact.value.status, 'known');
     assert.equal(connection.bridge.pendingCount, 1);
     assert.equal(connection.broker.safeSnapshot().pending, 1);
@@ -157,7 +157,7 @@ test('in-flight synthetic ZT bridge cancellation retains prior evidence and reje
     assert.equal(scheduler.snapshot().running, 0);
     assert.equal(sha(JSON.stringify(first.value)), priorHash);
     assert.deepEqual(connection.bridge.safeSnapshot().outcomes.map(x => x.state), ['fulfilled', 'cancelled']);
-    NativeScheduler.prototype.schedule = originalSchedule;
+    NativeScheduler.prototype.scheduleTracked = originalSchedule;
 
     const delayed = connect(true);
     const latePending = delayed.run();
@@ -180,7 +180,7 @@ test('in-flight synthetic ZT bridge cancellation retains prior evidence and reje
         ignoredResponses: delayed.bridge.safeSnapshot().ignoredResponses, scientificAdmission: false }),
       { flag: 'wx' });
   } finally {
-    NativeScheduler.prototype.schedule = originalSchedule;
+    NativeScheduler.prototype.scheduleTracked = originalSchedule;
     for (const bridge of bridges) bridge.close();
     release.resolve(); unblock.resolve();
     for (const broker of brokers) broker.close();

@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "d325f384ff9a8911543f1095c7ba173a980d1afc",
+  "baseInventorySHA256LF": "7125c3cc58d83701f1d45f087c88aea60c67e5a214a2cbdf10618110abae1482",
+  "priorOverlaySHA256LF": "09b2ddcb4e724dbf911b8e51cd16e903808a3c29d8e69be4ea072f58799f23a1",
+  "entries": [
+    {
+      "path": "dataviewer/clients/index.mjs",
+      "sha256LF": "253af7899ef539428344e5329d4d18b6ee6a50fd7a0b6ff22f9b3c8863661f17"
+    },
+    {
+      "path": "dataviewer/clients/pubchem.mjs",
+      "sha256LF": "dee53d43d748480549146630f809d8880c737e2c1274d6ed0bd05e3f148fc5ae"
+    },
+    {
+      "path": "dataviewer/clients/http.mjs",
+      "sha256LF": "252a24b97b9f17b34c97bb54b25a16f10ef20d9d43d7cf3b4957565045c6b349"
+    },
+    {
+      "path": "dataviewer/crystal/record-geometry.mjs",
+      "sha256LF": "82f4bee275d869b835ffc1da9510fa1ffa482e9ddc54c103c399562ef579aa5b"
+    },
+    {
+      "path": "dataviewer/crystal/lattice.mjs",
+      "sha256LF": "bf6813dceb2d5f444847aca91e09b4a9a092cef122dc8d8ac9603ce252c662c4"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-contract.mjs",
+      "sha256LF": "b3f61854fb3df93861d286a03e96c5fa5ebfbd86adb6d4120c330e7c15c77b90"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-core.mjs",
+      "sha256LF": "0e314f75a567be9e16a182ff5ffb3749d41aeeb8103cdba11f0e8c1fcde2f2e7"
+    },
+    {
+      "path": "dataviewer/solvers/adapter-contract.mjs",
+      "sha256LF": "a4a2ea6d0e8c869ea5b44aeb85bd084edb8724363012c4daf62d97b801648640"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/molstar-view-contract.mjs",
+      "sha256LF": "aa81a47b24b792b9a0cfa18936c81c5fcbe795f4b419d95286d08bf71abe69b4"
+    },
+    {
+      "path": "packages/runner/src/scheduler.ts",
+      "sha256LF": "190aec9efec2b9781247c96d4e450f1000bb12a6e39c1c9016ddb9fb97df48bc"
+    },
+    {
+      "path": "packages/runner/src/bridge.ts",
+      "sha256LF": "05517abd5354b4d8de22cf715450292c47d9d6b0115fdff95e8d7f356b038169"
+    },
+    {
+      "path": "packages/artifacts/src/store.ts",
+      "sha256LF": "6338ab5e800b566806ff965527cf5477cc8a97d107dd9295cb975da8da4b96d5"
+    },
+    {
+      "path": "packages/projects/src/store.ts",
+      "sha256LF": "e41bd38c7ce281506815efac642ba4750e7be901814c6aaa5b12fc5b412a7249"
+    },
+    {
+      "path": "packages/contracts/src/json.ts",
+      "sha256LF": "dbfb3d09323102d50bd10afc1949dce65dad51997192b1ebe5e44a782d67ce8a"
+    },
+    {
+      "path": "packages/imports/src/json.ts",
+      "sha256LF": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e"
+    }
+  ],
+  "reason": "Current source identity at the slot-lifecycle review base. Historical inventory and prior bridge successor remain unchanged."
+}

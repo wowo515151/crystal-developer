@@ -350,6 +350,13 @@ def _set_child_file_limit() -> None:
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 
 
+def _set_child_memory_limit(memory_bytes: int) -> None:
+    _set_child_file_limit()
+    if resource is None or type(memory_bytes) is not int or memory_bytes < 256 * 1024 * 1024:
+        raise RuntimeError("address-space limit unavailable")
+    resource.setrlimit(resource.RLIMIT_AS, (memory_bytes, memory_bytes))
+
+
 def _kill_process_group(process_id: int) -> None:
     if os.name != "posix":
         return
@@ -359,14 +366,16 @@ def _kill_process_group(process_id: int) -> None:
         pass
 
 
-def _capture_bounded(command: list[str], cwd: Path, env: dict[str, str], timeout: float) -> dict[str, object]:
+def _capture_bounded(command: list[str], cwd: Path, env: dict[str, str], timeout: float,
+                     memory_bytes: int | None = None) -> dict[str, object]:
     """Run one local command with file-size caps and kill its whole process group on timeout."""
     started = time.monotonic()
     with tempfile.TemporaryFile() as stdout_file, tempfile.TemporaryFile() as stderr_file:
         try:
+            preexec = _set_child_file_limit if memory_bytes is None else lambda: _set_child_memory_limit(memory_bytes)
             process = subprocess.Popen(command, cwd=cwd, env=env, stdout=stdout_file, stderr=stderr_file,
-                                       start_new_session=True, preexec_fn=_set_child_file_limit)
-        except (OSError, RuntimeError):
+                                       start_new_session=True, preexec_fn=preexec)
+        except (OSError, RuntimeError, subprocess.SubprocessError):
             return {"state": "process-start-failed", "callAttempted": False}
         try:
             return_code = process.wait(timeout=timeout)
@@ -426,7 +435,11 @@ def _group_outcome(stdout: str, left_name: str, right_name: str) -> bool | None:
 
 
 def _run_pair(executable: Path, left: Path, right: Path, mode: str, deadline: float,
-              home: Path) -> dict[str, object]:
+              home: Path, per_call_seconds: float = PER_CALL_SECONDS,
+              memory_bytes: int | None = None) -> dict[str, object]:
+    if (type(per_call_seconds) not in (int, float) or not 0 < per_call_seconds < float("inf")
+            or (memory_bytes is not None and (type(memory_bytes) is not int or memory_bytes < 256 * 1024 * 1024))):
+        return {"observed": None, "state": "invalid-resource-limits", "callAttempted": False}
     remaining = deadline - time.monotonic()
     if remaining <= 0:
         return {"observed": None, "state": "trial-deadline", "callAttempted": False}
@@ -434,7 +447,7 @@ def _run_pair(executable: Path, left: Path, right: Path, mode: str, deadline: fl
     command = [str(executable), f"{mode_arg}={left},{right}", "--print=json", "--screen_only", "--quiet",
                "--np=1", "--misfit_match=0.1", "--misfit_family=0.2", "--optimize_match"]
     env = {"PATH": "/usr/bin:/bin", "HOME": str(home), "LANG": "C", "LC_ALL": "C", "TMPDIR": str(home)}
-    result = _capture_bounded(command, home, env, min(PER_CALL_SECONDS, max(1, remaining)))
+    result = _capture_bounded(command, home, env, min(per_call_seconds, remaining), memory_bytes=memory_bytes)
     if result["state"] != "exited":
         return {"observed": None, **result}
     if result["returnCode"] != 0:
