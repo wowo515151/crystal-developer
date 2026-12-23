@@ -11,6 +11,7 @@ import { checkPublicDataViewerSource } from './check-public-dataviewer-source-or
 import { versionDataViewerText } from './version-dataviewer-assets.mjs';
 import { isPublicProfileVerification } from './public-profile-verification-identity.mjs';
 import { publicInventoryFailureAnnotation } from './public-inventory-diagnostics.mjs';
+import { publicCafesPayloadReceipts } from './public-cafes-payload-receipts.mjs';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 
@@ -138,7 +139,13 @@ function checkPublicSiteInventoryImpl({ root, files, stages, sourceRoot = proces
   }
   for (const entry of publicSolverReceipts(stages)) register(entry.path, 'pinned-solver-receipt');
   for (const pack of packs) register(`data-packs/${pack.path}`, 'indexed-workbench-pack');
-  for (const dataset of manifest.datasets) for (const field of dataset.fields) {
+  const cafesCatalogueRoot = path.join(sourceRoot, 'electronic-pipeline/fixtures/cafes-qm9/catalogue');
+  const cafesReceipts = publicCafesPayloadReceipts(manifest,
+    JSON.parse(readFileSync(path.join(cafesCatalogueRoot, 'catalogue.json'), 'utf8')),
+    JSON.parse(readFileSync(path.join(cafesCatalogueRoot, 'stage-report.json'), 'utf8')), files);
+  for (const receipt of cafesReceipts) register(receipt.path, 'validated-cafes-shared-payload');
+  for (const dataset of manifest.datasets.filter(item => item.providerId !== 'cafes-qm9-spatial')) for (const field of dataset.fields) {
+    assert.equal(typeof field.file, 'string');
     const relative = `dataviewer/orbitals/${field.file}`;
     if (!origins.has(relative)) register(relative, 'validated-electronic-field');
   }
