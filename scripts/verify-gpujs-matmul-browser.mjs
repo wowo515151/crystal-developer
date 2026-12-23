@@ -44,8 +44,8 @@ try {
   check(execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).trim()
     === 'Google Chrome 158.0.8127.88', 'BROWSER_VERSION');
   phase = 'SOURCE';
-  const profile = JSON.parse(readFileSync('solver-pipeline/hosted-gpujs-matmul/profile-v3.json', 'utf8'));
-  check(profile.version === 3 && profile.files.length > 70 && profile.files.length <= 100, 'PROFILE');
+  const profile = JSON.parse(readFileSync('solver-pipeline/hosted-gpujs-matmul/profile-v4.json', 'utf8'));
+  check(profile.version === 4 && profile.files.length > 70 && profile.files.length <= 100, 'PROFILE');
   const allowed = new Set(profile.files.map(f => f.path)), routes = new Map();
   check(allowed.size === profile.files.length, 'PROFILE');
   for (const file of profile.files) {
@@ -55,8 +55,9 @@ try {
     if (file.path.startsWith('dataviewer/') || file.path.startsWith('packages/')
       || file.path === 'apps/web/owned-workbench/hosted-gpujs-matmul.mjs') {
       const text = bytes.toString('utf8');
-      const body = rewriteOwnedModule(file.path.endsWith('.ts') ? stripTypeScriptTypes(text, { mode: 'strip' }) : text,
-        file.path, allowed);
+      const body = /\.(?:mjs|js|ts)$/.test(file.path)
+        ? rewriteOwnedModule(file.path.endsWith('.ts') ? stripTypeScriptTypes(text, { mode: 'strip' }) : text, file.path, allowed)
+        : text;
       routes.set('/' + (file.path.endsWith('.ts') ? file.path.slice(0, -3) + '.js' : file.path), Buffer.from(body));
     }
   }
@@ -70,16 +71,21 @@ try {
   const nonce = sha(Buffer.from(temp + ':' + process.env.GITHUB_RUN_ID));
   let accept, reject;
   const outcome = new Promise((a, b) => { accept = a; reject = b; }); void outcome.catch(() => {});
-  const policy = "default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
+  const policy = "default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'";
   server = createServer(async (request, response) => {
     if (request.headers.host !== new URL(origin).host) { response.writeHead(403).end(); return; }
     if (request.method === 'GET' && request.url === '/?nonce=' + nonce) {
       sendLocalText(response, '<!doctype html><meta charset="utf-8"><script type="module" src="/apps/web/owned-workbench/hosted-gpujs-matmul.mjs"></script>',
         'text/html; charset=utf-8', 200, policy); return;
     }
-    if (request.method === 'GET' && routes.has(request.url)) {
-      const type = request.url.endsWith('.wasm') ? 'application/wasm' : 'text/javascript; charset=utf-8';
-      sendLocalText(response, routes.get(request.url), type, 200, policy); return;
+    const url = new URL(request.url, origin);
+    const pageQuery = url.pathname === '/dataviewer/solvers/index.html'
+      && /^\?solver=gpujs-webgpu-matmul(?:&optIn=gpujs-webgpu)?$/.test(url.search);
+    if (request.method === 'GET' && (!url.search || pageQuery) && routes.has(url.pathname)) {
+      const type = url.pathname.endsWith('.html') ? 'text/html; charset=utf-8'
+        : url.pathname.endsWith('.css') ? 'text/css; charset=utf-8'
+        : url.pathname.endsWith('.wasm') ? 'application/wasm' : 'text/javascript; charset=utf-8';
+      sendLocalText(response, routes.get(url.pathname), type, 200, policy); return;
     }
     if (request.method === 'POST' && request.url === '/__gpujs_result') {
       if (request.headers.origin !== origin || request.headers['x-probe-nonce'] !== nonce) { response.writeHead(403).end(); return; }
@@ -87,8 +93,8 @@ try {
         const chunks = []; let size = 0;
         for await (const chunk of request) { size += chunk.length; check(size <= 512, 'REPORT'); chunks.push(chunk); }
         const r = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-        const codes = ['PASS','REGISTRY','REFERENCE','BINDING','INVALID','CANCEL','GPUJS_UNAVAILABLE','GPUJS_INPUT',
-          'GPUJS_RUNTIME','GPUJS_FALLBACK','GPUJS_RESULT','GPUJS_COMPUTE','OTHER'];
+        const codes = ['PASS','REGISTRY','PAGE','REFERENCE','BINDING','INVALID','CANCEL','GPUJS_UNAVAILABLE','GPUJS_INPUT',
+          'GPUJS_RUNTIME','GPUJS_FALLBACK','GPUJS_RESULT','GPUJS_COMPUTE','GPUJS_CLEANUP','OTHER'];
         check(codes.includes(r.code), 'REPORT');
         response.writeHead(200).end(); accept(r);
       } catch { response.writeHead(400).end(); reject(Error('REPORT')); }

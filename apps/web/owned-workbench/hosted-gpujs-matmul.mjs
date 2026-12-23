@@ -2,7 +2,7 @@ import { getSolver, publicSolverList } from '../../../dataviewer/solvers/registr
 
 const check = (ok, code) => { if (!ok) throw Error(code); };
 const allowed = new Set(['REGISTRY','PAGE','INVALID','REFERENCE','BINDING','CANCEL','GPUJS_UNAVAILABLE',
-  'GPUJS_INPUT','GPUJS_RUNTIME','GPUJS_FALLBACK','GPUJS_RESULT','GPUJS_COMPUTE','OTHER']);
+  'GPUJS_INPUT','GPUJS_RUNTIME','GPUJS_FALLBACK','GPUJS_RESULT','GPUJS_COMPUTE','GPUJS_CLEANUP','OTHER']);
 let code = 'OTHER';
 try {
   const id = 'gpujs-webgpu-matmul', options = { enableGpuJsMatmul: true };
@@ -15,7 +15,7 @@ try {
   const result = await solver.run({ a: [[1, 2], [3, 4]], b: [[5, 6], [7, 8]] });
   // Exact independently calculated integer products for this bounded fixture.
   check(JSON.stringify(result.metrics.map(x => x.value)) === JSON.stringify([19, 22, 43, 50]), 'REFERENCE');
-  check(result.provenance.backend === 'webgpu' && result.provenance.size === 2
+  check(result.provenance.backend === 'webgpu' && result.provenance.cleanup === 'completed' && result.provenance.size === 2
     && ['dispatches','submissions','readbacks'].every(k => result.provenance[k] > 0), 'BINDING');
   const controller = new AbortController();
   const pending = solver.run({ a: [[1, 0], [0, 1]], b: [[1, 0], [0, 1]] }, { signal: controller.signal })
@@ -49,7 +49,7 @@ try {
     await until(d => d?.querySelector('#run-status')?.textContent === 'Run completed.');
     const displayed = JSON.parse(doc.querySelector('#raw-output').textContent);
     check(JSON.stringify(displayed.metrics.map(x => x.value)) === JSON.stringify([19, 22, 43, 50])
-      && displayed.provenance.backend === 'webgpu'
+      && displayed.provenance.backend === 'webgpu' && displayed.provenance.cleanup === 'completed'
       && ['dispatches', 'submissions', 'readbacks'].every(k => displayed.provenance[k] > 0), 'PAGE');
     field.value = JSON.stringify({ a: [[1]], b: [[1]] });
     field.dispatchEvent(new Event('input', { bubbles: true }));
