@@ -11,7 +11,7 @@ fetch('/runtime-status').then(r => r.json()).then(value => {
 }).catch(() => {});
 function reset() {
   generation++; controller.cancel(); clearTimeout(timer); timer = null; runController?.abort(); runController = null; selection = null;
-  el('input').value = ''; el('result').textContent = ''; el('run').disabled = true;
+  el('input').value = ''; el('result').textContent = ''; el('identity').textContent = ''; el('run').disabled = true;
 }
 async function request(route, body, signal) {
   const response = await fetch(route, { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -41,6 +41,7 @@ el('prepare').onclick = () => {
   const cid = el('matches').value; reset();
   if (!cid) return;
   perform(signal => request('/prepare', { cid }, signal), result => {
+    el('identity').textContent = JSON.stringify(result.identityHints);
     if (result.status !== 'input-ready') {
       status((result.reason === 'PROVIDER_PROPERTIES_UNAVAILABLE' ? 'Provider failure · ' : 'Input ineligible · ')
         + result.reason + (result.providerReason ? ' · ' + result.providerReason : '')); return;

@@ -8,10 +8,12 @@ import { makeFixtureFetch } from './pubchem-identity-fixtures.mjs';
 
 const check = (condition, code) => { if (!condition) throw Error(code); };
 const genuine = process.argv.includes('--genuine-record');
+const cohort = process.argv.includes('--cohort');
 check(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY === 'wowo515151/crystal-developer'
   && process.env.GITHUB_RUN_ATTEMPT === '1' && process.env.GITHUB_SHA === process.env.EXPECTED_SHA, 'HOST_SCOPE');
 if (genuine) check(process.env.GITHUB_WORKFLOW_REF ===
-  'wowo515151/crystal-developer/.github/workflows/pubchem-mmff94-genuine.yml@refs/heads/main', 'LIVE_SCOPE');
+  'wowo515151/crystal-developer/.github/workflows/' +
+  (cohort ? 'pubchem-mmff94-cohort.yml' : 'pubchem-mmff94-genuine.yml') + '@refs/heads/main', 'LIVE_SCOPE');
 const chrome = '/opt/google/chrome/google-chrome';
 const version = execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).trim();
 const server = genuine ? createPubChemMMFF94Server() : createPubChemMMFF94Server({
@@ -95,6 +97,59 @@ try {
   }
   await send('Page.navigate', { url: 'http://127.0.0.1:' + server.address().port + '/' });
   await wait("typeof document.getElementById('search')?.onclick === 'function'", 'MODULE_READY');
+  if (cohort) {
+    check(genuine, 'COHORT_SCOPE');
+    // Planned classes are hypotheses. Identity hints describe the captured representation only.
+    const planned = [
+      ['702','small alcohol'], ['2519','heterocycle'], ['5793','stereochemical sugar'],
+      ['223','ion'], ['5234','disconnected salt']
+    ];
+    const rows = [];
+    for (const [cid, plannedClass] of planned) {
+      const row = { cid, plannedClass, retrieved: false, inputReady: false, eligible: false,
+        attempted: false, completed: false, converged: null, independentlyValidated: false };
+      rows.push(row);
+      let phase = 'search';
+      try {
+        await evaluate("document.getElementById('query').value=" + JSON.stringify(cid) + ";document.getElementById('search').click()");
+        await wait("document.getElementById('matches').value === " + JSON.stringify(cid), 'COHORT_SEARCH');
+        phase = 'provider';
+        await evaluate("document.getElementById('prepare').click()");
+        await wait("document.getElementById('input').value.length > 0 || /^(Input ineligible|Provider failure|Provider or preparation failure)/.test(document.getElementById('status').textContent)", 'COHORT_PREPARE');
+        const hints = await evaluate("JSON.parse(document.getElementById('identity').textContent || 'null')");
+        const ready = await evaluate("document.getElementById('input').value.length > 0");
+        const state = await evaluate("document.getElementById('status').textContent");
+        row.identityHints = hints; row.retrieved = !!hints; row.inputReady = ready;
+        if (!hints) {
+          row.failure = state.startsWith('Provider failure') ? 'provider-properties-unavailable'
+            : state.startsWith('Provider or preparation failure') ? 'request-failure' : 'identity-unavailable';
+          continue;
+        }
+        if (!ready) { row.failure = 'input-shape'; continue; }
+        if (hints.charge !== 0 || hints.componentSeparator !== false) {
+          row.exclusion = 'pilot-requires-declared-neutral-single-component-notation'; continue;
+        }
+        row.eligible = true; phase = 'solver';
+        await wait("!document.getElementById('run').disabled", 'COHORT_RUNTIME');
+        row.attempted = true;
+        await evaluate("document.getElementById('run').click()");
+        await wait("document.getElementById('status').textContent !== 'Running MMFF94.'", 'COHORT_SOLVER');
+        const outcome = await evaluate("document.getElementById('status').textContent");
+        if (outcome !== 'MMFF94 completed.') { row.failure = 'solver-or-parameter'; continue; }
+        const metrics = await evaluate("JSON.parse(document.getElementById('result').textContent).metrics.map(({label,value}) => ({label,value}))");
+        row.completed = metrics.some(m => m.label.includes('Minimized') && Number.isFinite(m.value));
+        const code = metrics.find(m => m.label === 'Minimizer return code')?.value;
+        row.converged = Number.isFinite(code) ? code === 0 : null;
+        if (!row.completed) row.failure = 'missing-finite-metric';
+      } catch { row.failure = phase + '-timeout-or-interface'; }
+    }
+    const count = key => rows.filter(row => row[key] === true).length;
+    console.log(JSON.stringify({ browser: version, scope: 'exploratory neutral single-component notation pilot',
+      counts: { requested: rows.length, retrieved: count('retrieved'), inputReady: count('inputReady'),
+        eligible: count('eligible'), attempted: count('attempted'), completed: count('completed'),
+        converged: count('converged'), convergenceReported: rows.filter(r => r.converged !== null).length,
+        independentlyValidated: count('independentlyValidated') }, rows, rawBodiesPublished: false }));
+  } else {
   await evaluate("document.getElementById('query').value=" + JSON.stringify(genuine ? '4133' : 'synthetic') + ";document.getElementById('search').click()");
   await wait("document.getElementById('matches').options.length === 1", 'SEARCH');
   await evaluate("document.getElementById('prepare').click()");
@@ -125,6 +180,7 @@ try {
   check(await evaluate("document.getElementById('input').value === '' && document.getElementById('run').disabled"), 'CANCEL');
   console.log(JSON.stringify({ browser: version, criterion: genuine ? 'CID search, prepare, explicit MMFF94 run, finite minimized metric, cancel' : 'synthetic search, select, prepare, no autorun, cancel',
     cid: genuine ? '4133' : null, solverExecuted: genuine, cancellationAndStaleSuppression: true, rawBodiesPublished: false }));
+  }
 } finally {
   socket?.close(); child.kill(); await exited;
   await new Promise(resolve => server.close(resolve));
