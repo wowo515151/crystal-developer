@@ -70,8 +70,14 @@ try {
   browser.once('exit', () => reject(Error(/No usable sandbox|Failed to move to new namespace/i.test(diagnostic) ? 'BROWSER_SANDBOX' : 'BROWSER_EXIT')));
   timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
   const report = await outcome;
-  check(report.ok && report.unsupported && report.cancelled && report.stale
-    && isDeepStrictEqual(report.result, JSON.parse(JSON.stringify(native))), 'BROWSER_NATIVE_PARITY');
+  if (!report.ok) {
+    const phases = ['project', 'load', 'check', 'run', 'unsupported', 'cancel', 'stale'];
+    throw Error('BROWSER_FIXTURE_' + (phases.includes(report.phase) ? report.phase.toUpperCase() : 'UNKNOWN'));
+  }
+  check(report.unsupported === true, 'BROWSER_UNSUPPORTED_ASSERTION');
+  check(report.cancelled === true, 'BROWSER_CANCEL_ASSERTION');
+  check(report.stale === true, 'BROWSER_STALE_ASSERTION');
+  check(isDeepStrictEqual(report.result, JSON.parse(JSON.stringify(native))), 'BROWSER_NATIVE_RESULT_MISMATCH');
   result = { commit: expected, runId: process.env.GITHUB_RUN_ID, buildManifestSHA256: built.manifestSHA256,
     fixtureSHA256: sha(fixture), selected: 'JVASP-104', millerIndices: [0,1,0], parity: true,
     sourceBindingSHA256: native.result.inputs.projection.bindingSHA256,
