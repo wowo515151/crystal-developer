@@ -1,4 +1,4 @@
-import { loadPubChemIdentitySdf, loadPubChemIdentityProperties } from '../../../apps/web/owned-workbench/pubchem-lookup.mjs';
+import { loadPubChemIdentitySdf, loadPubChemIdentityProperties } from '../../data/src/pubchem-lookup.mjs';
 import { sha256Text } from './sha256.ts';
 import { inspectPubChemIdentityCapture, propertyProjection, pubchemIdentityFailure, pubchemIdentityFormat,
   pubchemIdentityLimitations, pubchemIdentityPropertyUrl, pubchemIdentitySdfUrl, sdfCidCheck,

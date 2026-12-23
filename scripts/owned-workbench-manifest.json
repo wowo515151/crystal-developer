@@ -463,7 +463,7 @@
     },
     {
       "path": "packages/chains/src/pubchem-identity-data.ts",
-      "sha256": "6a45582e7969322db07837ee74d2a6cff235e1430bfe9e1a0773579e6489faac"
+      "sha256": "78360d26a6c3213ae642adb323843819cdaf4a6203c531e4b50ffa0bd93f024d"
     },
     {
       "path": "packages/sdk/src/gpujs-matmul-agent.mjs",
@@ -731,6 +731,10 @@
     },
     {
       "path": "apps/web/owned-workbench/pubchem-lookup.mjs",
+      "sha256": "556b5476f2bc4ea2940c5c37e91c899569924b1b2f23cade882e6e7a9d62c568"
+    },
+    {
+      "path": "packages/data/src/pubchem-lookup.mjs",
       "sha256": "184bc66dc71f870d369ceadb42ef7e05182230dbb114a600a2b041c739e40924"
     },
     {
@@ -1095,7 +1099,7 @@
     },
     {
       "path": "packages/chains/src/chain-a-data.ts",
-      "sha256": "4131a655736c1a7b222e2d4edeef27f3ed18ca5423dc2e71dea7c9603b1eabc6"
+      "sha256": "4515c48ea481c0014e32aecece2c2fcca0571c170cd7a3268f914bf8d4469c96"
     },
     {
       "path": "packages/chains/src/chain-campaign-coverage.ts",

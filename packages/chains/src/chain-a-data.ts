@@ -1,4 +1,4 @@
-import { loadPubChemMolecule, searchPubChemMolecules } from '../../../apps/web/owned-workbench/pubchem-lookup.mjs';
+import { loadPubChemMolecule, searchPubChemMolecules } from '../../data/src/pubchem-lookup.mjs';
 import { sha256Text } from './sha256.ts';
 import { inspectJson } from '../../contracts/src/json.ts';
 import type { CapturedCohort, PubChemCapture } from './chain-a-study.ts';
