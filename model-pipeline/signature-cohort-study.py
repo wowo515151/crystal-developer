@@ -5,10 +5,8 @@ import importlib.util
 import json
 import os
 from pathlib import Path
-import subprocess
 import sys
 import tempfile
-import time
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,7 +23,7 @@ def policy():
     p = json.loads(POLICY.read_bytes(), object_pairs_hook=G.AUDIT._unique)
     base = B.load_policy()
     if (p["schemaVersion"] != 1 or p["state"] != "prospective-one-hosted-run"
-            or p["executionBoundary"] != "Pre-target grouping and count eligibility only. No target access, fitting or admission in this study."
+            or p["executionBoundary"] != "Pre-target serializer readiness and count eligibility only. No target access, prototype execution, fitting or admission in this study."
             or B.digest(base) != p["basePolicyCanonicalSHA256"]
             or p["sourceMembershipSHA256"] != G.load_policy()["source"]["broadMembership"]["membershipSHA256"]
             or p["bounds"] != {"prototypeSeconds": 1200, "overallSeconds": 1500,
@@ -53,37 +51,27 @@ def candidates(groups, assignment):
     return accepted, ledger, dict(counts)
 
 
-def freeze_prototypes(selected, labels):
-    """Reuse the existing component service; unknown bridges remain quarantined."""
-    components = G.CORE._Components([g["compositionKey"] for g in selected])
-    seen = {}
+def readiness_bound(selected, prepared):
+    """Count whole compositions the pinned serializer can prepare, not physical equivalence."""
+    expected = {i for group in selected for i in group["recordOrdinals"]}
+    if len(expected) != sum(len(g["recordOrdinals"]) for g in selected) or set(prepared) != expected:
+        raise ValueError("PREPARATION_JOIN")
+    rows, compositions, records = [], defaultdict(Counter), defaultdict(Counter)
     for group in selected:
-        for ordinal in group["recordOrdinals"]:
-            for label in labels.get(ordinal) or []:
-                if label in seen:
-                    components.join(group["compositionKey"], seen[label])
-                else:
-                    seen[label] = group["compositionKey"]
-    merged = defaultdict(list)
-    for group in selected:
-        merged[components.root(group["compositionKey"])].append(group)
-    rows, counts, reasons = [], Counter(), Counter()
-    for root, members in sorted(merged.items()):
-        unknown = any(not labels.get(i) for group in members for i in group["recordOrdinals"])
-        roles = {group["role"] for group in members}
-        reason = "unresolved-prototype" if unknown else "cross-original-role" if len(roles) != 1 else None
-        for group in members:
-            role = None if reason else group["role"]
-            counts[role or "quarantined"] += 1
-            if reason:
-                reasons[reason] += 1
-            rows.append({"compositionKey": group["compositionKey"], "originalRole": group["role"],
-                         "role": role, "reason": reason, "component": root,
-                         "recordOrdinals": sorted(group["recordOrdinals"])})
-    return sorted(rows, key=lambda r: r["compositionKey"]), dict(counts), dict(reasons)
+        ordinals = sorted(group["recordOrdinals"])
+        states = Counter(prepared[i] for i in ordinals)
+        role = group["role"]
+        ready = states["ready"]
+        state = "complete" if ready == len(ordinals) else "partial" if ready else "unready"
+        compositions[role][state] += 1
+        records[role].update(states)
+        rows.append({"compositionKey": group["compositionKey"], "originalRole": role,
+                     "preparation": state, "recordPreparation": [[i, prepared[i]] for i in ordinals],
+                     "prototype": "not-observed", "admittedRole": None})
+    return sorted(rows, key=lambda r: r["compositionKey"]), dict(compositions), dict(records)
 
 
-def structural(archive, entry, pins, p, base, work, deb, report, deadline):
+def structural(archive, entry, pins, p, base, work, report):
     report["activeBoundary"] = "population"
     broad = G.BASE.load_broad_policy()
     _, _, split, elements, refs, assignment = G.BASE.BASE.dependencies(broad, pins)
@@ -105,76 +93,61 @@ def structural(archive, entry, pins, p, base, work, deb, report, deadline):
     for row in ledger:
         row["sampleSelected"] = row["compositionKey"] in selected_keys
     report["activeBoundary"] = "poscar-preparation"
-    poscars, states = {}, Counter()
+    serializer = ROOT / "model-pipeline/aflow_real_reference_trial.py"
+    if hashlib.sha256(serializer.read_bytes()).hexdigest() != p["serializerSHA256"]:
+        raise ValueError("SERIALIZER_IDENTITY")
+    prepared, total_bytes = {}, 0
     with archive.open(entry) as stream:
         for i, record in enumerate(G.CONTROLLER.normalization.iter_records(stream, pins["bounds"])):
             if i not in ordinals:
                 continue
+            if i in prepared:
+                raise ValueError("PREPARATION_DUPLICATE")
+            # The pinned serializer accepts fractional coordinates only. Preserve
+            # Cartesian input as unsupported by this adapter, never as bad geometry.
+            if record["atoms"]["cartesian"]:
+                prepared[i] = "serializer-unsupported-cartesian"
+                continue
             try:
                 data, _ = G.AFLOW._poscar_and_binding(G.poscar_record(record, i))
                 if len(data) > G.load_policy()["selection"]["maximumPoscarBytesPerRecord"]:
-                    raise ValueError("POSCAR_BOUND")
-                path = work / ("record-" + str(i) + ".poscar")
-                path.write_bytes(data)
-                poscars[i] = path
-                states["ready"] += 1
+                    prepared[i] = "serializer-size-bound"
+                    continue
+                total_bytes += len(data)
+                prepared[i] = "ready"
             except (ValueError, TypeError, KeyError):
-                states["unsupported"] += 1
-    if sum(path.stat().st_size for path in poscars.values()) > G.load_policy()["selection"]["maximumAggregatePoscarBytes"]:
+                prepared[i] = "serializer-rejected-unclassified"
+    if total_bytes > G.load_policy()["selection"]["maximumAggregatePoscarBytes"]:
         raise ValueError("POSCAR_BOUND")
-    report["poscars"] = dict(states)
-    report["activeBoundary"] = "aflow-artifact"
-    metadata, dependencies, error = G.COMMON._deb_metadata(deb)
-    if error:
-        raise ValueError("AFLOW_ARTIFACT_PREFLIGHT")
-    extracted = work / "pkg"
-    extracted.mkdir(mode=0o700)
-    subprocess.run(["dpkg-deb", "-x", str(deb), str(extracted)], check=True, capture_output=True,
-                   timeout=60, env={"PATH": "/usr/bin:/bin", "LANG": "C"})
-    executables = [extracted / name for name in G.AFLOW.EXECUTABLE_PATHS
-                   if (extracted / name).is_file() and os.access(extracted / name, os.X_OK)]
-    if len(executables) != 1:
-        raise ValueError("AFLOW_EXECUTABLE")
-    home = work / "home"
-    home.mkdir(mode=0o700)
-    if time.monotonic() >= deadline - 60:
-        raise ValueError("STUDY_DEADLINE")
-    report["activeBoundary"] = "prototype-observation"
-    labels, call_states = G._prototype_scheduler(executables[0], poscars, home,
-        min(deadline, time.monotonic() + p["bounds"]["prototypeSeconds"]), G.load_policy())
-    for i in ordinals:
-        labels.setdefault(i, None)
-        call_states.setdefault(i, "unsupported-poscar")
-    report["activeBoundary"] = "prototype-components"
-    rows, retained, reasons = freeze_prototypes(selected, labels)
-    report["prototype"] = {"states": dict(Counter(call_states.values())), "poscars": dict(states),
-        "compositionCounts": retained, "quarantineReasons": reasons,
-        "binarySHA256": G.COMMON.DEB_SHA256, "version": metadata.get("Version"),
-        "dependencyMetadataCount": len(dependencies)}
-    eligible = all(retained.get(role, 0) >= n for role, n in base["minimumCompositions"].items())
+    rows, composition_counts, record_counts = readiness_bound(selected, prepared)
+    upper = {role: composition_counts.get(role, {}).get("complete", 0) for role in ROLES}
+    eligible = all(upper[role] >= n for role, n in base["minimumCompositions"].items())
+    report["preparation"] = {"selectedRecordJoinComplete": set(prepared) == ordinals,
+        "recordCountsByRole": record_counts, "compositionCountsByRole": composition_counts,
+        "maximumPotentialCompositionsByRole": upper, "upperBoundMeetsMinima": eligible,
+        "serializerSHA256": p["serializerSHA256"], "prototypeCalls": 0,
+        "scope": "Current serializer readiness only; unsupported is not invalid geometry or a nonduplicate observation."}
     report["activeBoundary"] = "membership-seal"
     frozen = {"policySHA256": B.digest(p), "basePolicySHA256": B.digest(base),
-              "populationLedger": ledger, "selectedRows": rows, "prototypeLabelsSHA256": B.digest(labels),
+              "populationLedger": ledger, "selectedRows": rows,
               "validationAxes": ["original-chemistry", "anonymous-signature-conservative",
-                                 "source-structural-proxies", "observed-exact-AFLOW-prototypes"],
-              "summary": {"counts": retained, "reasons": reasons, "fitEligible": eligible}}
+                                 "source-structural-proxies", "prototype-not-observed"],
+              "summary": {"upperBound": upper, "upperBoundMeetsMinima": eligible, "fitAuthorized": False}}
     path = work / "frozen-membership.json"
     with path.open("xb") as out:
         out.write(G.CORE.canonical(frozen))
     path.chmod(0o400)
     fingerprint = hashlib.sha256(path.read_bytes()).hexdigest()
     report["freeze"] = {"sha256": fingerprint, "policySHA256": B.digest(p), "beforeTargetAccess": True,
-                        "countMinimaMet": eligible, "fitAuthorized": False,
-                        "compositionCounts": retained, "quarantineReasons": reasons,
+                        "upperBoundMeetsMinima": eligible, "fitAuthorized": False,
                         "populationLedgerSHA256": B.digest(ledger), "selectedRowsSHA256": B.digest(rows)}
-    return rows, eligible, path, fingerprint, split, elements
+    return eligible
 
 
 def main():
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("--archive", type=Path, required=True)
-    parser.add_argument("--deb", type=Path, required=True)
     parser.add_argument("--network-isolation", required=True)
     args = parser.parse_args()
     report = {"schemaVersion": 1, "kind": "signature-cohort-study", "sourceCommit": os.environ.get("GITHUB_SHA"),
@@ -204,7 +177,7 @@ def main():
         directory = (Path(os.environ["RUNNER_TEMP"]) / "cd-broad-compact").resolve()
         if (args.network_isolation != "netns" or runtime_error or os.environ.get("HOSTED_EXECUTION_AUTHORIZED") != "true"
                 or os.environ.get("GITHUB_RUN_ATTEMPT") != "1" or args.archive.resolve() != directory / "snapshot.zip"
-                or args.deb.resolve() != directory / "aflow.deb"):
+               ):
             raise ValueError("HOSTED_GUARD")
         phase = "retained-source"
         with args.archive.open("rb") as file:
@@ -232,19 +205,17 @@ def main():
                     raise ValueError("POPULATION_IDENTITY")
                 report["reproducedBroad"] = observed
                 phase = "structural-freeze"
-                deadline = time.monotonic() + p["bounds"]["overallSeconds"]
-                rows, eligible, path, fingerprint, split, elements = structural(
-                    archive, entry, pins, p, base, temporary, args.deb, report, deadline)
+                eligible = structural(archive, entry, pins, p, base, temporary, report)
                 report["state"] = "completed-pretarget-grouping"
                 report["fitState"] = "withheld-before-target-access"
-                report["countMinimaMet"] = eligible
+                report["upperBoundMeetsMinima"] = eligible
         report["cleanup"] = not temporary.exists()
         if not report["cleanup"]:
             raise ValueError("CLEANUP")
         code = 0
     except Exception as error:
         report["state"] = "failed-closed"
-        kinds = (ValueError, TypeError, KeyError, AttributeError, OSError, TimeoutError, RuntimeError, subprocess.SubprocessError)
+        kinds = (ValueError, TypeError, KeyError, AttributeError, OSError, TimeoutError, RuntimeError)
         report["failure"] = {"stage": phase, "boundary": report.get("activeBoundary"),
             "category": next((kind.__name__ for kind in kinds if isinstance(error, kind)), "Other"),
             "code": "BOUNDED_STAGE_FAILURE"}

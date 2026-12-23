@@ -34,18 +34,9 @@ jobs:
           /usr/bin/python3 -I -B model-pipeline/broad-compact-study.py --prepare-source \
             --deb "$RUNNER_TEMP/cd-broad-compact/aflow.deb" \
             --archive "$RUNNER_TEMP/cd-broad-compact/snapshot.zip" --network-isolation unavailable
-      - id: aflow
-        name: Acquire exact reviewed AFLOW release on GitHub
-        shell: bash
-        run: |
-          set -euo pipefail
-          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
-            --connect-timeout 20 --max-time 180 --max-filesize 25000000 \
-            'https://github.com/aflow-org/aflow/releases/download/v4.1/aflow-4.1-ubuntu24-amd64.deb' \
-            --output "$RUNNER_TEMP/cd-broad-compact/aflow.deb"
       - id: study
-        name: Run fixed pre-target structural grouping in isolated network
-        if: steps.aflow.outcome == 'success' && steps.source.outcome == 'success'
+        name: Run fixed pre-target serializer readiness in isolated network
+        if: steps.source.outcome == 'success'
         shell: bash
         run: |
           set -euo pipefail
@@ -66,24 +57,22 @@ jobs:
             AFLOW_EXPECTED_REF="$AFLOW_EXPECTED_REF" AFLOW_EXPECTED_UID="$runner_uid" \
             AFLOW_EXPECTED_GID="$runner_gid" AFLOW_HOST_NETNS="$host_netns" \
             /usr/bin/python3 -I -B model-pipeline/signature-cohort-study.py \
-              --deb "$RUNNER_TEMP/cd-broad-compact/aflow.deb" \
               --archive "$RUNNER_TEMP/cd-broad-compact/snapshot.zip" --network-isolation netns
       - name: Record bounded step outcomes if preparation produced no report
         if: always() && hashFiles('signature-cohort-evidence/report.json') == ''
         env:
           TESTS_OUTCOME: ${{ steps.tests.outcome }}
-          AFLOW_OUTCOME: ${{ steps.aflow.outcome }}
           SOURCE_OUTCOME: ${{ steps.source.outcome }}
           STUDY_OUTCOME: ${{ steps.study.outcome }}
         shell: bash
         run: |
           set -euo pipefail
-          for value in "$TESTS_OUTCOME" "$AFLOW_OUTCOME" "$SOURCE_OUTCOME" "$STUDY_OUTCOME"; do
+          for value in "$TESTS_OUTCOME" "$SOURCE_OUTCOME" "$STUDY_OUTCOME"; do
             case "$value" in success|failure|skipped|cancelled|'') ;; *) exit 1 ;; esac
           done
           mkdir -p signature-cohort-evidence
-          printf '{"schemaVersion":1,"state":"preparation-or-entry-failed","sourceCommit":"%s","workflowRunId":"%s","targetAccess":"unknown","stepOutcomes":{"tests":"%s","aflow":"%s","source":"%s","study":"%s"}}\n' \
-            "$GITHUB_SHA" "$GITHUB_RUN_ID" "$TESTS_OUTCOME" "$AFLOW_OUTCOME" "$SOURCE_OUTCOME" "$STUDY_OUTCOME" \
+          printf '{"schemaVersion":1,"state":"preparation-or-entry-failed","sourceCommit":"%s","workflowRunId":"%s","targetAccess":"unknown","stepOutcomes":{"tests":"%s","source":"%s","study":"%s"}}\n' \
+            "$GITHUB_SHA" "$GITHUB_RUN_ID" "$TESTS_OUTCOME" "$SOURCE_OUTCOME" "$STUDY_OUTCOME" \
             > signature-cohort-evidence/report.json
       - name: Retain bounded aggregate report
         if: always()
