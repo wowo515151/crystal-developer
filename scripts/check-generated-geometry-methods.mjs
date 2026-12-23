@@ -22,22 +22,31 @@ assert.equal(spec.integrity, 'sha512-pbB641c9ykhZC8eRjqQzaaYhMOWiyp2RTsZo/fvgw7f
 assert.deepEqual(spec.members, { 'package/dist/openchemlib.js': 'openchemlib.js',
   'package/dist/resources.json': 'resources.json', 'package/LICENSE': 'openchemlib-LICENSE.txt' });
 const temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'generated-geometry-'));
+const phase = name => console.error('GEOMETRY_PHASE_' + name);
 try {
+  phase('STAGING');
   const manifest = join(temp, 'manifest.json');
   writeFileSync(manifest, JSON.stringify({ schema: 1, packages: [spec] }));
   assert.equal((await stageSolverPackages(process.cwd(), manifest)).packages.length, 1);
+  phase('CAPTURE');
   const capture = await acquirePubChemIdentityCapture(['8857'], { signal: AbortSignal.timeout(90000) });
+  phase('STUDY');
   const baseline = await retainPubChemMMFF94VersionedStudy(capture, '8857');
-  const indices = [0, 1, 2], params = { cutoffAngstrom: 5, modeCount: 1 };
+  // Select all positive modes for three sites to avoid splitting a degenerate group.
+  const indices = [0, 1, 2], params = { cutoffAngstrom: 5, modeCount: 2 };
+  phase('ELIGIBILITY');
   const assessment = await assessGeneratedGeometryMethods(baseline.study, indices, params);
   assert.equal(assessment.executed, false);
   assert.equal(assessment.methods[1].eligible, true);
   const excluded = await assessGeneratedGeometryMethods(baseline.study, indices, { cutoffAngstrom: -1, modeCount: 1 });
   assert.equal(excluded.methods[0].eligible, true);
   assert.equal(excluded.methods[1].eligible, false);
+  phase('EXCLUSION');
   await assert.rejects(() => runGeneratedGeometryMethod(baseline.study, 'relative-gnm@1', indices,
     { cutoffAngstrom: -1, modeCount: 1 }));
+  phase('EXECUTION');
   const run = await runGeneratedGeometryMethod(baseline.study, 'relative-gnm@1', indices, params);
+  phase('ASSERTION');
   assert.ok(run.result.outputs.every(n => n.status === 'succeeded'));
   assert.equal(run.prepared.studySHA256, baseline.study.sha256);
   console.log('GENERATED_GEOMETRY_METHODS=' + JSON.stringify({ source: process.env.EXPECTED_SHA, cid: '8857',

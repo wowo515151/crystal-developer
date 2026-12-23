@@ -36,4 +36,6 @@ jobs:
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ "$("$node" --version)" == v24.22.3 ]]
           "$node" --experimental-strip-types scripts/check-generated-geometry-methods.mjs 2>&1 |
-            awk '/^GENERATED_GEOMETRY_METHODS=/{ print }'
+            awk '/^GENERATED_GEOMETRY_METHODS=/{ print }
+              /^GEOMETRY_PHASE_(STAGING|CAPTURE|STUDY|ELIGIBILITY|EXCLUSION|EXECUTION|ASSERTION)$/{ phase=$0 }
+              END { print phase ? phase : "GEOMETRY_PHASE_BOOTSTRAP" }'
