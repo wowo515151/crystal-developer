@@ -122,6 +122,17 @@
       <p>Documentary references retain their source terms and limits. EIA averages are not site tariffs.</p>
       <div id="references"></div>
       <details><summary>Reference records and validation issues</summary><pre id="references-raw"></pre></details>
+      <h3>Conditional MgO constituent recovery</h3>
+      <p>Save and select the Teioualt dolomite route. Enter the assumed MgO mass in the ore. The source ratio projects MgO in powder only.</p>
+      <form id="mgo-recovery-form">
+        <label>Assumed MgO in ore <input id="mgo-recovery-mass" inputmode="decimal" maxlength="30"></label>
+        <label>Mass unit <select id="mgo-recovery-unit"><option value="kg">kg</option><option value="g">g</option></select></label>
+        <label>Assumption rationale <input id="mgo-recovery-reason" maxlength="256"></label>
+        <button id="mgo-recovery-calculate" type="button">Calculate conditional recovery</button>
+      </form>
+      <p id="mgo-recovery-status" role="status">No projection calculated.</p>
+      <div id="mgo-recovery-result"></div>
+      <p>Accepted powder mass, energy and cost remain unknown. See <a href="#cost-study">conditional cost comparison</a> for its separate requirements.</p>
     </section>
     <section id="chain-a"><h2>Retained finite points · Chain A</h2>
       <p>Use the selected retained PubChem SDF above. Source identity and rights remain unverified.</p>

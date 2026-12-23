@@ -7,6 +7,7 @@ import { CatalogueRegistry, catalogueSnapshot } from '../../../packages/data/src
 import { canonicalPackJson } from '../../../packages/data/src/pack.ts';
 import { RationalArithmetic } from '../../../packages/core/src/rational.ts';
 import { FinancialArithmetic } from '../../../packages/economics/src/decimal.ts';
+import { projectDeclaredMgoRecovery } from '../../../packages/chains/src/mgo-recovery-projection.ts';
 import { EconomicsEngine } from '../../../packages/economics/src/evaluate.ts';
 import { createOwnedProjectStore, ownedCatalogueContracts, ownedProjectSchemaPins } from '../../../packages/projects/src/owned-project-contracts.ts';
 import { NativeIndexedDbProjectBackend } from '../../../packages/projects/src/native-indexeddb.ts';
@@ -448,12 +449,22 @@ const projectRestore = mountProjectRestore(byId('project-restore-panel'), { stor
 window.addEventListener('pagehide', event => { if (!event.persisted) projectRestore.dispose(); });
 const money = new FinancialArithmetic();
 let studyRecords = [], routes = [], prices = [], flowInputs = [], flowGeneration = 0;
+let recoveryGeneration = 0, recoveryContext = null;
+function clearMgoRecovery() {
+  recoveryGeneration++;
+  byId('mgo-recovery-result').replaceChildren();
+  delete byId('mgo-recovery-result').dataset.result;
+  display('mgo-recovery-status', 'No projection calculated.');
+}
 function active() { requireValue(session, 'Open or create a project first'); return session; }
 function context(current, revision) {
   requireValue(session === current && current.state.project.revision === revision, 'Project changed; reopen before saving');
 }
 function showProjectState(current, refreshExternal = true) {
   const project = current.state.project;
+  clearMgoRecovery();
+  if (recoveryContext && (recoveryContext.session !== current || recoveryContext.id !== project.id ||
+      recoveryContext.revision !== project.revision)) recoveryContext = null;
   gpuJsView.projectChanged();
   generatedDiscoveryView.invalidate();
   discoveryCampaign.projectChanged(current);
@@ -633,6 +644,7 @@ function options(id, values, label) {
 }
 async function refresh() {
   clearScene();
+  clearMgoRecovery(); recoveryContext = null;
   if (!session) return;
   const current = session, project = current.state.project, records = current.document.authoredRecords;
   const routeRead = await resolveMgoLiteratureRouteReferences(records, hashText);
@@ -645,6 +657,7 @@ async function refresh() {
   await readStudy.refreshSharedMaterialStudyReadback();
   requireValue(session === current && current.state.project.revision === project.revision, 'Project changed during readback');
   routes = routeRead.routes; prices = priceRead.references;
+  recoveryContext = { session: current, id: project.id, revision: project.revision, routes };
   await readFlowInputs(current);
   requireValue(session === current && current.state.project.revision === project.revision, 'Project changed during flow readback');
   for (const id of ['route-a', 'route-b']) options(id, routes, value => value.source.title);
@@ -820,6 +833,39 @@ on('save-route', async () => {
     && canonicalPackJson(prior[0]) === canonicalPackJson(route))), 'Saved route is invalid or conflicting');
   context(current, revision); requireValue(current.state.project.id === id, 'Project changed');
   await current.appendAuthoredRecords(revision, prior.length ? [] : [route]); await refresh();
+});
+byId('route').addEventListener('change', clearMgoRecovery);
+byId('mgo-recovery-form').addEventListener('input', clearMgoRecovery);
+byId('mgo-recovery-form').addEventListener('change', clearMgoRecovery);
+byId('mgo-recovery-form').addEventListener('submit', event => event.preventDefault());
+byId('mgo-recovery-calculate').addEventListener('click', async () => {
+  clearMgoRecovery();
+  const generation = recoveryGeneration, snapshot = recoveryContext;
+  const selected = () => snapshot && recoveryContext === snapshot && session === snapshot.session &&
+    session.state.project.id === snapshot.id && session.state.project.revision === snapshot.revision &&
+    byId('route').value === 'dolomite' && recoveryGeneration === generation;
+  try {
+    requireValue(selected(), 'Select and save the Teioualt dolomite route in the active project.');
+    const matching = snapshot.routes.filter(route => route.id === mgoDolomiteRouteReferenceId);
+    requireValue(matching.length === 1, 'Save and validate the Teioualt dolomite route first.');
+    const route = matching[0];
+    const result = await projectDeclaredMgoRecovery({
+      routeReference: { id: route.id, bindingSHA256: route.bindingSHA256 },
+      feed: { status: 'user-assumption', material: 'Teioualt dolomite ore', basis: 'MgO-mass-in-dolomite-ore',
+        value: byId('mgo-recovery-mass').value, unit: byId('mgo-recovery-unit').value,
+        rationale: byId('mgo-recovery-reason').value },
+      productBasis: 'MgO-mass-in-synthesized-powder',
+    });
+    if (!selected()) return;
+    const target = byId('mgo-recovery-result'), source = result.reported.source;
+    paragraph(target, 'Reported recovery: ' + result.reported.recoveryRate.value + '% · ' + result.reported.recoveryRate.basis);
+    paragraph(target, 'Modeled MgO in synthesized powder: ' + result.modeledRecoveredMgO.value + ' kg (conditional on the entered assumption).');
+    paragraph(target, source.authors.join(', ') + ' · ' + source.title + ' · ' + source.doi + ' · ' + source.license + ' · ' + source.licenseUrl);
+    display('mgo-recovery-status', 'Conditional projection complete. Nothing was saved.');
+    target.dataset.result = JSON.stringify(result);
+  } catch (error) {
+    if (recoveryGeneration === generation) display('mgo-recovery-status', 'Projection unavailable: ' + String(error.message ?? error));
+  }
 });
 on('save-price', async () => {
   const current = active(), { id, revision } = current.state.project;

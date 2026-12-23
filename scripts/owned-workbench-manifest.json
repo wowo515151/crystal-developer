@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "a76dd39c9b147f7b845d45b62d194dc2cbd918e713079699f13c193df704ff6e"
+    "sha256": "a6b159b96045abe1bb1a86955c240a0eb851ffab98ae0b6dc3e613dbe11b7f7f"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "5d931cd7a57c4cddbd2603bf7a6d49be72a2615dfc1a5ec7b24d47621613afd2"
+    "sha256": "c9c7f858511cc9b948f3e43816b1d8d3590710990fc558e9ccfa3dd0f54d0bd5"
   },
   "modules": [
     {
@@ -1412,6 +1412,10 @@
     {
       "path": "apps/headless/src/cafes-field-records.mjs",
       "sha256": "4a9df6252b7491f7c067ff5c49dc231d149b66c6322f001f3cff303971c51f17"
+    },
+    {
+      "path": "packages/chains/src/mgo-recovery-projection.ts",
+      "sha256": "fa53e4f2182d27f3d65f34f627e14040d6204db47322e3f5ad4a6bb3398b39b6"
     }
   ],
   "assets": [
