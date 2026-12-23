@@ -2,6 +2,8 @@ import { preparePubChemMMFF94Input } from '../../../packages/chains/src/pubchem-
 import { runOpenChemLibMMFF94 } from '../../../dataviewer/solvers/adapters/openchemlib-adapter.mjs';
 import { validateSolverResult } from '../../../dataviewer/solvers/adapter-contract.mjs';
 import { pubchemSolverProfiles, pubchemMmff94Profile } from '../../../dataviewer/solvers/pubchem-profiles.mjs';
+import { createPubChemMMFF94Study } from '../../../packages/chains/src/pubchem-mmff94-study.ts';
+import { executePubChemMMFF94GeometryChain } from '../../../packages/chains/src/pubchem-mmff94-geometry-chain.ts';
 
 /** A retained selection is inert. Only the Run button starts the fixed worker. */
 export function mountPubChemMMFF94(container) {
@@ -16,9 +18,23 @@ export function mountPubChemMMFF94(container) {
     <button id="mmff94-save" type="button" disabled>Save completed study to selected project</button>
     <p>Saving retains the captured provider bodies for all requested CIDs and the result in your project. Review item-specific rights and privacy before saving or exporting.</p>
     <p data-part="status" role="status">Capture a PubChem identity first.</p>
-    <pre data-part="input">No prepared input.</pre><pre data-part="result">No result.</pre>`;
+    <pre data-part="input">No prepared input.</pre><pre data-part="result">No result.</pre>
+    <h4>Generated geometry distances</h4>
+    <p>Select 2–32 zero-based generated XYZ atom indices. These points have no established PubChem atom correspondence.</p>
+    <label>Generated indices <input data-part="indices" value="0,1" maxlength="160"></label>
+    <button data-part="describe" type="button" disabled>Run distance descriptor</button>
+    <button data-part="stop-descriptor" type="button" disabled>Cancel descriptor</button>
+    <p data-part="descriptor-status" role="status">Complete MMFF94 first.</p>
+    <pre data-part="descriptor-result">No descriptor.</pre>`;
   const el = part => container.querySelector(`[data-part="${part}"]`);
   let capture = null, selection = null, completed = null, controller = null, generation = 0, available = false;
+  let descriptorController = null, descriptorGeneration = 0;
+  const clearDescriptor = () => {
+    descriptorGeneration++; descriptorController?.abort(); descriptorController = null;
+    el('describe').disabled = !completed; el('stop-descriptor').disabled = true;
+    el('descriptor-result').textContent = 'No descriptor.';
+    el('descriptor-status').textContent = completed ? 'Choose generated indices and run explicitly.' : 'Complete MMFF94 first.';
+  };
   const prompt = document.createElement('option'); prompt.value = ''; prompt.textContent = 'Choose solver'; el('solver').append(prompt);
   for (const profile of pubchemSolverProfiles) {
     const option = document.createElement('option'); option.value = profile.id; option.textContent = profile.name; el('solver').append(option);
@@ -27,6 +43,7 @@ export function mountPubChemMMFF94(container) {
   const status = text => { el('status').textContent = text; };
   const reset = () => {
     generation++; controller?.abort(); controller = null; selection = null; completed = null;
+    clearDescriptor();
     container.querySelector('#mmff94-save').disabled = true;
     el('input').textContent = 'No prepared input.'; el('result').textContent = 'No result.';
     el('run').disabled = true; el('cancel').disabled = true;
@@ -41,6 +58,34 @@ export function mountPubChemMMFF94(container) {
   el('cid').onchange = () => { reset(); status('Selection changed. Prepare the chosen CID.'); };
   el('solver').onchange = () => { reset(); status(solverSelected() ? 'Solver selected. Capture or choose a CID.' : 'Choose a compatible solver.'); };
   el('find').onclick = () => { document.getElementById('molecule-query').focus(); };
+  el('indices').oninput = () => clearDescriptor();
+  el('stop-descriptor').onclick = () => { clearDescriptor(); el('descriptor-status').textContent = 'Descriptor cancelled.'; };
+  el('describe').onclick = async () => {
+    if (!completed || descriptorController) return;
+    clearDescriptor();
+    const study = completed, ticket = descriptorGeneration, abort = new AbortController(); descriptorController = abort;
+    const text = el('indices').value;
+    el('describe').disabled = true; el('stop-descriptor').disabled = false;
+    el('descriptor-status').textContent = 'Running generated-point descriptor.';
+    try {
+      if (!/^[0-9]+(?:\s*,\s*[0-9]+)+$/.test(text.trim())) throw Error('Invalid indices');
+      const indices = text.split(',').map(v => Number(v.trim()));
+      const record = await createPubChemMMFF94Study(study.capture, study.cid, study.input, study.result);
+      if (abort.signal.aborted) return;
+      const chain = await executePubChemMMFF94GeometryChain(record, indices, abort.signal);
+      if (ticket !== descriptorGeneration || completed !== study || abort.signal.aborted) return;
+      if (!chain.result.results.every(node => node.status === 'succeeded')) throw Error('Descriptor did not complete');
+      el('descriptor-result').textContent = JSON.stringify({ cid: study.cid, studySHA256: chain.prepared.studySHA256,
+        binding: chain.prepared.binding, geometrySHA256: chain.prepared.geometry.source.sha256, indices,
+        labels: indices.map(i => chain.prepared.geometry.siteLabels[i]), scope: chain.prepared.scope,
+        result: chain.result.outputs[0].artifact.value }, null, 2);
+      el('descriptor-status').textContent = 'Generated-point descriptor completed.';
+    } catch (error) {
+      if (ticket === descriptorGeneration && !abort.signal.aborted) el('descriptor-status').textContent = 'Descriptor rejected · ' + String(error.message).slice(0, 160);
+    } finally {
+      if (ticket === descriptorGeneration) { descriptorController = null; el('describe').disabled = !completed; el('stop-descriptor').disabled = true; }
+    }
+  };
   el('cancel').onclick = () => { reset(); status('Study cancelled.'); };
   el('prepare').onclick = async () => {
     reset(); const current = generation, cid = el('cid').value, source = capture;
@@ -59,7 +104,7 @@ export function mountPubChemMMFF94(container) {
   el('run').onclick = async () => {
     if (!selection || !available || controller) return;
     const current = generation, selected = selection, abort = new AbortController(); controller = abort;
-    completed = null; container.querySelector('#mmff94-save').disabled = true; el('result').textContent = 'No result.';
+    completed = null; clearDescriptor(); container.querySelector('#mmff94-save').disabled = true; el('result').textContent = 'No result.';
     el('run').disabled = true; el('cancel').disabled = false; status('Running MMFF94.');
     const timer = setTimeout(() => abort.abort('timeout'), 30000);
     try {
@@ -67,6 +112,7 @@ export function mountPubChemMMFF94(container) {
       if (current !== generation || abort.signal.aborted || selection !== selected) return;
       const checked = validateSolverResult(result);
       completed = { capture, cid: selected.cid, input: selected.input, result: checked };
+      clearDescriptor();
       el('result').textContent = JSON.stringify(checked, null, 2);
       container.querySelector('#mmff94-save').disabled = false;
       status('MMFF94 completed for CID ' + selected.cid + '.');
