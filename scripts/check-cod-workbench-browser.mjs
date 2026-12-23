@@ -133,7 +133,15 @@ try {
     const expected = await native(id);
     assert.equal(ui.record.id, id);
     assert.deepEqual(ui.record.sourceFields, expected.record.sourceFields);
-    assert.deepEqual(ui.decision, expected.decision);
+    assert.equal(ui.record.retrievedAt, new Date(ui.record.retrievedAt).toISOString());
+    assert.equal(expected.record.retrievedAt, new Date(expected.record.retrievedAt).toISOString());
+    if (ui.decision.geometry) {
+      assert.equal(ui.decision.geometry.retrievedAt, ui.record.retrievedAt);
+      assert.equal(expected.decision.geometry.retrievedAt, expected.record.retrievedAt);
+    }
+    const comparable = decision => decision.geometry
+      ? { ...decision, geometry: { ...decision.geometry, retrievedAt: '<independent retrieval>' } } : decision;
+    assert.deepEqual(comparable(ui.decision), comparable(expected.decision));
     assert.equal(ui.sourceFieldsSHA256, expected.sourceFieldsSHA256);
     assert.equal(ui.sourceFieldsSHA256, createHash('sha256').update(JSON.stringify(ui.record.sourceFields)).digest('hex'));
     assert.equal(ui.decision.eligible, id === ids[0]);
