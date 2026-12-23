@@ -1,0 +1,59 @@
+name: CAFES standalone browser parity
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  parity:
+    if: >-
+      github.repository == 'wowo515151/crystal-developer' && github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Retrieve the reviewed fixed browser and native paths
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone \
+            '/scripts/verify-cafes-browser.mjs' '/tests/cafes-browser-fixture.mjs' '/apps/web/cafes-field/view.mjs' \
+            '/apps/headless/src/native-cafes-catalogue-derived.mjs' \
+            '/packages/data/src/cafes-browser-catalogue.mjs' '/packages/data/src/cafes-derived-field.mjs' \
+            '/packages/data/src/cafes-catalogue-selection.mjs' '/dataviewer/clients/cafes-spatial-catalogue.mjs' \
+            '/dataviewer/clients/iochem-spatial.mjs' '/dataviewer/orbitals/library.mjs' \
+            '/dataviewer/orbitals/volume.mjs' '/dataviewer/orbitals/stored-gaussian.mjs' '/dataviewer/orbitals/stored-qh9.mjs' \
+            '/electronic-pipeline/fixtures/cafes-qm9/catalogue/catalogue.json' \
+            '/electronic-pipeline/fixtures/cafes-qm9/catalogue/stage-report.json' \
+            '/electronic-pipeline/fixtures/cafes-qm9/catalogue/payloads/qm9_000001__frame-000217.json.gz' \
+            '/electronic-pipeline/fixtures/cafes-qm9/catalogue/payloads/qm9_000002__frame-000226.json.gz'
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+      - name: Compare standalone Chrome and native stored field results
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" && -x /opt/google/chrome/google-chrome ]]
+          "$node" scripts/verify-cafes-browser.mjs
