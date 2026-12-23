@@ -1,0 +1,42 @@
+{
+  "kind": "source-bound-terminal-analog",
+  "version": 1,
+  "id": "analog:mgo:yuniati-2019:padamarang-calcination",
+  "source": {
+    "citation": "Yuniati et al., The Characteristics of Padamarang Magnesite under Calcination and Hydrothermal Treatment, Riset Geologi dan Pertambangan 29 (2019), 153–162",
+    "doi": "10.14203/risetgeotam2019.v29.1016",
+    "url": "https://jrisetgeotam.brin.go.id/index.php/jrisgeotam/article/view/1016",
+    "locator": "Methods and XRD analysis, pp. 155, 159–160, Figure 5a",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "adaptation": "Factual source summary and nominal reaction representation, prepared for this project. This data summary is distributed under CC BY-SA 4.0. No source figures or narrative reproduced."
+  },
+  "observation": {
+    "feed": "MgCO3",
+    "feedPhase": "magnesite",
+    "feedForm": "mixed-ore-powder",
+    "feedOrigin": "Padamarang, Southeast Sulawesi",
+    "sieve": "minus-200-mesh",
+    "sampleMassG": 2,
+    "equipment": "tube-furnace",
+    "temperatureC": 400,
+    "dwellSeconds": 1800,
+    "atmosphere": null,
+    "product": "MgO",
+    "productPhase": "periclase",
+    "productEvidence": "XRD peaks reported after calcination",
+    "coproduct": "CO2",
+    "coproductEvidence": "inferred from nominal carbonate decomposition; gas not directly measured",
+    "nominalEquation": "MgCO3(s) -> MgO(s) + CO2(g)",
+    "feedLimit": "Natural ore contains other minerals; pure MgCO3 feed is not established."
+  },
+  "limits": {
+    "quantitativePhasePurity": null,
+    "acceptedYield": null,
+    "gasMeasurement": null,
+    "candidateParent": null,
+    "candidateAdmission": false,
+    "physicalQualification": false,
+    "mechanismEstablished": false
+  }
+}
