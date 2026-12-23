@@ -65,6 +65,25 @@ inputs, missing runtime and solver failures. A selected SMILES is not a
 preserved PubChem 3D conformer or proof of stereochemical equivalence. Other
 registry methods retain their own contracts and evidence below.
 
+### Published profile and readiness — 2026-12-23
+
+The [normal Pages run](https://github.com/wowo515151/crystal-developer/actions/runs/51440325522)
+at `e30a1204735b954ab3e319a6eb49501094c76a78` completed build, deployment and
+actual-origin read-only verification. The [published workbench](https://wowo515151.github.io/crystal-developer/)
+used the `al-only-v1` rights profile with 965 files, 87,206,989 bytes, 101 datasets
+and 9,338 fields. The published solver check passed 177 checks across 19 admitted
+routes, with 14 held checks and 39 images. Molstar and webgpu-q were withheld
+and six checks omitted. Strict live integrations were skipped. This deployment
+does not establish broader live-source, scientific or campaign acceptance.
+
+The [actual-origin R1 readiness check](https://github.com/wowo515151/crystal-developer/actions/runs/51446633107)
+passed the synthetic reference path against that deployment. Cold and warm
+first-reference inspection took approximately 3,359 and 1,574 ms. Resource
+Timing reported 2,027,763 and zero transfer bytes respectively. Cache and worker
+visibility limit interpretation. The observed 33.1 MB is used Chromium
+JavaScript heap, not process memory or physical-device evidence. The check does
+not establish full public API, import, model or scientific acceptance.
+
 ### Owned workbench availability
 
 The DataViewer registry is a source-level catalog. The

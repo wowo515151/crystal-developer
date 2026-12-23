@@ -77,14 +77,25 @@ separate synthetic GNM contract remains available within its own scope.
 
 The [release workflow](../.github/workflows/release.yml) and
 [R0 workflow](../.github/workflows/r0-release.yml) retain deployment holds.
-Historical Pages receipts do not qualify the current source. No flag change,
-deployment or rollback is authorized by this handoff. Conditional publication
-requires a rights-safe exact build and fresh native clearance. Review rollback identity,
-prior verified artifact and deployment receipt before any separately authorized
-restoration through the normal verified workflow.
+The [normal Pages run](https://github.com/wowo515151/crystal-developer/actions/runs/51440325522)
+deployed source `e30a1204735b954ab3e319a6eb49501094c76a78` to the
+[published origin](https://wowo515151.github.io/crystal-developer/).
+Its tested `al-only-v1` artifact contained 965 files and 87,206,989 bytes,
+with 101 datasets and 9,338 fields. Actual-origin verification passed 177
+checks across 19 routes, with 14 held checks, 39 images and six omitted checks
+for rights-withheld Molstar and webgpu-q. Strict live integrations were skipped.
+The [R1 readiness run](https://github.com/wowo515151/crystal-developer/actions/runs/51446633107)
+passed one synthetic reference path, with cold/warm first-reference inspection
+at approximately 3,359/1,574 ms. Resource Timing and cache or worker visibility
+limit transfer interpretation, and Chromium JS heap does not measure process
+memory or physical-device performance.
+
+These receipts bind the exact published artifact and source. They grant no
+deployment, configuration or rollback authority. Review rollback identity,
+the prior verified artifact and deployment receipt before any separately
+authorized restoration through the normal verified workflow.
 
 Remaining work includes independent scientific references and parameterization,
 source-specific rights and privacy review, broader browser and real-device
-testing, full release inventory and tester packages, current deployment and
-rollback verification. Imported records grant no execution authority. A bounded
+testing, full release inventory and tester packages, and rollback verification. Imported records grant no execution authority. A bounded
 passing check establishes only the stated source and input.
