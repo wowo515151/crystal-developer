@@ -42,7 +42,10 @@ export function buildOwnedWorkbench(output, root = rootDefault) {
   output = resolve(output);
   const manifest = JSON.parse(readFileSync(resolve(root, manifestPath), 'utf8'));
   check(manifest.version === 1 && Array.isArray(manifest.modules) && Array.isArray(manifest.assets), 'Unsupported manifest');
-  const items = [...manifest.modules, manifest.entry, manifest.html, manifest.style];
+  const browserWorkers = manifest.browserWorkers ?? [];
+  check(Array.isArray(browserWorkers) && browserWorkers.every(item =>
+    item.path === 'dataviewer/solvers/adapters/gpujs-matmul-worker.js'), 'Invalid browser worker');
+  const items = [...manifest.modules, ...browserWorkers, manifest.entry, manifest.html, manifest.style];
   const paths = items.map(item => item.path);
   check(manifest.entry.path === entryPath && manifest.html.path === htmlPath && manifest.style.path === stylePath
     && new Set(paths).size === paths.length && !paths.includes(generatedPath), 'Duplicate or invalid source path');
@@ -57,6 +60,7 @@ export function buildOwnedWorkbench(output, root = rootDefault) {
     check(!files.has(outputPath), 'Duplicate output path');
     files.set(outputPath, body);
   }
+  for (const item of browserWorkers) files.set(item.path, readPinned(root, item));
   files.set(entryPath, Buffer.from(rewriteOwnedModule(readPinned(root, manifest.entry).toString('utf8'), entryPath, allowed)));
   files.set('index.html', readPinned(root, manifest.html));
   files.set(stylePath, readPinned(root, manifest.style));

@@ -41,16 +41,22 @@ export function checkGpuJsMatmulReference(left, right, output) {
   return maxAbsoluteError;
 }
 
+// Validate and snapshot the same bounded input for direct and chain consumers.
+export function validateGpuJsMatmulInput(input) {
+  if (!input || ![Object.prototype, null].includes(Object.getPrototypeOf(input))
+    || Reflect.ownKeys(input).length !== 2) throw TypeError('Expected two matrices.');
+  const fields = ['a', 'b'].map(k => Object.getOwnPropertyDescriptor(input, k));
+  if (fields.some(f => !f || !Object.hasOwn(f, 'value'))) throw TypeError('Expected two matrices.');
+  const n = fields[0].value?.length;
+  if (!Number.isInteger(n) || n < 2 || n > 8) throw TypeError('Expected square matrices of size 2–8.');
+  return { a: matrix(fields[0].value, n), b: matrix(fields[1].value, n) };
+}
+
 export function runGpuJsMatmul(input, { signal } = {}) {
   let a, b, n;
   try {
-    if (!input || ![Object.prototype, null].includes(Object.getPrototypeOf(input))
-      || Reflect.ownKeys(input).length !== 2) throw TypeError('Expected two matrices.');
-    const fields = ['a', 'b'].map(k => Object.getOwnPropertyDescriptor(input, k));
-    if (fields.some(f => !f || !Object.hasOwn(f, 'value'))) throw TypeError('Expected two matrices.');
-    n = fields[0].value?.length;
-    if (!Number.isInteger(n) || n < 2 || n > 8) throw TypeError('Expected square matrices of size 2–8.');
-    a = matrix(fields[0].value, n); b = matrix(fields[1].value, n);
+    ({ a, b } = validateGpuJsMatmulInput(input));
+    n = a.length;
   } catch (error) { return Promise.reject(error); }
   if (sequence === Number.MAX_SAFE_INTEGER) return Promise.reject(Error('RESOURCE_LIMIT'));
   return scheduler.scheduleTracked(active => new Promise((resolve, reject) => {

@@ -56,11 +56,13 @@ export function verifyHostedConsumerInputs(entries, readMember, { runner, runner
       (manifest.standalone === undefined || (manifest.standalone?.html?.path === 'apps/web/chain-a/index.html' &&
         manifest.standalone?.style?.path === 'apps/web/chain-a/style.css')) &&
       (manifest.standaloneChainB === undefined || manifest.standaloneChainB?.html?.path === 'apps/web/chain-b/index.html') &&
+      (manifest.browserWorkers === undefined || (Array.isArray(manifest.browserWorkers) &&
+        manifest.browserWorkers.every(item => item?.path === 'dataviewer/solvers/adapters/gpujs-matmul-worker.js'))) &&
       manifest.modules.every(item => typeof item?.path === 'string' && /\.(?:ts|json|mjs)$/.test(item.path)) &&
       manifest.assets.every(item => typeof item?.path === 'string' && item.path.startsWith('apps/web/public/data-packs/')) &&
       (manifest.notices ?? []).every(item => ['LICENSE', 'THIRD_PARTY_NOTICES'].includes(item?.path)),
       'Owned workbench input class mismatch');
-    const inputs = [...manifest.modules, ...manifest.assets, ...(manifest.notices ?? []), manifest.entry, manifest.html, manifest.style,
+    const inputs = [...manifest.modules, ...(manifest.browserWorkers ?? []), ...manifest.assets, ...(manifest.notices ?? []), manifest.entry, manifest.html, manifest.style,
       ...(manifest.standalone ? [manifest.standalone.html, manifest.standalone.style] : []),
       ...(manifest.standaloneChainB ? [manifest.standaloneChainB.html] : [])];
     const paths = inputs.map(item => item?.path);

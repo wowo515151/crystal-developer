@@ -10,6 +10,15 @@
   },
   "modules": [
     {
+      "path": "dataviewer/solvers/adapters/gpujs-matmul-host.mjs",
+      "sha256": "6d8322252a788bb5bd5f29a37bba44a88d11b9d6c73944989b9bfbbfaf68a45e"
+    },
+    {
+      "path": "packages/chains/src/gpujs-matmul-study.ts",
+      "sha256": "7d6f6cc07ce8252fe8bd0065340d1d27a87e5c24bf4742f493cbac67be964aac"
+    },
+
+    {
       "path": "packages/ceramics/data/mgo-li-2006-independent.json",
       "sha256": "460617400a41c0cad172c5e678b2692f366a271425aca2549e546f7d021c2409"
     },
@@ -1381,6 +1390,12 @@
     "html": { "path": "apps/web/chain-a/index.html", "sha256": "7a3b30bcae1ddb98f18ee3af43ea5b8e4aac4bbe6af364161876ccb810115662" },
     "style": { "path": "apps/web/chain-a/style.css", "sha256": "6ecd1ee3a46e5218330fc4ff4ff0ee088250599cc2042613faca9ecb27786524" }
   },
+  "browserWorkers": [
+    {
+      "path": "dataviewer/solvers/adapters/gpujs-matmul-worker.js",
+      "sha256": "6c641dafe9c0563c954c6c12a76af51da1ed4d45d6f5b499e807a6e8ec8cfdf7"
+    }
+  ],
   "notices": [
     {
       "path": "LICENSE",
