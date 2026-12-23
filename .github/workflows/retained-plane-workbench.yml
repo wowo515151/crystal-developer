@@ -43,7 +43,9 @@ jobs:
           jq -e '.version == 1 and (.modules | length > 0)' "$manifest" >/dev/null
           paths=("/$manifest" '/scripts/build-owned-workbench.mjs' '/scripts/verify-retained-plane-workbench.mjs'
             '/tests/retained-plane-workbench-fixture.mjs' '/apps/headless/src/retained-structure-host.ts'
-            '/apps/headless/src/retained-reciprocal-plane.ts')
+            '/apps/headless/src/retained-reciprocal-plane.ts'
+            '/electronic-pipeline/fixtures/baseline-728871/library.json'
+            '/electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz')
           while IFS= read -r file; do
             case "$file" in
               LICENSE|THIRD_PARTY_NOTICES) ;;
