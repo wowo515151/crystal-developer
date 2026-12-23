@@ -247,7 +247,7 @@
     },
     {
       "path": "packages/chains/src/snse-source-comparison.ts",
-      "sha256": "f448d94d57f3060c38f693c01a684d749714ba19a37c361d1474050a17ee0008"
+      "sha256": "c206129d71cefef969f1f8cde499153e4bebc05b1742b9ff9a64d1f9ce917fc3"
     },
     {
       "path": "packages/data/src/te-nguyen-snse-reference.mjs",

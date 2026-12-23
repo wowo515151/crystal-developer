@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "scope": "CD-067 finite source review for independent directional Young modulus validation",
+  "method": "Compare an independently measured uniaxial single-crystal Young modulus with the existing cubic directional model, requiring compatible temperature, specimen form and direction, independent provenance and explicit item reuse rights.",
+  "sources": [
+    {
+      "citation": "Yi, Li and Kim, Microscale material testing of single crystalline silicon: process effects on surface morphology and tensile strength (2000)",
+      "url": "https://doi.org/10.1016/S0924-4247(00)00350-2",
+      "disposition": "Potential independent tensile measurement on SOI in the relevant direction. The accessible publisher record did not establish explicit item reuse rights or a test temperature. No numerical source data adopted."
+    },
+    {
+      "citation": "Tsuchiya et al., Tensile Testing of Single-Crystal Silicon Thin Films at 600°C Using Infrared Radiation Heating (2010)",
+      "url": "https://sensors.myu-group.co.jp/sm_pdf/SM784.pdf",
+      "disposition": "Independent thin-film tensile results distinguish room and elevated temperature. No explicit item reuse license was established in the accessible article. Specimen form and temperature also require matching to the model input. No numerical source data adopted."
+    },
+    {
+      "citation": "Liu, Temperature-Dependent Elastic Constants and Young’s Modulus of Silicon Single Crystal (2021)",
+      "url": "https://doi.org/10.18429/JACoW-MEDSI2020-WEPC09",
+      "disposition": "Article declares CC BY 3.0. Its compiled values include conversions between stiffness and modulus, so converted values do not independently validate that conversion. Existing Zhang stiffness has unspecified temperature."
+    }
+  ],
+  "outcome": "abstained",
+  "scientificAdmission": false,
+  "limits": "No independently supported, rights-cleared, condition-matched numerical comparator was established. No source body or numerical transcription retained. The initial informal attribution of the 2000 paper to Sato was corrected to Yi, Li and Kim using bibliographic records. The finite search is closed."
+}
