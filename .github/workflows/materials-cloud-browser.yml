@@ -44,7 +44,7 @@ jobs:
           [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == "$PROFILE_SHA256" ]]
           paths=("/$profile")
           while IFS= read -r file; do
-            case "$file" in LICENSE|THIRD_PARTY_NOTICES) ;; *)
+            case "$file" in LICENSE|THIRD_PARTY_NOTICES|detector-reference/liu-2023-response.json) ;; *)
               [[ "$file" =~ ^(apps|packages|dataviewer|scripts|electronic-pipeline|literature-pipeline|recipe-pipeline|reference-pipeline|solar-reference)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]]
             ;; esac
             paths+=("/$file")
