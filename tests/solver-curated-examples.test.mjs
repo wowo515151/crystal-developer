@@ -132,7 +132,7 @@ test('script list exposes one hundred eight curated inputs while preserving ever
   const allListed = publicSolverList().flatMap(route => route.examples.map(item => `${route.id}:${item.id}`)).sort();
   assert.deepEqual(allListed, [
     'qft-rhf-sto3g:qft-ammonia-pyramidal-single-point', 'qft-rhf-sto3g:qft-methane-tetrahedral-single-point', 'qft-rhf-sto3g:qft-water-bent-single-point',
-    'openchemlib-mmff94:ocl-methane', 'openchemlib-mmff94:ocl-ethane',
+    'openchemlib-mmff94:ocl-two-captured-water', 'openchemlib-mmff94:ocl-methane', 'openchemlib-mmff94:ocl-ethane',
     'openchemlib-mmff94:ocl-cyclopropane', 'openchemlib-mmff94:ocl-benzene',
     'openchemlib-mmff94:ocl-aniline-mmff94s', 'openchemlib-mmff94:ocl-aniline-mmff94s-plus',
     'first-party-anm:anm-tetrahedron-full-gamma1', 'first-party-anm:anm-tetrahedron-full-gamma2',

@@ -11,6 +11,7 @@ const checker = readFileSync(new URL('../scripts/check-browser-solvers.mjs', imp
 const openChemLibAdapter = readFileSync(new URL('../dataviewer/solvers/adapters/openchemlib-adapter.mjs', import.meta.url), 'utf8');
 const openChemLibWorker = readFileSync(new URL('../dataviewer/solvers/adapters/openchemlib-worker.mjs', import.meta.url), 'utf8');
 const openChemLibEnsembleCore = readFileSync(new URL('../dataviewer/solvers/adapters/openchemlib-ensemble-core.mjs', import.meta.url), 'utf8');
+const openChemLibInput = readFileSync(new URL('../dataviewer/solvers/adapters/openchemlib-input.mjs', import.meta.url), 'utf8');
 const openChemLibSingle = readFileSync(new URL('../dataviewer/solvers/adapters/openchemlib-single.mjs', import.meta.url), 'utf8');
 const adapterContractSource = readFileSync(new URL('../dataviewer/solvers/adapter-contract.mjs', import.meta.url), 'utf8');
 const molstarViewContractSource = readFileSync(new URL('../dataviewer/solvers/adapters/molstar-view-contract.mjs', import.meta.url), 'utf8');
@@ -776,9 +777,12 @@ test('Morse source bindings and bounded UI projection remain exact', () => {
   assert.match(checker, /MAX_JSON = 1_000_000/u);
   assert.match(checker, /MAX_PNG = 8 \* 1024 \* 1024/u);
   assert.ok(checker.includes("document.querySelectorAll('#research-catalogue-list .research-candidate').length === 30"));
-  assert.ok(checker.includes("page.locator('#research-catalogue-title').textContent(), /30 candidates · 21 runnable here/u"));
-  assert.ok(checker.includes("page.locator('#research-catalogue-list .research-state.implemented').count(), 21"));
-  assert.ok(checker.includes("page.locator('#directory .solver-card').count(), 21"));
+  assert.match(checker, /const routeCount = publicProfile \? 19 : 21/u);
+  assert.match(checker, /const skippedCount = publicProfile \? 11 : 9/u);
+  assert.ok(checker.includes("page.locator('#research-catalogue-title').textContent(), new RegExp("));
+  assert.match(checker, /30 candidates · \$\{routeCount\} runnable here/u);
+  assert.match(checker, /research-state\.implemented'\)\.count\(\), routeCount/u);
+  assert.match(checker, /#directory \.solver-card'\)\.count\(\), routeCount/u);
   assert.match(checker, /morseFixtureIds = \['morse-equilibrium-pair', 'morse-stretched-pair', 'morse-compressed-pair', 'morse-three-four-five-triangle'\]/u);
   assert.match(checker, /currentCuratedTotal, 108/u);
   assert.match(checker, /Morse bonds: 3-4-5 triangle/u);
@@ -1004,7 +1008,7 @@ test('OpenChemLib adds two bounded table rows using fixture IDs', () => {
 });
 
 test('OpenChemLib validates table selection before worker construction and initialization', () => {
-  const adapterValidation = openChemLibAdapter.indexOf('if (!FORCE_FIELD_TABLES.includes(forceFieldTable))');
+  const adapterValidation = openChemLibAdapter.indexOf('validateOpenChemLibRequest(input)');
   const adapterWorker = openChemLibAdapter.indexOf('new Worker(');
   const workerValidation = openChemLibWorker.indexOf('if (!FORCE_FIELD_TABLES.includes(forceFieldTable))');
   const workerInitialize = openChemLibWorker.indexOf('await initialize()');
@@ -1012,8 +1016,8 @@ test('OpenChemLib validates table selection before worker construction and initi
   assert.ok(workerValidation >= 0 && workerValidation < workerInitialize, 'worker must reject invalid table before loading resources');
   assert.match(openChemLibWorker, /runOpenChemLibSingle/u);
   assert.match(openChemLibSingle, /new OCL\.ForceFieldMMFF94\(molecule, forceFieldTable\)/u);
-  assert.match(openChemLibAdapter, /const request = \{ smiles, maxIterations, forceFieldTable \}/u);
-  assert.match(openChemLibAdapter, /if \(conformerCount > 1\) request\.conformerCount = conformerCount/u);
+  assert.match(openChemLibInput, /\['MMFF94', 'MMFF94s', 'MMFF94s\+'\]\.includes\(forceFieldTable\)/u);
+  assert.match(openChemLibInput, /return \{ smiles, maxIterations, conformerCount, forceFieldTable \}/u);
   assert.match(openChemLibAdapter, /worker\.postMessage\(request\)/u);
 });
 
