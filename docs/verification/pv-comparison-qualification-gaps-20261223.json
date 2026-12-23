@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "scope": "PV normal comparison qualification gap reporting",
+  "commit": "c33e20bae853aa222730630ade0d30dc0a5b260a",
+  "run": "https://github.com/wowo515151/crystal-developer/actions/runs/51378825048",
+  "conclusion": "success",
+  "checks": 5,
+  "typeDiagnosticCount": 0,
+  "hostedReportSHA256": "4cd150af293547787d575bf845556fb17ce5c66de3c422cf0e6137e41a65261f",
+  "priorFailure": { "run": "https://github.com/wowo515151/crystal-developer/actions/runs/51378425918", "diagnostic": "7016 missing declaration for photovoltaic-comparison-boundary.mjs", "reportSHA256": "697e857b8380dbf010404eb0ceb43cae3b9ca55618c348d304dc21c537a06e7e" },
+  "verified": "Synthetic native comparison exposes per-row missing outputs and qualification gaps, preserves screening and cost boundaries, and withholds physical qualification.",
+  "limits": "No real target fit, independent physical validation, model admission, browser parity or complete pack qualification. Held cohorts and acquisition refusals remain unchanged."
+}
