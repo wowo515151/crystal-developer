@@ -619,7 +619,7 @@
     },
       {
         "path": "apps/headless/src/retained-plane-project.ts",
-        "sha256": "9bafd4ac2ab98584bf757cc1a0e4cc41d358e562016c2adc447dc7e1d9a34ebf"
+        "sha256": "1ef2b76c2d5340b04fb76388c8a62d0512ccdab747910307a75878089c2cedad"
       },
     {
       "path": "apps/web/chain-f/view.mjs",

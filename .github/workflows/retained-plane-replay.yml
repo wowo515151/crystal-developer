@@ -1,0 +1,72 @@
+name: Retained plane native replay verification
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: >-
+      github.repository == 'wowo515151/crystal-developer' && github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Retrieve exact first-party native replay sources and retained data
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          sdk='packages/sdk/src/retained-plane-replay.mjs'
+          pack='apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955'
+          git sparse-checkout set --no-cone "/$sdk" "/$pack/manifest.json"
+          git checkout --detach FETCH_HEAD
+          [[ "$(sha256sum "$pack/manifest.json" | cut -d ' ' -f 1)" == 1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3 ]]
+          mapfile -t sources < <(sed -n "/^const sourcePaths = \\[/,/^\\];/p" "$sdk" | sed -n "s/^  '\\([A-Za-z0-9_./-]*\\)',\\{0,1\\}$/\\1/p")
+          [[ "${#sources[@]}" == 51 ]]
+          paths=("/$sdk" "/$pack/manifest.json" '/scripts/verify-retained-plane-replay.mjs'
+            '/apps/headless/src/retained-plane-replay-project.ts' '/apps/headless/src/project-session.ts')
+          for file in "${sources[@]}"; do
+            [[ "$file" =~ ^(apps/headless|dataviewer|packages|recipe-pipeline|literature-pipeline|reference-pipeline)/[A-Za-z0-9_./-]+\.(ts|mjs|json)$ && "$file" != *..* ]]
+            paths+=("/$file")
+          done
+          mapfile -t shards < <(jq -er 'if (.shards | length) == 15 then .shards[].path else error("shards") end' "$pack/manifest.json")
+          [[ "${#shards[@]}" == 15 ]]
+          for file in "${shards[@]}"; do
+            [[ "$file" =~ ^[A-Za-z0-9_-]+/[A-Za-z0-9_-]+\.json$ ]]
+            paths+=("/$pack/$file")
+          done
+          git sparse-checkout set --no-cone "${paths[@]}"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+      - name: Verify one native retained-plane baseline and explicit replay
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_NO_LAZY_FETCH=1
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" ]]
+          "$node" --experimental-strip-types scripts/verify-retained-plane-replay.mjs

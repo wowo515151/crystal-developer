@@ -49,6 +49,16 @@ export async function verifyRetainedPlaneRecord(raw: unknown) {
   check(r.kind === kind && r.version === 1 && typeof r.projectId === 'string' &&
     /^project:[A-Za-z0-9_.:@/-]{1,160}$/.test(r.projectId) && Number.isSafeInteger(r.baseRevision) &&
     r.baseRevision >= 1 && digest(r.sha256) && canonical(r.attribution) === canonical(attribution));
+  await inspectRetainedPlaneObservation(r.selection, r.observation);
+  const { sha256, ...body } = r;
+  check(await hash(body) === sha256);
+  return freeze(r);
+}
+
+/** Inert observation validation shared by project records and native replay. */
+export async function inspectRetainedPlaneObservation(selection: unknown, observation: unknown) {
+  bounded({ selection, observation });
+  const r = { selection: selection as any, observation: observation as any };
   exact(r.selection, ['structureId','millerIndices']);
   const o = r.observation;
   exact(o, ['scope','operatorExecution','method','measuredPropertyInheritance','result']);
@@ -111,9 +121,7 @@ export async function verifyRetainedPlaneRecord(raw: unknown) {
     node.receipt.inputSHA256 === await hash(p) && node.receipt.projectionSHA256 === p.bindingSHA256 &&
     node.receipt.reciprocalConvention === p.reciprocalConvention && node.receipt.reciprocalUnits === p.reciprocalUnits &&
     node.receipt.scope === 'cell-plane-geometry-only');
-  const { sha256, ...body } = r;
-  check(await hash(body) === sha256);
-  return freeze(r);
+  return freeze(copy(observation));
 }
 
 export async function saveRetainedPlaneStudy(session: WorkbenchProjectSession, live: object, id: string, revision: number, selected: () => boolean) {
