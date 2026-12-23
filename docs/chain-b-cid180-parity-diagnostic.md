@@ -1,0 +1,11 @@
+# CID 180 cross-runtime diagnostic
+
+The retained hosted observation in `.runtime/luna-chain-b-sdk-evidence-20261223/hosted.json` (run 51297351215) binds the same capture and graph, MMFF94 parameters and selected seed 1. The ensemble and candidate hashes differ. These hashes identify the complete canonical values, including unrounded numeric readbacks, atom mappings, preparation receipts and per-attempt candidate hashes. The retained observation does not contain the values needed to isolate the difference.
+
+## One bounded comparison
+
+Use the existing supported workbench worker and native SDK bridge on GitHub only, with the same captured CID 180 request, pinned OpenChemLib 9.26.0 module and resources, MMFF94, 1000 iterations and two seeds. Obtain fresh native clearance for the exact reviewed workflow, source closure and provider access before dispatch. No local solver execution or provider-body retention is needed.
+
+Compare validated ensemble values by seed. Check capture, mol-block and graph hashes, method, frame, engine, parameters, units, status, selection and preparation/source index maps exactly. Compare canonical values with the existing sorted-key serializer and identify the first differing field group. Check initial and final coordinates in source-index order and initial, minimized and recheck energies both exactly and with absolute tolerance 1e-8 in angstrom and kcal/mol respectively. This tolerance is diagnostic only, not a scientific equivalence criterion. Report nonfinite values or shape mismatches as failures. Compare candidate hashes separately after excluding the digest field from the compared attempt. Do not round or change production artifacts.
+
+Return only bounded fixed-code field-group outcomes, counts and maximum absolute differences, with the two artifact hashes and selected seeds. Do not emit coordinates, raw provider bodies or unrestricted errors. Distinguish exact equality, numeric-only differences within tolerance, differences beyond tolerance, and structural differences. Direct coordinate comparison does not establish rotational equivalence or chemical identity. Stop after one run and retain the existing unqualified status unless independent scientific evidence supports qualification.
