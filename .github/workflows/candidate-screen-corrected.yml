@@ -1,0 +1,82 @@
+name: Corrected native candidate screen diagnostic
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  screen-only:
+    if: >-
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Retrieve the pinned corrected proposal cohort
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          profile=solver-pipeline/hosted-candidate-screen-corrected-v1/profile.json
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone "/$profile"
+          git checkout --detach FETCH_HEAD
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 03873a0b306881ab72ef391425062659a73d2af9b3cc2689517b6d2ac29b7e97 ]]
+          jq -e '.version == 1 and .scope == "corrected-native-screen-only" and
+            .test == "tests/native-candidate-screen-corrected.test.mjs" and (.files | length == 290) and
+            ([.files[].path] | unique | length == 290)' "$profile" >/dev/null
+          diff -u <(git ls-tree -r --name-only "$EXPECTED_SHA" -- packages/contracts/schemas/v1 | sort) \
+            <(jq -r '.files[].path | select(startswith("packages/contracts/schemas/v1/"))' "$profile" | sort)
+          paths=("/$profile")
+          while IFS= read -r file; do
+            [[ "$file" =~ ^(apps/headless/src|packages|scripts|tests)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]]
+            paths+=("/$file")
+          done < <(jq -r '.files[].path' "$profile")
+          git sparse-checkout set --no-cone "${paths[@]}"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+          jq -r '.files[] | "\(.sha256)  \(.path)"' "$profile" | sha256sum --check --status
+      - name: Run the focused native screen diagnostic only
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_NO_LAZY_FETCH=1
+          set +e
+          phase="$("$node" --experimental-strip-types --test tests/native-candidate-screen-corrected.test.mjs 2>&1 |
+            awk '/^(# )?CANDIDATE_SCREEN_PHASE (IMPORT|SCREEN|SCOPE|REJECTION)$/ { phase=$NF } END { print phase ? phase : "BOOTSTRAP" }')"
+          status=$?
+          set -e
+          if [[ "$status" == 0 ]]; then
+            echo CANDIDATE_SCREEN_PASSED
+          else
+            case "$phase" in
+              IMPORT|SCREEN|SCOPE|REJECTION|BOOTSTRAP) ;;
+              *) phase=BOOTSTRAP ;;
+            esac
+            echo "CANDIDATE_SCREEN_FAILED_$phase"
+            exit 1
+          fi
