@@ -11,6 +11,7 @@ import { preparePubChemMMFF94Selection } from '../packages/sdk/src/pubchem-solve
 const files = ['apps/web/pubchem-mmff94/index.html', 'apps/web/pubchem-mmff94/entry.mjs',
   'apps/web/pubchem-picker/controller.mjs', 'apps/web/chain-a/style.css',
   'dataviewer/solvers/adapter-contract.mjs', 'dataviewer/solvers/adapters/molstar-view-contract.mjs',
+  'dataviewer/solvers/adapters/openchemlib-adapter.mjs',
   'dataviewer/solvers/adapters/openchemlib-worker.mjs', 'dataviewer/solvers/adapters/openchemlib-ensemble-core.mjs'];
 const staticHandler = createStaticModuleHandler(files, files[0]);
 const root = new URL('../', import.meta.url);

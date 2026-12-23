@@ -62,7 +62,7 @@ try {
     pending.set(id, { resolve, reject, timer }); socket.send(JSON.stringify({ id, method, params }));
   });
   const evaluate = async expression => {
-    const result = await send('Runtime.evaluate', { expression, returnByValue: true });
+    const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
     check(!result.exceptionDetails, 'UI_EVALUATION'); return result.result.value;
   };
   const wait = async (expression, phase) => {
@@ -74,6 +74,24 @@ try {
     const state = await evaluate("document.getElementById('status')?.textContent || document.readyState");
     throw Error('UI_WAIT_TIMEOUT_' + phase + ': ' + String(state).slice(0, 240));
   };
+  if (!genuine) {
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
+      const originalFetch = globalThis.fetch;
+      globalThis.fetch = (url, ...args) => url === '/runtime-status'
+        ? Promise.resolve(Response.json({ provisioned: true })) : originalFetch(url, ...args);
+      globalThis.__createdWorkers = 0; globalThis.__lateWorkers = 0;
+      globalThis.Worker = class extends EventTarget {
+        constructor() { super(); globalThis.__createdWorkers++; }
+        postMessage() {
+          setTimeout(() => {
+            globalThis.__lateWorkers++;
+            this.dispatchEvent(new MessageEvent('message', { data: { ok: true, result: {} } }));
+          }, 150);
+        }
+        terminate() {}
+      };
+    })();` });
+  }
   await send('Page.navigate', { url: 'http://127.0.0.1:' + server.address().port + '/' });
   await wait("typeof document.getElementById('search')?.onclick === 'function'", 'MODULE_READY');
   await evaluate("document.getElementById('query').value=" + JSON.stringify(genuine ? '4133' : 'synthetic') + ";document.getElementById('search').click()");
@@ -88,11 +106,22 @@ try {
     await evaluate("document.getElementById('run').click()");
     await wait("document.getElementById('status').textContent === 'MMFF94 completed.'", 'SOLVER');
     check(await evaluate("JSON.parse(document.getElementById('result').textContent).metrics.some(m => m.label.includes('Minimized') && Number.isFinite(m.value))"), 'FINITE_METRIC');
+    await evaluate("document.getElementById('run').click();document.getElementById('cancel').click()");
+    await new Promise(resolve => setTimeout(resolve, 500));
+    check(await evaluate("document.getElementById('result').textContent === '' && document.getElementById('status').textContent === 'Cancelled.'"), 'LIVE_CANCEL');
+  } else {
+    check(await evaluate(`import('/dataviewer/solvers/adapters/openchemlib-adapter.mjs')
+      .then(({runOpenChemLibMMFF94}) => runOpenChemLibMMFF94({smiles: ''}))
+      .then(() => false, error => error instanceof TypeError && globalThis.__createdWorkers === 0)`), 'INPUT_VALIDATION');
+    await wait("!document.getElementById('run').disabled", 'RUN_READY');
+    await evaluate("document.getElementById('run').click();document.getElementById('cancel').click()");
+    await wait("globalThis.__lateWorkers === 1", 'LATE_WORKER');
+    check(await evaluate("document.getElementById('result').textContent === '' && document.getElementById('status').textContent === 'Cancelled.'"), 'STALE_SUPPRESSION');
   }
   await evaluate("document.getElementById('cancel').click()");
   check(await evaluate("document.getElementById('input').value === '' && document.getElementById('run').disabled"), 'CANCEL');
   console.log(JSON.stringify({ browser: version, criterion: genuine ? 'CID search, prepare, explicit MMFF94 run, finite minimized metric, cancel' : 'synthetic search, select, prepare, no autorun, cancel',
-    cid: genuine ? '4133' : null, solverExecuted: genuine, rawBodiesPublished: false }));
+    cid: genuine ? '4133' : null, solverExecuted: genuine, cancellationAndStaleSuppression: true, rawBodiesPublished: false }));
 } finally {
   socket?.close(); child.kill(); await exited;
   await new Promise(resolve => server.close(resolve));

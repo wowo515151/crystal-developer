@@ -1,15 +1,16 @@
 import { PickerController } from '../pubchem-picker/controller.mjs';
 import { validateSolverResult } from '../../../dataviewer/solvers/adapter-contract.mjs';
+import { runOpenChemLibMMFF94 } from '../../../dataviewer/solvers/adapters/openchemlib-adapter.mjs';
 const el = id => document.getElementById(id);
 const controller = new PickerController();
-let selection = null, worker = null, timer = null, generation = 0, provisioned = false;
+let selection = null, runController = null, timer = null, generation = 0, provisioned = false;
 const status = text => { el('status').textContent = text; };
 fetch('/runtime-status').then(r => r.json()).then(value => {
   provisioned = value.provisioned === true;
   el('run').disabled = !selection || !provisioned;
 }).catch(() => {});
 function reset() {
-  generation++; controller.cancel(); clearTimeout(timer); timer = null; worker?.terminate(); worker = null; selection = null;
+  generation++; controller.cancel(); clearTimeout(timer); timer = null; runController?.abort(); runController = null; selection = null;
   el('input').value = ''; el('result').textContent = ''; el('run').disabled = true;
 }
 async function request(route, body, signal) {
@@ -52,27 +53,26 @@ el('prepare').onclick = () => {
 el('query').oninput = () => { reset(); el('matches').replaceChildren(); el('prepare').disabled = true; status('Query changed.'); };
 el('matches').onchange = () => { reset(); status('Selection changed. Prepare the selected CID.'); };
 el('cancel').onclick = () => { reset(); status('Cancelled.'); };
-el('run').onclick = () => {
-  if (!selection || worker) return;
+el('run').onclick = async () => {
+  if (!selection || runController) return;
   const current = generation;
+  const abort = new AbortController(); runController = abort;
   el('run').disabled = true; status('Running MMFF94.');
-  const finish = (message, result) => {
-    if (current !== generation) return;
-    clearTimeout(timer); timer = null; worker?.terminate(); worker = null;
-    el('run').disabled = !selection || !provisioned; status(message);
-    if (result) el('result').textContent = JSON.stringify(result, null, 2);
-  };
-  timer = setTimeout(() => finish('Solver timeout.'), 30000);
+  timer = setTimeout(() => abort.abort('timeout'), 30000);
   try {
-    worker = new Worker('/dataviewer/solvers/adapters/openchemlib-worker.mjs', { type: 'module' });
-    worker.onmessage = event => {
-      if (!event.data?.ok) {
-        finish('Solver or parameter failure · ' + String(event.data?.error || 'Unknown error').slice(0, 240)); return;
-      }
-      try { finish('MMFF94 completed.', validateSolverResult(event.data.result)); }
-      catch { finish('Solver result failed validation.'); }
-    };
-    worker.onerror = () => finish('Solver runtime unavailable or failed to load.');
-    worker.postMessage(selection.input);
-  } catch { finish('Solver runtime unavailable.'); }
+    const result = await runOpenChemLibMMFF94(selection.input, { signal: abort.signal });
+    if (current !== generation || abort.signal.aborted) return;
+    let validated;
+    try { validated = validateSolverResult(result); }
+    catch { status('Solver result failed validation.'); return; }
+    el('result').textContent = JSON.stringify(validated, null, 2); status('MMFF94 completed.');
+  } catch (error) {
+    if (current !== generation) return;
+    status(abort.signal.aborted ? (abort.signal.reason === 'timeout' ? 'Solver timeout.' : 'Cancelled.')
+      : 'Solver or parameter failure · ' + String(error.message || 'Unknown error').slice(0, 240));
+  } finally {
+    if (current === generation) {
+      clearTimeout(timer); timer = null; runController = null; el('run').disabled = !selection || !provisioned;
+    }
+  }
 };
