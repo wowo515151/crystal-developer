@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PubChem · OpenChemLib MMFF94</title><link rel="stylesheet" href="/apps/web/chain-a/style.css">
+<script type="module" src="/apps/web/pubchem-mmff94/entry.mjs"></script></head>
+<body><main><h1>OpenChemLib MMFF94</h1>
+<p>Search PubChem by name, formula or CID. Select one result to prepare an input. Running minimization requires a separate action.</p>
+<label>Compound query <input id="query" maxlength="120"></label><button id="search">Search</button>
+<label>Matches <select id="matches"></select></label><button id="prepare" disabled>Prepare selected CID</button>
+<button id="cancel">Cancel</button><p id="status" role="status" aria-live="polite">No request started.</p>
+<label>Retained input <textarea id="input" rows="5" readonly></textarea></label>
+<button id="run" disabled>Run MMFF94</button>
+<h2>Result</h2><pre id="result"></pre>
+<p>Input readiness does not establish force-field parameterization or chemical accuracy. Review provider terms before reuse.</p>
+</main></body></html>

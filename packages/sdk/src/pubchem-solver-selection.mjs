@@ -10,11 +10,13 @@ export async function preparePubChemMMFF94Selection(raw, cid) {
   const properties = row.properties;
   const smiles = properties?.status === 'captured' && properties.cidCheck === 'matched'
     ? properties.properties?.SMILES : null;
-  const reason = !solver ? 'SOLVER_UNAVAILABLE' : !smiles ? 'MATCHED_ISOMERIC_SMILES_UNAVAILABLE'
+  const reason = !solver ? 'SOLVER_UNAVAILABLE' : properties?.status === 'unavailable' ? 'PROVIDER_PROPERTIES_UNAVAILABLE'
+    : !smiles ? 'MATCHED_ISOMERIC_SMILES_UNAVAILABLE'
     : smiles.length > 4000 || /[\r\n\0]/u.test(smiles) || !smiles.trim() ? 'SMILES_OUTSIDE_INPUT_PROFILE' : null;
   return Object.freeze({ solverId: 'openchemlib-mmff94', cid, status: reason ? 'ineligible' : 'input-ready',
     reason, input: reason ? null : Object.freeze({ smiles: smiles.trim(), maxIterations: 1000 }),
     executed: false, scientificAdmission: false,
+    providerReason: properties?.status === 'unavailable' ? properties.reason : null,
     provenance: Object.freeze({ propertiesSha256: properties?.status === 'captured' ? properties.sha256 : null,
       requestUrl: properties?.status === 'captured' ? properties.url : null }),
     limitations: 'Input shape only. Force-field parameterization and chemical validity require solver validation.' });
