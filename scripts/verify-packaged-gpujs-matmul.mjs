@@ -53,18 +53,22 @@ try {
         const chunks = []; let size = 0;
         for await (const chunk of request) { size += chunk.length; check(size <= 128, 'REPORT'); chunks.push(chunk); }
         const report = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-        check(['PASS','REGISTRY','INVALID','REFERENCE','BINDING','CANCEL','GPUJS_UNAVAILABLE','GPUJS_INPUT',
+        check(['PASS','REGISTRY','INVALID','REFERENCE','BINDING','CANCEL','PAGE','GPUJS_UNAVAILABLE','GPUJS_INPUT',
           'GPUJS_RUNTIME','GPUJS_FALLBACK','GPUJS_RESULT','GPUJS_COMPUTE','OTHER'].includes(report.code), 'REPORT');
         response.writeHead(200).end(); accept(report.code);
       } catch { response.writeHead(400).end(); reject(Error('REPORT')); }
       return;
     }
     try {
-      check(request.method === 'GET' && (!url.search || url.search === '?v=' + expected)
+      check(request.method === 'GET' && (!url.search || url.search === '?v=' + expected
+        || (url.pathname === '/dataviewer/solvers/index.html' &&
+          /^\?solver=gpujs-webgpu-matmul(?:&optIn=gpujs-webgpu)?$/.test(url.search)))
         && /^\/[A-Za-z0-9_./-]+$/.test(url.pathname) && !url.pathname.split('/').includes('..'), 'PATH');
       const file = resolve(site, '.' + url.pathname);
       check(file.startsWith(site + sep) && realpathSync(file).startsWith(site + sep), 'PATH');
-      const type = ['.js','.mjs'].includes(extname(file)) ? 'text/javascript; charset=utf-8' : null;
+      const type = ({ '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+        '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
+        '.json': 'application/json' })[extname(file)] ?? null;
       check(type, 'PATH'); sendLocalText(response, readFileSync(file), type, 200, policy);
     } catch { response.writeHead(404).end(); }
   });
