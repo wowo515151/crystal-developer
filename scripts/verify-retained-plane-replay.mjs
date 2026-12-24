@@ -28,6 +28,21 @@ const selection = { structureId: 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109e
   millerIndices: [0,1,0] };
 if (mode === 'native-package') {
   let stage = 'STUDY';
+  // The workflow pins the revision and strips TypeScript in place. Report
+  // only source coordinates from the sealer, never a stack or study data.
+  function sealLocations(error) {
+    if (stage !== 'PACKAGE_SEAL' || !(error instanceof Error)) return [];
+    const source = new URL('../packages/projects/src/research-package.ts', import.meta.url).href;
+    const locations = [];
+    for (const frame of String(error.stack).split('\n').slice(1, 12)) {
+      const start = frame.lastIndexOf(source + ':');
+      if (start < 0) continue;
+      const position = /^(\d{1,6}):(\d{1,6})\)?$/.exec(frame.slice(start + source.length + 1));
+      if (position) locations.push([Number(position[1]), Number(position[2])]);
+      if (locations.length === 4) break;
+    }
+    return locations;
+  }
   const codeOf = error => ['VALIDATION_FAILED','INTEGRITY_MISMATCH','RESOURCE_LIMIT','REVISION_CONFLICT',
     'DEPENDENCY_UNAVAILABLE','COVERAGE_UNAVAILABLE','DATA_CORRUPT','CANCELLED'].includes(error?.code)
     ? error.code : 'UNCLASSIFIED';
@@ -85,7 +100,7 @@ if (mode === 'native-package') {
       scope: 'one same-process native issue/save/export/inert-inspection; no browser, replay, or rights determination' }));
   } catch (error) {
     console.log('RETAINED_PLANE_NATIVE_PACKAGE_FAILURE=' + JSON.stringify({ commit: process.env.EXPECTED_SHA,
-      runId: process.env.GITHUB_RUN_ID, mode, stage, code: codeOf(error) }));
+      runId: process.env.GITHUB_RUN_ID, mode, stage, code: codeOf(error), sealLocations: sealLocations(error) }));
     process.exitCode = 1;
   }
 } else {
