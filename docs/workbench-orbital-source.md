@@ -7,6 +7,34 @@ Retain saves against the selected project revision. Saved observations and
 research-package text are inspected without fetching or executing source data.
 Imported JSON cannot authorize a save.
 
+## Locate density in the aluminium grid
+
+Load the list and select the Materials Cloud aluminium calculation and
+**Deposited neutral electron density**. Enter a starting i and j from 0
+through 46 and a layer k from 0 through 49. **Prepare 16 indices** fills
+the index box with a 4 × 4 patch. Click **Inspect field** to read it.
+The final corner starts at i = 46, j = 46, k = 49 and ends at index
+124999. Editing an axis removes the old table and disables retention.
+
+Each row gives the zero-based grid position, Cartesian position in Å and
+the stored scalar sample. For a grid of Nx × Ny × Nz samples, the linear
+offset is `(i * Ny + j) * Nz + k`. The position uses the CUBE origin and
+all three grid vectors. Rows follow the entered order. The JSON retains
+the unrounded source geometry and scalar values. The display rounds
+coordinates to six decimals. No interpolation or additional field is created.
+
+The Materials Cloud record has a 50 × 50 × 50 grid sampled at stride 3
+from 150 × 150 × 150. The electron density unit follows an assumed Quantum
+ESPRESSO convention. Total charge, orbital composition and carrier velocity
+cannot be inferred from these 16 points. The attribution and transformations
+in the source record accompany the underlying field.
+
+The [hosted grid check](https://github.com/wowo515151/crystal-developer/actions/runs/51587311843)
+read the compressed asset by digest and independently decoded the CUBE
+header and body. It matched the 16 boundary rows plus manual indices 0 and
+1 at Float32 precision. Cartesian components agreed within 0.00000051 Å.
+It also rejected an out-of-bounds patch and cleared stale samples on edit.
+
 The owned build includes the selected reviewed Materials Cloud Al density
 field and the pinned baseline manifest. Other fields may be listed by the
 manifest but remain unavailable when their files are absent. The owned
