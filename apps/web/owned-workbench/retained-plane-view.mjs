@@ -337,19 +337,41 @@ export function mountRetainedPlaneView(root, host) {
     line.hidden = !selected;
     if (!selected) return;
     const file = candidates.get(selected.id);
-    const message = file
-      ? 'Electronic model candidate for ' + selected.id + ': file ' + file.id + '. ' + file.bytes +
-        ' bytes listed. Archive unopened. Cell, site order, spin and orbital basis unchecked. '
-      : selected.id + ' has no matching filename in the three JARVIS-WTB 3D v1 lists. ';
-    line.append(message + 'Electronic calculation unavailable.');
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = file ? 'Electronic-file prerequisites · 0 admitted models' : 'Electronic-file prerequisites · no filename match';
+    details.append(summary);
+    const table = document.createElement('table');
+    const head = table.createTHead().insertRow();
+    for (const label of ['Requirement', 'Current evidence']) {
+      const th = document.createElement('th'); th.scope = 'col'; th.textContent = label; head.append(th);
+    }
+    const rows = [
+      ['File availability', file ? 'Filename ' + file.id + ' (' + file.bytes + ' bytes) is indexed; archive not opened or staged.' : 'No filename match in the three JARVIS-WTB 3D v1 lists.'],
+      ['Admission', '0 electronic models admitted; a filename does not establish model identity.'],
+      ['Reuse terms', 'The version declares CC BY 4.0; embedded file notices have not been checked.'],
+      ['Geometry and site order', 'Retained structure has ' + selected.sites + ' sites; candidate-file cell and site correspondence are unverified.'],
+      ['Spin and orbital basis', 'Unknown; candidate data has not been inspected.'],
+      ['Energy reference and bands', 'Unavailable; no verified energies, band edges or energy zero.'],
+      ['k-grid, weights and transport', 'Unavailable; no converged weighted mesh, band velocities or compatible transport inputs.'],
+      ['Use decision', 'Electronic calculation and transport are unavailable until the missing evidence is verified.']
+    ];
+    for (const [requirement, evidence] of rows) {
+      const row = table.insertRow();
+      const label = document.createElement('th'); label.scope = 'row'; label.textContent = requirement;
+      const value = row.insertCell(); value.textContent = evidence;
+      row.prepend(label);
+    }
+    details.append(table);
+    line.append(details);
     if (file) {
       const citation = document.createElement('a');
       citation.href = 'https://doi.org/10.6084/m9.figshare.12473168.v1';
-      citation.textContent = 'Source article';
+      citation.textContent = 'JARVIS-WTB source article';
       citation.referrerPolicy = 'no-referrer';
       citation.target = '_blank';
       citation.rel = 'noopener noreferrer';
-      line.append(' ', citation);
+      line.append(citation);
     }
   }
   function matchingStructures() {

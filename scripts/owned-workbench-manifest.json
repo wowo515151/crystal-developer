@@ -6,7 +6,7 @@
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "650494e9bde30df923cccacce959e0f19983ad1f1e288b71cb02f4a22677cb79"
+    "sha256": "e5594d992d45ebda7b77e624cb98e79b50751a39a9c8294598620df0f2b3fa6c"
   },
   "modules": [
     {
@@ -1427,7 +1427,7 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "sha256": "3be3707c6fbd4894bfac38bcdabd6f8129a505b94c370df8875e62fa9daf00e0"
+      "sha256": "9464bf2bf0ecc0471266ef9a7a3425f7b48a6a5a0f6fa93cf3a1d869c9eb3c52"
     },
     {
       "path": "packages/chains/src/retained-reciprocal-plane.ts",

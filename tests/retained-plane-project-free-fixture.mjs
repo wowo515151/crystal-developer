@@ -96,12 +96,19 @@ try {
       } else if (!el('basis-review').hidden || el('basis-reference').value) throw Error('STALE_REFERENCE');
       cells.push({ structureId: structure.id, hash: inspected.structureSHA256, sites: structure.sites.length, reference });
       const line = el('electronic'), source = line.querySelector('a');
-      if (line.hidden || !line.textContent.includes(id) || !line.textContent.includes('Electronic calculation unavailable.') ||
-          !el('run').disabled || el('result').textContent) throw Error('SELECTION');
+      const disclosure = line.querySelector('details');
+      const rows = [...(disclosure?.querySelectorAll('tbody tr') ?? [])];
+      if (line.hidden || !disclosure || rows.length !== 8 || !el('run').disabled || el('result').textContent ||
+          !rows[1].cells[1].textContent.includes('0 electronic models admitted') ||
+          !rows[2].cells[1].textContent.includes('CC BY 4.0') ||
+          !rows[3].cells[1].textContent.includes(structure.sites.length + ' sites') ||
+          !rows[4].cells[1].textContent.includes('Unknown') || !rows[5].cells[1].textContent.includes('Unavailable') ||
+          !rows[6].cells[1].textContent.includes('weighted mesh')) throw Error('SELECTION');
       if (candidates.has(id)) {
-        if (!line.textContent.includes('file ' + candidates.get(id) + '.') ||
+        if (!line.textContent.includes('Filename ' + candidates.get(id) + ' (') ||
+            !line.textContent.includes('archive not opened or staged') ||
             source?.href !== 'https://doi.org/10.6084/m9.figshare.12473168.v1') throw Error('SELECTION');
-      } else if (source || !line.textContent.includes('no matching filename')) throw Error('SELECTION');
+      } else if (source || !line.textContent.includes('No filename match in the three JARVIS-WTB 3D v1 lists.')) throw Error('SELECTION');
     }
   }
   if (seen.size !== 28) throw Error('SELECTION');
@@ -117,7 +124,7 @@ try {
   filter('Si');
   if (el('structure').options.length !== 2) throw Error('INTERSECTION');
   choose('JVASP-1002');
-  if (!el('electronic').textContent.includes('1670211 bytes listed')) throw Error('SIZE');
+  if (!el('electronic').textContent.includes('Filename 23102750 (1670211 bytes) is indexed')) throw Error('SIZE');
   const absentSi = byIndex('absent');
   if (absentSi.length !== 1 || candidates.has(absentSi[0]) || !el('electronic').hidden || !el('run').disabled)
     throw Error('STALE_INDEX');
