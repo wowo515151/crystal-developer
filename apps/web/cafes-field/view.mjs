@@ -6,6 +6,9 @@ export function mountCafesField(root, project = null) {
   root.innerHTML = `<h2>CAFES stored fields</h2>
     <p>Source RHF orbitals and CCSD density from Li and Sun, <a href="https://doi.org/10.5281/zenodo.23068308">CAFES-QM9</a> (CC BY 4.0). Display sampling has no independent scientific qualification.</p>
     <button data-part="load">Load provisioned catalogue</button>
+    <label>Formula or sample ID <input type="search" data-part="filter" maxlength="64" disabled></label>
+    <label><input type="checkbox" data-part="compatible" disabled> Only samples supporting the chosen field and index</label>
+    <p data-part="coverage" role="status"></p>
     <label>Source sample <select data-part="sample"></select></label>
     <label>Field <select data-part="field"><option value="rhf-mo">RHF MO</option><option value="ccsd-density">CCSD density</option></select></label>
     <label>Source MO index <input data-part="mo" type="number" min="1" value="1"></label>
@@ -44,11 +47,38 @@ export function mountCafesField(root, project = null) {
   function updateIndex() {
     const row = rows.find(r => r.sampleId === el('sample').value);
     el('mo').disabled = saving || el('field').value !== 'rhf-mo';
-    if (row) el('mo').max = String(row.rhfMoCount);
+    el('mo').max = String(row?.rhfMoCount ?? 256);
+    el('filter').disabled = el('compatible').disabled = saving || !rows.length;
+    el('inspect').disabled = saving || !row || !eligible(row);
   }
-  for (const name of ['sample', 'field', 'mo', 'indices']) el(name).oninput = el(name).onchange = () => {
-    invalidate(); updateIndex(); status('Selection changed. Inspect explicitly.');
+  function eligible(row) {
+    if (el('field').value === 'ccsd-density') return row.density === true;
+    const index = el('mo').valueAsNumber;
+    return Number.isSafeInteger(index) && index >= 1 && index <= row.rhfMoCount;
+  }
+  function listMatches() {
+    const query = el('filter').value.trim().toLowerCase();
+    const previous = el('sample').value;
+    const matches = rows.filter(row => !query || row.formula.toLowerCase() === query ||
+      row.sampleId.toLowerCase().includes(query));
+    const compatible = matches.filter(eligible);
+    const visible = el('compatible').checked ? compatible : matches;
+    el('sample').replaceChildren(...visible.map(row =>
+      new Option(row.sampleId + ' · ' + row.formula + ' · ' + row.rhfMoCount + ' MOs', row.sampleId)));
+    if (visible.some(row => row.sampleId === previous)) el('sample').value = previous;
+    updateIndex();
+    el('coverage').textContent = visible.length + ' of ' + rows.length + ' retained samples shown. ' +
+      compatible.length + ' of ' + matches.length + ' matches support this selection. ' +
+      'Payload availability is checked on inspection.';
+  }
+  for (const name of ['sample', 'field', 'mo', 'indices', 'filter', 'compatible']) el(name).oninput = el(name).onchange = () => {
+    invalidate();
+    if (rows.length && name !== 'indices' && name !== 'sample') listMatches();
+    else updateIndex();
+    status(!el('sample').value ? 'No sample selected. Check your filter or load the catalogue.'
+      : el('inspect').disabled ? 'Choose another sample or change the MO index.' : 'Selection changed. Inspect explicitly.');
   };
+  updateIndex();
   el('cancel').onclick = () => { if (saving) return; invalidate(); status('Inspection cancelled.'); };
   el('load').onclick = async () => {
     if (saving) return;
@@ -57,11 +87,7 @@ export function mountCafesField(root, project = null) {
       const list = await listBrowserCafesFields(controller.signal);
       if (!current(token)) return;
       rows = list;
-      el('sample').replaceChildren(...rows.map(row => {
-        const option = document.createElement('option'); option.value = row.sampleId;
-        option.textContent = row.sampleId + ' Â· ' + row.formula; return option;
-      }));
-      updateIndex(); status('Catalogue listed. Field assets are checked on inspection.');
+      listMatches(); status('Catalogue listed. Field assets are checked on inspection.');
     } catch { if (current(token)) status('Provisioned CAFES catalogue unavailable.'); }
     finally { if (current(token)) { controller = null; el('cancel').disabled = true; } }
   };

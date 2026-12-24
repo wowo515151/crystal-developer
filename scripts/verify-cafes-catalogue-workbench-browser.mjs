@@ -15,7 +15,8 @@ const chrome = '/opt/google/chrome/google-chrome';
 check(execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).trim() === 'Google Chrome 158.0.8127.88', 'CHROME_VERSION');
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const selections = [{ sampleId: 'qm9_000003:frame-000322', field: 'rhf-mo', index: 1, indices: [0, 1] },
-  { sampleId: 'qm9_000004:frame-000234', field: 'ccsd-density', indices: [0, 1] }];
+  { sampleId: 'qm9_000004:frame-000234', field: 'ccsd-density', indices: [0, 1] },
+  { sampleId: 'qm9_000003:frame-000322', field: 'rhf-mo', index: 24, indices: [0, 1] }];
 const native = [];
 for (const selection of selections) native.push(await inspectNativeCafesCatalogueField(selection));
 const temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'cafes-workbench-'));
@@ -98,11 +99,16 @@ try {
   browser.once('exit', () => reject(Error(/No usable sandbox|Failed to move to new namespace/i.test(diagnostic) ? 'BROWSER_SANDBOX' : 'BROWSER_EXIT')));
   timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
   const report = await outcome;
-  check(report.ok && report.cancelled && report.unavailable && isDeepStrictEqual(report.results, native), 'BROWSER_NATIVE_PARITY');
+  const indexRows = JSON.parse(readFileSync('electronic-pipeline/fixtures/cafes-qm9/catalogue/catalogue.json')).samples
+    .filter(row => row.status === 'retained');
+  check(report.ok && report.compatible === indexRows.filter(row => row.nmo >= 25).length, 'INDEX_FILTER');
+  check(report.cancelled && report.unavailable && isDeepStrictEqual(report.results, native), 'BROWSER_NATIVE_PARITY');
   result = { commit: expected, runId: process.env.GITHUB_RUN_ID, chrome: '158.0.8127.88', buildManifestSHA256: built.manifestSHA256,
     fixtureSHA256: sha(fixture), assetPinsSHA256: sha(Buffer.from(JSON.stringify(assetPins))), existingModesPreserved: true, payloadCount: 100, payloadBytes, outputFiles: manifest.files.length + 1, outputBytes, results: native.map(r => ({ sampleId: r.sampleId, field: r.field,
       derivedCubeSHA256: r.derivedCubeSHA256, voxelCount: r.voxelCount })), cancelled: true, unavailable: true,
-    scope: 'opt-in 100 retained compact payloads; two previously unprovisioned fields; one HTTP missing-asset fixture' };
+    discovery: { sampleCount: indexRows.length, supportsMO25: report.compatible, formula: 'H2O', maxWaterMO: 24,
+      staleDisplayCleared: true, densityIndependent: true },
+    scope: 'opt-in retained catalogue, two water orbitals, one acetylene density and one HTTP missing-asset fixture' };
 } finally {
   clearTimeout(timer);
   if (browser?.pid) {

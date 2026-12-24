@@ -38,7 +38,7 @@ async function catalogue(signal) {
     const s = source.samples.find(s => s.sample_id === p.sampleId), file = p.sampleId?.replace(':', '__') + '.json.gz';
     if (!/^qm9_\d{6}:frame-\d{6}$/.test(p.sampleId || '') || p.artifact !== 'payloads/' + file
       || s?.status !== 'retained' || s.molecule_id !== p.moleculeId || s.formula !== p.formula
-      || s.nao !== p.basisFunctions || s.nmo !== p.molecularOrbitalCount
+      || s.nao !== p.basisFunctions || s.nmo !== p.molecularOrbitalCount || s.nmo !== s.nao
       || ![p.gzipSHA256, p.rawSHA256, p.geometryFrameSHA256, s.raw_json_sha256].every(h => /^[a-f0-9]{64}$/.test(h || ''))
       || !Number.isSafeInteger(p.gzipBytes) || p.gzipBytes < 1 || p.gzipBytes > 6 * 1024 * 1024
       || !Number.isSafeInteger(p.rawBytes) || p.rawBytes < 1 || p.rawBytes > 6 * 1024 * 1024

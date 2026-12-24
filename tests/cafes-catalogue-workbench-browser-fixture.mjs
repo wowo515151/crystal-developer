@@ -8,6 +8,32 @@ let phase = 'load';
 try {
   await wait(() => !root.hidden && root.querySelector('[data-part="load"]'));
   el('load').click(); await wait(() => el('sample').options.length === 100);
+  phase = 'discovery';
+  const edit = (name, value) => {
+    el(name).value = value;
+    el(name).dispatchEvent(new Event('input'));
+  };
+  const count = () => el('sample').options.length;
+  const verify = ok => { if (!ok) throw Error('DISCOVERY'); };
+  edit('filter', ' H2O ');
+  verify(count() === 1 && el('sample').value === 'qm9_000003:frame-000322' && el('mo').max === '24');
+  edit('mo', '25');
+  verify(el('inspect').disabled && el('coverage').textContent.includes('0 of 1 matches'));
+  el('compatible').click();
+  verify(!count() && el('inspect').disabled);
+  edit('field', 'ccsd-density');
+  verify(count() === 1 && !el('inspect').disabled && el('mo').disabled);
+  edit('field', 'rhf-mo'); edit('filter', '');
+  const compatible = count();
+  verify(compatible > 0 && compatible < 100);
+  edit('mo', '145'); verify(count() === 0);
+  edit('mo', '24'); verify(count() === 100);
+  edit('filter', 'frame-000322'); verify(count() === 1);
+  el('inspect').click(); await wait(() => el('result').textContent.length > 0);
+  const boundary = JSON.parse(el('result').textContent);
+  edit('filter', 'no-such-sample');
+  verify(!count() && el('inspect').disabled && !el('result').textContent && el('save').disabled);
+  edit('filter', ''); el('compatible').click();
   const results = [];
   for (const [sampleId, field, index] of [['qm9_000003:frame-000322', 'rhf-mo', 1], ['qm9_000004:frame-000234', 'ccsd-density', null]]) {
     phase = field;
@@ -16,6 +42,7 @@ try {
     el('inspect').click(); await wait(() => el('result').textContent.length > 0);
     results.push(JSON.parse(el('result').textContent));
   }
+  results.push(boundary);
   phase = 'cancel';
   el('sample').value = 'qm9_000003:frame-000322'; el('field').value = 'rhf-mo';
   el('sample').dispatchEvent(new Event('change')); el('inspect').click(); el('cancel').click();
@@ -25,7 +52,7 @@ try {
   el('sample').value = 'qm9_000251:frame-000233'; el('sample').dispatchEvent(new Event('change')); el('inspect').click();
   await wait(() => el('status').textContent === 'Selected field assets unavailable.');
   await fetch('/__cafes-result', { method: 'POST', headers: { 'content-type': 'application/json',
-    'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify({ ok: true, results, cancelled, unavailable: true }) });
+    'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify({ ok: true, results, cancelled, unavailable: true, compatible }) });
 } catch {
   await fetch('/__cafes-result', { method: 'POST', headers: { 'content-type': 'application/json',
     'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify({ ok: false, phase }) });
