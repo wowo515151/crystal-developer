@@ -9,7 +9,7 @@
     "apps/headless/src/retained-geometry-projection.ts": "c79a134fa2c161849fcf53610b5980084e6ad42134b16d06645134203f1fca07",
     "apps/headless/src/retained-reciprocal-plane.ts": "c150608a4ce3bda98772a3b701c19dc7737279cf02974681a96ea10bf3114f5b",
     "apps/headless/src/retained-structure-host.ts": "21463e8344a5327c7eef325ad5b2b3636cb404c96b2e888cce72cd790e15e59a",
-    "apps/web/owned-workbench/retained-plane-view.mjs": "86f42302416128efc19ae00a60c18753c2f4556c67427235e8685b25897a317a",
+    "apps/web/owned-workbench/retained-plane-view.mjs": "973321789d602ed1a2dd9d870268389d1b3d02afb64f76942b68d102bbe5e8b4",
     "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/compositions_000_ee73941431856fe4.json": "ee73941431856fe4605a41387b9c91159e76b974498b997d46406eaa3c6a69f5",
     "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/literature_9372468ea2c73fcd.json": "9372468ea2c73fcd1b1fb0adf6bb349c30e4a77996f94866ce6c5a526ff14042",
     "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/reference_9ef973f9ccdf8fef.json": "9ef973f9ccdf8fefb2209d0e771e285fc0965887bd14e69761da5f70f264747c",

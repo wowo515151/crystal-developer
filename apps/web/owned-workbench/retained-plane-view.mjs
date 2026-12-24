@@ -559,7 +559,7 @@ export function mountRetainedPlaneView(root, host) {
     }
     const body = table.createTBody();
     const rows = [
-      ['File availability', file ? 'Filename ' + file.id + ' (' + file.bytes + ' bytes) is indexed; archive not opened or staged.' : 'No filename match in the three JARVIS-WTB 3D v1 lists.'],
+      ['File availability', file ? 'Filename ' + file.fileId + ' (' + file.bytes + ' bytes) is indexed; archive not opened or staged.' : 'No filename match in the three JARVIS-WTB 3D v1 lists.'],
       ['Admission', '0 electronic models admitted; a filename does not establish model identity.'],
       ['Reuse terms', 'The version declares CC BY 4.0; embedded file notices have not been checked.'],
       ['NIST reference', file ? 'JARVIS-DFT lists ' + file.functional + ' and SCF gap ' + file.referenceGap + '; this is the same record ID, not a verified electronic-file match.' : 'No NIST electronic reference is listed for this record ID.'],
