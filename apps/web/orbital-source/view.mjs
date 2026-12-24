@@ -21,6 +21,11 @@ export function mountOrbitalSource(root, { save, inspectSaved, compareSaved, exp
     <label>Calculation <select data-part="dataset"></select></label>
     <label>Field <select data-part="field"></select></label>
     <p data-part="selected-availability" role="status"></p>
+    <section data-part="field-actions" hidden>
+      <h3>Available actions for this field</h3>
+      <p data-part="field-action-status" role="status"></p>
+      <p data-part="field-method-limits"></p>
+    </section>
     <fieldset data-part="al-controls" hidden>
       <legend>Aluminium density · 50 × 50 × 50 samples</legend>
       <p>Choose a 4 × 4 patch in the deposited grid. The source was sampled every third point from a 150 × 150 × 150 grid. Density units follow the assumed Quantum ESPRESSO convention.</p>
@@ -174,6 +179,29 @@ export function mountOrbitalSource(root, { save, inspectSaved, compareSaved, exp
     el('selected-availability').textContent = !selected ? '' : isStaged(selected)
       ? 'Asset listed in this workbench release. Its bytes are verified when inspected.'
       : 'Listed in the pinned baseline manifest and matches reader format rules. Its field bytes are not in this workbench release.';
+    showFieldActions(dataset, selected);
+  }
+  function showFieldActions(dataset, selected) {
+    const panel = el('field-actions');
+    panel.hidden = !selected;
+    if (!selected) return;
+    if (!isStaged(selected)) {
+      el('field-action-status').textContent =
+        'No field action is available here because the data bytes are absent from this release.';
+      el('field-method-limits').textContent =
+        'Select an included field or use a separately provisioned, reviewed data host.';
+      return;
+    }
+    el('field-action-status').textContent =
+      'Available method · orbital-source.inspect@1: inspect up to 32 stored grid samples and retain the observation in the current project.';
+    const layerComparison = dataset.id === 'materials-cloud-al-neutral' &&
+      selected.fieldId === 'neutral-electron-density'
+      ? ' The view can also compare two layers over matching 4 × 4 grid positions.'
+      : '';
+    el('field-method-limits').textContent = (selected.quantity === 'electron-density'
+      ? 'The installed method reads density samples. It does not calculate a band structure or attribute density to an orbital. Band weights and transport require compatible periodic electronic data and methods.'
+      : 'The installed method reads stored scalar values. It does not calculate band weights, assign orbital contributions, or calculate transport. Those operations require compatible periodic electronic data and methods.') +
+      layerComparison;
   }
   function fields() {
     const dataset = datasets.find(d => d.datasetId === el('dataset').value);

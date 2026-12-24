@@ -7,6 +7,23 @@ Retain saves against the selected project revision. Saved observations and
 research-package text are inspected without fetching or executing source data.
 Imported JSON cannot authorize a save.
 
+## Available field actions
+
+For a field with bytes in this release, **Available actions for this field**
+shows the installed `orbital-source.inspect@1` method. It reads up to 32
+user-selected grid samples. For the aluminium density, the view also
+subtracts two sampled 4 × 4 grid layers. These observations may be retained
+in the current project. A field listed only in the baseline manifest has no
+available action in this release; the interface reports the missing bytes
+before inspection.
+
+No band-structure, band-weight, orbital-attribution or transport method is
+registered for this field view. The aluminium record supplies scalar
+electron density and not a per-band projection. Compatible periodic
+electronic inputs and separate supported methods are required for those
+calculations. Stored scalar orbital fields, if provisioned, remain samples
+until a compatible method and its input contract are available.
+
 ## Locate density in the aluminium grid
 
 Load the list and select the Materials Cloud aluminium calculation and

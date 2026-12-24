@@ -193,6 +193,9 @@ function workerMatrixProbe() {
       'FIELD_MANIFEST_FIELD_STATUS');
     check(field('selected-availability').textContent.includes('bytes are not in this workbench release'),
       'FIELD_MANIFEST_BYTES_STATUS');
+    check(field('field-action-status').textContent.includes('No field action is available') &&
+      field('field-method-limits').textContent.includes('bytes are absent from this release'),
+      'FIELD_MANIFEST_METHOD_UNAVAILABLE');
     let manifestOnlyFetches = 0;
     const originalFetch = window.fetch;
     window.fetch = (...args) => {
@@ -212,6 +215,11 @@ function workerMatrixProbe() {
     field('dataset').value = 'materials-cloud-al-neutral';
     field('dataset').dispatchEvent(new Event('change'));
     check(!field('al-controls').hidden && field('field').value === 'neutral-electron-density', 'FIELD_SELECTION');
+    check(field('field-action-status').textContent.includes('orbital-source.inspect@1') &&
+      field('field-action-status').textContent.includes('inspect up to 32 stored grid samples') &&
+      field('field-method-limits').textContent.includes('does not calculate a band structure') &&
+      field('field-method-limits').textContent.includes('compare two layers'),
+      'FIELD_METHOD_SCOPE');
     const setGrid = (name, n) => {
       field(name).value = String(n); field(name).dispatchEvent(new Event('input'));
     };
