@@ -66,7 +66,7 @@ jobs:
           verifier='scripts/verify-chain-campaign-browser.mjs'
           if [[ "$PROBE_SCOPE" == owned-settlement ]]; then
             profile='solver-pipeline/hosted-owned-campaign-settlement/profile.json'
-            source_count=368
+            source_count=370
             asset_count=23
             verifier='scripts/verify-owned-chain-campaign-browser.mjs'
           fi

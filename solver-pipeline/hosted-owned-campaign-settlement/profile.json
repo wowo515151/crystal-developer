@@ -684,6 +684,11 @@
       "sha256": "f7cd04a85903a903dd1efbd9dd8f71b2f3d9cc2427df89e617e625c30499c9db"
     },
     {
+      "path": "dataviewer/solvers/adapters/gpujs-matmul-worker.js",
+      "gitBlob": "acdc1e012732c8ec2727f190929f567e9d51965f",
+      "sha256": "066606bf337db610b61941be8c63732ce2b9c7769a50752848401ce71962637e"
+    },
+    {
       "path": "dataviewer/solvers/adapters/molstar-view-contract.mjs",
       "gitBlob": "f741be0ca84e17429f5380a1694ecf48d6ce338b",
       "sha256": "aa81a47b24b792b9a0cfa18936c81c5fcbe795f4b419d95286d08bf71abe69b4"
@@ -712,6 +717,11 @@
       "path": "dataviewer/solvers/adapters/openchemlib-single.mjs",
       "gitBlob": "f3e0638de8da848024a2ee907b3649e776c0a867",
       "sha256": "89dc862f7114e7b2ccbce90c77ff513d7ccf8f781e8cefbbe99e96f8756f5b95"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/openchemlib-worker.mjs",
+      "gitBlob": "f48b5cb116124308406e5822b7a26561b0b1b7c6",
+      "sha256": "2450ed62fc1aef5fd0aa4362137f052978744918dff327533af1322316534453"
     },
     {
       "path": "dataviewer/solvers/adapters/rdkit-descriptors-contract.mjs",
@@ -1830,8 +1840,8 @@
     },
     {
       "path": "scripts/verify-owned-chain-campaign-browser.mjs",
-      "gitBlob": "d45628194319b702856c0de97da15e38727209a3",
-      "sha256": "51bf4700ad82d8e66df70903a9e9b406b8c27dfba562170754beadd77f4814b4"
+      "gitBlob": "fc716dfb5fc7dd1302476a8069d362be9b1952f0",
+      "sha256": "709758e6219ba243cf9d00b27ad32e47dae3990b213dac7df99665e8caadabd3"
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",

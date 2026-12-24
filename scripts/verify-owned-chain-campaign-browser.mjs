@@ -31,9 +31,9 @@ for (const item of [...profile.files, ...profile.assets]) {
 }
 const manifestPath = 'scripts/owned-workbench-manifest.json';
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-const buildInputs = [...manifest.modules, ...manifest.assets, ...manifest.notices,
+const buildInputs = [...manifest.modules, ...manifest.assets, ...(manifest.browserWorkers ?? []), ...manifest.notices,
   manifest.entry, manifest.html, manifest.style];
-check(manifest.version === 1 && buildInputs.length === 386 &&
+check(manifest.version === 1 && buildInputs.length === 388 &&
   buildInputs.every(item => pinned.has(item.path)) &&
   ['scripts/owned-workbench-manifest.json','scripts/build-owned-workbench.mjs','scripts/local-static-host.mjs',
     'apps/web/chain-campaign/hosted-workbench-fixture.mjs','scripts/verify-owned-chain-campaign-browser.mjs']
