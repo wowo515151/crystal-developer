@@ -267,6 +267,42 @@ try {
     throw Error('EXPORT_CANCELLED_AFTER_DISPATCH');
   const interruptedCounts = { completed: interruptedCompleted.length, cancelled: interruptedCancelled.length,
     withheld: interruptedWithheld.length, excluded: interruptedExport.rows.filter(row => row.status === 'excluded').length };
+  const partialStatus = el('comparison').textContent;
+  const partialSnapshotNoAutorun = el('result').textContent === '' && el('run').disabled &&
+    partialStatus.includes('1 completed retained') && partialStatus.includes('cancelled') && partialStatus.includes('pending');
+  if (!partialSnapshotNoAutorun || interruptedCompleted.length !== 1 || interruptedCancelled.length !== 1 ||
+      interruptedWithheld.length !== 23 || !interruptedExport.rows.every(row =>
+        row.status !== 'completed' || (row.output && row.inputs && /^[a-f0-9]{64}$/.test(row.output.sha256))))
+    throw Error('PARTIAL_SNAPSHOT_STATUS');
+  el('retain-comparison').click();
+  await wait(() => el('status').textContent.startsWith('Local history saved.'));
+  const partialEnvelope = JSON.parse(localStorage.getItem(historyKey));
+  const partialStored = partialEnvelope.body.rows.filter(row => row.state === 'completed').length === 1 &&
+    partialEnvelope.body.rows.filter(row => row.state === 'cancelled').length === 1 &&
+    partialEnvelope.body.rows.filter(row => row.state === 'pending').length === 23 &&
+    partialEnvelope.body.rows.filter(row => row.state === 'excluded').length === 3;
+  const staleDigestEnvelope = { ...partialEnvelope, sha256: '0'.repeat(64) };
+  localStorage.setItem(historyKey, JSON.stringify(staleDigestEnvelope));
+  el('restore-comparison').click();
+  await wait(() => el('status').textContent.startsWith('History rejected.'));
+  const digestRejected = ![...el('screen-rows').rows].some(row => row.querySelector('details'));
+  const staleSiteBody = structuredClone(partialEnvelope.body);
+  staleSiteBody.rows[0].sites++;
+  localStorage.setItem(historyKey, JSON.stringify({ body: staleSiteBody,
+    sha256: await sha256Text(canonicalPackJson(staleSiteBody)) }));
+  el('restore-comparison').click();
+  await wait(() => el('status').textContent.startsWith('History rejected.'));
+  const sourceSiteRejected = ![...el('screen-rows').rows].some(row => row.querySelector('details'));
+  el('retain-comparison').click();
+  await wait(() => el('status').textContent.startsWith('Local history saved.'));
+  el('restore-comparison').click();
+  await wait(() => el('status').textContent === 'History inspected. No calculation ran.');
+  const recalledPartialInertly = el('result').textContent === '' && el('run').disabled &&
+    [...el('screen-rows').rows].filter(row => row.dataset.applicable === 'true').every(row =>
+      row.dataset.state === 'pending') && [...el('screen-rows').rows].filter(row =>
+      row.querySelector('summary')?.textContent === 'Untrusted retained history').length === 1;
+  if (!partialStored || !digestRejected || !sourceSiteRejected || !recalledPartialInertly) throw Error('PARTIAL_RECALL');
+  el('forget-comparison').click();
   el('compare').click();
   if (el('comparison-export').value) throw Error('EXPORT_NEXT_RUN_INVALIDATION');
   await wait(() => el('comparison').textContent.includes('25 completed'));
@@ -372,6 +408,9 @@ try {
       completed: completedExport.length, excluded: excludedExport.length, failed: 0,
       sourceBoundInputsVerified: true, comparedValuesVerified: true },
     interruptedComparison: interruptedCounts,
+    partialSnapshot: { stored: partialStored, explicitStatus: partialStatus, noAutorun: partialSnapshotNoAutorun,
+      staleDigestRejected: digestRejected, staleSourceSiteRejected: sourceSiteRejected,
+      sameSelectionExplicitRecallInert: recalledPartialInertly },
     indexedCells, absentSi,
     staleWriteCancelled: true }));
   sessionStorage.setItem('retained-plane-reload-check', '1');

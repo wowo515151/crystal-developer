@@ -131,6 +131,11 @@ try {
     check(report.interruptedComparison?.completed >= 1 && report.interruptedComparison?.cancelled >= 1 &&
       report.interruptedComparison?.withheld >= 0 && report.interruptedComparison?.excluded === 3,
       'BROWSER_CANCELLED_COMPARISON_STATES');
+    check(report.partialSnapshot?.stored === true && report.partialSnapshot?.noAutorun === true &&
+      report.partialSnapshot?.staleDigestRejected === true && report.partialSnapshot?.staleSourceSiteRejected === true &&
+      report.partialSnapshot?.sameSelectionExplicitRecallInert === true &&
+      report.partialSnapshot?.explicitStatus?.includes('1 completed retained') === true,
+      'BROWSER_PARTIAL_SNAPSHOT_REINSPECTION');
     check(report.phase === 'forgotten-reload' && report.ok === true && report.absentImmediately === true &&
       report.absentAfterReload === true && report.unrelatedPreserved === true && report.projectless === true &&
       report.livePreserved === true && report.displayCleared === true && report.staleReadCleared === true &&
@@ -184,6 +189,7 @@ try {
         exactJSONRows: true, exactInputsAndOutput: true, redactedProjectAndHistoryMetadata: true,
         editInvalidation: true, cancellationAndWithheldStates: true, dispatchedCancellationVerified: true,
         interruptedCounts: report.interruptedComparison },
+      partialSnapshotReinspection: report.partialSnapshot,
       forgetHistory: { exactOwnedKeyAbsentImmediately: report.absentImmediately,
         absentAfterReload: report.absentAfterReload, unrelatedStoragePreserved: report.unrelatedPreserved,
         liveComparisonPreserved: report.livePreserved, retainedDisplayCleared: report.displayCleared,

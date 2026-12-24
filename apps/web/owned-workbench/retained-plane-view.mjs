@@ -69,10 +69,17 @@ export function mountRetainedPlaneView(root, host) {
     comparing = false;
     comparisonInterrupted = true;
     for (const row of coverage) if (row.state === 'dispatched') row.state = 'cancelled';
-    el('comparison').textContent = 'Comparison stopped. Completed rows remain visible.';
+    const completed = coverage.filter(row => row.state === 'completed').length;
+    const cancelled = coverage.filter(row => row.state === 'cancelled').length;
+    const pending = coverage.filter(row => row.applicable && row.state === 'pending').length;
+    el('comparison').textContent = completed
+      ? 'Comparison stopped · ' + completed + ' completed retained · ' + cancelled + ' cancelled · ' + pending + ' pending. Explicitly retain or calculate again.'
+      : cancelled
+        ? 'Comparison stopped · no completed rows · ' + cancelled + ' cancelled · ' + pending + ' pending. No result is available to retain.'
+        : 'Comparison stopped before any row was dispatched. No result is available to retain.';
     listCoverage();
     el('compare').disabled = !coverage.some(row => row.state === 'pending' || row.state === 'cancelled');
-    el('retain-comparison').disabled = !coverage.length;
+    el('retain-comparison').disabled = !coverage.some(row => row.state === 'completed');
   }
   function resetCoverage() {
     coverage = [];
