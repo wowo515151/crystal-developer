@@ -39,6 +39,9 @@ test('export inventories bind retained route/cost evidence and native model decl
     packageId: 'research:inventory', createdAt: services.timestamp(), producer: { id: 'fixture:producer', version: '1' }
   }, hash, async () => ({ runId: run.runId, events: { status: 'unavailable', reason: 'not-retained' }, artifacts: payloads }));
   const opened = await inspectProjectResearchPackageArtifacts(sealed.text, store.services, hash);
+  const declaration = opened.manifest.entries.find(item => item.id === 'entry:dependency-declarations')?.data;
+  assert.deepEqual(Object.keys(JSON.parse(String(declaration))).sort(),
+    ['conflicts','dependencyInventory','models','packs','rightsAssessment','runtime']);
   assert.deepEqual(opened.inventories, { artifactIndex: 'history-consistent', dependencyDeclarations: 'history-consistent',
     rightsDisclosure: 'manifest-consistent' });
   const rights = opened.manifest.entries.find(item => item.id === 'entry:dependency-rights').data;
