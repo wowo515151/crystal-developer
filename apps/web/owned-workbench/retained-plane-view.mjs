@@ -63,7 +63,7 @@ export function mountRetainedPlaneView(root, host) {
     el('saved-comparison').replaceChildren();
     if (el('comparison-export')) el('comparison-export').value = '';
     el('preview').textContent = ''; el('result').textContent = ''; el('run').disabled = true; el('save').disabled = true; };
-  let choices = [];
+  let choices = [], methodCandidateIds = new Set();
   let coverage = [], screenedIndices, comparing = false, comparisonInterrupted = false, historyGeneration = 0;
   const comparisonHistoryKey = 'crystal-developer:retained-plane-history:v1';
   function stopComparison() {
@@ -514,17 +514,15 @@ export function mountRetainedPlaneView(root, host) {
     const formula = el('formula').value;
     const index = el('wtb').value;
     const recordQuery = el('record-query').value.trim().toUpperCase();
-    const methodRows = new Set(queryRetainedElectronicCandidates(choices,
-      { operation: 'filter', method: retainedElectronicMethod, candidatesOnly: true }).rows.map(row => row.structureId));
     return choices.filter(item => (!formula || item.formula === formula) &&
       (!recordQuery || item.id.toUpperCase().includes(recordQuery)) &&
-      (!index || (index === 'listed' ? methodRows.has(item.structureId) : !methodRows.has(item.structureId))));
+      (!index || (index === 'listed' ? methodCandidateIds.has(item.structureId) : !methodCandidateIds.has(item.structureId))));
   }
   function filterStructures() {
     clear();
     resetCoverage();
     const matches = matchingStructures();
-    const listed = matches.filter(item => methodRows.has(item.structureId)).length;
+    const listed = matches.filter(item => methodCandidateIds.has(item.structureId)).length;
     el('wtb-count').textContent = matches.length + ' of ' + choices.length + ' structures shown. ' +
       listed + ' exact-record filename candidates for ' + retainedElectronicMethod + '. 0 electronic models admitted.';
     const select = el('structure');
@@ -545,6 +543,7 @@ export function mountRetainedPlaneView(root, host) {
     el('project-controls').hidden = !current;
     el('records').textContent = ''; el('package').value = ''; resetInspection();
     choices = [];
+    methodCandidateIds = new Set();
     resetCoverage();
     describeElectronicSource();
     el('formula').replaceChildren(new Option('All formulas', ''));
@@ -589,6 +588,8 @@ export function mountRetainedPlaneView(root, host) {
         formula: catalogue.get('compositions', compositionId).formulaLabel,
         sites: catalogue.get('structures', structureId).sites.length
       }));
+      methodCandidateIds = new Set(queryRetainedElectronicCandidates(choices,
+        { operation: 'filter', method: retainedElectronicMethod, candidatesOnly: true }).rows.map(row => row.structureId));
       const formulas = [...new Set(choices.map(item => item.formula))].sort();
       el('formula').replaceChildren(new Option('All formulas', ''), ...formulas.map(f => new Option(f, f)));
       el('formula').disabled = false;
