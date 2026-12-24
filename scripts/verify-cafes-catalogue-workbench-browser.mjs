@@ -24,7 +24,8 @@ const selections = [{ sampleId: 'qm9_000003:frame-000322', field: 'rhf-mo', inde
   { sampleId: 'qm9_000172:frame-000248', field: 'ccsd-density', indices: [0, 1] },
   { sampleId: 'qm9_000003:frame-000322', field: 'rhf-mo', index: 24, indices: [0, 1] }];
 const native = [];
-for (const selection of selections) native.push(await inspectNativeCafesCatalogueField(selection));
+const sampleIndices = [0,1,36,1296];
+for (const selection of selections) native.push(await inspectNativeCafesCatalogueField({ ...selection, indices: sampleIndices }));
 const temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'cafes-workbench-'));
 const nonce = randomBytes(24).toString('hex'), prefix = '/crystal-developer/';
 let browser, server, timer, origin, diagnostic = '', result, browserExitObserved = false, serverClosed = false, tempRemoved = false;
@@ -134,13 +135,27 @@ try {
   browser.once('exit', () => reject(Error(/No usable sandbox|Failed to move to new namespace/i.test(diagnostic) ? 'BROWSER_SANDBOX' : 'BROWSER_EXIT')));
   timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
   const report = await outcome;
-  check(report.ok, 'FIXTURE_' + (['discovery','load','rhf-mo','ccsd-density','cancel','payload-diagnostics',
+  check(report.ok, 'FIXTURE_' + (['discovery','load','grid-boundary','rhf-mo','ccsd-density','cancel','payload-diagnostics',
     'missing-fixture','index-reload','failed-index'].includes(report.phase) ? report.phase : 'other'));
   check(beforeReload?.catalogue === 1 && beforeReload.stage === 1 &&
     reads.catalogue === 3 && reads.stage === 3 && reads.payload === beforeReload.payload &&
     reads.payload >= selections.length + 4 && reads.payload <= selections.length + 5, 'PINNED_INDEX_READS');
   const indexRows = JSON.parse(readFileSync('electronic-pipeline/fixtures/cafes-qm9/catalogue/catalogue.json')).samples
     .filter(row => row.status === 'retained');
+  check(report.coordinates?.length === native.length, 'SAMPLE_TABLE_COUNT');
+  for (const [n, field] of native.entries()) {
+    const [,ny,nz] = field.dimensions;
+    const displayed = report.coordinates[n];
+    check(displayed.length === sampleIndices.length && field.coordinateUnits === 'angstrom', 'SAMPLE_UNITS');
+    for (const [position, [grid, point]] of displayed.entries()) {
+      const [i,j,k] = grid.split(', ').map(Number);
+      check([i,j,k].every((v,d) => Number.isInteger(v) && v >= 0 && v < field.dimensions[d]) &&
+        (i * ny + j) * nz + k === sampleIndices[position] && (position !== 3 || i > 0), 'GRID_ORDER');
+      const xyz = point.split(', ').map(Number);
+      check(xyz.length === 3 && xyz.every((v,d) => Math.abs(v - (field.origin[d] +
+        i * field.axes[0][d] + j * field.axes[1][d] + k * field.axes[2][d])) <= 5.01e-7), 'CARTESIAN_POSITION');
+    }
+  }
   check(report.ok && report.compatible === indexRows.filter(row => row.nmo >= 25).length, 'INDEX_FILTER');
   const find = query => dispatchCafesCatalogueDerivedAgent(JSON.stringify({ protocolVersion: 1,
     requestId: 'field-search', method: 'cafes.catalogue.derived.find', arguments: [query] })).then(JSON.parse);
@@ -174,6 +189,7 @@ try {
       changedPayload: true, failedReloadClearsCatalogue: true },
     distinctFrames: new Set(native.map(item => item.sampleId)).size, sameFormulaDistinctFrames: true,
     beforeReload, reads, verifiedIndexReuse: true, failedRefreshInvalidated: true,
+    sampleIndices, checkedCoordinates: native.length * sampleIndices.length, coordinateUnits: 'angstrom',
     scope: 'opt-in retained catalogue, 4 orbital and 3 density displays on 6 frames with isolated failure fixtures' };
 } finally {
   clearTimeout(timer);

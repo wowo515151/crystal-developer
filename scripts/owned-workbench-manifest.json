@@ -1395,7 +1395,7 @@
     },
     {
       "path": "apps/web/cafes-field/view.mjs",
-      "sha256": "71fd9bf16ca4b5bb828d7da9b8d5d93e4dee88471912ebfd7a513f6c14b78e4f"
+      "sha256": "d2f818e51abf0a9310c649b57c9217a7481f3b84f053bcf495e855a17d719e95"
     },
     {
       "path": "packages/data/src/cafes-browser-catalogue.mjs",

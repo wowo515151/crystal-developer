@@ -16,6 +16,12 @@ try {
   };
   const count = () => el('sample').options.length;
   const verify = ok => { if (!ok) throw Error('DISCOVERY'); };
+  const coordinates = [];
+  function recordGrid(observation) {
+    const rows = [...el('values').rows].map(row => [...row.cells].slice(2).map(cell => cell.textContent));
+    verify(rows.length === 4 && rows.every(row => row.length === 2) && observation.coordinateUnits === 'angstrom');
+    coordinates.push(rows);
+  }
   edit('filter', ' H2O ');
   verify(count() === 1 && el('sample').value === 'qm9_000003:frame-000322' && el('mo').max === '24');
   edit('mo', '25');
@@ -35,8 +41,13 @@ try {
   edit('filter', ''); edit('field', 'rhf-mo');
   edit('mo', '24'); verify(count() === 100);
   edit('filter', 'frame-000322'); verify(count() === 1);
+  phase = 'grid-boundary';
+  edit('indices', '35000'); el('inspect').click();
+  verify(el('status').textContent.includes('distinct grid indices') && !el('result').textContent && el('observation').hidden);
+  edit('indices', '0,1,36,1296');
   el('inspect').click(); await wait(() => el('result').textContent.length > 0);
   const boundary = JSON.parse(el('result').textContent);
+  recordGrid(boundary);
   edit('filter', 'no-such-sample');
   verify(!count() && el('inspect').disabled && !el('result').textContent && el('save').disabled);
   edit('filter', ''); el('compatible').click();
@@ -58,9 +69,11 @@ try {
       el('quantity').textContent.includes(field === 'rhf-mo' ? 'Orbital amplitude' : 'Electron density') &&
       el('quantity').textContent.includes(observed.units) && el('values').rows.length === observed.samples.length &&
       observed.samples.every((row,i) => el('values').rows[i].cells[1].textContent === String(row.value)));
+    recordGrid(observed);
     results.push(observed);
   }
   results.push(boundary);
+  coordinates.push(coordinates.shift());
   verify(new Set(results.map(item => item.sampleId)).size === 6 &&
     results[4].source.geometryFrameSHA256 !== results[5].source.geometryFrameSHA256 &&
     results[4].derivedCubeSHA256 !== results[5].derivedCubeSHA256);
@@ -99,7 +112,7 @@ try {
   verify(rejectedStale);
   await fetch('/__cafes-result', { method: 'POST', headers: { 'content-type': 'application/json',
     'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify({ ok: true, results,
-      cancelled, unavailable: true, compatible, failures, staleIndexCleared }) });
+      cancelled, unavailable: true, compatible, failures, staleIndexCleared, coordinates }) });
 } catch {
   await fetch('/__cafes-result', { method: 'POST', headers: { 'content-type': 'application/json',
     'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify({ ok: false, phase }) });

@@ -20,7 +20,8 @@ export function mountCafesField(root, project = null) {
       <h3 data-part="identity"></h3>
       <p data-part="method"></p>
       <table><caption data-part="quantity"></caption>
-        <thead><tr><th scope="col">Grid index</th><th scope="col">Sample value</th></tr></thead>
+        <thead><tr><th scope="col">Grid index</th><th scope="col">Sample value</th>
+          <th scope="col">Grid (i, j, k)</th><th scope="col">Position (x, y, z) in Å</th></tr></thead>
         <tbody data-part="values"></tbody>
       </table>
     </section>
@@ -66,6 +67,8 @@ export function mountCafesField(root, project = null) {
       (mo ? 'Orbital phase is arbitrary. These signed values are amplitudes.'
         : 'This is the stored molecular density summed over spins.');
     el('quantity').textContent = (mo ? 'Orbital amplitude' : 'Electron density') + ' (' + value.units + ')';
+    // Stored-QH9 writes the CUBE array with the third axis varying fastest.
+    const [,ny,nz] = value.dimensions;
     for (const { index, value: sample } of value.samples) {
       const row = el('values').insertRow();
       const header = document.createElement('th');
@@ -73,6 +76,11 @@ export function mountCafesField(root, project = null) {
       header.textContent = String(index);
       row.append(header);
       row.insertCell().textContent = String(sample);
+      const ijk = [Math.floor(index / (ny * nz)), Math.floor(index / nz) % ny, index % nz];
+      row.insertCell().textContent = ijk.join(', ');
+      const point = value.origin.map((origin, component) => origin +
+        ijk.reduce((sum, step, axis) => sum + step * value.axes[axis][component], 0));
+      row.insertCell().textContent = point.map(x => Number.isFinite(x) ? x.toFixed(6) : 'unavailable').join(', ');
     }
     el('observation').hidden = false;
     show(value);
@@ -177,7 +185,7 @@ export function mountCafesField(root, project = null) {
     const sampleId = el('sample').value, field = el('field').value;
     const parts = el('indices').value.split(',').map(s => s.trim());
     if (!rows.some(r => r.sampleId === sampleId) || !parts.length || parts.length > 32
-      || parts.some(s => !/^\d+$/.test(s)) || new Set(parts.map(Number)).size !== parts.length) {
+      || parts.some(s => !/^\d+$/.test(s) || Number(s) >= 35000) || new Set(parts.map(Number)).size !== parts.length) {
       status('Select a sample and enter 1â€“32 distinct grid indices.'); controller = null; el('cancel').disabled = true; return;
     }
     const selection = { sampleId, field, indices: parts.map(Number), ...(field === 'rhf-mo' ? { index: Number(el('mo').value) } : {}) };
