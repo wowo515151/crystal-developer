@@ -53,12 +53,24 @@ This does not establish the workstation's complete history or global state.
 
 ## Pages and rollback review
 
-Pages use remains held. The release workflows retain the guard
-`vars.CAMPAIGN_DEPLOYMENT_HOLD != 'true'` alongside hosted authorization,
-default-branch and successful-build/artifact requirements. Do not change flags
-or dispatch a publisher to test the hold. The
+The earlier source-only observation did not dispatch Pages or change the
+campaign hold. Its no-dispatch statement describes that operation. The release
+workflows retain the guard `vars.CAMPAIGN_DEPLOYMENT_HOLD != 'true'` alongside
+hosted authorization, default-branch and successful-build/artifact requirements.
+Do not change flags or dispatch a publisher to test the hold. The
 [release packaging](release-packaging.md) and [Pages readiness](pages-readiness.md)
 documents describe release identity and verification boundaries.
+
+A later reviewed source change was pushed to main at
+`e30a1204735b954ab3e319a6eb49501094c76a78`.
+[Run 51440325522](https://github.com/wowo515151/crystal-developer/actions/runs/51440325522)
+completed the hosted build, deployment and actual-origin read-only verification
+on attempt 1. The observed site contained 965 files and 87,206,989 bytes.
+The public solver check passed 177 checks across 19 active routes, with 14 held
+checks and Molstar and webgpu-q withheld. Strict live-source checks were skipped.
+The later read-only metadata and notice audit checked the named bodies and
+declared identities. It did not independently verify all file bytes, transitive
+rights or the contents of the staged LAMMPS source archive.
 
 For rollback review, identify the prior verified source, release, inventory,
 workflow run and deployment receipt. Review the proposed restoration and its
@@ -66,5 +78,6 @@ dependencies before any authorized release. A reviewed ordinary revert on the
 default branch can restore source through the normal process once release is
 authorized and the hold is independently resolved. The normal publisher must
 build and verify the exact resulting source and the deployed origin must be
-checked against its new receipt. No rollback, Pages dispatch or restoration was
-performed here. Historical releases do not qualify the current source.
+checked against its new receipt. No rollback or restoration was performed.
+The deployment and subsequent read-only audit do not close the full campaign
+or qualify later source changes.
