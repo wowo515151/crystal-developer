@@ -73,8 +73,12 @@ try {
   const report = await outcome;
   if (!report.ok) {
     const phases = ['project', 'load', 'check', 'run', 'unsupported', 'cancel', 'stale', 'save', 'read', 'export', 'tamper', 'reopen'];
-    throw Error('BROWSER_FIXTURE_' + (phases.includes(report.phase) ? report.phase.toUpperCase() : 'UNKNOWN')
-      + (report.code === 'LOAD_UNAVAILABLE' ? '_UNAVAILABLE' : ''));
+    const phase = phases.includes(report.phase) ? report.phase.toUpperCase() : 'UNKNOWN';
+    const exportCodes = new Set(['EXPORT_TIMEOUT','EXPORT_STATUS_CHANGED','EXPORT_VALIDATION_FAILED',
+      'EXPORT_RESOURCE_LIMIT','EXPORT_INTEGRITY_MISMATCH','EXPORT_REFERENCE_UNRESOLVED']);
+    const suffix = report.phase === 'export' && exportCodes.has(report.code) ? '_' + report.code.slice('EXPORT_'.length)
+      : report.phase === 'load' && report.code === 'LOAD_UNAVAILABLE' ? '_UNAVAILABLE' : '';
+    throw Error('BROWSER_FIXTURE_' + phase + suffix);
   }
   check(report.unsupported === true, 'BROWSER_UNSUPPORTED_ASSERTION');
   check(report.cancelled === true, 'BROWSER_CANCEL_ASSERTION');

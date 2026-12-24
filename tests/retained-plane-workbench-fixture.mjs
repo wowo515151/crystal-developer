@@ -4,6 +4,8 @@ const wait = async f => {
   const deadline = Date.now() + 40000;
   while (!f()) { if (Date.now() > deadline) throw Error('TIMEOUT'); await new Promise(r => setTimeout(r, 20)); }
 };
+const exporterCodes = new Set(['EXPORT_TIMEOUT','EXPORT_STATUS_CHANGED','EXPORT_VALIDATION_FAILED',
+  'EXPORT_RESOURCE_LIMIT','EXPORT_INTEGRITY_MISMATCH','EXPORT_REFERENCE_UNRESOLVED']);
 let phase = 'project';
 async function report(value) {
   await fetch('/__plane-result', { method: 'POST', headers: { 'content-type': 'application/json',
@@ -51,7 +53,14 @@ try {
   el('read').click(); await wait(() => !!el('records').textContent);
   const saved = JSON.parse(el('records').textContent);
   phase = 'export';
-  el('export').click(); await wait(() => !!el('package').value);
+  el('package').value = '';
+  const priorStatus = el('status').textContent;
+  el('export').click(); await wait(() => !!el('package').value || !!el('status').textContent && el('status').textContent !== priorStatus);
+  if (!el('package').value) {
+    const status = el('status').textContent;
+    const code = 'EXPORT_' + status;
+    throw Error(exporterCodes.has(code) ? code : 'EXPORT_STATUS_CHANGED');
+  }
   const packageText = el('package').value;
   el('inspect').click(); await wait(() => !!el('inspection').textContent);
   const inspected = JSON.parse(el('inspection').textContent);
@@ -69,4 +78,9 @@ try {
   const reopened = JSON.parse(el('records').textContent);
   await report({ ok: true, result, displayed, unsupported, cancelled, stale, saveSuppressed,
     saved, inspected, reopened, tamperRejected });
-} catch (error) { await report({ ok: false, phase, code: error?.message === 'LOAD_UNAVAILABLE' ? 'LOAD_UNAVAILABLE' : 'UNCLASSIFIED' }); }
+} catch (error) {
+  const code = phase === 'export'
+    ? exporterCodes.has(error?.message) ? error.message : error?.message === 'TIMEOUT' ? 'EXPORT_TIMEOUT' : 'UNCLASSIFIED'
+    : error?.message === 'LOAD_UNAVAILABLE' ? 'LOAD_UNAVAILABLE' : 'UNCLASSIFIED';
+  await report({ ok: false, phase, code });
+}
