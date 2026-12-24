@@ -47,6 +47,7 @@ try {
   const packageText = el('package').value, beforeReopen = reads;
   phase = 'reopen'; el('reopen').click(); await wait(() => status('Package inspected'));
   const opened = JSON.parse(el('result').textContent), entry = opened.evidence.entries[0];
+  check(el('open').disabled && !el('selection').options.length);
   check(el('observation').hidden && !el('values').rows.length && !el('identity').textContent);
   check(opened.executed === false && opened.authority === 'none' && entry.status === 'integrity-checked-untrusted' &&
     el('save').disabled && reads === beforeReopen);
@@ -55,15 +56,29 @@ try {
   const invalid = await inspectCafesFieldRecords([bad]); check(invalid.entries[0].status === 'invalid');
   el('package').value = packageText.replace(entry.record.observation.derivedCubeSHA256, '0'.repeat(64));
   el('reopen').click(); await wait(() => status('Package rejected')); check(reads === beforeReopen);
-  phase = 'stale-project'; select(); el('inspect').click(); await wait(() => !el('save').disabled);
+  phase = 'stale-project';
+  el('saved').click(); await wait(() => !el('open').disabled);
+  el('export').click(); await wait(() => status('Project package exported'));
+  check(el('package').value && el('selection').options.length === 1);
+  select(); el('inspect').click(); await wait(() => !el('save').disabled);
   document.getElementById('title').value = 'Another CAFES project'; document.getElementById('create').click();
   await wait(() => !document.getElementById('create').disabled);
-  el('save').click(); await wait(() => status('Save unavailable'));
+  await wait(() => status('Project changed.'));
+  check(el('save').disabled && el('open').disabled && !el('selection').options.length && !el('package').value &&
+    !el('result').textContent && el('observation').hidden && !el('values').rows.length);
+  el('saved').click(); await wait(() => status('0 saved untrusted observations'));
+  check(el('open').disabled && el('save').disabled && reads === beforeReopen + 1);
+  phase = 'draft';
+  el('package').value = '{"private":"unsaved"}';
+  el('package').dispatchEvent(new Event('input'));
+  document.getElementById('title').value = 'Third field study'; document.getElementById('create').click();
+  await wait(() => !document.getElementById('create').disabled && status('Project changed.'));
+  check(el('package').value === '{"private":"unsaved"}' && el('save').disabled);
   await originalFetch('/__cafes-result', { method: 'POST', headers: { 'content-type': 'application/json',
     'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') },
     body: JSON.stringify({ ok: true, displayed, saved, record: entry.record, opened: { executed: opened.executed, authority: opened.authority },
       cancelled: true, staleSelection: true, staleProject: true, tamperRejected: true, tableParity: true,
-      inertReads: reads === beforeReopen + 1 }) });
+      clearedExport: true, preservedDraft: true, inertReads: reads === beforeReopen + 1 }) });
 } catch {
   await originalFetch('/__cafes-result', { method: 'POST', headers: { 'content-type': 'application/json',
     'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify({ ok: false, phase }) });

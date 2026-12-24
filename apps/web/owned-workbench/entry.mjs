@@ -97,10 +97,11 @@ import {
 
 const exactChainFCommand = await connectExactChainF();
 const byId = id => document.getElementById(id);
+let cafesView;
 if (cafesProvisioned) {
   const panel = byId('cafes-workbench-panel');
   panel.hidden = false;
-  const cafesView = mountCafesField(panel, {
+  cafesView = mountCafesField(panel, {
     inspect: inspectCafesWorkbenchField,
     capture: () => { const current = active(); return { session: current, id: current.state.project.id, revision: current.state.project.revision }; },
     save: async (value, snapshot, selected) => {
@@ -466,6 +467,7 @@ function context(current, revision) {
   requireValue(session === current && current.state.project.revision === revision, 'Project changed; reopen before saving');
 }
 function showProjectState(current, refreshExternal = true) {
+  cafesView?.projectChanged(current);
   retainedPlaneView.projectChanged();
   const project = current.state.project;
   clearMgoRecovery();
@@ -649,6 +651,7 @@ function options(id, values, label) {
   if (values.some(value => value.id === previous)) select.value = previous;
 }
 async function refresh() {
+  cafesView?.projectChanged(session);
   clearScene();
   clearMgoRecovery(); recoveryContext = null;
   if (!session) return;

@@ -36,6 +36,7 @@ export function mountCafesField(root, project = null) {
     </fieldset>` : ''}`;
   const el = name => root.querySelector('[data-part="' + name + '"]');
   let rows = [], epoch = 0, controller = null, disposed = false, live = null, snapshot = null, saved = [], saving = false;
+  let owner, ownerRevision, exportedText;
   const current = token => !disposed && token === epoch;
   const status = text => { el('status').textContent = text; };
   function explainFailure(error, loading) {
@@ -92,6 +93,27 @@ export function mountCafesField(root, project = null) {
     el('observation').hidden = true;
     for (const name of ['identity','method','quantity','values']) el(name).replaceChildren();
     if (project) el('save').disabled = true;
+  }
+  function clearSavedChoices() {
+    saved = [];
+    el('selection').replaceChildren();
+    el('selection').disabled = el('open').disabled = true;
+  }
+  function projectChanged(session) {
+    if (!project || disposed) return;
+    const revision = session?.state.project.revision;
+    if (owner === session && revision === ownerRevision) return;
+    const sameSession = owner === session;
+    owner = session;
+    ownerRevision = revision;
+    clearSavedChoices();
+    if (exportedText !== undefined && el('package').value === exportedText) el('package').value = '';
+    exportedText = undefined;
+    // The save callback publishes its committed revision before the promise resolves.
+    if (sameSession && saving && snapshot?.session === session && revision === snapshot.revision + 1) return;
+    invalidate();
+    controls();
+    status('Project changed. Inspect the field or list the current observations again.');
   }
   function updateIndex() {
     const row = rows.find(r => r.sampleId === el('sample').value);
@@ -179,10 +201,10 @@ export function mountCafesField(root, project = null) {
         const result = await project.save(value, captured, () => current(token) && live === value);
         if (current(token)) { snapshot = null; status('Displayed observation saved Â· revision ' + result.revision + ' Â· ' + result.accepted + '.'); }
       } catch { if (current(token)) { snapshot = null; status('Save unavailable. Reinspect in the active project.'); } }
-      finally { saving = false; if (current(token)) controls(); }
+      finally { saving = false; if (!disposed) controls(); }
     };
     el('saved').onclick = async () => {
-      invalidate(); const token = epoch;
+      invalidate(); clearSavedChoices(); const token = epoch;
       try {
         const read = await project.list(); if (!current(token)) return;
         saved = read.entries.filter(row => row.status === 'integrity-checked-untrusted');
@@ -200,19 +222,19 @@ export function mountCafesField(root, project = null) {
     };
     el('export').onclick = async () => {
       invalidate(); const token = epoch;
-      try { const text = await project.exportPackage(); if (current(token)) { el('package').value = text; status('Project package exported to text.'); } }
+      try { const text = await project.exportPackage(); if (current(token)) { el('package').value = text; exportedText = text; status('Project package exported to text.'); } }
       catch { if (current(token)) status('Project package unavailable.'); }
     };
     el('reopen').onclick = async () => {
       invalidate(); const token = epoch, text = el('package').value;
       try {
         const opened = await project.inspectPackage(text); if (!current(token) || text !== el('package').value) return;
-        saved = []; show(opened); status('Package inspected as untrusted data. No evaluation was run.');
+        clearSavedChoices(); show(opened); status('Package inspected as untrusted data. No evaluation was run.');
       } catch { if (current(token)) status('Package rejected.'); }
     };
-    el('package').oninput = () => { invalidate(); status('Package changed. Inspect explicitly.'); };
+    el('package').oninput = () => { exportedText = undefined; invalidate(); status('Package changed. Inspect explicitly.'); };
     controls();
   }
-  return { dispose() { invalidate(); disposed = true; for (const node of root.querySelectorAll('[data-part]'))
+  return { projectChanged, dispose() { invalidate(); disposed = true; for (const node of root.querySelectorAll('[data-part]'))
     node.onclick = node.onchange = node.oninput = null; } };
 }

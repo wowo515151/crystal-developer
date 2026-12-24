@@ -2,7 +2,7 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-      "sha256": "217db9e9cb88fdd5304bd0d25a6de2380396250e97422af69ef004e112f204a9"
+      "sha256": "a991705c5e9315c70462b5a6f60ee0a7d0f8768a20f4584e3716114e5af65ae2"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
@@ -1395,7 +1395,7 @@
     },
     {
       "path": "apps/web/cafes-field/view.mjs",
-      "sha256": "78ebf70f0bde7ee6b37c31d4fe94924e47622d0e8d41b3263db34e6e69bd14d2"
+      "sha256": "71fd9bf16ca4b5bb828d7da9b8d5d93e4dee88471912ebfd7a513f6c14b78e4f"
     },
     {
       "path": "packages/data/src/cafes-browser-catalogue.mjs",
