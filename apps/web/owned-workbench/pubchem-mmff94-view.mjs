@@ -1,11 +1,38 @@
 import { preparePubChemMMFF94Input } from '../../../packages/chains/src/pubchem-mmff94-selection.ts';
 import { runOpenChemLibMMFF94 } from '../../../dataviewer/solvers/adapters/openchemlib-adapter.mjs';
+import { validateOpenChemLibRequest } from '../../../dataviewer/solvers/adapters/openchemlib-input.mjs';
 import { validateSolverResult } from '../../../dataviewer/solvers/adapter-contract.mjs';
 import { pubchemSolverProfiles, pubchemMmff94Profile } from '../../../dataviewer/solvers/pubchem-profiles.mjs';
 import { createPubChemMMFF94Study } from '../../../packages/chains/src/pubchem-mmff94-study.ts';
 import { executePubChemMMFF94GeometryChain } from '../../../packages/chains/src/pubchem-mmff94-geometry-chain.ts';
 
-/** A retained selection is inert. Only the Run button starts the fixed worker. */
+// Only a successful reply can release this worker for the next molecule.
+// On any failure the caller discards it before attempting the next row.
+function minimizeOne(worker, input, signal) {
+  const { smiles, maxIterations, forceFieldTable, conformerCount } = validateOpenChemLibRequest(input);
+  if (forceFieldTable !== 'MMFF94' || conformerCount !== 1) throw Error('Unsupported batch input.');
+  signal.throwIfAborted();
+  return new Promise((resolve, reject) => {
+    const finish = (callback, value) => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', cancel);
+      worker.onmessage = worker.onerror = worker.onmessageerror = null;
+      callback(value);
+    };
+    const cancel = () => finish(reject, signal.reason);
+    const timer = setTimeout(() => finish(reject, new DOMException('Worker timeout.', 'TimeoutError')), 30000);
+    signal.addEventListener('abort', cancel, { once: true });
+    worker.onerror = worker.onmessageerror = () => finish(reject, Error('Worker unavailable.'));
+    worker.onmessage = ({ data }) => {
+      if (data?.ok === true) finish(resolve, data.result);
+      else finish(reject, Error('Minimization failed.'));
+    };
+    try { worker.postMessage({ smiles, maxIterations, forceFieldTable }); }
+    catch (error) { finish(reject, error); }
+  });
+}
+
+/** A retained selection is inert. Only explicit study and batch actions start workers. */
 export function mountPubChemMMFF94(container) {
   container.innerHTML = `<h3>PubChem MMFF94 study</h3>
     <p>Choose a compatible solver before searching, or search and capture a molecule first. MMFF94 generates its own conformer. Parameterization and accuracy require separate review.</p>
@@ -15,6 +42,14 @@ export function mountPubChemMMFF94(container) {
     <button data-part="prepare" type="button" disabled>Prepare input</button>
     <button data-part="run" type="button" disabled>Run MMFF94</button>
     <button data-part="cancel" type="button" disabled>Cancel study</button>
+    <fieldset>
+      <legend>Captured molecules</legend>
+      <p>Run up to 16 captured CIDs in order with one worker. Compare each molecule with its own input. Energies across molecules cannot rank their stability. Batch results are temporary.</p>
+      <button data-part="batch" type="button" disabled>Run captured CIDs</button>
+      <button data-part="stop-batch" type="button" disabled>Cancel batch</button>
+      <p data-part="batch-status" role="status"></p>
+      <ol data-part="batch-rows"></ol>
+    </fieldset>
     <button id="mmff94-save" type="button" disabled>Save completed study to selected project</button>
     <p>Saving retains the captured provider bodies for all requested CIDs and the result in your project. Review item-specific rights and privacy before saving or exporting.</p>
     <p data-part="status" role="status">Capture a PubChem identity first.</p>
@@ -43,17 +78,27 @@ export function mountPubChemMMFF94(container) {
   }
   const solverSelected = () => el('solver').value === pubchemMmff94Profile.id;
   const status = text => { el('status').textContent = text; };
+  let batch = null;
+  const syncBatch = () => {
+    el('batch').disabled = !!batch || !!controller || !available || !solverSelected() || !capture?.cids?.length;
+    el('stop-batch').disabled = !batch;
+  };
   const reset = () => {
+    batch?.abort(); batch = null;
+    el('batch-rows').replaceChildren();
+    el('batch-status').textContent = '';
     generation++; controller?.abort(); controller = null; selection = null; completed = null;
     clearDescriptor();
     container.querySelector('#mmff94-save').disabled = true;
     el('input').textContent = 'No prepared input.'; el('result').textContent = 'No result.';
     el('run').disabled = true; el('cancel').disabled = true;
     el('prepare').disabled = !solverSelected() || !capture || !el('cid').value;
+    syncBatch();
   };
   const resource = new URL('../../../assets/solvers/resources.json', import.meta.url);
   fetch(resource, { cache: 'no-store' }).then(async response => {
     available = response.ok && (await response.text()).length > 0;
+    syncBatch();
     el('run').disabled = !selection || !available;
     if (selection && !available) status('Input prepared. OpenChemLib runtime is unavailable in this build.');
   }).catch(() => {});
@@ -105,11 +150,78 @@ export function mountPubChemMMFF94(container) {
       status(available ? 'Input prepared. Run explicitly when ready.' : 'Input prepared. OpenChemLib runtime is unavailable in this build.');
     } catch { if (current === generation) status('Retained identity failed validation.'); }
   };
+  el('stop-batch').onclick = () => batch?.abort();
+  el('batch').onclick = async () => {
+    if (el('batch').disabled || batch || controller || !capture || !available || !solverSelected()) return;
+    reset();
+    const token = generation, source = capture, owner = new AbortController();
+    batch = owner;
+    syncBatch();
+    const active = () => generation === token && batch === owner && capture === source;
+    const rows = source.cids.map(cid => {
+      const item = document.createElement('li');
+      item.textContent = 'CID ' + cid + ' · Pending';
+      el('batch-rows').append(item);
+      return item;
+    });
+    let worker, successes = 0, skipped = 0, failed = 0, index = 0;
+    const release = () => { worker?.terminate(); worker = undefined; };
+    const deadline = setTimeout(() => owner.abort('deadline'), 120000);
+    try {
+      for (; index < rows.length; index++) {
+        if (!active() || owner.signal.aborted) break;
+        const cid = source.cids[index], row = rows[index];
+        const label = message => { row.textContent = 'CID ' + cid + ' · ' + message; };
+        el('batch-status').textContent = 'Checking ' + (index + 1) + ' of ' + rows.length + '.';
+        try {
+          const prepared = await preparePubChemMMFF94Input(source, cid, true);
+          if (!active() || owner.signal.aborted) break;
+          if (prepared.status !== 'input-ready') {
+            skipped++; label('Excluded · ' + prepared.reason); continue;
+          }
+          label('Running');
+          worker ??= new Worker(new URL('../../../dataviewer/solvers/adapters/openchemlib-worker.mjs', import.meta.url),
+            { type: 'module', name: 'openchemlib-mmff94-batch' });
+          const result = await minimizeOne(worker, prepared.input, owner.signal);
+          if (!active() || owner.signal.aborted) break;
+          const study = await createPubChemMMFF94Study(source, cid, prepared.input, result);
+          if (!active() || owner.signal.aborted) break;
+          const energy = study.result.metrics.find(metric => metric.label === 'Minimized MMFF94 total energy');
+          if (!Number.isFinite(energy?.value) || energy.units !== 'kcal/mol') throw Error('Invalid energy.');
+          label('Converged · ' + energy.value + ' kcal/mol');
+          const details = document.createElement('details'), summary = document.createElement('summary');
+          const evidence = document.createElement('pre');
+          summary.textContent = 'Input, result and source hashes';
+          evidence.textContent = JSON.stringify({ cid, input: prepared.input, result: study.result,
+            binding: study.binding, trust: study.trust }, null, 2);
+          details.append(summary, evidence); row.append(details);
+          successes++;
+        } catch (error) {
+          release();
+          if (!active() || owner.signal.aborted) break;
+          failed++;
+          label(error?.name === 'TimeoutError' ? 'Timed out' : 'Input, solver or result validation failed');
+        }
+      }
+    } finally {
+      clearTimeout(deadline);
+      release();
+      if (active()) {
+        for (let i = index; i < rows.length; i++) rows[i].textContent = 'CID ' + source.cids[i] +
+          (i === index ? ' · Cancelled' : ' · Skipped after cancellation');
+        const end = owner.signal.aborted ? owner.signal.reason === 'deadline' ? 'Time limit reached.' : 'Batch cancelled.' : 'Batch finished.';
+        el('batch-status').textContent = end + ' ' + successes + ' of ' + rows.length + ' converged, ' +
+          skipped + ' excluded, ' + failed + ' failed, ' + (rows.length - index) + ' unfinished.';
+        batch = null; syncBatch();
+      }
+    }
+  };
   el('run').onclick = async () => {
-    if (!selection || !available || controller) return;
+    if (!selection || !available || controller || batch) return;
     const current = generation, selected = selection, abort = new AbortController(); controller = abort;
     completed = null; clearDescriptor(); container.querySelector('#mmff94-save').disabled = true; el('result').textContent = 'No result.';
     el('run').disabled = true; el('cancel').disabled = false; status('Running MMFF94.');
+    syncBatch();
     const timer = setTimeout(() => abort.abort('timeout'), 30000);
     try {
       const result = await runOpenChemLibMMFF94(selected.input, { signal: abort.signal });
@@ -124,7 +236,7 @@ export function mountPubChemMMFF94(container) {
       if (current === generation) status(abort.signal.aborted ? 'Solver timeout.' : 'Solver or parameter failure · ' + String(error.message).slice(0, 200));
     } finally {
       clearTimeout(timer);
-      if (current === generation) { controller = null; el('run').disabled = !selection || !available; el('cancel').disabled = true; }
+      if (current === generation) { controller = null; syncBatch(); el('run').disabled = !selection || !available; el('cancel').disabled = true; }
     }
   };
   return Object.freeze({ completed: () => completed, isCurrent: study => !!study && completed === study,

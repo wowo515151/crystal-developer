@@ -125,6 +125,86 @@ function workerMatrixProbe() {
       for (const worker of active) close(worker);
     }
   }
+  async function checkBatchPanel(baseline) {
+    // Isolated synthetic capture. It never enters the user's project or provider routes.
+    const identity = await import('./packages/chains/src/pubchem-identity.js');
+    const { mountPubChemMMFF94 } = await import('./apps/web/owned-workbench/pubchem-mmff94-view.mjs');
+    const root = document.createElement('section');
+    const panel = mountPubChemMMFF94(root);
+    const part = name => root.querySelector('[data-part="' + name + '"]');
+    const wait = async condition => {
+      const end = performance.now() + 15000;
+      while (!condition()) {
+        check(performance.now() < end, 'PANEL_TIMEOUT');
+        await new Promise(resolve => setTimeout(resolve, 10));
+      }
+    };
+    const retrievedAt = '2026-12-24T00:00:00.000Z';
+    const cids = ['702', '6584', '2244', '6334', '180'];
+    const inputs = [jobs[0], jobs[1], null, jobs[2], jobs[3]];
+    const records = await Promise.all(cids.map(async (cid, i) => {
+      const missing = requestUrl => ({ status: 'unavailable', reason: 'not-attempted', requestUrl, recordedAt: retrievedAt });
+      const rawText = JSON.stringify({ PropertyTable: { Properties: [{ CID: cid, SMILES: inputs[i] }] } });
+      const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawText));
+      const sha256 = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+      const url = identity.pubchemIdentityPropertyUrl(cid);
+      return { cid, sdfAttempts: [], sdf: missing(identity.pubchemIdentitySdfUrl(cid)),
+        properties: inputs[i] ? { status: 'captured', url, retrievedAt, sha256, rawText,
+          ...identity.propertyProjection(rawText, cid) } : missing(url) };
+    }));
+    const fixture = { format: identity.pubchemIdentityFormat, limitations: identity.pubchemIdentityLimitations(), cids, records };
+    part('solver').value = 'openchemlib-mmff94';
+    part('solver').dispatchEvent(new Event('change'));
+    panel.setCapture(fixture);
+    await wait(() => !part('batch').disabled);
+    const Native = window.Worker;
+    let started = 0, stopped = 0, dispatched = 0, interrupt;
+    window.Worker = class extends Native {
+      constructor(url, options) {
+        super(url, options);
+        if (String(url) === path.href) { started++; this.measured = true; }
+      }
+      postMessage(...args) {
+        super.postMessage(...args);
+        if (this.measured) {
+          dispatched++;
+          if (interrupt) queueMicrotask(interrupt);
+        }
+      }
+      terminate() { if (this.measured) stopped++; super.terminate(); }
+    };
+    try {
+      check(!started && !part('batch-rows').children.length, 'INERT_INPUT');
+      part('batch').click();
+      await wait(() => part('batch-status').textContent.startsWith('Batch finished.'));
+      const rows = [...part('batch-rows').children];
+      check(rows.length === 5 && started === 1 && stopped === 1 && dispatched === 4 &&
+        rows[2].textContent.includes('Excluded') && !rows[2].querySelector('pre') &&
+        !panel.completed() && root.querySelector('#mmff94-save').disabled, 'BATCH_ACCOUNTING');
+      let checked = 0;
+      for (const [index, input] of inputs.entries()) {
+        if (!input) continue;
+        const record = JSON.parse(rows[index].querySelector('pre').textContent);
+        check(record.cid === cids[index] && record.input.smiles === input &&
+          record.binding.propertiesSHA256 === records[index].properties.sha256 &&
+          record.result.structure.data === baseline[checked].xyz && record.trust === 'caller-unverified',
+          'BATCH_BINDING');
+        checked++;
+      }
+      interrupt = () => part('stop-batch').click();
+      part('batch').click();
+      await wait(() => part('batch-status').textContent.startsWith('Batch cancelled.'));
+      check(started === 2 && stopped === 2 && dispatched === 5 && !part('batch-rows').querySelector('pre'),
+        'BATCH_CANCEL');
+      interrupt = () => panel.setCapture(null);
+      part('batch').click();
+      await wait(() => stopped === 3);
+      check(started === 3 && dispatched === 6 && !part('batch-rows').children.length &&
+        !part('batch-status').textContent && part('batch').disabled && !panel.completed(), 'BATCH_STALE');
+      return { synthetic: true, requested: 5, excluded: 1, completed: checked, createdForFirstBatch: 1,
+        staleCleared: true, cancellation: true, totalWorkers: started, terminationCalls: stopped };
+    } finally { panel.setCapture(null); window.Worker = Native; }
+  }
   window.runMeasuredStudy = async () => {
     const beforeWorkers = await snapshot();
     const cancellation = await group(2, true, true);
@@ -147,7 +227,8 @@ function workerMatrixProbe() {
     }
     await new Promise(resolve => setTimeout(resolve, 500));
     const afterTermination = await snapshot();
-    return { jobs, batches, cancellation, beforeWorkers, afterTermination, warmCancellationRequests: 7,
+    const panel = await checkBatchPanel(baseline);
+    return { jobs, batches, cancellation, beforeWorkers, afterTermination, warmCancellationRequests: 7, panel,
       threadsReported: navigator.hardwareConcurrency,
       isolated: crossOriginIsolated, sharedArrayBuffer: typeof SharedArrayBuffer === 'function',
       toleranceKcalMol: 1e-4, measured: batches.length * jobs.length };
@@ -344,6 +425,8 @@ try {
   const report = observed.result.value;
   if (matrix) {
     assert.equal(report.measured, 72);
+    assert.equal(report.panel.completed, 4);
+    assert.equal(report.panel.terminationCalls, 3);
     assert.equal(samples, 8);
     assert.equal(report.warmCancellationRequests, 7);
     assert.equal(report.batches.filter(batch => batch.held?.pssKiB > 0).length, 6);

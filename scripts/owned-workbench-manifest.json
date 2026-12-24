@@ -1347,7 +1347,7 @@
     },
     {
       "path": "apps/web/owned-workbench/pubchem-mmff94-view.mjs",
-      "sha256": "64e657c5dd49f9916275db6d1eb6fabe3b6db9e94235dd37fa7c52f59149ac85"
+      "sha256": "3409f7f72ac6e64b1cdf576ad5bfe2158b543f296cd08cd33648d7c959b6e7d0"
     },
     {
       "path": "packages/chains/src/pubchem-mmff94-selection.ts",
