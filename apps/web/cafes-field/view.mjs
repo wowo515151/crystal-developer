@@ -32,6 +32,11 @@ export function mountCafesField(root, project = null) {
       <label>Saved observation <select data-part="selection"></select></label>
       <button data-part="open" disabled>Inspect saved observation</button>
       <button data-part="export">Export project package</button>
+      <p>Packages include revision history and may contain private inputs. Review the full package before sharing.</p>
+      <section data-part="separate-export" hidden>
+        <label>Current project export <textarea data-part="generated" readonly rows="4" spellcheck="false" autocomplete="off"></textarea></label>
+        <button data-part="inspect-generated">Inspect current export without execution</button>
+      </section>
       <label>Research package JSON <textarea data-part="package" rows="4" maxlength="2097152"></textarea></label>
       <button data-part="reopen">Inspect package without execution</button>
     </fieldset>` : ''}`;
@@ -107,6 +112,10 @@ export function mountCafesField(root, project = null) {
     el('selection').replaceChildren();
     el('selection').disabled = el('open').disabled = true;
   }
+  function clearGenerated() {
+    el('generated').value = '';
+    el('separate-export').hidden = true;
+  }
   function projectChanged(session) {
     if (!project || disposed) return;
     const revision = session?.state.project.revision;
@@ -115,6 +124,7 @@ export function mountCafesField(root, project = null) {
     owner = session;
     ownerRevision = revision;
     clearSavedChoices();
+    clearGenerated();
     if (exportedText !== undefined && el('package').value === exportedText) el('package').value = '';
     exportedText = undefined;
     // The save callback publishes its committed revision before the promise resolves.
@@ -230,16 +240,31 @@ export function mountCafesField(root, project = null) {
     };
     el('export').onclick = async () => {
       invalidate(); const token = epoch;
-      try { const text = await project.exportPackage(); if (current(token)) { el('package').value = text; exportedText = text; status('Project package exported to text.'); } }
+      clearGenerated();
+      try {
+        const text = await project.exportPackage();
+        if (!current(token)) return;
+        if (el('package').value && el('package').value !== exportedText) {
+          el('generated').value = text;
+          el('separate-export').hidden = false;
+          status('Export ready in a separate box. Your draft is preserved.');
+          return;
+        }
+        el('package').value = text;
+        exportedText = text;
+        status('Project package exported to text.');
+      }
       catch { if (current(token)) status('Project package unavailable.'); }
     };
-    el('reopen').onclick = async () => {
-      invalidate(); const token = epoch, text = el('package').value;
+    async function inspectText(input) {
+      invalidate(); const token = epoch, text = input.value;
       try {
-        const opened = await project.inspectPackage(text); if (!current(token) || text !== el('package').value) return;
+        const opened = await project.inspectPackage(text); if (!current(token) || text !== input.value) return;
         clearSavedChoices(); show(opened); status('Package inspected as untrusted data. No evaluation was run.');
       } catch { if (current(token)) status('Package rejected.'); }
     };
+    el('reopen').onclick = () => inspectText(el('package'));
+    el('inspect-generated').onclick = () => inspectText(el('generated'));
     el('package').oninput = () => { exportedText = undefined; invalidate(); status('Package changed. Inspect explicitly.'); };
     controls();
   }

@@ -103,13 +103,13 @@ try {
     isDeepStrictEqual(report.record.selection.indices, selections[0].indices) &&
     report.opened.executed === false && report.opened.authority === 'none' && report.cancelled &&
     report.staleSelection && report.staleProject && report.tamperRejected && report.inertReads &&
-    report.tableParity && report.clearedExport && report.preservedDraft, 'STUDY_PARITY');
+    report.tableParity && report.clearedExport && report.preservedDraft && report.separateInspection, 'STUDY_PARITY');
   result = { commit: expected, runId: process.env.GITHUB_RUN_ID, chrome: '158.0.8127.88', buildManifestSHA256: built.manifestSHA256,
     fixtureSHA256: sha(fixture), assetPinsSHA256: sha(Buffer.from(JSON.stringify(assetPins))), existingModesPreserved: true, payloadCount: 100, payloadBytes, outputFiles: manifest.files.length + 1, outputBytes, results: native.map(r => ({ sampleId: r.sampleId, field: r.field,
       derivedCubeSHA256: r.derivedCubeSHA256, voxelCount: r.voxelCount })),
     recordSHA256: report.record.sha256, displayedCubeSHA256: report.displayed.derivedCubeSHA256,
     savedAndExportedMatch: true, tableParity: true, inertReopen: true, cancelled: true, staleSelection: true, staleProject: true, tamperRejected: true,
-    clearedExport: true, preservedDraft: true, savedSelectionReset: true,
+    clearedExport: true, preservedDraft: true, savedSelectionReset: true, separateInspection: true,
     scope: 'one CAFES field saved and inspected inertly across three opt-in project sessions' };
 } finally {
   clearTimeout(timer);
