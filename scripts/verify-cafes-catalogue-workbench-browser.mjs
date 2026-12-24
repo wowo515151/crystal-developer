@@ -75,6 +75,9 @@ try {
   const failedRoutes = new Map([...rejected].map(([index, code]) =>
     [prefix + 'cafes-catalogue-assets/' + catalogueReport.payloads[index].artifact, code]));
   let failNextIndex = false;
+  const reads = { catalogue: 0, stage: 0, payload: 0 };
+  let beforeReload;
+  const assetPath = prefix + 'cafes-catalogue-assets/';
   const html = routes.get(prefix + 'index.html').toString('utf8');
   check(html.split('</body>').length === 2 && html.includes('id="cafes-workbench-panel" hidden'), 'HTML_BINDING');
   const fixtureURL = new URL('./' + fixturePath, 'http://127.0.0.1' + prefix + 'index.html');
@@ -92,6 +95,11 @@ try {
       return;
     }
     const url = new URL(req.url, origin), bytes = routes.get(url.pathname);
+    if (req.method === 'GET' && url.pathname.startsWith(assetPath)) {
+      if (url.pathname === assetPath + 'catalogue.json') reads.catalogue++;
+      if (url.pathname === assetPath + 'stage-report.json') reads.stage++;
+      if (url.pathname.startsWith(assetPath + 'payloads/')) reads.payload++;
+    }
     if (req.method === 'GET' && !url.search && failedRoutes.has(url.pathname)) {
       const code = failedRoutes.get(url.pathname);
       if (code === 200) {
@@ -101,7 +109,10 @@ try {
       } else { res.writeHead(code); res.end(); }
       return;
     }
-    if (req.method === 'GET' && url.pathname === missingRoute) failNextIndex = true;
+    if (req.method === 'GET' && url.pathname === missingRoute) {
+      beforeReload = { ...reads };
+      failNextIndex = true;
+    }
     if (failNextIndex && url.pathname === prefix + 'cafes-catalogue-assets/catalogue.json') {
       res.writeHead(503); res.end(); return;
     }
@@ -123,6 +134,11 @@ try {
   browser.once('exit', () => reject(Error(/No usable sandbox|Failed to move to new namespace/i.test(diagnostic) ? 'BROWSER_SANDBOX' : 'BROWSER_EXIT')));
   timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
   const report = await outcome;
+  check(report.ok, 'FIXTURE_' + (['discovery','load','rhf-mo','ccsd-density','cancel','payload-diagnostics',
+    'missing-fixture','index-reload','failed-index'].includes(report.phase) ? report.phase : 'other'));
+  check(beforeReload?.catalogue === 1 && beforeReload.stage === 1 &&
+    reads.catalogue === 3 && reads.stage === 3 && reads.payload === beforeReload.payload &&
+    reads.payload >= selections.length + 4 && reads.payload <= selections.length + 5, 'PINNED_INDEX_READS');
   const indexRows = JSON.parse(readFileSync('electronic-pipeline/fixtures/cafes-qm9/catalogue/catalogue.json')).samples
     .filter(row => row.status === 'retained');
   check(report.ok && report.compatible === indexRows.filter(row => row.nmo >= 25).length, 'INDEX_FILTER');
@@ -157,6 +173,7 @@ try {
     diagnosticFixtures: { missing: true, accessDenied: true, hostUnavailable: true,
       changedPayload: true, failedReloadClearsCatalogue: true },
     distinctFrames: new Set(native.map(item => item.sampleId)).size, sameFormulaDistinctFrames: true,
+    beforeReload, reads, verifiedIndexReuse: true, failedRefreshInvalidated: true,
     scope: 'opt-in retained catalogue, 4 orbital and 3 density displays on 6 frames with isolated failure fixtures' };
 } finally {
   clearTimeout(timer);

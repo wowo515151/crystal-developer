@@ -1399,7 +1399,7 @@
     },
     {
       "path": "packages/data/src/cafes-browser-catalogue.mjs",
-      "sha256": "4be061b4a27b26e86ebb72d99c8c6026d3c64827d8406f698010623368e328a5"
+      "sha256": "2b899652f9b5287ac3a54df76418be68925e8d5c5d07696652628f304076ebd2"
     },
     {
       "path": "packages/data/src/cafes-derived-field.mjs",

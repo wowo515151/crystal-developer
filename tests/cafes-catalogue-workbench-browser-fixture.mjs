@@ -1,3 +1,4 @@
+import { inspectBrowserCafesField } from '../packages/data/src/cafes-browser-catalogue.mjs';
 const root = document.getElementById('cafes-workbench-panel');
 const el = name => root.querySelector('[data-part="' + name + '"]');
 const wait = async predicate => {
@@ -90,6 +91,12 @@ try {
   await wait(() => el('status').textContent === 'Host error while retrieving the retained catalogue.');
   const staleIndexCleared = !count() && !el('coverage').textContent && el('filter').disabled &&
     el('inspect').disabled && el('save').disabled && !el('result').textContent && el('observation').hidden;
+  phase = 'failed-index';
+  let rejectedStale = false;
+  try {
+    await inspectBrowserCafesField({ sampleId: 'qm9_000003:frame-000322', field: 'rhf-mo', index: 1, indices: [0,1] });
+  } catch (error) { rejectedStale = error?.reason === 'SERVICE'; }
+  verify(rejectedStale);
   await fetch('/__cafes-result', { method: 'POST', headers: { 'content-type': 'application/json',
     'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify({ ok: true, results,
       cancelled, unavailable: true, compatible, failures, staleIndexCleared }) });

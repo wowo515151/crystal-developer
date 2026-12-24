@@ -59,10 +59,14 @@ async function catalogue(signal) {
   if (new Set(rows.map(r => r.sampleId)).size !== 100) fail('DATA_CORRUPT');
   return rows;
 }
+// A completed explicit listing pins a private metadata snapshot for this page.
+// Never share a caller's signal, a failed request or a decoded field payload.
+let listedRows, listingGeneration = 0;
 const inspect = createCafesDerivedField({ hashBytes: sha,
   resolveSelection: async (selection, signal) => {
     if (!['rhf-mo', 'ccsd-density'].includes(selection.field) || !/^qm9_\d{6}:frame-\d{6}$/.test(selection.sampleId || '')) fail('VALIDATION_FAILED');
-    const row = (await catalogue(signal)).find(r => r.sampleId === selection.sampleId);
+    check(signal);
+    const row = (listedRows ?? await catalogue(signal)).find(r => r.sampleId === selection.sampleId);
     return row ? { ...row, kind: selection.field } : null;
   },
   readPinned: async (row, signal) => {
@@ -76,6 +80,11 @@ const inspect = createCafesDerivedField({ hashBytes: sha,
   }
 });
 export async function listBrowserCafesFields(signal) {
-  return (await catalogue(signal)).map(({ sampleId, formula, basisFunctions }) => ({ sampleId, formula, rhfMoCount: basisFunctions, density: true }));
+  const generation = ++listingGeneration;
+  listedRows = undefined;
+  const verified = await catalogue(signal);
+  check(signal);
+  if (generation === listingGeneration) listedRows = verified;
+  return verified.map(({ sampleId, formula, basisFunctions }) => ({ sampleId, formula, rhfMoCount: basisFunctions, density: true }));
 }
 export const inspectBrowserCafesField = inspect;

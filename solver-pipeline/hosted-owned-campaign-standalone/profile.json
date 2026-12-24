@@ -1470,8 +1470,8 @@
     },
     {
       "path": "packages/data/src/cafes-browser-catalogue.mjs",
-      "gitBlob": "294ccbb794fb79b95a877c649cb09fdcb1897b3e",
-      "sha256": "4be061b4a27b26e86ebb72d99c8c6026d3c64827d8406f698010623368e328a5"
+      "gitBlob": "ff587a2b9e92c2323adef35446d1838fd8fd1f13",
+      "sha256": "2b899652f9b5287ac3a54df76418be68925e8d5c5d07696652628f304076ebd2"
     },
     {
       "path": "packages/data/src/cafes-catalogue-selection.mjs",
@@ -1880,8 +1880,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "550bc4be8b0285a0541cc77705e68ffd60ded28c",
-      "sha256": "23217c38ceacd6cee3bb2faa9e74367baa37dac781a050a9066bc65c04bdc4b3"
+      "gitBlob": "ecfc5a01d205c06288c7c998a1d4e9f2b46a2962",
+      "sha256": "d0d84222e0b97d0a5a7e48dd1b61d878ceac17b931bacce58db94773a90ecb1b"
     },
     {
       "path": "scripts/verify-owned-chain-campaign-browser.mjs",
