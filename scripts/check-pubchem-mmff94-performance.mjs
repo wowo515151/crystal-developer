@@ -179,6 +179,22 @@ function workerMatrixProbe() {
     const field = name => byId('orbital-source-panel').querySelector('[data-part="' + name + '"]');
     field('list').click();
     await wait(() => field('dataset').options.length && field('cancel').disabled, 'FIELD_LIST');
+    check(field('availability-counts').textContent.includes('31 eligible fields in the pinned baseline library manifest') &&
+      field('availability-counts').textContent.includes('1 field asset in this workbench release') &&
+      field('availability-counts').textContent.includes('30 fields listed without their bytes') &&
+      field('dataset').options.length === 1 &&
+      field('selected-availability').textContent.includes('Asset listed in this workbench release') &&
+      field('field').options.length === 1, 'FIELD_RELEASE_INVENTORY');
+    field('availability').value = 'all'; field('availability').dispatchEvent(new Event('change'));
+    check(field('dataset').options.length === 8 && field('dataset').value === 'water-b3lyp-631gstar' &&
+      field('field').options.length === 5 &&
+      field('selected-availability').textContent.includes('listed in the pinned baseline manifest') &&
+      field('selected-availability').textContent.includes('bytes are not in this workbench release'),
+      'FIELD_MANIFEST_FILTER');
+    field('availability').value = 'staged'; field('availability').dispatchEvent(new Event('change'));
+    check(field('dataset').options.length === 1 && field('dataset').value === 'materials-cloud-al-neutral' &&
+      field('field').options.length === 1 &&
+      field('selected-availability').textContent.includes('Asset listed in this workbench release'), 'FIELD_FILTER_RESET');
     field('dataset').value = 'materials-cloud-al-neutral';
     field('dataset').dispatchEvent(new Event('change'));
     check(!field('al-controls').hidden && field('field').value === 'neutral-electron-density', 'FIELD_SELECTION');

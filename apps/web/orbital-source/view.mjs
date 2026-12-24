@@ -4,7 +4,8 @@ import { inspectNativeOrbitalResearchPackage } from '../../headless/src/workbenc
 let nextViewId = 0;
 
 /** One focused view, reusable in the owned workbench. No automatic preparation. */
-export function mountOrbitalSource(root, { save, inspectSaved, compareSaved, exportPackage, inspectPackage = inspectNativeOrbitalResearchPackage }) {
+export function mountOrbitalSource(root, { save, inspectSaved, compareSaved, exportPackage,
+  stagedAssets = new Set(), inspectPackage = inspectNativeOrbitalResearchPackage }) {
   let id;
   do { id = 'orbital-source-' + ++nextViewId; }
   while (document.getElementById(id + '-indices-error') || document.getElementById(id + '-package-error'));
@@ -12,8 +13,14 @@ export function mountOrbitalSource(root, { save, inspectSaved, compareSaved, exp
     <p>Inspect stored grid samples. Density and orbital quantities retain their declared units and provenance. Phase, normalization and physical accuracy remain unqualified. Materials Cloud attribution and sampling changes are included with its record.</p>
     <p>Materials Cloud NiO projector fields remain unavailable here because their scalar units were not supplied. Local field bytes must be provisioned and verified for inspection.</p>
     <button data-part="list">Load installed field list</button>
+    <label>Field list <select data-part="availability">
+      <option value="staged">Assets in this workbench release</option>
+      <option value="all">All eligible fields in the pinned library manifest</option>
+    </select></label>
+    <p data-part="availability-counts" role="status">Load the field list to see release availability.</p>
     <label>Calculation <select data-part="dataset"></select></label>
     <label>Field <select data-part="field"></select></label>
+    <p data-part="selected-availability" role="status"></p>
     <fieldset data-part="al-controls" hidden>
       <legend>Aluminium density · 50 × 50 × 50 samples</legend>
       <p>Choose a 4 × 4 patch in the deposited grid. The source was sampled every third point from a 150 × 150 × 150 grid. Density units follow the assumed Quantum ESPRESSO convention.</p>
@@ -144,9 +151,35 @@ export function mountOrbitalSource(root, { save, inspectSaved, compareSaved, exp
       const option = document.createElement('option'); option.value = item[key]; option.textContent = label(item); return option;
     }));
   }
+  const isStaged = field => stagedAssets.has('orbital-source-assets/' + field.file);
+  function updateAvailability() {
+    const all = datasets.flatMap(dataset => dataset.fields);
+    const stagedCount = all.filter(isStaged).length;
+    const filter = el('availability').value;
+    const visible = datasets.filter(dataset => filter === 'all' || dataset.fields.some(isStaged));
+    options(el('dataset'), visible, 'datasetId', dataset => {
+      const packaged = dataset.fields.filter(isStaged).length;
+      return dataset.name + ' · ' + packaged + ' of ' + dataset.fields.length + ' field assets in this release';
+    });
+    const manifestOnly = all.length - stagedCount;
+    el('availability-counts').textContent = all.length + ' eligible fields in the pinned baseline library manifest · ' +
+      stagedCount + ' field asset' + (stagedCount === 1 ? '' : 's') +
+      ' in this workbench release · ' + manifestOnly +
+      ' fields listed without their bytes in this release. Included bytes are checked when inspected.';
+    fields();
+  }
+  function showFieldAvailability() {
+    const dataset = datasets.find(item => item.datasetId === el('dataset').value);
+    const selected = dataset?.fields.find(field => field.fieldId === el('field').value);
+    el('selected-availability').textContent = !selected ? '' : isStaged(selected)
+      ? 'Asset listed in this workbench release. Its bytes are verified when inspected.'
+      : 'Listed in the pinned baseline manifest. Its field bytes are not in this workbench release.';
+  }
   function fields() {
     const dataset = datasets.find(d => d.datasetId === el('dataset').value);
-    options(el('field'), dataset?.fields ?? [], 'fieldId', f => f.fieldId + ' · ' + f.quantity + ' · ' + f.units);
+    const available = (dataset?.fields ?? []).filter(field => el('availability').value === 'all' || isStaged(field));
+    options(el('field'), available, 'fieldId', f => f.fieldId + ' · ' + f.quantity + ' · ' + f.units);
+    showFieldAvailability();
     togglePatch();
   }
   function togglePatch() {
@@ -177,7 +210,14 @@ export function mountOrbitalSource(root, { save, inspectSaved, compareSaved, exp
   el('al-patch').onclick = () => preparePatch(false);
   el('al-compare').onclick = () => preparePatch(true);
   el('dataset').onchange = () => { invalidate(); fieldError('indices'); fields(); status('Selection changed. Inspect explicitly.'); };
-  el('field').onchange = el('indices').oninput = () => { invalidate(); togglePatch(); fieldError('indices'); status('Selection changed. Inspect explicitly.'); };
+  el('availability').onchange = () => {
+    invalidate(); fieldError('indices'); updateAvailability(); status('Field-list filter changed. Inspect explicitly.');
+  };
+  el('field').onchange = () => {
+    invalidate(); togglePatch(); fieldError('indices'); showFieldAvailability();
+    status('Selection changed. Inspect explicitly.');
+  };
+  el('indices').oninput = () => { invalidate(); togglePatch(); fieldError('indices'); status('Selection changed. Inspect explicitly.'); };
   el('package').oninput = () => { invalidate(); fieldError('package'); status('Package changed. Inspect explicitly.'); };
   el('cancel').onclick = () => { invalidate(); status('Inspection cancelled.'); };
   el('list').onclick = async () => {
@@ -185,8 +225,8 @@ export function mountOrbitalSource(root, { save, inspectSaved, compareSaved, exp
     try {
       const list = await listWorkbenchOrbitalSources(controller.signal);
       if (!current(token)) return;
-      datasets = list; options(el('dataset'), list, 'datasetId', d => d.name); fields();
-      status('Manifest fields listed. Local availability is checked on inspection.');
+      datasets = list; updateAvailability();
+      status('Release availability comes from its build manifest. Field bytes are checked on inspection.');
     } catch { if (current(token)) status('Installed orbital source is unavailable.'); }
     finally { finish(token); }
   };
@@ -331,7 +371,7 @@ export function mountOrbitalSource(root, { save, inspectSaved, compareSaved, exp
   function dispose() {
     if (disposed) return;
     invalidate(); disposed = true;
-    for (const name of ['dataset', 'field', 'indices', 'package', 'cancel', 'list', 'inspect', 'save', 'saved', 'saved-record', 'compare-saved', 'reopen', 'export']) {
+    for (const name of ['dataset', 'field', 'indices', 'package', 'cancel', 'list', 'inspect', 'save', 'saved', 'saved-record', 'compare-saved', 'reopen', 'export', 'availability']) {
       const node = el(name); node.onclick = node.onchange = node.oninput = null;
     }
     for (const name of ['al-i','al-j','al-k','al-second','al-patch','al-compare']) el(name).onclick = el(name).oninput = null;

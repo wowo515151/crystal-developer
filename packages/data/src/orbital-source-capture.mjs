@@ -46,7 +46,7 @@ export function createOrbitalSourceCapture({ fetchLocal, verifyLocalField, manif
     const manifest = await library(signal);
     return deepFreeze(manifest.datasets
       .map(d => ({ datasetId: d.id, name: d.name, availability: 'manifest-declared; local read required', fields: d.fields.filter(f => isEligibleStoredOrbitalField(d, f))
-        .map(f => ({ fieldId: f.id, quantity: f.quantity, units: f.units })) }))
+        .map(f => ({ fieldId: f.id, quantity: f.quantity, units: f.units, file: f.file })) }))
       .filter(d => d.fields.length));
   }
   async function inspect(request, signal) {

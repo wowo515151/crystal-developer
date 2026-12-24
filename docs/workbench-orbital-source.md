@@ -49,6 +49,15 @@ header and body. It matched the 16 boundary rows plus manual indices 0 and
 1 at Float32 precision. Cartesian components agreed within 0.00000051 Å.
 It also rejected an out-of-bounds patch and cleared stale samples on edit.
 
+The default field list shows eligible fields whose asset paths occur in
+the generated release table. **All eligible fields in the pinned baseline
+library manifest** also shows fields whose bytes are absent from this
+release. Counts describe only eligible fields from this one 114,778-byte
+manifest. The release currently lists one of its 31 eligible field assets.
+The other 30 are manifest entries without bytes in this build. Inclusion
+does not verify an asset: explicit inspection checks its length, compressed
+hash and decoded content.
+
 The owned build includes the selected reviewed Materials Cloud Al density
 field and the pinned baseline manifest. Other fields may be listed by the
 manifest but remain unavailable when their files are absent. The owned
