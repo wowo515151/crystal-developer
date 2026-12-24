@@ -173,5 +173,10 @@ export async function inspectRetainedPlanePackage(text: string, signal?: AbortSi
   const latest = opened.original.revisions.at(-1);
   check(latest);
   return freeze({ packageSHA256: opened.manifest.integrity.sha256, projectId: opened.original.id, revision: latest.revision,
+    dependencyLedger: { declarationStatus: opened.inventories.dependencyDeclarations,
+      dependencies: opened.manifest.dependencies.filter(item => item.kind === 'data' || item.kind === 'license')
+        .map(({ kind, id, version, availability, sha256, bytes, rightsStatus, unavailableReason }) =>
+          ({ kind, id, version, availability, sha256, bytes, rightsStatus: rightsStatus ?? null,
+            unavailableReason: unavailableReason ?? null })) },
     evidence: await inspectRetainedPlaneRecords(latest.document.authoredRecords, signal), imported: false, executed: false, authority: 'none' });
 }

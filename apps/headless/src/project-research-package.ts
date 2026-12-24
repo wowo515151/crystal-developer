@@ -9,6 +9,7 @@ import { canonical, copy, freeze, ImportError, inspect, parseJSON } from '../../
 import { missingNativeDependencies } from '../../../packages/projects/src/research-package-dependencies.ts';
 import { isNativeSyntheticPackBundle, isReviewedSyntheticPack, verifyNativeSyntheticPackBundle, type NativeSyntheticPackBundle } from '../../../packages/projects/src/research-native-synthetic-pack.ts';
 import { validatePackManifest } from '../../../packages/data/src/pack.ts';
+import { verifyRetainedPlaneRecord } from './retained-plane-project.ts';
 
 export interface NativePackageDeclarations {
   readonly packageId: string; readonly createdAt: string;
@@ -72,13 +73,26 @@ function addReference(map: Map<string, { id: string; version: string; sha256: st
   else if (!old) map.set(key, { ...value });
 }
 
-// Retain every distinct source declaration, including conflicting hashes for
-// the same id/version. The first identity is only the dependency index key.
-function nativeReferences(project: Readonly<ProjectEnvelope>) {
+// The fixed retained pack totals 452,146 bytes across its 12,946-byte manifest
+// and 15 shards. Packages reference the pinned manifest and include no payload.
+const retainedPlanePackBytes = 452146;
+const retainedPlaneLicense = { id: 'jarvis-dft-6815699-v11', version: 'figshare-v11',
+  sha256: 'f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5' };
+async function retainedPlanePackReference(raw: unknown) {
+  try {
+    const checked = await verifyRetainedPlaneRecord(raw);
+    const pack = checked.observation.result.inputs.projection.source.pack;
+    if (pack.id !== 'crystal:real:curated-v1' || pack.version !== 'v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955' ||
+      pack.manifestSHA256 !== '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3') throw Error();
+    return { id: pack.id, version: pack.version, sha256: pack.manifestSHA256, bytes: retainedPlanePackBytes };
+  } catch { throw new ResearchPackageError('VALIDATION_FAILED'); }
+}
+async function nativeReferences(project: Readonly<ProjectEnvelope>) {
   const packs = new Map<string, { id: string; version: string; sha256: string }>();
   const models = new Map<string, { id: string; version: string; sha256: string }>();
   const packDeclarations = new Map<string, { id: string; version: string; manifestSHA256: string }>();
   const modelDeclarations = new Map<string, { id: string; version: string; sha256: string }>();
+  const retainedPlanePacks = new Map<string, { id: string; version: string; sha256: string; bytes: number }>();
   const conflicts = new Set<string>();
   const addPack = (pack: PinnedPack) => {
     addReference(packs, { id: pack.id, version: pack.version, sha256: pack.manifestSHA256 }, conflicts, 'PACK');
@@ -93,22 +107,43 @@ function nativeReferences(project: Readonly<ProjectEnvelope>) {
       modelDeclarations.set([model.id, model.version, model.sha256].join('\0'), { ...model });
     }
   }
-  return { packs, models, packDeclarations, modelDeclarations, conflicts };
+  const nativePackDeclarations = new Map(packDeclarations), nativeConflicts = new Set(conflicts);
+  const retainedRecords = new Map<string, unknown>();
+  for (const revision of project.revisions) for (const raw of revision.document.authoredRecords) {
+    if (raw.kind !== 'retained-jarvis-plane-study@1') continue;
+    if (typeof raw.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(raw.sha256)) throw new ResearchPackageError('VALIDATION_FAILED');
+    const previous = retainedRecords.get(raw.sha256);
+    if (previous !== undefined) {
+      if (canonical(previous) !== canonical(raw)) throw new ResearchPackageError('VALIDATION_FAILED');
+      continue;
+    }
+    if (retainedRecords.size >= 16) throw new ResearchPackageError('RESOURCE_LIMIT');
+    retainedRecords.set(raw.sha256, raw);
+    const pack = await retainedPlanePackReference(raw);
+    addReference(packs, { id: pack.id, version: pack.version, sha256: pack.manifestSHA256 }, conflicts, 'PACK');
+    packDeclarations.set([pack.id, pack.version, pack.manifestSHA256].join('\0'),
+      { id: pack.id, version: pack.version, manifestSHA256: pack.manifestSHA256 });
+    retainedPlanePacks.set([pack.id, pack.version, pack.manifestSHA256].join('\0'),
+      { id: pack.id, version: pack.version, sha256: pack.manifestSHA256, bytes: retainedPlanePackBytes });
+  }
+  return { packs, models, packDeclarations, modelDeclarations, nativePackDeclarations, nativeConflicts, retainedPlanePacks, conflicts };
 }
 
 // This exporter has no rights-decision service. Disclose that limitation for
 // each dependency, including data and models whose schema has no rights field.
-function dependencyRightsRows(dependencies: readonly {
+async function dependencyRightsRows(dependencies: readonly {
   kind: string; id: string; version: string; availability: string; unavailableReason?: string
-}[], project: Readonly<ProjectEnvelope>) {
-  const refs = nativeReferences(project);
+}[], project: Readonly<ProjectEnvelope>, includeRetainedPlane = true) {
+  const refs = await nativeReferences(project);
   return dependencies.map(({ kind, id, version, availability, unavailableReason }) => ({
     kind, id, version, availability, unavailableReason: unavailableReason ?? null,
     sourceDeclaredSHA256: [...new Set(kind === 'data'
-      ? [...refs.packDeclarations.values()].filter(pin => pin.id === id && pin.version === version).map(pin => pin.manifestSHA256)
+      ? [...(includeRetainedPlane ? refs.packDeclarations : refs.nativePackDeclarations).values()]
+        .filter(pin => pin.id === id && pin.version === version).map(pin => pin.manifestSHA256)
       : kind === 'model'
         ? [...refs.modelDeclarations.values()].filter(pin => pin.id === id && pin.version === version).map(pin => pin.sha256)
-        : [])].sort(),
+        : includeRetainedPlane && kind === 'license' && id === retainedPlaneLicense.id && version === retainedPlaneLicense.version && refs.retainedPlanePacks.size
+          ? [retainedPlaneLicense.sha256] : [])].sort(),
     rightsStatus: 'unresolved', basis: 'not-assessed'
   }));
 }
@@ -269,7 +304,7 @@ export async function createProjectResearchPackage(store: ProjectStore, projectI
     { id: 'entry:source-snapshot', kind: 'source', path: 'source/current-snapshot.json.txt', required: true, availability: 'included', data: sourceText },
     { id: 'entry:input-snapshot', kind: 'inputs', path: 'inputs/current-snapshot.json.txt', required: true, availability: 'included', data: inputText }
   ];
-  const { packs, models, packDeclarations, modelDeclarations, conflicts } = nativeReferences(project);
+  const { packs, models, packDeclarations, modelDeclarations, retainedPlanePacks, conflicts } = await nativeReferences(project);
   const dependencies: ResearchDependencyDraft[] = [];
   const includedPacks = new Set<string>();
   for (const bundle of capturedPacks) {
@@ -288,13 +323,20 @@ export async function createProjectResearchPackage(store: ProjectStore, projectI
       availability: 'unavailable', unavailableReason: 'rights-unresolved', rightsStatus: 'unresolved' });
     includedPacks.add(pack.id + '\0' + pack.version);
   }
-  for (const reference of packs.values()) if (!includedPacks.has(reference.id + '\0' + reference.version))
-    dependencies.push({ kind: 'data', id: reference.id, version: reference.version,
-      availability: 'unavailable', unavailableReason: 'not-accessible' });
+  for (const reference of packs.values()) if (!includedPacks.has(reference.id + '\0' + reference.version)) {
+    const retained = retainedPlanePacks.get([reference.id, reference.version, reference.sha256].join('\0'));
+    dependencies.push(retained
+      ? { kind: 'data', id: reference.id, version: reference.version, availability: 'reference-only',
+        sha256: retained.sha256, bytes: retained.bytes }
+      : { kind: 'data', id: reference.id, version: reference.version,
+        availability: 'unavailable', unavailableReason: 'not-accessible' });
+  }
+  if (retainedPlanePacks.size) dependencies.push({ kind: 'license', id: retainedPlaneLicense.id,
+    version: retainedPlaneLicense.version, availability: 'unavailable', unavailableReason: 'rights-unresolved', rightsStatus: 'unresolved' });
   for (const reference of models.values()) dependencies.push({ kind: 'model', id: reference.id, version: reference.version,
     availability: 'unavailable', unavailableReason: 'not-accessible' });
   entries.push({ id: 'entry:dependency-rights', kind: 'evidence', path: 'evidence/dependency-rights.json',
-    required: true, availability: 'included', data: { basis: 'exporter-disclosure-only', dependencies: dependencyRightsRows(dependencies, project) } });
+    required: true, availability: 'included', data: { basis: 'exporter-disclosure-only', dependencies: await dependencyRightsRows(dependencies, project) } });
   if (!captureRetainedRun) entries.push({ id: 'entry:events', kind: 'events', path: 'events/session-log.json', required: true,
     availability: 'unavailable', unavailableReason: 'not-retained' });
   const artifactIndex = project.runs.map(run => ({ runId: run.runId, artifacts: run.artifacts }));
@@ -402,7 +444,8 @@ export async function createProjectResearchPackage(store: ProjectStore, projectI
   }
   const dependencyDeclaration = JSON.stringify({ packs: [...packDeclarations.values()], models: [...modelDeclarations.values()],
     runtime: capturedDeclarations.runtime ?? null, dependencyInventory: capturedDeclarations.dependencyInventory ?? 'unknown',
-    rightsAssessment: 'unresolved', conflicts: [...conflicts].sort() });
+    rightsAssessment: 'unresolved', conflicts: [...conflicts].sort(),
+    retainedPlanePackReferences: [...retainedPlanePacks.values()] });
   entries.push({ id: 'entry:dependency-declarations', kind: 'evidence', path: 'dependencies/host-declarations.json.txt',
     required: true, availability: 'included', data: dependencyDeclaration });
   if (entries.length > researchPackageLimits.entries || dependencies.length > researchPackageLimits.dependencies) {
@@ -459,7 +502,7 @@ async function verifyIncludedArtifacts(project: Readonly<ProjectEnvelope>, pkg: 
 
 /** Bind descriptive inventories to the embedded history. These checks establish
  * internal consistency only; the original project and declarations remain untrusted. */
-function verifyContentInventories(project: Readonly<ProjectEnvelope>, pkg: ResearchPackage) {
+async function verifyContentInventories(project: Readonly<ProjectEnvelope>, pkg: ResearchPackage) {
   const readInventory = (id: string, path: string): unknown | undefined => {
     const entry = pkg.entries.find(item => item.id === id);
     // Older packages may omit an inventory. Report the gap without inventing it.
@@ -473,25 +516,39 @@ function verifyContentInventories(project: Readonly<ProjectEnvelope>, pkg: Resea
   if (index !== undefined && canonical(index) !== canonical(project.runs.map(run => ({ runId: run.runId, artifacts: run.artifacts }))))
     throw new ResearchPackageError('INTEGRITY_MISMATCH');
   const declarations = readInventory('entry:dependency-declarations', 'dependencies/host-declarations.json.txt');
+  let retainedPlaneDeclaration = 'not-applicable' as 'not-applicable' | 'history-consistent' | 'legacy-unavailable';
+  const refs = await nativeReferences(project);
   if (declarations !== undefined) {
-    const refs = nativeReferences(project);
-    if (!exactFields(declarations, ['packs','models','runtime','dependencyInventory','rightsAssessment','conflicts']) ||
-      canonical(declarations.packs) !== canonical([...refs.packDeclarations.values()]) ||
+    const hasRetainedDeclaration = exactFields(declarations,
+      ['packs','models','runtime','dependencyInventory','rightsAssessment','conflicts','retainedPlanePackReferences']);
+    const legacyDeclaration = exactFields(declarations, ['packs','models','runtime','dependencyInventory','rightsAssessment','conflicts']);
+    if ((!hasRetainedDeclaration && !legacyDeclaration) ||
+      canonical(declarations.packs) !== canonical(hasRetainedDeclaration
+        ? [...refs.packDeclarations.values()] : [...refs.nativePackDeclarations.values()]) ||
       canonical(declarations.models) !== canonical([...refs.modelDeclarations.values()]) ||
-      canonical(declarations.conflicts) !== canonical([...refs.conflicts].sort()) ||
+      canonical(declarations.conflicts) !== canonical([...(hasRetainedDeclaration ? refs.conflicts : refs.nativeConflicts)].sort()) ||
       declarations.rightsAssessment !== 'unresolved' || declarations.dependencyInventory !== pkg.completeness.dependencyInventory)
       throw new ResearchPackageError('INTEGRITY_MISMATCH');
+    if (hasRetainedDeclaration) {
+      if (canonical(declarations.retainedPlanePackReferences) !== canonical([...refs.retainedPlanePacks.values()]))
+        throw new ResearchPackageError('INTEGRITY_MISMATCH');
+      retainedPlaneDeclaration = 'history-consistent';
+    } else if (refs.retainedPlanePacks.size) retainedPlaneDeclaration = 'legacy-unavailable';
     for (const [kind, references] of [['data', refs.packs], ['model', refs.models]] as const) {
-      if ([...references.values()].some(ref => !pkg.dependencies.some(dep => dep.kind === kind && dep.id === ref.id && dep.version === ref.version)))
+      const missing = [...references.values()].filter(ref => !pkg.dependencies.some(dep => dep.kind === kind && dep.id === ref.id && dep.version === ref.version));
+      if (missing.some(ref => !(kind === 'data' && retainedPlaneDeclaration === 'legacy-unavailable' &&
+        refs.retainedPlanePacks.has([ref.id, ref.version, ref.sha256].join('\0')))) )
         throw new ResearchPackageError('INTEGRITY_MISMATCH');
     }
-  }
+  } else if (refs.retainedPlanePacks.size) retainedPlaneDeclaration = 'legacy-unavailable';
   const rights = readInventory('entry:dependency-rights', 'evidence/dependency-rights.json');
   if (rights !== undefined && canonical(rights) !== canonical({
-    basis: 'exporter-disclosure-only', dependencies: dependencyRightsRows(pkg.dependencies, project)
+    basis: 'exporter-disclosure-only', dependencies: await dependencyRightsRows(pkg.dependencies, project,
+      retainedPlaneDeclaration !== 'legacy-unavailable')
   })) throw new ResearchPackageError('INTEGRITY_MISMATCH');
   return { artifactIndex: index === undefined ? 'legacy-unavailable' as const : 'history-consistent' as const,
-    dependencyDeclarations: declarations === undefined ? 'legacy-unavailable' as const : 'history-consistent' as const,
+    dependencyDeclarations: declarations === undefined ? 'legacy-unavailable' as const :
+      retainedPlaneDeclaration === 'legacy-unavailable' ? 'legacy-unavailable' as const : 'history-consistent' as const,
     rightsDisclosure: rights === undefined ? 'legacy-unavailable' as const : 'manifest-consistent' as const };
 }
 
@@ -505,7 +562,7 @@ export async function inspectProjectResearchPackageArtifacts(text: string, servi
   projectEnvelope(nativeText);
   const original = await validatePortableProject(nativeText, services), latest = latestDocument(original as ProjectEnvelope);
   if (JSON.stringify(latest.source) !== sourceText || JSON.stringify(latest.input) !== inputText) throw new ResearchPackageError('INTEGRITY_MISMATCH');
-  const inventories = verifyContentInventories(original, checked.manifest);
+  const inventories = await verifyContentInventories(original, checked.manifest);
   // The owned exporter only includes the reviewed synthetic pack. Check the
   // payload even when a historical package has no source-notice entry.
   for (const dependency of checked.manifest.dependencies.filter(item => item.kind === 'data' && item.availability === 'included')) {

@@ -90,11 +90,21 @@ try {
     isDeepStrictEqual(report.reopened.entries[0].record, record) &&
     report.inspected.projectId === record.projectId && report.inspected.revision === record.baseRevision + 1,
     'BROWSER_STUDY_IDENTITY');
+  const sourceData = report.inspected.dependencyLedger?.dependencies?.filter(item => item.kind === 'data' &&
+    item.id === 'crystal:real:curated-v1' && item.version === 'v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955');
+  const sourceLicense = report.inspected.dependencyLedger?.dependencies?.filter(item => item.kind === 'license' &&
+    item.id === 'jarvis-dft-6815699-v11' && item.version === 'figshare-v11');
+  check(report.inspected.dependencyLedger.declarationStatus === 'history-consistent' && sourceData?.length === 1 &&
+    sourceData[0].availability === 'reference-only' && sourceData[0].sha256 === '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3' &&
+    sourceData[0].bytes === 452146 && sourceLicense?.length === 1 && sourceLicense[0].availability === 'unavailable' &&
+    sourceLicense[0].unavailableReason === 'rights-unresolved' && sourceLicense[0].rightsStatus === 'unresolved', 'PACKAGE_SOURCE_DEPENDENCY');
   result = { commit: expected, runId: process.env.GITHUB_RUN_ID, buildManifestSHA256: built.manifestSHA256,
     fixtureSHA256: sha(fixture), selected: 'JVASP-104', millerIndices: [0,1,0], parity: true,
     sourceBindingSHA256: native.result.inputs.projection.bindingSHA256,
     artifactSHA256: native.result.outputs[0].artifact.sha256, unsupported: true, cancelled: true, stale: true,
     recordSHA256: record.sha256, packageSHA256: report.inspected.packageSHA256,
+    retainedPackDependency: { availability: sourceData[0].availability, sha256: sourceData[0].sha256,
+      referenceBytes: sourceData[0].bytes, rights: sourceLicense[0].rightsStatus },
     displayedSavedExportedReopenedParity: true, saveSuppressed: true, tamperRejected: true,
     scope: 'owned-workbench native-only geometry; no physical qualification' };
 } finally {

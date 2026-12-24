@@ -495,7 +495,7 @@
     },
     {
       "path": "apps/headless/src/project-research-package.ts",
-      "sha256": "c79acc953fbc268fb0033a044b70995acddaf15c09e5f40ef301251bf4df8b10"
+      "sha256": "b92c532e6e06a17a203cbfc2bf75e247a18e55b9c4eabdfbc7827b365a9b7c1a"
     },
     {
       "path": "apps/headless/src/project-import-compat.ts",
@@ -619,7 +619,7 @@
     },
       {
         "path": "apps/headless/src/retained-plane-project.ts",
-        "sha256": "1ef2b76c2d5340b04fb76388c8a62d0512ccdab747910307a75878089c2cedad"
+        "sha256": "0c58a24769339dfb1a37183f1747c53382742233ffe87b0d30811f57a1d2f416"
       },
     {
       "path": "apps/web/chain-f/view.mjs",
