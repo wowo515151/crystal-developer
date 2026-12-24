@@ -1,5 +1,7 @@
 // Hosted observation of the ordinary emitted workbench. No solver runs locally.
 import assert from 'node:assert/strict';
+import { gunzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
@@ -173,8 +175,44 @@ function workerMatrixProbe() {
     }
     const root = document.createElement('section');
     const panel = mountPubChemMMFF94(root);
+    // The owned build stages exactly one public periodic source. Exercise it with no project.
+    const field = name => byId('orbital-source-panel').querySelector('[data-part="' + name + '"]');
+    field('list').click();
+    await wait(() => field('dataset').options.length && field('cancel').disabled, 'FIELD_LIST');
+    field('dataset').value = 'materials-cloud-al-neutral';
+    field('dataset').dispatchEvent(new Event('change'));
+    check(!field('al-controls').hidden && field('field').value === 'neutral-electron-density', 'FIELD_SELECTION');
+    const setGrid = (name, n) => {
+      field(name).value = String(n); field(name).dispatchEvent(new Event('input'));
+    };
+    setGrid('al-i', 47); field('al-patch').click();
+    check(!field('indices').value && field('sample-panel').hidden && field('save').disabled, 'FIELD_BOUND');
+    setGrid('al-i',46); setGrid('al-j',46); setGrid('al-k',49);
+    field('al-patch').click();
+    const indices = field('indices').value.split(',').map(Number);
+    check(indices.length === 16 && indices[0] === 117349 && indices.at(-1) === 124999 &&
+      field('sample-panel').hidden && !field('raw').textContent, 'FIELD_INERT');
+    field('inspect').click();
+    await wait(() => !field('sample-panel').hidden || field('status').textContent.includes('unavailable'), 'FIELD_LOAD');
+    check(!field('sample-panel').hidden && field('sample-scope').textContent.includes('assumed') &&
+      field('status').textContent.includes('10.24435/materialscloud:1p-1m') &&
+      field('status').textContent.includes('CC BY 4.0'), 'FIELD_ATTRIBUTION');
+    const orbitalData = JSON.parse(field('raw').textContent);
+    const pointRows = [...field('points').rows].map(row => [...row.cells].map(c => c.textContent));
+    check(pointRows.length === 16 && pointRows.every((row, i) => Number(row[0]) === indices[i] &&
+      Number(row[5]) === orbitalData.samples[i].value), 'FIELD_OBSERVATIONS');
+    setGrid('al-k', 0);
+    check(!field('points').childElementCount && field('sample-panel').hidden && field('save').disabled &&
+      !field('raw').textContent && !field('indices').value, 'FIELD_RESET');
+    field('indices').value = '0,1';
+    field('indices').dispatchEvent(new Event('input'));
+    field('inspect').click();
+    await wait(() => field('points').childElementCount === 2 || field('status').textContent.includes('unavailable'), 'FIELD_MANUAL');
+    const manual = [...field('points').rows].map(row => [...row.cells].map(c => c.textContent));
+    check(manual.length === 2 && manual[1][1] === '0, 0, 1', 'FIELD_ORDER');
+    field('indices').dispatchEvent(new Event('input'));
     const part = name => root.querySelector('[data-part="' + name + '"]');
-    const field = byId('identity-cids'), add = byId('identity-add'), feedback = byId('identity-list-status');
+    const cidField = byId('identity-cids'), add = byId('identity-add'), feedback = byId('identity-list-status');
     await wait(() => document.readyState !== 'loading' && !byId('molecule-search').disabled &&
       !!byId('pubchem-mmff94-panel').querySelector('[data-part="prepare"]'), 'PICKER_BOOT');
     const select = async cid => {
@@ -191,20 +229,20 @@ function workerMatrixProbe() {
     await select(cids[1]);
     add.click(); await wait(() => !add.disabled);
     const ordered = cids.slice(0,2).join(',');
-    check(field.value === ordered, 'PICKER_ORDER');
+    check(cidField.value === ordered, 'PICKER_ORDER');
     add.click(); await wait(() => !add.disabled);
-    check(field.value === ordered && feedback.textContent.includes('already'), 'PICKER_DUPLICATE');
-    const edit = value => { field.value = value; field.dispatchEvent(new Event('input')); };
+    check(cidField.value === ordered && feedback.textContent.includes('already'), 'PICKER_DUPLICATE');
+    const edit = value => { cidField.value = value; cidField.dispatchEvent(new Event('input')); };
     edit('702,');
     add.click(); await wait(() => !add.disabled);
-    check(field.value === '702,' && feedback.textContent.includes('Correct'), 'PICKER_INVALID');
+    check(cidField.value === '702,' && feedback.textContent.includes('Correct'), 'PICKER_INVALID');
     const full = Array.from({ length: 16 }, (_, i) => String(i + 1)).join(',');
     edit(full);
     add.click(); await wait(() => !add.disabled);
-    check(field.value === full && feedback.textContent.includes('16 places'), 'PICKER_CAP');
+    check(cidField.value === full && feedback.textContent.includes('16 places'), 'PICKER_CAP');
     byId('identity-selected').click();
     await wait(() => !add.disabled);
-    check(field.value === cids[1] && !byId('identity-raw').value &&
+    check(cidField.value === cids[1] && !byId('identity-raw').value &&
       root.querySelector('[data-part="batch"]').disabled, 'PICKER_INERT');
     edit('');
     const inputs = [jobs[0], jobs[1], null, jobs[2], jobs[3]];
@@ -313,6 +351,7 @@ function workerMatrixProbe() {
       return { synthetic: true, requested: 5, excluded: 1, completed: checked, createdForFirstBatch: 1,
         screening: { requested: 5, ready: 4, missingProperties: 1, workerMessages: 0, staleSuppressed: true },
         ownedEntryMounted: true, fixedModuleParity: true, unknownQueryRejected: true,
+        orbital: { pointRows, manual, compressedSHA256: orbitalData.field.compressedSHA256, staleCleared: true },
         picker: { ordered: true, duplicateSkipped: true, invalidPreserved: true, cap: 16, replaceSingle: true },
         recovery: { requested: 16, excluded: 12, dispatchFailed: 1, completed: 3, workerReplaced: true },
         staleCleared: true, cancellation: true, totalWorkers: started, terminationCalls: stopped };
@@ -811,6 +850,30 @@ try {
     assert.ok(report.converged > 0, 'NO_PROVIDER_RESULT');
     assert.ok(report.saved && report.inertReadback, 'STUDY_NOT_RETAINED');
   } else if (matrix) {
+    const observation = report.panel.orbital;
+    const cube = readFileSync('electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz');
+    assert.equal(createHash('sha256').update(cube).digest('hex'), observation.compressedSHA256);
+    const plain = gunzipSync(cube, { maxOutputLength: 2000000 });
+    const lines = plain.toString('utf8').split(/\r?\n/);
+    const row = i => lines[i].trim().split(/\s+/).map(Number);
+    const [n, ...origin] = row(2), axes = [row(3), row(4), row(5)];
+    assert.ok(n >= 0 && n <= 256 && Number.isInteger(n));
+    assert.deepEqual(axes.map(values => values[0]), [50,50,50]);
+    const numbers = lines.slice(6 + n).join(' ').trim().split(/\s+/);
+    assert.equal(numbers.length, 125000);
+    for (const [index, cells] of [...observation.pointRows, ...observation.manual].entries()) {
+      const ijk = index < 16 ? [46 + Math.floor(index / 4), 46 + index % 4, 49] : [0,0,index - 16];
+      const linear = ijk[0] * 2500 + ijk[1] * 50 + ijk[2];
+      const coords = origin.map((value, axis) => (value + axes.reduce((total, vector, dim) =>
+        total + vector[axis + 1] * ijk[dim], 0)) * 0.529177210903);
+      assert.equal(Number(cells[0]), linear);
+      assert.equal(cells[1], ijk.join(', '));
+      assert.ok(coords.every((v, j) => Math.abs(v - Number(cells[j + 2])) <= 0.00000051));
+      assert.equal(Number(cells[5]), Math.fround(Number(numbers[linear])));
+    }
+    report.panel.orbital = { samplesChecked: 18, layer: 49, lastIndex: 124999, staleCleared: observation.staleCleared,
+      sourceSHA256: observation.compressedSHA256, componentToleranceAngstrom: 0.00000051,
+      scalarParity: 'Float32', unknownScalarQualification: true };
     assert.equal(report.measured, 72);
     assert.equal(report.panel.completed, 4);
     assert.equal(report.panel.terminationCalls, 5);

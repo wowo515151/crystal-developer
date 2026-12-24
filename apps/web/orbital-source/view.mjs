@@ -14,12 +14,29 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
     <button data-part="list">Load installed field list</button>
     <label>Calculation <select data-part="dataset"></select></label>
     <label>Field <select data-part="field"></select></label>
+    <fieldset data-part="al-controls" hidden>
+      <legend>Aluminium density · 50 × 50 × 50 samples</legend>
+      <p>Choose a 4 × 4 patch in the deposited grid. The source was sampled every third point from a 150 × 150 × 150 grid. Density units follow the assumed Quantum ESPRESSO convention.</p>
+      <label>First i (0–46) <input data-part="al-i" type="number" min="0" max="46" step="1" value="23"></label>
+      <label>First j (0–46) <input data-part="al-j" type="number" min="0" max="46" step="1" value="23"></label>
+      <label>Layer k (0–49) <input data-part="al-k" type="number" min="0" max="49" step="1" value="25"></label>
+      <button data-part="al-patch" type="button">Prepare 16 indices</button>
+    </fieldset>
     <label>Linear grid indices, comma separated <input data-part="indices" value="0,1" maxlength="250" aria-describedby="${id}-indices-error" aria-invalid="false"></label>
     <span id="${id}-indices-error" data-part="indices-error"></span>
     <button data-part="inspect">Inspect field</button><button data-part="cancel" disabled>Cancel</button>
     <button data-part="save" disabled>Retain observation in project</button>
     <button data-part="saved">Inspect saved observations</button>
     <p data-part="status" role="status">Load the field list to begin.</p>
+    <section data-part="sample-panel" hidden>
+      <h3 data-part="sample-label"></h3>
+      <p data-part="sample-scope"></p>
+      <table>
+        <caption data-part="grid-profile"></caption>
+        <thead><tr><th scope="col">Index</th><th scope="col">i, j, k</th><th scope="col">X (Å)</th><th scope="col">Y (Å)</th><th scope="col">Z (Å)</th><th scope="col" data-part="sample-unit"></th></tr></thead>
+        <tbody data-part="points"></tbody>
+      </table>
+    </section>
     <details><summary>Observation and source identities</summary><pre data-part="raw"></pre></details>
     <label>Research package text <textarea data-part="package" rows="4" aria-describedby="${id}-package-error" aria-invalid="false"></textarea></label>
     <span id="${id}-package-error" data-part="package-error"></span>
@@ -30,6 +47,32 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
   const current = token => !disposed && token === epoch;
   const status = text => { el('status').textContent = text; };
   const show = value => { el('raw').textContent = JSON.stringify(value, null, 2); };
+  function renderPoints(observation) {
+    const { grid, samples, field, dataset } = observation;
+    if (grid.coordinateUnits !== 'angstrom') return;
+    const [, ny, nz] = grid.dimensions;
+    const rows = document.createDocumentFragment();
+    for (const sample of samples) {
+      const index = sample.linearIndex;
+      const ijk = [Math.floor(index / (ny * nz)), Math.floor(index / nz) % ny, index % nz];
+      const xyz = grid.origin.map((origin, axis) =>
+        origin + ijk.reduce((sum, step, i) => sum + step * grid.axes[i][axis], 0));
+      const row = document.createElement('tr'), key = document.createElement('th');
+      key.scope = 'row'; key.textContent = String(index); row.append(key);
+      for (const value of [ijk.join(', '), ...xyz.map(v => v.toFixed(6)), sample.value]) {
+        const cell = document.createElement('td'); cell.textContent = String(value); row.append(cell);
+      }
+      rows.append(row);
+    }
+    el('sample-label').textContent = dataset.name + ' · ' + field.label;
+    el('sample-unit').textContent = field.quantity + ' (' + field.units + ')';
+    el('grid-profile').textContent = grid.dimensions.join(' × ') + ' · zero-based source indices · k varies fastest';
+    el('sample-scope').textContent = 'Source coordinates rounded to six decimals. ' +
+      (dataset.id === 'materials-cloud-al-neutral' ? 'Density units are assumed. This field does not identify orbital contributions.' :
+        'These samples alone do not establish normalization or phase.');
+    el('points').replaceChildren(rows);
+    el('sample-panel').hidden = false;
+  }
   function fieldError(name, message = '') {
     el(name).setAttribute('aria-invalid', message ? 'true' : 'false');
     el(name + '-error').textContent = message;
@@ -39,6 +82,8 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
     if (disposed) return;
     epoch++; publication++; pending = 0; controller?.abort(); controller = null; live = null;
     el('raw').textContent = '';
+    el('sample-panel').hidden = true;
+    for (const name of ['points','sample-label','sample-scope','sample-unit','grid-profile']) el(name).replaceChildren();
     el('save').disabled = true; el('cancel').disabled = true;
   }
   function begin(token) {
@@ -57,9 +102,29 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
   function fields() {
     const dataset = datasets.find(d => d.datasetId === el('dataset').value);
     options(el('field'), dataset?.fields ?? [], 'fieldId', f => f.fieldId + ' · ' + f.quantity + ' · ' + f.units);
+    togglePatch();
   }
+  function togglePatch() {
+    el('al-controls').hidden = el('dataset').value !== 'materials-cloud-al-neutral' ||
+      el('field').value !== 'neutral-electron-density';
+  }
+  for (const key of ['al-i','al-j','al-k']) el(key).oninput = () => {
+    invalidate(); el('indices').value = ''; fieldError('indices');
+    status('Patch changed. Prepare its indices before inspecting.');
+  };
+  el('al-patch').onclick = () => {
+    if (disposed || el('al-controls').hidden) return;
+    invalidate(); el('indices').value = '';
+    const controls = ['al-i','al-j','al-k'].map(el);
+    const invalid = controls.find(item => !Number.isInteger(item.valueAsNumber) || !item.validity.valid);
+    if (invalid) { invalid.focus(); status('Enter integer i and j from 0 to 46 and k from 0 to 49.'); return; }
+    const [i,j,k] = controls.map(item => item.valueAsNumber);
+    const indices = Array.from({ length: 16 }, (_, n) => ((i + Math.floor(n / 4)) * 50 + j + n % 4) * 50 + k);
+    el('indices').value = indices.join(','); fieldError('indices');
+    status('Layer ' + k + ' prepared. Choose Inspect field to read these samples.');
+  };
   el('dataset').onchange = () => { invalidate(); fieldError('indices'); fields(); status('Selection changed. Inspect explicitly.'); };
-  el('field').onchange = el('indices').oninput = () => { invalidate(); fieldError('indices'); status('Selection changed. Inspect explicitly.'); };
+  el('field').onchange = el('indices').oninput = () => { invalidate(); togglePatch(); fieldError('indices'); status('Selection changed. Inspect explicitly.'); };
   el('package').oninput = () => { invalidate(); fieldError('package'); status('Package changed. Inspect explicitly.'); };
   el('cancel').onclick = () => { invalidate(); status('Inspection cancelled.'); };
   el('list').onclick = async () => {
@@ -90,6 +155,7 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
       const value = await prepareWorkbenchOrbitalEvidence({ datasetId: el('dataset').value,
         fieldId: el('field').value, indices }, controller.signal);
       if (!current(token)) return;
+      renderPoints(value);
       live = value; show(value); el('save').disabled = false;
       const source = value.dataset.source;
       status(value.field.quantity + ' · ' + value.field.units + ' · ' + value.samples.length + ' source samples. Physical accuracy unknown.' +
@@ -155,6 +221,7 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
     for (const name of ['dataset', 'field', 'indices', 'package', 'cancel', 'list', 'inspect', 'save', 'saved', 'reopen', 'export']) {
       const node = el(name); node.onclick = node.onchange = node.oninput = null;
     }
+    for (const name of ['al-i','al-j','al-k','al-patch']) el(name).onclick = el(name).oninput = null;
   }
   return { invalidate, dispose };
 }
