@@ -575,8 +575,8 @@
     },
     {
       "path": "dataviewer/clients/optimade.mjs",
-      "gitBlob": "fdde4b789e04c4dfbb3e7cd6c8e44eaeef243e64",
-      "sha256": "4c20b03c222d701158635259759eeb80118fae0125418688daba742a7af6a179"
+      "gitBlob": "000b198e9dd3e333166dfa5c4fa95627e5e90ae1",
+      "sha256": "1b21715205a98094fce830a43f182f17a1272d7b12cab069c37af3fd9b5a464e"
     },
     {
       "path": "dataviewer/clients/provider-pacing.mjs",
@@ -1870,8 +1870,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "d4643fe2750a08018639e4c44445898858bc50c3",
-      "sha256": "be2815c4c584752ee670a4d307999c0a7eb173bbc9cbf0abaf4c2d14012cf2ab"
+      "gitBlob": "6fefd5b6d446b092d7544971cd51b04efcace7c9",
+      "sha256": "bba6fdcc339d0ae29c531e06411454d4ae50aa6c1d363be19e186462b2eb5fa7"
     },
     {
       "path": "scripts/verify-campaign-cache-browser.mjs",

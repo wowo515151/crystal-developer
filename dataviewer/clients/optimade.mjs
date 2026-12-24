@@ -154,8 +154,12 @@ function normalizedOptimadeStructure(provider, item, { retrievalUrl, sourceUrl =
   }
   if (native) {
     metadata.chemicalFormulaReduced = reducedFormula;
-    metadata.atomCount = symbols.length; metadata.geometryUnits = hasUsableCell ? 'angstrom' : undefined;
-    if (hasUsableCell) metadata.geometryType = 'source cell vectors supplied';
+    metadata.atomCount = symbols.length;
+    // An omitted cell must remain valid JSON until the periodic eligibility check.
+    if (hasUsableCell) {
+      metadata.geometryUnits = 'angstrom';
+      metadata.geometryType = 'source cell vectors supplied';
+    }
     metadata.nativeFallback = true; metadata.nativeEntryId = nativeEntryId; metadata.nativeUploadId = nativeUploadId;
     metadata.nativeMainfile = nativeMainfile; metadata.nativeEntryEndpoint = provider.entriesBase + '/entries/query';
     metadata.nativeGraphEndpoint = provider.entriesBase + '/graph/query';

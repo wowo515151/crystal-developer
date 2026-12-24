@@ -49,11 +49,13 @@ test('anonymous cohort stops on a precise, non-disclosing response boundary', as
   const cases = [
     ['GRAPH_IDENTITY', metadata => { metadata.upload_id = 'private-diagnostic'; }],
     ['GRAPH_FORMULA', metadata => { metadata.optimade.chemical_formula_reduced = 'CaO'; }],
+    ['GRAPH_SITE_ARRAYS', metadata => { metadata.optimade.species = null; }],
     ['GRAPH_LATTICE', metadata => { metadata.optimade.lattice_vectors = [[1,0]]; }],
     ['GRAPH_POSITIONS', metadata => { metadata.optimade.cartesian_site_positions = null; }],
     ['GRAPH_SITE_COUNT', metadata => { metadata.optimade.nsites = 3; }],
     ['GRAPH_SPECIES', metadata => { metadata.optimade.species[0].concentration = [0.4]; }],
     ['GRAPH_SITE_LABEL', metadata => { metadata.optimade.species_at_sites[0] = 'private-diagnostic'; }],
+    ['GRAPH_STOICHIOMETRY', metadata => { metadata.optimade.species[0].chemical_symbols = ['Al']; }],
     ['NORMALIZED_CELL', metadata => { metadata.optimade.lattice_vectors = null; }]
   ];
   for (const [code, mutate] of cases) {

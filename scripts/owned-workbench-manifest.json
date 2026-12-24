@@ -735,7 +735,7 @@
     },
     {
       "path": "dataviewer/clients/optimade.mjs",
-      "sha256": "4c20b03c222d701158635259759eeb80118fae0125418688daba742a7af6a179"
+      "sha256": "1b21715205a98094fce830a43f182f17a1272d7b12cab069c37af3fd9b5a464e"
     },
     {
       "path": "apps/web/owned-workbench/pubchem-lookup.mjs",
