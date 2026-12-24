@@ -65,10 +65,11 @@ and **All structures** to see all 28 records. The plane calculation accepts at m
 
 ## Find a candidate electronic model
 
-Choose **Matching filename** in the JARVIS-WTB index to see JVASP-1002,
-JVASP-48 and JVASP-5. Select **Si** as well to isolate JVASP-1002.
-**No matching filename** shows the other silicon cell. Plane screening
-uses the intersection of the two filters. Changing either one clears the table.
+Under **Electronic method, then candidate filter**, choose **JARVIS-WTB 3D
+v1 · filename candidates only** to see JVASP-1002, JVASP-48 and JVASP-5.
+Choose **Si** in **Formula** to isolate JVASP-1002. Choose **No matching
+filename** to show the other silicon cell. Plane screening uses the
+intersection of the two filters. Changing either one clears the table.
 
 The [browser check](https://github.com/wowo515151/crystal-developer/actions/runs/51576646831)
 used the source ID to join 28 cells with a snapshot of 1,407 filenames
@@ -88,11 +89,21 @@ the external archive. It cannot verify a cell transformation.
 
 ### Compare another site order
 
-Paste the object inside `retained` into **Cell JSON to compare locally**
-as a format example. For an independent check, substitute the other
-cell's actual lattice and sites. Keep the selected structure ID, three
-periodic flags, angstrom row vectors and fractional coordinates in the
-same origin and basis. Choose **Compare cell and site order**.
+Use the read-only **Reference for electronic cell comparison** as a format
+example. The comparison input is one JSON object with `structureId`,
+`sourceRecord`, `periodic`, `lattice`, and `sites` at the top level. Copy the
+corresponding values from the reference: `structureId`, `periodic`, `lattice`,
+and `sites` come from its nested `retained` object, while `sourceRecord` is a
+separate sibling field. Do not paste the nested `retained` object by itself.
+For an independent check, replace the geometry with the candidate cell while
+keeping the selected structure ID and source record. Use the same origin and
+basis, three periodic flags, angstrom row vectors and fractional coordinates,
+then choose **Compare cell and site order**. The comparison's geometry is
+checked at component tolerance 0.000001 and whole-cell translations of sites
+are allowed. The reference digest is computed over only the nested `retained`
+object, serialized with `JSON.stringify` in listed key order and UTF-8 hashed;
+the sibling `sourceRecord` is checked separately and is not part of that
+digest.
 
 For example, a result of **2, 1** maps the first supplied site to retained
 row 2 and the second to row 1. Each element and position must match one
@@ -379,9 +390,10 @@ guest and strict-type checks were not run.
 ## Check electronic-model prerequisites without opening an archive
 
 The method-first index is a filename lookup, not an orbital database. On the
-hosted owned-workbench, load the retained catalogue, choose **Matching
-filename** in the JARVIS-WTB index, then select the source ID JVASP-1002
-(Si). Its exact JARVIS-WTB 3D v1 filename candidate is file
+hosted owned-workbench, load the retained catalogue, choose **JARVIS-WTB 3D
+v1 · filename candidates only** under **Electronic method, then candidate
+filter**, then select the source ID JVASP-1002 (Si). Its exact filename
+candidate is file
 23102750 in article 12473168. JVASP-48 and JVASP-5 are the other indexed
 exact-record candidates. The index contains 28 retained structures and three
 candidate IDs; 25 structures have no matching filename. A shared formula or
