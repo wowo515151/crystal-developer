@@ -42,6 +42,37 @@ orientation, sign, calibration and uncertainty. Distinguish nominal donor
 concentration from mobile carrier concentration. Neither candidate has a
 matched independent value in this review.
 
+### Independent Si measurement check
+
+The primary 2015 study by Ohishi et al. confirms measurements on heavily
+doped n- and p-type single-crystal Si from room temperature to above
+1000 K, with concentrations stated as 10¹⁸–10²⁰ cm⁻³. Its accessible
+abstract does not expose the individual n-type sample concentration,
+value at 600 K, axis, uncertainty, or whether the concentration on the
+reported curve is nominal doping or measured mobile carriers. Those
+missing fields prevent treating the paper as a matched observation for
+JVASP-1002's n-type, 10²⁰ cm⁻³, 600 K result.
+[Ohishi et al. (2015)](https://doi.org/10.7567/JJAP.54.071301)
+
+As a separate experimental context point, a 2023 study measured four
+phosphorus-doped n-type [111]-oriented Si single crystals at 300 K. Its
+table reports carrier densities through 7.0 × 10¹⁸ cm⁻³. The reported
+total Seebeck coefficient changes from −1252 to −679 µV/K as carrier
+density increases from 1.6 × 10¹⁷ to 7.0 × 10¹⁸ cm⁻³. The authors state
+±2% accuracy for their Seebeck measurement system. This is a useful check
+on sign, scale and measurement practice, while its temperature and carrier
+density do not reach the JARVIS target. The paper discusses oriented
+crystals and measures through the sample thickness, but the available
+description does not provide a direction-matched value at the target.
+Do not extrapolate it to 600 K or 10²⁰ cm⁻³.
+[Hase et al. (2023), Methods, Table 1 and Fig. 4](https://doi.org/10.1038/s41598-023-40685-6)
+
+The experiment's stated ±2% instrument accuracy is not a sample-specific
+uncertainty for the 2015 reference or for JARVIS. Neither source evidence
+reviewed here supplies a fully matched independent 600 K, n-type,
+10²⁰ cm⁻³ silicon datum with documented sample direction and uncertainty.
+The Si comparison remains a candidate screen, not validation.
+
 For a future bounded benchmark, require an independently justified reference for the same material, carrier, temperature, doping and documented tensor basis, with the scattering treatment and units explicit. A comparison against the same source row would test reproduction only. Abstain when the basis, scattering applicability or independent reference cannot be matched. No tolerance or uncertainty is assigned without reference evidence.
 
 BoltzTraP is a candidate family named by the retained [method review](model-data-review.md). No exact version, reviewed license/runtime dependency closure, browser-compatible execution path or resource budget has been admitted for this benchmark. The bounded hosted-benchmark decision is to defer execution until those items and the independent reference are reviewed. No solver acquisition, custom implementation, hosted run or scientific validation is claimed.
