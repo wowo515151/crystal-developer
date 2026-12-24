@@ -21,8 +21,9 @@ try {
     sessionStorage.removeItem('retained-plane-forget-report');
     const absentAfterReload = localStorage.getItem(historyKey) === null;
     const unrelatedPreserved = localStorage.getItem(sentinelKey) === 'keep-this';
-    await report({ ...beforeReload, phase, ok: absentAfterReload && unrelatedPreserved,
-      absentAfterReload, unrelatedPreserved, projectless: document.getElementById('project-id').value === '' });
+    const projectless = document.getElementById('project-id').value === '';
+    await report({ ...beforeReload, phase, ok: absentAfterReload && unrelatedPreserved && projectless,
+      absentAfterReload, unrelatedPreserved, projectless });
     await new Promise(() => {});
   }
   if (sessionStorage.getItem('retained-plane-reload-check') === '1') {
@@ -64,7 +65,8 @@ try {
     sessionStorage.removeItem('retained-plane-reload-report');
     sessionStorage.setItem('retained-plane-forget-report', JSON.stringify({ ...beforeReload,
       restoredAfterReload: true, inertOnRestore: true, noAutomaticWork: true,
-      recomputedEligible: 25, excluded: 3, livePreserved, displayCleared, absentImmediately, unrelatedPreserved }));
+      recomputedEligible: 25, excluded: 3, livePreserved, displayCleared, absentImmediately, unrelatedPreserved,
+      staleReadCleared }));
     sessionStorage.setItem('retained-plane-forget-check', '1');
     location.reload();
     await new Promise(() => {});

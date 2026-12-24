@@ -130,6 +130,10 @@ try {
     check(report.restoredAfterReload === true && report.inertOnRestore === true && report.noAutomaticWork === true &&
       report.recomputedEligible === 25 && report.excluded === 3 && report.projectless === true,
       'BROWSER_RETAINED_HISTORY_RESTART');
+    check(report.phase === 'forgotten-reload' && report.ok === true && report.absentImmediately === true &&
+      report.absentAfterReload === true && report.unrelatedPreserved === true && report.projectless === true &&
+      report.livePreserved === true && report.displayCleared === true && report.staleReadCleared === true &&
+      report.staleWriteCancelled === true, 'BROWSER_RETAINED_HISTORY_FORGET');
     check(report.screened?.length === 28 && new Set(report.screened.map(item => item.id)).size === 28 &&
       report.screened.filter(item => item.eligible).length === 25, 'SCREEN_COUNT');
     check(report.compared?.length === 28 && new Set(report.compared.map(item => item.id)).size === 28,
@@ -268,6 +272,11 @@ try {
       consecutiveRevisions: true, sharedDataReferences: sourceData.length, sharedLicenseEntries: sourceLicense.length },
     retainedPackDependency: { availability: sourceData[0].availability, sha256: sourceData[0].sha256,
       referenceBytes: sourceData[0].bytes, rights: sourceLicense[0].rightsStatus },
+      forgetHistory: { exactOwnedKeyAbsentImmediately: report.absentImmediately,
+        absentAfterReload: report.absentAfterReload, unrelatedStoragePreserved: report.unrelatedPreserved,
+        liveComparisonPreserved: report.livePreserved, retainedDisplayCleared: report.displayCleared,
+        staleReadCancelled: report.staleReadCleared, staleWriteCancelled: report.staleWriteCancelled,
+        projectlessAfterReload: report.projectless },
     currentBuildComparison: { exact: 'JVASP-1002', differentStructureSkipped: true, changedIndicesSkipped: true,
       staleComparisonCleared: true, originalRuntimeVerified: false },
     displayedSavedExportedReopenedParity: true, saveSuppressed: true, tamperRejected: true,
