@@ -1,5 +1,7 @@
 # CAFES standalone field inspection
 
+For application-free selection and the ten-record native cohort, see [native retained-field evaluation](cafes-field-study-native.md#native-retained-field-evaluation).
+
 `apps/web/cafes-field/index.html` mounts an explicit catalogue and field selector.
 Loading the catalogue and inspecting a field are separate actions. Changing the
 selection or cancelling suppresses late results. The existing stored-QH9

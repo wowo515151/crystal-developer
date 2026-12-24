@@ -1,5 +1,7 @@
 # Native ranking functional qualification
 
+For the two retained JARVIS policies and missing-density abstention, see the [bounded discovery and ranking example](generated-discovery.md#retained-parent-discovery-and-ranking). It uses the fixed native ranker and agent with no candidate property observations.
+
 [Run 50694916925](https://github.com/wowo515151/crystal-developer/actions/runs/50694916925)
 passed all 34 ordered original ranking cases at
 1eb8cc1614b43951338c796736eaca683f5339d9.

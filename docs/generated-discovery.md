@@ -42,3 +42,31 @@ The demonstration pack has partial precursor coverage and no admitted producers
 or purchases. Outside-domain candidates, missing coverage and unfinished
 budgets remain explicit. Hypotheses are incomplete and never become producers,
 manufacturing recipes, property predictions or physical qualification.
+
+## Retained parent discovery and ranking
+
+The [bounded hosted check](https://github.com/wowo515151/crystal-developer/actions/runs/51473806888) at `b1819c22` uses the two native-owned JARVIS selections. The complete callable example is [`tests/candidate-discovery-ranking-bounded.mjs`](../tests/candidate-discovery-ranking-bounded.mjs). Its [prior failed run](https://github.com/wowo515151/crystal-developer/actions/runs/51473566320) used an asynchronous assertion for synchronous request validation. The correction preserved the criterion.
+
+The opt-in native SDK can run a campaign without a model binding.
+
+```js
+import {createNativeGeneratedDiscovery, generatedDiscoveryMethod}
+  from '../packages/sdk/src/generated-discovery-native.ts';
+
+const selections = [
+  {parentId:'JVASP-8555', policyId:'policy:JVASP-8555-Na-K',
+   runId:'run:bounded-kcl', seed:'seed:bounded',
+   budget:{maxCandidates:2,maxTuples:2,maxSiteVisits:4}},
+  {parentId:'JVASP-5', policyId:'policy:JVASP-5-Ti-Zr',
+   runId:'run:bounded-zro2', seed:'seed:bounded',
+   budget:{maxCandidates:2,maxTuples:2,maxSiteVisits:12}}
+];
+const host = createNativeGeneratedDiscovery({});
+const live = await host.run({method:generatedDiscoveryMethod, id:'discovery:retained-pairs',
+  entries:selections.map((selection,i)=>({id:'entry:'+i, domain:'ceramic', selection}))});
+const candidates = live.evidence.rows.map(row => row.proposal.batch.candidates[0]);
+```
+
+This example requires the reviewed native TypeScript host. The campaign retains hypothetical, unrelaxed candidates and reports missing candidate-bound evidence. The hosted check also covers duplicate and budget-limited entries, an invalid request, cancellation and fixed-agent parity. Three candidates were generated including the duplicate, two tuples remained unvisited, and one invalid entry failed.
+
+For a separate finite ranking, use `rankNativeCandidates` from [`ranking-native.mjs`](../packages/sdk/src/ranking-native.mjs). The example test binds each selected candidate's phase with `properties:[]` and requests a density metric and minimum constraint. Both rows were `missing`, both constraints `unknown`, and the frontier empty. The fixed `candidates.generate` and `ranking.evaluate` agents matched their native counterparts. The [candidate agent](../packages/sdk/src/candidate-proposal-agent.mjs) inspects retained discovery evidence but cannot issue a live discovery handle. No measured property, model qualification, novelty or physical acceptance follows.

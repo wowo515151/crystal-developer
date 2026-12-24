@@ -6,7 +6,7 @@ The owned workbench offers Hypothetical candidate proposals. Load admitted selec
 
 The isolated native SDK entry is `packages/sdk/src/candidate-proposals.ts`. Its `declaredCandidateChoices` and `runDeclaredCandidateProposal` use the same host-owned service as the workbench. The native CLI entry is `scripts/native-candidate-proposals.mjs`, accepting `--choices` or one JSON request containing `parentId`, `policyId`, `runId`, `seed` and `budget`. Use the reviewed native host profile with generated contracts available. The caller cannot supply a prototype, policy, authority or backend.
 
-The host registry currently contains only the pinned JVASP-8555 selection below. Additional selections require independent source, rights, policy and native pin review. Unknown selections and excessive budgets fail. This entry is not a production guest capability and does not activate public catalogue, model or producer services.
+The host registry contains the pinned JVASP-8555 NaCl and JVASP-5 TiO₂ selections. Their policies allow Na-to-K or unchanged and Ti-to-Zr or unchanged, respectively. The exact source records are in `packages/candidates/reference/jvasp-8555.json` and `jvasp-5.json`. Additional selections require independent source, rights, policy and native pin review. Unknown selections and excessive budgets fail. This entry is not a production guest capability and does not activate public catalogue, model or producer services.
 
 All outputs remain hypothetical and unrelaxed. No measured property, stability, synthesis, novelty, phase selectivity or scientific qualification is inferred. Cancellation and finite budgets can leave tuples unvisited. The original source geometry remains unchanged.
 
