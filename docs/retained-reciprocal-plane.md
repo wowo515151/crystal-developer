@@ -74,6 +74,14 @@ execution**. The reader uses an in-memory store. It checks integrity and
 displays records from the last saved revision without importing the project,
 fetching the referenced pack or running the calculation.
 
+The inspection summary shows the revision count, other authored records in
+the latest revision, package completeness, missing required entries and
+session log availability. Expand the JSON under `disclosure.content` to
+check each entry's type, size, hash and omission reason. Inspect the original
+history privately before sharing. These counts alone cannot identify personal
+information. Compare the declared replay requirements with the dependencies
+available in the receiving workspace.
+
 The dependency summary counts references and unresolved licenses. Check the
 individual IDs, versions and hashes in the details. A reference-only pack
 requires a separate compatible copy for replay. An unresolved license gives
