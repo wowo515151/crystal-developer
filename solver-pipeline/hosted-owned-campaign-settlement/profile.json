@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "first-party-owned-campaign-settlement",
-  "sourceBase": "97f3bcb78a7ed9d2d9e4a79885785833e4c4643e",
+  "sourceBase": "1f1c3c322e892e876f0a0191a95cf185c28d998f",
   "files": [
     {
       "path": "apps/headless/commands/chain-d-replay.mjs",
@@ -225,8 +225,8 @@
     },
     {
       "path": "apps/web/chain-campaign/hosted-workbench-fixture.mjs",
-      "gitBlob": "4b266f7637b263785db1982957debedd9d816f55",
-      "sha256": "d2630274df574bf948d53b2932e21c4a7741af46876dc3714314545977977e5c"
+      "gitBlob": "db3552c6efdc9083d7e53ac69ac93aa7191b7ae0",
+      "sha256": "ae2393f3270493b829035a79bf6fa6eefc9910ed620ed3c4640ff199cbb1e9bd"
     },
     {
       "path": "apps/web/chain-campaign/view.mjs",
@@ -1865,8 +1865,8 @@
     },
     {
       "path": "scripts/verify-owned-chain-campaign-browser.mjs",
-      "gitBlob": "a414d3a8543e5f124d294dd1946bf6b7f5e68509",
-      "sha256": "662a892695b6944d0186f596700f3bc6f4138c8fc26486a6c3acb9bb828ff166"
+      "gitBlob": "e0a017fb773a8bea6a9b8abc5fdbbd90210cf607",
+      "sha256": "2fa8cb7417fc66c5a8dc294dbfac93a8889dad00ce782c383415ba0d5cc9c59b"
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",

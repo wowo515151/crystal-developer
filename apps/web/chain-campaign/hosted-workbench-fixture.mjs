@@ -40,18 +40,22 @@ function checkRows(root, expected) {
 }
 async function cases(root, cancel) {
   check(root && part(root, 'run'), 'MOUNT');
-  let partial = null, progress = [], initialProgress = null;
+  let partial = null, progress = [], initialProgress = null, cancelObserved = false, cancelAvailable = true;
   const observer = new MutationObserver(() => {
-    const match = /^Settled (\d+)\/(\d+) executable · (\d+) requested · (\w+) · (\w+) · (.+)$/.exec(status(root));
+    const match = /^Settled (\d+)\/(\d+) executable · (\d+) requested · (\w+) · ([\w-]+) · ([\w-]+)$/.exec(status(root));
     if (match && progress.at(-1)?.settled !== Number(match[1])) progress.push({ settled: Number(match[1]),
       executable: Number(match[2]), requested: Number(match[3]), id: match[4], disposition: match[5], status: match[6] });
+    if (cancel && !cancelObserved && match?.[4] === 'triangle' && match[5] === 'executed' && match[6] === 'succeeded') {
+      const button = part(root, 'cancel');
+      if (button.disabled) cancelAvailable = false;
+      else { cancelObserved = true; button.click(); }
+    }
   });
   observer.observe(part(root, 'status'), { childList: true, characterData: true, subtree: true });
   part(root, 'run').click();
   if (cancel) {
-    phase = 'CANCEL'; await wait(() => status(root).includes(' · triangle · executed · succeeded'));
-    check(!part(root, 'cancel').disabled, 'CANCEL_WINDOW'); part(root, 'cancel').click();
-    await wait(() => status(root) === 'Campaign retained. Inspect coverage and row outcomes.');
+    phase = 'CANCEL'; await wait(() => status(root) === 'Campaign retained. Inspect coverage and row outcomes.');
+    check(cancelObserved && cancelAvailable, 'CANCEL_WINDOW');
     checkRows(root, ['succeeded','duplicate','skipped','validation-failed','skipped']);
     check(!part(root, 'resume').disabled, 'LOCAL_HANDLE');
     const text = await exported(root); partial = unpack(text);
