@@ -537,9 +537,29 @@ function providerBatchProbe() {
     el('mmff94-package').value = '';
     el('mmff94-package').dispatchEvent(new Event('input'));
     check(el('mmff94-package-status').textContent === 'No package inspected.', 'CLEAR_INSPECTION');
+    const recalculate = el('mmff94-recompute'), stop = el('mmff94-stop-recompute'), output = el('mmff94-comparison');
+    check(!recalculate.disabled && stop.disabled && !output.textContent.includes('grade'), 'FRESH_INERT');
+    recalculate.click(); stop.click();
+    await wait(() => output.textContent === 'Recalculation cancelled.' && !recalculate.disabled, 'FRESH_CANCEL');
+    recalculate.click();
+    await wait(() => output.textContent.startsWith('{') && !recalculate.disabled, 'FRESH_RESULT', 35000);
+    const comparison = JSON.parse(output.textContent);
+    check(comparison.cid === retained.cid && comparison.originalStudySHA256 === retained.studySHA256 &&
+      comparison.originalResultSHA256 === retained.resultSHA256 && comparison.methodMatches && comparison.labelsMatch &&
+      comparison.originalRuntimeVerified === false && comparison.independentValidation === false &&
+      comparison.saved === false && comparison.providerRequested === false &&
+      comparison.energyDeltaKcalMol <= 1e-4 && Number.isFinite(comparison.energyDeltaKcalMol) &&
+      comparison.coordinateDeltaAngstrom <= 2e-6 && Number.isFinite(comparison.coordinateDeltaAngstrom) &&
+      ['exact-result-identity','engineering-tolerance'].includes(comparison.grade), 'FRESH_COMPARE');
+    recalculate.click();
+    el('mmff94-saved-select').dispatchEvent(new Event('change'));
+    await new Promise(resolve => setTimeout(resolve, 120));
+    check(recalculate.disabled && stop.disabled && !output.textContent.includes('grade') &&
+      part('result').textContent === 'No result.' && part('run').disabled, 'FRESH_STALE');
     return { cid: saved.cid, studySHA256: saved.sha256, descriptorSHA256: child.sha256,
       packageSHA256: preview.packageSHA256, bytes: size, sourceRecords: 4, corruptedCopyRejected: rejected,
       completeness: preview.disclosure.completeness, inventory: preview.disclosure.inventory,
+      explicitCurrentBuild: comparison, cancelledBeforeSolve: true, staleComparisonSuppressed: true,
       revisions: preview.disclosure.revisions, editedDraftPreserved: true, staleInspectionCleared: true,
       geometrySHA256: child.geometrySHA256, indices: child.indices, studies: 1, descriptors: 1, executed: false };
   };
@@ -747,6 +767,7 @@ try {
       assert.equal(report.reopened.studySHA256, retention.studySHA256);
       assert.equal(report.reopened.executed, false);
       assert.equal(report.reopened.corruptedCopyRejected, true);
+      assert.equal(report.reopened.explicitCurrentBuild.originalRuntimeVerified, false);
     }
     console.log('MMFF94_PROVIDER_BATCH=' + JSON.stringify({ sourceCommit: process.env.EXPECTED_SHA,
       runId: process.env.GITHUB_RUN_ID, browser: version, buildSHA256: built.manifestSHA256, ...report }));

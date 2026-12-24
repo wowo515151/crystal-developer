@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-      "sha256": "2512844decaf71df592ab2a2c368c196e180d62e04811142b75791884df40a33"
+      "sha256": "4f877d4163cf27ffbac05a9e116e2eff581c866b63d42474eb9d78bfacd978a6"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-      "sha256": "cc2d80d2abb057b6f62ccb391043786e029a29d61df22c48ac7931157639efcc"
+      "sha256": "2cad1630ce37f7efe1dace9407f3708b323a65e2106af2224a52f3fc66d2d4b1"
   },
   "modules": [
     {

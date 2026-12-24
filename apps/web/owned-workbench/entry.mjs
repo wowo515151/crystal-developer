@@ -36,7 +36,10 @@ import { applyCostForm, basisFields, createCostDraft, nonEnergyCategories, varia
 import { searchPubChemMolecules, loadPubChemMolecule, loadPubChemDepiction } from './pubchem-lookup.mjs';
 import { acquirePubChemIdentityCapture } from '../../../packages/chains/src/pubchem-identity-data.ts';
 import { mountPubChemMMFF94 } from './pubchem-mmff94-view.mjs';
-import { inspectPubChemMMFF94Studies } from '../../../packages/chains/src/pubchem-mmff94-study.ts';
+import { createPubChemMMFF94Study, inspectPubChemMMFF94Studies } from '../../../packages/chains/src/pubchem-mmff94-study.ts';
+import { comparePubChemMMFF94Studies } from '../../../packages/chains/src/pubchem-mmff94-replay-record.ts';
+import { preparePubChemMMFF94Input } from '../../../packages/chains/src/pubchem-mmff94-selection.ts';
+import { runOpenChemLibMMFF94 } from '../../../dataviewer/solvers/adapters/openchemlib-adapter.mjs';
 import { savePubChemMMFF94Study, saveMMFF94Descriptor, exportPubChemMMFF94Project, inspectPubChemMMFF94ProjectPackage } from './pubchem-mmff94-project.ts';
 import { inspectMMFF94Descriptors } from '../../../packages/chains/src/pubchem-mmff94-descriptor.ts';
 import { inspectPubChemIdentityCapture, validatePubChemIdentityCids } from '../../../packages/chains/src/pubchem-identity.ts';
@@ -467,6 +470,7 @@ function context(current, revision) {
   requireValue(session === current && current.state.project.revision === revision, 'Project changed; reopen before saving');
 }
 function showProjectState(current, refreshExternal = true) {
+  clearStudyComparison();
   cafesView?.projectChanged(current);
   retainedPlaneView.projectChanged();
   const project = current.state.project;
@@ -1256,6 +1260,60 @@ on('molecule-load', async () => {
 let identityCapture;
 const pubchemMMFF94 = mountPubChemMMFF94(byId('pubchem-mmff94-panel'));
 let savedMMFF94 = [], savedMMFF94Context = null;
+let displayedStudy, comparisonController;
+function clearStudyComparison() {
+  comparisonController?.abort();
+  comparisonController = displayedStudy = undefined;
+  byId('mmff94-recompute').disabled = true;
+  byId('mmff94-stop-recompute').disabled = true;
+  display('mmff94-comparison', 'Show a saved study first.');
+}
+byId('mmff94-saved-select').addEventListener('change', () => {
+  clearStudyComparison();
+  display('mmff94-saved-data', 'Selection changed. Show the chosen study first.');
+});
+byId('mmff94-stop-recompute').onclick = () => comparisonController?.abort('cancel');
+byId('mmff94-recompute').onclick = async () => {
+  const original = displayedStudy, selected = savedMMFF94Context;
+  const current = () => original && original === displayedStudy && selected === savedMMFF94Context &&
+    selected.current === session && session.state.project.revision === selected.revision &&
+    savedMMFF94[Number(byId('mmff94-saved-select').value)] === original;
+  if (!current() || comparisonController) return;
+  const abort = new AbortController();
+  comparisonController = abort;
+  const running = () => current() && comparisonController === abort;
+  const deadline = setTimeout(() => abort.abort('timeout'), 30000);
+  byId('mmff94-recompute').disabled = true;
+  byId('mmff94-stop-recompute').disabled = false;
+  display('mmff94-comparison', 'Rechecking the captured input for CID ' + original.cid + '.');
+  try {
+    const prepared = await preparePubChemMMFF94Input(original.capture, original.cid, true);
+    if (!running()) return;
+    abort.signal.throwIfAborted();
+    requireValue(prepared.status === 'input-ready' && prepared.provenance.propertiesSha256 === original.binding.propertiesSHA256,
+      'Captured identity did not match.');
+    display('mmff94-comparison', 'Recalculating CID ' + original.cid + ' with the current browser worker.');
+    const result = await runOpenChemLibMMFF94(prepared.input, { signal: abort.signal });
+    if (!running()) return;
+    const fresh = await createPubChemMMFF94Study(original.capture, original.cid, prepared.input, result);
+    if (!running()) return;
+    abort.signal.throwIfAborted();
+    display('mmff94-comparison', { cid: original.cid, originalStudySHA256: original.sha256,
+      ...comparePubChemMMFF94Studies(original, fresh), originalRuntimeVerified: false,
+      independentValidation: false, saved: false, providerRequested: false });
+  } catch {
+    if (running()) display('mmff94-comparison', abort.signal.aborted ?
+      (abort.signal.reason === 'timeout' ? 'Recalculation timed out.' : 'Recalculation cancelled.') :
+      'Calculation or comparison failed. Check the retained input and the installed MMFF94 runtime.');
+  } finally {
+    clearTimeout(deadline);
+    if (comparisonController === abort) {
+      comparisonController = undefined;
+      byId('mmff94-recompute').disabled = !current();
+      byId('mmff94-stop-recompute').disabled = true;
+    }
+  }
+};
 let savedDescriptors = [], descriptorContext = null;
 on('mmff94-save-descriptor', async () => {
   const descriptor = pubchemMMFF94.descriptor(), current = active();
@@ -1289,6 +1347,7 @@ on('mmff94-save', async () => {
   }
 });
 on('mmff94-list', async () => {
+  clearStudyComparison();
   const current = active(), revision = current.state.project.revision;
   const read = await inspectPubChemMMFF94Studies(current.document.authoredRecords); context(current, revision);
   savedMMFF94 = read.entries.filter(e => e.status !== 'invalid').map(e => e.record);
@@ -1302,6 +1361,9 @@ on('mmff94-show', async () => {
   context(savedMMFF94Context.current, savedMMFF94Context.revision);
   const record = savedMMFF94[Number(byId('mmff94-saved-select').value)];
   requireValue(record, 'No saved study selected.');
+  clearStudyComparison();
+  displayedStudy = record;
+  display('mmff94-comparison', 'CID ' + record.cid + ' ready for an explicit current-build calculation.');
   display('mmff94-saved-data', { cid: record.cid, input: record.input, result: record.result,
     binding: record.binding, sha256: record.sha256, trust: record.trust, executed: false });
 });

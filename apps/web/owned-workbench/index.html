@@ -53,6 +53,13 @@
         <label>Saved study <select id="mmff94-saved-select"></select></label>
         <button id="mmff94-show" type="button">Show saved study</button>
         <pre id="mmff94-saved-data">No saved study inspected.</pre>
+        <fieldset data-independent-chain-view>
+          <legend>Check the displayed study with this build</legend>
+          <p>Show the saved CID first. The check uses only its captured molecular input and the installed MMFF94 worker. The saved runtime is unverified. Results stay in this window.</p>
+          <button id="mmff94-recompute" type="button" disabled>Recalculate displayed CID</button>
+          <button id="mmff94-stop-recompute" type="button" disabled>Cancel recalculation</button>
+          <pre id="mmff94-comparison" role="status">Show a saved study first.</pre>
+        </fieldset>
         <button id="mmff94-descriptor-list" type="button">Read saved descriptors</button>
         <label>Saved descriptor <select id="mmff94-descriptor-select"></select></label>
         <button id="mmff94-descriptor-show" type="button">Show saved descriptor</button>
