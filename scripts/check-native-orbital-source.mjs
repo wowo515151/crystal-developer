@@ -13,7 +13,7 @@ assert.equal(process.env.GITHUB_REPOSITORY, 'wowo515151/crystal-developer');
 assert.match(process.env.EXPECTED_SHA ?? '', /^[a-f0-9]{40}$/);
 assert.equal(process.env.GITHUB_SHA, process.env.EXPECTED_SHA);
 assert.equal(process.env.GITHUB_RUN_ATTEMPT, '1');
-assert.equal(process.version, 'v24.22.3');
+assert.equal(process.version, 'v24.24.0');
 assert.ok(!process.env.NODE_OPTIONS && !process.env.NODE_PATH);
 const root = realpathSync(process.cwd());
 const bytes = readFileSync('solver-pipeline/hosted-native-orbital-source/runtime-graph.json');

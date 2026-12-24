@@ -22,8 +22,8 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           GITHUB_TOKEN: ${{ github.token }}
-          PROFILE_SHA256: e2c7d4d2642e1e77b6fc3e3710a480607d82a16c28617ce446842ab57d9283c
-          RUNNER_SHA256: cd3724b1bb652c1a27d61ad2bc92f12c76ab2052044bcf3cc7abecff2f560db6
+          PROFILE_SHA256: fb35355476a393dc8820a15ff941300d2ffbf29b7397d19b5f8b6051732d4fc1
+          RUNNER_SHA256: 53f18b92d6cbcb474456d35404aef765351330285411889903e6b021200c5708
         shell: bash
         run: |
           set -euo pipefail
@@ -61,7 +61,7 @@ jobs:
             [[ "$(sha256sum "$file" | cut -d ' ' -f 1)" == "$digest" ]]
           done < <(jq -r '.files | to_entries[] | [.key,.value] | @tsv' "$profile")
           export GIT_NO_LAZY_FETCH=1
-          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          node="$RUNNER_TOOL_CACHE/node/24.24.0/x64/bin/node"
           [[ -x "$node" ]]
           unset NODE_OPTIONS NODE_PATH
           "$node" "$runner"

@@ -83,6 +83,12 @@ export async function runNativeOrbitalSourceCases(run) {
       await assert.rejects(inspectHeadlessOrbitalSource(accessorSelection), code('SERIALIZATION_INVALID'));
       assert.equal(getterRead, false);
       await assert.rejects(inspectHeadlessOrbitalSource({ ...request(), indices: Array(33).fill(0) }), code('RESOURCE_LIMIT'));
+      const valid = await inspectHeadlessOrbitalSource(request());
+      assert.equal(valid.operator, 'orbital-source.inspect@1');
+      assert.equal(valid.executionKind, 'native');
+      assert.deepEqual(valid.samples.map(sample => sample.linearIndex), indices);
+      const controller = new AbortController(); controller.abort();
+      await assert.rejects(inspectHeadlessOrbitalSource(request(), controller.signal), code('CANCELLED'));
     });
   } finally { globalThis.fetch = originalFetch; }
 }

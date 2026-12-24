@@ -28,7 +28,7 @@
     "packages/runner/src/scheduler.ts": "190aec9efec2b9781247c96d4e450f1000bb12a6e39c1c9016ddb9fb97df48bc",
     "packages/sdk/src/orbital-source-agent.mjs": "6a8c5273266c646258b2e947908be78202fd24d170acd8521b268e7bc18c8b0a",
     "packages/sdk/src/orbital-source-native.mjs": "a1ce17cdbe6bb4e2a3117abbc5d377ebc56b25d70f9c56269f9a34896abb0488",
-    "tests/native-orbital-source/cases.mjs": "93bb6cdc21fbec42fd06b0d1448621fd999ba625988bada157777c246734ef26"
+    "tests/native-orbital-source/cases.mjs": "5b2f190a77023935710344375a3ec05d8bedd2c2ca26bc5ff2d3ac9d143fa145"
   },
   "edges": {
     "apps/headless/src/native-orbital-source-host.mjs": [
