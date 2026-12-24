@@ -37,3 +37,39 @@ const density = await inspectNativeCafesCatalogueField({sampleId, field:'ccsd-de
 The [fixed agent](../packages/sdk/src/cafes-catalogue-derived-agent.mjs) accepts `cafes.catalogue.derived.list` with no arguments and `cafes.catalogue.derived.inspect` with one selection in a version 1 envelope. The [predeclared cohort check](../tests/cafes-retained-cohort.mjs) and [hosted result](https://github.com/wowo515151/crystal-developer/actions/runs/51472053305) at `fcc95a8c` compared 10 retained records for each field type with SDK/agent parity. All 20 completed, with five negative checks. This establishes bounded stored-field evaluation only. Convergence is inapplicable and independently validated observations remain zero. No all-field accuracy claim follows.
 
 The [optional owned-workbench catalogue](cafes-browser-field.md#optional-owned-workbench-catalogue) and [source notice](../electronic-pipeline/fixtures/cafes-qm9/NOTICE.md) describe provisioning and Li and Sun's CC BY 4.0 attribution. The default public build does not provision this catalogue.
+
+## Exact-version native replay
+
+`packages/sdk/src/cafes-field-native-replay.mjs` exports
+`issueCafesFieldNativeBaseline(selection)`,
+`replayCafesFieldNativeBaseline(baseline)`, and
+`inspectCafesFieldNativeBaseline(raw)`. The issuer checks the retained cohort's
+hosted runtime profile, calls the existing stored-field evaluator, and returns
+a caller-unverified baseline. An explicit replay accepts only the exact
+baseline object issued in the same process and checks the pinned runtime and
+selection before evaluating again. A serialized or imported baseline can be
+inspected, but cannot be replayed or acquire authority.
+
+```js
+import {
+  issueCafesFieldNativeBaseline,
+  replayCafesFieldNativeBaseline,
+  inspectCafesFieldNativeBaseline
+} from '../packages/sdk/src/cafes-field-native-replay.mjs';
+
+const baseline = await issueCafesFieldNativeBaseline({
+  sampleId: 'qm9_000005:frame-000347', field: 'rhf-mo', index: 1, indices: [0, 1, 3, 7]
+});
+const replay = await replayCafesFieldNativeBaseline(baseline);
+const inertSummary = inspectCafesFieldNativeBaseline(JSON.parse(JSON.stringify(baseline)));
+```
+
+This call path requires the exact hosted profile; it is not a local replay
+recipe. The hosted [retained cohort and native replay check](https://github.com/wowo515151/crystal-developer/actions/runs/51511164848)
+completed at source `c31b7f66bc5732d30372c0a07a30ef6bba8bf60e` with the
+28-row profile `3a38b2a5fcbd361deb048006204a7bdfa1e43901bb00bd1538b9fb336d3b0505`.
+It covered ten selected retained records per field type and one exact-version
+RHF MO baseline/replay; the imported-copy and cancellation checks were
+rejected. This is bounded retained-data repeatability evidence, not independent
+validation or scientific qualification. It establishes no public, portable,
+or browser replay interface.
