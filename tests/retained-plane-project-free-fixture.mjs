@@ -22,7 +22,7 @@ try {
     const absentAfterReload = localStorage.getItem(historyKey) === null;
     const unrelatedPreserved = localStorage.getItem(sentinelKey) === 'keep-this';
     await report({ ...beforeReload, phase, ok: absentAfterReload && unrelatedPreserved,
-      absentAfterReload, unrelatedPreserved, noProject: document.getElementById('project-id').value === '' });
+      absentAfterReload, unrelatedPreserved, projectless: document.getElementById('project-id').value === '' });
     await new Promise(() => {});
   }
   if (sessionStorage.getItem('retained-plane-reload-check') === '1') {
@@ -269,6 +269,7 @@ try {
   indices(0,1,0);
   el('screen').click(); await wait(() => !el('screen-panel').hidden);
   sessionStorage.setItem('retained-plane-reload-report', JSON.stringify({ projectlessAtStart, stillProjectless,
+    projectless: document.getElementById('project-id').value === '',
     saveUnavailable, sourceBound, unsupported, cancelled, stale, result, cells, screened, compared, indexedCells, absentSi }));
   sessionStorage.setItem('retained-plane-reload-check', '1');
   location.reload();
