@@ -84,7 +84,7 @@ function workerMatrixProbe() {
       window.measureSession('idle');
     });
   }
-  async function group(slots, reuse, interrupt = false) {
+  async function group(slots, reuse, interrupt = false, sampleMemory = true) {
     const owner = new AbortController(), active = new Set(), rounds = [];
     let created = 0, peak = 0;
     function create() {
@@ -120,7 +120,7 @@ function workerMatrixProbe() {
         if (failure) throw failure.reason;
         check(rows.filter(Boolean).length === jobs.length && peak === slots, 'BATCH_COUNT');
         const elapsedMs = round(performance.now() - start);
-        rounds.push({ rows, elapsedMs, held: reuse ? await snapshot() : null });
+        rounds.push({ rows, elapsedMs, held: reuse && sampleMemory ? await snapshot() : null });
       }
       if (reuse) {
         const pending = pool.map((worker, i) => request(worker, jobs[i], owner.signal));
@@ -461,7 +461,7 @@ function workerMatrixProbe() {
     const slotOrders = [[1, 2, 4], [4, 2, 1], [2, 1, 4]];
     for (const [repeat, order] of slotOrders.entries()) {
       for (const [position, slots] of order.entries()) {
-        const result = await group(slots, true);
+        const result = await group(slots, true, false, false);
         const warm = result.rounds[1];
         const reference = baseline;
         check(result.created === slots && result.peak === slots &&
