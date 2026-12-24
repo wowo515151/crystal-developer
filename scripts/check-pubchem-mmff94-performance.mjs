@@ -30,7 +30,7 @@ assert.deepEqual(spec.members, { 'package/dist/openchemlib.js': 'openchemlib.js'
 
 // Hosted fixture only. Each lane has one outstanding request because the
 // production single-study worker does not attach a request ID to its reply.
-function workerMatrixProbe(cohort) {
+function workerMatrixProbe(cohort, sampleProcessMemory = true) {
   // Capture only local source coordinates and a fixed error class from page boot.
   let startup = 'NO_EXCEPTION';
   window.addEventListener('error', event => {
@@ -86,6 +86,7 @@ function workerMatrixProbe(cohort) {
     });
   }
   function memoryPhase(action, label) {
+    if (!sampleProcessMemory) return Promise.resolve({ label, complete: false, skipped: true });
     return new Promise((resolve, reject) => {
       const timeout = setTimeout(() => reject(Error('MEMORY_PHASE_TIMEOUT')), 5000);
       window.finishMemoryPhase = result => {
@@ -567,6 +568,7 @@ function workerMatrixProbe(cohort) {
       threadsReported: navigator.hardwareConcurrency,
       isolated: crossOriginIsolated, sharedArrayBuffer: typeof SharedArrayBuffer === 'function',
       toleranceKcalMol: 1e-4, measured: batches.length * jobs.length,
+      processMemorySamplingEnabled: sampleProcessMemory,
       memorySchedule: { cancellationPhases: 1, initialSlotCounts: slotCounts,
         initialPhasesPerSlot: { freshWorker: 1, poolStart: 1, warmCompute: 1 },
         repeatedOrders: slotOrders, phasesPerRepeatedSlot: 2,
@@ -644,6 +646,8 @@ function createChromeMemoryBudget(pid) {
     }
     phase.inaccessible += sample.inaccessible.length;
     phase.vanishedBeforeRead += sample.vanishedBeforeRead;
+    for (const item of sample.inaccessible)
+      phase.accessFailureCodes[item.code] = (phase.accessFailureCodes[item.code] || 0) + 1;
   }
   async function sample() {
     if (samplePromise) return samplePromise;
@@ -667,7 +671,7 @@ function createChromeMemoryBudget(pid) {
         return { ok: false, code: 'PHASE_STATE' };
       await sample();
       const phase = { label, samples: [], processes: new Map(), hwmMaximums: new Map(),
-        errors: [], inaccessible: 0, vanishedBeforeRead: 0, maxGapMs: 0 };
+        errors: [], inaccessible: 0, accessFailureCodes: {}, vanishedBeforeRead: 0, maxGapMs: 0 };
       active = phase;
       phases.push(phase);
       await sample();
@@ -701,6 +705,7 @@ function createChromeMemoryBudget(pid) {
         maxObservedProcessIdentity: topProcess?.[0] ?? null,
         vmHwmIsPerProcessLifetimeHighWater: true,
         vanishedBeforeRead: phase.vanishedBeforeRead, inaccessibleReads: phase.inaccessible,
+        accessFailureCodes: phase.accessFailureCodes,
         sampleErrors: phase.errors, childChurnCanOccurBetweenSamples: true,
         simultaneousPeakClaim: false };
       completed.push(output);
@@ -1075,6 +1080,8 @@ try {
   assert.ok(['original', 'retained-variety'].includes(workerCohortName), 'WORKER_COHORT');
   const providerBatch = process.env.PROVIDER_BATCH === 'true';
   const diversityCohort = process.env.DIVERSITY_COHORT === 'true';
+  const sampleProcessMemory = process.env.SAMPLE_PROCESS_MEMORY === 'true';
+  assert.ok(['true', 'false'].includes(process.env.SAMPLE_PROCESS_MEMORY), 'SAMPLE_PROCESS_MEMORY');
   assert.ok(!diversityCohort || providerBatch, 'DIVERSITY_REQUIRES_PROVIDER_BATCH');
   assert.ok(!(matrix && providerBatch), 'ONE_MODE');
   browser = spawn(chrome, ['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu',
@@ -1093,7 +1100,7 @@ try {
   socket = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
   let id = 0; const pending = new Map();
-  memoryBudget = matrix ? createChromeMemoryBudget(browser.pid) : null;
+  memoryBudget = matrix && sampleProcessMemory ? createChromeMemoryBudget(browser.pid) : null;
   let samples = 0;
   const send = (method, params = {}) => new Promise((resolve, reject) => {
     const key = ++id, timer = setTimeout(() => { pending.delete(key); reject(Error('CDP_TIMEOUT')); }, 150000);
@@ -1107,7 +1114,7 @@ try {
       let sample = null;
       try { sample = chromeSessionMemory(browser.pid); }
       catch (error) { console.log('SESSION_SAMPLE_ERROR=' + (error.code || 'INVALID_SAMPLE')); }
-      void memoryBudget.checkpoint(String(message.params.payload)).then(hostMemory => {
+      void (memoryBudget ? memoryBudget.checkpoint(String(message.params.payload)) : Promise.resolve(null)).then(hostMemory => {
         const enriched = sample ? { ...sample, hostMemory } : null;
         return send('Runtime.evaluate', { contextId: message.params.executionContextId,
           expression: 'window.finishSample(' + JSON.stringify(enriched) + ')' });
@@ -1159,7 +1166,7 @@ try {
       jobs: ['CCO', 'CC(=O)OC', 'CCC', 'CC(C)=O', 'CCC', 'CC(C)=O', 'CCO', 'CC(=O)OC'] };
   assert.equal(workerCohort.jobs.length, 8);
   assert.ok(!(workerCohortName !== 'original' && !matrix), 'COHORT_REQUIRES_WORKER_MATRIX');
-  const probeArgs = providerBatch ? [diversityCohort] : matrix ? [workerCohort] : [];
+  const probeArgs = providerBatch ? [diversityCohort] : matrix ? [workerCohort, sampleProcessMemory] : [];
   await send('Page.addScriptToEvaluateOnNewDocument', { source: '(' + probe.toString() + ')(' + probeArgs.map(value => JSON.stringify(value)).join(',') + ')' });
   const url = 'http://127.0.0.1:' + server.address().port + '/crystal-developer/';
   await send('Page.navigate', { url });
@@ -1224,12 +1231,17 @@ try {
     assert.ok(report.converged > 0, 'NO_PROVIDER_RESULT');
     assert.ok(report.saved && report.inertReadback, 'STUDY_NOT_RETAINED');
   } else if (matrix) {
-    report.memoryBudget = { summary: memoryBudget.summary(), checkpoints: memoryBudget.checkpoints,
+    report.memoryBudget = memoryBudget ? { summary: memoryBudget.summary(), checkpoints: memoryBudget.checkpoints,
       units: 'Linux procfs kB (KiB)',
       observer: { requestedCadenceMs: 20, maximumSessionPidsPerSample: 64, checkpointCount: 8,
         maximumCheckpointProcessRows: 12, maximumMemoryPhases: report.memorySchedule.expectedPhases,
         resultJsonMaximumBytes: 1048576 },
-      interpretation: 'Per-process VmHWM lifetime high-water and sampled aggregate VmRSS are separate observations. Neither is an allocation trace or a simultaneous true peak. Process churn between sample requests, serial PID status reads, permissions, shared pages, and unobserved exits limit completeness. Sampling overhead is unmeasured and may affect timings. No Chrome or worker memory quota is configured by this probe.' };
+      interpretation: 'Per-process VmHWM lifetime high-water and sampled aggregate VmRSS are separate observations. Neither is an allocation trace or a simultaneous true peak. Process churn between sample requests, serial PID status reads, permissions, shared pages, and unobserved exits limit completeness. Sampling overhead is unmeasured and may affect timings. No Chrome or worker memory quota is configured by this probe.' } :
+      { summary: { phases: 0, incompletePhases: 0, checkpoints: 0, sampleFailures: {}, setupErrors: [] },
+        checkpoints: [],
+        observer: { requestedCadenceMs: 20, enabled: false, maximumSessionPidsPerSample: 64,
+          maximumCheckpointProcessRows: 12, maximumMemoryPhases: report.memorySchedule.expectedPhases,
+          resultJsonMaximumBytes: 1048576 } };
     const observation = report.panel.orbital;
     const cube = readFileSync('electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz');
     assert.equal(createHash('sha256').update(cube).digest('hex'), observation.compressedSHA256);
@@ -1292,10 +1304,13 @@ try {
     assert.equal(report.batches.filter(batch => batch.held?.pssKiB > 0).length, 6);
     assert.equal(report.batches.length, 9);
     assert.equal(report.repeatedWarmRounds.length, 9);
-    assert.equal(report.memoryBudget.summary.phases, report.memorySchedule.expectedPhases);
-    assert.equal(report.memoryBudget.summary.checkpoints, 8);
-    assert.deepEqual(report.memoryBudget.checkpoints.map(row => row.label).filter((label, index, all) =>
-      index === 0 || label !== all[index - 1]), ['before-workers', 'pool-held', 'after-termination']);
+    assert.equal(report.memoryBudget.summary.phases,
+      sampleProcessMemory ? report.memorySchedule.expectedPhases : 0);
+    assert.equal(report.memoryBudget.summary.checkpoints, sampleProcessMemory ? 8 : 0);
+    assert.equal(report.processMemorySamplingEnabled, sampleProcessMemory);
+    assert.deepEqual(sampleProcessMemory ? report.memoryBudget.checkpoints.map(row => row.label).filter((label, index, all) =>
+      index === 0 || label !== all[index - 1]) : [],
+    sampleProcessMemory ? ['before-workers', 'pool-held', 'after-termination'] : []);
     assert.equal(report.cancellation.memory.label, 'pool-start-slots-2-wave-1');
     assert.deepEqual(report.repeatedWarmRounds.map(round => round.order.join(',')).filter((value, index, all) =>
       index === 0 || value !== all[index - 1]), ['1,2,4','4,2,1','2,1,4']);

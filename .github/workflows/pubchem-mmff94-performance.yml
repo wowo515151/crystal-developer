@@ -16,6 +16,10 @@ on:
           - original
           - retained-variety
         default: original
+      sample_process_memory:
+        description: Sample Chrome process memory during fixed worker phases
+        type: boolean
+        default: true
       provider_batch:
         description: Capture four fixed public PubChem CIDs in the emitted workbench and count actual results
         type: boolean
@@ -39,6 +43,7 @@ jobs:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           WORKER_MATRIX: ${{ inputs.worker_matrix }}
           WORKER_COHORT: ${{ inputs.worker_cohort }}
+          SAMPLE_PROCESS_MEMORY: ${{ inputs.sample_process_memory }}
           PROVIDER_BATCH: ${{ inputs.provider_batch }}
           DIVERSITY_COHORT: ${{ inputs.diversity_cohort }}
           GITHUB_TOKEN: ${{ github.token }}
