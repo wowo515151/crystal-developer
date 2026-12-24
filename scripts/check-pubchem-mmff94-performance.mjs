@@ -538,7 +538,7 @@ function providerBatchProbe() {
     el('mmff94-package').dispatchEvent(new Event('input'));
     check(el('mmff94-package-status').textContent === 'No package inspected.', 'CLEAR_INSPECTION');
     const recalculate = el('mmff94-recompute'), stop = el('mmff94-stop-recompute'), output = el('mmff94-comparison');
-    check(!recalculate.disabled && stop.disabled && !output.textContent.includes('grade'), 'FRESH_INERT');
+    check(!recalculate.disabled && stop.disabled && output.textContent.includes('CID ' + saved.cid + ' '), 'FRESH_INERT');
     recalculate.click(); stop.click();
     await wait(() => output.textContent === 'Recalculation cancelled.' && !recalculate.disabled, 'FRESH_CANCEL');
     recalculate.click();
@@ -759,7 +759,7 @@ try {
       const read = await send('Runtime.evaluate', { expression: 'window.inspectRetainedBatch(' + JSON.stringify(retention) + ')',
         awaitPromise: true, returnByValue: true });
       if (read.exceptionDetails) {
-        const code = /^Error: (NEW_DOCUMENT|INERT_RELOAD|REOPEN|COUNT|INSPECT|RESTORED_PARITY|EXPORT|PACKAGE_LIMIT|PACKAGE|PACKAGE_BINDING|PACKAGE_SOURCE|CHANGE_DIGEST|PACKAGE_TAMPER)\n/.exec(
+        const code = /^Error: (NEW_DOCUMENT|INERT_RELOAD|REOPEN|COUNT|INSPECT|RESTORED_PARITY|EXPORT|PACKAGE_LIMIT|PACKAGE|PACKAGE_BINDING|PACKAGE_SOURCE|CHANGE_DIGEST|PACKAGE_TAMPER|DISCLOSURE|EDIT|DRAFT|CLEAR_INSPECTION|FRESH_INERT|FRESH_CANCEL|FRESH_RESULT|FRESH_COMPARE|FRESH_STALE)\n/.exec(
           read.exceptionDetails.exception?.description || '');
         throw Error('REOPEN_BATCH_STUDY_' + (code?.[1] || 'UNEXPECTED'));
       }
