@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { geometryContentHash } from '../packages/chains/src/chain-a.ts';
 import { campaignMethod, campaignMethodBundleSHA256, priorCurrentCampaignMethodBundleSHA256, supersededCampaignMethodBundleSHA256, campaignMethodAvailability, runChainCampaign, resumeChainCampaign, verifyCampaignEvidence } from '../packages/chains/src/chain-campaign.ts';
+import { CampaignController, inspectCampaign } from '../packages/chains/src/chain-campaign-controller.ts';
 import { exportCampaignProject, reopenCampaignProject } from '../packages/chains/src/chain-campaign-project.ts';
 import { canonical } from '../packages/imports/src/json.ts';
 
@@ -93,6 +94,42 @@ test('cancellation retains denominator, restart only missing entries and rejects
   assert.deepEqual(resumed.evidence.rows[0], handle.evidence.rows[0]);
   assert.equal(resumed.evidence.rows[1].status, 'succeeded');
   assert.throws(() => resumeChainCampaign({ evidence: handle.evidence }, manifest), /cannot authorize/);
+});
+test('native controller exposes full settlement counts across cancellation and resume', async () => {
+  let controller, cancelled = false, phase = 'initial';
+  const observations = [];
+  controller = new CampaignController(undefined, () => {
+    const row = controller?.state.progress;
+    if (row) {
+      const observation = { phase, row };
+      const previous = observations.at(-1);
+      if (!previous || previous.phase !== phase || JSON.stringify(previous.row) !== JSON.stringify(row)) observations.push(observation);
+    }
+    if (!cancelled && row?.id === 'triangle' && row.disposition === 'executed') {
+      cancelled = true;
+      controller.cancel();
+    }
+  });
+  assert.equal(await controller.run(), true);
+  assert.equal(controller.state.canResume, true);
+  assert.deepEqual(observations.filter(item => item.phase === 'initial').map(({ row }) =>
+    [row.id, row.status, row.disposition, row.settled, row.executable, row.requested]), [
+    ['triangle','succeeded','executed',1,5,5], ['repeat','duplicate','duplicate',2,5,5],
+    ['equal','skipped','skipped',3,5,5], ['invalid','validation-failed','preflight-rejected',4,5,5],
+    ['outside','skipped','skipped',5,5,5]
+  ]);
+  phase = 'resume';
+  const before = observations.length;
+  assert.equal(await controller.resume(), true);
+  assert.equal(controller.state.canResume, false);
+  assert.deepEqual(observations.slice(before).map(({ row }) =>
+    [row.id, row.status, row.disposition, row.settled, row.executable, row.requested]), [
+    ['triangle','succeeded','retained',1,5,5], ['repeat','duplicate','duplicate',2,5,5],
+    ['equal','succeeded','executed',3,5,5], ['invalid','validation-failed','retained',4,5,5],
+    ['outside','operator-failed','executed',5,5,5]
+  ]);
+  assert.deepEqual(inspectCampaign(controller.state.evidence).rows.map(row => row.status),
+    ['succeeded','duplicate','succeeded','validation-failed','operator-failed']);
 });
 test('resealed contradictory coverage and chain evidence is rejected without execution', async () => {
   const manifest = await fixture();

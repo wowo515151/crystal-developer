@@ -1,7 +1,8 @@
 import { geometryContentHash } from './chain-a.ts';
 import { acquiredCampaignReport } from './chain-campaign-coverage.ts';
 import { type ChainAStudy } from './chain-a-study.ts';
-import { prepareAcquiredCampaign, campaignMethod, campaignMethodBundleSHA256, runChainCampaign, resumeChainCampaign, createCachedChainCampaign, type CampaignManifest } from './chain-campaign.ts';
+import { prepareAcquiredCampaign, campaignMethod, campaignMethodBundleSHA256, runChainCampaign, resumeChainCampaign, createCachedChainCampaign,
+  type CampaignManifest, type CampaignProgress } from './chain-campaign.ts';
 import { exportCampaignProject, reopenCampaignProject } from './chain-campaign-project.ts';
 import { freezeChain } from './chain-executor.ts';
 
@@ -40,7 +41,7 @@ export class CampaignController {
   #handle: Handle | null = null;
   #evidence: Evidence | null = null;
   #importedText: string | null = null;
-  #progress: { id: string; status: string } | null = null;
+  #progress: CampaignProgress | null = null;
   #cacheEnabled = false;
   #cache: ReturnType<typeof createCachedChainCampaign> | null = null;
   #handleCached = false;
@@ -84,12 +85,12 @@ export class CampaignController {
     try {
       const manifest = resume ? prior!.evidence.manifest : study ? await prepareAcquiredCampaign(study) : await this.services.manifest();
       if (generation !== this.#generation) return false;
-      const progress = (row: { id: string; status: string }) => {
+      const settlement = (row: CampaignProgress) => {
         if (generation === this.#generation) { this.#progress = row; this.changed(); }
       };
       const handle = cached
-        ? resume ? await this.#cache!.resume(prior!, manifest, signal, progress) : await this.#cache!.run(manifest, signal, progress)
-        : resume ? await this.services.resume(prior!, manifest, signal, progress) : await this.services.run(manifest, signal, progress);
+        ? resume ? await this.#cache!.resume(prior!, manifest, signal, undefined, settlement) : await this.#cache!.run(manifest, signal, undefined, settlement)
+        : resume ? await this.services.resume(prior!, manifest, signal, undefined, settlement) : await this.services.run(manifest, signal, undefined, settlement);
       if (generation !== this.#generation) return false;
       this.#handle = handle; this.#handleCached = cached; this.#evidence = handle.evidence; this.#importedText = null; return true;
     } catch (error) { if (generation !== this.#generation) return false; throw error; }
