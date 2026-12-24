@@ -85,6 +85,14 @@ record hash. Open the new ID and choose **Read saved plane studies** to
 inspect that history. Reference-only data and unresolved rights can still
 block replay after a successful restore.
 
+To export the restored copy after closing Chrome, use the same profile and
+workbench address. Open the new ID, export and inspect the JSON. The package
+identifies the copy. Its plane record still identifies the original authoring
+project. The [hosted restart check](https://github.com/wowo515151/crystal-developer/actions/runs/51562985589)
+verified this distinction for JVASP-104 and compared both the data reference
+and the unresolved license after reopening. A reference alone cannot supply
+the underlying data in a new profile.
+
 The hosted [project-free check](https://github.com/wowo515151/crystal-developer/actions/runs/51513677095)
 at `b48c3037` selected JVASP-104 with indices `[0, 1, 0]`. Its result matched
 the native source-bound calculation. Projectless operation, unsupported

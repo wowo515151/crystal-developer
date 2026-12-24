@@ -81,7 +81,8 @@ async function inspectInFreshProfile(restoreRequested) {
   // Pass only the new ID and the expected hashes across navigation.
   sessionStorage.setItem('plane-restore', JSON.stringify({ target: restored.projectId,
     savedRevision: restored.revision, digest: inspected.packageSHA256,
-    sourceId: inspected.projectId, recordHash: inspected.evidence.entries[0].record.sha256 }));
+    sourceId: inspected.projectId, owner: inspected.evidence.entries[0].record.projectId,
+    recordHash: inspected.evidence.entries[0].record.sha256 }));
   history.replaceState(null, '', '#restart');
   location.reload();
 }
@@ -101,7 +102,7 @@ async function reopenInertStudy() {
   await wait(() => !!el('records').textContent);
   const evidence = JSON.parse(el('records').textContent);
   if (evidence.entries.length !== 1 || evidence.entries[0].record.sha256 !== binding.recordHash ||
-      evidence.entries[0].record.projectId !== binding.sourceId || el('result').textContent ||
+      evidence.entries[0].record.projectId !== binding.owner || el('result').textContent ||
       !el('save').disabled || !el('run').disabled) throw Error('RECORD');
   await report({ ok: true, binding, evidence, savedInIndexedDB: true });
 }
@@ -122,7 +123,7 @@ async function exportAfterRestart() {
   const inspected = JSON.parse(el('inspection').textContent);
   if (!el('save').disabled || !el('run').disabled || el('result').textContent ||
       !el('inspection-status').textContent.includes('Unresolved licenses: 1')) throw Error('STATE');
-  await report({ ok: true, inspected });
+  await report({ ok: true, inspected, packageText: el('package').value });
 }
 async function study() {
   document.getElementById('title').value = 'Authored retained plane fixture';
