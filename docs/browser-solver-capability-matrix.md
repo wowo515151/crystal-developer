@@ -101,6 +101,16 @@ available in that application.
 ### Stored fields and periodic data
 
 The CAFES catalogue has 100 listed records. The
+standalone selector and opt-in workbench share the formula, frame and method
+filter with [native SDK and agent discovery](cafes-field-study-native.md#filter-retained-field-metadata).
+In the [hosted catalogue run](https://github.com/wowo515151/crystal-developer/actions/runs/51569667639),
+99 supported MO 25 in the index. Four SDK and agent queries agreed. The
+browser identified withheld bytes, permission denial, a service error and
+an altered payload separately. Failed catalogue refresh cleared stale choices.
+The [study check](https://github.com/wowo515151/crystal-developer/actions/runs/51569149052)
+verified visible sample rows, stored observations and inert inspection.
+
+The
 [SDK and agent](../packages/sdk/src/cafes-catalogue-derived-agent.mjs) expose
 explicit selection and bounded stored-QH9 display sampling. The
 [three-field hosted check](https://github.com/wowo515151/crystal-developer/actions/runs/51416848140)

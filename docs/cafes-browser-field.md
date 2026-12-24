@@ -23,6 +23,29 @@ Switching to density removes the orbital index constraint. Changing the filter
 clears the previous observation and disables saving it. The test compared
 water MOs 1 and 24 and the acetylene density against native sampling.
 
+## Read the samples
+
+The display shows the full frame ID, source method, basis, grid dimensions
+and the values at your chosen indices. A signed orbital amplitude depends
+on the phase convention. Density uses electrons per cubic bohr. Expand
+**Observation or package JSON** for axes, source hashes and the derived
+grid identity. A saved observation is labelled untrusted when read back.
+Inspecting an exported package clears the sample table.
+
+## Troubleshoot a retained selection
+
+| Message | What to check |
+| --- | --- |
+| Access denied | Check the host permissions for that asset. |
+| Selected field assets unavailable | Check that the selected compressed payload was provisioned. |
+| Host error | Check the host's response and try loading the catalogue again. |
+| Integrity check failed | Compare the build's file digest and size with the reviewed stage report. |
+
+The [hosted error checks](https://github.com/wowo515151/crystal-developer/actions/runs/51569667639)
+used a private loopback fixture with a withheld file, a 403, a 503 and a
+single changed byte. When the index reload failed, stale choices and results
+were cleared. A catalogue match can still fail during payload inspection.
+
 The browser adapter expects same-origin `/cafes-catalogue-assets/catalogue.json`,
 `stage-report.json`, and `payloads/<sample>__<frame>.json.gz`. A host must
 provision these reviewed CC BY 4.0 assets separately. The adapter pins the two

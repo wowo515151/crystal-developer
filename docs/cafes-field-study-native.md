@@ -73,7 +73,8 @@ RHF MO baseline/replay; the imported-copy and cancellation checks were
 rejected. This is bounded retained-data repeatability evidence, not independent
 validation or scientific qualification. It establishes no public, portable,
 or browser replay interface.
-### Filter retained field metadata
+
+## Filter retained field metadata
 
 Call `findNativeCafesCatalogueFields` from
 [`cafes-catalogue-derived.mjs`](../packages/sdk/src/cafes-catalogue-derived.mjs)
