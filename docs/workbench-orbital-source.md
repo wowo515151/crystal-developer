@@ -16,6 +16,20 @@ the index box with a 4 × 4 patch. Click **Inspect field** to read it.
 The final corner starts at i = 46, j = 46, k = 49 and ends at index
 124999. Editing an axis removes the old table and disables retention.
 
+For a comparison, enter a different second k and choose **Prepare both
+layers (32 indices)**, then **Inspect field**. Each row matches the same
+i and j on both layers. The last column subtracts the first sample from
+the second in the assumed source units. Reversing the layers reverses
+the sign. The two ordered sets of samples are the observation. The
+difference is calculated for display only. A manually edited list gets
+the comparison only when both halves still describe distinct layers
+with matching positions in the same order.
+
+[Hosted Chrome run 51588034372](https://github.com/wowo515151/crystal-developer/actions/runs/51588034372)
+checked layers 49 and 17 at i and j from 46 through 49, plus indices 0
+and 1. An independent CUBE read verified 34 sample values and positions
+and all 16 signed differences. Equal layers were refused during preparation.
+
 Each row gives the zero-based grid position, Cartesian position in Å and
 the stored scalar sample. For a grid of Nx × Ny × Nz samples, the linear
 offset is `(i * Ny + j) * Nz + k`. The position uses the CUBE origin and
