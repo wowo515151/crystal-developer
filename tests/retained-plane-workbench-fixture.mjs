@@ -101,7 +101,7 @@ async function reopenInertStudy() {
   el('read').click();
   await wait(() => !!el('records').textContent);
   const evidence = JSON.parse(el('records').textContent);
-  if (evidence.entries.length !== 1 || evidence.entries[0].record.sha256 !== binding.recordHash ||
+  if (evidence.entries.length !== 2 || evidence.entries[0].record.sha256 !== binding.recordHash ||
       evidence.entries[0].record.projectId !== binding.owner || el('result').textContent ||
       !el('save').disabled || !el('run').disabled) throw Error('RECORD');
   await report({ ok: true, binding, evidence, savedInIndexedDB: true });
@@ -160,6 +160,20 @@ async function study() {
   const displayed = JSON.parse(el('result').textContent);
   el('save').click(); await wait(() => el('status').textContent.startsWith('Retained study saved'));
   const projectId = document.getElementById('project-id').value;
+  phase = 'second-study';
+  if (el('structure').options.length !== 29) {
+    el('load').click();
+    await wait(() => el('structure').options.length === 29);
+  }
+  choose('JVASP-1002');
+  el('h').value = '1'; el('k').value = '0'; el('l').value = '1';
+  el('check').click();
+  await wait(() => !el('run').disabled);
+  el('run').click();
+  await wait(() => !!el('result').textContent);
+  const silicon = JSON.parse(el('result').textContent);
+  el('save').click();
+  await wait(() => el('status').textContent.startsWith('Retained study saved'));
   phase = 'read';
   el('read').click(); await wait(() => !!el('records').textContent);
   const saved = JSON.parse(el('records').textContent);
@@ -188,7 +202,7 @@ async function study() {
   el('read').click(); await wait(() => !!el('records').textContent);
   const reopened = JSON.parse(el('records').textContent);
   await report({ ok: true, result, displayed, unsupported, cancelled, stale, saveSuppressed,
-    saved, inspected, reopened, tamperRejected, packageText });
+    saved, inspected, reopened, tamperRejected, packageText, silicon });
 }
 try {
   await import('../apps/web/owned-workbench/entry.mjs');

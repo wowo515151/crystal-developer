@@ -105,7 +105,8 @@ try {
   origin = 'http://127.0.0.1:' + server.address().port;
   const report = await runProfile('chrome');
   if (!report.ok) {
-    const phases = ['entry', 'project', 'load', 'check', 'run', 'unsupported', 'cancel', 'stale', 'save', 'read', 'export', 'tamper', 'reopen'];
+    const phases = ['entry', 'project', 'load', 'check', 'run', 'unsupported', 'cancel', 'stale', 'save',
+      'second-study', 'read', 'export', 'tamper', 'reopen'];
     const phase = phases.includes(report.phase) ? report.phase.toUpperCase() : 'UNKNOWN';
     const exportCodes = new Set(['EXPORT_TIMEOUT','EXPORT_STATUS_CHANGED','EXPORT_VALIDATION_FAILED',
       'EXPORT_RESOURCE_LIMIT','EXPORT_INTEGRITY_MISMATCH','EXPORT_REFERENCE_UNRESOLVED']);
@@ -126,14 +127,21 @@ try {
       scope: 'project-free fixed-pack retained JARVIS geometry; no saved project, physical qualification, or measured-property claim' };
   } else {
   check(report.saveSuppressed === true && report.tamperRejected === true &&
-    report.saved?.entries?.length === 1 && report.saved.entries[0].status === 'integrity-checked-untrusted' &&
+    report.saved?.entries?.length === 2 && report.saved.entries.every(e => e.status === 'integrity-checked-untrusted') &&
     report.inspected?.executed === false && report.inspected.imported === false && report.inspected.authority === 'none' &&
     report.reopened?.executed === false && report.reopened.authority === 'none', 'BROWSER_STUDY_READBACK');
   const record = report.saved.entries[0].record;
+  const silicon = report.saved.entries[1].record;
+  check(silicon.projectId === record.projectId && silicon.baseRevision === record.baseRevision + 1 &&
+    silicon.sha256 !== record.sha256 && silicon.selection.structureId.endsWith(':JVASP-1002:structure') &&
+    isDeepStrictEqual(silicon.selection.millerIndices, [1,0,1]) &&
+    isDeepStrictEqual(silicon.observation, report.silicon) &&
+    isDeepStrictEqual(report.inspected.evidence, report.saved) && isDeepStrictEqual(report.reopened, report.saved),
+    'SECOND_STUDY_IDENTITY');
   check(isDeepStrictEqual(report.displayed, report.result) && isDeepStrictEqual(record.observation, report.displayed) &&
     isDeepStrictEqual(report.inspected.evidence.entries[0].record, record) &&
     isDeepStrictEqual(report.reopened.entries[0].record, record) &&
-    report.inspected.projectId === record.projectId && report.inspected.revision === record.baseRevision + 1,
+    report.inspected.projectId === record.projectId && report.inspected.revision === silicon.baseRevision + 1,
     'BROWSER_STUDY_IDENTITY');
   const sourceData = report.inspected.dependencyLedger?.dependencies?.filter(item => item.kind === 'data' &&
     item.id === 'crystal:real:curated-v1' && item.version === 'v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955');
@@ -189,6 +197,8 @@ try {
       secondRestore: true, distinctProjects: 3, originalRecordParity: true,
       capturedLedgerCompared: true, pendingTextProtected: true, replayPerformed: false, executed: false, authority: 'none' },
     recordSHA256: record.sha256, packageSHA256: report.inspected.packageSHA256,
+    additionalStudy: { selected: 'JVASP-1002', millerIndices: [1,0,1], recordSHA256: silicon.sha256,
+      consecutiveRevisions: true, sharedDataReferences: sourceData.length, sharedLicenseEntries: sourceLicense.length },
     retainedPackDependency: { availability: sourceData[0].availability, sha256: sourceData[0].sha256,
       referenceBytes: sourceData[0].bytes, rights: sourceLicense[0].rightsStatus },
     displayedSavedExportedReopenedParity: true, saveSuppressed: true, tamperRejected: true,
