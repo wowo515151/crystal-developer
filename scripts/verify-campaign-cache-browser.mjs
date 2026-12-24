@@ -6,14 +6,26 @@ import { dirname, join, resolve } from 'node:path';
 import { buildOwnedWorkbench } from './build-owned-workbench.mjs';
 import { sendLocalText } from './local-static-host.mjs';
 
-const check = (condition, code) => { if (!condition) throw Error(code); };
+const check = (condition, code) => { if (!condition) throw Object.assign(new Error(), { safeCode: code }); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+const allowedStages = new Set(['STARTUP','PROFILE','IDENTITY','BROWSER_VERSION','SOURCE_PINS','BUILD','SERVER','BROWSER_START','FIXTURE_REPORT','ASSERTIONS','CLEANUP','COMPLETE']);
+const allowedCodes = new Set(['SCOPE','IDENTITY','BROWSER_VERSION','SOURCE_PIN','BUILD_INPUT_CLOSURE','BUILD_MANIFEST',
+  'OUTPUT_PATH','OUTPUT_PIN','FIXTURE_PIN','STANDALONE_ENTRY_PIN','HTML_BINDING','BODY_SIZE','REPORT_PARSE','SERVER_BIND',
+  'BROWSER_SPAWN','BROWSER_SANDBOX_UNAVAILABLE','BROWSER_EXIT','BROWSER_TIMEOUT','FIXTURE_REPORTED_FAILURE',
+  'REPORT_ASSERTIONS','TEMP_CONTAINMENT','CLEANUP_UNCONFIRMED','STAGE']);
+let stage = 'STARTUP';
+let failureStage = null;
+let cleanup = { stage: 'NOT_STARTED', browserExitObserved: false, groupSignal: null, serverClosed: false, tempRemoved: false };
+const mark = value => { if (!allowedStages.has(value)) throw Object.assign(new Error(), { safeCode: 'STAGE' }); stage = value; };
+async function run() {
+mark('PROFILE');
 const currentOwned = process.env.PROBE_SCOPE === 'owned-cache';
 check(!process.env.PROBE_SCOPE || currentOwned, 'SCOPE');
 const profilePath = currentOwned ? 'solver-pipeline/hosted-owned-campaign-cache/profile.json'
   : 'solver-pipeline/hosted-campaign-cache-browser/profile.json';
 const profile = JSON.parse(readFileSync(profilePath, 'utf8'));
 const expected = process.env.EXPECTED_SHA ?? '', probe = process.env.PROBE_ID ?? '';
+mark('IDENTITY');
 check(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY === 'wowo515151/crystal-developer' &&
   /^[0-9a-f]{40}$/.test(expected) && process.env.GITHUB_SHA === expected &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(probe) &&
@@ -21,16 +33,18 @@ check(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY ===
   process.env.ImageVersion === '20261129.29.1' && profile.version === 1 &&
   profile.scope === (currentOwned ? 'actual-owned-campaign-cache-controls' : 'actual-shared-campaign-cache-controls') &&
   profile.files.length === (currentOwned ? 378 : 138) && profile.assets.length === 23, 'IDENTITY');
+mark('BROWSER_VERSION');
 const chrome = '/opt/google/chrome/google-chrome';
 check(execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).trim() ===
   'Google Chrome 158.0.8127.88', 'BROWSER_VERSION');
+mark('SOURCE_PINS');
 for (const file of [...profile.files, ...profile.assets]) check(sha(readFileSync(file.path)) === file.sha256, 'SOURCE_PIN');
 const manifest = JSON.parse(readFileSync('scripts/owned-workbench-manifest.json', 'utf8'));
 const pins = new Set([...profile.files, ...profile.assets].map(file => file.path));
 check([...manifest.modules, ...manifest.assets, ...(manifest.browserWorkers ?? []), ...manifest.notices, manifest.entry, manifest.html, manifest.style]
   .every(item => pins.has(item.path)), 'BUILD_INPUT_CLOSURE');
+mark('BUILD');
 const temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'campaign-cache-browser-'));
-const cleanup = { browserExitObserved: false, groupSignal: null, serverClosed: false, tempRemoved: false };
 let browser, server, timer, resultReport;
 try {
   const built = buildOwnedWorkbench(join(temp, 'build'));
@@ -59,6 +73,7 @@ try {
   const nonce = randomBytes(24).toString('hex');
   let accept, reject, origin;
   const outcome = new Promise((resolve, fail) => { accept = resolve; reject = fail; });
+  mark('SERVER');
   server = createServer(async (request, response) => {
     if (request.headers.host !== new URL(origin).host) { response.writeHead(400); response.end(); return; }
     if (request.method === 'POST' && request.url === '/__campaign_cache_result') {
@@ -69,7 +84,11 @@ try {
         let body = '';
         for await (const chunk of request) { body += chunk; check(body.length <= 32768, 'BODY_SIZE'); }
         const report = JSON.parse(body); response.writeHead(200); response.end(); accept(report);
-      } catch { response.writeHead(400); response.end(); reject(Error('REPORT_PARSE')); }
+      } catch (error) {
+        response.writeHead(error?.safeCode === 'BODY_SIZE' ? 413 : 400);
+        response.end();
+        reject(Object.assign(new Error(), { safeCode: error?.safeCode === 'BODY_SIZE' ? 'BODY_SIZE' : 'REPORT_PARSE' }));
+      }
       return;
     }
     const url = new URL(request.url, origin), path = url.pathname;
@@ -84,7 +103,7 @@ try {
       /\.(mjs|js)$/.test(path) ? 'text/javascript; charset=utf-8' : 'application/octet-stream';
     sendLocalText(response, bytes, type);
   });
-  await new Promise((resolve, fail) => { server.once('error', fail); server.listen(0, '127.0.0.1', resolve); });
+  await new Promise((resolve, fail) => { server.once('error', () => fail(Object.assign(new Error(), { safeCode: 'SERVER_BIND' }))); server.listen(0, '127.0.0.1', resolve); });
   origin = 'http://127.0.0.1:' + server.address().port;
   browser = spawn(chrome, ['--headless', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
     '--disable-component-update', '--disable-sync', '--disable-extensions', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
@@ -92,15 +111,19 @@ try {
     { detached: true, stdio: ['ignore', 'ignore', 'pipe'] });
   let diagnostic = '';
   browser.stderr.on('data', chunk => { diagnostic = (diagnostic + chunk.toString()).slice(-4096); });
-  browser.once('error', () => reject(Error('BROWSER_SPAWN')));
-  browser.once('exit', code => reject(Error(/No usable sandbox|Failed to move to new namespace/i.test(diagnostic)
-    ? 'BROWSER_SANDBOX_UNAVAILABLE' : 'BROWSER_EXIT_' + code)));
-  timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
+  browser.once('error', () => reject(Object.assign(new Error(), { safeCode: 'BROWSER_SPAWN' })));
+  browser.once('exit', () => reject(Object.assign(new Error(), { safeCode: /No usable sandbox|Failed to move to new namespace/i.test(diagnostic)
+    ? 'BROWSER_SANDBOX_UNAVAILABLE' : 'BROWSER_EXIT' })));
+  mark('BROWSER_START');
+  timer = setTimeout(() => reject(Object.assign(new Error(), { safeCode: 'BROWSER_TIMEOUT' })), 90000);
+  mark('FIXTURE_REPORT');
   const report = await outcome;
   const hash = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
   const counters = value => value && ['entries','bytes','hits','misses','evictions','computations']
     .every(key => Number.isSafeInteger(value[key]) && value[key] >= 0);
-  check(report.ok === true && report.defaultOff === true && report.explicitEnable === true &&
+  check(report?.ok === true, 'FIXTURE_REPORTED_FAILURE');
+  mark('ASSERTIONS');
+  check(report.defaultOff === true && report.explicitEnable === true &&
     hash(report.baselineSHA256) && report.repeatedSHA256 === report.baselineSHA256 &&
     report.freshSHA256 === report.baselineSHA256 &&
     [report.before, report.after, report.cleared, report.resumedCache, report.freshCache, report.otherCache].every(counters) &&
@@ -113,15 +136,25 @@ try {
     JSON.stringify(report.partial) === JSON.stringify(['succeeded','duplicate','skipped','validation-failed','skipped']) &&
     JSON.stringify(report.resumed) === JSON.stringify(['succeeded','duplicate','succeeded','validation-failed','operator-failed']) &&
     report.retainedPrior === true && report.importedResume === false && report.importSeed === false &&
-    report.independentMounts === true && report.externalRequests === 0,
-    'FIXTURE_' + String(report.phase ?? '') + '_' + String(report.code ?? 'INVALID').slice(0,64));
+    report.independentMounts === true && report.externalRequests === 0, 'REPORT_ASSERTIONS');
+  const denominatorSummary = Object.fromEntries(['baseline','first','repeated','partial','resumed','fresh','independent']
+    .map(key => [key, { requested: 5, executable: 5 }]));
   resultReport = { sourceCommit: expected, probeId: probe, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
     node: process.versions.node, imageVersion: process.env.ImageVersion, chrome: '158.0.8127.88',
-    profileSHA256: sha(readFileSync(profilePath)), buildManifestSHA256: built.manifestSHA256, buildFiles: built.files, report,
+    profileSHA256: sha(readFileSync(profilePath)), buildManifestSHA256: built.manifestSHA256, buildFiles: built.files,
+    cacheSummary: { baselineSHA256: report.baselineSHA256, repeatedSHA256: report.repeatedSHA256,
+      freshSHA256: report.freshSHA256, denominators: denominatorSummary,
+      cache: { before: report.before, after: report.after, cleared: report.cleared,
+        resumed: report.resumedCache, fresh: report.freshCache, independent: report.otherCache },
+      partial: report.partial, resumedRows: report.resumed },
     profileScope: profile.scope,
     scope: 'Actual owned-workbench and standalone campaign cache controls with declared synthetic points. Cache reuse, denominator preservation across cancel/resume, cleared-cache owner resume, and one later fresh run only; no CPU preemption, durable resume, live provider or scientific admission.' };
-  console.log('CAMPAIGN_CACHE_BROWSER_BUILD=' + JSON.stringify(output));
+} catch (error) {
+  failureStage = stage;
+  throw error;
 } finally {
+  mark('CLEANUP');
+  cleanup.stage = 'CLEANUP';
   clearTimeout(timer);
   if (browser?.pid) {
     try { process.kill(-browser.pid, 'SIGKILL'); cleanup.groupSignal = 'sent'; }
@@ -141,7 +174,20 @@ try {
     check(dirname(actual) === parent && actual.startsWith(resolve(parent, 'campaign-cache-browser-')), 'TEMP_CONTAINMENT');
     rmSync(actual, { recursive: true, force: true }); cleanup.tempRemoved = true;
   } catch { /* recorded below */ }
-  console.log('CAMPAIGN_CACHE_BROWSER_CLEANUP=' + JSON.stringify(cleanup));
-  check(cleanup.browserExitObserved && cleanup.groupSignal !== 'failed' && cleanup.serverClosed && cleanup.tempRemoved, 'CLEANUP_UNCONFIRMED');
+  if (!(cleanup.browserExitObserved && cleanup.groupSignal !== 'failed' && cleanup.serverClosed && cleanup.tempRemoved)) {
+    failureStage = 'CLEANUP';
+    check(false, 'CLEANUP_UNCONFIRMED');
+  }
+  cleanup.stage = 'COMPLETE';
 }
-console.log('CAMPAIGN_CACHE_BROWSER_RESULT=' + JSON.stringify({ ...resultReport, cleanup }));
+mark('COMPLETE');
+return { ok: true, result: resultReport, cleanup };
+}
+try {
+  const result = await run();
+  console.log('CAMPAIGN_CACHE_BROWSER_RESULT=' + JSON.stringify({ stage: 'COMPLETE', code: 'OK', ...result }));
+} catch (error) {
+  const code = allowedCodes.has(error?.safeCode) ? error.safeCode : 'UNCLASSIFIED';
+  console.log('CAMPAIGN_CACHE_BROWSER_RESULT=' + JSON.stringify({ ok: false, stage: failureStage ?? stage, code, cleanup }));
+  process.exitCode = 1;
+}

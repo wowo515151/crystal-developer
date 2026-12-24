@@ -134,6 +134,6 @@ try {
     before, after, cleared, resumedCache, freshCache, otherCache,
     partial:partial.evidence.rows.map(r=>r.status), resumed:resumed.evidence.rows.map(r=>r.status),
     retainedPrior:true, importedResume:false, importSeed:false, independentMounts:true, externalRequests:external};
-} catch (error) { report = {ok:false, phase, code:String(error.message).slice(0,100)}; }
+} catch { report = {ok:false, code:'FIXTURE_FAILURE'}; }
 await realFetch('/__campaign_cache_result', {method:'POST', headers:{'Content-Type':'application/json',
   'X-Fixture-Nonce':new URL(location.href).searchParams.get('nonce')}, body:JSON.stringify(report)});

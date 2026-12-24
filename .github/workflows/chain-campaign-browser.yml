@@ -112,7 +112,17 @@ jobs:
           if [[ "$PROBE_SCOPE" == owned-settlement || "$PROBE_SCOPE" == owned-standalone ]]; then
             "$node" --experimental-strip-types scripts/verify-owned-chain-campaign-browser.mjs
           elif [[ "$PROBE_SCOPE" == owned-cache ]]; then
-            "$node" --experimental-strip-types scripts/verify-campaign-cache-browser.mjs
+            set +e
+            output=$("$node" --experimental-strip-types scripts/verify-campaign-cache-browser.mjs 2>/dev/null)
+            status=$?
+            set -e
+            if [[ "$output" == CAMPAIGN_CACHE_BROWSER_RESULT=* && "$output" != *$'\n'* ]]; then
+              printf '%s\n' "$output"
+            else
+              printf '%s\n' 'CAMPAIGN_CACHE_BROWSER_RESULT={"ok":false,"stage":"JS_STARTUP","code":"VERIFIER_NO_RESULT"}'
+              status=1
+            fi
+            exit "$status"
           else
             "$node" --experimental-strip-types scripts/verify-chain-campaign-browser.mjs
           fi
