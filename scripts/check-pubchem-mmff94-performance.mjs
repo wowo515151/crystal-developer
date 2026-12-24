@@ -504,6 +504,12 @@ function providerBatchProbe() {
     el('mmff94-inspect-package').click();
     await wait(() => el('mmff94-package-status').textContent.startsWith('{') && !el('mmff94-inspect-package').disabled, 'PACKAGE');
     const preview = JSON.parse(el('mmff94-package-status').textContent);
+    check(preview.disclosure.inventory === 'unknown' && preview.disclosure.completeness !== 'complete' &&
+      preview.disclosure.revisions >= 3 && preview.disclosure.records === 2 && preview.studies[0].capturedCount === 4 &&
+      preview.disclosure.content.some(row => row.id === 'entry:native-project' && row.availability === 'included') &&
+      preview.disclosure.content.some(row => row.id === 'entry:events' && row.availability === 'unavailable') &&
+      !preview.disclosure.redistributionAssessed && preview.authority === 'none' && preview.imported === false &&
+      !JSON.stringify(preview).includes('PropertyTable') && !JSON.stringify(preview).includes('rawText'), 'DISCLOSURE');
     check(preview.projectId === retained.projectId && preview.executed === false &&
       preview.studies.length === 1 && preview.descriptors.length === 1 &&
       preview.studies[0].cid === saved.cid && preview.studies[0].sha256 === saved.sha256 &&
@@ -523,9 +529,18 @@ function providerBatchProbe() {
     catch { rejected = true; }
     check(rejected && el('mmff94-package').value === packageText && !part('batch-rows').childElementCount &&
       part('result').textContent === 'No result.' && part('run').disabled, 'PACKAGE_TAMPER');
+    el('mmff94-export').click();
+    el('mmff94-package').value = 'Private replacement';
+    el('mmff94-package').dispatchEvent(new Event('input'));
+    await wait(() => !el('mmff94-export').disabled, 'EDIT');
+    check(el('mmff94-package').value === 'Private replacement' && !el('mmff94-package-status').textContent.includes(preview.packageSHA256), 'DRAFT');
     el('mmff94-package').value = '';
+    el('mmff94-package').dispatchEvent(new Event('input'));
+    check(el('mmff94-package-status').textContent === 'No package inspected.', 'CLEAR_INSPECTION');
     return { cid: saved.cid, studySHA256: saved.sha256, descriptorSHA256: child.sha256,
       packageSHA256: preview.packageSHA256, bytes: size, sourceRecords: 4, corruptedCopyRejected: rejected,
+      completeness: preview.disclosure.completeness, inventory: preview.disclosure.inventory,
+      revisions: preview.disclosure.revisions, editedDraftPreserved: true, staleInspectionCleared: true,
       geometrySHA256: child.geometrySHA256, indices: child.indices, studies: 1, descriptors: 1, executed: false };
   };
 }

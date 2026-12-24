@@ -1305,18 +1305,36 @@ on('mmff94-show', async () => {
   display('mmff94-saved-data', { cid: record.cid, input: record.input, result: record.result,
     binding: record.binding, sha256: record.sha256, trust: record.trust, executed: false });
 });
+const packageField = byId('mmff94-package');
+let packageEdit = 0;
+packageField.addEventListener('input', () => {
+  packageEdit++;
+  display('mmff94-package-status', packageField.value ? 'Text edited. Inspect this version before relying on it.' : 'No package inspected.');
+});
 on('mmff94-export', async () => {
+  const original = packageField.value, ticket = packageEdit;
   const current = active();
-  byId('mmff94-package').value = await exportPubChemMMFF94Project(current, () => session === current);
+  const text = await exportPubChemMMFF94Project(current, () => session === current);
+  requireValue(ticket === packageEdit && packageField.value === original, 'Package draft changed. Export stopped.');
+  packageEdit++;
+  packageField.value = text;
   display('mmff94-package-status', 'Inert project package prepared locally. Review before sharing.');
 });
 on('mmff94-inspect-package', async () => {
-  const text = byId('mmff94-package').value;
-  const read = await inspectPubChemMMFF94ProjectPackage(text);
-  requireValue(text === byId('mmff94-package').value, 'Package changed during inspection.');
+  const text = packageField.value, ticket = packageEdit;
+  display('mmff94-package-status', 'Checking this package locally.');
+  let read;
+  try { read = await inspectPubChemMMFF94ProjectPackage(text); }
+  catch (error) {
+    if (ticket === packageEdit && text === packageField.value)
+      display('mmff94-package-status', 'Inspection failed. No contents were imported or executed.');
+    throw error;
+  }
+  requireValue(ticket === packageEdit && text === packageField.value, 'Package changed during inspection.');
   display('mmff94-package-status', { projectId: read.projectId, revision: read.revision, packageSHA256: read.packageSHA256,
+    disclosure: read.disclosure, imported: read.imported, authority: read.authority,
     studies: read.studies.entries.map(e => e.status === 'invalid' ? { status: 'invalid' } :
-      { status: e.status, cid: e.record.cid, sha256: e.record.sha256 }),
+      { status: e.status, cid: e.record.cid, sha256: e.record.sha256, capturedCount: e.record.capture.cids.length }),
     descriptors: read.descriptors.entries.map(e => e.status === 'invalid' ? { status: 'invalid' } :
       { status: e.status, studySHA256: e.record.studySHA256, sha256: e.record.sha256 }),
     replayBaselines: read.replayBaselines.entries.map(e => e.status === 'invalid' ? { status: 'invalid' } :

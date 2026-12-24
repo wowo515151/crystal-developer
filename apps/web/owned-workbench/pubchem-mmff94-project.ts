@@ -54,13 +54,27 @@ export async function exportPubChemMMFF94Project(session: WorkbenchProjectSessio
 
 /** Inspect a package without executing or importing its contents into the active project. */
 export async function inspectPubChemMMFF94ProjectPackage(text: string) {
+  check(typeof text === 'string' && text.length <= 2097152);
   const store = createOwnedProjectStore(new MemoryProjectBackend(), { hash: sha256Text, timestamp: () => new Date().toISOString() });
   const opened = await inspectProjectResearchPackageArtifacts(text, store.services, sha256Text);
   const latest = opened.original.revisions.at(-1); check(latest);
+  const { completeness, replayCompatibility, entries, dependencies } = opened.manifest;
   return { projectId: opened.original.id, revision: latest.revision, packageSHA256: opened.manifest.integrity.sha256,
+    disclosure: {
+      revisions: opened.original.revisions.length, records: latest.document.authoredRecords.length,
+      completeness: completeness.state, inventory: completeness.dependencyInventory, reasons: completeness.reasons,
+      declaredReplay: replayCompatibility.state, declaredBlockers: replayCompatibility.blockers,
+      content: entries.map(({ id, kind, required, availability, unavailableReason, sha256, bytes }) =>
+        ({ id, kind, required, availability, unavailableReason: unavailableReason ?? null, sha256, bytes })),
+      declarations: opened.inventories.dependencyDeclarations,
+      dependencies: dependencies.map(({ kind, id, version, availability, sha256, bytes, rightsStatus, unavailableReason }) =>
+        ({ kind, id, version, availability, sha256, bytes, rightsStatus: rightsStatus ?? null,
+          unavailableReason: unavailableReason ?? null })),
+      redistributionAssessed: false, rawProviderBodiesDisplayed: false
+    },
     studies: await inspectPubChemMMFF94Studies(latest.document.authoredRecords),
     descriptors: await inspectMMFF94Descriptors(latest.document.authoredRecords),
     replayBaselines: await inspectPubChemMMFF94ReplayBaselines(latest.document.authoredRecords),
     replayResults: await inspectPubChemMMFF94ReplayResults(latest.document.authoredRecords),
-    executed: false as const };
+    imported: false as const, executed: false as const, authority: 'none' as const };
 }
