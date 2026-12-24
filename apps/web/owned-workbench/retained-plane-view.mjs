@@ -2,6 +2,7 @@ import { runRetainedPlaneStudy, saveRetainedPlaneStudy, inspectRetainedPlaneReco
   exportRetainedPlaneProject, inspectRetainedPlanePackage } from '../../headless/src/retained-plane-project.ts';
 import { projectVerifiedRetainedGeometry } from '../../../packages/chains/src/retained-geometry-projection.ts';
 import { inspectVerifiedRetainedStructure } from '../../../packages/data/src/retained-structure.ts';
+import { canonical } from '../../../packages/imports/src/json.ts';
 
 /** Explicit, disposable selection and execution in the owned workbench. */
 export function mountRetainedPlaneView(root, host) {
@@ -10,7 +11,42 @@ export function mountRetainedPlaneView(root, host) {
     manifestSHA256: '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3' });
   let generation = 0, controller, owner = Symbol('uninitialized'), revision, prepared, displayed;
   const status = text => { el('status').textContent = text; };
-  let inspection, reviewedText;
+  let inspection, reviewedText, studies;
+  function compareSaved() {
+    const panel = el('saved-comparison');
+    panel.replaceChildren();
+    if (!studies || !displayed?.current || displayed.current !== host.current() ||
+        displayed.current.state.project.revision !== displayed.rev || displayed.token !== generation) return;
+    const live = displayed.result;
+    const input = live.result.inputs.projection;
+    const indices = input.operatorInput.millerIndices;
+    if (!studies.length) panel.textContent = 'No saved plane studies.';
+    for (const entry of studies) {
+      const row = document.createElement('p');
+      panel.append(row);
+      if (entry.status !== 'integrity-checked-untrusted') {
+        row.textContent = 'Invalid record excluded.';
+        continue;
+      }
+      const { selection, observation, baseRevision, sha256 } = entry.record;
+      const id = selection.structureId.split(':').at(-2);
+      const sameSelection = selection.structureId === input.structureId &&
+        canonical(selection.millerIndices) === canonical(indices);
+      const saved = observation.result;
+      let outcome = 'Different selection. Comparison skipped.';
+      if (sameSelection) {
+        if (saved.inputsSHA256 !== live.result.inputsSHA256 || saved.definitionSHA256 !== live.result.definitionSHA256)
+          outcome = 'Source, inputs or method differ. Comparison skipped.';
+        else if (canonical(observation) === canonical(live))
+          outcome = 'Exact observation match with the current calculation.';
+        else
+          outcome = 'Observation differs. Saved spacing ' + saved.outputs[0].artifact.value.plane.dSpacingAngstrom +
+            ' Å, current spacing ' + live.result.outputs[0].artifact.value.plane.dSpacingAngstrom + ' Å.';
+      }
+      row.textContent = id + ' (' + selection.millerIndices.join(', ') + ') · base revision ' + baseRevision +
+        ' · ' + sha256.slice(0, 12) + ' · ' + outcome;
+    }
+  }
   function resetInspection() {
     inspection?.abort();
     inspection = undefined;
@@ -21,6 +57,7 @@ export function mountRetainedPlaneView(root, host) {
     el('inspect').disabled = !el('package').value.trim();
   }
   const clear = () => { generation++; controller?.abort(); controller = undefined; prepared = undefined; displayed = undefined;
+    el('saved-comparison').replaceChildren();
     el('preview').textContent = ''; el('result').textContent = ''; el('run').disabled = true; el('save').disabled = true; };
   let choices = [];
   let coverage = [], screenedIndices, comparing = false;
@@ -260,6 +297,7 @@ export function mountRetainedPlaneView(root, host) {
     const current = host.current();
     if (current === owner && current?.state.project.revision === revision) return;
     clear(); owner = current; revision = current?.state.project.revision;
+    studies = undefined;
     el('project-controls').hidden = !current;
     el('records').textContent = ''; el('package').value = ''; resetInspection();
     choices = [];
@@ -351,6 +389,7 @@ export function mountRetainedPlaneView(root, host) {
       status(source.structureId + ' · ' + result.method + ' · ' + plane.dSpacingAngstrom + ' Å · inverse-angstrom, no 2π');
       el('result').textContent = JSON.stringify(result, null, 2);
       displayed = { result, current: ctx.current, rev: ctx.rev, token: ctx.token };
+      compareSaved();
       el('save').disabled = !ctx.current;
     } catch (error) { if (!ctx || ctx.valid()) status(error.code || error.message || 'Operation unavailable.'); }
   }
@@ -372,7 +411,10 @@ export function mountRetainedPlaneView(root, host) {
       if (!current) return;
       const rev = current.state.project.revision;
       const read = await inspectRetainedPlaneRecords(current.document.authoredRecords);
-      if (host.current() === current && current.state.project.revision === rev) el('records').textContent = JSON.stringify(read, null, 2);
+      if (host.current() !== current || current.state.project.revision !== rev) return;
+      studies = read.entries;
+      el('records').textContent = JSON.stringify(read, null, 2);
+      compareSaved();
     } catch (error) { status(error.code || error.message || 'Read unavailable.'); }
   }
   async function exportPackage() {

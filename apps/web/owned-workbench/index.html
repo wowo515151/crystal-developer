@@ -163,7 +163,9 @@
       <div data-part="project-controls" hidden>
         <button type="button" data-part="save" disabled>Save displayed study</button>
         <button type="button" data-part="read">Read saved plane studies</button>
-        <pre data-part="records"></pre>
+        <p>Read the studies, then select a structure and run a plane to compare it with saved observations. Only the current build is available. Saved observations remain untrusted.</p>
+        <div data-part="saved-comparison" role="status"></div>
+        <details><summary>Saved plane records</summary><pre data-part="records"></pre></details>
         <p>Export includes project history, source and inputs. Check for private information before sharing.</p>
         <button type="button" data-part="export">Export project package locally</button>
       </div>

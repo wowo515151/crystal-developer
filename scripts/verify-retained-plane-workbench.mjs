@@ -109,7 +109,7 @@ try {
   const report = await runProfile('chrome');
   if (!report.ok) {
     const phases = ['entry', 'project', 'load', 'screen', 'compare', 'check', 'run', 'unsupported', 'cancel', 'stale', 'save',
-      'second-study', 'read', 'export', 'tamper', 'reopen'];
+      'second-study', 'read', 'recalculate', 'export', 'tamper', 'reopen'];
     const phase = phases.includes(report.phase) ? report.phase.toUpperCase() : 'UNKNOWN';
     const exportCodes = new Set(['EXPORT_TIMEOUT','EXPORT_STATUS_CHANGED','EXPORT_VALIDATION_FAILED',
       'EXPORT_RESOURCE_LIMIT','EXPORT_INTEGRITY_MISMATCH','EXPORT_REFERENCE_UNRESOLVED']);
@@ -176,6 +176,11 @@ try {
     report.inspected.dependencyLedger.dependencies.length === exported.dependencies.length,
     'PACKAGE_DISCLOSURE');
   const silicon = saved.entries[1].record;
+  check(report.outcomes?.length === 2 && report.outcomes[0].startsWith('JVASP-104 (0, 1, 0)') &&
+    report.outcomes[0].includes(record.sha256.slice(0, 12) + ' · Different selection.') &&
+    report.outcomes[1].startsWith('JVASP-1002 (1, 0, 1)') &&
+    report.outcomes[1].includes(silicon.sha256.slice(0, 12) + ' · Exact observation match') &&
+    report.changedIndicesSkipped === true && report.staleComparisonCleared === true, 'CURRENT_OBSERVATION');
   check(silicon.projectId === record.projectId && silicon.baseRevision === record.baseRevision + 1 &&
     silicon.sha256 !== record.sha256 && silicon.selection.structureId.endsWith(':JVASP-1002:structure') &&
     isDeepStrictEqual(silicon.selection.millerIndices, [1,0,1]) &&
@@ -246,6 +251,8 @@ try {
       consecutiveRevisions: true, sharedDataReferences: sourceData.length, sharedLicenseEntries: sourceLicense.length },
     retainedPackDependency: { availability: sourceData[0].availability, sha256: sourceData[0].sha256,
       referenceBytes: sourceData[0].bytes, rights: sourceLicense[0].rightsStatus },
+    currentBuildComparison: { exact: 'JVASP-1002', differentStructureSkipped: true, changedIndicesSkipped: true,
+      staleComparisonCleared: true, originalRuntimeVerified: false },
     displayedSavedExportedReopenedParity: true, saveSuppressed: true, tamperRejected: true,
     scope: 'owned-workbench native-only geometry; no physical qualification' };
   }

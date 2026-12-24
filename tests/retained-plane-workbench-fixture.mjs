@@ -188,6 +188,31 @@ async function study() {
   el('read').click(); await wait(() => !!el('records').textContent);
   const saved = JSON.parse(el('records').textContent);
   if (comparable(saved.entries[1]?.record.observation) !== comparable(silicon)) throw Error('SILICON_DISPLAY');
+  phase = 'recalculate';
+  const panel = el('saved-comparison');
+  if (panel.textContent || el('result').textContent) throw Error('IMPLICIT_RUN');
+  el('load').click();
+  await wait(() => el('structure').options.length === 29);
+  choose('JVASP-1002');
+  el('check').click();
+  await wait(() => !el('run').disabled);
+  el('run').click();
+  await wait(() => !!el('result').textContent);
+  const outcomes = [...panel.children].map(row => row.textContent);
+  if (outcomes.length !== 2 || !outcomes[0].includes('Different selection') ||
+      !outcomes[1].includes('Exact observation match') || comparable(JSON.parse(el('result').textContent)) !== comparable(silicon))
+    throw Error('COMPARISON');
+  el('l').value = '2';
+  el('l').dispatchEvent(new Event('input'));
+  if (panel.textContent || !el('save').disabled) throw Error('STALE_COMPARISON');
+  el('check').click();
+  await wait(() => !el('run').disabled);
+  el('run').click();
+  await wait(() => !!el('result').textContent);
+  if (panel.children.length !== 2 || ![...panel.children].every(row => row.textContent.includes('Different selection')))
+    throw Error('INDICES');
+  el('cancel').click();
+  if (panel.textContent) throw Error('CANCEL_COMPARISON');
   phase = 'export';
   el('package').value = '';
   const priorStatus = el('status').textContent;
@@ -217,7 +242,8 @@ async function study() {
   if (comparable(inspected.evidence) !== comparable(saved) || comparable(displayed) !== comparable(result))
     throw Error('TRANSFER_PARITY');
   await report({ ok: true, result, unsupported, cancelled, stale, saveSuppressed,
-    inspected, reopenedParity: true, tamperRejected, packageText, siliconParity: true, transferParity: true });
+    inspected, reopenedParity: true, tamperRejected, packageText, siliconParity: true, transferParity: true,
+    outcomes, changedIndicesSkipped: true, staleComparisonCleared: true });
 }
 try {
   await import('../apps/web/owned-workbench/entry.mjs');
