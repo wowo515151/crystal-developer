@@ -104,7 +104,7 @@ try {
     hash(report.baselineSHA256) && report.repeatedSHA256 === report.baselineSHA256 &&
     report.freshSHA256 === report.baselineSHA256 &&
     [report.before, report.after, report.cleared, report.resumedCache, report.freshCache, report.otherCache].every(counters) &&
-    ['baseline','first','repeated','partial','resumed','fresh'].every(key =>
+    ['baseline','first','repeated','partial','resumed','fresh','independent'].every(key =>
       report.denominators?.[key]?.requested === 5 && report.denominators[key].executable === 5) &&
     report.before.entries === 4 && report.before.hits === 0 && report.after.hits === 4 &&
     report.cleared.entries === 0 && report.resumedCache.entries === 2 && report.otherCache.entries === 4 &&

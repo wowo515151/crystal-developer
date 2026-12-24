@@ -122,15 +122,15 @@ try {
   const empty = cache(standalone);
   check(empty.entries === 0 && empty.hits === 0 && empty.computations === 0, 'IMPORT_NO_SEED');
   phase = 'INDEPENDENT';
-  await run(standalone); const other = await exported(standalone), otherCache = cache(standalone);
+  await run(standalone); const other = await exported(standalone), otherDenominator = checkDenominator(standalone), otherCache = cache(standalone);
   check(other.evidence.evidenceSHA256 === baseline.evidence.evidenceSHA256 && otherCache.entries === 4 &&
-    otherCache.hits === 0 && same(cache(owned), resumedCache), 'INDEPENDENT');
+    otherCache.hits === 0 && same(cache(owned), freshCache), 'INDEPENDENT');
   standalone('cache-clear').click();
-  check(cache(standalone).entries === 0 && same(cache(owned), resumedCache) && external === 0, 'CLEAR_INDEPENDENT');
+  check(cache(standalone).entries === 0 && same(cache(owned), freshCache) && external === 0, 'CLEAR_INDEPENDENT');
   report = {ok:true, defaultOff:true, explicitEnable:true, baselineSHA256:baseline.evidence.evidenceSHA256,
     repeatedSHA256:repeated.evidence.evidenceSHA256, freshSHA256:fresh.evidence.evidenceSHA256,
     denominators:{baseline:baselineDenominator,first:firstDenominator,repeated:repeatedDenominator,
-      partial:partialDenominator,resumed:resumedDenominator,fresh:freshDenominator},
+      partial:partialDenominator,resumed:resumedDenominator,fresh:freshDenominator,independent:otherDenominator},
     before, after, cleared, resumedCache, freshCache, otherCache,
     partial:partial.evidence.rows.map(r=>r.status), resumed:resumed.evidence.rows.map(r=>r.status),
     retainedPrior:true, importedResume:false, importSeed:false, independentMounts:true, externalRequests:external};
