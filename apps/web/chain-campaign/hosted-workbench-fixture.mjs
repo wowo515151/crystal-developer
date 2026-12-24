@@ -2,6 +2,8 @@
 const failureCodes = new Set(['DOM_TIMEOUT','EXPORT','REOPEN','DENOMINATOR','MOUNT','PREFIX','DISPOSE',
   'CANCEL_WINDOW','LOCAL_HANDLE','PARTIAL','RUN','STEPS','RESUMED_ENTRIES','SELECTION','BINDING',
   'RETAINED_ROWS','REEXPORT','CROSS_VIEW','LEGACY_BINDING','LEGACY_AUTHORITY','UNKNOWN_BUNDLE','TAMPERED',
+  'ACQUIRED_STUDY_ISSUED','ACQUIRED_CANCEL_WINDOW','ACQUIRED_PARTIAL_COVERAGE','ACQUIRED_RESUME_ELIGIBLE',
+  'ACQUIRED_RESUME','ACQUIRED_FINAL_COVERAGE','ACQUIRED_INITIAL_SETTLEMENTS','ACQUIRED_RESUMED_SETTLEMENTS',
   'UNCLASSIFIED_ASSERTION']);
 const check = (condition, code) => { if (!condition) throw Error(failureCodes.has(code) ? code : 'UNCLASSIFIED_ASSERTION'); };
 const part = (root, name) => root.querySelector(`[data-part="${name}"]`);
@@ -96,6 +98,80 @@ async function cases(root, cancel) {
     rows: rows.map(row => row.status), artifacts: rows[0].steps.map(step => step.artifactSHA256),
     progress, initialProgress, retained: !!partial, project: await digest(text) };
 }
+async function acquiredCases() {
+  phase = 'ACQUIRED_STUDY';
+  const { ChainAController } = await import('/packages/chains/src/chain-a-controller.js');
+  const { mountChainCampaign } = await import('./view.mjs');
+  const captureRecord = async (cid, dimension, scale) => {
+    const atoms = [[0,0,0],[scale,0,0],[scale,scale,0]].map(row =>
+      row.map(value => value.toFixed(4).padStart(10)).join('') + ' C');
+    const sdf = [cid, 'Authored synthetic fixture ' + dimension + 'D', '', '  3  0 V2000', ...atoms,
+      'M  END', '> <PUBCHEM_COMPOUND_CID>', cid, '', '$$$$', ''].join('\n');
+    return { cid, sourceUrl: 'https://pubchem.ncbi.nlm.nih.gov/compound/' + cid,
+      retrievalUrl: 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/' + cid + '/SDF?record_type=' + dimension + 'd',
+      retrievedAt: '2026-12-20T00:00:00Z', rights: 'Authored synthetic fixture; no provider retrieval.',
+      representation: 'PubChem SDF text returned by maintained client', dimension,
+      identityCheck: 'Embedded CID matches the requested CID.', sdf, sha256: await digest(sdf) };
+  };
+  const capture = { schemaVersion: 2, cids: ['11','12','13','14'], records: [
+    await captureRecord('11', 3, 1), await captureRecord('12', 2, 1),
+    { cid: '13', unavailable: { code: 'NOT_FOUND', message: 'Authored fixture; no provider request.' } },
+    await captureRecord('14', 3, 2)
+  ] };
+  const study = new ChainAController();
+  check(await study.run(capture), 'ACQUIRED_STUDY_ISSUED'); study.select('11');
+  const container = document.createElement('div'); document.body.append(container);
+  const view = mountChainCampaign(container, { prefix: 'fixture-acquired-', getAcquiredStudy: () => study.campaignSnapshot() });
+  const root = container.firstElementChild, settlements = [];
+  let cancelObserved = false, cancelAvailable = true;
+  const observer = new MutationObserver(() => {
+    const match = /^Settled (\d+)\/(\d+) executable · (\d+) requested · (\w+) · ([\w-]+) · ([\w-]+)$/.exec(status(root));
+    if (match && settlements.at(-1)?.settled !== Number(match[1])) settlements.push({ settled: Number(match[1]),
+      executable: Number(match[2]), requested: Number(match[3]), id: match[4], disposition: match[5], status: match[6] });
+    if (!cancelObserved && match?.[4] === 'cid11' && match[5] === 'executed' && match[6] === 'succeeded') {
+      const button = part(root, 'cancel');
+      if (button.disabled) cancelAvailable = false;
+      else { cancelObserved = true; button.click(); }
+    }
+  });
+  try {
+    observer.observe(part(root, 'status'), { childList: true, characterData: true, subtree: true });
+    phase = 'ACQUIRED_INITIAL'; part(root, 'run-acquired').click();
+    await wait(() => status(root) === 'Campaign retained. Inspect coverage and row outcomes.');
+    check(cancelObserved && cancelAvailable, 'ACQUIRED_CANCEL_WINDOW');
+    const initialProgress = [...settlements]; settlements.length = 0;
+    const stage = () => JSON.parse(part(root, 'stages').textContent);
+    const partial = stage();
+    check(part(root, 'coverage').textContent.includes('4 requested · 2 executable') &&
+      partial.scope === 'retained-acquired-campaign' && partial.stages.requested === 4 && partial.stages.acquired === 3 &&
+      partial.stages.normalized === 2 && partial.stages.eligible === 2 && partial.stages.attempted === 1 &&
+      partial.stages.completed === 1 && partial.terminal.ineligible === 1 && partial.terminal.unavailable === 1 &&
+      partial.terminal.skipped === 1 && partial.terminal.succeeded === 1 &&
+      JSON.stringify(partial.rows.map(row => [row.cid,row.status])) ===
+        JSON.stringify([['11','succeeded'],['12','ineligible'],['13','unavailable'],['14','skipped']]),
+      'ACQUIRED_PARTIAL_COVERAGE');
+    check(!part(root, 'resume').disabled, 'ACQUIRED_RESUME_ELIGIBLE');
+    phase = 'ACQUIRED_RESUME'; part(root, 'resume').click();
+    await wait(() => status(root) === 'Campaign retained. Inspect coverage and row outcomes.');
+    const complete = stage();
+    check(part(root, 'coverage').textContent.includes('4 requested · 2 executable') &&
+      complete.stages.requested === 4 && complete.stages.acquired === 3 && complete.stages.normalized === 2 &&
+      complete.stages.eligible === 2 && complete.stages.attempted === 2 && complete.stages.completed === 2 &&
+      complete.terminal.ineligible === 1 && complete.terminal.unavailable === 1 && complete.terminal.succeeded === 2 &&
+      JSON.stringify(complete.rows.map(row => [row.cid,row.status])) ===
+        JSON.stringify([['11','succeeded'],['12','ineligible'],['13','unavailable'],['14','succeeded']]) &&
+      part(root, 'resume').disabled, 'ACQUIRED_FINAL_COVERAGE');
+    check(JSON.stringify(initialProgress.map(row => [row.id,row.status,row.disposition,row.settled,row.executable,row.requested])) ===
+      JSON.stringify([['cid11','succeeded','executed',1,2,2],['cid14','skipped','skipped',2,2,2]]),
+      'ACQUIRED_INITIAL_SETTLEMENTS');
+    check(JSON.stringify(settlements.map(row => [row.id,row.status,row.disposition,row.settled,row.executable,row.requested])) ===
+      JSON.stringify([['cid11','succeeded','retained',1,2,2],['cid14','succeeded','executed',2,2,2]]),
+      'ACQUIRED_RESUMED_SETTLEMENTS');
+    return { requested: 4, executable: 2, acquired: 3, unavailable: 1, ineligible: 1, partialResume: true,
+      initial: initialProgress, resumed: settlements, partialStages: partial.stages, finalStages: complete.stages,
+      partialStatuses: partial.rows.map(row => row.status), finalStatuses: complete.rows.map(row => row.status) };
+  } finally { observer.disconnect(); view.dispose(); container.remove(); }
+}
 async function isolation() {
   const { mountChainCampaign } = await import('./view.mjs');
   const a = document.createElement('div'), b = document.createElement('div'); document.body.append(a, b);
@@ -113,7 +189,9 @@ try {
     await wait(() => root && part(root, 'run'));
     phase = 'WORKBENCH_ISOLATION'; const isolated = await isolation();
     phase = 'WORKBENCH_INITIAL_RUN'; const row = await cases(root, true);
-    if (new URL(location.href).searchParams.get('scope') === 'owned-settlement') report = { ok: true, isolated, workbench: row };
+    if (new URL(location.href).searchParams.get('scope') === 'owned-settlement') {
+      const acquired = await acquiredCases(); report = { ok: true, isolated, workbench: row, acquired };
+    }
     else {
       sessionStorage.setItem('chain-campaign-fixture', JSON.stringify({ isolated, row }));
       location.href = '/apps/web/chain-campaign/index.html?nonce=' + encodeURIComponent(nonce);

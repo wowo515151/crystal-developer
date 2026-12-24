@@ -62,7 +62,8 @@ try {
     ['/apps/web/owned-workbench/entry.mjs','ENTRY'], ['/apps/web/owned-workbench/assets.mjs','PACK_ASSETS'],
     ['/apps/web/chain-campaign/hosted-workbench-fixture.mjs','FIXTURE'], ['/apps/web/chain-campaign/view.mjs','CAMPAIGN_VIEW'],
     ['/dataviewer/orbitals/library.mjs','CAFES_ORBITAL_LIBRARY'],
-    ['/packages/chains/src/chain-a.js','CHAIN_A'], ['/packages/chains/src/chain-campaign-controller.js','CAMPAIGN_CONTROLLER'],
+    ['/packages/chains/src/chain-a.js','CHAIN_A'], ['/packages/chains/src/chain-a-controller.js','CHAIN_A_CONTROLLER'],
+    ['/packages/chains/src/chain-campaign-controller.js','CAMPAIGN_CONTROLLER'],
     ['/packages/chains/src/chain-campaign.js','CAMPAIGN_METHOD'], ['/packages/chains/src/chain-campaign-coverage.js','CAMPAIGN_COVERAGE'],
     ['/packages/chains/src/chain-campaign-project.js','CAMPAIGN_PROJECT'], ['/packages/chains/src/chain-executor.js','CHAIN_EXECUTOR']
   ]);
@@ -126,10 +127,12 @@ try {
   if (unservedRequiredModuleRoutes.length)
     throw Error('REQUIRED_MODULES_NOT_SERVED_' + unservedRequiredModuleRoutes.join('_'));
   const fixturePhases = new Set(['INIT','WORKBENCH_MOUNT','WORKBENCH_ISOLATION','WORKBENCH_INITIAL_RUN',
-    'CANCEL','RESUME','EXPORT','REOPEN','STANDALONE','LEGACY','METHOD_GUARDS']);
+    'CANCEL','RESUME','EXPORT','REOPEN','ACQUIRED_STUDY','ACQUIRED_INITIAL','ACQUIRED_RESUME','STANDALONE','LEGACY','METHOD_GUARDS']);
   const fixtureCodes = new Set(['DOM_TIMEOUT','EXPORT','REOPEN','DENOMINATOR','MOUNT','PREFIX','DISPOSE',
     'CANCEL_WINDOW','LOCAL_HANDLE','PARTIAL','RUN','STEPS','RESUMED_ENTRIES','SELECTION','BINDING',
     'RETAINED_ROWS','REEXPORT','CROSS_VIEW','LEGACY_BINDING','LEGACY_AUTHORITY','UNKNOWN_BUNDLE','TAMPERED',
+    'ACQUIRED_STUDY_ISSUED','ACQUIRED_CANCEL_WINDOW','ACQUIRED_PARTIAL_COVERAGE','ACQUIRED_RESUME_ELIGIBLE',
+    'ACQUIRED_RESUME','ACQUIRED_FINAL_COVERAGE','ACQUIRED_INITIAL_SETTLEMENTS','ACQUIRED_RESUMED_SETTLEMENTS',
     'UNCLASSIFIED_ASSERTION']);
   check(report?.ok === true, report?.ok === false && fixturePhases.has(report.phase)
     && fixtureCodes.has(report.code) ? 'FIXTURE_' + report.phase + '_' + report.code : 'FIXTURE_REPORT_INVALID');
@@ -148,12 +151,28 @@ try {
   check([row.manifest,row.bundle,row.evidence,row.project,...row.artifacts].every(hash => /^[0-9a-f]{64}$/.test(hash)),
     'FIXTURE_IDENTITIES');
   check(row.artifacts.length === 2, 'FIXTURE_ARTIFACT_COUNT');
+  const acquired = report.acquired;
+  check(acquired?.requested === 4 && acquired.executable === 2 && acquired.acquired === 3 &&
+    acquired.unavailable === 1 && acquired.ineligible === 1 && acquired.partialResume === true,
+    'FIXTURE_ACQUIRED_COUNTS');
+  check(JSON.stringify(acquired.partialStatuses) === JSON.stringify(['succeeded','ineligible','unavailable','skipped']) &&
+    JSON.stringify(acquired.finalStatuses) === JSON.stringify(['succeeded','ineligible','unavailable','succeeded']),
+    'FIXTURE_ACQUIRED_STATUSES');
+  check(acquired.partialStages?.requested === 4 && acquired.partialStages.acquired === 3 &&
+    acquired.partialStages.normalized === 2 && acquired.partialStages.eligible === 2 && acquired.partialStages.attempted === 1 &&
+    acquired.partialStages.completed === 1 && acquired.finalStages?.attempted === 2 && acquired.finalStages.completed === 2,
+    'FIXTURE_ACQUIRED_STAGES');
+  check(JSON.stringify(acquired.initial?.map(item => [item.id,item.disposition,item.status,item.settled,item.executable,item.requested])) ===
+    JSON.stringify([['cid11','executed','succeeded',1,2,2],['cid14','skipped','skipped',2,2,2]]) &&
+    JSON.stringify(acquired.resumed?.map(item => [item.id,item.disposition,item.status,item.settled,item.executable,item.requested])) ===
+    JSON.stringify([['cid11','retained','succeeded',1,2,2],['cid14','executed','succeeded',2,2,2]]),
+    'FIXTURE_ACQUIRED_SETTLEMENTS');
   resultReport = { scope: profile.scope, sourceCommit: expected, probeId: probe, runId: process.env.GITHUB_RUN_ID,
     attempt: process.env.GITHUB_RUN_ATTEMPT, node: process.versions.node, imageVersion: process.env.ImageVersion,
     chrome: '158.0.8127.88', profileSHA256: sha(readFileSync(profilePath)), manifestRows: buildInputs.length,
     profileFiles: profile.files.length, profileAssets: profile.assets.length,
     requiredModuleRoutes: servedRequiredModuleRoutes.size, buildManifestSHA256: built.manifestSHA256,
-    buildFiles: built.files, workbench: row,
+    buildFiles: built.files, workbench: row, acquired,
     limits: 'One authored synthetic campaign on the actual owned-workbench DOM. Cooperative cancel and process-local resume only. No external provider requests, standalone route, scientific qualification, visual/accessibility qualification or deployment.' };
 } finally {
   clearTimeout(timer);
