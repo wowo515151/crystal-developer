@@ -63,3 +63,40 @@ Use the manual **Hosted MMFF94 selection performance** workflow on the
 reviewed main revision. Set `expected_sha` to its full commit and enable
 `worker_matrix` for the fixture. The default mode measures the selected
 PubChem study through the interface.
+
+## Repeated warm batches
+
+The [counterbalanced run](https://github.com/wowo515151/crystal-developer/actions/runs/51591257638)
+at `c9becbdd` retained the original nine settings and 72 observations.
+It added three reused-worker batches at each slot count, all using the
+same ordered eight-job fixture. The order rotated through 1, 2, 4; 4, 2,
+1; and 2, 1, 4 slots. Each interval includes dispatch, message handling,
+the eight replies and JavaScript scheduling.
+
+| Reused slots | Median ms | Range ms |
+|---:|---:|---:|
+| 1 | 54.5 | 44.6–57.1 |
+| 2 | 30.7 | 26.5–45.2 |
+| 4 | 36.9 | 34.7–38.0 |
+
+Each of the 72 added replies matched the original energy exactly and the
+complete XYZ string at the same input position. The first nine batch
+measurements remain separately reported. This one browser session shows
+substantial warmup effects and some variation. It does not establish a
+general setting or worker scaling law.
+
+Chrome reported four logical processors, no cross-origin isolation and no
+`SharedArrayBuffer`. Idle session PSS sampled 390.4 MiB before the fixture
+and 669.6 MiB after final termination requests. Those barriers do not measure
+peak allocation or confirm worker exit. The repeated warm runs omit extra
+memory sampling because the added samples share the existing loopback browser
+session and do not need a separate allocation estimate.
+
+Two exact-commit attempts failed before publishing a result. Run
+51590664492 stopped on a memory-snapshot timeout during the added rounds.
+Run 51590986130 exposed an out-of-scope count assertion. The implementation
+keeps snapshot collection on the original batches and derives the repeat
+count from the emitted report. Both failures are retained in the
+[run receipt](../../.runtime/cd078-counterbalanced-warm-20261224-v3/receipt.json).
+The successful third run verified the nine original settings, nine counterbalanced
+warm rounds, output parity, worker cleanup and the existing UI fixture.
