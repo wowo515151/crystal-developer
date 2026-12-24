@@ -112,8 +112,10 @@ try {
       'second-study', 'read', 'recalculate', 'export', 'tamper', 'reopen'];
     const phase = phases.includes(report.phase) ? report.phase.toUpperCase() : 'UNKNOWN';
     const exportCodes = new Set(['EXPORT_TIMEOUT','EXPORT_STATUS_CHANGED','EXPORT_VALIDATION_FAILED',
-      'EXPORT_RESOURCE_LIMIT','EXPORT_INTEGRITY_MISMATCH','EXPORT_REFERENCE_UNRESOLVED']);
-    const suffix = report.phase === 'export' && exportCodes.has(report.code) ? '_' + report.code.slice('EXPORT_'.length)
+      'EXPORT_RESOURCE_LIMIT','EXPORT_INTEGRITY_MISMATCH','EXPORT_REFERENCE_UNRESOLVED','EXPORT_WITHHELD',
+      'EXPORT_CANCELLED','EXPORT_NEXT_RUN_INVALIDATION','EXPORT_ROWS','EXPORT_DISCLOSURE',
+      'EXPORT_PRECISION','EXPORT_INPUT_INVALIDATION']);
+    const suffix = exportCodes.has(report.code) ? '_' + report.code.slice('EXPORT_'.length)
       : report.phase === 'load' && report.code === 'LOAD_UNAVAILABLE' ? '_UNAVAILABLE' : '';
     throw Error('BROWSER_FIXTURE_' + phase + suffix);
   }

@@ -327,7 +327,9 @@ try {
   location.reload();
   await new Promise(() => {});
 } catch (error) {
-  const codes = new Set(['PROJECT_PRESENT','LOAD_UNAVAILABLE','SELECTION','AUTO_RUN','ASSERTION','FORGET']);
+  const codes = new Set(['PROJECT_PRESENT','LOAD_UNAVAILABLE','SELECTION','AUTO_RUN','ASSERTION','FORGET',
+    'EXPORT_WITHHELD','EXPORT_CANCELLED','EXPORT_NEXT_RUN_INVALIDATION','EXPORT_ROWS','EXPORT_DISCLOSURE',
+    'EXPORT_PRECISION','EXPORT_INPUT_INVALIDATION']);
   const code = codes.has(error?.message) ? error.message : error?.message === 'TIMEOUT' ? 'TIMEOUT' : 'UNCLASSIFIED';
   await report({ ok: false, phase, code });
 }
