@@ -173,9 +173,9 @@
     },
     {
       "path": "apps/headless/src/workbench-orbital-source.ts",
-      "gitBlob": "09a9a6694de90831b10bf94a1b42e8ec8a58d0c5",
-      "sha256": "e80046d866dde876d47e3fc5055b9fcaaba75a2e09226fc928455df00f9bf65f",
-      "bytes": 7807
+      "gitBlob": "d54175d870d17261ce17a45e1a9357f92e1daa9d",
+      "sha256": "db1fb1b9ae91f2f5fd3c7f133da61706a475c1c2bf38b9aa1bced8deb4ccd0e2",
+      "bytes": 9846
     },
     {
       "path": "apps/web/candidate-proposals/view.mjs",
@@ -335,9 +335,9 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-orbital-evidence-fixture.mjs",
-      "gitBlob": "29cbf32586c2f5a384194fe0002004640b036666",
+      "gitBlob": "cee1598be57f411c86ce049e6ab9f049c83a5a7d",
       "sha256": "aef4a8713dbaecf5c15cf048e3877bc82cd8a619e496a097c3d06745ad9af013",
-      "bytes": 10790
+      "bytes": 10924
     },
     {
       "path": "apps/web/owned-workbench/index.html",
@@ -1307,9 +1307,9 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "638787dbad196374739832650a159582facc73b4",
-      "sha256": "63995979fab442ce2834f691a370b24723ab0146b28b03ed155af66f252f017e",
-      "bytes": 39151
+      "gitBlob": "29325ec6ce6d841b31d253f13099f4e74e952090",
+      "sha256": "17c67621804ecaaf4d6ab925668aa7d13cb80bb1493d3c0e71d966e075783bab",
+      "bytes": 63963
     },
     {
       "path": "scripts/verify-orbital-evidence-browser.mjs",
