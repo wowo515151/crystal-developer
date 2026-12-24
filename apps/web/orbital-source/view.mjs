@@ -266,10 +266,14 @@ export function mountOrbitalSource(root, { save, inspectSaved, compareSaved, exp
       const currentObservation = await compareSaved(record, controller.signal);
       if (!current(token)) return;
       const saved = record.observation, expectedIndices = record.plan.request.indices;
-      const sameField = saved.dataset.id === currentObservation.dataset.id &&
-        saved.field.id === currentObservation.field.id && saved.field.units === currentObservation.field.units &&
-        saved.field.compressedSHA256 === currentObservation.field.compressedSHA256 &&
-        saved.manifest.sha256 === currentObservation.manifest.sha256;
+      const fieldChecks = [
+        ['dataset', saved.dataset.id === currentObservation.dataset.id],
+        ['field', saved.field.id === currentObservation.field.id],
+        ['units', saved.field.units === currentObservation.field.units],
+        ['source digest', saved.field.compressedSHA256 === currentObservation.field.compressedSHA256],
+        ['manifest', saved.manifest.sha256 === currentObservation.manifest.sha256]
+      ];
+      const sameField = fieldChecks.every(([, matches]) => matches);
       const rows = document.createDocumentFragment();
       let exact = sameField && expectedIndices.length === currentObservation.samples.length;
       for (const [i, sample] of currentObservation.samples.entries()) {
@@ -287,8 +291,9 @@ export function mountOrbitalSource(root, { save, inspectSaved, compareSaved, exp
       el('saved-comparison-rows').replaceChildren(rows);
       el('saved-comparison-table').hidden = false;
       el('saved-comparison-status').textContent = (exact ? 'All ordered samples match exactly.'
-        : 'The saved and current installed field differ.') + (sameField ? ' Field identity, source and units match.' : ' Field identity, source or units differ.') +
-        ' The installed field was read now. No result was saved or replayed.';
+        : 'The saved and current installed field differ.') + ' Checks: ' +
+        fieldChecks.map(([name, matches]) => name + ' ' + (matches ? 'matches' : 'differs')).join(', ') +
+        '. The installed field was read now. No result was saved or replayed.';
     } catch (error) {
       if (current(token)) el('saved-comparison-status').textContent =
         error?.code === 'CANCELLED' ? 'Current-field comparison cancelled.' : 'Current installed field is unavailable.';

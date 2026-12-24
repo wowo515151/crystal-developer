@@ -278,8 +278,9 @@ function workerMatrixProbe() {
       field('saved-comparison-status').textContent === 'Current installed field is unavailable.',
       'FIELD_CURRENT_READBACK');
     const currentRows = [...field('saved-comparison-rows').rows].map(row => [...row.cells].map(cell => cell.textContent));
-    check(field('saved-comparison-status').textContent.includes('Field identity, source and units match.'),
-      'FIELD_CURRENT_IDENTITY');
+    const currentStatus = field('saved-comparison-status').textContent;
+    for (const fieldName of ['dataset', 'field', 'units', 'source digest', 'manifest'])
+      check(currentStatus.includes(fieldName + ' matches'), 'FIELD_CURRENT_' + fieldName.toUpperCase().replace(/ /g, '_'));
     check(currentRows.length === 32, 'FIELD_CURRENT_COUNT');
     check(currentRows.every((row, i) => Number(row[0]) === Number(paired[i][0]) &&
         Number(row[1]) === Number(paired[i][5]) && Number(row[2]) === Number(paired[i][5]) && row[3] === 'Exact'),

@@ -330,8 +330,8 @@
     },
     {
       "path": "apps/web/orbital-source/view.mjs",
-      "gitBlob": "1a1e8f095994e8366863654fe0cc17dde7e90b08",
-      "sha256": "dba1a0a1ee428902588a0b5daca86c028158b26afaec05cf196539ff66b86122"
+      "gitBlob": "c5b84fe3196a12de287fcd428b14df1998186a4c",
+      "sha256": "69499cf7058d559b64227101aaa291f10ac6765474163d035a2c59e0161a8208"
     },
     {
       "path": "apps/web/owned-workbench/aln-nanocrystalline-thermal-view.mjs",
@@ -1860,8 +1860,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "fd2f02e378b1a5692287c800e69eb2e678b6e36e",
-      "sha256": "aa5682cedc0c671bfed377b3e0c30360c159a5b3425c9ae9e56f6ec6ec6fa398"
+      "gitBlob": "4cc7aede6b42010f45172c3ea38f21243b720a3a",
+      "sha256": "c514d0a11ac5b721fafe208ed3c958a28281fd894148468ddbfe8ae321f81349"
     },
     {
       "path": "scripts/verify-owned-chain-campaign-browser.mjs",
