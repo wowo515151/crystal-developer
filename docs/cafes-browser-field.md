@@ -32,6 +32,32 @@ on the phase convention. Density uses electrons per cubic bohr. Expand
 grid identity. A saved observation is labelled untrusted when read back.
 Inspecting an exported package clears the sample table.
 
+When changing workbench projects, the panel clears generated exports, current
+values and saved choices from the previous project. Manually edited package
+text remains visible. Inspect it explicitly as an external record. A new
+project starts with its own saved list.
+
+## Reproduce a selection
+
+The [six-frame browser comparison](https://github.com/wowo515151/crystal-developer/actions/runs/51570498518)
+checked the following selections with grid indices 0 and 1. The browser and
+native reader agreed on both samples, source identities and derived CUBE
+hashes for every row. Each observation used retained molecular data.
+
+| Formula | Sample and source frame | Field |
+| --- | --- | --- |
+| H2O | `qm9_000003:frame-000322` | RHF MO 1 and 24 |
+| C2H2 | `qm9_000004:frame-000234` | CCSD density |
+| CF4 | `qm9_000184:frame-000226` | RHF MO 70 |
+| C5H12O | `qm9_000230:frame-000209` | RHF MO 144 |
+| C2H2N2O | `qm9_000171:frame-000225` | CCSD density |
+| C2H2N2O | `qm9_000172:frame-000248` | CCSD density |
+
+The last two frames have different geometry and grid digests. Filtering
+by formula returns four possible records. Select the full frame ID to
+reproduce either observation. Browser agreement tests software consistency.
+Independent physical accuracy remains unassessed.
+
 ## Troubleshoot a retained selection
 
 | Message | What to check |
