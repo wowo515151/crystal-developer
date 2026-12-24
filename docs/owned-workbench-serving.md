@@ -56,6 +56,30 @@ the optional orbital catalogue. It adds no field payload.
    open project** and **Show saved study** to inspect a retained result
    without executing it.
 
+### Compare a retained study with the installed build
+
+Read saved studies and click **Show saved study**. Confirm the displayed CID
+and inspect its prepared input. **Recalculate displayed CID** uses the
+retained properties and the current browser worker. It makes no provider
+request. **Cancel recalculation** discards the pending comparison. Changing
+the saved selection or project clears it. Run and save controls for a new
+study stay separate.
+
+The workbench checks source and input hashes and compares method settings,
+ordered atom labels, minimized energy and XYZ coordinates. The engineering
+limits are 0.0001 kcal/mol for absolute energy difference and 0.000002 Å
+for the largest absolute coordinate-component difference. Exact result
+identity also requires the same result hash. The saved record has no
+verified browser binary. A matching result cannot establish runtime
+identity or independently qualify the model.
+
+In the [hosted comparison](https://github.com/wowo515151/crystal-developer/actions/runs/51584891078),
+Chrome reopened the saved study for CID 702, inspected the package and
+rejected a changed copy. After explicit selection and a cancellation,
+the fresh calculation reproduced the saved result digest. The maximum
+coordinate difference and the energy difference were both zero for that
+one study. Changing the selection cleared the pending comparison.
+
 ### Check a study before sharing
 
 After choosing a row, enter generated atom indices, such as `0,1`, and
