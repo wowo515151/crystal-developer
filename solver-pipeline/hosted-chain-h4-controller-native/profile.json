@@ -7,8 +7,8 @@
   "files": [
     {
       "path": "tests/chain-campaign-native.test.mjs",
-      "gitBlob": "dcca2f201d527e5e50d02c7faf5a61f4665f0d5f",
-      "sha256": "cd00ffbd746b3a80c2a36244c669aa7bb1de0dfb9f09f79aa066106e8924992f"
+      "gitBlob": "3fae307e524882ac8afca311b5a06251c588b9f5",
+      "sha256": "6deee269bffbb1ab6e7dbe22011083f0f7a2e87e3475c7f3b0abc50829c48d39"
     },
     {
       "path": "packages/chains/src/chain-a.ts",

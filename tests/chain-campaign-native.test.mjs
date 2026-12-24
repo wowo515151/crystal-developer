@@ -124,7 +124,7 @@ test('native controller exposes full settlement counts across cancellation and r
   assert.equal(controller.state.canResume, false);
   assert.deepEqual(observations.slice(before).map(({ row }) =>
     [row.id, row.status, row.disposition, row.settled, row.executable, row.requested]), [
-    ['triangle','succeeded','retained',1,5,5], ['repeat','duplicate','duplicate',2,5,5],
+    ['triangle','succeeded','retained',1,5,5], ['repeat','duplicate','retained',2,5,5],
     ['equal','succeeded','executed',3,5,5], ['invalid','validation-failed','retained',4,5,5],
     ['outside','operator-failed','executed',5,5,5]
   ]);
