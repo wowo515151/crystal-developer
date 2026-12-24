@@ -193,6 +193,18 @@ function workerMatrixProbe() {
       'FIELD_MANIFEST_FIELD_STATUS');
     check(field('selected-availability').textContent.includes('bytes are not in this workbench release'),
       'FIELD_MANIFEST_BYTES_STATUS');
+    let manifestOnlyFetches = 0;
+    const originalFetch = window.fetch;
+    window.fetch = (...args) => {
+      if (String(args[0]).includes('/orbital-source-assets/')) manifestOnlyFetches++;
+      return originalFetch.apply(window, args);
+    };
+    try {
+      field('inspect').click();
+      check(field('status').textContent.includes('data is not included in this workbench release') &&
+        field('save').disabled && field('sample-panel').hidden &&
+        field('cancel').disabled && manifestOnlyFetches === 0, 'FIELD_MANIFEST_INSPECTION_BLOCKED');
+    } finally { window.fetch = originalFetch; }
     field('availability').value = 'staged'; field('availability').dispatchEvent(new Event('change'));
     check(field('dataset').options.length === 1 && field('dataset').value === 'materials-cloud-al-neutral' &&
       field('field').options.length === 1 &&

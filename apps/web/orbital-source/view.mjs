@@ -231,12 +231,18 @@ export function mountOrbitalSource(root, { save, inspectSaved, compareSaved, exp
     finally { finish(token); }
   };
   el('inspect').onclick = async () => {
-    invalidate(); const token = epoch; controller = new AbortController(); begin(token); fieldError('indices');
+    invalidate(); const token = epoch; fieldError('indices');
     const dataset = datasets.find(item => item.datasetId === el('dataset').value);
     if (!dataset || !dataset.fields.some(item => item.fieldId === el('field').value)) {
       status('Load and select an installed dataset and field before inspecting.');
-      el(dataset ? 'field' : 'list').focus(); finish(token); return;
+      el(dataset ? 'field' : 'list').focus(); return;
     }
+    const selected = dataset.fields.find(item => item.fieldId === el('field').value);
+    if (!isStaged(selected)) {
+      status('Cannot inspect this field because its data is not included in this workbench release.');
+      return;
+    }
+    controller = new AbortController(); begin(token);
     try {
       const parts = el('indices').value.split(',').map(s => s.trim());
       const indices = parts.map(Number);
