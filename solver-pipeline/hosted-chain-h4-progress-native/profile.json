@@ -1,14 +1,14 @@
 {
   "version": 1,
   "scope": "first-party-chain-h4-native-settlement",
-  "sourceBase": "696e31ae24843b28df8ba2c651b0e4837fdbaaa7",
+  "sourceBase": "0c51d63b5f9eb8517a5acb439fef9b49b67aabb9",
   "test": "tests/chain-campaign-native.test.mjs",
   "node": "24.22.3",
   "files": [
     {
       "path": "tests/chain-campaign-native.test.mjs",
-      "gitBlob": "cf5e88d19e692a7462b440d175eab839d1a37f0a",
-      "sha256": "762b7d4b6f516ef8c97c267f8756ff1a1d1437ec688e9869ae4b91907280dbd5"
+      "gitBlob": "0b4e7e148a15b5cbf44f6d9bb29851d1c981292c",
+      "sha256": "575f5e378ce4abbfedf39e7caafb7eedeffde2a8e2c98fde80b07a967e850789"
     },
     {
       "path": "packages/chains/src/chain-a.ts",
@@ -17,8 +17,8 @@
     },
     {
       "path": "packages/chains/src/chain-campaign.ts",
-      "gitBlob": "a0d183dff6b447389a71488cd4e70b233e94586e",
-      "sha256": "b661583b76e2ff6564cdae446ea22943717252153560593e8c566dae4c67c8d8"
+      "gitBlob": "56a5e0dfee2edbad5c64f1228858faa5fefed453",
+      "sha256": "658a29ade9fd10d82551bab4f0647638f543bc3915104a0da507d9d78db3a509"
     },
     {
       "path": "packages/chains/src/chain-campaign-project.ts",
