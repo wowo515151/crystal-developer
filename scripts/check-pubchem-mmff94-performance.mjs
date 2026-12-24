@@ -285,11 +285,17 @@ function workerMatrixProbe() {
     check(currentRows.every((row, i) => Number(row[0]) === Number(paired[i][0]) &&
         Number(row[1]) === Number(paired[i][5]) && Number(row[2]) === Number(paired[i][5]) && row[3] === 'Exact'),
       'FIELD_CURRENT_VALUES');
+    field('compare-saved').click();
+    check(!field('cancel').disabled, 'FIELD_CURRENT_CANCEL_READY');
+    field('cancel').click();
+    await new Promise(resolve => setTimeout(resolve, 20));
+    check(field('saved-comparison-panel').hidden && field('saved-comparison-table').hidden &&
+      !field('saved-comparison-rows').childElementCount, 'FIELD_CURRENT_CANCEL_CLEAR');
     const projectRoundTrip = { saved: true, sampleCount: 32, layerOrder: [49,17],
       indicesOrdered: true, sourceProjectId, restoredProjectId: restored.projectId,
       recordSHA256: originalRecordSHA256, exportInspected: true, importedInert: true,
       executed: false, replayPerformed: false, readbackIntegrityCheckedUntrusted: true,
-      currentSourceReinspection: true, exactSamplesMatched: currentRows.length };
+      currentSourceReinspection: true, exactSamplesMatched: currentRows.length, cancelCleared: true };
     setGrid('al-k', 0);
     check(!field('points').childElementCount && field('comparison').hidden && !field('differences').childElementCount &&
       field('sample-panel').hidden && field('save').disabled &&
