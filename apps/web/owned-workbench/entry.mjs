@@ -1363,6 +1363,7 @@ on('mmff94-show', async () => {
   requireValue(record, 'No saved study selected.');
   clearStudyComparison();
   displayedStudy = record;
+  byId('mmff94-recompute').disabled = false;
   display('mmff94-comparison', 'CID ' + record.cid + ' ready for an explicit current-build calculation.');
   display('mmff94-saved-data', { cid: record.cid, input: record.input, result: record.result,
     binding: record.binding, sha256: record.sha256, trust: record.trust, executed: false });

@@ -355,8 +355,8 @@
     },
     {
       "path": "apps/web/owned-workbench/entry.mjs",
-      "gitBlob": "6a4a629e5f90065c0d59c71029a1130ed7d1a26b",
-      "sha256": "4f877d4163cf27ffbac05a9e116e2eff581c866b63d42474eb9d78bfacd978a6"
+      "gitBlob": "2ef791b1eaed838982243025f57dc20eb3333ecd",
+      "sha256": "8bb0d07a4683054f1257d2b611ad1489e70a867ef1b38a898bdd7e53e6b0481c"
     },
     {
       "path": "apps/web/owned-workbench/generated-discovery-project.ts",
@@ -1860,8 +1860,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "ebdeb3daeabb4779d902ae032c78f20939f3d77e",
-      "sha256": "00b11f65251e98c9c9d4c7c2e776e69a2d93181d527ad2951363f12b44f91bbb"
+      "gitBlob": "acee77cb412c0c8b40de3cb5a92c17b081bb0657",
+      "sha256": "3a10b7ff9725a6091add81d8407da9e707fc199a43371287fbab0b25864bccbb"
     },
     {
       "path": "scripts/verify-owned-chain-campaign-browser.mjs",
