@@ -153,6 +153,12 @@ function workerMatrixProbe() {
     const cids = ['702', '6584', '2244', '6334', '180'];
     const byId = id => document.getElementById(id);
     await wait(() => document.readyState === 'complete', 'PAGE_LOAD');
+    const orbital = new URL('./dataviewer/orbitals/library.mjs', location.href);
+    const [base, fixed, other] = await Promise.all(['', '?cafes-fixed-native-v1', '?unlisted'].map(query =>
+      fetch(orbital.href + query, { redirect: 'error', credentials: 'omit' })));
+    check(base.status === 200 && fixed.status === 200 && other.status === 404 &&
+      base.headers.get('content-type') === fixed.headers.get('content-type') &&
+      (await base.text()) === (await fixed.text()), 'ORBITAL_ROUTE');
     // Inspect the document's existing module-map entry without creating a second workbench.
     const entry = document.querySelector('script[type="module"][src$="/owned-workbench/entry.mjs"]');
     check(entry && entry.src === new URL('./apps/web/owned-workbench/entry.mjs', location.href).href, 'ENTRY_IDENTITY');
@@ -284,6 +290,7 @@ function workerMatrixProbe() {
         JSON.parse(bound[1].querySelector('pre').textContent).result.structure.data === baseline[1].xyz &&
         bound.every((row, i) => row.textContent.startsWith('CID ' + [...cids, ...extra][i] + ' · ')), 'BATCH_RECOVERY');
       return { synthetic: true, requested: 5, excluded: 1, completed: checked, createdForFirstBatch: 1,
+        ownedEntryMounted: true, fixedModuleParity: true, unknownQueryRejected: true,
         picker: { ordered: true, duplicateSkipped: true, invalidPreserved: true, cap: 16, replaceSingle: true },
         recovery: { requested: 16, excluded: 12, dispatchFailed: 1, completed: 3, workerReplaced: true },
         staleCleared: true, cancellation: true, totalWorkers: started, terminationCalls: stopped };

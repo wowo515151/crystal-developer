@@ -47,6 +47,10 @@ export function verifyOwnedWorkbenchBuild(directory, expectedSHA256) {
     const body = readContained(root, item.path, item.bytes);
     check(body.length === item.bytes && hash(body) === item.sha256, 'Artifact changed');
     routes.set('/crystal-developer/' + item.path, { type, body });
+    // Match the one versioned import accepted by the owned module rewriter.
+    // Reuse the verified bytes, with no general query or pathname fallback.
+    if (item.path === 'dataviewer/orbitals/library.mjs')
+      routes.set('/crystal-developer/' + item.path + '?cafes-fixed-native-v1', routes.get('/crystal-developer/' + item.path));
     if (item.path.startsWith('orbital-source-assets/')) routes.set('/' + item.path, { type, body });
   }
   const index = routes.get('/crystal-developer/index.html');
