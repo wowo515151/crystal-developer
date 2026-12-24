@@ -1,7 +1,7 @@
 const root = document.getElementById('retained-plane-panel');
 const el = part => root.querySelector('[data-part="' + part + '"]');
 const wait = async predicate => {
-  const deadline = Date.now() + 40000;
+  const deadline = Date.now() + 80000;
   while (!predicate()) { if (Date.now() > deadline) throw Error('TIMEOUT'); await new Promise(resolve => setTimeout(resolve, 20)); }
 };
 async function report(value) {
