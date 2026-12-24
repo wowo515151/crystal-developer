@@ -397,6 +397,7 @@
     "installed-sdk-example-projection-and-plane",
     "source-bound-plane-and-sdk-agent",
     "unsupported-invalid-cancelled",
-    "verified-cell-correspondence-sdk-and-agent"
+    "verified-cell-correspondence-sdk-and-agent",
+    "retained-electronic-candidate-browse-lookup-and-method-filter"
   ]
 }
