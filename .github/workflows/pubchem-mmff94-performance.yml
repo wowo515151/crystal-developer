@@ -5,6 +5,10 @@ on:
       expected_sha:
         required: true
         type: string
+      worker_matrix:
+        description: Measure fixed worker batches without a provider lookup
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -18,6 +22,7 @@ jobs:
       - name: Measure selected retained MMFF94 study
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
+          WORKER_MATRIX: ${{ inputs.worker_matrix }}
           GITHUB_TOKEN: ${{ github.token }}
         shell: bash
         run: |

@@ -25,6 +25,108 @@ assert.equal(spec.integrity, 'sha512-pbB641c9ykhZC8eRjqQzaaYhMOWiyp2RTsZo/fvgw7f
 assert.deepEqual(spec.members, { 'package/dist/openchemlib.js': 'openchemlib.js',
   'package/dist/resources.json': 'resources.json', 'package/LICENSE': 'openchemlib-LICENSE.txt' });
 
+// Hosted fixture only. Each lane has one outstanding request because the
+// production single-study worker does not attach a request ID to its reply.
+function workerMatrixProbe() {
+  const path = new URL('./dataviewer/solvers/adapters/openchemlib-worker.mjs', location.href);
+  const jobs = ['CCO', 'CC(=O)OC', 'CCC', 'CC(C)=O', 'CCC', 'CC(C)=O', 'CCO', 'CC(=O)OC'];
+  const check = (ok, code) => { if (!ok) throw Error(code); };
+  const round = value => Math.round(value * 100) / 100;
+  const request = (worker, smiles, signal) => new Promise((resolve, reject) => {
+    const start = performance.now();
+    function stop() {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', cancel);
+      worker.onmessage = worker.onerror = worker.onmessageerror = null;
+    }
+    function cancel() { stop(); reject(new DOMException('Batch cancelled', 'AbortError')); }
+    const timer = setTimeout(() => { stop(); reject(Error('WORKER_TIMEOUT')); }, 30000);
+    signal.addEventListener('abort', cancel, { once: true });
+    worker.onerror = worker.onmessageerror = () => { stop(); reject(Error('WORKER_ERROR')); };
+    worker.onmessage = ({ data }) => {
+      stop();
+      const result = data?.result;
+      const energy = result?.metrics?.find(metric => metric.label === 'Minimized MMFF94 total energy');
+      if (data?.ok !== true || result?.provenance?.minimizerReturnCode !== 0 ||
+          result.provenance.forceFieldTable !== 'MMFF94' || result.provenance.maxIterations !== 1000 ||
+          !Number.isFinite(energy?.value) || energy.units !== 'kcal/mol' ||
+          result.structure?.data?.split('\n')[1] !== 'OpenChemLib MMFF94 minimization for ' + smiles) {
+        reject(Error('WORKER_OUTPUT'));
+        return;
+      }
+      resolve({ energy: energy.value, xyz: result.structure.data, replyMs: round(performance.now() - start) });
+    };
+    try { worker.postMessage({ smiles, maxIterations: 1000, forceFieldTable: 'MMFF94' }); }
+    catch (error) { stop(); reject(error); }
+  });
+  async function group(slots, reuse, interrupt = false) {
+    const owner = new AbortController(), active = new Set(), rounds = [];
+    let created = 0, peak = 0;
+    function create() {
+      const worker = new Worker(path, { type: 'module', name: 'mmff94-measurement' });
+      active.add(worker);
+      created++;
+      peak = Math.max(peak, active.size);
+      return worker;
+    }
+    function close(worker) {
+      if (active.delete(worker)) worker.terminate();
+    }
+    try {
+      const pool = [];
+      for (let wave = 0; wave < (reuse ? 2 : 1); wave++) {
+        const start = performance.now(), rows = new Array(jobs.length);
+        const lanes = Array.from({ length: slots }, async (_, lane) => {
+          for (let index = lane; index < jobs.length; index += slots) {
+            owner.signal.throwIfAborted();
+            const worker = reuse ? (pool[lane] ??= create()) : create();
+            try { rows[index] = await request(worker, jobs[index], owner.signal); }
+            finally { if (!reuse) close(worker); }
+          }
+        });
+        if (interrupt) owner.abort();
+        const states = await Promise.allSettled(lanes);
+        if (interrupt) {
+          check(states.every(s => s.status === 'rejected' && s.reason.name === 'AbortError') &&
+            !rows.some(Boolean) && created === slots, 'CANCEL_DRAIN');
+          return { terminated: created, pendingSkipped: jobs.length - created, repliesAccepted: 0 };
+        }
+        const failure = states.find(s => s.status === 'rejected');
+        if (failure) throw failure.reason;
+        check(rows.filter(Boolean).length === jobs.length && peak === slots, 'BATCH_COUNT');
+        rounds.push({ rows, elapsedMs: round(performance.now() - start) });
+      }
+      return { slots, reuse, created, peak, rounds };
+    } finally {
+      owner.abort();
+      for (const worker of active) close(worker);
+    }
+  }
+  window.runMeasuredStudy = async () => {
+    const cancellation = await group(2, true, true);
+    const batches = [];
+    let baseline;
+    for (const slots of [1, 2, 4]) {
+      for (const reuse of [false, true]) {
+        const { rounds, created, peak } = await group(slots, reuse);
+        check(created === (reuse ? slots : jobs.length), 'WORKER_COUNT');
+        for (const [wave, { rows, elapsedMs }] of rounds.entries()) {
+          baseline ??= rows;
+          const differences = rows.map((row, i) => Math.abs(row.energy - baseline[i].energy));
+          const maxDifference = Math.max(...differences);
+          const sameXYZ = rows.filter((row, i) => row.xyz === baseline[i].xyz).length;
+          batches.push({ slots, policy: !reuse ? 'fresh' : wave ? 'reused' : 'pool-start',
+            created: wave ? 0 : created, peak, elapsedMs, replyMs: rows.map(row => row.replyMs),
+            completed: rows.length, maxDifference, sameXYZ, withinTolerance: maxDifference <= 1e-4 });
+        }
+      }
+    }
+    return { jobs, batches, cancellation, threadsReported: navigator.hardwareConcurrency,
+      isolated: crossOriginIsolated, sharedArrayBuffer: typeof SharedArrayBuffer === 'function',
+      toleranceKcalMol: 1e-4, measured: batches.length * jobs.length };
+  };
+}
+
 // Installed before application code. Observe the real worker without changing
 // its requests or results. Worker lifetime includes startup and computation.
 function browserProbe() {
@@ -157,7 +259,9 @@ try {
     pending.set(key, { resolve, reject, timer }); socket.send(JSON.stringify({ id: key, method, params }));
   });
   await send('Page.enable');
-  await send('Page.addScriptToEvaluateOnNewDocument', { source: '(' + browserProbe.toString() + ')()' });
+  const matrix = process.env.WORKER_MATRIX === 'true';
+  const probe = matrix ? workerMatrixProbe : browserProbe;
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: '(' + probe.toString() + ')()' });
   const url = 'http://127.0.0.1:' + server.address().port + '/crystal-developer/';
   await send('Page.navigate', { url });
   let ready = false;
@@ -173,6 +277,16 @@ try {
   const observed = await send('Runtime.evaluate', { expression: 'window.runMeasuredStudy()', awaitPromise: true, returnByValue: true });
   assert.ok(!observed.exceptionDetails, 'PERFORMANCE_UI_' + (observed.exceptionDetails?.exception?.description?.split('\n')[0] || ''));
   const report = observed.result.value;
+  if (matrix) {
+    assert.equal(report.measured, 72);
+    assert.equal(report.batches.length, 9);
+    assert.equal(report.cancellation.terminated, 2);
+    assert.ok(report.batches.every(batch => batch.completed === 8 && Number.isFinite(batch.elapsedMs) && batch.elapsedMs > 0));
+    console.log('MMFF94_WORKERS=' + JSON.stringify({ sourceCommit: process.env.EXPECTED_SHA, runId: process.env.GITHUB_RUN_ID,
+      browser: version, buildSHA256: built.manifestSHA256, ...report, scientificQualification: false,
+      scope: 'Fixed worker messages on hosted loopback. Wall time includes requests and replies, excludes teardown. One sample per setting. No UI, process memory, hardware parallelism or deployment claim.' }));
+    assert.ok(report.batches.every(batch => batch.withinTolerance), 'ENERGY_PARITY');
+  } else {
   assert.equal(report.cid, '8857'); assert.equal(report.denominators.completed, 2);
   assert.ok(Number.isFinite(report.energyDifference));
   console.log('MMFF94_PERFORMANCE=' + JSON.stringify({ sourceCommit: process.env.EXPECTED_SHA, browser: version,
@@ -182,6 +296,7 @@ try {
       workerProcessMemoryLimit: 'not set by adapter; host limit unmeasured' },
     scope: 'GitHub hosted headless Chrome, loopback emitted workbench. First and same-page repeat each construct a worker; provider search/capture separately timed. Display includes two animation frames. Worker lifetime includes startup and computation; engine initialization not isolated. JS heap is sampled page heap, not peak or process memory. Main-document ResourceTiming excludes worker-internal fetches; JSON bytes are serialized payload estimates, not network transfer. No physical validation or device/Pages qualification.',
     rawBodiesPublished: false, scientificQualification: false, publicDeployment: false }));
+  }
 } finally {
   socket?.close(); if (browser) browser.kill(); if (exited) await exited;
   if (server) await new Promise(resolve => server.close(resolve));
