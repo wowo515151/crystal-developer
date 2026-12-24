@@ -56,6 +56,21 @@ the optional orbital catalogue. It adds no field payload.
    open project** and **Show saved study** to inspect a retained result
    without executing it.
 
+### Check a study before sharing
+
+After choosing a row, enter generated atom indices, such as `0,1`, and
+choose **Run distance descriptor**. Use **Save completed descriptor and
+original study** to retain the link between the generated points and the
+study. This action reuses the saved study when its content hash matches.
+
+To examine an export, choose **Export inert project research package** and
+**Inspect package without execution**. The JSON field contains the original
+provider bodies for every companion in the saved study. Keep it private.
+Review the study CID alongside the captured count. The inspector shows
+entry availability, reasons for missing content, dependency declarations and
+the declared replay limits. Editing the text clears the old inspection.
+Rights assessment and trust in the producer require separate review.
+
 The [worker measurements](mmff94-browser-workers.md) motivated serial reuse
 within each batch. The batch discards its worker on failure and creates a
 replacement for the next eligible molecule. One solver request has a
