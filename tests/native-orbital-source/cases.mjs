@@ -25,9 +25,11 @@ export async function runNativeOrbitalSourceCases(run) {
   try {
     await run('installed manifest selection', async () => {
       const list = await listNativeOrbitalSources();
-      assert.equal(list.length, 7);
+      assert.equal(list.length, 8);
       assert.ok(list.some(d => d.datasetId === methane && d.fields.some(f => f.fieldId === 'mo4')));
       assert.ok(list.some(d => d.datasetId === 'diamond-lda-gth-szv'));
+      assert.ok(list.some(d => d.datasetId === 'materials-cloud-al-neutral'
+        && d.fields.some(f => f.fieldId === 'neutral-electron-density')));
       assert.ok(Object.isFrozen(list));
       const reply = JSON.parse(await dispatchOrbitalSourceAgent(command('orbitals.source.list', [])));
       assert.equal(reply.ok, true);
