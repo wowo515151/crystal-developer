@@ -453,7 +453,7 @@ export function mountRetainedPlaneView(root, host) {
           schema: 'retained-cell-comparison@1', retained, sourceRecord: provenance.sources[0].originalRecord,
           referenceSHA256, structureSHA256, pack,
           encoding: 'SHA-256 of UTF-8 JSON.stringify(retained) in listed key order',
-          source: data.sources, electronicFile: { article: 12473168, version: 1, fileId: candidate.id,
+          source: data.sources, electronicFile: { article: 12473168, version: 1, fileId: candidate.fileId,
             bytes: candidate.bytes, md5: candidate.md5, status: 'filename-only' },
           externalCellTransform: null, sitePermutation: null, orbitalOrder: null, spinConvention: null,
           modelAvailable: false
