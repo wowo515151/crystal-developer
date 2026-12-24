@@ -375,3 +375,104 @@ cases. This verifies the native SDK geometry path on that hosted build; it
 does not establish orbital physics, electronic transport, measured
 properties, physical phase matching or scientific qualification. Production
 guest and strict-type checks were not run.
+
+## Check electronic-model prerequisites without opening an archive
+
+The method-first index is a filename lookup, not an orbital database. On the
+hosted owned-workbench, load the retained catalogue, choose **Matching
+filename** in the JARVIS-WTB index, then select the source ID JVASP-1002
+(Si). Its exact JARVIS-WTB 3D v1 filename candidate is file
+23102750 in article 12473168. JVASP-48 and JVASP-5 are the other indexed
+exact-record candidates. The index contains 28 retained structures and three
+candidate IDs; 25 structures have no matching filename. A shared formula or
+site count never substitutes for an exact source ID.
+
+For a selected candidate, choose **Inspect source cell and sites** to inspect
+the retained source cell and site order. The comparison control checks an
+independently obtained candidate cell against that exact record; it does not
+open or obtain the candidate archive. The following native SDK call
+reproduces the hosted positive identity control by passing the retained cell
+back as its own comparison input. It is a request-shape example, not evidence
+that the archive was inspected:
+
+```js
+import { inspectRetainedStructure } from './packages/sdk/src/retained-structure-native.mjs';
+import { inspectRetainedElectronicEligibility } from './packages/sdk/src/retained-electronic-eligibility-native.mjs';
+
+const listed = await inspectRetainedStructure({ operation: 'list' });
+const row = listed.structures.find(x => x.structureId.endsWith(':JVASP-1002:structure'));
+if (!row) throw new Error('JVASP-1002 is unavailable');
+const selected = await inspectRetainedStructure({ operation: 'inspect', structureId: row.structureId });
+const source = selected.structure;
+const externalCell = {
+  structureId: source.id,
+  sourceRecord: source.provenance.sources[0].originalRecord,
+  periodic: source.periodic,
+  lattice: source.lattice,
+  sites: source.sites.map(site => ({ element: site.species[0].element, fractional: site.fractional }))
+};
+const report = await inspectRetainedElectronicEligibility({
+  structureId: source.id,
+  structureSHA256: selected.structureSHA256,
+  pack: selected.pack,
+  candidateFileId: 23102750,
+  sourceArticle: 12473168,
+  externalCell,
+  electronicInputs: {}
+});
+console.log(report.decision, report.modelAdmissionCount, report.progress);
+```
+
+This mirrors the `source-bound-electronic-eligibility-and-negative-controls`
+case in the [hosted native SDK and serialized-agent run](https://github.com/wowo515151/crystal-developer/actions/runs/51673979973),
+source `01a9b14d6ab0570f457a10ae90ea8ce53b17471b`. The expected empty-input
+result is `prerequisites-incomplete`, with a matched method-first selection
+and unique site correspondence, at least five missing prerequisites, and
+`modelAdmissionCount: 0`. Passing the source cell back as `externalCell`
+proves only that this geometry matches the retained record. It does not prove
+that an unopened archive contains this cell, orbital order, spin convention
+or energies.
+
+The serialized agent uses protocol version 1, method
+`catalogue.electronic-eligibility`, and the request as its single argument.
+Its value must equal the native SDK report. A request with a stale
+`structureSHA256` is rejected with `STALE_SELECTION`; malformed or extra
+request keys fail validation. The SDK wrapper re-reads the selected structure
+and verifies both structure hash and canonical pack identity before evaluating
+the prerequisites. It never opens the candidate archive.
+
+The report's five electronic inputs are archive identity and digest, orbital
+site order, energy and spin conventions, a weighted k-point grid, and rights
+evidence. For the grid, the accepted shape is
+`{ definition: "explicit-weighted-kpoints", points: [{ fractional: [x,y,z], weight }] , evidence }`.
+Every fractional component must be finite in `[-0.5, 0.5)`, each weight must
+be positive and finite, and the sum must be 1 within `1e-8`. This validates
+only the declared shape and normalization. It does not establish the mesh's
+source, symmetry reduction, convergence, band compatibility, velocities or
+transport suitability. An unsupported grid definition or weights summing to
+0.7 are marked incompatible.
+
+Even if all five fields are supplied in the expected shape, they are claims:
+the report says `claims-ready-for-independent-review`, marks them
+`unverified`, and still admits zero models. The CC BY 4.0 label in the source
+index is not verification of embedded archive notices or permission to
+redistribute the file. Filename metadata, archive metadata, and actual orbital
+or band data are distinct evidence. No orbital model, integration grid,
+transport result or physical property is qualified by this check.
+
+In the owned-workbench, the candidate panel states the filename-only and
+zero-admission limits. **Inspect source cell and sites** opens the retained
+reference. **Compare cell and site order** compares the supplied cell against
+that selected record; editing the cell or changing the selected structure
+clears the previous comparison and eligibility display. The hosted workbench
+readback at the same revision recorded `stale: true`, cleared state after
+selection change, and kept import and execution false. This is stale-result
+suppression, not a solver cancellation or electronic-data validation.
+
+For negative controls, the hosted case rejects a different file ID, an
+unsupported grid, bad normalized weights, duplicate external sites, and a
+different same-formula cell. JVASP-104 and JVASP-5 have the same formula and
+site count but distinct retained source IDs; the checker does not fall back
+between them. The agent's wrong-hash request returns `STALE_SELECTION`.
+These checks guard identity and request handling. They do not turn candidate
+metadata into verified electronic data.
