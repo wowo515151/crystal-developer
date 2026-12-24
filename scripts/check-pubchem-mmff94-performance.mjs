@@ -733,5 +733,7 @@ try {
   socket?.close(); if (browser) browser.kill(); if (exited) await exited;
   if (server) await new Promise(resolve => server.close(resolve));
   assert.equal(dirname(resolve(temp)), resolve(process.env.RUNNER_TEMP));
-  rmSync(temp, { recursive: true, force: true });
+  // A renderer can finish its last profile write after the Chrome parent has exited.
+  // Retry transient directory races only within this run's checked temporary root.
+  rmSync(temp, { recursive: true, force: true, maxRetries: 4, retryDelay: 125 });
 }
