@@ -194,7 +194,8 @@ function workerMatrixProbe() {
     check(field('selected-availability').textContent.includes('bytes are not in this workbench release'),
       'FIELD_MANIFEST_BYTES_STATUS');
     check(field('field-action-status').textContent.includes('No field action is available') &&
-      field('field-method-limits').textContent.includes('bytes are absent from this release'),
+      field('field-action-status').textContent.includes('bytes are absent from this release') &&
+      !field('field-action-status').textContent.includes('orbital-source.inspect@1'),
       'FIELD_MANIFEST_METHOD_UNAVAILABLE');
     let manifestOnlyFetches = 0;
     const originalFetch = window.fetch;
