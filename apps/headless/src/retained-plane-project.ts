@@ -177,11 +177,22 @@ export async function inspectRetainedPlanePackage(text: string, signal?: AbortSi
   active(signal);
   const latest = opened.original.revisions.at(-1);
   check(latest);
+  const { completeness, replayCompatibility, entries } = opened.manifest;
+  const evidence = await inspectRetainedPlaneRecords(latest.document.authoredRecords, signal);
+  active(signal);
   return freeze({ packageSHA256: opened.manifest.integrity.sha256, projectId: opened.original.id, revision: latest.revision,
+    disclosure: {
+      revisionCount: opened.original.revisions.length,
+      otherRecords: latest.document.authoredRecords.length - evidence.entries.length,
+      completeness: completeness.state, inventory: completeness.dependencyInventory, reasons: completeness.reasons,
+      declaredReplay: replayCompatibility.state, declaredBlockers: replayCompatibility.blockers,
+      content: entries.map(({ id, kind, required, availability, unavailableReason, sha256, bytes }) =>
+        ({ id, kind, required, availability, unavailableReason: unavailableReason ?? null, sha256, bytes }))
+    },
     dependencyLedger: { declarationStatus: opened.inventories.dependencyDeclarations,
-      dependencies: opened.manifest.dependencies.filter(item => item.kind === 'data' || item.kind === 'license')
+      dependencies: opened.manifest.dependencies
         .map(({ kind, id, version, availability, sha256, bytes, rightsStatus, unavailableReason }) =>
           ({ kind, id, version, availability, sha256, bytes, rightsStatus: rightsStatus ?? null,
             unavailableReason: unavailableReason ?? null })) },
-    evidence: await inspectRetainedPlaneRecords(latest.document.authoredRecords, signal), imported: false, executed: false, authority: 'none' });
+    evidence, imported: false, executed: false, authority: 'none' });
 }

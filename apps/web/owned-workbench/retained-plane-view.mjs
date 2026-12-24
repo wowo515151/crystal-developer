@@ -201,8 +201,15 @@ export function mountRetainedPlaneView(root, host) {
       const references = dependencies.filter(item => item.availability === 'reference-only').length;
       const unresolved = dependencies.filter(item => item.kind === 'license' && item.rightsStatus === 'unresolved').length;
       const checked = read.evidence.entries.filter(item => item.status === 'integrity-checked-untrusted').length;
+      const disclosure = read.disclosure;
+      const missing = disclosure.content.filter(entry => entry.required && entry.availability !== 'included');
       el('inspection-status').textContent = [
-        'Revision ' + read.revision, 'Plane records checked: ' + checked + ' of ' + read.evidence.entries.length,
+        'Revision ' + read.revision, 'Saved revisions: ' + disclosure.revisionCount,
+        'Plane records checked: ' + checked + ' of ' + read.evidence.entries.length,
+        'Other authored records: ' + disclosure.otherRecords,
+        'Package: ' + disclosure.completeness, 'Dependency inventory: ' + disclosure.inventory,
+        'Required entries missing: ' + missing.length,
+        'Session log: ' + (disclosure.content.find(item => item.id === 'entry:events')?.availability ?? 'undeclared'),
         'References only: ' + references, 'Unresolved licenses: ' + unresolved,
         'Untrusted evidence. No project imported or study executed.'
       ].join(' · ');

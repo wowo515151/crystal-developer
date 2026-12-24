@@ -34,6 +34,9 @@ async function inspectInFreshProfile(restoreRequested) {
   paste(text);
   await wait(() => !!el('inspection').textContent);
   const inspected = JSON.parse(el('inspection').textContent);
+  if (!el('inspection-status').textContent.includes('Package: incomplete') ||
+      !el('inspection-status').textContent.includes('Dependency inventory: unknown') ||
+      !el('inspection-status').textContent.includes('Session log: unavailable')) throw Error('GAPS');
   if (!noProject() || !el('inspection-status').textContent.includes('References only: 1') ||
       !el('inspection-status').textContent.includes('Unresolved licenses: 1')) throw Error('DECLARATIONS');
   phase = 'isolated-tamper';

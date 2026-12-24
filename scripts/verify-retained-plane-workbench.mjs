@@ -134,6 +134,17 @@ try {
     report.inspected?.executed === false && report.inspected.imported === false && report.inspected.authority === 'none' &&
     report.saved.executed === false && report.saved.authority === 'none' && report.reopenedParity === true, 'BROWSER_STUDY_READBACK');
   const record = report.saved.entries[0].record;
+  const disclosure = report.inspected.disclosure;
+  const exported = JSON.parse(report.packageText);
+  check(disclosure.completeness === 'incomplete' && disclosure.inventory === 'unknown' &&
+    disclosure.otherRecords === 0 && disclosure.revisionCount >= 3 &&
+    disclosure.reasons.includes('NATIVE_EVENT_LOG_NOT_RETAINED') &&
+    disclosure.content.some(e => e.id === 'entry:events' && e.required &&
+      e.availability === 'unavailable' && e.unavailableReason === 'not-retained') &&
+    isDeepStrictEqual(disclosure.content, exported.entries.map(({ id, kind, required, availability, unavailableReason, sha256, bytes }) =>
+      ({ id, kind, required, availability, unavailableReason: unavailableReason ?? null, sha256, bytes }))) &&
+    report.inspected.dependencyLedger.dependencies.length === exported.dependencies.length,
+    'PACKAGE_DISCLOSURE');
   const silicon = report.saved.entries[1].record;
   check(silicon.projectId === record.projectId && silicon.baseRevision === record.baseRevision + 1 &&
     silicon.sha256 !== record.sha256 && silicon.selection.structureId.endsWith(':JVASP-1002:structure') &&
@@ -178,6 +189,8 @@ try {
     copy.executed === false && copy.imported === false && copy.authority === 'none', 'REEXPORT_IDENTITY');
   check(isDeepStrictEqual(copy.evidence, report.saved), 'REEXPORT_EVIDENCE');
   check(isDeepStrictEqual(copy.dependencyLedger, report.inspected.dependencyLedger), 'REEXPORT_DATA_RIGHTS');
+  check(copy.disclosure.completeness === 'incomplete' && copy.disclosure.inventory === 'unknown' &&
+    copy.disclosure.reasons.includes('NATIVE_EVENT_LOG_NOT_RETAINED'), 'REEXPORT_GAPS');
   check(JSON.parse(restarted.packageText).integrity.sha256 === copy.packageSHA256, 'SECOND_TRANSFER');
   transfer = restarted.packageText;
   const second = await runProfile('second-restore', '#restore');
@@ -198,6 +211,8 @@ try {
       secondRestore: true, distinctProjects: 3, originalRecordParity: true,
       capturedLedgerCompared: true, pendingTextProtected: true, replayPerformed: false, executed: false, authority: 'none' },
     recordSHA256: record.sha256, packageSHA256: report.inspected.packageSHA256,
+    disclosure: { revisions: disclosure.revisionCount, entries: disclosure.content.length,
+      dependencies: exported.dependencies.length, sessionLog: 'not-retained', inventory: 'unknown', completeness: 'incomplete' },
     additionalStudy: { selected: 'JVASP-1002', millerIndices: [1,0,1], recordSHA256: silicon.sha256,
       consecutiveRevisions: true, sharedDataReferences: sourceData.length, sharedLicenseEntries: sourceLicense.length },
     retainedPackDependency: { availability: sourceData[0].availability, sha256: sourceData[0].sha256,
