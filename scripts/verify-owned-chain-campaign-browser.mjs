@@ -61,6 +61,7 @@ try {
   const requiredModuleRoutes = new Map([
     ['/apps/web/owned-workbench/entry.mjs','ENTRY'], ['/apps/web/owned-workbench/assets.mjs','PACK_ASSETS'],
     ['/apps/web/chain-campaign/hosted-workbench-fixture.mjs','FIXTURE'], ['/apps/web/chain-campaign/view.mjs','CAMPAIGN_VIEW'],
+    ['/dataviewer/orbitals/library.mjs','CAFES_ORBITAL_LIBRARY'],
     ['/packages/chains/src/chain-a.js','CHAIN_A'], ['/packages/chains/src/chain-campaign-controller.js','CAMPAIGN_CONTROLLER'],
     ['/packages/chains/src/chain-campaign.js','CAMPAIGN_METHOD'], ['/packages/chains/src/chain-campaign-coverage.js','CAMPAIGN_COVERAGE'],
     ['/packages/chains/src/chain-campaign-project.js','CAMPAIGN_PROJECT'], ['/packages/chains/src/chain-executor.js','CHAIN_EXECUTOR']
@@ -90,8 +91,9 @@ try {
       return;
     }
     const url = new URL(request.url, origin), path = url.pathname, bytes = routes.get(path);
-    const queryAllowed = path === '/index.html' && url.searchParams.size === 2 &&
-      url.searchParams.get('nonce') === nonce && url.searchParams.get('scope') === 'owned-settlement';
+    const queryAllowed = (path === '/index.html' && url.searchParams.size === 2 &&
+      url.searchParams.get('nonce') === nonce && url.searchParams.get('scope') === 'owned-settlement') ||
+      (path === '/dataviewer/orbitals/library.mjs' && url.search === '?cafes-fixed-native-v1');
     if (request.method !== 'GET' || !bytes || (url.search && !queryAllowed)) {
       const routeId = requiredModuleRoutes.get(path);
       if (request.method === 'GET' && routeId && !missingRequiredModuleRoute) missingRequiredModuleRoute = routeId;
@@ -119,6 +121,10 @@ try {
   timer = setTimeout(() => reject(Error(missingRequiredModuleRoute
     ? 'MISSING_REQUIRED_MODULE_' + missingRequiredModuleRoute : 'BROWSER_TIMEOUT')), 90000);
   const report = await outcome, row = report?.workbench;
+  if (missingRequiredModuleRoute) throw Error('MISSING_REQUIRED_MODULE_' + missingRequiredModuleRoute);
+  const unservedRequiredModuleRoutes = [...requiredModuleRoutes.values()].filter(id => !servedRequiredModuleRoutes.has(id));
+  if (unservedRequiredModuleRoutes.length)
+    throw Error('REQUIRED_MODULES_NOT_SERVED_' + unservedRequiredModuleRoutes.join('_'));
   const fixturePhases = new Set(['INIT','WORKBENCH_MOUNT','WORKBENCH_ISOLATION','WORKBENCH_INITIAL_RUN',
     'CANCEL','RESUME','EXPORT','REOPEN','STANDALONE','LEGACY','METHOD_GUARDS']);
   const fixtureCodes = new Set(['DOM_TIMEOUT','EXPORT','REOPEN','DENOMINATOR','MOUNT','PREFIX','DISPOSE',
@@ -127,9 +133,6 @@ try {
     'UNCLASSIFIED_ASSERTION']);
   check(report?.ok === true, report?.ok === false && fixturePhases.has(report.phase)
     && fixtureCodes.has(report.code) ? 'FIXTURE_' + report.phase + '_' + report.code : 'FIXTURE_REPORT_INVALID');
-  check(missingRequiredModuleRoute === null, missingRequiredModuleRoute
-    ? 'MISSING_REQUIRED_MODULE_' + missingRequiredModuleRoute : 'UNEXPECTED_REQUIRED_MODULE_FAILURE');
-  check(servedRequiredModuleRoutes.size === requiredModuleRoutes.size, 'REQUIRED_MODULE_ROUTES_NOT_SERVED');
   check(report.isolated === true, 'FIXTURE_ISOLATION');
   check(row?.retained === true, 'FIXTURE_RETAINED');
   check(JSON.stringify(row.rows) === JSON.stringify(['succeeded','duplicate','succeeded','validation-failed','operator-failed']),
