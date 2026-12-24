@@ -27,6 +27,11 @@ try {
   const compatible = count();
   verify(compatible > 0 && compatible < 100);
   edit('mo', '145'); verify(count() === 0);
+  edit('mo', '144');
+  verify(count() === 1 && el('sample').value === 'qm9_000230:frame-000209');
+  edit('field', 'ccsd-density'); verify(count() === 100);
+  edit('filter', 'C2H2N2O'); verify(count() === 4);
+  edit('filter', ''); edit('field', 'rhf-mo');
   edit('mo', '24'); verify(count() === 100);
   edit('filter', 'frame-000322'); verify(count() === 1);
   el('inspect').click(); await wait(() => el('result').textContent.length > 0);
@@ -35,10 +40,17 @@ try {
   verify(!count() && el('inspect').disabled && !el('result').textContent && el('save').disabled);
   edit('filter', ''); el('compatible').click();
   const results = [];
-  for (const [sampleId, field, index] of [['qm9_000003:frame-000322', 'rhf-mo', 1], ['qm9_000004:frame-000234', 'ccsd-density', null]]) {
+  for (const [sampleId, field, index] of [
+    ['qm9_000003:frame-000322', 'rhf-mo', 1],
+    ['qm9_000004:frame-000234', 'ccsd-density', null],
+    ['qm9_000184:frame-000226', 'rhf-mo', 70],
+    ['qm9_000230:frame-000209', 'rhf-mo', 144],
+    ['qm9_000171:frame-000225', 'ccsd-density', null],
+    ['qm9_000172:frame-000248', 'ccsd-density', null]
+  ]) {
     phase = field;
-    el('sample').value = sampleId; el('field').value = field; el('mo').value = String(index ?? 1);
-    el('sample').dispatchEvent(new Event('change'));
+    edit('field', field); edit('mo', String(index ?? 1)); edit('sample', sampleId);
+    verify(!el('inspect').disabled && !el('result').textContent && el('observation').hidden);
     el('inspect').click(); await wait(() => el('result').textContent.length > 0);
     const observed = JSON.parse(el('result').textContent);
     verify(!el('observation').hidden && el('identity').textContent.includes(sampleId) &&
@@ -48,6 +60,9 @@ try {
     results.push(observed);
   }
   results.push(boundary);
+  verify(new Set(results.map(item => item.sampleId)).size === 6 &&
+    results[4].source.geometryFrameSHA256 !== results[5].source.geometryFrameSHA256 &&
+    results[4].derivedCubeSHA256 !== results[5].derivedCubeSHA256);
   phase = 'cancel';
   el('sample').value = 'qm9_000003:frame-000322'; el('field').value = 'rhf-mo';
   el('sample').dispatchEvent(new Event('change')); el('inspect').click(); el('cancel').click();

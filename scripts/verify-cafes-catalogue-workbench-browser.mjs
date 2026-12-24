@@ -18,6 +18,10 @@ check(execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const selections = [{ sampleId: 'qm9_000003:frame-000322', field: 'rhf-mo', index: 1, indices: [0, 1] },
   { sampleId: 'qm9_000004:frame-000234', field: 'ccsd-density', indices: [0, 1] },
+  { sampleId: 'qm9_000184:frame-000226', field: 'rhf-mo', index: 70, indices: [0, 1] },
+  { sampleId: 'qm9_000230:frame-000209', field: 'rhf-mo', index: 144, indices: [0, 1] },
+  { sampleId: 'qm9_000171:frame-000225', field: 'ccsd-density', indices: [0, 1] },
+  { sampleId: 'qm9_000172:frame-000248', field: 'ccsd-density', indices: [0, 1] },
   { sampleId: 'qm9_000003:frame-000322', field: 'rhf-mo', index: 24, indices: [0, 1] }];
 const native = [];
 for (const selection of selections) native.push(await inspectNativeCafesCatalogueField(selection));
@@ -146,12 +150,14 @@ try {
     isDeepStrictEqual(report.failures, [403,503,'digest',404]) && isDeepStrictEqual(report.results, native), 'BROWSER_NATIVE_PARITY');
   result = { commit: expected, runId: process.env.GITHUB_RUN_ID, chrome: '158.0.8127.88', buildManifestSHA256: built.manifestSHA256,
     fixtureSHA256: sha(fixture), assetPinsSHA256: sha(Buffer.from(JSON.stringify(assetPins))), existingModesPreserved: true, payloadCount: 100, payloadBytes, outputFiles: manifest.files.length + 1, outputBytes, results: native.map(r => ({ sampleId: r.sampleId, field: r.field,
+      orbital: r.sourceOrbitalIndex, frame: r.source.geometryFrameSHA256,
       derivedCubeSHA256: r.derivedCubeSHA256, voxelCount: r.voxelCount })), cancelled: true, unavailable: true,
     discovery: { sampleCount: indexRows.length, supportsMO25: report.compatible, formula: 'H2O', maxWaterMO: 24,
       staleDisplayCleared: true, densityIndependent: true, sdkAgentMatches: queries.length, invalidQueriesRejected: 4 },
     diagnosticFixtures: { missing: true, accessDenied: true, hostUnavailable: true,
       changedPayload: true, failedReloadClearsCatalogue: true },
-    scope: 'opt-in retained catalogue, two water orbitals, one acetylene density and isolated failure fixtures' };
+    distinctFrames: new Set(native.map(item => item.sampleId)).size, sameFormulaDistinctFrames: true,
+    scope: 'opt-in retained catalogue, 4 orbital and 3 density displays on 6 frames with isolated failure fixtures' };
 } finally {
   clearTimeout(timer);
   if (browser?.pid) {
