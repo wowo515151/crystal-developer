@@ -94,25 +94,25 @@ try {
     el('formula').value = formula;
     el('formula').dispatchEvent(new Event('input'));
   };
-  if (el('formula').options.length !== 15) throw Error('SELECTION');
+  if (el('formula').options.length !== 15) throw Error('FORMULA_COUNT');
   const candidates = new Map([['JVASP-1002',23102750],['JVASP-48',23102561],['JVASP-5',23102543]]);
   const seen = new Set();
   const cells = [];
   const eligibility = [];
   for (const option of [...el('formula').options].slice(1)) {
     filter(option.value);
-    if (!el('electronic').hidden || el('electronic').textContent) throw Error('SELECTION');
+    if (!el('electronic').hidden || el('electronic').textContent) throw Error('FORMULA_METHOD_PANEL');
     if (el('structure').options.length !== 3 || el('structure').value ||
         ![...el('structure').options].slice(1).every(o => o.textContent.startsWith(option.value + ' · ')))
-      throw Error('SELECTION');
+      throw Error('FORMULA_FILTER_RESULTS');
     for (const cell of [...el('structure').options].slice(1)) {
       const id = cell.value.split(':').at(-2);
-      if (seen.has(id)) throw Error('SELECTION');
+      if (seen.has(id)) throw Error('RECORD_DUPLICATE');
       seen.add(id);
       choose(id);
       if (!el('cell').hidden || el('cell-source').textContent || el('inspect-cell').disabled ||
           !el('basis-review').hidden || el('basis-reference').value || el('external-cell').value ||
-          el('cell-match').textContent) throw Error('SELECTION');
+          el('cell-match').textContent) throw Error('CELL_INITIAL_STATE');
       el('inspect-cell').click();
       await wait(() => !el('cell').hidden || el('status').textContent === 'Source cell unavailable.');
       const inspected = JSON.parse(el('cell-source').textContent);
@@ -120,15 +120,15 @@ try {
       if (structure.id !== cell.value || !el('cell-title').textContent.includes(id) ||
           !/^[a-f0-9]{64}$/.test(inspected.structureSHA256) || !inspected.sources.length ||
           el('cell-rows').rows.length !== 3 || el('cell-sites').rows.length !== structure.sites.length ||
-          !el('run').disabled || el('preview').textContent || el('result').textContent) throw Error('SELECTION');
+          !el('run').disabled || el('preview').textContent || el('result').textContent) throw Error('CELL_INSPECT_BINDING');
       for (const [i, vector] of structure.lattice.vectors.entries()) {
         const row = el('cell-rows').rows[i];
-        if (!vector.every((v, j) => row.cells[j + 1].textContent === v.toFixed(6))) throw Error('SELECTION');
+        if (!vector.every((v, j) => row.cells[j + 1].textContent === v.toFixed(6))) throw Error('CELL_VECTOR_PRECISION');
       }
       for (const [i, site] of structure.sites.entries()) {
         const cells = el('cell-sites').rows[i].cells;
         if (cells[0].textContent !== String(i + 1) || !cells[1].textContent.includes(site.species[0].element) ||
-            !site.fractional.every((value, j) => cells[j + 2].textContent === value.toFixed(6))) throw Error('SELECTION');
+            !site.fractional.every((value, j) => cells[j + 2].textContent === value.toFixed(6))) throw Error('CELL_SITE_PRECISION');
       }
       let reference = null;
       if (candidates.has(id)) {
@@ -171,12 +171,12 @@ try {
           !rows[2].cells[1].textContent.includes('CC BY 4.0') ||
           !rows[3].cells[1].textContent.includes(structure.sites.length + ' sites') ||
           !rows[4].cells[1].textContent.includes('Unknown') || !rows[5].cells[1].textContent.includes('Unavailable') ||
-          !rows[6].cells[1].textContent.includes('weighted mesh')) throw Error('SELECTION');
+          !rows[6].cells[1].textContent.includes('weighted mesh')) throw Error('CATALOGUE_SCREEN');
       if (candidates.has(id)) {
         if (!line.textContent.includes('Filename ' + candidates.get(id) + ' (') ||
             !line.textContent.includes('archive not opened or staged') ||
-            source?.href !== 'https://doi.org/10.6084/m9.figshare.12473168.v1') throw Error('SELECTION');
-      } else if (source || !line.textContent.includes('No filename match in the three JARVIS-WTB 3D v1 lists.')) throw Error('SELECTION');
+            source?.href !== 'https://doi.org/10.6084/m9.figshare.12473168.v1') throw Error('CANDIDATE_INDEX');
+      } else if (source || !line.textContent.includes('No filename match in the three JARVIS-WTB 3D v1 lists.')) throw Error('CANDIDATE_ABSENT');
       phase = 'eligibility-' + id;
       if (el('inspect-eligibility').disabled) throw Error('ELIGIBILITY_SELECTION');
       el('inspect-eligibility').click();
@@ -194,7 +194,7 @@ try {
     }
   }
   if (seen.size !== 28 || eligibility.length !== 28 || eligibility.filter(row => row.candidateFileId !== null).length !== 3 ||
-      eligibility.filter(row => row.candidateFileId === null).length !== 25) throw Error('SELECTION');
+      eligibility.filter(row => row.candidateFileId === null).length !== 25) throw Error('ELIGIBILITY_COUNTS');
   filter('');
   choose('JVASP-1002');
   el('eligibility-inputs').value = JSON.stringify({ unsupportedEvidenceField: { claimed: true } });
@@ -462,6 +462,9 @@ try {
   await new Promise(() => {});
 } catch (error) {
   const codes = new Set(['PROJECT_PRESENT','LOAD_UNAVAILABLE','SELECTION','AUTO_RUN','ASSERTION','FORGET',
+    'FORMULA_COUNT','FORMULA_METHOD_PANEL','FORMULA_FILTER_RESULTS','RECORD_DUPLICATE','CELL_INITIAL_STATE',
+    'CELL_INSPECT_BINDING','CELL_VECTOR_PRECISION','CELL_SITE_PRECISION','CATALOGUE_SCREEN','CANDIDATE_INDEX',
+    'CANDIDATE_ABSENT','ELIGIBILITY_COUNTS',
     'ELIGIBILITY_SELECTION','ELIGIBILITY_PARITY','ELIGIBILITY_EXPORT','ELIGIBILITY_STALE_SELECTION',
     'ELIGIBILITY_UNKNOWN_FIELD','ELIGIBILITY_STALE_INPUT',
     'PARTIAL_SNAPSHOT_STATUS','PARTIAL_RECALL',
