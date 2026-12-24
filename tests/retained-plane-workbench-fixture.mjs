@@ -103,7 +103,26 @@ async function reopenInertStudy() {
   if (evidence.entries.length !== 1 || evidence.entries[0].record.sha256 !== binding.recordHash ||
       evidence.entries[0].record.projectId !== binding.sourceId || el('result').textContent ||
       !el('save').disabled || !el('run').disabled) throw Error('RECORD');
-  await report({ ok: true, binding, evidence, savedInIndexedDB: true, noReplay: true, preservedReview: true });
+  await report({ ok: true, binding, evidence, savedInIndexedDB: true });
+}
+async function exportAfterRestart() {
+  phase = 'process-restart';
+  const id = location.hash.slice('#reexport/'.length);
+  if (!/^project:[a-f0-9-]{36}$/.test(id) || document.getElementById('project-id').value ||
+      el('package').value || el('records').textContent || el('result').textContent) throw Error('START');
+  document.getElementById('project-id').value = id;
+  document.getElementById('open').click();
+  await wait(() => document.getElementById('project-state').textContent.startsWith(id + ' ') &&
+    document.getElementById('status').textContent === 'Completed.');
+  phase = 'reexport';
+  el('export').click();
+  await wait(() => !!el('package').value);
+  el('inspect').click();
+  await wait(() => !!el('inspection').textContent);
+  const inspected = JSON.parse(el('inspection').textContent);
+  if (!el('save').disabled || !el('run').disabled || el('result').textContent ||
+      !el('inspection-status').textContent.includes('Unresolved licenses: 1')) throw Error('STATE');
+  await report({ ok: true, inspected });
 }
 async function study() {
   document.getElementById('title').value = 'Authored retained plane fixture';
@@ -173,7 +192,8 @@ async function study() {
 try {
   await import('../apps/web/owned-workbench/entry.mjs');
   await wait(() => document.getElementById('create'));
-  if (location.hash === '#restart') await reopenInertStudy();
+  if (location.hash.startsWith('#reexport/')) await exportAfterRestart();
+  else if (location.hash === '#restart') await reopenInertStudy();
   else if (location.hash === '#inspect' || location.hash === '#restore') await inspectInFreshProfile(location.hash === '#restore');
   else await study();
 } catch (error) {

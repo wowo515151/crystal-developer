@@ -155,11 +155,20 @@ try {
   const restored = await runProfile('isolated-restore', '#restore');
   if (!restored.ok) throw Error('RESTORE_' + (['transfer','isolated-inspection','isolated-tamper','isolated-clear',
     'prepare','restore','dependencies','restart','imported-record'].includes(restored.phase) ? restored.phase.toUpperCase() : 'UNKNOWN'));
-  check(!transfer && restored.savedInIndexedDB === true && restored.noReplay === true && restored.preservedReview === true &&
+  check(!transfer && restored.savedInIndexedDB === true &&
     /^project:[0-9a-f-]{36}$/.test(restored.binding?.target) && restored.binding.target !== record.projectId &&
     restored.binding.sourceId === record.projectId && restored.binding.recordHash === record.sha256 &&
     restored.binding.digest === report.inspected.packageSHA256 && restored.binding.savedRevision === report.inspected.revision &&
     isDeepStrictEqual(restored.evidence, report.saved), 'RESTORE_IDENTITY');
+  // Reuse the profile after Chrome exits. Only the new project ID crosses this boundary.
+  const restarted = await runProfile('isolated-restore', '#reexport/' + restored.binding.target);
+  if (!restarted.ok) throw Error(restarted.phase === 'reexport' ? 'REEXPORT' : 'PROCESS_RESTART');
+  const copy = restarted.inspected;
+  check(copy?.projectId === restored.binding.target && copy.revision === restored.binding.savedRevision &&
+    /^[a-f0-9]{64}$/.test(copy.packageSHA256) && copy.packageSHA256 !== report.inspected.packageSHA256 &&
+    copy.executed === false && copy.imported === false && copy.authority === 'none', 'REEXPORT_IDENTITY');
+  check(isDeepStrictEqual(copy.evidence, report.saved), 'REEXPORT_EVIDENCE');
+  check(isDeepStrictEqual(copy.dependencyLedger, report.inspected.dependencyLedger), 'REEXPORT_DATA_RIGHTS');
   result = { commit: expected, runId: process.env.GITHUB_RUN_ID, buildManifestSHA256: built.manifestSHA256,
     fixtureSHA256: sha(fixture), selected: 'JVASP-104', millerIndices: [0,1,0], parity: true,
     sourceBindingSHA256: native.result.inputs.projection.bindingSHA256,
@@ -167,6 +176,7 @@ try {
     freshProfile: { projectless: true, inspectionParity: true, tamperRejected: true, cleared: true,
       imported: false, executed: false, authority: 'none' },
     inertRestore: { newIdentity: true, originalOwnerPreserved: true, indexedDB: true, documentReload: true,
+      browserRestart: true, reexportSHA256: copy.packageSHA256, dataAndLicenseParity: true,
       capturedLedgerCompared: true, pendingTextProtected: true, replayPerformed: false, executed: false, authority: 'none' },
     recordSHA256: record.sha256, packageSHA256: report.inspected.packageSHA256,
     retainedPackDependency: { availability: sourceData[0].availability, sha256: sourceData[0].sha256,
@@ -181,6 +191,6 @@ try {
   check(dirname(actual) === parent && actual.startsWith(resolve(parent, 'retained-plane-workbench-')), 'TEMP_CONTAINMENT');
   rmSync(actual, { recursive: true, force: true }); tempRemoved = true;
 }
-const browserExitObserved = profilesClosed === (mode === 'project' ? 3 : 1);
+const browserExitObserved = profilesClosed === (mode === 'project' ? 4 : 1);
 check(browserExitObserved && serverClosed && tempRemoved, 'CLEANUP');
 console.log('RETAINED_PLANE_WORKBENCH_RESULT=' + JSON.stringify({ ...result, cleanup: { browserExitObserved, serverClosed, tempRemoved } }));
