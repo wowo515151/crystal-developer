@@ -108,7 +108,11 @@ async function directoryRange(start, end, signal) {
       url = new URL(location, url);
       if (url.protocol !== 'https:' || url.port || url.username || url.password ||
           !['figshare.com','ndownloader.figshare.com','figshare-files.s3.amazonaws.com',
-            'figshare-files.s3.eu-west-1.amazonaws.com'].includes(url.hostname)) throw Error('HOST');
+            'figshare-files.s3.eu-west-1.amazonaws.com'].includes(url.hostname)) {
+        // Record only the public hostname for review. Keep signed paths and parameters private.
+        const host = /^[a-z0-9.-]{1,100}$/.test(url.hostname) ? url.hostname : 'redacted';
+        throw Error('HOST_' + host);
+      }
       continue;
     }
     if (response.status !== 206 || response.headers.get('content-range') !== 'bytes ' + start + '-' + end + '/1670211' ||
@@ -163,7 +167,7 @@ async function siliconDirectory(rows, coverage) {
     return { status: 'directory-only', fileId: file.fileId, directorySHA256: digest(directory),
       metadataBytes: 22 + length, members, extracted: false, archiveDigestVerified: false };
   } catch (error) {
-    return { status: /^(BOUND|LOCATION|HOST|RANGE_[1-5][0-9]{2}|TRUNCATED|REDIRECTS|FOOTER|ENTRY|TRAILING)$/.test(error?.message)
+    return { status: /^(BOUND|LOCATION|HOST_[a-z0-9.-]{1,100}|RANGE_[1-5][0-9]{2}|TRUNCATED|REDIRECTS|FOOTER|ENTRY|TRAILING)$/.test(error?.message)
       ? error.message : 'network-unavailable' };
   }
 }
