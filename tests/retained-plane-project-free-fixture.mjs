@@ -28,12 +28,29 @@ try {
     el('formula').dispatchEvent(new Event('input'));
   };
   if (el('formula').options.length !== 15) throw Error('SELECTION');
+  const candidates = new Map([['JVASP-1002',23102750],['JVASP-48',23102561],['JVASP-5',23102543]]);
+  const seen = new Set();
   for (const option of [...el('formula').options].slice(1)) {
     filter(option.value);
+    if (!el('electronic').hidden || el('electronic').textContent) throw Error('SELECTION');
     if (el('structure').options.length !== 3 || el('structure').value ||
         ![...el('structure').options].slice(1).every(o => o.textContent.startsWith(option.value + ' · ')))
       throw Error('SELECTION');
+    for (const cell of [...el('structure').options].slice(1)) {
+      const id = cell.value.split(':').at(-2);
+      if (seen.has(id)) throw Error('SELECTION');
+      seen.add(id);
+      choose(id);
+      const line = el('electronic'), source = line.querySelector('a');
+      if (line.hidden || !line.textContent.includes(id) || !line.textContent.includes('Electronic calculation unavailable.') ||
+          !el('run').disabled || el('result').textContent) throw Error('SELECTION');
+      if (candidates.has(id)) {
+        if (!line.textContent.includes('file ' + candidates.get(id) + '.') ||
+            source?.href !== 'https://doi.org/10.6084/m9.figshare.12473168.v1') throw Error('SELECTION');
+      } else if (source || !line.textContent.includes('no matching filename')) throw Error('SELECTION');
+    }
   }
+  if (seen.size !== 28) throw Error('SELECTION');
   filter('TiO2');
   if (!el('structure').options[1].textContent.includes('JVASP-104 · 6 sites') ||
       !el('structure').options[2].textContent.includes('JVASP-5 · 6 sites')) throw Error('SELECTION');

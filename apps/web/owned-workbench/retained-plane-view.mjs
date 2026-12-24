@@ -23,12 +23,38 @@ export function mountRetainedPlaneView(root, host) {
   const clear = () => { generation++; controller?.abort(); controller = undefined; prepared = undefined; displayed = undefined;
     el('preview').textContent = ''; el('result').textContent = ''; el('run').disabled = true; el('save').disabled = true; };
   let choices = [];
+  // Versioned filename screen only. The electronic files are separate from the crystal pack.
+  const candidates = new Map([
+    ['JVASP-1002', 23102750], ['JVASP-48', 23102561], ['JVASP-5', 23102543]
+  ]);
+  function describeElectronicSource() {
+    const selected = choices.find(row => row.structureId === el('structure').value);
+    const line = el('electronic');
+    line.replaceChildren();
+    line.hidden = !selected;
+    if (!selected) return;
+    const file = candidates.get(selected.id);
+    const message = file
+      ? 'Electronic model candidate for ' + selected.id + ': file ' + file + '. Cell and orbital basis unchecked. '
+      : selected.id + ' has no matching filename in the three JARVIS-WTB 3D v1 lists. ';
+    line.append(message + 'Electronic calculation unavailable.');
+    if (file) {
+      const citation = document.createElement('a');
+      citation.href = 'https://doi.org/10.6084/m9.figshare.12473168.v1';
+      citation.textContent = 'Source article';
+      citation.referrerPolicy = 'no-referrer';
+      citation.target = '_blank';
+      citation.rel = 'noopener noreferrer';
+      line.append(' ', citation);
+    }
+  }
   function filterStructures() {
     clear();
     const formula = el('formula').value;
     const matches = choices.filter(item => !formula || item.formula === formula);
     const select = el('structure');
     select.replaceChildren(new Option('Select a retained structure', ''));
+    describeElectronicSource();
     for (const item of matches) {
       const label = item.formula + ' · ' + item.id + ' · ' + item.sites + ' sites';
       select.add(new Option(label, item.structureId));
@@ -42,6 +68,7 @@ export function mountRetainedPlaneView(root, host) {
     el('project-controls').hidden = !current;
     el('records').textContent = ''; el('package').value = ''; resetInspection();
     choices = [];
+    describeElectronicSource();
     el('formula').replaceChildren(new Option('All formulas', ''));
     el('formula').disabled = true;
     el('structure').replaceChildren(new Option('Select a retained structure', ''));
@@ -195,6 +222,7 @@ export function mountRetainedPlaneView(root, host) {
     }
   }
   for (const part of ['structure','h','k','l']) el(part).addEventListener('input', changed);
+  el('structure').addEventListener('input', describeElectronicSource);
   el('formula').addEventListener('input', filterStructures);
   el('load').addEventListener('click', load);
   el('check').addEventListener('click', checkSelection);

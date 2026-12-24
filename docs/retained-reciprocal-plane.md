@@ -56,6 +56,13 @@ existing verified catalogue registry and admits only the fixed retained pack.
 Save, saved-record lookup and export require an open project. Package
 inspection works with an empty workspace.
 
+Choose **Load retained structures**, then use **Formula** to narrow the list.
+The retained catalogue has 14 formulas and two structures per formula. For
+example, both TiO2 cells have six sites. Choose JVASP-104 or JVASP-5 by its
+source ID. A formula and site count alone cannot identify the cell.
+Changing the filter clears the previous calculation. Select **All formulas**
+to see all 28 records. The plane calculation accepts at most 12 sites.
+
 ## Inspecting a saved study in a different session
 
 Save the displayed plane study in a project. Choose **Export project package
@@ -92,6 +99,13 @@ project. The [hosted restart check](https://github.com/wowo515151/crystal-develo
 verified this distinction for JVASP-104 and compared both the data reference
 and the unresolved license after reopening. A reference alone cannot supply
 the underlying data in a new profile.
+
+The [two-study browser check](https://github.com/wowo515151/crystal-developer/actions/runs/51564073064)
+saved TiO2 JVASP-104 with indices [0, 1, 0] and Si JVASP-1002 with [1, 0, 1]
+in consecutive revisions. Both records survived a second restore into
+another profile. They share one data reference and one rights entry.
+The test verified geometric observations and package continuity. It
+did not evaluate electronic states or transport.
 
 The hosted [project-free check](https://github.com/wowo515151/crystal-developer/actions/runs/51513677095)
 at `b48c3037` selected JVASP-104 with indices `[0, 1, 0]`. Its result matched
