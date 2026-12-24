@@ -44,6 +44,9 @@ export function mountPubChemMMFF94(container) {
     <button data-part="cancel" type="button" disabled>Cancel study</button>
     <fieldset>
       <legend>Captured molecules</legend>
+      <button data-part="eligibility" type="button" disabled>Check captured inputs</button>
+      <p data-part="eligibility-status" role="status"></p>
+      <ol data-part="eligibility-rows"></ol>
       <p>Run up to 16 captured CIDs in order. Allow 30 seconds per molecule and two minutes overall. Starting a batch clears the displayed study. Results are temporary. Compare each energy with its own starting geometry.</p>
       <button data-part="batch" type="button" disabled>Run captured CIDs</button>
       <button data-part="stop-batch" type="button" disabled>Cancel batch</button>
@@ -80,12 +83,20 @@ export function mountPubChemMMFF94(container) {
   const solverSelected = () => el('solver').value === pubchemMmff94Profile.id;
   const status = text => { el('status').textContent = text; };
   let batch = null;
+  let previewTicket = 0;
+  const clearPreview = () => {
+    previewTicket++;
+    el('eligibility-rows').replaceChildren();
+    el('eligibility-status').textContent = '';
+  };
   const syncBatch = () => {
+    el('eligibility').disabled = !!batch || !!controller || !solverSelected() || !capture?.cids?.length;
     el('prepare').disabled = !!batch || !solverSelected() || !capture || !el('cid').value;
     el('batch').disabled = !!batch || !!controller || !available || !solverSelected() || !capture?.cids?.length;
     el('stop-batch').disabled = !batch;
   };
   const reset = () => {
+    clearPreview();
     batch?.abort(); batch = null;
     el('batch-rows').replaceChildren();
     el('batch-status').textContent = '';
@@ -150,6 +161,36 @@ export function mountPubChemMMFF94(container) {
       el('run').disabled = !available;
       status(available ? 'Input prepared. Run explicitly when ready.' : 'Input prepared. OpenChemLib runtime is unavailable in this build.');
     } catch { if (current === generation) status('Retained identity failed validation.'); }
+  };
+  el('eligibility').onclick = async () => {
+    if (el('eligibility').disabled || !capture || batch || controller || !solverSelected()) return;
+    clearPreview();
+    const ticket = previewTicket, source = capture;
+    const items = document.createDocumentFragment();
+    let eligible = 0;
+    el('eligibility-status').textContent = 'Checking retained inputs without running the solver.';
+    try {
+      for (const cid of source.cids) {
+        const prepared = await preparePubChemMMFF94Input(source, cid, true);
+        if (ticket !== previewTicket || source !== capture) return;
+        const row = document.createElement('li');
+        const hints = prepared.identityHints;
+        const notes = [];
+        if (hints?.charge != null && hints.charge !== 0) notes.push('reported charge ' + hints.charge);
+        if (hints?.componentSeparator) notes.push('multiple SMILES components');
+        if (hints?.sdfDimension == null) notes.push('SDF dimension unknown');
+        if (prepared.status === 'input-ready') eligible++;
+        row.textContent = 'CID ' + cid + ' · ' + (prepared.status === 'input-ready' ? 'Input ready' : 'Excluded · ' +
+          prepared.reason + (prepared.providerReason ? ' · ' + prepared.providerReason : '')) +
+          (notes.length ? ' · ' + notes.join(' · ') : '');
+        items.append(row);
+      }
+      el('eligibility-rows').replaceChildren(items);
+      el('eligibility-status').textContent = eligible + ' of ' + source.cids.length +
+        ' inputs ready. No calculation ran. Parameter coverage and chemical validity still need review.';
+    } catch {
+      if (ticket === previewTicket) el('eligibility-status').textContent = 'Capture failed integrity checks.';
+    }
   };
   el('stop-batch').onclick = () => batch?.abort();
   el('batch').onclick = async () => {
@@ -249,6 +290,7 @@ export function mountPubChemMMFF94(container) {
     completed = null; clearDescriptor(); container.querySelector('#mmff94-save').disabled = true; el('result').textContent = 'No result.';
     for (const button of el('batch-rows').querySelectorAll('button')) button.setAttribute('aria-pressed', 'false');
     el('run').disabled = true; el('cancel').disabled = false; status('Running MMFF94.');
+    clearPreview();
     syncBatch();
     const timer = setTimeout(() => abort.abort('timeout'), 30000);
     try {

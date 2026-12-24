@@ -245,10 +245,19 @@ function workerMatrixProbe() {
     };
     try {
       check(!started && !part('batch-rows').children.length, 'INERT_INPUT');
+      part('eligibility').click();
+      await wait(() => part('eligibility-rows').children.length === 5, 'CHECK_ONLY');
+      const readiness = [...part('eligibility-rows').children].map(row => row.textContent);
+      check(readiness.every((label, index) => label.startsWith('CID ' + cids[index] + ' · ')) &&
+        readiness.filter(text => text.includes('Input ready')).length === 4 &&
+        readiness[2].includes('PROVIDER_PROPERTIES_UNAVAILABLE') && !started && !dispatched &&
+        !panel.completed() && !part('batch-rows').children.length, 'ELIGIBILITY_ONLY');
+      part('eligibility').click();
       part('batch').click();
       await wait(() => part('batch-status').textContent.startsWith('Batch finished.'));
       const rows = [...part('batch-rows').children];
       check(rows.length === 5 && started === 1 && stopped === 1 && dispatched === 4 &&
+        !part('eligibility-rows').children.length && !part('eligibility-status').textContent &&
         rows[2].textContent.includes('Excluded') && !rows[2].querySelector('pre') &&
         !panel.completed() && root.querySelector('#mmff94-save').disabled, 'BATCH_ACCOUNTING');
       let checked = 0;
@@ -302,6 +311,7 @@ function workerMatrixProbe() {
         JSON.parse(bound[1].querySelector('pre').textContent).result.structure.data === baseline[1].xyz &&
         bound.every((row, i) => row.textContent.startsWith('CID ' + [...cids, ...extra][i] + ' · ')), 'BATCH_RECOVERY');
       return { synthetic: true, requested: 5, excluded: 1, completed: checked, createdForFirstBatch: 1,
+        screening: { requested: 5, ready: 4, missingProperties: 1, workerMessages: 0, staleSuppressed: true },
         ownedEntryMounted: true, fixedModuleParity: true, unknownQueryRejected: true,
         picker: { ordered: true, duplicateSkipped: true, invalidPreserved: true, cap: 16, replaceSingle: true },
         recovery: { requested: 16, excluded: 12, dispatchFailed: 1, completed: 3, workerReplaced: true },
@@ -397,6 +407,12 @@ function providerBatchProbe() {
     const { preparePubChemMMFF94Input } = await import('./packages/chains/src/pubchem-mmff94-selection.js');
     const { createPubChemMMFF94Study } = await import('./packages/chains/src/pubchem-mmff94-study.js');
     const prepared = await Promise.all(cids.map(cid => preparePubChemMMFF94Input(raw, cid, true)));
+    part('eligibility').click();
+    await wait(() => part('eligibility-rows').childElementCount === cids.length, 'SCREEN_INPUT');
+    const screening = [...part('eligibility-rows').children].map(row => row.textContent);
+    check(screening.every((label, index) => label.startsWith('CID ' + cids[index] + ' · ') &&
+      label.includes(prepared[index].status === 'input-ready' ? 'Input ready' : prepared[index].reason)) &&
+      !part('batch-rows').childElementCount && part('run').disabled, 'SCREEN_BINDING');
     const runStart = performance.now();
     part('batch').click();
     await wait(() => !part('batch').disabled && part('batch-status').textContent.startsWith('Batch finished.'), 'COMPLETE', 125000);
