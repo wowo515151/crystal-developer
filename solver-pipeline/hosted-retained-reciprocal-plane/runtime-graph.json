@@ -75,29 +75,18 @@
   },
   "edges": {
     "apps/headless/src/retained-geometry-projection.ts": [
-      "packages/contracts/src/json.ts",
-      "packages/core/src/structures.ts",
-      "packages/data/src/pack.ts",
-      "packages/chains/src/sha256.ts",
-      "dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs",
-      "apps/headless/src/retained-structure-host.ts"
+      "apps/headless/src/retained-structure-host.ts",
+      "packages/chains/src/retained-geometry-projection.ts"
     ],
     "apps/headless/src/retained-reciprocal-plane.ts": [
-      "packages/contracts/src/json.ts",
-      "packages/imports/src/json.ts",
-      "packages/chains/src/sha256.ts",
-      "packages/chains/src/chain-executor.ts",
-      "dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-core.mjs",
-      "dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs",
-      "apps/headless/src/retained-geometry-projection.ts"
+      "apps/headless/src/retained-structure-host.ts",
+      "packages/chains/src/retained-reciprocal-plane.ts"
     ],
     "apps/headless/src/retained-structure-host.ts": [
       "node:fs/promises",
       "node:crypto",
+      "packages/data/src/retained-structure.ts",
       "packages/data/src/catalogue.ts",
-      "packages/data/src/pack.ts",
-      "packages/data/src/shared-material-study.ts",
-      "packages/contracts/src/json.ts",
       "packages/projects/src/owned-project-contracts.ts",
       "packages/core/src/rational.ts",
       "packages/economics/src/decimal.ts",
