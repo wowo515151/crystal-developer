@@ -394,10 +394,10 @@
   "externalRuntimeImports": [],
   "unparsedImports": [],
   "cases": [
+    "retained-electronic-candidate-browse-lookup-and-method-filter",
     "installed-sdk-example-projection-and-plane",
     "source-bound-plane-and-sdk-agent",
     "unsupported-invalid-cancelled",
-    "verified-cell-correspondence-sdk-and-agent",
-    "retained-electronic-candidate-browse-lookup-and-method-filter"
+    "verified-cell-correspondence-sdk-and-agent"
   ]
 }
