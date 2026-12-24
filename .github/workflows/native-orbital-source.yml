@@ -23,7 +23,7 @@ jobs:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           GITHUB_TOKEN: ${{ github.token }}
           PROFILE_SHA256: fb35355476a393dc8820a15ff941300d2ffbf29b7397d19b5f8b6051732d4fc1
-          RUNNER_SHA256: 53f18b92d6cbcb474456d35404aef765351330285411889903e6b021200c5708
+          RUNNER_SHA256: cd3724b1bb652c1a27d61ad2bc92f12c76ab2052044bcf3cc7abecff2f560db6
         shell: bash
         run: |
           set -euo pipefail
@@ -69,11 +69,11 @@ jobs:
           checkpoint "all 21 pinned sources"
           export GIT_NO_LAZY_FETCH=1
           checkpoint "GitHub-hosted Node discovery"
-          node="$(command -v node)"
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -n "$node" && -x "$node" ]] || fail "reviewed GitHub-hosted Node presence"
           node_version="$("$node" --version)" || fail "reviewed GitHub-hosted Node invocation"
           printf 'Resolved GitHub-hosted Node version: %s\n' "$node_version"
-          [[ "$node_version" == v24.24.0 ]] || fail "reviewed GitHub-hosted Node version"
+          [[ "$node_version" == v24.22.3 ]] || fail "reviewed GitHub-hosted Node version"
           checkpoint "reviewed GitHub-hosted Node version"
           unset NODE_OPTIONS NODE_PATH
           checkpoint "native orbital source runner start"
