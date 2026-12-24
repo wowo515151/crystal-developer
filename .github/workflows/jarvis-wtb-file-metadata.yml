@@ -56,7 +56,7 @@ jobs:
           git update-ref refs/heads/qualification FETCH_HEAD
           git sparse-checkout init --no-cone
           git sparse-checkout set --no-cone '/scripts/screen-jarvis-wtb.mjs' '/apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/structures/structures_000_bb9b5e88b383c3fc.json'
-          git sparse-checkout add --no-cone '/scripts/inspect-wannier-index.mjs'
+          git sparse-checkout add '/scripts/inspect-wannier-index.mjs'
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
