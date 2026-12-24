@@ -563,11 +563,16 @@ function workerMatrixProbe(cohort, sampleProcessMemory = true) {
     await new Promise(resolve => setTimeout(resolve, 500));
     const afterTermination = await snapshot('after-termination');
     const panel = await checkBatchPanel(baseline);
+    const baselineReplyBytes = new TextEncoder().encode(JSON.stringify(
+      baseline.map((row, index) => [index, row.energy, row.xyz])));
+    const baselineReplyDigest = new Uint8Array(await crypto.subtle.digest('SHA-256', baselineReplyBytes));
+    const baselineReplySHA256 = [...baselineReplyDigest].map(value => value.toString(16).padStart(2, '0')).join('');
     return { cohort: cohort.id, jobs, batches, repeatedWarmRounds, cancellation, beforeWorkers, afterTermination,
       warmCancellationRequests: 28, panel,
       threadsReported: navigator.hardwareConcurrency,
       isolated: crossOriginIsolated, sharedArrayBuffer: typeof SharedArrayBuffer === 'function',
       toleranceKcalMol: 1e-4, measured: batches.length * jobs.length,
+      baselineReplySHA256, baselineReplyOrder: baseline.map((_, index) => index),
       processMemorySamplingEnabled: sampleProcessMemory,
       memorySchedule: { cancellationPhases: 1, initialSlotCounts: slotCounts,
         initialPhasesPerSlot: { freshWorker: 1, poolStart: 1, warmCompute: 1 },
@@ -1283,6 +1288,8 @@ try {
       sourceSHA256: observation.compressedSHA256, componentToleranceAngstrom: 0.00000051,
       scalarParity: 'Float32', unknownScalarQualification: true };
     assert.equal(report.measured, 72);
+    assert.match(report.baselineReplySHA256, /^[a-f0-9]{64}$/);
+    assert.deepEqual(report.baselineReplyOrder, [0,1,2,3,4,5,6,7]);
     if (workerCohortName === 'retained-variety') {
       assert.equal(report.cohort, 'retained-openchemlib-variety-v2');
       assert.equal(report.jobs.join('|'), ['C','CC','C1CC1','c1ccccc1','C','CC','C1CC1','c1ccccc1'].join('|'));
