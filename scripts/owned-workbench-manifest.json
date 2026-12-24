@@ -1427,7 +1427,7 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "sha256": "785ddfa87e446258615b8ff356577e0815ef27f89e7fca95258bf8aa3b1252bb"
+      "sha256": "16f914ad752ed4025d43c4a449264abe88f9392a50160b4afb71ae971226ea80"
     },
     {
       "path": "packages/chains/src/retained-reciprocal-plane.ts",
@@ -1448,6 +1448,10 @@
     {
       "path": "packages/data/src/retained-electronic-candidates.ts",
       "sha256": "2a734de677f1ec030ac0ccd18752f9931b4b02e2e26d6d3624c5598d585afa36"
+    },
+    {
+      "path": "packages/data/src/retained-electronic-eligibility.ts",
+      "sha256": "805844802eb076ee9bdc12d976de4151b9b5ac10285bdd6786d6ea255f82bdac"
     }
   ],
   "assets": [

@@ -92,6 +92,10 @@ const required = [
   'apps/headless/src/retained-reciprocal-plane.ts',
   'apps/headless/src/retained-structure-host.ts',
   'packages/data/src/retained-cell-correspondence.ts',
+  'apps/headless/src/retained-electronic-eligibility.ts',
+  'packages/data/src/retained-electronic-eligibility.ts',
+  'packages/sdk/src/retained-electronic-eligibility-agent.mjs',
+  'packages/sdk/src/retained-electronic-eligibility-native.mjs',
 ];
 const primary = read([workflow, profilePath, runner]);
 const text = primary[0].bytes.toString('utf8');
@@ -128,6 +132,18 @@ const expectedEdges = [
   ['packages/sdk/src/retained-geometry-native.mjs', required[8]],
   ['packages/sdk/src/retained-structure-native.mjs', required[10]],
   ['apps/headless/src/retained-cell-correspondence.ts', required[11]],
+  ['tests/retained-reciprocal-plane/cases.mjs', required[12]],
+  ['tests/retained-reciprocal-plane/cases.mjs', required[14]],
+  ['tests/retained-reciprocal-plane/cases.mjs', required[15]],
+  [required[12], 'packages/contracts/src/json.ts'],
+  [required[12], 'packages/data/src/pack.ts'],
+  [required[12], required[13]],
+  [required[13], 'packages/contracts/src/json.ts'],
+  [required[13], required[11]],
+  [required[13], 'packages/data/src/retained-electronic-candidates.ts'],
+  [required[14], 'packages/contracts/src/json.ts'],
+  [required[14], required[15]],
+  [required[15], required[12]],
 ];
 for (const [from, to] of expectedEdges) if (!edgeSet.has(`${from}\0${to}`)) throw new Error(`CONSUMER_EDGE_MISSING:${from}:${to}`);
 const files = read(names);

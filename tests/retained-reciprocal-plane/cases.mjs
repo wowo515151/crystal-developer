@@ -8,6 +8,8 @@ import { compareRetainedCell } from '../../packages/sdk/src/retained-cell-corres
 import { dispatchRetainedCellCorrespondenceAgent } from '../../packages/sdk/src/retained-cell-correspondence-agent.mjs';
 import { inspectRetainedElectronicCandidates } from '../../packages/sdk/src/retained-electronic-candidates-native.mjs';
 import { dispatchRetainedElectronicCandidatesAgent } from '../../packages/sdk/src/retained-electronic-candidates-agent.mjs';
+import { inspectRetainedElectronicEligibility } from '../../packages/sdk/src/retained-electronic-eligibility-native.mjs';
+import { dispatchRetainedElectronicEligibilityAgent } from '../../packages/sdk/src/retained-electronic-eligibility-agent.mjs';
 import { canonicalPackJson } from '../../packages/data/src/pack.ts';
 const sha = x => createHash('sha256').update(x).digest('hex');
 const command = value => JSON.stringify({ protocolVersion: 1, requestId: 'plane-test', method: 'catalogue.reciprocal-plane', arguments: [value] });
@@ -206,6 +208,72 @@ export async function runRetainedReciprocalPlaneCases(step) {
     const cancelled = JSON.parse(await dispatchRetainedCellCorrespondenceAgent(command(request), abort.signal));
     assert.equal(cancelled.ok, false);
     assert.equal(cancelled.error.code, 'CANCELLED');
+  });
+  await step('source-bound-electronic-eligibility-and-negative-controls', async () => {
+    const selected = await inspectRetainedStructure({ operation: 'inspect', structureId: id('JVASP-1002') });
+    const source = selected.structure;
+    const externalCell = { structureId: source.id, sourceRecord: source.provenance.sources[0].originalRecord,
+      periodic: source.periodic, lattice: source.lattice,
+      sites: source.sites.map(site => ({ element: site.species[0].element, fractional: site.fractional })) };
+    const request = { structureId: source.id, structureSHA256: selected.structureSHA256, pack: selected.pack,
+      candidateFileId: 23102750, sourceArticle: 12473168, externalCell, electronicInputs: {} };
+    const report = await inspectRetainedElectronicEligibility(request);
+    assert.equal(report.method, 'JARVIS-WTB 3D v1');
+    assert.equal(report.modelAdmissionCount, 0);
+    assert.equal(report.decision, 'prerequisites-incomplete');
+    assert.equal(report.progress.find(row => row.prerequisite === 'unique site correspondence').state, 'matched');
+    assert.equal(report.progress.filter(row => row.state === 'missing').length >= 5, true);
+    const unsupportedGrid = structuredClone(request);
+    unsupportedGrid.electronicInputs = { grid: { definition: 'unknown-grid-v9', points: [[0,0,0]], evidence: 'retained-claim' } };
+    const gridReport = await inspectRetainedElectronicEligibility(unsupportedGrid);
+    assert.equal(gridReport.progress.find(row => row.prerequisite === 'grid').state, 'incompatible');
+    const wrongFile = await inspectRetainedElectronicEligibility({ ...request, candidateFileId: 23102543 });
+    assert.equal(wrongFile.progress.find(row => row.prerequisite === 'method-first selection').state, 'incompatible');
+    const claimedInputs = { archive: { fileId: 23102750, sourceArticle: 12473168, bytes: 1670211, sha256: 'a'.repeat(64) },
+      orbitalOrder: { siteIds: source.sites.map(site => site.id), evidence: 'retained-order-claim' },
+      energySpin: { energyUnit: 'eV', energyZero: 'Fermi-level', spinConvention: 'non-spin-polarized', evidence: 'retained-energy-claim' },
+      grid: { definition: 'explicit-weighted-kpoints', points: [{ fractional: [0,0,0], weight: 1 }], evidence: 'retained-grid-claim' },
+      rights: { license: 'CC BY 4.0', evidence: 'retained-rights-claim' } };
+    const claims = await inspectRetainedElectronicEligibility({ ...request, electronicInputs: claimedInputs });
+    assert.equal(claims.decision, 'claims-ready-for-independent-review');
+    assert.equal(claims.progress.every(row => row.state === 'matched' || row.state === 'unverified'), true);
+    assert.equal(claims.modelAdmissionCount, 0);
+    const badWeights = structuredClone(claimedInputs);
+    badWeights.grid.points[0].weight = 0.7;
+    const badWeightReport = await inspectRetainedElectronicEligibility({ ...request, electronicInputs: badWeights });
+    assert.equal(badWeightReport.progress.find(row => row.prerequisite === 'grid').state, 'incompatible');
+    const duplicate = structuredClone(request);
+    duplicate.externalCell.sites[1].fractional = [...duplicate.externalCell.sites[0].fractional];
+    const duplicateReport = await inspectRetainedElectronicEligibility(duplicate);
+    assert.equal(duplicateReport.progress.find(row => row.prerequisite === 'unique site correspondence').state, 'incompatible');
+    const wrongFormulaCell = await inspectRetainedStructure({ operation: 'inspect', structureId: id('JVASP-5') });
+    const wrongFormula = await inspectRetainedElectronicEligibility({ ...request, externalCell: {
+      structureId: wrongFormulaCell.structure.id,
+      sourceRecord: wrongFormulaCell.structure.provenance.sources[0].originalRecord,
+      periodic: wrongFormulaCell.structure.periodic, lattice: wrongFormulaCell.structure.lattice,
+      sites: wrongFormulaCell.structure.sites.map(site => ({ element: site.species[0].element, fractional: site.fractional }))
+    } });
+    assert.equal(wrongFormula.progress.find(row => row.prerequisite === 'unique site correspondence').state, 'incompatible');
+    const sameFormulaUnlisted = await inspectRetainedStructure({ operation: 'inspect', structureId: id('JVASP-104') });
+    assert.equal(sameFormulaUnlisted.structure.sites.length, wrongFormulaCell.structure.sites.length);
+    const noFallback = await inspectRetainedElectronicEligibility({ structureId: sameFormulaUnlisted.structure.id,
+      structureSHA256: sameFormulaUnlisted.structureSHA256, pack: sameFormulaUnlisted.pack,
+      candidateFileId: 23102543, sourceArticle: 12473168, externalCell: { structureId: sameFormulaUnlisted.structure.id,
+        sourceRecord: sameFormulaUnlisted.structure.provenance.sources[0].originalRecord,
+        periodic: sameFormulaUnlisted.structure.periodic, lattice: sameFormulaUnlisted.structure.lattice,
+        sites: sameFormulaUnlisted.structure.sites.map(site => ({ element: site.species[0].element, fractional: site.fractional })) },
+      electronicInputs: {} });
+    assert.equal(noFallback.decision, 'ineligible');
+    assert.equal(noFallback.blockerCount, 1);
+    const command = JSON.stringify({ protocolVersion: 1, requestId: 'eligibility-test',
+      method: 'catalogue.electronic-eligibility', arguments: [request] });
+    const agent = JSON.parse(await dispatchRetainedElectronicEligibilityAgent(command));
+    assert.equal(agent.ok, true);
+    assert.deepEqual(agent.value, report);
+    const bad = JSON.parse(await dispatchRetainedElectronicEligibilityAgent(JSON.stringify({ protocolVersion: 1,
+      requestId: 'wrong-method', method: 'catalogue.electronic-eligibility', arguments: [{ ...request, structureSHA256: '0'.repeat(64) }] })));
+    assert.equal(bad.ok, false);
+    assert.equal(bad.error.code, 'STALE_SELECTION');
   });
   return { walkthrough: { structureId: 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-104:structure', millerIndices: [0,1,0],
       projection: 'projected', operatorExecution: 'completed', agentParity: true },

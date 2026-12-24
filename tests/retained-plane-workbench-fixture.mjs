@@ -248,30 +248,43 @@ async function study() {
   await wait(() => !el('cell').hidden && !el('basis-review').hidden);
   const cellReference = JSON.parse(el('basis-reference').value);
   const retained = { ...cellReference.retained, sourceRecord: cellReference.sourceRecord };
-  const compareCell = value => { el('external-cell').value = JSON.stringify(value); el('compare-cell').click(); };
-  phase = 'cell-match'; compareCell(retained);
-  if (!el('cell-match').textContent.includes('Input sites in retained row numbers') ||
-      !el('cell-match').textContent.includes('orbital order remain unverified')) throw Error('CELL_MATCH');
+  const compareCell = async value => {
+    el('external-cell').value = JSON.stringify(value);
+    el('external-cell').dispatchEvent(new Event('input'));
+    el('compare-cell').click();
+    await wait(() => !!el('cell-match').textContent);
+  };
+  phase = 'cell-match'; await compareCell(retained);
+  if (!el('cell-match').textContent.includes('Input sites map to retained row numbers') ||
+      !el('cell-match').textContent.includes('orbitalOrder: missing') ||
+      !el('cell-match').textContent.includes('0 electronic models admitted')) throw Error('CELL_MATCH');
   const shuffled = structuredClone(retained), periodicAxis = shuffled.periodic.findIndex(Boolean);
   if (periodicAxis < 0) throw Error('CELL_PERIODIC');
   shuffled.sites.reverse();
   for (const site of shuffled.sites) site.fractional[periodicAxis] += 1;
-  phase = 'cell-shuffled'; compareCell(shuffled);
-  if (!el('cell-match').textContent.includes('Input sites in retained row numbers')) throw Error('CELL_SHUFFLED');
+  phase = 'cell-shuffled'; await compareCell(shuffled);
+  if (!el('cell-match').textContent.includes('Input sites map to retained row numbers')) throw Error('CELL_SHUFFLED');
   const speciesMismatch = structuredClone(retained);
   speciesMismatch.sites[0].element = speciesMismatch.sites[0].element === 'H' ? 'He' : 'H';
-  phase = 'cell-species'; compareCell(speciesMismatch);
+  phase = 'cell-species'; await compareCell(speciesMismatch);
   if (!el('cell-match').textContent.includes('site-species-mismatch')) throw Error('CELL_SPECIES');
   const offLattice = structuredClone(retained); offLattice.sites[0].fractional[periodicAxis] += 0.01;
-  phase = 'cell-off-lattice'; compareCell(offLattice);
+  phase = 'cell-off-lattice'; await compareCell(offLattice);
   if (!el('cell-match').textContent.includes('site-position-mismatch')) throw Error('CELL_OFF_LATTICE');
   const duplicate = structuredClone(retained); duplicate.sites[1].fractional = [...duplicate.sites[0].fractional];
-  phase = 'cell-ambiguous'; compareCell(duplicate);
+  phase = 'cell-ambiguous'; await compareCell(duplicate);
   if (!el('cell-match').textContent.includes('ambiguous')) throw Error('CELL_AMBIGUOUS');
-  phase = 'cell-malformed'; compareCell({ ...retained, extra: true });
+  phase = 'cell-malformed'; await compareCell({ ...retained, extra: true });
   if (!el('cell-match').textContent.includes('Check the cell object')) throw Error('CELL_MALFORMED');
-  phase = 'cell-source-mismatch'; compareCell({ ...retained, structureId: 'different-record' });
+  phase = 'cell-source-mismatch'; await compareCell({ ...retained, structureId: 'different-record' });
   if (!el('cell-match').textContent.includes('source-identity-mismatch')) throw Error('CELL_SOURCE');
+  phase = 'cell-stale-input';
+  el('external-cell').value = JSON.stringify(retained); el('external-cell').dispatchEvent(new Event('input'));
+  el('compare-cell').click();
+  el('external-cell').value = JSON.stringify({ ...retained, structureId: 'changed-during-review' });
+  el('external-cell').dispatchEvent(new Event('input'));
+  await new Promise(resolve => setTimeout(resolve, 0));
+  if (el('cell-match').textContent) throw Error('CELL_STALE_INPUT_PUBLISHED');
   choose('JVASP-104');
   if (!el('cell').hidden || el('cell-match').textContent || el('inspect-cell').disabled)
     throw Error('CELL_SELECTION_RESET');

@@ -6,6 +6,7 @@ import { compareRetainedCellGeometry } from '../../../packages/data/src/retained
 import { canonical } from '../../../packages/imports/src/json.ts';
 import { sha256Text } from '../../../packages/chains/src/sha256.ts';
 import { retainedElectronicMethod, queryRetainedElectronicCandidates } from '../../../packages/data/src/retained-electronic-candidates.ts';
+import { assessRetainedElectronicEligibility } from '../../../packages/data/src/retained-electronic-eligibility.ts';
 
 /** Explicit, disposable selection and execution in the owned workbench. */
 export function mountRetainedPlaneView(root, host) {
@@ -360,10 +361,15 @@ export function mountRetainedPlaneView(root, host) {
       }
     }
   }
-  let referenceCell;
-  el('external-cell').oninput = () => { el('cell-match').textContent = ''; };
-  el('compare-cell').onclick = () => {
+  let referenceCell, referenceBinding, cellCheckGeneration = 0;
+  el('external-cell').oninput = () => { cellCheckGeneration++; el('cell-match').textContent = ''; };
+  el('compare-cell').onclick = async () => {
     const source = referenceCell, input = el('external-cell').value;
+    const generationAtStart = ++cellCheckGeneration;
+    const selectionAtStart = el('structure').value;
+    const bindingAtStart = referenceBinding;
+    const projectAtStart = host.current();
+    const projectRevisionAtStart = projectAtStart?.state.project.revision;
     const result = text => { el('cell-match').textContent = text; };
     if (!source) return;
     if (input.length > 16384) return result('Cell text exceeds 16,384 characters.');
@@ -372,14 +378,27 @@ export function mountRetainedPlaneView(root, host) {
     catch { return result('Enter one JSON cell object.'); }
     try {
       const compared = compareRetainedCellGeometry(source, other);
-      const outcome = compared.state === 'matched'
-        ? 'Input sites in retained row numbers (one-based): ' + compared.sites.map(s => s.retainedIndex + 1).join(', ') + '.'
+      const selected = choices.find(row => row.structureId === selectionAtStart);
+      if (!selected || !bindingAtStart) return result('Reload the selected source cell before checking eligibility.');
+      const candidate = queryRetainedElectronicCandidates(choices, { operation: 'lookup', id: selected.id }).row?.candidate;
+      if (!candidate) return result('No exact method-first file candidate for this selected record. Same-formula substitution is disabled.');
+      const eligibility = await Promise.resolve().then(() => assessRetainedElectronicEligibility({ structure: source,
+        structureSHA256: bindingAtStart.structureSHA256, pack: bindingAtStart.pack },
+        { candidateFileId: candidate.fileId, sourceArticle: 12473168, externalCell: other, electronicInputs: {} }));
+      if (generationAtStart !== cellCheckGeneration || el('structure').value !== selectionAtStart ||
+          el('external-cell').value !== input || referenceBinding !== bindingAtStart ||
+          host.current() !== projectAtStart || host.current()?.state.project.revision !== projectRevisionAtStart) return;
+      const mapped = compared.state === 'matched'
+        ? 'Input sites map to retained row numbers (one-based): ' + compared.sites.map(s => s.retainedIndex + 1).join(', ') + '.'
         : 'Cell comparison ' + compared.state + ': ' + compared.reason + '.';
-      result(outcome + ' Geometry only. File identity, spin and orbital order remain unverified.');
+      result(mapped + ' ' + eligibility.progress.map(item => item.prerequisite + ': ' + item.state + ' — ' + item.detail).join(' ')
+        + ' ' + eligibility.blockerCount + ' blockers; 0 electronic models admitted.');
     } catch { result('Check the cell object, fields and size.'); }
   };
   function resetCell() {
+    cellCheckGeneration++;
     referenceCell = undefined;
+    referenceBinding = undefined;
     el('external-cell').value = '';
     el('cell-match').textContent = '';
     el('basis-review').hidden = true;
@@ -435,6 +454,7 @@ export function mountRetainedPlaneView(root, host) {
         };
         el('basis-reference').value = JSON.stringify(reference, null, 2);
         referenceCell = structure;
+        referenceBinding = { structureId: structure.id, structureSHA256, pack };
         el('basis-review').hidden = false;
       }
       el('cell-title').textContent = selected.formula + ' · ' + selected.id + ' · ' + sites.length + ' sites';
