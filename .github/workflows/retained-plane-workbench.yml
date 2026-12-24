@@ -27,7 +27,6 @@ jobs:
       - name: Retrieve the exact first-party owned build and verification sources
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
-          RETAINED_PLANE_MODE: ${{ inputs.mode }}
           GITHUB_TOKEN: ${{ github.token }}
         shell: bash
         run: |
@@ -72,6 +71,7 @@ jobs:
       - name: Verify the owned workbench against the native source-bound operator
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
+          RETAINED_PLANE_MODE: ${{ inputs.mode || 'project' }}
         shell: bash
         run: |
           set -euo pipefail
