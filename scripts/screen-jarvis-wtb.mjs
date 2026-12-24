@@ -19,9 +19,9 @@ function retainedRecords() {
   }));
 }
 
-async function articleIndex(id) {
+async function readMetadata(url, limit) {
   const signal = AbortSignal.timeout(15000);
-  const response = await fetch('https://api.figshare.com/v2/articles/' + id + '/versions/1', {
+  const response = await fetch(url, {
     headers: { Accept: 'application/json' }, redirect: 'error', credentials: 'omit', signal
   });
   if (response.status !== 200) throw Error('HTTP_' + response.status);
@@ -30,13 +30,43 @@ async function articleIndex(id) {
   let length = 0;
   for await (const bytes of response.body) {
     length += bytes.length;
-    if (length > 4194304) throw Error('LIMIT');
+    if (length > limit) throw Error('LIMIT');
     chunks.push(bytes);
   }
   const raw = Buffer.concat(chunks);
   let data;
   try { data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw)); }
   catch { throw Error('PARSE'); }
+  return { data, raw };
+}
+
+// A registry declaration is evidence for review, never an automatic grant.
+async function registeredRights(doi) {
+  try {
+    const { data, raw } = await readMetadata('https://api.datacite.org/dois/' + doi, 262144);
+    const attributes = data.data?.attributes;
+    if (data.data?.id !== doi || attributes?.doi !== doi ||
+        !Array.isArray(attributes.rightsList) || attributes.rightsList.length > 16)
+      return { status: 'unverified' };
+    const declarations = attributes.rightsList.map(item => ({
+      identifier: typeof item?.rightsIdentifier === 'string' && /^CC(?:0|-BY(?:-NC)?(?:-SA|-ND)?)-[1-4]\.0$/i.test(item.rightsIdentifier)
+        ? item.rightsIdentifier : null,
+      uri: creativeCommonsURL(item?.rightsUri)
+    }));
+    return { status: 'matched-doi', metadataSHA256: digest(raw), declarations };
+  } catch (error) {
+    return { status: /^HTTP_[1-5][0-9]{2}$/.test(error?.message) ? error.message : 'unavailable' };
+  }
+}
+
+function creativeCommonsURL(value) {
+  return typeof value === 'string' &&
+    /^https?:\/\/creativecommons\.org\/(?:licenses\/(?:by|by-sa|by-nc|by-nd|by-nc-sa|by-nc-nd)\/[1-4]\.0|publicdomain\/zero\/1\.0)\/?$/i.test(value)
+    ? value : null;
+}
+
+async function articleIndex(id) {
+  const { data, raw } = await readMetadata('https://api.figshare.com/v2/articles/' + id + '/versions/1', 4194304);
   const doi = '10.6084/m9.figshare.' + id + '.v1';
   if (data.id !== id || data.version !== 1 || data.doi !== doi || !Array.isArray(data.files) ||
       !data.files.length || data.files.length > 3000) throw Error('ARTICLE');
@@ -54,9 +84,7 @@ async function articleIndex(id) {
   }
   // Preserve the article's declaration separately from redistribution review.
   // Never print arbitrary provider strings, links or embedded markup.
-  const licenseURL = typeof data.license?.url === 'string' &&
-    /^https?:\/\/creativecommons\.org\/(?:licenses\/(?:by|by-sa|by-nc|by-nd|by-nc-sa|by-nc-nd)\/[1-4]\.0|publicdomain\/zero\/1\.0)\/?$/i.test(data.license.url)
-    ? data.license.url : null;
+  const licenseURL = creativeCommonsURL(data.license?.url);
   const licenseName = typeof data.license?.name === 'string' && /^[A-Za-z0-9 .()-]{1,80}$/.test(data.license.name)
     ? data.license.name : null;
   const licenseId = Number.isSafeInteger(data.license?.value) ? data.license.value : null;
@@ -79,7 +107,9 @@ async function main() {
         if (!byRecord.has(file.record)) byRecord.set(file.record, []);
         byRecord.get(file.record).push({ article: id, fileId: file.fileId, bytes: file.bytes, md5: file.md5 });
       }
-      coverage.push({ id, ...source });
+      const registry = files.some(file => records.some(row => row.record === file.record))
+        ? await registeredRights(source.doi) : null;
+      coverage.push({ id, ...source, registry });
     } catch (error) {
       const code = /^(HTTP_[1-5][0-9]{2}|MEDIA|LIMIT|PARSE|ARTICLE|NAME|RANGE|FILE|DUPLICATE_FILE)$/.test(error?.message)
         ? error.message : error?.name === 'TimeoutError' ? 'TIMEOUT' : 'NETWORK';
