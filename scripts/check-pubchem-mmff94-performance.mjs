@@ -614,20 +614,24 @@ async function chromeSessionBudgetSample(pid) {
     (error, stdout) => error ? reject(error) : resolve(stdout.trim().split(/\s+/).filter(Boolean))));
   assert.ok(ids.includes(String(pid)) && ids.length <= 64);
   const rows = await Promise.all(ids.map(async id => {
-    assert.match(id, /^[1-9]\d{0,8}$/);
+    if (!/^[1-9]\d{0,8}$/.test(id)) return { pid: null, invalid: 'PS_PID_FORMAT' };
     try {
       const [stat, status] = await Promise.all([
         readFile('/proc/' + id + '/stat', 'utf8'), readFile('/proc/' + id + '/status', 'utf8')]);
       const close = stat.lastIndexOf(')');
-      assert.ok(close > 0);
+      if (close <= 0) return { pid: Number(id), invalid: 'PROC_STAT_LAYOUT' };
       const startTicks = stat.slice(close + 1).trim().split(/\s+/)[19];
       const rssKiB = procKiB(status, 'VmRSS'), hwmKiB = procKiB(status, 'VmHWM');
-      assert.match(startTicks, /^\d+$/);
-      assert.ok(Number.isSafeInteger(rssKiB) && rssKiB >= 0 && Number.isSafeInteger(hwmKiB) && hwmKiB >= rssKiB);
+      if (!/^\d+$/.test(startTicks ?? '')) return { pid: Number(id), invalid: 'PROC_STAT_STARTTIME' };
+      if (!Number.isSafeInteger(rssKiB) || rssKiB < 0 || !Number.isSafeInteger(hwmKiB))
+        return { pid: Number(id), invalid: 'PROC_STATUS_VM_FIELDS' };
+      if (hwmKiB < rssKiB) return { pid: Number(id), invalid: 'PROC_STATUS_HWM_BELOW_RSS' };
       return { key: id + ':' + startTicks, pid: Number(id), rssKiB, hwmKiB };
     } catch (error) {
       return { pid: Number(id), missing: ['ENOENT','ESRCH'].includes(error.code),
-        inaccessible: !['ENOENT','ESRCH'].includes(error.code), code: error.code || 'INVALID_STATUS' };
+        inaccessible: ['EACCES','EPERM'].includes(error.code),
+        readError: !['ENOENT','ESRCH','EACCES','EPERM'].includes(error.code),
+        code: error.code || 'INVALID_STATUS' };
     }
   }));
   const observed = rows.filter(row => row.key);
@@ -635,7 +639,9 @@ async function chromeSessionBudgetSample(pid) {
     rssSumKiB: observed.reduce((sum, row) => sum + row.rssKiB, 0),
     hwmSumKiB: observed.reduce((sum, row) => sum + row.hwmKiB, 0),
     vanishedBeforeRead: rows.filter(row => row.missing).length,
-    inaccessible: rows.filter(row => row.inaccessible).map(row => ({ pid: row.pid, code: row.code })) };
+    invalidRecords: rows.filter(row => row.invalid).map(row => ({ pid: row.pid, code: row.invalid })),
+    inaccessible: rows.filter(row => row.inaccessible).map(row => ({ pid: row.pid, code: row.code })),
+    readErrors: rows.filter(row => row.readError).map(row => ({ pid: row.pid, code: row.code })) };
 }
 function createChromeMemoryBudget(pid) {
   const phases = [], completed = [], checkpoints = [], knownErrors = [];
@@ -651,8 +657,14 @@ function createChromeMemoryBudget(pid) {
     }
     phase.inaccessible += sample.inaccessible.length;
     phase.vanishedBeforeRead += sample.vanishedBeforeRead;
+    phase.invalidRecords += sample.invalidRecords.length;
+    phase.readErrors += sample.readErrors.length;
     for (const item of sample.inaccessible)
       phase.accessFailureCodes[item.code] = (phase.accessFailureCodes[item.code] || 0) + 1;
+    for (const item of sample.invalidRecords)
+      phase.invalidRecordCodes[item.code] = (phase.invalidRecordCodes[item.code] || 0) + 1;
+    for (const item of sample.readErrors)
+      phase.readErrorCodes[item.code] = (phase.readErrorCodes[item.code] || 0) + 1;
   }
   async function sample() {
     if (samplePromise) return samplePromise;
@@ -676,7 +688,8 @@ function createChromeMemoryBudget(pid) {
         return { ok: false, code: 'PHASE_STATE' };
       await sample();
       const phase = { label, samples: [], processes: new Map(), hwmMaximums: new Map(),
-        errors: [], inaccessible: 0, accessFailureCodes: {}, vanishedBeforeRead: 0, maxGapMs: 0 };
+        errors: [], inaccessible: 0, accessFailureCodes: {}, vanishedBeforeRead: 0,
+        invalidRecords: 0, invalidRecordCodes: {}, readErrors: 0, readErrorCodes: {}, maxGapMs: 0 };
       active = phase;
       phases.push(phase);
       await sample();
@@ -696,8 +709,10 @@ function createChromeMemoryBudget(pid) {
       const topProcess = [...phase.hwmMaximums].sort((a, b) => b[1] - a[1])[0];
       const output = { label: phase.label, complete: phase.errors.length === 0 &&
           phase.samples.length >= 2 && phase.processes.size > 0 && phase.inaccessible === 0 &&
-          phase.vanishedBeforeRead === 0,
+          phase.vanishedBeforeRead === 0 && phase.invalidRecords === 0 && phase.readErrors === 0,
         sampleCount: phase.samples.length, maxSampleGapMs: Math.round(phase.maxGapMs * 100) / 100,
+        invalidProcessRecords: phase.invalidRecords, invalidRecordCodes: phase.invalidRecordCodes,
+        processReadErrors: phase.readErrors, processReadErrorCodes: phase.readErrorCodes,
         maxSampledProcessCount: Math.max(0, ...phase.samples.map(row => row.pidsListed)),
         distinctObservedProcessLifetimes: phase.processes.size,
         maxSampledAggregateRssKiB: rssPeak,
