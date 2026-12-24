@@ -29,7 +29,7 @@ assert.deepEqual(spec.members, { 'package/dist/openchemlib.js': 'openchemlib.js'
 
 // Hosted fixture only. Each lane has one outstanding request because the
 // production single-study worker does not attach a request ID to its reply.
-function workerMatrixProbe() {
+function workerMatrixProbe(cohort) {
   // Capture only local source coordinates and a fixed error class from page boot.
   let startup = 'NO_EXCEPTION';
   window.addEventListener('error', event => {
@@ -40,7 +40,7 @@ function workerMatrixProbe() {
     startup = kind + '_' + (/^[a-z0-9-]{1,80}\.m?js$/.test(module) ? module : 'local') + '_' + event.lineno;
   });
   const path = new URL('./dataviewer/solvers/adapters/openchemlib-worker.mjs', location.href);
-  const jobs = ['CCO', 'CC(=O)OC', 'CCC', 'CC(C)=O', 'CCC', 'CC(C)=O', 'CCO', 'CC(=O)OC'];
+  const jobs = cohort.jobs;
   const check = (ok, code) => { if (!ok) throw Error(code); };
   const round = value => Math.round(value * 100) / 100;
   const request = (worker, smiles, signal) => new Promise((resolve, reject) => {
@@ -540,7 +540,7 @@ function workerMatrixProbe() {
     await new Promise(resolve => setTimeout(resolve, 500));
     const afterTermination = await snapshot();
     const panel = await checkBatchPanel(baseline);
-    return { jobs, batches, repeatedWarmRounds, cancellation, beforeWorkers, afterTermination,
+    return { cohort: cohort.id, jobs, batches, repeatedWarmRounds, cancellation, beforeWorkers, afterTermination,
       warmCancellationRequests: 28, panel,
       threadsReported: navigator.hardwareConcurrency,
       isolated: crossOriginIsolated, sharedArrayBuffer: typeof SharedArrayBuffer === 'function',
@@ -900,6 +900,8 @@ try {
   const chrome = '/opt/google/chrome/google-chrome';
   const version = execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).trim();
   const matrix = process.env.WORKER_MATRIX === 'true';
+  const workerCohortName = process.env.WORKER_COHORT || 'original';
+  assert.ok(['original', 'retained-variety'].includes(workerCohortName), 'WORKER_COHORT');
   const providerBatch = process.env.PROVIDER_BATCH === 'true';
   const diversityCohort = process.env.DIVERSITY_COHORT === 'true';
   assert.ok(!diversityCohort || providerBatch, 'DIVERSITY_REQUIRES_PROVIDER_BATCH');
@@ -947,7 +949,28 @@ try {
     await send('Runtime.addBinding', { name: 'measureSession' });
   }
   const probe = providerBatch ? providerBatchProbe : matrix ? workerMatrixProbe : browserProbe;
-  await send('Page.addScriptToEvaluateOnNewDocument', { source: '(' + probe.toString() + ')(' + JSON.stringify(diversityCohort) + ')' });
+  const workerCohort = workerCohortName === 'retained-variety'
+    ? (() => {
+      const fixturePath = 'tests/fixtures/openchemlib-mmff94-variety-contract.json';
+      const fixtureBytes = readFileSync(fixturePath);
+      const fixture = JSON.parse(fixtureBytes.toString('utf8'));
+      assert.equal(fixture.schema, 'crystaldeveloper.openchemlib-mmff94-variety-contract.v2');
+      const selected = fixture.cases.filter(row => ['ocl-methane', 'ocl-ethane', 'ocl-cyclopropane', 'ocl-benzene'].includes(row.id));
+      assert.equal(selected.length, 4);
+      assert.deepEqual(selected.map(row => row.id), ['ocl-methane', 'ocl-ethane', 'ocl-cyclopropane', 'ocl-benzene']);
+      assert.ok(selected.every(row => row.input.maxIterations === 1000 && (row.input.forceFieldTable ?? 'MMFF94') === 'MMFF94'));
+      return { id: 'retained-openchemlib-variety-v2', fixturePath,
+        caseIds: selected.map(row => row.id),
+        fixtureSHA256: createHash('sha256').update(fixtureBytes).digest('hex'),
+        jobs: [...selected.map(row => row.input.smiles), ...selected.map(row => row.input.smiles)] };
+    })()
+    : { id: 'original-20261224-eight-job-order', fixturePath: null, fixtureSHA256: null,
+      caseIds: null,
+      jobs: ['CCO', 'CC(=O)OC', 'CCC', 'CC(C)=O', 'CCC', 'CC(C)=O', 'CCO', 'CC(=O)OC'] };
+  assert.equal(workerCohort.jobs.length, 8);
+  assert.ok(!(workerCohortName !== 'original' && !matrix), 'COHORT_REQUIRES_WORKER_MATRIX');
+  const probeArgs = providerBatch ? [diversityCohort] : matrix ? [workerCohort] : [];
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: '(' + probe.toString() + ')(' + probeArgs.map(value => JSON.stringify(value)).join(',') + ')' });
   const url = 'http://127.0.0.1:' + server.address().port + '/crystal-developer/';
   await send('Page.navigate', { url });
   let ready = false;
@@ -1052,6 +1075,17 @@ try {
       sourceSHA256: observation.compressedSHA256, componentToleranceAngstrom: 0.00000051,
       scalarParity: 'Float32', unknownScalarQualification: true };
     assert.equal(report.measured, 72);
+    if (workerCohortName === 'retained-variety') {
+      assert.equal(report.cohort, 'retained-openchemlib-variety-v2');
+      assert.equal(report.jobs.join('|'), ['C','CC','C1CC1','c1ccccc1','C','CC','C1CC1','c1ccccc1'].join('|'));
+      const originalUnique = new Set(['CCO', 'CC(=O)OC', 'CCC', 'CC(C)=O']);
+      const varietyUnique = [...new Set(report.jobs)];
+      report.workload = { fixturePath: workerCohort.fixturePath, fixtureSHA256: workerCohort.fixtureSHA256,
+        caseIds: workerCohort.caseIds, uniqueSmiles: varietyUnique,
+        overlapWithOriginalUniqueSmiles: varietyUnique.filter(smiles => originalUnique.has(smiles)),
+        originalUniqueCount: originalUnique.size, retainedUniqueCount: varietyUnique.length };
+      assert.equal(report.workload.overlapWithOriginalUniqueSmiles.length, 0);
+    }
     assert.equal(report.jobs.length, 8);
     assert.equal(report.repeatedWarmRounds.length * report.jobs.length, 72);
     assert.equal(report.panel.completed, 4);

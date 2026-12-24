@@ -9,6 +9,13 @@ on:
         description: Measure fixed worker batches without a provider lookup
         type: boolean
         default: false
+      worker_cohort:
+        description: Retained MMFF94 worker input cohort
+        type: choice
+        options:
+          - original
+          - retained-variety
+        default: original
       provider_batch:
         description: Capture four fixed public PubChem CIDs in the emitted workbench and count actual results
         type: boolean
@@ -31,6 +38,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           WORKER_MATRIX: ${{ inputs.worker_matrix }}
+          WORKER_COHORT: ${{ inputs.worker_cohort }}
           PROVIDER_BATCH: ${{ inputs.provider_batch }}
           DIVERSITY_COHORT: ${{ inputs.diversity_cohort }}
           GITHUB_TOKEN: ${{ github.token }}
