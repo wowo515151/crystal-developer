@@ -164,6 +164,32 @@ async function study() {
     if (!option) throw Error('SELECTION');
     el('structure').value = option.value; el('structure').dispatchEvent(new Event('input'));
   };
+  phase = 'nist-record-references';
+  const nistReferences = new Map([
+    ['JVASP-1002', ['https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-1002.html', '0.731 eV']],
+    ['JVASP-48', ['https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-48.html', '0.008 eV']],
+    ['JVASP-5', ['https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-5.html', '1.769 eV']]
+  ]);
+  for (const [record, [url, gap]] of nistReferences) {
+    el('record-query').value = record; el('record-query').dispatchEvent(new Event('input'));
+    choose(record);
+    const reference = [...el('electronic').querySelectorAll('a')].find(link => link.href === url);
+    if (!reference || reference.textContent !== 'Open NIST JARVIS-DFT reference for ' + record ||
+        !reference.rel.includes('noopener') || !reference.rel.includes('noreferrer') ||
+        !el('electronic').textContent.includes('optB88-vdW') ||
+        !el('electronic').textContent.includes('SCF gap ' + gap) ||
+        !el('electronic').textContent.includes('not a verified electronic-file match'))
+      throw Error('NIST_RECORD_REFERENCE');
+  }
+  el('record-query').value = 'JVASP-104'; el('record-query').dispatchEvent(new Event('input'));
+  choose('JVASP-104');
+  if ([...el('electronic').querySelectorAll('a')].some(link => link.href.includes('ctcms.nist.gov')) ||
+      !el('electronic').textContent.includes('No NIST electronic reference is listed for this record ID.'))
+    throw Error('NIST_REFERENCE_ISOLATION');
+  el('record-query').value = ''; el('record-query').dispatchEvent(new Event('input'));
+  if (el('structure').options.length !== 29 || !el('electronic').hidden ||
+      [...el('electronic').querySelectorAll('a')].some(link => link.href.includes('ctcms.nist.gov')))
+    throw Error('NIST_REFERENCE_CLEAR');
   phase = 'check'; choose('JVASP-104'); el('k').value = '1'; el('h').value = '0';
   el('check').click(); await wait(() => !el('run').disabled);
   if (el('result').textContent) throw Error('AUTO_RUN');

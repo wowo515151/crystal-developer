@@ -474,11 +474,14 @@ export function mountRetainedPlaneView(root, host) {
   // Version 1 article metadata, GitHub run 51563436493. Sizes refer to unopened archives.
   const candidates = new Map([
     ['JVASP-1002', { id: 23102750, bytes: 1670211, md5: '654b4324d65abeb58c013c1ef19db582',
-      referenceSHA256: '5fd22f8c754d2803a8992baf4f49465d5267ea647a5dd2a2dd3ed42ac2319b6b' }],
+      referenceSHA256: '5fd22f8c754d2803a8992baf4f49465d5267ea647a5dd2a2dd3ed42ac2319b6b',
+      referenceUrl: 'https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-1002.html', referenceGap: '0.731 eV' }],
     ['JVASP-48', { id: 23102561, bytes: 2103160, md5: '0939943f83e4d4c6837a1c7d519e0be0',
-      referenceSHA256: '2db6fdb745a98af40fd9c7281372ef791a8c57b186bea7e234df5937a9424d05' }],
+      referenceSHA256: '2db6fdb745a98af40fd9c7281372ef791a8c57b186bea7e234df5937a9424d05',
+      referenceUrl: 'https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-48.html', referenceGap: '0.008 eV' }],
     ['JVASP-5', { id: 23102543, bytes: 6782014, md5: '0aa4d26e1592d0614436c9ad4adbca6c',
-      referenceSHA256: '33053de1f74b995b82c50f64b8676ed34cd7f878e43eff5522f04e232fa919c9' }]
+      referenceSHA256: '33053de1f74b995b82c50f64b8676ed34cd7f878e43eff5522f04e232fa919c9',
+      referenceUrl: 'https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-5.html', referenceGap: '1.769 eV' }]
   ]);
   function describeElectronicSource() {
     resetCell();
@@ -502,6 +505,7 @@ export function mountRetainedPlaneView(root, host) {
       ['File availability', file ? 'Filename ' + file.id + ' (' + file.bytes + ' bytes) is indexed; archive not opened or staged.' : 'No filename match in the three JARVIS-WTB 3D v1 lists.'],
       ['Admission', '0 electronic models admitted; a filename does not establish model identity.'],
       ['Reuse terms', 'The version declares CC BY 4.0; embedded file notices have not been checked.'],
+      ['NIST reference', file ? 'JARVIS-DFT lists optB88-vdW and SCF gap ' + file.referenceGap + '; this is the same record ID, not a verified electronic-file match.' : 'No NIST electronic reference is listed for this record ID.'],
       ['Geometry and site order', 'Retained structure has ' + selected.sites + ' sites; candidate-file cell and site correspondence are unverified.'],
       ['Spin and orbital basis', 'Unknown; candidate data has not been inspected.'],
       ['Energy reference and bands', 'Unavailable; no verified energies, band edges or energy zero.'],
@@ -517,6 +521,13 @@ export function mountRetainedPlaneView(root, host) {
     details.append(table);
     line.append(details);
     if (file) {
+      const reference = document.createElement('a');
+      reference.href = file.referenceUrl;
+      reference.textContent = 'Open NIST JARVIS-DFT reference for ' + selected.id;
+      reference.referrerPolicy = 'no-referrer';
+      reference.target = '_blank';
+      reference.rel = 'noopener noreferrer';
+      line.append(reference);
       const citation = document.createElement('a');
       citation.href = 'https://doi.org/10.6084/m9.figshare.12473168.v1';
       citation.textContent = 'JARVIS-WTB source article';
