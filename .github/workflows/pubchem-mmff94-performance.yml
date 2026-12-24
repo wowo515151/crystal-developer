@@ -9,6 +9,10 @@ on:
         description: Measure fixed worker batches without a provider lookup
         type: boolean
         default: false
+      provider_batch:
+        description: Capture four fixed public PubChem CIDs in the emitted workbench and count actual results
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -23,6 +27,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           WORKER_MATRIX: ${{ inputs.worker_matrix }}
+          PROVIDER_BATCH: ${{ inputs.provider_batch }}
           GITHUB_TOKEN: ${{ github.token }}
         shell: bash
         run: |

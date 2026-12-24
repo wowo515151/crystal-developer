@@ -350,6 +350,82 @@ function chromeSessionMemory(pid) {
 
 // Installed before application code. Observe the real worker without changing
 // its requests or results. Worker lifetime includes startup and computation.
+function providerBatchProbe() {
+  const el = id => document.getElementById(id);
+  const part = name => document.querySelector('#pubchem-mmff94-panel [data-part="' + name + '"]');
+  const check = (test, code) => { if (!test) throw Error(code); };
+  async function wait(test, code, limit = 15000) {
+    const deadline = performance.now() + limit;
+    while (!test()) {
+      check(performance.now() < deadline, code);
+      await new Promise(resolve => setTimeout(resolve, 25));
+    }
+  }
+  window.runMeasuredStudy = async () => {
+    // Fixed public identifiers only. Keep the raw responses inside the browser.
+    const cids = ['702','8857','2244','6334'];
+    await wait(() => document.readyState === 'complete' && part('batch') && !el('molecule-search').disabled, 'START');
+    part('solver').value = 'openchemlib-mmff94';
+    part('solver').dispatchEvent(new Event('change'));
+    for (const cid of cids) {
+      el('molecule-query').value = cid;
+      el('molecule-query').dispatchEvent(new Event('input'));
+      el('molecule-search').click();
+      await wait(() => el('molecule-result').value === cid && !el('identity-add').disabled, 'SEARCH');
+      el('identity-add').click();
+      await wait(() => !el('identity-add').disabled, 'APPEND');
+    }
+    check(el('identity-cids').value === cids.join(',') && !el('identity-raw').value && part('batch').disabled, 'LIST');
+    const start = performance.now();
+    el('identity-capture').click();
+    await wait(() => !!el('identity-raw').value && !part('batch').disabled, 'CAPTURE', 75000);
+    const captureMs = Math.round(performance.now() - start);
+    const raw = JSON.parse(el('identity-raw').value);
+    check(raw.cids.join(',') === cids.join(',') && raw.records.length === 4 && !part('batch-rows').children.length, 'CAPTURE_INERT');
+    const { preparePubChemMMFF94Input } = await import('./packages/chains/src/pubchem-mmff94-selection.js');
+    const { createPubChemMMFF94Study } = await import('./packages/chains/src/pubchem-mmff94-study.js');
+    const prepared = await Promise.all(cids.map(cid => preparePubChemMMFF94Input(raw, cid, true)));
+    const runStart = performance.now();
+    part('batch').click();
+    await wait(() => !part('batch').disabled && part('batch-status').textContent.startsWith('Batch finished.'), 'COMPLETE', 125000);
+    const elapsedMs = Math.round(performance.now() - runStart);
+    const rows = [...part('batch-rows').children];
+    check(rows.length === cids.length && document.getElementById('mmff94-save').disabled, 'NO_SAVE');
+    const outcomes = [];
+    for (const [index, cid] of cids.entries()) {
+      const record = raw.records[index], row = rows[index], selection = prepared[index];
+      const item = { cid, sdf: record.sdf.status === 'captured', matchedProperties: record.properties.cidCheck === 'matched',
+        eligible: selection.status === 'input-ready' };
+      check(record.cid === cid && row.textContent.startsWith('CID ' + cid + ' · '), 'ROW_ORDER');
+      const details = row.querySelector('pre');
+      if (!item.eligible) {
+        check(!details && row.textContent.includes('Excluded') && row.textContent.includes(selection.reason), 'EXCLUSION');
+        item.outcome = 'excluded';
+      } else if (!details) {
+        check(row.textContent.includes('failed') || row.textContent.includes('Timed out'), 'UNFINISHED');
+        item.outcome = 'failed';
+      } else {
+        const shown = JSON.parse(details.textContent);
+        const study = await createPubChemMMFF94Study(raw, cid, selection.input, shown.result);
+        check(shown.cid === cid && shown.input.smiles === selection.input.smiles &&
+          Object.entries(study.binding).every(([key, digest]) => shown.binding[key] === digest), 'BINDING');
+        item.outcome = 'converged';
+        item.inputSHA256 = study.binding.inputSHA256;
+        item.resultSHA256 = study.binding.resultSHA256;
+      }
+      outcomes.push(item);
+    }
+    el('identity-cids').dispatchEvent(new Event('input'));
+    check(!part('batch-rows').children.length && part('batch').disabled && !el('identity-raw').value, 'CLEAR');
+    return { captureMs, elapsedMs, outcomes, requested: cids.length,
+      eligible: outcomes.filter(item => item.eligible).length,
+      converged: outcomes.filter(item => item.outcome === 'converged').length,
+      excluded: outcomes.filter(item => item.outcome === 'excluded').length,
+      failed: outcomes.filter(item => item.outcome === 'failed').length,
+      independentlyValidated: 0, rawBodiesPublished: false, saved: false, scientificQualification: false };
+  };
+}
+
 function browserProbe() {
   const workers = [], NativeWorker = window.Worker, encoder = new TextEncoder();
   const bytes = value => { try { return encoder.encode(JSON.stringify(value)).byteLength; } catch { return null; } };
@@ -455,6 +531,8 @@ try {
   const chrome = '/opt/google/chrome/google-chrome';
   const version = execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).trim();
   const matrix = process.env.WORKER_MATRIX === 'true';
+  const providerBatch = process.env.PROVIDER_BATCH === 'true';
+  assert.ok(!(matrix && providerBatch), 'ONE_MODE');
   browser = spawn(chrome, ['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu',
     '--disable-background-networking','--disable-extensions','--enable-precise-memory-info','--remote-debugging-port=0',
     '--user-data-dir=' + join(temp, 'chrome'), 'about:blank'], { detached: matrix, stdio: ['ignore','ignore','pipe'] });
@@ -497,7 +575,7 @@ try {
     await send('Runtime.enable');
     await send('Runtime.addBinding', { name: 'measureSession' });
   }
-  const probe = matrix ? workerMatrixProbe : browserProbe;
+  const probe = providerBatch ? providerBatchProbe : matrix ? workerMatrixProbe : browserProbe;
   await send('Page.addScriptToEvaluateOnNewDocument', { source: '(' + probe.toString() + ')()' });
   const url = 'http://127.0.0.1:' + server.address().port + '/crystal-developer/';
   await send('Page.navigate', { url });
@@ -512,9 +590,21 @@ try {
   }
   assert.ok(ready, 'PERFORMANCE_DOCUMENT');
   const observed = await send('Runtime.evaluate', { expression: 'window.runMeasuredStudy()', awaitPromise: true, returnByValue: true });
+  if (providerBatch && observed.exceptionDetails) {
+    const code = /^Error: (START|SEARCH|APPEND|LIST|CAPTURE|CAPTURE_INERT|COMPLETE|NO_SAVE|ROW_ORDER|EXCLUSION|UNFINISHED|BINDING|CLEAR)\n/.exec(
+      observed.exceptionDetails.exception?.description || '');
+    throw Error('PROVIDER_BATCH_' + (code?.[1] || 'UNEXPECTED'));
+  }
   assert.ok(!observed.exceptionDetails, 'PERFORMANCE_UI_' + (observed.exceptionDetails?.exception?.description?.split('\n')[0] || ''));
   const report = observed.result.value;
-  if (matrix) {
+  if (providerBatch) {
+    assert.equal(report.requested, 4);
+    assert.equal(report.converged + report.failed + report.excluded, 4);
+    assert.deepEqual(report.outcomes.map(row => row.cid), ['702','8857','2244','6334']);
+    console.log('MMFF94_PROVIDER_BATCH=' + JSON.stringify({ sourceCommit: process.env.EXPECTED_SHA,
+      runId: process.env.GITHUB_RUN_ID, browser: version, buildSHA256: built.manifestSHA256, ...report }));
+    assert.ok(report.converged > 0, 'NO_PROVIDER_RESULT');
+  } else if (matrix) {
     assert.equal(report.measured, 72);
     assert.equal(report.panel.completed, 4);
     assert.equal(report.panel.terminationCalls, 5);
