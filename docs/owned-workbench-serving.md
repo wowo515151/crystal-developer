@@ -21,21 +21,30 @@ The existing loopback policy permits explicit PubChem and COD connections.
 Opening the workbench does not acquire data. Source terms and native limits
 still apply to any explicit acquisition.
 
+The owned server accepts the workbench's fixed `library.mjs?cafes-fixed-native-v1`
+import using the same checked bytes as `library.mjs`. An unlisted query returns
+HTTP 404. This alias lets the whole workbench start in a build without
+the optional orbital catalogue. It adds no field payload.
+
 ## Run a set of captured molecules
 
-1. Enter 1–16 distinct public compound IDs separated by commas in **Public
-   CIDs**, then choose **Capture SDF and identity metadata**. Check the
+1. Search by name, formula or numeric CID. Choose a hit and click **Add CID
+   to capture list**. Repeat across searches, or type 1–16 distinct IDs
+   separated by commas in **Public CIDs**. The order here sets the result
+   order. **Replace list with selected CID** reduces the list to a single
+   entry. A successful edit clears the previous capture and results.
+2. Choose **Capture SDF and identity metadata**. Check the
    captured properties for each ID. The workbench needs a matching SMILES
    entry for this calculation. Missing structure files have a separate status.
-2. Choose MMFF94 under **Compatible solver**. In a solver-enabled build,
+3. Choose MMFF94 under **Compatible solver**. In a solver-enabled build,
    click **Run captured CIDs** to process the whole capture. Save any
    single study you want to keep first. Starting a batch clears its display.
-3. Read results in request order. Each converged row shows the energy before
+4. Read results in request order. Each converged row shows the energy before
    and after minimization in kcal/mol. Expand the row for the input, generated
    XYZ coordinates and hashes. Review exclusions, failures and unfinished
    rows in the total. Only compare energies within the same input. An MMFF94
    conformer supplies no experimental or orbital evidence.
-4. **Cancel batch** stops further requests. Changing the source, CID or
+5. **Cancel batch** stops further solver requests. Changing the source, CID or
    solver clears the temporary rows. To retain a study, select one captured
    CID, prepare and run it separately, then save it in an open project.
 
