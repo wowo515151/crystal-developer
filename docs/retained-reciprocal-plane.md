@@ -61,7 +61,21 @@ The retained catalogue has 14 formulas and two structures per formula. For
 example, both TiO2 cells have six sites. Choose JVASP-104 or JVASP-5 by its
 source ID. A formula and site count alone cannot identify the cell.
 Changing the filter clears the previous calculation. Select **All formulas**
-to see all 28 records. The plane calculation accepts at most 12 sites.
+and **All structures** to see all 28 records. The plane calculation accepts at most 12 sites.
+
+## Find a candidate electronic model
+
+Choose **Matching filename** in the JARVIS-WTB index to see JVASP-1002,
+JVASP-48 and JVASP-5. Select **Si** as well to isolate JVASP-1002.
+**No matching filename** shows the other silicon cell. Plane screening
+uses the intersection of the two filters. Changing either one clears the table.
+
+The [browser check](https://github.com/wowo515151/crystal-developer/actions/runs/51576646831)
+used the source ID to join 28 cells with a snapshot of 1,407 filenames
+from three versioned article lists. The byte count is the listed archive
+size. A matching ID allows a reviewer to look up the file. Before using it
+for bands, verify the cell, ordered sites, spin and orbital basis. No file
+in this screen has passed those checks.
 
 ## Find structures for a plane
 
@@ -144,6 +158,19 @@ project. The [hosted restart check](https://github.com/wowo515151/crystal-develo
 verified this distinction for JVASP-104 and compared both the data reference
 and the unresolved license after reopening. A reference alone cannot supply
 the underlying data in a new profile.
+
+## Compare a fresh result with a saved study
+
+Choose **Read saved plane studies** in an open project. Load the catalogue,
+select the source ID and indices, then check and run the plane. The workbench
+skips different selections and checks the input and method hashes before
+comparing the complete observation. A difference can occur even if the two
+spacings agree. The original browser runtime is unknown. Reading a study
+only inspects the record and leaves execution under your control.
+
+The [current-build check](https://github.com/wowo515151/crystal-developer/actions/runs/51576642582)
+reproduced the silicon (1, 0, 1) observation, skipped the other structure
+and changed indices, and cleared the comparison on edit and cancellation.
 
 The [two-study browser check](https://github.com/wowo515151/crystal-developer/actions/runs/51564073064)
 saved TiO2 JVASP-104 with indices [0, 1, 0] and Si JVASP-1002 with [1, 0, 1]
