@@ -53,11 +53,31 @@ try {
   el('sample').dispatchEvent(new Event('change')); el('inspect').click(); el('cancel').click();
   await new Promise(r => setTimeout(r, 250));
   const cancelled = el('status').textContent === 'Inspection cancelled.' && !el('result').textContent;
+  phase = 'payload-diagnostics';
+  const failures = [];
+  for (const [id, code, expected] of [
+    ['qm9_000005:frame-000347',403,'Access denied for the selected field. Check host permissions.'],
+    ['qm9_000006:frame-000243',503,'Host error while retrieving the selected field.'],
+    ['qm9_000007:frame-000271','digest','Integrity check failed for the selected field.']
+  ]) {
+    edit('sample', id);
+    el('inspect').click();
+    await wait(() => el('status').textContent === expected || !!el('result').textContent);
+    verify(!el('result').textContent && el('observation').hidden && el('save').disabled);
+    failures.push(code);
+  }
   phase = 'missing-fixture';
   el('sample').value = 'qm9_000251:frame-000233'; el('sample').dispatchEvent(new Event('change')); el('inspect').click();
   await wait(() => el('status').textContent === 'Selected field assets unavailable.');
+  failures.push(404);
+  phase = 'index-reload';
+  el('load').click();
+  await wait(() => el('status').textContent === 'Host error while retrieving the retained catalogue.');
+  const staleIndexCleared = !count() && !el('coverage').textContent && el('filter').disabled &&
+    el('inspect').disabled && el('save').disabled && !el('result').textContent && el('observation').hidden;
   await fetch('/__cafes-result', { method: 'POST', headers: { 'content-type': 'application/json',
-    'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify({ ok: true, results, cancelled, unavailable: true, compatible }) });
+    'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify({ ok: true, results,
+      cancelled, unavailable: true, compatible, failures, staleIndexCleared }) });
 } catch {
   await fetch('/__cafes-result', { method: 'POST', headers: { 'content-type': 'application/json',
     'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify({ ok: false, phase }) });

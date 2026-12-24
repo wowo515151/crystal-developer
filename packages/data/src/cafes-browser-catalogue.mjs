@@ -1,7 +1,7 @@
 import { createCafesDerivedField } from './cafes-derived-field.mjs';
 import { CAFES_CATALOGUE_SHA256, CAFES_SHARD_SHA256 } from './cafes-catalogue-selection.mjs';
 const reportSHA = '0b12fdd27ba24c6a47d046a487e77c351fbba393d63a8e4b15ea36fad83b3a9e';
-const fail = code => { throw Object.assign(new Error('CAFES browser field unavailable.'), { code }); };
+const fail = (code, reason) => { throw Object.assign(new Error('CAFES browser field unavailable.'), { code, reason }); };
 const check = signal => { if (signal?.aborted) fail('CANCELLED'); };
 const sha = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2, '0')).join('');
 const root = () => new URL('../../../cafes-catalogue-assets/', import.meta.url).href;
@@ -22,17 +22,27 @@ async function read(relative, limit, signal) {
   check(signal);
   try {
     const response = await fetch(root() + relative, { signal, redirect: 'error', credentials: 'same-origin', cache: 'no-store' });
-    if (!response.ok) fail('COVERAGE_UNAVAILABLE');
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {});
+      if (response.status === 401 || response.status === 403) fail('COVERAGE_UNAVAILABLE', 'ACCESS');
+      if (response.status === 404 || response.status === 410) fail('COVERAGE_UNAVAILABLE', 'MISSING');
+      fail('COVERAGE_UNAVAILABLE', 'SERVICE');
+    }
     return await bounded(response.body, limit, signal);
-  } catch (error) { check(signal); if (error?.code) throw error; fail('COVERAGE_UNAVAILABLE'); }
+  } catch (error) {
+    check(signal);
+    if (error?.code === 'COVERAGE_UNAVAILABLE' || error?.code === 'DATA_CORRUPT') throw error;
+    fail('COVERAGE_UNAVAILABLE', 'CONNECTION');
+  }
 }
 async function catalogue(signal) {
   const [a, b] = await Promise.all([read('catalogue.json', 1_000_000, signal), read('stage-report.json', 1_000_000, signal)]);
-  if (await sha(a) !== CAFES_CATALOGUE_SHA256 || await sha(b) !== reportSHA) fail('DATA_CORRUPT');
+  if (await sha(a) !== CAFES_CATALOGUE_SHA256 || await sha(b) !== reportSHA) fail('DATA_CORRUPT', 'DIGEST');
   let source, report;
-  try { source = JSON.parse(new TextDecoder().decode(a)); report = JSON.parse(new TextDecoder().decode(b)); } catch { fail('DATA_CORRUPT'); }
+  try { source = JSON.parse(new TextDecoder().decode(a)); report = JSON.parse(new TextDecoder().decode(b)); }
+  catch { fail('DATA_CORRUPT', 'PARSE'); }
+  if (source?.license !== 'CC BY 4.0' || report?.license !== 'CC BY 4.0') fail('DATA_CORRUPT', 'LICENSE');
   if (source.shardSHA256 !== CAFES_SHARD_SHA256 || report.shardSHA256 !== CAFES_SHARD_SHA256
-    || source.license !== 'CC BY 4.0' || report.license !== 'CC BY 4.0'
     || source.samples.length !== 100 || report.payloads.length !== 100) fail('DATA_CORRUPT');
   const rows = report.payloads.map(p => {
     const s = source.samples.find(s => s.sample_id === p.sampleId), file = p.sampleId?.replace(':', '__') + '.json.gz';
@@ -57,8 +67,8 @@ const inspect = createCafesDerivedField({ hashBytes: sha,
   },
   readPinned: async (row, signal) => {
     const compressed = await read('payloads/' + row.file, row.bytes, signal);
-    if (compressed.length !== row.bytes || await sha(compressed) !== row.sha) fail('DATA_CORRUPT');
-    if (typeof DecompressionStream !== 'function') fail('COVERAGE_UNAVAILABLE');
+    if (compressed.length !== row.bytes || await sha(compressed) !== row.sha) fail('DATA_CORRUPT', 'DIGEST');
+    if (typeof DecompressionStream !== 'function') fail('COVERAGE_UNAVAILABLE', 'DECOMPRESSION');
     try {
       const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
       return { compressed, raw: await bounded(stream, row.rawBytes, signal) };

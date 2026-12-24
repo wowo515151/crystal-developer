@@ -66,6 +66,11 @@ try {
   const missingRoute = prefix + 'cafes-catalogue-assets/' + catalogueReport.payloads.at(-1).artifact;
   // The missing-asset fixture deliberately withholds one verified file from HTTP.
   check(routes.has(missingRoute), 'MISSING_FIXTURE_PRESENT'); routes.delete(missingRoute);
+  // Restrict failure injection to the loopback fixture after verifying the real build.
+  const rejected = new Map([[4,403],[5,503],[6,200]]);
+  const failedRoutes = new Map([...rejected].map(([index, code]) =>
+    [prefix + 'cafes-catalogue-assets/' + catalogueReport.payloads[index].artifact, code]));
+  let failNextIndex = false;
   const html = routes.get(prefix + 'index.html').toString('utf8');
   check(html.split('</body>').length === 2 && html.includes('id="cafes-workbench-panel" hidden'), 'HTML_BINDING');
   const fixtureURL = new URL('./' + fixturePath, 'http://127.0.0.1' + prefix + 'index.html');
@@ -83,6 +88,19 @@ try {
       return;
     }
     const url = new URL(req.url, origin), bytes = routes.get(url.pathname);
+    if (req.method === 'GET' && !url.search && failedRoutes.has(url.pathname)) {
+      const code = failedRoutes.get(url.pathname);
+      if (code === 200) {
+        const altered = Buffer.from(bytes);
+        altered[0] ^= 1;
+        res.writeHead(200, { 'content-type': 'application/octet-stream' }); res.end(altered);
+      } else { res.writeHead(code); res.end(); }
+      return;
+    }
+    if (req.method === 'GET' && url.pathname === missingRoute) failNextIndex = true;
+    if (failNextIndex && url.pathname === prefix + 'cafes-catalogue-assets/catalogue.json') {
+      res.writeHead(503); res.end(); return;
+    }
     if (req.method !== 'GET' || !bytes || url.search && !(url.pathname === prefix + 'index.html' && url.search === '?nonce=' + nonce)
       && !(url.pathname === prefix + 'dataviewer/orbitals/library.mjs' && url.search === '?cafes-fixed-native-v1')) {
       res.writeHead(404); res.end(); return;
@@ -124,13 +142,16 @@ try {
     const reply = await find(query);
     check(!reply.ok && reply.error.code === 'VALIDATION_FAILED', 'DISCOVERY_REJECTION');
   }
-  check(report.cancelled && report.unavailable && isDeepStrictEqual(report.results, native), 'BROWSER_NATIVE_PARITY');
+  check(report.cancelled && report.unavailable && report.staleIndexCleared &&
+    isDeepStrictEqual(report.failures, [403,503,'digest',404]) && isDeepStrictEqual(report.results, native), 'BROWSER_NATIVE_PARITY');
   result = { commit: expected, runId: process.env.GITHUB_RUN_ID, chrome: '158.0.8127.88', buildManifestSHA256: built.manifestSHA256,
     fixtureSHA256: sha(fixture), assetPinsSHA256: sha(Buffer.from(JSON.stringify(assetPins))), existingModesPreserved: true, payloadCount: 100, payloadBytes, outputFiles: manifest.files.length + 1, outputBytes, results: native.map(r => ({ sampleId: r.sampleId, field: r.field,
       derivedCubeSHA256: r.derivedCubeSHA256, voxelCount: r.voxelCount })), cancelled: true, unavailable: true,
     discovery: { sampleCount: indexRows.length, supportsMO25: report.compatible, formula: 'H2O', maxWaterMO: 24,
       staleDisplayCleared: true, densityIndependent: true, sdkAgentMatches: queries.length, invalidQueriesRejected: 4 },
-    scope: 'opt-in retained catalogue, two water orbitals, one acetylene density and one HTTP missing-asset fixture' };
+    diagnosticFixtures: { missing: true, accessDenied: true, hostUnavailable: true,
+      changedPayload: true, failedReloadClearsCatalogue: true },
+    scope: 'opt-in retained catalogue, two water orbitals, one acetylene density and isolated failure fixtures' };
 } finally {
   clearTimeout(timer);
   if (browser?.pid) {

@@ -38,6 +38,24 @@ export function mountCafesField(root, project = null) {
   let rows = [], epoch = 0, controller = null, disposed = false, live = null, snapshot = null, saved = [], saving = false;
   const current = token => !disposed && token === epoch;
   const status = text => { el('status').textContent = text; };
+  function explainFailure(error, loading) {
+    const item = loading ? 'retained catalogue' : 'selected field';
+    switch (error?.reason) {
+      case 'ACCESS': return 'Access denied for the ' + item + '. Check host permissions.';
+      case 'MISSING': return loading ? 'Catalogue files are missing from this build.' : 'Selected field assets unavailable.';
+      case 'SERVICE': return 'Host error while retrieving the ' + item + '.';
+      case 'CONNECTION': return 'Connection interrupted or blocked while retrieving the ' + item + '.';
+      case 'DIGEST': return 'Integrity check failed for the ' + item + '.';
+      case 'PARSE': return 'Catalogue metadata could not be parsed.';
+      case 'LICENSE': return 'The retained catalogue license does not match the reviewed terms.';
+      case 'DECOMPRESSION': return 'This browser lacks the required gzip reader.';
+      default:
+        if (error?.code === 'VALIDATION_FAILED') return 'Check the field, orbital number and grid indices.';
+        if (error?.code === 'DATA_CORRUPT') return 'The ' + item + ' failed content validation.';
+        if (error?.code === 'COVERAGE_UNAVAILABLE') return 'Selected field assets unavailable.';
+        return loading ? 'Provisioned CAFES catalogue unavailable.' : 'Field evaluation failed.';
+    }
+  }
   const show = value => { el('result').textContent = JSON.stringify(value, null, 2); };
   function displayField(value, saved = false) {
     const mo = value.field === 'rhf-mo';
@@ -120,7 +138,15 @@ export function mountCafesField(root, project = null) {
       if (!current(token)) return;
       rows = list;
       listMatches(); status('Catalogue listed. Field assets are checked on inspection.');
-    } catch { if (current(token)) status('Provisioned CAFES catalogue unavailable.'); }
+    } catch (error) {
+      if (current(token)) {
+        rows = [];
+        el('sample').replaceChildren();
+        el('coverage').textContent = '';
+        updateIndex();
+        status(explainFailure(error, true));
+      }
+    }
     finally { if (current(token)) { controller = null; el('cancel').disabled = true; } }
   };
   el('inspect').onclick = async () => {
@@ -141,8 +167,7 @@ export function mountCafesField(root, project = null) {
       live = result; snapshot = captured; displayField(result); controls();
       status('Derived display samples Â· ' + result.units + ' Â· CC BY 4.0.' + (project && !snapshot ? ' Open a project to save a new inspection.' : ''));
     } catch (error) {
-      if (current(token)) status(error?.code === 'COVERAGE_UNAVAILABLE' ? 'Selected field assets unavailable.'
-        : 'Field inspection unavailable Â· ' + (error?.code ?? 'DATA_CORRUPT') + '.');
+      if (current(token)) status(explainFailure(error, false));
     } finally { if (current(token)) { controller = null; el('cancel').disabled = true; } }
   };
   if (project) {

@@ -165,8 +165,8 @@
     },
     {
       "path": "apps/web/cafes-field/view.mjs",
-      "gitBlob": "be040f376b43fdcc38d815d3cbef527f45cb4fbe",
-      "sha256": "6ab648e76ace6adfe9122b4c97df72e0109570fdcda7998a8d37ca45bc88c313"
+      "gitBlob": "5431d43e160e7125a98d7023ddab8069b0949cb5",
+      "sha256": "78ebf70f0bde7ee6b37c31d4fe94924e47622d0e8d41b3263db34e6e69bd14d2"
     },
     {
       "path": "apps/web/candidate-proposals/view.mjs",
@@ -1460,8 +1460,8 @@
     },
     {
       "path": "packages/data/src/cafes-browser-catalogue.mjs",
-      "gitBlob": "fe56c658d9fc13baf1b55ba81cd3fb75da087634",
-      "sha256": "1e8ad318b716ef48d8979ff23cacc57a6fefedc3d3ec6975f8e7f8968dc85952"
+      "gitBlob": "294ccbb794fb79b95a877c649cb09fdcb1897b3e",
+      "sha256": "4be061b4a27b26e86ebb72d99c8c6026d3c64827d8406f698010623368e328a5"
     },
     {
       "path": "packages/data/src/cafes-catalogue-selection.mjs",
@@ -1870,8 +1870,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "c1d275b241220544fa22107d94b40173111d9acc",
-      "sha256": "e958bc0c7d183c728ff30f2d93a1a4626f74dea87571ec09fc7c34804863f58e"
+      "gitBlob": "112d48c9b5ff5aca1f4f352b4252623415edf260",
+      "sha256": "7c06a249393d4d69701167224b9be97370a1d0182909aa364e5ec2c9395a216d"
     },
     {
       "path": "scripts/verify-campaign-cache-browser.mjs",
