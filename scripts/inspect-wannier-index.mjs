@@ -5,9 +5,24 @@ const check = (condition, code) => { if (!condition) throw Error(code); };
 const sha = (data, algorithm = 'sha256') => createHash(algorithm).update(data).digest('hex');
 
 async function readIndex() {
-  const response = await fetch('https://archive.materialscloud.org/api/records/0ctng-gre46/files/automated_wannier_discover_data.json/content', {
+  const index = new URL('https://archive.materialscloud.org/api/records/0ctng-gre46/files/automated_wannier_discover_data.json/content');
+  const response = await fetch(index, {
     redirect: 'manual', credentials: 'omit', headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(20000)
   });
+  if (response.status === 302) {
+    const location = response.headers.get('location');
+    await response.body?.cancel();
+    check(location && location.length <= 4096, 'REDIRECT_INVALID');
+    const target = URL.parse(location, index);
+    check(target && target.protocol === 'https:' && !target.username && !target.password &&
+      !target.port && !target.hash, 'REDIRECT_INVALID');
+    // Never publish signed paths, query strings, or arbitrary provider text.
+    const destination = target.origin === index.origin ? 'same-origin'
+      : target.hostname.endsWith('.materialscloud.org') ? 'other-materials-cloud-host' : 'external';
+    return { status: 302, destination, samePath: target.pathname === index.pathname,
+      sameFilename: target.pathname.endsWith('/automated_wannier_discover_data.json'),
+      hasQuery: Boolean(target.search), followed: false, geometryVerified: false, hamiltonianVerified: false };
+  }
   check(response.status === 200, 'HTTP_' + response.status);
   check(/^(application\/(json|octet-stream)|text\/plain)(?:;|$)/i.test(response.headers.get('content-type') ?? ''), 'MEDIA');
   const chunks = [];
@@ -45,5 +60,5 @@ try {
   const reason = ['ENOTFOUND','ECONNRESET','ETIMEOUT','UND_ERR_CONNECT_TIMEOUT','UNABLE_TO_VERIFY_LEAF_SIGNATURE',
     'CERT_HAS_EXPIRED','ERR_TLS_CERT_ALTNAME_INVALID'].includes(cause) ? cause
     : error?.name === 'TimeoutError' ? 'TIMEOUT' : error instanceof SyntaxError ? 'INVALID_JSON' : 'UNAVAILABLE';
-  throw Error(/^(HTTP_[1-5][0-9]{2}|LIMIT|INDEX_CHANGED|MEDIA)$/.test(error?.message) ? error.message : reason);
+  throw Error(/^(HTTP_[1-5][0-9]{2}|LIMIT|INDEX_CHANGED|MEDIA|REDIRECT_INVALID)$/.test(error?.message) ? error.message : reason);
 }
