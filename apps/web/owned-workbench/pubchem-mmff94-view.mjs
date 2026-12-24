@@ -162,6 +162,14 @@ export function mountPubChemMMFF94(container) {
       status(available ? 'Input prepared. Run explicitly when ready.' : 'Input prepared. OpenChemLib runtime is unavailable in this build.');
     } catch { if (current === generation) status('Retained identity failed validation.'); }
   };
+  function identityWarnings(hints) {
+    const notes = [];
+    if (hints?.charge == null) notes.push('charge unknown');
+    else if (hints.charge !== 0) notes.push('reported charge ' + hints.charge);
+    if (hints?.componentSeparator) notes.push('multiple SMILES components');
+    if (hints?.sdfDimension == null) notes.push('SDF dimension unknown');
+    return notes.length ? ' · ' + notes.join(' · ') : '';
+  }
   el('eligibility').onclick = async () => {
     if (el('eligibility').disabled || !capture || batch || controller || !solverSelected()) return;
     clearPreview();
@@ -174,15 +182,10 @@ export function mountPubChemMMFF94(container) {
         const prepared = await preparePubChemMMFF94Input(source, cid, true);
         if (ticket !== previewTicket || source !== capture) return;
         const row = document.createElement('li');
-        const hints = prepared.identityHints;
-        const notes = [];
-        if (hints?.charge != null && hints.charge !== 0) notes.push('reported charge ' + hints.charge);
-        if (hints?.componentSeparator) notes.push('multiple SMILES components');
-        if (hints?.sdfDimension == null) notes.push('SDF dimension unknown');
         if (prepared.status === 'input-ready') eligible++;
         row.textContent = 'CID ' + cid + ' · ' + (prepared.status === 'input-ready' ? 'Input ready' : 'Excluded · ' +
           prepared.reason + (prepared.providerReason ? ' · ' + prepared.providerReason : '')) +
-          (notes.length ? ' · ' + notes.join(' · ') : '');
+          identityWarnings(prepared.identityHints);
         items.append(row);
       }
       el('eligibility-rows').replaceChildren(items);
@@ -215,11 +218,13 @@ export function mountPubChemMMFF94(container) {
       for (; index < rows.length; index++) {
         if (!active() || owner.signal.aborted) break;
         const cid = source.cids[index], row = rows[index];
-        const label = message => { row.textContent = 'CID ' + cid + ' · ' + message; };
+        let warnings = '';
+        const label = message => { row.textContent = 'CID ' + cid + ' · ' + message + warnings; };
         el('batch-status').textContent = 'Checking ' + (index + 1) + ' of ' + rows.length + '.';
         try {
           const prepared = await preparePubChemMMFF94Input(source, cid, true);
           if (!active() || owner.signal.aborted) break;
+          warnings = identityWarnings(prepared.identityHints);
           if (prepared.status !== 'input-ready') {
             skipped++; label('Excluded · ' + prepared.reason); continue;
           }
@@ -259,7 +264,7 @@ export function mountPubChemMMFF94(container) {
             el('run').disabled = !available;
             container.querySelector('#mmff94-save').disabled = false;
             for (const button of buttons) button.setAttribute('aria-pressed', String(button === use));
-            status('Selected completed batch result for CID ' + cid + '. Save it or run a descriptor explicitly.');
+            status('Selected completed batch result for CID ' + cid + warnings + '. Save it or run a descriptor explicitly.');
           };
           row.append(use); buttons.push(use);
           successes++;
@@ -301,7 +306,7 @@ export function mountPubChemMMFF94(container) {
       clearDescriptor();
       el('result').textContent = JSON.stringify(checked, null, 2);
       container.querySelector('#mmff94-save').disabled = false;
-      status('MMFF94 completed for CID ' + selected.cid + '.');
+      status('MMFF94 completed for CID ' + selected.cid + identityWarnings(selected.identityHints) + '.');
     } catch (error) {
       if (current === generation) status(abort.signal.aborted ? 'Solver timeout.' : 'Solver or parameter failure · ' + String(error.message).slice(0, 200));
     } finally {

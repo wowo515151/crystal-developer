@@ -430,6 +430,9 @@ function providerBatchProbe(diversityCohort) {
         eligible: selection.status === 'input-ready' };
       if (item.multipleComponents) check(screening[index].includes('multiple SMILES components'), 'COMPONENT_WARNING');
       if (item.reportedCharge) check(screening[index].includes('reported charge ' + item.reportedCharge), 'CHARGE_WARNING');
+      check(['reported charge ', 'multiple SMILES components', 'SDF dimension unknown', 'charge unknown'].every(
+        warning => !screening[index].includes(warning) || row.textContent.includes(warning)), 'RESULT_WARNING');
+      item.screeningHintsPreserved = true;
       check(record.cid === cid && row.textContent.startsWith('CID ' + cid + ' · '), 'ROW_ORDER');
       const details = row.querySelector('pre');
       if (!item.eligible) {

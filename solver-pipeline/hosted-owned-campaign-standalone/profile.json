@@ -480,8 +480,8 @@
     },
     {
       "path": "apps/web/owned-workbench/pubchem-mmff94-view.mjs",
-      "gitBlob": "973f8c7460c953f8136be6b4a8318aca7604b819",
-      "sha256": "9e48f6b10c08009b15881d492e56cc453ba6e5db0ee4701e0f89139f0b76fc6a"
+      "gitBlob": "a2b95532bcfd7292ca21bbace4d55f9aba650562",
+      "sha256": "842df191e8ce81621b8f04782042c7a80b56dacf4232078faf5f64a9cbf32e8c"
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
@@ -1880,8 +1880,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "a35214c5affd991bb088a609c538df2b81533e9c",
-      "sha256": "d94110ae83b7607c9a74a4229a0c33eb0e5380691c6de341aa6eb3f08cf84933"
+      "gitBlob": "1bca68fb85b0e7dde36c05ed3f75d8807b87b294",
+      "sha256": "fba299f9a225a8be04ae3115aeefc10fcaeee03197a5541fa7f895d1cc4a2fae"
     },
     {
       "path": "scripts/verify-owned-chain-campaign-browser.mjs",
