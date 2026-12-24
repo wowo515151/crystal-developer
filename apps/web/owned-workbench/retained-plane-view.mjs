@@ -95,9 +95,7 @@ export function mountRetainedPlaneView(root, host) {
       const status = !row.applicable ? 'excluded' : row.state === 'completed' ? 'completed' :
         row.state === 'failed' ? 'failed' : comparisonInterrupted ? 'cancelled' : 'withheld';
       return { structureId: row.choice.structureId,
-        source: row.source ? { representation: row.source.representation, structureId: row.source.structureId,
-          phaseId: row.source.phaseId, pack: row.source.pack, structureSHA256: row.source.structureSHA256,
-          sources: row.source.sources } : null,
+        source: row.source ?? null,
         sourceHash: row.source?.structureSHA256 ?? null, bindingSHA256: row.binding ?? null,
         millerIndices: [...screenedIndices], status,
         reason: status === 'excluded' ? row.reason : status === 'failed' ? 'operator-failed' :

@@ -481,9 +481,9 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "gitBlob": "a4c55d4207464ba2061502291e73241ec7a7aa25",
-      "sha256": "1d1c5303d5afd868c5584a2e4c81909c89fe57bd04ab603e9d516f4b2bbdd51e",
-      "bytes": 42947
+      "gitBlob": "d2622d9f10855c9647d65a58d374bdf6fb6a1488",
+      "sha256": "b9709a33532e60daad74366792bf82973e5e26471147fce424cc7c2e5755de61",
+      "bytes": 42717
     },
     {
       "path": "apps/web/owned-workbench/sapphire-absorption-example.mjs",
@@ -1872,8 +1872,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "d1f9d4a3d9aa6db390e03e748beff6f22509f7e8",
-      "sha256": "2ce3a93c6b37afd0226d53dfa5a4a0259190d8ec370a6aebff3ba9a47a26051d",
+      "gitBlob": "4c9007a6f108a3879f4fccad93192ef4db9214d8",
+      "sha256": "d42cc0945f16eecc3c4c3d245d57aaec2cf16a2095ded0e55e524f71e3489336",
       "bytes": 63963
     },
     {

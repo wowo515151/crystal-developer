@@ -1,5 +1,7 @@
 const root = document.getElementById('retained-plane-panel');
 const el = part => root.querySelector('[data-part="' + part + '"]');
+const { canonicalPackJson } = await import('../packages/data/src/pack.ts');
+const { sha256Text } = await import('../packages/chains/src/sha256.ts');
 const wait = async predicate => {
   const deadline = Date.now() + 40000;
   while (!predicate()) { if (Date.now() > deadline) throw Error('TIMEOUT'); await new Promise(resolve => setTimeout(resolve, 20)); }
@@ -260,6 +262,18 @@ try {
         !Number.isFinite(row.output?.value?.plane?.dSpacingAngstrom) || !/^[a-f0-9]{64}$/.test(row.output.sha256)) ||
       excludedExport.some(row => !row.reason || row.output !== null || row.inputs !== null) ||
       el('comparison-export').readOnly !== true) throw Error('EXPORT_ROWS');
+  for (const row of completedExport) {
+    const projection = row.inputs.projection;
+    const comparedRow = compared.find(item => item.id === row.structureId);
+    const sourceCell = cells.find(item => item.structureId === row.structureId);
+    const binding = await sha256Text(canonicalPackJson({ source: projection.source,
+      operatorInput: projection.operatorInput, mapping: projection.geometry.siteMapping }));
+    if (!sourceCell || sourceCell.hash !== row.sourceHash || projection.bindingSHA256 !== row.bindingSHA256 ||
+        binding !== row.bindingSHA256 || projection.reciprocalUnits !== 'inverse-angstrom' ||
+        projection.operatorInput.millerIndices.join(',') !== '0,1,0' || !comparedRow ||
+        String(row.output.value.plane.dSpacingAngstrom) !== comparedRow.distance || row.output.sha256 !== comparedRow.hash)
+      throw Error('EXPORT_SOURCE_BINDING');
+  }
   if (/projectId|untrusted retained history|prior display|saved record/i.test(el('comparison-export').value)) throw Error('EXPORT_DISCLOSURE');
   const exactSpacing = completedExport[0].output.value.plane.dSpacingAngstrom;
   if (!el('comparison-export').value.includes(String(exactSpacing))) throw Error('EXPORT_PRECISION');
@@ -323,7 +337,11 @@ try {
   if (el('comparison-export').value || !el('screen-panel').hidden) throw Error('EXPORT_INPUT_INVALIDATION');
   sessionStorage.setItem('retained-plane-reload-report', JSON.stringify({ projectlessAtStart, stillProjectless,
     projectless: document.getElementById('project-id').value === '',
-    saveUnavailable, sourceBound, unsupported, cancelled, stale, result, cells, screened, compared, comparisonExport: finalExport,
+    saveUnavailable, sourceBound, unsupported, cancelled, stale, result, cells, screened, compared,
+    comparisonExport: { schema: comparisonExport.schema, sha256: await sha256Text(finalExport),
+      bytes: new TextEncoder().encode(finalExport).length, rows: comparisonExport.rows.length,
+      completed: completedExport.length, excluded: excludedExport.length, failed: 0,
+      sourceBoundInputsVerified: true, comparedValuesVerified: true },
     indexedCells, absentSi,
     staleWriteCancelled: true }));
   sessionStorage.setItem('retained-plane-reload-check', '1');
