@@ -143,29 +143,35 @@ try {
             packet.electronicFile.fileId !== candidates.get(id) || packet.electronicFile.status !== 'filename-only' ||
             packet.modelAvailable !== false || packet.externalCellTransform !== null || packet.sitePermutation !== null ||
             packet.orbitalOrder !== null || packet.spinConvention !== null) throw Error('BASIS_AUTHORITY');
-        reference = packet.retained;
+        reference = { ...packet.retained, sourceRecord: packet.sourceRecord };
         const input = el('external-cell');
-        const compare = (data, expected) => {
+        const comparisons = [];
+        const compare = async (name, data, expected) => {
           input.value = JSON.stringify(data);
           input.dispatchEvent(new Event('input'));
           if (el('cell-match').textContent) throw Error('STALE_MATCH');
           el('compare-cell').click();
-          if (!el('cell-match').textContent.startsWith(expected) || el('basis-reference').value !== JSON.stringify(packet.retained,null,2))
-            throw Error('CELL_COMPARISON');
+          await wait(() => el('cell-match').textContent !== '');
+          comparisons.push({ name, matches: el('cell-match').textContent.startsWith(expected) &&
+            el('basis-reference').value === JSON.stringify(packet.retained,null,2) });
         };
         const shifted = structuredClone(reference);
         shifted.sites.reverse();
-        shifted.sites[0].fractional[0] += 1;
-        compare(shifted, 'Input sites map to retained row numbers (one-based): ' +
+        const periodicAxis = reference.periodic.findIndex(Boolean);
+        if (periodicAxis < 0) throw Error('CELL_COMPARISON_MAP');
+        shifted.sites[0].fractional[periodicAxis] += 1;
+        await compare('MAP', shifted, 'Input sites map to retained row numbers (one-based): ' +
           reference.sites.map((_,i) => reference.sites.length - i).join(', ') + '.');
-        compare({ ...reference, structureId: 'wrong' }, 'Cell comparison unsupported: source-identity-mismatch.');
-        compare({ ...reference, lattice: { ...reference.lattice, unit: 'bohr' } }, 'Check the cell object, fields and size.');
+        await compare('IDENTITY', { ...reference, structureId: 'wrong' }, 'Cell comparison unsupported: source-identity-mismatch.');
+        await compare('UNIT', { ...reference, lattice: { ...reference.lattice, unit: 'bohr' } }, 'Check the cell object, fields and size.');
         const changed = structuredClone(reference);
         changed.lattice.vectors[0][0] += 0.01;
-        compare(changed, 'Cell comparison unsupported: cell-basis-mismatch.');
+        await compare('BASIS', changed, 'Cell comparison unsupported: cell-basis-mismatch.');
         shifted.sites[0] = shifted.sites[1];
-        compare(shifted, 'Cell comparison ambiguous: site-reused-in-correspondence.');
-        compare({ ...reference, sites: [null, ...reference.sites.slice(1)] }, 'Check the cell object, fields and size.');
+        await compare('DUPLICATE', shifted, 'Cell comparison ambiguous: site-reused-in-correspondence.');
+        await compare('MALFORMED', { ...reference, sites: [null, ...reference.sites.slice(1)] }, 'Check the cell object, fields and size.');
+        const failures = comparisons.filter(item => !item.matches).map(item => item.name);
+        if (failures.length) throw Error('CELL_COMPARISON_' + failures.join('_'));
       } else if (!el('basis-review').hidden || el('basis-reference').value) throw Error('STALE_REFERENCE');
       cells.push({ structureId: structure.id, hash: inspected.structureSHA256, sites: structure.sites.length, reference });
       const line = el('electronic'), links = [...line.querySelectorAll('a')];
@@ -493,6 +499,7 @@ try {
     'EXPORT_WITHHELD','EXPORT_CANCELLED_BEFORE_DISPATCH','EXPORT_CANCELLED_AFTER_DISPATCH',
     'EXPORT_NEXT_RUN_INVALIDATION','EXPORT_ROWS','EXPORT_DISCLOSURE',
     'EXPORT_PRECISION','EXPORT_INPUT_INVALIDATION','EXPORT_SOURCE_BINDING']);
-  const code = codes.has(error?.message) ? error.message : error?.message === 'TIMEOUT' ? 'TIMEOUT' : 'UNCLASSIFIED';
+  const code = codes.has(error?.message) ? error.message : /^CELL_COMPARISON_(?:MAP|IDENTITY|UNIT|BASIS|DUPLICATE|MALFORMED)(?:_(?:MAP|IDENTITY|UNIT|BASIS|DUPLICATE|MALFORMED))*$/.test(error?.message ?? '')
+    ? error.message : error?.message === 'TIMEOUT' ? 'TIMEOUT' : 'UNCLASSIFIED';
   await report({ ok: false, phase, code });
 }
