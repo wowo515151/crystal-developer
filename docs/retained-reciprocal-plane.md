@@ -258,3 +258,93 @@ the native source-bound calculation. Projectless operation, unsupported
 did not open or save a project. The separate Chain E page and public route
 remain unchanged and do not expose this JARVIS selector. No measured-property
 or physical qualification is established.
+
+## Native SDK path from the retained pack to an inert study
+
+The installed first-party SDK exposes the same fixed catalogue through three
+small native modules. This walkthrough describes the call and record shapes;
+it is not a claim that this exact sequence was run in the hosted workbench
+checks linked below. Use the installed release's files, with no caller URL,
+catalogue registry, supplied coordinates or solver plug-in:
+
+```js
+import { inspectRetainedStructure } from './packages/sdk/src/retained-structure-native.mjs';
+import { projectRetainedGeometry } from './packages/sdk/src/retained-geometry-native.mjs';
+import { executeRetainedReciprocalPlane } from './packages/sdk/src/retained-reciprocal-plane-native.mjs';
+
+const catalogue = await inspectRetainedStructure({ operation: 'list' });
+const structureId = 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-104:structure';
+const selected = await inspectRetainedStructure({ operation: 'inspect', structureId });
+const millerIndices = [0, 1, 0];
+const screen = await projectRetainedGeometry({ structureIds: [structureId], millerIndices });
+if (screen.entries[0]?.status !== 'projected') throw new Error('Cell is not eligible');
+const observation = await executeRetainedReciprocalPlane({ structureId, millerIndices });
+```
+
+`catalogue.pack` identifies `crystal:real:curated-v1`, version
+`v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955`,
+and manifest SHA-256
+`1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3`.
+The list returns source structure IDs; `selected.structure` supplies the
+ordered source cell, while `selected.structureSHA256` and `selected.sources`
+bind its source record. A formula label is not an identity. The example uses
+the source ID for JVASP-104 and its explicit primitive Miller triple.
+
+Projection is the precondition check, not an operator run. Its top-level
+`scope` is `operator-input-projection-only` and
+`operatorExecution` is `not-run`. Each entry is `projected`, `missing`, or
+`unsupported`; an unsupported entry has a `reason`. The existing contract
+requires three periodic axes, 1–12 ordered fully occupied sites and accepted
+cell geometry, plus three integer indices in −20…20 whose gcd is one. For the
+28-cell retained pack, 25 cells pass and three are excluded by site count:
+JVASP-42723 (28), JVASP-43052 (14), and JVASP-87336 (30). These are geometric
+input rules, not electronic-model eligibility.
+
+The native operator result is the `observation` returned above. Its JSON
+bindings are:
+
+| JSON path | Meaning |
+| --- | --- |
+| `result.inputs.projection.source` | Pack, source structure ID and hash, source attribution and license |
+| `result.inputs.projection.bindingSHA256` | Digest binding the source, operator input and site mapping |
+| `result.inputs.projection.geometry` | Projected lattice, fractional sites and source site mapping |
+| `result.inputs.projection.operatorInput` | Validated first-party operator input |
+| `result.results[0].artifact.sha256` | Digest of the output artifact value |
+| `result.results[0].artifact.value.projectionSHA256` | Projection digest repeated into the output |
+| `result.results[0].artifact.value.plane` | Reciprocal basis/vector, plane family, cell geometry and d-spacing |
+| `result.results[0].receipt` | Method, input/projection hashes, convention, units and geometry-only scope |
+
+For a project save, the application calls
+`runRetainedPlaneStudy(catalogue, { structureId, millerIndices })` and passes
+that original live object to
+`saveRetainedPlaneStudy(session, live, projectId, revision, selected)` while
+the project and selection still match. The SDK function's structurally
+equivalent return is not that issued save handle. A parsed or imported JSON
+copy does not acquire live save authority. A stored
+record has top-level `kind: "retained-jarvis-plane-study@1"`, `version`,
+`projectId`, `baseRevision`, `selection`, `observation`, `attribution`, and
+`sha256`. `selection` contains exactly `structureId` and `millerIndices`.
+`verifyRetainedPlaneRecord` validates integrity and declared bindings without
+opening the catalogue or executing an operator. Likewise,
+`inspectRetainedPlaneRecords(records)` returns `authority: "none"` and
+`executed: false`; its `integrity-checked-untrusted` status is not execution
+permission or scientific validation.
+
+Hosted evidence remains bounded to its actual surfaces. The
+[owned-workbench project check](https://github.com/wowo515151/crystal-developer/actions/runs/51655037419)
+at source `83d01102d9d3b0d646a06c41cc9991d2c4eed1b7` selected JVASP-104 with
+`[0,1,0]` and reported displayed/saved/exported/reopened parity. Its receipt
+binds source projection `5ebe0bd87a03c633661431c5e355e1eebfb3111b4ef0000bd3545829b4d72803`
+and artifact `853ff15e9016e0723b478dfa384c37d66aabce06a9ac5e35419c297ada903179`.
+It covered the workbench native-only geometry path, not a direct SDK sample
+run or historical replay. Its retained pack dependency was reference-only
+and rights unresolved; project inventory was unknown and session events were
+not retained.
+
+The separate [project-free snapshot reinspection](https://github.com/wowo515151/crystal-developer/actions/runs/51647013710)
+at `9354a9de` covered 28 cells, 203 sites, 25 eligible rows and three
+exclusions. It rejected stale snapshots and confirmed that inspection did
+not execute or auto-resume calculations. It is evidence for selection and
+inert-record boundaries, not another reciprocal-plane operator run. Neither
+check establishes orbital physics, electronic transport, measured properties,
+physical phase matching or scientific qualification.
