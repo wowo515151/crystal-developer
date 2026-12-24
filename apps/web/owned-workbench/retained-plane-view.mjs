@@ -10,6 +10,14 @@ export function mountRetainedPlaneView(root, host) {
     manifestSHA256: '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3' });
   let generation = 0, controller, owner = Symbol('uninitialized'), revision, prepared, displayed;
   const status = text => { el('status').textContent = text; };
+  let inspection;
+  function resetInspection() {
+    inspection?.abort();
+    inspection = undefined;
+    el('inspection').textContent = '';
+    el('inspection-status').textContent = '';
+    el('inspect').disabled = !el('package').value.trim();
+  }
   const clear = () => { generation++; controller?.abort(); controller = undefined; prepared = undefined; displayed = undefined;
     el('preview').textContent = ''; el('result').textContent = ''; el('run').disabled = true; el('save').disabled = true; };
   function projectChanged() {
@@ -17,10 +25,10 @@ export function mountRetainedPlaneView(root, host) {
     if (current === owner && current?.state.project.revision === revision) return;
     clear(); owner = current; revision = current?.state.project.revision;
     el('project-controls').hidden = !current;
-    el('records').textContent = ''; el('package').value = ''; el('inspection').textContent = '';
+    el('records').textContent = ''; el('package').value = ''; resetInspection();
     el('structure').replaceChildren(new Option('Select a retained structure', ''));
     status(current ? 'Load the retained catalogue for the active project.' :
-      'Project-free inspection: load the fixed retained catalogue, check applicability, and run explicitly. Save and package tools require a project.');
+      'Project-free inspection: load the retained catalogue or paste a package below. Saving and exporting require a project.');
   }
   function capture() {
     const current = host.current();
@@ -126,16 +134,38 @@ export function mountRetainedPlaneView(root, host) {
       const rev = current.state.project.revision;
       const selected = () => host.current() === current && current.state.project.revision === rev;
       const text = await exportRetainedPlaneProject(current, current.state.project.id, rev, selected);
-      if (selected()) { el('package').value = text; el('inspection').textContent = ''; }
+      if (selected()) { el('package').value = text; resetInspection(); }
     } catch (error) { status(error.code || error.message || 'Export unavailable.'); }
   }
   async function inspectPackage() {
-    if (!host.current()) return;
+    resetInspection();
     const text = el('package').value;
+    if (!text.trim()) return;
+    const request = inspection = new AbortController();
+    el('inspect').disabled = true;
+    el('inspection-status').textContent = 'Checking package integrity…';
     try {
-      const read = await inspectRetainedPlanePackage(text);
-      if (el('package').value === text) el('inspection').textContent = JSON.stringify(read, null, 2);
-    } catch (error) { if (el('package').value === text) el('inspection').textContent = error.code || error.message || 'Invalid package.'; }
+      const read = await inspectRetainedPlanePackage(text, request.signal);
+      if (request.signal.aborted || el('package').value !== text) return;
+      const dependencies = read.dependencyLedger.dependencies;
+      const references = dependencies.filter(item => item.availability === 'reference-only').length;
+      const unresolved = dependencies.filter(item => item.kind === 'license' && item.rightsStatus === 'unresolved').length;
+      const checked = read.evidence.entries.filter(item => item.status === 'integrity-checked-untrusted').length;
+      el('inspection-status').textContent = [
+        'Revision ' + read.revision, 'Plane records checked: ' + checked + ' of ' + read.evidence.entries.length,
+        'References only: ' + references, 'Unresolved licenses: ' + unresolved,
+        'Untrusted evidence. No project imported or study executed.'
+      ].join(' · ');
+      el('inspection').textContent = JSON.stringify(read, null, 2);
+    } catch (error) {
+      if (request.signal.aborted || el('package').value !== text) return;
+      const code = ['VALIDATION_FAILED', 'INTEGRITY_MISMATCH', 'RESOURCE_LIMIT', 'REFERENCE_UNRESOLVED']
+        .includes(error?.code) ? error.code : 'INVALID_PACKAGE';
+      el('inspection-status').textContent = 'Package rejected. No evidence opened.';
+      el('inspection').textContent = code;
+    } finally {
+      if (inspection === request) { inspection = undefined; el('inspect').disabled = false; }
+    }
   }
   for (const part of ['structure','h','k','l']) el(part).addEventListener('input', changed);
   el('load').addEventListener('click', load);
@@ -145,8 +175,9 @@ export function mountRetainedPlaneView(root, host) {
   el('read').addEventListener('click', readRecords);
   el('export').addEventListener('click', exportPackage);
   el('inspect').addEventListener('click', inspectPackage);
-  el('package').addEventListener('input', () => { el('inspection').textContent = ''; });
+  el('package').addEventListener('input', resetInspection);
+  el('clear-package').addEventListener('click', () => { el('package').value = ''; resetInspection(); });
   el('cancel').addEventListener('click', () => { clear(); status('Operation cancelled.'); });
   projectChanged();
-  return { projectChanged, dispose: clear };
+  return { projectChanged, dispose() { clear(); el('package').value = ''; resetInspection(); } };
 }

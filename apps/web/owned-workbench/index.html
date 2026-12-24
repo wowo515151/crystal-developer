@@ -125,7 +125,7 @@
       <button type="button" data-part="check">Check applicability</button>
       <button type="button" data-part="run" disabled>Calculate plane</button>
       <button type="button" data-part="cancel">Cancel</button>
-      <p data-part="status" role="status">Project-free inspection is available for the fixed retained catalogue; save and package tools require an active project.</p>
+      <p data-part="status" role="status">Load the retained catalogue or inspect a saved package. Saving and exporting require a project.</p>
       <details><summary>Source and operator input</summary><pre data-part="preview"></pre></details>
       <pre data-part="result"></pre>
       <div data-part="project-controls" hidden>
@@ -133,10 +133,14 @@
         <button type="button" data-part="read">Read saved plane studies</button>
         <pre data-part="records"></pre>
         <button type="button" data-part="export">Export project package locally</button>
-        <label>Project package <textarea data-part="package" rows="4"></textarea></label>
-        <button type="button" data-part="inspect">Inspect package without execution</button>
-        <pre data-part="inspection"></pre>
       </div>
+      <h3>Inspect a plane study</h3>
+      <p>Paste an exported project package to check saved records and dependencies. Inspection stays in memory. It opens no project and runs no calculation.</p>
+      <label>Project package JSON <textarea data-part="package" rows="4" spellcheck="false" autocomplete="off" maxlength="2097152"></textarea></label>
+      <button type="button" data-part="inspect">Inspect package without execution</button>
+      <button type="button" data-part="clear-package">Clear package</button>
+      <p role="status" data-part="inspection-status"></p>
+      <pre data-part="inspection"></pre>
     </section>
     <section id="route-references"><h2>Documentary routes and price references</h2>
       <label>Route <select id="route"><option value="batch">Glinski Batch II</option><option value="dolomite">Bouchekrit dolomite</option></select></label>

@@ -23,10 +23,36 @@ const matches = listing.structures.filter(s => s.structureId.endsWith(':JVASP-10
 check(matches.length === 1, 'NATIVE_SELECTION');
 const native = await executeRetainedReciprocalPlane({ structureId: matches[0].structureId, millerIndices: [0,1,0] });
 const temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'retained-plane-workbench-'));
-const nonce = randomBytes(24).toString('hex'), prefix = '/crystal-developer/';
-let browser, server, timer, origin, diagnostic = '', result, browserExitObserved = false, serverClosed = false, tempRemoved = false;
+const prefix = '/crystal-developer/';
+let server, origin, result, serverClosed = false, tempRemoved = false;
+let nonce, transfer, profilesClosed = 0;
 let accept, reject;
-const outcome = new Promise((resolve, fail) => { accept = resolve; reject = fail; });
+async function runProfile(profile, fragment = '') {
+  nonce = randomBytes(24).toString('hex');
+  const outcome = new Promise((resolve, fail) => { accept = resolve; reject = fail; });
+  let diagnostic = '';
+  const browser = spawn(chrome, ['--headless', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
+    '--disable-component-update', '--disable-sync', '--disable-extensions', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+    '--user-data-dir=' + join(temp, profile), origin + prefix + 'index.html?nonce=' + nonce + fragment], { detached: true, stdio: ['ignore', 'ignore', 'pipe'] });
+  browser.stderr.on('data', chunk => { diagnostic = (diagnostic + chunk.toString()).slice(-4096); });
+  const failProfile = reject;
+  browser.once('error', () => failProfile(Error('BROWSER_SPAWN')));
+  browser.once('exit', () => failProfile(Error(/No usable sandbox|Failed to move to new namespace/i.test(diagnostic) ? 'BROWSER_SANDBOX' : 'BROWSER_EXIT')));
+  const timer = setTimeout(() => failProfile(Error('BROWSER_TIMEOUT')), 90000);
+  try {
+    return await outcome;
+  } finally {
+    clearTimeout(timer);
+    nonce = undefined;
+    if (browser.pid) {
+      try { process.kill(-browser.pid, 'SIGKILL'); } catch (error) { if (error.code !== 'ESRCH') throw error; }
+      if (browser.exitCode === null && browser.signalCode === null)
+        await new Promise(resolve => { const t = setTimeout(resolve, 2000); browser.once('exit', () => { clearTimeout(t); resolve(); }); });
+      check(browser.exitCode !== null || browser.signalCode !== null, 'BROWSER_CLEANUP');
+      profilesClosed++;
+    }
+  }
+}
 try {
   const built = buildOwnedWorkbench(join(temp, 'build'));
   const manifestBytes = readFileSync(join(built.output, 'workbench-build.json'));
@@ -48,12 +74,22 @@ try {
   routes.set(prefix + 'index.html', Buffer.from(html.replace('</body>', '<script type="module" src="./' + fixturePath + '"></script>\n</body>')));
   server = createServer(async (req, res) => {
     if (req.headers.host !== new URL(origin).host) { res.writeHead(400); res.end(); return; }
+    if (req.method === 'GET' && req.url === '/__plane-transfer') {
+      if (!nonce || req.headers['x-fixture-nonce'] !== nonce || !transfer || profilesClosed !== 1) {
+        res.writeHead(403); res.end(); return;
+      }
+      res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
+      res.end(transfer); transfer = undefined;
+      return;
+    }
     if (req.method === 'POST' && req.url === '/__plane-result') {
-      if (req.headers.origin !== origin || req.headers['x-fixture-nonce'] !== nonce) { res.writeHead(403); res.end(); return; }
+      if (!nonce || req.headers.origin !== origin || req.headers['x-fixture-nonce'] !== nonce) { res.writeHead(403); res.end(); return; }
+      const resolveReport = accept, rejectReport = reject;
       try {
+        req.setEncoding('utf8');
         let body = ''; for await (const chunk of req) { body += chunk; check(body.length < 131072, 'BODY_LIMIT'); }
-        const report = JSON.parse(body); res.writeHead(200); res.end(); accept(report);
-      } catch { res.writeHead(400); res.end(); reject(Error('REPORT_PARSE')); }
+        const report = JSON.parse(body); res.writeHead(200); res.end(); resolveReport(report);
+      } catch { res.writeHead(400); res.end(); rejectReport(Error('REPORT_PARSE')); }
       return;
     }
     const url = new URL(req.url, origin), bytes = routes.get(url.pathname);
@@ -67,14 +103,7 @@ try {
   });
   await new Promise((resolve, fail) => { server.once('error', fail); server.listen(0, '127.0.0.1', resolve); });
   origin = 'http://127.0.0.1:' + server.address().port;
-  browser = spawn(chrome, ['--headless', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
-    '--disable-component-update', '--disable-sync', '--disable-extensions', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
-    '--user-data-dir=' + join(temp, 'chrome'), origin + prefix + 'index.html?nonce=' + nonce], { detached: true, stdio: ['ignore', 'ignore', 'pipe'] });
-  browser.stderr.on('data', chunk => { diagnostic = (diagnostic + chunk.toString()).slice(-4096); });
-  browser.once('error', () => reject(Error('BROWSER_SPAWN')));
-  browser.once('exit', () => reject(Error(/No usable sandbox|Failed to move to new namespace/i.test(diagnostic) ? 'BROWSER_SANDBOX' : 'BROWSER_EXIT')));
-  timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
-  const report = await outcome;
+  const report = await runProfile('chrome');
   if (!report.ok) {
     const phases = ['entry', 'project', 'load', 'check', 'run', 'unsupported', 'cancel', 'stale', 'save', 'read', 'export', 'tamper', 'reopen'];
     const phase = phases.includes(report.phase) ? report.phase.toUpperCase() : 'UNKNOWN';
@@ -114,10 +143,20 @@ try {
     sourceData[0].availability === 'reference-only' && sourceData[0].sha256 === '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3' &&
     sourceData[0].bytes === 452146 && sourceLicense?.length === 1 && sourceLicense[0].availability === 'unavailable' &&
     sourceLicense[0].unavailableReason === 'rights-unresolved' && sourceLicense[0].rightsStatus === 'unresolved', 'PACKAGE_SOURCE_DEPENDENCY');
+  check(typeof report.packageText === 'string' && report.packageText.length > 0 &&
+    JSON.parse(report.packageText).integrity.sha256 === report.inspected.packageSHA256, 'TRANSFER_BINDING');
+  transfer = report.packageText;
+  const isolated = await runProfile('inert-reader', '#inspect');
+  if (!isolated.ok) throw Error('FRESH_PROFILE_' + (['transfer','isolated-inspection','isolated-tamper','isolated-clear']
+    .includes(isolated.phase) ? isolated.phase.toUpperCase() : 'UNKNOWN'));
+  check(!transfer && isolated.projectless === true && isolated.rejectedModification === true && isolated.cleared === true &&
+    isDeepStrictEqual(isolated.inspected, report.inspected), 'FRESH_PROFILE_EVIDENCE');
   result = { commit: expected, runId: process.env.GITHUB_RUN_ID, buildManifestSHA256: built.manifestSHA256,
     fixtureSHA256: sha(fixture), selected: 'JVASP-104', millerIndices: [0,1,0], parity: true,
     sourceBindingSHA256: native.result.inputs.projection.bindingSHA256,
     artifactSHA256: native.result.outputs[0].artifact.sha256, unsupported: true, cancelled: true, stale: true,
+    freshProfile: { projectless: true, inspectionParity: true, tamperRejected: true, cleared: true,
+      imported: false, executed: false, authority: 'none' },
     recordSHA256: record.sha256, packageSHA256: report.inspected.packageSHA256,
     retainedPackDependency: { availability: sourceData[0].availability, sha256: sourceData[0].sha256,
       referenceBytes: sourceData[0].bytes, rights: sourceLicense[0].rightsStatus },
@@ -125,17 +164,12 @@ try {
     scope: 'owned-workbench native-only geometry; no physical qualification' };
   }
 } finally {
-  clearTimeout(timer);
-  if (browser?.pid) {
-    try { process.kill(-browser.pid, 'SIGKILL'); } catch (error) { if (error.code !== 'ESRCH') throw error; }
-    if (browser.exitCode === null && browser.signalCode === null)
-      await new Promise(resolve => { const t = setTimeout(resolve, 2000); browser.once('exit', () => { clearTimeout(t); resolve(); }); });
-    browserExitObserved = browser.exitCode !== null || browser.signalCode !== null;
-  }
+  transfer = undefined;
   if (server?.listening) { server.closeAllConnections(); await new Promise(resolve => server.close(() => { serverClosed = true; resolve(); })); }
   const actual = realpathSync(temp), parent = realpathSync(process.env.RUNNER_TEMP);
   check(dirname(actual) === parent && actual.startsWith(resolve(parent, 'retained-plane-workbench-')), 'TEMP_CONTAINMENT');
   rmSync(actual, { recursive: true, force: true }); tempRemoved = true;
 }
+const browserExitObserved = profilesClosed === (mode === 'project' ? 2 : 1);
 check(browserExitObserved && serverClosed && tempRemoved, 'CLEANUP');
 console.log('RETAINED_PLANE_WORKBENCH_RESULT=' + JSON.stringify({ ...result, cleanup: { browserExitObserved, serverClosed, tempRemoved } }));

@@ -53,9 +53,27 @@ In the owned workbench, the retained-plane panel can list the fixed JARVIS
 catalogue, check an explicit structure and Miller-index selection, and run the
 same native reciprocal-plane operation when no project is open. It uses the
 existing verified catalogue registry and admits only the fixed retained pack.
-With no project, save, saved-record, export and package-inspection controls are
-hidden. Opening a project restores those project-bound controls and their
-existing pack-pinning checks.
+Save, saved-record lookup and export require an open project. Package
+inspection works with an empty workspace.
+
+## Inspecting a saved study in a different session
+
+Save the displayed plane study in a project. Choose **Export project package
+locally** and copy the complete JSON into a private location. The export
+includes project history and may contain unrelated inputs. Check it before
+sharing. In another browser profile, open the same workbench and paste
+the JSON under **Inspect a plane study**. Choose **Inspect package without
+execution**. The reader uses an in-memory store. It checks integrity and
+displays records from the last saved revision without importing the project,
+fetching the referenced pack or running the calculation.
+
+The dependency summary counts references and unresolved licenses. Check the
+individual IDs, versions and hashes in the details. A reference-only pack
+requires a separate compatible copy for replay. An unresolved license gives
+no redistribution permission. A saved result can be inspected while those
+dependencies are unavailable. **Clear package** removes the text and result
+from this view and cancels pending inspection. Editing the input also clears
+the prior result. Opening or changing a project resets the package view.
 
 The hosted [project-free check](https://github.com/wowo515151/crystal-developer/actions/runs/51513677095)
 at `b48c3037` selected JVASP-104 with indices `[0, 1, 0]`. Its result matched

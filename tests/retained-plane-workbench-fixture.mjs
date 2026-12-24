@@ -11,10 +11,42 @@ async function report(value) {
   await fetch('/__plane-result', { method: 'POST', headers: { 'content-type': 'application/json',
     'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify(value) });
 }
-try {
-  // The entry registers project actions after its top-level initialization.
-  await import('../apps/web/owned-workbench/entry.mjs');
-  await wait(() => document.getElementById('create'));
+async function inspectInFreshProfile() {
+  phase = 'transfer';
+  const noProject = () => document.getElementById('project-id').value === '' && el('project-controls').hidden &&
+    el('save').disabled && !el('result').textContent && !el('records').textContent;
+  if (!noProject() || el('package').value || !el('inspect').disabled) throw Error('PROJECT_PRESENT');
+  const response = await fetch('/__plane-transfer', { headers: {
+    'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, cache: 'no-store' });
+  if (!response.ok) throw Error('TRANSFER');
+  const text = await response.text();
+  const paste = value => {
+    el('package').value = value;
+    el('package').dispatchEvent(new Event('input'));
+    if (el('inspection').textContent || el('inspection-status').textContent) throw Error('STALE');
+    el('inspect').click();
+  };
+  phase = 'isolated-inspection';
+  paste(text);
+  await wait(() => !!el('inspection').textContent);
+  const inspected = JSON.parse(el('inspection').textContent);
+  if (!noProject() || !el('inspection-status').textContent.includes('References only: 1') ||
+      !el('inspection-status').textContent.includes('Unresolved licenses: 1')) throw Error('DECLARATIONS');
+  phase = 'isolated-tamper';
+  const modified = text.replace('retained-jarvis-plane-study@1', 'retained-jarvis-plane-study@2');
+  if (modified === text) throw Error('TAMPER_FIXTURE');
+  paste(modified);
+  await wait(() => !!el('inspection').textContent);
+  if (el('inspection').textContent !== 'INTEGRITY_MISMATCH' || !noProject()) throw Error('TAMPER');
+  phase = 'isolated-clear';
+  paste(text);
+  el('clear-package').click();
+  await new Promise(resolve => setTimeout(resolve, 100));
+  if (el('package').value || el('inspection').textContent || el('inspection-status').textContent ||
+      !el('inspect').disabled || !noProject()) throw Error('CLEAR');
+  await report({ ok: true, inspected, projectless: true, rejectedModification: true, cleared: true });
+}
+async function study() {
   document.getElementById('title').value = 'Authored retained plane fixture';
   document.getElementById('create').click();
   await wait(() => document.getElementById('project-state').textContent.includes('revision'));
@@ -69,7 +101,7 @@ try {
   if (tampered === packageText) throw Error('TAMPER_FIXTURE');
   el('package').value = tampered; el('package').dispatchEvent(new Event('input'));
   el('inspect').click(); await wait(() => !!el('inspection').textContent);
-  const tamperRejected = !el('inspection').textContent.includes('"executed": false');
+  const tamperRejected = el('inspection').textContent === 'INTEGRITY_MISMATCH';
   phase = 'reopen';
   document.getElementById('project-id').value = projectId;
   document.getElementById('open').click();
@@ -77,7 +109,13 @@ try {
   el('read').click(); await wait(() => !!el('records').textContent);
   const reopened = JSON.parse(el('records').textContent);
   await report({ ok: true, result, displayed, unsupported, cancelled, stale, saveSuppressed,
-    saved, inspected, reopened, tamperRejected });
+    saved, inspected, reopened, tamperRejected, packageText });
+}
+try {
+  await import('../apps/web/owned-workbench/entry.mjs');
+  await wait(() => document.getElementById('create'));
+  if (location.hash === '#inspect') await inspectInFreshProfile();
+  else await study();
 } catch (error) {
   const code = phase === 'export'
     ? exporterCodes.has(error?.message) ? error.message : error?.message === 'TIMEOUT' ? 'EXPORT_TIMEOUT' : 'UNCLASSIFIED'
