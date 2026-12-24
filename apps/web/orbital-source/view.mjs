@@ -296,7 +296,8 @@ export function mountOrbitalSource(root, { save, inspectSaved, compareSaved, exp
         '. The installed field was read now. No result was saved or replayed.';
     } catch (error) {
       if (current(token)) el('saved-comparison-status').textContent =
-        error?.code === 'CANCELLED' ? 'Current-field comparison cancelled.' : 'Current installed field is unavailable.';
+        error?.code === 'CANCELLED' ? 'Current-field comparison cancelled.' :
+          'Current installed field is unavailable.';
     } finally { finish(token); }
   };
   el('reopen').onclick = async () => {

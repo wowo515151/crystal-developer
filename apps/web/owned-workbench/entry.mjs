@@ -66,6 +66,7 @@ import { mountLiuResponseView } from './liu-response-view.mjs';
 import { mountNist3452View } from './nist-srm3452-view.mjs';
 import { mountOrbitalSource } from '../orbital-source/view.mjs';
 import { saveNativeOrbitalEvidence, inspectNativeOrbitalEvidence, exportNativeOrbitalResearchPackage } from '../../headless/src/workbench-orbital-evidence.ts';
+import { prepareWorkbenchOrbitalEvidence } from '../../headless/src/workbench-orbital-source.ts';
 import { mountChainE } from '../chain-e/view.mjs';
 import { createWorkbenchChainESource } from '../../headless/src/workbench-chain-e-source.ts';
 import { mountChainD } from '../chain-d/view.mjs';
