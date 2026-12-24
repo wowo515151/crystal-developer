@@ -21,6 +21,38 @@ The existing loopback policy permits explicit PubChem and COD connections.
 Opening the workbench does not acquire data. Source terms and native limits
 still apply to any explicit acquisition.
 
+## Run a set of captured molecules
+
+1. Enter 1–16 distinct public compound IDs separated by commas in **Public
+   CIDs**, then choose **Capture SDF and identity metadata**. Check the
+   captured properties for each ID. The workbench needs a matching SMILES
+   entry for this calculation. Missing structure files have a separate status.
+2. Choose MMFF94 under **Compatible solver**. In a solver-enabled build,
+   click **Run captured CIDs** to process the whole capture. Save any
+   single study you want to keep first. Starting a batch clears its display.
+3. Read results in request order. Each converged row shows the energy before
+   and after minimization in kcal/mol. Expand the row for the input, generated
+   XYZ coordinates and hashes. Review exclusions, failures and unfinished
+   rows in the total. Only compare energies within the same input. An MMFF94
+   conformer supplies no experimental or orbital evidence.
+4. **Cancel batch** stops further requests. Changing the source, CID or
+   solver clears the temporary rows. To retain a study, select one captured
+   CID, prepare and run it separately, then save it in an open project.
+
+The [worker measurements](mmff94-browser-workers.md) motivated serial reuse
+within each batch. The batch discards its worker on failure and creates a
+replacement for the next eligible molecule. One solver request has a
+30-second timer. A two-minute timer covers the batch. Browser scheduling
+can delay timers. The controller releases workers on completion or cancellation.
+
+The [hosted panel check](https://github.com/wowo515151/crystal-developer/actions/runs/51579473822)
+used synthetic captures in the emitted workbench. Four eligible inputs
+matched the fresh-worker coordinates. One record lacked properties.
+The 16-row case forced a message failure on the first input. A replacement
+worker finished three others and the remaining twelve had no properties.
+The check also cancelled after dispatch and replaced a capture in flight.
+These fixtures exercise the interface independently of provider availability.
+
 ## Use the native workbench
 
 1. Under **Project**, enter a title and select **Create project**. Keep the
