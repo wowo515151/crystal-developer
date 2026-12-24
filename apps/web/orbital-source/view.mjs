@@ -5,7 +5,7 @@ let nextViewId = 0;
 
 /** One focused view, reusable in the owned workbench. No automatic preparation. */
 export function mountOrbitalSource(root, { save, inspectSaved, compareSaved, exportPackage,
-  stagedAssets = new Set(), inspectPackage = inspectNativeOrbitalResearchPackage }) {
+  inspectPackage = inspectNativeOrbitalResearchPackage }) {
   let id;
   do { id = 'orbital-source-' + ++nextViewId; }
   while (document.getElementById(id + '-indices-error') || document.getElementById(id + '-package-error'));
@@ -151,7 +151,7 @@ export function mountOrbitalSource(root, { save, inspectSaved, compareSaved, exp
       const option = document.createElement('option'); option.value = item[key]; option.textContent = label(item); return option;
     }));
   }
-  const isStaged = field => stagedAssets.has('orbital-source-assets/' + field.file);
+  const isStaged = field => field.releaseAvailable === true;
   function updateAvailability() {
     const all = datasets.flatMap(dataset => dataset.fields);
     const stagedCount = all.filter(isStaged).length;

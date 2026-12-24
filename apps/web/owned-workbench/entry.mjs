@@ -177,7 +177,6 @@ const discoveryCampaign = mountGeneratedDiscoveryCampaign(byId('generated-discov
 window.addEventListener('pagehide', event => { if (!event.persisted) discoveryCampaign.dispose(); });
 let orbitalProjectId = null;
 const orbitalView = mountOrbitalSource(byId('orbital-source-panel'), {
-  stagedAssets: new Set(packAssets.map(asset => asset.path)),
   save: async value => {
     requireValue(!busy && !evidenceSaving, 'The workbench is busy.');
     const current = active(), revision = current.state.project.revision, id = current.state.project.id;

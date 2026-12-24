@@ -62,7 +62,46 @@ const definition = freeze({ schemaVersion: 1, id: 'orbital-source-inspection',
   nodes: [{ id: 'inspect', operator: 'orbital-source.inspect@1', parameters: {}, binding: { input: 'selection' } }],
   outputs: ['inspect'], limits: { maxNodes: 1, concurrency: 1, timeoutMs: 20000, runTimeoutMs: 25000 } });
 const issued = new WeakMap<object, any>();
-export const listWorkbenchOrbitalSources = (signal?: AbortSignal) => capture.list(signal);
+async function releaseAssetPaths(signal?: AbortSignal) {
+  const response = await fetch('/workbench-build.json', { signal, redirect: 'error', cache: 'no-store' });
+  if (!response.ok || !response.body) fail('DEPENDENCY_UNAVAILABLE');
+  const reader = response.body.getReader(), chunks: Uint8Array[] = [];
+  let length = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      length += value.length;
+      if (length > 2 * 1024 * 1024) fail('DATA_CORRUPT');
+      chunks.push(value);
+    }
+  } finally { await reader.cancel().catch(() => {}); }
+  const bytes = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+  let build: any;
+  try { build = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)); }
+  catch { fail('DATA_CORRUPT'); }
+  const identity = build?.identityInputs;
+  if (!identity || !Array.isArray(identity.files) || identity.files.length > 2048 ||
+      await sha(new TextEncoder().encode(JSON.stringify(identity))) !== workbenchBuildIdentity.sha256)
+    fail('DATA_CORRUPT');
+  const paths = new Set<string>();
+  for (const file of identity.files) {
+    if (typeof file?.path !== 'string' || !/^[A-Za-z0-9_./-]{1,240}$/.test(file.path) ||
+        !/^[a-f0-9]{64}$/.test(file.sha256) || !Number.isSafeInteger(file.bytes) || file.bytes < 0)
+      fail('DATA_CORRUPT');
+    if (file.path.startsWith('orbital-source-assets/')) paths.add(file.path);
+  }
+  return paths;
+}
+export async function listWorkbenchOrbitalSources(signal?: AbortSignal) {
+  const [datasets, assets] = await Promise.all([capture.list(signal), releaseAssetPaths(signal)]);
+  if (signal?.aborted) fail('CANCELLED');
+  return freeze(datasets.map(dataset => ({ ...dataset, fields: dataset.fields.map(field => ({
+    ...field, releaseAvailable: assets.has('orbital-source-assets/' + field.file)
+  })) })));
+}
 export async function prepareWorkbenchOrbitalEvidence(selection: unknown, signal?: AbortSignal) {
   inspectJson(selection, { maxBytes: 4096, maxDepth: 4, maxNodes: 64, maxArrayLength: 32 });
   const request = freeze(JSON.parse(JSON.stringify(selection)));
