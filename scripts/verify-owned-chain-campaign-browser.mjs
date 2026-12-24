@@ -19,7 +19,7 @@ check(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY ===
 const profilePath = 'solver-pipeline/hosted-owned-campaign-settlement/profile.json';
 const profile = JSON.parse(readFileSync(profilePath, 'utf8'));
 check(profile.version === 1 && profile.scope === 'first-party-owned-campaign-settlement' &&
-  /^[0-9a-f]{40}$/.test(profile.sourceBase) && profile.files.length === 368 && profile.assets.length === 23,
+  /^[0-9a-f]{40}$/.test(profile.sourceBase) && profile.files.length === 375 && profile.assets.length === 23,
   'PROFILE');
 const pinned = new Map();
 for (const item of [...profile.files, ...profile.assets]) {
