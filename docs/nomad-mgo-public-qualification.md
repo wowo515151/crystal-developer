@@ -21,3 +21,21 @@ The separately established public Entries/Graph operation passed the fixed
 Chain E cohort at [run 50589536027](https://github.com/wowo515151/crystal-developer/actions/runs/50589536027).
 This workflow uses that maintained public operation directly. It never tries
 the OPTIMADE route or compensates for a failed request.
+
+## Interpreting the two MgO screens
+
+The [earlier screen](https://github.com/wowo515151/crystal-developer/actions/runs/51420048999)
+reported a combined transport or validation failure. The [instrumented
+screen](https://github.com/wowo515151/crystal-developer/actions/runs/51573875308) on `6d71563b` reached
+`NORMALIZED_CELL` for the first selection after four HTTP 200 responses.
+This check requires finite three-by-three lattice vectors, angstrom
+coordinates and a bounded site count. The screen stopped immediately.
+No geometry was retained. The two screens can select different source IDs.
+Do not attribute the newer finding to the earlier run.
+
+The [first-party diagnostic fixture](https://github.com/wowo515151/crystal-developer/actions/runs/51574132048)
+at `7f63359d` checks two valid authored entries and twelve
+discrete rejected responses, including incorrect uploads, stoichiometry
+and missing geometry. The reader omits unavailable geometry units from
+JSON so that absence reaches the cell check. The source status and rejection
+are preserved. No live rerun was made for the finer reason codes.

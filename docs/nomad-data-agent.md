@@ -25,3 +25,17 @@ retrieval metadata and source-declared license. The SHA-256 covers UTF-8
 normalized XYZ, not the original provider response. Inspect the eligibility
 reasons even when the command succeeds. Rights are unverified independently.
 No project, retention, solver, replay or hold authority is granted.
+
+For an exact entry with a confirmed identity but unavailable lattice,
+the native command throws `NomadPeriodicCellError`. The agent retains
+`VALIDATION_FAILED` with a bounded `error.reason` field.
+
+| Reason | Meaning |
+| --- | --- |
+| `LATTICE_OMITTED` | The entry supplied no lattice member. |
+| `LATTICE_NULL` | The member was explicitly null. |
+| `LATTICE_UNUSABLE` | The supplied cell could not establish usable vectors. |
+
+None of these results returns a structure. Keep the reason with the
+selection and choose another explicit entry. Cell validity alone cannot
+establish periodicity, redistribution rights or eligibility for a solver.

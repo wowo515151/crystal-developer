@@ -149,8 +149,14 @@ inspection with source-bound normalized XYZ hashes. The
 [authored-response check](https://github.com/wowo515151/crystal-developer/actions/runs/51418739087)
 passed at `9298192a`. The [public MgO attempt](https://github.com/wowo515151/crystal-developer/actions/runs/51420048999)
 stopped during inspection with zero accepted records despite four HTTP 200
-responses. The exact validation failure is unknown. No rights, geometry or
-scientific qualification was established.
+responses. Its precise cause remains unknown. A separate
+[instrumented public screen](https://github.com/wowo515151/crystal-developer/actions/runs/51573875308)
+at `6d71563b` stopped at the first selected entry's normalized
+cell check after three Entries responses and one Graph response, all HTTP 200.
+Zero records qualified. The [authored diagnostics](https://github.com/wowo515151/crystal-developer/actions/runs/51574132048)
+at `7f63359d` distinguish an omitted lattice, an explicit null
+and an unusable lattice. The public result does not distinguish those subtypes.
+No alternate endpoint, inferred cell or scientific qualification was used.
 
 The [packaged Pages profile](https://github.com/wowo515151/crystal-developer/actions/runs/51414285316)
 at `3248ef54` passed 177 checks across 19 active routes, with Molstar and
