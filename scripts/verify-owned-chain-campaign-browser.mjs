@@ -105,16 +105,24 @@ try {
     ? 'BROWSER_SANDBOX_UNAVAILABLE' : 'BROWSER_EXIT_' + code)));
   timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
   const report = await outcome, row = report?.workbench;
-  check(report?.ok === true && report.isolated === true && row?.retained === true &&
-    JSON.stringify(row.rows) === JSON.stringify(['succeeded','duplicate','succeeded','validation-failed','operator-failed']) &&
-    JSON.stringify(row.initialProgress?.map(item => [item.id,item.status,item.disposition,item.settled,item.executable,item.requested])) ===
-      JSON.stringify([['triangle','succeeded','executed',1,5,5],['repeat','duplicate','duplicate',2,5,5],
-        ['equal','skipped','skipped',3,5,5],['invalid','validation-failed','preflight-rejected',4,5,5],['outside','skipped','skipped',5,5,5]]) &&
-    JSON.stringify(row.progress?.map(item => [item.id,item.status,item.disposition,item.settled,item.executable,item.requested])) ===
-      JSON.stringify([['triangle','succeeded','retained',1,5,5],['repeat','duplicate','retained',2,5,5],
-        ['equal','succeeded','executed',3,5,5],['invalid','validation-failed','retained',4,5,5],['outside','operator-failed','executed',5,5,5]]) &&
-    [row.manifest,row.bundle,row.evidence,row.project,...row.artifacts].every(hash => /^[0-9a-f]{64}$/.test(hash)) &&
-    row.artifacts.length === 2, 'FIXTURE_RESULT');
+  const fixturePhases = new Set(['INIT','WORKBENCH','CANCEL','RESUME','EXPORT','REOPEN','STANDALONE','LEGACY','METHOD_GUARDS']);
+  check(report?.ok === true, report?.ok === false && fixturePhases.has(report.phase)
+    ? 'FIXTURE_' + report.phase + '_FAILED' : 'FIXTURE_REPORT_INVALID');
+  check(report.isolated === true, 'FIXTURE_ISOLATION');
+  check(row?.retained === true, 'FIXTURE_RETAINED');
+  check(JSON.stringify(row.rows) === JSON.stringify(['succeeded','duplicate','succeeded','validation-failed','operator-failed']),
+    'FIXTURE_ROW_STATUSES');
+  check(JSON.stringify(row.initialProgress?.map(item => [item.id,item.status,item.disposition,item.settled,item.executable,item.requested])) ===
+    JSON.stringify([['triangle','succeeded','executed',1,5,5],['repeat','duplicate','duplicate',2,5,5],
+      ['equal','skipped','skipped',3,5,5],['invalid','validation-failed','preflight-rejected',4,5,5],['outside','skipped','skipped',5,5,5]]),
+    'FIXTURE_INITIAL_SETTLEMENTS');
+  check(JSON.stringify(row.progress?.map(item => [item.id,item.status,item.disposition,item.settled,item.executable,item.requested])) ===
+    JSON.stringify([['triangle','succeeded','retained',1,5,5],['repeat','duplicate','retained',2,5,5],
+      ['equal','succeeded','executed',3,5,5],['invalid','validation-failed','retained',4,5,5],
+      ['outside','operator-failed','executed',5,5,5]]), 'FIXTURE_RESUMED_SETTLEMENTS');
+  check([row.manifest,row.bundle,row.evidence,row.project,...row.artifacts].every(hash => /^[0-9a-f]{64}$/.test(hash)),
+    'FIXTURE_IDENTITIES');
+  check(row.artifacts.length === 2, 'FIXTURE_ARTIFACT_COUNT');
   resultReport = { scope: profile.scope, sourceCommit: expected, probeId: probe, runId: process.env.GITHUB_RUN_ID,
     attempt: process.env.GITHUB_RUN_ATTEMPT, node: process.versions.node, imageVersion: process.env.ImageVersion,
     chrome: '158.0.8127.88', profileSHA256: sha(readFileSync(profilePath)), manifestRows: buildInputs.length,

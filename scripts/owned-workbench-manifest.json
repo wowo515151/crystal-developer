@@ -1039,7 +1039,7 @@
     },
     {
       "path": "apps/web/chain-campaign/view.mjs",
-      "sha256": "28a9f36317f8dbd7bd5f692e02094e70f12934a769e4de0d53dcb237f1e1721f"
+      "sha256": "685cd5237db8a1cf993681b9b7547a76ea3ea089fd7ed9a0214000d107f965b4"
     },
     {
       "path": "packages/chains/src/chain-campaign-controller.ts",

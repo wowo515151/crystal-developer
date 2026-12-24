@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "first-party-owned-campaign-settlement",
-  "sourceBase": "1f1c3c322e892e876f0a0191a95cf185c28d998f",
+  "sourceBase": "9037c6e0867933aa295a10441146b87d23afb135",
   "files": [
     {
       "path": "apps/headless/commands/chain-d-replay.mjs",
@@ -225,13 +225,13 @@
     },
     {
       "path": "apps/web/chain-campaign/hosted-workbench-fixture.mjs",
-      "gitBlob": "db3552c6efdc9083d7e53ac69ac93aa7191b7ae0",
-      "sha256": "ae2393f3270493b829035a79bf6fa6eefc9910ed620ed3c4640ff199cbb1e9bd"
+      "gitBlob": "1b50f5b79c41d597acfc1bb0d65b9bc0ecb3a3a1",
+      "sha256": "9734f159e53b4479bb51bb01c046e31834ebb71b7cf71ddd65fe98c9162030ea"
     },
     {
       "path": "apps/web/chain-campaign/view.mjs",
-      "gitBlob": "b8d8cf57aaef9c61db4cc0d13d27a4155696617d",
-      "sha256": "28a9f36317f8dbd7bd5f692e02094e70f12934a769e4de0d53dcb237f1e1721f"
+      "gitBlob": "a92ab0c75e87e4bd7df49a98804dcfc9388db7b1",
+      "sha256": "685cd5237db8a1cf993681b9b7547a76ea3ea089fd7ed9a0214000d107f965b4"
     },
     {
       "path": "apps/web/chain-ceramic/entry.mjs",
@@ -1860,13 +1860,13 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "05182734299f2d92797f1dea3de0eb373b35b71c",
-      "sha256": "f3d292fd7267d44d8b4555a76d4136bfba556d881f60bcfb844911f2bd02766e"
+      "gitBlob": "40e3ba4b5ce1b0bb198af7f7ffecef7377ecd291",
+      "sha256": "19aafb37eff3da5fa6baed2e38a7d067a0e76dabf61180a6de158afb2b62f7bf"
     },
     {
       "path": "scripts/verify-owned-chain-campaign-browser.mjs",
-      "gitBlob": "e0a017fb773a8bea6a9b8abc5fdbbd90210cf607",
-      "sha256": "2fa8cb7417fc66c5a8dc294dbfac93a8889dad00ce782c383415ba0d5cc9c59b"
+      "gitBlob": "b73b1707722d43118d052a76f45cb409eb59ae45",
+      "sha256": "88380f8573b16e18eb5cdc7a68702b3de944eda49122a7c1ee5e4ae534524691"
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",

@@ -139,6 +139,6 @@ try {
     report = { ok: true, isolated: true, workbench: prior.row, standalone: row, legacyBundle: identity.methodBundleSHA256,
       legacyUntrusted: true, legacyNoResume: true, unknownRejected: true, tamperedRejected: true };
   }
-} catch (error) { report = { ok: false, code: phase + '_' + String(error.message).replace(/[^A-Z_0-9]/g, '').slice(0, 48) }; }
+} catch { report = { ok: false, phase }; }
 if (report) await fetch('/__chain_campaign_result', { method: 'POST', headers: { 'Content-Type': 'application/json',
   'X-Fixture-Nonce': nonce }, body: JSON.stringify(report) });

@@ -69,7 +69,7 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
   function render() {
     const state = controller.state;
     controls();
-    if (state.busy && state.progress && !cancelling)
+    if (state.busy && state.progress)
       status('Settled ' + state.progress.settled + '/' + state.progress.executable + ' executable · ' +
         state.progress.requested + ' requested · ' + state.progress.id + ' · ' + state.progress.disposition + ' · ' + state.progress.status);
     if (!state.evidence) return;
