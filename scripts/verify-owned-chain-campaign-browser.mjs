@@ -58,6 +58,15 @@ try {
   }
   routes.set('/apps/web/chain-campaign/hosted-workbench-fixture.mjs',
     readFileSync('apps/web/chain-campaign/hosted-workbench-fixture.mjs'));
+  const requiredModuleRoutes = new Map([
+    ['/apps/web/owned-workbench/entry.mjs','ENTRY'], ['/apps/web/owned-workbench/assets.mjs','PACK_ASSETS'],
+    ['/apps/web/chain-campaign/hosted-workbench-fixture.mjs','FIXTURE'], ['/apps/web/chain-campaign/view.mjs','CAMPAIGN_VIEW'],
+    ['/packages/chains/src/chain-a.js','CHAIN_A'], ['/packages/chains/src/chain-campaign-controller.js','CAMPAIGN_CONTROLLER'],
+    ['/packages/chains/src/chain-campaign.js','CAMPAIGN_METHOD'], ['/packages/chains/src/chain-campaign-coverage.js','CAMPAIGN_COVERAGE'],
+    ['/packages/chains/src/chain-campaign-project.js','CAMPAIGN_PROJECT'], ['/packages/chains/src/chain-executor.js','CHAIN_EXECUTOR']
+  ]);
+  const servedRequiredModuleRoutes = new Set();
+  let missingRequiredModuleRoute = null;
   const page = routes.get('/index.html');
   check(page, 'OWNED_ENTRY');
   const html = page.toString('utf8');
@@ -84,8 +93,12 @@ try {
     const queryAllowed = path === '/index.html' && url.searchParams.size === 2 &&
       url.searchParams.get('nonce') === nonce && url.searchParams.get('scope') === 'owned-settlement';
     if (request.method !== 'GET' || !bytes || (url.search && !queryAllowed)) {
+      const routeId = requiredModuleRoutes.get(path);
+      if (request.method === 'GET' && routeId && !missingRequiredModuleRoute) missingRequiredModuleRoute = routeId;
       response.writeHead(404); response.end(); return;
     }
+    const routeId = requiredModuleRoutes.get(path);
+    if (routeId) servedRequiredModuleRoutes.add(routeId);
     const type = path.endsWith('.html') ? 'text/html; charset=utf-8' : path.endsWith('.css') ? 'text/css; charset=utf-8' :
       path.endsWith('.json') ? 'application/json; charset=utf-8' : /\.(mjs|js)$/.test(path) ? 'text/javascript; charset=utf-8' :
       'application/octet-stream';
@@ -103,11 +116,20 @@ try {
   browser.once('error', () => reject(Error('BROWSER_SPAWN')));
   browser.once('exit', code => reject(Error(/No usable sandbox|Failed to move to new namespace/i.test(diagnostic)
     ? 'BROWSER_SANDBOX_UNAVAILABLE' : 'BROWSER_EXIT_' + code)));
-  timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
+  timer = setTimeout(() => reject(Error(missingRequiredModuleRoute
+    ? 'MISSING_REQUIRED_MODULE_' + missingRequiredModuleRoute : 'BROWSER_TIMEOUT')), 90000);
   const report = await outcome, row = report?.workbench;
-  const fixturePhases = new Set(['INIT','WORKBENCH','CANCEL','RESUME','EXPORT','REOPEN','STANDALONE','LEGACY','METHOD_GUARDS']);
+  const fixturePhases = new Set(['INIT','WORKBENCH_MOUNT','WORKBENCH_ISOLATION','WORKBENCH_INITIAL_RUN',
+    'CANCEL','RESUME','EXPORT','REOPEN','STANDALONE','LEGACY','METHOD_GUARDS']);
+  const fixtureCodes = new Set(['DOM_TIMEOUT','EXPORT','REOPEN','DENOMINATOR','MOUNT','PREFIX','DISPOSE',
+    'CANCEL_WINDOW','LOCAL_HANDLE','PARTIAL','RUN','STEPS','RESUMED_ENTRIES','SELECTION','BINDING',
+    'RETAINED_ROWS','REEXPORT','CROSS_VIEW','LEGACY_BINDING','LEGACY_AUTHORITY','UNKNOWN_BUNDLE','TAMPERED',
+    'UNCLASSIFIED_ASSERTION']);
   check(report?.ok === true, report?.ok === false && fixturePhases.has(report.phase)
-    ? 'FIXTURE_' + report.phase + '_FAILED' : 'FIXTURE_REPORT_INVALID');
+    && fixtureCodes.has(report.code) ? 'FIXTURE_' + report.phase + '_' + report.code : 'FIXTURE_REPORT_INVALID');
+  check(missingRequiredModuleRoute === null, missingRequiredModuleRoute
+    ? 'MISSING_REQUIRED_MODULE_' + missingRequiredModuleRoute : 'UNEXPECTED_REQUIRED_MODULE_FAILURE');
+  check(servedRequiredModuleRoutes.size === requiredModuleRoutes.size, 'REQUIRED_MODULE_ROUTES_NOT_SERVED');
   check(report.isolated === true, 'FIXTURE_ISOLATION');
   check(row?.retained === true, 'FIXTURE_RETAINED');
   check(JSON.stringify(row.rows) === JSON.stringify(['succeeded','duplicate','succeeded','validation-failed','operator-failed']),
@@ -126,7 +148,8 @@ try {
   resultReport = { scope: profile.scope, sourceCommit: expected, probeId: probe, runId: process.env.GITHUB_RUN_ID,
     attempt: process.env.GITHUB_RUN_ATTEMPT, node: process.versions.node, imageVersion: process.env.ImageVersion,
     chrome: '158.0.8127.88', profileSHA256: sha(readFileSync(profilePath)), manifestRows: buildInputs.length,
-    profileFiles: profile.files.length, profileAssets: profile.assets.length, buildManifestSHA256: built.manifestSHA256,
+    profileFiles: profile.files.length, profileAssets: profile.assets.length,
+    requiredModuleRoutes: servedRequiredModuleRoutes.size, buildManifestSHA256: built.manifestSHA256,
     buildFiles: built.files, workbench: row,
     limits: 'One authored synthetic campaign on the actual owned-workbench DOM. Cooperative cancel and process-local resume only. No external provider requests, standalone route, scientific qualification, visual/accessibility qualification or deployment.' };
 } finally {

@@ -1,5 +1,9 @@
 // Hosted-only DOM driver. The declared campaign and native services are unchanged.
-const check = (condition, code) => { if (!condition) throw Error(code); };
+const failureCodes = new Set(['DOM_TIMEOUT','EXPORT','REOPEN','DENOMINATOR','MOUNT','PREFIX','DISPOSE',
+  'CANCEL_WINDOW','LOCAL_HANDLE','PARTIAL','RUN','STEPS','RESUMED_ENTRIES','SELECTION','BINDING',
+  'RETAINED_ROWS','REEXPORT','CROSS_VIEW','LEGACY_BINDING','LEGACY_AUTHORITY','UNKNOWN_BUNDLE','TAMPERED',
+  'UNCLASSIFIED_ASSERTION']);
+const check = (condition, code) => { if (!condition) throw Error(failureCodes.has(code) ? code : 'UNCLASSIFIED_ASSERTION'); };
 const part = (root, name) => root.querySelector(`[data-part="${name}"]`);
 const status = root => part(root, 'status').textContent;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -105,9 +109,10 @@ async function isolation() {
 let report;
 try {
   if (location.pathname === '/index.html') {
-    phase = 'WORKBENCH'; const root = document.getElementById('chain-campaign-panel');
+    phase = 'WORKBENCH_MOUNT'; const root = document.getElementById('chain-campaign-panel');
     await wait(() => root && part(root, 'run'));
-    const isolated = await isolation(), row = await cases(root, true);
+    phase = 'WORKBENCH_ISOLATION'; const isolated = await isolation();
+    phase = 'WORKBENCH_INITIAL_RUN'; const row = await cases(root, true);
     if (new URL(location.href).searchParams.get('scope') === 'owned-settlement') report = { ok: true, isolated, workbench: row };
     else {
       sessionStorage.setItem('chain-campaign-fixture', JSON.stringify({ isolated, row }));
@@ -139,6 +144,6 @@ try {
     report = { ok: true, isolated: true, workbench: prior.row, standalone: row, legacyBundle: identity.methodBundleSHA256,
       legacyUntrusted: true, legacyNoResume: true, unknownRejected: true, tamperedRejected: true };
   }
-} catch { report = { ok: false, phase }; }
+} catch (error) { report = { ok: false, phase, code: failureCodes.has(error?.message) ? error.message : 'UNCLASSIFIED_ASSERTION' }; }
 if (report) await fetch('/__chain_campaign_result', { method: 'POST', headers: { 'Content-Type': 'application/json',
   'X-Fixture-Nonce': nonce }, body: JSON.stringify(report) });
