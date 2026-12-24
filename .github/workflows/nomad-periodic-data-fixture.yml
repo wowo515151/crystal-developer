@@ -36,6 +36,7 @@ jobs:
           git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
           for file in \
             tests/nomad-periodic-data-sdk-agent.test.mjs \
+            scripts/qualify-nomad-mgo-public.mjs \
             packages/sdk/src/nomad-periodic-data.mjs packages/sdk/src/nomad-data-agent.mjs \
             packages/data/src/nomad-periodic-data.ts packages/data/src/external-periodic-structure.ts \
             packages/contracts/src/json.ts packages/chains/src/sha256.ts \
