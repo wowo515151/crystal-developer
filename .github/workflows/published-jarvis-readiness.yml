@@ -5,6 +5,14 @@ on:
       expected_sha:
         required: true
         type: string
+      observation:
+        description: Bounded observation to run against the same verified published release
+        required: false
+        type: choice
+        options:
+          - retained-jvasp5
+          - cd079-frame-boundary
+        default: retained-jvasp5
 permissions: {}
 concurrency:
   group: published-jarvis-readiness
@@ -45,14 +53,28 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           node node_modules/playwright/cli.js install --with-deps chromium
       - name: Observe one retained JARVIS structure in the published workbench
+        if: inputs.observation == 'retained-jvasp5'
         run: node scripts/check-published-jarvis-readiness.mjs
+      - name: Observe exact published response headers and cross-origin framing
+        if: inputs.observation == 'cd079-frame-boundary'
+        run: node scripts/check-published-frame-boundary.mjs
       - name: Retain bounded observation metadata
-        if: always()
+        if: inputs.observation == 'retained-jvasp5' && always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: published-jarvis-readiness
           path: |
             dataviewer-readiness-evidence/binding.json
             jarvis-readiness-evidence/readiness.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Retain bounded frame-boundary metadata only
+        if: inputs.observation == 'cd079-frame-boundary' && always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: published-frame-boundary
+          path: |
+            dataviewer-readiness-evidence/binding.json
+            cd079-frame-boundary-evidence/report.json
           if-no-files-found: error
           retention-days: 30
