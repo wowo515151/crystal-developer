@@ -16,7 +16,8 @@ export interface NativePackageDeclarations {
   readonly runtime?: { readonly id: string; readonly version: string; readonly sha256: string } | null;
   readonly dependencyInventory?: 'complete' | 'incomplete' | 'unknown';
 }
-export type RetainedPlaneExportPhase = 'WRAPPER_CURRENT' | 'RECORD_DEPENDENCY_DRAFT' | 'PACKAGE_SEAL' | 'POSTSEAL_BINDING';
+export type RetainedPlaneExportPhase = 'WRAPPER_CURRENT' | 'RECORD_DEPENDENCY_DRAFT' | 'PACKAGE_SEAL' | 'POSTSEAL_BINDING'
+  | 'DRAFT_DATA' | 'DRAFT_LICENSE' | 'DRAFT_OTHER_DEPENDENCY' | 'DRAFT_RIGHTS' | 'DRAFT_OTHER_ENTRY' | 'DRAFT_ENVELOPE';
 export class RetainedPlaneExportPhaseCell {
   #phase: RetainedPlaneExportPhase = 'WRAPPER_CURRENT';
   get phase(): RetainedPlaneExportPhase { return this.#phase; }
@@ -464,7 +465,22 @@ export async function createProjectResearchPackage(store: ProjectStore, projectI
       dependencyInventory: capturedDeclarations.dependencyInventory ?? 'unknown', reasons: [
         ...completenessReasons, ...(captureRetainedRun ? ['RETAINED_EVIDENCE_CAPTURE_BOUNDED'] : []),
         'MODEL_BODY_INVENTORY_UNAVAILABLE', 'RIGHTS_NOT_ASSESSED', ...conflicts] }, replayCompatibility: { state: 'requires-dependencies' }, entries, dependencies };
-  retainedPlaneDiagnostic?.mark('PACKAGE_SEAL');
+  // The generic seal maps all JSON admission errors to VALIDATION_FAILED.
+  // Narrow the failure for the hosted fixture without logging any content.
+  if (retainedPlaneDiagnostic) {
+    for (const dependency of dependencies) {
+      retainedPlaneDiagnostic.mark(dependency.kind === 'data' ? 'DRAFT_DATA'
+        : dependency.kind === 'license' ? 'DRAFT_LICENSE' : 'DRAFT_OTHER_DEPENDENCY');
+      inspect(dependency);
+    }
+    for (const entry of entries) {
+      retainedPlaneDiagnostic.mark(entry.id === 'entry:dependency-rights' ? 'DRAFT_RIGHTS' : 'DRAFT_OTHER_ENTRY');
+      inspect(entry);
+    }
+    retainedPlaneDiagnostic.mark('DRAFT_ENVELOPE');
+    inspect(draft);
+    retainedPlaneDiagnostic.mark('PACKAGE_SEAL');
+  }
   return sealResearchPackage(draft, hashText);
 }
 
