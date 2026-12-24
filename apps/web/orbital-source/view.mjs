@@ -194,7 +194,7 @@ export function mountOrbitalSource(root, { save, inspectSaved, compareSaved, exp
     }
     el('field-action-status').textContent =
       'Available method · orbital-source.inspect@1: inspect up to 32 stored grid samples and retain the observation in the current project.';
-    const layerComparison = dataset.id === 'materials-cloud-al-neutral' &&
+    const layerComparison = dataset.datasetId === 'materials-cloud-al-neutral' &&
       selected.fieldId === 'neutral-electron-density'
       ? ' The view can also compare two layers over matching 4 × 4 grid positions.'
       : '';
