@@ -108,6 +108,16 @@ availability, file provenance, spin and orbital order unresolved. The
 uses reordered, translated copies of the three reference cells. Independent
 electronic archive cells are still needed.
 
+The native SDK function `compareRetainedCell` and serialized agent method
+`catalogue.compare-cell` call this same correspondence check after re-reading
+the retained selection by structure ID, source hash and pack snapshot. They
+return cell, species and site mapping evidence separately. Reordered sites
+and whole-cell translations are accepted only when every correspondence is
+unique in the same row-vector basis and origin. A changed basis, wrong
+species, duplicate site or mismatched source identity yields no qualified
+map. Caller-supplied geometry establishes no electronic model or physical
+property.
+
 ## Find structures for a plane
 
 1. Load the catalogue. Choose **All formulas** or a single formula.

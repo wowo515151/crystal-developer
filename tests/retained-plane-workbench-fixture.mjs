@@ -12,8 +12,10 @@ const exporterCodes = new Set(['EXPORT_TIMEOUT','EXPORT_STATUS_CHANGED','EXPORT_
   'EXPORT_RESOURCE_LIMIT','EXPORT_INTEGRITY_MISMATCH','EXPORT_REFERENCE_UNRESOLVED']);
 let phase = 'project';
 async function report(value) {
+  const body = JSON.stringify(value);
+  if (body.length >= 131072) throw Error('RESULT_LIMIT');
   await fetch('/__plane-result', { method: 'POST', headers: { 'content-type': 'application/json',
-    'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify(value) });
+    'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body });
 }
 async function inspectInFreshProfile(restoreRequested) {
   phase = 'transfer';
@@ -128,9 +130,49 @@ async function exportAfterRestart() {
   el('inspect').click();
   await wait(() => !!el('inspection').textContent);
   const inspected = JSON.parse(el('inspection').textContent);
+  const packageValue = JSON.parse(el('package').value);
+  const nativeEntry = packageValue.entries.find(item => item.id === 'entry:native-project');
+  const native = nativeEntry?.availability === 'included' && typeof nativeEntry.data === 'string'
+    ? JSON.parse(nativeEntry.data) : null;
+  const data = inspected.dependencyLedger.dependencies.filter(item => item.kind === 'data'
+    && item.id === 'crystal:real:curated-v1'
+    && item.version === 'v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955');
+  const licenses = inspected.dependencyLedger.dependencies.filter(item => item.kind === 'license'
+    && item.id === 'jarvis-dft-6815699-v11' && item.version === 'figshare-v11');
+  const references = native?.revisions.flatMap(row => row.document.packs)
+    .filter(pack => pack.id === 'crystal:real:curated-v1') ?? [];
+  const planeRecords = native?.revisions.at(-1)?.document.authoredRecords
+    .filter(item => item.kind === 'retained-jarvis-plane-study@1') ?? [];
   if (!el('save').disabled || !el('run').disabled || el('result').textContent ||
-      !el('inspection-status').textContent.includes('Unresolved licenses: 1')) throw Error('STATE');
-  await report({ ok: true, inspected, packageText: el('package').value });
+      !el('inspection-status').textContent.includes('Unresolved licenses: 1') ||
+      inspected.projectId !== id || inspected.executed !== false || inspected.imported !== false || inspected.authority !== 'none' ||
+      inspected.disclosure.completeness !== 'incomplete' || inspected.disclosure.inventory !== 'unknown' ||
+      inspected.disclosure.declaredReplay !== 'requires-dependencies' ||
+      !inspected.disclosure.declaredBlockers.includes('LICENSE_INVENTORY_MISSING') ||
+      native?.id !== id || native.revisions.length !== inspected.disclosure.revisionCount ||
+      native.revision !== inspected.revision || native.revisions.at(-1)?.revision !== inspected.revision ||
+      references.length !== native.revisions.length || references.some(pack => pack.version !==
+        'v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955' || pack.manifestSHA256 !==
+        '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3') ||
+      planeRecords.length !== inspected.evidence.entries.length || !planeRecords.length ||
+      planeRecords.some(item => item.projectId === id) ||
+      data.length !== 1 || data[0].availability !== 'reference-only' ||
+      data[0].sha256 !== '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3' || data[0].bytes !== 452146 ||
+      licenses.length !== 1 || licenses[0].availability !== 'unavailable' ||
+      licenses[0].unavailableReason !== 'rights-unresolved' || licenses[0].rightsStatus !== 'unresolved')
+    throw Error('REEXPORT_DEPENDENCY_DISCLOSURE');
+  await report({ ok: true, inspected, packageText: el('package').value, nativeProject: {
+    id: native.id, revision: native.revision, revisionCount: native.revisions.length,
+    retainedPlanePackReferences: native.revisions.flatMap(row => row.document.packs)
+      .filter(pack => pack.id === 'crystal:real:curated-v1')
+      .map(pack => ({ id: pack.id, version: pack.version, manifestSHA256: pack.manifestSHA256 })),
+    retainedPlaneRecordCount: native.revisions.reduce((count, row) => count +
+      row.document.authoredRecords.filter(item => item.kind === 'retained-jarvis-plane-study@1').length, 0),
+    revisions: native.revisions.map(row => ({ revision: row.revision,
+      sourceHash: row.document.source.hash, inputHash: row.document.input.hash,
+      planeRecordHashes: row.document.authoredRecords.filter(item => item.kind === 'retained-jarvis-plane-study@1')
+        .map(item => item.sha256) }))
+  } });
 }
 async function study() {
   document.getElementById('title').value = 'Authored retained plane fixture';
@@ -190,6 +232,36 @@ async function study() {
   if (el('structure').options.length !== 29 || !el('electronic').hidden ||
       [...el('electronic').querySelectorAll('a')].some(link => link.href.includes('ctcms.nist.gov')))
     throw Error('NIST_REFERENCE_CLEAR');
+  phase = 'cell-inspect'; choose('JVASP-1002'); el('inspect-cell').click();
+  await wait(() => !el('cell').hidden && !el('basis-review').hidden);
+  const retained = JSON.parse(el('basis-reference').value).retained;
+  const compareCell = value => { el('external-cell').value = JSON.stringify(value); el('compare-cell').click(); };
+  phase = 'cell-match'; compareCell(retained);
+  if (!el('cell-match').textContent.includes('Input sites in retained row numbers') ||
+      !el('cell-match').textContent.includes('orbital order remain unverified')) throw Error('CELL_MATCH');
+  const shuffled = structuredClone(retained), periodicAxis = shuffled.periodic.findIndex(Boolean);
+  if (periodicAxis < 0) throw Error('CELL_PERIODIC');
+  shuffled.sites.reverse();
+  for (const site of shuffled.sites) site.fractional[periodicAxis] += 1;
+  phase = 'cell-shuffled'; compareCell(shuffled);
+  if (!el('cell-match').textContent.includes('Input sites in retained row numbers')) throw Error('CELL_SHUFFLED');
+  const speciesMismatch = structuredClone(retained);
+  speciesMismatch.sites[0].element = speciesMismatch.sites[0].element === 'H' ? 'He' : 'H';
+  phase = 'cell-species'; compareCell(speciesMismatch);
+  if (!el('cell-match').textContent.includes('site-species-mismatch')) throw Error('CELL_SPECIES');
+  const offLattice = structuredClone(retained); offLattice.sites[0].fractional[periodicAxis] += 0.01;
+  phase = 'cell-off-lattice'; compareCell(offLattice);
+  if (!el('cell-match').textContent.includes('site-position-mismatch')) throw Error('CELL_OFF_LATTICE');
+  const duplicate = structuredClone(retained); duplicate.sites[1].fractional = [...duplicate.sites[0].fractional];
+  phase = 'cell-ambiguous'; compareCell(duplicate);
+  if (!el('cell-match').textContent.includes('ambiguous')) throw Error('CELL_AMBIGUOUS');
+  phase = 'cell-malformed'; compareCell({ ...retained, extra: true });
+  if (!el('cell-match').textContent.includes('Check the cell object')) throw Error('CELL_MALFORMED');
+  phase = 'cell-source-mismatch'; compareCell({ ...retained, structureId: 'different-record' });
+  if (!el('cell-match').textContent.includes('source-identity-mismatch')) throw Error('CELL_SOURCE');
+  choose('JVASP-104');
+  if (!el('cell').hidden || el('cell-match').textContent || el('inspect-cell').disabled)
+    throw Error('CELL_SELECTION_RESET');
   phase = 'check'; choose('JVASP-104'); el('k').value = '1'; el('h').value = '0';
   el('check').click(); await wait(() => !el('run').disabled);
   if (el('result').textContent) throw Error('AUTO_RUN');
@@ -301,6 +373,11 @@ try {
     ? exporterCodes.has(error?.message) ? error.message : error?.message === 'TIMEOUT' ? 'EXPORT_TIMEOUT' : 'UNCLASSIFIED'
     : phase === 'record-first-filter' && ['ELECTRONIC_FILE_LEADS', 'RECORD_ID_FILTER', 'MODEL_ADMISSION',
       'EMPTY_RECORD_FILTER', 'FILTER_RESET'].includes(error?.message) ? error.message
+      : phase.startsWith('cell-') && ['CELL_MATCH', 'CELL_PERIODIC', 'CELL_SHUFFLED', 'CELL_SPECIES',
+        'CELL_OFF_LATTICE', 'CELL_AMBIGUOUS', 'CELL_MALFORMED', 'CELL_SOURCE', 'CELL_SELECTION_RESET'].includes(error?.message)
+        ? error.message : phase === 'cell-inspect' && error?.message === 'TIMEOUT' ? 'CELL_INSPECT_TIMEOUT'
+        : phase === 'reexport' && ['REEXPORT_DEPENDENCY_DISCLOSURE', 'RESULT_LIMIT'].includes(error?.message)
+          ? error.message
       : error?.message === 'LOAD_UNAVAILABLE' ? 'LOAD_UNAVAILABLE' : 'UNCLASSIFIED';
   await report({ ok: false, phase, code });
 }

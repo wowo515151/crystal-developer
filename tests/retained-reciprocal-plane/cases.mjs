@@ -4,6 +4,8 @@ import { inspectRetainedStructure } from '../../packages/sdk/src/retained-struct
 import { projectRetainedGeometry } from '../../packages/sdk/src/retained-geometry-native.mjs';
 import { executeRetainedReciprocalPlane } from '../../packages/sdk/src/retained-reciprocal-plane-native.mjs';
 import { dispatchRetainedReciprocalPlaneAgent } from '../../packages/sdk/src/retained-reciprocal-plane-agent.mjs';
+import { compareRetainedCell } from '../../packages/sdk/src/retained-cell-correspondence-native.mjs';
+import { dispatchRetainedCellCorrespondenceAgent } from '../../packages/sdk/src/retained-cell-correspondence-agent.mjs';
 import { canonicalPackJson } from '../../packages/data/src/pack.ts';
 const sha = x => createHash('sha256').update(x).digest('hex');
 const command = value => JSON.stringify({ protocolVersion: 1, requestId: 'plane-test', method: 'catalogue.reciprocal-plane', arguments: [value] });
@@ -90,6 +92,83 @@ export async function runRetainedReciprocalPlaneCases(step) {
     await assert.rejects(executeRetainedReciprocalPlane(request, abort.signal), { code: 'CANCELLED' });
     assert.equal(JSON.parse(await dispatchRetainedReciprocalPlaneAgent(command(request), abort.signal)).error.code, 'CANCELLED');
     assert.equal(JSON.parse(await dispatchRetainedReciprocalPlaneAgent('{}')).ok, false);
+  });
+  await step('verified-cell-correspondence-sdk-and-agent', async () => {
+    const selected = await inspectRetainedStructure({ operation: 'inspect', structureId: id('JVASP-1002') });
+    const source = selected.structure;
+    const periodicAxis = source.periodic.findIndex(Boolean);
+    assert.ok(periodicAxis >= 0);
+    const externalCell = { structureId: source.id, sourceRecord: source.provenance.sources[0].originalRecord,
+      periodic: source.periodic, lattice: source.lattice,
+      sites: [...source.sites].reverse().map(site => ({ element: site.species[0].element,
+        fractional: site.fractional.map((value, axis) => value + (axis === periodicAxis ? 1 : 0)) })) };
+    const request = { structureId: source.id, structureSHA256: selected.structureSHA256,
+      pack: selected.pack, externalCell };
+    const compared = await compareRetainedCell(request);
+    assert.equal(compared.comparison.state, 'matched');
+    assert.equal(compared.comparison.cell, 'matched');
+    assert.equal(compared.comparison.species, 'matched');
+    assert.equal(compared.comparison.sites.length, source.sites.length);
+    assert.equal(compared.modelAvailable, false);
+    const command = value => JSON.stringify({ protocolVersion: 1, requestId: 'cell-map-test',
+      method: 'catalogue.compare-cell', arguments: [value] });
+    const agent = JSON.parse(await dispatchRetainedCellCorrespondenceAgent(command(request)));
+    assert.equal(agent.ok, true);
+    assert.deepEqual(agent.value, compared);
+    const race = structuredClone(request);
+    const pending = compareRetainedCell(race);
+    race.externalCell.sites[0].element = race.externalCell.sites[0].element === 'H' ? 'He' : 'H';
+    assert.equal((await pending).comparison.state, 'matched');
+
+    const wrongSpecies = structuredClone(request);
+    const target = source.sites[0];
+    const sameSite = wrongSpecies.externalCell.sites.find(site =>
+      site.fractional.every((value, axis) => Math.abs(value - target.fractional[axis] -
+        (axis === periodicAxis ? 1 : 0)) < 1e-8));
+    sameSite.element = sameSite.element === 'H' ? 'He' : 'H';
+    const speciesResult = await compareRetainedCell(wrongSpecies);
+    assert.equal(speciesResult.comparison.reason, 'site-species-mismatch');
+    assert.equal(speciesResult.comparison.species, 'mismatch');
+
+    const otherCandidate = await inspectRetainedStructure({ operation: 'inspect', structureId: id('JVASP-5') });
+    const countElements = structure => structure.sites.reduce((counts, site) => {
+      const species = site.species[0];
+      counts[species.element] = (counts[species.element] ?? 0) + 1;
+      return counts;
+    }, {});
+    assert.equal(source.sites.length, 6);
+    assert.equal(otherCandidate.structure.sites.length, 6);
+    assert.deepEqual(countElements(source), countElements(otherCandidate.structure));
+    const differentRetainedRecord = await compareRetainedCell({ structureId: otherCandidate.structure.id,
+      structureSHA256: otherCandidate.structureSHA256, pack: otherCandidate.pack,
+      externalCell: { ...externalCell, sourceRecord: otherCandidate.structure.provenance.sources[0].originalRecord } });
+    assert.equal(differentRetainedRecord.comparison.state, 'unsupported');
+    assert.equal(differentRetainedRecord.comparison.reason, 'source-identity-mismatch');
+
+    const wrongCell = structuredClone(request);
+    wrongCell.externalCell.lattice.vectors[0][0] += 0.01;
+    assert.equal((await compareRetainedCell(wrongCell)).comparison.reason, 'cell-basis-mismatch');
+
+    const offLattice = structuredClone(request);
+    offLattice.externalCell.sites[0].fractional[periodicAxis] += 0.01;
+    assert.equal((await compareRetainedCell(offLattice)).comparison.reason, 'site-position-mismatch');
+
+    const ambiguous = structuredClone(request);
+    ambiguous.externalCell.sites[1].fractional = [...ambiguous.externalCell.sites[0].fractional];
+    assert.equal((await compareRetainedCell(ambiguous)).comparison.state, 'ambiguous');
+
+    const malformed = JSON.parse(await dispatchRetainedCellCorrespondenceAgent(command({ ...request,
+      externalCell: { ...externalCell, unexpected: true } })));
+    assert.equal(malformed.ok, false);
+    assert.equal(malformed.error.code, 'VALIDATION_FAILED');
+    const stale = JSON.parse(await dispatchRetainedCellCorrespondenceAgent(command({ ...request,
+      structureSHA256: '0'.repeat(64) })));
+    assert.equal(stale.ok, false);
+    assert.equal(stale.error.code, 'STALE_SELECTION');
+    const abort = new AbortController(); abort.abort();
+    const cancelled = JSON.parse(await dispatchRetainedCellCorrespondenceAgent(command(request), abort.signal));
+    assert.equal(cancelled.ok, false);
+    assert.equal(cancelled.error.code, 'CANCELLED');
   });
   return { walkthrough: { structureId: 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-104:structure', millerIndices: [0,1,0],
       projection: 'projected', operatorExecution: 'completed', agentParity: true },

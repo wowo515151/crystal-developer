@@ -108,7 +108,9 @@ try {
   origin = 'http://127.0.0.1:' + server.address().port;
   const report = await runProfile('chrome');
   if (!report.ok) {
-  const phases = ['entry', 'project', 'load', 'record-first-filter', 'nist-record-references', 'nist-reference-isolation', 'nist-reference-clear', 'screen', 'compare', 'partial-store', 'partial-digest', 'partial-site',
+    const phases = ['entry', 'project', 'load', 'record-first-filter', 'nist-record-references', 'nist-reference-isolation',
+      'nist-reference-clear', 'cell-inspect', 'cell-match', 'cell-shuffled', 'cell-species', 'cell-off-lattice',
+      'cell-ambiguous', 'cell-malformed', 'cell-source-mismatch', 'screen', 'compare', 'partial-store', 'partial-digest', 'partial-site',
       'partial-recall', 'compare-resume', 'check', 'run', 'unsupported', 'cancel', 'stale', 'save',
       'second-study', 'read', 'recalculate', 'export', 'tamper', 'reopen'];
     const phase = phases.includes(report.phase) ? report.phase.toUpperCase() : 'UNKNOWN';
@@ -261,7 +263,12 @@ try {
     isDeepStrictEqual(restored.evidence, saved), 'RESTORE_IDENTITY');
   // Reuse the profile after Chrome exits. Only the new project ID crosses this boundary.
   const restarted = await runProfile('isolated-restore', '#reexport/' + restored.binding.target);
-  if (!restarted.ok) throw Error(restarted.phase === 'reexport' ? 'REEXPORT' : 'PROCESS_RESTART');
+  if (!restarted.ok) {
+    const code = restarted.phase === 'reexport' &&
+      ['REEXPORT_DEPENDENCY_DISCLOSURE', 'RESULT_LIMIT'].includes(restarted.code)
+      ? 'REEXPORT_' + restarted.code : restarted.phase === 'reexport' ? 'REEXPORT_UNKNOWN' : 'PROCESS_RESTART';
+    throw Error(code);
+  }
   const copy = restarted.inspected;
   check(copy?.projectId === restored.binding.target && copy.revision === restored.binding.savedRevision &&
     /^[a-f0-9]{64}$/.test(copy.packageSHA256) && copy.packageSHA256 !== report.inspected.packageSHA256 &&

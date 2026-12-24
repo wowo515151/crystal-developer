@@ -2,6 +2,7 @@ import { runRetainedPlaneStudy, saveRetainedPlaneStudy, inspectRetainedPlaneReco
   exportRetainedPlaneProject, inspectRetainedPlanePackage } from '../../headless/src/retained-plane-project.ts';
 import { projectVerifiedRetainedGeometry } from '../../../packages/chains/src/retained-geometry-projection.ts';
 import { inspectVerifiedRetainedStructure } from '../../../packages/data/src/retained-structure.ts';
+import { compareRetainedCellGeometry } from '../../../packages/data/src/retained-cell-correspondence.ts';
 import { canonical } from '../../../packages/imports/src/json.ts';
 import { sha256Text } from '../../../packages/chains/src/sha256.ts';
 
@@ -368,32 +369,13 @@ export function mountRetainedPlaneView(root, host) {
     let other;
     try { other = JSON.parse(input); }
     catch { return result('Enter one JSON cell object.'); }
-    if (other?.structureId !== source.structureId) return result('Different or missing structure ID.');
-    if (!Array.isArray(other.periodic) || other.periodic.length !== 3 ||
-        !source.periodic.every((flag,i) => flag === other.periodic[i]) ||
-        other.lattice?.unit !== 'angstrom' || other.lattice.convention !== 'row_vectors')
-      return result('Check periodic flags, lattice units and row convention.');
-    const triple = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
-    const vectors = other.lattice.vectors;
-    if (!Array.isArray(vectors) || vectors.length !== 3 || !vectors.every(triple) ||
-        vectors.some((v,i) => v.some((x,j) => Math.abs(x - source.lattice.vectors[i][j]) > 1e-6)))
-      return result('Lattice components differ or are invalid. Check the cell basis.');
-    if (!Array.isArray(other.sites) || other.sites.length !== source.sites.length ||
-        !other.sites.every(s => triple(s?.fractional) && s.fractional.every(x => Math.abs(x) <= 1000)))
-      return result('Check the site count and fractional coordinates within ±1000.');
-    const order = new Set();
-    for (const [i,site] of other.sites.entries()) {
-      const matches = source.sites.filter(s => s.element === site.element && s.fractional.every((x,j) => {
-        const delta = site.fractional[j] - x;
-        return Math.abs(delta - (source.periodic[j] ? Math.round(delta) : 0)) <= 1e-6;
-      }));
-      if (matches.length !== 1 || order.has(matches[0]))
-        return result('No unique correspondence at input site ' + (i + 1) + '. Check species, positions and origin.');
-      order.add(matches[0]);
-    }
-    result('Input sites in retained row numbers (one-based): ' +
-      [...order].map(s => source.sites.indexOf(s) + 1).join(', ') +
-      '. Geometry only. File identity, spin and orbital order remain unverified.');
+    try {
+      const compared = compareRetainedCellGeometry(source, other);
+      const outcome = compared.state === 'matched'
+        ? 'Input sites in retained row numbers (one-based): ' + compared.sites.map(s => s.retainedIndex + 1).join(', ') + '.'
+        : 'Cell comparison ' + compared.state + ': ' + compared.reason + '.';
+      result(outcome + ' Geometry only. File identity, spin and orbital order remain unverified.');
+    } catch { result('Check the cell object, fields and size.'); }
   };
   function resetCell() {
     referenceCell = undefined;
@@ -434,15 +416,17 @@ export function mountRetainedPlaneView(root, host) {
         throw Error('Source cell identity unavailable.');
       const candidate = candidates.get(selected.id);
       if (candidate) {
-        const retained = { structureId: structure.id, periodic, lattice, sites: sites.map(site => {
-          if (site.species.length !== 1 || site.species[0].occupancy !== 1) throw Error('Ambiguous site occupancy.');
-          return { id: site.id, element: site.species[0].element, fractional: site.fractional };
-        }) };
+        const retained = { structureId: structure.id, sourceRecord: provenance.sources[0].originalRecord,
+          periodic, lattice, sites: sites.map(site => {
+            if (site.species.length !== 1 || site.species[0].occupancy !== 1) throw Error('Ambiguous site occupancy.');
+            return { id: site.id, element: site.species[0].element, fractional: site.fractional };
+          }) };
         const referenceSHA256 = await sha256Text(JSON.stringify(retained));
         if (!ctx.valid() || el('structure').value !== selected.structureId) return;
         if (referenceSHA256 !== candidate.referenceSHA256) throw Error('Source cell reference changed.');
+        const pasteCell = { ...retained, sourceRecord: provenance.sources[0].originalRecord };
         const reference = {
-          schema: 'retained-cell-comparison@1', retained, referenceSHA256, structureSHA256, pack,
+          schema: 'retained-cell-comparison@1', retained: pasteCell, referenceSHA256, structureSHA256, pack,
           encoding: 'SHA-256 of UTF-8 JSON.stringify(retained) in listed key order',
           source: data.sources, electronicFile: { article: 12473168, version: 1, fileId: candidate.id,
             bytes: candidate.bytes, md5: candidate.md5, status: 'filename-only' },
@@ -450,7 +434,7 @@ export function mountRetainedPlaneView(root, host) {
           modelAvailable: false
         };
         el('basis-reference').value = JSON.stringify(reference, null, 2);
-        referenceCell = retained;
+        referenceCell = structure;
         el('basis-review').hidden = false;
       }
       el('cell-title').textContent = selected.formula + ' · ' + selected.id + ' · ' + sites.length + ' sites';
