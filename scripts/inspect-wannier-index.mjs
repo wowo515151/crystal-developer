@@ -6,7 +6,7 @@ const sha = (data, algorithm = 'sha256') => createHash(algorithm).update(data).d
 
 async function readIndex() {
   const response = await fetch('https://archive.materialscloud.org/api/records/0ctng-gre46/files/automated_wannier_discover_data.json/content', {
-    redirect: 'error', credentials: 'omit', headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(20000)
+    redirect: 'manual', credentials: 'omit', headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(20000)
   });
   check(response.status === 200, 'HTTP_' + response.status);
   check(/^(application\/(json|octet-stream)|text\/plain)(?:;|$)/i.test(response.headers.get('content-type') ?? ''), 'MEDIA');
@@ -41,5 +41,9 @@ try {
   console.log('WANNIER_METADATA=' + JSON.stringify({ runId: process.env.GITHUB_RUN_ID,
     commit: process.env.GITHUB_SHA, ...await readIndex() }));
 } catch (error) {
-  throw Error(/^(HTTP_[1-5][0-9]{2}|LIMIT|INDEX_CHANGED|MEDIA)$/.test(error?.message) ? error.message : 'UNAVAILABLE');
+  const cause = error?.cause?.code;
+  const reason = ['ENOTFOUND','ECONNRESET','ETIMEOUT','UND_ERR_CONNECT_TIMEOUT','UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+    'CERT_HAS_EXPIRED','ERR_TLS_CERT_ALTNAME_INVALID'].includes(cause) ? cause
+    : error?.name === 'TimeoutError' ? 'TIMEOUT' : error instanceof SyntaxError ? 'INVALID_JSON' : 'UNAVAILABLE';
+  throw Error(/^(HTTP_[1-5][0-9]{2}|LIMIT|INDEX_CHANGED|MEDIA)$/.test(error?.message) ? error.message : reason);
 }
