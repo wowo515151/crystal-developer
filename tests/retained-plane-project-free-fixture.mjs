@@ -71,11 +71,42 @@ try {
     }
   }
   if (seen.size !== 28) throw Error('SELECTION');
+  phase = 'screen';
+  filter('');
+  const indices = (h,k,l) => {
+    for (const [name,value] of [['h',h],['k',k],['l',l]]) {
+      el(name).value = String(value); el(name).dispatchEvent(new Event('input'));
+    }
+  };
+  indices(0,0,0); el('screen').click();
+  await wait(() => el('status').textContent.includes('primitive integer'));
+  if (!el('screen-panel').hidden || el('screen-rows').rows.length || !el('run').disabled) throw Error('SELECTION');
+  indices(0,1,0); el('screen').click();
+  await wait(() => !el('screen-panel').hidden);
+  const screened = [...el('screen-rows').rows].map(row => ({ id: row.dataset.structureId,
+    sites: Number(row.cells[1].textContent), eligible: row.dataset.applicable === 'true', reason: row.cells[2].textContent }));
+  if (!el('screen-summary').textContent.includes('25 of 28') || !el('run').disabled ||
+      el('result').textContent || el('preview').textContent) throw Error('AUTO_RUN');
+  el('eligible-only').click();
+  if (el('screen-rows').rows.length !== 25 || [...el('screen-rows').rows].some(r => r.dataset.applicable !== 'true'))
+    throw Error('SELECTION');
+  el('eligible-only').click();
+  const silicon = [...el('screen-rows').rows].find(row => row.dataset.structureId.endsWith(':JVASP-1002:structure'));
+  silicon.querySelector('button').click();
+  if (el('structure').value !== silicon.dataset.structureId || !el('run').disabled || el('preview').textContent)
+    throw Error('AUTO_RUN');
+  indices(1,1,0);
+  if (!el('screen-panel').hidden || el('screen-rows').rows.length) throw Error('SELECTION');
+  el('screen').click(); el('cancel').click();
+  await new Promise(resolve => setTimeout(resolve, 100));
+  if (!el('screen-panel').hidden || el('screen-rows').rows.length) throw Error('SELECTION');
   filter('TiO2');
   if (!el('structure').options[1].textContent.includes('JVASP-104 · 6 sites') ||
       !el('structure').options[2].textContent.includes('JVASP-5 · 6 sites')) throw Error('SELECTION');
+  indices(0,1,0); el('screen').click(); await wait(() => !el('screen-panel').hidden);
+  if (!el('screen-summary').textContent.includes('2 of 2') || el('screen-rows').rows.length !== 2) throw Error('SELECTION');
   phase = 'check';
-  choose('JVASP-104'); el('h').value = '0'; el('k').value = '1'; el('l').value = '0';
+  choose('JVASP-104');
   el('check').click(); await wait(() => !el('run').disabled);
   if (el('result').textContent) throw Error('AUTO_RUN');
   phase = 'run'; el('run').click(); await wait(() => !!el('result').textContent);
@@ -101,7 +132,7 @@ try {
   const stillProjectless = document.getElementById('project-id').value === '' && el('project-controls').hidden;
   if (!sourceBound || !saveUnavailable || !unsupported || !cancelled || !stale || !stillProjectless) throw Error('ASSERTION');
   await report({ ok: true, projectlessAtStart, stillProjectless, saveUnavailable, sourceBound, unsupported, cancelled,
-    stale, result, cells });
+    stale, result, cells, screened });
 } catch (error) {
   const codes = new Set(['PROJECT_PRESENT','LOAD_UNAVAILABLE','SELECTION','AUTO_RUN','ASSERTION']);
   const code = codes.has(error?.message) ? error.message : error?.message === 'TIMEOUT' ? 'TIMEOUT' : 'UNCLASSIFIED';

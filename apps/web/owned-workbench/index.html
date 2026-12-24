@@ -142,6 +142,16 @@
       <label>h <input data-part="h" type="number" min="-20" max="20" step="1" value="1"></label>
       <label>k <input data-part="k" type="number" min="-20" max="20" step="1" value="0"></label>
       <label>l <input data-part="l" type="number" min="-20" max="20" step="1" value="0"></label>
+      <button type="button" data-part="screen" disabled>Check matching cells for this plane</button>
+      <section data-part="screen-panel" hidden aria-label="Plane input coverage">
+        <p data-part="screen-summary" role="status"></p>
+        <label><input data-part="eligible-only" type="checkbox"> Show eligible cells only</label>
+        <table>
+          <caption>Input compatibility before execution</caption>
+          <thead><tr><th scope="col">Structure</th><th scope="col">Sites</th><th scope="col">Plane input</th><th scope="col">Selection</th></tr></thead>
+          <tbody data-part="screen-rows"></tbody>
+        </table>
+      </section>
       <button type="button" data-part="check">Check applicability</button>
       <button type="button" data-part="run" disabled>Calculate plane</button>
       <button type="button" data-part="cancel">Cancel</button>

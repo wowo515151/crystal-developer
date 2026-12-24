@@ -23,6 +23,79 @@ export function mountRetainedPlaneView(root, host) {
   const clear = () => { generation++; controller?.abort(); controller = undefined; prepared = undefined; displayed = undefined;
     el('preview').textContent = ''; el('result').textContent = ''; el('run').disabled = true; el('save').disabled = true; };
   let choices = [];
+  let coverage = [];
+  function resetCoverage() {
+    coverage = [];
+    el('screen-panel').hidden = true;
+    el('screen-summary').textContent = '';
+    el('screen-rows').replaceChildren();
+    el('eligible-only').checked = false;
+    el('screen').disabled = !choices.length;
+  }
+  function listCoverage() {
+    const body = el('screen-rows');
+    body.replaceChildren();
+    for (const { choice, applicable, reason } of coverage) {
+      if (el('eligible-only').checked && !applicable) continue;
+      const row = body.insertRow();
+      row.dataset.structureId = choice.structureId;
+      row.dataset.applicable = String(applicable);
+      const label = document.createElement('th');
+      label.scope = 'row';
+      label.textContent = choice.formula + ' · ' + choice.id;
+      row.append(label);
+      row.insertCell().textContent = String(choice.sites);
+      row.insertCell().textContent = applicable ? 'Eligible' : reason;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'Select ' + choice.id;
+      button.onclick = () => {
+        el('structure').value = choice.structureId;
+        el('structure').dispatchEvent(new Event('input'));
+        el('structure').focus();
+      };
+      row.insertCell().append(button);
+    }
+  }
+  async function screenPlane() {
+    clear();
+    resetCoverage();
+    const millerIndices = ['h','k','l'].map(part => el(part).valueAsNumber);
+    const requested = choices.filter(item => !el('formula').value || item.formula === el('formula').value);
+    if (!requested.length || millerIndices.some(x => !Number.isSafeInteger(x))) {
+      status('Load structures and enter three integer indices.'); return;
+    }
+    let ctx;
+    try {
+      ctx = capture();
+      status('Checking the matching cells…');
+      const catalogue = await host.openCatalogue();
+      if (!ctx.valid()) return;
+      const projected = await projectVerifiedRetainedGeometry(catalogue, {
+        structureIds: requested.map(item => item.structureId), millerIndices
+      }, ctx.signal);
+      if (!ctx.valid()) return;
+      if (projected.operatorExecution !== 'not-run' || projected.entries.length !== requested.length)
+        throw Error('Incomplete screening result.');
+      const rows = projected.entries.map((item, i) => {
+        if (item.structureId !== requested[i].structureId || !item.source) throw Error('Cell identity unavailable.');
+        checkPack(ctx.current, item.source.pack);
+        return { choice: requested[i], applicable: item.status === 'projected', reason: item.reason ?? item.status };
+      });
+      coverage = rows;
+      listCoverage();
+      el('screen-summary').textContent = projected.counts.eligible + ' of ' + requested.length +
+        ' cells support plane [' + millerIndices.join(', ') + ']. No calculation has run.';
+      el('screen-panel').hidden = false;
+      status('Choose a cell, then check its applicability before calculating.');
+    } catch (error) {
+      if (!ctx || ctx.valid()) {
+        resetCoverage();
+        status(error?.code === 'VALIDATION_FAILED' ? 'Enter primitive integer indices from −20 to 20. The all-zero plane is invalid.'
+          : 'Plane input screening unavailable.');
+      }
+    }
+  }
   function resetCell() {
     el('cell').hidden = true;
     for (const part of ['cell-title','cell-origin','cell-rows','cell-sites','cell-source']) el(part).replaceChildren();
@@ -99,6 +172,7 @@ export function mountRetainedPlaneView(root, host) {
   }
   function filterStructures() {
     clear();
+    resetCoverage();
     const formula = el('formula').value;
     const matches = choices.filter(item => !formula || item.formula === formula);
     const select = el('structure');
@@ -117,6 +191,7 @@ export function mountRetainedPlaneView(root, host) {
     el('project-controls').hidden = !current;
     el('records').textContent = ''; el('package').value = ''; resetInspection();
     choices = [];
+    resetCoverage();
     describeElectronicSource();
     el('formula').replaceChildren(new Option('All formulas', ''));
     el('formula').disabled = true;
@@ -142,6 +217,7 @@ export function mountRetainedPlaneView(root, host) {
   }
   async function load() {
     clear();
+    resetCoverage();
     let ctx;
     try {
       ctx = capture();
@@ -279,6 +355,9 @@ export function mountRetainedPlaneView(root, host) {
   }
   for (const part of ['structure','h','k','l']) el(part).addEventListener('input', changed);
   el('structure').addEventListener('input', describeElectronicSource);
+  for (const name of ['h','k','l']) el(name).addEventListener('input', resetCoverage);
+  el('screen').addEventListener('click', screenPlane);
+  el('eligible-only').addEventListener('change', listCoverage);
   el('formula').addEventListener('input', filterStructures);
   el('inspect-cell').addEventListener('click', inspectCell);
   el('load').addEventListener('click', load);
