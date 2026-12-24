@@ -67,11 +67,16 @@ export interface CampaignEvidence {
   acquiredCoverage?: AcquiredCoverage;
   manifestSHA256: string; rows: CampaignRow[]; counts: Record<Status, number>; evidenceSHA256: string;
 }
+export interface CampaignProgress {
+  id: string; status: Status; disposition: 'preflight-rejected' | 'retained' | 'duplicate' | 'skipped' | 'executed';
+  settled: number; executable: number; requested: number;
+}
 // Only locally issued handles can resume. Serialized evidence remains inert even when its hashes match.
 const issued = new WeakMap<object, { evidence: CampaignEvidence; owner?: object }>();
 const preparedAcquisitions = new WeakSet<object>();
 const statuses: Status[] = ['succeeded','validation-failed','operator-failed','cancelled','skipped','duplicate'];
 type Progress = (row: Readonly<Pick<CampaignRow, 'id' | 'status'>>) => void;
+type Settlement = (row: Readonly<CampaignProgress>) => void;
 async function preflight(entry: CampaignEntry, acquired = false) {
   requireValue((acquired ? entry.geometry?.source?.id?.startsWith('pubchem') :
     entry.geometry?.source?.representation?.startsWith('synthetic:')) &&
@@ -190,7 +195,7 @@ async function waitInterval(ms: number, signal?: AbortSignal) {
   });
 }
 async function perform(raw: CampaignManifest, signal?: AbortSignal, prior?: CampaignEvidence, progress?: Progress,
-  execute: typeof executeChain = executeChain, owner?: object) {
+  execute: typeof executeChain = executeChain, owner?: object, settlement?: Settlement) {
   const manifest = capture(raw); validateManifest(manifest);
   if (manifest.schemaVersion === 2) await verifyAcquisition(manifest);
   if (prior) {
@@ -198,6 +203,17 @@ async function perform(raw: CampaignManifest, signal?: AbortSignal, prior?: Camp
     await verifyCampaignEvidence(prior);
   }
   const rows: CampaignRow[] = [], seen = new Map<string, string>();
+  let settled = 0;
+  // Settlement counts cover native manifest entries only; captured unavailable/ineligible source rows are not entry executions.
+  const requested = manifest.entries.length;
+  const retain = (row: CampaignRow, disposition: CampaignProgress['disposition'], executed = false) => {
+    rows.push(row); settled++;
+    if (executed) {
+      try { progress?.(Object.freeze({ id: row.id, status: row.status })); } catch { /* observer only */ }
+    }
+    try { settlement?.(Object.freeze({ id: row.id, status: row.status, disposition, settled,
+      executable: manifest.entries.length, requested })); } catch { /* observer only */ }
+  };
   let lastStart: number | undefined;
   for (const [index, entry] of manifest.entries.entries()) {
     const inputSHA256 = await hash(entry.geometry), definitionSHA256 = await hash(entry.definition);
@@ -207,56 +223,54 @@ async function perform(raw: CampaignManifest, signal?: AbortSignal, prior?: Camp
     try {
       await preflight(entry, manifest.schemaVersion === 2);
     }
-    catch { rows.push(old ?? { ...base, status: 'validation-failed', code: 'VALIDATION_FAILED' }); continue; }
+    catch { retain(old ?? { ...base, status: 'validation-failed', code: 'VALIDATION_FAILED' }, old ? 'retained' : 'preflight-rejected'); continue; }
     const key = await duplicateKey(entry, definitionSHA256);
     const first = seen.get(key); if (!first) seen.set(key, entry.id);
-    if (old && !['cancelled','skipped'].includes(old.status)) { rows.push(old); continue; }
-    if (first) { rows.push({ ...base, status: 'duplicate', duplicateOf: first }); continue; }
-    if (signal?.aborted) { rows.push({ ...base, status: 'skipped', code: 'CANCELLED_BEFORE_START' }); continue; }
+    if (old && !['cancelled','skipped'].includes(old.status)) { retain(old, 'retained'); continue; }
+    if (first) { retain({ ...base, status: 'duplicate', duplicateOf: first }, 'duplicate'); continue; }
+    if (signal?.aborted) { retain({ ...base, status: 'skipped', code: 'CANCELLED_BEFORE_START' }, 'skipped'); continue; }
     if (lastStart !== undefined) await waitInterval(Math.max(0, manifest.policy.minStartIntervalMs - (performance.now() - lastStart)), signal);
-    if (signal?.aborted) { rows.push({ ...base, status: 'skipped', code: 'CANCELLED_BEFORE_START' }); continue; }
+    if (signal?.aborted) { retain({ ...base, status: 'skipped', code: 'CANCELLED_BEFORE_START' }, 'skipped'); continue; }
     lastStart = performance.now();
     try {
       const result = await execute(entry.definition, { geometry: entry.geometry }, signal);
       const state = result.outputs[0].status;
       const status: Status = state === 'succeeded' ? 'succeeded' : state === 'cancelled' ? 'cancelled' : 'operator-failed';
-      rows.push({ ...base, status, result });
-    } catch { rows.push({ ...base, status: signal?.aborted ? 'cancelled' : 'operator-failed', code: 'CHAIN_FAILED' }); }
-    // Progress is advisory. A failed observer cannot discard completed evidence.
-    try { progress?.(Object.freeze({ id: entry.id, status: rows[rows.length - 1].status })); } catch { /* observer only */ }
+      retain({ ...base, status, result }, 'executed', true);
+    } catch { retain({ ...base, status: signal?.aborted ? 'cancelled' : 'operator-failed', code: 'CHAIN_FAILED' }, 'executed', true); }
   }
   return issue(await seal(manifest, rows), owner);
 }
 /** Run only the fixed native Chain A implementation. The bundle pin identifies the host's reviewed method build. */
-export function runChainCampaign(manifest: CampaignManifest, signal?: AbortSignal, progress?: Progress) {
+export function runChainCampaign(manifest: CampaignManifest, signal?: AbortSignal, progress?: Progress, settlement?: Settlement) {
   requireValue(manifest.schemaVersion !== 2 || preparedAcquisitions.has(manifest), 'Acquired campaign requires a fresh local snapshot');
-  return perform(manifest, signal, undefined, progress);
+  return perform(manifest, signal, undefined, progress, executeChain, undefined, settlement);
 }
 /** Resume only locally issued evidence, with identical manifest and method identity. */
-export function resumeChainCampaign(handle: object, manifest: CampaignManifest, signal?: AbortSignal, progress?: Progress) {
+export function resumeChainCampaign(handle: object, manifest: CampaignManifest, signal?: AbortSignal, progress?: Progress, settlement?: Settlement) {
   const record = issued.get(handle); requireValue(record && !record.owner, 'Imported or separately owned evidence cannot authorize execution');
-  return perform(manifest, signal, record.evidence, progress);
+  return perform(manifest, signal, record.evidence, progress, executeChain, undefined, settlement);
 }
 /** Explicit host-owned process-local reuse. Portable evidence cannot seed this cache or resume it. */
 export function createCachedChainCampaign(options: { maxEntries?: number; maxBytes?: number } = {}) {
   const cache = createCachedChainAExecutor(options), owner = {};
   let generation = 0;
-  function run(manifest: CampaignManifest, signal?: AbortSignal, progress?: Progress, prior?: CampaignEvidence) {
+  function run(manifest: CampaignManifest, signal?: AbortSignal, progress?: Progress, prior?: CampaignEvidence, settlement?: Settlement) {
     const started = generation;
     // A clear also prevents later entries of an already-running campaign from repopulating the cache.
     const execute: typeof executeChain = (raw, inputs, taskSignal) => started === generation
       ? cache.execute(raw, inputs, taskSignal) : executeChain(raw, inputs, taskSignal);
-    return perform(manifest, signal, prior, progress, execute, owner);
+    return perform(manifest, signal, prior, progress, execute, owner, settlement);
   }
   return Object.freeze({
-    run(manifest: CampaignManifest, signal?: AbortSignal, progress?: Progress) {
+    run(manifest: CampaignManifest, signal?: AbortSignal, progress?: Progress, settlement?: Settlement) {
       requireValue(manifest.schemaVersion !== 2 || preparedAcquisitions.has(manifest), 'Acquired campaign requires a fresh local snapshot');
-      return run(manifest, signal, progress);
+      return run(manifest, signal, progress, undefined, settlement);
     },
-    resume(handle: object, manifest: CampaignManifest, signal?: AbortSignal, progress?: Progress) {
+    resume(handle: object, manifest: CampaignManifest, signal?: AbortSignal, progress?: Progress, settlement?: Settlement) {
       const record = issued.get(handle);
       requireValue(record && record.owner === owner, 'Imported or separately owned evidence cannot authorize execution');
-      return run(manifest, signal, progress, record.evidence);
+      return run(manifest, signal, progress, record.evidence, settlement);
     },
     snapshot() { return cache.snapshot(); },
     clear() { generation++; cache.clear(); }

@@ -42,7 +42,13 @@ test('analytical triangle, duplicate coverage, invalid source and operator failu
   const failed = structuredClone(manifest.entries[0]); failed.id = 'failed'; failed.geometry.coordinatesAngstrom[1][0] = 201;
   failed.geometry.source.sha256 = await geometryContentHash(failed.geometry, 'finite-3d');
   manifest.entries.push(duplicate, invalid, failed);
-  const handle = await runChainCampaign(manifest);
+  const settlement = [];
+  const handle = await runChainCampaign(manifest, undefined, undefined, row => settlement.push([
+    row.id, row.status, row.disposition, row.settled, row.executable, row.requested]));
+  assert.deepEqual(settlement, [
+    ['triangle','succeeded','executed',1,4,4], ['duplicate','duplicate','duplicate',2,4,4],
+    ['invalid','validation-failed','preflight-rejected',3,4,4], ['failed','operator-failed','executed',4,4,4]
+  ]);
   const evidence = await verifyCampaignEvidence(handle.evidence);
   assert.deepEqual(evidence.rows.map(row => row.status), ['succeeded','duplicate','validation-failed','operator-failed']);
   assert.equal(evidence.rows[1].duplicateOf, 'triangle');
@@ -63,16 +69,24 @@ test('cancellation retains denominator, restart only missing entries and rejects
   const other = structuredClone(manifest.entries[0]); other.id = 'other'; other.definition.id = 'otherChain';
   manifest.entries.push(other);
   const controller = new AbortController();
+  const legacyProgress = [], settlement = [];
   const handle = await runChainCampaign(manifest, controller.signal, row => {
+    legacyProgress.push([row.id, row.status]);
     if (row.id === 'triangle' && row.status === 'succeeded') controller.abort();
-  });
+  }, row => settlement.push([row.id, row.status, row.disposition, row.settled, row.executable, row.requested]));
+  assert.deepEqual(legacyProgress, [['triangle','succeeded']]);
+  assert.deepEqual(settlement, [['triangle','succeeded','executed',1,2,2], ['other','skipped','skipped',2,2,2]]);
   assert.equal(handle.evidence.rows[0].status, 'succeeded');
   assert.equal(handle.evidence.rows[1].status, 'skipped');
   const changed = structuredClone(manifest); changed.id = 'changedCampaign';
   await assert.rejects(() => resumeChainCampaign(handle, changed), /context mismatch/);
   changed.methodBundleSHA256 = '1'.repeat(64);
   await assert.rejects(() => resumeChainCampaign(handle, changed), /method bundle is unavailable/);
-  const resumed = await resumeChainCampaign(handle, manifest);
+  const resumedLegacyProgress = [], resumedSettlement = [];
+  const resumed = await resumeChainCampaign(handle, manifest, undefined, row => resumedLegacyProgress.push([row.id, row.status]),
+    row => resumedSettlement.push([row.id, row.status, row.disposition, row.settled, row.executable, row.requested]));
+  assert.deepEqual(resumedLegacyProgress, [['other','succeeded']]);
+  assert.deepEqual(resumedSettlement, [['triangle','succeeded','retained',1,2,2], ['other','succeeded','executed',2,2,2]]);
   assert.deepEqual(resumed.evidence.rows[0], handle.evidence.rows[0]);
   assert.equal(resumed.evidence.rows[1].status, 'succeeded');
   assert.throws(() => resumeChainCampaign({ evidence: handle.evidence }, manifest), /cannot authorize/);

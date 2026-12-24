@@ -19,6 +19,8 @@ const profiles = {
   H4C: { path: 'solver-pipeline/hosted-chain-h4-campaign/profile.json', scope: 'first-party-chain-h4-campaign',
     test: 'tests/chain-campaign-native.test.mjs', tests: ['tests/chain-campaign-native.test.mjs', 'tests/chain-campaign-controller.test.mjs'],
     files: 20, assets: 2, expectedTests: 8 },
+  H4P: { path: 'solver-pipeline/hosted-chain-h4-progress-native/profile.json', scope: 'first-party-chain-h4-native-settlement',
+    test: 'tests/chain-campaign-native.test.mjs', files: 20, assets: 2, expectedTests: 6 },
   FSDK: { path: 'solver-pipeline/hosted-chain-f-sdk/profile.json', scope: 'first-party-chain-f-native-sdk-agent',
     test: 'tests/native-chain-f-sdk-agent.test.mjs', files: 278, assets: 8, expectedTests: 1 },
   DSDK: { path: 'solver-pipeline/hosted-chain-d-sdk/profile.json', scope: 'first-party-chain-d-native-sdk-agent',
@@ -181,7 +183,7 @@ const report = {
   timedOutOrSpawnFailed: Boolean(result.error),
   ...(['DSDK','FSDK','ESDK','ASDK'].includes(cohort) ? { sdkEvidenceValid, ...(sdkEvidenceFailure ? { sdkEvidenceFailure } : {}), ...(sdkEvidence ? { sdkEvidence } : {}),
     ...(result.status !== 0 ? { failureDiagnostics: sdkFailureDiagnostics() } : {}) } : {}),
-  qualification: cohort === 'ACACHE' ? 'Process-local host-owned completed finite-point reuse and scheduler observations only; no imported authority, physical or release qualification' : cohort === 'ESDK' ? 'Declared synthetic Chain E SDK broker and host/agent parity only; no browser, compiler, isolation, physical or full SDK qualification' : cohort === 'FSDK' ? 'Declared synthetic Chain F SDK broker and host/agent parity only; no browser, compiler, isolation, market or full SDK qualification' : cohort === 'H4C' ? 'synthetic finite-point campaign and native controller, local-handle restart and fixed loopback routes only; no browser or release qualification' : cohort === 'DSDK' ? 'declared synthetic Chain D SDK broker and host/agent parity only; no browser, compiler, isolation or full SDK qualification' : cohort === 'E'
+  qualification: cohort === 'ACACHE' ? 'Process-local host-owned completed finite-point reuse and scheduler observations only; no imported authority, physical or release qualification' : cohort === 'ESDK' ? 'Declared synthetic Chain E SDK broker and host/agent parity only; no browser, compiler, isolation, physical or full SDK qualification' : cohort === 'FSDK' ? 'Declared synthetic Chain F SDK broker and host/agent parity only; no browser, compiler, isolation, market or full SDK qualification' : cohort === 'H4P' ? 'synthetic native campaign settlement counts and retained resume observations only; legacy executed-only progress preserved; no controller, UI, browser or release qualification' : cohort === 'H4C' ? 'synthetic finite-point campaign and native controller, local-handle restart and fixed loopback routes only; no browser or release qualification' : cohort === 'DSDK' ? 'declared synthetic Chain D SDK broker and host/agent parity only; no browser, compiler, isolation or full SDK qualification' : cohort === 'E'
     ? 'synthetic mathematical native geometry only; no physical or browser qualification'
     : cohort === 'D' ? 'synthetic unweighted GNM relative modes only; no physical dynamics or browser qualification'
     : cohort === 'HUB' ? 'synthetic loopback hub staging and fixed-route module delivery only; no browser or provider qualification'

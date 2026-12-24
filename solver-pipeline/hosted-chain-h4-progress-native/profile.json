@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "scope": "first-party-chain-h4-native-settlement",
+  "sourceBase": "696e31ae24843b28df8ba2c651b0e4837fdbaaa7",
+  "test": "tests/chain-campaign-native.test.mjs",
+  "node": "24.22.3",
+  "files": [
+    {
+      "path": "tests/chain-campaign-native.test.mjs",
+      "gitBlob": "cf5e88d19e692a7462b440d175eab839d1a37f0a",
+      "sha256": "762b7d4b6f516ef8c97c267f8756ff1a1d1437ec688e9869ae4b91907280dbd5"
+    },
+    {
+      "path": "packages/chains/src/chain-a.ts",
+      "gitBlob": "e74d2a1ce7d8b6db367c495682f4bb87fbdc6cbe",
+      "sha256": "feaada0f6510b4902f3251d5a6de53340575d640bbac8e258dfc8b5f3408aaa4"
+    },
+    {
+      "path": "packages/chains/src/chain-campaign.ts",
+      "gitBlob": "a0d183dff6b447389a71488cd4e70b233e94586e",
+      "sha256": "b661583b76e2ff6564cdae446ea22943717252153560593e8c566dae4c67c8d8"
+    },
+    {
+      "path": "packages/chains/src/chain-campaign-project.ts",
+      "gitBlob": "7df4bc2721bbecb8d87bc5a063cff75b1920a5ab",
+      "sha256": "bc8e11443002492a6e6e3ff9e1583fa251306ca6eba39e73c6856d6b3f3b27cd"
+    },
+    {
+      "path": "packages/chains/src/chain-a-controller.ts",
+      "gitBlob": "b5d72f874cb8878701f22391c1acdf0a042faacc",
+      "sha256": "941fafb1297f49259f92dc97310982dff54ff0427bf929d34f18ace21411b9bd"
+    },
+    {
+      "path": "packages/chains/src/chain-a-result-cache.ts",
+      "gitBlob": "cf96a284e3eb2b4342b338e6955d4f6b269b1722",
+      "sha256": "974a73f80b4110cd1e6fb98778821f7fb6f053807016b62b6c120b0b812afd84"
+    },
+    {
+      "path": "packages/chains/src/chain-a-study.ts",
+      "gitBlob": "142e2f69dd603ec4e8bb868fe99520ecc8b385b6",
+      "sha256": "09364ae00098215a2f1be6eea47413423908970989729dcbff4cd6a11eefcba0"
+    },
+    {
+      "path": "packages/chains/src/chain-executor.ts",
+      "gitBlob": "57db9e7bba6b36bbed11e75c3d91059c2ee063ab",
+      "sha256": "25419ee5128efdbee9c82c20935ddcc9ebea2eb965f5c897f67318f70174028f"
+    },
+    {
+      "path": "packages/chains/src/sha256.ts",
+      "gitBlob": "2e0e258c6d1d8ec9bacae04c13a1ef13a5cc0007",
+      "sha256": "d87c26027ec3676c3fbe1f2398bdb083085e695949e52cd1d5b8f5b4ac76fd0c"
+    },
+    {
+      "path": "packages/contracts/src/json.ts",
+      "gitBlob": "20be6007f7eafa0e431b42c2c62a5418a11d0a4e",
+      "sha256": "dbfb3d09323102d50bd10afc1949dce65dad51997192b1ebe5e44a782d67ce8a"
+    },
+    {
+      "path": "packages/imports/src/json.ts",
+      "gitBlob": "7ab7e91f702840751f160adc03623790b963cb41",
+      "sha256": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e"
+    },
+    {
+      "path": "packages/projects/src/owned-project-contracts.ts",
+      "gitBlob": "be9fa266bd48dfee375291cc48fd9d476e04ba13",
+      "sha256": "6f5dcdfc2ac0f7fda4c7e3f0c09f4a7a7ede7ecb78b30957370312f6af2682ab"
+    },
+    {
+      "path": "packages/projects/src/store.ts",
+      "gitBlob": "dceaed9597c42ad61ff68b30d1f34a64cbb1760e",
+      "sha256": "306e94849f0a6dcc0b766d9dddf87495a87ce7d5165c238e1c21351c6d87d7cb"
+    },
+    {
+      "path": "packages/projects/src/research-package.ts",
+      "gitBlob": "5a89d9c491ee2c349fdc59848d66855b598a3d92",
+      "sha256": "c3b280a2442755697b892ff03dde117717ede70abee480ba0e91811fe45cd4b3"
+    },
+    {
+      "path": "packages/runner/src/scheduler.ts",
+      "gitBlob": "a19001c39f3af9551a4bf9ba1a0c4ceff19a5e72",
+      "sha256": "190aec9efec2b9781247c96d4e450f1000bb12a6e39c1c9016ddb9fb97df48bc"
+    },
+    {
+      "path": "dataviewer/solvers/adapter-contract.mjs",
+      "gitBlob": "accb33bde7bf569be35b2111b97a2b35a66cbdce",
+      "sha256": "a4a2ea6d0e8c869ea5b44aeb85bd084edb8724363012c4daf62d97b801648640"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-contract.mjs",
+      "gitBlob": "3c7a5e5d17af002420da5365372aa290fbe4d351",
+      "sha256": "b3f61854fb3df93861d286a03e96c5fa5ebfbd86adb6d4120c330e7c15c77b90"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/first-party-pair-distance-histogram-core.mjs",
+      "gitBlob": "cfd5c7306e8461e0898e680c9aebf4e26aae2258",
+      "sha256": "0e314f75a567be9e16a182ff5ffb3749d41aeeb8103cdba11f0e8c1fcde2f2e7"
+    },
+    {
+      "path": "dataviewer/solvers/adapters/molstar-view-contract.mjs",
+      "gitBlob": "f741be0ca84e17429f5380a1694ecf48d6ce338b",
+      "sha256": "aa81a47b24b792b9a0cfa18936c81c5fcbe795f4b419d95286d08bf71abe69b4"
+    },
+    {
+      "path": "scripts/verify-hosted-chain-e.mjs",
+      "gitBlob": "cc0efb136782ad92e775a0d86f48c567072025dd",
+      "sha256": "bac06f356fb442f77a10aebe8866e299796acc7f9278af43da59be4889e7408b"
+    }
+  ],
+  "assets": [
+    {
+      "path": "apps/web/chain-campaign/index.html",
+      "gitBlob": "cc6167b1e00fafe8b9f52b790650109e63c0d4d7",
+      "sha256": "94f5aeaf9053ef69fac3e143be17c8b006165adf637ca67a9c253d6bc796dae3"
+    },
+    {
+      "path": "apps/web/chain-campaign/style.css",
+      "gitBlob": "6b9acab046ee900b75ac93d03e2f737dd4c54083",
+      "sha256": "2ea7a6ddb478154caed86f02758b2d2c7b87fd8b30823eed76a4260befaf4ad6"
+    }
+  ]
+}

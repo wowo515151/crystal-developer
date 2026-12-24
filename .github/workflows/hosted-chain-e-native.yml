@@ -27,6 +27,7 @@ on:
           - ASDK
           - ACACHE
           - H4C
+          - H4P
         default: E
 permissions: {}
 concurrency:
@@ -56,7 +57,7 @@ jobs:
           set -euo pipefail
           [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
           [[ "$PROBE_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
-          [[ "$COHORT" == ACACHE || "$COHORT" == E || "$COHORT" == D || "$COHORT" == HUB || "$COHORT" == F || "$COHORT" == FUI || "$COHORT" == ASEL || "$COHORT" == DSDK || "$COHORT" == H4C || "$COHORT" == FSDK || "$COHORT" == ESDK || "$COHORT" == ASDK ]]
+          [[ "$COHORT" == ACACHE || "$COHORT" == E || "$COHORT" == D || "$COHORT" == HUB || "$COHORT" == F || "$COHORT" == FUI || "$COHORT" == ASEL || "$COHORT" == DSDK || "$COHORT" == H4C || "$COHORT" == H4P || "$COHORT" == FSDK || "$COHORT" == ESDK || "$COHORT" == ASDK ]]
           export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
           export GIT_CONFIG_COUNT=1
           export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
@@ -71,7 +72,7 @@ jobs:
           git symbolic-ref HEAD refs/heads/qualification
           git update-ref refs/heads/qualification FETCH_HEAD
           git sparse-checkout init --no-cone
-          if [[ "$COHORT" == ACACHE || "$COHORT" == HUB || "$COHORT" == F || "$COHORT" == FUI || "$COHORT" == ASEL || "$COHORT" == DSDK || "$COHORT" == H4C || "$COHORT" == FSDK || "$COHORT" == ESDK || "$COHORT" == ASDK ]]; then
+          if [[ "$COHORT" == ACACHE || "$COHORT" == HUB || "$COHORT" == F || "$COHORT" == FUI || "$COHORT" == ASEL || "$COHORT" == DSDK || "$COHORT" == H4C || "$COHORT" == H4P || "$COHORT" == FSDK || "$COHORT" == ESDK || "$COHORT" == ASDK ]]; then
             if [[ "$COHORT" == ACACHE ]]; then
               profile='solver-pipeline/hosted-chain-a-cache/profile.json'
               source_count=13
@@ -90,6 +91,10 @@ jobs:
               asset_count=8
             elif [[ "$COHORT" == H4C ]]; then
               profile='solver-pipeline/hosted-chain-h4-campaign/profile.json'
+              source_count=20
+              asset_count=2
+            elif [[ "$COHORT" == H4P ]]; then
+              profile='solver-pipeline/hosted-chain-h4-progress-native/profile.json'
               source_count=20
               asset_count=2
             elif [[ "$COHORT" == DSDK ]]; then
