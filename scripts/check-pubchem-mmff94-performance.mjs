@@ -439,6 +439,7 @@ function workerMatrixProbe() {
     const beforeWorkers = await snapshot();
     const cancellation = await group(2, true, true);
     const batches = [];
+    const repeatedWarmRounds = [];
     let baseline;
     for (const slots of [1, 2, 4]) {
       for (const reuse of [false, true]) {
@@ -455,10 +456,34 @@ function workerMatrixProbe() {
         }
       }
     }
+    // Repeat only reused-worker runs, with slot counts counterbalanced across
+    // rounds. Every measurement runs the same ordered eight-job fixture.
+    const slotOrders = [[1, 2, 4], [4, 2, 1], [2, 1, 4]];
+    for (const [repeat, order] of slotOrders.entries()) {
+      for (const [position, slots] of order.entries()) {
+        const result = await group(slots, true);
+        const warm = result.rounds[1];
+        const reference = baseline;
+        check(result.created === slots && result.peak === slots &&
+          warm.rows.length === reference.length, 'REPEAT_WORKER_COUNT');
+        const maxDifference = Math.max(...warm.rows.map((row, i) =>
+          Math.abs(row.energy - reference[i].energy)));
+        const sameXYZ = warm.rows.filter((row, i) => row.xyz === reference[i].xyz).length;
+        check(maxDifference <= 1e-4 && sameXYZ === jobs.length, 'REPEAT_PARITY');
+        repeatedWarmRounds.push({ repeat: repeat + 1, position: position + 1, slots,
+          order, created: result.created, peak: result.peak, elapsedMs: warm.elapsedMs,
+          replyMs: warm.rows.map(row => row.replyMs), held: warm.held,
+          completed: warm.rows.length, maxDifference, sameXYZ, withinTolerance: true });
+      }
+    }
+    check(repeatedWarmRounds.length === 9 &&
+      [1, 2, 4].every(slots => repeatedWarmRounds.filter(row => row.slots === slots).length === 3),
+      'REPEAT_MATRIX');
     await new Promise(resolve => setTimeout(resolve, 500));
     const afterTermination = await snapshot();
     const panel = await checkBatchPanel(baseline);
-    return { jobs, batches, cancellation, beforeWorkers, afterTermination, warmCancellationRequests: 7, panel,
+    return { jobs, batches, repeatedWarmRounds, cancellation, beforeWorkers, afterTermination,
+      warmCancellationRequests: 28, panel,
       threadsReported: navigator.hardwareConcurrency,
       isolated: crossOriginIsolated, sharedArrayBuffer: typeof SharedArrayBuffer === 'function',
       toleranceKcalMol: 1e-4, measured: batches.length * jobs.length };
@@ -967,18 +992,25 @@ try {
       sourceSHA256: observation.compressedSHA256, componentToleranceAngstrom: 0.00000051,
       scalarParity: 'Float32', unknownScalarQualification: true };
     assert.equal(report.measured, 72);
+    assert.equal(report.repeatedWarmRounds.length * jobs.length, 72);
     assert.equal(report.panel.completed, 4);
     assert.equal(report.panel.terminationCalls, 5);
     assert.equal(report.panel.recovery.completed, 3);
     assert.equal(samples, 8);
-    assert.equal(report.warmCancellationRequests, 7);
+    assert.equal(report.warmCancellationRequests, 28);
     assert.equal(report.batches.filter(batch => batch.held?.pssKiB > 0).length, 6);
     assert.equal(report.batches.length, 9);
+    assert.equal(report.repeatedWarmRounds.length, 9);
+    assert.deepEqual(report.repeatedWarmRounds.map(round => round.order.join(',')).filter((value, index, all) =>
+      index === 0 || value !== all[index - 1]), ['1,2,4','4,2,1','2,1,4']);
     assert.equal(report.cancellation.terminated, 2);
     assert.ok(report.batches.every(batch => batch.completed === 8 && Number.isFinite(batch.elapsedMs) && batch.elapsedMs > 0));
+    assert.ok(report.repeatedWarmRounds.every(round => round.completed === 8 &&
+      Number.isFinite(round.elapsedMs) && round.elapsedMs > 0 && round.withinTolerance &&
+      round.sameXYZ === 8 && round.peak === round.slots));
     console.log('MMFF94_WORKERS=' + JSON.stringify({ sourceCommit: process.env.EXPECTED_SHA, runId: process.env.GITHUB_RUN_ID,
       browser: version, buildSHA256: built.manifestSHA256, ...report, scientificQualification: false,
-      scope: 'Hosted loopback. One wall time per setting excluding sampling and final teardown. Linux proportional resident memory of the Chrome session at idle barriers, excluding separate sessions. No peak, per-worker allocation, device or deployment claim.' }));
+      scope: 'Hosted loopback. The initial nine settings preserve the first 72 observations. Nine additional reused-worker batches repeat the same ordered jobs three times per slot count in counterbalanced 1,2,4 / 4,2,1 / 2,1,4 rounds. Each reported interval covers dispatch through all worker replies and includes JavaScript scheduling. Linux proportional resident memory is sampled at idle barriers outside each interval for the Chrome session, excluding separate sessions. No peak memory, per-worker allocation, device, deployment or scientific-accuracy claim.' }));
     assert.ok(report.batches.every(batch => batch.withinTolerance), 'ENERGY_PARITY');
   } else {
   assert.equal(report.cid, '8857'); assert.equal(report.denominators.completed, 2);
