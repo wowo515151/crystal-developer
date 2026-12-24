@@ -127,6 +127,14 @@ It returns a bounded protocol response with `ok` and either `value` or
 `error.code`. Cancellation can report `CLEANUP_UNCONFIRMED` if worker exit
 acknowledgment exceeds its bound. No arbitrary path, URL or runtime is accepted.
 
+The fixed agent method pubchem.mmff94.inspectProjectPackage accepts exactly
+{ packageText } and returns compact hashes, baseline/result linkage, integrity
+status and runtime format. It returns no captured project or result bodies,
+grants no execution authority, and never runs a replay. This method is available
+through the fixed agent module in the full repository source checkout used by
+its hosted workflow; a standalone SDK package distribution is not qualified
+here.
+
 The [hosted package check](../scripts/check-pubchem-mmff94-research-package.mjs),
 [workbench check](../scripts/check-pubchem-mmff94-workbench.mjs) and
 [standalone guide](pubchem-mmff94-standalone.md) show the tested boundaries.

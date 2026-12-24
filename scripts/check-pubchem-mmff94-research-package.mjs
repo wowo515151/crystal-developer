@@ -15,6 +15,7 @@ import { sealResearchPackage } from '../packages/projects/src/research-package.t
 import { WorkbenchProjectSession } from '../apps/headless/src/project-session.ts';
 import { exportPubChemMMFF94Project, inspectPubChemMMFF94ProjectPackage } from '../apps/web/owned-workbench/pubchem-mmff94-project.ts';
 import { exportPubChemMMFF94ResearchPackage, inspectPubChemMMFF94ResearchPackage } from '../apps/headless/src/pubchem-mmff94-research-package.mjs';
+import { dispatchPubChemMMFF94Agent } from '../packages/sdk/src/pubchem-mmff94-agent.mjs';
 import { stageSolverPackages } from './stage-solver-packages.mjs';
 
 assert.equal(process.env.GITHUB_ACTIONS, 'true');
@@ -62,6 +63,38 @@ try {
   assert.equal(genericRead.replayResults.entries[0].record.originalBaselineSHA256, baseline.sha256);
   assert.equal(genericRead.replayResults.executed, false);
   assert.equal(genericRead.executed, false);
+  const activeRevision = session.state.project.revision;
+  const activeDocument = canonical(session.document);
+  const agentRequest = packageText => JSON.stringify({ protocolVersion: 1, requestId: 'mmff94-package-inspect',
+    method: 'pubchem.mmff94.inspectProjectPackage', arguments: [{ packageText }] });
+  const agentRequestText = agentRequest(genericText);
+  assert.ok(new TextEncoder().encode(agentRequestText).length <= 530000);
+  const agentRead = JSON.parse(await dispatchPubChemMMFF94Agent(agentRequestText));
+  assert.equal(agentRead.ok, true);
+  assert.equal(agentRead.method, 'pubchem.mmff94.inspectProjectPackage');
+  assert.equal(agentRead.value.executed, false);
+  assert.equal(agentRead.value.authority, 'none');
+  assert.equal(agentRead.value.scientificQualification, false);
+  assert.equal(agentRead.value.replayBaselines.length, 1);
+  assert.equal(agentRead.value.replayResults.length, 1);
+  assert.equal(agentRead.value.replayBaselines[0].sha256, baseline.sha256);
+  assert.equal(agentRead.value.replayResults[0].sha256, replay.sha256);
+  assert.equal(agentRead.value.replayResults[0].originalBaselineSHA256, baseline.sha256);
+  assert.equal(session.state.project.revision, activeRevision);
+  assert.equal(canonical(session.document), activeDocument);
+  assert.deepEqual(Object.keys(agentRead.value.replayBaselines[0]).sort(), ['runtimeFormat','sha256','status','studySHA256']);
+  assert.deepEqual(Object.keys(agentRead.value.replayResults[0]).sort(),
+    ['grade','originalBaselineSHA256','sha256','status']);
+  assert.deepEqual(Object.keys(agentRead.value).sort(), ['authority','executed','packageSHA256','projectId',
+    'replayBaselines','replayResults','revision','scientificQualification'].sort());
+  const tamperedText = genericText.replace('project:mmff94-package', 'project:mmff94-tampered');
+  assert.notEqual(tamperedText, genericText);
+  const tamperedRead = JSON.parse(await dispatchPubChemMMFF94Agent(agentRequest(tamperedText)));
+  assert.equal(tamperedRead.ok, false);
+  assert.equal(tamperedRead.error.code, 'VALIDATION_FAILED');
+  const cancelledRead = JSON.parse(await dispatchPubChemMMFF94Agent(agentRequest(genericText), AbortSignal.abort()));
+  assert.equal(cancelledRead.ok, false);
+  assert.equal(cancelledRead.error.code, 'CANCELLED');
   const sealed = await exportPubChemMMFF94ResearchPackage(session, session.state.project.revision, selection);
   const opened = await inspectPubChemMMFF94ResearchPackage(sealed.text, store.services);
   assert.deepEqual(opened.inventory.selection, selection);
@@ -90,5 +123,6 @@ try {
     readiness: opened.readiness, inert: true, resealedTamperRejected: true, selectedLineageVerified: true,
     genericProjectReplayBaselines: genericRead.replayBaselines.entries.length,
     genericProjectReplayResults: genericRead.replayResults.entries.length, genericProjectInspectionInert: true,
+    serializedAgentProjectInspection: true, agentTamperRejected: true, agentPrecancellationRejected: true,
     scientificQualification: false, rawBodiesPublished: false, publicDeployment: false }));
 } finally { rmSync(temp, { recursive: true, force: true }); }
