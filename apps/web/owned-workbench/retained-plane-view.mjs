@@ -23,9 +23,19 @@ export function mountRetainedPlaneView(root, host) {
   const clear = () => { generation++; controller?.abort(); controller = undefined; prepared = undefined; displayed = undefined;
     el('preview').textContent = ''; el('result').textContent = ''; el('run').disabled = true; el('save').disabled = true; };
   let choices = [];
-  let coverage = [];
+  let coverage = [], screenedIndices, comparing = false;
+  function stopComparison() {
+    if (!comparing) return;
+    comparing = false;
+    el('comparison').textContent = 'Comparison stopped. Completed rows remain visible.';
+    el('compare').disabled = !coverage.some(row => row.state === 'pending');
+  }
   function resetCoverage() {
     coverage = [];
+    comparing = false;
+    screenedIndices = undefined;
+    el('comparison').textContent = '';
+    el('compare').disabled = true;
     el('screen-panel').hidden = true;
     el('screen-summary').textContent = '';
     el('screen-rows').replaceChildren();
@@ -35,7 +45,7 @@ export function mountRetainedPlaneView(root, host) {
   function listCoverage() {
     const body = el('screen-rows');
     body.replaceChildren();
-    for (const { choice, applicable, reason } of coverage) {
+    for (const { choice, applicable, reason, state, distance, digest } of coverage) {
       if (el('eligible-only').checked && !applicable) continue;
       const row = body.insertRow();
       row.dataset.structureId = choice.structureId;
@@ -46,6 +56,16 @@ export function mountRetainedPlaneView(root, host) {
       row.append(label);
       row.insertCell().textContent = String(choice.sites);
       row.insertCell().textContent = applicable ? 'Eligible' : reason;
+      const spacing = row.insertCell();
+      spacing.textContent = !applicable ? 'Excluded' : state === 'completed' ? String(distance)
+        : state === 'failed' ? 'Calculation failed' : 'Pending';
+      if (digest) {
+        const evidence = document.createElement('details');
+        const label = document.createElement('summary');
+        label.textContent = 'Artifact hash';
+        evidence.append(label, document.createTextNode(digest));
+        spacing.append(evidence);
+      }
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = 'Select ' + choice.id;
@@ -80,9 +100,13 @@ export function mountRetainedPlaneView(root, host) {
       const rows = projected.entries.map((item, i) => {
         if (item.structureId !== requested[i].structureId || !item.source) throw Error('Cell identity unavailable.');
         checkPack(ctx.current, item.source.pack);
-        return { choice: requested[i], applicable: item.status === 'projected', reason: item.reason ?? item.status };
+        return { choice: requested[i], applicable: item.status === 'projected', reason: item.reason ?? item.status,
+          binding: item.bindingSHA256, state: item.status === 'projected' ? 'pending' : 'excluded' };
       });
       coverage = rows;
+      screenedIndices = millerIndices;
+      el('compare').disabled = !projected.counts.eligible;
+      el('comparison').textContent = 'Each cell uses its own lattice basis. Comparison does not save studies.';
       listCoverage();
       el('screen-summary').textContent = projected.counts.eligible + ' of ' + requested.length +
         ' cells support plane [' + millerIndices.join(', ') + ']. No calculation has run.';
@@ -93,6 +117,54 @@ export function mountRetainedPlaneView(root, host) {
         resetCoverage();
         status(error?.code === 'VALIDATION_FAILED' ? 'Enter primitive integer indices from −20 to 20. The all-zero plane is invalid.'
           : 'Plane input screening unavailable.');
+      }
+    }
+  }
+  async function comparePlanes() {
+    if (comparing || !screenedIndices || !coverage.length) return;
+    clear();
+    const ctx = capture(), batch = coverage, indices = screenedIndices;
+    const active = () => ctx.valid() && batch === coverage &&
+      indices.every((index, i) => index === el(['h','k','l'][i]).valueAsNumber);
+    comparing = true;
+    el('compare').disabled = true;
+    el('screen-summary').textContent = batch.filter(row => row.applicable).length + ' of ' + batch.length +
+      ' eligible for [' + indices.join(', ') + '].';
+    el('comparison').textContent = 'Calculating eligible rows. Cancel to retain the completed values on screen.';
+    try {
+      const catalogue = await host.openCatalogue();
+      for (const row of batch) {
+        if (!active()) return;
+        if (row.state !== 'pending') continue;
+        const structureId = row.choice.structureId;
+        status('Calculating plane for ' + row.choice.id + '…');
+        try {
+          const study = await runRetainedPlaneStudy(catalogue, { structureId, millerIndices: indices }, ctx.signal);
+          if (!active()) return;
+          const projection = study.result.inputs.projection;
+          checkPack(ctx.current, projection.source.pack);
+          if (projection.bindingSHA256 !== row.binding || projection.structureId !== structureId) throw Error('Binding mismatch.');
+          const output = study.result.outputs[0].artifact;
+          row.distance = output.value.plane.dSpacingAngstrom;
+          row.digest = output.sha256;
+          row.state = 'completed';
+        } catch {
+          if (!active()) return;
+          row.state = 'failed';
+        }
+        listCoverage();
+      }
+      if (!active()) return;
+      const count = state => batch.filter(row => row.state === state).length;
+      el('comparison').textContent = count('completed') + ' completed · ' + count('excluded') +
+        ' excluded · ' + count('failed') + ' failed. Each spacing uses the selected source basis.';
+      status('Comparison complete. Select and run an individual plane to save a study.');
+    } catch {
+      if (active()) status('Catalogue unavailable for comparison.');
+    } finally {
+      if (batch === coverage && ctx.valid()) {
+        comparing = false;
+        el('compare').disabled = !batch.some(row => row.state === 'pending');
       }
     }
   }
@@ -200,6 +272,7 @@ export function mountRetainedPlaneView(root, host) {
       'Project-free inspection: load the retained catalogue or paste a package below. Saving and exporting require a project.');
   }
   function capture() {
+    stopComparison();
     const current = host.current();
     const rev = current?.state.project.revision, token = ++generation;
     controller?.abort(); controller = new AbortController();
@@ -357,6 +430,8 @@ export function mountRetainedPlaneView(root, host) {
   el('structure').addEventListener('input', describeElectronicSource);
   for (const name of ['h','k','l']) el(name).addEventListener('input', resetCoverage);
   el('screen').addEventListener('click', screenPlane);
+  el('compare').addEventListener('click', comparePlanes);
+  el('structure').addEventListener('input', stopComparison);
   el('eligible-only').addEventListener('change', listCoverage);
   el('formula').addEventListener('input', filterStructures);
   el('inspect-cell').addEventListener('click', inspectCell);
@@ -378,7 +453,7 @@ export function mountRetainedPlaneView(root, host) {
   });
   el('package').addEventListener('input', resetInspection);
   el('clear-package').addEventListener('click', () => { el('package').value = ''; resetInspection(); });
-  el('cancel').addEventListener('click', () => { clear(); status('Operation cancelled.'); });
+  el('cancel').addEventListener('click', () => { stopComparison(); clear(); status('Operation cancelled.'); });
   projectChanged();
   return { projectChanged, dispose() { clear(); el('package').value = ''; resetInspection(); } };
 }

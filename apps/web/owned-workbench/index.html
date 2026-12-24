@@ -146,9 +146,11 @@
       <section data-part="screen-panel" hidden aria-label="Plane input coverage">
         <p data-part="screen-summary" role="status"></p>
         <label><input data-part="eligible-only" type="checkbox"> Show eligible cells only</label>
+        <button type="button" data-part="compare" disabled>Calculate matching eligible planes</button>
+        <p data-part="comparison" role="status">Plane distances use the retained cells. Each row uses its own lattice basis.</p>
         <table>
-          <caption>Input compatibility before execution</caption>
-          <thead><tr><th scope="col">Structure</th><th scope="col">Sites</th><th scope="col">Plane input</th><th scope="col">Selection</th></tr></thead>
+          <caption>Plane input and calculated cell geometry</caption>
+          <thead><tr><th scope="col">Structure</th><th scope="col">Sites</th><th scope="col">Plane input</th><th scope="col">Spacing (Å)</th><th scope="col">Selection</th></tr></thead>
           <tbody data-part="screen-rows"></tbody>
         </table>
       </section>

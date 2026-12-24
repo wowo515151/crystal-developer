@@ -108,7 +108,7 @@ try {
   origin = 'http://127.0.0.1:' + server.address().port;
   const report = await runProfile('chrome');
   if (!report.ok) {
-    const phases = ['entry', 'project', 'load', 'screen', 'check', 'run', 'unsupported', 'cancel', 'stale', 'save',
+    const phases = ['entry', 'project', 'load', 'screen', 'compare', 'check', 'run', 'unsupported', 'cancel', 'stale', 'save',
       'second-study', 'read', 'export', 'tamper', 'reopen'];
     const phase = phases.includes(report.phase) ? report.phase.toUpperCase() : 'UNKNOWN';
     const exportCodes = new Set(['EXPORT_TIMEOUT','EXPORT_STATUS_CHANGED','EXPORT_VALIDATION_FAILED',
@@ -127,16 +127,30 @@ try {
       new Set(report.cells.map(cell => cell.structureId)).size === 28, 'BROWSER_PROJECT_FREE_ASSERTION');
     check(report.screened?.length === 28 && new Set(report.screened.map(item => item.id)).size === 28 &&
       report.screened.filter(item => item.eligible).length === 25, 'SCREEN_COUNT');
+    check(report.compared?.length === 28 && new Set(report.compared.map(item => item.id)).size === 28,
+      'COMPARED_COUNT');
     for (const cell of report.cells) {
       const retained = await inspectRetainedStructure({ operation: 'inspect', structureId: cell.structureId });
       check(retained.structureSHA256 === cell.hash && retained.structure.sites.length === cell.sites, 'CELL_IDENTITY');
       const item = report.screened.find(entry => entry.id === cell.structureId);
       check(item?.sites === cell.sites && item.eligible === (cell.sites <= 12) &&
         item.reason === (item.eligible ? 'Eligible' : 'Operator supports 1–12 sites'), 'SCREEN_SELECTION');
+      const compared = report.compared.find(value => value.id === cell.structureId);
+      if (!item.eligible) {
+        check(compared?.distance === 'Excluded' && compared.hash === null, 'EXCLUDED_CALCULATION');
+        continue;
+      }
+      const expectedStudy = cell.structureId === matches[0].structureId ? native :
+        await executeRetainedReciprocalPlane({ structureId: cell.structureId, millerIndices: [0,1,0] });
+      const artifact = expectedStudy.result.outputs[0].artifact;
+      check(compared?.hash === artifact.sha256 && compared.distance === String(artifact.value.plane.dSpacingAngstrom),
+        'PLANE_COMPARE_PARITY');
     }
     result = { commit: expected, runId: process.env.GITHUB_RUN_ID, buildManifestSHA256: built.manifestSHA256,
       fixtureSHA256: sha(fixture), selected: 'JVASP-104', millerIndices: [0,1,0], parity: true,
       inspectedCells: report.cells.length, inspectedSites: report.cells.reduce((sum, cell) => sum + cell.sites, 0),
+      comparison: { completed: 25, excluded: 3, failed: 0, sourceAndArtifactParity: true, explicitResume: true,
+        digest: sha(Buffer.from(JSON.stringify(report.compared))) },
       applicability: { inputOnly: true, attempted: report.screened.length, eligible: 25,
         unsupportedSites: report.screened.filter(row => !row.eligible).map(row => row.sites).sort((a,b) => a-b),
         formulaSubset: 2, zeroRejected: true, cancellation: true, staleRowsCleared: true },

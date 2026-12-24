@@ -91,6 +91,20 @@ try {
   if (el('screen-rows').rows.length !== 25 || [...el('screen-rows').rows].some(r => r.dataset.applicable !== 'true'))
     throw Error('SELECTION');
   el('eligible-only').click();
+  phase = 'compare';
+  if (el('compare').disabled) throw Error('SELECTION');
+  el('compare').click(); el('cancel').click();
+  await wait(() => el('comparison').textContent.includes('stopped'));
+  if (el('compare').disabled || el('screen-rows').querySelector('details') || !el('save').disabled)
+    throw Error('SELECTION');
+  el('compare').click();
+  await wait(() => el('comparison').textContent.includes('25 completed'));
+  const compared = [...el('screen-rows').rows].map(row => ({
+    id: row.dataset.structureId, distance: row.cells[3].firstChild.textContent,
+    hash: row.cells[3].querySelector('details')?.lastChild.textContent ?? null
+  }));
+  if (compared.length !== 28 || !el('compare').disabled || !el('save').disabled ||
+      !el('run').disabled || el('result').textContent) throw Error('AUTO_RUN');
   const silicon = [...el('screen-rows').rows].find(row => row.dataset.structureId.endsWith(':JVASP-1002:structure'));
   silicon.querySelector('button').click();
   if (el('structure').value !== silicon.dataset.structureId || !el('run').disabled || el('preview').textContent)
@@ -132,7 +146,7 @@ try {
   const stillProjectless = document.getElementById('project-id').value === '' && el('project-controls').hidden;
   if (!sourceBound || !saveUnavailable || !unsupported || !cancelled || !stale || !stillProjectless) throw Error('ASSERTION');
   await report({ ok: true, projectlessAtStart, stillProjectless, saveUnavailable, sourceBound, unsupported, cancelled,
-    stale, result, cells, screened });
+    stale, result, cells, screened, compared });
 } catch (error) {
   const codes = new Set(['PROJECT_PRESENT','LOAD_UNAVAILABLE','SELECTION','AUTO_RUN','ASSERTION']);
   const code = codes.has(error?.message) ? error.message : error?.message === 'TIMEOUT' ? 'TIMEOUT' : 'UNCLASSIFIED';
