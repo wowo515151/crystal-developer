@@ -44,7 +44,7 @@ export function mountPubChemMMFF94(container) {
     <button data-part="cancel" type="button" disabled>Cancel study</button>
     <fieldset>
       <legend>Captured molecules</legend>
-      <p>Run up to 16 captured CIDs in order with one worker. Compare each molecule with its own input. Energies across molecules cannot rank their stability. Batch results are temporary.</p>
+      <p>Run up to 16 captured CIDs in order. Allow 30 seconds per molecule and two minutes overall. Starting a batch clears the displayed study. Results are temporary. Compare each energy with its own starting geometry.</p>
       <button data-part="batch" type="button" disabled>Run captured CIDs</button>
       <button data-part="stop-batch" type="button" disabled>Cancel batch</button>
       <p data-part="batch-status" role="status"></p>
@@ -80,6 +80,7 @@ export function mountPubChemMMFF94(container) {
   const status = text => { el('status').textContent = text; };
   let batch = null;
   const syncBatch = () => {
+    el('prepare').disabled = !!batch || !solverSelected() || !capture || !el('cid').value;
     el('batch').disabled = !!batch || !!controller || !available || !solverSelected() || !capture?.cids?.length;
     el('stop-batch').disabled = !batch;
   };
@@ -92,7 +93,6 @@ export function mountPubChemMMFF94(container) {
     container.querySelector('#mmff94-save').disabled = true;
     el('input').textContent = 'No prepared input.'; el('result').textContent = 'No result.';
     el('run').disabled = true; el('cancel').disabled = true;
-    el('prepare').disabled = !solverSelected() || !capture || !el('cid').value;
     syncBatch();
   };
   const resource = new URL('../../../assets/solvers/resources.json', import.meta.url);
@@ -158,6 +158,7 @@ export function mountPubChemMMFF94(container) {
     batch = owner;
     syncBatch();
     const active = () => generation === token && batch === owner && capture === source;
+    status('Batch results appear under Captured molecules.');
     const rows = source.cids.map(cid => {
       const item = document.createElement('li');
       item.textContent = 'CID ' + cid + ' · Pending';
@@ -188,7 +189,9 @@ export function mountPubChemMMFF94(container) {
           if (!active() || owner.signal.aborted) break;
           const energy = study.result.metrics.find(metric => metric.label === 'Minimized MMFF94 total energy');
           if (!Number.isFinite(energy?.value) || energy.units !== 'kcal/mol') throw Error('Invalid energy.');
-          label('Converged · ' + energy.value + ' kcal/mol');
+          const initial = study.result.metrics.find(metric => metric.label === 'Initial MMFF94 total energy');
+          if (!Number.isFinite(initial?.value) || initial.units !== energy.units) throw Error('Invalid initial energy.');
+          label('Converged · ' + initial.value + ' → ' + energy.value + ' kcal/mol');
           const details = document.createElement('details'), summary = document.createElement('summary');
           const evidence = document.createElement('pre');
           summary.textContent = 'Input, result and source hashes';

@@ -158,13 +158,17 @@ function workerMatrixProbe() {
     panel.setCapture(fixture);
     await wait(() => !part('batch').disabled);
     const Native = window.Worker;
-    let started = 0, stopped = 0, dispatched = 0, interrupt;
+    let started = 0, stopped = 0, dispatched = 0, interrupt, rejectNext = false;
     window.Worker = class extends Native {
       constructor(url, options) {
         super(url, options);
         if (String(url) === path.href) { started++; this.measured = true; }
       }
       postMessage(...args) {
+        if (this.measured && rejectNext) {
+          rejectNext = false;
+          throw new DOMException('Synthetic message failure', 'DataCloneError');
+        }
         super.postMessage(...args);
         if (this.measured) {
           dispatched++;
@@ -201,7 +205,26 @@ function workerMatrixProbe() {
       await wait(() => stopped === 3);
       check(started === 3 && dispatched === 6 && !part('batch-rows').children.length &&
         !part('batch-status').textContent && part('batch').disabled && !panel.completed(), 'BATCH_STALE');
+      interrupt = undefined;
+      // Exercise the 16-CID boundary and force a replacement before the next eligible input.
+      const extra = Array.from({ length: 11 }, (_, i) => String(990001 + i));
+      const absent = extra.map(cid => ({ cid, sdfAttempts: [],
+        sdf: { ...records[2].sdf, requestUrl: identity.pubchemIdentitySdfUrl(cid) },
+        properties: { ...records[2].properties, requestUrl: identity.pubchemIdentityPropertyUrl(cid) } }));
+      panel.setCapture({ ...fixture, cids: cids.concat(extra), records: records.concat(absent) });
+      rejectNext = true;
+      part('batch').click();
+      check(part('prepare').disabled && part('batch').disabled, 'BATCH_OVERLAP');
+      await wait(() => part('batch-status').textContent.startsWith('Batch finished.'));
+      const bound = [...part('batch-rows').children];
+      check(bound.length === 16 && started === 5 && stopped === 5 && dispatched === 9 && !rejectNext &&
+        !part('prepare').disabled && bound[0].textContent.includes('failed') &&
+        bound.filter(row => row.textContent.includes('Excluded')).length === 12 &&
+        bound.filter(row => row.querySelector('pre')).length === 3 &&
+        JSON.parse(bound[1].querySelector('pre').textContent).result.structure.data === baseline[1].xyz &&
+        bound.every((row, i) => row.textContent.startsWith('CID ' + [...cids, ...extra][i] + ' · ')), 'BATCH_RECOVERY');
       return { synthetic: true, requested: 5, excluded: 1, completed: checked, createdForFirstBatch: 1,
+        recovery: { requested: 16, excluded: 12, dispatchFailed: 1, completed: 3, workerReplaced: true },
         staleCleared: true, cancellation: true, totalWorkers: started, terminationCalls: stopped };
     } finally { panel.setCapture(null); window.Worker = Native; }
   }
@@ -426,7 +449,8 @@ try {
   if (matrix) {
     assert.equal(report.measured, 72);
     assert.equal(report.panel.completed, 4);
-    assert.equal(report.panel.terminationCalls, 3);
+    assert.equal(report.panel.terminationCalls, 5);
+    assert.equal(report.panel.recovery.completed, 3);
     assert.equal(samples, 8);
     assert.equal(report.warmCancellationRequests, 7);
     assert.equal(report.batches.filter(batch => batch.held?.pssKiB > 0).length, 6);
