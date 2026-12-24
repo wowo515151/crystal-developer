@@ -22,6 +22,39 @@ for (const row of git(['ls-tree', '-r', '-z', '--full-tree', commit]).split('\0'
 const safe = p => typeof p === 'string' && /^[A-Za-z0-9_./-]+$/.test(p) &&
   p.split('/').every(part => part && part !== '.' && part !== '..');
 const sha256 = b => createHash('sha256').update(b).digest('hex');
+function assertUniqueJSONKeys(source, label) {
+  let i = 0;
+  const ws = () => { while (/\s/.test(source[i] ?? '')) i++; };
+  const string = () => {
+    const start = i++;
+    while (i < source.length) {
+      if (source[i] === '\\') { i += 2; continue; }
+      if (source[i++] === '"') return JSON.parse(source.slice(start, i));
+    }
+    throw new Error(`JSON_STRING_TRUNCATED:${label}`);
+  };
+  const value = () => {
+    ws();
+    if (source[i] === '"') { string(); return; }
+    if (source[i] === '{') {
+      i++; ws(); const keys = new Set();
+      if (source[i] === '}') { i++; return; }
+      while (true) {
+        ws(); if (source[i] !== '"') throw new Error(`JSON_OBJECT_KEY:${label}`);
+        const key = string(); if (keys.has(key)) throw new Error(`JSON_DUPLICATE_KEY:${label}:${key}`); keys.add(key);
+        ws(); if (source[i++] !== ':') throw new Error(`JSON_OBJECT_COLON:${label}`);
+        value(); ws(); const sep = source[i++]; if (sep === '}') return; if (sep !== ',') throw new Error(`JSON_OBJECT_SEPARATOR:${label}`);
+      }
+    }
+    if (source[i] === '[') {
+      i++; ws(); if (source[i] === ']') { i++; return; }
+      while (true) { value(); ws(); const sep = source[i++]; if (sep === ']') return; if (sep !== ',') throw new Error(`JSON_ARRAY_SEPARATOR:${label}`); }
+    }
+    const rest = source.slice(i), match = /^(?:true|false|null|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)/.exec(rest);
+    if (!match) throw new Error(`JSON_VALUE:${label}`); i += match[0].length;
+  };
+  value(); ws(); if (i !== source.length) throw new Error(`JSON_TRAILING_DATA:${label}`);
+}
 function read(paths) {
   if (new Set(paths).size !== paths.length) throw new Error('DUPLICATE_REQUESTED_PATH');
   const entries = paths.map(path => {
@@ -62,10 +95,15 @@ const required = [
 ];
 const primary = read([workflow, profilePath, runner]);
 const text = primary[0].bytes.toString('utf8');
-const envPin = key => text.match(new RegExp(`^\\s*${key}: ([a-f0-9]{64})$`, 'm'))?.[1];
-if (envPin('PROFILE_SHA256') !== primary[1].digest || envPin('RUNNER_SHA256') !== primary[2].digest)
+const pinLines = key => [...text.matchAll(new RegExp(`^\\s*${key}\\s*:\\s*(\\S+)\\s*$`, 'gm'))];
+const profilePinLines = pinLines('PROFILE_SHA256'), runnerPinLines = pinLines('RUNNER_SHA256');
+if (profilePinLines.length !== 1 || runnerPinLines.length !== 1 ||
+  !/^[a-f0-9]{64}$/.test(profilePinLines[0]?.[1] ?? '') || !/^[a-f0-9]{64}$/.test(runnerPinLines[0]?.[1] ?? '') ||
+  profilePinLines[0][1] !== primary[1].digest || runnerPinLines[0][1] !== primary[2].digest)
   throw new Error('WORKFLOW_PROFILE_OR_RUNNER_PIN_MISMATCH');
-const graph = JSON.parse(primary[1].bytes.toString('utf8'));
+const graphText = primary[1].bytes.toString('utf8');
+assertUniqueJSONKeys(graphText, profilePath);
+const graph = JSON.parse(graphText);
 if (graph.schema !== 1 || !graph.files || typeof graph.files !== 'object' || Array.isArray(graph.files) ||
   !graph.edges || typeof graph.edges !== 'object' || !Array.isArray(graph.roots) || !Array.isArray(graph.cases))
   throw new Error('RUNTIME_GRAPH_SCHEMA');
