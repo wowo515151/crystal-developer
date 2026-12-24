@@ -143,25 +143,34 @@ async function exportAfterRestart() {
     .filter(pack => pack.id === 'crystal:real:curated-v1') ?? [];
   const planeRecords = native?.revisions.at(-1)?.document.authoredRecords
     .filter(item => item.kind === 'retained-jarvis-plane-study@1') ?? [];
-  if (!el('save').disabled || !el('run').disabled || el('result').textContent ||
-      !el('inspection-status').textContent.includes('Unresolved licenses: 1') ||
-      inspected.projectId !== id || inspected.executed !== false || inspected.imported !== false || inspected.authority !== 'none' ||
-      inspected.disclosure.completeness !== 'incomplete' || inspected.disclosure.inventory !== 'unknown' ||
+  const reexportFailures = [];
+  if (!el('save').disabled || !el('run').disabled || el('result').textContent) reexportFailures.push('CONTROLS');
+  if (!el('inspection-status').textContent.includes('Unresolved licenses: 1')) reexportFailures.push('LICENSE_STATUS');
+  if (inspected.projectId !== id || inspected.executed !== false || inspected.imported !== false || inspected.authority !== 'none')
+    reexportFailures.push('PROJECT_IDENTITY');
+  if (inspected.disclosure.completeness !== 'incomplete' || inspected.disclosure.inventory !== 'unknown' ||
       inspected.disclosure.declaredReplay !== 'requires-dependencies' ||
-      !inspected.disclosure.declaredBlockers.includes('LICENSE_INVENTORY_MISSING') ||
-      native?.id !== id || native.revisions.length !== inspected.disclosure.revisionCount ||
-      native.revision !== inspected.revision || native.revisions.at(-1)?.revision !== inspected.revision ||
-      references.length !== native.revisions.length || references.some(pack => pack.version !==
-        'v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955' || pack.manifestSHA256 !==
-        '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3') ||
-      planeRecords.length !== inspected.evidence.entries.length || !planeRecords.length ||
-      planeRecords.some(item => item.projectId === id) ||
-      planeRecords.some(item => !/^[a-f0-9]{64}$/.test(item.sha256)) ||
-      data.length !== 1 || data[0].availability !== 'reference-only' ||
-      data[0].sha256 !== '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3' || data[0].bytes !== 452146 ||
-      licenses.length !== 1 || licenses[0].availability !== 'unavailable' ||
-      licenses[0].unavailableReason !== 'rights-unresolved' || licenses[0].rightsStatus !== 'unresolved')
-    throw Error('REEXPORT_DEPENDENCY_DISCLOSURE');
+      !inspected.disclosure.declaredBlockers.includes('LICENSE_NOT_INCLUDED') ||
+      inspected.disclosure.declaredBlockers.includes('LICENSE_INVENTORY_MISSING')) reexportFailures.push('DISCLOSURE');
+  if (native?.id !== id || native?.revisions?.length !== inspected.disclosure.revisionCount ||
+      native?.revision !== inspected.revision || native?.revisions?.at(-1)?.revision !== inspected.revision)
+    reexportFailures.push('NATIVE_HISTORY');
+  if (!native || references.length !== native.revisions.length || references.some(pack => pack.version !==
+      'v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955' || pack.manifestSHA256 !==
+      '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3')) reexportFailures.push('PACK_REFERENCE');
+  if (planeRecords.length !== inspected.evidence.entries.length || !planeRecords.length) reexportFailures.push('PLANE_RECORD_COUNT');
+  if (planeRecords.some(item => item.projectId === id)) reexportFailures.push('PLANE_RECORD_OWNER');
+  if (planeRecords.some(item => !/^[a-f0-9]{64}$/.test(item.sha256))) reexportFailures.push('PLANE_RECORD_HASH');
+  if (data.length !== 1) reexportFailures.push('DATA_COUNT');
+  if (data.length === 1 && data[0].availability !== 'reference-only') reexportFailures.push('DATA_AVAILABILITY');
+  if (data.length === 1 && data[0].sha256 !== '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3')
+    reexportFailures.push('DATA_HASH');
+  if (data.length === 1 && data[0].bytes !== 452146) reexportFailures.push('DATA_BYTES');
+  if (licenses.length !== 1) reexportFailures.push('LICENSE_COUNT');
+  if (licenses.length === 1 && licenses[0].availability !== 'unavailable') reexportFailures.push('LICENSE_AVAILABILITY');
+  if (licenses.length === 1 && (licenses[0].unavailableReason !== 'rights-unresolved' || licenses[0].rightsStatus !== 'unresolved'))
+    reexportFailures.push('LICENSE_RIGHTS');
+  if (reexportFailures.length) throw Error('REEXPORT_DEPENDENCY_DISCLOSURE_' + reexportFailures.join('_'));
   await report({ ok: true, inspected, packageText: el('package').value, nativeProject: {
     id: native.id, revision: native.revision, revisionCount: native.revisions.length,
     retainedPlanePackReferences: native.revisions.flatMap(row => row.document.packs)
@@ -380,8 +389,8 @@ try {
       : phase.startsWith('cell-') && ['CELL_MATCH', 'CELL_PERIODIC', 'CELL_INSPECT_DISABLED', 'CELL_SHUFFLED', 'CELL_SPECIES',
         'CELL_OFF_LATTICE', 'CELL_AMBIGUOUS', 'CELL_MALFORMED', 'CELL_SOURCE', 'CELL_SELECTION_RESET'].includes(error?.message)
         ? error.message : phase === 'cell-inspect' && error?.message === 'TIMEOUT' ? 'CELL_INSPECT_TIMEOUT'
-        : phase === 'reexport' && ['REEXPORT_DEPENDENCY_DISCLOSURE', 'RESULT_LIMIT'].includes(error?.message)
-          ? error.message
+        : phase === 'reexport' && typeof error?.message === 'string' &&
+          /^REEXPORT_(?:DEPENDENCY_DISCLOSURE(?:_[A-Z_]+)?|RESULT_LIMIT)$/.test(error.message) ? error.message
       : error?.message === 'LOAD_UNAVAILABLE' ? 'LOAD_UNAVAILABLE' : 'UNCLASSIFIED';
   await report({ ok: false, phase, code });
 }
