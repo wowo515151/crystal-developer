@@ -63,6 +63,18 @@ source ID. A formula and site count alone cannot identify the cell.
 Changing the filter clears the previous calculation. Select **All formulas**
 to see all 28 records. The plane calculation accepts at most 12 sites.
 
+## Find structures for a plane
+
+1. Load the catalogue. Choose **All formulas** or a single formula.
+2. Enter primitive Miller indices such as **0, 1, 0**. Each index must be
+   an integer between −20 and 20. The all-zero triple is invalid.
+3. Choose **Check matching cells for this plane**. The table gives the
+   source ID, site count and eligibility or exclusion reason. Select
+   **Show eligible cells only** to narrow the choices.
+4. Select a row, check the specific input and choose **Calculate plane**.
+   Editing the formula or indices clears the screen. Each calculation is
+   explicit. An electronic file candidate needs separate qualification.
+
 Use **Inspect source cell and sites** before requesting a calculation.
 Lattice rows are in angstroms. Each site's fractional coordinates refer to
 those rows, in the source order. The tables show six decimal places. Expand
