@@ -79,11 +79,20 @@ try {
     after.hits === before.hits + 4 && after.entries === 4 &&
     standalone('cache-status').textContent === 'Cache not selected.', 'REUSE');
   phase = 'CANCEL';
+  let cancelObserved = false, cancelAvailable = true;
+  const cancelObserver = new MutationObserver(() => {
+    const match = /^Settled (\d+)\/(\d+) executable · (\d+) requested · (\w+) · ([\w-]+) · ([\w-]+)$/.exec(status(owned));
+    if (!cancelObserved && match?.[4] === 'triangle' && match[5] === 'executed' && match[6] === 'succeeded') {
+      const button = owned('cancel');
+      if (button.disabled) cancelAvailable = false;
+      else { cancelObserved = true; button.click(); }
+    }
+  });
+  cancelObserver.observe(owned('status'), { childList: true, characterData: true, subtree: true });
   owned('run').click();
-  await wait(() => status(owned).startsWith('Settled triangle') || status(owned).startsWith('Campaign retained.'));
-  check(status(owned).startsWith('Settled triangle') && !owned('cancel').disabled, 'CANCEL_WINDOW');
-  owned('cancel').click();
   await wait(() => status(owned).startsWith('Campaign retained.'));
+  cancelObserver.disconnect();
+  check(cancelObserved && cancelAvailable, 'CANCEL_WINDOW');
   const partial = await exported(owned);
   const partialDenominator = checkDenominator(owned);
   check(partial.evidence.rows[0].status === 'succeeded' && partial.evidence.rows[2].status === 'skipped' &&

@@ -390,8 +390,8 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-campaign-cache-fixture.mjs",
-      "gitBlob": "7c1b61d378157bb4d1d538705a75ff316b1de9cc",
-      "sha256": "a7df82eadfc776c592bbe46aeea718726a3ca6da6f1202cc406aebbecca7574e"
+      "gitBlob": "9f71920633082918753d0e41d8600d5e0651f125",
+      "sha256": "88134d4e0d519cb13cba9ab335cf278a51f48e42a4e1b41dbd9527aa786dc856"
     },
     {
       "path": "apps/web/owned-workbench/index.html",
