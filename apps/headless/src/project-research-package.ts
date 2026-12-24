@@ -445,7 +445,7 @@ export async function createProjectResearchPackage(store: ProjectStore, projectI
   const dependencyDeclaration = JSON.stringify({ packs: [...packDeclarations.values()], models: [...modelDeclarations.values()],
     runtime: capturedDeclarations.runtime ?? null, dependencyInventory: capturedDeclarations.dependencyInventory ?? 'unknown',
     rightsAssessment: 'unresolved', conflicts: [...conflicts].sort(),
-    retainedPlanePackReferences: [...retainedPlanePacks.values()] });
+    ...(retainedPlanePacks.size ? { retainedPlanePackReferences: [...retainedPlanePacks.values()] } : {}) });
   entries.push({ id: 'entry:dependency-declarations', kind: 'evidence', path: 'dependencies/host-declarations.json.txt',
     required: true, availability: 'included', data: dependencyDeclaration });
   if (entries.length > researchPackageLimits.entries || dependencies.length > researchPackageLimits.dependencies) {
