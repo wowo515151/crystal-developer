@@ -63,6 +63,19 @@ source ID. A formula and site count alone cannot identify the cell.
 Changing the filter clears the previous calculation. Select **All formulas**
 to see all 28 records. The plane calculation accepts at most 12 sites.
 
+Use **Inspect source cell and sites** before requesting a calculation.
+Lattice rows are in angstroms. Each site's fractional coordinates refer to
+those rows, in the source order. The tables show six decimal places. Expand
+**Full precision and source identity** to see the values used by the reader,
+the source citation, pack identity and structure hash. Switching cells or
+formulas clears the previous details.
+
+The [hosted catalogue check](https://github.com/wowo515151/crystal-developer/actions/runs/51567562779)
+inspected all 28 cells and 203 sites in a fresh browser and compared each
+cell digest and site count with the native reader. This includes 30-site
+JVASP-87336. A source cell can be inspected even when the plane check
+rejects its size.
+
 ## Inspecting a saved study in a different session
 
 Save the displayed plane study in a project. Choose **Export project package
