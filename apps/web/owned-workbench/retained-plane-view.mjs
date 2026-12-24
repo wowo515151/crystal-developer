@@ -529,7 +529,9 @@ export function mountRetainedPlaneView(root, host) {
   function matchingStructures() {
     const formula = el('formula').value;
     const index = el('wtb').value;
+    const recordQuery = el('record-query').value.trim().toUpperCase();
     return choices.filter(item => (!formula || item.formula === formula) &&
+      (!recordQuery || item.id.toUpperCase().includes(recordQuery)) &&
       (!index || candidates.has(item.id) === (index === 'listed')));
   }
   function filterStructures() {
@@ -547,7 +549,7 @@ export function mountRetainedPlaneView(root, host) {
       select.add(new Option(label, item.structureId));
     }
     status(matches.length ? matches.length + ' structures. Choose a source ID and check the plane indices. The 12-site limit applies to plane geometry only.'
-      : 'No structures match both filters.');
+      : 'No structures match the current filters.');
   }
   function projectChanged() {
     const current = host.current();
@@ -564,6 +566,7 @@ export function mountRetainedPlaneView(root, host) {
     el('wtb').disabled = true;
     el('wtb').value = '';
     el('wtb-count').textContent = '';
+    el('record-query').value = '';
     el('structure').replaceChildren(new Option('Select a retained structure', ''));
     status(current ? 'Load the retained catalogue for the active project.' :
       'Project-free inspection: load the retained catalogue or paste a package below. Saving and exporting require a project.');
@@ -741,6 +744,7 @@ export function mountRetainedPlaneView(root, host) {
   el('eligible-only').addEventListener('change', listCoverage);
   el('formula').addEventListener('input', filterStructures);
   el('wtb').addEventListener('input', filterStructures);
+  el('record-query').addEventListener('input', filterStructures);
   el('inspect-cell').addEventListener('click', inspectCell);
   el('load').addEventListener('click', load);
   el('check').addEventListener('click', checkSelection);

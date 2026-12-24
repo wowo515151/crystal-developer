@@ -141,6 +141,22 @@ async function study() {
   el('load').click();
   await wait(() => el('structure').options.length === 29 || el('status').textContent !== beforeLoad);
   if (el('structure').options.length !== 29) throw Error('LOAD_UNAVAILABLE');
+  phase = 'record-first-filter';
+  el('wtb').value = 'listed'; el('wtb').dispatchEvent(new Event('input'));
+  const fileLeads = [...el('structure').options].slice(1).map(option => option.value.split(':').at(-2)).sort();
+  if (fileLeads.join(',') !== 'JVASP-1002,JVASP-48,JVASP-5' ||
+      !el('wtb-count').textContent.includes('3 matching filenames'))
+    throw Error('ELECTRONIC_FILE_LEADS');
+  el('record-query').value = 'jvasp-1002'; el('record-query').dispatchEvent(new Event('input'));
+  if (el('structure').options.length !== 2 || !el('structure').options[1].value.endsWith(':JVASP-1002:structure') ||
+      !el('electronic').textContent.includes('0 electronic models admitted'))
+    throw Error('RECORD_ID_FILTER');
+  el('record-query').value = 'not-a-retained-record'; el('record-query').dispatchEvent(new Event('input'));
+  if (el('structure').options.length !== 1 || !el('wtb-count').textContent.startsWith('0 of 28'))
+    throw Error('EMPTY_RECORD_FILTER');
+  el('record-query').value = ''; el('record-query').dispatchEvent(new Event('input'));
+  el('wtb').value = ''; el('wtb').dispatchEvent(new Event('input'));
+  if (el('structure').options.length !== 29) throw Error('FILTER_RESET');
   const choose = name => {
     const option = [...el('structure').options].find(o => o.value.endsWith(':' + name + ':structure'));
     if (!option) throw Error('SELECTION');
