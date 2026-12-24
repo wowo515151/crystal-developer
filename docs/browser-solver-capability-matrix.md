@@ -175,6 +175,15 @@ at `13dda67b` used generated rounded geometry. The descriptor was
 at `15e4f435` and [persisted](https://github.com/wowo515151/crystal-developer/actions/runs/51340437694)
 at `d57cf999`. Caller-unverified export is inert and does not replay.
 
+The owned-workbench package helper now reports retained MMFF94 replay baselines
+and results in generic project export inspection. The [hosted check](https://github.com/wowo515151/crystal-developer/actions/runs/51490860921)
+at a76eeb53 inspected one linked baseline/result pair with no execution during
+inspection. The helper was exercised in the hosted package workflow; browser
+rendering remains unobserved. Runtime@3 binds the browser-safe record inspector;
+runtime@1 and @2 remain inspection-compatible, while explicit replay is limited
+to runtime@3. This is a narrow package-inspection result, not broad replay or
+scientific qualification.
+
 The [broader exploratory cohort](https://github.com/wowo515151/crystal-developer/actions/runs/51344557371)
 at `4cb3eb2d` requested, retrieved and prepared 12 records. Ten were eligible,
 attempted, completed and converged, with two explicit pilot exclusions and

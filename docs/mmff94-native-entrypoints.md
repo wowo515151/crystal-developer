@@ -49,6 +49,8 @@ import { retainPubChemMMFF94VersionedStudy, inspectPubChemMMFF94ReplayBaseline,
   from './packages/sdk/src/pubchem-mmff94-replay.mjs';
 import { exportPubChemMMFF94ResearchPackage, inspectPubChemMMFF94ResearchPackage }
   from './apps/headless/src/pubchem-mmff94-research-package.mjs';
+import { inspectPubChemMMFF94ProjectPackage }
+  from './apps/web/owned-workbench/pubchem-mmff94-project.ts';
 
 // Explicit hosted execution. Retain the fresh replay separately from its baseline.
 export async function hostedReplay(capture, cid, signal) {
@@ -66,20 +68,46 @@ export async function inspectSelectedPackage(session, selection) {
     session, session.state.project.revision, selection);
   return inspectPubChemMMFF94ResearchPackage(sealed.text, session.store.services);
 }
+
+// Generic owned-workbench export inspection; never executes a replay.
+export async function inspectGenericProject(packageText) {
+  const opened = await inspectPubChemMMFF94ProjectPackage(packageText);
+  return { replayBaselines: opened.replayBaselines,
+    replayResults: opened.replayResults, executed: opened.executed };
+}
 ```
 
 `selection` contains the four SHA-256 values under `study`, `descriptor`,
 `baseline` and `replay`. The bounded exporter rejects unrelated records. The
 package remains incomplete with reference-only dependencies and unresolved
 item-specific rights. Inspect before sharing private captures. Missing pinned
-assets do not trigger acquisition. New runtime@2 baselines bind the declared
-Node executable, fixed native first-party source graph and OCL asset pins before
-and after execution. Runtime@1 baselines remain inspectable and replay rejects
-them as a runtime mismatch. The [inert source closure check](../scripts/check-mmff94-native-source-closure.mjs)
+assets do not trigger acquisition. New runtime@3 baselines bind the declared
+Node executable, fixed native first-party source graph, OCL asset pins, and the
+browser-safe replay-record inspector before and after execution. Runtime@1 and
+runtime@2 baselines remain inspectable; explicit replay accepts only runtime@3
+and rejects older records with RUNTIME_MISMATCH. The runtime@2 18-path source
+list remains supported for inspection, while runtime@3 adds the record-inspector
+path. The [inert source closure check](../scripts/check-mmff94-native-source-closure.mjs)
 checks literal project imports and the fixed worker edge. OS libraries and the
 internals of Node and OCL remain unbound. The engineering tolerances are
 1e-4 kcal/mol and 2e-6 Å, with matching method and atom labels. Imported
 records grant no execution authority.
+
+## Generic owned-workbench package inspection
+
+The owned-workbench helper inspectPubChemMMFF94ProjectPackage(text) returns
+replayBaselines and replayResults alongside saved studies and descriptors. It
+validates retained record hashes and baseline/result linkage, and reports
+invalid caller-authored rows without running a solver. These summary fields
+carry executed=false and authority=none.
+
+The [hosted package check](https://github.com/wowo515151/crystal-developer/actions/runs/51490860921)
+at source a76eeb530abf6f055524a79dc90ef0febf9ffbec inspected one baseline and
+its linked replay result through this helper. The check ran the helper in the
+hosted package workflow; it did not observe browser rendering. The fixed
+serialized MMFF94 agent still exposes only select and run; this is an
+owned-workbench project-package inspection interface, not an agent inspection
+method or a full replay qualification.
 
 ## Serialized agent
 
