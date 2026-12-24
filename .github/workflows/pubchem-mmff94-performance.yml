@@ -13,6 +13,10 @@ on:
         description: Capture four fixed public PubChem CIDs in the emitted workbench and count actual results
         type: boolean
         default: false
+      diversity_cohort:
+        description: Screen four distinct aromatic, stereochemical and ionic challenge records in provider batch mode
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -28,6 +32,7 @@ jobs:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           WORKER_MATRIX: ${{ inputs.worker_matrix }}
           PROVIDER_BATCH: ${{ inputs.provider_batch }}
+          DIVERSITY_COHORT: ${{ inputs.diversity_cohort }}
           GITHUB_TOKEN: ${{ github.token }}
         shell: bash
         run: |

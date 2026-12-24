@@ -372,7 +372,8 @@ function chromeSessionMemory(pid) {
 
 // Installed before application code. Observe the real worker without changing
 // its requests or results. Worker lifetime includes startup and computation.
-function providerBatchProbe() {
+function providerBatchProbe(diversityCohort) {
+  const cids = diversityCohort ? ['241','5793','223','5234'] : ['702','8857','2244','6334'];
   const el = id => document.getElementById(id);
   const part = name => document.querySelector('#pubchem-mmff94-panel [data-part="' + name + '"]');
   const check = (test, code) => { if (!test) throw Error(code); };
@@ -385,7 +386,6 @@ function providerBatchProbe() {
   }
   window.runMeasuredStudy = async () => {
     // Fixed public identifiers only. Keep the raw responses inside the browser.
-    const cids = ['702','8857','2244','6334'];
     await wait(() => document.readyState === 'complete' && part('batch') && !el('molecule-search').disabled, 'START');
     part('solver').value = 'openchemlib-mmff94';
     part('solver').dispatchEvent(new Event('change'));
@@ -423,15 +423,23 @@ function providerBatchProbe() {
     for (const [index, cid] of cids.entries()) {
       const record = raw.records[index], row = rows[index], selection = prepared[index];
       const item = { cid, sdf: record.sdf.status === 'captured', matchedProperties: record.properties.cidCheck === 'matched',
+        reportedCharge: Number.isSafeInteger(selection.identityHints?.charge) ? selection.identityHints.charge : null,
+        multipleComponents: selection.identityHints?.componentSeparator ?? null,
+        dimension: selection.identityHints?.sdfDimension ?? null,
+        scientificAdmission: false,
         eligible: selection.status === 'input-ready' };
+      if (item.multipleComponents) check(screening[index].includes('multiple SMILES components'), 'COMPONENT_WARNING');
+      if (item.reportedCharge) check(screening[index].includes('reported charge ' + item.reportedCharge), 'CHARGE_WARNING');
       check(record.cid === cid && row.textContent.startsWith('CID ' + cid + ' · '), 'ROW_ORDER');
       const details = row.querySelector('pre');
       if (!item.eligible) {
         check(!details && row.textContent.includes('Excluded') && row.textContent.includes(selection.reason), 'EXCLUSION');
         item.outcome = 'excluded';
+        item.reason = selection.reason;
       } else if (!details) {
         check(row.textContent.includes('failed') || row.textContent.includes('Timed out'), 'UNFINISHED');
         item.outcome = 'failed';
+        item.reason = row.textContent.includes('Timed out') ? 'SOLVER_TIMEOUT' : 'SOLVER_OR_RESULT_REJECTED';
       } else {
         const shown = JSON.parse(details.textContent);
         const study = await createPubChemMMFF94Study(raw, cid, selection.input, shown.result);
@@ -535,7 +543,7 @@ function providerBatchProbe() {
     const restored = await packages.inspectPubChemMMFF94ProjectPackage(packageText);
     const original = restored.studies.entries[0].record, descriptor = restored.descriptors.entries[0].record;
     check(restored.executed === false && restored.packageSHA256 === preview.packageSHA256 &&
-      original.capture.cids.length === 4 && original.capture.cids.every((cid, i) => cid === ['702','8857','2244','6334'][i]) &&
+      original.capture.cids.length === cids.length && original.capture.cids.every((cid, i) => cid === cids[i]) &&
       original.binding.inputSHA256 === retained.inputSHA256 && original.binding.resultSHA256 === retained.resultSHA256 &&
       descriptor.geometrySHA256 === retained.geometrySHA256 && descriptor.indices.join(',') === '0,1', 'PACKAGE_SOURCE');
     const changed = packageText.replace(child.sha256, (child.sha256[0] === '0' ? '1' : '0') + child.sha256.slice(1));
@@ -690,6 +698,8 @@ try {
   const version = execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).trim();
   const matrix = process.env.WORKER_MATRIX === 'true';
   const providerBatch = process.env.PROVIDER_BATCH === 'true';
+  const diversityCohort = process.env.DIVERSITY_COHORT === 'true';
+  assert.ok(!diversityCohort || providerBatch, 'DIVERSITY_REQUIRES_PROVIDER_BATCH');
   assert.ok(!(matrix && providerBatch), 'ONE_MODE');
   browser = spawn(chrome, ['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu',
     '--disable-background-networking','--disable-extensions','--enable-precise-memory-info','--remote-debugging-port=0',
@@ -734,7 +744,7 @@ try {
     await send('Runtime.addBinding', { name: 'measureSession' });
   }
   const probe = providerBatch ? providerBatchProbe : matrix ? workerMatrixProbe : browserProbe;
-  await send('Page.addScriptToEvaluateOnNewDocument', { source: '(' + probe.toString() + ')()' });
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: '(' + probe.toString() + ')(' + JSON.stringify(diversityCohort) + ')' });
   const url = 'http://127.0.0.1:' + server.address().port + '/crystal-developer/';
   await send('Page.navigate', { url });
   let ready = false;
@@ -758,7 +768,12 @@ try {
   if (providerBatch) {
     assert.equal(report.requested, 4);
     assert.equal(report.converged + report.failed + report.excluded, 4);
-    assert.deepEqual(report.outcomes.map(row => row.cid), ['702','8857','2244','6334']);
+    assert.deepEqual(report.outcomes.map(row => row.cid), diversityCohort ?
+      ['241','5793','223','5234'] : ['702','8857','2244','6334']);
+    assert.equal(report.eligible, report.converged + report.failed);
+    assert.ok(report.outcomes.every(row => row.scientificAdmission === false &&
+      (row.outcome === 'converged' || typeof row.reason === 'string')));
+    report.cohort = diversityCohort ? 'aromatic-stereo-ion-mixture' : 'retained-four';
     if (report.saved) {
       const { retention } = report;
       delete report.retention;
