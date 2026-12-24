@@ -46,3 +46,21 @@ The [listing](https://github.com/wowo515151/crystal-developer/actions/runs/51455
 and [projection](https://github.com/wowo515151/crystal-developer/actions/runs/51456611581)
 checks provide separate evidence. Public route activation, portable Chain E,
 strict types and physical qualification remain open.
+
+## Project-free owned-workbench use
+
+In the owned workbench, the retained-plane panel can list the fixed JARVIS
+catalogue, check an explicit structure and Miller-index selection, and run the
+same native reciprocal-plane operation when no project is open. It uses the
+existing verified catalogue registry and admits only the fixed retained pack.
+With no project, save, saved-record, export and package-inspection controls are
+hidden. Opening a project restores those project-bound controls and their
+existing pack-pinning checks.
+
+The hosted [project-free check](https://github.com/wowo515151/crystal-developer/actions/runs/51513677095)
+at `b48c3037` selected JVASP-104 with indices `[0, 1, 0]`. Its result matched
+the native source-bound calculation. Projectless operation, unsupported
+12-site rejection, cancellation and stale-selection suppression passed. This
+did not open or save a project. The separate Chain E page and public route
+remain unchanged and do not expose this JARVIS selector. No measured-property
+or physical qualification is established.

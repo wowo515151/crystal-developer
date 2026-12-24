@@ -445,6 +445,15 @@ requests were rejected. The public route is inactive. Portable Chain E,
 strict types and physical qualification remain open. No measured properties
 are inherited.
 
+The owned-workbench retained-plane panel also supports project-free list,
+applicability check and explicit run against that fixed JARVIS pack. Its
+[hosted project-free check](https://github.com/wowo515151/crystal-developer/actions/runs/51513677095)
+at `b48c3037` matched the native result for JVASP-104 `[0, 1, 0]` and checked
+projectless controls, unsupported input, cancellation and stale-selection
+suppression. Save, saved-record and package controls are hidden without a
+project. This is an owned-workbench mode only; the separate Chain E page and
+public route remain inactive for retained JARVIS selection.
+
 The [actual-origin inert package check](https://github.com/wowo515151/crystal-developer/actions/runs/51451190747)
 exported and separately imported one authored incomplete package with three
 missing dependencies. Tampered packages were rejected and the active project
