@@ -1395,7 +1395,7 @@
     },
     {
       "path": "apps/web/cafes-field/view.mjs",
-      "sha256": "e09e0fe5d0dcfc0963151624c12e295ff6650b3a8efbd08050d99db2b8d4a77b"
+      "sha256": "d854a25e5b41c788dad2f46366e5f85ca7713316711902c974f90beecd5ba7c2"
     },
     {
       "path": "packages/data/src/cafes-browser-catalogue.mjs",
@@ -1419,7 +1419,7 @@
     },
     {
       "path": "apps/headless/src/cafes-field-records.mjs",
-      "sha256": "4a9df6252b7491f7c067ff5c49dc231d149b66c6322f001f3cff303971c51f17"
+      "sha256": "eddd97e9f03aa251692a26f412e57f06054ea308e51fddcf426f86584abd1adb"
     },
     {
       "path": "packages/chains/src/mgo-recovery-projection.ts",

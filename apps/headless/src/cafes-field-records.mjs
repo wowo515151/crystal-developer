@@ -98,6 +98,25 @@ export async function inspectCafesFieldPackage(text, signal) {
   const opened = await inspectProjectResearchPackageArtifacts(text, store.services, sha256Text);
   active(signal);
   const latest = opened.original.revisions.at(-1); check(latest);
+  const evidence = await inspectCafesFieldRecords(latest.document.authoredRecords, signal);
+  active(signal);
+  const { completeness, dependencies, entries, replayCompatibility } = opened.manifest;
+  const accepted = evidence.entries.filter(row => row.status === 'integrity-checked-untrusted');
+  const review = {
+    revisionCount: opened.original.revisions.length,
+    otherAuthoredRecords: latest.document.authoredRecords.length - evidence.entries.length,
+    completeness: completeness.state, reasons: completeness.reasons,
+    inventory: completeness.dependencyInventory,
+    declaredReplay: replayCompatibility.state, declaredBlockers: replayCompatibility.blockers,
+    requiredGaps: entries.filter(e => e.required && e.availability !== 'included')
+      .map(({ id, kind, availability, unavailableReason }) => ({ id, kind, availability, reason: unavailableReason ?? null })),
+    dependencies: dependencies.map(({ kind, id, version, availability, sha256, bytes, rightsStatus, unavailableReason }) =>
+      ({ kind, id, version, availability, sha256, bytes, rightsStatus: rightsStatus ?? null, reason: unavailableReason ?? null })),
+    fieldRecords: accepted.length, invalidRecords: evidence.entries.length - accepted.length,
+    distinctFrames: new Set(accepted.map(row => row.record.observation.source.geometryFrameSHA256)).size,
+    externalFieldPayloads: new Set(accepted.map(row => row.record.observation.source.compressedPayloadSHA256)).size,
+    fieldAttribution: accepted.length ? attribution : null
+  };
   return freeze({ packageSHA256: opened.manifest.integrity.sha256, projectId: opened.original.id, revision: latest.revision,
-    evidence: await inspectCafesFieldRecords(latest.document.authoredRecords, signal), imported: false, executed: false, authority: 'none' });
+    review, evidence, imported: false, executed: false, authority: 'none' });
 }

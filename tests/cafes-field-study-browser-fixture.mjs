@@ -47,6 +47,13 @@ try {
   const packageText = el('package').value, beforeReopen = reads;
   phase = 'reopen'; el('reopen').click(); await wait(() => status('Package inspected'));
   const opened = JSON.parse(el('result').textContent), entry = opened.evidence.entries[0];
+  const disclosure = opened.review;
+  check(!el('review').hidden && el('history').textContent.includes(opened.projectId) &&
+    el('completeness').textContent.includes('Package: incomplete') &&
+    el('completeness').textContent.includes('External field payloads: 1') &&
+    el('attribution').textContent.includes(entry.record.attribution.doi) &&
+    el('attribution').textContent.includes(entry.record.attribution.licenseURL) &&
+    el('attribution').textContent.includes(entry.record.attribution.changes));
   check(el('open').disabled && !el('selection').options.length);
   check(el('observation').hidden && !el('values').rows.length && !el('identity').textContent);
   check(opened.executed === false && opened.authority === 'none' && entry.status === 'integrity-checked-untrusted' &&
@@ -56,6 +63,7 @@ try {
   const invalid = await inspectCafesFieldRecords([bad]); check(invalid.entries[0].status === 'invalid');
   el('package').value = packageText.replace(entry.record.observation.derivedCubeSHA256, '0'.repeat(64));
   el('reopen').click(); await wait(() => status('Package rejected')); check(reads === beforeReopen);
+  check(el('review').hidden && !el('history').textContent && !el('attribution').textContent);
   phase = 'stale-project';
   el('saved').click(); await wait(() => !el('open').disabled);
   const draft = el('package').value;
@@ -91,7 +99,7 @@ try {
     'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') },
     body: JSON.stringify({ ok: true, displayed, saved, record: entry.record, opened: { executed: opened.executed, authority: opened.authority },
       cancelled: true, staleSelection: true, staleProject: true, tamperRejected: true, tableParity: true,
-      clearedExport: true, preservedDraft: true, separateInspection: true, inertReads: reads === beforeReopen + 1 }) });
+      clearedExport: true, preservedDraft: true, separateInspection: true, disclosure, inertReads: reads === beforeReopen + 1 }) });
 } catch {
   await originalFetch('/__cafes-result', { method: 'POST', headers: { 'content-type': 'application/json',
     'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify({ ok: false, phase }) });

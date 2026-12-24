@@ -98,6 +98,12 @@ try {
   timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
   const report = await outcome;
   check(report.ok, 'BROWSER_FIXTURE_' + (/^[a-z-]{1,30}$/.test(report.phase ?? '') ? report.phase : 'UNKNOWN'));
+  const review = report.disclosure;
+  check(review.fieldRecords === 1 && review.invalidRecords === 0 && review.revisionCount === 2 &&
+    review.otherAuthoredRecords === 0 && review.externalFieldPayloads === 1 && review.distinctFrames === 1 &&
+    review.completeness === 'incomplete' && review.inventory === 'unknown' &&
+    review.requiredGaps.some(e => e.id === 'entry:events' && e.reason === 'not-retained') &&
+    isDeepStrictEqual(review.fieldAttribution, report.record.attribution), 'PACKAGE_DISCLOSURE');
   check(isDeepStrictEqual(report.displayed, native[0]) && isDeepStrictEqual(report.saved, report.displayed) &&
     isDeepStrictEqual(report.record.observation, report.displayed) && report.record.selection.sampleId === selections[0].sampleId &&
     isDeepStrictEqual(report.record.selection.indices, selections[0].indices) &&
@@ -110,6 +116,8 @@ try {
     recordSHA256: report.record.sha256, displayedCubeSHA256: report.displayed.derivedCubeSHA256,
     savedAndExportedMatch: true, tableParity: true, inertReopen: true, cancelled: true, staleSelection: true, staleProject: true, tamperRejected: true,
     clearedExport: true, preservedDraft: true, savedSelectionReset: true, separateInspection: true,
+    packageReview: { revisions: review.revisionCount, externalFields: review.externalFieldPayloads,
+      inventory: review.inventory, completeness: review.completeness, omittedSessionLog: true, noticeChecked: true },
     scope: 'one CAFES field saved and inspected inertly across three opt-in project sessions' };
 } finally {
   clearTimeout(timer);

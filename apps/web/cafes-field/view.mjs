@@ -39,6 +39,12 @@ export function mountCafesField(root, project = null) {
       </section>
       <label>Research package JSON <textarea data-part="package" rows="4" maxlength="2097152"></textarea></label>
       <button data-part="reopen">Inspect package without execution</button>
+      <section data-part="review" hidden aria-label="Project package contents">
+        <h3>Before sharing this package</h3>
+        <p data-part="history"></p>
+        <p data-part="completeness"></p>
+        <p data-part="attribution"></p>
+      </section>
     </fieldset>` : ''}`;
   const el = name => root.querySelector('[data-part="' + name + '"]');
   let rows = [], epoch = 0, controller = null, disposed = false, live = null, snapshot = null, saved = [], saving = false;
@@ -106,6 +112,10 @@ export function mountCafesField(root, project = null) {
     el('observation').hidden = true;
     for (const name of ['identity','method','quantity','values']) el(name).replaceChildren();
     if (project) el('save').disabled = true;
+    if (project) {
+      el('review').hidden = true;
+      for (const part of ['history','completeness','attribution']) el(part).replaceChildren();
+    }
   }
   function clearSavedChoices() {
     saved = [];
@@ -260,6 +270,18 @@ export function mountCafesField(root, project = null) {
       invalidate(); const token = epoch, text = input.value;
       try {
         const opened = await project.inspectPackage(text); if (!current(token) || text !== input.value) return;
+        const r = opened.review;
+        el('history').textContent = 'Project ' + opened.projectId + ' · ' + r.revisionCount + ' revisions. ' +
+          'Latest revision: ' + r.fieldRecords + ' field records across ' + r.distinctFrames +
+          ' frames, ' + r.invalidRecords + ' invalid fields and ' + r.otherAuthoredRecords + ' other authored records.';
+        el('completeness').textContent = 'Package: ' + r.completeness + ' · Dependency inventory: ' + r.inventory +
+          ' · Required gaps: ' + r.requiredGaps.length + ' · External field payloads: ' + r.externalFieldPayloads +
+          '. The saved field records omit payloads and runtime. Review all revisions before sharing.';
+        const credit = r.fieldAttribution;
+        el('attribution').textContent = credit ? credit.creators.join(' and ') + ', ' + credit.title + '. DOI ' +
+          credit.doi + ' · ' + credit.license + ' · ' + credit.licenseURL + ' · ' + credit.changes
+          : 'No integrity-checked CAFES attribution is available.';
+        el('review').hidden = false;
         clearSavedChoices(); show(opened); status('Package inspected as untrusted data. No evaluation was run.');
       } catch { if (current(token)) status('Package rejected.'); }
     };
