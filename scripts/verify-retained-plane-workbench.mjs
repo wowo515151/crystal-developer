@@ -131,9 +131,18 @@ try {
       report.screened.filter(item => item.eligible).length === 25, 'SCREEN_COUNT');
     check(report.compared?.length === 28 && new Set(report.compared.map(item => item.id)).size === 28,
       'COMPARED_COUNT');
+    const referenceHashes = {};
     for (const cell of report.cells) {
       const retained = await inspectRetainedStructure({ operation: 'inspect', structureId: cell.structureId });
       check(retained.structureSHA256 === cell.hash && retained.structure.sites.length === cell.sites, 'CELL_IDENTITY');
+      const sourceId = cell.structureId.split(':').at(-2);
+      if (report.indexedCells.includes(sourceId)) {
+        const { periodic, lattice, sites } = retained.structure;
+        const expectedCell = { structureId: cell.structureId, periodic, lattice,
+          sites: sites.map(site => ({ id: site.id, element: site.species[0].element, fractional: site.fractional })) };
+        check(isDeepStrictEqual(cell.reference, expectedCell), 'CELL_REFERENCE');
+        referenceHashes[sourceId] = sha(Buffer.from(JSON.stringify(expectedCell)));
+      } else check(cell.reference === null, 'UNLISTED_CELL_REFERENCE');
       const item = report.screened.find(entry => entry.id === cell.structureId);
       check(item?.sites === cell.sites && item.eligible === (cell.sites <= 12) &&
         item.reason === (item.eligible ? 'Eligible' : 'Operator supports 1–12 sites'), 'SCREEN_SELECTION');
@@ -149,7 +158,8 @@ try {
         'PLANE_COMPARE_PARITY');
     }
     result = { commit: expected, runId: process.env.GITHUB_RUN_ID, buildManifestSHA256: built.manifestSHA256,
-      fixtureSHA256: sha(fixture), electronicIndex: { filenames: report.indexedCells, absent: 25, verifiedElectronicModels: 0 },
+      fixtureSHA256: sha(fixture), electronicIndex: { filenames: report.indexedCells, absent: 25, referenceHashes,
+        verifiedElectronicModels: 0 },
       selected: 'JVASP-104', millerIndices: [0,1,0], parity: true,
       inspectedCells: report.cells.length, inspectedSites: report.cells.reduce((sum, cell) => sum + cell.sites, 0),
       comparison: { completed: 25, excluded: 3, failed: 0, sourceAndArtifactParity: true, explicitResume: true,

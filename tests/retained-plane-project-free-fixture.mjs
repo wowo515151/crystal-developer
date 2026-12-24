@@ -42,7 +42,8 @@ try {
       if (seen.has(id)) throw Error('SELECTION');
       seen.add(id);
       choose(id);
-      if (!el('cell').hidden || el('cell-source').textContent || el('inspect-cell').disabled) throw Error('SELECTION');
+      if (!el('cell').hidden || el('cell-source').textContent || el('inspect-cell').disabled ||
+          !el('basis-review').hidden || el('basis-reference').value) throw Error('SELECTION');
       el('inspect-cell').click();
       await wait(() => !el('cell').hidden || el('status').textContent === 'Source cell unavailable.');
       const inspected = JSON.parse(el('cell-source').textContent);
@@ -60,7 +61,17 @@ try {
         if (cells[0].textContent !== String(i + 1) || !cells[1].textContent.includes(site.species[0].element) ||
             !site.fractional.every((value, j) => cells[j + 2].textContent === value.toFixed(6))) throw Error('SELECTION');
       }
-      cells.push({ structureId: structure.id, hash: inspected.structureSHA256, sites: structure.sites.length });
+      let reference = null;
+      if (candidates.has(id)) {
+        if (el('basis-review').hidden || !el('basis-reference').readOnly) throw Error('BASIS_VISIBILITY');
+        const packet = JSON.parse(el('basis-reference').value);
+        if (packet.retained.structureId !== structure.id || packet.structureSHA256 !== inspected.structureSHA256 ||
+            packet.electronicFile.fileId !== candidates.get(id) || packet.electronicFile.status !== 'filename-only' ||
+            packet.modelAvailable !== false || packet.externalCellTransform !== null || packet.sitePermutation !== null ||
+            packet.orbitalOrder !== null || packet.spinConvention !== null) throw Error('BASIS_AUTHORITY');
+        reference = packet.retained;
+      } else if (!el('basis-review').hidden || el('basis-reference').value) throw Error('STALE_REFERENCE');
+      cells.push({ structureId: structure.id, hash: inspected.structureSHA256, sites: structure.sites.length, reference });
       const line = el('electronic'), source = line.querySelector('a');
       if (line.hidden || !line.textContent.includes(id) || !line.textContent.includes('Electronic calculation unavailable.') ||
           !el('run').disabled || el('result').textContent) throw Error('SELECTION');

@@ -3,6 +3,7 @@ import { runRetainedPlaneStudy, saveRetainedPlaneStudy, inspectRetainedPlaneReco
 import { projectVerifiedRetainedGeometry } from '../../../packages/chains/src/retained-geometry-projection.ts';
 import { inspectVerifiedRetainedStructure } from '../../../packages/data/src/retained-structure.ts';
 import { canonical } from '../../../packages/imports/src/json.ts';
+import { sha256Text } from '../../../packages/chains/src/sha256.ts';
 
 /** Explicit, disposable selection and execution in the owned workbench. */
 export function mountRetainedPlaneView(root, host) {
@@ -207,6 +208,9 @@ export function mountRetainedPlaneView(root, host) {
     }
   }
   function resetCell() {
+    el('basis-review').hidden = true;
+    el('basis-review').open = false;
+    el('basis-reference').value = '';
     el('cell').hidden = true;
     for (const part of ['cell-title','cell-origin','cell-rows','cell-sites','cell-source']) el(part).replaceChildren();
     el('inspect-cell').disabled = !el('structure').value;
@@ -237,6 +241,26 @@ export function mountRetainedPlaneView(root, host) {
       if (structure.id !== selected.structureId || lattice.convention !== 'row_vectors' || lattice.unit !== 'angstrom' ||
           sites.length !== selected.sites || provenance.sources[0].originalRecord !== selected.id)
         throw Error('Source cell identity unavailable.');
+      const candidate = candidates.get(selected.id);
+      if (candidate) {
+        const retained = { structureId: structure.id, periodic, lattice, sites: sites.map(site => {
+          if (site.species.length !== 1 || site.species[0].occupancy !== 1) throw Error('Ambiguous site occupancy.');
+          return { id: site.id, element: site.species[0].element, fractional: site.fractional };
+        }) };
+        const referenceSHA256 = await sha256Text(JSON.stringify(retained));
+        if (!ctx.valid() || el('structure').value !== selected.structureId) return;
+        if (referenceSHA256 !== candidate.referenceSHA256) throw Error('Source cell reference changed.');
+        const reference = {
+          schema: 'retained-cell-comparison@1', retained, referenceSHA256, structureSHA256, pack,
+          encoding: 'SHA-256 of UTF-8 JSON.stringify(retained) in listed key order',
+          source: data.sources, electronicFile: { article: 12473168, version: 1, fileId: candidate.id,
+            bytes: candidate.bytes, md5: candidate.md5, status: 'filename-only' },
+          externalCellTransform: null, sitePermutation: null, orbitalOrder: null, spinConvention: null,
+          modelAvailable: false
+        };
+        el('basis-reference').value = JSON.stringify(reference, null, 2);
+        el('basis-review').hidden = false;
+      }
       el('cell-title').textContent = selected.formula + ' · ' + selected.id + ' · ' + sites.length + ' sites';
       el('cell-origin').textContent = 'Periodic axes: ' + ['a','b','c'].filter((_, i) => periodic[i]).join(', ') +
         '. Computed cell from ' + provenance.methodId + '. External phase mapping: ' + provenance.phaseMatch + '.';
@@ -257,9 +281,12 @@ export function mountRetainedPlaneView(root, host) {
   // Versioned filename screen only. The electronic files are separate from the crystal pack.
   // Version 1 article metadata, GitHub run 51563436493. Sizes refer to unopened archives.
   const candidates = new Map([
-    ['JVASP-1002', { id: 23102750, bytes: 1670211 }],
-    ['JVASP-48', { id: 23102561, bytes: 2103160 }],
-    ['JVASP-5', { id: 23102543, bytes: 6782014 }]
+    ['JVASP-1002', { id: 23102750, bytes: 1670211, md5: '654b4324d65abeb58c013c1ef19db582',
+      referenceSHA256: '5fd22f8c754d2803a8992baf4f49465d5267ea647a5dd2a2dd3ed42ac2319b6b' }],
+    ['JVASP-48', { id: 23102561, bytes: 2103160, md5: '0939943f83e4d4c6837a1c7d519e0be0',
+      referenceSHA256: '2db6fdb745a98af40fd9c7281372ef791a8c57b186bea7e234df5937a9424d05' }],
+    ['JVASP-5', { id: 23102543, bytes: 6782014, md5: '0aa4d26e1592d0614436c9ad4adbca6c',
+      referenceSHA256: '33053de1f74b995b82c50f64b8676ed34cd7f878e43eff5522f04e232fa919c9' }]
   ]);
   function describeElectronicSource() {
     resetCell();
