@@ -118,7 +118,8 @@ export function mountRetainedPlaneView(root, host) {
     clear();
     resetCoverage();
     const millerIndices = ['h','k','l'].map(part => el(part).valueAsNumber);
-    const requested = choices.filter(item => !el('formula').value || item.formula === el('formula').value);
+    const requested = matchingStructures();
+    if (choices.length && !requested.length) { status('No structures match both filters.'); return; }
     if (!requested.length || millerIndices.some(x => !Number.isSafeInteger(x))) {
       status('Load structures and enter three integer indices.'); return;
     }
@@ -254,8 +255,11 @@ export function mountRetainedPlaneView(root, host) {
     }
   }
   // Versioned filename screen only. The electronic files are separate from the crystal pack.
+  // Version 1 article metadata, GitHub run 51563436493. Sizes refer to unopened archives.
   const candidates = new Map([
-    ['JVASP-1002', 23102750], ['JVASP-48', 23102561], ['JVASP-5', 23102543]
+    ['JVASP-1002', { id: 23102750, bytes: 1670211 }],
+    ['JVASP-48', { id: 23102561, bytes: 2103160 }],
+    ['JVASP-5', { id: 23102543, bytes: 6782014 }]
   ]);
   function describeElectronicSource() {
     resetCell();
@@ -266,7 +270,8 @@ export function mountRetainedPlaneView(root, host) {
     if (!selected) return;
     const file = candidates.get(selected.id);
     const message = file
-      ? 'Electronic model candidate for ' + selected.id + ': file ' + file + '. Cell and orbital basis unchecked. '
+      ? 'Electronic model candidate for ' + selected.id + ': file ' + file.id + '. ' + file.bytes +
+        ' bytes listed. Archive unopened. Cell, site order, spin and orbital basis unchecked. '
       : selected.id + ' has no matching filename in the three JARVIS-WTB 3D v1 lists. ';
     line.append(message + 'Electronic calculation unavailable.');
     if (file) {
@@ -279,11 +284,19 @@ export function mountRetainedPlaneView(root, host) {
       line.append(' ', citation);
     }
   }
+  function matchingStructures() {
+    const formula = el('formula').value;
+    const index = el('wtb').value;
+    return choices.filter(item => (!formula || item.formula === formula) &&
+      (!index || candidates.has(item.id) === (index === 'listed')));
+  }
   function filterStructures() {
     clear();
     resetCoverage();
-    const formula = el('formula').value;
-    const matches = choices.filter(item => !formula || item.formula === formula);
+    const matches = matchingStructures();
+    const listed = matches.filter(item => candidates.has(item.id)).length;
+    el('wtb-count').textContent = matches.length + ' of ' + choices.length + ' structures shown. ' +
+      listed + ' matching filenames across 1,407 indexed archives. No verified electronic models.';
     const select = el('structure');
     select.replaceChildren(new Option('Select a retained structure', ''));
     describeElectronicSource();
@@ -291,7 +304,8 @@ export function mountRetainedPlaneView(root, host) {
       const label = item.formula + ' · ' + item.id + ' · ' + item.sites + ' sites';
       select.add(new Option(label, item.structureId));
     }
-    status(matches.length + ' structures. Choose a source ID and check the plane indices. The 12-site limit applies to plane geometry only.');
+    status(matches.length ? matches.length + ' structures. Choose a source ID and check the plane indices. The 12-site limit applies to plane geometry only.'
+      : 'No structures match both filters.');
   }
   function projectChanged() {
     const current = host.current();
@@ -305,6 +319,9 @@ export function mountRetainedPlaneView(root, host) {
     describeElectronicSource();
     el('formula').replaceChildren(new Option('All formulas', ''));
     el('formula').disabled = true;
+    el('wtb').disabled = true;
+    el('wtb').value = '';
+    el('wtb-count').textContent = '';
     el('structure').replaceChildren(new Option('Select a retained structure', ''));
     status(current ? 'Load the retained catalogue for the active project.' :
       'Project-free inspection: load the retained catalogue or paste a package below. Saving and exporting require a project.');
@@ -344,6 +361,7 @@ export function mountRetainedPlaneView(root, host) {
       const formulas = [...new Set(choices.map(item => item.formula))].sort();
       el('formula').replaceChildren(new Option('All formulas', ''), ...formulas.map(f => new Option(f, f)));
       el('formula').disabled = false;
+      el('wtb').disabled = false;
       filterStructures();
     } catch (error) { if (!ctx || ctx.valid()) status(error.message || 'Catalogue unavailable.'); }
   }
@@ -476,6 +494,7 @@ export function mountRetainedPlaneView(root, host) {
   el('structure').addEventListener('input', stopComparison);
   el('eligible-only').addEventListener('change', listCoverage);
   el('formula').addEventListener('input', filterStructures);
+  el('wtb').addEventListener('input', filterStructures);
   el('inspect-cell').addEventListener('click', inspectCell);
   el('load').addEventListener('click', load);
   el('check').addEventListener('click', checkSelection);

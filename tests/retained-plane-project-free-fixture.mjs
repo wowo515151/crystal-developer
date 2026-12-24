@@ -71,6 +71,32 @@ try {
     }
   }
   if (seen.size !== 28) throw Error('SELECTION');
+  const byIndex = value => {
+    el('wtb').value = value;
+    el('wtb').dispatchEvent(new Event('input'));
+    return [...el('structure').options].slice(1).map(option => option.value.split(':').at(-2));
+  };
+  filter('');
+  const listed = byIndex('listed');
+  if (listed.length !== 3 || listed.some(id => !candidates.has(id)) || !el('wtb-count').textContent.includes('3 of 28'))
+    throw Error('INDEX');
+  filter('Si');
+  if (el('structure').options.length !== 2) throw Error('INTERSECTION');
+  choose('JVASP-1002');
+  if (!el('electronic').textContent.includes('1670211 bytes listed')) throw Error('SIZE');
+  const absentSi = byIndex('absent');
+  if (absentSi.length !== 1 || candidates.has(absentSi[0]) || !el('electronic').hidden || !el('run').disabled)
+    throw Error('STALE_INDEX');
+  filter('');
+  if (el('structure').options.length !== 26) throw Error('INDEX_COMPLEMENT');
+  byIndex('listed');
+  el('h').value = '0'; el('k').value = '1'; el('l').value = '0';
+  el('screen').click();
+  await wait(() => !el('screen-panel').hidden);
+  const indexedCells = [...el('screen-rows').rows].map(row => row.dataset.structureId.split(':').at(-2));
+  if (indexedCells.join(',') !== listed.join(',') || el('result').textContent) throw Error('INDEX_SCOPE');
+  byIndex('');
+  if (!el('screen-panel').hidden || el('screen-rows').rows.length) throw Error('INDEX_RESET');
   phase = 'screen';
   filter('');
   const indices = (h,k,l) => {
@@ -146,7 +172,7 @@ try {
   const stillProjectless = document.getElementById('project-id').value === '' && el('project-controls').hidden;
   if (!sourceBound || !saveUnavailable || !unsupported || !cancelled || !stale || !stillProjectless) throw Error('ASSERTION');
   await report({ ok: true, projectlessAtStart, stillProjectless, saveUnavailable, sourceBound, unsupported, cancelled,
-    stale, result, cells, screened, compared });
+    stale, result, cells, screened, compared, indexedCells, absentSi });
 } catch (error) {
   const codes = new Set(['PROJECT_PRESENT','LOAD_UNAVAILABLE','SELECTION','AUTO_RUN','ASSERTION']);
   const code = codes.has(error?.message) ? error.message : error?.message === 'TIMEOUT' ? 'TIMEOUT' : 'UNCLASSIFIED';
