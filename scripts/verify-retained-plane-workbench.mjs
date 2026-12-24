@@ -246,6 +246,21 @@ try {
     sourceLicense[0].unavailableReason === 'rights-unresolved' && sourceLicense[0].rightsStatus === 'unresolved', 'PACKAGE_SOURCE_DEPENDENCY');
   check(typeof report.packageText === 'string' && report.packageText.length > 0 &&
     JSON.parse(report.packageText).integrity.sha256 === report.inspected.packageSHA256, 'TRANSFER_BINDING');
+  const originalPackage = JSON.parse(report.packageText);
+  const originalNativeEntry = originalPackage.entries.find(item => item.id === 'entry:native-project');
+  check(originalNativeEntry?.availability === 'included' && typeof originalNativeEntry.data === 'string',
+    'NATIVE_HISTORY_EXPORT');
+  const originalNative = JSON.parse(originalNativeEntry.data);
+  const historyProjection = project => project.revisions.map(row => ({ revision: row.revision,
+    sourceHash: row.document.source.hash, inputHash: row.document.input.hash,
+    planeRecordHashes: row.document.authoredRecords.filter(item => item.kind === 'retained-jarvis-plane-study@1')
+      .map(item => item.sha256) }));
+  const packProjection = project => project.revisions.flatMap(row => row.document.packs)
+    .filter(pack => pack.id === 'crystal:real:curated-v1')
+    .map(pack => ({ id: pack.id, version: pack.version, manifestSHA256: pack.manifestSHA256 }));
+  check(originalNative.id === record.projectId && originalNative.revision === report.inspected.revision &&
+    originalNative.revisions.length === report.inspected.disclosure.revisionCount &&
+    originalNative.revisions.at(-1)?.revision === report.inspected.revision, 'NATIVE_HISTORY_ORIGINAL');
   transfer = report.packageText;
   const isolated = await runProfile('inert-reader', '#inspect');
   if (!isolated.ok) throw Error('FRESH_PROFILE_' + (['transfer','isolated-inspection','isolated-tamper','isolated-clear']
@@ -273,6 +288,11 @@ try {
   check(copy?.projectId === restored.binding.target && copy.revision === restored.binding.savedRevision &&
     /^[a-f0-9]{64}$/.test(copy.packageSHA256) && copy.packageSHA256 !== report.inspected.packageSHA256 &&
     copy.executed === false && copy.imported === false && copy.authority === 'none', 'REEXPORT_IDENTITY');
+  check(restarted.nativeProject?.id === copy.projectId && restarted.nativeProject.id !== originalNative.id &&
+    restarted.nativeProject.revision === originalNative.revision &&
+    isDeepStrictEqual(historyProjection(restarted.nativeProject), historyProjection(originalNative)) &&
+    isDeepStrictEqual(packProjection(restarted.nativeProject), packProjection(originalNative)),
+    'REEXPORT_NATIVE_HISTORY_AND_PACK');
   check(isDeepStrictEqual(copy.evidence, saved), 'REEXPORT_EVIDENCE');
   check(isDeepStrictEqual(copy.dependencyLedger, report.inspected.dependencyLedger), 'REEXPORT_DATA_RIGHTS');
   check(copy.disclosure.completeness === 'incomplete' && copy.disclosure.inventory === 'unknown' &&
