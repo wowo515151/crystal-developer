@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { spawnSync } from 'node:child_process';
 import { assertHostedEnvironment } from './acquisition.mjs';
 import { assertNoRootExtensions } from './bootstrap-policy.mjs';
@@ -9,6 +10,7 @@ import { assertReleaseBinding } from './release-binding.mjs';
 import { browserErrorMetadata } from './hosted-browser.mjs';
 import { publicationFetch, PublicationFetchError } from './publication-fetch.mjs';
 const expectedURL = 'https://wowo515151.github.io/crystal-developer/';
+const frameBoundaryTarget = { sourceCommit: 'e30a1204735b954ab3e319a6eb49501094c76a78', runId: '51440325522', pagesArtifactId: '17708556861' };
 const sha = value => createHash('sha256').update(value).digest('hex');
 const report = { schema: 1, task: 'CD-020', state: 'running', kind: 'actual-pages-origin',
   sourceRepository: process.env.GITHUB_REPOSITORY, sourceCommit: process.env.GITHUB_SHA, sourceRef: process.env.GITHUB_REF,
@@ -37,6 +39,74 @@ async function bytes(relative, limit = 4 * 1024 * 1024) {
   return { body, type };
 }
 async function json(relative, limit) { const result = await bytes(relative, limit); assert.match(result.type, /application\/json/i); return JSON.parse(result.body); }
+async function observeFrameBoundary() {
+  const server = createServer((request, response) => {
+    if (request.method !== 'GET' || request.url !== '/') { response.writeHead(404); response.end(); return; }
+    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store',
+      'content-security-policy': "default-src 'none'; frame-src https://wowo515151.github.io; object-src 'none'; base-uri 'none'",
+      'x-content-type-options': 'nosniff' });
+    response.end('<!doctype html><html><head><meta charset="utf-8"><title>CD-079 boundary host</title></head><body></body></html>');
+  });
+  let context;
+  try {
+    await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+    const address = server.address(); assert.ok(address && typeof address === 'object' && Number.isInteger(address.port));
+    context = await browser.newContext({ viewport: { width: 800, height: 600 } });
+    const framePage = await context.newPage(), targetURL = expectedURL + '?cd079-frame=' + frameBoundaryTarget.sourceCommit;
+    const observation = { sourceCommit: frameBoundaryTarget.sourceCommit, project: 'first-party ephemeral loopback page to public project origin',
+      targetStatus: null, targetResponsePolicy: null, frameLoadEvent: false, targetFrameLocationObserved: false,
+      browserPolicyDiagnostic: null, result: 'unclassified' };
+    let resolveTargetFrame;
+    const targetFrameSeen = new Promise(resolve => { resolveTargetFrame = resolve; });
+    framePage.on('response', response => {
+      if (response.url() !== targetURL) return;
+      const headers = response.headers();
+      observation.targetStatus = response.status();
+      observation.targetResponsePolicy = Object.fromEntries(['content-security-policy', 'x-frame-options', 'cross-origin-opener-policy',
+        'cross-origin-embedder-policy', 'cross-origin-resource-policy', 'x-content-type-options'].map(name => [name, headers[name] ?? null]));
+      save();
+    });
+    framePage.on('console', message => {
+      if (message.type() !== 'error') return;
+      const value = message.text();
+      if (/x-frame-options/i.test(value)) observation.browserPolicyDiagnostic = 'X_FRAME_OPTIONS_BLOCK';
+      else if (/frame-ancestors/i.test(value)) observation.browserPolicyDiagnostic = 'CSP_FRAME_ANCESTORS_BLOCK';
+      if (observation.browserPolicyDiagnostic) save();
+    });
+    await framePage.exposeFunction('__cd079RecordTargetFrame', value => {
+      if (value === targetURL) { observation.targetFrameLocationObserved = true; resolveTargetFrame(true); save(); }
+    });
+    await framePage.addInitScript(expectedTargetURL => {
+      if (location.href === expectedTargetURL) {
+        void window.__cd079RecordTargetFrame(location.href).catch(() => {});
+      }
+    }, targetURL);
+    await framePage.goto('http://127.0.0.1:' + address.port + '/', { waitUntil: 'load', timeout: 10000 });
+    observation.frameLoadEvent = await framePage.evaluate(url => new Promise(resolve => {
+      const frame = document.createElement('iframe'); frame.title = 'CD-079 isolated publication boundary observation';
+      const timer = setTimeout(() => resolve(false), 10000);
+      frame.addEventListener('load', () => { clearTimeout(timer); resolve(true); }, { once: true });
+      frame.addEventListener('error', () => { clearTimeout(timer); resolve(false); }, { once: true });
+      frame.src = url; document.body.append(frame);
+    }), targetURL);
+    const scriptObserved = await Promise.race([targetFrameSeen, new Promise(resolve => setTimeout(() => resolve(false), 3000))]);
+    const childFrame = framePage.frames().find(item => item !== framePage.mainFrame());
+    const childURL = childFrame?.url() ?? '';
+    observation.targetFrameLocationObserved ||= scriptObserved === true;
+    if (observation.targetFrameLocationObserved && childURL === targetURL) observation.result = 'target-document-observed-in-cross-origin-frame';
+    else if (observation.browserPolicyDiagnostic) observation.result = 'browser-reported-frame-policy-block';
+    else if (observation.frameLoadEvent) observation.result = 'frame-load-event-with-target-document-unconfirmed';
+    else observation.result = 'no-frame-load-observed-within-bound';
+    observation.frameLocationMatchesTarget = childURL === targetURL;
+    observation.limitations = ['One hosted Chromium context and one exact published Pages release.',
+      'The loopback host is a disposable first-party blank document; no credentials, private storage, app writes or deployment.',
+      'Observation is not a browser-engine matrix, clickjacking assessment or general header-security qualification.'];
+    return observation;
+  } finally {
+    await context?.close().catch(() => {});
+    await new Promise(resolve => server.close(() => resolve()));
+  }
+}
 let browser, phase = 'policy-and-target-binding';
 try {
   assertHostedEnvironment(); assertNoRootExtensions(process.cwd()); save();
@@ -164,6 +234,14 @@ try {
   });
   assert.equal(guestHostAbsence.state, 'succeeded'); report.guestHostAbsence = { state: guestHostAbsence.state,
     diagnosticCodes: guestHostAbsence.diagnostics.map(item => typeof item.code === 'number' ? item.code : /^[A-Z0-9_]{1,64}$/.test(String(item.code)) ? item.code : 'UNCLASSIFIED') };
+  if (report.expectedBuild.sourceCommit === frameBoundaryTarget.sourceCommit) {
+    phase = 'cd079-exact-release-frame-boundary';
+    assert.equal(process.env.VERIFIED_PUBLICATION_TARGET, 'true', 'frame-boundary observation requires a verified historical target');
+    assert.equal(report.expectedBuild.runId, frameBoundaryTarget.runId);
+    assert.equal(report.expectedBuild.pagesArtifactId, frameBoundaryTarget.pagesArtifactId);
+    report.frameBoundary = await observeFrameBoundary();
+    report.checks.push('exact-release response policy and isolated loopback-to-Pages iframe observation'); save();
+  }
   const wasmURLs = new Set(inventory.files.filter(file => file.path.endsWith('.wasm')).map(file => new URL(file.path, expectedURL).href));
   report.expectedStopAbortRequests = report.requestFailures.filter(item => item.failure?.errorText === 'net::ERR_ABORTED' &&
     item.phase.startsWith('stop-probe:') && wasmURLs.has(item.url) && modes[item.phase.slice('stop-probe:'.length)]?.stop?.state === 'cancelled');
