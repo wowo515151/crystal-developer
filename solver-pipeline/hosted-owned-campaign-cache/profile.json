@@ -1870,8 +1870,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "ce948d35c88e323800d64a3483b23cba6f2f48d5",
-      "sha256": "826e36670705d52f559891f30e26048651304ccebc4066aa10d54a18c280f2fe"
+      "gitBlob": "304fa2cc4958b16b65509b5053a3e87933303455",
+      "sha256": "51be641c92f0484255c85ffc9a7de86c75bdc81d9d6752ac1d545df853ba1990"
     },
     {
       "path": "scripts/verify-campaign-cache-browser.mjs",
