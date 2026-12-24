@@ -390,8 +390,8 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-campaign-cache-fixture.mjs",
-      "gitBlob": "bd3b4c032932268c722e821d2ea08d722bc64b15",
-      "sha256": "885e0599e5231eb5662f6ad31a9094cc5977fa54694d3352aeec5d14a3c9959f"
+      "gitBlob": "ee0e5aeb2473235fcbee31b5daba7ec1436ac507",
+      "sha256": "53d751e1bb5e4f73c34309a6da6ce8c5c1e2bcc425716515d1cd7fd5eb3d4881"
     },
     {
       "path": "apps/web/owned-workbench/index.html",
@@ -1875,8 +1875,8 @@
     },
     {
       "path": "scripts/verify-campaign-cache-browser.mjs",
-      "gitBlob": "224a0b164a08ededa1d0597fdf7c7d39f726a6a2",
-      "sha256": "bfcd346755e50d3051430e391a101b754eaf9c3ae70d25086f65e919f02bce2d"
+      "gitBlob": "5fcbf367581aaf8543d44943b58b85e2c8aae81d",
+      "sha256": "ac70a03a341cae794e82a0d898ab0a5f1fa81a1ed59c1f9b4d9a1b1e0f8d917e"
     },
     {
       "path": "scripts/verify-owned-chain-campaign-browser.mjs",

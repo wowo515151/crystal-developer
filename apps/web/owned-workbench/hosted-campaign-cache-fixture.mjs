@@ -43,6 +43,108 @@ function checkDenominator(p) {
   check(value.requested === 5 && value.executable === 5, 'DENOMINATOR');
   return value;
 }
+function acquiredDenominator(p) {
+  const match = /^Local campaign · (\d+) requested · (\d+) executable ·/.exec(p('coverage').textContent);
+  check(match && Number(match[1]) === 4 && Number(match[2]) === 2, 'ACQUIRED_DENOMINATOR');
+  return { requested: 4, executable: 2 };
+}
+async function acquiredCacheCase() {
+  phase = 'ACQUIRED_CACHE_SETUP';
+  const { ChainAController } = await import('/packages/chains/src/chain-a-controller.js');
+  const { mountChainCampaign } = await import('/apps/web/chain-campaign/view.mjs');
+  const record = async (cid, dimension, scale) => {
+    const atoms = [[0,0,0],[scale,0,0],[scale,scale,0]].map(row =>
+      row.map(value => value.toFixed(4).padStart(10)).join('') + ' C');
+    const sdf = [cid, 'Authored synthetic fixture ' + dimension + 'D', '', '  3  0 V2000', ...atoms,
+      'M  END', '> <PUBCHEM_COMPOUND_CID>', cid, '', '$$$$', ''].join('\n');
+    return { cid, sourceUrl: 'https://pubchem.ncbi.nlm.nih.gov/compound/' + cid,
+      retrievalUrl: 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/' + cid + '/SDF?record_type=' + dimension + 'd',
+      retrievedAt: '2026-12-20T00:00:00Z', rights: 'Authored synthetic fixture; no provider retrieval.',
+      representation: 'PubChem SDF text returned by maintained client', dimension,
+      identityCheck: 'Embedded CID matches the requested CID.', sdf, sha256: await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sdf))
+        .then(bytes => Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2,'0')).join('')) };
+  };
+  const capture = { schemaVersion: 2, cids: ['11','12','13','14'], records: [
+    await record('11',3,1), await record('12',2,1),
+    { cid:'13', unavailable:{ code:'NOT_FOUND', message:'Authored fixture; no provider request.' } },
+    await record('14',3,2)
+  ] };
+  const study = new ChainAController();
+  check(await study.run(capture), 'ACQUIRED_STUDY'); study.select('11');
+  const container = document.createElement('div'); document.body.append(container);
+  const view = mountChainCampaign(container, { prefix:'fixture-cache-acquired-', getAcquiredStudy:() => study.campaignSnapshot() });
+  const p = panel(container.firstElementChild), settlements = [];
+  let cancelObserved = false, cancelAvailable = true;
+  const observer = new MutationObserver(() => {
+    const match = /^Settled (\d+)\/(\d+) executable · (\d+) requested · (\w+) · ([\w-]+) · ([\w-]+)$/.exec(status(p));
+    if (match && settlements.at(-1)?.settled !== Number(match[1])) settlements.push({
+      settled:Number(match[1]), executable:Number(match[2]), requested:Number(match[3]), id:match[4],
+      disposition:match[5], status:match[6] });
+    if (!cancelObserved && match?.[4] === 'cid11' && match[5] === 'executed' && match[6] === 'succeeded') {
+      const button = p('cancel');
+      if (button.disabled) cancelAvailable = false;
+      else { cancelObserved = true; button.click(); }
+    }
+  });
+  let importedView, importedContainer;
+  try {
+    selectCache(p, true);
+    observer.observe(p('status'), { childList:true, characterData:true, subtree:true });
+    phase = 'ACQUIRED_CACHE_INITIAL';
+    p('run-acquired').click();
+    await wait(() => status(p) === 'Campaign retained. Inspect coverage and row outcomes.');
+    observer.disconnect();
+    phase = 'ACQUIRED_CACHE_PARTIAL';
+    check(cancelObserved && cancelAvailable && acquiredDenominator(p).requested === 4, 'ACQUIRED_CANCEL');
+    const partial = await exported(p), partialCache = cache(p);
+    check(JSON.stringify(partial.evidence.acquiredCoverage.map(row=>row.status)) ===
+      JSON.stringify(['succeeded','ineligible','unavailable','skipped']) &&
+      partial.evidence.rows[0].status === 'succeeded' && partial.evidence.rows[1].status === 'skipped' &&
+      partialCache.entries === 2 && partialCache.computations === 2, 'ACQUIRED_PARTIAL_CACHE');
+    p('cache-clear').click(); const cleared = cache(p);
+    check(cleared.entries === 0 && cleared.bytes === 0 && acquiredDenominator(p).executable === 2, 'ACQUIRED_CLEAR');
+    phase = 'ACQUIRED_CACHE_RESUME';
+    p('resume').click(); await wait(() => status(p) === 'Campaign retained. Inspect coverage and row outcomes.');
+    const resumed = await exported(p), resumedCache = cache(p);
+    check(JSON.stringify(resumed.evidence.acquiredCoverage.map(row=>row.status)) ===
+      JSON.stringify(['succeeded','ineligible','unavailable','succeeded']) &&
+      same(resumed.evidence.rows[0], partial.evidence.rows[0]) && resumedCache.entries === 2 &&
+      resumedCache.computations === cleared.computations + 2, 'ACQUIRED_RESUME_CACHE');
+    phase = 'ACQUIRED_CACHE_REUSE';
+    p('run-acquired').click(); await wait(() => status(p) === 'Campaign retained. Inspect coverage and row outcomes.');
+    const repeated = await exported(p), repeatedCache = cache(p);
+    check(repeated.evidence.evidenceSHA256 === resumed.evidence.evidenceSHA256 &&
+      repeatedCache.entries === 4 && repeatedCache.hits === resumedCache.hits + 2 &&
+      repeatedCache.computations === resumedCache.computations + 2 && acquiredDenominator(p).requested === 4,
+      'ACQUIRED_REUSE');
+    p('cache-clear').click(); const finalClear = cache(p);
+    check(finalClear.entries === 0 && finalClear.bytes === 0 &&
+      acquiredDenominator(p).requested === 4 &&
+      (await exported(p)).evidence.evidenceSHA256 === repeated.evidence.evidenceSHA256, 'ACQUIRED_CLEAR_RETAINS');
+    phase = 'ACQUIRED_CACHE_IMPORT';
+    importedContainer = document.createElement('div'); document.body.append(importedContainer);
+    importedView = mountChainCampaign(importedContainer, { prefix:'fixture-cache-acquired-import-' });
+    const imported = panel(importedContainer.firstElementChild);
+    imported('project').value = repeated.text; imported('reopen').click();
+    await wait(() => status(imported).startsWith('Imported evidence checked') || status(imported).startsWith('Project rejected:'));
+    check(status(imported).startsWith('Imported evidence checked') && imported('resume').disabled &&
+      imported('coverage').textContent.startsWith('Imported, untrusted'), 'ACQUIRED_IMPORT_INERT');
+    selectCache(imported, true); const importedCache = cache(imported);
+    check(importedCache.entries === 0 && importedCache.hits === 0 && importedCache.computations === 0,
+      'ACQUIRED_IMPORT_NO_SEED');
+    return { denominator:{requested:4,executable:2}, partialStatuses:partial.evidence.acquiredCoverage.map(row=>row.status),
+      finalStatuses:repeated.evidence.acquiredCoverage.map(row=>row.status),
+      partial:{entries:partialCache.entries,computations:partialCache.computations},
+      cleared:{entries:cleared.entries,bytes:cleared.bytes},
+      resumed:{entries:resumedCache.entries,computations:resumedCache.computations},
+      repeated:{entries:repeatedCache.entries,hits:repeatedCache.hits,computations:repeatedCache.computations},
+      finalClear:{entries:finalClear.entries,bytes:finalClear.bytes},
+      imported:{entries:importedCache.entries,hits:importedCache.hits,computations:importedCache.computations,resumeDisabled:imported('resume').disabled},
+      retainedRow:same(resumed.evidence.rows[0], partial.evidence.rows[0]), cancelObserved,
+      unavailableAndIneligibleNotCached:partialCache.entries === 2 && partialCache.computations === 2 &&
+        partial.evidence.acquiredCoverage[1].status === 'ineligible' && partial.evidence.acquiredCoverage[2].status === 'unavailable' };
+  } finally { observer.disconnect(); view.dispose(); importedView?.dispose(); container.remove(); importedContainer?.remove(); }
+}
 const realFetch = fetch.bind(globalThis);
 let external = 0;
 globalThis.fetch = (url, init) => {
@@ -127,13 +229,15 @@ try {
     otherCache.hits === 0 && same(cache(owned), freshCache), 'INDEPENDENT');
   standalone('cache-clear').click();
   check(cache(standalone).entries === 0 && same(cache(owned), freshCache) && external === 0, 'CLEAR_INDEPENDENT');
+  const acquiredCache = await acquiredCacheCase();
   report = {ok:true, defaultOff:true, explicitEnable:true, baselineSHA256:baseline.evidence.evidenceSHA256,
     repeatedSHA256:repeated.evidence.evidenceSHA256, freshSHA256:fresh.evidence.evidenceSHA256,
     denominators:{baseline:baselineDenominator,first:firstDenominator,repeated:repeatedDenominator,
       partial:partialDenominator,resumed:resumedDenominator,fresh:freshDenominator,independent:otherDenominator},
     before, after, cleared, resumedCache, freshCache, otherCache,
     partial:partial.evidence.rows.map(r=>r.status), resumed:resumed.evidence.rows.map(r=>r.status),
-    retainedPrior:true, importedResume:false, importSeed:false, independentMounts:true, externalRequests:external};
-} catch { report = {ok:false, code:'FIXTURE_FAILURE'}; }
+    retainedPrior:true, importedResume:false, importSeed:false, independentMounts:true, externalRequests:external,
+    acquiredCache};
+} catch { report = {ok:false, phase, code:'FIXTURE_FAILURE'}; }
 await realFetch('/__campaign_cache_result', {method:'POST', headers:{'Content-Type':'application/json',
   'X-Fixture-Nonce':new URL(location.href).searchParams.get('nonce')}, body:JSON.stringify(report)});

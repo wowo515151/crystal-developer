@@ -8,11 +8,15 @@ import { sendLocalText } from './local-static-host.mjs';
 
 const check = (condition, code) => { if (!condition) throw Object.assign(new Error(), { safeCode: code }); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
-const allowedStages = new Set(['STARTUP','PROFILE','IDENTITY','BROWSER_VERSION','SOURCE_PINS','BUILD','SERVER','BROWSER_START','FIXTURE_REPORT','ASSERTIONS','CLEANUP','COMPLETE']);
+const allowedStages = new Set(['STARTUP','PROFILE','IDENTITY','BROWSER_VERSION','SOURCE_PINS','BUILD','SERVER','BROWSER_START','FIXTURE_REPORT',
+  'ACQUIRED_CACHE_SETUP','ACQUIRED_CACHE_INITIAL','ACQUIRED_CACHE_PARTIAL','ACQUIRED_CACHE_RESUME','ACQUIRED_CACHE_REUSE','ACQUIRED_CACHE_IMPORT',
+  'ASSERTIONS','CLEANUP','COMPLETE']);
 const allowedCodes = new Set(['SCOPE','IDENTITY','BROWSER_VERSION','SOURCE_PIN','BUILD_INPUT_CLOSURE','BUILD_MANIFEST',
   'OUTPUT_PATH','OUTPUT_PIN','FIXTURE_PIN','STANDALONE_ENTRY_PIN','HTML_BINDING','BODY_SIZE','REPORT_PARSE','SERVER_BIND',
   'BROWSER_SPAWN','BROWSER_SANDBOX_UNAVAILABLE','BROWSER_EXIT','BROWSER_TIMEOUT','FIXTURE_REPORTED_FAILURE',
-  'REPORT_ASSERTIONS','TEMP_CONTAINMENT','CLEANUP_UNCONFIRMED','STAGE']);
+  'FIXTURE_ACQUIRED_CACHE','REPORT_ASSERTIONS','TEMP_CONTAINMENT','CLEANUP_UNCONFIRMED','STAGE']);
+const acquiredFixtureStages = new Set(['ACQUIRED_CACHE_SETUP','ACQUIRED_CACHE_INITIAL','ACQUIRED_CACHE_PARTIAL',
+  'ACQUIRED_CACHE_RESUME','ACQUIRED_CACHE_REUSE','ACQUIRED_CACHE_IMPORT']);
 let stage = 'STARTUP';
 let failureStage = null;
 let cleanup = { stage: 'NOT_STARTED', browserExitObserved: false, groupSignal: null, serverClosed: false, tempRemoved: false };
@@ -121,6 +125,9 @@ try {
   const hash = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
   const counters = value => value && ['entries','bytes','hits','misses','evictions','computations']
     .every(key => Number.isSafeInteger(value[key]) && value[key] >= 0);
+  if (report?.ok !== true && report?.code === 'FIXTURE_FAILURE' && acquiredFixtureStages.has(report?.phase)) {
+    mark(report.phase); check(false, 'FIXTURE_ACQUIRED_CACHE');
+  }
   check(report?.ok === true, 'FIXTURE_REPORTED_FAILURE');
   mark('ASSERTIONS');
   check(report.defaultOff === true && report.explicitEnable === true &&
@@ -137,6 +144,19 @@ try {
     JSON.stringify(report.resumed) === JSON.stringify(['succeeded','duplicate','succeeded','validation-failed','operator-failed']) &&
     report.retainedPrior === true && report.importedResume === false && report.importSeed === false &&
     report.independentMounts === true && report.externalRequests === 0, 'REPORT_ASSERTIONS');
+  const acquired = report.acquiredCache;
+  check(acquired?.denominator?.requested === 4 && acquired.denominator.executable === 2 &&
+    JSON.stringify(acquired.partialStatuses) === JSON.stringify(['succeeded','ineligible','unavailable','skipped']) &&
+    JSON.stringify(acquired.finalStatuses) === JSON.stringify(['succeeded','ineligible','unavailable','succeeded']) &&
+    acquired.partial?.entries === 2 && acquired.partial.computations === 2 &&
+    acquired.cleared?.entries === 0 && acquired.cleared.bytes === 0 &&
+    acquired.resumed?.entries === 2 && acquired.resumed.computations === 4 &&
+    acquired.repeated?.entries === 4 && acquired.repeated.hits === 2 && acquired.repeated.computations === 6 &&
+    acquired.finalClear?.entries === 0 && acquired.finalClear.bytes === 0 &&
+    acquired.imported?.entries === 0 && acquired.imported.hits === 0 && acquired.imported.computations === 0 &&
+    acquired.imported.resumeDisabled === true && acquired.retainedRow === true &&
+    acquired.cancelObserved === true && acquired.unavailableAndIneligibleNotCached === true,
+    'ACQUIRED_CACHE_ASSERTIONS');
   const denominatorSummary = Object.fromEntries(['baseline','first','repeated','partial','resumed','fresh','independent']
     .map(key => [key, { requested: 5, executable: 5 }]));
   resultReport = { sourceCommit: expected, probeId: probe, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
@@ -146,9 +166,9 @@ try {
       freshSHA256: report.freshSHA256, denominators: denominatorSummary,
       cache: { before: report.before, after: report.after, cleared: report.cleared,
         resumed: report.resumedCache, fresh: report.freshCache, independent: report.otherCache },
-      partial: report.partial, resumedRows: report.resumed },
+      partial: report.partial, resumedRows: report.resumed, acquired: report.acquiredCache },
     profileScope: profile.scope,
-    scope: 'Actual owned-workbench and standalone campaign cache controls with declared synthetic points. Cache reuse, denominator preservation across cancel/resume, cleared-cache owner resume, and one later fresh run only; no CPU preemption, durable resume, live provider or scientific admission.' };
+    scope: 'Owned-workbench and standalone campaign cache controls: declared synthetic points plus a separate authored 4-requested/2-executable acquired-study panel. Cache clear, retained resume, repeated cache reuse and inert-import non-seeding only; no live provider retrieval, CPU preemption, durable resume or scientific admission.' };
 } catch (error) {
   failureStage = stage;
   throw error;
