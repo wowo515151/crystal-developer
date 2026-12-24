@@ -28,6 +28,15 @@ assert.deepEqual(spec.members, { 'package/dist/openchemlib.js': 'openchemlib.js'
 // Hosted fixture only. Each lane has one outstanding request because the
 // production single-study worker does not attach a request ID to its reply.
 function workerMatrixProbe() {
+  // Capture only local source coordinates and a fixed error class from page boot.
+  let startup = 'NO_EXCEPTION';
+  window.addEventListener('error', event => {
+    if (startup !== 'NO_EXCEPTION' || !event.filename?.startsWith(location.origin + '/')) return;
+    const module = new URL(event.filename).pathname.split('/').pop();
+    const kind = ['SyntaxError', 'TypeError', 'ReferenceError', 'RangeError'].includes(event.error?.name)
+      ? event.error.name : 'OTHER';
+    startup = kind + '_' + (/^[a-z0-9-]{1,80}\.m?js$/.test(module) ? module : 'local') + '_' + event.lineno;
+  });
   const path = new URL('./dataviewer/solvers/adapters/openchemlib-worker.mjs', location.href);
   const jobs = ['CCO', 'CC(=O)OC', 'CCC', 'CC(C)=O', 'CCC', 'CC(C)=O', 'CCO', 'CC(=O)OC'];
   const check = (ok, code) => { if (!ok) throw Error(code); };
@@ -135,7 +144,11 @@ function workerMatrixProbe() {
     const wait = async (condition, phase = 'BATCH') => {
       const end = performance.now() + 15000;
       while (!condition()) {
-        check(performance.now() < end, 'PANEL_TIMEOUT_' + phase);
+        if (performance.now() >= end) {
+          const attached = document.querySelector('#pubchem-mmff94-panel [data-part="prepare"]');
+          throw Error('PANEL_TIMEOUT_' + phase + '_' + document.readyState + '_' + startup +
+            (attached ? '_MOUNTED' : '_UNMOUNTED') + (document.getElementById('molecule-search')?.disabled ? '_BUSY' : '_IDLE'));
+        }
         await new Promise(resolve => setTimeout(resolve, 10));
       }
     };
@@ -143,7 +156,7 @@ function workerMatrixProbe() {
     const cids = ['702', '6584', '2244', '6334', '180'];
     const byId = id => document.getElementById(id);
     const field = byId('identity-cids'), add = byId('identity-add'), feedback = byId('identity-list-status');
-    await wait(() => document.readyState === 'complete' && !byId('molecule-search').disabled &&
+    await wait(() => document.readyState !== 'loading' && !byId('molecule-search').disabled &&
       !!byId('pubchem-mmff94-panel').querySelector('[data-part="prepare"]'), 'PICKER_BOOT');
     const select = async cid => {
       byId('molecule-query').value = cid;
