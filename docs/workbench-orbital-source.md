@@ -84,3 +84,30 @@ identity. Browser binary identity remains unavailable. Earlier runs
 property-count limit in the package codec; the correction retained that limit.
 The result covers the private pinned water fixture and focused DOM keyboard
 events, without establishing scientific validity or public deployment.
+
+## Retain and reopen an aluminium layer pair
+
+The owned workbench can save the two ordered sets of 16 samples as one
+native orbital observation. In a selected project, choose **Retain
+observation in project** after inspecting the two layers. **Inspect saved
+observations** reads the record as untrusted evidence. Export the project
+research package, inspect its text, then use **Restore as new project** in
+the project panel to import it. Restoring requires a separate explicit
+click. Open the new project and inspect its saved observation to confirm
+the source order and sample count survived.
+
+Hosted Chrome run
+[51589550731](https://github.com/wowo515151/crystal-developer/actions/runs/51589550731)
+saved the 32 samples for k = 49 then k = 17, inspected the project record,
+exported and inspected the package, restored it as a new project, and
+reopened the imported record. The 32 indices and sample values retained
+their order and record hash. The importer marked the evidence untrusted
+and reported no execution or replay. A bounded independent CUBE decode
+checked 34 values in the run, including the 16 pointwise layer differences.
+
+The receipt is
+`.runtime/cd074-al-layer-project-roundtrip-20261224-v1/receipt.json`.
+This checks storage and package continuity for the selected fixture. It
+does not qualify density units, normalization, orbital character, electronic
+states or transport. The source observation retains its existing no-execution
+authority.
