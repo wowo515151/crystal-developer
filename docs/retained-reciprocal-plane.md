@@ -86,6 +86,28 @@ compared all three cells with the native reader and verified that changing
 the selection removed the previous reference. The listed MD5 describes
 the external archive. It cannot verify a cell transformation.
 
+### Compare another site order
+
+Paste the object inside `retained` into **Cell JSON to compare locally**
+as a format example. For an independent check, substitute the other
+cell's actual lattice and sites. Keep the selected structure ID, three
+periodic flags, angstrom row vectors and fractional coordinates in the
+same origin and basis. Choose **Compare cell and site order**.
+
+For example, a result of **2, 1** maps the first supplied site to retained
+row 2 and the second to row 1. Each element and position must match one
+unused row uniquely. Whole translations along periodic axes are allowed.
+The per-component tolerance is 0.000001 Å for lattice entries and
+0.000001 fractional units for positions. Each fractional component must
+lie between −1000 and 1000. Text is limited to 16,384 characters.
+
+The comparator reads geometry locally and clears the mapping on edits.
+Changing structures clears the pasted text. The result leaves model
+availability, file provenance, spin and orbital order unresolved. The
+[hosted check](https://github.com/wowo515151/crystal-developer/actions/runs/51588824184)
+uses reordered, translated copies of the three reference cells. Independent
+electronic archive cells are still needed.
+
 ## Find structures for a plane
 
 1. Load the catalogue. Choose **All formulas** or a single formula.
