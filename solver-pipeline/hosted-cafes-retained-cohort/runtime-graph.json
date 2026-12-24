@@ -27,6 +27,8 @@
     "electronic-pipeline/fixtures/cafes-qm9/catalogue/stage-report.json": "0b12fdd27ba24c6a47d046a487e77c351fbba393d63a8e4b15ea36fad83b3a9e",
     "packages/data/src/cafes-catalogue-selection.mjs": "3f78597b9191709dee77f5e3c35a6f3cdc47a4a33b5da49cb3b1e818b640689c",
     "packages/data/src/cafes-derived-field.mjs": "2d9d4eb03b9b27ea63b0c6110461e265add7f54eabe678550b8c5e46e102412a",
+    "packages/contracts/src/json.ts": "dbfb3d09323102d50bd10afc1949dce65dad51997192b1ebe5e44a782d67ce8a",
+    "packages/imports/src/json.ts": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e",
     "packages/sdk/src/cafes-catalogue-derived-agent.mjs": "050e22acc38ff78958ae8a7e1dc1a1b08a4f99dcff1ed0998624797c07dd0b60",
     "packages/sdk/src/cafes-catalogue-derived.mjs": "ed8aad9085c5a519e85cf0c8112bcf45f0b39d37c60d236bb9bb50e4d334ffd7",
     "tests/cafes-retained-cohort.mjs": "301036e5d847d97bcaf15dedfdf9d9766c42107520dbac973e891b2d0852129e",
