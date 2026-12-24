@@ -58,6 +58,14 @@ The other 30 are manifest entries without bytes in this build. Inclusion
 does not verify an asset: explicit inspection checks its length, compressed
 hash and decoded content.
 
+Selecting a manifest-only field shows that its data is missing from this
+release. Choosing **Inspect field** reports the specific release omission
+before the inspection operator or any field-data request starts. It leaves
+sample rows empty and retention disabled. The **Assets in this workbench
+release** filter returns to the locally available aluminium field.
+The hosted negative check for this behavior is
+[run 51602886279](https://github.com/wowo515151/crystal-developer/actions/runs/51602886279).
+
 The owned build includes the selected reviewed Materials Cloud Al density
 field and the pinned baseline manifest. Other fields may be listed by the
 manifest but remain unavailable when their files are absent. The owned
