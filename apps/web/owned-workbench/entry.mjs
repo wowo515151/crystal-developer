@@ -433,6 +433,7 @@ function openCatalogue() {
   return cataloguePromise;
 }
 const retainedPlaneView = mountRetainedPlaneView(byId('retained-plane-panel'), { current: () => session, openCatalogue,
+  prepareRestore: text => projectRestore.prepareInspection(text),
   changed: current => showProjectState(current) });
 window.addEventListener('pagehide', event => { if (!event.persisted) retainedPlaneView.dispose(); });
 const phaseId = 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-116:phase';

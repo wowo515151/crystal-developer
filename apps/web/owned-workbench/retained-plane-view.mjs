@@ -10,10 +10,12 @@ export function mountRetainedPlaneView(root, host) {
     manifestSHA256: '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3' });
   let generation = 0, controller, owner = Symbol('uninitialized'), revision, prepared, displayed;
   const status = text => { el('status').textContent = text; };
-  let inspection;
+  let inspection, reviewedText;
   function resetInspection() {
     inspection?.abort();
     inspection = undefined;
+    reviewedText = undefined;
+    el('prepare-restore').disabled = true;
     el('inspection').textContent = '';
     el('inspection-status').textContent = '';
     el('inspect').disabled = !el('package').value.trim();
@@ -157,6 +159,10 @@ export function mountRetainedPlaneView(root, host) {
         'Untrusted evidence. No project imported or study executed.'
       ].join(' · ');
       el('inspection').textContent = JSON.stringify(read, null, 2);
+      if (checked && checked === read.evidence.entries.length && typeof host.prepareRestore === 'function') {
+        reviewedText = text;
+        el('prepare-restore').disabled = false;
+      }
     } catch (error) {
       if (request.signal.aborted || el('package').value !== text) return;
       const code = ['VALIDATION_FAILED', 'INTEGRITY_MISMATCH', 'RESOURCE_LIMIT', 'REFERENCE_UNRESOLVED']
@@ -175,6 +181,15 @@ export function mountRetainedPlaneView(root, host) {
   el('read').addEventListener('click', readRecords);
   el('export').addEventListener('click', exportPackage);
   el('inspect').addEventListener('click', inspectPackage);
+  el('prepare-restore').addEventListener('click', () => {
+    if (!reviewedText || reviewedText !== el('package').value) { resetInspection(); return; }
+    if (!host.prepareRestore(reviewedText)) {
+      el('inspection-status').textContent = 'Finish the current restore or clear the text in the restore panel first.';
+      return;
+    }
+    el('package').value = '';
+    resetInspection();
+  });
   el('package').addEventListener('input', resetInspection);
   el('clear-package').addEventListener('click', () => { el('package').value = ''; resetInspection(); });
   el('cancel').addEventListener('click', () => { clear(); status('Operation cancelled.'); });

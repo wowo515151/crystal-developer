@@ -75,7 +75,7 @@ try {
   server = createServer(async (req, res) => {
     if (req.headers.host !== new URL(origin).host) { res.writeHead(400); res.end(); return; }
     if (req.method === 'GET' && req.url === '/__plane-transfer') {
-      if (!nonce || req.headers['x-fixture-nonce'] !== nonce || !transfer || profilesClosed !== 1) {
+      if (!nonce || req.headers['x-fixture-nonce'] !== nonce || !transfer || ![1,2].includes(profilesClosed)) {
         res.writeHead(403); res.end(); return;
       }
       res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' });
@@ -151,12 +151,23 @@ try {
     .includes(isolated.phase) ? isolated.phase.toUpperCase() : 'UNKNOWN'));
   check(!transfer && isolated.projectless === true && isolated.rejectedModification === true && isolated.cleared === true &&
     isDeepStrictEqual(isolated.inspected, report.inspected), 'FRESH_PROFILE_EVIDENCE');
+  transfer = report.packageText;
+  const restored = await runProfile('isolated-restore', '#restore');
+  if (!restored.ok) throw Error('RESTORE_' + (['transfer','isolated-inspection','isolated-tamper','isolated-clear',
+    'prepare','restore','dependencies','restart','imported-record'].includes(restored.phase) ? restored.phase.toUpperCase() : 'UNKNOWN'));
+  check(!transfer && restored.savedInIndexedDB === true && restored.noReplay === true && restored.preservedReview === true &&
+    /^project:[0-9a-f-]{36}$/.test(restored.binding?.target) && restored.binding.target !== record.projectId &&
+    restored.binding.sourceId === record.projectId && restored.binding.recordHash === record.sha256 &&
+    restored.binding.digest === report.inspected.packageSHA256 && restored.binding.savedRevision === report.inspected.revision &&
+    isDeepStrictEqual(restored.evidence, report.saved), 'RESTORE_IDENTITY');
   result = { commit: expected, runId: process.env.GITHUB_RUN_ID, buildManifestSHA256: built.manifestSHA256,
     fixtureSHA256: sha(fixture), selected: 'JVASP-104', millerIndices: [0,1,0], parity: true,
     sourceBindingSHA256: native.result.inputs.projection.bindingSHA256,
     artifactSHA256: native.result.outputs[0].artifact.sha256, unsupported: true, cancelled: true, stale: true,
     freshProfile: { projectless: true, inspectionParity: true, tamperRejected: true, cleared: true,
       imported: false, executed: false, authority: 'none' },
+    inertRestore: { newIdentity: true, originalOwnerPreserved: true, indexedDB: true, documentReload: true,
+      capturedLedgerCompared: true, pendingTextProtected: true, replayPerformed: false, executed: false, authority: 'none' },
     recordSHA256: record.sha256, packageSHA256: report.inspected.packageSHA256,
     retainedPackDependency: { availability: sourceData[0].availability, sha256: sourceData[0].sha256,
       referenceBytes: sourceData[0].bytes, rights: sourceLicense[0].rightsStatus },
@@ -170,6 +181,6 @@ try {
   check(dirname(actual) === parent && actual.startsWith(resolve(parent, 'retained-plane-workbench-')), 'TEMP_CONTAINMENT');
   rmSync(actual, { recursive: true, force: true }); tempRemoved = true;
 }
-const browserExitObserved = profilesClosed === (mode === 'project' ? 2 : 1);
+const browserExitObserved = profilesClosed === (mode === 'project' ? 3 : 1);
 check(browserExitObserved && serverClosed && tempRemoved, 'CLEANUP');
 console.log('RETAINED_PLANE_WORKBENCH_RESULT=' + JSON.stringify({ ...result, cleanup: { browserExitObserved, serverClosed, tempRemoved } }));

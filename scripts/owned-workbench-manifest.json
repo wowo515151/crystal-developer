@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-      "sha256": "fb9748f64035307793623df110aa494a791acc97f6d00ed3bbad8931a39f9f1e"
+      "sha256": "217db9e9cb88fdd5304bd0d25a6de2380396250e97422af69ef004e112f204a9"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-      "sha256": "cb6721b2c0eb8227562d8961664a488c9b632fe763e293bd1d80d16d147505f0"
+      "sha256": "9d714d2f127a092c8cb2e8aada095828cb9a2bee66040f217cd9b363c16f0877"
   },
   "modules": [
     {
@@ -335,7 +335,7 @@
     },
     {
       "path": "apps/web/owned-workbench/project-restore-view.mjs",
-      "sha256": "9ed6858194402815d4bd5bf7eb874d8653fc4f18fabec4dddd931355dffd918e"
+      "sha256": "eb6d688789015a46f6b9b6ccb72d828c75694a5504f8d0d7901393af5dd009ed"
     },
     {
       "path": "apps/web/owned-workbench/declared-detector-project.ts",
@@ -1427,7 +1427,7 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-        "sha256": "d6deb7f3a6c68306a07bc9e09383a454f8dc5e7888551a68f29329843a26d87a"
+        "sha256": "8b5651738a01a881cf83687cfb55295a4a58e0a39a2bc366c2a3e8f6ef2544bc"
     },
     {
       "path": "packages/chains/src/retained-reciprocal-plane.ts",

@@ -82,9 +82,19 @@ export function mountProjectRestore(container, { store, compatibility, openProje
   };
   const cancelRestore = () => { pending?.abort(); staging?.close(); };
   const openRestored = () => { if (restored && !pending) openProject(restored); };
+  // Recheck the entire package in this panel. The caller cannot approve a restore.
+  function prepareInspection(text) {
+    if (pending || disposed || restored || typeof text !== 'string' || !text.trim() || text.length > input.maxLength ||
+        (input.value && input.value !== text)) return false;
+    input.value = text;
+    edited();
+    input.focus();
+    void inspectText();
+    return true;
+  }
   input.addEventListener('input', edited); inspect.addEventListener('click', inspectText); restore.addEventListener('click', restoreText);
   cancel.addEventListener('click', cancelRestore); open.addEventListener('click', openRestored); edited();
-  return { dispose() { disposed = true; generation++; pending?.abort(); staging?.close(); input.removeEventListener('input', edited);
+  return { prepareInspection, dispose() { disposed = true; generation++; pending?.abort(); staging?.close(); input.removeEventListener('input', edited);
     inspect.removeEventListener('click', inspectText); restore.removeEventListener('click', restoreText);
     cancel.removeEventListener('click', cancelRestore); open.removeEventListener('click', openRestored); } };
 }

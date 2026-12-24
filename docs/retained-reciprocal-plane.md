@@ -75,6 +75,16 @@ dependencies are unavailable. **Clear package** removes the text and result
 from this view and cancels pending inspection. Editing the input also clears
 the prior result. Opening or changing a project resets the package view.
 
+For a working copy, choose **Review for restore as a new project** after
+all plane records pass inspection. This moves the text to the workbench's
+restore panel for a separate integrity check. An existing review of another
+package takes precedence. Keep the original file for its dependency ledger.
+Choose **Restore as new project** to save the copy. Record its new project ID
+before leaving. The original study retains the authoring project's ID and
+record hash. Open the new ID and choose **Read saved plane studies** to
+inspect that history. Reference-only data and unresolved rights can still
+block replay after a successful restore.
+
 The hosted [project-free check](https://github.com/wowo515151/crystal-developer/actions/runs/51513677095)
 at `b48c3037` selected JVASP-104 with indices `[0, 1, 0]`. Its result matched
 the native source-bound calculation. Projectless operation, unsupported

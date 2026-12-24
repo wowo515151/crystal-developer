@@ -11,7 +11,7 @@ async function report(value) {
   await fetch('/__plane-result', { method: 'POST', headers: { 'content-type': 'application/json',
     'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify(value) });
 }
-async function inspectInFreshProfile() {
+async function inspectInFreshProfile(restoreRequested) {
   phase = 'transfer';
   const noProject = () => document.getElementById('project-id').value === '' && el('project-controls').hidden &&
     el('save').disabled && !el('result').textContent && !el('records').textContent;
@@ -44,7 +44,66 @@ async function inspectInFreshProfile() {
   await new Promise(resolve => setTimeout(resolve, 100));
   if (el('package').value || el('inspection').textContent || el('inspection-status').textContent ||
       !el('inspect').disabled || !noProject()) throw Error('CLEAR');
-  await report({ ok: true, inspected, projectless: true, rejectedModification: true, cleared: true });
+  if (!restoreRequested) {
+    await report({ ok: true, inspected, projectless: true, rejectedModification: true, cleared: true });
+    return;
+  }
+  phase = 'prepare';
+  const part = name => document.querySelector('#project-restore-panel [data-part="' + name + '"]');
+  paste(text);
+  await wait(() => !el('prepare-restore').disabled);
+  const edit = value => { part('text').value = value; part('text').dispatchEvent(new Event('input')); };
+  edit('{}');
+  el('prepare-restore').click();
+  if (part('text').value !== '{}' || !part('restore').disabled || !noProject()) throw Error('OVERWRITE');
+  edit('');
+  el('prepare-restore').click();
+  await wait(() => !part('inspect').disabled);
+  const checked = JSON.parse(part('status').textContent);
+  if (part('restore').disabled || !part('open').disabled || part('text').value !== text || el('package').value ||
+      checked.originalProjectId !== inspected.projectId || checked.packageSHA256 !== inspected.packageSHA256 ||
+      checked.executed !== false || checked.replayPerformed !== false || !noProject()) throw Error('STAGE');
+  phase = 'restore';
+  part('restore').click();
+  await wait(() => !part('inspect').disabled);
+  const restored = JSON.parse(part('status').textContent);
+  if (!noProject() || part('open').disabled || restored.projectId === inspected.projectId ||
+      restored.durability !== 'indexeddb' || restored.importedInert !== true || restored.executed !== false ||
+      restored.replayPerformed !== false || restored.scientificQualification !== 'not-assessed' ||
+      !restored.replayBlockers.includes('DEPENDENCY_UNAVAILABLE')) throw Error('RESTORE');
+  phase = 'dependencies';
+  for (const item of inspected.dependencyLedger.dependencies) {
+    if (!restored.missingDependencies.some(d => d.id === item.id && d.version === item.version &&
+        d.kind === item.kind && d.availability === item.availability && d.sha256 === item.sha256 &&
+        d.bytes === item.bytes && (d.rightsStatus ?? null) === item.rightsStatus &&
+        (d.unavailableReason ?? null) === item.unavailableReason)) throw Error('LEDGER');
+  }
+  // Pass only the new ID and the expected hashes across navigation.
+  sessionStorage.setItem('plane-restore', JSON.stringify({ target: restored.projectId,
+    savedRevision: restored.revision, digest: inspected.packageSHA256,
+    sourceId: inspected.projectId, recordHash: inspected.evidence.entries[0].record.sha256 }));
+  history.replaceState(null, '', '#restart');
+  location.reload();
+}
+async function reopenInertStudy() {
+  phase = 'restart';
+  const binding = JSON.parse(sessionStorage.getItem('plane-restore'));
+  sessionStorage.removeItem('plane-restore');
+  if (!binding || !el('project-controls').hidden || el('package').value || el('result').textContent ||
+      document.getElementById('project-id').value || document.querySelector('#project-restore-panel textarea').value)
+    throw Error('ACTIVE');
+  document.getElementById('project-id').value = binding.target;
+  document.getElementById('open').click();
+  await wait(() => document.getElementById('project-state').textContent.startsWith(binding.target + ' ') &&
+    document.getElementById('status').textContent === 'Completed.');
+  phase = 'imported-record';
+  el('read').click();
+  await wait(() => !!el('records').textContent);
+  const evidence = JSON.parse(el('records').textContent);
+  if (evidence.entries.length !== 1 || evidence.entries[0].record.sha256 !== binding.recordHash ||
+      evidence.entries[0].record.projectId !== binding.sourceId || el('result').textContent ||
+      !el('save').disabled || !el('run').disabled) throw Error('RECORD');
+  await report({ ok: true, binding, evidence, savedInIndexedDB: true, noReplay: true, preservedReview: true });
 }
 async function study() {
   document.getElementById('title').value = 'Authored retained plane fixture';
@@ -114,7 +173,8 @@ async function study() {
 try {
   await import('../apps/web/owned-workbench/entry.mjs');
   await wait(() => document.getElementById('create'));
-  if (location.hash === '#inspect') await inspectInFreshProfile();
+  if (location.hash === '#restart') await reopenInertStudy();
+  else if (location.hash === '#inspect' || location.hash === '#restore') await inspectInFreshProfile(location.hash === '#restore');
   else await study();
 } catch (error) {
   const code = phase === 'export'
