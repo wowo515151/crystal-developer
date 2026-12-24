@@ -290,8 +290,11 @@ try {
     copy.executed === false && copy.imported === false && copy.authority === 'none', 'REEXPORT_IDENTITY');
   check(restarted.nativeProject?.id === copy.projectId && restarted.nativeProject.id !== originalNative.id &&
     restarted.nativeProject.revision === originalNative.revision &&
-    isDeepStrictEqual(historyProjection(restarted.nativeProject), historyProjection(originalNative)) &&
-    isDeepStrictEqual(packProjection(restarted.nativeProject), packProjection(originalNative)),
+    restarted.nativeProject.revisionCount === originalNative.revisions.length &&
+    isDeepStrictEqual(restarted.nativeProject.revisions, historyProjection(originalNative)) &&
+    isDeepStrictEqual(restarted.nativeProject.retainedPlanePackReferences, packProjection(originalNative)) &&
+    restarted.nativeProject.retainedPlaneRecordCount === originalNative.revisions.reduce((count, row) => count +
+      row.document.authoredRecords.filter(item => item.kind === 'retained-jarvis-plane-study@1').length, 0),
     'REEXPORT_NATIVE_HISTORY_AND_PACK');
   check(isDeepStrictEqual(copy.evidence, saved), 'REEXPORT_EVIDENCE');
   check(isDeepStrictEqual(copy.dependencyLedger, report.inspected.dependencyLedger), 'REEXPORT_DATA_RIGHTS');
