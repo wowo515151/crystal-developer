@@ -2,6 +2,12 @@
 
 The retained hosted observation in `.runtime/luna-chain-b-sdk-evidence-20261223/hosted.json` (run 51297351215) binds the same capture and graph, MMFF94 parameters and selected seed 1. The ensemble and candidate hashes differ. These hashes identify the complete canonical values, including unrounded numeric readbacks, atom mappings, preparation receipts and per-attempt candidate hashes. The retained observation does not contain the values needed to isolate the difference.
 
+## Source-trace result
+
+Static inspection of the retained profile and first-party source narrows the cause but does not identify it. Both the browser worker and the Node native worker load the same `packages/chains/src/chain-b-study` host and `chain-b-captured-source` adapter. The profile pins the same OpenChemLib JS 9.26.0 module and resources, and the observation binds the same capture, graph, MMFF94 options and seed. Therefore no recorded input, declared method, or pinned OpenChemLib version mismatch explains the hashes. The browser runs that shared implementation in a browser Worker; the native path runs it in a Node worker thread. The receipt does not bind or compare the JavaScript engine/runtime build, and it contains no coordinate, energy, atom-index-map, preparation, or per-seed candidate values. A host-runtime numerical difference, an unrecorded preparation detail, or another artifact-field difference remains possible; none is established.
+
+The ensemble digest is over the canonical full output value. Each successful candidate digest is separately computed from capture, mol-block, graph, method, frame, engine label, parameters and the full attempt with its digest omitted. Thus equal seed and selection do not imply equal candidate content. Do not treat these digest mismatches as proof of a numerical difference; compare the underlying validated fields before assigning a cause.
+
 ## One bounded comparison
 
 Use the existing supported workbench worker and native SDK bridge on GitHub only, with the same captured CID 180 request, pinned OpenChemLib 9.26.0 module and resources, MMFF94, 1000 iterations and two seeds. Obtain fresh native clearance for the exact reviewed workflow, source closure and provider access before dispatch. No local solver execution or provider-body retention is needed.
