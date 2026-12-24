@@ -49,14 +49,16 @@ header and body. It matched the 16 boundary rows plus manual indices 0 and
 1 at Float32 precision. Cartesian components agreed within 0.00000051 Å.
 It also rejected an out-of-bounds patch and cleared stale samples on edit.
 
-The default field list shows eligible fields whose asset paths occur in
-the generated release table. **All eligible fields in the pinned baseline
-library manifest** also shows fields whose bytes are absent from this
-release. Counts describe only eligible fields from this one 114,778-byte
-manifest. The release currently lists one of its 31 eligible field assets.
-The other 30 are manifest entries without bytes in this build. Inclusion
-does not verify an asset: explicit inspection checks its length, compressed
-hash and decoded content.
+The default field list shows entries whose asset paths occur in the
+generated release table. **All fields matching reader format rules** also
+shows entries whose bytes are absent from this release. These counts
+describe only the reader-format filter applied to this one 114,778-byte
+pinned baseline manifest. The release currently lists one of its 31
+matching field assets. The other 30 are manifest entries without bytes in
+this build. The filter does not establish reuse permission, data
+provisioning or scientific qualification. Inclusion does not verify an
+asset: explicit inspection checks its length, compressed hash and decoded
+content.
 
 Selecting a manifest-only field shows that its data is missing from this
 release. Choosing **Inspect field** reports the specific release omission

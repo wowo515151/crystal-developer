@@ -15,7 +15,7 @@ export function mountOrbitalSource(root, { save, inspectSaved, compareSaved, exp
     <button data-part="list">Load installed field list</button>
     <label>Field list <select data-part="availability">
       <option value="staged">Assets in this workbench release</option>
-      <option value="all">All eligible fields in the pinned library manifest</option>
+      <option value="all">All fields matching reader format rules</option>
     </select></label>
     <p data-part="availability-counts" role="status">Load the field list to see release availability.</p>
     <label>Calculation <select data-part="dataset"></select></label>
@@ -162,7 +162,7 @@ export function mountOrbitalSource(root, { save, inspectSaved, compareSaved, exp
       return dataset.name + ' · ' + packaged + ' of ' + dataset.fields.length + ' field assets in this release';
     });
     const manifestOnly = all.length - stagedCount;
-    el('availability-counts').textContent = all.length + ' eligible fields in the pinned baseline library manifest · ' +
+    el('availability-counts').textContent = all.length + ' fields matching reader format rules in the pinned baseline library manifest · ' +
       stagedCount + ' field asset' + (stagedCount === 1 ? '' : 's') +
       ' in this workbench release · ' + manifestOnly +
       ' fields listed without their bytes in this release. Included bytes are checked when inspected.';
@@ -173,7 +173,7 @@ export function mountOrbitalSource(root, { save, inspectSaved, compareSaved, exp
     const selected = dataset?.fields.find(field => field.fieldId === el('field').value);
     el('selected-availability').textContent = !selected ? '' : isStaged(selected)
       ? 'Asset listed in this workbench release. Its bytes are verified when inspected.'
-      : 'Listed in the pinned baseline manifest. Its field bytes are not in this workbench release.';
+      : 'Listed in the pinned baseline manifest and matches reader format rules. Its field bytes are not in this workbench release.';
   }
   function fields() {
     const dataset = datasets.find(d => d.datasetId === el('dataset').value);

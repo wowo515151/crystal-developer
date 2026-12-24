@@ -179,7 +179,7 @@ function workerMatrixProbe() {
     const field = name => byId('orbital-source-panel').querySelector('[data-part="' + name + '"]');
     field('list').click();
     await wait(() => field('dataset').options.length && field('cancel').disabled, 'FIELD_LIST');
-    check(field('availability-counts').textContent.includes('31 eligible fields in the pinned baseline library manifest') &&
+    check(field('availability-counts').textContent.includes('31 fields matching reader format rules in the pinned baseline library manifest') &&
       field('availability-counts').textContent.includes('1 field asset in this workbench release') &&
       field('availability-counts').textContent.includes('30 fields listed without their bytes') &&
       field('dataset').options.length === 1 &&
@@ -189,7 +189,7 @@ function workerMatrixProbe() {
     check(field('dataset').options.length === 8, 'FIELD_MANIFEST_DATASET_COUNT');
     check(field('dataset').value === 'water-b3lyp-631gstar', 'FIELD_MANIFEST_FIRST_DATASET');
     check(field('field').options.length === 5, 'FIELD_MANIFEST_FIELD_COUNT');
-    check(field('selected-availability').textContent.includes('Listed in the pinned baseline manifest'),
+    check(field('selected-availability').textContent.includes('Listed in the pinned baseline manifest and matches reader format rules'),
       'FIELD_MANIFEST_FIELD_STATUS');
     check(field('selected-availability').textContent.includes('bytes are not in this workbench release'),
       'FIELD_MANIFEST_BYTES_STATUS');
