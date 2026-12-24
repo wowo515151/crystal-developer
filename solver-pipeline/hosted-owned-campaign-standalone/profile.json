@@ -165,8 +165,8 @@
     },
     {
       "path": "apps/web/cafes-field/view.mjs",
-      "gitBlob": "146ea3af238fac9b07aa2fc61114944ea19b9c26",
-      "sha256": "6c917f88efceb368769b4a09f7f3e703d37a56740a98926d4efc6ee97b830582"
+      "gitBlob": "be040f376b43fdcc38d815d3cbef527f45cb4fbe",
+      "sha256": "6ab648e76ace6adfe9122b4c97df72e0109570fdcda7998a8d37ca45bc88c313"
     },
     {
       "path": "apps/web/candidate-proposals/view.mjs",
@@ -1880,8 +1880,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "be74d9d4af46b3c2a2d0854d8033b8d990dbca7c",
-      "sha256": "ea5f959d1549c2a3b0f41bbfcaed0827ad2700dac4ddd1786dccb85cb8ad384b"
+      "gitBlob": "c1d275b241220544fa22107d94b40173111d9acc",
+      "sha256": "e958bc0c7d183c728ff30f2d93a1a4626f74dea87571ec09fc7c34804863f58e"
     },
     {
       "path": "scripts/verify-owned-chain-campaign-browser.mjs",

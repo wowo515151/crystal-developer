@@ -40,7 +40,12 @@ try {
     el('sample').value = sampleId; el('field').value = field; el('mo').value = String(index ?? 1);
     el('sample').dispatchEvent(new Event('change'));
     el('inspect').click(); await wait(() => el('result').textContent.length > 0);
-    results.push(JSON.parse(el('result').textContent));
+    const observed = JSON.parse(el('result').textContent);
+    verify(!el('observation').hidden && el('identity').textContent.includes(sampleId) &&
+      el('quantity').textContent.includes(field === 'rhf-mo' ? 'Orbital amplitude' : 'Electron density') &&
+      el('quantity').textContent.includes(observed.units) && el('values').rows.length === observed.samples.length &&
+      observed.samples.every((row,i) => el('values').rows[i].cells[1].textContent === String(row.value)));
+    results.push(observed);
   }
   results.push(boundary);
   phase = 'cancel';

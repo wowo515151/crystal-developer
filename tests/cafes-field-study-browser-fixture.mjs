@@ -30,14 +30,24 @@ try {
   await new Promise(r => setTimeout(r, 250)); check(el('save').disabled && !el('result').textContent && status('cancelled'));
   phase = 'inspect'; select(); el('inspect').click(); await wait(() => !el('save').disabled);
   const displayed = JSON.parse(el('result').textContent);
+  const checkTable = (value, saved) => {
+    check(!el('observation').hidden && el('identity').textContent.includes(value.sampleId) &&
+      el('method').textContent.includes(saved ? 'Saved, untrusted' : 'Current display') &&
+      el('quantity').textContent.includes(value.units) && el('values').rows.length === value.samples.length &&
+      value.samples.every((item,i) => el('values').rows[i].cells[0].textContent === String(item.index) &&
+        el('values').rows[i].cells[1].textContent === String(item.value)));
+  };
+  checkTable(displayed, false);
   phase = 'save'; el('save').click(); await wait(() => status('Displayed observation saved'));
   phase = 'list'; el('saved').click(); await wait(() => status('saved untrusted observations'));
   el('open').click(); await wait(() => status('Saved observation inspected'));
   const saved = JSON.parse(el('result').textContent); check(el('save').disabled);
+  checkTable(saved, true);
   phase = 'export'; el('export').click(); await wait(() => status('Project package exported'));
   const packageText = el('package').value, beforeReopen = reads;
   phase = 'reopen'; el('reopen').click(); await wait(() => status('Package inspected'));
   const opened = JSON.parse(el('result').textContent), entry = opened.evidence.entries[0];
+  check(el('observation').hidden && !el('values').rows.length && !el('identity').textContent);
   check(opened.executed === false && opened.authority === 'none' && entry.status === 'integrity-checked-untrusted' &&
     el('save').disabled && reads === beforeReopen);
   phase = 'tamper';
@@ -52,7 +62,8 @@ try {
   await originalFetch('/__cafes-result', { method: 'POST', headers: { 'content-type': 'application/json',
     'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') },
     body: JSON.stringify({ ok: true, displayed, saved, record: entry.record, opened: { executed: opened.executed, authority: opened.authority },
-      cancelled: true, staleSelection: true, staleProject: true, tamperRejected: true, inertReads: reads === beforeReopen + 1 }) });
+      cancelled: true, staleSelection: true, staleProject: true, tamperRejected: true, tableParity: true,
+      inertReads: reads === beforeReopen + 1 }) });
 } catch {
   await originalFetch('/__cafes-result', { method: 'POST', headers: { 'content-type': 'application/json',
     'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify({ ok: false, phase }) });

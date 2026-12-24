@@ -15,7 +15,16 @@ export function mountCafesField(root, project = null) {
     <label>Source MO index <input data-part="mo" type="number" min="1" value="1"></label>
     <label>Grid indices <input data-part="indices" value="0,1" maxlength="250"></label>
     <button data-part="inspect">Inspect field</button><button data-part="cancel" disabled>Cancel</button>
-    <p data-part="status" role="status">Load the catalogue to begin.</p><pre data-part="result"></pre>
+    <p data-part="status" role="status">Load the catalogue to begin.</p>
+    <section data-part="observation" aria-label="Stored field samples" hidden>
+      <h3 data-part="identity"></h3>
+      <p data-part="method"></p>
+      <table><caption data-part="quantity"></caption>
+        <thead><tr><th scope="col">Grid index</th><th scope="col">Sample value</th></tr></thead>
+        <tbody data-part="values"></tbody>
+      </table>
+    </section>
+    <details><summary>Observation or package JSON</summary><pre data-part="result"></pre></details>
     ${project ? `<fieldset><legend>Project study</legend>
       <button data-part="save" disabled>Save displayed observation to project</button>
       <button data-part="saved">List saved observations</button>
@@ -30,6 +39,25 @@ export function mountCafesField(root, project = null) {
   const current = token => !disposed && token === epoch;
   const status = text => { el('status').textContent = text; };
   const show = value => { el('result').textContent = JSON.stringify(value, null, 2); };
+  function displayField(value, saved = false) {
+    const mo = value.field === 'rhf-mo';
+    el('identity').textContent = value.sampleId + ' · ' + (mo ? 'RHF MO ' + value.sourceOrbitalIndex : 'CCSD density');
+    el('method').textContent = (saved ? 'Saved, untrusted observation. ' : 'Current display samples. ') +
+      value.method + ' · ' + value.basis + ' · ' + value.dimensions.join(' × ') + ' grid · ' +
+      (mo ? 'Orbital phase is arbitrary. These signed values are amplitudes.'
+        : 'This is the stored molecular density summed over spins.');
+    el('quantity').textContent = (mo ? 'Orbital amplitude' : 'Electron density') + ' (' + value.units + ')';
+    for (const { index, value: sample } of value.samples) {
+      const row = el('values').insertRow();
+      const header = document.createElement('th');
+      header.scope = 'row';
+      header.textContent = String(index);
+      row.append(header);
+      row.insertCell().textContent = String(sample);
+    }
+    el('observation').hidden = false;
+    show(value);
+  }
   function controls() {
     if (!project) return;
     el('save').disabled = saving || !live || !snapshot;
@@ -43,6 +71,8 @@ export function mountCafesField(root, project = null) {
   function invalidate() {
     epoch++; controller?.abort(); controller = null; live = null; snapshot = null;
     el('result').textContent = ''; el('cancel').disabled = true;
+    el('observation').hidden = true;
+    for (const name of ['identity','method','quantity','values']) el(name).replaceChildren();
     if (project) el('save').disabled = true;
   }
   function updateIndex() {
@@ -108,7 +138,7 @@ export function mountCafesField(root, project = null) {
       if (project) { try { captured = project.capture(); } catch { /* Inspection remains available without a project. */ } }
       const result = await (project ? project.inspect(selection, controller.signal) : inspectBrowserCafesField(selection, controller.signal));
       if (!current(token)) return;
-      live = result; snapshot = captured; show(result); controls();
+      live = result; snapshot = captured; displayField(result); controls();
       status('Derived display samples Â· ' + result.units + ' Â· CC BY 4.0.' + (project && !snapshot ? ' Open a project to save a new inspection.' : ''));
     } catch (error) {
       if (current(token)) status(error?.code === 'COVERAGE_UNAVAILABLE' ? 'Selected field assets unavailable.'
@@ -140,7 +170,8 @@ export function mountCafesField(root, project = null) {
     };
     el('open').onclick = () => {
       const row = saved[Number(el('selection').value)]; if (!row) return;
-      invalidate(); show(row.record.observation); status('Saved observation inspected as untrusted data. No evaluation was run.'); controls();
+      invalidate(); displayField(row.record.observation, true);
+      status('Saved observation inspected as untrusted data. No evaluation was run.'); controls();
     };
     el('export').onclick = async () => {
       invalidate(); const token = epoch;
