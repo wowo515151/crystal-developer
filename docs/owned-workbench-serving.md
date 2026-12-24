@@ -36,9 +36,13 @@ the optional orbital catalogue. It adds no field payload.
 2. Choose **Capture SDF and identity metadata**. Check the
    captured properties for each ID. The workbench needs a matching SMILES
    entry for this calculation. Missing structure files have a separate status.
-3. Choose MMFF94 under **Compatible solver**. In a solver-enabled build,
-   click **Run captured CIDs** to process the whole capture. Save any
-   single study you want to keep first. Starting a batch clears its display.
+3. Choose MMFF94 under **Compatible solver**. Click **Check captured
+   inputs** to see missing properties and identity
+   hints in CID order. The check only reads the capture. A charged record,
+   missing SDF dimension or several SMILES components deserves review even
+   if the input fits. In a solver-enabled build, click **Run captured CIDs**
+   to process the whole capture. Save any single study you want to keep
+   first. Starting a batch clears its display.
 4. Read results in request order. Each converged row shows the energy before
    and after minimization in kcal/mol. Expand the row for the input, generated
    XYZ coordinates and hashes. Review exclusions, failures and unfinished
