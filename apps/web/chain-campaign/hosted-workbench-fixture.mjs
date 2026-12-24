@@ -200,7 +200,7 @@ try {
     phase = 'STANDALONE'; const prior = JSON.parse(sessionStorage.getItem('chain-campaign-fixture'));
     sessionStorage.removeItem('chain-campaign-fixture');
     const root = document.getElementById('chain-campaign-root'); await wait(() => part(root, 'run'));
-    const row = await cases(root, false);
+    const row = await cases(root, true);
     check(prior?.isolated && same(row.rows, prior.row.rows) && row.manifest === prior.row.manifest &&
       row.bundle === prior.row.bundle && row.evidence === prior.row.evidence && same(row.artifacts, prior.row.artifacts), 'CROSS_VIEW');
     phase = 'LEGACY'; const legacyText = await (await fetch('/__chain_campaign_legacy')).text();
