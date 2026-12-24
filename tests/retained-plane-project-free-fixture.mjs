@@ -220,11 +220,24 @@ try {
   el('eligible-only').click();
   phase = 'compare';
   if (el('compare').disabled) throw Error('SELECTION');
+  el('export-comparison').click();
+  const withheldExport = JSON.parse(el('comparison-export').value);
+  if (withheldExport.rows.filter(row => row.status === 'withheld').length !== 25 ||
+      withheldExport.rows.filter(row => row.status === 'excluded').length !== 3 ||
+      withheldExport.rows.some(row => row.status === 'withheld' &&
+        row.inputs?.projection?.operatorInput?.millerIndices?.join(',') !== '0,1,0')) throw Error('EXPORT_WITHHELD');
   el('compare').click(); el('cancel').click();
   await wait(() => el('comparison').textContent.includes('stopped'));
   if (el('compare').disabled || el('screen-rows').querySelector('details') || !el('save').disabled)
     throw Error('SELECTION');
+  el('export-comparison').click();
+  const cancelledExport = JSON.parse(el('comparison-export').value);
+  if (cancelledExport.schema !== 'retained-plane-comparison-rows@1' || cancelledExport.rows.length !== 28 ||
+      cancelledExport.rows.filter(row => row.status === 'cancelled').length !== 25 ||
+      cancelledExport.rows.filter(row => row.status === 'excluded').length !== 3 ||
+      cancelledExport.rows.some(row => row.status === 'cancelled' && row.output !== null)) throw Error('EXPORT_CANCELLED');
   el('compare').click();
+  if (el('comparison-export').value) throw Error('EXPORT_NEXT_RUN_INVALIDATION');
   await wait(() => el('comparison').textContent.includes('25 completed'));
   const compared = [...el('screen-rows').rows].map(row => ({
     id: row.dataset.structureId, distance: row.cells[3].firstChild.textContent,
@@ -232,6 +245,28 @@ try {
   }));
   if (compared.length !== 28 || !el('compare').disabled || !el('save').disabled ||
       !el('run').disabled || el('result').textContent) throw Error('AUTO_RUN');
+  el('export-comparison').click();
+  const comparisonExport = JSON.parse(el('comparison-export').value);
+  const completedExport = comparisonExport.rows.filter(row => row.status === 'completed');
+  const excludedExport = comparisonExport.rows.filter(row => row.status === 'excluded');
+  if (comparisonExport.schema !== 'retained-plane-comparison-rows@1' || comparisonExport.scope !== 'read-only retained-source-cell plane geometry' ||
+      comparisonExport.pack.version !== 'v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955' ||
+      comparisonExport.rows.length !== 28 || completedExport.length !== 25 || excludedExport.length !== 3 ||
+      comparisonExport.rows.some((row, index) => row.structureId !== screened[index].id ||
+        JSON.stringify(row.millerIndices) !== '[0,1,0]') ||
+      completedExport.some(row => !/^[a-f0-9]{64}$/.test(row.sourceHash) || row.source.structureSHA256 !== row.sourceHash ||
+        row.source.structureId !== row.structureId || row.inputs?.projection?.source?.structureSHA256 !== row.sourceHash ||
+        row.inputs?.projection?.operatorInput?.millerIndices?.join(',') !== '0,1,0' ||
+        !Number.isFinite(row.output?.value?.plane?.dSpacingAngstrom) || !/^[a-f0-9]{64}$/.test(row.output.sha256)) ||
+      excludedExport.some(row => !row.reason || row.output !== null || row.inputs !== null) ||
+      el('comparison-export').readOnly !== true) throw Error('EXPORT_ROWS');
+  if (/projectId|untrusted retained history|prior display|saved record/i.test(el('comparison-export').value)) throw Error('EXPORT_DISCLOSURE');
+  const exactSpacing = completedExport[0].output.value.plane.dSpacingAngstrom;
+  if (!el('comparison-export').value.includes(String(exactSpacing))) throw Error('EXPORT_PRECISION');
+  const finalExport = el('comparison-export').value;
+  indices(0,1,1);
+  if (el('comparison-export').value || !el('screen-panel').hidden) throw Error('EXPORT_INPUT_INVALIDATION');
+  indices(0,1,0); el('screen').click(); await wait(() => !el('screen-panel').hidden);
   el('retain-comparison').click();
   el('forget-comparison').click();
   await new Promise(resolve => setTimeout(resolve, 100));
@@ -285,7 +320,8 @@ try {
   el('screen').click(); await wait(() => !el('screen-panel').hidden);
   sessionStorage.setItem('retained-plane-reload-report', JSON.stringify({ projectlessAtStart, stillProjectless,
     projectless: document.getElementById('project-id').value === '',
-    saveUnavailable, sourceBound, unsupported, cancelled, stale, result, cells, screened, compared, indexedCells, absentSi,
+    saveUnavailable, sourceBound, unsupported, cancelled, stale, result, cells, screened, compared, comparisonExport: finalExport,
+    indexedCells, absentSi,
     staleWriteCancelled: true }));
   sessionStorage.setItem('retained-plane-reload-check', '1');
   location.reload();

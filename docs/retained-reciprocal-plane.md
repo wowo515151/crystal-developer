@@ -157,6 +157,16 @@ Two cells with the same formula and Miller indices can describe different
 physical directions. Verify the basis correspondence before interpreting
 differences. Distances here are in angstroms.
 
+After a comparison, choose **Show exact comparison JSON** to display a
+read-only, in-page serialization of the current rows. Completed rows carry the
+exact source-bound operator inputs, source structure hash, projection binding,
+and full-precision output artifact. Excluded, failed, withheld, and cancelled
+rows state their outcome without inventing an output. The view preserves the
+current row order and offers no download or clipboard action. It excludes
+project metadata and retained-history annotations;
+history is never treated as live calculation evidence. Editing the plane
+indices or changing the selection, pack, or next comparison clears the display.
+
 Use **Inspect source cell and sites** before requesting a calculation.
 Lattice rows are in angstroms. Each site's fractional coordinates refer to
 those rows, in the source order. The tables show six decimal places. Expand

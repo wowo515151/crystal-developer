@@ -138,6 +138,20 @@ try {
       report.screened.filter(item => item.eligible).length === 25, 'SCREEN_COUNT');
     check(report.compared?.length === 28 && new Set(report.compared.map(item => item.id)).size === 28,
       'COMPARED_COUNT');
+    const comparisonExport = JSON.parse(report.comparisonExport ?? 'null');
+    check(comparisonExport?.schema === 'retained-plane-comparison-rows@1' &&
+      comparisonExport.scope === 'read-only retained-source-cell plane geometry' && comparisonExport.rows?.length === 28 &&
+      comparisonExport.rows.filter(row => row.status === 'completed').length === 25 &&
+      comparisonExport.rows.filter(row => row.status === 'excluded').length === 3 &&
+      comparisonExport.rows.every((row, i) => row.structureId === report.screened[i].id &&
+        JSON.stringify(row.millerIndices) === '[0,1,0]') &&
+      comparisonExport.rows.filter(row => row.status === 'completed').every(row =>
+        /^[a-f0-9]{64}$/.test(row.sourceHash) && row.source?.structureSHA256 === row.sourceHash &&
+        row.inputs?.projection?.source?.structureSHA256 === row.sourceHash &&
+        Number.isFinite(row.output?.value?.plane?.dSpacingAngstrom) && /^[a-f0-9]{64}$/.test(row.output.sha256)) &&
+      comparisonExport.rows.filter(row => row.status === 'excluded').every(row => row.reason &&
+        row.output === null && row.inputs === null) &&
+      !/projectId|untrusted retained history|prior display|saved record/i.test(report.comparisonExport), 'COMPARISON_JSON_EXPORT');
     const referenceHashes = {};
     for (const cell of report.cells) {
       const retained = await inspectRetainedStructure({ operation: 'inspect', structureId: cell.structureId });
@@ -171,7 +185,9 @@ try {
       inspectedCells: report.cells.length, inspectedSites: report.cells.reduce((sum, cell) => sum + cell.sites, 0),
       comparison: { completed: 25, excluded: 3, failed: 0, sourceAndArtifactParity: true, explicitResume: true,
         browserReloadHistory: true, inertRestore: true, recomputedEligible: report.recomputedEligible,
-        digest: sha(Buffer.from(JSON.stringify(report.compared))) },
+        digest: sha(Buffer.from(JSON.stringify(report.compared))),
+        exactJSONRows: true, exactInputsAndOutput: true, redactedProjectAndHistoryMetadata: true,
+        editInvalidation: true, cancellationAndWithheldStates: true },
       forgetHistory: { exactOwnedKeyAbsentImmediately: report.absentImmediately,
         absentAfterReload: report.absentAfterReload, unrelatedStoragePreserved: report.unrelatedPreserved,
         liveComparisonPreserved: report.livePreserved, retainedDisplayCleared: report.displayCleared,

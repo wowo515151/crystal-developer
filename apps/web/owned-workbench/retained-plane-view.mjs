@@ -59,13 +59,15 @@ export function mountRetainedPlaneView(root, host) {
   }
   const clear = () => { generation++; controller?.abort(); controller = undefined; prepared = undefined; displayed = undefined;
     el('saved-comparison').replaceChildren();
+    if (el('comparison-export')) el('comparison-export').value = '';
     el('preview').textContent = ''; el('result').textContent = ''; el('run').disabled = true; el('save').disabled = true; };
   let choices = [];
-  let coverage = [], screenedIndices, comparing = false, historyGeneration = 0;
+  let coverage = [], screenedIndices, comparing = false, comparisonInterrupted = false, historyGeneration = 0;
   const comparisonHistoryKey = 'crystal-developer:retained-plane-history:v1';
   function stopComparison() {
     if (!comparing) return;
     comparing = false;
+    comparisonInterrupted = true;
     el('comparison').textContent = 'Comparison stopped. Completed rows remain visible.';
     el('compare').disabled = !coverage.some(row => row.state === 'pending');
     el('retain-comparison').disabled = !coverage.length;
@@ -73,8 +75,10 @@ export function mountRetainedPlaneView(root, host) {
   function resetCoverage() {
     coverage = [];
     comparing = false;
+    comparisonInterrupted = false;
     screenedIndices = undefined;
     el('comparison').textContent = '';
+    if (el('comparison-export')) el('comparison-export').value = '';
     el('compare').disabled = true;
     el('retain-comparison').disabled = true;
     el('restore-comparison').disabled = true;
@@ -83,6 +87,27 @@ export function mountRetainedPlaneView(root, host) {
     el('screen-rows').replaceChildren();
     el('eligible-only').checked = false;
     el('screen').disabled = !choices.length;
+  }
+  function exportComparisonRows() {
+    const output = el('comparison-export');
+    if (!output || !coverage.length || !screenedIndices || comparing) return;
+    const rows = coverage.map(row => {
+      const status = !row.applicable ? 'excluded' : row.state === 'completed' ? 'completed' :
+        row.state === 'failed' ? 'failed' : comparisonInterrupted ? 'cancelled' : 'withheld';
+      return { structureId: row.choice.structureId,
+        source: row.source ? { representation: row.source.representation, structureId: row.source.structureId,
+          phaseId: row.source.phaseId, pack: row.source.pack, structureSHA256: row.source.structureSHA256,
+          sources: row.source.sources } : null,
+        sourceHash: row.source?.structureSHA256 ?? null, bindingSHA256: row.binding ?? null,
+        millerIndices: [...screenedIndices], status,
+        reason: status === 'excluded' ? row.reason : status === 'failed' ? 'operator-failed' :
+          status === 'cancelled' ? 'comparison-cancelled' : status === 'withheld' ? 'operator-not-run' : null,
+        inputs: !row.applicable ? null : row.state === 'completed' ? row.inputs : { projection: row.projection },
+        output: row.state === 'completed' ? row.output : null };
+    });
+    output.value = JSON.stringify({ schema: 'retained-plane-comparison-rows@1',
+      scope: 'read-only retained-source-cell plane geometry', pack: retainedPack,
+      millerIndices: [...screenedIndices], rows }, null, 2);
   }
   function listCoverage() {
     const body = el('screen-rows');
@@ -244,7 +269,8 @@ export function mountRetainedPlaneView(root, host) {
         if (item.structureId !== requested[i].structureId || !item.source) throw Error('Cell identity unavailable.');
         checkPack(ctx.current, item.source.pack);
         return { choice: requested[i], applicable: item.status === 'projected', reason: item.reason ?? item.status,
-          binding: item.bindingSHA256, state: item.status === 'projected' ? 'pending' : 'excluded' };
+          binding: item.bindingSHA256, source: item.source ?? null, projection: item.status === 'projected' ? item : null,
+          state: item.status === 'projected' ? 'pending' : 'excluded' };
       });
       coverage = rows;
       screenedIndices = millerIndices;
@@ -267,6 +293,7 @@ export function mountRetainedPlaneView(root, host) {
   async function comparePlanes() {
     if (comparing || !screenedIndices || !coverage.length) return;
     clear();
+    comparisonInterrupted = false;
     const ctx = capture(), batch = coverage, indices = screenedIndices;
     const active = () => ctx.valid() && batch === coverage &&
       indices.every((index, i) => index === el(['h','k','l'][i]).valueAsNumber);
@@ -291,6 +318,8 @@ export function mountRetainedPlaneView(root, host) {
           const output = study.result.outputs[0].artifact;
           row.distance = output.value.plane.dSpacingAngstrom;
           row.digest = output.sha256;
+          row.inputs = study.result.inputs;
+          row.output = output;
           row.state = 'completed';
         } catch {
           if (!active()) return;
@@ -310,6 +339,7 @@ export function mountRetainedPlaneView(root, host) {
         comparing = false;
         el('compare').disabled = !batch.some(row => row.state === 'pending');
         el('retain-comparison').disabled = false;
+        exportComparisonRows();
       }
     }
   }
@@ -691,6 +721,7 @@ export function mountRetainedPlaneView(root, host) {
   el('retain-comparison').addEventListener('click', retainComparisonHistory);
   el('restore-comparison').addEventListener('click', inspectComparisonHistory);
   el('forget-comparison').addEventListener('click', forgetComparisonHistory);
+  el('export-comparison').addEventListener('click', exportComparisonRows);
   el('structure').addEventListener('input', stopComparison);
   el('eligible-only').addEventListener('change', listCoverage);
   el('formula').addEventListener('input', filterStructures);

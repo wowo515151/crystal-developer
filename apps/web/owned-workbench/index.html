@@ -178,6 +178,8 @@
         <button type="button" data-part="retain-comparison" disabled>Retain comparison history locally</button>
         <button type="button" data-part="restore-comparison" disabled>Inspect retained history</button>
         <button type="button" data-part="forget-comparison">Forget retained comparison</button>
+        <button type="button" data-part="export-comparison">Show exact comparison JSON</button>
+        <label>Read-only current comparison JSON<textarea data-part="comparison-export" rows="10" spellcheck="false" readonly></textarea></label>
         <p>Local history is profile-bound and untrusted. Inspection checks identities but runs no calculation. Choose Calculate matching eligible planes to explicitly recompute eligible rows; no saved result is resumed.</p>
         <p data-part="comparison" role="status">Plane distances use the retained cells. Each row uses its own lattice basis.</p>
         <table>

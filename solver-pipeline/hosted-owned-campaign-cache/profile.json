@@ -395,8 +395,9 @@
     },
     {
       "path": "apps/web/owned-workbench/index.html",
-      "gitBlob": "ed1cf8ca19d5fb001a2246c951f3fe3250329613",
-      "sha256": "22e0d7f9b2d5b4d9ef0b3935c7ec12d6ef98656b290b1643c4e1533de7a01442"
+      "gitBlob": "26717250fa887730c81525c47c733ebf68ee1d23",
+      "sha256": "6c5cfeef00c8fc6e205a49887bc591f1e6858e3c20098f97cba908ae119f4d9b",
+      "bytes": 34691
     },
     {
       "path": "apps/web/owned-workbench/lithium-niobate-screen-example.mjs",
@@ -480,8 +481,9 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "gitBlob": "0809d6f59ccf96634669a1e02725b1a2a2bbf1f2",
-      "sha256": "c8c9c9f684e2d6d75a873563df46f087697e4c193bb8430be49c9885e048ec42"
+      "gitBlob": "a4c55d4207464ba2061502291e73241ec7a7aa25",
+      "sha256": "1d1c5303d5afd868c5584a2e4c81909c89fe57bd04ab603e9d516f4b2bbdd51e",
+      "bytes": 42947
     },
     {
       "path": "apps/web/owned-workbench/sapphire-absorption-example.mjs",
@@ -1870,8 +1872,9 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "37ed367cff43fa004dba73097f2f2787cffcf680",
-      "sha256": "85ba1acade6e22c0a99af3926c74fc4ed952b9606ded9886cdc3787b32e88211"
+      "gitBlob": "d1f9d4a3d9aa6db390e03e748beff6f22509f7e8",
+      "sha256": "2ce3a93c6b37afd0226d53dfa5a4a0259190d8ec370a6aebff3ba9a47a26051d",
+      "bytes": 63963
     },
     {
       "path": "scripts/verify-campaign-cache-browser.mjs",
