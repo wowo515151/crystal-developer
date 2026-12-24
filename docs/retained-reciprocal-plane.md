@@ -77,6 +77,15 @@ size. A matching ID allows a reviewer to look up the file. Before using it
 for bands, verify the cell, ordered sites, spin and orbital basis. No file
 in this screen has passed those checks.
 
+For one of those three IDs, choose **Inspect source cell and sites** and
+expand **Reference for electronic cell comparison**. The read-only JSON
+preserves full precision and source site order. To check the reference hash,
+serialize just `retained` with JavaScript `JSON.stringify` in its original
+key order, UTF-8 encode it, then take SHA-256. The [hosted reference check](https://github.com/wowo515151/crystal-developer/actions/runs/51577174095)
+compared all three cells with the native reader and verified that changing
+the selection removed the previous reference. The listed MD5 describes
+the external archive. It cannot verify a cell transformation.
+
 ## Find structures for a plane
 
 1. Load the catalogue. Choose **All formulas** or a single formula.

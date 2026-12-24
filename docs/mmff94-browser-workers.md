@@ -1,0 +1,65 @@
+# MMFF94 worker reuse in the hosted workbench
+
+The [first comparison](https://github.com/wowo515151/crystal-developer/actions/runs/51577715061) at
+`08affd57` ran eight requests per batch in Chrome on GitHub.
+The lowest observed batch time was 51.4 ms with a single reused worker.
+For these small inputs, initializing four workers consumed more time
+than initializing one and finishing the whole batch.
+
+| Worker slots | New worker per job (ms) | New pool (ms) | Same pool again (ms) |
+|---:|---:|---:|---:|
+| 1 | 4798.1 | 811.6 | 51.4 |
+| 2 | 3864.4 | 1165.2 | 70.2 |
+| 4 | 3360.5 | 2086.1 | 52.7 |
+
+The fixed order was ethanol, methyl acetate, propane, acetone, propane,
+acetone, ethanol and methyl acetate. Each job used one starting conformer,
+MMFF94 and a limit of 1,000 minimizer iterations. Each lane sent one
+request at a time to the emitted module worker and kept results in input
+order. The fresh policy created eight workers per batch. The pool created
+one per slot and kept those workers through the second batch.
+
+All 72 replies reported convergence. Energies and the complete XYZ strings
+matched the single-slot fresh run at every position. The comparison
+tolerance was 0.0001 kcal/mol. An additional cancellation check terminated
+two workers after dispatch, skipped six pending jobs and accepted no reply.
+
+The clock starts before the first worker request or construction and ends
+after all lanes finish. It includes message handling and omits final pool
+teardown. The probe calls the emitted workers directly. It excludes PubChem
+retrieval, project writes and display. Each setting has one observation,
+in increasing slot order. Browser caches and host contention can affect
+these times. The report records browser isolation and shared-memory
+availability on the runner's loopback server. Public Pages and physical
+device performance require separate checks.
+
+## Idle memory and cancellation after use
+
+The [second run](https://github.com/wowo515151/crystal-developer/actions/runs/51578034129) used the same
+build and checked energies and coordinates for another 72 replies. Chrome
+reported four logical processors, no cross-origin isolation and no
+SharedArrayBuffer. Seven additional requests were cancelled immediately
+after dispatch to warmed workers, across pools of one, two and four. The
+harness discarded all seven and requested termination of every worker.
+
+| Slots | Batch | Time (ms) | Chrome session PSS (MiB) |
+|---:|---|---:|---:|
+| 1 | pool-start | 780.9 | 479.8 |
+| 1 | reused | 49 | 480.2 |
+| 2 | pool-start | 1452.3 | 546.8 |
+| 2 | reused | 61.4 | 546.1 |
+| 4 | pool-start | 2197.1 | 659.8 |
+| 4 | reused | 49.4 | 658.8 |
+
+Linux proportional set size (PSS) divides the cost of shared resident
+pages between processes. The runner sampled 15 Chrome session processes
+at each barrier, outside the timed intervals. The session used 394.9 MiB
+before testing and 611.0 MiB half a second after the final termination
+requests. Each setting inherited the previous browser session. These
+snapshots include the page and browser overhead, omit other sessions and
+cannot identify a leak or the peak memory of an individual worker.
+
+Use the manual **Hosted MMFF94 selection performance** workflow on the
+reviewed main revision. Set `expected_sha` to its full commit and enable
+`worker_matrix` for the fixture. The default mode measures the selected
+PubChem study through the interface.
