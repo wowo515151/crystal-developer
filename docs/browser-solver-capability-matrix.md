@@ -450,9 +450,17 @@ applicability check and explicit run against that fixed JARVIS pack. Its
 [hosted project-free check](https://github.com/wowo515151/crystal-developer/actions/runs/51513677095)
 at `b48c3037` matched the native result for JVASP-104 `[0, 1, 0]` and checked
 projectless controls, unsupported input, cancellation and stale-selection
-suppression. Save, saved-record and package controls are hidden without a
-project. This is an owned-workbench mode only; the separate Chain E page and
-public route remain inactive for retained JARVIS selection.
+suppression. JVASP-42723 exceeds the 12-site limit and cannot run. Saving,
+reading project records and exporting require an open project. The separate
+Chain E page and public route do not offer this selector.
+
+The [hosted restore check](https://github.com/wowo515151/crystal-developer/actions/runs/51562052051)
+at 5c998902 verified that an empty workbench can inspect a saved JVASP-104
+package in memory and reject modified evidence. Explicit restoration in a
+third profile created a distinct IndexedDB project. Opening that ID after
+a document reload preserved the authoring project ID and record hash.
+The pack remained reference-only and its license unresolved. This check
+covered no process restart, replay, public deployment or physical validation.
 
 The [actual-origin inert package check](https://github.com/wowo515151/crystal-developer/actions/runs/51451190747)
 exported and separately imported one authored incomplete package with three
