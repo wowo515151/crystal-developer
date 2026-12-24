@@ -138,6 +138,24 @@ property.
    source ID, site count and eligibility or exclusion reason. Select
    **Show eligible cells only** to narrow the choices.
 4. Select a row, check the specific input and choose **Calculate plane**.
+
+## Project-free electronic eligibility
+
+The retained-structure view works without creating a project. Its formula,
+exact-record and JARVIS-WTB filename filters cover all 28 retained records:
+three exact filename candidates and 25 records with no matching filename.
+Inspecting a selected record reads its retained cell and uses the shared
+electronic prerequisite evaluator. Optional input evidence is entered as a
+JSON object. Unknown fields and incompatible claims remain visible as blockers.
+
+The bounded inspection report is available as copyable JSON and does not need
+a saved project. It retains the selected structure, pack and source identities,
+method candidate status, prerequisite results, blocker count and the zero
+model-admission count. A matching filename is only an index lead: no archive
+or electronic model is opened, and none of the 28 records is admitted for an
+electronic calculation. Changing the selected record or input evidence clears
+the displayed report. Native SDK and serialized-agent eligibility calls use
+the same evaluator and keep their stale-selection and unknown-field controls.
    Editing the formula or indices clears the screen. Each calculation is
    explicit. An electronic file candidate needs separate qualification.
 

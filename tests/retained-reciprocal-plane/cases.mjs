@@ -258,7 +258,7 @@ export async function runRetainedReciprocalPlaneCases(step) {
     assert.equal(sameFormulaUnlisted.structure.sites.length, wrongFormulaCell.structure.sites.length);
     const noFallback = await inspectRetainedElectronicEligibility({ structureId: sameFormulaUnlisted.structure.id,
       structureSHA256: sameFormulaUnlisted.structureSHA256, pack: sameFormulaUnlisted.pack,
-      candidateFileId: 23102543, sourceArticle: 12473168, externalCell: { structureId: sameFormulaUnlisted.structure.id,
+      candidateFileId: null, sourceArticle: 12473168, externalCell: { structureId: sameFormulaUnlisted.structure.id,
         sourceRecord: sameFormulaUnlisted.structure.provenance.sources[0].originalRecord,
         periodic: sameFormulaUnlisted.structure.periodic, lattice: sameFormulaUnlisted.structure.lattice,
         sites: sameFormulaUnlisted.structure.sites.map(site => ({ element: site.species[0].element, fractional: site.fractional })) },

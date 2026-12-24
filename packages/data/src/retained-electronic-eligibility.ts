@@ -13,7 +13,7 @@ export function assessRetainedElectronicEligibility(selection: { structure: any;
   if (!request || typeof request !== 'object' || Array.isArray(request)) fail('VALIDATION_FAILED');
   const input = JSON.parse(JSON.stringify(request)) as Record<string, unknown>;
   if (Object.keys(input).sort().join(',') !== 'candidateFileId,electronicInputs,externalCell,sourceArticle' ||
-      !Number.isSafeInteger(input.candidateFileId) || (input.candidateFileId as number) < 1 || input.sourceArticle !== 12473168 ||
+      (input.candidateFileId !== null && (!Number.isSafeInteger(input.candidateFileId) || (input.candidateFileId as number) < 1)) || input.sourceArticle !== 12473168 ||
       !input.electronicInputs || typeof input.electronicInputs !== 'object' || Array.isArray(input.electronicInputs)) fail('VALIDATION_FAILED');
   const recordId = selection.structure.provenance.sources[0]?.originalRecord;
   const candidate = retainedElectronicCandidates.find(row => row.id === recordId);

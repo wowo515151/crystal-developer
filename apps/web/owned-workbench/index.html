@@ -140,6 +140,15 @@
       <label>Structure <select data-part="structure"><option value="">Select a retained structure</option></select></label>
       <div data-part="electronic" hidden></div>
       <button type="button" data-part="inspect-cell" disabled>Inspect source cell and sites</button>
+      <section data-part="electronic-eligibility" aria-label="Electronic method eligibility">
+        <h3>Electronic method prerequisites</h3>
+        <p>Inspect the exact selected record against the shared JARVIS-WTB prerequisites. This reads retained source metadata only; archive files and electronic models are not opened.</p>
+        <label>Electronic input evidence JSON <textarea data-part="eligibility-inputs" maxlength="16384" rows="5" spellcheck="false">{}</textarea></label>
+        <button type="button" data-part="inspect-eligibility" disabled>Inspect selected record eligibility</button>
+        <button type="button" data-part="export-eligibility" disabled>Export inspection report JSON</button>
+        <p data-part="eligibility-status" role="status">Load the retained catalogue and select a record.</p>
+        <pre data-part="eligibility-report"></pre>
+      </section>
       <section data-part="cell" hidden aria-label="Retained source cell">
         <h3 data-part="cell-title"></h3>
         <p data-part="cell-origin"></p>

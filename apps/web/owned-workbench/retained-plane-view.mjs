@@ -60,8 +60,14 @@ export function mountRetainedPlaneView(root, host) {
     el('inspection-status').textContent = '';
     el('inspect').disabled = !el('package').value.trim();
   }
+  let eligibilityGeneration = 0, eligibilityReport;
   const clear = () => { generation++; controller?.abort(); controller = undefined; prepared = undefined; displayed = undefined;
     el('saved-comparison').replaceChildren();
+    eligibilityGeneration++; eligibilityReport = undefined;
+    el('eligibility-report').textContent = '';
+    el('eligibility-status').textContent = 'Selection changed. Run an explicit eligibility inspection.';
+    el('inspect-eligibility').disabled = !el('structure').value;
+    el('export-eligibility').disabled = true;
     if (el('comparison-export')) el('comparison-export').value = '';
     el('preview').textContent = ''; el('result').textContent = ''; el('run').disabled = true; el('save').disabled = true; };
   let choices = [], methodCandidateIds = new Set();
@@ -474,6 +480,64 @@ export function mountRetainedPlaneView(root, host) {
       status(error.code || 'Source cell unavailable.');
     }
   }
+  async function inspectEligibility() {
+    const selected = choices.find(row => row.structureId === el('structure').value);
+    if (!selected) return;
+    const token = ++eligibilityGeneration, structureId = selected.structureId;
+    const ctx = capture();
+    eligibilityReport = undefined;
+    el('eligibility-report').textContent = '';
+    el('export-eligibility').disabled = true;
+    el('eligibility-status').textContent = 'Checking exact record, retained cell and method prerequisites…';
+    try {
+      let electronicInputs;
+      try { electronicInputs = JSON.parse(el('eligibility-inputs').value || '{}'); }
+      catch { throw Error('INVALID_INPUT_JSON'); }
+      if (!electronicInputs || typeof electronicInputs !== 'object' || Array.isArray(electronicInputs))
+        throw Error('INVALID_INPUT_JSON');
+      const catalogue = await host.openCatalogue();
+      const data = await inspectVerifiedRetainedStructure(catalogue, { operation: 'inspect', structureId }, ctx.signal);
+      if (!ctx.valid() || token !== eligibilityGeneration || el('structure').value !== structureId) return;
+      checkPack(ctx.current, data.pack);
+      const record = data.structure.provenance.sources[0]?.originalRecord;
+      if (data.structure.id !== structureId || record !== selected.id || data.structure.sites.length !== selected.sites)
+        throw Error('SOURCE_IDENTITY_MISMATCH');
+      const lookup = queryRetainedElectronicCandidates(choices, { operation: 'lookup', id: selected.id });
+      const candidate = lookup.row?.candidate;
+      const externalCell = { structureId: data.structure.id, sourceRecord: record,
+        periodic: data.structure.periodic, lattice: data.structure.lattice,
+        sites: data.structure.sites.map(site => {
+          if (site.species.length !== 1 || site.species[0].occupancy !== 1) throw Error('AMBIGUOUS_SITE');
+          return { id: site.id, element: site.species[0].element, fractional: site.fractional };
+        }) };
+      const report = assessRetainedElectronicEligibility(data, { candidateFileId: candidate?.fileId ?? null,
+        sourceArticle: 12473168, externalCell, electronicInputs }, ctx.signal);
+      if (!ctx.valid() || token !== eligibilityGeneration || el('structure').value !== structureId) return;
+      eligibilityReport = Object.freeze({ schema: 'retained-electronic-inspection-export@1', method: retainedElectronicMethod, report });
+      const text = JSON.stringify(eligibilityReport, null, 2);
+      if (new TextEncoder().encode(text).length > 32768) throw Error('REPORT_LIMIT');
+      el('eligibility-report').textContent = text;
+      el('eligibility-status').textContent = report.decision + ' · ' + report.blockerCount + ' blockers · 0 electronic models admitted. No archive or model was opened.';
+      el('export-eligibility').disabled = false;
+    } catch (error) {
+      if (ctx.valid() && token === eligibilityGeneration && el('structure').value === structureId)
+        el('eligibility-status').textContent = error?.code === 'CANCELLED' ? 'Eligibility inspection cancelled.' :
+          'Eligibility inspection unavailable · ' + (/^[A-Z_]{1,64}$/.test(error?.message ?? '') ? error.message : 'UNCLASSIFIED');
+    }
+  }
+  function exportEligibility() {
+    if (!eligibilityReport || eligibilityReport.report.selection.structureId !== el('structure').value) return;
+    const text = JSON.stringify(eligibilityReport, null, 2);
+    if (new TextEncoder().encode(text).length > 32768) return;
+    el('eligibility-report').textContent = text;
+    el('eligibility-status').textContent = 'Bounded inert JSON inspection report is ready to copy. No saved project is required.';
+  }
+  function eligibilityInputsChanged() {
+    eligibilityGeneration++; eligibilityReport = undefined;
+    el('eligibility-report').textContent = '';
+    el('export-eligibility').disabled = true;
+    el('eligibility-status').textContent = 'Input evidence changed. Run an explicit eligibility inspection.';
+  }
   // Versioned filename screen only. The electronic files are separate from the crystal pack.
   // Version 1 article metadata, GitHub run 51563436493. Sizes refer to unopened archives.
   function describeElectronicSource() {
@@ -547,6 +611,7 @@ export function mountRetainedPlaneView(root, host) {
       listed + ' exact-record filename candidates for ' + retainedElectronicMethod + '. 0 electronic models admitted.';
     const select = el('structure');
     select.replaceChildren(new Option('Select a retained structure', ''));
+    el('inspect-eligibility').disabled = true;
     describeElectronicSource();
     for (const item of matches) {
       const label = item.formula + ' · ' + item.id + ' · ' + item.sites + ' sites';
@@ -573,6 +638,11 @@ export function mountRetainedPlaneView(root, host) {
     el('wtb-count').textContent = '';
     el('record-query').value = '';
     el('structure').replaceChildren(new Option('Select a retained structure', ''));
+    el('inspect-eligibility').disabled = true;
+    el('inspect-eligibility').disabled = true;
+    el('export-eligibility').disabled = true;
+    el('eligibility-report').textContent = '';
+    el('eligibility-status').textContent = 'Load the retained catalogue and select a record.';
     status(current ? 'Load the retained catalogue for the active project.' :
       'Project-free inspection: load the retained catalogue or paste a package below. Saving and exporting require a project.');
   }
@@ -754,6 +824,9 @@ export function mountRetainedPlaneView(root, host) {
   el('wtb').addEventListener('input', filterStructures);
   el('record-query').addEventListener('input', filterStructures);
   el('inspect-cell').addEventListener('click', inspectCell);
+  el('inspect-eligibility').addEventListener('click', inspectEligibility);
+  el('export-eligibility').addEventListener('click', exportEligibility);
+  el('eligibility-inputs').addEventListener('input', eligibilityInputsChanged);
   el('load').addEventListener('click', load);
   el('check').addEventListener('click', checkSelection);
   el('run').addEventListener('click', run);

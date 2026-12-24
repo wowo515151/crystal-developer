@@ -87,6 +87,8 @@ try {
     const option = [...el('structure').options].find(item => item.value.endsWith(':' + id + ':structure'));
     if (!option) throw Error('SELECTION');
     el('structure').value = option.value; el('structure').dispatchEvent(new Event('input'));
+    if (el('eligibility-report').textContent || !el('export-eligibility').disabled)
+      throw Error('ELIGIBILITY_STALE_SELECTION');
   };
   const filter = formula => {
     el('formula').value = formula;
@@ -96,6 +98,7 @@ try {
   const candidates = new Map([['JVASP-1002',23102750],['JVASP-48',23102561],['JVASP-5',23102543]]);
   const seen = new Set();
   const cells = [];
+  const eligibility = [];
   for (const option of [...el('formula').options].slice(1)) {
     filter(option.value);
     if (!el('electronic').hidden || el('electronic').textContent) throw Error('SELECTION');
@@ -174,9 +177,36 @@ try {
             !line.textContent.includes('archive not opened or staged') ||
             source?.href !== 'https://doi.org/10.6084/m9.figshare.12473168.v1') throw Error('SELECTION');
       } else if (source || !line.textContent.includes('No filename match in the three JARVIS-WTB 3D v1 lists.')) throw Error('SELECTION');
+      phase = 'eligibility-' + id;
+      if (el('inspect-eligibility').disabled) throw Error('ELIGIBILITY_SELECTION');
+      el('inspect-eligibility').click();
+      await wait(() => !!el('eligibility-report').textContent || el('eligibility-status').textContent.includes('unavailable'));
+      const exported = JSON.parse(el('eligibility-report').textContent);
+      if (exported.schema !== 'retained-electronic-inspection-export@1' || exported.method !== 'JARVIS-WTB 3D v1' ||
+          exported.report.selection.structureId !== structure.id || exported.report.modelAdmissionCount !== 0 ||
+          exported.report.scope.includes('archives unopened') === false ||
+          (candidates.has(id) ? exported.report.candidateFileId !== candidates.get(id) || exported.report.decision !== 'prerequisites-incomplete'
+            : exported.report.candidateFileId !== null || exported.report.decision !== 'ineligible')) throw Error('ELIGIBILITY_PARITY');
+      el('export-eligibility').click();
+      if (!el('eligibility-status').textContent.includes('No saved project is required')) throw Error('ELIGIBILITY_EXPORT');
+      eligibility.push({ id, decision: exported.report.decision, candidateFileId: exported.report.candidateFileId,
+        blockers: exported.report.blockerCount, modelAdmissionCount: exported.report.modelAdmissionCount });
     }
   }
-  if (seen.size !== 28) throw Error('SELECTION');
+  if (seen.size !== 28 || eligibility.length !== 28 || eligibility.filter(row => row.candidateFileId !== null).length !== 3 ||
+      eligibility.filter(row => row.candidateFileId === null).length !== 25) throw Error('SELECTION');
+  filter('');
+  choose('JVASP-1002');
+  el('eligibility-inputs').value = JSON.stringify({ unsupportedEvidenceField: { claimed: true } });
+  el('eligibility-inputs').dispatchEvent(new Event('input'));
+  el('inspect-eligibility').click();
+  await wait(() => !!el('eligibility-report').textContent);
+  const unknownField = JSON.parse(el('eligibility-report').textContent).report;
+  if (unknownField.progress.find(row => row.prerequisite === 'input schema')?.state !== 'incompatible' ||
+      unknownField.modelAdmissionCount !== 0) throw Error('ELIGIBILITY_UNKNOWN_FIELD');
+  el('eligibility-inputs').value = '{}';
+  el('eligibility-inputs').dispatchEvent(new Event('input'));
+  if (el('eligibility-report').textContent || !el('export-eligibility').disabled) throw Error('ELIGIBILITY_STALE_INPUT');
   const byIndex = value => {
     el('wtb').value = value;
     el('wtb').dispatchEvent(new Event('input'));
@@ -425,13 +455,15 @@ try {
     partialSnapshot: { stored: partialStored, explicitStatus: partialStatus, noAutorun: partialSnapshotNoAutorun,
       staleDigestRejected: digestRejected, staleSourceSiteRejected: sourceSiteRejected,
       sameSelectionExplicitRecallInert: recalledPartialInertly },
-    indexedCells, absentSi,
+    indexedCells, absentSi, eligibility,
     staleWriteCancelled: true }));
   sessionStorage.setItem('retained-plane-reload-check', '1');
   location.reload();
   await new Promise(() => {});
 } catch (error) {
   const codes = new Set(['PROJECT_PRESENT','LOAD_UNAVAILABLE','SELECTION','AUTO_RUN','ASSERTION','FORGET',
+    'ELIGIBILITY_SELECTION','ELIGIBILITY_PARITY','ELIGIBILITY_EXPORT','ELIGIBILITY_STALE_SELECTION',
+    'ELIGIBILITY_UNKNOWN_FIELD','ELIGIBILITY_STALE_INPUT',
     'PARTIAL_SNAPSHOT_STATUS','PARTIAL_RECALL',
     'EXPORT_WITHHELD','EXPORT_CANCELLED_BEFORE_DISPATCH','EXPORT_CANCELLED_AFTER_DISPATCH',
     'EXPORT_NEXT_RUN_INVALIDATION','EXPORT_ROWS','EXPORT_DISCLOSURE',
