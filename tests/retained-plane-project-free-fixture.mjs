@@ -96,6 +96,11 @@ try {
   };
   if (el('formula').options.length !== 15) throw Error('FORMULA_COUNT');
   const candidates = new Map([['JVASP-1002',23102750],['JVASP-48',23102561],['JVASP-5',23102543]]);
+  const references = new Map([
+    ['JVASP-1002', { url: 'https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-1002.html', gap: '0.731 eV', bytes: 1670211 }],
+    ['JVASP-48', { url: 'https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-48.html', gap: '0.008 eV', bytes: 2103160 }],
+    ['JVASP-5', { url: 'https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-5.html', gap: '1.769 eV', bytes: 6782014 }]
+  ]);
   const seen = new Set();
   const cells = [];
   const eligibility = [];
@@ -163,20 +168,33 @@ try {
         compare({ ...reference, sites: [null, ...reference.sites.slice(1)] }, 'Check the site count');
       } else if (!el('basis-review').hidden || el('basis-reference').value) throw Error('STALE_REFERENCE');
       cells.push({ structureId: structure.id, hash: inspected.structureSHA256, sites: structure.sites.length, reference });
-      const line = el('electronic'), source = line.querySelector('a');
+      const line = el('electronic'), links = [...line.querySelectorAll('a')];
       const disclosure = line.querySelector('details');
       const rows = [...(disclosure?.querySelectorAll('tbody tr') ?? [])];
-      if (line.hidden || !disclosure || rows.length !== 8 || !el('run').disabled || el('result').textContent ||
-          !rows[1].cells[1].textContent.includes('0 electronic models admitted') ||
-          !rows[2].cells[1].textContent.includes('CC BY 4.0') ||
-          !rows[3].cells[1].textContent.includes(structure.sites.length + ' sites') ||
-          !rows[4].cells[1].textContent.includes('Unknown') || !rows[5].cells[1].textContent.includes('Unavailable') ||
-          !rows[6].cells[1].textContent.includes('weighted mesh')) throw Error('CATALOGUE_SCREEN');
+      if (line.hidden) throw Error('CATALOGUE_PANEL_HIDDEN');
+      if (!disclosure) throw Error('CATALOGUE_DETAILS_MISSING');
+      const names = rows.map(row => row.cells[0]?.textContent ?? '');
+      const expectedNames = ['File availability','Admission','Reuse terms','NIST reference','Geometry and site order',
+        'Spin and orbital basis','Energy reference and bands','k-grid, weights and transport','Use decision'];
+      if (rows.length !== expectedNames.length || new Set(names).size !== expectedNames.length ||
+          expectedNames.some(name => !names.includes(name))) throw Error('CATALOGUE_ROW_NAMES');
+      const evidence = new Map(rows.map(row => [row.cells[0].textContent, row.cells[1].textContent]));
+      if (!el('run').disabled || el('result').textContent) throw Error('CATALOGUE_EXECUTION_STATE');
+      if (!evidence.get('Admission').includes('0 electronic models admitted')) throw Error('CATALOGUE_MODEL_ADMISSION');
+      if (!evidence.get('Reuse terms').includes('CC BY 4.0')) throw Error('CATALOGUE_SOURCE_LICENSE');
+      if (!evidence.get('Geometry and site order').includes(structure.sites.length + ' sites')) throw Error('CATALOGUE_SITE_COUNT');
+      if (!evidence.get('Spin and orbital basis').includes('Unknown')) throw Error('CATALOGUE_PHASE');
+      if (!evidence.get('Energy reference and bands').includes('Unavailable')) throw Error('CATALOGUE_BANDS');
+      if (!evidence.get('k-grid, weights and transport').includes('weighted mesh')) throw Error('CATALOGUE_TRANSPORT');
       if (candidates.has(id)) {
-        if (!line.textContent.includes('Filename ' + candidates.get(id) + ' (') ||
-            !line.textContent.includes('archive not opened or staged') ||
-            source?.href !== 'https://doi.org/10.6084/m9.figshare.12473168.v1') throw Error('CANDIDATE_INDEX');
-      } else if (source || !line.textContent.includes('No filename match in the three JARVIS-WTB 3D v1 lists.')) throw Error('CANDIDATE_ABSENT');
+        const reference = references.get(id);
+        if (!evidence.get('File availability').includes('Filename ' + candidates.get(id) + ' (' + reference.bytes + ' bytes)') ||
+            !evidence.get('File availability').includes('archive not opened or staged') ||
+            !evidence.get('NIST reference').includes(reference.gap) || !evidence.get('NIST reference').includes('optB88-vdW') ||
+            links.length !== 2 || links[0].href !== reference.url ||
+            links[1].href !== 'https://doi.org/10.6084/m9.figshare.12473168.v1') throw Error('CANDIDATE_INDEX');
+      } else if (!evidence.get('File availability').includes('No filename match in the three JARVIS-WTB 3D v1 lists.') ||
+          !evidence.get('NIST reference').includes('No NIST electronic reference') || links.length !== 0) throw Error('CANDIDATE_ABSENT');
       phase = 'eligibility-' + id;
       if (el('inspect-eligibility').disabled) throw Error('ELIGIBILITY_SELECTION');
       el('inspect-eligibility').click();
@@ -463,7 +481,9 @@ try {
 } catch (error) {
   const codes = new Set(['PROJECT_PRESENT','LOAD_UNAVAILABLE','SELECTION','AUTO_RUN','ASSERTION','FORGET',
     'FORMULA_COUNT','FORMULA_METHOD_PANEL','FORMULA_FILTER_RESULTS','RECORD_DUPLICATE','CELL_INITIAL_STATE',
-    'CELL_INSPECT_BINDING','CELL_VECTOR_PRECISION','CELL_SITE_PRECISION','CATALOGUE_SCREEN','CANDIDATE_INDEX',
+    'CELL_INSPECT_BINDING','CELL_VECTOR_PRECISION','CELL_SITE_PRECISION','CATALOGUE_PANEL_HIDDEN',
+    'CATALOGUE_DETAILS_MISSING','CATALOGUE_ROW_NAMES','CATALOGUE_EXECUTION_STATE','CATALOGUE_MODEL_ADMISSION',
+    'CATALOGUE_SOURCE_LICENSE','CATALOGUE_SITE_COUNT','CATALOGUE_PHASE','CATALOGUE_BANDS','CATALOGUE_TRANSPORT','CANDIDATE_INDEX',
     'CANDIDATE_ABSENT','ELIGIBILITY_COUNTS',
     'ELIGIBILITY_SELECTION','ELIGIBILITY_PARITY','ELIGIBILITY_EXPORT','ELIGIBILITY_STALE_SELECTION',
     'ELIGIBILITY_UNKNOWN_FIELD','ELIGIBILITY_STALE_INPUT',
