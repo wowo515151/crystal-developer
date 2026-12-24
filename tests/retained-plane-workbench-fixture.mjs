@@ -139,7 +139,7 @@ async function study() {
   await wait(() => el('structure').options.length === 29 || el('status').textContent !== beforeLoad);
   if (el('structure').options.length !== 29) throw Error('LOAD_UNAVAILABLE');
   const choose = name => {
-    const option = [...el('structure').options].find(o => o.textContent === name);
+    const option = [...el('structure').options].find(o => o.value.endsWith(':' + name + ':structure'));
     if (!option) throw Error('SELECTION');
     el('structure').value = option.value; el('structure').dispatchEvent(new Event('input'));
   };
@@ -169,6 +169,9 @@ async function study() {
     el('load').click();
     await wait(() => el('structure').options.length === 29);
   }
+  el('formula').value = 'Si';
+  el('formula').dispatchEvent(new Event('input'));
+  if (el('structure').options.length !== 3 || el('structure').value || !el('run').disabled) throw Error('SILICON_CHOICES');
   choose('JVASP-1002');
   el('h').value = '1'; el('k').value = '0'; el('l').value = '1';
   el('check').click();

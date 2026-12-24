@@ -22,12 +22,28 @@ export function mountRetainedPlaneView(root, host) {
   }
   const clear = () => { generation++; controller?.abort(); controller = undefined; prepared = undefined; displayed = undefined;
     el('preview').textContent = ''; el('result').textContent = ''; el('run').disabled = true; el('save').disabled = true; };
+  let choices = [];
+  function filterStructures() {
+    clear();
+    const formula = el('formula').value;
+    const matches = choices.filter(item => !formula || item.formula === formula);
+    const select = el('structure');
+    select.replaceChildren(new Option('Select a retained structure', ''));
+    for (const item of matches) {
+      const label = item.formula + ' · ' + item.id + ' · ' + item.sites + ' sites';
+      select.add(new Option(label, item.structureId));
+    }
+    status(matches.length + ' structures. Choose a source ID and check the plane indices. The 12-site limit applies to plane geometry only.');
+  }
   function projectChanged() {
     const current = host.current();
     if (current === owner && current?.state.project.revision === revision) return;
     clear(); owner = current; revision = current?.state.project.revision;
     el('project-controls').hidden = !current;
     el('records').textContent = ''; el('package').value = ''; resetInspection();
+    choices = [];
+    el('formula').replaceChildren(new Option('All formulas', ''));
+    el('formula').disabled = true;
     el('structure').replaceChildren(new Option('Select a retained structure', ''));
     status(current ? 'Load the retained catalogue for the active project.' :
       'Project-free inspection: load the retained catalogue or paste a package below. Saving and exporting require a project.');
@@ -57,10 +73,15 @@ export function mountRetainedPlaneView(root, host) {
       const listing = await inspectVerifiedRetainedStructure(catalogue, { operation: 'list' }, ctx.signal);
       if (!ctx.valid()) return;
       checkPack(ctx.current, listing.pack);
-      const select = el('structure');
-      select.replaceChildren(new Option('Select a retained structure', ''));
-      for (const row of listing.structures) select.add(new Option(row.structureId.split(':').slice(-2)[0], row.structureId));
-      status('Select a structure and declare Miller indices.');
+      choices = listing.structures.map(({ structureId, compositionId }) => ({
+        structureId, id: structureId.split(':').at(-2),
+        formula: catalogue.get('compositions', compositionId).formulaLabel,
+        sites: catalogue.get('structures', structureId).sites.length
+      }));
+      const formulas = [...new Set(choices.map(item => item.formula))].sort();
+      el('formula').replaceChildren(new Option('All formulas', ''), ...formulas.map(f => new Option(f, f)));
+      el('formula').disabled = false;
+      filterStructures();
     } catch (error) { if (!ctx || ctx.valid()) status(error.message || 'Catalogue unavailable.'); }
   }
   async function checkSelection() {
@@ -174,6 +195,7 @@ export function mountRetainedPlaneView(root, host) {
     }
   }
   for (const part of ['structure','h','k','l']) el(part).addEventListener('input', changed);
+  el('formula').addEventListener('input', filterStructures);
   el('load').addEventListener('click', load);
   el('check').addEventListener('click', checkSelection);
   el('run').addEventListener('click', run);

@@ -19,10 +19,24 @@ try {
   await wait(() => el('structure').options.length === 29 || !el('status').textContent.startsWith('Project-free'));
   if (el('structure').options.length !== 29) throw Error('LOAD_UNAVAILABLE');
   const choose = id => {
-    const option = [...el('structure').options].find(item => item.textContent === id);
+    const option = [...el('structure').options].find(item => item.value.endsWith(':' + id + ':structure'));
     if (!option) throw Error('SELECTION');
     el('structure').value = option.value; el('structure').dispatchEvent(new Event('input'));
   };
+  const filter = formula => {
+    el('formula').value = formula;
+    el('formula').dispatchEvent(new Event('input'));
+  };
+  if (el('formula').options.length !== 15) throw Error('SELECTION');
+  for (const option of [...el('formula').options].slice(1)) {
+    filter(option.value);
+    if (el('structure').options.length !== 3 || el('structure').value ||
+        ![...el('structure').options].slice(1).every(o => o.textContent.startsWith(option.value + ' · ')))
+      throw Error('SELECTION');
+  }
+  filter('TiO2');
+  if (!el('structure').options[1].textContent.includes('JVASP-104 · 6 sites') ||
+      !el('structure').options[2].textContent.includes('JVASP-5 · 6 sites')) throw Error('SELECTION');
   phase = 'check';
   choose('JVASP-104'); el('h').value = '0'; el('k').value = '1'; el('l').value = '0';
   el('check').click(); await wait(() => !el('run').disabled);
@@ -34,6 +48,8 @@ try {
     result.result.inputs.projection.source.pack.version === 'v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955';
   const saveUnavailable = el('project-controls').hidden && el('save').disabled;
   phase = 'unsupported';
+  filter('');
+  if (el('structure').options.length !== 29 || el('result').textContent || !el('run').disabled) throw Error('SELECTION');
   choose('JVASP-42723'); el('check').click();
   await wait(() => el('status').textContent.includes('12 sites'));
   const unsupported = el('run').disabled && !el('result').textContent;
