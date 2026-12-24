@@ -6,6 +6,8 @@ import { dirname, join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { buildOwnedWorkbench } from './build-owned-workbench.mjs';
 import { inspectNativeCafesCatalogueField } from '../apps/headless/src/native-cafes-catalogue-derived.mjs';
+import { findNativeCafesCatalogueFields } from '../packages/sdk/src/cafes-catalogue-derived.mjs';
+import { dispatchCafesCatalogueDerivedAgent } from '../packages/sdk/src/cafes-catalogue-derived-agent.mjs';
 const check = (condition, code) => { if (!condition) throw Error(code); };
 const expected = process.env.EXPECTED_SHA ?? '';
 check(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY === 'wowo515151/crystal-developer'
@@ -102,12 +104,32 @@ try {
   const indexRows = JSON.parse(readFileSync('electronic-pipeline/fixtures/cafes-qm9/catalogue/catalogue.json')).samples
     .filter(row => row.status === 'retained');
   check(report.ok && report.compatible === indexRows.filter(row => row.nmo >= 25).length, 'INDEX_FILTER');
+  const find = query => dispatchCafesCatalogueDerivedAgent(JSON.stringify({ protocolVersion: 1,
+    requestId: 'field-search', method: 'cafes.catalogue.derived.find', arguments: [query] })).then(JSON.parse);
+  const queries = [
+    { text: '', field: 'rhf-mo', index: 25 },
+    { text: ' H2O ', field: 'rhf-mo', index: 24 },
+    { text: 'frame-000322', field: 'rhf-mo', index: 25 },
+    { text: 'h2o', field: 'ccsd-density' }
+  ];
+  for (const [i, query] of queries.entries()) {
+    const selected = await findNativeCafesCatalogueFields(query);
+    const reply = await find(query);
+    check(reply.ok && isDeepStrictEqual(selected, reply.value) && selected.total === 100 &&
+      selected.availability === 'metadata-only' && selected.matched === (i ? 1 : 100) &&
+      selected.compatible.length === [report.compatible,1,0,1][i], 'DISCOVERY_PARITY');
+  }
+  for (const query of [{ text: '', field: 'rhf-mo', index: 0 }, { text: '', field: 'ccsd-density', index: 1 },
+    { ...queries[0], url: 'https://example.invalid/' }, { ...queries[0], text: 'a'.repeat(65) }]) {
+    const reply = await find(query);
+    check(!reply.ok && reply.error.code === 'VALIDATION_FAILED', 'DISCOVERY_REJECTION');
+  }
   check(report.cancelled && report.unavailable && isDeepStrictEqual(report.results, native), 'BROWSER_NATIVE_PARITY');
   result = { commit: expected, runId: process.env.GITHUB_RUN_ID, chrome: '158.0.8127.88', buildManifestSHA256: built.manifestSHA256,
     fixtureSHA256: sha(fixture), assetPinsSHA256: sha(Buffer.from(JSON.stringify(assetPins))), existingModesPreserved: true, payloadCount: 100, payloadBytes, outputFiles: manifest.files.length + 1, outputBytes, results: native.map(r => ({ sampleId: r.sampleId, field: r.field,
       derivedCubeSHA256: r.derivedCubeSHA256, voxelCount: r.voxelCount })), cancelled: true, unavailable: true,
     discovery: { sampleCount: indexRows.length, supportsMO25: report.compatible, formula: 'H2O', maxWaterMO: 24,
-      staleDisplayCleared: true, densityIndependent: true },
+      staleDisplayCleared: true, densityIndependent: true, sdkAgentMatches: queries.length, invalidQueriesRejected: 4 },
     scope: 'opt-in retained catalogue, two water orbitals, one acetylene density and one HTTP missing-asset fixture' };
 } finally {
   clearTimeout(timer);

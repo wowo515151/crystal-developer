@@ -7,6 +7,22 @@ Loading the catalogue and inspecting a field are separate actions. Changing the
 selection or cancelling suppresses late results. The existing stored-QH9
 DataViewer evaluator produces a bounded display grid. No solver runs.
 
+## Find a compatible field
+
+Load the catalogue, type an exact stored formula such as `H2O` or a sample
+ID fragment such as `frame-000322`, then choose **RHF MO** or **CCSD density**.
+To start from an orbital number, leave the search empty, enter the one-based
+index and enable **Only samples supporting the chosen field and index**.
+Check the full sample and frame ID before inspecting. Several geometries
+can have the same formula. The filter uses the two checked metadata files.
+Inspection checks the selected data payload separately.
+
+The [hosted browser run](https://github.com/wowo515151/crystal-developer/actions/runs/51568243357)
+found 99 of 100 samples eligible for MO 25. Water ends at MO 24.
+Switching to density removes the orbital index constraint. Changing the filter
+clears the previous observation and disables saving it. The test compared
+water MOs 1 and 24 and the acetylene density against native sampling.
+
 The browser adapter expects same-origin `/cafes-catalogue-assets/catalogue.json`,
 `stage-report.json`, and `payloads/<sample>__<frame>.json.gz`. A host must
 provision these reviewed CC BY 4.0 assets separately. The adapter pins the two

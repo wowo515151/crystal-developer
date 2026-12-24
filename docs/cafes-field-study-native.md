@@ -73,3 +73,21 @@ RHF MO baseline/replay; the imported-copy and cancellation checks were
 rejected. This is bounded retained-data repeatability evidence, not independent
 validation or scientific qualification. It establishes no public, portable,
 or browser replay interface.
+### Filter retained field metadata
+
+Call `findNativeCafesCatalogueFields` from
+[`cafes-catalogue-derived.mjs`](../packages/sdk/src/cafes-catalogue-derived.mjs)
+with one query and an optional abort signal. The version 1 agent method
+`cafes.catalogue.derived.find` takes the same single query in its arguments array.
+
+```json
+{"protocolVersion":1,"requestId":"water-24","method":"cafes.catalogue.derived.find","arguments":[{"text":"H2O","field":"rhf-mo","index":24}]}
+```
+
+Use a blank text string to screen every retained record by method or a
+sample ID fragment to narrow the source. Formula matching ignores letter
+case and surrounding spaces. Supply a one-based integer from 1 to 256 for
+`rhf-mo`. For `ccsd-density`, omit the index. The result gives total records,
+text matches and compatible rows. An empty compatible list distinguishes
+a matched formula with insufficient orbitals from an absent formula through
+the matched count. Payload inspection remains explicit.

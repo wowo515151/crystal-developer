@@ -52,6 +52,7 @@ jobs:
           paths=("/$manifest" '/scripts/build-owned-workbench.mjs' '/scripts/verify-cafes-catalogue-workbench-browser.mjs'
             '/tests/cafes-catalogue-workbench-browser-fixture.mjs' '/apps/web/cafes-field/view.mjs'
             '/apps/headless/src/native-cafes-catalogue-derived.mjs' '/packages/data/src/cafes-browser-catalogue.mjs'
+            '/packages/sdk/src/cafes-catalogue-derived.mjs' '/packages/sdk/src/cafes-catalogue-derived-agent.mjs'
             '/packages/data/src/cafes-derived-field.mjs' '/packages/data/src/cafes-catalogue-selection.mjs'
             '/dataviewer/clients/cafes-spatial-catalogue.mjs'
             '/electronic-pipeline/fixtures/baseline-728871/library.json'

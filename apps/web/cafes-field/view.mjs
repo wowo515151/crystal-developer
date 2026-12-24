@@ -1,4 +1,5 @@
 import { listBrowserCafesFields, inspectBrowserCafesField } from '../../../packages/data/src/cafes-browser-catalogue.mjs';
+import { matchCafesFields, matchCafesText } from '../../../packages/data/src/cafes-catalogue-selection.mjs';
 
 /** Standalone inspection, with optional host-owned project retention. */
 export function mountCafesField(root, project = null) {
@@ -57,11 +58,12 @@ export function mountCafesField(root, project = null) {
     return Number.isSafeInteger(index) && index >= 1 && index <= row.rhfMoCount;
   }
   function listMatches() {
-    const query = el('filter').value.trim().toLowerCase();
+    const text = el('filter').value;
     const previous = el('sample').value;
-    const matches = rows.filter(row => !query || row.formula.toLowerCase() === query ||
-      row.sampleId.toLowerCase().includes(query));
-    const compatible = matches.filter(eligible);
+    const field = el('field').value, index = el('mo').valueAsNumber;
+    const invalid = field === 'rhf-mo' && (!Number.isSafeInteger(index) || index < 1 || index > 256);
+    const { matches, compatible } = invalid ? { matches: matchCafesText(rows, text), compatible: [] }
+      : matchCafesFields(rows, field === 'rhf-mo' ? { text, field, index } : { text, field });
     const visible = el('compatible').checked ? compatible : matches;
     el('sample').replaceChildren(...visible.map(row =>
       new Option(row.sampleId + ' · ' + row.formula + ' · ' + row.rhfMoCount + ' MOs', row.sampleId)));

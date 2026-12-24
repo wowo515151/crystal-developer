@@ -13,6 +13,25 @@ const rights = Object.freeze({ license: 'CC BY 4.0', licenseUrl: 'https://creati
   record: 'https://zenodo.org/records/23068308', paper: 'https://doi.org/10.48550/arXiv.2610.00943',
   changes: 'One lowest-numeric frame per molecule in the first shard; extracted to compressed JSON.' });
 
+export function matchCafesText(rows, text) {
+  if (typeof text !== 'string' || text.length > 64) fail('VALIDATION_FAILED');
+  const term = text.trim().toLowerCase();
+  return rows.filter(row => !term || row.formula.toLowerCase() === term ||
+    row.sampleId.toLowerCase().includes(term));
+}
+
+/** Metadata lookup over the verified retained view. Never opens a molecular payload. */
+export function matchCafesFields(rows, query) {
+  if (!query || typeof query !== 'object' || Array.isArray(query)) fail('VALIDATION_FAILED');
+  const orbital = query.field === 'rhf-mo';
+  const expected = orbital ? 'field,index,text' : 'field,text';
+  if (Object.keys(query).sort().join(',') !== expected || !['rhf-mo', 'ccsd-density'].includes(query.field)
+    || orbital && (!Number.isSafeInteger(query.index) || query.index < 1 || query.index > 256)) fail('VALIDATION_FAILED');
+  const matches = matchCafesText(rows, query.text);
+  const compatible = matches.filter(row => orbital ? row.rhfMoCount >= query.index : row.density === true);
+  return { matches, compatible };
+}
+
 // Host capabilities are fixed by the caller module. Selections cannot supply paths or URLs.
 export function createCafesCatalogueSelection({ readCatalogue, readSample, hashBytes }) {
   async function catalogue(signal) {
