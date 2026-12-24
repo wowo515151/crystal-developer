@@ -27,43 +27,54 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          checkpoint() { printf 'NATIVE_ORBITAL_STAGE_OK: %s\n' "$1"; }
+          fail() { printf 'NATIVE_ORBITAL_STAGE_FAILED: %s\n' "$1" >&2; exit 1; }
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]] || fail "exact SHA input gate"
+          checkpoint "exact SHA input gate"
           profile=solver-pipeline/hosted-native-orbital-source/runtime-graph.json
           runner=scripts/check-native-orbital-source.mjs
           export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
           export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
           export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
-          git init --template= .
+          git init --template= . || fail "isolated repository initialization"
           git config core.hooksPath /dev/null
           git config core.autocrlf false
           git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
           git config remote.origin.promisor true
           git config remote.origin.partialclonefilter blob:none
-          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA" || fail "exact first-party commit fetch"
+          checkpoint "exact first-party commit fetch"
           git symbolic-ref HEAD refs/heads/qualification
           git update-ref refs/heads/qualification FETCH_HEAD
           git sparse-checkout init --no-cone
           git sparse-checkout set --no-cone "/$profile" "/$runner"
-          git checkout --detach FETCH_HEAD
-          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == "$PROFILE_SHA256" ]]
-          [[ "$(sha256sum "$runner" | cut -d ' ' -f 1)" == "$RUNNER_SHA256" ]]
+          git checkout --detach FETCH_HEAD || fail "profile and runner checkout"
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]] || fail "checked out commit identity"
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == "$PROFILE_SHA256" ]] || fail "runtime graph pin"
+          [[ "$(sha256sum "$runner" | cut -d ' ' -f 1)" == "$RUNNER_SHA256" ]] || fail "runner pin"
+          checkpoint "profile and runner pins"
           paths=("/$profile" "/$runner")
           while IFS= read -r file; do
-            [[ ( "$file" =~ ^(packages|tests|apps|scripts|dataviewer|electronic-pipeline)/[A-Za-z0-9_./-]+\.(ts|mjs|json|gz)$ ) && "$file" != *..* ]]
+            [[ ( "$file" =~ ^(packages|tests|apps|scripts|dataviewer|electronic-pipeline)/[A-Za-z0-9_./-]+\.(ts|mjs|json|gz)$ ) && "$file" != *..* ]] || fail "runtime graph path policy"
             paths+=("/$file")
           done < <(jq -r '.files | keys[]' "$profile")
-          git sparse-checkout set --no-cone "${paths[@]}"
-          git checkout --detach FETCH_HEAD
+          git sparse-checkout set --no-cone "${paths[@]}" || fail "bounded source path selection"
+          git checkout --detach FETCH_HEAD || fail "pinned source checkout"
+          checkpoint "bounded source checkout"
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
           while IFS=$'\t' read -r file digest; do
-            [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
-            [[ "$(sha256sum "$file" | cut -d ' ' -f 1)" == "$digest" ]]
+            [[ "$digest" =~ ^[a-f0-9]{64}$ ]] || fail "runtime graph digest format"
+            [[ "$(sha256sum "$file" | cut -d ' ' -f 1)" == "$digest" ]] || fail "runtime graph source digest"
           done < <(jq -r '.files | to_entries[] | [.key,.value] | @tsv' "$profile")
+          checkpoint "all 21 pinned sources"
           export GIT_NO_LAZY_FETCH=1
+          checkpoint "GitHub-hosted Node discovery"
           node="$(command -v node)"
-          [[ -n "$node" && -x "$node" ]]
-          printf 'Resolved GitHub-hosted Node: %s %s\n' "$node" "$($node --version)"
-          [[ "$($node --version)" == v24.24.0 ]]
+          [[ -n "$node" && -x "$node" ]] || fail "reviewed GitHub-hosted Node presence"
+          node_version="$("$node" --version)" || fail "reviewed GitHub-hosted Node invocation"
+          printf 'Resolved GitHub-hosted Node version: %s\n' "$node_version"
+          [[ "$node_version" == v24.24.0 ]] || fail "reviewed GitHub-hosted Node version"
+          checkpoint "reviewed GitHub-hosted Node version"
           unset NODE_OPTIONS NODE_PATH
-          "$node" "$runner"
+          checkpoint "native orbital source runner start"
+          "$node" "$runner" || fail "native orbital source runner"
