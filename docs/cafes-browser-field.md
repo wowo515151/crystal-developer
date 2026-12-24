@@ -32,6 +32,20 @@ on the phase convention. Density uses electrons per cubic bohr. Expand
 grid identity. A saved observation is labelled untrusted when read back.
 Inspecting an exported package clears the sample table.
 
+The **Grid index** starts at zero. For dimensions (nx, ny, nz) the stored
+order is `(i × ny + j) × nz + k`. The third coordinate changes fastest.
+**Position** gives the source frame origin plus the three grid steps weighted
+by i, j and k, in angstroms to six decimal places. The sample column retains
+its own field units. A point with the same index in another frame can be at
+a different position.
+
+The [hosted grid check](https://github.com/wowo515151/crystal-developer/actions/runs/51571703320)
+compared indices 0, 1, 36 and 1296 for all seven observations below. It
+verified the 28 displayed positions against native grid metadata within
+0.000000501 angstrom per component. This tolerance checks rounding.
+The [project study](https://github.com/wowo515151/crystal-developer/actions/runs/51571725503)
+also verified saved and imported evidence on the same workbench build.
+
 When changing workbench projects, the panel clears generated exports, current
 values and saved choices from the previous project. Manually edited package
 text remains visible. Inspect it explicitly as an external record. A new
