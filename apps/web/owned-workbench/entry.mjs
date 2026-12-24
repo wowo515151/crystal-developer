@@ -188,6 +188,18 @@ const orbitalView = mountOrbitalSource(byId('orbital-source-panel'), {
     } finally { evidenceSaving = false; }
   },
   inspectSaved: () => inspectNativeOrbitalEvidence(active().document.authoredRecords),
+  compareSaved: async (record, signal) => {
+    const checked = await inspectNativeOrbitalEvidence([record]);
+    const entries = checked.entries.filter(row => row.status === 'integrity-checked-untrusted');
+    requireValue(checked.executed === false && checked.authority === 'none' && entries.length === 1 &&
+      entries[0].record.sha256 === record?.sha256, 'Saved orbital evidence is not integrity checked.');
+    const request = entries[0].record.plan.request;
+    requireValue(request.datasetId === 'materials-cloud-al-neutral' &&
+      request.fieldId === 'neutral-electron-density' && request.indices.length > 0 &&
+      request.indices.length <= 32 && request.indices.every(Number.isSafeInteger) &&
+      new Set(request.indices).size === request.indices.length, 'Saved selection is outside the installed aluminium field.');
+    return prepareWorkbenchOrbitalEvidence(request, signal);
+  },
   exportPackage: () => {
     const current = active(), id = current.state.project.id, revision = current.state.project.revision;
     return exportNativeOrbitalResearchPackage(current, id, revision, () => session === current);

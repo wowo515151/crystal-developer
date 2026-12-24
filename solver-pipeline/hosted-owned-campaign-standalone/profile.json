@@ -345,8 +345,8 @@
     },
     {
       "path": "apps/web/orbital-source/view.mjs",
-      "gitBlob": "ffe83b07a5a4f1261c98f52c40116c47c082b59d",
-      "sha256": "5be62aa7a6507f1d31be7462c518e8a2a48409da3cdf9ec42ec81caa968b92a3"
+      "gitBlob": "1a1e8f095994e8366863654fe0cc17dde7e90b08",
+      "sha256": "dba1a0a1ee428902588a0b5daca86c028158b26afaec05cf196539ff66b86122"
     },
     {
       "path": "apps/web/owned-workbench/aln-nanocrystalline-thermal-view.mjs",
@@ -370,8 +370,8 @@
     },
     {
       "path": "apps/web/owned-workbench/entry.mjs",
-      "gitBlob": "2ef791b1eaed838982243025f57dc20eb3333ecd",
-      "sha256": "8bb0d07a4683054f1257d2b611ad1489e70a867ef1b38a898bdd7e53e6b0481c"
+      "gitBlob": "40b821fd2c786b082cf2532f82fa74b036ecd071",
+      "sha256": "7e8ff6914b41c1c2f8e679d99461bdd9ea4026797c9b2ac751c9d389e4aa842b"
     },
     {
       "path": "apps/web/owned-workbench/generated-discovery-project.ts",
@@ -1880,8 +1880,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "6fee2127b6cf00cd268f79086844d5d120d7283d",
-      "sha256": "7a4a673a17990be5fdfe41256d1438a4b911daccd26f5f5c87ca2bd75eacaff1"
+      "gitBlob": "fd2f02e378b1a5692287c800e69eb2e678b6e36e",
+      "sha256": "aa5682cedc0c671bfed377b3e0c30360c159a5b3425c9ae9e56f6ec6ec6fa398"
     },
     {
       "path": "scripts/verify-owned-chain-campaign-browser.mjs",

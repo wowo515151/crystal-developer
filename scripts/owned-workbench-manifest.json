@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-      "sha256": "8bb0d07a4683054f1257d2b611ad1489e70a867ef1b38a898bdd7e53e6b0481c"
+    "sha256": "7e8ff6914b41c1c2f8e679d99461bdd9ea4026797c9b2ac751c9d389e4aa842b"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-      "sha256": "650494e9bde30df923cccacce959e0f19983ad1f1e288b71cb02f4a22677cb79"
+    "sha256": "650494e9bde30df923cccacce959e0f19983ad1f1e288b71cb02f4a22677cb79"
   },
   "modules": [
     {
@@ -617,10 +617,10 @@
       "path": "apps/headless/src/retained-chain-evidence.ts",
       "sha256": "c2105859611d7e436140ffb05f0d5677f24a1fde2fe872720d2c89b7d1099a09"
     },
-      {
-        "path": "apps/headless/src/retained-plane-project.ts",
-        "sha256": "14326e4549f111def837a79045a0c18d8ca13f7df7c6fbe65ea2c2932c83e1dc"
-      },
+    {
+      "path": "apps/headless/src/retained-plane-project.ts",
+      "sha256": "14326e4549f111def837a79045a0c18d8ca13f7df7c6fbe65ea2c2932c83e1dc"
+    },
     {
       "path": "apps/web/chain-f/view.mjs",
       "sha256": "8c5f66fa2a946991159de104cbc000a0c41734a2d27f8cc26b1fc92dfed786b5"
@@ -1187,7 +1187,7 @@
     },
     {
       "path": "apps/web/orbital-source/view.mjs",
-      "sha256": "5be62aa7a6507f1d31be7462c518e8a2a48409da3cdf9ec42ec81caa968b92a3"
+      "sha256": "dba1a0a1ee428902588a0b5daca86c028158b26afaec05cf196539ff66b86122"
     },
     {
       "path": "apps/headless/src/workbench-orbital-source.ts",
@@ -1427,7 +1427,7 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-        "sha256": "3be3707c6fbd4894bfac38bcdabd6f8129a505b94c370df8875e62fa9daf00e0"
+      "sha256": "3be3707c6fbd4894bfac38bcdabd6f8129a505b94c370df8875e62fa9daf00e0"
     },
     {
       "path": "packages/chains/src/retained-reciprocal-plane.ts",

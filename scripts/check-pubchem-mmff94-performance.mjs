@@ -273,10 +273,20 @@ function workerMatrixProbe() {
       importedRows[0].record.plan.request.indices.join(',') === savedRecord.plan.request.indices.join(',') &&
       importedRows[0].record.observation.samples.every((sample, i) => sample.linearIndex === Number(paired[i][0]) &&
         sample.value === Number(paired[i][5])), 'FIELD_IMPORTED_ORDER');
+    field('compare-saved').click();
+    await wait(() => field('saved-comparison-status').textContent.startsWith('All ordered samples match exactly.') ||
+      field('saved-comparison-status').textContent === 'Current installed field is unavailable.',
+      'FIELD_CURRENT_READBACK');
+    const currentRows = [...field('saved-comparison-rows').rows].map(row => [...row.cells].map(cell => cell.textContent));
+    check(field('saved-comparison-status').textContent.includes('Field identity, source and units match.') &&
+      currentRows.length === 32 && currentRows.every((row, i) => Number(row[0]) === Number(paired[i][0]) &&
+        Number(row[1]) === Number(paired[i][5]) && Number(row[2]) === Number(paired[i][5]) && row[3] === 'Exact'),
+      'FIELD_CURRENT_PARITY');
     const projectRoundTrip = { saved: true, sampleCount: 32, layerOrder: [49,17],
       indicesOrdered: true, sourceProjectId, restoredProjectId: restored.projectId,
       recordSHA256: originalRecordSHA256, exportInspected: true, importedInert: true,
-      executed: false, replayPerformed: false, readbackIntegrityCheckedUntrusted: true };
+      executed: false, replayPerformed: false, readbackIntegrityCheckedUntrusted: true,
+      currentSourceReinspection: true, exactSamplesMatched: currentRows.length };
     setGrid('al-k', 0);
     check(!field('points').childElementCount && field('comparison').hidden && !field('differences').childElementCount &&
       field('sample-panel').hidden && field('save').disabled &&
@@ -982,6 +992,8 @@ try {
     assert.equal(observation.projectRoundTrip.executed, false);
     assert.equal(observation.projectRoundTrip.replayPerformed, false);
     assert.equal(observation.projectRoundTrip.readbackIntegrityCheckedUntrusted, true);
+    assert.equal(observation.projectRoundTrip.currentSourceReinspection, true);
+    assert.equal(observation.projectRoundTrip.exactSamplesMatched, 32);
     for (const [i, cells] of observation.differences.entries()) {
       const base = (46 + Math.floor(i / 4)) * 2500 + (46 + i % 4) * 50;
       const first = Math.fround(Number(numbers[base + 49])), second = Math.fround(Number(numbers[base + 17]));

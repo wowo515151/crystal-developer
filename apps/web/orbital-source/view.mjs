@@ -4,7 +4,7 @@ import { inspectNativeOrbitalResearchPackage } from '../../headless/src/workbenc
 let nextViewId = 0;
 
 /** One focused view, reusable in the owned workbench. No automatic preparation. */
-export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, inspectPackage = inspectNativeOrbitalResearchPackage }) {
+export function mountOrbitalSource(root, { save, inspectSaved, compareSaved, exportPackage, inspectPackage = inspectNativeOrbitalResearchPackage }) {
   let id;
   do { id = 'orbital-source-' + ++nextViewId; }
   while (document.getElementById(id + '-indices-error') || document.getElementById(id + '-package-error'));
@@ -29,6 +29,16 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
     <button data-part="inspect">Inspect field</button><button data-part="cancel" disabled>Cancel</button>
     <button data-part="save" disabled>Retain observation in project</button>
     <button data-part="saved">Inspect saved observations</button>
+    <section data-part="saved-comparison-panel" hidden>
+      <label>Saved observation <select data-part="saved-record"></select></label>
+      <button data-part="compare-saved" type="button">Compare with installed field</button>
+      <p data-part="saved-comparison-status" role="status"></p>
+      <table data-part="saved-comparison-table" hidden>
+        <caption>Saved and current installed samples</caption>
+        <thead><tr><th scope="col">Index</th><th scope="col">Saved value</th><th scope="col">Current value</th><th scope="col">Match</th></tr></thead>
+        <tbody data-part="saved-comparison-rows"></tbody>
+      </table>
+    </section>
     <p data-part="status" role="status">Load the field list to begin.</p>
     <section data-part="sample-panel" hidden>
       <h3 data-part="sample-label"></h3>
@@ -50,7 +60,7 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
     <button data-part="export">Export selected project package to text</button>
     <button data-part="reopen">Inspect package text without execution</button>`;
   const el = name => root.querySelector('[data-part="' + name + '"]');
-  let datasets = [], live = null, controller = null, epoch = 0, publication = 0, pending = 0, disposed = false;
+  let datasets = [], savedRecords = [], live = null, controller = null, epoch = 0, publication = 0, pending = 0, disposed = false;
   const current = token => !disposed && token === epoch;
   const status = text => { el('status').textContent = text; };
   const show = value => { el('raw').textContent = JSON.stringify(value, null, 2); };
@@ -112,6 +122,11 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
     el('raw').textContent = '';
     el('sample-panel').hidden = true;
     el('comparison').hidden = true;
+    el('saved-comparison-panel').hidden = true;
+    el('saved-comparison-table').hidden = true;
+    el('saved-comparison-rows').replaceChildren();
+    el('saved-comparison-status').textContent = '';
+    savedRecords = [];
     for (const name of ['differences','first-layer','second-layer','difference-label']) el(name).replaceChildren();
     for (const name of ['points','sample-label','sample-scope','sample-unit','grid-profile']) el(name).replaceChildren();
     el('save').disabled = true; el('cancel').disabled = true;
@@ -221,9 +236,63 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
     try {
       const value = await inspectSaved();
       if (!current(token)) return;
+      savedRecords = value.entries.filter(row => row.status === 'integrity-checked-untrusted')
+        .map(row => row.record);
+      options(el('saved-record'), savedRecords, 'sha256', record =>
+        record.observation.dataset.name + ' · ' + record.observation.field.label + ' · ' +
+        record.observation.samples.length + ' samples · ' + record.sha256.slice(0, 12));
+      el('saved-comparison-panel').hidden = savedRecords.length === 0;
       show(value); status('Saved observations inspected as untrusted data.');
     } catch { if (current(token)) status('No selected project or inspection unavailable.'); }
     finally { finish(token); }
+  };
+  el('saved-record').onchange = () => {
+    controller?.abort(); controller = null; epoch++; pending = 0;
+    el('cancel').disabled = true;
+    el('saved-comparison-table').hidden = true;
+    el('saved-comparison-rows').replaceChildren();
+    el('saved-comparison-status').textContent = '';
+  };
+  el('compare-saved').onclick = async () => {
+    controller?.abort();
+    epoch++; pending = 0; el('cancel').disabled = true;
+    const token = epoch, record = savedRecords.find(row => row.sha256 === el('saved-record').value);
+    if (!record || typeof compareSaved !== 'function') return;
+    controller = new AbortController(); begin(token);
+    el('saved-comparison-table').hidden = true;
+    el('saved-comparison-rows').replaceChildren();
+    el('saved-comparison-status').textContent = 'Reading the selected indices from the installed field…';
+    try {
+      const currentObservation = await compareSaved(record, controller.signal);
+      if (!current(token)) return;
+      const saved = record.observation, expectedIndices = record.plan.request.indices;
+      const sameField = saved.dataset.id === currentObservation.dataset.id &&
+        saved.field.id === currentObservation.field.id && saved.field.units === currentObservation.field.units &&
+        saved.field.compressedSHA256 === currentObservation.field.compressedSHA256 &&
+        saved.manifest.sha256 === currentObservation.manifest.sha256;
+      const rows = document.createDocumentFragment();
+      let exact = sameField && expectedIndices.length === currentObservation.samples.length;
+      for (const [i, sample] of currentObservation.samples.entries()) {
+        const prior = saved.samples[i], indexMatches = prior && prior.linearIndex === expectedIndices[i] &&
+          prior.linearIndex === sample.linearIndex;
+        const valueMatches = indexMatches && prior.value === sample.value;
+        exact &&= Boolean(valueMatches);
+        const row = document.createElement('tr');
+        for (const text of [String(sample.linearIndex), prior ? String(prior.value) : 'Unavailable',
+          String(sample.value), valueMatches ? 'Exact' : 'Different']) {
+          const cell = document.createElement('td'); cell.textContent = text; row.append(cell);
+        }
+        rows.append(row);
+      }
+      el('saved-comparison-rows').replaceChildren(rows);
+      el('saved-comparison-table').hidden = false;
+      el('saved-comparison-status').textContent = (exact ? 'All ordered samples match exactly.'
+        : 'The saved and current installed field differ.') + (sameField ? ' Field identity, source and units match.' : ' Field identity, source or units differ.') +
+        ' The installed field was read now. No result was saved or replayed.';
+    } catch (error) {
+      if (current(token)) el('saved-comparison-status').textContent =
+        error?.code === 'CANCELLED' ? 'Current-field comparison cancelled.' : 'Current installed field is unavailable.';
+    } finally { finish(token); }
   };
   el('reopen').onclick = async () => {
     invalidate(); const token = epoch; begin(token); fieldError('package');
@@ -256,7 +325,7 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
   function dispose() {
     if (disposed) return;
     invalidate(); disposed = true;
-    for (const name of ['dataset', 'field', 'indices', 'package', 'cancel', 'list', 'inspect', 'save', 'saved', 'reopen', 'export']) {
+    for (const name of ['dataset', 'field', 'indices', 'package', 'cancel', 'list', 'inspect', 'save', 'saved', 'saved-record', 'compare-saved', 'reopen', 'export']) {
       const node = el(name); node.onclick = node.onchange = node.oninput = null;
     }
     for (const name of ['al-i','al-j','al-k','al-second','al-patch','al-compare']) el(name).onclick = el(name).oninput = null;

@@ -111,3 +111,13 @@ This checks storage and package continuity for the selected fixture. It
 does not qualify density units, normalization, orbital character, electronic
 states or transport. The source observation retains its existing no-execution
 authority.
+
+## Compare a saved observation with current data
+
+After opening a project, choose **Inspect saved observations**, select the
+integrity-checked aluminium density record and choose **Compare with installed
+field**. The workbench reads the record's ordered indices from the installed,
+hashed field. The table shows saved and current values and checks the dataset,
+field, units, compressed source digest, manifest and every scalar sample.
+Changing projects or cancelling clears the comparison. The check uses the
+current field and browser build and does not reproduce the historical runtime.
