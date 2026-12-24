@@ -150,7 +150,7 @@ try {
           input.dispatchEvent(new Event('input'));
           if (el('cell-match').textContent) throw Error('STALE_MATCH');
           el('compare-cell').click();
-          if (!el('cell-match').textContent.startsWith(expected) || el('basis-reference').value !== JSON.stringify(packet,null,2))
+          if (!el('cell-match').textContent.startsWith(expected) || el('basis-reference').value !== JSON.stringify(packet.retained,null,2))
             throw Error('CELL_COMPARISON');
         };
         const shifted = structuredClone(reference);
