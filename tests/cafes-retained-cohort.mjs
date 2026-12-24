@@ -3,6 +3,9 @@ import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {listNativeCafesCatalogueFields, inspectNativeCafesCatalogueField} from '../packages/sdk/src/cafes-catalogue-derived.mjs';
 import {dispatchCafesCatalogueDerivedAgent} from '../packages/sdk/src/cafes-catalogue-derived-agent.mjs';
+import {issueCafesFieldNativeBaseline, replayCafesFieldNativeBaseline,
+  inspectCafesFieldNativeBaseline, isIssuedCafesFieldNativeBaseline,
+  isIssuedCafesFieldNativeReplay} from '../packages/sdk/src/cafes-field-native-replay.mjs';
 
 const sha = b => createHash('sha256').update(b).digest('hex');
 const envelope = selection => JSON.stringify({protocolVersion:1,requestId:'cafes-cohort',
@@ -60,8 +63,24 @@ export async function runCafesRetainedCohort() {
   await assert.rejects(inspectNativeCafesCatalogueField(selection,AbortSignal.abort()),{code:'CANCELLED'});
   const cancelled=JSON.parse(await dispatchCafesCatalogueDerivedAgent(envelope(selection),AbortSignal.abort()));
   assert.equal(cancelled.error.code,'CANCELLED');
+  const retained=fixture.selections[0];
+  const replaySelection={sampleId:retained.sampleId,field:'rhf-mo',index:retained.rhfMoIndex,indices:fixture.sampleVoxelIndices};
+  const baseline=await issueCafesFieldNativeBaseline(replaySelection);
+  assert.equal(isIssuedCafesFieldNativeBaseline(baseline),true);
+  assert.equal(baseline.observation.source.compressedPayloadSHA256,retained.compressedSHA256);
+  assert.equal(baseline.observation.derivedCubeSHA256,'aadf5a7269d2bf7899f9199aa504b20ad69141f9b5f761eaeea42968ea67350f');
+  assert.equal(sha(JSON.stringify(baseline.observation.samples)),'5cbef6a14d037e53f9faa7182307c4c6772ecc463ec51482fd46f5ca141253cd');
+  const inert=inspectCafesFieldNativeBaseline(baseline);
+  assert.equal(inert.authority,'none');assert.equal(inert.executed,false);
+  const replay=await replayCafesFieldNativeBaseline(baseline);
+  assert.equal(replay.exactMatch,true);assert.equal(replay.scientificQualification,false);assert.equal(replay.solverRun,false);
+  assert.equal(replay.kind,'cafes-field-native-version-replay@1');assert.equal(isIssuedCafesFieldNativeReplay(replay),true);
+  await assert.rejects(replayCafesFieldNativeBaseline(structuredClone(baseline)),{code:'VALIDATION_FAILED'});
+  await assert.rejects(issueCafesFieldNativeBaseline(replaySelection,{signal:AbortSignal.abort()}),{code:'CANCELLED'});
   return {fixtureSHA256:sha(bytes),catalogueSHA256:fixture.catalogueSHA256,stageReportSHA256:fixture.stageReportSHA256,
     catalogueListed:catalogue.length,distinctSelected:10,counts,records,negativeChecks:5,
+    exactVersionReplay:{sampleId:retained.sampleId,field:'rhf-mo',index:retained.rhfMoIndex,baselineIssued:true,
+      replayExact:replay.exactMatch,importedBaselineRejected:true,cancelledBaselineRejected:true},
     convergence:'not-applicable-stored-field-evaluation',independentlyValidated:0,
     elapsedMs:Math.round(performance.now()-start),memory:{rssBefore:memoryBefore.rss,rssAfter:process.memoryUsage().rss,
       maxRSSKiB:process.resourceUsage().maxRSS},

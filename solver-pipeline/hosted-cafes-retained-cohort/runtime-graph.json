@@ -1,11 +1,12 @@
 {
   "schema": 1,
-  "scope": "Ten predeclared retained CAFES records, RHF and CCSD bounded derived fields",
+  "scope": "Ten retained CAFES records plus one exact-version native field replay",
   "roots": [
     "tests/cafes-retained-cohort.mjs"
   ],
   "files": {
     "apps/headless/src/native-cafes-catalogue-derived.mjs": "df5f233c53b64f3747f95e9be7ff80ea151840da31de10645e0c40ad2813f382",
+    "packages/sdk/src/cafes-field-native-replay.mjs": "3e020c2c20f93c63f6373259583d4f1f77424495ea71a02edf7f33319912e1be",
     "dataviewer/clients/cafes-spatial-catalogue.mjs": "f5e486517d4c8c7cecc05aa30a5620bbbe4a4b9e6c12ee336db7d0f9a38b78f2",
     "dataviewer/clients/iochem-spatial.mjs": "5d2856c332f9df6ac1c6002a545974f886e50543e4a883bf7bbe856d70534b65",
     "dataviewer/orbitals/library.mjs": "b027ff1a50d178ebb07c52ef579ac4eb60d1a64f2c4594127bf6d5ec791e970a",
@@ -28,7 +29,7 @@
     "packages/data/src/cafes-derived-field.mjs": "2d9d4eb03b9b27ea63b0c6110461e265add7f54eabe678550b8c5e46e102412a",
     "packages/sdk/src/cafes-catalogue-derived-agent.mjs": "050e22acc38ff78958ae8a7e1dc1a1b08a4f99dcff1ed0998624797c07dd0b60",
     "packages/sdk/src/cafes-catalogue-derived.mjs": "ed8aad9085c5a519e85cf0c8112bcf45f0b39d37c60d236bb9bb50e4d334ffd7",
-    "tests/cafes-retained-cohort.mjs": "888a695f5b78862a8b3c6a66b417825a7897ca8469c4f3222f4c6e954d2a5c20",
+    "tests/cafes-retained-cohort.mjs": "301036e5d847d97bcaf15dedfdf9d9766c42107520dbac973e891b2d0852129e",
     "tests/fixtures/cafes-retained-cohort-v1.json": "13efbfd068d2ff327d0439660478e61acd3328b8c46ae961dfe9f1f87cc73cab"
   },
   "externalRuntimeImports": []
