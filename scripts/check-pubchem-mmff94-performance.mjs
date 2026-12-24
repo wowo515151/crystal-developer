@@ -538,7 +538,10 @@ function providerBatchProbe() {
     el('mmff94-package').dispatchEvent(new Event('input'));
     check(el('mmff94-package-status').textContent === 'No package inspected.', 'CLEAR_INSPECTION');
     const recalculate = el('mmff94-recompute'), stop = el('mmff94-stop-recompute'), output = el('mmff94-comparison');
-    check(!recalculate.disabled && stop.disabled && output.textContent.includes('CID ' + saved.cid + ' '), 'FRESH_INERT');
+    // The export action can refresh the project view. Bind the latest selection explicitly.
+    const shownAgain = await inspect('mmff94', 'mmff94-saved-select', 'mmff94-saved-data');
+    check(shownAgain.sha256 === saved.sha256 && shownAgain.executed === false && !recalculate.disabled &&
+      stop.disabled && output.textContent.includes('CID ' + saved.cid + ' '), 'FRESH_INERT');
     recalculate.click(); stop.click();
     await wait(() => output.textContent === 'Recalculation cancelled.' && !recalculate.disabled, 'FRESH_CANCEL');
     recalculate.click();
