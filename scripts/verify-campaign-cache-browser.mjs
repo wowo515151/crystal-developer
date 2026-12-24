@@ -74,8 +74,9 @@ try {
     }
     const url = new URL(request.url, origin), path = url.pathname;
     const bytes = routes.get(path);
-    if (request.method !== 'GET' || !bytes || (url.search &&
-      !(path === '/index.html' && url.search === '?nonce=' + nonce))) {
+    const queryAllowed = (path === '/index.html' && url.search === '?nonce=' + nonce) ||
+      (path === '/dataviewer/orbitals/library.mjs' && url.search === '?cafes-fixed-native-v1');
+    if (request.method !== 'GET' || !bytes || (url.search && !queryAllowed)) {
       response.writeHead(404); response.end(); return;
     }
     const type = path.endsWith('.html') ? 'text/html; charset=utf-8' : path.endsWith('.css') ? 'text/css; charset=utf-8' :

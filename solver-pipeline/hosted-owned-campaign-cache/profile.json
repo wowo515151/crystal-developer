@@ -1875,8 +1875,8 @@
     },
     {
       "path": "scripts/verify-campaign-cache-browser.mjs",
-      "gitBlob": "f726e104946baa36816e9058e98084212a651c52",
-      "sha256": "ad743e0029c71ab2d9e2a213c2b53881323ca14571b3229d85cbf0cb8bd312df"
+      "gitBlob": "47f329176dfffd6e3ca0c3c17a085d9958ade8b9",
+      "sha256": "4540afb4037a19c56e2788b3612ddd559a4ac3b4f5f1536c91818b491715ffd9"
     },
     {
       "path": "scripts/verify-owned-chain-campaign-browser.mjs",
