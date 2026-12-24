@@ -8,10 +8,23 @@ async function report(value) {
   await fetch('/__plane-result', { method: 'POST', headers: { 'content-type': 'application/json',
     'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify(value) });
 }
+const historyKey = 'crystal-developer:retained-plane-history:v1';
+const sentinelKey = 'retained-plane-unrelated-sentinel';
 let phase = 'entry';
 try {
   await import('../apps/web/owned-workbench/entry.mjs');
   await wait(() => document.getElementById('create'));
+  if (sessionStorage.getItem('retained-plane-forget-check') === '1') {
+    sessionStorage.removeItem('retained-plane-forget-check');
+    phase = 'forgotten-reload';
+    const beforeReload = JSON.parse(sessionStorage.getItem('retained-plane-forget-report') || '{}');
+    sessionStorage.removeItem('retained-plane-forget-report');
+    const absentAfterReload = localStorage.getItem(historyKey) === null;
+    const unrelatedPreserved = localStorage.getItem(sentinelKey) === 'keep-this';
+    await report({ ...beforeReload, phase, ok: absentAfterReload && unrelatedPreserved,
+      absentAfterReload, unrelatedPreserved, noProject: document.getElementById('project-id').value === '' });
+    await new Promise(() => {});
+  }
   if (sessionStorage.getItem('retained-plane-reload-check') === '1') {
     sessionStorage.removeItem('retained-plane-reload-check');
     phase = 'reload-history';
@@ -31,12 +44,25 @@ try {
     await wait(() => el('comparison').textContent.includes('25 completed'));
     const recomputed = [...el('screen-rows').rows].map(row => row.cells[3].firstChild.textContent);
     if (recomputed.filter(value => value !== 'Excluded').length !== 25 || el('result').textContent) throw Error('AUTO_RUN');
+    const beforeForget = [...el('screen-rows').rows].map(row => row.cells[3].firstChild.textContent);
+    el('forget-comparison').click();
+    const livePreserved = [...el('screen-rows').rows].map(row => row.cells[3].firstChild.textContent)
+      .every((value, i) => value === beforeForget[i]);
+    const displayCleared = ![...el('screen-rows').rows].some(row => row.textContent.includes('Untrusted retained history')) &&
+      el('comparison').textContent.includes('forgotten');
+    const absentImmediately = localStorage.getItem(historyKey) === null;
+    const unrelatedPreserved = localStorage.getItem(sentinelKey) === 'keep-this';
+    if (!livePreserved || !displayCleared || !absentImmediately || !unrelatedPreserved) throw Error('FORGET');
     const beforeReload = JSON.parse(sessionStorage.getItem('retained-plane-reload-report') || '{}');
     sessionStorage.removeItem('retained-plane-reload-report');
-    await report({ ...beforeReload, ok: true, phase, restoredAfterReload: true, inertOnRestore: true, noAutomaticWork: true,
-      recomputedEligible: 25, excluded: 3, projectless: document.getElementById('project-id').value === '' });
+    sessionStorage.setItem('retained-plane-forget-report', JSON.stringify({ ...beforeReload,
+      restoredAfterReload: true, inertOnRestore: true, noAutomaticWork: true,
+      recomputedEligible: 25, excluded: 3, livePreserved, displayCleared, absentImmediately, unrelatedPreserved }));
+    sessionStorage.setItem('retained-plane-forget-check', '1');
+    location.reload();
     await new Promise(() => {});
   }
+  localStorage.setItem(sentinelKey, 'keep-this');
   const projectlessAtStart = document.getElementById('project-id').value === '' && el('project-controls').hidden;
   if (!projectlessAtStart) throw Error('PROJECT_PRESENT');
   phase = 'load';
@@ -248,7 +274,7 @@ try {
   location.reload();
   await new Promise(() => {});
 } catch (error) {
-  const codes = new Set(['PROJECT_PRESENT','LOAD_UNAVAILABLE','SELECTION','AUTO_RUN','ASSERTION']);
+  const codes = new Set(['PROJECT_PRESENT','LOAD_UNAVAILABLE','SELECTION','AUTO_RUN','ASSERTION','FORGET']);
   const code = codes.has(error?.message) ? error.message : error?.message === 'TIMEOUT' ? 'TIMEOUT' : 'UNCLASSIFIED';
   await report({ ok: false, phase, code });
 }

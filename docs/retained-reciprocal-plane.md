@@ -133,6 +133,12 @@ stored in this first-party browser profile, up to 64 KiB. It contains the fixed
 pack identity, indices, structure IDs, site counts, projection bindings, row
 states and completed display values. It is not sent to a server or saved in a
 project. Browser site-data removal or a different profile removes access to it.
+Choose **Forget retained comparison** to remove that exact app-owned history
+key from the current browser profile. The action clears retained history shown
+in the comparison rows and invalidates pending history reads or writes. It
+keeps current live comparison values, an active calculation and source-cell
+inspection intact. If browser storage is unavailable, the view reports that
+the removal could not be confirmed. It never clears unrelated browser storage.
 
 After reopening the same workbench, load the catalogue and reproduce the same
 formula and electronic-index filters and Miller indices. Choose **Check

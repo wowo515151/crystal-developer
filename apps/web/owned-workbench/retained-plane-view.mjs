@@ -61,7 +61,7 @@ export function mountRetainedPlaneView(root, host) {
     el('saved-comparison').replaceChildren();
     el('preview').textContent = ''; el('result').textContent = ''; el('run').disabled = true; el('save').disabled = true; };
   let choices = [];
-  let coverage = [], screenedIndices, comparing = false;
+  let coverage = [], screenedIndices, comparing = false, historyGeneration = 0;
   const comparisonHistoryKey = 'crystal-developer:retained-plane-history:v1';
   function stopComparison() {
     if (!comparing) return;
@@ -129,6 +129,7 @@ export function mountRetainedPlaneView(root, host) {
   }
   async function retainComparisonHistory() {
     if (!coverage.length || comparing || !screenedIndices) return;
+    const token = historyGeneration, batch = coverage, indices = screenedIndices;
     const body = {
       schema: 'retained-plane-history@1',
       projectId: host.current()?.state.project.id ?? null,
@@ -144,16 +145,17 @@ export function mountRetainedPlaneView(root, host) {
       if (text.length > 65536) throw Error('History exceeds the local 64 KiB limit.');
       // The envelope digest covers the exact canonical body; it detects accidental edits, not a malicious local author.
       const digest = await sha256Text(canonical(body));
-      if (screenedIndices !== body.millerIndices || coverage.length !== body.rows.length) return;
+      if (token !== historyGeneration || batch !== coverage || indices !== screenedIndices) return;
       const saved = JSON.stringify({ body, sha256: digest });
       if (saved.length > 65536) throw Error('History exceeds the local 64 KiB limit.');
       localStorage.setItem(comparisonHistoryKey, saved);
       el('comparison').textContent = 'Comparison history retained in this browser profile. Saved values remain untrusted and will not be resumed.';
       status('Local history saved. Reinspect it after restoring the same catalogue selection.');
-    } catch { status('Local comparison history could not be saved.'); }
+    } catch { if (token === historyGeneration) status('Local comparison history could not be saved.'); }
   }
   async function inspectComparisonHistory() {
     if (!coverage.length || !screenedIndices || comparing) return;
+    const token = historyGeneration, batch = coverage, indices = screenedIndices;
     try {
       const text = localStorage.getItem(comparisonHistoryKey);
       if (!text || text.length > 65536) throw Error();
@@ -163,17 +165,19 @@ export function mountRetainedPlaneView(root, host) {
       if (body.schema !== 'retained-plane-history@1' || body.projectId !== (host.current()?.state.project.id ?? null) ||
           canonical(body.pack) !== canonical(retainedPack) || canonical(body.millerIndices) !== canonical(screenedIndices) ||
           !Array.isArray(body.rows) || body.rows.length !== coverage.length ||
-          await sha256Text(canonical(body)) !== envelope.sha256) throw Error();
+          await sha256Text(canonical(body)) !== envelope.sha256 || token !== historyGeneration ||
+          batch !== coverage || indices !== screenedIndices) throw Error();
       const byId = new Map(body.rows.map(row => [row.structureId, row]));
       if (byId.size !== coverage.length || coverage.some(row => !byId.has(row.choice.structureId))) throw Error();
       const ctx = capture();
       status('Checking retained history against the current source cells…');
       const catalogue = await host.openCatalogue();
-      if (!ctx.valid()) return;
+      if (!ctx.valid() || token !== historyGeneration || batch !== coverage || indices !== screenedIndices) return;
       const verified = await projectVerifiedRetainedGeometry(catalogue, {
         structureIds: coverage.map(row => row.choice.structureId), millerIndices: screenedIndices
       }, ctx.signal);
-      if (!ctx.valid() || verified.operatorExecution !== 'not-run' || verified.entries.length !== coverage.length) return;
+      if (!ctx.valid() || token !== historyGeneration || batch !== coverage || indices !== screenedIndices ||
+          verified.operatorExecution !== 'not-run' || verified.entries.length !== coverage.length) return;
       for (const [i, current] of coverage.entries()) {
         const saved = byId.get(current.choice.structureId), now = verified.entries[i];
         const eligible = now.status === 'projected';
@@ -199,8 +203,21 @@ export function mountRetainedPlaneView(root, host) {
       el('comparison').textContent = 'History identity matched. Prior results are untrusted and inert; choose Calculate matching eligible planes to explicitly recompute all eligible rows.';
       status('History inspected. No calculation ran.');
     } catch {
-      status('History rejected. Its source, selection, structure identity or integrity did not match this screen.');
+      if (token === historyGeneration && batch === coverage && indices === screenedIndices)
+        status('History rejected. Its source, selection, structure identity or integrity did not match this screen.');
     }
+  }
+  function forgetComparisonHistory() {
+    historyGeneration++;
+    let removed = false;
+    try { localStorage.removeItem(comparisonHistoryKey); removed = localStorage.getItem(comparisonHistoryKey) === null; }
+    catch {}
+    for (const row of coverage) delete row.history;
+    listCoverage();
+    el('comparison').textContent = removed ? 'Retained comparison history forgotten from this browser profile.'
+      : 'Retained history display cleared; browser storage removal could not be confirmed.';
+    status(removed ? 'Retained comparison history forgotten. Live comparison values remain on screen.'
+      : 'Local history storage is unavailable. Retained display cleared; live comparison values remain on screen.');
   }
   async function screenPlane() {
     clear();
@@ -673,6 +690,7 @@ export function mountRetainedPlaneView(root, host) {
   el('compare').addEventListener('click', comparePlanes);
   el('retain-comparison').addEventListener('click', retainComparisonHistory);
   el('restore-comparison').addEventListener('click', inspectComparisonHistory);
+  el('forget-comparison').addEventListener('click', forgetComparisonHistory);
   el('structure').addEventListener('input', stopComparison);
   el('eligible-only').addEventListener('change', listCoverage);
   el('formula').addEventListener('input', filterStructures);
