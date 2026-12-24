@@ -1,0 +1,75 @@
+name: Check bounded native candidate discovery and ranking
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.run_attempt == 1 && vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - name: Retrieve exact pinned first-party graph
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+          PROFILE_SHA256: 643650ce333df845f55e3c26473f70666253b4347d537683ef5caa43f0b5d671
+          RUNNER_SHA256: e5ff50d58323118f38b0d4863d601ec594136fb51e7fbd16d36e1ec880fc35a9
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          profile=solver-pipeline/hosted-candidate-discovery-ranking-v1/runtime-graph.json
+          runner=scripts/check-candidate-discovery-ranking-bounded.mjs
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone "/$profile" "/$runner"
+          git checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == "$PROFILE_SHA256" ]]
+          [[ "$(sha256sum "$runner" | cut -d ' ' -f 1)" == "$RUNNER_SHA256" ]]
+          jq -e '.schema == 1 and (.files | length) == 59' "$profile" >/dev/null
+          paths=("/$profile" "/$runner")
+          while IFS= read -r file; do
+            [[ "$file" =~ ^(packages|apps/headless/src|tests)/[A-Za-z0-9_./-]+\.(ts|mjs|json)$ && "$file" != *..* ]]
+            paths+=("/$file")
+          done < <(jq -r '.files | keys[]' "$profile")
+          git sparse-checkout set --no-cone "${paths[@]}"
+          git checkout --detach FETCH_HEAD
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+          while IFS=$'\t' read -r file digest; do
+            [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+            [[ "$(sha256sum "$file" | cut -d ' ' -f 1)" == "$digest" ]]
+          done < <(jq -r '.files | to_entries[] | [.key,.value] | @tsv' "$profile")
+      - name: Verify bounded discovery and missing-evidence ranking
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROFILE_SHA256: 643650ce333df845f55e3c26473f70666253b4347d537683ef5caa43f0b5d671
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_NO_LAZY_FETCH=1
+          unset NODE_OPTIONS NODE_PATH
+          "$node" --experimental-strip-types scripts/check-candidate-discovery-ranking-bounded.mjs
