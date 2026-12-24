@@ -127,6 +127,9 @@ try {
     check(report.projectlessAtStart === true && report.stillProjectless === true && report.saveUnavailable === true &&
       report.sourceBound === true && report.cells?.length === listing.structures.length &&
       new Set(report.cells.map(cell => cell.structureId)).size === 28, 'BROWSER_PROJECT_FREE_ASSERTION');
+    check(report.restoredAfterReload === true && report.inertOnRestore === true && report.noAutomaticWork === true &&
+      report.recomputedEligible === 25 && report.excluded === 3 && report.projectless === true,
+      'BROWSER_RETAINED_HISTORY_RESTART');
     check(report.screened?.length === 28 && new Set(report.screened.map(item => item.id)).size === 28 &&
       report.screened.filter(item => item.eligible).length === 25, 'SCREEN_COUNT');
     check(report.compared?.length === 28 && new Set(report.compared.map(item => item.id)).size === 28,
@@ -163,6 +166,7 @@ try {
       selected: 'JVASP-104', millerIndices: [0,1,0], parity: true,
       inspectedCells: report.cells.length, inspectedSites: report.cells.reduce((sum, cell) => sum + cell.sites, 0),
       comparison: { completed: 25, excluded: 3, failed: 0, sourceAndArtifactParity: true, explicitResume: true,
+        browserReloadHistory: true, inertRestore: true, recomputedEligible: report.recomputedEligible,
         digest: sha(Buffer.from(JSON.stringify(report.compared))) },
       applicability: { inputOnly: true, attempted: report.screened.length, eligible: 25,
         unsupportedSites: report.screened.filter(row => !row.eligible).map(row => row.sites).sort((a,b) => a-b),

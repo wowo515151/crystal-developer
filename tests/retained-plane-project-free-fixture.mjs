@@ -12,6 +12,31 @@ let phase = 'entry';
 try {
   await import('../apps/web/owned-workbench/entry.mjs');
   await wait(() => document.getElementById('create'));
+  if (sessionStorage.getItem('retained-plane-reload-check') === '1') {
+    sessionStorage.removeItem('retained-plane-reload-check');
+    phase = 'reload-history';
+    el('load').click();
+    await wait(() => el('structure').options.length === 29);
+    el('h').value = '0'; el('k').value = '1'; el('l').value = '0';
+    el('screen').click();
+    await wait(() => !el('screen-panel').hidden);
+    if (el('compare').disabled || el('result').textContent || el('preview').textContent) throw Error('AUTO_RUN');
+    el('restore-comparison').click();
+    await wait(() => el('status').textContent === 'History inspected. No calculation ran.');
+    const inertRows = [...el('screen-rows').rows];
+    if (inertRows.length !== 28 || inertRows.filter(row => row.dataset.applicable === 'true').length !== 25 ||
+        inertRows.filter(row => row.querySelector('summary')?.textContent === 'Untrusted retained history').length !== 25 ||
+        !el('comparison').textContent.includes('untrusted and inert') || el('result').textContent) throw Error('AUTO_RUN');
+    el('compare').click();
+    await wait(() => el('comparison').textContent.includes('25 completed'));
+    const recomputed = [...el('screen-rows').rows].map(row => row.cells[3].firstChild.textContent);
+    if (recomputed.filter(value => value !== 'Excluded').length !== 25 || el('result').textContent) throw Error('AUTO_RUN');
+    const beforeReload = JSON.parse(sessionStorage.getItem('retained-plane-reload-report') || '{}');
+    sessionStorage.removeItem('retained-plane-reload-report');
+    await report({ ...beforeReload, ok: true, phase, restoredAfterReload: true, inertOnRestore: true, noAutomaticWork: true,
+      recomputedEligible: 25, excluded: 3, projectless: document.getElementById('project-id').value === '' });
+    await new Promise(() => {});
+  }
   const projectlessAtStart = document.getElementById('project-id').value === '' && el('project-controls').hidden;
   if (!projectlessAtStart) throw Error('PROJECT_PRESENT');
   phase = 'load';
@@ -172,6 +197,8 @@ try {
   }));
   if (compared.length !== 28 || !el('compare').disabled || !el('save').disabled ||
       !el('run').disabled || el('result').textContent) throw Error('AUTO_RUN');
+  el('retain-comparison').click();
+  await wait(() => el('status').textContent.startsWith('Local history saved.'));
   const silicon = [...el('screen-rows').rows].find(row => row.dataset.structureId.endsWith(':JVASP-1002:structure'));
   silicon.querySelector('button').click();
   if (el('structure').value !== silicon.dataset.structureId || !el('run').disabled || el('preview').textContent)
@@ -212,8 +239,14 @@ try {
   const stale = el('run').disabled && !el('preview').textContent && !el('result').textContent;
   const stillProjectless = document.getElementById('project-id').value === '' && el('project-controls').hidden;
   if (!sourceBound || !saveUnavailable || !unsupported || !cancelled || !stale || !stillProjectless) throw Error('ASSERTION');
-  await report({ ok: true, projectlessAtStart, stillProjectless, saveUnavailable, sourceBound, unsupported, cancelled,
-    stale, result, cells, screened, compared, indexedCells, absentSi });
+  filter('');
+  indices(0,1,0);
+  el('screen').click(); await wait(() => !el('screen-panel').hidden);
+  sessionStorage.setItem('retained-plane-reload-report', JSON.stringify({ projectlessAtStart, stillProjectless,
+    saveUnavailable, sourceBound, unsupported, cancelled, stale, result, cells, screened, compared, indexedCells, absentSi }));
+  sessionStorage.setItem('retained-plane-reload-check', '1');
+  location.reload();
+  await new Promise(() => {});
 } catch (error) {
   const codes = new Set(['PROJECT_PRESENT','LOAD_UNAVAILABLE','SELECTION','AUTO_RUN','ASSERTION']);
   const code = codes.has(error?.message) ? error.message : error?.message === 'TIMEOUT' ? 'TIMEOUT' : 'UNCLASSIFIED';

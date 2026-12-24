@@ -175,6 +175,9 @@
         <p data-part="screen-summary" role="status"></p>
         <label><input data-part="eligible-only" type="checkbox"> Show eligible cells only</label>
         <button type="button" data-part="compare" disabled>Calculate matching eligible planes</button>
+        <button type="button" data-part="retain-comparison" disabled>Retain comparison history locally</button>
+        <button type="button" data-part="restore-comparison" disabled>Inspect retained history</button>
+        <p>Local history is profile-bound and untrusted. Inspection checks identities but runs no calculation. Choose Calculate matching eligible planes to explicitly recompute eligible rows; no saved result is resumed.</p>
         <p data-part="comparison" role="status">Plane distances use the retained cells. Each row uses its own lattice basis.</p>
         <table>
           <caption>Plane input and calculated cell geometry</caption>

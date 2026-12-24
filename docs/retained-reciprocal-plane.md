@@ -127,6 +127,25 @@ pending rows. Expand **Artifact hash** to identify the result for a given
 cell. Exclusions retain their input reason. A failed calculation has no
 spacing. No comparison result is automatically saved.
 
+To keep an interrupted comparison for later inspection, choose **Retain
+comparison history locally** after screening or cancellation. The snapshot is
+stored in this first-party browser profile, up to 64 KiB. It contains the fixed
+pack identity, indices, structure IDs, site counts, projection bindings, row
+states and completed display values. It is not sent to a server or saved in a
+project. Browser site-data removal or a different profile removes access to it.
+
+After reopening the same workbench, load the catalogue and reproduce the same
+formula and electronic-index filters and Miller indices. Choose **Check
+matching cells for this plane**, then **Inspect retained history**. Inspection
+checks the snapshot digest and current pack, selection, structure IDs, site
+counts, eligibility and projection bindings. A mismatch rejects the snapshot.
+Any prior distance or artifact hash is still untrusted, inert history; it is
+shown only as a historical display. Inspection runs no operator and does not
+mark a row complete. Choose **Calculate matching eligible planes** to
+explicitly recompute the eligible rows with the current first-party operator.
+Excluded rows remain excluded. This is a restartable comparison record, not a
+trusted scientific checkpoint or physical qualification.
+
 Each index triple refers to the original source basis of that row.
 Two cells with the same formula and Miller indices can describe different
 physical directions. Verify the basis correspondence before interpreting

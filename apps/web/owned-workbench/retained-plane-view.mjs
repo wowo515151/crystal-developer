@@ -62,11 +62,13 @@ export function mountRetainedPlaneView(root, host) {
     el('preview').textContent = ''; el('result').textContent = ''; el('run').disabled = true; el('save').disabled = true; };
   let choices = [];
   let coverage = [], screenedIndices, comparing = false;
+  const comparisonHistoryKey = 'crystal-developer:retained-plane-history:v1';
   function stopComparison() {
     if (!comparing) return;
     comparing = false;
     el('comparison').textContent = 'Comparison stopped. Completed rows remain visible.';
     el('compare').disabled = !coverage.some(row => row.state === 'pending');
+    el('retain-comparison').disabled = !coverage.length;
   }
   function resetCoverage() {
     coverage = [];
@@ -74,6 +76,8 @@ export function mountRetainedPlaneView(root, host) {
     screenedIndices = undefined;
     el('comparison').textContent = '';
     el('compare').disabled = true;
+    el('retain-comparison').disabled = true;
+    el('restore-comparison').disabled = true;
     el('screen-panel').hidden = true;
     el('screen-summary').textContent = '';
     el('screen-rows').replaceChildren();
@@ -83,7 +87,7 @@ export function mountRetainedPlaneView(root, host) {
   function listCoverage() {
     const body = el('screen-rows');
     body.replaceChildren();
-    for (const { choice, applicable, reason, state, distance, digest } of coverage) {
+    for (const { choice, applicable, reason, state, distance, digest, history } of coverage) {
       if (el('eligible-only').checked && !applicable) continue;
       const row = body.insertRow();
       row.dataset.structureId = choice.structureId;
@@ -104,6 +108,14 @@ export function mountRetainedPlaneView(root, host) {
         evidence.append(label, document.createTextNode(digest));
         spacing.append(evidence);
       }
+      if (history) {
+        const prior = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = 'Untrusted retained history';
+        prior.append(summary, document.createTextNode('Prior display: ' + history.distance + ' Å · artifact ' + history.digest +
+          '. This record is not resumed or used as calculation evidence.'));
+        spacing.append(prior);
+      }
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = 'Select ' + choice.id;
@@ -113,6 +125,81 @@ export function mountRetainedPlaneView(root, host) {
         el('structure').focus();
       };
       row.insertCell().append(button);
+    }
+  }
+  async function retainComparisonHistory() {
+    if (!coverage.length || comparing || !screenedIndices) return;
+    const body = {
+      schema: 'retained-plane-history@1',
+      projectId: host.current()?.state.project.id ?? null,
+      pack: retainedPack,
+      millerIndices: screenedIndices,
+      rows: coverage.map(({ choice, applicable, reason, binding, state, distance, digest }) => ({
+        structureId: choice.structureId, sites: choice.sites, applicable, reason: reason ?? null,
+        binding: binding ?? null, state, distance: distance ?? null, digest: digest ?? null
+      }))
+    };
+    try {
+      const text = JSON.stringify({ body, sha256: '' });
+      if (text.length > 65536) throw Error('History exceeds the local 64 KiB limit.');
+      // The envelope digest covers the exact canonical body; it detects accidental edits, not a malicious local author.
+      const digest = await sha256Text(canonical(body));
+      if (screenedIndices !== body.millerIndices || coverage.length !== body.rows.length) return;
+      const saved = JSON.stringify({ body, sha256: digest });
+      if (saved.length > 65536) throw Error('History exceeds the local 64 KiB limit.');
+      localStorage.setItem(comparisonHistoryKey, saved);
+      el('comparison').textContent = 'Comparison history retained in this browser profile. Saved values remain untrusted and will not be resumed.';
+      status('Local history saved. Reinspect it after restoring the same catalogue selection.');
+    } catch { status('Local comparison history could not be saved.'); }
+  }
+  async function inspectComparisonHistory() {
+    if (!coverage.length || !screenedIndices || comparing) return;
+    try {
+      const text = localStorage.getItem(comparisonHistoryKey);
+      if (!text || text.length > 65536) throw Error();
+      const envelope = JSON.parse(text);
+      if (!envelope || typeof envelope !== 'object' || !envelope.body || !/^[a-f0-9]{64}$/.test(envelope.sha256)) throw Error();
+      const body = envelope.body;
+      if (body.schema !== 'retained-plane-history@1' || body.projectId !== (host.current()?.state.project.id ?? null) ||
+          canonical(body.pack) !== canonical(retainedPack) || canonical(body.millerIndices) !== canonical(screenedIndices) ||
+          !Array.isArray(body.rows) || body.rows.length !== coverage.length ||
+          await sha256Text(canonical(body)) !== envelope.sha256) throw Error();
+      const byId = new Map(body.rows.map(row => [row.structureId, row]));
+      if (byId.size !== coverage.length || coverage.some(row => !byId.has(row.choice.structureId))) throw Error();
+      const ctx = capture();
+      status('Checking retained history against the current source cells…');
+      const catalogue = await host.openCatalogue();
+      if (!ctx.valid()) return;
+      const verified = await projectVerifiedRetainedGeometry(catalogue, {
+        structureIds: coverage.map(row => row.choice.structureId), millerIndices: screenedIndices
+      }, ctx.signal);
+      if (!ctx.valid() || verified.operatorExecution !== 'not-run' || verified.entries.length !== coverage.length) return;
+      for (const [i, current] of coverage.entries()) {
+        const saved = byId.get(current.choice.structureId), now = verified.entries[i];
+        const eligible = now.status === 'projected';
+        checkPack(ctx.current, now.source?.pack);
+        const invalidState = !['completed','failed','pending','excluded'].includes(saved?.state) ||
+          (eligible && saved?.state === 'excluded') || (!eligible && saved?.state !== 'excluded');
+        const invalidResult = saved?.state === 'completed'
+          ? !Number.isFinite(saved.distance) || saved.distance <= 0 || !/^[a-f0-9]{64}$/.test(saved.digest)
+          : saved?.distance !== null || saved?.digest !== null;
+        if (!saved || now.structureId !== current.choice.structureId || saved.sites !== current.choice.sites ||
+            saved.applicable !== eligible || saved.reason !== (current.reason ?? null) ||
+            saved.binding !== (now.bindingSHA256 ?? null) || invalidState || invalidResult ||
+            (eligible && !/^[a-f0-9]{64}$/.test(saved.binding))) throw Error();
+      }
+      coverage.forEach(row => {
+        const saved = byId.get(row.choice.structureId);
+        row.history = saved.state === 'completed' ? { distance: saved.distance, digest: saved.digest } : undefined;
+        // Saved entries are display-only. Every eligible row remains pending until recalculated by the existing operator.
+        if (row.applicable) { row.state = 'pending'; delete row.distance; delete row.digest; }
+      });
+      listCoverage();
+      el('compare').disabled = !coverage.some(row => row.applicable);
+      el('comparison').textContent = 'History identity matched. Prior results are untrusted and inert; choose Calculate matching eligible planes to explicitly recompute all eligible rows.';
+      status('History inspected. No calculation ran.');
+    } catch {
+      status('History rejected. Its source, selection, structure identity or integrity did not match this screen.');
     }
   }
   async function screenPlane() {
@@ -145,6 +232,7 @@ export function mountRetainedPlaneView(root, host) {
       coverage = rows;
       screenedIndices = millerIndices;
       el('compare').disabled = !projected.counts.eligible;
+      el('restore-comparison').disabled = !projected.counts.eligible;
       el('comparison').textContent = 'Each cell uses its own lattice basis. Comparison does not save studies.';
       listCoverage();
       el('screen-summary').textContent = projected.counts.eligible + ' of ' + requested.length +
@@ -204,6 +292,7 @@ export function mountRetainedPlaneView(root, host) {
       if (batch === coverage && ctx.valid()) {
         comparing = false;
         el('compare').disabled = !batch.some(row => row.state === 'pending');
+        el('retain-comparison').disabled = false;
       }
     }
   }
@@ -582,6 +671,8 @@ export function mountRetainedPlaneView(root, host) {
   for (const name of ['h','k','l']) el(name).addEventListener('input', resetCoverage);
   el('screen').addEventListener('click', screenPlane);
   el('compare').addEventListener('click', comparePlanes);
+  el('retain-comparison').addEventListener('click', retainComparisonHistory);
+  el('restore-comparison').addEventListener('click', inspectComparisonHistory);
   el('structure').addEventListener('input', stopComparison);
   el('eligible-only').addEventListener('change', listCoverage);
   el('formula').addEventListener('input', filterStructures);
