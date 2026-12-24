@@ -108,7 +108,8 @@ try {
   origin = 'http://127.0.0.1:' + server.address().port;
   const report = await runProfile('chrome');
   if (!report.ok) {
-    const phases = ['entry', 'project', 'load', 'screen', 'compare', 'check', 'run', 'unsupported', 'cancel', 'stale', 'save',
+    const phases = ['entry', 'project', 'load', 'screen', 'compare', 'partial-store', 'partial-digest', 'partial-site',
+      'partial-recall', 'compare-resume', 'check', 'run', 'unsupported', 'cancel', 'stale', 'save',
       'second-study', 'read', 'recalculate', 'export', 'tamper', 'reopen'];
     const phase = phases.includes(report.phase) ? report.phase.toUpperCase() : 'UNKNOWN';
     const suffix = typeof report.code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(report.code)

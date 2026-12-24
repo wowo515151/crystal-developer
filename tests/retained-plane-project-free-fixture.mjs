@@ -275,6 +275,7 @@ try {
         row.status !== 'completed' || (row.output && row.inputs && /^[a-f0-9]{64}$/.test(row.output.sha256))))
     throw Error('PARTIAL_SNAPSHOT_STATUS');
   el('retain-comparison').click();
+  phase = 'partial-store';
   await wait(() => el('status').textContent.startsWith('Local history saved.'));
   const partialEnvelope = JSON.parse(localStorage.getItem(historyKey));
   const partialStored = partialEnvelope.body.rows.filter(row => row.state === 'completed').length === 1 &&
@@ -283,6 +284,7 @@ try {
     partialEnvelope.body.rows.filter(row => row.state === 'excluded').length === 3;
   const staleDigestEnvelope = { ...partialEnvelope, sha256: '0'.repeat(64) };
   localStorage.setItem(historyKey, JSON.stringify(staleDigestEnvelope));
+  phase = 'partial-digest';
   el('restore-comparison').click();
   await wait(() => el('status').textContent.startsWith('History rejected.'));
   const digestRejected = ![...el('screen-rows').rows].some(row => row.querySelector('details'));
@@ -290,10 +292,12 @@ try {
   staleSiteBody.rows[0].sites++;
   localStorage.setItem(historyKey, JSON.stringify({ body: staleSiteBody,
     sha256: await sha256Text(canonicalPackJson(staleSiteBody)) }));
+  phase = 'partial-site';
   el('restore-comparison').click();
   await wait(() => el('status').textContent.startsWith('History rejected.'));
   const sourceSiteRejected = ![...el('screen-rows').rows].some(row => row.querySelector('details'));
   el('retain-comparison').click();
+  phase = 'partial-recall';
   await wait(() => el('status').textContent.startsWith('Local history saved.'));
   el('restore-comparison').click();
   await wait(() => el('status').textContent === 'History inspected. No calculation ran.');
@@ -303,6 +307,7 @@ try {
       row.querySelector('summary')?.textContent === 'Untrusted retained history').length === 1;
   if (!partialStored || !digestRejected || !sourceSiteRejected || !recalledPartialInertly) throw Error('PARTIAL_RECALL');
   el('forget-comparison').click();
+  phase = 'compare-resume';
   el('compare').click();
   if (el('comparison-export').value) throw Error('EXPORT_NEXT_RUN_INVALIDATION');
   await wait(() => el('comparison').textContent.includes('25 completed'));

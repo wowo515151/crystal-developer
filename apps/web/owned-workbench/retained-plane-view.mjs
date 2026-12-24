@@ -204,6 +204,8 @@ export function mountRetainedPlaneView(root, host) {
           batch !== coverage || indices !== screenedIndices) throw Error();
       const byId = new Map(body.rows.map(row => [row.structureId, row]));
       if (byId.size !== coverage.length || coverage.some(row => !byId.has(row.choice.structureId))) throw Error();
+      // Reject stale source-site summaries before reopening the catalogue for verification.
+      if (coverage.some(row => byId.get(row.choice.structureId)?.sites !== row.choice.sites)) throw Error();
       const ctx = capture();
       status('Checking retained history against the current source cells…');
       const catalogue = await host.openCatalogue();
