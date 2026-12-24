@@ -153,7 +153,7 @@ try {
           el('compare-cell').click();
           await wait(() => el('cell-match').textContent !== '');
           comparisons.push({ name, matches: el('cell-match').textContent.startsWith(expected) &&
-            el('basis-reference').value === JSON.stringify(packet.retained,null,2) });
+            el('basis-reference').value === JSON.stringify(packet,null,2) });
         };
         const shifted = structuredClone(reference);
         shifted.sites.reverse();
