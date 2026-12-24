@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { inspectRetainedStructure } from '../../packages/sdk/src/retained-structure-native.mjs';
+import { projectRetainedGeometry } from '../../packages/sdk/src/retained-geometry-native.mjs';
 import { executeRetainedReciprocalPlane } from '../../packages/sdk/src/retained-reciprocal-plane-native.mjs';
 import { dispatchRetainedReciprocalPlaneAgent } from '../../packages/sdk/src/retained-reciprocal-plane-agent.mjs';
 import { canonicalPackJson } from '../../packages/data/src/pack.ts';
@@ -16,6 +17,47 @@ export async function runRetainedReciprocalPlaneCases(step) {
     assert.equal(matches.length, 1); return matches[0].structureId;
   };
   const selections = [['JVASP-1002',[1,0,0]],['JVASP-10076',[0,1,0]],['JVASP-1219',[1,1,1]]];
+  await step('installed-sdk-example-projection-and-plane', async () => {
+    const structureId = 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-104:structure';
+    const catalogue = await inspectRetainedStructure({ operation: 'list' });
+    assert.equal(catalogue.pack.id, 'crystal:real:curated-v1');
+    assert.equal(catalogue.structures.filter(value => value.structureId === structureId).length, 1);
+    const selected = await inspectRetainedStructure({ operation: 'inspect', structureId });
+    assert.equal(selected.structure.id, structureId);
+    assert.equal(selected.structure.sites.length, 6);
+    assert.match(selected.structureSHA256, /^[a-f0-9]{64}$/);
+    assert.equal(selected.sources.some(source => source.id === 'jarvis-dft-6815699-v11'
+      && source.license === 'CC BY 4.0'
+      && source.licenseURL === 'https://creativecommons.org/licenses/by/4.0/'), true);
+    const millerIndices = [0, 1, 0];
+    const screen = await projectRetainedGeometry({ structureIds: [structureId], millerIndices });
+    assert.equal(screen.scope, 'operator-input-projection-only');
+    assert.equal(screen.operatorExecution, 'not-run');
+    assert.equal(screen.entries.length, 1);
+    assert.equal(screen.entries[0].status, 'projected');
+    assert.equal(screen.entries[0].structureId, structureId);
+    assert.deepEqual(screen.entries[0].operatorInput.millerIndices, millerIndices);
+    const observation = await executeRetainedReciprocalPlane({ structureId, millerIndices });
+    assert.equal(observation.operatorExecution, 'completed');
+    assert.equal(observation.measuredPropertyInheritance, false);
+    const result = observation.result;
+    const projection = result.inputs.projection;
+    const node = result.outputs[0];
+    assert.equal(projection.source.structureId, structureId);
+    assert.equal(projection.source.structureSHA256, selected.structureSHA256);
+    assert.deepEqual(projection.source.pack, selected.pack);
+    assert.equal(projection.bindingSHA256, sha(canonicalPackJson({ source: projection.source,
+      operatorInput: projection.operatorInput, mapping: projection.geometry.siteMapping })));
+    assert.equal(node.status, 'succeeded');
+    assert.equal(node.receipt.method, 'first-party-cell-reciprocal-plane@1');
+    assert.equal(node.receipt.projectionSHA256, projection.bindingSHA256);
+    assert.deepEqual(node.artifact.value.plane.millerIndices, millerIndices);
+    assert.equal(node.artifact.sha256, sha(canonicalPackJson(node.artifact.value)));
+    assert.equal(node.artifact.value.projectionSHA256, projection.bindingSHA256);
+    const agent = JSON.parse(await dispatchRetainedReciprocalPlaneAgent(command({ structureId, millerIndices })));
+    assert.equal(agent.ok, true);
+    assert.deepEqual(agent.value, observation);
+  });
   await step('source-bound-plane-and-sdk-agent', async () => {
     for (const [name, millerIndices] of selections) {
       const request = { structureId: id(name), millerIndices };
@@ -49,6 +91,8 @@ export async function runRetainedReciprocalPlaneCases(step) {
     assert.equal(JSON.parse(await dispatchRetainedReciprocalPlaneAgent(command(request), abort.signal)).error.code, 'CANCELLED');
     assert.equal(JSON.parse(await dispatchRetainedReciprocalPlaneAgent('{}')).ok, false);
   });
-  return { selected: selections.map(([name, millerIndices]) => ({ name, millerIndices })),
+  return { walkthrough: { structureId: 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-104:structure', millerIndices: [0,1,0],
+      projection: 'projected', operatorExecution: 'completed', agentParity: true },
+    selected: selections.map(([name, millerIndices]) => ({ name, millerIndices })),
     requested: 3, completed: 3, relativeTolerance: 1e-9, operator: 'first-party-cell-reciprocal-plane@1' };
 }

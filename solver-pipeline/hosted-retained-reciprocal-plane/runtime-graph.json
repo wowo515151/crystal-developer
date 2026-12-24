@@ -5,9 +5,9 @@
     "tests/retained-reciprocal-plane/cases.mjs"
   ],
   "files": {
-    "apps/headless/src/retained-geometry-projection.ts": "d132a076a8b0e0ed417e16b920be28af60c9105426d9a393fc014522b4fb79ae",
-    "apps/headless/src/retained-reciprocal-plane.ts": "434fe14405cd26fc028334d981d4b2f65a7ed1a43458a0eade7c190bce19e5dd",
-    "apps/headless/src/retained-structure-host.ts": "14fef131648af3f26d06018846a957d6bc6d413c098846662d79b84ea5ae25cd",
+    "apps/headless/src/retained-geometry-projection.ts": "c79a134fa2c161849fcf53610b5980084e6ad42134b16d06645134203f1fca07",
+    "apps/headless/src/retained-reciprocal-plane.ts": "c150608a4ce3bda98772a3b701c19dc7737279cf02974681a96ea10bf3114f5b",
+    "apps/headless/src/retained-structure-host.ts": "21463e8344a5327c7eef325ad5b2b3636cb404c96b2e888cce72cd790e15e59a",
     "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/compositions_000_ee73941431856fe4.json": "ee73941431856fe4605a41387b9c91159e76b974498b997d46406eaa3c6a69f5",
     "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/literature_9372468ea2c73fcd.json": "9372468ea2c73fcd1b1fb0adf6bb349c30e4a77996f94866ce6c5a526ff14042",
     "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/reference_9ef973f9ccdf8fef.json": "9ef973f9ccdf8fefb2209d0e771e285fc0965887bd14e69761da5f70f264747c",
@@ -30,7 +30,9 @@
     "literature-pipeline/adopted-pin.json": "5a98d039d53d65ba200fd9654592760facf998dc68ef0386ef0960acf3e5f44a",
     "literature-pipeline/facts.json": "1e4d045ee32cbd20e31528d354283cc402bd8906f064e249db85c2173cef4964",
     "literature-pipeline/sources.json": "3813ec050e85c5b18f1da4ec411c82bf5fdfd315de16305b3be8204b78037d0f",
-    "packages/chains/src/chain-executor.ts": "3e662ac327faf541328fbf0434e50c6ab14c8df6075b8fbb8b75125bf8f8872f",
+    "packages/chains/src/chain-executor.ts": "25419ee5128efdbee9c82c20935ddcc9ebea2eb965f5c897f67318f70174028f",
+    "packages/chains/src/retained-geometry-projection.ts": "14fde97c10224658c2ed25693f9f1e557a38d1c7d90221600beebaf3fa325c10",
+    "packages/chains/src/retained-reciprocal-plane.ts": "5736e86b8e493bdafd0d63b7b98df86c3d2d6e565fba32040c250c1f360045cc",
     "packages/chains/src/sha256.ts": "d87c26027ec3676c3fbe1f2398bdb083085e695949e52cd1d5b8f5b4ac76fd0c",
     "packages/contracts/src/json.ts": "dbfb3d09323102d50bd10afc1949dce65dad51997192b1ebe5e44a782d67ce8a",
     "packages/core/src/composition.ts": "9a52f7f8ca05f44d008edfbe0fc9255f215e6e8b24c61f29b557fd4a9ae913f9",
@@ -46,6 +48,7 @@
     "packages/data/src/catalogue.ts": "464e298d010c83e040c60311ea91d83bf8c9e69f43c686ea80dd4d4c2b203779",
     "packages/data/src/literature-reference.ts": "b929da6700000b9481807240cefce94f52f9407805bad8777cba071ce77f66e6",
     "packages/data/src/pack.ts": "9000dc00cd5ac9f5516e62b52f827d569962af086a1646e5a689f09e9d3a8b67",
+    "packages/data/src/retained-structure.ts": "113d237c1351ce66a7c824aaa11ba1ba979f36b678176c10d1e34751f7ef44ea",
     "packages/data/src/planning-reference-audit.ts": "bd6bf19fe0619537a10c09688676f6a58108deb0be75ed607b852299497848d8",
     "packages/data/src/property-reference.ts": "bac4671fd8eecd016be67760d8fae7710372e76daec1b6d7a902fb82d98c5a23",
     "packages/data/src/reference-extension.ts": "13e27e29151be2c410f8835e3a69e2af20bd68c7dc7f557ab04b3c5eb11b545b",
@@ -61,13 +64,14 @@
     "packages/projects/src/store.ts": "306e94849f0a6dcc0b766d9dddf87495a87ce7d5165c238e1c21351c6d87d7cb",
     "packages/runner/src/scheduler.ts": "190aec9efec2b9781247c96d4e450f1000bb12a6e39c1c9016ddb9fb97df48bc",
     "packages/sdk/src/retained-reciprocal-plane-agent.mjs": "cfdfe87df9e1621787b16996f487ded88fc4e8390783cb65d2dc8b1481d7e698",
+    "packages/sdk/src/retained-geometry-native.mjs": "234378abbf25733960767b999eee4b982c973bc396ba7f565096dc21b48b75d9",
     "packages/sdk/src/retained-reciprocal-plane-native.mjs": "3fc12ab634067a1dab030e069ac6d555c849457824e69d23d24527d9b2f1f5cd",
     "packages/sdk/src/retained-structure-native.mjs": "bdcc27ee65a8544eb335583847b41db6d7cb3bc5b60141c92d61a8152d8276d3",
     "recipe-pipeline/semantic-review.ts": "b80806b424e83114e01d3bec17678ba93a9dae5b24e3c62275f5aea3523e5231",
     "reference-pipeline/adopted-pins.json": "83da1909a5100e61739c79c61f5ef6b39183ddf7f1c24fe0e1a731e37bafd459",
     "reference-pipeline/facts.json": "eb59677e1ac65064eff5d9f999f5f6ae5ae0cd26d3e8b21006fe3db6ba9254ce",
     "reference-pipeline/planning-assumptions.json": "ac5d2836ac05345a8b18868e155518849e6ae912627e558a4d2d00958d67b2c2",
-    "tests/retained-reciprocal-plane/cases.mjs": "87110212a6f20056573fa0be152a47a932f62c7cd51db1afb652a33250166c47"
+    "tests/retained-reciprocal-plane/cases.mjs": "4b9e4f73e963b3672c58431209dc9ff047e9d2501911e4c941e3b87404b80cf2"
   },
   "edges": {
     "apps/headless/src/retained-geometry-projection.ts": [
@@ -130,6 +134,25 @@
       "packages/runner/src/scheduler.ts",
       "packages/chains/src/sha256.ts",
       "packages/contracts/src/json.ts"
+    ],
+    "packages/chains/src/retained-geometry-projection.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/core/src/structures.ts",
+      "packages/data/src/pack.ts",
+      "packages/chains/src/sha256.ts",
+      "dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs",
+      "packages/data/src/retained-structure.ts",
+      "packages/data/src/catalogue.ts"
+    ],
+    "packages/chains/src/retained-reciprocal-plane.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/imports/src/json.ts",
+      "packages/chains/src/sha256.ts",
+      "packages/chains/src/chain-executor.ts",
+      "dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-core.mjs",
+      "dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs",
+      "packages/chains/src/retained-geometry-projection.ts",
+      "packages/data/src/catalogue.ts"
     ],
     "packages/chains/src/sha256.ts": [],
     "packages/contracts/src/json.ts": [],
@@ -204,6 +227,13 @@
     ],
     "packages/data/src/pack.ts": [
       "packages/contracts/src/json.ts"
+    ],
+    "packages/data/src/retained-structure.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/chains/src/sha256.ts",
+      "packages/data/src/catalogue.ts",
+      "packages/data/src/pack.ts",
+      "packages/data/src/shared-material-study.ts"
     ],
     "packages/data/src/planning-reference-audit.ts": [
       "packages/contracts/src/json.ts",
@@ -288,6 +318,9 @@
       "packages/contracts/src/json.ts",
       "packages/sdk/src/retained-reciprocal-plane-native.mjs"
     ],
+    "packages/sdk/src/retained-geometry-native.mjs": [
+      "apps/headless/src/retained-geometry-projection.ts"
+    ],
     "packages/sdk/src/retained-reciprocal-plane-native.mjs": [
       "apps/headless/src/retained-reciprocal-plane.ts"
     ],
@@ -309,6 +342,7 @@
       "node:assert/strict",
       "node:crypto",
       "packages/sdk/src/retained-structure-native.mjs",
+      "packages/sdk/src/retained-geometry-native.mjs",
       "packages/sdk/src/retained-reciprocal-plane-native.mjs",
       "packages/sdk/src/retained-reciprocal-plane-agent.mjs",
       "packages/data/src/pack.ts"
@@ -317,6 +351,7 @@
   "externalRuntimeImports": [],
   "unparsedImports": [],
   "cases": [
+    "installed-sdk-example-projection-and-plane",
     "source-bound-plane-and-sdk-agent",
     "unsupported-invalid-cancelled"
   ]
