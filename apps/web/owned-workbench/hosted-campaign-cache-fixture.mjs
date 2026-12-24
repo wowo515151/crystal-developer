@@ -33,6 +33,16 @@ function selectCache(p, enabled) {
   check(p('cache-enabled').checked === enabled, 'CACHE_SELECTION');
 }
 const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+function denominator(p) {
+  const match = /^Local campaign · (\d+) requested · (\d+) executable ·/.exec(p('coverage').textContent);
+  check(match, 'DENOMINATOR');
+  return { requested: Number(match[1]), executable: Number(match[2]) };
+}
+function checkDenominator(p) {
+  const value = denominator(p);
+  check(value.requested === 5 && value.executable === 5, 'DENOMINATOR');
+  return value;
+}
 const realFetch = fetch.bind(globalThis);
 let external = 0;
 globalThis.fetch = (url, init) => {
@@ -56,14 +66,15 @@ try {
     owned('cache-clear').disabled && standalone('cache-clear').disabled, 'DEFAULT_OFF');
   await run(owned);
   const baseline = await exported(owned);
+  const baselineDenominator = checkDenominator(owned);
   check(same(baseline.evidence.rows.map(r => r.status), ['succeeded','duplicate','succeeded','validation-failed','operator-failed']) &&
     owned('cache-status').textContent === 'Cache not selected.', 'DEFAULT_EVIDENCE');
   phase = 'REUSE';
   selectCache(owned, true); await run(owned);
-  const first = await exported(owned), before = cache(owned);
+  const first = await exported(owned), firstDenominator = checkDenominator(owned), before = cache(owned);
   check(first.evidence.evidenceSHA256 === baseline.evidence.evidenceSHA256 && before.entries === 4 && before.hits === 0, 'FIRST');
   await run(owned);
-  const repeated = await exported(owned), after = cache(owned);
+  const repeated = await exported(owned), repeatedDenominator = checkDenominator(owned), after = cache(owned);
   check(repeated.evidence.evidenceSHA256 === first.evidence.evidenceSHA256 &&
     after.hits === before.hits + 4 && after.entries === 4 &&
     standalone('cache-status').textContent === 'Cache not selected.', 'REUSE');
@@ -74,16 +85,25 @@ try {
   owned('cancel').click();
   await wait(() => status(owned).startsWith('Campaign retained.'));
   const partial = await exported(owned);
+  const partialDenominator = checkDenominator(owned);
   check(partial.evidence.rows[0].status === 'succeeded' && partial.evidence.rows[2].status === 'skipped' &&
     !owned('resume').disabled, 'PARTIAL');
   owned('cache-clear').click(); const cleared = cache(owned);
+  checkDenominator(owned);
   check(cleared.entries === 0 && cleared.bytes === 0, 'CLEAR');
   selectCache(owned, false); owned('resume').click();
   await wait(() => status(owned).startsWith('Campaign retained.') || status(owned).startsWith('Operation rejected:'));
   check(status(owned).startsWith('Campaign retained.') && owned('resume').disabled, 'RESUME');
-  const resumed = await exported(owned), resumedCache = cache(owned);
+  const resumed = await exported(owned), resumedDenominator = checkDenominator(owned), resumedCache = cache(owned);
   check(same(resumed.evidence.rows[0], partial.evidence.rows[0]) && resumed.evidence.rows[2].status === 'succeeded' &&
     resumedCache.entries === 2 && resumedCache.computations > cleared.computations, 'OWNER_RESUME');
+  phase = 'FRESH_AFTER_RESUME';
+  selectCache(owned, true); await run(owned);
+  const fresh = await exported(owned), freshDenominator = checkDenominator(owned), freshCache = cache(owned);
+  check(fresh.evidence.evidenceSHA256 === baseline.evidence.evidenceSHA256 &&
+    same(fresh.evidence.rows.map(r => r.status), ['succeeded','duplicate','succeeded','validation-failed','operator-failed']) &&
+    freshCache.entries === 4 && freshCache.hits === resumedCache.hits + 2 &&
+    freshCache.computations > resumedCache.computations, 'FRESH_CACHE_RUN');
   phase = 'IMPORT_INERT';
   standalone('project').value = partial.text; standalone('reopen').click();
   await wait(() => status(standalone).startsWith('Imported evidence checked') || status(standalone).startsWith('Project rejected:'));
@@ -99,7 +119,10 @@ try {
   standalone('cache-clear').click();
   check(cache(standalone).entries === 0 && same(cache(owned), resumedCache) && external === 0, 'CLEAR_INDEPENDENT');
   report = {ok:true, defaultOff:true, explicitEnable:true, baselineSHA256:baseline.evidence.evidenceSHA256,
-    repeatedSHA256:repeated.evidence.evidenceSHA256, before, after, cleared, resumedCache, otherCache,
+    repeatedSHA256:repeated.evidence.evidenceSHA256, freshSHA256:fresh.evidence.evidenceSHA256,
+    denominators:{baseline:baselineDenominator,first:firstDenominator,repeated:repeatedDenominator,
+      partial:partialDenominator,resumed:resumedDenominator,fresh:freshDenominator},
+    before, after, cleared, resumedCache, freshCache, otherCache,
     partial:partial.evidence.rows.map(r=>r.status), resumed:resumed.evidence.rows.map(r=>r.status),
     retainedPrior:true, importedResume:false, importSeed:false, independentMounts:true, externalRequests:external};
 } catch (error) { report = {ok:false, phase, code:String(error.message).slice(0,100)}; }
