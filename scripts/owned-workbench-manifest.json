@@ -495,7 +495,7 @@
     },
     {
       "path": "apps/headless/src/project-research-package.ts",
-      "sha256": "486e0f258f12a79dae356be67ddefa15e62726ce208c6a63325516979794bea8"
+      "sha256": "fc0d22a2df1db8ac0aed56ff29c6e09d28df0999b095e881aba41271a44cee34"
     },
     {
       "path": "apps/headless/src/project-import-compat.ts",

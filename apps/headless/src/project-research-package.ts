@@ -9,7 +9,6 @@ import { canonical, copy, freeze, ImportError, inspect, parseJSON } from '../../
 import { missingNativeDependencies } from '../../../packages/projects/src/research-package-dependencies.ts';
 import { isNativeSyntheticPackBundle, isReviewedSyntheticPack, verifyNativeSyntheticPackBundle, type NativeSyntheticPackBundle } from '../../../packages/projects/src/research-native-synthetic-pack.ts';
 import { validatePackManifest } from '../../../packages/data/src/pack.ts';
-import { verifyRetainedPlaneRecord } from './retained-plane-project.ts';
 
 export interface NativePackageDeclarations {
   readonly packageId: string; readonly createdAt: string;
@@ -80,6 +79,7 @@ const retainedPlaneLicense = { id: 'jarvis-dft-6815699-v11', version: 'figshare-
   sha256: 'f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5' };
 async function retainedPlanePackReference(raw: unknown) {
   try {
+    const { verifyRetainedPlaneRecord } = await import('./retained-plane-project.ts');
     const checked = await verifyRetainedPlaneRecord(raw);
     const pack = checked.observation.result.inputs.projection.source.pack;
     if (pack.id !== 'crystal:real:curated-v1' || pack.version !== 'v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955' ||
