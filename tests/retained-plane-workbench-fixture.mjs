@@ -197,7 +197,7 @@ async function study() {
   el('wtb').value = 'listed'; el('wtb').dispatchEvent(new Event('input'));
   const fileLeads = [...el('structure').options].slice(1).map(option => option.value.split(':').at(-2)).sort();
   if (fileLeads.join(',') !== 'JVASP-1002,JVASP-48,JVASP-5' ||
-      !el('wtb-count').textContent.includes('3 matching filenames'))
+      !el('wtb-count').textContent.includes('3 exact-record filename candidates'))
     throw Error('ELECTRONIC_FILE_LEADS');
   el('record-query').value = 'jvasp-1002'; el('record-query').dispatchEvent(new Event('input'));
   if (el('structure').options.length !== 2 || !el('structure').options[1].value.endsWith(':JVASP-1002:structure'))

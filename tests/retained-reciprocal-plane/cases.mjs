@@ -6,6 +6,8 @@ import { executeRetainedReciprocalPlane } from '../../packages/sdk/src/retained-
 import { dispatchRetainedReciprocalPlaneAgent } from '../../packages/sdk/src/retained-reciprocal-plane-agent.mjs';
 import { compareRetainedCell } from '../../packages/sdk/src/retained-cell-correspondence-native.mjs';
 import { dispatchRetainedCellCorrespondenceAgent } from '../../packages/sdk/src/retained-cell-correspondence-agent.mjs';
+import { inspectRetainedElectronicCandidates } from '../../packages/sdk/src/retained-electronic-candidates-native.mjs';
+import { dispatchRetainedElectronicCandidatesAgent } from '../../packages/sdk/src/retained-electronic-candidates-agent.mjs';
 import { canonicalPackJson } from '../../packages/data/src/pack.ts';
 const sha = x => createHash('sha256').update(x).digest('hex');
 const command = value => JSON.stringify({ protocolVersion: 1, requestId: 'plane-test', method: 'catalogue.reciprocal-plane', arguments: [value] });
@@ -19,6 +21,41 @@ export async function runRetainedReciprocalPlaneCases(step) {
     assert.equal(matches.length, 1); return matches[0].structureId;
   };
   const selections = [['JVASP-1002',[1,0,0]],['JVASP-10076',[0,1,0]],['JVASP-1219',[1,1,1]]];
+  await step('retained-electronic-candidate-browse-lookup-and-method-filter', async () => {
+    const browse = await inspectRetainedElectronicCandidates({ operation: 'browse' });
+    assert.equal(browse.rows.length, 28);
+    assert.equal(browse.modelAdmissionCount, 0);
+    assert.deepEqual(browse.rows.filter(row => row.candidate).map(row => row.id).sort(), ['JVASP-1002','JVASP-48','JVASP-5']);
+    assert.equal(browse.rows.filter(row => !row.candidate).length, 25);
+    const filtered = await inspectRetainedElectronicCandidates({ operation: 'filter', method: 'JARVIS-WTB 3D v1', candidatesOnly: true });
+    assert.deepEqual(filtered.rows.map(row => row.id), ['JVASP-1002','JVASP-48','JVASP-5']);
+    assert.equal(filtered.rows[0].candidate.referenceUrl, 'https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-1002.html');
+    assert.equal(filtered.rows[0].candidate.referenceSHA256, '5fd22f8c754d2803a8992baf4f49465d5267ea647a5dd2a2dd3ed42ac2319b6b');
+    assert.equal(filtered.rows[0].candidate.functional, 'optB88-vdW');
+    assert.equal(filtered.rows[0].candidate.md5, '654b4324d65abeb58c013c1ef19db582');
+    const unsupported = await inspectRetainedElectronicCandidates({ operation: 'filter', method: 'unregistered-method', candidatesOnly: true });
+    assert.equal(unsupported.status, 'unsupported-method');
+    assert.deepEqual(unsupported.rows, []);
+    await assert.rejects(inspectRetainedElectronicCandidates({ operation: 'browse', modelAdmissionCount: 1 }), { code: 'VALIDATION_FAILED' });
+    const missing = await inspectRetainedElectronicCandidates({ operation: 'lookup', id: 'JVASP-404' });
+    assert.equal(missing.status, 'no-match');
+    assert.equal(missing.row, null);
+    const sameFormulaControl = await inspectRetainedElectronicCandidates({ operation: 'lookup', id: 'JVASP-104' });
+    const listedTiO2 = await inspectRetainedElectronicCandidates({ operation: 'lookup', id: 'JVASP-5' });
+    assert.equal(sameFormulaControl.row.formula, listedTiO2.row.formula);
+    assert.equal(sameFormulaControl.row.sites, listedTiO2.row.sites);
+    assert.equal(sameFormulaControl.row.candidate, null);
+    assert.equal(listedTiO2.row.candidate.id, 'JVASP-5');
+    const unlistedSilicon = await inspectRetainedElectronicCandidates({ operation: 'lookup', id: 'JVASP-7577' });
+    const listedSilicon = await inspectRetainedElectronicCandidates({ operation: 'lookup', id: 'JVASP-1002' });
+    assert.equal(unlistedSilicon.row.formula, listedSilicon.row.formula);
+    assert.equal(unlistedSilicon.row.candidate, null);
+    const command = JSON.stringify({ protocolVersion: 1, requestId: 'electronic-test', method: 'catalogue.electronic-candidates',
+      arguments: [{ operation: 'filter', method: 'JARVIS-WTB 3D v1', candidatesOnly: true }] });
+    const agent = JSON.parse(await dispatchRetainedElectronicCandidatesAgent(command));
+    assert.equal(agent.ok, true);
+    assert.deepEqual(agent.value, filtered);
+  });
   await step('installed-sdk-example-projection-and-plane', async () => {
     const structureId = 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-104:structure';
     const catalogue = await inspectRetainedStructure({ operation: 'list' });

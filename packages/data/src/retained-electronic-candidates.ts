@@ -1,0 +1,28 @@
+/** Filename-indexed JARVIS-WTB candidates. No archive bytes or models are admitted. */
+export const retainedElectronicMethod = 'JARVIS-WTB 3D v1';
+export const retainedElectronicCandidates = Object.freeze([
+  Object.freeze({ id: 'JVASP-1002', fileId: 23102750, bytes: 1670211, md5: '654b4324d65abeb58c013c1ef19db582', referenceSHA256: '5fd22f8c754d2803a8992baf4f49465d5267ea647a5dd2a2dd3ed42ac2319b6b', referenceUrl: 'https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-1002.html', referenceGap: '0.731 eV', functional: 'optB88-vdW' }),
+  Object.freeze({ id: 'JVASP-48', fileId: 23102561, bytes: 2103160, md5: '0939943f83e4d4c6837a1c7d519e0be0', referenceSHA256: '2db6fdb745a98af40fd9c7281372ef791a8c57b186bea7e234df5937a9424d05', referenceUrl: 'https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-48.html', referenceGap: '0.008 eV', functional: 'optB88-vdW' }),
+  Object.freeze({ id: 'JVASP-5', fileId: 23102543, bytes: 6782014, md5: '0aa4d26e1592d0614436c9ad4adbca6c', referenceSHA256: '33053de1f74b995b82c50f64b8676ed34cd7f878e43eff5522f04e232fa919c9', referenceUrl: 'https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-5.html', referenceGap: '1.769 eV', functional: 'optB88-vdW' })
+]);
+
+export type RetainedElectronicBrowseRow = Readonly<{ structureId: string; id: string; formula: string; sites: number }>;
+export type RetainedElectronicQuery = Readonly<{ operation: 'browse' } | { operation: 'lookup'; id: string } | { operation: 'filter'; method: string; candidatesOnly: true }>;
+
+/** One catalogue browse, exact-ID lookup, or candidate-only method-first filter. */
+export function queryRetainedElectronicCandidates(rows: readonly RetainedElectronicBrowseRow[], query: RetainedElectronicQuery) {
+  const byId = new Map(rows.map(row => [row.id.toUpperCase(), row]));
+  const withCandidate = (row: RetainedElectronicBrowseRow) => {
+    const candidate = retainedElectronicCandidates.find(item => item.id === row.id);
+    return Object.freeze({ ...row, candidate: candidate ? Object.freeze({ method: retainedElectronicMethod, ...candidate }) : null });
+  };
+  if (query.operation === 'browse') return Object.freeze({ status: 'available', method: retainedElectronicMethod, modelAdmissionCount: 0, rows: Object.freeze(rows.map(withCandidate)) });
+  if (query.operation === 'lookup') {
+    const row = byId.get(query.id.toUpperCase());
+    return Object.freeze({ status: row ? 'match' : 'no-match', method: retainedElectronicMethod, modelAdmissionCount: 0, row: row ? withCandidate(row) : null });
+  }
+  if (query.method !== retainedElectronicMethod || query.candidatesOnly !== true)
+    return Object.freeze({ status: 'unsupported-method', method: query.method, modelAdmissionCount: 0, rows: Object.freeze([]) });
+  return Object.freeze({ status: 'available', method: retainedElectronicMethod, modelAdmissionCount: 0,
+    rows: Object.freeze(retainedElectronicCandidates.map(item => byId.get(item.id)).filter((row): row is RetainedElectronicBrowseRow => !!row).map(withCandidate)) });
+}

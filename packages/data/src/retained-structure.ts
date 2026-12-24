@@ -22,10 +22,12 @@ export async function inspectVerifiedRetainedStructure(catalogue: NativeCatalogu
   const pack = { id: snapshot.manifest.id, version: snapshot.manifest.version,
     manifestSHA256: snapshot.coverage.manifestSHA256, catalogueHash: snapshot.hash };
   if (input.operation === 'list') {
-    const structures = [...snapshot.tables.structures.values()].map(structure => ({
-      structureId: structure.id, phaseId: structure.phaseId,
-      compositionId: catalogue.get('phases', structure.phaseId).compositionId
-    })).sort((a, b) => a.structureId.localeCompare(b.structureId, 'en'));
+    const structures = [...snapshot.tables.structures.values()].map(structure => {
+      const phase = catalogue.get('phases', structure.phaseId);
+      const compositionId = phase.compositionId;
+      return { structureId: structure.id, phaseId: structure.phaseId, compositionId,
+        formula: catalogue.get('compositions', compositionId).formulaLabel, sites: structure.sites.length };
+    }).sort((a, b) => a.structureId.localeCompare(b.structureId, 'en'));
     active(signal);
     return immutableData({ pack, structures, scope: 'named-finite-pack' });
   }

@@ -9,7 +9,7 @@
     "apps/headless/src/retained-geometry-projection.ts": "c79a134fa2c161849fcf53610b5980084e6ad42134b16d06645134203f1fca07",
     "apps/headless/src/retained-reciprocal-plane.ts": "c150608a4ce3bda98772a3b701c19dc7737279cf02974681a96ea10bf3114f5b",
     "apps/headless/src/retained-structure-host.ts": "21463e8344a5327c7eef325ad5b2b3636cb404c96b2e888cce72cd790e15e59a",
-    "apps/web/owned-workbench/retained-plane-view.mjs": "c61982ab905be705fe0526663deaceea8be974969bde82aa0fd7e58ed1fa1846",
+    "apps/web/owned-workbench/retained-plane-view.mjs": "6faf0e2e080de9537d2fdd3284705acd37760f524cbfbbba9e62d9be9a6b6aa2",
     "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/compositions_000_ee73941431856fe4.json": "ee73941431856fe4605a41387b9c91159e76b974498b997d46406eaa3c6a69f5",
     "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/literature_9372468ea2c73fcd.json": "9372468ea2c73fcd1b1fb0adf6bb349c30e4a77996f94866ce6c5a526ff14042",
     "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/reference_9ef973f9ccdf8fef.json": "9ef973f9ccdf8fefb2209d0e771e285fc0965887bd14e69761da5f70f264747c",
@@ -54,7 +54,7 @@
     "packages/data/src/property-reference.ts": "bac4671fd8eecd016be67760d8fae7710372e76daec1b6d7a902fb82d98c5a23",
     "packages/data/src/reference-extension.ts": "13e27e29151be2c410f8835e3a69e2af20bd68c7dc7f557ab04b3c5eb11b545b",
     "packages/data/src/retained-cell-correspondence.ts": "e452bdddbd807fc1067ee07ebaa2255c412b919a8915f56982c3bb29840e700b",
-    "packages/data/src/retained-structure.ts": "113d237c1351ce66a7c824aaa11ba1ba979f36b678176c10d1e34751f7ef44ea",
+    "packages/data/src/retained-structure.ts": "a02fd3b39f4f6c30483c259ce8626ffd9149d9bf3a6f996d10b01367ccb668d0",
     "packages/data/src/shared-material-study.ts": "935fdd3a858b0eb481774456c87c40151517fc6f628bf95bdb39852c4a506b98",
     "packages/economics/src/decimal.ts": "407fe6aab6eacd990a0fe8b4eae834d331200b478bcc0d364a2f65f20b4998ac",
     "packages/economics/src/evaluate.ts": "cf84b630ba2d25d4e716f82ab0e321f447115682de278fe834a831890fe4b0da",
@@ -76,7 +76,14 @@
     "reference-pipeline/adopted-pins.json": "83da1909a5100e61739c79c61f5ef6b39183ddf7f1c24fe0e1a731e37bafd459",
     "reference-pipeline/facts.json": "eb59677e1ac65064eff5d9f999f5f6ae5ae0cd26d3e8b21006fe3db6ba9254ce",
     "reference-pipeline/planning-assumptions.json": "ac5d2836ac05345a8b18868e155518849e6ae912627e558a4d2d00958d67b2c2",
-    "tests/retained-reciprocal-plane/cases.mjs": "ad214cbad3396ad37de8b08744e29d9121a7421427bd04d7efdf94483a8318e7"
+    "tests/retained-reciprocal-plane/cases.mjs": "0752d91259611d9e2df90a7f662c09000cfb9a78d2e7367143f4532d69be83e8",
+    "apps/headless/src/retained-electronic-candidates.ts": "aedec51bd49ef3f68aa8fc4edb1b9ba911e8386dc9d9efc39d2cff8797e2f9bf",
+    "apps/web/owned-workbench/index.html": "30a49d5ec20ee5e1254a660be4cfbf17210d8ad5e6ca453b824503e07cd7e360",
+    "packages/data/src/retained-electronic-candidates.ts": "2a734de677f1ec030ac0ccd18752f9931b4b02e2e26d6d3624c5598d585afa36",
+    "packages/sdk/src/retained-electronic-candidates-agent.mjs": "1e8126df171a991b2dc15a3d346a2c752295d1a8ca2cc05ed9ac34ae91cff798",
+    "packages/sdk/src/retained-electronic-candidates-native.mjs": "48759a71317e559dbd6a3c0333b308479782bc302b0e884b8bb86e9715d6c82f",
+    "scripts/owned-workbench-manifest.json": "e1b31fade6dd4100df1d7f48ca877ad0e318e6b47ea6758e848b913de52b7e9c",
+    "tests/retained-plane-workbench-fixture.mjs": "4c133479f57132345ae9e5f94bf614ff47f4e9497d4150eaae27b85d914ad64a"
   },
   "edges": {
     "apps/headless/src/retained-cell-correspondence.ts": [
@@ -354,10 +361,34 @@
       "packages/data/src/pack.ts",
       "packages/sdk/src/retained-cell-correspondence-agent.mjs",
       "packages/sdk/src/retained-cell-correspondence-native.mjs",
+      "packages/sdk/src/retained-electronic-candidates-agent.mjs",
+      "packages/sdk/src/retained-electronic-candidates-native.mjs",
       "packages/sdk/src/retained-geometry-native.mjs",
       "packages/sdk/src/retained-reciprocal-plane-agent.mjs",
       "packages/sdk/src/retained-reciprocal-plane-native.mjs",
       "packages/sdk/src/retained-structure-native.mjs"
+    ],
+    "apps/headless/src/retained-electronic-candidates.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/data/src/retained-electronic-candidates.ts",
+      "apps/headless/src/retained-structure-host.ts"
+    ],
+    "packages/data/src/retained-electronic-candidates.ts": [],
+    "packages/sdk/src/retained-electronic-candidates-native.mjs": [
+      "apps/headless/src/retained-electronic-candidates.ts"
+    ],
+    "packages/sdk/src/retained-electronic-candidates-agent.mjs": [
+      "packages/contracts/src/json.ts",
+      "packages/sdk/src/retained-electronic-candidates-native.mjs"
+    ],
+    "apps/web/owned-workbench/retained-plane-view.mjs": [
+      "apps/headless/src/retained-plane-project.ts",
+      "packages/chains/src/retained-geometry-projection.ts",
+      "packages/data/src/retained-structure.ts",
+      "packages/data/src/retained-cell-correspondence.ts",
+      "packages/data/src/retained-electronic-candidates.ts",
+      "packages/imports/src/json.ts",
+      "packages/chains/src/sha256.ts"
     ]
   },
   "externalRuntimeImports": [],

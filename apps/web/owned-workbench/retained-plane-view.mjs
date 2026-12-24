@@ -5,6 +5,7 @@ import { inspectVerifiedRetainedStructure } from '../../../packages/data/src/ret
 import { compareRetainedCellGeometry } from '../../../packages/data/src/retained-cell-correspondence.ts';
 import { canonical } from '../../../packages/imports/src/json.ts';
 import { sha256Text } from '../../../packages/chains/src/sha256.ts';
+import { retainedElectronicMethod, queryRetainedElectronicCandidates } from '../../../packages/data/src/retained-electronic-candidates.ts';
 
 /** Explicit, disposable selection and execution in the owned workbench. */
 export function mountRetainedPlaneView(root, host) {
@@ -414,7 +415,7 @@ export function mountRetainedPlaneView(root, host) {
       if (structure.id !== selected.structureId || lattice.convention !== 'row_vectors' || lattice.unit !== 'angstrom' ||
           sites.length !== selected.sites || provenance.sources[0].originalRecord !== selected.id)
         throw Error('Source cell identity unavailable.');
-      const candidate = candidates.get(selected.id);
+      const candidate = queryRetainedElectronicCandidates(choices, { operation: 'lookup', id: selected.id }).row?.candidate;
       if (candidate) {
         const retained = { structureId: structure.id, periodic, lattice, sites: sites.map(site => {
             if (site.species.length !== 1 || site.species[0].occupancy !== 1) throw Error('Ambiguous site occupancy.');
@@ -455,17 +456,6 @@ export function mountRetainedPlaneView(root, host) {
   }
   // Versioned filename screen only. The electronic files are separate from the crystal pack.
   // Version 1 article metadata, GitHub run 51563436493. Sizes refer to unopened archives.
-  const candidates = new Map([
-    ['JVASP-1002', { id: 23102750, bytes: 1670211, md5: '654b4324d65abeb58c013c1ef19db582',
-      referenceSHA256: '5fd22f8c754d2803a8992baf4f49465d5267ea647a5dd2a2dd3ed42ac2319b6b',
-      referenceUrl: 'https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-1002.html', referenceGap: '0.731 eV' }],
-    ['JVASP-48', { id: 23102561, bytes: 2103160, md5: '0939943f83e4d4c6837a1c7d519e0be0',
-      referenceSHA256: '2db6fdb745a98af40fd9c7281372ef791a8c57b186bea7e234df5937a9424d05',
-      referenceUrl: 'https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-48.html', referenceGap: '0.008 eV' }],
-    ['JVASP-5', { id: 23102543, bytes: 6782014, md5: '0aa4d26e1592d0614436c9ad4adbca6c',
-      referenceSHA256: '33053de1f74b995b82c50f64b8676ed34cd7f878e43eff5522f04e232fa919c9',
-      referenceUrl: 'https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-5.html', referenceGap: '1.769 eV' }]
-  ]);
   function describeElectronicSource() {
     resetCell();
     const selected = choices.find(row => row.structureId === el('structure').value);
@@ -473,7 +463,7 @@ export function mountRetainedPlaneView(root, host) {
     line.replaceChildren();
     line.hidden = !selected;
     if (!selected) return;
-    const file = candidates.get(selected.id);
+    const file = queryRetainedElectronicCandidates(choices, { operation: 'lookup', id: selected.id }).row?.candidate;
     const details = document.createElement('details');
     const summary = document.createElement('summary');
     summary.textContent = file ? 'Electronic-file prerequisites · 0 admitted models' : 'Electronic-file prerequisites · no filename match';
@@ -488,7 +478,7 @@ export function mountRetainedPlaneView(root, host) {
       ['File availability', file ? 'Filename ' + file.id + ' (' + file.bytes + ' bytes) is indexed; archive not opened or staged.' : 'No filename match in the three JARVIS-WTB 3D v1 lists.'],
       ['Admission', '0 electronic models admitted; a filename does not establish model identity.'],
       ['Reuse terms', 'The version declares CC BY 4.0; embedded file notices have not been checked.'],
-      ['NIST reference', file ? 'JARVIS-DFT lists optB88-vdW and SCF gap ' + file.referenceGap + '; this is the same record ID, not a verified electronic-file match.' : 'No NIST electronic reference is listed for this record ID.'],
+      ['NIST reference', file ? 'JARVIS-DFT lists ' + file.functional + ' and SCF gap ' + file.referenceGap + '; this is the same record ID, not a verified electronic-file match.' : 'No NIST electronic reference is listed for this record ID.'],
       ['Geometry and site order', 'Retained structure has ' + selected.sites + ' sites; candidate-file cell and site correspondence are unverified.'],
       ['Spin and orbital basis', 'Unknown; candidate data has not been inspected.'],
       ['Energy reference and bands', 'Unavailable; no verified energies, band edges or energy zero.'],
@@ -524,17 +514,19 @@ export function mountRetainedPlaneView(root, host) {
     const formula = el('formula').value;
     const index = el('wtb').value;
     const recordQuery = el('record-query').value.trim().toUpperCase();
+    const methodRows = new Set(queryRetainedElectronicCandidates(choices,
+      { operation: 'filter', method: retainedElectronicMethod, candidatesOnly: true }).rows.map(row => row.structureId));
     return choices.filter(item => (!formula || item.formula === formula) &&
       (!recordQuery || item.id.toUpperCase().includes(recordQuery)) &&
-      (!index || candidates.has(item.id) === (index === 'listed')));
+      (!index || (index === 'listed' ? methodRows.has(item.structureId) : !methodRows.has(item.structureId))));
   }
   function filterStructures() {
     clear();
     resetCoverage();
     const matches = matchingStructures();
-    const listed = matches.filter(item => candidates.has(item.id)).length;
+    const listed = matches.filter(item => methodRows.has(item.structureId)).length;
     el('wtb-count').textContent = matches.length + ' of ' + choices.length + ' structures shown. ' +
-      listed + ' matching filenames across 1,407 indexed archives. No verified electronic models.';
+      listed + ' exact-record filename candidates for ' + retainedElectronicMethod + '. 0 electronic models admitted.';
     const select = el('structure');
     select.replaceChildren(new Option('Select a retained structure', ''));
     describeElectronicSource();
