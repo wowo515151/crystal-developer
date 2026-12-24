@@ -97,10 +97,10 @@
     "water-b3lyp-631gstar/mo4",
     "water-b3lyp-631gstar/density",
     "methane-b3lyp-631gstar/mo4",
+    "32-sample real water output remains within shared bounds",
     "closed selection and bounds",
     "pre-aborted native and agent",
     "headless host preflight rejects before clone and dispatch",
-    "32-sample real water output remains within shared bounds",
     "shared output preflight rejects representative synthetic excess"
   ]
 }
