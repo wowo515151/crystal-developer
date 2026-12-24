@@ -70,7 +70,8 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
     const state = controller.state;
     controls();
     if (state.busy && state.progress && !cancelling)
-      status('Settled ' + state.progress.id + ' · ' + state.progress.status);
+      status('Settled ' + state.progress.settled + '/' + state.progress.executable + ' executable · ' +
+        state.progress.requested + ' requested · ' + state.progress.id + ' · ' + state.progress.disposition + ' · ' + state.progress.status);
     if (!state.evidence) return;
     const view = inspectCampaign(state.evidence);
     el('stage-details').hidden = !view.coverageReport;

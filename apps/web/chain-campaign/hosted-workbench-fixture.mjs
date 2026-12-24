@@ -40,22 +40,23 @@ function checkRows(root, expected) {
 }
 async function cases(root, cancel) {
   check(root && part(root, 'run'), 'MOUNT');
-  let partial = null, progress = [];
+  let partial = null, progress = [], initialProgress = null;
   const observer = new MutationObserver(() => {
-    const match = /^Settled (\w+) · (.+)$/.exec(status(root));
-    if (match && progress.at(-1) !== match[1]) progress.push(match[1]);
+    const match = /^Settled (\d+)\/(\d+) executable · (\d+) requested · (\w+) · (\w+) · (.+)$/.exec(status(root));
+    if (match && progress.at(-1)?.settled !== Number(match[1])) progress.push({ settled: Number(match[1]),
+      executable: Number(match[2]), requested: Number(match[3]), id: match[4], disposition: match[5], status: match[6] });
   });
   observer.observe(part(root, 'status'), { childList: true, characterData: true, subtree: true });
   part(root, 'run').click();
   if (cancel) {
-    phase = 'CANCEL'; await wait(() => status(root).startsWith('Settled triangle'));
+    phase = 'CANCEL'; await wait(() => status(root).includes(' · triangle · executed · succeeded'));
     check(!part(root, 'cancel').disabled, 'CANCEL_WINDOW'); part(root, 'cancel').click();
     await wait(() => status(root) === 'Campaign retained. Inspect coverage and row outcomes.');
     checkRows(root, ['succeeded','duplicate','skipped','validation-failed','skipped']);
     check(!part(root, 'resume').disabled, 'LOCAL_HANDLE');
     const text = await exported(root); partial = unpack(text);
     check(partial.rows[0].status === 'succeeded' && partial.rows[2].status === 'skipped', 'PARTIAL');
-    progress = []; phase = 'RESUME'; part(root, 'resume').click();
+    initialProgress = progress; progress = []; phase = 'RESUME'; part(root, 'resume').click();
   }
   await wait(() => status(root) === 'Campaign retained. Inspect coverage and row outcomes.' ||
     status(root).startsWith('Operation rejected:'));
@@ -63,7 +64,9 @@ async function cases(root, cancel) {
   const rows = checkRows(root, ['succeeded','duplicate','succeeded','validation-failed','operator-failed']);
   check(part(root, 'resume').disabled && rows[0].steps.length === 2 &&
     rows[0].steps.every(step => step.status === 'succeeded' && /^[a-f0-9]{64}$/.test(step.artifactSHA256)), 'STEPS');
-  if (partial) check(same(progress, ['equal','outside']), 'RESUMED_ENTRIES');
+  if (partial) check(same(progress.filter(row => row.disposition === 'executed').map(row => row.id), ['equal','outside']) &&
+    progress.length === 5 && progress.every((row, index) => row.settled === index + 1 && row.executable === 5 && row.requested === 5),
+  'RESUMED_ENTRIES');
   observer.disconnect();
   const select = part(root, 'selection'); select.value = 'equal'; select.dispatchEvent(new Event('change'));
   const selected = JSON.parse(part(root, 'selected').textContent);
@@ -83,7 +86,7 @@ async function cases(root, cancel) {
     same(unpack(await exported(root)), evidence), 'REEXPORT');
   return { manifest: evidence.manifestSHA256, bundle: identity.methodBundleSHA256, evidence: evidence.evidenceSHA256,
     rows: rows.map(row => row.status), artifacts: rows[0].steps.map(step => step.artifactSHA256),
-    progress, retained: !!partial, project: await digest(text) };
+    progress, initialProgress, retained: !!partial, project: await digest(text) };
 }
 async function isolation() {
   const { mountChainCampaign } = await import('./view.mjs');
@@ -101,8 +104,11 @@ try {
     phase = 'WORKBENCH'; const root = document.getElementById('chain-campaign-panel');
     await wait(() => root && part(root, 'run'));
     const isolated = await isolation(), row = await cases(root, true);
-    sessionStorage.setItem('chain-campaign-fixture', JSON.stringify({ isolated, row }));
-    location.href = '/apps/web/chain-campaign/index.html?nonce=' + encodeURIComponent(nonce);
+    if (new URL(location.href).searchParams.get('scope') === 'owned-settlement') report = { ok: true, isolated, workbench: row };
+    else {
+      sessionStorage.setItem('chain-campaign-fixture', JSON.stringify({ isolated, row }));
+      location.href = '/apps/web/chain-campaign/index.html?nonce=' + encodeURIComponent(nonce);
+    }
   } else {
     phase = 'STANDALONE'; const prior = JSON.parse(sessionStorage.getItem('chain-campaign-fixture'));
     sessionStorage.removeItem('chain-campaign-fixture');

@@ -1039,11 +1039,11 @@
     },
     {
       "path": "apps/web/chain-campaign/view.mjs",
-      "sha256": "1314dca1ba1bce77d0e4e32b85b1ca4ce4bb3b7af0c45110c70aa907b68cba77"
+      "sha256": "28a9f36317f8dbd7bd5f692e02094e70f12934a769e4de0d53dcb237f1e1721f"
     },
     {
       "path": "packages/chains/src/chain-campaign-controller.ts",
-      "sha256": "be61bc8dd23b76326f54935aaa4a1775738e741a262fb7c45fd0b3ab6e8e46a8"
+      "sha256": "1bf443e390f7fea4fbcdead7fef1f66f3fa294396e05dc18affc1be9aff595a6"
     },
     {
       "path": "packages/chains/src/chain-campaign-project.ts",
