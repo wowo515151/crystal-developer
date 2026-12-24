@@ -148,9 +148,11 @@ async function study() {
       !el('wtb-count').textContent.includes('3 matching filenames'))
     throw Error('ELECTRONIC_FILE_LEADS');
   el('record-query').value = 'jvasp-1002'; el('record-query').dispatchEvent(new Event('input'));
-  if (el('structure').options.length !== 2 || !el('structure').options[1].value.endsWith(':JVASP-1002:structure') ||
-      !el('electronic').textContent.includes('0 electronic models admitted'))
+  if (el('structure').options.length !== 2 || !el('structure').options[1].value.endsWith(':JVASP-1002:structure'))
     throw Error('RECORD_ID_FILTER');
+  el('structure').value = el('structure').options[1].value;
+  el('structure').dispatchEvent(new Event('input'));
+  if (!el('electronic').textContent.includes('0 electronic models admitted')) throw Error('MODEL_ADMISSION');
   el('record-query').value = 'not-a-retained-record'; el('record-query').dispatchEvent(new Event('input'));
   if (el('structure').options.length !== 1 || !el('wtb-count').textContent.startsWith('0 of 28'))
     throw Error('EMPTY_RECORD_FILTER');
@@ -271,6 +273,8 @@ try {
 } catch (error) {
   const code = phase === 'export'
     ? exporterCodes.has(error?.message) ? error.message : error?.message === 'TIMEOUT' ? 'EXPORT_TIMEOUT' : 'UNCLASSIFIED'
-    : error?.message === 'LOAD_UNAVAILABLE' ? 'LOAD_UNAVAILABLE' : 'UNCLASSIFIED';
+    : phase === 'record-first-filter' && ['ELECTRONIC_FILE_LEADS', 'RECORD_ID_FILTER', 'MODEL_ADMISSION',
+      'EMPTY_RECORD_FILTER', 'FILTER_RESET'].includes(error?.message) ? error.message
+      : error?.message === 'LOAD_UNAVAILABLE' ? 'LOAD_UNAVAILABLE' : 'UNCLASSIFIED';
   await report({ ok: false, phase, code });
 }
