@@ -89,7 +89,10 @@ try {
         req.setEncoding('utf8');
         let body = ''; for await (const chunk of req) { body += chunk; check(body.length < 131072, 'BODY_LIMIT'); }
         const report = JSON.parse(body); res.writeHead(200); res.end(); resolveReport(report);
-      } catch { res.writeHead(400); res.end(); rejectReport(Error('REPORT_PARSE')); }
+      } catch (error) {
+        res.writeHead(400); res.end();
+        rejectReport(Error(error?.message === 'BODY_LIMIT' ? 'BODY_LIMIT' : 'REPORT_PARSE'));
+      }
       return;
     }
     const url = new URL(req.url, origin), bytes = routes.get(url.pathname);
@@ -129,18 +132,16 @@ try {
   check(report.saveSuppressed === true && report.tamperRejected === true &&
     report.saved?.entries?.length === 2 && report.saved.entries.every(e => e.status === 'integrity-checked-untrusted') &&
     report.inspected?.executed === false && report.inspected.imported === false && report.inspected.authority === 'none' &&
-    report.reopened?.executed === false && report.reopened.authority === 'none', 'BROWSER_STUDY_READBACK');
+    report.saved.executed === false && report.saved.authority === 'none' && report.reopenedParity === true, 'BROWSER_STUDY_READBACK');
   const record = report.saved.entries[0].record;
   const silicon = report.saved.entries[1].record;
   check(silicon.projectId === record.projectId && silicon.baseRevision === record.baseRevision + 1 &&
     silicon.sha256 !== record.sha256 && silicon.selection.structureId.endsWith(':JVASP-1002:structure') &&
     isDeepStrictEqual(silicon.selection.millerIndices, [1,0,1]) &&
-    isDeepStrictEqual(silicon.observation, report.silicon) &&
-    isDeepStrictEqual(report.inspected.evidence, report.saved) && isDeepStrictEqual(report.reopened, report.saved),
+    report.siliconParity === true && isDeepStrictEqual(report.inspected.evidence, report.saved),
     'SECOND_STUDY_IDENTITY');
   check(isDeepStrictEqual(report.displayed, report.result) && isDeepStrictEqual(record.observation, report.displayed) &&
     isDeepStrictEqual(report.inspected.evidence.entries[0].record, record) &&
-    isDeepStrictEqual(report.reopened.entries[0].record, record) &&
     report.inspected.projectId === record.projectId && report.inspected.revision === silicon.baseRevision + 1,
     'BROWSER_STUDY_IDENTITY');
   const sourceData = report.inspected.dependencyLedger?.dependencies?.filter(item => item.kind === 'data' &&

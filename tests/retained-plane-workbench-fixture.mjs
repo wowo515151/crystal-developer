@@ -1,5 +1,9 @@
 const root = document.getElementById('retained-plane-panel');
 const el = p => root.querySelector('[data-part="' + p + '"]');
+// Persistence may reorder object keys. Preserve exact array order and values.
+const comparable = value => JSON.stringify(value, (_, item) =>
+  item && typeof item === 'object' && !Array.isArray(item)
+    ? Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]])) : item);
 const wait = async f => {
   const deadline = Date.now() + 40000;
   while (!f()) { if (Date.now() > deadline) throw Error('TIMEOUT'); await new Promise(r => setTimeout(r, 20)); }
@@ -177,6 +181,7 @@ async function study() {
   phase = 'read';
   el('read').click(); await wait(() => !!el('records').textContent);
   const saved = JSON.parse(el('records').textContent);
+  if (comparable(saved.entries[1]?.record.observation) !== comparable(silicon)) throw Error('SILICON_DISPLAY');
   phase = 'export';
   el('package').value = '';
   const priorStatus = el('status').textContent;
@@ -201,8 +206,9 @@ async function study() {
   await wait(() => document.getElementById('status').textContent === 'Completed.');
   el('read').click(); await wait(() => !!el('records').textContent);
   const reopened = JSON.parse(el('records').textContent);
+  if (comparable(reopened) !== comparable(saved)) throw Error('REOPEN_PARITY');
   await report({ ok: true, result, displayed, unsupported, cancelled, stale, saveSuppressed,
-    saved, inspected, reopened, tamperRejected, packageText, silicon });
+    saved, inspected, reopenedParity: true, tamperRejected, packageText, siliconParity: true });
 }
 try {
   await import('../apps/web/owned-workbench/entry.mjs');
