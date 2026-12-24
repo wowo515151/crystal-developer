@@ -38,7 +38,7 @@ async function runProfile(profile, fragment = '') {
   const failProfile = reject;
   browser.once('error', () => failProfile(Error('BROWSER_SPAWN')));
   browser.once('exit', () => failProfile(Error(/No usable sandbox|Failed to move to new namespace/i.test(diagnostic) ? 'BROWSER_SANDBOX' : 'BROWSER_EXIT')));
-  const timer = setTimeout(() => failProfile(Error('BROWSER_TIMEOUT')), 210000);
+  const timer = setTimeout(() => failProfile(Error('BROWSER_TIMEOUT')), 90000);
   try {
     return await outcome;
   } finally {

@@ -1,7 +1,7 @@
 const root = document.getElementById('retained-plane-panel');
 const el = part => root.querySelector('[data-part="' + part + '"]');
 const wait = async predicate => {
-  const deadline = Date.now() + 180000;
+  const deadline = Date.now() + 40000;
   while (!predicate()) { if (Date.now() > deadline) throw Error('TIMEOUT'); await new Promise(resolve => setTimeout(resolve, 20)); }
 };
 async function report(value) {
@@ -264,9 +264,6 @@ try {
   const exactSpacing = completedExport[0].output.value.plane.dSpacingAngstrom;
   if (!el('comparison-export').value.includes(String(exactSpacing))) throw Error('EXPORT_PRECISION');
   const finalExport = el('comparison-export').value;
-  indices(0,1,1);
-  if (el('comparison-export').value || !el('screen-panel').hidden) throw Error('EXPORT_INPUT_INVALIDATION');
-  indices(0,1,0); el('screen').click(); await wait(() => !el('screen-panel').hidden);
   el('retain-comparison').click();
   el('forget-comparison').click();
   await new Promise(resolve => setTimeout(resolve, 100));
@@ -318,6 +315,12 @@ try {
   filter('');
   indices(0,1,0);
   el('screen').click(); await wait(() => !el('screen-panel').hidden);
+  el('export-comparison').click();
+  const finalWithheld = JSON.parse(el('comparison-export').value);
+  if (finalWithheld.rows.filter(row => row.status === 'withheld').length !== 25 ||
+      finalWithheld.rows.filter(row => row.status === 'excluded').length !== 3) throw Error('EXPORT_WITHHELD');
+  indices(1,1,0);
+  if (el('comparison-export').value || !el('screen-panel').hidden) throw Error('EXPORT_INPUT_INVALIDATION');
   sessionStorage.setItem('retained-plane-reload-report', JSON.stringify({ projectlessAtStart, stillProjectless,
     projectless: document.getElementById('project-id').value === '',
     saveUnavailable, sourceBound, unsupported, cancelled, stale, result, cells, screened, compared, comparisonExport: finalExport,
