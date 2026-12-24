@@ -9,7 +9,7 @@
     "apps/headless/src/retained-geometry-projection.ts": "c79a134fa2c161849fcf53610b5980084e6ad42134b16d06645134203f1fca07",
     "apps/headless/src/retained-reciprocal-plane.ts": "c150608a4ce3bda98772a3b701c19dc7737279cf02974681a96ea10bf3114f5b",
     "apps/headless/src/retained-structure-host.ts": "21463e8344a5327c7eef325ad5b2b3636cb404c96b2e888cce72cd790e15e59a",
-    "apps/web/owned-workbench/retained-plane-view.mjs": "5fedee6481ead3f7c00b080811b7ed442f5880118b2754eafac257b63b22ec8f",
+    "apps/web/owned-workbench/retained-plane-view.mjs": "c61982ab905be705fe0526663deaceea8be974969bde82aa0fd7e58ed1fa1846",
     "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/compositions_000_ee73941431856fe4.json": "ee73941431856fe4605a41387b9c91159e76b974498b997d46406eaa3c6a69f5",
     "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/literature_9372468ea2c73fcd.json": "9372468ea2c73fcd1b1fb0adf6bb349c30e4a77996f94866ce6c5a526ff14042",
     "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/reference_9ef973f9ccdf8fef.json": "9ef973f9ccdf8fefb2209d0e771e285fc0965887bd14e69761da5f70f264747c",
@@ -76,7 +76,7 @@
     "reference-pipeline/adopted-pins.json": "83da1909a5100e61739c79c61f5ef6b39183ddf7f1c24fe0e1a731e37bafd459",
     "reference-pipeline/facts.json": "eb59677e1ac65064eff5d9f999f5f6ae5ae0cd26d3e8b21006fe3db6ba9254ce",
     "reference-pipeline/planning-assumptions.json": "ac5d2836ac05345a8b18868e155518849e6ae912627e558a4d2d00958d67b2c2",
-    "tests/retained-reciprocal-plane/cases.mjs": "bf6eb0b25d8d20155f461ecb58baf5ed9c9e98dca0ac9624fd128fc1e0ba1f16"
+    "tests/retained-reciprocal-plane/cases.mjs": "b654147e316f98c5792a34764277bd5a8f8de38e427825abc2a915b3f9edc81a"
   },
   "edges": {
     "apps/headless/src/retained-cell-correspondence.ts": [

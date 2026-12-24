@@ -94,7 +94,7 @@ export async function runRetainedReciprocalPlaneCases(step) {
     assert.equal(JSON.parse(await dispatchRetainedReciprocalPlaneAgent('{}')).ok, false);
   });
   await step('verified-cell-correspondence-sdk-and-agent', async () => {
-    const selected = await inspectRetainedStructure({ operation: 'inspect', structureId: id('JVASP-1002') });
+    const selected = await inspectRetainedStructure({ operation: 'inspect', structureId: id('JVASP-104') });
     const source = selected.structure;
     const periodicAxis = source.periodic.findIndex(Boolean);
     assert.ok(periodicAxis >= 0);

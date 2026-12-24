@@ -416,17 +416,16 @@ export function mountRetainedPlaneView(root, host) {
         throw Error('Source cell identity unavailable.');
       const candidate = candidates.get(selected.id);
       if (candidate) {
-        const retained = { structureId: structure.id, sourceRecord: provenance.sources[0].originalRecord,
-          periodic, lattice, sites: sites.map(site => {
+        const retained = { structureId: structure.id, periodic, lattice, sites: sites.map(site => {
             if (site.species.length !== 1 || site.species[0].occupancy !== 1) throw Error('Ambiguous site occupancy.');
             return { id: site.id, element: site.species[0].element, fractional: site.fractional };
           }) };
         const referenceSHA256 = await sha256Text(JSON.stringify(retained));
         if (!ctx.valid() || el('structure').value !== selected.structureId) return;
         if (referenceSHA256 !== candidate.referenceSHA256) throw Error('Source cell reference changed.');
-        const pasteCell = { ...retained, sourceRecord: provenance.sources[0].originalRecord };
         const reference = {
-          schema: 'retained-cell-comparison@1', retained: pasteCell, referenceSHA256, structureSHA256, pack,
+          schema: 'retained-cell-comparison@1', retained, sourceRecord: provenance.sources[0].originalRecord,
+          referenceSHA256, structureSHA256, pack,
           encoding: 'SHA-256 of UTF-8 JSON.stringify(retained) in listed key order',
           source: data.sources, electronicFile: { article: 12473168, version: 1, fileId: candidate.id,
             bytes: candidate.bytes, md5: candidate.md5, status: 'filename-only' },
@@ -651,7 +650,8 @@ export function mountRetainedPlaneView(root, host) {
       el('save').disabled = !ctx.current;
     } catch (error) { if (!ctx || ctx.valid()) status(error.code || error.message || 'Operation unavailable.'); }
   }
-  const changed = () => { clear(); status('Selection changed. Run explicitly.'); };
+  const changed = () => { clear(); el('inspect-cell').disabled = !el('structure').value;
+    status('Selection changed. Run explicitly.'); };
   async function save() {
     const shown = displayed;
     if (!shown?.current) return;

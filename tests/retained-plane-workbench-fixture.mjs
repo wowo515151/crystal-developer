@@ -233,9 +233,12 @@ async function study() {
   if (el('structure').options.length !== 29 || !el('electronic').hidden ||
       [...el('electronic').querySelectorAll('a')].some(link => link.href.includes('ctcms.nist.gov')))
     throw Error('NIST_REFERENCE_CLEAR');
-  phase = 'cell-inspect'; choose('JVASP-1002'); el('inspect-cell').click();
+  phase = 'cell-inspect'; choose('JVASP-1002');
+  if (el('inspect-cell').disabled) throw Error('CELL_INSPECT_DISABLED');
+  el('inspect-cell').click();
   await wait(() => !el('cell').hidden && !el('basis-review').hidden);
-  const retained = JSON.parse(el('basis-reference').value).retained;
+  const cellReference = JSON.parse(el('basis-reference').value);
+  const retained = { ...cellReference.retained, sourceRecord: cellReference.sourceRecord };
   const compareCell = value => { el('external-cell').value = JSON.stringify(value); el('compare-cell').click(); };
   phase = 'cell-match'; compareCell(retained);
   if (!el('cell-match').textContent.includes('Input sites in retained row numbers') ||
@@ -374,7 +377,7 @@ try {
     ? exporterCodes.has(error?.message) ? error.message : error?.message === 'TIMEOUT' ? 'EXPORT_TIMEOUT' : 'UNCLASSIFIED'
     : phase === 'record-first-filter' && ['ELECTRONIC_FILE_LEADS', 'RECORD_ID_FILTER', 'MODEL_ADMISSION',
       'EMPTY_RECORD_FILTER', 'FILTER_RESET'].includes(error?.message) ? error.message
-      : phase.startsWith('cell-') && ['CELL_MATCH', 'CELL_PERIODIC', 'CELL_SHUFFLED', 'CELL_SPECIES',
+      : phase.startsWith('cell-') && ['CELL_MATCH', 'CELL_PERIODIC', 'CELL_INSPECT_DISABLED', 'CELL_SHUFFLED', 'CELL_SPECIES',
         'CELL_OFF_LATTICE', 'CELL_AMBIGUOUS', 'CELL_MALFORMED', 'CELL_SOURCE', 'CELL_SELECTION_RESET'].includes(error?.message)
         ? error.message : phase === 'cell-inspect' && error?.message === 'TIMEOUT' ? 'CELL_INSPECT_TIMEOUT'
         : phase === 'reexport' && ['REEXPORT_DEPENDENCY_DISCLOSURE', 'RESULT_LIMIT'].includes(error?.message)
