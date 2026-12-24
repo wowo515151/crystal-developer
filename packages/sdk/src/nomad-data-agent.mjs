@@ -1,5 +1,5 @@
 import { inspectJson } from '../../contracts/src/json.ts';
-import { searchNomadPeriodicData, inspectNomadPeriodicData } from '../../data/src/nomad-periodic-data.ts';
+import { searchNomadPeriodicData, inspectNomadPeriodicData, NomadPeriodicCellError } from '../../data/src/nomad-periodic-data.ts';
 
 const fault = code => Object.assign(new Error(code), { code });
 
@@ -29,6 +29,8 @@ export async function dispatchNomadDataAgent(text, { signal, fetchImpl } = {}) {
       : error?.code === 'RESOURCE_LIMIT' || error?.kind === 'response-too-large' ? 'RESOURCE_LIMIT'
       : error?.code === 'DEPENDENCY_UNAVAILABLE' ? 'DEPENDENCY_UNAVAILABLE'
       : error?.kind && error.kind !== 'invalid-response' ? 'PROVIDER_UNAVAILABLE' : 'VALIDATION_FAILED';
-    return JSON.stringify({ protocolVersion: 1, requestId, method, ok: false, error: { code, message: 'NOMAD data command unavailable.' } });
+    const reason = code === 'VALIDATION_FAILED' && error instanceof NomadPeriodicCellError &&
+      ['LATTICE_OMITTED','LATTICE_NULL','LATTICE_UNUSABLE'].includes(error.reason) ? error.reason : undefined;
+    return JSON.stringify({ protocolVersion: 1, requestId, method, ok: false, error: { code, reason, message: 'NOMAD data command unavailable.' } });
   }
 }

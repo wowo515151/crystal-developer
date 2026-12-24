@@ -7,6 +7,15 @@ import { sha256Text } from '../../chains/src/sha256.ts';
 export type NomadPeriodicQuery = { readonly formula: string } | { readonly id: string };
 type Options = { readonly signal?: AbortSignal; readonly fetchImpl?: typeof fetch };
 const idPattern = /^[A-Za-z0-9_-]{20,40}$/u;
+/** Closed set of reasons for a missing periodic cell. Carries no provider content. */
+export class NomadPeriodicCellError extends Error {
+  readonly code = 'VALIDATION_FAILED';
+  readonly reason: 'LATTICE_OMITTED' | 'LATTICE_NULL' | 'LATTICE_UNUSABLE';
+  constructor(reason: NomadPeriodicCellError['reason']) {
+    super('The selected NOMAD entry lacks a usable periodic cell.');
+    this.reason = reason;
+  }
+}
 function invalid(): never { throw Object.assign(new Error('Invalid or mismatched NOMAD selection.'), { code: 'VALIDATION_FAILED' }); }
 function checkCancelled(signal?: AbortSignal) {
   if (signal?.aborted) throw Object.assign(new Error('NOMAD request cancelled.'), { code: 'CANCELLED' });
@@ -49,6 +58,14 @@ export async function inspectNomadPeriodicData(input: { readonly query: NomadPer
   const client = createOptimadeClient(optimadeProviders['optimade-nomad']);
   const record = await client.loadSelectedNomadEntry(id, String(meta.reducedFormula), { ...options, expectedUploadId: String(meta.uploadId) });
   checkCancelled(options.signal);
+  // Identity and formula are checked by the exact-entry reader. Keep the
+  // original omission distinct from a supplied null or unusable source cell.
+  const geometry = record.metadata;
+  if (geometry?.providerCellStatus === 'unavailable') {
+    if (geometry.sourceLatticeVectorsPresence === 'not-supplied') throw new NomadPeriodicCellError('LATTICE_OMITTED');
+    if (geometry.sourceLatticeVectors === null) throw new NomadPeriodicCellError('LATTICE_NULL');
+    throw new NomadPeriodicCellError('LATTICE_UNUSABLE');
+  }
   const inspected = inspectExternalStructureRecord(record);
   if (inspected.id !== id || inspected.providerId !== 'optimade-nomad' || inspected.metadata.nativeUploadId !== meta.uploadId) invalid();
   const dimensions = inspected.metadata.dimensionTypes;

@@ -56,7 +56,9 @@ test('anonymous cohort stops on a precise, non-disclosing response boundary', as
     ['GRAPH_SPECIES', metadata => { metadata.optimade.species[0].concentration = [0.4]; }],
     ['GRAPH_SITE_LABEL', metadata => { metadata.optimade.species_at_sites[0] = 'private-diagnostic'; }],
     ['GRAPH_STOICHIOMETRY', metadata => { metadata.optimade.species[0].chemical_symbols = ['Al']; }],
-    ['NORMALIZED_CELL', metadata => { metadata.optimade.lattice_vectors = null; }]
+    ['LATTICE_NULL', metadata => { metadata.optimade.lattice_vectors = null; }],
+    ['LATTICE_OMITTED', metadata => { delete metadata.optimade.lattice_vectors; }],
+    ['LATTICE_UNUSABLE', metadata => { metadata.optimade.lattice_vectors[2] = [0,0,0]; }]
   ];
   for (const [code, mutate] of cases) {
     const local = fixture({ magnesium: true });
@@ -70,6 +72,18 @@ test('anonymous cohort stops on a precise, non-disclosing response boundary', as
     assert.deepEqual(result.requests.map(row => row.status), [200,200,200,200]);
     assert.equal(result.records.length, 0);
     assert.ok(!JSON.stringify(result).includes('private-diagnostic') && !JSON.stringify(result).includes(ids[0]));
+    if (code.startsWith('LATTICE_')) {
+      const fetchImpl = async (url, init) => {
+        const body = await (await local(url, init)).json();
+        if (body.entries) mutate(body.entries[ids[0]].archive.metadata);
+        return json(body);
+      };
+      const reply = await command('nomad.data.inspect', { query: { id: ids[0] }, id: ids[0] }, { fetchImpl });
+      assert.equal(reply.ok, false);
+      assert.equal(reply.error.code, 'VALIDATION_FAILED');
+      assert.equal(reply.error.reason, code);
+      assert.equal(Object.hasOwn(reply, 'value'), false);
+    }
   }
   const empty = await qualifyNomadMgOPublic(async () => json({ data: [] }));
   assert.equal(empty.failure, 'EMPTY_PUBLIC_PAGE');
