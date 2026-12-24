@@ -207,7 +207,47 @@ export function mountRetainedPlaneView(root, host) {
       }
     }
   }
+  let referenceCell;
+  el('external-cell').oninput = () => { el('cell-match').textContent = ''; };
+  el('compare-cell').onclick = () => {
+    const source = referenceCell, input = el('external-cell').value;
+    const result = text => { el('cell-match').textContent = text; };
+    if (!source) return;
+    if (input.length > 16384) return result('Cell text exceeds 16,384 characters.');
+    let other;
+    try { other = JSON.parse(input); }
+    catch { return result('Enter one JSON cell object.'); }
+    if (other?.structureId !== source.structureId) return result('Different or missing structure ID.');
+    if (!Array.isArray(other.periodic) || other.periodic.length !== 3 ||
+        !source.periodic.every((flag,i) => flag === other.periodic[i]) ||
+        other.lattice?.unit !== 'angstrom' || other.lattice.convention !== 'row_vectors')
+      return result('Check periodic flags, lattice units and row convention.');
+    const triple = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
+    const vectors = other.lattice.vectors;
+    if (!Array.isArray(vectors) || vectors.length !== 3 || !vectors.every(triple) ||
+        vectors.some((v,i) => v.some((x,j) => Math.abs(x - source.lattice.vectors[i][j]) > 1e-6)))
+      return result('Lattice components differ or are invalid. Check the cell basis.');
+    if (!Array.isArray(other.sites) || other.sites.length !== source.sites.length ||
+        !other.sites.every(s => triple(s?.fractional) && s.fractional.every(x => Math.abs(x) <= 1000)))
+      return result('Check the site count and fractional coordinates within ±1000.');
+    const order = new Set();
+    for (const [i,site] of other.sites.entries()) {
+      const matches = source.sites.filter(s => s.element === site.element && s.fractional.every((x,j) => {
+        const delta = site.fractional[j] - x;
+        return Math.abs(delta - (source.periodic[j] ? Math.round(delta) : 0)) <= 1e-6;
+      }));
+      if (matches.length !== 1 || order.has(matches[0]))
+        return result('No unique correspondence at input site ' + (i + 1) + '. Check species, positions and origin.');
+      order.add(matches[0]);
+    }
+    result('Input sites in retained row numbers (one-based): ' +
+      [...order].map(s => source.sites.indexOf(s) + 1).join(', ') +
+      '. Geometry only. File identity, spin and orbital order remain unverified.');
+  };
   function resetCell() {
+    referenceCell = undefined;
+    el('external-cell').value = '';
+    el('cell-match').textContent = '';
     el('basis-review').hidden = true;
     el('basis-review').open = false;
     el('basis-reference').value = '';
@@ -259,6 +299,7 @@ export function mountRetainedPlaneView(root, host) {
           modelAvailable: false
         };
         el('basis-reference').value = JSON.stringify(reference, null, 2);
+        referenceCell = retained;
         el('basis-review').hidden = false;
       }
       el('cell-title').textContent = selected.formula + ' · ' + selected.id + ' · ' + sites.length + ' sites';

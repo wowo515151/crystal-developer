@@ -43,7 +43,8 @@ try {
       seen.add(id);
       choose(id);
       if (!el('cell').hidden || el('cell-source').textContent || el('inspect-cell').disabled ||
-          !el('basis-review').hidden || el('basis-reference').value) throw Error('SELECTION');
+          !el('basis-review').hidden || el('basis-reference').value || el('external-cell').value ||
+          el('cell-match').textContent) throw Error('SELECTION');
       el('inspect-cell').click();
       await wait(() => !el('cell').hidden || el('status').textContent === 'Source cell unavailable.');
       const inspected = JSON.parse(el('cell-source').textContent);
@@ -70,6 +71,28 @@ try {
             packet.modelAvailable !== false || packet.externalCellTransform !== null || packet.sitePermutation !== null ||
             packet.orbitalOrder !== null || packet.spinConvention !== null) throw Error('BASIS_AUTHORITY');
         reference = packet.retained;
+        const input = el('external-cell');
+        const compare = (data, expected) => {
+          input.value = JSON.stringify(data);
+          input.dispatchEvent(new Event('input'));
+          if (el('cell-match').textContent) throw Error('STALE_MATCH');
+          el('compare-cell').click();
+          if (!el('cell-match').textContent.startsWith(expected) || el('basis-reference').value !== JSON.stringify(packet,null,2))
+            throw Error('CELL_COMPARISON');
+        };
+        const shifted = structuredClone(reference);
+        shifted.sites.reverse();
+        shifted.sites[0].fractional[0] += 1;
+        compare(shifted, 'Input sites in retained row numbers (one-based): ' +
+          reference.sites.map((_,i) => reference.sites.length - i).join(', ') + '.');
+        compare({ ...reference, structureId: 'wrong' }, 'Different or missing');
+        compare({ ...reference, lattice: { ...reference.lattice, unit: 'bohr' } }, 'Check periodic');
+        const changed = structuredClone(reference);
+        changed.lattice.vectors[0][0] += 0.01;
+        compare(changed, 'Lattice components differ');
+        shifted.sites[0] = shifted.sites[1];
+        compare(shifted, 'No unique correspondence');
+        compare({ ...reference, sites: [null, ...reference.sites.slice(1)] }, 'Check the site count');
       } else if (!el('basis-review').hidden || el('basis-reference').value) throw Error('STALE_REFERENCE');
       cells.push({ structureId: structure.id, hash: inspected.structureSHA256, sites: structure.sites.length, reference });
       const line = el('electronic'), source = line.querySelector('a');
