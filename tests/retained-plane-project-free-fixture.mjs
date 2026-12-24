@@ -1,7 +1,10 @@
 const root = document.getElementById('retained-plane-panel');
 const el = part => root.querySelector('[data-part="' + part + '"]');
-const { canonicalPackJson } = await import('../packages/data/src/pack.ts');
-const { sha256Text } = await import('../packages/chains/src/sha256.ts');
+const canonicalPackJson = value => Array.isArray(value) ? '[' + value.map(canonicalPackJson).join(',') + ']'
+  : value && typeof value === 'object' ? '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonicalPackJson(value[key])).join(',') + '}'
+    : JSON.stringify(value);
+const sha256Text = async text => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
+  new TextEncoder().encode(text))), byte => byte.toString(16).padStart(2, '0')).join('');
 const wait = async predicate => {
   const deadline = Date.now() + 40000;
   while (!predicate()) { if (Date.now() > deadline) throw Error('TIMEOUT'); await new Promise(resolve => setTimeout(resolve, 20)); }
@@ -350,7 +353,7 @@ try {
 } catch (error) {
   const codes = new Set(['PROJECT_PRESENT','LOAD_UNAVAILABLE','SELECTION','AUTO_RUN','ASSERTION','FORGET',
     'EXPORT_WITHHELD','EXPORT_CANCELLED','EXPORT_NEXT_RUN_INVALIDATION','EXPORT_ROWS','EXPORT_DISCLOSURE',
-    'EXPORT_PRECISION','EXPORT_INPUT_INVALIDATION']);
+    'EXPORT_PRECISION','EXPORT_INPUT_INVALIDATION','EXPORT_SOURCE_BINDING']);
   const code = codes.has(error?.message) ? error.message : error?.message === 'TIMEOUT' ? 'TIMEOUT' : 'UNCLASSIFIED';
   await report({ ok: false, phase, code });
 }
