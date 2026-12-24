@@ -12,9 +12,10 @@ export type MultiChainBinding = { port: string; input: string } | { port: string
 export interface MultiChainNode {
   id: string; operator: string; parameters: Record<string, unknown>; bindings: MultiChainBinding[];
 }
-export interface MultiChainLimits extends ChainLimits {
+export interface ChainOutputLimits {
   maxArtifactBytes: number; maxTotalArtifactBytes: number; maxArtifactDepth: number;
 }
+export interface MultiChainLimits extends ChainLimits, ChainOutputLimits {}
 export interface MultiChainDefinition {
   schemaVersion: 2; id: string; nodes: MultiChainNode[]; outputs: string[]; limits: MultiChainLimits;
 }
@@ -79,7 +80,7 @@ type Dependency = { port: string; node: string };
 async function executeGraph<D extends GraphDefinition, I, V extends 1 | 2>(plan: GraphPlan<D, I>, version: V,
   dependencies: (node: D['nodes'][number]) => Dependency[],
   invoke: (node: D['nodes'][number], parents: Record<string, ChainNodeState>, signal: AbortSignal) => Promise<{ value: unknown; receipt: unknown }>,
-  signal?: AbortSignal, nativeScheduler: NativeScheduler = sharedScheduler, bounds?: MultiChainLimits) {
+  signal?: AbortSignal, nativeScheduler: NativeScheduler = sharedScheduler, bounds?: ChainOutputLimits) {
   if (!(nativeScheduler instanceof NativeScheduler)) reject('native scheduler');
   const controller = new AbortController();
   let stopped: 'cancelled' | 'timed-out' | null = null, retainedBytes = 0;
@@ -163,9 +164,17 @@ async function executeGraph<D extends GraphDefinition, I, V extends 1 | 2>(plan:
 /** Original single-binding contract. The host supplies a fixed operator implementation. */
 export function executePlannedChain<D extends TypedChainDefinition, I>(plan: TypedChainPlan<D, I>,
   invoke: (node: D['nodes'][number], parent: ChainNodeState | null, signal: AbortSignal) => Promise<{ value: unknown; receipt: unknown }>,
-  signal?: AbortSignal, nativeScheduler: NativeScheduler = sharedScheduler) {
+  signal?: AbortSignal, nativeScheduler: NativeScheduler = sharedScheduler, outputBounds?: ChainOutputLimits) {
+  if (outputBounds !== undefined) {
+    inspectJson(outputBounds, { maxBytes: 256, maxDepth: 2, maxNodes: 4, maxProperties: 3 });
+    exact(outputBounds, ['maxArtifactBytes', 'maxTotalArtifactBytes', 'maxArtifactDepth']);
+    const valid = (n: number, max: number) => Number.isSafeInteger(n) && n >= 1 && n <= max;
+    if (!valid(outputBounds.maxArtifactBytes, 262144) || !valid(outputBounds.maxTotalArtifactBytes, 1048576)
+      || !valid(outputBounds.maxArtifactDepth, 20)) reject('output bounds');
+    outputBounds = Object.freeze({ ...outputBounds });
+  }
   return executeGraph(plan, 1, node => 'node' in node.binding ? [{ port: 'parent', node: node.binding.node }] : [],
-    (node, parents, taskSignal) => invoke(node, parents.parent ?? null, taskSignal), signal, nativeScheduler);
+    (node, parents, taskSignal) => invoke(node, parents.parent ?? null, taskSignal), signal, nativeScheduler, outputBounds);
 }
 
 /** Named dependencies are preflighted by the owning fixed-operator graph contract. */

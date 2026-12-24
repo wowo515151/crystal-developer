@@ -8,6 +8,8 @@ import { projectVerifiedRetainedGeometry } from './retained-geometry-projection.
 import type { NativeCatalogue } from '../../data/src/catalogue.ts';
 
 const method = 'first-party-cell-reciprocal-plane@1';
+// Match the established bounded graph output ceilings for this fixed single step.
+const outputBounds = Object.freeze({ maxArtifactBytes: 262144, maxTotalArtifactBytes: 1048576, maxArtifactDepth: 20 });
 const operators = Object.freeze({ 'reciprocal-plane@1': {
   input: 'periodic-cell-geometry@1', output: 'reciprocal-plane-geometry@1', kind: 'operator', method
 } });
@@ -48,7 +50,7 @@ export async function executeVerifiedRetainedReciprocalPlane(catalogue: NativeCa
       receipt: { method, inputSHA256: await hash(selected), projectionSHA256: selected.bindingSHA256,
         reciprocalConvention: 'A^-T-no-2pi', reciprocalUnits: 'inverse-angstrom',
         scope: 'cell-plane-geometry-only' } };
-  }, signal);
+  }, signal, undefined, outputBounds);
   active(signal);
   if (result.outputs[0].status !== 'succeeded') fail(result.outputs[0].code ?? 'OPERATOR_FAILED');
   return { scope: 'retained-source-cell-plane-geometry', operatorExecution: 'completed', method,
