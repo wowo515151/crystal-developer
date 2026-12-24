@@ -1,4 +1,4 @@
-// Screen public electronic model filenames. Only JSON metadata is requested.
+// Public metadata only. The optional Si directory check never extracts file contents.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
@@ -92,6 +92,82 @@ async function articleIndex(id) {
     license: { licenseId, licenseName, licenseURL, review: 'required' }, files };
 }
 
+// Read only the ZIP footer and central directory. Reject full downloads, ZIP64,
+// multi-volume records, unexpected redirects and inconsistent byte ranges.
+async function directoryRange(start, end, signal) {
+  let url = new URL('https://api.figshare.com/v2/file/download/23102750');
+  const length = end - start + 1;
+  if (length <= 0 || length > 32768 || start < 0 || end >= 1670211) throw Error('BOUND');
+  for (let hop = 0; hop <= 3; hop++) {
+    const response = await fetch(url, { signal, credentials: 'omit', redirect: 'manual',
+      headers: { Range: 'bytes=' + start + '-' + end, 'Accept-Encoding': 'identity' } });
+    if ([301,302,303,307,308].includes(response.status)) {
+      await response.body?.cancel();
+      const location = response.headers.get('location');
+      if (!location) throw Error('LOCATION');
+      url = new URL(location, url);
+      if (url.protocol !== 'https:' || url.port || url.username || url.password ||
+          !['figshare.com','ndownloader.figshare.com','figshare-files.s3.amazonaws.com',
+            'figshare-files.s3.eu-west-1.amazonaws.com'].includes(url.hostname)) throw Error('HOST');
+      continue;
+    }
+    if (response.status !== 206 || response.headers.get('content-range') !== 'bytes ' + start + '-' + end + '/1670211' ||
+        Number(response.headers.get('content-length')) !== length || response.headers.has('content-encoding')) {
+      await response.body?.cancel();
+      throw Error('RANGE_' + response.status);
+    }
+    const out = Buffer.alloc(length);
+    let offset = 0;
+    for await (const part of response.body) {
+      if (offset + part.length > length) throw Error('BOUND');
+      out.set(part, offset);
+      offset += part.length;
+    }
+    if (offset !== length) throw Error('TRUNCATED');
+    return out;
+  }
+  throw Error('REDIRECTS');
+}
+
+async function siliconDirectory(rows, coverage) {
+  const candidate = rows.find(row => row.record === 'JVASP-1002');
+  const file = candidate?.files[0];
+  const source = coverage.find(item => item.id === 12473168);
+  if (candidate?.status !== 'candidate' || file.article !== 12473168 || file.fileId !== 23102750 ||
+      file.bytes !== 1670211 || file.md5 !== '654b4324d65abeb58c013c1ef19db582' ||
+      source?.registry?.declarations?.length !== 1 || source.registry.declarations[0].identifier !== 'cc-by-4.0')
+    return { status: 'ineligible' };
+  try {
+    const signal = AbortSignal.timeout(20000);
+    const footer = await directoryRange(file.bytes - 22, file.bytes - 1, signal);
+    const count = footer.readUInt16LE(10), length = footer.readUInt32LE(12), start = footer.readUInt32LE(16);
+    if (footer.readUInt32LE(0) !== 0x06054b50 || footer.readUInt32LE(4) || footer.readUInt16LE(20) ||
+        count !== footer.readUInt16LE(8) || !count || count > 64 || start + length !== file.bytes - 22)
+      throw Error('FOOTER');
+    const directory = await directoryRange(start, start + length - 1, signal);
+    let position = 0;
+    const members = [];
+    for (let i = 0; i < count; i++) {
+      if (position + 46 > length || directory.readUInt32LE(position) !== 0x02014b50) throw Error('ENTRY');
+      const nameSize = directory.readUInt16LE(position + 28);
+      const next = position + 46 + nameSize + directory.readUInt16LE(position + 30) + directory.readUInt16LE(position + 32);
+      if (next > length || !nameSize || nameSize > 256) throw Error('ENTRY');
+      const name = directory.subarray(position + 46, position + 46 + nameSize).toString('utf8').split('/').at(-1);
+      const type = /^(?:wannier90_hr\.dat|wannier90\.wout|wannier90\.win|POSCAR|CONTCAR|vasprun\.xml|LICENSE|README(?:\.txt)?)$/i.test(name)
+        ? name.toLowerCase() : 'other';
+      members.push({ type, method: directory.readUInt16LE(position + 10), bytes: directory.readUInt32LE(position + 24),
+        compressedBytes: directory.readUInt32LE(position + 20), encrypted: Boolean(directory.readUInt16LE(position + 8) & 1) });
+      position = next;
+    }
+    if (position !== length) throw Error('TRAILING');
+    return { status: 'directory-only', fileId: file.fileId, directorySHA256: digest(directory),
+      metadataBytes: 22 + length, members, extracted: false, archiveDigestVerified: false };
+  } catch (error) {
+    return { status: /^(BOUND|LOCATION|HOST|RANGE_[1-5][0-9]{2}|TRUNCATED|REDIRECTS|FOOTER|ENTRY|TRAILING)$/.test(error?.message)
+      ? error.message : 'network-unavailable' };
+  }
+}
+
 async function main() {
   const records = retainedRecords();
   if (records.length !== 28 || new Set(records.map(r => r.record)).size !== 28 ||
@@ -124,7 +200,8 @@ async function main() {
       : complete ? 'absent-from-3d-v1-lists' : 'unavailable';
     return { record, sites, status, files };
   });
-  console.log('JARVIS_WTB_SCREEN=' + JSON.stringify({ commit: process.env.GITHUB_SHA,
+  const silicon = complete ? await siliconDirectory(rows, coverage) : null;
+  console.log('JARVIS_WTB_SCREEN=' + JSON.stringify({ commit: process.env.GITHUB_SHA, silicon,
     runId: process.env.GITHUB_RUN_ID, complete, coverage, rows, geometryVerified: false }));
   if (!complete) process.exitCode = 1;
 }
