@@ -992,7 +992,8 @@ try {
       sourceSHA256: observation.compressedSHA256, componentToleranceAngstrom: 0.00000051,
       scalarParity: 'Float32', unknownScalarQualification: true };
     assert.equal(report.measured, 72);
-    assert.equal(report.repeatedWarmRounds.length * jobs.length, 72);
+    assert.equal(report.jobs.length, 8);
+    assert.equal(report.repeatedWarmRounds.length * report.jobs.length, 72);
     assert.equal(report.panel.completed, 4);
     assert.equal(report.panel.terminationCalls, 5);
     assert.equal(report.panel.recovery.completed, 3);
