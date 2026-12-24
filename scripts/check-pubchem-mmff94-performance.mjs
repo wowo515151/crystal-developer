@@ -428,7 +428,7 @@ function providerBatchProbe() {
       outcomes.push(item);
     }
     const selectedIndex = outcomes.findIndex(item => item.outcome === 'converged');
-    let persisted = false;
+    let persisted = false, retention = null;
     if (selectedIndex >= 0) {
       const chosen = outcomes[selectedIndex];
       const button = rows[selectedIndex].querySelector('button');
@@ -449,6 +449,20 @@ function providerBatchProbe() {
         inspected.binding.inputSHA256 === chosen.inputSHA256 &&
         inspected.binding.resultSHA256 === chosen.resultSHA256 &&
         inspected.binding.propertiesSHA256 === raw.records[selectedIndex].properties.sha256, 'SAVED_PARITY');
+      const projectId = el('project-id').value;
+      check(/^project:[0-9a-f-]{36}$/.test(projectId), 'PROJECT_ID');
+      part('indices').value = '0,1';
+      part('indices').dispatchEvent(new Event('input'));
+      part('describe').click();
+      await wait(() => part('descriptor-status').textContent === 'Generated-point descriptor completed.', 'DESCRIPTOR');
+      const descriptor = JSON.parse(part('descriptor-result').textContent);
+      check(descriptor.cid === chosen.cid && descriptor.studySHA256 === inspected.sha256 &&
+        descriptor.indices.join(',') === '0,1', 'DESCRIPTOR_SOURCE');
+      el('mmff94-save-descriptor').click();
+      await wait(() => el('status').textContent.startsWith('MMFF94 descriptor retained · durable'), 'SAVE_DESCRIPTOR');
+      retention = { projectId, cid: chosen.cid, studySHA256: inspected.sha256,
+        geometrySHA256: descriptor.geometrySHA256, inputSHA256: chosen.inputSHA256,
+        resultSHA256: chosen.resultSHA256, propertiesSHA256: inspected.binding.propertiesSHA256 };
       persisted = true;
     }
     el('identity-cids').dispatchEvent(new Event('input'));
@@ -459,7 +473,31 @@ function providerBatchProbe() {
       excluded: outcomes.filter(item => item.outcome === 'excluded').length,
       failed: outcomes.filter(item => item.outcome === 'failed').length,
       independentlyValidated: 0, rawBodiesPublished: false, saved: persisted,
-      savedCid: persisted ? outcomes[selectedIndex].cid : null, inertReadback: persisted, scientificQualification: false };
+      savedCid: persisted ? outcomes[selectedIndex].cid : null, retention, inertReadback: persisted, scientificQualification: false };
+  };
+  window.inspectRetainedBatch = async retained => {
+    await wait(() => document.readyState === 'complete' && part('batch') && el('project-state').textContent === 'No project open.', 'NEW_DOCUMENT');
+    check(!el('identity-raw').value && !part('batch-rows').childElementCount && part('run').disabled, 'INERT_RELOAD');
+    el('project-id').value = retained.projectId;
+    el('open').click();
+    await wait(() => el('project-state').textContent.startsWith(retained.projectId) && !el('mmff94-list').disabled, 'REOPEN');
+    const inspect = async (prefix, selectId, dataId) => {
+      el(prefix + '-list').click();
+      await wait(() => el(selectId).options.length === 1 && !el(prefix + '-show').disabled, 'COUNT');
+      el(prefix + '-show').click();
+      await wait(() => el(dataId).textContent.startsWith('{') && !el(prefix + '-show').disabled, 'INSPECT');
+      return JSON.parse(el(dataId).textContent);
+    };
+    const saved = await inspect('mmff94', 'mmff94-saved-select', 'mmff94-saved-data');
+    const child = await inspect('mmff94-descriptor', 'mmff94-descriptor-select', 'mmff94-descriptor-data');
+    check(saved.executed === false && child.executed === false && saved.cid === retained.cid &&
+      saved.sha256 === retained.studySHA256 && child.studySHA256 === retained.studySHA256 &&
+      child.indices.join(',') === '0,1' && child.geometrySHA256 === retained.geometrySHA256 &&
+      saved.binding.inputSHA256 === retained.inputSHA256 && saved.binding.resultSHA256 === retained.resultSHA256 &&
+      saved.binding.propertiesSHA256 === retained.propertiesSHA256 && !part('batch-rows').childElementCount &&
+      part('result').textContent === 'No result.' && part('describe').disabled, 'RESTORED_PARITY');
+    return { cid: saved.cid, studySHA256: saved.sha256, descriptorSHA256: child.sha256,
+      geometrySHA256: child.geometrySHA256, indices: child.indices, studies: 1, descriptors: 1, executed: false };
   };
 }
 
@@ -638,6 +676,29 @@ try {
     assert.equal(report.requested, 4);
     assert.equal(report.converged + report.failed + report.excluded, 4);
     assert.deepEqual(report.outcomes.map(row => row.cid), ['702','8857','2244','6334']);
+    if (report.saved) {
+      const { retention } = report;
+      delete report.retention;
+      assert.match(retention.projectId, /^project:[a-f0-9-]{36}$/);
+      await send('Page.reload', { ignoreCache: true });
+      let restored;
+      for (let i = 0; i < 100 && !restored; i++) {
+        try {
+          const state = await send('Runtime.evaluate', { expression:
+            'typeof window.inspectRetainedBatch === "function" && document.readyState === "complete" && !document.getElementById("identity-raw")?.value && !!document.querySelector("#pubchem-mmff94-panel [data-part=batch]")',
+            returnByValue: true });
+          restored = state.result.value === true;
+        } catch { /* Page reload replaces the original execution context. */ }
+        if (!restored) await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      assert.ok(restored, 'RELOADED_DOCUMENT');
+      const read = await send('Runtime.evaluate', { expression: 'window.inspectRetainedBatch(' + JSON.stringify(retention) + ')',
+        awaitPromise: true, returnByValue: true });
+      assert.ok(!read.exceptionDetails, 'REOPEN_BATCH_STUDY');
+      report.reopened = read.result.value;
+      assert.equal(report.reopened.studySHA256, retention.studySHA256);
+      assert.equal(report.reopened.executed, false);
+    }
     console.log('MMFF94_PROVIDER_BATCH=' + JSON.stringify({ sourceCommit: process.env.EXPECTED_SHA,
       runId: process.env.GITHUB_RUN_ID, browser: version, buildSHA256: built.manifestSHA256, ...report }));
     assert.ok(report.converged > 0, 'NO_PROVIDER_RESULT');
