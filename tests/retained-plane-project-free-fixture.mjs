@@ -164,7 +164,7 @@ try {
         changed.lattice.vectors[0][0] += 0.01;
         compare(changed, 'Cell comparison unsupported: cell-basis-mismatch.');
         shifted.sites[0] = shifted.sites[1];
-        compare(shifted, 'Cell comparison ambiguous: non-unique-site-correspondence.');
+        compare(shifted, 'Cell comparison ambiguous: site-reused-in-correspondence.');
         compare({ ...reference, sites: [null, ...reference.sites.slice(1)] }, 'Check the cell object, fields and size.');
       } else if (!el('basis-review').hidden || el('basis-reference').value) throw Error('STALE_REFERENCE');
       cells.push({ structureId: structure.id, hash: inspected.structureSHA256, sites: structure.sites.length, reference });
