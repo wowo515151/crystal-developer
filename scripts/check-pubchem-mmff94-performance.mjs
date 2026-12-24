@@ -186,11 +186,13 @@ function workerMatrixProbe() {
       field('selected-availability').textContent.includes('Asset listed in this workbench release') &&
       field('field').options.length === 1, 'FIELD_RELEASE_INVENTORY');
     field('availability').value = 'all'; field('availability').dispatchEvent(new Event('change'));
-    check(field('dataset').options.length === 8 && field('dataset').value === 'water-b3lyp-631gstar' &&
-      field('field').options.length === 5 &&
-      field('selected-availability').textContent.includes('listed in the pinned baseline manifest') &&
-      field('selected-availability').textContent.includes('bytes are not in this workbench release'),
-      'FIELD_MANIFEST_FILTER');
+    check(field('dataset').options.length === 8, 'FIELD_MANIFEST_DATASET_COUNT');
+    check(field('dataset').value === 'water-b3lyp-631gstar', 'FIELD_MANIFEST_FIRST_DATASET');
+    check(field('field').options.length === 5, 'FIELD_MANIFEST_FIELD_COUNT');
+    check(field('selected-availability').textContent.includes('Listed in the pinned baseline manifest'),
+      'FIELD_MANIFEST_FIELD_STATUS');
+    check(field('selected-availability').textContent.includes('bytes are not in this workbench release'),
+      'FIELD_MANIFEST_BYTES_STATUS');
     field('availability').value = 'staged'; field('availability').dispatchEvent(new Event('change'));
     check(field('dataset').options.length === 1 && field('dataset').value === 'materials-cloud-al-neutral' &&
       field('field').options.length === 1 &&
