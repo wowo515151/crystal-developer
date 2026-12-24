@@ -52,9 +52,16 @@ async function articleIndex(id) {
     ids.add(file.id);
     files.push({ record: 'JVASP-' + match[1], fileId: file.id, bytes: file.size, md5: file.computed_md5 });
   }
-  const ccBy = /^https?:\/\/creativecommons\.org\/licenses\/by\/4\.0\/?$/.test(data.license?.url);
+  // Preserve the article's declaration separately from redistribution review.
+  // Never print arbitrary provider strings, links or embedded markup.
+  const licenseURL = typeof data.license?.url === 'string' &&
+    /^https?:\/\/creativecommons\.org\/(?:licenses\/(?:by|by-sa|by-nc|by-nd|by-nc-sa|by-nc-nd)\/[1-4]\.0|publicdomain\/zero\/1\.0)\/?$/i.test(data.license.url)
+    ? data.license.url : null;
+  const licenseName = typeof data.license?.name === 'string' && /^[A-Za-z0-9 .()-]{1,80}$/.test(data.license.name)
+    ? data.license.name : null;
+  const licenseId = Number.isSafeInteger(data.license?.value) ? data.license.value : null;
   return { doi, metadataSHA256: digest(raw), fileCount: files.length,
-    license: ccBy ? 'CC BY 4.0' : 'review-required', files };
+    license: { licenseId, licenseName, licenseURL, review: 'required' }, files };
 }
 
 async function main() {
