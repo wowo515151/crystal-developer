@@ -16,8 +16,7 @@ export interface NativePackageDeclarations {
   readonly runtime?: { readonly id: string; readonly version: string; readonly sha256: string } | null;
   readonly dependencyInventory?: 'complete' | 'incomplete' | 'unknown';
 }
-export type RetainedPlaneExportPhase = 'WRAPPER_CURRENT' | 'RECORD_DEPENDENCY_DRAFT' | 'PACKAGE_SEAL' | 'POSTSEAL_BINDING'
-  | 'DRAFT_DATA' | 'DRAFT_LICENSE' | 'DRAFT_OTHER_DEPENDENCY' | 'DRAFT_RIGHTS' | 'DRAFT_OTHER_ENTRY' | 'DRAFT_ENVELOPE';
+export type RetainedPlaneExportPhase = 'WRAPPER_CURRENT' | 'RECORD_DEPENDENCY_DRAFT' | 'PACKAGE_SEAL' | 'POSTSEAL_BINDING';
 export class RetainedPlaneExportPhaseCell {
   #phase: RetainedPlaneExportPhase = 'WRAPPER_CURRENT';
   get phase(): RetainedPlaneExportPhase { return this.#phase; }
@@ -84,14 +83,14 @@ function addReference(map: Map<string, { id: string; version: string; sha256: st
 const retainedPlanePackBytes = 452146;
 const retainedPlaneLicense = { id: 'jarvis-dft-6815699-v11', version: 'figshare-v11',
   sha256: 'f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5' };
-async function retainedPlanePackReference(raw: unknown) {
+async function retainedPlanePackReference(raw: unknown): Promise<PinnedPack> {
   try {
     const { verifyRetainedPlaneRecord } = await import('./retained-plane-project.ts');
     const checked = await verifyRetainedPlaneRecord(raw);
     const pack = checked.observation.result.inputs.projection.source.pack;
     if (pack.id !== 'crystal:real:curated-v1' || pack.version !== 'v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955' ||
       pack.manifestSHA256 !== '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3') throw Error();
-    return { id: pack.id, version: pack.version, sha256: pack.manifestSHA256, bytes: retainedPlanePackBytes };
+    return { id: pack.id, version: pack.version, manifestSHA256: pack.manifestSHA256 };
   } catch { throw new ResearchPackageError('VALIDATION_FAILED'); }
 }
 async function nativeReferences(project: Readonly<ProjectEnvelope>) {
@@ -465,22 +464,7 @@ export async function createProjectResearchPackage(store: ProjectStore, projectI
       dependencyInventory: capturedDeclarations.dependencyInventory ?? 'unknown', reasons: [
         ...completenessReasons, ...(captureRetainedRun ? ['RETAINED_EVIDENCE_CAPTURE_BOUNDED'] : []),
         'MODEL_BODY_INVENTORY_UNAVAILABLE', 'RIGHTS_NOT_ASSESSED', ...conflicts] }, replayCompatibility: { state: 'requires-dependencies' }, entries, dependencies };
-  // The generic seal maps all JSON admission errors to VALIDATION_FAILED.
-  // Narrow the failure for the hosted fixture without logging any content.
-  if (retainedPlaneDiagnostic) {
-    for (const dependency of dependencies) {
-      retainedPlaneDiagnostic.mark(dependency.kind === 'data' ? 'DRAFT_DATA'
-        : dependency.kind === 'license' ? 'DRAFT_LICENSE' : 'DRAFT_OTHER_DEPENDENCY');
-      inspect(dependency);
-    }
-    for (const entry of entries) {
-      retainedPlaneDiagnostic.mark(entry.id === 'entry:dependency-rights' ? 'DRAFT_RIGHTS' : 'DRAFT_OTHER_ENTRY');
-      inspect(entry);
-    }
-    retainedPlaneDiagnostic.mark('DRAFT_ENVELOPE');
-    inspect(draft);
-    retainedPlaneDiagnostic.mark('PACKAGE_SEAL');
-  }
+  retainedPlaneDiagnostic?.mark('PACKAGE_SEAL');
   return sealResearchPackage(draft, hashText);
 }
 
