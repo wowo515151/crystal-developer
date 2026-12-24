@@ -75,6 +75,18 @@ to see all 28 records. The plane calculation accepts at most 12 sites.
    Editing the formula or indices clears the screen. Each calculation is
    explicit. An electronic file candidate needs separate qualification.
 
+For a comparison, choose **Calculate matching eligible planes**. This
+uses the same operator for each eligible row. **Cancel** keeps completed
+rows in the table. Choose the comparison button again to process remaining
+pending rows. Expand **Artifact hash** to identify the result for a given
+cell. Exclusions retain their input reason. A failed calculation has no
+spacing. No comparison result is automatically saved.
+
+Each index triple refers to the original source basis of that row.
+Two cells with the same formula and Miller indices can describe different
+physical directions. Verify the basis correspondence before interpreting
+differences. Distances here are in angstroms.
+
 Use **Inspect source cell and sites** before requesting a calculation.
 Lattice rows are in angstroms. Each site's fractional coordinates refer to
 those rows, in the source order. The tables show six decimal places. Expand
