@@ -76,7 +76,7 @@
     "reference-pipeline/adopted-pins.json": "83da1909a5100e61739c79c61f5ef6b39183ddf7f1c24fe0e1a731e37bafd459",
     "reference-pipeline/facts.json": "eb59677e1ac65064eff5d9f999f5f6ae5ae0cd26d3e8b21006fe3db6ba9254ce",
     "reference-pipeline/planning-assumptions.json": "ac5d2836ac05345a8b18868e155518849e6ae912627e558a4d2d00958d67b2c2",
-    "tests/retained-reciprocal-plane/cases.mjs": "b654147e316f98c5792a34764277bd5a8f8de38e427825abc2a915b3f9edc81a"
+    "tests/retained-reciprocal-plane/cases.mjs": "ad214cbad3396ad37de8b08744e29d9121a7421427bd04d7efdf94483a8318e7"
   },
   "edges": {
     "apps/headless/src/retained-cell-correspondence.ts": [
