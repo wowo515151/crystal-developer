@@ -47,6 +47,7 @@ export function mountPubChemMMFF94(container) {
       <p>Run up to 16 captured CIDs in order. Allow 30 seconds per molecule and two minutes overall. Starting a batch clears the displayed study. Results are temporary. Compare each energy with its own starting geometry.</p>
       <button data-part="batch" type="button" disabled>Run captured CIDs</button>
       <button data-part="stop-batch" type="button" disabled>Cancel batch</button>
+      <p>When the batch stops, select a converged row to inspect or save it. Saving includes the entire source capture. Check its contents before sharing.</p>
       <p data-part="batch-status" role="status"></p>
       <ol data-part="batch-rows"></ol>
     </fieldset>
@@ -165,6 +166,7 @@ export function mountPubChemMMFF94(container) {
       el('batch-rows').append(item);
       return item;
     });
+    const buttons = [];
     let worker, successes = 0, skipped = 0, failed = 0, index = 0;
     const release = () => { worker?.terminate(); worker = undefined; };
     const deadline = setTimeout(() => owner.abort('deadline'), 120000);
@@ -198,6 +200,27 @@ export function mountPubChemMMFF94(container) {
           evidence.textContent = JSON.stringify({ cid, input: prepared.input, result: study.result,
             binding: study.binding, trust: study.trust }, null, 2);
           details.append(summary, evidence); row.append(details);
+          const use = document.createElement('button');
+          use.type = 'button'; use.disabled = true;
+          use.textContent = 'Use CID ' + cid + ' for study';
+          use.setAttribute('aria-pressed', 'false');
+          // Keep only the inspected study fields. The capture is shared by the list.
+          const bound = Object.freeze({ capture: source, cid, input: prepared.input, result: study.result });
+          use.onclick = () => {
+            if (generation !== token || batch || controller || capture !== source || !solverSelected() ||
+                !el('batch-rows').contains(use) || completed === bound) return;
+            selection = prepared;
+            completed = bound;
+            clearDescriptor();
+            el('cid').value = cid;
+            el('input').textContent = JSON.stringify({ cid, input: prepared.input, provenance: prepared.provenance }, null, 2);
+            el('result').textContent = JSON.stringify(bound.result, null, 2);
+            el('run').disabled = !available;
+            container.querySelector('#mmff94-save').disabled = false;
+            for (const button of buttons) button.setAttribute('aria-pressed', String(button === use));
+            status('Selected completed batch result for CID ' + cid + '. Save it or run a descriptor explicitly.');
+          };
+          row.append(use); buttons.push(use);
           successes++;
         } catch (error) {
           release();
@@ -216,6 +239,7 @@ export function mountPubChemMMFF94(container) {
         el('batch-status').textContent = end + ' ' + successes + ' of ' + rows.length + ' converged, ' +
           skipped + ' excluded, ' + failed + ' failed, ' + (rows.length - index) + ' unfinished.';
         batch = null; syncBatch();
+        for (const button of buttons) button.disabled = false;
       }
     }
   };
@@ -223,6 +247,7 @@ export function mountPubChemMMFF94(container) {
     if (!selection || !available || controller || batch) return;
     const current = generation, selected = selection, abort = new AbortController(); controller = abort;
     completed = null; clearDescriptor(); container.querySelector('#mmff94-save').disabled = true; el('result').textContent = 'No result.';
+    for (const button of el('batch-rows').querySelectorAll('button')) button.setAttribute('aria-pressed', 'false');
     el('run').disabled = true; el('cancel').disabled = false; status('Running MMFF94.');
     syncBatch();
     const timer = setTimeout(() => abort.abort('timeout'), 30000);

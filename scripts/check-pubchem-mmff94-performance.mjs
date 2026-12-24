@@ -261,11 +261,23 @@ function workerMatrixProbe() {
           'BATCH_BINDING');
         checked++;
       }
+      const stale = rows[0].querySelector('button'), use = rows[1].querySelector('button');
+      use.click();
+      const selected = panel.completed();
+      check(selected?.cid === cids[1] && selected.capture === fixture && part('cid').value === cids[1] &&
+        selected.result.structure.data === baseline[1].xyz && !part('describe').disabled &&
+        !root.querySelector('#mmff94-save').disabled && dispatched === 4 && !rows[2].querySelector('button'), 'BATCH_CHOOSE');
+      panel.markSaved(selected); use.click();
+      check(root.querySelector('#mmff94-save').disabled && panel.isCurrent(selected), 'BATCH_ALREADY_SAVED');
+      stale.click();
+      check(!panel.isCurrent(selected) && panel.completed()?.cid === cids[0] && dispatched === 4, 'BATCH_SWITCH');
       interrupt = () => part('stop-batch').click();
       part('batch').click();
       await wait(() => part('batch-status').textContent.startsWith('Batch cancelled.'));
       check(started === 2 && stopped === 2 && dispatched === 5 && !part('batch-rows').querySelector('pre'),
         'BATCH_CANCEL');
+      stale.click();
+      check(!panel.completed() && root.querySelector('#mmff94-save').disabled, 'BATCH_STALE_SELECTION');
       interrupt = () => panel.setCapture(null);
       part('batch').click();
       await wait(() => stopped === 3);
@@ -415,6 +427,30 @@ function providerBatchProbe() {
       }
       outcomes.push(item);
     }
+    const selectedIndex = outcomes.findIndex(item => item.outcome === 'converged');
+    let persisted = false;
+    if (selectedIndex >= 0) {
+      const chosen = outcomes[selectedIndex];
+      const button = rows[selectedIndex].querySelector('button');
+      check(button && !button.disabled, 'STUDY_BUTTON');
+      button.click();
+      check(part('cid').value === chosen.cid && !el('mmff94-save').disabled, 'STUDY_SELECTION');
+      el('title').value = 'Hosted selected batch study';
+      el('create').click();
+      await wait(() => el('project-state').textContent.startsWith('project:') && !el('mmff94-save').disabled, 'CREATE');
+      el('mmff94-save').click();
+      await wait(() => el('status').textContent.startsWith('MMFF94 study retained · durable'), 'SAVE');
+      el('mmff94-list').click();
+      await wait(() => el('mmff94-saved-select').options.length === 1 && !el('mmff94-show').disabled, 'LIST_SAVED');
+      el('mmff94-show').click();
+      await wait(() => el('mmff94-saved-data').textContent.startsWith('{'), 'READBACK');
+      const inspected = JSON.parse(el('mmff94-saved-data').textContent);
+      check(inspected.cid === chosen.cid && inspected.executed === false &&
+        inspected.binding.inputSHA256 === chosen.inputSHA256 &&
+        inspected.binding.resultSHA256 === chosen.resultSHA256 &&
+        inspected.binding.propertiesSHA256 === raw.records[selectedIndex].properties.sha256, 'SAVED_PARITY');
+      persisted = true;
+    }
     el('identity-cids').dispatchEvent(new Event('input'));
     check(!part('batch-rows').children.length && part('batch').disabled && !el('identity-raw').value, 'CLEAR');
     return { captureMs, elapsedMs, outcomes, requested: cids.length,
@@ -422,7 +458,8 @@ function providerBatchProbe() {
       converged: outcomes.filter(item => item.outcome === 'converged').length,
       excluded: outcomes.filter(item => item.outcome === 'excluded').length,
       failed: outcomes.filter(item => item.outcome === 'failed').length,
-      independentlyValidated: 0, rawBodiesPublished: false, saved: false, scientificQualification: false };
+      independentlyValidated: 0, rawBodiesPublished: false, saved: persisted,
+      savedCid: persisted ? outcomes[selectedIndex].cid : null, inertReadback: persisted, scientificQualification: false };
   };
 }
 
@@ -591,7 +628,7 @@ try {
   assert.ok(ready, 'PERFORMANCE_DOCUMENT');
   const observed = await send('Runtime.evaluate', { expression: 'window.runMeasuredStudy()', awaitPromise: true, returnByValue: true });
   if (providerBatch && observed.exceptionDetails) {
-    const code = /^Error: (START|SEARCH|APPEND|LIST|CAPTURE|CAPTURE_INERT|COMPLETE|NO_SAVE|ROW_ORDER|EXCLUSION|UNFINISHED|BINDING|CLEAR)\n/.exec(
+    const code = /^Error: (START|SEARCH|APPEND|LIST|CAPTURE|CAPTURE_INERT|COMPLETE|NO_SAVE|ROW_ORDER|EXCLUSION|UNFINISHED|BINDING|CLEAR|STUDY_BUTTON|STUDY_SELECTION|CREATE|SAVE|LIST_SAVED|READBACK|SAVED_PARITY)\n/.exec(
       observed.exceptionDetails.exception?.description || '');
     throw Error('PROVIDER_BATCH_' + (code?.[1] || 'UNEXPECTED'));
   }
@@ -604,6 +641,7 @@ try {
     console.log('MMFF94_PROVIDER_BATCH=' + JSON.stringify({ sourceCommit: process.env.EXPECTED_SHA,
       runId: process.env.GITHUB_RUN_ID, browser: version, buildSHA256: built.manifestSHA256, ...report }));
     assert.ok(report.converged > 0, 'NO_PROVIDER_RESULT');
+    assert.ok(report.saved && report.inertReadback, 'STUDY_NOT_RETAINED');
   } else if (matrix) {
     assert.equal(report.measured, 72);
     assert.equal(report.panel.completed, 4);
