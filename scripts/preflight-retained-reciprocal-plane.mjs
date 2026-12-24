@@ -102,6 +102,11 @@ if (profilePinLines.length !== 1 || runnerPinLines.length !== 1 ||
   profilePinLines[0][1] !== primary[1].digest || runnerPinLines[0][1] !== primary[2].digest)
   throw new Error('WORKFLOW_PROFILE_OR_RUNNER_PIN_MISMATCH');
 const graphText = primary[1].bytes.toString('utf8');
+const consumer = primary[2].bytes.toString('utf8');
+const registration = consumer.indexOf('await fn(); cases.push(name);');
+const comparison = consumer.indexOf('assert.deepEqual(cases, profile.cases)');
+if (registration < 0 || comparison <= registration)
+  throw new Error('RUNNER_ORDERED_CASE_ASSERTION_MISSING');
 assertUniqueJSONKeys(graphText, profilePath);
 const graph = JSON.parse(graphText);
 if (graph.schema !== 1 || !graph.files || typeof graph.files !== 'object' || Array.isArray(graph.files) ||
@@ -126,6 +131,32 @@ const expectedEdges = [
 ];
 for (const [from, to] of expectedEdges) if (!edgeSet.has(`${from}\0${to}`)) throw new Error(`CONSUMER_EDGE_MISSING:${from}:${to}`);
 const files = read(names);
+const caseSource = files.find(f => f.path === required[0]).bytes.toString('utf8');
+const caseNames = [...caseSource.matchAll(/^\s*await step\('([^'\\\r\n]+)', async \(\) => \{/gm)].map(m => m[1]);
+// The reviewed suite has one step parameter and a fixed list of awaited calls.
+// Reject additional references instead of guessing how aliases or loops emit cases.
+const stepTokens = [...caseSource.matchAll(/\bstep\b/g)].length;
+const contractErrors = [];
+if (!caseSource.includes('export async function runRetainedReciprocalPlaneCases(step)') ||
+    stepTokens !== caseNames.length + 1)
+  contractErrors.push('CASE_PRODUCER_SHAPE_UNREVIEWED');
+if (!caseNames.length || caseNames.some(name => !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) ||
+  new Set(caseNames).size !== caseNames.length ||
+  JSON.stringify(caseNames) !== JSON.stringify(graph.cases)) {
+  const firstDiff = caseNames.findIndex((name, i) => name !== graph.cases[i]);
+  const index = firstDiff < 0 ? caseNames.length : firstDiff;
+  contractErrors.push(`CASE_INVENTORY_SHAPE_OR_ORDER_MISMATCH:index=${index},emitted=${caseNames.length},declared=${graph.cases.length}`);
+}
+// This workflow consumes a stricter subset of the workbench's file inventory.
+const allowedSource = /^(packages|tests|apps|scripts|dataviewer|recipe-pipeline|literature-pipeline|reference-pipeline)\/[A-Za-z0-9_./-]+\.(ts|mjs|json)$/;
+const sourceRules = text.split('\n').map(line => line.trim()).filter(line => line.includes('"$file" =~'));
+if (sourceRules.length !== 1 ||
+    sourceRules[0] !== '[[ ( "$file" =~ ' + allowedSource.source.replaceAll('\\/', '/') + ' ) && "$file" != *..* ]]' ||
+    !text.includes("jq -r '.files | keys[]'"))
+  throw new Error('WORKFLOW_PATH_RULE_UNREVIEWED');
+const excluded = names.filter(path => !allowedSource.test(path) || path.includes('..'));
+if (excluded.length) contractErrors.push('WORKFLOW_REJECTED_PATH:' + excluded[0].slice(0, 240) + ':count=' + excluded.length);
+if (contractErrors.length) throw new Error(contractErrors.join(' / '));
 const mismatches = files.filter(f => f.digest !== graph.files[f.path]).map(f => ({ path: f.path,
   expected: graph.files[f.path], actual: f.digest, gitBlob: f.oid,
   lineEndingOnly: sha256(Buffer.from(f.bytes.toString('utf8').replace(/\r\n/g, '\n').replace(/\n/g, '\r\n'))) === graph.files[f.path] ||
@@ -133,7 +164,7 @@ const mismatches = files.filter(f => f.digest !== graph.files[f.path]).map(f => 
 const state = mismatches.length ? 'HELD_PIN_MISMATCH' : 'PASS';
 console.log(JSON.stringify({ schema: 1, state, commit, workflow: { path: workflow, sha256: primary[0].digest },
   runtimeGraph: { path: profilePath, sha256: primary[1].digest, files: names.length, roots: graph.roots,
-    cases: graph.cases, requiredConsumerSources: required.length },
+    cases: graph.cases, orderedCasesVerified: true, workflowPathsVerified: names.length, requiredConsumerSources: required.length },
   runner: { path: runner, sha256: primary[2].digest }, pinnedFileCount: files.length,
   matched: files.length - mismatches.length, mismatches: mismatches.slice(0, 8),
   limitations: ['Reads committed Git object bytes only; no checkout, import, execution, solver, browser or workflow dispatch.'] }, null, 2));
