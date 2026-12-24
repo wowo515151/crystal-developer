@@ -284,10 +284,19 @@ try {
     partialEnvelope.body.rows.filter(row => row.state === 'excluded').length === 3;
   const staleDigestEnvelope = { ...partialEnvelope, sha256: '0'.repeat(64) };
   localStorage.setItem(historyKey, JSON.stringify(staleDigestEnvelope));
+  const liveDisplayBeforeReject = [...el('screen-rows').rows].map(row => [row.dataset.structureId,
+    row.dataset.state, row.cells[3].firstChild.textContent,
+    [...row.querySelectorAll('details')].map(detail => detail.textContent)]);
   phase = 'partial-digest';
   el('restore-comparison').click();
   await wait(() => el('status').textContent.startsWith('History rejected.'));
-  const digestRejected = ![...el('screen-rows').rows].some(row => row.querySelector('details'));
+  const noUntrustedHistory = () => ![...el('screen-rows').rows].some(row =>
+    [...row.querySelectorAll('summary')].some(summary => summary.textContent === 'Untrusted retained history'));
+  const liveDisplayStillPresent = () => JSON.stringify([...el('screen-rows').rows].map(row => [row.dataset.structureId,
+    row.dataset.state, row.cells[3].firstChild.textContent,
+    [...row.querySelectorAll('details')].map(detail => detail.textContent)])) === JSON.stringify(liveDisplayBeforeReject);
+  const digestRejected = noUntrustedHistory() && liveDisplayStillPresent();
+  el('forget-comparison').click();
   const staleSiteBody = structuredClone(partialEnvelope.body);
   staleSiteBody.rows[0].sites++;
   localStorage.setItem(historyKey, JSON.stringify({ body: staleSiteBody,
@@ -295,7 +304,7 @@ try {
   phase = 'partial-site';
   el('restore-comparison').click();
   await wait(() => el('status').textContent.startsWith('History rejected.'));
-  const sourceSiteRejected = ![...el('screen-rows').rows].some(row => row.querySelector('details'));
+  const sourceSiteRejected = noUntrustedHistory() && liveDisplayStillPresent();
   el('retain-comparison').click();
   phase = 'partial-recall';
   await wait(() => el('status').textContent.startsWith('Local history saved.'));
@@ -423,6 +432,7 @@ try {
   await new Promise(() => {});
 } catch (error) {
   const codes = new Set(['PROJECT_PRESENT','LOAD_UNAVAILABLE','SELECTION','AUTO_RUN','ASSERTION','FORGET',
+    'PARTIAL_SNAPSHOT_STATUS','PARTIAL_RECALL',
     'EXPORT_WITHHELD','EXPORT_CANCELLED_BEFORE_DISPATCH','EXPORT_CANCELLED_AFTER_DISPATCH',
     'EXPORT_NEXT_RUN_INVALIDATION','EXPORT_ROWS','EXPORT_DISCLOSURE',
     'EXPORT_PRECISION','EXPORT_INPUT_INVALIDATION','EXPORT_SOURCE_BINDING']);
