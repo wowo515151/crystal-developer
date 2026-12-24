@@ -93,10 +93,11 @@ memory sampling because the added samples share the existing loopback browser
 session and do not need a separate allocation estimate.
 
 Two exact-commit attempts failed before publishing a result. Run
-51590664492 stopped on a memory-snapshot timeout during the added rounds.
-Run 51590986130 exposed an out-of-scope count assertion. The implementation
-keeps snapshot collection on the original batches and derives the repeat
-count from the emitted report. Both failures are retained in the
-[run receipt](../../.runtime/cd078-counterbalanced-warm-20261224-v3/receipt.json).
-The successful third run verified the nine original settings, nine counterbalanced
-warm rounds, output parity, worker cleanup and the existing UI fixture.
+[51590664492](https://github.com/wowo515151/crystal-developer/actions/runs/51590664492)
+stopped on a memory-snapshot timeout during the added rounds. Run
+[51590986130](https://github.com/wowo515151/crystal-developer/actions/runs/51590986130)
+exposed an out-of-scope count assertion. The implementation keeps snapshot
+collection on the original batches and derives the repeat count from the
+emitted report. The successful third run verified the nine original settings,
+nine counterbalanced warm rounds, output parity, worker cleanup and the
+existing UI fixture.
