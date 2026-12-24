@@ -138,9 +138,6 @@ function workerMatrixProbe() {
     // Isolated synthetic capture. It never enters the user's project or provider routes.
     const identity = await import('./packages/chains/src/pubchem-identity.js');
     const { mountPubChemMMFF94 } = await import('./apps/web/owned-workbench/pubchem-mmff94-view.mjs');
-    const root = document.createElement('section');
-    const panel = mountPubChemMMFF94(root);
-    const part = name => root.querySelector('[data-part="' + name + '"]');
     const wait = async (condition, phase = 'BATCH') => {
       const end = performance.now() + 15000;
       while (!condition()) {
@@ -155,6 +152,22 @@ function workerMatrixProbe() {
     const retrievedAt = '2026-12-24T00:00:00.000Z';
     const cids = ['702', '6584', '2244', '6334', '180'];
     const byId = id => document.getElementById(id);
+    await wait(() => document.readyState === 'complete', 'PAGE_LOAD');
+    // Inspect the document's existing module-map entry without creating a second workbench.
+    const entry = document.querySelector('script[type="module"][src$="/owned-workbench/entry.mjs"]');
+    check(entry && entry.src === new URL('./apps/web/owned-workbench/entry.mjs', location.href).href, 'ENTRY_IDENTITY');
+    if (!byId('pubchem-mmff94-panel')?.querySelector('[data-part="prepare"]')) {
+      try { await import(entry.src); }
+      catch (error) {
+        const location = /\/([a-z0-9-]{1,80}\.m?js):(\d+):\d+/.exec(String(error.stack));
+        const reason = ['SyntaxError','TypeError','ReferenceError','RangeError'].includes(error.name) ? error.name : 'OTHER';
+        throw Error('ENTRY_FAILURE_' + reason + '_' + (location ? location[1] + '_' + location[2] : 'MODULE_GRAPH'));
+      }
+      throw Error('ENTRY_INCOMPLETE');
+    }
+    const root = document.createElement('section');
+    const panel = mountPubChemMMFF94(root);
+    const part = name => root.querySelector('[data-part="' + name + '"]');
     const field = byId('identity-cids'), add = byId('identity-add'), feedback = byId('identity-list-status');
     await wait(() => document.readyState !== 'loading' && !byId('molecule-search').disabled &&
       !!byId('pubchem-mmff94-panel').querySelector('[data-part="prepare"]'), 'PICKER_BOOT');
