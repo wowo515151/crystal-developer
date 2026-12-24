@@ -1,6 +1,8 @@
 # Developer handoff
 
-The source is MIT licensed. Start with [source-only operation](source-only-operation.md),
+First-party project source is MIT licensed under [LICENSE](../LICENSE). Third-party components and data retain their own terms. Preserve their notices, attribution and any applicable source obligations when redistributing.
+
+Start with [source-only operation](source-only-operation.md),
 [hosted preflight](hosted-dispatch-preflight.md), [release packaging](release-packaging.md)
 and [Pages readiness](pages-readiness.md). This is a bounded internal handoff.
 Full release and scientific acceptance remain pending.
