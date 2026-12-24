@@ -1439,7 +1439,7 @@
     },
     {
       "path": "packages/data/src/retained-structure.ts",
-      "sha256": "113d237c1351ce66a7c824aaa11ba1ba979f36b678176c10d1e34751f7ef44ea"
+      "sha256": "a02fd3b39f4f6c30483c259ce8626ffd9149d9bf3a6f996d10b01367ccb668d0"
     },
     {
       "path": "packages/data/src/retained-cell-correspondence.ts",

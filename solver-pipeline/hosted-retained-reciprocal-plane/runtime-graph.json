@@ -82,7 +82,7 @@
     "packages/data/src/retained-electronic-candidates.ts": "2a734de677f1ec030ac0ccd18752f9931b4b02e2e26d6d3624c5598d585afa36",
     "packages/sdk/src/retained-electronic-candidates-agent.mjs": "1e8126df171a991b2dc15a3d346a2c752295d1a8ca2cc05ed9ac34ae91cff798",
     "packages/sdk/src/retained-electronic-candidates-native.mjs": "48759a71317e559dbd6a3c0333b308479782bc302b0e884b8bb86e9715d6c82f",
-    "scripts/owned-workbench-manifest.json": "e1b31fade6dd4100df1d7f48ca877ad0e318e6b47ea6758e848b913de52b7e9c",
+    "scripts/owned-workbench-manifest.json": "d21a510ab9ffb26ac520134148835bdf79425c77342647016fc18857e6839178",
     "tests/retained-plane-workbench-fixture.mjs": "4c133479f57132345ae9e5f94bf614ff47f4e9497d4150eaae27b85d914ad64a"
   },
   "edges": {
