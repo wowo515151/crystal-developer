@@ -68,8 +68,10 @@ export function mountRetainedPlaneView(root, host) {
     if (!comparing) return;
     comparing = false;
     comparisonInterrupted = true;
+    for (const row of coverage) if (row.state === 'dispatched') row.state = 'cancelled';
     el('comparison').textContent = 'Comparison stopped. Completed rows remain visible.';
-    el('compare').disabled = !coverage.some(row => row.state === 'pending');
+    listCoverage();
+    el('compare').disabled = !coverage.some(row => row.state === 'pending' || row.state === 'cancelled');
     el('retain-comparison').disabled = !coverage.length;
   }
   function resetCoverage() {
@@ -93,13 +95,14 @@ export function mountRetainedPlaneView(root, host) {
     if (!output || !coverage.length || !screenedIndices || comparing) return;
     const rows = coverage.map(row => {
       const status = !row.applicable ? 'excluded' : row.state === 'completed' ? 'completed' :
-        row.state === 'failed' ? 'failed' : comparisonInterrupted ? 'cancelled' : 'withheld';
+        row.state === 'failed' ? 'failed' : row.state === 'cancelled' ? 'cancelled' : 'withheld';
       return { structureId: row.choice.structureId,
         source: row.source ?? null,
         sourceHash: row.source?.structureSHA256 ?? null, bindingSHA256: row.binding ?? null,
         millerIndices: [...screenedIndices], status,
         reason: status === 'excluded' ? row.reason : status === 'failed' ? 'operator-failed' :
-          status === 'cancelled' ? 'comparison-cancelled' : status === 'withheld' ? 'operator-not-run' : null,
+          status === 'cancelled' ? 'comparison-cancelled-after-dispatch' :
+          status === 'withheld' ? (comparisonInterrupted ? 'comparison-cancelled-before-dispatch' : 'operator-not-run') : null,
         inputs: !row.applicable ? null : row.state === 'completed' ? row.inputs : { projection: row.projection },
         output: row.state === 'completed' ? row.output : null };
     });
@@ -115,6 +118,7 @@ export function mountRetainedPlaneView(root, host) {
       const row = body.insertRow();
       row.dataset.structureId = choice.structureId;
       row.dataset.applicable = String(applicable);
+      row.dataset.state = state;
       const label = document.createElement('th');
       label.scope = 'row';
       label.textContent = choice.formula + ' · ' + choice.id;
@@ -123,7 +127,8 @@ export function mountRetainedPlaneView(root, host) {
       row.insertCell().textContent = applicable ? 'Eligible' : reason;
       const spacing = row.insertCell();
       spacing.textContent = !applicable ? 'Excluded' : state === 'completed' ? String(distance)
-        : state === 'failed' ? 'Calculation failed' : 'Pending';
+        : state === 'failed' ? 'Calculation failed' : state === 'cancelled' ? 'Cancelled; eligible to retry'
+          : state === 'dispatched' ? 'Calculating' : 'Pending';
       if (digest) {
         const evidence = document.createElement('details');
         const label = document.createElement('summary');
@@ -205,7 +210,7 @@ export function mountRetainedPlaneView(root, host) {
         const saved = byId.get(current.choice.structureId), now = verified.entries[i];
         const eligible = now.status === 'projected';
         checkPack(ctx.current, now.source?.pack);
-        const invalidState = !['completed','failed','pending','excluded'].includes(saved?.state) ||
+        const invalidState = !['completed','failed','pending','cancelled','excluded'].includes(saved?.state) ||
           (eligible && saved?.state === 'excluded') || (!eligible && saved?.state !== 'excluded');
         const invalidResult = saved?.state === 'completed'
           ? !Number.isFinite(saved.distance) || saved.distance <= 0 || !/^[a-f0-9]{64}$/.test(saved.digest)
@@ -291,6 +296,7 @@ export function mountRetainedPlaneView(root, host) {
   async function comparePlanes() {
     if (comparing || !screenedIndices || !coverage.length) return;
     clear();
+    for (const row of coverage) if (row.state === 'cancelled') row.state = 'pending';
     comparisonInterrupted = false;
     const ctx = capture(), batch = coverage, indices = screenedIndices;
     const active = () => ctx.valid() && batch === coverage &&
@@ -307,6 +313,8 @@ export function mountRetainedPlaneView(root, host) {
         if (row.state !== 'pending') continue;
         const structureId = row.choice.structureId;
         status('Calculating plane for ' + row.choice.id + '…');
+        row.state = 'dispatched';
+        listCoverage();
         try {
           const study = await runRetainedPlaneStudy(catalogue, { structureId, millerIndices: indices }, ctx.signal);
           if (!active()) return;

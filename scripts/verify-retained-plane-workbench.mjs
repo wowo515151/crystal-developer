@@ -128,6 +128,9 @@ try {
     check(report.restoredAfterReload === true && report.inertOnRestore === true && report.noAutomaticWork === true &&
       report.recomputedEligible === 25 && report.excluded === 3 && report.projectless === true,
       'BROWSER_RETAINED_HISTORY_RESTART');
+    check(report.interruptedComparison?.completed >= 1 && report.interruptedComparison?.cancelled >= 1 &&
+      report.interruptedComparison?.withheld >= 0 && report.interruptedComparison?.excluded === 3,
+      'BROWSER_CANCELLED_COMPARISON_STATES');
     check(report.phase === 'forgotten-reload' && report.ok === true && report.absentImmediately === true &&
       report.absentAfterReload === true && report.unrelatedPreserved === true && report.projectless === true &&
       report.livePreserved === true && report.displayCleared === true && report.staleReadCleared === true &&
@@ -179,7 +182,8 @@ try {
         digest: sha(Buffer.from(JSON.stringify(report.compared))), comparisonJSONSHA256: comparisonExport.sha256,
         comparisonJSONBytes: comparisonExport.bytes,
         exactJSONRows: true, exactInputsAndOutput: true, redactedProjectAndHistoryMetadata: true,
-        editInvalidation: true, cancellationAndWithheldStates: true },
+        editInvalidation: true, cancellationAndWithheldStates: true, dispatchedCancellationVerified: true,
+        interruptedCounts: report.interruptedComparison },
       forgetHistory: { exactOwnedKeyAbsentImmediately: report.absentImmediately,
         absentAfterReload: report.absentAfterReload, unrelatedStoragePreserved: report.unrelatedPreserved,
         liveComparisonPreserved: report.livePreserved, retainedDisplayCleared: report.displayCleared,

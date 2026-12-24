@@ -238,9 +238,35 @@ try {
   el('export-comparison').click();
   const cancelledExport = JSON.parse(el('comparison-export').value);
   if (cancelledExport.schema !== 'retained-plane-comparison-rows@1' || cancelledExport.rows.length !== 28 ||
-      cancelledExport.rows.filter(row => row.status === 'cancelled').length !== 25 ||
+      cancelledExport.rows.filter(row => row.status === 'cancelled').length !== 0 ||
+      cancelledExport.rows.filter(row => row.status === 'withheld').length !== 25 ||
       cancelledExport.rows.filter(row => row.status === 'excluded').length !== 3 ||
-      cancelledExport.rows.some(row => row.status === 'cancelled' && row.output !== null)) throw Error('EXPORT_CANCELLED');
+      cancelledExport.rows.some(row => row.status === 'withheld' && row.reason !== 'comparison-cancelled-before-dispatch'))
+    throw Error('EXPORT_CANCELLED_BEFORE_DISPATCH');
+  const cancelAfterFirstCompleted = new Promise((resolve, reject) => {
+    const observer = new MutationObserver(() => {
+      if (![...el('screen-rows').rows].some(row => row.dataset.state === 'completed')) return;
+      observer.disconnect(); clearTimeout(timer); el('cancel').click(); resolve();
+    });
+    const timer = setTimeout(() => { observer.disconnect(); reject(Error('TIMEOUT')); }, 40000);
+    observer.observe(el('screen-rows'), { childList: true, subtree: true, attributes: true });
+  });
+  el('compare').click();
+  await cancelAfterFirstCompleted;
+  await wait(() => el('comparison').textContent.includes('stopped'));
+  el('export-comparison').click();
+  const interruptedExport = JSON.parse(el('comparison-export').value);
+  const interruptedCompleted = interruptedExport.rows.filter(row => row.status === 'completed');
+  const interruptedCancelled = interruptedExport.rows.filter(row => row.status === 'cancelled');
+  const interruptedWithheld = interruptedExport.rows.filter(row => row.status === 'withheld');
+  if (interruptedCompleted.length < 1 || interruptedCancelled.length < 1 ||
+      interruptedCompleted.some(row => !row.output || row.reason !== null) ||
+      interruptedCancelled.some(row => row.output !== null || row.reason !== 'comparison-cancelled-after-dispatch') ||
+      interruptedWithheld.some(row => row.reason !== 'comparison-cancelled-before-dispatch') ||
+      interruptedExport.rows.filter(row => row.status === 'excluded').length !== 3)
+    throw Error('EXPORT_CANCELLED_AFTER_DISPATCH');
+  const interruptedCounts = { completed: interruptedCompleted.length, cancelled: interruptedCancelled.length,
+    withheld: interruptedWithheld.length, excluded: interruptedExport.rows.filter(row => row.status === 'excluded').length };
   el('compare').click();
   if (el('comparison-export').value) throw Error('EXPORT_NEXT_RUN_INVALIDATION');
   await wait(() => el('comparison').textContent.includes('25 completed'));
@@ -345,6 +371,7 @@ try {
       bytes: new TextEncoder().encode(finalExport).length, rows: comparisonExport.rows.length,
       completed: completedExport.length, excluded: excludedExport.length, failed: 0,
       sourceBoundInputsVerified: true, comparedValuesVerified: true },
+    interruptedComparison: interruptedCounts,
     indexedCells, absentSi,
     staleWriteCancelled: true }));
   sessionStorage.setItem('retained-plane-reload-check', '1');
@@ -352,7 +379,8 @@ try {
   await new Promise(() => {});
 } catch (error) {
   const codes = new Set(['PROJECT_PRESENT','LOAD_UNAVAILABLE','SELECTION','AUTO_RUN','ASSERTION','FORGET',
-    'EXPORT_WITHHELD','EXPORT_CANCELLED','EXPORT_NEXT_RUN_INVALIDATION','EXPORT_ROWS','EXPORT_DISCLOSURE',
+    'EXPORT_WITHHELD','EXPORT_CANCELLED_BEFORE_DISPATCH','EXPORT_CANCELLED_AFTER_DISPATCH',
+    'EXPORT_NEXT_RUN_INVALIDATION','EXPORT_ROWS','EXPORT_DISCLOSURE',
     'EXPORT_PRECISION','EXPORT_INPUT_INVALIDATION','EXPORT_SOURCE_BINDING']);
   const code = codes.has(error?.message) ? error.message : error?.message === 'TIMEOUT' ? 'TIMEOUT' : 'UNCLASSIFIED';
   await report({ ok: false, phase, code });

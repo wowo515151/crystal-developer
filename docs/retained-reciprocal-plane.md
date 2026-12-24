@@ -122,10 +122,12 @@ electronic archive cells are still needed.
 
 For a comparison, choose **Calculate matching eligible planes**. This
 uses the same operator for each eligible row. **Cancel** keeps completed
-rows in the table. Choose the comparison button again to process remaining
-pending rows. Expand **Artifact hash** to identify the result for a given
-cell. Exclusions retain their input reason. A failed calculation has no
-spacing. No comparison result is automatically saved.
+rows in the table. The current dispatched calculation is marked cancelled;
+eligible rows still queued are left pending. Choose the comparison button
+again to retry the cancelled row and process remaining pending rows. Expand
+**Artifact hash** to identify the result for a given cell. Exclusions retain
+their input reason. A failed calculation has no spacing. No comparison result
+is automatically saved.
 
 To keep an interrupted comparison for later inspection, choose **Retain
 comparison history locally** after screening or cancellation. The snapshot is
@@ -161,7 +163,11 @@ After a comparison, choose **Show exact comparison JSON** to display a
 read-only, in-page serialization of the current rows. Completed rows carry the
 exact source-bound operator inputs, source structure hash, projection binding,
 and full-precision output artifact. Excluded, failed, withheld, and cancelled
-rows state their outcome without inventing an output. The view preserves the
+rows state their outcome without inventing an output. A row cancelled after
+dispatch has reason `comparison-cancelled-after-dispatch`; a queued row left
+unstarted by cancellation has status `withheld` and reason
+`comparison-cancelled-before-dispatch`. Completed rows retain their output
+and have no cancellation reason. The view preserves the
 current row order and offers no download or clipboard action. It excludes
 project metadata and retained-history annotations;
 history is never treated as live calculation evidence. Editing the plane
