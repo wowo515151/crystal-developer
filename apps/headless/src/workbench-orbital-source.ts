@@ -61,6 +61,7 @@ const capture = createOrbitalSourceCapture({ fetchLocal, manifestUrl, baseUrl, m
 const definition = freeze({ schemaVersion: 1, id: 'orbital-source-inspection',
   nodes: [{ id: 'inspect', operator: 'orbital-source.inspect@1', parameters: {}, binding: { input: 'selection' } }],
   outputs: ['inspect'], limits: { maxNodes: 1, concurrency: 1, timeoutMs: 20000, runTimeoutMs: 25000 } });
+const orbitalOutputBounds = Object.freeze({ maxArtifactBytes: 131072, maxTotalArtifactBytes: 131072, maxArtifactDepth: 12 });
 const issued = new WeakMap<object, any>();
 async function releaseAssetPaths(signal?: AbortSignal) {
   const response = await fetch('/workbench-build.json', { signal, redirect: 'error', cache: 'no-store' });
@@ -110,7 +111,7 @@ export async function prepareWorkbenchOrbitalEvidence(selection: unknown, signal
   const result = await executePlannedChain({ definition, inputs, order: ['inspect'], definitionSHA256, inputsSHA256 },
     async (_node, _parent, taskSignal) => ({ value: { ...await capture.inspect(request, taskSignal),
       host: inputs.selection.datasetId === 'materials-cloud-al-neutral' ? 'owned-workbench-materials-cloud-density@1' : 'owned-workbench-archived-orbital@1', operator: 'orbital-source.inspect@1', executionKind: 'native' },
-      receipt: { method: 'orbital-source.inspect@1', source: manifestIdentity } }), signal);
+      receipt: { method: 'orbital-source.inspect@1', source: manifestIdentity } }), signal, undefined, orbitalOutputBounds);
   const outcome = result.outputs[0];
   if (outcome.status !== 'succeeded') fail(outcome.code ?? 'COVERAGE_UNAVAILABLE');
   // Build identity binds emitted workbench code. No browser binary identity is available.

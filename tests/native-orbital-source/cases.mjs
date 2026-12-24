@@ -6,6 +6,7 @@ import { parseCube } from '../../dataviewer/orbitals/volume.mjs';
 import { listNativeOrbitalSources, inspectNativeOrbitalSource } from '../../packages/sdk/src/orbital-source-native.mjs';
 import { dispatchOrbitalSourceAgent } from '../../packages/sdk/src/orbital-source-agent.mjs';
 import { inspectNativeOrbitalSource as inspectHeadlessOrbitalSource } from '../../apps/headless/src/native-orbital-source-host.mjs';
+import { executePlannedChain } from '../../packages/chains/src/chain-executor.ts';
 
 const water = 'water-b3lyp-631gstar';
 const methane = 'methane-b3lyp-631gstar';
@@ -59,6 +60,13 @@ export async function runNativeOrbitalSourceCases(run) {
         assert.deepEqual(agent, sdk);
       });
     }
+    await run('32-sample real water output remains within shared bounds', async () => {
+      const indices32 = Array.from({ length: 32 }, (_, index) => index);
+      const result = await inspectNativeOrbitalSource({ datasetId: water, fieldId: 'density', indices: indices32 });
+      assert.equal(result.samples.length, 32);
+      assert.deepEqual(result.samples.map(sample => sample.linearIndex), indices32);
+      assert.equal(result.operator, 'orbital-source.inspect@1');
+    });
     await run('closed selection and bounds', async () => {
       await assert.rejects(inspectNativeOrbitalSource({ ...request(), url: 'https://example.invalid/' }), code('VALIDATION_FAILED'));
       await assert.rejects(inspectNativeOrbitalSource(request('unknown')), code('COVERAGE_UNAVAILABLE'));
@@ -91,6 +99,17 @@ export async function runNativeOrbitalSourceCases(run) {
       assert.deepEqual(valid.samples.map(sample => sample.linearIndex), indices);
       const controller = new AbortController(); controller.abort();
       await assert.rejects(inspectHeadlessOrbitalSource(request(), controller.signal), code('CANCELLED'));
+    });
+    await run('shared output preflight rejects representative synthetic excess', async () => {
+      const node = { id: 'inspect', operator: 'orbital-source.inspect@1', parameters: {}, binding: { input: 'selection' } };
+      const plan = { definition: { schemaVersion: 1, id: 'orbital-output-bound-case', nodes: [node], outputs: ['inspect'],
+        limits: { maxNodes: 1, concurrency: 1, timeoutMs: 1000, runTimeoutMs: 2000 } }, inputs: { selection: request() },
+        order: ['inspect'], definitionSHA256: '0'.repeat(64), inputsSHA256: '1'.repeat(64) };
+      const result = await executePlannedChain(plan, async () => ({ value: { synthetic: 'x'.repeat(131073) }, receipt: {} }),
+        undefined, undefined, { maxArtifactBytes: 131072, maxTotalArtifactBytes: 131072, maxArtifactDepth: 12 });
+      assert.equal(result.outputs[0].status, 'failed');
+      assert.equal(result.outputs[0].code, 'RESOURCE_LIMIT');
+      assert.equal(result.outputs[0].artifact, undefined);
     });
   } finally { globalThis.fetch = originalFetch; }
 }

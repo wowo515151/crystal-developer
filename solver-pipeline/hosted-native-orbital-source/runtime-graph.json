@@ -8,7 +8,7 @@
     "apps/headless/src/native-orbital-source-host.mjs"
   ],
   "files": {
-    "apps/headless/src/native-orbital-source-host.mjs": "ebad6912af0775c8b38f4774e6bd4725cff5122be7346e2af0e27e24d6c6dce4",
+    "apps/headless/src/native-orbital-source-host.mjs": "8f009035999b94e7c32ab7bbea53a52a64cffdd13e649efb882cd545aa98f77d",
     "dataviewer/clients/iochem-spatial.mjs": "5d2856c332f9df6ac1c6002a545974f886e50543e4a883bf7bbe856d70534b65",
     "dataviewer/clients/query.mjs": "61ddff8e4c08d8f5987555c950b90d09d2b31db2f7e96bf39d08d2e61dc89455",
     "dataviewer/orbitals/gaussian-output.mjs": "f00fa8fc84d1fe15b14736c83a76131630fe63c85da89e6887834c1522501890",
@@ -28,7 +28,7 @@
     "packages/runner/src/scheduler.ts": "190aec9efec2b9781247c96d4e450f1000bb12a6e39c1c9016ddb9fb97df48bc",
     "packages/sdk/src/orbital-source-agent.mjs": "6a8c5273266c646258b2e947908be78202fd24d170acd8521b268e7bc18c8b0a",
     "packages/sdk/src/orbital-source-native.mjs": "a1ce17cdbe6bb4e2a3117abbc5d377ebc56b25d70f9c56269f9a34896abb0488",
-    "tests/native-orbital-source/cases.mjs": "e5add030521b919dd58a0953298497171e471291d00f785b6f435dde533a7e13"
+    "tests/native-orbital-source/cases.mjs": "158cf1099c8d24927ce95572c4e6e454a4141ef979f873763d68b736a8483109"
   },
   "edges": {
     "apps/headless/src/native-orbital-source-host.mjs": [
@@ -99,6 +99,8 @@
     "methane-b3lyp-631gstar/mo4",
     "closed selection and bounds",
     "pre-aborted native and agent",
-    "headless host preflight rejects before clone and dispatch"
+    "headless host preflight rejects before clone and dispatch",
+    "32-sample real water output remains within shared bounds",
+    "shared output preflight rejects representative synthetic excess"
   ]
 }

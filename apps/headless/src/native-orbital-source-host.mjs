@@ -71,6 +71,7 @@ export const listNativeOrbitalSources = signal => capture.list(signal);
 export const orbitalInspectionDefinition = freeze({ schemaVersion: 1, id: 'orbital-source-inspection',
   nodes: [{ id: 'inspect', operator: 'orbital-source.inspect@1', parameters: {}, binding: { input: 'selection' } }],
   outputs: ['inspect'], limits: { maxNodes: 1, concurrency: 1, timeoutMs: 20000, runTimeoutMs: 25000 } });
+const orbitalOutputBounds = Object.freeze({ maxArtifactBytes: 131072, maxTotalArtifactBytes: 131072, maxArtifactDepth: 12 });
 export async function inspectNativeOrbitalSource(request, signal) {
   if (signal?.aborted) fail('CANCELLED');
   inspectJson(request, { maxBytes: 4096, maxDepth: 4, maxNodes: 64, maxArrayLength: 32 });
@@ -82,7 +83,7 @@ export async function inspectNativeOrbitalSource(request, signal) {
     async (_node, _parent, taskSignal) => ({
       value: { ...await capture.inspect(inputs.selection, taskSignal), operator: 'orbital-source.inspect@1', executionKind: 'native' },
       receipt: { method: 'orbital-source.inspect@1', source: manifestIdentity }
-    }), signal);
+    }), signal, undefined, orbitalOutputBounds);
   const outcome = result.outputs[0];
   if (outcome.status !== 'succeeded') fail(outcome.code ?? 'COVERAGE_UNAVAILABLE');
   return outcome.artifact.value;

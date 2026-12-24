@@ -111,13 +111,14 @@ async function initial() {
   part('indices').value = '1,1'; part('inspect').click();
   check(part('indices').getAttribute('aria-invalid') === 'true' && part('indices-error').textContent.length > 0
     && document.activeElement === part('indices'), 'INDEX_FOCUS');
-  part('indices').value = '0,1'; part('indices').dispatchEvent(new Event('input', { bubbles: true }));
+  const waterIndices = Array.from({ length: 32 }, (_, index) => index).join(',');
+  part('indices').value = waterIndices; part('indices').dispatchEvent(new Event('input', { bubbles: true }));
   check(part('indices').getAttribute('aria-invalid') === 'false' && part('indices-error').textContent === '', 'INDEX_CLEAR');
   part('inspect').click(); part('cancel').click();
   check(status() === 'Inspection cancelled.' && part('save').disabled, 'CANCELLED');
   phase = 'INSPECT'; await click('inspect', 'orbital ·');
   const observation = JSON.parse(part('raw').textContent);
-  check(observation.host === 'owned-workbench-archived-orbital@1' && observation.samples.length === 2 &&
+  check(observation.host === 'owned-workbench-archived-orbital@1' && observation.samples.length === 32 &&
     observation.limits.physicalAccuracy === 'not-qualified', 'OBSERVATION');
   keyboardSelect(part('field'), 'density'); check(part('save').disabled, 'STALE_DISABLED');
   await click('inspect', 'electron-density ·');
@@ -137,7 +138,7 @@ async function reopened(saved) {
   phase = 'SAVED'; await click('saved', 'Saved observations inspected as untrusted');
   const evidence = JSON.parse(part('raw').textContent), record = evidence.entries[0].record;
   check(evidence.authority === 'none' && !evidence.executed && record.plan.dependencies.runtime.id === 'browser'
-    && record.observation.field.id === 'density', 'SAVED_IDENTITY');
+    && record.observation.field.id === 'density' && record.observation.samples.length === 32, 'SAVED_IDENTITY');
   check(orbitalFetches === before, 'INERT_NO_SOURCE_FETCH');
   const backend = new NativeIndexedDbProjectBackend();
   const store = createOwnedProjectStore(backend, { hash: sha256Text, timestamp: () => new Date().toISOString() });
