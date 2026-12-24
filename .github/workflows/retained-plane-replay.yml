@@ -5,6 +5,13 @@ on:
       expected_sha:
         required: true
         type: string
+      mode:
+        required: false
+        type: choice
+        options:
+          - replay
+          - native-package
+        default: replay
 permissions:
   contents: read
 jobs:
@@ -60,9 +67,10 @@ jobs:
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
-      - name: Verify one native retained-plane baseline and explicit replay
+      - name: Verify requested native retained-plane mode
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
+          RETAINED_PLANE_MODE: ${{ inputs.mode || 'replay' }}
         shell: bash
         run: |
           set -euo pipefail

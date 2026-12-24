@@ -6,6 +6,9 @@ import { sha256Text } from '../packages/chains/src/sha256.ts';
 import { createOwnedProjectStore, ownedProjectSchemaPins } from '../packages/projects/src/owned-project-contracts.ts';
 import { MemoryProjectBackend } from '../packages/projects/src/store.ts';
 import { WorkbenchProjectSession } from '../apps/headless/src/project-session.ts';
+import { openRetainedCatalogue } from '../apps/headless/src/retained-structure-host.ts';
+import { runRetainedPlaneStudy, saveRetainedPlaneStudy, exportRetainedPlaneProject,
+  inspectRetainedPlanePackage } from '../apps/headless/src/retained-plane-project.ts';
 import { readRetainedPlaneBaseline, saveRetainedPlaneBaseline, replayRetainedPlaneProject,
   saveRetainedPlaneReplay, readRetainedPlaneReplay } from '../apps/headless/src/retained-plane-replay-project.ts';
 import { retainRetainedPlaneVersionedStudy, inspectRetainedPlaneBaseline, inspectRetainedPlaneReplayResult,
@@ -16,10 +19,71 @@ check(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY ===
   /^[a-f0-9]{40}$/.test(process.env.EXPECTED_SHA ?? '') && process.env.GITHUB_SHA === process.env.EXPECTED_SHA &&
   process.env.GITHUB_RUN_ATTEMPT === '1' && process.versions.node === '24.22.3' &&
   process.env.ImageVersion === '20261129.29.1', 'IDENTITY');
+const mode = process.env.RETAINED_PLANE_MODE;
+check(mode === 'replay' || mode === 'native-package', 'MODE');
 const hash = value => createHash('sha256').update(canonical(value)).digest('hex');
 const clone = value => JSON.parse(JSON.stringify(value));
 const selection = { structureId: 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-104:structure',
   millerIndices: [0,1,0] };
+if (mode === 'native-package') {
+  let stage = 'STUDY';
+  const codeOf = error => ['VALIDATION_FAILED','INTEGRITY_MISMATCH','RESOURCE_LIMIT','REVISION_CONFLICT',
+    'DEPENDENCY_UNAVAILABLE','COVERAGE_UNAVAILABLE','DATA_CORRUPT','CANCELLED'].includes(error?.code)
+    ? error.code : 'UNCLASSIFIED';
+  try {
+    const catalogue = await openRetainedCatalogue();
+    const live = await runRetainedPlaneStudy(catalogue, selection);
+    check(live.scope === 'retained-source-cell-plane-geometry' && live.operatorExecution === 'completed' &&
+      live.result.inputs.projection.structureId === selection.structureId &&
+      canonical(live.result.inputs.projection.operatorInput.millerIndices) === '[0,1,0]', 'STUDY');
+
+    stage = 'SAVE';
+    const source = '// authored retained-plane native package fixture';
+    const inputs = {};
+    const doc = { source: { documentId: 'document:plane-native-package-fixture', revision: 1, source,
+        hash: await sha256Text(source) },
+      input: { revision: 1, schemaId: 'urn:crystal:v1:JsonRecord', schemaVersion: '1',
+        schemaHash: ownedProjectSchemaPins.JsonRecord, inputs, hash: await sha256Text(JSON.stringify(inputs)) },
+      packs: [], priceOverrides: {}, authoredRecords: [], preferences: {} };
+    const store = createOwnedProjectStore(new MemoryProjectBackend(), { hash: sha256Text,
+      timestamp: () => new Date().toISOString() });
+    const projectId = 'project:plane-native-package-fixture';
+    const session = await WorkbenchProjectSession.open(store, projectId, 'Plane native package fixture', doc);
+    const saved = await saveRetainedPlaneStudy(session, live, projectId, 1, () => true);
+    check(saved.revision === 2 && /^[a-f0-9]{64}$/.test(saved.sha256), 'SAVE');
+
+    stage = 'EXPORT';
+    const packageText = await exportRetainedPlaneProject(session, projectId, saved.revision, () => true);
+    check(typeof packageText === 'string' && packageText.length <= 2097152, 'EXPORT');
+
+    stage = 'INSPECT';
+    const inspected = await inspectRetainedPlanePackage(packageText);
+    const entries = inspected.evidence.entries;
+    const record = entries.length === 1 && entries[0].status === 'integrity-checked-untrusted' ? entries[0].record : null;
+    const data = inspected.dependencyLedger.dependencies.find(item => item.kind === 'data' &&
+      item.id === 'crystal:real:curated-v1' && item.version === 'v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955');
+    const license = inspected.dependencyLedger.dependencies.find(item => item.kind === 'license' &&
+      item.id === 'jarvis-dft-6815699-v11' && item.version === 'figshare-v11');
+    check(record?.sha256 === saved.sha256 && record.selection.structureId === selection.structureId &&
+      canonical(record.selection.millerIndices) === '[0,1,0]' &&
+      inspected.projectId === projectId && inspected.revision === saved.revision &&
+      data?.availability === 'reference-only' && data.sha256 === '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3' &&
+      data.bytes === 452146 && license?.availability === 'unavailable' &&
+      license.unavailableReason === 'rights-unresolved' && license.rightsStatus === 'unresolved' &&
+      inspected.imported === false && inspected.executed === false && inspected.authority === 'none', 'INSPECT');
+    console.log('RETAINED_PLANE_NATIVE_PACKAGE_RESULT=' + JSON.stringify({ commit: process.env.EXPECTED_SHA,
+      runId: process.env.GITHUB_RUN_ID, mode, selected: 'JVASP-104', millerIndices: [0,1,0],
+      projectRevision: inspected.revision, recordSHA256: saved.sha256, packageSHA256: inspected.packageSHA256,
+      packManifestSHA256: data.sha256, packBytes: data.bytes, recordCount: entries.length,
+      recordStatus: entries[0].status, imported: inspected.imported, executed: inspected.executed,
+      authority: inspected.authority, rightsStatus: license.rightsStatus, scientificQualification: false,
+      scope: 'one same-process native issue/save/export/inert-inspection; no browser, replay, or rights determination' }));
+  } catch (error) {
+    console.log('RETAINED_PLANE_NATIVE_PACKAGE_FAILURE=' + JSON.stringify({ commit: process.env.EXPECTED_SHA,
+      runId: process.env.GITHUB_RUN_ID, mode, stage, code: codeOf(error) }));
+    process.exitCode = 1;
+  }
+} else {
 const baseline = await retainRetainedPlaneVersionedStudy(selection);
 const preflight = await preflightRetainedPlaneReplay(baseline);
 assert.equal(preflight.executed, false);
@@ -78,3 +142,4 @@ console.log('RETAINED_PLANE_REPLAY_RESULT=' + JSON.stringify({ commit: process.e
   runtimeSHA256: hash(baseline.runtime), reopened: true, rejected: ['legacy','changed-runtime','changed-selection','missing-shard',
     'cancelled','stale-selection','stale-revision','unissued-save'], scientificQualification: false,
   scope: 'one native retained-source geometry; OS libraries and loaded-byte attestation unbound' }));
+}
