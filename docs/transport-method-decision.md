@@ -4,6 +4,44 @@ Task 1 remains blocked at independent reference and implementation qualification
 
 The [JARVIS method inventory](https://jarvis-materials-design.github.io/dbdocs/jarvisdft/) distinguishes BoltzTraP transport from structural and optical calculations. The retained observation records CRTA with τ = 10⁻¹⁴ s in nearby ZT discussion only. It does not establish that value for this Seebeck row. Do not infer τ cancellation, a physical direction, interpolation, conductivity, power factor or ZT from the row.
 
+## Reference screen, 24 December 2026
+
+At 600 K and the reported n-type doping of 10²⁰ cm⁻³, the
+[JVASP-25 table](https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-25.html)
+lists −214.14, −164.16 and −164.16 µV/K in xx, yy and zz order.
+The unequal diagonal entries matter. An axis swap between xx and zz
+would change the comparison by 49.98 µV/K. The table labels alone cannot
+assign either value to a laboratory direction. Retain the existing zz
+observation and keep the independent comparison open.
+
+Hinsche et al. distinguish in-plane and cross-plane transport and include
+bulk endpoints in a Bi₂Te₃/Sb₂Te₃ study. Figure 3(b) gives the magnitude
+of the in-plane n-type thermopower at room temperature for 3, 6 and
+9 × 10¹⁹ cm⁻³. Its direction, temperature and concentration all differ
+from the target. The superlattice results describe different structures.
+[Hinsche et al., Fig. 3 and discussion](https://arxiv.org/pdf/1206.4078#page=5)
+
+### Next retained candidate
+
+For Si, [JVASP-1002](https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-1002.html)
+reports Fd-3m (227), an optB88-vdW primitive cell with 60° angles and
+3.885 Å edges to displayed precision. The retained two-site cell is a
+candidate for a direct comparison. The same source's n-type row gives
+−224.03 µV/K for xx, yy and zz at 600 K and 10²⁰ cm⁻³. Equal displayed
+values remove the diagonal choice for this one reproduction check.
+They supply no evidence about general tensor orientation, missing
+off-diagonal terms or independent accuracy. Keep the one-site Si cell
+JVASP-7577 separate.
+
+The [2015 single-crystal Si study](https://doi.org/10.7567/JJAP.54.071301)
+reports measurements spanning 10¹⁸ to 10²⁰ cm⁻³ and room temperature
+to above 1000 K. The abstract establishes a search range. It does not
+identify an exact 600 K sample at 10²⁰ cm⁻³. Require sample-specific
+phosphorus activation, measured carrier density and temperature, crystal
+orientation, sign, calibration and uncertainty. Distinguish nominal donor
+concentration from mobile carrier concentration. Neither candidate has a
+matched independent value in this review.
+
 For a future bounded benchmark, require an independently justified reference for the same material, carrier, temperature, doping and documented tensor basis, with the scattering treatment and units explicit. A comparison against the same source row would test reproduction only. Abstain when the basis, scattering applicability or independent reference cannot be matched. No tolerance or uncertainty is assigned without reference evidence.
 
 BoltzTraP is a candidate family named by the retained [method review](model-data-review.md). No exact version, reviewed license/runtime dependency closure, browser-compatible execution path or resource budget has been admitted for this benchmark. The bounded hosted-benchmark decision is to defer execution until those items and the independent reference are reviewed. No solver acquisition, custom implementation, hosted run or scientific validation is claimed.
