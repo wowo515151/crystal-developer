@@ -132,10 +132,10 @@ function workerMatrixProbe() {
     const root = document.createElement('section');
     const panel = mountPubChemMMFF94(root);
     const part = name => root.querySelector('[data-part="' + name + '"]');
-    const wait = async condition => {
+    const wait = async (condition, phase = 'BATCH') => {
       const end = performance.now() + 15000;
       while (!condition()) {
-        check(performance.now() < end, 'PANEL_TIMEOUT');
+        check(performance.now() < end, 'PANEL_TIMEOUT_' + phase);
         await new Promise(resolve => setTimeout(resolve, 10));
       }
     };
@@ -143,12 +143,16 @@ function workerMatrixProbe() {
     const cids = ['702', '6584', '2244', '6334', '180'];
     const byId = id => document.getElementById(id);
     const field = byId('identity-cids'), add = byId('identity-add'), feedback = byId('identity-list-status');
-    await wait(() => document.readyState === 'complete' && !byId('molecule-search').disabled);
+    await wait(() => document.readyState === 'complete' && !byId('molecule-search').disabled &&
+      !!byId('pubchem-mmff94-panel').querySelector('[data-part="prepare"]'), 'PICKER_BOOT');
     const select = async cid => {
       byId('molecule-query').value = cid;
       byId('molecule-query').dispatchEvent(new Event('input'));
       byId('molecule-search').click();
-      await wait(() => byId('molecule-result').value === cid && !add.disabled);
+      await wait(() => !add.disabled && byId('molecule-result').options.length > 0, 'PICKER_SEARCH_' + cid);
+      byId('molecule-result').value = cid;
+      byId('molecule-result').dispatchEvent(new Event('change'));
+      check(byId('molecule-result').value === cid, 'PICKER_SELECTION');
     };
     await select(cids[0]);
     add.click(); await wait(() => !add.disabled);
@@ -186,7 +190,7 @@ function workerMatrixProbe() {
     part('solver').value = 'openchemlib-mmff94';
     part('solver').dispatchEvent(new Event('change'));
     panel.setCapture(fixture);
-    await wait(() => !part('batch').disabled);
+    await wait(() => !part('batch').disabled, 'PANEL_AVAILABLE');
     const Native = window.Worker;
     let started = 0, stopped = 0, dispatched = 0, interrupt, rejectNext = false;
     window.Worker = class extends Native {
