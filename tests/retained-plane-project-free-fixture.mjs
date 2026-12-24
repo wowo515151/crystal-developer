@@ -173,7 +173,10 @@ try {
         const failures = comparisons.filter(item => !item.matches).map(item => item.name);
         if (failures.length) throw Error('CELL_COMPARISON_' + failures.join('_'));
       } else if (!el('basis-review').hidden || el('basis-reference').value) throw Error('STALE_REFERENCE');
-      cells.push({ structureId: structure.id, hash: inspected.structureSHA256, sites: structure.sites.length, reference });
+      const retainedReference = reference && { structureId: reference.structureId, periodic: reference.periodic,
+        lattice: reference.lattice, sites: reference.sites };
+      cells.push({ structureId: structure.id, hash: inspected.structureSHA256, sites: structure.sites.length,
+        reference: retainedReference });
       const line = el('electronic'), links = [...line.querySelectorAll('a')];
       const disclosure = line.querySelector('details');
       const rows = [...(disclosure?.querySelectorAll('tbody tr') ?? [])];
