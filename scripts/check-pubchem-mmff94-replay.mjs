@@ -42,7 +42,7 @@ try {
   assert.equal(staged.packages.length, 1);
   const capture = await acquirePubChemIdentityCapture(['4133'], { signal: AbortSignal.timeout(90000) });
   const baseline = await retainPubChemMMFF94VersionedStudy(capture, '4133');
-  assert.equal(baseline.runtime.format, 'mmff94-native-runtime@2');
+  assert.equal(baseline.runtime.format, 'mmff94-native-runtime@3');
   const originalHash = baseline.sha256;
   const inspected = await inspectPubChemMMFF94ReplayBaseline(baseline);
   assert.equal(inspected.study.cid, '4133');
@@ -50,9 +50,18 @@ try {
   const legacyFixture = structuredClone(baseline);
   legacyFixture.runtime.format = 'mmff94-native-runtime@1';
   legacyFixture.runtime.scope = 'pinned OCL assets, Node executable and selected first-party sources; OS libraries unbound';
-  delete legacyFixture.runtime.sources['dataviewer/solvers/public-runtime-availability.mjs'];
-  legacyFixture.runtime.sources['dataviewer/solvers/registry.mjs'] = createHash('sha256')
-    .update(readFileSync('dataviewer/solvers/registry.mjs')).digest('hex');
+  const legacySourcePaths = [
+    'apps/headless/src/native-pubchem-mmff94-worker.mjs', 'dataviewer/solvers/adapters/openchemlib-input.mjs',
+    'dataviewer/solvers/adapters/openchemlib-single.mjs', 'dataviewer/solvers/adapters/openchemlib-ensemble-core.mjs',
+    'dataviewer/solvers/adapter-contract.mjs', 'dataviewer/solvers/adapters/molstar-view-contract.mjs',
+    'packages/sdk/src/pubchem-mmff94-native.mjs', 'packages/sdk/src/pubchem-mmff94-replay.mjs',
+    'packages/sdk/src/pubchem-solver-selection.mjs', 'packages/sdk/src/pubchem-identity.mjs',
+    'packages/chains/src/pubchem-mmff94-study.ts', 'packages/chains/src/pubchem-mmff94-selection.ts',
+    'packages/chains/src/pubchem-identity.ts', 'packages/chains/src/sha256.ts', 'packages/imports/src/json.ts',
+    'packages/contracts/src/json.ts', 'dataviewer/solvers/registry.mjs', 'dataviewer/solvers/pubchem-profiles.mjs'
+  ];
+  legacyFixture.runtime.sources = Object.fromEntries(legacySourcePaths.map(path => [path,
+    createHash('sha256').update(readFileSync(path)).digest('hex')]));
   const { sha256: legacyHash, ...legacyBody } = legacyFixture;
   legacyFixture.sha256 = hash(legacyBody);
   assert.equal((await inspectPubChemMMFF94ReplayBaseline(legacyFixture)).sha256, legacyFixture.sha256);

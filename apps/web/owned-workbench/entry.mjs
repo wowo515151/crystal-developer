@@ -1314,7 +1314,12 @@ on('mmff94-inspect-package', async () => {
     studies: read.studies.entries.map(e => e.status === 'invalid' ? { status: 'invalid' } :
       { status: e.status, cid: e.record.cid, sha256: e.record.sha256 }),
     descriptors: read.descriptors.entries.map(e => e.status === 'invalid' ? { status: 'invalid' } :
-      { status: e.status, studySHA256: e.record.studySHA256, sha256: e.record.sha256 }), executed: false });
+      { status: e.status, studySHA256: e.record.studySHA256, sha256: e.record.sha256 }),
+    replayBaselines: read.replayBaselines.entries.map(e => e.status === 'invalid' ? { status: 'invalid' } :
+      { status: e.status, studySHA256: e.record.study.sha256, runtimeFormat: e.record.runtime.format, sha256: e.record.sha256 }),
+    replayResults: read.replayResults.entries.map(e => e.status === 'invalid' ? { status: 'invalid' } :
+      { status: e.status, originalBaselineSHA256: e.record.originalBaselineSHA256,
+        grade: e.record.comparison.grade, sha256: e.record.sha256 }), executed: false });
 });
 function syncIdentityCapture() { byId('identity-save').disabled = !identityCapture; }
 function clearIdentityCapture() {

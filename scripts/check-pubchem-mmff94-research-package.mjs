@@ -13,6 +13,7 @@ import { MemoryProjectBackend } from '../packages/projects/src/store.ts';
 import { createOwnedProjectStore, ownedProjectSchemaPins } from '../packages/projects/src/owned-project-contracts.ts';
 import { sealResearchPackage } from '../packages/projects/src/research-package.ts';
 import { WorkbenchProjectSession } from '../apps/headless/src/project-session.ts';
+import { exportPubChemMMFF94Project, inspectPubChemMMFF94ProjectPackage } from '../apps/web/owned-workbench/pubchem-mmff94-project.ts';
 import { exportPubChemMMFF94ResearchPackage, inspectPubChemMMFF94ResearchPackage } from '../apps/headless/src/pubchem-mmff94-research-package.mjs';
 import { stageSolverPackages } from './stage-solver-packages.mjs';
 
@@ -54,6 +55,13 @@ try {
   const store = createOwnedProjectStore(new MemoryProjectBackend(), { hash: sha256Text, timestamp: () => new Date().toISOString() });
   const session = await WorkbenchProjectSession.open(store, 'project:mmff94-package', 'Private bounded study', initial);
   await session.appendAuthoredRecords(session.state.project.revision, [baseline.study, descriptor, baseline, replay]);
+  const genericText = await exportPubChemMMFF94Project(session, () => true);
+  const genericRead = await inspectPubChemMMFF94ProjectPackage(genericText);
+  assert.deepEqual(genericRead.replayBaselines.entries.map(e => e.status), ['integrity-checked-caller-unverified']);
+  assert.deepEqual(genericRead.replayResults.entries.map(e => e.status), ['integrity-checked-caller-unverified']);
+  assert.equal(genericRead.replayResults.entries[0].record.originalBaselineSHA256, baseline.sha256);
+  assert.equal(genericRead.replayResults.executed, false);
+  assert.equal(genericRead.executed, false);
   const sealed = await exportPubChemMMFF94ResearchPackage(session, session.state.project.revision, selection);
   const opened = await inspectPubChemMMFF94ResearchPackage(sealed.text, store.services);
   assert.deepEqual(opened.inventory.selection, selection);
@@ -80,5 +88,7 @@ try {
     packageSHA256: opened.manifest.integrity.sha256, selection, inventorySHA256: createHash('sha256').update(canonical(opened.inventory)).digest('hex'),
     dependencies: opened.inventory.dependencies.map(({ kind, id, availability }) => ({ kind, id, availability })),
     readiness: opened.readiness, inert: true, resealedTamperRejected: true, selectedLineageVerified: true,
+    genericProjectReplayBaselines: genericRead.replayBaselines.entries.length,
+    genericProjectReplayResults: genericRead.replayResults.entries.length, genericProjectInspectionInert: true,
     scientificQualification: false, rawBodiesPublished: false, publicDeployment: false }));
 } finally { rmSync(temp, { recursive: true, force: true }); }

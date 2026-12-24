@@ -7,6 +7,7 @@ import { MemoryProjectBackend } from '../../../packages/projects/src/store.ts';
 import { sha256Text } from '../../../packages/chains/src/sha256.ts';
 import { createMMFF94Descriptor, inspectMMFF94Descriptors } from '../../../packages/chains/src/pubchem-mmff94-descriptor.ts';
 import { canonical } from '../../../packages/imports/src/json.ts';
+import { inspectPubChemMMFF94ReplayBaselines, inspectPubChemMMFF94ReplayResults } from '../../../packages/chains/src/pubchem-mmff94-replay-record.ts';
 
 function check(value: unknown): asserts value {
   if (!value) throw Object.assign(new Error('Project or study changed, or retained binding is invalid.'), { code: 'VALIDATION_FAILED' });
@@ -58,5 +59,8 @@ export async function inspectPubChemMMFF94ProjectPackage(text: string) {
   const latest = opened.original.revisions.at(-1); check(latest);
   return { projectId: opened.original.id, revision: latest.revision, packageSHA256: opened.manifest.integrity.sha256,
     studies: await inspectPubChemMMFF94Studies(latest.document.authoredRecords),
-    descriptors: await inspectMMFF94Descriptors(latest.document.authoredRecords), executed: false as const };
+    descriptors: await inspectMMFF94Descriptors(latest.document.authoredRecords),
+    replayBaselines: await inspectPubChemMMFF94ReplayBaselines(latest.document.authoredRecords),
+    replayResults: await inspectPubChemMMFF94ReplayResults(latest.document.authoredRecords),
+    executed: false as const };
 }
