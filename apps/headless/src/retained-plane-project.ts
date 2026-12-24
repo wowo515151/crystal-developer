@@ -3,7 +3,8 @@ import { canonical, freeze } from '../../../packages/imports/src/json.ts';
 import { sha256Text } from '../../../packages/chains/src/sha256.ts';
 import { executeVerifiedRetainedReciprocalPlane } from '../../../packages/chains/src/retained-reciprocal-plane.ts';
 import { validateFirstPartyCellReciprocalPlaneInput } from '../../../dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs';
-import { createProjectResearchPackage, inspectProjectResearchPackageArtifacts } from './project-research-package.ts';
+import { createProjectResearchPackage, inspectProjectResearchPackageArtifacts,
+  type RetainedPlaneExportPhaseCell } from './project-research-package.ts';
 import { createOwnedProjectStore } from '../../../packages/projects/src/owned-project-contracts.ts';
 import { MemoryProjectBackend } from '../../../packages/projects/src/store.ts';
 import type { NativeCatalogue } from '../../../packages/data/src/catalogue.ts';
@@ -152,11 +153,15 @@ export async function inspectRetainedPlaneRecords(records: unknown, signal?: Abo
   return freeze({ entries, authority: 'none', executed: false });
 }
 
-export async function exportRetainedPlaneProject(session: WorkbenchProjectSession, id: string, revision: number, selected: () => boolean) {
+export async function exportRetainedPlaneProject(session: WorkbenchProjectSession, id: string, revision: number,
+  selected: () => boolean, diagnostic?: RetainedPlaneExportPhaseCell) {
   const current = () => selected() && session.state.project.id === id && session.state.project.revision === revision;
+  diagnostic?.mark('WRAPPER_CURRENT');
   check(current());
   const sealed = await createProjectResearchPackage(session.store, id, { packageId: 'retained-plane-project-package',
-    createdAt: new Date().toISOString(), producer: { id: 'owned-workbench', version: '1' }, dependencyInventory: 'unknown' }, sha256Text);
+    createdAt: new Date().toISOString(), producer: { id: 'owned-workbench', version: '1' }, dependencyInventory: 'unknown' },
+    sha256Text, undefined, [], diagnostic);
+  diagnostic?.mark('POSTSEAL_BINDING');
   const native = sealed.manifest.entries.find(e => e.id === 'entry:native-project');
   check(native?.availability === 'included' && typeof native.data === 'string');
   const captured = JSON.parse(native.data);

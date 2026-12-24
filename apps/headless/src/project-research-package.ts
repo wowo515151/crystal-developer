@@ -16,6 +16,12 @@ export interface NativePackageDeclarations {
   readonly runtime?: { readonly id: string; readonly version: string; readonly sha256: string } | null;
   readonly dependencyInventory?: 'complete' | 'incomplete' | 'unknown';
 }
+export type RetainedPlaneExportPhase = 'WRAPPER_CURRENT' | 'RECORD_DEPENDENCY_DRAFT' | 'PACKAGE_SEAL' | 'POSTSEAL_BINDING';
+export class RetainedPlaneExportPhaseCell {
+  #phase: RetainedPlaneExportPhase = 'WRAPPER_CURRENT';
+  get phase(): RetainedPlaneExportPhase { return this.#phase; }
+  mark(phase: RetainedPlaneExportPhase): void { this.#phase = phase; }
+}
 export interface InertPackageRestoreOptions {
   readonly newProjectId: string; readonly packs: readonly PinnedPack[];
   readonly input: InputSnapshot; readonly signal: AbortSignal;
@@ -290,7 +296,9 @@ function partialEventScope(value: JsonValue): boolean {
 /** Seal only validated native project text plus explicit non-retained-content descriptors. */
 export async function createProjectResearchPackage(store: ProjectStore, projectId: string,
   declarations: NativePackageDeclarations, hashText: ResearchPackageHash,
-  captureRetainedRun?: CaptureRetainedRun, syntheticPacks: readonly NativeSyntheticPackBundle[] = []): Promise<{ manifest: ResearchPackage; text: string }> {
+  captureRetainedRun?: CaptureRetainedRun, syntheticPacks: readonly NativeSyntheticPackBundle[] = [],
+  retainedPlaneDiagnostic?: RetainedPlaneExportPhaseCell): Promise<{ manifest: ResearchPackage; text: string }> {
+  retainedPlaneDiagnostic?.mark('RECORD_DEPENDENCY_DRAFT');
   inspect(declarations);
   const capturedDeclarations = copy(declarations);
   inspect(syntheticPacks);
@@ -456,6 +464,7 @@ export async function createProjectResearchPackage(store: ProjectStore, projectI
       dependencyInventory: capturedDeclarations.dependencyInventory ?? 'unknown', reasons: [
         ...completenessReasons, ...(captureRetainedRun ? ['RETAINED_EVIDENCE_CAPTURE_BOUNDED'] : []),
         'MODEL_BODY_INVENTORY_UNAVAILABLE', 'RIGHTS_NOT_ASSESSED', ...conflicts] }, replayCompatibility: { state: 'requires-dependencies' }, entries, dependencies };
+  retainedPlaneDiagnostic?.mark('PACKAGE_SEAL');
   return sealResearchPackage(draft, hashText);
 }
 

@@ -9,6 +9,7 @@ import { WorkbenchProjectSession } from '../apps/headless/src/project-session.ts
 import { openRetainedCatalogue } from '../apps/headless/src/retained-structure-host.ts';
 import { runRetainedPlaneStudy, saveRetainedPlaneStudy, exportRetainedPlaneProject,
   inspectRetainedPlanePackage } from '../apps/headless/src/retained-plane-project.ts';
+import { RetainedPlaneExportPhaseCell } from '../apps/headless/src/project-research-package.ts';
 import { readRetainedPlaneBaseline, saveRetainedPlaneBaseline, replayRetainedPlaneProject,
   saveRetainedPlaneReplay, readRetainedPlaneReplay } from '../apps/headless/src/retained-plane-replay-project.ts';
 import { retainRetainedPlaneVersionedStudy, inspectRetainedPlaneBaseline, inspectRetainedPlaneReplayResult,
@@ -52,8 +53,12 @@ if (mode === 'native-package') {
     const saved = await saveRetainedPlaneStudy(session, live, projectId, 1, () => true);
     check(saved.revision === 2 && /^[a-f0-9]{64}$/.test(saved.sha256), 'SAVE');
 
-    stage = 'EXPORT';
-    const packageText = await exportRetainedPlaneProject(session, projectId, saved.revision, () => true);
+    stage = 'WRAPPER_CURRENT';
+    const exportPhase = new RetainedPlaneExportPhaseCell();
+    let packageText;
+    try { packageText = await exportRetainedPlaneProject(session, projectId, saved.revision, () => true, exportPhase); }
+    catch (error) { stage = exportPhase.phase; throw error; }
+    stage = exportPhase.phase;
     check(typeof packageText === 'string' && packageText.length <= 2097152, 'EXPORT');
 
     stage = 'INSPECT';
