@@ -471,7 +471,7 @@
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
       "gitBlob": "4d7ec4b773071f359bf3148c02326954be7d0d57",
-      "sha256": "9464bf2bf0ecc0471266ef9a7a3425f7b48a6a5a0f6fa93cf3a1d869c9eb3c52"
+      "sha256": "39dffa5b59829a3f086f131a683fe2834e012722b414e4b29b1f5bb782f3b70f"
     },
     {
       "path": "apps/web/owned-workbench/sapphire-absorption-example.mjs",

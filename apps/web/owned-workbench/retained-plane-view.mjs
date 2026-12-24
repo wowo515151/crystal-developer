@@ -346,6 +346,7 @@ export function mountRetainedPlaneView(root, host) {
     for (const label of ['Requirement', 'Current evidence']) {
       const th = document.createElement('th'); th.scope = 'col'; th.textContent = label; head.append(th);
     }
+    const body = table.createTBody();
     const rows = [
       ['File availability', file ? 'Filename ' + file.id + ' (' + file.bytes + ' bytes) is indexed; archive not opened or staged.' : 'No filename match in the three JARVIS-WTB 3D v1 lists.'],
       ['Admission', '0 electronic models admitted; a filename does not establish model identity.'],
@@ -357,7 +358,7 @@ export function mountRetainedPlaneView(root, host) {
       ['Use decision', 'Electronic calculation and transport are unavailable until the missing evidence is verified.']
     ];
     for (const [requirement, evidence] of rows) {
-      const row = table.insertRow();
+      const row = body.insertRow();
       const label = document.createElement('th'); label.scope = 'row'; label.textContent = requirement;
       const value = row.insertCell(); value.textContent = evidence;
       row.prepend(label);
