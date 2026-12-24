@@ -40,6 +40,13 @@ try {
     if (inertRows.length !== 28 || inertRows.filter(row => row.dataset.applicable === 'true').length !== 25 ||
         inertRows.filter(row => row.querySelector('summary')?.textContent === 'Untrusted retained history').length !== 25 ||
         !el('comparison').textContent.includes('untrusted and inert') || el('result').textContent) throw Error('AUTO_RUN');
+    el('restore-comparison').click();
+    el('forget-comparison').click();
+    await new Promise(resolve => setTimeout(resolve, 100));
+    const staleReadCleared = localStorage.getItem(historyKey) === null &&
+      ![...el('screen-rows').rows].some(row => row.textContent.includes('Untrusted retained history')) &&
+      el('comparison').textContent.includes('forgotten');
+    if (!staleReadCleared) throw Error('FORGET');
     el('compare').click();
     await wait(() => el('comparison').textContent.includes('25 completed'));
     const recomputed = [...el('screen-rows').rows].map(row => row.cells[3].firstChild.textContent);
@@ -224,6 +231,12 @@ try {
   if (compared.length !== 28 || !el('compare').disabled || !el('save').disabled ||
       !el('run').disabled || el('result').textContent) throw Error('AUTO_RUN');
   el('retain-comparison').click();
+  el('forget-comparison').click();
+  await new Promise(resolve => setTimeout(resolve, 100));
+  const staleWriteCancelled = localStorage.getItem(historyKey) === null &&
+    el('comparison').textContent.includes('forgotten');
+  if (!staleWriteCancelled) throw Error('FORGET');
+  el('retain-comparison').click();
   await wait(() => el('status').textContent.startsWith('Local history saved.'));
   const silicon = [...el('screen-rows').rows].find(row => row.dataset.structureId.endsWith(':JVASP-1002:structure'));
   silicon.querySelector('button').click();
@@ -270,7 +283,8 @@ try {
   el('screen').click(); await wait(() => !el('screen-panel').hidden);
   sessionStorage.setItem('retained-plane-reload-report', JSON.stringify({ projectlessAtStart, stillProjectless,
     projectless: document.getElementById('project-id').value === '',
-    saveUnavailable, sourceBound, unsupported, cancelled, stale, result, cells, screened, compared, indexedCells, absentSi }));
+    saveUnavailable, sourceBound, unsupported, cancelled, stale, result, cells, screened, compared, indexedCells, absentSi,
+    staleWriteCancelled: true }));
   sessionStorage.setItem('retained-plane-reload-check', '1');
   location.reload();
   await new Promise(() => {});
