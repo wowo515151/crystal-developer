@@ -278,10 +278,12 @@ function workerMatrixProbe() {
       field('saved-comparison-status').textContent === 'Current installed field is unavailable.',
       'FIELD_CURRENT_READBACK');
     const currentRows = [...field('saved-comparison-rows').rows].map(row => [...row.cells].map(cell => cell.textContent));
-    check(field('saved-comparison-status').textContent.includes('Field identity, source and units match.') &&
-      currentRows.length === 32 && currentRows.every((row, i) => Number(row[0]) === Number(paired[i][0]) &&
+    check(field('saved-comparison-status').textContent.includes('Field identity, source and units match.'),
+      'FIELD_CURRENT_IDENTITY');
+    check(currentRows.length === 32, 'FIELD_CURRENT_COUNT');
+    check(currentRows.every((row, i) => Number(row[0]) === Number(paired[i][0]) &&
         Number(row[1]) === Number(paired[i][5]) && Number(row[2]) === Number(paired[i][5]) && row[3] === 'Exact'),
-      'FIELD_CURRENT_PARITY');
+      'FIELD_CURRENT_VALUES');
     const projectRoundTrip = { saved: true, sampleCount: 32, layerOrder: [49,17],
       indicesOrdered: true, sourceProjectId, restoredProjectId: restored.projectId,
       recordSHA256: originalRecordSHA256, exportInspected: true, importedInert: true,
