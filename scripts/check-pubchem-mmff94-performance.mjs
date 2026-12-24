@@ -519,7 +519,8 @@ function workerMatrixProbe(cohort) {
     const batches = [];
     const repeatedWarmRounds = [];
     let baseline;
-    for (const slots of [1, 2, 4]) {
+    const slotCounts = [1, 2, 4];
+    for (const slots of slotCounts) {
       for (const reuse of [false, true]) {
         const { rounds, created, peak } = await group(slots, reuse);
         check(created === (reuse ? slots : jobs.length), 'WORKER_COUNT');
@@ -555,8 +556,9 @@ function workerMatrixProbe(cohort) {
       }
     }
     check(repeatedWarmRounds.length === 9 &&
-      [1, 2, 4].every(slots => repeatedWarmRounds.filter(row => row.slots === slots).length === 3),
+      slotCounts.every(slots => repeatedWarmRounds.filter(row => row.slots === slots).length === 3),
       'REPEAT_MATRIX');
+    const memoryPhaseCapacity = 1 + slotCounts.length * 3 + slotOrders.reduce((sum, order) => sum + 2 * order.length, 0);
     await new Promise(resolve => setTimeout(resolve, 500));
     const afterTermination = await snapshot('after-termination');
     const panel = await checkBatchPanel(baseline);
@@ -564,7 +566,11 @@ function workerMatrixProbe(cohort) {
       warmCancellationRequests: 28, panel,
       threadsReported: navigator.hardwareConcurrency,
       isolated: crossOriginIsolated, sharedArrayBuffer: typeof SharedArrayBuffer === 'function',
-      toleranceKcalMol: 1e-4, measured: batches.length * jobs.length };
+      toleranceKcalMol: 1e-4, measured: batches.length * jobs.length,
+      memorySchedule: { cancellationPhases: 1, initialSlotCounts: slotCounts,
+        initialPhasesPerSlot: { freshWorker: 1, poolStart: 1, warmCompute: 1 },
+        repeatedOrders: slotOrders, phasesPerRepeatedSlot: 2,
+        expectedPhases: memoryPhaseCapacity } };
   };
 }
 
@@ -1221,7 +1227,8 @@ try {
     report.memoryBudget = { summary: memoryBudget.summary(), checkpoints: memoryBudget.checkpoints,
       units: 'Linux procfs kB (KiB)',
       observer: { requestedCadenceMs: 20, maximumSessionPidsPerSample: 64, checkpointCount: 8,
-        maximumCheckpointProcessRows: 12, maximumMemoryPhases: 19 },
+        maximumCheckpointProcessRows: 12, maximumMemoryPhases: report.memorySchedule.expectedPhases,
+        resultJsonMaximumBytes: 1048576 },
       interpretation: 'Per-process VmHWM lifetime high-water and sampled aggregate VmRSS are separate observations. Neither is an allocation trace or a simultaneous true peak. Process churn between sample requests, serial PID status reads, permissions, shared pages, and unobserved exits limit completeness. Sampling overhead is unmeasured and may affect timings. No Chrome or worker memory quota is configured by this probe.' };
     const observation = report.panel.orbital;
     const cube = readFileSync('electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz');
@@ -1285,7 +1292,7 @@ try {
     assert.equal(report.batches.filter(batch => batch.held?.pssKiB > 0).length, 6);
     assert.equal(report.batches.length, 9);
     assert.equal(report.repeatedWarmRounds.length, 9);
-    assert.equal(report.memoryBudget.summary.phases, 19);
+    assert.equal(report.memoryBudget.summary.phases, report.memorySchedule.expectedPhases);
     assert.equal(report.memoryBudget.summary.checkpoints, 8);
     assert.deepEqual(report.memoryBudget.checkpoints.map(row => row.label).filter((label, index, all) =>
       index === 0 || label !== all[index - 1]), ['before-workers', 'pool-held', 'after-termination']);
@@ -1297,9 +1304,12 @@ try {
     assert.ok(report.repeatedWarmRounds.every(round => round.completed === 8 &&
       Number.isFinite(round.elapsedMs) && round.elapsedMs > 0 && round.withinTolerance &&
       round.sameXYZ === 8 && round.peak === round.slots));
-    console.log('MMFF94_WORKERS=' + JSON.stringify({ sourceCommit: process.env.EXPECTED_SHA, runId: process.env.GITHUB_RUN_ID,
+    const workerResult = { sourceCommit: process.env.EXPECTED_SHA, runId: process.env.GITHUB_RUN_ID,
       browser: version, buildSHA256: built.manifestSHA256, ...report, scientificQualification: false,
-      scope: 'Hosted loopback. The initial nine settings preserve the first 72 observations. Nine additional reused-worker batches repeat the same ordered jobs three times per slot count in counterbalanced 1,2,4 / 4,2,1 / 2,1,4 rounds. Each reported interval covers dispatch through all worker replies and includes JavaScript scheduling. Phase memory records per-process lifetime VmHWM, phase-local increases and sampled aggregate VmRSS with process identity and observation gaps; serial status reads, shared pages and child churn prevent a true simultaneous peak or allocation claim. Idle-barrier PSS remains a separate measure. No enforced worker memory budget, device, deployment or scientific-accuracy claim.' }));
+      scope: 'Hosted loopback. The initial nine settings preserve the first 72 observations. Nine additional reused-worker batches repeat the same ordered jobs three times per slot count in counterbalanced 1,2,4 / 4,2,1 / 2,1,4 rounds. Each reported interval covers dispatch through all worker replies and includes JavaScript scheduling. Phase memory records per-process lifetime VmHWM, phase-local increases and sampled aggregate VmRSS with process identity and observation gaps; serial status reads, shared pages and child churn prevent a true simultaneous peak or allocation claim. Idle-barrier PSS remains a separate measure. Sampling overhead is unmeasured and may affect timings. No enforced worker memory budget, device, deployment or scientific-accuracy claim.' };
+    const workerResultJson = JSON.stringify(workerResult);
+    assert.ok(Buffer.byteLength(workerResultJson, 'utf8') <= report.memoryBudget.observer.resultJsonMaximumBytes, 'WORKER_RESULT_CAP');
+    console.log('MMFF94_WORKERS=' + workerResultJson);
     assert.ok(report.batches.every(batch => batch.withinTolerance), 'ENERGY_PARITY');
   } else {
   assert.equal(report.cid, '8857'); assert.equal(report.denominators.completed, 2);
