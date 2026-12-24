@@ -156,6 +156,7 @@ async function exportAfterRestart() {
         '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3') ||
       planeRecords.length !== inspected.evidence.entries.length || !planeRecords.length ||
       planeRecords.some(item => item.projectId === id) ||
+      planeRecords.some(item => !/^[a-f0-9]{64}$/.test(item.sha256)) ||
       data.length !== 1 || data[0].availability !== 'reference-only' ||
       data[0].sha256 !== '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3' || data[0].bytes !== 452146 ||
       licenses.length !== 1 || licenses[0].availability !== 'unavailable' ||

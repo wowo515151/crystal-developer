@@ -261,6 +261,10 @@ try {
   check(originalNative.id === record.projectId && originalNative.revision === report.inspected.revision &&
     originalNative.revisions.length === report.inspected.disclosure.revisionCount &&
     originalNative.revisions.at(-1)?.revision === report.inspected.revision, 'NATIVE_HISTORY_ORIGINAL');
+  const originalHistory = historyProjection(originalNative);
+  check(originalHistory.every(row => Number.isSafeInteger(row.revision) && /^[a-f0-9]{64}$/.test(row.sourceHash) &&
+    /^[a-f0-9]{64}$/.test(row.inputHash) && row.planeRecordHashes.every(hash => /^[a-f0-9]{64}$/.test(hash))),
+    'NATIVE_HISTORY_HASH_SHAPE');
   transfer = report.packageText;
   const isolated = await runProfile('inert-reader', '#inspect');
   if (!isolated.ok) throw Error('FRESH_PROFILE_' + (['transfer','isolated-inspection','isolated-tamper','isolated-clear']
@@ -291,7 +295,10 @@ try {
   check(restarted.nativeProject?.id === copy.projectId && restarted.nativeProject.id !== originalNative.id &&
     restarted.nativeProject.revision === originalNative.revision &&
     restarted.nativeProject.revisionCount === originalNative.revisions.length &&
-    isDeepStrictEqual(restarted.nativeProject.revisions, historyProjection(originalNative)) &&
+    restarted.nativeProject.revisions.every(row => Number.isSafeInteger(row.revision) &&
+      /^[a-f0-9]{64}$/.test(row.sourceHash) && /^[a-f0-9]{64}$/.test(row.inputHash) &&
+      row.planeRecordHashes.every(hash => /^[a-f0-9]{64}$/.test(hash))) &&
+    isDeepStrictEqual(restarted.nativeProject.revisions, originalHistory) &&
     isDeepStrictEqual(restarted.nativeProject.retainedPlanePackReferences, packProjection(originalNative)) &&
     restarted.nativeProject.retainedPlaneRecordCount === originalNative.revisions.reduce((count, row) => count +
       row.document.authoredRecords.filter(item => item.kind === 'retained-jarvis-plane-study@1').length, 0),
