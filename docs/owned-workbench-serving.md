@@ -44,9 +44,17 @@ the optional orbital catalogue. It adds no field payload.
    XYZ coordinates and hashes. Review exclusions, failures and unfinished
    rows in the total. Only compare energies within the same input. An MMFF94
    conformer supplies no experimental or orbital evidence.
-5. **Cancel batch** stops further solver requests. Changing the source, CID or
-   solver clears the temporary rows. To retain a study, select one captured
-   CID, prepare and run it separately, then save it in an open project.
+5. **Cancel batch** stops further solver requests. On completion or cancellation,
+   click **Use CID … for study** on a converged row. This selects its exact
+   result and clears any prior descriptor. The study display, atom indices and
+   project save controls now refer to that molecule. Choose **Save completed
+   study to selected project** to retain just this study and its entire source
+   capture. Check all provider records before sharing. Selection alone starts
+   no calculation and saves nothing.
+6. Choose another result to switch studies. Editing the captured list or
+   changing the CID or solver clears temporary rows. Use **Read studies from
+   open project** and **Show saved study** to inspect a retained result
+   without executing it.
 
 The [worker measurements](mmff94-browser-workers.md) motivated serial reuse
 within each batch. The batch discards its worker on failure and creates a
