@@ -59,6 +59,20 @@ function workerMatrixProbe() {
     try { worker.postMessage({ smiles, maxIterations: 1000, forceFieldTable: 'MMFF94' }); }
     catch (error) { stop(); reject(error); }
   });
+  // The host takes a Linux session snapshot while the workers are idle.
+  // Keep sampling outside the measured interval. No command or path crosses CDP.
+  function snapshot() {
+    return new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => reject(Error('MEMORY_TIMEOUT')), 5000);
+      window.finishSample = sample => {
+        clearTimeout(timeout);
+        delete window.finishSample;
+        if (!sample) reject(Error('MEMORY_SAMPLE'));
+        else resolve(sample);
+      };
+      window.measureSession('idle');
+    });
+  }
   async function group(slots, reuse, interrupt = false) {
     const owner = new AbortController(), active = new Set(), rounds = [];
     let created = 0, peak = 0;
@@ -94,7 +108,16 @@ function workerMatrixProbe() {
         const failure = states.find(s => s.status === 'rejected');
         if (failure) throw failure.reason;
         check(rows.filter(Boolean).length === jobs.length && peak === slots, 'BATCH_COUNT');
-        rounds.push({ rows, elapsedMs: round(performance.now() - start) });
+        const elapsedMs = round(performance.now() - start);
+        rounds.push({ rows, elapsedMs, held: reuse ? await snapshot() : null });
+      }
+      if (reuse) {
+        const pending = pool.map((worker, i) => request(worker, jobs[i], owner.signal));
+        owner.abort();
+        for (const worker of pool) close(worker);
+        const stopped = await Promise.allSettled(pending);
+        check(stopped.every(state => state.status === 'rejected' && state.reason.name === 'AbortError') &&
+          active.size === 0, 'WARM_CANCEL');
       }
       return { slots, reuse, created, peak, rounds };
     } finally {
@@ -103,6 +126,7 @@ function workerMatrixProbe() {
     }
   }
   window.runMeasuredStudy = async () => {
+    const beforeWorkers = await snapshot();
     const cancellation = await group(2, true, true);
     const batches = [];
     let baseline;
@@ -110,21 +134,46 @@ function workerMatrixProbe() {
       for (const reuse of [false, true]) {
         const { rounds, created, peak } = await group(slots, reuse);
         check(created === (reuse ? slots : jobs.length), 'WORKER_COUNT');
-        for (const [wave, { rows, elapsedMs }] of rounds.entries()) {
+        for (const [wave, { rows, elapsedMs, held }] of rounds.entries()) {
           baseline ??= rows;
           const differences = rows.map((row, i) => Math.abs(row.energy - baseline[i].energy));
           const maxDifference = Math.max(...differences);
           const sameXYZ = rows.filter((row, i) => row.xyz === baseline[i].xyz).length;
           batches.push({ slots, policy: !reuse ? 'fresh' : wave ? 'reused' : 'pool-start',
-            created: wave ? 0 : created, peak, elapsedMs, replyMs: rows.map(row => row.replyMs),
+            created: wave ? 0 : created, peak, elapsedMs, held, replyMs: rows.map(row => row.replyMs),
             completed: rows.length, maxDifference, sameXYZ, withinTolerance: maxDifference <= 1e-4 });
         }
       }
     }
-    return { jobs, batches, cancellation, threadsReported: navigator.hardwareConcurrency,
+    await new Promise(resolve => setTimeout(resolve, 500));
+    const afterTermination = await snapshot();
+    return { jobs, batches, cancellation, beforeWorkers, afterTermination, warmCancellationRequests: 7,
+      threadsReported: navigator.hardwareConcurrency,
       isolated: crossOriginIsolated, sharedArrayBuffer: typeof SharedArrayBuffer === 'function',
       toleranceKcalMol: 1e-4, measured: batches.length * jobs.length };
   };
+}
+
+function chromeSessionMemory(pid) {
+  assert.ok(Number.isSafeInteger(pid) && pid > 1);
+  const ids = execFileSync('/usr/bin/ps', ['--sid', String(pid), '-o', 'pid='],
+    { timeout: 2000, encoding: 'utf8', maxBuffer: 4096 }).trim().split(/\s+/);
+  assert.ok(ids.includes(String(pid)) && ids.length <= 64);
+  let pssKiB = 0, sampled = 0;
+  for (const id of ids) {
+    assert.match(id, /^[1-9]\d{0,8}$/);
+    try {
+      const status = readFileSync('/proc/' + id + '/smaps_rollup', 'utf8');
+      const field = /^Pss:\s+(\d+) kB$/m.exec(status);
+      assert.ok(field);
+      pssKiB += Number(field[1]);
+      sampled++;
+    } catch (error) {
+      if (error.code !== 'ENOENT' && error.code !== 'ESRCH') throw error;
+    }
+  }
+  assert.ok(sampled && Number.isSafeInteger(pssKiB) && pssKiB > 0);
+  return { pssKiB, sampled, exitedBeforeRead: ids.length - sampled };
 }
 
 // Installed before application code. Observe the real worker without changing
@@ -233,9 +282,10 @@ try {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const chrome = '/opt/google/chrome/google-chrome';
   const version = execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).trim();
+  const matrix = process.env.WORKER_MATRIX === 'true';
   browser = spawn(chrome, ['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu',
     '--disable-background-networking','--disable-extensions','--enable-precise-memory-info','--remote-debugging-port=0',
-    '--user-data-dir=' + join(temp, 'chrome'), 'about:blank'], { stdio: ['ignore','ignore','pipe'] });
+    '--user-data-dir=' + join(temp, 'chrome'), 'about:blank'], { detached: matrix, stdio: ['ignore','ignore','pipe'] });
   exited = new Promise(resolve => browser.once('exit', resolve));
   const endpoint = await new Promise((resolve, reject) => {
     let output = ''; const timer = setTimeout(() => reject(Error('CHROME_TIMEOUT')), 15000);
@@ -250,7 +300,18 @@ try {
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
   let id = 0; const pending = new Map();
   socket.onmessage = event => {
-    const message = JSON.parse(event.data), waiter = pending.get(message.id); if (!waiter) return;
+    const message = JSON.parse(event.data);
+    if (matrix && message.method === 'Runtime.bindingCalled' && message.params.name === 'measureSession' &&
+        message.params.payload === 'idle' && samples < 8) {
+      samples++;
+      let sample = null;
+      try { sample = chromeSessionMemory(browser.pid); }
+      catch (error) { console.log('SESSION_SAMPLE_ERROR=' + (error.code || 'INVALID_SAMPLE')); }
+      void send('Runtime.evaluate', { contextId: message.params.executionContextId,
+        expression: 'window.finishSample(' + JSON.stringify(sample) + ')' }).catch(() => {});
+      return;
+    }
+    const waiter = pending.get(message.id); if (!waiter) return;
     pending.delete(message.id); clearTimeout(waiter.timer);
     if (message.error) waiter.reject(Error(message.error.message)); else waiter.resolve(message.result);
   };
@@ -259,7 +320,11 @@ try {
     pending.set(key, { resolve, reject, timer }); socket.send(JSON.stringify({ id: key, method, params }));
   });
   await send('Page.enable');
-  const matrix = process.env.WORKER_MATRIX === 'true';
+  let samples = 0;
+  if (matrix) {
+    await send('Runtime.enable');
+    await send('Runtime.addBinding', { name: 'measureSession' });
+  }
   const probe = matrix ? workerMatrixProbe : browserProbe;
   await send('Page.addScriptToEvaluateOnNewDocument', { source: '(' + probe.toString() + ')()' });
   const url = 'http://127.0.0.1:' + server.address().port + '/crystal-developer/';
@@ -279,12 +344,15 @@ try {
   const report = observed.result.value;
   if (matrix) {
     assert.equal(report.measured, 72);
+    assert.equal(samples, 8);
+    assert.equal(report.warmCancellationRequests, 7);
+    assert.equal(report.batches.filter(batch => batch.held?.pssKiB > 0).length, 6);
     assert.equal(report.batches.length, 9);
     assert.equal(report.cancellation.terminated, 2);
     assert.ok(report.batches.every(batch => batch.completed === 8 && Number.isFinite(batch.elapsedMs) && batch.elapsedMs > 0));
     console.log('MMFF94_WORKERS=' + JSON.stringify({ sourceCommit: process.env.EXPECTED_SHA, runId: process.env.GITHUB_RUN_ID,
       browser: version, buildSHA256: built.manifestSHA256, ...report, scientificQualification: false,
-      scope: 'Fixed worker messages on hosted loopback. Wall time includes requests and replies, excludes teardown. One sample per setting. No UI, process memory, hardware parallelism or deployment claim.' }));
+      scope: 'Hosted loopback. One wall time per setting excluding sampling and final teardown. Linux proportional resident memory of the Chrome session at idle barriers, excluding separate sessions. No peak, per-worker allocation, device or deployment claim.' }));
     assert.ok(report.batches.every(batch => batch.withinTolerance), 'ENERGY_PARITY');
   } else {
   assert.equal(report.cid, '8857'); assert.equal(report.denominators.completed, 2);
