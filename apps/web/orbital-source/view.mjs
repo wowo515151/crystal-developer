@@ -21,6 +21,8 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
       <label>First j (0–46) <input data-part="al-j" type="number" min="0" max="46" step="1" value="23"></label>
       <label>Layer k (0–49) <input data-part="al-k" type="number" min="0" max="49" step="1" value="25"></label>
       <button data-part="al-patch" type="button">Prepare 16 indices</button>
+      <label>Second layer (0–49) <input data-part="al-second" type="number" min="0" max="49" step="1" value="26"></label>
+      <button data-part="al-compare" type="button">Prepare both layers (32 indices)</button>
     </fieldset>
     <label>Linear grid indices, comma separated <input data-part="indices" value="0,1" maxlength="250" aria-describedby="${id}-indices-error" aria-invalid="false"></label>
     <span id="${id}-indices-error" data-part="indices-error"></span>
@@ -31,6 +33,11 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
     <section data-part="sample-panel" hidden>
       <h3 data-part="sample-label"></h3>
       <p data-part="sample-scope"></p>
+      <table data-part="comparison" hidden>
+        <caption data-part="difference-label"></caption>
+        <thead><tr><th scope="col">i, j</th><th scope="col" data-part="first-layer"></th><th scope="col" data-part="second-layer"></th><th scope="col">Second − first</th></tr></thead>
+        <tbody data-part="differences"></tbody>
+      </table>
       <table>
         <caption data-part="grid-profile"></caption>
         <thead><tr><th scope="col">Index</th><th scope="col">i, j, k</th><th scope="col">X (Å)</th><th scope="col">Y (Å)</th><th scope="col">Z (Å)</th><th scope="col" data-part="sample-unit"></th></tr></thead>
@@ -47,6 +54,26 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
   const current = token => !disposed && token === epoch;
   const status = text => { el('status').textContent = text; };
   const show = value => { el('raw').textContent = JSON.stringify(value, null, 2); };
+  function compareLayers(samples, units) {
+    if (samples.length !== 32) return;
+    const first = samples[0].linearIndex % 50, second = samples[16].linearIndex % 50;
+    const pairs = samples.slice(0, 16).map((a, n) => [a, samples[n + 16]]);
+    if (first === second || !pairs.every(([a,b]) => a.linearIndex % 50 === first &&
+      b.linearIndex === a.linearIndex - first + second)) return;
+    el('first-layer').textContent = 'k = ' + first;
+    el('second-layer').textContent = 'k = ' + second;
+    el('difference-label').textContent = 'Pointwise density difference (' + units +
+      ', assumed) at matching grid indices. This is a sample comparison, not an integrated charge.';
+    for (const [a,b] of pairs) {
+      const row = el('differences').insertRow();
+      const key = document.createElement('th');
+      key.scope = 'row';
+      key.textContent = [Math.floor(a.linearIndex / 2500), Math.floor(a.linearIndex / 50) % 50].join(', ');
+      row.append(key);
+      for (const value of [a.value, b.value, b.value - a.value]) row.insertCell().textContent = String(value);
+    }
+    el('comparison').hidden = false;
+  }
   function renderPoints(observation) {
     const { grid, samples, field, dataset } = observation;
     if (grid.coordinateUnits !== 'angstrom') return;
@@ -71,6 +98,7 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
       (dataset.id === 'materials-cloud-al-neutral' ? 'Density units are assumed. This field does not identify orbital contributions.' :
         'These samples alone do not establish normalization or phase.');
     el('points').replaceChildren(rows);
+    if (dataset.id === 'materials-cloud-al-neutral') compareLayers(samples, field.units);
     el('sample-panel').hidden = false;
   }
   function fieldError(name, message = '') {
@@ -83,6 +111,8 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
     epoch++; publication++; pending = 0; controller?.abort(); controller = null; live = null;
     el('raw').textContent = '';
     el('sample-panel').hidden = true;
+    el('comparison').hidden = true;
+    for (const name of ['differences','first-layer','second-layer','difference-label']) el(name).replaceChildren();
     for (const name of ['points','sample-label','sample-scope','sample-unit','grid-profile']) el(name).replaceChildren();
     el('save').disabled = true; el('cancel').disabled = true;
   }
@@ -108,21 +138,29 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
     el('al-controls').hidden = el('dataset').value !== 'materials-cloud-al-neutral' ||
       el('field').value !== 'neutral-electron-density';
   }
-  for (const key of ['al-i','al-j','al-k']) el(key).oninput = () => {
+  for (const key of ['al-i','al-j','al-k','al-second']) el(key).oninput = () => {
     invalidate(); el('indices').value = ''; fieldError('indices');
     status('Patch changed. Prepare its indices before inspecting.');
   };
-  el('al-patch').onclick = () => {
+  function preparePatch(compare) {
     if (disposed || el('al-controls').hidden) return;
     invalidate(); el('indices').value = '';
     const controls = ['al-i','al-j','al-k'].map(el);
+    if (compare) controls.push(el('al-second'));
     const invalid = controls.find(item => !Number.isInteger(item.valueAsNumber) || !item.validity.valid);
     if (invalid) { invalid.focus(); status('Enter integer i and j from 0 to 46 and k from 0 to 49.'); return; }
-    const [i,j,k] = controls.map(item => item.valueAsNumber);
-    const indices = Array.from({ length: 16 }, (_, n) => ((i + Math.floor(n / 4)) * 50 + j + n % 4) * 50 + k);
+    const [i,j,k,second] = controls.map(item => item.valueAsNumber);
+    if (compare && k === second) {
+      el('al-second').focus(); status('Choose two distinct layers.'); return;
+    }
+    const layers = compare ? [k,second] : [k];
+    const indices = layers.flatMap(layer => Array.from({ length: 16 }, (_, n) =>
+      ((i + Math.floor(n / 4)) * 50 + j + n % 4) * 50 + layer));
     el('indices').value = indices.join(','); fieldError('indices');
-    status('Layer ' + k + ' prepared. Choose Inspect field to read these samples.');
-  };
+    status('Prepared k = ' + layers.join(' and ') + '. Choose Inspect field to read these samples.');
+  }
+  el('al-patch').onclick = () => preparePatch(false);
+  el('al-compare').onclick = () => preparePatch(true);
   el('dataset').onchange = () => { invalidate(); fieldError('indices'); fields(); status('Selection changed. Inspect explicitly.'); };
   el('field').onchange = el('indices').oninput = () => { invalidate(); togglePatch(); fieldError('indices'); status('Selection changed. Inspect explicitly.'); };
   el('package').oninput = () => { invalidate(); fieldError('package'); status('Package changed. Inspect explicitly.'); };
@@ -221,7 +259,7 @@ export function mountOrbitalSource(root, { save, inspectSaved, exportPackage, in
     for (const name of ['dataset', 'field', 'indices', 'package', 'cancel', 'list', 'inspect', 'save', 'saved', 'reopen', 'export']) {
       const node = el(name); node.onclick = node.onchange = node.oninput = null;
     }
-    for (const name of ['al-i','al-j','al-k','al-patch']) el(name).onclick = el(name).oninput = null;
+    for (const name of ['al-i','al-j','al-k','al-second','al-patch','al-compare']) el(name).onclick = el(name).oninput = null;
   }
   return { invalidate, dispose };
 }

@@ -201,8 +201,22 @@ function workerMatrixProbe() {
     const pointRows = [...field('points').rows].map(row => [...row.cells].map(c => c.textContent));
     check(pointRows.length === 16 && pointRows.every((row, i) => Number(row[0]) === indices[i] &&
       Number(row[5]) === orbitalData.samples[i].value), 'FIELD_OBSERVATIONS');
+    setGrid('al-second',49); field('al-compare').click();
+    check(!field('indices').value && field('comparison').hidden && field('save').disabled, 'FIELD_DUPLICATE_LAYER');
+    setGrid('al-second',17); field('al-compare').click();
+    check(field('indices').value.split(',').length === 32 && !field('raw').textContent, 'FIELD_PAIR_INERT');
+    field('inspect').click();
+    await wait(() => !field('sample-panel').hidden || field('status').textContent.includes('unavailable'), 'FIELD_PAIR');
+    const paired = [...field('points').rows].map(row => [...row.cells].map(c => c.textContent));
+    const differences = [...field('differences').rows].map(row => [...row.cells].map(c => c.textContent));
+    check(!field('comparison').hidden && field('first-layer').textContent === 'k = 49' &&
+      field('second-layer').textContent === 'k = 17' && paired.length === 32 && differences.length === 16 &&
+      differences.every(([ij,a,b,d], i) => ij === pointRows[i][1].slice(0,-4) &&
+        a === pointRows[i][5] && b === paired[16+i][5] && Number(d) === Number(b) - Number(a)) &&
+      differences.some(row => Number(row[3]) !== 0), 'FIELD_DIFFERENCES');
     setGrid('al-k', 0);
-    check(!field('points').childElementCount && field('sample-panel').hidden && field('save').disabled &&
+    check(!field('points').childElementCount && field('comparison').hidden && !field('differences').childElementCount &&
+      field('sample-panel').hidden && field('save').disabled &&
       !field('raw').textContent && !field('indices').value, 'FIELD_RESET');
     field('indices').value = '0,1';
     field('indices').dispatchEvent(new Event('input'));
@@ -351,7 +365,7 @@ function workerMatrixProbe() {
       return { synthetic: true, requested: 5, excluded: 1, completed: checked, createdForFirstBatch: 1,
         screening: { requested: 5, ready: 4, missingProperties: 1, workerMessages: 0, staleSuppressed: true },
         ownedEntryMounted: true, fixedModuleParity: true, unknownQueryRejected: true,
-        orbital: { pointRows, manual, compressedSHA256: orbitalData.field.compressedSHA256, staleCleared: true },
+        orbital: { pointRows: paired, manual, differences, compressedSHA256: orbitalData.field.compressedSHA256, staleCleared: true },
         picker: { ordered: true, duplicateSkipped: true, invalidPreserved: true, cap: 16, replaceSingle: true },
         recovery: { requested: 16, excluded: 12, dispatchFailed: 1, completed: 3, workerReplaced: true },
         staleCleared: true, cancellation: true, totalWorkers: started, terminationCalls: stopped };
@@ -862,7 +876,7 @@ try {
     const numbers = lines.slice(6 + n).join(' ').trim().split(/\s+/);
     assert.equal(numbers.length, 125000);
     for (const [index, cells] of [...observation.pointRows, ...observation.manual].entries()) {
-      const ijk = index < 16 ? [46 + Math.floor(index / 4), 46 + index % 4, 49] : [0,0,index - 16];
+      const ijk = index < 32 ? [46 + Math.floor(index % 16 / 4), 46 + index % 4, index < 16 ? 49 : 17] : [0,0,index - 32];
       const linear = ijk[0] * 2500 + ijk[1] * 50 + ijk[2];
       const coords = origin.map((value, axis) => (value + axes.reduce((total, vector, dim) =>
         total + vector[axis + 1] * ijk[dim], 0)) * 0.529177210903);
@@ -871,7 +885,13 @@ try {
       assert.ok(coords.every((v, j) => Math.abs(v - Number(cells[j + 2])) <= 0.00000051));
       assert.equal(Number(cells[5]), Math.fround(Number(numbers[linear])));
     }
-    report.panel.orbital = { samplesChecked: 18, layer: 49, lastIndex: 124999, staleCleared: observation.staleCleared,
+    assert.equal(observation.differences.length, 16);
+    for (const [i, cells] of observation.differences.entries()) {
+      const base = (46 + Math.floor(i / 4)) * 2500 + (46 + i % 4) * 50;
+      const first = Math.fround(Number(numbers[base + 49])), second = Math.fround(Number(numbers[base + 17]));
+      assert.deepEqual(cells.slice(1).map(Number), [first, second, second - first]);
+    }
+    report.panel.orbital = { samplesChecked: 34, layers: [49,17], differencesChecked: 16, lastIndex: 124999, staleCleared: observation.staleCleared,
       sourceSHA256: observation.compressedSHA256, componentToleranceAngstrom: 0.00000051,
       scalarParity: 'Float32', unknownScalarQualification: true };
     assert.equal(report.measured, 72);
