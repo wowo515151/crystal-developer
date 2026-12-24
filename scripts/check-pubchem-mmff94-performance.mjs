@@ -201,6 +201,10 @@ function workerMatrixProbe() {
     const pointRows = [...field('points').rows].map(row => [...row.cells].map(c => c.textContent));
     check(pointRows.length === 16 && pointRows.every((row, i) => Number(row[0]) === indices[i] &&
       Number(row[5]) === orbitalData.samples[i].value), 'FIELD_OBSERVATIONS');
+    byId('title').value = 'Hosted aluminium density layer study';
+    byId('create').click();
+    await wait(() => /^project:[a-f0-9-]{36} · revision 1 · /.test(byId('project-state').textContent), 'FIELD_PROJECT');
+    const sourceProjectId = byId('project-state').textContent.split(' · ')[0];
     setGrid('al-second',49); field('al-compare').click();
     check(!field('indices').value && field('comparison').hidden && field('save').disabled, 'FIELD_DUPLICATE_LAYER');
     setGrid('al-second',17); field('al-compare').click();
@@ -214,6 +218,65 @@ function workerMatrixProbe() {
       differences.every(([ij,a,b,d], i) => ij === pointRows[i][1].slice(0,-4) &&
         a === pointRows[i][5] && b === paired[16+i][5] && Number(d) === Number(b) - Number(a)) &&
       differences.some(row => Number(row[3]) !== 0), 'FIELD_DIFFERENCES');
+    field('save').click();
+    await wait(() => field('status').textContent.startsWith('Observation retained in '), 'FIELD_SAVE');
+    field('saved').click();
+    await wait(() => field('status').textContent === 'Saved observations inspected as untrusted data.', 'FIELD_SAVED_READBACK');
+    const savedEvidence = JSON.parse(field('raw').textContent);
+    const savedRows = savedEvidence.entries.filter(row => row.status === 'integrity-checked-untrusted');
+    check(savedEvidence.authority === 'none' && savedEvidence.executed === false && savedRows.length === 1,
+      'FIELD_SAVED_AUTHORITY');
+    const savedRecord = savedRows[0].record;
+    check(savedRecord.projectId === sourceProjectId && savedRecord.plan.request.indices.length === 32 &&
+      savedRecord.observation.samples.length === 32 &&
+      savedRecord.plan.request.indices.every((index, i) => index === Number(paired[i][0]) &&
+        savedRecord.observation.samples[i].linearIndex === index &&
+        savedRecord.observation.samples[i].value === Number(paired[i][5])) &&
+      savedRecord.observation.field.quantity === 'electron-density', 'FIELD_SAVED_ORDER');
+    const originalRecordSHA256 = savedRecord.sha256;
+    field('export').click();
+    await wait(() => field('package').value.length > 0 && field('status').textContent === 'Project package exported to text.', 'FIELD_EXPORT');
+    const packageText = field('package').value;
+    field('reopen').click();
+    await wait(() => field('status').textContent === 'Package inspected without execution.', 'FIELD_PACKAGE_INSPECT');
+    const packageReadback = JSON.parse(field('raw').textContent);
+    const packagedRows = packageReadback.evidence.entries.filter(row => row.status === 'integrity-checked-untrusted');
+    check(packageReadback.originalProjectId === sourceProjectId && packageReadback.imported === false &&
+      packageReadback.executed === false && packageReadback.authority === 'none' &&
+      packagedRows.length === 1 && packagedRows[0].record.sha256 === originalRecordSHA256 &&
+      packagedRows[0].record.plan.request.indices.join(',') === savedRecord.plan.request.indices.join(','),
+      'FIELD_PACKAGE_IDENTITY');
+    const restorePanel = byId('project-restore-panel');
+    const restorePart = name => restorePanel.querySelector('[data-part="' + name + '"]');
+    restorePart('text').value = packageText;
+    restorePart('text').dispatchEvent(new Event('input'));
+    restorePart('inspect').click();
+    await wait(() => restorePart('status').textContent.startsWith('{') && !restorePart('restore').disabled,
+      'FIELD_IMPORT_INSPECT');
+    const inspectedImport = JSON.parse(restorePart('status').textContent);
+    check(inspectedImport.originalProjectId === sourceProjectId && inspectedImport.executed === false &&
+      inspectedImport.replayPerformed === false, 'FIELD_IMPORT_PREFLIGHT');
+    restorePart('restore').click();
+    await wait(() => restorePart('status').textContent.includes('Committed as a new project; open explicitly'),
+      'FIELD_IMPORT_COMMIT');
+    const restored = JSON.parse(restorePart('status').textContent);
+    check(restored.importedInert === true && restored.executed === false && restored.replayPerformed === false &&
+      restored.projectId !== sourceProjectId, 'FIELD_IMPORT_AUTHORITY');
+    restorePart('open').click();
+    await wait(() => byId('project-state').textContent.startsWith(restored.projectId + ' · '), 'FIELD_IMPORT_OPEN');
+    field('saved').click();
+    await wait(() => field('status').textContent === 'Saved observations inspected as untrusted data.', 'FIELD_IMPORTED_READBACK');
+    const importedEvidence = JSON.parse(field('raw').textContent);
+    const importedRows = importedEvidence.entries.filter(row => row.status === 'integrity-checked-untrusted');
+    check(importedEvidence.authority === 'none' && importedEvidence.executed === false && importedRows.length === 1 &&
+      importedRows[0].record.sha256 === originalRecordSHA256 &&
+      importedRows[0].record.plan.request.indices.join(',') === savedRecord.plan.request.indices.join(',') &&
+      importedRows[0].record.observation.samples.every((sample, i) => sample.linearIndex === Number(paired[i][0]) &&
+        sample.value === Number(paired[i][5])), 'FIELD_IMPORTED_ORDER');
+    const projectRoundTrip = { saved: true, sampleCount: 32, layerOrder: [49,17],
+      indicesOrdered: true, sourceProjectId, restoredProjectId: restored.projectId,
+      recordSHA256: originalRecordSHA256, exportInspected: true, importedInert: true,
+      executed: false, replayPerformed: false, readbackIntegrityCheckedUntrusted: true };
     setGrid('al-k', 0);
     check(!field('points').childElementCount && field('comparison').hidden && !field('differences').childElementCount &&
       field('sample-panel').hidden && field('save').disabled &&
@@ -365,7 +428,8 @@ function workerMatrixProbe() {
       return { synthetic: true, requested: 5, excluded: 1, completed: checked, createdForFirstBatch: 1,
         screening: { requested: 5, ready: 4, missingProperties: 1, workerMessages: 0, staleSuppressed: true },
         ownedEntryMounted: true, fixedModuleParity: true, unknownQueryRejected: true,
-        orbital: { pointRows: paired, manual, differences, compressedSHA256: orbitalData.field.compressedSHA256, staleCleared: true },
+        orbital: { pointRows: paired, manual, differences, projectRoundTrip,
+          compressedSHA256: orbitalData.field.compressedSHA256, staleCleared: true },
         picker: { ordered: true, duplicateSkipped: true, invalidPreserved: true, cap: 16, replaceSingle: true },
         recovery: { requested: 16, excluded: 12, dispatchFailed: 1, completed: 3, workerReplaced: true },
         staleCleared: true, cancellation: true, totalWorkers: started, terminationCalls: stopped };
@@ -886,12 +950,20 @@ try {
       assert.equal(Number(cells[5]), Math.fround(Number(numbers[linear])));
     }
     assert.equal(observation.differences.length, 16);
+    assert.equal(observation.projectRoundTrip.sampleCount, 32);
+    assert.deepEqual(observation.projectRoundTrip.layerOrder, [49,17]);
+    assert.equal(observation.projectRoundTrip.indicesOrdered, true);
+    assert.equal(observation.projectRoundTrip.importedInert, true);
+    assert.equal(observation.projectRoundTrip.executed, false);
+    assert.equal(observation.projectRoundTrip.replayPerformed, false);
+    assert.equal(observation.projectRoundTrip.readbackIntegrityCheckedUntrusted, true);
     for (const [i, cells] of observation.differences.entries()) {
       const base = (46 + Math.floor(i / 4)) * 2500 + (46 + i % 4) * 50;
       const first = Math.fround(Number(numbers[base + 49])), second = Math.fround(Number(numbers[base + 17]));
       assert.deepEqual(cells.slice(1).map(Number), [first, second, second - first]);
     }
-    report.panel.orbital = { samplesChecked: 34, layers: [49,17], differencesChecked: 16, lastIndex: 124999, staleCleared: observation.staleCleared,
+    report.panel.orbital = { samplesChecked: 34, layers: [49,17], differencesChecked: 16, lastIndex: 124999,
+      projectRoundTrip: observation.projectRoundTrip, staleCleared: observation.staleCleared,
       sourceSHA256: observation.compressedSHA256, componentToleranceAngstrom: 0.00000051,
       scalarParity: 'Float32', unknownScalarQualification: true };
     assert.equal(report.measured, 72);
