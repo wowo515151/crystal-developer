@@ -121,3 +121,10 @@ hashed field. The table shows saved and current values and checks the dataset,
 field, units, compressed source digest, manifest and every scalar sample.
 Changing projects or cancelling clears the comparison. The check uses the
 current field and browser build and does not reproduce the historical runtime.
+
+Hosted Chrome [run 51597080239](https://github.com/wowo515151/crystal-developer/actions/runs/51597080239)
+opened the restored layer pair, matched all 32 saved values at their original
+ordered indices, then cancelled a second comparison and checked that its
+display cleared. It also independently decoded 34 CUBE samples and checked
+the 16 layer differences. The imported observation stayed untrusted and was
+not executed. No historical runtime replay was attempted.
