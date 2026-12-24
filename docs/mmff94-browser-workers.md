@@ -33,6 +33,20 @@ these times. The report records browser isolation and shared-memory
 availability on the runner's loopback server. Public Pages and physical
 device performance require separate checks.
 
+The retained actual-Pages readiness report for run
+[46566000136](https://github.com/wowo515151/crystal-developer/actions/runs/46566000136),
+source `166f214196ebc497618131858527619ff7912aa5`, exercised the public
+`https://wowo515151.github.io/crystal-developer/` origin. Its Chromium
+standalone cold pass recorded `crossOriginIsolated: false`; the sampled
+`index.html` response recorded null `cross-origin-opener-policy` and
+`cross-origin-embedder-policy` headers. That older probe did not read
+`SharedArrayBuffer`, so it provides no direct Pages observation of its
+presence or absence. The retained worker benchmark below is hosted loopback
+and separately observed no `SharedArrayBuffer`; it cannot fill that Pages
+evidence gap. The readiness probe now records both `crossOriginIsolated` and
+`typeof SharedArrayBuffer` for future exact-release Pages evidence. No Pages
+release is implied by this instrumentation change.
+
 ## Idle memory and cancellation after use
 
 The [second run](https://github.com/wowo515151/crystal-developer/actions/runs/51578034129) used the same

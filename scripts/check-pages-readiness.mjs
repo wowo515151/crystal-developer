@@ -129,7 +129,9 @@ try {
           };
           const webgl2 = probe('webgl2'), webgl1 = probe('webgl');
           return { worker: typeof Worker === 'function', wasm: typeof WebAssembly === 'object', bigint: typeof BigInt === 'function', cryptoSubtle: !!crypto.subtle,
-            webgl: webgl1.available || webgl2.available, webgl1, webgl2, secureContext: isSecureContext, crossOriginIsolated, userAgent: navigator.userAgent, hardwareConcurrency: navigator.hardwareConcurrency, deviceMemory: navigator.deviceMemory ?? null };
+            webgl: webgl1.available || webgl2.available, webgl1, webgl2, secureContext: isSecureContext,
+            crossOriginIsolated, sharedArrayBuffer: typeof SharedArrayBuffer === 'function', userAgent: navigator.userAgent,
+            hardwareConcurrency: navigator.hardwareConcurrency, deviceMemory: navigator.deviceMemory ?? null };
         });
         assert.equal(observed.capabilities.worker, true); assert.equal(observed.capabilities.wasm, true); assert.equal(observed.capabilities.bigint, true); assert.equal(observed.capabilities.secureContext, true);
         phase = temperature + '-study';
@@ -218,7 +220,7 @@ try {
     const file = knownFiles.get(name), bytes = await publicBytes(name, file.bytes + 1); assert.equal(bytes.length, file.bytes); assert.equal(sha(bytes), file.sha256, 'actual public browser asset changed');
   }
   report.verifiedRequestedAssets = [...seenAssets].sort(); report.requiredResponseBaseline = responseBaseline;
-  report.responsePolicyObservation = 'Selected HTML/Worker/WASM security headers are observed values, null when absent. HTML meta CSP does not establish Worker-response CSP, COOP/COEP/CORP, or arbitrary configured response headers.';
+  report.responsePolicyObservation = 'Selected HTML/Worker/WASM security headers are observed values, null when absent. Browser crossOriginIsolated and SharedArrayBuffer presence are recorded independently. HTML meta CSP does not establish Worker-response CSP, COOP/COEP/CORP, or arbitrary configured response headers.';
   report.inventoryPayloadBytes = inventory.files.reduce((sum, file) => sum + file.bytes, 0);
   report.inventorySelfBytes = report.publicFetches.find(file => file.path === 'asset-inventory.json').bytes;
   report.publishedBytes = report.inventoryPayloadBytes + report.inventorySelfBytes;
