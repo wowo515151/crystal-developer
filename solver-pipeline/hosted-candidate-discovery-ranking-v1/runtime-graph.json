@@ -68,6 +68,6 @@
     "packages/sdk/src/ranking-agent.mjs": "82b569380231b01395e8c9405b7c38a319293aaa7998e95dcd1278c835c0b3b9",
     "packages/sdk/src/ranking-native.mjs": "a32b916cecc954ffd97de03c5f8e501055b51bffc544162969ad89e9b0154b02",
     "packages/thermoelectric/src/scalar.ts": "b83bf442068058c50a7443aed50c82ef55b1143fc5b076f86cf6cb90484b079d",
-    "tests/candidate-discovery-ranking-bounded.mjs": "27bc983c9b4cff87038a2d965699586553f05418409e3afe47f686bd536eecfa"
+    "tests/candidate-discovery-ranking-bounded.mjs": "016875e98bde87e2f6beaa4a586fef3602f1395a5aa3b117c013b1d97656cbb7"
   }
 }

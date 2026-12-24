@@ -55,7 +55,7 @@ export async function checkCandidateDiscoveryRanking() {
     assert.equal((await rankNativeCandidates(ranking,aborted)).state,'cancelled');
     assert.equal(JSON.parse(await dispatchRankingAgent(envelope('ranking.evaluate',ranking),aborted)).error.code,'CANCELLED');
     assert.equal(JSON.parse(await dispatchCandidateAgent(envelope('candidates.generate',choices[0]),aborted)).error.code,'CANCELLED');
-    await assert.rejects(()=>host.run({...request,entries:[]}),{code:'VALIDATION_FAILED'});
+    assert.throws(()=>host.run({...request,entries:[]}),{code:'VALIDATION_FAILED'});
     assert.equal(JSON.parse(await dispatchRankingAgent(envelope('ranking.evaluate',{...ranking,maxWork:0}))).ok,false);
     assert.equal(fetches,0);
     return {requestSHA256:sha(request),evidenceSHA256:e.evidenceSHA256,rankingSHA256:sha(ranked),

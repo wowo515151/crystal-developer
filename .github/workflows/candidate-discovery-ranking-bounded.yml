@@ -22,7 +22,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           GITHUB_TOKEN: ${{ github.token }}
-          PROFILE_SHA256: 643650ce333df845f55e3c26473f70666253b4347d537683ef5caa43f0b5d671
+          PROFILE_SHA256: 2f4ebe3ae3576ee5b726f93a5469fb345f6acdaf57fa776d7e51cf4ec9c09027
           RUNNER_SHA256: e5ff50d58323118f38b0d4863d601ec594136fb51e7fbd16d36e1ec880fc35a9
         shell: bash
         run: |
@@ -64,7 +64,7 @@ jobs:
       - name: Verify bounded discovery and missing-evidence ranking
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
-          PROFILE_SHA256: 643650ce333df845f55e3c26473f70666253b4347d537683ef5caa43f0b5d671
+          PROFILE_SHA256: 2f4ebe3ae3576ee5b726f93a5469fb345f6acdaf57fa776d7e51cf4ec9c09027
         shell: bash
         run: |
           set -euo pipefail
