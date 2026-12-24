@@ -21,6 +21,27 @@ of the in-plane n-type thermopower at room temperature for 3, 6 and
 from the target. The superlattice results describe different structures.
 [Hinsche et al., Fig. 3 and discussion](https://arxiv.org/pdf/1206.4078#page=5)
 
+### Independent Bi₂Te₃ measurement check
+
+Recatala-Gomez et al. measured electrodeposited Bi₂Te₃ thin films.
+Their temperature-dependent Seebeck measurement is in-plane. A room-
+temperature Hall measurement was possible on only one exfoliated specimen
+(Sample 2); the authors report a carrier concentration of 8.7 × 10²⁰ cm⁻³
+and associate it with Seebeck coefficient −11.8 µV/K. The Hall result is
+for the exfoliated film, not a bulk single crystal. The paper notes that
+removing and transferring the film may alter its structure or electronic
+properties. The Seebeck series is a film measurement and does not provide
+a 600 K bulk value. No transformation from its in-plane measurement to
+the JARVIS zz column is justified.
+[Recatala-Gomez et al. (2020), results and methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7578806/)
+
+This is a useful same-order-of-magnitude carrier-density context point,
+not a matched independent reference. The reported Hall concentration is
+at room temperature. The available report does not establish a matching
+600 K Hall concentration or map the JARVIS tensor column to the film's
+laboratory measurement direction. The computed bulk observation at
+10²⁰ cm⁻³ and 600 K therefore remains unvalidated.
+
 ### Next retained candidate
 
 For Si, [JVASP-1002](https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-1002.html)
@@ -32,15 +53,6 @@ values remove the diagonal choice for this one reproduction check.
 They supply no evidence about general tensor orientation, missing
 off-diagonal terms or independent accuracy. Keep the one-site Si cell
 JVASP-7577 separate.
-
-The [2015 single-crystal Si study](https://doi.org/10.7567/JJAP.54.071301)
-reports measurements spanning 10¹⁸ to 10²⁰ cm⁻³ and room temperature
-to above 1000 K. The abstract establishes a search range. It does not
-identify an exact 600 K sample at 10²⁰ cm⁻³. Require sample-specific
-phosphorus activation, measured carrier density and temperature, crystal
-orientation, sign, calibration and uncertainty. Distinguish nominal donor
-concentration from mobile carrier concentration. Neither candidate has a
-matched independent value in this review.
 
 ### Independent Si measurement check
 
