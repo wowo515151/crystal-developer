@@ -5,6 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import { parseCube } from '../../dataviewer/orbitals/volume.mjs';
 import { listNativeOrbitalSources, inspectNativeOrbitalSource } from '../../packages/sdk/src/orbital-source-native.mjs';
 import { dispatchOrbitalSourceAgent } from '../../packages/sdk/src/orbital-source-agent.mjs';
+import { inspectNativeOrbitalSource as inspectHeadlessOrbitalSource } from '../../apps/headless/src/native-orbital-source-host.mjs';
 
 const water = 'water-b3lyp-631gstar';
 const methane = 'methane-b3lyp-631gstar';
@@ -74,6 +75,14 @@ export async function runNativeOrbitalSourceCases(run) {
       await assert.rejects(inspectNativeOrbitalSource(request(), controller.signal), code('CANCELLED'));
       const reply = JSON.parse(await dispatchOrbitalSourceAgent(command('orbitals.source.inspect', [request()]), controller.signal));
       assert.equal(reply.error.code, 'CANCELLED');
+    });
+    await run('headless host preflight rejects before clone and dispatch', async () => {
+      let getterRead = false;
+      const accessorSelection = { fieldId: 'mo4', indices: [0] };
+      Object.defineProperty(accessorSelection, 'datasetId', { enumerable: true, get() { getterRead = true; return water; } });
+      await assert.rejects(inspectHeadlessOrbitalSource(accessorSelection), code('SERIALIZATION_INVALID'));
+      assert.equal(getterRead, false);
+      await assert.rejects(inspectHeadlessOrbitalSource({ ...request(), indices: Array(33).fill(0) }), code('RESOURCE_LIMIT'));
     });
   } finally { globalThis.fetch = originalFetch; }
 }

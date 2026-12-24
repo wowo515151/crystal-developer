@@ -4,7 +4,8 @@
   "roots": [
     "tests/native-orbital-source/cases.mjs",
     "packages/sdk/src/orbital-source-native.mjs",
-    "packages/sdk/src/orbital-source-agent.mjs"
+    "packages/sdk/src/orbital-source-agent.mjs",
+    "apps/headless/src/native-orbital-source-host.mjs"
   ],
   "files": {
     "apps/headless/src/native-orbital-source-host.mjs": "f5afe863cbeb63dfc171f269c4ad63607af1dd1e43be9e1464a998cc34d1f59e",
@@ -27,7 +28,7 @@
     "packages/runner/src/scheduler.ts": "190aec9efec2b9781247c96d4e450f1000bb12a6e39c1c9016ddb9fb97df48bc",
     "packages/sdk/src/orbital-source-agent.mjs": "6a8c5273266c646258b2e947908be78202fd24d170acd8521b268e7bc18c8b0a",
     "packages/sdk/src/orbital-source-native.mjs": "a1ce17cdbe6bb4e2a3117abbc5d377ebc56b25d70f9c56269f9a34896abb0488",
-    "tests/native-orbital-source/cases.mjs": "79a744134ee38a555ff9060e5f6c7576598018b5cea155f02ce6c3291303622b"
+    "tests/native-orbital-source/cases.mjs": "93bb6cdc21fbec42fd06b0d1448621fd999ba625988bada157777c246734ef26"
   },
   "edges": {
     "apps/headless/src/native-orbital-source-host.mjs": [
@@ -85,7 +86,8 @@
       "node:fs/promises",
       "node:zlib",
       "packages/sdk/src/orbital-source-agent.mjs",
-      "packages/sdk/src/orbital-source-native.mjs"
+      "packages/sdk/src/orbital-source-native.mjs",
+      "apps/headless/src/native-orbital-source-host.mjs"
     ]
   },
   "externalRuntimeImports": [],
@@ -96,6 +98,7 @@
     "water-b3lyp-631gstar/density",
     "methane-b3lyp-631gstar/mo4",
     "closed selection and bounds",
-    "pre-aborted native and agent"
+    "pre-aborted native and agent",
+    "headless host preflight rejects before clone and dispatch"
   ]
 }
