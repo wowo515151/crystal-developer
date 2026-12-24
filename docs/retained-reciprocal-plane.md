@@ -348,3 +348,20 @@ not execute or auto-resume calculations. It is evidence for selection and
 inert-record boundaries, not another reciprocal-plane operator run. Neither
 check establishes orbital physics, electronic transport, measured properties,
 physical phase matching or scientific qualification.
+
+The [direct native SDK walkthrough qualification](https://github.com/wowo515151/crystal-developer/actions/runs/51658340863)
+at source commit `47bceff7843c81245ca79a0474fc81a5c70c567a` ran the exact
+`installed-sdk-example-projection-and-plane` case from the example above.
+It used structure ID
+`jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-104:structure`
+and indices `[0,1,0]`. The hosted report recorded a projected input, completed
+first-party reciprocal-plane operation, and exact serialized-agent parity.
+Assertions also bind the six-site source cell, its structure hash and CC BY
+4.0 attribution, projection digest, output artifact digest and receipt method.
+The run pinned runtime graph SHA-256
+`d2103277c2d5f00e5521b1ad9677fbd7093d7cfbd8b2327af214226c73ce7793` and ran
+the existing source-bound positive and unsupported, invalid and cancelled
+cases. This verifies the native SDK geometry path on that hosted build; it
+does not establish orbital physics, electronic transport, measured
+properties, physical phase matching or scientific qualification. Production
+guest and strict-type checks were not run.
