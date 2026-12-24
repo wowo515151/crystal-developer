@@ -496,7 +496,36 @@ function providerBatchProbe() {
       saved.binding.inputSHA256 === retained.inputSHA256 && saved.binding.resultSHA256 === retained.resultSHA256 &&
       saved.binding.propertiesSHA256 === retained.propertiesSHA256 && !part('batch-rows').childElementCount &&
       part('result').textContent === 'No result.' && part('describe').disabled, 'RESTORED_PARITY');
+    el('mmff94-export').click();
+    await wait(() => el('mmff94-package').value && !el('mmff94-inspect-package').disabled, 'EXPORT');
+    const packageText = el('mmff94-package').value;
+    const size = new TextEncoder().encode(packageText).byteLength;
+    check(size > 0 && size <= 2097152, 'PACKAGE_LIMIT');
+    el('mmff94-inspect-package').click();
+    await wait(() => el('mmff94-package-status').textContent.startsWith('{') && !el('mmff94-inspect-package').disabled, 'PACKAGE');
+    const preview = JSON.parse(el('mmff94-package-status').textContent);
+    check(preview.projectId === retained.projectId && preview.executed === false &&
+      preview.studies.length === 1 && preview.descriptors.length === 1 &&
+      preview.studies[0].cid === saved.cid && preview.studies[0].sha256 === saved.sha256 &&
+      preview.descriptors[0].studySHA256 === saved.sha256 && preview.descriptors[0].sha256 === child.sha256 &&
+      /^[a-f0-9]{64}$/.test(preview.packageSHA256), 'PACKAGE_BINDING');
+    const packages = await import('./apps/web/owned-workbench/pubchem-mmff94-project.js');
+    const restored = await packages.inspectPubChemMMFF94ProjectPackage(packageText);
+    const original = restored.studies.entries[0].record, descriptor = restored.descriptors.entries[0].record;
+    check(restored.executed === false && restored.packageSHA256 === preview.packageSHA256 &&
+      original.capture.cids.length === 4 && original.capture.cids.every((cid, i) => cid === ['702','8857','2244','6334'][i]) &&
+      original.binding.inputSHA256 === retained.inputSHA256 && original.binding.resultSHA256 === retained.resultSHA256 &&
+      descriptor.geometrySHA256 === retained.geometrySHA256 && descriptor.indices.join(',') === '0,1', 'PACKAGE_SOURCE');
+    const changed = packageText.replace(child.sha256, (child.sha256[0] === '0' ? '1' : '0') + child.sha256.slice(1));
+    check(changed !== packageText, 'CHANGE_DIGEST');
+    let rejected = false;
+    try { await packages.inspectPubChemMMFF94ProjectPackage(changed); }
+    catch { rejected = true; }
+    check(rejected && el('mmff94-package').value === packageText && !part('batch-rows').childElementCount &&
+      part('result').textContent === 'No result.' && part('run').disabled, 'PACKAGE_TAMPER');
+    el('mmff94-package').value = '';
     return { cid: saved.cid, studySHA256: saved.sha256, descriptorSHA256: child.sha256,
+      packageSHA256: preview.packageSHA256, bytes: size, sourceRecords: 4, corruptedCopyRejected: rejected,
       geometrySHA256: child.geometrySHA256, indices: child.indices, studies: 1, descriptors: 1, executed: false };
   };
 }
@@ -694,10 +723,15 @@ try {
       assert.ok(restored, 'RELOADED_DOCUMENT');
       const read = await send('Runtime.evaluate', { expression: 'window.inspectRetainedBatch(' + JSON.stringify(retention) + ')',
         awaitPromise: true, returnByValue: true });
-      assert.ok(!read.exceptionDetails, 'REOPEN_BATCH_STUDY');
+      if (read.exceptionDetails) {
+        const code = /^Error: (NEW_DOCUMENT|INERT_RELOAD|REOPEN|COUNT|INSPECT|RESTORED_PARITY|EXPORT|PACKAGE_LIMIT|PACKAGE|PACKAGE_BINDING|PACKAGE_SOURCE|CHANGE_DIGEST|PACKAGE_TAMPER)\n/.exec(
+          read.exceptionDetails.exception?.description || '');
+        throw Error('REOPEN_BATCH_STUDY_' + (code?.[1] || 'UNEXPECTED'));
+      }
       report.reopened = read.result.value;
       assert.equal(report.reopened.studySHA256, retention.studySHA256);
       assert.equal(report.reopened.executed, false);
+      assert.equal(report.reopened.corruptedCopyRejected, true);
     }
     console.log('MMFF94_PROVIDER_BATCH=' + JSON.stringify({ sourceCommit: process.env.EXPECTED_SHA,
       runId: process.env.GITHUB_RUN_ID, browser: version, buildSHA256: built.manifestSHA256, ...report }));
