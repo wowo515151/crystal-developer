@@ -61,7 +61,9 @@ jobs:
             [[ "$(sha256sum "$file" | cut -d ' ' -f 1)" == "$digest" ]]
           done < <(jq -r '.files | to_entries[] | [.key,.value] | @tsv' "$profile")
           export GIT_NO_LAZY_FETCH=1
-          node="$RUNNER_TOOL_CACHE/node/24.24.0/x64/bin/node"
-          [[ -x "$node" ]]
+          node="$(command -v node)"
+          [[ -n "$node" && -x "$node" ]]
+          printf 'Resolved GitHub-hosted Node: %s %s\n' "$node" "$($node --version)"
+          [[ "$($node --version)" == v24.24.0 ]]
           unset NODE_OPTIONS NODE_PATH
           "$node" "$runner"
