@@ -23,11 +23,60 @@ export function mountRetainedPlaneView(root, host) {
   const clear = () => { generation++; controller?.abort(); controller = undefined; prepared = undefined; displayed = undefined;
     el('preview').textContent = ''; el('result').textContent = ''; el('run').disabled = true; el('save').disabled = true; };
   let choices = [];
+  function resetCell() {
+    el('cell').hidden = true;
+    for (const part of ['cell-title','cell-origin','cell-rows','cell-sites','cell-source']) el(part).replaceChildren();
+    el('inspect-cell').disabled = !el('structure').value;
+  }
+  function appendRow(body, label, values) {
+    const row = body.insertRow();
+    const title = document.createElement('th');
+    title.scope = 'row';
+    title.textContent = label;
+    row.append(title);
+    for (const value of values) row.insertCell().textContent = String(value);
+  }
+  async function inspectCell() {
+    const selected = choices.find(row => row.structureId === el('structure').value);
+    if (!selected) return;
+    clear();
+    resetCell();
+    const ctx = capture();
+    try {
+      status('Checking the selected source cell…');
+      const catalogue = await host.openCatalogue();
+      const data = await inspectVerifiedRetainedStructure(catalogue,
+        { operation: 'inspect', structureId: selected.structureId }, ctx.signal);
+      if (!ctx.valid() || el('structure').value !== selected.structureId) return;
+      checkPack(ctx.current, data.pack);
+      const { structure, structureSHA256, pack } = data;
+      const { lattice, sites, periodic, provenance } = structure;
+      if (structure.id !== selected.structureId || lattice.convention !== 'row_vectors' || lattice.unit !== 'angstrom' ||
+          sites.length !== selected.sites || provenance.sources[0].originalRecord !== selected.id)
+        throw Error('Source cell identity unavailable.');
+      el('cell-title').textContent = selected.formula + ' · ' + selected.id + ' · ' + sites.length + ' sites';
+      el('cell-origin').textContent = 'Periodic axes: ' + ['a','b','c'].filter((_, i) => periodic[i]).join(', ') +
+        '. Computed cell from ' + provenance.methodId + '. External phase mapping: ' + provenance.phaseMatch + '.';
+      lattice.vectors.forEach((v, i) => appendRow(el('cell-rows'), ['a','b','c'][i], v.map(x => x.toFixed(6))));
+      sites.forEach((site, i) => appendRow(el('cell-sites'), i + 1, [
+        site.species.map(s => s.element + ' (' + s.occupancy + ')').join(', '),
+        ...site.fractional.map(x => x.toFixed(6))
+      ]));
+      el('cell-source').textContent = JSON.stringify({ pack, structureSHA256, structure, sources: data.sources }, null, 2);
+      el('cell').hidden = false;
+      status('Source cell inspected. Plane geometry requires a separate applicability check.');
+    } catch (error) {
+      if (!ctx.valid()) return;
+      resetCell();
+      status(error.code || 'Source cell unavailable.');
+    }
+  }
   // Versioned filename screen only. The electronic files are separate from the crystal pack.
   const candidates = new Map([
     ['JVASP-1002', 23102750], ['JVASP-48', 23102561], ['JVASP-5', 23102543]
   ]);
   function describeElectronicSource() {
+    resetCell();
     const selected = choices.find(row => row.structureId === el('structure').value);
     const line = el('electronic');
     line.replaceChildren();
@@ -231,6 +280,7 @@ export function mountRetainedPlaneView(root, host) {
   for (const part of ['structure','h','k','l']) el(part).addEventListener('input', changed);
   el('structure').addEventListener('input', describeElectronicSource);
   el('formula').addEventListener('input', filterStructures);
+  el('inspect-cell').addEventListener('click', inspectCell);
   el('load').addEventListener('click', load);
   el('check').addEventListener('click', checkSelection);
   el('run').addEventListener('click', run);

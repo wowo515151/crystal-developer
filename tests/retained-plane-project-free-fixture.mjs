@@ -30,6 +30,7 @@ try {
   if (el('formula').options.length !== 15) throw Error('SELECTION');
   const candidates = new Map([['JVASP-1002',23102750],['JVASP-48',23102561],['JVASP-5',23102543]]);
   const seen = new Set();
+  const cells = [];
   for (const option of [...el('formula').options].slice(1)) {
     filter(option.value);
     if (!el('electronic').hidden || el('electronic').textContent) throw Error('SELECTION');
@@ -41,6 +42,25 @@ try {
       if (seen.has(id)) throw Error('SELECTION');
       seen.add(id);
       choose(id);
+      if (!el('cell').hidden || el('cell-source').textContent || el('inspect-cell').disabled) throw Error('SELECTION');
+      el('inspect-cell').click();
+      await wait(() => !el('cell').hidden || el('status').textContent === 'Source cell unavailable.');
+      const inspected = JSON.parse(el('cell-source').textContent);
+      const structure = inspected.structure;
+      if (structure.id !== cell.value || !el('cell-title').textContent.includes(id) ||
+          !/^[a-f0-9]{64}$/.test(inspected.structureSHA256) || !inspected.sources.length ||
+          el('cell-rows').rows.length !== 3 || el('cell-sites').rows.length !== structure.sites.length ||
+          !el('run').disabled || el('preview').textContent || el('result').textContent) throw Error('SELECTION');
+      for (const [i, vector] of structure.lattice.vectors.entries()) {
+        const row = el('cell-rows').rows[i];
+        if (!vector.every((v, j) => row.cells[j + 1].textContent === v.toFixed(6))) throw Error('SELECTION');
+      }
+      for (const [i, site] of structure.sites.entries()) {
+        const cells = el('cell-sites').rows[i].cells;
+        if (cells[0].textContent !== String(i + 1) || !cells[1].textContent.includes(site.species[0].element) ||
+            !site.fractional.every((value, j) => cells[j + 2].textContent === value.toFixed(6))) throw Error('SELECTION');
+      }
+      cells.push({ structureId: structure.id, hash: inspected.structureSHA256, sites: structure.sites.length });
       const line = el('electronic'), source = line.querySelector('a');
       if (line.hidden || !line.textContent.includes(id) || !line.textContent.includes('Electronic calculation unavailable.') ||
           !el('run').disabled || el('result').textContent) throw Error('SELECTION');
@@ -80,7 +100,8 @@ try {
   const stale = el('run').disabled && !el('preview').textContent && !el('result').textContent;
   const stillProjectless = document.getElementById('project-id').value === '' && el('project-controls').hidden;
   if (!sourceBound || !saveUnavailable || !unsupported || !cancelled || !stale || !stillProjectless) throw Error('ASSERTION');
-  await report({ ok: true, projectlessAtStart, stillProjectless, saveUnavailable, sourceBound, unsupported, cancelled, stale, result });
+  await report({ ok: true, projectlessAtStart, stillProjectless, saveUnavailable, sourceBound, unsupported, cancelled,
+    stale, result, cells });
 } catch (error) {
   const codes = new Set(['PROJECT_PRESENT','LOAD_UNAVAILABLE','SELECTION','AUTO_RUN','ASSERTION']);
   const code = codes.has(error?.message) ? error.message : error?.message === 'TIMEOUT' ? 'TIMEOUT' : 'UNCLASSIFIED';

@@ -121,6 +121,24 @@
       <label>Formula <select data-part="formula" disabled><option value="">All formulas</option></select></label>
       <label>Structure <select data-part="structure"><option value="">Select a retained structure</option></select></label>
       <p data-part="electronic" role="status" hidden></p>
+      <button type="button" data-part="inspect-cell" disabled>Inspect source cell and sites</button>
+      <section data-part="cell" hidden aria-label="Retained source cell">
+        <h3 data-part="cell-title"></h3>
+        <p data-part="cell-origin"></p>
+        <table>
+          <caption>Lattice rows in angstroms</caption>
+          <thead><tr><th scope="col">Vector</th><th scope="col">X</th><th scope="col">Y</th><th scope="col">Z</th></tr></thead>
+          <tbody data-part="cell-rows"></tbody>
+        </table>
+        <details>
+          <summary>Fractional coordinates in source order</summary>
+          <table>
+            <thead><tr><th scope="col">Site</th><th scope="col">Species</th><th scope="col">a</th><th scope="col">b</th><th scope="col">c</th></tr></thead>
+            <tbody data-part="cell-sites"></tbody>
+          </table>
+        </details>
+        <details><summary>Full precision and source identity</summary><pre data-part="cell-source"></pre></details>
+      </section>
       <label>h <input data-part="h" type="number" min="-20" max="20" step="1" value="1"></label>
       <label>k <input data-part="k" type="number" min="-20" max="20" step="1" value="0"></label>
       <label>l <input data-part="l" type="number" min="-20" max="20" step="1" value="0"></label>

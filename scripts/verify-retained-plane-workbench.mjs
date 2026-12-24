@@ -123,10 +123,17 @@ try {
   check(isDeepStrictEqual(report.result, JSON.parse(JSON.stringify(native))), 'BROWSER_NATIVE_RESULT_MISMATCH');
   if (mode === 'project-free') {
     check(report.projectlessAtStart === true && report.stillProjectless === true && report.saveUnavailable === true &&
-      report.sourceBound === true, 'BROWSER_PROJECT_FREE_ASSERTION');
+      report.sourceBound === true && report.cells?.length === listing.structures.length &&
+      new Set(report.cells.map(cell => cell.structureId)).size === 28, 'BROWSER_PROJECT_FREE_ASSERTION');
+    for (const cell of report.cells) {
+      const retained = await inspectRetainedStructure({ operation: 'inspect', structureId: cell.structureId });
+      check(retained.structureSHA256 === cell.hash && retained.structure.sites.length === cell.sites, 'CELL_IDENTITY');
+    }
     result = { commit: expected, runId: process.env.GITHUB_RUN_ID, buildManifestSHA256: built.manifestSHA256,
       fixtureSHA256: sha(fixture), selected: 'JVASP-104', millerIndices: [0,1,0], parity: true,
-      projectlessAtStart: true, stillProjectless: true, saveUnavailable: true, unsupported: true, cancelled: true, stale: true,
+      inspectedCells: report.cells.length, inspectedSites: report.cells.reduce((sum, cell) => sum + cell.sites, 0),
+      projectlessAtStart: true, stillProjectless: true,
+      saveUnavailable: true, unsupported: true, cancelled: true, stale: true,
       scope: 'project-free fixed-pack retained JARVIS geometry; no saved project, physical qualification, or measured-property claim' };
   } else {
   const saved = report.inspected?.evidence;
