@@ -213,8 +213,11 @@ async function study() {
   el('read').click(); await wait(() => !!el('records').textContent);
   const reopened = JSON.parse(el('records').textContent);
   if (comparable(reopened) !== comparable(saved)) throw Error('REOPEN_PARITY');
-  await report({ ok: true, result, displayed, unsupported, cancelled, stale, saveSuppressed,
-    saved, inspected, reopenedParity: true, tamperRejected, packageText, siliconParity: true });
+  // Keep a single copy of the records on the bounded loopback channel.
+  if (comparable(inspected.evidence) !== comparable(saved) || comparable(displayed) !== comparable(result))
+    throw Error('TRANSFER_PARITY');
+  await report({ ok: true, result, unsupported, cancelled, stale, saveSuppressed,
+    inspected, reopenedParity: true, tamperRejected, packageText, siliconParity: true, transferParity: true });
 }
 try {
   await import('../apps/web/owned-workbench/entry.mjs');

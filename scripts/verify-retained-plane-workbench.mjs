@@ -129,11 +129,12 @@ try {
       projectlessAtStart: true, stillProjectless: true, saveUnavailable: true, unsupported: true, cancelled: true, stale: true,
       scope: 'project-free fixed-pack retained JARVIS geometry; no saved project, physical qualification, or measured-property claim' };
   } else {
-  check(report.saveSuppressed === true && report.tamperRejected === true &&
-    report.saved?.entries?.length === 2 && report.saved.entries.every(e => e.status === 'integrity-checked-untrusted') &&
+  const saved = report.inspected?.evidence;
+  check(report.saveSuppressed === true && report.tamperRejected === true && report.transferParity === true &&
+    saved?.entries?.length === 2 && saved.entries.every(e => e.status === 'integrity-checked-untrusted') &&
     report.inspected?.executed === false && report.inspected.imported === false && report.inspected.authority === 'none' &&
-    report.saved.executed === false && report.saved.authority === 'none' && report.reopenedParity === true, 'BROWSER_STUDY_READBACK');
-  const record = report.saved.entries[0].record;
+    saved.executed === false && saved.authority === 'none' && report.reopenedParity === true, 'BROWSER_STUDY_READBACK');
+  const record = saved.entries[0].record;
   const disclosure = report.inspected.disclosure;
   const exported = JSON.parse(report.packageText);
   check(disclosure.completeness === 'incomplete' && disclosure.inventory === 'unknown' &&
@@ -145,14 +146,13 @@ try {
       ({ id, kind, required, availability, unavailableReason: unavailableReason ?? null, sha256, bytes }))) &&
     report.inspected.dependencyLedger.dependencies.length === exported.dependencies.length,
     'PACKAGE_DISCLOSURE');
-  const silicon = report.saved.entries[1].record;
+  const silicon = saved.entries[1].record;
   check(silicon.projectId === record.projectId && silicon.baseRevision === record.baseRevision + 1 &&
     silicon.sha256 !== record.sha256 && silicon.selection.structureId.endsWith(':JVASP-1002:structure') &&
     isDeepStrictEqual(silicon.selection.millerIndices, [1,0,1]) &&
-    report.siliconParity === true && isDeepStrictEqual(report.inspected.evidence, report.saved),
+    report.siliconParity === true,
     'SECOND_STUDY_IDENTITY');
-  check(isDeepStrictEqual(report.displayed, report.result) && isDeepStrictEqual(record.observation, report.displayed) &&
-    isDeepStrictEqual(report.inspected.evidence.entries[0].record, record) &&
+  check(isDeepStrictEqual(record.observation, report.result) &&
     report.inspected.projectId === record.projectId && report.inspected.revision === silicon.baseRevision + 1,
     'BROWSER_STUDY_IDENTITY');
   const sourceData = report.inspected.dependencyLedger?.dependencies?.filter(item => item.kind === 'data' &&
@@ -179,7 +179,7 @@ try {
     /^project:[0-9a-f-]{36}$/.test(restored.binding?.target) && restored.binding.target !== record.projectId &&
     restored.binding.sourceId === record.projectId && restored.binding.recordHash === record.sha256 &&
     restored.binding.digest === report.inspected.packageSHA256 && restored.binding.savedRevision === report.inspected.revision &&
-    isDeepStrictEqual(restored.evidence, report.saved), 'RESTORE_IDENTITY');
+    isDeepStrictEqual(restored.evidence, saved), 'RESTORE_IDENTITY');
   // Reuse the profile after Chrome exits. Only the new project ID crosses this boundary.
   const restarted = await runProfile('isolated-restore', '#reexport/' + restored.binding.target);
   if (!restarted.ok) throw Error(restarted.phase === 'reexport' ? 'REEXPORT' : 'PROCESS_RESTART');
@@ -187,7 +187,7 @@ try {
   check(copy?.projectId === restored.binding.target && copy.revision === restored.binding.savedRevision &&
     /^[a-f0-9]{64}$/.test(copy.packageSHA256) && copy.packageSHA256 !== report.inspected.packageSHA256 &&
     copy.executed === false && copy.imported === false && copy.authority === 'none', 'REEXPORT_IDENTITY');
-  check(isDeepStrictEqual(copy.evidence, report.saved), 'REEXPORT_EVIDENCE');
+  check(isDeepStrictEqual(copy.evidence, saved), 'REEXPORT_EVIDENCE');
   check(isDeepStrictEqual(copy.dependencyLedger, report.inspected.dependencyLedger), 'REEXPORT_DATA_RIGHTS');
   check(copy.disclosure.completeness === 'incomplete' && copy.disclosure.inventory === 'unknown' &&
     copy.disclosure.reasons.includes('NATIVE_EVENT_LOG_NOT_RETAINED'), 'REEXPORT_GAPS');
@@ -199,7 +199,7 @@ try {
     ![record.projectId, copy.projectId].includes(second.binding.target) &&
     second.binding.sourceId === copy.projectId && second.binding.owner === record.projectId &&
     second.binding.digest === copy.packageSHA256 && second.binding.savedRevision === copy.revision &&
-    isDeepStrictEqual(second.evidence, report.saved), 'SECOND_RESTORE');
+    isDeepStrictEqual(second.evidence, saved), 'SECOND_RESTORE');
   result = { commit: expected, runId: process.env.GITHUB_RUN_ID, buildManifestSHA256: built.manifestSHA256,
     fixtureSHA256: sha(fixture), selected: 'JVASP-104', millerIndices: [0,1,0], parity: true,
     sourceBindingSHA256: native.result.inputs.projection.bindingSHA256,
