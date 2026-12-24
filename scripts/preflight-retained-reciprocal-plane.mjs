@@ -1,0 +1,102 @@
+#!/usr/bin/env node
+// Read-only audit of the retained reciprocal-plane workflow's pinned Git objects.
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+
+const repo = process.argv[2] ?? '.';
+const commit = process.argv[3] ?? '';
+if (!/^[a-f0-9]{40}$/.test(commit)) throw new Error('EXPECTED_FULL_COMMIT_REQUIRED');
+function git(args, input) {
+  return execFileSync('git', ['-C', repo, ...args], { input,
+    encoding: input ? undefined : 'utf8', maxBuffer: 16 * 1024 * 1024,
+    env: { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_NO_REPLACE_OBJECTS: '1' } });
+}
+const resolved = git(['rev-parse', '--verify', `${commit}^{commit}`]).trim();
+if (resolved !== commit || git(['cat-file', '-t', commit]).trim() !== 'commit') throw new Error('COMMIT_OBJECT_IDENTITY');
+const tree = new Map();
+for (const row of git(['ls-tree', '-r', '-z', '--full-tree', commit]).split('\0').filter(Boolean)) {
+  const tab = row.indexOf('\t'); const [mode, type, oid] = row.slice(0, tab).split(' '); const path = row.slice(tab + 1);
+  if (tree.has(path)) throw new Error(`DUPLICATE_TREE_PATH:${path}`);
+  tree.set(path, { mode, type, oid });
+}
+const safe = p => typeof p === 'string' && /^[A-Za-z0-9_./-]+$/.test(p) &&
+  p.split('/').every(part => part && part !== '.' && part !== '..');
+const sha256 = b => createHash('sha256').update(b).digest('hex');
+function read(paths) {
+  if (new Set(paths).size !== paths.length) throw new Error('DUPLICATE_REQUESTED_PATH');
+  const entries = paths.map(path => {
+    if (!safe(path)) throw new Error(`UNSAFE_PATH:${path}`);
+    const e = tree.get(path);
+    if (!e || e.type !== 'blob' || !['100644', '100755'].includes(e.mode)) throw new Error(`MISSING_OR_NONREGULAR:${path}`);
+    return { path, ...e };
+  });
+  const out = git(['--no-lazy-fetch', 'cat-file', '--batch'], Buffer.from(entries.map(e => `${e.oid}\n`).join('')));
+  let pos = 0;
+  return entries.map(e => {
+    const nl = out.indexOf(10, pos); if (nl < 0) throw new Error(`TRUNCATED_HEADER:${e.path}`);
+    const h = out.subarray(pos, nl).toString('ascii').split(' ');
+    if (h.length !== 3 || h[0] !== e.oid || h[1] !== 'blob' || !/^\d+$/.test(h[2])) throw new Error(`OBJECT_HEADER:${e.path}`);
+    const n = Number(h[2]), start = nl + 1, end = start + n;
+    if (!Number.isSafeInteger(n) || end >= out.length || out[end] !== 10) throw new Error(`TRUNCATED_OBJECT:${e.path}`);
+    const bytes = out.subarray(start, end);
+    if (createHash('sha1').update(`blob ${n}\0`).update(bytes).digest('hex') !== e.oid) throw new Error(`BLOB_IDENTITY:${e.path}`);
+    pos = end + 1; return { ...e, bytes, digest: sha256(bytes) };
+  });
+}
+const workflow = '.github/workflows/retained-reciprocal-plane.yml';
+const profilePath = 'solver-pipeline/hosted-retained-reciprocal-plane/runtime-graph.json';
+const runner = 'scripts/check-retained-reciprocal-plane.mjs';
+const required = [
+  'tests/retained-reciprocal-plane/cases.mjs',
+  'packages/sdk/src/retained-cell-correspondence-agent.mjs',
+  'packages/sdk/src/retained-cell-correspondence-native.mjs',
+  'packages/sdk/src/retained-reciprocal-plane-agent.mjs',
+  'packages/sdk/src/retained-reciprocal-plane-native.mjs',
+  'packages/sdk/src/retained-geometry-native.mjs',
+  'packages/sdk/src/retained-structure-native.mjs',
+  'apps/headless/src/retained-cell-correspondence.ts',
+  'apps/headless/src/retained-geometry-projection.ts',
+  'apps/headless/src/retained-reciprocal-plane.ts',
+  'apps/headless/src/retained-structure-host.ts',
+  'packages/data/src/retained-cell-correspondence.ts',
+];
+const primary = read([workflow, profilePath, runner]);
+const text = primary[0].bytes.toString('utf8');
+const envPin = key => text.match(new RegExp(`^\\s*${key}: ([a-f0-9]{64})$`, 'm'))?.[1];
+if (envPin('PROFILE_SHA256') !== primary[1].digest || envPin('RUNNER_SHA256') !== primary[2].digest)
+  throw new Error('WORKFLOW_PROFILE_OR_RUNNER_PIN_MISMATCH');
+const graph = JSON.parse(primary[1].bytes.toString('utf8'));
+if (graph.schema !== 1 || !graph.files || typeof graph.files !== 'object' || Array.isArray(graph.files) ||
+  !graph.edges || typeof graph.edges !== 'object' || !Array.isArray(graph.roots) || !Array.isArray(graph.cases))
+  throw new Error('RUNTIME_GRAPH_SCHEMA');
+const names = Object.keys(graph.files);
+if (names.length !== new Set(names).size || names.some(p => !safe(p))) throw new Error('RUNTIME_GRAPH_PATHS');
+for (const [path, pin] of Object.entries(graph.files)) if (!/^[a-f0-9]{64}$/.test(pin)) throw new Error(`INVALID_PIN:${path}`);
+if (graph.roots.length !== 1 || graph.roots[0] !== required[0]) throw new Error('RUNTIME_GRAPH_ROOT_INVENTORY');
+for (const path of required) if (!Object.hasOwn(graph.files, path)) throw new Error(`REQUIRED_CONSUMER_MISSING:${path}`);
+const edgeSet = new Set(Object.entries(graph.edges).flatMap(([from, tos]) => {
+  if (!Array.isArray(tos)) throw new Error(`EDGE_SCHEMA:${from}`);
+  return tos.map(to => `${from}\0${to}`);
+}));
+const expectedEdges = [
+  ['tests/retained-reciprocal-plane/cases.mjs', ...required.slice(1, 7)],
+  ['packages/sdk/src/retained-cell-correspondence-native.mjs', required[7]],
+  ['packages/sdk/src/retained-reciprocal-plane-native.mjs', required[9]],
+  ['packages/sdk/src/retained-geometry-native.mjs', required[8]],
+  ['packages/sdk/src/retained-structure-native.mjs', required[10]],
+  ['apps/headless/src/retained-cell-correspondence.ts', required[11]],
+];
+for (const [from, to] of expectedEdges) if (!edgeSet.has(`${from}\0${to}`)) throw new Error(`CONSUMER_EDGE_MISSING:${from}:${to}`);
+const files = read(names);
+const mismatches = files.filter(f => f.digest !== graph.files[f.path]).map(f => ({ path: f.path,
+  expected: graph.files[f.path], actual: f.digest, gitBlob: f.oid,
+  lineEndingOnly: sha256(Buffer.from(f.bytes.toString('utf8').replace(/\r\n/g, '\n').replace(/\n/g, '\r\n'))) === graph.files[f.path] ||
+    (f.bytes.includes(Buffer.from('\r\n')) && sha256(Buffer.from(f.bytes.toString('utf8').replace(/\r\n/g, '\n'))) === graph.files[f.path]) }));
+const state = mismatches.length ? 'HELD_PIN_MISMATCH' : 'PASS';
+console.log(JSON.stringify({ schema: 1, state, commit, workflow: { path: workflow, sha256: primary[0].digest },
+  runtimeGraph: { path: profilePath, sha256: primary[1].digest, files: names.length, roots: graph.roots,
+    cases: graph.cases, requiredConsumerSources: required.length },
+  runner: { path: runner, sha256: primary[2].digest }, pinnedFileCount: files.length,
+  matched: files.length - mismatches.length, mismatches: mismatches.slice(0, 8),
+  limitations: ['Reads committed Git object bytes only; no checkout, import, execution, solver, browser or workflow dispatch.'] }, null, 2));
+if (state !== 'PASS') process.exitCode = 2;
