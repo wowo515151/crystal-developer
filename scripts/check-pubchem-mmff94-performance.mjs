@@ -141,6 +141,36 @@ function workerMatrixProbe() {
     };
     const retrievedAt = '2026-12-24T00:00:00.000Z';
     const cids = ['702', '6584', '2244', '6334', '180'];
+    const byId = id => document.getElementById(id);
+    const field = byId('identity-cids'), add = byId('identity-add'), feedback = byId('identity-list-status');
+    await wait(() => document.readyState === 'complete' && !byId('molecule-search').disabled);
+    const select = async cid => {
+      byId('molecule-query').value = cid;
+      byId('molecule-query').dispatchEvent(new Event('input'));
+      byId('molecule-search').click();
+      await wait(() => byId('molecule-result').value === cid && !add.disabled);
+    };
+    await select(cids[0]);
+    add.click(); await wait(() => !add.disabled);
+    await select(cids[1]);
+    add.click(); await wait(() => !add.disabled);
+    const ordered = cids.slice(0,2).join(',');
+    check(field.value === ordered, 'PICKER_ORDER');
+    add.click(); await wait(() => !add.disabled);
+    check(field.value === ordered && feedback.textContent.includes('already'), 'PICKER_DUPLICATE');
+    const edit = value => { field.value = value; field.dispatchEvent(new Event('input')); };
+    edit('702,');
+    add.click(); await wait(() => !add.disabled);
+    check(field.value === '702,' && feedback.textContent.includes('Correct'), 'PICKER_INVALID');
+    const full = Array.from({ length: 16 }, (_, i) => String(i + 1)).join(',');
+    edit(full);
+    add.click(); await wait(() => !add.disabled);
+    check(field.value === full && feedback.textContent.includes('16 places'), 'PICKER_CAP');
+    byId('identity-selected').click();
+    await wait(() => !add.disabled);
+    check(field.value === cids[1] && !byId('identity-raw').value &&
+      root.querySelector('[data-part="batch"]').disabled, 'PICKER_INERT');
+    edit('');
     const inputs = [jobs[0], jobs[1], null, jobs[2], jobs[3]];
     const records = await Promise.all(cids.map(async (cid, i) => {
       const missing = requestUrl => ({ status: 'unavailable', reason: 'not-attempted', requestUrl, recordedAt: retrievedAt });
@@ -224,6 +254,7 @@ function workerMatrixProbe() {
         JSON.parse(bound[1].querySelector('pre').textContent).result.structure.data === baseline[1].xyz &&
         bound.every((row, i) => row.textContent.startsWith('CID ' + [...cids, ...extra][i] + ' · ')), 'BATCH_RECOVERY');
       return { synthetic: true, requested: 5, excluded: 1, completed: checked, createdForFirstBatch: 1,
+        picker: { ordered: true, duplicateSkipped: true, invalidPreserved: true, cap: 16, replaceSingle: true },
         recovery: { requested: 16, excluded: 12, dispatchFailed: 1, completed: 3, workerReplaced: true },
         staleCleared: true, cancellation: true, totalWorkers: started, terminationCalls: stopped };
     } finally { panel.setCapture(null); window.Worker = Native; }

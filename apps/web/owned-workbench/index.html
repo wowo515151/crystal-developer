@@ -29,6 +29,8 @@
       <label>Compound name, formula or CID <input id="molecule-query" maxlength="120" placeholder="Water, H2O or 962"></label>
       <button id="molecule-search">Search PubChem</button>
       <label>PubChem result <select id="molecule-result"></select></label>
+      <button id="identity-add" type="button">Add CID to capture list</button>
+      <p id="identity-list-status" role="status">Add up to 16 distinct CIDs. Adding a CID clears earlier study results. Capture the list when ready.</p>
       <button id="molecule-load">Retrieve selected SDF</button>
       <button id="molecule-depict">Retrieve selected 2D depiction</button>
       <button id="cancel-molecule" disabled>Cancel request</button>
@@ -39,7 +41,7 @@
       <h3>PubChem chemical identity capture</h3>
       <p>Explicitly request up to 16 public CIDs. Provider CID association does not validate atom mapping, hydrogen, charge, stereochemistry or normalization. Review item-specific rights before sharing. Data source PubChem, NCBI. See the <a href="https://www.ncbi.nlm.nih.gov/home/about/policies/">NCBI policies and disclaimers</a>.</p>
       <label>Public CIDs, comma separated <input id="identity-cids" maxlength="175" placeholder="962,241"></label>
-      <button id="identity-selected">Use selected CID</button>
+      <button id="identity-selected">Replace list with selected CID</button>
       <button id="identity-capture">Capture SDF and identity metadata</button>
       <button id="identity-save" disabled>Retain companion in selected project</button>
       <p id="identity-status" role="status">No companion capture.</p>

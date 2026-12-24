@@ -1333,11 +1333,29 @@ function clearIdentityCapture() {
   byId('identity-raw').value = '';
   display('identity-status', 'No companion capture.');
 }
-byId('identity-cids').addEventListener('input', () => { moleculeRequest?.abort(); clearIdentityCapture(); });
+byId('identity-cids').addEventListener('input', () => {
+  moleculeRequest?.abort(); clearIdentityCapture();
+  display('identity-list-status', 'List edited. Capture again to use these IDs.');
+});
+on('identity-add', async () => {
+  const cid = byId('molecule-result').value, list = byId('identity-cids');
+  const feedback = message => display('identity-list-status', message);
+  if (!moleculeResults.some(row => row.id === cid)) return feedback('Search and select a PubChem result first.');
+  let ordered;
+  try { ordered = list.value.trim() ? validatePubChemIdentityCids(list.value.split(',').map(item => item.trim())) : []; }
+  catch { return feedback('Correct the list first. Enter up to 16 distinct, positive numeric CIDs separated by commas.'); }
+  if (ordered.includes(cid)) return feedback('CID ' + cid + ' is already in the list.');
+  if (ordered.length >= 16) return feedback('All 16 places are filled. Remove a CID before adding another.');
+  ordered.push(cid);
+  clearIdentityCapture();
+  list.value = ordered.join(',');
+  feedback('Added CID ' + cid + '. ' + ordered.length + ' of 16 selected. Capture the list when ready.');
+});
 on('identity-selected', async () => {
   const cid = byId('molecule-result').value;
   requireValue(moleculeResults.some(row => row.id === cid), 'Search and select a PubChem CID first.');
   clearIdentityCapture(); byId('identity-cids').value = cid;
+  display('identity-list-status', 'Selected only CID ' + cid + '. Capture when ready.');
 });
 on('identity-capture', async () => {
   clearIdentityCapture();
@@ -1345,7 +1363,7 @@ on('identity-capture', async () => {
   const cids = validatePubChemIdentityCids(input.split(',').map(value => value.trim()));
   await requestMolecule(async signal => {
     const capture = await acquirePubChemIdentityCapture(cids, { signal });
-    requireValue(byId('identity-cids').value === input, 'CID selection changed.');
+    requireValue(!signal.aborted && byId('identity-cids').value === input, 'Capture cancelled or CID selection changed.');
     identityCapture = capture;
     pubchemMMFF94.setCapture(capture);
     const captured = capture.records.filter(row => row.sdf.status === 'captured' && row.properties.status === 'captured').length;
