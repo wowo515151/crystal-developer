@@ -100,15 +100,30 @@ available in that application.
 
 ### Stored fields and periodic data
 
-The CAFES catalogue has 100 listed records. The
-standalone selector and opt-in workbench share the formula, frame and method
+The default workbench keeps CAFES hidden and contains no field payloads.
+The two-payload fixture lists 100 records and provisions only samples 1 and 2.
+For the following seven observations, use the builder's
+`{ cafes: 'catalogue' }` mode. The
+[six-frame Chrome check](https://github.com/wowo515151/crystal-developer/actions/runs/51570498518)
+at `61893e4b` compared four RHF orbital displays and three CCSD densities
+with native output. The C2H2N2O filter returned four frames. Frame 225
+of sample 171 and frame 248 of sample 172 gave distinct geometry and CUBE
+hashes. Choose the [exact sample and frame](cafes-browser-field.md#reproduce-a-selection).
+This was a hosted build check. Public availability and independent physical
+accuracy remain unverified.
+
+The standalone selector and opt-in workbench share the formula, frame and method
 filter with [native SDK and agent discovery](cafes-field-study-native.md#filter-retained-field-metadata).
 In the [hosted catalogue run](https://github.com/wowo515151/crystal-developer/actions/runs/51569667639),
 99 supported MO 25 in the index. Four SDK and agent queries agreed. The
 browser identified withheld bytes, permission denial, a service error and
 an altered payload separately. Failed catalogue refresh cleared stale choices.
 The [study check](https://github.com/wowo515151/crystal-developer/actions/runs/51569149052)
-verified visible sample rows, stored observations and inert inspection.
+verified visible sample rows, stored observations and inert inspection. The
+[project switch check](https://github.com/wowo515151/crystal-developer/actions/runs/51570188831)
+at `a091c3ad` cleared prior samples, saved choices and unedited generated text
+when the project changed. An edited draft remained visible. The new project
+listed zero observations.
 
 The
 [SDK and agent](../packages/sdk/src/cafes-catalogue-derived-agent.mjs) expose
