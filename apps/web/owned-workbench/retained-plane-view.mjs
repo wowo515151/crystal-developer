@@ -6,7 +6,9 @@ import { inspectVerifiedRetainedStructure } from '../../../packages/data/src/ret
 /** Explicit, disposable selection and execution in the owned workbench. */
 export function mountRetainedPlaneView(root, host) {
   const el = part => root.querySelector('[data-part="' + part + '"]');
-  let generation = 0, controller, owner, revision, prepared, displayed;
+  const retainedPack = Object.freeze({ id: 'crystal:real:curated-v1', version: 'v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955',
+    manifestSHA256: '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3' });
+  let generation = 0, controller, owner = Symbol('uninitialized'), revision, prepared, displayed;
   const status = text => { el('status').textContent = text; };
   const clear = () => { generation++; controller?.abort(); controller = undefined; prepared = undefined; displayed = undefined;
     el('preview').textContent = ''; el('result').textContent = ''; el('run').disabled = true; el('save').disabled = true; };
@@ -14,19 +16,25 @@ export function mountRetainedPlaneView(root, host) {
     const current = host.current();
     if (current === owner && current?.state.project.revision === revision) return;
     clear(); owner = current; revision = current?.state.project.revision;
+    el('project-controls').hidden = !current;
     el('records').textContent = ''; el('package').value = ''; el('inspection').textContent = '';
     el('structure').replaceChildren(new Option('Select a retained structure', ''));
-    status('Load the retained catalogue for the active project.');
+    status(current ? 'Load the retained catalogue for the active project.' :
+      'Project-free inspection: load the fixed retained catalogue, check applicability, and run explicitly. Save and package tools require a project.');
   }
   function capture() {
     const current = host.current();
-    if (!current) throw Error('Open a project first.');
-    const rev = current.state.project.revision, token = ++generation;
+    const rev = current?.state.project.revision, token = ++generation;
     controller?.abort(); controller = new AbortController();
     return { current, rev, token, signal: controller.signal,
-      valid: () => token === generation && host.current() === current && current.state.project.revision === rev };
+      valid: () => token === generation && host.current() === current && (!current || current.state.project.revision === rev) };
   }
   function checkPack(current, pack) {
+    if (!current) {
+      if (pack.id !== retainedPack.id || pack.version !== retainedPack.version || pack.manifestSHA256 !== retainedPack.manifestSHA256)
+        throw Error('Project-free mode permits only the fixed retained catalogue.');
+      return;
+    }
     if (!current.document.packs.some(p => p.id === pack.id && p.version === pack.version && p.manifestSHA256 === pack.manifestSHA256))
       throw Error('The active project does not pin this catalogue.');
   }
@@ -68,7 +76,8 @@ export function mountRetainedPlaneView(root, host) {
   }
   async function run() {
     const selection = prepared;
-    if (!selection || host.current() !== selection.current || selection.current.state.project.revision !== selection.rev) return;
+    if (!selection || host.current() !== selection.current ||
+        selection.current && selection.current.state.project.revision !== selection.rev) return;
     const { structureId, indices } = selection;
     clear();
     let ctx;
@@ -86,13 +95,13 @@ export function mountRetainedPlaneView(root, host) {
       status(source.structureId + ' · ' + result.method + ' · ' + plane.dSpacingAngstrom + ' Å · inverse-angstrom, no 2π');
       el('result').textContent = JSON.stringify(result, null, 2);
       displayed = { result, current: ctx.current, rev: ctx.rev, token: ctx.token };
-      el('save').disabled = false;
+      el('save').disabled = !ctx.current;
     } catch (error) { if (!ctx || ctx.valid()) status(error.code || error.message || 'Operation unavailable.'); }
   }
   const changed = () => { clear(); status('Selection changed. Run explicitly.'); };
   async function save() {
     const shown = displayed;
-    if (!shown) return;
+    if (!shown?.current) return;
     const selected = () => displayed === shown && generation === shown.token &&
       host.current() === shown.current && shown.current.state.project.revision === shown.rev;
     el('save').disabled = true;
@@ -104,7 +113,7 @@ export function mountRetainedPlaneView(root, host) {
   async function readRecords() {
     const current = host.current();
     try {
-      if (!current) throw Error('Open a project first.');
+      if (!current) return;
       const rev = current.state.project.revision;
       const read = await inspectRetainedPlaneRecords(current.document.authoredRecords);
       if (host.current() === current && current.state.project.revision === rev) el('records').textContent = JSON.stringify(read, null, 2);
@@ -113,7 +122,7 @@ export function mountRetainedPlaneView(root, host) {
   async function exportPackage() {
     const current = host.current();
     try {
-      if (!current) throw Error('Open a project first.');
+      if (!current) return;
       const rev = current.state.project.revision;
       const selected = () => host.current() === current && current.state.project.revision === rev;
       const text = await exportRetainedPlaneProject(current, current.state.project.id, rev, selected);
@@ -121,6 +130,7 @@ export function mountRetainedPlaneView(root, host) {
     } catch (error) { status(error.code || error.message || 'Export unavailable.'); }
   }
   async function inspectPackage() {
+    if (!host.current()) return;
     const text = el('package').value;
     try {
       const read = await inspectRetainedPlanePackage(text);

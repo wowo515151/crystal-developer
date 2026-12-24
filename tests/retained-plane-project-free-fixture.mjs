@@ -1,0 +1,55 @@
+const root = document.getElementById('retained-plane-panel');
+const el = part => root.querySelector('[data-part="' + part + '"]');
+const wait = async predicate => {
+  const deadline = Date.now() + 40000;
+  while (!predicate()) { if (Date.now() > deadline) throw Error('TIMEOUT'); await new Promise(resolve => setTimeout(resolve, 20)); }
+};
+async function report(value) {
+  await fetch('/__plane-result', { method: 'POST', headers: { 'content-type': 'application/json',
+    'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify(value) });
+}
+let phase = 'entry';
+try {
+  await import('../apps/web/owned-workbench/entry.mjs');
+  await wait(() => document.getElementById('create'));
+  const projectlessAtStart = document.getElementById('project-id').value === '' && el('project-controls').hidden;
+  if (!projectlessAtStart) throw Error('PROJECT_PRESENT');
+  phase = 'load';
+  el('load').click();
+  await wait(() => el('structure').options.length === 29 || !el('status').textContent.startsWith('Project-free'));
+  if (el('structure').options.length !== 29) throw Error('LOAD_UNAVAILABLE');
+  const choose = id => {
+    const option = [...el('structure').options].find(item => item.textContent === id);
+    if (!option) throw Error('SELECTION');
+    el('structure').value = option.value; el('structure').dispatchEvent(new Event('input'));
+  };
+  phase = 'check';
+  choose('JVASP-104'); el('h').value = '0'; el('k').value = '1'; el('l').value = '0';
+  el('check').click(); await wait(() => !el('run').disabled);
+  if (el('result').textContent) throw Error('AUTO_RUN');
+  phase = 'run'; el('run').click(); await wait(() => !!el('result').textContent);
+  const result = JSON.parse(el('result').textContent);
+  const sourceBound = result.result.inputs.projection.source.structureId.endsWith(':JVASP-104:structure') &&
+    result.result.inputs.projection.source.pack.id === 'crystal:real:curated-v1' &&
+    result.result.inputs.projection.source.pack.version === 'v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955';
+  const saveUnavailable = el('project-controls').hidden && el('save').disabled;
+  phase = 'unsupported';
+  choose('JVASP-42723'); el('check').click();
+  await wait(() => el('status').textContent.includes('12 sites'));
+  const unsupported = el('run').disabled && !el('result').textContent;
+  phase = 'cancel';
+  choose('JVASP-104'); el('check').click(); el('cancel').click();
+  await new Promise(resolve => setTimeout(resolve, 100));
+  const cancelled = el('status').textContent === 'Operation cancelled.' && el('run').disabled && !el('result').textContent;
+  phase = 'stale';
+  choose('JVASP-104'); el('check').click(); choose('JVASP-101');
+  await new Promise(resolve => setTimeout(resolve, 100));
+  const stale = el('run').disabled && !el('preview').textContent && !el('result').textContent;
+  const stillProjectless = document.getElementById('project-id').value === '' && el('project-controls').hidden;
+  if (!sourceBound || !saveUnavailable || !unsupported || !cancelled || !stale || !stillProjectless) throw Error('ASSERTION');
+  await report({ ok: true, projectlessAtStart, stillProjectless, saveUnavailable, sourceBound, unsupported, cancelled, stale, result });
+} catch (error) {
+  const codes = new Set(['PROJECT_PRESENT','LOAD_UNAVAILABLE','SELECTION','AUTO_RUN','ASSERTION']);
+  const code = codes.has(error?.message) ? error.message : error?.message === 'TIMEOUT' ? 'TIMEOUT' : 'UNCLASSIFIED';
+  await report({ ok: false, phase, code });
+}

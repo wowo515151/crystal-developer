@@ -10,6 +10,8 @@ import { executeRetainedReciprocalPlane } from '../apps/headless/src/retained-re
 
 const check = (condition, code) => { if (!condition) throw Error(code); };
 const expected = process.env.EXPECTED_SHA ?? '';
+const mode = process.env.RETAINED_PLANE_MODE || 'project';
+check(mode === 'project' || mode === 'project-free', 'MODE');
 check(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY === 'wowo515151/crystal-developer'
   && /^[a-f0-9]{40}$/.test(expected) && process.env.GITHUB_SHA === expected && process.env.GITHUB_RUN_ATTEMPT === '1'
   && process.versions.node === '24.22.3' && process.env.ImageVersion === '20261129.29.1', 'IDENTITY');
@@ -37,7 +39,9 @@ try {
     if (!item.path.startsWith('orbital-source-assets/')) routes.set(prefix + item.path, bytes);
   }
   routes.set(prefix + 'workbench-build.json', manifestBytes);
-  const fixturePath = 'tests/retained-plane-workbench-fixture.mjs', fixture = readFileSync(fixturePath);
+  const fixturePath = mode === 'project-free' ? 'tests/retained-plane-project-free-fixture.mjs' :
+    'tests/retained-plane-workbench-fixture.mjs';
+  const fixture = readFileSync(fixturePath);
   routes.set(prefix + fixturePath, fixture);
   const html = routes.get(prefix + 'index.html').toString('utf8');
   check(html.split('</body>').length === 2 && html.includes('id="retained-plane-panel"'), 'HTML_BINDING');
@@ -72,7 +76,7 @@ try {
   timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
   const report = await outcome;
   if (!report.ok) {
-    const phases = ['project', 'load', 'check', 'run', 'unsupported', 'cancel', 'stale', 'save', 'read', 'export', 'tamper', 'reopen'];
+    const phases = ['entry', 'project', 'load', 'check', 'run', 'unsupported', 'cancel', 'stale', 'save', 'read', 'export', 'tamper', 'reopen'];
     const phase = phases.includes(report.phase) ? report.phase.toUpperCase() : 'UNKNOWN';
     const exportCodes = new Set(['EXPORT_TIMEOUT','EXPORT_STATUS_CHANGED','EXPORT_VALIDATION_FAILED',
       'EXPORT_RESOURCE_LIMIT','EXPORT_INTEGRITY_MISMATCH','EXPORT_REFERENCE_UNRESOLVED']);
@@ -84,6 +88,14 @@ try {
   check(report.cancelled === true, 'BROWSER_CANCEL_ASSERTION');
   check(report.stale === true, 'BROWSER_STALE_ASSERTION');
   check(isDeepStrictEqual(report.result, JSON.parse(JSON.stringify(native))), 'BROWSER_NATIVE_RESULT_MISMATCH');
+  if (mode === 'project-free') {
+    check(report.projectlessAtStart === true && report.stillProjectless === true && report.saveUnavailable === true &&
+      report.sourceBound === true, 'BROWSER_PROJECT_FREE_ASSERTION');
+    result = { commit: expected, runId: process.env.GITHUB_RUN_ID, buildManifestSHA256: built.manifestSHA256,
+      fixtureSHA256: sha(fixture), selected: 'JVASP-104', millerIndices: [0,1,0], parity: true,
+      projectlessAtStart: true, stillProjectless: true, saveUnavailable: true, unsupported: true, cancelled: true, stale: true,
+      scope: 'project-free fixed-pack retained JARVIS geometry; no saved project, physical qualification, or measured-property claim' };
+  } else {
   check(report.saveSuppressed === true && report.tamperRejected === true &&
     report.saved?.entries?.length === 1 && report.saved.entries[0].status === 'integrity-checked-untrusted' &&
     report.inspected?.executed === false && report.inspected.imported === false && report.inspected.authority === 'none' &&
@@ -111,6 +123,7 @@ try {
       referenceBytes: sourceData[0].bytes, rights: sourceLicense[0].rightsStatus },
     displayedSavedExportedReopenedParity: true, saveSuppressed: true, tamperRejected: true,
     scope: 'owned-workbench native-only geometry; no physical qualification' };
+  }
 } finally {
   clearTimeout(timer);
   if (browser?.pid) {

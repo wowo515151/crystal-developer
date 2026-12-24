@@ -5,6 +5,14 @@ on:
       expected_sha:
         required: true
         type: string
+      mode:
+        description: Run the existing project roundtrip or the isolated project-free retained view.
+        required: false
+        type: choice
+        options:
+          - project
+          - project-free
+        default: project
 permissions:
   contents: read
 jobs:
@@ -19,6 +27,7 @@ jobs:
       - name: Retrieve the exact first-party owned build and verification sources
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
+          RETAINED_PLANE_MODE: ${{ inputs.mode }}
           GITHUB_TOKEN: ${{ github.token }}
         shell: bash
         run: |
@@ -42,7 +51,8 @@ jobs:
           manifest='scripts/owned-workbench-manifest.json'
           jq -e '.version == 1 and (.modules | length > 0)' "$manifest" >/dev/null
           paths=("/$manifest" '/scripts/build-owned-workbench.mjs' '/scripts/verify-retained-plane-workbench.mjs'
-            '/tests/retained-plane-workbench-fixture.mjs' '/apps/headless/src/retained-structure-host.ts'
+            '/tests/retained-plane-workbench-fixture.mjs' '/tests/retained-plane-project-free-fixture.mjs'
+            '/apps/headless/src/retained-structure-host.ts'
             '/apps/headless/src/retained-reciprocal-plane.ts'
             '/electronic-pipeline/fixtures/baseline-728871/library.json'
             '/electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz')
