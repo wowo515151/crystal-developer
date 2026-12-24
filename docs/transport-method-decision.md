@@ -14,6 +14,32 @@ would change the comparison by 49.98 µV/K. The table labels alone cannot
 assign either value to a laboratory direction. Retain the existing zz
 observation and keep the independent comparison open.
 
+### JVASP-25 tensor-axis check
+
+The official record identifies JVASP-25 as trigonal (R\bar{3}m).
+It gives a rhombohedral primitive cell with equal 10.713 Å edges and
+23.977° angles, and a conventional hexagonal cell with a = b = 4.451 Å,
+c = 31.202 Å and γ = 120°. The page describes its 300 K directional
+plots as tensor eigenvalues, then labels the 600 K, 10²⁰ cm⁻³ table
+columns xx, yy and zz. The three entries are −214.14, −164.16 and
+−164.16 µV/K. The two equal entries are consistent with the pair of
+equivalent directions expected for a uniaxial rank-2 transport tensor.
+They do not identify which pair or the unique eigenvector with the
+conventional cell's basal plane and c axis. The page gives no table
+coordinate frame, tensor eigenvectors or transform from its calculation
+axes to the displayed conventional cell. The 300 K eigenvalue description
+does not supply that missing transform for this 600 K row.
+
+To map the columns, obtain the full 600 K Seebeck tensor, its basis
+vectors and cell setting from the same calculation, then verify its
+rotation under the (R\bar{3}m) symmetry and transform it to the
+conventional hexagonal frame. If the published result contains only
+eigenvalues, eigenvectors or an explicit crystallographic direction
+assignment are still required. Until then, xx is only the unique listed
+value and yy/zz are equal listed values. None can be called the c-axis,
+basal-plane, Miller-direction or specimen-axis result.
+[Official JVASP-25 cell and transport record](https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-25.html)
+
 Hinsche et al. distinguish in-plane and cross-plane transport and include
 bulk endpoints in a Bi₂Te₃/Sb₂Te₃ study. Figure 3(b) gives the magnitude
 of the in-plane n-type thermopower at room temperature for 3, 6 and
