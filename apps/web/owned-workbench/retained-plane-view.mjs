@@ -649,7 +649,10 @@ export function mountRetainedPlaneView(root, host) {
     const rows = [
       ['File availability', file ? 'Filename ' + file.fileId + ' (' + file.bytes + ' bytes) is indexed; archive not opened or staged.' : 'No filename match in the three JARVIS-WTB 3D v1 lists.'],
       ['Admission', '0 electronic models admitted; a filename does not establish model identity.'],
-      ['Reuse terms', 'The version declares CC BY 4.0; embedded file notices have not been checked.'],
+      ['Article identity and attribution', 'DataCite identity: article 12473168, DOI 10.6084/m9.figshare.12473168.v1, version v1. Article title and item creators were not verified in the retained item record; attribution is unresolved.'],
+      ['Declared terms', 'DataCite registry declares cc-by-4.0 for the article version (registry URI null). Figshare licence ID, name and URL are null. This registry declaration does not establish member-level rights.'],
+      ['Member scope and custody', file ? 'Indexed member lead: file ' + file.fileId + ' under article 12473168, exact retained record ' + selected.id + '; only filename, byte count and index digest are known. Member identity, embedded notices and carry-through conditions are unverified. Archive unopened and unstaged.' : 'No article member is indexed for this retained record.'],
+      ['Redistribution and operator limits', 'No archive reuse or redistribution permission is established. Reference-only; do not open, stage, export, redistribute or provide solver inputs. No electronic model is admitted.'],
       ['NIST reference', file ? 'JARVIS-DFT lists ' + file.functional + ' and SCF gap ' + file.referenceGap + '; this is the same record ID, not a verified electronic-file match.' : 'No NIST electronic reference is listed for this record ID.'],
       ['Geometry and site order', 'Retained structure has ' + selected.sites + ' sites; candidate-file cell and site correspondence are unverified.'],
       ['Spin and orbital basis', 'Unknown; candidate data has not been inspected.'],

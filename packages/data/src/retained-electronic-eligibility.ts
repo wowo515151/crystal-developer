@@ -81,8 +81,9 @@ export function assessRetainedElectronicEligibility(selection: { structure: any;
         : 'Only explicit fractional k-points with positive normalized weights are recognized; unsupported grids are not interpreted.');
     } else {
       const compatible = clean(row.license) && clean(row.evidence);
-      push(name, compatible ? 'unverified' : 'missing', compatible
-        ? 'Rights claim is present but not independently verified.' : 'Independent reuse and export rights evidence is absent.');
+      push(name, 'unverified', compatible
+        ? 'Caller claim is retained as unverified. DataCite declares cc-by-4.0 for article 12473168 v1, but Figshare licence fields are null and no member notice, carry-through terms, redistribution right, or archive identity is verified.'
+        : 'No independent item/member reuse or export terms are verified. Article 12473168 v1 has a DataCite cc-by-4.0 declaration only; Figshare licence fields and member terms remain unresolved.');
     }
   }
   if (extras.length) push('input schema', 'incompatible', 'Unexpected electronic input evidence fields were supplied.');
@@ -93,7 +94,7 @@ export function assessRetainedElectronicEligibility(selection: { structure: any;
     progress.filter(row => required.includes(row.prerequisite)).every(row => row.state === 'unverified');
   return Object.freeze({ schema: 'retained-electronic-eligibility@1', selection: { structureId: selection.structure.id,
     structureSHA256: selection.structureSHA256, pack: selection.pack, sourceRecord: recordId }, method: retainedElectronicMethod,
-    candidateFileId: candidate.fileId, progress: Object.freeze(progress), blockerCount: blockers.length, modelAdmissionCount: 0,
+    candidateFileId: candidate.fileId, rights: candidate.rights, progress: Object.freeze(progress), blockerCount: blockers.length, modelAdmissionCount: 0,
     decision: reviewReady ? 'claims-ready-for-independent-review' : 'prerequisites-incomplete',
     scope: 'prerequisite inspection only; archives unopened and electronic models never admitted' });
 }

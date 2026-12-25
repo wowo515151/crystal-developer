@@ -378,19 +378,26 @@ try {
       if (line.hidden) throw Error('CATALOGUE_PANEL_HIDDEN');
       if (!disclosure) throw Error('CATALOGUE_DETAILS_MISSING');
       const names = rows.map(row => row.cells[0]?.textContent ?? '');
-      const expectedNames = ['File availability','Admission','Reuse terms','NIST reference','Geometry and site order',
+      if (new TextEncoder().encode(disclosure.outerHTML).length > 8192) throw Error('CATALOGUE_RENDER_LIMIT');
+      const expectedNames = ['File availability','Admission','Article identity and attribution','Declared terms','Member scope and custody',
+        'Redistribution and operator limits','NIST reference','Geometry and site order',
         'Spin and orbital basis','Energy reference and bands','k-grid, weights and transport','Use decision'];
       if (rows.length !== expectedNames.length || new Set(names).size !== expectedNames.length ||
           expectedNames.some(name => !names.includes(name))) throw Error('CATALOGUE_ROW_NAMES');
       const evidence = new Map(rows.map(row => [row.cells[0].textContent, row.cells[1].textContent]));
       if (!el('run').disabled || el('result').textContent) throw Error('CATALOGUE_EXECUTION_STATE');
       if (!evidence.get('Admission').includes('0 electronic models admitted')) throw Error('CATALOGUE_MODEL_ADMISSION');
-      if (!evidence.get('Reuse terms').includes('CC BY 4.0')) throw Error('CATALOGUE_SOURCE_LICENSE');
+      if (!evidence.get('Article identity and attribution').includes('article 12473168') ||
+          !evidence.get('Declared terms').includes('DataCite registry declares cc-by-4.0') ||
+          !evidence.get('Declared terms').includes('Figshare licence ID, name and URL are null') ||
+          !evidence.get('Redistribution and operator limits').includes('No electronic model is admitted.')) throw Error('CATALOGUE_SOURCE_RIGHTS_BOUNDARY');
       if (!evidence.get('Geometry and site order').includes(structure.sites.length + ' sites')) throw Error('CATALOGUE_SITE_COUNT');
       if (!evidence.get('Spin and orbital basis').includes('Unknown')) throw Error('CATALOGUE_PHASE');
       if (!evidence.get('Energy reference and bands').includes('Unavailable')) throw Error('CATALOGUE_BANDS');
       if (!evidence.get('k-grid, weights and transport').includes('weighted mesh')) throw Error('CATALOGUE_TRANSPORT');
       if (candidates.has(id)) {
+        if (!evidence.get('Member scope and custody').includes('Member identity') ||
+            !evidence.get('Member scope and custody').includes('file ' + candidates.get(id))) throw Error('CATALOGUE_MEMBER_SCOPE');
         const reference = references.get(id);
         if (!evidence.get('File availability').includes('Filename ' + candidates.get(id) + ' (' + reference.bytes + ' bytes)') ||
             !evidence.get('File availability').includes('archive not opened or staged') ||
@@ -399,6 +406,7 @@ try {
             links[1].href !== 'https://doi.org/10.6084/m9.figshare.12473168.v1') throw Error('CANDIDATE_INDEX');
       } else if (!evidence.get('File availability').includes('No filename match in the three JARVIS-WTB 3D v1 lists.') ||
           !evidence.get('NIST reference').includes('No NIST electronic reference') || links.length !== 0) throw Error('CANDIDATE_ABSENT');
+      if (!candidates.has(id) && !evidence.get('Member scope and custody').includes('No article member is indexed')) throw Error('CATALOGUE_UNLISTED_SCOPE');
       phase = 'eligibility-' + id;
       if (el('inspect-eligibility').disabled) throw Error('ELIGIBILITY_SELECTION');
       el('inspect-eligibility').click();
@@ -409,6 +417,11 @@ try {
           exported.report.scope.includes('archives unopened') === false ||
           (candidates.has(id) ? exported.report.candidateFileId !== candidates.get(id) || exported.report.decision !== 'prerequisites-incomplete'
             : exported.report.candidateFileId !== null || exported.report.decision !== 'ineligible')) throw Error('ELIGIBILITY_PARITY');
+      const rights = exported.report.rights;
+      if (candidates.has(id) ? !rights || rights.sourceArticle !== 12473168 || rights.doi !== '10.6084/m9.figshare.12473168.v1' ||
+          rights.dataCiteDeclaration?.identifier !== 'cc-by-4.0' || rights.figshareLicense?.licenseId !== null ||
+          rights.articleTitle !== null || rights.articleCreators !== null || rights.memberScopeStatus !== 'unverified' ||
+          rights.redistribution !== 'not-established' : rights !== undefined) throw Error('ELIGIBILITY_RIGHTS_SCOPE');
       el('export-eligibility').click();
       if (!el('eligibility-status').textContent.includes('No saved project is required')) throw Error('ELIGIBILITY_EXPORT');
       eligibility.push({ id, decision: exported.report.decision, candidateFileId: exported.report.candidateFileId,
@@ -828,9 +841,10 @@ try {
     'FORMULA_COUNT','FORMULA_METHOD_PANEL','FORMULA_FILTER_RESULTS','RECORD_DUPLICATE','CELL_INITIAL_STATE',
     'CELL_INSPECT_BINDING','CELL_VECTOR_PRECISION','CELL_SITE_PRECISION','CATALOGUE_PANEL_HIDDEN',
     'CATALOGUE_DETAILS_MISSING','CATALOGUE_ROW_NAMES','CATALOGUE_EXECUTION_STATE','CATALOGUE_MODEL_ADMISSION',
-    'CATALOGUE_SOURCE_LICENSE','CATALOGUE_SITE_COUNT','CATALOGUE_PHASE','CATALOGUE_BANDS','CATALOGUE_TRANSPORT','CANDIDATE_INDEX',
+    'CATALOGUE_RENDER_LIMIT','CATALOGUE_SOURCE_RIGHTS_BOUNDARY','CATALOGUE_MEMBER_SCOPE','CATALOGUE_UNLISTED_SCOPE',
+    'CATALOGUE_SITE_COUNT','CATALOGUE_PHASE','CATALOGUE_BANDS','CATALOGUE_TRANSPORT','CANDIDATE_INDEX',
     'CANDIDATE_ABSENT','ELIGIBILITY_COUNTS',
-    'ELIGIBILITY_SELECTION','ELIGIBILITY_PARITY','ELIGIBILITY_EXPORT','ELIGIBILITY_STALE_SELECTION',
+    'ELIGIBILITY_SELECTION','ELIGIBILITY_PARITY','ELIGIBILITY_RIGHTS_SCOPE','ELIGIBILITY_EXPORT','ELIGIBILITY_STALE_SELECTION',
     'ELIGIBILITY_UNKNOWN_FIELD','ELIGIBILITY_STALE_INPUT',
     'PARTIAL_SNAPSHOT_STATUS','PARTIAL_PROFILE_PROJECT','PARTIAL_PROFILE_SCOPE','PARTIAL_PROFILE_FIRST_RESULT',
     'PARTIAL_PROFILE_SAVE','PARTIAL_PROFILE_INSPECTION','PARTIAL_PROFILE_COMPARISON',

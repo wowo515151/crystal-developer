@@ -1,9 +1,24 @@
 /** Filename-indexed JARVIS-WTB candidates. No archive bytes or models are admitted. */
 export const retainedElectronicMethod = 'JARVIS-WTB 3D v1';
+const retainedArticleRights = Object.freeze({
+  sourceArticle: 12473168,
+  doi: '10.6084/m9.figshare.12473168.v1',
+  articleMetadataSHA256: '83fc82dee1404445cd6538f72fddb898711219f19fa3b5904317f7c315a9c240',
+  registryMetadataSHA256: '127760325cbcc0c190b0e279b0c7b470b323cfcfb6f1c1ee203f630163914fde',
+  dataCiteDeclaration: Object.freeze({ identifier: 'cc-by-4.0', uri: null }),
+  figshareLicense: Object.freeze({ licenseId: null, licenseName: null, licenseURL: null }),
+  articleTitle: null,
+  articleCreators: null,
+  articleTermsStatus: 'unverified',
+  memberScopeStatus: 'unverified',
+  custody: 'archive-unopened',
+  redistribution: 'not-established',
+  operatorRestriction: 'reference-only; do not open, stage, export, redistribute, or provide solver inputs'
+});
 export const retainedElectronicCandidates = Object.freeze([
-  Object.freeze({ id: 'JVASP-1002', fileId: 23102750, bytes: 1670211, md5: '654b4324d65abeb58c013c1ef19db582', referenceSHA256: '5fd22f8c754d2803a8992baf4f49465d5267ea647a5dd2a2dd3ed42ac2319b6b', referenceUrl: 'https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-1002.html', referenceGap: '0.731 eV', functional: 'optB88-vdW' }),
-  Object.freeze({ id: 'JVASP-48', fileId: 23102561, bytes: 2103160, md5: '0939943f83e4d4c6837a1c7d519e0be0', referenceSHA256: '2db6fdb745a98af40fd9c7281372ef791a8c57b186bea7e234df5937a9424d05', referenceUrl: 'https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-48.html', referenceGap: '0.008 eV', functional: 'optB88-vdW' }),
-  Object.freeze({ id: 'JVASP-5', fileId: 23102543, bytes: 6782014, md5: '0aa4d26e1592d0614436c9ad4adbca6c', referenceSHA256: '33053de1f74b995b82c50f64b8676ed34cd7f878e43eff5522f04e232fa919c9', referenceUrl: 'https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-5.html', referenceGap: '1.769 eV', functional: 'optB88-vdW' })
+  Object.freeze({ id: 'JVASP-1002', fileId: 23102750, bytes: 1670211, md5: '654b4324d65abeb58c013c1ef19db582', referenceSHA256: '5fd22f8c754d2803a8992baf4f49465d5267ea647a5dd2a2dd3ed42ac2319b6b', referenceUrl: 'https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-1002.html', referenceGap: '0.731 eV', functional: 'optB88-vdW', rights: retainedArticleRights }),
+  Object.freeze({ id: 'JVASP-48', fileId: 23102561, bytes: 2103160, md5: '0939943f83e4d4c6837a1c7d519e0be0', referenceSHA256: '2db6fdb745a98af40fd9c7281372ef791a8c57b186bea7e234df5937a9424d05', referenceUrl: 'https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-48.html', referenceGap: '0.008 eV', functional: 'optB88-vdW', rights: retainedArticleRights }),
+  Object.freeze({ id: 'JVASP-5', fileId: 23102543, bytes: 6782014, md5: '0aa4d26e1592d0614436c9ad4adbca6c', referenceSHA256: '33053de1f74b995b82c50f64b8676ed34cd7f878e43eff5522f04e232fa919c9', referenceUrl: 'https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-5.html', referenceGap: '1.769 eV', functional: 'optB88-vdW', rights: retainedArticleRights })
 ]);
 
 export type RetainedElectronicBrowseRow = Readonly<{ structureId: string; id: string; formula: string; sites: number }>;

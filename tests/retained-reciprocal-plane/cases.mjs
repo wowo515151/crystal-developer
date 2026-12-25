@@ -37,6 +37,10 @@ export async function runRetainedReciprocalPlaneCases(step) {
     assert.equal(filtered.rows[0].candidate.referenceSHA256, '5fd22f8c754d2803a8992baf4f49465d5267ea647a5dd2a2dd3ed42ac2319b6b');
     assert.equal(filtered.rows[0].candidate.functional, 'optB88-vdW');
     assert.equal(filtered.rows[0].candidate.md5, '654b4324d65abeb58c013c1ef19db582');
+    assert.deepEqual(filtered.rows.map(row => row.candidate.rights.sourceArticle), [12473168, 12473168, 12473168]);
+    assert.deepEqual(filtered.rows.map(row => row.candidate.rights.dataCiteDeclaration.identifier), ['cc-by-4.0', 'cc-by-4.0', 'cc-by-4.0']);
+    assert.deepEqual(filtered.rows.map(row => row.candidate.rights.figshareLicense.licenseId), [null, null, null]);
+    assert.deepEqual(filtered.rows.map(row => row.candidate.rights.articleTitle), [null, null, null]);
     const unsupported = await inspectRetainedElectronicCandidates({ operation: 'filter', method: 'unregistered-method', candidatesOnly: true });
     assert.equal(unsupported.status, 'unsupported-method');
     assert.deepEqual(unsupported.rows, []);
@@ -352,6 +356,10 @@ export async function runRetainedReciprocalPlaneCases(step) {
       rights: { license: 'CC BY 4.0', evidence: 'retained-rights-claim' } };
     const claims = await inspectRetainedElectronicEligibility({ ...request, electronicInputs: claimedInputs });
     assert.equal(claims.decision, 'claims-ready-for-independent-review');
+    assert.equal(claims.rights.articleTermsStatus, 'unverified');
+    assert.equal(claims.rights.redistribution, 'not-established');
+    assert.equal(claims.progress.find(row => row.prerequisite === 'rights').state, 'unverified');
+    assert.match(claims.progress.find(row => row.prerequisite === 'rights').detail, /Figshare licence fields are null/);
     assert.equal(claims.progress.every(row => row.state === 'matched' || row.state === 'unverified'), true);
     assert.equal(claims.modelAdmissionCount, 0);
     const badWeights = structuredClone(claimedInputs);
