@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { screenPdwfMetadata } from '../scripts/pdwf-metadata-screen.mjs';
+
+const reference = Object.freeze({
+  phase: 'bulk-diamond',
+  formula: 'Si2',
+  minimumBands: 40,
+  cell: {
+    periodicity: [true, true, true],
+    latticeVectorsAngstrom: [[5.4,0,0],[0,5.4,0],[0,0,5.4]],
+    sites: [{ id:'si-a', element:'Si', fractional:[0,0,0] },
+      { id:'si-b', element:'Si', fractional:[0.25,0.25,0.25] }]
+  },
+  projection: { method:'Wannier90', assignments:[
+    { siteId:'si-a', orbitals:['Si:s','Si:p'] },
+    { siteId:'si-b', orbitals:['Si:s','Si:p'] }
+  ] }
+});
+const candidate = (id, change = {}) => ({
+  id, workflow:'paper/wannier/test/analytic', phase:'bulk-diamond', formula:'Si2', siteCount:2,
+  cell: {
+    periodicity: [true, true, true],
+    latticeVectorsAngstrom: [[5.4,0,0],[0,5.4,0],[0,0,5.4]],
+    sites: [{ id:'external-si-1', element:'Si', fractional:[1,1,1] },
+      { id:'external-si-2', element:'Si', fractional:[0.25,0.25,0.25] }]
+  },
+  projection: { method:'Wannier90', assignments:[
+    { siteId:'external-si-1', orbitals:['Si:s','Si:p'] },
+    { siteId:'external-si-2', orbitals:['Si:s','Si:p'] }
+  ] },
+  bandCount:40, ...change
+});
+const run = (...candidates) => screenPdwfMetadata({ reference, candidates });
+
+test('matches direct Si site, cell, Wannier projection, band and phase controls', () => {
+  const report = run(candidate('analytic-40'));
+  assert.equal(report.schema, 'pdwf-candidate-metadata-screen@1');
+  assert.deepEqual(report.rows[0].checks, {
+    phase:{state:'matched',reasons:[]}, formula:{state:'matched',reasons:[]},
+    siteCount:{state:'matched',reasons:[]}, cell:{state:'matched',reasons:[]},
+    projection:{state:'matched',reasons:[]}, bandCount:{state:'matched',reasons:[]}
+  });
+  assert.equal(report.rows[0].disposition, 'candidate-for-independent-reference-review');
+  assert.equal(report.rows[0].modelAdmissionCount, 0);
+  assert.equal(report.rows[0].physicalValidationCount, 0);
+});
+
+test('excludes a same-composition graphene cell and keeps missing source metadata unresolved', () => {
+  const report = run(
+    candidate('graphene', { phase:'graphene', formula:'C2', workflow:'paper/wannier/test/scdm',
+      cell:{periodicity:[true,true,false],latticeVectorsAngstrom:[[2.46,0,0],[-1.23,2.13,0],[0,0,20]],
+        sites:[{id:'c-a',element:'C',fractional:[0,0,0]},{id:'c-b',element:'C',fractional:[1/3,2/3,0]}]},
+      siteCount:2, projection:null, bandCount:20 }),
+    candidate('silicon-unlisted-cell', { cell:null, projection:null, bandCount:null })
+  );
+  assert.equal(report.rows[0].disposition, 'exclude');
+  assert.equal(report.rows[0].checks.phase.state, 'mismatch');
+  assert.equal(report.rows[0].checks.cell.state, 'mismatch');
+  assert.equal(report.rows[1].disposition, 'unresolved');
+  assert.equal(report.rows[1].checks.cell.state, 'unknown');
+  assert.equal(report.rows[1].checks.projection.state, 'unknown');
+  assert.equal(report.rows[1].checks.bandCount.state, 'unknown');
+});
+
+test('reports incompatible basis, orbitals and band floor directly', () => {
+  const row = run(candidate('incompatible', {
+    cell:{periodicity:[true,true,true],latticeVectorsAngstrom:[[5.5,0,0],[0,5.4,0],[0,0,5.4]],
+      sites:[{id:'x',element:'Si',fractional:[0,0,0]},{id:'y',element:'Si',fractional:[0.25,0.25,0.25]}]},
+    bandCount:20
+  })).rows[0];
+  assert.equal(row.checks.cell.state, 'mismatch');
+  assert.equal(row.checks.projection.state, 'mismatch');
+  assert.equal(row.checks.bandCount.state, 'mismatch');
+  assert.equal(row.disposition, 'exclude');
+});
+
+test('rejects duplicate identities, unbounded data and undeclared input', () => {
+  assert.throws(() => run(candidate('same'), candidate('same')), { code:'VALIDATION_FAILED' });
+  assert.throws(() => screenPdwfMetadata({ reference, candidates:[candidate('x',{siteCount:NaN})] }),
+    { code:'SERIALIZATION_INVALID' });
+  assert.throws(() => screenPdwfMetadata({ reference, candidates:[], execute:true }), { code:'VALIDATION_FAILED' });
+});
