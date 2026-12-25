@@ -22,6 +22,28 @@ export const retainedElectronicCandidates = Object.freeze([
 ]);
 
 export type RetainedElectronicBrowseRow = Readonly<{ structureId: string; id: string; formula: string; sites: number }>;
+export type RetainedElectronicSearch = Readonly<{
+  operation: 'search'; text: string; formula: string; availability: 'all' | 'listed' | 'absent'
+}>;
+
+/** Intersect site composition, formula and filename coverage without modifying the catalogue. */
+export function searchRetainedElectronicRows(rows: readonly RetainedElectronicBrowseRow[], query: RetainedElectronicSearch,
+  elementsByStructure: ReadonlyMap<string, ReadonlySet<string>>) {
+  const raw = query.text.trim();
+  if (query.text.length > 64 || query.formula.length > 64 || /[^\x20-\x7e\t\r\n]/.test(raw)) return [];
+  const text = raw.toUpperCase();
+  const byFile = text.startsWith('FILE:');
+  const symbols = text.startsWith('ELEMENTS:') ? [...new Set(text.slice(9).trim().split(/\s+/))] : null;
+  if (symbols && !symbols.every(symbol => /^[A-Z]{1,2}$/.test(symbol))) return [];
+  return rows.filter(item => {
+    if (query.formula && item.formula !== query.formula) return false;
+    const indexed = retainedElectronicCandidates.find(row => row.id === item.id);
+    if (query.availability !== 'all' && query.availability !== (indexed ? 'listed' : 'absent')) return false;
+    if (byFile) return !!indexed && String(indexed.fileId) === text.slice(5).trim();
+    if (symbols) return symbols.every(symbol => elementsByStructure.get(item.structureId)?.has(symbol));
+    return item.id.toUpperCase().includes(text);
+  });
+}
 export type RetainedElectronicQuery = Readonly<{ operation: 'browse' } | { operation: 'lookup'; id: string } | { operation: 'filter'; method: string; candidatesOnly: true }>;
 
 /** One catalogue browse, exact-ID lookup, or candidate-only method-first filter. */

@@ -5,7 +5,7 @@ import { inspectVerifiedRetainedStructure } from '../../../packages/data/src/ret
 import { compareRetainedCellGeometry, inspectDeclaredBandRows, selectDeclaredBandShare } from '../../../packages/data/src/retained-cell-correspondence.ts';
 import { canonical } from '../../../packages/imports/src/json.ts';
 import { sha256Text } from '../../../packages/chains/src/sha256.ts';
-import { retainedElectronicMethod, queryRetainedElectronicCandidates } from '../../../packages/data/src/retained-electronic-candidates.ts';
+import { retainedElectronicMethod, queryRetainedElectronicCandidates, searchRetainedElectronicRows } from '../../../packages/data/src/retained-electronic-candidates.ts';
 import { assessRetainedElectronicEligibility } from '../../../packages/data/src/retained-electronic-eligibility.ts';
 
 /** Explicit, disposable selection and execution in the owned workbench. */
@@ -76,7 +76,7 @@ export function mountRetainedPlaneView(root, host) {
     if (el('comparison-export')) el('comparison-export').value = '';
     el('preview').textContent = ''; el('result').textContent = ''; el('run').disabled = true; el('save').disabled = true; };
   let choices = [];
-  const fileByStructure = new Map(), structureElements = new Map();
+  let structureElements = new Map();
   let coverage = [], screenedIndices, comparing = false, comparisonInterrupted = false, historyGeneration = 0;
   const comparisonHistoryKey = 'crystal-developer:retained-plane-history:v1';
   function stopComparison() {
@@ -869,31 +869,14 @@ export function mountRetainedPlaneView(root, host) {
     }
   }
   function matchingStructures() {
-    const formula = el('formula').value;
-    const index = el('wtb').value;
-    const recordQuery = el('record-query').value.trim().toUpperCase();
-    const matchesRecord = recordFilter(recordQuery);
-    return choices.filter(item => (!formula || item.formula === formula) &&
-      matchesRecord(item) &&
-      (!index || (index === 'listed' ? fileByStructure.has(item.structureId) : !fileByStructure.has(item.structureId))));
-  }
-  function recordFilter(query) {
-    if (query.startsWith('FILE:')) {
-      const number = query.slice(5).trim();
-      return item => fileByStructure.get(item.structureId) === number;
-    }
-    if (query.startsWith('ELEMENTS:')) {
-      const symbols = [...new Set(query.slice(9).trim().split(/\s+/))];
-      if (!symbols.every(symbol => /^[A-Z]{1,2}$/.test(symbol))) return () => false;
-      return item => symbols.every(symbol => structureElements.get(item.structureId).has(symbol));
-    }
-    return item => item.id.toUpperCase().includes(query);
+    return searchRetainedElectronicRows(choices, { operation: 'search', text: el('record-query').value,
+      formula: el('formula').value, availability: el('wtb').value || 'all' }, structureElements);
   }
   function filterStructures() {
     clear();
     resetCoverage();
     const matches = matchingStructures();
-    const listed = matches.filter(item => fileByStructure.has(item.structureId)).length;
+    const listed = queryRetainedElectronicCandidates(matches, { operation: 'browse' }).coverage.filenameMatches;
     el('wtb-count').textContent = matches.length + ' of ' + choices.length + ' structures shown. ' +
       listed + ' exact-record filename candidates for ' + retainedElectronicMethod + '. 0 electronic models admitted.';
     const select = el('structure');
@@ -915,7 +898,6 @@ export function mountRetainedPlaneView(root, host) {
     el('project-controls').hidden = !current;
     el('records').textContent = ''; el('saved-studies').replaceChildren(); el('package').value = ''; resetInspection();
     choices = [];
-    fileByStructure.clear();
     structureElements.clear();
     renderMethodCatalogue();
     resetCoverage();
@@ -970,13 +952,8 @@ export function mountRetainedPlaneView(root, host) {
         return { structureId, id: structureId.split(':').at(-2),
           formula: catalogue.get('compositions', compositionId).formulaLabel, sites: sites.length };
       });
-      const indexed = queryRetainedElectronicCandidates(nextChoices,
-        { operation: 'filter', method: retainedElectronicMethod, candidatesOnly: true }).rows;
       choices = nextChoices;
-      fileByStructure.clear();
-      structureElements.clear();
-      for (const row of indexed) fileByStructure.set(row.structureId, String(row.candidate.fileId));
-      for (const [structureId, symbols] of elements) structureElements.set(structureId, symbols);
+      structureElements = elements;
       const formulas = [...new Set(choices.map(item => item.formula))].sort();
       el('formula').replaceChildren(new Option('All formulas', ''), ...formulas.map(f => new Option(f, f)));
       el('formula').disabled = false;

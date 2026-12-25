@@ -518,6 +518,23 @@ symbols count once. Combine this search with the formula selector and
 the electronic method filter. Clearing the field restores the records
 allowed by the other filters. The full catalogue retains its denominator.
 
+Use the same search from the native SDK or the serialized agent by passing
+this request to `inspectRetainedElectronicCandidates` or as the sole argument
+to `catalogue.electronic-candidates`.
+
+```json
+{ "operation": "search", "text": "elements:Ti O", "availability": "listed", "formula": "" }
+```
+
+Supply all four keys. Use `all`, `listed` or `absent` for filename coverage.
+An empty formula allows every formula. Otherwise copy the exact label from
+the catalogue. Both text and formula accept up to 64 characters. Clear the
+text to keep just the other filters. The search response uses
+`retained-electronic-search@1` and preserves source order. Compare
+`catalogueSize` with `coverage.retained` to distinguish total and selected
+records. For this example the selection contains one indexed TiO2 record
+out of 28 structures. The archive and model counts stay at zero.
+
 For a selected candidate, choose **Inspect source cell and sites** to inspect
 the retained source cell and site order. The comparison control checks an
 independently obtained candidate cell against that exact record; it does not

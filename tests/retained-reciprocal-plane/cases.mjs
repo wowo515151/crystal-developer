@@ -67,6 +67,50 @@ export async function runRetainedReciprocalPlaneCases(step) {
     const listedSilicon = await inspectRetainedElectronicCandidates({ operation: 'lookup', id: 'JVASP-1002' });
     assert.equal(unlistedSilicon.row.formula, listedSilicon.row.formula);
     assert.equal(unlistedSilicon.row.candidate, null);
+    const search = async (text, availability = 'all', formula = '') => {
+      const request = { operation:'search', text, availability, formula };
+      const direct = await inspectRetainedElectronicCandidates(request);
+      const response = JSON.parse(await dispatchRetainedElectronicCandidatesAgent(JSON.stringify({
+        protocolVersion: 1, requestId: 'crystal-search', method: 'catalogue.electronic-candidates', arguments: [request]
+      })));
+      assert.equal(response.ok, true);
+      assert.deepEqual(response.value, direct);
+      assert.equal(direct.schema, 'retained-electronic-search@1');
+      assert.equal(direct.catalogueSize, 28);
+      assert.equal(direct.modelAdmissionCount, 0);
+      assert.equal(direct.coverage.retained, direct.rows.length);
+      assert.equal(direct.coverage.filenameMatches, direct.rows.filter(row => row.candidate).length);
+      assert.deepEqual(direct.rows, browse.rows.filter(row => direct.rows.some(hit => hit.structureId === row.structureId)));
+      return direct.rows.map(row => row.id);
+    };
+    for (const row of filtered.rows) {
+      const number = String(row.candidate.fileId);
+      assert.deepEqual(await search('file: ' + number), [row.id]);
+      assert.deepEqual(await search('file:' + number, 'absent'), []);
+      assert.deepEqual(await search('file:' + number.slice(0,-1)), []);
+    }
+    assert.deepEqual(await search('elements:Ti O', 'listed'), [listedTiO2.row.id]);
+    assert.deepEqual(await search('elements:o Ti Ti', 'absent', listedTiO2.row.formula), [sameFormulaControl.row.id]);
+    assert.equal((await search('elements:C')).length, 2);
+    assert.equal((await search('elements:Ca Ti')).length, 2);
+    assert.equal((await search('elements:O Ti')).length, 6);
+    assert.deepEqual(await search('elements:Ti O', 'listed', listedSilicon.row.formula), []);
+    assert.deepEqual(await search('elements:TiO2'), []);
+    assert.deepEqual(await search('elements:ſi'), []);
+    assert.deepEqual(await search('elements:Ti O', 'absent', 'TiO2-missing'), []);
+    assert.deepEqual(await search('elements:'), []);
+    assert.deepEqual(await search(''), browse.rows.map(row => row.id));
+    const example = { operation:'search', text:'elements:Si', availability:'all', formula:'' };
+    for (const invalid of [{ ...example, url:'https://invalid.example' }, { ...example, text:'x'.repeat(65) },
+        { ...example, availability:'qualified' }, { ...example, formula:null }, { ...example, text:['Ti'] },
+        { ...example, modelAdmissionCount:1 }, { operation:'search', text:'elements:Si' }]) {
+      await assert.rejects(inspectRetainedElectronicCandidates(invalid), { code:'VALIDATION_FAILED' });
+      const denied = JSON.parse(await dispatchRetainedElectronicCandidatesAgent(JSON.stringify({
+        protocolVersion:1, requestId:'invalid-search', method:'catalogue.electronic-candidates', arguments:[invalid] })));
+      assert.equal(denied.ok, false);
+      assert.equal(denied.error.code, 'VALIDATION_FAILED');
+    }
+    await assert.rejects(inspectRetainedElectronicCandidates(example, AbortSignal.abort()), { code:'CANCELLED' });
     const command = JSON.stringify({ protocolVersion: 1, requestId: 'electronic-test', method: 'catalogue.electronic-candidates',
       arguments: [{ operation: 'filter', method: 'JARVIS-WTB 3D v1', candidatesOnly: true }] });
     const agent = JSON.parse(await dispatchRetainedElectronicCandidatesAgent(command));
