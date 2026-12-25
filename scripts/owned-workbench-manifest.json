@@ -27,7 +27,7 @@
     },
     {
       "path": "apps/web/owned-workbench/gpujs-workbench-view.mjs",
-      "sha256": "8dfe4f0cfd48d0400d3baf1a340dafa27c894c033196a651a22ad0102d1e0391"
+      "sha256": "fc37263d03f3287fd5230f50fce57867f849f280e4fb628d373d9ac27936cb56"
     },
     {
       "path": "dataviewer/solvers/adapters/gpujs-matmul-host.mjs",

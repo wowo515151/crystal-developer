@@ -1,5 +1,29 @@
 # MMFF94 worker reuse in the hosted workbench
 
+## Check the page before choosing a runtime
+
+Open **Bounded GPU matrix product**, expand **Browser support for workers
+and graphics**, and click **Check browser features**. Repeat on the actual
+Pages origin and the hosted test page separately. A successful loopback
+screen applies to that origin and browser session alone.
+
+The panel reports [cross-origin isolation](https://developer.mozilla.org/en-US/docs/Web/API/Window/crossOriginIsolated),
+worker support and shared-buffer visibility. When the prerequisites are
+present it attempts one [shared WebAssembly memory page](https://developer.mozilla.org/en-US/docs/WebAssembly/Reference/JavaScript_interface/Memory/Memory).
+Use serial WebAssembly on a failed allocation. Independent message-passing
+workers can still operate without shared memory. An allocated page alone
+leaves module loading, worker startup and simultaneous work untested.
+
+The [adapter request](https://developer.mozilla.org/en-US/docs/Web/API/GPU/requestAdapter)
+reports a missing adapter, fallback classification, unclassified result,
+failure or a three-second deadline. A late response cannot revise the report.
+The check requests no device, submits no compute commands and records no
+adapter identity in project evidence. Verify each workload's worker and
+compare CPU results, transfers, memory and full elapsed time before enabling
+acceleration. A non-fallback flag alone gives no speed or precision guarantee.
+
+## Earlier observations
+
 The [first comparison](https://github.com/wowo515151/crystal-developer/actions/runs/51577715061) at
 `08affd57` ran eight requests per batch in Chrome on GitHub.
 The lowest observed batch time was 51.4 ms with a single reused worker.

@@ -282,6 +282,26 @@ try {
   localStorage.setItem(sentinelKey, 'keep-this');
   const projectlessAtStart = document.getElementById('project-id').value === '' && el('project-controls').hidden;
   if (!projectlessAtStart) throw Error('PROJECT_PRESENT');
+  const compute = document.querySelector('[data-gpujs-workbench]');
+  const probe = compute.querySelector('[data-part="check-compute"]');
+  const features = compute.querySelector('[data-part="compute-report"]');
+  const studyBefore = ['input','result','status','package'].map(key => {
+    const field = compute.querySelector('[data-part="' + key + '"]');
+    return field.value ?? field.textContent;
+  });
+  if (features.textContent || probe.disabled) throw Error('COMPUTE_INITIAL');
+  probe.closest('details').open = true;
+  probe.click();
+  await wait(() => !probe.disabled && features.textContent.length > 0, 8000);
+  if (!features.textContent.includes('cross-origin isolation: ' + globalThis.crossOriginIsolated) ||
+      !features.textContent.includes('Worker API: ' + (typeof Worker === 'function')) ||
+      !features.textContent.includes('SharedArrayBuffer: ' + (typeof SharedArrayBuffer === 'function')) ||
+      !features.textContent.includes('Select a study') ||
+      ['input','result','status','package'].some((key,i) => {
+        const field = compute.querySelector('[data-part="' + key + '"]');
+        return (field.value ?? field.textContent) !== studyBefore[i];
+      })) throw Error('COMPUTE_SCOPE');
+  probe.closest('details').open = false;
   phase = 'load';
   el('load').click();
   await wait(() => el('structure').options.length === 29 || !el('status').textContent.startsWith('Project-free'));

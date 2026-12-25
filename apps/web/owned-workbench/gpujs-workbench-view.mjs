@@ -9,6 +9,71 @@ const kind = 'gpujs-workbench-observation@1';
 const check = value => { if (!value) throw Error('GPU study evidence or project changed.'); };
 const hash = value => sha256Text(canonical(value));
 
+/** Inspect the current page on demand. Keep this independent of saved experiments. */
+export function mountBrowserComputeCheck(root, signal, env = globalThis) {
+  const button = root.querySelector('[data-part="check-compute"]');
+  const output = root.querySelector('[data-part="compute-report"]');
+  let pending = false;
+  button.addEventListener('click', async () => {
+    if (pending || signal.aborted) return;
+    pending = true;
+    button.disabled = true;
+    output.textContent = 'Checking this page…';
+    let timer, cancel;
+    try {
+      const secure = env.isSecureContext === true;
+      const isolated = env.crossOriginIsolated === true;
+      const worker = typeof env.Worker === 'function';
+      const sharing = typeof env.SharedArrayBuffer === 'function';
+      let memory = 'Use a serial WebAssembly build for this page.';
+      if (isolated && sharing && worker && typeof env.WebAssembly?.Memory === 'function') {
+        try {
+          const page = new env.WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
+          if (page.buffer instanceof env.SharedArrayBuffer && page.buffer.byteLength === 65536)
+            memory = 'One shared 64 KiB WebAssembly page allocated. Threaded builds still need a worker test.';
+        } catch { memory = 'Shared allocation failed. Use a serial WebAssembly build.'; }
+      }
+      let gpu = 'WebGPU unavailable in this context.';
+      if (secure) {
+        try {
+          const api = env.navigator?.gpu;
+          if (typeof api?.requestAdapter === 'function') {
+            const timeout = Symbol();
+            const deadline = new Promise(resolve => {
+              cancel = () => resolve(timeout);
+              signal.addEventListener('abort', cancel, { once: true });
+              timer = setTimeout(cancel, 3000);
+            });
+            const adapter = await Promise.race([api.requestAdapter(), deadline]);
+            if (signal.aborted) return;
+            if (adapter === timeout) gpu = 'Adapter check timed out. Availability is unknown.';
+            else if (!adapter) gpu = 'The browser returned no WebGPU adapter.';
+            else {
+              const fallback = adapter.info?.isFallbackAdapter ?? adapter.isFallbackAdapter;
+              gpu = fallback === true ? 'The browser reported a fallback adapter.'
+                : fallback === false ? 'The browser reported a non-fallback adapter.'
+                : 'Adapter found. The browser did not classify it.';
+            }
+          }
+        } catch { gpu = 'The browser could not complete the adapter check.'; }
+      }
+      if (signal.aborted) return;
+      output.textContent = [
+        'Secure context: ' + secure + ' · cross-origin isolation: ' + isolated,
+        'Worker API: ' + worker + ' · SharedArrayBuffer: ' + sharing,
+        memory, gpu, 'Select a study to check its own runtime and numerical requirements.'
+      ].join('\n');
+    } catch {
+      if (!signal.aborted) output.textContent = 'The browser restricted this feature check.';
+    } finally {
+      clearTimeout(timer);
+      if (cancel) signal.removeEventListener('abort', cancel);
+      pending = false;
+      if (!signal.aborted) button.disabled = false;
+    }
+  }, { signal });
+}
+
 /** Saved observations remain untrusted even when their bindings validate. */
 export async function readGpuJsWorkbenchEvidence(records) {
   inspectJson(records, { maxBytes:8388608, maxDepth:40, maxNodes:200000 });
@@ -48,6 +113,12 @@ export function mountGpuJsWorkbench(container, { save, list, changed }) {
   root.setAttribute('data-gpujs-workbench', ''); root.setAttribute('data-independent-chain-view', '');
   root.innerHTML = `<h2>Bounded GPU matrix product</h2>
     <p>Dimensionless square matrices, size 2–8, entries within ±16. The fixed browser GPU.js worker checks its WebGPU adapter and f32 reference. Availability is preliminary.</p>
+    <details>
+      <summary>Browser support for workers and graphics</summary>
+      <p>Check the current page for worker support, shared memory and a WebGPU adapter. The check stays in this tab and does not run a study. Adapter classification alone cannot establish hardware speed or numerical accuracy.</p>
+      <button data-part="check-compute" type="button">Check browser features</button>
+      <pre data-part="compute-report" role="status" aria-live="polite"></pre>
+    </details>
     <label>Matrix input JSON <textarea data-part="input" rows="5" maxlength="16384" spellcheck="false"></textarea></label>
     <button data-part="run" type="button">Run GPU product</button>
     <button data-part="cancel" type="button" disabled>Cancel</button>
@@ -65,6 +136,7 @@ export function mountGpuJsWorkbench(container, { save, list, changed }) {
   container.replaceChildren(root);
   const el = part => root.querySelector(`[data-part="${part}"]`);
   const listeners = new AbortController();
+  mountBrowserComputeCheck(root, listeners.signal);
   const on = (part, event, handler) => el(part).addEventListener(event, handler, { signal:listeners.signal });
   let generation = 0, controller = null, result = null, origin = null, saved = [], working = false, disposed = false;
   const current = token => !disposed && token === generation;
