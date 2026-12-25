@@ -44,7 +44,7 @@ try {
     if (!originalHistory) throw Error('HISTORY_MISSING');
     const altered = JSON.parse(originalHistory);
     const completed = altered.body?.rows?.find(row => row.state === 'completed');
-    if (!completed || !Number.isFinite(completed.distance) ||
+    if (!completed || !Number.isFinite(completed.distance) || completed.unit !== 'angstrom' ||
         !/^[a-f0-9]{64}$/.test(completed.valueBindingSHA256 ?? '')) throw Error('HISTORY_VALUE_BINDING_MISSING');
     completed.distance = completed.distance * 2;
     const alteredHistory = JSON.stringify({ body: altered.body,
@@ -75,39 +75,174 @@ try {
       JSON.stringify([...el('screen-rows').rows].map(row => [row.dataset.structureId,
         row.dataset.state, row.cells[3].firstChild.textContent])) === JSON.stringify(liveBeforeReject);
     localStorage.setItem(historyKey, originalHistory);
+    const v2Body = JSON.parse(originalHistory).body;
+    v2Body.schema = 'retained-plane-history@2';
+    for (const row of v2Body.rows) {
+      delete row.unit;
+      row.valueBindingSHA256 = row.state === 'completed'
+        ? await sha256Text(canonicalPackJson({ schema: 'retained-plane-history-result@1',
+          distance: row.distance, artifactSHA256: row.digest })) : null;
+    }
+    const v2History = JSON.stringify({ body: v2Body, sha256: await sha256Text(canonicalPackJson(v2Body)) });
+    localStorage.setItem(historyKey, v2History);
+    el('restore-comparison').click();
+    await wait(() => el('status').textContent === 'History inspected. No calculation ran.');
+    const v2Compatibility = localStorage.getItem(historyKey) === v2History &&
+      [...el('screen-rows').rows].filter(row => row.dataset.applicable === 'true')
+        .every(row => row.querySelector('summary')?.textContent === 'Untrusted retained history') &&
+      [...el('screen-rows').rows].filter(row => row.dataset.applicable === 'true')
+        .every(row => row.textContent.includes('Å')) && !el('result').textContent && el('run').disabled;
+    localStorage.setItem(historyKey, originalHistory);
     el('restore-comparison').click();
     await wait(() => el('status').textContent === 'History inspected. No calculation ran.');
     const inertRows = [...el('screen-rows').rows];
     if (inertRows.length !== 28 || inertRows.filter(row => row.dataset.applicable === 'true').length !== 25 ||
         inertRows.filter(row => row.querySelector('summary')?.textContent === 'Untrusted retained history').length !== 25 ||
         !el('comparison').textContent.includes('untrusted and inert') || el('result').textContent) throw Error('AUTO_RUN');
-    el('restore-comparison').click();
-    el('forget-comparison').click();
-    await new Promise(resolve => setTimeout(resolve, 100));
-    const staleReadCleared = localStorage.getItem(historyKey) === null &&
-      ![...el('screen-rows').rows].some(row => row.textContent.includes('Untrusted retained history')) &&
-      el('comparison').textContent.includes('forgotten');
-    if (!staleReadCleared) throw Error('FORGET');
+    if (inertRows.some(row => row.dataset.historyCheck) || !el('compare').disabled === false || el('comparison-export').value)
+      throw Error('HISTORY_INSPECTION_MUTATED_LIVE_STATE');
     el('compare').click();
     await wait(() => el('comparison').textContent.includes('25 completed'), 90000);
-    const recomputed = [...el('screen-rows').rows].map(row => row.cells[3].firstChild.textContent);
-    if (recomputed.filter(value => value !== 'Excluded').length !== 25 || el('result').textContent) throw Error('AUTO_RUN');
-    const beforeForget = [...el('screen-rows').rows].map(row => row.cells[3].firstChild.textContent);
+    const matchingRows = [...el('screen-rows').rows];
+    const matchingControl = matchingRows.filter(row => row.dataset.applicable === 'true')
+      .every(row => row.dataset.historyCheck === 'matched') &&
+      matchingRows.filter(row => row.dataset.applicable === 'false')
+        .every(row => row.dataset.historyCheck === 'unknown' && row.textContent.includes('excluded-no-plane-result')) &&
+      localStorage.getItem(historyKey) === originalHistory && !el('result').textContent && el('run').disabled;
+    const firstRow = JSON.parse(originalHistory).body.rows.find(row => row.state === 'completed');
+    const firstStructureId = firstRow.structureId;
+    const alteredBody = JSON.parse(originalHistory).body;
+    const alteredRow = alteredBody.rows.find(row => row.structureId === firstStructureId);
+    const priorDistance = alteredRow.distance;
+    alteredRow.distance *= 2;
+    alteredRow.valueBindingSHA256 = await sha256Text(canonicalPackJson({ schema: 'retained-plane-history-result@2',
+      distance: alteredRow.distance, unit: alteredRow.unit, artifactSHA256: alteredRow.digest }));
+    const inconsistentHistory = JSON.stringify({ body: alteredBody,
+      sha256: await sha256Text(canonicalPackJson(alteredBody)) });
+    localStorage.setItem(historyKey, inconsistentHistory);
+    el('screen').click(); await wait(() => !el('screen-panel').hidden);
+    el('restore-comparison').click();
+    await wait(() => el('status').textContent === 'History inspected. No calculation ran.');
+    const beforeMismatchCalculation = [...el('screen-rows').rows];
+    const selfConsistentInspection = localStorage.getItem(historyKey) === inconsistentHistory &&
+      beforeMismatchCalculation.every(row => !row.dataset.historyCheck) && !el('result').textContent && el('run').disabled;
+    el('compare').click();
+    await wait(() => el('comparison').textContent.includes('25 completed'), 90000);
+    const mismatchRows = [...el('screen-rows').rows];
+    const mismatchedRow = mismatchRows.find(row => row.dataset.structureId === firstStructureId);
+    const changedControl = mismatchRows.filter(row => row.dataset.applicable === 'true' && row !== mismatchedRow)
+      .every(row => row.dataset.historyCheck === 'matched') && mismatchedRow?.dataset.historyCheck === 'different' &&
+      mismatchRows.filter(row => row.dataset.applicable === 'false').every(row => row.dataset.historyCheck === 'unknown') &&
+      !!mismatchedRow?.textContent.includes(firstStructureId) && mismatchedRow.textContent.includes('[0, 1, 0]') &&
+      mismatchedRow.textContent.includes('unit angstrom') && mismatchedRow.textContent.includes('source binding') &&
+      mismatchedRow.textContent.includes('previous ' + alteredRow.distance + ' Å') &&
+      mismatchedRow.textContent.includes('current ' + priorDistance + ' Å') &&
+      localStorage.getItem(historyKey) === inconsistentHistory && !el('result').textContent && el('run').disabled;
+    choose('JVASP-104'); choose('JVASP-101'); choose('JVASP-104');
+    const staleSelectionComparisonCleared = [...el('screen-rows').rows].every(row => !row.dataset.historyCheck) &&
+      ![...el('screen-rows').rows].some(row => [...row.querySelectorAll('summary')]
+        .some(summary => summary.textContent.startsWith('Recalculation check:')));
+    if (!matchingControl || !selfConsistentInspection || !changedControl || !staleSelectionComparisonCleared)
+      throw Error('HISTORY_RECALCULATION_CONTROLS');
+    el('screen').click(); await wait(() => !el('screen-panel').hidden);
+    const partialPriorHistory = sessionStorage.getItem('retained-plane-partial-history-control');
+    if (!partialPriorHistory) throw Error('PARTIAL_HISTORY_CONTROL_MISSING');
+    const partialBody = JSON.parse(partialPriorHistory).body;
+    const priorCompletedId = partialBody.rows.find(row => row.state === 'completed')?.structureId;
+    const liveBeforePartialInspect = [...el('screen-rows').rows].map(row => [row.dataset.structureId,
+      row.dataset.state, row.cells[3].firstChild.textContent]);
+    localStorage.setItem(historyKey, partialPriorHistory);
+    el('restore-comparison').click();
+    await wait(() => el('status').textContent === 'History inspected. No calculation ran.');
+    const partialRowsAfterInspect = [...el('screen-rows').rows];
+    const partialHistoryInspection = !!priorCompletedId && partialRowsAfterInspect
+      .filter(row => row.dataset.applicable === 'true' && row.dataset.structureId === priorCompletedId)
+      .every(row => row.querySelector('summary')?.textContent === 'Untrusted retained history') &&
+      partialRowsAfterInspect.filter(row => row.dataset.applicable === 'true' && row.dataset.structureId !== priorCompletedId)
+        .every(row => [...row.querySelectorAll('summary')].some(summary => summary.textContent.startsWith('Untrusted retained history:'))) &&
+      partialRowsAfterInspect.filter(row => row.dataset.applicable === 'false')
+        .every(row => row.dataset.state === 'excluded' && [...row.querySelectorAll('summary')]
+          .some(summary => summary.textContent.startsWith('Untrusted retained history: excluded'))) &&
+      JSON.stringify(partialRowsAfterInspect.map(row => [row.dataset.structureId, row.dataset.state,
+        row.cells[3].firstChild.textContent])) === JSON.stringify(liveBeforePartialInspect) &&
+      !el('result').textContent && el('run').disabled && localStorage.getItem(historyKey) === partialPriorHistory;
+    el('compare').click();
+    await wait(() => el('comparison').textContent.includes('25 completed'), 90000);
+    const partialRecomputedRows = [...el('screen-rows').rows];
+    const partialHistoryComparison = partialRecomputedRows.filter(row => row.dataset.applicable === 'true' &&
+      row.dataset.structureId === priorCompletedId).every(row => row.dataset.historyCheck === 'matched') &&
+      partialRecomputedRows.filter(row => row.dataset.applicable === 'true' && row.dataset.structureId !== priorCompletedId)
+        .every(row => row.dataset.historyCheck === 'unknown' && row.textContent.includes('previous state')) &&
+      partialRecomputedRows.filter(row => row.dataset.applicable === 'false')
+        .every(row => row.dataset.historyCheck === 'unknown' && row.textContent.includes('excluded-no-plane-result')) &&
+      localStorage.getItem(historyKey) === partialPriorHistory && !el('result').textContent && el('run').disabled;
+    if (!partialHistoryInspection || !partialHistoryComparison) throw Error('PARTIAL_HISTORY_COMPARISON');
+    choose('JVASP-104'); choose('JVASP-101'); choose('JVASP-104');
+    el('screen').click(); await wait(() => !el('screen-panel').hidden);
+    localStorage.setItem(historyKey, inconsistentHistory);
+    el('restore-comparison').click();
+    await wait(() => el('status').textContent === 'History inspected. No calculation ran.');
+    const cancelAfterOne = new Promise((resolve, reject) => {
+      const observer = new MutationObserver(() => {
+        const completed = [...el('screen-rows').rows].find(row => row.dataset.state === 'completed');
+        if (!completed) return;
+        observer.disconnect(); clearTimeout(timer); resolve(completed.dataset.structureId);
+      });
+      const timer = setTimeout(() => { observer.disconnect(); reject(Error('TIMEOUT')); }, 90000);
+      observer.observe(el('screen-rows'), { childList: true, subtree: true, attributes: true });
+    });
+    el('compare').click();
+    const cancelledCompletedId = await cancelAfterOne;
+    el('cancel').click();
+    const interruptedRows = [...el('screen-rows').rows];
+    const cancelledRows = interruptedRows.filter(row => row.dataset.state === 'cancelled');
+    const pendingRows = interruptedRows.filter(row => row.dataset.applicable === 'true' && row.dataset.state === 'pending');
+    const excludedRows = interruptedRows.filter(row => row.dataset.applicable === 'false');
+    const cancelledUnknown = cancelledRows.length === 1 && cancelledRows.every(row => row.dataset.historyCheck === 'unknown' &&
+      row.textContent.includes('current-cancelled')) && pendingRows.length === 23 &&
+      pendingRows.every(row => row.dataset.historyCheck === 'unknown' && row.textContent.includes('current-pending')) &&
+      excludedRows.length === 3 && excludedRows.every(row => row.dataset.historyCheck === 'unknown') &&
+      interruptedRows.find(row => row.dataset.structureId === firstStructureId)?.dataset.historyCheck === 'different' &&
+      cancelledCompletedId === firstStructureId && localStorage.getItem(historyKey) === inconsistentHistory;
+    if (!cancelledUnknown) throw Error('HISTORY_CANCELLED_UNKNOWN');
+    el('compare').click();
+    await wait(() => el('comparison').textContent.includes('25 completed'), 90000);
+    const recoveredRows = [...el('screen-rows').rows];
+    const recoveredAfterPartial = recoveredRows.filter(row => row.dataset.applicable === 'true')
+      .filter(row => row.dataset.structureId !== firstStructureId).every(row => row.dataset.historyCheck === 'matched') &&
+      recoveredRows.find(row => row.dataset.structureId === firstStructureId)?.dataset.historyCheck === 'different' &&
+      recoveredRows.filter(row => row.dataset.applicable === 'false').every(row => row.dataset.historyCheck === 'unknown') &&
+      localStorage.getItem(historyKey) === inconsistentHistory;
+    if (!recoveredAfterPartial) throw Error('HISTORY_PARTIAL_RECOVERY');
+    const previousRecordPreserved = localStorage.getItem(historyKey) === inconsistentHistory;
+    const valuesBeforeForget = [...el('screen-rows').rows].map(row => [row.dataset.structureId,row.dataset.state,
+      row.cells[3].firstChild.textContent]);
+    el('restore-comparison').click();
     el('forget-comparison').click();
-    const livePreserved = [...el('screen-rows').rows].map(row => row.cells[3].firstChild.textContent)
-      .every((value, i) => value === beforeForget[i]);
-    const displayCleared = ![...el('screen-rows').rows].some(row => row.textContent.includes('Untrusted retained history')) &&
-      el('comparison').textContent.includes('forgotten');
+    const livePreserved = JSON.stringify([...el('screen-rows').rows].map(row => [row.dataset.structureId,row.dataset.state,
+      row.cells[3].firstChild.textContent])) === JSON.stringify(valuesBeforeForget);
+    const displayCleared = ![...el('screen-rows').rows].some(row => row.textContent.includes('Untrusted retained history') ||
+      row.textContent.includes('Recalculation check:')) && el('comparison').textContent.includes('forgotten');
+    const staleReadCleared = localStorage.getItem(historyKey) === null &&
+      ![...el('screen-rows').rows].some(row => row.textContent.includes('Untrusted retained history'));
     const absentImmediately = localStorage.getItem(historyKey) === null;
     const unrelatedPreserved = localStorage.getItem(sentinelKey) === 'keep-this';
-    if (!livePreserved || !displayCleared || !absentImmediately || !unrelatedPreserved) throw Error('FORGET');
-    if (!semanticMismatchRejected || !oldSchemaRejected) throw Error('SEMANTIC_HISTORY_MISMATCH');
+    if (!livePreserved || !displayCleared || !staleReadCleared || !absentImmediately || !unrelatedPreserved)
+      throw Error('FORGET');
+    if (!semanticMismatchRejected || !oldSchemaRejected || !v2Compatibility) throw Error('SEMANTIC_HISTORY_MISMATCH');
     const beforeReload = JSON.parse(sessionStorage.getItem('retained-plane-reload-report') || '{}');
     sessionStorage.removeItem('retained-plane-reload-report');
     sessionStorage.setItem('retained-plane-forget-report', JSON.stringify({ ...beforeReload,
       restoredAfterReload: true, inertOnRestore: true, noAutomaticWork: true,
       recomputedEligible: 25, excluded: 3, livePreserved, displayCleared, absentImmediately, unrelatedPreserved,
-      staleReadCleared, semanticMismatchRejected, oldSchemaRejected }));
+      staleReadCleared, semanticMismatchRejected, oldSchemaRejected,
+      v2Compatibility,
+      matchingControl, selfConsistentInspection, changedControl, cancelledUnknown, recoveredAfterPartial,
+      staleSelectionComparisonCleared,
+      historyCompareExact:true, previousRecordPreserved, partialHistoryInspection, partialHistoryComparison,
+      matchedRows:matchingRows.filter(row=>row.dataset.historyCheck==='matched').length,
+      differentRows:mismatchRows.filter(row=>row.dataset.historyCheck==='different').length,
+      unknownRows:interruptedRows.filter(row=>row.dataset.historyCheck==='unknown').length }));
     sessionStorage.setItem('retained-plane-forget-check', '1');
     location.reload();
     await new Promise(() => {});
@@ -414,6 +549,7 @@ try {
   phase = 'partial-store';
   await wait(() => el('status').textContent.startsWith('Local history saved.'));
   const partialEnvelope = JSON.parse(localStorage.getItem(historyKey));
+  sessionStorage.setItem('retained-plane-partial-history-control', JSON.stringify(partialEnvelope));
   const partialStored = partialEnvelope.body.rows.filter(row => row.state === 'completed').length === 1 &&
     partialEnvelope.body.rows.filter(row => row.state === 'cancelled').length === 1 &&
     partialEnvelope.body.rows.filter(row => row.state === 'pending').length === 23 &&
@@ -561,14 +697,14 @@ try {
   for (const row of fullHistory?.body?.rows ?? []) {
     if (row.state === 'completed') {
       const output = completedById.get(row.structureId)?.output;
-      const expectedValueBinding = await sha256Text(canonicalPackJson({ schema: 'retained-plane-history-result@1',
-        distance: row.distance, artifactSHA256: row.digest }));
+      const expectedValueBinding = await sha256Text(canonicalPackJson({ schema: 'retained-plane-history-result@2',
+        distance: row.distance, unit: row.unit, artifactSHA256: row.digest }));
       fullHistoryRowsMatch &&= !!output && row.distance === output.value.plane.dSpacingAngstrom &&
-        row.digest === output.sha256 && row.valueBindingSHA256 === expectedValueBinding;
-    } else fullHistoryRowsMatch &&= row.valueBindingSHA256 === null;
+        row.unit === 'angstrom' && row.digest === output.sha256 && row.valueBindingSHA256 === expectedValueBinding;
+    } else fullHistoryRowsMatch &&= row.unit === null && row.valueBindingSHA256 === null;
   }
   const fullHistoryStored = el('status').textContent.startsWith('Local history saved.') &&
-    !!fullHistoryText && fullHistoryText.length <= 65536 && fullHistory?.body?.schema === 'retained-plane-history@2' &&
+    !!fullHistoryText && fullHistoryText.length <= 65536 && fullHistory?.body?.schema === 'retained-plane-history@3' &&
     fullHistory.body.rows.filter(row => row.state === 'completed').length === 25 &&
     fullHistory.body.rows.filter(row => row.state === 'excluded').length === 3 && fullHistoryRowsMatch;
   if (!fullHistoryStored) throw Error('FULL_HISTORY_SAVE_OR_VALUE_BINDING');

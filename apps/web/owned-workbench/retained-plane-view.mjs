@@ -78,6 +78,7 @@ export function mountRetainedPlaneView(root, host) {
     comparing = false;
     comparisonInterrupted = true;
     for (const row of coverage) if (row.state === 'dispatched') row.state = 'cancelled';
+    if (screenedIndices) for (const row of coverage) setHistoryComparison(row, screenedIndices);
     const completed = coverage.filter(row => row.state === 'completed').length;
     const cancelled = coverage.filter(row => row.state === 'cancelled').length;
     const pending = coverage.filter(row => row.applicable && row.state === 'pending').length;
@@ -126,15 +127,41 @@ export function mountRetainedPlaneView(root, host) {
       scope: 'read-only retained-source-cell plane geometry', pack: retainedPack,
       millerIndices: [...screenedIndices], rows }, null, 2);
   }
+  function setHistoryComparison(row, indices) {
+    const prior = row.historyRecord;
+    if (!prior) { delete row.historyComparison; return; }
+    const current = { structureId: row.choice.structureId, millerIndices: [...indices],
+      sourceBinding: row.binding ?? null, state: row.state, distance: row.distance ?? null,
+      unit: row.state === 'completed' ? 'angstrom' : null, digest: row.digest ?? null };
+    const comparison = { structureId: row.choice.structureId, millerIndices: [...indices],
+      sourceBinding: row.binding ?? null, unit: prior.unit ?? 'angstrom', previousState: prior.state,
+      currentState: row.state, previousDistance: prior.distance ?? null, previousDigest: prior.digest ?? null,
+      currentDistance: current.distance, currentDigest: current.digest };
+    if (prior.structureId !== current.structureId || canonical(prior.millerIndices) !== canonical(current.millerIndices) ||
+        prior.sourceBinding !== current.sourceBinding || prior.unit !== 'angstrom') {
+      row.historyComparison = { ...comparison, state: 'unknown', reason: 'source-selection-binding-changed' };
+    } else if (!row.applicable) {
+      row.historyComparison = { ...comparison, state: 'unknown', reason: 'excluded-no-plane-result' };
+    } else if (prior.state !== 'completed') {
+      row.historyComparison = { ...comparison, state: 'unknown', reason: 'previous-' + prior.state };
+    } else if (row.state !== 'completed') {
+      row.historyComparison = { ...comparison, state: 'unknown', reason: 'current-' + row.state };
+    } else {
+      const exact = prior.distance === current.distance && prior.digest === current.digest;
+      row.historyComparison = { ...comparison, state: exact ? 'matched' : 'different',
+        reason: exact ? 'exact-distance-and-artifact-match' : 'distance-or-artifact-differs' };
+    }
+  }
   function listCoverage() {
     const body = el('screen-rows');
     body.replaceChildren();
-    for (const { choice, applicable, reason, state, distance, digest, history } of coverage) {
+    for (const { choice, applicable, reason, state, distance, digest, history, historyRecord, historyComparison } of coverage) {
       if (el('eligible-only').checked && !applicable) continue;
       const row = body.insertRow();
       row.dataset.structureId = choice.structureId;
       row.dataset.applicable = String(applicable);
       row.dataset.state = state;
+      if (historyComparison) row.dataset.historyCheck = historyComparison.state;
       const label = document.createElement('th');
       label.scope = 'row';
       label.textContent = choice.formula + ' · ' + choice.id;
@@ -159,6 +186,29 @@ export function mountRetainedPlaneView(root, host) {
         prior.append(summary, document.createTextNode('Prior display: ' + history.distance + ' Å · artifact ' + history.digest +
           '. This record is not resumed or used as calculation evidence.'));
         spacing.append(prior);
+      } else if (historyRecord) {
+        const prior = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = 'Untrusted retained history: ' + historyRecord.state;
+        prior.append(summary, document.createTextNode(choice.structureId + ' · [' + historyRecord.millerIndices.join(', ') +
+          '] · source binding ' + (historyRecord.sourceBinding ?? 'unavailable') + ' · ' + historyRecord.state +
+          ' has no completed distance. This record is not resumed or used as calculation evidence.'));
+        spacing.append(prior);
+      }
+      if (historyComparison) {
+        const check = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = 'Recalculation check: ' + historyComparison.state;
+        const previous = historyComparison.previousState === 'completed'
+          ? 'previous ' + historyComparison.previousDistance + ' Å · artifact ' + historyComparison.previousDigest
+          : 'previous state ' + historyComparison.previousState + ' · no completed distance';
+        const current = historyComparison.currentState === 'completed'
+          ? 'current ' + historyComparison.currentDistance + ' Å · artifact ' + historyComparison.currentDigest
+          : 'current state ' + historyComparison.currentState + ' · no completed distance';
+        check.append(summary, document.createTextNode(choice.structureId + ' · [' + historyComparison.millerIndices.join(', ') +
+          '] · source binding ' + (historyComparison.sourceBinding ?? 'unavailable') + ' · unit angstrom · ' + previous + ' · ' +
+          current + ' · ' + historyComparison.reason + '.'));
+        spacing.append(check);
       }
       const button = document.createElement('button');
       button.type = 'button';
@@ -175,15 +225,16 @@ export function mountRetainedPlaneView(root, host) {
     if (!coverage.length || comparing || !screenedIndices) return;
     const token = historyGeneration, batch = coverage, indices = screenedIndices;
     const body = {
-      schema: 'retained-plane-history@2',
+      schema: 'retained-plane-history@3',
       projectId: host.current()?.state.project.id ?? null,
       pack: retainedPack,
       millerIndices: screenedIndices,
       rows: await Promise.all(coverage.map(async ({ choice, applicable, reason, binding, state, distance, digest }) => ({
         structureId: choice.structureId, sites: choice.sites, applicable, reason: reason ?? null,
         binding: binding ?? null, state, distance: distance ?? null, digest: digest ?? null,
+        unit: state === 'completed' ? 'angstrom' : null,
         valueBindingSHA256: state === 'completed'
-          ? await sha256Text(canonical({ schema: 'retained-plane-history-result@1', distance, artifactSHA256: digest }))
+          ? await sha256Text(canonical({ schema: 'retained-plane-history-result@2', distance, unit: 'angstrom', artifactSHA256: digest }))
           : null
       })))
     };
@@ -219,7 +270,8 @@ export function mountRetainedPlaneView(root, host) {
       const envelope = JSON.parse(text);
       if (!envelope || typeof envelope !== 'object' || !envelope.body || !/^[a-f0-9]{64}$/.test(envelope.sha256)) throw Error();
       const body = envelope.body;
-      if (body.schema !== 'retained-plane-history@2' || body.projectId !== (host.current()?.state.project.id ?? null) ||
+      const historyVersion = body.schema === 'retained-plane-history@3' ? 3 : body.schema === 'retained-plane-history@2' ? 2 : 0;
+      if (!historyVersion || body.projectId !== (host.current()?.state.project.id ?? null) ||
           canonical(body.pack) !== canonical(retainedPack) || canonical(body.millerIndices) !== canonical(screenedIndices) ||
           !Array.isArray(body.rows) || body.rows.length !== coverage.length ||
           await sha256Text(canonical(body)) !== envelope.sha256 || token !== historyGeneration ||
@@ -243,13 +295,16 @@ export function mountRetainedPlaneView(root, host) {
         checkPack(ctx.current, now.source?.pack);
         const invalidState = !['completed','failed','pending','cancelled','excluded'].includes(saved?.state) ||
           (eligible && saved?.state === 'excluded') || (!eligible && saved?.state !== 'excluded');
+        const unit = historyVersion === 3 ? saved?.unit : (saved?.state === 'completed' ? 'angstrom' : null);
         const valueBinding = saved?.state === 'completed'
-          ? await sha256Text(canonical({ schema: 'retained-plane-history-result@1', distance: saved.distance,
-            artifactSHA256: saved.digest })) : null;
+          ? await sha256Text(canonical(historyVersion === 3
+            ? { schema: 'retained-plane-history-result@2', distance: saved.distance, unit, artifactSHA256: saved.digest }
+            : { schema: 'retained-plane-history-result@1', distance: saved.distance, artifactSHA256: saved.digest })) : null;
         const invalidResult = saved?.state === 'completed'
           ? !Number.isFinite(saved.distance) || saved.distance <= 0 || !/^[a-f0-9]{64}$/.test(saved.digest) ||
-            valueBinding !== saved.valueBindingSHA256
-          : saved?.distance !== null || saved?.digest !== null || saved?.valueBindingSHA256 !== null;
+            unit !== 'angstrom' || valueBinding !== saved.valueBindingSHA256
+          : saved?.distance !== null || saved?.digest !== null || saved?.valueBindingSHA256 !== null ||
+            (historyVersion === 3 && saved?.unit !== null);
         if (!saved || now.structureId !== current.choice.structureId || saved.sites !== current.choice.sites ||
             saved.applicable !== eligible || saved.reason !== (current.reason ?? null) ||
             saved.binding !== (now.bindingSHA256 ?? null) || invalidState || invalidResult ||
@@ -257,13 +312,17 @@ export function mountRetainedPlaneView(root, host) {
       }
       coverage.forEach(row => {
         const saved = byId.get(row.choice.structureId);
-        row.history = saved.state === 'completed' ? { distance: saved.distance, digest: saved.digest } : undefined;
-        // Saved entries are display-only. Every eligible row remains pending until recalculated by the existing operator.
-        if (row.applicable) { row.state = 'pending'; delete row.distance; delete row.digest; }
+        row.historyRecord = { structureId: saved.structureId, millerIndices: [...body.millerIndices],
+          sourceBinding: saved.binding ?? null, state: saved.state, distance: saved.distance,
+          unit: historyVersion === 3 ? saved.unit : saved.state === 'completed' ? 'angstrom' : null, digest: saved.digest };
+        row.history = saved.state === 'completed' ? { distance: saved.distance, unit: row.historyRecord.unit, digest: saved.digest } : undefined;
+        delete row.historyComparison;
+        // Inspection keeps any existing live result intact. A later explicit comparison resets and recalculates every eligible row.
+        if (row.applicable && row.state !== 'completed') { row.state = 'pending'; delete row.distance; delete row.digest; }
       });
       listCoverage();
-      el('compare').disabled = !coverage.some(row => row.applicable);
-      el('comparison').textContent = 'History identity matched. Prior results are untrusted and inert; choose Calculate matching eligible planes to explicitly recompute all eligible rows.';
+      el('compare').disabled = !coverage.some(row => row.applicable && (row.historyRecord || row.state !== 'completed'));
+      el('comparison').textContent = 'History identity matched. Prior results are untrusted and inert; existing live values are preserved. Choose Calculate to recompute every eligible row and compare exact values.';
       status('History inspected. No calculation ran.');
     } catch {
       if (token === historyGeneration && batch === coverage && indices === screenedIndices)
@@ -275,7 +334,7 @@ export function mountRetainedPlaneView(root, host) {
     let removed = false;
     try { localStorage.removeItem(comparisonHistoryKey); removed = localStorage.getItem(comparisonHistoryKey) === null; }
     catch {}
-    for (const row of coverage) delete row.history;
+    for (const row of coverage) { delete row.history; delete row.historyRecord; delete row.historyComparison; }
     listCoverage();
     el('comparison').textContent = removed ? 'Retained comparison history forgotten from this browser profile.'
       : 'Retained history display cleared; browser storage removal could not be confirmed.';
@@ -331,7 +390,13 @@ export function mountRetainedPlaneView(root, host) {
   async function comparePlanes() {
     if (comparing || !screenedIndices || !coverage.length) return;
     clear();
-    for (const row of coverage) if (row.state === 'cancelled') row.state = 'pending';
+    const comparingHistory = coverage.some(row => row.historyRecord);
+    for (const row of coverage) {
+      if (row.applicable && (comparingHistory || row.state === 'cancelled')) {
+        row.state = 'pending'; delete row.distance; delete row.digest; delete row.inputs; delete row.output;
+      }
+    }
+    for (const row of coverage) delete row.historyComparison;
     comparisonInterrupted = false;
     const ctx = capture(), batch = coverage, indices = screenedIndices;
     const active = () => ctx.valid() && batch === coverage &&
@@ -362,9 +427,11 @@ export function mountRetainedPlaneView(root, host) {
           row.inputs = study.result.inputs;
           row.output = output;
           row.state = 'completed';
+          setHistoryComparison(row, indices);
         } catch {
           if (!active()) return;
           row.state = 'failed';
+          setHistoryComparison(row, indices);
         }
         listCoverage();
       }
@@ -750,7 +817,11 @@ export function mountRetainedPlaneView(root, host) {
       el('save').disabled = !ctx.current;
     } catch (error) { if (!ctx || ctx.valid()) status(error.code || error.message || 'Operation unavailable.'); }
   }
-  const changed = () => { clear(); el('inspect-cell').disabled = !el('structure').value;
+  const changed = () => {
+    clear();
+    for (const row of coverage) delete row.historyComparison;
+    listCoverage();
+    el('inspect-cell').disabled = !el('structure').value;
     status('Selection changed. Run explicitly.'); };
   async function save() {
     const shown = displayed;

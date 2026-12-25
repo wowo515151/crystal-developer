@@ -9,7 +9,7 @@
     "apps/headless/src/retained-geometry-projection.ts": "c79a134fa2c161849fcf53610b5980084e6ad42134b16d06645134203f1fca07",
     "apps/headless/src/retained-reciprocal-plane.ts": "c150608a4ce3bda98772a3b701c19dc7737279cf02974681a96ea10bf3114f5b",
     "apps/headless/src/retained-structure-host.ts": "21463e8344a5327c7eef325ad5b2b3636cb404c96b2e888cce72cd790e15e59a",
-    "apps/web/owned-workbench/retained-plane-view.mjs": "e191b3eede58e864bbcd9f0b123799f2e05a7522f14fbca16d82ee6f7dc414c0",
+    "apps/web/owned-workbench/retained-plane-view.mjs": "1173bdf4629ab2f9265cbb1dc4520113c7d270d82211f917c562043befe34678",
     "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/compositions_000_ee73941431856fe4.json": "ee73941431856fe4605a41387b9c91159e76b974498b997d46406eaa3c6a69f5",
     "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/literature_9372468ea2c73fcd.json": "9372468ea2c73fcd1b1fb0adf6bb349c30e4a77996f94866ce6c5a526ff14042",
     "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/reference_9ef973f9ccdf8fef.json": "9ef973f9ccdf8fefb2209d0e771e285fc0965887bd14e69761da5f70f264747c",
@@ -87,7 +87,7 @@
     "packages/data/src/retained-electronic-eligibility.ts": "5c6c440a8764438d33feb6b8c9866cbadb3af463502a4b03d7f9ed46c0384f90",
     "packages/sdk/src/retained-electronic-eligibility-native.mjs": "2f77bdecdef746c9a2af2113ddedc4b7295d8c69665ad67e5600c01f142962fd",
     "packages/sdk/src/retained-electronic-eligibility-agent.mjs": "80e27996b8e4bf5e962ce9c2c51ee3e5a8f67abec558b9e3f6b0e0a272bedbf5",
-    "tests/retained-plane-project-free-fixture.mjs": "d62184615063f7f7281fc726ea86407b37d7f626ffbd025ab89c8000e517816f"
+    "tests/retained-plane-project-free-fixture.mjs": "4ad792e416defef4a5660030f88910281236fc3b58db03be9dd62ec1049c2953"
   },
   "edges": {
     "apps/headless/src/retained-cell-correspondence.ts": [

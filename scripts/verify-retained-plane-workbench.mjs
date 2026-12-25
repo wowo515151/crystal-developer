@@ -130,7 +130,12 @@ try {
       new Set(report.cells.map(cell => cell.structureId)).size === 28, 'BROWSER_PROJECT_FREE_ASSERTION');
     check(report.restoredAfterReload === true && report.inertOnRestore === true && report.noAutomaticWork === true &&
       report.recomputedEligible === 25 && report.excluded === 3 && report.projectless === true &&
-      report.semanticMismatchRejected === true && report.oldSchemaRejected === true &&
+      report.semanticMismatchRejected === true && report.oldSchemaRejected === true && report.v2Compatibility === true &&
+      report.matchingControl === true && report.selfConsistentInspection === true && report.changedControl === true &&
+      report.staleSelectionComparisonCleared === true && report.cancelledUnknown === true &&
+      report.recoveredAfterPartial === true && report.historyCompareExact === true && report.previousRecordPreserved === true &&
+      report.partialHistoryInspection === true && report.partialHistoryComparison === true &&
+      report.matchedRows === 25 && report.differentRows === 1 && report.unknownRows === 27 &&
       report.retainedHistory?.stored === true && report.retainedHistory.rows === 28 &&
       report.retainedHistory.completed === 25 && report.retainedHistory.excluded === 3 &&
       report.retainedHistory.sourceOutputCorrespondence === true && report.retainedHistory.under64KiB === true &&
@@ -207,8 +212,16 @@ try {
         editInvalidation: true, cancellationAndWithheldStates: true, dispatchedCancellationVerified: true,
         interruptedCounts: report.interruptedComparison },
       retainedHistory: { ...report.retainedHistory, alteredReboundValueRejected: report.semanticMismatchRejected,
-        legacySchemaRejected: report.oldSchemaRejected, inertRecoveryAfterRejection: report.restoredAfterReload === true &&
-          report.inertOnRestore === true && report.noAutomaticWork === true },
+        legacySchemaRejected: report.oldSchemaRejected, v2Compatibility: report.v2Compatibility,
+        matchingControl: report.matchingControl, selfConsistentAlteredControl: report.selfConsistentInspection && report.changedControl,
+        staleSelectionCleared: report.staleSelectionComparisonCleared,
+        cancellationUnknown: report.cancelledUnknown, recoveryAfterPartial: report.recoveredAfterPartial,
+        matchedRows: report.matchedRows, differentRows: report.differentRows, unknownRows: report.unknownRows,
+        exactDistanceAndArtifactMatch: report.historyCompareExact, previousRecordPreserved: report.previousRecordPreserved,
+        partialHistoryInspection: report.partialHistoryInspection,
+        partialHistoryComparison: report.partialHistoryComparison,
+        inertRecoveryAfterRejection: report.restoredAfterReload === true && report.inertOnRestore === true &&
+          report.noAutomaticWork === true },
       partialSnapshotReinspection: report.partialSnapshot,
       forgetHistory: { exactOwnedKeyAbsentImmediately: report.absentImmediately,
         absentAfterReload: report.absentAfterReload, unrelatedStoragePreserved: report.unrelatedPreserved,
