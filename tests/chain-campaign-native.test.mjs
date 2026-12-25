@@ -95,6 +95,31 @@ test('cancellation retains denominator, restart only missing entries and rejects
   assert.equal(resumed.evidence.rows[1].status, 'succeeded');
   assert.throws(() => resumeChainCampaign({ evidence: handle.evidence }, manifest), /cannot authorize/);
 });
+test('abort at executor teardown discards a late output and retries only unfinished rows', async () => {
+  const manifest = await fixture();
+  const second = structuredClone(manifest.entries[0]);
+  second.id = 'second';
+  second.definition.id = 'secondChain';
+  manifest.entries.push(second);
+  const controller = new AbortController();
+  const signal = controller.signal;
+  const detach = signal.removeEventListener.bind(signal);
+  signal.removeEventListener = (type, listener, options) => {
+    detach(type, listener, options);
+    if (type === 'abort') controller.abort();
+  };
+  const events = [];
+  const stopped = await runChainCampaign(manifest, signal, undefined, event => events.push(event));
+  assert.equal(signal.aborted, true);
+  assert.deepEqual(events.map(event => event.disposition), ['executed', 'skipped']);
+  assert.deepEqual(stopped.evidence.rows.map(row => row.status), ['cancelled', 'skipped']);
+  assert.ok(stopped.evidence.rows.every(row => !Object.hasOwn(row, 'result')));
+  await verifyCampaignEvidence(stopped.evidence);
+  const resumed = await resumeChainCampaign(stopped, manifest);
+  const fresh = await runChainCampaign(manifest);
+  assert.equal(resumed.evidence.counts.succeeded, 2);
+  assert.deepEqual(resumed.evidence.rows, fresh.evidence.rows);
+});
 test('native controller exposes full settlement counts across cancellation and resume', async () => {
   let controller, cancelled = false, phase = 'initial';
   const observations = [];

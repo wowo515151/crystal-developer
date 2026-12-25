@@ -1051,7 +1051,7 @@
     },
     {
       "path": "packages/chains/src/chain-campaign.ts",
-      "sha256": "658a29ade9fd10d82551bab4f0647638f543bc3915104a0da507d9d78db3a509"
+      "sha256": "5b46322618a5a0c0d0e908c7822c217c1a036f7c4f4cff475cb54a216d9ec5f3"
     },
     {
       "path": "apps/web/chain-a-graph/view.mjs",

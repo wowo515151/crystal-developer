@@ -236,6 +236,11 @@ async function perform(raw: CampaignManifest, signal?: AbortSignal, prior?: Camp
     lastStart = performance.now();
     try {
       const result = await execute(entry.definition, { geometry: entry.geometry }, signal);
+      // Cancellation can win after the executor detaches its listener, before this row settles.
+      if (signal?.aborted) {
+        retain({ ...base, status: 'cancelled', code: 'CHAIN_FAILED' }, 'executed', true);
+        continue;
+      }
       const state = result.outputs[0].status;
       const status: Status = state === 'succeeded' ? 'succeeded' : state === 'cancelled' ? 'cancelled' : 'operator-failed';
       retain({ ...base, status, result }, 'executed', true);
