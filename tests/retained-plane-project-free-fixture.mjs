@@ -16,6 +16,7 @@ async function report(value) {
 const historyKey = 'crystal-developer:retained-plane-history:v1';
 const sentinelKey = 'retained-plane-unrelated-sentinel';
 let phase = 'entry';
+let diagnostic = null;
 try {
   await import('../apps/web/owned-workbench/entry.mjs');
   await wait(() => document.getElementById('create'));
@@ -647,6 +648,12 @@ try {
       row.cells[3].firstChild.textContent])) === JSON.stringify(liveBeforePartialRecall) &&
     [...el('screen-rows').rows].filter(row =>
       row.querySelector('summary')?.textContent === 'Untrusted retained history').length === 1;
+  diagnostic = { partialRowStates: [...el('screen-rows').rows].map(row => [row.dataset.structureId,
+      row.dataset.state, row.dataset.applicable]),
+    partialHistorySummaries: [...el('screen-rows').rows].flatMap(row => [...row.querySelectorAll('summary')]
+      .map(summary => summary.textContent)), partialLivePreserved: JSON.stringify([...el('screen-rows').rows].map(row =>
+      [row.dataset.structureId, row.dataset.state, row.cells[3].firstChild.textContent])) === JSON.stringify(liveBeforePartialRecall),
+    resultEmpty: el('result').textContent === '', runDisabled: el('run').disabled };
   if (!partialStored) throw Error('PARTIAL_HISTORY_SHAPE');
   if (!digestRejected) throw Error('PARTIAL_DIGEST_REJECTION');
   if (!sourceSiteRejected) throw Error('PARTIAL_SOURCE_SITE_REJECTION');
@@ -817,5 +824,5 @@ try {
     'SELECTION_A_B_A_STALE_WRITE','SELECTION_A_B_A_RECOVERY']);
   const code = codes.has(error?.message) ? error.message : /^CELL_COMPARISON_(?:MAP|IDENTITY|UNIT|BASIS|DUPLICATE|MALFORMED)(?:_(?:MAP|IDENTITY|UNIT|BASIS|DUPLICATE|MALFORMED))*$/.test(error?.message ?? '')
     ? error.message : error?.message === 'TIMEOUT' ? 'TIMEOUT' : 'UNCLASSIFIED';
-  await report({ ok: false, phase, code });
+  await report({ ok: false, phase, code, diagnostic });
 }
