@@ -61,9 +61,14 @@ export function mountRetainedPlaneView(root, host) {
     el('inspect').disabled = !el('package').value.trim();
   }
   let eligibilityGeneration = 0, eligibilityReport;
+  function clearEligibilityHints() {
+    el('eligibility-sites').textContent = '';
+    el('eligibility-checks').textContent = '';
+  }
   const clear = () => { generation++; controller?.abort(); controller = undefined; prepared = undefined; displayed = undefined;
     el('saved-comparison').replaceChildren();
     eligibilityGeneration++; eligibilityReport = undefined;
+    clearEligibilityHints();
     el('eligibility-report').textContent = '';
     el('eligibility-status').textContent = 'Selection changed. Run an explicit eligibility inspection.';
     el('inspect-eligibility').disabled = !el('structure').value;
@@ -574,6 +579,7 @@ export function mountRetainedPlaneView(root, host) {
     const token = ++eligibilityGeneration, structureId = selected.structureId;
     const ctx = capture();
     eligibilityReport = undefined;
+    clearEligibilityHints();
     el('eligibility-report').textContent = '';
     el('export-eligibility').disabled = true;
     el('eligibility-status').textContent = 'Checking exact record, retained cell and method prerequisites…';
@@ -604,6 +610,11 @@ export function mountRetainedPlaneView(root, host) {
       eligibilityReport = Object.freeze({ schema: 'retained-electronic-inspection-export@1', method: retainedElectronicMethod, report });
       const text = JSON.stringify(eligibilityReport, null, 2);
       if (new TextEncoder().encode(text).length > 32768) throw Error('REPORT_LIMIT');
+      el('eligibility-sites').textContent = record + ' retained site IDs in structure order: ' +
+        JSON.stringify(externalCell.sites.map(site => site.id));
+      el('eligibility-checks').textContent = report.progress
+        .filter(row => row.prerequisite === 'orbitalOrder' || row.prerequisite === 'grid')
+        .map(row => row.prerequisite + ' (' + row.state + '): ' + row.detail).join(' ');
       el('eligibility-report').textContent = text;
       el('eligibility-status').textContent = report.decision + ' · ' + report.blockerCount + ' blockers · 0 electronic models admitted. No archive or model was opened.';
       el('export-eligibility').disabled = false;
@@ -622,6 +633,7 @@ export function mountRetainedPlaneView(root, host) {
   }
   function eligibilityInputsChanged() {
     eligibilityGeneration++; eligibilityReport = undefined;
+    el('eligibility-checks').textContent = '';
     el('eligibility-report').textContent = '';
     el('export-eligibility').disabled = true;
     el('eligibility-status').textContent = 'Input evidence changed. Run an explicit eligibility inspection.';
@@ -734,6 +746,7 @@ export function mountRetainedPlaneView(root, host) {
     el('export-eligibility').disabled = true;
     el('eligibility-report').textContent = '';
     el('eligibility-status').textContent = 'Load the retained catalogue and select a record.';
+    clearEligibilityHints();
     status(current ? 'Load the retained catalogue for the active project.' :
       'Project-free inspection: load the retained catalogue or paste a package below. Saving and exporting require a project.');
   }

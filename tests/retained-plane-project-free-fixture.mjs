@@ -17,7 +17,8 @@ const choose = id => {
   const option = [...el('structure').options].find(item => item.value.endsWith(':' + id + ':structure'));
   if (!option) throw Error('SELECTION');
   el('structure').value = option.value; el('structure').dispatchEvent(new Event('input'));
-  if (el('eligibility-report').textContent || !el('export-eligibility').disabled)
+  if (el('eligibility-report').textContent || el('eligibility-sites').textContent ||
+      el('eligibility-checks').textContent || !el('export-eligibility').disabled)
     throw Error('ELIGIBILITY_STALE_SELECTION');
 };
 const historyKey = 'crystal-developer:retained-plane-history:v1';
@@ -426,6 +427,33 @@ try {
       if (!el('eligibility-status').textContent.includes('No saved project is required')) throw Error('ELIGIBILITY_EXPORT');
       eligibility.push({ id, decision: exported.report.decision, candidateFileId: exported.report.candidateFileId,
         blockers: exported.report.blockerCount, modelAdmissionCount: exported.report.modelAdmissionCount });
+      if (id === 'JVASP-1002') {
+        const ids = structure.sites.map(site => site.id);
+        const reference = el('eligibility-sites').textContent;
+        if (!reference.includes(id) || !reference.endsWith(JSON.stringify(ids))) throw Error('SITE_REFERENCE');
+        const input = el('eligibility-inputs');
+        for (const [x, state] of [['-0', 'incompatible'], ['1e-12', 'unverified']]) {
+          const draft = JSON.stringify({
+            orbitalOrder: { siteIds: [...ids].reverse(), evidence: 'fixture order only' },
+            grid: { definition: 'explicit-weighted-kpoints', evidence: 'fixture weights only',
+              points: [{ fractional: [0,0,0], weight: 0.25 }, { fractional: ['TEST_X',0,0], weight: 0.75 }] }
+          }).replace('"TEST_X"', x);
+          input.value = draft;
+          input.dispatchEvent(new Event('input'));
+          if (el('eligibility-checks').textContent || el('eligibility-report').textContent ||
+              !el('export-eligibility').disabled) throw Error('STALE_GRID_CHECK');
+          el('inspect-eligibility').click();
+          await wait(() => !!el('eligibility-report').textContent);
+          const inspected = JSON.parse(el('eligibility-report').textContent).report;
+          const summary = el('eligibility-checks').textContent;
+          if (input.value !== draft || reference !== el('eligibility-sites').textContent ||
+              inspected.modelAdmissionCount !== 0 || inspected.decision !== 'prerequisites-incomplete' ||
+              !summary.includes('orbitalOrder (unverified)') || !summary.includes('grid (' + state + ')') ||
+              (state === 'incompatible' && !summary.includes('Repeated fractional'))) throw Error('GRID_CHECK');
+        }
+        input.value = '{}';
+        input.dispatchEvent(new Event('input'));
+      }
     }
   }
   if (seen.size !== 28 || eligibility.length !== 28 || eligibility.filter(row => row.candidateFileId !== null).length !== 3 ||
