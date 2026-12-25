@@ -132,6 +132,42 @@ async function exported() {
   const text = c('project').value, evidence = JSON.parse(text).revisions.at(-1).document.authoredRecords[0].evidence;
   return {text, evidence};
 }
+function verifyReview(evidence, imported) {
+  const field = c('review-text'), project = c('project'), draft = project.value;
+  const priorCalls = calls.length, resumeDisabled = c('resume').disabled;
+  check(!c('review').disabled && field.readOnly && !field.value, 'REVIEW_DEFAULT');
+  c('review').click();
+  const text = field.value, review = JSON.parse(text), binding = evidence.manifest.acquisition;
+  check(project.value === draft && c('resume').disabled === resumeDisabled && calls.length === priorCalls &&
+    review.format === 'acquired-campaign-coverage-only@1' && review.resumable === false &&
+    review.trust === (imported ? 'imported-untrusted' : 'local-retained') &&
+    review.evidenceSHA256 === evidence.evidenceSHA256 && review.manifestSHA256 === evidence.manifestSHA256 &&
+    review.method === evidence.manifest.method && review.methodBundleSHA256 === evidence.manifest.methodBundleSHA256 &&
+    review.projection === binding.projectionMethod && review.projectionBundleSHA256 === binding.projectionBundleSHA256 &&
+    review.captureSHA256 === binding.captureSHA256 && review.studySHA256 === binding.studySHA256 &&
+    review.independentValidation === 'unknown' && review.scientificallyQualified === 0 &&
+    review.omitted.length === 5 && review.rights.startsWith('unknown'), 'REVIEW_BINDINGS');
+  check(review.stages.requested === evidence.acquiredCoverage.length &&
+    review.cases.length === review.stages.requested &&
+    Object.values(review.terminal).reduce((sum,n) => sum + n, 0) === review.stages.requested &&
+    review.cases.every((entry, i) => {
+      const retained = evidence.acquiredCoverage[i], execution = evidence.rows.find(row => row.id === 'cid' + retained.cid);
+      return entry.cid === retained.cid && entry.status === retained.status &&
+        entry.duplicateOf === (execution?.duplicateOf ?? null) && entry.selected === retained.selected &&
+        entry.sourceSHA256 === retained.sourceSHA256 && entry.artifactSHA256 === retained.artifactSHA256 &&
+        entry.missing.includes('output artifact') === !retained.artifactSHA256 &&
+        (entry.status === 'succeeded' ? entry.reason === null : !!entry.reason);
+    }), 'REVIEW_CASES');
+  const allowed = ['format','trust','resumable','independentValidation','scientificallyQualified','rights',
+    'evidenceSHA256','manifestSHA256','method','methodBundleSHA256','methodAvailability','projection',
+    'projectionBundleSHA256','captureSHA256','studySHA256','sourceClass','stages','terminal','cases','omitted'];
+  check(same(Object.keys(review), allowed) && review.cases.every(row =>
+    same(Object.keys(row), ['cid','selected','status','reason','duplicateOf','sourceSHA256','inputSHA256',
+      'definitionSHA256','artifactSHA256','missing'])) &&
+    !/https?:|V2000|Authored synthetic fixture|private-unsaved|Bearer |"coordinates"|"receipt"|"value"|"revisions"|"resume"/i.test(text)
+    && text.length < 32768, 'REVIEW_PRIVATE_FIELDS');
+  return text;
+}
 let phase = 'IMPORT', report;
 try {
   await import('/apps/web/owned-workbench/entry.mjs');
@@ -183,6 +219,19 @@ try {
     campaignOutputGap('cancelled').includes('attempt was cancelled') &&
     campaignOutputGap('succeeded') === null, 'OUTPUT_GAP_SEMANTICS');
   verifyOutcomeFilter(fullReport);
+  phase = 'REVIEW_ONLY';
+  const draft = '{"private":"private-unsaved","key":"Bearer test-marker"}';
+  c('project').value = draft; c('project').dispatchEvent(new Event('input', { bubbles:true }));
+  const portable = verifyReview(e, false);
+  check(c('project').value === draft && portable.includes('cid101'), 'REVIEW_DRAFT_AND_DUPLICATES');
+  c('project').value = portable; c('project').dispatchEvent(new Event('input', { bubbles:true }));
+  check(!c('review-text').value, 'REVIEW_EDIT_CLEARS');
+  c('reopen').click();
+  await wait(() => c('status').textContent.startsWith('Project rejected:') ||
+    c('status').textContent.startsWith('Imported evidence checked'));
+  check(c('status').textContent.startsWith('Project rejected:') && c('resume').disabled &&
+    c('project').value === portable && !c('review-text').value && (await exported()).evidence.evidenceSHA256 === e.evidenceSHA256,
+    'REVIEW_NOT_PROJECT');
   for (const row of e.acquiredCoverage) {
     const source = e.manifest.acquisition.capture.records.find(r=>r.cid===row.cid);
     check(row.sourceSHA256 === ('unavailable' in source ? null : source.sha256), 'SOURCE_DIGEST');
@@ -202,6 +251,17 @@ try {
     c('resume').disabled && calls.length === beforeReopen, 'RESTORED_INERT_SEMANTIC_COVERAGE_DOM');
   verifyOutcomeFilter(restoredReport);
   verifyRetainedReferences(restoredReport, freshV2.evidence);
+  verifyReview(freshV2.evidence, true);
+  const edited = freshV2.text + ' ';
+  c('project').value = full.text;
+  c('reopen').click();
+  check(c('review').disabled && !c('review-text').value, 'REVIEW_PENDING_BLANK');
+  c('project').value = edited; c('project').dispatchEvent(new Event('input', { bubbles:true }));
+  await new Promise(resolve => setTimeout(resolve, 0));
+  check(c('project').value === edited && !c('review-text').value && !c('review').disabled &&
+    c('resume').disabled && c('status').textContent.startsWith('Project text changed.') &&
+    calls.length === beforeReopen, 'REVIEW_CANCELLED_REOPEN');
+  verifyReview(freshV2.evidence, true);
   phase = 'CANCEL_AFTER_FIRST_SETTLEMENT';
   let cancelled = false;
   const observer = new MutationObserver(() => {
@@ -221,8 +281,10 @@ try {
       row.executionCode === 'CANCELLED_BEFORE_START' && row.missingEvidence.some(text => text.includes('did not start'))) &&
     !c('resume').disabled && calls.length === beforeReopen, 'PARTIAL_EXECUTION_DENOMINATOR');
   verifyRetainedReferences(interruptedReport, interrupted);
+  verifyReview(interrupted, false);
   verifyOutcomeFilter(interruptedReport);
   c('resume').click();
+  check(c('review').disabled && !c('review-text').value, 'REVIEW_RESUME_INVALIDATION');
   await wait(() => c('status').textContent.startsWith('Campaign retained.') || c('status').textContent.startsWith('Operation rejected:'));
   const resumed = (await exported()).evidence;
   check(c('resume').disabled && resumed.evidenceSHA256 === e.evidenceSHA256 && calls.length === beforeReopen,
@@ -256,6 +318,9 @@ try {
     'CANCELLED_PARTIAL_SEMANTIC_COVERAGE_DOM');
   verifyOutcomeFilter(partialReport);
   verifyRetainedReferences(partialReport, partial);
+  const acquisitionReview = JSON.parse(verifyReview(partial, false));
+  check(acquisitionReview.cases.slice(2).every(row => row.reason === 'acquisition cancelled' &&
+    row.missing.includes('source') && row.missing.includes('output artifact')), 'REVIEW_CANCELLED');
   phase = 'HISTORICAL_V1';
   const historicalText = await (await fetch('/__acquired_breadth_historical')).text();
   const historicalProject = JSON.parse(historicalText), historicalEvidence = historicalProject.revisions.at(-1)
@@ -272,11 +337,12 @@ try {
     (await exported()).evidence.evidenceSHA256 === historicalEvidence.evidenceSHA256 && calls.length === beforeHistorical,
     'HISTORICAL_V1_INERT');
   check(c('stage-details').hidden && !c('coverage-report').querySelector('select'), 'HISTORICAL_FILTER_CLEARED');
+  check(c('review').disabled && !c('review-text').value && !c('review-status').textContent, 'HISTORICAL_REVIEW_CLEARED');
   const expectedCalls = ['101:3d','109:3d','109:2d','113:3d','113:2d',
     ...ids.slice(0,8).map(cid=>cid+':3d'),
     ...ids.slice(8).flatMap(cid=>[cid+':3d',cid+':2d']), '101:3d','102:3d','103:3d'];
   check(same(calls, expectedCalls), 'PROVIDER_SEQUENCE');
-  report = {ok:true, authoredProvider:true, requested:16, statuses:expected, selected:'106',
+  report = {ok:true, reviewOnly:true, authoredProvider:true, requested:16, statuses:expected, selected:'106',
     sourceBound:true, boundary17Rejected:true, priorPreserved:true, freshV2Inert:true, historicalV1Inert:true,
     freshV2SHA256:freshV2.evidence.evidenceSHA256, historicalV1SHA256:historicalEvidence.evidenceSHA256,
     currentMethodBundleSHA256:runtime.campaignMethodBundleSHA256,

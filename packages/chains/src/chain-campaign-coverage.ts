@@ -1,5 +1,5 @@
 import type { CampaignEvidence } from './chain-campaign.ts';
-import { campaignMethodAvailability } from './chain-campaign.ts';
+import { acquiredCampaignMethod, acquiredProjectionMethod, campaignMethodAvailability } from './chain-campaign.ts';
 
 /** Describe terminal states without turning a failed attempt into a negative measurement. */
 export function campaignOutputGap(status: CampaignEvidence['rows'][number]['status']) {
@@ -76,4 +76,42 @@ export function acquiredCampaignReport(evidence: CampaignEvidence) {
       reason: 'The retained campaign has no independent reference comparison for its outputs.' }
   }, convergence: 'not-applicable-no-convergence-test' as const, terminal, rows,
     evidenceSHA256: evidence.evidenceSHA256 };
+}
+
+/** A one-way projection of retained campaign evidence. No project parser or execution handle. */
+export function campaignReviewText(evidence: CampaignEvidence, imported: boolean) {
+  const report = acquiredCampaignReport(evidence), binding = evidence.manifest.acquisition;
+  if (!report || !binding || evidence.manifest.method !== acquiredCampaignMethod ||
+      binding.projectionMethod !== acquiredProjectionMethod) return null;
+  // The source may supply arbitrary text even in a valid portable record.
+  // Emit fixed reasons and opaque identity pins, never provider descriptions.
+  const cases = report.rows.map(row => {
+    const cid = row.cid;
+    const reason = row.status === 'unavailable' ? (row.reason === 'CANCELLED' ? 'acquisition cancelled' : 'source unavailable')
+      : row.status === 'ineligible' ? 'geometry projection rejected'
+      : row.status === 'succeeded' ? null : row.status;
+    const missing: string[] = [];
+    if (!row.sourceSHA256) missing.push('source');
+    if (!row.inputSHA256) missing.push('method input');
+    if (!row.definitionSHA256) missing.push('definition');
+    if (!row.artifactSHA256) missing.push('output artifact');
+    return { cid, selected: row.selected, status: row.status, reason, duplicateOf: row.duplicateOf,
+      sourceSHA256: row.sourceSHA256, inputSHA256: row.inputSHA256, definitionSHA256: row.definitionSHA256,
+      artifactSHA256: row.artifactSHA256, missing };
+  });
+  return JSON.stringify({
+    format: 'acquired-campaign-coverage-only@1',
+    trust: imported ? 'imported-untrusted' : 'local-retained',
+    resumable: false, independentValidation: 'unknown', scientificallyQualified: 0,
+    rights: 'unknown; review the original records before redistribution',
+    evidenceSHA256: report.evidenceSHA256, manifestSHA256: evidence.manifestSHA256,
+    method: acquiredCampaignMethod, methodBundleSHA256: evidence.manifest.methodBundleSHA256,
+    methodAvailability: report.checks.method.availability,
+    projection: acquiredProjectionMethod, projectionBundleSHA256: binding.projectionBundleSHA256,
+    captureSHA256: binding.captureSHA256, studySHA256: binding.studySHA256,
+    sourceClass: report.sourceClasses[0].id, stages: report.stages, terminal: report.terminal, cases,
+    omitted: ['project history and private fields', 'source payloads, provider messages, coordinates and URLs',
+      'method definitions, receipts and output values', 'cache entries and execution handles',
+      'provenance verification, redistribution permission and independent scientific qualification']
+  }, null, 2);
 }

@@ -134,7 +134,7 @@ try {
     '101:3d','102:3d','103:3d'];
   const statuses = ['succeeded','duplicate','succeeded','duplicate','succeeded','succeeded','succeeded','succeeded',
     'ineligible','ineligible','ineligible','ineligible','unavailable','unavailable','unavailable','unavailable'];
-  check(report.ok === true && report.authoredProvider === true && report.requested === 16 &&
+  check(report.ok === true && report.reviewOnly === true && report.authoredProvider === true && report.requested === 16 &&
     JSON.stringify(report.statuses) === JSON.stringify(statuses) && report.selected === '106' &&
     report.sourceBound === true && report.boundary17Rejected === true && report.priorPreserved === true &&
     report.freshV2Inert === true && report.historicalV1Inert === true && report.partialCompleted === 2 &&

@@ -1,5 +1,6 @@
 import { CampaignController, inspectCampaign } from '../../../packages/chains/src/chain-campaign-controller.ts';
 import { campaignMethodAvailability } from '../../../packages/chains/src/chain-campaign.ts';
+import { campaignReviewText } from '../../../packages/chains/src/chain-campaign-coverage.ts';
 import { bindProjectFeedback } from '../project-feedback.mjs';
 
 /** Mount the declared synthetic campaign without sharing execution handles between views. */
@@ -26,6 +27,15 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
     <details ${part('stage-details')} hidden>
       <summary>Acquired source-class coverage</summary>
       <div ${part('coverage-report')}></div>
+      <fieldset><legend>Coverage for review</legend>
+        <p>Copy this record to discuss the retained campaign. It includes public CIDs and fingerprints.
+          It cannot resume work or establish independent scientific validation.</p>
+        <button ${part('review')} type="button" disabled>Prepare coverage JSON</button>
+        <label>Coverage only, separate from project text
+          <textarea ${part('review-text')} readonly rows="9" autocomplete="off" spellcheck="false"></textarea>
+        </label>
+        <p ${part('review-status')} role="status"></p>
+      </fieldset>
       <details ${part('raw-stage-details')}><summary>Full retained coverage report (JSON)</summary><pre ${part('stages')}></pre></details>
     </details>
     <pre ${part('identity')}></pre><ol ${part('rows')}></ol>
@@ -46,13 +56,20 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
   const status = message => { el('status').textContent = message; };
   const on = (name, handler) => el(name).addEventListener('click', handler, { signal: listeners.signal });
   const controller = new CampaignController(undefined, render);
+  function clearReview() {
+    el('review-text').value = '';
+    el('review-status').textContent = '';
+  }
   const feedback = bindProjectFeedback(el('project'), root.querySelector('[data-project-error]'), listeners.signal, () => {
+    clearReview();
     if (!inspecting) return;
     ++generation; inspecting = false; controller.cancel(); controls();
     status('Project text changed. Pending inspection cancelled. Prior campaign retained.');
   });
   function controls() {
     const state = controller.state;
+    if (state.busy || inspecting) clearReview();
+    el('review').disabled = state.busy || saving || inspecting || state.evidence?.schemaVersion !== 2;
     el('run').disabled = state.busy || saving;
     el('cache-enabled').checked = state.cacheEnabled;
     el('cache-enabled').disabled = state.busy || saving;
@@ -261,6 +278,17 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
     cancelling = true; controller.cancel(); controls();
     status('Cancellation requested. Waiting for retained outcomes.');
   });
+  on('review', () => {
+    const state = controller.state;
+    clearReview();
+    if (disposed || saving || inspecting || state.busy || !state.evidence) return;
+    const text = campaignReviewText(state.evidence, state.imported);
+    if (!text) return;
+    el('review-text').value = text;
+    el('review-status').textContent = state.imported
+      ? 'Imported, untrusted campaign. Review text ready to copy.'
+      : 'Locally retained campaign. Review text ready to copy.';
+  });
   on('export', async () => {
     const token = ++generation; saving = true; controls();
     try {
@@ -287,6 +315,7 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
   controls();
   return { dispose() {
     if (disposed) return;
+    clearReview();
     disposed = true; ++generation; listeners.abort(); controller.cancel(); controller.clearCache(); root.remove();
   } };
 }
