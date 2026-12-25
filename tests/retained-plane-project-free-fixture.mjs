@@ -615,6 +615,35 @@ try {
         el('eligibility-report').textContent || !el('export-eligibility').disabled) throw Error('METHOD_IDENTITY');
   }
   catalogue.open = false;
+  phase = 'candidate-file-and-element-search';
+  const lookupRows = query => {
+    el('record-query').value = query;
+    el('record-query').dispatchEvent(new Event('input'));
+    return [...el('structure').options].slice(1).map(option => option.value.split(':').at(-2));
+  };
+  byIndex('');
+  for (const [record, fileId] of candidates) {
+    if (lookupRows('File: ' + fileId).join(',') !== record || el('structure').value ||
+        el('method-totals').textContent !== totals) throw Error('FILE_LOOKUP');
+    choose(record);
+    if (lookupRows('file:' + String(fileId).slice(0,-1)).length || el('structure').value ||
+        !el('electronic').hidden || !el('run').disabled) throw Error('FILE_PREFIX');
+  }
+  const oxides = lookupRows('elements: o Ti Ti');
+  if (oxides.length !== 6 || !oxides.includes('JVASP-5') || !oxides.includes('JVASP-104') ||
+      byIndex('listed').join(',') !== 'JVASP-5') throw Error('ELEMENT_INTERSECTION');
+  byIndex('');
+  if (lookupRows('elements:C').length !== 2 || lookupRows('elements:Ca Ti').length !== 2 ||
+      lookupRows('elements:O Fe Li P').length !== 2) throw Error('ELEMENT_SCOPE');
+  byIndex('listed');
+  if (lookupRows('elements:C').join(',') !== 'JVASP-48' ||
+      lookupRows('elements:Si').join(',') !== 'JVASP-1002') throw Error('ELEMENT_SYMBOL');
+  filter('Si');
+  if (lookupRows('file:' + candidates.get('JVASP-5')).length) throw Error('FILE_FORMULA');
+  filter('');
+  for (const query of ['elements:', 'elements:TiO2', 'file:', 'file:0123', 'file:1e5', 'elements:<x>'])
+    if (lookupRows(query).length) throw Error('INVALID_QUERY');
+  if (lookupRows('').length !== 3 || el('method-totals').textContent !== totals) throw Error('CLEAR_QUERY');
   phase = 'index-intersection';
   byIndex('listed');
   filter('Si');

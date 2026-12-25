@@ -146,7 +146,10 @@
           <tbody data-part="method-rows"></tbody>
         </table>
       </details>
-      <label>JARVIS record ID <input data-part="record-query" type="search" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Any retained ID"></label>
+      <label>Find a record, indexed file or set of elements
+        <input data-part="record-query" type="search" maxlength="64" autocomplete="off" spellcheck="false" aria-describedby="retained-search-help" placeholder="Record ID, file:23102750 or elements:Ti O">
+      </label>
+      <p id="retained-search-help">Type part of a record ID, an exact file number after file:, or space-separated element symbols after elements:. A crystal must contain every requested element. Other elements are allowed. Formula and method filters also apply.</p>
       <label>Structure <select data-part="structure"><option value="">Select a retained structure</option></select></label>
       <div data-part="electronic" hidden></div>
       <button type="button" data-part="inspect-cell" disabled>Inspect source cell and sites</button>

@@ -75,7 +75,8 @@ export function mountRetainedPlaneView(root, host) {
     el('export-eligibility').disabled = true;
     if (el('comparison-export')) el('comparison-export').value = '';
     el('preview').textContent = ''; el('result').textContent = ''; el('run').disabled = true; el('save').disabled = true; };
-  let choices = [], methodCandidateIds = new Set();
+  let choices = [];
+  const fileByStructure = new Map(), structureElements = new Map();
   let coverage = [], screenedIndices, comparing = false, comparisonInterrupted = false, historyGeneration = 0;
   const comparisonHistoryKey = 'crystal-developer:retained-plane-history:v1';
   function stopComparison() {
@@ -349,7 +350,7 @@ export function mountRetainedPlaneView(root, host) {
     resetCoverage();
     const millerIndices = ['h','k','l'].map(part => el(part).valueAsNumber);
     const requested = matchingStructures();
-    if (choices.length && !requested.length) { status('No structures match both filters.'); return; }
+    if (choices.length && !requested.length) { status('No structures match the current filters.'); return; }
     if (!requested.length || millerIndices.some(x => !Number.isSafeInteger(x))) {
       status('Load structures and enter three integer indices.'); return;
     }
@@ -871,15 +872,28 @@ export function mountRetainedPlaneView(root, host) {
     const formula = el('formula').value;
     const index = el('wtb').value;
     const recordQuery = el('record-query').value.trim().toUpperCase();
+    const matchesRecord = recordFilter(recordQuery);
     return choices.filter(item => (!formula || item.formula === formula) &&
-      (!recordQuery || item.id.toUpperCase().includes(recordQuery)) &&
-      (!index || (index === 'listed' ? methodCandidateIds.has(item.structureId) : !methodCandidateIds.has(item.structureId))));
+      matchesRecord(item) &&
+      (!index || (index === 'listed' ? fileByStructure.has(item.structureId) : !fileByStructure.has(item.structureId))));
+  }
+  function recordFilter(query) {
+    if (query.startsWith('FILE:')) {
+      const number = query.slice(5).trim();
+      return item => fileByStructure.get(item.structureId) === number;
+    }
+    if (query.startsWith('ELEMENTS:')) {
+      const symbols = [...new Set(query.slice(9).trim().split(/\s+/))];
+      if (!symbols.every(symbol => /^[A-Z]{1,2}$/.test(symbol))) return () => false;
+      return item => symbols.every(symbol => structureElements.get(item.structureId).has(symbol));
+    }
+    return item => item.id.toUpperCase().includes(query);
   }
   function filterStructures() {
     clear();
     resetCoverage();
     const matches = matchingStructures();
-    const listed = matches.filter(item => methodCandidateIds.has(item.structureId)).length;
+    const listed = matches.filter(item => fileByStructure.has(item.structureId)).length;
     el('wtb-count').textContent = matches.length + ' of ' + choices.length + ' structures shown. ' +
       listed + ' exact-record filename candidates for ' + retainedElectronicMethod + '. 0 electronic models admitted.';
     const select = el('structure');
@@ -901,7 +915,8 @@ export function mountRetainedPlaneView(root, host) {
     el('project-controls').hidden = !current;
     el('records').textContent = ''; el('saved-studies').replaceChildren(); el('package').value = ''; resetInspection();
     choices = [];
-    methodCandidateIds = new Set();
+    fileByStructure.clear();
+    structureElements.clear();
     renderMethodCatalogue();
     resetCoverage();
     describeElectronicSource();
@@ -948,13 +963,20 @@ export function mountRetainedPlaneView(root, host) {
       const listing = await inspectVerifiedRetainedStructure(catalogue, { operation: 'list' }, ctx.signal);
       if (!ctx.valid()) return;
       checkPack(ctx.current, listing.pack);
-      choices = listing.structures.map(({ structureId, compositionId }) => ({
-        structureId, id: structureId.split(':').at(-2),
-        formula: catalogue.get('compositions', compositionId).formulaLabel,
-        sites: catalogue.get('structures', structureId).sites.length
-      }));
-      methodCandidateIds = new Set(queryRetainedElectronicCandidates(choices,
-        { operation: 'filter', method: retainedElectronicMethod, candidatesOnly: true }).rows.map(row => row.structureId));
+      const elements = new Map();
+      const nextChoices = listing.structures.map(({ structureId, compositionId }) => {
+        const sites = catalogue.get('structures', structureId).sites;
+        elements.set(structureId, new Set(sites.flatMap(site => site.species.map(atom => atom.element.toUpperCase()))));
+        return { structureId, id: structureId.split(':').at(-2),
+          formula: catalogue.get('compositions', compositionId).formulaLabel, sites: sites.length };
+      });
+      const indexed = queryRetainedElectronicCandidates(nextChoices,
+        { operation: 'filter', method: retainedElectronicMethod, candidatesOnly: true }).rows;
+      choices = nextChoices;
+      fileByStructure.clear();
+      structureElements.clear();
+      for (const row of indexed) fileByStructure.set(row.structureId, String(row.candidate.fileId));
+      for (const [structureId, symbols] of elements) structureElements.set(structureId, symbols);
       const formulas = [...new Set(choices.map(item => item.formula))].sort();
       el('formula').replaceChildren(new Option('All formulas', ''), ...formulas.map(f => new Option(f, f)));
       el('formula').disabled = false;

@@ -509,6 +509,15 @@ needs its own site map, basis, spin convention and reuse evidence.
 
 ### Inspect an exact catalogue candidate
 
+To start with an indexed file, enter `file:23102750` in the retained
+search field. Provide the entire file number. The search reads the local
+index and leaves the selection to you. To find structures that include
+both titanium and oxygen, enter `elements:Ti O`. The search reads site
+species, so a search for C as an element excludes Ca-only sites. Repeated
+symbols count once. Combine this search with the formula selector and
+the electronic method filter. Clearing the field restores the records
+allowed by the other filters. The full catalogue retains its denominator.
+
 For a selected candidate, choose **Inspect source cell and sites** to inspect
 the retained source cell and site order. The comparison control checks an
 independently obtained candidate cell against that exact record; it does not
