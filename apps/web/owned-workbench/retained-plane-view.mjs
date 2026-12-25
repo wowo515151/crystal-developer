@@ -468,6 +468,8 @@ export function mountRetainedPlaneView(root, host) {
     projection = undefined;
     el('projection-controls').hidden = true;
     el('projection-meter').value = 0;
+    el('projection-comparison').replaceChildren();
+    el('projection-caption').textContent = '';
     for (const field of projectionFields) el(field).replaceChildren();
     for (const field of ['projection-status','projection-energy','projection-share','projection-evidence']) el(field).textContent = '';
   }
@@ -501,6 +503,22 @@ export function mountRetainedPlaneView(root, host) {
     el('projection-share').textContent = 'Orbital weight ' + share + ' · site total ' + subtotal +
       ' · declared total ' + sample.total + ' · unprojected remainder ' + sample.remainder;
     el('projection-meter').value = share;
+    const query = { k: sample.k, spin, siteId, orbitalIndex: item.orbitalIndex };
+    el('projection-caption').textContent = 'Supplied bands at k = ' + k + ' · spin ' + spin +
+      ' · ' + siteId + ' · orbital ' + item.orbitalIndex + ' (' + item.label + ') · relative to ' + report.energyZero;
+    const comparison = el('projection-comparison');
+    comparison.replaceChildren();
+    for (const entry of channel) {
+      const result = entry.band === sample.band ? sample :
+        selectDeclaredBandShare(report, { ...query, band: entry.band });
+      const row = comparison.insertRow();
+      const heading = document.createElement('th');
+      heading.scope = 'row';
+      heading.textContent = String(entry.band) + (entry.band === sample.band ? ' (selected)' : '');
+      row.append(heading);
+      for (const value of [result.energy, result.weight, result.siteTotal, result.remainder])
+        row.insertCell().textContent = String(value);
+    }
     el('projection-evidence').textContent = 'Row evidence: ' + report.evidence + ' · orbital evidence: ' + item.evidence;
     el('projection-controls').hidden = false;
   }

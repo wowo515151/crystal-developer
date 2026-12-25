@@ -387,7 +387,8 @@ try {
         const loadBands = value => {
           bandInput.value = JSON.stringify(value);
           bandInput.dispatchEvent(new Event('input'));
-          if (!el('projection-controls').hidden || el('projection-energy').textContent) throw Error('STALE_BANDS');
+          if (!el('projection-controls').hidden || el('projection-energy').textContent ||
+              el('projection-comparison').rows.length || el('projection-caption').textContent) throw Error('STALE_BANDS');
           el('inspect-projection').click();
           if (bandInput.value !== JSON.stringify(value)) throw Error('BAND_DRAFT');
         };
@@ -403,9 +404,17 @@ try {
         pickBand('orbital',basisRows.length,-2);
         if (el('projection-meter').value !== 0.5 || !el('projection-share').textContent.includes('site total 0.75') ||
             !el('projection-share').textContent.includes('unprojected remainder 0.25')) throw Error('BAND_SHARE');
+        const comparedBands = () => Array.from(el('projection-comparison').rows,
+          row => Array.from(row.cells, cell => cell.textContent).join('|')).join('/');
+        if (comparedBands() !== '1 (selected)|-2|0.5|0.75|0.25/2|3|0.5|0.75|0.25') throw Error('BAND_TABLE');
+        pickBand('orbital',1,-2);
+        if (comparedBands() !== '1 (selected)|-2|0.25|0.75|0.25/2|3|0.25|0.75|0.25') throw Error('BAND_ORBITAL');
         pickBand('band',2,3);
+        if (comparedBands() !== '1|-2|0.25|0.75|0.25/2 (selected)|3|0.25|0.75|0.25') throw Error('BAND_SELECTION');
         pickBand('spin','down',4);
+        if (comparedBands() !== '1 (selected)|4|0.25|0.75|0.25') throw Error('BAND_CHANNEL');
         pickBand('k','[-0.5,0,0]',7);
+        if (comparedBands() !== '1 (selected)|7|0.25|0.75|0.25') throw Error('BAND_POINT');
         for(const bad of [{energyUnit:'K'}, {rows:[bandOne,bandOne]}, {rows:[{...bandOne,weights:weighted.map(()=>1)}]}]) {
           loadBands({...draftBands,...bad});
           if (!el('projection-controls').hidden || el('projection-share').textContent) throw Error('BAND_INVALID');

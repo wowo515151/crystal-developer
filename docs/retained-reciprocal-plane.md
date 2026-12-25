@@ -26,6 +26,11 @@ Optionally send selection alongside projection with k, spin, band, siteId
 and orbitalIndex to retrieve selectedShare. This requires an exact row and
 site-index match. The table remains available in the same response.
 
+In the workbench, choose a wave vector, spin, site and orbital to compare
+all supplied bands for that point and spin in input order. The table marks
+the selected band and uses the supplied energy reference. Editing the
+input clears the comparison until you inspect it again.
+
 This view reads mutually exclusive diagonal fractions, each in [0,1] with
 sum at most one. It shows the raw site subtotal, individual share and
 unprojected remainder. It never rescales the values. Leave unrelated
