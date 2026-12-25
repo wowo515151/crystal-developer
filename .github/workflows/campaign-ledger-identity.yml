@@ -45,12 +45,12 @@ jobs:
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           sha256sum --check --strict <<'PINS'
-          e4eaa2fdd2a7e83e54dc93b742aea1775bbe1fc56f9212b7f9b5b1584067430f  apps/headless/src/campaign-ledger.ts
-          d52e112f2629c0f3ff26fedb4774608c39de2c83f05fceb00b5fdbc33a2ff159  apps/headless/src/project-session.ts
-          e41bd38c7ce281506815efac642ba4750e7be901814c6aaa5b12fc5b412a7249  packages/projects/src/store.ts
-          c43029d2111e638c5710b0ee7c5e3fd1b105017b8f3193b808546dcca5fcf919  packages/projects/src/owned-project-contracts.ts
+          da44d0d690783a7189499f27e59f1dd31175ab32a7d93e632c0e7f7584c64bec  apps/headless/src/campaign-ledger.ts
+          721b02814d6528cbae31e12cb02124be1a232cd150e1584a79de8747f428f776  apps/headless/src/project-session.ts
+          306e94849f0a6dcc0b766d9dddf87495a87ce7d5165c238e1c21351c6d87d7cb  packages/projects/src/store.ts
+          6f5dcdfc2ac0f7fda4c7e3f0c09f4a7a7ede7ecb78b30957370312f6af2682ab  packages/projects/src/owned-project-contracts.ts
           dbfb3d09323102d50bd10afc1949dce65dad51997192b1ebe5e44a782d67ce8a  packages/contracts/src/json.ts
-          a9b98c4d6c91f7b74c86227293518b3d915a88cb38929543676b175aafa70f1e  tests/campaign-ledger/identity.test.mjs
+          496f7211b6f50c6c734808aad070ad7129fd6846022875a05f1bf6df5d60254b  tests/campaign-ledger/identity.test.mjs
           PINS
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
           export GIT_NO_LAZY_FETCH=1 NODE_DISABLE_COMPILE_CACHE=1

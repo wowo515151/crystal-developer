@@ -7,7 +7,7 @@ import { MemoryProjectBackend } from '../../packages/projects/src/store.ts';
 import { createOwnedProjectStore, ownedProjectSchemaPins } from '../../packages/projects/src/owned-project-contracts.ts';
 
 // Native custody fixtures only. Failed records carry no emitted code or scientific result.
-test('campaign commits bind complete source and input snapshots to the pinned revision', async () => {
+test('campaign commits bind snapshots and a reopened session checks the exact interrupted head', async () => {
   const hash = async value => createHash('sha256').update(value).digest('hex');
   const store = createOwnedProjectStore(new MemoryProjectBackend(), { hash, timestamp: () => '2026-12-21T00:00:00.000Z' });
   const profile = { id: 'profile:fixture', version: '1', sha256: 'a'.repeat(64),
@@ -50,4 +50,28 @@ test('campaign commits bind complete source and input snapshots to the pinned re
   assert.equal((await ledger.inspect(campaignId)).committedRunCount, 1);
   const retry = await ledger.commit(campaignId, 1, 'batch:matching', 'key:matching', 'run:matching');
   assert.equal(retry.event.hash, committed.event.hash);
+
+  const forkStore = createOwnedProjectStore(new MemoryProjectBackend(), { hash, timestamp: () => '2026-12-21T00:00:00.000Z' });
+  await forkStore.import(await session.export(), 'project:fixture');
+  const fork = await WorkbenchProjectSession.open(forkStore, 'project:fixture', 'Unused', doc);
+  const alternate = await new NativeCampaignLedger(fork, host).transition(campaignId, 2, 'pause');
+  const interrupted = await ledger.transition(campaignId, 2, 'interrupt');
+  const reopened = await WorkbenchProjectSession.open(store, 'project:fixture', 'Fixture', doc);
+  const recovered = new NativeCampaignLedger(reopened, host);
+  const checkpoint = await recovered.inspect(campaignId);
+  assert.equal(checkpoint.checkpointHash, interrupted.event.hash);
+  assert.equal(alternate.event.seq, checkpoint.checkpoint);
+  assert.equal(alternate.event.previous, interrupted.event.previous);
+  await assert.rejects(recovered.resumeCheckpoint(campaignId, 3, alternate.event.hash), { code: 'REVISION_CONFLICT' });
+  await assert.rejects(recovered.resumeCheckpoint(campaignId, 3, undefined), /Invalid campaign digest/);
+  const changed = structuredClone(profile);
+  changed.dependencies[0].sha256 = 'c'.repeat(64);
+  const drifted = new NativeCampaignLedger(reopened, { ...host, resolveProfile: async () => changed });
+  await assert.rejects(drifted.resumeCheckpoint(campaignId, 3, checkpoint.checkpointHash), /dependencies changed/);
+  assert.deepEqual(await recovered.inspect(campaignId), checkpoint);
+  const resumed = await recovered.resumeCheckpoint(campaignId, 3, checkpoint.checkpointHash);
+  assert.equal(resumed.event.previous, interrupted.event.hash);
+  assert.equal(resumed.event.action, 'resume');
+  await assert.rejects(recovered.resumeCheckpoint(campaignId, 3, checkpoint.checkpointHash), { code: 'REVISION_CONFLICT' });
+  assert.equal((await recovered.inspect(campaignId)).committedRunCount, 1);
 });

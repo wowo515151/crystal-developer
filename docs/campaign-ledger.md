@@ -36,6 +36,14 @@ precedes the asynchronous CAS. Persistence completion before the deadline is
 not guaranteed. A rejected late mutation can be followed by an exhaustion
 transition. Terminal histories cannot reopen.
 
+For recovery across sessions, retain the campaign ID, checkpoint number and
+checkpoint hash from inspect in the host's independent record. Pass all three
+to resumeCheckpoint on the reopened ledger. It checks the verified head before
+resolving dependencies or recording exhaustion. A branch with the same event
+count and different content conflicts. Keep the legacy sequence-only transition
+for live sessions. A digest copied from the same imported project cannot
+establish trusted origin. Resuming custody grants no execution capability.
+
 The isolated checker uses synthetic stored run metadata and the real owned
 memory project store. It checks custody, CAS, idempotency, deadline,
 dependency changes, malformed imports and unsaved fallback. It executes no

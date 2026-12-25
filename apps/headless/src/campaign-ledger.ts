@@ -228,9 +228,18 @@ export class NativeCampaignLedger {
     return this.append(project, campaignId, last.seq + 1, last.hash, at, 'commit', ref as unknown as JsonRecord, state.pin.deadlineMs);
   }
   async transition(campaignId: string, expectedCheckpoint: number, action: 'pause' | 'interrupt' | 'resume' | 'finalize') {
+    return this.#transition(campaignId, expectedCheckpoint, action);
+  }
+  /** Recover custody against a previously retained head. The digest is a consistency check, never execution authority. */
+  async resumeCheckpoint(campaignId: string, expectedCheckpoint: number, checkpointHash: string) {
+    sha(checkpointHash);
+    return this.#transition(campaignId, expectedCheckpoint, 'resume', checkpointHash);
+  }
+  async #transition(campaignId: string, expectedCheckpoint: number, action: 'pause' | 'interrupt' | 'resume' | 'finalize', expectedHash?: string) {
     integer(expectedCheckpoint, 1, 102);
     const project = this.project; const state = await this.read(campaignId, project); const last = state.events.at(-1)!;
-    if (last.seq !== expectedCheckpoint) conflict('Campaign checkpoint changed');
+    if (last.seq !== expectedCheckpoint || (expectedHash !== undefined && last.hash !== expectedHash))
+      conflict('Campaign checkpoint changed');
     check(['pause','interrupt','resume','finalize'].includes(action), 'Invalid campaign transition');
     check(action !== 'finalize', 'Finalization requires native scheduler quiescence proof and is unsupported');
     const at = this.now(last.at);
