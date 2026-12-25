@@ -122,6 +122,18 @@ jobs:
               printf '%s\n' 'CAMPAIGN_CACHE_BROWSER_RESULT={"ok":false,"stage":"JS_STARTUP","code":"VERIFIER_NO_RESULT"}'
               status=1
             fi
+            if [[ "$status" != 0 ]]; then
+              # The checks API exposes annotations without retrieving console logs.
+              # Permit only bounded constant identifiers, never browser text or URLs.
+              result=${output#CAMPAIGN_CACHE_BROWSER_RESULT=}
+              if detail=$(jq -er 'select(.ok == false) | [.stage, .code] |
+                select(all(.[]; type == "string" and test("^[A-Z][A-Z0-9_]{0,47}$"))) | join(" / ")' <<< "$result") &&
+                [[ "$detail" =~ ^[A-Z][A-Z0-9_]{0,47}\ /\ [A-Z][A-Z0-9_]{0,47}$ ]]; then
+                printf '::error title=Campaign cache check::%s\n' "$detail"
+              else
+                printf '%s\n' '::error title=Campaign cache check::NO_SAFE_RESULT'
+              fi
+            fi
             exit "$status"
           else
             "$node" --experimental-strip-types scripts/verify-chain-campaign-browser.mjs

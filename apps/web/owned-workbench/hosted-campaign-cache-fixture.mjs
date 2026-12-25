@@ -1,5 +1,12 @@
 // Real owned-workbench and standalone entry points, with declared synthetic points only.
-const check = (condition, code) => { if (!condition) throw Error(code); };
+let failedCheck = 'UNEXPECTED';
+const check = (condition, code) => {
+  if (!condition) { failedCheck = code; throw Error(code); }
+};
+async function waitForRetained(p) {
+  await wait(() => status(p).startsWith('Campaign retained.') || status(p).startsWith('Operation rejected:'));
+  check(status(p) === 'Campaign retained. Inspect coverage and row outcomes.', 'RETAINED_STATUS');
+}
 const wait = async test => {
   const end = performance.now() + 20000;
   while (!test()) { check(performance.now() < end, 'WAIT'); await new Promise(r => setTimeout(r, 20)); }
@@ -92,7 +99,7 @@ async function acquiredCacheCase() {
     observer.observe(p('status'), { childList:true, characterData:true, subtree:true });
     phase = 'ACQUIRED_CACHE_INITIAL';
     p('run-acquired').click();
-    await wait(() => status(p) === 'Campaign retained. Inspect coverage and row outcomes.');
+    await waitForRetained(p);
     observer.disconnect();
     phase = 'ACQUIRED_CACHE_PARTIAL';
     check(cancelObserved && cancelAvailable && acquiredDenominator(p).requested === 4, 'ACQUIRED_CANCEL');
@@ -104,14 +111,14 @@ async function acquiredCacheCase() {
     p('cache-clear').click(); const cleared = cache(p);
     check(cleared.entries === 0 && cleared.bytes === 0 && acquiredDenominator(p).executable === 2, 'ACQUIRED_CLEAR');
     phase = 'ACQUIRED_CACHE_RESUME';
-    p('resume').click(); await wait(() => status(p) === 'Campaign retained. Inspect coverage and row outcomes.');
+    p('resume').click(); await waitForRetained(p);
     const resumed = await exported(p), resumedCache = cache(p);
     check(JSON.stringify(resumed.evidence.acquiredCoverage.map(row=>row.status)) ===
       JSON.stringify(['succeeded','ineligible','unavailable','succeeded']) &&
       same(resumed.evidence.rows[0], partial.evidence.rows[0]) && resumedCache.entries === 2 &&
       resumedCache.computations === cleared.computations + 2, 'ACQUIRED_RESUME_CACHE');
     phase = 'ACQUIRED_CACHE_REUSE';
-    p('run-acquired').click(); await wait(() => status(p) === 'Campaign retained. Inspect coverage and row outcomes.');
+    p('run-acquired').click(); await waitForRetained(p);
     const repeated = await exported(p), repeatedCache = cache(p);
     check(repeated.evidence.evidenceSHA256 === resumed.evidence.evidenceSHA256 &&
       repeatedCache.entries === 4 && repeatedCache.hits === resumedCache.hits + 2 &&
@@ -192,7 +199,7 @@ try {
   });
   cancelObserver.observe(owned('status'), { childList: true, characterData: true, subtree: true });
   owned('run').click();
-  await wait(() => status(owned).startsWith('Campaign retained.'));
+  await waitForRetained(owned);
   cancelObserver.disconnect();
   check(cancelObserved && cancelAvailable, 'CANCEL_WINDOW');
   const partial = await exported(owned);
@@ -238,6 +245,6 @@ try {
     partial:partial.evidence.rows.map(r=>r.status), resumed:resumed.evidence.rows.map(r=>r.status),
     retainedPrior:true, importedResume:false, importSeed:false, independentMounts:true, externalRequests:external,
     acquiredCache};
-} catch { report = {ok:false, phase, code:'FIXTURE_FAILURE'}; }
+} catch { report = {ok:false, phase, code:'FIXTURE_FAILURE', failedCheck}; }
 await realFetch('/__campaign_cache_result', {method:'POST', headers:{'Content-Type':'application/json',
   'X-Fixture-Nonce':new URL(location.href).searchParams.get('nonce')}, body:JSON.stringify(report)});

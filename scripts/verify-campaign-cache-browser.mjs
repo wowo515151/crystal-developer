@@ -15,8 +15,17 @@ const allowedCodes = new Set(['SCOPE','IDENTITY','BROWSER_VERSION','SOURCE_PIN',
   'OUTPUT_PATH','OUTPUT_PIN','FIXTURE_PIN','STANDALONE_ENTRY_PIN','HTML_BINDING','BODY_SIZE','REPORT_PARSE','SERVER_BIND',
   'BROWSER_SPAWN','BROWSER_SANDBOX_UNAVAILABLE','BROWSER_EXIT','BROWSER_TIMEOUT','FIXTURE_REPORTED_FAILURE',
   'FIXTURE_ACQUIRED_CACHE','REPORT_ASSERTIONS','TEMP_CONTAINMENT','CLEANUP_UNCONFIRMED','STAGE']);
-const acquiredFixtureStages = new Set(['ACQUIRED_CACHE_SETUP','ACQUIRED_CACHE_INITIAL','ACQUIRED_CACHE_PARTIAL',
+const fixtureStages = new Set(['IMPORT', 'DEFAULT', 'REUSE', 'CANCEL', 'FRESH_AFTER_RESUME', 'IMPORT_INERT', 'INDEPENDENT',
+  'ACQUIRED_CACHE_SETUP','ACQUIRED_CACHE_INITIAL','ACQUIRED_CACHE_PARTIAL',
   'ACQUIRED_CACHE_RESUME','ACQUIRED_CACHE_REUSE','ACQUIRED_CACHE_IMPORT']);
+for (const value of fixtureStages) allowedStages.add(value);
+const fixtureChecks = new Set(['WAIT', 'RUN', 'EXPORT', 'DEFAULT_OFF', 'DEFAULT_EVIDENCE', 'REUSE',
+  'FIRST', 'CANCEL_WINDOW', 'PARTIAL', 'CLEAR', 'RESUME', 'OWNER_RESUME', 'FRESH_CACHE_RUN',
+  'IMPORT_DENIED', 'IMPORT_NO_SEED', 'INDEPENDENT', 'CLEAR_INDEPENDENT', 'RETAINED_STATUS',
+  'ACQUIRED_STUDY', 'ACQUIRED_CANCEL', 'ACQUIRED_PARTIAL_CACHE', 'ACQUIRED_CLEAR', 'ACQUIRED_RESUME_CACHE',
+  'ACQUIRED_REUSE', 'ACQUIRED_CLEAR_RETAINS', 'ACQUIRED_IMPORT_INERT', 'ACQUIRED_IMPORT_NO_SEED',
+  'CACHE_CONTROL', 'CACHE_SELECTION', 'DENOMINATOR', 'ACQUIRED_DENOMINATOR']);
+for (const value of fixtureChecks) allowedCodes.add(value);
 let stage = 'STARTUP';
 let failureStage = null;
 let cleanup = { stage: 'NOT_STARTED', browserExitObserved: false, groupSignal: null, serverClosed: false, tempRemoved: false };
@@ -125,8 +134,10 @@ try {
   const hash = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
   const counters = value => value && ['entries','bytes','hits','misses','evictions','computations']
     .every(key => Number.isSafeInteger(value[key]) && value[key] >= 0);
-  if (report?.ok !== true && report?.code === 'FIXTURE_FAILURE' && acquiredFixtureStages.has(report?.phase)) {
-    mark(report.phase); check(false, 'FIXTURE_ACQUIRED_CACHE');
+  if (report?.ok !== true && report?.code === 'FIXTURE_FAILURE' && fixtureStages.has(report?.phase)) {
+    mark(report.phase);
+    if (fixtureChecks.has(report.failedCheck)) check(false, report.failedCheck);
+    check(false, report.phase.startsWith('ACQUIRED_') ? 'FIXTURE_ACQUIRED_CACHE' : 'FIXTURE_REPORTED_FAILURE');
   }
   check(report?.ok === true, 'FIXTURE_REPORTED_FAILURE');
   mark('ASSERTIONS');
