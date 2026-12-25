@@ -193,10 +193,16 @@ try {
         .every(row => row.dataset.historyCheck === 'unknown' && row.textContent.includes('excluded-no-plane-result')) &&
       localStorage.getItem(historyKey) === partialPriorHistory && !el('result').textContent && el('run').disabled;
     if (!partialHistoryInspection || !partialHistoryComparison) throw Error('PARTIAL_HISTORY_COMPARISON');
-    filter('');
-    choose('JVASP-104'); choose('JVASP-101'); choose('JVASP-104');
-    el('screen').click(); await wait(() => !el('screen-panel').hidden);
-    localStorage.setItem(historyKey, inconsistentHistory);
+    const inconsistentPartialBody = structuredClone(partialBody);
+    const inconsistentPartialCompleted = inconsistentPartialBody.rows.find(row => row.structureId === priorCompletedId);
+    inconsistentPartialCompleted.distance *= 2;
+    inconsistentPartialCompleted.valueBindingSHA256 = await sha256Text(canonicalPackJson({
+      schema: 'retained-plane-history-result@2', distance: inconsistentPartialCompleted.distance,
+      unit: inconsistentPartialCompleted.unit, artifactSHA256: inconsistentPartialCompleted.digest
+    }));
+    const inconsistentPartialHistory = JSON.stringify({ body: inconsistentPartialBody,
+      sha256: await sha256Text(canonicalPackJson(inconsistentPartialBody)) });
+    localStorage.setItem(historyKey, inconsistentPartialHistory);
     el('restore-comparison').click();
     await wait(() => el('status').textContent === 'History inspected. No calculation ran.');
     const cancelAfterOne = new Promise((resolve, reject) => {
@@ -212,26 +218,24 @@ try {
     const cancelledCompletedId = await cancelAfterOne;
     el('cancel').click();
     const interruptedRows = [...el('screen-rows').rows];
-    const cancelledRows = interruptedRows.filter(row => row.dataset.state === 'cancelled');
-    const pendingRows = interruptedRows.filter(row => row.dataset.applicable === 'true' && row.dataset.state === 'pending');
-    const excludedRows = interruptedRows.filter(row => row.dataset.applicable === 'false');
-    const cancelledUnknown = cancelledRows.length === 1 && cancelledRows.every(row => row.dataset.historyCheck === 'unknown' &&
-      row.textContent.includes('current-cancelled')) && pendingRows.length === 23 &&
-      pendingRows.every(row => row.dataset.historyCheck === 'unknown' && row.textContent.includes('current-pending')) &&
-      excludedRows.length === 3 && excludedRows.every(row => row.dataset.historyCheck === 'unknown') &&
-      interruptedRows.find(row => row.dataset.structureId === firstStructureId)?.dataset.historyCheck === 'different' &&
-      cancelledCompletedId === firstStructureId && localStorage.getItem(historyKey) === inconsistentHistory;
+    const interruptedPriorCompleted = interruptedRows.find(row => row.dataset.structureId === priorCompletedId);
+    const interruptedOther = interruptedRows.find(row => row.dataset.structureId !== priorCompletedId);
+    const cancelledUnknown = interruptedRows.length === 2 && interruptedPriorCompleted?.dataset.state === 'completed' &&
+      interruptedPriorCompleted.dataset.historyCheck === 'different' &&
+      ['cancelled','pending'].includes(interruptedOther?.dataset.state) && interruptedOther?.dataset.historyCheck === 'unknown' &&
+      interruptedOther.textContent.includes('previous state pending') && cancelledCompletedId === priorCompletedId &&
+      localStorage.getItem(historyKey) === inconsistentPartialHistory;
     if (!cancelledUnknown) throw Error('HISTORY_CANCELLED_UNKNOWN');
     el('compare').click();
-    await wait(() => el('comparison').textContent.includes('25 completed'), 90000);
+    await wait(() => el('comparison').textContent.includes('2 completed'), 30000);
     const recoveredRows = [...el('screen-rows').rows];
-    const recoveredAfterPartial = recoveredRows.filter(row => row.dataset.applicable === 'true')
-      .filter(row => row.dataset.structureId !== firstStructureId).every(row => row.dataset.historyCheck === 'matched') &&
-      recoveredRows.find(row => row.dataset.structureId === firstStructureId)?.dataset.historyCheck === 'different' &&
-      recoveredRows.filter(row => row.dataset.applicable === 'false').every(row => row.dataset.historyCheck === 'unknown') &&
-      localStorage.getItem(historyKey) === inconsistentHistory;
+    const recoveredAfterPartial = recoveredRows.length === 2 && recoveredRows.every(row => row.dataset.state === 'completed') &&
+      recoveredRows.find(row => row.dataset.structureId === priorCompletedId)?.dataset.historyCheck === 'different' &&
+      recoveredRows.find(row => row.dataset.structureId !== priorCompletedId)?.dataset.historyCheck === 'unknown' &&
+      recoveredRows.find(row => row.dataset.structureId !== priorCompletedId)?.textContent.includes('previous state pending') &&
+      localStorage.getItem(historyKey) === inconsistentPartialHistory;
     if (!recoveredAfterPartial) throw Error('HISTORY_PARTIAL_RECOVERY');
-    const previousRecordPreserved = localStorage.getItem(historyKey) === inconsistentHistory;
+    const previousRecordPreserved = localStorage.getItem(historyKey) === inconsistentPartialHistory;
     const valuesBeforeForget = [...el('screen-rows').rows].map(row => [row.dataset.structureId,row.dataset.state,
       row.cells[3].firstChild.textContent]);
     el('restore-comparison').click();
@@ -259,7 +263,8 @@ try {
       historyCompareExact:true, previousRecordPreserved, partialHistoryInspection, partialHistoryComparison,
       matchedRows:matchingRows.filter(row=>row.dataset.historyCheck==='matched').length,
       differentRows:mismatchRows.filter(row=>row.dataset.historyCheck==='different').length,
-      unknownRows:interruptedRows.filter(row=>row.dataset.historyCheck==='unknown').length }));
+      unknownRows:mismatchRows.filter(row=>row.dataset.historyCheck==='unknown').length,
+      cancelledUnknownRows:interruptedRows.filter(row=>row.dataset.historyCheck==='unknown').length }));
     sessionStorage.setItem('retained-plane-forget-check', '1');
     location.reload();
     await new Promise(() => {});

@@ -115,7 +115,7 @@ const member = memberPaths(manifest);
 const requested = [...fixed, ...fixedFromWorkflow, ...member];
 if (requested.some(path => !safePath(path))) throw new Error('MALFORMED_ALLOWLIST_PATH');
 const source = readBlobs([...new Set(requested)]);
-const projectFreeFixturePin = '3a9d126ac27e199a3aafc52ada0d3a2456159fab34396120fa834144f5c18657';
+const projectFreeFixturePin = 'd6e53e602ce2f58273604d19d4960766f24f0d6099de6d7a53c612a8d227fe27';
 if (source.find(item => item.path === 'tests/retained-plane-project-free-fixture.mjs')?.sha256 !== projectFreeFixturePin)
   throw new Error('PROJECT_FREE_FIXTURE_PIN_MISMATCH');
 const sourceByPath = new Map(source.map(x => [x.path, x]));

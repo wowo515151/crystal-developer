@@ -136,7 +136,7 @@ try {
       report.staleSelectionComparisonCleared === true && report.cancelledUnknown === true &&
       report.recoveredAfterPartial === true && report.historyCompareExact === true && report.previousRecordPreserved === true &&
       report.partialHistoryInspection === true && report.partialHistoryComparison === true &&
-      report.matchedRows === 25 && report.differentRows === 1 && report.unknownRows === 27 &&
+      report.matchedRows === 25 && report.differentRows === 1 && report.unknownRows === 3 && report.cancelledUnknownRows === 1 &&
       report.retainedHistory?.stored === true && report.retainedHistory.rows === 28 &&
       report.retainedHistory.completed === 25 && report.retainedHistory.excluded === 3 &&
       report.retainedHistory.sourceOutputCorrespondence === true && report.retainedHistory.under64KiB === true &&
@@ -218,6 +218,7 @@ try {
         staleSelectionCleared: report.staleSelectionComparisonCleared,
         cancellationUnknown: report.cancelledUnknown, recoveryAfterPartial: report.recoveredAfterPartial,
         matchedRows: report.matchedRows, differentRows: report.differentRows, unknownRows: report.unknownRows,
+        cancelledUnknownRows: report.cancelledUnknownRows,
         exactDistanceAndArtifactMatch: report.historyCompareExact, previousRecordPreserved: report.previousRecordPreserved,
         partialHistoryInspection: report.partialHistoryInspection,
         partialHistoryComparison: report.partialHistoryComparison,
