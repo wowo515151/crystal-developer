@@ -362,6 +362,39 @@ export async function runRetainedReciprocalPlaneCases(step) {
     assert.match(claims.progress.find(row => row.prerequisite === 'rights').detail, /Figshare licence fields are null/);
     assert.equal(claims.progress.every(row => row.state === 'matched' || row.state === 'unverified'), true);
     assert.equal(claims.modelAdmissionCount, 0);
+    const orderReport = async (inputs, cell = externalCell) => {
+      const value = await inspectRetainedElectronicEligibility({ ...request, externalCell: cell, electronicInputs: inputs });
+      const routed = JSON.parse(await dispatchRetainedElectronicEligibilityAgent(JSON.stringify({ protocolVersion: 1,
+        requestId: 'orbital-order-test', method: 'catalogue.electronic-eligibility',
+        arguments: [{ ...request, externalCell: cell, electronicInputs: inputs }] })));
+      assert.equal(routed.ok, true);
+      assert.deepEqual(routed.value, value);
+      assert.equal(value.modelAdmissionCount, 0);
+      return value;
+    };
+    const permutedOrder = structuredClone(claimedInputs);
+    permutedOrder.orbitalOrder.siteIds.reverse();
+    assert.equal((await orderReport(permutedOrder)).progress.find(row => row.prerequisite === 'orbitalOrder').state, 'unverified');
+    const foreignOrder = structuredClone(claimedInputs);
+    foreignOrder.orbitalOrder.siteIds[0] = 'unrelated-site-name';
+    assert.equal((await orderReport(foreignOrder)).progress.find(row => row.prerequisite === 'orbitalOrder').state, 'incompatible');
+    const omittedOrder = structuredClone(claimedInputs);
+    omittedOrder.orbitalOrder.siteIds.pop();
+    assert.equal((await orderReport(omittedOrder)).progress.find(row => row.prerequisite === 'orbitalOrder').state, 'incompatible');
+    const duplicateOrder = structuredClone(claimedInputs);
+    duplicateOrder.orbitalOrder.siteIds[1] = duplicateOrder.orbitalOrder.siteIds[0];
+    assert.equal((await orderReport(duplicateOrder)).progress.find(row => row.prerequisite === 'orbitalOrder').state, 'incompatible');
+    const unresolvedOrder = structuredClone(claimedInputs);
+    unresolvedOrder.orbitalOrder.siteIds[0] = 'missing-retained-site';
+    assert.equal((await orderReport(unresolvedOrder)).progress.find(row => row.prerequisite === 'orbitalOrder').state, 'incompatible');
+    const missingOrder = structuredClone(claimedInputs);
+    delete missingOrder.orbitalOrder;
+    assert.equal((await orderReport(missingOrder)).progress.find(row => row.prerequisite === 'orbitalOrder').state, 'missing');
+    const wrongSameCountCell = structuredClone(externalCell);
+    wrongSameCountCell.sites[0].fractional[0] += 0.125;
+    const sameCountMismatch = await orderReport(claimedInputs, wrongSameCountCell);
+    assert.equal(sameCountMismatch.progress.find(row => row.prerequisite === 'unique site correspondence').state, 'incompatible');
+    assert.equal(sameCountMismatch.progress.find(row => row.prerequisite === 'orbitalOrder').state, 'incompatible');
     const blankRights = structuredClone(claimedInputs);
     blankRights.rights = {};
     const blankRightsReport = await inspectRetainedElectronicEligibility({ ...request, electronicInputs: blankRights });

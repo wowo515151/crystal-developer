@@ -57,7 +57,7 @@ jobs:
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '424ca132b4fb503583294e1d54156864fb17113a2bdd7ebeadf15284042bba29' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '91742d99bfc197064617d26a6005949ea2b3bc7ac82e6d122d1c3c4cb2fd8167' ]]
           jq -e '.version == 1 and .scope == "silicon-cubic-consumers" and (.files | length == 388) and (.assets | length == 23)' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do

@@ -32,9 +32,11 @@ export function assessRetainedElectronicEligibility(selection: { structure: any;
     : `Expected indexed file ${candidate.fileId} from source article 12473168; another file cannot fall through to a same-formula record.`);
   let cellState = 'unavailable';
   let cellDetail = 'External cell evidence was not accepted.';
+  let siteCorrespondenceMatched = false;
   try {
     const compared = compareRetainedCellGeometry(selection.structure, input.externalCell, signal);
     cellState = compared.state === 'matched' ? 'matched' : 'incompatible';
+    siteCorrespondenceMatched = compared.state === 'matched';
     cellDetail = compared.state === 'matched' ? 'External cell identity, species and unique site mapping match the selected retained cell.'
       : `External cell correspondence failed: ${String(compared.reason ?? compared.state)}; no candidate substitution.`;
   } catch (error) {
@@ -58,11 +60,13 @@ export function assessRetainedElectronicEligibility(selection: { structure: any;
         ? 'Indexed file ID, source article, byte count and digest claim are present; archive bytes and independent identity are not verified.'
         : 'Indexed file ID, source article, byte count or digest claim conflicts with the retained candidate index.');
     } else if (name === 'orbitalOrder') {
-      const compatible = Array.isArray(row.siteIds) && row.siteIds.length === selection.structure.sites.length &&
-        row.siteIds.every(clean) && new Set(row.siteIds).size === row.siteIds.length && clean(row.evidence);
+      const retainedIds = selection.structure.sites.map((site: { id: string }) => site.id);
+      const claims = Array.isArray(row.siteIds) ? row.siteIds : [];
+      const compatible = siteCorrespondenceMatched && claims.length === retainedIds.length && claims.every(clean) &&
+        new Set(claims).size === claims.length && retainedIds.every((id: string) => claims.includes(id)) && clean(row.evidence);
       push(name, compatible ? 'unverified' : 'incompatible', compatible
-        ? 'A unique site order claim is present; orbital basis and mapping remain unverified.'
-        : 'A unique, evidenced orbital site order is absent or incompatible.');
+        ? 'Ordered orbital site claims bijectively cover matched retained site IDs; orbital basis and physical mapping remain unverified.'
+        : 'Ordered orbital site claims do not bijectively cover the matched retained site IDs.');
     } else if (name === 'energySpin') {
       const compatible = clean(row.energyUnit) && clean(row.energyZero) && clean(row.spinConvention) && clean(row.evidence);
       push(name, compatible ? 'unverified' : 'incompatible', compatible
