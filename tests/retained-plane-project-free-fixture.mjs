@@ -638,11 +638,14 @@ try {
   el('retain-comparison').click();
   phase = 'partial-recall';
   await wait(() => el('status').textContent.startsWith('Local history saved.'));
+  const liveBeforePartialRecall = [...el('screen-rows').rows].map(row => [row.dataset.structureId,
+    row.dataset.state, row.cells[3].firstChild.textContent]);
   el('restore-comparison').click();
   await wait(() => el('status').textContent === 'History inspected. No calculation ran.');
   const recalledPartialInertly = el('result').textContent === '' && el('run').disabled &&
-    [...el('screen-rows').rows].filter(row => row.dataset.applicable === 'true').every(row =>
-      row.dataset.state === 'pending') && [...el('screen-rows').rows].filter(row =>
+    JSON.stringify([...el('screen-rows').rows].map(row => [row.dataset.structureId, row.dataset.state,
+      row.cells[3].firstChild.textContent])) === JSON.stringify(liveBeforePartialRecall) &&
+    [...el('screen-rows').rows].filter(row =>
       row.querySelector('summary')?.textContent === 'Untrusted retained history').length === 1;
   if (!partialStored || !digestRejected || !sourceSiteRejected || !recalledPartialInertly) throw Error('PARTIAL_RECALL');
   el('forget-comparison').click();
