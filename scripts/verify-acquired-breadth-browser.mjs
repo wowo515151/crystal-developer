@@ -19,7 +19,13 @@ check(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY ===
 const chrome = '/opt/google/chrome/google-chrome';
 check(execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).trim() ===
   'Google Chrome 158.0.8127.88', 'BROWSER_VERSION');
-for (const file of [...profile.files, ...profile.assets]) check(sha(readFileSync(file.path)) === file.sha256, 'SOURCE_PIN');
+const pins = new Map();
+for (const file of [...profile.files, ...profile.assets]) {
+  check(!pins.has(file.path), 'DUPLICATE_SOURCE_PIN');
+  const bytes = readFileSync(file.path);
+  check(bytes.length === file.bytes && sha(bytes) === file.sha256, 'SOURCE_PIN');
+  pins.set(file.path, file);
+}
 const fixedBuilderInputs = [
   { path: 'electronic-pipeline/fixtures/baseline-728871/library.json', bytes: 114778,
     sha256: '6bf935d3aa5736a17918667e472ee3e35fef5da9ce94075640115f25459810dd' },
@@ -33,9 +39,68 @@ for (const file of fixedBuilderInputs) {
     sha(bytes) === file.sha256, 'FIXED_BUILDER_INPUT_PIN');
 }
 const manifest = JSON.parse(readFileSync('scripts/owned-workbench-manifest.json', 'utf8'));
-const pins = new Set([...profile.files, ...profile.assets].map(file => file.path));
-check([...manifest.modules, ...manifest.assets, ...manifest.notices, manifest.entry, manifest.html, manifest.style]
-  .every(item => pins.has(item.path)), 'BUILD_INPUT_CLOSURE');
+// Mirror every default manifest class before creating output or invoking the builder.
+function verifyWorkbenchInputs(graph, files, assets, read) {
+  check(graph.entry.path === 'apps/web/owned-workbench/entry.mjs' &&
+    graph.html.path === 'apps/web/owned-workbench/index.html' &&
+    graph.style.path === 'apps/web/owned-workbench/workbench.css', 'SHELL_SET');
+  check(graph.notices.length === 2 && ['LICENSE', 'THIRD_PARTY_NOTICES']
+    .every(path => graph.notices.some(item => item.path === path)), 'NOTICE_SET');
+  const expectedWorkers = ['dataviewer/solvers/adapters/gpujs-matmul-worker.js',
+    'dataviewer/solvers/adapters/openchemlib-worker.mjs'];
+  check(graph.version === 1 && graph.browserWorkers.length === expectedWorkers.length &&
+    expectedWorkers.every(path => graph.browserWorkers.some(item => item.path === path)), 'WORKER_SET');
+  check(graph.standalone.html.path === 'apps/web/chain-a/index.html' &&
+    graph.standalone.style.path === 'apps/web/chain-a/style.css' &&
+    graph.standaloneChainB.html.path === 'apps/web/chain-b/index.html', 'STANDALONE_SET');
+  const sources = [graph.entry, graph.html, graph.style, ...graph.modules, ...graph.browserWorkers,
+    graph.standalone.html, graph.standalone.style, graph.standaloneChainB.html, ...graph.notices];
+  const visited = new Set();
+  function inspect(item, pin, exact) {
+    check(pin && !visited.has(item.path), 'BUILD_INPUT_CLOSURE');
+    visited.add(item.path);
+    const raw = read(item.path);
+    check(raw.length === pin.bytes && sha(raw) === pin.sha256, 'BUILD_INPUT_RAW');
+    const body = exact ? raw : Buffer.from(raw.toString('utf8').replace(/\r\n/g, '\n'));
+    check(sha(body) === item.sha256, 'BUILD_INPUT_DIGEST');
+  }
+  for (const item of sources) inspect(item, files.get(item.path), false);
+  for (const item of graph.assets) {
+    check(item.path.startsWith('apps/web/public/data-packs/'), 'PACK_PATH');
+    inspect(item, assets.get(item.path), true);
+  }
+  check(graph.assets.length === assets.size && visited.size === 398, 'BUILD_INPUT_CARDINALITY');
+}
+const byPath = rows => new Map(rows.map(row => [row.path, row]));
+const sourcePins = byPath(profile.files), assetPins = byPath(profile.assets);
+verifyWorkbenchInputs(manifest, sourcePins, assetPins, readFileSync);
+
+// Negative controls use copies of metadata only. No worker is imported.
+function expectRejection(graph, files, assets, code) {
+  try { verifyWorkbenchInputs(graph, files, assets, readFileSync); }
+  catch (error) { if (error.message === code) return; throw error; }
+  throw Error('BUILD_INPUT_NEGATIVE_CONTROL');
+}
+for (const worker of manifest.browserWorkers) {
+  const missing = new Map(sourcePins);
+  missing.delete(worker.path);
+  expectRejection(manifest, missing, assetPins, 'BUILD_INPUT_CLOSURE');
+  const altered = structuredClone(manifest);
+  altered.browserWorkers.find(item => item.path === worker.path).sha256 = '0'.repeat(64);
+  expectRejection(altered, sourcePins, assetPins, 'BUILD_INPUT_DIGEST');
+}
+const missingWorker = structuredClone(manifest);
+missingWorker.browserWorkers.pop();
+expectRejection(missingWorker, sourcePins, assetPins, 'WORKER_SET');
+const missingPack = new Map(assetPins);
+missingPack.delete(manifest.assets[0].path);
+expectRejection(manifest, sourcePins, missingPack, 'BUILD_INPUT_CLOSURE');
+const changedPack = structuredClone(manifest);
+changedPack.assets[0].sha256 = '0'.repeat(64);
+expectRejection(changedPack, sourcePins, assetPins, 'BUILD_INPUT_DIGEST');
+const missingStandalone = new Map(sourcePins);
+missingStandalone.delete(manifest.standaloneChainB.html.path);
+expectRejection(manifest, missingStandalone, assetPins, 'BUILD_INPUT_CLOSURE');
 const temp = mkdtempSync(join(process.env.RUNNER_TEMP, 'acquired-breadth-browser-'));
 const cleanup = { browserExitObserved: false, groupSignal: null, serverClosed: false, tempRemoved: false };
 let browser, server, timer, resultReport;

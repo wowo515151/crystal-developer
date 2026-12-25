@@ -1920,8 +1920,8 @@
     },
     {
       "path": "scripts/verify-acquired-breadth-browser.mjs",
-      "sha256": "e1b067c14639310534d68fb91579dfc9f9c8e68a03b5acebc86d8213137a6041",
-      "bytes": 13268
+      "sha256": "7e17af36fa3f6c9cfec03a9a084c7e7a68032204fcbf00762fd70ea12e5e3b4f",
+      "bytes": 16829
     },
     {
       "path": "scripts/verify-generated-discovery-workbench.mjs",
