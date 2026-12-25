@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceBase": "27a9c850b21c7b655fe0a58b16f4c76a590ea30d",
+  "sourceBase": "2761e2b207cc0176825ce7fdc43659c1b0a67013",
   "scope": "silicon-cubic-consumers",
   "files": [
     {
@@ -275,9 +275,9 @@
     },
     {
       "path": "apps/web/chain-campaign/view.mjs",
-      "gitBlob": "a92ab0c75e87e4bd7df49a98804dcfc9388db7b1",
-      "sha256": "685cd5237db8a1cf993681b9b7547a76ea3ea089fd7ed9a0214000d107f965b4",
-      "bytes": 11857
+      "gitBlob": "0fc281164fbb02444c9207c9d58a28581ffa53d5",
+      "sha256": "67af86f8fbc04b4eb3cb42c4d161fb545884741ef2b969ccfd9a5f52a4436a3d",
+      "bytes": 16705
     },
     {
       "path": "apps/web/chain-ceramic/entry.mjs",
@@ -1217,9 +1217,9 @@
     },
     {
       "path": "packages/chains/src/chain-campaign-coverage.ts",
-      "gitBlob": "30334b5d57c48f4ea0d448d27e6e8df679ed896a",
-      "sha256": "adca4e77cd6fd37b42350b6a6945e60fab0c6b98851d07e14549f89197a0ee96",
-      "bytes": 2228
+      "gitBlob": "8a60b109c5403a7a75ca8d0c183f02a6fa92f21f",
+      "sha256": "1e78f88a0a095b614aa1cab4c8c8cb44e0c392ec2def37db5d25f649443f22b7",
+      "bytes": 4345
     },
     {
       "path": "packages/chains/src/chain-campaign-project.ts",
@@ -1901,9 +1901,9 @@
     },
     {
       "path": "packages/data/src/retained-electronic-eligibility.ts",
-      "gitBlob": "94aa857121bdbb3ab9e15fa141490fe51279fadf",
-      "sha256": "19883cc5fb4cef761b4e3d2829cc88f213485ae0fa48d8ba9fe00970c89026ab",
-      "bytes": 9199
+      "gitBlob": "b9ed9a45066174fddd154145a1edab14bcdc5cab",
+      "sha256": "9ed6824dd19985917649aa7699afa06058bf0b390debd1a168c8e53a4b092869",
+      "bytes": 9768
     },
     {
       "path": "packages/data/src/retained-structure.ts",
@@ -2303,8 +2303,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "555543714e8f1a66fa32c9c7fdf80cddfcd9bfda",
-      "sha256": "464290c6cdaf8cc3b67ef49c99d6ac3d478c174db039d18676593231f9567b74",
+      "gitBlob": "d811bf9e5d7f7d1af322e6b14b90572d38b78826",
+      "sha256": "4ced36797d40f74addbd0e21ab91a6c6f550a906795727db96f38dabe6a05a7f",
       "bytes": 65152
     },
     {
