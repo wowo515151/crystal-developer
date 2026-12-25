@@ -2309,9 +2309,9 @@
     },
     {
       "path": "scripts/verify-silicon-cubic-consumers.mjs",
-      "gitBlob": "82bbb259c4d0674118327f1e9a14c0ba1c6af693",
-      "sha256": "169ec117d50a2e49ef9a2824fed4db548dfd6577ee7e87b77096010f95e47364",
-      "bytes": 14966
+      "gitBlob": "a146812481f0284e521216f38a53067274f3bad5",
+      "sha256": "a14f1f84dab2c34c5c0ae3b72580a0cfb8913628deb23604ecb11a836dbc6ad6",
+      "bytes": 15821
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",
