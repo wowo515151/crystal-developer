@@ -36,7 +36,7 @@ check(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY ===
   process.env.GITHUB_RUN_ATTEMPT === '1' && process.versions.node === '24.22.3' &&
   process.env.ImageVersion === '20261129.29.1' && profile.version === 1 &&
   profile.scope === (currentOwned ? 'actual-owned-campaign-cache-controls' : 'actual-shared-campaign-cache-controls') &&
-  profile.files.length === (currentOwned ? 378 : 138) && profile.assets.length === 23, 'IDENTITY');
+  profile.files.length === (currentOwned ? 385 : 138) && profile.assets.length === 23, 'IDENTITY');
 mark('BROWSER_VERSION');
 const chrome = '/opt/google/chrome/google-chrome';
 check(execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).trim() ===

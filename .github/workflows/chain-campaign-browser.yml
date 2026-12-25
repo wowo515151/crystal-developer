@@ -68,17 +68,17 @@ jobs:
           verifier='scripts/verify-chain-campaign-browser.mjs'
           if [[ "$PROBE_SCOPE" == owned-settlement ]]; then
             profile='solver-pipeline/hosted-owned-campaign-settlement/profile.json'
-            source_count=375
+            source_count=382
             asset_count=23
             verifier='scripts/verify-owned-chain-campaign-browser.mjs'
           elif [[ "$PROBE_SCOPE" == owned-standalone ]]; then
             profile='solver-pipeline/hosted-owned-campaign-standalone/profile.json'
-            source_count=379
+            source_count=386
             asset_count=23
             verifier='scripts/verify-owned-chain-campaign-browser.mjs'
           elif [[ "$PROBE_SCOPE" == owned-cache ]]; then
             profile='solver-pipeline/hosted-owned-campaign-cache/profile.json'
-            source_count=378
+            source_count=385
             asset_count=23
             verifier='scripts/verify-campaign-cache-browser.mjs'
           fi

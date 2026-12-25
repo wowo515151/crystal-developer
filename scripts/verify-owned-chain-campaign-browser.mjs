@@ -23,7 +23,7 @@ const profilePath = standaloneMode ? 'solver-pipeline/hosted-owned-campaign-stan
 const profile = JSON.parse(readFileSync(profilePath, 'utf8'));
 check(profile.version === 1 && profile.scope === (standaloneMode
   ? 'first-party-owned-campaign-standalone' : 'first-party-owned-campaign-settlement') &&
-  /^[0-9a-f]{40}$/.test(profile.sourceBase) && profile.files.length === (standaloneMode ? 379 : 375) && profile.assets.length === 23,
+  /^[0-9a-f]{40}$/.test(profile.sourceBase) && profile.files.length === (standaloneMode ? 386 : 382) && profile.assets.length === 23,
   'PROFILE');
 const pinned = new Map();
 for (const item of [...profile.files, ...profile.assets]) {
@@ -37,8 +37,8 @@ const manifestPath = 'scripts/owned-workbench-manifest.json';
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 const buildInputs = [...manifest.modules, ...manifest.assets, ...(manifest.browserWorkers ?? []), ...manifest.notices,
   manifest.entry, manifest.html, manifest.style];
-check(manifest.version === 1 && buildInputs.length === 388 &&
-  buildInputs.every(item => pinned.has(item.path)) &&
+check(manifest.version === 1 && buildInputs.length === 395 &&
+  buildInputs.every(item => pinned.get(item.path) === item.sha256) &&
   ['scripts/owned-workbench-manifest.json','scripts/build-owned-workbench.mjs','scripts/local-static-host.mjs',
     'apps/web/chain-campaign/hosted-workbench-fixture.mjs','scripts/verify-owned-chain-campaign-browser.mjs']
     .every(path => pinned.has(path)), 'BUILD_CLOSURE');

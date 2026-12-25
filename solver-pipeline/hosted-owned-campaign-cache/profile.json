@@ -1,8 +1,18 @@
 {
   "version": 1,
   "scope": "actual-owned-campaign-cache-controls",
-  "sourceBase": "8525d87bbb680f65b8f0168d1d551c9be41b6e2c",
+  "sourceBase": "da59bf5ad0c839587e8aad0d73a6c8e0d1620316",
   "files": [
+    {
+      "path": "LICENSE",
+      "gitBlob": "4abbbfb926d7096c4bece6de154f8704deec2c0c",
+      "sha256": "12468524be50c3005382b3e49b9656018600eab61992448b54d3fb622e5a9b39"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES",
+      "gitBlob": "3c28b1b9dee6cddd41692b7c8d632f74122a36c8",
+      "sha256": "4e3ce42604c7cfd0a9bcf94d77a3fb4c892381d06a59aee6f2e0980d983e3595"
+    },
     {
       "path": "apps/headless/commands/chain-d-replay.mjs",
       "gitBlob": "a7c807a0e2b24c70724a6e819a6c2799dc34a87f",
@@ -110,8 +120,8 @@
     },
     {
       "path": "apps/headless/src/project-research-package.ts",
-      "gitBlob": "ced77904a0f5b7901920923442de19c403263691",
-      "sha256": "e00ad1e62cd0057a95ee2e719f27e86106d4f8e08228969bc43bf118e5068464"
+      "gitBlob": "f5a56f38c771d9933c595737cb69f0b5d97c4ab5",
+      "sha256": "ab0cf3148d975ba76545ee134704cc74d1e5906337100b82ca45581fa1cff33f"
     },
     {
       "path": "apps/headless/src/project-session.ts",
@@ -160,8 +170,8 @@
     },
     {
       "path": "apps/headless/src/workbench-orbital-source.ts",
-      "gitBlob": "ff0996403e0a659546af6d51b5b662496104df30",
-      "sha256": "af06d5c1125595233d0c77b4bb73fc00f048e821f06479e4aa02258ef762a0a6"
+      "gitBlob": "d54175d870d17261ce17a45e1a9357f92e1daa9d",
+      "sha256": "db1fb1b9ae91f2f5fd3c7f133da61706a475c1c2bf38b9aa1bced8deb4ccd0e2"
     },
     {
       "path": "apps/web/cafes-field/view.mjs",
@@ -335,7 +345,7 @@
     },
     {
       "path": "apps/web/orbital-source/view.mjs",
-      "gitBlob": "ed17a07c32d49ba3149b82d325136bf06fbafdea",
+      "gitBlob": "9a911ec6686e5f1255d97e0e7098d075343c5a83",
       "sha256": "ccda4057423785486ccc5951a687be80624bdf783df0c2391587fedd52d04d75"
     },
     {
@@ -360,8 +370,8 @@
     },
     {
       "path": "apps/web/owned-workbench/entry.mjs",
-      "gitBlob": "827e66c8e1c8c4e6ba75165caa5c85d34c276dfd",
-      "sha256": "01b9cffdd975084aba02b385ffa3f5ee9710f61d3a3aeb284a7f0930f7b60858"
+      "gitBlob": "ce56f0a26af7d36ae6c2df30d07523ae0f7b0d6b",
+      "sha256": "e04cc93f74e75738fee048cd77598949d1877dbbef34519af41309f6b94d2e21"
     },
     {
       "path": "apps/web/owned-workbench/generated-discovery-project.ts",
@@ -395,8 +405,8 @@
     },
     {
       "path": "apps/web/owned-workbench/index.html",
-      "gitBlob": "26717250fa887730c81525c47c733ebf68ee1d23",
-      "sha256": "6c5cfeef00c8fc6e205a49887bc591f1e6858e3c20098f97cba908ae119f4d9b",
+      "gitBlob": "4c2a9d4d90c511203c254d4242cca6f6c7c11a25",
+      "sha256": "1d770ddb1c5636b50804599f3bddf5a941e9de794b1057e2ccc6fd0990dff4b3",
       "bytes": 34691
     },
     {
@@ -481,8 +491,8 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "gitBlob": "ad8cfab565631f7ed586ea77dfe3db2097bb369b",
-      "sha256": "ad2354b90f4d4647c2bbfebfbfe0eabdc93d8a85835ea2cdb268e0b0aa321bbf",
+      "gitBlob": "428fc7784e9991bef974f1a0db667a9f2101fa64",
+      "sha256": "b6e782bbb402e9d34653e346bed8a31544fc37f6ce5fc92f2d97e0daa10a2741",
       "bytes": 44118
     },
     {
@@ -524,6 +534,11 @@
       "path": "apps/web/owned-workbench/silicon-directional-view.mjs",
       "gitBlob": "90c1244ae1ecb63e1f07c80104f99967513964f9",
       "sha256": "d8d0045e1e702a2cb7713a0cab4cb283ec7f2a5f7b4d697e5beb15660a2a792f"
+    },
+    {
+      "path": "apps/web/owned-workbench/silicon-transport-reproduction-view.mjs",
+      "gitBlob": "f6b007176b49544b5ae692908e54de4ff54ca165",
+      "sha256": "aa1edddc79c5cc33453e1a16fe2d99b237c3526e3e9e89762cb7ca2fd6dd4213"
     },
     {
       "path": "apps/web/owned-workbench/snse-source-view.mjs",
@@ -786,11 +801,6 @@
       "sha256": "6bf935d3aa5736a17918667e472ee3e35fef5da9ce94075640115f25459810dd"
     },
     {
-      "path": "LICENSE",
-      "gitBlob": "4abbbfb926d7096c4bece6de154f8704deec2c0c",
-      "sha256": "12468524be50c3005382b3e49b9656018600eab61992448b54d3fb622e5a9b39"
-    },
-    {
       "path": "literature-pipeline/adopted-pin.json",
       "gitBlob": "482a02a2844af95a5260051515e7c9e003174395",
       "sha256": "5a98d039d53d65ba200fd9654592760facf998dc68ef0386ef0960acf3e5f44a"
@@ -1012,8 +1022,8 @@
     },
     {
       "path": "packages/chains/src/chain-campaign-coverage.ts",
-      "gitBlob": "30334b5d57c48f4ea0d448d27e6e8df679ed896a",
-      "sha256": "adca4e77cd6fd37b42350b6a6945e60fab0c6b98851d07e14549f89197a0ee96"
+      "gitBlob": "8a60b109c5403a7a75ca8d0c183f02a6fa92f21f",
+      "sha256": "1e78f88a0a095b614aa1cab4c8c8cb44e0c392ec2def37db5d25f649443f22b7"
     },
     {
       "path": "packages/chains/src/chain-campaign-project.ts",
@@ -1486,6 +1496,11 @@
       "sha256": "a9f7d960ec1c57fe35a5795d17ca5db563c2920bb007d66b1ce4caa3b32b7071"
     },
     {
+      "path": "packages/data/src/documentary-evidence/nist-jv1002-transport-observation-v1.json",
+      "gitBlob": "d5e2ac8a963c8556151b06f65da840b7529fb7d1",
+      "sha256": "ed2c71c895b412a1ba3e405fe6f5e089831bbf8440869700c3e4a7859abd9a04"
+    },
+    {
       "path": "packages/data/src/external-periodic-structure.ts",
       "gitBlob": "f13f34962f58c75dfe3db1b67198db6b31ee65da",
       "sha256": "4be527ad30f76e9edafc5dffddf6447b000817345d7eb3dbca28b96b436a22f6"
@@ -1566,14 +1581,34 @@
       "sha256": "13e27e29151be2c410f8835e3a69e2af20bd68c7dc7f557ab04b3c5eb11b545b"
     },
     {
+      "path": "packages/data/src/retained-cell-correspondence.ts",
+      "gitBlob": "4199a8837b65d82ee16551450e403e9a193d95e4",
+      "sha256": "e452bdddbd807fc1067ee07ebaa2255c412b919a8915f56982c3bb29840e700b"
+    },
+    {
+      "path": "packages/data/src/retained-electronic-candidates.ts",
+      "gitBlob": "25d6e248f8ca0b00190a2b3e9259d40e32c39683",
+      "sha256": "a8c8533f245ff06432cc7b1972bc57fd45b8f52b004a8844cf80c2c07ed1e592"
+    },
+    {
+      "path": "packages/data/src/retained-electronic-eligibility.ts",
+      "gitBlob": "b9ed9a45066174fddd154145a1edab14bcdc5cab",
+      "sha256": "9ed6824dd19985917649aa7699afa06058bf0b390debd1a168c8e53a4b092869"
+    },
+    {
       "path": "packages/data/src/retained-structure.ts",
-      "gitBlob": "25e2e46d1bc5f5671c25482eea727d6ef805e961",
-      "sha256": "113d237c1351ce66a7c824aaa11ba1ba979f36b678176c10d1e34751f7ef44ea"
+      "gitBlob": "0dfb8af553637a446a15ea573e6d75b88acf3a1b",
+      "sha256": "a02fd3b39f4f6c30483c259ce8626ffd9149d9bf3a6f996d10b01367ccb668d0"
     },
     {
       "path": "packages/data/src/shared-material-study.ts",
       "gitBlob": "70aea01bbe17aea8b7ffbeaf8e31da946cc1444c",
       "sha256": "935fdd3a858b0eb481774456c87c40151517fc6f628bf95bdb39852c4a506b98"
+    },
+    {
+      "path": "packages/data/src/silicon-transport-reproduction.ts",
+      "gitBlob": "4e4cc51c443e77de3a21211d79f2fe06359ffa27",
+      "sha256": "f610499221103f1db3ca3578dd8627bfd86c0f185be534bd070ef3d588475fcf"
     },
     {
       "path": "packages/data/src/study-process-reference-link.ts",
@@ -1776,6 +1811,11 @@
       "sha256": "f8e613f934e5daf4c21dfd6081e523d6e214309f8d2f1581ac0c44091521fbe6"
     },
     {
+      "path": "packages/sdk/src/silicon-transport-agent.mjs",
+      "gitBlob": "9f00a11835a3a9fbc6b85ecf033624a9059d487d",
+      "sha256": "453d00148f6b491bb9829c4432d5e16bb0a43e0e2bd5c77ea1ccff11a3243560"
+    },
+    {
       "path": "packages/solar/src/illumination.ts",
       "gitBlob": "fe8cd73d9315adb979c99f23722c34097382a425",
       "sha256": "38774c3f187e807b15ddc3eba233565ddf377b6abc56119280ad23151278e3df"
@@ -1872,29 +1912,24 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "40c962c92692816fdcfab1745ee2030651decd59",
-      "sha256": "f8e22986c0f0d57ae0280d89027a6bc2a0f4bea6f3d6725ff9c660e8c1c5140d",
+      "gitBlob": "d811bf9e5d7f7d1af322e6b14b90572d38b78826",
+      "sha256": "4ced36797d40f74addbd0e21ab91a6c6f550a906795727db96f38dabe6a05a7f",
       "bytes": 65152
     },
     {
       "path": "scripts/verify-campaign-cache-browser.mjs",
-      "gitBlob": "5fcbf367581aaf8543d44943b58b85e2c8aae81d",
-      "sha256": "ac70a03a341cae794e82a0d898ab0a5f1fa81a1ed59c1f9b4d9a1b1e0f8d917e"
+      "gitBlob": "8011bdd11ff15a2cdd2e05bf6f5060e4c1c4946a",
+      "sha256": "af654201df95862575a4c0fb346099583a1acc8304dab256ed5820d6cd4c65bf"
     },
     {
       "path": "scripts/verify-owned-chain-campaign-browser.mjs",
-      "gitBlob": "adafb5f23416627bada1baacb6569422e579d696",
-      "sha256": "2e7936b41ebc542503acf2e326b375fc57a4ad24784291733360397989679a62"
+      "gitBlob": "1443683f5530ae9405b6f60f74d5f454e7f41afe",
+      "sha256": "74a2fdd46b51d79d1d0adf2684f591fe67e7876e951089b7f60ffc9e343d3607"
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",
       "gitBlob": "ac23d95aabd3898acfe8056a3e25e3f901a93b4b",
       "sha256": "389ef27141199f7309882ae6838bc2ea5f19399d62e166a57006fa78e823ebd6"
-    },
-    {
-      "path": "THIRD_PARTY_NOTICES",
-      "gitBlob": "3c28b1b9dee6cddd41692b7c8d632f74122a36c8",
-      "sha256": "4e3ce42604c7cfd0a9bcf94d77a3fb4c892381d06a59aee6f2e0980d983e3595"
     }
   ],
   "assets": [
