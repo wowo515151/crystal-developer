@@ -5,8 +5,8 @@ import { projectRetainedGeometry } from '../../packages/sdk/src/retained-geometr
 import { executeRetainedReciprocalPlane, recheckRetainedPlaneHistory,
   recheckRetainedPlaneHistoryEnvelope } from '../../packages/sdk/src/retained-reciprocal-plane-native.mjs';
 import { dispatchRetainedReciprocalPlaneAgent } from '../../packages/sdk/src/retained-reciprocal-plane-agent.mjs';
-import { compareRetainedCell, inspectDeclaredOrbitalBasis } from '../../packages/sdk/src/retained-cell-correspondence-native.mjs';
-import { dispatchRetainedCellCorrespondenceAgent, dispatchDeclaredOrbitalBasisAgent } from '../../packages/sdk/src/retained-cell-correspondence-agent.mjs';
+import { compareRetainedCell, inspectDeclaredOrbitalBasis, inspectSuppliedBandRows } from '../../packages/sdk/src/retained-cell-correspondence-native.mjs';
+import { dispatchRetainedCellCorrespondenceAgent, dispatchDeclaredOrbitalBasisAgent, dispatchSuppliedBandRowsAgent } from '../../packages/sdk/src/retained-cell-correspondence-agent.mjs';
 import { inspectRetainedElectronicCandidates } from '../../packages/sdk/src/retained-electronic-candidates-native.mjs';
 import { dispatchRetainedElectronicCandidatesAgent } from '../../packages/sdk/src/retained-electronic-candidates-agent.mjs';
 import { inspectRetainedElectronicEligibility } from '../../packages/sdk/src/retained-electronic-eligibility-native.mjs';
@@ -289,6 +289,54 @@ export async function runRetainedReciprocalPlaneCases(step) {
     const full = await basisCheck([...declarations].reverse());
     assert.equal(full.decision, 'complete-unverified');
     assert.equal(full.sites.at(-1).count, 2);
+    const inspectRows = async (payload, error) => {
+      const answer = JSON.parse(await dispatchSuppliedBandRowsAgent(JSON.stringify({
+        protocolVersion: 1, requestId: 'authored-projections', method: 'catalogue.inspect-supplied-bands', arguments: [payload] })));
+      if (error) {
+        await assert.rejects(inspectSuppliedBandRows(payload), e => e.code === error);
+        assert.equal(answer.ok, false);
+        assert.equal(answer.error.code, error);
+        return;
+      }
+      const direct = await inspectSuppliedBandRows(payload);
+      assert.equal(answer.ok, true);
+      assert.deepEqual(answer.value, direct);
+      assert.equal(direct.modelAdmissionCount, 0);
+      return direct;
+    };
+    const pinned = { ...request, assignments: [...declarations].reverse() };
+    const authorizedOrder = await inspectRows(pinned);
+    assert.equal(authorizedOrder.status, 'binding-only');
+    const weights = declarations.map((_,i) => i === 0 ? 0.25 : i === declarations.length - 1 ? 0.5 : 0);
+    const sample = { k: [0,0,0], spin: 'up', band: 1, energy: -2.25, weights };
+    const projection = { binding: authorizedOrder.binding, convention: 'exclusive-diagonal-fractions@1',
+      energyUnit: 'eV', energyZero: 'Declared zero', evidence: 'Authored caller control only',
+      rows: [sample, { ...sample, band: 2, energy: 3 }, { ...sample, spin: 'down' }, { ...sample, k: [-0.5,0,0] }] };
+    const reviewed = await inspectRows({ ...pinned, projection });
+    assert.equal(reviewed.entries[0].remainder, 0.25);
+    assert.equal(reviewed.entries[0].energy, -2.25);
+    assert.equal(reviewed.entries.length, 4);
+    const selection = { k: [0,0,0], spin: 'up', band: 2, siteId: declarations[0].siteId, orbitalIndex: declarations.length };
+    const selectedShare = (await inspectRows({ ...pinned, projection, selection })).selectedShare;
+    assert.deepEqual([selectedShare.weight, selectedShare.siteTotal, selectedShare.remainder, selectedShare.energy],
+      [0.5,0.75,0.25,3]);
+    for (const changed of [{ k:[1e-12,0,0] },{ band: 17 },{ siteId: 'unknown' },{ orbitalIndex: 0 },{ spin:'unspecified' }])
+      await inspectRows({ ...pinned, projection, selection: { ...selection, ...changed } }, 'VALIDATION_FAILED');
+    assert.equal(reviewed.basis.ordered[0].siteId, source.sites.at(-1).id);
+    for (const row of [{...sample,weights:[1]}, {...sample,weights:weights.map(() => 1)},
+      {...sample,weights:weights.map(() => -1)}, {...sample,band:0}, {...sample,spin:'mixed'},
+      {...sample,k:[0.5,0,0]}, {...sample,energy:'NaN'}, {...sample,unit:'Ry'}])
+      await inspectRows({ ...pinned, projection: { ...projection, rows:[row] } },'VALIDATION_FAILED');
+    for (const patch of [{energyUnit:'meV'}, {energyZero:' '}, {rows:[sample,{...sample,k:[-0,0,0]}]},
+      {rights:'granted'}, {convention:'overlapping'}, {rows:[]}])
+      await inspectRows({ ...pinned, projection:{...projection,...patch} },'VALIDATION_FAILED');
+    await inspectRows({ ...pinned, projection, assignments: declarations },'STALE_SELECTION');
+    const relabeled = structuredClone(pinned);
+    relabeled.assignments[0].label = 'different';
+    await inspectRows({ ...relabeled, projection },'STALE_SELECTION');
+    await inspectRows({ ...pinned, projection, structureSHA256:'0'.repeat(64) },'STALE_SELECTION');
+    await inspectRows({ ...pinned, projection, assignments: declarations.slice(0,1) },'VALIDATION_FAILED');
+    assert.equal((await inspectRows({ ...pinned, assignments: declarations.slice(0,1) })).binding, null);
     assert.deepEqual(full.ordered.map(row => row.orbitalIndex), declarations.map(row => row.orbitalIndex));
     const partial = await basisCheck(declarations.slice(0,1));
     assert.equal(partial.decision, 'blocked');

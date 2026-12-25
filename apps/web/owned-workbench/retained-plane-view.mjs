@@ -2,7 +2,7 @@ import { runRetainedPlaneStudy, saveRetainedPlaneStudy, inspectRetainedPlaneReco
   exportRetainedPlaneProject, inspectRetainedPlanePackage } from '../../headless/src/retained-plane-project.ts';
 import { projectVerifiedRetainedGeometry } from '../../../packages/chains/src/retained-geometry-projection.ts';
 import { inspectVerifiedRetainedStructure } from '../../../packages/data/src/retained-structure.ts';
-import { compareRetainedCellGeometry, reviewDeclaredOrbitalBasis } from '../../../packages/data/src/retained-cell-correspondence.ts';
+import { compareRetainedCellGeometry, inspectDeclaredBandRows, selectDeclaredBandShare } from '../../../packages/data/src/retained-cell-correspondence.ts';
 import { canonical } from '../../../packages/imports/src/json.ts';
 import { sha256Text } from '../../../packages/chains/src/sha256.ts';
 import { retainedElectronicMethod, queryRetainedElectronicCandidates } from '../../../packages/data/src/retained-electronic-candidates.ts';
@@ -462,7 +462,71 @@ export function mountRetainedPlaneView(root, host) {
   }
   let referenceCell, referenceBinding, cellCheckGeneration = 0;
   let orbitalSelection;
+  let projection;
+  const projectionFields = ['projection-k','projection-spin','projection-band','projection-site','projection-orbital'];
+  function clearProjection() {
+    projection = undefined;
+    el('projection-controls').hidden = true;
+    el('projection-meter').value = 0;
+    for (const field of projectionFields) el(field).replaceChildren();
+    for (const field of ['projection-status','projection-energy','projection-share','projection-evidence']) el(field).textContent = '';
+  }
+  function activeBasis() {
+    const selected = orbitalSelection, current = host.current();
+    return selected && selected.structure.id === el('structure').value && current === selected.project &&
+      current?.state.project.revision === selected.projectRevision ? selected : undefined;
+  }
+  function displayProjection() {
+    const selected = activeBasis();
+    if (!projection || !selected || projection.selection !== selected) return clearProjection();
+    const { report } = projection;
+    const options = (part, choices) => {
+      const node = el(part), previous = node.value;
+      node.replaceChildren(...choices.map(([value,label]) => new Option(label, value)));
+      if (choices.some(([value]) => value === previous)) node.value = previous;
+      return node.value;
+    };
+    const distinct = (part, values) => options(part, [...new Set(values)].map(value => [value,value]));
+    const k = distinct('projection-k', report.entries.map(row => JSON.stringify(row.k)));
+    const atPoint = report.entries.filter(row => JSON.stringify(row.k) === k);
+    const spin = distinct('projection-spin', atPoint.map(row => row.spin));
+    const channel = atPoint.filter(row => row.spin === spin);
+    const band = distinct('projection-band', channel.map(row => String(row.band)));
+    const siteId = distinct('projection-site', report.basis.sites.map(site => site.siteId));
+    const orbitals = report.basis.ordered.filter(item => item.siteId === siteId);
+    const index = options('projection-orbital', orbitals.map(row => [String(row.orbitalIndex), row.orbitalIndex + ' · ' + row.label]));
+    const sample = selectDeclaredBandShare(report, { k: JSON.parse(k), spin, band: Number(band), siteId, orbitalIndex: Number(index) });
+    const { claim: item, weight: share, siteTotal: subtotal } = sample;
+    el('projection-energy').textContent = sample.energy + ' eV relative to ' + report.energyZero;
+    el('projection-share').textContent = 'Orbital weight ' + share + ' · site total ' + subtotal +
+      ' · declared total ' + sample.total + ' · unprojected remainder ' + sample.remainder;
+    el('projection-meter').value = share;
+    el('projection-evidence').textContent = 'Row evidence: ' + report.evidence + ' · orbital evidence: ' + item.evidence;
+    el('projection-controls').hidden = false;
+  }
+  for (const field of projectionFields) el(field).addEventListener('change', displayProjection);
+  el('projection-input').addEventListener('input', clearProjection);
+  el('inspect-projection').onclick = () => {
+    clearProjection();
+    const selected = activeBasis();
+    try {
+      if (!selected) throw Error();
+      checkPack(host.current(), selected.pack);
+      const report = inspectDeclaredBandRows(selected.structure, selected, JSON.parse(el('orbital-cell').value),
+        JSON.parse(el('orbital-claims').value), JSON.parse(el('projection-input').value));
+      projection = { selection: selected, report };
+      displayProjection();
+      el('projection-status').textContent = report.entries.length + ' supplied rows. ' + report.scope;
+    } catch (error) {
+      clearProjection();
+      el('projection-status').textContent = error?.code === 'STALE_SELECTION'
+        ? 'Selection or basis changed. Restore the original binding and declarations.'
+        : 'Check the cell, complete basis, eV reference, unique band identities and weight totals.';
+    }
+  };
   function invalidateOrbitals() {
+    clearProjection();
+    el('projection-pin').value = '';
     el('orbital-report').textContent = '';
     el('orbital-status').textContent = '';
   }
@@ -477,8 +541,10 @@ export function mountRetainedPlaneView(root, host) {
     }
     try {
       checkPack(project, bound.pack);
-      const report = reviewDeclaredOrbitalBasis(bound.structure, JSON.parse(el('orbital-cell').value),
+      const checked = inspectDeclaredBandRows(bound.structure, bound, JSON.parse(el('orbital-cell').value),
         JSON.parse(el('orbital-claims').value));
+      const report = checked.basis;
+      el('projection-pin').value = checked.binding ?? '';
       el('orbital-report').textContent = JSON.stringify({ ...report, structureSHA256: bound.structureSHA256, pack: bound.pack }, null, 2);
       el('orbital-status').textContent = report.decision + ' · ' + report.assigned + ' of ' + report.requested +
         ' declarations mapped. ' + report.sites.map(row => row.siteId + ': ' + row.count).join(' · ') +
@@ -522,6 +588,7 @@ export function mountRetainedPlaneView(root, host) {
     } catch { result('Check the cell object, fields and size.'); }
   };
   function resetCell() {
+    el('projection-input').value = '';
     orbitalSelection = undefined;
     invalidateOrbitals();
     el('orbital-declarations').open = false;

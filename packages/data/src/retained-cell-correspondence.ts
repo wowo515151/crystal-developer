@@ -67,6 +67,73 @@ export function reviewDeclaredOrbitalBasis(retained: VerifiedCell, cell: unknown
     modelAdmissionCount: 0, scope: 'Only this declaration format requires every site. Partial projections remain inspectable. Basis, rights, spin and physics remain unverified.' };
 }
 
+/** Inspect declared diagonal shares only. No operator, eigenvectors or inferred weights. */
+export function inspectDeclaredBandRows(retained: VerifiedCell, pin: {
+  structureSHA256: string; pack: { id: string; version: string; manifestSHA256: string }
+}, externalCell: unknown, assignments: unknown, projection?: unknown, signal?: AbortSignal) {
+  const basis = reviewDeclaredOrbitalBasis(retained, externalCell, assignments, signal);
+  const pack = pin.pack;
+  // Exact serialized source and assignment order. The user must retain this independent
+  // snapshot with the supplied rows. Never regenerate it when a draft changes.
+  const binding = basis.decision === 'complete-unverified' ? JSON.stringify([
+    'orbital-order-binding@1', retained.id, pin.structureSHA256, pack.id, pack.version, pack.manifestSHA256,
+    externalCell, assignments
+  ]) : null;
+  const envelope = { schema: 'declared-projected-bands@1', structureId: retained.id,
+    structureSHA256: pin.structureSHA256, pack, binding, basis, modelAdmissionCount: 0,
+    scope: 'Authored diagonal shares only. No solver, spin inference, interpolation, redistribution or physical qualification.' };
+  const entries: { k: number[]; spin: string; band: number; energy: number; weights: number[];
+    total: number; remainder: number }[] = [];
+  if (projection === undefined) return { ...envelope, status: binding ? 'binding-only' : 'basis-blocked', entries };
+  if (!binding) fail('VALIDATION_FAILED');
+  inspectJson(projection, { maxBytes: 65536, maxDepth: 6, maxNodes: 5500 });
+  const exact = (value: any, fields: string) => value && typeof value === 'object' && !Array.isArray(value) &&
+    Object.keys(value).sort().join(',') === fields;
+  const draft = projection as Record<string, any>;
+  if (!exact(draft, 'binding,convention,energyUnit,energyZero,evidence,rows') ||
+      draft.convention !== 'exclusive-diagonal-fractions@1' || draft.energyUnit !== 'eV' ||
+      ![draft.energyZero,draft.evidence].every(v => typeof v === 'string' && v.trim() === v &&
+        v.length > 0 && v.length <= 256 && !/[\x00-\x1f\x7f]/.test(v)) ||
+      !Array.isArray(draft.rows) || !draft.rows.length || draft.rows.length > 128) fail('VALIDATION_FAILED');
+  if (draft.binding !== binding) fail('STALE_SELECTION');
+  const unique = new Set<string>();
+  for (const row of draft.rows) {
+    if (signal?.aborted) fail('CANCELLED');
+    if (!exact(row,'band,energy,k,spin,weights') || !tuple(row.k) || row.k.some((x:number) => x < -0.5 || x >= 0.5) ||
+        !['up','down','unspecified'].includes(row.spin) || !Number.isSafeInteger(row.band) || row.band < 1 ||
+        !Number.isFinite(row.energy) || !Array.isArray(row.weights) || row.weights.length !== basis.ordered.length ||
+        !row.weights.every((w:unknown) => typeof w === 'number' && Number.isFinite(w) && w >= 0 && w <= 1))
+      fail('VALIDATION_FAILED');
+    const key = JSON.stringify([row.k,row.spin,row.band]);
+    if (unique.has(key)) fail('VALIDATION_FAILED');
+    unique.add(key);
+    const total = row.weights.reduce((sum:number,w:number) => sum+w, 0);
+    if (total > 1) fail('VALIDATION_FAILED');
+    entries.push({ k: [...row.k], spin: row.spin, band: row.band, energy: row.energy,
+      weights: [...row.weights], total, remainder: 1-total });
+  }
+  return { ...envelope, status: 'supplied-unverified', energyUnit: 'eV', energyZero: draft.energyZero,
+    evidence: draft.evidence, convention: draft.convention, entries };
+}
+
+/** Resolve one exact identity from a freshly checked table. No nearest-point fallback. */
+export function selectDeclaredBandShare(report: ReturnType<typeof inspectDeclaredBandRows>, selection: unknown) {
+  inspectJson(selection, { maxBytes: 2048, maxDepth: 4, maxNodes: 32 });
+  if (!selection || typeof selection !== 'object' || Array.isArray(selection) ||
+      Object.keys(selection).sort().join(',') !== 'band,k,orbitalIndex,siteId,spin') fail('VALIDATION_FAILED');
+  const query = selection as Record<string, unknown>;
+  if (!tuple(query.k)) fail('VALIDATION_FAILED');
+  const sample = report.entries.find(entry => entry.band === query.band && entry.spin === query.spin &&
+    JSON.stringify(entry.k) === JSON.stringify(query.k));
+  const item = report.basis.ordered.find(row => row.orbitalIndex === query.orbitalIndex && row.siteId === query.siteId);
+  if (!sample || !item) return fail('VALIDATION_FAILED');
+  const siteTotal = report.basis.ordered.filter(row => row.siteId === item.siteId)
+    .reduce((sum,row) => sum + sample.weights[row.orbitalIndex - 1], 0);
+  return { k: sample.k, spin: sample.spin, band: sample.band, energy: sample.energy, energyUnit: 'eV',
+    claim: item, weight: sample.weights[item.orbitalIndex - 1], siteTotal, total: sample.total,
+    remainder: sample.remainder, modelAdmissionCount: 0 };
+}
+
 /** Compare a supplied same-basis cell with a verified retained selection. Geometry only. */
 export function compareRetainedCellGeometry(retained: VerifiedCell, external: unknown, signal?: AbortSignal) {
   if (signal?.aborted) fail('CANCELLED');

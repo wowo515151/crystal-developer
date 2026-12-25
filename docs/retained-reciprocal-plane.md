@@ -2,6 +2,36 @@
 
 ## Inspect a declared basis
 
+### Inspect a supplied band row
+
+Call inspectSuppliedBandRows from the retained-cell native module or use
+dispatchSuppliedBandRowsAgent with method catalogue.inspect-supplied-bands.
+First send exactly the same pinned cell and assignments as for the declaration
+inspector, omitting projection. Only a complete unverified declaration yields
+a binding. Save this exact string when preparing the table. It includes the
+pack identity, structure digest, external geometry and ordered claim draft.
+It binds order and source, and cannot authenticate the operator or the file.
+Never update a binding to make a stored table fit a different declaration.
+
+Pass the same request with projection containing exactly binding, convention
+("exclusive-diagonal-fractions@1"), energyUnit ("eV"), energyZero (a named
+zero), evidence and rows. The workbench accepts this inner object directly.
+Each row supplies k in fractional coordinates [-0.5,0.5), spin (up, down
+or unspecified), positive integer band, finite energy and a weights array
+in ascending explicit orbital index order. The k, spin and band tuple must
+be unique. Provide 1–128 rows within 64 KiB. The SDK request is limited to
+96 KiB, including the envelope for agents.
+
+Optionally send selection alongside projection with k, spin, band, siteId
+and orbitalIndex to retrieve selectedShare. This requires an exact row and
+site-index match. The table remains available in the same response.
+
+This view reads mutually exclusive diagonal fractions, each in [0,1] with
+sum at most one. It shows the raw site subtotal, individual share and
+unprojected remainder. It never rescales the values. Leave unrelated
+channels and unsampled points absent. No interpolation, coefficient
+reconstruction, orbital shape, scientific qualification or solver is implied.
+
 Inspect a retained cell first. Use its pack, structure ID, source record and
 structure digest together. Supply an independent same-basis cell and an array
 of rows. Each row needs orbitalIndex, externalSite, siteId, label and evidence.

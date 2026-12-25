@@ -1,5 +1,5 @@
 import { inspectJson } from '../../contracts/src/json.ts';
-import { compareRetainedCell, inspectDeclaredOrbitalBasis } from './retained-cell-correspondence-native.mjs';
+import { compareRetainedCell, inspectDeclaredOrbitalBasis, inspectSuppliedBandRows } from './retained-cell-correspondence-native.mjs';
 
 const codes = new Set(['CANCELLED','VALIDATION_FAILED','RESOURCE_LIMIT','COVERAGE_UNAVAILABLE','DATA_CORRUPT','NOT_FOUND','UNSUPPORTED_CAPABILITY','STALE_SELECTION']);
 export async function dispatchRetainedCellCorrespondenceAgent(text, signal) {
@@ -7,6 +7,9 @@ export async function dispatchRetainedCellCorrespondenceAgent(text, signal) {
 }
 export async function dispatchDeclaredOrbitalBasisAgent(text, signal) {
   return dispatch(text, signal, 'catalogue.inspect-orbital-basis', inspectDeclaredOrbitalBasis, 32768, 3500);
+}
+export async function dispatchSuppliedBandRowsAgent(text, signal) {
+  return dispatch(text, signal, 'catalogue.inspect-supplied-bands', inspectSuppliedBandRows, 98304, 9000);
 }
 async function dispatch(text, signal, method, inspect, limit, nodes) {
   let requestId = 'invalid-request';

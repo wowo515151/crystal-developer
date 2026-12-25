@@ -1,6 +1,6 @@
 import { canonicalPackJson } from '../../../packages/data/src/pack.ts';
 import { inspectJson } from '../../../packages/contracts/src/json.ts';
-import { compareRetainedCellGeometry, reviewDeclaredOrbitalBasis } from '../../../packages/data/src/retained-cell-correspondence.ts';
+import { compareRetainedCellGeometry, reviewDeclaredOrbitalBasis, inspectDeclaredBandRows, selectDeclaredBandShare } from '../../../packages/data/src/retained-cell-correspondence.ts';
 import { inspectRetainedStructure } from './retained-structure-host.ts';
 
 function fail(code: string): never { throw Object.assign(Error('Retained cell comparison unavailable'), { code }); }
@@ -38,6 +38,17 @@ async function verifiedCellInput(request: unknown, signal?: AbortSignal) {
   if (selected.structureSHA256 !== input.structureSHA256 || canonicalPackJson(selected.pack) !== canonicalPackJson(input.pack))
     fail('STALE_SELECTION');
   return { selected, input };
+}
+
+export async function inspectSuppliedBandRows(request: unknown, signal?: AbortSignal) {
+  if (signal?.aborted) fail('CANCELLED');
+  inspectJson(request, { maxBytes: 98304, maxDepth: 12, maxNodes: 9000 });
+  if (!request || typeof request !== 'object' || Array.isArray(request) || !Object.hasOwn(request,'assignments'))
+    fail('VALIDATION_FAILED');
+  const { assignments, projection, selection, ...cell } = JSON.parse(JSON.stringify(request));
+  const { selected, input } = await verifiedCellInput(cell, signal);
+  const report = inspectDeclaredBandRows(selected.structure, selected, input.externalCell, assignments, projection, signal);
+  return selection === undefined ? report : { ...report, selectedShare: selectDeclaredBandShare(report, selection) };
 }
 
 function correspondenceReport(selected: Awaited<ReturnType<typeof inspectRetainedStructure>>, input: Record<string, unknown>, signal?: AbortSignal) {

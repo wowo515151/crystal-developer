@@ -197,6 +197,27 @@
           <button data-part="review-orbitals" type="button">Check declared assignments</button>
           <p role="status" data-part="orbital-status"></p>
           <pre data-part="orbital-report"></pre>
+          <h4>Explore supplied projected bands</h4>
+          <p>Check a full-cell declaration first. Compare the binding below with the binding recorded when your rows were prepared. Never attach a new binding to old weights.</p>
+          <label>Selection and ordered declarations (read only)
+            <textarea data-part="projection-pin" rows="3" readonly></textarea></label>
+          <p>Provide JSON with binding (the exact string above), convention "exclusive-diagonal-fractions@1", energyUnit "eV", energyZero (named reference), evidence and rows. Each row needs k (three fractional values from −0.5 inclusive to 0.5 exclusive), spin ("up", "down" or "unspecified"), band (positive integer), energy and weights in orbital index order. Each weight must be between 0 and 1. The sum may be less than 1.</p>
+          <label>Source-bound projected rows
+            <textarea data-part="projection-input" rows="7" maxlength="65536" spellcheck="false"></textarea></label>
+          <button type="button" data-part="inspect-projection">Inspect supplied bands</button>
+          <p data-part="projection-status" role="status"></p>
+          <fieldset data-part="projection-controls" hidden>
+            <legend>Supplied values only · no electronic model admitted</legend>
+            <label>k point <select data-part="projection-k"></select></label>
+            <label>Spin <select data-part="projection-spin"></select></label>
+            <label>Band <select data-part="projection-band"></select></label>
+            <label>Site <select data-part="projection-site"></select></label>
+            <label>Orbital <select data-part="projection-orbital"></select></label>
+            <p data-part="projection-energy"></p>
+            <p data-part="projection-share"></p>
+            <meter data-part="projection-meter" min="0" max="1" aria-label="Declared orbital weight"></meter>
+            <p data-part="projection-evidence"></p>
+          </fieldset>
         </details>
         <details data-part="basis-review" hidden>
           <summary>Reference for electronic cell comparison</summary>

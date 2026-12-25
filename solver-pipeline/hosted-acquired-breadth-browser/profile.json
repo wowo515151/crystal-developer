@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "authored-sixteen-acquired-campaign-workbench",
-  "sourceBase": "53831c84e1e22055d2624c0f042aa3aa6510b401",
+  "sourceBase": "3a51f23ff41b2d14bc9d43521f7693a4addd933a",
   "files": [
     {
       "path": "apps/headless/commands/chain-d-replay.mjs",
@@ -395,8 +395,8 @@
     },
     {
       "path": "apps/web/owned-workbench/index.html",
-      "sha256": "6edb074704cc19c48e7ead7b86429f6815cec4f3d86bdc81baa0db02d4882948",
-      "bytes": 39401
+      "sha256": "322d1fc95db145764b54d6b501b38f28960eb6cc5f5fd87627391eedd9af6550",
+      "bytes": 41357
     },
     {
       "path": "apps/web/owned-workbench/lithium-niobate-screen-example.mjs",
@@ -480,8 +480,8 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "sha256": "e368e87eac408a698a0fb55719e983c98532fd4741a5cb753ddab7feaeea5ced",
-      "bytes": 64503
+      "sha256": "4b831c7b5794ae4068a49893d539cd75e6ba2169e0aa2a41278ffdab37536c69",
+      "bytes": 68599
     },
     {
       "path": "apps/web/owned-workbench/sapphire-absorption-example.mjs",
@@ -1585,8 +1585,8 @@
     },
     {
       "path": "packages/data/src/retained-cell-correspondence.ts",
-      "sha256": "8d3a354f74af23a336bf567f56582b5b9f15feb86abe949d837d788006022115",
-      "bytes": 9690
+      "sha256": "183454b2a03a44044020ba3e4b98c4a6092211552ede23b646ce6e1c95f6122a",
+      "bytes": 14473
     },
     {
       "path": "packages/data/src/retained-electronic-candidates.ts",
@@ -1915,7 +1915,7 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "b1da4f2be6afe2e7e4a357e81b71985c7eea3a87435b6ec54a3b154ea408e73d",
+      "sha256": "cf3ad33dd6e0d09661ddb12c82946b32c1904b6401289e307d584f4c3bc980eb",
       "bytes": 65152
     },
     {

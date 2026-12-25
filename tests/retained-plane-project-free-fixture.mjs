@@ -377,6 +377,45 @@ try {
           return report;
         };
         const declared = checkBasis(shifted,[...basisRows].reverse());
+        const bandInput = el('projection-input');
+        const weighted = basisRows.map((_,i) => i === 0 ? 0.25 : i === basisRows.length - 1 ? 0.5 : 0);
+        const bandOne = { k:[0,0,0], spin:'up', band:1, energy:-2, weights:weighted };
+        const draftBands = { binding: el('projection-pin').value, convention:'exclusive-diagonal-fractions@1',
+          energyUnit:'eV', energyZero:'Authored reference', evidence:'Browser control only',
+          rows:[bandOne,{...bandOne,band:2,energy:3},{...bandOne,spin:'down',energy:4},
+            {...bandOne,k:[-0.5,0,0],energy:7}] };
+        const loadBands = value => {
+          bandInput.value = JSON.stringify(value);
+          bandInput.dispatchEvent(new Event('input'));
+          if (!el('projection-controls').hidden || el('projection-energy').textContent) throw Error('STALE_BANDS');
+          el('inspect-projection').click();
+          if (bandInput.value !== JSON.stringify(value)) throw Error('BAND_DRAFT');
+        };
+        const pickBand = (key,value,expected) => {
+          const control = el('projection-'+key);
+          control.value = String(value);
+          control.dispatchEvent(new Event('change'));
+          if (control.value !== String(value) || el('projection-controls').hidden ||
+              el('projection-energy').textContent !== expected+' eV relative to Authored reference') throw Error('BAND_CHOICE');
+        };
+        loadBands(draftBands);
+        pickBand('site',basisRows[0].siteId,-2);
+        pickBand('orbital',basisRows.length,-2);
+        if (el('projection-meter').value !== 0.5 || !el('projection-share').textContent.includes('site total 0.75') ||
+            !el('projection-share').textContent.includes('unprojected remainder 0.25')) throw Error('BAND_SHARE');
+        pickBand('band',2,3);
+        pickBand('spin','down',4);
+        pickBand('k','[-0.5,0,0]',7);
+        for(const bad of [{energyUnit:'K'}, {rows:[bandOne,bandOne]}, {rows:[{...bandOne,weights:weighted.map(()=>1)}]}]) {
+          loadBands({...draftBands,...bad});
+          if (!el('projection-controls').hidden || el('projection-share').textContent) throw Error('BAND_INVALID');
+        }
+        loadBands(draftBands);
+        checkBasis(shifted,basisRows);
+        if (!el('projection-controls').hidden || el('projection-energy').textContent) throw Error('BAND_STALE_ORDER');
+        loadBands(draftBands);
+        if (!el('projection-controls').hidden || !el('projection-status').textContent.includes('original binding'))
+          throw Error('BAND_REBIND');
         if (declared.decision !== 'complete-unverified' || declared.sites.at(-1).count !== 2 ||
             declared.ordered[0].orbitalIndex !== 1) throw Error('ORBITAL_ORDER');
         if (checkBasis(shifted, basisRows.slice(0,1)).decision !== 'blocked' ||

@@ -6,7 +6,7 @@
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "6edb074704cc19c48e7ead7b86429f6815cec4f3d86bdc81baa0db02d4882948"
+    "sha256": "322d1fc95db145764b54d6b501b38f28960eb6cc5f5fd87627391eedd9af6550"
   },
   "modules": [
     {
@@ -1427,7 +1427,7 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "sha256": "e368e87eac408a698a0fb55719e983c98532fd4741a5cb753ddab7feaeea5ced"
+      "sha256": "4b831c7b5794ae4068a49893d539cd75e6ba2169e0aa2a41278ffdab37536c69"
     },
     {
       "path": "packages/chains/src/retained-reciprocal-plane.ts",
@@ -1443,7 +1443,7 @@
     },
     {
       "path": "packages/data/src/retained-cell-correspondence.ts",
-      "sha256": "8d3a354f74af23a336bf567f56582b5b9f15feb86abe949d837d788006022115"
+      "sha256": "183454b2a03a44044020ba3e4b98c4a6092211552ede23b646ce6e1c95f6122a"
     },
     {
       "path": "packages/data/src/retained-electronic-candidates.ts",
