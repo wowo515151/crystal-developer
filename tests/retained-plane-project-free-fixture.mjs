@@ -40,6 +40,27 @@ try {
     el('screen').click();
     await wait(() => !el('screen-panel').hidden);
     if (el('compare').disabled || el('result').textContent || el('preview').textContent) throw Error('AUTO_RUN');
+    const originalHistory = localStorage.getItem(historyKey);
+    if (!originalHistory) throw Error('HISTORY_MISSING');
+    const altered = JSON.parse(originalHistory);
+    const completed = altered.body?.rows?.find(row => row.state === 'completed');
+    if (!completed || !Number.isFinite(completed.distance) || !completed.artifact) throw Error('HISTORY_ARTIFACT_MISSING');
+    completed.distance = completed.distance * 2;
+    const alteredHistory = JSON.stringify({ body: altered.body,
+      sha256: await sha256Text(canonicalPackJson(altered.body)) });
+    localStorage.setItem(historyKey, alteredHistory);
+    const exportBeforeReject = el('comparison-export').value;
+    const liveBeforeReject = [...el('screen-rows').rows].map(row => [row.dataset.structureId,
+      row.dataset.state, row.cells[3].firstChild.textContent]);
+    el('restore-comparison').click();
+    await wait(() => el('status').textContent.startsWith('History rejected.'));
+    const semanticMismatchRejected = localStorage.getItem(historyKey) === alteredHistory &&
+      localStorage.getItem(sentinelKey) === 'keep-this' && el('comparison-export').value === exportBeforeReject &&
+      JSON.stringify([...el('screen-rows').rows].map(row => [row.dataset.structureId,
+        row.dataset.state, row.cells[3].firstChild.textContent])) === JSON.stringify(liveBeforeReject) &&
+      ![...el('screen-rows').rows].some(row => row.textContent.includes('Untrusted retained history')) &&
+      !el('result').textContent && el('run').disabled;
+    localStorage.setItem(historyKey, originalHistory);
     el('restore-comparison').click();
     await wait(() => el('status').textContent === 'History inspected. No calculation ran.');
     const inertRows = [...el('screen-rows').rows];
@@ -66,12 +87,13 @@ try {
     const absentImmediately = localStorage.getItem(historyKey) === null;
     const unrelatedPreserved = localStorage.getItem(sentinelKey) === 'keep-this';
     if (!livePreserved || !displayCleared || !absentImmediately || !unrelatedPreserved) throw Error('FORGET');
+    if (!semanticMismatchRejected) throw Error('SEMANTIC_HISTORY_MISMATCH');
     const beforeReload = JSON.parse(sessionStorage.getItem('retained-plane-reload-report') || '{}');
     sessionStorage.removeItem('retained-plane-reload-report');
     sessionStorage.setItem('retained-plane-forget-report', JSON.stringify({ ...beforeReload,
       restoredAfterReload: true, inertOnRestore: true, noAutomaticWork: true,
       recomputedEligible: 25, excluded: 3, livePreserved, displayCleared, absentImmediately, unrelatedPreserved,
-      staleReadCleared }));
+      staleReadCleared, semanticMismatchRejected }));
     sessionStorage.setItem('retained-plane-forget-check', '1');
     location.reload();
     await new Promise(() => {});

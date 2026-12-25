@@ -175,13 +175,14 @@ export function mountRetainedPlaneView(root, host) {
     if (!coverage.length || comparing || !screenedIndices) return;
     const token = historyGeneration, batch = coverage, indices = screenedIndices;
     const body = {
-      schema: 'retained-plane-history@1',
+      schema: 'retained-plane-history@2',
       projectId: host.current()?.state.project.id ?? null,
       pack: retainedPack,
       millerIndices: screenedIndices,
-      rows: coverage.map(({ choice, applicable, reason, binding, state, distance, digest }) => ({
+      rows: coverage.map(({ choice, applicable, reason, binding, state, distance, digest, output }) => ({
         structureId: choice.structureId, sites: choice.sites, applicable, reason: reason ?? null,
-        binding: binding ?? null, state, distance: distance ?? null, digest: digest ?? null
+        binding: binding ?? null, state, distance: distance ?? null, digest: digest ?? null,
+        artifact: output ?? null
       }))
     };
     try {
@@ -212,7 +213,7 @@ export function mountRetainedPlaneView(root, host) {
       const envelope = JSON.parse(text);
       if (!envelope || typeof envelope !== 'object' || !envelope.body || !/^[a-f0-9]{64}$/.test(envelope.sha256)) throw Error();
       const body = envelope.body;
-      if (body.schema !== 'retained-plane-history@1' || body.projectId !== (host.current()?.state.project.id ?? null) ||
+      if (body.schema !== 'retained-plane-history@2' || body.projectId !== (host.current()?.state.project.id ?? null) ||
           canonical(body.pack) !== canonical(retainedPack) || canonical(body.millerIndices) !== canonical(screenedIndices) ||
           !Array.isArray(body.rows) || body.rows.length !== coverage.length ||
           await sha256Text(canonical(body)) !== envelope.sha256 || token !== historyGeneration ||
@@ -236,9 +237,16 @@ export function mountRetainedPlaneView(root, host) {
         checkPack(ctx.current, now.source?.pack);
         const invalidState = !['completed','failed','pending','cancelled','excluded'].includes(saved?.state) ||
           (eligible && saved?.state === 'excluded') || (!eligible && saved?.state !== 'excluded');
+        const artifact = saved?.artifact;
         const invalidResult = saved?.state === 'completed'
-          ? !Number.isFinite(saved.distance) || saved.distance <= 0 || !/^[a-f0-9]{64}$/.test(saved.digest)
-          : saved?.distance !== null || saved?.digest !== null;
+          ? !Number.isFinite(saved.distance) || saved.distance <= 0 || !/^[a-f0-9]{64}$/.test(saved.digest) ||
+            !artifact || typeof artifact !== 'object' || Array.isArray(artifact) ||
+            Object.keys(artifact).sort().join(',') !== 'sha256,value' || artifact.sha256 !== saved.digest ||
+            !artifact.value || typeof artifact.value !== 'object' || Array.isArray(artifact.value) ||
+            !artifact.value.plane || typeof artifact.value.plane !== 'object' ||
+            artifact.value.plane.dSpacingAngstrom !== saved.distance ||
+            await sha256Text(canonical(artifact.value)) !== saved.digest
+          : saved?.distance !== null || saved?.digest !== null || saved?.artifact !== null;
         if (!saved || now.structureId !== current.choice.structureId || saved.sites !== current.choice.sites ||
             saved.applicable !== eligible || saved.reason !== (current.reason ?? null) ||
             saved.binding !== (now.bindingSHA256 ?? null) || invalidState || invalidResult ||

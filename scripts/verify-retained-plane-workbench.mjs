@@ -112,7 +112,7 @@ try {
       'nist-reference-clear', 'cell-inspect', 'cell-match', 'cell-shuffled', 'cell-species', 'cell-off-lattice',
       'cell-ambiguous', 'cell-malformed', 'cell-source-mismatch', 'screen', 'compare', 'partial-store', 'partial-digest', 'partial-site',
       'partial-recall', 'compare-resume', 'check', 'run', 'unsupported', 'cancel', 'stale', 'save',
-      'second-study', 'read', 'recalculate', 'export', 'tamper', 'reopen'];
+      'second-study', 'read', 'recalculate', 'export', 'tamper', 'reopen', 'reload-history'];
     const phase = phases.includes(report.phase) ? report.phase.toUpperCase() : 'UNKNOWN';
     const suffix = typeof report.code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(report.code)
       ? '_' + report.code : '';
@@ -129,7 +129,8 @@ try {
       report.sourceBound === true && report.cells?.length === listing.structures.length &&
       new Set(report.cells.map(cell => cell.structureId)).size === 28, 'BROWSER_PROJECT_FREE_ASSERTION');
     check(report.restoredAfterReload === true && report.inertOnRestore === true && report.noAutomaticWork === true &&
-      report.recomputedEligible === 25 && report.excluded === 3 && report.projectless === true,
+      report.recomputedEligible === 25 && report.excluded === 3 && report.projectless === true &&
+      report.semanticMismatchRejected === true,
       'BROWSER_RETAINED_HISTORY_RESTART');
     check(report.interruptedComparison?.completed >= 1 && report.interruptedComparison?.cancelled >= 1 &&
       report.interruptedComparison?.withheld >= 0 && report.interruptedComparison?.excluded === 3,
