@@ -1,6 +1,18 @@
 import type { CampaignEvidence } from './chain-campaign.ts';
 import { campaignMethodAvailability } from './chain-campaign.ts';
 
+/** Describe terminal states without turning a failed attempt into a negative measurement. */
+export function campaignOutputGap(status: CampaignEvidence['rows'][number]['status']) {
+  switch (status) {
+    case 'validation-failed': return 'Preflight rejected the input. The chain did not start and produced no output.';
+    case 'operator-failed': return 'The chain was attempted but failed. No completed output is available.';
+    case 'duplicate': return 'No separate run was made. The referenced record is not independent validation.';
+    case 'cancelled': return 'Chain output was not completed for this record. The attempt was cancelled.';
+    case 'skipped': return 'Chain output was not completed for this record. The chain did not start.';
+    case 'succeeded': return null;
+  }
+}
+
 /** Derived display data only. Call with native or verified inert campaign evidence.
  * No changes to the sealed evidence format or authority are made.
  */
@@ -37,9 +49,13 @@ export function acquiredCampaignReport(evidence: CampaignEvidence) {
     const missingEvidence = [] as string[];
     if ('unavailable' in capture) missingEvidence.push('Retrieved source record and coordinates are unavailable.');
     else if (projection.state !== 'eligible') missingEvidence.push('A compatible projected geometry was not produced.');
-    if (coverage.status === 'cancelled' || coverage.status === 'skipped')
-      missingEvidence.push('Chain output was not completed for this record.');
+    if (execution) {
+      const gap = campaignOutputGap(execution.status);
+      if (gap) missingEvidence.push(gap);
+    }
     return { cid: coverage.cid, sourceSHA256: coverage.sourceSHA256, acquisition: projection.state,
+      executionId: execution?.id ?? null, inputSHA256: coverage.inputSHA256,
+      definitionSHA256: coverage.definitionSHA256, artifactSHA256: coverage.artifactSHA256,
       acquisitionReason: projection.reason, status: coverage.status, reason: coverage.reason,
       executionCode: execution?.code ?? execution?.result?.outputs[0]?.code ?? null,
       duplicateOf: execution?.duplicateOf ?? null, selected: coverage.selected, missingEvidence };
@@ -58,5 +74,6 @@ export function acquiredCampaignReport(evidence: CampaignEvidence) {
       reason: 'No molecular or material prediction model is invoked by this method.' },
     independentValidation: { status: 'unknown' as const,
       reason: 'The retained campaign has no independent reference comparison for its outputs.' }
-  }, convergence: 'not-applicable-no-convergence-test' as const, terminal, rows };
+  }, convergence: 'not-applicable-no-convergence-test' as const, terminal, rows,
+    evidenceSHA256: evidence.evidenceSHA256 };
 }

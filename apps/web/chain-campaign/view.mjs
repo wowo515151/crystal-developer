@@ -108,6 +108,14 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
       (report.stages.scientificallyQualified === 0 ? 'none established (0 records).' : 'not stated by this report.') +
       ' This is retained acquisition and campaign coverage only.';
     target.append(limits);
+    const counts = report.terminal, summary = document.createElement('p');
+    summary.setAttribute('aria-label', 'Outcomes across all requested records');
+    summary.textContent = 'Of ' + report.stages.requested + ' requested records, ' + counts.succeeded +
+      ' completed. Source unavailable: ' + counts.unavailable + '. Ineligible: ' + counts.ineligible +
+      '. Preflight rejected: ' + counts['validation-failed'] + '. Failed attempts: ' + counts['operator-failed'] +
+      '. Cancelled attempts: ' + counts.cancelled + '. Skipped before start: ' + counts.skipped +
+      '. Duplicate references: ' + counts.duplicate + '.';
+    target.append(summary);
     const filterLabel = document.createElement('label'), filter = document.createElement('select');
     filterLabel.textContent = 'Filter records by campaign outcome ';
     const all = document.createElement('option');
@@ -134,6 +142,21 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
       if (item.missingEvidence.length) parts.push('missing evidence: ' + item.missingEvidence.join(' '));
       row.dataset.outcome = item.status;
       row.textContent = parts.join('; '); rowList.append(row);
+      if (item.status !== 'succeeded') {
+        const references = document.createElement('details'), label = document.createElement('summary');
+        label.textContent = 'Inspect retained references for CID ' + item.cid;
+        references.append(label);
+        for (const [name, value] of [
+          ['Campaign evidence SHA-256', report.evidenceSHA256], ['Source SHA-256', item.sourceSHA256],
+          ['Execution row', item.executionId], ['Input SHA-256', item.inputSHA256],
+          ['Definition SHA-256', item.definitionSHA256], ['Output artifact SHA-256', item.artifactSHA256]
+        ]) {
+          const line = document.createElement('p');
+          line.textContent = name + ': ' + (value ?? 'not retained');
+          references.append(line);
+        }
+        row.append(references);
+      }
     }
     function showOutcomes() {
       let count = 0;

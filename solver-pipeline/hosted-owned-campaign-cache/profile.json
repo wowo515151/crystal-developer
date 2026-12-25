@@ -245,8 +245,8 @@
     },
     {
       "path": "apps/web/chain-campaign/view.mjs",
-      "gitBlob": "0fc281164fbb02444c9207c9d58a28581ffa53d5",
-      "sha256": "67af86f8fbc04b4eb3cb42c4d161fb545884741ef2b969ccfd9a5f52a4436a3d"
+      "gitBlob": "89d00bd600f7213b997eddfd8f2b23142dbf0908",
+      "sha256": "3be18950ce95faa017a5016fd55871b533ab13a5d8cbb58bb65dfc5543c0ee83"
     },
     {
       "path": "apps/web/chain-ceramic/entry.mjs",
@@ -1022,8 +1022,8 @@
     },
     {
       "path": "packages/chains/src/chain-campaign-coverage.ts",
-      "gitBlob": "8a60b109c5403a7a75ca8d0c183f02a6fa92f21f",
-      "sha256": "1e78f88a0a095b614aa1cab4c8c8cb44e0c392ec2def37db5d25f649443f22b7"
+      "gitBlob": "c847d862493f05d7da24d9bf7850f9389ca27e43",
+      "sha256": "178bbbb0fb2ee216b2c0c0c0775ed71b9fefb16acd9a554deaae5034aba21663"
     },
     {
       "path": "packages/chains/src/chain-campaign-project.ts",
@@ -1912,8 +1912,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "3deb224fc6fcf368896d7f62ab03215665d3f54f",
-      "sha256": "071ee141861d083b1b9ee6dd096412638bdc386d8b8fc7f569d2903ec7e45287",
+      "gitBlob": "52fc2fd6bab4e7a81e1871136de669d93abf3443",
+      "sha256": "c4d8896edf34eb0882aa0d1330fbfe53b0fb1737e28eda977d590d77f4109f92",
       "bytes": 65152
     },
     {

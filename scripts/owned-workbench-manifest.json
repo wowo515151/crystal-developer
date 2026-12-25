@@ -1039,7 +1039,7 @@
     },
     {
       "path": "apps/web/chain-campaign/view.mjs",
-      "sha256": "67af86f8fbc04b4eb3cb42c4d161fb545884741ef2b969ccfd9a5f52a4436a3d"
+      "sha256": "3be18950ce95faa017a5016fd55871b533ab13a5d8cbb58bb65dfc5543c0ee83"
     },
     {
       "path": "packages/chains/src/chain-campaign-controller.ts",
@@ -1111,7 +1111,7 @@
     },
     {
       "path": "packages/chains/src/chain-campaign-coverage.ts",
-      "sha256": "1e78f88a0a095b614aa1cab4c8c8cb44e0c392ec2def37db5d25f649443f22b7"
+      "sha256": "178bbbb0fb2ee216b2c0c0c0775ed71b9fefb16acd9a554deaae5034aba21663"
     },
     {
       "path": "apps/headless/src/nomad-structure-session.ts",

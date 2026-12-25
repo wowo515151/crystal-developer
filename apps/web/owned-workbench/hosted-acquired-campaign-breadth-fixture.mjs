@@ -25,6 +25,36 @@ function verifyOutcomeFilter(report) {
       same(JSON.parse(c('stages').textContent), report), 'FILTER_SELECTION');
   }
 }
+function verifyRetainedReferences(report, evidence) {
+  const panel = c('coverage-report');
+  const rows = Array.from(panel.querySelectorAll('ul li'));
+  const totals = panel.querySelector('[aria-label="Outcomes across all requested records"]');
+  check(totals?.textContent.startsWith('Of ' + evidence.acquiredCoverage.length + ' requested records, ') &&
+    totals.textContent.includes('Failed attempts: ' + evidence.counts['operator-failed'] + '.') &&
+    totals.textContent.includes('Preflight rejected: ' + evidence.counts['validation-failed'] + '.') &&
+    totals.textContent.includes('Duplicate references: ' + evidence.counts.duplicate + '.') &&
+    report.evidenceSHA256 === evidence.evidenceSHA256 &&
+    Object.values(report.terminal).reduce((sum, count) => sum + count, 0) === evidence.acquiredCoverage.length,
+    'OUTCOME_DENOMINATOR');
+  for (const [index, record] of evidence.acquiredCoverage.entries()) {
+    const derived = report.rows[index], row = rows[index], details = row.querySelector('details');
+    const execution = evidence.rows.find(item => item.id === 'cid' + record.cid);
+    check(derived.cid === record.cid && derived.status === record.status &&
+      derived.executionId === (execution?.id ?? null) &&
+      derived.executionCode === (execution?.code ?? execution?.result?.outputs[0]?.code ?? null) &&
+      derived.duplicateOf === (execution?.duplicateOf ?? null), 'OUTCOME_EXECUTION_BINDING');
+    if (record.status === 'succeeded') {
+      check(!details && derived.missingEvidence.length === 0, 'SUCCESS_UNCHANGED');
+      continue;
+    }
+    check(details && derived.missingEvidence.length > 0 && details.textContent.includes(evidence.evidenceSHA256) &&
+      details.textContent.includes('Execution row: ' + (execution?.id ?? 'not retained')) &&
+      ['sourceSHA256','inputSHA256','definitionSHA256','artifactSHA256'].every(key =>
+        derived[key] === record[key] && details.textContent.includes(record[key] ?? 'not retained')) &&
+      (!execution?.duplicateOf || (row.textContent.includes('duplicate of ' + execution.duplicateOf) &&
+        row.textContent.includes('No separate run was made.'))), 'OUTCOME_REFERENCE_DOM');
+  }
+}
 function renderedClass(report) {
   const details = c('stage-details'); details.open = true;
   const table = c('coverage-report').querySelector('table');
@@ -144,6 +174,14 @@ try {
     fullReport.stages.converged === null && fullReport.stages.scientificallyQualified === 0 &&
     fullReport.convergence === 'not-applicable-no-convergence-test', 'FULL_METHOD_COVERAGE');
   check(renderedClass(fullReport), 'FULL_SEMANTIC_COVERAGE_DOM');
+  verifyRetainedReferences(fullReport, e);
+  // Exercise display semantics without constructing or admitting forged campaign records.
+  const { campaignOutputGap } = await import('/packages/chains/src/chain-campaign-coverage.js');
+  check(campaignOutputGap('validation-failed').includes('did not start') &&
+    campaignOutputGap('operator-failed').includes('attempted but failed') &&
+    campaignOutputGap('skipped').includes('did not start') &&
+    campaignOutputGap('cancelled').includes('attempt was cancelled') &&
+    campaignOutputGap('succeeded') === null, 'OUTPUT_GAP_SEMANTICS');
   verifyOutcomeFilter(fullReport);
   for (const row of e.acquiredCoverage) {
     const source = e.manifest.acquisition.capture.records.find(r=>r.cid===row.cid);
@@ -163,6 +201,33 @@ try {
   check(restoredReport && c('coverage').textContent.startsWith('Imported, untrusted') && renderedClass(restoredReport) &&
     c('resume').disabled && calls.length === beforeReopen, 'RESTORED_INERT_SEMANTIC_COVERAGE_DOM');
   verifyOutcomeFilter(restoredReport);
+  verifyRetainedReferences(restoredReport, freshV2.evidence);
+  phase = 'CANCEL_AFTER_FIRST_SETTLEMENT';
+  let cancelled = false;
+  const observer = new MutationObserver(() => {
+    if (!cancelled && c('status').textContent.includes(' · cid101 · executed · succeeded')) {
+      cancelled = true;
+      c('cancel').click();
+    }
+  });
+  try {
+    observer.observe(c('status'), { childList:true, subtree:true, characterData:true });
+    await campaign();
+  } finally { observer.disconnect(); }
+  const interrupted = (await exported()).evidence, interruptedReport = JSON.parse(c('stages').textContent);
+  check(cancelled && interrupted.acquiredCoverage.length === ids.length &&
+    interruptedReport.terminal.skipped > 0 && interruptedReport.stages.attempted === 1 &&
+    interruptedReport.rows.filter(row => row.status === 'skipped').every(row =>
+      row.executionCode === 'CANCELLED_BEFORE_START' && row.missingEvidence.some(text => text.includes('did not start'))) &&
+    !c('resume').disabled && calls.length === beforeReopen, 'PARTIAL_EXECUTION_DENOMINATOR');
+  verifyRetainedReferences(interruptedReport, interrupted);
+  verifyOutcomeFilter(interruptedReport);
+  c('resume').click();
+  await wait(() => c('status').textContent.startsWith('Campaign retained.') || c('status').textContent.startsWith('Operation rejected:'));
+  const resumed = (await exported()).evidence;
+  check(c('resume').disabled && resumed.evidenceSHA256 === e.evidenceSHA256 && calls.length === beforeReopen,
+    'RETAINED_EXECUTION_RESUME');
+  verifyRetainedReferences(JSON.parse(c('stages').textContent), resumed);
   phase = 'PARTIAL_CANCEL';
   let enter, release;
   const entered = new Promise(r => { enter = r; }), released = new Promise(r => { release = r; });
@@ -190,6 +255,7 @@ try {
     c('coverage-report').textContent.includes('Retrieved source record and coordinates are unavailable.'),
     'CANCELLED_PARTIAL_SEMANTIC_COVERAGE_DOM');
   verifyOutcomeFilter(partialReport);
+  verifyRetainedReferences(partialReport, partial);
   phase = 'HISTORICAL_V1';
   const historicalText = await (await fetch('/__acquired_breadth_historical')).text();
   const historicalProject = JSON.parse(historicalText), historicalEvidence = historicalProject.revisions.at(-1)
