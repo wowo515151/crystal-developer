@@ -208,7 +208,9 @@ const orbitalView = mountOrbitalSource(byId('orbital-source-panel'), {
   }
 });
 window.addEventListener('pagehide', event => { if (!event.persisted) orbitalView.dispose(); });
+let campaignView;
 export const chainAView = mountChainA(byId('chain-a-panel'), { prefix: 'workbench-chain-a-', saveEvidence, exactCommand: exactChainFCommand,
+  onStudyChange: () => campaignView?.invalidateComparison(),
   onCaptureChange: cids => { chainDView?.setCaptureOptions(cids); chainBView?.setCaptureOptions(cids); } });
 chainBView = mountCapturedChainB(byId('chain-b-panel'), { prefix: 'workbench-chain-b-',
   getCapture: cid => chainAView.retainedCapture(cid), loadReplaySource: loadBReplaySource, isReplayCurrent,
@@ -246,7 +248,7 @@ mountMgoSpecificStiffness(byId('mgo-specific-stiffness-panel'));
 mountNist3451CalibrationView(byId('nist-srm3451-calibration-panel'));
 mountSyntheticZT(byId('chain-zt-panel'), { prefix: 'workbench-chain-zt-', saveEvidence });
 mountSyntheticSLME(byId('chain-slme-panel'), { prefix: 'workbench-chain-slme-', saveEvidence });
-mountChainCampaign(byId('chain-campaign-panel'), { prefix: 'workbench-campaign-', getAcquiredStudy: () => chainAView.campaignSnapshot(), saveEvidence });
+campaignView = mountChainCampaign(byId('chain-campaign-panel'), { prefix: 'workbench-campaign-', getAcquiredStudy: () => chainAView.campaignSnapshot(), saveEvidence });
 mountChainAGraph(byId('chain-a-graph-panel'), { prefix: 'workbench-chain-a-graph-', saveEvidence });
 const display = (id, value) => { byId(id).textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2); };
 function paragraph(parent, text) {

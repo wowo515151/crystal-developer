@@ -136,7 +136,7 @@ try {
       'REVIEW_TEXT_EMPTY','REVIEW_JSON_INVALID','REVIEW_ROWS','REVIEW_PINS','REVIEW_FIELD_TRUST',
       'REVIEW_EXPORT_STABILITY','REVIEW_COUNTS','REVIEW_IMPORT_CUSTODY','REVIEW_DUPLICATE_BINDING',
       'WAIT','EXPORT','FRESH_V2_INERT','HISTORICAL_V1_INERT']);
-    const code = codes.has(report?.code) ? report.code : 'OTHER';
+    const code = codes.has(report?.code) || /^COMPARE_[A-Z_]{1,31}$/.test(report?.code) ? report.code : 'OTHER';
     console.log('::error title=Campaign review check::' + code);
   }
   const hash = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
@@ -146,7 +146,7 @@ try {
     '101:3d','102:3d','103:3d'];
   const statuses = ['succeeded','duplicate','succeeded','duplicate','succeeded','succeeded','succeeded','succeeded',
     'ineligible','ineligible','ineligible','ineligible','unavailable','unavailable','unavailable','unavailable'];
-  check(report.ok === true && report.reviewOnly === true && report.authoredProvider === true && report.requested === 16 &&
+  check(report.ok === true && report.localComparison === true && report.reviewOnly === true && report.authoredProvider === true && report.requested === 16 &&
     JSON.stringify(report.statuses) === JSON.stringify(statuses) && report.selected === '106' &&
     report.sourceBound === true && report.boundary17Rejected === true && report.priorPreserved === true &&
     report.freshV2Inert === true && report.historicalV1Inert === true && report.partialCompleted === 2 &&

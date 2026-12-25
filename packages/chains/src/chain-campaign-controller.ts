@@ -5,6 +5,7 @@ import { prepareAcquiredCampaign, campaignMethod, campaignMethodBundleSHA256, ru
   type CampaignManifest, type CampaignProgress } from './chain-campaign.ts';
 import { exportCampaignProject, reopenCampaignProject } from './chain-campaign-project.ts';
 import { freezeChain } from './chain-executor.ts';
+import { canonical } from '../../imports/src/json.ts';
 
 /** Hand-authored mathematical points only. No external source is resolved. */
 export async function syntheticCampaignManifest(): Promise<CampaignManifest> {
@@ -37,7 +38,7 @@ const native: Services = { manifest: syntheticCampaignManifest, run: runChainCam
 export class CampaignController {
   #generation = 0;
   #abort: AbortController | null = null;
-  #operation: 'run' | 'reopen' | null = null;
+  #operation: 'run' | 'reopen' | 'compare' | null = null;
   #handle: Handle | null = null;
   #evidence: Evidence | null = null;
   #importedText: string | null = null;
@@ -61,7 +62,7 @@ export class CampaignController {
   clearCache() {
     this.#cache?.clear(); this.changed();
   }
-  #begin(operation: 'run' | 'reopen') {
+  #begin(operation: 'run' | 'reopen' | 'compare') {
     this.#abort?.abort(); this.#abort = new AbortController(); this.#operation = operation; this.#progress = null;
     const generation = ++this.#generation; this.changed(); return { generation, signal: this.#abort.signal };
   }
@@ -76,6 +77,42 @@ export class CampaignController {
   async run() { return this.#execute(false); }
   /** Explicit new work from a locally retained Chain A study. */
   async runAcquired(study: ChainAStudy) { return this.#execute(false, study); }
+  /** A fresh local handle stays private to this check. Never install it, even on success. */
+  async compareAcquired(snapshot: () => ChainAStudy) {
+    const prior = this.#evidence;
+    if (this.services !== native || this.#operation || this.#importedText === null ||
+        prior?.schemaVersion !== 2 || !prior.acquiredCoverage)
+      throw Error('Inspect an acquired campaign project before comparing.');
+    const study = snapshot();
+    const { generation, signal } = this.#begin('compare');
+    try {
+      const manifest = await prepareAcquiredCampaign(study);
+      if (generation !== this.#generation || signal.aborted) return null;
+      // Includes the ordered capture, selected CID and output hash, policy,
+      // method and projection versions, both bundles and every definition.
+      if (snapshot() !== study || canonical(manifest) !== canonical(prior.manifest))
+        throw Error('The local capture, selection or installed campaign method differs.');
+      const fresh = (await runChainCampaign(manifest, signal)).evidence;
+      if (generation !== this.#generation || signal.aborted) return null;
+      if (snapshot() !== study || fresh.manifestSHA256 !== prior.manifestSHA256)
+        throw Error('Local study or manifest changed during comparison.');
+      const rows = prior.acquiredCoverage.map((row, index) => {
+        const other = fresh.acquiredCoverage?.[index];
+        if (!other || other.cid !== row.cid) throw Error('Requested cohort changed.');
+        const comparable = row.status === 'succeeded' && other.status === 'succeeded' &&
+          !!row.artifactSHA256 && !!other.artifactSHA256;
+        return { cid: row.cid, retained: row.status, current: other.status,
+          outcome: !comparable ? 'unknown' : row.artifactSHA256 === other.artifactSHA256 ? 'match' : 'different',
+          retainedSHA256: row.artifactSHA256, currentSHA256: other.artifactSHA256 };
+      });
+      return freezeChain({ scope:'explicit-current-native-comparison', importedTrust:'untrusted',
+        independentValidation:'unknown', cache:'bypassed', manifestSHA256:fresh.manifestSHA256,
+        retainedSHA256:prior.evidenceSHA256, currentSHA256:fresh.evidenceSHA256,
+        requested:rows.length, matched:rows.filter(r=>r.outcome === 'match').length,
+        different:rows.filter(r=>r.outcome === 'different').length,
+        unknown:rows.filter(r=>r.outcome === 'unknown').length, rows });
+    } finally { this.#finish(generation); }
+  }
   async resume() {
     if (!this.state.canResume) throw new Error('No local incomplete campaign is available.');
     return this.#execute(true);

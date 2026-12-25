@@ -38,6 +38,11 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
       </fieldset>
       <details ${part('raw-stage-details')}><summary>Full retained coverage report (JSON)</summary><pre ${part('stages')}></pre></details>
     </details>
+    ${getAcquiredStudy ? `<fieldset><legend>Compare imported coverage with a separate local run</legend>
+      <p>Recompute from the current locally prepared Chain A snapshot only. The complete capture, CID selection and installed method must match. Imported evidence remains untrusted. Neither the retained project nor its execution state is replaced.</p>
+      <button type="button" ${part('compare-acquired')} disabled>Run fresh local comparison</button>
+      <p ${part('compare-status')} role="status"></p><pre ${part('comparison')}></pre>
+    </fieldset>` : ''}
     <pre ${part('identity')}></pre><ol ${part('rows')}></ol>
     <label>Inspect retained entry <select ${part('selection')} disabled></select></label>
     <pre ${part('selected')}></pre>
@@ -56,11 +61,21 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
   const status = message => { el('status').textContent = message; };
   const on = (name, handler) => el(name).addEventListener('click', handler, { signal: listeners.signal });
   const controller = new CampaignController(undefined, render);
+  function invalidateComparison() {
+    if (!getAcquiredStudy || disposed) return;
+    el('comparison').textContent = '';
+    el('compare-status').textContent = '';
+    if (controller.state.operation === 'compare') {
+      ++generation; controller.cancel();
+      status('Local comparison cancelled. Imported campaign retained.');
+    }
+  }
   function clearReview() {
     el('review-text').value = '';
     el('review-status').textContent = '';
   }
   const feedback = bindProjectFeedback(el('project'), root.querySelector('[data-project-error]'), listeners.signal, () => {
+    invalidateComparison();
     clearReview();
     if (!inspecting) return;
     ++generation; inspecting = false; controller.cancel(); controls();
@@ -79,7 +94,9 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
         (state.cacheEnabled ? '' : ' · Not selected for new runs')
       : 'Cache not selected.';
     if (getAcquiredStudy) el('run-acquired').disabled = state.busy || saving;
-    el('cancel').disabled = state.operation !== 'run' || cancelling;
+    if (getAcquiredStudy) el('compare-acquired').disabled = state.busy || saving || inspecting ||
+      !state.imported || state.evidence?.schemaVersion !== 2;
+    el('cancel').disabled = !['run','compare'].includes(state.operation) || cancelling;
     el('resume').disabled = !state.canResume || saving;
     el('reopen').disabled = state.busy || saving;
     el('export').disabled = state.busy || saving || !state.evidence;
@@ -249,6 +266,7 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
   }
   el('selection').addEventListener('change', showSelection, { signal: listeners.signal });
   async function execute(action) {
+    invalidateComparison();
     const token = ++generation; cancelling = false; status('Working locally.');
     try {
       if (await action() && current(token)) { render(); status('Campaign retained. Inspect coverage and row outcomes.'); }
@@ -275,8 +293,25 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
     finally { if (current(token)) { saving = false; controls(); } }
   });
   on('cancel', () => {
+    if (controller.state.operation === 'compare') { invalidateComparison(); return; }
     cancelling = true; controller.cancel(); controls();
     status('Cancellation requested. Waiting for retained outcomes.');
+  });
+  if (getAcquiredStudy) on('compare-acquired', async () => {
+    if (disposed || saving || inspecting || controller.state.busy) return;
+    invalidateComparison();
+    const token = ++generation;
+    status('Checking the current local study.');
+    try {
+      const result = await controller.compareAcquired(getAcquiredStudy);
+      if (!current(token) || !result) return;
+      el('comparison').textContent = JSON.stringify(result, null, 2);
+      el('compare-status').textContent = result.requested + ' requested · ' + result.matched + ' matching · ' +
+        result.different + ' different · ' + result.unknown + ' unknown. Independent validation unknown.';
+      status('Comparison retained separately. Imported evidence stays untrusted.');
+    } catch {
+      if (current(token)) status('Comparison unavailable. Verify a local run, identical capture, selection and installed method.');
+    } finally { if (current(token)) controls(); }
   });
   on('review', () => {
     const state = controller.state;
@@ -302,6 +337,7 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
     finally { if (current(token)) { saving = false; controls(); } }
   });
   on('reopen', async () => {
+    invalidateComparison();
     const token = ++generation; inspecting = true; feedback.clear(); status('Inspecting portable evidence.');
     const text = el('project').value;
     try {
@@ -317,7 +353,7 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
     finally { if (current(token)) { inspecting = false; controls(); } }
   });
   controls();
-  return { dispose() {
+  return { invalidateComparison, dispose() {
     if (disposed) return;
     clearReview();
     disposed = true; ++generation; listeners.abort(); controller.cancel(); controller.clearCache(); root.remove();

@@ -205,8 +205,8 @@
     },
     {
       "path": "apps/web/chain-a/view.mjs",
-      "gitBlob": "b5624617b20697d1decf202935a98ff9be721327",
-      "sha256": "858f8cf69061852b8da4a8c5c0b89c5d2e179cb7598c650d44957f45517fadb1"
+      "gitBlob": "aef74d243c1050c698be762b80c820c8eaf03f31",
+      "sha256": "df503f3073d6159cb55981d04a108187b9640da838a5e6d359b31c055c0e282b"
     },
     {
       "path": "apps/web/chain-a/workbench-capture.mjs",
@@ -255,8 +255,8 @@
     },
     {
       "path": "apps/web/chain-campaign/view.mjs",
-      "gitBlob": "f34f64cfb241d39e94502d1683c47e7252d5ee4d",
-      "sha256": "ad77df772306590959b3a22621fd5d5f54e5b378bc66cd9d429dada987b76d7b"
+      "gitBlob": "c1d6d38263b1bc12b0a9c616dbff9c7e07e95e95",
+      "sha256": "7b7a760f5297394a6fdb30178f9190c80dc381820469813e80840a9676001b0d"
     },
     {
       "path": "apps/web/chain-ceramic/entry.mjs",
@@ -380,8 +380,8 @@
     },
     {
       "path": "apps/web/owned-workbench/entry.mjs",
-      "gitBlob": "ce56f0a26af7d36ae6c2df30d07523ae0f7b0d6b",
-      "sha256": "e04cc93f74e75738fee048cd77598949d1877dbbef34519af41309f6b94d2e21"
+      "gitBlob": "a7ed19af56098aadc9c136f48d9f384327fbb55e",
+      "sha256": "a31d2880b35af613c2cc492fa48bd8f43745a9b3e55510d2178b2bfa83453858"
     },
     {
       "path": "apps/web/owned-workbench/generated-discovery-project.ts",
@@ -1027,8 +1027,8 @@
     },
     {
       "path": "packages/chains/src/chain-campaign-controller.ts",
-      "gitBlob": "ca87afb6799fa8f114481554b885b7b2955e4536",
-      "sha256": "1bf443e390f7fea4fbcdead7fef1f66f3fa294396e05dc18affc1be9aff595a6"
+      "gitBlob": "e023e3e8c84542f0c3904e778ebaf0a97bcb65c7",
+      "sha256": "c049859bce758a4fafd1370c9f060d397688eaa947c642a592c032be620a4872"
     },
     {
       "path": "packages/chains/src/chain-campaign-coverage.ts",
@@ -1922,8 +1922,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "dfd69f8177d22075e9b55fdbf1b8e7c130aaae77",
-      "sha256": "a8a1589a8fc5e2941e314ae78f9cedd8474be1f03b2a6ff2f6aaadca53149d08",
+      "gitBlob": "292887409dbebb5f3c4431f2e26bc36a9612c0c8",
+      "sha256": "c6d9fb8adadcad5fbd738dfc67afe90f31bd10a915088c2bb92d150a6be7097c",
       "bytes": 65152
     },
     {

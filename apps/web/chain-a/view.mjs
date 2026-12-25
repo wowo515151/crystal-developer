@@ -3,7 +3,7 @@ import { inspectChainASelection, inspectChainAComparison } from '../../../packag
 import { bindProjectFeedback } from '../project-feedback.mjs';
 
 /** Mount the same finite-point inspection in a standalone page or workbench. */
-export function mountChainA(container, { prefix = '', portable = 'text', saveEvidence, onCaptureChange, exactCommand } = {}) {
+export function mountChainA(container, { prefix = '', portable = 'text', saveEvidence, onCaptureChange, onStudyChange, exactCommand } = {}) {
   if (typeof prefix !== 'string' || (prefix && !/^[A-Za-z][A-Za-z0-9_-]*-$/.test(prefix)) ||
       !['text','file'].includes(portable)) throw new Error('Invalid Chain A view options.');
   const document = container.ownerDocument, root = document.createElement('div');
@@ -157,6 +157,7 @@ export function mountChainA(container, { prefix = '', portable = 'text', saveEvi
     if (disposed) return;
     ++generation; controller.cancel(); controller = new ChainAController(); saving = false; reopening = false;
     capture = value ? JSON.parse(JSON.stringify(value)) : null;
+    onStudyChange?.();
     onCaptureChange?.(capture?.records.map(record => record.cid) ?? []);
     for (const name of ['cohort','source','identity','metrics','sites','steps','selection','compare-left','compare-right','compare-bins']) el(name).replaceChildren();
     el('compare-detail').textContent = 'No retained comparison.';
@@ -164,9 +165,10 @@ export function mountChainA(container, { prefix = '', portable = 'text', saveEvi
     el('cohort').textContent = capture ? 'Requested CIDs in order: ' + capture.records.map(record => record.cid).join(', ') : '';
     status(capture ? capture.records.length + ' retained outcomes ready.' : message); controls();
   }
-  on('selection', 'change', () => { controller.select(el('selection').value); showSelection(); showComparison(); controls(); });
+  on('selection', 'change', () => { controller.select(el('selection').value); onStudyChange?.(); showSelection(); showComparison(); controls(); });
   for (const name of ['compare-left','compare-right']) on(name, 'change', showComparison);
   on('run', 'click', async () => {
+    onStudyChange?.();
     const token = ++generation, pending = controller.run(capture); controls(); status('Running retained cohort.');
     try {
       if (await pending && current(token)) {
@@ -212,6 +214,7 @@ export function mountChainA(container, { prefix = '', portable = 'text', saveEvi
     finally { if (current(token)) { saving = false; controls(); } }
   });
   on('reopen', 'click', async () => {
+    onStudyChange?.();
     const file = portable === 'file' ? el('package-file').files[0] : null;
     if (portable === 'file' && !file) return;
     if (portable === 'text') { reopening = true; feedback.clear(); }

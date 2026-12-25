@@ -280,6 +280,44 @@ try {
     c('resume').disabled && c('status').textContent.startsWith('Project text changed.') &&
     calls.length === beforeReopen, 'REVIEW_CANCELLED_REOPEN');
   verifyReview(freshV2.evidence, true);
+  phase = 'EXPLICIT_LOCAL_CHECK';
+  const compare = c('compare-acquired'), output = c('comparison');
+  check(!compare.disabled && !output.textContent, 'COMPARE_INERT');
+  compare.click();
+  await wait(() => !compare.disabled);
+  check(!output.textContent && c('status').textContent.startsWith('Comparison unavailable.'), 'COMPARE_DIFFERENT_CAPTURE');
+  c('project').value = full.text; c('reopen').click();
+  await wait(() => c('status').textContent.startsWith('Imported evidence checked') || c('status').textContent.startsWith('Project rejected:'));
+  check(!compare.disabled && !output.textContent && c('resume').disabled, 'COMPARE_RESTORED');
+  const priorCache = c('cache-status').textContent;
+  compare.click();
+  check(!c('cancel').disabled && compare.disabled, 'COMPARE_CANCEL_CONTROL');
+  c('cancel').click();
+  await wait(() => !compare.disabled);
+  check(!output.textContent && c('resume').disabled, 'COMPARE_CANCEL');
+  compare.click();
+  a('selection').value = '101'; a('selection').dispatchEvent(new Event('change', { bubbles:true }));
+  await wait(() => !compare.disabled);
+  check(!output.textContent, 'COMPARE_STALE_SELECTION');
+  compare.click();
+  await wait(() => !compare.disabled);
+  check(!output.textContent && c('status').textContent.startsWith('Comparison unavailable.'), 'COMPARE_SELECTION_MISMATCH');
+  a('selection').value = '106'; a('selection').dispatchEvent(new Event('change', { bubbles:true }));
+  compare.click();
+  await wait(() => !compare.disabled);
+  check(output.textContent && c('project').value === full.text && c('cache-status').textContent === priorCache &&
+    c('resume').disabled && c('coverage').textContent.startsWith('Imported, untrusted') &&
+    calls.length === beforeReopen, 'COMPARE_RETAINED');
+  const comparison = JSON.parse(output.textContent);
+  check(comparison.manifestSHA256 === e.manifestSHA256 && comparison.retainedSHA256 === e.evidenceSHA256 &&
+    comparison.currentSHA256 === e.evidenceSHA256 && comparison.requested === 16 &&
+    comparison.matched === 6 && comparison.different === 0 && comparison.unknown === 10 &&
+    comparison.independentValidation === 'unknown' && comparison.cache === 'bypassed' &&
+    comparison.rows.every((row,i) => row.cid === ids[i] && row.retained === expected[i] &&
+      row.current === expected[i] && row.outcome === (expected[i] === 'succeeded' ? 'match' : 'unknown')) &&
+    (await exported()).text === full.text, 'COMPARE_MATCHES');
+  a('selection').dispatchEvent(new Event('change', { bubbles:true }));
+  check(!output.textContent && !c('compare-status').textContent, 'COMPARE_INVALIDATION');
   phase = 'CANCEL_AFTER_FIRST_SETTLEMENT';
   let cancelled = false;
   const observer = new MutationObserver(() => {
@@ -355,12 +393,13 @@ try {
     (await exported()).evidence.evidenceSHA256 === historicalEvidence.evidenceSHA256 && calls.length === beforeHistorical,
     'HISTORICAL_V1_INERT');
   check(c('stage-details').hidden && !c('coverage-report').querySelector('select'), 'HISTORICAL_FILTER_CLEARED');
+  check(compare.disabled && !output.textContent && c('resume').disabled, 'COMPARE_NO_HISTORICAL_RUN');
   check(c('review').disabled && !c('review-text').value && !c('review-status').textContent, 'HISTORICAL_REVIEW_CLEARED');
   const expectedCalls = ['101:3d','109:3d','109:2d','113:3d','113:2d',
     ...ids.slice(0,8).map(cid=>cid+':3d'),
     ...ids.slice(8).flatMap(cid=>[cid+':3d',cid+':2d']), '101:3d','102:3d','103:3d'];
   check(same(calls, expectedCalls), 'PROVIDER_SEQUENCE');
-  report = {ok:true, reviewOnly:true, authoredProvider:true, requested:16, statuses:expected, selected:'106',
+  report = {ok:true, localComparison:true, reviewOnly:true, authoredProvider:true, requested:16, statuses:expected, selected:'106',
     sourceBound:true, boundary17Rejected:true, priorPreserved:true, freshV2Inert:true, historicalV1Inert:true,
     freshV2SHA256:freshV2.evidence.evidenceSHA256, historicalV1SHA256:historicalEvidence.evidenceSHA256,
     currentMethodBundleSHA256:runtime.campaignMethodBundleSHA256,
