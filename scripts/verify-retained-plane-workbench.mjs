@@ -116,8 +116,7 @@ try {
     const phase = phases.includes(report.phase) ? report.phase.toUpperCase() : 'UNKNOWN';
     const suffix = typeof report.code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(report.code)
       ? '_' + report.code : '';
-    const diagnostics = report.diagnostic ? '_' + JSON.stringify(report.diagnostic) : '';
-    throw Error('BROWSER_FIXTURE_' + phase + suffix + diagnostics);
+    throw Error('BROWSER_FIXTURE_' + phase + suffix);
   }
   check(report.unsupported === true, 'BROWSER_UNSUPPORTED_ASSERTION');
   check(report.cancelled === true, 'BROWSER_CANCEL_ASSERTION');
@@ -135,8 +134,7 @@ try {
       report.matchingControl === true && report.selfConsistentInspection === true && report.changedControl === true &&
       report.staleSelectionComparisonCleared === true && report.cancelledUnknown === true &&
       report.recoveredAfterPartial === true && report.historyCompareExact === true && report.previousRecordPreserved === true &&
-      report.partialHistoryInspection === true && report.partialHistoryComparison === true &&
-      report.matchedRows === 25 && report.differentRows === 1 && report.unknownRows === 3 && report.cancelledUnknownRows === 1 &&
+      report.matchedRows === 25 && report.differentRows === 1 && report.unknownRows === 27 &&
       report.retainedHistory?.stored === true && report.retainedHistory.rows === 28 &&
       report.retainedHistory.completed === 25 && report.retainedHistory.excluded === 3 &&
       report.retainedHistory.sourceOutputCorrespondence === true && report.retainedHistory.under64KiB === true &&
@@ -218,10 +216,7 @@ try {
         staleSelectionCleared: report.staleSelectionComparisonCleared,
         cancellationUnknown: report.cancelledUnknown, recoveryAfterPartial: report.recoveredAfterPartial,
         matchedRows: report.matchedRows, differentRows: report.differentRows, unknownRows: report.unknownRows,
-        cancelledUnknownRows: report.cancelledUnknownRows,
         exactDistanceAndArtifactMatch: report.historyCompareExact, previousRecordPreserved: report.previousRecordPreserved,
-        partialHistoryInspection: report.partialHistoryInspection,
-        partialHistoryComparison: report.partialHistoryComparison,
         inertRecoveryAfterRejection: report.restoredAfterReload === true && report.inertOnRestore === true &&
           report.noAutomaticWork === true },
       partialSnapshotReinspection: report.partialSnapshot,
@@ -369,6 +364,23 @@ try {
       staleComparisonCleared: true, originalRuntimeVerified: false },
     displayedSavedExportedReopenedParity: true, saveSuppressed: true, tamperRejected: true,
     scope: 'owned-workbench native-only geometry; no physical qualification' };
+  if (mode === 'project-free') {
+    const partialProfile = await runProfile('retained-history-partial', '#partial-history');
+    if (!partialProfile.ok) {
+      const phase = typeof partialProfile.phase === 'string' && /^[a-z-]{1,64}$/.test(partialProfile.phase)
+        ? partialProfile.phase.toUpperCase() : 'UNKNOWN';
+      const suffix = typeof partialProfile.code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(partialProfile.code)
+        ? '_' + partialProfile.code : '';
+      throw Error('BROWSER_PARTIAL_PROFILE_' + phase + suffix);
+    }
+    check(partialProfile.phase === 'partial-history-profile' && partialProfile.partialHistory?.saved === true &&
+      partialProfile.partialHistory.twoRows === true && partialProfile.partialHistory.noAutorunInspection === true &&
+      partialProfile.partialHistory.explicitRecalculation === true && partialProfile.partialHistory.exactMatch === true &&
+      partialProfile.partialHistory.unknownPriorPartial === true &&
+      partialProfile.partialHistory.previousRecordPreserved === true && partialProfile.partialHistory.projectless === true,
+      'BROWSER_PARTIAL_PROFILE_CONTRACT');
+    result.retainedHistory.partialSelectedScope = partialProfile.partialHistory;
+  }
   }
 } finally {
   transfer = undefined;
@@ -377,6 +389,6 @@ try {
   check(dirname(actual) === parent && actual.startsWith(resolve(parent, 'retained-plane-workbench-')), 'TEMP_CONTAINMENT');
   rmSync(actual, { recursive: true, force: true }); tempRemoved = true;
 }
-const browserExitObserved = profilesClosed === (mode === 'project' ? 5 : 1);
+const browserExitObserved = profilesClosed === (mode === 'project' ? 5 : mode === 'project-free' ? 2 : 1);
 check(browserExitObserved && serverClosed && tempRemoved, 'CLEANUP');
 console.log('RETAINED_PLANE_WORKBENCH_RESULT=' + JSON.stringify({ ...result, cleanup: { browserExitObserved, serverClosed, tempRemoved } }));

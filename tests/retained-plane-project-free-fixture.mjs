@@ -16,7 +16,6 @@ async function report(value) {
 const historyKey = 'crystal-developer:retained-plane-history:v1';
 const sentinelKey = 'retained-plane-unrelated-sentinel';
 let phase = 'entry';
-let diagnostic = null;
 try {
   await import('../apps/web/owned-workbench/entry.mjs');
   await wait(() => document.getElementById('create'));
@@ -30,6 +29,76 @@ try {
     const projectless = document.getElementById('project-id').value === '';
     await report({ ...beforeReload, phase, ok: absentAfterReload && unrelatedPreserved && projectless,
       absentAfterReload, unrelatedPreserved, projectless });
+    await new Promise(() => {});
+  }
+  if (location.hash === '#partial-history') {
+    phase = 'partial-history-profile';
+    const projectless = document.getElementById('project-id').value === '' && el('project-controls').hidden;
+    if (!projectless) throw Error('PARTIAL_PROFILE_PROJECT');
+    el('load').click();
+    await wait(() => el('structure').options.length === 29);
+    el('formula').value = 'TiO2'; el('formula').dispatchEvent(new Event('input'));
+    el('h').value = '0'; el('k').value = '1'; el('l').value = '0';
+    el('screen').click();
+    await wait(() => !el('screen-panel').hidden);
+    const initialRows = [...el('screen-rows').rows];
+    if (initialRows.length !== 2 || !el('screen-summary').textContent.includes('2 of 2'))
+      throw Error('PARTIAL_PROFILE_SCOPE');
+    const cancelAfterOne = new Promise((resolve, reject) => {
+      const observer = new MutationObserver(() => {
+        const completed = [...el('screen-rows').rows].find(row => row.dataset.state === 'completed');
+        if (!completed) return;
+        observer.disconnect(); clearTimeout(timer); el('cancel').click(); resolve(completed.dataset.structureId);
+      });
+      const timer = setTimeout(() => { observer.disconnect(); reject(Error('TIMEOUT')); }, 30000);
+      observer.observe(el('screen-rows'), { childList: true, subtree: true, attributes: true });
+    });
+    el('compare').click();
+    const completedId = await cancelAfterOne;
+    await wait(() => el('comparison').textContent.includes('stopped'));
+    const partialExport = (() => { el('export-comparison').click(); return JSON.parse(el('comparison-export').value); })();
+    const partialStates = [...el('screen-rows').rows];
+    if (partialExport.rows.filter(row => row.status === 'completed').length !== 1 ||
+        partialExport.rows.filter(row => row.status === 'excluded').length !== 0 || partialStates.length !== 2 ||
+        partialStates.find(row => row.dataset.structureId === completedId)?.dataset.state !== 'completed')
+      throw Error('PARTIAL_PROFILE_FIRST_RESULT');
+    el('retain-comparison').click();
+    await wait(() => el('status').textContent.startsWith('Local history saved.'));
+    const saved = localStorage.getItem(historyKey);
+    const savedEnvelope = JSON.parse(saved);
+    const savedCompleted = savedEnvelope.body.rows.find(row => row.state === 'completed');
+    const savedOther = savedEnvelope.body.rows.find(row => row.structureId !== completedId);
+    if (!saved || saved.length > 65536 || savedEnvelope.body.schema !== 'retained-plane-history@3' ||
+        savedEnvelope.body.rows.length !== 2 || !savedCompleted || savedCompleted.structureId !== completedId ||
+        !savedOther || !['cancelled','pending'].includes(savedOther.state)) throw Error('PARTIAL_PROFILE_SAVE');
+    const liveBeforeInspect = [...el('screen-rows').rows].map(row => [row.dataset.structureId, row.dataset.state,
+      row.cells[3].firstChild.textContent]);
+    el('restore-comparison').click();
+    await wait(() => el('status').textContent === 'History inspected. No calculation ran.');
+    const inspectRows = [...el('screen-rows').rows];
+    const inspectedInertly = JSON.stringify(inspectRows.map(row => [row.dataset.structureId, row.dataset.state,
+      row.cells[3].firstChild.textContent])) === JSON.stringify(liveBeforeInspect) &&
+      !el('result').textContent && el('run').disabled && localStorage.getItem(historyKey) === saved &&
+      inspectRows.filter(row => [...row.querySelectorAll('summary')]
+        .some(summary => summary.textContent === 'Untrusted retained history')).length === 1 &&
+      inspectRows.some(row => [...row.querySelectorAll('summary')]
+        .some(summary => summary.textContent === 'Untrusted retained history: ' + savedOther.state));
+    el('compare').click();
+    await wait(() => el('comparison').textContent.includes('2 completed'), 30000);
+    const recomputedRows = [...el('screen-rows').rows];
+    const matched = recomputedRows.find(row => row.dataset.structureId === completedId);
+    const unknown = recomputedRows.find(row => row.dataset.structureId !== completedId);
+    const explicitComparison = recomputedRows.length === 2 && recomputedRows.every(row => row.dataset.state === 'completed') &&
+      matched?.dataset.historyCheck === 'matched' && unknown?.dataset.historyCheck === 'unknown' &&
+      unknown.textContent.includes('previous state ' + savedOther.state) &&
+      matched.textContent.includes('unit angstrom') && matched.textContent.includes('previous ' + savedCompleted.distance + ' Å') &&
+      matched.textContent.includes('current ' + savedCompleted.distance + ' Å') &&
+      localStorage.getItem(historyKey) === saved && !el('result').textContent && el('run').disabled;
+    await report({ ok: inspectedInertly && explicitComparison, phase,
+      partialHistory: { saved: true, twoRows: true, interruptedState: savedOther.state,
+        noAutorunInspection: inspectedInertly, explicitRecalculation: explicitComparison,
+        exactMatch: matched?.dataset.historyCheck === 'matched', unknownPriorPartial: unknown?.dataset.historyCheck === 'unknown',
+        previousRecordPreserved: localStorage.getItem(historyKey) === saved, projectless } });
     await new Promise(() => {});
   }
   if (sessionStorage.getItem('retained-plane-reload-check') === '1') {
@@ -146,63 +215,9 @@ try {
         .some(summary => summary.textContent.startsWith('Recalculation check:')));
     if (!matchingControl || !selfConsistentInspection || !changedControl || !staleSelectionComparisonCleared)
       throw Error('HISTORY_RECALCULATION_CONTROLS');
-    filter('TiO2');
+    choose('JVASP-104'); choose('JVASP-101'); choose('JVASP-104');
     el('screen').click(); await wait(() => !el('screen-panel').hidden);
-    const partialScopeRows = [...el('screen-rows').rows];
-    const partialScopeIds = partialScopeRows.map(row => row.dataset.structureId);
-    if (partialScopeIds.length !== 2 || !el('screen-summary').textContent.includes('2 of 2'))
-      throw Error('PARTIAL_HISTORY_SCOPE');
-    const originalBody = JSON.parse(originalHistory).body;
-    const completedPrior = originalBody.rows.find(row => row.structureId.endsWith(':JVASP-104:structure'));
-    const pendingPrior = originalBody.rows.find(row => row.structureId.endsWith(':JVASP-5:structure'));
-    if (!completedPrior || !pendingPrior || completedPrior.state !== 'completed' || pendingPrior.state !== 'completed' ||
-        partialScopeIds.some(id => ![completedPrior.structureId, pendingPrior.structureId].includes(id)))
-      throw Error('PARTIAL_HISTORY_SOURCE_ROWS');
-    const partialBody = { ...originalBody, rows: [structuredClone(completedPrior), {
-      ...structuredClone(pendingPrior), state: 'pending', distance: null, digest: null, unit: null,
-      valueBindingSHA256: null
-    }] };
-    const partialPriorHistory = JSON.stringify({ body: partialBody,
-      sha256: await sha256Text(canonicalPackJson(partialBody)) });
-    const priorCompletedId = completedPrior.structureId;
-    const liveBeforePartialInspect = [...el('screen-rows').rows].map(row => [row.dataset.structureId,
-      row.dataset.state, row.cells[3].firstChild.textContent]);
-    localStorage.setItem(historyKey, partialPriorHistory);
-    el('restore-comparison').click();
-    await wait(() => el('status').textContent === 'History inspected. No calculation ran.');
-    const partialRowsAfterInspect = [...el('screen-rows').rows];
-    const partialHistoryInspection = !!priorCompletedId && partialRowsAfterInspect
-      .filter(row => row.dataset.applicable === 'true' && row.dataset.structureId === priorCompletedId)
-      .every(row => [...row.querySelectorAll('summary')].some(summary => summary.textContent === 'Untrusted retained history')) &&
-      partialRowsAfterInspect.filter(row => row.dataset.applicable === 'true' && row.dataset.structureId !== priorCompletedId)
-        .every(row => [...row.querySelectorAll('summary')].some(summary => summary.textContent.startsWith('Untrusted retained history:'))) &&
-      partialRowsAfterInspect.filter(row => row.dataset.applicable === 'false')
-        .every(row => row.dataset.state === 'excluded' && [...row.querySelectorAll('summary')]
-          .some(summary => summary.textContent.startsWith('Untrusted retained history: excluded'))) &&
-      JSON.stringify(partialRowsAfterInspect.map(row => [row.dataset.structureId, row.dataset.state,
-        row.cells[3].firstChild.textContent])) === JSON.stringify(liveBeforePartialInspect) &&
-      !el('result').textContent && el('run').disabled && localStorage.getItem(historyKey) === partialPriorHistory;
-    el('compare').click();
-    await wait(() => el('comparison').textContent.includes('2 completed'), 30000);
-    const partialRecomputedRows = [...el('screen-rows').rows];
-    const partialHistoryComparison = partialRecomputedRows.filter(row => row.dataset.applicable === 'true' &&
-      row.dataset.structureId === priorCompletedId).every(row => row.dataset.historyCheck === 'matched') &&
-      partialRecomputedRows.filter(row => row.dataset.applicable === 'true' && row.dataset.structureId !== priorCompletedId)
-        .every(row => row.dataset.historyCheck === 'unknown' && row.textContent.includes('previous state')) &&
-      partialRecomputedRows.filter(row => row.dataset.applicable === 'false')
-        .every(row => row.dataset.historyCheck === 'unknown' && row.textContent.includes('excluded-no-plane-result')) &&
-      localStorage.getItem(historyKey) === partialPriorHistory && !el('result').textContent && el('run').disabled;
-    if (!partialHistoryInspection || !partialHistoryComparison) throw Error('PARTIAL_HISTORY_COMPARISON');
-    const inconsistentPartialBody = structuredClone(partialBody);
-    const inconsistentPartialCompleted = inconsistentPartialBody.rows.find(row => row.structureId === priorCompletedId);
-    inconsistentPartialCompleted.distance *= 2;
-    inconsistentPartialCompleted.valueBindingSHA256 = await sha256Text(canonicalPackJson({
-      schema: 'retained-plane-history-result@2', distance: inconsistentPartialCompleted.distance,
-      unit: inconsistentPartialCompleted.unit, artifactSHA256: inconsistentPartialCompleted.digest
-    }));
-    const inconsistentPartialHistory = JSON.stringify({ body: inconsistentPartialBody,
-      sha256: await sha256Text(canonicalPackJson(inconsistentPartialBody)) });
-    localStorage.setItem(historyKey, inconsistentPartialHistory);
+    localStorage.setItem(historyKey, inconsistentHistory);
     el('restore-comparison').click();
     await wait(() => el('status').textContent === 'History inspected. No calculation ran.');
     const cancelAfterOne = new Promise((resolve, reject) => {
@@ -218,24 +233,26 @@ try {
     const cancelledCompletedId = await cancelAfterOne;
     el('cancel').click();
     const interruptedRows = [...el('screen-rows').rows];
-    const interruptedPriorCompleted = interruptedRows.find(row => row.dataset.structureId === priorCompletedId);
-    const interruptedOther = interruptedRows.find(row => row.dataset.structureId !== priorCompletedId);
-    const cancelledUnknown = interruptedRows.length === 2 && interruptedPriorCompleted?.dataset.state === 'completed' &&
-      interruptedPriorCompleted.dataset.historyCheck === 'different' &&
-      ['cancelled','pending'].includes(interruptedOther?.dataset.state) && interruptedOther?.dataset.historyCheck === 'unknown' &&
-      interruptedOther.textContent.includes('previous state pending') && cancelledCompletedId === priorCompletedId &&
-      localStorage.getItem(historyKey) === inconsistentPartialHistory;
+    const cancelledRows = interruptedRows.filter(row => row.dataset.state === 'cancelled');
+    const pendingRows = interruptedRows.filter(row => row.dataset.applicable === 'true' && row.dataset.state === 'pending');
+    const excludedRows = interruptedRows.filter(row => row.dataset.applicable === 'false');
+    const cancelledUnknown = cancelledRows.length === 1 && cancelledRows.every(row => row.dataset.historyCheck === 'unknown' &&
+      row.textContent.includes('current-cancelled')) && pendingRows.length === 23 &&
+      pendingRows.every(row => row.dataset.historyCheck === 'unknown' && row.textContent.includes('current-pending')) &&
+      excludedRows.length === 3 && excludedRows.every(row => row.dataset.historyCheck === 'unknown') &&
+      interruptedRows.find(row => row.dataset.structureId === firstStructureId)?.dataset.historyCheck === 'different' &&
+      cancelledCompletedId === firstStructureId && localStorage.getItem(historyKey) === inconsistentHistory;
     if (!cancelledUnknown) throw Error('HISTORY_CANCELLED_UNKNOWN');
     el('compare').click();
-    await wait(() => el('comparison').textContent.includes('2 completed'), 30000);
+    await wait(() => el('comparison').textContent.includes('25 completed'), 90000);
     const recoveredRows = [...el('screen-rows').rows];
-    const recoveredAfterPartial = recoveredRows.length === 2 && recoveredRows.every(row => row.dataset.state === 'completed') &&
-      recoveredRows.find(row => row.dataset.structureId === priorCompletedId)?.dataset.historyCheck === 'different' &&
-      recoveredRows.find(row => row.dataset.structureId !== priorCompletedId)?.dataset.historyCheck === 'unknown' &&
-      recoveredRows.find(row => row.dataset.structureId !== priorCompletedId)?.textContent.includes('previous state pending') &&
-      localStorage.getItem(historyKey) === inconsistentPartialHistory;
+    const recoveredAfterPartial = recoveredRows.filter(row => row.dataset.applicable === 'true')
+      .filter(row => row.dataset.structureId !== firstStructureId).every(row => row.dataset.historyCheck === 'matched') &&
+      recoveredRows.find(row => row.dataset.structureId === firstStructureId)?.dataset.historyCheck === 'different' &&
+      recoveredRows.filter(row => row.dataset.applicable === 'false').every(row => row.dataset.historyCheck === 'unknown') &&
+      localStorage.getItem(historyKey) === inconsistentHistory;
     if (!recoveredAfterPartial) throw Error('HISTORY_PARTIAL_RECOVERY');
-    const previousRecordPreserved = localStorage.getItem(historyKey) === inconsistentPartialHistory;
+    const previousRecordPreserved = localStorage.getItem(historyKey) === inconsistentHistory;
     const valuesBeforeForget = [...el('screen-rows').rows].map(row => [row.dataset.structureId,row.dataset.state,
       row.cells[3].firstChild.textContent]);
     el('restore-comparison').click();
@@ -260,11 +277,10 @@ try {
       v2Compatibility,
       matchingControl, selfConsistentInspection, changedControl, cancelledUnknown, recoveredAfterPartial,
       staleSelectionComparisonCleared,
-      historyCompareExact:true, previousRecordPreserved, partialHistoryInspection, partialHistoryComparison,
+      historyCompareExact:true, previousRecordPreserved,
       matchedRows:matchingRows.filter(row=>row.dataset.historyCheck==='matched').length,
       differentRows:mismatchRows.filter(row=>row.dataset.historyCheck==='different').length,
-      unknownRows:mismatchRows.filter(row=>row.dataset.historyCheck==='unknown').length,
-      cancelledUnknownRows:interruptedRows.filter(row=>row.dataset.historyCheck==='unknown').length }));
+      unknownRows:interruptedRows.filter(row=>row.dataset.historyCheck==='unknown').length }));
     sessionStorage.setItem('retained-plane-forget-check', '1');
     location.reload();
     await new Promise(() => {});
@@ -836,7 +852,8 @@ try {
     'CANDIDATE_ABSENT','ELIGIBILITY_COUNTS',
     'ELIGIBILITY_SELECTION','ELIGIBILITY_PARITY','ELIGIBILITY_EXPORT','ELIGIBILITY_STALE_SELECTION',
     'ELIGIBILITY_UNKNOWN_FIELD','ELIGIBILITY_STALE_INPUT',
-    'PARTIAL_SNAPSHOT_STATUS','PARTIAL_HISTORY_SHAPE','PARTIAL_HISTORY_SCOPE','PARTIAL_HISTORY_SOURCE_ROWS',
+    'PARTIAL_SNAPSHOT_STATUS','PARTIAL_PROFILE_PROJECT','PARTIAL_PROFILE_SCOPE','PARTIAL_PROFILE_FIRST_RESULT',
+    'PARTIAL_PROFILE_SAVE','PARTIAL_HISTORY_SHAPE','PARTIAL_HISTORY_SCOPE','PARTIAL_HISTORY_SOURCE_ROWS',
     'PARTIAL_HISTORY_COMPARISON','PARTIAL_DIGEST_REJECTION','PARTIAL_SOURCE_SITE_REJECTION',
     'PARTIAL_RECALL_ACTIVE_RESULT','PARTIAL_RECALL_LIVE_ROWS_CHANGED','PARTIAL_RECALL_HISTORY_COUNT','PARTIAL_RECALL_INERT',
     'EXPORT_WITHHELD','EXPORT_CANCELLED_BEFORE_DISPATCH','EXPORT_CANCELLED_AFTER_DISPATCH',
@@ -845,5 +862,5 @@ try {
     'SELECTION_A_B_A_STALE_WRITE','SELECTION_A_B_A_RECOVERY']);
   const code = codes.has(error?.message) ? error.message : /^CELL_COMPARISON_(?:MAP|IDENTITY|UNIT|BASIS|DUPLICATE|MALFORMED)(?:_(?:MAP|IDENTITY|UNIT|BASIS|DUPLICATE|MALFORMED))*$/.test(error?.message ?? '')
     ? error.message : error?.message === 'TIMEOUT' ? 'TIMEOUT' : 'UNCLASSIFIED';
-  await report({ ok: false, phase, code, diagnostic });
+  await report({ ok: false, phase, code });
 }
