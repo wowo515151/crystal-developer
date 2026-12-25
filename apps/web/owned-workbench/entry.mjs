@@ -45,6 +45,7 @@ import { inspectMMFF94Descriptors } from '../../../packages/chains/src/pubchem-m
 import { inspectPubChemIdentityCapture, validatePubChemIdentityCids } from '../../../packages/chains/src/pubchem-identity.ts';
 import { inspectSchinkeKnot } from './schinke-query.mjs';
 import { mountSiliconCubicView } from './silicon-cubic-view.mjs';
+import { mountSiliconTransportReproduction } from './silicon-transport-reproduction-view.mjs';
 import { mountSiliconDirectionalPrediction } from './silicon-directional-view.mjs';
 import { mountSiliconAggregate } from './silicon-aggregate-view.mjs';
 import { mountMgoIndependent } from './mgo-independent-view.mjs';
@@ -223,6 +224,7 @@ chainDView = mountChainD(byId('chain-d-panel'), { prefix: 'workbench-chain-d-', 
 mountSyntheticThermal(byId('chain-thermal-panel'), { prefix: 'workbench-chain-thermal-', saveEvidence });
 mountSyntheticCeramic(byId('chain-ceramic-panel'), { prefix: 'workbench-chain-ceramic-', saveEvidence });
 mountSiliconCubicView(byId('silicon-cubic-panel'));
+mountSiliconTransportReproduction(byId('silicon-transport-panel'));
 mountSiliconDirectionalPrediction(byId('silicon-directional-panel'));
 mountSiliconAggregate(byId('silicon-aggregate-panel'));
 mountMgoEos(byId('mgo-eos-panel'));

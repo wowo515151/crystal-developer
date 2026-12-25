@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "attribution": "National Institute of Standards and Technology (NIST), JARVIS-DFT, JVASP-1002_Si",
+  "sourceIdentity": {
+    "record": "JVASP-1002",
+    "sourceURL": "https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-1002.html",
+    "retrievedAtUTC": "2026-12-25T05:47:16.569Z",
+    "responseBodyBytes": 34657,
+    "responseBodySHA256": "51702770d98933370353c12817139b862aec906b134a39cf744ecc4f19989910",
+    "pageVersion": "unverified"
+  },
+  "record": {
+    "formula": "Si",
+    "crystalSystem": "cubic",
+    "spaceGroup": "Fd-3m",
+    "spaceGroupNumber": 227
+  },
+  "conditions": {
+    "carrierType": "n-type",
+    "temperatureK": 600,
+    "dopingCmMinus3": "1e20",
+    "dopingUnit": "cm^-3"
+  },
+  "quantity": {
+    "id": "Seebeck coefficient",
+    "unit": "µV/K",
+    "sourceRow": "n-Seebeck",
+    "sourceColumns": [
+      "xx",
+      "yy",
+      "zz"
+    ],
+    "sourceDecimals": [
+      "-224.03",
+      "-224.03",
+      "-224.03"
+    ],
+    "status": "computed source-table observation; not measured"
+  },
+  "methodContext": {
+    "text": "The thermoelectric section names BoltzTrap. The page's constant-relaxation-time statement appears in its ZT caveat; applicability to this Seebeck row is unverified.",
+    "tauForSeebeckRow": "unverified"
+  },
+  "reuseBasis": {
+    "policyURL": "https://www.nist.gov/copyrights-disclaimers",
+    "basis": "NIST's general statement permits distribution or copying of site information except material marked copyrighted and requests appropriate credit.",
+    "scope": "attributed factual metadata only",
+    "licenseIdentifier": null,
+    "blanketLicenseClaim": false
+  },
+  "useBounds": {
+    "intendedUse": "Same-source reproduction candidate only; not independent validation.",
+    "unknowns": [
+      "upstream source release",
+      "source page version",
+      "measured comparison",
+      "specimen or crystal-axis mapping",
+      "Seebeck-row relaxation-time treatment"
+    ],
+    "notFor": [
+      "measurement claim",
+      "solver qualification",
+      "independent accuracy claim",
+      "general tensor orientation",
+      "experimental prediction"
+    ]
+  },
+  "sourceBytesRetained": false,
+  "retainedStructure": {
+    "structureId": "jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-1002:structure",
+    "originalRecord": "JVASP-1002",
+    "sourceSnapshotSHA256": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+    "packId": "real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955",
+    "structureShardSHA256": "bb9b5e88b383c3fc3dbf77713ec12a29ada764d2484dc906c855097cb81c1dd1",
+    "siteCount": 2,
+    "structureSourceUrl": "https://api.figshare.com/v2/articles/6815699/versions/11",
+    "structureSourceLicense": "CC BY 4.0"
+  }
+}

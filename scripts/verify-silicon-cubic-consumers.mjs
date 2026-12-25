@@ -8,6 +8,20 @@ import { sendLocalText } from './local-static-host.mjs';
 import { inspectNativeSiliconCubicReference } from '../packages/sdk/src/silicon-cubic-native.mjs';
 import { dispatchSiliconCubicAgent } from '../packages/sdk/src/silicon-cubic-agent.mjs';
 import { inspectSiliconCubicReference } from '../packages/chains/src/silicon-cubic-service.ts';
+import {
+  compareSiliconTransportReproduction,
+  siliconTransportReproductionMethod,
+  siliconTransportReferenceSHA256,
+  siliconTransportReferenceUrl,
+  siliconTransportRetainedPackId,
+  siliconTransportRetainedStructureId,
+  siliconTransportRetainedStructureShardSHA256,
+  siliconTransportRetainedStructureSnapshotSHA256
+} from '../packages/data/src/silicon-transport-reproduction.ts';
+import { dispatchSiliconTransportAgent } from '../packages/sdk/src/silicon-transport-agent.mjs';
+import { sha256Text } from '../packages/chains/src/sha256.ts';
+
+
 
 const check = (condition, code) => { if (!condition) throw Error(code); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -35,6 +49,60 @@ async function main() {
     .every(item => pins.has(item.path)) && pins.has(fixture), 'BUILD_INPUT_CLOSURE');
   phase = 'NATIVE';
   const native = [];
+  const selectedRetainedRecord = {
+    structureId: siliconTransportRetainedStructureId, originalRecord: 'JVASP-1002',
+    sourceSnapshotSHA256: siliconTransportRetainedStructureSnapshotSHA256, packId: siliconTransportRetainedPackId,
+    structureShardSHA256: siliconTransportRetainedStructureShardSHA256, siteCount: 2
+  };
+  const sourceBinding = { record: 'JVASP-1002', sourceURL: siliconTransportReferenceUrl,
+    responseBodySHA256: siliconTransportReferenceSHA256 };
+  const independentInput = { record: 'JVASP-1002', carrierType: 'n-type', temperatureK: 600, dopingCmMinus3: '1e20',
+    sourceResponseBodySHA256: siliconTransportReferenceSHA256, diagonalMicroVPerK: ['-220.00','-225.00','-224.00'] };
+  const request = { selectedRetainedRecord, sourceBinding, independentInput };
+  const transport = await compareSiliconTransportReproduction(request, sha256Text);
+  check(transport.kind === 'silicon-transport-same-source-reproduction-comparison' &&
+    transport.sourceResponseBodySHA256 === siliconTransportReferenceSHA256 &&
+    JSON.stringify(transport.signedDeltasMicroVPerK) === JSON.stringify([
+      { column: 'xx', independentMinusSource: '4.030000' },
+      { column: 'yy', independentMinusSource: '-0.970000' },
+      { column: 'zz', independentMinusSource: '0.030000' }
+    ]), 'TRANSPORT_RESULT');
+  check(transport.interpretation.includes('no acceptance threshold') &&
+    transport.interpretation.includes('no independent validation'), 'TRANSPORT_SCOPE');
+  const transportCommand = { protocolVersion: 1, requestId: 'silicon-transport:si',
+    method: siliconTransportReproductionMethod, arguments: [request] };
+  const transportAgent = JSON.parse(await dispatchSiliconTransportAgent(JSON.stringify(transportCommand)));
+  check(transportAgent.ok && transportAgent.requestId === transportCommand.requestId &&
+    JSON.stringify(transportAgent.value) === JSON.stringify(transport), 'TRANSPORT_AGENT_PARITY');
+  const failureCases = [
+    ['selection-record', { ...request, selectedRetainedRecord: { ...selectedRetainedRecord, originalRecord: 'JVASP-25' } }, 'RECORD_MISMATCH'],
+    ['input-record', { ...request, independentInput: { ...independentInput, record: 'JVASP-25' } }, 'RECORD_MISMATCH'],
+    ['carrier', { ...request, independentInput: { ...independentInput, carrierType: 'p-type' } }, 'CONDITION_MISMATCH'],
+    ['temperature', { ...request, independentInput: { ...independentInput, temperatureK: 500 } }, 'CONDITION_MISMATCH'],
+    ['doping', { ...request, independentInput: { ...independentInput, dopingCmMinus3: '1e19' } }, 'CONDITION_MISMATCH'],
+    ['reference-hash-tamper', { ...request, sourceBinding: { ...sourceBinding, responseBodySHA256: '0'.repeat(64) } }, 'SOURCE_HASH_MISMATCH'],
+    ['input-hash-tamper', { ...request, independentInput: { ...independentInput, sourceResponseBodySHA256: '0'.repeat(64) } }, 'SOURCE_HASH_MISMATCH']
+  ];
+  for (const [name, invalid, code] of failureCases) {
+    let actual = 'accepted';
+    try { await compareSiliconTransportReproduction(invalid, sha256Text); } catch (error) { actual = error.code; }
+    check(actual === code, 'TRANSPORT_' + name.toUpperCase());
+  }
+  const missingHash = { ...request, sourceBinding: { record: 'JVASP-1002', sourceURL: siliconTransportReferenceUrl } };
+  let missingHashCode = 'accepted';
+  try { await compareSiliconTransportReproduction(missingHash, sha256Text); } catch (error) { missingHashCode = error.code; }
+  check(missingHashCode === 'SOURCE_HASH_MISSING', 'TRANSPORT_MISSING_SOURCE_HASH');
+  const missingCandidateInput = { ...independentInput };
+  delete missingCandidateInput.sourceResponseBodySHA256;
+  let missingCandidateHashCode = 'accepted';
+  try { await compareSiliconTransportReproduction({ ...request, independentInput: missingCandidateInput }, sha256Text); }
+  catch (error) { missingCandidateHashCode = error.code; }
+  check(missingCandidateHashCode === 'SOURCE_HASH_MISSING', 'TRANSPORT_MISSING_INPUT_SOURCE_HASH');
+  let artifactTamperCode = 'accepted';
+  try { await compareSiliconTransportReproduction(request, async () => '0'.repeat(64)); }
+  catch (error) { artifactTamperCode = error.code; }
+  check(artifactTamperCode === 'SOURCE_CORRUPT', 'TRANSPORT_ARTIFACT_HASH_TAMPER');
+
   for (const direction of ['100','110','111','311']) {
     const value = await inspectNativeSiliconCubicReference({ direction });
     const command = { protocolVersion: 1, requestId: 'silicon:' + direction,
@@ -115,11 +183,12 @@ async function main() {
     timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
     phase = 'FIXTURE';
     const report = await outcome;
-    check(report.ok === true && report.checks >= 10 && report.projectControls && report.staleSuppressed && report.cancelled && Array.isArray(report.rows), 'FIXTURE');
+    check(report.ok === true && report.checks >= 10 && report.projectControls && report.staleSuppressed && report.cancelled && Array.isArray(report.rows) && report.transportReset === true, 'FIXTURE');
     phase = 'PARITY';
     check(JSON.stringify(report.rows) === JSON.stringify(native), 'BROWSER_NATIVE_PARITY');
+    check(JSON.stringify(report.transport) === JSON.stringify(transport), 'TRANSPORT_BROWSER_PARITY');
     result = { sourceCommit: expected, profileSHA256: sha(readFileSync(profilePath)), buildManifestSHA256: built.manifestSHA256,
-      checks: report.checks, directions: native.length, buildFiles: built.files };
+      checks: report.checks, directions: native.length, transport: true, buildFiles: built.files };
   } finally {
     clearTimeout(timer);
     if (browser?.pid) {
