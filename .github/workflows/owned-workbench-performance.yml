@@ -48,12 +48,12 @@ jobs:
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '068bcc89d0ce50231c6970c10d23c6cf0479e6caf002127c4dbe4d68bcaecb8c' ]]
-          jq -e '.version == 1 and .scope == "owned-workbench-performance" and (.files | length) == 385 and (.assets | length) == 23' "$profile" >/dev/null
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '1dc0a7bc7ba49652dd5a5229a7c7e4476d75eec06f4021d4ce2c36a263e95572' ]]
+          jq -e '.version == 1 and .scope == "owned-workbench-performance" and (.files | length) == 387 and (.assets | length) == 23' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
             case "$file" in
-              LICENSE|THIRD_PARTY_NOTICES|detector-reference/liu-2023-response.json|solar-reference/schinke-2015-silicon-alpha-table-i.json|literature-pipeline/adopted-pin.json|literature-pipeline/facts.json|literature-pipeline/sources.json|reference-pipeline/adopted-pins.json|reference-pipeline/facts.json|reference-pipeline/planning-assumptions.json) ;;
+              LICENSE|THIRD_PARTY_NOTICES|detector-reference/liu-2023-response.json|electronic-pipeline/fixtures/baseline-728871/library.json|electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz|solar-reference/schinke-2015-silicon-alpha-table-i.json|literature-pipeline/adopted-pin.json|literature-pipeline/facts.json|literature-pipeline/sources.json|reference-pipeline/adopted-pins.json|reference-pipeline/facts.json|reference-pipeline/planning-assumptions.json) ;;
               *) [[ "$file" =~ ^(apps|packages|scripts|tests|dataviewer|recipe-pipeline)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
             esac
             paths+=("/$file")

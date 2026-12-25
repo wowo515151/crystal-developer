@@ -1542,6 +1542,14 @@
     {
       "path": "apps/web/chain-b/index.html",
       "sha256": "ab765091d50d97a2601c33710e59061dce146080e8fe42934ed758cae66d1983"
+    },
+    {
+      "path": "electronic-pipeline/fixtures/baseline-728871/library.json",
+      "sha256": "6bf935d3aa5736a17918667e472ee3e35fef5da9ce94075640115f25459810dd"
+    },
+    {
+      "path": "electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz",
+      "sha256": "c4f4607b232ea1e03cd3124e03a733aafddbeb3f96143b5a0f42f53dc244e0a8"
     }
   ],
   "assets": [
