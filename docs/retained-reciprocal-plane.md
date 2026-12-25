@@ -482,6 +482,33 @@ exact-record candidates. The index contains 28 retained structures and three
 candidate IDs; 25 structures have no matching filename. A shared formula or
 site count never substitutes for an exact source ID.
 
+### Reproduce the primitive-cell screen
+
+Run `node --experimental-strip-types scripts/check-retained-electronic-reference-cells.mjs`
+from the source directory with Node 24. It reads the retained structure shard
+and the candidate index. The comparison uses the primitive columns on the
+linked NIST JARVIS pages, checked December 25, 2026. Lengths are in ångströms,
+angles in degrees and the computed self-consistent gaps in eV.
+
+| Source | Sites | a, b, c | α, β, γ | Source gap |
+| --- | ---: | --- | --- | ---: |
+| [Si](https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-1002.html) | 2 | 3.885, 3.885, 3.885 | 60, 60, 60 | 0.731 |
+| [C](https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-48.html) | 4 | 2.465, 2.465, 6.696 | 90, 90, 120 | 0.008 |
+| [TiO2](https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-5.html) | 6 | 4.632, 4.632, 2.972 | 90, 90, 90 | 1.769 |
+
+For silicon, the conventional cubic cell has eight sites and 5.494 Å
+edges. Its two-site primitive cell has a different basis. Keep that
+distinction when interpreting fractional k points. The one-site silicon
+record has a 20 Å box. The alternative six-site TiO2 record has two
+3.808 Å edges. Both alternatives fail the direct source comparison.
+
+The screen checks the stored site-order hash and rounded lattice metadata.
+The gaps identify the source calculation. Independent band validation still
+requires separate energies for the reserved wave vectors. An external model
+needs its own site map, basis, spin convention and reuse evidence.
+
+### Inspect an exact catalogue candidate
+
 For a selected candidate, choose **Inspect source cell and sites** to inspect
 the retained source cell and site order. The comparison control checks an
 independently obtained candidate cell against that exact record; it does not
