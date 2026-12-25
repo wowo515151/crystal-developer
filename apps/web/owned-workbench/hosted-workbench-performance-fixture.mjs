@@ -2,7 +2,10 @@
 performance.setResourceTimingBufferSize(5000);
 const query = new URL(location.href).searchParams;
 const pass = query.get('pass'), nonce = query.get('nonce');
-const check = value => { if (!value) throw Error('FIXTURE'); };
+const check = (value, code = 'FIXTURE') => { if (!value) throw Error(code); };
+const failureCodes = new Set(['FIXTURE','PLANE_SELECTION','PLANE_HEAP','PLANE_IDENTITY','PLANE_ORIGIN',
+  'PLANE_RESOURCE_SIZE','PLANE_RECORDS','PLANE_SAVED_SELECTION','PLANE_SAVED_RESULT','PLANE_FIRST_SAVE',
+  'PLANE_WARM_PREIMAGE','PLANE_REOPEN_MISMATCH','PLANE_SAVED_BUTTON','PLANE_REPEAT_MISMATCH']);
 const wait = async predicate => {
   const deadline = performance.now() + 20000;
   while (!predicate()) {
@@ -149,6 +152,7 @@ try {
     heapBefore, heapAfter: projectHeapAfter, transfer, encoded, decoded, resources: entries.length, zero, plane, firstPlane });
   check(response.ok);
   if (pass === 'cold') location.assign('/index.html?nonce=' + encodeURIComponent(nonce) + '&pass=warm');
-} catch {
-  await post({ ok: false, pass: pass === 'cold' || pass === 'warm' ? pass : 'unknown' });
+} catch (error) {
+  const code = failureCodes.has(error?.message) ? error.message : 'FIXTURE';
+  await post({ ok: false, pass: pass === 'cold' || pass === 'warm' ? pass : 'unknown', code });
 }

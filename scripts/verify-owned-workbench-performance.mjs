@@ -18,7 +18,11 @@ const output = (name, values) => {
 const category = path => path.startsWith('packages/models/') ? 'model' :
   path.startsWith('dataviewer/') ? 'viewer' : /^(packages\/(compiler|runner|runtime)\/|apps\/web\/src\/.*(?:editor|compiler|worker))/i.test(path) ? 'editorCompilerVm' :
   /^(data-packs\/|packages\/(data|candidates)\/)/.test(path) ? 'data' : 'shell';
-const codes = new Set(['IDENTITY','BROWSER_VERSION','SOURCE_PIN','BUILD_PIN','REPORT','REPORT_ORDER','BROWSER_SPAWN','BROWSER_TIMEOUT','BROWSER_SANDBOX_UNAVAILABLE','CLEANUP']);
+const fixtureCodes = new Set(['FIXTURE','PLANE_SELECTION','PLANE_HEAP','PLANE_IDENTITY','PLANE_ORIGIN',
+  'PLANE_RESOURCE_SIZE','PLANE_RECORDS','PLANE_SAVED_SELECTION','PLANE_SAVED_RESULT','PLANE_FIRST_SAVE',
+  'PLANE_WARM_PREIMAGE','PLANE_REOPEN_MISMATCH','PLANE_SAVED_BUTTON','PLANE_REPEAT_MISMATCH']);
+const codes = new Set(['IDENTITY','BROWSER_VERSION','SOURCE_PIN','BUILD_PIN','REPORT','REPORT_ORDER','BROWSER_SPAWN',
+  'BROWSER_TIMEOUT','BROWSER_SANDBOX_UNAVAILABLE','CLEANUP', ...[...fixtureCodes].map(code => 'FIXTURE_' + code)]);
 let phase = 'PREFLIGHT', code = 'UNCLASSIFIED', browser, server, timer, temp, result;
 const cleanup = { browser: false, server: false, temp: false };
 try {
@@ -61,6 +65,12 @@ try {
       try {
         let body = ''; for await (const chunk of request) { body += chunk; check(body.length <= 8192, 'REPORT'); }
         const report = JSON.parse(body);
+        if (report.ok === false) {
+          check(report.pass === ['cold','warm'][reports.length] && fixtureCodes.has(report.code), 'REPORT');
+          response.writeHead(200); response.end('ok');
+          reject(Error('FIXTURE_' + report.code));
+          return;
+        }
         check(report.ok === true && report.pass === ['cold','warm'][reports.length] &&
           fields.every(k => Number.isSafeInteger(report[k]) && report[k] >= 0) && report.heapBefore > 0 &&
           report.heapAfter > 0 && report.resources > 20 && report.resources <= 1000 && report.zero <= report.resources, 'REPORT');

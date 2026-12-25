@@ -1005,11 +1005,11 @@
     },
     {
       "path": "scripts/verify-owned-workbench-performance.mjs",
-      "sha256": "046450d2fd98f1c18be30a254ca8d3458c01d838a68a61b857e507e5aa714ae8"
+      "sha256": "9909a4c6832bb24cbead10d2cb256e0a681e37c8507dddc690645efd4cb3ca12"
     },
     {
       "path": "apps/web/owned-workbench/hosted-workbench-performance-fixture.mjs",
-      "sha256": "d5930ccbfa70a16d1671282b1e8a593d7535791b0e24c332924e844fa1ea1e6e"
+      "sha256": "de9e27bc81eff2391f431ac16a0b4112f8253f44d80fe2064f739d3f893899a6"
     },
     {
       "path": "packages/candidates/reference/kcl-confined-evaporation-analog.json",
