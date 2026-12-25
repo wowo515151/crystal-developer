@@ -410,6 +410,20 @@ export async function runRetainedReciprocalPlaneCases(step) {
     badWeights.grid.points[0].weight = 0.7;
     const badWeightReport = await inspectRetainedElectronicEligibility({ ...request, electronicInputs: badWeights });
     assert.equal(badWeightReport.progress.find(row => row.prerequisite === 'grid').state, 'incompatible');
+    const gridClaims = structuredClone(claimedInputs);
+    gridClaims.grid.points = [{ fractional: [0,0,0], weight: 0.25 }, { fractional: [-0,0,0], weight: 0.75 }];
+    const repeatedGrid = await orderReport(gridClaims);
+    assert.equal(repeatedGrid.decision, 'prerequisites-incomplete');
+    assert.equal(repeatedGrid.progress.find(row => row.prerequisite === 'grid').state, 'incompatible');
+    assert.match(repeatedGrid.progress.find(row => row.prerequisite === 'grid').detail, /Repeated fractional/);
+    for (const x of [-0.5, 1e-12, 0.499999999999]) {
+      gridClaims.grid.points[1].fractional[0] = x;
+      const distinctGrid = await orderReport(gridClaims);
+      assert.equal(distinctGrid.decision, 'claims-ready-for-independent-review');
+      assert.equal(distinctGrid.progress.find(row => row.prerequisite === 'grid').state, 'unverified');
+    }
+    gridClaims.grid.points[1].fractional[0] = 0.5;
+    assert.equal((await orderReport(gridClaims)).progress.find(row => row.prerequisite === 'grid').state, 'incompatible');
     const duplicate = structuredClone(request);
     duplicate.externalCell.sites[1].fractional = [...duplicate.externalCell.sites[0].fractional];
     const duplicateReport = await inspectRetainedElectronicEligibility(duplicate);

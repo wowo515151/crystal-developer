@@ -74,14 +74,21 @@ export function assessRetainedElectronicEligibility(selection: { structure: any;
         : 'Energy units, reference, spin convention or evidence are absent.');
     } else if (name === 'grid') {
       const points = row.points;
+      // This input is a weighted mesh, not an ordered band path. Within the
+      // half-open fractional cell, identical triples (including +/-0) repeat
+      // a sample. Keep nearby but distinct coordinates separate.
+      const coordinates = new Set<string>();
       const validPoints = Array.isArray(points) && points.length > 0 && points.length <= 100000 && points.every(point =>
         point && typeof point === 'object' && !Array.isArray(point) && Array.isArray(point.fractional) && point.fractional.length === 3 &&
         point.fractional.every((x: unknown) => typeof x === 'number' && Number.isFinite(x) && x >= -0.5 && x < 0.5) &&
         typeof point.weight === 'number' && Number.isFinite(point.weight) && point.weight > 0);
+      if (validPoints) for (const point of points) coordinates.add(point.fractional.join(','));
+      const repeated = validPoints && coordinates.size !== points.length;
       const weightSum = validPoints ? (points as { weight: number }[]).reduce((sum, point) => sum + point.weight, 0) : 0;
-      const compatible = row.definition === 'explicit-weighted-kpoints' && validPoints && Math.abs(weightSum - 1) <= 1e-8 && clean(row.evidence);
+      const compatible = row.definition === 'explicit-weighted-kpoints' && validPoints && !repeated && Math.abs(weightSum - 1) <= 1e-8 && clean(row.evidence);
       push(name, compatible ? 'unverified' : 'incompatible', compatible
-        ? 'Explicit fractional k-points have positive normalized weights; normalization source and convergence remain unverified.'
+        ? 'Distinct explicit fractional k-points have positive normalized weights; normalization source and convergence remain unverified.'
+        : repeated ? 'Repeated fractional k-point coordinates require one combined weight per distinct point.'
         : 'Only explicit fractional k-points with positive normalized weights are recognized; unsupported grids are not interpreted.');
     } else {
       const compatible = clean(row.license) && clean(row.evidence);
