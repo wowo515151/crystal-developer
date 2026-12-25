@@ -479,6 +479,28 @@ try {
   const listed = byIndex('listed');
   if (listed.length !== 3 || listed.some(id => !candidates.has(id)) || !el('wtb-count').textContent.includes('3 of 28'))
     throw Error('INDEX');
+  const catalogue = el('method-catalogue');
+  phase = 'method-catalogue';
+  catalogue.open = true;
+  const totals = el('method-totals').textContent;
+  if (catalogue.hidden || !totals.endsWith('28 requested · 28 retained · 3 exact filenames · 25 missing filenames · 0 archives inspected · 0 verified orbital records · 0 models admitted · 0 physically validated'))
+    throw Error('METHOD_DENOMINATOR');
+  const allRecords = [...el('method-rows').rows];
+  if (allRecords.length !== 28 || new Set(allRecords.map(row => row.cells[0].textContent)).size !== 28)
+    throw Error('METHOD_RECORD_COUNT');
+  for (const row of allRecords) {
+    const button = row.querySelector('button'), id = button.textContent;
+    if (!seen.has(id) || row.cells[2].textContent !== String(candidates.get(id) ?? 'Missing') ||
+        !row.cells[3].textContent.includes(candidates.has(id) ? 'Archive unopened' : 'No exact filename'))
+      throw Error('METHOD_BLOCKER');
+    button.click();
+    if (!el('structure').value.endsWith(':' + id + ':structure') || !el('method-selected').textContent.includes(id + ' · ') ||
+        el('structure').options.length !== 29 || el('method-totals').textContent !== totals ||
+        el('eligibility-report').textContent || !el('export-eligibility').disabled) throw Error('METHOD_IDENTITY');
+  }
+  catalogue.open = false;
+  phase = 'index-intersection';
+  byIndex('listed');
   filter('Si');
   if (el('structure').options.length !== 2) throw Error('INTERSECTION');
   choose('JVASP-1002');
@@ -866,6 +888,7 @@ try {
   const codes = new Set(['PROJECT_PRESENT','LOAD_UNAVAILABLE','SELECTION','AUTO_RUN','ASSERTION','FORGET',
     'BASIS_AUTHORITY','BASIS_VISIBILITY','CELL_COMPARISON','INDEX_COMPLEMENT','INDEX_RESET','INDEX_SCOPE','INDEX',
     'INTERSECTION','SIZE','STALE_INDEX','STALE_MATCH','STALE_REFERENCE',
+    'METHOD_DENOMINATOR','METHOD_RECORD_COUNT','METHOD_BLOCKER','METHOD_IDENTITY',
     'FORMULA_COUNT','FORMULA_METHOD_PANEL','FORMULA_FILTER_RESULTS','RECORD_DUPLICATE','CELL_INITIAL_STATE',
     'CELL_INSPECT_BINDING','CELL_VECTOR_PRECISION','CELL_SITE_PRECISION','CATALOGUE_PANEL_HIDDEN',
     'CATALOGUE_DETAILS_MISSING','CATALOGUE_ROW_NAMES','CATALOGUE_EXECUTION_STATE','CATALOGUE_MODEL_ADMISSION',

@@ -643,6 +643,7 @@ export function mountRetainedPlaneView(root, host) {
   function describeElectronicSource() {
     resetCell();
     const selected = choices.find(row => row.structureId === el('structure').value);
+    el('method-selected').textContent = selected ? 'Selected: ' + selected.id + ' · ' + selected.formula : 'No retained record selected.';
     const line = el('electronic');
     line.replaceChildren();
     line.hidden = !selected;
@@ -697,6 +698,33 @@ export function mountRetainedPlaneView(root, host) {
       line.append(citation);
     }
   }
+  function renderMethodCatalogue() {
+    const panel = el('method-catalogue'), body = el('method-rows');
+    panel.hidden = choices.length === 0;
+    body.replaceChildren();
+    el('method-totals').textContent = '';
+    if (panel.hidden) return;
+    const { method, rows, coverage: c } = queryRetainedElectronicCandidates(choices, { operation: 'browse' });
+    el('method-totals').textContent = method + ' · ' + c.requested + ' requested · ' + c.retained + ' retained · ' +
+      c.filenameMatches + ' exact filenames · ' + c.missingFilenames + ' missing filenames · ' +
+      c.archivesInspected + ' archives inspected · ' + c.orbitalEvidenceVerified + ' verified orbital records · ' +
+      c.modelsAdmitted + ' models admitted · ' + c.physicallyValidated + ' physically validated';
+    for (const item of rows) {
+      const tr = body.insertRow(), button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = item.id;
+      button.addEventListener('click', () => {
+        el('formula').value = ''; el('wtb').value = ''; el('record-query').value = '';
+        filterStructures();
+        el('structure').value = item.structureId;
+        el('structure').dispatchEvent(new Event('input'));
+      });
+      tr.insertCell().append(button);
+      tr.insertCell().textContent = item.formula;
+      tr.insertCell().textContent = item.candidate ? String(item.candidate.fileId) : 'Missing';
+      tr.insertCell().textContent = item.blocker;
+    }
+  }
   function matchingStructures() {
     const formula = el('formula').value;
     const index = el('wtb').value;
@@ -732,6 +760,7 @@ export function mountRetainedPlaneView(root, host) {
     el('records').textContent = ''; el('saved-studies').replaceChildren(); el('package').value = ''; resetInspection();
     choices = [];
     methodCandidateIds = new Set();
+    renderMethodCatalogue();
     resetCoverage();
     describeElectronicSource();
     el('formula').replaceChildren(new Option('All formulas', ''));
@@ -788,6 +817,7 @@ export function mountRetainedPlaneView(root, host) {
       el('formula').replaceChildren(new Option('All formulas', ''), ...formulas.map(f => new Option(f, f)));
       el('formula').disabled = false;
       el('wtb').disabled = false;
+      renderMethodCatalogue();
       filterStructures();
       return true;
     } catch (error) { if (!ctx || ctx.valid()) status(error.message || 'Catalogue unavailable.'); return false; }

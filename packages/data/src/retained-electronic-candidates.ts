@@ -31,7 +31,21 @@ export function queryRetainedElectronicCandidates(rows: readonly RetainedElectro
     const candidate = retainedElectronicCandidates.find(item => item.id === row.id);
     return Object.freeze({ ...row, candidate: candidate ? Object.freeze({ method: retainedElectronicMethod, ...candidate }) : null });
   };
-  if (query.operation === 'browse') return Object.freeze({ status: 'available', method: retainedElectronicMethod, modelAdmissionCount: 0, rows: Object.freeze(rows.map(withCandidate)) });
+  if (query.operation === 'browse') {
+    const records = rows.map(row => {
+      const entry = withCandidate(row);
+      const blocker = entry.candidate
+        ? 'Archive unopened. Member rights and orbital evidence remain unverified.'
+        : 'No exact filename in the retained index.';
+      return Object.freeze({ ...entry, blocker });
+    });
+    const filenameMatches = records.filter(row => row.candidate).length;
+    const coverage = Object.freeze({ requested: rows.length, retained: records.length, filenameMatches,
+      missingFilenames: records.length - filenameMatches, archivesInspected: 0, orbitalEvidenceVerified: 0,
+      modelsAdmitted: 0, physicallyValidated: 0 });
+    return Object.freeze({ status: 'available', method: retainedElectronicMethod, modelAdmissionCount: 0,
+      coverage, rows: Object.freeze(records) });
+  }
   if (query.operation === 'lookup') {
     const row = byId.get(query.id.toUpperCase());
     return Object.freeze({ status: row ? 'match' : 'no-match', method: retainedElectronicMethod, modelAdmissionCount: 0, row: row ? withCandidate(row) : null });

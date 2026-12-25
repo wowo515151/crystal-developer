@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "first-party-owned-campaign-standalone",
-  "sourceBase": "a504ff3fa959835e23c7fb1eab5c308d4797da4d",
+  "sourceBase": "21d8e08bc843216454665033c113bf41c62db5df",
   "files": [
     {
       "path": "LICENSE",
@@ -410,9 +410,9 @@
     },
     {
       "path": "apps/web/owned-workbench/index.html",
-      "gitBlob": "3f78917a62d2d894eccbd7a69288d8cfff315dcd",
-      "sha256": "f2eb5d2203adee1daa5b2a49cddd11d4a3457e64225cfc023ee54e75f6387fe8",
-      "bytes": 37221
+      "gitBlob": "76340f959e301b82f9acfa874ab2816b2d56f04f",
+      "sha256": "914b11f8644d61ffc66194f42d4346988aecaa705ac210d0c72ea9e993337ed4",
+      "bytes": 37820
     },
     {
       "path": "apps/web/owned-workbench/lithium-niobate-screen-example.mjs",
@@ -496,9 +496,9 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "gitBlob": "6e75678782bb6ba730b40f6b10b4c9359d4aeb0e",
-      "sha256": "ecbe79f39300b09fb3b9227e5aa0892f94fe791661a1b399d955843734a3500a",
-      "bytes": 60691
+      "gitBlob": "f54f1037e89b4e7536d3421a2a2bb95c3a0d2837",
+      "sha256": "eac745b3c61e5d6c49d039cab78743d2ca9c93ae9a12b5033cb59e88d7d502ad",
+      "bytes": 62384
     },
     {
       "path": "apps/web/owned-workbench/sapphire-absorption-example.mjs",
@@ -1597,8 +1597,8 @@
     },
     {
       "path": "packages/data/src/retained-electronic-candidates.ts",
-      "gitBlob": "25d6e248f8ca0b00190a2b3e9259d40e32c39683",
-      "sha256": "a8c8533f245ff06432cc7b1972bc57fd45b8f52b004a8844cf80c2c07ed1e592"
+      "gitBlob": "09b6528a2d5b0f82e63288803560119604811824",
+      "sha256": "06fdd01e44fd164de911bb1039c1e7f42ee9cb31a10eaf78e4b0e7afa7000ed5"
     },
     {
       "path": "packages/data/src/retained-electronic-eligibility.ts",
@@ -1922,8 +1922,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "292887409dbebb5f3c4431f2e26bc36a9612c0c8",
-      "sha256": "c6d9fb8adadcad5fbd738dfc67afe90f31bd10a915088c2bb92d150a6be7097c",
+      "gitBlob": "f8feb8b7807b92dcf6c0c94575ecac2e55ffc003",
+      "sha256": "75d6994f2a0c388f22f3d506315d684b05969cf85513343ec329fe29cab0c119",
       "bytes": 65152
     },
     {

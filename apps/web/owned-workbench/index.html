@@ -136,6 +136,16 @@
         </select>
       </label>
       <p data-part="wtb-count" role="status"></p>
+      <details data-part="method-catalogue" hidden>
+        <summary>Review all retained records and electronic prerequisites</summary>
+        <p data-part="method-totals"></p>
+        <p data-part="method-selected" role="status"></p>
+        <table>
+          <caption>Full method catalogue across filters. Choosing a record clears the filters.</caption>
+          <thead><tr><th scope="col">Record</th><th scope="col">Formula</th><th scope="col">Indexed file ID</th><th scope="col">Reason held</th></tr></thead>
+          <tbody data-part="method-rows"></tbody>
+        </table>
+      </details>
       <label>JARVIS record ID <input data-part="record-query" type="search" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Any retained ID"></label>
       <label>Structure <select data-part="structure"><option value="">Select a retained structure</option></select></label>
       <div data-part="electronic" hidden></div>

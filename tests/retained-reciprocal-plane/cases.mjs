@@ -28,6 +28,15 @@ export async function runRetainedReciprocalPlaneCases(step) {
   await step('retained-electronic-candidate-browse-lookup-and-method-filter', async () => {
     const browse = await inspectRetainedElectronicCandidates({ operation: 'browse' });
     assert.equal(browse.rows.length, 28);
+    assert.deepEqual(browse.coverage, { requested: 28, retained: 28, filenameMatches: 3, missingFilenames: 25,
+      archivesInspected: 0, orbitalEvidenceVerified: 0, modelsAdmitted: 0, physicallyValidated: 0 });
+    assert.equal(new Set(browse.rows.map(row => row.structureId)).size, 28);
+    for (const row of browse.rows) assert.match(row.blocker, row.candidate ? /Archive unopened/ : /No exact filename/);
+    const routedBrowse = JSON.parse(await dispatchRetainedElectronicCandidatesAgent(JSON.stringify({
+      protocolVersion: 1, requestId: 'method-coverage', method: 'catalogue.electronic-candidates',
+      arguments: [{ operation: 'browse' }] })));
+    assert.equal(routedBrowse.ok, true);
+    assert.deepEqual(routedBrowse.value, browse);
     assert.equal(browse.modelAdmissionCount, 0);
     assert.deepEqual(browse.rows.filter(row => row.candidate).map(row => row.id).sort(), ['JVASP-1002','JVASP-48','JVASP-5']);
     assert.equal(browse.rows.filter(row => !row.candidate).length, 25);
