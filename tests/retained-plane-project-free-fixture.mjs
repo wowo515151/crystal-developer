@@ -647,7 +647,10 @@ try {
       row.cells[3].firstChild.textContent])) === JSON.stringify(liveBeforePartialRecall) &&
     [...el('screen-rows').rows].filter(row =>
       row.querySelector('summary')?.textContent === 'Untrusted retained history').length === 1;
-  if (!partialStored || !digestRejected || !sourceSiteRejected || !recalledPartialInertly) throw Error('PARTIAL_RECALL');
+  if (!partialStored) throw Error('PARTIAL_HISTORY_SHAPE');
+  if (!digestRejected) throw Error('PARTIAL_DIGEST_REJECTION');
+  if (!sourceSiteRejected) throw Error('PARTIAL_SOURCE_SITE_REJECTION');
+  if (!recalledPartialInertly) throw Error('PARTIAL_RECALL_INERT');
   el('forget-comparison').click();
   phase = 'compare-resume';
   el('compare').click();
@@ -799,7 +802,8 @@ try {
     'CANDIDATE_ABSENT','ELIGIBILITY_COUNTS',
     'ELIGIBILITY_SELECTION','ELIGIBILITY_PARITY','ELIGIBILITY_EXPORT','ELIGIBILITY_STALE_SELECTION',
     'ELIGIBILITY_UNKNOWN_FIELD','ELIGIBILITY_STALE_INPUT',
-    'PARTIAL_SNAPSHOT_STATUS','PARTIAL_RECALL',
+    'PARTIAL_SNAPSHOT_STATUS','PARTIAL_HISTORY_SHAPE','PARTIAL_DIGEST_REJECTION','PARTIAL_SOURCE_SITE_REJECTION',
+    'PARTIAL_RECALL_INERT',
     'EXPORT_WITHHELD','EXPORT_CANCELLED_BEFORE_DISPATCH','EXPORT_CANCELLED_AFTER_DISPATCH',
     'EXPORT_NEXT_RUN_INVALIDATION','EXPORT_ROWS','EXPORT_DISCLOSURE',
     'EXPORT_PRECISION','EXPORT_INPUT_INVALIDATION','EXPORT_SOURCE_BINDING','STORAGE_FAILURE_CONTRACT',
