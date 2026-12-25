@@ -61,6 +61,66 @@ function acquiredDenominator(p) {
   check(match && Number(match[1]) === 4 && Number(match[2]) === 2, 'ACQUIRED_DENOMINATOR');
   return { requested: 4, executable: 2 };
 }
+// These measurements use the live DOM completion events, without the fixture's
+// 20 ms polling delay. The authored capture is fixed and already in the study.
+function measureAction(p, action, ready) {
+  const button = p(action), target = p('status');
+  check(!button.disabled, 'MEASURE_CONTROL');
+  return new Promise((resolve, reject) => {
+    const observer = new MutationObserver(() => {
+      if (ready()) finish(true);
+      else if (/^(Operation|Export) rejected:/.test(status(p))) finish(false);
+    });
+    const limit = setTimeout(() => finish(false), 10000);
+    function finish(ok) {
+      observer.disconnect(); clearTimeout(limit);
+      if (ok) resolve();
+      else { failedCheck = 'MEASURE_ACTION'; reject(Error(failedCheck)); }
+    }
+    observer.observe(target, { subtree:true, childList:true, characterData:true });
+    button.click();
+  });
+}
+
+async function measureAcquired(p, reference) {
+  const samples = [], encoder = new TextEncoder();
+  const digest = reference.evidenceSHA256;
+  for (let pair = 0; pair < 3; pair++) {
+    p('cache-clear').click();
+    let prior = cache(p);
+    check(prior.entries === 0 && prior.bytes === 0, 'MEASURE_EMPTY');
+    for (const mode of ['empty', 'reuse']) {
+      const project = p('project');
+      project.value = '';
+      const start = performance.now();
+      await measureAction(p, 'run-acquired', () => status(p).startsWith('Campaign retained.'));
+      const retained = performance.now();
+      await measureAction(p, 'export', () => project.value.length > 0 && status(p) === 'Project JSON ready to copy.');
+      const bytes = encoder.encode(project.value).byteLength;
+      check(bytes > 0 && bytes <= 1048576, 'MEASURE_BOUNDS');
+      const evidence = JSON.parse(project.value).revisions.at(-1).document.authoredRecords[0].evidence;
+      const end = performance.now();
+      const current = cache(p), denominator = acquiredDenominator(p);
+      const statuses = evidence.acquiredCoverage.map(row => row.status);
+      const completed = statuses.filter(value => value === 'succeeded').length;
+      const hits = current.hits - prior.hits, computations = current.computations - prior.computations;
+      check(same(statuses, ['succeeded','ineligible','unavailable','succeeded']) &&
+        evidence.manifest.policy.concurrency === 1 && evidence.evidenceSHA256 === digest &&
+        same(evidence.rows, reference.rows) && completed === denominator.executable, 'MEASURE_IDENTITY');
+      check(current.entries === 4 && current.bytes > 0 && current.bytes <= 1048576 &&
+        current.evictions === prior.evictions && hits === (mode === 'empty' ? 0 : 4) &&
+        computations === (mode === 'empty' ? 4 : 0), 'MEASURE_BOUNDS');
+      samples.push({ pair, mode, ...denominator, completed, hits, computations, cacheBytes:current.bytes, bytes,
+        retainedUs:Math.round((retained - start) * 1000), totalUs:Math.round((end - start) * 1000),
+        evidenceSHA256:evidence.evidenceSHA256 });
+      prior = current;
+    }
+  }
+  p('cache-clear').click();
+  check(cache(p).entries === 0 && cache(p).bytes === 0, 'MEASURE_EMPTY');
+  return { samples, digest };
+}
+
 async function acquiredCacheCase() {
   phase = 'ACQUIRED_CACHE_SETUP';
   const { ChainAController } = await import('/packages/chains/src/chain-a-controller.js');
@@ -152,7 +212,9 @@ async function acquiredCacheCase() {
     selectCache(imported, true); const importedCache = cache(imported);
     check(importedCache.entries === 0 && importedCache.hits === 0 && importedCache.computations === 0,
       'ACQUIRED_IMPORT_NO_SEED');
-    return { denominator:{requested:4,executable:2}, partialStatuses:partial.evidence.acquiredCoverage.map(row=>row.status),
+    phase = 'ACQUIRED_CACHE_TIMING';
+    const timing = await measureAcquired(p, repeated.evidence);
+    return { timing, denominator:{requested:4,executable:2}, partialStatuses:partial.evidence.acquiredCoverage.map(row=>row.status),
       finalStatuses:repeated.evidence.acquiredCoverage.map(row=>row.status),
       partial:{entries:partialCache.entries,computations:partialCache.computations},
       cleared:{entries:cleared.entries,bytes:cleared.bytes},

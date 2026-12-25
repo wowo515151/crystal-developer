@@ -100,6 +100,7 @@ jobs:
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
       - name: Build owned workbench and run one bounded campaign DOM cohort
+        id: cohort
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
@@ -122,6 +123,21 @@ jobs:
               printf '%s\n' 'CAMPAIGN_CACHE_BROWSER_RESULT={"ok":false,"stage":"JS_STARTUP","code":"VERIFIER_NO_RESULT"}'
               status=1
             fi
+            if [[ "$status" == 0 ]]; then
+              # Only fixed-size, bounded numeric rows can enter step metadata.
+              result=${output#CAMPAIGN_CACHE_BROWSER_RESULT=}
+              summary=$(jq -cer --arg revision "$EXPECTED_SHA" --arg probe "$PROBE_ID" '
+                select(.ok == true and .result.sourceCommit == $revision and .result.probeId == $probe) |
+                .result.cacheSummary.acquired.timing.samples |
+                select(length == 6) | map([.retainedUs,.totalUs,.cacheBytes,.bytes,
+                  .requested,.executable,.completed,.hits,.computations]) |
+                select(all(.[][]; type == "number" and . >= 0 and . <= 20000000 and floor == .))' <<< "$result")
+              [[ "${#summary}" -le 512 && "$summary" != *$'\n'* && "$summary" =~ ^[][0-9,]+$ ]]
+              for i in 0 1 2; do
+                pair=$(jq -cer --argjson i "$i" '.[$i * 2 : ($i * 2 + 2)] | select(length == 2)' <<< "$summary")
+                printf 'pair%s=%s\n' "$i" "$pair" >> "$GITHUB_OUTPUT"
+              done
+            fi
             if [[ "$status" != 0 ]]; then
               # The checks API exposes annotations without retrieving console logs.
               # Permit only bounded constant identifiers, never browser text or URLs.
@@ -138,3 +154,21 @@ jobs:
           else
             "$node" --experimental-strip-types scripts/verify-chain-campaign-browser.mjs
           fi
+      - name: 'Campaign cache pair 1 empty then reuse ${{ steps.cohort.outputs.pair0 }}'
+        if: success() && inputs.scope == 'owned-cache'
+        shell: bash
+        env:
+          SAMPLE: ${{ steps.cohort.outputs.pair0 }}
+        run: test -n "$SAMPLE"
+      - name: 'Campaign cache pair 2 empty then reuse ${{ steps.cohort.outputs.pair1 }}'
+        if: success() && inputs.scope == 'owned-cache'
+        shell: bash
+        env:
+          SAMPLE: ${{ steps.cohort.outputs.pair1 }}
+        run: test -n "$SAMPLE"
+      - name: 'Campaign cache pair 3 empty then reuse ${{ steps.cohort.outputs.pair2 }}'
+        if: success() && inputs.scope == 'owned-cache'
+        shell: bash
+        env:
+          SAMPLE: ${{ steps.cohort.outputs.pair2 }}
+        run: test -n "$SAMPLE"

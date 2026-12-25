@@ -18,7 +18,8 @@ const allowedCodes = new Set(['SCOPE','IDENTITY','BROWSER_VERSION','SOURCE_PIN',
 const fixtureStages = new Set(['IMPORT', 'DEFAULT', 'REUSE', 'CANCEL', 'FRESH_AFTER_RESUME', 'IMPORT_INERT', 'INDEPENDENT',
   'ACQUIRED_CACHE_SETUP','ACQUIRED_CACHE_INITIAL','ACQUIRED_CACHE_PARTIAL',
   'ACQUIRED_CACHE_RESUME','ACQUIRED_CACHE_REUSE','ACQUIRED_CACHE_IMPORT',
-  'ACQUIRED_REPEAT_EXPORT','ACQUIRED_REPEAT_COUNTS','ACQUIRED_REPEAT_CLEAR','ACQUIRED_REPEAT_REEXPORT']);
+  'ACQUIRED_REPEAT_EXPORT','ACQUIRED_REPEAT_COUNTS','ACQUIRED_REPEAT_CLEAR','ACQUIRED_REPEAT_REEXPORT',
+  'ACQUIRED_CACHE_TIMING']);
 for (const value of fixtureStages) allowedStages.add(value);
 const fixtureChecks = new Set(['WAIT', 'RUN', 'EXPORT', 'DEFAULT_OFF', 'DEFAULT_EVIDENCE', 'REUSE',
   'FIRST', 'CANCEL_WINDOW', 'PARTIAL', 'CLEAR', 'RESUME', 'OWNER_RESUME', 'FRESH_CACHE_RUN',
@@ -27,6 +28,7 @@ const fixtureChecks = new Set(['WAIT', 'RUN', 'EXPORT', 'DEFAULT_OFF', 'DEFAULT_
   'ACQUIRED_REUSE', 'ACQUIRED_CLEAR_RETAINS', 'ACQUIRED_IMPORT_INERT', 'ACQUIRED_IMPORT_NO_SEED',
   'CACHE_CONTROL', 'CACHE_SELECTION', 'DENOMINATOR', 'ACQUIRED_DENOMINATOR', 'CACHE_COUNTER',
   'REPEAT_IDENTITY', 'REPEAT_ENTRIES', 'REPEAT_HITS', 'REPEAT_COMPUTATIONS', 'REPEAT_CLEAR']);
+for (const key of ['MEASURE_ACTION','MEASURE_CONTROL','MEASURE_EMPTY','MEASURE_BOUNDS','MEASURE_IDENTITY']) fixtureChecks.add(key);
 for (const value of fixtureChecks) allowedCodes.add(value);
 let stage = 'STARTUP';
 let failureStage = null;
@@ -158,6 +160,18 @@ try {
     report.retainedPrior === true && report.importedResume === false && report.importSeed === false &&
     report.independentMounts === true && report.externalRequests === 0, 'REPORT_ASSERTIONS');
   const acquired = report.acquiredCache;
+  // Fixed synthetic cohort. Never forward arbitrary DOM strings into annotations.
+  const timing = acquired?.timing;
+  check(hash(timing?.digest) && Array.isArray(timing.samples) && timing.samples.length === 6 &&
+    timing.samples.every((row, index) => row.pair === Math.floor(index / 2) &&
+      row.mode === (index % 2 ? 'reuse' : 'empty') && row.evidenceSHA256 === timing.digest &&
+      row.requested === 4 && row.executable === 2 && row.completed === 2 &&
+      row.hits === (index % 2 ? 4 : 0) && row.computations === (index % 2 ? 0 : 4) &&
+      Number.isSafeInteger(row.cacheBytes) && row.cacheBytes > 0 && row.cacheBytes <= 1048576 &&
+      Number.isSafeInteger(row.bytes) && row.bytes > 0 && row.bytes <= 1048576 &&
+      Number.isSafeInteger(row.retainedUs) && row.retainedUs > 0 &&
+      Number.isSafeInteger(row.totalUs) && row.totalUs >= row.retainedUs && row.totalUs <= 20000000),
+    'ACQUIRED_CACHE_ASSERTIONS');
   check(acquired?.denominator?.requested === 4 && acquired.denominator.executable === 2 &&
     JSON.stringify(acquired.partialStatuses) === JSON.stringify(['succeeded','ineligible','unavailable','skipped']) &&
     JSON.stringify(acquired.finalStatuses) === JSON.stringify(['succeeded','ineligible','unavailable','succeeded']) &&
@@ -181,7 +195,7 @@ try {
         resumed: report.resumedCache, fresh: report.freshCache, independent: report.otherCache },
       partial: report.partial, resumedRows: report.resumed, acquired: report.acquiredCache },
     profileScope: profile.scope,
-    scope: 'Owned-workbench and standalone campaign cache controls: declared synthetic points plus a separate authored 4-requested/2-executable acquired-study panel. Cache clear, retained resume, repeated cache reuse and inert-import non-seeding only; no live provider retrieval, CPU preemption, durable resume or scientific admission.' };
+    scope: 'Owned-workbench and standalone synthetic campaign controls. Three empty/reused pairs at serial width one include replay from the existing study, retained status and portable JSON export, encoding and readback. Cache bytes count serialized entries, not peak process memory. No provider access, durable resume or scientific admission.' };
 } catch (error) {
   failureStage = stage;
   throw error;
