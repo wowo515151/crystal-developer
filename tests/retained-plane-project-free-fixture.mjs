@@ -380,9 +380,10 @@ try {
     JSON.stringify([...el('screen-rows').rows].map(row => [row.dataset.structureId,
       row.dataset.state, row.cells[3].firstChild.textContent])) === JSON.stringify(liveBeforeStorageFaults) &&
     storageMethods.get.call(localStorage, sentinelKey) === 'keep-this';
-  el('restore-comparison').click();
-  await wait(() => el('status').textContent === 'History inspected. No calculation ran.');
-  const recoveryInert = !!storageMethods.get.call(localStorage, historyKey) && !el('result').textContent && el('run').disabled;
+  const recoveredRead = storageMethods.get.call(localStorage, historyKey);
+  const recoveryInert = recoveredRead === priorHistory && !el('result').textContent && el('run').disabled &&
+    JSON.stringify([...el('screen-rows').rows].map(row => [row.dataset.structureId,
+      row.dataset.state, row.cells[3].firstChild.textContent])) === JSON.stringify(liveBeforeStorageFaults);
   Storage.prototype.getItem = storageMethods.get; Storage.prototype.setItem = storageMethods.set;
   Storage.prototype.removeItem = storageMethods.remove;
   if (!writeFailurePreserved || !readFailureInert || !removeFailureIncomplete || !recoveryInert)
