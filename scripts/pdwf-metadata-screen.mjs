@@ -153,6 +153,8 @@ export function screenPdwfMetadata(request) {
   const reference = request.reference;
   if (reference.cell !== null) {
     captureCell(reference.cell, 'reference');
+    if (reference.siteCount !== reference.cell.sites.length)
+      throw code('Declared site count differs from reference cell.');
     if (reference.cell.periodicity.some((value, axis) => value !== reference.periodicity[axis]))
       throw code('Reference periodicity disagrees with the direct cell.');
   }
@@ -168,6 +170,8 @@ export function screenPdwfMetadata(request) {
     if (ids.has(input.id)) throw code('Duplicate candidate ID.');
     ids.add(input.id);
     string(input.workflow, 'workflow');
+    if (input.phase !== null) string(input.phase, 'candidate phase');
+    if (input.formula !== null) string(input.formula, 'candidate formula');
     const phase = input.phase === null ? missing('Phase') :
       input.phase === reference.phase ? { state: 'matched', reasons: [] } :
         { state: 'mismatch', reasons: ['Phase differs.'] };

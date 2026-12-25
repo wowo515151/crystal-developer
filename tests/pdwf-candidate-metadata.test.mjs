@@ -35,6 +35,19 @@ const candidate = (id, change = {}) => ({
 });
 const run = (...candidates) => screenPdwfMetadata({ reference, candidates });
 
+test('an inconsistent reference and malformed labels cannot masquerade as scientific exclusions', () => {
+  const incorrect = { ...reference, siteCount: 3 };
+  assert.throws(() => screenPdwfMetadata({ reference: incorrect, candidates: [] }), /reference cell/);
+  assert.throws(() => screenPdwfMetadata({ reference: incorrect, candidates: [candidate('same-error', {siteCount: 3})] }),
+    /reference cell/);
+  for (const change of [{phase: false}, {phase: ' '}, {formula: ['Si2']}, {formula: 'Si2\n'}])
+    assert.throws(() => run(candidate('invalid', change)), {code: 'VALIDATION_FAILED'});
+  const unknown = run(candidate('unavailable', {phase: null, formula: null})).rows[0];
+  assert.equal(unknown.disposition, 'unresolved');
+  assert.equal(unknown.checks.phase.state, 'unknown');
+  assert.equal(unknown.checks.formula.state, 'unknown');
+});
+
 test('matches direct Si site, cell, Wannier projection, band and phase controls', () => {
   const report = run(candidate('analytic-40'));
   assert.equal(report.schema, 'pdwf-candidate-metadata-screen@1');
