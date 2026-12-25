@@ -29,11 +29,11 @@
     },
     {
       "path": "apps/headless/src/candidate-terminal-project.ts",
-      "sha256": "92c1e404cf62b09c204efa833b8b57b3f5a8ff933bf16772d3b5eacfb4b2448d"
+      "sha256": "ca32db3701f33b0932a25ae4ffef394a498b652a2d9aa1c75f69dcbecc81c2bd"
     },
     {
       "path": "apps/headless/src/chain-b-replay.ts",
-      "sha256": "7c3fe17e82c82c7c3f55b5ce5f965e5c48fb27dfb5a21b622af7333a44621e3c"
+      "sha256": "93055d89f67e761fa6fb8b10fe05b0b6e6981a15760e2e888b1cb3e83ef5b8a3"
     },
     {
       "path": "apps/headless/src/chain-d-replay.ts",
@@ -81,11 +81,11 @@
     },
     {
       "path": "apps/headless/src/project-research-package.ts",
-      "sha256": "c79acc953fbc268fb0033a044b70995acddaf15c09e5f40ef301251bf4df8b10"
+      "sha256": "ab0cf3148d975ba76545ee134704cc74d1e5906337100b82ca45581fa1cff33f"
     },
     {
       "path": "apps/headless/src/project-session.ts",
-      "sha256": "d52e112f2629c0f3ff26fedb4774608c39de2c83f05fceb00b5fdbc33a2ff159"
+      "sha256": "721b02814d6528cbae31e12cb02124be1a232cd150e1584a79de8747f428f776"
     },
     {
       "path": "apps/headless/src/r1-process.ts",
@@ -105,7 +105,7 @@
     },
     {
       "path": "apps/headless/src/workbench-native-command-console.ts",
-      "sha256": "82bdea2dedec4eeeddd48b3149ac8706c63b2cd91aa8f45bb6c936e91a307b5f"
+      "sha256": "3d3b0ce0d4d0980e6625033d9272982049704e7ce984259b5fb08684455fd8ca"
     },
     {
       "path": "apps/headless/src/workbench-orbital-evidence.ts",
@@ -113,7 +113,7 @@
     },
     {
       "path": "apps/headless/src/workbench-orbital-source.ts",
-      "sha256": "d14d5b92d47c068e964762738bc9c3a87acd433076fd551bd7b643ed7612dcab"
+      "sha256": "db1fb1b9ae91f2f5fd3c7f133da61706a475c1c2bf38b9aa1bced8deb4ccd0e2"
     },
     {
       "path": "apps/web/candidate-proposals/view.mjs",
@@ -125,11 +125,11 @@
     },
     {
       "path": "apps/web/chain-a/entry.mjs",
-      "sha256": "f5ad82ea7df3bbdab6dd46d6beee954e0be2b22306ddc39797a8e61c9345c2c5"
+      "sha256": "b98bfa5d39698c4f7089b7f1d14e086872e9606642992fda29c2ff484b24c2f4"
     },
     {
       "path": "apps/web/chain-a/view.mjs",
-      "sha256": "68f2c52e84a98bdaa1e1662992e4eb68e29b9192642c6ec73868bd272d3509d6"
+      "sha256": "858f8cf69061852b8da4a8c5c0b89c5d2e179cb7598c650d44957f45517fadb1"
     },
     {
       "path": "apps/web/chain-a/workbench-capture.mjs",
@@ -141,11 +141,11 @@
     },
     {
       "path": "apps/web/chain-b/view.mjs",
-      "sha256": "e03abe3eb8149e530ce14be81fbac1035520365d5eb62dbdd9dae229620e8e59"
+      "sha256": "63e7d0baec4425854c4c73edc2f534660ff4da6bba893a6f1ad3f55588084ff0"
     },
     {
       "path": "apps/web/chain-campaign/view.mjs",
-      "sha256": "1314dca1ba1bce77d0e4e32b85b1ca4ce4bb3b7af0c45110c70aa907b68cba77"
+      "sha256": "685cd5237db8a1cf993681b9b7547a76ea3ea089fd7ed9a0214000d107f965b4"
     },
     {
       "path": "apps/web/chain-ceramic/entry.mjs",
@@ -161,7 +161,7 @@
     },
     {
       "path": "apps/web/chain-d/view.mjs",
-      "sha256": "310f2663f03416b1d3aade401e965ef399e6984debdf92ae8d1c9ed0cb29fbe4"
+      "sha256": "be240c97fc40f82fef100d88ce60fd917e4546a5facc6188633471f7e4abe5a7"
     },
     {
       "path": "apps/web/chain-e/view.mjs",
@@ -169,7 +169,7 @@
     },
     {
       "path": "apps/web/chain-f/view.mjs",
-      "sha256": "d18943970478d04a06272a0c5b1cfa288b92767d90eaa7713b7084a4f5efe9dd"
+      "sha256": "8c5f66fa2a946991159de104cbc000a0c41734a2d27f8cc26b1fc92dfed786b5"
     },
     {
       "path": "apps/web/chain-slme/entry.mjs",
@@ -205,15 +205,15 @@
     },
     {
       "path": "apps/web/native-command-console/view.mjs",
-      "sha256": "54135c5054810a503db34da2db6aed692f494e596a4f714db0b746a4b46e5a4f"
+      "sha256": "5d26786dac5c35ff6c11cccbc6e6b68463e052e44b17fa43cbb4e537badbd660"
     },
     {
       "path": "apps/web/orbital-source/view.mjs",
-      "sha256": "e503ac43135aa66ed41c376031691c4ea783d1f2ce605391191e12ce939f3926"
+      "sha256": "ccda4057423785486ccc5951a687be80624bdf783df0c2391587fedd52d04d75"
     },
     {
       "path": "apps/web/owned-workbench/cod-crystal-lookup.mjs",
-      "sha256": "a2c907e8b5d1413910136e3358d0bdb051aba6969791ce445fdc839bf54d7b83"
+      "sha256": "d85f57b0cc4133dbe02a8c1bb9f9b151d806abc7e80737d6178a5e5f3b62da88"
     },
     {
       "path": "apps/web/owned-workbench/cost-draft.mjs",
@@ -221,7 +221,7 @@
     },
     {
       "path": "apps/web/owned-workbench/entry.mjs",
-      "sha256": "79a6f0ef24fb4ce81ef2749fa71160f52b2afb37f5d5009a72bfb6ea471df072"
+      "sha256": "01b9cffdd975084aba02b385ffa3f5ee9710f61d3a3aeb284a7f0930f7b60858"
     },
     {
       "path": "apps/web/owned-workbench/generated-discovery-project.ts",
@@ -237,7 +237,7 @@
     },
     {
       "path": "apps/web/owned-workbench/index.html",
-      "sha256": "7c06791e7faa0d84621e3f67113ed7f663704df471fc27815f3dd8f4f34235fe"
+      "sha256": "fd62400047c6052964745bc828e63f242ce61ebbb2dc6cfab2757fd24bba23a2"
     },
     {
       "path": "apps/web/owned-workbench/preview-examples.mjs",
@@ -245,11 +245,11 @@
     },
     {
       "path": "apps/web/owned-workbench/pubchem-lookup.mjs",
-      "sha256": "184bc66dc71f870d369ceadb42ef7e05182230dbb114a600a2b041c739e40924"
+      "sha256": "556b5476f2bc4ea2940c5c37e91c899569924b1b2f23cade882e6e7a9d62c568"
     },
     {
       "path": "apps/web/owned-workbench/schinke-query.mjs",
-      "sha256": "08780aeb22b166384d44ed05e2f243ff2c2ecca289905e50348e6478346fe10e"
+      "sha256": "d5d159b55a0484deea2baaf68a108e861e27c3f77bb7884267d6bef4696cc47e"
     },
     {
       "path": "apps/web/owned-workbench/workbench.css",
@@ -277,11 +277,11 @@
     },
     {
       "path": "dataviewer/clients/optimade.mjs",
-      "sha256": "4c20b03c222d701158635259759eeb80118fae0125418688daba742a7af6a179"
+      "sha256": "1b21715205a98094fce830a43f182f17a1272d7b12cab069c37af3fd9b5a464e"
     },
     {
       "path": "dataviewer/clients/pubchem-pacing.mjs",
-      "sha256": "45f661e17c01bb1feccefbac7e764616aa5ec10460400e9b0d01ac9eb67c2d35"
+      "sha256": "fe45cd55a43a6584869e92d5051715d69edd33a9ffb08c7fb718217932bdbf3f"
     },
     {
       "path": "dataviewer/clients/pubchem.mjs",
@@ -329,7 +329,7 @@
     },
     {
       "path": "dataviewer/solvers/adapters/chain-b-captured-browser-host.mjs",
-      "sha256": "406bff8fb9573403c0734ecd4643c269c1f95741be2b0c548b9de1b577f95f44"
+      "sha256": "3e0b932e612f088c26336819d002ef29b55eec285699955c7b9c0b1dd3d09619"
     },
     {
       "path": "dataviewer/solvers/adapters/first-party-cell-reciprocal-plane-contract.mjs",
@@ -433,11 +433,11 @@
     },
     {
       "path": "packages/ceramics/src/elastic.ts",
-      "sha256": "dbf7f303c10284bca76651a12ad81fcd124f79e19b96866ff928ab9adff7057b"
+      "sha256": "70949c9f8252d0e95d573dea567921f4b1a8195784faf2a3ad2b61ade90c9b4d"
     },
     {
       "path": "packages/chains/src/candidate-proposal-service.ts",
-      "sha256": "ea6129c5fbb9793d63cc0abd58ce65b21642fc0310858da0939faaabd504189c"
+      "sha256": "6e7b5b12163773223bc51bd9aaebf7b5eb2a177f1d81987ee3928d9648d45f3a"
     },
     {
       "path": "packages/chains/src/chain-a-controller.ts",
@@ -445,7 +445,7 @@
     },
     {
       "path": "packages/chains/src/chain-a-data.ts",
-      "sha256": "4131a655736c1a7b222e2d4edeef27f3ed18ca5423dc2e71dea7c9603b1eabc6"
+      "sha256": "4515c48ea481c0014e32aecece2c2fcca0571c170cd7a3268f914bf8d4469c96"
     },
     {
       "path": "packages/chains/src/chain-a-graph-controller.ts",
@@ -453,7 +453,7 @@
     },
     {
       "path": "packages/chains/src/chain-a-graph.ts",
-      "sha256": "e287f22e1deb12bf95434272cd2e548ad99d8503a4834846df1e0a24e87bccd0"
+      "sha256": "122da8b8d81c46eef69af133f1969d2cc87cfc64c9f06ee825b4d235ac038b4b"
     },
     {
       "path": "packages/chains/src/chain-a-result-cache.ts",
@@ -461,7 +461,7 @@
     },
     {
       "path": "packages/chains/src/chain-a-study.ts",
-      "sha256": "4d57b0a8e614b2293a8652d60c20cb539d1eb1779fe5dc559511bf14ab8a7d92"
+      "sha256": "09364ae00098215a2f1be6eea47413423908970989729dcbff4cd6a11eefcba0"
     },
     {
       "path": "packages/chains/src/chain-a.ts",
@@ -469,7 +469,7 @@
     },
     {
       "path": "packages/chains/src/chain-b-captured-source.ts",
-      "sha256": "e23a9c7459ea42b28ba02eddf72a49292782bef901a01e673f1e65db52b2df2e"
+      "sha256": "789ddc0b298d936e52b31add55e9b48e980b9bec333b168aaeba3eb5b0c9eb3a"
     },
     {
       "path": "packages/chains/src/chain-b-replay.ts",
@@ -477,11 +477,11 @@
     },
     {
       "path": "packages/chains/src/chain-b-study.ts",
-      "sha256": "702870b6f90d21c0b34d63cbb4ad77964b873bcaa812cb5a1aac3bd8b5d5da32"
+      "sha256": "e788b379225e4d284c62ab661441c486fd9a9573bb2ee578b32c70ff6484954b"
     },
     {
       "path": "packages/chains/src/chain-campaign-controller.ts",
-      "sha256": "be61bc8dd23b76326f54935aaa4a1775738e741a262fb7c45fd0b3ab6e8e46a8"
+      "sha256": "1bf443e390f7fea4fbcdead7fef1f66f3fa294396e05dc18affc1be9aff595a6"
     },
     {
       "path": "packages/chains/src/chain-campaign-coverage.ts",
@@ -493,7 +493,7 @@
     },
     {
       "path": "packages/chains/src/chain-campaign.ts",
-      "sha256": "6a0b404d2ad3dff400bc57e68c7be7b9901f63b00e9316a44e1f25649919fe0f"
+      "sha256": "658a29ade9fd10d82551bab4f0647638f543bc3915104a0da507d9d78db3a509"
     },
     {
       "path": "packages/chains/src/chain-ceramic-controller.ts",
@@ -513,7 +513,7 @@
     },
     {
       "path": "packages/chains/src/chain-d.ts",
-      "sha256": "0430caac4de53913228c24728a01086ea57705e6997502b126a4e4956eee64a4"
+      "sha256": "899b095114f86b3f0bfdc22284d29a7297713c5291b1b5cc092e38a5bf83e959"
     },
     {
       "path": "packages/chains/src/chain-declared-detector.ts",
@@ -529,7 +529,7 @@
     },
     {
       "path": "packages/chains/src/chain-executor.ts",
-      "sha256": "ce91ed67514cd37c7989a93821fbf056e06b5b5cdd3cc9cce5c2e8f2188b8958"
+      "sha256": "25419ee5128efdbee9c82c20935ddcc9ebea2eb965f5c897f67318f70174028f"
     },
     {
       "path": "packages/chains/src/chain-f-comparison.ts",
@@ -537,19 +537,19 @@
     },
     {
       "path": "packages/chains/src/chain-f-controller.ts",
-      "sha256": "18820960f0db1c14f28b2d932702ce2ab9487b472fb608362c723d7d0dac02f7"
+      "sha256": "d26e763b3529d80f1359c2b5aa929cd5b4a64ca0bde5ba254f08848707441bc4"
     },
     {
       "path": "packages/chains/src/chain-f-service.ts",
-      "sha256": "d2615dd3f813508f6dc1cd67048f9603a2193702b3f6cf51db161de290885bd6"
+      "sha256": "289265634f42f7ed41cf9212b9a76d70c89b2ca09b65585c5e93d0a191509d07"
     },
     {
       "path": "packages/chains/src/chain-f.ts",
-      "sha256": "771a03c6c35008f5996b5c1a85028b84648e260ebba668371dd5753d752d5bc1"
+      "sha256": "15185de0c195469afbf8ae1d94b4d5321d256ac1a8ae9f1cbf0f271b8ca6cce4"
     },
     {
       "path": "packages/chains/src/chain-outcome.ts",
-      "sha256": "2f894c084d478a955b3b6ad80c241ec98f5d561915fe2047e4a6e5b704186cea"
+      "sha256": "303a0650f10a58ef12701d4119bd070ef6d2e11a705a0d110ffdc83f46778522"
     },
     {
       "path": "packages/chains/src/chain-slme-controller.ts",
@@ -593,7 +593,7 @@
     },
     {
       "path": "packages/chains/src/pubchem-identity-data.ts",
-      "sha256": "6a45582e7969322db07837ee74d2a6cff235e1430bfe9e1a0773579e6489faac"
+      "sha256": "78360d26a6c3213ae642adb323843819cdaf4a6203c531e4b50ffa0bd93f024d"
     },
     {
       "path": "packages/chains/src/pubchem-identity.ts",
@@ -605,7 +605,7 @@
     },
     {
       "path": "packages/contracts/registry.json",
-      "sha256": "9e9ef6cd45538e1e0f66d2962dd69b1789a194123990b3764b20c461ff1628b2"
+      "sha256": "cbedf60115c0e48d16b1930750648de997183bf9d5c2736b580014415a320ad4"
     },
     {
       "path": "packages/contracts/schemas/v1/Diagnostic.schema.json",
@@ -677,11 +677,11 @@
     },
     {
       "path": "packages/core/src/process.ts",
-      "sha256": "735b947fc5a3218599f9981a8b7a291e2dd69bb76859dae68f14bb68d0986374"
+      "sha256": "77716da5791184ba42579aec8742203e3cb9330d0bcdca098b5da52d411e4c36"
     },
     {
       "path": "packages/core/src/properties.ts",
-      "sha256": "a61fd9235e41ef711f73bf66086513677feaeaad4016e2bbacf3a24b3d52bd47"
+      "sha256": "33e9dbb06b630d3ac8854fbc887f6358dc1feb812bd31494b0c3620955f20f91"
     },
     {
       "path": "packages/core/src/rational.ts",
@@ -709,7 +709,7 @@
     },
     {
       "path": "packages/data/src/catalogue.ts",
-      "sha256": "03b25b1d65c694649ae3c38e1c46e8a6b9842fdec05caf45440a4a3d124a4c94"
+      "sha256": "464e298d010c83e040c60311ea91d83bf8c9e69f43c686ea80dd4d4c2b203779"
     },
     {
       "path": "packages/data/src/external-periodic-structure.ts",
@@ -737,7 +737,7 @@
     },
     {
       "path": "packages/data/src/orbital-source-capture.mjs",
-      "sha256": "bfda2224adb38e0a2a0c0edeefdd6da52ace5fdaf967e05d919694aca6ca5c2f"
+      "sha256": "5cb169e48d4584040ad30c62a701f6ea0211cd048acfbf09fe034f0ff3533691"
     },
     {
       "path": "packages/data/src/pack.ts",
@@ -857,7 +857,7 @@
     },
     {
       "path": "packages/projects/src/owned-project-contracts.ts",
-      "sha256": "c43029d2111e638c5710b0ee7c5e3fd1b105017b8f3193b808546dcca5fcf919"
+      "sha256": "6f5dcdfc2ac0f7fda4c7e3f0c09f4a7a7ede7ecb78b30957370312f6af2682ab"
     },
     {
       "path": "packages/projects/src/research-native-synthetic-pack.ts",
@@ -873,7 +873,7 @@
     },
     {
       "path": "packages/projects/src/store.ts",
-      "sha256": "e41bd38c7ce281506815efac642ba4750e7be901814c6aaa5b12fc5b412a7249"
+      "sha256": "306e94849f0a6dcc0b766d9dddf87495a87ce7d5165c238e1c21351c6d87d7cb"
     },
     {
       "path": "packages/ranking/src/ranking.ts",
@@ -885,7 +885,7 @@
     },
     {
       "path": "packages/runner/src/bridge.ts",
-      "sha256": "9384b0825ef741b6d4e60d94015f865f3e878e6af953c19fa19ff9bfd249c1c3"
+      "sha256": "05517abd5354b4d8de22cf715450292c47d9d6b0115fdff95e8d7f356b038169"
     },
     {
       "path": "packages/runner/src/browser-histogram-host.mjs",
@@ -957,7 +957,7 @@
     },
     {
       "path": "scripts/build-owned-workbench.mjs",
-      "sha256": "06dbf6d3c78722ec742db0411f316cdb3b2d7994fc27478b44924cf32cd6db90"
+      "sha256": "2c8e063dfbe2357fc0244f8969dd90d28f1aaf0db52a604c713e6a8dc1018741"
     },
     {
       "path": "scripts/local-static-host.mjs",
@@ -965,7 +965,7 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "9b9d6f399c46bf3b0dfc76fe58c60241e9fde0839af3d9477fa89afe1797f3f9"
+      "sha256": "4b245166b18f085418016baedcf7070cffc2158b9885380a19aec3d2f393dcd0"
     },
     {
       "path": "scripts/verify-generated-discovery-workbench.mjs",
@@ -973,7 +973,7 @@
     },
     {
       "path": "scripts/verify-indexed-source-profile.mjs",
-      "sha256": "1a00d0c0f16c0823264e284af82fef957a0aef15e3977cf78711bb9d17baa967"
+      "sha256": "31aaa0d2fb30c14e18f02b879d705761a67f4b322b43a87a7f14b613d0c97347"
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",
@@ -985,7 +985,7 @@
     },
     {
       "path": "THIRD_PARTY_NOTICES",
-      "sha256": "12a27f931dc9ad5e2e4eef6af4b07ac76abfda08f22a7d8686790cfaad0e083f"
+      "sha256": "4e3ce42604c7cfd0a9bcf94d77a3fb4c892381d06a59aee6f2e0980d983e3595"
     },
     {
       "path": "apps/headless/src/research-import-staging.ts",
@@ -993,7 +993,7 @@
     },
     {
       "path": "apps/web/owned-workbench/project-restore-view.mjs",
-      "sha256": "9ed6858194402815d4bd5bf7eb874d8653fc4f18fabec4dddd931355dffd918e"
+      "sha256": "eb6d688789015a46f6b9b6ccb72d828c75694a5504f8d0d7901393af5dd009ed"
     },
     {
       "path": "apps/web/owned-workbench/declared-detector-project.ts",
