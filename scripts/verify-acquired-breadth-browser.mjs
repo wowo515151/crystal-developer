@@ -130,7 +130,8 @@ try {
   // GitHub's checks API can disclose a bounded assertion name without any raw
   // browser text, retained study data or log downloads. Keep the hard failure.
   if (report?.ok !== true) {
-    const codes = new Set(['REVIEW_DEFAULT','REVIEW_BINDINGS','REVIEW_CASES','REVIEW_PRIVATE_FIELDS',
+    const codes = new Set(['REVIEW_INVENTORY_NOT_PROJECT','REVIEW_INVENTORY_BINDING','REVIEW_INVENTORY_LIMITS','REVIEW_INVENTORY_CASES',
+      'REVIEW_INVENTORY_FIELDS','REVIEW_HISTORICAL_BLANK','REVIEW_DEFAULT','REVIEW_BINDINGS','REVIEW_CASES','REVIEW_PRIVATE_FIELDS',
       'REVIEW_DRAFT_AND_DUPLICATES','REVIEW_EDIT_CLEARS','REVIEW_NOT_PROJECT','REVIEW_PENDING_BLANK',
       'REVIEW_CANCELLED_REOPEN','REVIEW_RESUME_INVALIDATION','REVIEW_CANCELLED','HISTORICAL_REVIEW_CLEARED',
       'REVIEW_TEXT_EMPTY','REVIEW_JSON_INVALID','REVIEW_ROWS','REVIEW_PINS','REVIEW_FIELD_TRUST',
@@ -146,7 +147,7 @@ try {
     '101:3d','102:3d','103:3d'];
   const statuses = ['succeeded','duplicate','succeeded','duplicate','succeeded','succeeded','succeeded','succeeded',
     'ineligible','ineligible','ineligible','ineligible','unavailable','unavailable','unavailable','unavailable'];
-  check(report.ok === true && report.localComparison === true && report.reviewOnly === true && report.authoredProvider === true && report.requested === 16 &&
+  check(report.ok === true && report.inventoryBound === true && report.localComparison === true && report.reviewOnly === true && report.authoredProvider === true && report.requested === 16 &&
     JSON.stringify(report.statuses) === JSON.stringify(statuses) && report.selected === '106' &&
     report.sourceBound === true && report.boundary17Rejected === true && report.priorPreserved === true &&
     report.freshV2Inert === true && report.historicalV1Inert === true && report.partialCompleted === 2 &&

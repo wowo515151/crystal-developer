@@ -1,6 +1,6 @@
 import { CampaignController, inspectCampaign } from '../../../packages/chains/src/chain-campaign-controller.ts';
 import { campaignMethodAvailability } from '../../../packages/chains/src/chain-campaign.ts';
-import { campaignReviewText } from '../../../packages/chains/src/chain-campaign-coverage.ts';
+import { campaignDependencyText, campaignReviewText } from '../../../packages/chains/src/chain-campaign-coverage.ts';
 import { bindProjectFeedback } from '../project-feedback.mjs';
 
 /** Mount the declared synthetic campaign without sharing execution handles between views. */
@@ -35,6 +35,15 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
           <textarea ${part('review-text')} readonly rows="9" autocomplete="off" spellcheck="false"></textarea>
         </label>
         <p ${part('review-status')} role="status"></p>
+        <details ${part('inventory-details')} hidden>
+          <summary>Project contents and coverage omissions</summary>
+          <p>The full portable campaign stores source text and available notices, inputs, definitions and retained results.
+            Coverage JSON carries selected identifiers and hashes only. This separate inventory describes the retained
+            campaign, not the draft. A hash cannot supply a missing record or grant redistribution rights.</p>
+          <label>Dependency inventory, for inspection only
+            <textarea ${part('inventory-text')} readonly rows="10" autocomplete="off" spellcheck="false"></textarea>
+          </label>
+        </details>
       </fieldset>
       <details ${part('raw-stage-details')}><summary>Full retained coverage report (JSON)</summary><pre ${part('stages')}></pre></details>
     </details>
@@ -71,6 +80,9 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
     }
   }
   function clearReview() {
+    el('inventory-details').hidden = true;
+    el('inventory-details').open = false;
+    el('inventory-text').value = '';
     el('review-text').value = '';
     el('review-status').textContent = '';
   }
@@ -318,7 +330,10 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
     clearReview();
     if (disposed || saving || inspecting || state.busy || !state.evidence) return;
     const text = campaignReviewText(state.evidence, state.imported);
-    if (!text) return;
+    const inventory = campaignDependencyText(state.evidence, state.imported);
+    if (!text || !inventory) return;
+    el('inventory-text').value = inventory;
+    el('inventory-details').hidden = false;
     // Bind the visible review to the retained campaign, even when a different
     // uninspected draft is open in the editable project field.
     const output = el('review-text');

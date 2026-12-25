@@ -81,7 +81,7 @@
     "packages/data/src/retained-electronic-candidates.ts": "06fdd01e44fd164de911bb1039c1e7f42ee9cb31a10eaf78e4b0e7afa7000ed5",
     "packages/sdk/src/retained-electronic-candidates-agent.mjs": "1e8126df171a991b2dc15a3d346a2c752295d1a8ca2cc05ed9ac34ae91cff798",
     "packages/sdk/src/retained-electronic-candidates-native.mjs": "48759a71317e559dbd6a3c0333b308479782bc302b0e884b8bb86e9715d6c82f",
-    "scripts/owned-workbench-manifest.json": "2a4dc10944b059c86f229703687a3c172db1ab485fefd5aacc94230eea5b54ca",
+    "scripts/owned-workbench-manifest.json": "ee126f2168df7b3e34ab592ca90728174dc11246f8b36125c5690b3150a97330",
     "tests/retained-plane-workbench-fixture.mjs": "6f142a43deb8b701767a33a915ed40b4178443eefd469f9d6bfca93a9ba9620f",
     "apps/headless/src/retained-electronic-eligibility.ts": "34120f526cd5f2c14c97cade0d5471fc9ebeec62355970d6de60d228640d82fc",
     "packages/data/src/retained-electronic-eligibility.ts": "aaf2f96f45ecc973b035d4cc310062fdd1660581175d5c5e7ef645271b2ebbb1",

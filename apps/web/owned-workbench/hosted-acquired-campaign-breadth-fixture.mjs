@@ -133,6 +133,44 @@ async function exported() {
   const text = c('project').value, evidence = JSON.parse(text).revisions.at(-1).document.authoredRecords[0].evidence;
   return {text, evidence};
 }
+function verifyInventory(evidence, review, imported) {
+  const binding = evidence.manifest.acquisition, field = c('inventory-text');
+  const x = JSON.parse(field.value);
+  check(field.readOnly && !c('inventory-details').hidden && x.format === 'acquired-campaign-dependencies@1' &&
+    x.evidenceSHA256 === review.evidenceSHA256 && x.trust === review.trust &&
+    x.requested === review.stages.requested && x.cases.length === x.requested &&
+    x.manifest.sha256 === review.manifestSHA256 && x.manifest.project === 'included' &&
+    x.capture.sha256 === review.captureSHA256 && x.capture.coverage === 'identity-only' &&
+    x.study.sha256 === review.studySHA256 && x.study.selectedCID === binding.selection.cid &&
+    x.study.selectedArtifactSHA256 === binding.selection.artifactSHA256, 'REVIEW_INVENTORY_BINDING');
+  check(x.method.id === review.method && x.method.bundleSHA256 === review.methodBundleSHA256 &&
+    x.projection.id === review.projection && x.projection.bundleSHA256 === review.projectionBundleSHA256 &&
+    x.method.project === 'identity-only' && x.projection.implementation === 'not bundled' &&
+    x.policy.coverage === 'omitted' && x.policy.concurrency === evidence.manifest.policy.concurrency &&
+    x.export.importResumable === false && x.export.nativeComparison.startsWith(imported ? 'explicit local study' : 'unavailable') &&
+    x.context.completeDependencyClosure === false && x.context.runtimeImageSHA256 === null &&
+    x.context.projectExecutionHandle === false && x.context.toolBinarySHA256 === null &&
+    x.rights.startsWith('unknown') && x.independentValidation === 'unknown' && x.scientificallyQualified === 0,
+    'REVIEW_INVENTORY_LIMITS');
+  for (const [i,r] of x.cases.entries()) {
+    const row = review.cases[i], capture = binding.capture.records[i], available = !('unavailable' in capture);
+    const output = evidence.rows.find(item => item.id === 'cid' + row.cid)?.result;
+    check(r.cid === row.cid && r.duplicateOf === row.duplicateOf && r.status === row.status &&
+      r.source.sha256 === (available ? capture.sha256 : null) && r.source.redistribution === 'unknown' &&
+      r.source.project === (available ? 'included' : 'not-retained') &&
+      r.source.coverage === (available ? 'identity-only' : 'omitted') &&
+      r.projection.inputSHA256 === row.inputSHA256 && r.projection.definitionSHA256 === row.definitionSHA256 &&
+      r.artifactSHA256 === row.artifactSHA256 && r.missing.output === !row.artifactSHA256 &&
+      r.missing.source === !available && r.campaign?.nodes.length === output?.results.length &&
+      (output ? r.campaign.nodes.every((node,j) => node.artifactSHA256 === (output.results[j].artifact?.sha256 ?? null) &&
+        node.operator === output.definition.nodes.find(n=>n.id === output.results[j].id).operator &&
+        node.coverage === (node.terminal && node.artifactSHA256 ? 'identity-only' : 'omitted')) : r.campaign === null),
+      'REVIEW_INVENTORY_CASES');
+  }
+  check(!/https?:|private-unsaved|Bearer |"sdf"|"coordinates"|"receipt"|"value"|"revisions"|"resume"/i.test(field.value) &&
+    !field.value.includes(binding.capture.records[0].sdf) && !field.value.includes(binding.capture.records[0].rights) &&
+    field.value.length < 98304, 'REVIEW_INVENTORY_FIELDS');
+}
 function verifyReview(evidence, imported) {
   const field = c('review-text'), project = c('project'), draft = project.value;
   const priorCalls = calls.length, resumeDisabled = c('resume').disabled;
@@ -143,6 +181,7 @@ function verifyReview(evidence, imported) {
   check(text.length > 0, 'REVIEW_TEXT_EMPTY');
   let review;
   try { review = JSON.parse(text); } catch { throw Error('REVIEW_JSON_INVALID'); }
+  verifyInventory(evidence, review, imported);
   check(field.getAttribute('aria-label')?.includes('editable project draft') &&
     c('review-status').textContent.startsWith(imported ? 'Imported, untrusted' : 'Locally retained') &&
     c('coverage').textContent.startsWith(imported ? 'Imported, untrusted' : 'Local campaign'), 'REVIEW_FIELD_TRUST');
@@ -240,9 +279,10 @@ try {
   const draft = '{"private":"private-unsaved","key":"Bearer test-marker"}';
   c('project').value = draft; c('project').dispatchEvent(new Event('input', { bubbles:true }));
   const portable = verifyReview(e, false);
+  const inventoryDraft = c('inventory-text').value;
   check(c('project').value === draft && portable.includes('cid101'), 'REVIEW_DRAFT_AND_DUPLICATES');
   c('project').value = portable; c('project').dispatchEvent(new Event('input', { bubbles:true }));
-  check(!c('review-text').value, 'REVIEW_EDIT_CLEARS');
+  check(!c('review-text').value && !c('inventory-text').value && c('inventory-details').hidden, 'REVIEW_EDIT_CLEARS');
   c('reopen').click();
   await wait(() => c('status').textContent.startsWith('Project rejected:') ||
     c('status').textContent.startsWith('Imported evidence checked'));
@@ -250,6 +290,14 @@ try {
     c('project').value === portable && !c('review-text').value, 'REVIEW_NOT_PROJECT');
   const unchanged = await exported();
   check(unchanged.evidence.evidenceSHA256 === e.evidenceSHA256, 'REVIEW_EXPORT_STABILITY');
+  c('project').value = inventoryDraft;
+  c('project').dispatchEvent(new Event('input', { bubbles:true }));
+  c('reopen').click();
+  await wait(() => c('status').textContent.startsWith('Project rejected:') ||
+    c('status').textContent.startsWith('Imported evidence checked'));
+  check(c('status').textContent.startsWith('Project rejected:') && c('resume').disabled &&
+    !c('inventory-text').value && c('inventory-details').hidden &&
+    (await exported()).evidence.evidenceSHA256 === e.evidenceSHA256, 'REVIEW_INVENTORY_NOT_PROJECT');
   for (const row of e.acquiredCoverage) {
     const source = e.manifest.acquisition.capture.records.find(r=>r.cid===row.cid);
     check(row.sourceSHA256 === ('unavailable' in source ? null : source.sha256), 'SOURCE_DIGEST');
@@ -395,11 +443,12 @@ try {
   check(c('stage-details').hidden && !c('coverage-report').querySelector('select'), 'HISTORICAL_FILTER_CLEARED');
   check(compare.disabled && !output.textContent && c('resume').disabled, 'COMPARE_NO_HISTORICAL_RUN');
   check(c('review').disabled && !c('review-text').value && !c('review-status').textContent, 'HISTORICAL_REVIEW_CLEARED');
+  check(c('inventory-details').hidden && !c('inventory-text').value, 'REVIEW_HISTORICAL_BLANK');
   const expectedCalls = ['101:3d','109:3d','109:2d','113:3d','113:2d',
     ...ids.slice(0,8).map(cid=>cid+':3d'),
     ...ids.slice(8).flatMap(cid=>[cid+':3d',cid+':2d']), '101:3d','102:3d','103:3d'];
   check(same(calls, expectedCalls), 'PROVIDER_SEQUENCE');
-  report = {ok:true, localComparison:true, reviewOnly:true, authoredProvider:true, requested:16, statuses:expected, selected:'106',
+  report = {ok:true, inventoryBound:true, localComparison:true, reviewOnly:true, authoredProvider:true, requested:16, statuses:expected, selected:'106',
     sourceBound:true, boundary17Rejected:true, priorPreserved:true, freshV2Inert:true, historicalV1Inert:true,
     freshV2SHA256:freshV2.evidence.evidenceSHA256, historicalV1SHA256:historicalEvidence.evidenceSHA256,
     currentMethodBundleSHA256:runtime.campaignMethodBundleSHA256,

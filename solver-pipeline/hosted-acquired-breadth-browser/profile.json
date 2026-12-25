@@ -225,8 +225,8 @@
     },
     {
       "path": "apps/web/chain-campaign/view.mjs",
-      "sha256": "7b7a760f5297394a6fdb30178f9190c80dc381820469813e80840a9676001b0d",
-      "bytes": 22144
+      "sha256": "a3a230505f6dd8f86a6a56858e4160c693846edf8602932799d5b063f758f970",
+      "bytes": 23161
     },
     {
       "path": "apps/web/chain-ceramic/entry.mjs",
@@ -380,8 +380,8 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-acquired-campaign-breadth-fixture.mjs",
-      "sha256": "eb13c9a86e4b336fc7234c3f16a05a7b49487a336ffeb2ee0c0d8ba1c688cce1",
-      "bytes": 29987
+      "sha256": "2767510a5c294ed91e13817c3a6e9a584f3583a91349df9f1d9609698d6751f0",
+      "bytes": 34055
     },
     {
       "path": "apps/web/owned-workbench/hosted-generated-discovery-workbench-fixture.mjs",
@@ -1025,8 +1025,8 @@
     },
     {
       "path": "packages/chains/src/chain-campaign-coverage.ts",
-      "sha256": "50599076173537d05791569f95e43fb6696cb9e6ae1227b8537d12f61b2a2754",
-      "bytes": 7940
+      "sha256": "6dc40184a652febf8faaee252cd6e696be52c9d7c70e2b9ac3d2142a3174dba9",
+      "bytes": 14652
     },
     {
       "path": "packages/chains/src/chain-campaign-project.ts",
@@ -1915,13 +1915,13 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "2a4dc10944b059c86f229703687a3c172db1ab485fefd5aacc94230eea5b54ca",
+      "sha256": "ee126f2168df7b3e34ab592ca90728174dc11246f8b36125c5690b3150a97330",
       "bytes": 65152
     },
     {
       "path": "scripts/verify-acquired-breadth-browser.mjs",
-      "sha256": "3da017a5f5eaf8eb4260b559965c1cbae9332f2b9efcda796dff7eb6e0b7396e",
-      "bytes": 13066
+      "sha256": "e1b067c14639310534d68fb91579dfc9f9c8e68a03b5acebc86d8213137a6041",
+      "bytes": 13268
     },
     {
       "path": "scripts/verify-generated-discovery-workbench.mjs",
