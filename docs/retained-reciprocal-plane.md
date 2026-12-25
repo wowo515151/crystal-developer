@@ -471,16 +471,44 @@ request keys fail validation. The SDK wrapper re-reads the selected structure
 and verifies both structure hash and canonical pack identity before evaluating
 the prerequisites. It never opens the candidate archive.
 
-The report's five electronic inputs are archive identity and digest, orbital
-site order, energy and spin conventions, a weighted k-point grid, and rights
-evidence. For the grid, the accepted shape is
-`{ definition: "explicit-weighted-kpoints", points: [{ fractional: [x,y,z], weight }] , evidence }`.
-Every fractional component must be finite in `[-0.5, 0.5)`, each weight must
-be positive and finite, and the sum must be 1 within `1e-8`. This validates
-only the declared shape and normalization. It does not establish the mesh's
-source, symmetry reduction, convergence, band compatibility, velocities or
-transport suitability. An unsupported grid definition or weights summing to
-0.7 are marked incompatible.
+The five prerequisites are archive identity and digest, orbital site order,
+energy and spin conventions, a weighted k-point grid, and rights evidence.
+For `electronicInputs.orbitalOrder.siteIds`, use each retained site ID exactly
+once and supply the evidence for that order. A permutation can pass this
+check only after the external cell and its sites match the selection. Matching
+the number of sites alone is insufficient. A site list does not identify the
+orbitals on each site.
+
+This example shows the shape of `electronicInputs.grid`. The
+[native request limit](../apps/headless/src/retained-electronic-eligibility.ts)
+applies to the entire selection, external cell and claims together (32,768
+bytes, depth 12 and 2,400 nodes). Supply a bounded declaration that fits
+those limits. Preserve the full mesh separately for independent review.
+
+```json
+{
+  "definition": "explicit-weighted-kpoints",
+  "points": [
+    { "fractional": [0, 0, 0], "weight": 0.25 },
+    { "fractional": [-0.5, 0, 0], "weight": 0.75 }
+  ],
+  "evidence": "Authored input example only"
+}
+```
+
+Use distinct finite fractional triples in `[-0.5, 0.5)` with positive
+finite weights summing to 1 within `1e-8`. Replacing the second triple with
+`[-0, 0, 0]` repeats the first point and makes the grid incompatible even
+though the weights still sum to one. If the source supports combining
+weights, submit one record for that coordinate with its combined weight.
+The checker uses exact numeric equality. It keeps `[1e-12, 0, 0]` distinct
+from the origin and rejects the upper endpoint `[0.5, 0, 0]`.
+
+The [hosted prerequisite cases](../tests/retained-reciprocal-plane/cases.mjs)
+cover this distinction through both the native and agent callers in
+[run 51772182669](https://github.com/wowo515151/crystal-developer/actions/runs/51772182669).
+These checks leave the mesh source, symmetry reduction, convergence,
+band compatibility, velocities and transport suitability unverified.
 
 Even if all five fields are supplied in the expected shape, they are claims:
 the report says `claims-ready-for-independent-review`, marks them
