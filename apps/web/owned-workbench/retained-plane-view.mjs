@@ -717,7 +717,7 @@ export function mountRetainedPlaneView(root, host) {
     clear(); owner = current; revision = current?.state.project.revision;
     studies = undefined;
     el('project-controls').hidden = !current;
-    el('records').textContent = ''; el('package').value = ''; resetInspection();
+    el('records').textContent = ''; el('saved-studies').replaceChildren(); el('package').value = ''; resetInspection();
     choices = [];
     methodCandidateIds = new Set();
     resetCoverage();
@@ -776,7 +776,32 @@ export function mountRetainedPlaneView(root, host) {
       el('formula').disabled = false;
       el('wtb').disabled = false;
       filterStructures();
-    } catch (error) { if (!ctx || ctx.valid()) status(error.message || 'Catalogue unavailable.'); }
+      return true;
+    } catch (error) { if (!ctx || ctx.valid()) status(error.message || 'Catalogue unavailable.'); return false; }
+  }
+  async function selectSavedStudy(entry) {
+    if (entry?.status !== 'integrity-checked-untrusted' || !entry.record?.selection) return;
+    const { structureId, millerIndices } = entry.record.selection;
+    if (typeof structureId !== 'string' || !Array.isArray(millerIndices) || millerIndices.length !== 3 ||
+        millerIndices.some(value => !Number.isSafeInteger(value))) return;
+    const current = host.current();
+    if (!choices.length && !(await load())) return;
+    if (host.current() !== current || !choices.some(choice => choice.structureId === structureId)) {
+      status('Saved selection is unavailable in the current catalogue.'); return;
+    }
+    el('formula').value = ''; el('wtb').value = ''; el('record-query').value = '';
+    filterStructures();
+    const select = el('structure');
+    if (![...select.options].some(option => option.value === structureId)) {
+      status('Saved selection is unavailable in the current catalogue.'); return;
+    }
+    select.value = structureId;
+    select.dispatchEvent(new Event('input'));
+    ['h','k','l'].forEach((part, index) => {
+      el(part).value = String(millerIndices[index]);
+      el(part).dispatchEvent(new Event('input'));
+    });
+    status('Saved selection filled from untrusted history. Check applicability and run explicitly against the current catalogue.');
   }
   async function checkSelection() {
     clear();
@@ -850,6 +875,18 @@ export function mountRetainedPlaneView(root, host) {
       if (host.current() !== current || current.state.project.revision !== rev) return;
       studies = read.entries;
       el('records').textContent = JSON.stringify(read, null, 2);
+      const saved = el('saved-studies');
+      saved.replaceChildren();
+      studies.forEach((entry, index) => {
+        if (entry.status !== 'integrity-checked-untrusted') return;
+        const record = entry.record, button = document.createElement('button');
+        button.type = 'button'; button.dataset.part = 'select-saved-study';
+        button.dataset.recordHash = record.sha256;
+        button.textContent = 'Select saved ' + record.selection.structureId.split(':').at(-2) +
+          ' [' + record.selection.millerIndices.join(', ') + '] · ' + record.sha256.slice(0, 12);
+        button.addEventListener('click', () => { void selectSavedStudy(studies?.[index]); });
+        saved.append(button);
+      });
       compareSaved();
     } catch (error) { status(error.code || error.message || 'Read unavailable.'); }
   }

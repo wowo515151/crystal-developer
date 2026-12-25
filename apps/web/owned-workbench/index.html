@@ -207,7 +207,8 @@
       <div data-part="project-controls" hidden>
         <button type="button" data-part="save" disabled>Save displayed study</button>
         <button type="button" data-part="read">Read saved plane studies</button>
-        <p>Read the studies, then select a structure and run a plane to compare it with saved observations. Only the current build is available. Saved observations remain untrusted.</p>
+        <p>Read the studies, then explicitly select a saved study to fill its structure and Miller indices. Check and run it to compare against the current build. Reading or selecting never calculates. Saved observations remain untrusted.</p>
+        <div data-part="saved-studies" aria-label="Saved plane study selections"></div>
         <div data-part="saved-comparison" role="status"></div>
         <details><summary>Saved plane records</summary><pre data-part="records"></pre></details>
         <p>Export includes project history, source and inputs. Check for private information before sharing.</p>

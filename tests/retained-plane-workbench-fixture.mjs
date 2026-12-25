@@ -113,7 +113,27 @@ async function reopenInertStudy() {
   if (evidence.entries.length !== 2 || evidence.entries[0].record.sha256 !== binding.recordHash ||
       evidence.entries[0].record.projectId !== binding.owner || el('result').textContent ||
       !el('save').disabled || !el('run').disabled) throw Error('RECORD');
-  await report({ ok: true, binding, evidence, savedInIndexedDB: true });
+  phase = 'restored-select';
+  const savedSelection = [...document.querySelectorAll('[data-part="select-saved-study"]')]
+    .find(button => button.dataset.recordHash === binding.recordHash);
+  if (!savedSelection) throw Error('SAVED_SELECTOR_MISSING');
+  savedSelection.click();
+  await wait(() => el('structure').value === evidence.entries[0].record.selection.structureId &&
+    ['h','k','l'].map(part => el(part).value).join(',') === evidence.entries[0].record.selection.millerIndices.join(','));
+  if (el('result').textContent || !el('run').disabled) throw Error('SELECT_RAN_AUTOMATICALLY');
+  el('check').click(); await wait(() => !el('run').disabled && !!el('preview').textContent);
+  if (el('result').textContent) throw Error('CHECK_RAN_AUTOMATICALLY');
+  el('run').click(); await wait(() => !!el('result').textContent);
+  const current = JSON.parse(el('result').textContent);
+  const original = evidence.entries[0].record.observation;
+  if (current.result.inputs.projection.bindingSHA256 !== original.result.inputs.projection.bindingSHA256 ||
+      current.result.outputs[0].artifact.sha256 !== original.result.outputs[0].artifact.sha256 ||
+      current.result.outputs[0].artifact.value.plane.dSpacingAngstrom !== original.result.outputs[0].artifact.value.plane.dSpacingAngstrom ||
+      !el('saved-comparison').textContent.includes('Exact observation match'))
+    throw Error('RESTORED_CURRENT_RECALCULATION_MISMATCH');
+  await report({ ok: true, binding, evidence, savedInIndexedDB: true,
+    restoredSavedSelection: true, noAutomaticCalculation: true, explicitCurrentRecalculation: true,
+    sourceBindingMatched: true, artifactMatched: true, distanceMatched: true });
 }
 async function exportAfterRestart() {
   phase = 'process-restart';
