@@ -928,6 +928,18 @@
       "bytes": 2782
     },
     {
+      "path": "electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz",
+      "gitBlob": "687f341c2ca597fab217d6ad4c8ea47d66c4504f",
+      "sha256": "c4f4607b232ea1e03cd3124e03a733aafddbeb3f96143b5a0f42f53dc244e0a8",
+      "bytes": 184509
+    },
+    {
+      "path": "electronic-pipeline/fixtures/baseline-728871/library.json",
+      "gitBlob": "492e0c97b85703244d572f1a52529725d0b5be64",
+      "sha256": "6bf935d3aa5736a17918667e472ee3e35fef5da9ce94075640115f25459810dd",
+      "bytes": 114778
+    },
+    {
       "path": "LICENSE",
       "gitBlob": "4abbbfb926d7096c4bece6de154f8704deec2c0c",
       "sha256": "12468524be50c3005382b3e49b9656018600eab61992448b54d3fb622e5a9b39",

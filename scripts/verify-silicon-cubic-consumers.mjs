@@ -27,7 +27,9 @@ const check = (condition, code) => { if (!condition) throw Error(code); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const profilePath = 'solver-pipeline/hosted-silicon-cubic-consumers/profile.json';
 const fixture = 'apps/web/owned-workbench/hosted-silicon-cubic-fixture.mjs';
-const phases = new Set(['IDENTITY','SOURCE','NATIVE','BUILD','HOST','BROWSER','FIXTURE','PARITY','CLEANUP']);
+const phases = new Set(['IDENTITY','SOURCE','NATIVE','NATIVE_TRANSPORT_CORE','NATIVE_TRANSPORT_RESULT',
+  'NATIVE_TRANSPORT_SCOPE','NATIVE_TRANSPORT_AGENT','NATIVE_TRANSPORT_NEGATIVE','NATIVE_CUBIC_REFERENCE',
+  'NATIVE_CUBIC_AGENT','NATIVE_CUBIC_RESULT','NATIVE_CUBIC_GUARDS','BUILD','HOST','BROWSER','FIXTURE','PARITY','CLEANUP']);
 let phase = 'IDENTITY';
 
 async function main() {
@@ -47,7 +49,12 @@ async function main() {
   const manifest = JSON.parse(readFileSync('scripts/owned-workbench-manifest.json', 'utf8'));
   check([...manifest.modules, ...manifest.assets, ...manifest.notices, manifest.entry, manifest.html, manifest.style]
     .every(item => pins.has(item.path)) && pins.has(fixture), 'BUILD_INPUT_CLOSURE');
-  phase = 'NATIVE';
+  const fixedBuildInputs = [
+    'electronic-pipeline/fixtures/baseline-728871/library.json',
+    'electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz'
+  ];
+  check(fixedBuildInputs.every(path => pins.has(path)), 'FIXED_BUILD_INPUT_CLOSURE');
+  phase = 'NATIVE_TRANSPORT_CORE';
   const native = [];
   const selectedRetainedRecord = {
     structureId: siliconTransportRetainedStructureId, originalRecord: 'JVASP-1002',
@@ -60,6 +67,7 @@ async function main() {
     sourceResponseBodySHA256: siliconTransportReferenceSHA256, diagonalMicroVPerK: ['-220.00','-225.00','-224.00'] };
   const request = { selectedRetainedRecord, sourceBinding, independentInput };
   const transport = await compareSiliconTransportReproduction(request, sha256Text);
+  phase = 'NATIVE_TRANSPORT_RESULT';
   check(transport.kind === 'silicon-transport-same-source-reproduction-comparison' &&
     transport.sourceResponseBodySHA256 === siliconTransportReferenceSHA256 &&
     JSON.stringify(transport.signedDeltasMicroVPerK) === JSON.stringify([
@@ -67,13 +75,16 @@ async function main() {
       { column: 'yy', independentMinusSource: '-0.970000' },
       { column: 'zz', independentMinusSource: '0.030000' }
     ]), 'TRANSPORT_RESULT');
+  phase = 'NATIVE_TRANSPORT_SCOPE';
   check(transport.interpretation.includes('no acceptance threshold') &&
     transport.interpretation.includes('no independent validation'), 'TRANSPORT_SCOPE');
+  phase = 'NATIVE_TRANSPORT_AGENT';
   const transportCommand = { protocolVersion: 1, requestId: 'silicon-transport:si',
     method: siliconTransportReproductionMethod, arguments: [request] };
   const transportAgent = JSON.parse(await dispatchSiliconTransportAgent(JSON.stringify(transportCommand)));
   check(transportAgent.ok && transportAgent.requestId === transportCommand.requestId &&
     JSON.stringify(transportAgent.value) === JSON.stringify(transport), 'TRANSPORT_AGENT_PARITY');
+  phase = 'NATIVE_TRANSPORT_NEGATIVE';
   const failureCases = [
     ['selection-record', { ...request, selectedRetainedRecord: { ...selectedRetainedRecord, originalRecord: 'JVASP-25' } }, 'RECORD_MISMATCH'],
     ['input-record', { ...request, independentInput: { ...independentInput, record: 'JVASP-25' } }, 'RECORD_MISMATCH'],
@@ -103,16 +114,21 @@ async function main() {
   catch (error) { artifactTamperCode = error.code; }
   check(artifactTamperCode === 'SOURCE_CORRUPT', 'TRANSPORT_ARTIFACT_HASH_TAMPER');
 
+  phase = 'NATIVE_CUBIC_REFERENCE';
   for (const direction of ['100','110','111','311']) {
     const value = await inspectNativeSiliconCubicReference({ direction });
+    phase = 'NATIVE_CUBIC_AGENT';
     const command = { protocolVersion: 1, requestId: 'silicon:' + direction,
       method: 'materials.siliconCubic.inspect', arguments: [{ direction }] };
     const response = JSON.parse(await dispatchSiliconCubicAgent(JSON.stringify(command)));
+    phase = 'NATIVE_CUBIC_RESULT';
     check(response.ok && response.requestId === command.requestId && JSON.stringify(response.value) === JSON.stringify(value), 'AGENT_PARITY');
     check(Math.abs(value.result.differenceGPa) <= 0.500000001 && value.scientificAdmission === false &&
       value.experimentalValidation === false && value.source.temperatureK === null, 'REFERENCE');
     native.push(value);
+    phase = 'NATIVE_CUBIC_REFERENCE';
   }
+  phase = 'NATIVE_CUBIC_GUARDS';
   const abort = new AbortController(); abort.abort();
   for (const [request, signal] of [[{ direction: '101' }, undefined], [{ direction: '100', extra: true }, undefined], [{ direction: '100' }, abort.signal]]) {
     let rejected = false;
