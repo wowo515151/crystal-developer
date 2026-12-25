@@ -144,6 +144,9 @@ try {
       report.storageFaults?.recoveredForget === true && report.storageFaults?.successfulWriteAfterRecovery === true &&
       report.storageFaults?.quotaException === true && report.storageFaults?.existingRecordPreserved === true &&
       report.storageFaults?.unrelatedKeyPreserved === true, 'BROWSER_STORAGE_FAILURE_CONTRACT');
+    check(isDeepStrictEqual(report.selectionRace?.pattern, ['JVASP-104','JVASP-101','JVASP-104']) &&
+      report.selectionRace.heldBeforeRelease === true && report.selectionRace.staleSelectionRaceBlocked === true &&
+      report.selectionRace.explicitComparisonAfterRace === true, 'BROWSER_A_B_A_SELECTION_RACE');
     check(report.phase === 'forgotten-reload' && report.ok === true && report.absentImmediately === true &&
       report.absentAfterReload === true && report.unrelatedPreserved === true && report.projectless === true &&
       report.livePreserved === true && report.displayCleared === true && report.staleReadCleared === true &&
@@ -192,6 +195,7 @@ try {
       inspectedCells: report.cells.length, inspectedSites: report.cells.reduce((sum, cell) => sum + cell.sites, 0),
       comparison: { completed: 25, excluded: 3, failed: 0, sourceAndArtifactParity: true, explicitResume: true,
         browserReloadHistory: true, inertRestore: true, recomputedEligible: report.recomputedEligible,
+        selectionRace: report.selectionRace,
         digest: sha(Buffer.from(JSON.stringify(report.compared))), comparisonJSONSHA256: comparisonExport.sha256,
         comparisonJSONBytes: comparisonExport.bytes,
         exactJSONRows: true, exactInputsAndOutput: true, redactedProjectAndHistoryMetadata: true,

@@ -282,6 +282,49 @@ try {
   el('eligible-only').click();
   phase = 'compare';
   if (el('compare').disabled) throw Error('SELECTION');
+  const digestPrototype = Object.getPrototypeOf(crypto.subtle);
+  const digestDescriptor = Object.getOwnPropertyDescriptor(digestPrototype, 'digest');
+  const nativeDigest = digestPrototype.digest;
+  let holdNextDigest = true, releaseHeldDigest;
+  Object.defineProperty(digestPrototype, 'digest', { ...digestDescriptor, value: function (...args) {
+    if (!holdNextDigest) return nativeDigest.apply(this, args);
+    holdNextDigest = false;
+    return new Promise((resolve, reject) => {
+      releaseHeldDigest = () => nativeDigest.apply(this, args).then(resolve, reject);
+    });
+  } });
+  const historyBeforeSelectionRace = localStorage.getItem(historyKey);
+  el('compare').click();
+  await wait(() => typeof releaseHeldDigest === 'function');
+  const selectedStructure = id => {
+    const option = [...el('structure').options].find(item => item.value.endsWith(':' + id + ':structure'));
+    if (!option) throw Error('SELECTION');
+    return option.value;
+  };
+  const selectionA = selectedStructure('JVASP-104'), selectionB = selectedStructure('JVASP-101');
+  el('structure').value = selectionA; el('structure').dispatchEvent(new Event('input'));
+  el('structure').value = selectionB; el('structure').dispatchEvent(new Event('input'));
+  el('structure').value = selectionA; el('structure').dispatchEvent(new Event('input'));
+  const switchedBackBeforeRelease = el('structure').value === selectionA;
+  releaseHeldDigest();
+  await wait(() => el('comparison').textContent.includes('stopped'));
+  const staleSelectionRaceBlocked = switchedBackBeforeRelease && !el('comparison-export').value &&
+    localStorage.getItem(historyKey) === historyBeforeSelectionRace &&
+    ![...el('screen-rows').rows].some(row => row.dataset.state === 'completed') &&
+    !el('result').textContent && el('run').disabled;
+  Object.defineProperty(digestPrototype, 'digest', digestDescriptor);
+  if (!staleSelectionRaceBlocked) throw Error('SELECTION_A_B_A_STALE_WRITE');
+  el('formula').value = ''; el('formula').dispatchEvent(new Event('input'));
+  el('screen').click();
+  await wait(() => !el('screen-panel').hidden);
+  el('compare').click();
+  await wait(() => el('comparison').textContent.includes('25 completed'));
+  const explicitComparisonAfterRace = [...el('screen-rows').rows].filter(row => row.dataset.state === 'completed').length === 25 &&
+    !el('result').textContent && JSON.parse(el('comparison-export').value).rows.filter(row => row.status === 'completed').length === 25;
+  if (!explicitComparisonAfterRace) throw Error('SELECTION_A_B_A_RECOVERY');
+  filter('');
+  el('screen').click();
+  await wait(() => !el('screen-panel').hidden);
   el('export-comparison').click();
   const withheldExport = JSON.parse(el('comparison-export').value);
   if (withheldExport.rows.filter(row => row.status === 'withheld').length !== 25 ||
@@ -542,7 +585,9 @@ try {
       staleDigestRejected: digestRejected, staleSourceSiteRejected: sourceSiteRejected,
       sameSelectionExplicitRecallInert: recalledPartialInertly },
     indexedCells, absentSi, eligibility,
-    staleWriteCancelled: true }));
+    staleWriteCancelled: true,
+    selectionRace: { pattern: ['JVASP-104', 'JVASP-101', 'JVASP-104'], heldBeforeRelease: true,
+      staleSelectionRaceBlocked, explicitComparisonAfterRace } }));
   sessionStorage.setItem('retained-plane-reload-check', '1');
   location.reload();
   await new Promise(() => {});
@@ -560,7 +605,8 @@ try {
     'PARTIAL_SNAPSHOT_STATUS','PARTIAL_RECALL',
     'EXPORT_WITHHELD','EXPORT_CANCELLED_BEFORE_DISPATCH','EXPORT_CANCELLED_AFTER_DISPATCH',
     'EXPORT_NEXT_RUN_INVALIDATION','EXPORT_ROWS','EXPORT_DISCLOSURE',
-    'EXPORT_PRECISION','EXPORT_INPUT_INVALIDATION','EXPORT_SOURCE_BINDING','STORAGE_FAILURE_CONTRACT']);
+    'EXPORT_PRECISION','EXPORT_INPUT_INVALIDATION','EXPORT_SOURCE_BINDING','STORAGE_FAILURE_CONTRACT',
+    'SELECTION_A_B_A_STALE_WRITE','SELECTION_A_B_A_RECOVERY']);
   const code = codes.has(error?.message) ? error.message : /^CELL_COMPARISON_(?:MAP|IDENTITY|UNIT|BASIS|DUPLICATE|MALFORMED)(?:_(?:MAP|IDENTITY|UNIT|BASIS|DUPLICATE|MALFORMED))*$/.test(error?.message ?? '')
     ? error.message : error?.message === 'TIMEOUT' ? 'TIMEOUT' : 'UNCLASSIFIED';
   await report({ ok: false, phase, code });
