@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { test } from 'node:test';
+
+// Exercise only the host-side accounting closure. No page, network, procfs or solver.
+const source = readFileSync(new URL('../scripts/check-pubchem-mmff94-performance.mjs', import.meta.url), 'utf8');
+const start = source.indexOf('function createChromeMemoryBudget(');
+const stop = source.indexOf('// Installed before application code.', start);
+assert.ok(start > 0 && stop > start);
+
+function observer() {
+  let tick, reads = 0, delayed;
+  const context = {
+    setInterval(callback, ms) { assert.equal(ms, 20); tick = callback; return 1; },
+    clearInterval() { tick = null; },
+    async chromeSessionBudgetSample() {
+      const ordinal = ++reads;
+      if (delayed) await delayed;
+      const rssKiB = 100 * ordinal;
+      return { atMs: ordinal * 20, pidsListed: 1, processes: [{ key: '10:8', pid: 10, rssKiB, hwmKiB: rssKiB }],
+        rssSumKiB: rssKiB, vanishedBeforeRead: 0, invalidRecords: [], inaccessible: [], readErrors: [] };
+    }
+  };
+  const budget = runInNewContext(source.slice(start, stop) + '\ncreateChromeMemoryBudget(10)', context,
+    { timeout: 1000, contextCodeGeneration: { strings: false, wasm: false } });
+  return { budget, reads: () => reads, tick: () => tick(), delay() {
+    let release;
+    delayed = new Promise(resolve => { release = resolve; });
+    return () => { delayed = null; release(); };
+  } };
+}
+const label = 'warm-compute-slots-2-wave-1';
+
+test('a poll begun before the final reply cannot stand in for the closing read', async () => {
+  const { budget, tick, delay, reads } = observer();
+  try {
+    tick();
+    assert.equal(reads(), 0);
+    assert.ok((await budget.begin(label)).ok);
+    assert.equal(reads(), 1);
+    const release = delay();
+    tick();
+    tick();
+    const ending = budget.end(label);
+    assert.equal(reads(), 2);
+    release();
+    const { phase } = await ending;
+    assert.equal(phase.complete, true);
+    assert.equal(phase.sampleCount, 3);
+    assert.equal(phase.maxSampledAggregateRssKiB, 300);
+    assert.equal(phase.sumObservedProcessVmHwmIncreaseKiB, 200);
+    assert.equal(phase.simultaneousPeakClaim, false);
+    tick();
+    assert.equal(reads(), 3);
+  } finally { budget.stop(); }
+});
+
+test('teardown closes an interrupted phase as incomplete', async () => {
+  const { budget } = observer();
+  try {
+    assert.ok((await budget.begin(label)).ok);
+    assert.equal((await budget.end('pool-start-slots-1-wave-1')).ok, false);
+    const partial = await budget.finishActive();
+    assert.equal(partial.complete, false);
+    assert.deepEqual([...partial.sampleErrors], ['MISSING_END_MARKER']);
+    assert.equal(budget.summary().incompletePhases, 1);
+    assert.equal(await budget.finishActive(), null);
+  } finally { budget.stop(); }
+});

@@ -681,12 +681,17 @@ function createChromeMemoryBudget(pid) {
     })();
     return samplePromise;
   }
-  timer = setInterval(() => { void sample(); }, 20);
+  // A periodic read may have started before the last worker reply. Drain it
+  // first so the final sample enumerates PIDs after the end marker.
+  async function sampleBoundary() {
+    if (samplePromise) await samplePromise;
+    await sample();
+  }
+  timer = setInterval(() => { if (active) void sample(); }, 20);
   return {
     async begin(label) {
       if (active || !/^(fresh-worker|pool-start|warm-compute)-slots-[124]-wave-[12]$/.test(label))
         return { ok: false, code: 'PHASE_STATE' };
-      await sample();
       const phase = { label, samples: [], processes: new Map(), hwmMaximums: new Map(),
         errors: [], inaccessible: 0, accessFailureCodes: {}, vanishedBeforeRead: 0,
         invalidRecords: 0, invalidRecordCodes: {}, readErrors: 0, readErrorCodes: {}, maxGapMs: 0 };
@@ -697,7 +702,7 @@ function createChromeMemoryBudget(pid) {
     },
     async end(label) {
       if (!active || active.label !== label) return { ok: false, code: 'PHASE_STATE' };
-      await sample();
+      await sampleBoundary();
       const phase = active;
       active = null;
       const baseline = new Map(phase.samples[0]?.processes.map(row => [row.key, row.hwmKiB]) || []);
@@ -716,7 +721,7 @@ function createChromeMemoryBudget(pid) {
         maxSampledProcessCount: Math.max(0, ...phase.samples.map(row => row.pidsListed)),
         distinctObservedProcessLifetimes: phase.processes.size,
         maxSampledAggregateRssKiB: rssPeak,
-        aggregateMethod: 'sum of sampled VmRSS across the session PIDs; status reads are serial',
+        aggregateMethod: 'sum of sampled VmRSS across the session PIDs; parallel reads are not atomic',
         vmHwmAggregation: 'per-process phase increases summed, not simultaneous; shared pages may count more than once',
         rssIncludesSharedPages: true,
         sumObservedProcessVmHwmIncreaseKiB: hwmIncrease,
@@ -736,6 +741,7 @@ function createChromeMemoryBudget(pid) {
     },
     async finishActive() {
       if (!active) return null;
+      active.errors.push('MISSING_END_MARKER');
       const result = await this.end(active.label);
       return result.phase || null;
     },
@@ -749,7 +755,7 @@ function createChromeMemoryBudget(pid) {
           omittedProcessRows: Math.max(0, sample.processes.length - retained.length),
           sumPerProcessLifetimeVmHwmKiB: sample.hwmSumKiB,
           vanishedBeforeRead: sample.vanishedBeforeRead, inaccessible: sample.inaccessible,
-          aggregateMethod: 'single checkpoint; status reads are serial; RSS sums include shared pages' };
+          aggregateMethod: 'single checkpoint; parallel reads are not atomic; RSS sums include shared pages' };
         checkpoints.push(checkpoint);
         return checkpoint;
       } catch (error) {
@@ -1256,7 +1262,7 @@ try {
       observer: { requestedCadenceMs: 20, maximumSessionPidsPerSample: 64, checkpointCount: 8,
         maximumCheckpointProcessRows: 12, maximumMemoryPhases: report.memorySchedule.expectedPhases,
         resultJsonMaximumBytes: 1048576 },
-      interpretation: 'Per-process VmHWM lifetime high-water and sampled aggregate VmRSS are separate observations. Neither is an allocation trace or a simultaneous true peak. Process churn between sample requests, serial PID status reads, permissions, shared pages, and unobserved exits limit completeness. Sampling overhead is unmeasured and may affect timings. No Chrome or worker memory quota is configured by this probe.' } :
+      interpretation: 'Per-process VmHWM lifetime high-water and sampled aggregate VmRSS are separate observations. Neither is an allocation trace or a simultaneous true peak. Process churn between sample requests, non-atomic parallel PID reads, permissions, shared pages, and unobserved exits limit completeness. Sampling overhead is unmeasured and may affect timings. No Chrome or worker memory quota is configured by this probe.' } :
       { summary: { phases: 0, incompletePhases: 0, checkpoints: 0, sampleFailures: {}, setupErrors: [] },
         checkpoints: [],
         observer: { requestedCadenceMs: 20, enabled: false, maximumSessionPidsPerSample: 64,

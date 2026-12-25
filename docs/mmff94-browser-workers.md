@@ -139,3 +139,19 @@ collection on the original batches and derives the repeat count from the
 emitted report. The successful third run verified the nine original settings,
 nine counterbalanced warm rounds, output parity, worker cleanup and the
 existing UI fixture.
+
+## Reading a worker memory phase
+
+With process sampling enabled, the host samples the baseline before dispatch.
+The 20 ms timer runs its reads only during a measured phase. If a periodic
+read is still pending when the last reply arrives, the host finishes it and
+starts one more read. This can add observer time after the work completes.
+Each process has a separate read time. Parallel reads of the Chrome session
+can miss short spikes and count shared pages more than once. Compare sampled
+RSS with the per-process lifetime high-water marks separately.
+
+If teardown finds a missing end marker, the phase reports
+`MISSING_END_MARKER` and counts as incomplete even when memory reads succeeded.
+Exclude it from complete comparisons. The deterministic host test uses a
+delayed fake sample to check phase boundaries and interruption. Previous
+measurements retain their original sampling conditions.
