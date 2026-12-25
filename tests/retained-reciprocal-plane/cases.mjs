@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { inspectRetainedStructure } from '../../packages/sdk/src/retained-structure-native.mjs';
 import { projectRetainedGeometry } from '../../packages/sdk/src/retained-geometry-native.mjs';
-import { executeRetainedReciprocalPlane, recheckRetainedPlaneHistory } from '../../packages/sdk/src/retained-reciprocal-plane-native.mjs';
+import { executeRetainedReciprocalPlane, recheckRetainedPlaneHistory,
+  recheckRetainedPlaneHistoryEnvelope } from '../../packages/sdk/src/retained-reciprocal-plane-native.mjs';
 import { dispatchRetainedReciprocalPlaneAgent } from '../../packages/sdk/src/retained-reciprocal-plane-agent.mjs';
 import { compareRetainedCell } from '../../packages/sdk/src/retained-cell-correspondence-native.mjs';
 import { dispatchRetainedCellCorrespondenceAgent } from '../../packages/sdk/src/retained-cell-correspondence-agent.mjs';
@@ -167,6 +168,75 @@ export async function runRetainedReciprocalPlaneCases(step) {
       sourceBinding: '0'.repeat(64) } });
     assert.equal(changedBinding.state, 'unknown'); assert.equal(changedBinding.executed, true);
     assert.equal(changedBinding.reason, 'source-selection-binding-changed');
+  });
+  await step('owned-history-envelope-recheck-current-only-and-bounded-agent', async () => {
+    const millerIndices = [0, 1, 0];
+    const listing = await inspectRetainedStructure({ operation: 'list' });
+    const screen = await projectRetainedGeometry({ structureIds: listing.structures.map(row => row.structureId), millerIndices });
+    const chosenId = id('JVASP-104');
+    const live = await executeRetainedReciprocalPlane({ structureId: chosenId, millerIndices });
+    const artifact = live.result.outputs[0].artifact;
+    const rows = await Promise.all(screen.entries.map(async entry => {
+      const applicable = entry.status === 'projected';
+      const selected = entry.structureId === chosenId;
+      const distance = selected ? artifact.value.plane.dSpacingAngstrom : null;
+      const digest = selected ? artifact.sha256 : null;
+      return { structureId: entry.structureId, sites: listing.structures.find(row => row.structureId === entry.structureId).sites,
+        applicable, reason: applicable ? null : entry.reason ?? null, binding: entry.bindingSHA256 ?? null,
+        state: selected ? 'completed' : applicable ? 'pending' : 'excluded', distance,
+        digest, unit: selected ? 'angstrom' : null,
+        valueBindingSHA256: selected ? sha(canonicalPackJson({ schema: 'retained-plane-history-result@2',
+          distance, unit: 'angstrom', artifactSHA256: digest })) : null };
+    }));
+    const body = { schema: 'retained-plane-history@3', projectId: null,
+      pack: { id: 'crystal:real:curated-v1', version: 'v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955',
+        manifestSHA256: '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3' }, millerIndices, rows };
+    const envelopeText = JSON.stringify({ body, sha256: sha(canonicalPackJson(body)) });
+    assert.ok(envelopeText.length <= 65536);
+    const rechecked = await recheckRetainedPlaneHistoryEnvelope(envelopeText, { structureId: chosenId, millerIndices });
+    assert.equal(rechecked.schema, 'retained-plane-history-recheck@2');
+    assert.equal(rechecked.envelopeSchema, 'retained-plane-history@3');
+    assert.equal(rechecked.state, 'matched'); assert.equal(rechecked.executed, true);
+    assert.equal(rechecked.trust, 'caller-unverified'); assert.equal(rechecked.current.structureId, chosenId);
+    const selected = rows.find(row => row.structureId === chosenId);
+    const selectedSummary = { current: { structureId: chosenId, millerIndices }, retained: {
+      structureId: selected.structureId, millerIndices, sourceBinding: selected.binding, state: selected.state,
+      distance: selected.distance, unit: selected.unit, digest: selected.digest, pack: body.pack } };
+    const commandText = JSON.stringify({ protocolVersion: 1, requestId: 'history-envelope-test',
+      method: 'catalogue.retained-plane-history-recheck', arguments: [selectedSummary] });
+    assert.equal(inspectJson(JSON.parse(commandText), { maxBytes: 4096, maxDepth: 6, maxNodes: 32 }).nodes, 27);
+    const agent = JSON.parse(await dispatchRetainedReciprocalPlaneAgent(commandText));
+    assert.equal(agent.ok, true); assert.equal(agent.value.state, 'matched');
+    assert.equal(agent.value.trust, 'caller-unverified'); assert.equal(agent.value.current.digest, artifact.sha256);
+
+    const tampered = JSON.parse(envelopeText); tampered.body.rows.find(row => row.structureId === chosenId).distance *= 2;
+    await assert.rejects(recheckRetainedPlaneHistoryEnvelope(JSON.stringify(tampered), { structureId: chosenId, millerIndices }));
+    const different = JSON.parse(envelopeText);
+    const differentRow = different.body.rows.find(row => row.structureId === chosenId);
+    differentRow.distance *= 2;
+    differentRow.valueBindingSHA256 = sha(canonicalPackJson({ schema: 'retained-plane-history-result@2',
+      distance: differentRow.distance, unit: differentRow.unit, artifactSHA256: differentRow.digest }));
+    different.sha256 = sha(canonicalPackJson(different.body));
+    const differentResult = await recheckRetainedPlaneHistoryEnvelope(JSON.stringify(different), { structureId: chosenId, millerIndices });
+    assert.equal(differentResult.state, 'different'); assert.equal(differentResult.executed, true);
+    await assert.rejects(recheckRetainedPlaneHistoryEnvelope(envelopeText, { structureId: chosenId, millerIndices: [1, 0, 0] }));
+
+    const partial = JSON.parse(envelopeText);
+    const partialRow = partial.body.rows.find(row => row.structureId === chosenId);
+    Object.assign(partialRow, { state: 'pending', distance: null, digest: null, unit: null, valueBindingSHA256: null });
+    partial.sha256 = sha(canonicalPackJson(partial.body));
+    const partialResult = await recheckRetainedPlaneHistoryEnvelope(JSON.stringify(partial), { structureId: chosenId, millerIndices });
+    assert.equal(partialResult.state, 'unknown'); assert.equal(partialResult.executed, false);
+    const excluded = JSON.parse(envelopeText).body.rows.find(row => !row.applicable);
+    const excludedResult = await recheckRetainedPlaneHistoryEnvelope(envelopeText, { structureId: excluded.structureId, millerIndices });
+    assert.equal(excludedResult.state, 'unknown'); assert.equal(excludedResult.executed, false);
+
+    const duplicate = JSON.parse(envelopeText);
+    duplicate.body.rows[1] = structuredClone(duplicate.body.rows[0]);
+    duplicate.sha256 = sha(canonicalPackJson(duplicate.body));
+    await assert.rejects(recheckRetainedPlaneHistoryEnvelope(JSON.stringify(duplicate), { structureId: chosenId, millerIndices }));
+    await assert.rejects(recheckRetainedPlaneHistoryEnvelope('x'.repeat(65537), { structureId: chosenId, millerIndices }), { code: 'RESOURCE_LIMIT' });
+    await assert.rejects(recheckRetainedPlaneHistoryEnvelope(envelopeText, { structureId: chosenId, millerIndices: [0, 1] }));
   });
   await step('unsupported-invalid-cancelled', async () => {
     await assert.rejects(executeRetainedReciprocalPlane({ structureId: id('JVASP-42723'), millerIndices: [1,0,0] }), { code: 'UNSUPPORTED_CAPABILITY' });

@@ -70,13 +70,13 @@
     "packages/sdk/src/retained-cell-correspondence-native.mjs": "bf72dc51f0236ec9f4b72e4c55fa62403cefe579dacadc57e51f76f137466fb2",
     "packages/sdk/src/retained-geometry-native.mjs": "234378abbf25733960767b999eee4b982c973bc396ba7f565096dc21b48b75d9",
     "packages/sdk/src/retained-reciprocal-plane-agent.mjs": "b976054b3e457a54ef466c6b0cc680fc054f4ca7ad270e059a5e6838bee410f2",
-    "packages/sdk/src/retained-reciprocal-plane-native.mjs": "0dd37d900cf0ed2835f79d21545b2d0fe96ba0f628fccfb0ed2904bec6574d9a",
+    "packages/sdk/src/retained-reciprocal-plane-native.mjs": "9c80d701679d7dff16e2abfd6aac3716ff327aabc9eac7827046ab739fb0e571",
     "packages/sdk/src/retained-structure-native.mjs": "bdcc27ee65a8544eb335583847b41db6d7cb3bc5b60141c92d61a8152d8276d3",
     "recipe-pipeline/semantic-review.ts": "b80806b424e83114e01d3bec17678ba93a9dae5b24e3c62275f5aea3523e5231",
     "reference-pipeline/adopted-pins.json": "83da1909a5100e61739c79c61f5ef6b39183ddf7f1c24fe0e1a731e37bafd459",
     "reference-pipeline/facts.json": "eb59677e1ac65064eff5d9f999f5f6ae5ae0cd26d3e8b21006fe3db6ba9254ce",
     "reference-pipeline/planning-assumptions.json": "ac5d2836ac05345a8b18868e155518849e6ae912627e558a4d2d00958d67b2c2",
-    "tests/retained-reciprocal-plane/cases.mjs": "9f8b56f260da6f1534a132d248f7127148f0028305f30f9f026a3543af19712b",
+    "tests/retained-reciprocal-plane/cases.mjs": "dc5dca596afcd1daade69116942a1fc629e9ee4973cc420801ba77ac0b369bec",
     "apps/headless/src/retained-electronic-candidates.ts": "aedec51bd49ef3f68aa8fc4edb1b9ba911e8386dc9d9efc39d2cff8797e2f9bf",
     "packages/data/src/retained-electronic-candidates.ts": "2a734de677f1ec030ac0ccd18752f9931b4b02e2e26d6d3624c5598d585afa36",
     "packages/sdk/src/retained-electronic-candidates-agent.mjs": "1e8126df171a991b2dc15a3d346a2c752295d1a8ca2cc05ed9ac34ae91cff798",
@@ -344,6 +344,9 @@
     ],
     "packages/sdk/src/retained-reciprocal-plane-native.mjs": [
       "apps/headless/src/retained-reciprocal-plane.ts",
+      "packages/chains/src/sha256.ts",
+      "packages/sdk/src/retained-geometry-native.mjs",
+      "packages/sdk/src/retained-structure-native.mjs",
       "packages/contracts/src/json.ts",
       "packages/imports/src/json.ts"
     ],
@@ -426,6 +429,7 @@
     "installed-sdk-example-projection-and-plane",
     "source-bound-plane-and-sdk-agent",
     "explicit-retained-history-recheck-native-and-agent",
+    "owned-history-envelope-recheck-current-only-and-bounded-agent",
     "unsupported-invalid-cancelled",
     "verified-cell-correspondence-sdk-and-agent",
     "source-bound-electronic-eligibility-and-negative-controls"
