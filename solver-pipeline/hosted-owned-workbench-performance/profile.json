@@ -1005,11 +1005,11 @@
     },
     {
       "path": "scripts/verify-owned-workbench-performance.mjs",
-      "sha256": "b26e03874a0c66dcf57b6c87f105e95cdfa5d85466fec3475a144a070f55f4c8"
+      "sha256": "046450d2fd98f1c18be30a254ca8d3458c01d838a68a61b857e507e5aa714ae8"
     },
     {
       "path": "apps/web/owned-workbench/hosted-workbench-performance-fixture.mjs",
-      "sha256": "a1a2ce8065e95bfbf71e4c404a1c1ae0823658952537e04c4bc26da2a60d0f9a"
+      "sha256": "d5930ccbfa70a16d1671282b1e8a593d7535791b0e24c332924e844fa1ea1e6e"
     }
   ],
   "assets": [

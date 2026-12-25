@@ -59,12 +59,32 @@ try {
     if (request.method === 'POST' && request.url === '/__workbench_performance_result') {
       if (request.headers.origin !== origin || request.headers['x-fixture-nonce'] !== nonce) { response.writeHead(403); response.end(); return; }
       try {
-        let body = ''; for await (const chunk of request) { body += chunk; check(body.length <= 4096, 'REPORT'); }
+        let body = ''; for await (const chunk of request) { body += chunk; check(body.length <= 8192, 'REPORT'); }
         const report = JSON.parse(body);
         check(report.ok === true && report.pass === ['cold','warm'][reports.length] &&
           fields.every(k => Number.isSafeInteger(report[k]) && report[k] >= 0) && report.heapBefore > 0 &&
           report.heapAfter > 0 && report.resources > 20 && report.resources <= 1000 && report.zero <= report.resources, 'REPORT');
-        reports.push(Object.fromEntries(fields.map(k => [k, report[k]])));
+        const plane = report.plane;
+        check(plane && ['elapsedMs','heapBefore','heapAfter','transfer','encoded','decoded','resources']
+          .every(key => Number.isSafeInteger(plane[key]) && plane[key] >= 0) && plane.heapBefore > 0 && plane.heapAfter > 0 &&
+          plane.structureId === 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-116:structure' &&
+          JSON.stringify(plane.millerIndices) === '[1,0,0]' && /^[a-f0-9]{64}$/.test(plane.bindingSHA256) &&
+          /^[a-f0-9]{64}$/.test(plane.structureSHA256) && /^[a-f0-9]{64}$/.test(plane.resultSHA256) &&
+          Number.isFinite(plane.dSpacingAngstrom) && plane.dSpacingAngstrom > 0, 'PLANE_REPORT');
+        if (reports.length === 0) {
+          check(report.firstPlane && report.firstPlane.structureId === plane.structureId &&
+            report.firstPlane.bindingSHA256 === plane.bindingSHA256 &&
+            report.firstPlane.structureSHA256 === plane.structureSHA256 &&
+            report.firstPlane.dSpacingAngstrom === plane.dSpacingAngstrom &&
+            report.firstPlane.resultSHA256 === plane.resultSHA256, 'PLANE_FIRST_REPORT');
+        } else {
+          const first = report.firstPlane;
+          check(first && first.structureId === plane.structureId && JSON.stringify(first.millerIndices) === JSON.stringify(plane.millerIndices) &&
+            first.bindingSHA256 === plane.bindingSHA256 && first.structureSHA256 === plane.structureSHA256 &&
+            first.dSpacingAngstrom === plane.dSpacingAngstrom && first.resultSHA256 === plane.resultSHA256 &&
+            /^[a-f0-9]{64}$/.test(first.recordSHA256), 'PLANE_REPEAT_REPORT');
+        }
+        reports.push({ ...Object.fromEntries(fields.map(k => [k, report[k]])), plane, firstPlane: report.firstPlane });
         response.writeHead(200); response.end('ok');
         if (reports.length === 2) accept();
       } catch { response.writeHead(400); response.end(); reject(Error('REPORT')); }
@@ -97,10 +117,14 @@ try {
   timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
   await outcome;
   output('cold', fields.map(k => reports[0][k])); output('warm', fields.map(k => reports[1][k]));
+  output('plane_first', [reports[0].plane.elapsedMs, reports[0].plane.heapBefore, reports[0].plane.heapAfter,
+    reports[0].plane.transfer, reports[0].plane.encoded, reports[0].plane.decoded, reports[0].plane.resources]);
+  output('plane_repeat', [reports[1].plane.elapsedMs, reports[1].plane.heapBefore, reports[1].plane.heapAfter,
+    reports[1].plane.transfer, reports[1].plane.encoded, reports[1].plane.decoded, reports[1].plane.resources]);
   output('inventory', Object.values(inventory));
   result = { sourceCommit: expected, profileSHA256: sha(profileBytes), buildManifestSHA256: built.manifestSHA256,
     buildFiles: built.files, inventory, cold: reports[0], warm: reports[1],
-    scope: 'Owned emitted workbench on loopback; cold create and warm same-context reopen. Chrome JS heap only, ResourceTiming only; no Pages, physical device or total process measurement.' };
+    scope: 'Owned emitted workbench on loopback; cold project creation and warm same-context reopen. Each report includes one explicit retained JVASP-116 [1,0,0] plane operation. The first saved result is reopened and the repeated run must match its source binding, result digest and spacing. Plane operation elapsed time, Chrome JS heap and operation-window ResourceTiming are separate from project readiness. No Pages, physical device or total process measurement.' };
 } catch (error) {
   if (codes.has(error?.message)) code = error.message;
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'phase=' + phase + '\ncode=' + code + '\n');

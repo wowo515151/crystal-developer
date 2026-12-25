@@ -48,7 +48,7 @@ jobs:
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'a7a9e74c6a6899f3f6c320bf2ef6fead04bd19b747ac7fc4879f8c1cf085138b' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'ff7caa33132756cb46cc237800095e8a24bb8affca0de3033957d81266bd398c' ]]
           jq -e '.version == 1 and .scope == "owned-workbench-performance" and (.files | length) == 252 and (.assets | length) == 23' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
@@ -71,7 +71,7 @@ jobs:
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
           export GIT_NO_LAZY_FETCH=1
-          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-owned-workbench-performance/profile.json --sha-pinned --workbench --runner scripts/verify-owned-workbench-performance.mjs --runner-sha256 b26e03874a0c66dcf57b6c87f105e95cdfa5d85466fec3475a144a070f55f4c8 --fixture apps/web/owned-workbench/hosted-workbench-performance-fixture.mjs | jq -c '{profile,profileGitBlob,files,assets,bytes,buildInputs,resultRoute}'
+          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-owned-workbench-performance/profile.json --sha-pinned --workbench --runner scripts/verify-owned-workbench-performance.mjs --runner-sha256 046450d2fd98f1c18be30a254ca8d3458c01d838a68a61b857e507e5aa714ae8 --fixture apps/web/owned-workbench/hosted-workbench-performance-fixture.mjs | jq -c '{profile,profileGitBlob,files,assets,bytes,buildInputs,resultRoute}'
       - name: Measure emitted workbench cold and warm
         id: browser
         env:
@@ -91,6 +91,10 @@ jobs:
         shell: bash
         run: ':'
       - name: "Warm ready/action ms, heap before/after, transfer/encoded/decoded bytes, resources/zero transfer - ${{ steps.browser.outputs.warm }}"
+        if: ${{ success() }}
+        shell: bash
+        run: ':'
+      - name: "First and repeated retained-plane operation ms, heap and transfer - ${{ steps.browser.outputs.plane_first }} / ${{ steps.browser.outputs.plane_repeat }}"
         if: ${{ success() }}
         shell: bash
         run: ':'
