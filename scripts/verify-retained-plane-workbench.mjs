@@ -116,7 +116,8 @@ try {
     const phase = phases.includes(report.phase) ? report.phase.toUpperCase() : 'UNKNOWN';
     const suffix = typeof report.code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(report.code)
       ? '_' + report.code : '';
-    throw Error('BROWSER_FIXTURE_' + phase + suffix);
+    const diagnostics = report.diagnostic ? '_' + JSON.stringify(report.diagnostic) : '';
+    throw Error('BROWSER_FIXTURE_' + phase + suffix + diagnostics);
   }
   check(report.unsupported === true, 'BROWSER_UNSUPPORTED_ASSERTION');
   check(report.cancelled === true, 'BROWSER_CANCEL_ASSERTION');
