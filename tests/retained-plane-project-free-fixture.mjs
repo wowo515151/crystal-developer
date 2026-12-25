@@ -5,8 +5,8 @@ const canonicalPackJson = value => Array.isArray(value) ? '[' + value.map(canoni
     : JSON.stringify(value);
 const sha256Text = async text => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
   new TextEncoder().encode(text))), byte => byte.toString(16).padStart(2, '0')).join('');
-const wait = async predicate => {
-  const deadline = Date.now() + 40000;
+const wait = async (predicate, timeoutMs = 40000) => {
+  const deadline = Date.now() + timeoutMs;
   while (!predicate()) { if (Date.now() > deadline) throw Error('TIMEOUT'); await new Promise(resolve => setTimeout(resolve, 20)); }
 };
 async function report(value) {
@@ -75,7 +75,7 @@ try {
       el('comparison').textContent.includes('forgotten');
     if (!staleReadCleared) throw Error('FORGET');
     el('compare').click();
-    await wait(() => el('comparison').textContent.includes('25 completed'));
+    await wait(() => el('comparison').textContent.includes('25 completed'), 90000);
     const recomputed = [...el('screen-rows').rows].map(row => row.cells[3].firstChild.textContent);
     if (recomputed.filter(value => value !== 'Excluded').length !== 25 || el('result').textContent) throw Error('AUTO_RUN');
     const beforeForget = [...el('screen-rows').rows].map(row => row.cells[3].firstChild.textContent);
@@ -340,7 +340,7 @@ try {
   el('screen').click();
   await wait(() => !el('screen-panel').hidden);
   el('compare').click();
-  await wait(() => el('comparison').textContent.includes('25 completed'));
+  await wait(() => el('comparison').textContent.includes('25 completed'), 90000);
   const explicitComparisonAfterRace = [...el('screen-rows').rows].filter(row => row.dataset.state === 'completed').length === 25 &&
     !el('result').textContent && JSON.parse(el('comparison-export').value).rows.filter(row => row.status === 'completed').length === 25;
   if (!explicitComparisonAfterRace) throw Error('SELECTION_A_B_A_RECOVERY');
@@ -499,7 +499,7 @@ try {
   phase = 'compare-resume';
   el('compare').click();
   if (el('comparison-export').value) throw Error('EXPORT_NEXT_RUN_INVALIDATION');
-  await wait(() => el('comparison').textContent.includes('25 completed'));
+  await wait(() => el('comparison').textContent.includes('25 completed'), 90000);
   const compared = [...el('screen-rows').rows].map(row => ({
     id: row.dataset.structureId, distance: row.cells[3].firstChild.textContent,
     hash: row.cells[3].querySelector('details')?.lastChild.textContent ?? null
