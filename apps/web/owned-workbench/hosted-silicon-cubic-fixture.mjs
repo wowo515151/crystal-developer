@@ -69,7 +69,7 @@ try {
   check(part('result').textContent === '' && part('status').textContent.includes('cancelled'));
   const transportPanel = byId('silicon-transport-panel');
   const transportPart = name => transportPanel.querySelector('[data-' + name + ']');
-  phase = 'TRANSPORT';
+  phase = 'TRANSPORT_SELECTION';
   await wait(() => transportPart('compare'));
   transportPart('record').value = 'JVASP-1002';
   transportPart('record').dispatchEvent(new Event('change', { bubbles: true }));
@@ -82,11 +82,13 @@ try {
   setTransportInput('xx', '-220.00');
   setTransportInput('yy', '-225.00');
   setTransportInput('zz', '-224.00');
+  phase = 'TRANSPORT_RESULT';
   transportPart('compare').click();
   await wait(() => transportPart('status').textContent.includes('Signed candidate-minus-source') ||
     transportPart('status').textContent.includes('Comparison unavailable'));
   check(transportPart('status').textContent.includes('Signed candidate-minus-source'), 'TRANSPORT_UI_RESULT');
   const transportResult = JSON.parse(transportPart('result').textContent);
+  phase = 'TRANSPORT_BINDING';
   check(transportResult.selectedStructureId === 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-1002:structure' &&
     transportResult.sourceResponseBodySHA256 === '51702770d98933370353c12817139b862aec906b134a39cf744ecc4f19989910' &&
     transportResult.interpretation === 'Computed same-source documentary deltas only; no acceptance threshold or independent validation.' &&
@@ -95,6 +97,7 @@ try {
       { column: 'yy', independentMinusSource: '-0.970000' },
       { column: 'zz', independentMinusSource: '0.030000' }
     ]), 'TRANSPORT_UI_BINDING');
+  phase = 'TRANSPORT_RESET';
   transportPart('record').value = '';
   transportPart('record').dispatchEvent(new Event('change', { bubbles: true }));
   await new Promise(resolve => setTimeout(resolve, 50));

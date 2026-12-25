@@ -29,7 +29,10 @@ const profilePath = 'solver-pipeline/hosted-silicon-cubic-consumers/profile.json
 const fixture = 'apps/web/owned-workbench/hosted-silicon-cubic-fixture.mjs';
 const phases = new Set(['IDENTITY','SOURCE','NATIVE','NATIVE_TRANSPORT_CORE','NATIVE_TRANSPORT_RESULT',
   'NATIVE_TRANSPORT_SCOPE','NATIVE_TRANSPORT_AGENT','NATIVE_TRANSPORT_NEGATIVE','NATIVE_CUBIC_REFERENCE',
-  'NATIVE_CUBIC_AGENT','NATIVE_CUBIC_RESULT','NATIVE_CUBIC_GUARDS','BUILD','HOST','BROWSER','FIXTURE','PARITY','CLEANUP']);
+  'NATIVE_CUBIC_AGENT','NATIVE_CUBIC_RESULT','NATIVE_CUBIC_GUARDS','BUILD','HOST','BROWSER','FIXTURE',
+  'FIXTURE_BOOT','FIXTURE_PROJECT_CONTROLS','FIXTURE_DIRECTIONS','FIXTURE_STALE','FIXTURE_CANCEL',
+  'FIXTURE_TRANSPORT_SELECTION','FIXTURE_TRANSPORT_RESULT','FIXTURE_TRANSPORT_BINDING','FIXTURE_TRANSPORT_RESET',
+  'FIXTURE_UNKNOWN','PARITY','CLEANUP']);
 let phase = 'IDENTITY';
 
 async function main() {
@@ -199,6 +202,16 @@ async function main() {
     timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
     phase = 'FIXTURE';
     const report = await outcome;
+    if (report?.ok !== true) {
+      const fixedPhase = {
+        BOOT: 'FIXTURE_BOOT', PROJECT_CONTROLS: 'FIXTURE_PROJECT_CONTROLS', DIRECTIONS: 'FIXTURE_DIRECTIONS',
+        STALE: 'FIXTURE_STALE', CANCEL: 'FIXTURE_CANCEL', TRANSPORT_SELECTION: 'FIXTURE_TRANSPORT_SELECTION',
+        TRANSPORT_RESULT: 'FIXTURE_TRANSPORT_RESULT', TRANSPORT_BINDING: 'FIXTURE_TRANSPORT_BINDING',
+        TRANSPORT_RESET: 'FIXTURE_TRANSPORT_RESET'
+      }[report?.phase] ?? 'FIXTURE_UNKNOWN';
+      phase = fixedPhase;
+      check(false, 'FIXTURE_REPORT');
+    }
     check(report.ok === true && report.checks >= 10 && report.projectControls && report.staleSuppressed && report.cancelled && Array.isArray(report.rows) && report.transportReset === true, 'FIXTURE');
     phase = 'PARITY';
     check(JSON.stringify(report.rows) === JSON.stringify(native), 'BROWSER_NATIVE_PARITY');
