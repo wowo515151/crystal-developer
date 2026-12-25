@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { inspectRetainedStructure } from '../../packages/sdk/src/retained-structure-native.mjs';
 import { projectRetainedGeometry } from '../../packages/sdk/src/retained-geometry-native.mjs';
-import { executeRetainedReciprocalPlane } from '../../packages/sdk/src/retained-reciprocal-plane-native.mjs';
+import { executeRetainedReciprocalPlane, recheckRetainedPlaneHistory } from '../../packages/sdk/src/retained-reciprocal-plane-native.mjs';
 import { dispatchRetainedReciprocalPlaneAgent } from '../../packages/sdk/src/retained-reciprocal-plane-agent.mjs';
 import { compareRetainedCell } from '../../packages/sdk/src/retained-cell-correspondence-native.mjs';
 import { dispatchRetainedCellCorrespondenceAgent } from '../../packages/sdk/src/retained-cell-correspondence-agent.mjs';
@@ -121,6 +121,44 @@ export async function runRetainedReciprocalPlaneCases(step) {
       const agent = JSON.parse(await dispatchRetainedReciprocalPlaneAgent(command(request)));
       assert.equal(agent.ok, true); assert.deepEqual(agent.value, response);
     }
+  });
+  await step('explicit-retained-history-recheck-native-and-agent', async () => {
+    const structureId = id('JVASP-104'), millerIndices = [0, 1, 0];
+    const live = await executeRetainedReciprocalPlane({ structureId, millerIndices });
+    const projection = live.result.inputs.projection, artifact = live.result.outputs[0].artifact;
+    const pack = { id: 'crystal:real:curated-v1', version: 'v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955',
+      manifestSHA256: '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3' };
+    const retained = { structureId, millerIndices, sourceBinding: projection.bindingSHA256, state: 'completed',
+      distance: artifact.value.plane.dSpacingAngstrom, unit: 'angstrom', digest: artifact.sha256, pack };
+    const request = { current: { structureId, millerIndices }, retained };
+    const matched = await recheckRetainedPlaneHistory(request);
+    assert.equal(matched.state, 'matched'); assert.equal(matched.executed, true);
+    assert.equal(matched.trust, 'caller-unverified'); assert.equal(matched.current.digest, artifact.sha256);
+    const envelope = JSON.stringify({ protocolVersion: 1, requestId: 'history-test',
+      method: 'catalogue.retained-plane-history-recheck', arguments: [request] });
+    const agent = JSON.parse(await dispatchRetainedReciprocalPlaneAgent(envelope));
+    assert.equal(agent.ok, true); assert.deepEqual(agent.value, matched);
+
+    const alteredArtifact = structuredClone(artifact);
+    alteredArtifact.value.plane.dSpacingAngstrom += 0.125;
+    const altered = await recheckRetainedPlaneHistory({ current: request.current, retained: { ...retained,
+      distance: alteredArtifact.value.plane.dSpacingAngstrom, digest: sha(canonicalPackJson(alteredArtifact.value)) } });
+    assert.equal(altered.state, 'different'); assert.equal(altered.reason, 'distance-or-artifact-differs');
+    assert.equal(altered.previous.digest, sha(canonicalPackJson(alteredArtifact.value)));
+
+    const pending = await recheckRetainedPlaneHistory({ current: request.current, retained: { ...retained,
+      state: 'pending', distance: null, unit: null, digest: null } });
+    assert.equal(pending.state, 'unknown'); assert.equal(pending.executed, false); assert.equal(pending.reason, 'previous-pending');
+    const excluded = await recheckRetainedPlaneHistory({ current: request.current, retained: { ...retained,
+      state: 'excluded', distance: null, unit: null, digest: null } });
+    assert.equal(excluded.state, 'unknown'); assert.equal(excluded.executed, false);
+    const mismatch = await recheckRetainedPlaneHistory({ current: request.current, retained: { ...retained,
+      millerIndices: [1, 0, 0] } });
+    assert.equal(mismatch.state, 'unknown'); assert.equal(mismatch.executed, false);
+    const changedBinding = await recheckRetainedPlaneHistory({ current: request.current, retained: { ...retained,
+      sourceBinding: '0'.repeat(64) } });
+    assert.equal(changedBinding.state, 'unknown'); assert.equal(changedBinding.executed, true);
+    assert.equal(changedBinding.reason, 'source-selection-binding-changed');
   });
   await step('unsupported-invalid-cancelled', async () => {
     await assert.rejects(executeRetainedReciprocalPlane({ structureId: id('JVASP-42723'), millerIndices: [1,0,0] }), { code: 'UNSUPPORTED_CAPABILITY' });

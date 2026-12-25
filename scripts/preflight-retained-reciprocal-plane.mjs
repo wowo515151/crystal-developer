@@ -129,6 +129,8 @@ const expectedEdges = [
   ['tests/retained-reciprocal-plane/cases.mjs', ...required.slice(1, 7)],
   ['packages/sdk/src/retained-cell-correspondence-native.mjs', required[7]],
   ['packages/sdk/src/retained-reciprocal-plane-native.mjs', required[9]],
+  ['packages/sdk/src/retained-reciprocal-plane-native.mjs', 'packages/contracts/src/json.ts'],
+  ['packages/sdk/src/retained-reciprocal-plane-native.mjs', 'packages/imports/src/json.ts'],
   ['packages/sdk/src/retained-geometry-native.mjs', required[8]],
   ['packages/sdk/src/retained-structure-native.mjs', required[10]],
   ['apps/headless/src/retained-cell-correspondence.ts', required[11]],
