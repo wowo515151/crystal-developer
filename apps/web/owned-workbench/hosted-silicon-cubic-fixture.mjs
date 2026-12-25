@@ -105,7 +105,16 @@ try {
     transportPart('status').textContent.includes('Selection changed') && transportPart('compare').disabled;
   check(transportReset, 'TRANSPORT_UI_RESET');
   report = { ok: true, checks, rows, projectControls: true, staleSuppressed: true, cancelled: true, transport: transportResult, transportReset };
-} catch { report = { ok: false, phase }; }
+} catch {
+  const signals = globalThis.__cdSiliconBootSignals;
+  report = { ok: false, phase, ...(phase === 'BOOT' ? { boot: {
+    panelPresent: Boolean(panel), inspectPresent: Boolean(panel?.querySelector('[data-inspect]')),
+    syntaxErrorObserved: signals?.syntaxErrorObserved === true,
+    moduleErrorObserved: signals?.moduleErrorObserved === true,
+    resourceErrorObserved: signals?.resourceErrorObserved === true,
+    rejectionObserved: signals?.rejectionObserved === true
+  } } : {}) };
+}
 finally { window.fetch = originalFetch; }
 const nonce = new URL(location.href).searchParams.get('nonce');
 await fetch('/__silicon_cubic_result', { method: 'POST', headers: { 'content-type': 'application/json', 'x-fixture-nonce': nonce }, body: JSON.stringify(report) });

@@ -27,9 +27,13 @@ const check = (condition, code) => { if (!condition) throw Error(code); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const profilePath = 'solver-pipeline/hosted-silicon-cubic-consumers/profile.json';
 const fixture = 'apps/web/owned-workbench/hosted-silicon-cubic-fixture.mjs';
+const bootProbe = 'apps/web/owned-workbench/hosted-silicon-boot-probe.mjs';
 const phases = new Set(['IDENTITY','SOURCE','NATIVE','NATIVE_TRANSPORT_CORE','NATIVE_TRANSPORT_RESULT',
   'NATIVE_TRANSPORT_SCOPE','NATIVE_TRANSPORT_AGENT','NATIVE_TRANSPORT_NEGATIVE','NATIVE_CUBIC_REFERENCE',
-  'NATIVE_CUBIC_AGENT','NATIVE_CUBIC_RESULT','NATIVE_CUBIC_GUARDS','BUILD','HOST','BROWSER','FIXTURE',
+  'NATIVE_CUBIC_AGENT','NATIVE_CUBIC_RESULT','NATIVE_CUBIC_GUARDS','BUILD','HOST','ROUTE_ENTRY','ROUTE_SILICON',
+  'ROUTE_TRANSPORT','MIME_ENTRY','MIME_SILICON','MIME_TRANSPORT','BROWSER','FIXTURE','FIXTURE_BOOT_SYNTAX',
+  'FIXTURE_BOOT_MODULE','FIXTURE_BOOT_RESOURCE','FIXTURE_BOOT_REJECTION','FIXTURE_BOOT_PANEL','FIXTURE_BOOT_CONTROL',
+  'FIXTURE_BOOT_UNKNOWN',
   'FIXTURE_BOOT','FIXTURE_PROJECT_CONTROLS','FIXTURE_DIRECTIONS','FIXTURE_STALE','FIXTURE_CANCEL',
   'FIXTURE_TRANSPORT_SELECTION','FIXTURE_TRANSPORT_RESULT','FIXTURE_TRANSPORT_BINDING','FIXTURE_TRANSPORT_RESET',
   'FIXTURE_UNKNOWN','PARITY','CLEANUP']);
@@ -51,7 +55,7 @@ async function main() {
   for (const file of [...profile.files, ...profile.assets]) check(sha(readFileSync(file.path)) === file.sha256, 'SOURCE_PIN');
   const manifest = JSON.parse(readFileSync('scripts/owned-workbench-manifest.json', 'utf8'));
   check([...manifest.modules, ...manifest.assets, ...manifest.notices, manifest.entry, manifest.html, manifest.style]
-    .every(item => pins.has(item.path)) && pins.has(fixture), 'BUILD_INPUT_CLOSURE');
+    .every(item => pins.has(item.path)) && pins.has(fixture) && pins.has(bootProbe), 'BUILD_INPUT_CLOSURE');
   const fixedBuildInputs = [
     'electronic-pipeline/fixtures/baseline-728871/library.json',
     'electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz'
@@ -161,9 +165,13 @@ async function main() {
       routes.set('/' + item.path, bytes);
     }
     routes.set('/' + fixture, readFileSync(fixture));
+    routes.set('/' + bootProbe, readFileSync(bootProbe));
     const html = routes.get('/index.html').toString('utf8');
     check(html.split('</body>').length === 2, 'HTML_BINDING');
-    routes.set('/index.html', Buffer.from(html.replace('</body>', '<script type="module" src="/' + fixture + '"></script>\n</body>')));
+    const entryTag = '<script type="module" src="./apps/web/owned-workbench/entry.mjs"></script>';
+    check(html.split(entryTag).length === 2, 'HTML_ENTRY');
+    const probed = html.replace(entryTag, '<script type="module" src="/' + bootProbe + '"></script>\n' + entryTag);
+    routes.set('/index.html', Buffer.from(probed.replace('</body>', '<script type="module" src="/' + fixture + '"></script>\n</body>')));
     const nonce = randomBytes(24).toString('hex');
     let accept, reject, origin;
     const outcome = new Promise((yes, no) => { accept = yes; reject = no; });
@@ -191,6 +199,39 @@ async function main() {
     });
     await new Promise((yes, no) => { server.once('error', no); server.listen(0, '127.0.0.1', yes); });
     origin = 'http://127.0.0.1:' + server.address().port;
+    const fixedRouteGroups = [
+      { routePhase: 'ROUTE_ENTRY', mimePhase: 'MIME_ENTRY', members: [
+        ['/index.html', 'text/html'], ['/apps/web/owned-workbench/entry.mjs', 'text/javascript'],
+        ['/apps/web/owned-workbench/workbench.css', 'text/css'], ['/apps/web/owned-workbench/hosted-silicon-boot-probe.mjs', 'text/javascript']
+      ] },
+      { routePhase: 'ROUTE_SILICON', mimePhase: 'MIME_SILICON', members: [
+        ['/apps/web/owned-workbench/silicon-cubic-view.mjs', 'text/javascript'],
+        ['/packages/chains/src/silicon-cubic-service.js', 'text/javascript'],
+        ['/packages/ceramics/src/silicon-cubic-reference.js', 'text/javascript'],
+        ['/packages/ceramics/src/cubic-directional.js', 'text/javascript'],
+        ['/packages/ceramics/data/silicon-cubic-zhang-2014.json', 'application/json']
+      ] },
+      { routePhase: 'ROUTE_TRANSPORT', mimePhase: 'MIME_TRANSPORT', members: [
+        ['/apps/web/owned-workbench/silicon-transport-reproduction-view.mjs', 'text/javascript'],
+        ['/packages/sdk/src/silicon-transport-agent.mjs', 'text/javascript'],
+        ['/packages/data/src/silicon-transport-reproduction.js', 'text/javascript'],
+        ['/packages/data/src/pack.js', 'text/javascript'], ['/packages/contracts/src/json.js', 'text/javascript'],
+        ['/packages/chains/src/sha256.js', 'text/javascript'],
+        ['/packages/data/src/documentary-evidence/nist-jv1002-transport-observation-v1.json', 'application/json']
+      ] }
+    ];
+    for (const group of fixedRouteGroups) {
+      phase = group.routePhase;
+      check(group.members.every(([path]) => routes.has(path)), 'FIXED_ROUTE_TABLE');
+    }
+    for (const group of fixedRouteGroups) {
+      phase = group.mimePhase;
+      for (const [path, mime] of group.members) {
+        const response = await fetch(origin + path, { redirect: 'error', signal: AbortSignal.timeout(5000) });
+        check(response.ok && response.headers.get('content-type')?.startsWith(mime), 'FIXED_ROUTE_MIME');
+        await response.body?.cancel();
+      }
+    }
     phase = 'BROWSER';
     browser = spawn(chrome, ['--headless','--no-first-run','--no-default-browser-check','--disable-background-networking',
       '--disable-component-update','--disable-sync','--disable-extensions',
@@ -209,7 +250,17 @@ async function main() {
         TRANSPORT_RESULT: 'FIXTURE_TRANSPORT_RESULT', TRANSPORT_BINDING: 'FIXTURE_TRANSPORT_BINDING',
         TRANSPORT_RESET: 'FIXTURE_TRANSPORT_RESET'
       }[report?.phase] ?? 'FIXTURE_UNKNOWN';
-      phase = fixedPhase;
+      let safePhase = fixedPhase;
+      if (report?.phase === 'BOOT') {
+        if (report.boot?.syntaxErrorObserved === true) safePhase = 'FIXTURE_BOOT_SYNTAX';
+        else if (report.boot?.moduleErrorObserved === true) safePhase = 'FIXTURE_BOOT_MODULE';
+        else if (report.boot?.resourceErrorObserved === true) safePhase = 'FIXTURE_BOOT_RESOURCE';
+        else if (report.boot?.rejectionObserved === true) safePhase = 'FIXTURE_BOOT_REJECTION';
+        else if (report.boot?.panelPresent !== true) safePhase = 'FIXTURE_BOOT_PANEL';
+        else if (report.boot?.inspectPresent !== true) safePhase = 'FIXTURE_BOOT_CONTROL';
+        else safePhase = 'FIXTURE_BOOT_UNKNOWN';
+      }
+      phase = safePhase;
       check(false, 'FIXTURE_REPORT');
     }
     check(report.ok === true && report.checks >= 10 && report.projectControls && report.staleSuppressed && report.cancelled && Array.isArray(report.rows) && report.transportReset === true, 'FIXTURE');
