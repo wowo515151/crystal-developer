@@ -53,8 +53,9 @@ async function checkReloadedExample() {
   await review(original);
   if (campaign('resume').disabled) throw Error('MISSING_CHECKPOINT');
   async function rows() {
+    campaign('project').value = '';
     campaign('export').click();
-    await wait(() => !campaign('export').disabled);
+    await wait(() => !campaign('export').disabled && campaign('project').value.length > 0);
     const project = JSON.parse(campaign('project').value);
     return project.revisions.at(-1).document.authoredRecords[0].evidence.rows;
   }
