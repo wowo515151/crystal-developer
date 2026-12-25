@@ -127,7 +127,8 @@ async function campaign() {
 }
 async function exported() {
   c('project').value = ''; c('export').click();
-  await wait(() => c('status').textContent === 'Project JSON ready to copy.' || c('status').textContent.startsWith('Export rejected:'));
+  await wait(() => (c('project').value && c('status').textContent === 'Project JSON ready to copy.') ||
+    c('status').textContent.startsWith('Export rejected:'));
   check(c('status').textContent === 'Project JSON ready to copy.', 'EXPORT');
   const text = c('project').value, evidence = JSON.parse(text).revisions.at(-1).document.authoredRecords[0].evidence;
   return {text, evidence};
@@ -136,21 +137,30 @@ function verifyReview(evidence, imported) {
   const field = c('review-text'), project = c('project'), draft = project.value;
   const priorCalls = calls.length, resumeDisabled = c('resume').disabled;
   check(!c('review').disabled && field.readOnly && !field.value, 'REVIEW_DEFAULT');
+  c('stage-details').open = true;
   c('review').click();
-  const text = field.value, review = JSON.parse(text), binding = evidence.manifest.acquisition;
+  const text = field.value, binding = evidence.manifest.acquisition;
+  check(text.length > 0, 'REVIEW_TEXT_EMPTY');
+  let review;
+  try { review = JSON.parse(text); } catch { throw Error('REVIEW_JSON_INVALID'); }
+  check(field.getAttribute('aria-label')?.includes('editable project draft') &&
+    c('review-status').textContent.startsWith(imported ? 'Imported, untrusted' : 'Locally retained') &&
+    c('coverage').textContent.startsWith(imported ? 'Imported, untrusted' : 'Local campaign'), 'REVIEW_FIELD_TRUST');
   check(project.value === draft && c('resume').disabled === resumeDisabled && calls.length === priorCalls &&
     review.format === 'acquired-campaign-coverage-only@1' && review.resumable === false &&
-    review.trust === (imported ? 'imported-untrusted' : 'local-retained') &&
+    review.trust === (imported ? 'imported-untrusted' : 'local-retained'), 'REVIEW_IMPORT_CUSTODY');
+  check(
     review.evidenceSHA256 === evidence.evidenceSHA256 && review.manifestSHA256 === evidence.manifestSHA256 &&
     review.method === evidence.manifest.method && review.methodBundleSHA256 === evidence.manifest.methodBundleSHA256 &&
     review.projection === binding.projectionMethod && review.projectionBundleSHA256 === binding.projectionBundleSHA256 &&
-    review.captureSHA256 === binding.captureSHA256 && review.studySHA256 === binding.studySHA256 &&
+    review.captureSHA256 === binding.captureSHA256 && review.studySHA256 === binding.studySHA256, 'REVIEW_PINS');
+  check(
     review.independentValidation === 'unknown' && review.scientificallyQualified === 0 &&
     review.omitted.length === 5 && review.rights.startsWith('unknown'), 'REVIEW_BINDINGS');
   check(review.stages.requested === evidence.acquiredCoverage.length &&
     review.cases.length === review.stages.requested &&
-    Object.values(review.terminal).reduce((sum,n) => sum + n, 0) === review.stages.requested &&
-    review.cases.every((entry, i) => {
+    Object.values(review.terminal).reduce((sum,n) => sum + n, 0) === review.stages.requested, 'REVIEW_COUNTS');
+  check(review.cases.every((entry, i) => {
       const retained = evidence.acquiredCoverage[i], execution = evidence.rows.find(row => row.id === 'cid' + retained.cid);
       return entry.cid === retained.cid && entry.status === retained.status &&
         entry.duplicateOf === (execution?.duplicateOf ?? null) && entry.selected === retained.selected &&
@@ -230,8 +240,9 @@ try {
   await wait(() => c('status').textContent.startsWith('Project rejected:') ||
     c('status').textContent.startsWith('Imported evidence checked'));
   check(c('status').textContent.startsWith('Project rejected:') && c('resume').disabled &&
-    c('project').value === portable && !c('review-text').value && (await exported()).evidence.evidenceSHA256 === e.evidenceSHA256,
-    'REVIEW_NOT_PROJECT');
+    c('project').value === portable && !c('review-text').value, 'REVIEW_NOT_PROJECT');
+  const unchanged = await exported();
+  check(unchanged.evidence.evidenceSHA256 === e.evidenceSHA256, 'REVIEW_EXPORT_STABILITY');
   for (const row of e.acquiredCoverage) {
     const source = e.manifest.acquisition.capture.records.find(r=>r.cid===row.cid);
     check(row.sourceSHA256 === ('unavailable' in source ? null : source.sha256), 'SOURCE_DIGEST');

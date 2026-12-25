@@ -145,7 +145,7 @@
     },
     {
       "path": "apps/web/chain-campaign/view.mjs",
-      "sha256": "cec647ece849142cf5e1e9749f9ca23c39f1129fcd028af2f5e4aca3e4e48567"
+      "sha256": "ad77df772306590959b3a22621fd5d5f54e5b378bc66cd9d429dada987b76d7b"
     },
     {
       "path": "apps/web/chain-ceramic/entry.mjs",
@@ -965,7 +965,7 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "037728ede987c7319bbc333bd0bd0be505db34fb3de4c0feebe80092546e42ec"
+      "sha256": "a8a1589a8fc5e2941e314ae78f9cedd8474be1f03b2a6ff2f6aaadca53149d08"
     },
     {
       "path": "scripts/verify-generated-discovery-workbench.mjs",

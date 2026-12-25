@@ -127,6 +127,18 @@ try {
     ? 'BROWSER_SANDBOX_UNAVAILABLE' : 'BROWSER_EXIT_' + code)));
   timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
   const report = await outcome;
+  // GitHub's checks API can disclose a bounded assertion name without any raw
+  // browser text, retained study data or log downloads. Keep the hard failure.
+  if (report?.ok !== true) {
+    const codes = new Set(['REVIEW_DEFAULT','REVIEW_BINDINGS','REVIEW_CASES','REVIEW_PRIVATE_FIELDS',
+      'REVIEW_DRAFT_AND_DUPLICATES','REVIEW_EDIT_CLEARS','REVIEW_NOT_PROJECT','REVIEW_PENDING_BLANK',
+      'REVIEW_CANCELLED_REOPEN','REVIEW_RESUME_INVALIDATION','REVIEW_CANCELLED','HISTORICAL_REVIEW_CLEARED',
+      'REVIEW_TEXT_EMPTY','REVIEW_JSON_INVALID','REVIEW_ROWS','REVIEW_PINS','REVIEW_FIELD_TRUST',
+      'REVIEW_EXPORT_STABILITY','REVIEW_COUNTS','REVIEW_IMPORT_CUSTODY','REVIEW_DUPLICATE_BINDING',
+      'WAIT','EXPORT','FRESH_V2_INERT','HISTORICAL_V1_INERT']);
+    const code = codes.has(report?.code) ? report.code : 'OTHER';
+    console.log('::error title=Campaign review check::' + code);
+  }
   const hash = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
   const ids = Array.from({length:16}, (_, i) => String(101 + i));
   const calls = ['101:3d','109:3d','109:2d','113:3d','113:2d',

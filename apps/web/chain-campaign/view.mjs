@@ -284,7 +284,11 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
     if (disposed || saving || inspecting || state.busy || !state.evidence) return;
     const text = campaignReviewText(state.evidence, state.imported);
     if (!text) return;
-    el('review-text').value = text;
+    // Bind the visible review to the retained campaign, even when a different
+    // uninspected draft is open in the editable project field.
+    const output = el('review-text');
+    output.value = text;
+    output.setAttribute('aria-label', 'Retained campaign coverage only, not the editable project draft');
     el('review-status').textContent = state.imported
       ? 'Imported, untrusted campaign. Review text ready to copy.'
       : 'Locally retained campaign. Review text ready to copy.';
