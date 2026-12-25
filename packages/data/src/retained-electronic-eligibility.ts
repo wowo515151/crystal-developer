@@ -45,7 +45,17 @@ export function assessRetainedElectronicEligibility(selection: { structure: any;
   }
   push('unique site correspondence', cellState, cellDetail);
   const evidence = input.electronicInputs as Record<string, unknown>;
-  const required = ['archive', 'orbitalOrder', 'energySpin', 'grid', 'rights'];
+  // Version 1 never interprets supplemental validation or admission claims.
+  const fields = new Map([
+    ['archive', ['fileId', 'sourceArticle', 'bytes', 'sha256']],
+    ['orbitalOrder', ['siteIds', 'evidence']],
+    ['energySpin', ['energyUnit', 'energyZero', 'spinConvention', 'evidence']],
+    ['grid', ['definition', 'points', 'evidence']],
+    ['rights', ['license', 'evidence']]
+  ]);
+  const required = [...fields.keys()];
+  const exact = (value: object, keys: string[]) =>
+    Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
   const extras = Object.keys(evidence).filter(key => !required.includes(key));
   const missing = required.filter(key => !Object.hasOwn(evidence, key));
   for (const name of required) {
@@ -53,6 +63,11 @@ export function assessRetainedElectronicEligibility(selection: { structure: any;
     if (value === undefined) { push(name, 'missing', 'No independent evidence supplied.'); continue; }
     if (!value || typeof value !== 'object' || Array.isArray(value)) { push(name, 'incompatible', 'Evidence must be a structured object.'); continue; }
     const row = value as Record<string, unknown>;
+    const allowed = fields.get(name)!;
+    if (Object.keys(row).some(key => !allowed.includes(key))) {
+      push(name, 'incompatible', 'Unexpected field in this version of the claim. Allowed fields: ' + allowed.join(', ') + '.');
+      continue;
+    }
     if (name === 'archive') {
       const compatible = row.fileId === candidate.fileId && row.sourceArticle === 12473168 && hash(row.sha256) &&
         Number.isSafeInteger(row.bytes) && row.bytes === candidate.bytes;
@@ -79,7 +94,8 @@ export function assessRetainedElectronicEligibility(selection: { structure: any;
       // a sample. Keep nearby but distinct coordinates separate.
       const coordinates = new Set<string>();
       const validPoints = Array.isArray(points) && points.length > 0 && points.length <= 100000 && points.every(point =>
-        point && typeof point === 'object' && !Array.isArray(point) && Array.isArray(point.fractional) && point.fractional.length === 3 &&
+        point && typeof point === 'object' && !Array.isArray(point) && exact(point, ['fractional', 'weight']) &&
+        Array.isArray(point.fractional) && point.fractional.length === 3 &&
         point.fractional.every((x: unknown) => typeof x === 'number' && Number.isFinite(x) && x >= -0.5 && x < 0.5) &&
         typeof point.weight === 'number' && Number.isFinite(point.weight) && point.weight > 0);
       if (validPoints) for (const point of points) coordinates.add(point.fractional.join(','));

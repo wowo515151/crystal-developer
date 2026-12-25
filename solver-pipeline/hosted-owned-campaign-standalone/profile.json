@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "first-party-owned-campaign-standalone",
-  "sourceBase": "21d8e08bc843216454665033c113bf41c62db5df",
+  "sourceBase": "c1d45df7a3d7c26918a9c09050e4f593419b265a",
   "files": [
     {
       "path": "LICENSE",
@@ -1602,8 +1602,8 @@
     },
     {
       "path": "packages/data/src/retained-electronic-eligibility.ts",
-      "gitBlob": "b9ed9a45066174fddd154145a1edab14bcdc5cab",
-      "sha256": "9ed6824dd19985917649aa7699afa06058bf0b390debd1a168c8e53a4b092869"
+      "gitBlob": "6a0fa7e4c0f249d2fc0809b199dab5fba949c633",
+      "sha256": "aaf2f96f45ecc973b035d4cc310062fdd1660581175d5c5e7ef645271b2ebbb1"
     },
     {
       "path": "packages/data/src/retained-structure.ts",
@@ -1922,8 +1922,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "f8feb8b7807b92dcf6c0c94575ecac2e55ffc003",
-      "sha256": "75d6994f2a0c388f22f3d506315d684b05969cf85513343ec329fe29cab0c119",
+      "gitBlob": "97f161a15838436fe8f97fd430ae2633aeb03a51",
+      "sha256": "2a4dc10944b059c86f229703687a3c172db1ab485fefd5aacc94230eea5b54ca",
       "bytes": 65152
     },
     {

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "owned-workbench-performance",
-  "sourceBase": "21d8e08bc843216454665033c113bf41c62db5df",
+  "sourceBase": "c1d45df7a3d7c26918a9c09050e4f593419b265a",
   "files": [
     {
       "path": "apps/headless/commands/chain-d-replay.mjs",
@@ -965,7 +965,7 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "75d6994f2a0c388f22f3d506315d684b05969cf85513343ec329fe29cab0c119"
+      "sha256": "2a4dc10944b059c86f229703687a3c172db1ab485fefd5aacc94230eea5b54ca"
     },
     {
       "path": "scripts/verify-generated-discovery-workbench.mjs",
@@ -1505,7 +1505,7 @@
     },
     {
       "path": "packages/data/src/retained-electronic-eligibility.ts",
-      "sha256": "9ed6824dd19985917649aa7699afa06058bf0b390debd1a168c8e53a4b092869"
+      "sha256": "aaf2f96f45ecc973b035d4cc310062fdd1660581175d5c5e7ef645271b2ebbb1"
     },
     {
       "path": "apps/web/owned-workbench/silicon-transport-reproduction-view.mjs",

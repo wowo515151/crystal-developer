@@ -432,11 +432,14 @@ try {
         const reference = el('eligibility-sites').textContent;
         if (!reference.includes(id) || !reference.endsWith(JSON.stringify(ids))) throw Error('SITE_REFERENCE');
         const input = el('eligibility-inputs');
-        for (const [x, state] of [['-0', 'incompatible'], ['1e-12', 'unverified']]) {
+        for (const [x, state, extra] of [['-0', 'incompatible'], ['1e-12', 'unverified'],
+          ['1e-12', 'incompatible', { validated: true }], ['1e-12', 'incompatible', { alternativeWeight: -1 }]]) {
           const draft = JSON.stringify({
             orbitalOrder: { siteIds: [...ids].reverse(), evidence: 'fixture order only' },
             grid: { definition: 'explicit-weighted-kpoints', evidence: 'fixture weights only',
-              points: [{ fractional: [0,0,0], weight: 0.25 }, { fractional: ['TEST_X',0,0], weight: 0.75 }] }
+              ...(extra?.validated ? extra : {}),
+              points: [{ fractional: [0,0,0], weight: 0.25 },
+                { fractional: ['TEST_X',0,0], weight: 0.75, ...(extra?.alternativeWeight ? extra : {}) }] }
           }).replace('"TEST_X"', x);
           input.value = draft;
           input.dispatchEvent(new Event('input'));
@@ -449,7 +452,8 @@ try {
           if (input.value !== draft || reference !== el('eligibility-sites').textContent ||
               inspected.modelAdmissionCount !== 0 || inspected.decision !== 'prerequisites-incomplete' ||
               !summary.includes('orbitalOrder (unverified)') || !summary.includes('grid (' + state + ')') ||
-              (state === 'incompatible' && !summary.includes('Repeated fractional'))) throw Error('GRID_CHECK');
+              (x === '-0' && !summary.includes('Repeated fractional')) ||
+              (extra?.validated && !summary.includes('Unexpected field'))) throw Error('GRID_CHECK');
         }
         input.value = '{}';
         input.dispatchEvent(new Event('input'));

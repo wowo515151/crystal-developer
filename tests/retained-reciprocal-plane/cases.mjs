@@ -382,6 +382,21 @@ export async function runRetainedReciprocalPlaneCases(step) {
       return value;
     };
     const permutedOrder = structuredClone(claimedInputs);
+    for (const [name, key, value] of [
+      ['archive', 'solverApproved', true], ['orbitalOrder', 'admissionCount', 1],
+      ['energySpin', 'validated', true], ['grid', 'converged', true], ['rights', 'redistribution', 'approved']
+    ]) {
+      const extra = structuredClone(claimedInputs);
+      extra[name][key] = value;
+      const rejected = await orderReport(extra);
+      assert.equal(rejected.decision, 'prerequisites-incomplete');
+      assert.equal(rejected.progress.find(row => row.prerequisite === name).state, 'incompatible');
+    }
+    const conflictingPoint = structuredClone(claimedInputs);
+    conflictingPoint.grid.points[0].alternativeWeight = -1;
+    const pointReport = await orderReport(conflictingPoint);
+    assert.equal(pointReport.decision, 'prerequisites-incomplete');
+    assert.equal(pointReport.progress.find(row => row.prerequisite === 'grid').state, 'incompatible');
     permutedOrder.orbitalOrder.siteIds.reverse();
     assert.equal((await orderReport(permutedOrder)).progress.find(row => row.prerequisite === 'orbitalOrder').state, 'unverified');
     const foreignOrder = structuredClone(claimedInputs);

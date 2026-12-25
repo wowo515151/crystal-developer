@@ -479,6 +479,23 @@ check only after the external cell and its sites match the selection. Matching
 the number of sites alone is insufficient. A site list does not identify the
 orbitals on each site.
 
+Version 1 checks the following exact fields, in any key order. A missing
+claim remains missing. An unexpected field makes the supplied claim
+incompatible, including validation flags and alternative weights.
+
+| Claim | Fields |
+| --- | --- |
+| archive | fileId, sourceArticle, bytes, sha256 |
+| orbitalOrder | siteIds, evidence |
+| energySpin | energyUnit, energyZero, spinConvention, evidence |
+| grid | definition, points, evidence |
+| each grid point | fractional, weight |
+| rights | license, evidence |
+
+Keep supplemental evidence separately until a versioned contract defines
+its meaning. Reinspect the original draft without overwriting its source.
+Existing sealed reports retain their original meaning. No flag can admit a model.
+
 This example shows the shape of `electronicInputs.grid`. The
 [native request limit](../apps/headless/src/retained-electronic-eligibility.ts)
 applies to the entire selection, external cell and claims together (32,768
