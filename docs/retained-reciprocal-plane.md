@@ -31,6 +31,15 @@ all supplied bands for that point and spin in input order. The table marks
 the selected band and uses the supplied energy reference. Editing the
 input clears the comparison until you inspect it again.
 
+The second table holds the band number, spin, site and orbital fixed.
+It lists each distinct supplied fractional k point in first appearance
+order. A missing band or spin leaves an explicit gap. For example, if
+only band 1 was supplied at the second point, selecting band 2 at the
+first point leaves the second energy and all its weights unavailable.
+The same band index can change orbital character through a crossing.
+This comparison supports discrete inspection only. Inferring velocities
+requires additional sampling and a justified band correspondence.
+
 This view reads mutually exclusive diagonal fractions, each in [0,1] with
 sum at most one. It shows the raw site subtotal, individual share and
 unprojected remainder. It never rescales the values. Leave unrelated

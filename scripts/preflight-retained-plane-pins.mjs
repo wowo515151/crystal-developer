@@ -115,10 +115,34 @@ const member = memberPaths(manifest);
 const requested = [...fixed, ...fixedFromWorkflow, ...member];
 if (requested.some(path => !safePath(path))) throw new Error('MALFORMED_ALLOWLIST_PATH');
 const source = readBlobs([...new Set(requested)]);
-const projectFreeFixturePin = '72832ac1a47c339b8db59bc3cbeda782e4d5291e8db2f2c84636e82cf3536d99';
+const projectFreeFixturePin = '0e92aa14cfaa722468966009453331e1e1770c4e62b4a0006d035c1c5a381988';
 if (source.find(item => item.path === 'tests/retained-plane-project-free-fixture.mjs')?.sha256 !== projectFreeFixturePin)
   throw new Error('PROJECT_FREE_FIXTURE_PIN_MISMATCH');
 const sourceByPath = new Map(source.map(x => [x.path, x]));
+// The headless job also consumes the browser fixture and manifest. Validate
+// the enclosing workflow pins before dispatch, including graph-only inputs.
+const graphPath = 'solver-pipeline/hosted-retained-reciprocal-plane/runtime-graph.json';
+const headlessWorkflow = '.github/workflows/retained-reciprocal-plane.yml';
+const runnerPath = 'scripts/check-retained-reciprocal-plane.mjs';
+const headless = readBlobs([graphPath, headlessWorkflow, runnerPath]);
+const jobText = headless.find(item => item.path === headlessWorkflow).bytes.toString('utf8');
+for (const [name, path] of [['PROFILE_SHA256', graphPath], ['RUNNER_SHA256', runnerPath]]) {
+  const pins = [...jobText.matchAll(new RegExp(`^ +${name}: +([a-f0-9]{64}) *\\r?$`, 'gm'))];
+  if (pins.length !== 1 || pins[0][1] !== headless.find(item => item.path === path).sha256)
+    throw new Error('HOSTED_PIN_MISMATCH: ' + path);
+}
+const graph = jsonBlob(graphPath, headless);
+if (graph.schema !== 1 || !graph.files || Array.isArray(graph.files) || typeof graph.files !== 'object')
+  throw new Error('RETAINED_GRAPH_SCHEMA');
+const paths = Object.keys(graph.files);
+for (const required of [manifestPath, 'tests/retained-plane-project-free-fixture.mjs',
+  'apps/web/owned-workbench/retained-plane-view.mjs', 'tests/retained-reciprocal-plane/cases.mjs'])
+  if (!Object.hasOwn(graph.files, required)) throw new Error('RETAINED_GRAPH_MISSING: ' + required);
+const graphSources = new Map(sourceByPath);
+for (const item of readBlobs(paths.filter(path => !sourceByPath.has(path)))) graphSources.set(item.path, item);
+for (const path of paths) {
+  if (graphSources.get(path).sha256 !== graph.files[path]) throw new Error('RETAINED_GRAPH_PIN_MISMATCH: ' + path);
+}
 const memberMismatches = memberDefinitions(manifest).flatMap(item => {
   const actual = sourceByPath.get(item.path);
   if (!actual) throw new Error(`MISSING_MANIFEST_MEMBER: ${item.path}`);
@@ -161,6 +185,7 @@ const consumers = campaignPaths.map(path => {
 const state = memberMismatches.length ? 'HELD_STALE_MANIFEST_MEMBER' : 'PASS';
 console.log(JSON.stringify({ schema: 1, state,
   commit, gitTreeFiles: tree.size, workflowAllowlistPaths: fixedFromWorkflow.length,
+  retainedGraph: { path: graphPath, verifiedFiles: paths.length, workflow: headlessWorkflow, runner: runnerPath },
   workbenchManifest: manifestAudit, campaignConsumers: consumers,
   limitations: ['Static committed-object metadata only; does not run the workbench, solver, browser or GitHub workflow.',
     'Campaign overlap differences are reported as bounded historical drift; their independent sourceBase contract is preserved and no profile pins are rewritten.'] }, null, 2));

@@ -9,7 +9,7 @@
     "apps/headless/src/retained-geometry-projection.ts": "c79a134fa2c161849fcf53610b5980084e6ad42134b16d06645134203f1fca07",
     "apps/headless/src/retained-reciprocal-plane.ts": "c150608a4ce3bda98772a3b701c19dc7737279cf02974681a96ea10bf3114f5b",
     "apps/headless/src/retained-structure-host.ts": "21463e8344a5327c7eef325ad5b2b3636cb404c96b2e888cce72cd790e15e59a",
-    "apps/web/owned-workbench/retained-plane-view.mjs": "add5a8c93ae046ede3fc5adb5e4a793beed452c762cd03e1d357ab38e3674b1e",
+    "apps/web/owned-workbench/retained-plane-view.mjs": "24abbc856dcc94734077b621591dd1dfe964efd4e1bdb342dfde182041dfcb7a",
     "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/compositions_000_ee73941431856fe4.json": "ee73941431856fe4605a41387b9c91159e76b974498b997d46406eaa3c6a69f5",
     "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/literature_9372468ea2c73fcd.json": "9372468ea2c73fcd1b1fb0adf6bb349c30e4a77996f94866ce6c5a526ff14042",
     "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/reference_9ef973f9ccdf8fef.json": "9ef973f9ccdf8fefb2209d0e771e285fc0965887bd14e69761da5f70f264747c",
@@ -81,13 +81,13 @@
     "packages/data/src/retained-electronic-candidates.ts": "06fdd01e44fd164de911bb1039c1e7f42ee9cb31a10eaf78e4b0e7afa7000ed5",
     "packages/sdk/src/retained-electronic-candidates-agent.mjs": "1e8126df171a991b2dc15a3d346a2c752295d1a8ca2cc05ed9ac34ae91cff798",
     "packages/sdk/src/retained-electronic-candidates-native.mjs": "48759a71317e559dbd6a3c0333b308479782bc302b0e884b8bb86e9715d6c82f",
-    "scripts/owned-workbench-manifest.json": "5c81ff362ae0a11925437a8a9c9db117b28a99c90c593cbc36918e2d410887e3",
+    "scripts/owned-workbench-manifest.json": "ae51bb281a3590d907706c91b33e4b209e4aa7058a5355d1acd417092ea86a79",
     "tests/retained-plane-workbench-fixture.mjs": "6f142a43deb8b701767a33a915ed40b4178443eefd469f9d6bfca93a9ba9620f",
     "apps/headless/src/retained-electronic-eligibility.ts": "34120f526cd5f2c14c97cade0d5471fc9ebeec62355970d6de60d228640d82fc",
     "packages/data/src/retained-electronic-eligibility.ts": "68283bab75bbc1999b66a0c31346820f1985a1b4d76449d424f345ea3fcc405e",
     "packages/sdk/src/retained-electronic-eligibility-native.mjs": "2f77bdecdef746c9a2af2113ddedc4b7295d8c69665ad67e5600c01f142962fd",
     "packages/sdk/src/retained-electronic-eligibility-agent.mjs": "80e27996b8e4bf5e962ce9c2c51ee3e5a8f67abec558b9e3f6b0e0a272bedbf5",
-    "tests/retained-plane-project-free-fixture.mjs": "72832ac1a47c339b8db59bc3cbeda782e4d5291e8db2f2c84636e82cf3536d99"
+    "tests/retained-plane-project-free-fixture.mjs": "0e92aa14cfaa722468966009453331e1e1770c4e62b4a0006d035c1c5a381988"
   },
   "edges": {
     "apps/headless/src/retained-cell-correspondence.ts": [

@@ -470,6 +470,8 @@ export function mountRetainedPlaneView(root, host) {
     el('projection-meter').value = 0;
     el('projection-comparison').replaceChildren();
     el('projection-caption').textContent = '';
+    el('projection-points').replaceChildren();
+    el('projection-points-caption').textContent = '';
     for (const field of projectionFields) el(field).replaceChildren();
     for (const field of ['projection-status','projection-energy','projection-share','projection-evidence']) el(field).textContent = '';
   }
@@ -489,36 +491,56 @@ export function mountRetainedPlaneView(root, host) {
       return node.value;
     };
     const distinct = (part, values) => options(part, [...new Set(values)].map(value => [value,value]));
-    const k = distinct('projection-k', report.entries.map(row => JSON.stringify(row.k)));
-    const atPoint = report.entries.filter(row => JSON.stringify(row.k) === k);
+    const points = new Map();
+    for (const entry of report.entries) {
+      const key = JSON.stringify(entry.k);
+      if (!points.has(key)) points.set(key, []);
+      points.get(key).push(entry);
+    }
+    const k = distinct('projection-k', [...points.keys()]);
+    const atPoint = points.get(k);
     const spin = distinct('projection-spin', atPoint.map(row => row.spin));
     const channel = atPoint.filter(row => row.spin === spin);
     const band = distinct('projection-band', channel.map(row => String(row.band)));
     const siteId = distinct('projection-site', report.basis.sites.map(site => site.siteId));
     const orbitals = report.basis.ordered.filter(item => item.siteId === siteId);
     const index = options('projection-orbital', orbitals.map(row => [String(row.orbitalIndex), row.orbitalIndex + ' · ' + row.label]));
-    const sample = selectDeclaredBandShare(report, { k: JSON.parse(k), spin, band: Number(band), siteId, orbitalIndex: Number(index) });
+    const query = { k: JSON.parse(k), spin, band: Number(band), siteId, orbitalIndex: Number(index) };
+    const sample = selectDeclaredBandShare(report, query);
     const { claim: item, weight: share, siteTotal: subtotal } = sample;
     el('projection-energy').textContent = sample.energy + ' eV relative to ' + report.energyZero;
     el('projection-share').textContent = 'Orbital weight ' + share + ' · site total ' + subtotal +
       ' · declared total ' + sample.total + ' · unprojected remainder ' + sample.remainder;
     el('projection-meter').value = share;
-    const query = { k: sample.k, spin, siteId, orbitalIndex: item.orbitalIndex };
-    el('projection-caption').textContent = 'Supplied bands at k = ' + k + ' · spin ' + spin +
-      ' · ' + siteId + ' · orbital ' + item.orbitalIndex + ' (' + item.label + ') · relative to ' + report.energyZero;
-    const comparison = el('projection-comparison');
-    comparison.replaceChildren();
-    for (const entry of channel) {
-      const result = entry.band === sample.band ? sample :
-        selectDeclaredBandShare(report, { ...query, band: entry.band });
-      const row = comparison.insertRow();
+    const context = ' · spin ' + spin + ' · ' + siteId + ' · orbital ' + item.orbitalIndex +
+      ' (' + item.label + ') · relative to ' + report.energyZero;
+    el('projection-caption').textContent = 'Supplied bands at k = ' + k + context;
+    el('projection-points-caption').textContent = 'Supplied k points for band ' + band + context;
+    function appendSample(table, label, entry) {
+      const row = table.insertRow();
       const heading = document.createElement('th');
       heading.scope = 'row';
-      heading.textContent = String(entry.band) + (entry.band === sample.band ? ' (selected)' : '');
+      heading.textContent = label + (entry === selectedEntry ? ' (selected)' : '');
       row.append(heading);
+      if (!entry) {
+        const missing = row.insertCell();
+        missing.colSpan = 4;
+        missing.textContent = 'No supplied row for this band and spin';
+        return;
+      }
+      const result = entry === selectedEntry ? sample :
+        selectDeclaredBandShare(report, { ...query, k: entry.k, band: entry.band });
       for (const value of [result.energy, result.weight, result.siteTotal, result.remainder])
         row.insertCell().textContent = String(value);
     }
+    const selectedEntry = channel.find(entry => entry.band === query.band);
+    const comparison = el('projection-comparison');
+    comparison.replaceChildren();
+    for (const entry of channel) appendSample(comparison, String(entry.band), entry);
+    const pointTable = el('projection-points');
+    pointTable.replaceChildren();
+    for (const [key, rows] of points)
+      appendSample(pointTable, key, rows.find(entry => entry.spin === spin && entry.band === query.band));
     el('projection-evidence').textContent = 'Row evidence: ' + report.evidence + ' · orbital evidence: ' + item.evidence;
     el('projection-controls').hidden = false;
   }
