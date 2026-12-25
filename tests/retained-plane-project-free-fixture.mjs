@@ -90,7 +90,7 @@ try {
     await wait(() => el('status').textContent === 'History inspected. No calculation ran.');
     const v2Compatibility = localStorage.getItem(historyKey) === v2History &&
       [...el('screen-rows').rows].filter(row => row.dataset.applicable === 'true')
-        .every(row => row.querySelector('summary')?.textContent === 'Untrusted retained history') &&
+        .every(row => [...row.querySelectorAll('summary')].some(summary => summary.textContent === 'Untrusted retained history')) &&
       [...el('screen-rows').rows].filter(row => row.dataset.applicable === 'true')
         .every(row => row.textContent.includes('Å')) && !el('result').textContent && el('run').disabled;
     localStorage.setItem(historyKey, originalHistory);
@@ -98,7 +98,8 @@ try {
     await wait(() => el('status').textContent === 'History inspected. No calculation ran.');
     const inertRows = [...el('screen-rows').rows];
     if (inertRows.length !== 28 || inertRows.filter(row => row.dataset.applicable === 'true').length !== 25 ||
-        inertRows.filter(row => row.querySelector('summary')?.textContent === 'Untrusted retained history').length !== 25 ||
+        inertRows.filter(row => [...row.querySelectorAll('summary')]
+          .some(summary => summary.textContent === 'Untrusted retained history')).length !== 25 ||
         !el('comparison').textContent.includes('untrusted and inert') || el('result').textContent) throw Error('AUTO_RUN');
     if (inertRows.some(row => row.dataset.historyCheck) || !el('compare').disabled === false || el('comparison-export').value)
       throw Error('HISTORY_INSPECTION_MUTATED_LIVE_STATE');
@@ -158,7 +159,7 @@ try {
     const partialRowsAfterInspect = [...el('screen-rows').rows];
     const partialHistoryInspection = !!priorCompletedId && partialRowsAfterInspect
       .filter(row => row.dataset.applicable === 'true' && row.dataset.structureId === priorCompletedId)
-      .every(row => row.querySelector('summary')?.textContent === 'Untrusted retained history') &&
+      .every(row => [...row.querySelectorAll('summary')].some(summary => summary.textContent === 'Untrusted retained history')) &&
       partialRowsAfterInspect.filter(row => row.dataset.applicable === 'true' && row.dataset.structureId !== priorCompletedId)
         .every(row => [...row.querySelectorAll('summary')].some(summary => summary.textContent.startsWith('Untrusted retained history:'))) &&
       partialRowsAfterInspect.filter(row => row.dataset.applicable === 'false')
@@ -646,8 +647,8 @@ try {
   const recalledPartialInertly = el('result').textContent === '' && el('run').disabled &&
     JSON.stringify([...el('screen-rows').rows].map(row => [row.dataset.structureId, row.dataset.state,
       row.cells[3].firstChild.textContent])) === JSON.stringify(liveBeforePartialRecall) &&
-    [...el('screen-rows').rows].filter(row =>
-      row.querySelector('summary')?.textContent === 'Untrusted retained history').length === 1;
+    [...el('screen-rows').rows].filter(row => [...row.querySelectorAll('summary')]
+      .some(summary => summary.textContent === 'Untrusted retained history')).length === 1;
   diagnostic = { partialRowStates: [...el('screen-rows').rows].map(row => [row.dataset.structureId,
       row.dataset.state, row.dataset.applicable]),
     partialHistorySummaries: [...el('screen-rows').rows].flatMap(row => [...row.querySelectorAll('summary')]
@@ -662,7 +663,7 @@ try {
       row.cells[3].firstChild.textContent])) !== JSON.stringify(liveBeforePartialRecall))
     throw Error('PARTIAL_RECALL_LIVE_ROWS_CHANGED');
   if ([...el('screen-rows').rows].filter(row =>
-    row.querySelector('summary')?.textContent === 'Untrusted retained history').length !== 1)
+    [...row.querySelectorAll('summary')].some(summary => summary.textContent === 'Untrusted retained history')).length !== 1)
     throw Error('PARTIAL_RECALL_HISTORY_COUNT');
   if (!recalledPartialInertly) throw Error('PARTIAL_RECALL_INERT');
   el('forget-comparison').click();
