@@ -73,7 +73,7 @@ export interface CampaignProgress {
   id: string; status: Status; disposition: 'preflight-rejected' | 'retained' | 'duplicate' | 'skipped' | 'executed';
   settled: number; executable: number; requested: number;
 }
-// Only locally issued handles can resume. Serialized evidence remains inert even when its hashes match.
+// Only locally issued handles can resume. Portable projects never supply a handle.
 const issued = new WeakMap<object, { evidence: CampaignEvidence; owner?: object }>();
 const preparedAcquisitions = new WeakSet<object>();
 const statuses: Status[] = ['succeeded','validation-failed','operator-failed','cancelled','skipped','duplicate'];
@@ -257,6 +257,46 @@ export function runChainCampaign(manifest: CampaignManifest, signal?: AbortSigna
 export function resumeChainCampaign(handle: object, manifest: CampaignManifest, signal?: AbortSignal, progress?: Progress, settlement?: Settlement) {
   const record = issued.get(handle); requireValue(record && !record.owner, 'Imported or separately owned evidence cannot authorize execution');
   return perform(manifest, signal, record.evidence, progress, executeChain, undefined, settlement);
+}
+// One explicit synthetic checkpoint per workbench path. The host must keep the
+// original receipt separately. Neither portable project text nor a cache owner
+// can supply the native handle needed to save a checkpoint.
+function checkpointContext(build: string) {
+  requireValue(pin(build) && globalThis.isSecureContext === true, 'Secure workbench build required');
+  const key = 'declared-campaign-restart@1:' + location.pathname;
+  return { key, build, origin: location.origin, runtime: navigator.userAgent };
+}
+export async function saveDeclaredCheckpoint(handle: object, build: string, signal: AbortSignal) {
+  const record = issued.get(handle);
+  requireValue(record && !record.owner && record.evidence.schemaVersion === 1, 'Native uncached example required');
+  const context = checkpointContext(build);
+  const evidence = await verifyCampaignEvidence(record.evidence);
+  requireValue(evidence.rows.some(row => row.status === 'cancelled' || row.status === 'skipped'), 'No missing entries');
+  validateManifest(evidence.manifest);
+  const receipt = await hash({ ...context, evidenceSHA256: evidence.evidenceSHA256 });
+  const text = JSON.stringify(evidence);
+  requireValue(text.length <= 8388608, 'Example exceeds tab checkpoint capacity');
+  signal.throwIfAborted();
+  requireValue(sessionStorage.getItem(context.key) === null, 'Clear the prior tab checkpoint first');
+  sessionStorage.setItem(context.key, text);
+  return receipt;
+}
+export async function readDeclaredCheckpoint(build: string, receipt: string, manifest: CampaignManifest) {
+  const context = checkpointContext(build);
+  requireValue(pin(receipt), 'Enter the original checkpoint receipt');
+  const text = sessionStorage.getItem(context.key);
+  requireValue(text && text.length <= 8388608, 'Tab checkpoint absent or oversized');
+  const evidence = await verifyCampaignEvidence(JSON.parse(text));
+  validateManifest(manifest);
+  requireValue(evidence.schemaVersion === 1 && canonical(evidence.manifest) === canonical(manifest) &&
+    evidence.rows.some(row => row.status === 'cancelled' || row.status === 'skipped') &&
+    await hash({ ...context, evidenceSHA256: evidence.evidenceSHA256 }) === receipt,
+    'Checkpoint receipt, example or runtime differs');
+  requireValue(sessionStorage.getItem(context.key) === text, 'Checkpoint changed during verification');
+  return issue(evidence);
+}
+export function clearDeclaredCheckpoint(build: string) {
+  sessionStorage.removeItem(checkpointContext(build).key);
 }
 /** Explicit host-owned process-local reuse. Portable evidence cannot seed this cache or resume it. */
 export function createCachedChainCampaign(options: { maxEntries?: number; maxBytes?: number } = {}) {

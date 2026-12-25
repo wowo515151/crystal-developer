@@ -1,10 +1,10 @@
 import { CampaignController, inspectCampaign } from '../../../packages/chains/src/chain-campaign-controller.ts';
-import { campaignMethodAvailability } from '../../../packages/chains/src/chain-campaign.ts';
+import { campaignMethodAvailability, clearDeclaredCheckpoint } from '../../../packages/chains/src/chain-campaign.ts';
 import { campaignDependencyText, campaignReviewText } from '../../../packages/chains/src/chain-campaign-coverage.ts';
 import { bindProjectFeedback } from '../project-feedback.mjs';
 
 /** Mount the declared synthetic campaign without sharing execution handles between views. */
-export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, saveEvidence } = {}) {
+export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, saveEvidence, checkpointBuild } = {}) {
   if (typeof prefix !== 'string' || (prefix && !/^[A-Za-z][A-Za-z0-9_-]*-$/.test(prefix)))
     throw new Error('Invalid campaign view ID prefix.');
   const document = container.ownerDocument, root = document.createElement('div');
@@ -21,6 +21,14 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
       ${getAcquiredStudy ? `<button ${part('run-acquired')} type="button">Run current local Chain A study as campaign</button>` : ''}
       <button ${part('cancel')} type="button" disabled>Cancel remaining work</button>
       <button ${part('resume')} type="button" disabled>Resume missing entries</button>
+      ${checkpointBuild ? `<details><summary>Recover the synthetic example after reload</summary>
+        <p>Turn off reuse before starting. After cancellation, save one example in this tab and copy the receipt separately.
+          Reload this same page and enter your original receipt to review the saved rows. Closing the tab may erase them.</p>
+        <button ${part('checkpoint-save')} type="button" disabled>Save tab checkpoint</button>
+        <label>Original checkpoint receipt <input ${part('receipt')} type="text" autocomplete="off" spellcheck="false" maxlength="64"></label>
+        <button ${part('checkpoint-read')} type="button" disabled>Review saved rows</button>
+        <button ${part('checkpoint-clear')} type="button">Delete tab checkpoint</button>
+      </details>` : ''}
     </fieldset>
     <p ${part('status')} role="status" aria-live="polite">Ready.</p>
     <h3>Coverage</h3><p ${part('coverage')}>No campaign retained.</p>
@@ -110,6 +118,13 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
       !state.imported || state.evidence?.schemaVersion !== 2;
     el('cancel').disabled = !['run','compare'].includes(state.operation) || cancelling;
     el('resume').disabled = !state.canResume || saving;
+    if (checkpointBuild) {
+      const busy = state.busy || saving || inspecting;
+      el('checkpoint-save').disabled = busy || !state.canResume || state.evidence?.schemaVersion !== 1 || state.imported || state.resumeCached;
+      el('checkpoint-read').disabled = busy || !/^[a-f0-9]{64}$/.test(el('receipt').value);
+      el('checkpoint-clear').disabled = busy;
+      el('receipt').disabled = busy;
+    }
     el('reopen').disabled = state.busy || saving;
     el('export').disabled = state.busy || saving || !state.evidence;
     el('selection').disabled = state.busy || saving || !state.evidence;
@@ -290,6 +305,28 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
   on('run', () => execute(() => controller.run()));
   if (getAcquiredStudy) on('run-acquired', () => execute(() => controller.runAcquired(getAcquiredStudy())));
   on('resume', () => execute(() => controller.resume()));
+  if (checkpointBuild) {
+    el('receipt').addEventListener('input', controls, { signal: listeners.signal });
+    on('checkpoint-save', async () => {
+      const token = ++generation;
+      try {
+        const receipt = await controller.saveCheckpoint(checkpointBuild);
+        if (!current(token)) return;
+        el('receipt').value = receipt;
+        status('Saved in this tab. Copy the receipt separately before reloading.');
+      } catch (error) { if (current(token)) status('Save rejected. ' + error.message); }
+      finally { if (current(token)) controls(); }
+    });
+    on('checkpoint-read', () => execute(() => controller.restoreCheckpoint(checkpointBuild, el('receipt').value)));
+    on('checkpoint-clear', () => {
+      try {
+        clearDeclaredCheckpoint(checkpointBuild);
+        el('receipt').value = '';
+        status('Tab checkpoint cleared. Current rows are still in memory.');
+      } catch (error) { status('Delete rejected. ' + error.message); }
+      controls();
+    });
+  }
   if (saveEvidence) on('save-evidence', async () => {
     const state = controller.state;
     if (state.busy || state.imported || state.evidence?.schemaVersion !== 2 || saving) return;

@@ -2,7 +2,7 @@ import { geometryContentHash } from './chain-a.ts';
 import { acquiredCampaignReport } from './chain-campaign-coverage.ts';
 import { type ChainAStudy } from './chain-a-study.ts';
 import { prepareAcquiredCampaign, campaignMethod, campaignMethodBundleSHA256, runChainCampaign, resumeChainCampaign, createCachedChainCampaign,
-  type CampaignManifest, type CampaignProgress } from './chain-campaign.ts';
+  saveDeclaredCheckpoint, readDeclaredCheckpoint, type CampaignManifest, type CampaignProgress } from './chain-campaign.ts';
 import { exportCampaignProject, reopenCampaignProject } from './chain-campaign-project.ts';
 import { freezeChain } from './chain-executor.ts';
 import { canonical } from '../../imports/src/json.ts';
@@ -38,7 +38,7 @@ const native: Services = { manifest: syntheticCampaignManifest, run: runChainCam
 export class CampaignController {
   #generation = 0;
   #abort: AbortController | null = null;
-  #operation: 'run' | 'reopen' | 'compare' | null = null;
+  #operation: 'run' | 'reopen' | 'compare' | 'checkpoint' | null = null;
   #handle: Handle | null = null;
   #evidence: Evidence | null = null;
   #importedText: string | null = null;
@@ -50,7 +50,7 @@ export class CampaignController {
   private readonly changed: () => void;
   constructor(services: Services = native, changed: () => void = () => {}) { this.services = services; this.changed = changed; }
   get state() { return { busy: !!this.#operation, operation: this.#operation, evidence: this.#evidence, imported: this.#importedText !== null,
-    cacheEnabled: this.#cacheEnabled, cache: this.#cache?.snapshot() ?? null,
+    cacheEnabled: this.#cacheEnabled, cache: this.#cache?.snapshot() ?? null, resumeCached: this.#handleCached,
     canResume: !this.#operation && !!this.#handle && this.#handle.evidence.rows.some(row => row.status === 'cancelled' || row.status === 'skipped'), progress: this.#progress }; }
   /** Select reuse for new runs only. Resumption keeps the original host owner. */
   setCacheEnabled(enabled: boolean) {
@@ -62,7 +62,7 @@ export class CampaignController {
   clearCache() {
     this.#cache?.clear(); this.changed();
   }
-  #begin(operation: 'run' | 'reopen' | 'compare') {
+  #begin(operation: 'run' | 'reopen' | 'compare' | 'checkpoint') {
     this.#abort?.abort(); this.#abort = new AbortController(); this.#operation = operation; this.#progress = null;
     const generation = ++this.#generation; this.changed(); return { generation, signal: this.#abort.signal };
   }
@@ -111,6 +111,32 @@ export class CampaignController {
         requested:rows.length, matched:rows.filter(r=>r.outcome === 'match').length,
         different:rows.filter(r=>r.outcome === 'different').length,
         unknown:rows.filter(r=>r.outcome === 'unknown').length, rows });
+    } finally { this.#finish(generation); }
+  }
+  async saveCheckpoint(build: string) {
+    if (this.services !== native || !this.state.canResume || this.#handleCached || this.#importedText !== null)
+      throw Error('Only an interrupted native example without cache can be saved.');
+    const handle = this.#handle!;
+    const { generation, signal } = this.#begin('checkpoint');
+    try {
+      const manifest = await syntheticCampaignManifest();
+      if (canonical(manifest) !== canonical(handle.evidence.manifest)) throw Error('Only the declared synthetic example is eligible.');
+      return await saveDeclaredCheckpoint(handle, build, signal);
+    } finally { this.#finish(generation); }
+  }
+  async restoreCheckpoint(build: string, receipt: string) {
+    if (this.services !== native || this.#operation) throw Error('Recovery unavailable.');
+    const { generation, signal } = this.#begin('checkpoint');
+    try {
+      const manifest = await syntheticCampaignManifest();
+      if (signal.aborted) return false;
+      const handle = await readDeclaredCheckpoint(build, receipt, manifest);
+      if (generation !== this.#generation || signal.aborted) return false;
+      this.#handle = handle;
+      this.#handleCached = false;
+      this.#evidence = handle.evidence;
+      this.#importedText = null;
+      return true;
     } finally { this.#finish(generation); }
   }
   async resume() {

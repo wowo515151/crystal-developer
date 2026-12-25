@@ -248,7 +248,8 @@ mountMgoSpecificStiffness(byId('mgo-specific-stiffness-panel'));
 mountNist3451CalibrationView(byId('nist-srm3451-calibration-panel'));
 mountSyntheticZT(byId('chain-zt-panel'), { prefix: 'workbench-chain-zt-', saveEvidence });
 mountSyntheticSLME(byId('chain-slme-panel'), { prefix: 'workbench-chain-slme-', saveEvidence });
-campaignView = mountChainCampaign(byId('chain-campaign-panel'), { prefix: 'workbench-campaign-', getAcquiredStudy: () => chainAView.campaignSnapshot(), saveEvidence });
+campaignView = mountChainCampaign(byId('chain-campaign-panel'), { prefix: 'workbench-campaign-', getAcquiredStudy: () => chainAView.campaignSnapshot(),
+  saveEvidence, checkpointBuild: workbenchBuildIdentity.sha256 });
 mountChainAGraph(byId('chain-a-graph-panel'), { prefix: 'workbench-chain-a-graph-', saveEvidence });
 const display = (id, value) => { byId(id).textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2); };
 function paragraph(parent, text) {

@@ -15,6 +15,25 @@ Validation precedes deduplication. The first valid entry with the same coordinat
 
 `resumeChainCampaign` accepts only a locally issued handle and the identical manifest. It verifies prior evidence and retains terminal rows, including failures and duplicates. It runs only cancelled or skipped entries. A changed manifest or method pin rejects restart. Handles are process-local and cannot be recreated from serialized evidence. Project reopening verifies bindings and returns untrusted inspection data without granting restart authority. Durable trusted restart is outside this slice.
 
+### Review a cancelled synthetic example after reloading the workbench
+
+On a trusted secure workbench page, turn off reuse and run the declared example.
+Cancel after the first result. Choose Save tab checkpoint and copy the receipt
+to a separate trusted record. Reload the same page in that tab, paste the
+original receipt and select Review saved rows. Check the coverage before
+choosing Resume missing entries. Delete tab checkpoint clears the saved copy.
+The current view retains its own handle until replaced or disposed.
+
+The host stores one explicit synthetic record in session storage per page path.
+Closing the tab, blocking storage or changing builds can prevent recovery.
+The receipt binds the evidence digest, origin, path, emitted build and browser
+user agent. The controller rebuilds the declared manifest and checks every
+entry before issuing a fresh handle. A matching user agent gives only a coarse
+runtime check. Keep the original receipt independently and trust the page
+origin. Anyone able to alter both record and receipt can forge a match.
+Project text never supplies the checkpoint or its receipt. Acquired studies,
+cache handles and automatic dispatch are outside this recovery path.
+
 The optional progress observer receives the identity and status of each attempted entry after its result is retained. Observer errors do not discard evidence. Inert verification checks exact coverage and row shapes, duplicate ownership, chain order and status, artifact digests, receipts and input bindings. It does not recalculate or authenticate scientific results.
 
 The representative campaign and project in `docs/verification/synthetic-chain-campaign*.json` are historical captures. The [earlier native cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50543744790) covered the then-current source. The [hosted DOM cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50557490649) at `3bfa1baf46fca7ba26580e304b44cc7c4099a662` exercised the shared workbench and standalone views with the declared synthetic campaign. It checked coverage, selected source and export bindings, cooperative cancellation and process-local resume, historical untrusted inspection, and rejection of unknown or tampered evidence. The later [typed graph native cohort](https://github.com/wowo515151/crystal-developer/actions/runs/50560764570) covered the changed Chain A component and historical bundle guards. It did not repeat the DOM cohort.

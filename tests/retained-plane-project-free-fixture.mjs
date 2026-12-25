@@ -23,6 +23,61 @@ const choose = id => {
 };
 const historyKey = 'crystal-developer:retained-plane-history:v1';
 const sentinelKey = 'retained-plane-unrelated-sentinel';
+const campaign = name => document.getElementById('workbench-campaign-' + name);
+// This isolated fixture retains the receipt across the real reload solely for
+// automation. Production never writes the receipt alongside the checkpoint.
+const receiptKey = 'fixture-declared-receipt';
+async function saveInterruptedExample() {
+  campaign('run').click();
+  await wait(() => campaign('status').textContent.includes('repeat · duplicate · duplicate'));
+  campaign('cancel').click();
+  await wait(() => !campaign('checkpoint-save').disabled);
+  campaign('checkpoint-save').click();
+  await wait(() => /^[a-f0-9]{64}$/.test(campaign('receipt').value));
+  sessionStorage.setItem(receiptKey, campaign('receipt').value);
+}
+async function checkReloadedExample() {
+  const original = sessionStorage.getItem(receiptKey);
+  sessionStorage.removeItem(receiptKey);
+  if (!original || !campaign('resume').disabled || campaign('rows').children.length) throw Error('CAMPAIGN_AUTO_RESTORE');
+  const input = campaign('receipt');
+  async function review(value) {
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    if (campaign('checkpoint-read').disabled) throw Error('CHECKPOINT_CONTROL');
+    campaign('checkpoint-read').click();
+    await wait(() => !input.disabled);
+  }
+  await review((original[0] === '0' ? '1' : '0') + original.slice(1));
+  if (!campaign('resume').disabled || campaign('rows').children.length) throw Error('WRONG_RECEIPT_ACCEPTED');
+  await review(original);
+  if (campaign('resume').disabled) throw Error('MISSING_CHECKPOINT');
+  async function rows() {
+    campaign('export').click();
+    await wait(() => !campaign('export').disabled);
+    const project = JSON.parse(campaign('project').value);
+    return project.revisions.at(-1).document.authoredRecords[0].evidence.rows;
+  }
+  const partial = await rows();
+  campaign('reopen').click();
+  await wait(() => !campaign('reopen').disabled);
+  if (!campaign('resume').disabled || !campaign('checkpoint-save').disabled ||
+      !campaign('coverage').textContent.includes('Imported')) throw Error('IMPORT_AUTHORITY');
+  await review(original);
+  if (campaign('resume').disabled) throw Error('REVIEW_MISSING_AFTER_IMPORT');
+  campaign('checkpoint-clear').click();
+  campaign('resume').click();
+  await wait(() => !campaign('export').disabled);
+  const resumed = await rows();
+  campaign('run').click();
+  await wait(() => !campaign('export').disabled);
+  const fresh = await rows();
+  if (partial[0].status !== 'succeeded' || partial[2].status !== 'skipped' || resumed[2].status !== 'succeeded' ||
+      canonicalPackJson(partial[0]) !== canonicalPackJson(resumed[0]) || canonicalPackJson(resumed) !== canonicalPackJson(fresh))
+    throw Error('CAMPAIGN_RESTART_MISMATCH');
+  await review(original);
+  if (!campaign('status').textContent.includes('rejected')) throw Error('DELETED_CHECKPOINT_REUSED');
+}
 let phase = 'entry';
 try {
   await import('../apps/web/owned-workbench/entry.mjs');
@@ -113,6 +168,8 @@ try {
   }
   if (sessionStorage.getItem('retained-plane-reload-check') === '1') {
     sessionStorage.removeItem('retained-plane-reload-check');
+    phase = 'declared-campaign-recovery';
+    await checkReloadedExample();
     phase = 'reload-history';
     el('load').click();
     await wait(() => el('structure').options.length === 29);
@@ -1046,6 +1103,8 @@ try {
     staleWriteCancelled: true,
     selectionRace: { pattern: ['JVASP-104', 'JVASP-101', 'JVASP-104'], heldBeforeRelease: true,
       staleSelectionRaceBlocked, explicitComparisonAfterRace } }));
+  phase = 'save-interrupted-example';
+  await saveInterruptedExample();
   sessionStorage.setItem('retained-plane-reload-check', '1');
   location.reload();
   await new Promise(() => {});
