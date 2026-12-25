@@ -206,6 +206,9 @@ try {
         exactJSONRows: true, exactInputsAndOutput: true, redactedProjectAndHistoryMetadata: true,
         editInvalidation: true, cancellationAndWithheldStates: true, dispatchedCancellationVerified: true,
         interruptedCounts: report.interruptedComparison },
+      retainedHistory: { ...report.retainedHistory, alteredReboundValueRejected: report.semanticMismatchRejected,
+        legacySchemaRejected: report.oldSchemaRejected, inertRecoveryAfterRejection: report.restoredAfterReload === true &&
+          report.inertOnRestore === true && report.noAutomaticWork === true },
       partialSnapshotReinspection: report.partialSnapshot,
       forgetHistory: { exactOwnedKeyAbsentImmediately: report.absentImmediately,
         absentAfterReload: report.absentAfterReload, unrelatedStoragePreserved: report.unrelatedPreserved,
