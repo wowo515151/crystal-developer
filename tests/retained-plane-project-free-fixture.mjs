@@ -146,11 +146,25 @@ try {
         .some(summary => summary.textContent.startsWith('Recalculation check:')));
     if (!matchingControl || !selfConsistentInspection || !changedControl || !staleSelectionComparisonCleared)
       throw Error('HISTORY_RECALCULATION_CONTROLS');
+    filter('TiO2');
     el('screen').click(); await wait(() => !el('screen-panel').hidden);
-    const partialPriorHistory = sessionStorage.getItem('retained-plane-partial-history-control');
-    if (!partialPriorHistory) throw Error('PARTIAL_HISTORY_CONTROL_MISSING');
-    const partialBody = JSON.parse(partialPriorHistory).body;
-    const priorCompletedId = partialBody.rows.find(row => row.state === 'completed')?.structureId;
+    const partialScopeRows = [...el('screen-rows').rows];
+    const partialScopeIds = partialScopeRows.map(row => row.dataset.structureId);
+    if (partialScopeIds.length !== 2 || !el('screen-summary').textContent.includes('2 of 2'))
+      throw Error('PARTIAL_HISTORY_SCOPE');
+    const originalBody = JSON.parse(originalHistory).body;
+    const completedPrior = originalBody.rows.find(row => row.structureId.endsWith(':JVASP-104:structure'));
+    const pendingPrior = originalBody.rows.find(row => row.structureId.endsWith(':JVASP-5:structure'));
+    if (!completedPrior || !pendingPrior || completedPrior.state !== 'completed' || pendingPrior.state !== 'completed' ||
+        partialScopeIds.some(id => ![completedPrior.structureId, pendingPrior.structureId].includes(id)))
+      throw Error('PARTIAL_HISTORY_SOURCE_ROWS');
+    const partialBody = { ...originalBody, rows: [structuredClone(completedPrior), {
+      ...structuredClone(pendingPrior), state: 'pending', distance: null, digest: null, unit: null,
+      valueBindingSHA256: null
+    }] };
+    const partialPriorHistory = JSON.stringify({ body: partialBody,
+      sha256: await sha256Text(canonicalPackJson(partialBody)) });
+    const priorCompletedId = completedPrior.structureId;
     const liveBeforePartialInspect = [...el('screen-rows').rows].map(row => [row.dataset.structureId,
       row.dataset.state, row.cells[3].firstChild.textContent]);
     localStorage.setItem(historyKey, partialPriorHistory);
@@ -169,7 +183,7 @@ try {
         row.cells[3].firstChild.textContent])) === JSON.stringify(liveBeforePartialInspect) &&
       !el('result').textContent && el('run').disabled && localStorage.getItem(historyKey) === partialPriorHistory;
     el('compare').click();
-    await wait(() => el('comparison').textContent.includes('25 completed'), 90000);
+    await wait(() => el('comparison').textContent.includes('2 completed'), 30000);
     const partialRecomputedRows = [...el('screen-rows').rows];
     const partialHistoryComparison = partialRecomputedRows.filter(row => row.dataset.applicable === 'true' &&
       row.dataset.structureId === priorCompletedId).every(row => row.dataset.historyCheck === 'matched') &&
@@ -179,6 +193,7 @@ try {
         .every(row => row.dataset.historyCheck === 'unknown' && row.textContent.includes('excluded-no-plane-result')) &&
       localStorage.getItem(historyKey) === partialPriorHistory && !el('result').textContent && el('run').disabled;
     if (!partialHistoryInspection || !partialHistoryComparison) throw Error('PARTIAL_HISTORY_COMPARISON');
+    filter('');
     choose('JVASP-104'); choose('JVASP-101'); choose('JVASP-104');
     el('screen').click(); await wait(() => !el('screen-panel').hidden);
     localStorage.setItem(historyKey, inconsistentHistory);
@@ -551,7 +566,6 @@ try {
   phase = 'partial-store';
   await wait(() => el('status').textContent.startsWith('Local history saved.'));
   const partialEnvelope = JSON.parse(localStorage.getItem(historyKey));
-  sessionStorage.setItem('retained-plane-partial-history-control', JSON.stringify(partialEnvelope));
   const partialStored = partialEnvelope.body.rows.filter(row => row.state === 'completed').length === 1 &&
     partialEnvelope.body.rows.filter(row => row.state === 'cancelled').length === 1 &&
     partialEnvelope.body.rows.filter(row => row.state === 'pending').length === 23 &&
@@ -817,7 +831,8 @@ try {
     'CANDIDATE_ABSENT','ELIGIBILITY_COUNTS',
     'ELIGIBILITY_SELECTION','ELIGIBILITY_PARITY','ELIGIBILITY_EXPORT','ELIGIBILITY_STALE_SELECTION',
     'ELIGIBILITY_UNKNOWN_FIELD','ELIGIBILITY_STALE_INPUT',
-    'PARTIAL_SNAPSHOT_STATUS','PARTIAL_HISTORY_SHAPE','PARTIAL_DIGEST_REJECTION','PARTIAL_SOURCE_SITE_REJECTION',
+    'PARTIAL_SNAPSHOT_STATUS','PARTIAL_HISTORY_SHAPE','PARTIAL_HISTORY_SCOPE','PARTIAL_HISTORY_SOURCE_ROWS',
+    'PARTIAL_HISTORY_COMPARISON','PARTIAL_DIGEST_REJECTION','PARTIAL_SOURCE_SITE_REJECTION',
     'PARTIAL_RECALL_ACTIVE_RESULT','PARTIAL_RECALL_LIVE_ROWS_CHANGED','PARTIAL_RECALL_HISTORY_COUNT','PARTIAL_RECALL_INERT',
     'EXPORT_WITHHELD','EXPORT_CANCELLED_BEFORE_DISPATCH','EXPORT_CANCELLED_AFTER_DISPATCH',
     'EXPORT_NEXT_RUN_INVALIDATION','EXPORT_ROWS','EXPORT_DISCLOSURE',
