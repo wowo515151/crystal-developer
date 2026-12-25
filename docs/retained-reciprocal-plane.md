@@ -509,6 +509,17 @@ needs its own site map, basis, spin convention and reuse evidence.
 
 ### Inspect an exact catalogue candidate
 
+To exclude other elements, use `only:Ti O`. This keeps titanium oxides
+while excluding cells that also contain calcium. Use `elements:Ti O`
+to include those cells. Neither query fixes stoichiometry or crystal phase.
+
+To limit the number of retained sites, use `sites:2` or an inclusive range
+such as `sites:2..6`. Enter positive decimal counts up to four digits with
+no leading zero. A reversed or malformed range returns no rows. This counts
+sites in the stored cell before symmetry reduction. The same tokens work in
+the SDK and serialized request text. Choose a formula or method alongside
+one search token to narrow the list. A listed file still needs admission.
+
 To start with an indexed file, enter `file:23102750` in the retained
 search field. Provide the entire file number. The search reads the local
 index and leaves the selection to you. To find structures that include

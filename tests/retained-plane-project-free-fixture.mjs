@@ -707,6 +707,15 @@ try {
     if (lookupRows('file:' + String(fileId).slice(0,-1)).length || el('structure').value ||
         !el('electronic').hidden || !el('run').disabled) throw Error('FILE_PREFIX');
   }
+  const binaryOxides = lookupRows('only: O Ti Ti');
+  if (!binaryOxides.includes('JVASP-5') || !binaryOxides.includes('JVASP-104') ||
+      binaryOxides.length >= 6 || el('structure').value || !el('run').disabled) throw Error('BINARY_SCOPE');
+  const smallCells = lookupRows('sites:2..6');
+  if (!smallCells.includes('JVASP-5') || !smallCells.includes('JVASP-1002') ||
+      !smallCells.includes('JVASP-48') || lookupRows('sites:6..2').length ||
+      lookupRows('sites:02').length || lookupRows('only:TiO2').length) throw Error('SITE_RANGE');
+  if (lookupRows('sites:2').includes('JVASP-5') || !lookupRows('sites:6').includes('JVASP-5'))
+    throw Error('SITE_COUNT');
   const oxides = lookupRows('elements: o Ti Ti');
   if (oxides.length !== 6 || !oxides.includes('JVASP-5') || !oxides.includes('JVASP-104') ||
       byIndex('listed').join(',') !== 'JVASP-5') throw Error('ELEMENT_INTERSECTION');

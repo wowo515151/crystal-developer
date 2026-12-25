@@ -33,14 +33,23 @@ export function searchRetainedElectronicRows(rows: readonly RetainedElectronicBr
   if (query.text.length > 64 || query.formula.length > 64 || /[^\x20-\x7e\t\r\n]/.test(raw)) return [];
   const text = raw.toUpperCase();
   const byFile = text.startsWith('FILE:');
-  const symbols = text.startsWith('ELEMENTS:') ? [...new Set(text.slice(9).trim().split(/\s+/))] : null;
+  const range = /^SITES:\s*([1-9]\d{0,3})(?:\.\.([1-9]\d{0,3}))?$/.exec(text);
+  const lower = Number(range?.[1]), upper = Number(range?.[2] ?? range?.[1]);
+  if (text.startsWith('SITES:') && (!range || lower > upper)) return [];
+  const exact = text.startsWith('ONLY:');
+  const symbols = exact || text.startsWith('ELEMENTS:')
+    ? [...new Set(text.slice(exact ? 5 : 9).trim().split(/\s+/))] : null;
   if (symbols && !symbols.every(symbol => /^[A-Z]{1,2}$/.test(symbol))) return [];
   return rows.filter(item => {
     if (query.formula && item.formula !== query.formula) return false;
     const indexed = retainedElectronicCandidates.find(row => row.id === item.id);
     if (query.availability !== 'all' && query.availability !== (indexed ? 'listed' : 'absent')) return false;
     if (byFile) return !!indexed && String(indexed.fileId) === text.slice(5).trim();
-    if (symbols) return symbols.every(symbol => elementsByStructure.get(item.structureId)?.has(symbol));
+    if (range) return Number.isSafeInteger(item.sites) && item.sites >= lower && item.sites <= upper;
+    if (symbols) {
+      const present = elementsByStructure.get(item.structureId);
+      return !!present && (!exact || present.size === symbols.length) && symbols.every(symbol => present.has(symbol));
+    }
     return item.id.toUpperCase().includes(text);
   });
 }

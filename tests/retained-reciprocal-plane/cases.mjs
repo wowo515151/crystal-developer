@@ -99,6 +99,18 @@ export async function runRetainedReciprocalPlaneCases(step) {
     assert.deepEqual(await search('elements:ſi'), []);
     assert.deepEqual(await search('elements:Ti O', 'absent', 'TiO2-missing'), []);
     assert.deepEqual(await search('elements:'), []);
+    const small = browse.rows.filter(row => row.sites >= 2 && row.sites <= 6);
+    assert.deepEqual(await search('sites:2..6'), small.map(row => row.id));
+    assert.deepEqual(await search('sites:2', 'listed'), browse.rows.filter(row => row.sites === 2 && row.candidate).map(row => row.id));
+    assert.deepEqual(await search('sites: 1..12', 'absent'), browse.rows.filter(row => row.sites <= 12 && !row.candidate).map(row => row.id));
+    assert.deepEqual(await search('only:Si', 'listed'), [listedSilicon.row.id]);
+    assert.deepEqual(await search('only: ti O ti', 'listed'), [listedTiO2.row.id]);
+    const binary = await search('only:O Ti');
+    assert.ok(binary.includes(listedTiO2.row.id) && binary.includes(sameFormulaControl.row.id));
+    assert.ok(binary.length < (await search('elements:Ti O')).length);
+    assert.deepEqual(await search('only:O Ti', 'absent'), binary.filter(id => !filtered.rows.some(row => row.id === id)));
+    for (const bad of ['sites:', 'sites:0', 'sites:1.2', 'sites:0002', 'sites:4..1', 'sites:2..',
+        'sites:1e1', 'sites:1..3..4', 'only:', 'only:TiO2', 'only:Si 2']) assert.deepEqual(await search(bad), [], bad);
     assert.deepEqual(await search(''), browse.rows.map(row => row.id));
     const example = { operation:'search', text:'elements:Si', availability:'all', formula:'' };
     for (const invalid of [{ ...example, url:'https://invalid.example' }, { ...example, text:'x'.repeat(65) },
