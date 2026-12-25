@@ -432,6 +432,20 @@ try {
         const reference = el('eligibility-sites').textContent;
         if (!reference.includes(id) || !reference.endsWith(JSON.stringify(ids))) throw Error('SITE_REFERENCE');
         const input = el('eligibility-inputs');
+        for (const unit of ['kg', '°C', 'unknown', 'eV']) {
+          const claim = JSON.stringify({ energySpin: { energyUnit: unit, energyZero: 'unknown',
+            spinConvention: 'unknown', evidence: 'UI fixture declaration only' } });
+          input.value = claim;
+          input.dispatchEvent(new Event('input'));
+          if (el('eligibility-checks').textContent || el('eligibility-report').textContent) throw Error('STALE_ENERGY');
+          el('inspect-eligibility').click();
+          await wait(() => !!el('eligibility-report').textContent);
+          const value = JSON.parse(el('eligibility-report').textContent).report;
+          const state = unit === 'eV' ? 'unverified' : 'incompatible';
+          if (value.modelAdmissionCount !== 0 || value.decision !== 'prerequisites-incomplete' ||
+              input.value !== claim || !el('eligibility-checks').textContent.includes('energySpin (' + state + ')') ||
+              (unit !== 'eV' && !el('eligibility-checks').textContent.includes('exactly eV'))) throw Error('ENERGY_UNIT');
+        }
         for (const [x, state, extra] of [['-0', 'incompatible'], ['1e-12', 'unverified'],
           ['1e-12', 'incompatible', { validated: true }], ['1e-12', 'incompatible', { alternativeWeight: -1 }]]) {
           const draft = JSON.stringify({

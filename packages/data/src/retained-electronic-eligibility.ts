@@ -83,7 +83,11 @@ export function assessRetainedElectronicEligibility(selection: { structure: any;
         ? 'Ordered orbital site claims bijectively cover matched retained site IDs; orbital basis and physical mapping remain unverified.'
         : 'Ordered orbital site claims do not bijectively cover the matched retained site IDs.');
     } else if (name === 'energySpin') {
-      const compatible = clean(row.energyUnit) && clean(row.energyZero) && clean(row.spinConvention) && clean(row.evidence);
+      if (row.energyUnit !== 'eV') {
+        push(name, 'incompatible', 'Version 1 requires energyUnit exactly eV. Unsupported or missing units cannot be converted here.');
+        continue;
+      }
+      const compatible = clean(row.energyZero) && clean(row.spinConvention) && clean(row.evidence);
       push(name, compatible ? 'unverified' : 'incompatible', compatible
         ? 'Energy and spin conventions are declared but not independently validated.'
         : 'Energy units, reference, spin convention or evidence are absent.');

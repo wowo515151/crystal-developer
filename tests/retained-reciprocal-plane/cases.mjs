@@ -382,6 +382,19 @@ export async function runRetainedReciprocalPlaneCases(step) {
       return value;
     };
     const permutedOrder = structuredClone(claimedInputs);
+    for (const energyUnit of ['kg', '°C', 'unknown', 'EV', 'meV', 'eV ', null, 1]) {
+      const draft = structuredClone(claimedInputs);
+      draft.energySpin.energyUnit = energyUnit;
+      const rejected = await orderReport(draft);
+      assert.equal(rejected.decision, 'prerequisites-incomplete');
+      const energy = rejected.progress.find(row => row.prerequisite === 'energySpin');
+      assert.equal(energy.state, 'incompatible');
+      assert.match(energy.detail, /exactly eV/);
+    }
+    const absentEnergy = structuredClone(claimedInputs);
+    delete absentEnergy.energySpin;
+    assert.equal((await orderReport(absentEnergy)).progress.find(row => row.prerequisite === 'energySpin').state, 'missing');
+    assert.equal((await orderReport(claimedInputs)).decision, 'claims-ready-for-independent-review');
     for (const [name, key, value] of [
       ['archive', 'solverApproved', true], ['orbitalOrder', 'admissionCount', 1],
       ['energySpin', 'validated', true], ['grid', 'converged', true], ['rights', 'redistribution', 'approved']

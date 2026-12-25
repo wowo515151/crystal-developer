@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "first-party-owned-campaign-standalone",
-  "sourceBase": "c1d45df7a3d7c26918a9c09050e4f593419b265a",
+  "sourceBase": "597d517de658e178eca037f6c8b1acbd3fe58b12",
   "files": [
     {
       "path": "LICENSE",
@@ -410,9 +410,9 @@
     },
     {
       "path": "apps/web/owned-workbench/index.html",
-      "gitBlob": "76340f959e301b82f9acfa874ab2816b2d56f04f",
-      "sha256": "914b11f8644d61ffc66194f42d4346988aecaa705ac210d0c72ea9e993337ed4",
-      "bytes": 37820
+      "gitBlob": "a99bc40e3d3dca3a7f50375fe4a82c4aebc2cb4f",
+      "sha256": "c18b27e796793fee8652bd91f90b8d3f6f3d5836348f8e3082363cae5fb0a046",
+      "bytes": 38022
     },
     {
       "path": "apps/web/owned-workbench/lithium-niobate-screen-example.mjs",
@@ -496,9 +496,9 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "gitBlob": "f54f1037e89b4e7536d3421a2a2bb95c3a0d2837",
-      "sha256": "eac745b3c61e5d6c49d039cab78743d2ca9c93ae9a12b5033cb59e88d7d502ad",
-      "bytes": 62384
+      "gitBlob": "e0e642be9b9b1de69d0c6477058dac5630bdcaf5",
+      "sha256": "fa4319801d71452a26a0ae49e29335c33ca11d808a3daf1664623c18ccfb1379",
+      "bytes": 62383
     },
     {
       "path": "apps/web/owned-workbench/sapphire-absorption-example.mjs",
@@ -1602,8 +1602,8 @@
     },
     {
       "path": "packages/data/src/retained-electronic-eligibility.ts",
-      "gitBlob": "6a0fa7e4c0f249d2fc0809b199dab5fba949c633",
-      "sha256": "aaf2f96f45ecc973b035d4cc310062fdd1660581175d5c5e7ef645271b2ebbb1"
+      "gitBlob": "a0998aec2a95168825c3e2879f7c4a8cb1f3e343",
+      "sha256": "68283bab75bbc1999b66a0c31346820f1985a1b4d76449d424f345ea3fcc405e"
     },
     {
       "path": "packages/data/src/retained-structure.ts",
@@ -1922,8 +1922,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "a0f6a0a7125b60dd087a85bcdbc6fff4a5caa138",
-      "sha256": "ee126f2168df7b3e34ab592ca90728174dc11246f8b36125c5690b3150a97330",
+      "gitBlob": "8f08513cadd11d5922de6a26fe4caffb63a4ebf3",
+      "sha256": "5f8d01a816e41b58f2b27438130e994d9a62c62d6f65fc197293bc53f94eb57f",
       "bytes": 65152
     },
     {

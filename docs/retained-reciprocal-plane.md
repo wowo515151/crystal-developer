@@ -492,6 +492,12 @@ incompatible, including validation flags and alternative weights.
 | each grid point | fractional, weight |
 | rights | license, evidence |
 
+Version 1 requires the exact label `eV` for `energySpin.energyUnit`. Earlier
+callers accepted arbitrary nonempty strings. Keep the original claim if it
+uses another unit. Relabeling a number changes its meaning. This gate makes
+no conversion and supplies no reference or spin convention. A complete
+declaration remains unverified and admits no model.
+
 Keep supplemental evidence separately until a versioned contract defines
 its meaning. Reinspect the original draft without overwriting its source.
 Existing sealed reports retain their original meaning. No flag can admit a model.

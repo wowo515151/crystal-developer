@@ -155,6 +155,7 @@
         <p>Inspect the exact selected record against the shared JARVIS-WTB prerequisites. This reads retained source metadata only; archive files and electronic models are not opened.</p>
         <details>
           <summary>Check site order and grid inputs</summary>
+          <p>Version 1 accepts only eV for energySpin.energyUnit. Keep the original units and source evidence. This check cannot convert values or determine the energy reference or spin convention.</p>
           <p>Inspect with {} to see retained site IDs. In orbitalOrder.siteIds include each ID once in your source order. Supply orbitalOrder.evidence for that order. The retained list alone cannot establish the orbital basis.</p>
           <p>For grid.definition use explicit-weighted-kpoints. Each grid.points entry needs a fractional array of three numbers in [-0.5, 0.5) and a positive weight. Use distinct triples, counting signed zeros as equal. Weights must sum to 1 within 1e-8. Include grid.evidence. Supply only claims you can support.</p>
           <p>Inspect partial JSON to check individual prerequisites. Inspection leaves your input intact and never admits a model.</p>

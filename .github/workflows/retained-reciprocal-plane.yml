@@ -22,7 +22,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           GITHUB_TOKEN: ${{ github.token }}
-          PROFILE_SHA256: 6adea3ced4eabad932dd37addb7383ca94b6db1867b930c35e214acb04718142
+          PROFILE_SHA256: afddd8d33f0562ffe0034d38b15748f7e72593b63ae29b9560d1e16cc585c71b
           RUNNER_SHA256: 4134aebe0f287d8d77a7bc86408ee1c43fc916888687fe911e3be0c574fb9cfa
         shell: bash
         run: |
