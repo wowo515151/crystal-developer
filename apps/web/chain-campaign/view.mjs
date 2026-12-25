@@ -24,6 +24,8 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
       ${checkpointBuild ? `<details><summary>Recover the synthetic example after reload</summary>
         <p>Turn off reuse before starting. After cancellation, save one example in this tab and copy the receipt separately.
           Reload this same page and enter your original receipt to review the saved rows. Closing the tab may erase them.</p>
+        <p>Review replaces the current rows. The saved copy stays at the cancellation point until you delete it.
+          Reviewing it again after resuming can repeat work. Use only a receipt you saved yourself.</p>
         <button ${part('checkpoint-save')} type="button" disabled>Save tab checkpoint</button>
         <label>Original checkpoint receipt <input ${part('receipt')} type="text" autocomplete="off" spellcheck="false" maxlength="64"></label>
         <button ${part('checkpoint-read')} type="button" disabled>Review saved rows</button>
@@ -292,11 +294,11 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
     el('selected').textContent = row || cid ? JSON.stringify(cid ? { coverage: cid, source, result: row ?? null } : row, null, 2) : '';
   }
   el('selection').addEventListener('change', showSelection, { signal: listeners.signal });
-  async function execute(action) {
+  async function execute(action, message = 'Campaign retained. Inspect coverage and row outcomes.') {
     invalidateComparison();
     const token = ++generation; cancelling = false; status('Working locally.');
     try {
-      if (await action() && current(token)) { render(); status('Campaign retained. Inspect coverage and row outcomes.'); }
+      if (await action() && current(token)) { render(); status(message); }
     } catch (error) { if (current(token)) status('Operation rejected: ' + error.message); }
     finally { if (current(token)) { cancelling = false; controls(); } }
   }
@@ -317,7 +319,8 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
       } catch (error) { if (current(token)) status('Save rejected. ' + error.message); }
       finally { if (current(token)) controls(); }
     });
-    on('checkpoint-read', () => execute(() => controller.restoreCheckpoint(checkpointBuild, el('receipt').value)));
+    on('checkpoint-read', () => execute(() => controller.restoreCheckpoint(checkpointBuild, el('receipt').value),
+      'Saved rows verified. Review the missing entries before resuming. The saved copy stays at the cancellation point.'));
     on('checkpoint-clear', () => {
       try {
         clearDeclaredCheckpoint(checkpointBuild);
