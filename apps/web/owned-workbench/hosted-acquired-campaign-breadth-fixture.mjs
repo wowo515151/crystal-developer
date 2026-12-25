@@ -9,6 +9,38 @@ const el = id => document.getElementById(id);
 const part = (root, name) => el(root).querySelector('[data-part="' + name + '"]');
 const a = name => part('chain-a-panel', name), c = name => part('chain-campaign-panel', name);
 const ids = Array.from({length:16}, (_, i) => String(101 + i));
+function renderedClass(report) {
+  const details = c('stage-details'); details.open = true;
+  const table = c('coverage-report').querySelector('table');
+  const row = c('coverage-report').querySelector('tbody tr');
+  const values = row ? Array.from(row.children, cell => cell.textContent) : [];
+  const headings = table ? Array.from(table.querySelectorAll('thead th'), cell => cell.textContent) : [];
+  const checkText = c('coverage-report').querySelector('dl')?.textContent ?? '';
+  const outcomeRows = Array.from(c('coverage-report').querySelectorAll('ul[aria-label="Per-record acquisition outcomes, exclusions and missing evidence"] li'),
+    item => item.textContent);
+  const raw = c('stages').textContent;
+  return table?.caption?.textContent === 'Requested → retrieved → eligible → attempted → completed counts by acquired source class' &&
+    same(headings, ['Source class','Source','Requested','Retrieved','Eligible','Attempted','Completed','Retrieved dimensions']) &&
+    Array.from(table.querySelectorAll('thead th')).every(cell => cell.scope === 'col') && values.length === 8 &&
+    values[0] === report.sourceClasses[0].id && values[1] === report.sourceClasses[0].source &&
+    values[2] === String(report.sourceClasses[0].requested) && values[3] === String(report.sourceClasses[0].retrieved) &&
+    values[4] === String(report.sourceClasses[0].eligible) && values[5] === String(report.sourceClasses[0].attempted) &&
+    values[6] === String(report.sourceClasses[0].completed) &&
+    values[7] === '2D ' + report.sourceClasses[0].retrievedDimensions['2d'] + '; 3D ' +
+      report.sourceClasses[0].retrievedDimensions['3d'] + '; dimensionality unknown ' + report.sourceClasses[0].retrievedDimensions.unknown &&
+    checkText.includes(report.checks.method.status) && checkText.includes(report.checks.solver.status) &&
+    checkText.includes(report.checks.solver.reason) && checkText.includes(report.checks.model.status) &&
+    checkText.includes(report.checks.model.reason) && checkText.includes(report.checks.independentValidation.status) &&
+    checkText.includes(report.checks.independentValidation.reason) &&
+    c('coverage-report').textContent.includes('no convergence test was run') &&
+    c('coverage-report').textContent.includes(report.stages.scientificallyQualified === 0
+      ? 'Scientific qualification: none established (0 records).' : 'Scientific qualification: not stated by this report.') &&
+    outcomeRows.length === report.rows.length &&
+    report.rows.every(item => outcomeRows.some(text => text.startsWith('CID ' + item.cid + ';') &&
+      (!item.reason || text.includes(item.reason)) && item.missingEvidence.every(reason => text.includes(reason)))) &&
+    c('raw-stage-details').querySelector('summary').textContent.includes('Full retained coverage report') &&
+    JSON.parse(raw).sourceClasses[0].requested === report.sourceClasses[0].requested;
+}
 const calls = [], realFetch = fetch.bind(globalThis);
 let hold = null, external = 0;
 globalThis.fetch = async (url, init) => {
@@ -95,6 +127,7 @@ try {
     fullReport.checks.model.status === 'inapplicable' && fullReport.checks.independentValidation.status === 'unknown' &&
     fullReport.stages.converged === null && fullReport.stages.scientificallyQualified === 0 &&
     fullReport.convergence === 'not-applicable-no-convergence-test', 'FULL_METHOD_COVERAGE');
+  check(renderedClass(fullReport), 'FULL_SEMANTIC_COVERAGE_DOM');
   for (const row of e.acquiredCoverage) {
     const source = e.manifest.acquisition.capture.records.find(r=>r.cid===row.cid);
     check(row.sourceSHA256 === ('unavailable' in source ? null : source.sha256), 'SOURCE_DIGEST');
@@ -108,6 +141,10 @@ try {
     c('coverage').textContent.startsWith('Imported, untrusted') &&
     (await exported()).evidence.evidenceSHA256 === freshV2.evidence.evidenceSHA256 && calls.length === beforeReopen,
     'FRESH_V2_INERT');
+  const { inspectCampaign } = await import('/packages/chains/src/chain-campaign-controller.js');
+  const restoredReport = inspectCampaign(freshV2.evidence).coverageReport;
+  check(restoredReport && c('coverage').textContent.startsWith('Imported, untrusted') && renderedClass(restoredReport) &&
+    c('resume').disabled && calls.length === beforeReopen, 'RESTORED_INERT_SEMANTIC_COVERAGE_DOM');
   phase = 'PARTIAL_CANCEL';
   let enter, release;
   const entered = new Promise(r => { enter = r; }), released = new Promise(r => { release = r; });
@@ -131,6 +168,9 @@ try {
     partialReport.rows.filter(row => row.reason === 'CANCELLED').every(row =>
       row.missingEvidence.includes('Retrieved source record and coordinates are unavailable.')),
     'PARTIAL_METHOD_COVERAGE');
+  check(renderedClass(partialReport) && c('coverage-report').textContent.includes('CANCELLED') &&
+    c('coverage-report').textContent.includes('Retrieved source record and coordinates are unavailable.'),
+    'CANCELLED_PARTIAL_SEMANTIC_COVERAGE_DOM');
   phase = 'HISTORICAL_V1';
   const historicalText = await (await fetch('/__acquired_breadth_historical')).text();
   const historicalProject = JSON.parse(historicalText), historicalEvidence = historicalProject.revisions.at(-1)

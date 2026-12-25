@@ -23,7 +23,11 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
     </fieldset>
     <p ${part('status')} role="status" aria-live="polite">Ready.</p>
     <h3>Coverage</h3><p ${part('coverage')}>No campaign retained.</p>
-    <details ${part('stage-details')} hidden><summary>Acquired campaign stage and terminal coverage</summary><pre ${part('stages')}></pre></details>
+    <details ${part('stage-details')} hidden>
+      <summary>Acquired source-class coverage</summary>
+      <div ${part('coverage-report')}></div>
+      <details ${part('raw-stage-details')}><summary>Full retained coverage report (JSON)</summary><pre ${part('stages')}></pre></details>
+    </details>
     <pre ${part('identity')}></pre><ol ${part('rows')}></ol>
     <label>Inspect retained entry <select ${part('selection')} disabled></select></label>
     <pre ${part('selected')}></pre>
@@ -66,6 +70,58 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
     el('project').disabled = (state.busy && !inspecting) || saving;
     if (saveEvidence) el('save-evidence').disabled = state.busy || saving || !state.evidence || state.imported || state.evidence.schemaVersion !== 2;
   }
+  function renderCoverage(report) {
+    const target = el('coverage-report');
+    target.replaceChildren();
+    if (!report) return;
+    const document = target.ownerDocument;
+    const table = document.createElement('table'), caption = document.createElement('caption');
+    caption.textContent = 'Requested → retrieved → eligible → attempted → completed counts by acquired source class';
+    const head = document.createElement('thead'), header = document.createElement('tr');
+    for (const label of ['Source class', 'Source', 'Requested', 'Retrieved', 'Eligible', 'Attempted', 'Completed', 'Retrieved dimensions']) {
+      const cell = document.createElement('th'); cell.scope = 'col'; cell.textContent = label; header.append(cell);
+    }
+    head.append(header); table.append(caption, head);
+    const body = document.createElement('tbody');
+    for (const source of report.sourceClasses) {
+      const row = document.createElement('tr'), name = document.createElement('th');
+      name.scope = 'row'; name.textContent = source.id; row.append(name);
+      const values = [source.source, source.requested, source.retrieved, source.eligible, source.attempted, source.completed,
+        '2D ' + source.retrievedDimensions['2d'] + '; 3D ' + source.retrievedDimensions['3d'] +
+        '; dimensionality unknown ' + source.retrievedDimensions.unknown];
+      for (const value of values) { const cell = document.createElement('td'); cell.textContent = String(value); row.append(cell); }
+      body.append(row);
+    }
+    table.append(body); target.append(table);
+    const checks = document.createElement('dl'); checks.setAttribute('aria-label', 'Method and validation applicability');
+    const checkLabels = { method: 'Method availability', solver: 'Solver applicability', model: 'Model applicability',
+      independentValidation: 'Independent validation' };
+    for (const key of Object.keys(checkLabels)) {
+      const item = report.checks[key], term = document.createElement('dt'), description = document.createElement('dd');
+      term.textContent = checkLabels[key];
+      description.textContent = item.status + (item.reason ? ': ' + item.reason : '');
+      checks.append(term, description);
+    }
+    target.append(checks);
+    const limits = document.createElement('p');
+    limits.textContent = 'Convergence: no convergence test was run. Scientific qualification: ' +
+      (report.stages.scientificallyQualified === 0 ? 'none established (0 records).' : 'not stated by this report.') +
+      ' This is retained acquisition and campaign coverage only.';
+    target.append(limits);
+    const rowList = document.createElement('ul');
+    rowList.setAttribute('aria-label', 'Per-record acquisition outcomes, exclusions and missing evidence');
+    for (const item of report.rows) {
+      const row = document.createElement('li'), parts = ['CID ' + item.cid, 'acquisition ' + item.acquisition];
+      if (item.acquisitionReason) parts.push('acquisition reason: ' + item.acquisitionReason);
+      parts.push('campaign ' + item.status);
+      if (item.reason) parts.push('reason: ' + item.reason);
+      if (item.duplicateOf) parts.push('duplicate of ' + item.duplicateOf);
+      if (item.executionCode) parts.push('execution code: ' + item.executionCode);
+      if (item.missingEvidence.length) parts.push('missing evidence: ' + item.missingEvidence.join(' '));
+      row.textContent = parts.join('; '); rowList.append(row);
+    }
+    target.append(rowList);
+  }
   function render() {
     const state = controller.state;
     controls();
@@ -75,6 +131,7 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
     if (!state.evidence) return;
     const view = inspectCampaign(state.evidence);
     el('stage-details').hidden = !view.coverageReport;
+    renderCoverage(view.coverageReport);
     el('stages').textContent = view.coverageReport ? JSON.stringify(view.coverageReport, null, 2) : '';
     el('coverage').textContent = (state.imported ? 'Imported, untrusted' : 'Local campaign') + ' · ' +
       (view.acquiredCoverage ? view.acquiredCoverage.length : view.denominator) + ' requested · ' +
