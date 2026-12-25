@@ -1,5 +1,26 @@
 # Retained reciprocal-plane operation
 
+## Inspect a declared basis
+
+Inspect a retained cell first. Use its pack, structure ID, source record and
+structure digest together. Supply an independent same-basis cell and an array
+of rows. Each row needs orbitalIndex, externalSite, siteId, label and evidence.
+The first two are one-based integers. siteId names the retained site that
+uniquely corresponds to the external row. Labels and evidence are trimmed
+strings limited to 64 and 256 characters. Supply at most 256 rows within
+16 KiB. Orbital indices cover 1 through the row count exactly once. Several
+orbitals may share one site. Geometry never supplies orbital order.
+
+The native retained-cell module exports inspectDeclaredOrbitalBasis with
+structureId, structureSHA256, pack, externalCell and assignments. The separate
+dispatchDeclaredOrbitalBasisAgent entry uses catalogue.inspect-orbital-basis
+with one such argument. The existing compare-cell request stays closed.
+
+Full-cell review expects a declaration per site. Partial projections remain
+inspectable with zero-count sites and an incomplete checklist. This rule
+only describes the checklist. Completeness establishes neither physical
+identity nor distribution rights. No model is admitted.
+
 The opt-in native SDK exports `executeRetainedReciprocalPlane` from
 `packages/sdk/src/retained-reciprocal-plane-native.mjs`. Supply one retained
 structure ID and an explicit primitive Miller-index triple. The serialized

@@ -10,6 +10,63 @@ type VerifiedCell = { id: string; periodic: boolean[]; lattice: { vectors: numbe
   sites: { id: string; fractional: number[]; species: { element: string; occupancy: number }[] }[];
   provenance: { sources: { originalRecord?: string }[] } };
 
+/** User declarations only. Never derive orbital order from a geometric permutation. */
+export function reviewDeclaredOrbitalBasis(retained: VerifiedCell, cell: unknown, assignments: unknown, signal?: AbortSignal) {
+  if (signal?.aborted) fail('CANCELLED');
+  inspectJson(assignments, { maxBytes: 16384, maxDepth: 5, maxNodes: 1500 });
+  if (!Array.isArray(assignments) || assignments.length > 256) fail('VALIDATION_FAILED');
+  const compared = compareRetainedCellGeometry(retained, cell, signal);
+  const sites = retained.sites.map(site => ({ siteId: site.id, count: 0, indices: [] as number[] }));
+  const issues: { row: number | null; reason: string; siteId?: string }[] = [];
+  const seen = new Map<number, number[]>();
+  const label = (value: unknown, limit: number) => typeof value === 'string' && value.length > 0 &&
+    value.length <= limit && value === value.trim() && !/[\x00-\x1f\x7f]/.test(value);
+  if (compared.state !== 'matched') issues.push({ row: null, reason: compared.reason });
+  const claims = assignments.map((item, i) => {
+    const row = i + 1;
+    if (!item || typeof item !== 'object' || Array.isArray(item) ||
+        Object.keys(item).sort().join(',') !== 'evidence,externalSite,label,orbitalIndex,siteId' ||
+        !Number.isSafeInteger(item.orbitalIndex) || item.orbitalIndex < 1 || item.orbitalIndex > assignments.length ||
+        !Number.isSafeInteger(item.externalSite) || !label(item.label, 64) || !label(item.evidence, 256) || !label(item.siteId, 160)) {
+      issues.push({ row, reason: 'invalid-index-label-site-or-evidence' });
+      return null;
+    }
+    const rows = seen.get(item.orbitalIndex) ?? [];
+    rows.push(row); seen.set(item.orbitalIndex, rows);
+    return { row, orbitalIndex: item.orbitalIndex, externalSite: item.externalSite, siteId: item.siteId,
+      label: item.label, evidence: item.evidence };
+  });
+  const ordered = [];
+  for (const claim of claims) {
+    if (!claim) continue;
+    const repeated = seen.get(claim.orbitalIndex)!.length > 1;
+    if (repeated) issues.push({ row: claim.row, reason: 'duplicate-orbital-index' });
+    if (compared.state !== 'matched') continue;
+    const match = compared.sites.find(site => site.externalIndex + 1 === claim.externalSite);
+    if (!match || match.retainedSiteId !== claim.siteId) {
+      issues.push({ row: claim.row, reason: 'unmatched-site-claim', siteId: claim.siteId });
+      continue;
+    }
+    if (repeated) continue;
+    const site = sites[match.retainedIndex];
+    site.indices.push(claim.orbitalIndex);
+    site.count++;
+    ordered.push(claim);
+  }
+  const missingIndices = Array.from({ length: assignments.length }, (_, i) => i + 1).filter(i => !seen.has(i));
+  for (const site of sites) {
+    site.indices.sort((a,b) => a-b);
+    if (compared.state === 'matched' && !site.count) issues.push({ row: null, siteId: site.siteId, reason: 'missing-site-assignment' });
+  }
+  if (signal?.aborted) fail('CANCELLED');
+  return { schema: 'declared-orbital-basis@1', structureId: retained.id, correspondence: compared.state,
+    mappingReason: compared.reason, coveragePolicy: 'full-cell-declaration-only',
+    requested: assignments.length, assigned: ordered.length, missingIndices, sites, issues,
+    ordered: ordered.sort((a,b) => a.orbitalIndex - b.orbitalIndex),
+    decision: !issues.length && !missingIndices.length && ordered.length ? 'complete-unverified' : 'blocked',
+    modelAdmissionCount: 0, scope: 'Only this declaration format requires every site. Partial projections remain inspectable. Basis, rights, spin and physics remain unverified.' };
+}
+
 /** Compare a supplied same-basis cell with a verified retained selection. Geometry only. */
 export function compareRetainedCellGeometry(retained: VerifiedCell, external: unknown, signal?: AbortSignal) {
   if (signal?.aborted) fail('CANCELLED');

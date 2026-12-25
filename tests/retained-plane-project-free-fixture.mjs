@@ -311,6 +311,8 @@ try {
       if (seen.has(id)) throw Error('RECORD_DUPLICATE');
       seen.add(id);
       choose(id);
+      if (el('orbital-report').textContent || el('orbital-binding').textContent ||
+          el('orbital-cell').value || el('orbital-claims').value) throw Error('ORBITAL_STALE_SELECTION');
       if (!el('cell').hidden || el('cell-source').textContent || el('inspect-cell').disabled ||
           !el('basis-review').hidden || el('basis-reference').value || el('external-cell').value ||
           el('cell-match').textContent) throw Error('CELL_INITIAL_STATE');
@@ -356,6 +358,32 @@ try {
         const periodicAxis = reference.periodic.findIndex(Boolean);
         if (periodicAxis < 0) throw Error('CELL_COMPARISON_MAP');
         shifted.sites[0].fractional[periodicAxis] += 1;
+        const basis = el('orbital-declarations');
+        basis.open = true;
+        const basisRows = [...structure.sites].reverse().map((site,i) => ({ orbitalIndex: i+1,
+          externalSite: i+1, siteId: site.id, label: 's', evidence: 'Browser fixture only' }));
+        basisRows.push({ ...basisRows[0], orbitalIndex: basisRows.length+1, label: 'px' });
+        const checkBasis = (cellInput, assignments) => {
+          for (const [key, value] of [['orbital-cell',cellInput],['orbital-claims',assignments]]) {
+            el(key).value = JSON.stringify(value);
+            el(key).dispatchEvent(new Event('input'));
+            if (el('orbital-report').textContent) throw Error('STALE_ORBITAL');
+          }
+          el('review-orbitals').click();
+          const report = JSON.parse(el('orbital-report').textContent);
+          if (report.structureSHA256 !== inspected.structureSHA256 || report.modelAdmissionCount !== 0 ||
+              report.structureId !== structure.id || report.sites.length !== structure.sites.length ||
+              el('orbital-claims').value !== JSON.stringify(assignments)) throw Error('ORBITAL_BINDING');
+          return report;
+        };
+        const declared = checkBasis(shifted,[...basisRows].reverse());
+        if (declared.decision !== 'complete-unverified' || declared.sites.at(-1).count !== 2 ||
+            declared.ordered[0].orbitalIndex !== 1) throw Error('ORBITAL_ORDER');
+        if (checkBasis(shifted, basisRows.slice(0,1)).decision !== 'blocked' ||
+            checkBasis(shifted, [{...basisRows[0], siteId:'unknown'}]).assigned !== 0 ||
+            checkBasis(shifted, [basisRows[0],basisRows[0]]).assigned !== 0 ||
+            checkBasis({...shifted,structureId:'wrong'}, basisRows).assigned !== 0) throw Error('ORBITAL_BLOCKER');
+        basis.open = false;
         await compare('MAP', shifted, 'Input sites map to retained row numbers (one-based): ' +
           reference.sites.map((_,i) => reference.sites.length - i).join(', ') + '.');
         await compare('IDENTITY', { ...reference, structureId: 'wrong' }, 'Cell comparison unsupported: source-identity-mismatch.');

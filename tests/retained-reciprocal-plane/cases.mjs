@@ -5,8 +5,8 @@ import { projectRetainedGeometry } from '../../packages/sdk/src/retained-geometr
 import { executeRetainedReciprocalPlane, recheckRetainedPlaneHistory,
   recheckRetainedPlaneHistoryEnvelope } from '../../packages/sdk/src/retained-reciprocal-plane-native.mjs';
 import { dispatchRetainedReciprocalPlaneAgent } from '../../packages/sdk/src/retained-reciprocal-plane-agent.mjs';
-import { compareRetainedCell } from '../../packages/sdk/src/retained-cell-correspondence-native.mjs';
-import { dispatchRetainedCellCorrespondenceAgent } from '../../packages/sdk/src/retained-cell-correspondence-agent.mjs';
+import { compareRetainedCell, inspectDeclaredOrbitalBasis } from '../../packages/sdk/src/retained-cell-correspondence-native.mjs';
+import { dispatchRetainedCellCorrespondenceAgent, dispatchDeclaredOrbitalBasisAgent } from '../../packages/sdk/src/retained-cell-correspondence-agent.mjs';
 import { inspectRetainedElectronicCandidates } from '../../packages/sdk/src/retained-electronic-candidates-native.mjs';
 import { dispatchRetainedElectronicCandidatesAgent } from '../../packages/sdk/src/retained-electronic-candidates-agent.mjs';
 import { inspectRetainedElectronicEligibility } from '../../packages/sdk/src/retained-electronic-eligibility-native.mjs';
@@ -273,6 +273,42 @@ export async function runRetainedReciprocalPlaneCases(step) {
     const request = { structureId: source.id, structureSHA256: selected.structureSHA256,
       pack: selected.pack, externalCell };
     const compared = await compareRetainedCell(request);
+    const declarations = [...source.sites].reverse().map((site,i) => ({ orbitalIndex: i+1, siteId: site.id,
+      externalSite: i+1, label: 's', evidence: 'Authored metadata check' }));
+    declarations.push({ ...declarations[0], label: 'px', orbitalIndex: declarations.length+1 });
+    const basisCheck = async (assignments, patch = {}) => {
+      const args = { ...request, assignments, ...patch };
+      const result = await inspectDeclaredOrbitalBasis(args);
+      const routed = JSON.parse(await dispatchDeclaredOrbitalBasisAgent(JSON.stringify({ protocolVersion: 1,
+        requestId: 'assigned-basis', method: 'catalogue.inspect-orbital-basis', arguments: [args] })));
+      assert.equal(routed.ok, true);
+      assert.deepEqual(routed.value, result);
+      assert.equal(result.modelAdmissionCount, 0);
+      return result;
+    };
+    const full = await basisCheck([...declarations].reverse());
+    assert.equal(full.decision, 'complete-unverified');
+    assert.equal(full.sites.at(-1).count, 2);
+    assert.deepEqual(full.ordered.map(row => row.orbitalIndex), declarations.map(row => row.orbitalIndex));
+    const partial = await basisCheck(declarations.slice(0,1));
+    assert.equal(partial.decision, 'blocked');
+    assert.equal(partial.sites.filter(site => !site.count).length, source.sites.length - 1);
+    assert.equal(partial.assigned, 1);
+    for (const [patch,reason] of [[{ orbitalIndex: 2 },'duplicate-orbital-index'],
+      [{ siteId: source.sites[0].id },'unmatched-site-claim'], [{ externalSite: 0 },'unmatched-site-claim'],
+      [{ evidence: ' ' },'invalid-index-label-site-or-evidence'], [{ admitted: true },'invalid-index-label-site-or-evidence']]) {
+      const changed = structuredClone(declarations);
+      Object.assign(changed[0],patch);
+      const checked = await basisCheck(changed);
+      assert.equal(checked.decision, 'blocked');
+      assert.ok(checked.issues.some(item => item.reason === reason));
+    }
+    const reused = structuredClone(externalCell);
+    reused.sites[1] = structuredClone(reused.sites[0]);
+    assert.equal((await basisCheck(declarations, { externalCell: reused })).assigned, 0);
+    assert.equal((await basisCheck(declarations, { externalCell: { ...externalCell, structureId: 'foreign' } })).assigned, 0);
+    await assert.rejects(inspectDeclaredOrbitalBasis({ ...request, assignments: declarations, structureSHA256: '0'.repeat(64) }),
+      error => error.code === 'STALE_SELECTION');
     assert.equal(compared.comparison.state, 'matched');
     assert.equal(compared.comparison.cell, 'matched');
     assert.equal(compared.comparison.species, 'matched');

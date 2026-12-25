@@ -2,7 +2,7 @@ import { runRetainedPlaneStudy, saveRetainedPlaneStudy, inspectRetainedPlaneReco
   exportRetainedPlaneProject, inspectRetainedPlanePackage } from '../../headless/src/retained-plane-project.ts';
 import { projectVerifiedRetainedGeometry } from '../../../packages/chains/src/retained-geometry-projection.ts';
 import { inspectVerifiedRetainedStructure } from '../../../packages/data/src/retained-structure.ts';
-import { compareRetainedCellGeometry } from '../../../packages/data/src/retained-cell-correspondence.ts';
+import { compareRetainedCellGeometry, reviewDeclaredOrbitalBasis } from '../../../packages/data/src/retained-cell-correspondence.ts';
 import { canonical } from '../../../packages/imports/src/json.ts';
 import { sha256Text } from '../../../packages/chains/src/sha256.ts';
 import { retainedElectronicMethod, queryRetainedElectronicCandidates } from '../../../packages/data/src/retained-electronic-candidates.ts';
@@ -461,6 +461,33 @@ export function mountRetainedPlaneView(root, host) {
     }
   }
   let referenceCell, referenceBinding, cellCheckGeneration = 0;
+  let orbitalSelection;
+  function invalidateOrbitals() {
+    el('orbital-report').textContent = '';
+    el('orbital-status').textContent = '';
+  }
+  for (const field of ['orbital-cell','orbital-claims']) el(field).addEventListener('input', invalidateOrbitals);
+  el('review-orbitals').onclick = () => {
+    invalidateOrbitals();
+    const bound = orbitalSelection, project = host.current();
+    if (!bound || bound.structure.id !== el('structure').value || project !== bound.project ||
+        project?.state.project.revision !== bound.projectRevision) {
+      el('orbital-status').textContent = 'Inspect this structure again to bind the current selection.';
+      return;
+    }
+    try {
+      checkPack(project, bound.pack);
+      const report = reviewDeclaredOrbitalBasis(bound.structure, JSON.parse(el('orbital-cell').value),
+        JSON.parse(el('orbital-claims').value));
+      el('orbital-report').textContent = JSON.stringify({ ...report, structureSHA256: bound.structureSHA256, pack: bound.pack }, null, 2);
+      el('orbital-status').textContent = report.decision + ' · ' + report.assigned + ' of ' + report.requested +
+        ' declarations mapped. ' + report.sites.map(row => row.siteId + ': ' + row.count).join(' · ') +
+        '. ' + report.issues.map(issue => (issue.row ? 'Row ' + issue.row + ': ' : '') + issue.reason).join('; ') +
+        ' No electronic model admitted.';
+    } catch {
+      el('orbital-status').textContent = 'Check the selected pack, cell and assignment JSON. No model admitted.';
+    }
+  };
   el('external-cell').oninput = () => { cellCheckGeneration++; el('cell-match').textContent = ''; };
   el('compare-cell').onclick = async () => {
     const source = referenceCell, input = el('external-cell').value;
@@ -495,6 +522,11 @@ export function mountRetainedPlaneView(root, host) {
     } catch { result('Check the cell object, fields and size.'); }
   };
   function resetCell() {
+    orbitalSelection = undefined;
+    invalidateOrbitals();
+    el('orbital-declarations').open = false;
+    for (const part of ['orbital-cell','orbital-claims']) el(part).value = '';
+    el('orbital-binding').textContent = '';
     cellCheckGeneration++;
     referenceCell = undefined;
     referenceBinding = undefined;
@@ -565,6 +597,9 @@ export function mountRetainedPlaneView(root, host) {
         ...site.fractional.map(x => x.toFixed(6))
       ]));
       el('cell-source').textContent = JSON.stringify({ pack, structureSHA256, structure, sources: data.sources }, null, 2);
+      orbitalSelection = { structure, structureSHA256, pack, project: ctx.current, projectRevision: ctx.rev };
+      el('orbital-binding').textContent = JSON.stringify({ structureId: structure.id, structureSHA256, pack,
+        sourceRecord: provenance.sources[0].originalRecord, siteIds: sites.map(site => site.id) }, null, 2);
       el('cell').hidden = false;
       status('Source cell inspected. Plane geometry requires a separate applicability check.');
     } catch (error) {

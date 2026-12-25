@@ -1,12 +1,29 @@
 import { canonicalPackJson } from '../../../packages/data/src/pack.ts';
 import { inspectJson } from '../../../packages/contracts/src/json.ts';
-import { compareRetainedCellGeometry } from '../../../packages/data/src/retained-cell-correspondence.ts';
+import { compareRetainedCellGeometry, reviewDeclaredOrbitalBasis } from '../../../packages/data/src/retained-cell-correspondence.ts';
 import { inspectRetainedStructure } from './retained-structure-host.ts';
 
 function fail(code: string): never { throw Object.assign(Error('Retained cell comparison unavailable'), { code }); }
 
 /** Re-read the named selection, then compare supplied cell bytes within its declared basis. */
 export async function compareRetainedCell(request: unknown, signal?: AbortSignal) {
+  const { selected, input } = await verifiedCellInput(request, signal);
+  return correspondenceReport(selected, input, signal);
+}
+
+/** A separate caller leaves the v1 cell comparison contract closed. */
+export async function inspectDeclaredOrbitalBasis(request: unknown, signal?: AbortSignal) {
+  if (signal?.aborted) fail('CANCELLED');
+  inspectJson(request, { maxBytes: 32768, maxDepth: 12, maxNodes: 3500 });
+  if (!request || typeof request !== 'object' || Array.isArray(request) || !Object.hasOwn(request, 'assignments'))
+    fail('VALIDATION_FAILED');
+  const { assignments, ...cell } = JSON.parse(JSON.stringify(request));
+  const { selected, input } = await verifiedCellInput(cell, signal);
+  const report = reviewDeclaredOrbitalBasis(selected.structure, input.externalCell, assignments, signal);
+  return { ...report, structureSHA256: selected.structureSHA256, pack: selected.pack, sources: selected.sources };
+}
+
+async function verifiedCellInput(request: unknown, signal?: AbortSignal) {
   if (signal?.aborted) fail('CANCELLED');
   inspectJson(request, { maxBytes: 16384, maxDepth: 12, maxNodes: 1800 });
   if (!request || typeof request !== 'object' || Array.isArray(request)) fail('VALIDATION_FAILED');
@@ -20,6 +37,10 @@ export async function compareRetainedCell(request: unknown, signal?: AbortSignal
   if (signal?.aborted) fail('CANCELLED');
   if (selected.structureSHA256 !== input.structureSHA256 || canonicalPackJson(selected.pack) !== canonicalPackJson(input.pack))
     fail('STALE_SELECTION');
+  return { selected, input };
+}
+
+function correspondenceReport(selected: Awaited<ReturnType<typeof inspectRetainedStructure>>, input: Record<string, unknown>, signal?: AbortSignal) {
   const comparison = compareRetainedCellGeometry(selected.structure, input.externalCell, signal);
   return Object.freeze({ schema: 'retained-cell-correspondence@1', selection: {
     structureId: selected.structure.id, structureSHA256: selected.structureSHA256, pack: selected.pack,
