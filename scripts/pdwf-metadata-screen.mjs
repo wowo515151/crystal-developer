@@ -51,6 +51,7 @@ function compareSites(reference, candidate) {
 }
 
 function compareCell(reference, candidate) {
+  if (!reference) return missing('Reference cell');
   if (!candidate) return missing('Cell');
   if (reference.periodicity.some((value, axis) => value !== candidate.periodicity[axis]))
     return { state: 'mismatch', reasons: ['Periodicity differs.'] };
@@ -80,6 +81,7 @@ function captureProjection(projection, cell, label) {
 }
 
 function compareProjection(reference, candidate, cellState, candidateCell) {
+  if (!reference) return missing('Reference projection');
   if (!candidate) return missing('Projection');
   exact(candidate, ['method','assignments'], 'candidate projection');
   string(candidate.method, 'candidate projection method');
@@ -125,14 +127,19 @@ function compareBandCount(minimum, count) {
 export function screenPdwfMetadata(request) {
   inspectJson(request, { maxBytes: 262144, maxDepth: 16, maxNodes: 30000, maxArrayLength: 4096, maxProperties: 32 });
   exact(request, ['reference','candidates'], 'screen request');
-  exact(request.reference, ['phase','formula','minimumBands','cell','projection'], 'reference');
+  exact(request.reference, ['phase','formula','siteCount','minimumBands','cell','projection'], 'reference');
   string(request.reference.phase, 'reference phase');
   string(request.reference.formula, 'reference formula');
+  if (!Number.isSafeInteger(request.reference.siteCount) || request.reference.siteCount < 1 ||
+      request.reference.siteCount > 256) throw code('Invalid reference site count.');
   if (!Number.isSafeInteger(request.reference.minimumBands) || request.reference.minimumBands < 1)
     throw code('Invalid band minimum.');
-  captureCell(request.reference.cell, 'reference');
   const reference = request.reference;
-  captureProjection(reference.projection, reference.cell, 'reference projection');
+  if (reference.cell !== null) captureCell(reference.cell, 'reference');
+  if (reference.projection !== null && reference.cell !== null)
+    captureProjection(reference.projection, reference.cell, 'reference projection');
+  else if (reference.projection !== null)
+    throw code('Reference orbital assignments require a direct cell.');
   const ids = new Set();
   if (!Array.isArray(request.candidates) || request.candidates.length > 256) throw code('Invalid candidate list.');
   const rows = request.candidates.map((input, index) => {
@@ -147,8 +154,10 @@ export function screenPdwfMetadata(request) {
     const formula = input.formula === null ? missing('Formula') :
       input.formula === reference.formula ? { state: 'matched', reasons: [] } :
         { state: 'mismatch', reasons: ['Formula differs.'] };
+    if (input.siteCount !== null && (!Number.isSafeInteger(input.siteCount) || input.siteCount < 1 || input.siteCount > 256))
+      throw code('Invalid candidate site count.');
     const siteCount = input.siteCount === null ? missing('Site count') :
-      input.siteCount === reference.cell.sites.length ? { state: 'matched', reasons: [] } :
+      input.siteCount === reference.siteCount ? { state: 'matched', reasons: [] } :
         { state: 'mismatch', reasons: ['Site count differs.'] };
     if (input.cell !== null) captureCell(input.cell, 'candidate');
     const cell = compareCell(reference.cell, input.cell);

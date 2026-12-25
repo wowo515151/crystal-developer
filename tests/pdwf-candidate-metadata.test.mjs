@@ -5,6 +5,7 @@ import { screenPdwfMetadata } from '../scripts/pdwf-metadata-screen.mjs';
 const reference = Object.freeze({
   phase: 'bulk-diamond',
   formula: 'Si2',
+  siteCount:2,
   minimumBands: 40,
   cell: {
     periodicity: [true, true, true],
@@ -80,4 +81,17 @@ test('rejects duplicate identities, unbounded data and undeclared input', () => 
   assert.throws(() => screenPdwfMetadata({ reference, candidates:[candidate('x',{siteCount:NaN})] }),
     { code:'SERIALIZATION_INVALID' });
   assert.throws(() => screenPdwfMetadata({ reference, candidates:[], execute:true }), { code:'VALIDATION_FAILED' });
+});
+
+test('preserves indexed silicon candidates when exact baseline geometry and orbitals are unavailable', () => {
+  const report = screenPdwfMetadata({ reference: {
+    phase:'bulk-diamond', formula:'Si2', siteCount:2, minimumBands:40, cell:null, projection:null
+  }, candidates:[candidate('silicon-40',{cell:null,projection:null})] });
+  assert.equal(report.rows[0].checks.phase.state, 'matched');
+  assert.equal(report.rows[0].checks.formula.state, 'matched');
+  assert.equal(report.rows[0].checks.siteCount.state, 'matched');
+  assert.equal(report.rows[0].checks.cell.state, 'unknown');
+  assert.equal(report.rows[0].checks.projection.state, 'unknown');
+  assert.equal(report.rows[0].checks.bandCount.state, 'matched');
+  assert.equal(report.rows[0].disposition, 'unresolved');
 });
