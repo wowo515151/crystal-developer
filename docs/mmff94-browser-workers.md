@@ -104,7 +104,7 @@ PubChem study through the interface.
 
 ## Repeated warm batches
 
-The [counterbalanced run](https://github.com/wowo515151/crystal-developer/actions/runs/51591257638)
+The [rotated run](https://github.com/wowo515151/crystal-developer/actions/runs/51591257638)
 at `c9becbdd` retained the original nine settings and 72 observations.
 It added three reused-worker batches at each slot count, all using the
 same ordered eight-job fixture. The order rotated through 1, 2, 4; 4, 2,
@@ -137,8 +137,14 @@ stopped on a memory-snapshot timeout during the added rounds. Run
 exposed an out-of-scope count assertion. The implementation keeps snapshot
 collection on the original batches and derives the repeat count from the
 emitted report. The successful third run verified the nine original settings,
-nine counterbalanced warm rounds, output parity, worker cleanup and the
+nine rotated warm rounds, output parity, worker cleanup and the
 existing UI fixture.
+
+The earlier rotation put two slots in the middle twice and four slots last
+twice. The next hosted matrix uses 1, 2, 4 then 4, 1, 2 then 2, 4, 1.
+Each slot count occupies each position once. This controls position within
+a round. Browser warmup across rounds and carryover between adjacent pools
+still require independent sessions. Keep the earlier measurements separate.
 
 ## Reading a worker memory phase
 

@@ -32,6 +32,13 @@ function observer() {
 }
 const label = 'warm-compute-slots-2-wave-1';
 
+test('each warm slot count occupies every dispatch position once', () => {
+  const schedule = JSON.parse(source.match(/const slotOrders = (\[.*\]);/)[1]);
+  assert.equal(schedule.length, 3);
+  for (const row of schedule) assert.deepEqual([...row].sort(), [1, 2, 4]);
+  for (const i of [0, 1, 2]) assert.deepEqual(schedule.map(row => row[i]).sort(), [1, 2, 4]);
+});
+
 test('a poll begun before the final reply cannot stand in for the closing read', async () => {
   const { budget, tick, delay, reads } = observer();
   try {

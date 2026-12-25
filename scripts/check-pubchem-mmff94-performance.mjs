@@ -538,7 +538,7 @@ function workerMatrixProbe(cohort, sampleProcessMemory = true) {
     }
     // Repeat only reused-worker runs, with slot counts counterbalanced across
     // rounds. Every measurement runs the same ordered eight-job fixture.
-    const slotOrders = [[1, 2, 4], [4, 2, 1], [2, 1, 4]];
+    const slotOrders = [[1, 2, 4], [4, 1, 2], [2, 4, 1]];
     for (const [repeat, order] of slotOrders.entries()) {
       for (const [position, slots] of order.entries()) {
         const result = await group(slots, true, false, false);
@@ -1340,8 +1340,14 @@ try {
       index === 0 || label !== all[index - 1]) : [],
     sampleProcessMemory ? ['before-workers', 'pool-held', 'after-termination'] : []);
     assert.equal(report.cancellation.memory.label, 'pool-start-slots-2-wave-1');
-    assert.deepEqual(report.repeatedWarmRounds.map(round => round.order.join(',')).filter((value, index, all) =>
-      index === 0 || value !== all[index - 1]), ['1,2,4','4,2,1','2,1,4']);
+    for (const [i, order] of [[1, 2, 4], [4, 1, 2], [2, 4, 1]].entries()) {
+      const rounds = report.repeatedWarmRounds.filter(round => round.repeat === i + 1);
+      assert.deepEqual(rounds.map(round => round.slots), order);
+      for (const [position, round] of rounds.entries()) {
+        assert.deepEqual(round.order, order);
+        assert.equal(round.position, position + 1);
+      }
+    }
     assert.equal(report.cancellation.terminated, 2);
     assert.ok(report.batches.every(batch => batch.completed === 8 && Number.isFinite(batch.elapsedMs) && batch.elapsedMs > 0));
     assert.ok(report.repeatedWarmRounds.every(round => round.completed === 8 &&
@@ -1349,7 +1355,7 @@ try {
       round.sameXYZ === 8 && round.peak === round.slots));
     const workerResult = { sourceCommit: process.env.EXPECTED_SHA, runId: process.env.GITHUB_RUN_ID,
       browser: version, buildSHA256: built.manifestSHA256, ...report, scientificQualification: false,
-      scope: 'Hosted loopback. The initial nine settings preserve the first 72 observations. Nine additional reused-worker batches repeat the same ordered jobs three times per slot count in counterbalanced 1,2,4 / 4,2,1 / 2,1,4 rounds. Each reported interval covers dispatch through all worker replies and includes JavaScript scheduling. Phase memory records per-process lifetime VmHWM, phase-local increases and sampled aggregate VmRSS with process identity and observation gaps; serial status reads, shared pages and child churn prevent a true simultaneous peak or allocation claim. Idle-barrier PSS remains a separate measure. Sampling overhead is unmeasured and may affect timings. No enforced worker memory budget, device, deployment or scientific-accuracy claim.' };
+      scope: 'Hosted loopback. The initial nine settings preserve the first 72 observations. Nine additional reused-worker batches repeat the same ordered jobs three times per slot count in position-balanced 1,2,4 / 4,1,2 / 2,4,1 rounds. Each reported interval covers dispatch through all worker replies and includes JavaScript scheduling. Phase memory records per-process lifetime VmHWM, phase-local increases and sampled aggregate VmRSS with process identity and observation gaps; non-atomic parallel status reads, shared pages and child churn prevent a true simultaneous peak or allocation claim. Idle-barrier PSS remains a separate measure. Sampling overhead is unmeasured and may affect timings. No enforced worker memory budget, device, deployment or scientific-accuracy claim.' };
     const workerResultJson = JSON.stringify(workerResult);
     assert.ok(Buffer.byteLength(workerResultJson, 'utf8') <= report.memoryBudget.observer.resultJsonMaximumBytes, 'WORKER_RESULT_CAP');
     console.log('MMFF94_WORKERS=' + workerResultJson);
