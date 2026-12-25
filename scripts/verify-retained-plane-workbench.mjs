@@ -130,7 +130,11 @@ try {
       new Set(report.cells.map(cell => cell.structureId)).size === 28, 'BROWSER_PROJECT_FREE_ASSERTION');
     check(report.restoredAfterReload === true && report.inertOnRestore === true && report.noAutomaticWork === true &&
       report.recomputedEligible === 25 && report.excluded === 3 && report.projectless === true &&
-      report.semanticMismatchRejected === true,
+      report.semanticMismatchRejected === true && report.oldSchemaRejected === true &&
+      report.retainedHistory?.stored === true && report.retainedHistory.rows === 28 &&
+      report.retainedHistory.completed === 25 && report.retainedHistory.excluded === 3 &&
+      report.retainedHistory.sourceOutputCorrespondence === true && report.retainedHistory.under64KiB === true &&
+      report.retainedHistory.bytes <= 65536,
       'BROWSER_RETAINED_HISTORY_RESTART');
     check(report.interruptedComparison?.completed >= 1 && report.interruptedComparison?.cancelled >= 1 &&
       report.interruptedComparison?.withheld >= 0 && report.interruptedComparison?.excluded === 3,

@@ -44,7 +44,8 @@ try {
     if (!originalHistory) throw Error('HISTORY_MISSING');
     const altered = JSON.parse(originalHistory);
     const completed = altered.body?.rows?.find(row => row.state === 'completed');
-    if (!completed || !Number.isFinite(completed.distance) || !completed.artifact) throw Error('HISTORY_ARTIFACT_MISSING');
+    if (!completed || !Number.isFinite(completed.distance) ||
+        !/^[a-f0-9]{64}$/.test(completed.valueBindingSHA256 ?? '')) throw Error('HISTORY_VALUE_BINDING_MISSING');
     completed.distance = completed.distance * 2;
     const alteredHistory = JSON.stringify({ body: altered.body,
       sha256: await sha256Text(canonicalPackJson(altered.body)) });
@@ -60,6 +61,19 @@ try {
         row.dataset.state, row.cells[3].firstChild.textContent])) === JSON.stringify(liveBeforeReject) &&
       ![...el('screen-rows').rows].some(row => row.textContent.includes('Untrusted retained history')) &&
       !el('result').textContent && el('run').disabled;
+    localStorage.setItem(historyKey, originalHistory);
+    const legacyBody = JSON.parse(originalHistory).body;
+    legacyBody.schema = 'retained-plane-history@1';
+    const legacyHistory = JSON.stringify({ body: legacyBody,
+      sha256: await sha256Text(canonicalPackJson(legacyBody)) });
+    localStorage.setItem(historyKey, legacyHistory);
+    el('restore-comparison').click();
+    await wait(() => el('status').textContent.startsWith('History rejected.'));
+    const oldSchemaRejected = localStorage.getItem(historyKey) === legacyHistory &&
+      el('status').textContent.includes('format') && localStorage.getItem(sentinelKey) === 'keep-this' &&
+      el('comparison-export').value === exportBeforeReject &&
+      JSON.stringify([...el('screen-rows').rows].map(row => [row.dataset.structureId,
+        row.dataset.state, row.cells[3].firstChild.textContent])) === JSON.stringify(liveBeforeReject);
     localStorage.setItem(historyKey, originalHistory);
     el('restore-comparison').click();
     await wait(() => el('status').textContent === 'History inspected. No calculation ran.');
@@ -87,13 +101,13 @@ try {
     const absentImmediately = localStorage.getItem(historyKey) === null;
     const unrelatedPreserved = localStorage.getItem(sentinelKey) === 'keep-this';
     if (!livePreserved || !displayCleared || !absentImmediately || !unrelatedPreserved) throw Error('FORGET');
-    if (!semanticMismatchRejected) throw Error('SEMANTIC_HISTORY_MISMATCH');
+    if (!semanticMismatchRejected || !oldSchemaRejected) throw Error('SEMANTIC_HISTORY_MISMATCH');
     const beforeReload = JSON.parse(sessionStorage.getItem('retained-plane-reload-report') || '{}');
     sessionStorage.removeItem('retained-plane-reload-report');
     sessionStorage.setItem('retained-plane-forget-report', JSON.stringify({ ...beforeReload,
       restoredAfterReload: true, inertOnRestore: true, noAutomaticWork: true,
       recomputedEligible: 25, excluded: 3, livePreserved, displayCleared, absentImmediately, unrelatedPreserved,
-      staleReadCleared, semanticMismatchRejected }));
+      staleReadCleared, semanticMismatchRejected, oldSchemaRejected }));
     sessionStorage.setItem('retained-plane-forget-check', '1');
     location.reload();
     await new Promise(() => {});
@@ -538,6 +552,26 @@ try {
   if (!el('comparison-export').value.includes(String(exactSpacing))) throw Error('EXPORT_PRECISION');
   const finalExport = el('comparison-export').value;
   el('retain-comparison').click();
+  await wait(() => el('status').textContent.startsWith('Local history saved.') ||
+    el('status').textContent.startsWith('Local history exceeds the 64 KiB limit and was not saved.'));
+  const fullHistoryText = localStorage.getItem(historyKey);
+  const fullHistory = fullHistoryText ? JSON.parse(fullHistoryText) : null;
+  const completedById = new Map(completedExport.map(row => [row.structureId, row]));
+  let fullHistoryRowsMatch = fullHistory?.body?.rows?.length === 28;
+  for (const row of fullHistory?.body?.rows ?? []) {
+    if (row.state === 'completed') {
+      const output = completedById.get(row.structureId)?.output;
+      const expectedValueBinding = await sha256Text(canonicalPackJson({ schema: 'retained-plane-history-result@1',
+        distance: row.distance, artifactSHA256: row.digest }));
+      fullHistoryRowsMatch &&= !!output && row.distance === output.value.plane.dSpacingAngstrom &&
+        row.digest === output.sha256 && row.valueBindingSHA256 === expectedValueBinding;
+    } else fullHistoryRowsMatch &&= row.valueBindingSHA256 === null;
+  }
+  const fullHistoryStored = el('status').textContent.startsWith('Local history saved.') &&
+    !!fullHistoryText && fullHistoryText.length <= 65536 && fullHistory?.body?.schema === 'retained-plane-history@2' &&
+    fullHistory.body.rows.filter(row => row.state === 'completed').length === 25 &&
+    fullHistory.body.rows.filter(row => row.state === 'excluded').length === 3 && fullHistoryRowsMatch;
+  if (!fullHistoryStored) throw Error('FULL_HISTORY_SAVE_OR_VALUE_BINDING');
   el('forget-comparison').click();
   await new Promise(resolve => setTimeout(resolve, 100));
   const staleWriteCancelled = localStorage.getItem(historyKey) === null &&
@@ -601,6 +635,8 @@ try {
       bytes: new TextEncoder().encode(finalExport).length, rows: comparisonExport.rows.length,
       completed: completedExport.length, excluded: excludedExport.length, failed: 0,
       sourceBoundInputsVerified: true, comparedValuesVerified: true },
+    retainedHistory: { stored: fullHistoryStored, bytes: fullHistoryText.length, rows: fullHistory.body.rows.length,
+      completed: 25, excluded: 3, sourceOutputCorrespondence: fullHistoryRowsMatch, under64KiB: true },
     interruptedComparison: interruptedCounts,
     storageFaults,
     partialSnapshot: { stored: partialStored, explicitStatus: partialStatus, noAutorun: partialSnapshotNoAutorun,
