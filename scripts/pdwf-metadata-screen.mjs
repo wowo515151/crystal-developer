@@ -59,12 +59,15 @@ function validLattice(cell) {
   }
 }
 
-function compareCell(reference, candidate) {
+function compareCell(reference, candidate, expectedPeriodicity) {
+  if (candidate && expectedPeriodicity.some((value, axis) => value !== candidate.periodicity[axis]))
+    return { state: 'mismatch', reasons: ['Cell periodicity differs from the declared reference.'] };
   if (!reference) return missing('Reference cell');
   if (!candidate) return missing('Cell');
   if (!validLattice(reference) || !validLattice(candidate))
     return { state: 'mismatch', reasons: ['Cell fails the project lattice validity contract.'] };
-  if (reference.periodicity.some((value, axis) => value !== candidate.periodicity[axis]))
+  if (reference.periodicity.some((value, axis) => value !== candidate.periodicity[axis]) ||
+      reference.periodicity.some((value, axis) => value !== expectedPeriodicity[axis]))
     return { state: 'mismatch', reasons: ['Periodicity differs.'] };
   const differences = reference.latticeVectorsAngstrom.flatMap((row, i) =>
     row.flatMap((value, j) => Math.abs(value - candidate.latticeVectorsAngstrom[i][j]) <= 1e-6 ? [] : [`Cell component [${i},${j}] differs.`]));
@@ -138,15 +141,21 @@ function compareBandCount(minimum, count) {
 export function screenPdwfMetadata(request) {
   inspectJson(request, { maxBytes: 262144, maxDepth: 16, maxNodes: 30000, maxArrayLength: 4096, maxProperties: 32 });
   exact(request, ['reference','candidates'], 'screen request');
-  exact(request.reference, ['phase','formula','siteCount','minimumBands','cell','projection'], 'reference');
+  exact(request.reference, ['phase','formula','siteCount','periodicity','minimumBands','cell','projection'], 'reference');
   string(request.reference.phase, 'reference phase');
   string(request.reference.formula, 'reference formula');
   if (!Number.isSafeInteger(request.reference.siteCount) || request.reference.siteCount < 1 ||
       request.reference.siteCount > 256) throw code('Invalid reference site count.');
+  if (!Array.isArray(request.reference.periodicity) || request.reference.periodicity.length !== 3 ||
+      !request.reference.periodicity.every(value => typeof value === 'boolean')) throw code('Invalid reference periodicity.');
   if (!Number.isSafeInteger(request.reference.minimumBands) || request.reference.minimumBands < 1)
     throw code('Invalid band minimum.');
   const reference = request.reference;
-  if (reference.cell !== null) captureCell(reference.cell, 'reference');
+  if (reference.cell !== null) {
+    captureCell(reference.cell, 'reference');
+    if (reference.cell.periodicity.some((value, axis) => value !== reference.periodicity[axis]))
+      throw code('Reference periodicity disagrees with the direct cell.');
+  }
   if (reference.projection !== null && reference.cell !== null)
     captureProjection(reference.projection, reference.cell, 'reference projection');
   else if (reference.projection !== null)
@@ -173,7 +182,7 @@ export function screenPdwfMetadata(request) {
     if (input.cell !== null) captureCell(input.cell, 'candidate');
     if (input.cell && input.siteCount !== null && input.siteCount !== input.cell.sites.length)
       throw code('Declared site count differs from candidate cell.');
-    const cell = compareCell(reference.cell, input.cell);
+    const cell = compareCell(reference.cell, input.cell, reference.periodicity);
     const projection = compareProjection(reference.projection, input.projection, cell, input.cell);
     const bandCount = compareBandCount(reference.minimumBands, input.bandCount);
     const checks = { phase: state(phase), formula: state(formula), siteCount: state(siteCount),

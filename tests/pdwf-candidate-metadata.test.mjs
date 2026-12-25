@@ -6,6 +6,7 @@ const reference = Object.freeze({
   phase: 'bulk-diamond',
   formula: 'Si2',
   siteCount:2,
+  periodicity:[true,true,true],
   minimumBands: 40,
   cell: {
     periodicity: [true, true, true],
@@ -87,6 +88,21 @@ test('rejects identical but singular candidate cells through the project lattice
   assert.equal(row.disposition, 'exclude');
 });
 
+test('does not match a singular reference cell to itself or a slab against bulk periodicity', () => {
+  const singular={periodicity:[true,true,true],latticeVectorsAngstrom:[[5.4,0,0],[0,5.4,0],[0,0,0]],
+    sites:[{id:'r-a',element:'Si',fractional:[0,0,0]},{id:'r-b',element:'Si',fractional:[0.25,0.25,0.25]}]};
+  const self=screenPdwfMetadata({reference:{...reference,cell:singular,projection:{method:'Wannier90',
+    assignments:[{siteId:'r-a',orbitals:['Si:s','Si:p']},{siteId:'r-b',orbitals:['Si:s','Si:p']}]}},candidates:[candidate('same-singular',{
+    cell:{...singular,sites:[{...singular.sites[0],id:'external-si-1'},{...singular.sites[1],id:'external-si-2'}]}})]});
+  assert.equal(self.rows[0].checks.cell.state,'mismatch');
+  const slab=run(candidate('slab',{cell:{periodicity:[true,true,false],
+    latticeVectorsAngstrom:[[5.4,0,0],[0,5.4,0],[0,0,20]],
+    sites:[{id:'external-si-1',element:'Si',fractional:[0,0,0]},
+      {id:'external-si-2',element:'Si',fractional:[0.25,0.25,0.25]}]}})).rows[0];
+  assert.equal(slab.checks.cell.state,'mismatch');
+  assert.ok(slab.checks.cell.reasons.some(reason=>reason.includes('periodicity')));
+});
+
 test('rejects duplicate identities, unbounded data and undeclared input', () => {
   assert.throws(() => run(candidate('same'), candidate('same')), { code:'VALIDATION_FAILED' });
   assert.throws(() => screenPdwfMetadata({ reference, candidates:[candidate('x',{siteCount:NaN})] }),
@@ -96,7 +112,8 @@ test('rejects duplicate identities, unbounded data and undeclared input', () => 
 
 test('preserves indexed silicon candidates when exact baseline geometry and orbitals are unavailable', () => {
   const report = screenPdwfMetadata({ reference: {
-    phase:'bulk-diamond', formula:'Si2', siteCount:2, minimumBands:40, cell:null, projection:null
+    phase:'bulk-diamond', formula:'Si2', siteCount:2, periodicity:[true,true,true],
+    minimumBands:40, cell:null, projection:null
   }, candidates:[candidate('silicon-40',{cell:null,projection:null})] });
   assert.equal(report.rows[0].checks.phase.state, 'matched');
   assert.equal(report.rows[0].checks.formula.state, 'matched');
