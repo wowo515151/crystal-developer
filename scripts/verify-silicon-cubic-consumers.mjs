@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import * as vm from 'node:vm';
 import { buildOwnedWorkbench } from './build-owned-workbench.mjs';
 import { sendLocalText } from './local-static-host.mjs';
 import { inspectNativeSiliconCubicReference } from '../packages/sdk/src/silicon-cubic-native.mjs';
@@ -25,14 +26,57 @@ import { sha256Text } from '../packages/chains/src/sha256.ts';
 
 const check = (condition, code) => { if (!condition) throw Error(code); };
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+const vmOrigin = 'https://owned-workbench.invalid';
+
+async function linkEmittedEntryGraph(routes) {
+  const context = vm.createContext({});
+  const modules = new Map(), jsonModules = new Map();
+  const routeGroup = route => route === '/apps/web/owned-workbench/entry.mjs' ? 'ENTRY' :
+    route.includes('silicon-cubic') || route.includes('cubic-directional') ? 'SILICON' :
+    route.includes('silicon-transport') || route.includes('jv1002-transport') || route.endsWith('/data/pack.js') ? 'TRANSPORT' : 'OTHER';
+  const getModule = route => {
+    if (modules.has(route)) return modules.get(route);
+    if (jsonModules.has(route)) return jsonModules.get(route);
+    const bytes = routes.get(route);
+    if (!bytes) throw Object.assign(new Error(), { code: 'STATIC_IMPORT_MISSING_' + routeGroup(route) });
+    if (route.endsWith('.json')) {
+      try { JSON.parse(bytes.toString('utf8')); }
+      catch { throw Object.assign(new Error(), { code: 'STATIC_JSON_SYNTAX_' + routeGroup(route) }); }
+      const synthetic = new vm.SyntheticModule(['default'], () => {}, { context, identifier: vmOrigin + route });
+      jsonModules.set(route, synthetic);
+      return synthetic;
+    }
+    if (!/\.(mjs|js)$/.test(route)) throw Object.assign(new Error(), { code: 'STATIC_IMPORT_MISSING_' + routeGroup(route) });
+    let module;
+    try { module = new vm.SourceTextModule(bytes.toString('utf8'), { context, identifier: vmOrigin + route }); }
+    catch { throw Object.assign(new Error(), { code: 'STATIC_MODULE_SYNTAX_' + routeGroup(route) }); }
+    modules.set(route, module);
+    return module;
+  };
+  const entry = getModule('/apps/web/owned-workbench/entry.mjs');
+  const resolveImport = (specifier, referencingModule) => {
+    let target;
+    try { target = new URL(specifier, referencingModule.identifier); }
+    catch { throw Object.assign(new Error(), { code: 'STATIC_IMPORT_EXTERNAL_' + routeGroup(referencingModule.identifier.slice(vmOrigin.length)) }); }
+    if (target.origin !== vmOrigin) throw Object.assign(new Error(), { code: 'STATIC_IMPORT_EXTERNAL_' + routeGroup(referencingModule.identifier.slice(vmOrigin.length)) });
+    return getModule(target.pathname);
+  };
+  await entry.link(resolveImport);
+  return modules.size;
+}
 const profilePath = 'solver-pipeline/hosted-silicon-cubic-consumers/profile.json';
 const fixture = 'apps/web/owned-workbench/hosted-silicon-cubic-fixture.mjs';
 const bootProbe = 'apps/web/owned-workbench/hosted-silicon-boot-probe.mjs';
 const phases = new Set(['IDENTITY','SOURCE','NATIVE','NATIVE_TRANSPORT_CORE','NATIVE_TRANSPORT_RESULT',
   'NATIVE_TRANSPORT_SCOPE','NATIVE_TRANSPORT_AGENT','NATIVE_TRANSPORT_NEGATIVE','NATIVE_CUBIC_REFERENCE',
   'NATIVE_CUBIC_AGENT','NATIVE_CUBIC_RESULT','NATIVE_CUBIC_GUARDS','BUILD','HOST','ROUTE_ENTRY','ROUTE_SILICON',
-  'ROUTE_TRANSPORT','MIME_ENTRY','MIME_SILICON','MIME_TRANSPORT','BROWSER','FIXTURE','FIXTURE_BOOT_SYNTAX',
-  'FIXTURE_BOOT_MODULE','FIXTURE_BOOT_RESOURCE','FIXTURE_BOOT_REJECTION','FIXTURE_BOOT_PANEL','FIXTURE_BOOT_CONTROL',
+  'ROUTE_TRANSPORT','MIME_ENTRY','MIME_SILICON','MIME_TRANSPORT','STATIC_GRAPH_SYNTAX_ENTRY','STATIC_GRAPH_SYNTAX_SILICON',
+  'STATIC_GRAPH_SYNTAX_TRANSPORT','STATIC_GRAPH_SYNTAX_OTHER','STATIC_GRAPH_JSON_ENTRY','STATIC_GRAPH_JSON_SILICON',
+  'STATIC_GRAPH_JSON_TRANSPORT','STATIC_GRAPH_JSON_OTHER','STATIC_GRAPH_LINK_ENTRY','STATIC_GRAPH_LINK_SILICON',
+  'STATIC_GRAPH_LINK_TRANSPORT','STATIC_GRAPH_LINK_OTHER','STATIC_GRAPH_TYPE','STATIC_GRAPH_UNKNOWN','BROWSER','FIXTURE','FIXTURE_BOOT_SYNTAX',
+  'FIXTURE_BOOT_MODULE','FIXTURE_BOOT_MODULE_ENTRY','FIXTURE_BOOT_MODULE_SILICON','FIXTURE_BOOT_MODULE_TRANSPORT',
+  'FIXTURE_BOOT_MODULE_WORKER','FIXTURE_BOOT_MODULE_OTHER','FIXTURE_BOOT_REFERENCE','FIXTURE_BOOT_TYPE',
+  'FIXTURE_BOOT_TDZ','FIXTURE_BOOT_RESOURCE','FIXTURE_BOOT_REJECTION','FIXTURE_BOOT_PANEL','FIXTURE_BOOT_CONTROL',
   'FIXTURE_BOOT_UNKNOWN',
   'FIXTURE_BOOT','FIXTURE_PROJECT_CONTROLS','FIXTURE_DIRECTIONS','FIXTURE_STALE','FIXTURE_CANCEL',
   'FIXTURE_TRANSPORT_SELECTION','FIXTURE_TRANSPORT_RESULT','FIXTURE_TRANSPORT_BINDING','FIXTURE_TRANSPORT_RESET',
@@ -172,6 +216,18 @@ async function main() {
     check(html.split(entryTag).length === 2, 'HTML_ENTRY');
     const probed = html.replace(entryTag, '<script type="module" src="/' + bootProbe + '"></script>\n' + entryTag);
     routes.set('/index.html', Buffer.from(probed.replace('</body>', '<script type="module" src="/' + fixture + '"></script>\n</body>')));
+    phase = 'STATIC_GRAPH_SYNTAX';
+    try { await linkEmittedEntryGraph(routes); }
+    catch (error) {
+      const group = /_(ENTRY|SILICON|TRANSPORT|OTHER)$/.exec(error?.code ?? '')?.[1] ?? 'OTHER';
+      if (String(error?.code ?? '').startsWith('STATIC_JSON_SYNTAX_')) phase = 'STATIC_GRAPH_JSON_' + group;
+      else if (String(error?.code ?? '').startsWith('STATIC_MODULE_SYNTAX_') || error?.name === 'SyntaxError') phase = 'STATIC_GRAPH_SYNTAX_' + group;
+      else if (error?.name === 'TypeError') phase = 'STATIC_GRAPH_TYPE';
+      else if (String(error?.code ?? '').startsWith('STATIC_IMPORT_MISSING_') ||
+          String(error?.code ?? '').startsWith('STATIC_IMPORT_EXTERNAL_')) phase = 'STATIC_GRAPH_LINK_' + group;
+      else phase = 'STATIC_GRAPH_UNKNOWN';
+      check(false, 'STATIC_GRAPH');
+    }
     const nonce = randomBytes(24).toString('hex');
     let accept, reject, origin;
     const outcome = new Promise((yes, no) => { accept = yes; reject = no; });
@@ -253,7 +309,16 @@ async function main() {
       let safePhase = fixedPhase;
       if (report?.phase === 'BOOT') {
         if (report.boot?.syntaxErrorObserved === true) safePhase = 'FIXTURE_BOOT_SYNTAX';
-        else if (report.boot?.moduleErrorObserved === true) safePhase = 'FIXTURE_BOOT_MODULE';
+        else if (report.boot?.tdzObserved === true) safePhase = 'FIXTURE_BOOT_TDZ';
+        else if (report.boot?.referenceErrorObserved === true) safePhase = 'FIXTURE_BOOT_REFERENCE';
+        else if (report.boot?.typeErrorObserved === true) safePhase = 'FIXTURE_BOOT_TYPE';
+        else if (report.boot?.moduleErrorObserved === true) {
+          safePhase = {
+            entry: 'FIXTURE_BOOT_MODULE_ENTRY', silicon: 'FIXTURE_BOOT_MODULE_SILICON',
+            transport: 'FIXTURE_BOOT_MODULE_TRANSPORT', worker: 'FIXTURE_BOOT_MODULE_WORKER',
+            other: 'FIXTURE_BOOT_MODULE_OTHER'
+          }[report.boot?.moduleGroup] ?? 'FIXTURE_BOOT_MODULE_OTHER';
+        }
         else if (report.boot?.resourceErrorObserved === true) safePhase = 'FIXTURE_BOOT_RESOURCE';
         else if (report.boot?.rejectionObserved === true) safePhase = 'FIXTURE_BOOT_REJECTION';
         else if (report.boot?.panelPresent !== true) safePhase = 'FIXTURE_BOOT_PANEL';

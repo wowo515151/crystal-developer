@@ -112,7 +112,11 @@ try {
     syntaxErrorObserved: signals?.syntaxErrorObserved === true,
     moduleErrorObserved: signals?.moduleErrorObserved === true,
     resourceErrorObserved: signals?.resourceErrorObserved === true,
-    rejectionObserved: signals?.rejectionObserved === true
+    rejectionObserved: signals?.rejectionObserved === true,
+    referenceErrorObserved: signals?.referenceErrorObserved === true,
+    typeErrorObserved: signals?.typeErrorObserved === true,
+    tdzObserved: signals?.tdzObserved === true,
+    moduleGroup: ['entry','silicon','transport','worker','other'].includes(signals?.moduleGroup) ? signals.moduleGroup : 'other'
   } } : {}) };
 }
 finally { window.fetch = originalFetch; }
