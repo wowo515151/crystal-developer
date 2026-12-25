@@ -214,7 +214,9 @@ async function main() {
     check(html.split('</body>').length === 2, 'HTML_BINDING');
     const entryTag = '<script type="module" src="./apps/web/owned-workbench/entry.mjs"></script>';
     check(html.split(entryTag).length === 2, 'HTML_ENTRY');
-    const probed = html.replace(entryTag, '<script type="module" src="/' + bootProbe + '"></script>\n' + entryTag);
+    const profileIndexes = Object.fromEntries(profile.files.map((row, index) => ['/' + row.path, index]));
+    const profileIndexScript = '<script>globalThis.__cdProfileModuleIndexes=Object.freeze(' + JSON.stringify(profileIndexes) + ')</script>\n';
+    const probed = html.replace(entryTag, profileIndexScript + '<script type="module" src="/' + bootProbe + '"></script>\n' + entryTag);
     routes.set('/index.html', Buffer.from(probed.replace('</body>', '<script type="module" src="/' + fixture + '"></script>\n</body>')));
     phase = 'STATIC_GRAPH_SYNTAX';
     try { await linkEmittedEntryGraph(routes); }
@@ -231,6 +233,8 @@ async function main() {
     const nonce = randomBytes(24).toString('hex');
     let accept, reject, origin;
     const outcome = new Promise((yes, no) => { accept = yes; reject = no; });
+    const profileIndexByPath = new Map(profile.files.map((row, index) => ['/' + row.path, index]));
+    const retrievalFailures = { committedPath404: 0, firstProfileIndex: -1 };
     phase = 'HOST';
     server = createServer(async (request, response) => {
       if (request.headers.host !== new URL(origin).host) { response.writeHead(400); response.end(); return; }
@@ -241,12 +245,21 @@ async function main() {
         try {
           let body = '';
           for await (const chunk of request) { body += chunk; check(body.length <= 65536, 'BODY_SIZE'); }
-          const report = JSON.parse(body); response.writeHead(200); response.end(); accept(report);
+          const report = JSON.parse(body);
+          if (report.boot && typeof report.boot === 'object') report.boot.retrievalFailures = { ...retrievalFailures };
+          response.writeHead(200); response.end(); accept(report);
         } catch { response.writeHead(400); response.end(); reject(Error('REPORT_PARSE')); }
         return;
       }
       const url = new URL(request.url, origin), bytes = routes.get(url.pathname);
       if (request.method !== 'GET' || !bytes || (url.search && !(url.pathname === '/index.html' && url.search === '?nonce=' + nonce))) {
+        if (request.method === 'GET' && /\.(mjs|js|json)$/.test(url.pathname)) {
+          const index = profileIndexByPath.get(url.pathname);
+          if (Number.isInteger(index)) {
+            retrievalFailures.committedPath404++;
+            if (retrievalFailures.firstProfileIndex < 0) retrievalFailures.firstProfileIndex = index;
+          }
+        }
         response.writeHead(404); response.end(); return;
       }
       const type = url.pathname.endsWith('.html') ? 'text/html; charset=utf-8' : url.pathname.endsWith('.css') ? 'text/css; charset=utf-8' :
@@ -308,7 +321,20 @@ async function main() {
       }[report?.phase] ?? 'FIXTURE_UNKNOWN';
       let safePhase = fixedPhase;
       if (report?.phase === 'BOOT') {
-        if (report.boot?.syntaxErrorObserved === true) safePhase = 'FIXTURE_BOOT_SYNTAX';
+        const importOutcome = report.boot?.importOutcome;
+        const diagnosticOutcomes = new Set(['resolved','syntax','tdz','missing-export','type','module-fetch','other']);
+        if (diagnosticOutcomes.has(importOutcome)) {
+          const outcomeCode = importOutcome.replace('-', '_').toUpperCase();
+          const index = Number.isInteger(report.boot?.importProfileIndex) && report.boot.importProfileIndex >= 0 &&
+            report.boot.importProfileIndex < profile.files.length ? report.boot.importProfileIndex : -1;
+          const failures = report.boot?.retrievalFailures;
+          const count = Number.isInteger(failures?.committedPath404) && failures.committedPath404 >= 0
+            ? Math.min(failures.committedPath404, 999) : 0;
+          const failedPathIndex = index >= 0 ? index : Number.isInteger(failures?.firstProfileIndex) &&
+            failures.firstProfileIndex >= 0 && failures.firstProfileIndex < profile.files.length ? failures.firstProfileIndex : -1;
+          safePhase = `FIXTURE_BOOT_IMPORT_${outcomeCode}_P${failedPathIndex < 0 ? 'M1' : failedPathIndex}_R404N${count}`;
+        }
+        else if (report.boot?.syntaxErrorObserved === true) safePhase = 'FIXTURE_BOOT_SYNTAX';
         else if (report.boot?.tdzObserved === true) safePhase = 'FIXTURE_BOOT_TDZ';
         else if (report.boot?.referenceErrorObserved === true) safePhase = 'FIXTURE_BOOT_REFERENCE';
         else if (report.boot?.typeErrorObserved === true) safePhase = 'FIXTURE_BOOT_TYPE';
@@ -363,6 +389,7 @@ try {
   console.log('SILICON_CUBIC_CONSUMERS_PASSED ' + [result.sourceCommit, result.profileSHA256,
     result.buildManifestSHA256, result.checks, result.directions, result.buildFiles].join(','));
 } catch {
-  console.log('SILICON_CUBIC_CONSUMERS_PHASE_' + (phases.has(phase) ? phase : 'IDENTITY') + '_FAILED');
+  const importDiagnosticPhase = /^FIXTURE_BOOT_IMPORT_(RESOLVED|SYNTAX|TDZ|MISSING_EXPORT|TYPE|MODULE_FETCH|OTHER)_P(?:M1|[0-9]{1,3})_R404N[0-9]{1,3}$/.test(phase);
+  console.log('SILICON_CUBIC_CONSUMERS_PHASE_' + (phases.has(phase) || importDiagnosticPhase ? phase : 'IDENTITY') + '_FAILED');
   process.exitCode = 1;
 }

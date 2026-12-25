@@ -6,6 +6,17 @@ let referenceErrorObserved = false;
 let typeErrorObserved = false;
 let tdzObserved = false;
 let moduleGroup = 'other';
+let moduleProfileIndex = -1;
+
+const profilePathIndex = value => {
+  if (typeof value !== 'string') return -1;
+  try {
+    const url = new URL(value, location.href);
+    if (url.origin !== location.origin) return -1;
+    const index = globalThis.__cdProfileModuleIndexes?.[url.pathname];
+    return Number.isInteger(index) && index >= 0 ? index : -1;
+  } catch { return -1; }
+};
 
 const classifyModulePath = value => {
   if (typeof value !== 'string') return 'other';
@@ -40,9 +51,13 @@ const recordError = error => {
 
 window.addEventListener('error', event => {
   recordError(event?.error);
+  if (typeof event?.filename === 'string' && event.filename) {
+    const index = profilePathIndex(event.filename);
+    if (index >= 0) moduleProfileIndex = index;
+  }
   if (event?.target instanceof HTMLScriptElement) {
     moduleErrorObserved = true;
-    moduleGroup = classifyModulePath(event.target.src || event.filename);
+    moduleGroup = classifyModulePath(event.filename || event.target.src);
   } else if (typeof event?.filename === 'string' && event.filename) {
     moduleErrorObserved = true;
     moduleGroup = classifyModulePath(event.filename);
@@ -56,5 +71,5 @@ Object.defineProperty(globalThis, '__cdSiliconBootSignals', {
   configurable: false,
   enumerable: false,
   get: () => Object.freeze({ syntaxErrorObserved, moduleErrorObserved, resourceErrorObserved, rejectionObserved,
-    referenceErrorObserved, typeErrorObserved, tdzObserved, moduleGroup })
+    referenceErrorObserved, typeErrorObserved, tdzObserved, moduleGroup, moduleProfileIndex })
 });

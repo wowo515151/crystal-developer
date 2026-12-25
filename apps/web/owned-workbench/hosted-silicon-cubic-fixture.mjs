@@ -107,6 +107,30 @@ try {
   report = { ok: true, checks, rows, projectControls: true, staleSuppressed: true, cancelled: true, transport: transportResult, transportReset };
 } catch {
   const signals = globalThis.__cdSiliconBootSignals;
+  let importOutcome = 'not-attempted', importProfileIndex = -1;
+  if (phase === 'BOOT' && signals?.moduleErrorObserved === true) {
+    try {
+      await import('./entry.mjs');
+      importOutcome = 'resolved';
+    } catch (error) {
+      const name = typeof error?.name === 'string' ? error.name : '';
+      const message = typeof error?.message === 'string' ? error.message : '';
+      const specifierURL = /https?:\/\/[^\s"'<>]+/.exec(message)?.[0];
+      if (specifierURL) {
+        try {
+          const url = new URL(specifierURL, location.href);
+          if (url.origin === location.origin) {
+            const index = globalThis.__cdProfileModuleIndexes?.[url.pathname];
+            if (Number.isInteger(index) && index >= 0) importProfileIndex = index;
+          }
+        } catch {}
+      }
+      importOutcome = /does not provide an export named/.test(message) ? 'missing-export' :
+        name === 'SyntaxError' ? 'syntax' : name === 'ReferenceError' &&
+        /^Cannot access '[A-Za-z_$][A-Za-z0-9_$]*' before initialization$/.test(message) ? 'tdz' :
+        name === 'TypeError' ? 'type' : /Failed to fetch dynamically imported module/.test(message) ? 'module-fetch' : 'other';
+    }
+  }
   report = { ok: false, phase, ...(phase === 'BOOT' ? { boot: {
     panelPresent: Boolean(panel), inspectPresent: Boolean(panel?.querySelector('[data-inspect]')),
     syntaxErrorObserved: signals?.syntaxErrorObserved === true,
@@ -116,7 +140,10 @@ try {
     referenceErrorObserved: signals?.referenceErrorObserved === true,
     typeErrorObserved: signals?.typeErrorObserved === true,
     tdzObserved: signals?.tdzObserved === true,
-    moduleGroup: ['entry','silicon','transport','worker','other'].includes(signals?.moduleGroup) ? signals.moduleGroup : 'other'
+    moduleGroup: ['entry','silicon','transport','worker','other'].includes(signals?.moduleGroup) ? signals.moduleGroup : 'other',
+    moduleProfileIndex: Number.isInteger(signals?.moduleProfileIndex) ? signals.moduleProfileIndex : -1,
+    importOutcome: ['not-attempted','resolved','syntax','tdz','missing-export','type','module-fetch','other'].includes(importOutcome) ? importOutcome : 'other',
+    importProfileIndex
   } } : {}) };
 }
 finally { window.fetch = originalFetch; }
