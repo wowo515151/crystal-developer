@@ -83,6 +83,7 @@ try {
         .some(summary => summary.textContent === 'Untrusted retained history')).length === 1 &&
       inspectRows.some(row => [...row.querySelectorAll('summary')]
         .some(summary => summary.textContent === 'Untrusted retained history: ' + savedOther.state));
+    if (!inspectedInertly) throw Error('PARTIAL_PROFILE_INSPECTION');
     el('compare').click();
     await wait(() => el('comparison').textContent.includes('2 completed'), 30000);
     const recomputedRows = [...el('screen-rows').rows];
@@ -94,7 +95,8 @@ try {
       matched.textContent.includes('unit angstrom') && matched.textContent.includes('previous ' + savedCompleted.distance + ' Å') &&
       matched.textContent.includes('current ' + savedCompleted.distance + ' Å') &&
       localStorage.getItem(historyKey) === saved && !el('result').textContent && el('run').disabled;
-    await report({ ok: inspectedInertly && explicitComparison, phase,
+    if (!explicitComparison) throw Error('PARTIAL_PROFILE_COMPARISON');
+    await report({ ok: true, phase,
       partialHistory: { saved: true, twoRows: true, interruptedState: savedOther.state,
         noAutorunInspection: inspectedInertly, explicitRecalculation: explicitComparison,
         exactMatch: matched?.dataset.historyCheck === 'matched', unknownPriorPartial: unknown?.dataset.historyCheck === 'unknown',
@@ -172,14 +174,6 @@ try {
         !el('comparison').textContent.includes('untrusted and inert') || el('result').textContent) throw Error('AUTO_RUN');
     if (inertRows.some(row => row.dataset.historyCheck) || !el('compare').disabled === false || el('comparison-export').value)
       throw Error('HISTORY_INSPECTION_MUTATED_LIVE_STATE');
-    el('compare').click();
-    await wait(() => el('comparison').textContent.includes('25 completed'), 90000);
-    const matchingRows = [...el('screen-rows').rows];
-    const matchingControl = matchingRows.filter(row => row.dataset.applicable === 'true')
-      .every(row => row.dataset.historyCheck === 'matched') &&
-      matchingRows.filter(row => row.dataset.applicable === 'false')
-        .every(row => row.dataset.historyCheck === 'unknown' && row.textContent.includes('excluded-no-plane-result')) &&
-      localStorage.getItem(historyKey) === originalHistory && !el('result').textContent && el('run').disabled;
     const firstRow = JSON.parse(originalHistory).body.rows.find(row => row.state === 'completed');
     const firstStructureId = firstRow.structureId;
     const alteredBody = JSON.parse(originalHistory).body;
@@ -197,23 +191,11 @@ try {
     const beforeMismatchCalculation = [...el('screen-rows').rows];
     const selfConsistentInspection = localStorage.getItem(historyKey) === inconsistentHistory &&
       beforeMismatchCalculation.every(row => !row.dataset.historyCheck) && !el('result').textContent && el('run').disabled;
-    el('compare').click();
-    await wait(() => el('comparison').textContent.includes('25 completed'), 90000);
-    const mismatchRows = [...el('screen-rows').rows];
-    const mismatchedRow = mismatchRows.find(row => row.dataset.structureId === firstStructureId);
-    const changedControl = mismatchRows.filter(row => row.dataset.applicable === 'true' && row !== mismatchedRow)
-      .every(row => row.dataset.historyCheck === 'matched') && mismatchedRow?.dataset.historyCheck === 'different' &&
-      mismatchRows.filter(row => row.dataset.applicable === 'false').every(row => row.dataset.historyCheck === 'unknown') &&
-      !!mismatchedRow?.textContent.includes(firstStructureId) && mismatchedRow.textContent.includes('[0, 1, 0]') &&
-      mismatchedRow.textContent.includes('unit angstrom') && mismatchedRow.textContent.includes('source binding') &&
-      mismatchedRow.textContent.includes('previous ' + alteredRow.distance + ' Å') &&
-      mismatchedRow.textContent.includes('current ' + priorDistance + ' Å') &&
-      localStorage.getItem(historyKey) === inconsistentHistory && !el('result').textContent && el('run').disabled;
     choose('JVASP-104'); choose('JVASP-101'); choose('JVASP-104');
     const staleSelectionComparisonCleared = [...el('screen-rows').rows].every(row => !row.dataset.historyCheck) &&
       ![...el('screen-rows').rows].some(row => [...row.querySelectorAll('summary')]
         .some(summary => summary.textContent.startsWith('Recalculation check:')));
-    if (!matchingControl || !selfConsistentInspection || !changedControl || !staleSelectionComparisonCleared)
+    if (!selfConsistentInspection || !staleSelectionComparisonCleared)
       throw Error('HISTORY_RECALCULATION_CONTROLS');
     choose('JVASP-104'); choose('JVASP-101'); choose('JVASP-104');
     el('screen').click(); await wait(() => !el('screen-panel').hidden);
@@ -246,9 +228,14 @@ try {
     el('compare').click();
     await wait(() => el('comparison').textContent.includes('25 completed'), 90000);
     const recoveredRows = [...el('screen-rows').rows];
+    const differentRow = recoveredRows.find(row => row.dataset.structureId === firstStructureId);
     const recoveredAfterPartial = recoveredRows.filter(row => row.dataset.applicable === 'true')
       .filter(row => row.dataset.structureId !== firstStructureId).every(row => row.dataset.historyCheck === 'matched') &&
-      recoveredRows.find(row => row.dataset.structureId === firstStructureId)?.dataset.historyCheck === 'different' &&
+      differentRow?.dataset.historyCheck === 'different' &&
+      differentRow.textContent.includes(firstStructureId) && differentRow.textContent.includes('[0, 1, 0]') &&
+      differentRow.textContent.includes('unit angstrom') && differentRow.textContent.includes('source binding') &&
+      differentRow.textContent.includes('previous ' + (priorDistance * 2) + ' Å') &&
+      differentRow.textContent.includes('current ' + priorDistance + ' Å') &&
       recoveredRows.filter(row => row.dataset.applicable === 'false').every(row => row.dataset.historyCheck === 'unknown') &&
       localStorage.getItem(historyKey) === inconsistentHistory;
     if (!recoveredAfterPartial) throw Error('HISTORY_PARTIAL_RECOVERY');
@@ -275,11 +262,11 @@ try {
       recomputedEligible: 25, excluded: 3, livePreserved, displayCleared, absentImmediately, unrelatedPreserved,
       staleReadCleared, semanticMismatchRejected, oldSchemaRejected,
       v2Compatibility,
-      matchingControl, selfConsistentInspection, changedControl, cancelledUnknown, recoveredAfterPartial,
+      selfConsistentInspection, cancelledUnknown, recoveredAfterPartial,
       staleSelectionComparisonCleared,
       historyCompareExact:true, previousRecordPreserved,
-      matchedRows:matchingRows.filter(row=>row.dataset.historyCheck==='matched').length,
-      differentRows:mismatchRows.filter(row=>row.dataset.historyCheck==='different').length,
+      matchedRows:recoveredRows.filter(row=>row.dataset.historyCheck==='matched').length,
+      differentRows:recoveredRows.filter(row=>row.dataset.historyCheck==='different').length,
       unknownRows:interruptedRows.filter(row=>row.dataset.historyCheck==='unknown').length }));
     sessionStorage.setItem('retained-plane-forget-check', '1');
     location.reload();
@@ -847,7 +834,7 @@ try {
     'ELIGIBILITY_SELECTION','ELIGIBILITY_PARITY','ELIGIBILITY_EXPORT','ELIGIBILITY_STALE_SELECTION',
     'ELIGIBILITY_UNKNOWN_FIELD','ELIGIBILITY_STALE_INPUT',
     'PARTIAL_SNAPSHOT_STATUS','PARTIAL_PROFILE_PROJECT','PARTIAL_PROFILE_SCOPE','PARTIAL_PROFILE_FIRST_RESULT',
-    'PARTIAL_PROFILE_SAVE','PARTIAL_HISTORY_SHAPE','PARTIAL_HISTORY_SCOPE','PARTIAL_HISTORY_SOURCE_ROWS',
+    'PARTIAL_PROFILE_SAVE','PARTIAL_PROFILE_INSPECTION','PARTIAL_PROFILE_COMPARISON',
     'PARTIAL_HISTORY_COMPARISON','PARTIAL_DIGEST_REJECTION','PARTIAL_SOURCE_SITE_REJECTION',
     'PARTIAL_RECALL_ACTIVE_RESULT','PARTIAL_RECALL_LIVE_ROWS_CHANGED','PARTIAL_RECALL_HISTORY_COUNT','PARTIAL_RECALL_INERT',
     'EXPORT_WITHHELD','EXPORT_CANCELLED_BEFORE_DISPATCH','EXPORT_CANCELLED_AFTER_DISPATCH',

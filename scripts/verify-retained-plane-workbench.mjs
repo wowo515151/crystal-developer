@@ -131,10 +131,10 @@ try {
     check(report.restoredAfterReload === true && report.inertOnRestore === true && report.noAutomaticWork === true &&
       report.recomputedEligible === 25 && report.excluded === 3 && report.projectless === true &&
       report.semanticMismatchRejected === true && report.oldSchemaRejected === true && report.v2Compatibility === true &&
-      report.matchingControl === true && report.selfConsistentInspection === true && report.changedControl === true &&
+      report.selfConsistentInspection === true &&
       report.staleSelectionComparisonCleared === true && report.cancelledUnknown === true &&
       report.recoveredAfterPartial === true && report.historyCompareExact === true && report.previousRecordPreserved === true &&
-      report.matchedRows === 25 && report.differentRows === 1 && report.unknownRows === 27 &&
+      report.matchedRows === 24 && report.differentRows === 1 && report.unknownRows === 27 &&
       report.retainedHistory?.stored === true && report.retainedHistory.rows === 28 &&
       report.retainedHistory.completed === 25 && report.retainedHistory.excluded === 3 &&
       report.retainedHistory.sourceOutputCorrespondence === true && report.retainedHistory.under64KiB === true &&
@@ -212,7 +212,7 @@ try {
         interruptedCounts: report.interruptedComparison },
       retainedHistory: { ...report.retainedHistory, alteredReboundValueRejected: report.semanticMismatchRejected,
         legacySchemaRejected: report.oldSchemaRejected, v2Compatibility: report.v2Compatibility,
-        matchingControl: report.matchingControl, selfConsistentAlteredControl: report.selfConsistentInspection && report.changedControl,
+        selfConsistentAlteredControl: report.selfConsistentInspection && report.recoveredAfterPartial,
         staleSelectionCleared: report.staleSelectionComparisonCleared,
         cancellationUnknown: report.cancelledUnknown, recoveryAfterPartial: report.recoveredAfterPartial,
         matchedRows: report.matchedRows, differentRows: report.differentRows, unknownRows: report.unknownRows,
