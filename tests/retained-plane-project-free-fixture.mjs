@@ -13,6 +13,13 @@ async function report(value) {
   await fetch('/__plane-result', { method: 'POST', headers: { 'content-type': 'application/json',
     'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify(value) });
 }
+const choose = id => {
+  const option = [...el('structure').options].find(item => item.value.endsWith(':' + id + ':structure'));
+  if (!option) throw Error('SELECTION');
+  el('structure').value = option.value; el('structure').dispatchEvent(new Event('input'));
+  if (el('eligibility-report').textContent || !el('export-eligibility').disabled)
+    throw Error('ELIGIBILITY_STALE_SELECTION');
+};
 const historyKey = 'crystal-developer:retained-plane-history:v1';
 const sentinelKey = 'retained-plane-unrelated-sentinel';
 let phase = 'entry';
@@ -278,13 +285,6 @@ try {
   el('load').click();
   await wait(() => el('structure').options.length === 29 || !el('status').textContent.startsWith('Project-free'));
   if (el('structure').options.length !== 29) throw Error('LOAD_UNAVAILABLE');
-  const choose = id => {
-    const option = [...el('structure').options].find(item => item.value.endsWith(':' + id + ':structure'));
-    if (!option) throw Error('SELECTION');
-    el('structure').value = option.value; el('structure').dispatchEvent(new Event('input'));
-    if (el('eligibility-report').textContent || !el('export-eligibility').disabled)
-      throw Error('ELIGIBILITY_STALE_SELECTION');
-  };
   const filter = formula => {
     el('formula').value = formula;
     el('formula').dispatchEvent(new Event('input'));
