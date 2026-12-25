@@ -387,8 +387,15 @@ try {
   Storage.prototype.removeItem = storageMethods.remove;
   if (!writeFailurePreserved || !readFailureInert || !removeFailureIncomplete || !recoveryInert)
     throw Error('STORAGE_FAILURE_CONTRACT');
+  el('forget-comparison').click();
+  const recoveredForget = storageMethods.get.call(localStorage, historyKey) === null &&
+    el('status').textContent.includes('forgotten');
+  el('retain-comparison').click();
+  await wait(() => el('status').textContent.startsWith('Local history saved.'));
+  const successfulWriteAfterRecovery = !!storageMethods.get.call(localStorage, historyKey);
   const storageFaults = { writeFailurePreserved, readFailureInert, removeFailureIncomplete, recoveryInert,
-    quotaException: true, existingRecordPreserved: true, unrelatedKeyPreserved: true };
+    recoveredForget, successfulWriteAfterRecovery, quotaException: true, existingRecordPreserved: true,
+    unrelatedKeyPreserved: true };
   const staleDigestEnvelope = { ...partialEnvelope, sha256: '0'.repeat(64) };
   localStorage.setItem(historyKey, JSON.stringify(staleDigestEnvelope));
   const liveDisplayBeforeReject = [...el('screen-rows').rows].map(row => [row.dataset.structureId,

@@ -141,6 +141,7 @@ try {
       'BROWSER_PARTIAL_SNAPSHOT_REINSPECTION');
     check(report.storageFaults?.writeFailurePreserved === true && report.storageFaults?.readFailureInert === true &&
       report.storageFaults?.removeFailureIncomplete === true && report.storageFaults?.recoveryInert === true &&
+      report.storageFaults?.recoveredForget === true && report.storageFaults?.successfulWriteAfterRecovery === true &&
       report.storageFaults?.quotaException === true && report.storageFaults?.existingRecordPreserved === true &&
       report.storageFaults?.unrelatedKeyPreserved === true, 'BROWSER_STORAGE_FAILURE_CONTRACT');
     check(report.phase === 'forgotten-reload' && report.ok === true && report.absentImmediately === true &&
