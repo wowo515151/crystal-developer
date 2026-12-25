@@ -317,8 +317,6 @@ export function mountRetainedPlaneView(root, host) {
           unit: historyVersion === 3 ? saved.unit : saved.state === 'completed' ? 'angstrom' : null, digest: saved.digest };
         row.history = saved.state === 'completed' ? { distance: saved.distance, unit: row.historyRecord.unit, digest: saved.digest } : undefined;
         delete row.historyComparison;
-        // Inspection keeps any existing live result intact. A later explicit comparison resets and recalculates every eligible row.
-        if (row.applicable && row.state !== 'completed') { row.state = 'pending'; delete row.distance; delete row.digest; }
       });
       listCoverage();
       el('compare').disabled = !coverage.some(row => row.applicable && (row.historyRecord || row.state !== 'completed'));

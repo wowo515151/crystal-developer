@@ -1427,7 +1427,7 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "sha256": "1173bdf4629ab2f9265cbb1dc4520113c7d270d82211f917c562043befe34678"
+      "sha256": "6b3f495e55c7982e7ac65accc68519587eb3b8371a3f9992cb759040eb50ad77"
     },
     {
       "path": "packages/chains/src/retained-reciprocal-plane.ts",
