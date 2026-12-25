@@ -9,6 +9,22 @@ const el = id => document.getElementById(id);
 const part = (root, name) => el(root).querySelector('[data-part="' + name + '"]');
 const a = name => part('chain-a-panel', name), c = name => part('chain-campaign-panel', name);
 const ids = Array.from({length:16}, (_, i) => String(101 + i));
+function verifyOutcomeFilter(report) {
+  const panel = c('coverage-report'), filter = panel.querySelector('label select');
+  const rows = Array.from(panel.querySelectorAll('ul li'));
+  const shown = () => rows.filter(row => !row.hidden).map(row => row.textContent.split(';')[0]);
+  const counts = new Map();
+  for (const row of report.rows) counts.set(row.status, (counts.get(row.status) ?? 0) + 1);
+  check(filter?.value === '' && filter.options.length === counts.size + 1, 'FILTER_DEFAULT');
+  for (const [outcome, count] of [...counts, ['', report.rows.length]]) {
+    filter.value = outcome;
+    filter.dispatchEvent(new Event('change', { bubbles: true }));
+    const wanted = report.rows.filter(row => !outcome || row.status === outcome).map(row => 'CID ' + row.cid);
+    check(same(shown(), wanted) && filter.selectedOptions[0].textContent === (outcome || 'All outcomes') + ' (' + count + ')' &&
+      panel.querySelector('[role="status"]').textContent === 'Showing ' + count + ' of ' + report.rows.length + ' requested records.' &&
+      same(JSON.parse(c('stages').textContent), report), 'FILTER_SELECTION');
+  }
+}
 function renderedClass(report) {
   const details = c('stage-details'); details.open = true;
   const table = c('coverage-report').querySelector('table');
@@ -128,6 +144,7 @@ try {
     fullReport.stages.converged === null && fullReport.stages.scientificallyQualified === 0 &&
     fullReport.convergence === 'not-applicable-no-convergence-test', 'FULL_METHOD_COVERAGE');
   check(renderedClass(fullReport), 'FULL_SEMANTIC_COVERAGE_DOM');
+  verifyOutcomeFilter(fullReport);
   for (const row of e.acquiredCoverage) {
     const source = e.manifest.acquisition.capture.records.find(r=>r.cid===row.cid);
     check(row.sourceSHA256 === ('unavailable' in source ? null : source.sha256), 'SOURCE_DIGEST');
@@ -145,6 +162,7 @@ try {
   const restoredReport = inspectCampaign(freshV2.evidence).coverageReport;
   check(restoredReport && c('coverage').textContent.startsWith('Imported, untrusted') && renderedClass(restoredReport) &&
     c('resume').disabled && calls.length === beforeReopen, 'RESTORED_INERT_SEMANTIC_COVERAGE_DOM');
+  verifyOutcomeFilter(restoredReport);
   phase = 'PARTIAL_CANCEL';
   let enter, release;
   const entered = new Promise(r => { enter = r; }), released = new Promise(r => { release = r; });
@@ -171,6 +189,7 @@ try {
   check(renderedClass(partialReport) && c('coverage-report').textContent.includes('CANCELLED') &&
     c('coverage-report').textContent.includes('Retrieved source record and coordinates are unavailable.'),
     'CANCELLED_PARTIAL_SEMANTIC_COVERAGE_DOM');
+  verifyOutcomeFilter(partialReport);
   phase = 'HISTORICAL_V1';
   const historicalText = await (await fetch('/__acquired_breadth_historical')).text();
   const historicalProject = JSON.parse(historicalText), historicalEvidence = historicalProject.revisions.at(-1)
@@ -186,6 +205,7 @@ try {
     c('coverage').textContent.startsWith('Imported, untrusted') &&
     (await exported()).evidence.evidenceSHA256 === historicalEvidence.evidenceSHA256 && calls.length === beforeHistorical,
     'HISTORICAL_V1_INERT');
+  check(c('stage-details').hidden && !c('coverage-report').querySelector('select'), 'HISTORICAL_FILTER_CLEARED');
   const expectedCalls = ['101:3d','109:3d','109:2d','113:3d','113:2d',
     ...ids.slice(0,8).map(cid=>cid+':3d'),
     ...ids.slice(8).flatMap(cid=>[cid+':3d',cid+':2d']), '101:3d','102:3d','103:3d'];

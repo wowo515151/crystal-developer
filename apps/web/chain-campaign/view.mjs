@@ -108,6 +108,20 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
       (report.stages.scientificallyQualified === 0 ? 'none established (0 records).' : 'not stated by this report.') +
       ' This is retained acquisition and campaign coverage only.';
     target.append(limits);
+    const filterLabel = document.createElement('label'), filter = document.createElement('select');
+    filterLabel.textContent = 'Filter records by campaign outcome ';
+    const all = document.createElement('option');
+    all.value = ''; all.textContent = 'All outcomes (' + report.rows.length + ')';
+    filter.append(all);
+    for (const [status, count] of Object.entries(report.terminal)) {
+      if (!count) continue;
+      const option = document.createElement('option');
+      option.value = status; option.textContent = status + ' (' + count + ')';
+      filter.append(option);
+    }
+    filterLabel.append(filter);
+    const visible = document.createElement('p');
+    visible.setAttribute('role', 'status');
     const rowList = document.createElement('ul');
     rowList.setAttribute('aria-label', 'Per-record acquisition outcomes, exclusions and missing evidence');
     for (const item of report.rows) {
@@ -118,9 +132,20 @@ export function mountChainCampaign(container, { prefix = '', getAcquiredStudy, s
       if (item.duplicateOf) parts.push('duplicate of ' + item.duplicateOf);
       if (item.executionCode) parts.push('execution code: ' + item.executionCode);
       if (item.missingEvidence.length) parts.push('missing evidence: ' + item.missingEvidence.join(' '));
+      row.dataset.outcome = item.status;
       row.textContent = parts.join('; '); rowList.append(row);
     }
-    target.append(rowList);
+    function showOutcomes() {
+      let count = 0;
+      for (const row of rowList.children) {
+        row.hidden = filter.value !== '' && row.dataset.outcome !== filter.value;
+        if (!row.hidden) count++;
+      }
+      visible.textContent = 'Showing ' + count + ' of ' + report.rows.length + ' requested records.';
+    }
+    filter.addEventListener('change', showOutcomes);
+    showOutcomes();
+    target.append(filterLabel, visible, rowList);
   }
   function render() {
     const state = controller.state;

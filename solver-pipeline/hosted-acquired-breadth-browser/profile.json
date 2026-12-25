@@ -225,8 +225,8 @@
     },
     {
       "path": "apps/web/chain-campaign/view.mjs",
-      "sha256": "0408e6964dddd4f080f4b11cfcd5edb06aeb879e1a496f67c847ce3dc59f1e25",
-      "bytes": 15525
+      "sha256": "67af86f8fbc04b4eb3cb42c4d161fb545884741ef2b969ccfd9a5f52a4436a3d",
+      "bytes": 16705
     },
     {
       "path": "apps/web/chain-ceramic/entry.mjs",
@@ -380,8 +380,8 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-acquired-campaign-breadth-fixture.mjs",
-      "sha256": "77f13707318cbfd54bdf5447ef248b94e01176ee08ab74783419d4d394d1a2ba",
-      "bytes": 15293
+      "sha256": "94a4272d63006fd5f3f1b3107079e0e8fa9c7c6226804e719456ccbc16e8fbfd",
+      "bytes": 16642
     },
     {
       "path": "apps/web/owned-workbench/hosted-generated-discovery-workbench-fixture.mjs",
@@ -1915,7 +1915,7 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "sha256": "7f04d0ab33dd3571b4bf20c1d0ce050e5e808b29bbcc968821b06d4111676c03",
+      "sha256": "f8e22986c0f0d57ae0280d89027a6bc2a0f4bea6f3d6725ff9c660e8c1c5140d",
       "bytes": 65152
     },
     {
