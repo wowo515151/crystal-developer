@@ -362,6 +362,17 @@ export async function runRetainedReciprocalPlaneCases(step) {
     assert.match(claims.progress.find(row => row.prerequisite === 'rights').detail, /Figshare licence fields are null/);
     assert.equal(claims.progress.every(row => row.state === 'matched' || row.state === 'unverified'), true);
     assert.equal(claims.modelAdmissionCount, 0);
+    const blankRights = structuredClone(claimedInputs);
+    blankRights.rights = {};
+    const blankRightsReport = await inspectRetainedElectronicEligibility({ ...request, electronicInputs: blankRights });
+    assert.equal(blankRightsReport.progress.find(row => row.prerequisite === 'rights').state, 'incompatible');
+    assert.equal(blankRightsReport.decision, 'prerequisites-incomplete');
+    assert.equal(blankRightsReport.modelAdmissionCount, 0);
+    const malformedRights = structuredClone(claimedInputs);
+    malformedRights.rights.license = ' ';
+    const malformedRightsReport = await inspectRetainedElectronicEligibility({ ...request, electronicInputs: malformedRights });
+    assert.equal(malformedRightsReport.progress.find(row => row.prerequisite === 'rights').state, 'incompatible');
+    assert.equal(malformedRightsReport.decision, 'prerequisites-incomplete');
     const badWeights = structuredClone(claimedInputs);
     badWeights.grid.points[0].weight = 0.7;
     const badWeightReport = await inspectRetainedElectronicEligibility({ ...request, electronicInputs: badWeights });

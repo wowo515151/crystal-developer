@@ -81,9 +81,9 @@ export function assessRetainedElectronicEligibility(selection: { structure: any;
         : 'Only explicit fractional k-points with positive normalized weights are recognized; unsupported grids are not interpreted.');
     } else {
       const compatible = clean(row.license) && clean(row.evidence);
-      push(name, 'unverified', compatible
+      push(name, compatible ? 'unverified' : 'incompatible', compatible
         ? 'Caller claim is retained as unverified. DataCite declares cc-by-4.0 for article 12473168 v1, but Figshare licence fields are null and no member notice, carry-through terms, redistribution right, or archive identity is verified.'
-        : 'No independent item/member reuse or export terms are verified. Article 12473168 v1 has a DataCite cc-by-4.0 declaration only; Figshare licence fields and member terms remain unresolved.');
+        : 'A non-empty licence claim and its evidence are required. Article/member reuse and export terms remain unverified.');
     }
   }
   if (extras.length) push('input schema', 'incompatible', 'Unexpected electronic input evidence fields were supplied.');
