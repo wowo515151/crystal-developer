@@ -76,8 +76,8 @@ async function main() {
       { column: 'zz', independentMinusSource: '0.030000' }
     ]), 'TRANSPORT_RESULT');
   phase = 'NATIVE_TRANSPORT_SCOPE';
-  check(transport.interpretation.includes('no acceptance threshold') &&
-    transport.interpretation.includes('no independent validation'), 'TRANSPORT_SCOPE');
+  check(transport.interpretation ===
+    'Computed same-source documentary deltas only; no acceptance threshold or independent validation.', 'TRANSPORT_SCOPE');
   phase = 'NATIVE_TRANSPORT_AGENT';
   const transportCommand = { protocolVersion: 1, requestId: 'silicon-transport:si',
     method: siliconTransportReproductionMethod, arguments: [request] };

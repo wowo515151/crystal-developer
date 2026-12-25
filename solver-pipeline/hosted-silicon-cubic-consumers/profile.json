@@ -461,9 +461,9 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-silicon-cubic-fixture.mjs",
-      "gitBlob": "6807f9268b8efe9f2026c8582028e1ec401f0702",
-      "sha256": "db67d8cac356665db960aac82ba52207ad902d6b955ac00c3f1975790c3bb34c",
-      "bytes": 6206
+      "gitBlob": "f5fccea694c0873c54c9f23b177db20feed2578b",
+      "sha256": "e274323aaf0ad9739ce3fc0cb82b2b0180dacf33e92e6631a5f978dbd16814e7",
+      "bytes": 6347
     },
     {
       "path": "apps/web/owned-workbench/index.html",
@@ -2309,9 +2309,9 @@
     },
     {
       "path": "scripts/verify-silicon-cubic-consumers.mjs",
-      "gitBlob": "a146812481f0284e521216f38a53067274f3bad5",
-      "sha256": "a14f1f84dab2c34c5c0ae3b72580a0cfb8913628deb23604ecb11a836dbc6ad6",
-      "bytes": 15821
+      "gitBlob": "b00075737d378f9e8a80c0bfc5514c6b047993fc",
+      "sha256": "de2ee95a76ce02c3352bfd2f6feed4dfb37ec5d46beb7946f45d454ead3d8d6f",
+      "bytes": 15822
     },
     {
       "path": "solar-reference/schinke-2015-silicon-alpha-table-i.json",

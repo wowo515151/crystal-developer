@@ -89,6 +89,7 @@ try {
   const transportResult = JSON.parse(transportPart('result').textContent);
   check(transportResult.selectedStructureId === 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-1002:structure' &&
     transportResult.sourceResponseBodySHA256 === '51702770d98933370353c12817139b862aec906b134a39cf744ecc4f19989910' &&
+    transportResult.interpretation === 'Computed same-source documentary deltas only; no acceptance threshold or independent validation.' &&
     JSON.stringify(transportResult.signedDeltasMicroVPerK) === JSON.stringify([
       { column: 'xx', independentMinusSource: '4.030000' },
       { column: 'yy', independentMinusSource: '-0.970000' },
