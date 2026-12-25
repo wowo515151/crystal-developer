@@ -17,7 +17,7 @@ const cache = p => {
   const text = p('cache-status').textContent, result = {};
   for (const key of ['entries','bytes','hits','misses','evictions','computations']) {
     const match = new RegExp('(?:^| · )' + key + ': (\\d+)').exec(text);
-    check(match, 'CACHE_STATUS_' + key); result[key] = Number(match[1]);
+    check(match, 'CACHE_COUNTER'); result[key] = Number(match[1]);
   }
   return result;
 };
@@ -119,15 +119,22 @@ async function acquiredCacheCase() {
       resumedCache.computations === cleared.computations + 2, 'ACQUIRED_RESUME_CACHE');
     phase = 'ACQUIRED_CACHE_REUSE';
     p('run-acquired').click(); await waitForRetained(p);
-    const repeated = await exported(p), repeatedCache = cache(p);
-    check(repeated.evidence.evidenceSHA256 === resumed.evidence.evidenceSHA256 &&
-      repeatedCache.entries === 4 && repeatedCache.hits === resumedCache.hits + 2 &&
-      repeatedCache.computations === resumedCache.computations + 2 && acquiredDenominator(p).requested === 4,
-      'ACQUIRED_REUSE');
+    phase = 'ACQUIRED_REPEAT_EXPORT';
+    const repeated = await exported(p);
+    phase = 'ACQUIRED_REPEAT_COUNTS';
+    const repeatedCache = cache(p);
+    check(repeated.evidence.evidenceSHA256 === resumed.evidence.evidenceSHA256, 'REPEAT_IDENTITY');
+    check(repeatedCache.entries === 4, 'REPEAT_ENTRIES');
+    check(repeatedCache.hits === resumedCache.hits + 2, 'REPEAT_HITS');
+    check(repeatedCache.computations === resumedCache.computations + 2, 'REPEAT_COMPUTATIONS');
+    check(acquiredDenominator(p).requested === 4, 'ACQUIRED_REUSE');
+    phase = 'ACQUIRED_REPEAT_CLEAR';
     p('cache-clear').click(); const finalClear = cache(p);
-    check(finalClear.entries === 0 && finalClear.bytes === 0 &&
-      acquiredDenominator(p).requested === 4 &&
-      (await exported(p)).evidence.evidenceSHA256 === repeated.evidence.evidenceSHA256, 'ACQUIRED_CLEAR_RETAINS');
+    check(finalClear.entries === 0 && finalClear.bytes === 0, 'REPEAT_CLEAR');
+    check(acquiredDenominator(p).requested === 4, 'ACQUIRED_DENOMINATOR');
+    phase = 'ACQUIRED_REPEAT_REEXPORT';
+    const retained = await exported(p);
+    check(retained.evidence.evidenceSHA256 === repeated.evidence.evidenceSHA256, 'ACQUIRED_CLEAR_RETAINS');
     phase = 'ACQUIRED_CACHE_IMPORT';
     importedContainer = document.createElement('div'); document.body.append(importedContainer);
     importedView = mountChainCampaign(importedContainer, { prefix:'fixture-cache-acquired-import-' });
