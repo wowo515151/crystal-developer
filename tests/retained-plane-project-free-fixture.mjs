@@ -684,12 +684,6 @@ try {
       row.cells[3].firstChild.textContent])) === JSON.stringify(liveBeforePartialRecall) &&
     [...el('screen-rows').rows].filter(row => [...row.querySelectorAll('summary')]
       .some(summary => summary.textContent === 'Untrusted retained history')).length === 1;
-  diagnostic = { partialRowStates: [...el('screen-rows').rows].map(row => [row.dataset.structureId,
-      row.dataset.state, row.dataset.applicable]),
-    partialHistorySummaries: [...el('screen-rows').rows].flatMap(row => [...row.querySelectorAll('summary')]
-      .map(summary => summary.textContent)), partialLivePreserved: JSON.stringify([...el('screen-rows').rows].map(row =>
-      [row.dataset.structureId, row.dataset.state, row.cells[3].firstChild.textContent])) === JSON.stringify(liveBeforePartialRecall),
-    resultEmpty: el('result').textContent === '', runDisabled: el('run').disabled };
   if (!partialStored) throw Error('PARTIAL_HISTORY_SHAPE');
   if (!digestRejected) throw Error('PARTIAL_DIGEST_REJECTION');
   if (!sourceSiteRejected) throw Error('PARTIAL_SOURCE_SITE_REJECTION');
