@@ -46,7 +46,7 @@ jobs:
           git sparse-checkout set --no-cone /scripts/capture-nist-jvasp-1002.mjs
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum scripts/capture-nist-jvasp-1002.mjs | cut -d ' ' -f 1)" == '1e40b72009a621bce7b37421dadbb4565f776b5694623f3aa7f8750235ac7be8' ]]
+          [[ "$(sha256sum scripts/capture-nist-jvasp-1002.mjs | cut -d ' ' -f 1)" == 'f26df174d98e36dc1d63986d2beca5f6a351d98dcdb2f39d0d38985f5b5f8825' ]]
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
       - name: Capture bounded public record facts
         shell: bash

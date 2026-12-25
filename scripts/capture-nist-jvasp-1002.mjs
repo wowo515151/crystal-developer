@@ -65,6 +65,6 @@ process.stdout.write(JSON.stringify({
   observableUnit: 'µV/K',
   diagonalValues: ['-224.03', '-224.03', '-224.03'],
   diagonalLabels: ['xx', 'yy', 'zz'],
-  methodContext: 'Calculated using BoltzTrap with a constant relaxation time approximation, according to the source page.',
+  methodContext: 'Calculated using BoltzTraP according to the source page; the page links its constant relaxation time approximation warning to ZT, and applicability to this Seebeck row is undetermined.',
   sourceBytesRetained: false
 }) + '\n');
