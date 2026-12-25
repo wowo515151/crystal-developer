@@ -54,11 +54,11 @@ jobs:
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          jq -e '.version == 1 and (.files | length == 389) and (.assets | length == 23)' "$profile" >/dev/null
+          jq -e '.version == 1 and (.files | length == 390) and (.assets | length == 23)' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
             case "$file" in
-              LICENSE|THIRD_PARTY_NOTICES|detector-reference/liu-2023-response.json|electronic-pipeline/fixtures/baseline-728871/library.json|electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz|solar-reference/schinke-2015-silicon-alpha-table-i.json|literature-pipeline/adopted-pin.json|literature-pipeline/facts.json|literature-pipeline/sources.json|reference-pipeline/adopted-pins.json|reference-pipeline/facts.json|reference-pipeline/planning-assumptions.json) ;;
+              LICENSE|THIRD_PARTY_NOTICES|detector-reference/liu-2023-response.json|docs/verification/campaign-controller-project.json|electronic-pipeline/fixtures/baseline-728871/library.json|electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz|solar-reference/schinke-2015-silicon-alpha-table-i.json|literature-pipeline/adopted-pin.json|literature-pipeline/facts.json|literature-pipeline/sources.json|reference-pipeline/adopted-pins.json|reference-pipeline/facts.json|reference-pipeline/planning-assumptions.json) ;;
               *) [[ "$file" =~ ^(apps|packages|scripts|tests|dataviewer|recipe-pipeline)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
             esac
             paths+=("/$file")

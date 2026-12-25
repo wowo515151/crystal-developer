@@ -54,6 +54,9 @@ try {
   const fixture = 'apps/web/owned-workbench/hosted-acquired-campaign-breadth-fixture.mjs';
   check(pins.has(fixture), 'FIXTURE_PIN');
   routes.set('/' + fixture, readFileSync(fixture));
+  const historicalFixture = 'docs/verification/campaign-controller-project.json';
+  check(pins.has(historicalFixture), 'HISTORICAL_V1_PIN');
+  routes.set('/__acquired_breadth_historical', readFileSync(historicalFixture));
   const inject = bytes => {
     const html = bytes.toString('utf8');
     check(html.split('</body>').length === 2, 'HTML_BINDING');
@@ -134,15 +137,17 @@ try {
   check(report.ok === true && report.authoredProvider === true && report.requested === 16 &&
     JSON.stringify(report.statuses) === JSON.stringify(statuses) && report.selected === '106' &&
     report.sourceBound === true && report.boundary17Rejected === true && report.priorPreserved === true &&
-    report.legacyInert === true && report.partialCompleted === 2 && report.partialDenominator === 16 &&
-    hash(report.legacySHA256) && hash(report.fullSHA256) && hash(report.partialSHA256) &&
+    report.freshV2Inert === true && report.historicalV1Inert === true && report.partialCompleted === 2 &&
+    report.partialDenominator === 16 && hash(report.freshV2SHA256) && hash(report.historicalV1SHA256) &&
+    hash(report.currentMethodBundleSHA256) && hash(report.currentProjectionBundleSHA256) &&
+    hash(report.fullSHA256) && hash(report.partialSHA256) &&
     JSON.stringify(report.calls) === JSON.stringify(calls) && report.externalRequests === 0 &&
     report.scientificAdmission === false,
     'FIXTURE_' + String(report.phase ?? '') + '_' + String(report.code ?? 'INVALID').slice(0,64));
   resultReport = { sourceCommit: expected, probeId: probe, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
     node: process.versions.node, imageVersion: process.env.ImageVersion, chrome: '158.0.8127.88',
     profileSHA256: sha(readFileSync(profilePath)), buildManifestSHA256: built.manifestSHA256, buildFiles: built.files, report,
-    scope: 'Actual workbench acquisition and campaign handoff with 16 authored provider responses, boundary rejection, partial cancellation and inert three-record v2 reopen. No live provider or scientific admission.' };
+    scope: 'Actual workbench acquisition and campaign handoff with 16 authored provider responses, boundary rejection, partial cancellation, fresh schema v2 identity, inert v2 reopen and separately inert historical schema v1 reopen. No live provider or scientific admission.' };
   console.log('ACQUIRED_BREADTH_BROWSER_BUILD=' + JSON.stringify(output));
 } finally {
   clearTimeout(timer);

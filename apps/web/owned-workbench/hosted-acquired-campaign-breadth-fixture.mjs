@@ -58,13 +58,19 @@ let phase = 'IMPORT', report;
 try {
   await import('/apps/web/owned-workbench/entry.mjs');
   await wait(() => part('chain-f-panel','status').textContent === 'Source studies loaded.');
-  phase = 'LEGACY';
+  const runtime = await import('/packages/chains/src/chain-campaign.js');
+  phase = 'FRESH_V2';
   await acquire(['101','109','113']); await campaign();
-  const legacy = await exported();
-  check(legacy.evidence.schemaVersion === 2 && same(legacy.evidence.acquiredCoverage.map(r=>r.status),
+  const freshV2 = await exported();
+  check(freshV2.evidence.schemaVersion === 2 && freshV2.evidence.manifest.method === runtime.acquiredCampaignMethod &&
+    freshV2.evidence.manifest.methodBundleSHA256 === runtime.campaignMethodBundleSHA256 &&
+    freshV2.evidence.manifest.methodBundleSHA256 !== runtime.precedingCampaignMethodBundleSHA256 &&
+    freshV2.evidence.manifest.acquisition.projectionBundleSHA256 === runtime.acquiredProjectionBundleSHA256 &&
+    runtime.campaignMethodAvailability(freshV2.evidence.manifest.methodBundleSHA256) === 'current-native' &&
+    same(freshV2.evidence.acquiredCoverage.map(r=>r.status),
     ['succeeded','ineligible','unavailable']) &&
-    legacy.evidence.manifest.methodBundleSHA256 === '71871f6c6f25d825e7c9fd0a877305f0893db7db292080a39bdf5f95beb4c56e' &&
-    legacy.evidence.manifest.acquisition.projectionBundleSHA256 === 'e35dd0f13ffca23094a190a41b53abd125b3f0d306c8f9f02f6f6b3cefeb5f26', 'LEGACY_BINDING');
+    freshV2.evidence.manifest.acquisition.projectionBundleSHA256 !== runtime.priorAcquiredProjectionBundleSHA256,
+    'FRESH_V2_BINDING');
   phase = 'BREADTH';
   await acquire(ids);
   a('selection').value = '106'; a('selection').dispatchEvent(new Event('change', {bubbles:true}));
@@ -94,13 +100,14 @@ try {
     check(row.sourceSHA256 === ('unavailable' in source ? null : source.sha256), 'SOURCE_DIGEST');
   }
   check(new TextEncoder().encode(full.text).length <= 8388608, 'PROJECT_LIMIT');
-  phase = 'LEGACY_REOPEN';
+  phase = 'FRESH_V2_REOPEN';
   const beforeReopen = calls.length;
-  c('project').value = legacy.text; c('reopen').click();
+  c('project').value = freshV2.text; c('reopen').click();
   await wait(() => c('status').textContent.startsWith('Imported evidence checked') || c('status').textContent.startsWith('Project rejected:'));
   check(c('status').textContent.startsWith('Imported evidence checked') && c('resume').disabled &&
     c('coverage').textContent.startsWith('Imported, untrusted') &&
-    (await exported()).evidence.evidenceSHA256 === legacy.evidence.evidenceSHA256 && calls.length === beforeReopen, 'LEGACY_INERT');
+    (await exported()).evidence.evidenceSHA256 === freshV2.evidence.evidenceSHA256 && calls.length === beforeReopen,
+    'FRESH_V2_INERT');
   phase = 'PARTIAL_CANCEL';
   let enter, release;
   const entered = new Promise(r => { enter = r; }), released = new Promise(r => { release = r; });
@@ -124,13 +131,30 @@ try {
     partialReport.rows.filter(row => row.reason === 'CANCELLED').every(row =>
       row.missingEvidence.includes('Retrieved source record and coordinates are unavailable.')),
     'PARTIAL_METHOD_COVERAGE');
+  phase = 'HISTORICAL_V1';
+  const historicalText = await (await fetch('/__acquired_breadth_historical')).text();
+  const historicalProject = JSON.parse(historicalText), historicalEvidence = historicalProject.revisions.at(-1)
+    .document.authoredRecords[0].evidence;
+  check(historicalEvidence.manifest.schemaVersion === 1 && historicalEvidence.manifest.method === runtime.campaignMethod &&
+    historicalEvidence.manifest.methodBundleSHA256 === runtime.historicalCampaignMethodBundleSHA256 &&
+    runtime.campaignMethodAvailability(historicalEvidence.manifest.methodBundleSHA256) === 'historical-unavailable-for-replay',
+    'HISTORICAL_V1_BINDING');
+  const beforeHistorical = calls.length;
+  c('project').value = historicalText; c('reopen').click();
+  await wait(() => c('status').textContent.startsWith('Imported evidence checked') || c('status').textContent.startsWith('Project rejected:'));
+  check(c('status').textContent.startsWith('Imported evidence checked') && c('resume').disabled &&
+    c('coverage').textContent.startsWith('Imported, untrusted') &&
+    (await exported()).evidence.evidenceSHA256 === historicalEvidence.evidenceSHA256 && calls.length === beforeHistorical,
+    'HISTORICAL_V1_INERT');
   const expectedCalls = ['101:3d','109:3d','109:2d','113:3d','113:2d',
     ...ids.slice(0,8).map(cid=>cid+':3d'),
     ...ids.slice(8).flatMap(cid=>[cid+':3d',cid+':2d']), '101:3d','102:3d','103:3d'];
   check(same(calls, expectedCalls), 'PROVIDER_SEQUENCE');
   report = {ok:true, authoredProvider:true, requested:16, statuses:expected, selected:'106',
-    sourceBound:true, boundary17Rejected:true, priorPreserved:true, legacyInert:true,
-    legacySHA256:legacy.evidence.evidenceSHA256, fullSHA256:e.evidenceSHA256,
+    sourceBound:true, boundary17Rejected:true, priorPreserved:true, freshV2Inert:true, historicalV1Inert:true,
+    freshV2SHA256:freshV2.evidence.evidenceSHA256, historicalV1SHA256:historicalEvidence.evidenceSHA256,
+    currentMethodBundleSHA256:runtime.campaignMethodBundleSHA256,
+    currentProjectionBundleSHA256:runtime.acquiredProjectionBundleSHA256, fullSHA256:e.evidenceSHA256,
     partialSHA256:partial.evidenceSHA256, partialCompleted:2, partialDenominator:16,
     calls, externalRequests:external, scientificAdmission:false};
 } catch (error) { report = {ok:false, phase, code:String(error.message).slice(0,100)}; }

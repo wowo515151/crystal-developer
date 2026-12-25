@@ -380,8 +380,8 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-acquired-campaign-breadth-fixture.mjs",
-      "sha256": "bfd029d0df8083a8b03a4b6f56354f766732b3031b5b077b9182c98513a4f5d1",
-      "bytes": 9812
+      "sha256": "80d013b4657061efbb3c995e2c98635bb7abad3a9d8ceefb1568beea9bf400d7",
+      "bytes": 11686
     },
     {
       "path": "apps/web/owned-workbench/hosted-generated-discovery-workbench-fixture.mjs",
@@ -782,6 +782,11 @@
       "path": "detector-reference/liu-2023-response.json",
       "sha256": "ae25bda9b62cb4574ec1123f119715a5829529a1f3ab3cffddc9ab31e2fe2401",
       "bytes": 2782
+    },
+    {
+      "path": "docs/verification/campaign-controller-project.json",
+      "sha256": "f59c9769be06921d780a92151167b237887bd87ad9b3bb3acf5e968012dcb618",
+      "bytes": 28518
     },
     {
       "path": "electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz",
@@ -1915,8 +1920,8 @@
     },
     {
       "path": "scripts/verify-acquired-breadth-browser.mjs",
-      "sha256": "c69548b4370e29ffe9fb2ca0f6e97d364763b3fab10911b64857f46e562f3a56",
-      "bytes": 11605
+      "sha256": "99c1cebc8289cba885ef41849d06f94a8a59285e604204ff0c7c1fe9531a2340",
+      "bytes": 12056
     },
     {
       "path": "scripts/verify-generated-discovery-workbench.mjs",
