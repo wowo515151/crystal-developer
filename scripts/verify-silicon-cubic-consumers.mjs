@@ -252,7 +252,9 @@ async function main() {
         return;
       }
       const url = new URL(request.url, origin), bytes = routes.get(url.pathname);
-      if (request.method !== 'GET' || !bytes || (url.search && !(url.pathname === '/index.html' && url.search === '?nonce=' + nonce))) {
+      const approvedModuleQuery = url.pathname === '/dataviewer/orbitals/library.mjs' && url.search === '?cafes-fixed-native-v1';
+      if (request.method !== 'GET' || !bytes || (url.search &&
+          !(url.pathname === '/index.html' && url.search === '?nonce=' + nonce) && !approvedModuleQuery)) {
         if (request.method === 'GET' && /\.(mjs|js|json)$/.test(url.pathname)) {
           const index = profileIndexByPath.get(url.pathname);
           if (Number.isInteger(index)) {
@@ -301,6 +303,11 @@ async function main() {
         await response.body?.cancel();
       }
     }
+    phase = 'MIME_ENTRY';
+    const orbitals = await fetch(origin + '/dataviewer/orbitals/library.mjs?cafes-fixed-native-v1',
+      { redirect: 'error', signal: AbortSignal.timeout(5000) });
+    check(orbitals.ok && orbitals.headers.get('content-type')?.startsWith('text/javascript'), 'FIXED_ROUTE_MIME');
+    await orbitals.body?.cancel();
     phase = 'BROWSER';
     browser = spawn(chrome, ['--headless','--no-first-run','--no-default-browser-check','--disable-background-networking',
       '--disable-component-update','--disable-sync','--disable-extensions',
