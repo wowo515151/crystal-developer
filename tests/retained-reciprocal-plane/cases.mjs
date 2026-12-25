@@ -11,6 +11,7 @@ import { dispatchRetainedElectronicCandidatesAgent } from '../../packages/sdk/sr
 import { inspectRetainedElectronicEligibility } from '../../packages/sdk/src/retained-electronic-eligibility-native.mjs';
 import { dispatchRetainedElectronicEligibilityAgent } from '../../packages/sdk/src/retained-electronic-eligibility-agent.mjs';
 import { canonicalPackJson } from '../../packages/data/src/pack.ts';
+import { inspectJson } from '../../packages/contracts/src/json.ts';
 const sha = x => createHash('sha256').update(x).digest('hex');
 const command = value => JSON.stringify({ protocolVersion: 1, requestId: 'plane-test', method: 'catalogue.reciprocal-plane', arguments: [value] });
 const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
@@ -136,8 +137,15 @@ export async function runRetainedReciprocalPlaneCases(step) {
     assert.equal(matched.trust, 'caller-unverified'); assert.equal(matched.current.digest, artifact.sha256);
     const envelope = JSON.stringify({ protocolVersion: 1, requestId: 'history-test',
       method: 'catalogue.retained-plane-history-recheck', arguments: [request] });
+    const commandValue = JSON.parse(envelope);
+    assert.equal(inspectJson(commandValue, { maxBytes: 4096, maxDepth: 6, maxNodes: 32 }).nodes, 27);
     const agent = JSON.parse(await dispatchRetainedReciprocalPlaneAgent(envelope));
     assert.equal(agent.ok, true); assert.deepEqual(agent.value, matched);
+    const overBudget = structuredClone(commandValue);
+    overBudget.arguments[0].retained.padding = [null, null, null, null, null];
+    const rejected = JSON.parse(await dispatchRetainedReciprocalPlaneAgent(JSON.stringify(overBudget)));
+    assert.equal(rejected.ok, false); assert.equal(rejected.method, commandValue.method);
+    assert.equal(rejected.error.code, 'RESOURCE_LIMIT');
 
     const alteredArtifact = structuredClone(artifact);
     alteredArtifact.value.plane.dSpacingAngstrom += 0.125;

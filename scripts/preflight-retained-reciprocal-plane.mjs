@@ -127,6 +127,7 @@ const edgeSet = new Set(Object.entries(graph.edges).flatMap(([from, tos]) => {
 }));
 const expectedEdges = [
   ['tests/retained-reciprocal-plane/cases.mjs', ...required.slice(1, 7)],
+  ['tests/retained-reciprocal-plane/cases.mjs', 'packages/contracts/src/json.ts'],
   ['packages/sdk/src/retained-cell-correspondence-native.mjs', required[7]],
   ['packages/sdk/src/retained-reciprocal-plane-native.mjs', required[9]],
   ['packages/sdk/src/retained-reciprocal-plane-native.mjs', 'packages/contracts/src/json.ts'],

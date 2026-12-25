@@ -8,7 +8,9 @@ export async function dispatchRetainedReciprocalPlaneAgent(text, signal) {
     if (signal?.aborted) throw Object.assign(Error(), { code: 'CANCELLED' });
     if (typeof text !== 'string' || new TextEncoder().encode(text).length > 4096) throw Object.assign(Error(), { code: 'RESOURCE_LIMIT' });
     const command = JSON.parse(text);
-    inspectJson(command, { maxBytes: 4096, maxDepth: 6, maxNodes: 24 });
+    if (['catalogue.reciprocal-plane','catalogue.retained-plane-history-recheck'].includes(command?.method)) method = command.method;
+    inspectJson(command, { maxBytes: 4096, maxDepth: 6,
+      maxNodes: command?.method === 'catalogue.retained-plane-history-recheck' ? 32 : 24 });
     if (!command || Object.keys(command).sort().join(',') !== 'arguments,method,protocolVersion,requestId'
       || command.protocolVersion !== 1 || !['catalogue.reciprocal-plane','catalogue.retained-plane-history-recheck'].includes(command.method)
       || typeof command.requestId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$/.test(command.requestId)
