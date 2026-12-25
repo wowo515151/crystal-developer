@@ -1005,7 +1005,7 @@
     },
     {
       "path": "scripts/verify-owned-workbench-performance.mjs",
-      "sha256": "e20fa131f8fda7e51b6f8b56390de572a1749c3af855258a33111912eb38d9db"
+      "sha256": "812aaf4d07fb17744efec180e3f104fc6fe44ed41f2017dd601d5287e1de8a1d"
     },
     {
       "path": "apps/web/owned-workbench/hosted-workbench-performance-fixture.mjs",

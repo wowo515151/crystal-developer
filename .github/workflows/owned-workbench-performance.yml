@@ -48,7 +48,7 @@ jobs:
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'a71be667257d14fe3a9ee908b9a6fb70965db7a9892de26e1e39b8555d6e684b' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '9ce49292cae41120d7f32c8c4e57efa4734f764d2d5b7cb3429f136c89a290ed' ]]
           jq -e '.version == 1 and .scope == "owned-workbench-performance" and (.files | length) == 387 and (.assets | length) == 23' "$profile" >/dev/null
           paths=("/$profile")
           while IFS= read -r file; do
@@ -71,7 +71,7 @@ jobs:
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
           export GIT_NO_LAZY_FETCH=1
-          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-owned-workbench-performance/profile.json --sha-pinned --workbench --runner scripts/verify-owned-workbench-performance.mjs --runner-sha256 e20fa131f8fda7e51b6f8b56390de572a1749c3af855258a33111912eb38d9db --fixture apps/web/owned-workbench/hosted-workbench-performance-fixture.mjs | jq -c '{profile,profileGitBlob,files,assets,bytes,buildInputs,resultRoute}'
+          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-owned-workbench-performance/profile.json --sha-pinned --workbench --runner scripts/verify-owned-workbench-performance.mjs --runner-sha256 812aaf4d07fb17744efec180e3f104fc6fe44ed41f2017dd601d5287e1de8a1d --fixture apps/web/owned-workbench/hosted-workbench-performance-fixture.mjs | jq -c '{profile,profileGitBlob,files,assets,bytes,buildInputs,resultRoute}'
       - name: Measure emitted workbench cold and warm
         id: browser
         env:

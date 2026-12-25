@@ -26,7 +26,8 @@ const fixtureCodes = new Set(['FIXTURE','PLANE_SELECTION','PLANE_HEAP','PLANE_ID
   'WAIT_PLANE_SAVE','WAIT_PLANE_READ','WAIT_PLANE_SELECT_SAVED',
   'RESOURCE_COUNT','RESOURCE_ORIGIN','RESOURCE_SIZE','POST']);
 const codes = new Set(['IDENTITY','BROWSER_VERSION','SOURCE_PIN','BUILD_PIN','REPORT','REPORT_ORDER','BROWSER_SPAWN',
-  'BROWSER_TIMEOUT','BROWSER_SANDBOX_UNAVAILABLE','CLEANUP', ...[...fixtureCodes].map(code => 'FIXTURE_' + code)]);
+  'BROWSER_TIMEOUT','BROWSER_SANDBOX_UNAVAILABLE','CLEANUP','ORBITAL_ROUTE_RESPONSE','ORBITAL_ROUTE_PIN',
+  'ORBITAL_ROUTE_TAMPER','ORBITAL_ROUTE_PREFIX', ...[...fixtureCodes].map(code => 'FIXTURE_' + code)]);
 let phase = 'PREFLIGHT', code = 'UNCLASSIFIED', browser, server, timer, temp, result;
 const cleanup = { browser: false, server: false, temp: false };
 try {
@@ -105,6 +106,8 @@ try {
       return;
     }
     const url = new URL(request.url, origin);
+    const approvedModuleQuery = url.pathname === '/dataviewer/orbitals/library.mjs' &&
+      url.search === '?cafes-fixed-native-v1';
     if (request.method === 'GET' && url.pathname === '/index.html' &&
       [ '?nonce=' + nonce + '&pass=cold', '?nonce=' + nonce + '&pass=warm' ].includes(url.search)) {
       const html = routes.get('/index.html').toString('utf8');
@@ -113,13 +116,27 @@ try {
       return;
     }
     const body = routes.get(url.pathname);
-    if (request.method !== 'GET' || !body || url.search) { response.writeHead(404); response.end(); return; }
+    if (request.method !== 'GET' || !body || (url.search && !approvedModuleQuery)) { response.writeHead(404); response.end(); return; }
     const type = /\.(mjs|js)$/.test(url.pathname) ? 'text/javascript; charset=utf-8' : url.pathname.endsWith('.css') ? 'text/css; charset=utf-8' :
       url.pathname.endsWith('.json') ? 'application/json; charset=utf-8' : 'application/octet-stream';
+    if (approvedModuleQuery) {
+      const pinned = profile.files.find(item => item.path === 'dataviewer/orbitals/library.mjs');
+      check(type === 'text/javascript; charset=utf-8' && pinned && sha(body) === pinned.sha256, 'ORBITAL_ROUTE_PIN');
+    }
     send(response, body, type, url.pathname === '/__performance_probe.mjs' ? 'no-store' : 'public, max-age=3600');
   });
   await new Promise((resolve, fail) => { server.once('error', fail); server.listen(0, '127.0.0.1', resolve); });
-  origin = 'http://127.0.0.1:' + server.address().port; phase = 'BROWSER';
+  origin = 'http://127.0.0.1:' + server.address().port; phase = 'ROUTE';
+  const goodModule = await fetch(origin + '/dataviewer/orbitals/library.mjs?cafes-fixed-native-v1');
+  check(goodModule.status === 200 && goodModule.headers.get('content-type') === 'text/javascript; charset=utf-8', 'ORBITAL_ROUTE_RESPONSE');
+  const goodBytes = Buffer.from(await goodModule.arrayBuffer());
+  const modulePin = profile.files.find(item => item.path === 'dataviewer/orbitals/library.mjs');
+  check(modulePin && sha(goodBytes) === modulePin.sha256, 'ORBITAL_ROUTE_PIN');
+  const tamperedModule = await fetch(origin + '/dataviewer/orbitals/library.mjs?cafes-fixed-native-v2');
+  check(tamperedModule.status === 404, 'ORBITAL_ROUTE_TAMPER');
+  const prefixedModule = await fetch(origin + '/crystal-developer/dataviewer/orbitals/library.mjs?cafes-fixed-native-v1');
+  check(prefixedModule.status === 404, 'ORBITAL_ROUTE_PREFIX');
+  phase = 'BROWSER';
   browser = spawn(chrome, ['--headless','--no-first-run','--no-default-browser-check','--disable-background-networking',
     '--disable-component-update','--disable-sync','--disable-extensions','--enable-precise-memory-info',
     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--user-data-dir=' + join(temp, 'chrome'),
