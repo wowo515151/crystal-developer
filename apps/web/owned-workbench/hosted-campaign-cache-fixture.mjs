@@ -27,10 +27,16 @@ async function run(p) {
   check(status(p).startsWith('Campaign retained.'), 'RUN');
 }
 async function exported(p) {
-  p('project').value = ''; p('export').click();
-  await wait(() => status(p) === 'Project JSON ready to copy.' || status(p).startsWith('Export rejected:'));
+  const field = p('project'), button = p('export');
+  check(!button.disabled, 'EXPORT');
+  // Clearing the cache leaves the previous success message visible. Only
+  // a new write into the emptied field can satisfy this export.
+  field.value = '';
+  button.click();
+  await wait(() => (field.value.length > 0 && status(p) === 'Project JSON ready to copy.') ||
+    status(p).startsWith('Export rejected:'));
   check(status(p) === 'Project JSON ready to copy.', 'EXPORT');
-  const text = p('project').value;
+  const text = field.value;
   return { text, evidence: JSON.parse(text).revisions.at(-1).document.authoredRecords[0].evidence };
 }
 function selectCache(p, enabled) {
