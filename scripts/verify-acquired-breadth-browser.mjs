@@ -20,6 +20,18 @@ const chrome = '/opt/google/chrome/google-chrome';
 check(execFileSync(chrome, ['--version'], { encoding: 'utf8', timeout: 15000 }).trim() ===
   'Google Chrome 158.0.8127.88', 'BROWSER_VERSION');
 for (const file of [...profile.files, ...profile.assets]) check(sha(readFileSync(file.path)) === file.sha256, 'SOURCE_PIN');
+const fixedBuilderInputs = [
+  { path: 'electronic-pipeline/fixtures/baseline-728871/library.json', bytes: 114778,
+    sha256: '6bf935d3aa5736a17918667e472ee3e35fef5da9ce94075640115f25459810dd' },
+  { path: 'electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz', bytes: 184509,
+    sha256: 'c4f4607b232ea1e03cd3124e03a733aafddbeb3f96143b5a0f42f53dc244e0a8' }
+];
+for (const file of fixedBuilderInputs) {
+  const pin = profile.files.find(item => item.path === file.path);
+  const bytes = readFileSync(file.path);
+  check(pin && pin.bytes === file.bytes && pin.sha256 === file.sha256 && bytes.length === file.bytes &&
+    sha(bytes) === file.sha256, 'FIXED_BUILDER_INPUT_PIN');
+}
 const manifest = JSON.parse(readFileSync('scripts/owned-workbench-manifest.json', 'utf8'));
 const pins = new Set([...profile.files, ...profile.assets].map(file => file.path));
 check([...manifest.modules, ...manifest.assets, ...manifest.notices, manifest.entry, manifest.html, manifest.style]
@@ -66,17 +78,41 @@ try {
     }
     const url = new URL(request.url, origin), path = url.pathname;
     const bytes = routes.get(path);
+    const approvedModuleQuery = url.pathname === '/dataviewer/orbitals/library.mjs' &&
+      url.search === '?cafes-fixed-native-v1';
     if (request.method !== 'GET' || !bytes || (url.search &&
-      !(path === '/index.html' && url.search === '?nonce=' + nonce))) {
+      !(path === '/index.html' && url.search === '?nonce=' + nonce) && !approvedModuleQuery)) {
       response.writeHead(404); response.end(); return;
     }
     const type = path.endsWith('.html') ? 'text/html; charset=utf-8' : path.endsWith('.css') ? 'text/css; charset=utf-8' :
       path.endsWith('.json') ? 'application/json; charset=utf-8' :
       /\.(mjs|js)$/.test(path) ? 'text/javascript; charset=utf-8' : 'application/octet-stream';
+    if (approvedModuleQuery) {
+      const pinned = profile.files.find(item => item.path === 'dataviewer/orbitals/library.mjs');
+      check(type === 'text/javascript; charset=utf-8' && pinned && bytes.length === pinned.bytes &&
+        sha(bytes) === pinned.sha256, 'ORBITAL_ROUTE_PIN');
+    }
     sendLocalText(response, bytes, type);
   });
   await new Promise((resolve, fail) => { server.once('error', fail); server.listen(0, '127.0.0.1', resolve); });
   origin = 'http://127.0.0.1:' + server.address().port;
+  const modulePin = profile.files.find(item => item.path === 'dataviewer/orbitals/library.mjs');
+  check(modulePin, 'ORBITAL_ROUTE_PROFILE');
+  const goodModule = await fetch(origin + '/dataviewer/orbitals/library.mjs?cafes-fixed-native-v1');
+  const goodBytes = Buffer.from(await goodModule.arrayBuffer());
+  check(goodModule.status === 200 && goodModule.headers.get('content-type') === 'text/javascript; charset=utf-8' &&
+    goodBytes.length === modulePin.bytes && sha(goodBytes) === modulePin.sha256, 'ORBITAL_ROUTE_RESPONSE');
+  for (const url of [
+    '/dataviewer/orbitals/library.mjs?cafes-fixed-native-v2',
+    '/dataviewer/orbitals/library.mjs?cafes-fixed-native-v1&extra=1',
+    '/crystal-developer/dataviewer/orbitals/library.mjs?cafes-fixed-native-v1',
+    '/apps/web/owned-workbench/entry.mjs?cafes-fixed-native-v1'
+  ]) {
+    const rejected = await fetch(origin + url);
+    check(rejected.status === 404, 'ORBITAL_ROUTE_QUERY_REJECTED');
+  }
+  const wrongMethod = await fetch(origin + '/dataviewer/orbitals/library.mjs?cafes-fixed-native-v1', {method:'POST'});
+  check(wrongMethod.status === 404, 'ORBITAL_ROUTE_METHOD_REJECTED');
   browser = spawn(chrome, ['--headless', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
     '--disable-component-update', '--disable-sync', '--disable-extensions', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
     '--user-data-dir=' + join(temp, 'chrome'), origin + '/index.html?nonce=' + nonce],

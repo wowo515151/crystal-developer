@@ -75,7 +75,7 @@ try {
   check(a('selection').value === '106' && calls.length === beforeBoundary &&
     a('cohort').textContent.endsWith(ids.join(', ')), 'BOUNDARY_PRESERVES');
   await campaign();
-  const full = await exported(), e = full.evidence;
+  const full = await exported(), e = full.evidence, fullReport = JSON.parse(c('stages').textContent);
   const expected = ['succeeded','duplicate','succeeded','duplicate','succeeded','succeeded','succeeded','succeeded',
     'ineligible','ineligible','ineligible','ineligible','unavailable','unavailable','unavailable','unavailable'];
   check(e.schemaVersion === 2 && same(e.acquiredCoverage.map(r=>r.cid), ids) &&
@@ -83,6 +83,12 @@ try {
     e.manifest.acquisition.selection.cid === '106' && e.acquiredCoverage[5].selected &&
     e.rows[1].duplicateOf === 'cid101' && e.rows[3].duplicateOf === 'cid103' &&
     e.manifest.acquisition.capture.records.length === 16, 'FULL_BINDING');
+  check(same(fullReport.sourceClasses, [{id:'pubchem-pug-sdf',source:'PubChem PUG SDF',requested:16,retrieved:12,
+    eligible:8,attempted:6,completed:6,retrievedDimensions:{'2d':4,'3d':8,unknown:0}}]) &&
+    fullReport.checks.method.status === 'available' && fullReport.checks.solver.status === 'inapplicable' &&
+    fullReport.checks.model.status === 'inapplicable' && fullReport.checks.independentValidation.status === 'unknown' &&
+    fullReport.stages.converged === null && fullReport.stages.scientificallyQualified === 0 &&
+    fullReport.convergence === 'not-applicable-no-convergence-test', 'FULL_METHOD_COVERAGE');
   for (const row of e.acquiredCoverage) {
     const source = e.manifest.acquisition.capture.records.find(r=>r.cid===row.cid);
     check(row.sourceSHA256 === ('unavailable' in source ? null : source.sha256), 'SOURCE_DIGEST');
@@ -106,10 +112,18 @@ try {
   await wait(() => el('chain-a-acquire-status').textContent.startsWith('Acquisition cancelled.'));
   check(el('chain-a-acquire-status').textContent.includes('Retained 2 of 16'), 'PARTIAL_RETAIN');
   a('run').click(); await wait(() => a('status').textContent.startsWith('Completed '));
-  await campaign(); const partial = (await exported()).evidence;
+  await campaign(); const partial = (await exported()).evidence, partialReport = JSON.parse(c('stages').textContent);
   check(partial.acquiredCoverage.length === 16 && partial.acquiredCoverage[0].status === 'succeeded' &&
     partial.acquiredCoverage.slice(2).every(r=>r.status==='unavailable' && r.reason==='CANCELLED') &&
     partial.manifest.acquisition.capture.cids.length === 16 && external === 0, 'PARTIAL_BINDING');
+  check(same(partialReport.sourceClasses, [{id:'pubchem-pug-sdf',source:'PubChem PUG SDF',requested:16,retrieved:2,
+    eligible:2,attempted:1,completed:1,retrievedDimensions:{'2d':0,'3d':2,unknown:0}}]) &&
+    partialReport.checks.method.status === 'available' && partialReport.checks.solver.status === 'inapplicable' &&
+    partialReport.checks.model.status === 'inapplicable' && partialReport.checks.independentValidation.status === 'unknown' &&
+    partialReport.stages.converged === null && partialReport.stages.scientificallyQualified === 0 &&
+    partialReport.rows.filter(row => row.reason === 'CANCELLED').every(row =>
+      row.missingEvidence.includes('Retrieved source record and coordinates are unavailable.')),
+    'PARTIAL_METHOD_COVERAGE');
   const expectedCalls = ['101:3d','109:3d','109:2d','113:3d','113:2d',
     ...ids.slice(0,8).map(cid=>cid+':3d'),
     ...ids.slice(8).flatMap(cid=>[cid+':3d',cid+':2d']), '101:3d','102:3d','103:3d'];
