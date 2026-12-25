@@ -380,8 +380,8 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-acquired-campaign-breadth-fixture.mjs",
-      "sha256": "5b84a5e0a38f65b40e1d4a8f7d36cf0ce868149ab8e933dd03d95725400b9b62",
-      "bytes": 26723
+      "sha256": "03fbb1791749dbfaeb8b373cab6a51e390af3221f912d23a1345cc0dd0bc64a6",
+      "bytes": 27266
     },
     {
       "path": "apps/web/owned-workbench/hosted-generated-discovery-workbench-fixture.mjs",

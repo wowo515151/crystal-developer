@@ -173,9 +173,16 @@ function verifyReview(evidence, imported) {
     'projectionBundleSHA256','captureSHA256','studySHA256','sourceClass','stages','terminal','cases','omitted'];
   check(same(Object.keys(review), allowed) && review.cases.every(row =>
     same(Object.keys(row), ['cid','selected','status','reason','duplicateOf','sourceSHA256','inputSHA256',
-      'definitionSHA256','artifactSHA256','missing'])) &&
-    !/https?:|V2000|Authored synthetic fixture|private-unsaved|Bearer |"coordinates"|"receipt"|"value"|"revisions"|"resume"/i.test(text)
-    && text.length < 32768, 'REVIEW_PRIVATE_FIELDS');
+      'definitionSHA256','artifactSHA256','missing'])), 'REVIEW_ROWS');
+  // The reviewed projection identifier itself names the V2000 format.
+  // Exempt only that one bound field, then scan every other value and key.
+  const { projection, ...screened } = review;
+  check(projection === binding.projectionMethod && projection === 'pubchem-v2000-finite-points@1' &&
+    text.length < 32768, 'REVIEW_BINDINGS');
+  const hasPayload = value =>
+    /https?:|V2000|Authored synthetic fixture|private-unsaved|Bearer |"coordinates"|"receipt"|"value"|"revisions"|"resume"/i.test(JSON.stringify(value));
+  check(!hasPayload(screened) && hasPayload({ ...screened, leaked:binding.capture.records[0].sdf }) &&
+    hasPayload({ ...screened, nested:{ note:'private-unsaved' } }), 'REVIEW_PRIVATE_FIELDS');
   return text;
 }
 let phase = 'IMPORT', report;
