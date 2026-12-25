@@ -394,7 +394,13 @@ export function mountRetainedPlaneView(root, host) {
         row.state = 'pending'; delete row.distance; delete row.digest; delete row.inputs; delete row.output;
       }
     }
-    for (const row of coverage) delete row.historyComparison;
+    const comparisonIndices = screenedIndices;
+    for (const row of coverage) {
+      delete row.historyComparison;
+      // Excluded structures have no producer dispatch, but their retained
+      // history still needs an explicit unknown result for this comparison.
+      if (!row.applicable) setHistoryComparison(row, comparisonIndices);
+    }
     comparisonInterrupted = false;
     const ctx = capture(), batch = coverage, indices = screenedIndices;
     const active = () => ctx.valid() && batch === coverage &&
