@@ -200,8 +200,14 @@ export function mountRetainedPlaneView(root, host) {
   async function inspectComparisonHistory() {
     if (!coverage.length || !screenedIndices || comparing) return;
     const token = historyGeneration, batch = coverage, indices = screenedIndices;
+    let text;
+    try { text = localStorage.getItem(comparisonHistoryKey); }
+    catch {
+      if (token === historyGeneration && batch === coverage && indices === screenedIndices)
+        status('Local history storage is unavailable. Nothing was inspected or resumed.');
+      return;
+    }
     try {
-      const text = localStorage.getItem(comparisonHistoryKey);
       if (!text || text.length > 65536) throw Error();
       const envelope = JSON.parse(text);
       if (!envelope || typeof envelope !== 'object' || !envelope.body || !/^[a-f0-9]{64}$/.test(envelope.sha256)) throw Error();

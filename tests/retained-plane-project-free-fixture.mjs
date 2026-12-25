@@ -339,6 +339,56 @@ try {
     partialEnvelope.body.rows.filter(row => row.state === 'cancelled').length === 1 &&
     partialEnvelope.body.rows.filter(row => row.state === 'pending').length === 23 &&
     partialEnvelope.body.rows.filter(row => row.state === 'excluded').length === 3;
+  const storageMethods = { get: Storage.prototype.getItem, set: Storage.prototype.setItem,
+    remove: Storage.prototype.removeItem };
+  let deniedWrite = false, deniedRead = false, deniedRemove = false;
+  Storage.prototype.setItem = function (key, value) {
+    if (key === historyKey && deniedWrite) throw new DOMException('Synthetic quota boundary', 'QuotaExceededError');
+    return storageMethods.set.call(this, key, value);
+  };
+  Storage.prototype.getItem = function (key) {
+    if (key === historyKey && deniedRead) throw new DOMException('Synthetic storage boundary', 'SecurityError');
+    return storageMethods.get.call(this, key);
+  };
+  Storage.prototype.removeItem = function (key) {
+    if (key === historyKey && deniedRemove) throw new DOMException('Synthetic storage boundary', 'SecurityError');
+    return storageMethods.remove.call(this, key);
+  };
+  const priorHistory = storageMethods.get.call(localStorage, historyKey);
+  const liveBeforeStorageFaults = [...el('screen-rows').rows].map(row => [row.dataset.structureId,
+    row.dataset.state, row.cells[3].firstChild.textContent]);
+  phase = 'storage-write-failure';
+  deniedWrite = true; el('retain-comparison').click();
+  await wait(() => el('status').textContent.startsWith('Local comparison history could not be saved.'));
+  deniedWrite = false;
+  const writeFailurePreserved = storageMethods.get.call(localStorage, historyKey) === priorHistory &&
+    JSON.stringify([...el('screen-rows').rows].map(row => [row.dataset.structureId,
+      row.dataset.state, row.cells[3].firstChild.textContent])) === JSON.stringify(liveBeforeStorageFaults);
+  phase = 'storage-read-failure';
+  deniedRead = true; el('restore-comparison').click();
+  await wait(() => el('status').textContent.startsWith('Local history storage is unavailable.'));
+  deniedRead = false;
+  const readFailureInert = storageMethods.get.call(localStorage, historyKey) === priorHistory &&
+    JSON.stringify([...el('screen-rows').rows].map(row => [row.dataset.structureId,
+      row.dataset.state, row.cells[3].firstChild.textContent])) === JSON.stringify(liveBeforeStorageFaults) &&
+    !el('result').textContent && el('run').disabled;
+  phase = 'storage-remove-failure';
+  deniedRemove = true; el('forget-comparison').click(); deniedRemove = false;
+  const removeFailureIncomplete = storageMethods.get.call(localStorage, historyKey) === priorHistory &&
+    el('status').textContent.includes('storage is unavailable') && el('comparison').textContent.includes('removal could not be confirmed') &&
+    ![...el('screen-rows').rows].some(row => row.textContent.includes('Untrusted retained history')) &&
+    JSON.stringify([...el('screen-rows').rows].map(row => [row.dataset.structureId,
+      row.dataset.state, row.cells[3].firstChild.textContent])) === JSON.stringify(liveBeforeStorageFaults) &&
+    storageMethods.get.call(localStorage, sentinelKey) === 'keep-this';
+  el('restore-comparison').click();
+  await wait(() => el('status').textContent === 'History inspected. No calculation ran.');
+  const recoveryInert = !!storageMethods.get.call(localStorage, historyKey) && !el('result').textContent && el('run').disabled;
+  Storage.prototype.getItem = storageMethods.get; Storage.prototype.setItem = storageMethods.set;
+  Storage.prototype.removeItem = storageMethods.remove;
+  if (!writeFailurePreserved || !readFailureInert || !removeFailureIncomplete || !recoveryInert)
+    throw Error('STORAGE_FAILURE_CONTRACT');
+  const storageFaults = { writeFailurePreserved, readFailureInert, removeFailureIncomplete, recoveryInert,
+    quotaException: true, existingRecordPreserved: true, unrelatedKeyPreserved: true };
   const staleDigestEnvelope = { ...partialEnvelope, sha256: '0'.repeat(64) };
   localStorage.setItem(historyKey, JSON.stringify(staleDigestEnvelope));
   const liveDisplayBeforeReject = [...el('screen-rows').rows].map(row => [row.dataset.structureId,
@@ -479,6 +529,7 @@ try {
       completed: completedExport.length, excluded: excludedExport.length, failed: 0,
       sourceBoundInputsVerified: true, comparedValuesVerified: true },
     interruptedComparison: interruptedCounts,
+    storageFaults,
     partialSnapshot: { stored: partialStored, explicitStatus: partialStatus, noAutorun: partialSnapshotNoAutorun,
       staleDigestRejected: digestRejected, staleSourceSiteRejected: sourceSiteRejected,
       sameSelectionExplicitRecallInert: recalledPartialInertly },
@@ -501,7 +552,7 @@ try {
     'PARTIAL_SNAPSHOT_STATUS','PARTIAL_RECALL',
     'EXPORT_WITHHELD','EXPORT_CANCELLED_BEFORE_DISPATCH','EXPORT_CANCELLED_AFTER_DISPATCH',
     'EXPORT_NEXT_RUN_INVALIDATION','EXPORT_ROWS','EXPORT_DISCLOSURE',
-    'EXPORT_PRECISION','EXPORT_INPUT_INVALIDATION','EXPORT_SOURCE_BINDING']);
+    'EXPORT_PRECISION','EXPORT_INPUT_INVALIDATION','EXPORT_SOURCE_BINDING','STORAGE_FAILURE_CONTRACT']);
   const code = codes.has(error?.message) ? error.message : /^CELL_COMPARISON_(?:MAP|IDENTITY|UNIT|BASIS|DUPLICATE|MALFORMED)(?:_(?:MAP|IDENTITY|UNIT|BASIS|DUPLICATE|MALFORMED))*$/.test(error?.message ?? '')
     ? error.message : error?.message === 'TIMEOUT' ? 'TIMEOUT' : 'UNCLASSIFIED';
   await report({ ok: false, phase, code });

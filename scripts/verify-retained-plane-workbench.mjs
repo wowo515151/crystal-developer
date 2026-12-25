@@ -139,6 +139,10 @@ try {
       report.partialSnapshot?.sameSelectionExplicitRecallInert === true &&
       report.partialSnapshot?.explicitStatus?.includes('1 completed retained') === true,
       'BROWSER_PARTIAL_SNAPSHOT_REINSPECTION');
+    check(report.storageFaults?.writeFailurePreserved === true && report.storageFaults?.readFailureInert === true &&
+      report.storageFaults?.removeFailureIncomplete === true && report.storageFaults?.recoveryInert === true &&
+      report.storageFaults?.quotaException === true && report.storageFaults?.existingRecordPreserved === true &&
+      report.storageFaults?.unrelatedKeyPreserved === true, 'BROWSER_STORAGE_FAILURE_CONTRACT');
     check(report.phase === 'forgotten-reload' && report.ok === true && report.absentImmediately === true &&
       report.absentAfterReload === true && report.unrelatedPreserved === true && report.projectless === true &&
       report.livePreserved === true && report.displayCleared === true && report.staleReadCleared === true &&
