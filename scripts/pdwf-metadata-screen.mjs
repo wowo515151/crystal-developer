@@ -1,4 +1,5 @@
 import { inspectJson } from '../packages/contracts/src/json.ts';
+import { cellVolume } from '../packages/core/src/structures.ts';
 
 const code = message => Object.assign(new Error(message), { code: 'VALIDATION_FAILED' });
 const exact = (value, names, label) => {
@@ -50,9 +51,19 @@ function compareSites(reference, candidate) {
   return { state: 'matched', reasons: [], mapping };
 }
 
+function validLattice(cell) {
+  try {
+    return cellVolume({ unit:'angstrom', convention:'row_vectors', vectors:cell.latticeVectorsAngstrom }) > 0;
+  } catch {
+    return false;
+  }
+}
+
 function compareCell(reference, candidate) {
   if (!reference) return missing('Reference cell');
   if (!candidate) return missing('Cell');
+  if (!validLattice(reference) || !validLattice(candidate))
+    return { state: 'mismatch', reasons: ['Cell fails the project lattice validity contract.'] };
   if (reference.periodicity.some((value, axis) => value !== candidate.periodicity[axis]))
     return { state: 'mismatch', reasons: ['Periodicity differs.'] };
   const differences = reference.latticeVectorsAngstrom.flatMap((row, i) =>
@@ -160,6 +171,8 @@ export function screenPdwfMetadata(request) {
       input.siteCount === reference.siteCount ? { state: 'matched', reasons: [] } :
         { state: 'mismatch', reasons: ['Site count differs.'] };
     if (input.cell !== null) captureCell(input.cell, 'candidate');
+    if (input.cell && input.siteCount !== null && input.siteCount !== input.cell.sites.length)
+      throw code('Declared site count differs from candidate cell.');
     const cell = compareCell(reference.cell, input.cell);
     const projection = compareProjection(reference.projection, input.projection, cell, input.cell);
     const bandCount = compareBandCount(reference.minimumBands, input.bandCount);

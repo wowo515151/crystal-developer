@@ -76,6 +76,17 @@ test('reports incompatible basis, orbitals and band floor directly', () => {
   assert.equal(row.disposition, 'exclude');
 });
 
+test('rejects identical but singular candidate cells through the project lattice contract', () => {
+  const row = run(candidate('flat-cell', {
+    cell:{periodicity:[true,true,true],latticeVectorsAngstrom:[[5.4,0,0],[0,5.4,0],[0,0,0]],
+      sites:[{id:'external-si-1',element:'Si',fractional:[0,0,0]},
+        {id:'external-si-2',element:'Si',fractional:[0.25,0.25,0.25]}]}
+  })).rows[0];
+  assert.equal(row.checks.cell.state, 'mismatch');
+  assert.ok(row.checks.cell.reasons.some(reason => reason.includes('lattice validity contract')));
+  assert.equal(row.disposition, 'exclude');
+});
+
 test('rejects duplicate identities, unbounded data and undeclared input', () => {
   assert.throws(() => run(candidate('same'), candidate('same')), { code:'VALIDATION_FAILED' });
   assert.throws(() => screenPdwfMetadata({ reference, candidates:[candidate('x',{siteCount:NaN})] }),
