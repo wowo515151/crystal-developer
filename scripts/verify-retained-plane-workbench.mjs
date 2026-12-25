@@ -364,6 +364,7 @@ try {
       staleComparisonCleared: true, originalRuntimeVerified: false },
     displayedSavedExportedReopenedParity: true, saveSuppressed: true, tamperRejected: true,
     scope: 'owned-workbench native-only geometry; no physical qualification' };
+  }
   if (mode === 'project-free') {
     const partialProfile = await runProfile('retained-history-partial', '#partial-history');
     if (!partialProfile.ok) {
@@ -380,7 +381,6 @@ try {
       partialProfile.partialHistory.previousRecordPreserved === true && partialProfile.partialHistory.projectless === true,
       'BROWSER_PARTIAL_PROFILE_CONTRACT');
     result.retainedHistory.partialSelectedScope = partialProfile.partialHistory;
-  }
   }
 } finally {
   transfer = undefined;
