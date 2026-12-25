@@ -515,6 +515,21 @@ try {
         const reference = el('eligibility-sites').textContent;
         if (!reference.includes(id) || !reference.endsWith(JSON.stringify(ids))) throw Error('SITE_REFERENCE');
         const input = el('eligibility-inputs');
+        const archive = { sourceArticle: 12473168, fileId: 23102750, bytes: 1670211, sha256: 'a'.repeat(64) };
+        for (const [patch, expected] of [[{fileId:23102543,bytes:0}, 'fileId must match 23102750'],
+            [{sha256:'1'.repeat(32)}, 'sha256 requires 64'], [{}, 'Only SHA-256 syntax was checked']]) {
+          const draft = JSON.stringify({archive:{...archive,...patch}});
+          input.value = draft;
+          input.dispatchEvent(new Event('input'));
+          if (el('eligibility-checks').textContent || el('eligibility-report').textContent) throw Error('STALE_ARCHIVE');
+          el('inspect-eligibility').click();
+          await wait(() => !!el('eligibility-report').textContent);
+          const report = JSON.parse(el('eligibility-report').textContent).report;
+          const message = el('eligibility-checks').textContent;
+          if (input.value !== draft || !message.includes(expected) || !message.includes('rights (missing)') ||
+              (patch.bytes === 0 && !message.includes('bytes must match 1670211')) ||
+              report.modelAdmissionCount !== 0 || report.decision !== 'prerequisites-incomplete') throw Error('ARCHIVE_DETAIL');
+        }
         for (const unit of ['kg', '°C', 'unknown', 'eV']) {
           const claim = JSON.stringify({ energySpin: { energyUnit: unit, energyZero: 'unknown',
             spinConvention: 'unknown', evidence: 'UI fixture declaration only' } });

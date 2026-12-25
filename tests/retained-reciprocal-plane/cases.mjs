@@ -465,6 +465,22 @@ export async function runRetainedReciprocalPlaneCases(step) {
       assert.equal(value.modelAdmissionCount, 0);
       return value;
     };
+    const archiveCheck = claims.progress.find(row => row.prerequisite === 'archive');
+    assert.equal(archiveCheck.state, 'unverified');
+    assert.match(archiveCheck.detail, /Only SHA-256 syntax was checked/);
+    for (const [patch, expectedFields] of [
+      [{ sourceArticle: 0 }, ['sourceArticle']], [{ fileId: 23102543 }, ['fileId']],
+      [{ bytes: '1670211' }, ['bytes']], [{ sha256: 'a'.repeat(32) }, ['sha256']],
+      [{ fileId: -1, bytes: 1, sha256: 'F'.repeat(64), sourceArticle: 'incorrect' },
+        ['sourceArticle','fileId','bytes','sha256']]
+    ]) {
+      const rejected = await orderReport({ ...claimedInputs, archive: { ...claimedInputs.archive, ...patch } });
+      const detail = rejected.progress.find(row => row.prerequisite === 'archive');
+      assert.equal(rejected.decision, 'prerequisites-incomplete');
+      assert.equal(detail.state, 'incompatible');
+      assert.deepEqual(['sourceArticle','fileId','bytes','sha256'].filter(key => detail.detail.includes(key)), expectedFields);
+      assert.ok(!detail.detail.includes('incorrect'));
+    }
     const permutedOrder = structuredClone(claimedInputs);
     for (const energyUnit of ['kg', '°C', 'unknown', 'EV', 'meV', 'eV ', null, 1]) {
       const draft = structuredClone(claimedInputs);

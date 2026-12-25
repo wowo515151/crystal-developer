@@ -557,6 +557,14 @@ incompatible, including validation flags and alternative weights.
 | each grid point | fractional, weight |
 | rights | license, evidence |
 
+For silicon JVASP-1002, compare article 12473168, file 23102750 and
+1,670,211 bytes. The inspector names every conflicting field in the
+archive claim. The index records an MD5 fingerprint. A 64-character
+lowercase hexadecimal SHA-256 string passes the format check only.
+Leave the archive claim absent if independent evidence is unavailable.
+The workbench displays the archive and rights findings alongside the
+orbital, energy and grid checks. Edits clear the previous report.
+
 Version 1 requires the exact label `eV` for `energySpin.energyUnit`. Earlier
 callers accepted arbitrary nonempty strings. Keep the original claim if it
 uses another unit. Relabeling a number changes its meaning. This gate makes

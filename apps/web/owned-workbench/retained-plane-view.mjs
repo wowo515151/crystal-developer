@@ -755,7 +755,7 @@ export function mountRetainedPlaneView(root, host) {
       el('eligibility-sites').textContent = record + ' retained site IDs in structure order: ' +
         JSON.stringify(externalCell.sites.map(site => site.id));
       el('eligibility-checks').textContent = report.progress
-        .filter(row => ['orbitalOrder', 'grid', 'energySpin'].includes(row.prerequisite))
+        .filter(row => ['archive', 'orbitalOrder', 'grid', 'energySpin', 'rights'].includes(row.prerequisite))
         .map(row => row.prerequisite + ' (' + row.state + '): ' + row.detail).join(' ');
       el('eligibility-report').textContent = text;
       el('eligibility-status').textContent = report.decision + ' · ' + report.blockerCount + ' blockers · 0 electronic models admitted. No archive or model was opened.';

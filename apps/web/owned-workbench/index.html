@@ -154,7 +154,9 @@
         <h3>Electronic method prerequisites</h3>
         <p>Inspect the exact selected record against the shared JARVIS-WTB prerequisites. This reads retained source metadata only; archive files and electronic models are not opened.</p>
         <details>
-          <summary>Check site order and grid inputs</summary>
+          <summary>Check file identity, site order, energy, grid and rights</summary>
+          <p>Compare archive.sourceArticle, archive.fileId and archive.bytes with the selected record. The index lists MD5. The archive.sha256 field requires an independently obtained SHA-256 digest in lowercase hexadecimal. Keep the claim absent when that digest is unavailable.</p>
+          <p>For rights, give the license and evidence for this particular file. Article terms alone leave member rights unresolved. Keep private paths and credentials out of evidence.</p>
           <p>Version 1 accepts only eV for energySpin.energyUnit. Keep the original units and source evidence. This check cannot convert values or determine the energy reference or spin convention.</p>
           <p>Inspect with {} to see retained site IDs. In orbitalOrder.siteIds include each ID once in your source order. Supply orbitalOrder.evidence for that order. The retained list alone cannot establish the orbital basis.</p>
           <p>For grid.definition use explicit-weighted-kpoints. Each grid.points entry needs a fractional array of three numbers in [-0.5, 0.5) and a positive weight. Use distinct triples, counting signed zeros as equal. Weights must sum to 1 within 1e-8. Include grid.evidence. Supply only claims you can support.</p>

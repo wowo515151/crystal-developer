@@ -69,11 +69,14 @@ export function assessRetainedElectronicEligibility(selection: { structure: any;
       continue;
     }
     if (name === 'archive') {
-      const compatible = row.fileId === candidate.fileId && row.sourceArticle === 12473168 && hash(row.sha256) &&
-        Number.isSafeInteger(row.bytes) && row.bytes === candidate.bytes;
-      push(name, compatible ? 'unverified' : 'incompatible', compatible
-        ? 'Indexed file ID, source article, byte count and digest claim are present; archive bytes and independent identity are not verified.'
-        : 'Indexed file ID, source article, byte count or digest claim conflicts with the retained candidate index.');
+      const conflicts = [];
+      if (row.sourceArticle !== candidate.rights.sourceArticle) conflicts.push('sourceArticle must match ' + candidate.rights.sourceArticle);
+      if (row.fileId !== candidate.fileId) conflicts.push('fileId must match ' + candidate.fileId);
+      if (row.bytes !== candidate.bytes) conflicts.push('bytes must match ' + candidate.bytes);
+      if (!hash(row.sha256)) conflicts.push('sha256 requires 64 lowercase hexadecimal digits');
+      push(name, conflicts.length ? 'incompatible' : 'unverified', conflicts.length
+        ? conflicts.join('. ') + '. Check the original evidence before revising the claim.'
+        : 'The indexed article, file ID and byte count match. Only SHA-256 syntax was checked. The index lists MD5, which cannot verify this SHA-256 claim.');
     } else if (name === 'orbitalOrder') {
       const retainedIds = selection.structure.sites.map((site: { id: string }) => site.id);
       const claims = Array.isArray(row.siteIds) ? row.siteIds : [];
