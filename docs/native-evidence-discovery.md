@@ -1,11 +1,19 @@
 # Source SDK evidence discovery
 
+### campaigns.discovery.attrition
+
+Use `discovery-attrition-native.mjs#reportDiscoveryAttrition` or
+`discovery-attrition-agent.mjs#dispatchDiscoveryAttritionAgent` with one argument containing
+`evidence`. The [ordered example](discovery-attrition.md) adds `studyRows` and `studyPlan` to
+check campaign SHA-256, identities and point order. Without rows the review is absent.
+No host inventory, run handle or provider is needed.
+
 The [native and serialized comparison](native-evidence-parity.md) records
 successful value comparisons, malformed cases, the empty-inventory outcomes
 and the two adapters withheld after import review. It distinguishes the two
 reference operations and the absorber reader’s public error translation.
 
-Open the [native query guide](native-catalogue-query.md) and follow its source-only contract link. The [machine-readable reference](native-evidence-contracts.json) describes eleven existing opt-in methods and twelve call shapes. The reference freeze and preflight share one serialized name. This inventory covers the selected evidence readers only. Other source adapters and the synthetic catalogue query retain their own contracts.
+Open the [native query guide](native-catalogue-query.md) and follow its source-only contract link. The [machine-readable reference](native-evidence-contracts.json) describes twelve existing opt-in methods and thirteen call shapes. The reference freeze and preflight share one serialized name. This inventory covers the selected evidence readers only. Other source adapters and the synthetic catalogue query retain their own contracts.
 
 The public [contract registry](../packages/contracts/registry.json) marks host.getApiReference unavailable. Its availability field and the [site renderer](../scripts/site-documentation.mjs) control published discovery. The source reference cannot activate a hosted SDK, JSON console, browser method, command-line route, or agent operator. It has no handler map, loader, remote URL or registration hook.
 

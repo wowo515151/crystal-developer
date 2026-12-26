@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { canonical } from '../packages/imports/src/json.ts';
 import { sha256Text } from '../packages/chains/src/sha256.ts';
@@ -186,4 +187,49 @@ test('fixed agent is inert, bounded and cancellable',async()=>{
   assert.equal((await agent({evidence:e,run:true})).ok,false);
   assert.equal(JSON.parse(await dispatchDiscoveryAttritionAgent('x'.repeat(16778241))).error.code,'RESOURCE_LIMIT');
   assert(!await dispatchDiscoveryAttritionAgent('secret').then(s=>s.includes('secret')));
+});
+
+test('discovered native and wire entries preserve an independent condition order and explicit absence',async()=>{
+  const reference=JSON.parse(readFileSync(new URL('../docs/native-evidence-contracts.json',import.meta.url),'utf8'));
+  const entries=reference.methods.filter(row=>row.method==='campaigns.discovery.attrition' && row.operation===null);
+  assert.equal(entries.length,1);
+  const [entry]=entries;
+  const send=async args=>JSON.parse(await dispatchDiscoveryAttritionAgent(JSON.stringify({...entry.example,arguments:args})));
+  const empty=await send([]);
+  assert.equal(empty.error.code,entry.expectedRejection);
+  assert.equal(Object.hasOwn(empty,'value'),false);
+  const evidence=await mock(),first=point(evidence),second=structuredClone(first);
+  second.identity.condition.temperatureK=410;
+  const rows=[second,first];
+  const plan={campaignSHA256:evidence.evidenceSHA256,identities:structuredClone(rows.map(p=>p.identity))};
+  const input={evidence,studyPlan:plan,studyRows:rows};
+  const response=await send([input]);
+  assert.equal(response.ok,true);
+  assert.equal(response.requestId,entry.example.requestId);
+  assert.equal(response.method,entry.method);
+  assert.deepEqual(response.value,await report(input));
+  assert.equal(response.value.studyOrder,'matched-plan');
+  assert.deepEqual(response.value.decisions[5].conditionPoints.map(p=>p.identity),plan.identities);
+  assert(!JSON.stringify(response).includes('private remark'));
+  assert.equal((await report({evidence})).studyOrder,'absent');
+  assert.equal((await report({evidence,studyRows:rows})).studyOrder,'supplied-only');
+  const noStudy=await send([{evidence}]);
+  assert.equal(noStudy.value.studyOrder,'absent');
+  assert.equal(noStudy.value.requestedStudyPoints,0);
+  assert(noStudy.value.decisions.every(row=>row.conditionPoints.length===0));
+  assert.equal((await send([{evidence,studyRows:rows}])).value.studyOrder,'supplied-only');
+  for(const invalid of [
+    {...input,studyRows:[first,second]}, {...input,studyRows:[second]}, {...input,studyRows:[]},
+    {...input,studyRows:[...rows,structuredClone(first)]}, {...input,studyPlan:{...plan,permit:true}},
+    {...input,studyPlan:{...plan,identities:[]},studyRows:[]},
+    {...input,studyPlan:null}, {...input,studyPlan:{...plan,campaignSHA256:pin}},
+    {...input,evidence:{...evidence,evidenceSHA256:pin}}, {...input,studyRows:[second,null]},
+    {...input,studyRows:[second,{identity:first.identity,evidence:{}}]},
+    {...input,studyPlan:{...plan,identities:[second.identity,second.identity]}}
+  ]){
+    await assert.rejects(report(invalid));
+    const rejected=await send([invalid]);
+    assert.equal(rejected.ok,false);
+    assert(!Object.hasOwn(rejected,'value'));
+  }
 });

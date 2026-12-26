@@ -363,15 +363,27 @@ async function generatedReport(e, points) {
 export async function reportDiscoveryAttrition(input, signal) {
   active(signal);
   inspectJson(input,{maxBytes:16*1024*1024,maxDepth:70,maxNodes:300000,maxArrayLength:10000,maxProperties:512});
-  const {evidence,studyRows=[]}=JSON.parse(JSON.stringify(input));
-  check(Object.keys(input).every(k=>['evidence','studyRows'].includes(k)) && Array.isArray(studyRows) && studyRows.length<=64);
+  const {evidence,studyRows=[],studyPlan}=JSON.parse(JSON.stringify(input));
+  check(Object.keys(input).every(k=>['evidence','studyRows','studyPlan'].includes(k)) &&
+    Array.isArray(studyRows) && studyRows.length<=64);
   const {evidenceSHA256,...body}=evidence;
   check(pin(evidenceSHA256) && await digest(body)===evidenceSHA256);
   check(!Object.hasOwn(evidence,'method') || evidence.method===generated);
+  // Compare against identities retained before reading any results. Without that
+  // independent sequence, only the supplied order can be reported.
+  if (studyPlan!==undefined) {
+    check(evidence.method===generated && studyPlan?.campaignSHA256===evidenceSHA256 &&
+      Object.keys(studyPlan).length===2 && Array.isArray(studyPlan.identities) &&
+      studyRows.length>0 && studyRows.length===studyPlan.identities.length);
+    for (const [ordinal,identity] of studyPlan.identities.entries()) {
+      check(equal(identity,studyRows[ordinal]?.identity));
+    }
+  }
   const derived=evidence.method===generated ? await generatedReport(evidence,studyRows) : await geometry(evidence);
   if (!evidence.method) check(studyRows.length===0);
   active(signal);
   const report={schemaVersion:1,evidenceSHA256,trust:'supplied-inert-unverified',resumable:false,scientificQualification:false,sourceMethod:generated===evidence.method?generated:evidence.manifest.method,
+    studyOrder:studyPlan?'matched-plan':studyRows.length?'supplied-only':'absent',
     independentValidation:'unknown',orbitalAssessment:'not-represented-in-these-methods',...derived};
   inspectJson(report,{maxBytes:2*1024*1024,maxDepth:28,maxNodes:75000,maxArrayLength:4096,maxProperties:128});
   return report;

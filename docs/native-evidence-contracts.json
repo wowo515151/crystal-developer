@@ -394,6 +394,38 @@
       },
       "expectedRejection": "VALIDATION_FAILED",
       "contractStatus": "source-only"
+    },
+    {
+      "method": "campaigns.discovery.attrition",
+      "operation": null,
+      "native": "discovery-attrition-native.mjs#reportDiscoveryAttrition",
+      "serialized": "discovery-attrition-agent.mjs#dispatchDiscoveryAttritionAgent",
+      "requiresHostInventory": false,
+      "argumentKeys": [
+        "evidence"
+      ],
+      "optionalArgumentKeys": [
+        "studyRows",
+        "studyPlan"
+      ],
+      "limit": "16 MiB argument, 0..64 study rows for at most eight candidate indices, 2 MiB report",
+      "response": "schemaVersion 1 discovery attrition report",
+      "description": "Trace request outcomes. Supply studyPlan with campaignSHA256 and ordered identities for exact studyRows matching. Missing studies remain absent.",
+      "errorCodes": [
+        "VALIDATION_FAILED",
+        "INVALID_COVERAGE",
+        "CANCELLED",
+        "RESOURCE_LIMIT"
+      ],
+      "sourceContract": "packages/chains/src/discovery-attrition.mjs",
+      "example": {
+        "protocolVersion": 1,
+        "method": "campaigns.discovery.attrition",
+        "requestId": "study1",
+        "arguments": []
+      },
+      "expectedRejection": "VALIDATION_FAILED",
+      "contractStatus": "source-only"
     }
   ]
 }

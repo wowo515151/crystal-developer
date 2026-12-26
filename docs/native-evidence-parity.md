@@ -1,6 +1,6 @@
 # Native and serialized evidence parity
 
-The [method reference](native-evidence-discovery.md) describes eleven source methods. The [wire exercise](../tests/native-evidence-parity.test.mjs) called nine through first-party native and serialized entries using ten distinct argument shapes. It uses fixed imports and looks up the method spelling from the [reference JSON](native-evidence-contracts.json). A text request never chooses a module or callable.
+The [method reference](native-evidence-discovery.md) describes twelve source methods. The [campaign handoff controls](../tests/discovery-attrition.test.mjs) cover the discovery reader separately. The [wire exercise](../tests/native-evidence-parity.test.mjs) called nine through first-party native and serialized entries using ten distinct argument shapes. It uses fixed imports and looks up the method spelling from the [reference JSON](native-evidence-contracts.json). A text request never chooses a module or callable.
 
 ## Observed comparison
 

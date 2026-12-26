@@ -1,5 +1,8 @@
 # Native catalogue query
 
+For a retained campaign, follow [campaigns.discovery.attrition](discovery-attrition.md)
+to compare ordered condition rows with their original requests through the local SDK or serialized agent.
+
 Find the [source-only evidence readers](native-evidence-discovery.md) and
 [machine-readable call descriptions](native-evidence-contracts.json) before
 choosing an electronic or property screen. Those readers have dedicated SDK

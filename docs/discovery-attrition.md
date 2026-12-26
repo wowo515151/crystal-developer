@@ -1,5 +1,45 @@
 # Discovery attrition by request
 
+## Pass an ordered study through the local reader
+
+Keep the **original plan** before collecting rows from the [candidate condition study](campaign-condition-study.md).
+The original points list supplies the order independently of the returns. Use the complete campaign object and the
+live reader's rows. Exported historical coverage contains withheld observations and has a different shape.
+
+```js
+import { reportDiscoveryAttrition } from '../packages/sdk/src/discovery-attrition-native.mjs';
+import { dispatchDiscoveryAttritionAgent } from '../packages/sdk/src/discovery-attrition-agent.mjs';
+
+// Before review, retain the exact sequence from studyPlan(campaign, indices, controls).
+const originalPlan = structuredClone({
+  campaignSHA256: campaign.evidenceSHA256,
+  identities: points.map(point => point.identity)
+});
+// Once the existing reviewer has returned rows, pass them through unchanged.
+const input = { evidence: campaign, studyRows: rows, studyPlan: originalPlan };
+const native = await reportDiscoveryAttrition(input, signal);
+const request = { protocolVersion: 1, requestId: 'study1',
+  method: 'campaigns.discovery.attrition', arguments: [input] };
+const reply = JSON.parse(await dispatchDiscoveryAttritionAgent(JSON.stringify(request), signal));
+if (!reply.ok) throw Error(reply.error.code);
+const ordered = reply.value.decisions.flatMap(row => row.conditionPoints)
+  .sort((a,b) => a.ordinal - b.ordinal);
+```
+
+The campaign digest must match the canonical body. Each identity must bind that digest and the
+original decision slot, pins and condition. With a plan, missing, extra, repeated or reordered
+identities reject the request. Preserve unknown outcomes as rows. The reader checks consistency
+against the supplied plan. It cannot attest who created it or detect joint rewriting.
+
+| studyOrder | What was supplied |
+| --- | --- |
+| absent | No study points. Counts convey no measurement. |
+| supplied-only | Rows passed identity checks. Original order is unverified. |
+| matched-plan | All 1–64 rows match the independent sequence supplied for this campaign. |
+
+The [method inventory](native-evidence-contracts.json) documents the empty-arguments rejection probe.
+Keep imports fixed. The [contract controls](../tests/discovery-attrition.test.mjs) exercise this handoff on synthetic data.
+
 Call `await reportDiscoveryAttrition({evidence}, signal)` through [the native entry](../packages/sdk/src/discovery-attrition-native.mjs) with the complete serialized generated campaign or finite-point campaign evidence object. Preserve the original digest. For the [agent entry](../packages/sdk/src/discovery-attrition-agent.mjs) pass JSON text for `{protocolVersion:1,requestId:"audit-1",method:"campaigns.discovery.attrition",arguments:[{evidence}]}` to dispatchDiscoveryAttritionAgent. The input limit is 16 MiB before envelope overhead. Reports larger than 2 MiB fail closed.
 
 Use requests as the denominator. For a generated campaign, follow entryId into decisions and inspect tuple visits, losses, assessment attempts, metric reasons and terminal choices separately. A budget can leave a known count unvisited. A missing traversal has unknown size. The parent prototype identifies a declared design choice. It supplies no evidence of acquisition. By-class buckets with one request carry an under-sampled label. Multiple requests still require a separate independence review.
