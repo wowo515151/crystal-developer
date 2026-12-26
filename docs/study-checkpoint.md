@@ -48,5 +48,39 @@ receipt, compares all outputs with a clean study, and tests a second recovery,
 a same-depth substitution, missing ancestry, denied reuse, storage refusal and
 cancellation. Native and agent readers agree on the restored settlement and grant
 no execution authority. Two parallel branches share one parent save. The example
-uses a pipe and synthetic labels. Application storage,
-crash durability and solver restart remain host responsibilities.
+uses a pipe and synthetic labels.
+
+## Native SQLite storage
+
+The [SQLite adapter](../packages/projects/src/study-checkpoint-sqlite.mjs)
+stores one current checkpoint per study. Supply a dedicated, private Node
+`DatabaseSync` connection in autocommit mode. Only the trusted host chooses
+the database, its access controls and its durability settings. Keep it outside
+the working checkout and published files. Never open caller-supplied databases.
+
+```js
+const slot = studyCheckpointSlot(database, nextAttempt.studyId, allowStorage);
+const resume = previousReceipt ? slot.read(previousReceipt, signal) : {};
+const run = await runCheckpointedStudy(plan, nextAttempt,
+  { authorize, invoke, publish: slot.publisher(previousReceipt ?? null) }, resume, signal);
+```
+
+`allowStorage({ action, studyId, custody })` must synchronously return true
+for each permitted read or publication. The host still decides branch access
+separately. The first save inserts an empty study's record or compares the
+previous attempt and pin before replacing it. Later saves compare this
+attempt and its previous pin. Each update commits the text and digest in a
+single statement. A stale writer cannot overwrite a more recent record.
+
+Retain the latest acknowledged receipt independently. If the process can exit
+between saves, wrap the publisher to record each successful receipt in trusted
+host custody before returning success. Reconcile uncertain writes separately.
+The database cannot prove its own freshness after rollback. A missing receipt
+or failed comparison gives no permission to restart or clear the slot.
+
+Run `node --test tests/study-checkpoint-sqlite.test.mjs` with the project
+Node runtime. It uses the pinned JVASP-1002 site inventory and periodic axes,
+obtains the expected receipt from a separate clean run, interrupts a writer
+after a committed save and resumes the branches from a second process.
+It covers two connections, permission changes, external transactions, a stale
+writer and modified stored text. It makes no power-loss or solver restart claim.
