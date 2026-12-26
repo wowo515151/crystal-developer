@@ -3,6 +3,7 @@ import { canonical,freeze } from '../../imports/src/json.ts';
 import { sha256Text } from '../../chains/src/sha256.ts';
 import { inspectElectronMotionClaimMetadata, matchElectronMotionClaimToProjection }
   from '../../data/src/electron-motion-claim-metadata.ts';
+import { inspectRefinedBandVelocityEvidence } from './refined-band-velocity.mjs';
 
 const method='catalogue.motion-inversion-review';
 const limits={maxBytes:2097152,maxDepth:22,maxNodes:150000,maxArrayLength:4096,maxProperties:64};
@@ -23,14 +24,17 @@ function inspectBranch(item,index,selected,projection,cell) {
   const reasons=[];
   const result={index,stateId:null,selectedEnergyEV:null,missingSamples:[],reasons};
   try {
-    keys(item,'binding,claim');
-    const {binding,claim}=item;
+    keys(item,'binding,claim,velocityEvidence');
+    const {binding,claim,velocityEvidence}=item;
     keys(binding,'bandIndex,cellSHA256,energyEV,frameId,kCartesian,methodId,sourceSHA256,stateId');
     check(id(binding.stateId) && Number.isSafeInteger(binding.bandIndex) && binding.bandIndex>0 &&
       vector(binding.kCartesian) && Number.isFinite(binding.energyEV));
     result.stateId=binding.stateId;
     const report=inspectElectronMotionClaimMetadata(claim);
     reasons.push(...report.reasons);
+    let refinedVelocity;
+    try { refinedVelocity=inspectRefinedBandVelocityEvidence(velocityEvidence); }
+    catch (error) { reasons.push('refined-velocity-evidence-unavailable:'+(typeof error?.code==='string'?error.code:'INVALID_PACKET')); }
     const c=claim.context;
     if (!c || report.status!=='arithmetic-consistent') return result;
     if (binding.stateId!==c.stateId || binding.bandIndex!==c.bandIndex || !same(binding.kCartesian,c.kCartesian))
@@ -42,6 +46,14 @@ function inspectBranch(item,index,selected,projection,cell) {
     if (c.sourceId!==selected.sourceId || c.sourceSHA256!==selected.sourceSHA256 ||
         binding.sourceSHA256!==selected.sourceSHA256 || binding.methodId!==selected.methodId)
       reasons.push('method-or-source-mismatch');
+    const vc=velocityEvidence?.context;
+    if (!vc || vc.stateId!==c.stateId || vc.bandIndex!==c.bandIndex || !same(vc.kCartesian,c.kCartesian) ||
+        vc.sourceId!==c.sourceId || vc.sourceSHA256!==c.sourceSHA256 ||
+        vc.reciprocalConvention!==c.reciprocalConvention || vc.referenceFrameId!==c.referenceFrameId)
+      reasons.push('refined-velocity-state-or-frame-mismatch');
+    if (velocityEvidence?.derivative?.sourceId!==selected.derivativeSourceId ||
+        velocityEvidence?.derivative?.sourceSHA256!==selected.derivativeSourceSHA256)
+      reasons.push('refined-derivative-provenance-mismatch');
     if (claim.axes.some(a=>a.step!==claim.axes[0].step)) reasons.push('uniform-steps-required');
     if (claim.axes.some((a,i)=>a.axisId!=='xyz'[i] || a.vector.some((x,j)=>x!==Number(i===j))))
       reasons.push('ordered-positive-cartesian-frame-required');
@@ -63,8 +75,19 @@ function inspectBranch(item,index,selected,projection,cell) {
       }
     }
     if (result.missingSamples.length) reasons.push('unbound-stencil-samples');
+    if (refinedVelocity) for (const [levelIndex,level] of velocityEvidence.levels.entries())
+      for (const [sampleIndex,point] of level.samples.entries()) {
+        const witness=match(point.kCartesian);
+        if (witness.status!=='matched' || witness.selected.bandIndex!==c.bandIndex || witness.selected.energy!==point.energyEV)
+          result.missingSamples.push({ordinal:6+levelIndex*6+sampleIndex,axis:point.axisId,side:point.side,
+            reasons:witness.status==='matched'?['refinement-sample-energy-or-band-mismatch']:witness.reasons});
+      }
+    if (result.missingSamples.length && !reasons.includes('unbound-stencil-samples')) reasons.push('unbound-refinement-stencil-samples');
     if (witnesses.size!==7) reasons.push('distinct-seven-point-stencil-required');
-    if (!reasons.length) result.declaredVelocity=report.declaredVelocityMetersPerSecond;
+    if (!reasons.length) {
+      result.declaredVelocity=report.declaredVelocityMetersPerSecond;
+      result.refinedVelocity=refinedVelocity;
+    }
   } catch { reasons.push('invalid-branch'); }
   return result;
 }
@@ -80,9 +103,9 @@ export async function inspectMotionInversionReview(input,signal) {
   const {report:projection}=request.projection;
   check(request.projection.frameId===selected.frameId && request.projection.methodId===selected.methodId &&
     request.projection.reciprocalConvention===selected.reciprocalConvention);
-  keys(selected,'cellSHA256,frameId,methodId,projectionSHA256,reciprocalConvention,sourceId,sourceSHA256,structureId,structureSHA256,symmetry');
-  check([selected.structureId,selected.frameId,selected.methodId,selected.sourceId].every(id) &&
-    [selected.cellSHA256,selected.projectionSHA256,selected.structureSHA256,selected.sourceSHA256].every(pin) &&
+  keys(selected,'cellSHA256,derivativeSourceId,derivativeSourceSHA256,frameId,methodId,projectionSHA256,reciprocalConvention,sourceId,sourceSHA256,structureId,structureSHA256,symmetry');
+  check([selected.structureId,selected.frameId,selected.methodId,selected.sourceId,selected.derivativeSourceId].every(id) &&
+    [selected.cellSHA256,selected.derivativeSourceSHA256,selected.projectionSHA256,selected.structureSHA256,selected.sourceSHA256].every(pin) &&
     selected.symmetry==='declared-spatial-inversion' && ['includes-2pi','excludes-2pi'].includes(selected.reciprocalConvention));
   check(Array.isArray(vectorsAngstrom)&&vectorsAngstrom.length===3&&vectorsAngstrom.every(vector) &&
     Array.isArray(branches)&&branches.length===2);

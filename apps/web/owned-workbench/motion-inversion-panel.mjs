@@ -7,7 +7,7 @@ function describe(rows) {
   return rows.map(row=>{
     const gaps=row.missingSamples.map(p=>
       'sample '+(p.ordinal+1)+' '+p.axis+' '+p.side+' · '+p.reasons.join(', '));
-    return [row.stateId||'unidentified state',row.reasons.join(', ')||'Seven rows matched',...gaps].join('\n');
+    return [row.stateId||'unidentified state',row.reasons.join(', ')||'Base and refinement rows matched',...gaps].join('\n');
   });
 }
 
@@ -37,14 +37,15 @@ export function bindInversionPanel(el,current) {
       if (!original) throw Error('Inspect a current v2 spinor projection for this ordered site mapping first.');
       if (raw.length>262144) throw Error('Reduce the branch input to 262144 characters.');
       const payload=JSON.parse(raw);
-      if (!payload || Object.keys(payload).sort().join(',')!=='branches,frameId,methodId,reciprocalConvention,symmetry')
-        throw Error('Supply branches, frameId, methodId, reciprocalConvention and symmetry only.');
-      const {branches,methodId,frameId,reciprocalConvention,symmetry}=payload;
+      if (!payload || Object.keys(payload).sort().join(',')!=='branches,derivativeSourceId,derivativeSourceSHA256,frameId,methodId,reciprocalConvention,symmetry')
+        throw Error('Supply branches, derivative source identity, frameId, methodId, reciprocalConvention and symmetry.');
+      const {branches,derivativeSourceId,derivativeSourceSHA256,methodId,frameId,reciprocalConvention,symmetry}=payload;
       const {selection,report}=original;
       const vectorsAngstrom=selection.structure.lattice.vectors;
       const projection={methodId,frameId,reciprocalConvention,report};
       const selected={structureId:selection.structure.id,structureSHA256:selection.structureSHA256,
         sourceId:report.sourceEvidence.calculationId,sourceSHA256:report.sourceEvidence.fileSHA256,
+        derivativeSourceId,derivativeSourceSHA256,
         methodId,frameId,reciprocalConvention,symmetry,
         cellSHA256:await pin({id:selection.structure.id,lattice:{vectors:vectorsAngstrom}}),
         projectionSHA256:await pin(projection)};

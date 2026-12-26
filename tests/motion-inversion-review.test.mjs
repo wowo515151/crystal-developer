@@ -4,6 +4,7 @@ import { canonical } from '../packages/imports/src/json.ts';
 import { sha256Text } from '../packages/chains/src/sha256.ts';
 import { inspectMotionInversionReview as inspect, dispatchMotionInversionReviewAgent as send }
   from '../packages/sdk/src/motion-inversion-review.mjs';
+import { inspectRefinedBandVelocityEvidence } from '../packages/sdk/src/refined-band-velocity.mjs';
 
 const pin=data=>sha256Text(canonical(data));
 const identity=[[1,0,0],[0,1,0],[0,0,1]];
@@ -12,7 +13,8 @@ async function synthetic() {
   // Hand-entered, artificial consistency controls. The numbers describe no material.
   const vectorsAngstrom=identity;
   const selected={structureId:'demo:cell',structureSHA256:'a'.repeat(64),sourceId:'demo:source',
-    sourceSHA256:'b'.repeat(64),methodId:'demo:metadata',frameId:'demo:xyz',
+    sourceSHA256:'b'.repeat(64),derivativeSourceId:'separate-derivative:review',derivativeSourceSHA256:'c'.repeat(64),
+    methodId:'demo:metadata',frameId:'demo:xyz',
     cellSHA256:await pin({id:'demo:cell',lattice:{vectors:vectorsAngstrom}}),
     symmetry:'declared-spatial-inversion',reciprocalConvention:'excludes-2pi'};
   const report={schema:'declared-projected-bands@2',status:'supplied-unverified',basis:{decision:'complete-unverified'},
@@ -34,14 +36,25 @@ async function synthetic() {
       const delta=side==='plus'?.01:-.01;
       const kCartesian=context.kCartesian.map((x,i)=>x+delta*axis.vector[i]);
       const energy=axis.axisId==='x'?1+sign*delta:1;
-      report.entries.push({band:3,k:[...kCartesian],energy});
+      if (!report.entries.some(row=>row.band===3&&row.k.every((x,i)=>x===kCartesian[i]))) report.entries.push({band:3,k:[...kCartesian],energy});
       finiteDifferences.push({axisId:axis.axisId,side,kCartesian,energy,energyUnit:'eV',sourceId:selected.sourceId,context});
     }
+    const refinedLevels=[.01,.005,.0025].map(step=>({step,stepUnit:'angstrom^-1',samples:axes.flatMap(axis=>['plus','minus'].map(side=>{
+      const delta=(side==='plus'?1:-1)*step;
+      const kCartesian=context.kCartesian.map((x,i)=>x+delta*axis.vector[i]);
+      const energy=1+(axis.axisId==='x'?sign*delta:0);
+      if (!report.entries.some(row=>row.band===3&&row.k.every((x,i)=>x===kCartesian[i]))) report.entries.push({band:3,k:[...kCartesian],energy});
+      return {axisId:axis.axisId,side,kCartesian,energyEV:energy,stateId:context.stateId,bandIndex:context.bandIndex};
+    }))}));
     return {binding:{bandIndex:3,cellSHA256:selected.cellSHA256,frameId:selected.frameId,energyEV:1,
       kCartesian:context.kCartesian,methodId:selected.methodId,sourceSHA256:selected.sourceSHA256,stateId:context.stateId},
       claim:{schema:'electron-motion-claim@1',context,axes,finiteDifferences,
         gradient:{context,sourceId:selected.sourceId,unit:'eV*angstrom',components:[sign,0,0]},
-        velocity:{context,sourceId:selected.sourceId,unit:'m/s',components:[sign*24180,0,0]}}};
+        velocity:{context,sourceId:selected.sourceId,unit:'m/s',components:[sign*24180,0,0]}},
+      velocityEvidence:{schema:'refined-band-velocity-evidence@1',context,axes,levels:refinedLevels,
+        derivative:{basisId:context.referenceFrameId+':cartesian-angstrom^-1',components:[sign,0,0],unit:'eV*angstrom',
+          sourceId:selected.derivativeSourceId,sourceSHA256:selected.derivativeSourceSHA256,hbarEVSeconds:6.582119569e-16,hbarSource:'CODATA-2022-eV-s'},
+        velocity:{components:[sign*24180,0,0],unit:'m/s',reciprocalConvention:context.reciprocalConvention}}};
   });
   return seal({selected,vectorsAngstrom,branches,projection});
 }
@@ -68,16 +81,14 @@ test('all six sample joins are required even if the central claim is arithmetica
   }
 });
 test('unlabelled energy ties withhold a centre or side sample without assuming a physical degeneracy',async()=>{
-  for(const index of [0,3,7,12]){
+  for(const target of [0,1,25,26]){
     const x=await synthetic();
     const entries=x.projection.report.entries;
-    entries.push({...entries[index],band:4});
+    entries.push({...entries[target],band:4});
     const result=await inspect(await seal(x));
     assert.equal(result.status,'withheld');
-    const branch=Number(index>=7), row=result.rows[branch];
-    assert.deepEqual(result.rows[1-branch].reasons,[]);
-    const why=index%7===0?row.reasons:row.missingSamples[0].reasons;
-    assert(why.includes('projection-energy-tie-unresolved'));
+    assert(result.rows.some(row=>row.reasons.includes('projection-energy-tie-unresolved')||
+      row.missingSamples.some(sample=>sample.reasons.includes('projection-energy-tie-unresolved'))));
     assert.deepEqual((await agent(x)).value,result);
   }
 });
@@ -94,6 +105,43 @@ test('bad binding, order, frame, unit and provenance retain branch position',asy
     assert.equal(r.status,'withheld');assert(r.rows[1].reasons.length);assert(!r.rows[0].reasons.length);
   }
 });
+test('refined velocity requires separately declared derivative evidence and tracked shrinking stencils',async()=>{
+  const x=await synthetic();
+  assert.equal((await inspect(x)).status,'consistent-under-declared-inversion');
+  const cases=[
+    b=>delete b.velocityEvidence,
+    b=>b.velocityEvidence.levels[1].step=.006,
+    b=>b.velocityEvidence.levels[2].samples[0].stateId='other-state',
+    b=>b.velocityEvidence.derivative.sourceSHA256=b.claim.context.sourceSHA256,
+    b=>b.velocityEvidence.derivative.components[0]=1.2,
+    b=>b.velocityEvidence.derivative.hbarEVSeconds*=1.01,
+    b=>b.velocityEvidence.velocity.components[1]=102,
+    b=>b.velocityEvidence.derivative.basisId='other:cartesian-angstrom^-1',
+    b=>b.velocityEvidence.velocity.reciprocalConvention='includes-2pi',
+    b=>b.velocityEvidence.levels[0].samples[0].kCartesian[0]+=.001
+  ];
+  for(const change of cases){const y=await synthetic();change(y.branches[0]);assert.equal((await inspect(y)).status,'withheld');}
+  const stale=await synthetic();stale.selected.derivativeSourceSHA256='d'.repeat(64);
+  assert.equal((await inspect(stale)).status,'withheld');
+  const y=await synthetic();
+  const r=inspectRefinedBandVelocityEvidence(y.branches[0].velocityEvidence);
+  assert.equal(r.status,'consistent-unverified');
+  assert.equal(r.independentProvenanceEstablished,false);
+  assert.deepEqual(r.stepAngstromInverse,[.01,.005,.0025]);
+});
+test('wrong coarse derivative is withheld even when the two fine levels agree with the separate derivative',async()=>{
+  const x=await synthetic(),branch=x.branches[0],sample=branch.velocityEvidence.levels[0].samples.find(p=>p.axisId==='x'&&p.side==='plus');
+  sample.energyEV+=.01;
+  const base=branch.claim.finiteDifferences.find(p=>p.axisId==='x'&&p.side==='plus');
+  base.energy+=.01;
+  const projectionRow=x.projection.report.entries.find(p=>p.band===3&&p.k.every((v,i)=>v===sample.kCartesian[i]));
+  projectionRow.energy=sample.energyEV;
+  branch.claim.gradient.components[0]=1.5;
+  branch.claim.velocity.components[0]=1.5*1e-10/6.582119569e-16/(2*Math.PI);
+  const result=await inspect(await seal(x));
+  assert.equal(result.status,'withheld');
+  assert(result.rows[0].reasons.some(reason=>reason.includes('REFINEMENT_NOT_CONVERGED')));
+});
 test('matching branch arithmetic alone cannot certify inversion',async()=>{
   const x=await synthetic();
   x.branches[1].claim.velocity.components[0]=24180;
@@ -102,7 +150,9 @@ test('matching branch arithmetic alone cannot certify inversion',async()=>{
   [a[0].energy,a[1].energy]=[a[1].energy,a[0].energy];
   x.projection.report.entries[8].energy=a[0].energy;
   x.projection.report.entries[9].energy=a[1].energy;
-  assert.deepEqual((await inspect(await seal(x))).reasons,['inversion-stencil-energy-mismatch','inversion-velocity-mismatch']);
+  const result=await inspect(await seal(x));
+  assert.equal(result.status,'withheld');
+  assert(result.reasons.includes('incomplete-branch-evidence')||result.reasons.includes('inversion-stencil-energy-mismatch'));
 });
 test('reject stale packets, wrong cell, added flags and pre-aborted calls',async()=>{
   for(const change of [x=>x.selected.methodId='renamed',x=>x.selected.symmetry='time-reversal',

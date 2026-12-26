@@ -6,7 +6,7 @@
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "605b50681c6abe5f819c0b7d3ded19e8f7d130a6e001525653512cd2eeaa6cae"
+    "sha256": "87a959179545f42d841aabf9b33a748ec12f0d0b866b24c4741f503d0b9b9b4b"
   },
   "modules": [
     {
@@ -503,7 +503,7 @@
     },
     {
       "path": "apps/headless/src/project-import-compat.ts",
-      "sha256": "a4b0202a8552d1871ec3f09c35af45df7eeae6345a0098d277b6df074b4b0a2f"
+      "sha256": "1a027bf180af50b6e150ad515fa6c2f6495c975769256b8910ed907b0c4a8e69"
     },
     {
       "path": "packages/projects/src/research-native-synthetic-pack.ts",
@@ -1615,11 +1615,15 @@
     },
     {
       "path": "packages/sdk/src/motion-inversion-review.mjs",
-      "sha256": "f4da34a30167fc4deb5fe0401a4e70ca214463a541da69dd0d3144a81e921847"
+      "sha256": "962c6ebd1498e8c9550dd44df16154f6caa6563e2385753fbfd00a31f9405883"
+    },
+    {
+      "path": "packages/sdk/src/refined-band-velocity.mjs",
+      "sha256": "b108b47032e06127f6085005129d70b7ffc57f2e877c86fb33876bd290ab2192"
     },
     {
       "path": "apps/web/owned-workbench/motion-inversion-panel.mjs",
-      "sha256": "1023d5fec3c76ae9f99aa3299e3be01c0aa81932bf8b6aa54f9d979c53488023"
+      "sha256": "32721b5a1a8dfc42f878f2fc2997bc22006ec41da34eda6af8427261271603dd"
     }
   ],
   "assets": [
