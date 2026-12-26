@@ -102,8 +102,13 @@ and transform declarations still apply. A band array is ordered from
 first to last band. Each row contains `fractionalReciprocal` and
 `bandEnergiesEV`. Keep the independently recorded valence maximum and
 conduction minimum with point, band index, spin and eV. If either is also
-sampled, the declared value must agree with that state. Extrema cannot
-be inferred from the requested grid. Missing edge metadata withholds
+sampled, the declared value must agree with that state. Within the fixed
+spin, band index and energy reference, a sampled energy above the declared
+valence maximum or below the declared conduction minimum withholds that
+material. The same check applies when the edge lies outside the sampled
+grid. It compares the declared values directly. A changed occupancy or
+band assignment needs separate review. Extrema cannot be inferred from
+the requested grid. Missing edge metadata withholds
 the material even when all 13 arrays are present.
 
 Each request lists every applicable exclusion. The per-material counts

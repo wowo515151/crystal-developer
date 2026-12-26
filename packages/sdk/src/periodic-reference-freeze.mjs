@@ -150,7 +150,16 @@ function edgeReasons(edge,lock,energies,id) {
       continue;
     }
     const values=energies.get(key(id,mapPoint(lock.axes,item.fractionalReciprocal)));
-    if (values && values[item.bandIndex-lock.firstBand]!==item.energyEV) reasons.push('edge-array-conflict-'+name);
+    const index=item.bandIndex-lock.firstBand;
+    if (values && values[index]!==item.energyEV) reasons.push('edge-array-conflict-'+name);
+    // A fixed state axis can disprove a supplied bound without establishing
+    // an extremum or its location from the finite sample.
+    for (const sample of energies.values()) {
+      if (name==='valenceMaximum' ? sample[index]>item.energyEV : sample[index]<item.energyEV) {
+        reasons.push('edge-bound-conflict-'+name);
+        break;
+      }
+    }
   }
   if (!reasons.length && edge.valenceMaximum.bandIndex >= edge.conductionMinimum.bandIndex)
     reasons.push('invalid-valence-conduction-order');

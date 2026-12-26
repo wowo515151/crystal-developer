@@ -158,6 +158,22 @@ replay('never treats the grid as automatic extrema and rejects changed energy an
   }
 });
 
+replay('a sampled energy can contradict an independently supplied extremum away from its location',async()=>{
+  for (const [name,index,value] of [['valenceMaximum',0,-0.75],['conductionMinimum',1,1.5]]) {
+    const input=control(), record=input.observations[0];
+    record.edgeEvidence[name].fractionalReciprocal=[0.03125,0.0625,0.09375];
+    reseal(input);
+    assert.equal(preflightBandReference(input).reviewable,13);
+    record.pointEnergies.at(-1).bandEnergiesEV[index]=value;
+    reseal(input);
+    const result=preflightBandReference(input);
+    assert.equal(result.reviewable,0);
+    assert.equal(result.observedPoints,13);
+    assert.deepEqual(result.materials[0].reasons,['edge-bound-conflict-'+name]);
+    assert.deepEqual((await wire({operation:'preflight',request:input})).value,result);
+  }
+});
+
 replay('rejects reused files, selected identities and the same composition across all training roles',()=>{
   for (const role of ['fit','model-selection','tolerance-selection']) {
     for(const patch of [{id:'jvasp-1002'},{id:'JVASP-7577'},{id:'JVASP-104'},{id:'MP-149'},
