@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "scope": "pubchem-identity-structure-selected-cid",
+  "test": "tests/pubchem-identity-structure-summary.test.mjs",
+  "sourceMode": {
+    "entryPath": "packages/chains/src/pubchem-identity-data.ts",
+    "typescript": "node-experimental-strip-types",
+    "baseRevision": "6f612114a46e41347f4b3651c49dcaa2e69d4691",
+    "builderNotUsed": { "path": "scripts/build-owned-workbench.mjs", "sha256AtBaseRevision": "daee27c752a85b53e6e9069b8716fa34b03c16616ee0309e189fdfc1af6c99aa" },
+    "manifestNotUsed": { "path": "scripts/owned-workbench-manifest.json", "sha256AtBaseRevision": "f8fa056c6fdbbca2a77f9849aebc9ceacf92328a135f8ca274be1e2ff527b392" }
+  },
+  "files": [
+    { "path": "packages/chains/src/pubchem-identity-data.ts", "sha256": "78360d26a6c3213ae642adb323843819cdaf4a6203c531e4b50ffa0bd93f024d" },
+    { "path": "packages/chains/src/pubchem-identity.ts", "sha256": "da6aa6744e8b9141a1b467f9ec2046247d01434d275b6895ba86387fb2d46804" },
+    { "path": "packages/chains/src/sha256.ts", "sha256": "d87c26027ec3676c3fbe1f2398bdb083085e695949e52cd1d5b8f5b4ac76fd0c" },
+    { "path": "packages/data/src/pubchem-lookup.mjs", "sha256": "ad2dedf6c58f5d924808549123a5055f27ff8a1ebca5c96c6cd83f57fb488e96" },
+    { "path": "dataviewer/clients/pubchem.mjs", "sha256": "dee53d43d748480549146630f809d8880c737e2c1274d6ed0bd05e3f148fc5ae" },
+    { "path": "dataviewer/clients/query.mjs", "sha256": "61ddff8e4c08d8f5987555c950b90d09d2b31db2f7e96bf39d08d2e61dc89455" },
+    { "path": "dataviewer/clients/http.mjs", "sha256": "252a24b97b9f17b34c97bb54b25a16f10ef20d9d43d7cf3b4957565045c6b349" },
+    { "path": "dataviewer/clients/pubchem-pacing.mjs", "sha256": "fe45cd55a43a6584869e92d5051715d69edd33a9ffb08c7fb718217932bdbf3f" },
+    { "path": "dataviewer/clients/provider-pacing.mjs", "sha256": "2a1a797be6dd20eadbfe8079e6f33f94b215c8f0971a0e4239e69f21e81890ad" },
+    { "path": "packages/contracts/src/json.ts", "sha256": "dbfb3d09323102d50bd10afc1949dce65dad51997192b1ebe5e44a782d67ce8a" },
+    { "path": "packages/imports/src/json.ts", "sha256": "3b88f9b540f4b054fa28e20d6e430178feed43437f0e9bb998821be9d866c05e" },
+    { "path": "scripts/verify-indexed-source-profile.mjs", "sha256": "31aaa0d2fb30c14e18f02b879d705761a67f4b322b43a87a7f14b613d0c97347" },
+    { "path": "scripts/project-pubchem-identity-structure-summary.mjs", "sha256": "242b818c378857e850c3de52cb39f665f3e7a3d1fbc1dfc37005ec30a2228b14" },
+    { "path": "scripts/verify-pubchem-identity-structure.mjs", "sha256": "b0f87d078fe2c04cbb32eb65fe991062a7e472d5c106ac107a8bf756c6fc53aa" },
+    { "path": "tests/pubchem-identity-structure-summary.test.mjs", "sha256": "5fcb6b06e770a4d0308942b52786ab1bc7b974bd149c2f58812d8c78e658222a" }
+  ],
+  "assets": [],
+  "priorReceiptPath": ".runtime/pubchem-name-discovery-final-20261226-v3/receipt.json",
+  "priorReceiptSHA256": "68797fd0585706cd568ff24d7d14338947ac4aa0275799ae4eb83f7e58bc9e7e",
+  "priorRunId": 51960322053,
+  "priorSourceCommit": "55ea67957f85537841f4d90944d0e21b252cbd72",
+  "priorControlCids": ["962", "702", "241", "5234", "223", "123591"],
+  "priorCandidates": [
+    { "position": 1, "outcome": "single-candidate", "cid": "9250", "queryClass": "ring" },
+    { "position": 2, "outcome": "single-candidate", "cid": "9253", "queryClass": "ring" },
+    { "position": 3, "outcome": "single-candidate", "cid": "1031", "queryClass": "candidate-isomer" },
+    { "position": 4, "outcome": "single-candidate", "cid": "3776", "queryClass": "candidate-isomer" },
+    { "position": 5, "outcome": "single-candidate", "cid": "1049", "queryClass": "heteroatom" },
+    { "position": 6, "outcome": "single-candidate", "cid": "8029", "queryClass": "heteroatom-ring" },
+    { "position": 7, "outcome": "single-candidate", "cid": "223", "queryClass": "charged" },
+    { "position": 8, "outcome": "single-candidate", "cid": "175", "queryClass": "charged" },
+    { "position": 9, "outcome": "single-candidate", "cid": "7416", "queryClass": "heteroatom-ring" },
+    { "position": 10, "outcome": "single-candidate", "cid": "145068", "queryClass": "open-shell-candidate" },
+    { "position": 11, "outcome": "single-candidate", "cid": "3034819", "queryClass": "open-shell-candidate" },
+    { "position": 12, "outcome": "single-candidate", "cid": "977", "queryClass": "open-shell-candidate" },
+    { "position": 13, "outcome": "single-candidate", "cid": "139546", "queryClass": "element-coverage-candidate" },
+    { "position": 14, "outcome": "absent", "cid": null, "queryClass": "mixture-query" },
+    { "position": 15, "outcome": "single-candidate", "cid": "1140", "queryClass": "ring" },
+    { "position": 16, "outcome": "single-candidate", "cid": "24404", "queryClass": "element-coverage-candidate" }
+  ],
+  "cohort": [
+    { "position": 1, "cid": "9250", "queryClass": "ring" },
+    { "position": 2, "cid": "9253", "queryClass": "ring" },
+    { "position": 3, "cid": "1031", "queryClass": "candidate-isomer" },
+    { "position": 4, "cid": "3776", "queryClass": "candidate-isomer" },
+    { "position": 5, "cid": "1049", "queryClass": "heteroatom" },
+    { "position": 6, "cid": "8029", "queryClass": "heteroatom-ring" },
+    { "position": 8, "cid": "175", "queryClass": "charged" },
+    { "position": 10, "cid": "145068", "queryClass": "open-shell-candidate" }
+  ],
+  "limitations": [
+    "Query classes describe the original search intent, not verified chemistry.",
+    "A CID embedded in SDF and properties authenticates source-record association only.",
+    "No names, formula values, SMILES, coordinates or raw provider text are published.",
+    "No solver execution, scientific admission or held-out query is included."
+  ]
+}
