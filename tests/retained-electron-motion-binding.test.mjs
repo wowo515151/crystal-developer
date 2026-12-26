@@ -66,6 +66,19 @@ rejected({ ...context, sourceSHA256: 'd'.repeat(64) }, projectionReport, 'projec
 const shiftedCell = { ...externalCell, lattice: { ...externalCell.lattice, vectors: [[5,0,0],[0,4,0],[0,0,4]] } };
 const shiftedBasis = reviewDeclaredOrbitalBasis(retained, shiftedCell, assignments);
 rejected(context, { ...projectionReport, basis: shiftedBasis }, 'projection-cell-or-basis-unavailable:cell-basis-mismatch');
+// The projection may omit degeneracyGroup even when the reported energies coincide.
+const withNeighbour = (k, energy) => inspectDeclaredSpinorProjection(retained, pin, externalCell, assignments, {
+  ...projection, rows: [...projection.rows, { band: 5, k, energy, fractions: [0.25] }]
+});
+const tied = withNeighbour([0.25,0,0], 0.4);
+rejected(context, tied, 'projection-energy-tie-unresolved');
+rejected({ ...context, bandIndex: 5 }, tied, 'projection-energy-tie-unresolved');
+const tiedResult = inspectBoundElectronMotionClaim(syntheticMotion, selected, tied);
+assert.equal(tiedResult.status, 'withheld');
+assert.ok(tiedResult.projectionMatch.reasons.includes('projection-energy-tie-unresolved'));
+for (const other of [withNeighbour([0.24,0,0], 0.4), withNeighbour([0.25,0,0], 0.401)]) {
+  assert.equal(matchElectronMotionClaimToProjection(context, other, retained, pin.structureSHA256).status, 'matched');
+}
 const grouped = inspectDeclaredSpinorProjection(retained, pin, externalCell, assignments, { ...projection,
   rows: [{ ...projection.rows[0], degeneracyGroup: { id: 'synthetic:degenerate', multiplicity: 2, complete: true, memberIndex: 1 } },
     { band: 5, k: [0.25,0,0], energy: 0.4, fractions: [0.25],
@@ -87,4 +100,4 @@ const invalidAgent = JSON.parse(await dispatchElectronMotionClaimAgent(JSON.stri
   requestId: 'inert-route-control', method: 'catalogue.inspect-electron-motion-claim', arguments: [{ invalid: true }] })));
 assert.equal(invalidAgent.ok, false);
 assert.equal(invalidAgent.error.code, 'VALIDATION_FAILED');
-console.log('retained electron motion binding: 2 matched, 13 withheld, route guards passed');
+console.log('retained electron motion binding: isolated rows, tied energies and route guards passed');

@@ -120,6 +120,12 @@ export function matchElectronMotionClaimToProjection(context: unknown, report: u
   if (matches.length !== 1) hold(matches.length ? 'projection-state-ambiguous' : 'projection-k-or-band-mismatch');
   const entry = matches.length === 1 ? matches[0] : undefined;
   if (entry && spinor && entry.degeneracyGroup) hold('projection-state-degenerate');
+  // Compare reported values only. A tie can be real or a rounding artefact.
+  // Either way, a lone band index cannot establish isolation at this k point.
+  if (entry && spinor && !entry.degeneracyGroup && view.entries.some((other: Record<string, any>) =>
+      other.band !== entry.band && other.energy === entry.energy && tuple(other.k) &&
+      other.k.every((x: number, axis: number) => x === entry.k[axis])))
+    hold('projection-energy-tie-unresolved');
   if (entry && !spinor && entry.spin !== context.spinState) hold('spin-channel-mismatch');
   if (v1SourceHashUnavailable && entry) hold('v1-projection-source-hash-unavailable');
   if (reasons.length || !entry) return { status: 'withheld', reasons,

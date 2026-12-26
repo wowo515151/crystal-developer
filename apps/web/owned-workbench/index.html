@@ -393,6 +393,25 @@
                 <tbody data-part="motion-values"></tbody>
               </table>
             </details>
+            <details data-part="motion-pair">
+              <summary>Compare supplied k and −k branches</summary>
+              <p>Inspect v2 projected bands for the current cell and ordered sites first. Supply two branch records in k, −k order. Edit only the flagged sample or its source row and recheck.</p>
+              <label>Pair JSON · branches, frameId, methodId, reciprocalConvention and symmetry
+                <textarea data-part="inversion-input" rows="7" maxlength="262144" spellcheck="false" autocomplete="off"></textarea>
+              </label>
+              <p>Use declared-spatial-inversion only with supporting evidence. Each branch needs a binding and a claim with six side observations on uniform x, y, z axes. The selected report supplies the band rows.</p>
+              <button type="button" data-part="inversion-check">Check both stencils</button>
+              <button type="button" data-part="inversion-cancel" disabled>Cancel comparison</button>
+              <button type="button" data-part="inversion-clear">Clear pair</button>
+              <p role="status" data-part="inversion-status" style="overflow-wrap:anywhere">Waiting for two supplied branches.</p>
+              <table>
+                <caption>Caller order · seven mutually distinct rows required per branch</caption>
+                <thead><tr><th scope="col">First · k</th><th scope="col">Second · −k</th></tr></thead>
+                <tbody><tr><td data-part="inversion-k" style="white-space:pre-line;overflow-wrap:anywhere"></td>
+                <td data-part="inversion-opposite" style="white-space:pre-line;overflow-wrap:anywhere"></td></tr></tbody>
+              </table>
+              <p>Caller-supplied evidence only. This comparison cannot establish symmetry, time reversal, spin direction, orbital phases, electron trajectories or bulk transport.</p>
+            </details>
             <details data-part="state-density-inspector">
               <summary>Optional supplied real-space state-density plane</summary>
               <p>Provide one scalar single-state probability density in Å⁻³ for a full periodic retained cell. The checker binds the declared product and digest to the selected structure and one exact inspected v2 total-spinor band row. It does not accept total charge, arbitrary pseudocharge, spin magnetization or motion fields, and it does not run or qualify a solver. The declared cell origin and source identity remain unverified.</p>

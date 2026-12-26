@@ -6,7 +6,7 @@
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "f9e6dd745fabc1ef26f63e3cb9d5cdb2b1e559a74384482207a9ba0b7771f55e"
+    "sha256": "60c8c60a270fd952017292cd8a6fbbe23f46d4631b9471197975fa4d1e4b8ce3"
   },
   "modules": [
     {
@@ -1435,7 +1435,7 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "sha256": "f90021dada61998733dcf918fbe399a3aa188ed137d0d7e94362567c0d8c16ac"
+      "sha256": "458104f98d88f2fc062c51a59e5c492930ea91426924f0d324bae9999685733b"
     },
     {
       "path": "apps/web/owned-workbench/electron-motion-inspector.mjs",
@@ -1459,7 +1459,7 @@
     },
     {
       "path": "packages/data/src/electron-motion-claim-metadata.ts",
-      "sha256": "7315fa16975d26303f52dcc87a95205c60a1846b668a4f46f4dd32da89ec9bb6"
+      "sha256": "9e16bf58b5070459f39bfb1103b1709cedef88792d4db0a4c5604b1bc7633251"
     },
     {
       "path": "packages/data/src/retained-electronic-candidates.ts",
@@ -1612,6 +1612,14 @@
     {
       "path": "apps/web/generated-discovery/condition-history.mjs",
       "sha256": "1d51c8d048aeeded0962dbd3b37196764b5020676f2c64ea67476b93fa3c3d8d"
+    },
+    {
+      "path": "packages/sdk/src/motion-inversion-review.mjs",
+      "sha256": "f4da34a30167fc4deb5fe0401a4e70ca214463a541da69dd0d3144a81e921847"
+    },
+    {
+      "path": "apps/web/owned-workbench/motion-inversion-panel.mjs",
+      "sha256": "1023d5fec3c76ae9f99aa3299e3be01c0aa81932bf8b6aa54f9d979c53488023"
     }
   ],
   "assets": [

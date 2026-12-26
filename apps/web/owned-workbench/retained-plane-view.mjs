@@ -8,6 +8,7 @@ import { inspectRetainedSpectralDensityMetadata } from '../../../packages/data/s
 import { buildSyntheticElectronMotionClaim, inspectBoundElectronMotionClaim, buildSyntheticRetainedStateDensity,
   inspectBoundRetainedStateDensity, renderRetainedStateDensityPlane } from './electron-motion-inspector.mjs';
 import { canonical } from '../../../packages/imports/src/json.ts';
+import { bindInversionPanel } from './motion-inversion-panel.mjs';
 import { sha256Text } from '../../../packages/chains/src/sha256.ts';
 import { retainedElectronicMethod, queryRetainedElectronicCandidates, searchRetainedElectronicRows } from '../../../packages/data/src/retained-electronic-candidates.ts';
 import { assessRetainedElectronicEligibility } from '../../../packages/data/src/retained-electronic-eligibility.ts';
@@ -1014,6 +1015,7 @@ export function mountRetainedPlaneView(root, host) {
     refreshCapabilities();
   }
   function clearProjection() {
+    resetPair?.('Selection or band evidence changed. Inspect the current projection again.');
     clearDensity();
     clearMotion();
     clearSpectralDensity();
@@ -1222,6 +1224,15 @@ export function mountRetainedPlaneView(root, host) {
     displayProjection();
     if (projection?.selection === activeBasis()) markElectronicOutputFresh('projection');
   });
+  const evidenceText=()=>JSON.stringify(['orbital-cell','orbital-claims','projection-input'].map(key=>el(key).value));
+  var resetPair=bindInversionPanel(el,()=>{
+    const current=activeBasis();
+    if (!current || !projection || projection.selection!==current ||
+        projection.report.schema!=='declared-projected-bands@2' || projection.evidenceText!==evidenceText() ||
+        !['no-declared-edit','freshly-rechecked'].includes(outputRetention('projection').status)) return null;
+    checkPack(host.current(),current.pack);
+    return projection;
+  });
   el('projection-input').addEventListener('input', clearProjection);
   el('inspect-projection').onclick = () => {
     clearProjection();
@@ -1238,7 +1249,7 @@ export function mountRetainedPlaneView(root, host) {
         el('projection-status').textContent = 'Unsupported projection metadata: ' + report.reason + '. No values displayed.';
         return;
       }
-      projection = { selection: selected, report };
+      projection = { selection: selected, report, evidenceText:evidenceText() };
       displayProjection();
       markElectronicOutputFresh('projection');
       trackedElectronicInputs.set('projectionSelection', projectionSelectionText());
