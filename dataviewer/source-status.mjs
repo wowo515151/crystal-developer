@@ -37,7 +37,7 @@ function listValue(value) {
 export function sourceQueryHint(source, broadText = false) {
   if (!source) return broadText
     ? 'Search all available sources. Related full-text mentions are opt-in and shown separately.'
-    : 'Exact chemical identity is the default. Choose a provider to see its supported query types and examples.';
+    : 'Exact chemical identity is the default. Choose a source to see its supported query types and examples.';
   const id = String(source.id || '').toLowerCase();
   let queryTypes = listValue(source.queryTypes);
   let examples = listValue(source.examples);

@@ -25,6 +25,10 @@ test('all catalogue rows agree with their actual connector, filter capabilities,
     assert.equal(entry.status === 'implemented', source.supported, `${entry.id}: support status`);
     assert.equal(entry.available, source.available !== false, `${entry.id}: current search availability`);
     assert.deepEqual(effectiveCatalogueCapabilities(entry).slice().sort(), (source.capabilities || []).slice().sort(), `${entry.id}: type filters`);
+    const expectedLabel = source.supported === false ? 'Not implemented'
+      : source.available === false ? 'Currently unavailable'
+        : ({ 'live-provider': 'Live provider', 'service-mediated-live': 'Live via project service', 'retained-local': 'Retained local records' })[entry.availabilityMode];
+    assert.equal(sourceAvailabilityLabel({ ...entry, ...source }), expectedLabel, `${entry.id}: visible availability label`);
 
     const expectedMode = source.available === false ? 'unavailable-provider'
       : source.endpoint?.startsWith('./') ? 'retained-local'
