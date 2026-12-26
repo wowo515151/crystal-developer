@@ -1,0 +1,34 @@
+{
+  "fixtureKind": "synthetic-metadata-control",
+  "notForScientificUse": true,
+  "projection": {
+    "binding": "Replace with the exact binding-only result for the fixture cell and ordered basis.",
+    "convention": "spinor-total-fractions@2",
+    "projectionSemantics": "exclusive-total-spinor-fractions",
+    "spinRepresentation": "total-spinor-no-axis",
+    "wavevectorConvention": "fractional-reciprocal-3d",
+    "energyUnit": "eV",
+    "energyZero": "synthetic declared zero",
+    "sourceEvidence": {
+      "calculationId": "synthetic:spinor-projection-fixture",
+      "fileSHA256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "note": "Synthetic metadata-only test fixture; no electronic calculation is represented."
+    },
+    "rows": [
+      {
+        "band": 4,
+        "k": [0, 0, 0],
+        "energy": 1.2,
+        "fractions": [0.6, 0.1],
+        "degeneracyGroup": { "id": "synthetic:degenerate-k0-bands-4-5", "multiplicity": 2, "complete": true, "memberIndex": 1 }
+      },
+      {
+        "band": 5,
+        "k": [0, 0, 0],
+        "energy": 1.2,
+        "fractions": [0.6, 0.1],
+        "degeneracyGroup": { "id": "synthetic:degenerate-k0-bands-4-5", "multiplicity": 2, "complete": true, "memberIndex": 2 }
+      }
+    ]
+  }
+}

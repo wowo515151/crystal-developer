@@ -3,6 +3,7 @@ import { geometryContentHash } from './chain-a.ts';
 import { canonical } from '../../imports/src/json.ts';
 import { inspectJson } from '../../contracts/src/json.ts';
 import { sha256Text } from './sha256.ts';
+import { observedGraphInspection } from './graph-study-observation.ts';
 
 const kind = 'chain-a-typed-graph-evidence';
 const maxBytes = 8 * 1024 * 1024;
@@ -67,8 +68,9 @@ export class ChainAGraphController {
   #busy = false;
   #operation: 'run' | 'reopen' | null = null;
   #evidence: Evidence | null = null;
+  #inspection: ReturnType<typeof observedGraphInspection> = null;
   constructor(execute: ChainAGraphExecutor = executeChainAGraph) { this.#execute = execute; }
-  get state() { return { busy: this.#busy, evidence: this.#evidence }; }
+  get state() { return { busy: this.#busy, evidence: this.#evidence, inspection: this.#inspection }; }
   #begin(operation: 'run' | 'reopen') {
     this.#abort?.abort();
     this.#abort = new AbortController(); this.#busy = true; this.#operation = operation;
@@ -84,6 +86,11 @@ export class ChainAGraphController {
       if (generation !== this.#generation) return false;
       const result = await this.#execute(definition, inputs, signal);
       if (generation !== this.#generation) return false;
+      this.#inspection = observedGraphInspection(result, signal);
+      if (signal.aborted || this.#inspection?.outputsWithheld) {
+        this.#evidence = null;
+        return true;
+      }
       this.#evidence = { result, selection: select(result, 'compare'), imported: false }; return true;
     } catch (error) { if (generation !== this.#generation) return false; throw error; }
     finally { this.#finish(generation); }
@@ -93,6 +100,7 @@ export class ChainAGraphController {
     try {
       const evidence = await reopenChainAGraphEvidence(text);
       if (generation !== this.#generation) return false;
+      this.#inspection = null;
       this.#evidence = evidence; return true;
     } catch (error) { if (generation !== this.#generation) return false; throw error; }
     finally { this.#finish(generation); }

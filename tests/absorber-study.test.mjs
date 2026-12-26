@@ -1,0 +1,154 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createAbsorberStudy } from '../packages/sdk/src/absorber-study.mjs';
+import { canonical } from '../packages/imports/src/json.ts';
+import { sha256Text } from '../packages/chains/src/sha256.ts';
+
+const h = n => String(n).padStart(64,'0');
+const orientation = 'isotropic-polycrystal';
+const binding = {candidateId:'fixture-A',phaseId:'phase-1',inputSHA256:h(1),temperatureK:303,
+  orientation,spectrumSHA256:h(2),methodSHA256:h(3)};
+const thicknessM = 1e-6;
+const source = n => ({id:'fixture-'+n,version:'v1',origin:'synthetic-fixture',sha256:h(n)});
+const reference = {source:source(2),axis:'nm',unit:'W/(m2*nm)',min:400,max:800,
+  orientation:'normal',quantity:'irradiance',wavelength:'vacuum'};
+const absorption = {source:source(4),axis:'eV',unit:'1/m',min:.5,max:5,orientation,
+  quantity:'absorption',wavelength:'vacuum'};
+const scenario = {schemaVersion:1,id:'stub',version:'v1',fundamentalGapEV:1,directAllowedGapEV:1.2,
+  temperatureK:303,thicknessM,absorptionOrientation:orientation,referenceOrientation:'normal',
+  opticalModel:'ideal-double-pass-screening',subGapPolicy:'cutoff-below-direct-allowed',thermalBandEV:{min:1,max:4}};
+function finite() {
+  return structuredClone({recordId:'f',route:'finite-band',binding,reference,absorption,thicknessM,result:{
+    method:'finite-band-yu-zunger-slme-v1',scope:'finite-band-screening-only',scenario,
+    status:'calculated-finite-band',efficiencyFraction:.13,incidentPowerWPerM2:1,
+    referenceSource:reference.source,absorptionSource:absorption.source,
+    referenceBand:{axis:'nm',min:400,max:800},solarBandEV:{min:1.55,max:3.1},
+    interpolation:{reference:{axis:'nm',kind:'linear',maxGap:30},absorption:{axis:'eV',kind:'linear',maxGap:.1}},
+    coverage:{incidentReference:'full',absorptionSolar:'full',absorptionThermal:'full'},
+    thermalTruncation:{integratedBandEV:scenario.thermalBandEV,outsideBand:'not-integrated',
+      infiniteBandEquivalent:false,omittedTailBound:null},experimentalUncertainty:null,
+    refinementEstimates:{solarPhotons:.01,thermalPhotons:.02}}});
+}
+
+function fixed() {
+  const partitions = Object.fromEntries(['training','selection','calibration','evaluation'].map(
+    (name,i)=>[name,{count:2,sha256:h(30+i)}]));
+  const performance = {status:'supported',reason:null,unit:'1',value:.2,interval:{lower:.1,upper:.24},
+    scope:'independently-observed',inputSubjectKind:'structure',inputSHA256:h(1),geometry:'hypothetical_unrelaxed',
+    context:{spectrumSHA256:h(2),averaging:orientation,direction:orientation},conditions:{temperatureK:303,thicknessM},
+    modelId:'fixture',modelVersion:'v1',methodId:'mock',methodVersion:'v1',outputId:'test',target:'fixture response',
+    modelSHA256:h(5),coefficientsSHA256:h(6),featuresSHA256:h(7),vectorSHA256:h(8),contextSHA256:h(9),
+    predictionSHA256:h(10),validationReceiptSHA256:h(11),calibrationSHA256:h(12),datasetSHA256s:[h(13)],
+    datasetRightsSHA256s:[h(14)],rights:{noticeSHA256:h(15),data:'permitted',coefficients:'permitted',
+      descriptors:'permitted',references:'permitted'}};
+  return structuredClone({recordId:'m',route:'fixed-model',binding,reference,thicknessM,
+    split:{sha256:h(16),grouping:['chemistry','prototype','near-duplicate'],partitions},
+    result:{schemaVersion:1,candidateId:binding.candidateId,inputSHA256:h(1),status:'partial',outputs:{performance}}});
+}
+
+async function retain(records) {
+  return Promise.all(records.map(async record=>({recordId:record.recordId,sha256:await sha256Text(canonical(record)),
+    review:record.route==='fixed-model'?'held-out-model':'conditional-screen',reviewSHA256:h(20),rightsReceiptSHA256:h(21)})));
+}
+const study = async (...records) => createAbsorberStudy({records,retention:await retain(records)});
+const selection = (route = 'finite-band',patch={}) => ({binding:{...binding,...patch},route,thicknessesM:[thicknessM]});
+const wire = args => JSON.stringify({protocolVersion:1,method:'catalogue.absorber-study',requestId:'a',arguments:[args]});
+
+test('mixed selections preserve order, repetitions and exact fixed-model exclusion',async()=>{
+  const b = finite();
+  b.recordId='other';
+  b.binding.candidateId='fixture-B';
+  b.binding.inputSHA256=h(67);
+  b.binding.phaseId='phase-B';
+  const api = await study(b,fixed(),finite());
+  const args={selections:[null,selection('finite-band',b.binding),selection('finite-band',{candidateId:'missing'}),
+    ...['fixed-model','finite-band'].map(route=>({...selection(route),thicknessesM:[2e-6,1e-6,1e-6,0]}))]};
+  const report=api.inspect(args);
+  assert.deepEqual(JSON.parse(api.dispatch(wire(args))).value,report);
+  assert.deepEqual(report.rows.map(row=>row.status),['excluded','complete','excluded','partial','partial']);
+  assert.equal(report.rows[3].points[0].exclusions[0].reason,'FIXED_CONDITION_ONLY');
+  assert.equal(report.rows[3].points[1].evidence.fraction,.2);
+  assert.equal(report.rows[4].points[2].evidence.fraction,.13);
+  assert.equal(report.rows[4].points[2].evidence.fixture,true);
+  assert.equal(report.rows[3].points[3].reason,'THICKNESS');
+  assert.equal(report.scientificAdmission,false);
+  assert.equal(report.ranked,false);
+  assert(Object.isFrozen(report.rows[3].points[2].evidence));
+});
+
+test('separate retained thicknesses only, duplicate candidates block just that thickness',async()=>{
+  const other=finite();
+  other.thicknessM=other.result.scenario.thicknessM=2e-6;
+  other.recordId='second';
+  const api=await study(finite(),other,{...finite(),recordId:'dup'});
+  const [row]=api.inspect({selections:[{...selection(),thicknessesM:[2e-6,1e-6,1.5e-6]}]}).rows;
+  assert.equal(row.points[0].status,'reported');
+  assert.deepEqual(row.points[1].conflicts,['f','dup']);
+  assert.equal(row.points[2].reason,'NO_COMPATIBLE_POINT');
+});
+
+test('all selected binding fields independently constrain admission',async()=>{
+  const api=await study(finite(),fixed());
+  for (const [key,value] of Object.entries({phaseId:'alt',inputSHA256:h(50),temperatureK:310,
+    orientation:'other',spectrumSHA256:h(51),methodSHA256:h(52)})) {
+    for (const route of ['finite-band','fixed-model']) {
+      const row=api.inspect({selections:[selection(route,{[key]:value})]}).rows[0];
+      assert.equal(row.status,'excluded');
+      assert(row.points[0].exclusions.some(r=>r.reason==='MISMATCH_'+key));
+    }
+  }
+});
+
+for (const [name,make,edits] of [
+  ['finite',finite,[r=>r.reference.unit='W/(m2*eV)',r=>r.result.referenceBand.max=790,
+    r=>r.result.referenceSource=source(47),r=>r.absorption.unit='1/cm',r=>r.result.coverage.absorptionSolar='unchecked',
+    r=>r.result.status='calculated-reference-screening',r=>r.result.scenario.temperatureK=304,
+    r=>r.result.scenario.directAllowedGapEV=.3,r=>r.result.refinementEstimates.thermalPhotons=-1,
+    r=>r.result.interpolation.absorption.kind='none',r=>r.result.thermalTruncation.infiniteBandEquivalent=true,
+    r=>r.result.efficiencyFraction=1.2,r=>r.absorption.max=3,r=>r.result.solarBandEV.min=4]],
+  ['model',fixed,[r=>r.result.outputs.performance.inputSubjectKind='composition',
+    r=>r.result.outputs.performance.conditions.thicknessM=2e-6,r=>r.result.outputs.performance.status='abstain',
+    r=>r.result.outputs.performance.interval=null,r=>r.result.outputs.performance.interval.upper=.12,
+    r=>r.result.outputs.performance.scope='synthetic',r=>r.result.outputs.performance.rights.references='unknown',
+    r=>r.result.outputs.performance.validationReceiptSHA256=null,r=>r.result.outputs.performance.calibrationSHA256=null,
+    r=>r.split.partitions.training.sha256=r.split.partitions.evaluation.sha256,r=>r.split.grouping.pop(),
+    r=>r.result.outputs.performance.context.spectrumSHA256=h(86),r=>r.result.outputs.performance.conditions.pressure=1]]
+]) {
+  test(name+' rejects incompatible metadata even with new custody hashes', async()=>{
+    for (const edit of edits) {
+      const record=make();
+      edit(record);
+      const api=await study(record);
+      const row=api.inspect({selections:[selection(record.route)]}).rows[0];
+      assert.equal(row.status,'excluded',String(edit));
+      assert(!('evidence' in row.points[0]));
+    }
+  });
+}
+
+test('host-only pinning resists edits and wire authority injection',async()=>{
+  const records=[finite()];
+  const retention=await retain(records);
+  records[0].result.efficiencyFraction=.9;
+  const api=await createAbsorberStudy({records,retention});
+  const args={selections:[selection()]};
+  assert.equal(api.inspect(args).rows[0].points[0].exclusions[0].reason,'CUSTODY_MISMATCH');
+  assert.equal(JSON.parse(api.dispatch(wire({...args,retention}))).ok,false);
+  assert.equal(JSON.parse(api.dispatch(wire(args),{aborted:true})).error.code,'CANCELLED');
+  await assert.rejects(createAbsorberStudy({records,retention:[...retention,...retention]}));
+  await assert.rejects(study(finite(),finite()));
+  const unpinned=await createAbsorberStudy({records,retention:[]});
+  assert.equal(unpinned.inspect(args).rows[0].points[0].exclusions[0].reason,'NO_CUSTODY');
+});
+
+test('bounded requests snapshot inputs before asynchronous fingerprints',async()=>{
+  const records=[fixed()];
+  const pending=createAbsorberStudy({records,retention:await retain(records)});
+  records[0].result.outputs.performance.value=.19;
+  const api=await pending;
+  const args={selections:[selection('fixed-model')]};
+  assert.equal(api.inspect(args).rows[0].points[0].evidence.fraction,.2);
+  assert.throws(()=>api.inspect({selections:Array(129).fill(null)}));
+  assert.throws(()=>api.inspect({selections:[{...selection(),thicknessesM:[NaN]}]}));
+  assert.equal(JSON.parse(api.dispatch(wire(args).replace('"requestId"', '"requestId":"b","requestId"'))).ok,false);
+});

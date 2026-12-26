@@ -7,6 +7,7 @@ import { sha256Text } from './sha256.ts';
 import { validateSolverResult } from '../../../dataviewer/solvers/adapter-contract.mjs';
 import { type ChainNodeState } from './chain-executor.ts';
 import { validateUnsuccessfulChainNode } from './chain-outcome.ts';
+import { executeObservedGraph } from './graph-study-observation.ts';
 
 /** Opt-in graph contract. Ports identify exact data meanings. No conversion is implicit. */
 export interface ChainAGraphDefinition {
@@ -159,9 +160,10 @@ async function collectReferences(node: MultiChainNode, parents: Record<string, C
 
 /** Execute only the fixed native operators. Collection contains references, never aggregate scores. */
 export async function executeChainAGraph(raw: unknown, inputs: Record<string, GeometryCapture>, signal?: AbortSignal,
-  scheduler?: NativeScheduler, histogramHost?: (input: unknown, signal: AbortSignal) => Promise<unknown>) {
+  scheduler?: NativeScheduler, histogramHost?: (input: unknown, signal: AbortSignal) => Promise<unknown>,
+  observeBrowserAttempt = false) {
   const plan = await planChainAGraph(raw, inputs);
-  return executePlannedMultiChain(plan, async (node, parents, taskSignal) => {
+  const invoke = async (node: MultiChainNode, parents: Record<string, ChainNodeState>, taskSignal: AbortSignal) => {
     if (node.operator === 'project-finite-points@1') {
       const binding = node.bindings[0]; if (!('input' in binding)) reject('projection input');
       return invokeChainAOperator({ operator: node.operator, parameters: node.parameters }, plan.inputs[binding.input]);
@@ -177,7 +179,9 @@ export async function executeChainAGraph(raw: unknown, inputs: Record<string, Ge
     }
     if (node.operator !== 'collect-pair-distance-references@1') reject('operator');
     return collectReferences(node, parents, plan);
-  }, signal, scheduler);
+  };
+  if (observeBrowserAttempt && histogramHost && scheduler) return executeObservedGraph(plan, invoke, signal, scheduler);
+  return executePlannedMultiChain(plan, invoke, signal, scheduler);
 }
 
 /** Check portable bindings without executing operators or issuing native authority. */

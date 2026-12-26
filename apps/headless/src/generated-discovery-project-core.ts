@@ -10,12 +10,15 @@ import { createProjectResearchPackage, inspectProjectResearchPackageArtifacts } 
 import type { WorkbenchProjectSession } from './project-session.ts';
 import type { JsonRecord } from '../../../packages/contracts/generated/dtos.js';
 
-export function createGeneratedDiscoveryProject(sourceIdentity: () => Promise<unknown>) {
+export function createGeneratedDiscoveryProject(sourceIdentity: () => Promise<unknown>,
+  projectCoverage?: (payload: unknown, project: { id:string; revision:number }, inspection: unknown) => unknown) {
 const kind = 'generated-discovery-evidence';
 const hash = (v: unknown) => sha256Text(canonical(v));
 const digest = (v: unknown): v is string => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v);
 const id = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:@/-]{0,159}$/.test(v);
 const disclosureId = 'entry:generated-discovery-disclosure';
+const coverageId = 'entry:generated-discovery-coverage';
+const coveragePath = 'evidence/generated-discovery-coverage.json';
 function check(v: unknown): asserts v {
   if (!v) throw Object.assign(Error('Invalid generated discovery evidence'), { code: 'VALIDATION_FAILED' });
 }
@@ -148,9 +151,9 @@ async function dependencyDisclosure(records: readonly unknown[]) {
 
 // Reseal through the existing package service. Keep every original entry and
 // dependency; the additional evidence is a checked projection, never a body.
-async function sealWithDisclosure(manifest: ResearchPackage, disclosure: unknown) {
+async function sealWithDisclosure(manifest: ResearchPackage, disclosure: unknown, coverage: unknown) {
   check(manifest.replayCompatibility.state === 'requires-dependencies' &&
-    !manifest.entries.some(e => e.id === disclosureId));
+    !manifest.entries.some(e => e.id === disclosureId || e.id === coverageId || e.path === coveragePath));
   const entries: ResearchEntryDraft[] = manifest.entries.map(e => {
     const base = { id: e.id, kind: e.kind, path: e.path, required: e.required,
       ...(e.dependencyKind ? { dependencyKind: e.dependencyKind } : {}) };
@@ -161,6 +164,8 @@ async function sealWithDisclosure(manifest: ResearchPackage, disclosure: unknown
   });
   entries.push({ id: disclosureId, kind: 'evidence', path: 'evidence/generated-discovery-dependencies.json',
     required: true, availability: 'included', data: disclosure as any });
+  if (coverage !== null) entries.push({ id: coverageId, kind: 'evidence', path: coveragePath,
+    required: true, availability: 'included', data: coverage as any });
   const dependencies: ResearchDependencyDraft[] = manifest.dependencies.map(d => {
     const base = { kind: d.kind, id: d.id, version: d.version,
       ...(d.kind === 'license' ? { rightsStatus: d.rightsStatus!,
@@ -176,7 +181,7 @@ async function sealWithDisclosure(manifest: ResearchPackage, disclosure: unknown
     replayCompatibility: { state: 'requires-dependencies' }, entries, dependencies };
   return sealResearchPackage(draft, sha256Text);
 }
-async function exportGeneratedDiscoveryPackage(session: WorkbenchProjectSession, id: string, revision: number, isSelected: () => boolean) {
+async function exportGeneratedDiscoveryPackage(session: WorkbenchProjectSession, id: string, revision: number, isSelected: () => boolean, selection: unknown = null) {
   const current = () => isSelected() && session.state.project.id === id && session.state.project.revision === revision;
   check(current());
   const sealed = await createProjectResearchPackage(session.store, id, { packageId: 'generated-discovery-project-package',
@@ -187,7 +192,15 @@ async function exportGeneratedDiscoveryPackage(session: WorkbenchProjectSession,
   check(current() && captured.id === id && captured.revision === revision);
   const project = JSON.parse(native.data);
   const disclosure = await dependencyDisclosure(project.revisions.at(-1).document.authoredRecords);
-  const disclosed = await sealWithDisclosure(sealed.manifest, disclosure);
+  let coverage: unknown = null;
+  if (selection !== null) {
+    check(projectCoverage && current());
+    const reviewed = await inspectGeneratedDiscoveryEvidence(project.revisions.at(-1).document.authoredRecords);
+    check(current());
+    coverage = projectCoverage(selection, { id, revision }, reviewed);
+    check(coverage);
+  }
+  const disclosed = await sealWithDisclosure(sealed.manifest, disclosure, coverage);
   check(current());
   return disclosed.text;
 }
@@ -204,8 +217,18 @@ async function inspectGeneratedDiscoveryPackage(text: string) {
     check(canonical(entry.data) === canonical(expected));
     disclosure = { status: 'integrity-checked-untrusted', value: expected, authority: 'none' };
   }
+  const reports = opened.manifest.entries.filter(item => item.id === coverageId || item.path === coveragePath);
+  let conditionHistory: unknown = null;
+  if (reports.length) {
+    const report = reports[0];
+    check(projectCoverage && reports.length === 1 && !!entry && report.id === coverageId &&
+      report.path === coveragePath && report.kind === 'evidence' && report.required &&
+      report.availability === 'included' && report.data !== undefined);
+    conditionHistory = projectCoverage(report.data, { id: opened.original.id, revision: latest.revision }, evidence);
+    check(conditionHistory);
+  }
   return freeze({ packageSHA256: opened.manifest.integrity.sha256, originalProjectId: opened.original.id,
-    revision: latest.revision, evidence, dependencyDisclosure: disclosure,
+    revision: latest.revision, evidence, dependencyDisclosure: disclosure, ...(conditionHistory ? { conditionHistory } : {}),
     imported: false as const, executed: false as const, authority: 'none' as const });
 }
 

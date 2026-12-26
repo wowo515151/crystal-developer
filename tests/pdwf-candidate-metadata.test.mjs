@@ -61,6 +61,27 @@ test('matches direct Si site, cell, Wannier projection, band and phase controls'
   assert.equal(report.rows[0].physicalValidationCount, 0);
 });
 
+test('compares reduced formula identity against explicit cell species and multiplicity', () => {
+  const reduced = run(candidate('reduced-silicon', { formula:'Si' })).rows[0];
+  assert.equal(reduced.checks.formula.state, 'matched');
+
+  const wrongLabel = run(candidate('wrong-stoichiometry', { formula:'SiO2' })).rows[0];
+  assert.equal(wrongLabel.checks.formula.state, 'mismatch');
+  assert.match(wrongLabel.checks.formula.reasons[0], /Candidate formula disagrees/u);
+
+  const wrongCell = run(candidate('wrong-cell-species', {
+    formula:'Si2',
+    cell:{periodicity:[true,true,true],latticeVectorsAngstrom:[[5.4,0,0],[0,5.4,0],[0,0,5.4]],
+      sites:[{id:'external-si-1',element:'Si',fractional:[0,0,0]},
+        {id:'external-si-2',element:'O',fractional:[0.25,0.25,0.25]}]}
+  })).rows[0];
+  assert.equal(wrongCell.checks.formula.state, 'mismatch');
+
+  const unsupported = run(candidate('unsupported-notation', { formula:'Si(1)' })).rows[0];
+  assert.equal(unsupported.checks.formula.state, 'unknown');
+  assert.equal(unsupported.disposition, 'unresolved');
+});
+
 test('excludes a same-composition graphene cell and keeps missing source metadata unresolved', () => {
   const report = run(
     candidate('graphene', { phase:'graphene', formula:'C2', workflow:'paper/wannier/test/scdm',

@@ -1,7 +1,7 @@
 import { canonical } from '../../imports/src/json.ts';
 import { inspectJson } from '../../contracts/src/json.ts';
 import { sha256Text } from './sha256.ts';
-import { createCachedChainAExecutor, executeChain, planChain, type ChainDefinition, type GeometryCapture } from './chain-a.ts';
+import { createCachedChainAExecutor, executeChain, planChain, geometryContentHash, type ChainDefinition, type GeometryCapture } from './chain-a.ts';
 import { freezeChain } from './chain-executor.ts';
 import { requireLocalCampaignStudy } from './chain-a-controller.ts';
 import { chainADefinition, inspectChainAStudy, projectPubChemCapture, validateChainACohort, validatePubChemCapture,
@@ -50,6 +50,27 @@ export interface CampaignManifest {
   acquisition?: AcquisitionBinding;
   policy: { duplicates: 'first-content-and-definition'; concurrency: 1; minStartIntervalMs: number };
   entries: CampaignEntry[];
+}
+/** The one fixed synthetic manifest allowed to use the declared tab checkpoint path. */
+export async function syntheticCampaignManifest(): Promise<CampaignManifest> {
+  const definition: CampaignManifest['entries'][number]['definition'] = { schemaVersion: 1, id: 'finiteChain', nodes: [
+    { id: 'project', operator: 'project-finite-points@1', parameters: { indices: [0,1,2], name: 'triangle', binEdgesAngstrom: [0,3,4,5] }, binding: { input: 'geometry' } },
+    { id: 'histogram', operator: 'pair-distance-histogram@1', parameters: {}, binding: { node: 'project', port: 'result' } }
+  ], outputs: ['histogram'], limits: { maxNodes: 4, concurrency: 1, timeoutMs: 1000, runTimeoutMs: 5000 } };
+  async function geometry(sourceId: string, x: number, y: number) {
+    const points = { coordinatesAngstrom: [[0,0,0],[x,0,0],[0,y,0]], siteLabels: ['A','B','C'] };
+    return { ...points, source: { id: sourceId, representation: 'synthetic:' + sourceId, dimensionality: 'finite-3d' as const,
+      sha256: await geometryContentHash(points, 'finite-3d') } };
+  }
+  const triangle = await geometry('triangle345', 3, 4), other = await geometry('triangleEqual', 2, 2);
+  const invalid = { ...triangle, source: { ...triangle.source, sha256: '0'.repeat(64) } };
+  const failed = await geometry('outsideOperatorRange', 201, 4);
+  return freezeChain({ schemaVersion: 1, id: 'declaredCampaign', method: campaignMethod, methodBundleSHA256: campaignMethodBundleSHA256,
+    policy: { duplicates: 'first-content-and-definition', concurrency: 1, minStartIntervalMs: 750 }, entries: [
+      { id: 'triangle', geometry: triangle, definition }, { id: 'repeat', geometry: triangle, definition },
+      { id: 'equal', geometry: other, definition }, { id: 'invalid', geometry: invalid, definition },
+      { id: 'outside', geometry: failed, definition }
+    ] });
 }
 type AcquisitionRow = { cid: string; state: 'eligible' | 'unavailable' | 'ineligible'; sourceSHA256: string | null;
   reason: string | null };
@@ -266,13 +287,26 @@ function checkpointContext(build: string) {
   const key = 'declared-campaign-restart@1:' + location.pathname;
   return { key, build, origin: location.origin, runtime: navigator.userAgent };
 }
+async function requireDeclaredSyntheticManifest(manifest: CampaignManifest) {
+  validateManifest(manifest);
+  // Capture the caller's identity before yielding; never reread mutable caller data after await.
+  const requested = canonical(manifest);
+  requireValue(requested === canonical(await syntheticCampaignManifest()), 'Only the declared synthetic example is eligible.');
+  return requested;
+}
+/** Compare stored checkpoint metadata to the immutable fixture identity captured before async work. */
+export function declaredCheckpointMatches(evidence: Pick<CampaignEvidence, 'schemaVersion' | 'manifest' | 'rows'>,
+  expectedManifestCanonical: string) {
+  return evidence.schemaVersion === 1 && canonical(evidence.manifest) === expectedManifestCanonical &&
+    evidence.rows.some(row => row.status === 'cancelled' || row.status === 'skipped');
+}
 export async function saveDeclaredCheckpoint(handle: object, build: string, signal: AbortSignal) {
   const record = issued.get(handle);
   requireValue(record && !record.owner && record.evidence.schemaVersion === 1, 'Native uncached example required');
   const context = checkpointContext(build);
   const evidence = await verifyCampaignEvidence(record.evidence);
   requireValue(evidence.rows.some(row => row.status === 'cancelled' || row.status === 'skipped'), 'No missing entries');
-  validateManifest(evidence.manifest);
+  await requireDeclaredSyntheticManifest(evidence.manifest);
   const receipt = await hash({ ...context, evidenceSHA256: evidence.evidenceSHA256 });
   const text = JSON.stringify(evidence);
   requireValue(text.length <= 8388608, 'Example exceeds tab checkpoint capacity');
@@ -284,12 +318,11 @@ export async function saveDeclaredCheckpoint(handle: object, build: string, sign
 export async function readDeclaredCheckpoint(build: string, receipt: string, manifest: CampaignManifest) {
   const context = checkpointContext(build);
   requireValue(pin(receipt), 'Enter the original checkpoint receipt');
+  const declaredManifestCanonical = await requireDeclaredSyntheticManifest(manifest);
   const text = sessionStorage.getItem(context.key);
   requireValue(text && text.length <= 8388608, 'Tab checkpoint absent or oversized');
   const evidence = await verifyCampaignEvidence(JSON.parse(text));
-  validateManifest(manifest);
-  requireValue(evidence.schemaVersion === 1 && canonical(evidence.manifest) === canonical(manifest) &&
-    evidence.rows.some(row => row.status === 'cancelled' || row.status === 'skipped') &&
+  requireValue(declaredCheckpointMatches(evidence, declaredManifestCanonical) &&
     await hash({ ...context, evidenceSHA256: evidence.evidenceSHA256 }) === receipt,
     'Checkpoint receipt, example or runtime differs');
   requireValue(sessionStorage.getItem(context.key) === text, 'Checkpoint changed during verification');

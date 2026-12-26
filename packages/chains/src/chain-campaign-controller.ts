@@ -1,33 +1,12 @@
-import { geometryContentHash } from './chain-a.ts';
 import { acquiredCampaignReport } from './chain-campaign-coverage.ts';
 import { type ChainAStudy } from './chain-a-study.ts';
-import { prepareAcquiredCampaign, campaignMethod, campaignMethodBundleSHA256, runChainCampaign, resumeChainCampaign, createCachedChainCampaign,
-  saveDeclaredCheckpoint, readDeclaredCheckpoint, type CampaignManifest, type CampaignProgress } from './chain-campaign.ts';
+import { prepareAcquiredCampaign, runChainCampaign, resumeChainCampaign, createCachedChainCampaign, syntheticCampaignManifest,
+  saveDeclaredCheckpoint, readDeclaredCheckpoint, type CampaignProgress } from './chain-campaign.ts';
 import { exportCampaignProject, reopenCampaignProject } from './chain-campaign-project.ts';
 import { freezeChain } from './chain-executor.ts';
 import { canonical } from '../../imports/src/json.ts';
 
-/** Hand-authored mathematical points only. No external source is resolved. */
-export async function syntheticCampaignManifest(): Promise<CampaignManifest> {
-  const definition: CampaignManifest['entries'][number]['definition'] = { schemaVersion: 1, id: 'finiteChain', nodes: [
-    { id: 'project', operator: 'project-finite-points@1', parameters: { indices: [0,1,2], name: 'triangle', binEdgesAngstrom: [0,3,4,5] }, binding: { input: 'geometry' } },
-    { id: 'histogram', operator: 'pair-distance-histogram@1', parameters: {}, binding: { node: 'project', port: 'result' } }
-  ], outputs: ['histogram'], limits: { maxNodes: 4, concurrency: 1, timeoutMs: 1000, runTimeoutMs: 5000 } };
-  async function geometry(id: string, x: number, y: number) {
-    const points = { coordinatesAngstrom: [[0,0,0],[x,0,0],[0,y,0]], siteLabels: ['A','B','C'] };
-    return { ...points, source: { id, representation: 'synthetic:' + id, dimensionality: 'finite-3d' as const,
-      sha256: await geometryContentHash(points, 'finite-3d') } };
-  }
-  const triangle = await geometry('triangle345', 3, 4), other = await geometry('triangleEqual', 2, 2);
-  const invalid = { ...triangle, source: { ...triangle.source, sha256: '0'.repeat(64) } };
-  const failed = await geometry('outsideOperatorRange', 201, 4);
-  return freezeChain({ schemaVersion: 1, id: 'declaredCampaign', method: campaignMethod, methodBundleSHA256: campaignMethodBundleSHA256,
-    policy: { duplicates: 'first-content-and-definition', concurrency: 1, minStartIntervalMs: 750 }, entries: [
-      { id: 'triangle', geometry: triangle, definition }, { id: 'repeat', geometry: triangle, definition },
-      { id: 'equal', geometry: other, definition }, { id: 'invalid', geometry: invalid, definition },
-      { id: 'outside', geometry: failed, definition }
-    ] });
-}
+export { syntheticCampaignManifest };
 type Handle = Awaited<ReturnType<typeof runChainCampaign>>;
 type Evidence = Handle['evidence'];
 type Services = { manifest: typeof syntheticCampaignManifest; run: typeof runChainCampaign; resume: typeof resumeChainCampaign;

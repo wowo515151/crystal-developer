@@ -13,10 +13,10 @@ export async function runBrowserHistogram(input, signal) {
 }
 
 /** Fixed browser graph host. No executable capability is read from a graph. */
-export function executeBrowserChainAGraph(definition, inputs, signal) {
+export function executeBrowserChainAGraph(definition, inputs, signal, observeAttempt = false) {
   const pool = browserHistogramSnapshot();
   if (pool.unavailable === pool.capacity) {
     return Promise.reject(Object.assign(new Error('RESOURCE_LIMIT'), { code: 'RESOURCE_LIMIT' }));
   }
-  return executeChainAGraph(definition, inputs, signal, scheduler, runBrowserHistogram);
+  return executeChainAGraph(definition, inputs, signal, scheduler, runBrowserHistogram, observeAttempt === true);
 }

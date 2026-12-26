@@ -1,3 +1,4 @@
+import { compareConditions } from './condition-history.mjs';
 import { bindProjectFeedback } from '../project-feedback.mjs';
 
 /** Read-only view of retained native evidence. Text never issues a live handle. */
@@ -7,6 +8,8 @@ export function mountGeneratedDiscoveryInspector(container, services) {
   root.innerHTML = `<p>Inspect saved generated-discovery evidence or a pasted research package. Results remain untrusted and hypothetical. Inspection cannot resume a campaign.</p>
     <button type="button" data-saved>Inspect current project evidence</button>
     <button type="button" data-export>Export current project research package</button>
+    <button type="button" data-study>Export project with reviewed requests and exclusions</button>
+    <p>Save the live campaign and review coverage first. The additional entry omits notes and values. The rest of the project is included. Paste the package here for read-only comparison.</p>
     <label>Exported whole-project package (copy explicitly) <textarea data-package rows="4" readonly></textarea></label>
     <label>Portable research package JSON <textarea data-text rows="4" maxlength="8388608"></textarea></label>
     <span data-error></span><button type="button" data-portable>Inspect pasted package</button>
@@ -97,12 +100,23 @@ export function mountGeneratedDiscoveryInspector(container, services) {
   });
   on('portable', 'click', async () => {
     const token = ++generation, text = get('text').value;
+    const captured = services.coverage?.(), active = services.current();
+    const revision = active?.state.project.revision;
     feedback.clear(); inspected = null; get('result').textContent = '';
     get('status').textContent = 'Inspecting package…';
     try {
       const result = await services.inspectPortable(text);
       if (!owns(token) || get('text').value !== text) return;
+      const now=services.coverage?.();
+      if (active!==services.current() || active?.state.project.revision!==revision ||
+          captured?.report!==now?.report || captured?.recordSHA256!==now?.recordSHA256) {
+        get('status').textContent='Active project or coverage changed. Inspect again.';
+        return;
+      }
+      const comparison=compareConditions(result.conditionHistory,now,active?.state.project);
       render({ projectId: result.originalProjectId, revision: result.revision,
+        conditionHistory:{comparison,authority:'none',inventory:'unverified or unavailable',
+          recorded:result.conditionHistory??null},
         packageSHA256: result.packageSHA256, authority: result.authority, executed: result.executed,
         entries: summary(result.evidence) });
       get('status').textContent = 'Package inspected as untrusted data. Nothing was imported or executed.';
@@ -112,22 +126,34 @@ export function mountGeneratedDiscoveryInspector(container, services) {
       get('status').textContent = 'Package could not be inspected.';
     }
   });
-  on('export', 'click', async () => {
+  async function prepare(withCoverage) {
     const token = ++generation, current = services.current();
     feedback.clear(); get('package').value = '';
     if (!current) { get('status').textContent = 'Open a project first.'; return; }
     const { id, revision } = current.state.project;
+    const captured=withCoverage?services.coverage?.():null;
+    if (withCoverage && !captured) {
+      get('status').textContent='Save a live campaign and review its current conditions before exporting coverage.';
+      return;
+    }
     const stillCurrent = () => owns(token) && services.current() === current &&
-      current.state.project.id === id && current.state.project.revision === revision;
+      current.state.project.id === id && current.state.project.revision === revision &&
+      (!withCoverage || services.coverage()?.report===captured.report &&
+        services.coverage()?.recordSHA256===captured.recordSHA256);
     get('status').textContent = 'Preparing the selected project package…';
     try {
-      const text = await services.exportPackage(current, id, revision, stillCurrent);
-      if (!stillCurrent()) return;
+      const text = await services.exportPackage(current, id, revision, stillCurrent, captured);
+      if (!stillCurrent()) {
+        if (owns(token)) get('status').textContent='Export cancelled after a change.';
+        return;
+      }
       get('package').value = text;
       get('status').textContent = 'Whole-project package ready to copy.';
     } catch {
-      if (stillCurrent()) get('status').textContent = 'The selected project package could not be exported.';
+      if (owns(token)) get('status').textContent = 'Project or selection changed, or the report could not be bound.';
     }
-  });
+  }
+  on('export','click',()=>prepare(false));
+  on('study','click',()=>prepare(true));
   return { invalidate, dispose() { if (disposed) return; disposed = true; ++generation; listeners.abort(); root.remove(); } };
 }

@@ -1,3 +1,4 @@
+import { conditionProjection } from '../generated-discovery/condition-history.mjs';
 import { createGeneratedDiscoveryProject } from '../../../apps/headless/src/generated-discovery-project-core.ts';
 import { canonical } from '../../../packages/imports/src/json.ts';
 import { sha256Text } from '../../../packages/chains/src/sha256.ts';
@@ -12,4 +13,4 @@ async function sourceIdentity() {
       engineVersion: 'unavailable', binaryIdentity: 'unavailable', build: workbenchBuildIdentity } };
 }
 export const { inspectGeneratedDiscoveryEvidence, planGeneratedDiscoveryEvidence, saveGeneratedDiscoveryEvidence,
-  exportGeneratedDiscoveryPackage, inspectGeneratedDiscoveryPackage } = createGeneratedDiscoveryProject(sourceIdentity);
+  exportGeneratedDiscoveryPackage, inspectGeneratedDiscoveryPackage } = createGeneratedDiscoveryProject(sourceIdentity, conditionProjection);

@@ -11,6 +11,11 @@ fieldset { min-width: 0; border: 1px solid #aebbc9; border-radius: .3rem; margin
 legend { font-weight: 650; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .4rem 1rem; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85rem; }
+#molecular-levels-panel textarea { display: block; width: 100%; padding: .5rem; font: .9rem/1.45 monospace; }
+#molecular-levels-panel .molecular-level-table { overflow: auto; max-height: 26rem; }
+#molecular-levels-panel table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+#molecular-levels-panel th, #molecular-levels-panel td { padding: .35rem .6rem; border-bottom: 1px solid #ccd5df; text-align: left; }
+#molecular-levels-panel th { position: sticky; top: 0; background: #f2f5f8; }
 details { margin: .6rem 0; }
 #status { padding: .7rem; background: #e1eaf4; overflow-wrap: anywhere; }
 p, li { overflow-wrap: anywhere; }
@@ -42,3 +47,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .chain-a-view [role="status"] { padding: .5rem; background: #e1eaf4; }
 .chain-a-view table { border-collapse: collapse; width: 100%; }
 .chain-a-view th, .chain-a-view td { border: 1px solid #b6c5d0; padding: .35rem .6rem; text-align: left; }
+#generated-discovery-campaign [data-table] { overflow: auto; max-height: 28rem; overflow-wrap: anywhere; }
+#generated-discovery-campaign [data-table] table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+#generated-discovery-campaign [data-table] :is(th, td) { padding: .45rem; text-align: left; vertical-align: top; border-bottom: 1px solid #b6c5d0; }
+#generated-discovery-campaign [data-table] th { background: #e1eaf4; }
+#generated-discovery-campaign [data-table] caption { text-align: left; padding: .5rem; }
+#generated-discovery-campaign [data-notes] { display: block; width: 100%; }
+#generated-discovery-campaign [data-options] label { display: block; }

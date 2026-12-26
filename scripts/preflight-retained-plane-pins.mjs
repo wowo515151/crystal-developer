@@ -2,6 +2,7 @@
 // Read-only pin audit. Reads only committed Git objects; it never trusts worktree bytes.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { ownedWorkbenchMemberDefinitions, ownedWorkbenchMemberPaths } from './owned-workbench-member-closure.mjs';
 
 const repo = process.argv[2] ?? '.';
 const commit = process.argv[3] ?? '';
@@ -62,34 +63,8 @@ function jsonBlob(path, contents) {
   try { return JSON.parse(contents.find(x => x.path === path).bytes.toString('utf8')); }
   catch (error) { throw new Error(`JSON_INVALID: ${path}: ${error.message}`); }
 }
-function memberPaths(manifest) {
-  if (manifest?.version !== 1 || !Array.isArray(manifest.modules) || !manifest.modules.length)
-    throw new Error('WORKBENCH_MANIFEST_SCHEMA');
-  const result = [];
-  for (const key of ['modules', 'assets', 'browserWorkers', 'notices']) {
-    if (manifest[key] !== undefined && !Array.isArray(manifest[key])) throw new Error(`WORKBENCH_${key}_SCHEMA`);
-    for (const item of manifest[key] ?? []) {
-      if (!item || typeof item.path !== 'string') throw new Error(`WORKBENCH_${key}_PATH_IDENTITY`);
-      result.push(item.path);
-    }
-  }
-  for (const key of ['entry', 'html', 'style']) if (manifest[key]) result.push(manifest[key].path);
-  for (const value of Object.values(manifest.standalone ?? {})) if (value && typeof value === 'object') result.push(value.path);
-  if (Array.isArray(manifest.standaloneChainB)) for (const value of manifest.standaloneChainB) result.push(value.path);
-  if (result.some(path => !safePath(path)) || new Set(result).size !== result.length)
-    throw new Error('WORKBENCH_MEMBER_MALFORMED_OR_DUPLICATE');
-  return result;
-}
-function memberDefinitions(manifest) {
-  const result = [];
-  for (const key of ['modules', 'assets', 'browserWorkers', 'notices'])
-    for (const item of manifest[key] ?? []) result.push({ path: item.path, sha256: item.sha256 });
-  for (const key of ['entry', 'html', 'style']) if (manifest[key]) result.push(manifest[key]);
-  for (const value of Object.values(manifest.standalone ?? {}))
-    if (value && typeof value === 'object') result.push(value);
-  if (Array.isArray(manifest.standaloneChainB)) result.push(...manifest.standaloneChainB);
-  return result;
-}
+const memberPaths = ownedWorkbenchMemberPaths;
+const memberDefinitions = ownedWorkbenchMemberDefinitions;
 
 const workflowPath = '.github/workflows/retained-plane-workbench.yml';
 const manifestPath = 'scripts/owned-workbench-manifest.json';

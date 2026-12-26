@@ -91,6 +91,8 @@ import { mountChainA } from '../chain-a/view.mjs';
 import { mountChainCampaign } from '../chain-campaign/view.mjs';
 import { mountChainAGraph } from '../chain-a-graph/view.mjs';
 import { prepareWorkbenchChainACapture } from '../chain-a/workbench-capture.mjs';
+import { projectPubChemCapture } from '../../../packages/chains/src/chain-a-study.ts';
+import { mountMolecularLevels } from './molecular-levels-view.mjs';
 import { searchCodCrystals, selectCodPeriodicGeometry } from './cod-crystal-lookup.mjs';
 import {
   mgoRouteReferenceId, mgoDolomiteRouteReferenceId,
@@ -161,12 +163,12 @@ const gpuJsView = mountGpuJsWorkbench(byId('gpujs-workbench-panel'), {
 window.addEventListener('pagehide', event => { if (!event.persisted) gpuJsView.dispose(); });
 const generatedDiscoveryView = mountGeneratedDiscoveryInspector(byId('generated-discovery-panel'), {
   current: () => session, inspectSaved: inspectGeneratedDiscoveryEvidence, inspectPortable: inspectGeneratedDiscoveryPackage,
-  exportPackage: exportGeneratedDiscoveryPackage
+  exportPackage: exportGeneratedDiscoveryPackage, coverage: () => discoveryCampaign.coverage()
 });
 window.addEventListener('pagehide', event => { if (!event.persisted) generatedDiscoveryView.dispose(); });
 const discoveryCampaign = mountGeneratedDiscoveryCampaign(byId('generated-discovery-campaign'), {
   current: () => session, createHost: () => createNativeGeneratedDiscovery({}), read: readIssuedGeneratedDiscovery,
-  choices: declaredCandidateChoices,
+  choices: declaredCandidateChoices, coverageChanged: () => generatedDiscoveryView.invalidate(),
   save: async (current, handle, id, revision, parent, selected) => {
     requireValue(!busy && !evidenceSaving && selected(), 'Project is busy or changed.');
     evidenceSaving = true;
@@ -1207,9 +1209,18 @@ byId('chain-a-acquire').addEventListener('click', async () => {
 });
 
 let moleculeResults = [], moleculeRequest, moleculeImageUrl, retainedMolecule;
+const molecularLevels = mountMolecularLevels(byId('molecular-levels-panel'), () => {
+  const cid = byId('molecule-result').value;
+  return retainedMolecule?.id === cid ? { cid, record: retainedMolecule } : null;
+}, async result => {
+  const { records: [record] } = await prepareWorkbenchChainACapture(result);
+  return { record, geometry: await projectPubChemCapture(record) };
+});
+window.addEventListener('pagehide', () => molecularLevels.selectionChanged());
 let handoffPending = false;
 function syncChainAUse() { byId('chain-a-use').disabled = !retainedMolecule || handoffPending; }
 function clearChainASelection() {
+  molecularLevels.selectionChanged();
   retainedMolecule = undefined; supersedeChainACapture();
   chainAView.setCapture(null, 'Select and retrieve a matching 3D PubChem SDF first.');
   syncChainAUse();
@@ -1272,7 +1283,7 @@ on('molecule-load', async () => {
     paragraph(target, 'PubChem CID ' + cid + ' · ' + result.metadata.geometryType + ' · ' + result.identityCheck);
     paragraph(target, result.metadata.coordinateUnits + ' · retrieved ' + result.metadata.retrievedAt + ' · ' + result.license);
     const link = document.createElement('a'); link.href = result.sourceUrl; link.textContent = 'PubChem compound record ' + cid; target.append(link);
-    display('molecule-raw', result.data); retainedMolecule = result; syncChainAUse();
+    display('molecule-raw', result.data); retainedMolecule = result; molecularLevels.selectionChanged(); syncChainAUse();
   });
 });
 let identityCapture;

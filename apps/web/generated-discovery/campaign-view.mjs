@@ -1,3 +1,5 @@
+import { mountConditionTable } from './condition-table.mjs';
+
 /** Explicit native campaign controls. Retained and pasted evidence never supplies a handle. */
 export function mountGeneratedDiscoveryCampaign(container, services) {
   const doc = container.ownerDocument, root = doc.createElement('div');
@@ -17,6 +19,8 @@ export function mountGeneratedDiscoveryCampaign(container, services) {
   let choices = [], handle = null, request = null, controller = null, generation = 0;
   let running = false, saving = false, disposed = false, saved = null, project = services.current();
   let projectRevision = project?.state.project.revision;
+  const study = mountConditionTable(root, () => handle && services.read(handle),
+    services.conditionReader, services.coverageChanged);
   const on = (name, event, fn) => get(name).addEventListener(event, fn, { signal: listeners.signal });
   const status = text => { get('status').textContent = text; };
   function controls() {
@@ -28,6 +32,7 @@ export function mountGeneratedDiscoveryCampaign(container, services) {
     get('save').disabled = running || saving || !handle || !current || saved?.handle === handle;
   }
   function reset() {
+    study.replace(null);
     ++generation; controller?.abort(); controller = null; running = false;
     handle = null; request = null; saved = null; get('result').textContent = '';
     if (!disposed) { status('Start a new campaign explicitly.'); controls(); }
@@ -42,6 +47,7 @@ export function mountGeneratedDiscoveryCampaign(container, services) {
   }
   function show() {
     const e = services.read(handle);
+    study.replace(e);
     get('result').textContent = JSON.stringify({ scope: e.scope, evidenceSHA256: e.evidenceSHA256,
       accounting: e.accounting, rows: e.rows.map(row => ({ id: row.id, domain: row.domain,
         status: row.status, reason: row.reason, outcomes: row.decisions.map(d => ({ candidateId: d.candidateId, outcome: d.outcome, reason: d.reason })) })) }, null, 2);
@@ -58,6 +64,7 @@ export function mountGeneratedDiscoveryCampaign(container, services) {
       request = { method: 'generated-discovery-campaign@1', id: 'discovery:' + key,
         entries: ['photovoltaic','thermoelectric','ceramic'].map(domain => ({ id: domain, domain, selection })) };
     }
+    study.replace(null);
     const token = ++generation, previous = handle, captured = request;
     controller = new AbortController(); running = true; controls(); status('Running bounded native campaign…');
     try {
@@ -102,6 +109,14 @@ export function mountGeneratedDiscoveryCampaign(container, services) {
       option.textContent = choice.label; get('choice').append(option); });
     status('Start a new campaign explicitly.'); controls();
   }).catch(() => { if (!disposed) { status('Declared choices unavailable.'); controls(); } });
-  return { projectChanged, dispose() { if (disposed) return; disposed = true; ++generation;
-    controller?.abort(); listeners.abort(); root.remove(); } };
+  function coverage() {
+    const active=services.current();
+    if (disposed || running || saving || !handle || !active || active!==project ||
+        active.state.project.revision!==projectRevision || saved?.handle!==handle) return null;
+    const report=study.coverage();
+    if(!report) return null;
+    return {projectId:project.state.project.id,revision:projectRevision,recordSHA256:saved.sha256,report};
+  }
+  return { projectChanged, coverage, dispose() { if (disposed) return; disposed = true; ++generation;
+    study.dispose(); controller?.abort(); listeners.abort(); root.remove(); } };
 }

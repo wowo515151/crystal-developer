@@ -1,6 +1,7 @@
 import { bindProjectFeedback } from '../project-feedback.mjs';
 import { ChainAGraphController } from '../../../packages/chains/src/chain-a-graph-controller.ts';
 import { executeBrowserChainAGraph } from '../../../packages/runner/src/browser-histogram-host.mjs';
+import { graphInspectionLines } from '../../../packages/chains/src/graph-study-observation.ts';
 
 /** Shared view of the fixed two-branch graph. Each mount owns its controller. */
 export function mountChainAGraph(container, { prefix = '', saveEvidence } = {}) {
@@ -20,6 +21,14 @@ export function mountChainAGraph(container, { prefix = '', saveEvidence } = {}) 
     <button ${part('cancel')} type="button" disabled>Cancel</button>
     ${saveEvidence ? `<button ${part('save-evidence')} type="button" disabled>Save evidence to open project</button>` : ''}
     <p ${part('status')} role="status" aria-live="polite">Ready.</p>
+    <section ${part('progress')} hidden>
+      <h3>Node outcomes in graph order</h3>
+      <ol ${part('rows')}></ol>
+      <details><summary>Inspect this attempt</summary>
+        <p>Checked locally for this attempt. These hashes record identity only and grant no restart or reuse permission.</p>
+        <pre ${part('receipt')}></pre>
+      </details>
+    </section>
     <h3>Graph and source bindings</h3><pre ${part('identity')}>No graph retained.</pre>
     <label>Inspect retained node <select ${part('selection')} disabled></select></label>
     <pre ${part('selected')}></pre>
@@ -33,7 +42,9 @@ export function mountChainAGraph(container, { prefix = '', saveEvidence } = {}) 
     </fieldset>`;
   container.replaceChildren(root);
   const el = name => root.querySelector(`[data-part="${name}"]`);
-  const listeners = new AbortController(), controller = new ChainAGraphController(executeBrowserChainAGraph);
+  const listeners = new AbortController();
+  const controller = new ChainAGraphController((definition, inputs, signal) =>
+    executeBrowserChainAGraph(definition, inputs, signal, true));
   let disposed = false, generation = 0, saving = false, reopening = false;
   const current = token => !disposed && token === generation;
   const status = message => { el('status').textContent = message; };
@@ -55,8 +66,25 @@ export function mountChainAGraph(container, { prefix = '', saveEvidence } = {}) 
       selection: evidence.selection, definition, outcome: node }, null, 2);
   }
   function render() {
-    const evidence = controller.state.evidence;
-    if (!evidence) { controls(); return; }
+    const { evidence, inspection } = controller.state;
+    el('progress').hidden = !inspection;
+    el('rows').replaceChildren();
+    el('receipt').textContent = '';
+    if (inspection) {
+      const summary = graphInspectionLines(inspection);
+      el('receipt').textContent = summary.details;
+      for (const line of summary.rows) {
+        const item = document.createElement('li');
+        item.textContent = line;
+        el('rows').append(item);
+      }
+    }
+    if (!evidence) {
+      el('selection').replaceChildren(); el('selected').textContent = '';
+      el('identity').textContent = 'No graph available for export.';
+      el('collection').textContent = 'Collection withheld.';
+      controls(); return;
+    }
     const result = evidence.result;
     el('identity').textContent = JSON.stringify({ trust: evidence.imported ? 'integrity-checked-untrusted' : 'native',
       definitionSHA256: result.definitionSHA256, inputsSHA256: result.inputsSHA256,
@@ -85,7 +113,10 @@ export function mountChainAGraph(container, { prefix = '', saveEvidence } = {}) 
     const token = ++generation, pending = controller.run(el('preset').value);
     controls(); status('Running declared graph.');
     try {
-      if (await pending && current(token)) { render(); status('Graph outcomes retained.'); }
+      if (await pending && current(token)) {
+        render();
+        status(controller.state.evidence ? 'Graph outcomes retained.' : 'Cancelled. Completed rows remain visible. Outputs withheld.');
+      }
     } catch (error) { if (current(token)) status('Graph rejected: ' + error.message); }
     finally { if (current(token)) controls(); }
   });

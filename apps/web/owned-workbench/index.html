@@ -38,6 +38,33 @@
       <img id="molecule-image" alt="" hidden>
       <div id="molecule-image-data"></div>
       <details><summary>Retrieved SDF text</summary><pre id="molecule-raw"></pre></details>
+      <section id="molecular-levels-panel" data-independent-chain-view>
+        <h3>Inspect supplied molecular orbital levels</h3>
+        <p>Use a local selection and a separate report. The current molecule control reads the retained 3D SDF from this session. It does not request new data.</p>
+        <button type="button" data-levels="example">Load synthetic example</button>
+        <button type="button" data-levels="current">Use current 3D molecule</button>
+        <p>For an authored record, replace the example identity, atoms and calculation settings. For retained data, use the exact ordered coordinates. Confirm charge, multiplicity, electron scope, method, basis and runtime independently.</p>
+        <label>Selected molecule and calculation JSON
+          <textarea rows="9" maxlength="2097152" spellcheck="false" data-levels="selection"></textarea></label>
+        <label>Supplied report JSON with its own selection
+          <textarea rows="9" maxlength="2097152" spellcheck="false" data-levels="report"></textarea></label>
+        <p>Use null for missing occupation values or energy context. The example shows the required fields. Changing coordinates requires a matching report.</p>
+        <button type="button" data-levels="inspect">Inspect levels</button>
+        <button type="button" data-levels="cancel" disabled>Cancel inspection</button>
+        <button type="button" data-levels="clear">Clear level inputs</button>
+        <p data-levels="status" role="status">Load the synthetic example or supply both records.</p>
+        <div data-levels="output" hidden>
+          <p data-levels="context"></p>
+          <p data-levels="summary"></p>
+          <div class="molecular-level-table">
+            <table><caption>Original level order by spin channel</caption>
+              <thead><tr><th scope="col">Spin</th><th scope="col">Index</th><th scope="col">Energy</th><th scope="col">Occupation</th><th scope="col">Capacity</th><th scope="col">State</th></tr></thead>
+              <tbody data-levels="rows"></tbody>
+            </table>
+          </div>
+          <details><summary>Selection and report provenance</summary><pre data-levels="identity"></pre></details>
+        </div>
+      </section>
       <h3>PubChem chemical identity capture</h3>
       <p>Explicitly request up to 16 public CIDs. Provider CID association does not validate atom mapping, hydrogen, charge, stereochemistry or normalization. Review item-specific rights before sharing. Data source PubChem, NCBI. See the <a href="https://www.ncbi.nlm.nih.gov/home/about/policies/">NCBI policies and disclaimers</a>.</p>
       <label>Public CIDs, comma separated <input id="identity-cids" maxlength="175" placeholder="962,241"></label>
@@ -152,7 +179,124 @@
       <p id="retained-search-help">Use a record ID fragment or an exact file number after file:. Use elements:Ti O to include other elements or only:Ti O to exclude them. Enter sites:2 for two sites or sites:2..6 for an inclusive range. Formula and method filters also apply.</p>
       <label>Structure <select data-part="structure"><option value="">Select a retained structure</option></select></label>
       <div data-part="electronic" hidden></div>
+      <section data-part="electronic-chooser" aria-label="Retained electronic output chooser">
+        <h3>Retained electronic output chooser</h3>
+        <p>Browse exact retained records or filter the existing filename index by method. Discovery reads retained metadata only. Archives stay unopened, caller evidence is not inferred, and zero electronic models are admitted.</p>
+        <label>Selection order
+          <select data-part="electronic-chooser-mode">
+            <option value="record-first">Record first</option>
+            <option value="method-first">Method first</option>
+          </select>
+        </label>
+        <label>Desired output
+          <select data-part="electronic-chooser-output-select">
+            <option value="catalogue">Retained crystal records</option>
+            <option value="orbital">Band and orbital projection</option>
+            <option value="orbital-coverage">Periodic orbital coverage report</option>
+            <option value="transport-review">Successive bulk transport declarations</option>
+            <option value="subspace-review">Complete degenerate-subspace comparison</option>
+            <option value="density">Single-state density</option>
+            <option value="spectrum">Site and orbital spectral interval</option>
+            <option value="motion">Supplied electron-motion arithmetic</option>
+            <option value="transport">Bulk transport</option>
+            <option value="dynamics">Electron dynamics</option>
+          </select>
+        </label>
+        <button type="button" data-part="electronic-chooser-inspect">Inspect current exact scope</button>
+        <p data-part="electronic-chooser-status" role="status" aria-live="polite">Refresh the chooser after selecting a record or changing the existing search filters.</p>
+        <p data-part="electronic-chooser-description"></p>
+        <table>
+          <caption>Exact retained record choices; filename matches are identifiers only</caption>
+          <thead><tr><th scope="col">Record ID</th><th scope="col">Formula</th><th scope="col">Sites</th><th scope="col">Method index</th><th scope="col">Exact selection</th></tr></thead>
+          <tbody data-part="electronic-chooser-rows"></tbody>
+        </table>
+      </section>
+      <details data-part="dftb-review">
+        <summary>Check DFTB+ parameter coverage</summary>
+        <p>Paste parameter declarations to see which element terms and ordered pairs are covered. This panel cannot open files, verify rights or run a calculation.</p>
+        <label>Structure source
+          <select data-part="dftb-source">
+            <option value="retained">Current inspected crystal</option>
+            <option value="supplied">Supplied molecule or periodic structure metadata</option>
+          </select>
+        </label>
+        <p data-part="dftb-identity">Inspect the selected crystal to bind the structure and site order.</p>
+        <label>Structure request JSON
+          <textarea data-part="dftb-structures" rows="6" maxlength="1048576" spellcheck="false" aria-describedby="dftb-input-help"></textarea>
+        </label>
+        <label>Parameter releases JSON
+          <textarea data-part="dftb-releases" rows="7" maxlength="1048576" spellcheck="false" aria-describedby="dftb-input-help"></textarea>
+        </label>
+        <p id="dftb-input-help">Supply a JSON array of release declarations. For an inspected cell, supply one object with level, charge, spin, outputs and purpose. The cell supplies the 3D boundary and every site. For other structures, supply an array of exact requests including site IDs and element symbols. Combined input is limited to 1 MiB.</p>
+        <label>Start with
+          <select data-part="dftb-direction">
+            <option value="structure">Record first</option>
+            <option value="release">Method release first</option>
+          </select>
+        </label>
+        <button type="button" data-part="dftb-index">List supplied choices</button>
+        <label>Exact record or release
+          <select data-part="dftb-choice" disabled></select>
+        </label>
+        <button type="button" data-part="dftb-run" disabled>Review parameter coverage</button>
+        <button type="button" data-part="dftb-cancel" disabled>Cancel review</button>
+        <button type="button" data-part="dftb-clear">Clear declarations and results</button>
+        <p data-part="dftb-status" role="status" aria-live="polite">No parameter release is loaded.</p>
+        <pre data-part="dftb-report" aria-label="DFTB+ coverage and exclusions"></pre>
+      </details>
+      <details data-part="periodic-coverage" aria-describedby="periodic-coverage-help">
+        <summary>Review supplied periodic electronic metadata</summary>
+        <p id="periodic-coverage-help">One shared intake calls the existing coverage, transport or complete-subspace reader selected below. Structure, pack and exact active selection are bound from the inspected retained source. Only already supplied caller metadata is reviewed; no archive is opened, no solver runs, and no electronic model is admitted.</p>
+        <label>Review type
+          <select data-part="periodic-review-kind">
+            <option value="coverage">Sampled projection coverage</option>
+            <option value="transport">Successive bulk transport declarations</option>
+            <option value="subspace">Complete degenerate-subspace comparison</option>
+            <option value="materials-products">Materials Cloud calculation products</option>
+          </select>
+        </label>
+        <label>Caller supplied review JSON
+          <textarea data-part="periodic-coverage-input" rows="9" maxlength="2097152" spellcheck="false" autocomplete="off" aria-describedby="periodic-coverage-input-help"></textarea>
+        </label>
+        <p id="periodic-coverage-input-help">Coverage mode takes one candidate array. Transport mode takes {"selected":…, "reports":[…]}. Subspace mode takes {"selection":…, "records":[left,right]}. Materials Cloud product mode takes {"selection":…, "candidates":[…], "retain":…, "purpose":"local-review"}. Its exact record and workflow are caller supplied; its structure and pack must match the active retained selection. Workflow labels do not count as calculation children. The eight retained parent labels are not auto-filled, and missing child identities remain explicit gaps. Hamiltonian, displacement, Wannier, total-charge and state grids remain separate declarations, and each member's rights status is reported separately. Only normalized metadata is inspected; no archive or file bytes are opened.</p>
+        <fieldset data-part="materials-product-controls" hidden>
+          <legend>Filter inspected declarations</legend>
+          <label>Candidate row <select data-part="materials-product-selection"><option value="all">All supplied rows</option></select></label>
+          <label>Filter by record, workflow, calculation, product kind or reason <input data-part="materials-product-filter" type="search" maxlength="160" autocomplete="off"></label>
+          <p>These controls filter the already inspected retained metadata. Candidate identities and hidden duplicate checks run on the full supplied input first.</p>
+        </fieldset>
+        <button type="button" data-part="inspect-periodic-coverage" disabled>Inspect supplied review</button>
+        <button type="button" data-part="cancel-periodic-coverage" disabled>Cancel pending review</button>
+        <button type="button" data-part="clear-periodic-coverage">Clear supplied bytes and report</button>
+        <p data-part="periodic-coverage-status" role="status" aria-live="polite">Inspect the selected source cell before supplying a periodic coverage request.</p>
+        <pre data-part="periodic-coverage-report" aria-label="Periodic orbital coverage report"></pre>
+      </details>
+      <section data-part="electronic-invalidation" aria-label="Electronic study dependency invalidation preview" aria-describedby="electronic-invalidation-help">
+        <h3>Electronic study dependency preview</h3>
+        <p id="electronic-invalidation-help">When an exact study identity or supplied input changes, the shared typed chain planner previews affected outputs and reasons before any output can be reused. Independent branches still require integrity recheck. This is dependency metadata only; it runs no solver and creates no result.</p>
+        <p data-part="electronic-invalidation-status" role="status" aria-live="polite">Edit a supplied study input to preview its exact dependency effects.</p>
+        <ol data-part="electronic-invalidation-rows" aria-label="Affected and preserved output branches"></ol>
+        <button type="button" data-part="electronic-invalidation-cancel" disabled>Cancel pending preview</button>
+        <button type="button" data-part="electronic-invalidation-reset">Reset preview display</button>
+      </section>
       <button type="button" data-part="inspect-cell" disabled>Inspect source cell and sites</button>
+      <section data-part="capability-chooser" aria-label="Crystal output capability chooser">
+        <h3>Choose an output</h3>
+        <p data-part="capability-context" role="status" aria-live="polite">Select a retained record, then inspect its source cell.</p>
+        <label>Desired output
+          <select data-part="capability-output">
+            <option value="orbital">Site and orbital bands</option>
+            <option value="group">Complete degenerate-subspace sum</option>
+            <option value="density">Supplied state density</option>
+            <option value="spectrum">Supplied energy interval</option>
+            <option value="motion">Supplied motion arithmetic</option>
+            <option value="transport">Bulk transport</option>
+            <option value="dynamics">Native electron dynamics</option>
+          </select>
+        </label>
+        <p data-part="capability-status" role="status" aria-live="polite"></p>
+        <button type="button" data-part="capability-route">Go to this output</button>
+      </section>
       <section data-part="electronic-eligibility" aria-label="Electronic method eligibility">
         <h3>Electronic method prerequisites</h3>
         <p>Inspect the exact selected record against the shared JARVIS-WTB prerequisites. This reads retained source metadata only; archive files and electronic models are not opened.</p>
@@ -206,7 +350,7 @@
           <p>Check a full-cell declaration first. Compare the binding below with the binding recorded when your rows were prepared. Never attach a new binding to old weights.</p>
           <label>Selection and ordered declarations (read only)
             <textarea data-part="projection-pin" rows="3" readonly></textarea></label>
-          <p>Provide JSON with binding (the exact string above), convention "exclusive-diagonal-fractions@1", energyUnit "eV", energyZero (named reference), evidence and rows. Each row needs k (three fractional values from −0.5 inclusive to 0.5 exclusive), spin ("up", "down" or "unspecified"), band (positive integer), energy and weights in orbital index order. Each weight must be between 0 and 1. The sum may be less than 1.</p>
+          <p>Version 1 accepts convention "exclusive-diagonal-fractions@1" with energyUnit "eV", energyZero, evidence and rows containing fractional k, explicit spin, band, energy and weights in orbital index order. Version 2 accepts convention "spinor-total-fractions@2", projectionSemantics "exclusive-total-spinor-fractions", spinRepresentation "total-spinor-no-axis", wavevectorConvention "fractional-reciprocal-3d", energyUnit "eV", energyZero, sourceEvidence (calculationId, fileSHA256, note), and rows with fractional k, band, energy and fractions in the same ordered basis. V2 rows never have a spin field. A complete declared degenerate group repeats degeneracyGroup {id, multiplicity, complete:true, memberIndex} on every member row at the same k and energy. V2 reports total spinor fractions, omitted weight and the bounded group sum; no spin-axis split, interpolation, motion inference or rights determination is performed.</p>
           <label>Source-bound projected rows
             <textarea data-part="projection-input" rows="7" maxlength="65536" spellcheck="false"></textarea></label>
           <button type="button" data-part="inspect-projection">Inspect supplied bands</button>
@@ -233,6 +377,59 @@
               <tbody data-part="projection-points"></tbody>
             </table>
             <p>Points follow input order. Band numbers can change character at crossings. These samples alone cannot establish velocities or a transport mesh.</p>
+            <details data-part="motion-inspector">
+              <summary>Optional electron-motion arithmetic check</summary>
+              <p>Enter user-declared gradient, velocity and six plus/minus energies in the documented JSON format. The check compares these declarations with the selected structure, source evidence, k point, band, spin convention and energy zero. It performs metadata and arithmetic checks only; it does not establish electron dynamics, a physical velocity or transport.</p>
+              <button type="button" data-part="motion-example">Load synthetic v2 example for the selected row</button>
+              <label>Electron-motion claim JSON
+                <textarea data-part="motion-input" rows="10" maxlength="65536" spellcheck="false" autocomplete="off" aria-describedby="motion-limit"></textarea>
+              </label>
+              <p id="motion-limit">Editing this input clears the previous check. V1 projection reports have no source-file hash and will be withheld for projection matching.</p>
+              <button type="button" data-part="check-motion">Check supplied motion claim</button>
+              <p data-part="motion-status" role="status" aria-live="polite">No motion claim checked.</p>
+              <table>
+                <caption>Declared and finite-difference Cartesian components · arithmetic only</caption>
+                <thead><tr><th scope="col">Axis</th><th scope="col">Declared gradient (eV·Å)</th><th scope="col">Finite-difference gradient (eV·Å)</th><th scope="col">Gradient difference (eV·Å)</th><th scope="col">Velocity from gradient (m/s)</th><th scope="col">Declared velocity (m/s)</th><th scope="col">Velocity difference (m/s)</th></tr></thead>
+                <tbody data-part="motion-values"></tbody>
+              </table>
+            </details>
+            <details data-part="state-density-inspector">
+              <summary>Optional supplied real-space state-density plane</summary>
+              <p>Provide one scalar single-state probability density in Å⁻³ for a full periodic retained cell. The checker binds the declared product and digest to the selected structure and one exact inspected v2 total-spinor band row. It does not accept total charge, arbitrary pseudocharge, spin magnetization or motion fields, and it does not run or qualify a solver. The declared cell origin and source identity remain unverified.</p>
+              <button type="button" data-part="density-example">Load synthetic v2 state-density example</button>
+              <label>State-density product and sample request JSON
+                <textarea data-part="density-input" rows="9" maxlength="4194304" spellcheck="false" autocomplete="off" aria-describedby="density-limit"></textarea>
+              </label>
+              <p id="density-limit">The local metadata check is bounded to 4 MiB, 262,144 grid points, 128 requested point samples and 1,024 rendered plane cells. Editing clears the old density result only.</p>
+              <button type="button" data-part="check-density">Check supplied state-density metadata</button>
+              <p data-part="density-status" role="status" aria-live="polite">No supplied state-density product checked.</p>
+              <p data-part="density-summary"></p>
+              <table>
+                <caption>Requested cell-centered samples in fractional and Cartesian coordinates</caption>
+                <thead><tr><th scope="col">Flat index</th><th scope="col">Fractional cell coordinate</th><th scope="col">Cartesian coordinate (Å)</th><th scope="col">Density (Å⁻³)</th></tr></thead>
+                <tbody data-part="density-samples"></tbody>
+              </table>
+              <svg data-part="density-plane-svg" width="640" height="440" role="img" aria-label="No state-density plane rendered."></svg>
+            </details>
+            <details data-part="spectral-density-inspector">
+              <summary>Optional supplied pre-binned spectral interval</summary>
+              <p>Paste a declared total and exclusive partial density product bound to this retained cell and inspected v2 basis. Load the product’s exact eV edges, choose an interval and use the currently selected site and orbital. Values and source identity are user-declared and unverified; this does not calculate a density of states.</p>
+              <label>Pre-binned spectral product JSON
+                <textarea data-part="spectral-product" rows="9" maxlength="4194304" spellcheck="false" autocomplete="off" aria-describedby="spectral-limit"></textarea>
+              </label>
+              <p id="spectral-limit">At most 512 bins and 4 MiB. The interval must use exact supplied edges. Editing or changing the selected basis clears this result.</p>
+              <button type="button" data-part="load-spectral-edges">Load exact energy edges</button>
+              <label>From (eV) <select data-part="spectral-from"></select></label>
+              <label>To (eV, exclusive) <select data-part="spectral-to"></select></label>
+              <button type="button" data-part="check-spectral">Inspect selected orbital interval</button>
+              <p data-part="spectral-status" role="status" aria-live="polite">No supplied spectral interval checked.</p>
+              <p data-part="spectral-summary"></p>
+              <table>
+                <caption>Supplied bin counts; omitted from selected orbital and outside all supplied partial channels are distinct</caption>
+                <thead><tr><th scope="col">Bin</th><th scope="col">Lower (eV)</th><th scope="col">Upper (eV)</th><th scope="col">Total (states/cell)</th><th scope="col">Selected orbital (states/cell)</th><th scope="col">Omitted from selected (states/cell)</th><th scope="col">Outside supplied partial channels (states/cell)</th></tr></thead>
+                <tbody data-part="spectral-rows"></tbody>
+              </table>
+            </details>
           </fieldset>
         </details>
         <details data-part="basis-review" hidden>
