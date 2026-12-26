@@ -40,6 +40,7 @@ jobs:
             '/packages/sdk/src/cafes-catalogue-agent.mjs' \
             '/apps/headless/src/native-cafes-catalogue.mjs' \
             '/packages/data/src/cafes-catalogue-selection.mjs' \
+            '/packages/data/src/cafes-frontier-groups.mjs' \
             '/dataviewer/clients/cafes-spatial-catalogue.mjs' \
             '/electronic-pipeline/fixtures/cafes-qm9/catalogue/catalogue.json' \
             '/electronic-pipeline/fixtures/cafes-qm9/catalogue/samples/qm9_000001__frame-000217.json.gz' \
