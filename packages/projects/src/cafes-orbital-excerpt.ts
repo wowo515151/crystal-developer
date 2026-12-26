@@ -17,9 +17,20 @@ export interface CafesOrbitalExcerptRequest {
   sourceRecordSHA256: string;
   columns: number[];
 }
+export interface CafesOrbitalExcerptExportOptions {
+  signal?: AbortSignal;
+  /** Return false when the owning UI selection changed while async work was pending. */
+  isSelectionCurrent?: (selection: Readonly<CafesOrbitalExcerptRequest>) => boolean;
+}
+function checkExport(options: CafesOrbitalExcerptExportOptions, selected: Readonly<CafesOrbitalExcerptRequest>): void {
+  if (options.signal?.aborted) fail('CANCELLED');
+  const current = options.isSelectionCurrent?.(selected);
+  if (options.signal?.aborted) fail('CANCELLED');
+  if (current === false) fail('STALE_SELECTION');
+}
 
 /** Opt-in, bounded excerpt from the retained local CAFES RHF table. No evaluator or solver is loaded. */
-export async function createCafesOrbitalExcerpt(request: CafesOrbitalExcerptRequest, createdAt = '2026-12-26T00:00:00.000Z') {
+export async function createCafesOrbitalExcerpt(request: CafesOrbitalExcerptRequest, createdAt = '2026-12-26T00:00:00.000Z', options: CafesOrbitalExcerptExportOptions = {}) {
   exact(request, ['sampleId', 'sourceRecordSHA256', 'columns']);
   if (typeof request.sampleId !== 'string' || !SAMPLE.test(request.sampleId) ||
       typeof request.sourceRecordSHA256 !== 'string' || !HASH.test(request.sourceRecordSHA256) ||
@@ -27,7 +38,9 @@ export async function createCafesOrbitalExcerpt(request: CafesOrbitalExcerptRequ
       request.columns.some((value, index) => !Number.isSafeInteger(value) || value < 1 || value > 4096 || (index > 0 && value <= request.columns[index - 1]!))) fail('VALIDATION_FAILED');
   const selected = { sampleId: request.sampleId, sourceRecordSHA256: request.sourceRecordSHA256, columns: [...request.columns] };
   if (typeof createdAt !== 'string' || !Number.isFinite(Date.parse(createdAt))) fail('VALIDATION_FAILED');
-  const source = await listNativeCafesOrbitalLevels(selected.sampleId);
+  checkExport(options, selected);
+  const source = await listNativeCafesOrbitalLevels(selected.sampleId, options.signal);
+  checkExport(options, selected);
   if (source.sampleId !== selected.sampleId || source.method !== 'source RHF' || source.sourceRecordSHA256 !== selected.sourceRecordSHA256) fail('SOURCE_IDENTITY_MISMATCH');
   if (selected.columns.some(index => index > source.rows.length)) fail('COLUMN_OUT_OF_RANGE');
   const sourceNotice = {
@@ -78,13 +91,17 @@ export async function createCafesOrbitalExcerpt(request: CafesOrbitalExcerptRequ
     ]
   };
   const sealed = await sealResearchPackage(draft, sha256Text);
-  await inspectCafesOrbitalExcerpt(sealed.text);
+  checkExport(options, selected);
+  await inspectCafesOrbitalExcerpt(sealed.text, options.signal);
+  checkExport(options, selected);
   return sealed;
 }
 
 /** Strictly inspect the generic research package as this excerpt profile; unknown/private fields are rejected. */
-export async function inspectCafesOrbitalExcerpt(text: string) {
+export async function inspectCafesOrbitalExcerpt(text: string, signal?: AbortSignal) {
+  if (signal?.aborted) fail('CANCELLED');
   const { manifest } = await validateResearchPackageJSON(text, sha256Text);
+  if (signal?.aborted) fail('CANCELLED');
   if (manifest.entries.length !== 4 || manifest.dependencies.length !== 2 || manifest.completeness.state !== 'incomplete' ||
       manifest.completeness.dependencyInventory !== 'incomplete' ||
       manifest.replayCompatibility.state !== 'not-assessed' || manifest.replayCompatibility.runtime !== null) fail('EXCERPT_PROFILE_REJECTED');
@@ -119,7 +136,8 @@ export async function inspectCafesOrbitalExcerpt(text: string) {
   if (payload.notice.releaseAuthorization !== 'not-assessed' || payload.notice.scientificScope !== 'Stored RHF columns in source order. No spin assignment, frontier inference or grid evaluation.' ||
       !Array.isArray(provenance.missingSourceFields) || canonical(provenance.missingSourceFields) !== canonical(['spin', 'energyReference', 'frontier']) ||
       !record(history.data) || history.data.schema !== 'cafes-orbital-excerpt-events@1' || canonical(history.data.completed) !== '[]') fail('EXCERPT_PROFILE_REJECTED');
-  const retained = await listNativeCafesOrbitalLevels(selection.sampleId as string);
+  const retained = await listNativeCafesOrbitalLevels(selection.sampleId as string, signal);
+  if (signal?.aborted) fail('CANCELLED');
   const expectedSource = {
     sourceRecordSHA256: retained.sourceRecordSHA256, catalogueSHA256: retained.catalogueSHA256,
     shardSHA256: retained.shardSHA256, compressedSHA256: retained.compressedSHA256,
@@ -137,13 +155,18 @@ export async function inspectCafesOrbitalExcerpt(text: string) {
   return { manifest, selection: selection as unknown as CafesOrbitalExcerptRequest, excerpt: payload };
 }
 
-export async function encodeCafesOrbitalExcerptZip(text: string): Promise<Uint8Array> {
-  const { manifest } = await inspectCafesOrbitalExcerpt(text);
-  return encodeResearchPackageZip(manifest, sha256Text);
+export async function encodeCafesOrbitalExcerptZip(text: string, options: CafesOrbitalExcerptExportOptions = {}): Promise<Uint8Array> {
+  const { manifest, selection: selected } = await inspectCafesOrbitalExcerpt(text, options.signal);
+  checkExport(options, selected);
+  const bytes = await encodeResearchPackageZip(manifest, sha256Text);
+  checkExport(options, selected);
+  return bytes;
 }
 
-export async function inspectCafesOrbitalExcerptZip(bytes: Uint8Array) {
+export async function inspectCafesOrbitalExcerptZip(bytes: Uint8Array, signal?: AbortSignal) {
+  if (signal?.aborted) fail('CANCELLED');
   const decoded = await decodeResearchPackageZip(bytes, sha256Text);
-  const checked = await inspectCafesOrbitalExcerpt(decoded.text);
+  if (signal?.aborted) fail('CANCELLED');
+  const checked = await inspectCafesOrbitalExcerpt(decoded.text, signal);
   return { ...checked, archiveBytes: decoded.archiveBytes, archiveSHA256: decoded.archiveSHA256 };
 }

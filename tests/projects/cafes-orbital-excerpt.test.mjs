@@ -51,6 +51,31 @@ test('identity mismatch, duplicate or unsorted columns, and bounds are rejected'
   await assert.rejects(() => createCafesOrbitalExcerpt({ sampleId, sourceRecordSHA256, columns: [1], privateHistory: ['x'] }), hashError('VALIDATION_FAILED'));
 });
 
+test('interrupted export and changed selection cannot return a sealed package', async () => {
+  const request = { sampleId, sourceRecordSHA256, columns: [1, 2, 5] };
+  let checks = 0;
+  await assert.rejects(() => createCafesOrbitalExcerpt(request, undefined, {
+    isSelectionCurrent: () => ++checks < 2
+  }), hashError('STALE_SELECTION'));
+  assert.equal(checks, 2, 'selection is checked again after retained source I/O');
+
+  const controller = new AbortController(); checks = 0;
+  await assert.rejects(() => createCafesOrbitalExcerpt(request, undefined, {
+    signal: controller.signal,
+    isSelectionCurrent: () => { if (++checks === 2) controller.abort(); return true; }
+  }), hashError('CANCELLED'));
+  assert.equal(checks, 2, 'cancellation is observed at the async source boundary');
+});
+
+test('ZIP export withholds bytes when the owning selection changes during async encoding', async () => {
+  const sealed = await createCafesOrbitalExcerpt({ sampleId, sourceRecordSHA256, columns: [1, 2, 5] });
+  let checks = 0;
+  await assert.rejects(() => encodeCafesOrbitalExcerptZip(sealed.text, {
+    isSelectionCurrent: () => ++checks < 2
+  }), hashError('STALE_SELECTION'));
+  assert.equal(checks, 2, 'selection is rechecked after archive construction');
+});
+
 test('specialized inspector rejects omitted and smuggled private fields after valid generic resealing', async () => {
   const base = await createCafesOrbitalExcerpt({ sampleId, sourceRecordSHA256, columns: [1, 4] });
   for (const mutate of [
