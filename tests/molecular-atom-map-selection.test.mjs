@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { checkMolecularAtomMapSelection } from '../packages/chains/src/molecular-atom-map-selection.mjs';
+
+const sha = character => character.repeat(64);
+const atom = (atomicNumber, overrides = {}) => ({ atomicNumber, isotopeMassNumber: null, formalCharge: 0, stereo: 'none', ...overrides });
+const endpoint = (source, recordId, atomLabels, bonds) => ({
+  source, recordId, recordSHA256: sha(source === 'PubChem' ? 'a' : 'b'),
+  atomNumbers: atomLabels.map(row => row.atomicNumber), atomLabels, bonds, missingFields: []
+});
+const request = (reference, candidate, mappingCandidates, mappingEnumeration = { state: 'complete', evidenceSHA256: sha('c') }) => ({
+  schema: 'molecular-atom-map-selection@1', reference, candidate, mappingCandidates, mappingEnumeration
+});
+
+test('validates an explicit atom-order permutation and exact labeled bond graph', () => {
+  const reference = endpoint('PubChem', 'CID-1', [atom(6), atom(7), atom(8)], [
+    { a: 0, b: 1, order: 1, stereo: 'none' }, { a: 1, b: 2, order: 2, stereo: 'none' }
+  ]);
+  const candidate = endpoint('CAFES', 'sample-1', [atom(8), atom(7), atom(6)], [
+    { a: 0, b: 1, order: 2, stereo: 'none' }, { a: 1, b: 2, order: 1, stereo: 'none' }
+  ]);
+  const result = checkMolecularAtomMapSelection(request(reference, candidate, [[2, 1, 0]]));
+  assert.equal(result.state, 'reviewable-map-proposal');
+  assert.deepEqual(result.mapping, [2, 1, 0]);
+  assert.equal(result.automaticSelection, false);
+  assert.equal(result.scientificAdmission, false);
+});
+
+test('withholds equivalent symmetric atom maps instead of choosing by order', () => {
+  const water = endpoint('PubChem', 'CID-water', [atom(8), atom(1), atom(1)], [
+    { a: 0, b: 1, order: 1, stereo: 'none' }, { a: 0, b: 2, order: 1, stereo: 'none' }
+  ]);
+  const same = endpoint('CAFES', 'water', [atom(8), atom(1), atom(1)], [
+    { a: 0, b: 1, order: 1, stereo: 'none' }, { a: 0, b: 2, order: 1, stereo: 'none' }
+  ]);
+  const result = checkMolecularAtomMapSelection(request(water, same, [[0, 1, 2], [0, 2, 1]]));
+  assert.equal(result.state, 'withheld');
+  assert.equal(result.reason, 'AMBIGUOUS_MAPPING');
+  assert.equal(result.candidateCount, 2);
+});
+
+test('withholds charge, isotope and stereochemistry conflicts separately', () => {
+  const reference = endpoint('PubChem', 'CID-stereo', [atom(6, { stereo: 'R' }), atom(8)], [
+    { a: 0, b: 1, order: 1, stereo: 'none' }
+  ]);
+  const candidate = endpoint('CAFES', 'sample-stereo', [atom(6, { isotopeMassNumber: 13, formalCharge: 1, stereo: 'S' }), atom(8)], [
+    { a: 0, b: 1, order: 1, stereo: 'none' }
+  ]);
+  const result = checkMolecularAtomMapSelection(request(reference, candidate, [[0, 1]]));
+  assert.equal(result.state, 'withheld');
+  assert.equal(result.reason, 'MAPPING_PROPOSAL_CONFLICT');
+  assert.deepEqual(result.conflictCodes, ['CHARGE_CONFLICT', 'ISOTOPE_CONFLICT', 'STEREO_CONFLICT']);
+});
+
+test('withholds unmatched, non-bijective and incomplete source cases', () => {
+  const reference = endpoint('PubChem', 'CID-chain', [atom(6), atom(8)], [
+    { a: 0, b: 1, order: 1, stereo: 'none' }
+  ]);
+  const wrongElements = endpoint('CAFES', 'sample-other', [atom(6), atom(7)], [
+    { a: 0, b: 1, order: 1, stereo: 'none' }
+  ]);
+  assert.deepEqual(checkMolecularAtomMapSelection(request(reference, wrongElements, [[0, 1]])).conflictCodes, ['ELEMENT_CONFLICT']);
+  assert.deepEqual(checkMolecularAtomMapSelection(request(reference, endpoint('CAFES', 'sample-duplicate', [atom(6), atom(8)], [
+    { a: 0, b: 1, order: 1, stereo: 'none' }
+  ]), [[0, 0]])).conflictCodes, ['MAPPING_NOT_BIJECTIVE']);
+  const incomplete = { source: 'CAFES', recordId: 'sample-incomplete', recordSHA256: sha('d'), atomNumbers: [6, 8],
+    atomLabels: null, bonds: null, missingFields: ['atomLabels', 'bondGraph', 'formalCharge', 'isotope', 'stereo'] };
+  const blocked = checkMolecularAtomMapSelection(request(reference, incomplete, [], { state: 'not-run', evidenceSHA256: null }));
+  assert.equal(blocked.reason, 'SOURCE_GRAPH_INCOMPLETE');
+  assert.deepEqual(blocked.missing[0].fields, ['atomLabels', 'bondGraph', 'formalCharge', 'isotope', 'stereo']);
+});
