@@ -52,8 +52,9 @@ export function studyCheckpointSlot(database, studyId, allow) {
     },
     // Only the first save in a new attempt can replace the exact prior
     // attempt. A subsequent save must match this attempt's previous pin.
-    publisher(prior = null) {
+    publisher(prior = null, prepare = null) {
       const initial = prior === null ? null : receipt(prior);
+      check(prepare === null || typeof prepare === 'function');
       return (text, value, previousPin, signal) => {
         const next = receipt(value);
         if (previousPin !== null) hash(previousPin);
@@ -61,7 +62,12 @@ export function studyCheckpointSlot(database, studyId, allow) {
         validate(text, next);
         authorize('publish', next, signal);
         const expected = previousPin === null ? initial :
-          { attemptId: next.attemptId, checkpointSHA256: previousPin };
+          Object.freeze({ attemptId: next.attemptId, checkpointSHA256: previousPin });
+        // Validate the body and obtain storage permission before reserving
+        // the independent receipt. Its reservation must be synchronous.
+        if (prepare !== null && prepare(next,expected,signal) !== true) return false;
+        check(!signal?.aborted,'CANCELLED');
+        check(database.isTransaction === false,'TRANSACTION_PENDING');
         const result = expected
           ? replace.run(next.attemptId, next.checkpointSHA256, text, studyId, expected.attemptId, expected.checkpointSHA256)
           : insert.run(studyId, next.attemptId, next.checkpointSHA256, text);

@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { canonical } from '../packages/imports/src/json.ts';
 import { runCheckpointedStudy } from '../packages/chains/src/study-checkpoint.mjs';
 import { studyCheckpointSlot } from '../packages/projects/src/study-checkpoint-sqlite.mjs';
+import { guardedStudySlot } from '../packages/projects/src/study-receipt-sqlite.mjs';
 
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const source = readFileSync(new URL('../apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/structures/structures_000_bb9b5e88b383c3fc.json', import.meta.url));
@@ -46,7 +47,15 @@ const clean=await runCheckpointedStudy(plan,attempt('First'),host((text,custody,
 assert.equal(cleanWrites.length,2);
 assert.equal(clean.settlement.outputs.length,2);
 const [first,last]=cleanWrites;
-if (process.argv[2]==='writer') {
+if (process.argv[2]==='unconfirmed') {
+  const db=new DatabaseSync(process.argv[3]), ledger=new DatabaseSync(process.argv[4]);
+  const guarded=guardedStudySlot(db,ledger,'Silicon',({action})=>{
+    if (action==='confirm-receipt') process.exit(74);
+    return true;
+  });
+  await runCheckpointedStudy(plan,attempt('Lost'),host(guarded.publisher()));
+  assert.fail('Expected process exit after body commit and before receipt confirmation.');
+} else if (process.argv[2]==='writer') {
   const db=new DatabaseSync(process.argv[3]);
   const save=studyCheckpointSlot(db,'Silicon',()=>true).publisher();
   await runCheckpointedStudy(plan,attempt('First'),host((...args)=>{
@@ -94,5 +103,60 @@ if (process.argv[2]==='writer') {
     db.close();
     unlinkSync(file);
     rmdirSync(directory);
+  }
+
+  const space=mkdtempSync(join(tmpdir(),'private-receipt-'));
+  const dataFile=join(space,'body.sqlite'), receiptFile=join(space,'receipt.sqlite');
+  const crash=spawnSync(process.execPath,[fileURLToPath(import.meta.url),'unconfirmed',dataFile,receiptFile],
+    {timeout:20000,encoding:'utf8',windowsHide:true});
+  assert.equal(crash.status,74,crash.stderr);
+  const data=new DatabaseSync(dataFile), ledger=new DatabaseSync(receiptFile), alias=new DatabaseSync(dataFile);
+  try {
+    assert.throws(()=>guardedStudySlot(data,alias,'Silicon',()=>true),{code:'SEPARATE_FILES_REQUIRED'});
+    const guarded=guardedStudySlot(data,ledger,'Silicon',()=>true);
+    const otherStudy=guardedStudySlot(data,ledger,'SecondStudy',()=>true);
+    assert.throws(()=>otherStudy.read(),{code:'MISSING_RECEIPT'});
+    assert.throws(()=>otherStudy.publisher()(first.text,first.custody,null),{code:'STALE_CHECKPOINT'});
+    assert.throws(()=>otherStudy.reconcile(),{code:'MISSING_RECEIPT'});
+    ledger.exec('BEGIN');
+    assert.throws(()=>guarded.reconcile(),{code:'TRANSACTION_PENDING'});
+    ledger.exec('ROLLBACK');
+    assert.throws(()=>guarded.read(),{code:'PENDING_RECEIPT'});
+    assert.throws(()=>guarded.reconcile(AbortSignal.abort()),{code:'CANCELLED'});
+    const restricted=guardedStudySlot(data,ledger,'Silicon',({action})=>action!=='reconcile-receipt');
+    assert.throws(()=>restricted.reconcile(),{code:'PERMISSION_DENIED'});
+    const recovered=guarded.reconcile();
+    assert.equal(recovered.custody.attemptId,'Lost');
+    assert.deepEqual(guarded.read(),recovered);
+    assert.throws(()=>guarded.reconcile(),{code:'NO_PENDING_RECEIPT'});
+    const stale=guarded.publisher(recovered.custody);
+    const denied=guardedStudySlot(data,ledger,'Silicon',({action})=>action!=='publish');
+    assert.throws(()=>denied.publisher(recovered.custody)(first.text,first.custody,null),{code:'PERMISSION_DENIED'});
+    assert.throws(()=>stale(first.text,last.custody,null),{code:'STALE_CHECKPOINT'});
+    assert.deepEqual(guarded.read(),recovered);
+    const resumed=await runCheckpointedStudy(plan,attempt('Back'),host(guarded.publisher(recovered.custody)),recovered);
+    assert.deepEqual(resumed.reused,['Cell']);
+    assert.deepEqual(resumed.dispatched,['Sites','Periodic','Summary']);
+    assert.deepEqual(resumed.settlement.results,clean.settlement.results);
+    assert.deepEqual(resumed.settlement.outputs,clean.settlement.outputs);
+    assert.equal(resumed.publicationUnconfirmed,false);
+    assert.equal(stale(first.text,first.custody,null),false);
+    const latest=guarded.read();
+    assert.equal(latest.custody.checkpointSHA256,resumed.lastCheckpointSHA256);
+    assert.equal(JSON.parse(latest.text).completed.length,3);
+    data.prepare('UPDATE cd_study_checkpoint_v1 SET body=?,attempt=?,pin=?')
+      .run(recovered.text,recovered.custody.attemptId,recovered.custody.checkpointSHA256);
+    assert.throws(()=>guarded.read(),{code:'STALE_CHECKPOINT'});
+    ledger.exec('UPDATE cd_study_receipt_v1 SET pending=1');
+    assert.throws(()=>guarded.reconcile(),{code:'STALE_CHECKPOINT'});
+    assert.throws(()=>guarded.read(),{code:'PENDING_RECEIPT'});
+    console.log('Independent receipt reconciled after exit 74. Exact branch parity. Older body and stale writer rejected.');
+  } finally {
+    alias.close();
+    ledger.close();
+    data.close();
+    unlinkSync(dataFile);
+    unlinkSync(receiptFile);
+    rmdirSync(space);
   }
 }

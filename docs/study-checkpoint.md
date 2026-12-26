@@ -78,6 +78,50 @@ host custody before returning success. Reconcile uncertain writes separately.
 The database cannot prove its own freshness after rollback. A missing receipt
 or failed comparison gives no permission to restart or clear the slot.
 
+### Keep the receipt in a separate database
+
+For a new native study, [guardedStudySlot](../packages/projects/src/study-receipt-sqlite.mjs)
+combines the same checkpoint slot with a private receipt ledger. Provision
+two dedicated file-backed SQLite connections under separate host custody.
+Use Node 24.22.3 or a compatible runtime with `DatabaseSync.location`.
+The host must protect the ledger from deletion and rollback, choose safe
+durability settings and prevent direct writers to the body. Keep both
+files out of exports. The adapter checks file identities and refuses a
+second handle on the same file. It cannot detect coordinated rollback
+of both files, enforce host permissions or protect a compromised host.
+
+~~~js
+const guarded = guardedStudySlot(bodyDB, receiptDB, nextAttempt.studyId, allowStorage);
+// Only an independently known new study starts with an empty resume object.
+const saved = isNewStudy ? {} : guarded.read(signal);
+const result = await runCheckpointedStudy(plan, nextAttempt, {
+  authorize, invoke, publish: guarded.publisher(saved.custody ?? null)
+}, saved, signal);
+~~~
+
+The storage policy receives `open-ledger`, `read-receipt`,
+`prepare-receipt`, `confirm-receipt` and `reconcile-receipt` actions in
+addition to `read` and `publish`. The custody field is null when selecting
+a receipt. Only an explicit synchronous true permits each action. Keep
+operator permissions independent. Never choose the study from imported
+data or turn a missing or rejected receipt into a new study.
+
+Each publication reserves the next pin against the previous confirmed
+receipt, commits the validated checkpoint and confirms that exact pin.
+There is no cross-file transaction. If the writer exits between commits,
+`read` reports `PENDING_RECEIPT`. After establishing that the writer has
+stopped, an authorized host can call `guarded.reconcile(signal)` once.
+It confirms and returns only a body matching the pending pin. If the writer
+exited before the body commit, the slot stays held for independent review.
+Never infer success from an older body, clear a pending pin or retry
+automatically. Continue with a fresh attempt ID and recheck permissions.
+
+The [process test](../tests/study-checkpoint-sqlite.test.mjs) exits after
+committing the first silicon inventory row and before confirming its pin.
+A new connection recovers that row using the ledger, without a reference
+run's digest. This covers abrupt process exit on one filesystem. Power
+failure, physical separation and scientific solver restart remain untested.
+
 Run `node --test tests/study-checkpoint-sqlite.test.mjs` with the project
 Node runtime. It uses the pinned JVASP-1002 site inventory and periodic axes,
 obtains the expected receipt from a separate clean run, interrupts a writer
