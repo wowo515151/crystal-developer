@@ -1,5 +1,10 @@
 # Native catalogue query
 
+Find the [source-only evidence readers](native-evidence-discovery.md) and
+[machine-readable call descriptions](native-evidence-contracts.json) before
+choosing an electronic or property screen. Those readers have dedicated SDK
+entries. The single-argument catalogue CLI below accepts its own query only.
+
 The opt-in native SDK entry `packages/sdk/src/catalogue-query-native.mjs` exports
 `queryNativeCatalogue({ alias, query }, signal)`. The serialized agent entry
 `catalogue-query-agent.mjs` accepts the closed `catalogue.query` protocol-v1

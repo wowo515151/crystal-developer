@@ -1,0 +1,399 @@
+{
+  "format": "native-evidence-reference@1",
+  "surface": "first-party-source-only",
+  "activation": "not-advertised-by-public-host",
+  "registration": false,
+  "dispatch": false,
+  "version": 1,
+  "wire": {
+    "required": [
+      "protocolVersion",
+      "requestId",
+      "method",
+      "arguments"
+    ],
+    "argumentCount": 1,
+    "safeRequestId": "study1",
+    "success": [
+      "protocolVersion",
+      "requestId",
+      "method",
+      "ok",
+      "value"
+    ],
+    "failure": [
+      "protocolVersion",
+      "requestId",
+      "method",
+      "ok",
+      "error"
+    ],
+    "error": [
+      "code",
+      "message",
+      "diagnostics"
+    ]
+  },
+  "methods": [
+    {
+      "method": "catalogue.electronic-chooser",
+      "operation": null,
+      "native": "retained-electronic-chooser-native.mjs#inspectRetainedElectronicChooser",
+      "serialized": "retained-electronic-chooser-agent.mjs#dispatchRetainedElectronicChooserAgent",
+      "requiresHostInventory": false,
+      "argumentKeys": [
+        "mode",
+        "output",
+        "scope",
+        "structureId"
+      ],
+      "limit": "record-first or method-first; scope is availability,formula,text",
+      "response": "retained-electronic-chooser@1",
+      "description": "Filter indexed structures by exact identity and inspect declared output coverage. A filename match is not a verified orbital.",
+      "errorCodes": [
+        "VALIDATION_FAILED",
+        "CANCELLED",
+        "RESOURCE_LIMIT",
+        "DATA_CORRUPT"
+      ],
+      "sourceContract": "apps/headless/src/retained-electronic-chooser.ts",
+      "example": {
+        "protocolVersion": 1,
+        "method": "catalogue.electronic-chooser",
+        "requestId": "study1",
+        "arguments": []
+      },
+      "expectedRejection": "VALIDATION_FAILED",
+      "contractStatus": "source-only"
+    },
+    {
+      "method": "catalogue.electronic-eligibility",
+      "operation": null,
+      "native": "retained-electronic-eligibility-native.mjs#inspectRetainedElectronicEligibility",
+      "serialized": "retained-electronic-eligibility-agent.mjs#dispatchRetainedElectronicEligibilityAgent",
+      "requiresHostInventory": false,
+      "argumentKeys": [
+        "candidateFileId",
+        "electronicInputs",
+        "externalCell",
+        "pack",
+        "sourceArticle",
+        "structureId",
+        "structureSHA256"
+      ],
+      "limit": "one selected retained source and candidate",
+      "response": "eligibility assessment plus sources",
+      "description": "Check candidate prerequisites against the installed pack. A matching ID cannot replace the structure digest.",
+      "errorCodes": [
+        "VALIDATION_FAILED",
+        "CANCELLED",
+        "RESOURCE_LIMIT",
+        "STALE_SELECTION",
+        "NOT_FOUND",
+        "UNSUPPORTED_CAPABILITY"
+      ],
+      "sourceContract": "apps/headless/src/retained-electronic-eligibility.ts",
+      "example": {
+        "protocolVersion": 1,
+        "method": "catalogue.electronic-eligibility",
+        "requestId": "study1",
+        "arguments": []
+      },
+      "expectedRejection": "VALIDATION_FAILED",
+      "contractStatus": "source-only"
+    },
+    {
+      "method": "catalogue.periodic-orbital-coverage",
+      "operation": null,
+      "native": "periodic-orbital-coverage.mjs#inspectPeriodicOrbitalCoverage",
+      "serialized": "periodic-orbital-coverage.mjs#dispatchPeriodicOrbitalCoverageAgent",
+      "requiresHostInventory": false,
+      "argumentKeys": [
+        "candidates",
+        "selection"
+      ],
+      "limit": "1..32 candidates",
+      "response": "periodic-orbital-coverage@1",
+      "description": "Read rows for one exact periodic selection, projection method and source. Missing state evidence remains missing.",
+      "errorCodes": [
+        "VALIDATION_FAILED",
+        "CANCELLED",
+        "RESOURCE_LIMIT"
+      ],
+      "sourceContract": "packages/sdk/src/periodic-orbital-coverage.mjs",
+      "example": {
+        "protocolVersion": 1,
+        "method": "catalogue.periodic-orbital-coverage",
+        "requestId": "study1",
+        "arguments": []
+      },
+      "expectedRejection": "VALIDATION_FAILED",
+      "contractStatus": "source-only"
+    },
+    {
+      "method": "catalogue.periodic-subspace-review",
+      "operation": null,
+      "native": "periodic-subspace-review.mjs#inspectPeriodicSubspaceReview",
+      "serialized": "periodic-subspace-review.mjs#dispatchPeriodicSubspaceReviewAgent",
+      "requiresHostInventory": false,
+      "argumentKeys": [
+        "records",
+        "selection"
+      ],
+      "limit": "exactly 2 records",
+      "response": "periodic-subspace-review@1",
+      "description": "Review complete degenerate groups. Inspect rows, reasons and comparison before interpreting withheld or review-only status.",
+      "errorCodes": [
+        "VALIDATION_FAILED",
+        "CANCELLED",
+        "RESOURCE_LIMIT"
+      ],
+      "sourceContract": "packages/sdk/src/periodic-subspace-review.mjs",
+      "example": {
+        "protocolVersion": 1,
+        "method": "catalogue.periodic-subspace-review",
+        "requestId": "study1",
+        "arguments": []
+      },
+      "expectedRejection": "VALIDATION_FAILED",
+      "contractStatus": "source-only"
+    },
+    {
+      "method": "catalogue.periodic-transport-review",
+      "operation": null,
+      "native": "periodic-transport-review.mjs#inspectPeriodicTransportReview",
+      "serialized": "periodic-transport-review.mjs#dispatchPeriodicTransportReviewAgent",
+      "requiresHostInventory": false,
+      "argumentKeys": [
+        "reports",
+        "selected"
+      ],
+      "limit": "1..8 reports",
+      "response": "periodic-transport-review@1",
+      "description": "Review state-point mesh declarations and pairs. Metadata comparison does not certify convergence.",
+      "errorCodes": [
+        "VALIDATION_FAILED",
+        "CANCELLED",
+        "RESOURCE_LIMIT"
+      ],
+      "sourceContract": "packages/sdk/src/periodic-transport-review.mjs",
+      "example": {
+        "protocolVersion": 1,
+        "method": "catalogue.periodic-transport-review",
+        "requestId": "study1",
+        "arguments": []
+      },
+      "expectedRejection": "VALIDATION_FAILED",
+      "contractStatus": "source-only"
+    },
+    {
+      "method": "catalogue.periodic-reference-freeze",
+      "operation": "freeze",
+      "native": "periodic-reference-freeze.mjs#freezeBandReferenceProtocol",
+      "serialized": "periodic-reference-freeze.mjs#dispatchPeriodicBandReferenceAgent",
+      "requiresHostInventory": false,
+      "argumentKeys": [
+        "operation",
+        "protocol"
+      ],
+      "limit": "operation = freeze",
+      "response": "band-reference-freeze@1",
+      "description": "Commit supplied protocol metadata and obtain freezeSHA256. No reference acquisition.",
+      "errorCodes": [
+        "VALIDATION_FAILED",
+        "CANCELLED",
+        "RESOURCE_LIMIT",
+        "MANIFEST_MISMATCH",
+        "INVALID_LOCK",
+        "REUSED_REFERENCE_FILE"
+      ],
+      "sourceContract": "packages/sdk/src/periodic-reference-freeze.mjs",
+      "example": {
+        "protocolVersion": 1,
+        "method": "catalogue.periodic-reference-freeze",
+        "requestId": "study1",
+        "arguments": []
+      },
+      "expectedRejection": "VALIDATION_FAILED",
+      "contractStatus": "source-only"
+    },
+    {
+      "method": "catalogue.periodic-reference-freeze",
+      "operation": "preflight",
+      "native": "periodic-reference-freeze.mjs#preflightBandReference",
+      "serialized": "periodic-reference-freeze.mjs#dispatchPeriodicBandReferenceAgent",
+      "requiresHostInventory": false,
+      "argumentKeys": [
+        "operation",
+        "request"
+      ],
+      "limit": "operation = preflight; request = expectedFreezeSHA256,observations,protocol; 0..4 observations",
+      "response": "band-reference-preflight@1",
+      "description": "Compare a supplied protocol with a retained commitment and inspect materials, point counts and exclusions. This computes no score.",
+      "errorCodes": [
+        "VALIDATION_FAILED",
+        "CANCELLED",
+        "RESOURCE_LIMIT",
+        "MANIFEST_MISMATCH",
+        "INVALID_LOCK",
+        "REUSED_REFERENCE_FILE"
+      ],
+      "sourceContract": "packages/sdk/src/periodic-reference-freeze.mjs",
+      "example": {
+        "protocolVersion": 1,
+        "method": "catalogue.periodic-reference-freeze",
+        "requestId": "study1",
+        "arguments": []
+      },
+      "expectedRejection": "VALIDATION_FAILED",
+      "contractStatus": "source-only"
+    },
+    {
+      "method": "catalogue.dftb-parameter-preflight",
+      "operation": null,
+      "native": "dftb-parameter-preflight.mjs#inspectDFTBParameterCoverage",
+      "serialized": "dftb-parameter-preflight.mjs#dispatchDFTBParameterCoverageAgent",
+      "requiresHostInventory": false,
+      "argumentKeys": [
+        "lookup",
+        "releases",
+        "selections"
+      ],
+      "limit": "1..12 selections; at most 8 releases; lookup.by = structure or release",
+      "response": "dftb-parameter-preflight@1",
+      "description": "Inspect directional parameter-pair coverage. Read results and executionAvailable separately.",
+      "errorCodes": [
+        "VALIDATION_FAILED",
+        "CANCELLED",
+        "RESOURCE_LIMIT",
+        "NOT_FOUND"
+      ],
+      "sourceContract": "packages/sdk/src/dftb-parameter-preflight.mjs",
+      "example": {
+        "protocolVersion": 1,
+        "method": "catalogue.dftb-parameter-preflight",
+        "requestId": "study1",
+        "arguments": []
+      },
+      "expectedRejection": "VALIDATION_FAILED",
+      "contractStatus": "source-only"
+    },
+    {
+      "method": "catalogue.materials-cloud-products",
+      "operation": null,
+      "native": "materials-cloud-product-inventory.mjs#inspectMaterialsCloudProducts",
+      "serialized": "materials-cloud-product-inventory.mjs#dispatchMaterialsCloudProductsAgent",
+      "requiresHostInventory": false,
+      "argumentKeys": [
+        "candidates",
+        "purpose",
+        "retain",
+        "selection"
+      ],
+      "limit": "0..32 candidates; purpose = local-review or public-redistribution; retain integer 1..32",
+      "response": "materials-cloud-supplied-products@1",
+      "description": "Review normalized product declarations for matching phase and calculation. Received and retained counts differ under truncation. Files remain unverified.",
+      "errorCodes": [
+        "VALIDATION_FAILED",
+        "CANCELLED",
+        "RESOURCE_LIMIT"
+      ],
+      "sourceContract": "packages/sdk/src/materials-cloud-product-inventory.mjs",
+      "example": {
+        "protocolVersion": 1,
+        "method": "catalogue.materials-cloud-products",
+        "requestId": "study1",
+        "arguments": []
+      },
+      "expectedRejection": "VALIDATION_FAILED",
+      "contractStatus": "source-only"
+    },
+    {
+      "method": "orbitals.levels.inspect",
+      "operation": null,
+      "native": "molecular-levels-native.mjs#inspectMolecularLevels",
+      "serialized": "molecular-levels-agent.mjs#dispatchMolecularLevelsAgent",
+      "requiresHostInventory": false,
+      "argumentKeys": [
+        "report",
+        "selection"
+      ],
+      "limit": "one bound selection and report",
+      "response": "molecular-level-inspection (kind), schemaVersion 1",
+      "description": "Inspect reported levels, occupations, channels and reasons under the chosen charge and spin. Frontier identity may be unresolved.",
+      "errorCodes": [
+        "VALIDATION_FAILED",
+        "CANCELLED",
+        "RESOURCE_LIMIT",
+        "STALE_STUDY",
+        "UNSUPPORTED_CAPABILITY",
+        "ELECTRON_COUNT",
+        "SPIN_CAPACITY",
+        "SPIN_CONFLICT"
+      ],
+      "sourceContract": "packages/sdk/src/molecular-levels-native.mjs",
+      "example": {
+        "protocolVersion": 1,
+        "method": "orbitals.levels.inspect",
+        "requestId": "study1",
+        "arguments": []
+      },
+      "expectedRejection": "VALIDATION_FAILED",
+      "contractStatus": "source-only"
+    },
+    {
+      "method": "catalogue.absorber-study",
+      "operation": null,
+      "native": "absorber-study.mjs#createAbsorberStudy.inspect",
+      "serialized": "absorber-study.mjs#createAbsorberStudy.dispatch",
+      "requiresHostInventory": true,
+      "argumentKeys": [
+        "selections"
+      ],
+      "limit": "1..128 selections of binding,route,thicknessesM; 1..64 thicknesses per selection; at most 512 points; <=8192 point-record checks",
+      "response": "absorber-evidence-study@1",
+      "description": "Check each ordered point for finite-band or fixed-model reports. No interpolation, ranking or achieved efficiency claim.",
+      "errorCodes": [
+        "VALIDATION_FAILED",
+        "CANCELLED",
+        "RESOURCE_LIMIT"
+      ],
+      "sourceContract": "packages/sdk/src/absorber-study.mjs",
+      "example": {
+        "protocolVersion": 1,
+        "method": "catalogue.absorber-study",
+        "requestId": "study1",
+        "arguments": []
+      },
+      "expectedRejection": "VALIDATION_FAILED",
+      "contractStatus": "source-only"
+    },
+    {
+      "method": "catalogue.thermoelectric-screen",
+      "operation": null,
+      "native": "thermoelectric-screen.mjs#createThermoelectricScreen.inspect",
+      "serialized": "thermoelectric-screen.mjs#createThermoelectricScreen.dispatch",
+      "requiresHostInventory": true,
+      "argumentKeys": [
+        "selections"
+      ],
+      "limit": "1..32 selections of recordId,target",
+      "response": "thermoelectric-selection-screen@1",
+      "description": "Review ordered transport rows at exact conditions. Input uncertainty remains unpropagated. Conditional power factor may coexist with unknown ZT.",
+      "errorCodes": [
+        "VALIDATION_FAILED",
+        "CANCELLED",
+        "RESOURCE_LIMIT"
+      ],
+      "sourceContract": "packages/sdk/src/thermoelectric-screen.mjs",
+      "example": {
+        "protocolVersion": 1,
+        "method": "catalogue.thermoelectric-screen",
+        "requestId": "study1",
+        "arguments": []
+      },
+      "expectedRejection": "VALIDATION_FAILED",
+      "contractStatus": "source-only"
+    }
+  ]
+}

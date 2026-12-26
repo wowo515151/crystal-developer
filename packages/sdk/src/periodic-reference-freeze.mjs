@@ -1,0 +1,281 @@
+import { createHash } from 'node:crypto';
+import { inspectJson } from '../../contracts/src/json.ts';
+import { analyzeBandReferenceCoverage } from '../../../scripts/band-reference-coverage.mjs';
+
+const manifestSHA256='d4355aec99478dc2a3dd1b82fe2067a62ba6b82f467a4a74c0ccbf7433c9f93e';
+const limits={maxBytes:1048576,maxDepth:15,maxNodes:50000,maxArrayLength:384};
+const method='catalogue.periodic-reference-freeze';
+const comparator='mp-149';
+const forbidden=new Set(['JVASP-1002','JVASP-48','JVASP-5','JVASP-7577','JVASP-104',comparator]);
+const digest = text=>createHash('sha256').update(text).digest('hex');
+const hashOK = value=>typeof value==='string' && /^[a-f0-9]{64}$/.test(value);
+const label = s=>typeof s==='string' && /^[a-zA-Z0-9][A-Za-z0-9:._@/-]{0,159}$/.test(s) &&
+  !/^(unknown|unset|none|unspecified)$/i.test(s);
+const exact = (value,fields)=>value && typeof value==='object' && !Array.isArray(value) &&
+  JSON.stringify(Object.keys(value).sort())===JSON.stringify(fields.split(','));
+function fail(code='VALIDATION_FAILED') { throw Object.assign(Error('Invalid reference declaration.'),{code}); }
+function stop(signal) { if (signal?.aborted) fail('CANCELLED'); }
+
+function canonical(value) {
+  if (Array.isArray(value)) return '['+value.map(canonical).join(',')+']';
+  if (!value || typeof value!=='object') return JSON.stringify(value);
+  return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+canonical(value[key])).join(',')+'}';
+}
+const pin = value=>digest(canonical(value));
+export function bandEvidenceSHA256(input) {
+  inspectJson(input,limits);
+  return pin(input);
+}
+
+export function normalizePeriodicReferenceId(value) {
+  if (typeof value!=='string' || !/^(?:JVASP|mp)-[1-9][0-9]{0,11}$/i.test(value)) fail();
+  return value.replace(/^jvasp-/i,'JVASP-').replace(/^mp-/i,'mp-');
+}
+
+function coordinate(value) {
+  return Array.isArray(value) && value.length===3 && value.every(x=>Number.isFinite(x) && x>=-0.5 && x<0.5);
+}
+function key(id,k) { return id+'@'+k.join(','); }
+
+function readManifest(text) {
+  if (typeof text!=='string' || digest(text)!==manifestSHA256) fail('MANIFEST_MISMATCH');
+  const data=JSON.parse(text);
+  const baseline=analyzeBandReferenceCoverage(data,[]);
+  if (baseline.rows.length!==39 || data.cases.length!==3 || data.sampling.fractionalPoints.length!==13) fail();
+  return data;
+}
+const geometry = entry=>pin({retainedStructureId:entry.retainedStructureId,
+  retainedLatticeAngstrom:entry.retainedLatticeAngstrom,retainedSites:entry.retainedSites});
+
+function inspectSplit(split,locks) {
+  if (split===null) return ['training-and-selection-unregistered'];
+  if (!exact(split,'evidenceSHA256,records') || !hashOK(split.evidenceSHA256) || !Array.isArray(split.records)) fail();
+  const problems=new Set(),ids=new Set();
+  for (const record of split.records) {
+    if (!exact(record,'atomCounts,fileSHA256,id,role') || !hashOK(record.fileSHA256) ||
+        !['fit','model-selection','tolerance-selection'].includes(record.role) || !label(record.id) ||
+        !record.atomCounts || Array.isArray(record.atomCounts) || !Object.keys(record.atomCounts).length ||
+        !Object.entries(record.atomCounts).every(([el,n])=>/^[A-Z][a-z]?$/.test(el) &&
+          Number.isSafeInteger(n) && n>0)) fail();
+    const {atomCounts:atoms}=record;
+    const elements=Object.keys(atoms).sort().join(',');
+    const identity=/^(jvasp|mp)-/i.test(record.id) ? normalizePeriodicReferenceId(record.id).toLowerCase() : record.id.toLowerCase();
+    if (ids.has(identity+'#'+record.role)) fail();
+    ids.add(identity+'#'+record.role);
+    if ([...forbidden].some(id=>id.toLowerCase()===identity) ||
+        locks.some(lock=>lock.fileSHA256===record.fileSHA256)) problems.add('held-out-identity-leak');
+    if (elements==='Si' || elements==='C' || (elements==='O,Ti' && atoms.O===2*atoms.Ti))
+      problems.add('held-out-composition-leak');
+  }
+  return [...problems];
+}
+
+const pinFields=['fileSHA256','rightsSHA256','sourceCellSHA256','transformEvidenceSHA256','orderedSitesSHA256',
+  'bandOrderSHA256','methodSHA256','potentialSHA256','precisionEvidenceSHA256','toleranceEvidenceSHA256','payloadSHA256'];
+const tolerances=['absoluteSignedMeanEV','maeEV','rmseEV','maxAbsoluteEV','edgeLocationFractional','directGapEV','indirectGapEV'];
+const lockKeys=[...pinFields,'materialId','structureId','geometrySHA256','axes','sitePermutation','functional','spin',
+  'spinOrbit','firstBand','lastBand','energyReferenceId','alignment','precisionEV','tolerances'].sort().join(',');
+
+function checkLock(lock,entry) {
+  if (!exact(lock,lockKeys) || !pinFields.every(field=>hashOK(lock[field])) ||
+      lock.structureId!==entry.retainedStructureId || lock.geometrySHA256!==geometry(entry) ||
+      lock.functional!=='optB88-vdW' || !label(lock.spin) || typeof lock.spinOrbit!=='boolean' ||
+      !Number.isSafeInteger(lock.firstBand) || !Number.isSafeInteger(lock.lastBand) ||
+      lock.firstBand<0 || lock.lastBand<=lock.firstBand || lock.lastBand-lock.firstBand>=256 ||
+      !label(lock.energyReferenceId) || lock.alignment!=='common-source-zero-eV' ||
+      !Number.isFinite(lock.precisionEV) || lock.precisionEV<=0 ||
+      !exact(lock.tolerances,[...tolerances].sort().join(',')) ||
+      !tolerances.every(field=>Number.isFinite(lock.tolerances[field]) && lock.tolerances[field]>=0) ||
+      lock.tolerances.edgeLocationFractional>0.5) fail('INVALID_LOCK');
+  const {axes,sitePermutation}=lock;
+  if (!Array.isArray(axes) || axes.length!==3 || !axes.every(Number.isSafeInteger) ||
+      axes.map(Math.abs).sort().join(',')!=='1,2,3' ||
+      !Array.isArray(sitePermutation) || sitePermutation.length!==entry.retainedSites ||
+      !sitePermutation.every(n=>Number.isSafeInteger(n) && n>=0 && n<entry.retainedSites) ||
+      new Set(sitePermutation).size!==sitePermutation.length) fail('INVALID_COORDINATE_MAP');
+}
+
+function prepare(protocol,signal) {
+  stop(signal);
+  inspectJson(protocol,limits);
+  if (!exact(protocol,'locks,manifestText,split') || !Array.isArray(protocol.locks) || protocol.locks.length>3) fail();
+  const manifest=readManifest(protocol.manifestText);
+  const locks=new Map();
+  for (const entry of protocol.locks) {
+    const id=normalizePeriodicReferenceId(entry?.materialId);
+    const target=manifest.cases.find(c=>c.id===id);
+    if (!target || locks.has(id)) fail();
+    const lock={...entry,materialId:id};
+    checkLock(lock,target);
+    if ([...locks.values()].some(l=>l.fileSHA256===lock.fileSHA256)) fail('REUSED_REFERENCE_FILE');
+    locks.set(id,lock);
+  }
+  const splitReasons=inspectSplit(protocol.split,[...locks.values(),{ fileSHA256:manifest.sourceRecords.retainedPackSHA256 }]);
+  const materials=manifest.cases.map(entry=>({
+    materialId:entry.id,formula:entry.formula,crystalSystem:entry.crystalSystem,
+    structureId:entry.retainedStructureId,geometrySHA256:geometry(entry),
+    requestIds:manifest.sampling.fractionalPoints.map(p=>key(entry.id,p.fractionalReciprocal)),
+    lockSHA256:locks.has(entry.id)?pin(locks.get(entry.id)):null
+  }));
+  const snapshot={schema:'band-reference-freeze@1',manifestSHA256,materials,
+    splitSHA256:pin(protocol.split),splitReasons,requested:39,
+    companionOnly:manifest.sampling.fractionalPoints.map(p=>key(comparator,p.fractionalReciprocal)),
+    targetRoles:'evaluation-only',scoreComputed:false,modelAdmissionCount:0};
+  return { snapshot, manifest, locks, freezeSHA256:pin(snapshot) };
+}
+
+/** No prediction, residual or fitted shift is accepted while setting the comparison protocol. */
+export function freezeBandReferenceProtocol(protocol,signal) {
+  const { snapshot, freezeSHA256 }=prepare(protocol,signal);
+  return { ...snapshot, freezeSHA256 };
+}
+
+function mapPoint(axes,source) {
+  if (!coordinate(source)) fail();
+  return axes.map(code=>{
+    const x=Math.sign(code)*source[Math.abs(code)-1];
+    return x===0.5 ? -0.5 : x===0 ? 0 : x;
+  });
+}
+
+function edgeReasons(edge,lock,energies,id) {
+  if (edge===null) return ['missing-independent-extrema'];
+  if (!exact(edge,'conductionMinimum,valenceMaximum')) return ['invalid-edge-records'];
+  const reasons=[];
+  for (const [name,item] of Object.entries(edge)) {
+    if (!exact(item,'bandIndex,energyEV,fractionalReciprocal,spin') || !coordinate(item.fractionalReciprocal) ||
+        !Number.isFinite(item.energyEV) || !Number.isSafeInteger(item.bandIndex) ||
+        item.bandIndex<lock.firstBand || item.bandIndex>lock.lastBand || item.spin!==lock.spin) {
+      reasons.push('invalid-'+name);
+      continue;
+    }
+    const values=energies.get(key(id,mapPoint(lock.axes,item.fractionalReciprocal)));
+    if (values && values[item.bandIndex-lock.firstBand]!==item.energyEV) reasons.push('edge-array-conflict-'+name);
+  }
+  if (!reasons.length && edge.valenceMaximum.bandIndex >= edge.conductionMinimum.bandIndex)
+    reasons.push('invalid-valence-conduction-order');
+  return reasons;
+}
+
+function inspectMaterial(item,observation,lock,splitReasons,points,wrongCommitment) {
+  const reasons=[...splitReasons], vectors=new Map(), issues=new Map();
+  if (wrongCommitment) reasons.push('freeze-digest-mismatch');
+  if (!lock) reasons.push('missing-review-lock');
+  if (!observation) reasons.push('missing-record');
+  if (observation?.structureId!==item.structureId) reasons.push('unmatched-structure');
+  if (observation?.functional!=='optB88-vdW') reasons.push('functional-mismatch');
+  if (observation?.rightsStatus!=='verified') reasons.push('unverified-rights');
+  if (observation?.transformStatus!=='verified') reasons.push('unverified-coordinate-map');
+  if (lock && observation) {
+    const states=observation.states;
+    if (!exact(states,'bandOrderSHA256,energyReferenceId,energyUnit,fileSHA256,firstBand,lastBand,methodSHA256,sourceCellSHA256,spin,spinOrbit')) {
+      reasons.push('missing-state-axis-declaration');
+    } else {
+      if (states.energyUnit!=='eV') reasons.push('energy-unit-mismatch');
+      for (const field of Object.keys(states)) {
+        if (field!=='energyUnit' && states[field]!==lock[field]) reasons.push(field+'-mismatch');
+      }
+    }
+    if (observation.lockSHA256!==item.lockSHA256) reasons.push('method-state-or-reference-binding-mismatch');
+    if (pin({pointEnergies:observation.pointEnergies,edgeEvidence:observation.edgeEvidence})!==lock.payloadSHA256)
+      reasons.push('reference-payload-mismatch');
+  }
+
+  for (const record of observation?.pointEnergies ?? []) {
+    if (!exact(record,'bandEnergiesEV,fractionalReciprocal') || !coordinate(record.fractionalReciprocal)) {
+      reasons.push('invalid-point-coordinate-or-fields');
+      continue;
+    }
+    const k=lock ? mapPoint(lock.axes,record.fractionalReciprocal) : record.fractionalReciprocal;
+    const requestId=key(item.materialId,k);
+    if (!item.requestIds.includes(requestId)) {
+      reasons.push('outside-request-set');
+      continue;
+    }
+    if (issues.has(requestId)) {
+      issues.set(requestId,['duplicate-source-point']);
+      vectors.delete(requestId);
+      continue;
+    }
+    const labels=[];
+    const values=record.bandEnergiesEV;
+    if (!Array.isArray(values) || !values.length || !values.every(Number.isFinite))
+      labels.push('invalid-state-values');
+    else if (lock && values.length!==lock.lastBand-lock.firstBand+1) labels.push('band-window-size-mismatch');
+    if (!labels.length) vectors.set(requestId,values);
+    issues.set(requestId,labels);
+  }
+  if (lock && observation) reasons.push(...edgeReasons(observation.edgeEvidence,lock,vectors,item.materialId));
+  else reasons.push('unverified-extrema');
+  const rows=points.map(({fractionalReciprocal},i)=>{
+    const requestId=item.requestIds[i], values=vectors.get(requestId);
+    const local=issues.get(requestId) ?? [observation?.scalarGapEV!=null?'scalar-only':'missing-point-array'];
+    const exclusions=[...new Set([...reasons,...local])];
+    return { requestId, fractionalReciprocal:[...fractionalReciprocal], observedStateCount:values?.length??0,
+      exclusions, status:exclusions.length?'withheld':'supplied-for-review' };
+  });
+  const reviewable=rows.filter(r=>!r.exclusions.length).length;
+  return { ...item, requested:rows.length, observedPoints:vectors.size, reviewable, withheld:rows.length-reviewable,
+    reasons:[...new Set(reasons)], status:reviewable===rows.length?'supplied-for-review':'withheld',rows };
+}
+
+/** Verify the same frozen point and state identities before a separate future evaluator can see them. */
+export function preflightBandReference(input,signal) {
+  stop(signal);
+  inspectJson(input,{...limits,maxDepth:16});
+  if (!exact(input,'expectedFreezeSHA256,observations,protocol') || !hashOK(input.expectedFreezeSHA256) ||
+      !Array.isArray(input.observations) || input.observations.length>4) fail();
+  const { snapshot, manifest, locks, freezeSHA256 }=prepare(input.protocol,signal);
+  const found=new Map();
+  for (const record of input.observations) {
+    const materialId=normalizePeriodicReferenceId(record?.materialId);
+    if ((!snapshot.materials.some(m=>m.materialId===materialId) && materialId!==comparator) || found.has(materialId) ||
+        !exact(record,record.lockSHA256===undefined?'edgeEvidence,functional,materialId,pointEnergies,rightsStatus,scalarGapEV,structureId,transformStatus':
+          'edgeEvidence,functional,lockSHA256,materialId,pointEnergies,rightsStatus,scalarGapEV,states,structureId,transformStatus') ||
+        !Array.isArray(record.pointEnergies) || record.pointEnergies.length>128 ||
+        (record.scalarGapEV!==null && !Number.isFinite(record.scalarGapEV))) fail();
+    found.set(materialId,record);
+  }
+  const wrongCommitment=input.expectedFreezeSHA256!==freezeSHA256;
+  const points=manifest.sampling.fractionalPoints;
+  const materials=snapshot.materials.map(item=>{
+    stop(signal);
+    return inspectMaterial(item,found.get(item.materialId),locks.get(item.materialId),snapshot.splitReasons,points,wrongCommitment);
+  });
+  const companion=found.get(comparator);
+  return { schema:'band-reference-preflight@1',freezeSHA256,expectedFreezeSHA256:input.expectedFreezeSHA256,
+    commitmentMatches:!wrongCommitment,materials,requested:39,
+    observedPoints:materials.reduce((n,m)=>n+m.observedPoints,0),
+    reviewable:materials.reduce((n,m)=>n+m.reviewable,0),
+    withheld:materials.reduce((n,m)=>n+m.withheld,0),
+    comparator:{materialId:comparator,received:Boolean(companion),requested:13,includedInStudy:false,
+      rows:snapshot.companionOnly.map((requestId,i)=>({requestId,fractionalReciprocal:points[i].fractionalReciprocal,
+        status:'withheld',exclusions:['different-record-outside-frozen-study']}))},
+    scoreComputed:false,modelAdmissionCount:0,sourceVerified:false,alignmentFit:false,independentValidation:false };
+}
+
+export async function dispatchPeriodicBandReferenceAgent(text,signal) {
+  let requestId='invalid-request';
+  try {
+    stop(signal);
+    if (typeof text!=='string' || new TextEncoder().encode(text).length>limits.maxBytes) fail('RESOURCE_LIMIT');
+    const command=JSON.parse(text);
+    inspectJson(command,{...limits,maxDepth:18,maxNodes:50020});
+    if (!exact(command,'arguments,method,protocolVersion,requestId') || command.protocolVersion!==1 ||
+        command.method!==method || !label(command.requestId) || !Array.isArray(command.arguments) ||
+        command.arguments.length!==1) fail();
+    requestId=command.requestId;
+    const arg=command.arguments[0];
+    const value=arg?.operation==='freeze' && exact(arg,'operation,protocol') ?
+      freezeBandReferenceProtocol(arg.protocol,signal) :
+      arg?.operation==='preflight' && exact(arg,'operation,request') ? preflightBandReference(arg.request,signal) : fail();
+    const response=JSON.stringify({protocolVersion:1,requestId,method,ok:true,value});
+    if (new TextEncoder().encode(response).length>131072) fail('RESOURCE_LIMIT');
+    return response;
+  } catch (err) {
+    const code=['RESOURCE_LIMIT','CANCELLED','MANIFEST_MISMATCH','INVALID_LOCK','REUSED_REFERENCE_FILE'].includes(err?.code) ?
+      err.code : 'VALIDATION_FAILED';
+    return JSON.stringify({protocolVersion:1,requestId,method,ok:false,
+      error:{code,message:'Reference preflight unavailable.',diagnostics:[]}});
+  }
+}

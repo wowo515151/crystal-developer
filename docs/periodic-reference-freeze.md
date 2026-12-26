@@ -1,0 +1,117 @@
+# Preregistering the periodic band-reference requests
+
+The opt-in Node SDK entry is `packages/sdk/src/periodic-reference-freeze.mjs`.
+It reuses the existing point coverage checker to build a fixed inventory
+from the original study. The study defines coordinates and scalar context.
+It supplies no qualified electronic point arrays.
+
+## Freeze before opening predictions
+
+Give the SDK the exact UTF-8 text of the unchanged project file
+`management/research/cd067-band-edge-holdout-20261224.json`.
+The embedded SHA-256 pins its bytes. Save the caller's own protocol and
+the returned digest in separately controlled, dated evidence before
+reviewing any candidate predictions. Supplying a new digest together with
+changed inputs proves no chronology.
+
+```js
+const protocol = { manifestText, locks: [], split: null };
+const plan = freezeBandReferenceProtocol(protocol);
+const request = {
+  protocol, expectedFreezeSHA256: independentlyRetainedDigest, observations
+};
+const ledger = preflightBandReference(request);
+```
+
+The initial empty locks expose the three exact structure IDs, geometry
+digests and request lists. A populated protocol needs a **new** freeze.
+Neither call accepts predictions, an estimated alignment shift or a score.
+`bandEvidenceSHA256(value)` pins compact JSON with recursively sorted object
+keys, original array order and JSON numbers. It never hashes a filename in
+place of the electronic file. Use the independent raw SHA-256 for file bytes.
+
+The native functions and serialized `catalogue.periodic-reference-freeze`
+use the same checks. For `dispatchPeriodicBandReferenceAgent(text, signal)`
+send protocol version 1, a request ID, this method and an `arguments` array
+containing either `{operation:'freeze',protocol}` or
+`{operation:'preflight',request}`. The UTF-8 limits are 1 MiB in and 128 KiB
+out. The response omits state arrays and raw source documents.
+
+## Declare the split and the study
+
+The requested IDs are JVASP-1002 (cubic silicon), JVASP-48 (hexagonal
+carbon) and JVASP-5 (tetragonal TiO2). The case-insensitive prefix is
+canonicalized. A number with leading zeros, an alias, a formula or a
+different record cannot substitute. Each of the three cases keeps all 13
+fixed fractional reciprocal triples. A key such as `JVASP-48@0.125,0,0`
+is exact. Compare coordinates in the half-open interval [−0.5, 0.5).
+No interpolation, nearest matching or automatic symmetry substitution
+is permitted. The 13 mp-149 comparator requests stay outside the 39.
+
+`split:null` means unregistered. A declared split has `evidenceSHA256`
+and `records`. State each record's `id`, `fileSHA256`, positive integral
+`atomCounts` by chemical symbol and `role` of `fit`, `model-selection` or
+`tolerance-selection`. Declare the full provenance of an empty split too.
+Any selected ID, named excluded alias, matching target file digest or
+stoichiometric alias of bulk Si, C or TiO2 withholds the study. This is a
+guard on supplied declarations, not authentication of an unseen fit corpus.
+
+## Populate each material lock
+
+Supply at most one lock per target. It includes all of the following.
+
+- `materialId`, `structureId` and `geometrySHA256` from the pinned plan.
+  The geometry digest binds retained ID, full lattice and site count. The
+  separate ordered-site evidence binds the site order and chemistry.
+- `fileSHA256`, `rightsSHA256`, `sourceCellSHA256`,
+  `transformEvidenceSHA256`, `orderedSitesSHA256`, `bandOrderSHA256`,
+  `methodSHA256`, `potentialSHA256`, `precisionEvidenceSHA256`,
+  `toleranceEvidenceSHA256` and `payloadSHA256`. Use lowercase SHA-256
+  values. Bind the original method record including source version,
+  pseudopotential, spin-orbit setup, calculation parameters and rights.
+  The last digest is `bandEvidenceSHA256({pointEnergies,edgeEvidence})` over
+  the original reference file records in file order, before a map is applied.
+- `axes` is a signed permutation of [1,2,3]. For example [2,−1,3] means
+  retained fractional reciprocal components [source y,−source x,source z].
+  Wrap only the +0.5 boundary created by a sign reversal. A general
+  transformation or ambiguous symmetry needs separate review. Do not round
+  the data to fit. `sitePermutation` lists one zero-based source index per
+  retained site. It must be a bijection. The reader cannot establish the
+  correctness of the declared site and coordinate evidence from a hash alone.
+- `functional` must be `optB88-vdW`. Also supply `spin`, Boolean `spinOrbit`,
+  zero-based inclusive `firstBand` and `lastBand`, `energyReferenceId`,
+  `alignment: 'common-source-zero-eV'` and positive `precisionEV`.
+  The bounded reader accepts two to 256 bands in one explicitly named
+  channel per material. A reference shared across files needs documentary
+  support. Cross-provider shifts and test-fitted offsets are unsupported.
+- `tolerances` holds `absoluteSignedMeanEV`, `maeEV`, `rmseEV`,
+  `maxAbsoluteEV`, `directGapEV`, `indirectGapEV` and
+  `edgeLocationFractional`. Declare finite nonnegative values per target
+  before evaluation. No default threshold is supplied. The purpose,
+  precision and independent basis for each limit belong in the frozen
+  evidence.
+
+## Separate coverage from evaluation
+
+The reader accepts the earlier observation format. With a lock also
+provide `lockSHA256` from the freeze and a `states` object repeating the
+lock's `fileSHA256`, `bandOrderSHA256`, `energyReferenceId`, `firstBand`,
+`lastBand`, `methodSHA256`, `sourceCellSHA256`, `spin` and `spinOrbit`,
+with `energyUnit: 'eV'`. The exact structure, functional, verified rights
+and transform declarations still apply. A band array is ordered from
+first to last band. Each row contains `fractionalReciprocal` and
+`bandEnergiesEV`. Keep the independently recorded valence maximum and
+conduction minimum with point, band index, spin and eV. If either is also
+sampled, the declared value must agree with that state. Extrema cannot
+be inferred from the requested grid. Missing edge metadata withholds
+the material even when all 13 arrays are present.
+
+Each request lists every applicable exclusion. The per-material counts
+distinguish observed vectors from complete comparable declarations.
+`supplied-for-review` requests still need independent method, provenance,
+basis, extrema and rights checks. The digest detects changes against a
+saved commitment. It is neither an external timestamp nor a signature.
+No electronic reference, numerical score, fitted offset, application
+acceptance or model admission is generated. The synthetic control values
+in `tests/periodic-reference-freeze.test.mjs` exist only to challenge the
+reader. They are not observations.

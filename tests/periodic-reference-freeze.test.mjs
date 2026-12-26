@@ -1,0 +1,211 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { replay, readDeclaration, readObservations, pinnedBytes, localDeclaration } from './reference-declaration-controls.mjs';
+import { analyzeBandReferenceCoverage } from '../scripts/band-reference-coverage.mjs';
+import { normalizePeriodicReferenceId, bandEvidenceSHA256, freezeBandReferenceProtocol,
+  preflightBandReference, dispatchPeriodicBandReferenceAgent } from '../packages/sdk/src/periodic-reference-freeze.mjs';
+
+const manifestText=readDeclaration();
+const manifest=JSON.parse(manifestText);
+
+const empty=()=>({manifestText,locks:[],split:null});
+const mockHash=tag=>bandEvidenceSHA256({syntheticOnly:tag});
+const wire=(arg,signal)=>dispatchPeriodicBandReferenceAgent(JSON.stringify({protocolVersion:1,requestId:'controls',
+  method:'catalogue.periodic-reference-freeze',arguments:[arg]}),signal).then(JSON.parse);
+
+replay('the dated record inventory leaves all 39 withheld with 13 comparator requests kept apart',async()=>{
+  const protocol=empty(), snapshot=freezeBandReferenceProtocol(protocol);
+  const historical=readObservations();
+  const request={protocol,observations:historical,expectedFreezeSHA256:snapshot.freezeSHA256};
+  const report=preflightBandReference(request);
+  const old=analyzeBandReferenceCoverage(manifest,historical);
+  assert.deepEqual([report.requested,report.observedPoints,report.reviewable,report.withheld],[39,0,0,39]);
+  assert.equal(new Set(report.materials.flatMap(m=>m.requestIds)).size,39);
+  assert.deepEqual(report.materials.map(m=>[m.formula,m.crystalSystem,m.requested]),
+    [['Si','cubic',13],['C','hexagonal',13],['TiO2','tetragonal',13]]);
+  assert.equal(report.comparator.rows.length,13);
+  assert.deepEqual(report.comparator.rows.map(r=>r.fractionalReciprocal),old.rows.slice(39).map(r=>r.fractionalReciprocal));
+  assert.equal(report.comparator.includedInStudy,false);
+  assert.ok(report.materials.every(m=>m.rows.every(row=>row.exclusions.includes('scalar-only') &&
+    row.exclusions.includes('training-and-selection-unregistered') && row.exclusions.includes('missing-review-lock'))));
+  assert.equal(report.scoreComputed,false);
+  assert.equal(report.modelAdmissionCount,0);
+  assert.deepEqual((await wire({operation:'freeze',protocol})).value,snapshot);
+  assert.deepEqual((await wire({operation:'preflight',request})).value,report);
+});
+
+replay('preserves exact registered request identities and rejects altered or aliased studies',()=>{
+  assert.equal(normalizePeriodicReferenceId('jvasp-1002'),'JVASP-1002');
+  assert.equal(normalizePeriodicReferenceId('MP-149'),'mp-149');
+  for(const incorrect of ['JVASP-01002','Si','JVASP-1002:Si',' JVASP-1002']) assert.throws(()=>normalizePeriodicReferenceId(incorrect));
+  assert.throws(()=>freezeBandReferenceProtocol({...empty(),manifestText:manifestText+' '}),{code:'MANIFEST_MISMATCH'});
+  assert.throws(()=>freezeBandReferenceProtocol({...empty(),prediction:[]}));
+  assert.equal(bandEvidenceSHA256({y:1,x:2}),bandEvidenceSHA256({x:2,y:1}));
+  assert.notEqual(bandEvidenceSHA256([1,2]),bandEvidenceSHA256([2,1]));
+});
+
+// Fabricated control values for the reader, never controls for a physical material or a release.
+function control() {
+  const protocol=empty(), first=freezeBandReferenceProtocol(protocol).materials[0];
+  const {materialId,structureId,geometrySHA256}=first;
+  const pointEnergies=manifest.sampling.fractionalPoints.map(({fractionalReciprocal})=>({
+    fractionalReciprocal:[...fractionalReciprocal],bandEnergiesEV:[-1,2]
+  }));
+  const edgeEvidence={
+    valenceMaximum:{fractionalReciprocal:[0,0,0],bandIndex:4,spin:'fixture-spin',energyEV:-1},
+    conductionMinimum:{fractionalReciprocal:[0.25,0,0],bandIndex:5,spin:'fixture-spin',energyEV:2}
+  };
+  const lock={materialId,structureId,geometrySHA256,axes:[1,2,3],sitePermutation:[0,1],
+    functional:manifest.referenceBasis.functional,spin:'fixture-spin',spinOrbit:false,
+    firstBand:4,lastBand:5,energyReferenceId:'fixture-reference',alignment:'common-source-zero-eV',
+    precisionEV:1e-4,tolerances:{absoluteSignedMeanEV:0.1,maeEV:0.2,rmseEV:0.25,maxAbsoluteEV:0.3,
+      edgeLocationFractional:0.01,directGapEV:0.2,indirectGapEV:0.2},
+    payloadSHA256:bandEvidenceSHA256({pointEnergies,edgeEvidence})};
+  for(const key of ['fileSHA256','rightsSHA256','sourceCellSHA256','transformEvidenceSHA256','orderedSitesSHA256',
+    'bandOrderSHA256','methodSHA256','potentialSHA256','precisionEvidenceSHA256','toleranceEvidenceSHA256'])
+    lock[key]=mockHash(key);
+  protocol.locks=[lock];
+  protocol.split={evidenceSHA256:mockHash('split'),records:[]};
+  const {fileSHA256,bandOrderSHA256,energyReferenceId,firstBand,lastBand,methodSHA256,sourceCellSHA256,spin,spinOrbit}=lock;
+  const states={fileSHA256,bandOrderSHA256,energyReferenceId,firstBand,lastBand,methodSHA256,sourceCellSHA256,spin,spinOrbit,energyUnit:'eV'};
+  const one={materialId,structureId,functional:lock.functional,transformStatus:'verified',rightsStatus:'verified',
+    pointEnergies,edgeEvidence,scalarGapEV:null,states,lockSHA256:bandEvidenceSHA256(lock)};
+  return {protocol,expectedFreezeSHA256:freezeBandReferenceProtocol(protocol).freezeSHA256,observations:[one]};
+}
+function reseal(input) {
+  const record=input.observations[0], lock=input.protocol.locks[0];
+  lock.payloadSHA256=bandEvidenceSHA256({pointEnergies:record.pointEnergies,edgeEvidence:record.edgeEvidence});
+  record.lockSHA256=bandEvidenceSHA256(lock);
+  input.expectedFreezeSHA256=freezeBandReferenceProtocol(input.protocol).freezeSHA256;
+}
+
+replay('retains unsubmitted materials and performs no scoring even for complete synthetic arrays',async()=>{
+  const input=control(),before=structuredClone(input);
+  const value=preflightBandReference(input);
+  assert.deepEqual(value.materials.map(m=>m.reviewable),[13,0,0]);
+  assert.equal(value.withheld,26);
+  assert.equal(value.scoreComputed,false);
+  assert.equal(value.sourceVerified,false);
+  assert.equal(value.independentValidation,false);
+  assert.deepEqual((await wire({operation:'preflight',request:input})).value,value);
+  assert.deepEqual(input,before);
+  const mapped=control();
+  mapped.protocol.locks[0].axes=[2,-1,3];
+  // Express the fixture in the file frame before applying the signed row map.
+  for (const row of mapped.observations[0].pointEnergies) {
+    const x=row.fractionalReciprocal[0];
+    row.fractionalReciprocal[0]=x===-0.5 ? -0.5 : -x;
+  }
+  mapped.observations[0].pointEnergies.pop();
+  reseal(mapped);
+  const report=preflightBandReference(mapped);
+  assert.equal(report.reviewable,12);
+  assert.equal(report.materials[0].rows.find(r=>r.status==='withheld').requestId,'JVASP-1002@0,0,-0.5');
+});
+
+replay('detects post-freeze method, basis, spin, map, tolerances, origin and reference mutations',()=>{
+  for(const mutate of [l=>l.tolerances.maeEV++,l=>l.methodSHA256=mockHash('different'),l=>l.axes=[2,-1,3],
+    l=>l.sitePermutation.reverse(),l=>l.energyReferenceId='other',l=>l.spinOrbit=true,l=>l.precisionEV=0.5,
+    l=>l.bandOrderSHA256=mockHash('other'),l=>l.rightsSHA256=mockHash('other')]) {
+    const state=control();
+    mutate(state.protocol.locks[0]);
+    const result=preflightBandReference(state);
+    assert.equal(result.commitmentMatches,false);
+    assert.equal(result.withheld,39);
+  }
+  for(const mutate of [l=>l.alignment='fit-test-mean',l=>l.axes=[1,1,3],l=>l.sitePermutation=[1,1],
+    l=>l.firstBand=-1,l=>l.functional='PBE',l=>delete l.rightsSHA256,l=>l.geometrySHA256=mockHash('other'),
+    l=>l.tolerances.rmseEV=-1,l=>l.tolerances.directGapEV=Infinity]) {
+    const state=control();
+    mutate(state.protocol.locks[0]);
+    assert.throws(()=>freezeBandReferenceProtocol(state.protocol));
+  }
+  const leaked=control();
+  leaked.observations[0].pointEnergies[0].bandEnergiesEV[0]=-2;
+  const result=preflightBandReference(leaked);
+  assert.ok(result.materials[0].reasons.includes('reference-payload-mismatch'));
+  assert.equal(result.reviewable,0);
+});
+
+replay('withholds exactly the affected cell for local gaps and refuses ambiguous duplicate mappings',()=>{
+  const state=control();
+  const points=state.observations[0].pointEnergies;
+  points[1].bandEnergiesEV=[0];
+  points[2].bandEnergiesEV=[0,null];
+  points.push(structuredClone(points[3]));
+  reseal(state);
+  const result=preflightBandReference(state);
+  assert.equal(result.reviewable,10);
+  const rows=result.materials[0].rows;
+  assert.deepEqual(rows[1].exclusions,['band-window-size-mismatch']);
+  assert.deepEqual(rows[2].exclusions,['invalid-state-values']);
+  assert.deepEqual(rows[3].exclusions,['duplicate-source-point']);
+  assert.throws(()=>preflightBandReference({...state,observations:[...state.observations,
+    {...state.observations[0],materialId:'jvasp-1002'}]}));
+  assert.throws(()=>preflightBandReference({...state,observations:[{...state.observations[0],materialId:'JVASP-7577'}]}));
+});
+
+replay('never treats the grid as automatic extrema and rejects changed energy and spin axes',()=>{
+  for (const mutate of [r=>r.edgeEvidence=null,r=>r.edgeEvidence.valenceMaximum.energyEV=-3,
+    r=>r.edgeEvidence.conductionMinimum.spin='different',r=>r.edgeEvidence.valenceMaximum.bandIndex=8,
+    r=>r.states.energyUnit='meV',r=>r.states.spinOrbit=true,r=>r.states.energyReferenceId='fit',
+    r=>r.states.methodSHA256=mockHash('m'),r=>r.states.firstBand=0,
+    r=>r.pointEnergies[0].fractionalReciprocal=[0.5,0,0]]) {
+    const state=control();
+    mutate(state.observations[0]);
+    reseal(state);
+    assert.equal(preflightBandReference(state).reviewable,0);
+  }
+});
+
+replay('rejects reused files, selected identities and the same composition across all training roles',()=>{
+  for (const role of ['fit','model-selection','tolerance-selection']) {
+    for(const patch of [{id:'jvasp-1002'},{id:'JVASP-7577'},{id:'JVASP-104'},{id:'MP-149'},
+      {atomCounts:{Si:2}},{atomCounts:{C:4}},{atomCounts:{Ti:2,O:4}},{fileSHA256:mockHash('fileSHA256')}]) {
+      const input=control();
+      input.protocol.split.records.push({id:'other',atomCounts:{Na:1,Cl:1},role,fileSHA256:mockHash('training'),...patch});
+      reseal(input);
+      assert.equal(preflightBandReference(input).reviewable,0);
+    }
+  }
+  const x=control();
+  x.protocol.split.records.push({id:'other',atomCounts:{Na:1,Cl:1},role:'fit',fileSHA256:mockHash('training')});
+  reseal(x);
+  assert.equal(preflightBandReference(x).reviewable,13);
+});
+
+test('wire rejects malformed bodies, cancellation and resource overflow',async()=>{
+  const x={protocol:empty()};
+  assert.equal((await wire({operation:'preflight',request:x},AbortSignal.abort())).error.code,'CANCELLED');
+  assert.equal((await wire({operation:'score',request:x})).ok,false);
+  assert.equal(JSON.parse(await dispatchPeriodicBandReferenceAgent(' '.repeat(1048577))).error.code,'RESOURCE_LIMIT');
+  assert.equal((await wire({operation:'freeze',protocol:{...x.protocol,split:{records:[]}}})).ok,false);
+});
+
+test('synthetic grid keeps 39 exact requests apart from an unregistered comparison source',()=>{
+  const trial=localDeclaration();
+  const controls=[...trial.cases,{id:'mock-unbound',retainedStructureId:'unbound'}]
+    .map(entry=>({materialId:entry.id,structureId:entry.retainedStructureId,
+      functional:'synthetic-only',rightsStatus:'unknown',transformStatus:'unknown',
+      pointEnergies:[],scalarGapEV:null,edgeEvidence:null}));
+  const report=analyzeBandReferenceCoverage(trial,controls);
+  assert.equal(report.materialCount,3);
+  assert.equal(report.requestedPointCount,13);
+  assert.equal(report.rows.length,52);
+  assert(report.rows.every(row=>row.status==='withheld' && !row.scoreComputed));
+  assert.equal(report.rows.slice(39).filter(row=>row.materialId==='mock-unbound').length,13);
+  assert(report.rows.slice(0,39).every(row=>row.materialId!=='mock-unbound'));
+  assert.equal(report.scoreComputed,false);
+  assert.throws(()=>analyzeBandReferenceCoverage(trial,[...controls,controls[0]]));
+  const repeated=localDeclaration();
+  repeated.sampling.fractionalPoints[12]=repeated.sampling.fractionalPoints[0];
+  assert.throws(()=>analyzeBandReferenceCoverage(repeated,[]));
+});
+
+test('the integrity guard rejects a one-byte edit before parsing',()=>{
+  const bytes=Buffer.from('synthetic');
+  const pin='b3cc0475bb78a5026098858e9889acf666d31062d513d303314eca31d36e72f2';
+  assert.equal(pinnedBytes(bytes,pin),'synthetic');
+  bytes[1]^=1;
+  assert.throws(()=>pinnedBytes(bytes,pin),/archive bytes changed/);
+});
