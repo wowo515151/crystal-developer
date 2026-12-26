@@ -1571,7 +1571,7 @@
     },
     {
       "path": "scripts/pdwf-metadata-screen.mjs",
-      "sha256": "d97a3557e26c30913aa826479f14d697363286b646bb50af71c04933be49953d"
+      "sha256": "5b61ad8362e3e2f167984613490729aa0e23cf32f2e083462ed3e7ed0d4329b6"
     },
     {
       "path": "packages/chains/src/study-settlement.ts",

@@ -31,7 +31,7 @@ function captureCell(cell, label) {
   const ids = new Set();
   for (const site of cell.sites) {
     exact(site, ['id','element','fractional'], label + ' site');
-    string(site.id, label + ' site ID', 80);
+    string(site.id, label + ' site ID', 160);
     if (ids.has(site.id) || typeof site.element !== 'string' || !/^[A-Z][a-z]?$/.test(site.element) ||
         !tuple(site.fractional) || site.fractional.some(value => Math.abs(value) > 1000))
       throw code('Invalid ' + label + ' site metadata.');
@@ -91,7 +91,7 @@ function captureProjection(projection, cell, label) {
   const siteIds = new Set(), orbitalIds = new Set(cell.sites.map(site => site.id));
   for (const assignment of projection.assignments) {
     exact(assignment, ['siteId','orbitals'], label + ' assignment');
-    string(assignment.siteId, label + ' assignment site ID', 80);
+    string(assignment.siteId, label + ' assignment site ID', 160);
     if (!orbitalIds.has(assignment.siteId) || siteIds.has(assignment.siteId) ||
         !Array.isArray(assignment.orbitals) || !assignment.orbitals.length || assignment.orbitals.length > 256)
       throw code('Invalid projection site coverage.');
@@ -111,7 +111,7 @@ function compareProjection(reference, candidate, cellState, candidateCell) {
   const candidateIds = new Set();
   for (const assignment of candidate.assignments) {
     exact(assignment, ['siteId','orbitals'], 'candidate assignment');
-    string(assignment.siteId, 'candidate assignment site ID', 80);
+    string(assignment.siteId, 'candidate assignment site ID', 160);
     if (candidateIds.has(assignment.siteId) || !Array.isArray(assignment.orbitals) ||
         !assignment.orbitals.length || assignment.orbitals.length > 256 ||
         assignment.orbitals.some(orbital => typeof orbital !== 'string' || !orbital.trim() || orbital.length > 80))
@@ -232,6 +232,7 @@ export function screenPdwfMetadata(request) {
     const phase = input.phase === null ? missing('Phase') :
       input.phase === reference.phase ? { state: 'matched', reasons: [] } :
         { state: 'mismatch', reasons: ['Phase differs.'] };
+    if (input.cell !== null) captureCell(input.cell, 'candidate');
     const formula = input.formula === null ? missing('Formula') :
       compareFormula(reference.formula, input.formula, reference.cell, input.cell);
     if (input.siteCount !== null && (!Number.isSafeInteger(input.siteCount) || input.siteCount < 1 || input.siteCount > 256))
@@ -239,7 +240,6 @@ export function screenPdwfMetadata(request) {
     const siteCount = input.siteCount === null ? missing('Site count') :
       input.siteCount === reference.siteCount ? { state: 'matched', reasons: [] } :
         { state: 'mismatch', reasons: ['Site count differs.'] };
-    if (input.cell !== null) captureCell(input.cell, 'candidate');
     if (input.cell && input.siteCount !== null && input.siteCount !== input.cell.sites.length)
       throw code('Declared site count differs from candidate cell.');
     const cell = compareCell(reference.cell, input.cell, reference.periodicity);

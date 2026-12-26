@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { screenPdwfMetadata } from '../scripts/pdwf-metadata-screen.mjs';
@@ -156,4 +158,56 @@ test('preserves indexed silicon candidates when exact baseline geometry and orbi
   assert.equal(report.rows[0].checks.projection.state, 'unknown');
   assert.equal(report.rows[0].checks.bandCount.state, 'matched');
   assert.equal(report.rows[0].disposition, 'unresolved');
+});
+
+test('full retained site IDs bind in both cells and assignments without truncation', () => {
+  const r = structuredClone(reference), c = candidate('long-ids');
+  const prefix = 'jarvis:v11:' + 'a'.repeat(64) + ':JVASP-1002:site:';
+  for (const [i, site] of r.cell.sites.entries()) {
+    site.id = r.projection.assignments[i].siteId = prefix + i;
+    c.cell.sites[i].id = c.projection.assignments[i].siteId = 'b'.repeat(159) + i;
+  }
+  const inspect = () => screenPdwfMetadata({ reference: r, candidates: [c] });
+  const row = inspect().rows[0];
+  assert.equal(row.checks.cell.state, 'matched');
+  assert.equal(row.checks.projection.state, 'matched');
+  c.cell.sites[0].id += 'x';
+  assert.throws(inspect, { code: 'VALIDATION_FAILED' });
+  c.cell = { periodicity: [true, true, true] };
+  assert.throws(inspect, { code: 'VALIDATION_FAILED' });
+});
+
+test('retained native cells preserve every site ID and exclude three same-formula substitutions', () => {
+  const raw = readFileSync(new URL('../apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/structures/structures_000_bb9b5e88b383c3fc.json', import.meta.url));
+  assert.equal(createHash('sha256').update(raw).digest('hex'), 'bb9b5e88b383c3fc3dbf77713ec12a29ada764d2484dc906c855097cb81c1dd1');
+  const cells = new Map(JSON.parse(raw).map(row => {
+    const id = row.id.split(':').at(-2);
+    const sites = row.sites.map(site => {
+      assert.equal(site.species.length, 1);
+      assert.equal(site.species[0].occupancy, 1);
+      return { id: site.id, fractional: site.fractional, element: site.species[0].element };
+    });
+    return [id, { id, workflow: 'retained-cell-comparison', phase: null, bandCount: null, projection: null,
+      siteCount: sites.length, formula: sites.map(s => s.element).join(''),
+      cell: { periodicity: row.periodic, latticeVectorsAngstrom: row.lattice.vectors, sites } }];
+  }));
+  assert.equal(cells.size, 28);
+  const compare = (source, other) => screenPdwfMetadata({
+    reference: { phase: source.id, minimumBands: 1, projection: null,
+      formula: source.formula, siteCount: source.siteCount, periodicity: source.cell.periodicity, cell: source.cell },
+    candidates: [other]
+  }).rows[0];
+  for (const source of cells.values()) {
+    const same = compare(source, source);
+    assert.equal(same.checks.cell.state, 'matched');
+    assert.equal(same.disposition, 'unresolved');
+    assert.equal(same.modelAdmissionCount, 0);
+  }
+  for (const [id, alias] of [[1002, 7577], [48, 91], [5, 104]]) {
+    const result = compare(cells.get('JVASP-' + id), cells.get('JVASP-' + alias));
+    assert.equal(result.checks.formula.state, 'matched');
+    if (id === 5) assert.equal(result.checks.siteCount.state, 'matched');
+    assert.equal(result.checks.cell.state, 'mismatch');
+    assert.equal(result.disposition, 'exclude');
+  }
 });
