@@ -4,20 +4,28 @@ export function searchableSources(sources = []) {
   return sources.filter(source => source && source.supported !== false && source.available !== false);
 }
 
-const AVAILABILITY_LABELS = Object.freeze({
-  'live-provider': 'Live provider',
-  'service-mediated-live': 'Live via project service',
-  'retained-local': 'Retained local records',
-  'unavailable-provider': 'Currently unavailable',
-});
+const AVAILABILITY_LABELS = new Map([
+  ['live-provider', 'Live provider'],
+  ['service-mediated-live', 'Live via project service'],
+  ['retained-local', 'Retained local records'],
+  ['unavailable-provider', 'Currently unavailable'],
+]);
 
 export function sourceAvailabilityLabel(source) {
+  if (!source || typeof source !== 'object') return 'Source status unknown';
+  if (source.supported === false) return 'Not implemented';
+  if (source.available === false) return 'Currently unavailable';
+  if (source.available !== true) return 'Availability unverified';
+
+  if (source.availabilityMode !== undefined) {
+    if (source.availabilityMode === 'unavailable-provider') return 'Availability metadata inconsistent';
+    return AVAILABILITY_LABELS.get(source.availabilityMode) || 'Connection type unverified';
+  }
   const endpoint = String(source?.endpoint || '');
-  const mode = source?.availabilityMode || (source?.available === false ? 'unavailable-provider'
-    : endpoint.startsWith('./') ? 'retained-local'
-      : endpoint.startsWith('Approved fixed-origin') ? 'service-mediated-live' : 'live-provider');
-  if (mode && AVAILABILITY_LABELS[mode]) return AVAILABILITY_LABELS[mode];
-  return 'Live provider';
+  if (endpoint.startsWith('./')) return 'Retained local records';
+  if (endpoint.startsWith('Approved fixed-origin')) return 'Live via project service';
+  if (/^https:\/\//i.test(endpoint)) return 'Live provider';
+  return 'Connection type unverified';
 }
 
 function listValue(value) {

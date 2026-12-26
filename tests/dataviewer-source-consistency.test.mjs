@@ -56,6 +56,14 @@ test('visible access wording distinguishes live providers, retained data, and im
   assert.equal(sourceAvailabilityLabel(byId.get('pubchem')), 'Live provider');
   assert.equal(sourceAvailabilityLabel(clientById.get('materials-cloud-electron-density')), 'Retained local records');
   assert.equal(sourceAvailabilityLabel(clientById.get('iochem-bd-molecular-electronics')), 'Live via project service');
+  assert.equal(sourceAvailabilityLabel(undefined), 'Source status unknown');
+  assert.equal(sourceAvailabilityLabel({ id: 'pubchem' }), 'Availability unverified');
+  assert.equal(sourceAvailabilityLabel({ id: 'hidden', supported: false, available: true, availabilityMode: 'live-provider' }), 'Not implemented');
+  assert.equal(sourceAvailabilityLabel({ id: 'hidden', supported: true, available: false, availabilityMode: 'live-provider' }), 'Currently unavailable');
+  assert.equal(sourceAvailabilityLabel({ id: 'bad', supported: true, available: true, availabilityMode: 'unavailable-provider' }), 'Availability metadata inconsistent');
+  assert.equal(sourceAvailabilityLabel({ id: 'unknown', supported: true, available: true, availabilityMode: 'toString' }), 'Connection type unverified');
+  assert.equal(sourceAvailabilityLabel({ id: 'unknown', supported: true, available: true, availabilityMode: 'constructor' }), 'Connection type unverified');
+  assert.equal(sourceAvailabilityLabel({ id: 'unknown', supported: true, available: true, endpoint: 'custom-scheme:source' }), 'Connection type unverified');
   assert.match(page, /id="file-input" type="file"/);
   assert.match(page, /id="orbital-file-input" type="file"/);
   assert.match(sourceQueryHint(null, true), /all available sources/i);
