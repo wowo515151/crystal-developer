@@ -9,6 +9,7 @@ import { buildOwnedWorkbench } from './build-owned-workbench.mjs';
 import { inspectNativeCafesCatalogueField } from '../apps/headless/src/native-cafes-catalogue-derived.mjs';
 import { findNativeCafesCatalogueFields } from '../packages/sdk/src/cafes-catalogue-derived.mjs';
 import { dispatchCafesCatalogueDerivedAgent } from '../packages/sdk/src/cafes-catalogue-derived-agent.mjs';
+import { listNativeCafesOrbitalLevels } from '../apps/headless/src/native-cafes-catalogue.mjs';
 const check = (condition, code) => { if (!condition) throw Error(code); };
 const expected = process.env.EXPECTED_SHA ?? '';
 check(process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_REPOSITORY === 'wowo515151/crystal-developer'
@@ -147,6 +148,7 @@ try {
     reads.payload >= selections.length + 6 && reads.payload <= selections.length + 7, 'PINNED_INDEX_READS');
   const levelCounts = [24,144];
   check(report.levelTables?.length === levelCounts.length, 'LEVEL_TABLE_COUNT');
+  check(report.frontierSelections?.length === levelCounts.length, 'FRONTIER_SELECTION_COUNT');
   for (const [i,sampleId] of [selections[0].sampleId,selections[3].sampleId].entries()) {
     const asset = catalogueReport.payloads.find(row=>row.sampleId===sampleId);
     const bytes = readFileSync('electronic-pipeline/fixtures/cafes-qm9/catalogue/'+asset.artifact);
@@ -157,6 +159,10 @@ try {
       [mo.sourceIndex,mo.energyHartree ?? 'unknown',mo.sourceOccupation ?? 'unknown'].join(' · '));
     check(expectedRows.length===levelCounts[i] &&
       isDeepStrictEqual(report.levelTables[i],{sampleId,rowsSHA256:sha(JSON.stringify(expectedRows))}),'LEVEL_TABLE_PARITY');
+    const nativeLevels = await listNativeCafesOrbitalLevels(sampleId);
+    check(nativeLevels.frontierGroups.status === 'available' && isDeepStrictEqual(report.frontierSelections[i], {
+      sampleId, occupied: nativeLevels.frontierGroups.occupied.indices, empty: nativeLevels.frontierGroups.empty.indices
+    }), 'FRONTIER_GROUP_PARITY');
   }
   const indexRows = JSON.parse(readFileSync('electronic-pipeline/fixtures/cafes-qm9/catalogue/catalogue.json')).samples
     .filter(row => row.status === 'retained');

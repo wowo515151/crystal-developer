@@ -1403,11 +1403,15 @@
     },
     {
       "path": "apps/web/cafes-field/view.mjs",
-      "sha256": "905880d264741281ea1d0758b49e52d03621cce6ded281701d70137b4f239e3d"
+      "sha256": "cb82831839a282ebf493f99c01bc1ed0c9e97d8aea1fdabe66fec10a7d086ede"
     },
     {
       "path": "packages/data/src/cafes-browser-catalogue.mjs",
-      "sha256": "08ea22c341f0fb1a3aece868a9ceadb78552990cab197b1b4ff4834fd773150e"
+      "sha256": "4b55ec6c2ff66e56bbf48407477bf2c432dcb006111a2cc7f27a1d086add0baf"
+    },
+    {
+      "path": "packages/data/src/cafes-frontier-groups.mjs",
+      "sha256": "e7faec89bbaa85026a1e5341753509b33ecd9d6a6413838bf1b11b84fbd829d3"
     },
     {
       "path": "packages/data/src/cafes-derived-field.mjs",

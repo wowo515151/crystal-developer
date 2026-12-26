@@ -1,5 +1,6 @@
 import { createCafesDerivedField } from './cafes-derived-field.mjs';
 import { CAFES_CATALOGUE_SHA256, CAFES_SHARD_SHA256 } from './cafes-catalogue-selection.mjs';
+import { classifyCafesFrontierGroups } from './cafes-frontier-groups.mjs';
 const reportSHA = '0b12fdd27ba24c6a47d046a487e77c351fbba393d63a8e4b15ea36fad83b3a9e';
 const fail = (code, reason) => { throw Object.assign(new Error('CAFES browser field unavailable.'), { code, reason }); };
 const check = signal => { if (signal?.aborted) fail('CANCELLED'); };
@@ -136,8 +137,9 @@ export async function listBrowserCafesOrbitalLevels(sampleId, signal) {
       v => v === null || Number.isFinite(v))) fail('DATA_CORRUPT');
     return Object.freeze({index:i+1,energyHartree:mo.energyHartree,occupation:mo.sourceOccupation});
   });
+  const frontierGroups = classifyCafesFrontierGroups(rows);
   return Object.freeze({sampleId,sourceRecordSHA256:row.extraction,geometryFrameSHA256:row.frame,
-    rows:Object.freeze(rows),spin:null,energyReference:null,frontier:null});
+    rows:Object.freeze(rows),spin:null,energyReference:null,frontier:null,frontierGroups});
 }
 export async function listBrowserCafesFields(signal) {
   const generation = ++listingGeneration;

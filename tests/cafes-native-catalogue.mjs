@@ -33,6 +33,9 @@ for (const [sampleId, field, compressedSHA256] of rows) {
   assert.equal(table.spin,null);
   assert.equal(table.energyReference,null);
   assert.equal(table.frontier,null);
+  assert.equal(table.frontierGroups.energyUnits,'Hartree');
+  assert.equal(table.frontierGroups.energyReference,null);
+  assert.equal(table.frontierGroups.spin,null);
   assert.equal(Object.isFrozen(table.rows[0]),true);
   assert.deepEqual(table.rows,record.epsilon_HF_Hartree.map((energyHartree,i)=>({
     index:i+1,energyHartree,occupation:record.mo_occ_source_values[i]
@@ -40,6 +43,7 @@ for (const [sampleId, field, compressedSHA256] of rows) {
   const levels=JSON.parse(await dispatchCafesCatalogueAgent(command('cafes.catalogue.levels',sampleId)));
   assert.equal(levels.ok,true);
   assert.deepEqual(levels.value,table);
+  assert.deepEqual(levels.value.frontierGroups,table.frontierGroups);
 }
 const code = expected => error => error?.code === expected;
 const changing = {sampleId:rows[0][0],field:{kind:'rhf-mo',index:1}};

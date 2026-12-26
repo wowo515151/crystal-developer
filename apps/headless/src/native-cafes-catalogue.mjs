@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { gunzip } from 'node:zlib';
 import { promisify } from 'node:util';
 import { createCafesCatalogueSelection } from '../../../packages/data/src/cafes-catalogue-selection.mjs';
+import { classifyCafesFrontierGroups } from '../../../packages/data/src/cafes-frontier-groups.mjs';
 
 const root = new URL('../../../electronic-pipeline/fixtures/cafes-qm9/catalogue/', import.meta.url);
 const unzip = promisify(gunzip);
@@ -72,8 +73,9 @@ export async function listNativeCafesOrbitalLevels(sampleId, signal) {
   const rows = energy.map((energyHartree,i) => Object.freeze({
     index:i+1,energyHartree,occupation:occupation[i]
   }));
+  const frontierGroups = classifyCafesFrontierGroups(rows);
   const {field,limits,...source} = verified;
   return Object.freeze({...source,kind:'cafes-stored-orbital-levels',rows:Object.freeze(rows),
-    spin:null,energyReference:null,frontier:null,scientificAccuracy:limits.scientificAccuracy,
-    scope:'Stored RHF columns in source order. No spin assignment, frontier inference or grid evaluation.'});
+    spin:null,energyReference:null,frontier:null,frontierGroups,scientificAccuracy:limits.scientificAccuracy,
+    scope:'Stored RHF columns in source order. Frontier groups use source occupations and a declared 1e-8 Hartree tie tolerance; no spin assignment, energy-zero assumption or grid evaluation.'});
 }

@@ -16,11 +16,12 @@ export function mountCafesField(root, project = null) {
     <button type="button" data-part="levels" disabled>Browse orbital energies</button>
     <fieldset data-part="level-panel" hidden>
       <legend data-part="level-caption"></legend>
+      <label>Source occupation group <select data-part="frontier-group"><option value="all">All supplied orbitals</option></select></label>
       <label>Orbital · energy in Hartree · occupation
         <select data-part="level-options" size="7"></select>
       </label>
       <button type="button" data-part="choose-level">Use selected orbital</button>
-      <p>Stored RHF values in source order. The energy reference and orbital spin labels are unspecified.</p>
+      <p data-part="frontier-note">Stored RHF values in source order. The energy zero and orbital spin labels are unspecified.</p>
     </fieldset>
     <label>Grid indices <input data-part="indices" value="0,1" maxlength="250"></label>
     <button data-part="inspect">Inspect field</button><button data-part="cancel" disabled>Cancel</button>
@@ -56,7 +57,7 @@ export function mountCafesField(root, project = null) {
       </section>
     </fieldset>` : ''}`;
   const el = name => root.querySelector('[data-part="' + name + '"]');
-  let rows = [], epoch = 0, controller = null, disposed = false, live = null, snapshot = null, saved = [], saving = false;
+  let rows = [], levelRows = [], frontierGroups = null, epoch = 0, controller = null, disposed = false, live = null, snapshot = null, saved = [], saving = false;
   let owner, ownerRevision, exportedText;
   const current = token => !disposed && token === epoch;
   const status = text => { el('status').textContent = text; };
@@ -119,6 +120,10 @@ export function mountCafesField(root, project = null) {
     epoch++; controller?.abort(); controller = null; live = null; snapshot = null;
     el('level-panel').hidden = true;
     el('level-options').replaceChildren();
+    el('frontier-group').replaceChildren(new Option('All supplied orbitals','all'));
+    el('frontier-group').value = 'all';
+    el('frontier-note').textContent = 'Stored RHF values in source order. The energy zero and orbital spin labels are unspecified.';
+    levelRows = []; frontierGroups = null;
     el('level-caption').textContent = '';
     el('result').textContent = ''; el('cancel').disabled = true;
     el('observation').hidden = true;
@@ -203,11 +208,24 @@ export function mountCafesField(root, project = null) {
     try {
       const table = await listBrowserCafesOrbitalLevels(sampleId,controller.signal);
       if (!current(token) || el('sample').value !== table.sampleId || el('field').value !== 'rhf-mo') return;
+      levelRows = table.rows;
+      frontierGroups = table.frontierGroups;
       const menu = el('level-options');
-      menu.replaceChildren(...table.rows.map(row => {
-        const label = [row.index,row.energyHartree ?? 'unknown',row.occupation ?? 'unknown'].join(' · ');
-        return new Option(label,String(row.index));
-      }));
+      const fillLevels = selectedRows => menu.replaceChildren(...selectedRows.map(row =>
+        new Option([row.index,row.energyHartree ?? 'unknown',row.occupation ?? 'unknown'].join(' · '),String(row.index))));
+      fillLevels(levelRows);
+      const groups = el('frontier-group');
+      groups.replaceChildren(new Option('All supplied orbitals','all'));
+      if (table.frontierGroups.status === 'available') {
+        groups.add(new Option('Occupied frontier · MO '+table.frontierGroups.occupied.indices.join(', '),'occupied'));
+        groups.add(new Option('Empty frontier · MO '+table.frontierGroups.empty.indices.join(', '),'empty'));
+        el('frontier-note').textContent = 'Frontier ties include every source index within '+table.frontierGroups.tolerance+
+          ' Hartree. Energy zero and orbital spin labels are unspecified. Select a group to inspect its members; rendering still takes one MO at a time.';
+      } else {
+        el('frontier-note').textContent = 'Frontier groups withheld: '+table.frontierGroups.reasons.join(', ')+
+          '. Stored source rows remain available. No spin label is inferred.';
+      }
+      groups.value = 'all';
       menu.selectedIndex = eligible(rows.find(row => row.sampleId === sampleId)) ? el('mo').valueAsNumber-1 : 0;
       el('level-caption').textContent = sampleId + ' · ' + table.rows.length + ' orbitals';
       el('level-panel').hidden = false;
@@ -217,6 +235,14 @@ export function mountCafesField(root, project = null) {
     } finally {
       if (current(token)) { controller = null; el('cancel').disabled = true; }
     }
+  };
+  el('frontier-group').onchange = () => {
+    const selected = el('frontier-group').value;
+    const ids = selected === 'occupied' ? frontierGroups?.occupied?.indices : selected === 'empty' ? frontierGroups?.empty?.indices : null;
+    const visible = ids ? levelRows.filter(row => ids.includes(row.index)) : levelRows;
+    el('level-options').replaceChildren(...visible.map(row => new Option(
+      [row.index,row.energyHartree ?? 'unknown',row.occupation ?? 'unknown'].join(' · '),String(row.index))));
+    if (visible.length) el('level-options').selectedIndex = 0;
   };
   el('choose-level').onclick = () => {
     if (saving || el('level-panel').hidden || !el('level-options').value) return;

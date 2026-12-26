@@ -1,4 +1,4 @@
-import { inspectBrowserCafesField } from '../packages/data/src/cafes-browser-catalogue.mjs';
+import { inspectBrowserCafesField, listBrowserCafesOrbitalLevels } from '../packages/data/src/cafes-browser-catalogue.mjs';
 const root = document.getElementById('cafes-workbench-panel');
 const el = name => root.querySelector('[data-part="' + name + '"]');
 const wait = async predicate => {
@@ -18,6 +18,7 @@ try {
   const verify = ok => { if (!ok) throw Error('DISCOVERY'); };
   const coordinates = [];
   const levelTables = [];
+  const frontierSelections = [];
   async function chooseLastLevel(size) {
     phase = 'orbital-levels';
     verify(!el('levels').disabled && el('level-panel').hidden);
@@ -26,6 +27,19 @@ try {
     const choices = el('level-options');
     verify(!el('level-panel').hidden && choices.options.length === size &&
       el('level-caption').textContent.includes(el('sample').value) && el('save').disabled);
+    const table = await listBrowserCafesOrbitalLevels(el('sample').value);
+    verify(table.frontierGroups.status === 'available' && table.frontierGroups.occupied.indices.length && table.frontierGroups.empty.indices.length);
+    const groups = el('frontier-group');
+    verify([...groups.options].some(o => o.value === 'occupied') && [...groups.options].some(o => o.value === 'empty'));
+    groups.value = 'occupied'; groups.dispatchEvent(new Event('change'));
+    verify(choices.options.length === table.frontierGroups.occupied.indices.length &&
+      [...choices.options].every(o => table.frontierGroups.occupied.indices.includes(Number(o.value))));
+    groups.value = 'empty'; groups.dispatchEvent(new Event('change'));
+    verify(choices.options.length === table.frontierGroups.empty.indices.length &&
+      [...choices.options].every(o => table.frontierGroups.empty.indices.includes(Number(o.value))));
+    frontierSelections.push({sampleId:el('sample').value,occupied:table.frontierGroups.occupied.indices,empty:table.frontierGroups.empty.indices});
+    groups.value = 'all'; groups.dispatchEvent(new Event('change'));
+    verify(choices.options.length === size);
     const bytes = new TextEncoder().encode(JSON.stringify([...choices.options].map(o=>o.textContent)));
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
     levelTables.push({sampleId:el('sample').value,rowsSHA256:Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('')});
@@ -132,7 +146,7 @@ try {
   verify(rejectedStale);
   await fetch('/__cafes-result', { method: 'POST', headers: { 'content-type': 'application/json',
     'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify({ ok: true, results,
-      cancelled, unavailable: true, compatible, failures, staleIndexCleared, coordinates, levelTables }) });
+      cancelled, unavailable: true, compatible, failures, staleIndexCleared, coordinates, levelTables, frontierSelections }) });
 } catch {
   await fetch('/__cafes-result', { method: 'POST', headers: { 'content-type': 'application/json',
     'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify({ ok: false, phase }) });
