@@ -108,7 +108,7 @@ try {
   origin = 'http://127.0.0.1:' + server.address().port;
   const report = await runProfile('chrome');
   if (!report.ok) {
-    const phases = ['entry', 'project', 'load', 'record-first-filter', 'nist-record-references', 'nist-reference-isolation',
+    const phases = ['motion', 'product-selection', 'entry', 'project', 'load', 'record-first-filter', 'nist-record-references', 'nist-reference-isolation',
       'nist-reference-clear', 'cell-inspect', 'cell-match', 'cell-shuffled', 'cell-species', 'cell-off-lattice',
       'cell-ambiguous', 'cell-malformed', 'cell-source-mismatch', 'screen', 'compare', 'partial-store', 'partial-digest', 'partial-site',
       'partial-recall', 'compare-resume', 'check', 'run', 'unsupported', 'cancel', 'stale', 'save',

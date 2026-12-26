@@ -9,6 +9,7 @@ const wait = async (predicate, timeoutMs = 40000) => {
   const deadline = Date.now() + timeoutMs;
   while (!predicate()) { if (Date.now() > deadline) throw Error('TIMEOUT'); await new Promise(resolve => setTimeout(resolve, 20)); }
 };
+const settlePreview = () => wait(() => el('electronic-invalidation-cancel').disabled);
 async function inspectSelectedProducts({ structure, structureSHA256, pack }) {
   const change = (part, value) => {
     el(part).value = value;
@@ -554,6 +555,7 @@ try {
           if (!el('projection-controls').hidden || el('projection-share').textContent) throw Error('BAND_INVALID');
         }
         loadBands(draftBands);
+        phase = 'motion';
         const spinorBands = { binding: el('projection-pin').value, convention:'spinor-total-fractions@2',
           projectionSemantics:'exclusive-total-spinor-fractions', spinRepresentation:'total-spinor-no-axis',
           wavevectorConvention:'fractional-reciprocal-3d', energyUnit:'eV', energyZero:'Synthetic motion zero',
@@ -564,17 +566,23 @@ try {
           throw Error('MOTION_V2_PROJECTION');
         el('motion-example').click();
         const motionInput = el('motion-input');
+        if (el('electronic-invalidation-cancel').disabled) throw Error('MOTION_PREVIEW_MISSING');
+        el('check-motion').click();
+        if (!el('motion-status').textContent.includes('Wait for the dependency preview') ||
+            el('motion-values').rows.length) throw Error('MOTION_PENDING_REUSE');
         const syntheticMotion = JSON.parse(motionInput.value);
         if (syntheticMotion.context.crystalId !== structure.id || syntheticMotion.context.crystalSHA256 !== inspected.structureSHA256 ||
             syntheticMotion.context.sourceId !== spinorBands.sourceEvidence?.calculationId ||
             syntheticMotion.context.energyZero !== spinorBands.energyZero || syntheticMotion.context.bandIndex !== 8 ||
             syntheticMotion.context.spinState !== 'total-spinor-no-axis') throw Error('MOTION_EXAMPLE_BINDING');
+        await settlePreview();
         el('check-motion').click();
         if (!el('motion-status').textContent.includes('Matched supplied metadata; arithmetic consistent') ||
             el('motion-values').rows.length !== 3 || !el('motion-status').textContent.includes('no physical verification'))
           throw Error('MOTION_MATCH');
         el('density-example').click();
         await wait(() => el('density-input').value.length > 0);
+        await settlePreview();
         el('check-density').click();
         await wait(() => el('density-status').textContent.includes('Normalization-consistent arithmetic only'));
         const densityEnvelope = JSON.parse(el('density-input').value);
@@ -590,13 +598,15 @@ try {
         if (el('density-samples').rows.length || el('density-plane-svg').childNodes.length ||
             el('motion-values').rows.length !== priorMotionRows || !el('projection-energy').textContent)
           throw Error('DENSITY_INPUT_INVALIDATION');
+        await settlePreview();
         el('check-density').click();
         await wait(() => el('density-status').textContent.includes('Withheld'));
         if (el('density-samples').rows.length || el('density-plane-svg').childNodes.length ||
             el('motion-values').rows.length !== priorMotionRows || el('projection-controls').hidden)
           throw Error('DENSITY_OPTIONAL_ERROR_PRESERVES_ORBITAL_AND_MOTION');
         el('density-example').click();
-        await wait(() => el('density-input').value.includes('productSHA256'));
+        await wait(() => el('density-input').value.includes(densityEnvelope.product.productSHA256));
+        await settlePreview();
         el('check-density').click();
         await wait(() => el('density-status').textContent.includes('Normalization-consistent arithmetic only'));
         el('projection-band').dispatchEvent(new Event('change'));
@@ -610,6 +620,7 @@ try {
         foreignBand.gradient.context = foreignBand.context; foreignBand.velocity.context = foreignBand.context;
         for (const sample of foreignBand.finiteDifferences) sample.context = foreignBand.context;
         motionInput.value = JSON.stringify(foreignBand); motionInput.dispatchEvent(new Event('input'));
+        await settlePreview();
         el('check-motion').click();
         if (!el('motion-status').textContent.includes('projection-k-or-band-mismatch') || el('motion-values').rows.length ||
             el('projection-energy').textContent !== matchedProjectionEnergy || el('projection-share').textContent !== matchedProjectionShare)
@@ -619,10 +630,12 @@ try {
         motionInput.value = JSON.stringify(wrongMaterial); motionInput.dispatchEvent(new Event('input'));
         if (el('motion-values').rows.length || el('projection-energy').textContent !== matchedProjectionEnergy)
           throw Error('MOTION_INPUT_INVALIDATION');
+        await settlePreview();
         el('check-motion').click();
         if (!el('motion-status').textContent.includes('claim-crystal-or-structure-hash-mismatch') ||
             el('projection-energy').textContent !== matchedProjectionEnergy) throw Error('MOTION_MATERIAL_MISMATCH');
         motionInput.value = '{'; motionInput.dispatchEvent(new Event('input'));
+        await settlePreview();
         el('check-motion').click();
         if (!el('motion-status').textContent.includes('Enter one electron-motion claim JSON object') ||
             el('projection-energy').textContent !== matchedProjectionEnergy || el('projection-controls').hidden)
@@ -694,6 +707,7 @@ try {
       if (!candidates.has(id) && !evidence.get('Member scope and custody').includes('No article member is indexed')) throw Error('CATALOGUE_UNLISTED_SCOPE');
       phase = 'eligibility-' + id;
       if (el('inspect-eligibility').disabled) throw Error('ELIGIBILITY_SELECTION');
+      await settlePreview();
       el('inspect-eligibility').click();
       await wait(() => !!el('eligibility-report').textContent || el('eligibility-status').textContent.includes('unavailable'));
       const exported = JSON.parse(el('eligibility-report').textContent);
@@ -712,6 +726,7 @@ try {
       eligibility.push({ id, decision: exported.report.decision, candidateFileId: exported.report.candidateFileId,
         blockers: exported.report.blockerCount, modelAdmissionCount: exported.report.modelAdmissionCount });
       if (id === 'JVASP-1002') {
+        phase = 'product-selection';
         productSelectionVerified = await inspectSelectedProducts(inspected);
         const ids = structure.sites.map(site => site.id);
         const reference = el('eligibility-sites').textContent;
@@ -787,9 +802,12 @@ try {
           sourceEvidence:{ calculationId:'synthetic:selection-invalidation', fileSHA256:'e'.repeat(64), note:'Synthetic metadata only.' },
           rows:[{ band:9, k:[0,0,0], energy:2.5, fractions:motionFractions }] };
         el('projection-input').value = JSON.stringify(selectionV2); el('projection-input').dispatchEvent(new Event('input'));
-        el('inspect-projection').click(); el('motion-example').click(); el('check-motion').click();
+        el('inspect-projection').click(); el('motion-example').click();
+        await settlePreview();
+        el('check-motion').click();
         el('density-example').click();
         await wait(() => el('density-input').value.length > 0);
+        await settlePreview();
         el('check-density').click();
         await wait(() => el('density-status').textContent.includes('Normalization-consistent arithmetic only'));
         if (!el('motion-status').textContent.includes('Matched supplied metadata; arithmetic consistent') ||
@@ -1272,7 +1290,7 @@ try {
   await new Promise(() => {});
 } catch (error) {
   const codes = new Set(['PROJECT_PRESENT','LOAD_UNAVAILABLE','SELECTION','AUTO_RUN','ASSERTION','FORGET',
-    'CHOOSER_SILICON','PRODUCT_BINDING','PRODUCT_STALE',
+    'CHOOSER_SILICON','PRODUCT_BINDING','PRODUCT_STALE','MOTION_PENDING_REUSE','MOTION_PREVIEW_MISSING',
     'BASIS_AUTHORITY','BASIS_VISIBILITY','CELL_COMPARISON','INDEX_COMPLEMENT','INDEX_RESET','INDEX_SCOPE','INDEX',
     'INTERSECTION','SIZE','STALE_INDEX','STALE_MATCH','STALE_REFERENCE',
     'METHOD_DENOMINATOR','METHOD_RECORD_COUNT','METHOD_BLOCKER','METHOD_IDENTITY',

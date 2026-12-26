@@ -1219,6 +1219,25 @@ export function mountRetainedPlaneView(root, host) {
     if (projection?.selection === activeBasis()) markElectronicOutputFresh('projection');
   });
   const evidenceText=()=>JSON.stringify(['orbital-cell','orbital-claims','projection-input'].map(key=>el(key).value));
+  function requireCurrentProjection(selected, bound) {
+    const state = outputRetention('projection').status;
+    if (state === 'preview-pending') throw Error('Wait for the dependency preview to finish and check again.');
+    if (!bound || projection !== bound || bound.selection !== selected || activeBasis() !== selected ||
+        bound.evidenceText !== evidenceText()) throw Error('Re-inspect the current projection and ordered basis.');
+    checkPack(host.current(), selected.pack);
+    if (state === 'freshly-rechecked' || state === 'no-declared-edit') return;
+    if (state !== 'independent-of-declared-input-changes')
+      throw Error('Re-inspect the exact supplied projection after the dependency edit before reusing it.');
+    // Independence alone does not establish integrity. Rebuild the selected
+    // declaration and compare it without clearing sibling products.
+    const cell = JSON.parse(el('orbital-cell').value), assignments = JSON.parse(el('orbital-claims').value);
+    const draft = JSON.parse(el('projection-input').value);
+    const inspect = draft?.convention === 'spinor-total-fractions@2' ? inspectDeclaredSpinorProjection : inspectDeclaredBandRows;
+    const replay = inspect(selected.structure, selected, cell, assignments, draft);
+    if (replay.status === 'unsupported' || JSON.stringify(replay) !== JSON.stringify(bound.report))
+      throw Error('The current projection differs from the inspected declaration.');
+    markElectronicOutputFresh('projection');
+  }
   var resetPair=bindInversionPanel(el,()=>{
     const current=activeBasis();
     if (!current || !projection || projection.selection!==current ||
@@ -1280,9 +1299,7 @@ export function mountRetainedPlaneView(root, host) {
     try {
       if (!selected || !boundProjection || boundProjection.selection !== selected)
         throw Error('Inspect bands for the current structure and ordered basis first.');
-      if (!['no-declared-edit', 'freshly-rechecked'].includes(outputRetention('projection').status))
-        throw Error('Re-inspect the exact supplied projection after the dependency edit before reusing it.');
-      checkPack(host.current(), selected.pack);
+      requireCurrentProjection(selected, boundProjection);
       const input = JSON.parse(el('motion-input').value);
       const inspected = inspectBoundElectronMotionClaim(input, selected, boundProjection.report);
       const { report, projectionMatch: match } = inspected;
@@ -1348,9 +1365,7 @@ export function mountRetainedPlaneView(root, host) {
     try {
       if (!selected || !boundProjection || boundProjection.selection !== selected)
         throw Error('Inspect supplied bands for the current structure and ordered basis first.');
-      if (!['no-declared-edit', 'freshly-rechecked'].includes(outputRetention('projection').status))
-        throw Error('Re-inspect the exact supplied projection after the dependency edit before reusing it.');
-      checkPack(current, selected.pack);
+      requireCurrentProjection(selected, boundProjection);
       if (inputText.length > 4 * 1024 * 1024) throw Error('State-density product exceeds the 4 MiB metadata bound.');
       const envelope = JSON.parse(inputText);
       if (!envelope || typeof envelope !== 'object' || Array.isArray(envelope) ||
@@ -1416,9 +1431,7 @@ export function mountRetainedPlaneView(root, host) {
       if (!selected || !boundProjection || boundProjection.selection !== selected ||
           boundProjection.report.schema !== 'declared-projected-bands@2')
         throw Error('Inspect supplied v2 bands for the current retained structure first.');
-      if (!['no-declared-edit', 'freshly-rechecked'].includes(outputRetention('projection').status))
-        throw Error('Re-inspect the exact supplied projection after the dependency edit before reusing it.');
-      checkPack(host.current(), selected.pack);
+      requireCurrentProjection(selected, boundProjection);
       if (productText.length > 4 * 1024 * 1024) throw Error('Spectral product exceeds the 4 MiB metadata bound.');
       const product = JSON.parse(productText);
       const fromEV = Number(el('spectral-from').value), toEV = Number(el('spectral-to').value);
