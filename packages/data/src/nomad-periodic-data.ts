@@ -11,9 +11,11 @@ const idPattern = /^[A-Za-z0-9_-]{20,40}$/u;
 export class NomadPeriodicCellError extends Error {
   readonly code = 'VALIDATION_FAILED';
   readonly reason: 'LATTICE_OMITTED' | 'LATTICE_NULL' | 'LATTICE_UNUSABLE';
-  constructor(reason: NomadPeriodicCellError['reason']) {
+  readonly diagnostic: Readonly<Record<string, unknown>>;
+  constructor(reason: NomadPeriodicCellError['reason'], diagnostic: Readonly<Record<string, unknown>>) {
     super('The selected NOMAD entry lacks a usable periodic cell.');
     this.reason = reason;
+    this.diagnostic = diagnostic;
   }
 }
 function invalid(): never { throw Object.assign(new Error('Invalid or mismatched NOMAD selection.'), { code: 'VALIDATION_FAILED' }); }
@@ -62,9 +64,36 @@ export async function inspectNomadPeriodicData(input: { readonly query: NomadPer
   // original omission distinct from a supplied null or unusable source cell.
   const geometry = record.metadata;
   if (geometry?.providerCellStatus === 'unavailable') {
-    if (geometry.sourceLatticeVectorsPresence === 'not-supplied') throw new NomadPeriodicCellError('LATTICE_OMITTED');
-    if (geometry.sourceLatticeVectors === null) throw new NomadPeriodicCellError('LATTICE_NULL');
-    throw new NomadPeriodicCellError('LATTICE_UNUSABLE');
+    const reason = geometry.sourceLatticeVectorsPresence === 'not-supplied' ? 'LATTICE_OMITTED'
+      : geometry.sourceLatticeVectors === null ? 'LATTICE_NULL' : 'LATTICE_UNUSABLE';
+    const safeHash = async (value: string) => sha256Text(value);
+    const diagnostic = Object.freeze({
+      selectedEntrySHA256: await safeHash(id),
+      selectedUploadSHA256: await safeHash(String(meta.uploadId)),
+      entryUploadMatch: true,
+      graphSchema: geometry.sourceFormat === 'NOMAD Graph metadata.optimade' ? 'NOMAD Graph metadata.optimade' : 'unexpected',
+      schemaFields: Object.freeze({
+        chemical_formula_reduced: 'matched-to-Entries',
+        nsites: 'matched-to-normalized-sites',
+        lattice_vectors: reason === 'LATTICE_OMITTED' ? 'omitted' : reason === 'LATTICE_NULL' ? 'null' : 'malformed-or-unusable',
+        dimension_types: Array.isArray(geometry.dimensionTypes) && geometry.dimensionTypes.length === 3
+          ? geometry.dimensionTypes.every(value => value === 1) ? 'three-periodic-axes' : 'present-but-not-3d'
+          : 'missing-or-invalid',
+        cartesian_site_positions: 'accepted-by-normalizer',
+        species_at_sites: 'accepted-by-normalizer',
+        species: 'accepted-by-normalizer'
+      }),
+      coordinateUnits: geometry.coordinateUnits === 'angstrom' ? 'angstrom' : 'missing-or-invalid',
+      cellUnits: geometry.geometryUnits === 'angstrom' ? 'angstrom' : 'missing-or-invalid',
+      latticeVectors: reason === 'LATTICE_OMITTED' ? 'omitted'
+        : reason === 'LATTICE_NULL' ? 'null' : 'malformed-or-unusable',
+      dimensionTypes: Array.isArray(geometry.dimensionTypes) && geometry.dimensionTypes.length === 3
+        && geometry.dimensionTypes.every(value => value === 1) ? 'three-periodic-axes' : 'missing-or-invalid',
+      cartesianPositions: typeof geometry.siteCount === 'number' && Number.isSafeInteger(geometry.siteCount) && geometry.siteCount > 0
+        ? 'present-and-normalized' : 'missing-or-invalid',
+      sourceCellBasis: 'OPTIMADE length convention; NOMAD Graph has no separate unit field'
+    });
+    throw new NomadPeriodicCellError(reason, diagnostic);
   }
   const inspected = inspectExternalStructureRecord(record);
   if (inspected.id !== id || inspected.providerId !== 'optimade-nomad' || inspected.metadata.nativeUploadId !== meta.uploadId) invalid();

@@ -1,5 +1,11 @@
 import { searchNomadPeriodicData, inspectNomadPeriodicData, NomadPeriodicCellError } from '../packages/sdk/src/nomad-periodic-data.mjs';
+import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
+
+const supportedInput = Object.freeze({ id: '-0PErIpuBxg6lWmUYMB9KfppzNF5', uploadId: 'JhbxQD1lRlKWk6RvU779Lg',
+  expectedDataSHA256: '1b576d29992828dba4921b4f307ab4e2b781c96617a55e86258203a26b250cb4',
+  expectedSiteCount: 2, expectedDimensionTypes: Object.freeze([1, 1, 1]), expectedCoordinateUnits: 'angstrom' });
+const digest = value => createHash('sha256').update(value, 'utf8').digest('hex');
 
 // Match only known first-party validation messages. Never serialize provider
 // exceptions, raw upload names, response details or unrecognized error codes.
@@ -34,9 +40,10 @@ function failureCode(error) {
 }
 
 // One public MgO cohort. The transport permits only the maintained Entries/Graph reads.
-export async function qualifyNomadMgOPublic(transport = globalThis.fetch) {
+export async function qualifyNomadMgOPublic(transport = globalThis.fetch, control = supportedInput) {
   const requests = [], selected = new Set(), records = [];
-  let phase = 'search', initial = true, selectionOrdinal = 0;
+  let supportedControl = { status: 'unverified' };
+  let phase = 'supported-control', initial = true, selectionOrdinal = 0;
   const guarded = async (url, init) => {
     const u = new URL(url), body = JSON.parse(init.body);
     const entries = u.pathname === '/prod/v1/api/v1/entries/query';
@@ -44,10 +51,14 @@ export async function qualifyNomadMgOPublic(transport = globalThis.fetch) {
     if (u.origin !== 'https://nomad-lab.eu' || u.search || u.hash || u.username || u.password
       || init.method !== 'POST' || init.credentials !== 'omit' || init.redirect !== 'error'
       || requests.length >= 7 || (!entries && !graph)) throw Error('SCOPE_DENIED');
-    if (entries && (body.owner !== 'public' || (initial
-      ? body.query?.['results.material.chemical_formula_reduced'] !== 'MgO' || body.pagination?.page_size !== 20
-      : !selected.has(body.query?.entry_id) || body.pagination?.page_size !== 1))) throw Error('SCOPE_DENIED');
-    if (graph && (initial || Object.keys(body.entries ?? {}).length !== 1 || !selected.has(Object.keys(body.entries)[0]))) throw Error('SCOPE_DENIED');
+    const requestedId = body.query?.entry_id;
+    if (entries && (body.owner !== 'public' || (requestedId === control.id
+      ? body.pagination?.page_size !== 1
+      : requestedId === undefined
+        ? initial || body.query?.['results.material.chemical_formula_reduced'] !== 'MgO' || body.pagination?.page_size !== 20
+        : !selected.has(requestedId) || body.pagination?.page_size !== 1))) throw Error('SCOPE_DENIED');
+    if (graph && (Object.keys(body.entries ?? {}).length !== 1
+      || !new Set([control.id, ...selected]).has(Object.keys(body.entries)[0]))) throw Error('SCOPE_DENIED');
     const item = { route: entries ? 'public-entries-query' : 'exact-entry-graph', status: null };
     requests.push(item); initial = false;
     const response = await transport(url, init);
@@ -56,9 +67,33 @@ export async function qualifyNomadMgOPublic(transport = globalThis.fetch) {
     return response;
   };
   try {
+    if (!control || !/^[A-Za-z0-9_-]{20,40}$/u.test(control.id) || typeof control.uploadId !== 'string'
+      || !control.uploadId.length || control.uploadId.length > 128 || !/^[0-9a-f]{64}$/u.test(control.expectedDataSHA256)
+      || !Number.isSafeInteger(control.expectedSiteCount) || !Array.isArray(control.expectedDimensionTypes)
+      || control.expectedDimensionTypes.length !== 3 || control.expectedDimensionTypes.some(value => value !== 1)
+      || control.expectedCoordinateUnits !== 'angstrom') throw Error('SCOPE_DENIED');
+    const supported = await inspectNomadPeriodicData({ query: { id: control.id }, id: control.id }, { fetchImpl: guarded });
+    const supportedMeta = supported.record.metadata;
+    if (supportedMeta.nativeUploadId !== control.uploadId || supported.eligibility.periodic3D !== true
+      || supported.normalizedXYZSHA256 !== control.expectedDataSHA256 || supportedMeta.siteCount !== control.expectedSiteCount
+      || supportedMeta.coordinateUnits !== control.expectedCoordinateUnits
+      || JSON.stringify(supportedMeta.dimensionTypes) !== JSON.stringify(control.expectedDimensionTypes)) {
+      supportedControl = { status: 'failed', entrySHA256: digest(control.id), uploadSHA256: digest(control.uploadId) };
+      return { status: 'stopped', phase, failure: 'SUPPORTED_CONTROL_MISMATCH', records, requests,
+        supportedControl,
+        scientificQualification: false, executionAuthority: false };
+    }
+    supportedControl = { status: 'verified', entrySHA256: digest(control.id), uploadSHA256: digest(control.uploadId),
+      coordinateUnits: supportedMeta.coordinateUnits, siteCount: supportedMeta.siteCount,
+      dimensionTypes: supportedMeta.dimensionTypes, latticeSHA256: digest(JSON.stringify(supportedMeta.latticeVectors)),
+      dataSHA256: supported.normalizedXYZSHA256,
+      provenance: 'matches retained hosted NOMAD source receipt; independent rights and physical accuracy unverified' };
+    phase = 'search';
     const search = await searchNomadPeriodicData({ formula: 'MgO' }, { fetchImpl: guarded });
-    const ids = search.results.map(row => row.id).sort().slice(0, 2);
-    if (ids.length === 0) return { status: 'stopped', phase, failure: 'EMPTY_PUBLIC_PAGE', records, requests,
+    const ids = search.results.map(row => row.id).filter(id => id !== control.id).sort().slice(0, 1);
+    if (search.results.length === 0) return { status: 'stopped', phase, failure: 'EMPTY_PUBLIC_PAGE', records, requests, supportedControl,
+      scientificQualification: false, executionAuthority: false };
+    if (ids.length === 0) return { status: 'stopped', phase, failure: 'CONTROL_ONLY_PAGE', records, requests, supportedControl,
       scientificQualification: false, executionAuthority: false };
     for (const id of ids) selected.add(id);
     phase = 'inspect';
@@ -67,21 +102,27 @@ export async function qualifyNomadMgOPublic(transport = globalThis.fetch) {
       const result = await inspectNomadPeriodicData({ query: { id }, id }, { fetchImpl: guarded });
       const meta = result.record.metadata, eligible = result.eligibility;
       if (!eligible.sourceDeclaredRightsEligible) {
-        records.push({ id, status: 'rights-unconfirmed', independentRightsVerified: false });
-        return { status: 'stopped', phase, failure: 'RIGHTS_UNCONFIRMED', selectedIds: ids, records, requests,
+        records.push({ entrySHA256: digest(id), uploadSHA256: digest(meta.nativeUploadId),
+          status: 'rights-unconfirmed', independentRightsVerified: false });
+        return { status: 'stopped', phase, failure: 'RIGHTS_UNCONFIRMED', selectedIdsSHA256: ids.map(digest), records, requests,
+          supportedControl,
           scientificQualification: false, executionAuthority: false };
       }
-      records.push({ id, uploadId: meta.nativeUploadId, sourceUrl: result.sourceUrl,
+      records.push({ id, uploadId: meta.nativeUploadId,
         status: eligible.periodic3D ? 'source-declared-periodic' : 'periodicity-unconfirmed',
-        declaredLicense: meta.sourceLicense, independentRightsVerified: false, attribution: 'NOMAD',
+        sourceDeclaredLicenseEligible: eligible.sourceDeclaredRightsEligible, independentRightsVerified: false, attribution: 'NOMAD',
         retrievedAt: meta.retrievedAt, siteCount: meta.siteCount, dimensionTypes: meta.dimensionTypes,
         coordinateUnits: meta.coordinateUnits, normalizedXYZSHA256: result.normalizedXYZSHA256,
         hashScope: result.hashScope, sourceVersion: null, apiVersion: 'v1', rawBodyRetained: false });
     }
-    return { status: 'completed', formula: 'MgO', selectionRule: 'first two distinct IDs in lexical order of first public page (maximum 20)',
-      selectedIds: ids, records, requests, scientificQualification: false, executionAuthority: false };
+    return { status: 'completed', formula: 'MgO', selectionRule: 'first lexical MgO ID distinct from the retained control on the first public page (maximum 20)',
+      supportedControl, selectedIdsSHA256: ids.map(digest), records: records.map(({ id, uploadId, ...safe }) => ({
+        ...safe, entrySHA256: digest(id), uploadSHA256: digest(uploadId)
+      })), requests, scientificQualification: false, executionAuthority: false };
   } catch (error) {
     return { status: 'stopped', phase, selectionOrdinal, failure: failureCode(error), records, requests,
+      supportedControl,
+      ...(error instanceof NomadPeriodicCellError ? { diagnostic: error.diagnostic } : {}),
       scientificQualification: false, executionAuthority: false };
   }
 }
