@@ -3,6 +3,7 @@ import { inspectJson } from '../../contracts/src/json.ts';
 import { compareTransportGridDeclarations } from '../../data/src/transport-comparison-metadata.ts';
 
 const method = 'catalogue.periodic-transport-review';
+const freezeMethod = 'catalogue.periodic-transport-freeze';
 const limits = { maxBytes:2097152, maxDepth:14, maxNodes:150000, maxArrayLength:10000 };
 const digest = value => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
 const identifier = value => typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9:._@/-]{0,159}$/.test(value)
@@ -74,6 +75,44 @@ async function inspectRow(selected, report, index, all) {
     reasons:keys, status:keys.length ? 'withheld' : 'declared-only' };
 }
 
+function toleranceIssues(freeze) {
+  const reasons=[];
+  if (!exact(freeze?.tolerances,'conductivityOverTau,seebeck')) reasons.push('invalid-tolerance-properties');
+  for (const key of ['seebeck','conductivityOverTau']) {
+    const tolerance=freeze?.tolerances?.[key];
+    if (!exact(tolerance,'absolute,relative') || !finite(tolerance.absolute) || tolerance.absolute < 0 ||
+        !finite(tolerance.relative) || tolerance.relative < 0 || tolerance.relative >= 1 ||
+        (tolerance.absolute===0 && tolerance.relative===0))
+      reasons.push(key+'-tolerance-invalid');
+  }
+  const committed=Date.parse(freeze?.committedUTC);
+  if (!Number.isFinite(committed) || new Date(committed).toISOString()!==freeze?.committedUTC ||
+      committed>Date.now() || Date.now()-committed>365*24*60*60*1000) reasons.push('stale-or-invalid-tolerance-freeze');
+  return reasons;
+}
+
+// Preserve the original wire field order and the caller's nested object order.
+function freezeBody(terms) {
+  const {freezeId,holdoutReportId,holdoutFileSHA256,binding,inputFileSHA256s,committedUTC,tolerances}=terms;
+  return {freezeId,holdoutReportId,holdoutFileSHA256,binding,inputFileSHA256s,committedUTC,tolerances};
+}
+
+/** Prepare an input commitment without accepting any measured or predicted values. */
+export async function freezeTransportTolerances(input,signal) {
+  stop(signal);
+  inspectJson(input,limits);
+  if (!exact(input,'binding,committedUTC,freezeId,holdoutFileSHA256,holdoutReportId,inputFileSHA256s,tolerances')) fail();
+  const terms=freezeBody(structuredClone(input));
+  verifyAnchor(terms.binding);
+  const {inputFileSHA256s:files,freezeId,holdoutReportId,holdoutFileSHA256}=terms;
+  if (!identifier(freezeId) || !identifier(holdoutReportId) || freezeId===holdoutReportId ||
+      !digest(holdoutFileSHA256) || !Array.isArray(files) || files.length!==3 ||
+      !files.every(digest) || new Set([...files,holdoutFileSHA256]).size!==4 || toleranceIssues(terms).length) fail();
+  const freezeSHA256=await fingerprint(terms);
+  stop(signal);
+  return {...terms,freezeSHA256};
+}
+
 async function evaluateNumerics(review, selected, reports, rows) {
   if (!review) return { status:'not-supplied', properties:null, reasons:['numerical-review-required'] };
   if (!exact(review,'freeze,holdout,series')) return {status:'withheld',properties:null,reasons:['invalid-numerical-review-fields']};
@@ -92,22 +131,9 @@ async function evaluateNumerics(review, selected, reports, rows) {
   if (!Array.isArray(freeze?.inputFileSHA256s) || freeze.inputFileSHA256s.length!==reports.length ||
       freeze.inputFileSHA256s.some((hash,index)=>hash!==reports[index]?.fileSHA256 || !digest(hash)))
     reasons.push('tolerance-freeze-input-hashes-mismatch');
-  if (!exact(freeze?.tolerances,'conductivityOverTau,seebeck')) reasons.push('invalid-tolerance-properties');
-  for (const key of ['seebeck','conductivityOverTau']) {
-    const tolerance=freeze?.tolerances?.[key];
-    if (!exact(tolerance,'absolute,relative') || !finite(tolerance.absolute) || tolerance.absolute < 0 ||
-        !finite(tolerance.relative) || tolerance.relative < 0 || tolerance.relative >= 1 ||
-        (tolerance.absolute===0 && tolerance.relative===0))
-      reasons.push(key+'-tolerance-invalid');
-  }
-  const committed=Date.parse(freeze?.committedUTC);
-  if (!Number.isFinite(committed) || new Date(committed).toISOString()!==freeze?.committedUTC ||
-      committed>Date.now() || Date.now()-committed>365*24*60*60*1000) reasons.push('stale-or-invalid-tolerance-freeze');
-  if (digest(freeze?.freezeSHA256)) {
-    const frozen={freezeId:freeze.freezeId,holdoutReportId:freeze.holdoutReportId,holdoutFileSHA256:freeze.holdoutFileSHA256,
-      binding:freeze.binding,inputFileSHA256s:freeze.inputFileSHA256s,committedUTC:freeze.committedUTC,tolerances:freeze.tolerances};
-    if (await fingerprint(frozen)!==freeze.freezeSHA256) reasons.push('tolerance-freeze-digest-mismatch');
-  }
+  reasons.push(...toleranceIssues(freeze));
+  if (digest(freeze?.freezeSHA256) && await fingerprint(freezeBody(freeze))!==freeze.freezeSHA256)
+    reasons.push('tolerance-freeze-digest-mismatch');
   if (!exact(holdout,'binding,fileSHA256,reportId,values') || !identifier(holdout.reportId) || !digest(holdout.fileSHA256) ||
       !exact(holdout.binding,[...fields].sort().join(',')) || !exact(holdout.values,valueKeys) ||
       !finite(holdout.values?.seebeck) || !finite(holdout.values?.conductivityOverTau)) reasons.push('invalid-held-out-reference');
@@ -208,22 +234,25 @@ export async function inspectPeriodicTransportReview(input,signal) {
 
 export async function dispatchPeriodicTransportReviewAgent(text,signal) {
   let requestId = 'invalid-request';
+  let operation = method;
   try {
     stop(signal);
     if (typeof text !== 'string' || new TextEncoder().encode(text).length > limits.maxBytes) fail('RESOURCE_LIMIT');
     const command = JSON.parse(text);
     inspectJson(command,{...limits,maxDepth:16,maxNodes:150010});
     if (!exact(command,'arguments,method,protocolVersion,requestId') || command.protocolVersion!==1 ||
-        command.method!==method || !identifier(command.requestId) || !Array.isArray(command.arguments) ||
+        ![method,freezeMethod].includes(command.method) || !identifier(command.requestId) || !Array.isArray(command.arguments) ||
         command.arguments.length!==1) fail();
     requestId=command.requestId;
-    const value=await inspectPeriodicTransportReview(command.arguments[0],signal);
-    const response=JSON.stringify({protocolVersion:1,requestId,method,ok:true,value});
+    operation=command.method;
+    const reader=operation===freezeMethod ? freezeTransportTolerances : inspectPeriodicTransportReview;
+    const value=await reader(command.arguments[0],signal);
+    const response=JSON.stringify({protocolVersion:1,requestId,method:operation,ok:true,value});
     if (new TextEncoder().encode(response).length > 65536) fail('RESOURCE_LIMIT');
     return response;
   } catch (err) {
     const code = ['CANCELLED','RESOURCE_LIMIT'].includes(err?.code) ? err.code : 'VALIDATION_FAILED';
-    return JSON.stringify({protocolVersion:1,requestId,method,ok:false,
+    return JSON.stringify({protocolVersion:1,requestId,method:operation,ok:false,
       error:{code,message:'Periodic transport metadata unavailable.',diagnostics:[]}});
   }
 }

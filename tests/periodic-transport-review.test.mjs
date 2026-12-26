@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { inspectPeriodicTransportReview, dispatchPeriodicTransportReviewAgent }
+import { inspectPeriodicTransportReview, dispatchPeriodicTransportReviewAgent, freezeTransportTolerances }
   from '../packages/sdk/src/periodic-transport-review.mjs';
 
 function fixture(sizes=[2,3,4], shift=0) {
@@ -46,6 +46,33 @@ function reseal(freeze) {
 const dispatch=(input,signal)=>dispatchPeriodicTransportReviewAgent(JSON.stringify({
   requestId:'test',method:'catalogue.periodic-transport-review',protocolVersion:1,arguments:[input]
 }),signal).then(JSON.parse);
+
+test('freezes the ordered inputs before exposing mesh or holdout values', async()=>{
+  const input=withNumericalReview();
+  const {freezeSHA256,...terms}=structuredClone(input.numericalReview.freeze);
+  const unsealed=structuredClone(terms);
+  const pending=freezeTransportTolerances(terms);
+  terms.binding.phaseId='changed-after-request';
+  terms.tolerances.seebeck.absolute=99;
+  const saved=await pending;
+  assert.equal(saved.freezeSHA256,freezeSHA256);
+  assert.deepEqual(saved,input.numericalReview.freeze);
+  input.numericalReview.freeze=saved;
+  assert.equal((await inspectPeriodicTransportReview(input)).numerical.status,'tolerance-met');
+  const wire=JSON.parse(await dispatchPeriodicTransportReviewAgent(JSON.stringify({
+    requestId:'freeze',method:'catalogue.periodic-transport-freeze',protocolVersion:1,
+    arguments:[unsealed]
+  })));
+  assert.equal(wire.ok,true);
+  assert.deepEqual(wire.value,saved);
+  assert.equal(wire.method,'catalogue.periodic-transport-freeze');
+  for (const patch of [{series:[]},{holdout:{}},{holdoutFileSHA256:unsealed.inputFileSHA256s[0]},
+    {inputFileSHA256s:Array(3).fill('a'.repeat(64))},{committedUTC:'2022-01-01T00:00:00Z'},
+    {tolerances:{...unsealed.tolerances,seebeck:{absolute:0,relative:1}}}]) {
+    await assert.rejects(freezeTransportTolerances({...unsealed,...patch}));
+  }
+  await assert.rejects(freezeTransportTolerances(unsealed,AbortSignal.abort()),{code:'CANCELLED'});
+});
 
 test('retains input order, exact frame and declared carrier setting without inferring transport',async()=>{
   for (const shift of [0,0.5]) {

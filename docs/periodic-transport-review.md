@@ -55,6 +55,28 @@ Physical meaning, source authenticity and rights are caller responsibilities.
 A digest of the supplied JSON records its input key order and cannot prove
 authenticity.
 
+## Record the comparison criteria before opening values
+
+Use the SDK to prepare a freeze from the ordered file digests and the
+selected context. This step takes no measured values. Keep a copy in an
+independently dated record before inspecting either series.
+
+```js
+import { freezeTransportTolerances } from '../packages/sdk/src/periodic-transport-review.mjs';
+const freeze = await freezeTransportTolerances({
+  freezeId, holdoutReportId, holdoutFileSHA256, binding: selected,
+  inputFileSHA256s: reports.map(report => report.fileSHA256),
+  committedUTC: new Date().toISOString(), tolerances
+});
+```
+
+The equivalent agent method is `catalogue.periodic-transport-freeze` with
+the same single argument. Keep the returned object intact, including nested
+key order. The reader hashes the top-level fields in the order shown above,
+using compact UTF-8 JSON. A changed mesh order, duplicate digest, reused
+holdout or expired declaration invalidates the comparison. Preserve the
+original study alongside any revised criteria and their reason for change.
+
 ## Supply the existing grid declaration
 
 Use the existing transport metadata contract from
