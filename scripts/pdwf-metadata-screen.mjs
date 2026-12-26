@@ -2,6 +2,12 @@ import { inspectJson } from '../packages/contracts/src/json.ts';
 import { cellVolume } from '../packages/core/src/structures.ts';
 
 const code = message => Object.assign(new Error(message), { code: 'VALIDATION_FAILED' });
+const elements = new Set(['H','He','Li','Be','B','C','N','O','F','Ne','Na','Mg','Al','Si','P','S','Cl','Ar',
+  'K','Ca','Sc','Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn','Ga','Ge','As','Se','Br','Kr','Rb','Sr',
+  'Y','Zr','Nb','Mo','Tc','Ru','Rh','Pd','Ag','Cd','In','Sn','Sb','Te','I','Xe','Cs','Ba','La','Ce',
+  'Pr','Nd','Pm','Sm','Eu','Gd','Tb','Dy','Ho','Er','Tm','Yb','Lu','Hf','Ta','W','Re','Os','Ir','Pt',
+  'Au','Hg','Tl','Pb','Bi','Po','At','Rn','Fr','Ra','Ac','Th','Pa','U','Np','Pu','Am','Cm','Bk','Cf',
+  'Es','Fm','Md','No','Lr','Rf','Db','Sg','Bh','Hs','Mt','Ds','Rg','Cn','Nh','Fl','Mc','Lv','Ts','Og']);
 const exact = (value, names, label) => {
   if (!value || typeof value !== 'object' || Array.isArray(value) ||
       Object.keys(value).sort().join(',') !== [...names].sort().join(',')) throw code('Invalid ' + label + ' fields.');
@@ -137,6 +143,57 @@ function compareBandCount(minimum, count) {
     { state: 'mismatch', reasons: ['Band count is below the declared minimum.'] };
 }
 
+function reducedComposition(formula) {
+  if (!formula) return null;
+  const counts = new Map();
+  let offset = 0;
+  const token = /([A-Z][a-z]?)([1-9][0-9]*)?/gy;
+  while (offset < formula.length) {
+    token.lastIndex = offset;
+    const match = token.exec(formula);
+    if (!match || !elements.has(match[1])) return null;
+    const count = Number(match[2] ?? 1);
+    if (!Number.isSafeInteger(count)) return null;
+    const combined = (counts.get(match[1]) ?? 0) + count;
+    if (!Number.isSafeInteger(combined)) return null;
+    counts.set(match[1], combined);
+    offset = token.lastIndex;
+  }
+  const divisor = [...counts.values()].reduce((a, b) => {
+    while (b) [a, b] = [b, a % b];
+    return a;
+  });
+  return [...counts].sort(([a], [b]) => a.localeCompare(b))
+    .map(([element, count]) => `${element}${count / divisor}`).join('');
+}
+
+function cellComposition(cell) {
+  const counts = new Map();
+  for (const site of cell.sites) counts.set(site.element, (counts.get(site.element) ?? 0) + 1);
+  const divisor = [...counts.values()].reduce((a, b) => {
+    while (b) [a, b] = [b, a % b];
+    return a;
+  });
+  return [...counts].sort(([a], [b]) => a.localeCompare(b))
+    .map(([element, count]) => `${element}${count / divisor}`).join('');
+}
+
+function compareFormula(referenceFormula, candidateFormula, referenceCell, candidateCell) {
+  const declaredReference = reducedComposition(referenceFormula);
+  const declaredCandidate = reducedComposition(candidateFormula);
+  if (referenceCell && declaredReference && declaredReference !== cellComposition(referenceCell))
+    return { state: 'mismatch', reasons: ['Reference formula disagrees with its declared cell composition.'] };
+  if (candidateCell && declaredCandidate && declaredCandidate !== cellComposition(candidateCell))
+    return { state: 'mismatch', reasons: ['Candidate formula disagrees with its declared cell composition.'] };
+  if ((referenceCell && !declaredReference) || (candidateCell && !declaredCandidate))
+    return missing('Unsupported formula notation');
+  const referenceComposition = declaredReference;
+  const candidateComposition = declaredCandidate;
+  if (!referenceComposition || !candidateComposition) return missing('Unsupported formula notation');
+  return referenceComposition === candidateComposition ? { state: 'matched', reasons: [] } :
+    { state: 'mismatch', reasons: ['Reduced formula compositions differ.'] };
+}
+
 /** Screen declared candidate metadata only. Every missing scientific identity stays unknown. */
 export function screenPdwfMetadata(request) {
   inspectJson(request, { maxBytes: 262144, maxDepth: 16, maxNodes: 30000, maxArrayLength: 4096, maxProperties: 32 });
@@ -176,8 +233,7 @@ export function screenPdwfMetadata(request) {
       input.phase === reference.phase ? { state: 'matched', reasons: [] } :
         { state: 'mismatch', reasons: ['Phase differs.'] };
     const formula = input.formula === null ? missing('Formula') :
-      input.formula === reference.formula ? { state: 'matched', reasons: [] } :
-        { state: 'mismatch', reasons: ['Formula differs.'] };
+      compareFormula(reference.formula, input.formula, reference.cell, input.cell);
     if (input.siteCount !== null && (!Number.isSafeInteger(input.siteCount) || input.siteCount < 1 || input.siteCount > 256))
       throw code('Invalid candidate site count.');
     const siteCount = input.siteCount === null ? missing('Site count') :

@@ -116,6 +116,87 @@ export function inspectDeclaredBandRows(retained: VerifiedCell, pin: {
     evidence: draft.evidence, convention: draft.convention, entries };
 }
 
+/** Inspect caller-supplied total-spinor projections. This opt-in v2 contract never
+ * decomposes spin and never claims a gauge-invariant value for an individual band. */
+export function inspectDeclaredSpinorProjection(retained: VerifiedCell, pin: {
+  structureSHA256: string; pack: { id: string; version: string; manifestSHA256: string }
+}, externalCell: unknown, assignments: unknown, projection: unknown, signal?: AbortSignal) {
+  const basis = reviewDeclaredOrbitalBasis(retained, externalCell, assignments, signal);
+  const pack = pin.pack;
+  const binding = basis.decision === 'complete-unverified' ? JSON.stringify([
+    'orbital-order-binding@1', retained.id, pin.structureSHA256, pack.id, pack.version, pack.manifestSHA256,
+    externalCell, assignments
+  ]) : null;
+  if (!binding) fail('VALIDATION_FAILED');
+  inspectJson(projection, { maxBytes: 65536, maxDepth: 7, maxNodes: 7000 });
+  const exact = (value: any, fields: string) => value && typeof value === 'object' && !Array.isArray(value) &&
+    Object.keys(value).sort().join(',') === fields;
+  const draft = projection as Record<string, any>;
+  const unsupported = (reason: string) => ({ schema: 'declared-projected-bands@2', structureId: retained.id,
+    status: 'unsupported' as const, reason, entries: [], groups: [], modelAdmissionCount: 0 });
+  if (!draft || typeof draft !== 'object' || Array.isArray(draft) || draft.convention !== 'spinor-total-fractions@2')
+    return unsupported('unknown-projection-convention');
+  if (draft.projectionSemantics !== 'exclusive-total-spinor-fractions')
+    return unsupported(typeof draft.projectionSemantics === 'string' && /overlap|nonexclusive/i.test(draft.projectionSemantics)
+      ? 'nonexclusive-projections-unsupported' : 'unknown-projection-semantics');
+  if (draft.spinRepresentation !== 'total-spinor-no-axis') return unsupported('unsupported-spin-representation');
+  if (!exact(draft, 'binding,convention,energyUnit,energyZero,projectionSemantics,rows,sourceEvidence,spinRepresentation,wavevectorConvention') ||
+      draft.energyUnit !== 'eV' || draft.wavevectorConvention !== 'fractional-reciprocal-3d' ||
+      ![draft.energyZero].every(v => typeof v === 'string' && v.length > 0 && v.length <= 256 && v === v.trim() && !/[\x00-\x1f\x7f]/.test(v)) ||
+      !exact(draft.sourceEvidence, 'calculationId,fileSHA256,note') ||
+      ![draft.sourceEvidence.calculationId,draft.sourceEvidence.note].every(v => typeof v === 'string' && v.length > 0 && v.length <= 256 && v === v.trim() && !/[\x00-\x1f\x7f]/.test(v)) ||
+      typeof draft.sourceEvidence.fileSHA256 !== 'string' || !/^[a-f0-9]{64}$/.test(draft.sourceEvidence.fileSHA256) ||
+      !Array.isArray(draft.rows) || !draft.rows.length || draft.rows.length > 128) fail('VALIDATION_FAILED');
+  if (draft.binding !== binding) fail('STALE_SELECTION');
+  const entries: { k: number[]; band: number; energy: number; fractions: number[]; total: number; omittedWeight: number;
+    degeneracyGroup?: { id: string; multiplicity: number; memberIndex: number } }[] = [];
+  const keys = new Set<string>(), groupRows = new Map<string, any[]>();
+  for (const row of draft.rows) {
+    if (signal?.aborted) fail('CANCELLED');
+    const hasGroup = row && Object.hasOwn(row, 'degeneracyGroup');
+    if (!exact(row, hasGroup ? 'band,degeneracyGroup,energy,fractions,k' : 'band,energy,fractions,k') || !tuple(row.k) ||
+        row.k.some((x:number) => x < -0.5 || x >= 0.5) || !Number.isSafeInteger(row.band) || row.band < 1 ||
+        !Number.isFinite(row.energy) || !Array.isArray(row.fractions) || row.fractions.length !== basis.ordered.length ||
+        !row.fractions.every((w:unknown) => typeof w === 'number' && Number.isFinite(w) && w >= 0 && w <= 1)) fail('VALIDATION_FAILED');
+    const key = JSON.stringify([row.k,row.band]);
+    if (keys.has(key)) fail('VALIDATION_FAILED');
+    keys.add(key);
+    let degeneracyGroup;
+    if (hasGroup) {
+      const group = row.degeneracyGroup;
+      if (!exact(group, 'complete,id,memberIndex,multiplicity') || group.complete !== true ||
+          typeof group.id !== 'string' || !group.id.trim() || group.id.length > 128 ||
+          !Number.isSafeInteger(group.multiplicity) || group.multiplicity < 2 || group.multiplicity > 128 ||
+          !Number.isSafeInteger(group.memberIndex) || group.memberIndex < 1 || group.memberIndex > group.multiplicity)
+        fail('VALIDATION_FAILED');
+      degeneracyGroup = { id: group.id, multiplicity: group.multiplicity, memberIndex: group.memberIndex };
+      const rows = groupRows.get(group.id) ?? []; rows.push({ row, group }); groupRows.set(group.id, rows);
+    }
+    const total = row.fractions.reduce((sum:number,w:number) => sum+w, 0);
+    if (total > 1) fail('VALIDATION_FAILED');
+    entries.push({ k: [...row.k], band: row.band, energy: row.energy, fractions: [...row.fractions], total,
+      omittedWeight: Math.max(0,1-total), ...(degeneracyGroup ? { degeneracyGroup } : {}) });
+  }
+  if (groupRows.size > 1) fail('VALIDATION_FAILED');
+  const groups = [];
+  for (const [id, members] of groupRows) {
+    const first = members[0].group;
+    if (members.length !== first.multiplicity || new Set(members.map(x => x.group.memberIndex)).size !== first.multiplicity ||
+        members.some(x => x.group.multiplicity !== first.multiplicity || JSON.stringify(x.row.k) !== JSON.stringify(members[0].row.k) ||
+          Math.abs(x.row.energy - members[0].row.energy) > 1e-6)) fail('VALIDATION_FAILED');
+    const fractions = basis.ordered.map((_:unknown, i:number) => members.reduce((sum:number,x:any) => sum + x.row.fractions[i], 0));
+    const total = fractions.reduce((sum:number,w:number) => sum+w, 0);
+    if (total > first.multiplicity) fail('VALIDATION_FAILED');
+    groups.push({ id, k: [...members[0].row.k], multiplicity: first.multiplicity, memberBands: members.map(x => x.row.band).sort((a:number,b:number) => a-b),
+      fractions, total, omittedWeight: Math.max(0, first.multiplicity-total), perBandGaugeInvariant: false });
+  }
+  return { schema: 'declared-projected-bands@2', structureId: retained.id, structureSHA256: pin.structureSHA256, pack,
+    basis, binding, status: 'supplied-unverified', convention: draft.convention, spinRepresentation: draft.spinRepresentation,
+    energyUnit: 'eV', energyZero: draft.energyZero, wavevectorConvention: draft.wavevectorConvention,
+    sourceEvidence: { ...draft.sourceEvidence }, entries, groups, modelAdmissionCount: 0,
+    scope: 'User-declared total spinor fractions only. No spin-axis decomposition, solver, interpolation, rescaling, rights verification or physical qualification; individual-band fractions are not asserted gauge invariant.' };
+}
+
 /** Resolve one exact identity from a freshly checked table. No nearest-point fallback. */
 export function selectDeclaredBandShare(report: ReturnType<typeof inspectDeclaredBandRows>, selection: unknown) {
   inspectJson(selection, { maxBytes: 2048, maxDepth: 4, maxNodes: 32 });

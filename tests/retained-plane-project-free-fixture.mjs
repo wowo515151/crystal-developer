@@ -467,7 +467,8 @@ try {
           bandInput.dispatchEvent(new Event('input'));
           if (!el('projection-controls').hidden || el('projection-energy').textContent ||
               el('projection-comparison').rows.length || el('projection-caption').textContent ||
-              el('projection-points').rows.length || el('projection-points-caption').textContent) throw Error('STALE_BANDS');
+              el('projection-points').rows.length || el('projection-points-caption').textContent ||
+              el('motion-values').rows.length) throw Error('STALE_BANDS');
           el('inspect-projection').click();
           if (bandInput.value !== JSON.stringify(value)) throw Error('BAND_DRAFT');
         };
@@ -504,6 +505,80 @@ try {
           loadBands({...draftBands,...bad});
           if (!el('projection-controls').hidden || el('projection-share').textContent) throw Error('BAND_INVALID');
         }
+        loadBands(draftBands);
+        const spinorBands = { binding: el('projection-pin').value, convention:'spinor-total-fractions@2',
+          projectionSemantics:'exclusive-total-spinor-fractions', spinRepresentation:'total-spinor-no-axis',
+          wavevectorConvention:'fractional-reciprocal-3d', energyUnit:'eV', energyZero:'Synthetic motion zero',
+          sourceEvidence:{ calculationId:'synthetic:motion-ui', fileSHA256:'c'.repeat(64), note:'Synthetic UI metadata only.' },
+          rows:[{ band:8, k:[0,0,0], energy:1.25, fractions:weighted }] };
+        loadBands(spinorBands);
+        if (!el('projection-spin').closest('label').hidden || !el('projection-share').textContent.includes('total spinor'))
+          throw Error('MOTION_V2_PROJECTION');
+        el('motion-example').click();
+        const motionInput = el('motion-input');
+        const syntheticMotion = JSON.parse(motionInput.value);
+        if (syntheticMotion.context.crystalId !== structure.id || syntheticMotion.context.crystalSHA256 !== inspected.structureSHA256 ||
+            syntheticMotion.context.sourceId !== spinorBands.sourceEvidence?.calculationId ||
+            syntheticMotion.context.energyZero !== spinorBands.energyZero || syntheticMotion.context.bandIndex !== 8 ||
+            syntheticMotion.context.spinState !== 'total-spinor-no-axis') throw Error('MOTION_EXAMPLE_BINDING');
+        el('check-motion').click();
+        if (!el('motion-status').textContent.includes('Matched supplied metadata; arithmetic consistent') ||
+            el('motion-values').rows.length !== 3 || !el('motion-status').textContent.includes('no physical verification'))
+          throw Error('MOTION_MATCH');
+        el('density-example').click();
+        await wait(() => el('density-input').value.length > 0);
+        el('check-density').click();
+        await wait(() => el('density-status').textContent.includes('Normalization-consistent arithmetic only'));
+        const densityEnvelope = JSON.parse(el('density-input').value);
+        if (densityEnvelope.product.state.bandIndex !== 8 || densityEnvelope.product.state.kFractional.join(',') !== '0,0,0' ||
+            !el('density-summary').textContent.includes('normalization residual') ||
+            el('density-samples').rows.length !== 3 || el('density-plane-svg').childNodes.length < 2)
+          throw Error('DENSITY_EXAMPLE_BINDING');
+        const priorMotionRows = el('motion-values').rows.length;
+        const invalidDensity = structuredClone(densityEnvelope);
+        invalidDensity.product.productSHA256 = 'f'.repeat(64);
+        el('density-input').value = JSON.stringify(invalidDensity);
+        el('density-input').dispatchEvent(new Event('input'));
+        if (el('density-samples').rows.length || el('density-plane-svg').childNodes.length ||
+            el('motion-values').rows.length !== priorMotionRows || !el('projection-energy').textContent)
+          throw Error('DENSITY_INPUT_INVALIDATION');
+        el('check-density').click();
+        await wait(() => el('density-status').textContent.includes('Withheld'));
+        if (el('density-samples').rows.length || el('density-plane-svg').childNodes.length ||
+            el('motion-values').rows.length !== priorMotionRows || el('projection-controls').hidden)
+          throw Error('DENSITY_OPTIONAL_ERROR_PRESERVES_ORBITAL_AND_MOTION');
+        el('density-example').click();
+        await wait(() => el('density-input').value.includes('productSHA256'));
+        el('check-density').click();
+        await wait(() => el('density-status').textContent.includes('Normalization-consistent arithmetic only'));
+        el('projection-band').dispatchEvent(new Event('change'));
+        if (el('density-samples').rows.length || el('density-plane-svg').childNodes.length ||
+            el('motion-values').rows.length || !el('projection-energy').textContent)
+          throw Error('DENSITY_BAND_SELECTION_INVALIDATION');
+        const matchedProjectionEnergy = el('projection-energy').textContent;
+        const matchedProjectionShare = el('projection-share').textContent;
+        const foreignBand = structuredClone(syntheticMotion);
+        foreignBand.context.bandIndex = 7; foreignBand.context.stateId = 'synthetic:band-7-state';
+        foreignBand.gradient.context = foreignBand.context; foreignBand.velocity.context = foreignBand.context;
+        for (const sample of foreignBand.finiteDifferences) sample.context = foreignBand.context;
+        motionInput.value = JSON.stringify(foreignBand); motionInput.dispatchEvent(new Event('input'));
+        el('check-motion').click();
+        if (!el('motion-status').textContent.includes('projection-k-or-band-mismatch') || el('motion-values').rows.length ||
+            el('projection-energy').textContent !== matchedProjectionEnergy || el('projection-share').textContent !== matchedProjectionShare)
+          throw Error('MOTION_FOREIGN_BAND_WITHHELD');
+        const wrongMaterial = structuredClone(syntheticMotion);
+        wrongMaterial.context.crystalSHA256 = 'd'.repeat(64);
+        motionInput.value = JSON.stringify(wrongMaterial); motionInput.dispatchEvent(new Event('input'));
+        if (el('motion-values').rows.length || el('projection-energy').textContent !== matchedProjectionEnergy)
+          throw Error('MOTION_INPUT_INVALIDATION');
+        el('check-motion').click();
+        if (!el('motion-status').textContent.includes('claim-crystal-or-structure-hash-mismatch') ||
+            el('projection-energy').textContent !== matchedProjectionEnergy) throw Error('MOTION_MATERIAL_MISMATCH');
+        motionInput.value = '{'; motionInput.dispatchEvent(new Event('input'));
+        el('check-motion').click();
+        if (!el('motion-status').textContent.includes('Enter one electron-motion claim JSON object') ||
+            el('projection-energy').textContent !== matchedProjectionEnergy || el('projection-controls').hidden)
+          throw Error('MOTION_OPTIONAL_ERROR_PRESERVES_PROJECTION');
         loadBands(draftBands);
         checkBasis(shifted,basisRows);
         if (!el('projection-controls').hidden || el('projection-energy').textContent) throw Error('BAND_STALE_ORDER');
@@ -647,6 +722,33 @@ try {
         }
         input.value = '{}';
         input.dispatchEvent(new Event('input'));
+        const motionCell = { structureId: structure.id, sourceRecord: structure.provenance.sources[0].originalRecord,
+          periodic: structure.periodic, lattice: { unit:'angstrom', convention:'row_vectors', vectors:structure.lattice.vectors },
+          sites: structure.sites.map(site => ({ id:site.id, element:site.species[0].element, fractional:site.fractional })) };
+        const motionAssignments = structure.sites.map((site,index) => ({ orbitalIndex:index+1, siteId:site.id,
+          externalSite:index+1, label:'s', evidence:'Synthetic browser fixture basis only.' }));
+        for (const [part,value] of [['orbital-cell',motionCell],['orbital-claims',motionAssignments]]) {
+          el(part).value = JSON.stringify(value); el(part).dispatchEvent(new Event('input'));
+        }
+        el('review-orbitals').click();
+        const motionFractions = motionAssignments.map(() => 0.25 / motionAssignments.length);
+        const selectionV2 = { binding:el('projection-pin').value, convention:'spinor-total-fractions@2',
+          projectionSemantics:'exclusive-total-spinor-fractions', spinRepresentation:'total-spinor-no-axis',
+          wavevectorConvention:'fractional-reciprocal-3d', energyUnit:'eV', energyZero:'Synthetic selection zero',
+          sourceEvidence:{ calculationId:'synthetic:selection-invalidation', fileSHA256:'e'.repeat(64), note:'Synthetic metadata only.' },
+          rows:[{ band:9, k:[0,0,0], energy:2.5, fractions:motionFractions }] };
+        el('projection-input').value = JSON.stringify(selectionV2); el('projection-input').dispatchEvent(new Event('input'));
+        el('inspect-projection').click(); el('motion-example').click(); el('check-motion').click();
+        el('density-example').click();
+        await wait(() => el('density-input').value.length > 0);
+        el('check-density').click();
+        await wait(() => el('density-status').textContent.includes('Normalization-consistent arithmetic only'));
+        if (!el('motion-status').textContent.includes('Matched supplied metadata; arithmetic consistent') ||
+            el('motion-values').rows.length !== 3) throw Error('MOTION_SELECTION_SETUP');
+        el('structure').value = ''; el('structure').dispatchEvent(new Event('input'));
+        if (el('motion-values').rows.length || !el('projection-controls').hidden ||
+            !el('motion-status').textContent.includes('No motion claim checked') || el('density-samples').rows.length ||
+            el('density-plane-svg').childNodes.length) throw Error('MOTION_SELECTION_INVALIDATION');
       }
     }
   }
@@ -1140,7 +1242,10 @@ try {
     'EXPORT_WITHHELD','EXPORT_CANCELLED_BEFORE_DISPATCH','EXPORT_CANCELLED_AFTER_DISPATCH',
     'EXPORT_NEXT_RUN_INVALIDATION','EXPORT_ROWS','EXPORT_DISCLOSURE',
     'EXPORT_PRECISION','EXPORT_INPUT_INVALIDATION','EXPORT_SOURCE_BINDING','STORAGE_FAILURE_CONTRACT',
-    'SELECTION_A_B_A_STALE_WRITE','SELECTION_A_B_A_RECOVERY']);
+    'SELECTION_A_B_A_STALE_WRITE','SELECTION_A_B_A_RECOVERY',
+    'MOTION_V2_PROJECTION','MOTION_EXAMPLE_BINDING','MOTION_MATCH','MOTION_INPUT_INVALIDATION',
+    'MOTION_FOREIGN_BAND_WITHHELD','MOTION_MATERIAL_MISMATCH','MOTION_OPTIONAL_ERROR_PRESERVES_PROJECTION',
+    'MOTION_SELECTION_SETUP','MOTION_SELECTION_INVALIDATION']);
   const code = codes.has(error?.message) ? error.message : /^CELL_COMPARISON_(?:MAP|IDENTITY|UNIT|BASIS|DUPLICATE|MALFORMED)(?:_(?:MAP|IDENTITY|UNIT|BASIS|DUPLICATE|MALFORMED))*$/.test(error?.message ?? '')
     ? error.message : error?.message === 'TIMEOUT' ? 'TIMEOUT' : 'UNCLASSIFIED';
   await report({ ok: false, phase, code });

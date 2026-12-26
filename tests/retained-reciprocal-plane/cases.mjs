@@ -11,6 +11,10 @@ import { inspectRetainedElectronicCandidates } from '../../packages/sdk/src/reta
 import { dispatchRetainedElectronicCandidatesAgent } from '../../packages/sdk/src/retained-electronic-candidates-agent.mjs';
 import { inspectRetainedElectronicEligibility } from '../../packages/sdk/src/retained-electronic-eligibility-native.mjs';
 import { dispatchRetainedElectronicEligibilityAgent } from '../../packages/sdk/src/retained-electronic-eligibility-agent.mjs';
+import { inspectRetainedElectronicChooser } from '../../packages/sdk/src/retained-electronic-chooser-native.mjs';
+import { dispatchRetainedElectronicChooserAgent } from '../../packages/sdk/src/retained-electronic-chooser-agent.mjs';
+import { validateRetainedElectronicChooserCatalogue } from '../../apps/headless/src/retained-electronic-chooser.ts';
+import { planRetainedElectronicInputEdit, retainedElectronicFreshnessForIdentity } from '../../apps/web/owned-workbench/retained-electronic-invalidation.mjs';
 import { canonicalPackJson } from '../../packages/data/src/pack.ts';
 import { inspectJson } from '../../packages/contracts/src/json.ts';
 const sha = x => createHash('sha256').update(x).digest('hex');
@@ -128,6 +132,80 @@ export async function runRetainedReciprocalPlaneCases(step) {
     const agent = JSON.parse(await dispatchRetainedElectronicCandidatesAgent(command));
     assert.equal(agent.ok, true);
     assert.deepEqual(agent.value, filtered);
+  });
+  await step('retained-electronic-method-and-record-first-agent-chooser', async () => {
+    const scope = { text: '', formula: '', availability: 'all' };
+    const browse = await inspectRetainedElectronicChooser({ mode: 'record-first', output: 'orbital', structureId: null, scope });
+    assert.equal(browse.schema, 'retained-electronic-chooser@1');
+    assert.equal(browse.choices.length, 28);
+    const retainedRows = await inspectRetainedStructure({ operation: 'list' });
+    assert.deepEqual(browse.choices.map(row => [row.structureId,row.id,row.formula,row.sites]),
+      retainedRows.structures.map(row => [row.structureId,row.structureId.split(':').at(-2),row.formula,row.sites]));
+    assert.equal(browse.coverage.methodMatches, 3);
+    assert.equal(browse.controls.modelAdmissionCount, 0);
+    assert.equal(browse.controls.archiveAcquisition, false);
+    assert.equal(browse.output.availability, 'needs-supplied-metadata');
+    assert.equal(browse.methodIdentity.id, 'JARVIS-WTB 3D v1');
+    const method = await inspectRetainedElectronicChooser({ mode: 'method-first', output: 'orbital', structureId: null, scope });
+    assert.deepEqual(method.choices.map(row => row.id).sort(), ['JVASP-1002', 'JVASP-48', 'JVASP-5']);
+    const selected = browse.choices.find(row => row.id === 'JVASP-1002');
+    const exact = await inspectRetainedElectronicChooser({ mode: 'method-first', output: 'spectrum', structureId: selected.structureId, scope });
+    assert.equal(exact.selection.status, 'exact-match');
+    assert.equal(exact.selection.record.structureId, selected.structureId);
+    assert.equal(exact.output.unit, 'eV interval; state counts');
+    const wrongMethodSelection = await inspectRetainedElectronicChooser({ mode: 'method-first', output: 'orbital',
+      structureId: browse.choices.find(row => row.id === 'JVASP-104').structureId, scope });
+    assert.equal(wrongMethodSelection.selection.status, 'method-not-listed-for-exact-record');
+    const unavailableRecord = await inspectRetainedElectronicChooser({ mode: 'record-first', output: 'orbital',
+      structureId: 'jarvis:v11:missing:JVASP-404:structure', scope });
+    assert.equal(unavailableRecord.selection.status, 'exact-record-not-in-current-scope');
+    const unsupported = await inspectRetainedElectronicChooser({ mode: 'record-first', output: 'transport', structureId: selected.structureId, scope });
+    assert.equal(unsupported.output.availability, 'scoped-unsupported');
+    assert.equal(unsupported.selection.status, 'exact-match');
+    const availableNow = await inspectRetainedElectronicChooser({ mode: 'record-first', output: 'catalogue', structureId: null, scope });
+    assert.equal(availableNow.output.availability, 'available-now');
+    assert.equal(availableNow.choices.length, 28);
+    const filtered = await inspectRetainedElectronicChooser({ mode: 'record-first', output: 'density', structureId: selected.structureId,
+      scope: { text: '', formula: 'TiO2', availability: 'absent' } });
+    assert.equal(filtered.selection.status, 'exact-record-not-in-current-scope');
+    const methodScoped = await inspectRetainedElectronicChooser({ mode: 'method-first', output: 'orbital', structureId: selected.structureId,
+      scope: { text: '', formula: '', availability: 'listed' } });
+    assert.equal(methodScoped.selection.status, 'exact-match');
+    const request = { mode: 'method-first', output: 'orbital', structureId: null, scope };
+    const response = JSON.parse(await dispatchRetainedElectronicChooserAgent(JSON.stringify({ protocolVersion: 1,
+      requestId: 'chooser-agent', method: 'catalogue.electronic-chooser', arguments: [request] })));
+    assert.equal(response.ok, true);
+    assert.deepEqual(response.value, method);
+    const denied = async command => JSON.parse(await dispatchRetainedElectronicChooserAgent(JSON.stringify(command)));
+    for (const invalid of [
+      { ...request, output: 'unknown' }, { ...request, structureId: 'JVASP/1002' },
+      JSON.parse('{"mode":"method-first","output":"orbital","structureId":null,"scope":{"availability":"all","formula":"","text":"","__proto__":{"bad":true}}}'),
+      { ...request, scope: { ...scope, extra: true } }
+    ]) assert.equal((await denied({ protocolVersion: 1, requestId: 'bad', method: 'catalogue.electronic-chooser', arguments: [invalid] })).ok, false);
+    assert.equal((await dispatchRetainedElectronicChooserAgent(' '.repeat(8193))).includes('RESOURCE_LIMIT'), true);
+    assert.equal(JSON.parse(await dispatchRetainedElectronicChooserAgent(JSON.stringify({ protocolVersion: 1, requestId: 'cancel',
+      method: 'catalogue.electronic-chooser', arguments: [request] }), AbortSignal.abort())).error.code, 'CANCELLED');
+    assert.throws(() => validateRetainedElectronicChooserCatalogue({ structures: [] }), { code: 'DATA_CORRUPT' });
+    assert.throws(() => validateRetainedElectronicChooserCatalogue({ pack: {}, structures: null }), { code: 'DATA_CORRUPT' });
+  });
+  await step('owned-workbench-electronic-typed-invalidation-preview', async () => {
+    const identity = { projectId: 'hosted-synthetic-study', projectRevision: 3,
+      structureId: id('JVASP-5'), structureSHA256: 'a'.repeat(64), packSHA256: 'b'.repeat(64) };
+    const edit = { beforeSHA256: 'c'.repeat(64), afterSHA256: 'd'.repeat(64) };
+    const projection = await planRetainedElectronicInputEdit(identity, { ...edit, input: 'projectionInput' });
+    assert.equal(projection.studyIdentity.structureId, identity.structureId);
+    assert.deepEqual(projection.plan.invalidated.map(row => row.nodeId),
+      ['projection', 'density', 'densityView', 'spectrum', 'spectrumView', 'motion']);
+    assert.equal(projection.retention.plane.status, 'independent-of-declared-input-changes');
+    assert.equal(projection.retention.density.status, 'stale');
+    assert.deepEqual(retainedElectronicFreshnessForIdentity(identity, { ...identity }), { status: 'freshly-rechecked' });
+    assert.equal(retainedElectronicFreshnessForIdentity(identity,
+      { ...identity, projectRevision: identity.projectRevision + 1 }).code, 'STALE_SELECTION');
+    const density = await planRetainedElectronicInputEdit(identity, { ...edit, input: 'stateDensityInput' });
+    assert.deepEqual(density.plan.invalidated.map(row => row.nodeId), ['density', 'densityView']);
+    assert.equal(density.retention.spectrum.integrityRecheckRequired, true);
+    const structure = await planRetainedElectronicInputEdit(identity, { ...edit, input: 'structure' });
+    assert.equal(structure.plan.invalidated.length, 10);
   });
   await step('installed-sdk-example-projection-and-plane', async () => {
     const structureId = 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-104:structure';
@@ -649,6 +727,12 @@ export async function runRetainedReciprocalPlaneCases(step) {
       requestId: 'wrong-method', method: 'catalogue.electronic-eligibility', arguments: [{ ...request, structureSHA256: '0'.repeat(64) }] })));
     assert.equal(bad.ok, false);
     assert.equal(bad.error.code, 'STALE_SELECTION');
+  });
+  await step('retained-state-density-agent-bounded-summary', async () => {
+    await import('../retained-state-density-agent.test.mjs');
+  });
+  await step('retained-spectral-density-agent-bounded-summary', async () => {
+    await import('../retained-spectral-density-agent.test.mjs');
   });
   return { walkthrough: { structureId: 'jarvis:v11:f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5:JVASP-104:structure', millerIndices: [0,1,0],
       projection: 'projected', operatorExecution: 'completed', agentParity: true },

@@ -1,6 +1,6 @@
 import { canonicalPackJson } from '../../../packages/data/src/pack.ts';
 import { inspectJson } from '../../../packages/contracts/src/json.ts';
-import { compareRetainedCellGeometry, reviewDeclaredOrbitalBasis, inspectDeclaredBandRows, selectDeclaredBandShare } from '../../../packages/data/src/retained-cell-correspondence.ts';
+import { compareRetainedCellGeometry, reviewDeclaredOrbitalBasis, inspectDeclaredBandRows, inspectDeclaredSpinorProjection, selectDeclaredBandShare } from '../../../packages/data/src/retained-cell-correspondence.ts';
 import { inspectRetainedStructure } from './retained-structure-host.ts';
 
 function fail(code: string): never { throw Object.assign(Error('Retained cell comparison unavailable'), { code }); }
@@ -47,6 +47,11 @@ export async function inspectSuppliedBandRows(request: unknown, signal?: AbortSi
     fail('VALIDATION_FAILED');
   const { assignments, projection, selection, ...cell } = JSON.parse(JSON.stringify(request));
   const { selected, input } = await verifiedCellInput(cell, signal);
+  if (projection && typeof projection === 'object' && !Array.isArray(projection) &&
+      (projection as Record<string, unknown>).convention === 'spinor-total-fractions@2') {
+    if (selection !== undefined) fail('UNSUPPORTED_CAPABILITY');
+    return inspectDeclaredSpinorProjection(selected.structure, selected, input.externalCell, assignments, projection, signal);
+  }
   const report = inspectDeclaredBandRows(selected.structure, selected, input.externalCell, assignments, projection, signal);
   return selection === undefined ? report : { ...report, selectedShare: selectDeclaredBandShare(report, selection) };
 }

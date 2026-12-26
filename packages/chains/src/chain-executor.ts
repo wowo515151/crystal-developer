@@ -2,6 +2,7 @@ import { canonical } from '../../imports/src/json.ts';
 import { NativeScheduler } from '../../runner/src/scheduler.ts';
 import { sha256Text } from './sha256.ts';
 import { inspectJson } from '../../contracts/src/json.ts';
+export { planMultiChainInvalidation, checkMultiChainNodeRetention } from './chain-invalidation.ts';
 
 export type ChainBinding = { input: string } | { node: string; port: 'result' };
 export interface TypedChainNode { id: string; operator: string; parameters: Record<string, unknown>; binding: ChainBinding }
@@ -18,6 +19,20 @@ export interface ChainOutputLimits {
 export interface MultiChainLimits extends ChainLimits, ChainOutputLimits {}
 export interface MultiChainDefinition {
   schemaVersion: 2; id: string; nodes: MultiChainNode[]; outputs: string[]; limits: MultiChainLimits;
+}
+export interface MultiChainInputChange {
+  input: string;
+  scope: 'descendants' | 'all';
+  reason: string;
+}
+export interface MultiChainInvalidationPlan {
+  schema: 'typed-chain-invalidation@1';
+  definitionId: string;
+  definitionSHA256: string;
+  changes: readonly MultiChainInputChange[];
+  invalidated: readonly { nodeId: string; reasons: readonly MultiChainInputChange[] }[];
+  preservedNodeIds: readonly string[];
+  reusePolicy: 'refuse-invalidated; recheck-definition-and-artifact-before-retaining-independent';
 }
 export type ChainNodeState = { id: string; status: 'succeeded' | 'failed' | 'cancelled' | 'timed-out' | 'skipped'; code?: string; artifact?: { sha256: string; value: unknown }; receipt?: unknown };
 export interface TypedChainPlan<D extends TypedChainDefinition, I> {
@@ -184,3 +199,4 @@ export function executePlannedMultiChain<D extends MultiChainDefinition, I>(plan
   return executeGraph(plan, 2, node => node.bindings.flatMap(binding => 'node' in binding
     ? [{ port: binding.port, node: binding.node }] : []), invoke, signal, nativeScheduler, plan.definition.limits);
 }
+

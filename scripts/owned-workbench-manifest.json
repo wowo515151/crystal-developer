@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "3c2ccde9c100c308a0c46d03bfbbefbc6d5cda359296733c5a1c6bb21ee55f57"
+    "sha256": "0ee0d11d676a0c637015d5d4474487073d64d3aa7a69a1d2383919bf34416f72"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "4d0a9034e684b57bdaef0a08d30bd681cad45e381f37d7f010f82632c7cb1891"
+    "sha256": "f9e6dd745fabc1ef26f63e3cb9d5cdb2b1e559a74384482207a9ba0b7771f55e"
   },
   "modules": [
     {
@@ -343,15 +343,15 @@
     },
     {
       "path": "apps/web/generated-discovery/campaign-view.mjs",
-      "sha256": "c07234e5fdccbf89e3ebae02c6d4ab330076435de40b499ee8ce881fa9bfba6d"
+      "sha256": "0ee63d2d2448d273726f247e719760f1b6670ea86e5404ed323e729a59ca8820"
     },
     {
       "path": "apps/web/generated-discovery/view.mjs",
-      "sha256": "aa1981de2e6ff0df0061c6143a18bdd6cd86029453834984f2e95d3e30086086"
+      "sha256": "2d153c3c7eb3887b8465a8220ecc40302e73413c4b2a011b96bf2406f8071b4f"
     },
     {
       "path": "apps/headless/src/generated-discovery-project-core.ts",
-      "sha256": "f5caa52d2a14d6bca7833bae063b2ae3669081a4ca0f99f547d0b02309c8adb3"
+      "sha256": "5985c93271759446882320b02696cfa31c510b82dbc7e0156e4ffa7dc2a80873"
     },
     {
       "path": "packages/chains/src/generated-discovery-campaign.ts",
@@ -423,11 +423,11 @@
     },
     {
       "path": "apps/web/owned-workbench/generated-discovery-project.ts",
-      "sha256": "86138d31a0397d82c2d992a28003e4da8b39584534887fc286454dd1483afd8f"
+      "sha256": "0c00edd2d50cc26ad803b931d2611e5a6493d16a6a9177dc9b8c8e818436126b"
     },
     {
       "path": "apps/web/owned-workbench/generated-discovery-source-pins.mjs",
-      "sha256": "776e8f0799a44e9ea0a10a3ff9b195c338b50099ad290dbf8cced72a69758457"
+      "sha256": "7185e2dfe6c354333c6cc637fb3eef32dd686d131803133a0bbdc635125626a2"
     },
     {
       "path": "apps/web/project-feedback.mjs",
@@ -484,6 +484,10 @@
     {
       "path": "packages/sdk/src/pubchem-identity-agent.mjs",
       "sha256": "1b4984b9c95334e4b70b8879e3e5a3c443d0d21bd90aa8d482f6e54d83bfcd32"
+    },
+    {
+      "path": "packages/sdk/src/periodic-orbital-coverage.mjs",
+      "sha256": "08d4ec214262ec2ef23aa9b127606806168cc6befd1afd87e368ddb1daa841e7"
     },
     {
       "path": "apps/headless/commands/pubchem-identity.mjs",
@@ -703,7 +707,7 @@
     },
     {
       "path": "packages/chains/src/chain-executor.ts",
-      "sha256": "25419ee5128efdbee9c82c20935ddcc9ebea2eb965f5c897f67318f70174028f"
+      "sha256": "117f694f53e236534c360fb9b46521af1a445411eae81ef276d39651541cfcdd"
     },
     {
       "path": "packages/chains/src/sha256.ts",
@@ -719,7 +723,7 @@
     },
     {
       "path": "packages/runner/src/browser-histogram-host.mjs",
-      "sha256": "13e198df7204027252a15d317eb02f90faa9607e9dab36594b3b2ec7c2167ca2"
+      "sha256": "1d7c068ef67b3938dd69d7da1564a916776adaa624a91f73327bac089e6eaf8a"
     },
     {
       "path": "packages/runner/src/scheduler.ts",
@@ -1043,7 +1047,7 @@
     },
     {
       "path": "packages/chains/src/chain-campaign-controller.ts",
-      "sha256": "129ee22d0d286c22f00d379f988944556b3d784de5ef628903498fd40d9f8a7e"
+      "sha256": "8d7ce57f3c20b1bea1a03e18a4d6a1ed30ef0618d4c3793b031c3435da1ab494"
     },
     {
       "path": "packages/chains/src/chain-campaign-project.ts",
@@ -1051,19 +1055,19 @@
     },
     {
       "path": "packages/chains/src/chain-campaign.ts",
-      "sha256": "9bc01d4a2120348a3732f897afedb971ef8f71a9b5ff78deae5990e163d4a3dc"
+      "sha256": "1a69cdcdb4cfaaa61751e0b75860e4a13ae920c22ba99c56123540819a3780c0"
     },
     {
       "path": "apps/web/chain-a-graph/view.mjs",
-      "sha256": "1c495df016fd811c224a4c6f69973dacbde1037d42a1c19999f7ce766ff2ff19"
+      "sha256": "7bb8d8000ec209dad583bf942a5b0e2d81a8096e675adb6249cf26e120d302cd"
     },
     {
       "path": "packages/chains/src/chain-a-graph.ts",
-      "sha256": "122da8b8d81c46eef69af133f1969d2cc87cfc64c9f06ee825b4d235ac038b4b"
+      "sha256": "d8acc148e3a55c215459bed47d5f95883262d267f6e37b13ea4ae1c63c210ea8"
     },
     {
       "path": "packages/chains/src/chain-a-graph-controller.ts",
-      "sha256": "24a011fcaf28592271ad55487e609c0b3b8c3c18cd7605a35b72c59051e802ef"
+      "sha256": "77a72393ad5ff90f86353aaf6f1beeb424d012e3fc84b491bab61ec0f8a2603f"
     },
     {
       "path": "apps/web/chain-ceramic/entry.mjs",
@@ -1427,7 +1431,11 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "sha256": "d86bb0b23ade7aa7991a05c2831432bb40d8432fbe3e94c3dffc5ea7a077aea6"
+      "sha256": "d5e7e3d58011516e47d37f481cae4e73f7437ff5ff18c441018a40d34a10631b"
+    },
+    {
+      "path": "apps/web/owned-workbench/electron-motion-inspector.mjs",
+      "sha256": "c1b2d54755edc15464c96be20633d19c610269caefc8b294f59d1aa05dcf1c73"
     },
     {
       "path": "packages/chains/src/retained-reciprocal-plane.ts",
@@ -1443,7 +1451,11 @@
     },
     {
       "path": "packages/data/src/retained-cell-correspondence.ts",
-      "sha256": "183454b2a03a44044020ba3e4b98c4a6092211552ede23b646ce6e1c95f6122a"
+      "sha256": "f9d8d69b0eb8c70831cab6c7efa5a74021d35ec734d3df0150b3fbe27ce89ccf"
+    },
+    {
+      "path": "packages/data/src/electron-motion-claim-metadata.ts",
+      "sha256": "7315fa16975d26303f52dcc87a95205c60a1846b668a4f46f4dd32da89ec9bb6"
     },
     {
       "path": "packages/data/src/retained-electronic-candidates.ts",
@@ -1468,6 +1480,134 @@
     {
       "path": "packages/data/src/documentary-evidence/nist-jv1002-transport-observation-v1.json",
       "sha256": "ed2c71c895b412a1ba3e405fe6f5e089831bbf8440869700c3e4a7859abd9a04"
+    },
+    {
+      "path": "apps/web/owned-workbench/fixtures/retained-spinor-projection-v2.json",
+      "sha256": "3885a98b769c6c017eb4f880abf9ecdcd0125470d1b3ec4858a3915537c110a4"
+    },
+    {
+      "path": "packages/data/src/retained-state-density-metadata.ts",
+      "sha256": "f8b9abf7108eb6d59bb75af8c1a8ebfbb40e2decbafd46d2bd1f7ed8b90fb272"
+    },
+    {
+      "path": "packages/data/src/retained-spectral-density-metadata.ts",
+      "sha256": "8c44b73f67cc1f4607865199d65cd009900385eab8910dce5fbe67be56b02819"
+    },
+    {
+      "path": "packages/data/src/transport-comparison-metadata.ts",
+      "sha256": "62b5dad6103e0c93b7588f1d3d31d4fb34d104393cfe1a548770f49ff9c24905"
+    },
+    {
+      "path": "apps/web/owned-workbench/retained-electronic-invalidation.mjs",
+      "sha256": "38ec5ec6907e2d968c54f9e4fcb4f9a204f221bee4809c4606a6f3b5a9a4a9fb"
+    },
+    {
+      "path": "packages/chains/src/chain-invalidation.ts",
+      "sha256": "e06167c75a7ce441796a0261129b0c7caa97a3f8204617acf015a4f97cc8ab54"
+    },
+    {
+      "path": "packages/sdk/src/chain-invalidation-browser.mjs",
+      "sha256": "bbe17fa75e659be9f546e5f6de5bf5400a9f5504c61bfbf1e4d82701aeaaeb5e"
+    },
+    {
+      "path": "apps/headless/src/retained-electronic-chooser.ts",
+      "sha256": "4c0d732a9643c8c128594a5d6d99a5825fd737b790c5f5126c765869565db6f6"
+    },
+    {
+      "path": "apps/headless/src/retained-structure-host.ts",
+      "sha256": "21463e8344a5327c7eef325ad5b2b3636cb404c96b2e888cce72cd790e15e59a"
+    },
+    {
+      "path": "packages/runner/src/run-controller.ts",
+      "sha256": "56dd7f1e75679aaa6992d6bca69f4e4b6e1d72006cfb851a1c3c7df5010a9612"
+    },
+    {
+      "path": "packages/compiler/src/compiler-service.ts",
+      "sha256": "c6c8248fa47623af892c7c5a7e9442d3c6e83a3af0ba856042724b7a6d960e55"
+    },
+    {
+      "path": "packages/compiler/src/research-policy.ts",
+      "sha256": "bbb14ea61d0939d77c3c16b60475c9eb56299b36d84ea8dd60e8a47048ffcecc"
+    },
+    {
+      "path": "packages/runner/src/runtime-client.ts",
+      "sha256": "27fe82f2a60a0d9790ee63bad7d5cdfc5cc63770f6378572bf578ee8098e8ea6"
+    },
+    {
+      "path": "packages/runner/src/runtime-core.ts",
+      "sha256": "03ee34397fc513d887416545bc63d5e4b9bed9ffc16c6b8bd116d704f809d10c"
+    },
+    {
+      "path": "packages/runner/src/types.ts",
+      "sha256": "2598ae49df3cec77a65a26e391ab9e65acec8f2933e889fd57e5575f9400ed7c"
+    },
+    {
+      "path": "packages/runner/src/run-budget.ts",
+      "sha256": "8fea6805ea77b03cf13f0f7e7195023abead885dc592d7ab28ad0cebdb7660d8"
+    },
+    {
+      "path": "packages/sdk/src/periodic-transport-review.mjs",
+      "sha256": "afb4c34de3a7fd082809ef80016acfb4c59d4d76d611cfe8784ea332c4ac4b72"
+    },
+    {
+      "path": "packages/sdk/src/periodic-subspace-review.mjs",
+      "sha256": "efdee0b95a526c2cf6e6d5b04bc2505171d42dadafa1285465bb4eebd30721e5"
+    },
+    {
+      "path": "apps/web/owned-workbench/dftb-review-panel.mjs",
+      "sha256": "abd53c099ea75189f122ce8fa06272b0e2473bd29a6c1c7095209222bee46e6d"
+    },
+    {
+      "path": "packages/sdk/src/dftb-parameter-preflight.mjs",
+      "sha256": "137f3ea9ed3e2ffa764e221216bd6118f8d61e5fa9a51ccdc898749ec7356a18"
+    },
+    {
+      "path": "packages/contracts/schemas/v1/Element.schema.json",
+      "sha256": "e005776a04c5ff2114dc27bff74d624102b0243e1e2f24031a0fec1a46f0366a"
+    },
+    {
+      "path": "packages/sdk/src/materials-cloud-product-inventory.mjs",
+      "sha256": "73d3f6891e5fe6e72b7c61bfc956b6b9994cf212f9e9f1fb2d7e05ae350fe301"
+    },
+    {
+      "path": "scripts/pdwf-metadata-screen.mjs",
+      "sha256": "d97a3557e26c30913aa826479f14d697363286b646bb50af71c04933be49953d"
+    },
+    {
+      "path": "packages/chains/src/study-settlement.ts",
+      "sha256": "38fed6734f214a38decbc3b6cac933ea4ee806c7f7a29010c3bcdc1aa3979003"
+    },
+    {
+      "path": "packages/chains/src/graph-study-observation.ts",
+      "sha256": "6ffac004d546ed23ead0fe07584b962fb576e81111535bb7098c0f5b32dce6e5"
+    },
+    {
+      "path": "apps/web/owned-workbench/molecular-levels-view.mjs",
+      "sha256": "bbcfd6ff416dd7a1cf60912f539d063ac201e755e753213e433c661a36a559a1"
+    },
+    {
+      "path": "packages/sdk/src/molecular-levels-native.mjs",
+      "sha256": "b45bf94cf4a83f3f7fe3f3cb5c2ab4577f020c6cb9db02bb31582a6779fabd77"
+    },
+    {
+      "path": "apps/web/generated-discovery/condition-table.mjs",
+      "sha256": "2bf563727a31bb4acd6e5295d365a2f9989d6b2b5ee9678b12654c9efa260c02"
+    },
+    {
+      "path": "apps/web/generated-discovery/condition-study.mjs",
+      "sha256": "8ea820ca22c3ac6ba52cec02223444fb8d0b01a5520551a2a50fb739f9545294"
+    },
+    {
+      "path": "packages/sdk/src/absorber-study.mjs",
+      "sha256": "fc689216d196ad6c46b0532abfd4154e0d343fc7dd437d15d8a6421c0138672c"
+    },
+    {
+      "path": "packages/sdk/src/thermoelectric-screen.mjs",
+      "sha256": "d7efb3605a32cb37240919e4175b72c0fb5797b2934cc7025fff9b651566560e"
+    },
+    {
+      "path": "apps/web/generated-discovery/condition-history.mjs",
+      "sha256": "1d51c8d048aeeded0962dbd3b37196764b5020676f2c64ea67476b93fa3c3d8d"
     }
   ],
   "assets": [
@@ -1566,7 +1706,7 @@
   ],
   "style": {
     "path": "apps/web/owned-workbench/workbench.css",
-    "sha256": "5272137c7a01ec5d650d98e8e6c86cde2deaae099654c0520ca25bba3aa9bd4d"
+    "sha256": "3b9b90844c57be5ad45c81fad44dbcd17439fa3383c4829401748722edd9e144"
   },
   "standaloneChainB": {
     "html": {

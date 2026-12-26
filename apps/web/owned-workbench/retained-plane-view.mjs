@@ -1,12 +1,24 @@
+import { mountDFTBReviewPanel } from './dftb-review-panel.mjs';
 import { runRetainedPlaneStudy, saveRetainedPlaneStudy, inspectRetainedPlaneRecords,
   exportRetainedPlaneProject, inspectRetainedPlanePackage } from '../../headless/src/retained-plane-project.ts';
 import { projectVerifiedRetainedGeometry } from '../../../packages/chains/src/retained-geometry-projection.ts';
 import { inspectVerifiedRetainedStructure } from '../../../packages/data/src/retained-structure.ts';
-import { compareRetainedCellGeometry, inspectDeclaredBandRows, selectDeclaredBandShare } from '../../../packages/data/src/retained-cell-correspondence.ts';
+import { compareRetainedCellGeometry, inspectDeclaredBandRows, inspectDeclaredSpinorProjection, selectDeclaredBandShare } from '../../../packages/data/src/retained-cell-correspondence.ts';
+import { inspectRetainedSpectralDensityMetadata } from '../../../packages/data/src/retained-spectral-density-metadata.ts';
+import { buildSyntheticElectronMotionClaim, inspectBoundElectronMotionClaim, buildSyntheticRetainedStateDensity,
+  inspectBoundRetainedStateDensity, renderRetainedStateDensityPlane } from './electron-motion-inspector.mjs';
 import { canonical } from '../../../packages/imports/src/json.ts';
 import { sha256Text } from '../../../packages/chains/src/sha256.ts';
 import { retainedElectronicMethod, queryRetainedElectronicCandidates, searchRetainedElectronicRows } from '../../../packages/data/src/retained-electronic-candidates.ts';
 import { assessRetainedElectronicEligibility } from '../../../packages/data/src/retained-electronic-eligibility.ts';
+import { inspectRetainedElectronicChooser } from '../../headless/src/retained-electronic-chooser.ts';
+import { inspectPeriodicOrbitalCoverage } from '../../../packages/sdk/src/periodic-orbital-coverage.mjs';
+import { inspectPeriodicTransportReview } from '../../../packages/sdk/src/periodic-transport-review.mjs';
+import { inspectPeriodicSubspaceReview } from '../../../packages/sdk/src/periodic-subspace-review.mjs';
+import { inspectMaterialsCloudProducts } from '../../../packages/sdk/src/materials-cloud-product-inventory.mjs';
+import { checkMultiChainNodeRetention } from '../../../packages/sdk/src/chain-invalidation-browser.mjs';
+import { planRetainedElectronicInputEdit, retainedElectronicStudyIdentity, retainedElectronicFreshnessForIdentity,
+  retainedElectronicOutputNode } from './retained-electronic-invalidation.mjs';
 
 /** Explicit, disposable selection and execution in the owned workbench. */
 export function mountRetainedPlaneView(root, host) {
@@ -15,6 +27,352 @@ export function mountRetainedPlaneView(root, host) {
     manifestSHA256: '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3' });
   let generation = 0, controller, owner = Symbol('uninitialized'), revision, prepared, displayed;
   const status = text => { el('status').textContent = text; };
+  let electronicChooserGeneration = 0, electronicChooserRequest;
+  let electronicChooserResult;
+  let periodicCoverageGeneration = 0, periodicCoverageRequest;
+  let materialsProductReport;
+  function clearElectronicChooser(message = 'Selection or filters changed. Refresh the chooser to recheck the exact scope.') {
+    electronicChooserGeneration++;
+    electronicChooserRequest?.abort();
+    electronicChooserRequest = undefined;
+    electronicChooserResult = undefined;
+    el('electronic-chooser-rows').replaceChildren();
+    el('electronic-chooser-description').textContent = '';
+    el('electronic-chooser-status').textContent = message;
+  }
+  function clearPeriodicCoverage(message = 'Selection or supplied candidate rows changed. Inspect again before reusing a report.', clearInput = false) {
+    periodicCoverageGeneration++;
+    periodicCoverageRequest?.abort();
+    periodicCoverageRequest = undefined;
+    materialsProductReport = undefined;
+    if (clearInput) el('periodic-coverage-input').value = '';
+    el('materials-product-selection').replaceChildren(new Option('All supplied rows', 'all'));
+    el('periodic-coverage-report').textContent = '';
+    el('periodic-coverage-status').textContent = message;
+    el('cancel-periodic-coverage').disabled = true;
+  }
+  function showMaterialsProductControls() {
+    el('materials-product-controls').hidden = el('periodic-review-kind').value !== 'materials-products';
+  }
+  function renderPeriodicCoverage(report) {
+    const lines = [
+      'Exact retained selection: ' + report.structureId,
+      'Structure SHA-256: ' + report.structureSHA256,
+      'Method: ' + report.methodId,
+      'Pack: ' + report.pack.id + ' · ' + report.pack.version + ' · manifest SHA-256 ' + report.pack.manifestSHA256,
+      'Electronic models admitted: ' + report.modelAdmissionCount,
+      'Physical qualification: ' + report.physicalQualification + ' · independent verification: ' + report.independentVerification
+    ];
+    for (const row of report.rows) {
+      lines.push('', 'Candidate ' + row.index + ': ' + (row.candidateId ?? 'invalid or missing ID') +
+        ' · sampling ' + row.sampling + ' · request digest ' + row.candidateSHA256);
+      lines.push('Samples: ' + (row.declaredSampleCount ?? 'not checked') + ' · expected point/band pairs: ' +
+        (row.expectedPairs ?? 'not checked') + ' · missing: ' + (row.missingPairs ?? 'not checked') +
+        ' · outside declared window: ' + (row.outsidePairs ?? 'not checked'));
+      lines.push('Missing selected pairs (point index is zero-based; band is the caller band ID): ' +
+        (row.missingExamples.length ? row.missingExamples.map(pair => pair.pointIndex + '/' + pair.band).join(', ') : 'none reported'));
+      lines.push('Undeclared projection row indices (zero-based): ' +
+        (row.undeclaredRowIndices.length ? row.undeclaredRowIndices.join(', ') : 'none'));
+      for (const [name, item] of [['Sampled projections', row.sampledProjections], ['Weighted window', row.weightedWindow],
+        ['Total DOS', row.totalDOS], ['Projected DOS', row.projectedDOS], ['Real-space state', row.realSpace], ['Bulk motion', row.bulkMotion]])
+        lines.push(name + ': ' + item.status + (item.reasons.length ? ' · ' + item.reasons.join('; ') : ''));
+      if (row.sampling === 'line-path')
+        lines.push('Line-path samples do not provide bulk quadrature; weighted-window coverage is withheld.');
+      else if (row.sampling === 'periodic-3d-mesh')
+        lines.push('Periodic mesh weights were checked as declared; this does not validate their source or physical interpretation.');
+    }
+    el('periodic-coverage-report').textContent = lines.join('\n');
+  }
+  function renderPeriodicTransport(report) {
+    const lines = ['Exact retained selection: ' + report.selected.structureId + ' · SHA-256 ' + report.selected.structureSHA256,
+      'Transport review: ' + report.status + ' · records ' + report.rows.length + ' · adjacent comparisons ' + report.pairs.length,
+      'Declarations reviewed: ' + (report.reviewableDeclarations.length ? report.reviewableDeclarations.join(', ') : 'none'),
+      'No values were calculated. Metadata-comparable does not establish convergence or a transport property.',
+      'Line paths do not establish bulk integration. Periodic 3D weighted meshes are required for transport metadata.',
+      'Time dynamics remain a separate withheld question; group velocity, absolute conductivity, mobility and ZT are also withheld.'];
+    for (const row of report.rows)
+      lines.push('Record ' + row.index + ' · ' + (row.reportId ?? 'unknown ID') + ' · ' + row.status +
+        ' · grid ' + (row.shape ? row.shape.join('×') : 'invalid') + ' · points ' + (row.pointCount ?? 'not checked') +
+        (row.reasons.length ? ' · reasons: ' + row.reasons.join('; ') : ' · no metadata blocker'));
+    for (const pair of report.pairs)
+      lines.push('Adjacent pair ' + pair.from + ' → ' + pair.to + ' · ' + pair.status +
+        (pair.reasons.length ? ' · reasons: ' + pair.reasons.join('; ') : ''));
+    lines.push('Electronic models admitted: ' + report.modelAdmissionCount + ' · independent verification: ' +
+      report.independentlyVerified + ' · convergence evaluated: ' + report.convergenceEvaluated +
+      ' · physical qualification: ' + report.physicalQualification);
+    el('periodic-coverage-report').textContent = lines.join('\n');
+  }
+  function renderPeriodicSubspace(report) {
+    const lines = ['Exact retained selection: ' + report.structureId + ' · SHA-256 ' + report.structureSHA256,
+      'Complete subspace comparison: ' + report.status + ' · multiplicity ' + report.multiplicity +
+        ' · k=' + JSON.stringify(report.k) + ' · energy zero ' + report.energyZero + ' eV',
+      'Frame SHA-256: ' + report.frameSHA256 + ' · projector basis SHA-256: ' + report.basisSHA256,
+      'Comparison binds complete declared group sums only. It does not match individual bands or reconstruct states.'];
+    for (const row of report.rows)
+      lines.push('Record ' + row.index + ' · ' + (row.calculationId ?? 'unknown calculation') + ' · group ' +
+        (row.groupId ?? 'unknown group') + ' · energy interval ' +
+        (row.energyIntervalEV ? row.energyIntervalEV.join(' to ') + ' eV' : 'unavailable') +
+        (row.reasons.length ? ' · reasons: ' + row.reasons.join('; ') : ' · no metadata blocker'));
+    lines.push('Overall reasons: ' + (report.reasons.length ? report.reasons.join('; ') : 'none'));
+    if (report.comparison) {
+      for (const orbital of report.comparison.orbitals)
+        lines.push('Orbital ' + orbital.orbitalIndex + ' · site ' + orbital.siteId + ' · ' + orbital.label +
+          ' · left ' + orbital.left + ' · right ' + orbital.right + ' · right−left ' + orbital.rightMinusLeft);
+      lines.push('Included aggregate: ' + report.comparison.included.left + ' → ' + report.comparison.included.right +
+        ' · difference ' + report.comparison.included.rightMinusLeft + '; omitted: ' + report.comparison.omitted.left +
+        ' → ' + report.comparison.omitted.right + ' · difference ' + report.comparison.omitted.rightMinusLeft);
+    } else lines.push('No aggregate comparison is emitted while any record or common binding is withheld.');
+    lines.push('Electronic models admitted: ' + report.modelAdmissionCount + ' · physical qualification: ' + report.physicalQualification);
+    el('periodic-coverage-report').textContent = lines.join('\n');
+  }
+  function renderMaterialsCloudProducts(report = materialsProductReport) {
+    if (!report) return;
+    const query = el('materials-product-filter').value.trim().toLowerCase();
+    const chosen = el('materials-product-selection').value;
+    const rows = report.rows.filter(row => (chosen === 'all' || String(row.index) === chosen) &&
+      (!query || JSON.stringify(row).toLowerCase().includes(query)));
+    const lines = [
+      'Supplied Materials Cloud product declarations · ' + report.purpose,
+      'Exact active retained selection: ' + report.selection.structureId + ' · structure SHA-256 ' + report.selection.structureSHA256,
+      'Pack: ' + report.selection.pack.id + ' · ' + report.selection.pack.version + ' · manifest SHA-256 ' + report.selection.pack.manifestSHA256,
+      'Record: ' + report.selection.recordId + ' · record SHA-256 ' + report.selection.recordSHA256,
+      'Workflow UUID: ' + report.selection.workflowUUID,
+      'Rows received: ' + report.received + ' · retained: ' + report.retained + ' · shown: ' + rows.length + ' · truncated: ' + report.truncated,
+      'Declared members: ' + report.declaredFiles + ' · declaration-matching rows: ' + report.reviewableBeforeLimit,
+      'Archive bytes opened: ' + report.archiveBytesOpened + ' · file bytes verified: ' + report.filesVerified +
+        ' · rights verified: ' + report.rightsVerified + ' · models admitted: ' + report.modelAdmissionCount,
+      'Only caller-supplied normalized metadata is inspected. These counts do not verify files, terms, physical meaning or eligibility.'
+    ];
+    for (const row of rows) {
+      lines.push('', 'Candidate ' + row.index + ' · record ' + (row.recordId ?? 'missing') +
+        ' · workflow ' + (row.workflowUUID ?? 'missing') + ' · calculation ' +
+        (row.calculationUUID ?? 'missing; parent-only label does not identify a calculation'));
+      lines.push('Metadata screen: ' + row.metadataStatus + (row.checks
+        ? ' · ' + Object.entries(row.checks).map(([name, check]) => name + '=' + check.state).join(', ')
+        : ' · no complete metadata screen'));
+      lines.push('Binding and metadata reasons: ' + (row.reasons.length ? row.reasons.join('; ') : 'none reported'));
+      for (const product of row.products) {
+        lines.push(product.kind + ': declared ' + product.declared + ' · binding-matching ' + product.matched +
+          ' · with a declared but unverified rights claim ' + product.reviewable +
+          (product.matchingIds.length ? ' · member IDs ' + product.matchingIds.join(', ') : ''));
+      }
+      lines.push('Hamiltonian and displacement pair: ' + row.review +
+        (row.bundleReasons.length ? ' · ' + row.bundleReasons.join('; ') : ' · supplied pair declarations present'));
+      if (!row.files.length) lines.push('No child file declarations were supplied for this row.');
+      for (const file of row.files) {
+        lines.push('Member ' + file.fileId + ' · ' + file.kind + ' · ' + file.scope + ' · ' +
+          (file.bytes === null ? 'byte count unknown' : file.bytes + ' bytes') +
+          ' · declaration ' + (file.declarationMatches ? 'matches' : 'withheld') +
+          ' · rights ' + file.rights +
+          (file.issues.length ? ' · reasons ' + file.issues.join('; ') : ''));
+      }
+      lines.push('Grids read: ' + row.gridsRead + ' · state resolved: ' + row.stateResolved +
+        ' · physical checks: ' + row.physicalValidationCount);
+    }
+    if (!rows.length) lines.push('', 'No retained row matches the current selection and filter. Supplied identities were checked before display filtering.');
+    lines.push('', report.scope, 'No archive, file content, grid, wavefunction or executable was opened or run.');
+    el('periodic-coverage-report').textContent = lines.join('\n');
+  }
+  async function inspectPeriodicCoverage() {
+    periodicCoverageRequest?.abort();
+    const request = periodicCoverageRequest = new AbortController();
+    const token = ++periodicCoverageGeneration;
+    const selected = activeBasis(), current = host.current(), revision = current?.state.project.revision;
+    const structureId = el('structure').value, text = el('periodic-coverage-input').value;
+    const kind = el('periodic-review-kind').value;
+    el('periodic-coverage-report').textContent = '';
+    el('periodic-coverage-status').textContent = 'Checking the selected review against the exact active source and pack…';
+    el('cancel-periodic-coverage').disabled = false;
+    if (!selected || selected.structure.id !== structureId) {
+      clearPeriodicCoverage('Inspect the current retained source cell before checking supplied coverage.', true);
+      return;
+    }
+    try {
+      const maxBytes = kind === 'transport' ? 2097152 : kind === 'subspace' ? 524288 : 1048576;
+      if (!text.trim()) throw Object.assign(Error('Paste the caller supplied evidence for the selected review.'), { code: 'VALIDATION_FAILED' });
+      if (new TextEncoder().encode(text).length > maxBytes)
+        throw Object.assign(Error('Caller supplied review exceeds its ' + (maxBytes / 1048576) + ' MiB bound.'), { code: 'RESOURCE_LIMIT' });
+      const supplied = JSON.parse(text);
+      const assertActiveIdentity = value => {
+        if (!value || typeof value !== 'object' || Array.isArray(value))
+          throw Object.assign(Error('Review identity is missing.'), { code: 'VALIDATION_FAILED' });
+        if ((value.structureId !== undefined && value.structureId !== selected.structure.id) ||
+            (value.structureSHA256 !== undefined && value.structureSHA256 !== selected.structureSHA256) ||
+            (value.sourceRecord !== undefined && value.sourceRecord !== selected.structure.provenance.sources[0].originalRecord) ||
+            (value.structure?.id !== undefined && value.structure.id !== selected.structure.id) ||
+            (value.pack?.manifestSHA256 !== undefined && value.pack.manifestSHA256 !== selected.pack.manifestSHA256))
+          throw Object.assign(Error('Caller review refers to a different retained selection or pack.'), { code: 'STALE_SELECTION' });
+      };
+      let report;
+      if (kind === 'coverage') {
+        report = await inspectPeriodicOrbitalCoverage({ selection: {
+          structure: selected.structure, structureSHA256: selected.structureSHA256,
+          methodId: retainedElectronicMethod, pack: selected.pack
+        }, candidates: supplied }, request.signal);
+      } else if (kind === 'transport') {
+        if (!supplied || typeof supplied !== 'object' || Array.isArray(supplied) ||
+            Object.keys(supplied).sort().join(',') !== 'reports,selected')
+          throw Object.assign(Error('Transport input needs only selected declarations and ordered reports.'), { code: 'VALIDATION_FAILED' });
+        assertActiveIdentity(supplied.selected);
+        report = await inspectPeriodicTransportReview({ selected: { ...supplied.selected,
+          structureId: selected.structure.id, structureSHA256: selected.structureSHA256,
+          sourceRecord: selected.structure.provenance.sources[0].originalRecord }, reports: supplied.reports }, request.signal);
+      } else if (kind === 'subspace') {
+        if (!supplied || typeof supplied !== 'object' || Array.isArray(supplied) ||
+            Object.keys(supplied).sort().join(',') !== 'records,selection')
+          throw Object.assign(Error('Subspace input needs one selected declaration and two ordered records.'), { code: 'VALIDATION_FAILED' });
+        assertActiveIdentity(supplied.selection);
+        report = await inspectPeriodicSubspaceReview({ selection: { ...supplied.selection,
+          structure: selected.structure, structureSHA256: selected.structureSHA256, pack: selected.pack },
+          records: supplied.records }, request.signal);
+      } else if (kind === 'materials-products') {
+        if (!supplied || typeof supplied !== 'object' || Array.isArray(supplied) ||
+            Object.keys(supplied).sort().join(',') !== 'candidates,purpose,retain,selection')
+          throw Object.assign(Error('Product review input needs an exact selection, candidate rows, retain limit and purpose.'), { code: 'VALIDATION_FAILED' });
+        const active = supplied.selection;
+        if (!active || active.providerId !== 'materials-cloud' ||
+            active.structureId !== selected.structure.id || active.structureSHA256 !== selected.structureSHA256 ||
+            active.pack?.id !== selected.pack.id || active.pack?.version !== selected.pack.version ||
+            active.pack?.manifestSHA256 !== selected.pack.manifestSHA256)
+          throw Object.assign(Error('Materials Cloud record, structure or pack does not match the active retained selection.'), { code: 'STALE_SELECTION' });
+        report = await inspectMaterialsCloudProducts(supplied, request.signal);
+      } else throw Object.assign(Error('Unknown supplied review mode.'), { code: 'VALIDATION_FAILED' });
+      if (request.signal.aborted || token !== periodicCoverageGeneration || text !== el('periodic-coverage-input').value ||
+          kind !== el('periodic-review-kind').value || activeBasis() !== selected || el('structure').value !== structureId || host.current() !== current ||
+          host.current()?.state.project.revision !== revision) {
+        clearPeriodicCoverage('The selected structure, pack, project revision or supplied bytes changed. Clear or re-inspect before reuse.', true);
+        return;
+      }
+      if (kind === 'materials-products') {
+        materialsProductReport = report;
+        el('materials-product-selection').replaceChildren(new Option('All supplied rows', 'all'),
+          ...report.rows.map(row => new Option('Candidate ' + row.index + ' · ' + (row.recordId ?? 'record missing') +
+            ' · workflow ' + (row.workflowUUID ?? 'missing') + ' · calculation ' + (row.calculationUUID ?? 'missing'), String(row.index))));
+      }
+      if (kind === 'coverage') renderPeriodicCoverage(report);
+      else if (kind === 'transport') renderPeriodicTransport(report);
+      else if (kind === 'subspace') renderPeriodicSubspace(report);
+      else renderMaterialsCloudProducts(report);
+      el('periodic-coverage-status').textContent = 'Caller supplied ' + kind + ' metadata inspected for the exact active selection. No archive opened; no solver run; zero models admitted.';
+    } catch (error) {
+      if (request.signal.aborted || token !== periodicCoverageGeneration) return;
+      el('periodic-coverage-report').textContent = '';
+      const code = ['CANCELLED', 'RESOURCE_LIMIT', 'VALIDATION_FAILED', 'STALE_SELECTION', 'DEPENDENCY_UNAVAILABLE']
+        .includes(error?.code) ? error.code : error instanceof SyntaxError ? 'INVALID_JSON' : 'INSPECTION_UNAVAILABLE';
+      el('periodic-coverage-status').textContent = 'Review withheld · ' + code + '. ' +
+        (error?.message || 'No result retained.');
+    } finally {
+      if (periodicCoverageRequest === request) {
+        periodicCoverageRequest = undefined;
+        el('cancel-periodic-coverage').disabled = true;
+      }
+    }
+  }
+  function electronicChooserInput() {
+    return { mode: el('electronic-chooser-mode').value, output: el('electronic-chooser-output-select').value,
+      structureId: el('structure').value || null,
+      scope: { text: el('record-query').value, formula: el('formula').value,
+        availability: el('wtb').value || 'all' } };
+  }
+  function showElectronicChooser(result) {
+    electronicChooserResult = result;
+    const method = result.methodIdentity;
+    const selection = result.selection;
+    const output = result.output;
+    el('electronic-chooser-description').textContent = [
+      output.label + ' · ' + output.routeId,
+      'Units: ' + output.unit,
+      'Availability: ' + output.availability,
+      'Exact selection: ' + selection.status + (selection.record ? ' · ' + selection.record.structureId : ''),
+      'Method index: ' + method.id + ' (' + method.status + ')',
+      'Scope: ' + result.scope,
+      'Caller proof: ' + result.controls.callerProof,
+      'Archives opened: ' + result.coverage.archiveOpened + ' · models admitted: ' + result.coverage.modelAdmissionCount
+    ].join(' ');
+    const body = el('electronic-chooser-rows');
+    body.replaceChildren();
+    for (const choice of result.choices) {
+      const row = document.createElement('tr');
+      const values = [choice.structureId, choice.formula, String(choice.sites),
+        choice.candidate ? choice.candidate.method + ' · file ' + choice.candidate.fileId + ' · ' +
+          choice.candidate.bytes + ' bytes · archive unopened' : 'No matching filename in the retained method index'];
+      for (const value of values) {
+        const cell = document.createElement('td');
+        if (value === choice.structureId) {
+          const identity = document.createElement('code');
+          identity.textContent = value;
+          cell.append(identity);
+        } else cell.textContent = value;
+        row.append(cell);
+      }
+      const actionCell = document.createElement('td');
+      const select = document.createElement('button');
+      select.type = 'button';
+      select.textContent = 'Use exact record';
+      select.setAttribute('aria-label', 'Use exact retained record ' + choice.structureId);
+      select.addEventListener('click', () => useElectronicChooserRecord(choice, result.output.id));
+      actionCell.append(select);
+      row.append(actionCell);
+      body.append(row);
+    }
+    el('electronic-chooser-status').textContent = result.coverage.scoped + ' exact records in this scope · ' +
+      result.coverage.methodMatches + ' filename matches · 0 models admitted. Choosing a record does not inspect or open an archive.';
+  }
+  async function refreshElectronicChooser() {
+    electronicChooserRequest?.abort();
+    const request = electronicChooserRequest = new AbortController();
+    const token = ++electronicChooserGeneration;
+    const input = electronicChooserInput();
+    el('electronic-chooser-status').textContent = 'Checking the current retained metadata scope…';
+    try {
+      const result = await inspectRetainedElectronicChooser(input, request.signal);
+      if (request.signal.aborted || token !== electronicChooserGeneration ||
+          JSON.stringify(input) !== JSON.stringify(electronicChooserInput())) return;
+      showElectronicChooser(result);
+    } catch (error) {
+      if (request.signal.aborted || token !== electronicChooserGeneration) return;
+      electronicChooserResult = undefined;
+      el('electronic-chooser-rows').replaceChildren();
+      el('electronic-chooser-description').textContent = '';
+      const code = ['CANCELLED', 'VALIDATION_FAILED', 'RESOURCE_LIMIT', 'DATA_CORRUPT'].includes(error?.code)
+        ? error.code : 'UNCLASSIFIED';
+      el('electronic-chooser-status').textContent = 'Chooser unavailable · ' + code + '. No archive was opened.';
+    } finally {
+      if (electronicChooserRequest === request) electronicChooserRequest = undefined;
+    }
+  }
+  async function useElectronicChooserRecord(choice, outputId) {
+    if (!electronicChooserResult || !choices.length && !(await load())) return;
+    const needsSuppliedMetadata = electronicChooserResult.output.availability === 'needs-supplied-metadata';
+    if (!electronicChooserResult.choices.some(row => row.structureId === choice.structureId) ||
+        !choices.some(row => row.structureId === choice.structureId)) {
+      clearElectronicChooser('Exact record is not in the current loaded scope. Refresh after changing filters; no substitute was selected.');
+      return;
+    }
+    const structure = el('structure');
+    if (![...structure.options].some(option => option.value === choice.structureId)) {
+      clearElectronicChooser('Exact record is not present in the current structure selector. No formula match or substitute was selected.');
+      return;
+    }
+    structure.value = choice.structureId;
+    structure.dispatchEvent(new Event('input'));
+    const reviewMode = ({ 'orbital-coverage': 'coverage', 'transport-review': 'transport', 'subspace-review': 'subspace' })[outputId];
+    if (reviewMode) {
+      el('periodic-coverage').open = true;
+      el('periodic-review-kind').value = reviewMode;
+      el('periodic-coverage-input').focus();
+    }
+    const capability = ({ orbital: 'orbital', density: 'density', spectrum: 'spectrum', motion: 'motion' })[outputId];
+    if (capability && needsSuppliedMetadata) {
+      el('capability-output').value = capability;
+      el('capability-output').dispatchEvent(new Event('change'));
+      routeCapability();
+    }
+    el('electronic-chooser-status').textContent = 'Exact structure ID selected: ' + choice.structureId +
+      (reviewMode ? ' · exact-selection ' + reviewMode + ' review input focused; caller supplied evidence is still required.' :
+        capability ? ' · existing ' + capability + ' input focused; supplied evidence is still required.' :
+        ' · this output has no supported metadata-input handoff. Nothing was calculated.');
+  }
   let inspection, reviewedText, studies;
   function compareSaved() {
     const panel = el('saved-comparison');
@@ -66,6 +424,7 @@ export function mountRetainedPlaneView(root, host) {
     el('eligibility-checks').textContent = '';
   }
   const clear = () => { generation++; controller?.abort(); controller = undefined; prepared = undefined; displayed = undefined;
+    clearSpectralDensity();
     el('saved-comparison').replaceChildren();
     eligibilityGeneration++; eligibilityReport = undefined;
     clearEligibilityHints();
@@ -463,10 +822,180 @@ export function mountRetainedPlaneView(root, host) {
   }
   let referenceCell, referenceBinding, cellCheckGeneration = 0;
   let orbitalSelection;
-  let projection;
+  let projection, orbitalEvidence, densityEvidence, spectralEvidence, motionEvidence;
+  let lastElectronicIdentity, invalidationPreview, invalidationGuard, invalidationRequest, invalidationGeneration = 0;
+  let invalidationPending = false, invalidationBlockReason;
+  const freshElectronicOutputs = new Map();
+  const trackedElectronicInputs = new Map();
+  let densityGeneration = 0;
+  let spectralGeneration = 0;
   const projectionFields = ['projection-k','projection-spin','projection-band','projection-site','projection-orbital'];
+  function exactElectronicIdentity(selection = activeBasis()) {
+    if (!selection) return undefined;
+    try {
+      return retainedElectronicStudyIdentity({ projectId: selection.project?.state.project.id ?? 'project-free',
+        projectRevision: selection.projectRevision ?? 0, structureId: selection.structure.id,
+        structureSHA256: selection.structureSHA256, packSHA256: selection.pack?.manifestSHA256 });
+    } catch { return undefined; }
+  }
+  function projectionSelectionText() {
+    return JSON.stringify(projectionFields.map(part => [part, el(part).value]));
+  }
+  function spectralSelectionText() {
+    return JSON.stringify([el('spectral-from').value, el('spectral-to').value]);
+  }
+  function outputRetention(outputId) {
+    const nodeId = retainedElectronicOutputNode(outputId);
+    if (!nodeId) return { status: 'not-supported' };
+    if (invalidationPending) return { status: 'preview-pending', reason: 'Wait for the exact dependency preview before reuse.' };
+    const current = exactElectronicIdentity();
+    if (!current) return { status: 'stale', code: 'STALE_SELECTION', reason: 'Exact retained study identity is unavailable.' };
+    const freshIdentity = freshElectronicOutputs.get(outputId);
+    if (freshIdentity) return retainedElectronicFreshnessForIdentity(freshIdentity, current);
+    if (invalidationBlockReason) return { status: 'stale', code: 'INVALIDATION_UNAVAILABLE', reason: invalidationBlockReason };
+    if (!invalidationGuard) return { status: 'no-declared-edit' };
+    if (JSON.stringify(current) !== JSON.stringify(invalidationGuard.studyIdentity))
+      return { status: 'stale', code: 'STALE_SELECTION', reason: 'The exact project, structure, source hash or pack identity changed.' };
+    try { return checkMultiChainNodeRetention(invalidationGuard.plan, nodeId, invalidationGuard.definitionSHA256); }
+    catch (error) { return { status: 'stale', code: error?.code ?? 'STALE_DEPENDENCY', reason: error?.message ?? 'Stale output reuse is refused.' }; }
+  }
+  function showElectronicInvalidation(preview, transition) {
+    invalidationPreview = preview;
+    invalidationGuard = preview;
+    const body = el('electronic-invalidation-rows');
+    body.replaceChildren();
+    const identity = preview.studyIdentity;
+    const selectedAfter = transition?.afterStructureId ?? identity.structureId;
+    el('electronic-invalidation-status').textContent = 'Stale preview for project ' + identity.projectId + ' revision ' +
+      identity.projectRevision + ' · exact structure ' + identity.structureId + ' · source SHA-256 ' + identity.structureSHA256 +
+      ' · selected after edit ' + selectedAfter + (selectedAfter === identity.structureId ? '' :
+        ' (new source SHA awaits exact cell inspection)') + ' · edit ' + preview.edit.input + ' · value SHA-256 ' +
+      preview.edit.beforeSHA256 + ' → ' + preview.edit.afterSHA256 + ' · no calculation performed.';
+    for (const item of preview.plan.invalidated) {
+      const row = document.createElement('li');
+      row.textContent = 'Stale; reuse refused · ' + item.nodeId + ' · ' + item.reasons.map(reason =>
+        reason.input + ': ' + reason.reason).join('; ');
+      body.append(row);
+    }
+    for (const [outputId, retention] of Object.entries(preview.retention)) {
+      if (retention.status !== 'independent-of-declared-input-changes') continue;
+      const row = document.createElement('li');
+      row.textContent = 'Independent branch preserved · ' + outputId + ' · exact definition unchanged; artifact integrity recheck required before reuse.';
+      body.append(row);
+    }
+    if (!preview.plan.invalidated.length) {
+      const row = document.createElement('li');
+      row.textContent = 'No declared outputs depend on this edit. Existing outputs still require an exact identity and artifact integrity check.';
+      body.append(row);
+    }
+  }
+  async function previewElectronicInputEdit(inputId, afterValue, afterStructureId) {
+    const beforeValue = trackedElectronicInputs.get(inputId) ?? '';
+    trackedElectronicInputs.set(inputId, afterValue);
+    if (beforeValue === afterValue) return;
+    invalidationRequest?.abort();
+    const request = invalidationRequest = new AbortController();
+    const token = ++invalidationGeneration;
+    freshElectronicOutputs.clear();
+    invalidationPending = true;
+    invalidationBlockReason = 'Dependency preview is pending; output reuse is temporarily refused.';
+    const cancel = el('electronic-invalidation-cancel');
+    cancel.disabled = false;
+    el('electronic-invalidation-status').textContent = 'Building a shared typed dependency preview for the exact edited input…';
+    const sourceIdentity = exactElectronicIdentity() ?? lastElectronicIdentity;
+    if (!sourceIdentity) {
+      invalidationPending = false;
+      invalidationBlockReason = 'Exact retained source identity is unavailable; outputs cannot be reused until it is re-inspected.';
+      if (token === invalidationGeneration) {
+        el('electronic-invalidation-rows').replaceChildren();
+        el('electronic-invalidation-status').textContent = 'Dependency preview unavailable until an exact retained cell source hash is inspected. Existing mismatched outputs remain unavailable; no reuse is permitted.';
+      }
+      if (invalidationRequest === request) { invalidationRequest = undefined; cancel.disabled = true; }
+      return;
+    }
+    try {
+      const [beforeSHA256, afterSHA256] = await Promise.all([sha256Text(beforeValue), sha256Text(afterValue)]);
+      const preview = await planRetainedElectronicInputEdit(sourceIdentity, { input: inputId, beforeSHA256, afterSHA256 }, request.signal);
+      if (request.signal.aborted || token !== invalidationGeneration) return;
+      invalidationPending = false;
+      invalidationBlockReason = undefined;
+      freshElectronicOutputs.clear();
+      for (const item of preview.plan.invalidated) {
+        for (const [outputId, nodeId] of Object.entries({ projection: 'projection', density: 'densityView',
+          spectrum: 'spectrumView', motion: 'motion', eligibility: 'eligibility', plane: 'planeGeometry', transport: 'transportView' }))
+          if (nodeId === item.nodeId) freshElectronicOutputs.delete(outputId);
+      }
+      showElectronicInvalidation(preview, { afterStructureId });
+    } catch (error) {
+      if (!request.signal.aborted && token === invalidationGeneration) {
+        invalidationPending = false;
+        invalidationBlockReason = error?.message ?? 'Typed dependency preview failed closed.';
+        el('electronic-invalidation-rows').replaceChildren();
+        el('electronic-invalidation-status').textContent = error?.code === 'CANCELLED'
+          ? 'Dependency preview cancelled; stale reuse remains refused.'
+          : 'Dependency preview unavailable · ' + (error?.code ?? 'UNCLASSIFIED') + '. Stale reuse remains refused.';
+      }
+    } finally {
+      if (invalidationRequest === request) { invalidationRequest = undefined; cancel.disabled = true; }
+    }
+  }
+  function trackElectronicInput(part, inputId) {
+    const field = el(part);
+    trackedElectronicInputs.set(inputId, field.value);
+    field.addEventListener('input', () => { void previewElectronicInputEdit(inputId, field.value,
+      inputId === 'structure' ? field.value : undefined); });
+    field.addEventListener('change', () => { void previewElectronicInputEdit(inputId, field.value,
+      inputId === 'structure' ? field.value : undefined); });
+  }
+  function markElectronicOutputFresh(outputId) {
+    const identity = exactElectronicIdentity();
+    if (identity) freshElectronicOutputs.set(outputId, identity);
+    else freshElectronicOutputs.delete(outputId);
+  }
+  function cancelElectronicInvalidationPreview() {
+    if (invalidationPending) invalidationBlockReason = 'Dependency preview was cancelled; outputs require explicit reinspection before reuse.';
+    invalidationPending = false;
+    invalidationGeneration++;
+    invalidationRequest?.abort();
+    invalidationRequest = undefined;
+    el('electronic-invalidation-cancel').disabled = true;
+    el('electronic-invalidation-status').textContent = 'Pending preview cancelled. Existing invalidation checks remain active; stale reuse was not re-enabled.';
+  }
+  function resetElectronicInvalidationPreview() {
+    cancelElectronicInvalidationPreview();
+    invalidationPreview = undefined;
+    el('electronic-invalidation-rows').replaceChildren();
+    el('electronic-invalidation-status').textContent = 'Preview display reset. Existing output guards remain active; inspect the current exact identity and supplied input before reuse.';
+  }
+  function clearDensity(message = 'No supplied state-density product checked.') {
+    densityGeneration++;
+    densityEvidence = undefined;
+    el('density-samples').replaceChildren();
+    el('density-plane-svg').replaceChildren();
+    el('density-summary').textContent = '';
+    el('density-status').textContent = message;
+    refreshCapabilities();
+  }
+  function clearSpectralDensity(message = 'No supplied spectral interval checked.') {
+    spectralGeneration++;
+    spectralEvidence = undefined;
+    el('spectral-rows').replaceChildren();
+    el('spectral-summary').textContent = '';
+    el('spectral-status').textContent = message;
+    refreshCapabilities();
+  }
+  function clearMotion(message = 'No motion claim checked.') {
+    motionEvidence = undefined;
+    el('motion-values').replaceChildren();
+    el('motion-status').textContent = message;
+    refreshCapabilities();
+  }
   function clearProjection() {
+    clearDensity();
+    clearMotion();
+    clearSpectralDensity();
     projection = undefined;
+    orbitalEvidence = undefined;
     el('projection-controls').hidden = true;
     el('projection-meter').value = 0;
     el('projection-comparison').replaceChildren();
@@ -475,16 +1004,95 @@ export function mountRetainedPlaneView(root, host) {
     el('projection-points-caption').textContent = '';
     for (const field of projectionFields) el(field).replaceChildren();
     for (const field of ['projection-status','projection-energy','projection-share','projection-evidence']) el(field).textContent = '';
+    refreshCapabilities();
   }
   function activeBasis() {
     const selected = orbitalSelection, current = host.current();
     return selected && selected.structure.id === el('structure').value && current === selected.project &&
       current?.state.project.revision === selected.projectRevision ? selected : undefined;
   }
+  function refreshCapabilities() {
+    const selected = choices.find(row => row.structureId === el('structure').value);
+    const currentBasis = activeBasis();
+    el('inspect-periodic-coverage').disabled = !currentBasis;
+    const projectionRetention = outputRetention('projection');
+    const densityRetention = outputRetention('density');
+    const spectrumRetention = outputRetention('spectrum');
+    const motionRetention = outputRetention('motion');
+    const canReuse = retention => ['no-declared-edit', 'freshly-rechecked'].includes(retention.status);
+    const candidate = selected
+      ? queryRetainedElectronicCandidates(choices, { operation: 'lookup', id: selected.id }).row?.candidate
+      : undefined;
+    const boundProjection = projection && currentBasis && projection.selection === currentBasis;
+    const report = boundProjection && canReuse(projectionRetention) ? projection.report : undefined;
+    const v2 = report?.schema === 'declared-projected-bands@2';
+    const hasCompleteGroup = v2 && Array.isArray(report.groups) && report.groups.length > 0;
+    const context = [
+      selected ? 'Current crystal: ' + selected.id + ' · ' + selected.formula + ' · ' + selected.sites + ' sites' : 'Current crystal: none selected',
+      'Inspected source cell: ' + (currentBasis ? 'yes' : 'no'),
+      'Archive index: ' + (candidate ? 'filename candidate only' : 'no filename candidate') + '; archive not opened',
+      'Prerequisite inspection: ' + (eligibilityReport && eligibilityReport.report.selection.structureId === selected?.structureId
+        ? eligibilityReport.report.decision + ' · ' + eligibilityReport.report.blockerCount + ' blockers'
+        : 'not inspected for this selection'),
+      'Electronic models admitted: 0'
+    ];
+    el('capability-context').textContent = context.join(' · ') + '.';
+    const routes = {
+      orbital: { target: 'projection-input', detail: report
+        ? (v2 ? 'Ready · inspected user-supplied v2 total-spinor rows; site/orbital values are declared and unverified.'
+          : 'Ready · inspected user-supplied v1 exclusive-diagonal rows; v1 has an explicit spin field.')
+        : boundProjection && projectionRetention.status === 'independent-of-declared-input-changes'
+          ? 'Preserved branch · re-inspect the exact supplied rows and basis before reuse. ' + projectionRetention.integrityRecheckRequired
+        : currentBasis ? 'Needs input · declare a complete ordered orbital basis, then supply rows bound to this exact selection.'
+          : 'Needs input · inspect the selected cell, then declare an ordered basis and source-bound band rows.' },
+      group: { target: 'projection-input', detail: hasCompleteGroup
+        ? 'Ready · supplied v2 projection includes explicitly complete degenerate groups; only their declared bounded sums are shown.'
+        : 'Needs input · supply v2 rows with every member of a declared complete degenerate group. V1 rows do not establish this sum.' },
+      density: { target: 'density-input', detail: densityEvidence && densityEvidence.selection === currentBasis
+        && canReuse(densityRetention)
+        ? 'Ready · supplied scalar single-state density metadata checked against the current v2 row and retained cell; unverified.'
+        : densityEvidence && densityEvidence.selection === currentBasis && densityRetention.status === 'independent-of-declared-input-changes'
+          ? 'Preserved branch · inspect the exact state-density input again before reuse.'
+        : 'Needs input · supply a full-periodic-cell scalar single-state density and bind it to an inspected v2 row.' },
+      spectrum: { target: 'spectral-product', detail: spectralEvidence && spectralEvidence.selection === currentBasis
+        && canReuse(spectrumRetention)
+        ? 'Ready · exact supplied pre-binned interval inspected for the current site and orbital; unverified.'
+        : spectralEvidence && spectralEvidence.selection === currentBasis && spectrumRetention.status === 'independent-of-declared-input-changes'
+          ? 'Preserved branch · inspect the exact spectral product and interval again before reuse.'
+        : 'Needs input · supply a v2 total/partial spectrum, load exact eV edges, then choose an interval.' },
+      motion: { target: 'motion-input', detail: motionEvidence && motionEvidence.selection === currentBasis
+        && canReuse(motionRetention)
+        ? 'Ready · supplied gradient/velocity arithmetic matched metadata; this is not a physical motion claim.'
+        : motionEvidence && motionEvidence.selection === currentBasis && motionRetention.status === 'independent-of-declared-input-changes'
+          ? 'Preserved branch · inspect the exact motion claim again before reuse.'
+        : 'Needs input · supply a source-bound v2 motion claim for one selected row. No dynamics are run.' },
+      transport: { target: 'spectral-product', detail: 'Withheld · sampled bands and supplied interval bins do not establish a bulk transport mesh, occupations or transport solver.' },
+      dynamics: { target: 'motion-input', detail: 'Withheld · no native electron-dynamics solver is connected; metadata checks do not simulate motion.' }
+    };
+    const selectedOutput = el('capability-output').value;
+    el('capability-status').textContent = routes[selectedOutput].detail;
+    el('capability-route').disabled = !selected;
+  }
+  function routeCapability() {
+    refreshCapabilities();
+    const selected = choices.find(row => row.structureId === el('structure').value);
+    if (!selected) { el('structure').focus(); return; }
+    const part = ({ orbital: 'projection-input', group: 'projection-input', density: 'density-input',
+      spectrum: 'spectral-product', motion: 'motion-input', transport: 'spectral-product', dynamics: 'motion-input' })[el('capability-output').value];
+    const target = el(part), disclosure = target.closest('details');
+    if (disclosure) disclosure.open = true;
+    target.focus();
+  }
   function displayProjection() {
     const selected = activeBasis();
     if (!projection || !selected || projection.selection !== selected) return clearProjection();
     const { report } = projection;
+    if (report.status === 'unsupported') {
+      clearProjection();
+      el('projection-status').textContent = 'Unsupported projection metadata: ' + report.reason + '. No values displayed.';
+      return;
+    }
+    const spinor = report.schema === 'declared-projected-bands@2';
     const options = (part, choices) => {
       const node = el(part), previous = node.value;
       node.replaceChildren(...choices.map(([value,label]) => new Option(label, value)));
@@ -500,52 +1108,97 @@ export function mountRetainedPlaneView(root, host) {
     }
     const k = distinct('projection-k', [...points.keys()]);
     const atPoint = points.get(k);
-    const spin = distinct('projection-spin', atPoint.map(row => row.spin));
-    const channel = atPoint.filter(row => row.spin === spin);
+    const spinControl = el('projection-spin');
+    spinControl.disabled = spinor;
+    if (spinControl.closest('label')) spinControl.closest('label').hidden = spinor;
+    let spin, channel;
+    if (spinor) channel = atPoint;
+    else {
+      spin = distinct('projection-spin', atPoint.map(row => row.spin));
+      channel = atPoint.filter(row => row.spin === spin);
+    }
     const band = distinct('projection-band', channel.map(row => String(row.band)));
     const siteId = distinct('projection-site', report.basis.sites.map(site => site.siteId));
     const orbitals = report.basis.ordered.filter(item => item.siteId === siteId);
     const index = options('projection-orbital', orbitals.map(row => [String(row.orbitalIndex), row.orbitalIndex + ' · ' + row.label]));
-    const query = { k: JSON.parse(k), spin, band: Number(band), siteId, orbitalIndex: Number(index) };
-    const sample = selectDeclaredBandShare(report, query);
-    const { claim: item, weight: share, siteTotal: subtotal } = sample;
+    const query = { k: JSON.parse(k), ...(spinor ? {} : { spin }), band: Number(band), siteId, orbitalIndex: Number(index) };
+    const item = report.basis.ordered.find(row => row.siteId === siteId && row.orbitalIndex === Number(index));
+    const readSample = entry => {
+      if (!spinor) return selectDeclaredBandShare(report, { ...query, k: entry.k, band: entry.band });
+      const siteItems = report.basis.ordered.filter(row => row.siteId === siteId);
+      const weight = entry.fractions[item.orbitalIndex - 1];
+      const siteTotal = siteItems.reduce((sum,row) => sum + entry.fractions[row.orbitalIndex - 1], 0);
+      const group = entry.degeneracyGroup && report.groups.find(row => row.id === entry.degeneracyGroup.id);
+      const groupSiteTotal = group ? siteItems.reduce((sum,row) => sum + group.fractions[row.orbitalIndex - 1], 0) : undefined;
+      return { energy: entry.energy, weight, siteTotal, total: entry.total, omittedWeight: entry.omittedWeight,
+        group, groupSiteTotal };
+    };
+    const selectedEntry = channel.find(entry => entry.band === query.band);
+    const sample = readSample(selectedEntry);
     el('projection-energy').textContent = sample.energy + ' eV relative to ' + report.energyZero;
-    el('projection-share').textContent = 'Orbital weight ' + share + ' · site total ' + subtotal +
-      ' · declared total ' + sample.total + ' · unprojected remainder ' + sample.remainder;
+    el('projection-share').textContent = spinor
+      ? 'Selected row · band ' + selectedEntry.band + ' · total spinor orbital fraction ' + sample.weight +
+        ' · selected-site row total ' + sample.siteTotal + ' · row total ' + sample.total +
+        ' · omitted row weight ' + sample.omittedWeight + (sample.group
+          ? ' · complete degenerate subspace (multiplicity ' + sample.group.multiplicity + ') · selected-site group sum ' +
+            sample.groupSiteTotal + ' · group orbital sum ' + sample.group.fractions[item.orbitalIndex - 1] +
+            ' · group total ' + sample.group.total + ' · omitted group weight ' + sample.group.omittedWeight
+          : '') + '. No spin-axis decomposition or motion inference; individual-band fractions are not asserted gauge invariant.'
+      : 'Orbital weight ' + sample.weight + ' · site total ' + sample.siteTotal +
+        ' · declared total ' + sample.total + ' · unprojected remainder ' + sample.remainder;
+    const share = sample.weight;
     el('projection-meter').value = share;
-    const context = ' · spin ' + spin + ' · ' + siteId + ' · orbital ' + item.orbitalIndex +
+    const context = (spinor ? ' · total spinor · ' : ' · spin ' + spin + ' · ') + siteId + ' · orbital ' + item.orbitalIndex +
       ' (' + item.label + ') · relative to ' + report.energyZero;
-    el('projection-caption').textContent = 'Supplied bands at k = ' + k + context;
-    el('projection-points-caption').textContent = 'Supplied k points for band ' + band + context;
+    el('projection-caption').textContent = (spinor ? 'User-supplied row values at k = ' : 'Supplied bands at k = ') + k + context;
+    el('projection-points-caption').textContent = (spinor ? 'User-supplied rows for band ' : 'Supplied k points for band ') + band + context;
     function appendSample(table, label, entry) {
       const row = table.insertRow();
       const heading = document.createElement('th');
       heading.scope = 'row';
-      heading.textContent = label + (entry === selectedEntry ? ' (selected)' : '');
+      heading.textContent = label + (spinor ? ' (row)' : '') + (entry === selectedEntry ? ' (selected)' : '');
       row.append(heading);
       if (!entry) {
         const missing = row.insertCell();
         missing.colSpan = 4;
-        missing.textContent = 'No supplied row for this band and spin';
+        missing.textContent = spinor ? 'No supplied row for this band and k point' : 'No supplied row for this band and spin';
         return;
       }
-      const result = entry === selectedEntry ? sample :
-        selectDeclaredBandShare(report, { ...query, k: entry.k, band: entry.band });
-      for (const value of [result.energy, result.weight, result.siteTotal, result.remainder])
+      const result = entry === selectedEntry ? sample : readSample(entry);
+      for (const value of [result.energy, result.weight, result.siteTotal, spinor ? result.omittedWeight : result.remainder])
         row.insertCell().textContent = String(value);
     }
-    const selectedEntry = channel.find(entry => entry.band === query.band);
+    const headers = root.querySelectorAll('[data-part="projection-comparison"], [data-part="projection-points"]');
+    for (const body of headers) {
+      const table = body.closest('table');
+      const headings = table?.querySelectorAll('thead th');
+      if (headings?.length === 5) {
+        headings[2].textContent = spinor ? 'Spinor orbital fraction' : 'Orbital weight';
+        headings[3].textContent = 'Selected-site total';
+        headings[4].textContent = spinor ? 'Omitted row weight' : 'Unprojected';
+      }
+    }
     const comparison = el('projection-comparison');
     comparison.replaceChildren();
     for (const entry of channel) appendSample(comparison, String(entry.band), entry);
     const pointTable = el('projection-points');
     pointTable.replaceChildren();
     for (const [key, rows] of points)
-      appendSample(pointTable, key, rows.find(entry => entry.spin === spin && entry.band === query.band));
-    el('projection-evidence').textContent = 'Row evidence: ' + report.evidence + ' · orbital evidence: ' + item.evidence;
+      appendSample(pointTable, key, rows.find(entry => (spinor || entry.spin === spin) && entry.band === query.band));
+    el('projection-evidence').textContent = spinor
+      ? 'User-supplied source evidence · calculation ' + report.sourceEvidence.calculationId + ' · file SHA-256 ' +
+        report.sourceEvidence.fileSHA256 + ' · ' + report.sourceEvidence.note + ' · energy unit eV · energy zero ' +
+        report.energyZero + ' · no source verification or rights determination.'
+      : 'Row evidence: ' + report.evidence + ' · orbital evidence: ' + item.evidence;
     el('projection-controls').hidden = false;
   }
-  for (const field of projectionFields) el(field).addEventListener('change', displayProjection);
+  for (const field of projectionFields) el(field).addEventListener('change', () => {
+    clearMotion('Projection selection changed. Check the motion claim again.');
+    clearDensity('Projection selection changed. Check the state-density product again.');
+    clearSpectralDensity('Projection selection changed. Check the supplied spectrum again.');
+    displayProjection();
+    if (projection?.selection === activeBasis()) markElectronicOutputFresh('projection');
+  });
   el('projection-input').addEventListener('input', clearProjection);
   el('inspect-projection').onclick = () => {
     clearProjection();
@@ -553,16 +1206,235 @@ export function mountRetainedPlaneView(root, host) {
     try {
       if (!selected) throw Error();
       checkPack(host.current(), selected.pack);
-      const report = inspectDeclaredBandRows(selected.structure, selected, JSON.parse(el('orbital-cell').value),
-        JSON.parse(el('orbital-claims').value), JSON.parse(el('projection-input').value));
+      const cell = JSON.parse(el('orbital-cell').value), assignments = JSON.parse(el('orbital-claims').value);
+      const draft = JSON.parse(el('projection-input').value);
+      const report = draft?.convention === 'spinor-total-fractions@2'
+        ? inspectDeclaredSpinorProjection(selected.structure, selected, cell, assignments, draft)
+        : inspectDeclaredBandRows(selected.structure, selected, cell, assignments, draft);
+      if (report.status === 'unsupported') {
+        el('projection-status').textContent = 'Unsupported projection metadata: ' + report.reason + '. No values displayed.';
+        return;
+      }
       projection = { selection: selected, report };
       displayProjection();
+      markElectronicOutputFresh('projection');
+      trackedElectronicInputs.set('projectionSelection', projectionSelectionText());
       el('projection-status').textContent = report.entries.length + ' supplied rows. ' + report.scope;
+      refreshCapabilities();
     } catch (error) {
       clearProjection();
       el('projection-status').textContent = error?.code === 'STALE_SELECTION'
         ? 'Selection or basis changed. Restore the original binding and declarations.'
         : 'Check the cell, complete basis, eV reference, unique band identities and weight totals.';
+    }
+  };
+  el('motion-example').onclick = () => {
+    clearMotion('Loading synthetic arithmetic example.');
+    const selected = activeBasis();
+    try {
+      if (!projection || projection.selection !== selected || !selected) throw Error('Inspect supplied v2 bands for the current selection first.');
+      const report = projection.report;
+      if (report.schema !== 'declared-projected-bands@2') throw Error('A source-hash-bound v2 projection is required for the example.');
+      const k = JSON.parse(el('projection-k').value), band = Number(el('projection-band').value);
+      const entry = report.entries.find(row => JSON.stringify(row.k) === JSON.stringify(k) && row.band === band);
+      if (!entry) throw Error('Select one supplied band row at a single k point.');
+      const claim = buildSyntheticElectronMotionClaim(selected, report, entry);
+      el('motion-input').value = JSON.stringify(claim, null, 2);
+      void previewElectronicInputEdit('motionInput', el('motion-input').value);
+      el('motion-status').textContent = 'Synthetic example loaded. Its derivatives and energies are invented metadata; run the explicit check.';
+    } catch (error) { el('motion-status').textContent = error?.message || 'Synthetic example unavailable.'; }
+  };
+  el('motion-input').addEventListener('input', () => clearMotion(el('motion-input').value.trim()
+    ? 'Claim input changed. Run the explicit check again.' : 'No motion claim entered.'));
+  el('check-motion').onclick = () => {
+    clearMotion('Checking supplied metadata…');
+    const selected = activeBasis(), boundProjection = projection;
+    try {
+      if (!selected || !boundProjection || boundProjection.selection !== selected)
+        throw Error('Inspect bands for the current structure and ordered basis first.');
+      if (!['no-declared-edit', 'freshly-rechecked'].includes(outputRetention('projection').status))
+        throw Error('Re-inspect the exact supplied projection after the dependency edit before reusing it.');
+      checkPack(host.current(), selected.pack);
+      const input = JSON.parse(el('motion-input').value);
+      const inspected = inspectBoundElectronMotionClaim(input, selected, boundProjection.report);
+      const { report, projectionMatch: match } = inspected;
+      if (inspected.status === 'matched') {
+        motionEvidence = { selection: selected, report };
+        markElectronicOutputFresh('motion');
+      }
+      const status = inspected.status === 'matched'
+        ? 'Matched supplied metadata; arithmetic consistent. User-declared only; no physical verification.'
+        : 'Withheld · ' + [...report.reasons, ...match.reasons].join(' · ');
+      el('motion-status').textContent = status;
+      refreshCapabilities();
+      const values = report;
+      if (inspected.status === 'matched' && values.declaredGradientEVAngstrom && values.finiteDifferenceGradientEVAngstrom && values.gradientResidualEVAngstrom &&
+          values.velocityFromGradientMetersPerSecond && values.declaredVelocityMetersPerSecond && values.velocityResidualMetersPerSecond) {
+        const axes = ['x','y','z'], body = el('motion-values');
+        const format = value => Number.isFinite(value) ? Number(value).toPrecision(7) : '—';
+        for (let index = 0; index < 3; index++) {
+          const row = body.insertRow();
+          const heading = document.createElement('th'); heading.scope = 'row'; heading.textContent = axes[index]; row.append(heading);
+          const components = [values.declaredGradientEVAngstrom[index], values.finiteDifferenceGradientEVAngstrom[index],
+            values.gradientResidualEVAngstrom[index], values.velocityFromGradientMetersPerSecond[index],
+            values.declaredVelocityMetersPerSecond[index], values.velocityResidualMetersPerSecond[index]];
+          for (const value of components) row.insertCell().textContent = format(value);
+        }
+      }
+    } catch (error) {
+      clearMotion(error?.message === 'Unexpected end of JSON input' || error instanceof SyntaxError
+        ? 'Enter one electron-motion claim JSON object.' : error?.code === 'VALIDATION_FAILED'
+          ? 'Claim metadata is malformed or exceeds the checker limits.' : error?.message || 'Motion check unavailable.');
+    }
+  };
+  el('density-input').addEventListener('input', () => clearDensity(el('density-input').value.trim()
+    ? 'Product input changed. Run the explicit check again.' : 'No supplied state-density product entered.'));
+  el('density-example').onclick = async () => {
+    clearDensity('Preparing a synthetic declared-density example.');
+    const token = densityGeneration, selected = activeBasis(), boundProjection = projection;
+    try {
+      if (!selected || !boundProjection || boundProjection.selection !== selected ||
+          boundProjection.report.schema !== 'declared-projected-bands@2')
+        throw Error('Inspect supplied v2 bands for the current retained structure first.');
+      const report = boundProjection.report;
+      const k = JSON.parse(el('projection-k').value), band = Number(el('projection-band').value);
+      const entry = report.entries.find(row => JSON.stringify(row.k) === JSON.stringify(k) && row.band === band);
+      if (!entry) throw Error('Select one supplied v2 band row at the current k point.');
+      const example = await buildSyntheticRetainedStateDensity(selected, report, entry);
+      if (token !== densityGeneration || activeBasis() !== selected || projection !== boundProjection) return;
+      el('density-input').value = JSON.stringify(example, null, 2);
+      void previewElectronicInputEdit('stateDensityInput', el('density-input').value);
+      el('density-status').textContent = 'Synthetic scalar probability-density declaration loaded; values and normalization are invented. Run the explicit check.';
+    } catch (error) {
+      if (token === densityGeneration) el('density-status').textContent = error?.message || 'Synthetic state-density example unavailable.';
+    }
+  };
+  el('check-density').onclick = async () => {
+    clearDensity('Checking supplied state-density metadata…');
+    const token = densityGeneration, inputText = el('density-input').value;
+    const selected = activeBasis(), boundProjection = projection, current = host.current();
+    const currentRevision = current?.state.project.revision;
+    const stillCurrent = () => token === densityGeneration && inputText === el('density-input').value &&
+      activeBasis() === selected && projection === boundProjection && host.current() === current &&
+      current?.state.project.revision === currentRevision;
+    try {
+      if (!selected || !boundProjection || boundProjection.selection !== selected)
+        throw Error('Inspect supplied bands for the current structure and ordered basis first.');
+      if (!['no-declared-edit', 'freshly-rechecked'].includes(outputRetention('projection').status))
+        throw Error('Re-inspect the exact supplied projection after the dependency edit before reusing it.');
+      checkPack(current, selected.pack);
+      if (inputText.length > 4 * 1024 * 1024) throw Error('State-density product exceeds the 4 MiB metadata bound.');
+      const envelope = JSON.parse(inputText);
+      if (!envelope || typeof envelope !== 'object' || Array.isArray(envelope) ||
+          Object.keys(envelope).sort().join(',') !== 'product,request') throw Error('Enter one product/request JSON object.');
+      const report = await inspectBoundRetainedStateDensity(envelope.product, envelope.request, selected, boundProjection.report);
+      if (!stillCurrent()) return;
+      if (report.status !== 'normalization-consistent-unverified') {
+        el('density-status').textContent = 'Withheld · ' + (report.reasons || []).join(' · ') +
+          ' User-declared input only; the supplied orbital and motion reports remain independent.';
+        return;
+      }
+      const state = report.state, grid = report.grid;
+      densityEvidence = { selection: selected, report };
+      markElectronicOutputFresh('density');
+      el('density-status').textContent = 'Normalization-consistent arithmetic only · user-declared, not independently verified or physically qualified.';
+      refreshCapabilities();
+      el('density-summary').textContent = `Band ${state.bandIndex} · fractional k ${JSON.stringify(state.kFractional)} · reciprocal convention ${state.reciprocalConvention} · energy ${state.energyEV} eV relative to ${state.energyZero} · calculation ${state.calculationId} · electronic source SHA-256 ${state.electronicSourceSHA256} · volumetric product SHA-256 ${state.volumetricProductSHA256} · integral ${grid.integral} · normalization residual ${grid.normalizationResidual} (tolerance ±${grid.normalizationToleranceAbsolute}) · lattice-component tolerance ±${grid.latticeToleranceAbsoluteAngstrom} Å · voxel volume ${grid.voxelVolumeAngstrom3} Å³.`;
+      const body = el('density-samples');
+      for (const sample of report.requestedSamples) {
+        const row = body.insertRow();
+        for (const value of [sample.flatIndex, JSON.stringify(sample.fractional), JSON.stringify(sample.cartesianAngstrom), sample.densityAngstromMinus3])
+          row.insertCell().textContent = String(value);
+      }
+      const rendered = renderRetainedStateDensityPlane(el('density-plane-svg'), report);
+      if (!rendered) el('density-status').textContent += ' The plane exceeds the 1,024-cell display cap and was not drawn.';
+    } catch (error) {
+      if (!stillCurrent()) return;
+      const message = error instanceof SyntaxError ? 'Enter one product/request JSON object.' :
+        error?.code === 'RESOURCE_LIMIT' ? 'Density metadata exceeds the bounded input size.' :
+          error?.code === 'STALE_SELECTION' ? 'The retained structure or pack changed; reselect and inspect bands.' :
+            error?.message || 'State-density check unavailable.';
+      el('density-status').textContent = message;
+    }
+  };
+  el('spectral-product').addEventListener('input', () => clearSpectralDensity(el('spectral-product').value.trim()
+    ? 'Product input changed. Load its exact energy edges and inspect again.' : 'No supplied spectral product entered.'));
+  for (const field of ['spectral-from','spectral-to']) el(field).addEventListener('change', () =>
+    clearSpectralDensity('Energy interval changed. Inspect the selected exact bins again.'));
+  el('load-spectral-edges').onclick = () => {
+    clearSpectralDensity('Reading supplied energy edges.');
+    try {
+      const product = JSON.parse(el('spectral-product').value);
+      const edges = product?.energy?.edgesEV;
+      if (!Array.isArray(edges) || edges.length < 2 || edges.length > 513 ||
+          !edges.every(value => typeof value === 'number' && Number.isFinite(value)))
+        throw Error('Enter one product with at most 512 finite energy bins.');
+      const options = edges.map((value, index) => new Option(String(value) + ' eV', String(value)));
+      for (const part of ['spectral-from','spectral-to']) el(part).replaceChildren(...options.map(option => option.cloneNode(true)));
+      el('spectral-from').selectedIndex = 0;
+      el('spectral-to').selectedIndex = options.length - 1;
+      el('spectral-status').textContent = 'Exact supplied eV edges loaded. Choose a half-open bin interval and inspect.';
+    } catch (error) {
+      el('spectral-status').textContent = error instanceof SyntaxError ? 'Enter one spectral product JSON object.' :
+        error?.message || 'Could not load the supplied energy edges.';
+    }
+  };
+  el('check-spectral').onclick = () => {
+    clearSpectralDensity('Checking supplied pre-binned metadata…');
+    const selected = activeBasis(), boundProjection = projection;
+    const productText = el('spectral-product').value;
+    const token = spectralGeneration;
+    try {
+      if (!selected || !boundProjection || boundProjection.selection !== selected ||
+          boundProjection.report.schema !== 'declared-projected-bands@2')
+        throw Error('Inspect supplied v2 bands for the current retained structure first.');
+      if (!['no-declared-edit', 'freshly-rechecked'].includes(outputRetention('projection').status))
+        throw Error('Re-inspect the exact supplied projection after the dependency edit before reusing it.');
+      checkPack(host.current(), selected.pack);
+      if (productText.length > 4 * 1024 * 1024) throw Error('Spectral product exceeds the 4 MiB metadata bound.');
+      const product = JSON.parse(productText);
+      const fromEV = Number(el('spectral-from').value), toEV = Number(el('spectral-to').value);
+      if (!Number.isFinite(fromEV) || !Number.isFinite(toEV) || fromEV >= toEV)
+        throw Error('Load and choose an increasing interval from the exact supplied energy edges.');
+      const request = { fromEV, toEV, siteId: el('projection-site').value,
+        orbitalIndex: Number(el('projection-orbital').value) };
+      const report = inspectRetainedSpectralDensityMetadata({
+        selection: { structure: selected.structure, structureSHA256: selected.structureSHA256, pack: selected.pack },
+        projectionReport: boundProjection.report, product, request
+      });
+      if (token !== spectralGeneration || activeBasis() !== selected || projection !== boundProjection ||
+          productText !== el('spectral-product').value) return;
+      if (report.status !== 'prebinned-interval-inspected-unverified') {
+        el('spectral-status').textContent = 'Withheld · ' + (report.reasons || []).join(' · ') +
+          ' User-declared only; no solver or physical qualification.';
+        return;
+      }
+      const rows = el('spectral-rows');
+      let suppliedChannelResidual = 0;
+      for (const item of report.rows) {
+        const sourceBin = item.binIndex;
+        const width = item.upperEV - item.lowerEV;
+        const reported = product.partials.reduce((sum, partial) => sum + partial.statesPerEVPerCell[sourceBin] * width, 0);
+        const residual = Math.max(0, item.totalStatesInBinPerCell - reported);
+        suppliedChannelResidual += residual;
+        const row = rows.insertRow();
+        const label = document.createElement('th'); label.scope = 'row'; label.textContent = String(sourceBin); row.append(label);
+        for (const value of [item.lowerEV, item.upperEV, item.totalStatesInBinPerCell,
+          item.selectedStatesInBinPerCell, item.omittedStatesPerEVPerCell * width, residual])
+          row.insertCell().textContent = String(value);
+      }
+      el('spectral-summary').textContent = `Calculation ${report.calculationId} · source file SHA-256 ${report.sourceFileSHA256} · total-spinor (no axis split) · eV relative to ${report.energyReference.zero} · selected site ${request.siteId}, orbital ${request.orbitalIndex} · integrated total ${report.integrated.totalStatesPerCell} states/cell · selected ${report.integrated.selectedStatesPerCell} states/cell · omitted from selected channel ${report.integrated.omittedStatesPerCell} states/cell (${report.integrated.omittedFraction} of total) · total remainder outside supplied partial channels ${suppliedChannelResidual} states/cell. User-declared and unverified; no occupation, interpolation, normalization, solver, rights or physical qualification.`;
+      el('spectral-status').textContent = 'Exact edge-aligned supplied-bin arithmetic only · user-declared and unverified.';
+      spectralEvidence = { selection: selected, report };
+      markElectronicOutputFresh('spectrum');
+      refreshCapabilities();
+    } catch (error) {
+      if (token !== spectralGeneration) return;
+      el('spectral-status').textContent = error instanceof SyntaxError ? 'Enter one spectral product JSON object.' :
+        error?.code === 'RESOURCE_LIMIT' ? 'Spectral metadata exceeds the bounded input size.' :
+          error?.code === 'VALIDATION_FAILED' ? 'Spectral product metadata is malformed or exceeds checker limits.' :
+            error?.code === 'STALE_SELECTION' ? 'The retained structure or pack changed; reselect and inspect bands.' :
+              error?.message || 'Spectral interval inspection unavailable.';
     }
   };
   function invalidateOrbitals() {
@@ -587,6 +1459,7 @@ export function mountRetainedPlaneView(root, host) {
       const report = checked.basis;
       el('projection-pin').value = checked.binding ?? '';
       el('orbital-report').textContent = JSON.stringify({ ...report, structureSHA256: bound.structureSHA256, pack: bound.pack }, null, 2);
+      orbitalEvidence = { selection: bound, report, binding: checked.binding };
       el('orbital-status').textContent = report.decision + ' · ' + report.assigned + ' of ' + report.requested +
         ' declarations mapped. ' + report.sites.map(row => row.siteId + ': ' + row.count).join(' · ') +
         '. ' + report.issues.map(issue => (issue.row ? 'Row ' + issue.row + ': ' : '') + issue.reason).join('; ') +
@@ -629,8 +1502,11 @@ export function mountRetainedPlaneView(root, host) {
     } catch { result('Check the cell object, fields and size.'); }
   };
   function resetCell() {
+    dftbReview.scopeChanged();
+    clearPeriodicCoverage('Selection or retained cell changed. Supplied coverage bytes and prior report were cleared.', true);
     el('projection-input').value = '';
     orbitalSelection = undefined;
+    dftbReview.sync();
     invalidateOrbitals();
     el('orbital-declarations').open = false;
     for (const part of ['orbital-cell','orbital-claims']) el(part).value = '';
@@ -646,6 +1522,7 @@ export function mountRetainedPlaneView(root, host) {
     el('cell').hidden = true;
     for (const part of ['cell-title','cell-origin','cell-rows','cell-sites','cell-source']) el(part).replaceChildren();
     el('inspect-cell').disabled = !el('structure').value;
+    el('inspect-periodic-coverage').disabled = true;
   }
   function appendRow(body, label, values) {
     const row = body.insertRow();
@@ -706,6 +1583,8 @@ export function mountRetainedPlaneView(root, host) {
       ]));
       el('cell-source').textContent = JSON.stringify({ pack, structureSHA256, structure, sources: data.sources }, null, 2);
       orbitalSelection = { structure, structureSHA256, pack, project: ctx.current, projectRevision: ctx.rev };
+      dftbReview.sync();
+      lastElectronicIdentity = exactElectronicIdentity(orbitalSelection);
       el('orbital-binding').textContent = JSON.stringify({ structureId: structure.id, structureSHA256, pack,
         sourceRecord: provenance.sources[0].originalRecord, siteIds: sites.map(site => site.id) }, null, 2);
       el('cell').hidden = false;
@@ -751,6 +1630,7 @@ export function mountRetainedPlaneView(root, host) {
         sourceArticle: 12473168, externalCell, electronicInputs }, ctx.signal);
       if (!ctx.valid() || token !== eligibilityGeneration || el('structure').value !== structureId) return;
       eligibilityReport = Object.freeze({ schema: 'retained-electronic-inspection-export@1', method: retainedElectronicMethod, report });
+      markElectronicOutputFresh('eligibility');
       const text = JSON.stringify(eligibilityReport, null, 2);
       if (new TextEncoder().encode(text).length > 32768) throw Error('REPORT_LIMIT');
       el('eligibility-sites').textContent = record + ' retained site IDs in structure order: ' +
@@ -769,6 +1649,10 @@ export function mountRetainedPlaneView(root, host) {
   }
   function exportEligibility() {
     if (!eligibilityReport || eligibilityReport.report.selection.structureId !== el('structure').value) return;
+    if (!['no-declared-edit', 'freshly-rechecked'].includes(outputRetention('eligibility').status)) {
+      el('eligibility-status').textContent = 'Dependency preview requires an exact prerequisite reinspection before this report can be reused or exported.';
+      return;
+    }
     const text = JSON.stringify(eligibilityReport, null, 2);
     if (new TextEncoder().encode(text).length > 32768) return;
     el('eligibility-report').textContent = text;
@@ -780,6 +1664,7 @@ export function mountRetainedPlaneView(root, host) {
     el('eligibility-report').textContent = '';
     el('export-eligibility').disabled = true;
     el('eligibility-status').textContent = 'Input evidence changed. Run an explicit eligibility inspection.';
+    refreshCapabilities();
   }
   // Versioned filename screen only. The electronic files are separate from the crystal pack.
   // Version 1 article metadata, GitHub run 51563436493. Sizes refer to unopened archives.
@@ -894,6 +1779,7 @@ export function mountRetainedPlaneView(root, host) {
     const current = host.current();
     if (current === owner && current?.state.project.revision === revision) return;
     clear(); owner = current; revision = current?.state.project.revision;
+    resetCell();
     studies = undefined;
     el('project-controls').hidden = !current;
     el('records').textContent = ''; el('saved-studies').replaceChildren(); el('package').value = ''; resetInspection();
@@ -1035,6 +1921,7 @@ export function mountRetainedPlaneView(root, host) {
   }
   const changed = () => {
     clear();
+    if (projection && projection.selection.structure.id !== el('structure').value) resetCell();
     for (const row of coverage) delete row.historyComparison;
     listCoverage();
     el('inspect-cell').disabled = !el('structure').value;
@@ -1139,7 +2026,57 @@ export function mountRetainedPlaneView(root, host) {
   el('formula').addEventListener('input', filterStructures);
   el('wtb').addEventListener('input', filterStructures);
   el('record-query').addEventListener('input', filterStructures);
+  el('electronic-chooser-inspect').addEventListener('click', refreshElectronicChooser);
+  const dftbReview = mountDFTBReviewPanel(el, activeBasis);
+  for (const event of ['input','change']) el('structure').addEventListener(event, dftbReview.scopeChanged);
+  el('periodic-coverage-input').addEventListener('input', () =>
+    clearPeriodicCoverage('Caller supplied bytes changed. Inspect again before reusing a report.'));
+  for (const event of ['input', 'change']) el('periodic-review-kind').addEventListener(event, () =>
+    { clearPeriodicCoverage('Review type changed. Inspect the supplied bytes with the selected reader again.'); showMaterialsProductControls(); });
+  for (const event of ['input', 'change']) el('materials-product-selection').addEventListener(event, () => renderMaterialsCloudProducts());
+  el('materials-product-filter').addEventListener('input', () => renderMaterialsCloudProducts());
+  showMaterialsProductControls();
+  for (const event of ['input', 'change']) el('structure').addEventListener(event, () =>
+    clearPeriodicCoverage('Exact retained selection changed. Supplied bytes and prior report were cleared.', true));
+  el('inspect-periodic-coverage').addEventListener('click', inspectPeriodicCoverage);
+  el('cancel-periodic-coverage').addEventListener('click', () =>
+    clearPeriodicCoverage('Review cancelled. No report was retained.'));
+  el('clear-periodic-coverage').addEventListener('click', () =>
+    clearPeriodicCoverage('Caller supplied bytes and report cleared.', true));
+  for (const part of ['electronic-chooser-mode', 'electronic-chooser-output-select']) {
+    el(part).addEventListener('input', () => clearElectronicChooser());
+    el(part).addEventListener('change', () => clearElectronicChooser());
+  }
+  for (const part of ['structure', 'formula', 'wtb', 'record-query']) {
+    el(part).addEventListener('input', () => clearElectronicChooser());
+    el(part).addEventListener('change', () => clearElectronicChooser());
+  }
+  trackElectronicInput('structure', 'structure');
+  trackElectronicInput('projection-input', 'projectionInput');
+  trackElectronicInput('density-input', 'stateDensityInput');
+  trackElectronicInput('spectral-product', 'spectralInput');
+  trackElectronicInput('motion-input', 'motionInput');
+  trackElectronicInput('eligibility-inputs', 'eligibilityInput');
+  const trackAggregateElectronicInput = (inputId, parts, value) => {
+    trackedElectronicInputs.set(inputId, value());
+    for (const part of parts) for (const event of ['input', 'change'])
+      el(part).addEventListener(event, () => { void previewElectronicInputEdit(inputId, value()); });
+  };
+  trackAggregateElectronicInput('orbitalBasis', ['orbital-cell', 'orbital-claims'], () =>
+    JSON.stringify([el('orbital-cell').value, el('orbital-claims').value]));
+  trackAggregateElectronicInput('planeIndices', ['h', 'k', 'l'], () =>
+    JSON.stringify([el('h').value, el('k').value, el('l').value]));
+  trackedElectronicInputs.set('projectionSelection', projectionSelectionText());
+  for (const part of projectionFields) for (const event of ['input', 'change'])
+    el(part).addEventListener(event, () => { void previewElectronicInputEdit('projectionSelection', projectionSelectionText()); });
+  trackedElectronicInputs.set('spectralSelection', spectralSelectionText());
+  for (const part of ['spectral-from', 'spectral-to']) for (const event of ['input', 'change'])
+    el(part).addEventListener(event, () => { void previewElectronicInputEdit('spectralSelection', spectralSelectionText()); });
+  el('electronic-invalidation-cancel').addEventListener('click', cancelElectronicInvalidationPreview);
+  el('electronic-invalidation-reset').addEventListener('click', resetElectronicInvalidationPreview);
   el('inspect-cell').addEventListener('click', inspectCell);
+  el('capability-output').addEventListener('change', refreshCapabilities);
+  el('capability-route').addEventListener('click', routeCapability);
   el('inspect-eligibility').addEventListener('click', inspectEligibility);
   el('export-eligibility').addEventListener('click', exportEligibility);
   el('eligibility-inputs').addEventListener('input', eligibilityInputsChanged);
@@ -1161,7 +2098,16 @@ export function mountRetainedPlaneView(root, host) {
   });
   el('package').addEventListener('input', resetInspection);
   el('clear-package').addEventListener('click', () => { el('package').value = ''; resetInspection(); });
-  el('cancel').addEventListener('click', () => { stopComparison(); clear(); status('Operation cancelled.'); });
+  el('cancel').addEventListener('click', () => {
+    stopComparison(); clear(); clearProjection();
+    status('Operation cancelled. Supplied orbital, density, spectrum and motion displays were cleared.');
+  });
+  refreshCapabilities();
   projectChanged();
-  return { projectChanged, dispose() { clear(); el('package').value = ''; resetInspection(); } };
+  return { projectChanged, dispose() {
+    dftbReview.dispose();
+    clearElectronicChooser('Chooser closed. No electronic archive was opened.');
+    clearPeriodicCoverage('Workbench closed. Caller supplied coverage bytes and report cleared.', true);
+    clear(); el('package').value = ''; resetInspection();
+  } };
 }
