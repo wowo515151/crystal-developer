@@ -6,7 +6,7 @@
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "60c8c60a270fd952017292cd8a6fbbe23f46d4631b9471197975fa4d1e4b8ce3"
+    "sha256": "605b50681c6abe5f819c0b7d3ded19e8f7d130a6e001525653512cd2eeaa6cae"
   },
   "modules": [
     {
@@ -1435,7 +1435,7 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "sha256": "9af85e78884e3fe587af7c14b27eeb983c61e9e13fb9ec095b637feabfeb2e8e"
+      "sha256": "18219666f9ca1aa1dce5e2b3108a0826264b00527b79e608a05e08d39661bab7"
     },
     {
       "path": "apps/web/owned-workbench/electron-motion-inspector.mjs",
@@ -1547,7 +1547,7 @@
     },
     {
       "path": "packages/sdk/src/periodic-transport-review.mjs",
-      "sha256": "534419704abc798aeca9063691b8b09b72ba110cf660708280d705d49066da0e"
+      "sha256": "90454affb74ccce4c7f464b6aaa86750cc1568d9e454964fed590fc7040a6fe9"
     },
     {
       "path": "packages/sdk/src/periodic-subspace-review.mjs",

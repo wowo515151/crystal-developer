@@ -63,6 +63,12 @@ test('retains input order, exact frame and declared carrier setting without infe
     assert.doesNotMatch(JSON.stringify(value),/fractionalReciprocal|grid.points|"weight"/);
     assert.deepEqual(input,before);
   }
+  const legacy=fixture();
+  delete legacy.numericalReview;
+  const legacyResult=await inspectPeriodicTransportReview(legacy);
+  assert.equal(legacyResult.status,'metadata-comparable');
+  assert.equal(legacyResult.numerical.status,'not-supplied');
+  assert.equal(legacyResult.convergenceEvaluated,false);
 });
 
 test('one incomplete or path-only record breaks both adjacent pairs without skipping over it',async()=>{
@@ -78,7 +84,8 @@ test('one incomplete or path-only record breaks both adjacent pairs without skip
 });
 
 test('compares Seebeck and conductivity over tau at three meshes against a digest-bound independent holdout',async()=>{
-  const result=await inspectPeriodicTransportReview(withNumericalReview());
+  const input=withNumericalReview();
+  const result=await inspectPeriodicTransportReview(input);
   assert.equal(result.status,'metadata-comparable');
   assert.equal(result.convergenceEvaluated,true,JSON.stringify(result.numerical));
   assert.equal(result.numerical.status,'tolerance-met');
@@ -88,7 +95,7 @@ test('compares Seebeck and conductivity over tau at three meshes against a diges
   assert.equal(result.numerical.properties.seebeck.unit,'V/K');
   assert.equal(result.physicalQualification,false);
   assert.equal(result.modelAdmissionCount,0);
-  const agentResult=await dispatch(withNumericalReview());
+  const agentResult=await dispatch(input);
   assert.equal(agentResult.ok,true);
   assert.deepEqual(agentResult.value.numerical,result.numerical);
   const failedTolerance=withNumericalReview();

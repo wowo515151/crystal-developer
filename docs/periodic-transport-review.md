@@ -20,8 +20,10 @@ const response = JSON.parse(await dispatchPeriodicTransportReviewAgent(JSON.stri
 
 The owned workbench shares one supplied-review intake across projection
 coverage, successive transport declarations and complete degenerate-subspace
-comparison. In transport mode, paste `{ selected, reports }`; the workbench
-binds the active retained structure ID, digest and source record before
+comparison. In transport mode, paste `{ selected, reports }` for metadata
+coverage or add the optional `numericalReview` object for the three-mesh
+series and held-out comparison. The workbench binds the active retained
+structure ID, digest and source record before
 calling this same reader. It never derives the caller's phase, parent
 electronic digest, mapping, frame, temperature, carrier setting or tensor
 component. Each record and adjacent pair keeps its own status and reasons.

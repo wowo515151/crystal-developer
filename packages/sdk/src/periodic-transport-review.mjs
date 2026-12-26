@@ -78,6 +78,10 @@ async function evaluateNumerics(review, selected, reports, rows) {
   if (!review) return { status:'not-supplied', properties:null, reasons:['numerical-review-required'] };
   if (!exact(review,'freeze,holdout,series')) return {status:'withheld',properties:null,reasons:['invalid-numerical-review-fields']};
   const freeze=review.freeze, holdout=review.holdout, series=review.series;
+  const provenance={freezeId:identifier(freeze?.freezeId)?freeze.freezeId:null,
+    freezeSHA256:digest(freeze?.freezeSHA256)?freeze.freezeSHA256:null,
+    holdoutReportId:identifier(holdout?.reportId)?holdout.reportId:null,
+    holdoutFileSHA256:digest(holdout?.fileSHA256)?holdout.fileSHA256:null};
   const valueKeys='conductivityOverTau,seebeck';
   const reasons=[];
   if (!exact(freeze,'binding,committedUTC,freezeId,freezeSHA256,holdoutFileSHA256,holdoutReportId,inputFileSHA256s,tolerances') ||
@@ -123,13 +127,13 @@ async function evaluateNumerics(review, selected, reports, rows) {
   if (rows.every(row=>Array.isArray(row.shape)) && !rows.every((row,index)=>index===0 ||
       row.shape.every((axis,j)=>axis>=rows[index-1].shape[j]) &&
       row.shape.reduce((a,b)=>a*b,1)>rows[index-1].shape.reduce((a,b)=>a*b,1))) reasons.push('mesh-density-not-strictly-increasing');
-  if (reasons.length) return {status:'withheld',properties:null,reasons:[...new Set(reasons)]};
+  if (reasons.length) return {status:'withheld',properties:null,...provenance,reasons:[...new Set(reasons)]};
   for (const key of ['seebeck','conductivityOverTau']) {
     const values=[...series.map(row=>row.values[key]),holdout.values[key]];
     if (values.slice(1).some((value,index)=>!finite(Math.abs(value-values[index]))))
       reasons.push(key+'-nonrepresentable-numeric-difference');
   }
-  if (reasons.length) return {status:'withheld',properties:null,reasons};
+  if (reasons.length) return {status:'withheld',properties:null,...provenance,reasons};
   const properties={};
   for (const key of ['seebeck','conductivityOverTau']) {
     const tolerance=freeze.tolerances[key], samples=series.map(row=>row.values[key]), reference=holdout.values[key];
@@ -148,7 +152,7 @@ async function evaluateNumerics(review, selected, reports, rows) {
       converged:refinementChecks.every(check=>check.passed) && heldOutPassed};
   }
   return {status:Object.values(properties).every(p=>p.converged)?'tolerance-met':'tolerance-not-met',
-    properties,freezeId:freeze.freezeId,holdoutReportId:holdout.reportId,
+    properties,...provenance,
     temporalIndependenceVerified:false,freezeTimestampBasis:'caller-asserted; self-hash binds contents but does not authenticate chronology',reasons:[]};
 }
 

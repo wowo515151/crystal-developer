@@ -226,3 +226,19 @@ test('owned workbench shares one exact-selection intake across coverage, transpo
   assert.doesNotMatch(transport,/from ['"]node:/);
   assert.doesNotMatch(subspace,/from ['"]node:/);
 });
+
+test('transport workbench forwards optional numericalReview and renders each result and provenance boundary',()=>{
+  const view=readFileSync(new URL('../apps/web/owned-workbench/retained-plane-view.mjs',import.meta.url),'utf8');
+  const html=readFileSync(new URL('../apps/web/owned-workbench/index.html',import.meta.url),'utf8');
+  assert.match(view,/\['reports,selected','numericalReview,reports,selected'\]/);
+  assert.match(view,/if \(Object\.hasOwn\(supplied,'numericalReview'\)\) transportInput\.numericalReview = supplied\.numericalReview/);
+  assert.match(view,/inspectPeriodicTransportReview\(transportInput, request\.signal\)/);
+  assert.match(view,/Numerical convergence eligibility:/);
+  assert.match(view,/Numerical failure reason:/);
+  assert.match(view,/refinementChecks/);
+  assert.match(view,/Held-out absolute error/);
+  assert.match(view,/input file SHA-256/);
+  assert.match(view,/temporal independence verified:/);
+  assert.match(html,/may add &quot;numericalReview&quot;|may add "numericalReview"/);
+  assert.match(html,/periodic-coverage-report" aria-label="Periodic orbital coverage report"/);
+});
