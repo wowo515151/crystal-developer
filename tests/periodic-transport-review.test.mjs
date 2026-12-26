@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { inspectPeriodicTransportReview, dispatchPeriodicTransportReviewAgent }
   from '../packages/sdk/src/periodic-transport-review.mjs';
@@ -21,7 +22,26 @@ function fixture(sizes=[2,3,4], shift=0) {
       grid:{kind:'periodic-3d-mesh',shape:[n,n,n],points}
     }};
   });
-  return {selected,reports};
+  return {selected,reports,numericalReview:null};
+}
+function withNumericalReview(input=fixture(), overrides={}) {
+  const committedUTC=new Date().toISOString();
+  const freeze={freezeId:'freeze:independent-v1',holdoutReportId:'holdout:external-v1',holdoutFileSHA256:'f'.repeat(64),
+    binding:{...input.selected},inputFileSHA256s:input.reports.map(row=>row.fileSHA256),committedUTC,
+    tolerances:{seebeck:{absolute:0.02,relative:0.01},conductivityOverTau:{absolute:0.1,relative:0.01}}};
+  freeze.freezeSHA256=createHash('sha256').update(JSON.stringify(freeze)).digest('hex');
+  const holdout={reportId:'holdout:external-v1',fileSHA256:'f'.repeat(64),binding:{...input.selected},
+    values:{seebeck:0.785,conductivityOverTau:1.41}};
+  const series=input.reports.map((row,i)=>({reportId:row.reportId,
+    values:{seebeck:[0.80,0.795,0.79][i],conductivityOverTau:[1.42,1.411,1.401][i]}}));
+  input.numericalReview={freeze,holdout,series,...overrides};
+  return input;
+}
+function reseal(freeze) {
+  const frozen={freezeId:freeze.freezeId,holdoutReportId:freeze.holdoutReportId,
+    holdoutFileSHA256:freeze.holdoutFileSHA256,binding:freeze.binding,inputFileSHA256s:freeze.inputFileSHA256s,
+    committedUTC:freeze.committedUTC,tolerances:freeze.tolerances};
+  freeze.freezeSHA256=createHash('sha256').update(JSON.stringify(frozen)).digest('hex');
 }
 const dispatch=(input,signal)=>dispatchPeriodicTransportReviewAgent(JSON.stringify({
   requestId:'test',method:'catalogue.periodic-transport-review',protocolVersion:1,arguments:[input]
@@ -55,6 +75,74 @@ test('one incomplete or path-only record breaks both adjacent pairs without skip
   assert.equal(result.comparableConditions,null);
   assert.equal((await inspectPeriodicTransportReview(fixture([2]))).status,'second-mesh-required');
   assert.equal((await inspectPeriodicTransportReview(fixture([4,2]))).status,'withheld');
+});
+
+test('compares Seebeck and conductivity over tau at three meshes against a digest-bound independent holdout',async()=>{
+  const result=await inspectPeriodicTransportReview(withNumericalReview());
+  assert.equal(result.status,'metadata-comparable');
+  assert.equal(result.convergenceEvaluated,true,JSON.stringify(result.numerical));
+  assert.equal(result.numerical.status,'tolerance-met');
+  assert.equal(result.numerical.properties.seebeck.converged,true);
+  assert.equal(result.numerical.properties.conductivityOverTau.converged,true);
+  assert.deepEqual(result.numerical.properties.seebeck.refinementChecks.map(step=>step.passed),[true,true]);
+  assert.equal(result.numerical.properties.seebeck.unit,'V/K');
+  assert.equal(result.physicalQualification,false);
+  assert.equal(result.modelAdmissionCount,0);
+  const agentResult=await dispatch(withNumericalReview());
+  assert.equal(agentResult.ok,true);
+  assert.deepEqual(agentResult.value.numerical,result.numerical);
+  const failedTolerance=withNumericalReview();
+  failedTolerance.numericalReview.series[2].values.conductivityOverTau=2;
+  const failedResult=await inspectPeriodicTransportReview(failedTolerance);
+  assert.equal(failedResult.numerical.status,'tolerance-not-met');
+  assert.equal(failedResult.numerical.properties.seebeck.converged,true);
+  assert.equal(failedResult.numerical.properties.conductivityOverTau.converged,false);
+  const nearZero=withNumericalReview();
+  nearZero.numericalReview.series.forEach((row,i)=>row.values.seebeck=[0,0.005,0.01][i]);
+  nearZero.numericalReview.holdout.values.seebeck=0.012;
+  const nearZeroResult=await inspectPeriodicTransportReview(nearZero);
+  assert.equal(nearZeroResult.numerical.properties.seebeck.converged,true);
+  assert.match(nearZeroResult.numerical.properties.seebeck.nearZeroAbsoluteHandling,/absolute tolerance/);
+  assert.equal(result.numerical.temporalIndependenceVerified,false);
+  const tiny=withNumericalReview();
+  tiny.numericalReview.freeze.tolerances.seebeck={absolute:1e-30,relative:0};
+  reseal(tiny.numericalReview.freeze);
+  tiny.numericalReview.series.forEach((row,i)=>row.values.seebeck=[0,0,2e-30][i]);
+  tiny.numericalReview.holdout.values.seebeck=2e-30;
+  const tinyResult=await inspectPeriodicTransportReview(tiny);
+  assert.equal(tinyResult.numerical.properties.seebeck.refinementChecks[1].passed,false);
+  const overflow=withNumericalReview();
+  overflow.numericalReview.series.forEach((row,i)=>row.values.seebeck=[1.79e308,-1.79e308,1.79e308][i]);
+  overflow.numericalReview.holdout.values.seebeck=1.79e308;
+  const overflowResult=await inspectPeriodicTransportReview(overflow);
+  assert.ok(overflowResult.numerical.reasons.includes('seebeck-nonrepresentable-numeric-difference'));
+  const invalidFraction=withNumericalReview();
+  invalidFraction.numericalReview.freeze.tolerances.seebeck.relative=1;
+  reseal(invalidFraction.numericalReview.freeze);
+  assert.ok((await inspectPeriodicTransportReview(invalidFraction)).numerical.reasons.includes('seebeck-tolerance-invalid'));
+});
+
+test('withholds stale, mutated, contaminated and changed-assumption numerical evidence',async()=>{
+  const changed=withNumericalReview();
+  changed.numericalReview.holdout.binding.component='xx';
+  assert.equal((await inspectPeriodicTransportReview(changed)).numerical.status,'withheld');
+  const contaminated=withNumericalReview();
+  contaminated.reports[0].reportId=contaminated.numericalReview.holdout.reportId;
+  assert.ok((await inspectPeriodicTransportReview(contaminated)).numerical.reasons.includes('held-out-reference-contaminated'));
+  const tampered=withNumericalReview();
+  tampered.numericalReview.freeze.tolerances.seebeck.absolute=99;
+  assert.ok((await inspectPeriodicTransportReview(tampered)).numerical.reasons.includes('tolerance-freeze-digest-mismatch'));
+  const wrongBinding=withNumericalReview();
+  wrongBinding.numericalReview.freeze.binding.component='xx';
+  assert.ok((await inspectPeriodicTransportReview(wrongBinding)).numerical.reasons.includes('tolerance-freeze-binding-mismatch'));
+  const wrongInputs=withNumericalReview();
+  wrongInputs.reports[0].fileSHA256='9'.repeat(64);
+  assert.ok((await inspectPeriodicTransportReview(wrongInputs)).numerical.reasons.includes('tolerance-freeze-input-hashes-mismatch'));
+  const stale=withNumericalReview();
+  stale.numericalReview.freeze.committedUTC=new Date(Date.now()-366*24*60*60*1000).toISOString();
+  assert.ok((await inspectPeriodicTransportReview(stale)).numerical.reasons.includes('stale-or-invalid-tolerance-freeze'));
+  const badSeries=withNumericalReview(fixture([2,4,3]));
+  assert.ok((await inspectPeriodicTransportReview(badSeries)).numerical.reasons.includes('mesh-density-not-strictly-increasing'));
 });
 
 test('withholds same-labelled studies that drift together away from the selected reference',async()=>{

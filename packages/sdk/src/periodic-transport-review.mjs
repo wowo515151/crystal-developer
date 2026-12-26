@@ -10,6 +10,7 @@ const identifier = value => typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9
 const exact = (record, names) => record && typeof record === 'object' && !Array.isArray(record) &&
   Object.keys(record).sort().join(',') === names;
 const fingerprint = value => sha256Text(JSON.stringify(value));
+const finite = value => typeof value === 'number' && Number.isFinite(value);
 const fields = ['structureId','structureSHA256','phaseId','sourceRecord','electronicSourceSHA256',
   'referenceId','siteMappingId','calculationMethodId','spinRepresentation','tensorFrame','basisSHA256','component',
   'energyReferenceId','relaxationModelId','meshFamily'];
@@ -73,11 +74,89 @@ async function inspectRow(selected, report, index, all) {
     reasons:keys, status:keys.length ? 'withheld' : 'declared-only' };
 }
 
+async function evaluateNumerics(review, selected, reports, rows) {
+  if (!review) return { status:'not-supplied', properties:null, reasons:['numerical-review-required'] };
+  if (!exact(review,'freeze,holdout,series')) return {status:'withheld',properties:null,reasons:['invalid-numerical-review-fields']};
+  const freeze=review.freeze, holdout=review.holdout, series=review.series;
+  const valueKeys='conductivityOverTau,seebeck';
+  const reasons=[];
+  if (!exact(freeze,'binding,committedUTC,freezeId,freezeSHA256,holdoutFileSHA256,holdoutReportId,inputFileSHA256s,tolerances') ||
+      !identifier(freeze.freezeId) || !identifier(freeze.holdoutReportId) || !digest(freeze.holdoutFileSHA256) || !digest(freeze.freezeSHA256))
+    reasons.push('invalid-tolerance-freeze');
+  if (!exact(freeze?.binding,[...fields].sort().join(',')) ||
+      fields.some(key=>freeze?.binding?.[key]!==selected[key])) reasons.push('tolerance-freeze-binding-mismatch');
+  if (!Array.isArray(freeze?.inputFileSHA256s) || freeze.inputFileSHA256s.length!==reports.length ||
+      freeze.inputFileSHA256s.some((hash,index)=>hash!==reports[index]?.fileSHA256 || !digest(hash)))
+    reasons.push('tolerance-freeze-input-hashes-mismatch');
+  if (!exact(freeze?.tolerances,'conductivityOverTau,seebeck')) reasons.push('invalid-tolerance-properties');
+  for (const key of ['seebeck','conductivityOverTau']) {
+    const tolerance=freeze?.tolerances?.[key];
+    if (!exact(tolerance,'absolute,relative') || !finite(tolerance.absolute) || tolerance.absolute < 0 ||
+        !finite(tolerance.relative) || tolerance.relative < 0 || tolerance.relative >= 1 ||
+        (tolerance.absolute===0 && tolerance.relative===0))
+      reasons.push(key+'-tolerance-invalid');
+  }
+  const committed=Date.parse(freeze?.committedUTC);
+  if (!Number.isFinite(committed) || new Date(committed).toISOString()!==freeze?.committedUTC ||
+      committed>Date.now() || Date.now()-committed>365*24*60*60*1000) reasons.push('stale-or-invalid-tolerance-freeze');
+  if (digest(freeze?.freezeSHA256)) {
+    const frozen={freezeId:freeze.freezeId,holdoutReportId:freeze.holdoutReportId,holdoutFileSHA256:freeze.holdoutFileSHA256,
+      binding:freeze.binding,inputFileSHA256s:freeze.inputFileSHA256s,committedUTC:freeze.committedUTC,tolerances:freeze.tolerances};
+    if (await fingerprint(frozen)!==freeze.freezeSHA256) reasons.push('tolerance-freeze-digest-mismatch');
+  }
+  if (!exact(holdout,'binding,fileSHA256,reportId,values') || !identifier(holdout.reportId) || !digest(holdout.fileSHA256) ||
+      !exact(holdout.binding,[...fields].sort().join(',')) || !exact(holdout.values,valueKeys) ||
+      !finite(holdout.values?.seebeck) || !finite(holdout.values?.conductivityOverTau)) reasons.push('invalid-held-out-reference');
+  if (holdout?.reportId!==freeze?.holdoutReportId || holdout?.fileSHA256!==freeze?.holdoutFileSHA256)
+    reasons.push('held-out-reference-not-precommitted');
+  if (freeze?.freezeId===holdout?.reportId || freeze?.freezeSHA256===holdout?.fileSHA256)
+    reasons.push('held-out-reference-contaminated');
+  if (holdout?.binding && fields.some(key=>holdout.binding[key]!==selected[key])) reasons.push('held-out-binding-mismatch');
+  if (reports.some(row=>row?.reportId===holdout?.reportId || row?.fileSHA256===holdout?.fileSHA256))
+    reasons.push('held-out-reference-contaminated');
+  if (reports.some(row=>row?.reportId===freeze?.freezeId || row?.fileSHA256===freeze?.freezeSHA256))
+    reasons.push('freeze-evidence-contaminated');
+  if (rows.length!==3 || rows.some(row=>!row.metadataValid) || !Array.isArray(series) || series.length!==3 ||
+      series.some((entry,index)=>!exact(entry,'reportId,values') || entry.reportId!==reports[index]?.reportId ||
+        !exact(entry.values,valueKeys) || !finite(entry.values?.seebeck) || !finite(entry.values?.conductivityOverTau)))
+    reasons.push('three-valid-mesh-values-required');
+  if (rows.every(row=>Array.isArray(row.shape)) && !rows.every((row,index)=>index===0 ||
+      row.shape.every((axis,j)=>axis>=rows[index-1].shape[j]) &&
+      row.shape.reduce((a,b)=>a*b,1)>rows[index-1].shape.reduce((a,b)=>a*b,1))) reasons.push('mesh-density-not-strictly-increasing');
+  if (reasons.length) return {status:'withheld',properties:null,reasons:[...new Set(reasons)]};
+  for (const key of ['seebeck','conductivityOverTau']) {
+    const values=[...series.map(row=>row.values[key]),holdout.values[key]];
+    if (values.slice(1).some((value,index)=>!finite(Math.abs(value-values[index]))))
+      reasons.push(key+'-nonrepresentable-numeric-difference');
+  }
+  if (reasons.length) return {status:'withheld',properties:null,reasons};
+  const properties={};
+  for (const key of ['seebeck','conductivityOverTau']) {
+    const tolerance=freeze.tolerances[key], samples=series.map(row=>row.values[key]), reference=holdout.values[key];
+    const error=(left,right)=>Math.abs(left-right);
+    const passes=(left,right)=>{
+      const delta=error(left,right), scale=Math.max(Math.abs(left),Math.abs(right));
+      const limit=scale<=tolerance.absolute ? tolerance.absolute : Math.max(tolerance.absolute,tolerance.relative*scale);
+      return delta<=limit;
+    };
+    const refinementChecks=[{from:0,to:1,absoluteError:error(samples[0],samples[1]),passed:passes(samples[0],samples[1])},
+      {from:1,to:2,absoluteError:error(samples[1],samples[2]),passed:passes(samples[1],samples[2])}];
+    const heldOutError=error(samples[2],reference), heldOutPassed=passes(samples[2],reference);
+    properties[key]={unit:key==='seebeck'?reports[0].declaration.units.seebeck:reports[0].declaration.units.conductivity.unit,
+      refinementChecks,heldOutError,heldOutPassed,absoluteTolerance:tolerance.absolute,relativeTolerance:tolerance.relative,
+      nearZeroAbsoluteHandling:'absolute tolerance applies when both compared magnitudes are within the absolute tolerance',
+      converged:refinementChecks.every(check=>check.passed) && heldOutPassed};
+  }
+  return {status:Object.values(properties).every(p=>p.converged)?'tolerance-met':'tolerance-not-met',
+    properties,freezeId:freeze.freezeId,holdoutReportId:holdout.reportId,
+    temporalIndependenceVerified:false,freezeTimestampBasis:'caller-asserted; self-hash binds contents but does not authenticate chronology',reasons:[]};
+}
+
 /** Inspect one input-ordered series against a caller-selected physical context. No values are computed. */
 export async function inspectPeriodicTransportReview(input,signal) {
   stop(signal);
   inspectJson(input,limits);
-  if (!exact(input,'reports,selected') || !Array.isArray(input.reports) ||
+  if (!(exact(input,'reports,selected') || exact(input,'numericalReview,reports,selected')) || !Array.isArray(input.reports) ||
       !input.reports.length || input.reports.length > 8) fail();
   const { selected, reports } = input;
   verifyAnchor(selected);
@@ -102,6 +181,7 @@ export async function inspectPeriodicTransportReview(input,signal) {
     pairs.push({ from:index-1, to:index, reasons, status:reasons.length ? 'withheld' : 'metadata-comparable' });
   }
   const eligible = pairs.length > 0 && pairs.every(pair=>pair.status==='metadata-comparable');
+  const numerical=await evaluateNumerics(input.numericalReview ?? null,selected,reports,rows);
   const fixed = reports[0]?.declaration;
   const window = eligible ? { temperatureK:fixed.temperatureK, carrierType:fixed.carrierType,
     carrierCondition:{ ...fixed.carrierCondition }, tensorFrame:fixed.tensorFrame, volume:{ ...fixed.volume },
@@ -115,7 +195,8 @@ export async function inspectPeriodicTransportReview(input,signal) {
       mobility:'scattering-and-carrier-normalization-required',
       dynamics:'time-evolution-initial-state-and-boundary-conditions-required',
       ZT:'compatible-electronic-and-lattice-thermal-evidence-required' },
-    independentlyVerified:false, convergenceEvaluated:false, physicalQualification:false, modelAdmissionCount:0 };
+    numerical, independentlyVerified:false, convergenceEvaluated:['tolerance-met','tolerance-not-met'].includes(numerical.status),
+    physicalQualification:false, modelAdmissionCount:0 };
 }
 
 export async function dispatchPeriodicTransportReviewAgent(text,signal) {

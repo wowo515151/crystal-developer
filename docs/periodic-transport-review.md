@@ -81,10 +81,34 @@ carrier setting and unsupported absolute conductivity also prevent
 acceptance. One report requires a second mesh. A report can pass basic
 grid validation while failing the separate source-binding check.
 
-`metadata-comparable` permits review of supplied Seebeck and conductivity
-divided by relaxation time declarations only. Separately assess the
-numerical values, convergence thresholds, tensor interpretation and
-independent references. Velocity requires a Cartesian derivative check
+`metadata-comparable` reports declaration coverage only. For numerical
+comparison, supply `numericalReview` with a precommitted `freeze` and separate
+`series` and `holdout`. `series` has exactly three records in mesh order, each
+with the corresponding mesh `reportId` and `values` (`seebeck` and
+`conductivityOverTau`). Numerical values remain a separate layer, so metadata
+coverage does not depend on their presence. The freeze contains `freezeId`,
+`holdoutReportId`, the exact `holdoutFileSHA256`, canonical UTC `committedUTC`,
+the exact selected `binding` and ordered mesh `inputFileSHA256s`, per-property
+finite absolute and relative tolerances (relative fraction below one), and a SHA-256
+over the freeze object before adding `freezeSHA256`. The holdout binds the same
+selected fields and carries its own report ID, file digest and numeric values.
+Its identity and digest must be disjoint from every mesh report. The reader
+checks the freeze digest, age, exact binding, independent record identity,
+three valid weighted meshes and strictly increasing mesh density. Both the
+adjacent refinement deltas and final-to-holdout error must meet the
+precommitted tolerances for each property; every step is reported separately.
+When both compared magnitudes are no larger than
+the absolute tolerance, that absolute tolerance governs the comparison.
+Seebeck and conductivity over tau are reported separately. No numerical result
+is inferred from metadata alone. A missing or invalid freeze/holdout leaves
+the numerical status withheld or not supplied.
+The timestamp is caller asserted: its self-hash binds the freeze contents but
+does not authenticate when the holdout was opened or establish temporal
+independence. The result explicitly keeps `temporalIndependenceVerified` false.
+
+This check establishes only that these supplied values pass their frozen
+numerical criteria. It does not authenticate source rights, calculate a
+transport value, qualify a physical model, or admit a solver. Velocity requires a Cartesian derivative check
 with reciprocal conventions and crossing handling. Dynamics requires
 an initial state and evolution model. Absolute conductivity and mobility
 need justified scattering evidence. ZT still needs both electronic and
