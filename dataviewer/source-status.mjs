@@ -4,6 +4,22 @@ export function searchableSources(sources = []) {
   return sources.filter(source => source && source.supported !== false && source.available !== false);
 }
 
+const AVAILABILITY_LABELS = Object.freeze({
+  'live-provider': 'Live provider',
+  'service-mediated-live': 'Live via project service',
+  'retained-local': 'Retained local records',
+  'unavailable-provider': 'Currently unavailable',
+});
+
+export function sourceAvailabilityLabel(source) {
+  const endpoint = String(source?.endpoint || '');
+  const mode = source?.availabilityMode || (source?.available === false ? 'unavailable-provider'
+    : endpoint.startsWith('./') ? 'retained-local'
+      : endpoint.startsWith('Approved fixed-origin') ? 'service-mediated-live' : 'live-provider');
+  if (mode && AVAILABILITY_LABELS[mode]) return AVAILABILITY_LABELS[mode];
+  return 'Live provider';
+}
+
 function listValue(value) {
   const values = Array.isArray(value) ? value : typeof value === 'string' ? [value] : [];
   return values.map(item => typeof item === 'string' ? item : item && typeof item === 'object' ? item.query || item.value || item.label : '')
@@ -12,7 +28,7 @@ function listValue(value) {
 
 export function sourceQueryHint(source, broadText = false) {
   if (!source) return broadText
-    ? 'Search all available providers. Related full-text mentions are opt-in and shown separately.'
+    ? 'Search all available sources. Related full-text mentions are opt-in and shown separately.'
     : 'Exact chemical identity is the default. Choose a provider to see its supported query types and examples.';
   const id = String(source.id || '').toLowerCase();
   let queryTypes = listValue(source.queryTypes);

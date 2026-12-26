@@ -5,7 +5,7 @@ import { loadOrbitalField, loadOrbitalLibrary } from './orbitals/library.mjs';
 import { renderPublicAvailability } from './orbitals/public-availability.mjs';
 import { decodeVolumeFile, singleFieldCube, VOLUME_LIMITS } from './orbitals/volume.mjs';
 import { atomVolumeBounds, fitVolumeCameraView, fullGridVolumeBounds, mergeVolumeBounds, visibleVolumeBounds, volumeBoundsRadius } from './orbitals/volume-fit.mjs';
-import { formatSourceFailures, formatSourceFailure, searchableSources, sourceQueryHint } from './source-status.mjs';
+import { formatSourceFailures, formatSourceFailure, searchableSources, sourceAvailabilityLabel, sourceQueryHint } from './source-status.mjs';
 import { parseCIF, parseXYZ, expandPeriodicStructure, toXYZ, validateCell } from './crystal/lattice.mjs';
 import { inspectOptimadeGeometry } from './crystal/record-geometry.mjs';
 import { drawBandPlot, drawDosPlot, drawMolecularLevelPlot, molecularLevelRows, molecularLevelWindow } from './electronic/plot.mjs';
@@ -786,7 +786,7 @@ function renderSources() {
   if (selectedSource && !choices.some(source => source.id === selectedSource)) selectedSource = null;
   if (!choices.length) {
     const empty = document.createElement('div'); empty.className = 'no-results';
-    empty.textContent = 'No live search sources are available right now. The local example remains ready.';
+    empty.textContent = 'No sources are currently searchable for this data type. The local example remains ready.';
     el.sourceList.append(empty); el.sourceCount.textContent = '0'; updateSearchHint(); return;
   }
   el.sourceCount.textContent = String(choices.length).padStart(2, '0');
@@ -794,8 +794,8 @@ function renderSources() {
   all.setAttribute('aria-pressed', selectedSource === null ? 'true' : 'false');
   const allAvatar = document.createElement('span'); allAvatar.className = 'source-avatar'; allAvatar.textContent = '✧';
   const allCopy = document.createElement('span'); allCopy.className = 'source-copy';
-  const allName = document.createElement('span'); allName.className = 'source-name'; allName.textContent = 'All available sources';
-  const allSub = document.createElement('span'); allSub.className = 'source-sub'; allSub.textContent = `${choices.length} live provider${choices.length === 1 ? '' : 's'}`;
+  const allName = document.createElement('span'); allName.className = 'source-name'; allName.textContent = 'All searchable sources';
+  const allSub = document.createElement('span'); allSub.className = 'source-sub'; allSub.textContent = `${choices.length} source${choices.length === 1 ? '' : 's'} for this data type`;
   allCopy.append(allName, allSub); all.append(allAvatar, allCopy);
   all.addEventListener('click', () => { selectedSource = null; renderSources(); }); el.sourceList.append(all);
   for (const source of choices) {
@@ -805,7 +805,7 @@ function renderSources() {
     const copy = document.createElement('span'); copy.className = 'source-copy';
     const name = document.createElement('span'); name.className = 'source-name'; name.textContent = text(source.name, source.id);
     const sub = document.createElement('span'); sub.className = 'source-sub'; sub.textContent = text(source.family, text(source.description, 'Public structure data'));
-    const status = document.createElement('span'); status.className = 'source-status'; status.textContent = text(source.shortStatus, source.available === false ? text(source.unavailableReason, 'Unavailable') : 'Live search');
+    const status = document.createElement('span'); status.className = 'source-status'; status.textContent = text(source.shortStatus, sourceAvailabilityLabel(source));
     copy.append(name, sub, status); row.append(avatar, copy, formatSourceAccess(source));
     row.title = [source.access, source.browser, source.limits, source.license, source.docs ? `Documentation: ${source.docs}` : ''].filter(Boolean).join(' · ');
     row.setAttribute('aria-label', `${text(source.name, source.id)}. ${source.noKey === false ? 'API key required.' : 'No API key required.'} ${text(source.status, '')}`);
@@ -916,7 +916,7 @@ async function runSearch(query = el.query.value) {
     const available = sourceChoices();
     const sourceIds = selectedSource && available.some(source => source.id === selectedSource)
       ? [selectedSource] : available.map(source => source.id);
-    if (!sourceIds.length) { el.searchStatus.textContent = 'No live search sources are available. The local example remains ready.'; el.searchStatus.className = 'search-status is-error'; el.resultCount.textContent = '0'; el.tabResultCount.textContent = '0'; el.resultsHeading.focus(); setState(activeRecord ? 'rendered' : 'ready'); return; }
+    if (!sourceIds.length) { el.searchStatus.textContent = 'No sources are currently searchable for this data type. The local example remains ready.'; el.searchStatus.className = 'search-status is-error'; el.resultCount.textContent = '0'; el.tabResultCount.textContent = '0'; el.resultsHeading.focus(); setState(activeRecord ? 'rendered' : 'ready'); return; }
     const options = { signal: controller.signal, broadText, sourceIds };
     const results = await api.searchDatabases(clean, options);
     if (controller.signal.aborted) return;
