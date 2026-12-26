@@ -19,12 +19,22 @@ const label = s => typeof s === 'string' && s.length > 0 && s.length <= 256 && s
 
 async function inspectCandidate(selection, candidate, index, signal) {
   stop(signal);
+  const candidateSHA256 = await fingerprint(candidate);
+  stop(signal);
   const problems = [];
   const row = candidate ?? {};
   const candidateId = id(row.candidateId) ? row.candidateId : null;
   if (!row.projection) problems.push('supplied-projection-required');
-  if (!candidateId || !exact(row,'assignments,candidateId,externalCell,projection,projectionMethodId,sampling'))
+  const hasInterval = row && Object.hasOwn(row,'interval');
+  if (!candidateId || !exact(row,hasInterval
+      ? 'assignments,candidateId,externalCell,interval,projection,projectionMethodId,sampling'
+      : 'assignments,candidateId,externalCell,projection,projectionMethodId,sampling'))
     problems.push('invalid-candidate-fields');
+  const interval = row.interval;
+  const validInterval = exact(interval,'fromEV,orbitalIndex,siteId,toEV') && id(interval.siteId) &&
+    Number.isSafeInteger(interval.orbitalIndex) && interval.orbitalIndex > 0 &&
+    Number.isFinite(interval.fromEV) && Number.isFinite(interval.toEV) && interval.fromEV < interval.toEV;
+  if (hasInterval && !validInterval) problems.push('invalid-energy-interval-or-orbital-selection');
   const declaration = row.sampling ?? {};
   const grid = declaration.grid;
   const line = grid?.kind === 'line-path';
@@ -38,14 +48,17 @@ async function inspectCandidate(selection, candidate, index, signal) {
     bands.every(n=>Number.isSafeInteger(n) && n >= 1) && new Set(bands).size === bands.length;
   if (!validBands) problems.push('missing-or-duplicate-band-identities');
 
-  let points;
+  let points, mesh;
   if (line) {
     if (exact(grid,'kind,points') && Array.isArray(grid.points) && grid.points.length >= 2 &&
         grid.points.length <= 128 && grid.points.every(xyz) && new Set(grid.points.map(pointKey)).size >= 2)
       points = grid.points;
     else problems.push('invalid-line-path');
   } else if (bulk) {
-    try { points = inspectPeriodicWeightedMesh(grid).points.map(p => p.fractionalReciprocal); }
+    try {
+      mesh = inspectPeriodicWeightedMesh(grid);
+      points = mesh.points.map(p => p.fractionalReciprocal);
+    }
     catch { problems.push('invalid-periodic-grid-or-weights'); }
   } else problems.push('unknown-sampling-kind');
 
@@ -106,14 +119,57 @@ async function inspectCandidate(selection, candidate, index, signal) {
   const weighted = [...sampled];
   if (!bulk) weighted.push(line ? 'line-path-has-no-bulk-quadrature' : 'weighted-mesh-required');
   const result = reasons => ({ status:reasons.length ? 'withheld' : 'review-only', reasons });
+  let integratedInterval = { status:'withheld', reasons:[...new Set([
+    ...(hasInterval ? [] : ['energy-interval-and-orbital-selection-required']),
+    ...weighted,
+    ...(inspected?.status === 'supplied-unverified' ? [] : ['compatible-total-spinor-projection-required']),
+    ...(validInterval && inspected?.basis?.ordered?.some(item => item.siteId === interval.siteId &&
+      item.orbitalIndex === interval.orbitalIndex) ? [] : validInterval ? ['selected-site-orbital-not-in-bound-basis'] : [])
+  ])] };
+  if (!integratedInterval.reasons.length && mesh && inspected?.status === 'supplied-unverified') {
+    stop(signal);
+    const pointWeights = new Map(mesh.points.map(point => [pointKey(point.fractionalReciprocal),point.weight]));
+    const selectedBasis = inspected.basis.ordered.find(item => item.siteId === interval.siteId &&
+      item.orbitalIndex === interval.orbitalIndex);
+    const siteBasis = inspected.basis.ordered.filter(item => item.siteId === interval.siteId);
+    let totalStatesPerCell = 0, selectedStatesPerCell = 0, siteStatesPerCell = 0;
+    let projectedStatesPerCell = 0, omittedStatesPerCell = 0;
+    for (const entry of entries) {
+      stop(signal);
+      if (entry.energy < interval.fromEV || entry.energy >= interval.toEV) continue;
+      const weight = pointWeights.get(pointKey(entry.k));
+      if (!Number.isFinite(weight)) { integratedInterval = { status:'withheld', reasons:['missing-mesh-quadrature-weight'] }; break; }
+      totalStatesPerCell += weight;
+      selectedStatesPerCell += weight * entry.fractions[selectedBasis.orbitalIndex - 1];
+      siteStatesPerCell += weight * siteBasis.reduce((sum,item) => sum + entry.fractions[item.orbitalIndex - 1],0);
+      projectedStatesPerCell += weight * entry.total;
+      omittedStatesPerCell += weight * entry.omittedWeight;
+    }
+    if (!integratedInterval.reasons.length) {
+      const residualStatesPerCell = totalStatesPerCell - projectedStatesPerCell - omittedStatesPerCell;
+      integratedInterval = { status:'integrated-unverified', convention:'lower-inclusive-upper-exclusive',
+        energy:{unit:'eV',zero:declaration.energyZero,from:interval.fromEV,to:interval.toEV},
+        selection:{siteId:interval.siteId,orbitalIndex:interval.orbitalIndex,label:selectedBasis.label},
+        provenance:{structureId:selection.structure.id,structureSHA256:selection.structureSHA256,
+          methodId:declaration.methodId,calculationId:declaration.calculationId,fileSHA256:declaration.fileSHA256,
+          candidateId,candidateSHA256,pack:{...selection.pack},
+          spinRepresentation:declaration.spinRepresentation,wavevectorConvention:declaration.wavevectorConvention,
+          grid:{shape:[...mesh.shape],pointCount:mesh.points.length,weightsNormalized:true}},
+        integratedStatesPerCell:{total:totalStatesPerCell,selectedOrbital:selectedStatesPerCell,
+          selectedSite:siteStatesPerCell,allDeclaredOrbitals:projectedStatesPerCell,
+          omittedProjection:omittedStatesPerCell,signedResidual:residualStatesPerCell},
+        semantics:'Weighted sum over supplied states inside the selected interval and declared band window; this is not a density of states, complete-spectrum claim, solver result or physical qualification.' };
+    }
+  }
   return { index, candidateId, sampling:line ? 'line-path' : bulk ? 'periodic-3d-mesh' : 'unknown',
-    candidateSHA256:await fingerprint(candidate), sourceDigest:digest(source?.fileSHA256) ? source.fileSHA256 : null,
+    candidateSHA256, sourceDigest:digest(source?.fileSHA256) ? source.fileSHA256 : null,
     inspectedRows:entries.length, expectedPairs:expected, missingPairs:missing, outsidePairs:outside,
     missingExamples, undeclaredRowIndices,
     declaredSampleCount:points?.length ?? null, omittedProjectionWeightPresent:entries.some(e=>e.omittedWeight > 0),
     completeDegenerateGroups:inspected?.groups?.length ?? 0, sampledProjections:result(sampled),
     weightedWindow:result(weighted), totalDOS:result([...weighted,'complete-state-count-and-dos-product-required']),
     projectedDOS:result([...weighted,'bound-prebinned-partials-required']),
+    integratedInterval,
     realSpace:result([...sampled,'independent-state-or-wannier-grid-required']),
     bulkMotion:result([...weighted,'validated-velocity-or-hamiltonian-evidence-required']) };
 }
@@ -122,9 +178,10 @@ async function inspectCandidate(selection, candidate, index, signal) {
 export async function inspectPeriodicOrbitalCoverage(input, signal) {
   stop(signal);
   inspectJson(input,limits);
-  if (!exact(input,'candidates,selection') || !Array.isArray(input.candidates) ||
-      !input.candidates.length || input.candidates.length > 32) fail();
-  const { selection, candidates } = input;
+  const request = JSON.parse(JSON.stringify(input));
+  if (!exact(request,'candidates,selection') || !Array.isArray(request.candidates) ||
+      !request.candidates.length || request.candidates.length > 32) fail();
+  const { selection, candidates } = request;
   if (!exact(selection,'methodId,pack,structure,structureSHA256') || !id(selection.structure?.id) ||
       !id(selection.methodId) || !digest(selection.structureSHA256) || !id(selection.pack?.id) ||
       !label(selection.pack.version) || !digest(selection.pack.manifestSHA256) ||

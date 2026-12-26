@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { inspectDeclaredBandRows } from '../packages/data/src/retained-cell-correspondence.ts';
+import { sha256Text } from '../packages/chains/src/sha256.ts';
 import { inspectPeriodicOrbitalCoverage, dispatchPeriodicOrbitalCoverageAgent }
   from '../packages/sdk/src/periodic-orbital-coverage.mjs';
 
@@ -50,6 +51,8 @@ test('binds each ordered row to the selected exact structure, including later re
   assert.equal(result.rows[3].missingPairs,0);
   assert.equal(result.rows[3].weightedWindow.status,'review-only');
   assert.equal(result.rows[3].weightedWindow.values,undefined);
+  assert.equal(result.rows[3].integratedInterval.status,'withheld');
+  assert.ok(result.rows[3].integratedInterval.reasons.includes('energy-interval-and-orbital-selection-required'));
   assert.equal(result.rows[3].sourceDigest,'c'.repeat(64));
   assert.notEqual(result.rows[3].candidateSHA256,result.rows[2].candidateSHA256);
   assert.equal(result.rows[3].omittedProjectionWeightPresent,true);
@@ -59,6 +62,51 @@ test('binds each ordered row to the selected exact structure, including later re
   const response=await dispatch(sample);
   assert.deepEqual(response.value,result);
   assert.doesNotMatch(JSON.stringify(response),/private annotation|fractions|synthetic-site|fileSHA256/);
+});
+
+test('integrates a selected orbital and site over a complete weighted mesh interval with bound provenance', async () => {
+  const input=fixture(), candidate=input.candidates[0];
+  candidate.interval={siteId:'synthetic-site',orbitalIndex:1,fromEV:0,toEV:2};
+  const report=(await inspectPeriodicOrbitalCoverage(input)).rows[0].integratedInterval;
+  assert.equal(report.status,'integrated-unverified');
+  assert.deepEqual(report.energy,{unit:'eV',zero:'synthetic-zero',from:0,to:2});
+  assert.deepEqual(report.integratedStatesPerCell,{total:0.25,selectedOrbital:0.0625,selectedSite:0.0625,
+    allDeclaredOrbitals:0.0625,omittedProjection:0.1875,signedResidual:0});
+  assert.deepEqual(report.provenance,{structureId:'fixture:one',structureSHA256:'a'.repeat(64),methodId:'method:example',
+    calculationId:'synthetic-only',fileSHA256:'c'.repeat(64),candidateId:'example',candidateSHA256:report.provenance.candidateSHA256,
+    pack:input.selection.pack,spinRepresentation:'total-spinor-no-axis',wavevectorConvention:'fractional-reciprocal-3d',
+    grid:{shape:[2,2,2],pointCount:8,weightsNormalized:true}});
+  assert.equal(report.provenance.candidateSHA256.length,64);
+});
+
+test('snapshots selected source and interval before asynchronous fingerprinting', async () => {
+  const input=fixture(), candidate=input.candidates[0];
+  candidate.interval={siteId:'synthetic-site',orbitalIndex:1,fromEV:0,toEV:2};
+  const expectedCandidateSHA256=await sha256Text(JSON.stringify(candidate));
+  const pending=inspectPeriodicOrbitalCoverage(input);
+  candidate.interval.toEV=7;
+  candidate.projection.sourceEvidence.calculationId='mutated-after-call';
+  input.selection.structureSHA256='d'.repeat(64);
+  input.selection.methodId='mutated-method';
+  const report=(await pending).rows[0].integratedInterval;
+  assert.equal(report.energy.to,2);
+  assert.equal(report.provenance.calculationId,'synthetic-only');
+  assert.equal(report.provenance.structureSHA256,'a'.repeat(64));
+  assert.equal(report.provenance.methodId,'method:example');
+  assert.equal(report.provenance.candidateSHA256,expectedCandidateSHA256);
+});
+
+test('withholds interval integration for paths, partial k-band data and unbound orbital choices', async () => {
+  const input=fixture(), candidate=input.candidates[0];
+  candidate.interval={siteId:'synthetic-site',orbitalIndex:1,fromEV:0,toEV:2};
+  candidate.sampling.grid={kind:'line-path',points:candidate.projection.rows.map(row=>row.k)};
+  assert.ok((await inspectPeriodicOrbitalCoverage(input)).rows[0].integratedInterval.reasons.includes('line-path-has-no-bulk-quadrature'));
+  candidate.sampling.grid=fixture().candidates[0].sampling.grid;
+  candidate.projection.rows.pop();
+  assert.ok((await inspectPeriodicOrbitalCoverage(input)).rows[0].integratedInterval.reasons.includes('missing-k-band-pairs'));
+  candidate.projection.rows=fixture().candidates[0].projection.rows;
+  candidate.interval.orbitalIndex=2;
+  assert.ok((await inspectPeriodicOrbitalCoverage(input)).rows[0].integratedInterval.reasons.includes('selected-site-orbital-not-in-bound-basis'));
 });
 
 test('differentiates incomplete state windows from a valid normalized mesh', async () => {
@@ -164,7 +212,7 @@ test('owned workbench shares one exact-selection intake across coverage, transpo
   assert.match(view,/row\.missingExamples\.map\(pair => pair\.pointIndex \+ '\/' \+ pair\.band\)/);
   assert.match(view,/line-path samples do not provide bulk quadrature/i);
   assert.match(view,/Weighted mesh coverage/);
-  assert.match(view,/No energy interval was evaluated/);
+  assert.match(view,/Weighted states per cell/);
   assert.match(view,/Line paths do not establish bulk integration/);
   assert.match(view,/time dynamics remain a separate withheld question/i);
   assert.match(html,/data-part="periodic-review-kind"/);

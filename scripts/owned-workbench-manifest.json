@@ -487,7 +487,7 @@
     },
     {
       "path": "packages/sdk/src/periodic-orbital-coverage.mjs",
-      "sha256": "08d4ec214262ec2ef23aa9b127606806168cc6befd1afd87e368ddb1daa841e7"
+      "sha256": "3773d23e18f9bf00869b3df5a2dd29f8028f9f49d895f694b9f682220e40ede5"
     },
     {
       "path": "apps/headless/commands/pubchem-identity.mjs",
@@ -1435,7 +1435,7 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "sha256": "431df85c44941c081e12eb3e8089d52fda566d84033abf3245504bb7e4067965"
+      "sha256": "9af85e78884e3fe587af7c14b27eeb983c61e9e13fb9ec095b637feabfeb2e8e"
     },
     {
       "path": "apps/web/owned-workbench/electron-motion-inspector.mjs",

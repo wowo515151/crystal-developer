@@ -77,10 +77,24 @@ export function mountRetainedPlaneView(root, host) {
       for (const [name, item] of [['Sampled projections', row.sampledProjections], ['Weighted mesh coverage', row.weightedWindow],
         ['Total DOS', row.totalDOS], ['Projected DOS', row.projectedDOS], ['Real-space state', row.realSpace], ['Bulk motion', row.bulkMotion]])
         lines.push(name + ': ' + item.status + (item.reasons.length ? ' · ' + item.reasons.join('; ') : ''));
+      const interval = row.integratedInterval;
+      if (interval.status === 'integrated-unverified') {
+        lines.push('Integrated interval: ' + interval.energy.from + ' ≤ E < ' + interval.energy.to + ' eV relative to ' + interval.energy.zero +
+          ' · site ' + interval.selection.siteId + ' orbital ' + interval.selection.orbitalIndex + ' (' + interval.selection.label + ')');
+        lines.push('Weighted states per cell: total ' + interval.integratedStatesPerCell.total +
+          ' · selected orbital ' + interval.integratedStatesPerCell.selectedOrbital +
+          ' · selected site ' + interval.integratedStatesPerCell.selectedSite +
+          ' · all declared orbitals ' + interval.integratedStatesPerCell.allDeclaredOrbitals +
+          ' · omitted projection ' + interval.integratedStatesPerCell.omittedProjection +
+          ' · signed residual ' + interval.integratedStatesPerCell.signedResidual);
+        lines.push('Source: calculation ' + interval.provenance.calculationId + ' · file SHA-256 ' + interval.provenance.fileSHA256 +
+          ' · grid ' + interval.provenance.grid.shape.join('×') + ' (' + interval.provenance.grid.pointCount + ' points)');
+        lines.push(interval.semantics);
+      } else lines.push('Integrated interval: ' + interval.status + (interval.reasons.length ? ' · ' + interval.reasons.join('; ') : ''));
       if (row.sampling === 'line-path')
         lines.push('Line-path samples do not provide bulk quadrature; weighted mesh coverage is withheld.');
       else if (row.sampling === 'periodic-3d-mesh')
-        lines.push('Periodic mesh coverage was checked from declared weights and point/band pairs. No energy interval was evaluated; this does not validate source or physical interpretation.');
+        lines.push('Periodic mesh coverage and any requested interval use the declared weights and point/band pairs. Provenance claims remain caller supplied; physical interpretation is unverified.');
     }
     el('periodic-coverage-report').textContent = lines.join('\n');
   }

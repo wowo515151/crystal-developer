@@ -73,6 +73,24 @@ Each point has `fractionalReciprocal` and a positive `weight`. The shared
 validator requires a complete regular periodic product grid with normalized
 weights. An irreducible wedge needs a separately reviewed convention.
 
+To integrate one selected site's orbital over an energy interval, add this
+optional field to that candidate:
+
+```js
+interval: { siteId: 'site-1', orbitalIndex: 2, fromEV: -1, toEV: 1 }
+```
+
+The lower edge is included and the upper edge excluded. Integration is emitted
+only for the v2 exclusive total-spinor projection after the same reader has
+validated its ordered binding, source declarations, selected basis row, full
+weighted mesh and every declared k/band pair. It sums each accepted row's
+fraction times its mesh weight inside the interval. The result includes total
+states in the interval, the selected orbital and site, all declared orbital
+weight, omitted projection weight, and their signed state-count residual. It
+also binds the result to the request digest, structure and pack, calculation,
+electronic file digest, method, energy zero, spin representation and grid.
+These are caller-supplied declarations and remain unverified.
+
 ## Read each output separately
 
 A candidate keeps its input index, ID and request-local content hash. The
@@ -87,10 +105,13 @@ complete physical spectrum from a complete declared window.
 `sampledProjections` can reach `review-only` for matching declared path or
 mesh observations. `weightedWindow` is a legacy field name for complete
 weighted-mesh point/band coverage: `review-only` means its declared mesh and
-rows are complete, not that an energy interval was selected or integrated.
-No window values are calculated. Neither status produces a density of states.
-Use the separate spectral
-reader for bound pre-binned totals and partials. Real-space inspection
+rows are complete. A requested `integratedInterval` then provides a weighted
+sum of supplied state fractions inside the selected interval and declared
+band window. It is not a density of states, complete-spectrum statement or
+solver result. Omit the interval field to get a specific withholding reason.
+`totalDOS` and `projectedDOS` remain withheld because this contract does not
+construct a spectral density or histogram. Use the separate spectral reader
+for bound pre-binned totals and partials. Real-space inspection
 requires independent grid evidence. Motion needs separately validated
 velocity or Hamiltonian data. Every report admits zero models.
 
