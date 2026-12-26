@@ -125,6 +125,12 @@ failure, physical separation and scientific solver restart remain untested.
 Run `node --test tests/study-checkpoint-sqlite.test.mjs` with the project
 Node runtime. It uses the pinned JVASP-1002 site inventory and periodic axes,
 obtains the expected receipt from a separate clean run, interrupts a writer
-after a committed save and resumes the branches from a second process.
-It covers two connections, permission changes, external transactions, a stale
-writer and modified stored text. It makes no power-loss or solver restart claim.
+after a committed save and resumes the branches from a second process. The
+restored cell is reauthorized against host state; changed source or permission
+identity rejects the checkpoint. A branch-level denial leaves its independent
+sibling available, and the following attempt resumes from the renewed retained
+cell checkpoint. Imported checkpoint content never supplies permission. It also
+covers two connections, missing receipts, storage permission withdrawal,
+external transactions, a stale writer and modified stored text. This is a
+bounded project-pack inventory and process-exit proof; it makes no power-loss,
+solver restart, production custody or scientific qualification claim.

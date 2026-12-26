@@ -76,6 +76,11 @@ if (process.argv[2]==='unconfirmed') {
     const denied=studyCheckpointSlot(peer,'Silicon',()=>false);
     const resume=store.read(first.custody);
     assert.equal(resume.text,first.text);
+    await assert.rejects(runCheckpointedStudy(plan,{...attempt('ChangedSource'),sourceSHA256:sha('changed source')},
+      host(store.publisher(first.custody)),resume),{code:'STALE_CHECKPOINT'});
+    await assert.rejects(runCheckpointedStudy(plan,{...attempt('ChangedPermission'),
+      permissionsSHA256:sha('changed live selection')},host(store.publisher(first.custody)),resume),
+      {code:'STALE_CHECKPOINT'});
     assert.throws(()=>denied.read(first.custody),{code:'PERMISSION_DENIED'});
     assert.throws(()=>store.read(first.custody,AbortSignal.abort()),{code:'CANCELLED'});
     assert.throws(()=>denied.publisher()(last.text,last.custody,last.prior),{code:'PERMISSION_DENIED'});
@@ -125,10 +130,38 @@ if (process.argv[2]==='unconfirmed') {
     assert.throws(()=>guarded.reconcile(AbortSignal.abort()),{code:'CANCELLED'});
     const restricted=guardedStudySlot(data,ledger,'Silicon',({action})=>action!=='reconcile-receipt');
     assert.throws(()=>restricted.reconcile(),{code:'PERMISSION_DENIED'});
-    const recovered=guarded.reconcile();
+    let recovered=guarded.reconcile();
     assert.equal(recovered.custody.attemptId,'Lost');
     assert.deepEqual(guarded.read(),recovered);
     assert.throws(()=>guarded.reconcile(),{code:'NO_PENDING_RECEIPT'});
+    const changedPermissionAttempt={...attempt('ChangedPermission'),
+      permissionsSHA256:sha('different live permission identity')};
+    await assert.rejects(runCheckpointedStudy(plan,changedPermissionAttempt,
+      host(guarded.publisher(recovered.custody)),recovered),{code:'STALE_CHECKPOINT'});
+    const authorizationRequests=[];
+    const revokedHost={
+      invoke,
+      authorize(request) {
+        authorizationRequests.push({action:request.action,node:request.node.id,
+          binding:request.binding,artifactSHA256:request.artifactSHA256});
+        // Cell reuse was re-approved from current host state. Revoke only the
+        // Periodic branch; the independent Sites branch remains authorized.
+        return request.action==='reuse' ? request.node.id==='Cell'
+          : request.node.id==='Sites';
+      },
+      publish:guarded.publisher(recovered.custody)
+    };
+    const partial=await runCheckpointedStudy(plan,attempt('PermissionRefresh'),revokedHost,recovered);
+    assert.deepEqual(partial.reused,['Cell']);
+    assert.deepEqual(partial.dispatched,['Sites']);
+    assert.equal(authorizationRequests.some(row=>row.action==='execute'&&row.node==='Periodic'),true);
+    assert.equal(authorizationRequests.some(row=>row.action==='execute'&&row.node==='Summary'),false);
+    assert.equal(authorizationRequests.every(row=>row.binding.sourceSHA256===sourceSHA256),true);
+    assert.equal(authorizationRequests.every(row=>row.artifactSHA256===null ||
+      /^[a-f0-9]{64}$/.test(row.artifactSHA256)),true);
+    recovered=guarded.read();
+    assert.equal(recovered.custody.attemptId,'PermissionRefresh');
+    assert.deepEqual(JSON.parse(recovered.text).completed.map(row=>row.id),['Cell']);
     const stale=guarded.publisher(recovered.custody);
     const denied=guardedStudySlot(data,ledger,'Silicon',({action})=>action!=='publish');
     assert.throws(()=>denied.publisher(recovered.custody)(first.text,first.custody,null),{code:'PERMISSION_DENIED'});
