@@ -3,7 +3,9 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { MemoryProjectBackend, ProjectStore } from '../packages/projects/src/store.ts';
 import { createProjectResearchPackage, inspectProjectResearchPackageArtifacts, restoreOwnedProjectResearchPackageInert } from '../apps/headless/src/project-research-package.ts';
-import { createRetainedSpectralIntervalReport } from '../packages/sdk/src/retained-spectral-density-native.mjs';
+import { inspectDeclaredBandRows } from '../packages/data/src/retained-cell-correspondence.ts';
+import { inspectRetainedStructure } from '../apps/headless/src/retained-structure-host.ts';
+import { createRetainedSpectralIntervalReport, inspectRetainedSpectralDensity } from '../packages/sdk/src/retained-spectral-density-native.mjs';
 import { ResearchPackageError, validateResearchPackageJSON } from '../packages/projects/src/research-package.ts';
 import { canonical } from '../packages/imports/src/json.ts';
 import { sha256Text } from '../packages/chains/src/sha256.ts';
@@ -27,17 +29,35 @@ test('selected periodic report survives redacted package, inert reopen and exact
     manifestSHA256: '64dc0a10df82b2471a6eb12a56d08e7b1e8dca402094294ae7ed312d5dc1d1ec' }];
   await store.create('project:cd074-periodic-report', 'Selected periodic report fixture', document);
 
-  const report = await createRetainedSpectralIntervalReport({
-    schema: 'retained-spectral-density-inspection@1', status: 'prebinned-interval-inspected-unverified',
-    productSHA256: 'a'.repeat(64), selection: { structureId: 'JVASP-104', structureSHA256: 'b'.repeat(64) },
-    projectionReport: { binding: 'synthetic periodic basis binding' },
-    spectralDensityReport: { status: 'prebinned-interval-inspected-unverified', calculationId: 'calc:selected',
-      sourceFileSHA256: 'c'.repeat(64), spinRepresentation: 'total-spinor-no-axis',
-      energyReference: { unit: 'eV', zero: 'declared-zero' }, selected: { fromEV: -2, toEV: 0, siteId: 'site:1', orbitalIndex: 1 },
-      weightedGrid: { convention: 'fractional-reciprocal-3d-periodic-full-grid', shape: [2, 2, 2], pointCount: 8, weightsNormalized: true },
-      rows: [{ lowerEV: -2, upperEV: -1, totalStatesInBinPerCell: 2, selectedStatesInBinPerCell: 0.5 },
-        { lowerEV: -1, upperEV: 0, totalStatesInBinPerCell: 3, selectedStatesInBinPerCell: 1 }] }
-  });
+  const listing = await inspectRetainedStructure({ operation: 'list' });
+  const retained = await inspectRetainedStructure({ operation: 'inspect', structureId: listing.structures[0].structureId });
+  const structure = retained.structure, originalRecord = structure.provenance.sources[0].originalRecord;
+  const externalCell = { structureId: structure.id, sourceRecord: originalRecord, periodic: structure.periodic,
+    lattice: { unit: 'angstrom', convention: 'row_vectors', vectors: structure.lattice.vectors },
+    sites: structure.sites.map(site => ({ id: site.id, element: site.species[0].element, fractional: site.fractional })) };
+  const assignments = structure.sites.map((site, index) => ({ orbitalIndex: index + 1, siteId: site.id, externalSite: index + 1,
+    label: 'synthetic-orbital-' + (index + 1), evidence: 'synthetic mapping only' }));
+  const basis = inspectDeclaredBandRows(structure, retained, externalCell, assignments);
+  const projection = { binding: basis.binding, convention: 'spinor-total-fractions@2', energyUnit: 'eV', energyZero: 'synthetic-zero',
+    projectionSemantics: 'exclusive-total-spinor-fractions', rows: [{ k: [0, 0, 0], band: 1, energy: -0.5,
+      fractions: assignments.map((_, index) => index === 0 ? 0.4 : 0) }],
+    sourceEvidence: { calculationId: 'calc:selected-periodic', fileSHA256: 'c'.repeat(64), note: 'synthetic note omitted' },
+    spinRepresentation: 'total-spinor-no-axis', wavevectorConvention: 'fractional-reciprocal-3d' };
+  const gridPoints = [];
+  for (const x of [-0.5, 0]) for (const y of [-0.5, 0]) for (const z of [-0.5, 0])
+    gridPoints.push({ fractionalReciprocal: [x, y, z], weight: 1 / 8 });
+  const product = { schema: 'declared-prebinned-crystal-spectral-density@1',
+    semantics: 'total-and-exclusive-diagonal-partial-states-per-eV-per-cell', structureId: structure.id,
+    structureSHA256: retained.structureSHA256, pack: retained.pack, binding: basis.binding,
+    calculationId: 'calc:selected-periodic', sourceFileSHA256: 'c'.repeat(64), spinRepresentation: 'total-spinor-no-axis',
+    energy: { unit: 'eV', zero: 'synthetic-zero', edgesEV: [-2, -1, 0, 1] },
+    grid: { kind: 'periodic-3d-mesh', shape: [2, 2, 2], points: gridPoints },
+    totalStatesPerEVPerCell: [1, 2, 3], partials: [{ siteId: assignments[0].siteId, orbitalIndex: 1, statesPerEVPerCell: [0.2, 0.3, 0.4] }] };
+  const request = { fromEV: -2, toEV: 0, siteId: assignments[0].siteId, orbitalIndex: 1 };
+  const sdkReport = await inspectRetainedSpectralDensity({ structureId: structure.id, structureSHA256: retained.structureSHA256,
+    pack: retained.pack, externalCell, assignments, projection, product, request });
+  assert.equal(sdkReport.status, 'prebinned-interval-inspected-unverified');
+  const report = await createRetainedSpectralIntervalReport(sdkReport);
   const value = JSON.parse(JSON.stringify(report));
   const source = document.source;
   const provenance = { origin: 'synthetic_fixture', extraction: 'derived', review: 'validated_schema', phaseMatch: 'unresolved',
@@ -69,9 +89,9 @@ test('selected periodic report survives redacted package, inert reopen and exact
   assert.equal(inner.summary.id, summary.id);
   assert.equal(inner.value.schema, 'crystal-supplied-spectral-interval-report@1');
   assert.deepEqual(inner.value.rows.map(row => [row.lowerEV, row.upperEV, row.totalStatesInBinPerCell,
-    row.selectedStatesInBinPerCell, row.omittedStatesInBinPerCell]), [[-2, -1, 2, 0.5, 1.5], [-1, 0, 3, 1, 2]]);
-  assert.deepEqual(inner.value.integrated, { totalStatesPerCell: 5, selectedStatesPerCell: 1.5,
-    omittedStatesPerCell: 3.5, omittedFraction: 0.7 });
+    row.selectedStatesInBinPerCell, row.omittedStatesInBinPerCell]), [[-2, -1, 1, 0.2, 0.8], [-1, 0, 2, 0.3, 1.7]]);
+  assert.deepEqual(inner.value.integrated, { totalStatesPerCell: 3, selectedStatesPerCell: 0.5,
+    omittedStatesPerCell: 2.5, omittedFraction: 2.5 / 3 });
   const reportText = JSON.stringify(inner.value);
   for (const forbidden of ['fractionalReciprocal', 'statesPerEVPerCell', 'sourceEvidence', 'pack', 'note', 'handle', 'https://'])
     assert.equal(reportText.includes(forbidden), false, `portable report included redacted field ${forbidden}`);
