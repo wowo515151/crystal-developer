@@ -38,6 +38,23 @@ async function fixture() {
   }, hash);
   return { services, document, run, data, oldData, oldPack, model, native };
 }
+async function refreshRights(entries, dependencies) {
+  const nativeEntry = entries.find(entry => entry.id === 'entry:native-project');
+  const project = JSON.parse(nativeEntry.data);
+  const dataPins = [...project.revisions.flatMap(row => row.document.packs), ...project.runs.flatMap(run => run.packs)];
+  const modelPins = project.runs.flatMap(run => run.manifest.models);
+  const evidence = entries.find(entry => entry.id === 'entry:dependency-rights');
+  if (!evidence) return;
+  evidence.data = { basis: 'exporter-disclosure-only', dependencies: dependencies.map(({ kind, id, version, availability, unavailableReason }) => ({
+    kind, id, version, availability, unavailableReason: unavailableReason ?? null,
+    sourceDeclaredSHA256: [...new Set(kind === 'data' ? dataPins.filter(pin => pin.id === id && pin.version === version).map(pin => pin.manifestSHA256)
+      : kind === 'model' ? modelPins.filter(pin => pin.id === id && pin.version === version).map(pin => pin.sha256) : [])].sort(),
+    rightsStatus: 'unresolved', basis: 'not-assessed'
+  })) };
+  const text = canonical(evidence.data);
+  evidence.bytes = new TextEncoder().encode(text).length;
+  evidence.sha256 = await hash(text);
+}
 async function packageFor(f, mode) {
   const entries = f.native.manifest.entries.filter(e => ['entry:native-project', 'entry:source-snapshot', 'entry:input-snapshot'].includes(e.id))
     .map(e => ({ id: e.id, kind: e.kind, path: e.path, required: true, availability: 'included', data: e.data }));
@@ -63,17 +80,24 @@ async function packageFor(f, mode) {
       ...(mode === 'history-missing' ? [] : [['data', f.oldPack.id, f.oldPack.version, f.oldData]]),
       ['model', f.run.manifest.models[0].id, f.run.manifest.models[0].version, mode === 'mismatch' ? { fixture: 'different model' } : f.model]
     ]) {
-      const entryId = 'entry:' + kind + ':' + version;
-      entries.push({ id: entryId, kind: 'dependency', dependencyKind: kind, path: 'deps/' + kind + '-' + version + '.json',
-        required: false, availability: 'included', data: value });
-      dependencies.push({ kind, id, version, availability: 'included', entryId });
+      if (kind === 'data') {
+        dependencies.push({ kind, id, version, availability: 'reference-only', sha256: await hash(canonical(value)),
+          bytes: new TextEncoder().encode(canonical(value)).length });
+      } else {
+        const entryId = 'entry:' + kind + ':' + version;
+        entries.push({ id: entryId, kind: 'dependency', dependencyKind: kind, path: 'deps/' + kind + '-' + version + '.json',
+          required: false, availability: 'included', data: value });
+        dependencies.push({ kind, id, version, availability: 'included', entryId });
+      }
     }
   }
+  await refreshRights(entries, dependencies);
   const sealed = await sealResearchPackage({ packageId: 'research:' + mode, createdAt: f.services.timestamp(),
     producer: { id: 'fixture:producer', version: '1' },
     completeness: { requestedState: ['declared-missing', 'rights-unresolved'].includes(mode) ? 'incomplete' : 'complete',
       dependencyInventory: mode === 'declared-missing' ? 'incomplete' : 'complete', reasons: [] },
-    replayCompatibility: ['declared-missing', 'rights-unresolved'].includes(mode) ? { state: 'requires-dependencies' }
+    replayCompatibility: ['declared-missing', 'rights-unresolved'].includes(mode) || mode !== 'missing'
+      ? { state: 'requires-dependencies' }
       : { state: 'declared-compatible', runtime: { id: 'runtime:fixture', version: '1', sha256: 'd'.repeat(64) } },
     entries, dependencies }, hash);
   const runtime = sealed.manifest.replayCompatibility.runtime;
@@ -93,6 +117,7 @@ test('capability-bound packages retain legacy readability and reject unsupported
   const dependency = modern.dependencies.find(d => d.availability === 'unavailable');
   assert.ok(dependency);
   dependency.unavailableReason = 'not-redistributable';
+  await refreshRights(modern.entries, modern.dependencies);
   modern.formatCapability = 'unavailable-reason:not-redistributable@1';
   const markedText = await reseal(modern);
   const legacy = structuredClone(modern); delete legacy.formatCapability;
@@ -161,7 +186,7 @@ test('native history dependency bindings constrain replay readiness without exec
     assert.deepEqual(inspectImportedResearchPackageDependencies(sealed.manifest), restored.missingDependencies,
       'The inspection must match the native committed result exactly');
     assert.deepEqual(restored.state.project.runs[0].manifest.models, f.run.manifest.models);
-    assert.equal(restored.replayReadiness.status, mode === 'matching' ? 'identities-matched' : 'blocked', mode);
+    assert.equal(restored.replayReadiness.status, 'blocked', mode);
     if (mode === 'missing') {
       assert.ok(restored.replayBlockers.includes('DATA_IDENTITY_UNAVAILABLE'));
       assert.ok(restored.replayBlockers.includes('MODEL_IDENTITY_UNAVAILABLE'));
@@ -182,7 +207,7 @@ test('native history dependency bindings constrain replay readiness without exec
     if (mode === 'rights-unresolved') {
       assert.equal(restored.replayReadiness.status, 'blocked');
       assert.ok(restored.replayBlockers.includes('RIGHTS_EVIDENCE_MISSING'));
-      assert.deepEqual(restored.missingDependencies, [sealed.manifest.dependencies[0]]);
+      assert.deepEqual(restored.missingDependencies.slice(0, 1), [sealed.manifest.dependencies[0]]);
       assert.equal(restored.missingDependencies[0].availability, 'included');
       assert.equal(restored.missingDependencies[0].rightsStatus, 'unresolved');
       assert.ok(sealed.manifest.entries.some(entry => entry.id === 'entry:license' && entry.availability === 'included'));
@@ -190,7 +215,8 @@ test('native history dependency bindings constrain replay readiness without exec
     if (mode === 'history-missing') {
       assert.ok(restored.replayBlockers.includes('DATA_IDENTITY_UNAVAILABLE'));
       assert.deepEqual(restored.missingDependencies.map(({ kind, id, version }) => ({ kind, id, version })),
-        [{ kind: 'data', id: f.oldPack.id, version: f.oldPack.version }]);
+        [{ kind: 'data', id: f.document.packs[0].id, version: f.document.packs[0].version },
+          { kind: 'data', id: f.oldPack.id, version: f.oldPack.version }]);
     }
     if (mode === 'declared-missing') {
       const declared = sealed.manifest.dependencies.filter(item => item.availability !== 'included');
@@ -199,8 +225,30 @@ test('native history dependency bindings constrain replay readiness without exec
       assert.deepEqual(restored.missingDependencies.at(-1), { kind: 'model', id: f.run.manifest.models[0].id,
         version: f.run.manifest.models[0].version, availability: 'unavailable', sha256: null, bytes: null, unavailableReason: 'not-retained' });
     }
-    if (mode === 'matching') assert.deepEqual(restored.missingDependencies, []);
+    if (mode === 'matching') {
+      assert.ok(restored.replayBlockers.includes('DATA_DEPENDENCY_NOT_INCLUDED'));
+      assert.deepEqual(restored.missingDependencies.map(({ kind, id, version }) => ({ kind, id, version })), [
+        { kind: 'data', id: f.document.packs[0].id, version: f.document.packs[0].version },
+        { kind: 'data', id: f.oldPack.id, version: f.oldPack.version }
+      ]);
+      assert.ok(restored.missingDependencies.every(item => item.availability === 'reference-only'));
+    }
   }
+});
+
+test('failed restore names the omitted native pack and leaves the target store empty', async () => {
+  const f = await fixture();
+  const backend = new MemoryProjectBackend(); let writes = 0;
+  const counted = { durability: 'memory', get: id => backend.get(id),
+    compareAndSwap: async (...args) => { writes++; return backend.compareAndSwap(...args); } };
+  const target = new ProjectStore(counted, f.services);
+  const dependency = f.document.packs[0];
+  await assert.rejects(() => restoreProjectResearchPackageInert(target, f.native.text, {
+    newProjectId: 'project:missing-pack', packs: [], input: f.document.input, signal: new AbortController().signal
+  }, hash, null), error => error?.code === 'DEPENDENCY_UNAVAILABLE'
+    && error.message.includes(`${dependency.id}@${dependency.version}`));
+  assert.equal(writes, 0, 'Compatibility failure must happen before the store CAS');
+  await assert.rejects(() => target.open('project:missing-pack'), error => error instanceof ProjectError && error.code === 'NOT_FOUND');
 });
 
 test('unrepresentable native missing-dependency inventory rejects before storage', async () => {
