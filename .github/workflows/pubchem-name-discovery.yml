@@ -1,0 +1,79 @@
+name: PubChem molecular name discovery
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        required: true
+        type: string
+      probe_id:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  discover:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'wowo515151/crystal-developer' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      vars.HOSTED_EXECUTION_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Retrieve the exact sparse first-party closure
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          [[ "$PROBE_ID" =~ ^[0-9a-f-]{36}$ && "${ImageVersion:-}" == 20261129.29.1 ]]
+          export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git init --template= .
+          git config core.hooksPath /dev/null
+          git config core.autocrlf false
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$EXPECTED_SHA"
+          git symbolic-ref HEAD refs/heads/qualification
+          git update-ref refs/heads/qualification FETCH_HEAD
+          git sparse-checkout init --no-cone
+          profile='solver-pipeline/hosted-pubchem-name-discovery/profile.json'
+          git sparse-checkout set --no-cone "/$profile"
+          git checkout --detach FETCH_HEAD
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'd6cbf415665ebf1e1642d021a3fe76578d758024270d2b9ee74e1bd7db02a2f6' ]]
+          jq -e '.version == 1 and (.files | length) == 9 and (.assets | length) == 0' "$profile" >/dev/null
+          paths=("/$profile")
+          while IFS= read -r file; do
+            [[ "$file" =~ ^(apps|packages|scripts|dataviewer|tests)/[A-Za-z0-9_./-]+$ || "$file" == LICENSE || "$file" == THIRD_PARTY_NOTICES ]]
+            [[ "$file" != *..* ]]
+            paths+=("/$file")
+          done < <(jq -r '.files[].path' "$profile")
+          paths+=("/.github/workflows/pubchem-name-discovery.yml")
+          git sparse-checkout set --no-cone "${paths[@]}"
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
+      - name: Verify pinned contract and perform the one query cohort
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          PROBE_ID: ${{ inputs.probe_id }}
+          RUNNER_SHA256: 11291e3a4e63af6b5a902cdcab330c99a9c3988e9ac17547719aeb24565ba93b
+        shell: bash
+        run: |
+          set -euo pipefail
+          node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
+          [[ -x "$node" ]]
+          export GIT_NO_LAZY_FETCH=1
+          runner=scripts/verify-pubchem-name-discovery.mjs
+          [[ "$(sha256sum "$runner" | cut -d ' ' -f 1)" == "$RUNNER_SHA256" ]]
+          "$node" scripts/verify-indexed-source-profile.mjs --profile solver-pipeline/hosted-pubchem-name-discovery/profile.json --commit "$EXPECTED_SHA" \
+            --workflow .github/workflows/pubchem-name-discovery.yml --runner "$runner" \
+            --runner-sha256 "$RUNNER_SHA256" --sha-pinned >/dev/null
+          "$node" --test tests/pubchem-name-discovery.test.mjs
+          RUN_PUBCHEM_NAME_DISCOVERY=true "$node" "$runner"

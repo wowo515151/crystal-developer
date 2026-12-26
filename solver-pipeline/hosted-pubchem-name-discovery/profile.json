@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "scope": "pubchem-name-discovery-query-only",
+  "test": "tests/pubchem-name-discovery.test.mjs",
+  "node": "24.22.3",
+  "files": [
+    {
+      "path": "dataviewer/clients/pubchem.mjs",
+      "sha256": "dee53d43d748480549146630f809d8880c737e2c1274d6ed0bd05e3f148fc5ae",
+      "bytes": 7872
+    },
+    {
+      "path": "dataviewer/clients/http.mjs",
+      "sha256": "252a24b97b9f17b34c97bb54b25a16f10ef20d9d43d7cf3b4957565045c6b349",
+      "bytes": 8434
+    },
+    {
+      "path": "dataviewer/clients/query.mjs",
+      "sha256": "61ddff8e4c08d8f5987555c950b90d09d2b31db2f7e96bf39d08d2e61dc89455",
+      "bytes": 6570
+    },
+    {
+      "path": "dataviewer/clients/pubchem-pacing.mjs",
+      "sha256": "fe45cd55a43a6584869e92d5051715d69edd33a9ffb08c7fb718217932bdbf3f",
+      "bytes": 180
+    },
+    {
+      "path": "dataviewer/clients/provider-pacing.mjs",
+      "sha256": "2a1a797be6dd20eadbfe8079e6f33f94b215c8f0971a0e4239e69f21e81890ad",
+      "bytes": 3192
+    },
+    {
+      "path": "scripts/verify-indexed-source-profile.mjs",
+      "sha256": "31aaa0d2fb30c14e18f02b879d705761a67f4b322b43a87a7f14b613d0c97347",
+      "bytes": 21105
+    },
+    {
+      "path": "scripts/verify-pubchem-name-discovery.mjs",
+      "sha256": "11291e3a4e63af6b5a902cdcab330c99a9c3988e9ac17547719aeb24565ba93b",
+      "bytes": 10143
+    },
+    {
+      "path": "tests/fixtures/molecular-selection-cohorts.json",
+      "sha256": "bd89b69ee2473b01d1d279f81872e967ad4f669e28f59b3d3382514adfb9d4f3",
+      "bytes": 4359
+    },
+    {
+      "path": "tests/pubchem-name-discovery.test.mjs",
+      "sha256": "858eda0d8a0abd29370a7ac8ed1800572116ebe466216039c9eedddd3e4c3da0",
+      "bytes": 3334
+    }
+  ],
+  "assets": []
+}

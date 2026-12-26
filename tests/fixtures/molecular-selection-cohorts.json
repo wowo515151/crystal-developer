@@ -1,0 +1,52 @@
+{
+  "schema": "crystaldeveloper.molecular-selection-cohorts@1",
+  "scope": "Predeclared query inventory only. Search, candidate identity, dimensionality, support, and scientific outcomes are unverified.",
+  "selectionPolicy": {
+    "queryTextIsNotIdentity": true,
+    "assignCIDOnlyFromVerifiedProviderCandidate": true,
+    "preserveCandidateOrderAndDuplicates": true,
+    "preserveUnavailableAndIdentityConflicts": true,
+    "challengeTagsDescribeRequestedSearchIntentOnly": true
+  },
+  "retainedCIDBaseline": {
+    "sourcePath": ".source/scripts/pubchem-chain-a-cohort.json",
+    "independentHoldoutAvailable": false,
+    "reason": "All locally verified CIDs in this inventory were already part of the retained six-record cohort. The separate 16-request hosted evidence retained aggregate counts, not exact ordered selections.",
+    "groups": [
+      { "id": "discovery", "role": "previously-observed-selection-inventory", "records": [
+        { "cid": "962", "label": "small-neutral" }, { "cid": "702", "label": "small-neutral-chain" }, { "cid": "241", "label": "neutral-aromatic-ring" }
+      ] },
+      { "id": "holdout", "role": "accounting-control-only; not an independent scientific holdout", "records": [
+        { "cid": "5234", "label": "ionic-multicomponent" }, { "cid": "223", "label": "charged-single-species" }, { "cid": "123591", "label": "large-cage-expected-geometry-limit" }
+      ] }
+    ]
+  },
+  "queryGroups": [
+    { "id": "discovery", "role": "predeclared-unverified-search-queries", "queries": [
+      { "text": "cyclobutane", "challengeTag": "ring" }, { "text": "cyclopentane", "challengeTag": "ring" },
+      { "text": "propan-1-ol", "challengeTag": "candidate-isomer" }, { "text": "propan-2-ol", "challengeTag": "candidate-isomer" },
+      { "text": "pyridine", "challengeTag": "heteroatom" }, { "text": "furan", "challengeTag": "heteroatom-ring" },
+      { "text": "ammonium ion", "challengeTag": "charged" }, { "text": "acetate ion", "challengeTag": "charged" },
+      { "text": "nitrobenzene", "challengeTag": "heteroatom-ring" }, { "text": "nitric oxide", "challengeTag": "open-shell-candidate" },
+      { "text": "methyl radical", "challengeTag": "open-shell-candidate" }, { "text": "oxygen molecule", "challengeTag": "open-shell-candidate" },
+      { "text": "xenon hexafluoride", "challengeTag": "element-coverage-candidate" }, { "text": "ethanol and water mixture", "challengeTag": "mixture-query" },
+      { "text": "toluene", "challengeTag": "ring" }, { "text": "phosphine", "challengeTag": "element-coverage-candidate" }
+    ] },
+    { "id": "holdout", "role": "predeclared-unverified-search-queries-held-out-from-discovery", "queries": [
+      { "text": "cyclopropane", "challengeTag": "ring" }, { "text": "cyclohexane", "challengeTag": "ring" },
+      { "text": "butan-1-ol", "challengeTag": "candidate-isomer" }, { "text": "butan-2-ol", "challengeTag": "candidate-isomer" },
+      { "text": "pyrrole", "challengeTag": "heteroatom-ring" }, { "text": "thiophene", "challengeTag": "heteroatom-ring" },
+      { "text": "sodium ion", "challengeTag": "charged" }, { "text": "nitrate ion", "challengeTag": "charged" },
+      { "text": "chlorobenzene", "challengeTag": "heteroatom-ring" }, { "text": "nitrogen dioxide", "challengeTag": "open-shell-candidate" },
+      { "text": "hydroxyl radical", "challengeTag": "open-shell-candidate" }, { "text": "ozone", "challengeTag": "open-shell-candidate" },
+      { "text": "boron trifluoride", "challengeTag": "element-coverage-candidate" }, { "text": "water and acetone mixture", "challengeTag": "mixture-query" },
+      { "text": "indole", "challengeTag": "heteroatom-ring" }, { "text": "silane", "challengeTag": "element-coverage-candidate" }
+    ] }
+  ],
+  "dimensionControls": [
+    { "requestedRecordType": "2d", "interpretation": "Count only if actual selected source declares 2D; never infer from query text." },
+    { "requestedRecordType": "3d", "interpretation": "Count only if actual selected source declares 3D and identity is checked." },
+    { "requestedRecordType": "unknown", "interpretation": "Retain unknown separately; never coerce it to 2D or 3D." }
+  ],
+  "independenceLimit": "The two query lists are distinct and predeclared. The holdout queries have not been searched; this does not claim independent acquired observations or scientific holdout results."
+}
