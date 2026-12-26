@@ -81,3 +81,45 @@ build and verify the exact resulting source and the deployed origin must be
 checked against its new receipt. No rollback or restoration was performed.
 The deployment and subsequent read-only audit do not close the full campaign
 or qualify later source changes.
+
+## Check a recorded deployment hold offline
+
+A reviewer can use [reviewHoldHistory](../scripts/campaign-hold-review.mjs)
+to reject an incomplete sequence before reviewing the original receipts. This
+pure function can never authorize launch. It reads no credentials, environment,
+clock or remote state. Existing refusals, rights checks and live gates still
+apply. The [fixture](../scripts/campaign-hold-review.test.mjs) uses invented
+identities and times for regression only.
+
+Supply an independently pinned release, expected custody, ordered JSON events,
+the review time and an independently chosen maximum age. Times are positive
+integer UTC milliseconds. Use only opaque public labels for owner, session
+and lease. Retain original records separately. A caller can forge these
+assertions, so verify authenticity and completeness independently.
+
+1. Use the manual publisher fields from [release binding](../scripts/release-binding.mjs),
+   plus project origin and base, release ID and SHA-256, inventory, lock and
+   a digest of the versioned dataset list. The verifier reuses
+   `assertPublisherArtifact`. Verify the underlying bytes and toolchain with
+   `assertReleaseBinding` separately. This review covers project Pages paths.
+2. Record an exclusive grant with a deadline. Record a drain with zero queued
+   and zero in-flight releases. A renewal must extend the deadline before it
+   expires. Preserve the exact owner, session and lease on every row.
+3. Record fresh successful origin, public API, model and import observations
+   in that order, followed by a final witness. Each must match the same
+   release and show continued exclusivity and empty queues. Review before
+   expiry and within the maximum age measured from drain. Every row must
+   explicitly attest that no independent block remains.
+4. After drift, owner loss, remediation, interruption, a race or expiry, stop
+   using prior results. Record confirmed cleanup of the old hold, sessions
+   and results. Require a new lease and session, repeat the drain and all
+   public checks, and independently pin the new target. A mismatch in the
+   original observations cannot be repaired by editing the record.
+
+Treat a rejected history as withheld. Even a consistent review always returns
+`authorized: false`. It cannot establish actual exclusion of competing jobs,
+availability of assets, cleanup, user consent or operational acceptance.
+
+A renewal after the previous witness needs another witness. A renewal never
+refreshes the observation age. The full [event shapes](../scripts/campaign-hold-review.test.mjs)
+show the synthetic ledger and the cleanup requirements.
