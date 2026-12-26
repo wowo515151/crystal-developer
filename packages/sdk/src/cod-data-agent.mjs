@@ -13,10 +13,10 @@ export async function dispatchCodDataAgent(text, { signal, fetchImpl } = {}) {
     inspectJson(request, { maxBytes: 2048, maxDepth: 5, maxNodes: 40, maxArrayLength: 16, maxProperties: 8 });
     if (!request || Array.isArray(request) || Object.keys(request).length !== 4 || request.protocolVersion !== 1 ||
       typeof request.requestId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$/u.test(request.requestId) ||
-      !['cod.data.search', 'cod.data.select'].includes(request.method) ||
       !Array.isArray(request.arguments) || request.arguments.length !== 1) throw fault('VALIDATION_FAILED');
     requestId = request.requestId;
     method = request.method;
+    if (!['cod.data.search', 'cod.data.select'].includes(method)) throw fault('METHOD_NOT_FOUND');
     if (signal?.aborted) throw fault('CANCELLED');
     const arg = request.arguments[0];
     if (!arg || typeof arg !== 'object' || Array.isArray(arg)) throw fault('VALIDATION_FAILED');
@@ -36,10 +36,15 @@ export async function dispatchCodDataAgent(text, { signal, fetchImpl } = {}) {
     inspectJson(response, { maxBytes: 2 * 1024 * 1024, maxDepth: 32, maxNodes: 100000, maxArrayLength: 4000, maxProperties: 128 });
     return JSON.stringify(response);
   } catch (error) {
-    const code = signal?.aborted || error?.kind === 'aborted' ? 'CANCELLED' :
+    const code = signal?.aborted || error?.kind === 'aborted' || error?.code === 'CANCELLED' ? 'CANCELLED' :
+      error?.code === 'METHOD_NOT_FOUND' ? 'METHOD_NOT_FOUND' :
+      error?.code === 'BUDGET_EXHAUSTED' || error?.kind === 'budget-exhausted' ? 'BUDGET_EXHAUSTED' :
       error?.code === 'RESOURCE_LIMIT' || error?.kind === 'response-too-large' ? 'RESOURCE_LIMIT' :
       error?.code === 'DEPENDENCY_UNAVAILABLE' ? 'DEPENDENCY_UNAVAILABLE' :
-      error?.kind && error.kind !== 'invalid-response' ? 'PROVIDER_UNAVAILABLE' : 'VALIDATION_FAILED';
+      error?.kind === 'authentication' ? 'AUTHENTICATION_REQUIRED' :
+      error?.kind === 'access-denied' ? 'ACCESS_DENIED' :
+      error?.kind && error.kind !== 'invalid-response' ? 'PROVIDER_UNAVAILABLE' :
+      error?.kind === 'invalid-response' ? 'PROVIDER_INVALID_RESPONSE' : 'VALIDATION_FAILED';
     return JSON.stringify({ protocolVersion: 1, requestId, method, ok: false,
       error: { code, message: 'COD data command unavailable.' } });
   }
