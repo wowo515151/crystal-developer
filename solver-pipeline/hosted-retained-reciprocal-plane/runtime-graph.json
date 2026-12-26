@@ -18,7 +18,7 @@
     "apps/headless/src/retained-state-density.ts": "0075f390ac09af53ff0e3935751a7d0e94b4e554017fd92c32367760ce14f42f",
     "apps/headless/src/retained-structure-host.ts": "21463e8344a5327c7eef325ad5b2b3636cb404c96b2e888cce72cd790e15e59a",
     "apps/web/owned-workbench/electron-motion-inspector.mjs": "e2046cf99661329e988b3030fdb2a5f8eaecb3d70de3253e894efa9d9d58b620",
-    "apps/web/owned-workbench/retained-plane-view.mjs": "f9edda4a2fbb947c8e2bd0f4c4baba9629a90c3e75583efc61d7c97c2f14373a",
+    "apps/web/owned-workbench/retained-plane-view.mjs": "431df85c44941c081e12eb3e8089d52fda566d84033abf3245504bb7e4067965",
     "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/compositions_000_ee73941431856fe4.json": "ee73941431856fe4605a41387b9c91159e76b974498b997d46406eaa3c6a69f5",
     "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/literature_9372468ea2c73fcd.json": "9372468ea2c73fcd1b1fb0adf6bb349c30e4a77996f94866ce6c5a526ff14042",
     "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/reference_9ef973f9ccdf8fef.json": "9ef973f9ccdf8fefb2209d0e771e285fc0965887bd14e69761da5f70f264747c",

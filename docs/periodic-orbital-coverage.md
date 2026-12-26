@@ -85,8 +85,11 @@ at every distinct point. It never repairs missing rows or assumes a
 complete physical spectrum from a complete declared window.
 
 `sampledProjections` can reach `review-only` for matching declared path or
-mesh observations. `weightedWindow` also needs complete mesh quadrature.
-Neither status produces a density of states. Use the separate spectral
+mesh observations. `weightedWindow` is a legacy field name for complete
+weighted-mesh point/band coverage: `review-only` means its declared mesh and
+rows are complete, not that an energy interval was selected or integrated.
+No window values are calculated. Neither status produces a density of states.
+Use the separate spectral
 reader for bound pre-binned totals and partials. Real-space inspection
 requires independent grid evidence. Motion needs separately validated
 velocity or Hamiltonian data. Every report admits zero models.

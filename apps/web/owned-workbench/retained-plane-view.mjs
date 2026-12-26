@@ -74,13 +74,13 @@ export function mountRetainedPlaneView(root, host) {
         (row.missingExamples.length ? row.missingExamples.map(pair => pair.pointIndex + '/' + pair.band).join(', ') : 'none reported'));
       lines.push('Undeclared projection row indices (zero-based): ' +
         (row.undeclaredRowIndices.length ? row.undeclaredRowIndices.join(', ') : 'none'));
-      for (const [name, item] of [['Sampled projections', row.sampledProjections], ['Weighted window', row.weightedWindow],
+      for (const [name, item] of [['Sampled projections', row.sampledProjections], ['Weighted mesh coverage', row.weightedWindow],
         ['Total DOS', row.totalDOS], ['Projected DOS', row.projectedDOS], ['Real-space state', row.realSpace], ['Bulk motion', row.bulkMotion]])
         lines.push(name + ': ' + item.status + (item.reasons.length ? ' · ' + item.reasons.join('; ') : ''));
       if (row.sampling === 'line-path')
-        lines.push('Line-path samples do not provide bulk quadrature; weighted-window coverage is withheld.');
+        lines.push('Line-path samples do not provide bulk quadrature; weighted mesh coverage is withheld.');
       else if (row.sampling === 'periodic-3d-mesh')
-        lines.push('Periodic mesh weights were checked as declared; this does not validate their source or physical interpretation.');
+        lines.push('Periodic mesh coverage was checked from declared weights and point/band pairs. No energy interval was evaluated; this does not validate source or physical interpretation.');
     }
     el('periodic-coverage-report').textContent = lines.join('\n');
   }

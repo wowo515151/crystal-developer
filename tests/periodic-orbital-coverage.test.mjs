@@ -48,6 +48,8 @@ test('binds each ordered row to the selected exact structure, including later re
   assert.deepEqual(result.rows.map(row=>row.weightedWindow.status),['withheld','withheld','withheld','review-only']);
   assert.deepEqual(result.rows[2].weightedWindow.reasons,['line-path-has-no-bulk-quadrature']);
   assert.equal(result.rows[3].missingPairs,0);
+  assert.equal(result.rows[3].weightedWindow.status,'review-only');
+  assert.equal(result.rows[3].weightedWindow.values,undefined);
   assert.equal(result.rows[3].sourceDigest,'c'.repeat(64));
   assert.notEqual(result.rows[3].candidateSHA256,result.rows[2].candidateSHA256);
   assert.equal(result.rows[3].omittedProjectionWeightPresent,true);
@@ -161,6 +163,8 @@ test('owned workbench shares one exact-selection intake across coverage, transpo
   assert.match(view,/clearPeriodicCoverage\('Caller supplied bytes and report cleared\.', true\)/);
   assert.match(view,/row\.missingExamples\.map\(pair => pair\.pointIndex \+ '\/' \+ pair\.band\)/);
   assert.match(view,/line-path samples do not provide bulk quadrature/i);
+  assert.match(view,/Weighted mesh coverage/);
+  assert.match(view,/No energy interval was evaluated/);
   assert.match(view,/Line paths do not establish bulk integration/);
   assert.match(view,/time dynamics remain a separate withheld question/i);
   assert.match(html,/data-part="periodic-review-kind"/);
