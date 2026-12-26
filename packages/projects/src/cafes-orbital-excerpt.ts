@@ -25,10 +25,11 @@ export async function createCafesOrbitalExcerpt(request: CafesOrbitalExcerptRequ
       typeof request.sourceRecordSHA256 !== 'string' || !HASH.test(request.sourceRecordSHA256) ||
       !Array.isArray(request.columns) || request.columns.length < 1 || request.columns.length > 32 ||
       request.columns.some((value, index) => !Number.isSafeInteger(value) || value < 1 || value > 4096 || (index > 0 && value <= request.columns[index - 1]!))) fail('VALIDATION_FAILED');
+  const selected = { sampleId: request.sampleId, sourceRecordSHA256: request.sourceRecordSHA256, columns: [...request.columns] };
   if (typeof createdAt !== 'string' || !Number.isFinite(Date.parse(createdAt))) fail('VALIDATION_FAILED');
-  const source = await listNativeCafesOrbitalLevels(request.sampleId);
-  if (source.sampleId !== request.sampleId || source.method !== 'source RHF' || source.sourceRecordSHA256 !== request.sourceRecordSHA256) fail('SOURCE_IDENTITY_MISMATCH');
-  if (request.columns.some(index => index > source.rows.length)) fail('COLUMN_OUT_OF_RANGE');
+  const source = await listNativeCafesOrbitalLevels(selected.sampleId);
+  if (source.sampleId !== selected.sampleId || source.method !== 'source RHF' || source.sourceRecordSHA256 !== selected.sourceRecordSHA256) fail('SOURCE_IDENTITY_MISMATCH');
+  if (selected.columns.some(index => index > source.rows.length)) fail('COLUMN_OUT_OF_RANGE');
   const sourceNotice = {
     sourceRecordSHA256: source.sourceRecordSHA256,
     catalogueSHA256: source.catalogueSHA256,
@@ -45,8 +46,8 @@ export async function createCafesOrbitalExcerpt(request: CafesOrbitalExcerptRequ
     schema: 'cafes-rhf-orbital-excerpt@1',
     sampleId: source.sampleId,
     sourceRecordSHA256: source.sourceRecordSHA256,
-    columns: [...request.columns],
-    rows: request.columns.map(index => {
+    columns: [...selected.columns],
+    rows: selected.columns.map(index => {
       const row = source.rows[index - 1]!;
       return { index: row.index, energyHartree: row.energyHartree, occupation: row.occupation };
     }),
@@ -67,7 +68,7 @@ export async function createCafesOrbitalExcerpt(request: CafesOrbitalExcerptRequ
     replayCompatibility: { state: 'not-assessed' as const },
     entries: [
       { id: 'source-notice', kind: 'source' as const, path: 'source.json', required: true, availability: 'included' as const, data: sourceNotice },
-      { id: 'selection', kind: 'inputs' as const, path: 'selection.json', required: true, availability: 'included' as const, data: { sampleId: source.sampleId, sourceRecordSHA256: source.sourceRecordSHA256, columns: [...request.columns] } },
+      { id: 'selection', kind: 'inputs' as const, path: 'selection.json', required: true, availability: 'included' as const, data: { sampleId: source.sampleId, sourceRecordSHA256: source.sourceRecordSHA256, columns: [...selected.columns] } },
       { id: 'history', kind: 'events' as const, path: 'events.json', required: true, availability: 'included' as const, data: { schema: 'cafes-orbital-excerpt-events@1', completed: [] } },
       { id: 'selected-orbitals', kind: 'artifact-data' as const, path: 'orbital-excerpt.json', required: true, availability: 'included' as const, data: excerpt }
     ],
