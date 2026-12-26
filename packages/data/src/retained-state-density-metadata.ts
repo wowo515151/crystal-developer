@@ -45,6 +45,15 @@ export async function computeRetainedStateDensityProductSHA256(product: unknown)
   return sha256Text(canonical(payload));
 }
 
+/** A reported tie cannot establish an isolated state, even without an explicit group. */
+export function hasIsolatedDensityRow(entries: unknown, k: unknown, band: unknown, energy: unknown): boolean {
+  if (!Array.isArray(entries) || !tuple(k) || !Number.isSafeInteger(band) || !Number.isFinite(energy)) return false;
+  const atPoint = entries.filter(row => tuple(row?.k) && row.k.every((x: number, i: number) => x === k[i]));
+  const matching = atPoint.filter(row => row.band === band);
+  return matching.length === 1 && matching[0].energy === energy && !matching[0].degeneracyGroup &&
+    !atPoint.some(row => row.band !== band && row.energy === energy);
+}
+
 /** Inspect one user-declared isolated spinor probability grid against a freshly checked v2 band report. */
 export async function inspectRetainedStateDensityMetadata(input: unknown, signal?: AbortSignal) {
   if (signal?.aborted) fail('CANCELLED');
@@ -97,10 +106,8 @@ export async function inspectRetainedStateDensityMetadata(input: unknown, signal
     if (projectionReport.sourceEvidence?.calculationId !== state.calculationId ||
         projectionReport.sourceEvidence?.fileSHA256 !== state.electronicSourceSHA256 || projectionReport.energyZero !== state.energyZero)
       reasons.push('density-electronic-source-or-energy-zero-mismatch');
-    const matchingRows = Array.isArray(projectionReport.entries) ? projectionReport.entries.filter((row: any) => row &&
-      row.band === state.bandIndex && row.energy === state.energyEV && Array.isArray(row.k) &&
-      JSON.stringify(row.k) === JSON.stringify(state.kFractional)) : [];
-    if (matchingRows.length !== 1 || matchingRows[0]?.degeneracyGroup) reasons.push('density-state-row-missing-ambiguous-or-degenerate');
+    if (!hasIsolatedDensityRow(projectionReport.entries, state.kFractional, state.bandIndex, state.energyEV))
+      reasons.push('density-state-row-missing-ambiguous-or-degenerate');
   }
   const grid = product.grid;
   if (!exact(grid, 'dimensions,order,pointSampling,unit,values') || !Array.isArray(grid.dimensions) || grid.dimensions.length !== 3 ||

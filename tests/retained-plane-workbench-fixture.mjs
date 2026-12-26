@@ -318,7 +318,11 @@ async function study() {
   const unsupported = el('run').disabled && !el('result').textContent;
   phase = 'cancel'; choose('JVASP-104'); el('check').click(); el('cancel').click();
   await new Promise(r => setTimeout(r, 100));
-  const cancelled = el('status').textContent === 'Operation cancelled.' && el('run').disabled && !el('result').textContent;
+  const cancelled = el('status').textContent.startsWith('Operation cancelled.') &&
+    el('run').disabled && el('save').disabled && !el('result').textContent && !el('preview').textContent &&
+    el('projection-controls').hidden && !el('projection-energy').textContent &&
+    !el('density-samples').rows.length && !el('density-plane-svg').childNodes.length &&
+    !el('spectral-rows').rows.length && !el('motion-values').rows.length;
   phase = 'stale'; el('check').click(); choose('JVASP-101');
   await new Promise(r => setTimeout(r, 100));
   const stale = el('run').disabled && !el('preview').textContent && !el('result').textContent;

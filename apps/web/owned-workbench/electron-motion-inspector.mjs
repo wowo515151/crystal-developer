@@ -1,5 +1,5 @@
 import { inspectElectronMotionClaimMetadata, matchElectronMotionClaimToProjection } from '../../../packages/data/src/electron-motion-claim-metadata.ts';
-import { computeRetainedStateDensityProductSHA256, inspectRetainedStateDensityMetadata } from '../../../packages/data/src/retained-state-density-metadata.ts';
+import { computeRetainedStateDensityProductSHA256, hasIsolatedDensityRow, inspectRetainedStateDensityMetadata } from '../../../packages/data/src/retained-state-density-metadata.ts';
 
 /** Build explicitly synthetic arithmetic input bound to one inspected v2 row. */
 export function buildSyntheticElectronMotionClaim(selected, projection, entry) {
@@ -58,7 +58,8 @@ export function inspectBoundElectronMotionClaim(input, selected, projection) {
 export async function buildSyntheticRetainedStateDensity(selected, projection, entry) {
   if (!selected?.structure?.id || !/^[a-f0-9]{64}$/.test(selected.structureSHA256 ?? '') ||
       projection?.schema !== 'declared-projected-bands@2' || projection.status !== 'supplied-unverified' ||
-      !Array.isArray(projection.entries) || !projection.entries.includes(entry) || entry?.degeneracyGroup ||
+      !Array.isArray(projection.entries) || !projection.entries.includes(entry) ||
+      !hasIsolatedDensityRow(projection.entries, entry?.k, entry?.band, entry?.energy) ||
       !Array.isArray(selected.structure.periodic) || selected.structure.periodic.length !== 3 || !selected.structure.periodic.every(Boolean) ||
       !Array.isArray(selected.structure.lattice?.vectors) || selected.structure.lattice.vectors.length !== 3 ||
       !selected.structure.lattice.vectors.every(row => Array.isArray(row) && row.length === 3 && row.every(Number.isFinite)))

@@ -1267,13 +1267,22 @@ try {
   phase = 'cancel';
   choose('JVASP-104'); el('check').click(); el('cancel').click();
   await new Promise(resolve => setTimeout(resolve, 100));
-  const cancelled = el('status').textContent === 'Operation cancelled.' && el('run').disabled && !el('result').textContent;
+  const cancelled = el('status').textContent.startsWith('Operation cancelled.') &&
+    el('run').disabled && el('save').disabled && !el('result').textContent && !el('preview').textContent &&
+    el('projection-controls').hidden && !el('projection-energy').textContent &&
+    !el('density-samples').rows.length && !el('density-plane-svg').childNodes.length &&
+    !el('spectral-rows').rows.length && !el('motion-values').rows.length;
   phase = 'stale';
   choose('JVASP-104'); el('check').click(); choose('JVASP-101');
   await new Promise(resolve => setTimeout(resolve, 100));
   const stale = el('run').disabled && !el('preview').textContent && !el('result').textContent;
   const stillProjectless = document.getElementById('project-id').value === '' && el('project-controls').hidden;
-  if (!sourceBound || !saveUnavailable || !unsupported || !cancelled || !stale || !stillProjectless) throw Error('ASSERTION');
+  if (!sourceBound) throw Error('RUN_SOURCE_IDENTITY');
+  if (!saveUnavailable) throw Error('UNEXPECTED_SAVE');
+  if (!unsupported) throw Error('UNSUPPORTED_EXECUTION');
+  if (!cancelled) throw Error('CANCELLED_OUTPUT');
+  if (!stale) throw Error('STALE_OUTPUT');
+  if (!stillProjectless) throw Error('PROJECT_PRESENT');
   filter('');
   indices(0,1,0);
   el('screen').click(); await wait(() => !el('screen-panel').hidden);
@@ -1309,6 +1318,7 @@ try {
   await new Promise(() => {});
 } catch (error) {
   const codes = new Set(['PROJECT_PRESENT','LOAD_UNAVAILABLE','SELECTION','AUTO_RUN','ASSERTION','FORGET',
+    'RUN_SOURCE_IDENTITY','UNEXPECTED_SAVE','UNSUPPORTED_EXECUTION','CANCELLED_OUTPUT','STALE_OUTPUT',
     'CHOOSER_SILICON','PRODUCT_BINDING','PRODUCT_STALE','MOTION_PENDING_REUSE','MOTION_PREVIEW_MISSING',
     'PREVIEW_TIMEOUT','DENSITY_LOAD_FAILED','DENSITY_STALE_DRAFT','DENSITY_DIGEST_GUARD',
     'DENSITY_PROJECTION','DENSITY_SELECTION','DENSITY_DECLARATION','DENSITY_INSPECTION',

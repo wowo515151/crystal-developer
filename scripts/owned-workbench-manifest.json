@@ -1439,7 +1439,7 @@
     },
     {
       "path": "apps/web/owned-workbench/electron-motion-inspector.mjs",
-      "sha256": "c1b2d54755edc15464c96be20633d19c610269caefc8b294f59d1aa05dcf1c73"
+      "sha256": "e2046cf99661329e988b3030fdb2a5f8eaecb3d70de3253e894efa9d9d58b620"
     },
     {
       "path": "packages/chains/src/retained-reciprocal-plane.ts",
@@ -1491,7 +1491,7 @@
     },
     {
       "path": "packages/data/src/retained-state-density-metadata.ts",
-      "sha256": "f8b9abf7108eb6d59bb75af8c1a8ebfbb40e2decbafd46d2bd1f7ed8b90fb272"
+      "sha256": "81627d979ff11f4f331b177a7ce8b0bcfd2f233db2134a66a8a8557c677d8420"
     },
     {
       "path": "packages/data/src/retained-spectral-density-metadata.ts",

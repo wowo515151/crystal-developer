@@ -108,6 +108,18 @@ const consumerWithBadDigest = await inspectRetainedStateDensityForSelected(selec
 assert.equal(consumerWithBadDigest.status, 'withheld');
 assert.equal(consumerWithBadDigest.projectionReport.status, 'supplied-unverified');
 const inspectedV2 = inspectDeclaredSpinorProjection(retained, pin, externalCell, assignments, projection);
+const duplicateEnergy = { ...projection.rows[0], band:4 };
+const tied = inspectDeclaredSpinorProjection(retained, pin, externalCell, assignments,
+  { ...projection, rows:[...projection.rows, duplicateEnergy] });
+const ambiguous = await direct(product, {projectionReport:tied});
+assert.equal(ambiguous.status,'withheld');
+assert.ok(ambiguous.reasons.includes('density-state-row-missing-ambiguous-or-degenerate'));
+await assert.rejects(buildSyntheticRetainedStateDensity(selected,tied,tied.entries[0]), /nondegenerate/);
+const elsewhere = inspectDeclaredSpinorProjection(retained, pin, externalCell, assignments,
+  { ...projection, rows:[...projection.rows, {...duplicateEnergy,k:[0,0,0]}] });
+assert.equal((await direct(product,{projectionReport:elsewhere})).status,'normalization-consistent-unverified');
+const contradictory = { ...inspectedV2, entries:[...inspectedV2.entries,{...inspectedV2.entries[0],energy:0.5}] };
+assert.equal((await direct(product,{projectionReport:contradictory})).status,'withheld');
 const workbenchExample = await buildSyntheticRetainedStateDensity(selected, inspectedV2, inspectedV2.entries[0]);
 const workbenchCheck = await inspectBoundRetainedStateDensity(workbenchExample.product, workbenchExample.request, selected, inspectedV2);
 assert.equal(workbenchCheck.status, 'normalization-consistent-unverified');
@@ -140,4 +152,4 @@ try {
   if (previousDocument === undefined) delete globalThis.document;
   else globalThis.document = previousDocument;
 }
-console.log('retained state-density metadata: 3 positive, 23 withheld controls; non-orthogonal physical SVG plane passed, DOM cap enforced');
+console.log('Retained density checks passed for single-state isolation, normalization, non-orthogonal SVG geometry and the DOM limit.');
