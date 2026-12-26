@@ -1,0 +1,101 @@
+import { inspectJson } from '../../contracts/src/json.ts';
+import { freeze, hash, object, parseJSON } from '../../imports/src/json.ts';
+import { sha256Text } from '../../chains/src/sha256.ts';
+
+const method = 'catalogue.materials-project-bands';
+const limits = { maxBytes:1048576, maxDepth:14, maxNodes:50000, maxArrayLength:1024, maxProperties:64 };
+const check = (valid, code='VALIDATION_FAILED') => {
+  if (!valid) throw Object.assign(Error('Band selection unavailable.'), {code});
+};
+const active = signal => check(!signal?.aborted,'CANCELLED');
+const label = value => typeof value === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_.:@/+-]{0,159}$/.test(value);
+const sized = (values,n) => Array.isArray(values) && values.length===n;
+const vector = values => sized(values,3) && values.every(Number.isFinite);
+function axis(values,max) {
+  check(Array.isArray(values) && values.length>0 && values.length<=max &&
+    values.every(label) && new Set(values).size===values.length);
+}
+function channels(data,keys) {
+  object(data,keys);
+  for (const key of keys) check(Array.isArray(data[key]));
+}
+
+// A bounded plain-data export, never an object decoder, evaluator or provider client.
+export async function inspectMaterialsProjectBands(request,signal) {
+  active(signal);
+  inspectJson(request,limits);
+  const {expected,sourceText,selection} = object(JSON.parse(JSON.stringify(request)),
+    ['expected','sourceText','selection']);
+  object(expected,['materialId','taskId','structureSHA256','exportSHA256']);
+  for (const key of ['materialId','taskId'])
+    check(typeof expected[key]==='string' && /^mp-[1-9][0-9]{0,11}$/.test(expected[key]));
+  hash(expected.structureSHA256);
+  hash(expected.exportSHA256);
+  check(typeof sourceText==='string' && await sha256Text(sourceText)===expected.exportSHA256,'STALE_SELECTION');
+  active(signal);
+  const data = object(parseJSON(sourceText),['schema','materialId','taskId','structureSHA256','methodSHA256',
+    'sourceSHA256','rightsSHA256','sampling','spin','coordinateConvention','energyUnit','energyZero',
+    'siteIds','orbitals','kpoints','bands','projections']);
+  inspectJson(data,limits);
+  check(data.schema==='mp-projected-band-slice@1' && data.coordinateConvention==='fractional-reciprocal-includes-2pi' &&
+    data.energyUnit==='eV' && label(data.energyZero) && ['line','uniform'].includes(data.sampling));
+  for (const key of ['materialId','taskId','structureSHA256']) check(expected[key]===data[key],'STALE_SELECTION');
+  for (const key of ['methodSHA256','sourceSHA256','rightsSHA256']) hash(data[key]);
+  axis(data.siteIds,256);
+  check(Array.isArray(data.kpoints) && data.kpoints.length>0 && data.kpoints.every(vector));
+  check(['nonpolarized','collinear'].includes(data.spin),'UNSUPPORTED_SPIN');
+  const keys = data.spin==='nonpolarized' ? ['1'] : ['1','-1'];
+  channels(data.bands,keys);
+  const projected = data.projections!==null;
+  if (projected) {
+    axis(data.orbitals,32);
+    channels(data.projections,keys);
+  } else check(data.orbitals===null);
+  const bandCount = data.bands['1'].length, pointCount = data.kpoints.length;
+  check(bandCount>0 && bandCount<=256);
+  for (const key of keys) {
+    const bands = data.bands[key];
+    check(sized(bands,bandCount) && bands.every(row=>sized(row,pointCount) && row.every(Number.isFinite)));
+    if (!projected) continue;
+    const projection = data.projections[key];
+    check(sized(projection,bandCount) && projection.every(points=>sized(points,pointCount) &&
+      points.every(orbitals=>sized(orbitals,data.orbitals.length) &&
+        orbitals.every(sites=>sized(sites,data.siteIds.length) && sites.every(Number.isFinite)))));
+  }
+  object(selection,['spin','bandIndex','kIndex','siteId','orbital']);
+  const {spin,bandIndex,kIndex,siteId,orbital} = selection;
+  check(data.spin==='nonpolarized' ? spin==='nonpolarized' : ['up','down'].includes(spin),'UNSUPPORTED_SPIN');
+  check(Number.isSafeInteger(bandIndex) && bandIndex>=0 && bandIndex<bandCount &&
+    Number.isSafeInteger(kIndex) && kIndex>=0 && kIndex<pointCount);
+  const key = spin==='down' ? '-1' : '1';
+  const siteIndex = data.siteIds.indexOf(siteId), orbitalIndex = data.orbitals?.indexOf(orbital) ?? -1;
+  if (projected) check(siteIndex>=0 && orbitalIndex>=0,'STALE_SELECTION');
+  else check(siteId===null && orbital===null);
+  const {bands,projections,kpoints,...identity} = data;
+  return freeze({ identity, exportSHA256:expected.exportSHA256, selection, bandCount, pointCount,
+    kFractional:kpoints[kIndex], energyEV:bands[key][bandIndex][kIndex],
+    projection:projected ? {siteIndex,orbitalIndex,rawValue:projections[key][bandIndex][kIndex][orbitalIndex][siteIndex]}
+      : null,
+    normalized:false, omittedWeight:null, stateDensity:null, sourceVerified:false, rightsVerified:false,
+    motionQualified:false, modelAdmissionCount:0, includedInJarvisReference:false,
+    scope:'Supplied axis values only. No cross-provider alignment, probability, omitted weight, transport or model qualification.' });
+}
+
+export async function dispatchMaterialsProjectBandsAgent(text,signal) {
+  let requestId='invalid-request';
+  try {
+    active(signal);
+    const command=object(parseJSON(text),['requestId','protocolVersion','method','arguments']);
+    check(command.method===method && command.protocolVersion===1 && label(command.requestId) && sized(command.arguments,1));
+    requestId=command.requestId;
+    const value=await inspectMaterialsProjectBands(command.arguments[0],signal);
+    const reply={protocolVersion:1,requestId,method,ok:true,value};
+    inspectJson(reply,{...limits,maxBytes:65536});
+    return JSON.stringify(reply);
+  } catch(error) {
+    const code=['STALE_SELECTION','RESOURCE_LIMIT','CANCELLED','UNSUPPORTED_SPIN'].includes(error?.code)
+      ? error.code : 'VALIDATION_FAILED';
+    return JSON.stringify({protocolVersion:1,requestId,method,ok:false,
+      error:{code,message:'Band selection unavailable.',diagnostics:[]}});
+  }
+}

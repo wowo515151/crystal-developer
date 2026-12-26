@@ -1,0 +1,67 @@
+# Inspect a Materials Project band slice
+
+Use this opt-in [SDK reader](../packages/sdk/src/materials-project-bands.mjs)
+for a small, authorized, plain JSON export. It has no provider credentials
+or network access. It accepts the normalized format below. Raw archives,
+Python objects and provider-specific object reconstruction are outside its scope.
+
+The [Materials Project AWS guide](https://docs.materialsproject.org/downloading-data/aws-opendata)
+lists separate parsed band-structure and DOS collections. The
+[AWS registry](https://registry.opendata.aws/materials-project/) links to the
+provider's terms. Check rights and attribution for the specific task and
+use before exporting. Keep a source record and independent receipt for the
+exact export. A hash alone cannot verify rights or authenticate a calculation.
+
+## Pick one calculation
+
+Use a single material, task, structure and method per export. Keep the
+original spin and k-point order, including repeated path endpoints. Identify
+the correct task from the property's provenance. The material ID alone
+cannot select a calculation. Keep line and uniform sampling separate as
+described in the [electronic-structure methodology](https://docs.materialsproject.org/methodology/materials-methodology/electronic-structure).
+Keep mp-149 separate from the registered 39 JARVIS reference points.
+
+```js
+const result = await inspectMaterialsProjectBands({
+  expected: { materialId, taskId, structureSHA256, exportSHA256 },
+  sourceText,
+  selection: { spin: 'nonpolarized', bandIndex: 0, kIndex: 1, siteId, orbital }
+}, signal);
+```
+
+The serialized entry is `dispatchMaterialsProjectBandsAgent(text, signal)`.
+Send `protocolVersion` 1, a `requestId`, method
+`catalogue.materials-project-bands` and the same request as the sole item
+in `arguments`. The [test](../tests/materials-project-bands.test.mjs)
+constructs an example with deliberately artificial values.
+
+## Export fields
+
+Supply the exact UTF-8 JSON as `sourceText`. Compare its SHA-256 with the
+expected digest kept outside the export. The compact request and parsed
+document each have a 1 MiB limit and a 50,000-node limit. Use small slices.
+Keep the source offset or index map in the independent method record.
+
+* Use schema `mp-projected-band-slice@1`, `materialId` and `taskId` in
+  mp-number form. Include `structureSHA256` for the ordered source structure,
+  `methodSHA256` for the method and axis record, `sourceSHA256` for the
+  original data and `rightsSHA256` for the rights record.
+* Set `sampling` to `line` or `uniform`. Use `coordinateConvention`
+  `fractional-reciprocal-includes-2pi`, `energyUnit` eV and an explicit
+  `energyZero` identifier. Keep `kpoints` as ordered fractional triples.
+* Follow the [pymatgen axis convention](https://pymatgen.org/pymatgen.electronic_structure.html).
+  Per channel, `bands` has axes [band, k point] and `projections` has axes
+  [band, k point, orbital, ion]. Supply unique ordered `siteIds` and
+  `orbitals`. Indices are zero-based within this export. Limits are 256 bands,
+  1024 points, 32 orbital labels and 256 sites, subject to the smaller byte
+  and node limits. For energy-only inspection set `projections`, `orbitals`
+  and both requested labels to null. Never substitute element totals for ions.
+* Set `spin` to `nonpolarized` for channel key 1 alone. For `collinear`
+  supply both 1 and -1 and select `up` or `down`. Spinor projections
+  need a different convention.
+
+The result retains the supplied energy and raw projection. Overlapping
+projections need not sum to one. Missing weight, charge density, transport,
+current and structural correspondence to other sources remain unresolved.
+The reader checks array shape and the declared pins. It cannot detect
+mislabelled equal-size axes or validate the physics of a supplied export.
