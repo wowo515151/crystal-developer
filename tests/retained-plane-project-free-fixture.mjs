@@ -9,6 +9,53 @@ const wait = async (predicate, timeoutMs = 40000) => {
   const deadline = Date.now() + timeoutMs;
   while (!predicate()) { if (Date.now() > deadline) throw Error('TIMEOUT'); await new Promise(resolve => setTimeout(resolve, 20)); }
 };
+async function inspectSelectedProducts({ structure, structureSHA256, pack }) {
+  const change = (part, value) => {
+    el(part).value = value;
+    el(part).dispatchEvent(new Event('change'));
+  };
+  const mode = el('electronic-chooser-mode').value, output = el('electronic-chooser-output-select').value;
+  change('electronic-chooser-mode', 'method-first');
+  change('electronic-chooser-output-select', 'orbital');
+  el('electronic-chooser-inspect').click();
+  const rows = el('electronic-chooser-rows').rows;
+  await wait(() => rows.length || el('electronic-chooser-status').textContent.includes('unavailable'));
+  if (rows.length !== 1 || rows[0].cells[0].textContent !== structure.id ||
+      !rows[0].textContent.includes('23102750') || !rows[0].textContent.includes('archive unopened') ||
+      !rows[0].querySelector('details summary')?.textContent.includes('storage redirect') ||
+      el('structure').value !== structure.id) throw Error('CHOOSER_SILICON');
+  change('electronic-chooser-mode', mode);
+  change('electronic-chooser-output-select', output);
+  const kind = el('periodic-review-kind').value;
+  change('periodic-review-kind', 'materials-products');
+  const sites = structure.sites.map(site => ({ id: site.id, element: site.species[0].element, fractional: site.fractional }));
+  const request = { selection: { providerId: 'materials-cloud', recordId: 'synthetic-record',
+    recordSHA256: 'a'.repeat(64), workflowUUID: '00000000-1010-4100-8100-000000000001',
+    structureId: structure.id, structureSHA256,
+    pack: { id: pack.id, version: pack.version, manifestSHA256: pack.manifestSHA256 },
+    methodId: 'fixture:only', basisSHA256: 'b'.repeat(64),
+    reference: { phase: 'synthetic', formula: 'Si2', siteCount: sites.length,
+      periodicity: structure.periodic, minimumBands: 1, projection: null,
+      cell: { periodicity: structure.periodic, latticeVectorsAngstrom: structure.lattice.vectors, sites } } },
+    candidates: [], purpose: 'local-review', retain: 1 };
+  const report = el('periodic-coverage-report'), status = el('periodic-coverage-status');
+  const submit = async () => {
+    el('periodic-coverage-input').value = JSON.stringify(request);
+    el('periodic-coverage-input').dispatchEvent(new Event('input'));
+    el('inspect-periodic-coverage').click();
+    await wait(() => report.textContent || status.textContent.includes('withheld'));
+  };
+  await submit();
+  if (![structure.id, structureSHA256, pack.manifestSHA256, 'Archive bytes opened: 0', 'models admitted: 0']
+      .every(value => report.textContent.includes(value))) throw Error('PRODUCT_BINDING');
+  sites.reverse();
+  await submit();
+  el('materials-product-filter').dispatchEvent(new Event('input'));
+  if (!status.textContent.includes('STALE_SELECTION') || report.textContent) throw Error('PRODUCT_STALE');
+  el('clear-periodic-coverage').click();
+  change('periodic-review-kind', kind);
+  return true;
+}
 async function report(value) {
   await fetch('/__plane-result', { method: 'POST', headers: { 'content-type': 'application/json',
     'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify(value) });
@@ -369,6 +416,7 @@ try {
     el('formula').dispatchEvent(new Event('input'));
   };
   if (el('formula').options.length !== 15) throw Error('FORMULA_COUNT');
+  let productSelectionVerified = false;
   const candidates = new Map([['JVASP-1002',23102750],['JVASP-48',23102561],['JVASP-5',23102543]]);
   const references = new Map([
     ['JVASP-1002', { url: 'https://www.ctcms.nist.gov/~knc6/jsmol/JVASP-1002.html', gap: '0.731 eV', bytes: 1670211 }],
@@ -664,6 +712,7 @@ try {
       eligibility.push({ id, decision: exported.report.decision, candidateFileId: exported.report.candidateFileId,
         blockers: exported.report.blockerCount, modelAdmissionCount: exported.report.modelAdmissionCount });
       if (id === 'JVASP-1002') {
+        productSelectionVerified = await inspectSelectedProducts(inspected);
         const ids = structure.sites.map(site => site.id);
         const reference = el('eligibility-sites').textContent;
         if (!reference.includes(id) || !reference.endsWith(JSON.stringify(ids))) throw Error('SITE_REFERENCE');
@@ -1198,6 +1247,7 @@ try {
   indices(1,1,0);
   if (el('comparison-export').value || !el('screen-panel').hidden) throw Error('EXPORT_INPUT_INVALIDATION');
   sessionStorage.setItem('retained-plane-reload-report', JSON.stringify({ projectlessAtStart, stillProjectless,
+    productSelectionVerified,
     projectless: document.getElementById('project-id').value === '',
     saveUnavailable, sourceBound, unsupported, cancelled, stale, result, cells, screened, compared,
     comparisonExport: { schema: comparisonExport.schema, sha256: await sha256Text(finalExport),
@@ -1222,6 +1272,7 @@ try {
   await new Promise(() => {});
 } catch (error) {
   const codes = new Set(['PROJECT_PRESENT','LOAD_UNAVAILABLE','SELECTION','AUTO_RUN','ASSERTION','FORGET',
+    'CHOOSER_SILICON','PRODUCT_BINDING','PRODUCT_STALE',
     'BASIS_AUTHORITY','BASIS_VISIBILITY','CELL_COMPARISON','INDEX_COMPLEMENT','INDEX_RESET','INDEX_SCOPE','INDEX',
     'INTERSECTION','SIZE','STALE_INDEX','STALE_MATCH','STALE_REFERENCE',
     'METHOD_DENOMINATOR','METHOD_RECORD_COUNT','METHOD_BLOCKER','METHOD_IDENTITY',

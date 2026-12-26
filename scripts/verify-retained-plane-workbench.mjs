@@ -123,6 +123,7 @@ try {
   check(report.stale === true, 'BROWSER_STALE_ASSERTION');
   check(isDeepStrictEqual(report.result, JSON.parse(JSON.stringify(native))), 'BROWSER_NATIVE_RESULT_MISMATCH');
   if (mode === 'project-free') {
+    check(report.productSelectionVerified === true, 'PRODUCT_SELECTION');
     check(isDeepStrictEqual(report.indexedCells?.sort(), ['JVASP-1002','JVASP-48','JVASP-5']) &&
       report.absentSi?.length === 1 && !report.indexedCells.includes(report.absentSi[0]), 'WTB_METADATA_FILTER');
     check(report.projectlessAtStart === true && report.stillProjectless === true && report.saveUnavailable === true &&
@@ -199,7 +200,7 @@ try {
     }
     result = { commit: expected, runId: process.env.GITHUB_RUN_ID, buildManifestSHA256: built.manifestSHA256,
       fixtureSHA256: sha(fixture), electronicIndex: { filenames: report.indexedCells, absent: 25, referenceHashes,
-        verifiedElectronicModels: 0 },
+        productSelectionVerified: report.productSelectionVerified, verifiedElectronicModels: 0 },
       selected: 'JVASP-104', millerIndices: [0,1,0], parity: true,
       inspectedCells: report.cells.length, inspectedSites: report.cells.reduce((sum, cell) => sum + cell.sites, 0),
       comparison: { completed: 25, excluded: 3, failed: 0, sourceAndArtifactParity: true, explicitResume: true,
