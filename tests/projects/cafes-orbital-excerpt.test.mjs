@@ -88,3 +88,15 @@ test('specialized inspector rejects omitted and smuggled private fields after va
       ['EXCERPT_PROFILE_REJECTED', 'VALIDATION_FAILED'].includes(error?.code));
   }
 });
+
+test('historical package cannot be rebound to another retained source identity after resealing', async () => {
+  const sealed = await createCafesOrbitalExcerpt({ sampleId, sourceRecordSHA256, columns: [1, 2, 5] });
+  const draft = draftFrom(structuredClone(sealed.manifest));
+  const staleDigest = '0'.repeat(64);
+  draft.packageId = `cafes-orbital-excerpt-${staleDigest.slice(0, 16)}`;
+  draft.entries.find(entry => entry.id === 'source-notice').data.sourceRecordSHA256 = staleDigest;
+  draft.entries.find(entry => entry.id === 'selection').data.sourceRecordSHA256 = staleDigest;
+  draft.entries.find(entry => entry.id === 'selected-orbitals').data.sourceRecordSHA256 = staleDigest;
+  const resealed = await sealResearchPackage(draft, sha256Text);
+  await assert.rejects(() => inspectCafesOrbitalExcerpt(resealed.text), hashError('SOURCE_IDENTITY_MISMATCH'));
+});
