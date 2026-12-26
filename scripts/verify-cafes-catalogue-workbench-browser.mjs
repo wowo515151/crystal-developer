@@ -145,7 +145,7 @@ try {
     'missing-fixture','index-reload','failed-index'].includes(report.phase) ? report.phase : 'other'));
   check(beforeReload?.catalogue === 1 && beforeReload.stage === 1 &&
     reads.catalogue === 3 && reads.stage === 3 && reads.payload === beforeReload.payload &&
-    reads.payload >= selections.length + 6 && reads.payload <= selections.length + 7, 'PINNED_INDEX_READS');
+    reads.payload >= selections.length + 8 && reads.payload <= selections.length + 9, 'PINNED_INDEX_READS');
   const levelCounts = [24,144];
   check(report.levelTables?.length === levelCounts.length, 'LEVEL_TABLE_COUNT');
   check(report.frontierSelections?.length === levelCounts.length, 'FRONTIER_SELECTION_COUNT');
