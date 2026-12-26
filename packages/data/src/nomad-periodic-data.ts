@@ -19,6 +19,10 @@ export class NomadPeriodicCellError extends Error {
   }
 }
 function invalid(): never { throw Object.assign(new Error('Invalid or mismatched NOMAD selection.'), { code: 'VALIDATION_FAILED' }); }
+function dimensionState(value: unknown): 'three-periodic-axes' | 'present-but-not-3d' | 'missing-or-invalid' {
+  if (!Array.isArray(value) || value.length !== 3 || value.some(axis => axis !== 0 && axis !== 1)) return 'missing-or-invalid';
+  return value.every(axis => axis === 1) ? 'three-periodic-axes' : 'present-but-not-3d';
+}
 function checkCancelled(signal?: AbortSignal) {
   if (signal?.aborted) throw Object.assign(new Error('NOMAD request cancelled.'), { code: 'CANCELLED' });
 }
@@ -76,9 +80,7 @@ export async function inspectNomadPeriodicData(input: { readonly query: NomadPer
         chemical_formula_reduced: 'matched-to-Entries',
         nsites: 'matched-to-normalized-sites',
         lattice_vectors: reason === 'LATTICE_OMITTED' ? 'omitted' : reason === 'LATTICE_NULL' ? 'null' : 'malformed-or-unusable',
-        dimension_types: Array.isArray(geometry.dimensionTypes) && geometry.dimensionTypes.length === 3
-          ? geometry.dimensionTypes.every(value => value === 1) ? 'three-periodic-axes' : 'present-but-not-3d'
-          : 'missing-or-invalid',
+        dimension_types: dimensionState(geometry.dimensionTypes),
         cartesian_site_positions: 'accepted-by-normalizer',
         species_at_sites: 'accepted-by-normalizer',
         species: 'accepted-by-normalizer'
@@ -87,8 +89,7 @@ export async function inspectNomadPeriodicData(input: { readonly query: NomadPer
       cellUnits: geometry.geometryUnits === 'angstrom' ? 'angstrom' : 'missing-or-invalid',
       latticeVectors: reason === 'LATTICE_OMITTED' ? 'omitted'
         : reason === 'LATTICE_NULL' ? 'null' : 'malformed-or-unusable',
-      dimensionTypes: Array.isArray(geometry.dimensionTypes) && geometry.dimensionTypes.length === 3
-        && geometry.dimensionTypes.every(value => value === 1) ? 'three-periodic-axes' : 'missing-or-invalid',
+      dimensionTypes: dimensionState(geometry.dimensionTypes),
       cartesianPositions: typeof geometry.siteCount === 'number' && Number.isSafeInteger(geometry.siteCount) && geometry.siteCount > 0
         ? 'present-and-normalized' : 'missing-or-invalid',
       sourceCellBasis: 'OPTIMADE length convention; NOMAD Graph has no separate unit field'

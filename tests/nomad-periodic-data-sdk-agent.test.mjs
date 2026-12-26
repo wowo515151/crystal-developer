@@ -110,6 +110,29 @@ test('anonymous cohort verifies a supported input and reports safe cell diagnost
       assert.equal(Object.hasOwn(reply, 'value'), false);
     }
   }
+  const dimensionCases = [
+    [[1, 0, 1], 'present-but-not-3d'],
+    [[1, 2, 1], 'missing-or-invalid'],
+    [null, 'missing-or-invalid']
+  ];
+  for (const [axes, expectedState] of dimensionCases) {
+    const local = fixture({ magnesium: true });
+    const result = await qualifyNomadMgOPublic(async (url, init) => {
+      const body = await (await local(url, init)).json();
+      const metadata = body.entries?.[ids[0]]?.archive?.metadata;
+      if (metadata) {
+        metadata.optimade.lattice_vectors = null;
+        if (axes === null) delete metadata.optimade.dimension_types;
+        else metadata.optimade.dimension_types = axes;
+      }
+      return json(body);
+    }, control);
+    assert.equal(result.failure, 'LATTICE_NULL');
+    assert.equal(result.diagnostic.dimensionTypes, expectedState);
+    assert.equal(result.diagnostic.schemaFields.dimension_types, expectedState);
+    assert.equal(result.diagnostic.dimensionTypes, result.diagnostic.schemaFields.dimension_types);
+    assert.ok(!JSON.stringify(result).includes(ids[0]) && !JSON.stringify(result).includes(uploads[0]));
+  }
   const empty = await qualifyNomadMgOPublic(async (url, init) => {
     const body = JSON.parse(init.body);
     if (new URL(url).pathname.endsWith('/graph/query') || body.query?.entry_id)

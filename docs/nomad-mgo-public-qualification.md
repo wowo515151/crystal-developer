@@ -40,10 +40,6 @@ The [first-party diagnostic fixture](https://github.com/wowo515151/crystal-devel
 at `7f63359d` checks two valid authored entries and twelve discrete rejected
 responses, including incorrect uploads, stoichiometry and missing geometry.
 The reader omits unavailable geometry units from JSON so that absence reaches
-the cell check. The source status and rejection are preserved. The updated
-hosted job is designed to report only allowlisted field states plus SHA-256 identity digests:
-Graph schema, coordinate and cell units, lattice omitted/null/unusable state,
-periodicity, and normalized site availability. It runs one retained successful
-entry as a control before the single MgO selection to stay inside the seven
-request cap. Provider strings and response bodies remain unpublished. The
-actual public MgO state remains unknown until this updated job completes.
+the cell check. The source status and rejection are preserved.
+
+The updated qualification at [run 51955560684](https://github.com/wowo515151/crystal-developer/actions/runs/51955560684), commit `51a49539`, verified the retained supported control and used all seven permitted public requests. The first distinct lexical MgO entry was rejected as `LATTICE_UNUSABLE`. The allowlisted diagnostic reports matched entry/upload and formula, normalized positions/species/site count, `coordinateUnits=angstrom`, no valid cell units, an unusable lattice, and dimension types present but not fully 3D. No geometry was admitted. The workflow exited nonzero for that scientific rejection; the run did not fail during source retrieval or transport. The report emitted only SHA-256 identity digests and fixed status labels, with no raw provider IDs, upload IDs or response body. The compact and detailed dimension summaries use the same state classifier: three periodic axes, present but not 3D, or missing/invalid. Independent rights, specimen identity and physical accuracy remain unverified.
