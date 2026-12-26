@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, posix, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildOwnedWorkbench, rewriteOwnedModule } from '../scripts/build-owned-workbench.mjs';
+import { verifyOwnedWorkbenchBuild } from '../scripts/verify-owned-workbench-build.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -72,3 +73,26 @@ test('module rewriting refuses unlisted or external runtime imports', () => {
   assert.throws(() => rewriteOwnedModule("const x = import('external');", 'packages/b.ts', allowed), /External module/);
   assert.throws(() => rewriteOwnedModule("import './missing.ts';", 'packages/b.ts', allowed), /Unlisted module/);
 });
+test('static verifier admits the pinned PDWF module path without widening the scripts root', () => temporary(directory => {
+  const fixture = join(directory, 'fixture');
+  mkdirSync(fixture);
+  const add = (path, body) => {
+    const bytes = Buffer.from(body), target = join(fixture, path);
+    mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, bytes);
+    return { path, bytes: bytes.length, sha256: hash(bytes) };
+  };
+  const rows = [
+    add('index.html', '<!doctype html><title>fixture</title>'),
+    add('apps/web/owned-workbench/entry.mjs', 'export {};'),
+    add('scripts/pdwf-metadata-screen.mjs', 'export const inspect = true;')
+  ];
+  const writeManifest = files => {
+    const bytes = Buffer.from(JSON.stringify({ version: 1, files }));
+    writeFileSync(join(fixture, 'workbench-build.json'), bytes);
+    return hash(bytes);
+  };
+  const accepted = verifyOwnedWorkbenchBuild(fixture, writeManifest(rows));
+  assert.ok(accepted.routes.has('/crystal-developer/scripts/pdwf-metadata-screen.mjs'));
+  const unlisted = add('scripts/unlisted.mjs', 'export const inspect = false;');
+  assert.throws(() => verifyOwnedWorkbenchBuild(fixture, writeManifest([...rows, unlisted])), /Invalid artifact entry/);
+}));

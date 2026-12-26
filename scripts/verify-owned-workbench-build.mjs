@@ -13,7 +13,8 @@ function ownedPath(path) {
     path.split('/').every(part => part && part !== '.' && part !== '..') &&
     (['index.html', 'LICENSE', 'THIRD_PARTY_NOTICES', 'detector-reference/liu-2023-response.json',
       'orbital-source-assets/library.json', 'orbital-source-assets/data/materials-cloud-al-neutral/neutral-density.cube.gz',
-      'assets/solvers/openchemlib.js', 'assets/solvers/resources.json', 'assets/solvers/openchemlib-LICENSE.txt'].includes(path) ||
+      'assets/solvers/openchemlib.js', 'assets/solvers/resources.json', 'assets/solvers/openchemlib-LICENSE.txt',
+      'scripts/pdwf-metadata-screen.mjs'].includes(path) ||
       /^(apps\/(web|headless)|packages|dataviewer|data-packs|literature-pipeline|recipe-pipeline|reference-pipeline|solar-reference)\//.test(path));
 }
 function readContained(root, name, limit) {
