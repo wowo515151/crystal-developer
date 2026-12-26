@@ -18,7 +18,15 @@ assert.equal((await call('KCl', async () => { throw Error('offline'); })).error.
 assert.equal((await call('Al2O3', async () => new Response('not-json', {
   headers: { 'content-type': 'application/json' },
 }))).error.code, 'PROVIDER_INVALID_RESPONSE');
-assert.equal((await call('SiO2', async () => response(200), undefined, 'cod.data.unknown')).error.code, 'METHOD_NOT_FOUND');
+const unknown = JSON.parse(await dispatchCodDataAgent(command('secret-token-method', 'SiO2'), { fetchImpl: async () => response(200) }));
+assert.equal(unknown.error.code, 'METHOD_NOT_FOUND');
+assert.equal(unknown.method, 'invalid-request');
+assert.equal(JSON.stringify(unknown).includes('secret-token-method'), false);
+for (const method of [undefined, 4, {}]) {
+  const invalid = JSON.parse(await dispatchCodDataAgent(JSON.stringify({ protocolVersion: 1, requestId: 'test', method, arguments: [{ formula: 'SiO2' }] })));
+  assert.equal(invalid.error.code, 'VALIDATION_FAILED');
+  assert.equal(JSON.stringify(invalid).includes(String(method)), false);
+}
 const cancelled = new AbortController(); cancelled.abort();
 assert.equal((await call('FeO', async () => response(200), cancelled.signal)).error.code, 'CANCELLED');
 assert.equal(JSON.parse(await dispatchCodDataAgent(' '.repeat(2049))).error.code, 'RESOURCE_LIMIT');
@@ -26,4 +34,5 @@ assert.equal((await call('MgCl2', async () => new Response(JSON.stringify({ data
   { headers: { 'content-type': 'application/json' } }))).error.code, 'RESOURCE_LIMIT');
 assert.equal((await call('NaCl', async () => response(503))).error.code, 'PROVIDER_UNAVAILABLE');
 console.log('CD077_COD_NEGATIVE=passed');
+
 

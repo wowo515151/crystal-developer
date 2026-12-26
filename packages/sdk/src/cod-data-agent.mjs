@@ -13,10 +13,10 @@ export async function dispatchCodDataAgent(text, { signal, fetchImpl } = {}) {
     inspectJson(request, { maxBytes: 2048, maxDepth: 5, maxNodes: 40, maxArrayLength: 16, maxProperties: 8 });
     if (!request || Array.isArray(request) || Object.keys(request).length !== 4 || request.protocolVersion !== 1 ||
       typeof request.requestId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$/u.test(request.requestId) ||
-      !Array.isArray(request.arguments) || request.arguments.length !== 1) throw fault('VALIDATION_FAILED');
+      typeof request.method !== 'string' || !Array.isArray(request.arguments) || request.arguments.length !== 1) throw fault('VALIDATION_FAILED');
     requestId = request.requestId;
+    if (!['cod.data.search', 'cod.data.select'].includes(request.method)) throw fault('METHOD_NOT_FOUND');
     method = request.method;
-    if (!['cod.data.search', 'cod.data.select'].includes(method)) throw fault('METHOD_NOT_FOUND');
     if (signal?.aborted) throw fault('CANCELLED');
     const arg = request.arguments[0];
     if (!arg || typeof arg !== 'object' || Array.isArray(arg)) throw fault('VALIDATION_FAILED');
@@ -49,3 +49,4 @@ export async function dispatchCodDataAgent(text, { signal, fetchImpl } = {}) {
       error: { code, message: 'COD data command unavailable.' } });
   }
 }
+
