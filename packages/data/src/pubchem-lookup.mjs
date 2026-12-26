@@ -12,9 +12,14 @@ export async function searchPubChemMolecules(text, options = {}) {
   if (typeof text !== 'string' || /[\\/\u0000-\u001f\u007f?#%]/u.test(text) || ['.', '..'].includes(text.trim())) {
     throw new TypeError('Use a compound name, molecular formula or positive numeric CID.');
   }
-  const query = resolveQuery(text);
+  let query = resolveQuery(text);
+  if (query.intent === 'identifier') {
+    const cid = query.numericId ?? query.recordId;
+    if (validCid(cid)) query = resolveQuery(cid);
+  }
   if (!['name', 'formula', 'identifier'].includes(query.intent)
-    || (query.intent === 'identifier' && !validCid(query.text))) {
+    || (query.intent === 'identifier' && !validCid(query.numericId))
+    || (query.intent === 'name' && /^(?:(?:id|cid|pubchem)\s*:|[+-]?\d+(?:$|[.\sA-Za-z_]))/iu.test(query.text))) {
     throw new TypeError('Use a compound name, molecular formula or positive numeric CID.');
   }
   const results = await pubchem.search(query, requestOptions(options));

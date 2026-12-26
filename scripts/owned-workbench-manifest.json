@@ -747,7 +747,7 @@
     },
     {
       "path": "packages/data/src/pubchem-lookup.mjs",
-      "sha256": "184bc66dc71f870d369ceadb42ef7e05182230dbb114a600a2b041c739e40924"
+      "sha256": "ad2dedf6c58f5d924808549123a5055f27ff8a1ebca5c96c6cd83f57fb488e96"
     },
     {
       "path": "dataviewer/clients/pubchem.mjs",
