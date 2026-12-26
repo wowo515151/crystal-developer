@@ -11,7 +11,7 @@ import { canonical } from '../../../packages/imports/src/json.ts';
 import { sha256Text } from '../../../packages/chains/src/sha256.ts';
 import { retainedElectronicMethod, queryRetainedElectronicCandidates, searchRetainedElectronicRows } from '../../../packages/data/src/retained-electronic-candidates.ts';
 import { assessRetainedElectronicEligibility } from '../../../packages/data/src/retained-electronic-eligibility.ts';
-import { inspectRetainedElectronicChooser } from '../../headless/src/retained-electronic-chooser.ts';
+import { chooseRetainedElectronicOutput } from '../../../packages/data/src/retained-electronic-chooser.ts';
 import { inspectPeriodicOrbitalCoverage } from '../../../packages/sdk/src/periodic-orbital-coverage.mjs';
 import { inspectPeriodicTransportReview } from '../../../packages/sdk/src/periodic-transport-review.mjs';
 import { inspectPeriodicSubspaceReview } from '../../../packages/sdk/src/periodic-subspace-review.mjs';
@@ -293,9 +293,7 @@ export function mountRetainedPlaneView(root, host) {
     body.replaceChildren();
     for (const choice of result.choices) {
       const row = document.createElement('tr');
-      const values = [choice.structureId, choice.formula, String(choice.sites),
-        choice.candidate ? choice.candidate.method + ' · file ' + choice.candidate.fileId + ' · ' +
-          choice.candidate.bytes + ' bytes · archive unopened' : 'No matching filename in the retained method index'];
+      const values = [choice.structureId, choice.formula, String(choice.sites)];
       for (const value of values) {
         const cell = document.createElement('td');
         if (value === choice.structureId) {
@@ -305,6 +303,27 @@ export function mountRetainedPlaneView(root, host) {
         } else cell.textContent = value;
         row.append(cell);
       }
+      const source = document.createElement('td');
+      const candidate = choice.candidate;
+      if (candidate) {
+        source.textContent = candidate.method + ' · file ' + candidate.fileId + ' · ' +
+          candidate.bytes + ' bytes · archive unopened';
+        const details = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = candidate.evidence.directory === 'redirect-withheld'
+          ? 'Directory check stopped at a storage redirect' : 'Directory uninspected';
+        const rights = document.createElement('p');
+        rights.textContent = 'DOI ' + candidate.article.doi + ' · DataCite lists ' +
+          candidate.article.dataCiteDeclaration.identifier + ' for the article. ' +
+          'File permissions and redistribution remain unverified.';
+        const missing = document.createElement('p');
+        missing.textContent = 'Reference only. The calculation, site mapping, orbital basis and spin convention are unknown.';
+        details.append(summary, rights, missing);
+        source.append(details);
+      } else {
+        source.textContent = 'No matching filename in the retained method index';
+      }
+      row.append(source);
       const actionCell = document.createElement('td');
       const select = document.createElement('button');
       select.type = 'button';
@@ -318,7 +337,11 @@ export function mountRetainedPlaneView(root, host) {
     el('electronic-chooser-status').textContent = result.coverage.scoped + ' exact records in this scope · ' +
       result.coverage.methodMatches + ' filename matches · 0 models admitted. Choosing a record does not inspect or open an archive.';
   }
+  function inspectRetainedElectronicChooser(input, signal) {
+    return chooseRetainedElectronicOutput(input, async () => ({ rows: choices, elements: structureElements }), signal);
+  }
   async function refreshElectronicChooser() {
+    if (!choices.length && !(await load())) return;
     electronicChooserRequest?.abort();
     const request = electronicChooserRequest = new AbortController();
     const token = ++electronicChooserGeneration;

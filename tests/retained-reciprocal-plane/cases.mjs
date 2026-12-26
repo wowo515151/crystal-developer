@@ -148,6 +148,16 @@ export async function runRetainedReciprocalPlaneCases(step) {
     assert.equal(browse.methodIdentity.id, 'JARVIS-WTB 3D v1');
     const method = await inspectRetainedElectronicChooser({ mode: 'method-first', output: 'orbital', structureId: null, scope });
     assert.deepEqual(method.choices.map(row => row.id).sort(), ['JVASP-1002', 'JVASP-48', 'JVASP-5']);
+    for (const { id, candidate } of method.choices) {
+      assert.equal(candidate.article.doi, '10.6084/m9.figshare.12473168.v1');
+      assert.equal(candidate.article.memberScopeStatus, 'unverified');
+      assert.equal(candidate.article.redistribution, 'not-established');
+      assert.deepEqual(candidate.evidence, {
+        directory: id === 'JVASP-1002' ? 'redirect-withheld' : 'uninspected',
+        calculationId: null, siteMapping: null, orbitalBasis: null, spinConvention: null,
+        eligibility: 'reference-only'
+      });
+    }
     const selected = browse.choices.find(row => row.id === 'JVASP-1002');
     const exact = await inspectRetainedElectronicChooser({ mode: 'method-first', output: 'spectrum', structureId: selected.structureId, scope });
     assert.equal(exact.selection.status, 'exact-match');
@@ -172,12 +182,17 @@ export async function runRetainedReciprocalPlaneCases(step) {
       scope: { text: '', formula: '', availability: 'listed' } });
     assert.equal(methodScoped.selection.status, 'exact-match');
     const request = { mode: 'method-first', output: 'orbital', structureId: null, scope };
+    for (const text of ['  only: Ti O ', '\telements:O Ti']) {
+      const titanium = await inspectRetainedElectronicChooser({ ...request, scope: { ...scope, text } });
+      assert.deepEqual(titanium.choices.map(row => row.id), ['JVASP-5']);
+    }
     const response = JSON.parse(await dispatchRetainedElectronicChooserAgent(JSON.stringify({ protocolVersion: 1,
       requestId: 'chooser-agent', method: 'catalogue.electronic-chooser', arguments: [request] })));
     assert.equal(response.ok, true);
     assert.deepEqual(response.value, method);
     const denied = async command => JSON.parse(await dispatchRetainedElectronicChooserAgent(JSON.stringify(command)));
     for (const invalid of [
+      { ...request, mode: ['method-first'] },
       { ...request, output: 'unknown' }, { ...request, structureId: 'JVASP/1002' },
       JSON.parse('{"mode":"method-first","output":"orbital","structureId":null,"scope":{"availability":"all","formula":"","text":"","__proto__":{"bad":true}}}'),
       { ...request, scope: { ...scope, extra: true } }
@@ -727,6 +742,9 @@ export async function runRetainedReciprocalPlaneCases(step) {
       requestId: 'wrong-method', method: 'catalogue.electronic-eligibility', arguments: [{ ...request, structureSHA256: '0'.repeat(64) }] })));
     assert.equal(bad.ok, false);
     assert.equal(bad.error.code, 'STALE_SELECTION');
+  });
+  await step('owned-workbench-supplied-state-density-plane', async () => {
+    await import('../retained-state-density.test.mjs');
   });
   await step('retained-state-density-agent-bounded-summary', async () => {
     await import('../retained-state-density-agent.test.mjs');

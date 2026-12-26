@@ -28,6 +28,10 @@ function readPinned(root, item, exact = false) {
 /** Rewrite only relative first-party imports in the pinned, type-erased module graph. */
 export function rewriteOwnedModule(source, path, allowed) {
   return source.replace(/(^[ \t]*(?:import\s+(?:[\w*$,\s{}]+?\s+from\s+)?|export\s+(?:\{[^}]*\}|\*(?:\s+as\s+\w+)?)\s+from\s+)|(?<![\w.])import\s*\(\s*)(["'])([^"'\r\n]+)\2/gm, (match, prefix, quote, specifier) => {
+    // TypeScript has already been stripped. A remaining named type-only
+    // declaration is template text (the compiler's researchSignatureCheck).
+    // Keep ordinary imports, dynamic imports and imports of a value named type checked.
+    if (path.endsWith('.ts') && /^\s*import\s+type\s*\{/.test(prefix)) return match;
     check(specifier.startsWith('./') || specifier.startsWith('../'), 'External module in ' + path + ': ' + specifier);
     const [modulePath, query] = specifier.split('?');
     check(query === undefined || (query === 'cafes-fixed-native-v1' && modulePath.endsWith('/dataviewer/orbitals/library.mjs')), 'Unapproved module query');

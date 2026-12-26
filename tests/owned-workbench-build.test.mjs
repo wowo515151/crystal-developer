@@ -64,6 +64,10 @@ test('module rewriting refuses unlisted or external runtime imports', () => {
   assert.equal(rewriteOwnedModule("import { a } from './a.ts';", 'packages/b.ts', allowed), "import { a } from './a.js';");
   assert.equal(rewriteOwnedModule("const words = \"from', '\";", 'packages/b.ts', allowed), "const words = \"from', '\";");
   assert.equal(rewriteOwnedModule("import {\n  a\n} from './a.ts';", 'packages/b.ts', allowed), "import {\n  a\n} from './a.js';");
+  const template = "`import type main from './research';\nimport type { StudyContext } from '@crystal/sdk';\n`";
+  assert.equal(rewriteOwnedModule(template, 'packages/b.ts', allowed), template);
+  assert.throws(() => rewriteOwnedModule("import type from 'external';", 'packages/b.ts', allowed), /External module/);
+  assert.throws(() => rewriteOwnedModule("import { type } from 'external';", 'packages/b.ts', allowed), /External module/);
   assert.throws(() => rewriteOwnedModule("import 'external';", 'packages/b.ts', allowed), /External module/);
   assert.throws(() => rewriteOwnedModule("const x = import('external');", 'packages/b.ts', allowed), /External module/);
   assert.throws(() => rewriteOwnedModule("import './missing.ts';", 'packages/b.ts', allowed), /Unlisted module/);

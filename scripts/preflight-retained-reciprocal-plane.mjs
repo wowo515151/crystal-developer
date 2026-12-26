@@ -96,6 +96,11 @@ const required = [
   'packages/data/src/retained-electronic-eligibility.ts',
   'packages/sdk/src/retained-electronic-eligibility-agent.mjs',
   'packages/sdk/src/retained-electronic-eligibility-native.mjs',
+  'apps/headless/src/retained-electronic-chooser.ts',
+  'packages/sdk/src/retained-electronic-chooser-agent.mjs',
+  'packages/sdk/src/retained-electronic-chooser-native.mjs',
+  'packages/data/src/retained-electronic-chooser.ts',
+  'tests/retained-state-density.test.mjs',
 ];
 const primary = read([workflow, profilePath, runner]);
 const text = primary[0].bytes.toString('utf8');
@@ -126,7 +131,9 @@ const edgeSet = new Set(Object.entries(graph.edges).flatMap(([from, tos]) => {
   return tos.map(to => `${from}\0${to}`);
 }));
 const expectedEdges = [
-  ['tests/retained-reciprocal-plane/cases.mjs', ...required.slice(1, 7)],
+  ...required.slice(1, 7).map(to => [required[0], to]),
+  [required[0], required[20]],
+  [required[20], 'apps/web/owned-workbench/electron-motion-inspector.mjs'],
   ['tests/retained-reciprocal-plane/cases.mjs', 'packages/contracts/src/json.ts'],
   ['packages/sdk/src/retained-cell-correspondence-native.mjs', required[7]],
   ['packages/sdk/src/retained-reciprocal-plane-native.mjs', required[9]],
@@ -149,6 +156,16 @@ const expectedEdges = [
   [required[14], 'packages/contracts/src/json.ts'],
   [required[14], required[15]],
   [required[15], required[12]],
+  ['tests/retained-reciprocal-plane/cases.mjs', required[16]],
+  ['tests/retained-reciprocal-plane/cases.mjs', required[17]],
+  [required[17], 'packages/contracts/src/json.ts'],
+  [required[17], required[18]],
+  [required[18], required[16]],
+  [required[16], required[19]],
+  [required[19], 'packages/contracts/src/json.ts'],
+  [required[19], 'packages/data/src/retained-electronic-candidates.ts'],
+  ['apps/web/owned-workbench/retained-plane-view.mjs', required[19]],
+  [required[16], 'apps/headless/src/retained-structure-host.ts'],
 ];
 for (const [from, to] of expectedEdges) if (!edgeSet.has(`${from}\0${to}`)) throw new Error(`CONSUMER_EDGE_MISSING:${from}:${to}`);
 const files = read(names);

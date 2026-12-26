@@ -147,7 +147,7 @@ test('respects result bounds and excludes unsupported conventions across the ent
 test('owned workbench shares one exact-selection intake across coverage, transport and subspace readers', () => {
   const view=readFileSync(new URL('../apps/web/owned-workbench/retained-plane-view.mjs',import.meta.url),'utf8');
   const html=readFileSync(new URL('../apps/web/owned-workbench/index.html',import.meta.url),'utf8');
-  const chooser=readFileSync(new URL('../apps/headless/src/retained-electronic-chooser.ts',import.meta.url),'utf8');
+  const chooser=readFileSync(new URL('../packages/data/src/retained-electronic-chooser.ts',import.meta.url),'utf8');
   const sdk=readFileSync(new URL('../packages/sdk/src/periodic-orbital-coverage.mjs',import.meta.url),'utf8');
   const transport=readFileSync(new URL('../packages/sdk/src/periodic-transport-review.mjs',import.meta.url),'utf8');
   const subspace=readFileSync(new URL('../packages/sdk/src/periodic-subspace-review.mjs',import.meta.url),'utf8');

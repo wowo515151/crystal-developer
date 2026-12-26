@@ -9,7 +9,7 @@
     "apps/headless/src/project-research-package.ts": "ab0cf3148d975ba76545ee134704cc74d1e5906337100b82ca45581fa1cff33f",
     "apps/headless/src/retained-cell-correspondence.ts": "89659f2cb8122b222a6bfb9077bd5eaf442ae8211ba359ecd5d6158a8bfd162c",
     "apps/headless/src/retained-electronic-candidates.ts": "92a6d1a54c34542ca9ae421f608708971abad9eb9b4ec22d76a00d72a7ca7312",
-    "apps/headless/src/retained-electronic-chooser.ts": "4c0d732a9643c8c128594a5d6d99a5825fd737b790c5f5126c765869565db6f6",
+    "apps/headless/src/retained-electronic-chooser.ts": "559127282ab25f1b095c0f30c416b0d3abbf3dd9967dc72f895651e04e16565b",
     "apps/headless/src/retained-electronic-eligibility.ts": "34120f526cd5f2c14c97cade0d5471fc9ebeec62355970d6de60d228640d82fc",
     "apps/headless/src/retained-geometry-projection.ts": "c79a134fa2c161849fcf53610b5980084e6ad42134b16d06645134203f1fca07",
     "apps/headless/src/retained-plane-project.ts": "14326e4549f111def837a79045a0c18d8ca13f7df7c6fbe65ea2c2932c83e1dc",
@@ -18,7 +18,7 @@
     "apps/headless/src/retained-state-density.ts": "0075f390ac09af53ff0e3935751a7d0e94b4e554017fd92c32367760ce14f42f",
     "apps/headless/src/retained-structure-host.ts": "21463e8344a5327c7eef325ad5b2b3636cb404c96b2e888cce72cd790e15e59a",
     "apps/web/owned-workbench/electron-motion-inspector.mjs": "c1b2d54755edc15464c96be20633d19c610269caefc8b294f59d1aa05dcf1c73",
-    "apps/web/owned-workbench/retained-plane-view.mjs": "d5e7e3d58011516e47d37f481cae4e73f7437ff5ff18c441018a40d34a10631b",
+    "apps/web/owned-workbench/retained-plane-view.mjs": "f90021dada61998733dcf918fbe399a3aa188ed137d0d7e94362567c0d8c16ac",
     "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/compositions_000_ee73941431856fe4.json": "ee73941431856fe4605a41387b9c91159e76b974498b997d46406eaa3c6a69f5",
     "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/literature_9372468ea2c73fcd.json": "9372468ea2c73fcd1b1fb0adf6bb349c30e4a77996f94866ce6c5a526ff14042",
     "apps/web/public/data-packs/packs/real_v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955/compositions/reference_9ef973f9ccdf8fef.json": "9ef973f9ccdf8fefb2209d0e771e285fc0965887bd14e69761da5f70f264747c",
@@ -104,10 +104,10 @@
     "reference-pipeline/adopted-pins.json": "83da1909a5100e61739c79c61f5ef6b39183ddf7f1c24fe0e1a731e37bafd459",
     "reference-pipeline/facts.json": "eb59677e1ac65064eff5d9f999f5f6ae5ae0cd26d3e8b21006fe3db6ba9254ce",
     "reference-pipeline/planning-assumptions.json": "ac5d2836ac05345a8b18868e155518849e6ae912627e558a4d2d00958d67b2c2",
-    "scripts/owned-workbench-manifest.json": "ebe75d83bb536ccd0d4dfb50d49b962f278c4158d7a3b7b6602192afc55c26cf",
+    "scripts/owned-workbench-manifest.json": "3a7a1243322f3c448558e72ad467d92028d81accae80b74af8d23ecd3cfc09c2",
     "tests/retained-plane-project-free-fixture.mjs": "0215a4e69849aab465e38bd3eec514314191879a649843784bafc9a89041223b",
     "tests/retained-plane-workbench-fixture.mjs": "6f142a43deb8b701767a33a915ed40b4178443eefd469f9d6bfca93a9ba9620f",
-    "tests/retained-reciprocal-plane/cases.mjs": "05947baaebe87a8c096e05a979f4d8a9e2dd3287860db5f06121a6119a0a40bd",
+    "tests/retained-reciprocal-plane/cases.mjs": "68e6c9996d9349a76033fa180e0d8d9a59eb8f29da802aafe828cc425e8e7aa4",
     "tests/retained-spectral-density-agent.test.mjs": "05d5051bbbd25a0e20c32b93a19b8e135159b5e67eb37d8203e139da452efed5",
     "tests/retained-state-density-agent.test.mjs": "0f97b9ab6351dd9cf5cff9fb4d90640224609d9fb73098213e7d5d2b52d20357",
     "apps/web/owned-workbench/retained-electronic-invalidation.mjs": "38ec5ec6907e2d968c54f9e4fcb4f9a204f221bee4809c4606a6f3b5a9a4a9fb",
@@ -120,7 +120,9 @@
     "packages/sdk/src/periodic-subspace-review.mjs": "efdee0b95a526c2cf6e6d5b04bc2505171d42dadafa1285465bb4eebd30721e5",
     "packages/contracts/schemas/v1/Element.schema.json": "e005776a04c5ff2114dc27bff74d624102b0243e1e2f24031a0fec1a46f0366a",
     "packages/sdk/src/materials-cloud-product-inventory.mjs": "73d3f6891e5fe6e72b7c61bfc956b6b9994cf212f9e9f1fb2d7e05ae350fe301",
-    "scripts/pdwf-metadata-screen.mjs": "d97a3557e26c30913aa826479f14d697363286b646bb50af71c04933be49953d"
+    "scripts/pdwf-metadata-screen.mjs": "d97a3557e26c30913aa826479f14d697363286b646bb50af71c04933be49953d",
+    "packages/data/src/retained-electronic-chooser.ts": "e31c63860c9cc44b4c682185e0283d1c2861de281f55f2dee26e9ff81daaa11d",
+    "tests/retained-state-density.test.mjs": "556c730131744280acc2b672ce2e8d0692ec4dbf7481f7c9d023745c55c6e0ca"
   },
   "edges": {
     "apps/headless/src/project-import-compat.ts": [],
@@ -147,9 +149,8 @@
       "apps/headless/src/retained-structure-host.ts"
     ],
     "apps/headless/src/retained-electronic-chooser.ts": [
-      "packages/contracts/src/json.ts",
-      "packages/data/src/retained-electronic-candidates.ts",
-      "apps/headless/src/retained-structure-host.ts"
+      "apps/headless/src/retained-structure-host.ts",
+      "packages/data/src/retained-electronic-chooser.ts"
     ],
     "apps/headless/src/retained-electronic-eligibility.ts": [
       "packages/contracts/src/json.ts",
@@ -205,7 +206,6 @@
       "packages/data/src/retained-state-density-metadata.ts"
     ],
     "apps/web/owned-workbench/retained-plane-view.mjs": [
-      "apps/headless/src/retained-electronic-chooser.ts",
       "apps/headless/src/retained-plane-project.ts",
       "apps/web/owned-workbench/dftb-review-panel.mjs",
       "apps/web/owned-workbench/electron-motion-inspector.mjs",
@@ -214,6 +214,7 @@
       "packages/chains/src/sha256.ts",
       "packages/data/src/retained-cell-correspondence.ts",
       "packages/data/src/retained-electronic-candidates.ts",
+      "packages/data/src/retained-electronic-chooser.ts",
       "packages/data/src/retained-electronic-eligibility.ts",
       "packages/data/src/retained-spectral-density-metadata.ts",
       "packages/data/src/retained-structure.ts",
@@ -561,7 +562,8 @@
       "packages/sdk/src/retained-reciprocal-plane-native.mjs",
       "packages/sdk/src/retained-structure-native.mjs",
       "tests/retained-spectral-density-agent.test.mjs",
-      "tests/retained-state-density-agent.test.mjs"
+      "tests/retained-state-density-agent.test.mjs",
+      "tests/retained-state-density.test.mjs"
     ],
     "tests/retained-spectral-density-agent.test.mjs": [
       "node:assert/strict",
@@ -627,6 +629,18 @@
     "scripts/pdwf-metadata-screen.mjs": [
       "packages/contracts/src/json.ts",
       "packages/core/src/structures.ts"
+    ],
+    "packages/data/src/retained-electronic-chooser.ts": [
+      "packages/contracts/src/json.ts",
+      "packages/data/src/retained-electronic-candidates.ts"
+    ],
+    "tests/retained-state-density.test.mjs": [
+      "apps/headless/src/retained-state-density.ts",
+      "apps/web/owned-workbench/electron-motion-inspector.mjs",
+      "node:assert/strict",
+      "packages/data/src/retained-cell-correspondence.ts",
+      "packages/data/src/retained-state-density-metadata.ts",
+      "packages/sdk/src/retained-state-density-native.mjs"
     ]
   },
   "externalRuntimeImports": [],
@@ -634,6 +648,7 @@
   "cases": [
     "retained-electronic-candidate-browse-lookup-and-method-filter",
     "retained-electronic-method-and-record-first-agent-chooser",
+    "owned-workbench-electronic-typed-invalidation-preview",
     "installed-sdk-example-projection-and-plane",
     "source-bound-plane-and-sdk-agent",
     "explicit-retained-history-recheck-native-and-agent",
@@ -643,8 +658,7 @@
     "source-bound-electronic-eligibility-and-negative-controls",
     "owned-workbench-supplied-state-density-plane",
     "retained-state-density-agent-bounded-summary",
-    "retained-spectral-density-agent-bounded-summary",
-    "owned-workbench-electronic-typed-invalidation-preview"
+    "retained-spectral-density-agent-bounded-summary"
   ],
   "checks": [
     "materials-cloud-supplied-child-product-workbench"

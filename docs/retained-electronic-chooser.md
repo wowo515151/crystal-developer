@@ -7,11 +7,29 @@ import { inspectRetainedElectronicChooser } from '../packages/sdk/src/retained-e
 
 const result = await inspectRetainedElectronicChooser({
   mode: 'method-first',
-  output: 'orbital', // catalogue | orbital | density | spectrum | motion | transport | dynamics
+  output: 'orbital',
   structureId: null,
   scope: { text: '', formula: '', availability: 'all' }
 });
 ```
+
+Choose `catalogue`, `orbital`, `density`, `spectrum`, `motion`, `transport` or
+`dynamics`. Three additional outputs inspect supplied declarations through
+`orbital-coverage`, `subspace-review` and `transport-review`. The last of these
+compares mesh metadata. It cannot produce a bulk transport calculation.
+
+With `scope.text` set to `only: Ti O`, compare JVASP-5 with JVASP-104 in
+record-first mode. Only JVASP-5 has an indexed file. In method-first mode
+its row remains available while an explicit selection of JVASP-104 reports
+`method-not-listed-for-exact-record`. Surrounding whitespace is ignored.
+
+Expand the directory status in the workbench or inspect `candidate.evidence`
+and `candidate.article` in the response. The [silicon directory check](https://github.com/wowo515151/crystal-developer/actions/runs/51565338883)
+stopped at a storage redirect. This outcome applies only to file 23102750.
+The C and TiO2 directories are uninspected. The [article metadata](https://github.com/wowo515151/crystal-developer/actions/runs/51563436493)
+contains a registry declaration and missing Figshare licence fields. Unknown
+calculation, site mapping, basis and spin values remain null. A null candidate
+means the retained index has no exact filename for that structure.
 
 For a serialized agent, send protocol version 1, method `catalogue.electronic-chooser`, one argument with the same object, and a bounded request ID. The method and record modes are offered controls; they are not caller evidence. `callerProof` explicitly remains unprovided until a separate supplied-input checker accepts source-bound metadata.
 

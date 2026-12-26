@@ -1435,7 +1435,7 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "sha256": "d5e7e3d58011516e47d37f481cae4e73f7437ff5ff18c441018a40d34a10631b"
+      "sha256": "f90021dada61998733dcf918fbe399a3aa188ed137d0d7e94362567c0d8c16ac"
     },
     {
       "path": "apps/web/owned-workbench/electron-motion-inspector.mjs",
@@ -1514,12 +1514,8 @@
       "sha256": "bbe17fa75e659be9f546e5f6de5bf5400a9f5504c61bfbf1e4d82701aeaaeb5e"
     },
     {
-      "path": "apps/headless/src/retained-electronic-chooser.ts",
-      "sha256": "4c0d732a9643c8c128594a5d6d99a5825fd737b790c5f5126c765869565db6f6"
-    },
-    {
-      "path": "apps/headless/src/retained-structure-host.ts",
-      "sha256": "21463e8344a5327c7eef325ad5b2b3636cb404c96b2e888cce72cd790e15e59a"
+      "path": "packages/data/src/retained-electronic-chooser.ts",
+      "sha256": "e31c63860c9cc44b4c682185e0283d1c2861de281f55f2dee26e9ff81daaa11d"
     },
     {
       "path": "packages/runner/src/run-controller.ts",
