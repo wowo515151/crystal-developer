@@ -39,6 +39,25 @@ test('preserves the supplied band, k, orbital and ion axes without manufacturing
   assert.equal((await inspect(input)).projection.rawValue,2.2);
 });
 
+test('keeps material and task namespaces distinct across numeric and alphabetic identifiers',async()=>{
+  for (const [materialId, taskId] of [['mp-149','aaahilze'],['mp-aaaaaaft','hilze'],['mp-hilze','mp-149']]) {
+    const input=make(d=>Object.assign(d,{materialId,taskId}));
+    const result=await inspect(input);
+    assert.equal(result.identity.materialId,materialId);
+    assert.equal(result.identity.taskId,taskId);
+    assert.deepEqual((await wire(input)).value,result);
+    input.expected.taskId=taskId==='hilze' ? 'aaahilze' : 'hilze';
+    assert.equal((await wire(input)).error.code,'STALE_SELECTION');
+  }
+  for (const [materialId,taskId] of [['hilze','mp-149'],['mp-149','mp-hilze'],['mp-149','149'],
+    ['mp-149','aaahiLze'],['mp-149','aaaaaaabz'],['mp-149','aaaab2dc'],['mp-149','aaaaaaaa'],
+    ['mp-0','hilze'],['mp-aaaa','hilze'],['mp-149',null]]) {
+    const input=make(d=>Object.assign(d,{materialId,taskId}));
+    await assert.rejects(inspect(input));
+    assert.equal((await wire(input)).error.code,'VALIDATION_FAILED');
+  }
+});
+
 test('distinguishes a nonpolarized single channel from a declared collinear pair and absent projections',async()=>{
   const single=make();
   single.selection.spin='up';

@@ -21,6 +21,16 @@ cannot select a calculation. Keep line and uniform sampling separate as
 described in the [electronic-structure methodology](https://docs.materialsproject.org/methodology/materials-methodology/electronic-structure).
 Keep mp-149 separate from the registered 39 JARVIS reference points.
 
+Copy both identifiers exactly, including any leading padding. The
+[Materials Project identifier guide](https://docs.materialsproject.org/data-production/identifiers)
+explains why the calculation with the same numeric label as silicon
+can be unrelated to its current properties. Both fields accept legacy
+`mp-` plus a positive integer of up to 12 digits. For alphabetic IDs the
+material still takes `mp-` and the [task ID](https://materialsproject.github.io/emmet/_reference/emmet.core.types.typing.format_task_id.html)
+uses bare letters. The reader accepts one to eight lowercase letters
+representing a nonzero ID. It checks syntax only. Replacing a pinned
+spelling with an equivalent shorter one requires a new receipt.
+
 ```js
 const result = await inspectMaterialsProjectBands({
   expected: { materialId, taskId, structureSHA256, exportSHA256 },
@@ -42,8 +52,8 @@ expected digest kept outside the export. The compact request and parsed
 document each have a 1 MiB limit and a 50,000-node limit. Use small slices.
 Keep the source offset or index map in the independent method record.
 
-* Use schema `mp-projected-band-slice@1`, `materialId` and `taskId` in
-  mp-number form. Include `structureSHA256` for the ordered source structure,
+* Use schema `mp-projected-band-slice@1`, `materialId` and `taskId` as
+  described above. Include `structureSHA256` for the ordered source structure,
   `methodSHA256` for the method and axis record, `sourceSHA256` for the
   original data and `rightsSHA256` for the rights record.
 * Set `sampling` to `line` or `uniform`. Use `coordinateConvention`

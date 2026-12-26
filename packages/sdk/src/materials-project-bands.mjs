@@ -11,6 +11,15 @@ const active = signal => check(!signal?.aborted,'CANCELLED');
 const label = value => typeof value === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_.:@/+-]{0,159}$/.test(value);
 const sized = (values,n) => Array.isArray(values) && values.length===n;
 const vector = values => sized(values,3) && values.every(Number.isFinite);
+// An alpha material retains mp-. An alpha calculation drops it. Preserve
+// even leading padding in the receipt, since pins compare source spellings.
+function validIdentifier(value, material) {
+  if (typeof value!=='string') return false;
+  if (/^mp-[1-9][0-9]{0,11}$/.test(value)) return true;
+  if (material && !value.startsWith('mp-')) return false;
+  const alpha=material ? value.slice(3) : value;
+  return /^[a-z]{1,8}$/.test(alpha) && /[b-z]/.test(alpha);
+}
 function axis(values,max) {
   check(Array.isArray(values) && values.length>0 && values.length<=max &&
     values.every(label) && new Set(values).size===values.length);
@@ -27,8 +36,7 @@ export async function inspectMaterialsProjectBands(request,signal) {
   const {expected,sourceText,selection} = object(JSON.parse(JSON.stringify(request)),
     ['expected','sourceText','selection']);
   object(expected,['materialId','taskId','structureSHA256','exportSHA256']);
-  for (const key of ['materialId','taskId'])
-    check(typeof expected[key]==='string' && /^mp-[1-9][0-9]{0,11}$/.test(expected[key]));
+  check(validIdentifier(expected.materialId,true) && validIdentifier(expected.taskId,false));
   hash(expected.structureSHA256);
   hash(expected.exportSHA256);
   check(typeof sourceText==='string' && await sha256Text(sourceText)===expected.exportSHA256,'STALE_SELECTION');
