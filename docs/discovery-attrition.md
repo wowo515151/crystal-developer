@@ -1,5 +1,16 @@
 # Discovery attrition by request
 
+In the owned workbench, select candidates in the live campaign and check condition coverage.
+Below the condition table, compare each requested entry with its visited tuples. Use the
+one-based condition row numbers to find the corresponding observations. A duplicate or
+unvisited tuple contributes no new measurement. Prototype requests have no authored or
+acquired record denominator. Unknown traversal size remains unknown.
+
+The panel retains point identities before review and checks them against the campaign
+digest and returned order. Changing inputs, clearing the selection, stopping review or
+replacing the campaign clears the comparison. If the campaign cannot be reconciled,
+the panel reports the comparison as unavailable. The tables are local display data.
+
 ## Pass an ordered study through the local reader
 
 Keep the **original plan** before collecting rows from the [candidate condition study](campaign-condition-study.md).

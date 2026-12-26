@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { conditionOutcomes, showConditionOutcomes } from '../apps/web/generated-discovery/condition-outcomes.mjs';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { canonical } from '../packages/imports/src/json.ts';
@@ -209,6 +210,21 @@ test('discovered native and wire entries preserve an independent condition order
   assert.equal(response.method,entry.method);
   assert.deepEqual(response.value,await report(input));
   assert.equal(response.value.studyOrder,'matched-plan');
+  const display=await conditionOutcomes(evidence,plan,rows);
+  assert.equal(display.digest,evidence.evidenceSHA256);
+  assert.equal(display.rows.length,7);
+  assert.equal(display.rows[4][5],'Unknown');
+  assert.equal(display.visits[5].at(-1),'1, 2');
+  assert(display.visits.some(row=>row.includes('duplicate')));
+  const labels=[];
+  const ownerDocument={createElement:()=>({ownerDocument,append(){},set textContent(text){labels.push(text);}})};
+  showConditionOutcomes(ownerDocument.createElement(),display);
+  assert(labels.some(text=>text.includes(evidence.evidenceSHA256)));
+  assert(labels.some(text=>text.includes('unavailable')));
+  assert(!labels.join(' ').includes('private remark'));
+  await assert.rejects(conditionOutcomes(evidence,plan,[first,second]));
+  await assert.rejects(conditionOutcomes(evidence,plan,rows,AbortSignal.abort()));
+  await assert.rejects(conditionOutcomes({...evidence,evidenceSHA256:pin},plan,rows));
   assert.deepEqual(response.value.decisions[5].conditionPoints.map(p=>p.identity),plan.identities);
   assert(!JSON.stringify(response).includes('private remark'));
   assert.equal((await report({evidence})).studyOrder,'absent');

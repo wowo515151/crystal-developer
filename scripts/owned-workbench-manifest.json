@@ -710,6 +710,10 @@
       "sha256": "117f694f53e236534c360fb9b46521af1a445411eae81ef276d39651541cfcdd"
     },
     {
+      "path": "packages/chains/src/discovery-attrition.mjs",
+      "sha256": "1000be081bbe2d549bec363d19ff0e98f6db0e1d378bbea3c7e752654742f474"
+    },
+    {
       "path": "packages/chains/src/sha256.ts",
       "sha256": "d87c26027ec3676c3fbe1f2398bdb083085e695949e52cd1d5b8f5b4ac76fd0c"
     },
@@ -1590,8 +1594,12 @@
       "sha256": "b45bf94cf4a83f3f7fe3f3cb5c2ab4577f020c6cb9db02bb31582a6779fabd77"
     },
     {
+      "path": "apps/web/generated-discovery/condition-outcomes.mjs",
+      "sha256": "f75b350cd383861715a2dbaab1cc8063304a9e45da299e9f36f58c92aebe6b88"
+    },
+    {
       "path": "apps/web/generated-discovery/condition-table.mjs",
-      "sha256": "2bf563727a31bb4acd6e5295d365a2f9989d6b2b5ee9678b12654c9efa260c02"
+      "sha256": "fe66dc8535291a05d7864677274d9c77d2db0345bc4d35f77320fb74e080a0bf"
     },
     {
       "path": "apps/web/generated-discovery/condition-study.mjs",

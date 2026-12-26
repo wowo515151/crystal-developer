@@ -1,4 +1,5 @@
 import { snapshotConditions } from './condition-history.mjs';
+import { conditionOutcomes, showConditionOutcomes } from './condition-outcomes.mjs';
 import { createConditionReader, observationTemplate, studyCandidates, studyPlan } from './condition-study.mjs';
 
 const words = text => text ? text.replaceAll('_',' ').toLowerCase() : '';
@@ -72,6 +73,10 @@ export function mountConditionTable(container,current,read=createConditionReader
     <p data-feedback role="status" aria-live="polite"></p>
     <div data-table role="region" tabindex="0" aria-label="Condition coverage results"></div>`;
   const get=name=>root.querySelector('[data-'+name+']');
+  const outcomes=element(root,'div');
+  outcomes.tabIndex=0;
+  outcomes.setAttribute('role','region');
+  outcomes.setAttribute('aria-label','Campaign request and candidate outcomes');
   const fields=['temperatures','route','thicknesses','carrier','density','direction'];
   const inputs=()=>Object.fromEntries(fields.map(name=>[name,get(name).value]));
   const listeners=new AbortController();
@@ -83,6 +88,7 @@ export function mountConditionTable(container,current,read=createConditionReader
     controller?.abort();
     controller=null;
     get('table').replaceChildren();
+    outcomes.replaceChildren();
     get('feedback').textContent=message;
     get('stop').disabled=true;
     get('check').disabled=get('template').disabled=!boxes.some(box=>box.checked && !box.disabled);
@@ -142,12 +148,26 @@ export function mountConditionTable(container,current,read=createConditionReader
     const selected=()=>token===serial && !signal.aborted && captured===current();
     try {
       const points=plan(), fields=inputs();
+      const retained={campaignSHA256:captured.evidenceSHA256,identities:structuredClone(points.map(p=>p.identity))};
       get('stop').disabled=false;
       get('check').disabled=true;
       const rows=await read(points,source,signal);
       if (!selected()) return;
+      let result;
+      try { result=await conditionOutcomes(captured,retained,rows,signal); }
+      catch { result=null; }
+      if (!selected()) return;
+      const identities=JSON.stringify(retained.identities);
+      if (JSON.stringify(plan().map(p=>p.identity))!==identities ||
+          JSON.stringify(rows.map(p=>p.identity))!==identities ||
+          captured.evidenceSHA256!==retained.campaignSHA256) {
+        invalidate();
+        return;
+      }
       reviewed=snapshotConditions(captured,points,fields,rows);
       showRows(get('table'),rows);
+      if (result) showConditionOutcomes(outcomes,result);
+      else outcomes.textContent='Campaign outcomes unavailable. Check the campaign digest and retained point order.';
       const values=rows.filter(r=>r.evidence.value).length;
       get('feedback').textContent=values+' of '+rows.length+' points with retained values. '+(rows.length-values)+
         ' unknown. Zero qualified. Caller notes and prior outcomes are shown separately.';
