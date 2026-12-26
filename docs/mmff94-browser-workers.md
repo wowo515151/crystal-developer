@@ -146,6 +146,109 @@ Each slot count occupies each position once. This controls position within
 a round. Browser warmup across rounds and carryover between adjacent pools
 still require independent sessions. Keep the earlier measurements separate.
 
+The hosted checker now keeps all nine `repeatedWarmRounds` rows and adds a
+`warmTimingSummary` grouped by one, two and four slots. Each group reports
+the expected count, observed timing count, median elapsed milliseconds,
+nearest-rank p95 and parity state. The p95 rank is `ceil(0.95 × n)` in the
+ascending sample order, using one-based ranks. A missing warm row or missing
+timing remains visible as incomplete, while an explicit parity failure is
+reported separately. The publication gate still requires all nine warm
+rows and passing parity. The historical table above retains its recorded
+median and range. Its underlying nine samples are not present here, so this
+document does not add a p95 for that run.
+
+The summary retains the original `repeatedWarmRounds` array in the emitted
+result. It describes elapsed time for this fixed batch in one browser
+session. It does not estimate throughput or hardware capability.
+
+## Comparing supplied worker sessions offline
+
+Use `compareWarmSessions` from `scripts/compare-mmff94-warm-sessions.mjs`
+with two to 32 previously captured `MMFF94_WORKERS` JSON objects. Supply
+one object per distinct hosted run, with an explicit study and device
+scope for each. For example, given two parsed records:
+
+```js
+const comparison = compareWarmSessions([
+  { studyId, deviceId, report: firstRun },
+  { studyId, deviceId, report: secondRun }
+]);
+```
+
+Match source commit, build digest, browser version, reported threads,
+isolation, shared-buffer visibility, memory sampling, cohort, ordered jobs
+and ordered baseline reply digest. Verify the declared device profile and
+fresh-session provenance separately. Run IDs alone cannot prove either.
+
+The comparison recomputes each session from its raw nine rows. All jobs
+must finish, match XYZ by position and pass the recorded 0.0001 kcal/mol
+energy limit with the intended pool size. A missing time or failed check
+withholds the entire comparison. Inspect each session's `issues` and
+`summary` before collecting a replacement. Invalid schedules, repeated
+run IDs and scope mismatches throw an input error.
+
+For each slot count, the report gives the median and range of the session
+medians. Each session has equal weight. Use these numbers for warm batch
+dispatch through the last reply only. Cold setup, transfer outside the
+batch, display, export, device qualification and runtime policy require
+separate evidence.
+
+## Reading supplied end-to-end phase records
+
+Import `reportSessionPhases` from `scripts/report-mmff94-session-phases.mjs`.
+It accepts the same array as `compareWarmSessions`. Each entry may also carry
+a separate `phaseEvidence` object beside `report`. Keep the original eight-job
+worker report unchanged. A historical warm-only entry produces an `absent`
+phase record and retains its original summary under `warm`.
+
+For a supplied batch, use this envelope. The names on the right refer to
+values from the matching session and its separately recorded attempt.
+
+```js
+const phaseEvidence = {
+  schema: 'mmff94-worker-phases@1', studyId, deviceId, runId: report.runId,
+  buildSHA256: report.buildSHA256, baselineReplySHA256: report.baselineReplySHA256,
+  timeUnit: 'ms', memoryUnit: 'bytes',
+  samples: [{ sampleId, condition, slots, reusedPool, cacheHits, outcome, parity,
+    totalMs, startMs, queueMs, transferMs, computeMs, renderMs, exportMs, peakBytes }]
+};
+```
+
+Declare exactly one attempt for each cold or warm condition at one, two
+and four slots per session. Use a globally unique sample identifier. Keep
+incomplete sessions in the input. A cold batch creates a fresh pool
+(`reusedPool: false`). A warm batch uses an existing pool (`true`).
+Both require `cacheHits: 0` for result reuse. Keep cached-output studies
+separate. The reader checks these declarations but cannot independently
+verify pool history, scheduling order, input rights or device provenance.
+
+Record `totalMs` from selection through completed export. Report worker
+startup, queue residence, input and reply transfer, compute, render and
+export as separate elapsed intervals. Do not add them to reconstruct the
+total since they can overlap. Record `peakBytes` only for an observed
+process-memory sample maximum with process sampling enabled. Use the same
+observer and process scope throughout a study. An idle snapshot cannot
+represent a peak. Omit unobserved metrics or use `null`. Zero is an
+observation. All times use milliseconds. Byte counts are whole bytes.
+
+For `completed` batches supply `parity` as `passed`, `failed` or `missing`
+against the ordered reference. For `failed` and `cancelled` attempts, omit
+`totalMs`, use `not-applicable` for parity and retain partial measurements.
+Only a cancelled batch can supply `cancelMs`, from cancellation request
+through terminal acknowledgement. The report counts cancellation and
+failure separately and describes cancellation latency only for cancelled
+attempts with full coverage.
+
+Inspect `records` for the raw phase rows. Each `groups` entry names its
+condition and slot count, outcome counts and reasons for withholding.
+An unverified warm comparison withholds every phase group. A missing
+attempt, failure, cancellation, parity gap or missing total withholds that
+group's completed timings. Missing optional metrics withhold only their own
+median and p95. A complete group describes its supplied total times.
+The nearest-rank p95 equals the largest observation for fewer than 20
+samples. Keep raw timings beside any summary. These data cannot establish
+general throughput or a preferred device or slot count.
+
 ## Reading a worker memory phase
 
 With process sampling enabled, the host samples the baseline before dispatch.
@@ -161,3 +264,61 @@ If teardown finds a missing end marker, the phase reports
 Exclude it from complete comparisons. The deterministic host test uses a
 delayed fake sample to check phase boundaries and interruption. Previous
 measurements retain their original sampling conditions.
+
+## Compare memory during work and at rest
+
+Pass two to 32 supplied study records to `compareWorkerMemory` from
+`scripts/compare-mmff94-memory-sessions.mjs`. It uses the same records
+and workload checks as `compareWarmSessions`. Keep each original report.
+The reader has no collector and does not dispatch any calculation.
+
+```js
+const memory = compareWorkerMemory([
+  { studyId, deviceId, report: firstRun },
+  { studyId, deviceId, report: secondRun }
+], {
+  budget: { basis: 'sampled-session-rss', reference: limitRecordId, limitKiB },
+  maximumGapMs
+});
+```
+
+Supply an independent limit in KiB with its study reference before looking
+at results, or omit `budget`. The JSON payload limit and PID bound are not
+memory limits. `maximumGapMs` is an optional cutoff for the observed
+longest sample interval. A requested 20 ms timer does not guarantee 20 ms
+coverage. Baseline and end samples can be the only reads in a short phase.
+
+For the three repeated warm batches of each slot count, the reader takes
+the largest sampled aggregate VmRSS in each session. It reports the median
+and range of those session maxima for 1, 2 and 4 slots. A missing row,
+inconsistent reply or worker count, incomplete sampling summary or loss of
+phase coverage withholds the affected comparison. Session rows retain the
+observed value, reasons, gap and sample count. A supplied above-limit
+observation stays visible in `observedAboveLimit` even when eligibility is
+withheld. A run below the line can still have missed a short spike.
+
+For idle PSS use only the initial `reused` batch's `held.pssKiB` snapshot.
+The balanced repeats intentionally lack idle readings. These separate sessions
+of work differ in timing and accounting: do not subtract PSS from RSS, add
+lifetime VmHWM values, or assign all session bytes to one worker. The census
+can include the browser and its children. Reads are non-atomic and shared
+resident pages can count repeatedly.
+
+The hosted record normally retains the labelled phase summary only. If you
+independently retained the exact samples, pair them at the original run,
+repeat and position under `row.memory.processFrames`. Supply the chronological
+list from that phase, limited to 2048 entries. Each entry has `atMs`,
+`pidsListed`, `processes` (PID, `key` as PID:startTicks, `rssKiB` and `hwmKiB`),
+`rssSumKiB`, `vanishedBeforeRead`, `invalidRecords`, `inaccessible` and
+`readErrors`. Keep all empty error arrays. The reader checks identity,
+census and sample sums and recomputes the largest sum and rounded gap.
+Truncated or denied records cannot stand in for complete samples.
+A phase marked `summary-only` has no independently reconciled frames.
+
+To inspect timing perturbation, provide `observerOff: {studyId, deviceId,
+report}` on every session using a distinct matched observer-disabled run.
+The reader subtracts its warm median dispatch time from that of the paired
+observer-on run for each slot count. Signed differences include ordinary
+run variation. Missing or failed controls leave the contrast unavailable.
+No independent sampling, recommendation, worker quota or causal overhead
+estimate is established. No historical hosted records are reclassified.

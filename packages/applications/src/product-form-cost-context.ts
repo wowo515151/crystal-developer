@@ -1,13 +1,15 @@
+import { waferLotBlocker, type WaferLot } from './wafer-lot.ts';
 import { inspectJson } from '../../contracts/src/json.ts';
 import type { CostEvaluation, EconomicsEngine } from '../../economics/src/evaluate.ts';
 import type { DecimalConstructor } from '../../economics/src/decimal.ts';
 import type { ProcessContracts } from '../../core/src/process.ts';
 import { deriveProductCostBasis, type ProductCostBasis, type SupportedProductMeasure } from './product-cost.ts';
 
-export type ApplicationProductProfile = 'absorber-film' | 'processed-thermoelectric-leg' | 'densified-ceramic-mass' | 'densified-ceramic-piece';
+export type ApplicationProductProfile = 'absorber-film' | 'processed-thermoelectric-leg' | 'densified-ceramic-mass' | 'densified-ceramic-piece' | 'accepted-wafer';
 export interface ApplicationProductCostRequest {
   readonly profile: ApplicationProductProfile;
   readonly productIntent?: 'thermoelectric-leg';
+  readonly wafer?: WaferLot;
   readonly evaluation: CostEvaluation;
   readonly targetId: string;
   readonly density?: SupportedProductMeasure;
@@ -36,13 +38,15 @@ const LIMITATIONS = Object.freeze([
   'This component binds an engine-issued process-cost evaluation to a validated target form and the target-linked operations in that native flow; it does not validate scientific candidate properties.',
   'Synthetic routes, prices and supported measurement fixtures establish software behavior only, not a real product cost, manufacturability or process qualification.',
   'The current templates cover film growth, dense-ceramic densification, and one explicitly named thermoelectric-leg form whose every accepted withdrawal lineage includes densification and cutting. Alternative film, ceramic and leg routes remain unknown; these are not universal manufacturing requirements.',
-  'Full device/module cost, yield beyond the declared flow, scale-up and market quotations are outside this result.'
+  'Full device/module cost, yield beyond the declared flow, scale-up and market quotations are outside this result.',
+  'Accepted-wafer cost is a supplied lot and route accounting context only. It does not infer wafer area, module output, power or cost per watt.'
 ]);
 const PROFILES = Object.freeze({
   'absorber-film': { form: 'film', requiredOperations: ['growth'], basis: 'm2-accepted' as const },
   'processed-thermoelectric-leg': { form: 'thermoelectric-leg', requiredOperations: ['densification', 'cutting'], basis: 'piece-accepted' as const },
   'densified-ceramic-mass': { form: 'dense-ceramic', requiredOperations: ['densification'], basis: 'kg-accepted' as const },
-  'densified-ceramic-piece': { form: 'dense-ceramic', requiredOperations: ['densification'], basis: 'piece-accepted' as const }
+  'densified-ceramic-piece': { form: 'dense-ceramic', requiredOperations: ['densification'], basis: 'piece-accepted' as const },
+  'accepted-wafer': { form: 'wafer', requiredOperations: ['quality-assessment'], basis: 'piece-accepted' as const }
 });
 function invalid(field: string): never { const error = new TypeError(`Application product cost input rejected: ${field}`); Object.assign(error, { code: 'APPLICATION_PRODUCT_COST_REJECTED', field }); throw error; }
 function object(value: unknown, fields: readonly string[]): Record<string, unknown> {
@@ -88,13 +92,13 @@ function unknown(profile: ApplicationProductProfile, targetId: string, reasons: 
  */
 export function deriveApplicationProductCostContext(raw: unknown, services: ApplicationProductCostServices): ApplicationProductCostResult {
   inspectJson(raw, { maxBytes: 16 * 1024 * 1024, maxDepth: 48, maxNodes: 400000, maxArrayLength: 20000, maxProperties: 128 });
-  const data = object(raw, ['profile', 'evaluation', 'targetId', 'density', 'thickness', 'count', 'productIntent']);
+  const data = object(raw, ['profile', 'evaluation', 'targetId', 'density', 'thickness', 'count', 'productIntent', 'wafer']);
   if (!Object.hasOwn(data, 'profile') || !Object.hasOwn(data, 'evaluation') || !Object.hasOwn(data, 'targetId')) invalid('requiredFields');
-  if (data.profile !== 'absorber-film' && data.profile !== 'processed-thermoelectric-leg' && data.profile !== 'densified-ceramic-mass' && data.profile !== 'densified-ceramic-piece') invalid('profile');
+  if (data.profile !== 'absorber-film' && data.profile !== 'processed-thermoelectric-leg' && data.profile !== 'densified-ceramic-mass' && data.profile !== 'densified-ceramic-piece' && data.profile !== 'accepted-wafer') invalid('profile');
   if (Object.hasOwn(data, 'productIntent') && (data.profile !== 'processed-thermoelectric-leg' || data.productIntent !== 'thermoelectric-leg')) invalid('productIntent');
   text(data.targetId, 'targetId');
   const allowedMeasures = data.profile === 'absorber-film' ? ['density', 'thickness']
-    : data.profile === 'densified-ceramic-piece' || data.profile === 'processed-thermoelectric-leg' ? ['count'] : [];
+    : data.profile === 'densified-ceramic-piece' || data.profile === 'processed-thermoelectric-leg' || data.profile === 'accepted-wafer' ? ['count'] : [];
   if (Object.keys(data).some(key => ['density', 'thickness', 'count'].includes(key) && !allowedMeasures.includes(key))) invalid('measureForProfile');
   const profile = PROFILES[data.profile];
   const evaluation = data.evaluation as CostEvaluation;
@@ -102,6 +106,10 @@ export function deriveApplicationProductCostContext(raw: unknown, services: Appl
   const flowTarget = evaluation?.flow?.targets?.find(item => item.id === data.targetId);
   if (!target || !flowTarget) return unknown(data.profile, data.targetId, ['COST_TARGET_NOT_FOUND']);
   const route = targetRoute(evaluation, data.targetId), routeOperationIds = route.operationIds;
+  if (data.profile === 'accepted-wafer') {
+    const blocker = waferLotBlocker(data.wafer, evaluation, data.targetId, routeOperationIds, data.count as SupportedProductMeasure | undefined);
+    if (blocker) return unknown(data.profile, data.targetId, [blocker], routeOperationIds);
+  } else if (Object.hasOwn(data, 'wafer')) invalid('wafer');
   const operations = new Map(evaluation.projectedFlow.operations.map(operation => [operation.id, operation]));
   const routeCoversRequiredOperations = route.withdrawalLineages.length > 0 && route.withdrawalLineages.every(lineage =>
     lineage.length > 0 && profile.requiredOperations.every(required => lineage.some(id =>

@@ -7,7 +7,7 @@ import type { ProcessContracts } from '../../packages/core/src/process.ts';
 import type { FlowOperation } from '../../packages/core/src/material-flow.ts';
 import { speciesAmountBasis } from '../../packages/core/src/material-flow.ts';
 import { costScenario, flowFixture, contextFixture, clone, userEvidence } from '../economics/fixtures.ts';
-import { stock, water } from '../material-flow/fixtures.ts';
+import { operation, stock, water } from '../material-flow/fixtures.ts';
 import { processEvidence } from '../process/fixtures.ts';
 import type { SupportedProductMeasure } from '../../packages/applications/src/product-cost.ts';
 
@@ -19,6 +19,22 @@ function productFlow(operation: FlowOperation['recipe']['steps'][number]['operat
   flow.operations[0].recipe.steps[0].operation = operation;
   flow.operations[0].recipe.states.find(state => state.id === produced.stateId)!.form = { status: 'known', value: form };
   flow.targets[0].spec.form = { status: 'known', value: form };
+  return flow;
+}
+// The composition and mass ledger is deliberately the same synthetic fixture
+// as the other profiles. "Wafer" exercises target accounting, not real water processing.
+function inspectedWaferFlow() {
+  const flow = productFlow('growth', 'wafer');
+  const output = flow.operations[0].outputs[0];
+  const inspection = clone(operation('inspect', [water], [water]));
+  inspection.recipe.steps[0].operation = 'quality-assessment';
+  inspection.recipe.steps[0].equipment.classId = 'equipment:inspect';
+  inspection.recipe.states.forEach(state => { state.form = { status: 'known', value: 'wafer' }; });
+  inspection.feeds[0].lotId = output.lotId;
+  inspection.feeds[0].amount.value = '2';
+  inspection.extent.value = '2';
+  flow.operations.push(inspection);
+  flow.targets[0].withdrawals[0].lotId = inspection.outputs[0].lotId;
   return flow;
 }
 function thermoelectricLegFlow(options: { cutting?: boolean; mixedStock?: boolean; unrelatedCutting?: boolean } = {}) {
@@ -105,7 +121,7 @@ export async function runProductFormCostContextChecks(input: {
     assert(result.routeOperationIds.length === 1 && result.candidatePropertyPairing === 'unavailable');
   });
 
-  await check('dense-ceramic-piece-cost-requires-target-linked-densification-and-count', () => {
+  await check('dense-ceramic-piece-cost-requires-target-linked-densification-and-count', async () => {
     const mass = deriveApplicationProductCostContext({ profile: 'densified-ceramic-mass', evaluation: ceramicEvaluation,
       targetId: 'target:water' }, { economics: engine, Decimal, processContracts: contracts });
     const result = deriveApplicationProductCostContext({ profile: 'densified-ceramic-piece', evaluation: ceramicEvaluation,
@@ -113,6 +129,45 @@ export async function runProductFormCostContextChecks(input: {
     assert(result.status === 'known' && result.routeStatus === 'matched' && result.basis?.unit === 'CAD/piece');
     assert(mass.status === 'known' && mass.routeStatus === 'matched' && mass.basis?.unit === 'CAD/kg');
     assert(result.routeOperationIds.length === 1 && result.basis.productForm === 'dense-ceramic');
+    // Preserve the five hosted case names and exercise the second piece route
+    // under the same economic service, currency, native issuance and provenance.
+    const waferFlow = inspectedWaferFlow();
+    const waferEvaluation = await evaluate(waferFlow);
+    assert(waferEvaluation.batchCost.status === 'known' && waferEvaluation.financiallyRankable);
+    const wafer = {
+      lotId: waferFlow.targets[0].withdrawals[0].lotId, grade: 'fixture-grade',
+      routeOperationIds: ['make', 'inspect'], priceDate: waferEvaluation.priceDate,
+      evaluationId: waferEvaluation.id, inspectionRef: processEvidence.references[0],
+      inspectedPieces: '1', acceptedPieces: '1', rejectedPieces: '0', openReworkPieces: '0'
+    };
+    const lotRequest = { profile: 'accepted-wafer' as const, evaluation: waferEvaluation, targetId: 'target:water',
+      count: knownMeasure('1', 'piece'), wafer };
+    const services = { economics: engine, Decimal, processContracts: contracts };
+    const released = deriveApplicationProductCostContext(lotRequest, services);
+    assert(released.status === 'known' && released.routeStatus === 'matched' && released.basis?.unit === 'CAD/piece');
+    assert(released.basis.value === waferEvaluation.batchCost.value);
+    assert(released.basis.costEvaluationId === waferEvaluation.id && released.candidatePropertyPairing === 'unavailable');
+    for (const [change, reason] of [
+      [{ lotId: waferFlow.operations[0].outputs[0].lotId }, 'WAFER_LOT_NOT_EXACTLY_TARGETED'],
+      [{ routeOperationIds: ['make'] }, 'WAFER_ROUTE_IDENTITY_MISMATCH'],
+      [{ acceptedPieces: '0', rejectedPieces: '1' }, 'WAFER_ALL_REJECTED_OR_ACCEPTED_LOT_UNKNOWN'],
+      [{ openReworkPieces: '1' }, 'WAFER_UNCLOSED_REJECT_REWORK_OR_INVENTORY']
+    ] as const) {
+      const denied = deriveApplicationProductCostContext({ ...lotRequest, wafer: { ...wafer, ...change } }, services);
+      assert(denied.status === 'unknown' && denied.basis === null && denied.reasons.includes(reason));
+    }
+    const zero = deriveApplicationProductCostContext({ ...lotRequest, count: knownMeasure('0', 'piece'),
+      wafer: { ...wafer, acceptedPieces: '0', rejectedPieces: '1' } }, services);
+    assert(zero.status === 'unknown' && zero.basis === null && zero.reasons.includes('WAFER_ALL_REJECTED_OR_ACCEPTED_LOT_UNKNOWN'));
+    const absent = deriveApplicationProductCostContext({ profile: lotRequest.profile, evaluation: waferEvaluation,
+      wafer, targetId: lotRequest.targetId }, services);
+    assert(absent.status === 'unknown' && absent.basis === null && absent.reasons.includes('WAFER_ACCEPTED_PIECE_EVIDENCE_MISMATCH'));
+    rejects(() => deriveApplicationProductCostContext({ ...lotRequest, evaluation: clone(waferEvaluation) }, services));
+    rejects(() => deriveApplicationProductCostContext({ ...lotRequest, profile: 'densified-ceramic-piece',
+      evaluation: ceramicEvaluation }, services));
+    const after = deriveApplicationProductCostContext({ profile: 'densified-ceramic-piece', evaluation: ceramicEvaluation,
+      targetId: 'target:water', count: knownMeasure('3', 'piece') }, services);
+    assert(after.status === 'known' && after.basis?.value === result.basis.value);
   });
 
   await check('matching-form-alone-does-not-prove-required-manufacturing-operation', async () => {

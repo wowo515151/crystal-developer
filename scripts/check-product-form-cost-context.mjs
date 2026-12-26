@@ -9,7 +9,8 @@ import { browserErrorMetadata } from './hosted-browser.mjs';
 const sources = ['packages/applications/src/product-form-cost-context.ts', 'tests/applications/product-form-cost-context.test.ts',
   'scripts/check-product-form-cost-context.mjs', '.github/workflows/product-form-cost-context.yml', 'docs/discovery-contracts.md',
   'packages/candidates/src/terminal-hypotheses.ts'];
-const dependencies = ['packages/applications/src/product-cost.ts', 'packages/economics/src/decimal.ts', 'packages/economics/src/evaluate.ts',
+const dependencies = ['packages/applications/src/product-cost.ts', 'packages/applications/src/wafer-lot.ts',
+  'packages/economics/src/decimal.ts', 'packages/economics/src/evaluate.ts',
   'packages/economics/src/scenario.ts', 'packages/economics/src/replan.ts', 'packages/core/src/material-flow.ts', 'packages/core/src/process.ts',
   'packages/core/src/reaction.ts', 'packages/core/src/rational.ts', 'packages/core/src/composition.ts', 'packages/core/src/species.ts',
   'packages/contracts/src/json.ts', 'packages/contracts/generated/manifest.json', 'packages/contracts/generated/validators.mjs',
@@ -17,6 +18,7 @@ const dependencies = ['packages/applications/src/product-cost.ts', 'packages/eco
   'tests/reactions/fixtures.ts', 'tests/composition/fixtures.ts', 'tests/process/fixtures.ts', 'package-lock.json',
   'scripts/acquisition.mjs', 'scripts/bootstrap-policy.mjs', 'scripts/hosted-browser.mjs', 'scripts/workflow-readiness.mjs'];
 const sha = value => createHash('sha256').update(value).digest('hex');
+const snapshot = files => Object.fromEntries(files.map(file => [file, sha(readFileSync(file))]));
 const report = { schema: 1, task: 'cd066-product-form-and-accepted-cost-context', state: 'running',
   sourceRepository: process.env.GITHUB_REPOSITORY, sourceCommit: process.env.GITHUB_SHA, sourceRef: process.env.GITHUB_REF,
   workflowRunId: process.env.GITHUB_RUN_ID, workflowRunAttempt: process.env.GITHUB_RUN_ATTEMPT, checks: [], typeDiagnosticCount: null,
@@ -27,7 +29,11 @@ const report = { schema: 1, task: 'cd066-product-form-and-accepted-cost-context'
 let activeCheck = 'hosted-policy';
 function save() { const text = JSON.stringify(report, null, 2) + '\n'; assert.ok(Buffer.byteLength(text) < 262144); mkdirSync('product-form-cost-context-evidence', { recursive: true }); writeFileSync('product-form-cost-context-evidence/report.json', text); }
 try {
-  assertHostedEnvironment(); assertNoRootExtensions(process.cwd()); save(); activeCheck = 'strict-types';
+  assertHostedEnvironment(); assertNoRootExtensions(process.cwd()); save();
+  activeCheck = 'input-hashes';
+  report.sourceHashes = snapshot(sources);
+  report.dependencyHashes = snapshot(dependencies);
+  save(); activeCheck = 'strict-types';
   const { default: ts } = await import('typescript');
   const program = ts.createProgram([...sources, ...dependencies].filter(file => file.endsWith('.ts')), { target: ts.ScriptTarget.ES2022,
     module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, strict: true, noEmit: true, skipLibCheck: false,
@@ -45,10 +51,13 @@ try {
   const { runProductFormCostContextChecks } = await import('../tests/applications/product-form-cost-context.test.ts');
   const check = async (name, work) => { assert.ok(/^[A-Za-z0-9 ,.:;()/-]{1,200}$/.test(name)); activeCheck = name; await work(); report.checks.push({ name, state: 'passed' }); save(); };
   await runProductFormCostContextChecks({ Decimal, Fraction, contracts, check });
-  assert.equal(report.checks.length, 5); report.state = 'succeeded';
+  assert.equal(report.checks.length, 5);
+  activeCheck = 'input-stability';
+  assert.deepEqual(snapshot(sources), report.sourceHashes);
+  assert.deepEqual(snapshot(dependencies), report.dependencyHashes);
+  report.state = 'succeeded';
 } catch (error) {
   report.state = 'failed'; report.failure = { check: activeCheck, ...browserErrorMetadata(error), ...(typeof error?.field === 'string' && /^[A-Za-z0-9_.]{1,100}$/.test(error.field) ? { field: error.field } : {}) }; process.exitCode = 1;
 }
-report.sourceHashes = Object.fromEntries(sources.map(file => [file, sha(readFileSync(file))]));
-report.dependencyHashes = Object.fromEntries(dependencies.map(file => [file, sha(readFileSync(file))])); save();
+save();
 console.log(JSON.stringify({ state: report.state, checks: report.checks.length, typeDiagnostics: report.typeDiagnosticCount }));
