@@ -9,7 +9,40 @@ const wait = async (predicate, timeoutMs = 40000) => {
   const deadline = Date.now() + timeoutMs;
   while (!predicate()) { if (Date.now() > deadline) throw Error('TIMEOUT'); await new Promise(resolve => setTimeout(resolve, 20)); }
 };
-const settlePreview = () => wait(() => el('electronic-invalidation-cancel').disabled);
+const settlePreview = async () => {
+  try { await wait(() => el('electronic-invalidation-cancel').disabled, 8000); }
+  catch { throw Error('PREVIEW_TIMEOUT'); }
+};
+async function loadDensityExample(inspected, band) {
+  phase = 'density-example';
+  const status = el('density-status');
+  el('density-example').click();
+  // A prior draft can remain in the field while the new digest is computed.
+  await wait(() => !status.textContent.startsWith('Preparing a synthetic'));
+  if (!status.textContent.startsWith('Synthetic scalar probability-density declaration loaded'))
+    throw Error('DENSITY_LOAD_FAILED');
+  const { product } = JSON.parse(el('density-input').value);
+  if (product.structureId !== inspected.structure.id || product.structureSHA256 !== inspected.structureSHA256 ||
+      product.state.bandIndex !== band) throw Error('DENSITY_STALE_DRAFT');
+  await checkDensity(false);
+}
+async function checkDensity(tampered) {
+  phase = tampered ? 'density-tampered' : 'density-inspect';
+  await settlePreview();
+  const status = el('density-status');
+  el('check-density').click();
+  await wait(() => !status.textContent.startsWith('Checking supplied state-density'));
+  if (tampered) {
+    if (!status.textContent.startsWith('Withheld') || !status.textContent.includes('volumetric-product-digest-mismatch'))
+      throw Error('DENSITY_DIGEST_GUARD');
+  } else if (!status.textContent.includes('Normalization-consistent arithmetic only')) {
+    if (status.textContent.includes('selected-v2-projection-does-not-match')) throw Error('DENSITY_PROJECTION');
+    if (status.textContent.includes('retained-selection')) throw Error('DENSITY_SELECTION');
+    if (status.textContent.startsWith('Withheld')) throw Error('DENSITY_DECLARATION');
+    throw Error('DENSITY_INSPECTION');
+  }
+  phase = 'motion';
+}
 async function inspectSelectedProducts({ structure, structureSHA256, pack }) {
   const change = (part, value) => {
     el(part).value = value;
@@ -580,11 +613,7 @@ try {
         if (!el('motion-status').textContent.includes('Matched supplied metadata; arithmetic consistent') ||
             el('motion-values').rows.length !== 3 || !el('motion-status').textContent.includes('no physical verification'))
           throw Error('MOTION_MATCH');
-        el('density-example').click();
-        await wait(() => el('density-input').value.length > 0);
-        await settlePreview();
-        el('check-density').click();
-        await wait(() => el('density-status').textContent.includes('Normalization-consistent arithmetic only'));
+        await loadDensityExample(inspected, 8);
         const densityEnvelope = JSON.parse(el('density-input').value);
         if (densityEnvelope.product.state.bandIndex !== 8 || densityEnvelope.product.state.kFractional.join(',') !== '0,0,0' ||
             !el('density-summary').textContent.includes('normalization residual') ||
@@ -598,17 +627,11 @@ try {
         if (el('density-samples').rows.length || el('density-plane-svg').childNodes.length ||
             el('motion-values').rows.length !== priorMotionRows || !el('projection-energy').textContent)
           throw Error('DENSITY_INPUT_INVALIDATION');
-        await settlePreview();
-        el('check-density').click();
-        await wait(() => el('density-status').textContent.includes('Withheld'));
+        await checkDensity(true);
         if (el('density-samples').rows.length || el('density-plane-svg').childNodes.length ||
             el('motion-values').rows.length !== priorMotionRows || el('projection-controls').hidden)
           throw Error('DENSITY_OPTIONAL_ERROR_PRESERVES_ORBITAL_AND_MOTION');
-        el('density-example').click();
-        await wait(() => el('density-input').value.includes(densityEnvelope.product.productSHA256));
-        await settlePreview();
-        el('check-density').click();
-        await wait(() => el('density-status').textContent.includes('Normalization-consistent arithmetic only'));
+        await loadDensityExample(inspected, 8);
         el('projection-band').dispatchEvent(new Event('change'));
         if (el('density-samples').rows.length || el('density-plane-svg').childNodes.length ||
             el('motion-values').rows.length || !el('projection-energy').textContent)
@@ -805,11 +828,7 @@ try {
         el('inspect-projection').click(); el('motion-example').click();
         await settlePreview();
         el('check-motion').click();
-        el('density-example').click();
-        await wait(() => el('density-input').value.length > 0);
-        await settlePreview();
-        el('check-density').click();
-        await wait(() => el('density-status').textContent.includes('Normalization-consistent arithmetic only'));
+        await loadDensityExample(inspected, 9);
         if (!el('motion-status').textContent.includes('Matched supplied metadata; arithmetic consistent') ||
             el('motion-values').rows.length !== 3) throw Error('MOTION_SELECTION_SETUP');
         el('structure').value = ''; el('structure').dispatchEvent(new Event('input'));
@@ -1291,6 +1310,8 @@ try {
 } catch (error) {
   const codes = new Set(['PROJECT_PRESENT','LOAD_UNAVAILABLE','SELECTION','AUTO_RUN','ASSERTION','FORGET',
     'CHOOSER_SILICON','PRODUCT_BINDING','PRODUCT_STALE','MOTION_PENDING_REUSE','MOTION_PREVIEW_MISSING',
+    'PREVIEW_TIMEOUT','DENSITY_LOAD_FAILED','DENSITY_STALE_DRAFT','DENSITY_DIGEST_GUARD',
+    'DENSITY_PROJECTION','DENSITY_SELECTION','DENSITY_DECLARATION','DENSITY_INSPECTION',
     'BASIS_AUTHORITY','BASIS_VISIBILITY','CELL_COMPARISON','INDEX_COMPLEMENT','INDEX_RESET','INDEX_SCOPE','INDEX',
     'INTERSECTION','SIZE','STALE_INDEX','STALE_MATCH','STALE_REFERENCE',
     'METHOD_DENOMINATOR','METHOD_RECORD_COUNT','METHOD_BLOCKER','METHOD_IDENTITY',
