@@ -1547,7 +1547,7 @@
     },
     {
       "path": "packages/sdk/src/periodic-transport-review.mjs",
-      "sha256": "90454affb74ccce4c7f464b6aaa86750cc1568d9e454964fed590fc7040a6fe9"
+      "sha256": "6b1eceff15f7c438a7137e1d7483be574e1a61b69b015c901ef68b57021dc6c2"
     },
     {
       "path": "packages/sdk/src/periodic-subspace-review.mjs",

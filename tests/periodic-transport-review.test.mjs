@@ -129,6 +129,18 @@ test('compares Seebeck and conductivity over tau at three meshes against a diges
   assert.ok((await inspectPeriodicTransportReview(invalidFraction)).numerical.reasons.includes('seebeck-tolerance-invalid'));
 });
 
+test('a pending digest cannot mix changed selection, mesh metadata or held-out values into the review',async()=>{
+  const request=withNumericalReview();
+  const original=structuredClone(request);
+  const pending=inspectPeriodicTransportReview(request);
+  request.selected.phaseId='stale-phase';
+  request.reports[0].declaration.temperatureK=800;
+  request.numericalReview.holdout.values.conductivityOverTau=1000000;
+  const report=await pending;
+  assert.deepEqual(report,await inspectPeriodicTransportReview(original));
+  assert.equal((await inspectPeriodicTransportReview(request)).convergenceEvaluated,false);
+});
+
 test('withholds stale, mutated, contaminated and changed-assumption numerical evidence',async()=>{
   const changed=withNumericalReview();
   changed.numericalReview.holdout.binding.component='xx';

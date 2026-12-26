@@ -162,7 +162,9 @@ export async function inspectPeriodicTransportReview(input,signal) {
   inspectJson(input,limits);
   if (!(exact(input,'reports,selected') || exact(input,'numericalReview,reports,selected')) || !Array.isArray(input.reports) ||
       !input.reports.length || input.reports.length > 8) fail();
-  const { selected, reports } = input;
+  // The caller may edit any nested field while a report digest is pending.
+  // Use one bounded snapshot for the row hashes, comparisons and result.
+  const { selected, reports, numericalReview } = structuredClone(input);
   verifyAnchor(selected);
   const rows = await Promise.all(reports.map((row,index)=>{
     stop(signal);
@@ -185,7 +187,8 @@ export async function inspectPeriodicTransportReview(input,signal) {
     pairs.push({ from:index-1, to:index, reasons, status:reasons.length ? 'withheld' : 'metadata-comparable' });
   }
   const eligible = pairs.length > 0 && pairs.every(pair=>pair.status==='metadata-comparable');
-  const numerical=await evaluateNumerics(input.numericalReview ?? null,selected,reports,rows);
+  const numerical=await evaluateNumerics(numericalReview ?? null,selected,reports,rows);
+  stop(signal);
   const fixed = reports[0]?.declaration;
   const window = eligible ? { temperatureK:fixed.temperatureK, carrierType:fixed.carrierType,
     carrierCondition:{ ...fixed.carrierCondition }, tensorFrame:fixed.tensorFrame, volume:{ ...fixed.volume },
