@@ -98,7 +98,7 @@ Commit supplied protocol metadata and obtain freezeSHA256. No reference acquisit
 
 ### catalogue.periodic-reference-freeze · preflight
 
-Compare a supplied protocol with a retained commitment and inspect materials, point counts and exclusions. This computes no score.
+Inspect a supplied protocol, retained commitment, material coverage and exclusions. Coverage is separate from comparison eligibility: predictions and independently verified extrema provenance are absent, and no score is computed. Search vectors are checked against the declared extrema and any coincident requested point, but they do not prove an independent or exhaustive search.
 
 **Native** [periodic-reference-freeze.mjs#preflightBandReference](../packages/sdk/src/periodic-reference-freeze.mjs)  
 **Serialized** [periodic-reference-freeze.mjs#dispatchPeriodicBandReferenceAgent](../packages/sdk/src/periodic-reference-freeze.mjs)  

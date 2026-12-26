@@ -52,8 +52,12 @@ function control() {
     fractionalReciprocal:[...fractionalReciprocal],bandEnergiesEV:[-1,2]
   }));
   const edgeEvidence={
+    searchEvidence:[
+      {fractionalReciprocal:[0,0,0],bandEnergiesEV:[-1,2]},
+      {fractionalReciprocal:[0.125,0.125,0.125],bandEnergiesEV:[-1,2]}
+    ],
     valenceMaximum:{fractionalReciprocal:[0,0,0],bandIndex:4,spin:'fixture-spin',energyEV:-1},
-    conductionMinimum:{fractionalReciprocal:[0.25,0,0],bandIndex:5,spin:'fixture-spin',energyEV:2}
+    conductionMinimum:{fractionalReciprocal:[0.125,0.125,0.125],bandIndex:5,spin:'fixture-spin',energyEV:2}
   };
   const lock={materialId,structureId,geometrySHA256,axes:[1,2,3],sitePermutation:[0,1],
     functional:manifest.referenceBasis.functional,spin:'fixture-spin',spinOrbit:false,
@@ -87,6 +91,9 @@ replay('retains unsubmitted materials and performs no scoring even for complete 
   assert.equal(value.scoreComputed,false);
   assert.equal(value.sourceVerified,false);
   assert.equal(value.independentValidation,false);
+  assert.equal(value.comparisonEligible,false);
+  assert.deepEqual(value.comparisonEligibilityReasons,
+    ['prediction-records-not-submitted','independent-search-provenance-unverified']);
   assert.deepEqual((await wire({operation:'preflight',request:input})).value,value);
   assert.deepEqual(input,before);
   const mapped=control();
@@ -146,7 +153,10 @@ replay('withholds exactly the affected cell for local gaps and refuses ambiguous
 });
 
 replay('never treats the grid as automatic extrema and rejects changed energy and spin axes',()=>{
-  for (const mutate of [r=>r.edgeEvidence=null,r=>r.edgeEvidence.valenceMaximum.energyEV=-3,
+  for (const mutate of [r=>r.edgeEvidence=null,r=>delete r.edgeEvidence.searchEvidence,
+    r=>r.edgeEvidence.searchEvidence[1].bandEnergiesEV=[-1],
+    r=>r.edgeEvidence.searchEvidence.push(structuredClone(r.edgeEvidence.searchEvidence[0])),
+    r=>r.edgeEvidence.valenceMaximum.energyEV=-3,
     r=>r.edgeEvidence.conductionMinimum.spin='different',r=>r.edgeEvidence.valenceMaximum.bandIndex=8,
     r=>r.states.energyUnit='meV',r=>r.states.spinOrbit=true,r=>r.states.energyReferenceId='fit',
     r=>r.states.methodSHA256=mockHash('m'),r=>r.states.firstBand=0,
@@ -158,10 +168,28 @@ replay('never treats the grid as automatic extrema and rejects changed energy an
   }
 });
 
+replay('keeps complete 39-point coverage separate from search-backed comparison readiness',()=>{
+  const input=control();
+  const baseline=preflightBandReference(input);
+  assert.equal(baseline.observedPoints,13);
+  assert.equal(baseline.reviewable,13);
+  assert.equal(baseline.scoreComputed,false);
+  assert.equal(baseline.comparisonEligible,false);
+  delete input.observations[0].edgeEvidence.searchEvidence;
+  reseal(input);
+  const missingSearch=preflightBandReference(input);
+  assert.equal(missingSearch.observedPoints,13);
+  assert.equal(missingSearch.reviewable,0);
+  assert.ok(missingSearch.materials[0].reasons.includes('missing-extrema-search-evidence'));
+  assert.equal(missingSearch.scoreComputed,false);
+  const emptyReport=preflightBandReference({protocol:empty(),observations:[],expectedFreezeSHA256:
+    freezeBandReferenceProtocol(empty()).freezeSHA256});
+  assert.deepEqual([emptyReport.requested,emptyReport.observedPoints,emptyReport.reviewable,emptyReport.withheld],[39,0,0,39]);
+});
+
 replay('a sampled energy can contradict an independently supplied extremum away from its location',async()=>{
   for (const [name,index,value] of [['valenceMaximum',0,-0.75],['conductionMinimum',1,1.5]]) {
     const input=control(), record=input.observations[0];
-    record.edgeEvidence[name].fractionalReciprocal=[0.03125,0.0625,0.09375];
     reseal(input);
     assert.equal(preflightBandReference(input).reviewable,13);
     record.pointEnergies.at(-1).bandEnergiesEV[index]=value;
@@ -171,6 +199,20 @@ replay('a sampled energy can contradict an independently supplied extremum away 
     assert.equal(result.observedPoints,13);
     assert.deepEqual(result.materials[0].reasons,['edge-bound-conflict-'+name]);
     assert.deepEqual((await wire({operation:'preflight',request:input})).value,result);
+  }
+});
+
+replay('off-grid search vectors can disprove declared extrema in either direction',()=>{
+  for (const [name,index,value] of [['valenceMaximum',0,0.5],['conductionMinimum',1,1.5]]) {
+    const input=control(), record=input.observations[0];
+    record.edgeEvidence.searchEvidence[1].bandEnergiesEV[index]=value;
+    reseal(input);
+    const result=preflightBandReference(input);
+    assert.equal(result.observedPoints,13);
+    assert.equal(result.reviewable,0);
+    assert.ok(result.materials[0].reasons.includes('edge-bound-conflict-'+name));
+    assert.equal(result.comparisonEligible,false);
+    assert.equal(result.scoreComputed,false);
   }
 });
 

@@ -140,9 +140,32 @@ function mapPoint(axes,source) {
 
 function edgeReasons(edge,lock,energies,id) {
   if (edge===null) return ['missing-independent-extrema'];
-  if (!exact(edge,'conductionMinimum,valenceMaximum')) return ['invalid-edge-records'];
+  if (!exact(edge,'conductionMinimum,searchEvidence,valenceMaximum') &&
+      !exact(edge,'conductionMinimum,valenceMaximum')) return ['invalid-edge-records'];
   const reasons=[];
+  const search=edge.searchEvidence;
+  const searchRows=new Map();
+  if (!Array.isArray(search) || search.length<2) reasons.push('missing-extrema-search-evidence');
+  else for (const row of search) {
+    if (!exact(row,'bandEnergiesEV,fractionalReciprocal') || !coordinate(row.fractionalReciprocal) ||
+        !Array.isArray(row.bandEnergiesEV) || row.bandEnergiesEV.length!==lock.lastBand-lock.firstBand+1 ||
+        !row.bandEnergiesEV.every(Number.isFinite)) {
+      reasons.push('invalid-extrema-search-point');
+      continue;
+    }
+    const mapped=mapPoint(lock.axes,row.fractionalReciprocal);
+    const requestId=key(id,mapped);
+    if (searchRows.has(requestId)) {
+      reasons.push('duplicate-extrema-search-point');
+      continue;
+    }
+    searchRows.set(requestId,row.bandEnergiesEV);
+    const observed=energies.get(requestId);
+    if (observed && observed.some((value,index)=>value!==row.bandEnergiesEV[index]))
+      reasons.push('search-state-order-conflict');
+  }
   for (const [name,item] of Object.entries(edge)) {
+    if (name==='searchEvidence') continue;
     if (!exact(item,'bandIndex,energyEV,fractionalReciprocal,spin') || !coordinate(item.fractionalReciprocal) ||
         !Number.isFinite(item.energyEV) || !Number.isSafeInteger(item.bandIndex) ||
         item.bandIndex<lock.firstBand || item.bandIndex>lock.lastBand || item.spin!==lock.spin) {
@@ -152,16 +175,19 @@ function edgeReasons(edge,lock,energies,id) {
     const values=energies.get(key(id,mapPoint(lock.axes,item.fractionalReciprocal)));
     const index=item.bandIndex-lock.firstBand;
     if (values && values[index]!==item.energyEV) reasons.push('edge-array-conflict-'+name);
+    const searched=searchRows.get(key(id,mapPoint(lock.axes,item.fractionalReciprocal)));
+    if (!searched || searched[index]!==item.energyEV) reasons.push('edge-search-record-mismatch-'+name);
     // A fixed state axis can disprove a supplied bound without establishing
     // an extremum or its location from the finite sample.
-    for (const sample of energies.values()) {
+    for (const sample of [...energies.values(),...searchRows.values()]) {
       if (name==='valenceMaximum' ? sample[index]>item.energyEV : sample[index]<item.energyEV) {
         reasons.push('edge-bound-conflict-'+name);
         break;
       }
     }
   }
-  if (!reasons.length && edge.valenceMaximum.bandIndex >= edge.conductionMinimum.bandIndex)
+  if (edge.valenceMaximum && edge.conductionMinimum &&
+      edge.valenceMaximum.bandIndex >= edge.conductionMinimum.bandIndex)
     reasons.push('invalid-valence-conduction-order');
   return reasons;
 }
@@ -257,6 +283,8 @@ export function preflightBandReference(input,signal) {
     observedPoints:materials.reduce((n,m)=>n+m.observedPoints,0),
     reviewable:materials.reduce((n,m)=>n+m.reviewable,0),
     withheld:materials.reduce((n,m)=>n+m.withheld,0),
+    comparisonEligible:false,
+    comparisonEligibilityReasons:['prediction-records-not-submitted','independent-search-provenance-unverified'],
     comparator:{materialId:comparator,received:Boolean(companion),requested:13,includedInStudy:false,
       rows:snapshot.companionOnly.map((requestId,i)=>({requestId,fractionalReciprocal:points[i].fractionalReciprocal,
         status:'withheld',exclusions:['different-record-outside-frozen-study']}))},

@@ -229,7 +229,7 @@
       ],
       "limit": "operation = preflight; request = expectedFreezeSHA256,observations,protocol; 0..4 observations",
       "response": "band-reference-preflight@1",
-      "description": "Compare a supplied protocol with a retained commitment and inspect materials, point counts and exclusions. This computes no score.",
+      "description": "Inspect a supplied protocol, retained commitment, material coverage and exclusions. Coverage is separate from comparison eligibility; predictions and independently verified extrema provenance are absent, and no score is computed.",
       "errorCodes": [
         "VALIDATION_FAILED",
         "CANCELLED",

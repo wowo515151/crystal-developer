@@ -101,8 +101,14 @@ with `energyUnit: 'eV'`. The exact structure, functional, verified rights
 and transform declarations still apply. A band array is ordered from
 first to last band. Each row contains `fractionalReciprocal` and
 `bandEnergiesEV`. Keep the independently recorded valence maximum and
-conduction minimum with point, band index, spin and eV. If either is also
-sampled, the declared value must agree with that state. Within the fixed
+conduction minimum with point, band index, spin and eV. Include at least two
+`searchEvidence` rows in `edgeEvidence`; each row contains a fractional point
+and the complete ordered `bandEnergiesEV` vector for the frozen inclusive band
+window. Search points must be unique after the frozen signed coordinate map.
+They are checked against matching requested vectors, and each declared
+extremum must match a search row at its point and band. A scalar extremum alone
+is insufficient. If either edge is also sampled, its value must agree with
+that state. Within the fixed
 spin, band index and energy reference, a sampled energy above the declared
 valence maximum or below the declared conduction minimum withholds that
 material. The same check applies when the edge lies outside the sampled
@@ -110,6 +116,15 @@ grid. It compares the declared values directly. A changed occupancy or
 band assignment needs separate review. Extrema cannot be inferred from
 the requested grid. Missing edge metadata withholds
 the material even when all 13 arrays are present.
+
+`searchEvidence` makes submitted extrema records inspectable; it does not
+prove an independent or exhaustive search. The preflight response keeps
+`reviewable` coverage separate from `comparisonEligible`, which remains false
+with `prediction-records-not-submitted` and
+`independent-search-provenance-unverified`. Complete observations, matching
+predictions and independently verifiable search provenance are prerequisites
+before numerical comparison or score reporting. Reader controls cannot turn
+synthetic vectors into a scientific study.
 
 Each request lists every applicable exclusion. The per-material counts
 distinguish observed vectors from complete comparable declarations.
