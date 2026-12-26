@@ -1567,7 +1567,7 @@
     },
     {
       "path": "packages/sdk/src/materials-cloud-product-inventory.mjs",
-      "sha256": "2f381110c36b2a968daabebacfd6caafaf577f8c62948bf0a823f53e494b87ad"
+      "sha256": "b3f0d777b8deb166cbbb268d6fce6e3fe8ecdc9d90f4ce30f44e19c03e3806d7"
     },
     {
       "path": "scripts/pdwf-metadata-screen.mjs",

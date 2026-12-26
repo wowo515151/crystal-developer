@@ -54,6 +54,27 @@ test('uses a single declared calculation and keeps distinct real-space product t
   assert.equal(value.archiveBytesOpened,0);
 });
 
+test('reordering site blocks invalidates the numbered basis despite identical per-site labels',async()=>{
+  const input=await sample();
+  input.candidates[0].metadata.projection.assignments.reverse();
+  const result=await inspectMaterialsCloudProducts(input);
+  assert.deepEqual((await agent(input)).value,result);
+  assert.equal(result.rows[0].review,'withheld');
+  assert.ok(result.rows[0].reasons.includes('projection-order-mismatch'));
+  assert.equal(result.rows[0].suppliedWannierGrids,0);
+});
+
+test('one grid digest cannot establish two different orbital indices',async()=>{
+  const input=await sample(), files=input.candidates[0].files;
+  files.push({...files[2],fileId:'another-index',orbitalIndex:3});
+  const result=await inspectMaterialsCloudProducts(input);
+  assert.deepEqual((await agent(input)).value,result);
+  const row=result.rows[0];
+  assert.equal(row.suppliedWannierGrids,0);
+  assert.ok([2,5].every(i=>row.files[i].issues.includes('conflicting-grid-indices')));
+  assert.equal(row.review,'independent-review-only');
+});
+
 test('binds only unique ordered basis indices, withholding grid ambiguity without losing unrelated products',async()=>{
   const x=await sample(),r=x.candidates[0];
   assert.equal((await inspectMaterialsCloudProducts(x)).rows[0].orbitalCount,4);

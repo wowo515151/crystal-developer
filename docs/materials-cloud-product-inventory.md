@@ -86,6 +86,12 @@ the supplied real-space position matrix. Both need a single unambiguous
 member of the same declared calculation, basis and electronic parent.
 Never borrow a missing half of the pair from another child.
 
+Preserve the reference order of site assignments as well as each site's
+orbital order. Reordering site blocks changes the numbered basis even when
+the per-site orbital labels still match. Within one calculation, declaring
+the same grid digest at distinct valid indices withholds those grids from
+the count. The Hamiltonian and position matrix retain their own checks.
+
 Only a `wannier-grid` with a unique one-based `orbitalIndex` in the supplied
 basis can contribute a Wannier grid declaration. Other roles require null
 for this index. Keep `total-charge-grid` and `state-grid` distinct.

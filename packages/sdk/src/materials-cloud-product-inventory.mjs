@@ -122,10 +122,22 @@ export async function inspectMaterialsCloudProducts(request,signal) {
     }
     if(!checked || !row.metadata?.cell || await declaredPdwfCellSHA256(row.metadata.cell)!==cellSHA256)
       reasons.push('candidate-cell-not-exact');
-    const orbitalCount=checked?.checks.projection.state==='matched'
+    // The general screen matches orbitals by site. Numbered products also
+    // depend on the sequence of the site blocks in the declared basis.
+    if(checked?.checks.projection.state==='matched' &&
+       row.metadata.projection.assignments.some((a,i)=>a.siteId!==s.reference.projection.assignments[i].siteId))
+      reasons.push('projection-order-mismatch');
+    const orbitalCount=checked?.checks.projection.state==='matched' && !reasons.includes('projection-order-mismatch')
       ? row.metadata.projection.assignments.reduce((count,a)=>count+a.orbitals.length,0) : 0;
-    const grids=new Map();
-    for(const f of row.files) if(f.kind==='wannier-grid') add(grids,f.orbitalIndex);
+    const grids=new Map(),gridIndices=new Map();
+    for(const f of row.files) if(f.kind==='wannier-grid') {
+      add(grids,f.orbitalIndex);
+      if(digest(f.fileSHA256) && Number.isSafeInteger(f.orbitalIndex) &&
+          f.orbitalIndex>=1 && f.orbitalIndex<=orbitalCount) {
+        if(!gridIndices.has(f.fileSHA256)) gridIndices.set(f.fileSHA256,new Set());
+        gridIndices.get(f.fileSHA256).add(f.orbitalIndex);
+      }
+    }
     const files=row.files.map((file,position)=>{
       const issues=[...reasons];
       if(identities.get(file.fileId)!==1) issues.push('reused-member-id');
@@ -136,6 +148,7 @@ export async function inspectMaterialsCloudProducts(request,signal) {
         if(!Number.isSafeInteger(file.orbitalIndex) || file.orbitalIndex<1 || file.orbitalIndex>orbitalCount)
           issues.push('orbital-outside-declared-basis');
         if(grids.get(file.orbitalIndex)!==1) issues.push('ambiguous-orbital-grid');
+        if(gridIndices.get(file.fileSHA256)?.size>1) issues.push('conflicting-grid-indices');
       } else if(file.orbitalIndex!==null) issues.push('not-a-wannier-grid');
       if(!digest(file.fileSHA256)) issues.push('missing-file-digest');
       else if([row.recordSHA256,row.cellSHA256,row.structureSHA256,row.manifestSHA256,row.electronicSourceSHA256]
