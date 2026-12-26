@@ -603,10 +603,28 @@ function chromeSessionMemory(pid) {
   return { pssKiB, sampled, exitedBeforeRead: ids.length - sampled };
 }
 
-const procKiB = (status, name) => {
-  const match = new RegExp('^' + name + ':\\s+(\\d+) kB$', 'm').exec(status);
-  return match ? Number(match[1]) : null;
-};
+// Read only the two procfs counters. Keep missing observations out of totals.
+// Field presence and state can be reported without copying arbitrary process text.
+function processMemoryFields(status) {
+  const rss = status.match(/^VmRSS:[^\n]*/gm) ?? [];
+  const hwm = status.match(/^VmHWM:[^\n]*/gm) ?? [];
+  if (!rss.length && !hwm.length) {
+    const zombie = /^State:[ \t]+Z(?:[ \t]|$)/m.test(status);
+    return { invalid: zombie ? 'PROC_STATUS_VM_ABSENT_ZOMBIE' : 'PROC_STATUS_VM_ABSENT' };
+  }
+  if (!rss.length) return { invalid: 'PROC_STATUS_RSS_MISSING' };
+  if (!hwm.length) return { invalid: 'PROC_STATUS_HWM_MISSING' };
+  if (rss.length !== 1 || hwm.length !== 1) return { invalid: 'PROC_STATUS_VM_DUPLICATE' };
+  const counter = line => {
+    const field = /^Vm(?:RSS|HWM):[ \t]+(\d+)[ \t]+kB[ \t]*$/.exec(line);
+    return field ? Number(field[1]) : null;
+  };
+  const rssKiB = counter(rss[0]), hwmKiB = counter(hwm[0]);
+  if (!Number.isSafeInteger(rssKiB)) return { invalid: 'PROC_STATUS_RSS_INVALID' };
+  if (!Number.isSafeInteger(hwmKiB)) return { invalid: 'PROC_STATUS_HWM_INVALID' };
+  if (hwmKiB < rssKiB) return { invalid: 'PROC_STATUS_HWM_BELOW_RSS' };
+  return { rssKiB, hwmKiB };
+}
 async function chromeSessionBudgetSample(pid) {
   assert.ok(Number.isSafeInteger(pid) && pid > 1);
   const ids = await new Promise((resolve, reject) => execFile('/usr/bin/ps',
@@ -621,12 +639,10 @@ async function chromeSessionBudgetSample(pid) {
       const close = stat.lastIndexOf(')');
       if (close <= 0) return { pid: Number(id), invalid: 'PROC_STAT_LAYOUT' };
       const startTicks = stat.slice(close + 1).trim().split(/\s+/)[19];
-      const rssKiB = procKiB(status, 'VmRSS'), hwmKiB = procKiB(status, 'VmHWM');
       if (!/^\d+$/.test(startTicks ?? '')) return { pid: Number(id), invalid: 'PROC_STAT_STARTTIME' };
-      if (!Number.isSafeInteger(rssKiB) || rssKiB < 0 || !Number.isSafeInteger(hwmKiB))
-        return { pid: Number(id), invalid: 'PROC_STATUS_VM_FIELDS' };
-      if (hwmKiB < rssKiB) return { pid: Number(id), invalid: 'PROC_STATUS_HWM_BELOW_RSS' };
-      return { key: id + ':' + startTicks, pid: Number(id), rssKiB, hwmKiB };
+      const counters = processMemoryFields(status);
+      if (counters.invalid) return { pid: Number(id), invalid: counters.invalid };
+      return { key: id + ':' + startTicks, pid: Number(id), ...counters };
     } catch (error) {
       return { pid: Number(id), missing: ['ENOENT','ESRCH'].includes(error.code),
         inaccessible: ['EACCES','EPERM'].includes(error.code),

@@ -75,3 +75,21 @@ test('teardown closes an interrupted phase as incomplete', async () => {
     assert.equal(await budget.finishActive(), null);
   } finally { budget.stop(); }
 });
+
+test('procfs counters distinguish missing, malformed and inconsistent observations without leaking status text', () => {
+  const from = source.indexOf('function processMemoryFields(');
+  const to = source.indexOf('async function chromeSessionBudgetSample(', from);
+  assert.ok(from > 0 && to > from);
+  const fields = runInNewContext(source.slice(from, to) + '\nprocessMemoryFields', {},
+    { timeout: 1000, contextCodeGeneration: { strings: false, wasm: false } });
+  const valid = 'VmRSS:\t 0 kB\nVmHWM:\t 12 kB\n';
+  assert.deepEqual({ ...fields(valid) }, { rssKiB: 0, hwmKiB: 12 });
+  for (const [status, code] of [
+    ['State:\tZ (zombie)\n', 'VM_ABSENT_ZOMBIE'], ['State:\tS (sleeping)\n', 'VM_ABSENT'],
+    ['VmHWM: 1 kB\n', 'RSS_MISSING'], ['VmRSS: 9 kB\n', 'HWM_MISSING'],
+    [valid + valid, 'VM_DUPLICATE'], ['VmRSS:\n 3 kB\nVmHWM: 2 kB\n', 'RSS_INVALID'],
+    ['VmRSS: 2 kB\nVmHWM: 3 MB\n', 'HWM_INVALID'],
+    ['VmRSS: 9 kB\nVmHWM: 8 kB\n', 'HWM_BELOW_RSS'],
+    ['VmRSS: 0 kB\nVmHWM: 9007199254740992 kB\n', 'HWM_INVALID']
+  ]) assert.deepEqual({ ...fields('Name: private-name\n' + status) }, { invalid: 'PROC_STATUS_' + code });
+});
