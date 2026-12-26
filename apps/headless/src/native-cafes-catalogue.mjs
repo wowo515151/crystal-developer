@@ -22,7 +22,7 @@ async function readData(relative, limit, signal) {
     fail('COVERAGE_UNAVAILABLE');
   }
 }
-const capture = createCafesCatalogueSelection({
+const sources = {
   hashBytes: async bytes => createHash('sha256').update(bytes).digest('hex'),
   readCatalogue: signal => readData('catalogue.json', 1_000_000, signal),
   readSample: async (row, signal, compressed) => {
@@ -36,6 +36,44 @@ const capture = createCafesCatalogueSelection({
     if (!/^samples\/qm9_\d{6}__frame-\d{6}\.json\.gz$/.test(row.artifact)) fail('DATA_CORRUPT');
     return readData(row.artifact, 6 * 1024 * 1024, signal);
   }
-});
+};
+const capture = createCafesCatalogueSelection(sources);
 export const listNativeCafesCatalogue = (query, signal) => capture.list(query, signal);
-export const inspectNativeCafesCatalogue = (selection, signal) => capture.inspect(selection, signal);
+export async function inspectNativeCafesCatalogue(selection, signal) {
+  if (signal?.aborted) fail('CANCELLED');
+  if (!selection || Array.isArray(selection) || Object.keys(selection).sort().join(',') !== 'field,sampleId')
+    fail('VALIDATION_FAILED');
+  const { sampleId, field } = selection;
+  if (typeof sampleId !== 'string' || !field || typeof field !== 'object' || Array.isArray(field))
+    fail('VALIDATION_FAILED');
+  // Own the scalar identifiers before the first asynchronous catalogue read.
+  return capture.inspect({sampleId, field:{...field}}, signal);
+}
+
+/** Read the source table for one retained frame. No field evaluator is loaded. */
+export async function listNativeCafesOrbitalLevels(sampleId, signal) {
+  if (signal?.aborted) fail('CANCELLED');
+  if (typeof sampleId !== 'string') fail('VALIDATION_FAILED');
+  // Keep the decoded buffer private to this call. The shared selector verifies
+  // both digests, record identity and the orbital matrix before we read it.
+  let decoded;
+  const reader = createCafesCatalogueSelection({...sources, async readSample(row, token, compressed) {
+    const bytes = await sources.readSample(row, token, compressed);
+    if (compressed) decoded = bytes;
+    return bytes;
+  }});
+  const verified = await reader.inspect({sampleId,field:{kind:'rhf-mo',index:1}},signal);
+  if (signal?.aborted) fail('CANCELLED');
+  const record = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(decoded));
+  const {nmo,epsilon_HF_Hartree:energy,mo_occ_source_values:occupation} = record;
+  if (record.source?.orbital_energy_units !== 'Hartree' ||
+      ![energy,occupation].every(values => Array.isArray(values) && values.length === nmo &&
+        values.every(value => value === null || Number.isFinite(value)))) fail('DATA_CORRUPT');
+  const rows = energy.map((energyHartree,i) => Object.freeze({
+    index:i+1,energyHartree,occupation:occupation[i]
+  }));
+  const {field,limits,...source} = verified;
+  return Object.freeze({...source,kind:'cafes-stored-orbital-levels',rows:Object.freeze(rows),
+    spin:null,energyReference:null,frontier:null,scientificAccuracy:limits.scientificAccuracy,
+    scope:'Stored RHF columns in source order. No spin assignment, frontier inference or grid evaluation.'});
+}

@@ -1,5 +1,51 @@
 # Native CAFES field-study inspection
 
+## Choose an orbital from its stored energy table
+
+Use the [native catalogue](../packages/sdk/src/cafes-catalogue-native.mjs)
+to browse RHF orbital columns before requesting any spatial values.
+Choose an exact sample and frame. Several records can share a formula.
+The caller can show the table in source order and pass a chosen one-based
+index to the existing field selector.
+
+~~~js
+import {
+  listNativeCafesCatalogue, listNativeCafesOrbitalLevels, inspectNativeCafesCatalogue
+} from '../packages/sdk/src/cafes-catalogue-native.mjs';
+
+const {samples} = await listNativeCafesCatalogue();
+const frame = samples.find(row => row.sampleId === 'qm9_000001:frame-000217');
+const levels = await listNativeCafesOrbitalLevels(frame.sampleId);
+console.table(levels.rows);
+const chosen = await inspectNativeCafesCatalogue({
+  sampleId: levels.sampleId, field: {kind: 'rhf-mo', index: 1}
+});
+if (chosen.sourceRecordSHA256 !== levels.sourceRecordSHA256 ||
+    chosen.matrixSHA256 !== levels.matrixSHA256) throw Error('Selection changed');
+~~~
+
+The fixed agent method `cafes.catalogue.levels` takes the exact sample ID
+string as its single argument, using protocol version 1. The reader verifies
+the retained catalogue, compressed record, decoded record and stored matrix
+shape. It hashes the matrix in its original order. Each row gives the column
+index, energy in Hartree and supplied occupation. Null entries remain unknown.
+Spin, the energy reference and frontier assignments stay unset. Do not infer
+a transition energy or align different calculations from this table.
+
+The [full retained check](../tests/cafes-levels-retained.mjs) matched
+native and agent tables for all 100 frames, 59 distinct formulas and
+9,237 rows. It also checked each last column against the single-field reader.
+The [two-record check](../tests/cafes-native-catalogue.mjs) compares every
+row to decoded source arrays and changes the requested frame and orbital
+while a read is in flight. Neither check calls a solver or evaluates a grid.
+These local observations cover the retained subset only.
+
+The [CAFES source](https://zenodo.org/records/23068308) by Tenghui Li and
+Chong Sun is credited in the retained catalogue under CC BY 4.0. Preserve
+the returned attribution and transformation notice when sharing observations.
+
+## Inspect retained studies
+
 The application-free SDK entry is `packages/sdk/src/cafes-field-study.mjs`.
 It exports `inspectCafesFieldRecords(records, signal?)` and
 `inspectCafesFieldPackage(text, signal?)`. The fixed agent at

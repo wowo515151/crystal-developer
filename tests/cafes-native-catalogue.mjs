@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
-import { listNativeCafesCatalogue, inspectNativeCafesCatalogue } from '../packages/sdk/src/cafes-catalogue-native.mjs';
+import { listNativeCafesCatalogue, inspectNativeCafesCatalogue, listNativeCafesOrbitalLevels } from '../packages/sdk/src/cafes-catalogue-native.mjs';
 import { dispatchCafesCatalogueAgent } from '../packages/sdk/src/cafes-catalogue-agent.mjs';
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const command = (method, value) => JSON.stringify({ protocolVersion: 1, requestId: 'cafes-qualification', method, arguments: [value] });
@@ -26,8 +26,36 @@ for (const [sampleId, field, compressedSHA256] of rows) {
   assert.equal(result.rights.license, 'CC BY 4.0');
   const reply = JSON.parse(await dispatchCafesCatalogueAgent(command('cafes.catalogue.inspect', selection)));
   assert.equal(reply.ok, true); assert.deepEqual(reply.value, result);
+  const table = await listNativeCafesOrbitalLevels(sampleId);
+  assert.equal(table.rows.length,record.nmo);
+  assert.equal(table.sourceRecordSHA256,result.sourceRecordSHA256);
+  assert.equal(table.matrixSHA256,sha(JSON.stringify(record.C_HF_AO_rows_MO_columns)));
+  assert.equal(table.spin,null);
+  assert.equal(table.energyReference,null);
+  assert.equal(table.frontier,null);
+  assert.equal(Object.isFrozen(table.rows[0]),true);
+  assert.deepEqual(table.rows,record.epsilon_HF_Hartree.map((energyHartree,i)=>({
+    index:i+1,energyHartree,occupation:record.mo_occ_source_values[i]
+  })));
+  const levels=JSON.parse(await dispatchCafesCatalogueAgent(command('cafes.catalogue.levels',sampleId)));
+  assert.equal(levels.ok,true);
+  assert.deepEqual(levels.value,table);
 }
 const code = expected => error => error?.code === expected;
+const changing = {sampleId:rows[0][0],field:{kind:'rhf-mo',index:1}};
+const running = inspectNativeCafesCatalogue(changing);
+changing.sampleId = rows[1][0];
+changing.field.index = 2;
+const pinned = await running;
+assert.equal(pinned.sampleId,rows[0][0]);
+assert.equal(pinned.field.index,1);
+await assert.rejects(inspectNativeCafesCatalogue({sampleId:[rows[0][0]],field:rows[0][1]}),code('VALIDATION_FAILED'));
+await assert.rejects(listNativeCafesOrbitalLevels(rows[0][0],AbortSignal.abort()),code('CANCELLED'));
+await assert.rejects(listNativeCafesOrbitalLevels('qm9_999999:frame-999999'),code('COVERAGE_UNAVAILABLE'));
+for (const value of [null,'CH4',[rows[0][0]],{sampleId:rows[0][0]},'../catalogue.json']) {
+  const reply=JSON.parse(await dispatchCafesCatalogueAgent(command('cafes.catalogue.levels',value)));
+  assert.equal(reply.error.code,'VALIDATION_FAILED');
+}
 await assert.rejects(inspectNativeCafesCatalogue({ sampleId: 'qm9_999999:frame-999999', field: { kind: 'ccsd-density' } }), code('COVERAGE_UNAVAILABLE'));
 await assert.rejects(inspectNativeCafesCatalogue({ sampleId: rows[0][0], field: { kind: 'rhf-mo', index: 256 } }), code('COVERAGE_UNAVAILABLE'));
 await assert.rejects(inspectNativeCafesCatalogue({ sampleId: rows[0][0], field: { kind: 'ccsd-density' }, url: 'https://invalid' }), code('VALIDATION_FAILED'));
