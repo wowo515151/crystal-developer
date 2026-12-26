@@ -1,4 +1,4 @@
-import { listBrowserCafesFields, inspectBrowserCafesField } from '../../../packages/data/src/cafes-browser-catalogue.mjs';
+import { listBrowserCafesFields, inspectBrowserCafesField, listBrowserCafesOrbitalLevels } from '../../../packages/data/src/cafes-browser-catalogue.mjs';
 import { matchCafesFields, matchCafesText } from '../../../packages/data/src/cafes-catalogue-selection.mjs';
 
 /** Standalone inspection, with optional host-owned project retention. */
@@ -13,6 +13,15 @@ export function mountCafesField(root, project = null) {
     <label>Source sample <select data-part="sample"></select></label>
     <label>Field <select data-part="field"><option value="rhf-mo">RHF MO</option><option value="ccsd-density">CCSD density</option></select></label>
     <label>Source MO index <input data-part="mo" type="number" min="1" value="1"></label>
+    <button type="button" data-part="levels" disabled>Browse orbital energies</button>
+    <fieldset data-part="level-panel" hidden>
+      <legend data-part="level-caption"></legend>
+      <label>Orbital · energy in Hartree · occupation
+        <select data-part="level-options" size="7"></select>
+      </label>
+      <button type="button" data-part="choose-level">Use selected orbital</button>
+      <p>Stored RHF values in source order. The energy reference and orbital spin labels are unspecified.</p>
+    </fieldset>
     <label>Grid indices <input data-part="indices" value="0,1" maxlength="250"></label>
     <button data-part="inspect">Inspect field</button><button data-part="cancel" disabled>Cancel</button>
     <p data-part="status" role="status">Load the catalogue to begin.</p>
@@ -108,6 +117,9 @@ export function mountCafesField(root, project = null) {
   }
   function invalidate() {
     epoch++; controller?.abort(); controller = null; live = null; snapshot = null;
+    el('level-panel').hidden = true;
+    el('level-options').replaceChildren();
+    el('level-caption').textContent = '';
     el('result').textContent = ''; el('cancel').disabled = true;
     el('observation').hidden = true;
     for (const name of ['identity','method','quantity','values']) el(name).replaceChildren();
@@ -146,6 +158,7 @@ export function mountCafesField(root, project = null) {
   function updateIndex() {
     const row = rows.find(r => r.sampleId === el('sample').value);
     el('mo').disabled = saving || el('field').value !== 'rhf-mo';
+    el('levels').disabled = el('mo').disabled || !row;
     el('mo').max = String(row?.rhfMoCount ?? 256);
     el('filter').disabled = el('compatible').disabled = saving || !rows.length;
     el('inspect').disabled = saving || !row || !eligible(row);
@@ -180,6 +193,37 @@ export function mountCafesField(root, project = null) {
   };
   updateIndex();
   el('cancel').onclick = () => { if (saving) return; invalidate(); status('Inspection cancelled.'); };
+  el('levels').onclick = async () => {
+    if (saving || el('levels').disabled) return;
+    invalidate();
+    const token = epoch, sampleId = el('sample').value;
+    controller = new AbortController();
+    el('cancel').disabled = false;
+    status('Reading the selected frame’s orbital energies…');
+    try {
+      const table = await listBrowserCafesOrbitalLevels(sampleId,controller.signal);
+      if (!current(token) || el('sample').value !== table.sampleId || el('field').value !== 'rhf-mo') return;
+      const menu = el('level-options');
+      menu.replaceChildren(...table.rows.map(row => {
+        const label = [row.index,row.energyHartree ?? 'unknown',row.occupation ?? 'unknown'].join(' · ');
+        return new Option(label,String(row.index));
+      }));
+      menu.selectedIndex = eligible(rows.find(row => row.sampleId === sampleId)) ? el('mo').valueAsNumber-1 : 0;
+      el('level-caption').textContent = sampleId + ' · ' + table.rows.length + ' orbitals';
+      el('level-panel').hidden = false;
+      status('Choose a row, then use the selected orbital to set the field index.');
+    } catch (error) {
+      if (current(token)) status(explainFailure(error,false));
+    } finally {
+      if (current(token)) { controller = null; el('cancel').disabled = true; }
+    }
+  };
+  el('choose-level').onclick = () => {
+    if (saving || el('level-panel').hidden || !el('level-options').value) return;
+    el('mo').value = el('level-options').value;
+    el('mo').dispatchEvent(new Event('input'));
+    el('inspect').focus();
+  };
   el('load').onclick = async () => {
     if (saving) return;
     invalidate(); const token = epoch; controller = new AbortController(); el('cancel').disabled = false;
@@ -206,7 +250,7 @@ export function mountCafesField(root, project = null) {
     const parts = el('indices').value.split(',').map(s => s.trim());
     if (!rows.some(r => r.sampleId === sampleId) || !parts.length || parts.length > 32
       || parts.some(s => !/^\d+$/.test(s) || Number(s) >= 35000) || new Set(parts.map(Number)).size !== parts.length) {
-      status('Select a sample and enter 1â€“32 distinct grid indices.'); controller = null; el('cancel').disabled = true; return;
+      status('Select a sample and enter 1–32 distinct grid indices.'); controller = null; el('cancel').disabled = true; return;
     }
     const selection = { sampleId, field, indices: parts.map(Number), ...(field === 'rhf-mo' ? { index: Number(el('mo').value) } : {}) };
     try {
@@ -215,7 +259,7 @@ export function mountCafesField(root, project = null) {
       const result = await (project ? project.inspect(selection, controller.signal) : inspectBrowserCafesField(selection, controller.signal));
       if (!current(token)) return;
       live = result; snapshot = captured; displayField(result); controls();
-      status('Derived display samples Â· ' + result.units + ' Â· CC BY 4.0.' + (project && !snapshot ? ' Open a project to save a new inspection.' : ''));
+      status('Derived display samples · ' + result.units + ' · CC BY 4.0.' + (project && !snapshot ? ' Open a project to save a new inspection.' : ''));
     } catch (error) {
       if (current(token)) status(explainFailure(error, false));
     } finally { if (current(token)) { controller = null; el('cancel').disabled = true; } }
@@ -227,7 +271,7 @@ export function mountCafesField(root, project = null) {
       saving = true; controls();
       try {
         const result = await project.save(value, captured, () => current(token) && live === value);
-        if (current(token)) { snapshot = null; status('Displayed observation saved Â· revision ' + result.revision + ' Â· ' + result.accepted + '.'); }
+        if (current(token)) { snapshot = null; status('Displayed observation saved · revision ' + result.revision + ' · ' + result.accepted + '.'); }
       } catch { if (current(token)) { snapshot = null; status('Save unavailable. Reinspect in the active project.'); } }
       finally { saving = false; if (!disposed) controls(); }
     };
@@ -238,9 +282,9 @@ export function mountCafesField(root, project = null) {
         saved = read.entries.filter(row => row.status === 'integrity-checked-untrusted');
         el('selection').replaceChildren(...saved.map((row, i) => {
           const option = document.createElement('option'); option.value = String(i);
-          option.textContent = row.record.selection.sampleId + ' Â· ' + row.record.sha256; return option;
+          option.textContent = row.record.selection.sampleId + ' · ' + row.record.sha256; return option;
         }));
-        status(saved.length + ' saved untrusted observations Â· ' + (read.entries.length - saved.length) + ' invalid.'); controls();
+        status(saved.length + ' saved untrusted observations · ' + (read.entries.length - saved.length) + ' invalid.'); controls();
       } catch { if (current(token)) status('Open a project to inspect saved observations.'); }
     };
     el('open').onclick = () => {

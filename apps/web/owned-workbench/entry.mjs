@@ -28,6 +28,7 @@ import { resolveMgoProcessFlowInputs } from '../../../packages/data/src/mgo-proc
 import { ownedReactionContracts } from '../../../packages/projects/src/owned-project-contracts.ts';
 import { packAssets, workbenchBuildIdentity, cafesProvisioned } from './assets.mjs';
 import { mountCafesField } from '../cafes-field/view.mjs';
+import { enablePairedCafesAssets } from '../../../packages/data/src/cafes-browser-catalogue.mjs';
 import { inspectCafesWorkbenchField, saveCafesFieldStudy, inspectCafesFieldRecords,
   exportCafesFieldProject, inspectCafesFieldPackage } from '../../headless/src/cafes-field-project.mjs';
 import { createSavedStudyScene } from '../../../dataviewer/crystal/saved-study-scene.mjs';
@@ -106,6 +107,7 @@ const exactChainFCommand = await connectExactChainF();
 const byId = id => document.getElementById(id);
 let cafesView;
 if (cafesProvisioned) {
+  if (cafesProvisioned === 'catalogue') enablePairedCafesAssets();
   const panel = byId('cafes-workbench-panel');
   panel.hidden = false;
   cafesView = mountCafesField(panel, {

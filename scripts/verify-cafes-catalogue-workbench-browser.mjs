@@ -4,6 +4,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import { gunzipSync } from 'node:zlib';
 import { buildOwnedWorkbench } from './build-owned-workbench.mjs';
 import { inspectNativeCafesCatalogueField } from '../apps/headless/src/native-cafes-catalogue-derived.mjs';
 import { findNativeCafesCatalogueFields } from '../packages/sdk/src/cafes-catalogue-derived.mjs';
@@ -58,23 +59,27 @@ try {
   const reportBytes = readFileSync('electronic-pipeline/fixtures/cafes-qm9/catalogue/stage-report.json');
   const catalogueReport = JSON.parse(reportBytes);
   check(sha(reportBytes) === '0b12fdd27ba24c6a47d046a487e77c351fbba393d63a8e4b15ea36fad83b3a9e' &&
-    catalogueReport.payloads.length === 100 && Object.keys(assetPins).length === 103 &&
+    catalogueReport.payloads.length === 100 && Object.keys(assetPins).length === 53 &&
     assetPins['NOTICE.md'] === '1d2218d9c70b257955d8c33dca16aab6ac526eeb83d87c8b730e5d2d26db0eea', 'CAFES_ASSET_SCOPE');
+  const pairRoute = i => prefix + 'cafes-catalogue-assets/payloads/pair-' + (i%50) + '.bin';
   let payloadBytes = 0;
-  for (const row of catalogueReport.payloads) {
-    const item = manifest.files.find(f => f.path === 'cafes-catalogue-assets/' + row.artifact);
-    check(item && item.bytes === row.gzipBytes && item.sha256 === row.gzipSHA256, 'CAFES_PAYLOAD_PIN');
-    payloadBytes += item.bytes;
+  for (let i=0;i<50;i++) {
+    const pair = routes.get(pairRoute(i));
+    const a = catalogueReport.payloads[i], b = catalogueReport.payloads[i+50];
+    check(pair && pair.length === a.gzipBytes+b.gzipBytes && pair.length<=1024*1024 &&
+      sha(pair.subarray(0,a.gzipBytes))===a.gzipSHA256 && sha(pair.subarray(a.gzipBytes))===b.gzipSHA256,
+      'CAFES_PAYLOAD_PIN');
+    payloadBytes += pair.length;
   }
   const outputBytes = manifestBytes.length + manifest.files.reduce((n, f) => n + f.bytes, 0);
   check(payloadBytes === 16983490 && manifest.files.length + 1 <= 512 && outputBytes <= 64 * 1024 * 1024, 'BUILD_BUDGET');
-  const missingRoute = prefix + 'cafes-catalogue-assets/' + catalogueReport.payloads.at(-1).artifact;
-  // The missing-asset fixture deliberately withholds one verified file from HTTP.
+  const missingRoute = pairRoute(99);
+  // Withhold the verified pair containing records 50 and 100.
   check(routes.has(missingRoute), 'MISSING_FIXTURE_PRESENT'); routes.delete(missingRoute);
   // Restrict failure injection to the loopback fixture after verifying the real build.
   const rejected = new Map([[4,403],[5,503],[6,200]]);
   const failedRoutes = new Map([...rejected].map(([index, code]) =>
-    [prefix + 'cafes-catalogue-assets/' + catalogueReport.payloads[index].artifact, code]));
+    [pairRoute(index), code]));
   let failNextIndex = false;
   const reads = { catalogue: 0, stage: 0, payload: 0 };
   let beforeReload;
@@ -135,11 +140,24 @@ try {
   browser.once('exit', () => reject(Error(/No usable sandbox|Failed to move to new namespace/i.test(diagnostic) ? 'BROWSER_SANDBOX' : 'BROWSER_EXIT')));
   timer = setTimeout(() => reject(Error('BROWSER_TIMEOUT')), 90000);
   const report = await outcome;
-  check(report.ok, 'FIXTURE_' + (['discovery','load','grid-boundary','rhf-mo','ccsd-density','cancel','payload-diagnostics',
+  check(report.ok, 'FIXTURE_' + (['discovery','load','orbital-levels','grid-boundary','rhf-mo','ccsd-density','cancel','payload-diagnostics',
     'missing-fixture','index-reload','failed-index'].includes(report.phase) ? report.phase : 'other'));
   check(beforeReload?.catalogue === 1 && beforeReload.stage === 1 &&
     reads.catalogue === 3 && reads.stage === 3 && reads.payload === beforeReload.payload &&
-    reads.payload >= selections.length + 4 && reads.payload <= selections.length + 5, 'PINNED_INDEX_READS');
+    reads.payload >= selections.length + 6 && reads.payload <= selections.length + 7, 'PINNED_INDEX_READS');
+  const levelCounts = [24,144];
+  check(report.levelTables?.length === levelCounts.length, 'LEVEL_TABLE_COUNT');
+  for (const [i,sampleId] of [selections[0].sampleId,selections[3].sampleId].entries()) {
+    const asset = catalogueReport.payloads.find(row=>row.sampleId===sampleId);
+    const bytes = readFileSync('electronic-pipeline/fixtures/cafes-qm9/catalogue/'+asset.artifact);
+    check(sha(bytes)===asset.gzipSHA256,'LEVEL_TABLE_SOURCE');
+    const raw = gunzipSync(bytes,{maxOutputLength:6*1024*1024});
+    check(sha(raw)===asset.rawSHA256,'LEVEL_TABLE_DECODE');
+    const expectedRows = JSON.parse(raw).molecularOrbitals.map(mo=>
+      [mo.sourceIndex,mo.energyHartree ?? 'unknown',mo.sourceOccupation ?? 'unknown'].join(' · '));
+    check(expectedRows.length===levelCounts[i] &&
+      isDeepStrictEqual(report.levelTables[i],{sampleId,rowsSHA256:sha(JSON.stringify(expectedRows))}),'LEVEL_TABLE_PARITY');
+  }
   const indexRows = JSON.parse(readFileSync('electronic-pipeline/fixtures/cafes-qm9/catalogue/catalogue.json')).samples
     .filter(row => row.status === 'retained');
   check(report.coordinates?.length === native.length, 'SAMPLE_TABLE_COUNT');
@@ -184,7 +202,8 @@ try {
       orbital: r.sourceOrbitalIndex, frame: r.source.geometryFrameSHA256,
       derivedCubeSHA256: r.derivedCubeSHA256, voxelCount: r.voxelCount })), cancelled: true, unavailable: true,
     discovery: { sampleCount: indexRows.length, supportsMO25: report.compatible, formula: 'H2O', maxWaterMO: 24,
-      staleDisplayCleared: true, densityIndependent: true, sdkAgentMatches: queries.length, invalidQueriesRejected: 4 },
+      staleDisplayCleared: true, densityIndependent: true, sdkAgentMatches: queries.length, invalidQueriesRejected: 4,
+      levelCounts, orbitalTableParity: true },
     diagnosticFixtures: { missing: true, accessDenied: true, hostUnavailable: true,
       changedPayload: true, failedReloadClearsCatalogue: true },
     distinctFrames: new Set(native.map(item => item.sampleId)).size, sameFormulaDistinctFrames: true,

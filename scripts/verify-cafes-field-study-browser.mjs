@@ -49,18 +49,22 @@ try {
   const reportBytes = readFileSync('electronic-pipeline/fixtures/cafes-qm9/catalogue/stage-report.json');
   const catalogueReport = JSON.parse(reportBytes);
   check(sha(reportBytes) === '0b12fdd27ba24c6a47d046a487e77c351fbba393d63a8e4b15ea36fad83b3a9e' &&
-    catalogueReport.payloads.length === 100 && Object.keys(assetPins).length === 103 &&
+    catalogueReport.payloads.length === 100 && Object.keys(assetPins).length === 53 &&
     assetPins['NOTICE.md'] === '1d2218d9c70b257955d8c33dca16aab6ac526eeb83d87c8b730e5d2d26db0eea', 'CAFES_ASSET_SCOPE');
+  const pairRoute = i => prefix + 'cafes-catalogue-assets/payloads/pair-' + (i%50) + '.bin';
   let payloadBytes = 0;
-  for (const row of catalogueReport.payloads) {
-    const item = manifest.files.find(f => f.path === 'cafes-catalogue-assets/' + row.artifact);
-    check(item && item.bytes === row.gzipBytes && item.sha256 === row.gzipSHA256, 'CAFES_PAYLOAD_PIN');
-    payloadBytes += item.bytes;
+  for (let i=0;i<50;i++) {
+    const pair = routes.get(pairRoute(i));
+    const a = catalogueReport.payloads[i], b = catalogueReport.payloads[i+50];
+    check(pair && pair.length === a.gzipBytes+b.gzipBytes && pair.length<=1024*1024 &&
+      sha(pair.subarray(0,a.gzipBytes))===a.gzipSHA256 && sha(pair.subarray(a.gzipBytes))===b.gzipSHA256,
+      'CAFES_PAYLOAD_PIN');
+    payloadBytes += pair.length;
   }
   const outputBytes = manifestBytes.length + manifest.files.reduce((n, f) => n + f.bytes, 0);
   check(payloadBytes === 16983490 && manifest.files.length + 1 <= 512 && outputBytes <= 64 * 1024 * 1024, 'BUILD_BUDGET');
-  const missingRoute = prefix + 'cafes-catalogue-assets/' + catalogueReport.payloads.at(-1).artifact;
-  // The missing-asset fixture deliberately withholds one verified file from HTTP.
+  const missingRoute = pairRoute(99);
+  // Withhold the verified pair containing records 50 and 100.
   check(routes.has(missingRoute), 'MISSING_FIXTURE_PRESENT'); routes.delete(missingRoute);
   const html = routes.get(prefix + 'index.html').toString('utf8');
   check(html.split('</body>').length === 2 && html.includes('id="cafes-workbench-panel" hidden'), 'HTML_BINDING');

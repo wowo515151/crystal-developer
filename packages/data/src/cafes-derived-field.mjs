@@ -30,6 +30,8 @@ export function createCafesDerivedField({ readPinned, hashBytes, resolveSelectio
       || !Array.isArray(selection.indices) || selection.indices.length > 32
       || selection.indices.some(i => !Number.isSafeInteger(i) || i < 0 || i >= 35000)
       || new Set(selection.indices).size !== selection.indices.length) fail('VALIDATION_FAILED');
+    if (typeof selection.sampleId !== 'string' || typeof selection.field !== 'string') fail('VALIDATION_FAILED');
+    selection = { ...selection, indices: [...selection.indices] };
     const row = resolveSelection ? await resolveSelection(selection, signal)
       : selections.find(s => s.sampleId === selection.sampleId && s.kind === selection.field);
     if (!row) fail('COVERAGE_UNAVAILABLE');

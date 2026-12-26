@@ -132,16 +132,25 @@ export function buildOwnedWorkbench(output, root = rootDefault, { cafes = false 
       check(report.schema === 1 && report.license === 'CC BY 4.0' && report.doi === '10.5281/zenodo.23068308' &&
         report.retainedSampleCount === 100 && Array.isArray(report.payloads) && report.payloads.length === 100 &&
         report.viewerPayloadsGzipBytes === 16983490, 'CAFES catalogue scope');
-      const ids = new Set(); let total = 0;
+      const ids = new Set(), members = []; let total = 0;
       for (const row of report.payloads) {
         check(/^qm9_\d{6}:frame-\d{6}$/.test(row.sampleId ?? '') && !ids.has(row.sampleId) &&
           row.artifact === 'payloads/' + row.sampleId.replace(':', '__') + '.json.gz' &&
           /^[a-f0-9]{64}$/.test(row.gzipSHA256 ?? '') && Number.isSafeInteger(row.gzipBytes) &&
           row.gzipBytes > 0 && row.gzipBytes <= 6 * 1024 * 1024, 'CAFES payload identity');
         ids.add(row.sampleId); total += row.gzipBytes;
-        addCafes(row.artifact, row.gzipSHA256, row.gzipBytes);
+        const member = readPinned(root,{path:rootPath+row.artifact,sha256:row.gzipSHA256},true);
+        check(member.length === row.gzipBytes,'CAFES member size');
+        members.push(member);
       }
       check(total === report.viewerPayloadsGzipBytes, 'CAFES payload total');
+      // Preserve each gzip stream exactly. The pinned stage report gives
+      // both member lengths and digests, with no additional index to trust.
+      for (let i=0;i<50;i++) {
+        const pair = Buffer.concat([members[i],members[i+50]]);
+        check(pair.length <= 1024*1024,'CAFES pair size');
+        files.set('cafes-catalogue-assets/payloads/pair-'+i+'.bin',pair);
+      }
       const notice = readPinned(root, { path: 'electronic-pipeline/fixtures/cafes-qm9/NOTICE.md',
         sha256: '1d2218d9c70b257955d8c33dca16aab6ac526eeb83d87c8b730e5d2d26db0eea' });
       files.set('cafes-catalogue-assets/NOTICE.md', notice);

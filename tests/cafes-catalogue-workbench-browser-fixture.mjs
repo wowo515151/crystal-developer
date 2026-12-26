@@ -17,6 +17,24 @@ try {
   const count = () => el('sample').options.length;
   const verify = ok => { if (!ok) throw Error('DISCOVERY'); };
   const coordinates = [];
+  const levelTables = [];
+  async function chooseLastLevel(size) {
+    phase = 'orbital-levels';
+    verify(!el('levels').disabled && el('level-panel').hidden);
+    el('levels').click();
+    await wait(() => !el('level-panel').hidden || el('cancel').disabled);
+    const choices = el('level-options');
+    verify(!el('level-panel').hidden && choices.options.length === size &&
+      el('level-caption').textContent.includes(el('sample').value) && el('save').disabled);
+    const bytes = new TextEncoder().encode(JSON.stringify([...choices.options].map(o=>o.textContent)));
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+    levelTables.push({sampleId:el('sample').value,rowsSHA256:Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('')});
+    choices.value = String(size);
+    el('choose-level').click();
+    verify(el('mo').valueAsNumber === size && el('level-panel').hidden &&
+      !choices.options.length && !el('result').textContent && !el('inspect').disabled);
+    phase = 'discovery';
+  }
   function recordGrid(observation) {
     const rows = [...el('values').rows].map(row => [...row.cells].slice(2).map(cell => cell.textContent));
     verify(rows.length === 4 && rows.every(row => row.length === 2) && observation.coordinateUnits === 'angstrom');
@@ -24,18 +42,20 @@ try {
   }
   edit('filter', ' H2O ');
   verify(count() === 1 && el('sample').value === 'qm9_000003:frame-000322' && el('mo').max === '24');
+  await chooseLastLevel(24);
   edit('mo', '25');
   verify(el('inspect').disabled && el('coverage').textContent.includes('0 of 1 matches'));
   el('compatible').click();
   verify(!count() && el('inspect').disabled);
   edit('field', 'ccsd-density');
-  verify(count() === 1 && !el('inspect').disabled && el('mo').disabled);
+  verify(count() === 1 && !el('inspect').disabled && el('mo').disabled && el('levels').disabled);
   edit('field', 'rhf-mo'); edit('filter', '');
   const compatible = count();
   verify(compatible > 0 && compatible < 100);
   edit('mo', '145'); verify(count() === 0);
   edit('mo', '144');
   verify(count() === 1 && el('sample').value === 'qm9_000230:frame-000209');
+  await chooseLastLevel(144);
   edit('field', 'ccsd-density'); verify(count() === 100);
   edit('filter', 'C2H2N2O'); verify(count() === 4);
   edit('filter', ''); edit('field', 'rhf-mo');
@@ -112,7 +132,7 @@ try {
   verify(rejectedStale);
   await fetch('/__cafes-result', { method: 'POST', headers: { 'content-type': 'application/json',
     'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify({ ok: true, results,
-      cancelled, unavailable: true, compatible, failures, staleIndexCleared, coordinates }) });
+      cancelled, unavailable: true, compatible, failures, staleIndexCleared, coordinates, levelTables }) });
 } catch {
   await fetch('/__cafes-result', { method: 'POST', headers: { 'content-type': 'application/json',
     'x-fixture-nonce': new URL(location.href).searchParams.get('nonce') }, body: JSON.stringify({ ok: false, phase }) });

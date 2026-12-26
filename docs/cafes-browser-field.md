@@ -9,6 +9,23 @@ DataViewer evaluator produces a bounded display grid. No solver runs.
 
 ## Find a compatible field
 
+After loading the catalogue, choose an exact frame and **RHF MO**. Select
+**Browse orbital energies** to read the stored orbital indices, energies in
+Hartree and occupations. Pick a row and press **Use selected orbital**.
+Check the new index before **Inspect field**. The energy list alone never
+evaluates a grid or creates a project observation. Changing the frame,
+editing the input or cancelling clears the list. CCSD density has no
+orbital picker. Spin labels and an absolute energy reference are unavailable.
+
+The full catalogue build keeps 100 compressed records in 50 files. Report
+positions 1 and 51 share a file, as do 2 and 52, through 50 and 100.
+Browsing or inspecting a frame requests one same-origin pair, up to 1 MiB.
+Both compressed member hashes are checked against the pinned stage report.
+Only the selected member is decompressed and its decoded identity checked.
+If either member is damaged, both selections in that file are unavailable.
+The standalone and two-record fixtures still request individual members.
+The default workbench continues to omit the optional data.
+
 Load the catalogue, type an exact stored formula such as `H2O` or a sample
 ID fragment such as `frame-000322`, then choose **RHF MO** or **CCSD density**.
 To start from an orbital number, leave the search empty, enter the one-based

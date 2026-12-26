@@ -57,12 +57,41 @@ async function catalogue(signal) {
       rawBytes: p.rawBytes, rawSHA: p.rawSHA256, frame: p.geometryFrameSHA256, extraction: s.raw_json_sha256, basisFunctions: p.basisFunctions };
   });
   if (new Set(rows.map(r => r.sampleId)).size !== 100) fail('DATA_CORRUPT');
+  if (paired) {
+    for (let i=0;i<50;i++) {
+      const left=rows[i], right=rows[i+50];
+      const pair={file:'pair-'+i+'.bin',split:left.bytes,bytes:left.bytes+right.bytes,
+        first:left.sha,second:right.sha};
+      if (pair.bytes>1024*1024) fail('DATA_CORRUPT');
+      left.pair=right.pair=pair;
+      left.second=false;
+      right.second=true;
+    }
+  }
   return rows;
 }
 // A completed explicit listing pins a private metadata snapshot for this page.
 // Never share a caller's signal, a failed request or a decoded field payload.
 let listedRows, listingGeneration = 0;
-const inspect = createCafesDerivedField({ hashBytes: sha,
+let paired = false;
+// Called at startup only by the opt-in full catalogue build.
+export function enablePairedCafesAssets() {
+  if (paired) return;
+  paired = true;
+  listedRows = undefined;
+  listingGeneration++;
+}
+async function readMember(row,signal) {
+  if (!row.pair) return read('payloads/'+row.file,row.bytes,signal);
+  const pair=row.pair;
+  const bytes=await read('payloads/'+pair.file,pair.bytes,signal);
+  const first=bytes.subarray(0,pair.split), second=bytes.subarray(pair.split);
+  if (bytes.length!==pair.bytes || await sha(first)!==pair.first || await sha(second)!==pair.second)
+    fail('DATA_CORRUPT','DIGEST');
+  check(signal);
+  return row.second ? second : first;
+}
+const sourceReader = { hashBytes: sha,
   resolveSelection: async (selection, signal) => {
     if (!['rhf-mo', 'ccsd-density'].includes(selection.field) || !/^qm9_\d{6}:frame-\d{6}$/.test(selection.sampleId || '')) fail('VALIDATION_FAILED');
     check(signal);
@@ -70,7 +99,7 @@ const inspect = createCafesDerivedField({ hashBytes: sha,
     return row ? { ...row, kind: selection.field } : null;
   },
   readPinned: async (row, signal) => {
-    const compressed = await read('payloads/' + row.file, row.bytes, signal);
+    const compressed = await readMember(row,signal);
     if (compressed.length !== row.bytes || await sha(compressed) !== row.sha) fail('DATA_CORRUPT', 'DIGEST');
     if (typeof DecompressionStream !== 'function') fail('COVERAGE_UNAVAILABLE', 'DECOMPRESSION');
     try {
@@ -78,7 +107,38 @@ const inspect = createCafesDerivedField({ hashBytes: sha,
       return { compressed, raw: await bounded(stream, row.rawBytes, signal) };
     } catch (error) { check(signal); if (error?.code) throw error; fail('DATA_CORRUPT'); }
   }
-});
+};
+const inspect = createCafesDerivedField(sourceReader);
+
+// Read the existing pinned spatial payload without deriving a grid or
+// retaining decoded coefficients across selections.
+export async function listBrowserCafesOrbitalLevels(sampleId, signal) {
+  check(signal);
+  if (typeof sampleId !== 'string') fail('VALIDATION_FAILED');
+  const row = await sourceReader.resolveSelection({sampleId,field:'rhf-mo'},signal);
+  if (!row) fail('COVERAGE_UNAVAILABLE');
+  const {raw} = await sourceReader.readPinned(row,signal);
+  if (raw.length !== row.rawBytes || await sha(raw) !== row.rawSHA) fail('DATA_CORRUPT','DIGEST');
+  check(signal);
+  let payload;
+  try { payload = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw)); }
+  catch { fail('DATA_CORRUPT'); }
+  const source = payload?.source, levels = payload?.molecularOrbitals;
+  if (payload?.schema !== 'crystal-developer.stored-qh9-spatial-molecular.v1' ||
+      source?.sampleId !== sampleId || source.moleculeId !== sampleId.split(':')[0] ||
+      source.referenceMethod !== 'rhf' || source.license !== 'CC BY 4.0' ||
+      source.shardSHA256 !== CAFES_SHARD_SHA256 || source.doi !== '10.5281/zenodo.23068308' ||
+      source.geometryFrameSHA256 !== row.frame || payload.sourceIntegrity?.sourceSampleRawSHA256 !== row.extraction ||
+      payload.formula !== row.formula || payload.basisFunctions !== row.basisFunctions ||
+      !Array.isArray(levels) || levels.length !== row.basisFunctions) fail('DATA_CORRUPT');
+  const rows = levels.map((mo,i) => {
+    if (mo?.sourceIndex !== i+1 || ![mo.energyHartree,mo.sourceOccupation].every(
+      v => v === null || Number.isFinite(v))) fail('DATA_CORRUPT');
+    return Object.freeze({index:i+1,energyHartree:mo.energyHartree,occupation:mo.sourceOccupation});
+  });
+  return Object.freeze({sampleId,sourceRecordSHA256:row.extraction,geometryFrameSHA256:row.frame,
+    rows:Object.freeze(rows),spin:null,energyReference:null,frontier:null});
+}
 export async function listBrowserCafesFields(signal) {
   const generation = ++listingGeneration;
   listedRows = undefined;
