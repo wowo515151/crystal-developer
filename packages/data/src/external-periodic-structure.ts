@@ -134,6 +134,12 @@ export async function createExternalStructureReference(input: {
   const recordSHA256 = await input.hashText(canonical(record)); if (!sha(recordSHA256)) throw new Error('Hash service returned an invalid reference digest.');
   return JSON.parse(JSON.stringify({ ...record, recordSHA256 })) as JsonRecord;
 }
+function referenceBytes(value: unknown): string {
+  inspectJson(value, { maxBytes: externalStructureLimits.textBytes + externalStructureLimits.metadataBytes + 16384,
+    maxDepth: 32, maxNodes: 30000, maxArrayLength: externalStructureLimits.sites });
+  return JSON.stringify(value);
+}
+
 export async function verifyExternalStructureReference(value: unknown, projectId: string, hashText: (value: string) => Promise<string>): Promise<boolean> {
   const row = object(value), representation = object(row?.representation), rights = object(row?.rights);
   if (!row || !representation || !rights || !exactKeys(row, ['schema','kind','projectId','id','providerId','providerRecordId','sourceUrl','capturedProjectRevision','retrievedAt','capturedAt','rights','representation','upstreamRawBodySHA256','recordSHA256'])
@@ -161,8 +167,14 @@ export async function verifyExternalStructureReference(value: unknown, projectId
     || metadata.sourceLicense !== rights.declaredLicense || rights.sourceLicenseLabel !== rights.declaredLicense
     || Number((representation.data as string).trimStart().split(/\r?\n/u, 1)[0]) !== representation.siteCount) return false;
   try { validateNormalizedGeometry(representation.data, representation.latticeVectors as number[][]); } catch { return false; }
-  if (await hashText(representation.data) !== representation.dataSHA256 || await hashText(canonical(bodyFor(row))) !== row.recordSHA256) return false;
-  return true;
+  // Both hashes refer to the same checked geometry and source declarations.
+  // A caller may replace or mutate the record while either digest is pending.
+  let before: string;
+  try { before = referenceBytes(row); } catch { return false; }
+  const body = canonical(bodyFor(row));
+  const dataHash = representation.dataSHA256, recordHash = row.recordSHA256;
+  if (await hashText(representation.data) !== dataHash || await hashText(body) !== recordHash) return false;
+  try { return referenceBytes(row) === before; } catch { return false; }
 }
 export async function resolveExternalStructureReferences(authoredRecords: readonly JsonRecord[], projectId: string, hashText: (value: string) => Promise<string>) {
   const candidates = authoredRecords.filter(value => value.kind === 'external-periodic-structure-reference');
@@ -173,8 +185,13 @@ export async function resolveExternalStructureReferences(authoredRecords: readon
   for (let index = 0; index < candidates.length; index++) {
     const value = candidates[index], id = typeof value.id === 'string' ? value.id : `record-${index + 1}`;
     try {
-      if (counts.get(id)! > 1 || seen.has(id) || !await verifyExternalStructureReference(value, projectId, hashText)) throw new Error('duplicate or failed bounded reference validation');
-      seen.add(id); records.push(JSON.parse(JSON.stringify(value)) as JsonRecord);
+      if (counts.get(id)! > 1 || seen.has(id)) throw new Error('duplicate reference');
+      const captured = referenceBytes(value);
+      const saved = JSON.parse(captured) as JsonRecord;
+      if (!await verifyExternalStructureReference(saved, projectId, hashText) || referenceBytes(value) !== captured) {
+        throw new Error('failed bounded reference validation');
+      }
+      seen.add(id); records.push(saved);
     } catch { issues.push({ kind: 'external-periodic-structure-reference', status: 'invalid', id: id.slice(0, 180), position: index, reason: 'Saved structure reference is duplicate, copied from another project, or failed identity/integrity validation; stored bytes were preserved.' }); }
   }
   return { references: Object.freeze(records), issues: Object.freeze(issues) };

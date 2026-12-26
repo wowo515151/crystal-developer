@@ -629,9 +629,9 @@
     },
     {
       "path": "packages/data/src/external-periodic-structure.ts",
-      "gitBlob": "f13f34962f58c75dfe3db1b67198db6b31ee65da",
-      "sha256": "4be527ad30f76e9edafc5dffddf6447b000817345d7eb3dbca28b96b436a22f6",
-      "bytes": 19416
+      "gitBlob": "6f1fbc1d89bef3791552818c07de61bc42943b27",
+      "sha256": "39d881db3df23ac6456220c9ff53d5b7613caf7776ddf917da737be3cbd918c0",
+      "bytes": 20228
     },
     {
       "path": "packages/data/src/literature-reference.ts",

@@ -1135,7 +1135,7 @@
     },
     {
       "path": "packages/data/src/external-periodic-structure.ts",
-      "sha256": "4be527ad30f76e9edafc5dffddf6447b000817345d7eb3dbca28b96b436a22f6"
+      "sha256": "39d881db3df23ac6456220c9ff53d5b7613caf7776ddf917da737be3cbd918c0"
     },
     {
       "path": "apps/headless/src/chain-e-replay.ts",

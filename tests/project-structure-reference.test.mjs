@@ -77,6 +77,41 @@ test('generic provider warning allows transient inspection but prevents body ret
     capturedAt: '2026-12-13T23:30:00.000Z', clientRecord: mismatchedSourceFormat, hashText }), error => error.code === 'RIGHTS_UNVERIFIED');
 });
 
+test('reference readback rejects changes during either digest and returns detached verified bytes', async () => {
+  const { loaded } = await retrieveThroughExistingClient();
+  const projectId = 'project:readback-race';
+  const original = await createExternalStructureReference({ projectId, expectedRevision: 1,
+    capturedAt: '2026-12-13T23:30:00.000Z', clientRecord: loaded, hashText });
+  for (const phase of [1, 2]) {
+    const candidate = structuredClone(original);
+    let call = 0;
+    const changed = await resolveExternalStructureReferences([candidate], projectId, async text => {
+      if (++call === phase) {
+        candidate.representation.data = 'unverified coordinates';
+        candidate.rights.attribution = 'unverified attribution';
+      }
+      return hashText(text);
+    });
+    assert.equal(changed.references.length, 0);
+    assert.equal(changed.issues.length, 1);
+  }
+  for (const phase of [1, 2]) {
+    const candidate = structuredClone(original);
+    let call = 0;
+    assert.equal(await verifyExternalStructureReference(candidate, projectId, async text => {
+      if (++call === phase) {
+        candidate.representation.data = 'unverified coordinates';
+        candidate.rights.attribution = 'unverified attribution';
+      }
+      return hashText(text);
+    }), false);
+  }
+  const candidate = structuredClone(original);
+  const clean = await resolveExternalStructureReferences([candidate], projectId, hashText);
+  candidate.representation.metadata.latticeVectors[0][0] = 99;
+  assert.deepEqual(clean.references, [original]);
+});
+
 test('OPTIMADE dimension_types preserves standard integer flags and keeps absent or nonstandard values unknown', async () => {
   assert.match(describeExternalDimensionTypes({ dimensionTypes: [1, 0, 1] }), /OPTIMADE dimension_types \[1,0,1\]/u);
   for (const flags of [[1, 0, 1], [0, 0, 0]]) {
@@ -211,6 +246,8 @@ test('actual project session append uses revision CAS and reopened authored refe
 
 test('maintained wiring keeps arbitrary DTOs out of R1 saves and preserves the canonical renderer gate', async () => {
   const r1 = await readFile(new URL('../apps/headless/src/r1-workbench.ts', here), 'utf8');
+  const nomad = await readFile(new URL('../apps/headless/src/nomad-structure-session.ts', here), 'utf8');
+  const nomadSave = await readFile(new URL('../apps/headless/src/nomad-structure-reference-save.ts', here), 'utf8');
   const session = await readFile(new URL('../apps/headless/src/workbench-session.ts', here), 'utf8');
   const main = await readFile(new URL('../apps/web/src/main.tsx', here), 'utf8');
   const panel = await readFile(new URL('../apps/web/src/project-structure-source.tsx', here), 'utf8');
@@ -218,12 +255,16 @@ test('maintained wiring keeps arbitrary DTOs out of R1 saves and preserves the c
   const scene = await readFile(new URL('../apps/web/src/crystal-scene.tsx', here), 'utf8');
   const externalDisplay = await readFile(new URL('../apps/web/src/external-crystal-display.ts', here), 'utf8');
   const externalView = await readFile(new URL('../apps/web/src/external-periodic-structure-view.tsx', here), 'utf8');
-  assert.match(r1, /createOptimadeClient\(optimadeProviders\['optimade-nomad'\]\)/u);
-  assert.match(r1, /this\.#nomadClient\.search\(query, \{ signal \}\)/u);
-  assert.match(r1, /this\.#nomadClient\.load\(recordId, \{ signal \}\)/u);
-  assert.match(r1, /#nomadSearchGeneration/u);
-  assert.match(r1, /this\.#nomadCaptures\.get\(captureId\)/u);
-  assert.match(r1, /appendAuthoredRecords\(expectedRevision, \[proposed\]\)/u);
+  assert.match(r1, /import \{ NomadStructureSession \} from '\.\/nomad-structure-session\.ts'/u);
+  assert.match(r1, /#nomad = new NomadStructureSession\(/u);
+  assert.match(r1, /this\.#nomad\.search\(query, projectId, revision, signal\)/u);
+  assert.match(r1, /this\.#nomad\.load\(searchId, recordId, projectId, revision, signal\)/u);
+  assert.match(r1, /this\.#nomad\.save\(captureId, projectId, revision\)/u);
+  assert.match(nomad, /createOptimadeClient\(optimadeProviders\['optimade-nomad'\]\)/u);
+  assert.match(nomad, /this\.#client\.searchPublicNomadEntry\(publicEntry, \{ signal \}\)/u);
+  assert.match(nomad, /this\.#searchGeneration/u);
+  assert.match(nomad, /this\.#captures\.get\(id\)/u);
+  assert.match(r1, /append: \(revision, records\) => this\.project\.appendAuthoredRecords\(revision, records\)/u);
   assert.match(session, /searchExternalPeriodicStructures\(query, projectId, expectedRevision, signal\)/u);
   assert.match(main, /<ProjectStructureSource session=\{session\} project=\{snapshot\.project\} busy=\{snapshot\.busy\}\/>/u);
   assert.match(panel, /session\.saveExternalPeriodicStructureReference\(captureId, captured\.projectId, captured\.revision\)/u);
@@ -235,14 +276,14 @@ test('maintained wiring keeps arbitrary DTOs out of R1 saves and preserves the c
   assert.match(panel.slice(resultHandlerStart, resultHandlerEnd), /beginOperation\(\)[\s\S]*setSelectedId\(id\)/u);
   assert.doesNotMatch(panel, /saved\[0\]|savedReference/u);
   assert.match(panel, /structureOperationIsCurrent\(requestId, request\.current, captured, contextRef\.current\)/u);
-  const saveStart = r1.indexOf('async saveExternalPeriodicStructureReference('), saveEnd = r1.indexOf('async saveTransportSourceObservation(', saveStart);
-  const saveMethod = r1.slice(saveStart, saveEnd);
-  assert.ok(saveMethod.indexOf('assertCurrentCapture();') >= 0 && saveMethod.indexOf('assertCurrentCapture();') < saveMethod.indexOf('exactExternalStructureReference('), 'capture freshness must precede the same-record success branch');
+  const saveStart = nomadSave.indexOf('export async function saveNomadStructureReference');
+  const saveMethod = nomadSave.slice(saveStart);
+  assert.ok(saveMethod.indexOf('currentCapture();') >= 0 && saveMethod.indexOf('currentCapture();') < saveMethod.indexOf('exactExternalStructureReference('), 'capture freshness must precede the same-record success branch');
   const buildAt = saveMethod.indexOf('const proposed = await createExternalStructureReference');
-  assert.ok(buildAt >= 0 && saveMethod.indexOf('assertCurrentCapture();', buildAt) > buildAt, 'capture context is rechecked after hashing/building');
+  assert.ok(buildAt >= 0 && saveMethod.indexOf('currentCapture();', buildAt) > buildAt, 'capture context is rechecked after hashing/building');
   assert.match(saveMethod, /sameExternalStructureRepresentation\(same, proposed\)/u);
-  assert.match(saveMethod, /const readback = await resolveExternalStructureReferences[\s\S]*?assertCurrentCapture\(\);/u);
-  assert.match(saveMethod, /const appended = await this\.project\.appendAuthoredRecords[\s\S]*?await this\.refreshExternalStructureReferenceReadback\(\);[\s\S]*?const afterReadback = this\.state\.project/u);
+  assert.match(saveMethod, /const readback = await resolveExternalStructureReferences[\s\S]*?currentCapture\(\);/u);
+  assert.match(saveMethod, /const appended = await port\.appendAuthoredRecords[\s\S]*?await port\.refreshReadback\(\);[\s\S]*?const afterReadback = port\.getState\(\)\.project/u);
   assert.match(session, /saveExternalPeriodicStructureReference\(captureId: string, projectId: string, expectedRevision: number\)/u);
   assert.match(canonicalView, /prepareCrystalDisplay\(structure, repeat/u);
   assert.match(externalDisplay, /parseXYZ\(text, \{ latticeVectors: lattice \}\)/u);
