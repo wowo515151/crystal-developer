@@ -16,7 +16,7 @@ import { chooseRetainedElectronicOutput } from '../../../packages/data/src/retai
 import { inspectPeriodicOrbitalCoverage } from '../../../packages/sdk/src/periodic-orbital-coverage.mjs';
 import { inspectPeriodicTransportReview } from '../../../packages/sdk/src/periodic-transport-review.mjs';
 import { inspectPeriodicSubspaceReview } from '../../../packages/sdk/src/periodic-subspace-review.mjs';
-import { inspectMaterialsCloudProducts } from '../../../packages/sdk/src/materials-cloud-product-inventory.mjs';
+import { inspectSelectedMaterialsCloudProducts } from '../../../packages/sdk/src/materials-cloud-product-inventory.mjs';
 import { checkMultiChainNodeRetention } from '../../../packages/sdk/src/chain-invalidation-browser.mjs';
 import { planRetainedElectronicInputEdit, retainedElectronicStudyIdentity, retainedElectronicFreshnessForIdentity,
   retainedElectronicOutputNode } from './retained-electronic-invalidation.mjs';
@@ -175,7 +175,7 @@ export function mountRetainedPlaneView(root, host) {
     el('periodic-coverage-report').textContent = lines.join('\n');
   }
   async function inspectPeriodicCoverage() {
-    periodicCoverageRequest?.abort();
+    clearPeriodicCoverage('Checking supplied evidence.');
     const request = periodicCoverageRequest = new AbortController();
     const token = ++periodicCoverageGeneration;
     const selected = activeBasis(), current = host.current(), revision = current?.state.project.revision;
@@ -230,13 +230,7 @@ export function mountRetainedPlaneView(root, host) {
         if (!supplied || typeof supplied !== 'object' || Array.isArray(supplied) ||
             Object.keys(supplied).sort().join(',') !== 'candidates,purpose,retain,selection')
           throw Object.assign(Error('Product review input needs an exact selection, candidate rows, retain limit and purpose.'), { code: 'VALIDATION_FAILED' });
-        const active = supplied.selection;
-        if (!active || active.providerId !== 'materials-cloud' ||
-            active.structureId !== selected.structure.id || active.structureSHA256 !== selected.structureSHA256 ||
-            active.pack?.id !== selected.pack.id || active.pack?.version !== selected.pack.version ||
-            active.pack?.manifestSHA256 !== selected.pack.manifestSHA256)
-          throw Object.assign(Error('Materials Cloud record, structure or pack does not match the active retained selection.'), { code: 'STALE_SELECTION' });
-        report = await inspectMaterialsCloudProducts(supplied, request.signal);
+        report = await inspectSelectedMaterialsCloudProducts(selected, supplied, request.signal);
       } else throw Object.assign(Error('Unknown supplied review mode.'), { code: 'VALIDATION_FAILED' });
       if (request.signal.aborted || token !== periodicCoverageGeneration || text !== el('periodic-coverage-input').value ||
           kind !== el('periodic-review-kind').value || activeBasis() !== selected || el('structure').value !== structureId || host.current() !== current ||

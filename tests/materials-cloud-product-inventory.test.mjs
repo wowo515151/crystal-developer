@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { declaredPdwfCellSHA256, inspectMaterialsCloudProducts, dispatchMaterialsCloudProductsAgent }
+import { inspectSelectedMaterialsCloudProducts, declaredPdwfCellSHA256, inspectMaterialsCloudProducts, dispatchMaterialsCloudProductsAgent }
   from '../packages/sdk/src/materials-cloud-product-inventory.mjs';
 
 const synthetic=n=>n.toString(16).padStart(64,'0');
@@ -219,4 +219,29 @@ test('retains incompatible rows ahead of a valid declaration and honors rights, 
   assert.equal((await agent({...x,selection:{...x.selection,providerId:'materials-project'}})).ok,false);
   assert.equal((await agent({...x,retain:33})).ok,false);
   assert.equal(JSON.parse(await dispatchMaterialsCloudProductsAgent(' '.repeat(1048577))).error.code,'RESOURCE_LIMIT');
+});
+
+test('the host compares ordered geometry even when the supplied identity strings are unchanged', async () => {
+  const input = await sample(), s = input.selection, cell = s.reference.cell;
+  const selected = structuredClone({ structureSHA256:s.structureSHA256, pack:s.pack,
+    structure:{id:s.structureId,periodic:cell.periodicity,
+      lattice:{unit:'angstrom',convention:'row_vectors',vectors:cell.latticeVectorsAngstrom},
+      sites:cell.sites.map(({id,element,fractional})=>({id,fractional,species:[{element,occupancy:1}]}))} });
+  assert.deepEqual(await inspectSelectedMaterialsCloudProducts(selected,input),
+    await inspectMaterialsCloudProducts(input));
+  for (const change of [
+    a=>a.structure.lattice.vectors[0][0]+=0.001, a=>a.structure.sites.reverse(),
+    a=>a.structure.sites[0].fractional[1]+=1, a=>a.structure.sites[0].species[0].element='C',
+    a=>a.structure.sites[0].species[0].occupancy=0.5, a=>a.structure.periodic[2]=false,
+    a=>a.structure.sites.pop(), a=>a.structure.id='unrelated', a=>a.pack.version='2.0',
+    a=>a.structureSHA256='0'.repeat(64)
+  ]) {
+    const other = structuredClone(selected);
+    change(other);
+    await assert.rejects(inspectSelectedMaterialsCloudProducts(other,input),{code:'STALE_SELECTION'});
+  }
+  await assert.rejects(inspectSelectedMaterialsCloudProducts(selected,input,AbortSignal.abort()),{code:'CANCELLED'});
+  s.reference.cell = s.reference.projection = null;
+  const unresolved = await inspectSelectedMaterialsCloudProducts(selected,input);
+  assert.equal(unresolved.reviewableBeforeLimit,0);
 });

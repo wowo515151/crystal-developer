@@ -35,6 +35,35 @@ const permission=(rights,purpose)=>{
   return rights.permittedUses.includes(purpose)?'declared-unverified':'use-not-declared';
 };
 
+/** A native host supplies its own already verified selection outside the request.
+ * Exact active-cell binding still grants no rights, solver or file authority. */
+export async function inspectSelectedMaterialsCloudProducts(selected, request, signal) {
+  stop(signal);
+  inspectJson(request, limits);
+  const supplied = request?.selection, structure = selected?.structure;
+  const stale = () => { throw Object.assign(Error('The supplied site order, cell or identity differs from the retained selection.'), { code: 'STALE_SELECTION' }); };
+  if (!supplied || !structure || !Array.isArray(structure.sites) || !Array.isArray(structure.periodic) ||
+      !selected.pack || supplied.structureId !== structure.id || supplied.structureSHA256 !== selected.structureSHA256 ||
+      supplied.pack?.id !== selected.pack.id || supplied.pack?.version !== selected.pack.version ||
+      supplied.pack?.manifestSHA256 !== selected.pack.manifestSHA256) stale();
+  const ref = supplied.reference;
+  screenPdwfMetadata({ reference: ref, candidates: [] });
+  const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+  if (ref.siteCount !== structure.sites.length || !same(ref.periodicity, structure.periodic)) stale();
+  if (ref.cell !== null) {
+    if (structure.lattice?.unit !== 'angstrom' || structure.lattice.convention !== 'row_vectors' ||
+        !same(ref.cell.latticeVectorsAngstrom, structure.lattice.vectors)) stale();
+    for (const [index, site] of structure.sites.entries()) {
+      const expected = ref.cell.sites[index];
+      if (site.id !== expected.id || !same(site.fractional, expected.fractional) ||
+          site.species?.length !== 1 || site.species[0].occupancy !== 1 ||
+          site.species[0].element !== expected.element) stale();
+    }
+  }
+  // The declaration reader captures the request before its first await.
+  return inspectMaterialsCloudProducts(request, signal);
+}
+
 /** Supplied normalized file metadata, never archive handling, model admission or scientific validation. */
 export async function inspectMaterialsCloudProducts(request,signal) {
   stop(signal);

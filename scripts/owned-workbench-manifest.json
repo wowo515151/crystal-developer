@@ -1435,7 +1435,7 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "sha256": "458104f98d88f2fc062c51a59e5c492930ea91426924f0d324bae9999685733b"
+      "sha256": "6a73fdec740dde2175bf48171252509bea6fe160d3b6593cd9a43403e1b8f69b"
     },
     {
       "path": "apps/web/owned-workbench/electron-motion-inspector.mjs",
@@ -1567,7 +1567,7 @@
     },
     {
       "path": "packages/sdk/src/materials-cloud-product-inventory.mjs",
-      "sha256": "73d3f6891e5fe6e72b7c61bfc956b6b9994cf212f9e9f1fb2d7e05ae350fe301"
+      "sha256": "2f381110c36b2a968daabebacfd6caafaf577f8c62948bf0a823f53e494b87ad"
     },
     {
       "path": "scripts/pdwf-metadata-screen.mjs",

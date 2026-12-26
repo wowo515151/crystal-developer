@@ -7,6 +7,17 @@ individual grid declarations accompany it? The reader accepts first-party
 normalized metadata only. It neither implements a vendor endpoint nor assigns
 product meanings to a filename, formula, index label, workflow name or URL.
 
+## Bind a workbench selection
+
+Use `inspectSelectedMaterialsCloudProducts(selected, request, signal)` when a
+trusted host already holds a verified retained selection. The workbench checks
+the live structure and pack against the declaration. It also compares site
+count, periodic axes and each supplied cell component, including ordered
+site IDs, elements and fractional coordinates. Keep complete site IDs up to
+160 characters. Only a single fully occupied species per site is supported.
+A missing reference cell leaves the comparison unresolved. The declaration
+reader below is useful for independent inspection without a live host.
+
 ## Select before comparing
 
 Call `inspectMaterialsCloudProducts({selection,candidates,retain,purpose},signal)`.
