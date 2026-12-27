@@ -2,12 +2,14 @@ import { pacedProviderFetch } from '../../../dataviewer/clients/provider-pacing.
 import { createOptimadeClient, optimadeProviders } from '../../../dataviewer/clients/optimade.mjs';
 import { boundedJson, DataSourceError } from '../../../dataviewer/clients/http.mjs';
 import { parseFormula, sameFormula } from '../../../dataviewer/clients/query.mjs';
-import { validateCell } from '../../../dataviewer/crystal/lattice.mjs';
+import { cartesianToFractional, validateCell } from '../../../dataviewer/crystal/lattice.mjs';
 
 const provider = optimadeProviders['optimade-cod'];
 const client = createOptimadeClient(provider);
 const origin = new URL(provider.base).origin;
 const validId = id => typeof id === 'string' && /^[1-9]\d{6}$/u.test(id);
+const coordinateAgreementTolerance = 1e-7;
+const maxComparableFractionalMagnitude = 1e8;
 const fields = ['chemical_formula_descriptive', 'chemical_formula_reduced', 'nsites', 'lattice_vectors',
   'dimension_types', 'nperiodic_dimensions', 'cartesian_site_positions', 'species_at_sites', 'species', 'last_modified'];
 /** Exact reduced-formula search through the maintained COD OPTIMADE client. */
@@ -88,10 +90,40 @@ export function assessCodPeriodicSelection(record, selection) {
   const count = fields.nsites;
   const fractional = fields.fractional_site_positions;
   const cartesian = fields.cartesian_site_positions;
-  const coordinates = Array.isArray(fractional) ? fractional : cartesian;
-  const coordinateKind = Array.isArray(fractional) ? 'fractional' : 'cartesian-angstrom';
+  const hasFractional = fractional != null;
+  const hasCartesian = cartesian != null;
+  const fractionalValid = hasFractional && Array.isArray(fractional)
+    && fractional.length === count && fractional.every(vector);
+  const cartesianValid = hasCartesian && Array.isArray(cartesian)
+    && cartesian.length === count && cartesian.every(vector);
+  const coordinates = hasFractional ? fractional : cartesian;
+  const coordinateKind = hasFractional ? 'fractional' : 'cartesian-angstrom';
   if (!Number.isSafeInteger(count) || count < 1 || count > 2000 || !Array.isArray(coordinates)
     || coordinates.length !== count || !coordinates.every(vector)) reasons.push('SITE_COORDINATES_UNRESOLVED');
+  if ((hasFractional && !fractionalValid) || (hasCartesian && !cartesianValid)) {
+    reasons.push('SITE_COORDINATES_UNRESOLVED');
+  } else if (hasFractional && hasCartesian && Array.isArray(cell) && cell.length === 3 && cell.every(vector)) {
+    try {
+      const checkedCell = validateCell(cell);
+      const comparisons = fractional.map((position, index) => {
+        const cartesianFraction = cartesianToFractional(checkedCell.vectors, cartesian[index]);
+        return cartesianFraction.map((component, axis) => {
+          const source = position[axis];
+          if (![component, source].every(Number.isFinite)
+            || Math.abs(component) > maxComparableFractionalMagnitude
+            || Math.abs(source) > maxComparableFractionalMagnitude) return null;
+          const wrappedComponent = ((component % 1) + 1) % 1;
+          const wrappedSource = ((source % 1) + 1) % 1;
+          const delta = Math.abs(wrappedComponent - wrappedSource);
+          return Math.min(delta, 1 - delta) <= coordinateAgreementTolerance;
+        });
+      });
+      if (comparisons.some(site => site.includes(null))) reasons.push('COORDINATE_COMPARISON_PRECISION_UNRESOLVED');
+      else if (comparisons.some(site => site.includes(false))) reasons.push('COORDINATE_REPRESENTATIONS_CONTRADICT');
+    } catch {
+      reasons.push('SITE_COORDINATES_UNRESOLVED');
+    }
+  }
   const names = fields.species_at_sites, species = fields.species;
   if (!Array.isArray(names) || names.length !== count || !Array.isArray(species)
     || species.length > 2000 || new Set(species.map(item => item?.name)).size !== species.length

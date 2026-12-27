@@ -89,6 +89,56 @@ test('application-free selection exposes only evidenced periodic ordered geometr
   assert.equal(assessCodPeriodicSelection(largeFinite, selected).eligible, true);
 });
 
+test('dual source coordinates must agree site by site modulo the nonorthogonal lattice', async () => {
+  const selected = { id: '1000001', formula: 'MgO' };
+  const record = await inspectCodCrystal(selected.id, selected.formula, { fetchImpl: async () => json({ data: {
+    id: selected.id, type: 'structures', attributes: {
+      ...attributes,
+      lattice_vectors: [[4, 0, 0], [1, 3, 0], [0.5, 0.25, 5]],
+      fractional_site_positions: [[0.25, 0.5, 0.75], [0.5, 0.5, 0.5]],
+      cartesian_site_positions: [[5.875, 1.6875, 3.75], [2.75, 1.625, 2.5]],
+    },
+  } }) });
+  assert.equal(assessCodPeriodicSelection(record, selected).eligible, true);
+
+  const periodicEquivalent = { ...record, sourceFields: { ...record.sourceFields,
+    cartesian_site_positions: [[9.875, 1.6875, 3.75], [2.75, 1.625, 2.5]],
+  } };
+  assert.equal(assessCodPeriodicSelection(periodicEquivalent, selected).eligible, true);
+
+  const contradictory = { ...record, sourceFields: { ...record.sourceFields,
+    cartesian_site_positions: [[5.875, 1.6875, 3.75], [3.001, 1.625, 2.5]],
+  } };
+  const rejected = assessCodPeriodicSelection(contradictory, selected);
+  assert.equal(rejected.eligible, false);
+  assert.deepEqual(rejected.reasons, ['COORDINATE_REPRESENTATIONS_CONTRADICT']);
+  assert.equal(rejected.geometry, null);
+
+  const precisionUnresolved = { ...record, sourceFields: { ...record.sourceFields,
+    fractional_site_positions: [[0.25, 0.5, 0.75], [0.5, 0.5, 0.5]],
+    cartesian_site_positions: [[2 ** 54, 1.6875, 3.75], [2.75, 1.625, 2.5]],
+  } };
+  const precisionDecision = assessCodPeriodicSelection(precisionUnresolved, selected);
+  assert.equal(precisionDecision.eligible, false);
+  assert.deepEqual(precisionDecision.reasons, ['COORDINATE_COMPARISON_PRECISION_UNRESOLVED']);
+
+  for (const malformed of [
+    { fractional_site_positions: [[0.25, 0.5, 0.75]], cartesian_site_positions: record.sourceFields.cartesian_site_positions },
+    { fractional_site_positions: record.sourceFields.fractional_site_positions, cartesian_site_positions: [[NaN, 0, 0], [2.75, 1.625, 2.5]] },
+  ]) {
+    const candidate = { ...record, sourceFields: { ...record.sourceFields, ...malformed } };
+    const decision = assessCodPeriodicSelection(candidate, selected);
+    assert.equal(decision.eligible, false);
+    assert.equal(decision.reasons.includes('SITE_COORDINATES_UNRESOLVED'), true);
+    assert.equal(decision.geometry, null);
+  }
+
+  const fractionalOnly = { ...record, sourceFields: { ...record.sourceFields, cartesian_site_positions: null } };
+  const cartesianOnly = { ...record, sourceFields: { ...record.sourceFields, fractional_site_positions: null } };
+  assert.equal(assessCodPeriodicSelection(fractionalOnly, selected).eligible, true);
+  assert.equal(assessCodPeriodicSelection(cartesianOnly, selected).eligible, true);
+});
+
 test('invalid input and mismatched or oversized records fail without fallback', async () => {
   let calls = 0;
   const noFetch = async () => { calls++; throw new Error('unexpected'); };
