@@ -20,6 +20,7 @@ import { readChainBReplaySource, saveChainBReplay, saveChainBNativeEvidence, rea
 import { SharedMaterialStudySession } from '../../headless/src/shared-material-study-session.ts';
 import { mountRetainedPlaneView } from './retained-plane-view.mjs';
 import { mountBandSlice } from './band-slice-view.mjs';
+import { mountMolecularCompatibility } from './molecular-compatibility-view.mjs';
 import { replayPortableSourceStudy } from '../../headless/src/portable-source-study-replay.ts';
 import { saveMgoEiaIndustrialPriceReference } from '../../headless/src/mgo-eia-reference-save.ts';
 import { saveMgoProcessFlowInput, assessSavedMgoProcessFlowInput } from '../../headless/src/mgo-process-flow-save.ts';
@@ -460,6 +461,7 @@ function openCatalogue() {
   return cataloguePromise;
 }
 mountBandSlice(byId('band-slice'));
+mountMolecularCompatibility(byId('molecular-compatibility'));
 const retainedPlaneView = mountRetainedPlaneView(byId('retained-plane-panel'), { current: () => session, openCatalogue,
   prepareRestore: text => projectRestore.prepareInspection(text),
   changed: current => showProjectState(current) });

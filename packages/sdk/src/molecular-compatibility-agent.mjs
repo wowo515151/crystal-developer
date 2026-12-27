@@ -13,7 +13,11 @@ export async function dispatchMolecularCompatibilityAgent(text, signal) {
         command.method !== 'molecular.compatibility.inspect' || !Array.isArray(command.arguments) || command.arguments.length !== 1)
       throw Object.assign(Error(), { code: 'VALIDATION_FAILED' });
     requestId = command.requestId;
-    const value = planMolecularCompatibility(command.arguments[0]?.receiptText, command.arguments[0]);
+    const argument = command.arguments[0];
+    if (!argument || typeof argument !== 'object' || Array.isArray(argument) || Object.hasOwn(argument, 'signal'))
+      throw Object.assign(Error(), { code: 'VALIDATION_FAILED' });
+    const value = await planMolecularCompatibility(argument.receiptText, { direction: argument.direction,
+      requests: argument.requests, signal });
     if (signal?.aborted) throw Object.assign(Error(), { code: 'CANCELLED' });
     return JSON.stringify({ protocolVersion: 1, requestId, method: command.method, ok: true, value });
   } catch (error) {

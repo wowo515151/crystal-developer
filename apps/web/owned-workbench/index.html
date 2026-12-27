@@ -12,7 +12,7 @@
     <h1>CrystalDeveloper source workbench</h1>
     <p>Inspect sources, manage local projects and run bounded studies. Source records and conditional accounting do not establish measured performance or actual cost.</p>
     <nav class="workbench-nav" aria-label="Workbench sections">
-      <div><strong>Acquire and inspect</strong><a href="#molecule-source">PubChem</a><a href="#cod-source">COD</a><a href="#orbital-source-panel">Orbital source</a><a href="#band-slice">Band slice</a><a href="#source-study">Computed study</a></div>
+      <div><strong>Acquire and inspect</strong><a href="#molecule-source">PubChem</a><a href="#molecular-compatibility">Molecular compatibility</a><a href="#cod-source">COD</a><a href="#orbital-source-panel">Orbital source</a><a href="#band-slice">Band slice</a><a href="#source-study">Computed study</a></div>
       <div><strong>Project and studies</strong><a href="#project">Project and evidence</a><a href="#gpujs-workbench-panel">GPU matrix study</a><a href="#detector-study">Declared detector</a><a href="#route-references">Route and price references</a><a href="#silicon-source">Silicon input</a></div>
       <div><strong>Chains and candidates</strong><a href="#chain-a">Chain A</a><a href="#chain-a-graph">Graph</a><a href="#chain-campaign">Campaign</a><a href="#chain-b">Chain B</a><a href="#chain-d">Chain D</a><a href="#chain-e">Chain E</a><a href="#chain-f">Chain F</a><a href="#candidate-proposals-panel">Candidates</a></div>
       <div><strong>Conditional tools</strong><a href="#thermal-screen">Thermal</a><a href="#zt-handoff">Ceramic and ZT</a><a href="#slme-screen">SLME</a><a href="#nominal-process">Process</a><a href="#cost-study">Cost</a><a href="#replay">Read-only replay</a><a href="#native-command-console">Native console</a></div>
@@ -167,6 +167,23 @@
         <p>Reopen the saved selection with the same slice. It carries the selection and checks only.
           Keep the original receipt for independent review.</p>
         <details><summary>Calculation and original array positions</summary><pre data-band="trace"></pre></details>
+      </div>
+    </section>
+    <section id="molecular-compatibility" aria-labelledby="molecular-compatibility-heading">
+      <h2 id="molecular-compatibility-heading">Retained molecular compatibility</h2>
+      <p>This read-only planner checks one explicit local receipt against ordered record or method requests. It uses no provider, structure parser, solver, network request or execution method.</p>
+      <label>Retained receipt text <textarea data-molecular="receipt-text" rows="5" spellcheck="false" autocomplete="off"></textarea></label>
+      <label>Or choose the receipt file (up to 512 KiB) <input data-molecular="receipt-file" type="file" accept=".json,application/json"></label>
+      <label>Inspection direction <select data-molecular="direction"><option value="record-first">Record first</option><option value="method-first">Method first</option></select></label>
+      <label>Ordered record CIDs or method IDs (one per line, up to 16) <textarea data-molecular="selectors" rows="5" spellcheck="false" autocomplete="off" placeholder="9250&#10;145068&#10;does-not-exist"></textarea></label>
+      <button type="button" data-molecular="inspect">Inspect compatibility</button>
+      <button type="button" data-molecular="cancel" disabled>Cancel</button>
+      <button type="button" data-molecular="clear">Clear receipt and result</button>
+      <p role="status" aria-live="polite" data-molecular="status">Supply the pinned retained receipt and ordered selectors.</p>
+      <div data-molecular="output" hidden>
+        <p data-molecular="summary"></p>
+        <p data-molecular="limits"></p>
+        <table><thead><tr><th>Request</th><th>Selector</th><th>Disposition</th><th>First failure</th><th>Ordered pair checks</th></tr></thead><tbody data-molecular="rows"></tbody></table>
       </div>
     </section>
     <section id="cafes-workbench-panel" hidden></section>

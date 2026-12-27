@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "13aaeed2cebd408650924e0445ed249e75838ee833675497526aa86721a1d5d2"
+    "sha256": "12992f9a7453fec98589257081257a0bfdca57aa86adbd77fb100a4317eabda0"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "84ab7600fc5379ff62e47a52dfc040c3131d840aca28c891c82aacf59b0efacc"
+    "sha256": "f5d42b6da149b4301971a4ce28a797525a7b3fbbff2c228074770d6efcc7adea"
   },
   "modules": [
     {
@@ -1640,6 +1640,18 @@
     {
       "path": "packages/sdk/src/materials-project-bands.mjs",
       "sha256": "d1879285d41a7c96d1758a498b801924a5a157e6b3eaf14b85706b4942f9fa30"
+    },
+    {
+      "path": "apps/web/owned-workbench/molecular-compatibility-view.mjs",
+      "sha256": "392e987e32709c01ec0270725aebdf6b35a7ab0bf760958f7322dea50eb944cc"
+    },
+    {
+      "path": "packages/chains/src/molecular-compatibility.mjs",
+      "sha256": "98c74217f6b5199e55cb6a237443327f0be01c7a7930fe7f92df5aee075ff06d"
+    },
+    {
+      "path": "packages/chains/src/molecular-cohort-accounting.mjs",
+      "sha256": "593c2aaac95abe1b044102b67509fb2ae17145232a2c6bb15cc68ea2b52702d5"
     }
   ],
   "assets": [

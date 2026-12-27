@@ -39,3 +39,30 @@ tests/molecular-compatibility.test.mjs`. It compares both SDK directions,
 tests duplicate and cancellation accounting, rejects altered receipt bytes,
 checks request-field injection, and compares the serialized SDK agent with the
 actual headless process.
+
+## Inspect in the owned workbench
+
+Open **Acquire and inspect → Molecular compatibility**. Paste the exact
+retained receipt text or choose that local JSON file (512 KiB maximum). The
+workbench does not embed the receipt or read a fixed project path. The shared
+planner checks the exact UTF-8 text against the pin above before showing rows.
+Use `Record first` with one CID per line, or `Method first` with one method ID
+per line. Supported method IDs are `pair-distance-histogram@1` and
+`openchemlib-mmff94`. Up to 16 ordered requests are retained, including
+duplicates; later duplicate rows point to the first request.
+
+The result gives ordered selectors, dispositions, the first blocking
+prerequisite and each checked record/method pair. It reports requested,
+duplicate, retrieval, distinct-source-record, eligible, attempted and
+completed counts. A method-first row with no eligible pair closes as
+`ineligible`; checking a method does not count as retrieving a molecule. The
+current pinned summary contains eight distinct record rows and no retained raw
+SDF bodies. Its rights notice is aggregate only, so its first failure is
+`SOURCE_RIGHTS_UNASSESSED`. Obtain item-specific reuse terms and permission
+before using source data. No provider, structure parser, solver or method is
+called, and no execution is authorized. **Clear receipt and result** removes
+the supplied input from the page.
+
+The browser planner uses WebCrypto for the pinned SHA-256 check. The serialized
+SDK/headless interface accepts no caller-provided `signal`; cancellation comes
+only from the host-owned abort signal.

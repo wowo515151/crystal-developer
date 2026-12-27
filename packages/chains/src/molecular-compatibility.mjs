@@ -1,5 +1,5 @@
-import { createHash } from 'node:crypto';
 import { accountMolecularCohort } from './molecular-cohort-accounting.mjs';
+import { sha256Text } from './sha256.ts';
 
 export const retainedMolecularSample = Object.freeze({
   path: '.runtime/molecular-identity-structure-followup-20261226-v3/receipt.json',
@@ -14,9 +14,9 @@ const methods = Object.freeze([
 const fail = code => { throw Object.assign(new Error(code), { code }); };
 const own = (v, k) => Object.hasOwn(v, k);
 
-function readRetainedReceipt(text) {
-  if (typeof text !== 'string' || Buffer.byteLength(text) > 524288) fail('RECEIPT_SIZE');
-  const digest = createHash('sha256').update(text, 'utf8').digest('hex');
+async function readRetainedReceipt(text) {
+  if (typeof text !== 'string' || new TextEncoder().encode(text).length > 524288) fail('RECEIPT_SIZE');
+  const digest = await sha256Text(text);
   if (digest !== retainedMolecularSample.sha256) fail('RECEIPT_DIGEST');
   let receipt;
   try { receipt = JSON.parse(text); } catch { fail('RECEIPT_JSON'); }
@@ -44,10 +44,10 @@ function firstFailure(record, method) {
 }
 
 /** Read-only planner. Both navigation directions call this same record/method predicate. */
-export function planMolecularCompatibility(receiptText, { direction, requests, signal } = {}) {
+export async function planMolecularCompatibility(receiptText, { direction, requests, signal } = {}) {
   if (!['record-first', 'method-first'].includes(direction)) fail('DIRECTION');
   if (!Array.isArray(requests) || requests.length < 1 || requests.length > 16) fail('REQUESTS');
-  const { records } = readRetainedReceipt(receiptText);
+  const { records } = await readRetainedReceipt(receiptText);
   const byCid = new Map(records.map(record => [record.cid, record]));
   const methodById = new Map(methods.map(method => [method.id, method]));
   const requestIds = new Set();
@@ -81,10 +81,16 @@ export function planMolecularCompatibility(receiptText, { direction, requests, s
     const eligible = pairs.filter(pair => pair.firstFailure === null);
     return { requestId, selector, methodId: selector, retrieved: false, parsed: false, dimension: null, identity: 'not-checked',
       eligible: eligible.length > 0, permitted: records.some(record => record.rights?.status === 'permitted'), attempted: false,
-      completed: false, disposition: 'pending',
+      completed: false, disposition: eligible.length > 0 ? 'pending' : 'ineligible',
       firstFailure: pairs.find(pair => pair.firstFailure)?.firstFailure ?? 'NO_COMPATIBLE_RECORD', records: pairs };
   });
-  const accounting = accountMolecularCohort(rows.map(row => row.requestId), rows);
+  const accounting = direction === 'record-first' ? accountMolecularCohort(rows.map(row => row.requestId), rows) : (() => {
+    const dispositions = Object.fromEntries(['completed','duplicate','unavailable','ineligible','identity-conflict','unsupported',
+      'software-failure','cancelled','pending'].map(value => [value, rows.filter(row => row.disposition === value).length]));
+    return Object.freeze({ requested: rows.length, retrieved: 0, dimensions: Object.freeze({ '2d': 0, '3d': 0, unknown: 0 }),
+      identityMatched: 0, identityConflicts: 0, eligible: rows.filter(row => row.eligible).length,
+      attempted: 0, completed: 0, dispositions: Object.freeze(dispositions), orderedRequestIds: Object.freeze(rows.map(row => row.requestId)) });
+  })();
   const uniqueSourceRecords = new Set(rows.flatMap(row => row.retrieved && row.recordCid ? [row.recordCid] :
     Array.isArray(row.records) ? row.records.map(item => item.recordCid) : []));
   const uniqueSourceRecordCount = uniqueSourceRecords.size;
@@ -101,6 +107,6 @@ export function planMolecularCompatibility(receiptText, { direction, requests, s
     methods, execution: 'not-run', authority: 'none' });
 }
 
-export function inspectRetainedMolecularCompatibility(receiptText, request) {
-  return planMolecularCompatibility(receiptText, request);
+export async function inspectRetainedMolecularCompatibility(receiptText, request) {
+  return await planMolecularCompatibility(receiptText, request);
 }
