@@ -50,7 +50,8 @@ jobs:
           manifest='scripts/owned-workbench-manifest.json'
           jq -e '.version == 1 and (.modules | length > 0) and (.assets | length > 0)' "$manifest" >/dev/null
           paths=("/$manifest" '/scripts/build-owned-workbench.mjs' '/scripts/verify-cafes-catalogue-workbench-browser.mjs'
-            '/tests/cafes-catalogue-workbench-browser-fixture.mjs' '/apps/web/cafes-field/view.mjs'
+            '/tests/cafes-catalogue-workbench-browser-fixture.mjs' '/tests/cafes-catalogue-workbench-browser-closure.test.mjs'
+            '/apps/web/cafes-field/view.mjs'
             '/apps/headless/src/native-cafes-catalogue.mjs'
             '/apps/headless/src/native-cafes-catalogue-derived.mjs' '/packages/data/src/cafes-browser-catalogue.mjs'
             '/packages/sdk/src/cafes-catalogue-derived.mjs' '/packages/sdk/src/cafes-catalogue-derived-agent.mjs'
@@ -61,6 +62,14 @@ jobs:
             '/electronic-pipeline/fixtures/cafes-qm9/NOTICE.md'
             '/electronic-pipeline/fixtures/cafes-qm9/catalogue/catalogue.json'
             "/$report")
+          table_samples=(
+            'qm9_000003:frame-000322|samples/qm9_000003__frame-000322.json.gz|16220|6742cde36dcc61e07235db4d1a2262c9a97790e5992a0da9d47cca9c794bb102|44149|b28537c2aead2547f2b79caa680b05bfa3f545a356bddbb9078604264e346117'
+            'qm9_000230:frame-000209|samples/qm9_000230__frame-000209.json.gz|556385|7343b1f052a704c364c4ee4208e713ccaf6c0b695b22be9de8a5d6cd0b501ac2|1346458|e49bec6445c4b8b743fcba91d814baf33a20adb9c6a6ab819827b9017c66dcf4')
+          for binding in "${table_samples[@]}"; do
+            IFS='|' read -r sample_id artifact _ <<< "$binding"
+            [[ "$sample_id" =~ ^qm9_[0-9]{6}:frame-[0-9]{6}$ && "$artifact" =~ ^samples/qm9_[0-9]{6}__frame-[0-9]{6}\.json\.gz$ ]]
+            paths+=("/electronic-pipeline/fixtures/cafes-qm9/catalogue/$artifact")
+          done
           while IFS= read -r payload; do
             [[ "$payload" =~ ^payloads/qm9_[0-9]{6}__frame-[0-9]{6}\.json\.gz$ ]]
             paths+=("/electronic-pipeline/fixtures/cafes-qm9/catalogue/$payload")
@@ -77,6 +86,19 @@ jobs:
           git sparse-checkout set --no-cone "${paths[@]}"
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+          catalogue='electronic-pipeline/fixtures/cafes-qm9/catalogue/catalogue.json'
+          for binding in "${table_samples[@]}"; do
+            IFS='|' read -r sample_id artifact gzip_bytes gzip_sha raw_bytes raw_sha <<< "$binding"
+            jq -e --arg id "$sample_id" --arg artifact "$artifact" --arg gzip_sha "$gzip_sha" \
+              --arg raw_sha "$raw_sha" --argjson gzip_bytes "$gzip_bytes" --argjson raw_bytes "$raw_bytes" \
+              '([.samples[] | select(.sample_id == $id)] | length) == 1 and
+               any(.samples[]; .sample_id == $id and .artifact == $artifact and .status == "retained" and
+                 .gzip_bytes == $gzip_bytes and .gzip_sha256 == $gzip_sha and
+                 .raw_json_bytes == $raw_bytes and .raw_json_sha256 == $raw_sha)' "$catalogue" >/dev/null
+            file="electronic-pipeline/fixtures/cafes-qm9/catalogue/$artifact"
+            [[ "$(stat -c '%s' "$file")" == "$gzip_bytes" ]]
+            [[ "$(sha256sum "$file" | cut -d ' ' -f 1)" == "$gzip_sha" ]]
+          done
           unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GITHUB_TOKEN
       - name: Verify opt-in workbench at Pages subpath
         env:
@@ -86,4 +108,5 @@ jobs:
           set -euo pipefail
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" && -x /opt/google/chrome/google-chrome ]]
+          "$node" --test tests/cafes-catalogue-workbench-browser-closure.test.mjs
           "$node" --experimental-strip-types scripts/verify-cafes-catalogue-workbench-browser.mjs

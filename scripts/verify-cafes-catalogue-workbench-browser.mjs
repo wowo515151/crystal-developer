@@ -25,6 +25,14 @@ const selections = [{ sampleId: 'qm9_000003:frame-000322', field: 'rhf-mo', inde
   { sampleId: 'qm9_000171:frame-000225', field: 'ccsd-density', indices: [0, 1] },
   { sampleId: 'qm9_000172:frame-000248', field: 'ccsd-density', indices: [0, 1] },
   { sampleId: 'qm9_000003:frame-000322', field: 'rhf-mo', index: 24, indices: [0, 1] }];
+const tableSourcePins = [
+  { sampleId: 'qm9_000003:frame-000322', artifact: 'samples/qm9_000003__frame-000322.json.gz', gzipBytes: 16220,
+    gzipSHA256: '6742cde36dcc61e07235db4d1a2262c9a97790e5992a0da9d47cca9c794bb102', rawBytes: 44149,
+    rawSHA256: 'b28537c2aead2547f2b79caa680b05bfa3f545a356bddbb9078604264e346117', nmo: 24 },
+  { sampleId: 'qm9_000230:frame-000209', artifact: 'samples/qm9_000230__frame-000209.json.gz', gzipBytes: 556385,
+    gzipSHA256: '7343b1f052a704c364c4ee4208e713ccaf6c0b695b22be9de8a5d6cd0b501ac2', rawBytes: 1346458,
+    rawSHA256: 'e49bec6445c4b8b743fcba91d814baf33a20adb9c6a6ab819827b9017c66dcf4', nmo: 144 }
+];
 const native = [];
 const sampleIndices = [0,1,36,1296];
 for (const selection of selections) native.push(await inspectNativeCafesCatalogueField({ ...selection, indices: sampleIndices }));
@@ -59,6 +67,19 @@ try {
     assetPins[item.path.slice('cafes-catalogue-assets/'.length)] = item.sha256;
   const reportBytes = readFileSync('electronic-pipeline/fixtures/cafes-qm9/catalogue/stage-report.json');
   const catalogueReport = JSON.parse(reportBytes);
+  const sourceCatalogue = JSON.parse(readFileSync('electronic-pipeline/fixtures/cafes-qm9/catalogue/catalogue.json'));
+  for (const pin of tableSourcePins) {
+    const rows = sourceCatalogue.samples.filter(row => row.sample_id === pin.sampleId);
+    check(rows.length === 1, 'LEVEL_TABLE_SOURCE_IDENTITY');
+    const row = rows[0];
+    check(row.status === 'retained' && row.artifact === pin.artifact && row.gzip_bytes === pin.gzipBytes &&
+      row.gzip_sha256 === pin.gzipSHA256 && row.raw_json_bytes === pin.rawBytes && row.raw_json_sha256 === pin.rawSHA256 &&
+      row.nmo === pin.nmo, 'LEVEL_TABLE_SOURCE_CATALOGUE_PIN');
+    const bytes = readFileSync('electronic-pipeline/fixtures/cafes-qm9/catalogue/' + pin.artifact);
+    check(bytes.length === pin.gzipBytes && sha(bytes) === pin.gzipSHA256, 'LEVEL_TABLE_SOURCE_GZIP_PIN');
+    const raw = gunzipSync(bytes, { maxOutputLength: 6 * 1024 * 1024 });
+    check(raw.length === pin.rawBytes && sha(raw) === pin.rawSHA256, 'LEVEL_TABLE_SOURCE_RAW_PIN');
+  }
   check(sha(reportBytes) === '0b12fdd27ba24c6a47d046a487e77c351fbba393d63a8e4b15ea36fad83b3a9e' &&
     catalogueReport.payloads.length === 100 && Object.keys(assetPins).length === 53 &&
     assetPins['NOTICE.md'] === '1d2218d9c70b257955d8c33dca16aab6ac526eeb83d87c8b730e5d2d26db0eea', 'CAFES_ASSET_SCOPE');
@@ -150,6 +171,8 @@ try {
   check(report.levelTables?.length === levelCounts.length, 'LEVEL_TABLE_COUNT');
   check(report.frontierSelections?.length === levelCounts.length, 'FRONTIER_SELECTION_COUNT');
   for (const [i,sampleId] of [selections[0].sampleId,selections[3].sampleId].entries()) {
+    const sourcePin = tableSourcePins[i];
+    check(sourcePin?.sampleId === sampleId, 'LEVEL_TABLE_SOURCE_BINDING');
     const asset = catalogueReport.payloads.find(row=>row.sampleId===sampleId);
     const bytes = readFileSync('electronic-pipeline/fixtures/cafes-qm9/catalogue/'+asset.artifact);
     check(sha(bytes)===asset.gzipSHA256,'LEVEL_TABLE_SOURCE');
@@ -160,6 +183,10 @@ try {
     check(expectedRows.length===levelCounts[i] &&
       isDeepStrictEqual(report.levelTables[i],{sampleId,rowsSHA256:sha(JSON.stringify(expectedRows))}),'LEVEL_TABLE_PARITY');
     const nativeLevels = await listNativeCafesOrbitalLevels(sampleId);
+    const nativeRows = nativeLevels.rows.map(row=>
+      [row.index,row.energyHartree ?? 'unknown',row.occupation ?? 'unknown'].join(' · '));
+    check(nativeLevels.sampleId === sampleId && nativeLevels.rows.length === levelCounts[i] &&
+      isDeepStrictEqual(nativeRows, expectedRows), 'LEVEL_TABLE_NATIVE_ROW_PARITY');
     check(nativeLevels.frontierGroups.status === 'available' && isDeepStrictEqual(report.frontierSelections[i], {
       sampleId, occupied: nativeLevels.frontierGroups.occupied.indices, empty: nativeLevels.frontierGroups.empty.indices
     }), 'FRONTIER_GROUP_PARITY');
