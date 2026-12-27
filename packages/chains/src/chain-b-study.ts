@@ -239,15 +239,46 @@ export async function inspectCapturedChainBProject(project: string, signal?: Abo
       check(a.seed === index + 1 && Object.hasOwn(statuses, a.status) && statuses[a.status] === a.statusCode);
       if (a.status !== 'success') {
         exact(a, ['seed','status','statusCode','minimizerReturnCode','mappingRejection','generated']);
-        check((a.minimizerReturnCode === null || Number.isSafeInteger(a.minimizerReturnCode)) &&
-          (a.mappingRejection === null || ['generated','field-created','minimized'].some(stage =>
-            a.mappingRejection === stage + ':source-identity-or-energy-not-preserved')));
-        if (a.generated !== null) {
+        let stage: string | null = null;
+        if (a.mappingRejection !== null) {
+          const matched = ['generated','field-created','minimized'].find(stage =>
+            a.mappingRejection === stage + ':source-identity-or-energy-not-preserved');
+          check(matched !== undefined);
+          stage = matched!;
+        }
+        const hasGenerated = a.generated !== null;
+        let hasEnergyRecheck = false;
+        if (hasGenerated) {
           const g = a.generated;
-          exact(g, ['preparation','initialCoordinates','initialSourceToNative', ...('energyRecheck' in g ? ['energyRecheck','energyDifference'] : [])]);
+          check(g && typeof g === 'object' && !Array.isArray(g));
+          const hasRecheck = Object.hasOwn(g, 'energyRecheck');
+          exact(g, ['preparation','initialCoordinates','initialSourceToNative', ...(hasRecheck ? ['energyRecheck','energyDifference'] : [])]);
           check(isPreparedSourceIndexReceipt(g.preparation,n) && xyz(g.initialCoordinates) && map(g.initialSourceToNative) &&
             canonical(g.preparation.sourceToPrepared) === canonical(g.initialSourceToNative) &&
-            (!('energyRecheck' in g) || (Number.isFinite(g.energyRecheck) && Number.isFinite(g.energyDifference) && g.energyDifference >= 0)));
+            (!hasRecheck || (Number.isFinite(g.energyRecheck) && Number.isFinite(g.energyDifference) && g.energyDifference >= 0)));
+          hasEnergyRecheck = hasRecheck;
+        }
+        switch (a.status) {
+          case 'conformer-unavailable':
+            check(a.minimizerReturnCode === null && stage === null && !hasGenerated);
+            break;
+          case 'minimization-did-not-converge':
+            check(Number.isSafeInteger(a.minimizerReturnCode) && a.minimizerReturnCode !== 0 && stage === null && hasGenerated && !hasEnergyRecheck);
+            break;
+          case 'nonfinite-initial-energy':
+            check(a.minimizerReturnCode === null && stage === null && hasGenerated && !hasEnergyRecheck);
+            break;
+          case 'nonfinite-minimized-energy':
+          case 'nonfinite-energy-change':
+            check(a.minimizerReturnCode === 0 && stage === null && hasGenerated && !hasEnergyRecheck);
+            break;
+          case 'runtime-error':
+            check((a.minimizerReturnCode === null || a.minimizerReturnCode === 0) &&
+              (a.minimizerReturnCode === null || hasGenerated));
+            if (stage === 'generated') check(!hasGenerated && a.minimizerReturnCode === null);
+            if (stage === 'field-created') check(hasGenerated && !hasEnergyRecheck && a.minimizerReturnCode === null);
+            if (stage === 'minimized') check(hasGenerated && a.minimizerReturnCode === 0);
+            break;
         }
         continue;
       }
