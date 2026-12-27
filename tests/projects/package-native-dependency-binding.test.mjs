@@ -4,21 +4,26 @@ import test from 'node:test';
 import { canonical } from '../../packages/imports/src/json.ts';
 import { MemoryProjectBackend, ProjectStore, ProjectError } from '../../packages/projects/src/store.ts';
 import { ResearchPackageError, sealResearchPackage } from '../../packages/projects/src/research-package.ts';
-import { inspectImportedResearchPackageDependencies, inspectResearchPackageDeclaredIdentities } from '../../packages/projects/src/research-package-dependencies.ts';
+import { inspectImportedResearchPackageDependencies, inspectImportedResearchPackageDependencyTraces,
+  inspectResearchPackageDeclaredIdentities } from '../../packages/projects/src/research-package-dependencies.ts';
 import { createProjectResearchPackage, restoreProjectResearchPackageInert } from '../../apps/headless/src/project-research-package.ts';
 import { projectFixture, projectRunFixture } from './cases.ts';
 
 // Fixture-only contracts. Exact fixture values are accepted; these do not exercise generated schemas.
 const hash = async value => createHash('sha256').update(value, 'utf8').digest('hex');
-async function fixture() {
+async function fixture(studyDomain = 'crystal') {
   const services = { hash, timestamp: () => '2026-12-01T00:00:00.000Z', contracts: {} };
   const document = await projectFixture(services);
+  document.source.documentId = `document:${studyDomain}-package-fixture`;
+  document.packs = document.packs.map(pack => ({ ...pack, id: `data:${studyDomain}:fixture` }));
+  document.input.schemaId = `inputs:${studyDomain}-fixture`;
   document.input.inputs = { costScenarios: { baseline: { amount: '0.00000000000000000001' } } };
   document.input.hash = await hash(JSON.stringify(document.input.inputs));
   const data = { fixture: 'data' }, oldData = { fixture: 'old data' }, model = { fixture: 'model' };
   document.packs[0].manifestSHA256 = await hash(canonical(data));
   const oldPack = { ...document.packs[0], version: 'previous', manifestSHA256: await hash(canonical(oldData)) };
   const run = await projectRunFixture(services, { ...document, input: { ...document.input, inputs: { a: { fixture: true } } } });
+  run.manifest.models = [{ id: `model:${studyDomain}:fixture`, version: '1', sha256: 'c'.repeat(64) }];
   run.input = document.input;
   run.manifest.inputHash = document.input.hash;
   run.projectRevision = 2;
@@ -80,7 +85,9 @@ async function packageFor(f, mode) {
       ...(mode === 'history-missing' ? [] : [['data', f.oldPack.id, f.oldPack.version, f.oldData]]),
       ['model', f.run.manifest.models[0].id, f.run.manifest.models[0].version, mode === 'mismatch' ? { fixture: 'different model' } : f.model]
     ]) {
-      if (kind === 'data') {
+      if (mode === 'nonredistributable' && kind === 'model') {
+        dependencies.push({ kind, id, version, availability: 'unavailable', unavailableReason: 'not-redistributable' });
+      } else if (kind === 'data') {
         dependencies.push({ kind, id, version, availability: 'reference-only', sha256: await hash(canonical(value)),
           bytes: new TextEncoder().encode(canonical(value)).length });
       } else {
@@ -94,9 +101,9 @@ async function packageFor(f, mode) {
   await refreshRights(entries, dependencies);
   const sealed = await sealResearchPackage({ packageId: 'research:' + mode, createdAt: f.services.timestamp(),
     producer: { id: 'fixture:producer', version: '1' },
-    completeness: { requestedState: ['declared-missing', 'rights-unresolved'].includes(mode) ? 'incomplete' : 'complete',
+    completeness: { requestedState: ['declared-missing', 'rights-unresolved', 'nonredistributable'].includes(mode) ? 'incomplete' : 'complete',
       dependencyInventory: mode === 'declared-missing' ? 'incomplete' : 'complete', reasons: [] },
-    replayCompatibility: ['declared-missing', 'rights-unresolved'].includes(mode) || mode !== 'missing'
+    replayCompatibility: ['declared-missing', 'rights-unresolved', 'nonredistributable'].includes(mode) || mode !== 'missing'
       ? { state: 'requires-dependencies' }
       : { state: 'declared-compatible', runtime: { id: 'runtime:fixture', version: '1', sha256: 'd'.repeat(64) } },
     entries, dependencies }, hash);
@@ -172,9 +179,10 @@ test('exported source pins remain distinguishable from absent payloads and confl
   // The projection is not validation or authority; the altered package is never imported.
 });
 
-test('native history dependency bindings constrain replay readiness without executing or rejecting inert import', async () => {
-  const f = await fixture();
-  for (const mode of ['missing', 'history-missing', 'declared-missing', 'rights-unresolved', 'mismatch', 'matching']) {
+test('molecular and crystal package imports retain native hashes beside named omissions', async () => {
+ for (const studyDomain of ['molecular', 'crystal']) {
+  const f = await fixture(studyDomain);
+  for (const mode of ['missing', 'history-missing', 'declared-missing', 'nonredistributable', 'rights-unresolved', 'mismatch', 'matching']) {
     const { sealed, inventory } = await packageFor(f, mode);
     const target = new ProjectStore(new MemoryProjectBackend(), f.services);
     const restored = await restoreProjectResearchPackageInert(target, sealed.text, {
@@ -185,6 +193,8 @@ test('native history dependency bindings constrain replay readiness without exec
     assert.equal(restored.replayPerformed, false);
     assert.deepEqual(inspectImportedResearchPackageDependencies(sealed.manifest), restored.missingDependencies,
       'The inspection must match the native committed result exactly');
+    assert.deepEqual(restored.dependencyTraces, inspectImportedResearchPackageDependencyTraces(sealed.manifest),
+      'Reopened dependency traces must use the same validated package source');
     assert.deepEqual(restored.state.project.runs[0].manifest.models, f.run.manifest.models);
     assert.equal(restored.replayReadiness.status, 'blocked', mode);
     if (mode === 'missing') {
@@ -201,6 +211,14 @@ test('native history dependency bindings constrain replay readiness without exec
         assert.equal(item.unavailableReason, 'not-retained');
         assert.equal(item.sha256, null);
         assert.equal(item.bytes, null);
+      }
+      for (const pin of [
+        ['data', f.document.packs[0].id, f.document.packs[0].version, f.document.packs[0].manifestSHA256, 'pack-manifest'],
+        ['model', f.run.manifest.models[0].id, f.run.manifest.models[0].version, f.run.manifest.models[0].sha256, 'model-declaration']
+      ]) {
+        const trace = restored.dependencyTraces.find(row => row.dependency.kind === pin[0] && row.dependency.id === pin[1] && row.dependency.version === pin[2]);
+        assert.deepEqual(trace.sourceDeclarations, [{ basis: pin[4], sha256: pin[3] }]);
+        assert.equal(trace.sourceIdentityConflict, false);
       }
     }
     if (mode === 'mismatch') assert.ok(restored.replayBlockers.includes('MODEL_IDENTITY_MISMATCH'));
@@ -225,6 +243,15 @@ test('native history dependency bindings constrain replay readiness without exec
       assert.deepEqual(restored.missingDependencies.at(-1), { kind: 'model', id: f.run.manifest.models[0].id,
         version: f.run.manifest.models[0].version, availability: 'unavailable', sha256: null, bytes: null, unavailableReason: 'not-retained' });
     }
+    if (mode === 'nonredistributable') {
+      const dependency = restored.missingDependencies.find(item => item.kind === 'model');
+      const trace = restored.dependencyTraces.find(row => row.dependency.kind === 'model');
+      assert.equal(dependency?.unavailableReason, 'not-redistributable');
+      assert.equal(sealed.manifest.formatCapability, 'unavailable-reason:not-redistributable@1');
+      assert.deepEqual(trace?.sourceDeclarations, [{ basis: 'model-declaration', sha256: f.run.manifest.models[0].sha256 }]);
+      assert.equal(trace?.sourceIdentityConflict, false);
+      assert.equal(restored.executed, false); assert.equal(restored.replayPerformed, false);
+    }
     if (mode === 'matching') {
       assert.ok(restored.replayBlockers.includes('DATA_DEPENDENCY_NOT_INCLUDED'));
       assert.deepEqual(restored.missingDependencies.map(({ kind, id, version }) => ({ kind, id, version })), [
@@ -234,6 +261,7 @@ test('native history dependency bindings constrain replay readiness without exec
       assert.ok(restored.missingDependencies.every(item => item.availability === 'reference-only'));
     }
   }
+ }
 });
 
 test('failed restore names the omitted native pack and leaves the target store empty', async () => {

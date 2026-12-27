@@ -10,6 +10,14 @@ export interface DeclaredPackageDependencyIdentity {
   readonly conflict: boolean;
 }
 
+/** A missing package dependency paired with the exact native source pins that name it.
+ * These hashes trace declarations only; they do not verify payloads, rights, or replay. */
+export interface ImportedDependencyTrace {
+  readonly dependency: ResearchPackage['dependencies'][number];
+  readonly sourceDeclarations: readonly DeclaredPackageDependencyIdentity['declared'][number][];
+  readonly sourceIdentityConflict: boolean;
+}
+
 /** Read source pins from the exact embedded native history. All declarations remain untrusted. */
 export function inspectResearchPackageDeclaredIdentities(pkg: ResearchPackage): readonly DeclaredPackageDependencyIdentity[] {
   const native = pkg.entries.find(item => item.id === 'entry:native-project' && item.kind === 'evidence'
@@ -93,4 +101,16 @@ export function inspectImportedResearchPackageDependencies(pkg: ResearchPackage)
     if (error instanceof ResearchPackageError) throw error;
     throw new ResearchPackageError('VALIDATION_FAILED');
   }
+}
+
+/** Return missing/unavailable dependencies with their native history hashes alongside them. */
+export function inspectImportedResearchPackageDependencyTraces(pkg: ResearchPackage): readonly ImportedDependencyTrace[] {
+  const missing = inspectImportedResearchPackageDependencies(pkg);
+  const identities = inspectResearchPackageDeclaredIdentities(pkg);
+  return missing.map(dependency => {
+    const source = identities.find(item => item.kind === dependency.kind && item.id === dependency.id && item.version === dependency.version);
+    return Object.freeze({ dependency,
+      sourceDeclarations: Object.freeze([...(source?.declared ?? [])]),
+      sourceIdentityConflict: source?.conflict ?? false });
+  });
 }

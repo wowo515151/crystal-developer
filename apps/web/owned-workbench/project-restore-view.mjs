@@ -54,6 +54,7 @@ export function mountProjectRestore(container, { store, compatibility, openProje
         return { projectId: state.project.id, revision: state.project.revision, imported: true, executed: false,
           activeProjectUnchanged: true, replayPerformed: false, scientificQualification: 'not-assessed',
           replayBlockers: result.replayBlockers, missingDependencyCount: result.missingDependencies.length,
+          missingDependencyTraces: result.dependencyTraces,
           durability: state.durability, unsaved: state.unsaved, warning: state.warning ?? null };
       }, () => crypto.randomUUID(), () => Date.now());
       staging = stage;
@@ -74,7 +75,8 @@ export function mountProjectRestore(container, { store, compatibility, openProje
       show({ status: 'Committed as a new project; open explicitly', projectId: restored, revision: result.state.project.revision,
         durability: result.state.durability, importedInert: result.importedInert, executed: result.executed,
         replayPerformed: result.replayPerformed, scientificQualification: result.scientificQualification,
-        replayBlockers: result.replayBlockers, missingDependencies: result.missingDependencies });
+        replayBlockers: result.replayBlockers, missingDependencies: result.missingDependencies,
+        missingDependencyTraces: result.dependencyTraces });
     } catch (error) {
       if (!disposed && ticket === generation) show(error?.code === 'CANCELLED' ? 'Restore cancelled before commit.'
         : 'Restore not confirmed. Try opening the target ID before retrying. Target: ' + id);

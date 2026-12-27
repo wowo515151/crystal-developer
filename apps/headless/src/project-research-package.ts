@@ -6,7 +6,7 @@ import {
 import { ProjectStore, validatePortableProject, type ProjectServices, type PinnedPack, type ProjectEnvelope, type ProjectRun, type ProjectState } from '../../../packages/projects/src/store.ts';
 import { assertOwnedProjectImportCompatible, assertProjectImportCompatible } from './project-import-compat.ts';
 import { canonical, copy, freeze, ImportError, inspect, parseJSON } from '../../../packages/imports/src/json.ts';
-import { missingNativeDependencies } from '../../../packages/projects/src/research-package-dependencies.ts';
+import { missingNativeDependencies, inspectImportedResearchPackageDependencyTraces, type ImportedDependencyTrace } from '../../../packages/projects/src/research-package-dependencies.ts';
 import { isNativeSyntheticPackBundle, isReviewedSyntheticPack, verifyNativeSyntheticPackBundle, type NativeSyntheticPackBundle } from '../../../packages/projects/src/research-native-synthetic-pack.ts';
 import { validatePackManifest } from '../../../packages/data/src/pack.ts';
 
@@ -608,7 +608,8 @@ export async function inspectProjectResearchPackageArtifacts(text: string, servi
 async function restoreProjectResearchPackage(store: ProjectStore, text: string,
   options: InertPackageRestoreOptions, hashText: ResearchPackageHash, currentInventory: unknown, purpose: 'r1' | 'owned'): Promise<{
     state: ProjectState; importedInert: true; executed: false; replayPerformed: false;
-    replayBlockers: string[]; missingDependencies: ResearchPackage['dependencies']; scientificQualification: 'not-assessed';
+  replayBlockers: string[]; missingDependencies: ResearchPackage['dependencies']; dependencyTraces: readonly ImportedDependencyTrace[];
+  scientificQualification: 'not-assessed';
   replayReadiness: ReplayReadiness; retainedArtifacts: readonly ImportedArtifactEvidence[];
   inventories: ReturnType<typeof verifyContentInventories>;
   }> {
@@ -660,6 +661,7 @@ async function restoreProjectResearchPackage(store: ProjectStore, text: string,
   return { state, retainedArtifacts: artifacts.retained, inventories, importedInert: true, executed: false, replayPerformed: false,
     replayBlockers: [...replayReadiness.blockers],
     missingDependencies,
+    dependencyTraces: inspectImportedResearchPackageDependencyTraces(manifest),
     scientificQualification: 'not-assessed', replayReadiness };
 }
 
