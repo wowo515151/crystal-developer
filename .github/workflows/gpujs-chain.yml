@@ -47,7 +47,7 @@ jobs:
           profile='solver-pipeline/hosted-gpujs-chain/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '87fa48816adf856951c2ae938a9bf68c0a3c99583322ea1b61e96c1a8aa63876' ]]
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == '8f00dc5a8b87af764fd6f0b903509cb0730e4fb8577137f27168a666d94c9cca' ]]
           jq -e '.version == 1 and (.files | length) == 472 and (.assets | length) == 0' "$profile" >/dev/null
           paths=("/$profile" '/.github/workflows/gpujs-chain.yml')
           while IFS= read -r file; do
