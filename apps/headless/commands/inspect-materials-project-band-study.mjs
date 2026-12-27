@@ -68,13 +68,13 @@ function unavailable(code) { return { status: 'unavailable', code }; }
 
 try {
   const args = process.argv.slice(2);
-  const options = args.filter(arg => arg.startsWith('--'));
+  const paths = args.slice(0, 4);
+  const options = args.slice(4);
   const allowedOptions = new Set(['--include-values', '--include-private']);
   if (options.some(option => !allowedOptions.has(option)) || new Set(options).size !== options.length) {
     throw Object.assign(Error(), { code: 'VALIDATION_FAILED' });
   }
-  const paths = args.filter(arg => !arg.startsWith('--'));
-  if (paths.length !== 4 || args.length !== paths.length + options.length) {
+  if (paths.length !== 4 || paths.some(path => !path || path.startsWith('--'))) {
     throw Object.assign(Error(), { code: 'VALIDATION_FAILED' });
   }
   const includeValues = options.includes('--include-values');

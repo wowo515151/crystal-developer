@@ -59,6 +59,17 @@ test('read-only band study command summarizes safe inspection, stale replay and 
       { code: 'VALIDATION_FAILED', message: 'Offline band study inspection failed.' });
   }
 
+  for (const flag of ['--include-values', '--include-private']) {
+    for (let position = 0; position < 4; position++) {
+      const args = [...projection, ...energy];
+      args.splice(position, 0, flag);
+      const misplaced = run(args);
+      assert.equal(misplaced.status, 1);
+      assert.equal(misplaced.stdout, '');
+      assert.equal(JSON.parse(misplaced.stderr).error.code, 'VALIDATION_FAILED');
+    }
+  }
+
   const inspected = await example.projectInput(example.requests.projection);
   const savedProjection = join(directory, 'projection-saved-selection.json');
   writeFileSync(savedProjection, JSON.stringify({ expected: { ...example.requests.projection.expected,

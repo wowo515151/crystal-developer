@@ -39,7 +39,9 @@ selection labels, coordinates, energies, raw projection values and stable
 export/inspection digests. Add `--include-values` after the
 four paths to display the selected energy and raw projection values. Add
 `--include-private` to display the two stable digests. The options may be
-combined in either order; unknown and repeated options fail closed. This command
+combined in either order after all four paths. Empty paths, misplaced flags,
+unknown options and repeated options fail before opening inputs. Prefix local
+filenames beginning with `--` with `./`. This command
 only inspects inputs; it does not execute the typed plan or grant source, rights,
 or solver authority. Each pair is bounded and inspected independently, so a
 structurally overlarge or malformed sibling does not suppress a valid result.
