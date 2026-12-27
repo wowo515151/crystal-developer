@@ -33,13 +33,13 @@
       },
       {
         "siteId": "b",
-        "orbital": "px",
+        "orbital": "s",
         "siteIndex": 1,
-        "orbitalIndex": 1,
+        "orbitalIndex": 0,
         "sourceSiteIndex": 9,
-        "sourceOrbitalIndex": 3,
+        "sourceOrbitalIndex": 0,
         "energyEV": 1,
-        "rawValue": 0.9
+        "rawValue": 0.8
       }
     ],
     "projectorDefinition": "synthetic basis"

@@ -25,7 +25,7 @@ function writeFixture(root,recordEdits={}) {
     exportSHA256:sha(sourceText),sourceSHA256:sha(sourceRecordText),methodSHA256:sha(methodRecordText),rightsSHA256:sha(rightsRecordText),
     sourcePoint:{spin:'nonpolarized',sampling:'line',bandIndex:2,kIndex:4,kFractional:[0,0,0],energyEV:1,energyZero:'synthetic-zero'},
     sourceChecks:[{siteId:'a',orbital:'s',siteIndex:0,orbitalIndex:0,sourceSiteIndex:7,sourceOrbitalIndex:0,energyEV:1,rawValue:0.2},
-      {siteId:'b',orbital:'px',siteIndex:1,orbitalIndex:1,sourceSiteIndex:9,sourceOrbitalIndex:3,energyEV:1,rawValue:0.9}],projectorDefinition:data.projectorDefinition},
+      {siteId:'b',orbital:'s',siteIndex:1,orbitalIndex:0,sourceSiteIndex:9,sourceOrbitalIndex:0,energyEV:1,rawValue:0.8}],projectorDefinition:data.projectorDefinition},
     selection:{spin:'nonpolarized',bandIndex:0,kIndex:0,siteId:'a',orbital:'s'}};
   const texts=[JSON.stringify(receipt),sourceText,sourceRecordText,methodRecordText,rightsRecordText];
   const paths=texts.map((text,index)=>{const path=join(root,`input-${index}.txt`);writeFileSync(path,text,{flag:'wx'});return path;});

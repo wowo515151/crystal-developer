@@ -17,7 +17,7 @@ function fixture(projected=true,mapped=false) {
     methodSHA256:sha('method record'),rightsSHA256:sha('rights record')};
   if(projected||mapped) expected.sourcePoint={spin:'nonpolarized',sampling:'line',bandIndex:0,kIndex:0,kFractional:[0,0,0],energyEV:1,energyZero:'synthetic-zero'};
   if(projected) {
-    expected.sourceChecks=[{siteId:'site-1',orbital:'s',siteIndex:0,orbitalIndex:0,sourceSiteIndex:4,sourceOrbitalIndex:0,energyEV:1,rawValue:0.25},{siteId:'site-2',orbital:'px',siteIndex:1,orbitalIndex:1,sourceSiteIndex:9,sourceOrbitalIndex:3,energyEV:1,rawValue:0.9}];
+    expected.sourceChecks=[{siteId:'site-1',orbital:'s',siteIndex:0,orbitalIndex:0,sourceSiteIndex:4,sourceOrbitalIndex:0,energyEV:1,rawValue:0.25},{siteId:'site-2',orbital:'s',siteIndex:1,orbitalIndex:0,sourceSiteIndex:9,sourceOrbitalIndex:0,energyEV:1,rawValue:0.75}];
     expected.projectorDefinition=data.projectorDefinition;
   }
   return {expected,selection:{spin:'nonpolarized',bandIndex:0,kIndex:0,siteId:projected?'site-1':null,orbital:projected?'s':null},sourceText,sourceRecordText:'source record',methodRecordText:'method record',rightsRecordText:'rights record'};
@@ -29,6 +29,30 @@ test('custody binds exact records and returns a minimal full-control receipt',as
   assert.equal(result.rightsVerified,false);assert.equal(result.modelAdmissionCount,0);
   assert.equal('sourceRecordText' in result,false);assert.equal('rawValue' in result,false);assert.equal(JSON.stringify(result).includes('source record'),false);
 });
+test('square custody requires a witness that distinguishes the site and orbital axes', async () => {
+  const request = fixture();
+  const data = JSON.parse(request.sourceText);
+  const table = data.projections[1][0][0];
+  const repin = () => {
+    request.sourceText = JSON.stringify(data);
+    request.expected.exportSHA256 = sha(request.sourceText);
+  };
+  const second = request.expected.sourceChecks[1];
+  // Two distinct diagonal entries still agree after a transpose.
+  request.expected.sourceChecks[1] = {
+    ...second, orbital:'px', orbitalIndex:1, sourceOrbitalIndex:3, rawValue:0.9
+  };
+  await assert.rejects(inspectMaterialsProjectBandsWithCustody(request), {code:'VALIDATION_FAILED'});
+  request.expected.sourceChecks[1] = second;
+  [table[0][1], table[1][0]] = [table[1][0], table[0][1]];
+  repin();
+  await assert.rejects(inspectMaterialsProjectBandsWithCustody(request), {code:'STALE_SELECTION'});
+  // An off-diagonal position alone cannot distinguish symmetric weights.
+  table[0][1] = table[1][0] = second.rawValue;
+  repin();
+  await assert.rejects(inspectMaterialsProjectBandsWithCustody(request), {code:'VALIDATION_FAILED'});
+});
+
 test('custody is EOL-sensitive and rejects each record mismatch',async()=>{
   for(const field of ['sourceRecordText','methodRecordText','rightsRecordText']){const f=fixture();f[field]+='\r\n';await assert.rejects(inspectMaterialsProjectBandsWithCustody(f),e=>e.code==='STALE_SELECTION');}
 });

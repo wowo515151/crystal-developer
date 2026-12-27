@@ -163,6 +163,20 @@ points. Keep the digest separately to detect replacement of the entire
 receipt. A self-consistent file alone cannot authenticate a calculation,
 confirm rights or grant permission to run it.
 
+### Check projection order before issuing a custody receipt
+
+When the site and orbital counts are equal, at least one independently
+transcribed value must differ from its mirror in the selected table.
+In the synthetic example, site b with s has weight 0.8. Its mirror,
+site a with px, has weight 0.1. Both diagonal values (0.2 and 0.9)
+survive an axis swap.
+
+If neither entry distinguishes the orders, custody returns VALIDATION_FAILED.
+Keep the selected entry and transcribe a discriminating second entry from
+the independent record. A transposed table that conflicts with those entries
+returns STALE_SELECTION. The basic slice reader can still display the supplied
+values. The check covers only the selected point and cannot establish origin.
+
 ## Inspect two independently supplied phase pairs
 
 Use `inspect-pair` with a receipt path and slice path for each input:
