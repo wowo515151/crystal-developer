@@ -6,6 +6,24 @@ const fail = (code: string): never => { throw Object.assign(Error('Retained elec
 const hash = (value: unknown) => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const clean = (value: unknown) => typeof value === 'string' && value.trim() === value && value.length > 0 && !/[\x00-\x1f]/.test(value);
 
+// The retained filename index cannot establish any of these candidate-file
+// prerequisites. Keep the exclusion explicit even when a caller supplies
+// syntactically plausible claims: those claims remain unverified below.
+const referenceOnlyPrerequisites = Object.freeze([
+  Object.freeze({ id: 'member-integrity-rights', state: 'unavailable',
+    detail: 'Candidate archive SHA-256, embedded member notices, calculation binding, and member reuse terms are unavailable; the archive remains unopened.' }),
+  Object.freeze({ id: 'candidate-cell-site-map', state: 'unavailable',
+    detail: 'Candidate-cell lattice transform, periodicity, and ordered site correspondence have not been verified against the retained geometry.' }),
+  Object.freeze({ id: 'orbital-definition', state: 'unavailable',
+    detail: 'Ordered orbital dimensions, basis or projector identifiers, and overlap convention are unavailable; a site order claim alone is insufficient.' }),
+  Object.freeze({ id: 'spin-energy-window', state: 'unavailable',
+    detail: 'Candidate spin convention, energy units and zero, usable energy window, and complete band records are unavailable.' }),
+  Object.freeze({ id: 'reciprocal-coverage', state: 'unavailable',
+    detail: 'A complete reciprocal k-point mesh, normalized weights, and band coverage have not been established.' }),
+  Object.freeze({ id: 'wannier-specific', state: 'unavailable',
+    detail: 'If the candidate is Wannier based, consistent dimensions, orbital centres, real-space translations, and degeneracy factors remain unverified.' })
+]);
+
 /** Pure prerequisite evaluator over a caller-verified retained selection. Claims remain unverified. */
 export function assessRetainedElectronicEligibility(selection: { structure: any; structureSHA256: string; pack: unknown }, request: unknown, signal?: AbortSignal) {
   if (signal?.aborted) fail('CANCELLED');
@@ -129,6 +147,7 @@ export function assessRetainedElectronicEligibility(selection: { structure: any;
   return Object.freeze({ schema: 'retained-electronic-eligibility@1', selection: { structureId: selection.structure.id,
     structureSHA256: selection.structureSHA256, pack: selection.pack, sourceRecord: recordId }, method: retainedElectronicMethod,
     candidateFileId: candidate.fileId, rights: candidate.rights, progress: Object.freeze(progress), blockerCount: blockers.length, modelAdmissionCount: 0,
+    referenceOnlyPrerequisites,
     decision: reviewReady ? 'claims-ready-for-independent-review' : 'prerequisites-incomplete',
     scope: 'prerequisite inspection only; archives unopened and electronic models never admitted' });
 }

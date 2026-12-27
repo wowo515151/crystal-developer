@@ -1716,9 +1716,14 @@ export function mountRetainedPlaneView(root, host) {
       if (new TextEncoder().encode(text).length > 32768) throw Error('REPORT_LIMIT');
       el('eligibility-sites').textContent = record + ' retained site IDs in structure order: ' +
         JSON.stringify(externalCell.sites.map(site => site.id));
-      el('eligibility-checks').textContent = report.progress
+      const prerequisiteRows = report.progress
         .filter(row => ['archive', 'orbitalOrder', 'grid', 'energySpin', 'rights'].includes(row.prerequisite))
-        .map(row => row.prerequisite + ' (' + row.state + '): ' + row.detail).join(' ');
+        .map(row => row.prerequisite + ' (' + row.state + '): ' + row.detail);
+      const exclusion = candidate
+        ? 'Reference-only exclusion for ' + record + ' · JARVIS-WTB file ' + candidate.fileId + '.'
+        : 'No exact JARVIS-WTB candidate for ' + record + '; same-formula substitution is disabled.';
+      const specificPrerequisites = (report.referenceOnlyPrerequisites ?? []).map(row => row.detail);
+      el('eligibility-checks').textContent = [exclusion, ...prerequisiteRows, ...specificPrerequisites].join(' ');
       el('eligibility-report').textContent = text;
       el('eligibility-status').textContent = report.decision + ' · ' + report.blockerCount + ' blockers · 0 electronic models admitted. No archive or model was opened.';
       el('export-eligibility').disabled = false;

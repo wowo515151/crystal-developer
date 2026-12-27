@@ -743,6 +743,62 @@ export async function runRetainedReciprocalPlaneCases(step) {
     assert.equal(bad.ok, false);
     assert.equal(bad.error.code, 'STALE_SELECTION');
   });
+  await step('three-source-bound-reference-only-candidate-exclusions', async () => {
+    const expected = [
+      ['JVASP-1002', 23102750],
+      ['JVASP-48', 23102561],
+      ['JVASP-5', 23102543]
+    ];
+    const requiredProgress = ['archive', 'orbitalOrder', 'energySpin', 'grid', 'rights'];
+    const requiredExclusions = ['member-integrity-rights', 'candidate-cell-site-map', 'orbital-definition',
+      'spin-energy-window', 'reciprocal-coverage', 'wannier-specific'];
+    for (const [name, fileId] of expected) {
+      const selected = await inspectRetainedStructure({ operation: 'inspect', structureId: id(name) });
+      const source = selected.structure;
+      const lookup = await inspectRetainedElectronicCandidates({ operation: 'lookup', id: name });
+      const candidate = lookup.row?.candidate;
+      assert.equal(candidate?.fileId, fileId);
+      assert.equal(candidate?.rights.sourceArticle, 12473168);
+      const retainedReference = { structureId: source.id, periodic: source.periodic, lattice: source.lattice,
+        sites: source.sites.map(site => ({ id: site.id, element: site.species[0].element, fractional: site.fractional })) };
+      assert.equal(sha(JSON.stringify(retainedReference)), candidate.referenceSHA256, `${name} retained geometry changed`);
+      const externalCell = { ...retainedReference, sourceRecord: name };
+      const report = await inspectRetainedElectronicEligibility({ structureId: source.id,
+        structureSHA256: selected.structureSHA256, pack: selected.pack, candidateFileId: fileId,
+        sourceArticle: 12473168, externalCell, electronicInputs: {} });
+      assert.equal(report.selection.sourceRecord, name);
+      assert.equal(report.candidateFileId, fileId);
+      assert.equal(report.progress.find(row => row.prerequisite === 'unique site correspondence').state, 'matched');
+      assert.deepEqual(report.progress.filter(row => requiredProgress.includes(row.prerequisite)).map(row => row.prerequisite), requiredProgress);
+      assert.ok(report.progress.filter(row => requiredProgress.includes(row.prerequisite)).every(row => row.state === 'missing'));
+      assert.deepEqual(report.referenceOnlyPrerequisites.map(row => row.id), requiredExclusions);
+      assert.ok(report.referenceOnlyPrerequisites.every(row => row.state === 'unavailable'));
+      assert.equal(report.modelAdmissionCount, 0);
+      assert.equal(report.decision, 'prerequisites-incomplete');
+      assert.match(report.scope, /archives unopened and electronic models never admitted/);
+    }
+    const ti = await inspectRetainedStructure({ operation: 'inspect', structureId: id('JVASP-5') });
+    const wrongPhase = await inspectRetainedStructure({ operation: 'inspect', structureId: id('JVASP-104') });
+    assert.equal(ti.structure.sites.length, wrongPhase.structure.sites.length);
+    assert.deepEqual(ti.structure.sites.map(site => site.species[0].element).sort(),
+      wrongPhase.structure.sites.map(site => site.species[0].element).sort());
+    const wrongCell = { structureId: wrongPhase.structure.id,
+      sourceRecord: wrongPhase.structure.provenance.sources[0].originalRecord,
+      periodic: wrongPhase.structure.periodic, lattice: wrongPhase.structure.lattice,
+      sites: wrongPhase.structure.sites.map(site => ({ id: site.id, element: site.species[0].element, fractional: site.fractional })) };
+    const phaseChallenge = await inspectRetainedElectronicEligibility({ structureId: ti.structure.id,
+      structureSHA256: ti.structureSHA256, pack: ti.pack, candidateFileId: 23102543,
+      sourceArticle: 12473168, externalCell: wrongCell, electronicInputs: {} });
+    assert.equal(phaseChallenge.progress.find(row => row.prerequisite === 'unique site correspondence').state, 'incompatible');
+    assert.equal(phaseChallenge.modelAdmissionCount, 0);
+    const unlisted = await inspectRetainedElectronicCandidates({ operation: 'lookup', id: 'JVASP-104' });
+    assert.equal(unlisted.row.candidate, null);
+    const noFallback = await inspectRetainedElectronicEligibility({ structureId: wrongPhase.structure.id,
+      structureSHA256: wrongPhase.structureSHA256, pack: wrongPhase.pack, candidateFileId: null,
+      sourceArticle: 12473168, externalCell: wrongCell, electronicInputs: {} });
+    assert.equal(noFallback.decision, 'ineligible');
+    assert.equal(noFallback.modelAdmissionCount, 0);
+  });
   await step('owned-workbench-supplied-state-density-plane', async () => {
     await import('../retained-state-density.test.mjs');
   });
