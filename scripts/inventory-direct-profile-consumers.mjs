@@ -72,6 +72,8 @@ export function classifyDirectConsumers({ targetPath, targetSHA256, profiles, wo
       rows[0].sha256 === targetSHA256 ? 'exact' : 'stale';
     return { path: profile.path, profileSHA256: profile.sha256, state,
       ...(rows.length === 1 ? { declaredSHA256: rows[0].sha256, declaredGitBlob: rows[0].gitBlob ?? null } : {}),
+      ...(profile.verification ? { verification: profile.verification } : {}),
+      ...(profile.verifierError ? { verifierError: profile.verifierError } : {}),
       reachableBy: [...reachableBy].sort() };
   });
   const consumerPaths = new Set(consumers.filter(item => ['exact', 'stale', 'ambiguous'].includes(item.state)).map(item => item.path));
