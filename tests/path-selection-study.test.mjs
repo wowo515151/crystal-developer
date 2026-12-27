@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { explainPathPointChange, loadPathSelectionStudy } from '../examples/path-selection-study.mjs';
+
+test('line path point edits retain endpoint occurrences, source maps and independent Energy', async () => {
+  const study = await loadPathSelectionStudy();
+  const { firstOccurrence, secondOccurrence, middlePoint } = study.requests;
+  assert.equal(study.sourceLineage.sampling, 'line');
+  assert.deepEqual(study.sourceLineage.sourcePointIndices, [12, 13, 58]);
+  assert.deepEqual(study.sourceLineage.repeatedEndpoint,
+    { firstLocalIndex: 0, lastLocalIndex: 2, firstSourceIndex: 12, lastSourceIndex: 58 });
+
+  const endpoint = await explainPathPointChange(firstOccurrence, secondOccurrence);
+  assert.deepEqual(endpoint.previous.sourcePosition,
+    { spin: 'nonpolarized', bandIndex: 14, kIndex: 12, siteIndex: 9, orbitalIndex: 3 });
+  assert.deepEqual(endpoint.next.sourcePosition,
+    { spin: 'nonpolarized', bandIndex: 14, kIndex: 58, siteIndex: 9, orbitalIndex: 3 });
+  assert.deepEqual(endpoint.previous.kFractional, endpoint.next.kFractional);
+  assert.deepEqual(endpoint.invalidatedNodeIds, ['Projection', 'Pair']);
+  assert.deepEqual(endpoint.preservedNodeIds, ['Energy']);
+
+  const middle = await explainPathPointChange(middlePoint, secondOccurrence);
+  assert.notDeepEqual(middle.previous.kFractional, middle.next.kFractional);
+  assert.equal(middle.previous.sourcePosition.kIndex, 13);
+  assert.equal(middle.next.sourcePosition.kIndex, 58);
+  assert.deepEqual(middle.invalidatedNodeIds, ['Projection', 'Pair']);
+  assert.deepEqual(middle.preservedNodeIds, ['Energy']);
+});
+
+test('path comparison rejects different export bytes and repeated identical point selections', async () => {
+  const study = await loadPathSelectionStudy();
+  const { firstOccurrence, secondOccurrence, middlePoint } = study.requests;
+  const differentExport = structuredClone(secondOccurrence);
+  differentExport.sourceText += '\n';
+  differentExport.expected.exportSHA256 = (await import('node:crypto')).createHash('sha256')
+    .update(differentExport.sourceText).digest('hex');
+  await assert.rejects(() => explainPathPointChange(firstOccurrence, differentExport),
+    error => error.code === 'STALE_SELECTION');
+  await assert.rejects(() => explainPathPointChange(middlePoint, structuredClone(middlePoint)),
+    error => error.code === 'STALE_SELECTION');
+});
