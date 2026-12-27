@@ -22,6 +22,7 @@ interface Entry {
   resolve(value: unknown): void;
   reject(error: unknown): void;
   responded: boolean;
+  stopRequested: boolean;
   running: boolean;
   released: boolean;
   clearTimer?: () => void;
@@ -43,7 +44,11 @@ export class NativeScheduler {
     this.concurrency = options.concurrency; this.maxQueued = options.maxQueued ?? 64; this.clock = options.clock ?? nativeClock;
     if (!Number.isSafeInteger(this.maxQueued) || this.maxQueued < 0 || this.maxQueued > 10000) throw new RangeError('Invalid native queue limit');
   }
-  snapshot() { return { running: this.#active.size, queued: this.#queue.length, closed: this.#closed }; }
+  snapshot() {
+    const held = [...this.#active].filter(entry => entry.stopRequested).length;
+    return { running: this.#active.size, queued: this.#queue.length, closed: this.#closed,
+      capacity: this.concurrency, available: this.concurrency - this.#active.size, held, stopRequested: held };
+  }
   schedule<T>(task: (signal: AbortSignal) => T | Promise<T>, options: NativeTaskOptions): Promise<T> {
     return this.#enqueue(task, options);
   }
@@ -64,7 +69,7 @@ export class NativeScheduler {
       return reject(new NativeTaskError('RESOURCE_LIMIT', 'Native task queue is full'));
     return new Promise<T>((resolve, reject) => {
       const entry: Entry = { options, controller: new AbortController(), task, resolve: value => resolve(value as T), reject,
-        responded: false, running: false, released: false, settled, abort: () => this.#cancel(entry, 'CANCELLED') };
+        responded: false, stopRequested: false, running: false, released: false, settled, abort: () => this.#cancel(entry, 'CANCELLED') };
       options.signal?.addEventListener('abort', entry.abort, { once: true });
       if (options.timeoutMs !== undefined) entry.clearTimer = this.clock.after(options.timeoutMs, () => this.#cancel(entry, 'TIMED_OUT'));
       this.#queue.push(entry); this.#pump();
@@ -88,7 +93,8 @@ export class NativeScheduler {
     if (ok) entry.resolve(value); else entry.reject(value);
   }
   #cancel(entry: Entry, code: 'CANCELLED' | 'TIMED_OUT'): void {
-    if (entry.released || entry.responded) return;
+    if (entry.released || entry.responded || entry.stopRequested) return;
+    entry.stopRequested = true;
     entry.controller.abort(); this.#respond(entry, false, new NativeTaskError(code, code === 'CANCELLED' ? 'Native task was cancelled' : 'Native task deadline exceeded'));
     if (!entry.running) {
       this.#queue = this.#queue.filter(item => item !== entry); entry.released = true; entry.settled?.(); this.#pump(); return;

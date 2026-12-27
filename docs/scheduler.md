@@ -70,6 +70,14 @@ Worker; wrapping synchronous work in a Promise does not move it off the main
 thread. Hooks/factories must honor abort and bounded cleanup. Arbitrary synchronous
 native callbacks cannot be preempted by JavaScript timers.
 
+`snapshot()` reports configured `capacity`, `available` slots, and `held` slots
+whose stop was requested but whose work has not settled. A rejected caller is not
+proof of retirement: the underlying work's later fulfillment or rejection releases
+the slot, and a late result remains discarded. The existing bounded queue is
+unchanged. The GPU workbench shows this capacity and holds its Run control after
+input invalidation until the prior request actually retires, avoiding a queued
+replacement that looks runnable while the only slot is still held.
+
 `node scripts/check-scheduler.mjs` runs strict semantic checks, deterministic fake
 phase/deadline cases and actual QuickJS job-bound probes on the approved hosted
 runner. It writes bounded JSON only to `scheduler-evidence/report.json`. The

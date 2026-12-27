@@ -2,7 +2,7 @@ import { inspectJson } from '../../contracts/src/json.ts';
 import { canonical } from '../../imports/src/json.ts';
 import { executePlannedChain, freezeChain, orderTypedChain, type TypedChainDefinition } from './chain-executor.ts';
 import { sha256Text } from './sha256.ts';
-import { runGpuJsMatmulProduct, validateGpuJsMatmulInput } from '../../../dataviewer/solvers/adapters/gpujs-matmul-host.mjs';
+import { gpuJsMatmulLifecycleSnapshot, runGpuJsMatmulProduct, validateGpuJsMatmulInput } from '../../../dataviewer/solvers/adapters/gpujs-matmul-host.mjs';
 
 // Browser-hosted, dimensionless matrix products only. The host provisions the pinned
 // GPU.js runtime beside the fixed worker. No executable source is accepted as input.
@@ -20,6 +20,9 @@ export function gpuJsMatmulAvailability() {
     ? { available: true as const, scope: 'browser-api-only' as const }
     : { available: false as const, code: 'GPUJS_UNAVAILABLE' as const };
 }
+
+/** Read-only execution capacity for the workbench's fixed GPU adapter. */
+export function gpuJsMatmulCapacitySnapshot() { return gpuJsMatmulLifecycleSnapshot(); }
 
 /** Plan a fixed operator without issuing a worker or accepting executable locations. */
 export async function planGpuJsMatmulChain(raw: unknown) {

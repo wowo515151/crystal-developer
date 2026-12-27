@@ -146,7 +146,8 @@ test('in-flight synthetic ZT bridge cancellation retains prior evidence and reje
     let recovered = false;
     recovery = scheduler.scheduleTracked(() => { recovered = true; return 'recovered'; },
       { runId: 'test:recovery', timeoutMs: 10000 });
-    assert.deepEqual(scheduler.snapshot(), { running: 4, queued: 1, closed: false });
+    assert.deepEqual(scheduler.snapshot(), { running: 4, queued: 1, closed: false,
+      capacity: 4, available: 0, held: 1, stopRequested: 1 });
     assert.equal(recovered, false);
     release.resolve();
     assert.equal(await bounded(recovery.result, 'slot recovery'), 'recovered');

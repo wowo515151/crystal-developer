@@ -55,6 +55,55 @@ test('v1 cancellation returns without waiting for an uncooperative native task',
     await bounded(entered.promise); controller.abort();
     const result = await bounded(pending);
     assert.ok(result.results.every(n => n.status === 'cancelled' && !n.artifact));
-    assert.deepEqual(starts, ['first']); assert.equal(scheduler.snapshot().running, 1);
+    assert.deepEqual(starts, ['first']);
+    assert.deepEqual(scheduler.snapshot(), { running: 1, queued: 0, closed: false,
+      capacity: 2, available: 1, held: 1, stopRequested: 1 });
   } finally { release.resolve(); controller.abort(); await bounded(pending); await bounded(scheduler.drained()); scheduler.close(); }
+});
+
+test('v1 rejection retires a stopped slot and only then admits queued work', { timeout: 5000 }, async () => {
+  const scheduler = new NativeScheduler({ concurrency: 1 });
+  let rejectLate;
+  const late = new Promise((_, reject) => { rejectLate = reject; });
+  const entered = deferred(), controller = new AbortController(), starts = [];
+  const first = scheduler.schedule(signal => {
+    starts.push('first'); entered.resolve(); signal.addEventListener('abort', () => {}, { once: true });
+    return late;
+  }, { runId: 'held', signal: controller.signal });
+  await bounded(entered.promise);
+  controller.abort();
+  assert.equal(await bounded(first).then(() => false, error => error.code === 'CANCELLED'), true);
+  const queued = scheduler.schedule(() => { starts.push('replacement'); return 'ready'; }, { runId: 'replacement' });
+  assert.deepEqual(scheduler.snapshot(), { running: 1, queued: 1, closed: false,
+    capacity: 1, available: 0, held: 1, stopRequested: 1 });
+  assert.deepEqual(starts, ['first']);
+  rejectLate(Error('late worker failure'));
+  assert.equal(await bounded(queued), 'ready');
+  await bounded(scheduler.drained());
+  assert.deepEqual(starts, ['first', 'replacement']);
+  assert.deepEqual(scheduler.snapshot(), { running: 0, queued: 0, closed: false,
+    capacity: 1, available: 1, held: 0, stopRequested: 0 });
+  scheduler.close();
+});
+
+test('v1 reentrant cancellation issues one stop request and one hard stop', { timeout: 5000 }, async () => {
+  const scheduler = new NativeScheduler({ concurrency: 1 });
+  const entered = deferred(), stopped = deferred();
+  let hardStops = 0;
+  const tracked = scheduler.scheduleTracked(signal => {
+    signal.addEventListener('abort', () => scheduler.cancelRun('reentrant'), { once: true });
+    entered.resolve();
+    return new Promise(() => {});
+  }, { runId: 'reentrant', hardStop: () => { hardStops++; return stopped.promise; } });
+  await bounded(entered.promise);
+  scheduler.cancelRun('reentrant');
+  assert.equal(await bounded(tracked.result).then(() => false, error => error.code === 'CANCELLED'), true);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(hardStops, 1);
+  assert.deepEqual(scheduler.snapshot(), { running: 1, queued: 0, closed: false,
+    capacity: 1, available: 0, held: 1, stopRequested: 1 });
+  stopped.resolve(); await bounded(tracked.settled);
+  assert.equal(hardStops, 1);
+  assert.equal(scheduler.snapshot().running, 0);
+  scheduler.close();
 });

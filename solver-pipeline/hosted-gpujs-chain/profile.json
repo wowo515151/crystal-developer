@@ -465,15 +465,15 @@
     },
     {
       "path": "apps/web/owned-workbench/hosted-gpujs-chain.mjs",
-      "gitBlob": "237e961c6ec278f739a8d43da60e31e875fc4ba3",
-      "sha256": "5cc0aef51c8fbb6174ff2c7880eb732591a99d3dc5a696d51c8575aa79062a33",
-      "bytes": 13430
+      "gitBlob": "73a50290ed227677696128804efc254b07584036",
+      "sha256": "a961edf29f231da5596b49f1184272c6dffa24015ef068889599f0c175c9e62d",
+      "bytes": 14217
     },
     {
       "path": "apps/web/owned-workbench/gpujs-workbench-view.mjs",
-      "gitBlob": "7ec9b5cceaaf01caa167be6fe5787955933658d9",
-      "sha256": "8dfe4f0cfd48d0400d3baf1a340dafa27c894c033196a651a22ad0102d1e0391",
-      "bytes": 10383
+      "gitBlob": "fb97f01a237218f7961d04191792a0c66c1dd7d0",
+      "sha256": "e6816940f31629349948b7bb623596de1e2952e96c11634e8287166103d5696b",
+      "bytes": 15515
     },
     {
       "path": "apps/web/owned-workbench/index.html",
@@ -1419,9 +1419,9 @@
     },
     {
       "path": "packages/chains/src/gpujs-matmul-study.ts",
-      "gitBlob": "066893c18303207522b821fc5fca3f78c8774517",
-      "sha256": "c5c37480263fad777136e458d62f4e6b7e1601e5439baec1c5e6cfb7190b04cb",
-      "bytes": 3494
+      "gitBlob": "12c2a66e1dc6f7a0c4e62de096764ec6986448a8",
+      "sha256": "89bbb86aa9fc39fa0ff80dd97f77f51b73a411b3c60c39835e9201b1530c574c",
+      "bytes": 3689
     },
     {
       "path": "packages/chains/src/lithium-niobate-screen.ts",
@@ -2037,9 +2037,9 @@
     },
     {
       "path": "packages/runner/src/scheduler.ts",
-      "gitBlob": "a19001c39f3af9551a4bf9ba1a0c4ceff19a5e72",
-      "sha256": "190aec9efec2b9781247c96d4e450f1000bb12a6e39c1c9016ddb9fb97df48bc",
-      "bytes": 6580
+      "gitBlob": "b523bf25d69d26e6561078832b2420c24c10bcf3",
+      "sha256": "ef234a8fb77fa9c3cd4ad8511c4a4ea29adb3017b2213baa04fc0c41e44ca6f0",
+      "bytes": 6879
     },
     {
       "path": "packages/sdk/src/gpujs-matmul-agent.mjs",
@@ -2223,9 +2223,9 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "3bf8c5476b3a18b7e80b11130ff2432bfe06405d",
-      "sha256": "0e0685a11f0f5d7f8f85b02fb1500bd88ffddd8c48159ad1b70fc03fd7fdcd64",
-      "bytes": 58106
+      "gitBlob": "b7defca74caf7dbd52e61796191e207e29036f28",
+      "sha256": "cef82a6592be9da031a36e76b45d2836e1d263d77bc3619650ebea19178f4d21",
+      "bytes": 71529
     },
     {
       "path": "scripts/run-genuine-chain-b-choice-lineage-phase.mjs",

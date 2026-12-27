@@ -1,4 +1,4 @@
-import { executeGpuJsMatmulChain, gpuJsMatmulAvailability } from '../../../packages/chains/src/gpujs-matmul-study.ts';
+import { executeGpuJsMatmulChain, gpuJsMatmulAvailability, gpuJsMatmulCapacitySnapshot } from '../../../packages/chains/src/gpujs-matmul-study.ts';
 import { exportGpuJsMatmulProject, inspectGpuJsMatmulProject, exportGpuJsMatmulResearchPackage,
   reopenGpuJsMatmulResearchPackage } from '../../../packages/chains/src/gpujs-matmul-project.ts';
 import { inspectJson } from '../../../packages/contracts/src/json.ts';
@@ -8,6 +8,15 @@ import { sha256Text } from '../../../packages/chains/src/sha256.ts';
 const kind = 'gpujs-workbench-observation@1';
 const check = value => { if (!value) throw Error('GPU study evidence or project changed.'); };
 const hash = value => sha256Text(canonical(value));
+
+export function gpuJsWorkbenchCapacityView(snapshot, runningRequests) {
+  const usable = Math.max(0, snapshot.available);
+  const prefix = usable < snapshot.capacity || snapshot.closed ? 'Degraded capacity: ' : 'Capacity: ';
+  const held = snapshot.held ? ` · ${snapshot.held} slot held after stop request` : '';
+  const queued = snapshot.queued ? ` · ${snapshot.queued} queued` : '';
+  return Object.freeze({ text: `${prefix}${usable} of ${snapshot.capacity} slots usable${held}${queued}.`,
+    runDisabled: runningRequests > 0 });
+}
 
 /** Inspect the current page on demand. Keep this independent of saved experiments. */
 export function mountBrowserComputeCheck(root, signal, env = globalThis) {
@@ -124,6 +133,7 @@ export function mountGpuJsWorkbench(container, { save, list, changed }) {
     <button data-part="cancel" type="button" disabled>Cancel</button>
     <button data-part="save" type="button" disabled>Save outcome to open project</button>
     <p data-part="status" role="status" aria-live="polite"></p>
+    <p data-part="capacity" role="status" aria-live="polite"></p>
     <pre data-part="result">No result retained.</pre>
     <fieldset><legend>Saved and portable evidence</legend>
       <button data-part="list" type="button">Inspect saved outcomes</button>
@@ -138,12 +148,18 @@ export function mountGpuJsWorkbench(container, { save, list, changed }) {
   const listeners = new AbortController();
   mountBrowserComputeCheck(root, listeners.signal);
   const on = (part, event, handler) => el(part).addEventListener(event, handler, { signal:listeners.signal });
-  let generation = 0, controller = null, result = null, origin = null, saved = [], working = false, disposed = false;
+  let generation = 0, controller = null, result = null, origin = null, saved = [], working = false,
+    runningRequests = 0, disposed = false;
+  const capacityTimers = new Set();
   const current = token => !disposed && token === generation;
   const status = (state, text) => { el('status').dataset.state = state; el('status').textContent = text; };
+  const capacity = () => {
+    el('capacity').textContent = gpuJsWorkbenchCapacityView(gpuJsMatmulCapacitySnapshot(), runningRequests).text;
+  };
   const controls = () => {
     const available = gpuJsMatmulAvailability().available;
-    el('run').disabled = working || !available; el('cancel').disabled = !controller;
+    const view = gpuJsWorkbenchCapacityView(gpuJsMatmulCapacitySnapshot(), runningRequests);
+    el('run').disabled = working || view.runDisabled || !available; el('cancel').disabled = !controller;
     el('save').disabled = working || !result || origin !== 'live';
     el('export').disabled = working || !result;
     el('list').disabled = working; el('inspect').disabled = working;
@@ -157,16 +173,19 @@ export function mountGpuJsWorkbench(container, { save, list, changed }) {
   };
   const invalidate = () => {
     ++generation; controller?.abort(); controller = null; working = false; result = null; origin = null;
-    el('result').textContent = 'Prior result cleared.'; controls();
+    el('result').textContent = 'Prior result cleared.'; capacity(); controls();
   };
   el('input').value = '{"a":[[1,2],[3,4]],"b":[[5,6],[7,8]]}';
   status(gpuJsMatmulAvailability().available ? 'ready' : 'unavailable',
     gpuJsMatmulAvailability().available ? 'Ready. The worker checks the adapter when run.' : 'Browser WebGPU API unavailable.');
+  capacity();
   controls();
   on('input','input', () => { invalidate(); status('stale', 'Input changed. Prior result is no longer current.'); });
   on('run','click', async () => {
     if (working) return;
-    invalidate(); const token = generation, abort = new AbortController(); controller = abort; working = true; controls();
+    invalidate(); const token = generation, abort = new AbortController(); controller = abort; working = true; runningRequests++; controls();
+    const capacityTimer = setInterval(capacity, 100);
+    capacityTimers.add(capacityTimer);
     status('running', 'Running bounded GPU product.');
     try {
       const text = el('input').value; check(text.length <= 16384 && new TextEncoder().encode(text).length <= 16384);
@@ -176,9 +195,13 @@ export function mountGpuJsWorkbench(container, { save, list, changed }) {
       const node = value.outputs[0];
       status(node.status, node.status === 'succeeded' ? 'Typed GPU product retained.' : 'Outcome: ' + node.status + ' · ' + (node.code ?? 'unavailable'));
     } catch { if (current(token)) status('invalid', 'Input or execution rejected.'); }
-    finally { if (current(token)) { controller = null; working = false; controls(); } }
+    finally {
+      clearInterval(capacityTimer); capacityTimers.delete(capacityTimer); capacity(); runningRequests--;
+      if (current(token)) { controller = null; working = false; }
+      if (!disposed) controls();
+    }
   });
-  on('cancel','click', () => { controller?.abort(); status('cancelling', 'Cancellation requested.'); });
+  on('cancel','click', () => { controller?.abort(); capacity(); status('cancelling', 'Cancellation requested; any unacknowledged worker still holds its slot.'); });
   on('save','click', async () => {
     if (working || !result || origin !== 'live') return;
     const token = generation, value = result; working = true; controls();
@@ -226,5 +249,6 @@ export function mountGpuJsWorkbench(container, { save, list, changed }) {
   return { projectChanged() { saved = []; el('selection').replaceChildren();
       if (origin === 'saved') { invalidate(); status('stale', 'Project changed. Inspect saved outcomes again.'); }
       controls(); },
-    dispose() { disposed = true; ++generation; controller?.abort(); listeners.abort(); } };
+    dispose() { disposed = true; ++generation; controller?.abort(); listeners.abort();
+      for (const timer of capacityTimers) clearInterval(timer); capacityTimers.clear(); } };
 }

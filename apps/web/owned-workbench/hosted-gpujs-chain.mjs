@@ -48,9 +48,20 @@ async function checkWorkbench(expected) {
   const state = name => part('status').dataset.state === name;
   const edit = text => { part('input').value = text; part('input').dispatchEvent(new Event('input')); };
   const initial = part('input').value;
-  check(state('ready') && !part('run').disabled, 'UI_READY');
+  check(state('ready') && !part('run').disabled && part('capacity').textContent.includes('1 of 1 slots usable'), 'UI_READY');
   edit('{"a":[[1]],"b":[[1]]}'); part('run').click();
   await until(()=>state('invalid'), 'UI_INVALID'); edit(initial);
+  const heldUI = holdFirstAcknowledgement();
+  part('run').click(); await until(()=>!!heldUI.worker && !part('cancel').disabled, 'UI_CANCEL_START');
+  part('cancel').click();
+  await until(()=>gpuJsMatmulLifecycleSnapshot().held === 1, 'UI_HELD');
+  check(part('capacity').textContent.includes('Degraded capacity: 0 of 1 slots usable') &&
+    part('capacity').textContent.includes('1 slot held after stop request') && part('run').disabled, 'UI_HELD');
+  edit(initial);
+  check(state('stale') && part('run').disabled, 'UI_HELD');
+  await until(()=>!!heldUI.delivered, 'UI_ACK'); heldUI.delivered();
+  await until(()=>!part('run').disabled, 'UI_RELEASE');
+  check(gpuJsMatmulLifecycleSnapshot().running === 0, 'UI_RELEASE');
   globalThis.Worker = class extends NativeWorker {
     constructor(...args) { super(...args); this.addEventListener('message', ({data}) => {
       if (data?.ok && data.cleanup === 'completed') part('cancel').click();
