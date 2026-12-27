@@ -129,6 +129,18 @@ test('refined velocity requires separately declared derivative evidence and trac
   assert.equal(r.independentProvenanceEstablished,false);
   assert.deepEqual(r.stepAngstromInverse,[.01,.005,.0025]);
 });
+test('refinement stencils reject collapsed or distorted signed spacing at large centres',async()=>{
+  const x=await synthetic(),evidence=structuredClone(x.branches[0].velocityEvidence),centre=2**52;
+  evidence.context.kCartesian[0]=centre;
+  for(const level of evidence.levels) for(const sample of level.samples) {
+    const axis='xyz'.indexOf(sample.axisId),sign=sample.side==='plus'?1:-1;
+    sample.kCartesian=evidence.context.kCartesian.map((value,index)=>value+(index===axis?sign*level.step:0));
+    sample.energyEV=1;
+  }
+  evidence.derivative.components=[0,0,0];
+  evidence.velocity.components=[0,0,0];
+  assert.throws(()=>inspectRefinedBandVelocityEvidence(evidence),error=>error.code==='STENCIL_POINT_MISMATCH');
+});
 test('wrong coarse derivative is withheld even when the two fine levels agree with the separate derivative',async()=>{
   const x=await synthetic(),branch=x.branches[0],sample=branch.velocityEvidence.levels[0].samples.find(p=>p.axisId==='x'&&p.side==='plus');
   sample.energyEV+=.01;

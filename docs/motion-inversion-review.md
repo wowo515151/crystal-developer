@@ -32,7 +32,9 @@ Each branch also supplies `velocityEvidence` with `schema: "refined-band-velocit
 the same state/frame/convention context, three ordered Cartesian axes, and three levels of six
 energy rows at `h`, `h/2`, and `h/4`. Every sample carries the matched state ID and band index.
 All 18 sample points and energies must match unique supplied projection rows. A band/state change
-at any step, a crossing, or a point/energy mismatch withholds the branch.
+at any step, a crossing, or a point/energy mismatch withholds the branch. The refined reader checks
+each signed displacement from the declared centre against the requested step, so floating-point
+rounding cannot make a collapsed or distorted stencil appear correctly spaced.
 
 `velocityEvidence.derivative` is a separately identified caller-supplied Cartesian derivative in
 `eV*angstrom`, with a basis ID matching the crystal Cartesian frame, source ID and SHA-256 distinct

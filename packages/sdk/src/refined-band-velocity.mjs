@@ -40,8 +40,9 @@ export function inspectRefinedBandVelocityEvidence(input) {
       const key=sample.axisId+':'+sample.side;if(pairs.has(key)) fail('DUPLICATE_STENCIL_SAMPLE');pairs.set(key,sample);
       if(sample.bandIndex!==context.bandIndex||sample.stateId!==context.stateId) fail('STATE_TRACKING_BREAK');
       const sign=sample.side==='plus'?1:-1, axis='xyz'.indexOf(sample.axisId);
-      const expected=context.kCartesian.map((x,i)=>x+(i===axis?sign*level.step:0));
-      if(sample.kCartesian.some((x,i)=>Math.abs(x-expected[i])>TOL.pointAbsAngstromInverse)) fail('STENCIL_POINT_MISMATCH');
+      const displacement=sample.kCartesian.map((x,i)=>x-context.kCartesian[i]);
+      if(displacement.some((value,i)=>Math.abs(value-(i===axis?sign*level.step:0))>TOL.pointAbsAngstromInverse))
+        fail('STENCIL_POINT_MISMATCH');
       if(referenceState===null){referenceState=sample.stateId;referenceBand=sample.bandIndex;}
       if(referenceState!==sample.stateId||referenceBand!==sample.bandIndex) fail('STATE_TRACKING_BREAK');
     }
