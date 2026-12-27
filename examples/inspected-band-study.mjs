@@ -24,19 +24,34 @@ export async function explainInspectedBandProjectionChange(previousRequest, next
   const [before, after] = await Promise.all([
     inspectMaterialsProjectBands(previousRequest), inspectMaterialsProjectBands(nextRequest)
   ]);
-  const digestChanged = before.exportSHA256 !== after.exportSHA256;
-  const selectedValueChanged = before.projection.rawValue !== after.projection.rawValue;
-  if (!digestChanged) return Object.freeze({ changed: false,
+  const exportDigestChanged = before.exportSHA256 !== after.exportSHA256;
+  const inspectionChanged = before.inspectionSHA256 !== after.inspectionSHA256;
+  const selectionChanged = JSON.stringify(before.selection) !== JSON.stringify(after.selection);
+  const projectionAvailableBefore = before.projection !== null;
+  const projectionAvailableAfter = after.projection !== null;
+  const selectedValueChanged = projectionAvailableBefore && projectionAvailableAfter &&
+    before.projection.rawValue !== after.projection.rawValue;
+  if (!inspectionChanged) return Object.freeze({ changed: false,
     explanation: 'Projection input bytes match; no dependency step is invalidated.',
     invalidatedNodeIds: Object.freeze([]), preservedNodeIds: Object.freeze(['Projection', 'Energy', 'Pair']) });
-  const kind = selectedValueChanged ? 'The selected projected raw value changed.' :
-    'The exact export bytes changed while the selected projected raw value stayed the same.';
+  const availabilityChanged = projectionAvailableBefore !== projectionAvailableAfter;
+  const input = !projectionAvailableBefore && !projectionAvailableAfter ? 'energy' : 'projection';
+  const port = input === 'energy' ? 'Energy.request' : 'Projection.request';
+  const kind = availabilityChanged ? 'Projection availability changed; reinspection is required and a selected raw value may be unavailable.' :
+    !projectionAvailableBefore ? 'The energy-only selection or exact export bytes changed; site projection values are unavailable.' :
+    selectionChanged ? `The selected site, orbital or band position changed${selectedValueChanged ? '; its selected projected raw value changed too.' : '.'}` :
+    selectedValueChanged ? 'The selected projected raw value changed.' :
+    exportDigestChanged ? 'The exact export bytes changed while the selected projected raw value stayed the same.' :
+    'The inspected selection identity changed.';
   const plan = await planMultiChainInvalidation(invalidationDefinition, [
-    { input: 'projection', scope: 'descendants', reason: kind }
+    { input, scope: 'descendants', reason: kind }
   ]);
-  return Object.freeze({ changed: true, inputPort: 'Projection.request',
-    exportDigestChanged: true, selectedRawValueChanged: selectedValueChanged,
-    explanation: `${kind} Reinspect Projection.request and rebuild its dependent Pair.projection; retain Energy after its independent artifact check.`,
+  const pairPort = input === 'energy' ? 'Pair.energy' : 'Pair.projection';
+  const preservedBranch = input === 'energy' ? 'Projection' : 'Energy';
+  return Object.freeze({ changed: true, inputPort: port,
+    exportDigestChanged, inspectionChanged, selectionChanged,
+    projectionAvailableBefore, projectionAvailableAfter, selectedRawValueChanged: selectedValueChanged,
+    explanation: `${kind} Reinspect ${port} and rebuild its dependent ${pairPort}; retain ${preservedBranch} after its independent artifact check.`,
     invalidatedNodeIds: Object.freeze(plan.invalidated.map(row => row.nodeId)),
     preservedNodeIds: plan.preservedNodeIds });
 }

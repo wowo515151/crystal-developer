@@ -247,6 +247,18 @@ test('dependency explanation names the exact port and separates byte-only edits 
   assert.match(valueExplanation.explanation, /Pair\.projection/u);
   assert.doesNotMatch(JSON.stringify(valueExplanation), /2\.25|sourceText|fixture input/iu);
 
+  const changedSelection = structuredClone(previous);
+  changedSelection.selection = { ...changedSelection.selection, siteId: 'site-2', orbital: 's' };
+  const selectionExplanation = await explainInspectedBandProjectionChange(previous, changedSelection);
+  assert.equal(selectionExplanation.exportDigestChanged, false);
+  assert.equal(selectionExplanation.inspectionChanged, true);
+  assert.equal(selectionExplanation.selectionChanged, true);
+  assert.equal(selectionExplanation.selectedRawValueChanged, true);
+  assert.deepEqual(selectionExplanation.invalidatedNodeIds, ['Projection', 'Pair']);
+  assert.deepEqual(selectionExplanation.preservedNodeIds, ['Energy']);
+  assert.match(selectionExplanation.explanation, /selected site, orbital or band position changed/u);
+  assert.doesNotMatch(JSON.stringify(selectionExplanation), /0\.5|2\.2|sourceText|site-2|px/iu);
+
   const byteOnly = structuredClone(changedValue);
   byteOnly.sourceText += '\n';
   byteOnly.expected.exportSHA256 = hash(byteOnly.sourceText);
@@ -257,6 +269,20 @@ test('dependency explanation names the exact port and separates byte-only edits 
   assert.deepEqual(byteExplanation.preservedNodeIds, ['Energy']);
   assert.match(byteExplanation.explanation, /exact export bytes changed/u);
   assert.doesNotMatch(JSON.stringify(byteExplanation), /2\.25|sourceText|fixture input/iu);
+
+  const energyOnly = structuredClone(study.requests.energy);
+  delete energyOnly.expected.sourcePoint;
+  const energySelection = structuredClone(energyOnly);
+  energySelection.selection = { ...energySelection.selection, bandIndex: 0 };
+  const energyExplanation = await explainInspectedBandProjectionChange(energyOnly, energySelection);
+  assert.equal(energyExplanation.inputPort, 'Energy.request');
+  assert.equal(energyExplanation.projectionAvailableBefore, false);
+  assert.equal(energyExplanation.projectionAvailableAfter, false);
+  assert.equal(energyExplanation.selectedRawValueChanged, false);
+  assert.deepEqual(energyExplanation.invalidatedNodeIds, ['Energy', 'Pair']);
+  assert.deepEqual(energyExplanation.preservedNodeIds, ['Projection']);
+  assert.match(energyExplanation.explanation, /site projection values are unavailable/u);
+  assert.doesNotMatch(JSON.stringify(energyExplanation), /sourceText|energyEV|\b2\b/iu);
 
   const tampered = structuredClone(byteOnly);
   tampered.sourceText += 'tampered';
