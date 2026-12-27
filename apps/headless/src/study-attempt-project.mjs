@@ -42,6 +42,11 @@ async function checkMetadata(record) {
 }
 
 export async function inspectStudyAttemptRecords(records) {
+  const { entries } = await inspectHistory(records);
+  return freeze({ entries, authority: 'none', executed: false, resumeAllowed: false });
+}
+
+async function inspectHistory(records) {
   inspectJson(records, { maxBytes: 8 *  1024 * 1024, maxDepth: 64, maxNodes: 200000,
     maxArrayLength: 10000, maxProperties: 1024 });
   check(Array.isArray(records) && records.length <= 1000);
@@ -49,10 +54,12 @@ export async function inspectStudyAttemptRecords(records) {
   check(selected.length <= 32, 'RESOURCE_LIMIT');
   // Snapshot the entire chosen set before the first asynchronous digest.
   const snapshot = JSON.parse(JSON.stringify(selected));
-  const entries = [], seen = new Map();
+  const entries = [], seen = new Map(), claims = [];
   for (const raw of snapshot) {
     try {
       const record = await checkMetadata(raw);
+      // Ambiguity prevents display, but cannot release an existing attempt for reuse.
+      claims.push(record);
       const key=canonical([record.binding.studyId,record.binding.attemptId]);
       const prior=seen.get(key);
       if (prior!==undefined) {
@@ -64,7 +71,7 @@ export async function inspectStudyAttemptRecords(records) {
       }
     } catch { entries.push({ status: 'invalid' }); }
   }
-  return freeze({ entries, authority: 'none', executed: false, resumeAllowed: false });
+  return { entries, claims };
 }
 
 function current(session, projectId, revision, isSelected) {
@@ -88,13 +95,12 @@ export async function saveStudyAttempt(session, priorReceipt, projectId, revisio
   const receipt = JSON.parse(JSON.stringify(priorReceipt));
   const inspected = await inspectBoundStudySettlement(receipt);
   check(current(session, projectId, revision, isSelected), 'STALE_STUDY');
-  const previous = await inspectStudyAttemptRecords(session.document.authoredRecords);
-  const valid = previous.entries.filter(entry => entry.status === 'integrity-checked-untrusted').map(entry => entry.record);
-  check(previous.entries.length < 32, 'RESOURCE_LIMIT');
-  check(!valid.some(row => row.recordedSHA256 === inspected.settlementSHA256), 'DUPLICATE');
-  check(!valid.some(row => row.binding.studyId === receipt.expectedBinding.studyId
+  const { entries, claims } = await inspectHistory(session.document.authoredRecords);
+  check(entries.length < 32, 'RESOURCE_LIMIT');
+  check(!claims.some(row => row.recordedSHA256 === inspected.settlementSHA256), 'DUPLICATE');
+  check(!claims.some(row => row.binding.studyId === receipt.expectedBinding.studyId
     && row.binding.attemptId === receipt.expectedBinding.attemptId), 'DUPLICATE');
-  check(!valid.some(row => row.binding.studyId === receipt.expectedBinding.studyId && row.baseRevision >= revision), 'STALE_STUDY');
+  check(!claims.some(row => row.binding.studyId === receipt.expectedBinding.studyId && row.baseRevision >= revision), 'STALE_STUDY');
   const body = { kind, version: 2, projectId, baseRevision: revision, binding: receipt.expectedBinding,
     recordedSHA256: inspected.settlementSHA256, cancelled: inspected.cancelled,
     rows: inspected.rows.map(row => ({ id: row.id, status: row.status, phase: row.phase, artifactSHA256: row.artifactSHA256 })) };

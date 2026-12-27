@@ -79,6 +79,23 @@ test('rejects invalid, duplicate, stale and deselected attempts while allowing a
   assert.equal((await inspectStudyAttemptRecords(staleDigest)).entries.at(-1).status, 'invalid');
 });
 
+test('two hidden copies still reserve the attempt during a project write', async () => {
+  const session = await project();
+  const projectId = session.state.project.id;
+  const first = receipt();
+  await saveStudyAttempt(session, first, projectId, 1, () => true);
+  const stored = session.document.authoredRecords.at(-1);
+  await session.save({ ...session.document, authoredRecords: [stored, stored] });
+  const revision = session.state.project.revision;
+  await assert.rejects(saveStudyAttempt(session, first, projectId, revision, () => true), { code: 'DUPLICATE' });
+  assert.equal(session.state.project.revision, revision);
+  assert.equal(session.document.authoredRecords.length, 2);
+  const next = await saveStudyAttempt(session, receipt('attempt-2'), projectId, revision, () => true);
+  assert.equal(next.readback, 'verified-untrusted');
+  const history = await inspectStudyAttemptRecords(session.document.authoredRecords);
+  assert.deepEqual(history.entries.map(row => row.status), ['invalid', 'invalid', 'integrity-checked-untrusted']);
+});
+
 test('export cancellation observed after package sealing returns no package', async () => {
   const session = await project();
   let reads = 0;

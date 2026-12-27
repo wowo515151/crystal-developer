@@ -8,7 +8,10 @@ Each row holds a status, dispatch phase and optional artifact digest. The
 writer omits node values, operator receipts, private database pins and bodies.
 On reopen the reader reconstructs the settlement metadata and reruns
 `inspectBoundStudySettlement`. Changing a row and rehashing only its outer
-envelope fails this check. Repeated attempt identities withhold both copies.
+envelope fails this check. Repeated attempt identities withhold all copies.
+Each copy that passes the integrity checks still reserves its attempt ID
+within the study and its settlement digest. A fresh attempt can be saved
+while the ambiguous rows stay hidden.
 Even a valid record has status `integrity-checked-untrusted` and grants no
 execution, import, storage or recovery authority.
 
