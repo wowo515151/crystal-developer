@@ -427,6 +427,12 @@ $group = @(
 node apps/headless/commands/materials-project-band-custody.mjs --pair-summary @group @group
 ```
 
+This example supplies the same five files twice. Two `inspected` entries
+count successful input slots. They can describe one calculation with one
+method. Before claiming independent methods or distinct physical phases,
+check the original calculation records and structures. For a projection
+claim, also check the selected slice and axis order in the full evidence.
+
 It takes the same ten explicit paths in two five-file groups, applies the
 same independent one MiB limit and custody inspection to each group, and
 returns only each slot's `inspected` or `unavailable` status. An unavailable
