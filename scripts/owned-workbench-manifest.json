@@ -1443,7 +1443,11 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "sha256": "1b4cf6be3a27f151e12f8cddc4361f0f95914df73fa17004a040e372499cdde7"
+      "sha256": "ac0ca2cd54a5f65450f4dbf415efdbb97fe023bc914ba0e5de05eb87e10d99b2"
+    },
+    {
+      "path": "apps/web/owned-workbench/retained-selection-controls.mjs",
+      "sha256": "1e025c8d971a7b03031522096aa126b5f442b6961c8f03e9b19d0902856933d6"
     },
     {
       "path": "apps/web/owned-workbench/electron-motion-inspector.mjs",

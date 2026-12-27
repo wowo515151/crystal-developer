@@ -675,9 +675,15 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "gitBlob": "2634d94d0ba8ede1bb1f0887bcdb8c4be0ba1b70",
-      "sha256": "a93d5a035ae78471f2bb95052777f617f4e568d48a9280a4d29874600f5b389b",
-      "bytes": 144628
+      "gitBlob": "2c4258bd2bc7ee11e8c675e780607ff8124fd71c",
+      "sha256": "ac0ca2cd54a5f65450f4dbf415efdbb97fe023bc914ba0e5de05eb87e10d99b2",
+      "bytes": 145508
+    },
+    {
+      "path": "apps/web/owned-workbench/retained-selection-controls.mjs",
+      "gitBlob": "ca7fc06a41872ade55878070ee937376a2f7f7be",
+      "sha256": "1e025c8d971a7b03031522096aa126b5f442b6961c8f03e9b19d0902856933d6",
+      "bytes": 447
     },
     {
       "path": "apps/web/owned-workbench/sapphire-absorption-example.mjs",
@@ -2751,9 +2757,9 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "2d589bfed306c4bb06b9d8c41d968c74d7995e00",
-      "sha256": "c78fcc05fe53d05359f174cff967b34737a32e3ee5f2a5ce69fc691d8a6f69a3",
-      "bytes": 72505
+      "gitBlob": "ca1214ab6ee4bfaeb4ecaa0860757c2bc5749bf0",
+      "sha256": "c82702845fe9ec0f2ded749f0504b4ddf320508f4e5bd563e7ec067a92bda5f6",
+      "bytes": 72675
     },
     {
       "path": "scripts/pdwf-metadata-screen.mjs",

@@ -11,6 +11,7 @@ import { canonical } from '../../../packages/imports/src/json.ts';
 import { bindInversionPanel } from './motion-inversion-panel.mjs';
 import { sha256Text } from '../../../packages/chains/src/sha256.ts';
 import { retainedElectronicMethod, queryRetainedElectronicCandidates, searchRetainedElectronicRows } from '../../../packages/data/src/retained-electronic-candidates.ts';
+import { syncRetainedSelectionActions } from './retained-selection-controls.mjs';
 import { assessRetainedElectronicEligibility } from '../../../packages/data/src/retained-electronic-eligibility.ts';
 import { chooseRetainedElectronicOutput } from '../../../packages/data/src/retained-electronic-chooser.ts';
 import { inspectPeriodicOrbitalCoverage } from '../../../packages/sdk/src/periodic-orbital-coverage.mjs';
@@ -499,7 +500,8 @@ export function mountRetainedPlaneView(root, host) {
     clearEligibilityHints();
     el('eligibility-report').textContent = '';
     el('eligibility-status').textContent = 'Selection changed. Run an explicit eligibility inspection.';
-    el('inspect-eligibility').disabled = !el('structure').value;
+    syncRetainedSelectionActions({ structureId: el('structure').value, choices,
+      inspectCell: el('inspect-cell'), inspectEligibility: el('inspect-eligibility') });
     el('export-eligibility').disabled = true;
     if (el('comparison-export')) el('comparison-export').value = '';
     el('preview').textContent = ''; el('result').textContent = ''; el('run').disabled = true; el('save').disabled = true; };
@@ -1613,7 +1615,8 @@ export function mountRetainedPlaneView(root, host) {
     el('basis-reference').value = '';
     el('cell').hidden = true;
     for (const part of ['cell-title','cell-origin','cell-rows','cell-sites','cell-source']) el(part).replaceChildren();
-    el('inspect-cell').disabled = !el('structure').value;
+    syncRetainedSelectionActions({ structureId: el('structure').value, choices,
+      inspectCell: el('inspect-cell'), inspectEligibility: el('inspect-eligibility') });
     el('inspect-periodic-coverage').disabled = true;
   }
   function appendRow(body, label, values) {
@@ -1864,7 +1867,6 @@ export function mountRetainedPlaneView(root, host) {
       listed + ' exact-record filename candidates for ' + retainedElectronicMethod + '. 0 electronic models admitted.';
     const select = el('structure');
     select.replaceChildren(new Option('Select a retained structure', ''));
-    el('inspect-eligibility').disabled = true;
     for (const item of matches) {
       const label = item.formula + ' · ' + item.id + ' · ' + item.sites + ' sites';
       select.add(new Option(label, item.structureId));
@@ -1872,6 +1874,8 @@ export function mountRetainedPlaneView(root, host) {
     // Filtering invalidates the inspected result, but keeps the exact selected
     // record when it remains in the filtered catalogue.
     if (matches.some(item => item.structureId === previousSelection)) select.value = previousSelection;
+    syncRetainedSelectionActions({ structureId: select.value, choices: matches,
+      inspectCell: el('inspect-cell'), inspectEligibility: el('inspect-eligibility') });
     describeElectronicSource();
     status(matches.length ? matches.length + ' structures. Choose a source ID and check the plane indices. The 12-site limit applies to plane geometry only.'
       : 'No structures match the current filters.');
@@ -1896,8 +1900,8 @@ export function mountRetainedPlaneView(root, host) {
     el('wtb-count').textContent = '';
     el('record-query').value = '';
     el('structure').replaceChildren(new Option('Select a retained structure', ''));
-    el('inspect-eligibility').disabled = true;
-    el('inspect-eligibility').disabled = true;
+    syncRetainedSelectionActions({ structureId: '', choices,
+      inspectCell: el('inspect-cell'), inspectEligibility: el('inspect-eligibility') });
     el('export-eligibility').disabled = true;
     el('eligibility-report').textContent = '';
     el('eligibility-status').textContent = 'Load the retained catalogue and select a record.';
@@ -2025,7 +2029,8 @@ export function mountRetainedPlaneView(root, host) {
     if (projection && projection.selection.structure.id !== el('structure').value) resetCell();
     for (const row of coverage) delete row.historyComparison;
     listCoverage();
-    el('inspect-cell').disabled = !el('structure').value;
+    syncRetainedSelectionActions({ structureId: el('structure').value, choices,
+      inspectCell: el('inspect-cell'), inspectEligibility: el('inspect-eligibility') });
     status('Selection changed. Run explicitly.'); };
   async function save() {
     const shown = displayed;

@@ -127,7 +127,8 @@ example, both TiO2 cells have six sites. Choose JVASP-104 or JVASP-5 by its
 source ID. A formula and site count alone cannot identify the cell.
 Changing a filter clears the previous calculation. If the exact source ID
 still matches, the selector keeps that record selected and refreshes its
-reference-only source details; if it no longer matches, selection clears.
+reference-only source details, and its cell and eligibility checks remain
+available; if it no longer matches, selection clears and both checks disable.
 Select **All formulas**
 and **All structures** to see all 28 records. The plane calculation accepts at most 12 sites.
 
