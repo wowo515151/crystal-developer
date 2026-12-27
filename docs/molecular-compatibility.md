@@ -66,3 +66,27 @@ the supplied input from the page.
 The browser planner uses WebCrypto for the pinned SHA-256 check. The serialized
 SDK/headless interface accepts no caller-provided `signal`; cancellation comes
 only from the host-owned abort signal.
+
+## Reproduce the existing discovery and holdout inventory report
+
+Run `node scripts/report-molecular-compatibility-cohorts.mjs` from `.source`.
+It reads the existing ordered retained-CID inventory and the exact locally
+pinned eight-row summary, then compares the SDK and headless interfaces for
+each existing cohort. It emits a count-only report with source pins and no CIDs,
+record labels, query text or source values. Save stdout to
+`docs/verification/molecular-cohort-compatibility-20261227.json` to retain the
+reproducible evidence.
+
+Each existing retained-CID group has three requests. All six are
+`SOURCE_RECORD_UNAVAILABLE` in this particular pinned summary; none is
+retrieved or eligible through either interface. This reports local summary
+coverage and does not establish that a provider lacks those records. The
+separate discovery and holdout query inventories contain sixteen textual
+queries each. They remain unsearched and are not converted to CIDs. The
+holdout selection group is an accounting control, not an independent
+scientific holdout. No query class, molecule label or CID is copied into the
+report.
+
+The focused regression is `node --test
+tests/molecular-cohort-compatibility-report.test.mjs`. It checks source pins,
+cohort order, count-only output, first-failure counts, and SDK/headless parity.

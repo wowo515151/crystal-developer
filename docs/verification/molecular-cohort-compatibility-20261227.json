@@ -1,0 +1,137 @@
+{
+  "schema": "crystaldeveloper.molecular-cohort-compatibility-report@1",
+  "scope": "Count-only read-only compatibility projection for existing ordered CID inventories against the exact locally pinned retained summary.",
+  "referencePins": {
+    "cohortInventory": {
+      "path": "tests/fixtures/molecular-selection-cohorts.json",
+      "sha256": "bd89b69ee2473b01d1d279f81872e967ad4f669e28f59b3d3382514adfb9d4f3"
+    },
+    "retainedSummary": {
+      "path": ".runtime/molecular-identity-structure-followup-20261226-v3/receipt.json",
+      "sha256": "8c32dd81e4c0e1167a03fe6f4ce6ebcf7192476ae732b3da013745fe8da64b4e",
+      "sourceCommit": "ec8b42078a0cbb4b42daf805cf8879a01eacc13c",
+      "distinctSummaryRows": 8
+    },
+    "planner": {
+      "path": "packages/chains/src/molecular-compatibility.mjs",
+      "sha256": "98c74217f6b5199e55cb6a237443327f0be01c7a7930fe7f92df5aee075ff06d"
+    },
+    "selectionValidator": {
+      "path": "packages/chains/src/molecular-cohort-accounting.mjs",
+      "sha256": "593c2aaac95abe1b044102b67509fb2ae17145232a2c6bb15cc68ea2b52702d5"
+    },
+    "sdk": {
+      "path": "packages/sdk/src/molecular-compatibility.mjs",
+      "sha256": "b64810bddd5fbbd90dc89dc006c5dff5c7443527cf5959c4f2c69bec74dc6e4a"
+    },
+    "headless": {
+      "path": "apps/headless/commands/molecular-compatibility.mjs",
+      "sha256": "cae1d0302bb4f3464c51ff78cfe7304e9c86dc61158f81b50ddb51a80ae22d17"
+    },
+    "reporter": {
+      "path": "scripts/report-molecular-compatibility-cohorts.mjs",
+      "sha256": "25e933dc015fc0a0c09350de42724aaef33e97b57bd982127e651a8cca4c3536"
+    }
+  },
+  "orderedCohorts": [
+    {
+      "cohortClass": "discovery",
+      "role": "previously-observed-selection-inventory",
+      "requestCount": 3,
+      "counts": {
+        "requested": 3,
+        "retrieved": 0,
+        "dimensions": {
+          "2d": 0,
+          "3d": 0,
+          "unknown": 0
+        },
+        "identityMatched": 0,
+        "identityConflicts": 0,
+        "eligible": 0,
+        "attempted": 0,
+        "completed": 0,
+        "dispositions": {
+          "completed": 0,
+          "duplicate": 0,
+          "unavailable": 3,
+          "ineligible": 0,
+          "identity-conflict": 0,
+          "unsupported": 0,
+          "software-failure": 0,
+          "cancelled": 0,
+          "pending": 0
+        },
+        "firstFailures": {
+          "SOURCE_RECORD_UNAVAILABLE": 3
+        }
+      },
+      "interfaces": [
+        "sdk.planMolecularCompatibility",
+        "headless.molecular-compatibility.inspect"
+      ],
+      "sdkHeadlessParity": true
+    },
+    {
+      "cohortClass": "holdout",
+      "role": "accounting-control-only; not an independent scientific holdout",
+      "requestCount": 3,
+      "counts": {
+        "requested": 3,
+        "retrieved": 0,
+        "dimensions": {
+          "2d": 0,
+          "3d": 0,
+          "unknown": 0
+        },
+        "identityMatched": 0,
+        "identityConflicts": 0,
+        "eligible": 0,
+        "attempted": 0,
+        "completed": 0,
+        "dispositions": {
+          "completed": 0,
+          "duplicate": 0,
+          "unavailable": 3,
+          "ineligible": 0,
+          "identity-conflict": 0,
+          "unsupported": 0,
+          "software-failure": 0,
+          "cancelled": 0,
+          "pending": 0
+        },
+        "firstFailures": {
+          "SOURCE_RECORD_UNAVAILABLE": 3
+        }
+      },
+      "interfaces": [
+        "sdk.planMolecularCompatibility",
+        "headless.molecular-compatibility.inspect"
+      ],
+      "sdkHeadlessParity": true
+    }
+  ],
+  "queryCohorts": [
+    {
+      "cohortClass": "discovery",
+      "status": "predeclared-unverified-search-queries",
+      "queryCount": 16,
+      "compatibilityRequests": 0,
+      "reason": "QUERY_TEXT_IS_NOT_IDENTITY"
+    },
+    {
+      "cohortClass": "holdout",
+      "status": "predeclared-unverified-search-queries",
+      "queryCount": 16,
+      "compatibilityRequests": 0,
+      "reason": "QUERY_TEXT_IS_NOT_IDENTITY"
+    }
+  ],
+  "limitations": [
+    "No CID, record label, query text, source value, or per-record row is included in this report.",
+    "Every existing retained-CID request is unavailable in the pinned summary; this is local summary coverage, not a claim that a provider has no matching record.",
+    "The two textual query cohorts remain unsearched and are not mapped to CID requests.",
+    "The holdout CID group is an accounting control only, not an independent scientific holdout.",
+    "The retained summary has aggregate rights evidence only. No item-specific reuse permission, method eligibility, attempt, or completion is established."
+  ]
+}
