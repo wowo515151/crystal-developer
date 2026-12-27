@@ -133,15 +133,23 @@ async function executeGraph<D extends GraphDefinition, I, V extends 1 | 2>(plan:
               sharedSignal.removeEventListener('abort', stop);
               taskSignal.removeEventListener('abort', stop);
             }
-            const { value, receipt } = outcome;
             const check = () => {
               checkDeadline();
               if (sharedSignal.aborted || taskSignal.aborted || runSignal.aborted)
                 throw Object.assign(new Error('Cancelled'), { code: 'CANCELLED' });
             };
             check();
-            const bytes = bounds ? inspectJson({ value, receipt }, { maxBytes: bounds.maxArtifactBytes,
-              maxDepth: bounds.maxArtifactDepth, maxNodes: 20000, maxArrayLength: 1024, maxProperties: 64 }).bytes : 0;
+            const artifactLimits = bounds ? { maxBytes: bounds.maxArtifactBytes,
+              maxDepth: bounds.maxArtifactDepth, maxNodes: 20000, maxArrayLength: 1024, maxProperties: 64 }
+              : { maxBytes: 16777216, maxDepth: 64, maxNodes: 100000, maxArrayLength: 100000, maxProperties: 4096 };
+            const bytes = inspectJson(outcome, artifactLimits).bytes;
+            // Capture before hashing yields to WebCrypto. An operator may keep
+            // and mutate its returned objects after its promise resolves.
+            const captured = JSON.parse(canonical({ value: outcome.value, receipt: outcome.receipt })) as {
+              value: unknown; receipt: unknown;
+            };
+            const { value, receipt } = captured;
+            inspectJson(captured, artifactLimits);
             const sha256 = await hash(value); check();
             if (bounds) {
               if (bytes > bounds.maxTotalArtifactBytes - retainedBytes)
