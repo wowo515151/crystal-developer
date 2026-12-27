@@ -1,0 +1,40 @@
+# Save and reopen an inspected band study
+
+Run the local, fixture-only example from `.source` with Node 24:
+
+```sh
+node --input-type=module -e "import { loadInspectedBandStudy } from './examples/inspected-band-study.mjs'; const study = await loadInspectedBandStudy(); console.log((await study.projectInput(study.requests.projection)).energyEV); console.log((await study.projectInput(study.requests.energy)).projectionGap);"
+```
+
+The example reads the fabricated [projected slice](../examples/materials-project-bands-synthetic-slice.json)
+and its independent [receipt](../examples/materials-project-bands-synthetic-receipt.json).
+It constructs a projection-free sibling from those documented fixture bytes and
+pins that sibling's exact export digest plus its method, source and rights record
+digests independently. Neither request has provider credentials or network access.
+
+The test [inspected-band-study.test.mjs](../tests/inspected-band-study.test.mjs)
+uses the existing SDK band reader and checkpointed study host. It changes one
+fabricated projection value and its independent source pins, then separately
+adds a trailing newline to show the export-digest-only case. Trusted recovery
+uses independently held checkpoint custody. A denied live reuse of the energy
+sibling leaves its artifact unavailable while the projected branch result
+survives. Successful recovery reuses the unchanged energy sibling; its ordered
+results and dependent summary match a clean run. The summary compares the two
+supplied energies and carries the projection gap. Both band results remain
+caller supplied values: raw projection is not normalized, source and rights
+are not verified, and no physical qualification is claimed.
+
+The test saves settlement metadata through the owned project store. Whole
+project export requests permission both before preparation and for the exact
+package digest before release. The archive retains prior project revisions,
+so inspect what it contains before approving that export. The SDK input strings
+and native checkpoint custody are not written into study metadata. Reopening
+only inspects package structure and settlement integrity; it supplies no
+authority to execute or resume a study. A denied whole project release fails
+closed.
+
+Run the focused integration checks from `.source`:
+
+```sh
+node --test tests/inspected-band-study.test.mjs tests/study-project-recovery.test.mjs tests/materials-project-bands.test.mjs
+```

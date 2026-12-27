@@ -1,0 +1,54 @@
+{
+  "expected": {
+    "materialId": "mp-149",
+    "taskId": "mp-987654321",
+    "structureSHA256": "903f361a38f82e1bbe1cda56ec57582177d7ef343b503639bffb6fd2d8416876",
+    "exportSHA256": "ebe0ec93002144b2b605c6b8befcb159b7799a1ac79212023197a971bec15156",
+    "methodSHA256": "3fded102fb5c0ec20149e66645afedf20c567edcf7c3205cb09c8266cd1088ea",
+    "sourceSHA256": "fe8b7f7e35b4487ffacb171c57e0d9a0135b0ef5d0e6c1981978b2f37a592b60",
+    "rightsSHA256": "c05e40fa8b60b6f8ef4b7d53a0ce8c1cec5ba249f5fda7837b0e6d13159c6064",
+    "sourcePoint": {
+      "spin": "nonpolarized",
+      "sampling": "line",
+      "bandIndex": 14,
+      "kIndex": 58,
+      "kFractional": [
+        0,
+        0,
+        0
+      ],
+      "energyEV": 2,
+      "energyZero": "original-file-zero"
+    },
+    "sourceChecks": [
+      {
+        "siteId": "site-3",
+        "siteIndex": 2,
+        "sourceSiteIndex": 9,
+        "orbital": "px",
+        "orbitalIndex": 1,
+        "sourceOrbitalIndex": 3,
+        "energyEV": 2,
+        "rawValue": 2.2
+      },
+      {
+        "siteId": "site-2",
+        "siteIndex": 1,
+        "sourceSiteIndex": 2,
+        "orbital": "s",
+        "orbitalIndex": 0,
+        "sourceOrbitalIndex": 0,
+        "energyEV": 2,
+        "rawValue": 0.5
+      }
+    ],
+    "projectorDefinition": "Synthetic site-orbital table with overlapping contributions and arbitrary raw weights."
+  },
+  "selection": {
+    "spin": "nonpolarized",
+    "bandIndex": 1,
+    "kIndex": 2,
+    "siteId": "site-3",
+    "orbital": "px"
+  }
+}

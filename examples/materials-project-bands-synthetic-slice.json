@@ -1,0 +1,155 @@
+{
+  "schema": "mp-projected-band-slice@1",
+  "materialId": "mp-149",
+  "taskId": "mp-987654321",
+  "structureSHA256": "903f361a38f82e1bbe1cda56ec57582177d7ef343b503639bffb6fd2d8416876",
+  "methodSHA256": "3fded102fb5c0ec20149e66645afedf20c567edcf7c3205cb09c8266cd1088ea",
+  "sourceSHA256": "fe8b7f7e35b4487ffacb171c57e0d9a0135b0ef5d0e6c1981978b2f37a592b60",
+  "rightsSHA256": "c05e40fa8b60b6f8ef4b7d53a0ce8c1cec5ba249f5fda7837b0e6d13159c6064",
+  "sampling": "line",
+  "spin": "nonpolarized",
+  "coordinateConvention": "fractional-reciprocal-includes-2pi",
+  "energyUnit": "eV",
+  "energyZero": "original-file-zero",
+  "siteIds": [
+    "site-1",
+    "site-2",
+    "site-3"
+  ],
+  "orbitals": [
+    "s",
+    "px"
+  ],
+  "kpoints": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      0.5,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0
+    ]
+  ],
+  "bands": {
+    "1": [
+      [
+        -3,
+        -2,
+        -3
+      ],
+      [
+        2,
+        4,
+        2
+      ]
+    ]
+  },
+  "projections": {
+    "1": [
+      [
+        [
+          [
+            0.25,
+            0.5,
+            0.75
+          ],
+          [
+            0.2,
+            0.4,
+            1
+          ]
+        ],
+        [
+          [
+            0.25,
+            0.5,
+            0.75
+          ],
+          [
+            0.2,
+            0.4,
+            1.1
+          ]
+        ],
+        [
+          [
+            0.25,
+            0.5,
+            0.75
+          ],
+          [
+            0.2,
+            0.4,
+            1.2
+          ]
+        ]
+      ],
+      [
+        [
+          [
+            0.25,
+            0.5,
+            0.75
+          ],
+          [
+            0.2,
+            0.4,
+            2
+          ]
+        ],
+        [
+          [
+            0.25,
+            0.5,
+            0.75
+          ],
+          [
+            0.2,
+            0.4,
+            2.1
+          ]
+        ],
+        [
+          [
+            0.25,
+            0.5,
+            0.75
+          ],
+          [
+            0.2,
+            0.4,
+            2.2
+          ]
+        ]
+      ]
+    ]
+  },
+  "sourceIndices": {
+    "bands": [
+      10,
+      14
+    ],
+    "kpoints": [
+      12,
+      13,
+      58
+    ],
+    "sites": [
+      7,
+      2,
+      9
+    ],
+    "orbitals": [
+      0,
+      3
+    ]
+  },
+  "projectorDefinition": "Synthetic site-orbital table with overlapping contributions and arbitrary raw weights."
+}
