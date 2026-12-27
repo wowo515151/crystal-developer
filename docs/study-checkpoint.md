@@ -23,8 +23,11 @@ The host provides three functions.
   action, either `reuse` or `execute`. Require an explicit true. Check the supplied
   node, attempt, binding and any prior artifact digest. A denial leaves independent
   branches available. An imported authorization flag is invalid.
-* `invoke(node, parents, signal)` runs the existing bounded implementation only for
+* `invoke(node, parents, signal, ports)` runs the existing bounded implementation only for
   an authorized missing result. A restored value retains its historical receipt.
+  Use `ports` for the node's direct named inputs, keyed by port. The host receives
+  the same frozen object in `authorize` and `invoke`. Parent artifacts stay in
+  `parents`. Do not read values from live form state after dispatch.
   Use the returned reused and dispatched lists for attribution and the settlement
   for final status. Dispatch alone says nothing about completion.
 * `publish(text, custody, previousPin, signal)` controls retention. Verify current
@@ -35,20 +38,28 @@ The host provides three functions.
   If publicationUnconfirmed is true, reconcile storage independently before
   continuing. An unacknowledged publication stops further writes in this attempt.
 
-The checkpoint records successful ancestors once the executor hands their results
-to a dependent node. The host can lose terminal work or an unobserved sibling when
-a process exits. Such work runs again only with authorization. Choose repeatable
-operators. An interrupted external side effect needs independent reconciliation.
+Accepted predecessors are checkpointed before a dependent starts. After settlement,
+the host makes one final serialized checkpoint for every accepted successful row,
+including terminal branches and successes independent of a failed branch. A process
+exit after settlement but before this final write can lose unobserved terminal work.
+Work without a confirmed checkpoint runs again only with authorization. Choose
+repeatable operators. An interrupted external side effect needs independent
+reconciliation.
+The returned `terminalRetention` is `stored`, `not-needed`, `unconfirmed`,
+`bounded-overflow` or `cancelled`. A bounded overflow keeps the accepted settlement
+available and reports that terminal retention exceeded the checkpoint reader's
+wire limit. `publicationUnconfirmed` separately reports an ambiguous host write.
 Changed study inputs, source, method, runtime, environment or permission identities
 require a fresh decision. Use the existing invalidation planner for edited studies.
 
 Run `node tests/study-checkpoint.test.mjs` from the source checkout. A synthetic writer
-exits with code 73 between parent and child work. A separate reader uses a fixed
+exits with code 73 after a predecessor checkpoint. A separate reader uses a fixed
 receipt, compares all outputs with a clean study, and tests a second recovery,
 a same-depth substitution, missing ancestry, denied reuse, storage refusal and
-cancellation. Native and agent readers agree on the restored settlement and grant
-no execution authority. Two parallel branches share one parent save. The example
-uses a pipe and synthetic labels.
+cancellation. It also checks denied joins, terminal sibling recovery, aggregate
+artifact limits and late cancellation during the final write. Native and agent
+readers agree on the restored settlement and grant no execution authority. The
+example uses synthetic labels.
 
 ## Native SQLite storage
 
@@ -116,6 +127,28 @@ exited before the body commit, the slot stays held for independent review.
 Never infer success from an older body, clear a pending pin or retry
 automatically. Continue with a fresh attempt ID and recheck permissions.
 
+If the writer has stopped and the native host independently retained its
+exact attempted checkpoint bytes, a reviewed repair can call
+`guarded.restorePending(text, predecessor, signal)`. Use the previous
+confirmed custody from the trusted host. Pass explicit `null` only for a known
+empty slot. The private ledger selects the destination attempt and digest.
+The predecessor guards replacement of the stored body, including a save
+within the same attempt. A stale predecessor, edited text, confirmed receipt
+or changed reservation refuses the repair. The host needs explicit
+`restore-pending-body`, publication, read, reconciliation and confirmation
+permissions. An archive cannot select the slot or supply independent custody.
+
+Repair installs bytes only. If confirmation fails after the body lands, use
+ordinary reconciliation after review. If the independent copy is unavailable,
+keep the hold. Protect any separately retained copy like the private database
+and exclude it from portable exports. The adapter creates no extra backup.
+
+The [interrupted writer checks](../tests/study-pending-repair.test.mjs) stop
+a separate synthetic writer after the ledger commit but before the first body
+insert, a same-attempt update and a replacement attempt. They cover denied
+access, cancellation, tampering, stale predecessors, lost confirmation and
+rejection of a second repair.
+
 The [process test](../tests/study-checkpoint-sqlite.test.mjs) exits after
 committing the first silicon inventory row and before confirming its pin.
 A new connection recovers that row using the ledger, without a reference
@@ -136,3 +169,28 @@ authorization. It compares the selected JVASP-1002 Cell artifact and every
 ordered result and requested output with a clean run. This is a bounded
 project-pack inventory and process-exit proof; it makes no power-loss, solver
 restart, production custody or scientific qualification claim.
+
+## Trusted input edit recovery
+
+The default restore remains strict: an edited plan input digest fails the checkpoint binding. A native host can opt in by providing `authenticateInputRebind`. It must return the independently authenticated prior `preflight` and `owner`, or no result to keep the strict refusal. The adapter verifies the prior definition and input digests, identical admitted definition and node order, same study/source/method/runtime/environment/permission scope, prior attempt ID, checkpoint text and independently held checkpoint pin. The input digest must differ; all other binding fields stay fixed.
+
+The adapter compares canonical values in the actual old and new `preflight.inputs`, derives changed input names, and calls the shared invalidation planner with descendant scope. It ignores any change descriptions returned by the callback or included in the resume packet. It retains only authenticated completed rows outside the invalidation set; every retained row still receives a fresh native `authorize` call. Changed branches and their descendants run through the shared bounded executor. No operator or caller supplied flag grants the callback's authority; the host callback must obtain prior evidence from independent native custody.
+
+The adapter captures the checkpoint text and custody together before hashing.
+Malformed or substituted records and permission changes are refused before
+the native lookup. The callback receives the cancellation signal as its
+second argument. It must use the retained preflight corresponding to that
+captured pin and must not fetch a replacement during lookup.
+
+`inputRevision` is null on a fresh or unchanged run. After an authorized edit
+it gives the prior custody, both input digests, changed input names, affected
+nodes with their reasons and the independently eligible saved rows. This is
+also available to the host authorization check. Only `reused` records actual
+approved reuse. The prior receipt is private bookkeeping. Keep the native
+report outside portable packages.
+
+The two-branch control changes an input, compares each result to a clean run,
+then denies reuse of an unchanged branch. The new branch stays available
+and the denied branch and its child supply no outputs. Further controls
+change the receipt during an asynchronous lookup and edit the form during
+authorization. Both preserve the original captured values.

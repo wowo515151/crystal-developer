@@ -4,6 +4,7 @@ import { inspectJson } from '../../contracts/src/json.ts';
 import { canonical, freeze, hash, object, parseJSON } from '../../imports/src/json.ts';
 import { sha256Text } from './sha256.ts';
 import { executeBoundStudy } from './study-settlement.ts';
+import { checkMultiChainNodeRetention, planMultiChainInvalidation } from './chain-invalidation.ts';
 
 const digest = value => sha256Text(canonical(value));
 const check = (ok, code = 'INVALID_CHECKPOINT') => {
@@ -17,16 +18,17 @@ const active = signal => check(!signal?.aborted, 'CANCELLED');
 
 // The expected pin and original attempt ID come from independent native custody.
 // Capture them before the first await. Never accept a pin embedded in the text.
-async function restore(text, custody, binding, plan, currentAttemptId) {
+async function restore(text, custody, plan, currentAttemptId) {
   const saved = new Map();
   check(typeof text === 'string' && custody !== undefined);
-  const { attemptId, checkpointSHA256 } = object(clone(custody), ['attemptId', 'checkpointSHA256']);
+  const pin = object(clone(custody), ['attemptId', 'checkpointSHA256']);
+  const { attemptId, checkpointSHA256 } = pin;
   hash(checkpointSHA256);
   check(typeof attemptId === 'string' && /^[a-zA-Z][a-zA-Z0-9_.-]{0,63}$/.test(attemptId)
     && attemptId !== currentAttemptId, 'STALE_ATTEMPT');
   const record = object(parseJSON(text), ['schema', 'binding', 'attemptId', 'completed']);
   check(record.schema === 'study-parent-checkpoint@1' && record.attemptId === attemptId &&
-    canonical(record.binding) === canonical(binding) && text === canonical(record) &&
+    text === canonical(record) &&
     await sha256Text(text) === checkpointSHA256, 'STALE_CHECKPOINT');
   check(Array.isArray(record.completed) && record.completed.length > 0 && record.completed.length <= 16);
   const nodes = new Map(plan.definition.nodes.map(n => [n.id, n]));
@@ -39,24 +41,95 @@ async function restore(text, custody, binding, plan, currentAttemptId) {
     previous = index;
     saved.set(row.id, freeze(row));
   }
-  return saved;
+  return { saved, pin, binding: record.binding };
 }
 
-/** Only settled predecessors seen by the executor are eligible for capture.
- * A crash before a consumer starts can therefore require recomputing a leaf.
+function scopeFor(owner) {
+  const { attemptId, ...scope } = owner;
+  return scope;
+}
+
+async function rebindSaved(restored, previous, owner, plan) {
+  const priorPlan = clone(previous.preflight), priorOwner = clone(previous.owner);
+  object(priorPlan, ['definition', 'inputs', 'order', 'definitionSHA256', 'inputsSHA256']);
+  object(priorOwner, ['studyId', 'attemptId', 'sourceSHA256', 'methodSHA256', 'runtimeSHA256',
+    'environmentSHA256', 'permissionsSHA256']);
+  check(priorOwner.attemptId === restored.pin.attemptId &&
+    canonical(scopeFor(priorOwner)) === canonical(scopeFor(owner)), 'STALE_REBIND');
+  check(canonical(priorPlan.definition) === canonical(plan.definition) &&
+    await digest(priorPlan.definition) === priorPlan.definitionSHA256 &&
+    await digest(priorPlan.inputs) === priorPlan.inputsSHA256 &&
+    canonical(priorPlan.order) === canonical(plan.order) && priorPlan.inputsSHA256 !== plan.inputsSHA256,
+  'STALE_REBIND');
+  const oldBinding = freeze({ ...scopeFor(priorOwner), definitionSHA256: priorPlan.definitionSHA256,
+    inputsSHA256: priorPlan.inputsSHA256 });
+  check(canonical(oldBinding) === canonical(restored.binding), 'STALE_REBIND');
+  check(canonical(Object.keys(priorPlan.inputs).sort()) === canonical(Object.keys(plan.inputs).sort()), 'STALE_REBIND');
+  const changes = Object.keys(plan.inputs).sort().filter(key =>
+    canonical(priorPlan.inputs[key]) !== canonical(plan.inputs[key]))
+    .map(input => ({ input, scope: 'descendants', reason: 'authenticated input value changed' }));
+  const topology = { ...plan.definition, nodes: plan.definition.nodes.map(node => ({ ...node, operator: 'BoundOperator' })) };
+  const invalidation = await planMultiChainInvalidation(topology, changes);
+  const preserved = new Map();
+  for (const [id, row] of restored.saved) {
+    if (invalidation.preservedNodeIds.includes(id)) {
+      checkMultiChainNodeRetention(invalidation, id, invalidation.definitionSHA256);
+      preserved.set(id, row);
+    }
+  }
+  const inputRevision = freeze({
+    previousCustody: restored.pin,
+    previousInputsSHA256: priorPlan.inputsSHA256,
+    currentInputsSHA256: plan.inputsSHA256,
+    changedInputs: changes.map(row => row.input),
+    invalidated: invalidation.invalidated.map(({nodeId,reasons})=>({
+      nodeId, inputs:reasons.map(row=>row.input)
+    })),
+    eligible: plan.order.filter(id=>preserved.has(id))
+  });
+  return { preserved, inputRevision };
+}
+
+/** Predecessors are checkpointed only after executor acceptance. A final
+ * checkpoint adds other accepted successes, including terminal branches. A
+ * process exit before that final save can still lose unobserved terminal work.
  * publish must atomically compare and advance the host's independent receipt.
  * authorize must decide afresh for each operation, including restored rows.
  */
 export async function runCheckpointedStudy(preflight, owner, host, resume = {}, signal, scheduler) {
   active(signal);
   const plan = clone(preflight), attempt = clone(owner);
-  const { invoke, authorize, publish } = host;
+  const { invoke, authorize, publish, authenticateInputRebind } = host;
   check([invoke, authorize, publish].every(fn => typeof fn === 'function'), 'NATIVE_HOST_REQUIRED');
   const { attemptId, ...scope } = attempt;
   const binding = freeze({ ...scope, definitionSHA256: plan.definitionSHA256, inputsSHA256: plan.inputsSHA256 });
   const descriptor = object(resume, Object.keys(resume).length ? ['text', 'custody'] : []);
-  const saved = Object.hasOwn(descriptor, 'text')
-    ? await restore(descriptor.text, descriptor.custody, binding, plan, attemptId) : new Map();
+  let saved = new Map(), inputRevision = null;
+  if (Object.hasOwn(descriptor, 'text')) {
+    const { text, custody } = descriptor;
+    const restored = await restore(text, custody, plan, attemptId);
+    active(signal);
+    if (canonical(restored.binding) === canonical(binding)) saved = restored.saved;
+    else {
+      // Ask for the prior plan only for an input-only edit of authentic bytes.
+      // A caller may mutate its resume descriptor while the host is waiting.
+      check(typeof authenticateInputRebind === 'function', 'STALE_CHECKPOINT');
+      const priorInput = restored.binding?.inputsSHA256;
+      hash(priorInput);
+      check(priorInput !== plan.inputsSHA256 &&
+        canonical({ ...binding, inputsSHA256: priorInput }) === canonical(restored.binding) &&
+        await digest(plan.inputs) === plan.inputsSHA256 && await digest(plan.definition) === plan.definitionSHA256,
+        'STALE_REBIND');
+      active(signal);
+      const prior = await authenticateInputRebind(freeze({ text, custody: restored.pin,
+        currentPlan: plan, currentOwner: attempt }), signal);
+      active(signal);
+      check(prior != null, 'STALE_CHECKPOINT');
+      const edited = await rebindSaved(restored, prior, attempt, plan);
+      saved = edited.preserved;
+      inputRevision = edited.inputRevision;
+    }
+  }
   active(signal);
   const completed = new Map(), reused = new Set(), dispatched = new Set();
   let tail = Promise.resolve(), previousPin = null, publicationUnconfirmed = false;
@@ -83,15 +156,23 @@ export async function runCheckpointedStudy(preflight, owner, host, resume = {}, 
     previousPin = checkpointSHA256;
     for (const row of record.completed) completed.set(row.id, row);
   }
-  const settlement = await executeBoundStudy(plan, attempt, async (node, parents, task) => {
-    // Serialize writes from converging branches without serializing operator work.
-    const update = tail.then(() => checkpoint(parents, task));
+  async function queueCheckpoint(rows, task) {
+    const update = tail.then(() => checkpoint(rows, task));
     tail = update.catch(() => {});
     await update;
+  }
+  let settlement = await executeBoundStudy(plan, attempt, async (node, parents, task) => {
+    // Persist accepted predecessors before starting their dependent.
+    await queueCheckpoint(parents, task);
     active(task);
     const prior = saved.get(node.id);
     const action = prior ? 'reuse' : 'execute';
-    const allowed = await authorize(freeze({ action, node, attempt, binding, artifactSHA256: prior?.sha256 ?? null }), task);
+    // The authorized operation receives only this node's direct inputs by
+    // port. Pass the same detached values to the host after authorization.
+    const ports = freeze(Object.fromEntries(node.bindings.filter(edge => Object.hasOwn(edge,'input'))
+      .map(edge => [edge.port,plan.inputs[edge.input]])));
+    const allowed = await authorize(freeze({ action, node, attempt, binding, ports, inputRevision,
+      artifactSHA256: prior?.sha256 ?? null }), task);
     active(task);
     check(allowed === true, 'PERMISSION_DENIED');
     if (prior) {
@@ -99,9 +180,28 @@ export async function runCheckpointedStudy(preflight, owner, host, resume = {}, 
       return { value: prior.value, receipt: prior.receipt };
     }
     dispatched.add(node.id);
-    return invoke(node, parents, task);
+    return invoke(node, parents, task, ports);
   }, signal, scheduler);
+  let terminalRetention = settlement.retained.length ? 'stored' : 'not-needed';
+  if (settlement.retained.length) {
+    try {
+      active(signal);
+      const accepted = Object.fromEntries(settlement.retained.map(row => [row.id, row]));
+      await queueCheckpoint(accepted, signal);
+      active(signal);
+    } catch (error) {
+      if (signal?.aborted) {
+        const record = freeze({ ...settlement.record, cancelled: true });
+        settlement = freeze({ ...settlement, record, settlementSHA256: await digest(record), outputs: [] });
+        terminalRetention = publicationUnconfirmed ? 'unconfirmed' :
+          settlement.retained.every(row => completed.has(row.id)) ? 'stored' : 'cancelled';
+      } else if (publicationUnconfirmed) terminalRetention = 'unconfirmed';
+      else if (error?.code === 'RESOURCE_LIMIT') terminalRetention = 'bounded-overflow';
+      else throw error;
+      // Keep accepted execution evidence visible if terminal publication is unknown.
+    }
+  }
   return freeze({ settlement, reused: plan.order.filter(id => reused.has(id)),
     dispatched: plan.order.filter(id => dispatched.has(id)), lastCheckpointSHA256: previousPin,
-    publicationUnconfirmed });
+    publicationUnconfirmed, terminalRetention, inputRevision });
 }

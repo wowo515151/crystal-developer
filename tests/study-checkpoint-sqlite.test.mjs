@@ -39,12 +39,80 @@ const invoke = ({id}, parents) => {
   return {value:values[id](),receipt:{sourceSHA256,operator:id}};
 };
 const host = publish => ({authorize:()=>true, invoke, publish});
+
+// Retain catalogue identity and a user-supplied sampling request independently.
+// The join only binds records. It consumes no electronic operator.
+async function changedSelection(body,ledger) {
+  const inventory=JSON.parse(source);
+  const other=inventory.find(row=>row.id!==crystal.id && row.sites?.length);
+  assert.ok(other);
+  const slot=guardedStudySlot(body,ledger,'EditedInventory',()=>true);
+  const owner=id=>({...attempt(id),studyId:'EditedInventory'});
+  const graph={...definition,id:'JoinedInventory', nodes:[
+    node('Cell',[]),node('Sites',['Cell']),
+    {...node('Sampling',[]),bindings:[{port:'grid',input:'grid'}]},
+    node('Summary',['Sites','Sampling'])
+  ], outputs:['Summary','Sites','Sampling']};
+  const admitted=(selection,grid)=>{
+    const inputs={selection,grid};
+    return {definition:graph,order:graph.nodes.map(row=>row.id),inputs,
+      inputsSHA256:sha(canonical(inputs)),definitionSHA256:sha(canonical(graph))};
+  };
+  const receiptFor=id=>({sourceSHA256,operator:id,scope:'inventory-only'});
+  const operate=({id},parents,signal,ports)=>{
+    const inventoryValue={
+      Cell:()=>inventory.find(row=>row.id===ports.selection),
+      Sites:()=>({id:parents.Cell.artifact.value.id,ordered:parents.Cell.artifact.value.sites.map(site=>site.id)}),
+      Sampling:()=>ports.grid,
+      Summary:()=>({sites:parents.Sites.artifact.value,grid:parents.Sampling.artifact.value})
+    };
+    if (id==='Sampling' && ports.grid===null) throw Object.assign(Error('Grid unavailable'),{code:'MISSING_GRID'});
+    return {value:inventoryValue[id](),receipt:receiptFor(id)};
+  };
+  const native={invoke:operate,authorize:()=>true};
+  const mesh=admitted(crystal.id,[2,2,2]);
+  const original=await runCheckpointedStudy(mesh,owner('Initial'),{...native,publish:slot.publisher()});
+  const previous=slot.read();
+  assert.equal(previous.custody.checkpointSHA256,original.lastCheckpointSHA256);
+  async function change(previousPlan,previousOwner,retained,nextPlan,nextId) {
+    const next=await runCheckpointedStudy(nextPlan,owner(nextId),{
+      ...native,publish:slot.publisher(retained.custody),
+      authenticateInputRebind({custody}){
+        assert.deepEqual(custody,retained.custody);
+        return {preflight:previousPlan,owner:previousOwner};
+      }
+    },retained);
+    const fresh=await runCheckpointedStudy(nextPlan,owner(nextId+'Clean'),{...native,publish:()=>true});
+    assert.deepEqual(next.settlement.results,fresh.settlement.results);
+    assert.deepEqual(next.settlement.outputs,fresh.settlement.outputs);
+    assert.equal(slot.read().custody.checkpointSHA256,next.lastCheckpointSHA256);
+    assert.equal(next.terminalRetention,'stored');
+    return next;
+  }
+  const finer=admitted(crystal.id,[4,4,4]);
+  const gridEdit=await change(mesh,owner('Initial'),previous,finer,'GridEdit');
+  assert.deepEqual(gridEdit.reused,['Cell','Sites']);
+  assert.deepEqual(gridEdit.dispatched,['Sampling','Summary']);
+  assert.deepEqual(gridEdit.settlement.outputs[0].artifact.value.grid,[4,4,4]);
+  const replacement=admitted(other.id,[4,4,4]);
+  const swapped=await change(finer,owner('GridEdit'),slot.read(),replacement,'OtherRecord');
+  assert.deepEqual(swapped.reused,['Sampling']);
+  assert.deepEqual(swapped.dispatched,['Cell','Sites','Summary']);
+  assert.equal(swapped.settlement.outputs[0].artifact.value.sites.id,other.id);
+  const absent=admitted(other.id,null);
+  const missing=await change(replacement,owner('OtherRecord'),slot.read(),absent,'GridGap');
+  assert.deepEqual(missing.reused,['Cell','Sites']);
+  assert.equal(missing.settlement.outputs[0].status,'skipped');
+  assert.equal(missing.settlement.outputs[1].status,'succeeded');
+  assert.equal(missing.settlement.outputs[2].code,'MISSING_GRID');
+  assert.deepEqual(JSON.parse(slot.read().text).completed.map(row=>row.id),['Cell','Sites']);
+}
 const cleanWrites=[];
 const clean=await runCheckpointedStudy(plan,attempt('First'),host((text,custody,prior)=>{
   cleanWrites.push({text,custody,prior});
   return true;
 }));
-assert.equal(cleanWrites.length,2);
+assert.equal(cleanWrites.length,3);
 assert.equal(clean.settlement.outputs.length,2);
 const [first,last]=cleanWrites;
 if (process.argv[2]==='unconfirmed') {
@@ -100,7 +168,7 @@ if (process.argv[2]==='unconfirmed') {
     assert.equal(other.publisher()(last.text,last.custody,last.prior),false);
     assert.throws(()=>other.read(first.custody),{code:'STALE_CHECKPOINT'});
     const pin={attemptId:'Second',checkpointSHA256:next.lastCheckpointSHA256};
-    assert.equal(JSON.parse(other.read(pin).text).completed.length,3);
+    assert.equal(JSON.parse(other.read(pin).text).completed.length,4);
     assert.equal(db.prepare('SELECT count(*) AS n FROM cd_study_checkpoint_v1').get().n,1);
     db.exec("UPDATE cd_study_checkpoint_v1 SET body=body || ' '");
     assert.throws(()=>other.read(pin),{code:'STALE_CHECKPOINT'});
@@ -120,6 +188,7 @@ if (process.argv[2]==='unconfirmed') {
   const data=new DatabaseSync(dataFile), ledger=new DatabaseSync(receiptFile), alias=new DatabaseSync(dataFile);
   try {
     assert.throws(()=>guardedStudySlot(data,alias,'Silicon',()=>true),{code:'SEPARATE_FILES_REQUIRED'});
+    await changedSelection(data,ledger);
     const guarded=guardedStudySlot(data,ledger,'Silicon',()=>true);
     const otherStudy=guardedStudySlot(data,ledger,'SecondStudy',()=>true);
     assert.throws(()=>otherStudy.read(),{code:'MISSING_RECEIPT'});
@@ -172,26 +241,26 @@ if (process.argv[2]==='unconfirmed') {
       /^[a-f0-9]{64}$/.test(row.artifactSHA256)),true);
     recovered=guarded.read();
     assert.equal(recovered.custody.attemptId,'PermissionRefresh');
-    assert.deepEqual(JSON.parse(recovered.text).completed.map(row=>row.id),['Cell']);
+    assert.deepEqual(JSON.parse(recovered.text).completed.map(row=>row.id),['Cell','Sites']);
     const stale=guarded.publisher(recovered.custody);
     const denied=guardedStudySlot(data,ledger,'Silicon',({action})=>action!=='publish');
     assert.throws(()=>denied.publisher(recovered.custody)(first.text,first.custody,null),{code:'PERMISSION_DENIED'});
     assert.throws(()=>stale(first.text,last.custody,null),{code:'STALE_CHECKPOINT'});
     assert.deepEqual(guarded.read(),recovered);
     const resumed=await runCheckpointedStudy(plan,attempt('Back'),host(guarded.publisher(recovered.custody)),recovered);
-    assert.deepEqual(resumed.reused,['Cell']);
-    assert.deepEqual(resumed.dispatched,['Sites','Periodic','Summary']);
+    assert.deepEqual(resumed.reused,['Cell','Sites']);
+    assert.deepEqual(resumed.dispatched,['Periodic','Summary']);
     assert.deepEqual(resumed.settlement.results,clean.settlement.results);
     assert.deepEqual(resumed.settlement.outputs,clean.settlement.outputs);
     assert.equal(resumed.publicationUnconfirmed,false);
     assert.equal(stale(first.text,first.custody,null),false);
     const latest=guarded.read();
     assert.equal(latest.custody.checkpointSHA256,resumed.lastCheckpointSHA256);
-    assert.equal(JSON.parse(latest.text).completed.length,3);
-    data.prepare('UPDATE cd_study_checkpoint_v1 SET body=?,attempt=?,pin=?')
+    assert.equal(JSON.parse(latest.text).completed.length,4);
+    data.prepare("UPDATE cd_study_checkpoint_v1 SET body=?,attempt=?,pin=? WHERE study='Silicon'")
       .run(recovered.text,recovered.custody.attemptId,recovered.custody.checkpointSHA256);
     assert.throws(()=>guarded.read(),{code:'STALE_CHECKPOINT'});
-    ledger.exec('UPDATE cd_study_receipt_v1 SET pending=1');
+    ledger.exec("UPDATE cd_study_receipt_v1 SET pending=1 WHERE study='Silicon'");
     assert.throws(()=>guarded.reconcile(),{code:'STALE_CHECKPOINT'});
     assert.throws(()=>guarded.read(),{code:'PENDING_RECEIPT'});
     console.log('Independent receipt reconciled after exit 74. Exact branch parity. Older body and stale writer rejected.');

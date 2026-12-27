@@ -51,12 +51,15 @@ export function guardedStudySlot(database, ledger, studyId, allow) {
     access('confirm-receipt',pin,signal);
     requireState(confirm.run(studyId,pin.attemptId,pin.checkpointSHA256).changes===1,'STALE_CHECKPOINT');
   }
-  function read(pending, signal) {
+  function selectPin(pending, signal) {
     access(pending ? 'reconcile-receipt' : 'read-receipt',null,signal);
     const row = load.get(studyId);
     requireState(row,'MISSING_RECEIPT');
     requireState(row.pending===pending,pending ? 'NO_PENDING_RECEIPT' : 'PENDING_RECEIPT');
-    const pin = receipt({attemptId:row.attemptId,checkpointSHA256:row.checkpointSHA256});
+    return receipt({attemptId:row.attemptId,checkpointSHA256:row.checkpointSHA256});
+  }
+  function read(pending, signal) {
+    const pin = selectPin(pending,signal);
     const saved = slot.read(pin,signal);
     if (pending) finish(pin,signal);
     else {
@@ -69,6 +72,26 @@ export function guardedStudySlot(database, ledger, studyId, allow) {
   return Object.freeze({
     read: signal => read(0,signal),
     reconcile: signal => read(1,signal),
+    // After independent review of a stopped writer, a host may still have
+    // the exact body it tried to publish. The private ledger selects the
+    // destination. The text supplies neither a pin nor a replacement target.
+    restorePending(text, predecessor, signal) {
+      const pin = selectPin(1,signal);
+      requireState(typeof text==='string' && Buffer.byteLength(text,'utf8')<=2097152,'INVALID_CHECKPOINT');
+      const old = predecessor===null ? null : receipt(predecessor);
+      requireState(old?.checkpointSHA256!==pin.checkpointSHA256,'STALE_CHECKPOINT');
+      const sameAttempt = old?.attemptId===pin.attemptId;
+      const publish = slot.publisher(sameAttempt ? null : old, next=>{
+        // The publish policy can yield control to a different owner. Recheck
+        // the reservation immediately before the body compare-and-swap.
+        access('restore-pending-body',next,signal);
+        const current=load.get(studyId);
+        return current?.pending===1 && current.attemptId===pin.attemptId &&
+          current.checkpointSHA256===pin.checkpointSHA256;
+      });
+      requireState(publish(text,pin,sameAttempt ? old.checkpointSHA256 : null,signal),'STALE_CHECKPOINT');
+      return read(1,signal);
+    },
     publisher(prior=null) {
       const initial = prior===null ? null : receipt(prior);
       const save = slot.publisher(initial,(next,old,signal) => {

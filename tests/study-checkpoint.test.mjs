@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { runCheckpointedStudy } from '../packages/chains/src/study-checkpoint.mjs';
 import { inspectBoundStudySettlement } from '../packages/sdk/src/chain-invalidation-native.mjs';
 import { dispatchChainInvalidationAgent } from '../packages/sdk/src/chain-invalidation-agent.mjs';
+import { inspectJson } from '../packages/contracts/src/json.ts';
 import { canonical } from '../packages/imports/src/json.ts';
 import { sha256Text } from '../packages/chains/src/sha256.ts';
 
@@ -55,7 +56,7 @@ if (process.argv[2] === 'interrupted-writer') {
   const clean = await runCheckpointedStudy(plan, scope('first'), host());
   assert.equal(clean.settlement.outputs.length, 2);
   assert.deepEqual(writes[0].custody, custody);
-  assert.equal(writes.length, 2);
+  assert.equal(writes.length, 3);
   assert.equal(loss.stdout, writes[0].text);
   const resume = { text: loss.stdout, custody };
   writes.length = events.length = 0;
@@ -77,9 +78,119 @@ if (process.argv[2] === 'interrupted-writer') {
   const newer = writes.at(-1);
   writes.length = events.length = 0;
   const leaf = await runCheckpointedStudy(plan, scope('third'), host(), newer);
-  assert.deepEqual(leaf.reused, ['Cell', 'Geometry', 'Bands']);
-  assert.deepEqual(leaf.dispatched, ['Summary']);
+  assert.deepEqual(leaf.reused, ['Cell', 'Geometry', 'Bands', 'Summary']);
+  assert.deepEqual(leaf.dispatched, []);
   assert.deepEqual(leaf.settlement.outputs, clean.settlement.outputs);
+  const editNode = (id, input) => ({ id, operator: 'Label@1', parameters: {},
+    bindings: [{ port: 'source', input }] });
+  const editDefinition = { ...definition, id: 'TrustedInputEdit',
+    nodes: [editNode('Left', 'left'), node('LeftChild', ['Left']), editNode('Right', 'right'),
+      node('RightChild', ['Right'])], outputs: ['LeftChild', 'RightChild'] };
+  const editInputs = { left: 'old-left', right: 'same-right' };
+  const oldEditPlan = { definition: editDefinition, order: editDefinition.nodes.map(row => row.id), inputs: editInputs,
+    definitionSHA256: await digest(editDefinition), inputsSHA256: await digest(editInputs) };
+  const oldEditOwner = scope('editPrior');
+  const oldEditWrites = [];
+  const editHost = {
+    authorize({ action, node }) { events.push(action + ':' + node.id); return true; },
+    invoke(node, parents, task, ports) { return { value: { label: node.id, ports, inputHashes: Object.values(parents).map(row => row.artifact.sha256) },
+      receipt: { kind: 'synthetic' } }; },
+    publish(text, custody, previous) { oldEditWrites.push({ text, custody, previous }); return true; }
+  };
+  const baselineEdit = await runCheckpointedStudy(oldEditPlan, oldEditOwner, editHost);
+  const editCheckpoint = oldEditWrites.at(-1);
+  const editedInputs = { left: 'new-left', right: 'same-right' };
+  const editedPlan = { ...oldEditPlan, inputs: editedInputs, inputsSHA256: await digest(editedInputs) };
+  const editResume = { text: editCheckpoint.text, custody: editCheckpoint.custody };
+  await assert.rejects(runCheckpointedStudy(editedPlan, scope('editNext'), editHost, editResume), { code: 'STALE_CHECKPOINT' });
+  events.length = 0;
+  const trustedEdit = await runCheckpointedStudy(editedPlan, scope('editNext'), {
+    ...editHost,
+    authenticateInputRebind() { return { preflight: oldEditPlan, owner: oldEditOwner,
+      changes: [{ input: 'right', scope: 'all', reason: 'stale operator description' }] }; }
+  }, editResume);
+  assert.deepEqual(trustedEdit.reused, ['Right', 'RightChild']);
+  assert.equal(baselineEdit.inputRevision,null);
+  assert.deepEqual(trustedEdit.inputRevision,{
+    previousCustody:editResume.custody,previousInputsSHA256:oldEditPlan.inputsSHA256,
+    currentInputsSHA256:editedPlan.inputsSHA256,changedInputs:['left'],
+    invalidated:[{nodeId:'Left',inputs:['left']},{nodeId:'LeftChild',inputs:['left']}],
+    eligible:['Right','RightChild']
+  });
+  assert.ok(Object.isFrozen(trustedEdit.inputRevision.invalidated[0].inputs));
+  assert.deepEqual(trustedEdit.dispatched, ['Left', 'LeftChild']);
+  assert.deepEqual(events.filter(row => row.startsWith('reuse:')), ['reuse:Right', 'reuse:RightChild']);
+  assert.deepEqual(trustedEdit.settlement.results.map(row => row.status), ['succeeded', 'succeeded', 'succeeded', 'succeeded']);
+  const freshEdit = await runCheckpointedStudy(editedPlan,scope('cleanEdit'),editHost);
+  assert.notDeepEqual(freshEdit.settlement.outputs[0],baselineEdit.settlement.outputs[0]);
+  assert.deepEqual(freshEdit.settlement.outputs[1],baselineEdit.settlement.outputs[1]);
+  assert.deepEqual(trustedEdit.settlement.outputs,freshEdit.settlement.outputs);
+  assert.deepEqual(trustedEdit.settlement.results,freshEdit.settlement.results);
+  assert.deepEqual(trustedEdit.settlement.results[0].artifact.value.ports,{source:'new-left'});
+  assert.deepEqual(trustedEdit.settlement.results[2].artifact.value.ports,{source:'same-right'});
+  const tampered = JSON.parse(editResume.text);
+  tampered.completed[2].value.label='changed-after-authority-lookup';
+  tampered.completed[2].sha256=await digest(tampered.completed[2].value);
+  const altered = canonical(tampered);
+  const mutable = {text:editResume.text,custody:structuredClone(editResume.custody)};
+  const swappedPin = await digest(tampered);
+  const raced = await runCheckpointedStudy(editedPlan, scope('captured'), {
+    ...editHost,
+    authenticateInputRebind(request) {
+      assert.equal(request.text,editResume.text);
+      assert.ok(Object.isFrozen(request.custody));
+      mutable.text=altered;
+      mutable.custody.checkpointSHA256=swappedPin;
+      return {preflight:oldEditPlan,owner:oldEditOwner};
+    }
+  },mutable);
+  assert.deepEqual(raced.settlement.results,freshEdit.settlement.results);
+  const mutablePlan=structuredClone(editedPlan);
+  const portViews=new Map();
+  const live=await runCheckpointedStudy(mutablePlan,scope('liveEdit'),{
+    ...editHost,
+    authorize({ports,node}) {
+      portViews.set(node.id,ports);
+      mutablePlan.inputs.left='late phase';
+      return node.id!=='Right';
+    },
+    invoke(node,parents,task,ports) {
+      assert.equal(portViews.get(node.id),ports);
+      assert.ok(Object.isFrozen(ports));
+      return editHost.invoke(node,parents,task,ports);
+    },
+    authenticateInputRebind(){return {preflight:oldEditPlan,owner:oldEditOwner};}
+  },editResume);
+  assert.deepEqual(live.settlement.results.map(row=>row.status),['succeeded','succeeded','failed','skipped']);
+  assert.deepEqual(live.settlement.outputs[0],freshEdit.settlement.outputs[0]);
+  assert.deepEqual(live.dispatched,['Left','LeftChild']);
+  assert.deepEqual(live.reused,[]);
+  assert.deepEqual(live.inputRevision, trustedEdit.inputRevision);
+  assert.deepEqual(portViews.get('Left'),{source:'new-left'});
+  assert.deepEqual(portViews.get('LeftChild'),{});
+  assert.deepEqual(portViews.get('Right'),{source:'same-right'});
+  let lookups=0;
+  const protectedHost = {...editHost,authenticateInputRebind(){
+    lookups++;
+    return {preflight:oldEditPlan,owner:oldEditOwner};
+  }};
+  await assert.rejects(runCheckpointedStudy(editedPlan,scope('forged'),protectedHost,
+    {...editResume,text:altered}),{code:'STALE_CHECKPOINT'});
+  await assert.rejects(runCheckpointedStudy(editedPlan,{...scope('revoked'),permissionsSHA256:'f'.repeat(64)},
+    protectedHost,editResume),{code:'STALE_REBIND'});
+  assert.equal(lookups,0);
+  const abortSearch=new AbortController();
+  await assert.rejects(runCheckpointedStudy(editedPlan,scope('abortLookup'),{
+    ...editHost,
+    authenticateInputRebind(request,signal){
+      assert.equal(signal,abortSearch.signal);
+      abortSearch.abort();
+      return {preflight:oldEditPlan,owner:oldEditOwner};
+    }
+  },editResume,abortSearch.signal),{code:'CANCELLED'});
+  await assert.rejects(runCheckpointedStudy(editedPlan, { ...scope('editNext'), environmentSHA256: 'f'.repeat(64) }, {
+    ...editHost, authenticateInputRebind() { return { preflight: oldEditPlan, owner: oldEditOwner }; }
+  }, editResume), { code: 'STALE_REBIND' });
   writes.length = events.length = 0;
   const edited = JSON.parse(resume.text);
   edited.completed[0].value.label = 'Substituted';
@@ -134,7 +245,7 @@ if (process.argv[2] === 'interrupted-writer') {
       return parallelHost.publish(...args);
     }
   });
-  assert.equal(writes.length, 2);
+  assert.equal(writes.length, 3, 'the final accepted rows are checkpointed once');
   assert.deepEqual(run.settlement.outputs, clean.settlement.outputs);
   const controller = new AbortController();
   const cancelled = await runCheckpointedStudy(plan, scope('stop'), { ...host(),
@@ -142,5 +253,80 @@ if (process.argv[2] === 'interrupted-writer') {
   }, resume, controller.signal);
   assert.deepEqual(cancelled.dispatched, []);
   assert.deepEqual(cancelled.settlement.outputs, []);
+  const siblingDefinition = { ...definition, id: 'SiblingRecovery', nodes: [node('First', []), node('Second', []),
+    node('Join', ['First', 'Second']), node('Terminal', [])], outputs: ['First', 'Join', 'Terminal'],
+    limits: { ...definition.limits, concurrency: 1, maxArtifactBytes: 1024 } };
+  const firstOutcome = { value: { label: 'x' }, receipt: { kind: 'synthetic' } };
+  const terminalOutcome = { value: { label: 'y' }, receipt: { kind: 'synthetic' } };
+  const secondOutcome = { value: { label: 'second-is-larger-than-the-remaining-total-budget' }, receipt: { kind: 'synthetic' } };
+  siblingDefinition.limits.maxTotalArtifactBytes = inspectJson(firstOutcome).bytes + inspectJson(terminalOutcome).bytes;
+  const siblingInputs = { input: 'synthetic' };
+  const siblingPlan = { definition: siblingDefinition, order: siblingDefinition.nodes.map(row => row.id), inputs: siblingInputs,
+    definitionSHA256: await digest(siblingDefinition), inputsSHA256: await digest(siblingInputs) };
+  const siblingWrites = [];
+  const siblingHost = deny => ({
+    authorize({ node }) { return node.id !== deny; },
+    invoke({ id }) { return id === 'First' ? firstOutcome : id === 'Terminal' ? terminalOutcome : secondOutcome; },
+    publish(text, custody, previous) {
+      siblingWrites.push({ text, custody, previous });
+      return true;
+    }
+  });
+  const deniedJoin = await runCheckpointedStudy(siblingPlan, scope('deniedJoin'), siblingHost('Second'));
+  assert.deepEqual(deniedJoin.settlement.results.map(row => row.status), ['succeeded', 'failed', 'skipped', 'succeeded']);
+  assert.deepEqual(JSON.parse(siblingWrites.at(-1).text).completed.map(row => row.id), ['First', 'Terminal']);
+  const terminalRecovery = await runCheckpointedStudy(siblingPlan, scope('terminalRecovery'), siblingHost(),
+    { text: siblingWrites.at(-1).text, custody: siblingWrites.at(-1).custody });
+  assert.deepEqual(terminalRecovery.reused, ['First', 'Terminal']);
+  assert.deepEqual(terminalRecovery.dispatched, ['Second']);
+  assert.equal(terminalRecovery.settlement.results[1].code, 'RESOURCE_LIMIT');
+  assert.equal(terminalRecovery.settlement.results[2].status, 'skipped');
+  assert.deepEqual(JSON.parse(siblingWrites.at(-1).text).completed.map(row => row.id), ['First', 'Terminal']);
+
+  const gapDefinition = { ...siblingDefinition,
+    id: 'UnconfirmedTerminal', nodes: [node('Only', [])], outputs: ['Only'],
+    limits: { ...siblingDefinition.limits, maxTotalArtifactBytes: 1024 } };
+  const gapPlan = { definition: gapDefinition, order: ['Only'], inputs: siblingInputs,
+    definitionSHA256: await digest(gapDefinition), inputsSHA256: await digest(siblingInputs) };
+  const gap = await runCheckpointedStudy(gapPlan, scope('unconfirmedTerminal'), {
+      authorize: () => true, invoke: () => firstOutcome, publish: () => false
+    });
+  assert.equal(gap.publicationUnconfirmed, true);
+  assert.equal(gap.terminalRetention, 'unconfirmed');
+  assert.deepEqual(gap.settlement.retained.map(row => row.id), ['Only']);
+  assert.equal(gap.settlement.outputs[0].status, 'succeeded');
+
+  const largeOutcome = { value: { payload: 'x'.repeat(262000) }, receipt: { kind: 'synthetic' } };
+  const perArtifactBytes = inspectJson(largeOutcome).bytes;
+  const overflowDefinition = { ...siblingDefinition, id: 'TerminalRetentionLimit',
+    nodes: Array.from({ length: 8 }, (_, index) => node('Large' + index, [])),
+    outputs: Array.from({ length: 8 }, (_, index) => 'Large' + index),
+    limits: { ...siblingDefinition.limits, maxArtifactBytes: 262144,
+      maxTotalArtifactBytes: perArtifactBytes * 8 } };
+  const overflowPlan = { definition: overflowDefinition, order: overflowDefinition.nodes.map(row => row.id),
+    inputs: siblingInputs, definitionSHA256: await digest(overflowDefinition), inputsSHA256: await digest(siblingInputs) };
+  let overflowPublishes = 0;
+  const overflow = await runCheckpointedStudy(overflowPlan, scope('boundedOverflow'), {
+    authorize: () => true, invoke: () => largeOutcome, publish() { overflowPublishes++; return true; }
+  });
+  assert.equal(overflow.settlement.retained.length, 8);
+  assert.equal(overflow.settlement.outputs.length, 8);
+  assert.equal(overflow.terminalRetention, 'bounded-overflow');
+  assert.equal(overflow.publicationUnconfirmed, false);
+  assert.equal(overflowPublishes, 0);
+
+  const late = new AbortController();
+  const lateCancellation = await runCheckpointedStudy(gapPlan, scope('lateCancellation'), {
+    authorize: () => true,
+    invoke: () => firstOutcome,
+    publish() {
+      late.abort();
+      return true;
+    }
+  }, {}, late.signal);
+  assert.equal(lateCancellation.settlement.record.cancelled, true);
+  assert.deepEqual(lateCancellation.settlement.outputs, []);
+  assert.equal(lateCancellation.publicationUnconfirmed, false);
+  assert.equal(lateCancellation.terminalRetention, 'stored');
   console.log('Interrupted writer, replay and agent parity, stale pins, concurrent writes, cancellation and permission withdrawal passed.');
 }
