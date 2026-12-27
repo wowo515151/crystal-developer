@@ -1855,6 +1855,7 @@ export function mountRetainedPlaneView(root, host) {
       formula: el('formula').value, availability: el('wtb').value || 'all' }, structureElements);
   }
   function filterStructures() {
+    const previousSelection = el('structure').value;
     clear();
     resetCoverage();
     const matches = matchingStructures();
@@ -1864,11 +1865,14 @@ export function mountRetainedPlaneView(root, host) {
     const select = el('structure');
     select.replaceChildren(new Option('Select a retained structure', ''));
     el('inspect-eligibility').disabled = true;
-    describeElectronicSource();
     for (const item of matches) {
       const label = item.formula + ' · ' + item.id + ' · ' + item.sites + ' sites';
       select.add(new Option(label, item.structureId));
     }
+    // Filtering invalidates the inspected result, but keeps the exact selected
+    // record when it remains in the filtered catalogue.
+    if (matches.some(item => item.structureId === previousSelection)) select.value = previousSelection;
+    describeElectronicSource();
     status(matches.length ? matches.length + ' structures. Choose a source ID and check the plane indices. The 12-site limit applies to plane geometry only.'
       : 'No structures match the current filters.');
   }

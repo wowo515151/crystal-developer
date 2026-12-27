@@ -125,7 +125,10 @@ Choose **Load retained structures**, then use **Formula** to narrow the list.
 The retained catalogue has 14 formulas and two structures per formula. For
 example, both TiO2 cells have six sites. Choose JVASP-104 or JVASP-5 by its
 source ID. A formula and site count alone cannot identify the cell.
-Changing the filter clears the previous calculation. Select **All formulas**
+Changing a filter clears the previous calculation. If the exact source ID
+still matches, the selector keeps that record selected and refreshes its
+reference-only source details; if it no longer matches, selection clears.
+Select **All formulas**
 and **All structures** to see all 28 records. The plane calculation accepts at most 12 sites.
 
 ## Find a candidate electronic model
