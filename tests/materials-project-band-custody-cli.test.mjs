@@ -169,6 +169,24 @@ test('paired summary rejects a malformed path count before treating its option a
   assert.equal(result.stderr.includes(root),false);
 });
 
+test('reserved mode tokens in either input slot reject the whole invocation without revealing paths',t=>{
+  const root=mkdtempSync(join(tmpdir(),'band-custody-layout-'));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const {paths}=writeFixture(root);
+  for(const mode of ['--pair-summary','--pair']) {
+    for(const token of ['--pair-summary','--pair']) {
+      for(const index of [1,10]) {
+        const args=[mode,...paths,...paths];
+        args[index]=token;
+        const result=run(args);
+        assert.equal(result.status,1);
+        assert.equal(result.stdout,'');
+        assert.deepEqual(JSON.parse(result.stderr),{error:{code:'VALIDATION_FAILED',message:'Offline band custody check failed.'}});
+      }
+    }
+  }
+});
+
 test('paired summary token cannot be displaced into the five positional private-input mode',t=>{
   const root=mkdtempSync(join(tmpdir(),'band-custody-summary-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
   const {paths}=writeFixture(root);

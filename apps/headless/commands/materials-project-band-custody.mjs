@@ -54,7 +54,7 @@ async function inspectSet(paths) {
 
 try {
   const args=process.argv.slice(2);
-  if(args.includes('--pair-summary')&&(args[0]!=='--pair-summary'||args.length!==11)) {
+  if(args.some((arg,index)=>index>0&&(arg==='--pair-summary'||arg==='--pair'))) {
     throw Object.assign(Error(),{code:'VALIDATION_FAILED'});
   } else if((args[0]==='--pair'||args[0]==='--pair-summary')&&args.length!==11) {
     throw Object.assign(Error(),{code:'VALIDATION_FAILED'});
