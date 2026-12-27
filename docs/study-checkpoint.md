@@ -131,6 +131,8 @@ identity rejects the checkpoint. A branch-level denial leaves its independent
 sibling available, and the following attempt resumes from the renewed retained
 cell checkpoint. Imported checkpoint content never supplies permission. It also
 covers two connections, missing receipts, storage permission withdrawal,
-external transactions, a stale writer and modified stored text. This is a
-bounded project-pack inventory and process-exit proof; it makes no power-loss,
-solver restart, production custody or scientific qualification claim.
+external transactions, a stale writer, modified stored text and revoked reuse
+authorization. It compares the selected JVASP-1002 Cell artifact and every
+ordered result and requested output with a clean run. This is a bounded
+project-pack inventory and process-exit proof; it makes no power-loss, solver
+restart, production custody or scientific qualification claim.

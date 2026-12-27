@@ -94,6 +94,8 @@ if (process.argv[2]==='unconfirmed') {
     assert.deepEqual(next.dispatched,['Sites','Periodic','Summary']);
     assert.deepEqual(next.settlement.outputs,clean.settlement.outputs);
     assert.deepEqual(next.settlement.results,clean.settlement.results);
+    assert.deepEqual(next.settlement.results.find(row=>row.id==='Cell').artifact,
+      clean.settlement.results.find(row=>row.id==='Cell').artifact);
     assert.equal(next.publicationUnconfirmed,false);
     assert.equal(other.publisher()(last.text,last.custody,last.prior),false);
     assert.throws(()=>other.read(first.custody),{code:'STALE_CHECKPOINT'});
@@ -138,6 +140,15 @@ if (process.argv[2]==='unconfirmed') {
       permissionsSHA256:sha('different live permission identity')};
     await assert.rejects(runCheckpointedStudy(plan,changedPermissionAttempt,
       host(guarded.publisher(recovered.custody)),recovered),{code:'STALE_CHECKPOINT'});
+    const beforeRevokedReuse=guarded.read();
+    const revokedReuse=await runCheckpointedStudy(plan,attempt('RevokedReuse'),{
+      authorize:({action})=>action!=='reuse', invoke, publish:guarded.publisher(beforeRevokedReuse.custody)
+    },beforeRevokedReuse);
+    assert.deepEqual(revokedReuse.reused,[]);
+    assert.deepEqual(revokedReuse.dispatched,[]);
+    assert.equal(revokedReuse.settlement.results[0].code,'PERMISSION_DENIED');
+    assert.ok(revokedReuse.settlement.results.slice(1).every(row=>row.status==='skipped'));
+    assert.deepEqual(guarded.read(),beforeRevokedReuse);
     const authorizationRequests=[];
     const revokedHost={
       invoke,
