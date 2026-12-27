@@ -33,6 +33,7 @@ export function accountMolecularCohort(requestIds, rows) {
       typeof row.completed === 'boolean', 'STAGE_STATE');
     invariant(row.retrieved || row.identity === 'not-checked', 'IDENTITY_WITHOUT_SOURCE');
     invariant(row.identity !== 'matched' && row.identity !== 'conflict' || row.retrieved, 'IDENTITY_WITHOUT_SOURCE');
+    invariant(row.identity !== 'conflict' || row.disposition === 'identity-conflict', 'IDENTITY_DISPOSITION');
     invariant(!row.completed || row.attempted, 'COMPLETED_WITHOUT_ATTEMPT');
     invariant(!row.attempted || row.eligible, 'ATTEMPTED_INELIGIBLE');
     invariant(!row.eligible || (row.retrieved && row.dimension === 3 && row.identity === 'matched'), 'ELIGIBILITY_BINDING');

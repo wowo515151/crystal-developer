@@ -75,6 +75,8 @@ test('missing dimensions, sparse positions and terminal-stage contradictions rej
     { code: 'IDENTITY_WITHOUT_SOURCE' });
   assert.throws(() => accountMolecularCohort(['a'], [{ ...valid, completed: true, disposition: 'pending' }]),
     { code: 'COMPLETED_WITHOUT_ATTEMPT' });
+  assert.throws(() => accountMolecularCohort(['a'], [{ ...valid, retrieved: true, dimension: 3,
+    identity: 'conflict', disposition: 'pending' }]), { code: 'IDENTITY_DISPOSITION' });
   assert.throws(() => accountMolecularCohort(['a'], [{ ...valid, disposition: 'duplicate', duplicateOf: 'a' }]),
     { code: 'DUPLICATE_REFERENCE' });
   const completedDuplicate = { requestId: 'b', retrieved: true, dimension: 3, identity: 'matched', eligible: true,
@@ -82,4 +84,17 @@ test('missing dimensions, sparse positions and terminal-stage contradictions rej
   assert.throws(() => accountMolecularCohort(['a', 'b'], [valid, completedDuplicate]), { code: 'DUPLICATE_REFERENCE' });
   assert.throws(() => accountMolecularCohort(['a'], [{ ...valid, retrieved: true, dimension: 3, identity: 'matched',
     attempted: true, disposition: 'ineligible' }]), { code: 'ATTEMPTED_INELIGIBLE' });
+});
+
+test('16 retained requests reject identity conflicts counted as pending while allowing unavailable deduplication', () => {
+  const ids = Array.from({ length: 16 }, (_, index) => `retained-${index + 1}`);
+  const rows = ids.map(requestId => ({ requestId, retrieved: false, dimension: null, identity: 'not-checked',
+    eligible: false, attempted: false, completed: false, disposition: 'pending' }));
+  rows[0] = { ...rows[0], retrieved: true, dimension: 3, identity: 'conflict' };
+  assert.throws(() => accountMolecularCohort(ids, rows), { code: 'IDENTITY_DISPOSITION' });
+
+  const unavailable = { requestId: 'original', retrieved: false, dimension: null, identity: 'not-checked',
+    eligible: false, attempted: false, completed: false, disposition: 'unavailable' };
+  const duplicate = { ...unavailable, requestId: 'repeat', disposition: 'duplicate', duplicateOf: 'original' };
+  assert.equal(accountMolecularCohort(['original', 'repeat'], [unavailable, duplicate]).dispositions.duplicate, 1);
 });
