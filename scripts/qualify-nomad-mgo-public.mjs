@@ -12,7 +12,7 @@ const digest = value => createHash('sha256').update(value, 'utf8').digest('hex')
 const checks = new Map([
   ['NOMAD Graph response did not match the selected entry and upload identity', 'GRAPH_IDENTITY'],
   ['NOMAD Graph OPTIMADE formula did not match the selected search result', 'GRAPH_FORMULA'],
-  ['NOMAD: structure has no valid 3×3 lattice_vectors', 'GRAPH_LATTICE'],
+  ['NOMAD: structure has no valid 3×3 lattice_vectors', 'LATTICE_MALFORMED'],
   ['NOMAD: structure has invalid or oversized site data', 'GRAPH_SITE_ARRAYS'],
   ['NOMAD: disordered or non-element species cannot be represented as XYZ atoms', 'GRAPH_SPECIES'],
   ['NOMAD: structure has invalid or missing Cartesian atom positions', 'GRAPH_POSITIONS'],

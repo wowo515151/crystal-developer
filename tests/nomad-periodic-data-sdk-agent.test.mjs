@@ -64,7 +64,7 @@ test('anonymous cohort verifies a supported input and reports safe cell diagnost
     ['GRAPH_IDENTITY', metadata => { metadata.upload_id = 'private-diagnostic'; }],
     ['GRAPH_FORMULA', metadata => { metadata.optimade.chemical_formula_reduced = 'CaO'; }],
     ['GRAPH_SITE_ARRAYS', metadata => { metadata.optimade.species = null; }],
-    ['GRAPH_LATTICE', metadata => { metadata.optimade.lattice_vectors = [[1,0]]; }],
+    ['LATTICE_MALFORMED', metadata => { metadata.optimade.lattice_vectors = [[1,0]]; }],
     ['GRAPH_POSITIONS', metadata => { metadata.optimade.cartesian_site_positions = null; }],
     ['GRAPH_SITE_COUNT', metadata => { metadata.optimade.nsites = 3; }],
     ['GRAPH_SPECIES', metadata => { metadata.optimade.species[0].concentration = [0.4]; }],
@@ -86,11 +86,11 @@ test('anonymous cohort verifies a supported input and reports safe cell diagnost
     assert.deepEqual(result.requests.map(row => row.status), [200,200,200,200,200,200,200]);
     assert.equal(result.records.length, 0);
     assert.ok(!JSON.stringify(result).includes('private-diagnostic') && !JSON.stringify(result).includes(ids[0]));
-    if (code.startsWith('LATTICE_')) {
+    if (code.startsWith('LATTICE_') && code !== 'LATTICE_MALFORMED') {
       assert.equal(result.diagnostic.latticeVectors, code === 'LATTICE_OMITTED' ? 'omitted'
-        : code === 'LATTICE_NULL' ? 'null' : 'malformed-or-unusable');
+        : code === 'LATTICE_NULL' ? 'null' : 'present-but-unusable');
       assert.equal(result.diagnostic.coordinateUnits, 'angstrom');
-      assert.equal(result.diagnostic.cellUnits, 'missing-or-invalid');
+      assert.equal(result.diagnostic.cellUnits, 'implicit-angstrom; no separate OPTIMADE unit field');
       assert.equal(result.diagnostic.entryUploadMatch, true);
       assert.deepEqual(result.diagnostic.schemaFields, {
         chemical_formula_reduced: 'matched-to-Entries', nsites: 'matched-to-normalized-sites',
@@ -98,6 +98,8 @@ test('anonymous cohort verifies a supported input and reports safe cell diagnost
         cartesian_site_positions: 'accepted-by-normalizer', species_at_sites: 'accepted-by-normalizer', species: 'accepted-by-normalizer'
       });
       assert.ok(!JSON.stringify(result.diagnostic).includes(ids[0]) && !JSON.stringify(result.diagnostic).includes(uploads[0]));
+    }
+    if (code.startsWith('LATTICE_')) {
       const fetchImpl = async (url, init) => {
         const body = await (await local(url, init)).json();
         if (body.entries?.[ids[0]]) mutate(body.entries[ids[0]].archive.metadata);
@@ -106,8 +108,9 @@ test('anonymous cohort verifies a supported input and reports safe cell diagnost
       const reply = await command('nomad.data.inspect', { query: { id: ids[0] }, id: ids[0] }, { fetchImpl });
       assert.equal(reply.ok, false);
       assert.equal(reply.error.code, 'VALIDATION_FAILED');
-      assert.equal(reply.error.reason, code);
       assert.equal(Object.hasOwn(reply, 'value'), false);
+      if (code === 'LATTICE_MALFORMED') assert.equal(reply.error.reason, undefined);
+      else assert.equal(reply.error.reason, code);
     }
   }
   const dimensionCases = [

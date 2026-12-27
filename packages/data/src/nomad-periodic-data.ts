@@ -79,16 +79,18 @@ export async function inspectNomadPeriodicData(input: { readonly query: NomadPer
       schemaFields: Object.freeze({
         chemical_formula_reduced: 'matched-to-Entries',
         nsites: 'matched-to-normalized-sites',
-        lattice_vectors: reason === 'LATTICE_OMITTED' ? 'omitted' : reason === 'LATTICE_NULL' ? 'null' : 'malformed-or-unusable',
+        lattice_vectors: reason === 'LATTICE_OMITTED' ? 'omitted' : reason === 'LATTICE_NULL' ? 'null' : 'present-but-unusable',
         dimension_types: dimensionState(geometry.dimensionTypes),
         cartesian_site_positions: 'accepted-by-normalizer',
         species_at_sites: 'accepted-by-normalizer',
         species: 'accepted-by-normalizer'
       }),
       coordinateUnits: geometry.coordinateUnits === 'angstrom' ? 'angstrom' : 'missing-or-invalid',
-      cellUnits: geometry.geometryUnits === 'angstrom' ? 'angstrom' : 'missing-or-invalid',
+      // OPTIMADE vectors are lengths in angstroms and have no separate unit
+      // property. geometryUnits is only a normalized display hint, not raw data.
+      cellUnits: 'implicit-angstrom; no separate OPTIMADE unit field',
       latticeVectors: reason === 'LATTICE_OMITTED' ? 'omitted'
-        : reason === 'LATTICE_NULL' ? 'null' : 'malformed-or-unusable',
+        : reason === 'LATTICE_NULL' ? 'null' : 'present-but-unusable',
       dimensionTypes: dimensionState(geometry.dimensionTypes),
       cartesianPositions: typeof geometry.siteCount === 'number' && Number.isSafeInteger(geometry.siteCount) && geometry.siteCount > 0
         ? 'present-and-normalized' : 'missing-or-invalid',
