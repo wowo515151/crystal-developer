@@ -52,9 +52,15 @@ is permitted. The 13 mp-149 comparator requests stay outside the 39.
 and `records`. State each record's `id`, `fileSHA256`, positive integral
 `atomCounts` by chemical symbol and `role` of `fit`, `model-selection` or
 `tolerance-selection`. Declare the full provenance of an empty split too.
-Any selected ID, named excluded alias, matching target file digest or
-stoichiometric alias of bulk Si, C or TiO2 withholds the study. This is a
-guard on supplied declarations, not authentication of an unseen fit corpus.
+Any selected ID, named excluded alias, matching target file digest, matching
+locked canonical payload digest or stoichiometric alias of bulk Si, C or TiO2
+withholds the study. The payload digest is the lock's
+`payloadSHA256`, calculated from canonical `pointEnergies` and `edgeEvidence`
+content. A split record whose `fileSHA256` equals that digest is reported as
+`held-out-payload-leak`, even when its declared filename, ID or composition is
+different. A target file digest match remains `held-out-identity-leak`.
+Both checks apply to all three declared split roles. These checks guard
+supplied declarations; they do not authenticate an unseen fit corpus.
 
 ## Populate each material lock
 

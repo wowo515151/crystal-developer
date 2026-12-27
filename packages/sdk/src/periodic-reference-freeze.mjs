@@ -64,6 +64,7 @@ function inspectSplit(split,locks) {
     ids.add(identity+'#'+record.role);
     if ([...forbidden].some(id=>id.toLowerCase()===identity) ||
         locks.some(lock=>lock.fileSHA256===record.fileSHA256)) problems.add('held-out-identity-leak');
+    if (locks.some(lock=>lock.payloadSHA256===record.fileSHA256)) problems.add('held-out-payload-leak');
     if (elements==='Si' || elements==='C' || (elements==='O,Ti' && atoms.O===2*atoms.Ti))
       problems.add('held-out-composition-leak');
   }

@@ -260,6 +260,29 @@ replay('rejects reused files, selected identities and the same composition acros
   assert.equal(preflightBandReference(x).reviewable,13);
 });
 
+replay('rejects a held-out canonical energy payload digest in every declared split role',()=>{
+  for (const role of ['fit','model-selection','tolerance-selection']) {
+    const input=control(), lock=input.protocol.locks[0];
+    input.protocol.split.records.push({id:'renamed-unrelated-material',atomCounts:{Na:1,Cl:1},role,
+      fileSHA256:lock.payloadSHA256});
+    reseal(input);
+    const result=preflightBandReference(input);
+    assert.equal(result.reviewable,0);
+    assert.ok(result.materials[0].reasons.includes('held-out-payload-leak'));
+    assert.equal(result.scoreComputed,false);
+    assert.equal(result.comparisonEligible,false);
+  }
+  const unrelated=control();
+  unrelated.protocol.split.records.push({id:'unrelated-material',atomCounts:{Na:1,Cl:1},role:'fit',
+    fileSHA256:mockHash('unrelated-payload')});
+  reseal(unrelated);
+  const result=preflightBandReference(unrelated);
+  assert.equal(result.reviewable,13);
+  assert.ok(!result.materials[0].reasons.includes('held-out-payload-leak'));
+  assert.equal(result.scoreComputed,false);
+  assert.equal(result.comparisonEligible,false);
+});
+
 test('wire rejects malformed bodies, cancellation and resource overflow',async()=>{
   const x={protocol:empty()};
   assert.equal((await wire({operation:'preflight',request:x},AbortSignal.abort())).error.code,'CANCELLED');
