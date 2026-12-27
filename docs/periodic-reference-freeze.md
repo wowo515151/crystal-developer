@@ -30,11 +30,38 @@ Neither call accepts predictions, an estimated alignment shift or a score.
 keys, original array order and JSON numbers. It never hashes a filename in
 place of the electronic file. Use the independent raw SHA-256 for file bytes.
 
+## Select from the retained source at runtime
+
+Use the headless native SDK action instead of copying a structure ID or
+geometry digest from a prior listing. Pass the pinned manifest, exact
+`materialId` and a caller pin of the reread retained structure bytes:
+
+```js
+const retained = await inspectRetainedStructure({ operation: 'inspect', structureId });
+const selected = await selectRetainedPeriodicBandReferencePoints({
+  manifestText, materialId: 'JVASP-1002',
+  expectedStructureSHA256: retained.structureSHA256
+});
+```
+
+The serialized action is `operation: 'select-retained'`. It resolves the
+structure ID from the pinned manifest, rereads that exact record through the
+fixed verified retained catalogue, and checks exact source ID, full lattice,
+site count and the caller's structure-byte pin. The result returns the actual
+`structureSHA256` separately from `frozenGeometrySHA256`, plus all thirteen
+ordered request IDs and fractional coordinates. The geometry digest still
+binds retained ID, lattice and site count only. Unknown IDs, including the
+same-composition JVASP-104 phase, are withheld. This action supplies
+coordinate identities only; it does not load electronic files or produce
+energies, extrema, a score or model admission.
+
 The native functions and serialized `catalogue.periodic-reference-freeze`
 use the same checks. For `dispatchPeriodicBandReferenceAgent(text, signal)`
 send protocol version 1, a request ID, this method and an `arguments` array
 containing either `{operation:'freeze',protocol}` or
-`{operation:'preflight',request}`. The UTF-8 limits are 1 MiB in and 128 KiB
+`{operation:'preflight',request}`, `{operation:'select',manifestText,selection}`
+or `{operation:'select-retained',manifestText,materialId,expectedStructureSHA256}`.
+The UTF-8 limits are 1 MiB in and 128 KiB
 out. The response omits state arrays and raw source documents.
 
 ## Declare the split and the study

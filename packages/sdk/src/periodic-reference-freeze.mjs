@@ -155,6 +155,40 @@ export function selectPeriodicBandReferencePoints(input,signal) {
     disposition:'coordinate-identities-only; no independent observed energies are available for scoring'};
 }
 
+/** Select frozen k-point identities from one exact, reread retained source record. */
+export async function selectRetainedPeriodicBandReferencePoints(input,signal) {
+  stop(signal);
+  inspectJson(input,limits);
+  if (!exact(input,'expectedStructureSHA256,manifestText,materialId') ||
+      typeof input.manifestText!=='string' || !hashOK(input.expectedStructureSHA256)) fail();
+  const manifest=readManifest(input.manifestText);
+  const materialId=normalizePeriodicReferenceId(input.materialId);
+  if (materialId!==input.materialId) fail();
+  const matches=manifest.cases.filter(row=>row.id===materialId);
+  if (matches.length!==1) fail();
+  const entry=matches[0];
+  const {inspectRetainedStructure}=await import('./retained-structure-native.mjs');
+  const retained=await inspectRetainedStructure({operation:'inspect',structureId:entry.retainedStructureId},signal);
+  stop(signal);
+  const structure=retained.structure;
+  const sourceIds=(structure?.provenance?.sources??[]).map(source=>source.id);
+  const exactSourceId=sourceIds.includes(materialId) || structure?.id?.endsWith(':'+materialId+':structure');
+  const lattice=structure?.lattice?.vectors;
+  if (structure?.id!==entry.retainedStructureId || !exactSourceId ||
+      !Array.isArray(lattice) || canonical(lattice)!==canonical(entry.retainedLatticeAngstrom) ||
+      !Array.isArray(structure.sites) || structure.sites.length!==entry.retainedSites ||
+      retained.structureSHA256!==input.expectedStructureSHA256) fail('SOURCE_MISMATCH');
+  const frozenGeometrySHA256=geometry({retainedStructureId:structure.id,
+    retainedLatticeAngstrom:lattice,retainedSites:structure.sites.length});
+  const selected=selectPeriodicBandReferencePoints({manifestText:input.manifestText,selection:{
+    materialId,structureId:structure.id,geometrySHA256:frozenGeometrySHA256
+  }},signal);
+  const {geometrySHA256,...selection}=selected;
+  return {...selection,schema:'retained-periodic-reference-point-selection@1',frozenGeometrySHA256,
+    structureSHA256:retained.structureSHA256,sourcePack:retained.pack,
+    requests:selected.requests.map(row=>({...row,fractionalReciprocal:[...row.fractionalReciprocal]}))};
+}
+
 function mapPoint(axes,source) {
   if (!coordinate(source)) fail();
   return axes.map(code=>{
@@ -332,7 +366,10 @@ export async function dispatchPeriodicBandReferenceAgent(text,signal) {
       freezeBandReferenceProtocol(arg.protocol,signal) :
       arg?.operation==='preflight' && exact(arg,'operation,request') ? preflightBandReference(arg.request,signal) :
       arg?.operation==='select' && exact(arg,'manifestText,operation,selection') ?
-        selectPeriodicBandReferencePoints({manifestText:arg.manifestText,selection:arg.selection},signal) : fail();
+        selectPeriodicBandReferencePoints({manifestText:arg.manifestText,selection:arg.selection},signal) :
+      arg?.operation==='select-retained' && exact(arg,'expectedStructureSHA256,manifestText,materialId,operation') ?
+        await selectRetainedPeriodicBandReferencePoints({manifestText:arg.manifestText,materialId:arg.materialId,
+          expectedStructureSHA256:arg.expectedStructureSHA256},signal) : fail();
     const response=JSON.stringify({protocolVersion:1,requestId,method,ok:true,value});
     if (new TextEncoder().encode(response).length>131072) fail('RESOURCE_LIMIT');
     return response;

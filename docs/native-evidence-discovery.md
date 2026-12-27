@@ -115,6 +115,15 @@ Inspect a supplied protocol, retained commitment, material coverage and exclusio
 **Scope** The exact original manifest bytes must match the pinned digest. One retained structure and geometry digest select its thirteen frozen coordinate requests. No energies are accepted and no score is computed.
 **Envelope failures** VALIDATION_FAILED, CANCELLED, RESOURCE_LIMIT, MANIFEST_MISMATCH
 
+### catalogue.periodic-reference-freeze · select-retained
+
+**Native** [periodic-reference-freeze.mjs#selectRetainedPeriodicBandReferencePoints](../packages/sdk/src/periodic-reference-freeze.mjs)
+**Serialized** [periodic-reference-freeze.mjs#dispatchPeriodicBandReferenceAgent](../packages/sdk/src/periodic-reference-freeze.mjs)
+**Argument** operation, manifestText, materialId, expectedStructureSHA256
+**Result** `retained-periodic-reference-point-selection@1`
+**Scope** Resolves only an exact registered ID through the fixed retained headless catalogue. Rereads the source structure and matches exact structure ID, full lattice, site count and caller-pinned source bytes. Returns all thirteen frozen ordered fractional points and request IDs. Its source `structureSHA256` and `frozenGeometrySHA256` remain separate. No energy is supplied or score computed. There is no composition fallback or external fetch.
+**Envelope failures** VALIDATION_FAILED, CANCELLED, RESOURCE_LIMIT, MANIFEST_MISMATCH
+
 ### catalogue.dftb-parameter-preflight
 
 Inspect directional parameter-pair coverage. Read results and executionAvailable separately.

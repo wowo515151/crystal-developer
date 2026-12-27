@@ -21,7 +21,7 @@ test('source discovery starts in the established guide and never enters the acti
   assert.equal(registry.methods.find(m=>m.name==='getApiReference' && m.surface==='host').availability,'unavailable');
   assert.equal(reference.registration,false);
   assert.equal(reference.dispatch,false);
-  assert.equal(controls.length,14);
+  assert.equal(controls.length,15);
   assert.equal(new Set(controls.map(c=>c.method)).size,12);
   assert.equal(new Set(controls.map(c=>c.method+'|'+c.operation)).size,controls.length);
   for(const match of guide.matchAll(/\]\(([^)]+)\)/g)) {
@@ -82,7 +82,7 @@ test('scoped first-party sources have literal method, binding, success and rejec
 test('bounded discovery example selects a unique descriptor without loading any handler',()=>{
   const find=(name,operation=null)=>controls.filter(c=>c.method===name&&c.operation===operation);
   const references=controls.filter(c=>c.operation!==null);
-  assert.deepEqual(references.map(c=>c.operation),['freeze','preflight','select']);
+  assert.deepEqual(references.map(c=>c.operation),['freeze','preflight','select','select-retained']);
   assert.equal(find(references[0].method).length,0);
   assert.equal(find(references[0].method,'preflight').length,1);
   assert.equal(find(references[0].method,'select').length,1);

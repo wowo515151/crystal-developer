@@ -279,6 +279,37 @@
       "contractStatus": "source-only"
     },
     {
+      "method": "catalogue.periodic-reference-freeze",
+      "operation": "select-retained",
+      "native": "periodic-reference-freeze.mjs#selectRetainedPeriodicBandReferencePoints",
+      "serialized": "periodic-reference-freeze.mjs#dispatchPeriodicBandReferenceAgent",
+      "requiresHostInventory": false,
+      "argumentKeys": [
+        "expectedStructureSHA256",
+        "manifestText",
+        "materialId",
+        "operation"
+      ],
+      "limit": "operation = select-retained; exact manifest and caller-pinned reread source structure bytes required; exact source ID, full lattice and site count matched",
+      "response": "retained-periodic-reference-point-selection@1",
+      "description": "Resolve the exact retained catalogue record by frozen material ID and return its 13 ordered coordinate requests with actual source structure SHA-256 and separately named frozen geometry digest. No energies are supplied or scored.",
+      "errorCodes": [
+        "VALIDATION_FAILED",
+        "CANCELLED",
+        "RESOURCE_LIMIT",
+        "MANIFEST_MISMATCH"
+      ],
+      "sourceContract": "packages/sdk/src/periodic-reference-freeze.mjs",
+      "example": {
+        "protocolVersion": 1,
+        "method": "catalogue.periodic-reference-freeze",
+        "requestId": "study1",
+        "arguments": []
+      },
+      "expectedRejection": "VALIDATION_FAILED",
+      "contractStatus": "source-only"
+    },
+    {
       "method": "catalogue.dftb-parameter-preflight",
       "operation": null,
       "native": "dftb-parameter-preflight.mjs#inspectDFTBParameterCoverage",

@@ -4,7 +4,9 @@ import { test } from 'node:test';
 import { replay, readDeclaration, readObservations, pinnedBytes, localDeclaration } from './reference-declaration-controls.mjs';
 import { analyzeBandReferenceCoverage } from '../scripts/band-reference-coverage.mjs';
 import { normalizePeriodicReferenceId, bandEvidenceSHA256, freezeBandReferenceProtocol,
-  selectPeriodicBandReferencePoints, preflightBandReference, dispatchPeriodicBandReferenceAgent } from '../packages/sdk/src/periodic-reference-freeze.mjs';
+  selectPeriodicBandReferencePoints, selectRetainedPeriodicBandReferencePoints, preflightBandReference,
+  dispatchPeriodicBandReferenceAgent } from '../packages/sdk/src/periodic-reference-freeze.mjs';
+import { inspectRetainedStructure } from '../packages/sdk/src/retained-structure-native.mjs';
 
 const manifestText=readDeclaration();
 const manifest=JSON.parse(manifestText);
@@ -70,6 +72,53 @@ test('serialized selection binds exact pinned physical geometry to its frozen po
   const wrongStructure=await wire({operation:'select',manifestText:physicalManifestText,
     selection:{...selection,structureId:'same-composition-different-structure'}});
   assert.equal(wrongStructure.ok,false);
+});
+
+test('retained catalogue host loads only inside the explicit native selection action',()=>{
+  const source=readFileSync(new URL('../packages/sdk/src/periodic-reference-freeze.mjs',import.meta.url),'utf8');
+  assert(!/from\s+['"]\.\/retained-structure-native\.mjs['"]/.test(source));
+  assert(source.includes("await import('./retained-structure-native.mjs')"));
+});
+
+test('native retained selection binds exact source bytes and the three frozen ordered 13-point sets',async()=>{
+  const expectedIds=['JVASP-1002','JVASP-48','JVASP-5'];
+  const results=[];
+  for(const materialId of expectedIds){
+    const entry=physicalManifest.cases.find(row=>row.id===materialId);
+    const retained=await inspectRetainedStructure({operation:'inspect',structureId:entry.retainedStructureId});
+    const direct=await selectRetainedPeriodicBandReferencePoints({manifestText:physicalManifestText,materialId,
+      expectedStructureSHA256:retained.structureSHA256});
+    const serialized=JSON.parse(await dispatchPeriodicBandReferenceAgent(JSON.stringify({protocolVersion:1,
+      requestId:'retained-'+materialId,method:'catalogue.periodic-reference-freeze',arguments:[{
+        operation:'select-retained',manifestText:physicalManifestText,materialId,
+        expectedStructureSHA256:retained.structureSHA256
+      }]})));
+    assert.equal(serialized.ok,true,JSON.stringify(serialized));
+    assert.deepEqual(serialized.value,direct);
+    assert.equal(direct.materialId,materialId);
+    assert.equal(direct.structureId,entry.retainedStructureId);
+    assert.equal(direct.structureSHA256,retained.structureSHA256);
+    assert.equal(direct.frozenGeometrySHA256,bandEvidenceSHA256({retainedStructureId:entry.retainedStructureId,
+      retainedLatticeAngstrom:entry.retainedLatticeAngstrom,retainedSites:entry.retainedSites}));
+    assert.equal(direct.requests.length,13);
+    assert.deepEqual(direct.requests.map(row=>row.fractionalReciprocal),
+      physicalManifest.sampling.fractionalPoints.map(row=>row.fractionalReciprocal));
+    results.push(direct);
+  }
+  assert.deepEqual(results.map(row=>row.requests.map(point=>point.requestId)),
+    physicalManifest.cases.map(entry=>physicalManifest.sampling.fractionalPoints.map(point=>
+      entry.id+'/8/'+point.fractionalReciprocal.map(axis=>8*axis).join(','))));
+  const wrongPin=await dispatchPeriodicBandReferenceAgent(JSON.stringify({protocolVersion:1,requestId:'wrong-pin',
+    method:'catalogue.periodic-reference-freeze',arguments:[{operation:'select-retained',manifestText:physicalManifestText,
+      materialId:'JVASP-1002',expectedStructureSHA256:'0'.repeat(64)}]}));
+  assert.equal(JSON.parse(wrongPin).ok,false);
+  const wrongPhase=await dispatchPeriodicBandReferenceAgent(JSON.stringify({protocolVersion:1,requestId:'wrong-phase',
+    method:'catalogue.periodic-reference-freeze',arguments:[{operation:'select-retained',manifestText:physicalManifestText,
+      materialId:'JVASP-104',expectedStructureSHA256:'0'.repeat(64)}]}));
+  assert.equal(JSON.parse(wrongPhase).ok,false);
+  const abort=new AbortController(); abort.abort();
+  await assert.rejects(selectRetainedPeriodicBandReferencePoints({manifestText:physicalManifestText,
+    materialId:'JVASP-1002',expectedStructureSHA256:results[0].structureSHA256},abort.signal),{code:'CANCELLED'});
 });
 
 // Fabricated control values for the reader, never controls for a physical material or a release.
