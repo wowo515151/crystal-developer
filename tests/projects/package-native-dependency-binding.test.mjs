@@ -6,7 +6,7 @@ import { MemoryProjectBackend, ProjectStore, ProjectError } from '../../packages
 import { ResearchPackageError, sealResearchPackage } from '../../packages/projects/src/research-package.ts';
 import { inspectImportedResearchPackageDependencies, inspectImportedResearchPackageDependencyTraces,
   inspectResearchPackageDeclaredIdentities } from '../../packages/projects/src/research-package-dependencies.ts';
-import { createProjectResearchPackage, restoreProjectResearchPackageInert } from '../../apps/headless/src/project-research-package.ts';
+import { createProjectResearchPackage, inspectProjectResearchPackageArtifacts, restoreProjectResearchPackageInert } from '../../apps/headless/src/project-research-package.ts';
 import { projectFixture, projectRunFixture } from './cases.ts';
 
 // Fixture-only contracts. Exact fixture values are accepted; these do not exercise generated schemas.
@@ -184,6 +184,9 @@ test('molecular and crystal package imports retain native hashes beside named om
   const f = await fixture(studyDomain);
   for (const mode of ['missing', 'history-missing', 'declared-missing', 'nonredistributable', 'rights-unresolved', 'mismatch', 'matching']) {
     const { sealed, inventory } = await packageFor(f, mode);
+    const inspected = await inspectProjectResearchPackageArtifacts(sealed.text, f.services, hash);
+    assert.deepEqual(inspected.dependencyTraces, inspectImportedResearchPackageDependencyTraces(sealed.manifest),
+      'Inspection must expose dependency identity diagnostics before restore or commit');
     const target = new ProjectStore(new MemoryProjectBackend(), f.services);
     const restored = await restoreProjectResearchPackageInert(target, sealed.text, {
       newProjectId: 'project:' + mode, packs: f.document.packs, input: f.document.input, signal: new AbortController().signal
@@ -218,6 +221,7 @@ test('molecular and crystal package imports retain native hashes beside named om
       ]) {
         const trace = restored.dependencyTraces.find(row => row.dependency.kind === pin[0] && row.dependency.id === pin[1] && row.dependency.version === pin[2]);
         assert.deepEqual(trace.sourceDeclarations, [{ basis: pin[4], sha256: pin[3] }]);
+      assert.equal(trace.sourceIdentityStatus, 'declared');
         assert.equal(trace.sourceIdentityConflict, false);
       }
     }
@@ -249,6 +253,7 @@ test('molecular and crystal package imports retain native hashes beside named om
       assert.equal(dependency?.unavailableReason, 'not-redistributable');
       assert.equal(sealed.manifest.formatCapability, 'unavailable-reason:not-redistributable@1');
       assert.deepEqual(trace?.sourceDeclarations, [{ basis: 'model-declaration', sha256: f.run.manifest.models[0].sha256 }]);
+      assert.equal(trace?.sourceIdentityStatus, 'declared');
       assert.equal(trace?.sourceIdentityConflict, false);
       assert.equal(restored.executed, false); assert.equal(restored.replayPerformed, false);
     }

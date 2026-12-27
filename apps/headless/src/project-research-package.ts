@@ -601,7 +601,8 @@ export async function inspectProjectResearchPackageArtifacts(text: string, servi
       throw new ResearchPackageError('INTEGRITY_MISMATCH');
   }
   const artifacts = await verifyIncludedArtifacts(original, checked.manifest, hashText);
-  return { manifest: checked.manifest, original, nativeText, artifacts, inventories };
+  return { manifest: checked.manifest, original, nativeText, artifacts, inventories,
+    dependencyTraces: inspectImportedResearchPackageDependencyTraces(checked.manifest) };
 }
 
 /** Validate the package and return detached evidence; import only the native project through the precommit gate. */
@@ -623,7 +624,7 @@ async function restoreProjectResearchPackage(store: ProjectStore, text: string,
   const capturedInventory = currentInventory === null ? null : captureReplayIdentityInventory(currentInventory);
   inspect(plainOptions);
   const capturedOptions = copy(plainOptions) as Pick<InertPackageRestoreOptions, 'newProjectId' | 'packs' | 'input'>;
-  const { manifest, original, nativeText, artifacts, inventories } = await inspectProjectResearchPackageArtifacts(text, store.services, hashText);
+  const { manifest, original, nativeText, artifacts, inventories, dependencyTraces } = await inspectProjectResearchPackageArtifacts(text, store.services, hashText);
   // Validate the recognized bundle against native history before any store
   // mutation. Its payload hash was independently checked by package validation.
   const verified = new Map<string, string>();
@@ -661,7 +662,7 @@ async function restoreProjectResearchPackage(store: ProjectStore, text: string,
   return { state, retainedArtifacts: artifacts.retained, inventories, importedInert: true, executed: false, replayPerformed: false,
     replayBlockers: [...replayReadiness.blockers],
     missingDependencies,
-    dependencyTraces: inspectImportedResearchPackageDependencyTraces(manifest),
+    dependencyTraces,
     scientificQualification: 'not-assessed', replayReadiness };
 }
 

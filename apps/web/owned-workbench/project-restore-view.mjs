@@ -30,6 +30,7 @@ export function mountProjectRestore(container, { store, compatibility, openProje
         formatCapability: result.manifest.formatCapability ?? 'legacy-unadvertised',
         dependencies: result.manifest.dependencies.map(({ id, version, kind, availability, rightsStatus, unavailableReason }) =>
           ({ id, version, kind, availability, rightsStatus, unavailableReason })),
+        missingDependencyTraces: result.dependencyTraces,
         declaredNativeIdentities: inspectResearchPackageDeclaredIdentities(result.manifest),
         identityScope: 'Untrusted source declarations; not payload hashes or rights decisions',
         executed: false, replayPerformed: false });

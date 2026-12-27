@@ -15,6 +15,7 @@ export interface DeclaredPackageDependencyIdentity {
 export interface ImportedDependencyTrace {
   readonly dependency: ResearchPackage['dependencies'][number];
   readonly sourceDeclarations: readonly DeclaredPackageDependencyIdentity['declared'][number][];
+  readonly sourceIdentityStatus: 'declared' | 'absent';
   readonly sourceIdentityConflict: boolean;
 }
 
@@ -107,10 +108,11 @@ export function inspectImportedResearchPackageDependencies(pkg: ResearchPackage)
 export function inspectImportedResearchPackageDependencyTraces(pkg: ResearchPackage): readonly ImportedDependencyTrace[] {
   const missing = inspectImportedResearchPackageDependencies(pkg);
   const identities = inspectResearchPackageDeclaredIdentities(pkg);
-  return missing.map(dependency => {
+  return Object.freeze(missing.map(dependency => {
     const source = identities.find(item => item.kind === dependency.kind && item.id === dependency.id && item.version === dependency.version);
     return Object.freeze({ dependency,
       sourceDeclarations: Object.freeze([...(source?.declared ?? [])]),
+      sourceIdentityStatus: source ? 'declared' as const : 'absent' as const,
       sourceIdentityConflict: source?.conflict ?? false });
-  });
+  }));
 }
