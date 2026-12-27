@@ -52,7 +52,16 @@ try {
   const staged = await stageDataViewerSelectedSolvers(built.output);
   check(staged.gpuJs.bundleBlob === '2d3f0ab784b8c667cab83854bd480a6ea950125d','GPU_PIN');
   const runtime = 'dataviewer/solvers/adapters/gpujs-runtime/gpu-browser.min.js';
-  routes.set('/'+runtime,readFileSync(join(built.output,runtime)));
+  const runtimeDirectory = runtime.slice(0, runtime.lastIndexOf('/') + 1);
+  const expectedFiles = new Set(['gpu-browser.min.js', 'GPU.js-LICENSE.txt', 'Acorn-LICENSE.txt',
+    'gl-wiretap-LICENSE.txt', 'gl-wiretap-NOTICE.txt'].map(name => runtimeDirectory + name));
+  for (const item of staged.gpuJs.files) {
+    check(expectedFiles.delete(item.path) && !routes.has('/' + item.path), 'GPU_INVENTORY');
+    const bytes = readFileSync(join(built.output, item.path));
+    check(bytes.length === item.bytes && sha(bytes) === item.sha256, 'GPU_FILE_PIN');
+    routes.set('/' + item.path, bytes);
+  }
+  check(expectedFiles.size === 0, 'GPU_INVENTORY');
   const fixture = 'apps/web/owned-workbench/hosted-gpujs-chain.mjs';
   check(profile.files.some(x=>x.path===fixture),'FIXTURE_PIN'); routes.set('/'+fixture,readFileSync(fixture));
   const html = routes.get('/index.html').toString('utf8');
@@ -84,10 +93,17 @@ try {
     }
     const path=url.pathname, type=path.endsWith('.html')?'text/html; charset=utf-8':path.endsWith('.css')?'text/css; charset=utf-8':
       path.endsWith('.json')?'application/json; charset=utf-8':/\.(mjs|js)$/.test(path)?'text/javascript; charset=utf-8':'application/octet-stream';
-    sendLocalText(response,bytes,type,200,policy);
+    const mime = path.endsWith('.txt') ? 'text/plain; charset=utf-8' : type;
+    sendLocalText(response,bytes,mime,200,policy);
   });
   await new Promise((yes,no)=>{server.once('error',no);server.listen(0,'127.0.0.1',yes);});
   serverStarted=true; origin='http://127.0.0.1:'+server.address().port;
+  for (const item of staged.gpuJs.files) {
+    if (item.path === runtime) continue;
+    const notice = await fetch(origin + '/' + item.path, { signal: AbortSignal.timeout(5000) });
+    check(notice.status === 200 && notice.headers.get('content-type') === 'text/plain; charset=utf-8' &&
+      sha(Buffer.from(await notice.arrayBuffer())) === item.sha256, 'GPU_NOTICE_RESPONSE');
+  }
   const orbitalPath = '/dataviewer/orbitals/library.mjs';
   const orbitalPin = profile.files.find(item => item.path === orbitalPath.slice(1));
   const moduleResponse = await fetch(origin + orbitalPath + '?cafes-fixed-native-v1', { signal: AbortSignal.timeout(5000) });

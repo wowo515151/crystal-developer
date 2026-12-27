@@ -47,12 +47,14 @@ jobs:
           profile='solver-pipeline/hosted-gpujs-chain/profile.json'
           git sparse-checkout set --no-cone "/$profile"
           git checkout --detach FETCH_HEAD
-          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'ca28370c35c68e788b5920605f1d383820e218a8f88922e0f7aa93f28d70b620' ]]
-          jq -e '.version == 1 and (.files | length) == 472 and (.assets | length) == 0' "$profile" >/dev/null
+          [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == 'f59b5bf0ff2c59c006803ff1cf96144b4fab5600531e837af9215642c1618e12' ]]
+          jq -e '.version == 1 and (.files | length) == 475 and (.assets | length) == 0' "$profile" >/dev/null
           paths=("/$profile" '/.github/workflows/gpujs-chain.yml')
           while IFS= read -r file; do
-            [[ "$file" =~ ^(apps|packages|scripts|dataviewer|literature-pipeline|recipe-pipeline|reference-pipeline|solver-pipeline)/[A-Za-z0-9_./-]+$ || "$file" == LICENSE || "$file" == THIRD_PARTY_NOTICES || "$file" == solar-reference/schinke-2015-silicon-alpha-table-i.json || "$file" == detector-reference/liu-2023-response.json ]]
-            [[ "$file" != *..* ]]
+            case "$file" in
+              LICENSE|THIRD_PARTY_NOTICES|solar-reference/schinke-2015-silicon-alpha-table-i.json|detector-reference/liu-2023-response.json|electronic-pipeline/fixtures/baseline-728871/library.json|electronic-pipeline/fixtures/baseline-728871/data/materials-cloud-al-neutral/neutral-density.cube.gz) ;;
+              *) [[ "$file" =~ ^(apps|packages|scripts|dataviewer|literature-pipeline|recipe-pipeline|reference-pipeline|solver-pipeline)/[A-Za-z0-9_./-]+$ && "$file" != *..* ]] ;;
+            esac
             paths+=("/$file")
           done < <(jq -r '.files[].path' "$profile")
           git sparse-checkout set --no-cone "${paths[@]}"
@@ -62,7 +64,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
-          RUNNER_SHA256: 34441ad556932e9ec4c5aa18f06c13d139d2e170b8b0a33b053d7614e980e488
+          RUNNER_SHA256: ea09ab04c18048ebdc5037d5c7dc2e7e10b35862cb7993d90409c97e10707b68
         shell: bash
         run: |
           set -euo pipefail
