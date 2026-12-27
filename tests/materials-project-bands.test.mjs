@@ -24,6 +24,40 @@ function make(change=()=>{}) {
 const wire=(input,signal)=>dispatch(JSON.stringify({requestId:'test',protocolVersion:1,
   method:'catalogue.materials-project-bands',arguments:[input]}),signal).then(JSON.parse);
 
+test('compares two source entries on equal-size orbital and site axes',async()=>{
+  const makeSquare=transpose=>make(d=>{
+    d.siteIds.pop();
+    for(const band of d.projections[1]) for(const point of band) {
+      for(const orbital of point) orbital.pop();
+      if(transpose) [point[0][1],point[1][0]]=[point[1][0],point[0][1]];
+    }
+  });
+  const request=makeSquare(false);
+  request.selection.siteId='site-1';
+  const rows=[
+    {siteId:'site-1',orbital:'px',siteIndex:0,orbitalIndex:1,energyEV:4,rawValue:0.2},
+    {siteId:'site-2',orbital:'s',siteIndex:1,orbitalIndex:0,energyEV:4,rawValue:0.5}
+  ];
+  request.expected.sourceChecks=rows;
+  const result=await inspect(request);
+  assert.deepEqual(result.matchedSourceChecks,rows);
+  assert.deepEqual((await wire(request)).value,result);
+  assert.equal(result.sourceVerified,false);
+  const swapped=makeSquare(true);
+  swapped.selection=request.selection;
+  swapped.expected.sourceChecks=rows;
+  await assert.rejects(inspect(swapped),{code:'STALE_SELECTION'});
+  assert.equal((await wire(swapped)).error.code,'STALE_SELECTION');
+  for(const changes of [[rows[0]], [rows[0],rows[0]], [rows[0],{...rows[1],energyEV:3}],
+    [rows[0],{...rows[1],siteIndex:0}],null]) {
+    request.expected.sourceChecks=changes;
+    assert.equal((await wire(request)).ok,false);
+  }
+  request.expected.sourceChecks=rows;
+  request.selection.orbital='s';
+  assert.equal((await wire(request)).ok,false);
+});
+
 test('preserves the supplied band, k, orbital and ion axes without manufacturing probability',async()=>{
   const input=make(), output=await inspect(input);
   assert.deepEqual((await wire(input)).value,output);

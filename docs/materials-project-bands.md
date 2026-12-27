@@ -70,6 +70,27 @@ Keep the source offset or index map in the independent method record.
   supply both 1 and -1 and select `up` or `down`. Spinor projections
   need a different convention.
 
+## Compare two original entries
+
+For a projected selection, optionally supply `expected.sourceChecks` with
+exactly two independently transcribed entries for the chosen spin, band and
+point. Use the slice index map to translate the original positions. For example,
+these synthetic rows check opposite off-diagonal entries of a two-site,
+two-orbital table with site order site-1, site-2 and orbital order s, px.
+
+```json
+[
+  {"siteId":"site-1","orbital":"px","siteIndex":0,"orbitalIndex":1,"energyEV":4,"rawValue":0.2},
+  {"siteId":"site-2","orbital":"s","siteIndex":1,"orbitalIndex":0,"energyEV":4,"rawValue":0.5}
+]
+```
+
+Include the selected entry and one different raw value. The SDK and agent
+compare labels, indices, energy and raw weights exactly. They return
+`matchedSourceChecks` on agreement. An inconsistent entry withholds the
+selection. This checks two supplied values only. Independent custody and
+the ordering of other entries still require source review.
+
 The result retains the supplied energy and raw projection. Overlapping
 projections need not sum to one. Missing weight, charge density, transport,
 current and structural correspondence to other sources remain unresolved.

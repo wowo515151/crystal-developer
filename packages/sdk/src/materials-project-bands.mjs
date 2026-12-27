@@ -35,7 +35,7 @@ export async function inspectMaterialsProjectBands(request,signal) {
   inspectJson(request,limits);
   const {expected,sourceText,selection} = object(JSON.parse(JSON.stringify(request)),
     ['expected','sourceText','selection']);
-  object(expected,['materialId','taskId','structureSHA256','exportSHA256']);
+  object(expected,['materialId','taskId','structureSHA256','exportSHA256','sourceChecks'],['sourceChecks']);
   check(validIdentifier(expected.materialId,true) && validIdentifier(expected.taskId,false));
   hash(expected.structureSHA256);
   hash(expected.exportSHA256);
@@ -79,8 +79,26 @@ export async function inspectMaterialsProjectBands(request,signal) {
   const siteIndex = data.siteIds.indexOf(siteId), orbitalIndex = data.orbitals?.indexOf(orbital) ?? -1;
   if (projected) check(siteIndex>=0 && orbitalIndex>=0,'STALE_SELECTION');
   else check(siteId===null && orbital===null);
+  const comparison = {};
+  if (Object.hasOwn(expected,'sourceChecks')) {
+    const rows = expected.sourceChecks;
+    check(projected && sized(rows,2));
+    const weights = data.projections[key][bandIndex][kIndex];
+    for (const row of rows) {
+      object(row,['siteId','orbital','siteIndex','orbitalIndex','energyEV','rawValue']);
+      check(Number.isSafeInteger(row.siteIndex) && row.siteIndex>=0 &&
+        Number.isSafeInteger(row.orbitalIndex) && row.orbitalIndex>=0 &&
+        Number.isFinite(row.energyEV) && Number.isFinite(row.rawValue));
+      check(data.siteIds[row.siteIndex]===row.siteId && data.orbitals[row.orbitalIndex]===row.orbital &&
+        data.bands[key][bandIndex][kIndex]===row.energyEV &&
+        weights[row.orbitalIndex][row.siteIndex]===row.rawValue,'STALE_SELECTION');
+    }
+    check(rows[0].rawValue!==rows[1].rawValue &&
+      rows.some(row=>row.siteIndex===siteIndex && row.orbitalIndex===orbitalIndex));
+    comparison.matchedSourceChecks = rows;
+  }
   const {bands,projections,kpoints,...identity} = data;
-  return freeze({ identity, exportSHA256:expected.exportSHA256, selection, bandCount, pointCount,
+  return freeze({ identity, ...comparison, exportSHA256:expected.exportSHA256, selection, bandCount, pointCount,
     kFractional:kpoints[kIndex], energyEV:bands[key][bandIndex][kIndex],
     projection:projected ? {siteIndex,orbitalIndex,rawValue:projections[key][bandIndex][kIndex][orbitalIndex][siteIndex]}
       : null,
