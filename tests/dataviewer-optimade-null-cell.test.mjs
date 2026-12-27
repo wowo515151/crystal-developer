@@ -86,5 +86,10 @@ test('NOMAD exact-entry ownership and formula guards remain with nullable geomet
   assert.equal(record.metadata.nativeUploadId,upload);assert.equal(record.metadata.sourceLicense,'CC BY 4.0');
   assert.deepEqual(record.metadata.sourceLatticeVectors,cell);
   assert.equal(Object.hasOwn(record.metadata,'latticeVectors'),false);
+  const malformedPayload='malformed-payload-must-not-be-retained';
+  const malformed=await client.loadSelectedNomadEntry(id,'Si',{fetchImpl:fetchGraph({optimade:attrs({lattice_vectors:malformedPayload})})});
+  assert.equal(malformed.metadata.sourceLatticeVectorsMalformed,true);
+  assert.equal(Object.hasOwn(malformed.metadata,'sourceLatticeVectors'),false);
+  assert.equal(JSON.stringify(malformed.metadata).includes(malformedPayload),false);
   await assert.rejects(client.loadSelectedNomadEntry(id,'Si',{fetchImpl:fetchGraph({upload_id:'other'})}),/identity|upload|match/iu);
 });

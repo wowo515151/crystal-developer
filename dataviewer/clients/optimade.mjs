@@ -150,8 +150,9 @@ function normalizedOptimadeStructure(provider, item, { retrievalUrl, sourceUrl =
   if (hasUsableCell) metadata.latticeVectors = lattice;
   else {
     metadata.providerCellStatus = 'unavailable'; metadata.geometryType = 'Cartesian atoms; provider cell unavailable';
-    if (Object.hasOwn(attr, 'lattice_vectors')) metadata.sourceLatticeVectors = lattice;
-    else metadata.sourceLatticeVectorsPresence = 'not-supplied';
+    if (Object.hasOwn(attr, 'lattice_vectors')) {
+      if (!(native && lattice != null && !completeLattice)) metadata.sourceLatticeVectors = lattice;
+    } else metadata.sourceLatticeVectorsPresence = 'not-supplied';
     if (native && lattice != null && !completeLattice) metadata.sourceLatticeVectorsMalformed = true;
   }
   if (native) {
