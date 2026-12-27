@@ -33,6 +33,18 @@ only inspects package structure and settlement integrity; it supplies no
 authority to execute or resume a study. A denied whole project release fails
 closed.
 
+The CD-077 controls in the same test hold the Energy result until the shared
+run is cancelled after Projection's host checkpoint. The late Energy value is
+discarded: it has no artifact, creates no second checkpoint, and does not move
+the first unavailable position. Trusted recovery reuses the pinned Projection
+and matches a clean run. A separate Node child persists ordered successful
+Projection and Energy results with its host custody pin, reaches the Pair
+dispatch, then exits. A fresh process validates that pin, resumes Pair, and
+matches the clean settlement and output order. These are authored software
+fault controls over fabricated values; they do not establish scientific
+novelty, physical feasibility, durability beyond the test host, or full CD-077
+acceptance.
+
 Run the focused integration checks from `.source`:
 
 ```sh
