@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { analyzeBandReferenceCoverage, selectFrozenBandReferencePoints } from '../scripts/band-reference-coverage.mjs';
+import { analyzeBandReferenceCoverage } from '../scripts/band-reference-coverage.mjs';
 
 const holdout = () => ({
   referenceBasis:{functional:'optB88-vdW'},
@@ -20,7 +20,6 @@ const observation = (materialId, changes = {}) => ({
   },
   ...changes
 });
-
 test('reports exact declared coverage without scoring or interpolation', () => {
   const report = analyzeBandReferenceCoverage(holdout(), [observation('JVASP-A')]);
   assert.equal(report.schema, 'band-reference-coverage@1');
@@ -97,19 +96,4 @@ test('rejects empty or aliased holdouts, sparse vectors and energy lists, and ma
   assert.throws(() => analyzeBandReferenceCoverage(holdout(), [observation('JVASP-A', {
     edgeEvidence:false
   })]), {code:'VALIDATION_FAILED'});
-});
-
-test('selects only exact frozen retained geometry points and explicitly withholds energy scoring', () => {
-  const frozen={referenceBasis:{functional:'optB88-vdW'},sampling:{fractionalPoints:[
-    {fractionalReciprocal:[0,0,0]},{fractionalReciprocal:[0.125,0,0]}]},
-    cases:[{id:'JVASP-1002',retainedStructureId:'retained:Si',referenceSHA256:'a'.repeat(64)},
-      {id:'JVASP-48',retainedStructureId:'retained:C',referenceSHA256:'b'.repeat(64)}]};
-  const selected=selectFrozenBandReferencePoints(frozen,{materialId:'JVASP-1002',structureId:'retained:Si',referenceSHA256:'a'.repeat(64)});
-  assert.deepEqual(selected.requests.map(row=>row.key),['JVASP-1002/8/0,0,0','JVASP-1002/8/1,0,0']);
-  assert.equal(selected.independentObservedEnergyCount,0);
-  assert.equal(selected.scoreComputed,false);
-  assert.throws(()=>selectFrozenBandReferencePoints(frozen,{materialId:'JVASP-1002',structureId:'retained:Si',referenceSHA256:'b'.repeat(64)}),
-    {code:'VALIDATION_FAILED'});
-  assert.throws(()=>selectFrozenBandReferencePoints(frozen,{materialId:'mp-149',structureId:'retained:Si',referenceSHA256:'a'.repeat(64)}),
-    {code:'VALIDATION_FAILED'});
 });

@@ -130,6 +130,30 @@ export function freezeBandReferenceProtocol(protocol,signal) {
   return { ...snapshot, freezeSHA256 };
 }
 
+/** Select the preregistered point identities only after validating the original pinned manifest bytes. */
+export function selectPeriodicBandReferencePoints(input,signal) {
+  stop(signal);
+  inspectJson(input,limits);
+  if (!exact(input,'manifestText,selection') || typeof input.manifestText!=='string' ||
+      !exact(input.selection,'geometrySHA256,materialId,structureId')) fail();
+  const manifest=readManifest(input.manifestText), selection=input.selection;
+  const materialId=normalizePeriodicReferenceId(selection.materialId);
+  if (materialId!==selection.materialId || !label(selection.structureId) || !hashOK(selection.geometrySHA256)) fail();
+  const matches=manifest.cases.filter(row=>row.id===materialId);
+  if (matches.length!==1) fail();
+  const entry=matches[0], expectedGeometrySHA256=geometry(entry);
+  if (entry.retainedStructureId!==selection.structureId || expectedGeometrySHA256!==selection.geometrySHA256) fail();
+  const requests=manifest.sampling.fractionalPoints.map(({fractionalReciprocal})=>({
+    requestId:materialId+'/8/'+fractionalReciprocal.map(axis=>8*axis).join(','),
+    fractionalReciprocal
+  }));
+  if (requests.length!==13 || new Set(requests.map(row=>row.requestId)).size!==requests.length) fail();
+  return {schema:'periodic-reference-point-selection@1',manifestSHA256,materialId,
+    structureId:entry.retainedStructureId,geometrySHA256:expectedGeometrySHA256,requests,
+    independentObservedEnergyCount:0,scoreComputed:false,comparisonEligible:false,
+    disposition:'coordinate-identities-only; no independent observed energies are available for scoring'};
+}
+
 function mapPoint(axes,source) {
   if (!coordinate(source)) fail();
   return axes.map(code=>{
@@ -305,7 +329,9 @@ export async function dispatchPeriodicBandReferenceAgent(text,signal) {
     const arg=command.arguments[0];
     const value=arg?.operation==='freeze' && exact(arg,'operation,protocol') ?
       freezeBandReferenceProtocol(arg.protocol,signal) :
-      arg?.operation==='preflight' && exact(arg,'operation,request') ? preflightBandReference(arg.request,signal) : fail();
+      arg?.operation==='preflight' && exact(arg,'operation,request') ? preflightBandReference(arg.request,signal) :
+      arg?.operation==='select' && exact(arg,'manifestText,operation,selection') ?
+        selectPeriodicBandReferencePoints({manifestText:arg.manifestText,selection:arg.selection},signal) : fail();
     const response=JSON.stringify({protocolVersion:1,requestId,method,ok:true,value});
     if (new TextEncoder().encode(response).length>131072) fail('RESOURCE_LIMIT');
     return response;

@@ -19,7 +19,6 @@ function point(value, label) {
 }
 
 const pointKey = value => value.map(axis => Object.is(axis, -0) ? 0 : axis).join(',');
-const key = (id, value) => id + '/8/' + value.map(axis => 8 * (Object.is(axis, -0) ? 0 : axis)).join(',');
 const coverageStatus = (energies, observation, transformStatus) => energies
   ? transformStatus === 'verified-transform' ? 'declared-point-coverage' : 'unmapped-point-evidence'
   : observation?.scalarGapEV !== null && observation?.scalarGapEV !== undefined
@@ -36,33 +35,6 @@ function edgeStatus(value) {
       throw failure(`Invalid ${label} evidence.`);
   }
   return 'declared-edge-evidence';
-}
-
-/** Select only the frozen coordinate identities bound to one exact retained reference. */
-export function selectFrozenBandReferencePoints(holdout, selection) {
-  hasFields(holdout, ['referenceBasis','sampling','cases'], 'holdout');
-  object(selection, ['materialId','structureId','referenceSHA256'], 'selected retained reference');
-  if (typeof selection.materialId !== 'string' || typeof selection.structureId !== 'string' ||
-      typeof selection.referenceSHA256 !== 'string' || !/^[a-f0-9]{64}$/.test(selection.referenceSHA256))
-    throw failure('Invalid selected retained reference.');
-  if (!Array.isArray(holdout.sampling?.fractionalPoints) || !Array.isArray(holdout.cases))
-    throw failure('Invalid holdout metadata.');
-  const matches=holdout.cases.filter(entry=>entry?.id===selection.materialId &&
-    entry.retainedStructureId===selection.structureId && entry.referenceSHA256===selection.referenceSHA256);
-  if (matches.length!==1) throw failure('Selected reference does not exactly match one frozen retained geometry.');
-  const requests=holdout.sampling.fractionalPoints.map(entry=>{
-    object(entry,['fractionalReciprocal'],'requested point');
-    point(entry.fractionalReciprocal,'requested point');
-    if (!entry.fractionalReciprocal.every(axis=>Number.isInteger(8*axis)))
-      throw failure('Frozen point requests must preserve rational eighth coordinates.');
-    return {key:key(selection.materialId,entry.fractionalReciprocal),fractionalReciprocal:entry.fractionalReciprocal};
-  });
-  if (!requests.length || new Set(requests.map(row=>row.key)).size!==requests.length)
-    throw failure('Frozen point requests must be nonempty and unique.');
-  return {schema:'frozen-band-reference-selection@1',materialId:selection.materialId,
-    structureId:selection.structureId,referenceSHA256:selection.referenceSHA256,
-    requested:requests.length,requests,independentObservedEnergyCount:0,scoreComputed:false,
-    disposition:'coordinate-identities-only; no independent observed energies are available for scoring'};
 }
 
 /** Compare declared point metadata only. This function never interpolates or scores energies. */

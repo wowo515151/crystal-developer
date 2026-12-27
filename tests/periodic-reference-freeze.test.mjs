@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { replay, readDeclaration, readObservations, pinnedBytes, localDeclaration } from './reference-declaration-controls.mjs';
 import { analyzeBandReferenceCoverage } from '../scripts/band-reference-coverage.mjs';
 import { normalizePeriodicReferenceId, bandEvidenceSHA256, freezeBandReferenceProtocol,
-  preflightBandReference, dispatchPeriodicBandReferenceAgent } from '../packages/sdk/src/periodic-reference-freeze.mjs';
+  selectPeriodicBandReferencePoints, preflightBandReference, dispatchPeriodicBandReferenceAgent } from '../packages/sdk/src/periodic-reference-freeze.mjs';
 
 const manifestText=readDeclaration();
 const manifest=JSON.parse(manifestText);
+const physicalManifestText=pinnedBytes(readFileSync(new URL('../../management/research/cd067-band-edge-holdout-20261224.json',import.meta.url)),
+  'd4355aec99478dc2a3dd1b82fe2067a62ba6b82f467a4a74c0ccbf7433c9f93e');
+const physicalManifest=JSON.parse(physicalManifestText);
 
 const empty=()=>({manifestText,locks:[],split:null});
 const mockHash=tag=>bandEvidenceSHA256({syntheticOnly:tag});
@@ -42,6 +46,30 @@ replay('preserves exact registered request identities and rejects altered or ali
   assert.throws(()=>freezeBandReferenceProtocol({...empty(),prediction:[]}));
   assert.equal(bandEvidenceSHA256({y:1,x:2}),bandEvidenceSHA256({x:2,y:1}));
   assert.notEqual(bandEvidenceSHA256([1,2]),bandEvidenceSHA256([2,1]));
+});
+
+test('serialized selection binds exact pinned physical geometry to its frozen points and rejects substituted points',async()=>{
+  const entry=physicalManifest.cases[0];
+  const selection={materialId:entry.id,structureId:entry.retainedStructureId,
+    geometrySHA256:bandEvidenceSHA256({retainedStructureId:entry.retainedStructureId,
+      retainedLatticeAngstrom:entry.retainedLatticeAngstrom,retainedSites:entry.retainedSites})};
+  const direct=selectPeriodicBandReferencePoints({manifestText:physicalManifestText,selection});
+  const serialized=await wire({operation:'select',manifestText:physicalManifestText,selection});
+  assert.deepEqual(serialized.value,direct);
+  assert.equal(direct.materialId,'JVASP-1002');
+  assert.equal(direct.structureId,entry.retainedStructureId);
+  assert.equal(direct.requests.length,13);
+  assert.equal(direct.independentObservedEnergyCount,0);
+  assert.equal(direct.scoreComputed,false);
+  assert.equal(direct.comparisonEligible,false);
+  const substituted=JSON.parse(physicalManifestText);
+  substituted.sampling.fractionalPoints[0].fractionalReciprocal=[0.125,0,0];
+  const rejected=await wire({operation:'select',manifestText:JSON.stringify(substituted),selection});
+  assert.equal(rejected.ok,false);
+  assert.equal(rejected.error.code,'MANIFEST_MISMATCH');
+  const wrongStructure=await wire({operation:'select',manifestText:physicalManifestText,
+    selection:{...selection,structureId:'same-composition-different-structure'}});
+  assert.equal(wrongStructure.ok,false);
 });
 
 // Fabricated control values for the reader, never controls for a physical material or a release.

@@ -13,7 +13,7 @@ successful value comparisons, malformed cases, the empty-inventory outcomes
 and the two adapters withheld after import review. It distinguishes the two
 reference operations and the absorber reader’s public error translation.
 
-Open the [native query guide](native-catalogue-query.md) and follow its source-only contract link. The [machine-readable reference](native-evidence-contracts.json) describes twelve existing opt-in methods and thirteen call shapes. The reference freeze and preflight share one serialized name. This inventory covers the selected evidence readers only. Other source adapters and the synthetic catalogue query retain their own contracts.
+Open the [native query guide](native-catalogue-query.md) and follow its source-only contract link. The [machine-readable reference](native-evidence-contracts.json) describes twelve existing opt-in methods and fourteen call shapes. The reference freeze, selection and preflight share one serialized name. This inventory covers the selected evidence readers only. Other source adapters and the synthetic catalogue query retain their own contracts.
 
 The public [contract registry](../packages/contracts/registry.json) marks host.getApiReference unavailable. Its availability field and the [site renderer](../scripts/site-documentation.mjs) control published discovery. The source reference cannot activate a hosted SDK, JSON console, browser method, command-line route, or agent operator. It has no handler map, loader, remote URL or registration hook.
 
@@ -105,6 +105,15 @@ Inspect a supplied protocol, retained commitment, material coverage and exclusio
 **Argument** operation, request · operation = preflight; request = expectedFreezeSHA256,observations,protocol; 0..4 observations  
 **Result** [band-reference-preflight@1](../packages/sdk/src/periodic-reference-freeze.mjs)  
 **Envelope failures** VALIDATION_FAILED, CANCELLED, RESOURCE_LIMIT, MANIFEST_MISMATCH, INVALID_LOCK, REUSED_REFERENCE_FILE
+
+### catalogue.periodic-reference-freeze · select
+
+**Native** [periodic-reference-freeze.mjs#selectPeriodicBandReferencePoints](../packages/sdk/src/periodic-reference-freeze.mjs)
+**Serialized** [periodic-reference-freeze.mjs#dispatchPeriodicBandReferenceAgent](../packages/sdk/src/periodic-reference-freeze.mjs)
+**Argument** operation, manifestText, selection · selection = geometrySHA256, materialId, structureId
+**Result** [periodic-reference-point-selection@1](../packages/sdk/src/periodic-reference-freeze.mjs)
+**Scope** The exact original manifest bytes must match the pinned digest. One retained structure and geometry digest select its thirteen frozen coordinate requests. No energies are accepted and no score is computed.
+**Envelope failures** VALIDATION_FAILED, CANCELLED, RESOURCE_LIMIT, MANIFEST_MISMATCH
 
 ### catalogue.dftb-parameter-preflight
 

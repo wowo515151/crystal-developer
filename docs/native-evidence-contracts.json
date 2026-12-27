@@ -249,6 +249,36 @@
       "contractStatus": "source-only"
     },
     {
+      "method": "catalogue.periodic-reference-freeze",
+      "operation": "select",
+      "native": "periodic-reference-freeze.mjs#selectPeriodicBandReferencePoints",
+      "serialized": "periodic-reference-freeze.mjs#dispatchPeriodicBandReferenceAgent",
+      "requiresHostInventory": false,
+      "argumentKeys": [
+        "manifestText",
+        "operation",
+        "selection"
+      ],
+      "limit": "operation = select; selection = geometrySHA256,materialId,structureId; exact pinned manifest only",
+      "response": "periodic-reference-point-selection@1",
+      "description": "Bind one retained structure and geometry digest to its 13 frozen coordinate requests. No energies are supplied or scored.",
+      "errorCodes": [
+        "VALIDATION_FAILED",
+        "CANCELLED",
+        "RESOURCE_LIMIT",
+        "MANIFEST_MISMATCH"
+      ],
+      "sourceContract": "packages/sdk/src/periodic-reference-freeze.mjs",
+      "example": {
+        "protocolVersion": 1,
+        "method": "catalogue.periodic-reference-freeze",
+        "requestId": "study1",
+        "arguments": []
+      },
+      "expectedRejection": "VALIDATION_FAILED",
+      "contractStatus": "source-only"
+    },
+    {
       "method": "catalogue.dftb-parameter-preflight",
       "operation": null,
       "native": "dftb-parameter-preflight.mjs#inspectDFTBParameterCoverage",
