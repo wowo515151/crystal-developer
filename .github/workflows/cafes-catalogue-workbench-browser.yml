@@ -49,7 +49,8 @@ jobs:
             then .payloads[].artifact else error("invalid CAFES scope") end' "$report")
           manifest='scripts/owned-workbench-manifest.json'
           jq -e '.version == 1 and (.modules | length > 0) and (.assets | length > 0)' "$manifest" >/dev/null
-          paths=("/$manifest" '/scripts/build-owned-workbench.mjs' '/scripts/verify-cafes-catalogue-workbench-browser.mjs'
+          paths=("/$manifest" '/.github/workflows/cafes-catalogue-workbench-browser.yml'
+            '/scripts/build-owned-workbench.mjs' '/scripts/verify-cafes-catalogue-workbench-browser.mjs'
             '/tests/cafes-catalogue-workbench-browser-fixture.mjs' '/tests/cafes-catalogue-workbench-browser-closure.test.mjs'
             '/apps/web/cafes-field/view.mjs'
             '/apps/headless/src/native-cafes-catalogue.mjs'
