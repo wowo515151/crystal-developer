@@ -12,7 +12,7 @@
     <h1>CrystalDeveloper source workbench</h1>
     <p>Inspect sources, manage local projects and run bounded studies. Source records and conditional accounting do not establish measured performance or actual cost.</p>
     <nav class="workbench-nav" aria-label="Workbench sections">
-      <div><strong>Acquire and inspect</strong><a href="#molecule-source">PubChem</a><a href="#cod-source">COD</a><a href="#orbital-source-panel">Orbital source</a><a href="#source-study">Computed study</a></div>
+      <div><strong>Acquire and inspect</strong><a href="#molecule-source">PubChem</a><a href="#cod-source">COD</a><a href="#orbital-source-panel">Orbital source</a><a href="#band-slice">Band slice</a><a href="#source-study">Computed study</a></div>
       <div><strong>Project and studies</strong><a href="#project">Project and evidence</a><a href="#gpujs-workbench-panel">GPU matrix study</a><a href="#detector-study">Declared detector</a><a href="#route-references">Route and price references</a><a href="#silicon-source">Silicon input</a></div>
       <div><strong>Chains and candidates</strong><a href="#chain-a">Chain A</a><a href="#chain-a-graph">Graph</a><a href="#chain-campaign">Campaign</a><a href="#chain-b">Chain B</a><a href="#chain-d">Chain D</a><a href="#chain-e">Chain E</a><a href="#chain-f">Chain F</a><a href="#candidate-proposals-panel">Candidates</a></div>
       <div><strong>Conditional tools</strong><a href="#thermal-screen">Thermal</a><a href="#zt-handoff">Ceramic and ZT</a><a href="#slme-screen">SLME</a><a href="#nominal-process">Process</a><a href="#cost-study">Cost</a><a href="#replay">Read-only replay</a><a href="#native-command-console">Native console</a></div>
@@ -138,6 +138,37 @@
     </section>
     <div id="gpujs-workbench-panel"></div>
     <section id="orbital-source-panel"></section>
+    <section id="band-slice" data-independent-chain-view aria-labelledby="band-slice-heading">
+      <h2 id="band-slice-heading">Inspect a Materials Project band slice</h2>
+      <p>Choose a local JSON slice and its original or saved selection file. This reader processes both locally.
+        The material and calculation come from the slice, independently of the JARVIS selection.</p>
+      <div class="grid">
+        <label>Band slice (up to 1 MiB) <input type="file" accept=".json,application/json" data-band="slice"></label>
+        <label>Selection and expected digests (up to 64 KiB) <input type="file" accept=".json,application/json" data-band="receipt"></label>
+      </div>
+      <button type="button" data-band="load" disabled>Inspect slice</button>
+      <button type="button" data-band="clear">Clear files and result</button>
+      <p role="status" data-band="status">Select both files to inspect a band.</p>
+      <fieldset data-band="axes" hidden>
+        <legend data-band="identity"></legend>
+        <div class="grid">
+          <label>Spin <select data-band="spin"></select></label>
+          <label>Band index <select data-band="band"></select></label>
+          <label>Path or mesh point <select data-band="point"></select></label>
+          <label>Site <select data-band="site"></select></label>
+          <label>Orbital <select data-band="orbital"></select></label>
+        </div>
+      </fieldset>
+      <div data-band="result" hidden>
+        <h3 data-band="energy"></h3>
+        <p data-band="projection"></p>
+        <p data-band="comparison"></p>
+        <a data-band="save" hidden download="band-selection.json">Save this selection</a>
+        <p>Reopen the saved selection with the same slice. It carries the selection and checks only.
+          Keep the original receipt for independent review.</p>
+        <details><summary>Calculation and original array positions</summary><pre data-band="trace"></pre></details>
+      </div>
+    </section>
     <section id="cafes-workbench-panel" hidden></section>
     <section id="detector-study"><h2>Declared detector study</h2><div id="declared-detector-panel"></div></section>
     <section id="source-study"><h2>Computed source study</h2>

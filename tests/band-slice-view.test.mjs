@@ -1,0 +1,249 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { resolveObjectURL } from 'node:buffer';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { mountBandSlice } from '../apps/web/owned-workbench/band-slice-view.mjs';
+
+const sha = text => createHash('sha256').update(text).digest('hex');
+const file = text => new Blob([text]);
+const html = readFileSync(new URL('../apps/web/owned-workbench/index.html',import.meta.url),'utf8');
+
+// Exercise the actual input listeners against the controls declared by the page.
+function panel(t) {
+  const fields = {};
+  for (const [,name] of html.matchAll(/data-band="([a-z]+)"/g)) {
+    assert.ok(!Object.hasOwn(fields,name));
+    fields[name] = {
+      files:[], textContent:'', hidden:true, events:{},
+      addEventListener(key,action) { this.events[key]=action; },
+      removeAttribute(name) { delete this[name]; },
+      replaceChildren(...options) { this.options=options; },
+      set value(text) {
+        if (text==='') this.files=[];
+        this.selection=text;
+      },
+      get value() { return this.selection; }
+    };
+  }
+  const prior=Object.getOwnPropertyDescriptor(globalThis,'Option');
+  t.after(()=>{ if (prior) Object.defineProperty(globalThis,'Option',prior); else delete globalThis.Option; });
+  globalThis.Option=class { constructor(text,value) { this.text=text; this.value=value; } };
+  mountBandSlice({querySelector:selector=>fields[selector.split('"')[1]]});
+  return fields;
+}
+
+function files(projected=true) {
+  const slice={schema:'mp-projected-band-slice@1', materialId:'mp-149',taskId:'mp-987654321',
+    structureSHA256:sha('fake structure'),methodSHA256:sha('fake method'),sourceSHA256:sha('fake source'),
+    rightsSHA256:sha('fixture only'),sampling:'line',spin:'collinear',energyUnit:'eV',energyZero:'fixture-zero',
+    coordinateConvention:'fractional-reciprocal-includes-2pi',siteIds:['first','second'],orbitals:['s','px'],
+    kpoints:[[0,0,0],[0.5,0,0],[0,0,0]],bands:{1:[[1,2,1],[4,5,4]],'-1':[[6,7,6],[9,10,9]]},
+    sourceIndices:{bands:[20,21],kpoints:[70,71,95],sites:[2,7],orbitals:[0,3]},projections:{}};
+  for (const spin of ['1','-1']) {
+    slice.projections[spin]=slice.bands[spin].map(row=>row.map(energy=>[[0.1,0.2],[0.3,energy/20]]));
+  }
+  if (!projected) slice.projections=slice.orbitals=slice.sourceIndices.orbitals=null;
+  const sourceText=JSON.stringify(slice);
+  const {materialId,taskId,structureSHA256}=slice;
+  const receipt={expected:{materialId,taskId,structureSHA256,exportSHA256:sha(sourceText)},
+    selection:{spin:'up',bandIndex:0,kIndex:0,siteId:projected?'first':null,orbital:projected?'s':null}};
+  return {sourceText,receipt};
+}
+
+function supply(ui,{sourceText,receipt}) {
+  ui.slice.files=[file(sourceText)];
+  ui.receipt.files=[file(JSON.stringify(receipt))];
+  ui.slice.events.change();
+  return ui.load.events.click();
+}
+
+test('exports the displayed occurrence and revokes stale selections before rechecking',async t=>{
+  const ui=panel(t), example=files();
+  await supply(ui,example);
+  const prior=ui.save.href;
+  ui.point.value='2';
+  const update=ui.point.events.change();
+  assert.equal(ui.save.hidden,true);
+  assert.equal(ui.save.href,undefined);
+  assert.equal(resolveObjectURL(prior),undefined);
+  await update;
+  assert.equal(ui.save.hidden,false);
+  const url=ui.save.href;
+  const receipt=JSON.parse(await resolveObjectURL(url).text());
+  assert.equal(receipt.selection.kIndex,2);
+  assert.equal(receipt.expected.inspectionSHA256,JSON.parse(ui.trace.textContent).inspectionSHA256);
+  assert.deepEqual(receipt,{
+    expected:{...example.receipt.expected,inspectionSHA256:JSON.parse(ui.trace.textContent).inspectionSHA256},
+    selection:{...example.receipt.selection,kIndex:2}
+  });
+  ui.clear.events.click();
+  assert.equal(resolveObjectURL(url),undefined);
+  assert.equal(ui.save.href,undefined);
+  assert.equal(ui.slice.files.length,0);
+  assert.equal(ui.receipt.files.length,0);
+  assert.equal(ui.identity.textContent,'');
+  assert.equal(ui.trace.textContent,'');
+  for (const axis of ['spin','band','point','site','orbital']) assert.deepEqual(ui[axis].options,[]);
+  await supply(ui,{...example,receipt});
+  assert.equal(ui.result.hidden,false,ui.status.textContent);
+  assert.equal(ui.point.value,'2');
+  assert.match(ui.status.textContent,/Saved selection matches/);
+  ui.point.value='0';
+  await ui.point.events.change();
+  assert.equal(ui.result.hidden,true);
+  assert.equal(ui.save.hidden,true);
+  assert.equal(ui.trace.textContent,'');
+  ui.clear.events.click();
+});
+
+test('switches band, repeated point, spin, ion and orbital and clears stale projections',async t=>{
+  const ui=panel(t);
+  assert.equal(ui.load.disabled,true);
+  await supply(ui,files());
+  assert.equal(ui.result.hidden,false,ui.status.textContent);
+  assert.match(ui.identity.textContent,/mp-149.*mp-987654321/);
+  assert.notEqual(ui.point.options[0].text,ui.point.options[2].text);
+  for (const [axis,choice] of Object.entries({band:'1',point:'2',spin:'down',site:'second',orbital:'px'})) {
+    ui[axis].value=choice;
+    const reading=ui[axis].events.change();
+    assert.equal(ui.result.hidden,true);
+    await reading;
+    assert.equal(ui.result.hidden,false,ui.status.textContent);
+  }
+  const trace=JSON.parse(ui.trace.textContent);
+  assert.equal(trace.energyEV,9);
+  assert.equal(trace.projection.rawValue,0.45);
+  assert.match(ui.projection.textContent,/Projector definition unavailable/);
+  assert.equal(trace.projectorDefinition,null);
+  assert.deepEqual(trace.sourcePosition,{spin:'down',bandIndex:21,kIndex:95,siteIndex:7,orbitalIndex:3});
+  assert.equal(trace.sourceVerified,false);
+  assert.equal(trace.rightsVerified,false);
+  assert.equal(trace.rightsQualification,
+    'rightsSHA256 is identity evidence only; source authenticity and reuse rights are unverified.');
+  assert.equal(trace.normalized,false);
+  assert.equal(trace.omittedWeight,null);
+  assert.equal(trace.stateDensity,null);
+  assert.equal(trace.motionQualified,false);
+  assert.equal(trace.modelAdmissionCount,0);
+  assert.equal(trace.includedInJarvisReference,false);
+  assert.match(trace.scope,/No cross-provider alignment/);
+  await supply(ui,files(false));
+  assert.equal(ui.site.disabled,true);
+  assert.equal(ui.orbital.disabled,true);
+  assert.equal(JSON.parse(ui.trace.textContent).projection,null);
+  assert.match(ui.energy.textContent,/1 eV/);
+  assert.match(ui.projection.textContent,/unavailable/);
+  ui.clear.events.click();
+  assert.equal(ui.trace.textContent,'');
+  assert.equal(ui.load.disabled,true);
+  assert.equal(ui.axes.hidden,true);
+});
+
+test('displays a pinned projector definition and clears the value on a changed receipt',async t=>{
+  const ui=panel(t);
+  const input=files();
+  const definition='Fixture atomic orbitals, overlapping spheres <2 Å';
+  input.sourceText=JSON.stringify({...JSON.parse(input.sourceText),projectorDefinition:definition});
+  Object.assign(input.receipt.expected,{exportSHA256:sha(input.sourceText),projectorDefinition:definition});
+  await supply(ui,input);
+  assert.equal(ui.result.hidden,false,ui.status.textContent);
+  assert.ok(ui.projection.textContent.includes(definition));
+  assert.match(ui.comparison.textContent,/projector definition agrees/);
+  const trace=JSON.parse(ui.trace.textContent);
+  assert.equal(trace.projectorDefinition,definition);
+  assert.equal(trace.matchedProjectorDefinition,true);
+  assert.equal(trace.normalized,false);
+  input.receipt.expected.projectorDefinition='Other basis';
+  await supply(ui,input);
+  assert.equal(ui.result.hidden,true);
+  assert.equal(ui.projection.textContent,'');
+  assert.equal(ui.trace.textContent,'');
+});
+
+test('opens the documented slice and receipt with original point and projection checks',async t=>{
+  const ui=panel(t);
+  const example=kind=>readFileSync(new URL('../examples/materials-project-bands-synthetic-'+kind+'.json',import.meta.url),'utf8');
+  await supply(ui,{sourceText:example('slice'),receipt:JSON.parse(example('receipt'))});
+  assert.equal(ui.result.hidden,false,ui.status.textContent);
+  const trace=JSON.parse(ui.trace.textContent);
+  assert.equal(trace.sourcePosition.bandIndex,14);
+  assert.equal(trace.sourcePosition.kIndex,58);
+  assert.deepEqual(trace.matchedSourceChecks.map(row=>row.rawValue),[2.2,0.5]);
+  assert.equal(trace.matchedProjectorDefinition,true);
+  assert.equal(trace.sourceVerified,false);
+  assert.equal(trace.rightsVerified,false);
+});
+
+test('switches calculations without carrying the previous phase or accepting its receipt',async t=>{
+  const ui=panel(t);
+  const first=files();
+  await supply(ui,first);
+  const next=files(false);
+  const slice=JSON.parse(next.sourceText);
+  Object.assign(slice,{materialId:'mp-301',taskId:'mp-999911',sampling:'uniform',
+    structureSHA256:sha('other cell'),sourceSHA256:sha('other data')});
+  slice.bands['1'][0][0]=-1.75;
+  next.sourceText=JSON.stringify(slice);
+  // Even a fresh export pin cannot bind an earlier receipt to a different phase.
+  first.receipt.expected.exportSHA256=sha(next.sourceText);
+  await supply(ui,{sourceText:next.sourceText,receipt:first.receipt});
+  assert.equal(ui.identity.textContent,'');
+  assert.equal(ui.axes.hidden,true);
+  assert.equal(ui.result.hidden,true);
+  assert.equal(ui.trace.textContent,'');
+  const {materialId,taskId,structureSHA256}=slice;
+  next.receipt.expected={materialId,taskId,structureSHA256,exportSHA256:sha(next.sourceText)};
+  await supply(ui,next);
+  assert.equal(ui.result.hidden,false,ui.status.textContent);
+  assert.match(ui.identity.textContent,/mp-301.*mp-999911.*uniform/);
+  const trace=JSON.parse(ui.trace.textContent);
+  assert.equal(trace.energyEV,-1.75);
+  assert.equal(trace.structureSHA256,structureSHA256);
+  assert.equal(trace.projection,null);
+  assert.equal(trace.sampling,'uniform');
+});
+
+test('never drops a pinned source point while switching among repeated endpoints',async t=>{
+  const ui=panel(t);
+  const input=files();
+  const {methodSHA256,sourceSHA256,rightsSHA256}=JSON.parse(input.sourceText);
+  Object.assign(input.receipt.expected,{methodSHA256,sourceSHA256,rightsSHA256,
+    sourcePoint:{spin:'up',sampling:'line',bandIndex:20,kIndex:70,kFractional:[0,0,0],energyEV:1,energyZero:'fixture-zero'}});
+  await supply(ui,input);
+  assert.equal(ui.result.hidden,false,ui.status.textContent);
+  ui.point.value='2';
+  await ui.point.events.change();
+  assert.equal(ui.result.hidden,true);
+  assert.equal(ui.trace.textContent,'');
+  assert.equal(ui.axes.hidden,false);
+  assert.match(ui.status.textContent,/conflicts/);
+  ui.point.value='0';
+  await ui.point.events.change();
+  assert.equal(JSON.parse(ui.trace.textContent).matchedSourcePoint.kIndex,70);
+});
+
+test('withholds mismatched, oversized and late file reads without exposing the old result',async t=>{
+  const ui=panel(t);
+  const input=files();
+  await supply(ui,input);
+  assert.equal(ui.result.hidden,false);
+  await supply(ui,{...input,sourceText:input.sourceText+' '});
+  assert.equal(ui.result.hidden,true);
+  assert.equal(ui.trace.textContent,'');
+  assert.equal(ui.axes.hidden,true);
+  let finish;
+  const original=file(input.sourceText);
+  ui.slice.files=[{size:original.size,arrayBuffer:()=>new Promise(resolve=>{finish=resolve;})}];
+  const first=ui.load.events.click();
+  await supply(ui,files(false));
+  finish(await original.arrayBuffer());
+  await first;
+  assert.equal(JSON.parse(ui.trace.textContent).projection,null);
+  let reads=0;
+  ui.slice.files=[{size:1048577,arrayBuffer(){reads++;}}];
+  ui.slice.events.change();
+  await ui.load.events.click();
+  assert.equal(reads,0);
+  assert.equal(ui.result.hidden,true);
+});
