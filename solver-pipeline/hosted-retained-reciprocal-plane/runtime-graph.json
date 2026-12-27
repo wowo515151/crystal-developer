@@ -675,10 +675,10 @@
     "unsupported-invalid-cancelled",
     "verified-cell-correspondence-sdk-and-agent",
     "source-bound-electronic-eligibility-and-negative-controls",
+    "three-source-bound-reference-only-candidate-exclusions",
     "owned-workbench-supplied-state-density-plane",
     "retained-state-density-agent-bounded-summary",
-    "retained-spectral-density-agent-bounded-summary",
-    "three-source-bound-reference-only-candidate-exclusions"
+    "retained-spectral-density-agent-bounded-summary"
   ],
   "checks": [
     "materials-cloud-supplied-child-product-workbench"
