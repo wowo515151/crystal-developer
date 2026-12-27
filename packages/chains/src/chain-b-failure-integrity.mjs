@@ -77,6 +77,7 @@ export function validateChainBFailureAttempt(attempt, atomCount) {
     case 'runtime-error':
       check((attempt.minimizerReturnCode === null || attempt.minimizerReturnCode === 0) &&
         (attempt.minimizerReturnCode === null || hasGenerated));
+      if (stage === null) check(!hasEnergyRecheck);
       if (stage === 'generated') check(!hasGenerated && attempt.minimizerReturnCode === null);
       if (stage === 'field-created') check(hasGenerated && !hasEnergyRecheck && attempt.minimizerReturnCode === null);
       if (stage === 'minimized') check(hasGenerated && attempt.minimizerReturnCode === 0);

@@ -42,6 +42,7 @@ test('rejects reopened failures whose code, return value, or stage evidence cont
     failure('runtime-error', 6, null, initial, 'generated:source-identity-or-energy-not-preserved'),
     failure('runtime-error', 6, 0, null),
     failure('runtime-error', 6, 5),
+    failure('runtime-error', 6, 0, energyChecked),
     failure('nonfinite-energy-change', 7, 0, energyChecked),
   ];
   for (const attempt of inconsistent) assert.throws(() => validateChainBFailureAttempt(attempt, 1), /Invalid captured Chain B failure evidence/);
