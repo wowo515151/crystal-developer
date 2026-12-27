@@ -34,7 +34,14 @@ function syntheticStudy() {
     }));
     const edgeEvidence={
       valenceMaximum:{fractionalReciprocal:[0,0,0],bandIndex:4,spin:'fixture-spin',energyEV:-2-i},
-      conductionMinimum:{fractionalReciprocal:[.25,0,0],bandIndex:5,spin:'fixture-spin',energyEV:4+i}
+      conductionMinimum:{fractionalReciprocal:[.25,0,0],bandIndex:5,spin:'fixture-spin',energyEV:4+i},
+      // Separate, independently declared search observations at the centre and
+      // edge. These synthetic rows exercise the reader only; they are not
+      // copied from the frozen point records or represented as sourced data.
+      searchEvidence:[
+        {fractionalReciprocal:[0,0,0],bandEnergiesEV:[-2-i,4+i]},
+        {fractionalReciprocal:[.25,0,0],bandEnergiesEV:[-2-i,4+i]}
+      ]
     };
     const lock={materialId,structureId,geometrySHA256,axes:[1,2,3],
       sitePermutation:Array.from({length:registered.retainedSites},(_,n)=>n),
@@ -73,6 +80,11 @@ async function parity(input) {
 
 replay('freeze accepts three independent declared locks; preflight preserves 39 distinct requested identities and 13 separate controls',async()=>{
   const data=syntheticStudy();
+  for (const observation of data.observations) {
+    assert.equal(observation.edgeEvidence.searchEvidence.length,2);
+    for (const search of observation.edgeEvidence.searchEvidence)
+      assert(!observation.pointEnergies.some(point=>point===search));
+  }
   const frozen=freezeBandReferenceProtocol(data.protocol);
   assert.deepEqual(await wire('freeze',data.protocol),frozen);
   assert.equal(frozen.freezeSHA256,data.expectedFreezeSHA256);
@@ -90,6 +102,22 @@ replay('freeze accepts three independent declared locks; preflight preserves 39 
   });
   assert.equal(new Set(points.map(row=>row.requestId)).size,39);
   assert.equal(new Set([...points,...report.comparator.rows].map(row=>row.requestId)).size,52);
+});
+
+replay('missing independent centre-edge search records withhold all 39 slots over native and wire',async()=>{
+  const data=syntheticStudy();
+  for (const [index,observation] of data.observations.entries()) {
+    delete observation.edgeEvidence.searchEvidence;
+    data.protocol.locks[index].payloadSHA256=bandEvidenceSHA256({
+      pointEnergies:observation.pointEnergies,edgeEvidence:observation.edgeEvidence
+    });
+    observation.lockSHA256=bandEvidenceSHA256(data.protocol.locks[index]);
+  }
+  data.expectedFreezeSHA256=freezeBandReferenceProtocol(data.protocol).freezeSHA256;
+  const report=await parity(data);
+  assert.equal(report.observedPoints,39);
+  assert.equal(report.reviewable,0);
+  assert(report.materials.every(material=>material.reasons.includes('missing-extrema-search-evidence')));
 });
 
 replay('an extra comparator carrying copied synthetic declarations cannot enter any of the 39 slots',async()=>{
