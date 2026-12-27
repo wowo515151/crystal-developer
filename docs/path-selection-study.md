@@ -20,6 +20,19 @@ artifact integrity check. A comparison requires the same exact export bytes
 and distinct mapped point indices. Source rights and authenticity are not
 verified, values are fabricated, and this example does not run a solver.
 
+`runPathPointRecovery` also uses the existing checkpointed study executor and
+the SDK reader. It first checkpoints the two independent inputs, changes the
+projection point, authenticates the prior plan, then rechecks artifact custody
+before it reuses Energy. The run executes Projection and Pair. Its result and
+outputs match a clean execution. The same old checkpoint without authenticated
+input rebinding is rejected as `STALE_CHECKPOINT`. A second recovery with
+Energy reuse permission revoked records Energy as failed and Pair as skipped.
+The example uses in-memory checkpoint custody for this local synthetic control.
+
+```sh
+node --input-type=module -e "import {loadPathSelectionStudy,runPathPointRecovery} from './examples/path-selection-study.mjs'; const s=await loadPathSelectionStudy(); const r=await runPathPointRecovery(s.requests.firstOccurrence,s.requests.secondOccurrence,s.requests.firstOccurrence); console.log({reused:r.reused,dispatched:r.dispatched,outputParity:r.outputParity,staleReceiptCode:r.staleReceiptCode,revoked:r.revoked});"
+```
+
 Focused controls:
 
 ```sh

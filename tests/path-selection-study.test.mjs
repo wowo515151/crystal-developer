@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { explainPathPointChange, loadPathSelectionStudy } from '../examples/path-selection-study.mjs';
+import { explainPathPointChange, loadPathSelectionStudy, runPathPointRecovery }
+  from '../examples/path-selection-study.mjs';
 
 test('line path point edits retain endpoint occurrences, source maps and independent Energy', async () => {
   const study = await loadPathSelectionStudy();
@@ -38,4 +39,16 @@ test('path comparison rejects different export bytes and repeated identical poin
     error => error.code === 'STALE_SELECTION');
   await assert.rejects(() => explainPathPointChange(middlePoint, structuredClone(middlePoint)),
     error => error.code === 'STALE_SELECTION');
+});
+
+test('checkpointed path recovery reuses verified Energy, rejects stale custody, and matches a clean run', async () => {
+  const study = await loadPathSelectionStudy();
+  const run = await runPathPointRecovery(study.requests.firstOccurrence,
+    study.requests.secondOccurrence, study.requests.firstOccurrence);
+  assert.deepEqual(run.reused, ['Energy']);
+  assert.deepEqual(run.dispatched, ['Projection', 'Pair']);
+  assert.equal(run.outputParity, true);
+  assert.equal(run.resultParity, true);
+  assert.equal(run.staleReceiptCode, 'STALE_CHECKPOINT');
+  assert.deepEqual(run.revoked, { reused: [], energyStatus: 'failed', pairStatus: 'skipped' });
 });
