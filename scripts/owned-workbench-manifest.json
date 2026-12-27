@@ -2,11 +2,11 @@
   "version": 1,
   "entry": {
     "path": "apps/web/owned-workbench/entry.mjs",
-    "sha256": "5639898c43b81880ac8a50a7549bf553b9bdd792a6833bbbf5aacbb8ec122f1c"
+    "sha256": "13aaeed2cebd408650924e0445ed249e75838ee833675497526aa86721a1d5d2"
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "87a959179545f42d841aabf9b33a748ec12f0d0b866b24c4741f503d0b9b9b4b"
+    "sha256": "84ab7600fc5379ff62e47a52dfc040c3131d840aca28c891c82aacf59b0efacc"
   },
   "modules": [
     {
@@ -1628,6 +1628,14 @@
     {
       "path": "apps/web/owned-workbench/motion-inversion-panel.mjs",
       "sha256": "32721b5a1a8dfc42f878f2fc2997bc22006ec41da34eda6af8427261271603dd"
+    },
+    {
+      "path": "apps/web/owned-workbench/band-slice-view.mjs",
+      "sha256": "6dd119cf070f30d17cc26d3609572c5c083056e593b5b3147ab76ff3e2c4f60a"
+    },
+    {
+      "path": "packages/sdk/src/materials-project-bands.mjs",
+      "sha256": "d1879285d41a7c96d1758a498b801924a5a157e6b3eaf14b85706b4942f9fa30"
     }
   ],
   "assets": [
