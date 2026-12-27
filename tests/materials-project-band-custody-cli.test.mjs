@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
-import {mkdtempSync,rmSync,mkdirSync,writeFileSync} from 'node:fs';
+import {mkdtempSync,rmSync,mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -31,6 +31,16 @@ function writeFixture(root,recordEdits={}) {
   const paths=texts.map((text,index)=>{const path=join(root,`input-${index}.txt`);writeFileSync(path,text,{flag:'wx'});return path;});
   return {paths,texts};
 }
+function makeEnergyOnly(paths) {
+  const receipt=JSON.parse(requireText(paths[0]));
+  const source=JSON.parse(requireText(paths[1]));
+  source.projections=null;source.orbitals=null;delete source.projectorDefinition;delete source.sourceIndices;
+  delete receipt.expected.sourceChecks;delete receipt.expected.projectorDefinition;delete receipt.expected.sourcePoint;
+  receipt.selection.siteId=null;receipt.selection.orbital=null;
+  const sourceText=JSON.stringify(source);receipt.expected.exportSHA256=sha(sourceText);
+  writeFileSync(paths[0],JSON.stringify(receipt));writeFileSync(paths[1],sourceText);
+}
+function requireText(path){return readFileSync(path,'utf8');}
 
 test('offline CLI reads five local files and emits only a minimal custody receipt',t=>{
   const root=mkdtempSync(join(tmpdir(),'band-custody-cli-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
@@ -47,4 +57,27 @@ test('rejects EOL edits, BOM, oversized aggregate and unreadable siblings withou
   const bigroot=join(root,'big');mkdirSync(bigroot);const big=writeFixture(bigroot);writeFileSync(big.paths[4],'x'.repeat(1048576));result=run(big.paths);assert.equal(result.status,1);assert.match(result.stderr,/RESOURCE_LIMIT/);
   const dir=join(root,'directory');mkdirSync(dir);const unreadable=[...base.paths];unreadable[3]=dir;result=run(unreadable);
   assert.equal(result.status,1);assert.match(result.stderr,/VALIDATION_FAILED/);assert.equal(result.stderr.includes(dir),false);
+});
+
+test('paired custody retains both synthetic projected and energy-only results with minimal reuse flags',t=>{
+  const root=mkdtempSync(join(tmpdir(),'band-custody-pair-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const aroot=join(root,'a'),broot=join(root,'b');mkdirSync(aroot);mkdirSync(broot);
+  const a=writeFixture(aroot),b=writeFixture(broot);makeEnergyOnly(b.paths);
+  const result=run(['--pair',...a.paths,...b.paths]);assert.equal(result.status,0,result.stderr);
+  const pair=JSON.parse(result.stdout);assert.deepEqual(pair.phases.map(x=>x.status),['inspected','inspected'],result.stdout);
+  assert.equal(pair.phases[0].value.status,'full-raw-control');assert.equal(pair.phases[1].value.status,'energy-only');
+  assert.deepEqual(pair.reuse,{source:true,structure:true,phaseIdentity:'not-established',physicalComparison:'not-performed'});
+  for(const text of ['synthetic source record','synthetic method record','synthetic rights record'])assert.equal(result.stdout.includes(text),false);
+  assert.equal(result.stdout.includes(a.paths[0]),false);
+});
+
+test('paired custody keeps a successful sibling when the other set is stale or over its own budget',t=>{
+  const root=mkdtempSync(join(tmpdir(),'band-custody-pair-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const aroot=join(root,'a'),broot=join(root,'b');mkdirSync(aroot);mkdirSync(broot);
+  const a=writeFixture(aroot),b=writeFixture(broot);writeFileSync(b.paths[2],'changed record');
+  let result=run(['--pair',...a.paths,...b.paths]);assert.equal(result.status,0,result.stderr);
+  let pair=JSON.parse(result.stdout);assert.equal(pair.phases[0].status,'inspected');assert.deepEqual(pair.phases[1],{status:'unavailable',code:'STALE_SELECTION'});
+  writeFileSync(b.paths[2],'synthetic source record\n');writeFileSync(b.paths[4],'x'.repeat(1048577));
+  result=run(['--pair',...a.paths,...b.paths]);assert.equal(result.status,0,result.stderr);
+  pair=JSON.parse(result.stdout);assert.equal(pair.phases[0].status,'inspected');assert.deepEqual(pair.phases[1],{status:'unavailable',code:'RESOURCE_LIMIT'});
 });

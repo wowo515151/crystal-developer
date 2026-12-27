@@ -321,3 +321,28 @@ The CLI reads exactly those five ordinary files, with a one MiB aggregate
 budget. It performs no discovery, network request, or file write. These
 synthetic record texts demonstrate byte binding only; they establish no source
 identity, rights, redistribution permission, or model admission.
+
+The same command also accepts two explicitly grouped custody sets:
+
+```powershell
+node apps/headless/commands/materials-project-band-custody.mjs --pair `
+  examples/materials-project-band-custody-synthetic/receipt.json `
+  examples/materials-project-band-custody-synthetic/slice.json `
+  examples/materials-project-band-custody-synthetic/source.txt `
+  examples/materials-project-band-custody-synthetic/method.txt `
+  examples/materials-project-band-custody-synthetic/rights.txt `
+  examples/materials-project-band-custody-synthetic/receipt.json `
+  examples/materials-project-band-custody-synthetic/slice.json `
+  examples/materials-project-band-custody-synthetic/source.txt `
+  examples/materials-project-band-custody-synthetic/method.txt `
+  examples/materials-project-band-custody-synthetic/rights.txt
+```
+
+Each group has its own one MiB aggregate input limit and is inspected through
+the same custody helper as the five-file command. The pair result keeps an
+unavailable phase beside a successful sibling. Its `reuse.source` and
+`reuse.structure` values are booleans only when both inputs were inspected;
+otherwise they are `null`. The result explicitly leaves phase identity and
+physical comparison unestablished. Two supplied tasks do not establish two
+verified physical phases. Both modes emit minimal receipts without raw record
+contents or paths, and supplied rights remain unverified evidence.

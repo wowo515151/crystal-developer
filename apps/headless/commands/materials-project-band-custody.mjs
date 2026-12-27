@@ -33,24 +33,46 @@ async function readExactText(path,remaining) {
   }
 }
 
-try {
-  const args=process.argv.slice(2);
-  if(args.length!==5) throw Object.assign(Error(),{code:'VALIDATION_FAILED'});
+function errorCode(error) {
+  return ['CANCELLED','RESOURCE_LIMIT','STALE_SELECTION','UNSUPPORTED_SPIN'].includes(error?.code)
+    ? error.code : 'VALIDATION_FAILED';
+}
+
+async function inspectSet(paths) {
   let used=0;
   const values=[];
-  for(const path of args) {
+  for(const path of paths) {
     const item=await readExactText(path,aggregateLimit-used);
     used+=item.bytes;
     values.push(item.text);
   }
   if(controller.signal.aborted) throw Object.assign(Error(),{code:'CANCELLED'});
   const receipt=object(parseJSON(values[0]),['expected','selection']);
-  const result=await inspectMaterialsProjectBandsWithCustody({expected:receipt.expected,selection:receipt.selection,
+  return await inspectMaterialsProjectBandsWithCustody({expected:receipt.expected,selection:receipt.selection,
     sourceText:values[1],sourceRecordText:values[2],methodRecordText:values[3],rightsRecordText:values[4]},controller.signal);
-  process.stdout.write(JSON.stringify(result)+'\n');
+}
+
+try {
+  const args=process.argv.slice(2);
+  if(args.length===5) {
+    process.stdout.write(JSON.stringify(await inspectSet(args))+'\n');
+  } else if(args[0]==='--pair'&&args.length===11) {
+    const phases=[];
+    for(let index=0;index<2;index++) {
+      if(controller.signal.aborted) { phases.push({status:'unavailable',code:'CANCELLED'}); continue; }
+      try { phases.push({status:'inspected',value:await inspectSet(args.slice(1+index*5,6+index*5))}); }
+      catch(error) { phases.push({status:'unavailable',code:errorCode(error)}); }
+    }
+    const [a,b]=phases;
+    const reuse={source:null,structure:null,phaseIdentity:'not-established',physicalComparison:'not-performed'};
+    if(a.status==='inspected'&&b.status==='inspected') {
+      reuse.source=a.value.identity.sourceSHA256===b.value.identity.sourceSHA256;
+      reuse.structure=a.value.identity.structureSHA256===b.value.identity.structureSHA256;
+    }
+    process.stdout.write(JSON.stringify({phases,reuse})+'\n');
+  } else throw Object.assign(Error(),{code:'VALIDATION_FAILED'});
 } catch(error) {
-  const code=controller.signal.aborted?'CANCELLED':
-    ['CANCELLED','RESOURCE_LIMIT','STALE_SELECTION','UNSUPPORTED_SPIN'].includes(error?.code)?error.code:'VALIDATION_FAILED';
+  const code=controller.signal.aborted?'CANCELLED':errorCode(error);
   process.stderr.write(JSON.stringify({error:{code,message:'Offline band custody check failed.'}})+'\n');
   process.exitCode=1;
 }
