@@ -335,7 +335,7 @@
     },
     {
       "path": "apps/web/owned-workbench/project-restore-view.mjs",
-      "sha256": "eb6d688789015a46f6b9b6ccb72d828c75694a5504f8d0d7901393af5dd009ed"
+      "sha256": "0184b9184771fae6857bfd07a89d7e96fb6f84dd1a9c7d36280bc5594904219d"
     },
     {
       "path": "apps/web/owned-workbench/declared-detector-project.ts",
@@ -487,7 +487,7 @@
     },
     {
       "path": "packages/sdk/src/periodic-orbital-coverage.mjs",
-      "sha256": "3773d23e18f9bf00869b3df5a2dd29f8028f9f49d895f694b9f682220e40ede5"
+      "sha256": "4ca02790486261f659093f765175717e1b431d48978f2ee08264f4e1d79c9a59"
     },
     {
       "path": "apps/headless/commands/pubchem-identity.mjs",
@@ -499,7 +499,7 @@
     },
     {
       "path": "apps/headless/src/project-research-package.ts",
-      "sha256": "ab0cf3148d975ba76545ee134704cc74d1e5906337100b82ca45581fa1cff33f"
+      "sha256": "a84a3409bd3ad07dcb7e827825e9299ce07cc54d795443eb5634177b35c90240"
     },
     {
       "path": "apps/headless/src/project-import-compat.ts",
@@ -511,7 +511,7 @@
     },
     {
       "path": "packages/projects/src/research-package-dependencies.ts",
-      "sha256": "48e0fa5b8cdb0f1c62e3a14be6e154ea1b8031282da9eee7ff2cf602987e7258"
+      "sha256": "6f6aa4260f7653b4db31d672eaad89bc728c5aef1afec5b47450b35a4b3defa2"
     },
     {
       "path": "packages/candidates/src/terminal-hypotheses.ts",
@@ -743,7 +743,7 @@
     },
     {
       "path": "dataviewer/clients/optimade.mjs",
-      "sha256": "1b21715205a98094fce830a43f182f17a1272d7b12cab069c37af3fd9b5a464e"
+      "sha256": "ee4d174d2ec023ae1add345893dc68ca1403688e2eb75efe61bd715b18ace7f5"
     },
     {
       "path": "apps/web/owned-workbench/pubchem-lookup.mjs",
@@ -1183,7 +1183,11 @@
     },
     {
       "path": "packages/chains/src/chain-b-study.ts",
-      "sha256": "e788b379225e4d284c62ab661441c486fd9a9573bb2ee578b32c70ff6484954b"
+      "sha256": "885879e7018e2e31b9afe95cc70ba475dc6b4f9ad56efa741024820345cd7133"
+    },
+    {
+      "path": "packages/chains/src/chain-b-failure-integrity.mjs",
+      "sha256": "dfc60d21514439a7b58005fdfea5e862050583debe186875e269ac389f365793"
     },
     {
       "path": "apps/web/chain-d/capture-source.mjs",
@@ -1439,7 +1443,7 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "sha256": "20cc23dc5a30160d5a2df8675b252af4084ae929154fc8537de51238f0a477ea"
+      "sha256": "a93d5a035ae78471f2bb95052777f617f4e568d48a9280a4d29874600f5b389b"
     },
     {
       "path": "apps/web/owned-workbench/electron-motion-inspector.mjs",
