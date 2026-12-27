@@ -134,12 +134,21 @@ async function inspectCandidate(selection, candidate, index, signal) {
       group.push(entry);
       intervalMembers.set(entry.degeneracyGroup.id, group);
     }
-    const splitGroup = [...intervalMembers.values()].some(group => {
+    const splitGroup = [...intervalMembers.values()].find(group => {
       const included = group.map(entry => entry.energy >= interval.fromEV && entry.energy < interval.toEV);
       return included.some(Boolean) && included.some(value => !value);
     });
-    if (splitGroup) integratedInterval = { status:'withheld',
-      reasons:['energy-interval-splits-declared-degenerate-subspace'] };
+    if (splitGroup) {
+      const members = [...splitGroup].sort((a,b) => a.band-b.band);
+      integratedInterval = { status:'withheld',
+        reasons:['energy-interval-splits-declared-degenerate-subspace'],
+        splitGroup:{ id:members[0].degeneracyGroup.id, multiplicity:members[0].degeneracyGroup.multiplicity,
+          k:[...members[0].k], bounds:{fromEV:interval.fromEV,toEV:interval.toEV,
+            lowerInclusive:true,upperExclusive:true}, members:members.map(entry=>({band:entry.band,
+            memberIndex:entry.degeneracyGroup.memberIndex,energyEV:entry.energy,
+            energyMinusLowerEV:entry.energy-interval.fromEV,energyMinusUpperEV:entry.energy-interval.toEV,
+            disposition:entry.energy >= interval.fromEV && entry.energy < interval.toEV ? 'retained' : 'excluded'})) } };
+    }
   }
   if (!integratedInterval.reasons.length && mesh && inspected?.status === 'supplied-unverified') {
     stop(signal);

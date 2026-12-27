@@ -94,14 +94,26 @@ test('withholds only intervals that split a declared degenerate group at either 
     return (await inspectPeriodicOrbitalCoverage(input)).rows[0].integratedInterval;
   };
   const reason='energy-interval-splits-declared-degenerate-subspace';
-  assert.deepEqual((await inspect(0,0.5)).reasons,[reason]); // lower edge includes one member
-  assert.deepEqual((await inspect(-0.5,0)).reasons,[reason]); // upper edge excludes one member
+  const lowerSplit=await inspect(0,0.5);
+  assert.deepEqual(lowerSplit.reasons,[reason]); // lower edge includes one member
+  assert.deepEqual(lowerSplit.splitGroup,{id:'complete-group',multiplicity:2,k:[-0.5,-0.5,-0.5],
+    bounds:{fromEV:0,toEV:0.5,lowerInclusive:true,upperExclusive:true},members:[
+      {band:1,memberIndex:1,energyEV:-0.0000004,energyMinusLowerEV:-0.0000004,energyMinusUpperEV:-0.5000004,disposition:'excluded'},
+      {band:2,memberIndex:2,energyEV:0.0000004,energyMinusLowerEV:0.0000004,energyMinusUpperEV:-0.4999996,disposition:'retained'}]});
+  const upperSplit=await inspect(-0.5,0);
+  assert.deepEqual(upperSplit.reasons,[reason]); // upper edge excludes one member
+  assert.deepEqual(upperSplit.splitGroup.members.map(member=>[member.band,member.disposition]),[[1,'retained'],[2,'excluded']]);
   const lowerWire=structuredClone(input);
   lowerWire.candidates[0].interval={siteId:'synthetic-site',orbitalIndex:1,fromEV:0,toEV:0.5};
-  assert.deepEqual((await dispatch(lowerWire)).value.rows[0].integratedInterval.reasons,[reason]);
+  assert.deepEqual((await dispatch(lowerWire)).value.rows[0].integratedInterval,lowerSplit);
+  const serialized=await dispatchPeriodicOrbitalCoverageAgent(JSON.stringify({
+    method:'catalogue.periodic-orbital-coverage',protocolVersion:1,requestId:'split-window',arguments:[lowerWire]
+  }));
+  assert.ok(new TextEncoder().encode(serialized).length<=131072,'serialized split explanation stays inside the 128 KiB wire bound');
+  assert.deepEqual(JSON.parse(serialized).value.rows[0].integratedInterval,lowerSplit);
   const upperWire=structuredClone(input);
   upperWire.candidates[0].interval={siteId:'synthetic-site',orbitalIndex:1,fromEV:-0.5,toEV:0};
-  assert.deepEqual((await dispatch(upperWire)).value.rows[0].integratedInterval.reasons,[reason]);
+  assert.deepEqual((await dispatch(upperWire)).value.rows[0].integratedInterval,upperSplit);
   const full=await inspect(-0.5,0.5);
   assert.equal(full.status,'integrated-unverified');
   assert.equal(full.integratedStatesPerCell.total,2);
@@ -245,6 +257,10 @@ test('owned workbench shares one exact-selection intake across coverage, transpo
   assert.match(view,/clearPeriodicCoverage\('Exact retained selection changed[\s\S]*true\)/);
   assert.match(view,/clearPeriodicCoverage\('Caller supplied bytes and report cleared\.', true\)/);
   assert.match(view,/row\.missingExamples\.map\(pair => pair\.pointIndex \+ '\/' \+ pair\.band\)/);
+  assert.match(view,/interval\.splitGroup/);
+  assert.match(view,/Corrective choice: revise the interval explicitly/);
+  assert.match(view,/energyMinusLowerEV/);
+  assert.match(view,/const maxBytes = kind === 'transport' \? 2097152 : kind === 'subspace' \? 524288 : 1048576/);
   assert.match(view,/line-path samples do not provide bulk quadrature/i);
   assert.match(view,/Weighted mesh coverage/);
   assert.match(view,/Weighted states per cell/);

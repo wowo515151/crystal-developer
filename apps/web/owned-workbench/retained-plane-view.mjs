@@ -90,7 +90,18 @@ export function mountRetainedPlaneView(root, host) {
         lines.push('Source: calculation ' + interval.provenance.calculationId + ' · file SHA-256 ' + interval.provenance.fileSHA256 +
           ' · grid ' + interval.provenance.grid.shape.join('×') + ' (' + interval.provenance.grid.pointCount + ' points)');
         lines.push(interval.semantics);
-      } else lines.push('Integrated interval: ' + interval.status + (interval.reasons.length ? ' · ' + interval.reasons.join('; ') : ''));
+      } else {
+        lines.push('Integrated interval: ' + interval.status + (interval.reasons.length ? ' · ' + interval.reasons.join('; ') : ''));
+        if (interval.splitGroup) {
+          const split = interval.splitGroup;
+          lines.push('Declared split group ' + split.id + ' · k=' + JSON.stringify(split.k) +
+            ' · requested window [' + split.bounds.fromEV + ', ' + split.bounds.toEV + ') eV');
+          lines.push('Affected declared bands (band/member, energy eV, energy−lower, energy−upper, disposition): ' +
+            split.members.map(member => member.band + '/' + member.memberIndex + ', ' + member.energyEV + ', ' +
+              member.energyMinusLowerEV + ', ' + member.energyMinusUpperEV + ', ' + member.disposition).join(' · '));
+          lines.push('Corrective choice: revise the interval explicitly to include every listed member or exclude every listed member, then inspect again. The supplied bounds were not changed.');
+        }
+      }
       if (row.sampling === 'line-path')
         lines.push('Line-path samples do not provide bulk quadrature; weighted mesh coverage is withheld.');
       else if (row.sampling === 'periodic-3d-mesh')
