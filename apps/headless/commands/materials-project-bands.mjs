@@ -1,4 +1,5 @@
 import { open } from 'node:fs/promises';
+import { inspectProjectionOrder } from '../../../packages/sdk/src/materials-project-projection-order.mjs';
 import { object, parseJSON } from '../../../packages/imports/src/json.ts';
 import { dispatchMaterialsProjectBandsAgent, inspectMaterialsProjectBands }
   from '../../../packages/sdk/src/materials-project-bands.mjs';
@@ -61,10 +62,11 @@ try {
   if (args.length===1 && args[0]==='agent') {
     output = await dispatchMaterialsProjectBandsAgent(await readText(process.stdin,limit),controller.signal);
     if (!JSON.parse(output).ok) process.exitCode = 1;
-  } else if (args.length===2 && args[0]==='inspect') {
+  } else if (args.length===2 && (args[0]==='inspect' || args[0]==='check-order')) {
     const receipt = await readSelection(args[1]);
     const sourceText = await readText(process.stdin,limit);
-    output = JSON.stringify(await inspectMaterialsProjectBands({...receipt,sourceText},controller.signal));
+    const inspect = args[0]==='check-order' ? inspectProjectionOrder : inspectMaterialsProjectBands;
+    output = JSON.stringify(await inspect({...receipt,sourceText},controller.signal));
   } else if (args.length===5 && args[0]==='inspect-pair') {
     const phases=[];
     for (const [selectionPath,slicePath] of [[args[1],args[2]],[args[3],args[4]]]) {

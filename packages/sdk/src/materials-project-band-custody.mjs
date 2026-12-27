@@ -1,5 +1,5 @@
 import { inspectMaterialsProjectBands } from './materials-project-bands.mjs';
-import { parseJSON } from '../../imports/src/json.ts';
+import { reviewProjectionOrder } from './materials-project-projection-order.mjs';
 import { inspectJson } from '../../contracts/src/json.ts';
 import { sha256Text } from '../../chains/src/sha256.ts';
 
@@ -29,19 +29,7 @@ export async function inspectMaterialsProjectBandsWithCustody(request,signal) {
   const fullRaw=inspected.projection!==null;
   if(fullRaw && (!inspected.sourcePosition || !inspected.matchedSourcePoint || inspected.matchedSourceChecks?.length!==2 ||
       inspected.matchedProjectorDefinition!==true)) fail('STALE_SELECTION');
-  // The bounded reader has already checked the labels, values and dimensions.
-  // On a square table a transpose can preserve both independent witnesses.
-  if (fullRaw) {
-    const { siteIds, orbitals, projections } = parseJSON(sourceText);
-    if (siteIds.length === orbitals.length) {
-      const { spin, bandIndex, kIndex } = inspected.selection;
-      const table = projections[spin === 'down' ? '-1' : '1'][bandIndex][kIndex];
-      const distinguishesAxes = inspected.matchedSourceChecks.some(
-        row => table[row.siteIndex][row.orbitalIndex] !== row.rawValue
-      );
-      if (!distinguishesAxes) fail();
-    }
-  }
+  if (fullRaw && reviewProjectionOrder(inspected, sourceText) === 'ambiguous-square') fail();
   return Object.freeze({schema:'mp-band-custody-receipt@1',status:fullRaw?'full-raw-control':'energy-only',
     identity:Object.freeze({materialId:inspected.identity.materialId,taskId:inspected.identity.taskId,
       structureSHA256:inspected.identity.structureSHA256}),selection:Object.freeze({...inspected.selection}),
