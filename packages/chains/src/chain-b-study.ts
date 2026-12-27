@@ -8,6 +8,7 @@ import { validateRDKitDescriptorInput } from '../../../dataviewer/solvers/adapte
 import { isPreparedSourceIndexReceipt } from './ocl-neighbour-preparation.ts';
 import { freezeChain } from './chain-executor.ts';
 import { sha256Text } from './sha256.ts';
+import { validateChainBFailureAttempt } from './chain-b-failure-integrity.mjs';
 
 const method = 'openchemlib-9.26.0-source-mapped-ensemble-mmff94@1';
 const frame = 'source-xyz-to-ocl-x-neg-y-neg-z@1';
@@ -238,48 +239,7 @@ export async function inspectCapturedChainBProject(project: string, signal?: Abo
     for (const [index, a] of v.attempts.entries()) {
       check(a.seed === index + 1 && Object.hasOwn(statuses, a.status) && statuses[a.status] === a.statusCode);
       if (a.status !== 'success') {
-        exact(a, ['seed','status','statusCode','minimizerReturnCode','mappingRejection','generated']);
-        let stage: string | null = null;
-        if (a.mappingRejection !== null) {
-          const matched = ['generated','field-created','minimized'].find(stage =>
-            a.mappingRejection === stage + ':source-identity-or-energy-not-preserved');
-          check(matched !== undefined);
-          stage = matched!;
-        }
-        const hasGenerated = a.generated !== null;
-        let hasEnergyRecheck = false;
-        if (hasGenerated) {
-          const g = a.generated;
-          check(g && typeof g === 'object' && !Array.isArray(g));
-          const hasRecheck = Object.hasOwn(g, 'energyRecheck');
-          exact(g, ['preparation','initialCoordinates','initialSourceToNative', ...(hasRecheck ? ['energyRecheck','energyDifference'] : [])]);
-          check(isPreparedSourceIndexReceipt(g.preparation,n) && xyz(g.initialCoordinates) && map(g.initialSourceToNative) &&
-            canonical(g.preparation.sourceToPrepared) === canonical(g.initialSourceToNative) &&
-            (!hasRecheck || (Number.isFinite(g.energyRecheck) && Number.isFinite(g.energyDifference) && g.energyDifference >= 0)));
-          hasEnergyRecheck = hasRecheck;
-        }
-        switch (a.status) {
-          case 'conformer-unavailable':
-            check(a.minimizerReturnCode === null && stage === null && !hasGenerated);
-            break;
-          case 'minimization-did-not-converge':
-            check(Number.isSafeInteger(a.minimizerReturnCode) && a.minimizerReturnCode !== 0 && stage === null && hasGenerated && !hasEnergyRecheck);
-            break;
-          case 'nonfinite-initial-energy':
-            check(a.minimizerReturnCode === null && stage === null && hasGenerated && !hasEnergyRecheck);
-            break;
-          case 'nonfinite-minimized-energy':
-          case 'nonfinite-energy-change':
-            check(a.minimizerReturnCode === 0 && stage === null && hasGenerated && !hasEnergyRecheck);
-            break;
-          case 'runtime-error':
-            check((a.minimizerReturnCode === null || a.minimizerReturnCode === 0) &&
-              (a.minimizerReturnCode === null || hasGenerated));
-            if (stage === 'generated') check(!hasGenerated && a.minimizerReturnCode === null);
-            if (stage === 'field-created') check(hasGenerated && !hasEnergyRecheck && a.minimizerReturnCode === null);
-            if (stage === 'minimized') check(hasGenerated && a.minimizerReturnCode === 0);
-            break;
-        }
+        validateChainBFailureAttempt(a, n);
         continue;
       }
       exact(a, ['seed','status','statusCode','initialEnergy','minimizedEnergy','energyChange','minimizerReturnCode',
