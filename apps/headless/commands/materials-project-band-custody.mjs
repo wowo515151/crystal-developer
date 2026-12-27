@@ -54,22 +54,31 @@ async function inspectSet(paths) {
 
 try {
   const args=process.argv.slice(2);
-  if(args.length===5) {
+  if((args[0]==='--pair'||args[0]==='--pair-summary')&&args.length!==11) {
+    throw Object.assign(Error(),{code:'VALIDATION_FAILED'});
+  } else if(args.length===5&&args[0]!=='--pair'&&args[0]!=='--pair-summary') {
     process.stdout.write(JSON.stringify(await inspectSet(args))+'\n');
-  } else if(args[0]==='--pair'&&args.length===11) {
+  } else if((args[0]==='--pair'||args[0]==='--pair-summary')&&args.length===11) {
+    const summary=args[0]==='--pair-summary';
     const phases=[];
     for(let index=0;index<2;index++) {
       if(controller.signal.aborted) { phases.push({status:'unavailable',code:'CANCELLED'}); continue; }
-      try { phases.push({status:'inspected',value:await inspectSet(args.slice(1+index*5,6+index*5))}); }
+      try {
+        const value=await inspectSet(args.slice(1+index*5,6+index*5));
+        phases.push(summary?{status:'inspected'}:{status:'inspected',value});
+      }
       catch(error) { phases.push({status:'unavailable',code:errorCode(error)}); }
     }
-    const [a,b]=phases;
-    const reuse={source:null,structure:null,phaseIdentity:'not-established',physicalComparison:'not-performed'};
-    if(a.status==='inspected'&&b.status==='inspected') {
-      reuse.source=a.value.custody.sourceSHA256===b.value.custody.sourceSHA256;
-      reuse.structure=a.value.identity.structureSHA256===b.value.identity.structureSHA256;
+    if(summary) process.stdout.write(JSON.stringify({phases})+'\n');
+    else {
+      const [a,b]=phases;
+      const reuse={source:null,structure:null,phaseIdentity:'not-established',physicalComparison:'not-performed'};
+      if(a.status==='inspected'&&b.status==='inspected') {
+        reuse.source=a.value.custody.sourceSHA256===b.value.custody.sourceSHA256;
+        reuse.structure=a.value.identity.structureSHA256===b.value.identity.structureSHA256;
+      }
+      process.stdout.write(JSON.stringify({phases,reuse})+'\n');
     }
-    process.stdout.write(JSON.stringify({phases,reuse})+'\n');
   } else throw Object.assign(Error(),{code:'VALIDATION_FAILED'});
 } catch(error) {
   const code=controller.signal.aborted?'CANCELLED':errorCode(error);

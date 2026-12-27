@@ -344,5 +344,35 @@ unavailable phase beside a successful sibling. Its `reuse.source` and
 `reuse.structure` values are booleans only when both inputs were inspected;
 otherwise they are `null`. The result explicitly leaves phase identity and
 physical comparison unestablished. Two supplied tasks do not establish two
-verified physical phases. Both modes emit minimal receipts without raw record
-contents or paths, and supplied rights remain unverified evidence.
+verified physical phases. The receipt modes emit no raw record contents or
+paths, and supplied rights remain unverified evidence.
+
+For support logs that need to confirm only whether each input group was
+inspectable, use the opt-in summary form:
+
+```powershell
+$base = 'examples/materials-project-band-custody-synthetic'
+$group = @(
+  "$base/receipt.json",
+  "$base/slice.json",
+  "$base/source.txt",
+  "$base/method.txt",
+  "$base/rights.txt"
+)
+node apps/headless/commands/materials-project-band-custody.mjs --pair-summary @group @group
+```
+
+It takes the same ten explicit paths in two five-file groups, applies the
+same independent one MiB limit and custody inspection to each group, and
+returns only each slot's `inspected` or `unavailable` status. An unavailable
+slot includes one bounded code: `CANCELLED`, `RESOURCE_LIMIT`,
+`STALE_SELECTION`, `UNSUPPORTED_SPIN`, or `VALIDATION_FAILED`. It omits the
+receipt, identifiers, digests, values, reuse comparisons, and input paths.
+Use the ordinary command or `--pair` when the full inspection receipt is
+authorized and needed.
+
+The summary makes its output suitable for a lower-detail support record; it
+does not erase the command's explicit input paths from the local shell's
+history or process invocation record. Use paths appropriate for the intended
+support channel and review local command history under its normal access
+controls.

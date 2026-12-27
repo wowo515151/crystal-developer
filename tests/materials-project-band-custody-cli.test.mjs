@@ -104,3 +104,54 @@ test('paired custody keeps a successful sibling when the other set is stale or o
   result=run(['--pair',...a.paths,...b.paths]);assert.equal(result.status,0,result.stderr);
   pair=JSON.parse(result.stdout);assert.equal(pair.phases[0].status,'inspected');assert.deepEqual(pair.phases[1],{status:'unavailable',code:'RESOURCE_LIMIT'});
 });
+
+test('paired summary exposes only slot status for successful inputs, including private control values',t=>{
+  const root=mkdtempSync(join(tmpdir(),'band-custody-summary-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const aroot=join(root,'private-slot-alpha'),broot=join(root,'private-slot-beta');mkdirSync(aroot);mkdirSync(broot);
+  const a=writeFixture(aroot,{sourceRecordText:'PRIVATE_CONTROL_SOURCE_ALPHA\n'});
+  const b=writeFixture(broot,{sourceRecordText:'PRIVATE_CONTROL_SOURCE_BETA\n'});
+  const result=run(['--pair-summary',...a.paths,...b.paths]);assert.equal(result.status,0,result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout),{phases:[{status:'inspected'},{status:'inspected'}]});
+  for(const secret of [...a.paths,...b.paths,...a.texts,...b.texts,'mp-149','mp-987654321','PRIVATE_CONTROL_SOURCE_ALPHA','PRIVATE_CONTROL_SOURCE_BETA']) {
+    assert.equal(result.stdout.includes(secret),false,`summary leaked ${secret}`);
+  }
+  for(const forbidden of ['value','reuse','SHA256','fingerprint','sourceVerified','rightsVerified','modelAdmissionCount']) {
+    assert.equal(result.stdout.includes(forbidden),false,`summary leaked ${forbidden}`);
+  }
+});
+
+test('paired summary preserves slot order and emits only bounded generic errors for either failed slot',t=>{
+  const root=mkdtempSync(join(tmpdir(),'band-custody-summary-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const aroot=join(root,'private-slot-alpha'),broot=join(root,'private-slot-beta');mkdirSync(aroot);mkdirSync(broot);
+  const a=writeFixture(aroot),b=writeFixture(broot);writeFileSync(b.paths[2],'stale source record');
+  let result=run(['--pair-summary',...a.paths,...b.paths]);assert.equal(result.status,0,result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout),{phases:[{status:'inspected'},{status:'unavailable',code:'STALE_SELECTION'}]});
+  assert.equal(result.stdout.includes(b.paths[0]),false);assert.equal(result.stdout.includes('stale source record'),false);
+
+  writeFileSync(a.paths[2],'stale source record');writeFileSync(b.paths[2],b.texts[2]);
+  result=run(['--pair-summary',...a.paths,...b.paths]);assert.equal(result.status,0,result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout),{phases:[{status:'unavailable',code:'STALE_SELECTION'},{status:'inspected'}]});
+  assert.equal(result.stdout.includes(a.paths[0]),false);assert.equal(result.stdout.includes('stale source record'),false);
+
+  writeFileSync(a.paths[2],a.texts[2]);writeFileSync(b.paths[2],b.texts[2]);
+  const dir=join(root,'private-unreadable-directory');mkdirSync(dir);
+  const firstFailure=[...a.paths];firstFailure[3]=dir;
+  const secondFailure=[...b.paths];writeFileSync(secondFailure[4],'x'.repeat(1048577));
+  result=run(['--pair-summary',...firstFailure,...secondFailure]);assert.equal(result.status,0,result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout),{phases:[
+    {status:'unavailable',code:'VALIDATION_FAILED'},{status:'unavailable',code:'RESOURCE_LIMIT'},
+  ]});
+  assert.equal(result.stdout.includes(dir),false);
+  assert.equal(result.stdout.includes('private-slot-alpha'),false);
+  assert.equal(result.stdout.includes('private-slot-beta'),false);
+  assert.equal(result.stdout.includes('RESOURCE_LIMITSENSITIVE'),false);
+});
+
+test('paired summary rejects a malformed path count before treating its option as a file',t=>{
+  const root=mkdtempSync(join(tmpdir(),'band-custody-summary-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const {paths}=writeFixture(root);
+  const result=run(['--pair-summary',...paths.slice(0,4)]);
+  assert.equal(result.status,1);
+  assert.match(result.stderr,/VALIDATION_FAILED/);
+  assert.equal(result.stderr.includes(root),false);
+});
