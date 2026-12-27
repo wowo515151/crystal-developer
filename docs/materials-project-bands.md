@@ -52,6 +52,141 @@ Send `protocolVersion` 1, a `requestId`, method
 in `arguments`. The [test](../tests/materials-project-bands.test.mjs)
 constructs an example with deliberately artificial values.
 
+## Inspect a slice in a separate local tab
+
+From the source root, create a fresh static build and copy the manifest digest
+printed by the builder. Supply that digest to the reader host.
+
+```sh
+node scripts/build-owned-workbench.mjs ./local-band-build
+node scripts/serve-band-slice.mjs ./local-band-build <manifest-sha256>
+```
+
+Replace `<manifest-sha256>` with the printed 64 hexadecimal characters.
+Open the loopback URL printed by the second command. Stop it with Ctrl+C.
+The [reader host](../scripts/serve-band-slice.mjs) serves the same slice
+controls and five inspection modules on an ephemeral loopback port. The
+result stays in the page. You can read the value and its provenance
+without opening a project, enabling a provider or loading a solver.
+Choose files on a machine and browser profile authorized to read them.
+
+## Inspect a slice in the workbench
+
+Open **Acquire and inspect → Band slice** in the owned workbench. Select
+the original JSON slice and the same selection file used for the headless
+command below, then choose **Inspect slice**. The panel reads both files
+locally. Use the spin, band, point, site and orbital controls to change the
+selection. The point menu preserves repeated coordinates at their original
+path occurrences. Expand **Calculation and original array positions** for
+the task, source digests, index mapping and any matching independent entries.
+
+An independent point or pair of projection checks in the selection file
+continues to constrain every edit. A conflicting selection clears the value.
+Select the original entry again or load another independently prepared receipt.
+For a second phase, choose the other slice and its corresponding receipt.
+The retained crystal chooser keeps its own selection throughout.
+
+## Inspect a local export
+
+From the repository root, run the [headless command](../apps/headless/commands/materials-project-bands.mjs)
+with Node 24. The following examples use shell input redirection, available
+in Command Prompt and Bash.
+
+The [synthetic slice](../examples/materials-project-bands-synthetic-slice.json)
+and [matching receipt](../examples/materials-project-bands-synthetic-receipt.json)
+are fully fabricated and make no provider or rights claim. From `.source`, run:
+
+```sh
+node apps/headless/commands/materials-project-bands.mjs inspect examples/materials-project-bands-synthetic-receipt.json < examples/materials-project-bands-synthetic-slice.json
+```
+
+The selected local band 1 and point 2 map to original band 14 and point 58.
+The receipt checks that source point's coordinates and energy, plus two exact
+projection entries: site-3/px (2.2) and site-2/s (0.5). The command returns
+`matchedSourcePoint` and both `matchedSourceChecks`; these are synthetic
+consistency checks. The reader leaves source authenticity and rights unverified.
+Use the same two files in the offline reader. Keep the slice in UTF-8 with
+LF line endings because the receipt pins the exact bytes.
+
+For projected data, copy the provider's basis and projection convention into
+`projectorDefinition` in the slice (up to 512 characters on one line).
+Copy it independently into `expected.projectorDefinition` in the receipt.
+An exact match sets `matchedProjectorDefinition` to true. A mismatch withholds
+the result. Older slices without this field show an unavailable definition.
+Omit both fields for energy-only slices. Raw values retain the supplied scale
+even when projection regions overlap.
+
+```sh
+node apps/headless/commands/materials-project-bands.mjs inspect selection.json < slice.json
+node apps/headless/commands/materials-project-bands.mjs agent < request.json
+```
+
+For `inspect`, keep just `expected` and `selection` in the local selection
+file (64 KiB maximum). Pipe the slice as its original UTF-8 bytes. Line endings
+and trailing whitespace affect the export digest. To change the selected site,
+band or path position, edit the selection and its independent comparison values.
+Keep the original export and its digest. A second material needs its own task,
+slice and receipts.
+
+For `agent`, supply the serialized request above, including `sourceText`.
+Agent and single-inspect modes limit standard input to 1 MiB and output to
+64 KiB. Pair mode allows 129 KiB for two results and their shared status.
+A failed single selection exits with code 1. Inspect mode writes a short error code
+to standard error. Agent mode returns the protocol error on standard output
+when it can decode the request. The command reads local data only.
+
+## Reopen a saved point
+
+Before sharing, review the receipt in a text editor. Even without the full
+slice, the task and material IDs, projector description and individual
+source checks can disclose which calculation you studied and its values.
+Confirm that the recipient may receive those details. A matching rights
+hash identifies a record and supplies no consent to redistribute it.
+
+After the reader displays a result, choose **Save this selection**. Save
+the small JSON file separately from the original receipt. It retains the
+current spin, band, occurrence, site, orbital and original checks. The slice
+and numerical arrays stay outside the file. Reopen it alongside the exact
+slice in the panel or pass it as the selection file to `inspect`.
+
+**Clear files and result** removes the panel’s file selections, labels,
+values and download link. Copies already saved to disk or copied from
+the trace remain under your control. Manage those copies separately.
+
+The SDK returns `inspectionSHA256` for each successful reading. To create
+the same receipt in code, use
+`{expected:{...input.expected,inspectionSHA256:value.inspectionSHA256},selection:value.selection}`.
+The reader recomputes the value from the slice and checks the saved digest.
+This binds the result and the checks originally present, including repeated
+endpoint positions. Reopen the original unpinned selection to explore other
+points. Keep the digest separately to detect replacement of the entire
+receipt. A self-consistent file alone cannot authenticate a calculation,
+confirm rights or grant permission to run it.
+
+## Inspect two independently supplied phase pairs
+
+Use `inspect-pair` with a receipt path and slice path for each input:
+
+```sh
+node apps/headless/commands/materials-project-bands.mjs inspect-pair phase-a-receipt.json phase-a-slice.json phase-b-receipt.json phase-b-slice.json
+```
+
+Each pair is checked against its own exact slice bytes and receipt. The JSON
+response retains an inspected result or an unavailable code for each phase;
+a stale or missing sibling does not discard a successful inspection.
+
+`inspectMaterialsProjectBandPair` keeps the two original request positions
+even if the caller edits the list during a read. Keep the individual input
+objects stable until the inspection returns. Cancellation marks unfinished
+positions `CANCELLED` and omits the caller's abort reason.
+
+The `reuse` object compares the source and ordered structure digests separately,
+even across different material or task labels. Both flags are null when
+either inspection is unavailable. Identical
+inputs do not establish separate phases. The command makes no band, energy or
+physical comparison and assigns no score. Source authenticity and rights
+remain unverified as in single-slice inspection.
+
 ## Export fields
 
 Supply the exact UTF-8 JSON as `sourceText`. Compare its SHA-256 with the
@@ -77,6 +212,38 @@ Keep the source offset or index map in the independent method record.
   supply both 1 and -1 and select `up` or `down`. Spinor projections
   need a different convention.
 
+## Trace a point to the original arrays
+
+For a subset, include an optional `sourceIndices` object in the hashed export.
+Each array maps local positions to distinct zero-based positions in the source.
+The order may be noncontiguous. Preserve both occurrences of a path endpoint
+even when their coordinates and energies coincide.
+
+```json
+{"bands":[10,14],"kpoints":[12,13,58],"sites":[7,2,9],"orbitals":[0,3]}
+```
+
+Here local band 1 and point 2 select band 14 and point 58. The reply includes
+the selected original indices in `sourcePosition`. With no projections, set
+`sourceIndices.orbitals` to null. The reply retains the energy, sets the
+selected site and orbital indices to null and reports
+`projectionGap: "NO_SITE_PROJECTIONS_IN_SLICE"`. This describes the slice
+only. The original calculation may contain additional data.
+
+To check the selection independently, supply the source, method and rights
+digests in `expected` and transcribe `expected.sourcePoint` from the original
+record. This synthetic example addresses the last occurrence of the endpoint.
+
+```json
+{"spin":"nonpolarized","sampling":"line","bandIndex":14,"kIndex":58,"kFractional":[0,0,0],"energyEV":2,"energyZero":"original-file-zero"}
+```
+
+The reader returns `matchedSourcePoint` only when spin, sampling, original
+indices, fractional coordinates, energy and energy reference agree exactly.
+Use the original reference label. The reader applies no fitted offset. Reusing point 12
+for point 58 fails even at the same energy. Without a map the reader reports
+slice indices only and rejects a request for this comparison.
+
 ## Compare two original entries
 
 For a projected selection, optionally supply `expected.sourceChecks` with
@@ -91,6 +258,10 @@ two-orbital table with site order site-1, site-2 and orbital order s, px.
   {"siteId":"site-2","orbital":"s","siteIndex":1,"orbitalIndex":0,"energyEV":4,"rawValue":0.5}
 ]
 ```
+
+If the export includes `sourceIndices`, also provide `sourceSiteIndex` and
+`sourceOrbitalIndex` on both rows. These are the original positions before
+subsetting. The existing `siteIndex` and `orbitalIndex` address the slice.
 
 Include the selected entry and one different raw value. The SDK and agent
 compare labels, indices, energy and raw weights exactly. They return

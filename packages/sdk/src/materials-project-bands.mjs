@@ -1,5 +1,5 @@
 import { inspectJson } from '../../contracts/src/json.ts';
-import { freeze, hash, object, parseJSON } from '../../imports/src/json.ts';
+import { canonical, freeze, hash, object, parseJSON } from '../../imports/src/json.ts';
 import { sha256Text } from '../../chains/src/sha256.ts';
 
 const method = 'catalogue.materials-project-bands';
@@ -11,6 +11,8 @@ const active = signal => check(!signal?.aborted,'CANCELLED');
 const label = value => typeof value === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_.:@/+-]{0,159}$/.test(value);
 const sized = (values,n) => Array.isArray(values) && values.length===n;
 const vector = values => sized(values,3) && values.every(Number.isFinite);
+const projectorDefinition = value => typeof value==='string' && value.length>=1 && value.length<=512 &&
+  value.trim().length>0 && !/[\u0000-\u001f\u007f]/.test(value);
 // An alpha material retains mp-. An alpha calculation drops it. Preserve
 // even leading padding in the receipt, since pins compare source spellings.
 function validIdentifier(value, material) {
@@ -29,6 +31,24 @@ function channels(data,keys) {
   for (const key of keys) check(Array.isArray(data[key]));
 }
 
+// Equal coordinates can be distinct path occurrences. Map by position only.
+function sourcePosition(data, selection, siteIndex, orbitalIndex) {
+  const map = object(data.sourceIndices,['bands','kpoints','sites','orbitals']);
+  function original(indices, length, index) {
+    check(sized(indices,length) && indices.every(i=>Number.isSafeInteger(i) && i>=0) &&
+      new Set(indices).size===length);
+    return index<0 ? null : indices[index];
+  }
+  if (data.orbitals===null) check(map.orbitals===null);
+  return {
+    spin:selection.spin,
+    bandIndex:original(map.bands,data.bands['1'].length,selection.bandIndex),
+    kIndex:original(map.kpoints,data.kpoints.length,selection.kIndex),
+    siteIndex:original(map.sites,data.siteIds.length,siteIndex),
+    orbitalIndex:data.orbitals===null ? null : original(map.orbitals,data.orbitals.length,orbitalIndex)
+  };
+}
+
 // A bounded plain-data export, never an object decoder, evaluator or provider client.
 export async function inspectMaterialsProjectBands(request,signal) {
   active(signal);
@@ -36,7 +56,7 @@ export async function inspectMaterialsProjectBands(request,signal) {
   const {expected,sourceText,selection} = object(JSON.parse(JSON.stringify(request)),
     ['expected','sourceText','selection']);
   const receiptKeys = ['methodSHA256','sourceSHA256','rightsSHA256'];
-  const optional = [...receiptKeys,'sourceChecks'];
+  const optional = [...receiptKeys,'sourceChecks','sourcePoint','projectorDefinition','inspectionSHA256'];
   object(expected,['materialId','taskId','structureSHA256','exportSHA256',...optional],optional);
   check(validIdentifier(expected.materialId,true) && validIdentifier(expected.taskId,false));
   hash(expected.structureSHA256);
@@ -45,10 +65,11 @@ export async function inspectMaterialsProjectBands(request,signal) {
   active(signal);
   const data = object(parseJSON(sourceText),['schema','materialId','taskId','structureSHA256','methodSHA256',
     'sourceSHA256','rightsSHA256','sampling','spin','coordinateConvention','energyUnit','energyZero',
-    'siteIds','orbitals','kpoints','bands','projections']);
+    'siteIds','orbitals','kpoints','bands','projections','sourceIndices','projectorDefinition'],['sourceIndices','projectorDefinition']);
   inspectJson(data,limits);
   check(data.schema==='mp-projected-band-slice@1' && data.coordinateConvention==='fractional-reciprocal-includes-2pi' &&
     data.energyUnit==='eV' && label(data.energyZero) && ['line','uniform'].includes(data.sampling));
+  if (Object.hasOwn(data,'projectorDefinition')) check(projectorDefinition(data.projectorDefinition));
   for (const key of ['materialId','taskId','structureSHA256']) check(expected[key]===data[key],'STALE_SELECTION');
   for (const key of receiptKeys) {
     hash(data[key]);
@@ -63,6 +84,7 @@ export async function inspectMaterialsProjectBands(request,signal) {
   const keys = data.spin==='nonpolarized' ? ['1'] : ['1','-1'];
   channels(data.bands,keys);
   const projected = data.projections!==null;
+  if (Object.hasOwn(data,'projectorDefinition')) check(projected);
   if (projected) {
     axis(data.orbitals,32);
     channels(data.projections,keys);
@@ -88,15 +110,42 @@ export async function inspectMaterialsProjectBands(request,signal) {
   if (projected) check(siteIndex>=0 && orbitalIndex>=0,'STALE_SELECTION');
   else check(siteId===null && orbital===null);
   const comparison = {};
+  if (Object.hasOwn(data,'sourceIndices')) {
+    comparison.sourcePosition = sourcePosition(data,selection,siteIndex,orbitalIndex);
+  }
+  if (Object.hasOwn(expected,'sourcePoint')) {
+    const point = object(expected.sourcePoint,['spin','bandIndex','kIndex','sampling','kFractional','energyEV','energyZero']);
+    check(comparison.sourcePosition && receiptKeys.every(key=>Object.hasOwn(expected,key)));
+    check(vector(point.kFractional) && Number.isFinite(point.energyEV) && label(point.energyZero) &&
+      Number.isSafeInteger(point.bandIndex) && point.bandIndex>=0 &&
+      Number.isSafeInteger(point.kIndex) && point.kIndex>=0);
+    check(point.spin===spin && point.sampling===data.sampling && point.energyZero===data.energyZero &&
+      point.bandIndex===comparison.sourcePosition.bandIndex && point.kIndex===comparison.sourcePosition.kIndex &&
+      point.kFractional.every((x,i)=>x===data.kpoints[kIndex][i]) &&
+      point.energyEV===data.bands[key][bandIndex][kIndex],'STALE_SELECTION');
+    comparison.matchedSourcePoint = point;
+  }
+  if (Object.hasOwn(expected,'projectorDefinition')) {
+    check(projectorDefinition(expected.projectorDefinition));
+    check(Object.hasOwn(data,'projectorDefinition') &&
+      expected.projectorDefinition===data.projectorDefinition,'STALE_SELECTION');
+    comparison.matchedProjectorDefinition = true;
+  }
   if (Object.hasOwn(expected,'sourceChecks')) {
     const rows = expected.sourceChecks;
     check(projected && sized(rows,2));
     const weights = data.projections[key][bandIndex][kIndex];
+    const fields = ['siteId','orbital','siteIndex','orbitalIndex','energyEV','rawValue'];
+    if (comparison.sourcePosition) fields.push('sourceSiteIndex','sourceOrbitalIndex');
     for (const row of rows) {
-      object(row,['siteId','orbital','siteIndex','orbitalIndex','energyEV','rawValue']);
+      object(row,fields);
       check(Number.isSafeInteger(row.siteIndex) && row.siteIndex>=0 &&
         Number.isSafeInteger(row.orbitalIndex) && row.orbitalIndex>=0 &&
         Number.isFinite(row.energyEV) && Number.isFinite(row.rawValue));
+      if (comparison.sourcePosition) {
+        check(data.sourceIndices.sites[row.siteIndex]===row.sourceSiteIndex &&
+          data.sourceIndices.orbitals[row.orbitalIndex]===row.sourceOrbitalIndex,'STALE_SELECTION');
+      }
       check(data.siteIds[row.siteIndex]===row.siteId && data.orbitals[row.orbitalIndex]===row.orbital &&
         data.bands[key][bandIndex][kIndex]===row.energyEV &&
         weights[row.orbitalIndex][row.siteIndex]===row.rawValue,'STALE_SELECTION');
@@ -105,14 +154,23 @@ export async function inspectMaterialsProjectBands(request,signal) {
       rows.some(row=>row.siteIndex===siteIndex && row.orbitalIndex===orbitalIndex));
     comparison.matchedSourceChecks = rows;
   }
-  const {bands,projections,kpoints,...identity} = data;
-  return freeze({ identity, ...comparison, exportSHA256:expected.exportSHA256, selection, bandCount, pointCount,
+  const {bands,projections,kpoints,sourceIndices,...identity} = data;
+  const reading={ identity, ...comparison, exportSHA256:expected.exportSHA256, selection, bandCount, pointCount,
     kFractional:kpoints[kIndex], energyEV:bands[key][bandIndex][kIndex],
     projection:projected ? {siteIndex,orbitalIndex,rawValue:projections[key][bandIndex][kIndex][orbitalIndex][siteIndex]}
       : null,
+    projectionGap:projected ? null : 'NO_SITE_PROJECTIONS_IN_SLICE',
     normalized:false, omittedWeight:null, stateDensity:null, sourceVerified:false, rightsVerified:false,
     motionQualified:false, modelAdmissionCount:0, includedInJarvisReference:false,
-    scope:'Supplied axis values only. No cross-provider alignment, probability, omitted weight, transport or model qualification.' });
+    scope:'Supplied axis values only. No cross-provider alignment, probability, omitted weight, transport or model qualification.' };
+  // Commit to the actual selection and original independent checks. A saved
+  // selection contains no imported result or authority to execute a task.
+  const {inspectionSHA256:prior,...pins}=expected;
+  if (prior!==undefined) hash(prior);
+  const inspectionSHA256=await sha256Text(canonical({schema:'mp-band-inspection@1',pins,reading}));
+  active(signal);
+  check(prior===undefined || prior===inspectionSHA256,'STALE_SELECTION');
+  return freeze({...reading,inspectionSHA256});
 }
 
 export async function dispatchMaterialsProjectBandsAgent(text,signal) {
