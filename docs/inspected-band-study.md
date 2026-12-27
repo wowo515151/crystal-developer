@@ -33,6 +33,17 @@ only inspects package structure and settlement integrity; it supplies no
 authority to execute or resume a study. A denied whole project release fails
 closed.
 
+The example also exports `explainInspectedBandProjectionChange(previousRequest,
+nextRequest)`. It validates both fixture requests with the existing SDK reader
+and uses the shared chain invalidation planner to name `Projection.request`,
+the affected `Pair.projection` consumer and the independent `Energy` sibling.
+It distinguishes an exact export digest change from a changed selected raw
+projection value. Both invalidate only Projection and Pair because the
+inspected artifact binds exact export bytes; Energy remains eligible for reuse
+after its independent integrity check. The explanation contains no input body
+or raw value and invokes no study operator. Invalid export pins or stale
+selections fail closed.
+
 The CD-077 controls in the same test hold the Energy result until the shared
 run is cancelled after Projection's host checkpoint. The late Energy value is
 discarded: it has no artifact, creates no second checkpoint, and does not move

@@ -16,7 +16,7 @@ import { guardedStudySlot } from '../packages/projects/src/study-receipt-sqlite.
 import { WorkbenchProjectSession } from '../apps/headless/src/project-session.ts';
 import { saveStudyAttempt, exportStudyAttemptPackage, inspectStudyAttemptPackage }
   from '../apps/headless/src/study-attempt-project.mjs';
-import { loadInspectedBandStudy } from '../examples/inspected-band-study.mjs';
+import { explainInspectedBandProjectionChange, loadInspectedBandStudy } from '../examples/inspected-band-study.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const digest = value => hash(canonical(value));
@@ -224,6 +224,44 @@ test('two inspected branches survive scoped edit, trusted recovery, rights denia
   await assert.rejects(runCheckpointedStudy(editedPlan, owner('Rejected'), trustedHost, forged),
     { code: 'STALE_CHECKPOINT' });
   assert.ok(calls.includes('Projection') && calls.includes('Energy'));
+});
+
+test('dependency explanation names the exact port and separates byte-only edits from selected-value changes', async () => {
+  const study = await loadInspectedBandStudy();
+  const previous = study.requests.projection;
+  const changedValue = structuredClone(previous);
+  const changedData = JSON.parse(changedValue.sourceText);
+  changedData.projections['1'][1][2][1][2] = 2.25;
+  changedData.sourceSHA256 = hash('fabricated source changed selected value');
+  changedValue.sourceText = JSON.stringify(changedData);
+  changedValue.expected.exportSHA256 = hash(changedValue.sourceText);
+  changedValue.expected.sourceSHA256 = changedData.sourceSHA256;
+  changedValue.expected.sourceChecks[0].rawValue = 2.25;
+
+  const valueExplanation = await explainInspectedBandProjectionChange(previous, changedValue);
+  assert.equal(valueExplanation.inputPort, 'Projection.request');
+  assert.equal(valueExplanation.selectedRawValueChanged, true);
+  assert.deepEqual(valueExplanation.invalidatedNodeIds, ['Projection', 'Pair']);
+  assert.deepEqual(valueExplanation.preservedNodeIds, ['Energy']);
+  assert.match(valueExplanation.explanation, /Projection\.request/u);
+  assert.match(valueExplanation.explanation, /Pair\.projection/u);
+  assert.doesNotMatch(JSON.stringify(valueExplanation), /2\.25|sourceText|fixture input/iu);
+
+  const byteOnly = structuredClone(changedValue);
+  byteOnly.sourceText += '\n';
+  byteOnly.expected.exportSHA256 = hash(byteOnly.sourceText);
+  const byteExplanation = await explainInspectedBandProjectionChange(changedValue, byteOnly);
+  assert.equal(byteExplanation.exportDigestChanged, true);
+  assert.equal(byteExplanation.selectedRawValueChanged, false);
+  assert.deepEqual(byteExplanation.invalidatedNodeIds, ['Projection', 'Pair']);
+  assert.deepEqual(byteExplanation.preservedNodeIds, ['Energy']);
+  assert.match(byteExplanation.explanation, /exact export bytes changed/u);
+  assert.doesNotMatch(JSON.stringify(byteExplanation), /2\.25|sourceText|fixture input/iu);
+
+  const tampered = structuredClone(byteOnly);
+  tampered.sourceText += 'tampered';
+  await assert.rejects(() => explainInspectedBandProjectionChange(changedValue, tampered),
+    error => ['VALIDATION_FAILED', 'STALE_SELECTION'].includes(error.code));
 });
 
 test('late cancellation and child process loss preserve only pinned ordered siblings and recover like a clean run',
