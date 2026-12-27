@@ -286,3 +286,22 @@ projections need not sum to one. Missing weight, charge density, transport,
 current and structural correspondence to other sources remain unresolved.
 The reader checks array shape and the declared pins. It cannot detect
 mislabelled equal-size axes or validate the physics of a supplied export.
+
+## Offline record custody helper
+
+`packages/sdk/src/materials-project-band-custody.mjs` exports the standalone
+`inspectMaterialsProjectBandsWithCustody` helper. Pass the existing slice and
+selection fields plus exact `sourceRecordText`, `methodRecordText`, and
+`rightsRecordText`; `expected.sourceSHA256`, `methodSHA256`, and `rightsSHA256`
+must match the SHA-256 of each complete UTF-8 text, including line endings.
+Empty or whitespace-only records are rejected. The helper reuses the ordinary
+point, two-entry, and projector-definition checks. Full raw control requires a
+matched original point, both mapped original entries, and a matched projector
+definition. Without projections it returns `energy-only` and identifies
+whether the original point matched or was unavailable.
+
+The minimal custody receipt includes record digests, selected identity,
+selection, export and inspection digests, and explicit `sourceVerified: false`,
+`rightsVerified: false`, and `modelAdmissionCount: 0`. It returns no record
+bodies, paths, or raw band values. Supplied rights text is evidence only; it
+does not grant permission, authorize redistribution, or admit a model.

@@ -11,7 +11,7 @@ function snapshot(value,keys) {
   if(Object.keys(descriptors).some(key=>!allowed.has(key))) fail();
   return JSON.parse(JSON.stringify(value));
 }
-function text(value) { if(typeof value!=='string') fail(); if(new TextEncoder().encode(value).byteLength>1048576) fail('RESOURCE_LIMIT'); return value; }
+function text(value) { if(typeof value!=='string') fail(); if(new TextEncoder().encode(value).byteLength>1048576) fail('RESOURCE_LIMIT'); if(!value.trim()) fail(); return value; }
 
 // Records are opaque exact UTF-8 text. Their contents and locations are never returned.
 export async function inspectMaterialsProjectBandsWithCustody(request,signal) {
@@ -26,11 +26,13 @@ export async function inspectMaterialsProjectBandsWithCustody(request,signal) {
   const inspected=await inspectMaterialsProjectBands({expected,selection:snapshot(input.selection,['spin','bandIndex','kIndex','siteId','orbital']),sourceText},signal);
   if(signal?.aborted) fail('CANCELLED');
   const fullRaw=inspected.projection!==null;
-  if(fullRaw && (!inspected.sourcePosition || inspected.matchedSourceChecks?.length!==2 ||
+  if(fullRaw && (!inspected.sourcePosition || !inspected.matchedSourcePoint || inspected.matchedSourceChecks?.length!==2 ||
       inspected.matchedProjectorDefinition!==true)) fail('STALE_SELECTION');
   return Object.freeze({schema:'mp-band-custody-receipt@1',status:fullRaw?'full-raw-control':'energy-only',
     identity:Object.freeze({materialId:inspected.identity.materialId,taskId:inspected.identity.taskId,
       structureSHA256:inspected.identity.structureSHA256}),selection:Object.freeze({...inspected.selection}),
     exportSHA256:inspected.exportSHA256,inspectionSHA256:inspected.inspectionSHA256,
+    originalPoint:inspected.matchedSourcePoint?'matched':'unavailable-not-supplied',
+    sourceVerified:false,rightsVerified:false,modelAdmissionCount:0,
     custody:Object.freeze(pins),projection:fullRaw?'verified-two-mapped-entries-and-definition':'unavailable-not-supplied'});
 }
