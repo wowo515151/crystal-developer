@@ -167,12 +167,14 @@ confirm rights or grant permission to run it.
 
 From the `.source` root in PowerShell, use `cmd.exe` for byte-preserving
 standard-input redirection. `check-order` takes the receipt path before the
-slice is redirected to standard input:
+slice is redirected to standard input. Run the block together. Each exit check stops the example if a digest or receipt fails. Keep the fixed synthetic paths here. Shell metacharacters in substituted paths can execute commands:
 
 ```powershell
 $base = 'examples/materials-project-band-custody-synthetic'
 cmd.exe /d /c "node apps/headless/commands/materials-project-bands.mjs check-order $base/receipt.json < $base/slice.json"
+if ($LASTEXITCODE -ne 0) { throw 'Band check failed' }
 cmd.exe /d /c "node apps/headless/commands/materials-project-bands.mjs check-order $base/receipt-diagonal-only.json < $base/slice.json"
+if ($LASTEXITCODE -ne 0) { throw 'Band check failed' }
 ```
 
 The first fabricated receipt returns `orderCheck: transpose-distinguished`:
@@ -188,10 +190,11 @@ retained checks reject a transpose at this point.
 reading. `inspect` is the regular point reader: it reports the selected value
 and matched checks, but does not report whether those checks distinguish a
 square table from its transpose. For example, the diagonal-only receipt still
-lets `inspect` return its full point reading:
+lets inspect return its full point reading. This prints identifiers, digests and values. Keep the output private. Skip this step for a warning-only review. For support, type only the permitted order warning:
 
 ```powershell
 cmd.exe /d /c "node apps/headless/commands/materials-project-bands.mjs inspect $base/receipt-diagonal-only.json < $base/slice.json"
+if ($LASTEXITCODE -ne 0) { throw 'Band check failed' }
 ```
 
 `materials-project-band-custody.mjs --pair-summary` is a separate two-group
