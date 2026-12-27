@@ -63,6 +63,21 @@ function canonicalBonds(bonds) {
   return bonds.map(({ a, b, order, stereo }) => `${a}:${b}:${order}:${stereo}`).sort();
 }
 
+/** Bind the proposed source coordinates and atom order to an independent extraction from the exact retained record bytes. */
+export function assertMolecularSourceCoordinateExtraction(endpointValue, extractedValue) {
+  const endpointData = endpoint(endpointValue);
+  exact(extractedValue, ['recordSHA256', 'atomNumbers', 'coordinates']);
+  digest(extractedValue.recordSHA256);
+  if (extractedValue.recordSHA256 !== endpointData.recordSHA256 || !Array.isArray(extractedValue.atomNumbers) ||
+      !Array.isArray(extractedValue.coordinates) || extractedValue.atomNumbers.length !== endpointData.atomNumbers?.length ||
+      extractedValue.coordinates.length !== endpointData.coordinates?.values.length ||
+      extractedValue.atomNumbers.some((number, index) => number !== endpointData.atomNumbers[index]) ||
+      extractedValue.coordinates.some((point, index) => !Array.isArray(point) || point.length !== 3 ||
+        point.some((component, axis) => component !== endpointData.coordinates.values[index][axis]))) fail('SOURCE_COORDINATE_BYTES_MISMATCH');
+  return Object.freeze({ state: 'source-coordinates-bound', recordSHA256: extractedValue.recordSHA256,
+    atomCount: extractedValue.atomNumbers.length, unit: 'angstrom', atomOrder: 'record-order' });
+}
+
 function inspectOneMapping(reference, candidate, mapping) {
   const reasons = new Set();
   const count = reference.atomLabels.length;

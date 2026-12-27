@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkMolecularAtomMapSelection } from '../packages/chains/src/molecular-atom-map-selection.mjs';
+import { assertMolecularSourceCoordinateExtraction, checkMolecularAtomMapSelection } from '../packages/chains/src/molecular-atom-map-selection.mjs';
 
 const sha = character => character.repeat(64);
 const atom = (atomicNumber, overrides = {}) => ({ atomicNumber, isotopeMassNumber: null, formalCharge: 0, stereo: 'none', ...overrides });
@@ -89,4 +89,19 @@ test('requires source-bound coordinate provenance and never accepts generated co
   assert.throws(() => checkMolecularAtomMapSelection(request(reference, { ...candidate,
     coordinates: { ...candidate.coordinates, recordSHA256: sha('e') } }, [[0, 1]])),
   error => error.code === 'VALIDATION_FAILED');
+});
+
+test('rejects endpoint coordinate or atom-order tampering against independent exact-record extraction', () => {
+  const source = endpoint('CAFES', 'sample-bound', [atom(8), atom(1), atom(1)], [
+    { a: 0, b: 1, order: 1, stereo: 'none' }, { a: 0, b: 2, order: 1, stereo: 'none' }
+  ]);
+  const extracted = { recordSHA256: source.recordSHA256, atomNumbers: [8, 1, 1],
+    coordinates: [[0.1, 0.2, 0.3], [0.4, 0.5, 0.6], [0.7, 0.8, 0.9]] };
+  const exactSource = { ...source, coordinates: { ...source.coordinates, values: extracted.coordinates } };
+  assert.equal(assertMolecularSourceCoordinateExtraction(exactSource, extracted).state, 'source-coordinates-bound');
+  assert.throws(() => assertMolecularSourceCoordinateExtraction({ ...exactSource,
+    coordinates: { ...exactSource.coordinates, values: [[9, 9, 9], ...extracted.coordinates.slice(1)] } }, extracted),
+  error => error.code === 'SOURCE_COORDINATE_BYTES_MISMATCH');
+  assert.throws(() => assertMolecularSourceCoordinateExtraction(exactSource, { ...extracted, atomNumbers: [1, 8, 1] }),
+  error => error.code === 'SOURCE_COORDINATE_BYTES_MISMATCH');
 });
