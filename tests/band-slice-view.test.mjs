@@ -104,6 +104,11 @@ test('switches band, repeated point, spin, ion and orbital and clears stale proj
   assert.equal(ui.result.hidden,false,ui.status.textContent);
   assert.match(ui.identity.textContent,/mp-149.*mp-987654321/);
   assert.notEqual(ui.point.options[0].text,ui.point.options[2].text);
+  assert.match(ui.band.options[1].text,/source 21/);
+  assert.match(ui.point.options[0].text,/source 70/);
+  assert.match(ui.point.options[2].text,/source 95/);
+  assert.match(ui.site.options[1].text,/source 7/);
+  assert.match(ui.orbital.options[1].text,/source 3/);
   for (const [axis,choice] of Object.entries({band:'1',point:'2',spin:'down',site:'second',orbital:'px'})) {
     ui[axis].value=choice;
     const reading=ui[axis].events.change();

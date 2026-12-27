@@ -230,6 +230,11 @@ selected site and orbital indices to null and reports
 `projectionGap: "NO_SITE_PROJECTIONS_IN_SLICE"`. This describes the slice
 only. The original calculation may contain additional data.
 
+The workbench labels mapped band, point, site and orbital choices with their
+original source indices when `sourceIndices` is present. Repeated path
+endpoints keep separate entries even when their coordinates and energies
+match. Without a map, the controls show local slice positions only.
+
 To check the selection independently, supply the source, method and rights
 digests in `expected` and transcribe `expected.sourcePoint` from the original
 record. This synthetic example addresses the last occurrence of the endpoint.

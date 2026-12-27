@@ -76,14 +76,18 @@ export function mountBandSlice(root) {
 
   function showAxes(value, sourceText) {
     const { identity, selection } = value;
-    const { kpoints } = parseJSON(sourceText);
+    const { kpoints, sourceIndices } = parseJSON(sourceText);
     const spins = identity.spin==='collinear' ? ['up','down'] : ['nonpolarized'];
     read('identity').textContent = identity.materialId + ' · task ' + identity.taskId + ' · ' + identity.sampling;
     populate(read('spin'), spins, selection.spin);
-    populate(read('band'), Array.from({length:value.bandCount},(_,i)=>i), selection.bandIndex);
-    populate(read('point'), kpoints.map((_,i)=>i), selection.kIndex, i=>i+' · ('+kpoints[i].join(', ')+')');
-    populate(read('site'), value.projection ? identity.siteIds : ['Unavailable'], selection.siteId ?? 'Unavailable');
-    populate(read('orbital'), identity.orbitals ?? ['Unavailable'], selection.orbital ?? 'Unavailable');
+    populate(read('band'), Array.from({length:value.bandCount},(_,i)=>i), selection.bandIndex,
+      i=>sourceIndices?.bands ? i+' · source '+sourceIndices.bands[i] : String(i));
+    populate(read('point'), kpoints.map((_,i)=>i), selection.kIndex,
+      i=>i+(sourceIndices?.kpoints ? ' · source '+sourceIndices.kpoints[i] : '')+' · ('+kpoints[i].join(', ')+')');
+    populate(read('site'), value.projection ? identity.siteIds : ['Unavailable'], selection.siteId ?? 'Unavailable',
+      (site,i)=>sourceIndices?.sites ? site+' · source '+sourceIndices.sites[i] : site);
+    populate(read('orbital'), identity.orbitals ?? ['Unavailable'], selection.orbital ?? 'Unavailable',
+      (orbital,i)=>sourceIndices?.orbitals ? orbital+' · source '+sourceIndices.orbitals[i] : orbital);
     read('axes').hidden = false;
   }
 
