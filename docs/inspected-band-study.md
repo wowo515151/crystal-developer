@@ -12,6 +12,39 @@ It constructs a projection-free sibling from those documented fixture bytes and
 pins that sibling's exact export digest plus its method, source and rights record
 digests independently. Neither request has provider credentials or network access.
 
+For caller supplied local selections, use `createInspectedBandStudy` with two
+independent groups. Each group has `selection` (the saved `{expected, selection}`
+receipt) and `sliceText` (the exact bounded text read from its local file). The
+projection group may include site/orbital projections; an energy-only sibling
+must retain `siteId: null` and `orbital: null`. The constructor bounds the inputs,
+preserves both saved selections, and returns a typed `plan` for the existing
+`runCheckpointedStudy` host. The host still owns operator admission, permissions,
+checkpoint custody, and persistence. `projectInput` is only the existing bounded
+reader used by the host for the selected input.
+
+```js
+import { readFile } from 'node:fs/promises';
+import { createInspectedBandStudy } from './examples/inspected-band-study.mjs';
+
+const group = async (selectionPath, slicePath) => ({
+  selection: JSON.parse(await readFile(selectionPath, 'utf8')),
+  sliceText: await readFile(slicePath, 'utf8')
+});
+const study = createInspectedBandStudy({
+  projection: await group('phase-a-selection.json', 'phase-a-slice.json'),
+  energy: await group('phase-b-selection.json', 'phase-b-slice.json')
+});
+// Pass study.plan to the already admitted native typed study host.
+```
+
+When a saved receipt has `expected.inspectionSHA256`, the reader requires that
+exact digest to match the current bytes, pins, and selection. A changed selection
+must be freshly inspected and saved before replay. These inputs are local caller
+data; this path neither authenticates provenance or rights nor qualifies either
+phase as an independent scientific measurement. The test below exercises the
+plan with permission-aware checkpoint reuse, restore, revoked reuse, and inert
+project reopen using fabricated inputs.
+
 The test [inspected-band-study.test.mjs](../tests/inspected-band-study.test.mjs)
 uses the existing SDK band reader and checkpointed study host. It changes one
 fabricated projection value and its independent source pins, then separately

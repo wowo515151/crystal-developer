@@ -16,7 +16,8 @@ import { guardedStudySlot } from '../packages/projects/src/study-receipt-sqlite.
 import { WorkbenchProjectSession } from '../apps/headless/src/project-session.ts';
 import { saveStudyAttempt, exportStudyAttemptPackage, inspectStudyAttemptPackage }
   from '../apps/headless/src/study-attempt-project.mjs';
-import { explainInspectedBandProjectionChange, loadInspectedBandStudy } from '../examples/inspected-band-study.mjs';
+import { createInspectedBandStudy, explainInspectedBandProjectionChange, loadInspectedBandStudy }
+  from '../examples/inspected-band-study.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const digest = value => hash(canonical(value));
@@ -37,6 +38,30 @@ const definition = { id: 'InspectedBandStudy', schemaVersion: 2, nodes: [
 
 const planFor = (inputs, graph = definition) => ({ definition: graph, order: graph.nodes.map(node => node.id), inputs,
   definitionSHA256: digest(graph), inputsSHA256: digest(inputs) });
+
+test('caller selection groups build a bounded typed plan and reject stale saved selection replay', async () => {
+  const fixture = await loadInspectedBandStudy();
+  const group = request => ({ selection: { expected: request.expected, selection: request.selection },
+    sliceText: request.sourceText });
+  const study = createInspectedBandStudy({ projection: group(fixture.requests.projection),
+    energy: group(fixture.requests.energy) });
+  assert.deepEqual(study.plan.order, ['Projection', 'Energy', 'Pair']);
+  assert.deepEqual(study.plan.inputs, study.requests);
+  assert.equal(study.plan.inputsSHA256, digest(study.plan.inputs));
+  const projection = await study.projectInput(study.requests.projection);
+  const energy = await study.projectInput(study.requests.energy);
+  assert.equal(projection.projection.rawValue, 2.2);
+  assert.equal(energy.projection, null);
+  assert.equal(energy.projectionGap, 'NO_SITE_PROJECTIONS_IN_SLICE');
+
+  const saved = structuredClone(study.requests.projection);
+  saved.expected.inspectionSHA256 = projection.inspectionSHA256;
+  assert.equal((await study.projectInput(saved)).inspectionSHA256, projection.inspectionSHA256);
+  saved.selection = { ...saved.selection, siteId: 'site-2', orbital: 's' };
+  await assert.rejects(study.projectInput(saved), { code: 'STALE_SELECTION' });
+  assert.equal(fixture.requests.projection.expected.inspectionSHA256, undefined,
+    'the original request is not silently rewritten with a newly inspected digest');
+});
 async function openSession() {
   const source = '', inputs = {};
   const store = createOwnedProjectStore(new MemoryProjectBackend(), { hash: async text => hash(text),
@@ -95,7 +120,7 @@ test('two inspected branches survive scoped edit, trusted recovery, rights denia
       readCustody: () => held
     };
   };
-  const firstPlan = planFor(initialInputs);
+  const firstPlan = study.plan;
   const originalHost = makeHost();
   const original = await runCheckpointedStudy(firstPlan, owner('Original'), originalHost);
   assert.deepEqual(original.dispatched, ['Projection', 'Energy', 'Pair'], JSON.stringify(original.settlement.results));

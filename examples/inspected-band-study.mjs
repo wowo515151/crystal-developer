@@ -1,11 +1,73 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { inspectJson } from '../packages/contracts/src/json.ts';
+import { canonical } from '../packages/imports/src/json.ts';
 import { inspectMaterialsProjectBands } from '../packages/sdk/src/materials-project-bands.mjs';
 import { planMultiChainInvalidation } from '../packages/sdk/src/chain-invalidation-native.mjs';
 
 const root = new URL('./', import.meta.url);
 const hash = text => createHash('sha256').update(text).digest('hex');
+const definition = { schemaVersion: 2, id: 'InspectedBandStudy', nodes: [
+  { id: 'Projection', operator: 'MaterialsProjectBandInspection@1', parameters: {},
+    bindings: [{ port: 'request', input: 'projection' }] },
+  { id: 'Energy', operator: 'MaterialsProjectBandInspection@1', parameters: {},
+    bindings: [{ port: 'request', input: 'energy' }] },
+  { id: 'Pair', operator: 'Pair@1', parameters: {}, bindings: [
+    { port: 'projection', node: 'Projection', output: 'result' },
+    { port: 'energy', node: 'Energy', output: 'result' }
+  ] }
+], outputs: ['Projection', 'Energy', 'Pair'], limits: { maxNodes: 3, concurrency: 2,
+  timeoutMs: 3000, runTimeoutMs: 12000, maxArtifactBytes: 32768, maxTotalArtifactBytes: 65536, maxArtifactDepth: 20 } };
+
+function boundedRequest(group) {
+  inspectJson(group, { maxBytes: 1048576, maxDepth: 14, maxNodes: 50000,
+    maxArrayLength: 1024, maxProperties: 64 });
+  if (!group || typeof group !== 'object' || Array.isArray(group) ||
+      Object.keys(group).sort().join(',') !== 'selection,sliceText' ||
+      typeof group.sliceText !== 'string' || !group.selection || typeof group.selection !== 'object' ||
+      Array.isArray(group.selection) || Object.keys(group.selection).sort().join(',') !== 'expected,selection') {
+    throw Object.assign(new Error('Provide one bounded slice and its saved selection.'), { code: 'VALIDATION_FAILED' });
+  }
+  const request = { ...group.selection, sourceText: group.sliceText };
+  inspectJson(request, { maxBytes: 1048576, maxDepth: 14, maxNodes: 50000,
+    maxArrayLength: 1024, maxProperties: 64 });
+  return request;
+}
+
+function planFor(inputs) {
+  inspectJson(inputs, { maxBytes: 1048576, maxDepth: 20, maxNodes: 80000,
+    maxArrayLength: 1024, maxProperties: 64 });
+  const planDefinition = structuredClone(definition);
+  const digest = value => hash(canonical(value));
+  return Object.freeze({ definition: planDefinition, order: Object.freeze(planDefinition.nodes.map(node => node.id)),
+    inputs, definitionSHA256: digest(planDefinition), inputsSHA256: digest(inputs) });
+}
+
+/** Build the two independently selected, bounded inputs for the native typed study host. */
+export function createInspectedBandStudy({ projection, energy }) {
+  const requests = Object.freeze({ projection: boundedRequest(projection), energy: boundedRequest(energy) });
+  const inputs = Object.freeze({ ...requests });
+  const projectInput = async (request, signal) => {
+    const value = await inspectMaterialsProjectBands(request, signal);
+    return {
+      identity: value.identity,
+      exportSHA256: value.exportSHA256,
+      inspectionSHA256: value.inspectionSHA256,
+      sourcePosition: value.sourcePosition,
+      kFractional: value.kFractional,
+      energyEV: value.energyEV,
+      projection: value.projection,
+      projectionGap: value.projectionGap,
+      normalized: value.normalized,
+      sourceVerified: value.sourceVerified,
+      rightsVerified: value.rightsVerified,
+      motionQualified: value.motionQualified,
+      scope: value.scope
+    };
+  };
+  return Object.freeze({ requests, plan: planFor(inputs), projectInput });
+}
 
 const invalidationDefinition = { schemaVersion: 2, id: 'InspectedBandStudy', nodes: [
   { id: 'Projection', operator: 'MaterialsProjectBandInspectionV1', parameters: {},
@@ -89,27 +151,13 @@ export async function loadInspectedBandStudy() {
     selection: { spin: 'nonpolarized', bandIndex: 1, kIndex: 2, siteId: null, orbital: null }
   };
   const projectionRequest = { ...receipt, sourceText };
-  const projectInput = async (request, signal) => {
-    const value = await inspectMaterialsProjectBands(request, signal);
-    return {
-      identity: value.identity,
-      exportSHA256: value.exportSHA256,
-      inspectionSHA256: value.inspectionSHA256,
-      sourcePosition: value.sourcePosition,
-      kFractional: value.kFractional,
-      energyEV: value.energyEV,
-      projection: value.projection,
-      projectionGap: value.projectionGap,
-      normalized: value.normalized,
-      sourceVerified: value.sourceVerified,
-      rightsVerified: value.rightsVerified,
-      motionQualified: value.motionQualified,
-      scope: value.scope
-    };
-  };
+  const study = createInspectedBandStudy({
+    projection: { selection: receipt, sliceText: sourceText },
+    energy: { selection: { expected: energyRequest.expected, selection: energyRequest.selection }, sliceText: energyText }
+  });
   return Object.freeze({
     fixture: Object.freeze({ slicePath, receiptPath }),
-    requests: Object.freeze({ projection: projectionRequest, energy: energyRequest }),
-    projectInput
+    ...study,
+    requests: Object.freeze({ projection: projectionRequest, energy: energyRequest })
   });
 }
