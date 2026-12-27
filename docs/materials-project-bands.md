@@ -165,6 +165,28 @@ confirm rights or grant permission to run it.
 
 ### Check projection order before issuing a custody receipt
 
+From the source root, try the fabricated example with Node 24.
+
+    node apps/headless/commands/materials-project-bands.mjs check-order examples/materials-project-band-custody-synthetic/receipt.json < examples/materials-project-band-custody-synthetic/slice.json
+
+Read orderCheck in the JSON response. The SDK exposes the same operation
+as inspectProjectionOrder in packages/sdk/src/materials-project-projection-order.mjs.
+A successful command means the diagnostic ran. Only transpose-distinguished
+means that a checked value would change under a swap.
+
+| Result | What to do |
+| --- | --- |
+| transpose-distinguished | Preserve the independent checks with the original files. |
+| ambiguous-square | Replace the second witness with a discriminating one if available. |
+| distinct-axis-lengths | Check the provider's axis labels and index map separately. |
+| missing-source-checks | Supply two entries from the original record. |
+| energy-only | Inspect the energy alone. Site contributions are unavailable. |
+
+A disagreement with the pinned values stops the command before a summary is
+printed. The result omits the selected values and stable fingerprints. The
+underlying point inspection and custody review still have separate purposes.
+
+
 When the site and orbital counts are equal, at least one independently
 transcribed value must differ from its mirror in the selected table.
 In the synthetic example, site b with s has weight 0.8. Its mirror,
@@ -390,3 +412,13 @@ does not erase the command's explicit input paths from the local shell's
 history or process invocation record. Use paths appropriate for the intended
 support channel and review local command history under its normal access
 controls.
+
+The summary token is accepted only as the first argument with exactly ten
+following paths. If `--pair-summary` appears elsewhere, the command rejects
+the layout before reading any positional input. The focused CLI test checks a
+valid saved selection receipt, both one-slot failure orders, separate failures,
+and exact summary output without identifiers or energy values. A synthetic
+square-axis case transposes the projection table, repins the changed export,
+and supplies only diagonal checks; custody rejects it in either pair slot
+while preserving the other slot's result. This is a control-path test, not a
+provider calculation or scientific claim.

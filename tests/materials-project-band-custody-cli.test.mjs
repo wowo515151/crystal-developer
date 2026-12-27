@@ -41,6 +41,19 @@ function makeEnergyOnly(paths) {
   writeFileSync(paths[0],JSON.stringify(receipt));writeFileSync(paths[1],sourceText);
 }
 function requireText(path){return readFileSync(path,'utf8');}
+function transposeAndRepinDiagonalWitness(paths) {
+  const receipt=JSON.parse(requireText(paths[0]));
+  const source=JSON.parse(requireText(paths[1]));
+  const table=source.projections['1'][0][0];
+  source.projections['1'][0][0]=table[0].map((_,site)=>table.map(orbital=>orbital[site]));
+  const sourceText=JSON.stringify(source);
+  receipt.expected.exportSHA256=sha(sourceText);
+  receipt.expected.sourceChecks=[
+    {siteId:'a',orbital:'s',siteIndex:0,orbitalIndex:0,sourceSiteIndex:7,sourceOrbitalIndex:0,energyEV:1,rawValue:0.2},
+    {siteId:'b',orbital:'px',siteIndex:1,orbitalIndex:1,sourceSiteIndex:9,sourceOrbitalIndex:3,energyEV:1,rawValue:0.9},
+  ];
+  writeFileSync(paths[0],JSON.stringify(receipt));writeFileSync(paths[1],sourceText);
+}
 
 test('offline CLI reads five local files and emits only a minimal custody receipt',t=>{
   const root=mkdtempSync(join(tmpdir(),'band-custody-cli-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
@@ -105,7 +118,7 @@ test('paired custody keeps a successful sibling when the other set is stale or o
   pair=JSON.parse(result.stdout);assert.equal(pair.phases[0].status,'inspected');assert.deepEqual(pair.phases[1],{status:'unavailable',code:'RESOURCE_LIMIT'});
 });
 
-test('paired summary exposes only slot status for successful inputs, including private control values',t=>{
+test('paired summary accepts valid saved selections and exposes only slot statuses, not private control values',t=>{
   const root=mkdtempSync(join(tmpdir(),'band-custody-summary-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
   const aroot=join(root,'private-slot-alpha'),broot=join(root,'private-slot-beta');mkdirSync(aroot);mkdirSync(broot);
   const a=writeFixture(aroot,{sourceRecordText:'PRIVATE_CONTROL_SOURCE_ALPHA\n'});
@@ -154,4 +167,42 @@ test('paired summary rejects a malformed path count before treating its option a
   assert.equal(result.status,1);
   assert.match(result.stderr,/VALIDATION_FAILED/);
   assert.equal(result.stderr.includes(root),false);
+});
+
+test('paired summary token cannot be displaced into the five positional private-input mode',t=>{
+  const root=mkdtempSync(join(tmpdir(),'band-custody-summary-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const {paths}=writeFixture(root);
+  const result=run([paths[0],'--pair-summary',...paths.slice(2)]);
+  assert.equal(result.status,1);
+  assert.match(result.stderr,/VALIDATION_FAILED/);
+  assert.equal(result.stdout,'');
+  assert.equal(result.stderr.includes(root),false);
+});
+
+test('paired summary rejects a freshly repinned diagonal-only transpose in either slot and preserves its sibling',t=>{
+  const root=mkdtempSync(join(tmpdir(),'band-custody-summary-transpose-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const aroot=join(root,'slot-alpha'),broot=join(root,'slot-beta');mkdirSync(aroot);mkdirSync(broot);
+  const a=writeFixture(aroot),b=writeFixture(broot);
+  transposeAndRepinDiagonalWitness(a.paths);
+
+  let result=run(['--pair-summary',...a.paths,...b.paths]);assert.equal(result.status,0,result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout),{phases:[
+    {status:'unavailable',code:'VALIDATION_FAILED'},{status:'inspected'},
+  ]});
+  for(const secret of [...a.paths,...b.paths,...a.texts,...b.texts,'mp-149','mp-987654321','0.2','0.9'])
+    assert.equal(result.stdout.includes(secret),false,`summary leaked ${secret}`);
+
+  transposeAndRepinDiagonalWitness(b.paths);
+  result=run(['--pair-summary',...a.paths,...b.paths]);assert.equal(result.status,0,result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout),{phases:[
+    {status:'unavailable',code:'VALIDATION_FAILED'},{status:'unavailable',code:'VALIDATION_FAILED'},
+  ]});
+  for(const secret of [...a.paths,...b.paths,'mp-149','mp-987654321','0.2','0.9'])
+    assert.equal(result.stdout.includes(secret),false,`summary leaked ${secret}`);
+
+  transposeAndRepinDiagonalWitness(a.paths);
+  transposeAndRepinDiagonalWitness(b.paths);
+  const full=run(['--pair',...a.paths,...b.paths]);assert.equal(full.status,0,full.stderr);
+  const privatePair=JSON.parse(full.stdout);
+  assert.deepEqual(privatePair.phases.map(phase=>phase.status),['unavailable','unavailable']);
 });
