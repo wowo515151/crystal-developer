@@ -22,6 +22,25 @@ preserves both saved selections, and returns a typed `plan` for the existing
 checkpoint custody, and persistence. `projectInput` is only the existing bounded
 reader used by the host for the selected input.
 
+The read-only headless command loads two saved selection and slice pairs directly
+from local files and uses that constructor plus the existing SDK reader:
+
+```sh
+node apps/headless/commands/inspect-materials-project-band-study.mjs \
+  phase-a-selection.json phase-a-slice.json \
+  phase-b-selection.json phase-b-slice.json
+```
+
+It returns one status per sibling. An invalid or stale saved selection does not
+hide a valid other sibling; any unavailable sibling makes the command exit with
+status 1. Default output contains only inspection/export digests, whether a
+projection exists, and explicit unverified provenance/rights labels. It omits
+source bodies, selection labels, coordinates, energies and raw projection
+values. Add `--include-values` after the four paths to display the selected
+energy and raw projection values for local review. This command only inspects
+inputs; it does not execute the typed plan or grant source, rights, or solver
+authority.
+
 ```js
 import { readFile } from 'node:fs/promises';
 import { createInspectedBandStudy } from './examples/inspected-band-study.mjs';
