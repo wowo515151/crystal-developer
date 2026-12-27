@@ -1,4 +1,5 @@
 import { inspectMaterialsProjectBands } from '../../../packages/sdk/src/materials-project-bands.mjs';
+import { reviewProjectionOrder } from '../../../packages/sdk/src/materials-project-projection-order.mjs';
 import { object, parseJSON } from '../../../packages/imports/src/json.ts';
 
 async function readFile(file, limit) {
@@ -61,7 +62,7 @@ export function mountBandSlice(root) {
     read('save').hidden = true;
     read('save').removeAttribute('href');
     read('result').hidden = true;
-    for (const key of ['energy','projection','comparison','trace']) read(key).textContent = '';
+    for (const key of ['energy','projection','comparison','order','trace']) read(key).textContent = '';
   }
 
   function reset() {
@@ -114,6 +115,7 @@ export function mountBandSlice(root) {
       }
       const value = await inspectMaterialsProjectBands(input, request.signal);
       if (request.signal.aborted) return;
+      const orderCheck = reviewProjectionOrder(value, input.sourceText);
       if (reload) {
         showAxes(value,input.sourceText);
         loaded = input;
@@ -122,6 +124,14 @@ export function mountBandSlice(root) {
         expected:{...input.expected,inspectionSHA256:value.inspectionSHA256}, selection:value.selection
       });
       render(read,value);
+      const guidance = {
+        'energy-only': 'Energy-only slice; no site projection order is available.',
+        'missing-source-checks': 'Projection order is undetermined because independent source checks are missing.',
+        'distinct-axis-lengths': 'Site and orbital axes have different lengths; the supplied ordering remains unverified.',
+        'transpose-distinguished': 'The checked values would change if these axes were swapped. Source origin remains unverified.',
+        'ambiguous-square': 'Ambiguous square projection table: the supplied checks cannot distinguish the two axis orders. Choose an independent entry whose value differs from its mirror, then inspect again.'
+      };
+      read('order').textContent = 'Projection order check: ' + orderCheck + '. ' + guidance[orderCheck];
       const file = new Blob([receipt],{type:'application/json'});
       if (file.size<=65536 && typeof URL.createObjectURL==='function') {
         savedURL = URL.createObjectURL(file);

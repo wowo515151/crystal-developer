@@ -61,6 +61,8 @@ function supply(ui,{sourceText,receipt}) {
 test('exports the displayed occurrence and revokes stale selections before rechecking',async t=>{
   const ui=panel(t), example=files();
   await supply(ui,example);
+  assert.match(ui.order.textContent,/Projection order check: missing-source-checks/);
+  assert.doesNotMatch(ui.order.textContent,/rawValue|weight|provenance/i);
   const prior=ui.save.href;
   ui.point.value='2';
   const update=ui.point.events.change();
@@ -95,6 +97,13 @@ test('exports the displayed occurrence and revokes stale selections before reche
   assert.equal(ui.save.hidden,true);
   assert.equal(ui.trace.textContent,'');
   ui.clear.events.click();
+});
+
+test('reports energy-only as a distinct projection-order outcome',async t=>{
+  const ui=panel(t);
+  await supply(ui,files(false));
+  assert.match(ui.order.textContent,/Projection order check: energy-only/);
+  assert.match(ui.order.textContent,/no site projection order is available/i);
 });
 
 test('switches band, repeated point, spin, ion and orbital and clears stale projections',async t=>{
@@ -253,4 +262,49 @@ test('withholds mismatched, oversized and late file reads without exposing the o
   await ui.load.events.click();
   assert.equal(reads,0);
   assert.equal(ui.result.hidden,true);
+});
+
+test('projection order follows the current point and never reuses a cleared result', async t=>{
+  const ui = panel(t);
+  function witnessed(mode) {
+    const sample = files();
+    const data = JSON.parse(sample.sourceText);
+    const table = data.projections[1][0][0];
+    const first = {siteId:'first',siteIndex:0,sourceSiteIndex:2,orbital:'s',orbitalIndex:0,
+      sourceOrbitalIndex:0,energyEV:1,rawValue:table[0][0]};
+    const second = {...first,siteId:'second',siteIndex:1,sourceSiteIndex:7,rawValue:table[0][1]};
+    if (mode==='diagonal') {
+      Object.assign(second,{orbital:'px',orbitalIndex:1,sourceOrbitalIndex:3,rawValue:table[1][1]});
+    }
+    if (mode==='unequal') {
+      data.siteIds.push('third');
+      data.sourceIndices.sites.push(10);
+      for (const channel of Object.values(data.projections)) for (const band of channel)
+        for (const point of band) for (const row of point) row.push(0);
+    }
+    if (mode==='transposed') [table[0][1],table[1][0]]=[table[1][0],table[0][1]];
+    sample.sourceText=JSON.stringify(data);
+    sample.receipt.expected.exportSHA256=sha(sample.sourceText);
+    sample.receipt.expected.sourceChecks=[first,second];
+    return sample;
+  }
+  for (const [mode,code] of [['diagonal','ambiguous-square'],['unequal','distinct-axis-lengths'],
+      ['off-diagonal','transpose-distinguished']]) {
+    await supply(ui,witnessed(mode));
+    assert.equal(ui.result.hidden,false,ui.status.textContent);
+    assert.ok(ui.order.textContent.includes(code),ui.order.textContent);
+    assert.doesNotMatch(ui.order.textContent,/0\.2|0\.3|[a-f0-9]{64}/);
+    if (mode==='diagonal') assert.match(ui.order.textContent,/mirror/);
+  }
+  const prior = ui.save.href;
+  await supply(ui,witnessed('transposed'));
+  assert.equal(ui.result.hidden,true);
+  assert.equal(ui.order.textContent,'');
+  assert.equal(resolveObjectURL(prior),undefined);
+  const old = supply(ui,witnessed('diagonal'));
+  const latest = supply(ui,files(false));
+  await Promise.all([old,latest]);
+  assert.match(ui.order.textContent,/energy-only/);
+  ui.clear.events.click();
+  assert.equal(ui.order.textContent,'');
 });

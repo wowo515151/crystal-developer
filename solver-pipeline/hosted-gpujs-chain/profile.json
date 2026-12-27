@@ -435,9 +435,9 @@
     },
     {
       "path": "apps/web/owned-workbench/band-slice-view.mjs",
-      "gitBlob": "9c00c3e41b887ba80cf97d399707eb961de7da4a",
-      "sha256": "c8133cd16f70005b65b957c982ce1d2ed5241c094fee2679c18953ffadfbb2d1",
-      "bytes": 7978
+      "gitBlob": "169b058089ee8993484de0321deccb8eebd33e0a",
+      "sha256": "58df733b50f699a2a6183278acd1a9235b18a1bd3738f1f9cd97b905a14e1eec",
+      "bytes": 8970
     },
     {
       "path": "apps/web/owned-workbench/cod-crystal-lookup.mjs",
@@ -549,9 +549,9 @@
     },
     {
       "path": "apps/web/owned-workbench/index.html",
-      "gitBlob": "920166a64be5dcbab18eb42473ea3bdf169283cc",
-      "sha256": "f5d42b6da149b4301971a4ce28a797525a7b3fbbff2c228074770d6efcc7adea",
-      "bytes": 67944
+      "gitBlob": "d1ba7dfdfb6019e7ac06dc1dc6ee3be099f0e492",
+      "sha256": "7c4d7db076796bf5369c407d9cbb60f56e54d9cb8f2c1f7e98939c4e35b99d81",
+      "bytes": 68011
     },
     {
       "path": "apps/web/owned-workbench/lithium-niobate-screen-example.mjs",
@@ -596,16 +596,16 @@
       "bytes": 3643
     },
     {
-      "path": "apps/web/owned-workbench/molecular-levels-view.mjs",
-      "gitBlob": "88ca8f8803caebf47184a52b53caf14676fe0f6b",
-      "sha256": "bbcfd6ff416dd7a1cf60912f539d063ac201e755e753213e433c661a36a559a1",
-      "bytes": 9456
-    },
-    {
       "path": "apps/web/owned-workbench/molecular-compatibility-view.mjs",
       "gitBlob": "7f9d3a40a72fc9a69b24a7e3f708744a8b81d827",
       "sha256": "392e987e32709c01ec0270725aebdf6b35a7ab0bf760958f7322dea50eb944cc",
       "bytes": 7817
+    },
+    {
+      "path": "apps/web/owned-workbench/molecular-levels-view.mjs",
+      "gitBlob": "88ca8f8803caebf47184a52b53caf14676fe0f6b",
+      "sha256": "bbcfd6ff416dd7a1cf60912f539d063ac201e755e753213e433c661a36a559a1",
+      "bytes": 9456
     },
     {
       "path": "apps/web/owned-workbench/motion-inversion-panel.mjs",
@@ -2534,6 +2534,12 @@
       "bytes": 11213
     },
     {
+      "path": "packages/sdk/src/materials-project-projection-order.mjs",
+      "gitBlob": "2b3c43ed6dc5988cc2b0ef61a51e47b93fc70704",
+      "sha256": "2178529a422c20056dd841a54b63951dc61db393d1dc2bbd1bf110ba251a3d79",
+      "bytes": 1626
+    },
+    {
       "path": "packages/sdk/src/molecular-levels-native.mjs",
       "gitBlob": "8fa1413c6a865db735bb1a4996584c487b701086",
       "sha256": "b45bf94cf4a83f3f7fe3f3cb5c2ab4577f020c6cb9db02bb31582a6779fabd77",
@@ -2757,9 +2763,9 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "ca1214ab6ee4bfaeb4ecaa0860757c2bc5749bf0",
-      "sha256": "c82702845fe9ec0f2ded749f0504b4ddf320508f4e5bd563e7ec067a92bda5f6",
-      "bytes": 72675
+      "gitBlob": "bc9e6727b95e99b37ad141ea1695fcafe1a6be3d",
+      "sha256": "d8409f194e42df0f34aac37d938569ea909532841ec4a821327b23f6b63b2b78",
+      "bytes": 72844
     },
     {
       "path": "scripts/pdwf-metadata-screen.mjs",
