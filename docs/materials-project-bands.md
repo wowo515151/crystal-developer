@@ -165,14 +165,40 @@ confirm rights or grant permission to run it.
 
 ### Check projection order before issuing a custody receipt
 
-From the source root, try the fabricated example with Node 24.
+From the `.source` root in PowerShell, use `cmd.exe` for byte-preserving
+standard-input redirection. `check-order` takes the receipt path before the
+slice is redirected to standard input:
 
-    node apps/headless/commands/materials-project-bands.mjs check-order examples/materials-project-band-custody-synthetic/receipt.json < examples/materials-project-band-custody-synthetic/slice.json
+```powershell
+$base = 'examples/materials-project-band-custody-synthetic'
+cmd.exe /d /c "node apps/headless/commands/materials-project-bands.mjs check-order $base/receipt.json < $base/slice.json"
+cmd.exe /d /c "node apps/headless/commands/materials-project-bands.mjs check-order $base/receipt-diagonal-only.json < $base/slice.json"
+```
 
-Read orderCheck in the JSON response. The SDK exposes the same operation
-as inspectProjectionOrder in packages/sdk/src/materials-project-projection-order.mjs.
-A successful command means the diagnostic ran. Only transpose-distinguished
-means that a checked value would change under a swap.
+The first fabricated receipt returns `orderCheck: transpose-distinguished`:
+its off-diagonal b/s value 0.8 differs from the mirror a/px value 0.1. The
+second receipt contains only the two diagonal checks (0.2 and 0.9), so it
+returns `orderCheck: ambiguous-square`. The SDK exposes this diagnostic as
+`inspectProjectionOrder` in
+`packages/sdk/src/materials-project-projection-order.mjs`. A successful
+diagnostic means it ran; only `transpose-distinguished` establishes that the
+retained checks reject a transpose at this point.
+
+`check-order` reports the axis ambiguity without selecting or displaying a
+reading. `inspect` is the regular point reader: it reports the selected value
+and matched checks, but does not report whether those checks distinguish a
+square table from its transpose. For example, the diagonal-only receipt still
+lets `inspect` return its full point reading:
+
+```powershell
+cmd.exe /d /c "node apps/headless/commands/materials-project-bands.mjs inspect $base/receipt-diagonal-only.json < $base/slice.json"
+```
+
+`materials-project-band-custody.mjs --pair-summary` is a separate two-group
+custody operation. It reads two five-file groups and returns only each
+group's `inspected` or `unavailable` status; it does not diagnose projection
+axis order. Its paths follow the `--pair-summary` option, as shown in the
+custody section below.
 
 | Result | What to do |
 | --- | --- |
@@ -188,10 +214,10 @@ underlying point inspection and custody review still have separate purposes.
 
 
 When the site and orbital counts are equal, at least one independently
-transcribed value must differ from its mirror in the selected table.
-In the synthetic example, site b with s has weight 0.8. Its mirror,
-site a with px, has weight 0.1. Both diagonal values (0.2 and 0.9)
-survive an axis swap.
+transcribed value must differ from its mirror in the selected table. In the
+synthetic `receipt.json`, site b with s has weight 0.8. Its mirror, site a
+with px, has weight 0.1. The companion `receipt-diagonal-only.json` shows
+that both diagonal values (0.2 and 0.9) survive an axis swap.
 
 If neither entry distinguishes the orders, custody returns VALIDATION_FAILED.
 Keep the selected entry and transcribe a discriminating second entry from

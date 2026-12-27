@@ -1,0 +1,50 @@
+{
+  "expected": {
+    "materialId": "mp-149",
+    "taskId": "mp-987654321",
+    "structureSHA256": "a6f98d19a6e08451a64741ba72fb4becc273585afe3fa990d9f08525f45555cb",
+    "exportSHA256": "5503bb52c33bab729bf23c1c980dfafcacb54417ae755e44befcb066082a602b",
+    "sourceSHA256": "9c8d93d33a8cae5118241319bf9f903ddcfa6d56f2f2eca12098231eef5facb8",
+    "methodSHA256": "5fd88eabbb00b845e65faa3d7ef1b07fdf21f728f01af08152db11cd5864b40a",
+    "rightsSHA256": "4d41669ded6b20485fd24812f5ba59c581b8ac2c0326201ef6f85b765a3efe09",
+    "sourcePoint": {
+      "spin": "nonpolarized",
+      "sampling": "line",
+      "bandIndex": 2,
+      "kIndex": 4,
+      "kFractional": [0, 0, 0],
+      "energyEV": 1,
+      "energyZero": "synthetic-zero"
+    },
+    "sourceChecks": [
+      {
+        "siteId": "a",
+        "orbital": "s",
+        "siteIndex": 0,
+        "orbitalIndex": 0,
+        "sourceSiteIndex": 7,
+        "sourceOrbitalIndex": 0,
+        "energyEV": 1,
+        "rawValue": 0.2
+      },
+      {
+        "siteId": "b",
+        "orbital": "px",
+        "siteIndex": 1,
+        "orbitalIndex": 1,
+        "sourceSiteIndex": 9,
+        "sourceOrbitalIndex": 3,
+        "energyEV": 1,
+        "rawValue": 0.9
+      }
+    ],
+    "projectorDefinition": "synthetic basis"
+  },
+  "selection": {
+    "spin": "nonpolarized",
+    "bandIndex": 0,
+    "kIndex": 0,
+    "siteId": "a",
+    "orbital": "s"
+  }
+}
