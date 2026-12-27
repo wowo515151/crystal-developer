@@ -471,9 +471,9 @@
     },
     {
       "path": "apps/web/owned-workbench/entry.mjs",
-      "gitBlob": "a6deb47074b390a5b4a1764a115ea1e9429b26c1",
-      "sha256": "13aaeed2cebd408650924e0445ed249e75838ee833675497526aa86721a1d5d2",
-      "bytes": 97869
+      "gitBlob": "74558219c7bd9018e6cc5856a2c145cc24c4d143",
+      "sha256": "12992f9a7453fec98589257081257a0bfdca57aa86adbd77fb100a4317eabda0",
+      "bytes": 98013
     },
     {
       "path": "apps/web/owned-workbench/fixtures/retained-spinor-projection-v2.json",
@@ -549,9 +549,9 @@
     },
     {
       "path": "apps/web/owned-workbench/index.html",
-      "gitBlob": "fc332f6cf7dfab5fc215e7bc35ca9cf99778885c",
-      "sha256": "84ab7600fc5379ff62e47a52dfc040c3131d840aca28c891c82aacf59b0efacc",
-      "bytes": 66093
+      "gitBlob": "920166a64be5dcbab18eb42473ea3bdf169283cc",
+      "sha256": "f5d42b6da149b4301971a4ce28a797525a7b3fbbff2c228074770d6efcc7adea",
+      "bytes": 67944
     },
     {
       "path": "apps/web/owned-workbench/lithium-niobate-screen-example.mjs",
@@ -600,6 +600,12 @@
       "gitBlob": "88ca8f8803caebf47184a52b53caf14676fe0f6b",
       "sha256": "bbcfd6ff416dd7a1cf60912f539d063ac201e755e753213e433c661a36a559a1",
       "bytes": 9456
+    },
+    {
+      "path": "apps/web/owned-workbench/molecular-compatibility-view.mjs",
+      "gitBlob": "7f9d3a40a72fc9a69b24a7e3f708744a8b81d827",
+      "sha256": "392e987e32709c01ec0270725aebdf6b35a7ab0bf760958f7322dea50eb944cc",
+      "bytes": 7817
     },
     {
       "path": "apps/web/owned-workbench/motion-inversion-panel.mjs",
@@ -1682,6 +1688,18 @@
       "bytes": 4261
     },
     {
+      "path": "packages/chains/src/molecular-cohort-accounting.mjs",
+      "gitBlob": "f468054a2b18749176b66b8c3fcaa9e1832f49b4",
+      "sha256": "593c2aaac95abe1b044102b67509fb2ae17145232a2c6bb15cc68ea2b52702d5",
+      "bytes": 6318
+    },
+    {
+      "path": "packages/chains/src/molecular-compatibility.mjs",
+      "gitBlob": "c3293c391747427010883e9babf5e22745790228",
+      "sha256": "98c74217f6b5199e55cb6a237443327f0be01c7a7930fe7f92df5aee075ff06d",
+      "bytes": 8105
+    },
+    {
       "path": "packages/chains/src/munro-ceramic-service.ts",
       "gitBlob": "8fac12d4dd74a3f2b2daff7eee46f878f49ae338",
       "sha256": "72fb5f4a20051bd7400040b68e3e6212d6241bba0e2f3c118a486364b2fe4518",
@@ -2733,9 +2751,9 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "170b156d974c8294437c3e7eda9afee88abe99db",
-      "sha256": "7aae595578c048da40c37f5be1e17756e9ad138f5bb4cb12f04e87fe267a3cf2",
-      "bytes": 72008
+      "gitBlob": "2d589bfed306c4bb06b9d8c41d968c74d7995e00",
+      "sha256": "c78fcc05fe53d05359f174cff967b34737a32e3ee5f2a5ce69fc691d8a6f69a3",
+      "bytes": 72505
     },
     {
       "path": "scripts/pdwf-metadata-screen.mjs",
