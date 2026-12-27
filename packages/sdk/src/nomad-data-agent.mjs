@@ -30,7 +30,7 @@ export async function dispatchNomadDataAgent(text, { signal, fetchImpl } = {}) {
       : error?.code === 'DEPENDENCY_UNAVAILABLE' ? 'DEPENDENCY_UNAVAILABLE'
       : error?.kind && error.kind !== 'invalid-response' ? 'PROVIDER_UNAVAILABLE' : 'VALIDATION_FAILED';
     const reason = code === 'VALIDATION_FAILED' && error instanceof NomadPeriodicCellError &&
-      ['LATTICE_OMITTED','LATTICE_NULL','LATTICE_UNUSABLE'].includes(error.reason) ? error.reason : undefined;
+      ['LATTICE_OMITTED','LATTICE_NULL','LATTICE_MALFORMED','LATTICE_UNUSABLE'].includes(error.reason) ? error.reason : undefined;
     return JSON.stringify({ protocolVersion: 1, requestId, method, ok: false, error: { code, reason, message: 'NOMAD data command unavailable.' } });
   }
 }

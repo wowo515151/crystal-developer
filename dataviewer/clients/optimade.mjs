@@ -90,13 +90,14 @@ function normalizedOptimadeStructure(provider, item, { retrievalUrl, sourceUrl =
     // Unknown dimensions do not establish periodicity or a contradiction.
     return dimensions?.[axis] !== 1 && [0, 1, 2].every(i => row[i] === null);
   });
-  if (lattice != null && !completeLattice) {
+  if (lattice != null && !completeLattice && !native) {
     throw new Error(`${provider.name}: structure has no valid 3×3 lattice_vectors`);
   }
   const finiteLattice = completeLattice && lattice.every(row => row.every(Number.isFinite));
   const hasUsableCell = finiteLattice && usableLattice(lattice);
   const cellUnavailable = finiteLattice ? 'the source lattice is singular or too degenerate for a usable cell'
-    : lattice == null ? 'the source lattice is unavailable' : 'the source lattice contains unknown vector coordinates';
+    : lattice == null ? 'the source lattice is unavailable'
+      : !completeLattice ? 'the source lattice has a malformed vector shape' : 'the source lattice contains unknown vector coordinates';
   const sites = attr.species_at_sites, species = attr.species;
   const maxSites = native ? nomadFallbackMaxSites : 100_000;
   if (!Array.isArray(sites) || !Array.isArray(species) || (native && sites.length < 1) || sites.length > maxSites) {
@@ -151,6 +152,7 @@ function normalizedOptimadeStructure(provider, item, { retrievalUrl, sourceUrl =
     metadata.providerCellStatus = 'unavailable'; metadata.geometryType = 'Cartesian atoms; provider cell unavailable';
     if (Object.hasOwn(attr, 'lattice_vectors')) metadata.sourceLatticeVectors = lattice;
     else metadata.sourceLatticeVectorsPresence = 'not-supplied';
+    if (native && lattice != null && !completeLattice) metadata.sourceLatticeVectorsMalformed = true;
   }
   if (native) {
     metadata.chemicalFormulaReduced = reducedFormula;

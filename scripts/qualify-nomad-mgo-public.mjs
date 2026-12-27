@@ -30,7 +30,7 @@ const checks = new Map([
   ['SCOPE_DENIED', 'SCOPE_DENIED']
 ]);
 function failureCode(error) {
-  if (error instanceof NomadPeriodicCellError && ['LATTICE_OMITTED','LATTICE_NULL','LATTICE_UNUSABLE'].includes(error.reason))
+  if (error instanceof NomadPeriodicCellError && ['LATTICE_OMITTED','LATTICE_NULL','LATTICE_MALFORMED','LATTICE_UNUSABLE'].includes(error.reason))
     return error.reason;
   if (Number.isInteger(error?.status) && error.status >= 400 && error.status <= 599) return 'HTTP_' + error.status;
   if (['network','aborted','timeout','invalid-response','response-too-large','invalid-request',

@@ -86,9 +86,9 @@ test('anonymous cohort verifies a supported input and reports safe cell diagnost
     assert.deepEqual(result.requests.map(row => row.status), [200,200,200,200,200,200,200]);
     assert.equal(result.records.length, 0);
     assert.ok(!JSON.stringify(result).includes('private-diagnostic') && !JSON.stringify(result).includes(ids[0]));
-    if (code.startsWith('LATTICE_') && code !== 'LATTICE_MALFORMED') {
+    if (code.startsWith('LATTICE_')) {
       assert.equal(result.diagnostic.latticeVectors, code === 'LATTICE_OMITTED' ? 'omitted'
-        : code === 'LATTICE_NULL' ? 'null' : 'present-but-unusable');
+        : code === 'LATTICE_NULL' ? 'null' : code === 'LATTICE_MALFORMED' ? 'present-malformed' : 'present-but-unusable');
       assert.equal(result.diagnostic.coordinateUnits, 'angstrom');
       assert.equal(result.diagnostic.cellUnits, 'implicit-angstrom; no separate OPTIMADE unit field');
       assert.equal(result.diagnostic.entryUploadMatch, true);
@@ -109,8 +109,7 @@ test('anonymous cohort verifies a supported input and reports safe cell diagnost
       assert.equal(reply.ok, false);
       assert.equal(reply.error.code, 'VALIDATION_FAILED');
       assert.equal(Object.hasOwn(reply, 'value'), false);
-      if (code === 'LATTICE_MALFORMED') assert.equal(reply.error.reason, undefined);
-      else assert.equal(reply.error.reason, code);
+      assert.equal(reply.error.reason, code);
     }
   }
   const dimensionCases = [

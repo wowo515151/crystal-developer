@@ -10,7 +10,7 @@ const idPattern = /^[A-Za-z0-9_-]{20,40}$/u;
 /** Closed set of reasons for a missing periodic cell. Carries no provider content. */
 export class NomadPeriodicCellError extends Error {
   readonly code = 'VALIDATION_FAILED';
-  readonly reason: 'LATTICE_OMITTED' | 'LATTICE_NULL' | 'LATTICE_UNUSABLE';
+  readonly reason: 'LATTICE_OMITTED' | 'LATTICE_NULL' | 'LATTICE_MALFORMED' | 'LATTICE_UNUSABLE';
   readonly diagnostic: Readonly<Record<string, unknown>>;
   constructor(reason: NomadPeriodicCellError['reason'], diagnostic: Readonly<Record<string, unknown>>) {
     super('The selected NOMAD entry lacks a usable periodic cell.');
@@ -69,6 +69,7 @@ export async function inspectNomadPeriodicData(input: { readonly query: NomadPer
   const geometry = record.metadata;
   if (geometry?.providerCellStatus === 'unavailable') {
     const reason = geometry.sourceLatticeVectorsPresence === 'not-supplied' ? 'LATTICE_OMITTED'
+      : geometry.sourceLatticeVectorsMalformed === true ? 'LATTICE_MALFORMED'
       : geometry.sourceLatticeVectors === null ? 'LATTICE_NULL' : 'LATTICE_UNUSABLE';
     const safeHash = async (value: string) => sha256Text(value);
     const diagnostic = Object.freeze({
@@ -79,7 +80,8 @@ export async function inspectNomadPeriodicData(input: { readonly query: NomadPer
       schemaFields: Object.freeze({
         chemical_formula_reduced: 'matched-to-Entries',
         nsites: 'matched-to-normalized-sites',
-        lattice_vectors: reason === 'LATTICE_OMITTED' ? 'omitted' : reason === 'LATTICE_NULL' ? 'null' : 'present-but-unusable',
+        lattice_vectors: reason === 'LATTICE_OMITTED' ? 'omitted' : reason === 'LATTICE_NULL' ? 'null'
+          : reason === 'LATTICE_MALFORMED' ? 'present-malformed' : 'present-but-unusable',
         dimension_types: dimensionState(geometry.dimensionTypes),
         cartesian_site_positions: 'accepted-by-normalizer',
         species_at_sites: 'accepted-by-normalizer',
@@ -90,7 +92,7 @@ export async function inspectNomadPeriodicData(input: { readonly query: NomadPer
       // property. geometryUnits is only a normalized display hint, not raw data.
       cellUnits: 'implicit-angstrom; no separate OPTIMADE unit field',
       latticeVectors: reason === 'LATTICE_OMITTED' ? 'omitted'
-        : reason === 'LATTICE_NULL' ? 'null' : 'present-but-unusable',
+        : reason === 'LATTICE_NULL' ? 'null' : reason === 'LATTICE_MALFORMED' ? 'present-malformed' : 'present-but-unusable',
       dimensionTypes: dimensionState(geometry.dimensionTypes),
       cartesianPositions: typeof geometry.siteCount === 'number' && Number.isSafeInteger(geometry.siteCount) && geometry.siteCount > 0
         ? 'present-and-normalized' : 'missing-or-invalid',
