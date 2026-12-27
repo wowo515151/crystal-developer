@@ -111,3 +111,29 @@ test('does not label different sources as two phases or perform a physical compa
   const result=await inspectMaterialsProjectBandPair([a,b]);
   assert.deepEqual(result.reuse,{source:false,structure:true,phaseIdentity:'not-established',physicalComparison:'not-performed'});
 });
+
+test('snapshots nested second selection and receipt before the first async digest', async () => {
+  const first=synthetic('phase-a'), second=synthetic('phase-b');
+  const expected=second.expected.exportSHA256, selection={...second.selection};
+  const pending=inspectMaterialsProjectBandPair([first,second]);
+  second.expected.exportSHA256=sha('mutated-after-entry');
+  second.selection.bandIndex=77;
+  second.sourceText='changed after entry';
+  const result=await pending;
+  assert.equal(result.phases[1].status,'inspected');
+  assert.equal(result.phases[1].value.identity.sourceSHA256,sha('phase-b'));
+  assert.equal(result.phases[1].value.selection.bandIndex,selection.bandIndex);
+  assert.deepEqual(result.phases[1].value.selection,selection);
+});
+
+test('does not invoke malformed sibling or slot getters and keeps the valid sibling', async () => {
+  const valid=synthetic();let reads=0;
+  const bad={get readFailure(){reads++;throw Error('private getter');},get sourceText(){reads++;throw Error('private source');}};
+  const slots=[valid,null];Object.defineProperty(slots,'1',{get(){reads++;throw Error('slot getter');}});
+  const result=await inspectMaterialsProjectBandPair(slots);
+  assert.equal(reads,0);
+  assert.deepEqual(result.phases.map(x=>x.status),['inspected','unavailable']);
+  const malformed=await inspectMaterialsProjectBandPair([valid,bad]);
+  assert.equal(reads,0);
+  assert.deepEqual(malformed.phases.map(x=>x.status),['inspected','unavailable']);
+});
