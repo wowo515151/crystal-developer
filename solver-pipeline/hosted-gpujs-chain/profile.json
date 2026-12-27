@@ -2223,8 +2223,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "f86db048ebf96351a2122a06093ca07716c30907",
-      "sha256": "56a163875d0a94daef4dd238186273423b1e3bef9caa8ff96a90d17bf91cb5ff",
+      "gitBlob": "7c449626e9f1ff0fcd4f640674f28985a3981e1e",
+      "sha256": "2f7be32af597f9775855eb50c807e85b4ce553c4aa423b626e1171682a4f95be",
       "bytes": 71529
     },
     {
@@ -2805,9 +2805,9 @@
     },
     {
       "path": "packages/sdk/src/refined-band-velocity.mjs",
-      "gitBlob": "ec8ac2824ae8b94bbd5f75d7ae752e9d353b3ba1",
-      "sha256": "b108b47032e06127f6085005129d70b7ffc57f2e877c86fb33876bd290ab2192",
-      "bytes": 6387
+      "gitBlob": "3aac9ec8f828f448e56e9fc4f4ebed10f3d779dd",
+      "sha256": "297e23075fe0c740cccb2c311952d78a78ae9fb17251ba79cb020d61177c6534",
+      "bytes": 6411
     },
     {
       "path": "packages/sdk/src/silicon-transport-agent.mjs",

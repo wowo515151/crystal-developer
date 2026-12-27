@@ -1623,7 +1623,7 @@
     },
     {
       "path": "packages/sdk/src/refined-band-velocity.mjs",
-      "sha256": "b108b47032e06127f6085005129d70b7ffc57f2e877c86fb33876bd290ab2192"
+      "sha256": "297e23075fe0c740cccb2c311952d78a78ae9fb17251ba79cb020d61177c6534"
     },
     {
       "path": "apps/web/owned-workbench/motion-inversion-panel.mjs",
