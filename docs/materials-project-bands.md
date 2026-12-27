@@ -33,11 +33,18 @@ spelling with an equivalent shorter one requires a new receipt.
 
 ```js
 const result = await inspectMaterialsProjectBands({
-  expected: { materialId, taskId, structureSHA256, exportSHA256 },
+  expected: { materialId, taskId, structureSHA256, exportSHA256,
+    methodSHA256, sourceSHA256, rightsSHA256 },
   sourceText,
   selection: { spin: 'nonpolarized', bandIndex: 0, kIndex: 1, siteId, orbital }
 }, signal);
 ```
+
+Supply any of the three optional method, source and rights digests from
+independently retained records. Each supplied digest must match the slice
+even after a new export digest is calculated. A mismatch returns
+`STALE_SELECTION`. Omit unavailable pins. A match checks consistency only,
+so `sourceVerified` and `rightsVerified` remain false.
 
 The serialized entry is `dispatchMaterialsProjectBandsAgent(text, signal)`.
 Send `protocolVersion` 1, a `requestId`, method

@@ -24,6 +24,22 @@ function make(change=()=>{}) {
 const wire=(input,signal)=>dispatch(JSON.stringify({requestId:'test',protocolVersion:1,
   method:'catalogue.materials-project-bands',arguments:[input]}),signal).then(JSON.parse);
 
+test('compares independent receipts even when the changed export has a fresh digest',async()=>{
+  const receipts = {methodSHA256:sha('synthetic-method'),sourceSHA256:sha('synthetic-source'),
+    rightsSHA256:sha('test-only')};
+  const request = make();
+  Object.assign(request.expected,receipts);
+  assert.deepEqual((await wire(request)).value,await inspect(request));
+  for (const key of Object.keys(receipts)) {
+    const changed = make(data=>{ data[key]=sha('replacement'); });
+    changed.expected[key]=receipts[key];
+    await assert.rejects(inspect(changed),{code:'STALE_SELECTION'});
+    assert.equal((await wire(changed)).error.code,'STALE_SELECTION');
+    changed.expected[key]=null;
+    assert.equal((await wire(changed)).error.code,'VALIDATION_FAILED');
+  }
+});
+
 test('compares two source entries on equal-size orbital and site axes',async()=>{
   const makeSquare=transpose=>make(d=>{
     d.siteIds.pop();

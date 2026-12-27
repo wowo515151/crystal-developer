@@ -35,7 +35,9 @@ export async function inspectMaterialsProjectBands(request,signal) {
   inspectJson(request,limits);
   const {expected,sourceText,selection} = object(JSON.parse(JSON.stringify(request)),
     ['expected','sourceText','selection']);
-  object(expected,['materialId','taskId','structureSHA256','exportSHA256','sourceChecks'],['sourceChecks']);
+  const receiptKeys = ['methodSHA256','sourceSHA256','rightsSHA256'];
+  const optional = [...receiptKeys,'sourceChecks'];
+  object(expected,['materialId','taskId','structureSHA256','exportSHA256',...optional],optional);
   check(validIdentifier(expected.materialId,true) && validIdentifier(expected.taskId,false));
   hash(expected.structureSHA256);
   hash(expected.exportSHA256);
@@ -48,7 +50,13 @@ export async function inspectMaterialsProjectBands(request,signal) {
   check(data.schema==='mp-projected-band-slice@1' && data.coordinateConvention==='fractional-reciprocal-includes-2pi' &&
     data.energyUnit==='eV' && label(data.energyZero) && ['line','uniform'].includes(data.sampling));
   for (const key of ['materialId','taskId','structureSHA256']) check(expected[key]===data[key],'STALE_SELECTION');
-  for (const key of ['methodSHA256','sourceSHA256','rightsSHA256']) hash(data[key]);
+  for (const key of receiptKeys) {
+    hash(data[key]);
+    if (Object.hasOwn(expected,key)) {
+      hash(expected[key]);
+      check(expected[key]===data[key],'STALE_SELECTION');
+    }
+  }
   axis(data.siteIds,256);
   check(Array.isArray(data.kpoints) && data.kpoints.length>0 && data.kpoints.every(vector));
   check(['nonpolarized','collinear'].includes(data.spin),'UNSUPPORTED_SPIN');
