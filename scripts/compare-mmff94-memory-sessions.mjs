@@ -175,9 +175,14 @@ export function compareWorkerMemory(sessions, options = {}) {
       const selected = pressure.filter(s => s.slots === width);
       const peaks = selected.map(s => s.eligibleKiB);
       const complete = !issues.length && peaks.every(n => n !== null);
-      const paired = complete && off?.status === 'complete' && comparison.status === 'complete';
+      // Timing eligibility is independent of RSS coverage: an incomplete
+      // observer sample must withhold memory, but it does not erase an otherwise
+      // complete same-build timing/parity pair.
+      const offSession = off?.sessions[index];
+      const paired = !!offSession && offSession.runId === observerOff?.report.runId &&
+        comparison.sessions[index].issues.length === 0 && offSession.issues.length === 0;
       const delta = paired ? comparison.sessions[index].summary.groups.find(g => g.slots === width).medianMs -
-        off.sessions[index].summary.groups.find(g => g.slots === width).medianMs : null;
+        offSession.summary.groups.find(g => g.slots === width).medianMs : null;
       return { slots: width, eligiblePhases: peaks.filter(n => n !== null).length,
         maximumObservedRssKiB: complete ? Math.max(...peaks) : null,
         observerOnMinusOffMs: delta };
@@ -200,7 +205,7 @@ export function compareWorkerMemory(sessions, options = {}) {
       budgetAssessment: !budget ? 'undeclared' : !eligible ? 'withheld' :
         Math.max(...peaks) > budget.limitKiB ? 'observed-exceedance' : 'no-sampled-exceedance',
       initialIdlePssKiB: snapshots.every(n => n !== null) ? describe(snapshots) : null,
-      pairedTimingDeltaMs: eligible && differences.every(n => n !== null) ? describe(differences) : null };
+      pairedTimingDeltaMs: differences.every(n => n !== null) ? describe(differences) : null };
   });
   return { schema: 'mmff94-worker-memory-summary@1', scope: comparison.scope,
     status: groups.every(g => g.sampledRssKiB) ? 'complete' : 'withheld',

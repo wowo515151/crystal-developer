@@ -319,6 +319,10 @@ To inspect timing perturbation, provide `observerOff: {studyId, deviceId,
 report}` on every session using a distinct matched observer-disabled run.
 The reader subtracts its warm median dispatch time from that of the paired
 observer-on run for each slot count. Signed differences include ordinary
-run variation. Missing or failed controls leave the contrast unavailable.
-No independent sampling, recommendation, worker quota or causal overhead
-estimate is established. No historical hosted records are reclassified.
+run variation. A timing pair requires valid timing and parity in both distinct
+runs on the same source, build, browser, device, baseline and ordered jobs.
+Incomplete RSS sampling still withholds the memory result but does not erase
+that timing pair. Missing or failed controls leave the contrast unavailable.
+The signed difference remains descriptive; it is not a causal overhead
+estimate, recommendation or worker quota. No historical hosted records are
+reclassified.

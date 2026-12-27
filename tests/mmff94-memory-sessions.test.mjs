@@ -122,6 +122,17 @@ test('matched observer-off sessions provide only a signed timing contrast', () =
   assert.equal(blocked.groups[0].pairedTimingDeltaMs, null);
   assert.equal(blocked.groups[0].sampledRssKiB.median, 107);
 });
+test('incomplete observer coverage withholds RSS without erasing a valid timing pair', () => {
+  const input = paired();
+  input[0].report.memoryBudget.summary.incompletePhases = 1;
+  first(input).memory.complete = false;
+  const result = report(input);
+  assert.equal(result.status, 'withheld');
+  assert.equal(result.groups[0].sampledRssKiB, null);
+  assert.equal(result.sessions[0].cells[0].maximumObservedRssKiB, null);
+  assert.equal(result.sessions[0].cells[0].observerOnMinusOffMs, 2);
+  assert.deepEqual(result.groups[0].pairedTimingDeltaMs, { median: -1, minimum: -4, maximum: 2 });
+});
 test('no partial, overlapping or unlike control pairs', () => {
   for (const edit of [p => delete p.observerOff, p => p.observerOff.report.runId = '21',
     p => p.observerOff.deviceId = 'other', p => p.observerOff.report.processMemorySamplingEnabled = true]) {
