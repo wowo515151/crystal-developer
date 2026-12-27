@@ -137,3 +137,21 @@ test('does not invoke malformed sibling or slot getters and keeps the valid sibl
   assert.equal(reads,0);
   assert.deepEqual(malformed.phases.map(x=>x.status),['inspected','unavailable']);
 });
+
+test('preserves CLI read failures and rejects bad request shape without reading getters', async () => {
+  const valid=synthetic();
+  const tooLarge={readFailure:'RESOURCE_LIMIT'};
+  const largeResult=await inspectMaterialsProjectBandPair([valid,tooLarge]);
+  assert.deepEqual(largeResult.phases.map(x=>x.code||x.status),['inspected','RESOURCE_LIMIT']);
+  const unknown={...synthetic(),unexpected:true};
+  const unknownResult=await inspectMaterialsProjectBandPair([valid,unknown]);
+  assert.equal(unknownResult.phases[1].code,'VALIDATION_FAILED');
+  const nonString={...synthetic(),sourceText:17};
+  const nonStringResult=await inspectMaterialsProjectBandPair([valid,nonString]);
+  assert.equal(nonStringResult.phases[1].code,'STALE_SELECTION');
+  let reads=0;
+  const malformed={get readFailure(){reads++;throw Error('do not invoke');}, get expected(){reads++;throw Error('do not invoke');}};
+  const malformedResult=await inspectMaterialsProjectBandPair([valid,malformed]);
+  assert.equal(reads,0);
+  assert.equal(malformedResult.phases[1].code,'VALIDATION_FAILED');
+});
