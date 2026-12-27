@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { replay, readDeclaration, readObservations, pinnedBytes, localDeclaration } from './reference-declaration-controls.mjs';
 import { analyzeBandReferenceCoverage } from '../scripts/band-reference-coverage.mjs';
 import { normalizePeriodicReferenceId, bandEvidenceSHA256, freezeBandReferenceProtocol,
-  selectPeriodicBandReferencePoints, selectRetainedPeriodicBandReferencePoints, preflightBandReference,
+  selectPeriodicBandReferencePoints, selectRetainedPeriodicBandReferencePoints, preflightBandReference, compareBandDeclarations,
   dispatchPeriodicBandReferenceAgent } from '../packages/sdk/src/periodic-reference-freeze.mjs';
 import { inspectRetainedStructure } from '../packages/sdk/src/retained-structure-native.mjs';
 
@@ -153,6 +153,122 @@ function control() {
     pointEnergies,edgeEvidence,scalarGapEV:null,states,lockSHA256:bandEvidenceSHA256(lock)};
   return {protocol,expectedFreezeSHA256:freezeBandReferenceProtocol(protocol).freezeSHA256,observations:[one]};
 }
+function predictionControl() {
+  const reference=control(), runSHA256=mockHash('candidate-run');
+  const {materialId,lockSHA256,pointEnergies}=reference.observations[0];
+  const {geometrySHA256,bandOrderSHA256,energyReferenceId,spin,spinOrbit,firstBand,lastBand}=reference.protocol.locks[0];
+  const {functional,orderedSitesSHA256,alignment}=reference.protocol.locks[0];
+  const states={geometrySHA256,bandOrderSHA256,energyReferenceId,energyUnit:'eV',spin,spinOrbit,firstBand,lastBand,
+    functional,orderedSitesSHA256,alignment,
+    coordinateConvention:'retained-fractional-includes-2pi'};
+  const points=pointEnergies.map(({fractionalReciprocal},i)=>({fractionalReciprocal:[...fractionalReciprocal],
+    bandEnergiesEV:i===0 ? [-2,5] : [-1,2]})).reverse();
+  const predictions=[{materialId,lockSHA256,runSHA256,fileSHA256:mockHash('prediction'),states,points}];
+  return {reference,runSHA256,predictions,expectedPredictionsSHA256:bandEvidenceSHA256(predictions)};
+}
+
+replay('compares by frozen coordinate without fitting and keeps unpaired positions in the denominator',async()=>{
+  const request=predictionControl();
+  const result=compareBandDeclarations(request);
+  assert.deepEqual([result.requested,result.paired,result.withheld],[39,13,26]);
+  assert.deepEqual(result.materials[0].rows[0].errorsEV,[-1,3]);
+  assert.equal(result.materials[1].statistics,null);
+  assert.equal(result.pooledByState.states,26);
+  assert.ok(Math.abs(result.pooledByState.maeEV-4/26)<1e-12);
+  assert.ok(Math.abs(result.pooledByState.signedMeanEV-2/26)<1e-12);
+  assert.ok(Math.abs(result.pooledByState.rmseEV-Math.sqrt(10/26))<1e-12);
+  assert.equal(result.pooledByState.maxAbsoluteEV,3);
+  assert.deepEqual(result.materials[0].byBand.map(b=>[b.bandIndex,b.statistics.maxAbsoluteEV]),[[4,1],[5,3]]);
+  assert.equal(result.comparisonEligible,false);
+  assert.equal(result.modelAdmissionCount,0);
+  assert.deepEqual((await wire({operation:'compare-declarations',request})).value,result);
+  request.predictions[0].points.pop();
+  assert.throws(()=>compareBandDeclarations(request),{code:'MANIFEST_MISMATCH'});
+  request.expectedPredictionsSHA256=bandEvidenceSHA256(request.predictions);
+  const partial=compareBandDeclarations(request);
+  assert.equal(partial.paired,12);
+  assert.equal(partial.materials[0].rows[0].errorsEV,null);
+  assert.equal(partial.pooledByState.states,24);
+  assert.equal(partial.pooledByState.maeEV,0);
+  request.reference.observations[0].rightsStatus='unverified';
+  assert.equal(compareBandDeclarations(request).pooledByState,null);
+});
+
+replay('separates all three phases under one run and weights a partial phase by the submitted state count',()=>{
+  const input=predictionControl();
+  const {protocol,observations}=input.reference;
+  for (const item of freezeBandReferenceProtocol(protocol).materials.slice(1)) {
+    const {materialId,structureId,geometrySHA256}=item;
+    const entry=manifest.cases.find(c=>c.id===materialId);
+    const lock={...protocol.locks[0],materialId,structureId,geometrySHA256,fileSHA256:mockHash(materialId),
+      sitePermutation:Array.from({length:entry.retainedSites},(_,i)=>i)};
+    const lockSHA256=bandEvidenceSHA256(lock);
+    protocol.locks.push(lock);
+    const source=structuredClone(observations[0]);
+    observations.push({...source,materialId,structureId,lockSHA256,states:{...source.states,fileSHA256:lock.fileSHA256}});
+    const original=input.predictions[0];
+    const points=original.points.slice(0,1).map(p=>({...p,bandEnergiesEV:[1,4]}));
+    input.predictions.push({...original,materialId,lockSHA256,fileSHA256:mockHash('pred-'+materialId),
+      states:{...original.states,geometrySHA256},points});
+  }
+  input.reference.expectedFreezeSHA256=freezeBandReferenceProtocol(protocol).freezeSHA256;
+  input.expectedPredictionsSHA256=bandEvidenceSHA256(input.predictions);
+  const report=compareBandDeclarations(input);
+  assert.deepEqual(report.materials.map(m=>m.paired),[13,1,1]);
+  assert.equal(report.pooledByState.states,30);
+  assert.equal(report.withheld,24);
+  assert.ok(Math.abs(report.pooledByState.maeEV-12/30)<1e-12);
+  assert.equal(report.materials[2].statistics.maeEV,2);
+  const other=protocol.locks[2];
+  other.spinOrbit=true;
+  const changed=bandEvidenceSHA256(other);
+  observations[2].lockSHA256=input.predictions[2].lockSHA256=changed;
+  observations[2].states.spinOrbit=input.predictions[2].states.spinOrbit=true;
+  input.reference.expectedFreezeSHA256=freezeBandReferenceProtocol(protocol).freezeSHA256;
+  input.expectedPredictionsSHA256=bandEvidenceSHA256(input.predictions);
+  const separate=compareBandDeclarations(input);
+  assert.equal(separate.pooledByState,null);
+  assert.equal(separate.poolingGap,'incompatible-spin-or-method');
+  assert.equal(separate.materials[2].statistics.maeEV,2);
+});
+
+replay('maps the signed source frame only once and withholds a local duplicate in both band groups',()=>{
+  const input=predictionControl();
+  const source=input.reference.observations[0];
+  input.reference.protocol.locks[0].axes=[2,-1,3];
+  for (const row of [...source.pointEnergies,...source.edgeEvidence.searchEvidence,
+      source.edgeEvidence.valenceMaximum,source.edgeEvidence.conductionMinimum]) {
+    const [x,y,z]=row.fractionalReciprocal;
+    row.fractionalReciprocal=[y===-0.5 ? -0.5 : -y,x,z];
+  }
+  source.pointEnergies.push(structuredClone(source.pointEnergies[1]));
+  reseal(input.reference);
+  input.predictions[0].lockSHA256=source.lockSHA256;
+  input.expectedPredictionsSHA256=bandEvidenceSHA256(input.predictions);
+  const report=compareBandDeclarations(input);
+  assert.equal(report.paired,12);
+  assert.deepEqual(report.materials[0].rows[1].exclusions,['duplicate-source-point']);
+  assert.deepEqual(report.materials[0].byBand.map(b=>b.statistics.states),[12,12]);
+  assert.equal(report.materials[0].rows[1].errorsEV,null);
+});
+
+replay('rejects changed phase, axis, calculation, duplicate and reference reuse before pairing',()=>{
+  for (const change of [
+    p=>p.materialId='mp-149',p=>p.states.energyReferenceId='other',p=>p.states.energyUnit='Ha',
+    p=>p.states.bandOrderSHA256=mockHash('reordered'),p=>p.states.spinOrbit=true,
+    p=>p.states.functional='other',p=>p.states.orderedSitesSHA256=mockHash('permutation'),
+    p=>p.states.alignment='fitted',
+    p=>p.runSHA256=mockHash('different'),p=>p.points.push(p.points[0]),
+    p=>p.points[0].bandEnergiesEV.pop(),(p,r)=>p.fileSHA256=r.protocol.locks[0].fileSHA256,
+    (p,r)=>r.expectedFreezeSHA256=mockHash('stale')
+  ]) {
+    const input=predictionControl();
+    change(input.predictions[0],input.reference);
+    input.expectedPredictionsSHA256=bandEvidenceSHA256(input.predictions);
+    assert.throws(()=>compareBandDeclarations(input));
+  }
+});
+
 function reseal(input) {
   const record=input.observations[0], lock=input.protocol.locks[0];
   lock.payloadSHA256=bandEvidenceSHA256({pointEnergies:record.pointEnergies,edgeEvidence:record.edgeEvidence});

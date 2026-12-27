@@ -350,6 +350,105 @@ export function preflightBandReference(input,signal) {
     scoreComputed:false,modelAdmissionCount:0,sourceVerified:false,alignmentFit:false,independentValidation:false };
 }
 
+// Predictions are expressed in the retained reciprocal frame. Only the
+// reference file needs its preregistered signed axis permutation applied.
+function errorSummary(errors) {
+  if (!errors.length) return null;
+  const scale=errors.reduce((largest,e)=>Math.max(largest,Math.abs(e)),0);
+  if (!scale) return {states:errors.length,signedMeanEV:0,maeEV:0,rmseEV:0,maxAbsoluteEV:0};
+  let sum=0,absolute=0,squares=0;
+  for (const error of errors) {
+    const ratio=error/scale;
+    sum+=ratio;
+    absolute+=Math.abs(ratio);
+    squares+=ratio*ratio;
+  }
+  return {states:errors.length,signedMeanEV:scale*(sum/errors.length),maeEV:scale*(absolute/errors.length),
+    rmseEV:scale*Math.sqrt(squares/errors.length),maxAbsoluteEV:scale};
+}
+
+/** Descriptive residuals for submitted records, without scientific admission. */
+export function compareBandDeclarations(input,signal) {
+  stop(signal);
+  inspectJson(input,{...limits,maxDepth:18});
+  if (!exact(input,'expectedPredictionsSHA256,predictions,reference,runSHA256') || !hashOK(input.runSHA256) ||
+      !hashOK(input.expectedPredictionsSHA256) ||
+      !Array.isArray(input.predictions) || input.predictions.length>3) fail();
+  const {reference,runSHA256}=input;
+  const report=preflightBandReference(reference,signal);
+  if (!report.commitmentMatches) fail('MANIFEST_MISMATCH');
+  const predictionsSHA256=pin(input.predictions);
+  if (predictionsSHA256!==input.expectedPredictionsSHA256) fail('MANIFEST_MISMATCH');
+  const predictions=new Map();
+  const files=new Set(reference.protocol.locks.flatMap(lock=>[lock.fileSHA256,lock.payloadSHA256]));
+  for (const row of reference.protocol.split?.records ?? []) files.add(row.fileSHA256);
+  for (const record of input.predictions) {
+    if (!exact(record,'fileSHA256,lockSHA256,materialId,points,runSHA256,states') ||
+        !hashOK(record.fileSHA256) || files.has(record.fileSHA256) || files.has(pin(record.points)) ||
+        record.runSHA256!==runSHA256 ||
+        !Array.isArray(record.points) || predictions.has(record.materialId) ||
+        !report.materials.some(m=>m.materialId===record.materialId && m.lockSHA256 && m.lockSHA256===record.lockSHA256))
+      fail();
+    files.add(record.fileSHA256);
+    predictions.set(record.materialId,record);
+  }
+  const all=[];
+  const materials=report.materials.map(item=>{
+    stop(signal);
+    const candidate=predictions.get(item.materialId);
+    const lock=reference.protocol.locks.find(l=>normalizePeriodicReferenceId(l.materialId)===item.materialId);
+    const source=reference.observations.find(o=>normalizePeriodicReferenceId(o.materialId)===item.materialId);
+    const actual=new Map(), predicted=new Map(), errors=[];
+    const bands=lock ? Array.from({length:lock.lastBand-lock.firstBand+1},()=>[]) : [];
+    if (candidate) {
+      const states={geometrySHA256:item.geometrySHA256,bandOrderSHA256:lock.bandOrderSHA256,
+        functional:lock.functional,orderedSitesSHA256:lock.orderedSitesSHA256,alignment:lock.alignment,
+        energyReferenceId:lock.energyReferenceId,energyUnit:'eV',spin:lock.spin,spinOrbit:lock.spinOrbit,
+        firstBand:lock.firstBand,lastBand:lock.lastBand,coordinateConvention:'retained-fractional-includes-2pi'};
+      if (pin(candidate.states)!==pin(states)) fail();
+      for (const point of candidate.points) {
+        if (!exact(point,'bandEnergiesEV,fractionalReciprocal') || !coordinate(point.fractionalReciprocal) ||
+            !Array.isArray(point.bandEnergiesEV) || point.bandEnergiesEV.length!==lock.lastBand-lock.firstBand+1 ||
+            !point.bandEnergiesEV.every(Number.isFinite)) fail();
+        const id=key(item.materialId,point.fractionalReciprocal);
+        if (!item.requestIds.includes(id) || predicted.has(id)) fail();
+        predicted.set(id,point.bandEnergiesEV);
+      }
+      if (item.reviewable) {
+        for (const point of source.pointEnergies)
+          actual.set(key(item.materialId,mapPoint(lock.axes,point.fractionalReciprocal)),point.bandEnergiesEV);
+      }
+    }
+    const rows=item.rows.map(row=>{
+      const values=predicted.get(row.requestId);
+      const exclusions=[...row.exclusions];
+      if (!values) exclusions.push('missing-prediction');
+      if (exclusions.length) return {...row,exclusions,status:'withheld',errorsEV:null};
+      const referenceValues=actual.get(row.requestId);
+      const errorsEV=values.map((v,i)=>v-referenceValues[i]);
+      if (!errorsEV.every(Number.isFinite)) fail();
+      errorsEV.forEach((error,i)=>bands[i].push(error));
+      errors.push(...errorsEV);
+      all.push(...errorsEV);
+      return {...row,status:'paired-declarations',errorsEV};
+    });
+    const paired=rows.filter(r=>r.errorsEV!==null).length;
+    return {materialId:item.materialId,lockSHA256:item.lockSHA256,fileSHA256:candidate?.fileSHA256 ?? null,
+      spin:lock?.spin ?? null,spinOrbit:lock?.spinOrbit ?? null,sourceFunctional:lock?.functional ?? null,
+      requested:rows.length,paired,withheld:rows.length-paired,statistics:errorSummary(errors),
+      byBand:bands.map((values,i)=>({bandIndex:lock.firstBand+i,statistics:errorSummary(values)})),rows};
+  });
+  const paired=materials.reduce((n,item)=>n+item.paired,0);
+  const channels=new Set(materials.filter(m=>m.paired).map(m=>pin([m.spin,m.spinOrbit,m.sourceFunctional])));
+  return {schema:'band-declaration-residuals@1',freezeSHA256:report.freezeSHA256,runSHA256,
+    predictionsSHA256,requested:report.requested,paired,withheld:report.requested-paired,
+    materials,pooledByState:channels.size===1 ? errorSummary(all) : null,
+    poolingGap:channels.size>1?'incompatible-spin-or-method':channels.size===0?'no-paired-states':null,
+    comparisonEligible:false,modelAdmissionCount:0,
+    independentValidation:false,sourceVerified:false,alignmentFit:false,
+    scope:'Declared values only. Run provenance, independent search and physical comparability remain unverified.'};
+}
+
 export async function dispatchPeriodicBandReferenceAgent(text,signal) {
   let requestId='invalid-request';
   try {
@@ -365,6 +464,7 @@ export async function dispatchPeriodicBandReferenceAgent(text,signal) {
     const value=arg?.operation==='freeze' && exact(arg,'operation,protocol') ?
       freezeBandReferenceProtocol(arg.protocol,signal) :
       arg?.operation==='preflight' && exact(arg,'operation,request') ? preflightBandReference(arg.request,signal) :
+      arg?.operation==='compare-declarations' && exact(arg,'operation,request') ? compareBandDeclarations(arg.request,signal) :
       arg?.operation==='select' && exact(arg,'manifestText,operation,selection') ?
         selectPeriodicBandReferencePoints({manifestText:arg.manifestText,selection:arg.selection},signal) :
       arg?.operation==='select-retained' && exact(arg,'expectedStructureSHA256,manifestText,materialId,operation') ?

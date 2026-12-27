@@ -168,3 +168,49 @@ No electronic reference, numerical score, fitted offset, application
 acceptance or model admission is generated. The synthetic control values
 in `tests/periodic-reference-freeze.test.mjs` exist only to challenge the
 reader. They are not observations.
+
+## Inspect paired declarations
+
+Use `compareBandDeclarations` in the same SDK module, or pass
+`{operation:'compare-declarations',request}` to the same agent. The
+original freeze and preflight calls still take no predictions.
+
+```js
+const request = {
+  reference: preflightRequest,
+  runSHA256: savedRunRecordDigest,
+  expectedPredictionsSHA256: savedPredictionArrayDigest,
+  predictions
+};
+const diagnostic = compareBandDeclarations(request);
+```
+
+Record the method, model, inputs and evaluation split in the run record.
+Retain its SHA-256 and the canonical `bandEvidenceSHA256(predictions)`
+separately before review. Each prediction entry has exactly these fields:
+
+* `materialId` and `lockSHA256` from the frozen material, the same
+  `runSHA256`, and `fileSHA256` for the prediction file.
+* `states` with the lock's `geometrySHA256`, `orderedSitesSHA256`,
+  `functional`, `alignment`, `bandOrderSHA256`,
+  `energyReferenceId`, `spin`, `spinOrbit`, `firstBand`, `lastBand`,
+  plus `energyUnit: 'eV'` and
+  `coordinateConvention: 'retained-fractional-includes-2pi'`.
+* `points` containing `fractionalReciprocal` and `bandEnergiesEV` in
+  the retained coordinates and fixed band order. Only the reference
+  receives the signed axis mapping. Leave a missing point out. A duplicate
+  prediction or out-of-study point rejects the submission.
+
+The report keeps all 39 requests. For each paired state it subtracts
+the declared reference from the prediction at the exact same position.
+It groups signed mean, mean absolute, root mean square and maximum absolute
+errors by material and band. The pooled calculation weights each paired
+state equally within a shared functional, spin and spin-orbit convention.
+Different channels suppress the pooled summary and preserve local rows.
+Empty groups have null statistics. Check paired and withheld
+counts before interpreting a partial group. The SDK supports larger result
+arrays than the agent's 128 KiB response limit.
+
+These diagnostics can reveal sign, ordering and scale mistakes before a
+study. They grant no model admission and establish no independent validation,
+source authenticity, extrema search or application accuracy.
