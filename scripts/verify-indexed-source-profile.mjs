@@ -217,7 +217,13 @@ export function verifyIndexedSourceProfile(repo, profile, requirements) {
   const manifest = JSON.parse(readBlob(profileOid).toString('utf8'));
   requireValue(manifest.version === 1 && Array.isArray(manifest.files) && manifest.files.length > 0 &&
     (manifest.assets === undefined || Array.isArray(manifest.assets)), 'Invalid profile inventory');
-  const entries = [...manifest.files, ...(manifest.assets ?? [])];
+  const allEntries = [...manifest.files, ...(manifest.assets ?? [])];
+  const selectedPaths = requirements?.paths;
+  requireValue(selectedPaths === undefined || (Array.isArray(selectedPaths) && selectedPaths.length > 0 && selectedPaths.length <= 64 &&
+    new Set(selectedPaths).size === selectedPaths.length && selectedPaths.every(safePath)), 'Invalid selected profile paths');
+  if (selectedPaths) for (const name of selectedPaths)
+    requireValue(allEntries.filter(entry => entry?.path === name).length === 1, 'Selected path is absent or ambiguous: ' + name);
+  const entries = selectedPaths ? allEntries.filter(entry => selectedPaths.includes(entry?.path)) : allEntries;
   requireValue(entries.length <= 5000, 'Profile entry limit exceeded');
   const treePrefixes = requirements?.treePrefixes ?? [];
   requireValue(Array.isArray(treePrefixes) && treePrefixes.length <= 16 &&
@@ -279,7 +285,7 @@ export function verifyIndexedSourceProfile(repo, profile, requirements) {
   }
   const consumerProof = consumerOptions ? verifyHostedConsumerInputs(entries, name => canonical.get(name), consumerOptions) : {};
   return { profile, profileGitBlob: profileOid, ...(requirements?.commit ? { commit: requirements.commit } : {}), files: manifest.files.length, assets: (manifest.assets ?? []).length,
-    bytes: total, entries: result, ...consumerProof };
+    ...(selectedPaths ? { selectedPaths } : {}), bytes: total, entries: result, ...consumerProof };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
@@ -297,6 +303,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
       else if (flag === '--runner-sha256' && !options.runnerSHA256 && args[0] && !args[0].startsWith('--')) options.runnerSHA256 = args.shift();
       else if (flag === '--fixture' && !options.fixture && args[0] && !args[0].startsWith('--')) options.fixture = args.shift();
       else if (flag === '--tree-prefix' && args[0] && !args[0].startsWith('--')) (options.treePrefixes ??= []).push(args.shift());
+      else if (flag === '--path' && args[0] && !args[0].startsWith('--')) (options.paths ??= []).push(args.shift());
       else throw new Error('Invalid hosted consumer option');
     }
     console.log(JSON.stringify(verifyIndexedSourceProfile(process.cwd(), process.argv[3], Object.keys(options).length ? options : undefined)));
