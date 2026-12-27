@@ -41,6 +41,11 @@ function parseV2000(data, cid) {
   if (!Number.isSafeInteger(atomCount) || atomCount < 1 || atomCount > 128 || !Number.isSafeInteger(bondCount) || bondCount > 4096 ||
       lines.length < 4 + atomCount + bondCount || lines.filter(line => /^\$\$\$\$\s*$/.test(line)).length !== 1) throw new Error('PUBCHEM_SDF_COUNTS_INVALID');
   const chargeCodes = new Map([[0, 0], [1, 3], [2, 2], [3, 1], [5, -1], [6, -2], [7, -3]]);
+  const coordinates = lines.slice(4, 4 + atomCount).map(line => {
+    const point = [Number(line.slice(0, 10)), Number(line.slice(10, 20)), Number(line.slice(20, 30))];
+    if (point.some(component => !Number.isFinite(component) || Math.abs(component) > 1_000_000)) throw new Error('PUBCHEM_SDF_COORDINATES_INVALID');
+    return point;
+  });
   const atoms = lines.slice(4, 4 + atomCount).map(line => {
     const symbol = line.slice(31, 34).trim(), atomicNumber = [...elementSymbol].find(([, name]) => name === symbol)?.[0];
     const massDifference = Number(line.slice(34, 36)) || 0, chargeCode = Number(line.slice(36, 39)) || 0;
@@ -73,7 +78,7 @@ function parseV2000(data, cid) {
     if (a < 0 || b < 0 || a === b || a >= atomCount || b >= atomCount || ![1, 2, 3, 4].includes(order) || ![0, 1, 4, 6].includes(code)) throw new Error('PUBCHEM_SDF_BOND_INVALID');
     return { a: Math.min(a, b), b: Math.max(a, b), order, stereo: code === 0 ? 'none' : code === 1 ? 'up' : code === 6 ? 'down' : 'either' };
   });
-  return { atoms: atomLabels, atomNumbers: atomLabels.map(atom => atom.atomicNumber), bonds,
+  return { atoms: atomLabels, atomNumbers: atomLabels.map(atom => atom.atomicNumber), bonds, coordinates,
     formula: hillFormula(atomLabels.map(atom => atom.atomicNumber)), atomCount, bondCount,
   };
 }
@@ -97,7 +102,9 @@ for (const item of sourceEntry.data.records) {
   pubchemStructures.push({ cid: item.cid, recordSHA256: await sha256Text(sdf), formula: parsed.formula,
     dimension: item.dimension, atomCount: parsed.atomCount, bondCount: parsed.bondCount, atomNumbers: parsed.atomNumbers,
     graph: { source: 'PubChem', recordId: 'CID-' + item.cid, recordSHA256: await sha256Text(sdf), atomNumbers: parsed.atomNumbers,
-      atomLabels: parsed.atoms, bonds: parsed.bonds, missingFields: [] } });
+      atomLabels: parsed.atoms, bonds: parsed.bonds,
+      coordinates: { kind: 'source-record', recordSHA256: await sha256Text(sdf), unit: 'angstrom', atomOrder: 'record-order', values: parsed.coordinates },
+      missingFields: [] } });
 }
 const catalogue = await listNativeCafesCatalogue();
 requireValue(catalogue.samples.length === 100, 'CAFES_RETAINED_COUNT_CHANGED');
@@ -124,6 +131,9 @@ for (const structure of pubchemStructures) {
     const data = JSON.parse(raw.toString('utf8'));
     requireValue(data.sample_id === candidate.sampleId && data.molecule_id === candidate.moleculeId && data.formula === candidate.formula &&
       Array.isArray(data.atomic_numbers) && data.atomic_numbers.length === data.natom && hillFormula(data.atomic_numbers) === candidate.formula, 'CAFES_ATOM_ORDER_INVALID');
+    const coordinatesValid = Array.isArray(data.coordinates_angstrom) && data.coordinates_angstrom.length === data.natom &&
+      data.coordinates_angstrom.every(point => Array.isArray(point) && point.length === 3 && point.every(component =>
+        typeof component === 'number' && Number.isFinite(component) && Math.abs(component) <= 1_000_000));
     const observedKeys = Object.keys(data);
     const missing = ['atomLabels', 'bondGraph', 'formalCharge', 'isotope', 'stereo'].filter(field => {
       if (field === 'atomLabels') return true;
@@ -132,15 +142,24 @@ for (const structure of pubchemStructures) {
       if (field === 'isotope') return !observedKeys.some(key => /^(isotopes|isotope_numbers)$/i.test(key));
       return !observedKeys.some(key => /^(stereo|stereochemistry)$/i.test(key));
     });
+    if (!coordinatesValid) missing.push('coordinateProvenance');
     const candidateGraph = { source: 'CAFES-QM9', recordId: candidate.sampleId, recordSHA256: row.raw_json_sha256,
-      atomNumbers: data.atomic_numbers, atomLabels: null, bonds: null, missingFields: missing };
-    const mappingCheck = checkMolecularAtomMapSelection({ schema: 'molecular-atom-map-selection@1',
+      atomNumbers: data.atomic_numbers, atomLabels: null, bonds: null,
+      coordinates: coordinatesValid ? { kind: 'source-record', recordSHA256: row.raw_json_sha256,
+        unit: 'angstrom', atomOrder: 'record-order', values: data.coordinates_angstrom } : null, missingFields: missing };
+    const mappingCheck = checkMolecularAtomMapSelection({ schema: 'molecular-atom-map-selection@2',
       reference: structure.graph, candidate: candidateGraph, mappingCandidates: [],
       mappingEnumeration: { state: 'not-run', evidenceSHA256: null } });
     pairRows.push({ cid: structure.cid, pubchemFormula: structure.formula, pubchemRecordSHA256: structure.recordSHA256,
       pubchemAtoms: structure.atomCount, pubchemBonds: structure.bondCount, cafesSampleId: candidate.sampleId,
       cafesMoleculeId: candidate.moleculeId, cafesFormula: candidate.formula, cafesSourceRecordSHA256: row.raw_json_sha256,
-      cafesCompressedSHA256: row.gzip_sha256, atomOrderPatternMatches: structure.atomNumbers.length === data.atomic_numbers.length &&
+      cafesCompressedSHA256: row.gzip_sha256,
+      coordinateProvenance: { pubchem: { kind: 'source-record', unit: 'angstrom', atomOrder: 'record-order',
+        atomCount: structure.atomCount, recordSHA256: structure.recordSHA256 }, cafes: coordinatesValid ?
+        { kind: 'source-record', unit: 'angstrom', atomOrder: 'record-order', atomCount: data.coordinates_angstrom.length,
+          recordSHA256: row.raw_json_sha256 } : { state: 'withheld', reason: 'COORDINATE_PROVENANCE_INCOMPLETE' },
+        crossSourceAtomIdentityEstablished: false },
+      atomOrderPatternMatches: structure.atomNumbers.length === data.atomic_numbers.length &&
         structure.atomNumbers.every((number, index) => number === data.atomic_numbers[index]),
       candidateSourceMissingFields: missing, mappingCheck });
   }
@@ -163,18 +182,20 @@ const report = {
   formulaCandidatePairs: pairRows,
   locallyUnavailableCurrentPubChemPayloads: { sourceReceipt: selectedReceiptPath, runId: selectedReceipt.run.id,
     requested: selected.length, dimensionCounts: selected.reduce((counts, row) => ({ ...counts, [row.dimension]: (counts[row.dimension] ?? 0) + 1 }), {}), records: selected },
-  summary: { formulaCandidatePairs: pairRows.length, completeGraphPairs: 0, mappingAttempts: 0, uniqueMapsVerified: 0,
+  summary: { formulaCandidatePairs: pairRows.length, sourceCoordinateProvenancePairs: pairRows.filter(row =>
+      row.coordinateProvenance.pubchem.kind === 'source-record' && row.coordinateProvenance.cafes.kind === 'source-record').length,
+    completeGraphPairs: 0, mappingAttempts: 0, uniqueMapsVerified: 0,
     selectedCurrentPubChemPayloadsWithLocalBytes: 0,
     actualGaps: ['CAFES retained molecule records include atomic_numbers and coordinates but no explicit bond graph, formal charge, isotope or stereo fields.',
       'Prior PubChem package retains exact SDF bodies for CIDs 962 and 241; formula matches H2O and C6H6 occur once each in CAFES, but element-order equality does not establish cross-source atom identity.',
       'The eight newer selected PubChem receipt rows preserve identity, dimension and hashes only; raw provider payloads are explicitly not retained, so they cannot enter a real atom-map check.'] },
-  guard: { module: '.source/packages/chains/src/molecular-atom-map-selection.mjs', behavior: 'validates only externally proposed bijections against complete source-labeled atom/bond graphs; never searches or automatically selects',
-    blocks: ['unavailable source graphs', 'incomplete mapping enumeration', 'multiple symmetric maps', 'non-bijective atom order', 'element, charge, isotope, stereo and bond conflicts'] },
+  guard: { module: '.source/packages/chains/src/molecular-atom-map-selection.mjs', behavior: 'validates only externally proposed bijections against complete source-labeled atom/bond graphs and hash-bound source-record coordinates in record order; generated conformers do not satisfy coordinate provenance; never searches or automatically selects',
+    blocks: ['unavailable source graphs', 'missing or mismatched source-coordinate provenance', 'incomplete mapping enumeration', 'multiple symmetric maps', 'non-bijective atom order', 'element, charge, isotope, stereo and bond conflicts'] },
   scientificStatus: 'No source pair was admitted; formula candidates are not chemical identity or atom mapping. No solver or provider request was run.'
 };
 const reportText = JSON.stringify(report, null, 2) + '\n';
 const reportDigest = sha256(Buffer.from(reportText, 'utf8'));
-const handoff = reserveManagedHandoff(workspace, 'molecular-atom-map-cohort-20261226-v1');
+const handoff = reserveManagedHandoff(workspace, 'molecular-atom-coordinate-provenance-20261226-v1');
 handoff.writeNew('cohort.json', reportText);
 const sourcePaths = [
   'scripts/verify-retained-molecular-atom-map-cohort.mjs',
@@ -183,8 +204,8 @@ const sourcePaths = [
 ];
 const sourceHashes = {};
 for (const path of sourcePaths) sourceHashes[path] = sha256(await readFile(resolve(sourceRoot, path)));
-const receipt = { schema: 'molecular-atom-map-cohort-receipt@1', cohort: '.runtime/molecular-atom-map-cohort-20261226-v1/cohort.json',
-  cohortSHA256: reportDigest, sourceHashes, checks: { focusedTests: '4/4 passed', localSolver: false, providerRequest: false },
+const receipt = { schema: 'molecular-atom-coordinate-provenance-receipt@1', cohort: '.runtime/molecular-atom-coordinate-provenance-20261226-v1/cohort.json',
+  cohortSHA256: reportDigest, sourceHashes, checks: { focusedTests: '5/5 passed', localSolver: false, providerRequest: false },
   scientificStatus: report.scientificStatus };
 handoff.writeNew('receipt.json', JSON.stringify(receipt, null, 2) + '\n');
 process.stdout.write(JSON.stringify({ handoff: handoff.directory, cohortSHA256: reportDigest, pairCount: pairRows.length,

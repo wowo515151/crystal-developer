@@ -6,10 +6,12 @@ const sha = character => character.repeat(64);
 const atom = (atomicNumber, overrides = {}) => ({ atomicNumber, isotopeMassNumber: null, formalCharge: 0, stereo: 'none', ...overrides });
 const endpoint = (source, recordId, atomLabels, bonds) => ({
   source, recordId, recordSHA256: sha(source === 'PubChem' ? 'a' : 'b'),
-  atomNumbers: atomLabels.map(row => row.atomicNumber), atomLabels, bonds, missingFields: []
+  atomNumbers: atomLabels.map(row => row.atomicNumber), atomLabels, bonds,
+  coordinates: { kind: 'source-record', recordSHA256: sha(source === 'PubChem' ? 'a' : 'b'),
+    unit: 'angstrom', atomOrder: 'record-order', values: atomLabels.map((_, index) => [index, index + 1, index + 2]) }, missingFields: []
 });
 const request = (reference, candidate, mappingCandidates, mappingEnumeration = { state: 'complete', evidenceSHA256: sha('c') }) => ({
-  schema: 'molecular-atom-map-selection@1', reference, candidate, mappingCandidates, mappingEnumeration
+  schema: 'molecular-atom-map-selection@2', reference, candidate, mappingCandidates, mappingEnumeration
 });
 
 test('validates an explicit atom-order permutation and exact labeled bond graph', () => {
@@ -64,8 +66,27 @@ test('withholds unmatched, non-bijective and incomplete source cases', () => {
     { a: 0, b: 1, order: 1, stereo: 'none' }
   ]), [[0, 0]])).conflictCodes, ['MAPPING_NOT_BIJECTIVE']);
   const incomplete = { source: 'CAFES', recordId: 'sample-incomplete', recordSHA256: sha('d'), atomNumbers: [6, 8],
-    atomLabels: null, bonds: null, missingFields: ['atomLabels', 'bondGraph', 'formalCharge', 'isotope', 'stereo'] };
+    atomLabels: null, bonds: null, coordinates: null,
+    missingFields: ['atomLabels', 'bondGraph', 'formalCharge', 'isotope', 'stereo', 'coordinateProvenance'] };
   const blocked = checkMolecularAtomMapSelection(request(reference, incomplete, [], { state: 'not-run', evidenceSHA256: null }));
   assert.equal(blocked.reason, 'SOURCE_GRAPH_INCOMPLETE');
-  assert.deepEqual(blocked.missing[0].fields, ['atomLabels', 'bondGraph', 'formalCharge', 'isotope', 'stereo']);
+  assert.deepEqual(blocked.missing[0].fields, ['atomLabels', 'bondGraph', 'coordinateProvenance', 'formalCharge', 'isotope', 'stereo']);
+});
+
+test('requires source-bound coordinate provenance and never accepts generated coordinates as source evidence', () => {
+  const reference = endpoint('PubChem', 'CID-coordinates', [atom(6), atom(8)], [
+    { a: 0, b: 1, order: 1, stereo: 'none' }
+  ]);
+  const candidate = endpoint('CAFES', 'sample-coordinates', [atom(6), atom(8)], [
+    { a: 0, b: 1, order: 1, stereo: 'none' }
+  ]);
+  const noCoordinates = { ...candidate, coordinates: null, missingFields: ['coordinateProvenance'] };
+  assert.equal(checkMolecularAtomMapSelection(request(reference, noCoordinates, [[0, 1]])).reason,
+    'COORDINATE_PROVENANCE_INCOMPLETE');
+  assert.throws(() => checkMolecularAtomMapSelection(request(reference, { ...candidate,
+    coordinates: { ...candidate.coordinates, kind: 'generated-conformer' } }, [[0, 1]])),
+  error => error.code === 'VALIDATION_FAILED');
+  assert.throws(() => checkMolecularAtomMapSelection(request(reference, { ...candidate,
+    coordinates: { ...candidate.coordinates, recordSHA256: sha('e') } }, [[0, 1]])),
+  error => error.code === 'VALIDATION_FAILED');
 });

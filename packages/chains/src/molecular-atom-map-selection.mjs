@@ -1,7 +1,7 @@
 const sha256 = /^[a-f0-9]{64}$/;
 const stereoValues = new Set(['none', 'unspecified', 'R', 'S', 'r', 's', 'E', 'Z']);
 const bondStereoValues = new Set(['none', 'up', 'down', 'either', 'unknown']);
-const missingFieldValues = new Set(['atomLabels', 'bondGraph', 'formalCharge', 'isotope', 'stereo']);
+const missingFieldValues = new Set(['atomLabels', 'bondGraph', 'formalCharge', 'isotope', 'stereo', 'coordinateProvenance']);
 
 function fail(code) { throw Object.assign(new Error(code), { code }); }
 function record(value) { return value !== null && typeof value === 'object' && !Array.isArray(value); }
@@ -14,7 +14,7 @@ function text(value, max = 160) {
 function digest(value) { if (typeof value !== 'string' || !sha256.test(value)) fail('VALIDATION_FAILED'); }
 
 function endpoint(value) {
-  exact(value, ['source', 'recordId', 'recordSHA256', 'atomNumbers', 'atomLabels', 'bonds', 'missingFields']);
+  exact(value, ['source', 'recordId', 'recordSHA256', 'atomNumbers', 'atomLabels', 'bonds', 'coordinates', 'missingFields']);
   text(value.source); text(value.recordId); digest(value.recordSHA256);
   if (value.atomNumbers !== null && (!Array.isArray(value.atomNumbers) || value.atomNumbers.length < 1 || value.atomNumbers.length > 128 ||
       value.atomNumbers.some(number => !Number.isSafeInteger(number) || number < 1 || number > 118))) fail('VALIDATION_FAILED');
@@ -37,11 +37,23 @@ function endpoint(value) {
       edgeKeys.add(`${bond.a}:${bond.b}`);
     }
   }
+  if (value.coordinates !== null) {
+    exact(value.coordinates, ['kind', 'recordSHA256', 'unit', 'atomOrder', 'values']);
+    if (value.coordinates.kind !== 'source-record' || value.coordinates.recordSHA256 !== value.recordSHA256 ||
+        value.coordinates.unit !== 'angstrom' || value.coordinates.atomOrder !== 'record-order' ||
+        !Array.isArray(value.coordinates.values) || value.coordinates.values.length < 1 || value.coordinates.values.length > 128 ||
+        value.coordinates.values.some(point => !Array.isArray(point) || point.length !== 3 ||
+          point.some(component => typeof component !== 'number' || !Number.isFinite(component) || Math.abs(component) > 1_000_000))) fail('VALIDATION_FAILED');
+    const atomCount = value.atomLabels?.length ?? value.atomNumbers?.length;
+    if (atomCount !== undefined && atomCount !== null && value.coordinates.values.length !== atomCount) fail('VALIDATION_FAILED');
+  }
   if (!Array.isArray(value.missingFields) || value.missingFields.some(field => !missingFieldValues.has(field)) ||
       new Set(value.missingFields).size !== value.missingFields.length) fail('VALIDATION_FAILED');
   if (value.atomNumbers === null && !value.missingFields.includes('atomLabels') ||
       value.atomLabels === null && !value.missingFields.includes('atomLabels') ||
       value.bonds === null && !value.missingFields.includes('bondGraph')) fail('VALIDATION_FAILED');
+  if (value.coordinates === null && !value.missingFields.includes('coordinateProvenance') ||
+      value.coordinates !== null && value.missingFields.includes('coordinateProvenance')) fail('VALIDATION_FAILED');
   if (value.atomLabels !== null && value.atomNumbers !== null &&
       (value.atomLabels.length !== value.atomNumbers.length || value.atomLabels.some((atom, index) => atom.atomicNumber !== value.atomNumbers[index]))) fail('VALIDATION_FAILED');
   return value;
@@ -77,7 +89,7 @@ function inspectOneMapping(reference, candidate, mapping) {
 /** Verify supplied mapping proposals only. This module never searches for maps or chooses a molecule. */
 export function checkMolecularAtomMapSelection(raw) {
   exact(raw, ['schema', 'reference', 'candidate', 'mappingCandidates', 'mappingEnumeration']);
-  if (raw.schema !== 'molecular-atom-map-selection@1') fail('VALIDATION_FAILED');
+  if (raw.schema !== 'molecular-atom-map-selection@2') fail('VALIDATION_FAILED');
   const reference = endpoint(raw.reference), candidate = endpoint(raw.candidate);
   exact(raw.mappingEnumeration, ['state', 'evidenceSHA256']);
   if (!['not-run', 'incomplete', 'complete'].includes(raw.mappingEnumeration.state) ||
@@ -88,11 +100,16 @@ export function checkMolecularAtomMapSelection(raw) {
   for (const map of raw.mappingCandidates) if (!Array.isArray(map) || map.length > 128) fail('VALIDATION_FAILED');
   const missing = [];
   for (const [side, value] of [['reference', reference], ['candidate', candidate]]) {
-    if (value.atomNumbers === null || value.atomLabels === null || value.bonds === null || value.missingFields.length)
+    const graphFields = value.missingFields.filter(field => field !== 'coordinateProvenance');
+    if (value.atomNumbers === null || value.atomLabels === null || value.bonds === null || graphFields.length)
       missing.push({ side, fields: [...new Set([...value.missingFields,
         ...(value.atomNumbers === null || value.atomLabels === null ? ['atomLabels'] : []), ...(value.bonds === null ? ['bondGraph'] : [])])].sort() });
   }
   if (missing.length) return Object.freeze({ state: 'withheld', reason: 'SOURCE_GRAPH_INCOMPLETE', missing, automaticSelection: false });
+  const missingCoordinates = [['reference', reference], ['candidate', candidate]]
+    .filter(([, value]) => value.coordinates === null)
+    .map(([side]) => side);
+  if (missingCoordinates.length) return Object.freeze({ state: 'withheld', reason: 'COORDINATE_PROVENANCE_INCOMPLETE', missingCoordinates, automaticSelection: false });
   if (reference.atomLabels.length !== candidate.atomLabels.length) return Object.freeze({ state: 'withheld', reason: 'ATOM_COUNT_CONFLICT', automaticSelection: false });
   if (raw.mappingEnumeration.state !== 'complete') return Object.freeze({ state: 'withheld', reason: 'MAPPING_ENUMERATION_INCOMPLETE', automaticSelection: false });
   if (raw.mappingCandidates.length === 0) return Object.freeze({ state: 'withheld', reason: 'NO_MAPPING_CANDIDATE', automaticSelection: false });
