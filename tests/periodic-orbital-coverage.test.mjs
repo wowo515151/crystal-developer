@@ -126,6 +126,24 @@ test('withholds only intervals that split a declared degenerate group at either 
   assert.deepEqual(response.value.rows[0].integratedInterval,outside);
 });
 
+test('withholds orbital weight when a declared degenerate subspace supplies fewer members than its multiplicity', async () => {
+  const input=fixture(), candidate=input.candidates[0];
+  candidate.interval={siteId:'synthetic-site',orbitalIndex:1,fromEV:-1,toEV:10};
+  candidate.sampling.bands=[1,2];
+  candidate.projection.rows=candidate.projection.rows.flatMap(entry=>[
+    {...entry,band:1,...(entry.k[0]===-0.5 && entry.k[1]===-0.5 && entry.k[2]===-0.5
+      ? {degeneracyGroup:{id:'partial-at-gamma',complete:true,multiplicity:2,memberIndex:1}} : {})},
+    {...entry,band:2}
+  ]);
+
+  const report=(await inspectPeriodicOrbitalCoverage(input)).rows[0];
+  assert.ok(report.sampledProjections.reasons.includes('incomplete-declared-degenerate-subspace'));
+  assert.equal(report.weightedWindow.status,'withheld');
+  assert.equal(report.integratedInterval.status,'withheld');
+  assert.ok(report.integratedInterval.reasons.includes('incomplete-declared-degenerate-subspace'));
+  assert.equal(report.integratedInterval.integratedStatesPerCell,undefined);
+});
+
 test('snapshots selected source and interval before asynchronous fingerprinting', async () => {
   const input=fixture(), candidate=input.candidates[0];
   candidate.interval={siteId:'synthetic-site',orbitalIndex:1,fromEV:0,toEV:2};

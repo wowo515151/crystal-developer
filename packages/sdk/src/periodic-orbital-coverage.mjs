@@ -13,6 +13,28 @@ function fail(code = 'VALIDATION_FAILED') { throw Object.assign(Error('Invalid c
 const stop = signal => { if (signal?.aborted) fail('CANCELLED'); };
 const pointKey = point => JSON.stringify(point);
 const fingerprint = value => sha256Text(JSON.stringify(value));
+function hasIncompleteDeclaredDegenerateGroup(rows) {
+  if (!Array.isArray(rows)) return false;
+  const groups = new Map();
+  for (const row of rows) {
+    if (!row || !Object.hasOwn(row, 'degeneracyGroup')) continue;
+    const group = row.degeneracyGroup;
+    if (!exact(group, 'complete,id,memberIndex,multiplicity') || group.complete !== true ||
+        typeof group.id !== 'string' || !group.id.trim() ||
+        !Number.isSafeInteger(group.multiplicity) || group.multiplicity < 2 ||
+        !Number.isSafeInteger(group.memberIndex) || group.memberIndex < 1 || group.memberIndex > group.multiplicity ||
+        !Array.isArray(row.k)) return true;
+    const members = groups.get(group.id) ?? [];
+    members.push({ group, k: pointKey(row.k) });
+    groups.set(group.id, members);
+  }
+  return [...groups.values()].some(members => {
+    const first = members[0];
+    return members.length !== first.group.multiplicity ||
+      new Set(members.map(member => member.group.memberIndex)).size !== first.group.multiplicity ||
+      members.some(member => member.k !== first.k || member.group.multiplicity !== first.group.multiplicity);
+  });
+}
 const xyz = p => Array.isArray(p) && p.length === 3 && p.every(v=>Number.isFinite(v) && v >= -0.5 && v < 0.5);
 const label = s => typeof s === 'string' && s.length > 0 && s.length <= 256 && s.trim() === s &&
   !/[\x00-\x1f\x7f]/.test(s) && !/^(unknown|unspecified)$/i.test(s);
@@ -25,6 +47,8 @@ async function inspectCandidate(selection, candidate, index, signal) {
   const row = candidate ?? {};
   const candidateId = id(row.candidateId) ? row.candidateId : null;
   if (!row.projection) problems.push('supplied-projection-required');
+  if (hasIncompleteDeclaredDegenerateGroup(row.projection?.rows))
+    problems.push('incomplete-declared-degenerate-subspace');
   const hasInterval = row && Object.hasOwn(row,'interval');
   if (!candidateId || !exact(row,hasInterval
       ? 'assignments,candidateId,externalCell,interval,projection,projectionMethodId,sampling'
