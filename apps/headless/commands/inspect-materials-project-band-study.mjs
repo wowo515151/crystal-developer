@@ -3,7 +3,7 @@ import { createInspectedBandStudy } from '../../../examples/inspected-band-study
 import { object, parseJSON } from '../../../packages/imports/src/json.ts';
 
 const maxReceiptBytes = 65536;
-const maxAggregateBytes = 1048576;
+const maxSliceBytes = 1048576;
 const timeoutMs = 15000;
 const controller = new AbortController();
 process.once('SIGINT', () => controller.abort());
@@ -42,26 +42,25 @@ async function readExact(path, limit) {
   }
 }
 
-async function readGroup(selectionPath, slicePath, remaining) {
+async function readGroup(selectionPath, slicePath) {
   try {
-    const selectionFile = await readExact(selectionPath, Math.min(maxReceiptBytes, remaining));
-    const sliceFile = await readExact(slicePath, Math.max(0, remaining - selectionFile.bytes));
+    const selectionFile = await readExact(selectionPath, maxReceiptBytes);
+    const sliceFile = await readExact(slicePath, maxSliceBytes);
     const receipt = object(parseJSON(selectionFile.text), ['expected', 'selection']);
-    return { status: 'ready', group: { selection: receipt, sliceText: sliceFile.text },
-      bytes: selectionFile.bytes + sliceFile.bytes };
+    return { status: 'ready', group: { selection: receipt, sliceText: sliceFile.text } };
   } catch (error) {
     return { status: 'unavailable', code: failure(error) };
   }
 }
 
-function safeResult(value) {
+function safeResult(value, includePrivate) {
   return {
     status: 'inspected',
-    exportSHA256: value.exportSHA256,
-    inspectionSHA256: value.inspectionSHA256,
     projectionAvailable: value.projection !== null,
     provenance: 'unverified',
-    rights: 'unverified'
+    rights: 'unverified',
+    ...(includePrivate ? { exportSHA256: value.exportSHA256,
+      inspectionSHA256: value.inspectionSHA256 } : {})
   };
 }
 
@@ -69,37 +68,42 @@ function unavailable(code) { return { status: 'unavailable', code }; }
 
 try {
   const args = process.argv.slice(2);
-  const includeValues = args.at(-1) === '--include-values';
-  const paths = includeValues ? args.slice(0, -1) : args;
-  if (paths.length !== 4) throw Object.assign(Error(), { code: 'VALIDATION_FAILED' });
-  const projectionGroup = await readGroup(paths[0], paths[1], maxAggregateBytes);
-  const energyGroup = await readGroup(paths[2], paths[3],
-    Math.max(0, maxAggregateBytes - (projectionGroup.bytes ?? 0)));
+  const options = args.filter(arg => arg.startsWith('--'));
+  const allowedOptions = new Set(['--include-values', '--include-private']);
+  if (options.some(option => !allowedOptions.has(option)) || new Set(options).size !== options.length) {
+    throw Object.assign(Error(), { code: 'VALIDATION_FAILED' });
+  }
+  const paths = args.filter(arg => !arg.startsWith('--'));
+  if (paths.length !== 4 || args.length !== paths.length + options.length) {
+    throw Object.assign(Error(), { code: 'VALIDATION_FAILED' });
+  }
+  const includeValues = options.includes('--include-values');
+  const includePrivate = options.includes('--include-private');
+  const projectionGroup = await readGroup(paths[0], paths[1]);
+  const energyGroup = await readGroup(paths[2], paths[3]);
   const results = { projection: null, energy: null };
-  if (projectionGroup.status === 'ready' || energyGroup.status === 'ready') {
-    const invalidGroup = { selection: { expected: {}, selection: {
-      spin: 'nonpolarized', bandIndex: 0, kIndex: 0, siteId: null, orbital: null
-    } }, sliceText: '{}' };
-    const study = createInspectedBandStudy({
-      projection: projectionGroup.status === 'ready' ? projectionGroup.group : invalidGroup,
-      energy: energyGroup.status === 'ready' ? energyGroup.group : invalidGroup
-    });
-    for (const [name, group] of [['projection', projectionGroup], ['energy', energyGroup]]) {
-      if (group.status !== 'ready') {
-        results[name] = unavailable(group.code);
-        continue;
-      }
-      try {
-        const inspected = await study.projectInput(study.requests[name], controller.signal);
-        results[name] = safeResult(inspected);
-        if (includeValues) results[name] = { ...results[name],
-          energyEV: inspected.energyEV,
-          rawProjection: inspected.projection?.rawValue ?? null };
-      } catch (error) { results[name] = unavailable(failure(error)); }
+  const invalidGroup = { selection: { expected: {}, selection: {
+    spin: 'nonpolarized', bandIndex: 0, kIndex: 0, siteId: null, orbital: null
+  } }, sliceText: '{}' };
+  for (const [name, group] of [['projection', projectionGroup], ['energy', energyGroup]]) {
+    if (group.status !== 'ready') {
+      results[name] = unavailable(group.code);
+      continue;
     }
-  } else {
-    results.projection = unavailable(projectionGroup.code);
-    results.energy = unavailable(energyGroup.code);
+    try {
+      // Construct and inspect one sibling at a time. The paired plan constructor
+      // can reject a slot's bounded structure or aggregate serialization; that
+      // must not suppress an independently useful result for the other slot.
+      const study = createInspectedBandStudy({
+        projection: name === 'projection' ? group.group : invalidGroup,
+        energy: name === 'energy' ? group.group : invalidGroup
+      });
+      const inspected = await study.projectInput(study.requests[name], controller.signal);
+      results[name] = safeResult(inspected, includePrivate);
+      if (includeValues) results[name] = { ...results[name],
+        energyEV: inspected.energyEV,
+        rawProjection: inspected.projection?.rawValue ?? null };
+    } catch (error) { results[name] = unavailable(failure(error)); }
   }
   const output = { authority: 'inspection-only', execution: 'not-run', phases: results };
   const text = JSON.stringify(output);

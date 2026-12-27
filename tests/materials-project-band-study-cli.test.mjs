@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -34,11 +35,29 @@ test('read-only band study command summarizes safe inspection, stale replay and 
   assert.equal(summary.phases.energy.projectionAvailable, false);
   assert.equal(summary.phases.projection.provenance, 'unverified');
   assert.equal(summary.phases.energy.rights, 'unverified');
+  assert.equal(Object.hasOwn(summary.phases.projection, 'exportSHA256'), false);
+  assert.equal(Object.hasOwn(summary.phases.projection, 'inspectionSHA256'), false);
   assert.doesNotMatch(valid.stdout, /sourceText|rawValue|energyEV|selection|site-1|2\.2/u);
 
   const values = run([...projection, ...energy, '--include-values']);
   assert.equal(values.status, 0, values.stderr);
   assert.equal(JSON.parse(values.stdout).phases.projection.rawProjection, 2.2);
+  assert.equal(Object.hasOwn(JSON.parse(values.stdout).phases.projection, 'inspectionSHA256'), false);
+
+  for (const flags of [['--include-values', '--include-private'], ['--include-private', '--include-values']]) {
+    const optedIn = run([...projection, ...energy, ...flags]);
+    assert.equal(optedIn.status, 0, optedIn.stderr);
+    const opted = JSON.parse(optedIn.stdout);
+    assert.match(opted.phases.projection.exportSHA256, /^[a-f0-9]{64}$/u);
+    assert.match(opted.phases.projection.inspectionSHA256, /^[a-f0-9]{64}$/u);
+    assert.equal(opted.phases.projection.rawProjection, 2.2);
+  }
+  for (const flags of [['--include-unknown'], ['--include-values', '--include-values']]) {
+    const invalidOption = run([...projection, ...energy, ...flags]);
+    assert.equal(invalidOption.status, 1);
+    assert.deepEqual(JSON.parse(invalidOption.stderr).error,
+      { code: 'VALIDATION_FAILED', message: 'Offline band study inspection failed.' });
+  }
 
   const inspected = await example.projectInput(example.requests.projection);
   const savedProjection = join(directory, 'projection-saved-selection.json');
@@ -62,4 +81,35 @@ test('read-only band study command summarizes safe inspection, stale replay and 
   const siblingSummary = JSON.parse(sibling.stdout);
   assert.deepEqual(siblingSummary.phases.projection, { status: 'unavailable', code: 'VALIDATION_FAILED' });
   assert.equal(siblingSummary.phases.energy.status, 'inspected');
+
+  const oversizedStructure = join(directory, 'oversized-structure-selection.json');
+  const structuralReceipt = { expected: { padding: Array(1025).fill(0) },
+    selection: example.requests.projection.selection };
+  const structuralText = JSON.stringify(structuralReceipt);
+  assert.ok(Buffer.byteLength(structuralText) < 65536, 'the receipt stays below its raw-file limit');
+  writeFileSync(oversizedStructure, structuralText);
+  const structural = run([oversizedStructure, changedSlice, ...energy]);
+  assert.equal(structural.status, 1);
+  assert.deepEqual(JSON.parse(structural.stdout).phases.projection,
+    { status: 'unavailable', code: 'RESOURCE_LIMIT' });
+  assert.equal(JSON.parse(structural.stdout).phases.energy.status, 'inspected');
+
+  const escapingSlice = join(directory, 'escaping-slice.json');
+  const escaped = `{"padding":"${'\\\\'.repeat(262120)}"}`;
+  assert.ok(Buffer.byteLength(escaped) < 1048576);
+  writeFileSync(escapingSlice, escaped);
+  const escapingSelection = join(directory, 'escaping-selection.json');
+  const baseReceipt = JSON.parse(readFileSync(projection[0], 'utf8'));
+  baseReceipt.expected.exportSHA256 = createHash('sha256').update(escaped).digest('hex');
+  writeFileSync(escapingSelection, JSON.stringify(baseReceipt));
+  const escapedPlan = run([escapingSelection, escapingSlice, ...energy]);
+  assert.equal(escapedPlan.status, 1);
+  assert.deepEqual(JSON.parse(escapedPlan.stdout).phases.projection,
+    { status: 'unavailable', code: 'RESOURCE_LIMIT' });
+  assert.equal(JSON.parse(escapedPlan.stdout).phases.energy.status, 'inspected');
+
+  const wrongArity = run([...projection, energy[0], '--include-values']);
+  assert.equal(wrongArity.status, 1);
+  assert.deepEqual(JSON.parse(wrongArity.stderr).error,
+    { code: 'VALIDATION_FAILED', message: 'Offline band study inspection failed.' });
 });

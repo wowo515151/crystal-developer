@@ -33,13 +33,16 @@ node apps/headless/commands/inspect-materials-project-band-study.mjs \
 
 It returns one status per sibling. An invalid or stale saved selection does not
 hide a valid other sibling; any unavailable sibling makes the command exit with
-status 1. Default output contains only inspection/export digests, whether a
-projection exists, and explicit unverified provenance/rights labels. It omits
-source bodies, selection labels, coordinates, energies and raw projection
-values. Add `--include-values` after the four paths to display the selected
-energy and raw projection values for local review. This command only inspects
-inputs; it does not execute the typed plan or grant source, rights, or solver
-authority.
+status 1. Default output contains phase status, whether a projection exists,
+and explicit unverified provenance/rights labels. It omits source bodies,
+selection labels, coordinates, energies, raw projection values and stable
+export/inspection digests. Add `--include-values` after the
+four paths to display the selected energy and raw projection values. Add
+`--include-private` to display the two stable digests. The options may be
+combined in either order; unknown and repeated options fail closed. This command
+only inspects inputs; it does not execute the typed plan or grant source, rights,
+or solver authority. Each pair is bounded and inspected independently, so a
+structurally overlarge or malformed sibling does not suppress a valid result.
 
 ```js
 import { readFile } from 'node:fs/promises';
