@@ -76,7 +76,10 @@ try {
       return;
     }
     const url=new URL(request.url,origin), bytes=routes.get(url.pathname);
-    if (request.method!=='GET' || !bytes || (url.search && !(url.pathname==='/index.html' && url.search==='?nonce='+nonce))) {
+    const approvedModuleQuery = url.pathname === '/dataviewer/orbitals/library.mjs' &&
+      url.search === '?cafes-fixed-native-v1';
+    const probePage = url.pathname === '/index.html' && url.search === '?nonce=' + nonce;
+    if (request.method !== 'GET' || !bytes || (url.search && !probePage && !approvedModuleQuery)) {
       response.writeHead(404).end(); return;
     }
     const path=url.pathname, type=path.endsWith('.html')?'text/html; charset=utf-8':path.endsWith('.css')?'text/css; charset=utf-8':
@@ -85,6 +88,16 @@ try {
   });
   await new Promise((yes,no)=>{server.once('error',no);server.listen(0,'127.0.0.1',yes);});
   serverStarted=true; origin='http://127.0.0.1:'+server.address().port;
+  const orbitalPath = '/dataviewer/orbitals/library.mjs';
+  const orbitalPin = profile.files.find(item => item.path === orbitalPath.slice(1));
+  const moduleResponse = await fetch(origin + orbitalPath + '?cafes-fixed-native-v1', { signal: AbortSignal.timeout(5000) });
+  check(moduleResponse.status === 200 && moduleResponse.headers.get('content-type') === 'text/javascript; charset=utf-8' &&
+    orbitalPin && sha(Buffer.from(await moduleResponse.arrayBuffer())) === orbitalPin.sha256, 'ORBITAL_ROUTE_PIN');
+  for (const invalid of [orbitalPath + '?cafes-fixed-native-v2', '/index.html?cafes-fixed-native-v1',
+    orbitalPath + '?nonce=' + nonce]) {
+    const response = await fetch(origin + invalid, { signal: AbortSignal.timeout(5000) });
+    check(response.status === 404, 'ORBITAL_ROUTE_SCOPE');
+  }
   browser=spawn(chrome,['--headless','--no-first-run','--no-default-browser-check','--disable-background-networking',
     '--disable-component-update','--disable-sync','--disable-extensions','--enable-unsafe-swiftshader','--enable-unsafe-webgpu',
     '--use-webgpu-adapter=swiftshader','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
