@@ -11,7 +11,8 @@ const validId = id => typeof id === 'string' && /^[1-9]\d{6}$/u.test(id);
 const coordinateAgreementTolerance = 1e-7;
 const maxComparableFractionalMagnitude = 1e8;
 const fields = ['chemical_formula_descriptive', 'chemical_formula_reduced', 'nsites', 'lattice_vectors',
-  'dimension_types', 'nperiodic_dimensions', 'cartesian_site_positions', 'species_at_sites', 'species', 'last_modified'];
+  'dimension_types', 'nperiodic_dimensions', 'cartesian_site_positions', 'species_at_sites', 'species',
+  'assemblies', 'structure_features', 'last_modified'];
 /** Exact reduced-formula search through the maintained COD OPTIMADE client. */
 export async function searchCodCrystals(text, { signal, fetchImpl } = {}) {
   const formula = parseFormula(text);
@@ -126,8 +127,10 @@ export function assessCodPeriodicSelection(record, selection) {
   }
   const names = fields.species_at_sites, species = fields.species;
   if (!Array.isArray(names) || names.length !== count || !Array.isArray(species)
-    || species.length > 2000 || new Set(species.map(item => item?.name)).size !== species.length
+    || species.length > 2000 || species.some(item => typeof item?.name !== 'string' || !item.name.trim())
+    || new Set(species.map(item => item.name)).size !== species.length
     || !names.every(name => {
+      if (typeof name !== 'string' || !name.trim()) return false;
       const item = species.find(entry => entry?.name === name);
       return item && Array.isArray(item.chemical_symbols) && item.chemical_symbols.length === 1
         && /^[A-Z][a-z]?$/.test(item.chemical_symbols[0]) && Array.isArray(item.concentration)
@@ -142,6 +145,21 @@ export function assessCodPeriodicSelection(record, selection) {
     }
     const compact = [...counts].map(([element, amount]) => element + amount).join('');
     if (!sameFormula(compact, formula)) reasons.push('SITE_COMPOSITION_DIFFERS_FROM_SELECTION');
+  }
+  // OPTIMADE makes these declarations optional. Null/omitted means no assertion;
+  // explicit disorder, implicit atoms, attachments, or assemblies cannot be flattened
+  // into this ordered site-only handoff without losing source meaning.
+  const assemblies = fields.assemblies;
+  if (assemblies != null && (!Array.isArray(assemblies) || assemblies.length > 0)) {
+    reasons.push('SOURCE_ASSEMBLIES_UNSUPPORTED');
+  }
+  const features = fields.structure_features;
+  // A feature declaration is positive source evidence. Currently every known
+  // structure feature needs semantics beyond the ordered single-element handoff;
+  // unknown nonempty declarations are also unresolved rather than assumed benign.
+  if (features != null && (!Array.isArray(features) || features.length > 0
+    || features.some(feature => typeof feature !== 'string'))) {
+    reasons.push('SOURCE_STRUCTURE_FEATURES_UNSUPPORTED');
   }
   if (reasons.length) return { eligible: false, reasons, geometry: null };
   return { eligible: true, reasons: [], geometry: structuredClone({

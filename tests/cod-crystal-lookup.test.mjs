@@ -89,6 +89,54 @@ test('application-free selection exposes only evidenced periodic ordered geometr
   assert.equal(assessCodPeriodicSelection(largeFinite, selected).eligible, true);
 });
 
+test('species references require explicit nonempty string names and source disorder declarations abstain', async () => {
+  const selected = { id: '1000001', formula: 'MgO' };
+  const make = overrides => ({ ...attributes, ...overrides });
+  for (const malformed of [
+    { species_at_sites: [undefined, 'O'] },
+    { species_at_sites: ['', 'O'] },
+    { species_at_sites: [7, 'O'] },
+    { species: [{ chemical_symbols: ['Mg'], concentration: [1] }, attributes.species[1]] },
+    { species: [{ name: '', chemical_symbols: ['Mg'], concentration: [1] }, attributes.species[1]] },
+    { species: [{ name: 7, chemical_symbols: ['Mg'], concentration: [1] }, attributes.species[1]] },
+  ]) {
+    const record = await inspectCodCrystal(selected.id, selected.formula, { fetchImpl: async () => json({ data: {
+      id: selected.id, type: 'structures', attributes: make(malformed),
+    } }) });
+    const decision = assessCodPeriodicSelection(record, selected);
+    assert.equal(decision.eligible, false);
+    assert.equal(decision.reasons.includes('ORDERED_FULL_OCCUPANCY_UNCONFIRMED'), true);
+    assert.equal(decision.geometry, null);
+  }
+
+  for (const optionals of [{}, { assemblies: null, structure_features: null },
+    { assemblies: [], structure_features: [] }]) {
+    const record = await inspectCodCrystal(selected.id, selected.formula, { fetchImpl: async () => json({ data: {
+      id: selected.id, type: 'structures', attributes: make(optionals),
+    } }) });
+    assert.equal(assessCodPeriodicSelection(record, selected).eligible, true);
+  }
+
+  for (const conflict of [
+    { assemblies: [{ name: 'partial', sites: ['Mg'] }] },
+    { structure_features: ['disorder'] },
+    { structure_features: ['implicit_atoms'] },
+    { structure_features: ['site_attachments'] },
+    { structure_features: ['assemblies'] },
+    { structure_features: ['unrecognized-feature'] },
+    { structure_features: 'disorder' },
+  ]) {
+    const record = await inspectCodCrystal(selected.id, selected.formula, { fetchImpl: async () => json({ data: {
+      id: selected.id, type: 'structures', attributes: make(conflict),
+    } }) });
+    const decision = assessCodPeriodicSelection(record, selected);
+    assert.equal(decision.eligible, false);
+    assert.equal(decision.geometry, null);
+    assert.deepEqual(record.sourceFields.assemblies ?? record.sourceFields.structure_features,
+      conflict.assemblies ?? conflict.structure_features);
+  }
+});
+
 test('dual source coordinates must agree site by site modulo the nonorthogonal lattice', async () => {
   const selected = { id: '1000001', formula: 'MgO' };
   const record = await inspectCodCrystal(selected.id, selected.formula, { fetchImpl: async () => json({ data: {

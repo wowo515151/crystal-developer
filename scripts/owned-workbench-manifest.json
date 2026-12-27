@@ -739,7 +739,7 @@
     },
     {
       "path": "packages/data/src/cod-crystal-lookup.mjs",
-      "sha256": "1554e4f875175d2475d2dfaedfc1bb46c83d922dc4815e534bd0754c6af82070"
+      "sha256": "2556f6dd3171a0ca6acad0047e544efca729a61c8e585eeb9d47e2c726e2283a"
     },
     {
       "path": "dataviewer/clients/optimade.mjs",
