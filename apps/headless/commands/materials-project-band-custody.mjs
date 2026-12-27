@@ -1,0 +1,56 @@
+import { lstat, open } from 'node:fs/promises';
+import { object, parseJSON } from '../../../packages/imports/src/json.ts';
+import { inspectMaterialsProjectBandsWithCustody } from '../../../packages/sdk/src/materials-project-band-custody.mjs';
+
+const aggregateLimit=1048576;
+const encoder=new TextEncoder();
+const controller=new AbortController();
+process.once('SIGINT',()=>controller.abort());
+
+async function readExactText(path,remaining) {
+  try {
+    const info=await lstat(path);
+    if(!info.isFile()||info.isSymbolicLink()) throw Error();
+    const file=await open(path,'r');
+    try {
+      const stat=await file.stat();
+      if(!stat.isFile()||stat.size>remaining) throw Object.assign(Error(),{code:'RESOURCE_LIMIT'});
+      const bounded=Buffer.alloc(remaining+1);
+      let count=0;
+      while(count<bounded.length) {
+        const result=await file.read(bounded,count,bounded.length-count,null);
+        if(result.bytesRead===0) break;
+        count+=result.bytesRead;
+      }
+      if(count>remaining) throw Object.assign(Error(),{code:'RESOURCE_LIMIT'});
+      const bytes=bounded.subarray(0,count);
+      const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);
+      if(!Buffer.from(encoder.encode(text)).equals(bytes)) throw Error();
+      return {text,bytes:bytes.length};
+    } finally { await file.close(); }
+  } catch(error) {
+    throw Object.assign(Error(),{code:error?.code==='RESOURCE_LIMIT'?'RESOURCE_LIMIT':'VALIDATION_FAILED'});
+  }
+}
+
+try {
+  const args=process.argv.slice(2);
+  if(args.length!==5) throw Object.assign(Error(),{code:'VALIDATION_FAILED'});
+  let used=0;
+  const values=[];
+  for(const path of args) {
+    const item=await readExactText(path,aggregateLimit-used);
+    used+=item.bytes;
+    values.push(item.text);
+  }
+  if(controller.signal.aborted) throw Object.assign(Error(),{code:'CANCELLED'});
+  const receipt=object(parseJSON(values[0]),['expected','selection']);
+  const result=await inspectMaterialsProjectBandsWithCustody({expected:receipt.expected,selection:receipt.selection,
+    sourceText:values[1],sourceRecordText:values[2],methodRecordText:values[3],rightsRecordText:values[4]},controller.signal);
+  process.stdout.write(JSON.stringify(result)+'\n');
+} catch(error) {
+  const code=controller.signal.aborted?'CANCELLED':
+    ['CANCELLED','RESOURCE_LIMIT','STALE_SELECTION','UNSUPPORTED_SPIN'].includes(error?.code)?error.code:'VALIDATION_FAILED';
+  process.stderr.write(JSON.stringify({error:{code,message:'Offline band custody check failed.'}})+'\n');
+  process.exitCode=1;
+}

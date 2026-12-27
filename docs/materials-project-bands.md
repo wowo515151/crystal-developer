@@ -305,3 +305,19 @@ selection, export and inspection digests, and explicit `sourceVerified: false`,
 `rightsVerified: false`, and `modelAdmissionCount: 0`. It returns no record
 bodies, paths, or raw band values. Supplied rights text is evidence only; it
 does not grant permission, authorize redistribution, or admit a model.
+
+For an offline synthetic example, run this command from the `.source` root:
+
+```powershell
+node apps/headless/commands/materials-project-band-custody.mjs `
+  examples/materials-project-band-custody-synthetic/receipt.json `
+  examples/materials-project-band-custody-synthetic/slice.json `
+  examples/materials-project-band-custody-synthetic/source.txt `
+  examples/materials-project-band-custody-synthetic/method.txt `
+  examples/materials-project-band-custody-synthetic/rights.txt
+```
+
+The CLI reads exactly those five ordinary files, with a one MiB aggregate
+budget. It performs no discovery, network request, or file write. These
+synthetic record texts demonstrate byte binding only; they establish no source
+identity, rights, redistribution permission, or model admission.

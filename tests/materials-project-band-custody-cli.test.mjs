@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {createHash} from 'node:crypto';
+import {spawnSync} from 'node:child_process';
+import {mkdtempSync,rmSync,mkdirSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const command=fileURLToPath(new URL('../apps/headless/commands/materials-project-band-custody.mjs',import.meta.url));
+const sha=x=>createHash('sha256').update(x).digest('hex');
+function run(paths){return spawnSync(process.execPath,[command,...paths],{encoding:'utf8',timeout:5000,env:{...process.env,NODE_OPTIONS:'',NODE_PATH:''},windowsHide:true});}
+function writeFixture(root,recordEdits={}) {
+  const sourceRecordText=recordEdits.sourceRecordText??'synthetic source record\n';
+  const methodRecordText=recordEdits.methodRecordText??'synthetic method record\n';
+  const rightsRecordText=recordEdits.rightsRecordText??'synthetic rights record\n';
+  const data={schema:'mp-projected-band-slice@1',materialId:'mp-149',taskId:'mp-987654321',
+    structureSHA256:sha('synthetic structure'),methodSHA256:sha(methodRecordText),sourceSHA256:sha(sourceRecordText),rightsSHA256:sha(rightsRecordText),
+    sampling:'line',spin:'nonpolarized',coordinateConvention:'fractional-reciprocal-includes-2pi',energyUnit:'eV',energyZero:'synthetic-zero',
+    siteIds:['a','b'],orbitals:['s','px'],kpoints:[[0,0,0]],bands:{1:[[1]]},
+    projections:{1:[[[[0.2,0.8],[0.1,0.9]]]]},projectorDefinition:'synthetic basis',
+    sourceIndices:{bands:[2],kpoints:[4],sites:[7,9],orbitals:[0,3]}};
+  const sourceText=JSON.stringify(data);
+  const receipt={expected:{materialId:data.materialId,taskId:data.taskId,structureSHA256:data.structureSHA256,
+    exportSHA256:sha(sourceText),sourceSHA256:sha(sourceRecordText),methodSHA256:sha(methodRecordText),rightsSHA256:sha(rightsRecordText),
+    sourcePoint:{spin:'nonpolarized',sampling:'line',bandIndex:2,kIndex:4,kFractional:[0,0,0],energyEV:1,energyZero:'synthetic-zero'},
+    sourceChecks:[{siteId:'a',orbital:'s',siteIndex:0,orbitalIndex:0,sourceSiteIndex:7,sourceOrbitalIndex:0,energyEV:1,rawValue:0.2},
+      {siteId:'b',orbital:'px',siteIndex:1,orbitalIndex:1,sourceSiteIndex:9,sourceOrbitalIndex:3,energyEV:1,rawValue:0.9}],projectorDefinition:data.projectorDefinition},
+    selection:{spin:'nonpolarized',bandIndex:0,kIndex:0,siteId:'a',orbital:'s'}};
+  const texts=[JSON.stringify(receipt),sourceText,sourceRecordText,methodRecordText,rightsRecordText];
+  const paths=texts.map((text,index)=>{const path=join(root,`input-${index}.txt`);writeFileSync(path,text,{flag:'wx'});return path;});
+  return {paths,texts};
+}
+
+test('offline CLI reads five local files and emits only a minimal custody receipt',t=>{
+  const root=mkdtempSync(join(tmpdir(),'band-custody-cli-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const {paths}=writeFixture(root),result=run(paths);assert.equal(result.status,0,result.stderr);
+  const receipt=JSON.parse(result.stdout);assert.equal(receipt.status,'full-raw-control');
+  assert.equal(receipt.sourceVerified,false);assert.equal(receipt.rightsVerified,false);assert.equal(receipt.modelAdmissionCount,0);
+  for(const text of ['synthetic source record','synthetic method record','synthetic rights record'])assert.equal(result.stdout.includes(text),false);
+});
+test('rejects EOL edits, BOM, oversized aggregate and unreadable siblings without leaking paths',t=>{
+  const root=mkdtempSync(join(tmpdir(),'band-custody-cli-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const base=writeFixture(root);let paths=[...base.paths];
+  writeFileSync(paths[2],base.texts[2]+'\r\n');let result=run(paths);assert.equal(result.status,1);assert.match(result.stderr,/STALE_SELECTION/);
+  writeFileSync(paths[2],Buffer.concat([Buffer.from([0xef,0xbb,0xbf]),Buffer.from(base.texts[2])]));result=run(paths);assert.equal(result.status,1);assert.match(result.stderr,/STALE_SELECTION/);
+  const bigroot=join(root,'big');mkdirSync(bigroot);const big=writeFixture(bigroot);writeFileSync(big.paths[4],'x'.repeat(1048576));result=run(big.paths);assert.equal(result.status,1);assert.match(result.stderr,/RESOURCE_LIMIT/);
+  const dir=join(root,'directory');mkdirSync(dir);const unreadable=[...base.paths];unreadable[3]=dir;result=run(unreadable);
+  assert.equal(result.status,1);assert.match(result.stderr,/VALIDATION_FAILED/);assert.equal(result.stderr.includes(dir),false);
+});
