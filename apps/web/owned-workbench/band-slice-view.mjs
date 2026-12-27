@@ -85,7 +85,7 @@ export function mountBandSlice(root) {
     populate(read('point'), kpoints.map((_,i)=>i), selection.kIndex,
       i=>i+(sourceIndices?.kpoints ? ' · source '+sourceIndices.kpoints[i] : '')+' · ('+kpoints[i].join(', ')+')');
     populate(read('site'), value.projection ? identity.siteIds : ['Unavailable'], selection.siteId ?? 'Unavailable',
-      (site,i)=>sourceIndices?.sites ? site+' · source '+sourceIndices.sites[i] : site);
+      (site,i)=>value.projection && sourceIndices?.sites ? site+' · source '+sourceIndices.sites[i] : site);
     populate(read('orbital'), identity.orbitals ?? ['Unavailable'], selection.orbital ?? 'Unavailable',
       (orbital,i)=>sourceIndices?.orbitals ? orbital+' · source '+sourceIndices.orbitals[i] : orbital);
     read('axes').hidden = false;

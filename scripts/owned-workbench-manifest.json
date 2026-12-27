@@ -1635,7 +1635,7 @@
     },
     {
       "path": "apps/web/owned-workbench/band-slice-view.mjs",
-      "sha256": "6dd119cf070f30d17cc26d3609572c5c083056e593b5b3147ab76ff3e2c4f60a"
+      "sha256": "c8133cd16f70005b65b957c982ce1d2ed5241c094fee2679c18953ffadfbb2d1"
     },
     {
       "path": "packages/sdk/src/materials-project-bands.mjs",

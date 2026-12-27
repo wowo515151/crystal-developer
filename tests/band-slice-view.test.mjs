@@ -136,6 +136,8 @@ test('switches band, repeated point, spin, ion and orbital and clears stale proj
   await supply(ui,files(false));
   assert.equal(ui.site.disabled,true);
   assert.equal(ui.orbital.disabled,true);
+  assert.equal(ui.site.options[0].text,'Unavailable');
+  assert.equal(ui.orbital.options[0].text,'Unavailable');
   assert.equal(JSON.parse(ui.trace.textContent).projection,null);
   assert.match(ui.energy.textContent,/1 eV/);
   assert.match(ui.projection.textContent,/unavailable/);
