@@ -145,6 +145,9 @@ export async function runRetainedReciprocalPlaneCases(step) {
     assert.equal(browse.controls.modelAdmissionCount, 0);
     assert.equal(browse.controls.archiveAcquisition, false);
     assert.equal(browse.output.availability, 'needs-supplied-metadata');
+    assert.match(browse.selection.firstMissing, /Select an exact retained structure ID/);
+    assert.equal(browse.controls.callerProof, 'not-provided-by-discovery; separate source-bound validation required');
+    assert.match(browse.scope, /First missing prerequisite: Select an exact retained structure ID/);
     assert.equal(browse.methodIdentity.id, 'JARVIS-WTB 3D v1');
     const method = await inspectRetainedElectronicChooser({ mode: 'method-first', output: 'orbital', structureId: null, scope });
     assert.deepEqual(method.choices.map(row => row.id).sort(), ['JVASP-1002', 'JVASP-48', 'JVASP-5']);
@@ -163,18 +166,38 @@ export async function runRetainedReciprocalPlaneCases(step) {
     assert.equal(exact.selection.status, 'exact-match');
     assert.equal(exact.selection.record.structureId, selected.structureId);
     assert.equal(exact.output.unit, 'eV interval; state counts');
+    assert.match(exact.selection.firstMissing, /site- and orbital-resolved energies and state counts/);
+    assert.match(exact.selection.firstMissing, /no archive bytes have been verified/);
+    assert.match(exact.selection.firstMissing, /Member rights and reuse terms are independently unverified/);
+    assert.equal(exact.controls.callerProof, 'not-provided-by-discovery; separate source-bound validation required');
+    assert.match(exact.scope, /First missing prerequisite: .*no archive bytes have been verified/);
+    assert.doesNotMatch(exact.scope, /First missing prerequisite: First missing input:/);
     const wrongMethodSelection = await inspectRetainedElectronicChooser({ mode: 'method-first', output: 'orbital',
       structureId: browse.choices.find(row => row.id === 'JVASP-104').structureId, scope });
     assert.equal(wrongMethodSelection.selection.status, 'method-not-listed-for-exact-record');
+    assert.match(wrongMethodSelection.selection.firstMissing, /no JARVIS-WTB 3D v1 filename match/);
+    assert.match(wrongMethodSelection.selection.firstMissing, /record-first supplied-input route still accepts this exact record/);
+    assert.match(wrongMethodSelection.selection.firstMissing, /calculation-bound band energies and per-state orbital projections/);
+    assert.doesNotMatch(wrongMethodSelection.selection.firstMissing, /Choose an exact listed record or use record-first selection/);
+    const recordFirstNoncandidate = await inspectRetainedElectronicChooser({ mode: 'record-first', output: 'orbital',
+      structureId: browse.choices.find(row => row.id === 'JVASP-104').structureId, scope });
+    assert.match(recordFirstNoncandidate.selection.firstMissing, /no indexed JARVIS-WTB 3D v1 candidate/);
+    assert.match(recordFirstNoncandidate.selection.firstMissing, /record-first supplied-input route still accepts it/);
+    assert.match(recordFirstNoncandidate.selection.firstMissing, /calculation-bound band energies and per-state orbital projections/);
+    assert.doesNotMatch(recordFirstNoncandidate.selection.firstMissing, /choose an exact listed record or use record-first selection/);
     const unavailableRecord = await inspectRetainedElectronicChooser({ mode: 'record-first', output: 'orbital',
       structureId: 'jarvis:v11:missing:JVASP-404:structure', scope });
     assert.equal(unavailableRecord.selection.status, 'exact-record-not-in-current-scope');
     const unsupported = await inspectRetainedElectronicChooser({ mode: 'record-first', output: 'transport', structureId: selected.structureId, scope });
     assert.equal(unsupported.output.availability, 'scoped-unsupported');
     assert.equal(unsupported.selection.status, 'exact-match');
+    assert.match(unsupported.selection.firstMissing, /No supported input route is defined/);
     const availableNow = await inspectRetainedElectronicChooser({ mode: 'record-first', output: 'catalogue', structureId: null, scope });
     assert.equal(availableNow.output.availability, 'available-now');
     assert.equal(availableNow.choices.length, 28);
+    const structureRoute = await inspectRetainedElectronicChooser({ mode: 'record-first', output: 'catalogue', structureId: selected.structureId, scope });
+    assert.match(structureRoute.selection.firstMissing, /verified structure geometry/);
+    assert.match(structureRoute.selection.firstMissing, /no electronic calculation route/);
     const filtered = await inspectRetainedElectronicChooser({ mode: 'record-first', output: 'density', structureId: selected.structureId,
       scope: { text: '', formula: 'TiO2', availability: 'absent' } });
     assert.equal(filtered.selection.status, 'exact-record-not-in-current-scope');
