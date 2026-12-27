@@ -175,10 +175,17 @@ Each pair is checked against its own exact slice bytes and receipt. The JSON
 response retains an inspected result or an unavailable code for each phase;
 a stale or missing sibling does not discard a successful inspection.
 
-`inspectMaterialsProjectBandPair` keeps the two original request positions
-even if the caller edits the list during a read. Keep the individual input
-objects stable until the inspection returns. Cancellation marks unfinished
-positions `CANCELLED` and omits the caller's abort reason.
+`inspectMaterialsProjectBandPair` snapshots both requests before the first
+digest. If you edit the second site's selection or its expected digests
+while the first slice is being checked, the pending result still describes
+the original selection. Start a new inspection for the edit. Match each
+result to its own `inspectionSHA256` before displaying it.
+
+An unreadable or oversized file affects only its own position. For example,
+an oversized second slice returns `phases[1].code === 'RESOURCE_LIMIT'`;
+you can still inspect `phases[0].value` when its status is `inspected`.
+Cancellation marks unfinished positions `CANCELLED` and omits the caller's
+abort reason.
 
 The `reuse` object compares the source and ordered structure digests separately,
 even across different material or task labels. Both flags are null when
