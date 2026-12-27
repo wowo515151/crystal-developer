@@ -66,7 +66,7 @@ try {
     const [a,b]=phases;
     const reuse={source:null,structure:null,phaseIdentity:'not-established',physicalComparison:'not-performed'};
     if(a.status==='inspected'&&b.status==='inspected') {
-      reuse.source=a.value.identity.sourceSHA256===b.value.identity.sourceSHA256;
+      reuse.source=a.value.custody.sourceSHA256===b.value.custody.sourceSHA256;
       reuse.structure=a.value.identity.structureSHA256===b.value.identity.structureSHA256;
     }
     process.stdout.write(JSON.stringify({phases,reuse})+'\n');

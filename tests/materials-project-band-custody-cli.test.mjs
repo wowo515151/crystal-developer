@@ -15,7 +15,7 @@ function writeFixture(root,recordEdits={}) {
   const methodRecordText=recordEdits.methodRecordText??'synthetic method record\n';
   const rightsRecordText=recordEdits.rightsRecordText??'synthetic rights record\n';
   const data={schema:'mp-projected-band-slice@1',materialId:'mp-149',taskId:'mp-987654321',
-    structureSHA256:sha('synthetic structure'),methodSHA256:sha(methodRecordText),sourceSHA256:sha(sourceRecordText),rightsSHA256:sha(rightsRecordText),
+    structureSHA256:sha(recordEdits.structure ?? 'synthetic structure'),methodSHA256:sha(methodRecordText),sourceSHA256:sha(sourceRecordText),rightsSHA256:sha(rightsRecordText),
     sampling:'line',spin:'nonpolarized',coordinateConvention:'fractional-reciprocal-includes-2pi',energyUnit:'eV',energyZero:'synthetic-zero',
     siteIds:['a','b'],orbitals:['s','px'],kpoints:[[0,0,0]],bands:{1:[[1]]},
     projections:{1:[[[[0.2,0.8],[0.1,0.9]]]]},projectorDefinition:'synthetic basis',
@@ -69,6 +69,29 @@ test('paired custody retains both synthetic projected and energy-only results wi
   assert.deepEqual(pair.reuse,{source:true,structure:true,phaseIdentity:'not-established',physicalComparison:'not-performed'});
   for(const text of ['synthetic source record','synthetic method record','synthetic rights record'])assert.equal(result.stdout.includes(text),false);
   assert.equal(result.stdout.includes(a.paths[0]),false);
+});
+
+test('source and structure reuse are independent even under identical task labels', t => {
+  const root = mkdtempSync(join(tmpdir(), 'band-record-matrix-'));
+  t.after(() => rmSync(root, {recursive:true, force:true}));
+  const first = writeFixture(root);
+  for (const source of [true, false]) {
+    for (const structure of [true, false]) {
+      const sibling = join(root, String(source) + '-' + String(structure));
+      mkdirSync(sibling);
+      const second = writeFixture(sibling, {
+        sourceRecordText: source ? undefined : 'different synthetic source\n',
+        structure: structure ? undefined : 'different ordered structure',
+      });
+      const result = run(['--pair', ...first.paths, ...second.paths]);
+      assert.equal(result.status, 0, result.stderr);
+      const pair = JSON.parse(result.stdout);
+      assert.deepEqual(pair.phases.map(row => row.status), ['inspected', 'inspected']);
+      assert.deepEqual(pair.reuse, {
+        source, structure, phaseIdentity: 'not-established', physicalComparison: 'not-performed',
+      });
+    }
+  }
 });
 
 test('paired custody keeps a successful sibling when the other set is stale or over its own budget',t=>{
