@@ -90,6 +90,11 @@ weight, omitted projection weight, and their signed state-count residual. It
 also binds the result to the request digest, structure and pack, calculation,
 electronic file digest, method, energy zero, spin representation and grid.
 These are caller-supplied declarations and remain unverified.
+If the interval includes only part of a complete declared degenerate group at
+one k point, the interval result is withheld with
+`energy-interval-splits-declared-degenerate-subspace`. This keeps the supplied
+group together when applying the half-open energy window. Groups wholly inside
+or outside the interval do not trigger that withholding.
 
 ## Read each output separately
 

@@ -128,6 +128,21 @@ async function inspectCandidate(selection, candidate, index, signal) {
   ])] };
   if (!integratedInterval.reasons.length && mesh && inspected?.status === 'supplied-unverified') {
     stop(signal);
+    const intervalMembers = new Map();
+    for (const entry of entries) if (entry.degeneracyGroup) {
+      const group = intervalMembers.get(entry.degeneracyGroup.id) ?? [];
+      group.push(entry);
+      intervalMembers.set(entry.degeneracyGroup.id, group);
+    }
+    const splitGroup = [...intervalMembers.values()].some(group => {
+      const included = group.map(entry => entry.energy >= interval.fromEV && entry.energy < interval.toEV);
+      return included.some(Boolean) && included.some(value => !value);
+    });
+    if (splitGroup) integratedInterval = { status:'withheld',
+      reasons:['energy-interval-splits-declared-degenerate-subspace'] };
+  }
+  if (!integratedInterval.reasons.length && mesh && inspected?.status === 'supplied-unverified') {
+    stop(signal);
     const pointWeights = new Map(mesh.points.map(point => [pointKey(point.fractionalReciprocal),point.weight]));
     const selectedBasis = inspected.basis.ordered.find(item => item.siteId === interval.siteId &&
       item.orbitalIndex === interval.orbitalIndex);

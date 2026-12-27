@@ -79,6 +79,41 @@ test('integrates a selected orbital and site over a complete weighted mesh inter
   assert.equal(report.provenance.candidateSHA256.length,64);
 });
 
+test('withholds only intervals that split a declared degenerate group at either half-open edge', async () => {
+  const input=fixture(), candidate=input.candidates[0];
+  candidate.sampling.bands=[1,2];
+  candidate.sampling.grid.points.forEach((point,i)=>point.weight=(i+1)/36);
+  const rows=[];
+  candidate.projection.rows.forEach((entry,i)=>{
+    for (let band=1;band<=2;band++) rows.push({...entry,band,energy:band===1?-0.0000004:0.0000004,fractions:[band===1?0.25:0.5],
+      ...(i===0?{degeneracyGroup:{id:'complete-group',complete:true,multiplicity:2,memberIndex:band}}:{})});
+  });
+  candidate.projection.rows=rows;
+  const inspect=async(fromEV,toEV)=>{
+    candidate.interval={siteId:'synthetic-site',orbitalIndex:1,fromEV,toEV};
+    return (await inspectPeriodicOrbitalCoverage(input)).rows[0].integratedInterval;
+  };
+  const reason='energy-interval-splits-declared-degenerate-subspace';
+  assert.deepEqual((await inspect(0,0.5)).reasons,[reason]); // lower edge includes one member
+  assert.deepEqual((await inspect(-0.5,0)).reasons,[reason]); // upper edge excludes one member
+  const lowerWire=structuredClone(input);
+  lowerWire.candidates[0].interval={siteId:'synthetic-site',orbitalIndex:1,fromEV:0,toEV:0.5};
+  assert.deepEqual((await dispatch(lowerWire)).value.rows[0].integratedInterval.reasons,[reason]);
+  const upperWire=structuredClone(input);
+  upperWire.candidates[0].interval={siteId:'synthetic-site',orbitalIndex:1,fromEV:-0.5,toEV:0};
+  assert.deepEqual((await dispatch(upperWire)).value.rows[0].integratedInterval.reasons,[reason]);
+  const full=await inspect(-0.5,0.5);
+  assert.equal(full.status,'integrated-unverified');
+  assert.equal(full.integratedStatesPerCell.total,2);
+  assert.equal(full.integratedStatesPerCell.selectedOrbital,0.75);
+  const outside=await inspect(0.5,1);
+  assert.equal(outside.status,'integrated-unverified');
+  assert.equal(outside.integratedStatesPerCell.total,0);
+  assert.equal(outside.integratedStatesPerCell.selectedOrbital,0);
+  const response=await dispatch(input);
+  assert.deepEqual(response.value.rows[0].integratedInterval,outside);
+});
+
 test('snapshots selected source and interval before asynchronous fingerprinting', async () => {
   const input=fixture(), candidate=input.candidates[0];
   candidate.interval={siteId:'synthetic-site',orbitalIndex:1,fromEV:0,toEV:2};
