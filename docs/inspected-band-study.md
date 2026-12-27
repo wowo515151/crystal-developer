@@ -47,6 +47,14 @@ case preserves the independent sibling after its artifact integrity check.
 The explanation contains no input body, raw value or selection labels and
 invokes no study operator. Invalid export pins or stale selections fail closed.
 
+The recovery regression also changes only the selected site and orbital under
+the same source bytes and export digest. Trusted checkpoint recovery reinspects
+that request, stores the newly selected value and updates Pair while reusing
+Energy. Its ordered settlement and output equal a clean run. A host that denies
+Energy reuse leaves Energy unavailable and Pair skipped; the completed
+Projection result remains available, with no prior selected value in recovered
+outputs.
+
 The CD-077 controls in the same test hold the Energy result until the shared
 run is cancelled after Projection's host checkpoint. The late Energy value is
 discarded: it has no artifact, creates no second checkpoint, and does not move
@@ -66,5 +74,5 @@ host, or full CD-077/CD-076 acceptance.
 Run the focused integration checks from `.source`:
 
 ```sh
-node --test tests/inspected-band-study.test.mjs tests/study-project-recovery.test.mjs tests/materials-project-bands.test.mjs
+node --test tests/inspected-band-study.test.mjs tests/study-project-recovery.test.mjs tests/materials-project-bands.test.mjs tests/chain-invalidation.test.mjs
 ```

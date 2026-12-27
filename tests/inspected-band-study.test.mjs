@@ -290,6 +290,84 @@ test('dependency explanation names the exact port and separates byte-only edits 
     error => ['VALIDATION_FAILED', 'STALE_SELECTION'].includes(error.code));
 });
 
+test('same-byte site and orbital rebind recovers the selected projection, retains Energy only with authorization, and matches fresh output', async () => {
+  const study = await loadInspectedBandStudy();
+  const originalInputs = { projection: study.requests.projection, energy: study.requests.energy };
+  const originalPlan = planFor(originalInputs);
+  const calls = [];
+  const makeHost = (authorize = () => true) => {
+    let held = null;
+    return {
+      authorize,
+      async invoke(node, parents, signal, ports) {
+        calls.push(node.id);
+        if (node.id === 'Pair') return { value: {
+          projection: parents.projection.artifact.value.projection,
+          energyEV: parents.energy.artifact.value.energyEV,
+          energyInspectionSHA256: parents.energy.artifact.value.inspectionSHA256,
+          scope: 'Synthetic supplied-value comparison only; no physical qualification.'
+        }, receipt: { fixtureOnly: true } };
+        return { value: await study.projectInput(ports.request, signal),
+          receipt: { sourceAuthenticity: false, rightsVerified: false } };
+      },
+      publish(text, custody, previous) {
+        assert.equal(previous, held ? held.custody.checkpointSHA256 : null);
+        held = { text, custody: structuredClone(custody) };
+        return true;
+      },
+      readCustody: () => held
+    };
+  };
+  const originalHost = makeHost();
+  const original = await runCheckpointedStudy(originalPlan, owner('SelectionOriginal'), originalHost);
+  const prior = structuredClone(originalHost.readCustody());
+  const reboundProjection = structuredClone(originalInputs.projection);
+  reboundProjection.selection = { ...reboundProjection.selection, siteId: 'site-2', orbital: 's' };
+  assert.equal(reboundProjection.sourceText, originalInputs.projection.sourceText);
+  assert.equal(reboundProjection.expected.exportSHA256, originalInputs.projection.expected.exportSHA256);
+  const reboundInputs = { projection: reboundProjection, energy: originalInputs.energy };
+  const reboundPlan = planFor(reboundInputs);
+
+  const deniedHost = makeHost(({ action, node }) => !(action === 'reuse' && node.id === 'Energy'));
+  deniedHost.authenticateInputRebind = () => ({ owner: owner('SelectionOriginal'), preflight: originalPlan });
+  const denied = await runCheckpointedStudy(reboundPlan, owner('SelectionDenied'), deniedHost, prior);
+  const deniedProjection = denied.settlement.results.find(row => row.id === 'Projection');
+  assert.equal(deniedProjection.status, 'succeeded');
+  assert.equal(deniedProjection.artifact.value.projection.rawValue, 0.5);
+  assert.equal(denied.settlement.results.find(row => row.id === 'Energy').status, 'failed');
+  assert.equal(denied.settlement.results.find(row => row.id === 'Energy').artifact, undefined);
+  assert.equal(denied.settlement.results.find(row => row.id === 'Pair').status, 'skipped');
+  assert.equal(denied.settlement.outputs.find(row => row.id === 'Pair').artifact, undefined);
+
+  const trustedHost = makeHost();
+  trustedHost.authenticateInputRebind = () => ({ owner: owner('SelectionOriginal'), preflight: originalPlan });
+  const recovered = await runCheckpointedStudy(reboundPlan, owner('SelectionRecovered'), trustedHost, prior);
+  const clean = await runCheckpointedStudy(reboundPlan, owner('SelectionClean'), makeHost());
+  assert.deepEqual(recovered.reused, ['Energy']);
+  assert.deepEqual(recovered.dispatched, ['Projection', 'Pair']);
+  assert.deepEqual(recovered.inputRevision.invalidated.map(row => row.nodeId), ['Projection', 'Pair']);
+  assert.deepEqual(recovered.settlement.results, clean.settlement.results);
+  assert.deepEqual(recovered.settlement.outputs, clean.settlement.outputs);
+  const selected = recovered.settlement.outputs.find(row => row.id === 'Projection').artifact.value;
+  assert.equal(selected.projection.rawValue, 0.5);
+  assert.equal(selected.projection.siteIndex, 1);
+  assert.equal(selected.projection.orbitalIndex, 0);
+  assert.notEqual(selected.inspectionSHA256, original.settlement.outputs[0].artifact.value.inspectionSHA256);
+  const energy = recovered.settlement.outputs.find(row => row.id === 'Energy').artifact.value;
+  assert.deepEqual(energy, original.settlement.outputs.find(row => row.id === 'Energy').artifact.value);
+  const pair = recovered.settlement.outputs.find(row => row.id === 'Pair').artifact.value;
+  assert.equal(pair.projection.rawValue, 0.5);
+  assert.equal(pair.projection.siteIndex, 1);
+  assert.equal(pair.projection.orbitalIndex, 0);
+  assert.equal(pair.energyInspectionSHA256, energy.inspectionSHA256);
+  assert.equal(JSON.stringify(recovered.settlement.outputs).includes('2.2'), false,
+    'the old selected projection must not leak into recovered outputs');
+  const persisted = JSON.parse(trustedHost.readCustody().text);
+  assert.equal(persisted.completed.find(row => row.id === 'Projection').value.projection.rawValue, 0.5);
+  assert.deepEqual(persisted.completed.find(row => row.id === 'Energy').value, energy);
+  assert.equal(persisted.completed.find(row => row.id === 'Pair').value.projection.rawValue, 0.5);
+});
+
 test('late cancellation and child process loss preserve only pinned ordered siblings and recover like a clean run',
   { timeout: 10000 }, async t => {
   const study = await loadInspectedBandStudy();
