@@ -2,15 +2,17 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { canonical } from '../packages/imports/src/json.ts';
 import { runCheckpointedStudy } from '../packages/chains/src/study-checkpoint.mjs';
 import { inspectBoundStudySettlement } from '../packages/sdk/src/chain-invalidation-native.mjs';
 import { createOwnedProjectStore, ownedProjectSchemaPins } from '../packages/projects/src/owned-project-contracts.ts';
 import { MemoryProjectBackend } from '../packages/projects/src/store.ts';
+import { guardedStudySlot } from '../packages/projects/src/study-receipt-sqlite.mjs';
 import { WorkbenchProjectSession } from '../apps/headless/src/project-session.ts';
 import { saveStudyAttempt, exportStudyAttemptPackage, inspectStudyAttemptPackage }
   from '../apps/headless/src/study-attempt-project.mjs';
@@ -339,15 +341,23 @@ test('late cancellation and child process loss preserve only pinned ordered sibl
   // The child host persists both successful siblings and their independent pin
   // before Pair dispatch, then exits from Pair to model actual process loss.
   const temporary = mkdtempSync(join(tmpdir(), 'inspected-band-process-loss-'));
-  t.after(() => rmSync(temporary, { recursive: true, force: true }));
-  const custodyPath = join(temporary, 'host-custody.json');
+  const bodyPath = join(temporary, 'study-body.sqlite');
+  const ledgerPath = join(temporary, 'study-receipt.sqlite');
+  let bodyDatabase = null, receiptLedger = null;
+  t.after(() => {
+    receiptLedger?.close();
+    bodyDatabase?.close();
+    rmSync(temporary, { recursive: true, force: true });
+  });
   const exampleURL = pathToFileURL(fileURLToPath(new URL('../examples/inspected-band-study.mjs', import.meta.url))).href;
   const checkpointURL = pathToFileURL(fileURLToPath(new URL('../packages/chains/src/study-checkpoint.mjs', import.meta.url))).href;
   const jsonURL = pathToFileURL(fileURLToPath(new URL('../packages/imports/src/json.ts', import.meta.url))).href;
+  const receiptURL = pathToFileURL(fileURLToPath(new URL('../packages/projects/src/study-receipt-sqlite.mjs', import.meta.url))).href;
   const childProgram = `
-    import { writeFileSync } from 'node:fs';
+    import { DatabaseSync } from 'node:sqlite';
     import { loadInspectedBandStudy } from ${JSON.stringify(exampleURL)};
     import { runCheckpointedStudy } from ${JSON.stringify(checkpointURL)};
+    import { guardedStudySlot } from ${JSON.stringify(receiptURL)};
     import { canonical } from ${JSON.stringify(jsonURL)};
     import { createHash } from 'node:crypto';
     const hash = value => createHash('sha256').update(value).digest('hex');
@@ -358,9 +368,14 @@ test('late cancellation and child process loss preserve only pinned ordered sibl
     const owner = JSON.parse(process.env.CD077_OWNER);
     const plan = { definition, order: definition.nodes.map(node => node.id), inputs,
       definitionSHA256: digest(definition), inputsSHA256: digest(inputs) };
-    let prior = null;
+    const body = new DatabaseSync(process.env.CD077_BODY_PATH);
+    const ledger = new DatabaseSync(process.env.CD077_LEDGER_PATH);
+    const storageActions = new Set(['open-ledger','publish','prepare-receipt','confirm-receipt']);
+    const slot = guardedStudySlot(body,ledger,'InspectedBands',request =>
+      request.studyId==='InspectedBands' && storageActions.has(request.action));
     const host = {
-      authorize: () => true,
+      authorize: ({action,node,attempt}) => attempt.studyId==='InspectedBands' &&
+        action==='execute' && ['Projection','Energy','Pair'].includes(node.id),
       async invoke(node, _parents, signal, ports) {
         if (node.id === 'Pair') {
           process.stdout.write('PAIR_REACHED_AFTER_PIN\\n');
@@ -370,12 +385,7 @@ test('late cancellation and child process loss preserve only pinned ordered sibl
         return { value: await study.projectInput(ports.request, signal),
           receipt: { sourceAuthenticity: false, rightsVerified: false } };
       },
-      publish(text, custody, previous) {
-        if (previous !== prior) throw new Error('HOST_CUSTODY_CHAIN_MISMATCH');
-        prior = custody.checkpointSHA256;
-        writeFileSync(process.env.CD077_CUSTODY_PATH, JSON.stringify({ text, custody }));
-        return true;
-      }
+      publish: slot.publisher()
     };
     await runCheckpointedStudy(plan, owner, host);
     process.exit(74);
@@ -383,39 +393,77 @@ test('late cancellation and child process loss preserve only pinned ordered sibl
   const lostOwner = owner('ProcessLost');
   const child = spawnSync(process.execPath, ['--input-type=module', '-e', childProgram], {
     encoding: 'utf8', timeout: 10000, windowsHide: true,
-    env: { ...process.env, NODE_OPTIONS: '', NODE_PATH: '', CD077_CUSTODY_PATH: custodyPath,
+    env: { ...process.env, NODE_OPTIONS: '', NODE_PATH: '', CD077_BODY_PATH: bodyPath,
+      CD077_LEDGER_PATH: ledgerPath,
       CD077_DEFINITION: JSON.stringify(definition), CD077_OWNER: JSON.stringify(lostOwner) }
   });
   assert.ifError(child.error);
   assert.equal(child.status, 73, child.stderr);
   assert.match(child.stdout, /PAIR_REACHED_AFTER_PIN/);
-  const processPin = JSON.parse(readFileSync(custodyPath, 'utf8'));
+  bodyDatabase = new DatabaseSync(bodyPath);
+  receiptLedger = new DatabaseSync(ledgerPath);
+  const storageActions = new Set(['open-ledger','read-receipt','read','publish','prepare-receipt','confirm-receipt']);
+  const guarded = guardedStudySlot(bodyDatabase, receiptLedger, 'InspectedBands', request =>
+    request.studyId === 'InspectedBands' && storageActions.has(request.action));
+  const processPin = guarded.read();
   assert.equal(processPin.custody.attemptId, 'ProcessLost');
   assert.equal(processPin.custody.checkpointSHA256, hash(processPin.text));
   const lostCheckpoint = JSON.parse(processPin.text);
   assert.deepEqual(lostCheckpoint.completed.map(row => row.id), ['Projection', 'Energy']);
   assert.equal(lostCheckpoint.completed[0].value.projection.rawValue, 2.2);
   assert.equal(lostCheckpoint.completed[1].value.energyEV, 2);
+  const ledgerRow = receiptLedger.prepare('SELECT attempt,pin,pending FROM cd_study_receipt_v1 WHERE study=?').get('InspectedBands');
+  const bodyRow = bodyDatabase.prepare('SELECT attempt,pin,body FROM cd_study_checkpoint_v1 WHERE study=?').get('InspectedBands');
+  assert.deepEqual([ledgerRow.attempt,ledgerRow.pin,ledgerRow.pending],
+    [processPin.custody.attemptId,processPin.custody.checkpointSHA256,0]);
+  assert.deepEqual([bodyRow.attempt,bodyRow.pin,bodyRow.body],
+    [processPin.custody.attemptId,processPin.custody.checkpointSHA256,processPin.text]);
+  assert.notEqual(bodyDatabase.location('main'), receiptLedger.location('main'));
   const processPlan = planFor(inputs);
-  const processHost = {
-    authorize: () => true,
-    invoke: async (node, parents, signal, ports) => {
+  const processAuthorize = ({ action, node, attempt }) => attempt.studyId === 'InspectedBands' &&
+    (action === 'reuse' ? ['Projection', 'Energy'].includes(node.id) : action === 'execute' && node.id === 'Pair');
+  const processInvoke = async (node, parents, signal, ports) => {
       if (node.id === 'Pair') return { value: {
         projected: parents.projection.artifact.value.projection.rawValue,
         energy: parents.energy.artifact.value.energyEV
       }, receipt: { fixtureOnly: true } };
       return { value: await study.projectInput(ports.request, signal),
         receipt: { sourceAuthenticity: false, rightsVerified: false } };
-    },
-    publish: () => true
-  };
+    };
+  const processHost = { authorize: processAuthorize, invoke: processInvoke,
+    publish: guarded.publisher(processPin.custody) };
   const processRecovered = await runCheckpointedStudy(processPlan, owner('ProcessRecovered'), processHost, processPin);
   const processClean = await runCheckpointedStudy(processPlan, owner('ProcessClean'), {
-    ...processHost
+    authorize: ({ action, node, attempt }) => attempt.studyId === 'InspectedBands' &&
+      action === 'execute' && ['Projection', 'Energy', 'Pair'].includes(node.id),
+    invoke: processInvoke, publish: () => true
   });
   assert.deepEqual(processRecovered.reused, ['Projection', 'Energy']);
   assert.deepEqual(processRecovered.dispatched, ['Pair']);
   assert.deepEqual(processRecovered.settlement.results.map(row => row.id), processPlan.order);
   assert.deepEqual(processRecovered.settlement.results, processClean.settlement.results);
   assert.deepEqual(processRecovered.settlement.outputs, processClean.settlement.outputs);
+  assert.equal(guarded.read().custody.attemptId, 'ProcessRecovered');
+
+  const denyRead = guardedStudySlot(bodyDatabase, receiptLedger, 'InspectedBands', request =>
+    request.studyId === 'InspectedBands' && request.action !== 'read-receipt');
+  assert.throws(() => denyRead.read(), { code: 'PERMISSION_DENIED' });
+  const ledgerBeforeTamper = receiptLedger.prepare(
+    'SELECT attempt,pin,pending FROM cd_study_receipt_v1 WHERE study=?').get('InspectedBands');
+  const current = guarded.read();
+  const forged = JSON.parse(current.text);
+  const forgedEnergy = forged.completed.find(row => row.id === 'Energy');
+  forgedEnergy.value.energyEV = 999;
+  forgedEnergy.sha256 = digest(forgedEnergy.value);
+  const forgedText = canonical(forged);
+  const forgedBodyPin = hash(forgedText);
+  bodyDatabase.prepare('UPDATE cd_study_checkpoint_v1 SET pin=?,body=? WHERE study=?')
+    .run(forgedBodyPin, forgedText, 'InspectedBands');
+  const tamperedRow = bodyDatabase.prepare(
+    'SELECT attempt,pin,body FROM cd_study_checkpoint_v1 WHERE study=?').get('InspectedBands');
+  assert.deepEqual([tamperedRow.attempt,tamperedRow.pin,tamperedRow.body],
+    ['ProcessRecovered',forgedBodyPin,forgedText]);
+  assert.deepEqual(receiptLedger.prepare(
+    'SELECT attempt,pin,pending FROM cd_study_receipt_v1 WHERE study=?').get('InspectedBands'),ledgerBeforeTamper);
+  assert.throws(() => guarded.read(), { code: 'STALE_CHECKPOINT' });
 });

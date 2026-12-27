@@ -38,12 +38,16 @@ run is cancelled after Projection's host checkpoint. The late Energy value is
 discarded: it has no artifact, creates no second checkpoint, and does not move
 the first unavailable position. Trusted recovery reuses the pinned Projection
 and matches a clean run. A separate Node child persists ordered successful
-Projection and Energy results with its host custody pin, reaches the Pair
-dispatch, then exits. A fresh process validates that pin, resumes Pair, and
-matches the clean settlement and output order. These are authored software
-fault controls over fabricated values; they do not establish scientific
-novelty, physical feasibility, durability beyond the test host, or full CD-077
-acceptance.
+Projection and Energy results through the existing `guardedStudySlot`, with
+the checkpoint body and receipt in separate SQLite files. It reaches the Pair
+dispatch, then exits. A fresh process reads the private receipt, resumes Pair,
+and matches the clean settlement and output order. The tamper control changes
+Energy to a forged value and recomputes its row digest, canonical body and body
+pin; the unchanged receipt ledger still rejects the body. Explicit permission
+checks remain in place for open, publish, confirm and read operations. These
+are authored software fault controls over fabricated values; they do not
+establish scientific novelty, physical feasibility, durability beyond the test
+host, or full CD-077/CD-076 acceptance.
 
 Run the focused integration checks from `.source`:
 
