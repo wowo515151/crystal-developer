@@ -44,7 +44,7 @@ jobs:
           [[ "$(sha256sum dataviewer/clients/pubchem.mjs | cut -d' ' -f1)" == "dee53d43d748480549146630f809d8880c737e2c1274d6ed0bd05e3f148fc5ae" ]]
           [[ "$(sha256sum dataviewer/clients/pubchem-pacing.mjs | cut -d' ' -f1)" == "fe45cd55a43a6584869e92d5051715d69edd33a9ffb08c7fb718217932bdbf3f" ]]
           [[ "$(sha256sum dataviewer/clients/provider-pacing.mjs | cut -d' ' -f1)" == "2a1a797be6dd20eadbfe8079e6f33f94b215c8f0971a0e4239e69f21e81890ad" ]]
-          [[ "$(sha256sum dataviewer/clients/optimade.mjs | cut -d' ' -f1)" == "4c20b03c222d701158635259759eeb80118fae0125418688daba742a7af6a179" ]]
+          [[ "$(sha256sum dataviewer/clients/optimade.mjs | cut -d' ' -f1)" == "ee4d174d2ec023ae1add345893dc68ca1403688e2eb75efe61bd715b18ace7f5" ]]
           [[ "$(sha256sum dataviewer/crystal/lattice.mjs | cut -d' ' -f1)" == "bf6813dceb2d5f444847aca91e09b4a9a092cef122dc8d8ac9603ce252c662c4" ]]
           [[ "$(sha256sum packages/data/src/cod-crystal-lookup.mjs | cut -d' ' -f1)" == "a9f7d960ec1c57fe35a5795d17ca5db563c2920bb007d66b1ce4caa3b32b7071" ]]
           [[ "$(sha256sum scripts/owned-workbench-manifest.json | cut -d' ' -f1)" == "0adf8937de49224a6ad959d3bb763c36c9ba424180a7598c80a54751f3938ec8" ]]
