@@ -24,6 +24,21 @@ function render(read, value) {
     ? selection.siteId + ' · ' + selection.orbital + ' · raw projection ' + projection.rawValue +
       (identity.projectorDefinition ? ' · Projector: ' + identity.projectorDefinition : ' · Projector definition unavailable.')
     : 'This slice supplies energy only. Site projections are unavailable.';
+  const group=value.sourceGroup;
+  if (group) {
+    const why={
+      MISSING_GROUP_MEMBER:'a declared member is missing',
+      GROUP_SPAN_TOO_WIDE:'the energy span exceeds the check tolerance',
+      NEARBY_BAND_OUTSIDE_GROUP:'a nearby band lies outside the declared group',
+      AMBIGUOUS_PROJECTION_ORDER:'the projection axes are ambiguous',
+      NONFINITE_GROUP_SUM:'the sum exceeds the numeric range'
+    };
+    read('projection').textContent += ' · Group ' + group.groupId + ' (' + group.matched + '/' +
+      group.declared + ' mapped). ' + (group.status==='declared-group-only'
+        ? 'Raw sum for this site and orbital: ' + group.rawSum + '.'
+        : 'Group sum withheld because ' + why[group.reason] + '.') +
+      ' Completeness is unverified. The weights are unnormalized.';
+  }
   read('comparison').textContent = [
     value.matchedSourcePoint ? 'The supplied point agrees.' : 'No independent point comparison.',
     value.matchedSourceChecks ? 'Two supplied projection entries agree.' : '',
@@ -42,6 +57,7 @@ function render(read, value) {
     sourceSHA256:identity.sourceSHA256, rightsSHA256:identity.rightsSHA256,
     rightsQualification:'rightsSHA256 is identity evidence only; source authenticity and reuse rights are unverified.',
     matchedSourcePoint:value.matchedSourcePoint, matchedSourceChecks:value.matchedSourceChecks,
+    sourceGroup:value.sourceGroup ?? null,
     normalized:value.normalized, omittedWeight:value.omittedWeight, stateDensity:value.stateDensity,
     sourceVerified:value.sourceVerified, rightsVerified:value.rightsVerified,
     motionQualified:value.motionQualified, modelAdmissionCount:value.modelAdmissionCount,

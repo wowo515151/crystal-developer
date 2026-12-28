@@ -82,6 +82,7 @@ function selectedTrace(reading, request) {
     orderCheck: reviewProjectionOrder(reading, request.sourceText),
     pointMatched: Boolean(reading.matchedSourcePoint),
     checkedEntries: reading.matchedSourceChecks?.length ?? 0,
+    sourceGroup: reading.sourceGroup ?? null,
     projectorMatched: reading.matchedProjectorDefinition === true,
     pinnedRecords: ['sourceSHA256','methodSHA256','rightsSHA256'].filter(key=>Object.hasOwn(request.expected,key)),
     normalized: reading.normalized, projectionGap: reading.projectionGap

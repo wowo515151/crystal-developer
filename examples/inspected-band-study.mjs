@@ -59,6 +59,7 @@ export function createInspectedBandStudy({ projection, energy }) {
       selection: value.selection,
       sourcePosition: value.sourcePosition ?? null,
       matchedSourcePoint: value.matchedSourcePoint ?? null,
+      sourceGroup: value.sourceGroup ?? null,
       kFractional: value.kFractional,
       energyEV: value.energyEV,
       projection: value.projection,

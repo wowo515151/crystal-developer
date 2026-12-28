@@ -1639,11 +1639,11 @@
     },
     {
       "path": "apps/web/owned-workbench/band-slice-view.mjs",
-      "sha256": "6e3bc4b3824742cfccc6b1320b37f550a17b9bb28c4ac713c5b7491fcc94c240"
+      "sha256": "99acc0cde5660c3d37209df4a480b759602db613d5abd5acaae7bfa3d515a999"
     },
     {
       "path": "packages/sdk/src/materials-project-bands.mjs",
-      "sha256": "d1879285d41a7c96d1758a498b801924a5a157e6b3eaf14b85706b4942f9fa30"
+      "sha256": "06bbee8022e3d16466b10069bf3d1e4ec0c2bc859c17bee11352f9289775bf76"
     },
     {
       "path": "packages/sdk/src/materials-project-projection-order.mjs",

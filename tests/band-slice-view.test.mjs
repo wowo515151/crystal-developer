@@ -191,6 +191,41 @@ test('opens the documented slice and receipt with original point and projection 
   assert.equal(trace.rightsVerified,false);
 });
 
+test('renders the declared sum and then removes it for a split group and a stale occurrence',async t=>{
+  const ui=panel(t);
+  const example=kind=>readFileSync(new URL('../examples/materials-project-bands-synthetic-'+kind+'.json',import.meta.url),'utf8');
+  const slice=JSON.parse(example('slice')),receipt=JSON.parse(example('receipt'));
+  const source=receipt.expected.sourceChecks[0];
+  slice.bands[1][0][2]=2;
+  const first=slice.projections[1][0][2][1][2];
+  receipt.expected.sourceGroup={groupId:'fixture-group',spin:'nonpolarized',kIndex:58,
+    siteIndex:source.sourceSiteIndex,orbitalIndex:source.sourceOrbitalIndex,multiplicity:2,
+    members:[{bandIndex:14,energyEV:2,rawValue:source.rawValue},{bandIndex:10,energyEV:2,rawValue:first}]};
+  const show=async()=>{
+    const sourceText=JSON.stringify(slice);
+    receipt.expected.exportSHA256=sha(sourceText);
+    await supply(ui,{sourceText,receipt});
+    assert.equal(ui.result.hidden,false,ui.status.textContent);
+    return JSON.parse(ui.trace.textContent);
+  };
+  const trace=await show();
+  assert.equal(trace.sourceGroup.rawSum,first+2.2);
+  assert.ok(ui.projection.textContent.includes('Raw sum for this site and orbital: '+trace.sourceGroup.rawSum));
+  assert.match(ui.projection.textContent,/Completeness is unverified/);
+  const saved=JSON.parse(await resolveObjectURL(ui.save.href).text());
+  assert.deepEqual(saved.expected.sourceGroup,receipt.expected.sourceGroup);
+  slice.sourceIndices.bands[0]=16;
+  const split=await show();
+  assert.equal(split.sourceGroup.rawSum,null);
+  assert.match(ui.projection.textContent,/raw projection 2.2.*Group sum withheld/);
+  assert.doesNotMatch(ui.projection.textContent,/Raw sum for this site/);
+  ui.point.value='0';
+  await ui.point.events.change();
+  assert.equal(ui.result.hidden,true);
+  assert.equal(ui.trace.textContent,'');
+  assert.equal(ui.projection.textContent,'');
+});
+
 test('switches calculations without carrying the previous phase or accepting its receipt',async t=>{
   const ui=panel(t);
   const first=files();

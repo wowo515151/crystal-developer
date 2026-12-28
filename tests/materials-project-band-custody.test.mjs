@@ -23,6 +23,16 @@ function fixture(projected=true,mapped=false) {
   }
   return {expected,selection:{spin:'nonpolarized',bandIndex:0,kIndex:0,siteId:projected?'site-1':null,orbital:projected?'s':null},sourceText,sourceRecordText:'source record',methodRecordText:'method record',rightsRecordText:'rights record'};
 }
+test('a group with missing members cannot acquire a total or disclose raw weights in the custody receipt',async()=>{
+  const request=fixture();
+  request.expected.sourceGroup={groupId:'doublet',spin:'nonpolarized',kIndex:0,siteIndex:4,orbitalIndex:0,
+    multiplicity:2,members:[{bandIndex:0,energyEV:1,rawValue:0.25},{bandIndex:1,energyEV:1,rawValue:0.35}]};
+  const result=await inspectMaterialsProjectBandsWithCustody(request);
+  assert.equal(result.groupReview,'withheld');
+  assert.equal(result.sourceVerified,false);
+  assert.doesNotMatch(JSON.stringify(result),/doublet|0\.25|0\.35|members|rawSum/);
+});
+
 test('custody binds exact records and returns a minimal full-control receipt',async()=>{
   const result=await inspectMaterialsProjectBandsWithCustody(fixture());
   assert.equal(result.status,'full-raw-control');assert.equal(result.custody.sourceSHA256,sha('source record'));

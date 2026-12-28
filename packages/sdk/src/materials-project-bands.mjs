@@ -49,6 +49,53 @@ function sourcePosition(data, selection, siteIndex, orbitalIndex) {
   };
 }
 
+// Check the declared group at one original occurrence and one fixed site/orbital.
+// No enlargement by coordinates, combining spin channels, or normalization.
+function reviewSourceGroup(input,data,comparison,key,selection,site,orbital) {
+  const group=object(input,['groupId','spin','kIndex','siteIndex','orbitalIndex','multiplicity','members']);
+  const point=comparison.sourcePosition;
+  check(label(group.groupId) && Number.isSafeInteger(group.multiplicity) && group.multiplicity>=2 &&
+    group.multiplicity<=256 && sized(group.members,group.multiplicity));
+  check(point && comparison.matchedSourcePoint && comparison.matchedSourceChecks &&
+    comparison.matchedProjectorDefinition && point.spin===group.spin && point.kIndex===group.kIndex &&
+    point.siteIndex===group.siteIndex && point.orbitalIndex===group.orbitalIndex,'STALE_SELECTION');
+  const local = new Map(data.sourceIndices.bands.map((source,index)=>[source,index]));
+  const seen = new Set(), mapped = [];
+  const k = selection.kIndex, toleranceEV = 1e-6;
+  let minEV=Infinity, maxEV=-Infinity;
+  for (const member of group.members) {
+    object(member,['bandIndex','energyEV','rawValue']);
+    check(Number.isSafeInteger(member.bandIndex) && member.bandIndex>=0 && !seen.has(member.bandIndex) &&
+      Number.isFinite(member.energyEV) && Number.isFinite(member.rawValue));
+    seen.add(member.bandIndex);
+    minEV=Math.min(minEV,member.energyEV);
+    maxEV=Math.max(maxEV,member.energyEV);
+    if (!local.has(member.bandIndex)) continue;
+    const band=local.get(member.bandIndex);
+    check(data.bands[key][band][k]===member.energyEV &&
+      data.projections[key][band][k][orbital][site]===member.rawValue,'STALE_SELECTION');
+    mapped.push({sourceBandIndex:member.bandIndex,bandIndex:band,energyEV:member.energyEV,rawValue:member.rawValue});
+  }
+  check(seen.has(point.bandIndex),'STALE_SELECTION');
+  const result={groupId:group.groupId,declared:group.multiplicity,matched:mapped.length,
+    intervalEV:[minEV,maxEV],toleranceEV,rawSum:null,completenessVerified:false};
+  const withhold=reason=>({...result,status:'withheld',reason});
+  if (mapped.length!==group.multiplicity) return withhold('MISSING_GROUP_MEMBER');
+  if (maxEV-minEV>toleranceEV) return withhold('GROUP_SPAN_TOO_WIDE');
+  if (data.bands[key].some((row,index)=>!seen.has(data.sourceIndices.bands[index]) &&
+      row[k]>=minEV-toleranceEV && row[k]<=maxEV+toleranceEV)) return withhold('NEARBY_BAND_OUTSIDE_GROUP');
+  if (data.siteIds.length===data.orbitals.length) {
+    const table=data.projections[key][selection.bandIndex][k];
+    if (!comparison.matchedSourceChecks.some(row=>table[row.siteIndex][row.orbitalIndex]!==row.rawValue))
+      return withhold('AMBIGUOUS_PROJECTION_ORDER');
+  }
+  // Use a fixed original order so a reordered slice cannot change the arithmetic.
+  mapped.sort((a,b)=>a.sourceBandIndex-b.sourceBandIndex);
+  const rawSum=mapped.reduce((sum,row)=>sum+row.rawValue,0);
+  if (!Number.isFinite(rawSum)) return withhold('NONFINITE_GROUP_SUM');
+  return {...result,status:'declared-group-only',members:mapped,rawSum};
+}
+
 // A bounded plain-data export, never an object decoder, evaluator or provider client.
 export async function inspectMaterialsProjectBands(request,signal) {
   active(signal);
@@ -56,7 +103,7 @@ export async function inspectMaterialsProjectBands(request,signal) {
   const {expected,sourceText,selection} = object(JSON.parse(JSON.stringify(request)),
     ['expected','sourceText','selection']);
   const receiptKeys = ['methodSHA256','sourceSHA256','rightsSHA256'];
-  const optional = [...receiptKeys,'sourceChecks','sourcePoint','projectorDefinition','inspectionSHA256'];
+  const optional = [...receiptKeys,'sourceChecks','sourcePoint','sourceGroup','projectorDefinition','inspectionSHA256'];
   object(expected,['materialId','taskId','structureSHA256','exportSHA256',...optional],optional);
   check(validIdentifier(expected.materialId,true) && validIdentifier(expected.taskId,false));
   hash(expected.structureSHA256);
@@ -153,6 +200,9 @@ export async function inspectMaterialsProjectBands(request,signal) {
     check(rows[0].rawValue!==rows[1].rawValue &&
       rows.some(row=>row.siteIndex===siteIndex && row.orbitalIndex===orbitalIndex));
     comparison.matchedSourceChecks = rows;
+  }
+  if (Object.hasOwn(expected,'sourceGroup')) {
+    comparison.sourceGroup=reviewSourceGroup(expected.sourceGroup,data,comparison,key,selection,siteIndex,orbitalIndex);
   }
   const {bands,projections,kpoints,sourceIndices,...identity} = data;
   const reading={ identity, ...comparison, exportSHA256:expected.exportSHA256, selection, bandCount, pointCount,

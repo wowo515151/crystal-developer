@@ -62,6 +62,134 @@ function mappedSlice(projected=true) {
   return request;
 }
 
+function groupedSlice(edit=()=>{}) {
+  const request=mappedSlice();
+  const data=JSON.parse(request.sourceText);
+  data.bands[1][0][2]=2;
+  data.projectorDefinition='Synthetic overlapping basis';
+  const group={groupId:'test-doublet',spin:'nonpolarized',kIndex:58,siteIndex:9,orbitalIndex:3,
+    multiplicity:2,members:[{bandIndex:14,energyEV:2,rawValue:2.2},{bandIndex:10,energyEV:2,rawValue:1.2}]};
+  edit(data,group);
+  request.expected.sourceGroup=group;
+  request.expected.projectorDefinition=data.projectorDefinition;
+  request.expected.sourceChecks=[
+    {siteId:'site-3',siteIndex:2,sourceSiteIndex:9,orbital:'px',orbitalIndex:1,sourceOrbitalIndex:3,energyEV:2,rawValue:2.2},
+    {siteId:'site-2',siteIndex:1,sourceSiteIndex:2,orbital:'s',orbitalIndex:0,sourceOrbitalIndex:0,energyEV:2,rawValue:0.5}
+  ];
+  request.sourceText=JSON.stringify(data);
+  request.expected.exportSHA256=sha(request.sourceText);
+  return request;
+}
+
+test('declared doublet follows the original row order and keeps every unnormalized value across SDK, agent and command',async t=>{
+  const request=groupedSlice();
+  const result=await inspect(request);
+  assert.equal(result.sourceGroup.status,'declared-group-only');
+  assert.equal(result.sourceGroup.completenessVerified,false);
+  assert.deepEqual(result.sourceGroup.members.map(row=>[row.sourceBandIndex,row.bandIndex,row.rawValue]),[[10,0,1.2],[14,1,2.2]]);
+  assert.equal(result.sourceGroup.rawSum,1.2+2.2);
+  assert.equal(result.projection.rawValue,2.2);
+  assert.equal(result.omittedWeight,null);
+  assert.equal(result.normalized,false);
+  assert.equal(result.stateDensity,null);
+  assert.equal(result.modelAdmissionCount,0);
+  assert.equal(result.includedInJarvisReference,false);
+  assert.deepEqual((await wire(request)).value,result);
+  const root=mkdtempSync(join(tmpdir(),'mp-group-'));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const path=join(root,'group.json');
+  writeFileSync(path,JSON.stringify({expected:request.expected,selection:request.selection}),{flag:'wx'});
+  const run=cli(['inspect',path],request.sourceText);
+  assert.equal(run.status,0,run.stderr);
+  assert.deepEqual(JSON.parse(run.stdout),result);
+  const saved=structuredClone(request);
+  saved.expected.inspectionSHA256=result.inspectionSHA256;
+  saved.expected.sourceGroup.groupId='different-declaration';
+  assert.equal((await wire(saved)).error.code,'STALE_SELECTION');
+});
+
+test('withholds every incomplete or split group total while retaining the selected site entry',async()=>{
+  for (const [reason,edit] of [
+    ['MISSING_GROUP_MEMBER',data=>{data.sourceIndices.bands[0]=8;}],
+    ['GROUP_SPAN_TOO_WIDE',(data,group)=>{data.bands[1][0][2]=group.members[1].energyEV=2.000003;}],
+    ['NEARBY_BAND_OUTSIDE_GROUP',data=>{
+      data.sourceIndices.bands.push(17);
+      data.bands[1].push([-3,-2,2.0000002]);
+      data.projections[1].push(data.projections[1][0]);
+    }]
+  ]) {
+    const result=await inspect(groupedSlice(edit));
+    assert.equal(result.sourceGroup.status,'withheld');
+    assert.equal(result.sourceGroup.reason,reason);
+    assert.equal(result.sourceGroup.rawSum,null);
+    assert.equal(Object.hasOwn(result.sourceGroup,'members'),false);
+    assert.equal(result.energyEV,2);
+    assert.equal(result.projection.rawValue,2.2);
+    assert.equal(result.omittedWeight,null);
+  }
+});
+
+test('group review keeps the selected spin channel and rejects a nearby extra row beyond the last energy',async()=>{
+  const request=groupedSlice(data=>{
+    data.spin='collinear';
+    data.bands[-1]=structuredClone(data.bands[1]);
+    data.projections[-1]=structuredClone(data.projections[1]);
+    data.projections[1][0][2][1][2]=91;
+    data.projections[1][1][2][1][2]=92;
+  });
+  request.expected.sourcePoint.spin=request.expected.sourceGroup.spin=request.selection.spin='down';
+  assert.equal((await inspect(request)).sourceGroup.rawSum,1.2+2.2);
+  request.expected.sourceGroup.spin='up';
+  assert.equal((await wire(request)).error.code,'STALE_SELECTION');
+  const boundary=await inspect(groupedSlice((data,group)=>{
+    data.bands[1][0][2]=group.members[1].energyEV=2.0000008;
+    data.sourceIndices.bands.push(19);
+    data.bands[1].push([-4,-4,2.0000015]);
+    data.projections[1].push(data.projections[1][0]);
+  }));
+  assert.equal(boundary.sourceGroup.reason,'NEARBY_BAND_OUTSIDE_GROUP');
+  assert.equal(boundary.sourceGroup.rawSum,null);
+});
+
+test('withdraws the sum for ambiguous square controls or overflowing raw projections',async()=>{
+  const ambiguous=groupedSlice(data=>{
+    data.siteIds.shift();
+    data.sourceIndices.sites.shift();
+    for(const points of data.projections[1])
+      for(const orbitals of points) for(const sites of orbitals) sites.shift();
+  });
+  ambiguous.expected.sourceChecks[0].siteIndex=1;
+  ambiguous.expected.sourceChecks[1].siteIndex=0;
+  const square=await inspect(ambiguous);
+  assert.equal(square.sourceGroup.reason,'AMBIGUOUS_PROJECTION_ORDER');
+  assert.equal(square.sourceGroup.rawSum,null);
+  const large=groupedSlice((data,group)=>{
+    for(const row of group.members) {
+      row.rawValue=Number.MAX_VALUE;
+      data.projections[1][data.sourceIndices.bands.indexOf(row.bandIndex)][2][1][2]=row.rawValue;
+    }
+  });
+  large.expected.sourceChecks[0].rawValue=Number.MAX_VALUE;
+  const overflow=await inspect(large);
+  assert.equal(overflow.sourceGroup.reason,'NONFINITE_GROUP_SUM');
+  assert.equal(overflow.sourceGroup.rawSum,null);
+});
+
+test('source group binds original site, orbital, spin, occurrence, method pins, and both raw entries',async()=>{
+  for (const edit of [
+    r=>r.expected.sourceGroup.kIndex=12, r=>r.expected.sourceGroup.spin='down',
+    r=>r.expected.sourceGroup.siteIndex=2, r=>r.expected.sourceGroup.orbitalIndex=0,
+    r=>r.expected.sourceGroup.members[1].rawValue=1.1, r=>r.expected.sourceGroup.members[1].energyEV=1,
+    r=>r.expected.sourceGroup.members[1].bandIndex=14, r=>r.expected.sourceGroup.multiplicity=3,
+    r=>delete r.expected.sourcePoint, r=>delete r.expected.sourceChecks,
+    r=>delete r.expected.projectorDefinition, r=>delete r.expected.methodSHA256
+  ]) {
+    const request=groupedSlice();
+    edit(request);
+    assert.equal((await wire(request)).ok,false);
+  }
+});
+
 const command=fileURLToPath(new URL('../apps/headless/commands/materials-project-bands.mjs',import.meta.url));
 function cli(args,input) {
   const result=spawnSync(process.execPath,[command,...args],{input,encoding:'utf8',timeout:5000,

@@ -65,7 +65,7 @@ export async function compareMaterialsProjectSourceRow(request,signal) {
 async function inspectWithPoint(request,signal) {
   if(signal?.aborted) fail('CANCELLED');
   const input=snapshot(request,['expected','selection','sourceText','sourceRecordText','methodRecordText','rightsRecordText']);
-  const expected=snapshot(input.expected,['materialId','taskId','structureSHA256','exportSHA256','sourceSHA256','methodSHA256','rightsSHA256','sourcePoint','sourceChecks','projectorDefinition','inspectionSHA256']);
+  const expected=snapshot(input.expected,['materialId','taskId','structureSHA256','exportSHA256','sourceSHA256','methodSHA256','rightsSHA256','sourcePoint','sourceChecks','sourceGroup','projectorDefinition','inspectionSHA256']);
   const sourceText=text(input.sourceText), sourceRecordText=text(input.sourceRecordText),
     methodRecordText=text(input.methodRecordText), rightsRecordText=text(input.rightsRecordText);
   const pins={sourceSHA256:await sha256Text(sourceRecordText),methodSHA256:await sha256Text(methodRecordText),rightsSHA256:await sha256Text(rightsRecordText)};
@@ -84,6 +84,7 @@ async function inspectWithPoint(request,signal) {
       bandIndex:inspected.sourcePosition.bandIndex,kIndex:inspected.sourcePosition.kIndex}):null,
     exportSHA256:inspected.exportSHA256,inspectionSHA256:inspected.inspectionSHA256,
     originalPoint:inspected.matchedSourcePoint?'matched':'unavailable-not-supplied',
+    ...(inspected.sourceGroup ? { groupReview:inspected.sourceGroup.status } : {}),
     sourceVerified:false,rightsVerified:false,modelAdmissionCount:0,
     custody:Object.freeze(pins),projection:fullRaw?'verified-two-mapped-entries-and-definition':'unavailable-not-supplied'});
   return {receipt,sourceRecordText,point:inspected.matchedSourcePoint,checks:inspected.matchedSourceChecks,

@@ -418,6 +418,54 @@ current and structural correspondence to other sources remain unresolved.
 The reader checks array shape and the declared pins. It cannot detect
 mislabelled equal-size axes or validate the physics of a supplied export.
 
+## Inspect a declared group of nearly equal-energy bands
+
+At a degeneracy a change of basis can redistribute the individual entries.
+Keep the original group together when exporting. Supply its independent
+membership and raw values in the selection receipt at `expected.sourceGroup`.
+The reader uses the original band, site, orbital and point positions. A second
+visit to the same fractional coordinates has its own point index.
+
+For example, this fabricated receipt fragment describes two original rows of
+one task. It needs the corresponding two-band slice, a matching source point,
+the method, source and rights pins, two independent table controls and the
+matching projector description. The unedited example slice has separated
+energies and does not satisfy this receipt.
+
+```json
+{
+  "groupId": "synthetic-doublet",
+  "spin": "nonpolarized",
+  "kIndex": 58,
+  "siteIndex": 9,
+  "orbitalIndex": 3,
+  "multiplicity": 2,
+  "members": [
+    {"bandIndex": 14, "energyEV": 2, "rawValue": 2.2},
+    {"bandIndex": 10, "energyEV": 2, "rawValue": 1.2}
+  ]
+}
+```
+
+Keep the declaration with the source record. Use 2 to 256 unique original
+bands, including the selected one. Group indices are zero-based original
+indices. The result lists the local indices too. The raw sum covers this one
+site and orbital at one spin and point. The example gives 3.4 in raw units.
+Overlapping projectors can exceed one. Normalization and omitted weight
+remain unavailable.
+
+The SDK, agent, local command and workbench use the same checks. A missing
+exported member, an energy span above 0.000001 eV, an additional band in the
+slice within that tolerance of the interval, ambiguous square axes or a
+nonfinite total withholds the sum. The selected entry remains readable.
+An incompatible receipt or a changed supplied member fails inspection. The
+tolerance is a consistency rule for this reader. Exact agreement with supplied
+entries cannot establish the full source spectrum, a physical degeneracy,
+source authenticity, rights or transport eligibility. The result keeps
+`completenessVerified: false`. Saved selections retain the declaration, so
+review the member data before sharing them. The minimal custody receipt
+reports group status only.
+
 ## Offline record custody helper
 
 `packages/sdk/src/materials-project-band-custody.mjs` exports the standalone

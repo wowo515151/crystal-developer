@@ -435,9 +435,9 @@
     },
     {
       "path": "apps/web/owned-workbench/band-slice-view.mjs",
-      "gitBlob": "534df514c3b16daaca76ab5ee69d0eca45b7fea8",
-      "sha256": "6e3bc4b3824742cfccc6b1320b37f550a17b9bb28c4ac713c5b7491fcc94c240",
-      "bytes": 13489
+      "gitBlob": "7248c9ddecd6d5c29188fb3e57bbecfa5d3314fb",
+      "sha256": "99acc0cde5660c3d37209df4a480b759602db613d5abd5acaae7bfa3d515a999",
+      "bytes": 14332
     },
     {
       "path": "apps/web/owned-workbench/cod-crystal-lookup.mjs",
@@ -2547,9 +2547,9 @@
     },
     {
       "path": "packages/sdk/src/materials-project-bands.mjs",
-      "gitBlob": "b23cabbdf98c15a67dcbe71a803bfa4d83a946b8",
-      "sha256": "d1879285d41a7c96d1758a498b801924a5a157e6b3eaf14b85706b4942f9fa30",
-      "bytes": 11213
+      "gitBlob": "621af9c383f42d400bc3fe53c44121f990503192",
+      "sha256": "06bbee8022e3d16466b10069bf3d1e4ec0c2bc859c17bee11352f9289775bf76",
+      "bytes": 14490
     },
     {
       "path": "packages/sdk/src/materials-project-projection-order.mjs",
@@ -2781,8 +2781,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "bcaa7ae1256fe02d80ae4f4a5590055070a1e9a3",
-      "sha256": "d7b094477b8e8c30b9cb0518dd91f12cc275f9c602e5f68c07a2b5f87fcdef3c",
+      "gitBlob": "e1b144b378b9339da4129ce846f7e5211852662f",
+      "sha256": "4e2925487d1ab3537dfd840e2752a441fdb41dc45878f7943538df4b138b6914",
       "bytes": 73006
     },
     {
