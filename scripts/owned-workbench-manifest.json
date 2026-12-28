@@ -707,7 +707,7 @@
     },
     {
       "path": "packages/chains/src/chain-executor.ts",
-      "sha256": "34f4f1926e7c5c5baf7c251cbb8ccec58bf80dc7cb4981d1aafd40095fa58094"
+      "sha256": "7584de5f05fd8d72a53c0144b74e6f91cf2c14d9fbd41add850798c4b107b8d1"
     },
     {
       "path": "packages/chains/src/discovery-attrition.mjs",

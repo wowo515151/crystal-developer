@@ -45,6 +45,20 @@ exit after settlement but before this final write can lose unobserved terminal w
 Work without a confirmed checkpoint runs again only with authorization. Choose
 repeatable operators. An interrupted external side effect needs independent
 reconciliation.
+
+When the total artifact limit can bind, the executor retains successful
+results in the admitted topological order. For example, if two independent
+outputs each need the entire allowance, the first planned node keeps its
+output even when the second finishes first. The other returns
+`RESOURCE_LIMIT` without an artifact or receipt. Its dependent nodes skip.
+A failed node spends no retained bytes, so a smaller later output can still fit.
+
+At most one concurrency window of candidates can wait for this decision.
+An operator releases its native slot when its work settles. The run deadline
+also covers the wait for earlier results. Cancellation discards waiting
+candidates. A callback still running after cancellation occupies its slot
+through settlement. When the per-node limits guarantee every result fits,
+independent branches publish as they finish.
 The returned `terminalRetention` is `stored`, `not-needed`, `unconfirmed`,
 `bounded-overflow`, `timed-out` or `cancelled`. A bounded overflow keeps the accepted settlement
 available and reports that terminal retention exceeded the checkpoint reader's

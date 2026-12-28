@@ -110,12 +110,23 @@ async function executeGraph<D extends GraphDefinition, I, V extends 1 | 2>(plan:
   const scheduler = new NativeScheduler({ concurrency: plan.definition.limits.concurrency, maxQueued: plan.definition.limits.maxNodes });
   const nodes = new Map<string, D['nodes'][number]>(plan.definition.nodes.map(node => [node.id, node as D['nodes'][number]] as const));
   const pending = new Map<string, Promise<ChainNodeState>>();
+  // If every legal result fits, publish independently as soon as work finishes.
+  // Otherwise allow one concurrency window of candidates in the admitted
+  // topological order. Waiting for retention never occupies a native slot.
+  const width = plan.definition.limits.concurrency;
+  const order = [...plan.order];
+  const totalLimit = bounds?.maxTotalArtifactBytes ?? Infinity;
+  const ordered = bounds && bounds.maxArtifactBytes * order.length > totalLimit;
+  const positions = new Map(order.map((id,index) => [id,index] as const));
   function run(key: string): Promise<ChainNodeState> {
     const prior = pending.get(key); if (prior) return prior;
     const node = nodes.get(key)!;
-    const task = (async (): Promise<ChainNodeState> => {
+    const position = positions.get(key)!;
+    let artifactBytes = 0;
+    const candidate = (async (): Promise<ChainNodeState> => {
       const parents: Record<string, ChainNodeState> = Object.create(null);
       await Promise.all(dependencies(node).map(async edge => { parents[edge.port] = await run(edge.node); }));
+      if (ordered && position >= width) await pending.get(order[position - width]);
       checkDeadline();
       if (runSignal.aborted) return stoppedResult(key);
       if (Object.values(parents).some(parent => parent.status !== 'succeeded')) return { id: key, status: 'skipped', code: 'DEPENDENCY_FAILED' };
@@ -142,7 +153,7 @@ async function executeGraph<D extends GraphDefinition, I, V extends 1 | 2>(plan:
             const artifactLimits = bounds ? { maxBytes: bounds.maxArtifactBytes,
               maxDepth: bounds.maxArtifactDepth, maxNodes: 20000, maxArrayLength: 1024, maxProperties: 64 }
               : { maxBytes: 16777216, maxDepth: 64, maxNodes: 100000, maxArrayLength: 100000, maxProperties: 4096 };
-            const bytes = inspectJson(outcome, artifactLimits).bytes;
+            artifactBytes = inspectJson(outcome, artifactLimits).bytes;
             // Capture before hashing yields to WebCrypto. An operator may keep
             // and mutate its returned objects after its promise resolves.
             const captured = JSON.parse(canonical({ value: outcome.value, receipt: outcome.receipt })) as {
@@ -151,11 +162,6 @@ async function executeGraph<D extends GraphDefinition, I, V extends 1 | 2>(plan:
             const { value, receipt } = captured;
             inspectJson(captured, artifactLimits);
             const sha256 = await hash(value); check();
-            if (bounds) {
-              if (bytes > bounds.maxTotalArtifactBytes - retainedBytes)
-                throw Object.assign(new Error('Retained output budget exceeded'), { code: 'RESOURCE_LIMIT' });
-              retainedBytes += bytes;
-            }
             return freezeChain({ id: key, status: 'succeeded' as const, artifact: { sha256, value }, receipt });
           };
           const options = { runId: plan.definition.id + ':' + key, signal: taskSignal, timeoutMs: plan.definition.limits.timeoutMs };
@@ -170,10 +176,22 @@ async function executeGraph<D extends GraphDefinition, I, V extends 1 | 2>(plan:
         return { id: key, status: code === 'CANCELLED' ? 'cancelled' : code === 'TIMED_OUT' ? 'timed-out' : 'failed', code };
       }
     })();
+    // Failed and skipped rows also participate in the frontier. Otherwise a
+    // fast failure between two successes could let a later result jump ahead.
+    const task = ordered ? candidate.then(async (result): Promise<ChainNodeState> => {
+      if (position > 0) await pending.get(order[position - 1]);
+      checkDeadline();
+      if (runSignal.aborted) return stoppedResult(key);
+      if (result.status !== 'succeeded') return result;
+      if (artifactBytes > totalLimit - retainedBytes)
+        return { id: key, status: 'failed', code: 'RESOURCE_LIMIT' };
+      retainedBytes += artifactBytes;
+      return result;
+    }) : candidate;
     pending.set(key, task); return task;
   }
   let results: ChainNodeState[];
-  try { results = await Promise.all(plan.order.map(run)); }
+  try { results = await Promise.all(order.map(run)); }
   finally {
     clearTimeout(deadline); signal?.removeEventListener('abort', cancel);
     scheduler.close();
@@ -205,6 +223,6 @@ export function executePlannedMultiChain<D extends MultiChainDefinition, I>(plan
   invoke: (node: D['nodes'][number], parents: Record<string, ChainNodeState>, signal: AbortSignal) => Promise<{ value: unknown; receipt: unknown }>,
   signal?: AbortSignal, nativeScheduler: NativeScheduler = sharedScheduler) {
   return executeGraph(plan, 2, node => node.bindings.flatMap(binding => 'node' in binding
-    ? [{ port: binding.port, node: binding.node }] : []), invoke, signal, nativeScheduler, plan.definition.limits);
+    ? [{ port: binding.port, node: binding.node }] : []), invoke, signal, nativeScheduler, { ...plan.definition.limits });
 }
 
