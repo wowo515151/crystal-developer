@@ -37,6 +37,8 @@ Each output returns a stable route ID, human label, units or an explicit unknown
 
 The retained candidate rows expose only exact record identity and filename-index metadata. Archives remain unopened, unstaged and not passed to a solver. Member rights and orbital evidence are unverified; model admission remains zero. No archive acquisition, candidate-ID substitution, formula-based fallback, or remote request occurs. A missing exact ID remains missing even if another record has the same formula.
 
+For aggregate support, run `node scripts/generate-retained-electronic-discovery-cohort.mjs --support-counts`. This mode uses the same retained report and emits only a fixed set of non-negative safe-integer counts: retained records, distinct structures, the two cohort sizes, interface invocations, withheld candidates, calculation-bound products, model admissions, opened archive members and verified reuse rights. It emits no record rows, identities, composition labels, filenames, paths, digests or provider text. The default command keeps its existing detailed report. An unknown option exits with usage only; a support-count failure exits with a fixed generic error and never prints the detailed report.
+
 Input is limited to 4 KiB JSON, depth 6, 80 nodes, and 64-character filters. The agent envelope is limited to 8 KiB and results to 128 KiB. Unknown keys and output IDs are rejected. Cancellation is honored before and after retained catalogue inspection.
 
 No physical, rights, archive, solver, browser, hosted, or production qualification follows from this discovery API.

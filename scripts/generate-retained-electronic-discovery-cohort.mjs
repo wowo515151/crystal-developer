@@ -195,5 +195,49 @@ export async function buildRetainedElectronicDiscoveryReport() {
   };
 }
 
+const supportCountFields = Object.freeze([
+  ['retainedRecords', report => report.source.recordCount],
+  ['distinctStructures', report => report.source.distinctStructureCount],
+  ['cohortOnePositions', report => report.cohorts.counts[0]],
+  ['cohortTwoPositions', report => report.cohorts.counts[1]],
+  ['interfaceInvocations', report => report.interfaceCounts.invocationPositions],
+  ['withheldCandidates', report => report.coverageFunnel.exactFilenameMatchesWithheld],
+  ['calculationBoundProductsAvailable', report => report.coverageFunnel.calculationBoundBandsAndPerStateProjectionsAvailable],
+  ['modelAdmissions', report => report.coverageFunnel.modelAdmissionCount],
+  ['archiveMembersOpened', report => report.coverageFunnel.archiveMembersOpened],
+  ['reuseRightsVerified', report => report.coverageFunnel.reuseRightsVerified]
+]);
+
+export function projectRetainedElectronicDiscoverySupportCounts(report) {
+  const counts = {};
+  for (const [name, select] of supportCountFields) {
+    const value = select(report);
+    if (!Number.isSafeInteger(value) || value < 0)
+      throw new TypeError('Aggregate support counts unavailable.');
+    counts[name] = value;
+  }
+  return counts;
+}
+
+async function runCli(args) {
+  if (args.length === 0) {
+    process.stdout.write(JSON.stringify(await buildRetainedElectronicDiscoveryReport(),null,2)+'\n');
+    return;
+  }
+  if (args.length !== 1 || args[0] !== '--support-counts') {
+    process.stderr.write('Usage: generate-retained-electronic-discovery-cohort.mjs [--support-counts]\n');
+    process.exitCode = 2;
+    return;
+  }
+  try {
+    const report = await buildRetainedElectronicDiscoveryReport();
+    const counts = projectRetainedElectronicDiscoverySupportCounts(report);
+    process.stdout.write(JSON.stringify(counts,null,2)+'\n');
+  } catch {
+    process.stderr.write('Aggregate support counts unavailable.\n');
+    process.exitCode = 1;
+  }
+}
+
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href===import.meta.url)
-  process.stdout.write(JSON.stringify(await buildRetainedElectronicDiscoveryReport(),null,2)+'\n');
+  await runCli(process.argv.slice(2));
