@@ -26,6 +26,7 @@ test('custody binds exact records and returns a minimal full-control receipt',as
   const result=await inspectMaterialsProjectBandsWithCustody(fixture());
   assert.equal(result.status,'full-raw-control');assert.equal(result.custody.sourceSHA256,sha('source record'));
   assert.equal(result.originalPoint,'matched');assert.equal(result.sourceVerified,false);
+  assert.deepEqual(result.sourcePosition,{spin:'nonpolarized',bandIndex:0,kIndex:0});
   assert.equal(result.rightsVerified,false);assert.equal(result.modelAdmissionCount,0);
   assert.equal('sourceRecordText' in result,false);assert.equal('rawValue' in result,false);assert.equal(JSON.stringify(result).includes('source record'),false);
 });
@@ -62,6 +63,7 @@ test('energy-only is explicit and does not claim raw projection control',async()
   assert.equal(result.originalPoint,'unavailable-not-supplied');
   const mapped=await inspectMaterialsProjectBandsWithCustody(fixture(false,true));
   assert.equal(mapped.originalPoint,'matched');assert.equal(mapped.status,'energy-only');
+  assert.deepEqual(mapped.sourcePosition,{spin:'nonpolarized',bandIndex:0,kIndex:0});
 });
 
 test('full raw custody requires an independent original point and nonblank exact records',async()=>{

@@ -33,6 +33,8 @@ export async function inspectMaterialsProjectBandsWithCustody(request,signal) {
   return Object.freeze({schema:'mp-band-custody-receipt@1',status:fullRaw?'full-raw-control':'energy-only',
     identity:Object.freeze({materialId:inspected.identity.materialId,taskId:inspected.identity.taskId,
       structureSHA256:inspected.identity.structureSHA256}),selection:Object.freeze({...inspected.selection}),
+    sourcePosition:inspected.sourcePosition?Object.freeze({spin:inspected.sourcePosition.spin,
+      bandIndex:inspected.sourcePosition.bandIndex,kIndex:inspected.sourcePosition.kIndex}):null,
     exportSHA256:inspected.exportSHA256,inspectionSHA256:inspected.inspectionSHA256,
     originalPoint:inspected.matchedSourcePoint?'matched':'unavailable-not-supplied',
     sourceVerified:false,rightsVerified:false,modelAdmissionCount:0,

@@ -41,6 +41,21 @@ function makeEnergyOnly(paths) {
   writeFileSync(paths[0],JSON.stringify(receipt));writeFileSync(paths[1],sourceText);
 }
 function requireText(path){return readFileSync(path,'utf8');}
+function prepareRepeatedEndpointPair(firstPaths,secondPaths) {
+  const source=JSON.parse(requireText(firstPaths[1]));
+  source.kpoints.push([...source.kpoints[0]]);
+  source.bands['1'][0].push(source.bands['1'][0][0]);
+  source.projections['1'][0].push(source.projections['1'][0][0].map(row=>[...row]));
+  source.sourceIndices.kpoints=[4,58];
+  const sourceText=JSON.stringify(source);
+  for(const [paths,localIndex,sourceIndex] of [[firstPaths,0,4],[secondPaths,1,58]]) {
+    const receipt=JSON.parse(requireText(paths[0]));
+    receipt.expected.exportSHA256=sha(sourceText);
+    receipt.expected.sourcePoint.kIndex=sourceIndex;
+    receipt.selection.kIndex=localIndex;
+    writeFileSync(paths[0],JSON.stringify(receipt));writeFileSync(paths[1],sourceText);
+  }
+}
 function transposeAndRepinDiagonalWitness(paths) {
   const receipt=JSON.parse(requireText(paths[0]));
   const source=JSON.parse(requireText(paths[1]));
@@ -79,7 +94,7 @@ test('paired custody retains both synthetic projected and energy-only results wi
   const result=run(['--pair',...a.paths,...b.paths]);assert.equal(result.status,0,result.stderr);
   const pair=JSON.parse(result.stdout);assert.deepEqual(pair.phases.map(x=>x.status),['inspected','inspected'],result.stdout);
   assert.equal(pair.phases[0].value.status,'full-raw-control');assert.equal(pair.phases[1].value.status,'energy-only');
-  assert.deepEqual(pair.reuse,{source:true,structure:true,phaseIdentity:'not-established',physicalComparison:'not-performed'});
+  assert.deepEqual(pair.reuse,{source:true,structure:true,sameInspection:false,sameSelection:false,sameMappedOccurrence:null});
   for(const text of ['synthetic source record','synthetic method record','synthetic rights record'])assert.equal(result.stdout.includes(text),false);
   assert.equal(result.stdout.includes(a.paths[0]),false);
 });
@@ -101,10 +116,28 @@ test('source and structure reuse are independent even under identical task label
       const pair = JSON.parse(result.stdout);
       assert.deepEqual(pair.phases.map(row => row.status), ['inspected', 'inspected']);
       assert.deepEqual(pair.reuse, {
-        source, structure, phaseIdentity: 'not-established', physicalComparison: 'not-performed',
+        source, structure, sameInspection: source&&structure, sameSelection: true,
+        sameMappedOccurrence: source&&structure,
       });
     }
   }
+});
+
+test('paired custody distinguishes identical inspections from distinct mapped repeated endpoints',t=>{
+  const root=mkdtempSync(join(tmpdir(),'band-custody-occurrences-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const aroot=join(root,'a'),broot=join(root,'b');mkdirSync(aroot);mkdirSync(broot);
+  const a=writeFixture(aroot),b=writeFixture(broot);
+  let result=run(['--pair',...a.paths,...a.paths]);assert.equal(result.status,0,result.stderr);
+  let pair=JSON.parse(result.stdout);
+  assert.deepEqual(pair.reuse,{source:true,structure:true,sameInspection:true,sameSelection:true,sameMappedOccurrence:true});
+
+  prepareRepeatedEndpointPair(a.paths,b.paths);
+  assert.equal(requireText(a.paths[1]),requireText(b.paths[1]));
+  result=run(['--pair',...a.paths,...b.paths]);assert.equal(result.status,0,result.stderr);
+  pair=JSON.parse(result.stdout);
+  assert.deepEqual(pair.reuse,{source:true,structure:true,sameInspection:false,sameSelection:false,sameMappedOccurrence:false});
+  assert.deepEqual(pair.phases.map(phase=>phase.value.sourcePosition.kIndex),[4,58]);
+  assert.deepEqual(pair.phases.map(phase=>phase.value.selection.kIndex),[0,1]);
 });
 
 test('paired custody keeps a successful sibling when the other set is stale or over its own budget',t=>{

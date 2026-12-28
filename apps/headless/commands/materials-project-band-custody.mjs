@@ -74,10 +74,24 @@ try {
     if(summary) process.stdout.write(JSON.stringify({phases})+'\n');
     else {
       const [a,b]=phases;
-      const reuse={source:null,structure:null,phaseIdentity:'not-established',physicalComparison:'not-performed'};
+      const reuse={source:null,structure:null,sameInspection:null,sameSelection:null,sameMappedOccurrence:null};
       if(a.status==='inspected'&&b.status==='inspected') {
         reuse.source=a.value.custody.sourceSHA256===b.value.custody.sourceSHA256;
         reuse.structure=a.value.identity.structureSHA256===b.value.identity.structureSHA256;
+        reuse.sameInspection=a.value.inspectionSHA256===b.value.inspectionSHA256;
+        reuse.sameSelection=JSON.stringify(a.value.selection)===JSON.stringify(b.value.selection);
+        const first=a.value,second=b.value;
+        const firstPoint=first.originalPoint==='matched'&&first.sourcePosition;
+        const secondPoint=second.originalPoint==='matched'&&second.sourcePosition;
+        reuse.sameMappedOccurrence=firstPoint&&secondPoint
+          ? first.custody.sourceSHA256===second.custody.sourceSHA256&&
+            first.identity.materialId===second.identity.materialId&&
+            first.identity.taskId===second.identity.taskId&&
+            first.identity.structureSHA256===second.identity.structureSHA256&&
+            first.sourcePosition.spin===second.sourcePosition.spin&&
+            first.sourcePosition.bandIndex===second.sourcePosition.bandIndex&&
+            first.sourcePosition.kIndex===second.sourcePosition.kIndex
+          : null;
       }
       process.stdout.write(JSON.stringify({phases,reuse})+'\n');
     }

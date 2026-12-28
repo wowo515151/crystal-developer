@@ -378,9 +378,10 @@ definition. Without projections it returns `energy-only` and identifies
 whether the original point matched or was unavailable.
 
 The minimal custody receipt includes record digests, selected identity,
-selection, export and inspection digests, and explicit `sourceVerified: false`,
-`rightsVerified: false`, and `modelAdmissionCount: 0`. It returns no record
-bodies, paths, or raw band values. Supplied rights text is evidence only; it
+selection, mapped spin/band/point `sourcePosition` when supplied, export and
+inspection digests, and explicit `sourceVerified: false`, `rightsVerified: false`,
+and `modelAdmissionCount: 0`. It returns no record bodies, paths, or raw band
+values. Supplied rights text is evidence only; it
 does not grant permission, authorize redistribution, or admit a model.
 
 For an offline synthetic example, run this command from the `.source` root:
@@ -417,12 +418,18 @@ node apps/headless/commands/materials-project-band-custody.mjs --pair `
 
 Each group has its own one MiB aggregate input limit and is inspected through
 the same custody helper as the five-file command. The pair result keeps an
-unavailable phase beside a successful sibling. Its `reuse.source` and
-`reuse.structure` values are booleans only when both inputs were inspected;
-otherwise they are `null`. The result explicitly leaves phase identity and
-physical comparison unestablished. Two supplied tasks do not establish two
-verified physical phases. The receipt modes emit no raw record contents or
-paths, and supplied rights remain unverified evidence.
+unavailable phase beside a successful sibling. When both inputs were
+inspected, `reuse.source` and `reuse.structure` compare their supplied source
+and ordered structure digests; `reuse.sameInspection` compares the retained
+inspection digests; `reuse.sameSelection` compares the local selector fields;
+and `reuse.sameMappedOccurrence` compares the matched source, material, task,
+structure, spin, band and original point indices. The last value is `null`
+when either inspection lacks a matched original point and source map. Every reuse value is `null`
+when either inspection is unavailable. These checks distinguish identical
+supplied readings and repeated mapped point occurrences. They do not establish
+independent methods, physical phases, source authenticity, rights, or permission
+to reuse data. The receipt modes emit no raw record contents or paths, and
+supplied rights remain unverified evidence.
 
 For support logs that need to confirm only whether each input group was
 inspectable, use the opt-in summary form:
