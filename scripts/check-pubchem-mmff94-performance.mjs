@@ -552,11 +552,18 @@ function workerMatrixProbe(cohort, sampleProcessMemory = true) {
           Math.abs(row.energy - reference[i].energy)));
         const sameXYZ = warm.rows.filter((row, i) => row.xyz === reference[i].xyz).length;
         check(maxDifference <= 1e-4 && sameXYZ === jobs.length, 'REPEAT_PARITY');
+        const poolStart = result.rounds[0];
+        const poolStartMaxDifference = Math.max(...poolStart.rows.map((row, i) => Math.abs(row.energy - warm.rows[i].energy)));
+        const poolStartSameXYZ = poolStart.rows.filter((row, i) => row.xyz === warm.rows[i].xyz).length;
         repeatedWarmRounds.push({ repeat: repeat + 1, position: position + 1, slots,
           order, created: result.created, peak: result.peak, elapsedMs: warm.elapsedMs,
           poolStartMemory: result.rounds[0].memory, memory: warm.memory,
           replyMs: warm.rows.map(row => row.replyMs), held: warm.held,
-          completed: warm.rows.length, maxDifference, sameXYZ, withinTolerance: true });
+          completed: warm.rows.length, maxDifference, sameXYZ, withinTolerance: true,
+          poolStart: { elapsedMs: poolStart.elapsedMs, orderIdentity: JSON.stringify(jobs),
+            poolStartReplyMs: poolStart.rows.map(row => row.replyMs), warmReplyMs: warm.rows.map(row => row.replyMs),
+            maxEnergyDifference: poolStartMaxDifference, energyTolerance: 1e-4, sameXYZ: poolStartSameXYZ,
+            completed: poolStart.rows.length, memory: poolStart.memory ?? null } });
       }
     }
     check(repeatedWarmRounds.length === 9 &&

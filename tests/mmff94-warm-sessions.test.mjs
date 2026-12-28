@@ -7,7 +7,11 @@ function fixture(runId, offset = 0) {
   const repeatedWarmRounds = [[1,2,4], [4,1,2], [2,4,1]].flatMap((order, round) =>
     order.map((slots, position) => ({ repeat:round+1, position:position+1, slots, order,
       created:slots, peak:slots, elapsedMs:offset + slots * 10 + round, completed:8, sameXYZ:8,
-      maxDifference:0.0001, withinTolerance:true })));
+      replyMs:Array(8).fill(4),
+      maxDifference:0.0001, withinTolerance:true,
+      poolStart:{elapsedMs:offset + slots * 12 + round, orderIdentity:'["A","B","C","D","C","D","A","B"]',
+        poolStartReplyMs:Array(8).fill(3), warmReplyMs:Array(8).fill(4), maxEnergyDifference:0.00001,
+        energyTolerance:0.0001, sameXYZ:8, completed:8, memory:null} })));
   return { studyId:'fixed-batch', deviceId:'fixture-host', report:{
     runId, sourceCommit:'a'.repeat(40), buildSHA256:'b'.repeat(64), browser:'Synthetic browser',
     cohort:'example', jobs:['A','B','C','D','C','D','A','B'], baselineReplySHA256:'c'.repeat(64),
@@ -27,7 +31,28 @@ test('keeps sessions separate, recomputes balanced medians and never ranks devic
   assert.equal(compareWarmSessions(input.slice(0,2)).groups[0].medianMs,22);
   assert.equal(result.hardwareInference,false);
   assert.equal(result.throughputInference,false);
+  assert.equal(result.sessions[0].paired.length,9);
+  assert(result.sessions[0].paired.every(row=>row.status==='passed' && row.poolStartElapsedMs>0));
   assert.deepEqual(input,before);
+});
+
+test('retains legacy pair status as unknown and withholds paired time after invalid parity', () => {
+  const input=[fixture('1'),fixture('2')];
+  delete input[0].report.repeatedWarmRounds[0].poolStart;
+  input[1].report.repeatedWarmRounds[0].poolStart.sameXYZ=7;
+  const result=compareWarmSessions(input);
+  assert.equal(result.sessions[0].paired[0].status,'unknown');
+  assert.equal(result.sessions[0].paired[0].poolStartElapsedMs,null);
+  assert.equal(result.sessions[1].paired[0].status,'failed');
+  assert.equal(result.sessions[1].paired[0].poolStartElapsedMs,null);
+  assert.equal(result.sessions[1].paired[0].warmElapsedMs,null);
+  assert.equal(result.sessions[1].paired[0].memory,null);
+  const changedOrder=fixture('3');
+  changedOrder.report.repeatedWarmRounds[0].poolStart.orderIdentity='["changed"]';
+  assert.equal(compareWarmSessions([fixture('4'),changedOrder]).sessions[1].paired[0].status,'failed');
+  const drift=fixture('5');
+  drift.report.repeatedWarmRounds[0].poolStart.maxEnergyDifference=0.000099;
+  assert.equal(compareWarmSessions([fixture('6'),drift]).sessions[1].paired[0].status,'passed');
 });
 
 test('rejects mismatched scope even when warm rows look identical', () => {
@@ -50,6 +75,12 @@ test('requires bounded, distinct session identities and the exact balanced matri
   const a = fixture('2');
   a.report.repeatedWarmRounds.reverse();
   assert.throws(() => compareWarmSessions([fixture('1'),a]),{code:'INVALID_WARM_SAMPLES'});
+  const missing=fixture('3');
+  missing.report.repeatedWarmRounds.splice(4,1);
+  const partial=compareWarmSessions([fixture('4'),missing]);
+  assert.equal(partial.status,'withheld');
+  assert.equal(partial.sessions[1].summary.status,'incomplete');
+  assert.equal(partial.sessions[1].paired.length,8);
   const b = fixture('2');
   b.report.baselineReplyOrder.reverse();
   assert.throws(() => compareWarmSessions([fixture('1'),b]),/baseline order/);

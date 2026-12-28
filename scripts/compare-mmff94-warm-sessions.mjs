@@ -1,4 +1,4 @@
-import { summarizeRepeatedWarmRounds } from './summarize-mmff94-warm-samples.mjs';
+import { summarizeRepeatedWarmRounds, summarizePoolStartPairs } from './summarize-mmff94-warm-samples.mjs';
 
 function check(ok, message) {
   if (!ok) throw Object.assign(new Error(message), { code: 'INVALID_WARM_SESSIONS' });
@@ -48,6 +48,7 @@ export function compareWarmSessions(sessions) {
     const rounds = report.repeatedWarmRounds;
     check(Array.isArray(rounds) && rounds.length <= 9, 'Expected at most nine balanced warm rows.');
     const summary = summarizeRepeatedWarmRounds(rounds, scope.jobs.length);
+    const paired = summarizePoolStartPairs(rounds, scope.jobs.length, JSON.stringify(scope.jobs), scope.toleranceKcalMol);
     const issues = [];
     if (summary.status !== 'complete') issues.push('incomplete-timing');
     for (const group of summary.groups) {
@@ -57,7 +58,7 @@ export function compareWarmSessions(sessions) {
       issues.push('worker-count-mismatch');
     if (rounds.some(row => !Number.isFinite(row.maxDifference) || row.maxDifference < 0 ||
       row.maxDifference > scope.toleranceKcalMol)) issues.push('unverified-energy-parity');
-    observations.push(Object.freeze({ runId: report.runId, issues: Object.freeze(issues), summary }));
+    observations.push(Object.freeze({ runId: report.runId, issues: Object.freeze(issues), summary, paired }));
   }
 
   // Never pool partial sessions or count the three within-session repeats as independent sessions.

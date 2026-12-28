@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { summarizeRepeatedWarmRounds } from '../scripts/summarize-mmff94-warm-samples.mjs';
+import { summarizeRepeatedWarmRounds, summarizePoolStartPairs } from '../scripts/summarize-mmff94-warm-samples.mjs';
 
 const orders = [[1,2,4],[4,1,2],[2,4,1]];
 const schedule = orders.flatMap((order, repeat) => order.map((slots, position) => ({repeat:repeat+1,position:position+1,slots,order})));
 const samples = () => schedule.map((row, index) => ({...row,elapsedMs:20 + row.slots * 10 + row.repeat * 5,
-  completed:8,sameXYZ:8,withinTolerance:true,replyMs:Array(8).fill(index)}));
+  completed:8,sameXYZ:8,maxDifference:0.00001,withinTolerance:true,replyMs:Array(8).fill(index)}));
 
 test('reports count, median, nearest-rank p95 and parity by worker cohort', () => {
   const raw = samples();
@@ -56,4 +56,53 @@ test('rejects invalid, duplicate and reordered warm schedule entries', () => {
   const sparseOrder = samples();
   sparseOrder[0].order = [1,,4];
   assert.throws(() => summarizeRepeatedWarmRounds(sparseOrder,8),{code:'INVALID_WARM_SAMPLES'});
+});
+
+test('retains paired pool-start elapsed, order, replies, parity and memory as separate fields', () => {
+  const raw = samples();
+  for (const row of raw) row.poolStart = { elapsedMs: row.elapsedMs - 2, orderIdentity: '["A","B"]',
+    poolStartReplyMs: [3,4,5,6,7,8,9,10], warmReplyMs: [...row.replyMs],
+    maxEnergyDifference: 0.00001, energyTolerance: 0.0001, sameXYZ: 8, completed: 8,
+    memory: { used: 123 } };
+  const paired = summarizePoolStartPairs(raw, 8);
+  assert.equal(paired.length, 9);
+  assert(paired.every(row => row.status === 'passed' && row.poolStartElapsedMs > 0 &&
+    row.warmElapsedMs > 0 && row.orderIdentity === '["A","B"]' &&
+    row.replyDistribution.poolStart.length === 8 && row.replyDistribution.warm.length === 8 &&
+    row.energyParity.passed && row.xyzParity.passed && row.memory.used === 123));
+  const inflatedTolerance=structuredClone(raw);
+  inflatedTolerance[0].poolStart.maxEnergyDifference=0.001;
+  inflatedTolerance[0].poolStart.energyTolerance=1;
+  assert.equal(summarizePoolStartPairs(inflatedTolerance,8)[0].status,'failed');
+  assert.equal(summarizePoolStartPairs(raw,8,null,0.0001)[0].status,'passed');
+});
+
+test('withholds paired timings on energy or XYZ mismatch and leaves legacy fields unknown', () => {
+  const raw = samples();
+  raw[0].poolStart = { elapsedMs: 15, orderIdentity: '["A","B"]', poolStartReplyMs: Array(8).fill(1),
+    warmReplyMs: [...raw[0].replyMs], maxEnergyDifference: 0.2, energyTolerance: 0.0001,
+    sameXYZ: 8, completed: 8, memory: null };
+  raw[1].poolStart = { elapsedMs: 14, orderIdentity: '["A","B"]', poolStartReplyMs: Array(8).fill(1),
+    warmReplyMs: [...raw[1].replyMs], maxEnergyDifference: 0, energyTolerance: 0.0001,
+    sameXYZ: 7, completed: 8, memory: { used: 99 } };
+  delete raw[2].poolStart;
+  const paired = summarizePoolStartPairs(raw, 8);
+  assert.equal(paired[0].status, 'failed');
+  assert.equal(paired[0].poolStartElapsedMs, null);
+  assert.equal(paired[0].warmElapsedMs, null);
+  assert.equal(paired[1].poolStartElapsedMs, null);
+  assert.equal(paired[1].warmElapsedMs, null);
+  assert.equal(paired[1].memory.used, 99);
+  assert.equal(paired[2].status, 'unknown');
+  assert.equal(paired[2].poolStartElapsedMs, null);
+  assert.equal(paired[2].memory, null);
+  const disagree=structuredClone(raw);
+  disagree[3].poolStart={elapsedMs:15,orderIdentity:'["A","B"]',poolStartReplyMs:Array(8).fill(1),
+    warmReplyMs:[...disagree[3].replyMs],maxEnergyDifference:0,energyTolerance:0.0001,sameXYZ:8,completed:8};
+  disagree[3].replyMs[0]=777;
+  assert.equal(summarizePoolStartPairs(disagree,8)[3].status,'failed');
+  const missingElapsed=structuredClone(raw);
+  missingElapsed[4].poolStart={elapsedMs:null,orderIdentity:'["A","B"]',poolStartReplyMs:Array(8).fill(1),
+    warmReplyMs:[...missingElapsed[4].replyMs],maxEnergyDifference:0,energyTolerance:0.0001,sameXYZ:8,completed:8};
+  assert.equal(summarizePoolStartPairs(missingElapsed,8)[4].warmElapsedMs,null);
 });

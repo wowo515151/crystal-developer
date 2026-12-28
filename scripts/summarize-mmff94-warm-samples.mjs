@@ -66,3 +66,50 @@ export function summarizeRepeatedWarmRounds(rounds, expectedJobs) {
     throughputInference:false, hardwareInference:false,
     scope:'Descriptive elapsed time for the fixed batch in one browser session. No throughput or hardware capability inference.' });
 }
+
+/** Validate optional cold pool-start evidence paired to each retained warm row.
+ * Legacy rows remain explicitly unknown. Invalid parity never contributes timing. */
+export function summarizePoolStartPairs(rounds, expectedJobs, expectedOrderIdentity = null,
+  expectedEnergyTolerance = 1e-4) {
+  if (!Array.isArray(rounds) || !Number.isSafeInteger(expectedJobs) || expectedJobs < 1)
+    invalid('Warm rounds and expected job count are required.');
+  if (typeof expectedEnergyTolerance !== 'number' || !Number.isFinite(expectedEnergyTolerance) || expectedEnergyTolerance <= 0)
+    invalid('Expected energy tolerance must be finite and positive.');
+  return Object.freeze(rounds.map(row => {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) invalid('Invalid warm round.');
+    const pair = row.poolStart;
+    if (pair == null) return Object.freeze({ repeat: row.repeat, position: row.position,
+      slots: row.slots, status: 'unknown', poolStartElapsedMs: null, warmElapsedMs: null,
+      orderIdentity: null, replyDistribution: null, energyParity: null, xyzParity: null, memory: null });
+    if (typeof pair !== 'object' || Array.isArray(pair)) invalid('Invalid pool-start evidence.');
+    const validTime = value => typeof value === 'number' && Number.isFinite(value) && value > 0;
+    const orderIdentity = typeof pair.orderIdentity === 'string' && pair.orderIdentity.length <= 65536 &&
+      pair.orderIdentity.trim() ? pair.orderIdentity : null;
+    const replies = value => Array.isArray(value) && value.length === expectedJobs &&
+      value.every(item => typeof item === 'number' && Number.isFinite(item) && item >= 0);
+    const energyParity = typeof pair.maxEnergyDifference === 'number' && Number.isFinite(pair.maxEnergyDifference) &&
+      pair.maxEnergyDifference >= 0 && pair.energyTolerance === expectedEnergyTolerance &&
+      pair.maxEnergyDifference <= expectedEnergyTolerance;
+    const xyzParity = pair.sameXYZ === expectedJobs && pair.completed === expectedJobs;
+    const warmParity = row.completed === expectedJobs && row.sameXYZ === expectedJobs && row.withinTolerance === true &&
+      typeof row.maxDifference === 'number' && Number.isFinite(row.maxDifference) &&
+      row.maxDifference >= 0 && row.maxDifference <= expectedEnergyTolerance;
+    const identityAndDistributions = orderIdentity !== null &&
+      (expectedOrderIdentity === null || orderIdentity === expectedOrderIdentity) &&
+      replies(pair.poolStartReplyMs) && replies(pair.warmReplyMs) && replies(row.replyMs) &&
+      pair.warmReplyMs.every((value, index) => value === row.replyMs[index]);
+    const timingPresent = validTime(pair.elapsedMs) && validTime(row.elapsedMs);
+    const parityPassed = energyParity && xyzParity && warmParity && identityAndDistributions && timingPresent;
+    return Object.freeze({ repeat: row.repeat, position: row.position, slots: row.slots,
+      status: parityPassed ? 'passed' : 'failed',
+      poolStartElapsedMs: parityPassed ? pair.elapsedMs : null,
+      warmElapsedMs: parityPassed ? row.elapsedMs : null,
+      orderIdentity, replyDistribution: identityAndDistributions ? Object.freeze({
+        poolStart: Object.freeze([...pair.poolStartReplyMs]), warm: Object.freeze([...pair.warmReplyMs]) }) : null,
+      energyParity: typeof pair.maxEnergyDifference === 'number' ? Object.freeze({
+        maxDifference: pair.maxEnergyDifference, tolerance: pair.energyTolerance, passed: energyParity }) : null,
+      xyzParity: typeof pair.sameXYZ === 'number' ? Object.freeze({ same: pair.sameXYZ,
+        expected: expectedJobs, passed: xyzParity }) : null,
+      memory: pair.memory ?? null });
+  }));
+}

@@ -161,6 +161,16 @@ The summary retains the original `repeatedWarmRounds` array in the emitted
 result. It describes elapsed time for this fixed batch in one browser
 session. It does not estimate throughput or hardware capability.
 
+New paired reports retain each repeated round's pool-start elapsed interval,
+ordered job identity, both reply-time distributions, and cold-to-warm energy
+and exact XYZ parity. The shared offline reporter emits paired timings only
+when all parity and identity evidence passes. Pool-start and warm memory remain
+separate observations; missing memory is not treated as a failed pair. Older
+reports without this optional pair are retained with pair status `unknown`.
+The offline reader binds both timing intervals to the session's exact job order,
+the declared energy tolerance, exact XYZ counts, and matching warm reply-time
+vector; a self-declared looser tolerance cannot admit a pair.
+
 ## Comparing supplied worker sessions offline
 
 Use `compareWarmSessions` from `scripts/compare-mmff94-warm-sessions.mjs`
