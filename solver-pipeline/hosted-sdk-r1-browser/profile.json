@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "sourceBase": "82c7bb0669fcaa7e0b32d06035a5452ef7ad31a6",
+  "sourceBase": "4827b5884f4c54604c1d27e8cf791eeaad03cf02",
   "scope": "Authored synthetic R1 browser worker and verified fixed catalogue",
   "files": {
     "apps/headless/src/native-synthetic-pack-capture.ts": "7956ef0eef0207c596c54e61e18b0b440abcfc7f90f842bff61a6b64adef8f5d",
@@ -431,7 +431,7 @@
     "scripts/prepare-sdk-study-deps.mjs": "1720855bcc2ca4db77524926df78762a084d8bb360a60409645671aa0d8380c8",
     "scripts/sdk-study-declarations.mjs": "b458b78bcb34e361a0449c0ab255112bf9244971b9dee3c26663e5417c0c9c21",
     "scripts/verify-hosted-phase-binding.mjs": "8a85f7774e55af161a907d0c47db80c8129650f61b5f0345b47e756c040a525d",
-    "scripts/verify-sdk-r1-browser-phase.mjs": "e533c5ebf4450c87f5256e5e9d93cad4893b8be2b34dc0082f11135af7b386fe",
+    "scripts/verify-sdk-r1-browser-phase.mjs": "1ec8745896997ca32810a16a0add320ad1122fc21b315eadcec885cd0193b9ea",
     "tests/composition/fixtures.ts": "574d47b57c4daf5643948b453ae3fb526180b9f89089f97462488345ec2cc70c",
     "tests/economics/fixtures.ts": "e9defadc9e8400046eeccd78622af2179727fe22c60a4b7fdc958b0ec4d4e21d",
     "tests/material-flow/fixtures.ts": "4fba2aeb198e1488c8d73cf68cbcfb1e47cf44abc305ea0e5a06722e8851e857",

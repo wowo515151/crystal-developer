@@ -19,7 +19,7 @@ jobs:
       contents: read
     env:
       EXPECTED_SHA: ${{ inputs.expected_sha }}
-      PROFILE_SHA256: 857ade8b492d62b8ccfb9ad350e88eb16cb8e22fc99398e73665eb8a1f3449fa
+      PROFILE_SHA256: f605fba06348fbb4bf249404e35dd9dc611b231d5bdf67f9e112639d11303b03
       LOCK_SHA256: ed9d520ec934ea12bd618313ef6609f727e1e19aeed5ff0ea9620109851af121
     outputs:
       identities: ${{ steps.exercise.outputs.identities }}
