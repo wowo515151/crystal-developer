@@ -54,3 +54,9 @@ contain private inputs. Keep it local. Agreement describes the recorded
 artifacts only. A matching history cannot prove independent execution,
 scientific validity, source authenticity or present-day permission. Reopening
 never loads a checkpoint or starts an operator.
+
+## Molecular study recovery
+
+Native hosts can call runMolecularStudy in apps/headless/src/molecular-study.mjs with the pinned retained receipt text, a direction and ordered requests, attempt identity, authorization and checkpoint publication callbacks, optional prior custody and an abort signal. Inventory retains the compatibility rows. Coverage reads their accounting after a durable parent checkpoint. Duplicate selectors keep distinct request IDs. Attempted and completed count scientific work only.
+
+The recovery comparison counts two study nodes. Verify individual requests against the retained Inventory value before export. The portable project carries settlement digests only. Neither the molecular rows nor live reuse authority can be recovered from them.
