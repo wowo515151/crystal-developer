@@ -164,7 +164,21 @@ export async function inspectStudyAttemptPackage(text) {
   const opened = await inspectProjectResearchPackageArtifacts(text, store.services, sha256Text);
   const latest = opened.original.revisions.at(-1);
   check(latest, 'VALIDATION_FAILED');
+  const evidence = await inspectStudyAttemptRecords(latest.document.authoredRecords);
+  const revisions = new Map(opened.original.revisions.map(row => [row.revision, row.document]));
+  // The save appends the receipt in the revision immediately after its base.
+  const entries = evidence.entries.map(entry => {
+    if (entry.status === 'invalid') return entry;
+    const { record } = entry;
+    const saved = revisions.get(record.baseRevision + 1);
+    if (record.projectId !== opened.original.id || !revisions.has(record.baseRevision) || !saved) {
+      return { status: 'invalid' };
+    }
+    const expected = canonical(record);
+    return saved.authoredRecords.some(row => row?.kind === kind && row.sha256 === record.sha256 &&
+      canonical(row) === expected) ? entry : { status: 'invalid' };
+  });
   return freeze({ packageSHA256: opened.manifest.integrity.sha256, projectId: opened.original.id,
-    revision: latest.revision, evidence: await inspectStudyAttemptRecords(latest.document.authoredRecords),
+    revision: latest.revision, evidence: { ...evidence, entries },
     imported: false, executed: false, authority: 'none', replayPerformed: false, permissionStatus: 'not-assessed' });
 }

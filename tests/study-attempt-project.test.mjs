@@ -79,6 +79,22 @@ test('rejects invalid, duplicate, stale and deselected attempts while allowing a
   assert.equal((await inspectStudyAttemptRecords(staleDigest)).entries.at(-1).status, 'invalid');
 });
 
+test('a later copy cannot backdate an attempt to a revision that lacked it', async () => {
+  const session = await project();
+  const projectId = session.state.project.id;
+  await saveStudyAttempt(session, receipt(), projectId, 1, () => true);
+  await saveStudyAttempt(session, receipt('attempt-2'), projectId, 2, () => true);
+  const [first, second] = session.document.authoredRecords;
+  const { sha256, ...body } = second;
+  body.baseRevision = 1;
+  const backdated = { ...body, sha256: hashObject(body) };
+  assert.equal((await inspectStudyAttemptRecords([backdated])).entries[0].status, 'integrity-checked-untrusted');
+  await session.save({ ...session.document, authoredRecords: [first, backdated] });
+  const sealed = await exportStudyAttemptPackage(session, projectId, 4, () => true, () => true);
+  const opened = await inspectStudyAttemptPackage(sealed.text);
+  assert.deepEqual(opened.evidence.entries.map(entry => entry.status), ['integrity-checked-untrusted', 'invalid']);
+});
+
 test('two hidden copies still reserve the attempt during a project write', async () => {
   const session = await project();
   const projectId = session.state.project.id;
