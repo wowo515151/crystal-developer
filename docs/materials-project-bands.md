@@ -498,6 +498,15 @@ independent methods, physical phases, source authenticity, rights, or permission
 to reuse data. The receipt modes emit no raw record contents or paths, and
 supplied rights remain unverified evidence.
 
+For the same mapped occurrence, check `pointAgreement` before comparing the
+two exports. A `conflict` lists which supplied fields disagree (`sampling`,
+`energyZero`, `energyEV`, or `kFractional`). Recheck those fields against the
+original calculation before using either value. Both receipts remain available
+for diagnosis. A `consistent` result means exact agreement on those four fields
+only. Projector definitions and weights need separate review. Distinct or
+unresolved occurrences yield `null`. The private `--pair-summary` still emits
+only phase statuses and failure codes.
+
 For example, two slices can both select local point 1 at the same fractional
 coordinates. If their maps and independently checked point receipts identify
 original points 58 and 59, expect `sameSelection: true` and

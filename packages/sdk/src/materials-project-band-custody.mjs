@@ -18,6 +18,10 @@ const errorCode=error=>['CANCELLED','RESOURCE_LIMIT','STALE_SELECTION','UNSUPPOR
 
 // Records are opaque exact UTF-8 text. Their contents and locations are never returned.
 export async function inspectMaterialsProjectBandsWithCustody(request,signal) {
+  return (await inspectWithPoint(request,signal)).receipt;
+}
+
+async function inspectWithPoint(request,signal) {
   if(signal?.aborted) fail('CANCELLED');
   const input=snapshot(request,['expected','selection','sourceText','sourceRecordText','methodRecordText','rightsRecordText']);
   const expected=snapshot(input.expected,['materialId','taskId','structureSHA256','exportSHA256','sourceSHA256','methodSHA256','rightsSHA256','sourcePoint','sourceChecks','projectorDefinition','inspectionSHA256']);
@@ -32,7 +36,7 @@ export async function inspectMaterialsProjectBandsWithCustody(request,signal) {
   if(fullRaw && (!inspected.sourcePosition || !inspected.matchedSourcePoint || inspected.matchedSourceChecks?.length!==2 ||
       inspected.matchedProjectorDefinition!==true)) fail('STALE_SELECTION');
   if (fullRaw && reviewProjectionOrder(inspected, sourceText) === 'ambiguous-square') fail();
-  return Object.freeze({schema:'mp-band-custody-receipt@1',status:fullRaw?'full-raw-control':'energy-only',
+  const receipt=Object.freeze({schema:'mp-band-custody-receipt@1',status:fullRaw?'full-raw-control':'energy-only',
     identity:Object.freeze({materialId:inspected.identity.materialId,taskId:inspected.identity.taskId,
       structureSHA256:inspected.identity.structureSHA256}),selection:Object.freeze({...inspected.selection}),
     sourcePosition:inspected.sourcePosition?Object.freeze({spin:inspected.sourcePosition.spin,
@@ -41,6 +45,13 @@ export async function inspectMaterialsProjectBandsWithCustody(request,signal) {
     originalPoint:inspected.matchedSourcePoint?'matched':'unavailable-not-supplied',
     sourceVerified:false,rightsVerified:false,modelAdmissionCount:0,
     custody:Object.freeze(pins),projection:fullRaw?'verified-two-mapped-entries-and-definition':'unavailable-not-supplied'});
+  return {receipt,point:inspected.matchedSourcePoint};
+}
+
+function comparePointClaims([a,b]) {
+  const conflicts=['sampling','energyZero','energyEV'].filter(key=>a[key]!==b[key]);
+  if(a.kFractional.some((value,index)=>value!==b.kFractional[index])) conflicts.push('kFractional');
+  return {status:conflicts.length?'conflict':'consistent',conflicts};
 }
 
 function sameMappedOccurrence(a,b) {
@@ -88,12 +99,18 @@ export async function inspectMaterialsProjectBandCustodyPair(requests,signal) {
       pending.push({request:snapshot(value,['expected','selection','sourceText','sourceRecordText','methodRecordText','rightsRecordText'])});
     } catch(error) { pending.push({error:errorCode(error)}); }
   }
-  const phases=[];
+  const phases=[], points=[];
   for(const phase of pending) {
     if(signal?.aborted||phase.cancelled) { phases.push({status:'unavailable',code:'CANCELLED'}); continue; }
     if(phase.error) { phases.push({status:'unavailable',code:phase.error}); continue; }
-    try { phases.push({status:'inspected',value:await inspectMaterialsProjectBandsWithCustody(phase.request,signal)}); }
+    try {
+      const {receipt,point}=await inspectWithPoint(phase.request,signal);
+      phases.push({status:'inspected',value:receipt});
+      points.push(point);
+    }
     catch(error) { phases.push({status:'unavailable',code:signal?.aborted?'CANCELLED':errorCode(error)}); }
   }
-  return {phases,reuse:reuseFor(phases)};
+  const reuse=reuseFor(phases);
+  const pointAgreement=reuse.sameMappedOccurrence===true ? comparePointClaims(points) : null;
+  return {phases,reuse,pointAgreement};
 }

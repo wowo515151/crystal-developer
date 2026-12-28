@@ -43,6 +43,7 @@ test('SDK accepts a saved inspection receipt and rejects a changed selection or 
   const sibling=fixture();
   const pair=await inspectMaterialsProjectBandCustodyPair([saved,tampered]);
   assert.deepEqual(pair.phases.map(phase=>phase.status),['inspected','unavailable']);
+  assert.equal(pair.pointAgreement,null);
   assert.equal(pair.phases[0].value.inspectionSHA256,baseline.inspectionSHA256);
   assert.equal(pair.phases[1].code,'STALE_SELECTION');
   const both=await inspectMaterialsProjectBandCustodyPair([saved,sibling]);
@@ -111,8 +112,33 @@ test('SDK custody pair compares raw requests and keeps sameSelection local to it
   const pair=await inspectMaterialsProjectBandCustodyPair([first,second]);
   assert.deepEqual(pair.phases.map(phase=>phase.status),['inspected','inspected']);
   assert.equal(pair.reuse.sameInspection,false);assert.equal(pair.reuse.sameSelection,true);
+  assert.deepEqual(pair.pointAgreement,{status:'consistent',conflicts:[]});
   assert.equal(pair.reuse.sameMappedOccurrence,true);
   assert.equal(pair.phases[0].value.rightsVerified,false);assert.equal(pair.phases[1].value.modelAdmissionCount,0);
+});
+
+test('same source occurrence exposes conflicting point claims without returning scientific values',async()=>{
+  const first=fixture(),second=fixture(false,true);
+  const data=JSON.parse(second.sourceText);
+  data.bands[1][0][0]=7;
+  data.kpoints[0]=[0.25,0,0];
+  data.energyZero='another-synthetic-origin';
+  data.sampling='uniform';
+  second.sourceText=JSON.stringify(data);
+  second.expected.exportSHA256=sha(second.sourceText);
+  Object.assign(second.expected.sourcePoint,{energyEV:7,kFractional:data.kpoints[0],energyZero:data.energyZero,sampling:data.sampling});
+  const pair=await inspectMaterialsProjectBandCustodyPair([first,second]);
+  assert.equal(pair.reuse.sameMappedOccurrence,true);
+  assert.deepEqual(pair.pointAgreement,{status:'conflict',conflicts:['sampling','energyZero','energyEV','kFractional']});
+  assert.deepEqual(pair.phases.map(row=>row.status),['inspected','inspected']);
+  assert.ok(!JSON.stringify(pair).includes(data.energyZero));
+  data.sourceIndices.kpoints=[17];
+  second.expected.sourcePoint.kIndex=17;
+  second.sourceText=JSON.stringify(data);
+  second.expected.exportSHA256=sha(second.sourceText);
+  const other=await inspectMaterialsProjectBandCustodyPair([first,second]);
+  assert.equal(other.reuse.sameMappedOccurrence,false);
+  assert.equal(other.pointAgreement,null);
 });
 
 test('SDK custody pair snapshots both requests before the first digest',async()=>{
