@@ -112,14 +112,21 @@ async function inspectSet(paths) {
   return await inspectMaterialsProjectBandsWithCustody(await readSet(paths),controller.signal);
 }
 
+function writePair(pair,summary) {
+  const output=summary ? {phases:pair.phases.map(phase=>phase.status==='inspected'
+    ? {status:'inspected'}:{status:'unavailable',code:phase.code})} : pair;
+  process.stdout.write(JSON.stringify(output)+'\n');
+}
+
 try {
   const args=process.argv.slice(2);
-  if(args.some((arg,index)=>index>0&&(arg==='--pair-summary'||arg==='--pair'||arg==='--source-row'||arg==='--task-route'||arg==='--task-pair'))) {
+  const modes=['--pair-summary','--pair','--source-row','--task-route','--task-pair','--task-pair-summary'];
+  if(args.slice(1).some(arg=>modes.includes(arg))) {
     throw Object.assign(Error(),{code:'VALIDATION_FAILED'});
-  } else if(args[0]==='--task-pair') {
+  } else if(args[0]==='--task-pair'||args[0]==='--task-pair-summary') {
     if(args.length!==15) throw Error();
     const pair=await inspectTaskPair(args.slice(1));
-    process.stdout.write(JSON.stringify(pair)+'\n');
+    writePair(pair,args[0]==='--task-pair-summary');
   } else if(args[0]==='--task-route') {
     if(args.length!==8) throw Error();
     const {report:result}=await checkTaskRoute(args[1],args[2],args.slice(3));
@@ -141,9 +148,7 @@ try {
       catch(error) { requests.push({readFailure:errorCode(error)}); }
     }
     const pair=await inspectMaterialsProjectBandCustodyPair(requests,controller.signal);
-    if(summary) process.stdout.write(JSON.stringify({phases:pair.phases.map(phase=>phase.status==='inspected'
-      ? {status:'inspected'}:{status:'unavailable',code:phase.code})})+'\n');
-    else process.stdout.write(JSON.stringify(pair)+'\n');
+    writePair(pair,summary);
   } else throw Object.assign(Error(),{code:'VALIDATION_FAILED'});
 } catch(error) {
   const code=controller.signal.aborted?'CANCELLED':errorCode(error);

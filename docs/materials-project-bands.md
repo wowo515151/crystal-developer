@@ -609,6 +609,14 @@ be false. Inspect the two values separately. Point and projection agreement
 require the same original occurrence. A repeated input can check reuse but
 cannot establish a second phase.
 
+For a support record, use `--task-pair-summary` with the same fourteen
+arguments. It checks both pinned task routes and their source rows and emits
+only the two ordered statuses and a code for each unavailable phase. For
+example, a changed first route and a usable second route produce
+`{"phases":[{"status":"unavailable","code":"STALE_SELECTION"},{"status":"inspected"}]}`.
+Keep paths and digests private in shell history. The five-file groups used
+by `--pair-summary` omit the independent task-route records.
+
 ### Check the original calculation row
 
 Use `--source-row` before the five paths below when the third file is an

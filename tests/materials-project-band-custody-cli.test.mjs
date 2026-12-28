@@ -163,6 +163,14 @@ test('independent original row catches a mutually repinned slice and selection',
     assert.doesNotMatch(outcome.stdout,/private synthetic collection|weights|rawValue|synthetic basis|property.json/);
     return JSON.parse(outcome.stdout);
   };
+  function taskSummary(a,b) {
+    const result=run(['--task-pair-summary',...a,...b]);
+    assert.equal(result.status,0,result.stderr);
+    assert.equal(result.stderr,'');
+    return JSON.parse(result.stdout);
+  }
+  const inspected={status:'inspected'};
+  assert.deepEqual(taskSummary(first,second),{phases:[inspected,inspected]});
   const phases=paired(first,second);
   assert.equal(phases.reuse.structure,false);
   assert.equal(phases.pointAgreement,null);
@@ -180,6 +188,9 @@ test('independent original row catches a mutually repinned slice and selection',
     const sets=[first,second];
     sets[index]=['0'.repeat(64),...sets[index].slice(1)];
     const partial=paired(...sets);
+    const expected=[inspected,inspected];
+    expected[index]={status:'unavailable',code:'STALE_SELECTION'};
+    assert.deepEqual(taskSummary(...sets),{phases:expected});
     assert.deepEqual(partial.phases[index],{status:'unavailable',code:'STALE_SELECTION'});
     assert.equal(partial.phases[1-index].taskRoute.sha256,sets[1-index][0]);
     assert.equal(partial.reuse.structure,null);
@@ -187,6 +198,19 @@ test('independent original row catches a mutually repinned slice and selection',
     assert.equal(partial.projectionAgreement,null);
   }
   assert.equal(run(['--task-pair',...first]).status,1);
+  const missing=[first[0],join(root,'absent.json'),...first.slice(2)];
+  const stale=['0'.repeat(64),...second.slice(1)];
+  assert.deepEqual(taskSummary(missing,stale),{phases:[
+    {status:'unavailable',code:'VALIDATION_FAILED'},{status:'unavailable',code:'STALE_SELECTION'}
+  ]});
+  for(const args of [['--task-pair-summary',...first],
+    ['--task-pair',...first,...second.slice(0,-1),'--task-pair-summary'],
+    [first[2],'--task-pair-summary',...first.slice(4)]]) {
+    const result=run(args);
+    assert.equal(result.status,1);
+    assert.equal(result.stdout,'');
+    assert.equal(JSON.parse(result.stderr).error.code,'VALIDATION_FAILED');
+  }
   assert.equal(run(['--task-pair',...first,...second.slice(0,-1),'--task-pair']).status,1);
   function rejectRepinned() {
     save();
