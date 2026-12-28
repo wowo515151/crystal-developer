@@ -15,6 +15,8 @@ function makeStaticBuild(parent) {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const sourceModules = [
     ...bandSliceModules.filter(name=>name.endsWith('.mjs')),
+    'packages/core/src/structures.ts', 'packages/projects/src/owned-project-contracts.ts',
+    'packages/projects/src/store.ts',
     'packages/imports/src/json.ts', 'packages/contracts/src/json.ts', 'packages/chains/src/sha256.ts',
   ];
   const allowed = new Set(sourceModules);
@@ -54,9 +56,15 @@ test('isolated band reader statically serves the complete exact module closure',
   assert.deepEqual(bandSliceModules, [
     'apps/web/owned-workbench/band-slice-view.mjs',
     'packages/sdk/src/materials-project-bands.mjs',
+    'packages/sdk/src/materials-project-energy-only-band-velocity.mjs',
+    'packages/sdk/src/refined-band-velocity.mjs',
     'packages/sdk/src/materials-project-projection-order.mjs',
     'packages/sdk/src/materials-project-band-pair.mjs',
+    'packages/sdk/src/materials-project-band-package.mjs',
     'packages/sdk/src/materials-project-band-custody.mjs',
+    'packages/core/src/structures.js',
+    'packages/projects/src/owned-project-contracts.js',
+    'packages/projects/src/store.js',
     'packages/imports/src/json.js',
     'packages/contracts/src/json.js',
     'packages/chains/src/sha256.js',

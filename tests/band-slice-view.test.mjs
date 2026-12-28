@@ -912,3 +912,71 @@ test('clear files and result also discards the locally retained first phase',asy
   assert.equal(ui.slice.files.length,0);
   assert.equal(ui.receipt.files.length,0);
 });
+
+test('exports two selection receipts without slices and cold reopens each exact source independently',async t=>{
+  const ui=panel(t), first=files(true), second=files(false);
+  await supply(ui,first);
+  await ui.keep.events.click();
+  assert.match(ui.first.textContent,/kept inspected selection/);
+  await supply(ui,second);
+  assert.equal(ui.exportpair.disabled,false);
+  await ui.exportpair.events.click();
+  assert.equal(ui.pairdownload.hidden,false,ui.pairstatus.textContent);
+  const packageText=await resolveObjectURL(ui.pairdownload.href).text();
+  const parsed=JSON.parse(packageText);
+  assert.deepEqual(parsed.slots.map(slot=>slot.slot),['first','second']);
+  assert.equal(parsed.sourceInputsIncluded,false);
+  assert.equal(packageText.includes(first.sourceText),false);
+  assert.equal(packageText.includes(second.sourceText),false);
+
+  ui.pairpackage.files=[file(packageText)];ui.pairpackage.events.change();
+  ui.pairfirst.files=[file(first.sourceText)];ui.pairfirst.events.change();
+  await ui.reopenpair.events.click();
+  let reopened=JSON.parse(ui.reopenresult.textContent);
+  assert.deepEqual(reopened.phases.map(phase=>phase.status),['reopened','held']);
+  assert.equal(reopened.phases[0].energyEV,1);
+  assert.equal(reopened.phases[0].projection.status,'supplied-raw-value-present');
+  assert.equal(reopened.phases[1].code,'SOURCE_NOT_REBOUND');
+
+  ui.pairsecond.files=[file(second.sourceText)];ui.pairsecond.events.change();
+  await ui.reopenpair.events.click();
+  reopened=JSON.parse(ui.reopenresult.textContent);
+  assert.deepEqual(reopened.phases.map(phase=>phase.status),['reopened','reopened']);
+  assert.equal(reopened.phases[1].projection.status,'unavailable-not-supplied');
+  assert.equal(reopened.phases[1].energyEV,1);
+  assert.equal(reopened.phases[1].geometry.status,'structure-reference-only');
+  assert.equal(reopened.phases[1].rights.status,'unverified');
+  assert.equal(ui.reopenresult.textContent.includes(first.sourceText),false);
+  ui.cancelreopen.events.click();
+  assert.equal(ui.reopenresult.hidden,true);
+  assert.match(ui.reopenstatus.textContent,/cancelled/);
+  ui.clear.events.click();
+  assert.equal(ui.pairpackage.files.length,0);
+  assert.equal(ui.pairfirst.files.length,0);
+  assert.equal(ui.pairsecond.files.length,0);
+});
+
+test('edited cold reopen inputs supersede an outstanding local read and cannot publish its late result',async t=>{
+  const ui=panel(t), first=files(false), second=files(false);
+  await supply(ui,first);
+  await ui.keep.events.click();
+  await supply(ui,second);
+  await ui.exportpair.events.click();
+  const packageText=await resolveObjectURL(ui.pairdownload.href).text();
+  ui.pairpackage.files=[file(packageText)];ui.pairpackage.events.change();
+  ui.pairfirst.files=[file(first.sourceText)];ui.pairfirst.events.change();
+  let release,started;
+  const ready=new Promise(resolve=>{started=resolve;});
+  ui.pairsecond.files=[{size:second.sourceText.length,arrayBuffer:()=>new Promise(resolve=>{
+    release=()=>resolve(new Blob([second.sourceText]).arrayBuffer());started();
+  })}];
+  ui.pairsecond.events.change();
+  const pending=ui.reopenpair.events.click();
+  await ready;
+  ui.pairsecond.files=[file(second.sourceText)];
+  ui.pairsecond.events.change();
+  release();
+  await pending;
+  assert.equal(ui.reopenresult.hidden,true);
+  assert.match(ui.reopenstatus.textContent,/inputs changed/);
+});

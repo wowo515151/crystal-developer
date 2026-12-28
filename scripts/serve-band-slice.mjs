@@ -9,9 +9,15 @@ const panel = 'apps/web/owned-workbench/band-slice-view.mjs';
 export const bandSliceModules = Object.freeze([
   panel,
   'packages/sdk/src/materials-project-bands.mjs',
+  'packages/sdk/src/materials-project-energy-only-band-velocity.mjs',
+  'packages/sdk/src/refined-band-velocity.mjs',
   'packages/sdk/src/materials-project-projection-order.mjs',
   'packages/sdk/src/materials-project-band-pair.mjs',
+  'packages/sdk/src/materials-project-band-package.mjs',
   'packages/sdk/src/materials-project-band-custody.mjs',
+  'packages/core/src/structures.js',
+  'packages/projects/src/owned-project-contracts.js',
+  'packages/projects/src/store.js',
   'packages/imports/src/json.js', 'packages/contracts/src/json.js', 'packages/chains/src/sha256.js'
 ]);
 const policy = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; " +

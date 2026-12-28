@@ -4,6 +4,8 @@ import { reviewProjectionOrder } from '../../../packages/sdk/src/materials-proje
 import { inspectBandPointPair } from '../../../packages/sdk/src/materials-project-band-pair.mjs';
 import { compareElectronicStructureProperty, compareMaterialsProjectSourceRow, compareMaterialsProjectTaskRoute } from '../../../packages/sdk/src/materials-project-band-custody.mjs';
 import { canonical, object, parseJSON } from '../../../packages/imports/src/json.ts';
+import { createMaterialsProjectBandPairSelectionPackage, reopenMaterialsProjectBandPairSelectionPackage }
+  from '../../../packages/sdk/src/materials-project-band-package.mjs';
 
 async function readFile(file, limit) {
   if (!file || !file.size || file.size > limit) throw Error('File outside slice limits');
@@ -106,8 +108,97 @@ function explainAgreement({reason,energyAgreement}) {
 export function mountBandSlice(root) {
   const read = name => root.querySelector('[data-band="' + name + '"]');
   const axes = ['spin','band','point','site','orbital'];
-  let loaded, lastInput, firstPhase, pending, savedURL, pairPending, evidencePending, velocityPending, displayed;
+  let loaded, lastInput, firstPhase, pending, savedURL, pairPending, evidencePending, velocityPending, displayed,
+    pairSavedURL, pairExportPending, pairExportGeneration = 0, reopenPending, reopenGeneration = 0;
   const records = ['row','method','rights'];
+
+  function clearPairExport(message = '') {
+    pairExportGeneration++;
+    pairExportPending?.abort();
+    pairExportPending = undefined;
+    if (pairSavedURL) URL.revokeObjectURL(pairSavedURL);
+    pairSavedURL = undefined;
+    read('pairdownload').hidden = true;
+    read('pairdownload').removeAttribute('href');
+    read('pairstatus').textContent = message;
+    read('exportpair').disabled = !firstPhase || !lastInput?.expected;
+  }
+
+  function invalidateReopen(message = 'Reopen inputs changed. Inspect again.') {
+    reopenGeneration++;
+    reopenPending?.abort();
+    reopenPending = undefined;
+    read('cancelreopen').disabled = true;
+    read('reopenresult').hidden = true;
+    read('reopenresult').textContent = '';
+    read('reopenstatus').textContent = message;
+    read('reopenpair').disabled = !read('pairpackage').files.length;
+  }
+
+  async function readOptionalFile(file, size) {
+    return file ? readFile(file, size) : null;
+  }
+
+  async function exportPairSelections() {
+    if (!firstPhase || !lastInput?.expected || pairExportPending) return;
+    clearPairExport('Checking both exact selections for one bounded export…');
+    const generation = pairExportGeneration;
+    const job = pairExportPending = new AbortController();
+    read('exportpair').disabled = true;
+    try {
+      const output = await createMaterialsProjectBandPairSelectionPackage([firstPhase, lastInput], job.signal);
+      if (job.signal.aborted || generation !== pairExportGeneration || !firstPhase || !lastInput?.expected) return;
+      const blob = new Blob([output.text], {type:'application/json'});
+      if (blob.size > 65536 || typeof URL.createObjectURL !== 'function') throw Error();
+      pairSavedURL = URL.createObjectURL(blob);
+      read('pairdownload').href = pairSavedURL;
+      read('pairdownload').hidden = false;
+      read('pairstatus').textContent = 'One package prepared · two selection receipts · ' + output.bytes +
+        ' bytes · source slices excluded. Choose Download to save it.';
+    } catch {
+      if (!job.signal.aborted && generation === pairExportGeneration)
+        read('pairstatus').textContent = 'Pair export withheld. Reinspect both selections and check the 64 KiB package limit.';
+    } finally {
+      if (pairExportPending === job) {
+        pairExportPending = undefined;
+        read('exportpair').disabled = !firstPhase || !lastInput?.expected;
+      }
+    }
+  }
+
+  async function reopenPairSelections() {
+    const packageFile = read('pairpackage').files[0];
+    if (!packageFile || reopenPending) return;
+    invalidateReopen('Reading the receipt package and any selected source slices…');
+    const generation = reopenGeneration;
+    const job = reopenPending = new AbortController();
+    read('cancelreopen').disabled = false;
+    read('reopenpair').disabled = true;
+    const sourceFiles = [read('pairfirst').files[0] ?? null, read('pairsecond').files[0] ?? null];
+    try {
+      const packageText = await readFile(packageFile, 65536);
+      const sourceTexts = await Promise.all(sourceFiles.map(file => readOptionalFile(file, 1048576)));
+      if (job.signal.aborted || generation !== reopenGeneration || packageFile !== read('pairpackage').files[0] ||
+          sourceFiles[0] !== (read('pairfirst').files[0] ?? null) || sourceFiles[1] !== (read('pairsecond').files[0] ?? null)) return;
+      const result = await reopenMaterialsProjectBandPairSelectionPackage(packageText, sourceTexts, job.signal);
+      if (job.signal.aborted || generation !== reopenGeneration || packageFile !== read('pairpackage').files[0]) return;
+      read('reopenresult').textContent = JSON.stringify(result, null, 2);
+      read('reopenresult').hidden = false;
+      const reopened = result.phases.filter(phase => phase.status === 'reopened').length;
+      read('reopenstatus').textContent = 'Cold reopen checked ' + reopened + ' of 2 source bindings. Missing or mismatched sources remain held; rights, phase identity and physical agreement remain unverified.';
+    } catch (error) {
+      if (!job.signal.aborted && generation === reopenGeneration)
+        read('reopenstatus').textContent = error?.code === 'RESOURCE_LIMIT'
+          ? 'Package or source slice exceeds its bounded UTF-8 input limit.'
+          : 'Cold reopen withheld. Check the receipt package and exact selected local source bytes.';
+    } finally {
+      if (reopenPending === job) {
+        reopenPending = undefined;
+        read('cancelreopen').disabled = true;
+        read('reopenpair').disabled = !read('pairpackage').files.length;
+      }
+    }
+  }
 
   function clearEvidence(forget = false) {
     evidencePending?.abort();
@@ -286,11 +377,13 @@ export function mountBandSlice(root) {
     pairPending = undefined;
     if (savedURL) URL.revokeObjectURL(savedURL);
     savedURL = undefined;
+    clearPairExport();
     read('save').hidden = true;
     read('save').removeAttribute('href');
     read('result').hidden = true;
     read('keep').hidden = true;
     read('compare').disabled = true;
+    read('exportpair').disabled = true;
     read('pair').textContent = '';
     lastInput = undefined;
     for (const key of ['energy','projection','comparison','order','trace']) read(key).textContent = '';
@@ -311,6 +404,7 @@ export function mountBandSlice(root) {
     pairPending?.abort();
     pairPending = undefined;
     firstPhase = undefined;
+    clearPairExport();
     read('first').textContent = '';
     read('compare').disabled = true;
     read('pair').textContent = '';
@@ -370,6 +464,7 @@ export function mountBandSlice(root) {
       lastInput = { ...input, expected:{...input.expected, inspectionSHA256:value.inspectionSHA256} };
       read('keep').hidden = false;
       read('compare').disabled = !firstPhase;
+      read('exportpair').disabled = !firstPhase || !lastInput?.expected;
       const guidance = {
         'energy-only': 'Energy-only slice; no site projection order is available.',
         'missing-source-checks': 'Projection order is undetermined because independent source checks are missing.',
@@ -389,6 +484,7 @@ export function mountBandSlice(root) {
         (input.expected.inspectionSHA256 ? ' Saved selection matches.' : '') +
         (read('save').hidden ? ' Saving is unavailable for this selection.' : '');
       read('compare').disabled = !firstPhase || !lastInput;
+      read('exportpair').disabled = !firstPhase || !lastInput?.expected;
       updateVelocityControl();
     } catch (error) {
       if (request.signal.aborted) return;
@@ -408,6 +504,16 @@ export function mountBandSlice(root) {
   read('verify').addEventListener('click',compareOriginal);
   read('forget').addEventListener('click',()=>clearEvidence(true));
   read('velocityfile').addEventListener('change',()=>clearVelocity());
+  for (const name of ['pairpackage','pairfirst','pairsecond'])
+    read(name).addEventListener('change',()=>invalidateReopen());
+  read('exportpair').addEventListener('click',exportPairSelections);
+  read('reopenpair').addEventListener('click',reopenPairSelections);
+  read('cancelreopen').addEventListener('click',()=>invalidateReopen('Cold reopen cancelled.'));
+  read('clearreopen').addEventListener('click',()=>{
+    invalidateReopen('Cold reopen files and result cleared.');
+    for (const name of ['pairpackage','pairfirst','pairsecond']) read(name).value='';
+    read('reopenpair').disabled=true;
+  });
   read('velocitycheck').addEventListener('click',reviewEnergyOnlyVelocity);
   for (const name of axes) read(name).addEventListener('change',()=>inspect(false));
   read('load').addEventListener('click',()=>inspect(true));
@@ -415,6 +521,9 @@ export function mountBandSlice(root) {
     read('slice').value = read('receipt').value = '';
     clearFirst();
     reset();
+    invalidateReopen('All selection and reopen files and results cleared.');
+    for (const name of ['pairpackage','pairfirst','pairsecond']) read(name).value='';
+    read('reopenpair').disabled=true;
   });
   read('keep').addEventListener('click',()=>{
     if (!lastInput) return;
@@ -427,6 +536,7 @@ export function mountBandSlice(root) {
       '. It is not saved or exported.';
     read('compare').disabled = !lastInput;
     read('pair').textContent = '';
+    clearPairExport();
   });
   read('removefirst').addEventListener('click',clearFirst);
   read('compare').addEventListener('click',async()=>{

@@ -172,11 +172,28 @@
       </div>
       <button type="button" data-band="load" disabled>Inspect slice</button>
       <button type="button" data-band="clear">Clear files and result</button>
-      <button type="button" data-band="keep" hidden>Keep this inspected phase in page memory</button>
+      <button type="button" data-band="keep" hidden>Keep this inspected phase as the first selection</button>
       <p data-band="first" role="status" aria-live="polite"></p>
       <button type="button" data-band="compare" disabled>Compare energies and projection order</button>
       <button type="button" data-band="removefirst" aria-label="Remove the locally kept first phase">Remove kept first phase</button>
+      <button type="button" data-band="exportpair" disabled>Prepare one export for both selections</button>
+      <a data-band="pairdownload" hidden download="band-pair-selection.json">Download two selection receipts</a>
+      <p data-band="pairstatus" role="status" aria-live="polite"></p>
       <p data-band="pair" role="status" aria-live="polite"></p>
+      <details>
+        <summary>Cold reopen an exported pair</summary>
+        <p>The bounded export contains two selection receipts and source digests, not raw source slices. Choose that export and reselect each exact local slice independently. A missing or mismatched slice remains held for its slot. Export and reopen do not grant rights or transfer execution authority.</p>
+        <div class="grid">
+          <label>Two-selection receipt package (up to 64 KiB) <input type="file" accept=".json,application/json" data-band="pairpackage"></label>
+          <label>First source slice (up to 1 MiB) <input type="file" accept=".json,application/json" data-band="pairfirst"></label>
+          <label>Second source slice (up to 1 MiB) <input type="file" accept=".json,application/json" data-band="pairsecond"></label>
+        </div>
+        <button type="button" data-band="reopenpair" disabled>Inspect reopened pair</button>
+        <button type="button" data-band="cancelreopen" disabled>Cancel reopen</button>
+        <button type="button" data-band="clearreopen">Clear reopen files and result</button>
+        <p data-band="reopenstatus" role="status" aria-live="polite">Choose the exported pair package.</p>
+        <pre data-band="reopenresult" hidden></pre>
+      </details>
       <p role="status" data-band="status">Select both files to inspect a band.</p>
       <fieldset data-band="axes" hidden>
         <legend data-band="identity"></legend>

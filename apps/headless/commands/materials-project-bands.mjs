@@ -4,6 +4,7 @@ import { object, parseJSON } from '../../../packages/imports/src/json.ts';
 import { dispatchMaterialsProjectBandsAgent, inspectMaterialsProjectBands }
   from '../../../packages/sdk/src/materials-project-bands.mjs';
 import { inspectMaterialsProjectBandPair, inspectProjectionOrderPair } from '../../../packages/sdk/src/materials-project-band-pair.mjs';
+import { dispatchMaterialsProjectBandPackageAgent } from '../../../packages/sdk/src/materials-project-band-package.mjs';
 
 const limit = 1024 * 1024;
 const allowed = new Set(['CANCELLED','RESOURCE_LIMIT','UNSUPPORTED_SPIN','STALE_SELECTION']);
@@ -62,7 +63,14 @@ try {
   if(args.slice(1).includes('--errors-only')&&!errorsOnly) throw Error();
   let output;
   if (args.length===1 && args[0]==='agent') {
-    output = await dispatchMaterialsProjectBandsAgent(await readText(process.stdin,limit),controller.signal);
+    const text=await readText(process.stdin,2*limit+65536+8192);
+    let command;
+    try { command=parseJSON(text); } catch { command=undefined; }
+    const pairPackage=command?.method==='catalogue.materials-project-band-package';
+    if (!pairPackage && Buffer.byteLength(text)>limit) throw Object.assign(Error(),{code:'RESOURCE_LIMIT'});
+    output = pairPackage
+      ? await dispatchMaterialsProjectBandPackageAgent(text,controller.signal)
+      : await dispatchMaterialsProjectBandsAgent(text,controller.signal);
     if (!JSON.parse(output).ok) process.exitCode = 1;
   } else if (args.length===2 && (args[0]==='inspect' || args[0]==='check-order')) {
     const receipt = await readSelection(args[1]);
@@ -83,7 +91,7 @@ try {
     output=errorsOnly?JSON.stringify({errors:[...new Set(result.phases
       .filter(phase=>phase.status==='unavailable').map(phase=>phase.code))].sort()}):JSON.stringify(result);
   } else throw Error();
-  const outputLimit=args[0]==='inspect-pair' ? 2*65536+1024 : 65536;
+  const outputLimit=args[0]==='inspect-pair' ? 2*65536+1024 : args[0]==='agent' ? 65536+4096 : 65536;
   if (Buffer.byteLength(output)>outputLimit) throw Object.assign(Error(),{code:'RESOURCE_LIMIT'});
   process.stdout.write(output+'\n');
 } catch (error) {
