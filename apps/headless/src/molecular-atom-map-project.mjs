@@ -70,6 +70,23 @@ export async function inspectMolecularMapPackage(text,selection,raw,signal) {
   return freeze({...review,packageSHA256});
 }
 
+// The shared store may finish an already submitted read. Stop this caller
+// immediately on cancellation without closing the database for other views.
+async function openForReview(store,projectId,signal) {
+  if(!signal) return store.open(projectId);
+  signal.throwIfAborted();
+  let onAbort;
+  const cancelled=new Promise((_,reject)=>{
+    onAbort=()=>reject(signal.reason);
+    signal.addEventListener('abort',onAbort,{once:true});
+  });
+  try {
+    return await Promise.race([store.open(projectId),cancelled]);
+  } finally {
+    signal.removeEventListener('abort',onAbort);
+  }
+}
+
 /** Inspect the saved project without serializing other project content. A
  * freshly opened backend snapshot must still describe the selected revision. */
 export async function readMolecularMapReview(session,selection,raw,isSelected,signal) {
@@ -85,7 +102,7 @@ export async function readMolecularMapReview(session,selection,raw,isSelected,si
       selected.id===projectId && selected.revision===revision,'STALE_PROJECT');
   }
   current();
-  const opened=await session.store.open(projectId);
+  const opened=await openForReview(session.store,projectId,signal);
   current();
   const saved=opened.project;
   requireReview(saved.id===projectId && saved.revision===revision &&

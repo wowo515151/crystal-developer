@@ -326,3 +326,28 @@ test('a backend read error preserves the caller view and emits no new authority'
   assert.equal(check.authority,'none');
   assert.deepEqual(check.artifact,artifact);
 });
+
+test('abort detaches a pending storage review before a late backend answer can publish',async()=>{
+  const session=await sessionFor(),selection=fixture();
+  const {artifact,reviewSHA256}=await prepareMolecularMapReview(selection);
+  const saved=await saveMolecularMapReview(session,selection,artifact,{projectId,revision:1,reviewSHA256},()=>true);
+  const pins={projectId,revision:2,reviewSHA256,recordSHA256:saved.recordSHA256};
+  const backend=session.store.backend, get=backend.get.bind(backend), state=session.state;
+  const original=await get(projectId);
+  const controller=new AbortController();
+  const stalled=Promise.withResolvers();
+  let reads=0;
+  backend.get=()=>{reads++;return stalled.promise;};
+  const pending=readMolecularMapReview(session,selection,pins,()=>true,controller.signal);
+  assert.equal(reads,1);
+  const rejected=assert.rejects(pending,{name:'AbortError'});
+  controller.abort();
+  await rejected;
+  assert.equal(session.state,state);
+  backend.get=get;
+  assert.deepEqual((await readMolecularMapReview(session,selection,pins,()=>true)).artifact,artifact);
+  stalled.reject(Error('late request error'));
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(session.state,state);
+  assert.equal(await get(projectId),original);
+});

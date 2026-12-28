@@ -29,7 +29,7 @@ Call `exportMolecularMapPackage(session, selection, {projectId,revision,reviewSH
 
 ## Recheck after closing
 
-Call `readMolecularMapReview(session, selection, {projectId,revision,reviewSHA256,recordSHA256}, isSelected, signal)` on an open project. This reads its backing store again and checks the selected revision and its review history. Show a warning whenever `portableCopyRequired` is true. A memory-only project needs an exported copy before closing. The returned storage status describes this particular read. If an update falls back to memory after a backend failure, another store can still see the earlier persisted revision. Export the current session before closing it.
+Call `readMolecularMapReview(session, selection, {projectId,revision,reviewSHA256,recordSHA256}, isSelected, signal)` on an open project. This reads its backing store again and checks the selected revision and its review history. Show a warning whenever `portableCopyRequired` is true. A memory-only project needs an exported copy before closing. The returned storage status describes this particular read. Aborting during a pending read detaches the caller immediately. The shared backend may still finish its transaction. A late answer cannot publish or overwrite the current selection. If an update falls back to memory after a backend failure, another store can still see the earlier persisted revision. Export the current session before closing it.
 
 To inspect a saved export from a fresh process run `node apps/headless/commands/molecular-atom-map.mjs inspect-package`. Write three parts to standard input in order.
 
