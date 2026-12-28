@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "gamble-2015-silicon-cbm-bloch-coefficients-lead",
+  "state": "source-lead-unadmitted",
+  "source": {
+    "title": "Multivalley effective mass theory simulation of donors in silicon",
+    "authors": [
+      "John King Gamble",
+      "N. Tobias Jacobson",
+      "Erik Nielsen",
+      "Andrew D. Baczewski",
+      "Jonathan E. Moussa",
+      "Inès Montaño",
+      "Richard P. Muller"
+    ],
+    "arxivId": "1408.3159v3",
+    "arxivUrl": "https://arxiv.org/abs/1408.3159v3",
+    "journalCitation": "Physical Review B 91, 235318 (2015)",
+    "doi": "10.1103/PhysRevB.91.235318",
+    "ancillaryListingUrl": "https://arxiv.org/src/1408.3159v3/anc",
+    "ancillaryFileName": "BlochCoeffsPZ.txt",
+    "ancillaryListingSize": "17.824 KB",
+    "exactBytes": null,
+    "sha256": null,
+    "contentInspected": false,
+    "articleLicense": "arXiv non-exclusive license to distribute the article",
+    "articleLicenseUrl": "https://arxiv.org/licenses/nonexclusive-distrib/1.0/license.html",
+    "ancillaryFileLicense": "not stated in the inspected ancillary listing",
+    "rightsClearedForDataUse": false,
+    "transcription": "No numerical data or file contents were copied, downloaded, parsed, or hashed."
+  },
+  "scientificScope": {
+    "material": "pure bulk silicon",
+    "state": "conduction-band-minimum Bloch states",
+    "valleySet": "six symmetry-equivalent valleys along the Cartesian axes",
+    "valleyPosition": "approximately 0.84 times 2π/a from Γ along each Cartesian axis",
+    "coefficientMeaning": "complex plane-wave Fourier amplitudes A_G^j for the lattice-periodic factor u_k of a Bloch state",
+    "articleMethodLead": "The article describes plane-wave DFT and selects PAW/HSE coefficients for its effective-mass treatment.",
+    "fileToMethodBinding": "The exact relation between the listed BlochCoeffsPZ.txt file and the article's selected PAW/HSE coefficient table has not been verified.",
+    "normalizationNote": "The article describes rescaling the PAW plane-wave coefficients to unit ℓ² norm; this is not a complete all-electron PAW reconstruction.",
+    "representation": "complex Bloch amplitudes, not printed real-valued projections or a density table"
+  },
+  "limitations": [
+    "This is a public source lead only. No source values are admitted or displayed.",
+    "An arXiv article distribution license does not establish reuse rights for this ancillary data file.",
+    "The ancillary filename does not yet prove that the file contains the exact PAW/HSE dataset selected in the paper.",
+    "No all-electron PAW augmentation or core reconstruction is supplied by this lead.",
+    "No donor envelope, donor state, valley-orbit result, or solver input is constructed from these coefficients."
+  ],
+  "admission": {
+    "numericalData": false,
+    "modelInput": false,
+    "publication": false,
+    "reason": "File-specific rights and exact method/file correspondence are unresolved."
+  }
+}
