@@ -367,6 +367,20 @@ function errorSummary(errors) {
     rmseEV:scale*Math.sqrt(squares/errors.length),maxAbsoluteEV:scale};
 }
 
+const residualLimitMetrics=Object.freeze([
+  ['absoluteSignedMeanEV','signedMeanEV',value=>Math.abs(value)],
+  ['maeEV','maeEV',value=>value],
+  ['rmseEV','rmseEV',value=>value],
+  ['maxAbsoluteEV','maxAbsoluteEV',value=>value]
+]);
+const frozenResidualLimits=lock=>lock ? Object.fromEntries(residualLimitMetrics.map(([limit])=>
+  [limit,lock.tolerances[limit]])) : null;
+function withinFrozenResidualLimits(statistics,lock,paired,requested) {
+  if (!statistics || !lock || paired!==13 || requested!==13) return null;
+  return residualLimitMetrics.map(([limit,metric,normalize])=>
+    normalize(statistics[metric])<=lock.tolerances[limit]);
+}
+
 /** Descriptive residuals for submitted records, without scientific admission. */
 export function compareBandDeclarations(input,signal) {
   stop(signal);
@@ -433,19 +447,33 @@ export function compareBandDeclarations(input,signal) {
       return {...row,status:'paired-declarations',errorsEV};
     });
     const paired=rows.filter(r=>r.errorsEV!==null).length;
+    const statistics=errorSummary(errors);
+    const complete=paired===rows.length && rows.length===13;
     return {materialId:item.materialId,lockSHA256:item.lockSHA256,fileSHA256:candidate?.fileSHA256 ?? null,
       spin:lock?.spin ?? null,spinOrbit:lock?.spinOrbit ?? null,sourceFunctional:lock?.functional ?? null,
-      requested:rows.length,paired,withheld:rows.length-paired,statistics:errorSummary(errors),
-      byBand:bands.map((values,i)=>({bandIndex:lock.firstBand+i,statistics:errorSummary(values)})),rows};
+      requested:rows.length,paired,withheld:rows.length-paired,
+      pairing:{requested:rows.length,paired,withheld:rows.length-paired,complete},
+      statistics,
+      frozenResidualLimitsEV:frozenResidualLimits(lock),
+      descriptiveWithinFrozenLimits:withinFrozenResidualLimits(statistics,lock,paired,rows.length),
+      byBand:bands.map((values,i)=>{
+        const bandStatistics=errorSummary(values), bandPaired=values.length;
+        return {bandIndex:lock.firstBand+i,
+          pairing:{requested:rows.length,paired:bandPaired,withheld:rows.length-bandPaired,
+            complete:bandPaired===rows.length && rows.length===13},
+          statistics:bandStatistics,
+          descriptiveWithinFrozenLimits:withinFrozenResidualLimits(bandStatistics,lock,bandPaired,rows.length)};
+      }),rows};
   });
   const paired=materials.reduce((n,item)=>n+item.paired,0);
   const channels=new Set(materials.filter(m=>m.paired).map(m=>pin([m.spin,m.spinOrbit,m.sourceFunctional])));
   return {schema:'band-declaration-residuals@1',freezeSHA256:report.freezeSHA256,runSHA256,
     predictionsSHA256,requested:report.requested,paired,withheld:report.requested-paired,
-    materials,pooledByState:channels.size===1 ? errorSummary(all) : null,
+    residualMetricOrder:residualLimitMetrics.map(([limit])=>limit),materials,
+    pooledByState:channels.size===1 ? errorSummary(all) : null,
     poolingGap:channels.size>1?'incompatible-spin-or-method':channels.size===0?'no-paired-states':null,
     comparisonEligible:false,modelAdmissionCount:0,
-    independentValidation:false,sourceVerified:false,alignmentFit:false,
+    independentValidation:false,sourceVerified:false,methodVerified:false,qualificationVerified:false,alignmentFit:false,
     scope:'Declared values only. Run provenance, independent search and physical comparability remain unverified.'};
 }
 

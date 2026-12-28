@@ -122,10 +122,11 @@ test('native retained selection binds exact source bytes and the three frozen or
 });
 
 // Fabricated control values for the reader, never controls for a physical material or a release.
-function control() {
-  const protocol=empty(), first=freezeBandReferenceProtocol(protocol).materials[0];
+function control(manifestTextOverride=manifestText) {
+  const declaration=JSON.parse(manifestTextOverride);
+  const protocol={manifestText:manifestTextOverride,locks:[],split:null}, first=freezeBandReferenceProtocol(protocol).materials[0];
   const {materialId,structureId,geometrySHA256}=first;
-  const pointEnergies=manifest.sampling.fractionalPoints.map(({fractionalReciprocal})=>({
+  const pointEnergies=declaration.sampling.fractionalPoints.map(({fractionalReciprocal})=>({
     fractionalReciprocal:[...fractionalReciprocal],bandEnergiesEV:[-1,2]
   }));
   const edgeEvidence={
@@ -136,8 +137,9 @@ function control() {
     valenceMaximum:{fractionalReciprocal:[0,0,0],bandIndex:4,spin:'fixture-spin',energyEV:-1},
     conductionMinimum:{fractionalReciprocal:[0.125,0.125,0.125],bandIndex:5,spin:'fixture-spin',energyEV:2}
   };
-  const lock={materialId,structureId,geometrySHA256,axes:[1,2,3],sitePermutation:[0,1],
-    functional:manifest.referenceBasis.functional,spin:'fixture-spin',spinOrbit:false,
+  const lock={materialId,structureId,geometrySHA256,axes:[1,2,3],sitePermutation:
+      Array.from({length:declaration.cases[0].retainedSites},(_,index)=>index),
+    functional:declaration.referenceBasis.functional,spin:'fixture-spin',spinOrbit:false,
     firstBand:4,lastBand:5,energyReferenceId:'fixture-reference',alignment:'common-source-zero-eV',
     precisionEV:1e-4,tolerances:{absoluteSignedMeanEV:0.1,maeEV:0.2,rmseEV:0.25,maxAbsoluteEV:0.3,
       edgeLocationFractional:0.01,directGapEV:0.2,indirectGapEV:0.2},
@@ -153,8 +155,8 @@ function control() {
     pointEnergies,edgeEvidence,scalarGapEV:null,states,lockSHA256:bandEvidenceSHA256(lock)};
   return {protocol,expectedFreezeSHA256:freezeBandReferenceProtocol(protocol).freezeSHA256,observations:[one]};
 }
-function predictionControl() {
-  const reference=control(), runSHA256=mockHash('candidate-run');
+function predictionControl(manifestTextOverride=manifestText) {
+  const reference=control(manifestTextOverride), runSHA256=mockHash('candidate-run');
   const {materialId,lockSHA256,pointEnergies}=reference.observations[0];
   const {geometrySHA256,bandOrderSHA256,energyReferenceId,spin,spinOrbit,firstBand,lastBand}=reference.protocol.locks[0];
   const {functional,orderedSitesSHA256,alignment}=reference.protocol.locks[0];
@@ -192,6 +194,66 @@ replay('compares by frozen coordinate without fitting and keeps unpaired positio
   assert.equal(partial.pooledByState.maeEV,0);
   request.reference.observations[0].rightsStatus='unverified';
   assert.equal(compareBandDeclarations(request).pooledByState,null);
+});
+
+test('synthetic comparisons use frozen limits only for complete windows and preserve the wire ceiling',async()=>{
+  const fullRequest=predictionControl(physicalManifestText);
+  const full=compareBandDeclarations(fullRequest);
+  assert.equal(full.materials[0].pairing.complete,true);
+  assert.deepEqual(full.materials[0].pairing,{requested:13,paired:13,withheld:0,complete:true});
+  assert.deepEqual(full.materials[0].descriptiveWithinFrozenLimits,[true,true,false,false]);
+  assert.deepEqual(full.materials[0].byBand.map(row=>row.pairing),[
+    {requested:13,paired:13,withheld:0,complete:true},
+    {requested:13,paired:13,withheld:0,complete:true}
+  ]);
+  const wireText=await dispatchPeriodicBandReferenceAgent(JSON.stringify({protocolVersion:1,requestId:'synthetic-controls',
+    method:'catalogue.periodic-reference-freeze',arguments:[{operation:'compare-declarations',request:fullRequest}]}));
+  assert.ok(Buffer.byteLength(wireText,'utf8')<=131072);
+  assert.deepEqual(JSON.parse(wireText).value,full);
+  assert.equal(full.comparisonEligible,false);
+  assert.equal(full.sourceVerified,false);
+  assert.equal(full.methodVerified,false);
+  assert.equal(full.qualificationVerified,false);
+
+  const negativeRequest=predictionControl(physicalManifestText);
+  negativeRequest.predictions[0].points=negativeRequest.reference.observations[0].pointEnergies.map(point=>({
+    fractionalReciprocal:[...point.fractionalReciprocal],bandEnergiesEV:point.bandEnergiesEV.map(value=>value-0.5)
+  }));
+  negativeRequest.expectedPredictionsSHA256=bandEvidenceSHA256(negativeRequest.predictions);
+  const negative=compareBandDeclarations(negativeRequest);
+  assert.ok(negative.materials[0].statistics.signedMeanEV<0);
+  assert.deepEqual(negative.materials[0].descriptiveWithinFrozenLimits,[false,false,false,false]);
+
+  const request=predictionControl(physicalManifestText);
+  request.predictions[0].points=request.reference.observations[0].pointEnergies.slice(0,12).map(row=>structuredClone(row));
+  request.expectedPredictionsSHA256=bandEvidenceSHA256(request.predictions);
+  const partial=compareBandDeclarations(request);
+  assert.equal(partial.materials[0].statistics.maeEV,0);
+  assert.deepEqual(partial.materials[0].pairing,{requested:13,paired:12,withheld:1,complete:false});
+  assert.equal(partial.materials[0].descriptiveWithinFrozenLimits,null);
+  assert.equal(partial.materials[0].rows.filter(row=>row.status==='withheld').length,1);
+  assert.ok(partial.materials[0].byBand.every(b=>b.statistics.maeEV===0 &&
+    b.pairing.paired===12 && b.pairing.withheld===1 && !b.pairing.complete &&
+    b.descriptiveWithinFrozenLimits===null));
+  assert.equal(partial.comparisonEligible,false);
+  assert.equal(partial.sourceVerified,false);
+  assert.equal(partial.methodVerified,false);
+  assert.equal(partial.qualificationVerified,false);
+
+  request.predictions=[];
+  request.expectedPredictionsSHA256=bandEvidenceSHA256(request.predictions);
+  const missing=compareBandDeclarations(request);
+  assert.equal(missing.requested,39);
+  assert.equal(missing.paired,0);
+  assert.equal(missing.withheld,39);
+  assert.deepEqual(missing.materials[0].pairing,{requested:13,paired:0,withheld:13,complete:false});
+  assert.equal(missing.materials[0].statistics,null);
+  assert.ok(missing.materials[0].byBand.every(b=>b.statistics===null &&
+    b.pairing.paired===0 && b.pairing.withheld===13 && b.descriptiveWithinFrozenLimits===null));
+  assert.equal(missing.materials.some(row=>row.materialId==='mp-149'),false);
+  assert.equal(missing.comparisonEligible,false);
+  assert.equal(missing.methodVerified,false);
+  assert.equal(missing.qualificationVerified,false);
 });
 
 replay('separates all three phases under one run and weights a partial phase by the submitted state count',()=>{

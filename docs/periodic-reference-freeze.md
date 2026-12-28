@@ -207,9 +207,27 @@ It groups signed mean, mean absolute, root mean square and maximum absolute
 errors by material and band. The pooled calculation weights each paired
 state equally within a shared functional, spin and spin-orbit convention.
 Different channels suppress the pooled summary and preserve local rows.
-Empty groups have null statistics. Check paired and withheld
-counts before interpreting a partial group. The SDK supports larger result
-arrays than the agent's 128 KiB response limit.
+Each material and band also reports requested, paired and withheld counts.
+The `complete` flag is true only for all 13 requested points paired. The
+material and band summaries compare their descriptive residual statistics
+with the frozen `absoluteSignedMeanEV`, `maeEV`, `rmseEV` and
+`maxAbsoluteEV` limits, in that order. The first compares
+`abs(signedMeanEV)`; the other three compare their named statistics. A true
+comparison entry means only that the reported value is within that
+already-frozen numeric limit. It does not pass a source, method or
+qualification gate. Limit-comparison vectors are
+null unless all 13 points pair; partial residual statistics remain
+descriptive, while their unpaired positions stay withheld. Empty groups have
+null statistics and null limit comparisons. A partial or missing group stays
+withheld even when every observed error is zero.
+The 39 requests remain the target inventory; the separate 13 mp-149
+comparator requests do not become a real baseline.
+
+The serialized action retains its 128 KiB UTF-8 response ceiling. If a
+valid descriptive result exceeds that ceiling, it returns `RESOURCE_LIMIT`
+without truncating rows or implying an incomplete response was successful.
+The direct SDK function may hold larger result arrays, but that does not
+change the serialized response contract.
 
 These diagnostics can reveal sign, ordering and scale mistakes before a
 study. They grant no model admission and establish no independent validation,
