@@ -344,6 +344,112 @@ test('projection order follows the current point and never reuses a cleared resu
   assert.equal(ui.order.textContent,'');
 });
 
+function rowExample() {
+  const input=name=>readFileSync(new URL('../examples/materials-project-band-custody-synthetic/'+name,import.meta.url),'utf8');
+  return {sourceText:input('row-slice.json'),receipt:JSON.parse(input('row-receipt.json')),
+    row:input('row.json'),method:input('method.txt'),rights:input('rights.txt')};
+}
+function bindRecords(ui,example) {
+  for(const key of ['row','method','rights']) {
+    ui[key].files=[file(example[key])];
+    ui[key].events.change();
+  }
+  assert.equal(ui.verify.disabled,false);
+  return ui.verify.events.click();
+}
+
+test('checks the separate original calculation table locally and preserves the inspected value on record failure',async t=>{
+  const ui=panel(t), example=rowExample();
+  await supply(ui,example);
+  assert.equal(ui.verify.disabled,true);
+  const trace=ui.trace.textContent, prior=ui.save.href;
+  await bindRecords(ui,example);
+  assert.match(ui.evidence.textContent,/original band 2 .*point 4 .*nonpolarized.*Two raw entries match/);
+  assert.match(ui.evidence.textContent,/reuse rights remain unverified/);
+  assert.doesNotMatch(ui.evidence.textContent,/fabricated-1|synthetic basis|0\.8|0\.2|[a-f0-9]{64}/);
+  const saved=JSON.parse(await resolveObjectURL(prior).text());
+  assert.deepEqual(saved,{selection:example.receipt.selection,expected:{
+    ...example.receipt.expected,inspectionSHA256:JSON.parse(trace).inspectionSHA256
+  }});
+  for(const key of ['row','method','rights']) {
+    ui[key].files=[file(example[key]+'\r\n')];
+    ui[key].events.change();
+    assert.equal(ui.evidence.textContent,'');
+    await ui.verify.events.click();
+    assert.match(ui.evidence.textContent,/withheld/);
+    assert.equal(ui.result.hidden,false);
+    assert.equal(ui.trace.textContent,trace);
+    assert.equal(ui.save.href,prior);
+    await bindRecords(ui,example);
+    assert.match(ui.evidence.textContent,/Two raw entries match/);
+  }
+  ui.forget.events.click();
+  assert.equal(ui.verify.disabled,true);
+  assert.equal(ui.evidence.textContent,'');
+  assert.equal(ui.trace.textContent,trace);
+  assert.equal(ui.save.href,prior);
+  for(const key of ['row','method','rights']) assert.equal(ui[key].files.length,0);
+});
+
+test('an omitted projection, an absent source table and a swapped source axis give different original-row decisions',async t=>{
+  const ui=panel(t);
+  async function review(edit) {
+    const example=rowExample(), row=JSON.parse(example.row), slice=JSON.parse(example.sourceText);
+    const {expected,selection}=example.receipt;
+    edit(row,slice,expected,selection);
+    example.row=JSON.stringify(row);
+    slice.sourceSHA256=expected.sourceSHA256=sha(example.row);
+    example.sourceText=JSON.stringify(slice);
+    expected.exportSHA256=sha(example.sourceText);
+    await supply(ui,example);
+    assert.equal(ui.result.hidden,false,ui.status.textContent);
+    await bindRecords(ui,example);
+    return ui.evidence.textContent;
+  }
+  const swapped=await review(row=>{ [row.projection.weights[0][7],row.projection.weights[0][9]]=[0.8,0.2]; });
+  assert.match(swapped,/withheld/);
+  assert.doesNotMatch(swapped,/digests match/);
+  const energyOnly=(_row,slice,expected,selection)=>{
+    slice.projections=slice.orbitals=slice.sourceIndices.orbitals=null;
+    delete slice.projectorDefinition;
+    delete expected.sourceChecks;
+    delete expected.projectorDefinition;
+    selection.siteId=selection.orbital=null;
+  };
+  assert.match(await review(energyOnly),/projections omitted from this slice/);
+  assert.match(await review((row,...args)=>{row.projection=null;energyOnly(row,...args);}),/source row has no projections/);
+  assert.match(ui.energy.textContent,/1 eV/);
+});
+
+test('fences delayed supporting records on phase change and refuses oversized files before reading them',async t=>{
+  const ui=panel(t), sample=rowExample();
+  await supply(ui,sample);
+  await bindRecords(ui,sample);
+  let reads=0,release;
+  ui.method.files=[{size:1048576,arrayBuffer(){reads++;throw Error('private input');}}];
+  ui.method.events.change();
+  await ui.verify.events.click();
+  assert.equal(reads,0);
+  assert.match(ui.evidence.textContent,/input limit/);
+  const method=file(sample.method);
+  ui.method.files=[{size:method.size,arrayBuffer:()=>new Promise(resolve=>{release=()=>resolve(method.arrayBuffer());})}];
+  ui.method.events.change();
+  const late=ui.verify.events.click();
+  assert.equal(ui.verify.disabled,true);
+  await supply(ui,files(false));
+  release();
+  await late;
+  assert.equal(ui.evidence.textContent,'');
+  assert.equal(ui.verify.disabled,true);
+  assert.match(ui.projection.textContent,/energy only/i);
+  for(const key of ['row','method','rights']) assert.equal(ui[key].files.length,0);
+  await supply(ui,sample);
+  await bindRecords(ui,sample);
+  ui.clear.events.click();
+  assert.equal(ui.evidence.textContent,'');
+  assert.equal(ui.result.hidden,true);
+});
+
 test('keeps a first inspected phase in memory and compares its selection with a second energy-only phase',async t=>{
   const ui=panel(t), first=files();
   await supply(ui,first);

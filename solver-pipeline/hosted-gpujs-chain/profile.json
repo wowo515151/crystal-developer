@@ -435,9 +435,9 @@
     },
     {
       "path": "apps/web/owned-workbench/band-slice-view.mjs",
-      "gitBlob": "7248c9ddecd6d5c29188fb3e57bbecfa5d3314fb",
-      "sha256": "99acc0cde5660c3d37209df4a480b759602db613d5abd5acaae7bfa3d515a999",
-      "bytes": 14332
+      "gitBlob": "36bd3796284b5f5a94b3fabf6813b9eace79e163",
+      "sha256": "257976247549a34b63437c773141172f4fba1e19a7b26c88cf0bb96a90e600b4",
+      "bytes": 17722
     },
     {
       "path": "apps/web/owned-workbench/cod-crystal-lookup.mjs",
@@ -549,9 +549,9 @@
     },
     {
       "path": "apps/web/owned-workbench/index.html",
-      "gitBlob": "c2372f09a2bc4efaff481646b81104657963386c",
-      "sha256": "f797c312a73926a0449d4582cc96ee144371c611f8abab06052de78dffe86b2c",
-      "bytes": 68480
+      "gitBlob": "8faadd13edb5fb60eaf2b9dbf1266748f62d4a5f",
+      "sha256": "27f6f12a322b8c0dc71a40c46c895991c8f3686f19d72b227b2635b0dd9a956f",
+      "bytes": 69478
     },
     {
       "path": "apps/web/owned-workbench/lithium-niobate-screen-example.mjs",
@@ -2540,6 +2540,12 @@
       "bytes": 14908
     },
     {
+      "path": "packages/sdk/src/materials-project-band-custody.mjs",
+      "sha256": "2b42c01567774d4df083117a21b0cdfc646c9ff7af7add286ed393508ac1d2da",
+      "gitBlob": "8b990bcca59f33a57d9c4b4b686f5865358df9ac",
+      "bytes": 11011
+    },
+    {
       "path": "packages/sdk/src/materials-project-band-pair.mjs",
       "gitBlob": "abf8a45ef1823bfef54690b30dde662d88d32611",
       "sha256": "7b0bdb045cf29a15ea0d9d8558aded571dfa090dd6336df031cc2452ec382f90",
@@ -2781,9 +2787,9 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "e1b144b378b9339da4129ce846f7e5211852662f",
-      "sha256": "4e2925487d1ab3537dfd840e2752a441fdb41dc45878f7943538df4b138b6914",
-      "bytes": 73006
+      "gitBlob": "0ff655d93892ff56f75ae1d2b740189d4c049c35",
+      "sha256": "938246e3291c82b222cde8ed6dffdeba4c0c66d728e06ee96e9ac1e1aa48edab",
+      "bytes": 73171
     },
     {
       "path": "scripts/pdwf-metadata-screen.mjs",

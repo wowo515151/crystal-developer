@@ -14,7 +14,7 @@ import { bandSliceModules, createBandSliceFiles, createBandSliceServer } from '.
 function makeStaticBuild(parent) {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const sourceModules = [
-    ...bandSliceModules.slice(0, 4),
+    ...bandSliceModules.filter(name=>name.endsWith('.mjs')),
     'packages/imports/src/json.ts', 'packages/contracts/src/json.ts', 'packages/chains/src/sha256.ts',
   ];
   const allowed = new Set(sourceModules);
@@ -56,6 +56,7 @@ test('isolated band reader statically serves the complete exact module closure',
     'packages/sdk/src/materials-project-bands.mjs',
     'packages/sdk/src/materials-project-projection-order.mjs',
     'packages/sdk/src/materials-project-band-pair.mjs',
+    'packages/sdk/src/materials-project-band-custody.mjs',
     'packages/imports/src/json.js',
     'packages/contracts/src/json.js',
     'packages/chains/src/sha256.js',

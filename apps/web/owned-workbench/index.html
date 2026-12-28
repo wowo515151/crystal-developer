@@ -169,6 +169,20 @@
         <p data-band="projection"></p>
         <p data-band="comparison"></p>
         <p data-band="order" role="status" aria-live="polite"></p>
+        <details>
+          <summary>Check this value against an original calculation row</summary>
+          <p>Choose a separate row copied before slicing and the exact method and rights records.
+            The row uses mp-calculation-row@1. The records stay local and share a 1 MiB input budget
+            with the inspected selection and slice. A match checks the supplied records only.</p>
+          <div class="grid">
+            <label>Original row (JSON) <input type="file" accept=".json,application/json" data-band="row"></label>
+            <label>Method record (UTF-8) <input type="file" data-band="method"></label>
+            <label>Rights record (UTF-8) <input type="file" data-band="rights"></label>
+          </div>
+          <button type="button" data-band="verify" disabled>Check original row</button>
+          <button type="button" data-band="forget">Clear supporting records</button>
+          <p data-band="evidence" role="status" aria-live="polite"></p>
+        </details>
         <a data-band="save" hidden download="band-selection.json">Save this selection</a>
         <p>Reopen the saved selection with the same slice. It carries the selection and checks only.
           Keep the original receipt for independent review.</p>

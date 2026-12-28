@@ -466,6 +466,44 @@ source authenticity, rights or transport eligibility. The result keeps
 review the member data before sharing them. The minimal custody receipt
 reports group status only.
 
+## Check the displayed number against a separate original row
+
+Inspect the slice and selection first. Expand **Check this value against an
+original calculation row** under the displayed energy. Choose the separately
+retained row, the method record and the rights record, then press **Check
+original row**. The original row must use the
+[calculation-row format](#check-the-original-calculation-row). Choose the
+original UTF-8 bytes. An extra newline changes a record digest. Keep the entire
+request within 1 MiB, including JSON string escaping.
+
+For an offline rehearsal use the files in
+[`examples/materials-project-band-custody-synthetic`](../examples/materials-project-band-custody-synthetic/).
+Every value and task in this example is fabricated.
+
+| Panel field | File |
+| --- | --- |
+| Band slice | `row-slice.json` |
+| Selection and expected digests | `row-receipt.json` |
+| Original row | `row.json` |
+| Method record | `method.txt` |
+| Rights record | `rights.txt` |
+
+Local band 0 and point 0 map to original band 2 and point 4. The nonpolarized
+energy is 1 eV. Site a and site b use original positions 7 and 9 of the first
+orbital. The raw weights are 0.2 and 0.8. The panel checks both entries in the
+original ordering and identifies missing source projections separately from
+a slice that omitted them. It checks only this selected occurrence and its
+two controls. Any group needs separate member evidence.
+
+The check keeps the three file bodies out of the saved selection. The saved
+selection still carries its original expected hashes, identifiers, projector
+description and raw controls. **Clear supporting records** removes the three
+files from the controls without removing the displayed reading. Changing the
+selection, replacing either primary file or clearing the result also discards
+the record check. A failed record check leaves the slice available for
+inspection. A successful check establishes consistency with the supplied bytes.
+Source authenticity and permission for each use still require independent review.
+
 ## Offline record custody helper
 
 `packages/sdk/src/materials-project-band-custody.mjs` exports the standalone

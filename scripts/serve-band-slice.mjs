@@ -11,6 +11,7 @@ export const bandSliceModules = Object.freeze([
   'packages/sdk/src/materials-project-bands.mjs',
   'packages/sdk/src/materials-project-projection-order.mjs',
   'packages/sdk/src/materials-project-band-pair.mjs',
+  'packages/sdk/src/materials-project-band-custody.mjs',
   'packages/imports/src/json.js', 'packages/contracts/src/json.js', 'packages/chains/src/sha256.js'
 ]);
 const policy = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; " +

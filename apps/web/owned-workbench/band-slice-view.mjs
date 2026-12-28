@@ -1,6 +1,7 @@
 import { inspectMaterialsProjectBands } from '../../../packages/sdk/src/materials-project-bands.mjs';
 import { reviewProjectionOrder } from '../../../packages/sdk/src/materials-project-projection-order.mjs';
 import { inspectBandPointPair } from '../../../packages/sdk/src/materials-project-band-pair.mjs';
+import { compareMaterialsProjectSourceRow } from '../../../packages/sdk/src/materials-project-band-custody.mjs';
 import { object, parseJSON } from '../../../packages/imports/src/json.ts';
 
 async function readFile(file, limit) {
@@ -84,9 +85,63 @@ function explainAgreement({reason,energyAgreement}) {
 export function mountBandSlice(root) {
   const read = name => root.querySelector('[data-band="' + name + '"]');
   const axes = ['spin','band','point','site','orbital'];
-  let loaded, lastInput, firstPhase, pending, savedURL, pairPending;
+  let loaded, lastInput, firstPhase, pending, savedURL, pairPending, evidencePending;
+  const records = ['row','method','rights'];
+
+  function clearEvidence(forget = false) {
+    evidencePending?.abort();
+    evidencePending = undefined;
+    if (forget) for (const key of records) read(key).value = '';
+    read('evidence').textContent = '';
+    read('verify').disabled = !lastInput?.expected || records.some(key => !read(key).files.length);
+  }
+
+  async function compareOriginal() {
+    clearEvidence();
+    if (read('verify').disabled) return;
+    const input = lastInput;
+    const job = evidencePending = new AbortController();
+    read('verify').disabled = true;
+    read('evidence').textContent = 'Checking the original position and record digests…';
+    try {
+      const files = records.map(name => read(name).files[0]);
+      const size = new TextEncoder().encode(JSON.stringify(input)).length +
+        files.reduce((total,file) => total + file.size, 0);
+      if (size > 1048576) throw Object.assign(Error(),{code:'RESOURCE_LIMIT'});
+      const [sourceRecordText,methodRecordText,rightsRecordText] =
+        await Promise.all(files.map(file => readFile(file,1048576)));
+      if (job.signal.aborted) return;
+      const { sourceRow, receipt } = await compareMaterialsProjectSourceRow({
+        ...input, sourceRecordText, methodRecordText, rightsRecordText
+      },job.signal);
+      if (job.signal.aborted || input !== lastInput) return;
+      const original = receipt.sourcePosition;
+      const weights = sourceRow.projection === 'matched'
+        ? 'Two raw entries match at their original site and orbital indices, including the selected entry.'
+        : sourceRow.projection === 'absent-in-record'
+          ? 'Energy only. The source row has no projections.'
+          : 'Energy only. The source row contains projections omitted from this slice.';
+      const group = receipt.groupReview ? ' The comparison covers the selected row only. The group needs separate evidence.' : '';
+      read('evidence').textContent = 'Task ' + receipt.identity.taskId + ' · original band ' + original.bandIndex +
+        ' · point ' + original.kIndex + ' · ' + original.spin + '. The energy, coordinates and record digests match. ' +
+        weights + group + ' Source authenticity and reuse rights remain unverified.';
+    } catch (error) {
+      if (job.signal.aborted || input !== lastInput) return;
+      read('evidence').textContent = error.code === 'RESOURCE_LIMIT'
+        ? 'Record check exceeds the input limit. Keep the entire selection and its records within 1 MiB.'
+        : error.code === 'STALE_SELECTION'
+          ? 'Record check withheld. Check the task, original point, raw entries and exact record bytes against the receipt.'
+          : 'Record check withheld. Check the UTF-8 row, method and rights files, source indices and projection controls.';
+    } finally {
+      if (evidencePending === job) {
+        evidencePending = undefined;
+        read('verify').disabled = false;
+      }
+    }
+  }
 
   function clearResult() {
+    clearEvidence(true);
     pending?.abort();
     pending = undefined;
     pairPending?.abort();
@@ -173,7 +228,7 @@ export function mountBandSlice(root) {
         expected:{...input.expected,inspectionSHA256:value.inspectionSHA256}, selection:value.selection
       });
       render(read,value);
-      lastInput = input;
+      lastInput = { ...input, expected:{...input.expected, inspectionSHA256:value.inspectionSHA256} };
       read('keep').hidden = false;
       read('compare').disabled = !firstPhase;
       const guidance = {
@@ -206,6 +261,9 @@ export function mountBandSlice(root) {
   }
 
   for (const name of ['slice','receipt']) read(name).addEventListener('change',reset);
+  for (const name of records) read(name).addEventListener('change',()=>clearEvidence());
+  read('verify').addEventListener('click',compareOriginal);
+  read('forget').addEventListener('click',()=>clearEvidence(true));
   for (const name of axes) read(name).addEventListener('change',()=>inspect(false));
   read('load').addEventListener('click',()=>inspect(true));
   read('clear').addEventListener('click',()=>{

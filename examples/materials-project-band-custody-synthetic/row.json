@@ -1,0 +1,95 @@
+{
+  "schema": "mp-calculation-row@1",
+  "release": "fabricated-1",
+  "collection": "synthetic panel example only",
+  "materialId": "mp-149",
+  "taskId": "mp-987654321",
+  "structureSHA256": "a6f98d19a6e08451a64741ba72fb4becc273585afe3fa990d9f08525f45555cb",
+  "methodSHA256": "5fd88eabbb00b845e65faa3d7ef1b07fdf21f728f01af08152db11cd5864b40a",
+  "coordinateConvention": "fractional-reciprocal-includes-2pi",
+  "energyUnit": "eV",
+  "point": {
+    "spin": "nonpolarized",
+    "bandIndex": 2,
+    "kIndex": 4,
+    "sampling": "line",
+    "kFractional": [
+      0,
+      0,
+      0
+    ],
+    "energyEV": 1,
+    "energyZero": "synthetic-zero"
+  },
+  "projection": {
+    "siteIds": [
+      "c",
+      "d",
+      "e",
+      "f",
+      "g",
+      "h",
+      "i",
+      "a",
+      "j",
+      "b"
+    ],
+    "orbitals": [
+      "s",
+      "py",
+      "pz",
+      "px"
+    ],
+    "projectorDefinition": "synthetic basis",
+    "weights": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.2,
+        0,
+        0.8
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0.1,
+        0,
+        0.9
+      ]
+    ]
+  }
+}
