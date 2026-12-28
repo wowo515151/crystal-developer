@@ -53,6 +53,8 @@ test('all pinned RHF comparisons require the observed retained occupation and re
     const oppositeOccupation = valid.sourceOrbitalOccupation === 2 ? 0 : 2;
     assert.throws(() => projectCafesPairParity(selection, { ...valid, sourceOrbitalOccupation: oppositeOccupation }),
       { code: 'PAIR_OCCUPATION' });
+    assert.throws(() => projectCafesPairParity(selection, { ...valid, units: 'electron/bohr^3' }),
+      { code: 'PAIR_OCCUPATION' });
     const missing = { ...valid }; delete missing.sourceOrbitalOccupation;
     assert.throws(() => projectCafesPairParity(selection, missing), { code: 'PAIR_OCCUPATION' });
     assert.throws(() => projectCafesPairParity({ ...selection, index: 15 }, valid), { code: 'PAIR_OCCUPATION' });
@@ -78,6 +80,7 @@ test('density parity projection carries distinct raw, coarse/fine, volume-weight
   assert.equal(projected.sourceOrbitalOccupation, null);
   assert.equal(projected.fieldSemantics, densitySemantics);
   assert.equal(projected.sourceSpin, 0);
+  assert.equal(projected.units, 'electron/bohr^3');
   assert.equal(projected.spinSemantics, spinSemantics);
   assert.equal(projected.rawSampleSum, -8);
   assert.equal(projected.voxelVolumeBohr3, 2);

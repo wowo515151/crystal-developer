@@ -38,7 +38,8 @@ export function checkCafesPairObservation(selection, value) {
     const expectedOccupation = expected.occupations[selection.index];
     if (expectedOccupation === undefined || !Object.hasOwn(value, 'sourceOrbitalOccupation')
       || value.sourceOrbitalIndex !== selection.index || value.sourceOrbitalOccupation !== expectedOccupation
-      || value.method !== 'source RHF' || value.fieldSemantics !== rhfFieldSemantics) fail('PAIR_OCCUPATION');
+      || value.method !== 'source RHF' || value.units !== 'bohr^-3/2'
+      || value.fieldSemantics !== rhfFieldSemantics) fail('PAIR_OCCUPATION');
   } else if (value.sourceOrbitalIndex !== null
     || value.method !== 'source CCSD spin-summed unrelaxed 1-RDM' || value.units !== 'electron/bohr^3'
     || value.sourceOrbitalOccupation !== null || value.fieldSemantics !== 'spin-summed unrelaxed CCSD 1-RDM, includes reference; no orbital response'
@@ -62,7 +63,7 @@ export function projectCafesPairParity(selection, value) {
   if (!value.parityEvidence) fail('PAIR_GRID_EVIDENCE');
   return Object.freeze({ sampleId: identity.sampleId, field: identity.field, sourceOrbitalIndex: identity.sourceOrbitalIndex,
     sourceOrbitalOccupation: identity.sourceOrbitalOccupation, sourceSpin: identity.sourceSpin,
-    spinSemantics: identity.spinSemantics, fieldSemantics: identity.fieldSemantics,
+    spinSemantics: identity.spinSemantics, fieldSemantics: identity.fieldSemantics, units: value.units,
     geometryFrameSHA256: identity.geometryFrameSHA256, gridComparisonSHA256: value.parityEvidence.gridComparisonSHA256,
     gridDefinitionSHA256: value.parityEvidence.gridDefinitionSHA256,
     voxelVolumeBohr3: value.parityEvidence.voxelVolumeBohr3,
