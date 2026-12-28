@@ -27,36 +27,59 @@ export function summarizeCafesGpuAdapterMetadata(rows) {
     identityLimit: 'A matching vendor/architecture/device metadata digest does not prove the same physical GPU or GPUDevice object.' });
 }
 
-function exactRecord(value, expected) {
+function snapshotRecord(value, expected) {
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.getPrototypeOf(value) !== Object.prototype) return false;
   const keys = Reflect.ownKeys(value);
-  return keys.length === expected.length && keys.every(key => typeof key === 'string' && expected.includes(key))
-    && expected.every(key => {
+  if (keys.length !== expected.length || !keys.every(key => typeof key === 'string' && expected.includes(key))) return false;
+  const snapshot = Object.create(null);
+  for (const key of expected) {
       const descriptor = Object.getOwnPropertyDescriptor(value, key);
-      return descriptor && Object.hasOwn(descriptor, 'value') && descriptor.enumerable;
-    });
+      if (!descriptor || !Object.hasOwn(descriptor, 'value') || !descriptor.enumerable) return false;
+      snapshot[key] = descriptor.value;
+  }
+  return snapshot;
 }
 
-function validSelection(value) {
-  if (!exactRecord(value, ['indices', 'sampleId', 'sourceIndex']) || typeof value.sampleId !== 'string'
-    || !SAMPLE_ID.test(value.sampleId) || !Number.isSafeInteger(value.sourceIndex) || value.sourceIndex < 1 || value.sourceIndex > 256
-    || !Array.isArray(value.indices) || value.indices.length < 1 || value.indices.length > 32
-    || Reflect.ownKeys(value.indices).length !== value.indices.length + 1
-    || value.indices.some(index => !Number.isSafeInteger(index) || index < 0 || index >= 35000)
-    || new Set(value.indices).size !== value.indices.length) return false;
-  return true;
+function snapshotDenseArray(value, minimum, maximum) {
+  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length < minimum || value.length > maximum) return false;
+  const keys = Reflect.ownKeys(value);
+  if (keys.length !== value.length + 1 || !keys.includes('length')) return false;
+  const snapshot = new Array(value.length);
+  for (let index = 0; index < value.length; index++) {
+    const key = String(index);
+    if (!keys.includes(key)) return false;
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !Object.hasOwn(descriptor, 'value') || !descriptor.enumerable) return false;
+    snapshot[index] = descriptor.value;
+  }
+  return snapshot;
+}
+
+function snapshotSelection(value) {
+  const record = snapshotRecord(value, ['indices', 'sampleId', 'sourceIndex']);
+  if (!record || typeof record.sampleId !== 'string' || !SAMPLE_ID.test(record.sampleId)
+    || !Number.isSafeInteger(record.sourceIndex) || record.sourceIndex < 1 || record.sourceIndex > 256) return false;
+  const indices = snapshotDenseArray(record.indices, 1, 32);
+  if (!indices || indices.some(index => !Number.isSafeInteger(index) || index < 0 || index >= 35000)
+    || new Set(indices).size !== indices.length) return false;
+  return Object.freeze({ sampleId: record.sampleId, sourceIndex: record.sourceIndex, indices: Object.freeze(indices) });
 }
 
 export function normalizeCafesQh9BenchmarkSelection(input) {
   let samples;
-  if (validSelection(input)) samples = [input];
-  else if (exactRecord(input, ['samples']) && Array.isArray(input.samples) && input.samples.length >= 1 && input.samples.length <= 2
-    && Reflect.ownKeys(input.samples).length === input.samples.length + 1 && input.samples.every(validSelection)) samples = input.samples;
-  else throw Object.assign(Error('GPUJS_INPUT'), { code: 'GPUJS_INPUT' });
+  const direct = snapshotSelection(input);
+  if (direct) samples = [direct];
+  else {
+    const outer = snapshotRecord(input, ['samples']);
+    const rawSamples = outer && snapshotDenseArray(outer.samples, 1, 2);
+    if (!rawSamples) throw Object.assign(Error('GPUJS_INPUT'), { code: 'GPUJS_INPUT' });
+    samples = rawSamples.map(snapshotSelection);
+    if (samples.some(sample => !sample)) throw Object.assign(Error('GPUJS_INPUT'), { code: 'GPUJS_INPUT' });
+  }
   if (new Set(samples.map(sample => sample.sampleId)).size !== samples.length) throw Object.assign(Error('GPUJS_INPUT'), { code: 'GPUJS_INPUT' });
   if (samples.some(sample => !isCafesQh9ProfileSample(sample.sampleId, sample.sourceIndex)))
     throw Object.assign(Error('COVERAGE_UNAVAILABLE'), { code: 'COVERAGE_UNAVAILABLE' });
-  return samples.map(sample => Object.freeze({ sampleId: sample.sampleId, sourceIndex: sample.sourceIndex, indices: [...sample.indices] }));
+  return samples;
 }
 
 export function compareCafesQh9BenchmarkFields(cpuValues, gpuValues) {

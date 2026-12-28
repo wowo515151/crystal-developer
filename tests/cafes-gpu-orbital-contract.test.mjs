@@ -127,6 +127,23 @@ test('paired benchmark selections are dense, unique, and capped at two retained 
   }]}),{code:'GPUJS_INPUT'});
   const sparse={...first,indices:new Array(1)};
   assert.throws(()=>normalizeCafesQh9BenchmarkSelection(sparse),{code:'GPUJS_INPUT'});
+  const sparseWithExtra=new Array(1); sparseWithExtra.extra=0;
+  assert.throws(()=>normalizeCafesQh9BenchmarkSelection({...first,indices:sparseWithExtra}),{code:'GPUJS_INPUT'});
+  let getterReads=0;
+  const getterIndices=[0];
+  Object.defineProperty(getterIndices,'0',{enumerable:true,configurable:true,get(){getterReads++;return getterReads===1?0:-5;}});
+  assert.throws(()=>normalizeCafesQh9BenchmarkSelection({...first,indices:getterIndices}),{code:'GPUJS_INPUT'});
+  assert.equal(getterReads,0);
+  const extraSamples=[first]; extraSamples.extra=second;
+  assert.throws(()=>normalizeCafesQh9BenchmarkSelection({samples:extraSamples}),{code:'GPUJS_INPUT'});
+  const getterSamples=[first];
+  Object.defineProperty(getterSamples,'0',{enumerable:true,configurable:true,get(){getterReads++;return first;}});
+  assert.throws(()=>normalizeCafesQh9BenchmarkSelection({samples:getterSamples}),{code:'GPUJS_INPUT'});
+  assert.equal(getterReads,0);
+  const accessorSelection={indices:[0],sourceIndex:1};
+  Object.defineProperty(accessorSelection,'sampleId',{enumerable:true,get(){getterReads++;return first.sampleId;}});
+  assert.throws(()=>normalizeCafesQh9BenchmarkSelection(accessorSelection),{code:'GPUJS_INPUT'});
+  assert.equal(getterReads,0);
   assert.throws(()=>normalizeCafesQh9BenchmarkSelection({...first,extra:true}),{code:'GPUJS_INPUT'});
 });
 
