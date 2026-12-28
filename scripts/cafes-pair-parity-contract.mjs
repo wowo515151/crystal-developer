@@ -28,7 +28,8 @@ export function checkCafesPairObservation(selection, value) {
     || !/^[a-f0-9]{64}$/.test(value.parityEvidence.gridDefinitionSHA256 || '')
     || !Number.isFinite(value.parityEvidence.voxelVolumeBohr3) || value.parityEvidence.voxelVolumeBohr3 <= 0
     || selection.field === 'ccsd-density' && (!Number.isFinite(value.parityEvidence.finiteGridIntegralElectronCount)
-      || typeof value.parityEvidence.normalizationStatus !== 'string'))) fail('PAIR_GRID_EVIDENCE');
+      || !Number.isFinite(value.parityEvidence.rawSampleSum) || typeof value.parityEvidence.normalizationStatus !== 'string'
+      || !validNestedQuadrature(value.parityEvidence.nestedQuadrature)))) fail('PAIR_GRID_EVIDENCE');
   return Object.freeze({ sampleId: value.sampleId, field: value.field,
     sourceOrbitalIndex: value.sourceOrbitalIndex,
     geometryFrameSHA256: value.source.geometryFrameSHA256, derivedCubeSHA256: value.derivedCubeSHA256 });
@@ -42,13 +43,24 @@ export function projectCafesPairParity(selection, value) {
     gridDefinitionSHA256: value.parityEvidence.gridDefinitionSHA256,
     voxelVolumeBohr3: value.parityEvidence.voxelVolumeBohr3,
     ...(selection.field === 'ccsd-density' ? {
+      rawSampleSum: value.parityEvidence.rawSampleSum,
       finiteGridIntegralElectronCount: value.parityEvidence.finiteGridIntegralElectronCount,
+      nestedQuadrature: value.parityEvidence.nestedQuadrature,
       normalizationStatus: value.parityEvidence.normalizationStatus
     } : {}) });
 }
 
+function validNestedQuadrature(value) {
+  return value?.method === 'nested tensor-product trapezoid; coarse nodes at stride 2 plus each terminal index, fine nodes at stride 1'
+    && [value.coarse?.weightedDensitySum, value.coarse?.finiteGridIntegralElectronCount,
+      value.fine?.weightedDensitySum, value.fine?.finiteGridIntegralElectronCount,
+      value.absoluteCoarseFineDifferenceElectronCount].every(Number.isFinite)
+    && (value.relativeCoarseFineDifference === null || Number.isFinite(value.relativeCoarseFineDifference))
+    && typeof value.evenDimensionTerminalInterval === 'string' && typeof value.interpretation === 'string';
+}
+
 export const CAFES_PAIR_SCIENCE_STATUS = Object.freeze({
   phaseInvariantAgreement: 'exact whole-orbital ± fingerprint retains relative signs; compared per record on the same declared grid, never across molecules',
-  densityNormalization: 'withheld: finite-grid integral is reported separately and lacks declared quadrature error',
-  gridError: 'withheld: no independent reference grid or declared error bound'
+  densityNormalization: 'withheld: signed finite-grid integral and nested coarse/fine indicator are reported separately; physical error, source rights, and convergence remain unverified',
+  gridError: 'withheld: coarse/fine difference is not an error bound; no independent reference grid or declared physical error bound'
 });

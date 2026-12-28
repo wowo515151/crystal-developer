@@ -31,7 +31,9 @@ try {
         gridDefinitionSHA256: parity.parityEvidence.gridDefinitionSHA256,
         voxelVolumeBohr3: parity.parityEvidence.voxelVolumeBohr3,
         ...(field === 'ccsd-density' ? {
+          rawSampleSum: parity.parityEvidence.rawSampleSum,
           finiteGridIntegralElectronCount: parity.parityEvidence.finiteGridIntegralElectronCount,
+          nestedQuadrature: parity.parityEvidence.nestedQuadrature,
           normalizationStatus: parity.parityEvidence.normalizationStatus
         } : {}) });
     }

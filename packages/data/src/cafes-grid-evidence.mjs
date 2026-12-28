@@ -4,7 +4,25 @@ const determinant = a => a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1])
   - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0])
   + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0]);
 
-/** Compact exact whole-orbital phase fingerprint and finite-grid density sum. */
+function trapezoidAxis(indices) {
+  const weights = new Map(indices.map(index => [index, 0]));
+  for (let i = 1; i < indices.length; i++) {
+    const halfInterval = (indices[i] - indices[i - 1]) / 2;
+    weights.set(indices[i - 1], weights.get(indices[i - 1]) + halfInterval);
+    weights.set(indices[i], weights.get(indices[i]) + halfInterval);
+  }
+  return indices.map(index => [index, weights.get(index)]);
+}
+
+function tensorWeightedSum(values, dimensions, axisWeights) {
+  const [nx, ny, nz] = dimensions;
+  let sum = 0;
+  for (const [i, wi] of axisWeights[0]) for (const [j, wj] of axisWeights[1])
+    for (const [k, wk] of axisWeights[2]) sum += values[(i * ny + j) * nz + k] * wi * wj * wk;
+  return sum;
+}
+
+/** Compact exact whole-orbital phase fingerprint and nested finite-grid density quadrature. */
 export async function summarizeCafesGridEvidence({ values, axes, origin, dimensions, coordinateUnits, kind, hashBytes }) {
   if (!values || !Number.isSafeInteger(values.length) || values.length < 1 || values.length > 35000
     || !Array.from(values).every(Number.isFinite) || !Array.isArray(axes) || axes.length !== 3
@@ -36,11 +54,29 @@ export async function summarizeCafesGridEvidence({ values, axes, origin, dimensi
       ? 'all signed values oriented by first nonzero sample; global sign removed, relative signs retained; same grid and mapping required'
       : 'all signed density values retained; same grid and mapping required' };
   if (kind === 'ccsd-density') {
-    const sum = Array.from(values).reduce((total, value) => total + value, 0);
-    const finiteGridIntegralElectronCount = sum * voxelVolumeBohr3;
-    if (!Number.isFinite(finiteGridIntegralElectronCount)) fail('DATA_CORRUPT');
-    evidence.finiteGridIntegralElectronCount = finiteGridIntegralElectronCount;
-    evidence.normalizationStatus = 'finite-grid integral only; no declared quadrature error or normalization qualification';
+    const rawSampleSum = Array.from(values).reduce((total, value) => total + value, 0);
+    const fineAxisWeights = dimensions.map(count => trapezoidAxis(Array.from({ length: count }, (_, index) => index)));
+    const coarseAxisWeights = dimensions.map(count => {
+      const indices = Array.from({ length: Math.ceil(count / 2) }, (_, index) => index * 2);
+      if (indices.at(-1) !== count - 1) indices.push(count - 1);
+      return trapezoidAxis(indices);
+    });
+    const coarseWeightedDensitySum = tensorWeightedSum(values, dimensions, coarseAxisWeights);
+    const fineWeightedDensitySum = tensorWeightedSum(values, dimensions, fineAxisWeights);
+    const coarseIntegral = coarseWeightedDensitySum * voxelVolumeBohr3;
+    const fineIntegral = fineWeightedDensitySum * voxelVolumeBohr3;
+    if (![rawSampleSum, coarseWeightedDensitySum, fineWeightedDensitySum, coarseIntegral, fineIntegral].every(Number.isFinite)) fail('DATA_CORRUPT');
+    const absoluteDifferenceElectrons = Math.abs(fineIntegral - coarseIntegral);
+    evidence.rawSampleSum = rawSampleSum;
+    evidence.finiteGridIntegralElectronCount = fineIntegral;
+    evidence.nestedQuadrature = Object.freeze({ method: 'nested tensor-product trapezoid; coarse nodes at stride 2 plus each terminal index, fine nodes at stride 1',
+      coarse: Object.freeze({ weightedDensitySum: coarseWeightedDensitySum, finiteGridIntegralElectronCount: coarseIntegral }),
+      fine: Object.freeze({ weightedDensitySum: fineWeightedDensitySum, finiteGridIntegralElectronCount: fineIntegral }),
+      absoluteCoarseFineDifferenceElectronCount: absoluteDifferenceElectrons,
+      relativeCoarseFineDifference: fineIntegral === 0 ? null : absoluteDifferenceElectrons / Math.abs(fineIntegral),
+      evenDimensionTerminalInterval: 'when a dimension count is even, the last coarse interval is one grid step; earlier intervals are two',
+      interpretation: 'coarse/fine difference is a convergence indicator, not a physical error bound' });
+    evidence.normalizationStatus = 'finite-domain signed density integral reported with nested quadrature indicator; physical error, source rights, and convergence remain unverified';
   }
   return Object.freeze(evidence);
 }
