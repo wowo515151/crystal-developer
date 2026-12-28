@@ -504,6 +504,14 @@ the record check. A failed record check leaves the slice available for
 inspection. A successful check establishes consistency with the supplied bytes.
 Source authenticity and permission for each use still require independent review.
 
+The workbench also accepts the property record described under
+[task routing](#offline-record-custody-helper). Select the original route JSON
+and paste its independently saved lowercase SHA-256 before checking the row.
+Both fields are optional together. The route shares the 1 MiB limit with the
+other files. Editing either field clears the old result. A route mismatch
+withholds the match while keeping the selected value visible for inspection.
+The saved selection excludes the private property record and its digest.
+
 ## Offline record custody helper
 
 `packages/sdk/src/materials-project-band-custody.mjs` exports the standalone

@@ -22,9 +22,52 @@ export async function inspectMaterialsProjectBandsWithCustody(request,signal) {
   return (await inspectWithPoint(request,signal)).receipt;
 }
 
-// The original table is indexed directly. Never reconstruct it from slice labels or inverse maps.
+function compareTaskGroup(record,declared,review) {
+  if(record===undefined) return declared ? {status:'missing-independent-record'} : undefined;
+  const group=object(record,['spin','kIndex','siteIndex','orbitalIndex','members']);
+  const stale=()=>{throw Object.assign(Error(),{code:'STALE_SELECTION'});};
+  if(!declared || ['spin','kIndex','siteIndex','orbitalIndex'].some(key=>group[key]!==declared[key])) stale();
+  if(!Array.isArray(group.members) || group.members.length!==declared.multiplicity) stale();
+  const remaining=new Map(declared.members.map(member=>[member.bandIndex,member]));
+  for(const entry of group.members) {
+    const member=object(entry,['bandIndex','energyEV','rawValue']);
+    const expected=remaining.get(member.bandIndex);
+    if(!expected || expected.energyEV!==member.energyEV || expected.rawValue!==member.rawValue) stale();
+    remaining.delete(member.bandIndex);
+  }
+  if(remaining.size) stale();
+  return {status:review==='declared-group-only'?'matched-declaration':'withheld',compared:group.members.length};
+}
+
+export async function compareMaterialsProjectTaskRoute(request,digest,routeText,signal) {
+  if(signal?.aborted) fail('CANCELLED');
+  if(typeof digest!=='string'||!/^[a-f0-9]{64}$/.test(digest)) fail();
+  const [pinned,reading]=await Promise.all([
+    sha256Text(text(routeText)),inspectWithPoint(request,signal)
+  ]);
+  if(pinned!==digest) fail('STALE_SELECTION');
+  if(signal?.aborted) fail('CANCELLED');
+  const stale=()=>fail('STALE_SELECTION');
+  const evidence=object(parseJSON(routeText),['schema','release','collection','sampling','bandProperty','sourceGroup'],['sourceGroup']);
+  if(evidence.schema!=='mp-band-task-route@1') fail();
+  const property=object(evidence.bandProperty,['material_id','task_id']);
+  const result=compareRow(reading);
+  const row=parseJSON(reading.sourceRecordText);
+  if(property.material_id!==row.materialId || property.task_id!==row.taskId ||
+    evidence.sampling!==row.point.sampling || evidence.collection!==row.collection ||
+    evidence.release!==row.release) stale();
+  const group=compareTaskGroup(evidence.sourceGroup,reading.declared,result.receipt.groupReview);
+  return {...result,taskRoute:{status:'matched',sha256:digest,sampling:evidence.sampling,
+    ...(group ? {group} : {})}};
+}
+
 export async function compareMaterialsProjectSourceRow(request,signal) {
-  const {receipt,point,checks,definition,sourceRecordText,sourceText}=await inspectWithPoint(request,signal);
+  return compareRow(await inspectWithPoint(request,signal));
+}
+
+// Index the original table directly, without reconstructing it from slice labels.
+function compareRow(reading) {
+  const {receipt,point,checks,definition,sourceRecordText,sourceText}=reading;
   if(!point) fail('STALE_SELECTION');
   const row=object(parseJSON(sourceRecordText),['schema','release','collection','materialId','taskId',
     'structureSHA256','methodSHA256','coordinateConvention','energyUnit','point','projection']);
@@ -93,7 +136,7 @@ async function inspectWithPoint(request,signal) {
     ...(inspected.sourceGroup ? { groupReview:inspected.sourceGroup.status } : {}),
     sourceVerified:false,rightsVerified:false,modelAdmissionCount:0,
     custody:Object.freeze(pins),projection:fullRaw?'verified-two-mapped-entries-and-definition':'unavailable-not-supplied'});
-  return {receipt,sourceRecordText,sourceText,point:inspected.matchedSourcePoint,checks:inspected.matchedSourceChecks,
+  return {receipt,sourceRecordText,sourceText,declared:expected.sourceGroup,point:inspected.matchedSourcePoint,checks:inspected.matchedSourceChecks,
     definition:inspected.identity.projectorDefinition};
 }
 

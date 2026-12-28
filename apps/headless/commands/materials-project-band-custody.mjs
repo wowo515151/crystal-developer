@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { lstat, open } from 'node:fs/promises';
 import { object, parseJSON } from '../../../packages/imports/src/json.ts';
-import { compareMaterialsProjectSourceRow, inspectMaterialsProjectBandCustodyPair,
+import { compareMaterialsProjectSourceRow, compareMaterialsProjectTaskRoute, inspectMaterialsProjectBandCustodyPair,
   inspectMaterialsProjectBandsWithCustody } from '../../../packages/sdk/src/materials-project-band-custody.mjs';
 
 const aggregateLimit=1048576;
@@ -53,40 +53,15 @@ async function readSet(paths,used=0) {
     methodRecordText:values[3],rightsRecordText:values[4]};
 }
 
-function compareTaskGroup(record,declared,review) {
-  if(record===undefined) return declared ? {status:'missing-independent-record'} : undefined;
-  const group=object(record,['spin','kIndex','siteIndex','orbitalIndex','members']);
-  const stale=()=>{throw Object.assign(Error(),{code:'STALE_SELECTION'});};
-  if(!declared || ['spin','kIndex','siteIndex','orbitalIndex'].some(key=>group[key]!==declared[key])) stale();
-  if(!Array.isArray(group.members) || group.members.length!==declared.multiplicity) stale();
-  const remaining=new Map(declared.members.map(member=>[member.bandIndex,member]));
-  for(const entry of group.members) {
-    const member=object(entry,['bandIndex','energyEV','rawValue']);
-    const expected=remaining.get(member.bandIndex);
-    if(!expected || expected.energyEV!==member.energyEV || expected.rawValue!==member.rawValue) stale();
-    remaining.delete(member.bandIndex);
-  }
-  if(remaining.size) stale();
-  return {status:review==='declared-group-only'?'matched-declaration':'withheld',compared:group.members.length};
-}
-
 async function checkTaskRoute(digest,path,paths) {
   const route=await readExactText(path,aggregateLimit);
+  // Reject a stale property pin before opening the five private records.
   if(!/^[a-f0-9]{64}$/.test(digest)) throw Error();
-  const stale=()=>{throw Object.assign(Error(),{code:'STALE_SELECTION'});};
-  if(createHash('sha256').update(route.text).digest('hex')!==digest) stale();
-  const evidence=object(parseJSON(route.text),['schema','release','collection','sampling','bandProperty','sourceGroup'],['sourceGroup']);
-  if(evidence.schema!=='mp-band-task-route@1') throw Error();
-  const property=object(evidence.bandProperty,['material_id','task_id']);
+  if(createHash('sha256').update(route.text).digest('hex')!==digest)
+    throw Object.assign(Error(),{code:'STALE_SELECTION'});
   const request=await readSet(paths,route.bytes);
-  const result=await compareMaterialsProjectSourceRow(request,controller.signal);
-  const row=parseJSON(request.sourceRecordText);
-  if(property.material_id!==row.materialId || property.task_id!==row.taskId ||
-    evidence.sampling!==row.point.sampling || evidence.collection!==row.collection ||
-    evidence.release!==row.release) stale();
-  const group=compareTaskGroup(evidence.sourceGroup,request.expected.sourceGroup,result.receipt.groupReview);
-  return {request,report:{...result,taskRoute:{status:'matched',sha256:digest,sampling:evidence.sampling,
-    ...(group ? {group} : {})}}};
+  const report=await compareMaterialsProjectTaskRoute(request,digest,route.text,controller.signal);
+  return {request,report};
 }
 
 // Compare exactly the inputs already read and checked, even if a path changes.

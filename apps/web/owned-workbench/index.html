@@ -179,6 +179,15 @@
             <label>Method record (UTF-8) <input type="file" data-band="method"></label>
             <label>Rights record (UTF-8) <input type="file" data-band="rights"></label>
           </div>
+          <details>
+            <summary>Check the band task against a saved property record</summary>
+            <p>Optional. Supply both fields to compare the material, task, release, collection and sampling.
+              Use a digest saved independently before export. Leave both fields empty for a row check alone.</p>
+            <div class="grid">
+              <label>Task route (mp-band-task-route@1) <input type="file" accept=".json,application/json" data-band="route"></label>
+              <label>Saved SHA-256 <input type="text" data-band="digest" maxlength="64" autocomplete="off" spellcheck="false"></label>
+            </div>
+          </details>
           <button type="button" data-band="verify" disabled>Check original row</button>
           <button type="button" data-band="forget">Clear supporting records</button>
           <p data-band="evidence" role="status" aria-live="polite"></p>

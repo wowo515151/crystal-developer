@@ -1,7 +1,7 @@
 import { inspectMaterialsProjectBands } from '../../../packages/sdk/src/materials-project-bands.mjs';
 import { reviewProjectionOrder } from '../../../packages/sdk/src/materials-project-projection-order.mjs';
 import { inspectBandPointPair } from '../../../packages/sdk/src/materials-project-band-pair.mjs';
-import { compareMaterialsProjectSourceRow } from '../../../packages/sdk/src/materials-project-band-custody.mjs';
+import { compareMaterialsProjectSourceRow, compareMaterialsProjectTaskRoute } from '../../../packages/sdk/src/materials-project-band-custody.mjs';
 import { object, parseJSON } from '../../../packages/imports/src/json.ts';
 
 async function readFile(file, limit) {
@@ -91,7 +91,7 @@ export function mountBandSlice(root) {
   function clearEvidence(forget = false) {
     evidencePending?.abort();
     evidencePending = undefined;
-    if (forget) for (const key of records) read(key).value = '';
+    if (forget) for (const key of [...records,'route','digest']) read(key).value = '';
     read('evidence').textContent = '';
     read('verify').disabled = !lastInput?.expected || records.some(key => !read(key).files.length);
   }
@@ -100,20 +100,28 @@ export function mountBandSlice(root) {
     clearEvidence();
     if (read('verify').disabled) return;
     const input = lastInput;
+    const digest = read('digest').value ?? '';
+    const route = read('route').files[0];
+    if ((route || digest) && (!route || !/^[a-f0-9]{64}$/.test(digest))) {
+      read('evidence').textContent = 'Choose the task route and enter its saved 64-character lowercase SHA-256, or clear both fields.';
+      return;
+    }
     const job = evidencePending = new AbortController();
     read('verify').disabled = true;
     read('evidence').textContent = 'Checking the original position and record digests…';
     try {
       const files = records.map(name => read(name).files[0]);
+      if (route) files.push(route);
       const size = new TextEncoder().encode(JSON.stringify(input)).length +
         files.reduce((total,file) => total + file.size, 0);
       if (size > 1048576) throw Object.assign(Error(),{code:'RESOURCE_LIMIT'});
-      const [sourceRecordText,methodRecordText,rightsRecordText] =
+      const [sourceRecordText,methodRecordText,rightsRecordText,routeText] =
         await Promise.all(files.map(file => readFile(file,1048576)));
       if (job.signal.aborted) return;
-      const { sourceRow, receipt } = await compareMaterialsProjectSourceRow({
-        ...input, sourceRecordText, methodRecordText, rightsRecordText
-      },job.signal);
+      const request = { ...input, sourceRecordText, methodRecordText, rightsRecordText };
+      const { sourceRow, receipt, taskRoute } = route
+        ? await compareMaterialsProjectTaskRoute(request,digest,routeText,job.signal)
+        : await compareMaterialsProjectSourceRow(request,job.signal);
       if (job.signal.aborted || input !== lastInput) return;
       const original = receipt.sourcePosition;
       const weights = sourceRow.projection === 'matched'
@@ -121,16 +129,21 @@ export function mountBandSlice(root) {
         : sourceRow.projection === 'absent-in-record'
           ? 'Energy only. The source row has no projections.'
           : 'Energy only. The source row contains projections omitted from this slice.';
-      const group = receipt.groupReview ? ' The comparison covers the selected row only. The group needs separate evidence.' : '';
+      const provenance = taskRoute
+        ? ' The pinned property record matches this material, task, release, collection and sampling.'
+        : ' Task route unchecked.';
+      const group = taskRoute?.group?.status === 'matched-declaration'
+        ? ' The property record matches all ' + taskRoute.group.compared + ' declared members. Only the selected row was checked against the calculation table.'
+        : receipt.groupReview ? ' The comparison covers the selected row only. The group needs separate evidence.' : '';
       read('evidence').textContent = 'Task ' + receipt.identity.taskId + ' · original band ' + original.bandIndex +
         ' · point ' + original.kIndex + ' · ' + original.spin + '. The energy, coordinates and record digests match. ' +
-        weights + group + ' Source authenticity and reuse rights remain unverified.';
+        weights + provenance + group + ' Source authenticity and reuse rights remain unverified.';
     } catch (error) {
       if (job.signal.aborted || input !== lastInput) return;
       read('evidence').textContent = error.code === 'RESOURCE_LIMIT'
         ? 'Record check exceeds the input limit. Keep the entire selection and its records within 1 MiB.'
         : error.code === 'STALE_SELECTION'
-          ? 'Record check withheld. Check the task, original point, raw entries and exact record bytes against the receipt.'
+          ? 'Record check withheld. Check the task route, saved digest, original point, raw entries and exact record bytes against the receipt.'
           : 'Record check withheld. Check the UTF-8 row, method and rights files, source indices and projection controls.';
     } finally {
       if (evidencePending === job) {
@@ -261,7 +274,8 @@ export function mountBandSlice(root) {
   }
 
   for (const name of ['slice','receipt']) read(name).addEventListener('change',reset);
-  for (const name of records) read(name).addEventListener('change',()=>clearEvidence());
+  for (const name of [...records,'route']) read(name).addEventListener('change',()=>clearEvidence());
+  read('digest').addEventListener('input',()=>clearEvidence());
   read('verify').addEventListener('click',compareOriginal);
   read('forget').addEventListener('click',()=>clearEvidence(true));
   for (const name of axes) read(name).addEventListener('change',()=>inspect(false));

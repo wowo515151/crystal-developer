@@ -391,6 +391,48 @@ test('checks the separate original calculation table locally and preserves the i
   for(const key of ['row','method','rights']) assert.equal(ui[key].files.length,0);
 });
 
+test('check the independently pinned property route and invalidate it on change',async t=>{
+  const ui=panel(t),example=rowExample();
+  await supply(ui,example);
+  await bindRecords(ui,example);
+  assert.match(ui.evidence.textContent,/Task route unchecked/);
+  const row=JSON.parse(example.row);
+  const route={schema:'mp-band-task-route@1',release:row.release,collection:row.collection,
+    sampling:row.point.sampling,bandProperty:{material_id:row.materialId,task_id:row.taskId}};
+  const original=JSON.stringify(route);
+  function choose(record,digest) {
+    ui.route.files=[file(record)];
+    ui.route.events.change();
+    ui.digest.value=digest;
+    ui.digest.events.input();
+    assert.equal(ui.evidence.textContent,'');
+    return ui.verify.events.click();
+  }
+  await choose(original,'');
+  assert.match(ui.evidence.textContent,/Choose the task route/);
+  await choose(original,sha(original));
+  assert.match(ui.evidence.textContent,/pinned property record matches/);
+  assert.doesNotMatch(ui.evidence.textContent,/fabricated-1|synthetic panel|[a-f0-9]{64}/);
+  const saved=await resolveObjectURL(ui.save.href).text();
+  assert.equal(saved.includes(sha(original)),false);
+  const other=JSON.stringify({...route,bandProperty:{...route.bandProperty,task_id:'mp-123'}});
+  for(const [record,digest] of [[other,sha(other)],[original+'\n',sha(original)]]) {
+    await choose(record,digest);
+    assert.match(ui.evidence.textContent,/withheld/);
+    assert.doesNotMatch(ui.evidence.textContent,/digests match|property record matches/);
+    assert.equal(ui.result.hidden,false);
+  }
+  const pending=choose(original,sha(original));
+  ui.digest.value='';
+  ui.digest.events.input();
+  await pending;
+  assert.equal(ui.evidence.textContent,'');
+  ui.forget.events.click();
+  assert.equal(ui.route.files.length,0);
+  assert.equal(ui.digest.value,'');
+  assert.equal(ui.verify.disabled,true);
+});
+
 test('an omitted projection, an absent source table and a swapped source axis give different original-row decisions',async t=>{
   const ui=panel(t);
   async function review(edit) {
