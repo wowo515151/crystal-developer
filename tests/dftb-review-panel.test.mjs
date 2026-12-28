@@ -254,5 +254,6 @@ test('retained host connects each field and manifest route and keeps rendering t
   assert.ok(panel.includes('inspectDFTBParameterCoverage'));
   const pinned=JSON.parse(read('scripts/owned-workbench-manifest.json'));
   for(const p of [base+'retained-plane-view.mjs',base+'dftb-review-panel.mjs','packages/sdk/src/dftb-parameter-preflight.mjs',
-    'packages/contracts/schemas/v1/Element.schema.json']) assert.equal(pinned.modules.filter(m=>m.path===p).length,1,p);
+    'packages/sdk/src/dftb-retained-compatibility.mjs','packages/contracts/schemas/v1/Element.schema.json'])
+    assert.equal(pinned.modules.filter(m=>m.path===p).length,1,p);
 });

@@ -115,6 +115,7 @@ export function mountDFTBReviewPanel(el, activeBasis, inspect=inspectDFTBParamet
   async function listChoices() {
     if (disposed) return;
     reset('Reading supplied declarations…',true);
+    const requestRevision=revision;
     sync();
     try {
       const a=structures.value,b=releases.value,selected=binding();
@@ -125,6 +126,7 @@ export function mountDFTBReviewPanel(el, activeBasis, inspect=inspectDFTBParamet
       bounded(declarations); bounded(families);
       const cohort=source.value==='cohort';
       const records=cohort ? await loadRetainedCohort?.() : undefined;
+      if (disposed || requestRevision!==revision) return;
       if (cohort && (!Array.isArray(records) || records.length!==28)) fail('COHORT_UNAVAILABLE');
       const requests=retained() ? [bindCell(selected,declarations)] : cohort ? [] : declarations;
       if ((!cohort && (!Array.isArray(requests) || !requests.length || requests.length>12)) ||

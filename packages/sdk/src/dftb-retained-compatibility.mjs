@@ -6,6 +6,10 @@ const pack = Object.freeze({ id: 'crystal:real:curated-v1',
   version: 'v1-219006b53c2f7b748c840adb4fac417f4d003e109f66b36c704f396514a21955',
   manifestSHA256: '1a347d14de82845259eda5091a8dca05232888c6291fa7b070728703a40b79f3',
   catalogueHash: '7834cefe7a4d3acbcfe28496d6d12bd24475946fc06a8a30d05f8987420519ab' });
+const cohortRecords = new Set(['JVASP-10076','JVASP-32','JVASP-110','JVASP-1231','JVASP-48','JVASP-91','JVASP-8101',
+  'JVASP-9409','JVASP-1219','JVASP-17291','JVASP-101','JVASP-87336','JVASP-42723','JVASP-43052','JVASP-116',
+  'JVASP-34228','JVASP-23862','JVASP-8555','JVASP-1002','JVASP-7577','JVASP-41','JVASP-4516','JVASP-284',
+  'JVASP-287','JVASP-104','JVASP-5','JVASP-1195','JVASP-7923']);
 const hash = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const fail = code => { throw Object.assign(Error('Retained DFTB compatibility unavailable.'), { code }); };
 const samePack = value => value && value.id === pack.id && value.version === pack.version &&
@@ -20,9 +24,12 @@ async function selection(record, context) {
     fail('SOURCE_BINDING_INVALID');
   const computed = await sha256Text(canonicalPackJson(record.structure));
   const expectedSites = record.structure.sites?.map(site => ({ siteId: site.id, element: site.species?.[0]?.element }));
+  const originalRecord = record.structure.id.match(/:(JVASP-[A-Za-z0-9]+):structure$/)?.[1];
+  const source = record.structure.provenance?.sources?.find(item => item.id === 'jarvis-dft-6815699-v11' &&
+    item.snapshotHash === 'f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5' && item.license === 'CC BY 4.0');
   if (computed !== record.structureSHA256 || JSON.stringify(expectedSites) !== JSON.stringify(record.sites) ||
-      !record.sources.some(source => source.id === 'jarvis-dft-6815699-v11' && source.sha256 ===
-        'f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5' && source.license === 'CC BY 4.0'))
+      !cohortRecords.has(originalRecord) || !source || !record.sources.some(item => item.id === source.id &&
+        item.sha256 === source.snapshotHash && item.license === source.license))
     fail('SOURCE_BINDING_INVALID');
   return { ...context, structureId: record.structureId, structureSHA256: record.structureSHA256,
     boundary: 'periodic-3d', sites: record.sites, selectedSiteIds: record.sites.map(site => site.siteId) };

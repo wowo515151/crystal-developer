@@ -6,7 +6,7 @@
   },
   "html": {
     "path": "apps/web/owned-workbench/index.html",
-    "sha256": "0c90f3cac8db1a22bfd12b2cc6fac323aa480c8b33cb219f0af9b2177297862e"
+    "sha256": "fea1be74ec62f3b7b399b541d3d927cfa1e08463c50327714bef60981ddaef08"
   },
   "modules": [
     {
@@ -295,7 +295,7 @@
     },
     {
       "path": "apps/web/owned-workbench/dftb-review-panel.mjs",
-      "sha256": "abd53c099ea75189f122ce8fa06272b0e2473bd29a6c1c7095209222bee46e6d"
+      "sha256": "5b0a141340a3e6396f8649be1f3f621cbd6268d4df6abc5bd71ae02c08ba18b7"
     },
     {
       "path": "apps/web/owned-workbench/electron-motion-inspector.mjs",
@@ -415,7 +415,7 @@
     },
     {
       "path": "apps/web/owned-workbench/retained-plane-view.mjs",
-      "sha256": "ce70e65f5b92735845ad84bdd406d89debcc58c4944aeb7b9ae79cc414ac08a3"
+      "sha256": "1c50fd9eb789046bddfb1f8353712de7476688d515b3c98f00a12bf3f5648627"
     },
     {
       "path": "apps/web/owned-workbench/retained-selection-controls.mjs",
@@ -1572,6 +1572,10 @@
     {
       "path": "packages/sdk/src/dftb-parameter-preflight.mjs",
       "sha256": "137f3ea9ed3e2ffa764e221216bd6118f8d61e5fa9a51ccdc898749ec7356a18"
+    },
+    {
+      "path": "packages/sdk/src/dftb-retained-compatibility.mjs",
+      "sha256": "a9636af9528fc159b73cb4f92247e74818d335406f0c78d061d254f5e98d8971"
     },
     {
       "path": "packages/sdk/src/discovery-attrition-native.mjs",
