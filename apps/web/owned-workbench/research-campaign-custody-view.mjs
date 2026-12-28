@@ -3,6 +3,7 @@ import { inspectResearchCampaignCustodyIndex, inspectResearchCampaignCustodyPart
 
 const bytesOf = value => new TextEncoder().encode(value).byteLength;
 const failureText = code => ({
+  FILE_REQUIRED: 'Choose the required local file before this check.',
   INTEGRITY_MISMATCH: 'Digest, byte count, index pin, or package identity differs from the selected custody index.',
   RESOURCE_LIMIT: 'The selected item exceeds its documented limit.',
   REFERENCE_UNRESOLVED: 'The included external receipt file is required before package review.',
@@ -63,7 +64,8 @@ export function mountResearchCampaignCustody(root) {
   }
 
   async function readText(file, limit) {
-    if (!file || file.size < 1 || file.size > limit) throw Object.assign(Error(), { code: 'RESOURCE_LIMIT' });
+    if (!file) throw Object.assign(Error(), { code: 'FILE_REQUIRED' });
+    if (file.size < 1 || file.size > limit) throw Object.assign(Error(), { code: 'RESOURCE_LIMIT' });
     const text = await file.text();
     if (bytesOf(text) !== file.size || bytesOf(text) > limit) throw Object.assign(Error(), { code: 'RESOURCE_LIMIT' });
     return text;

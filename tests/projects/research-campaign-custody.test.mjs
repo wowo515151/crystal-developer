@@ -142,6 +142,8 @@ test('multi-package custody verifies and stages a synthetic study above the ordi
   pinField.value = bundle.indexSHA256;
   await panel.get('load-index').fire('click');
   assert.match(panel.get('status').textContent, /receipt not checked/u);
+  await panel.get('verify-receipt').fire('click');
+  assert.match(panel.get('status').textContent, /Choose the required local file/u);
   panel.get('receipt').files = [localFile(bundle.externalReceipt.text)]; await panel.get('receipt').fire('change');
   await panel.get('verify-receipt').fire('click');
   assert.match(panel.get('status').textContent, /0\/2 included packages checked/u);
