@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { canonical } from '../packages/imports/src/json.ts';
 import { sha256Text } from '../packages/chains/src/sha256.ts';
-import { reportDiscoveryAttrition as report } from '../packages/sdk/src/discovery-attrition-native.mjs';
+import { exportDiscoverySummary, reportDiscoveryAttrition as report } from '../packages/sdk/src/discovery-attrition-native.mjs';
 import { dispatchDiscoveryAttritionAgent } from '../packages/sdk/src/discovery-attrition-agent.mjs';
 
 const hash = value=>sha256Text(canonical(value));
@@ -247,5 +247,43 @@ test('discovered native and wire entries preserve an independent condition order
     const rejected=await send([invalid]);
     assert.equal(rejected.ok,false);
     assert(!Object.hasOwn(rejected,'value'));
+  }
+});
+
+test('summary exports only method lineage and pooled counts with complementary suppression', async () => {
+  for (const evidence of [await mock(), await chainRun(true), await chainRun(false)]) {
+    const input = { evidence };
+    const expected = {
+      schemaVersion: 1, sourceMethod: evidence.method ?? evidence.manifest.method,
+      trust: 'supplied-inert-unverified', scientificQualification: false, counts: null
+    };
+    assert.deepEqual(await exportDiscoverySummary(input), expected);
+    const wire = await dispatchDiscoveryAttritionAgent(JSON.stringify({
+      protocolVersion: 1, method: 'campaigns.discovery.summary', requestId: 'PRIVATE_KEY', arguments: [input]
+    }));
+    assert.deepEqual(JSON.parse(wire), {
+      protocolVersion: 1, method: 'campaigns.discovery.summary', requestId: 'summary', ok: true, value: expected
+    });
+  }
+  const data = await chainRun(false);
+  for (let i = 2; i < 11; i++) {
+    const entry = structuredClone(data.manifest.entries[0]);
+    entry.id = 'PRIVATE_RECORD_' + i;
+    entry.geometry.source.representation = 'synthetic:PRIVATE_SEARCH';
+    entry.geometry.coordinatesAngstrom[0][0] = i;
+    data.manifest.entries.push(entry);
+    const row = structuredClone(data.rows[0]);
+    row.id = entry.id;
+    row.inputSHA256 = await hash(entry.geometry);
+    if (i >= 6) {
+      row.status = 'operator-failed';
+      delete row.result;
+    }
+    data.rows.push(row);
+    data.counts[row.status]++;
+    data.manifestSHA256 = await hash(data.manifest);
+    const input = { evidence: await seal(data) };
+    const summary = await exportDiscoverySummary(input);
+    assert.deepEqual(summary.counts, i >= 9 ? { requested: i + 1, completed: 5 } : null);
   }
 });

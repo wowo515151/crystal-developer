@@ -61,3 +61,20 @@ Read authored finite-point inputs and acquired projections separately. Missing r
 
 A digest binds supplied bytes after canonicalization. The reader checks relationships but cannot authenticate a source or qualify a prediction. No ranking, resumption, provider call or new calculation is authorized by the output. The [controls](../tests/discovery-attrition.test.mjs) use inert synthetic inputs only. Real hosted campaign replay, interface integration and independent validation remain open.
 
+
+## Export a pooled summary
+
+Keep the detailed SDK report, its campaigns.discovery.attrition wire response and
+workbench research packages private. They include record selections or identities.
+For generated campaigns and imported or authored finite-point studies, call
+`exportDiscoverySummary(input)` from the same native module or use wire method
+`campaigns.discovery.summary` with the same argument. The summary response uses
+a fixed request ID of `summary`. Share only the successful value after checking
+permission to disclose the method and pooled totals. Retain required provider
+attribution separately. In particular, the acquired method denotes PubChem SDF.
+
+The export includes the method and trust limits. It releases requested and
+completed request counts together only when each of the completed and remaining
+groups has at least five requests. Otherwise counts are null. No class breakdown
+is released. Repeated overlapping summaries can disclose differences, so keep
+related subsets private. Counts measure requests, which may repeat a record.
