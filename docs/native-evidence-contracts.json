@@ -487,6 +487,38 @@
       },
       "expectedRejection": "VALIDATION_FAILED",
       "contractStatus": "source-only"
+    },
+    {
+      "method": "campaigns.discovery.summary",
+      "operation": null,
+      "native": "discovery-attrition-native.mjs#exportDiscoverySummary",
+      "serialized": "discovery-attrition-agent.mjs#dispatchDiscoveryAttritionAgent",
+      "requiresHostInventory": false,
+      "argumentKeys": [
+        "evidence"
+      ],
+      "optionalArgumentKeys": [
+        "studyRows",
+        "studyPlan"
+      ],
+      "limit": "16 MiB argument; pooled counts released only with at least five completed and five remaining requests",
+      "response": "pooled discovery summary",
+      "description": "Export source method, unverified trust and scientific limit plus pooled requested/completed counts. Suppress both counts when either complementary group is below five; emit no row, class or diagnostic breakdown.",
+      "errorCodes": [
+        "VALIDATION_FAILED",
+        "INVALID_COVERAGE",
+        "CANCELLED",
+        "RESOURCE_LIMIT"
+      ],
+      "sourceContract": "packages/sdk/src/discovery-attrition-native.mjs",
+      "example": {
+        "protocolVersion": 1,
+        "method": "campaigns.discovery.summary",
+        "requestId": "study1",
+        "arguments": []
+      },
+      "expectedRejection": "VALIDATION_FAILED",
+      "contractStatus": "source-only"
     }
   ]
 }

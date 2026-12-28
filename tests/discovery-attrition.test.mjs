@@ -257,6 +257,12 @@ test('summary exports only method lineage and pooled counts with complementary s
       schemaVersion: 1, sourceMethod: evidence.method ?? evidence.manifest.method,
       trust: 'supplied-inert-unverified', scientificQualification: false, counts: null
     };
+    const privateReport = await report(input);
+    assert(Array.isArray(privateReport.requests));
+    if (evidence.method) {
+      assert(Array.isArray(privateReport.decisions));
+      assert(Array.isArray(privateReport.byClass));
+    }
     assert.deepEqual(await exportDiscoverySummary(input), expected);
     const wire = await dispatchDiscoveryAttritionAgent(JSON.stringify({
       protocolVersion: 1, method: 'campaigns.discovery.summary', requestId: 'PRIVATE_KEY', arguments: [input]
@@ -264,6 +270,8 @@ test('summary exports only method lineage and pooled counts with complementary s
     assert.deepEqual(JSON.parse(wire), {
       protocolVersion: 1, method: 'campaigns.discovery.summary', requestId: 'summary', ok: true, value: expected
     });
+    assert(!wire.includes('PRIVATE_KEY'));
+    assert.deepEqual((await agent(input)).value, privateReport);
   }
   const data = await chainRun(false);
   for (let i = 2; i < 11; i++) {
@@ -284,6 +292,25 @@ test('summary exports only method lineage and pooled counts with complementary s
     data.manifestSHA256 = await hash(data.manifest);
     const input = { evidence: await seal(data) };
     const summary = await exportDiscoverySummary(input);
-    assert.deepEqual(summary.counts, i >= 9 ? { requested: i + 1, completed: 5 } : null);
+    const expectedCounts = i >= 9 ? { requested: i + 1, completed: 5 } : null;
+    assert.deepEqual(summary.counts, expectedCounts);
+    const wire = await dispatchDiscoveryAttritionAgent(JSON.stringify({ protocolVersion: 1,
+      method: 'campaigns.discovery.summary', requestId: 'PRIVATE_SEARCH', arguments: [input] }));
+    assert.deepEqual(JSON.parse(wire).value, summary);
+    assert(!JSON.stringify(summary).includes('PRIVATE_RECORD'));
+    assert(!wire.includes('PRIVATE_RECORD'));
   }
+  const secret = 'PRIVATE_RECORD_PRIVATE_SEARCH';
+  for (const request of [
+    { protocolVersion: 1, method: 'campaigns.discovery.summary', requestId: secret, arguments: [{ evidence: { id: secret } }] },
+    { protocolVersion: 1, method: 'campaigns.discovery.summary', requestId: secret, arguments: [], private: secret }
+  ]) {
+    const wire = await dispatchDiscoveryAttritionAgent(JSON.stringify(request));
+    assert.equal(JSON.parse(wire).ok, false);
+    assert(!wire.includes(secret));
+  }
+  const cancelled = await dispatchDiscoveryAttritionAgent(JSON.stringify({ protocolVersion: 1,
+    method: 'campaigns.discovery.summary', requestId: secret, arguments: [{ evidence: await mock() }] }), AbortSignal.abort());
+  assert.equal(JSON.parse(cancelled).error.code, 'CANCELLED');
+  assert(!cancelled.includes(secret));
 });

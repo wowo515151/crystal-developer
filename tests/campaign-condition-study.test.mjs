@@ -144,6 +144,7 @@ class Control {
     this.registry.direction.value='zz';
   }
   querySelector(s){return this.registry[s.slice(6,-1)];}
+  setAttribute(name,value){this[name]=value;}
   append(n){this.children.push(n);}
   replaceChildren(...children){this.children=children;}
   remove(){this.removed=true;}
@@ -154,11 +155,14 @@ class Control {
 }
 test('mounted table preserves order, text safety, clear and cancellation through late settlement',async()=>{
   let active=evidence(), release;
+  const publicSummary={schemaVersion:1,sourceMethod:'generated-discovery-campaign@1',
+    trust:'supplied-inert-unverified',scientificQualification:false,counts:null};
+  const exports=[];
   const outer=new Control();
   const table=mountConditionTable(outer,()=>active,async (points,text,signal)=>{
     await new Promise(done=>{release=done;});
     return read(points,text,signal);
-  });
+  },undefined,async input=>{exports.push(input);return publicSummary;});
   table.replace(active);
   const root=outer.children[0],ui=root.registry;
   const check=()=>ui.check.fire('click');
@@ -184,8 +188,17 @@ test('mounted table preserves order, text safety, clear and cancellation through
   assert(body.children.every(row=>row.children[0].scope==='row'));
   assert.equal(result.children[1].children[0].children.length,6);
   assert.match(ui.feedback.textContent,/0 of 3/);
+  assert.equal(ui.summary.disabled,false);
+  await ui.summary.fire('click');
+  assert.deepEqual(JSON.parse(ui.export.value),publicSummary);
+  assert.equal(exports.length,1);
+  assert.equal(exports[0].evidence,active);
+  assert.equal(exports[0].studyRows.length,3);
+  assert(!ui.export.value.includes('fixture-A'));
   root.fire('input',ui.temperatures);
   assert.equal(ui.notes.value,'');
+  assert.equal(ui.summary.disabled,true);
+  assert.equal(ui.export.value,'');
   assert.equal(ui.table.children.length,0);
   const other=check();table.replace(null);release();await other;
   assert.equal(ui.table.children.length,0);

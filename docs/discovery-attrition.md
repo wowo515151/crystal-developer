@@ -78,3 +78,10 @@ completed request counts together only when each of the completed and remaining
 groups has at least five requests. Otherwise counts are null. No class breakdown
 is released. Repeated overlapping summaries can disclose differences, so keep
 related subsets private. Counts measure requests, which may repeat a record.
+
+The generated-discovery condition review also has a separate **Prepare pooled
+summary** action after the private coverage review. It presents only the
+versioned summary for explicit copying and clears it whenever the selection or
+campaign changes. The detailed local inspection remains available in the
+coverage view and through `campaigns.discovery.attrition`; neither is the
+shareable summary path.

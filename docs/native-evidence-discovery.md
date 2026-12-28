@@ -13,9 +13,21 @@ successful value comparisons, malformed cases, the empty-inventory outcomes
 and the two adapters withheld after import review. It distinguishes the two
 reference operations and the absorber reader’s public error translation.
 
-Open the [native query guide](native-catalogue-query.md) and follow its source-only contract link. The [machine-readable reference](native-evidence-contracts.json) describes twelve existing opt-in methods and fourteen call shapes. The reference freeze, selection and preflight share one serialized name. This inventory covers the selected evidence readers only. Other source adapters and the synthetic catalogue query retain their own contracts.
+Open the [native query guide](native-catalogue-query.md) and follow its source-only contract link. The [machine-readable reference](native-evidence-contracts.json) describes thirteen source-only methods and sixteen call shapes. The reference freeze, selection and preflight share one serialized name. This inventory covers the selected evidence readers only. Other source adapters and the synthetic catalogue query retain their own contracts.
 
 The public [contract registry](../packages/contracts/registry.json) marks host.getApiReference unavailable. Its availability field and the [site renderer](../scripts/site-documentation.mjs) control published discovery. The source reference cannot activate a hosted SDK, JSON console, browser method, command-line route, or agent operator. It has no handler map, loader, remote URL or registration hook.
+
+### campaigns.discovery.summary
+
+Use `discovery-attrition-native.mjs#exportDiscoverySummary` or the separate
+serialized method `campaigns.discovery.summary` for a copyable pooled result.
+It accepts the same one-object argument as the detailed reader. Requested and
+completed counts appear together only when at least five requests are completed
+and at least five remain; otherwise both are withheld. It includes no record,
+class or diagnostic breakdown and makes no rights or scientific claim. Its
+wire response uses the fixed request ID `summary` to avoid echoing a private
+caller identifier. This source-only method does not change or replace the
+private detailed `campaigns.discovery.attrition` SDK contract.
 
 ## Find a method without invoking it
 

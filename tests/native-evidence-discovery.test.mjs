@@ -21,8 +21,8 @@ test('source discovery starts in the established guide and never enters the acti
   assert.equal(registry.methods.find(m=>m.name==='getApiReference' && m.surface==='host').availability,'unavailable');
   assert.equal(reference.registration,false);
   assert.equal(reference.dispatch,false);
-  assert.equal(controls.length,15);
-  assert.equal(new Set(controls.map(c=>c.method)).size,12);
+  assert.equal(controls.length,16);
+  assert.equal(new Set(controls.map(c=>c.method)).size,13);
   assert.equal(new Set(controls.map(c=>c.method+'|'+c.operation)).size,controls.length);
   for(const match of guide.matchAll(/\]\(([^)]+)\)/g)) {
     assert(match[1].startsWith('../') || /^[a-z0-9.-]+$/.test(match[1]));
@@ -38,10 +38,11 @@ test('scoped first-party sources have literal method, binding, success and rejec
     const [native,n]=c.native.split('#'),[agent,a]=c.serialized.split('#');
     assert(guardPaths.has(agent));
     assert(native===agent || native===agent.replace('-agent.mjs','-native.mjs'));
-    assert.equal(c.sourceContract,native==='discovery-attrition-native.mjs'?'packages/chains/src/discovery-attrition.mjs':native.startsWith('retained-')?
+    assert.equal(c.sourceContract,c.method==='campaigns.discovery.attrition'?'packages/chains/src/discovery-attrition.mjs':native.startsWith('retained-')?
       'apps/headless/src/'+native.replace('-native.mjs','.ts'):'packages/sdk/src/'+native);
     const source=sdk(native),wire=sdk(agent);
     let contract=contents(c.sourceContract);
+    if(c.method==='campaigns.discovery.summary') contract+='\n'+contents('packages/chains/src/discovery-attrition.mjs');
     // The retained electronic chooser validates its declared caller fields in
     // the shared data selector reached from the headless source boundary.
     if(native==='retained-electronic-chooser-native.mjs')
@@ -52,10 +53,18 @@ test('scoped first-party sources have literal method, binding, success and rejec
     assert(guide.includes(c.native) && guide.includes(c.serialized));
     const symbol=n.split('.')[0];
     if(native==='discovery-attrition-native.mjs'){
-      assert(source.includes("export { reportDiscoveryAttrition } from '../../chains/src/discovery-attrition.mjs';"));
-      assert.deepEqual(c.argumentKeys,['evidence']);
-      assert.deepEqual(c.optionalArgumentKeys,['studyRows','studyPlan']);
-      assert(c.optionalArgumentKeys.every(key=>contract.includes(key)));
+      if(c.method==='campaigns.discovery.attrition'){
+        assert(source.includes("export { reportDiscoveryAttrition } from '../../chains/src/discovery-attrition.mjs';"));
+        assert.deepEqual(c.argumentKeys,['evidence']);
+        assert.deepEqual(c.optionalArgumentKeys,['studyRows','studyPlan']);
+        assert(c.optionalArgumentKeys.every(key=>contract.includes(key)));
+      } else {
+        assert.equal(c.method,'campaigns.discovery.summary');
+        assert(source.includes('export async function exportDiscoverySummary('));
+        assert.deepEqual(c.argumentKeys,['evidence']);
+        assert.deepEqual(c.optionalArgumentKeys,['studyRows','studyPlan']);
+        assert.match(source,/completed >= 5 && requested - completed >= 5/u);
+      }
     }else assert(source.includes('function '+symbol+'(')||source.includes('export { '+symbol+' }'));
     assert(contract.includes('function '+symbol+'('));
     if(c.requiresHostInventory){

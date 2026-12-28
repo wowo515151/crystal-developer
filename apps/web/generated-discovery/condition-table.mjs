@@ -1,6 +1,7 @@
 import { snapshotConditions } from './condition-history.mjs';
 import { conditionOutcomes, showConditionOutcomes } from './condition-outcomes.mjs';
 import { createConditionReader, observationTemplate, studyCandidates, studyPlan } from './condition-study.mjs';
+import { exportDiscoverySummary } from '../../../packages/sdk/src/discovery-attrition-native.mjs';
 
 const words = text => text ? text.replaceAll('_',' ').toLowerCase() : '';
 function element(parent,name,text) {
@@ -45,7 +46,7 @@ function showRows(root,rows) {
   root.replaceChildren(table);
 }
 
-export function mountConditionTable(container,current,read=createConditionReader(),onReset=()=>{}) {
+export function mountConditionTable(container,current,read=createConditionReader(),onReset=()=>{},summaryExport=exportDiscoverySummary) {
   const doc=container.ownerDocument;
   const root=element(container,'section');
   root.dataset.independentChainView='';
@@ -68,8 +69,10 @@ export function mountConditionTable(container,current,read=createConditionReader
       <label>Caller JSON <textarea data-notes rows="5" maxlength="131072"></textarea></label>
     </details>
     <button type="button" data-check>Review coverage</button>
+    <button type="button" data-summary disabled>Prepare pooled summary</button>
     <button type="button" data-stop>Cancel review</button>
     <button type="button" data-clear>Clear selections and inputs</button>
+    <label>Pooled summary JSON (copy explicitly; small complementary counts are withheld) <textarea data-export rows="4" readonly></textarea></label>
     <p data-feedback role="status" aria-live="polite"></p>
     <div data-table role="region" tabindex="0" aria-label="Condition coverage results"></div>`;
   const get=name=>root.querySelector('[data-'+name+']');
@@ -80,15 +83,18 @@ export function mountConditionTable(container,current,read=createConditionReader
   const fields=['temperatures','route','thicknesses','carrier','density','direction'];
   const inputs=()=>Object.fromEntries(fields.map(name=>[name,get(name).value]));
   const listeners=new AbortController();
-  let live=null, controller=null, boxes=[], serial=0, reviewed=null;
+  let live=null, controller=null, boxes=[], serial=0, reviewed=null, summaryInput=null;
   function invalidate(message='Inputs changed. Review coverage again.') {
     if (reviewed) onReset();
     reviewed=null;
+    summaryInput=null;
     ++serial;
     controller?.abort();
     controller=null;
     get('table').replaceChildren();
     outcomes.replaceChildren();
+    get('summary').disabled=true;
+    get('export').value='';
     get('feedback').textContent=message;
     get('stop').disabled=true;
     get('check').disabled=get('template').disabled=!boxes.some(box=>box.checked && !box.disabled);
@@ -134,6 +140,23 @@ export function mountConditionTable(container,current,read=createConditionReader
     catch { get('feedback').textContent=invalid; }
   });
   on(get('stop'),'click',()=>invalidate('Review cancelled. Results cleared.'));
+  on(get('summary'),'click',async()=>{
+    const input=summaryInput, captured=live, token=serial;
+    if (!input || captured!==current()) return;
+    get('summary').disabled=true;
+    get('feedback').textContent='Preparing the pooled summary…';
+    try {
+      const value=await summaryExport(input);
+      if (token!==serial || input!==summaryInput || captured!==current()) return;
+      get('export').value=JSON.stringify(value,null,2);
+      get('feedback').textContent='Pooled summary ready. Counts are withheld unless both completed and remaining requests number at least five. No scientific qualification.';
+    } catch {
+      if (token===serial && input===summaryInput && captured===current())
+        get('feedback').textContent='Pooled summary unavailable. Review the exact campaign again.';
+    } finally {
+      if (token===serial) get('summary').disabled=!summaryInput;
+    }
+  });
   on(get('clear'),'click',()=>{
     for (const box of boxes) box.checked=false;
     for (const field of ['temperatures','thicknesses','density','notes']) get(field).value='';
@@ -165,6 +188,8 @@ export function mountConditionTable(container,current,read=createConditionReader
         return;
       }
       reviewed=snapshotConditions(captured,points,fields,rows);
+      summaryInput={evidence:captured,studyPlan:retained,studyRows:rows};
+      get('summary').disabled=false;
       showRows(get('table'),rows);
       if (result) showConditionOutcomes(outcomes,result);
       else outcomes.textContent='Campaign outcomes unavailable. Check the campaign digest and retained point order.';
