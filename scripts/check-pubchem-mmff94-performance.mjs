@@ -10,6 +10,7 @@ import { buildOwnedWorkbench } from './build-owned-workbench.mjs';
 import { createOwnedWorkbenchServer } from './serve-owned-workbench.mjs';
 import { stageSolverPackages } from './stage-solver-packages.mjs';
 import { qualifyMMFF94MemoryPhases } from './qualify-mmff94-memory-phases.mjs';
+import { measureMMFF94WorkerRequest } from './measure-mmff94-worker-request.mjs';
 
 assert.equal(process.env.GITHUB_ACTIONS, 'true');
 assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted');
@@ -29,9 +30,9 @@ assert.equal(spec.integrity, 'sha512-pbB641c9ykhZC8eRjqQzaaYhMOWiyp2RTsZo/fvgw7f
 assert.deepEqual(spec.members, { 'package/dist/openchemlib.js': 'openchemlib.js',
   'package/dist/resources.json': 'resources.json', 'package/LICENSE': 'openchemlib-LICENSE.txt' });
 
-// Hosted fixture only. Each lane has one outstanding request because the
-// production single-study worker does not attach a request ID to its reply.
-function workerMatrixProbe(cohort, sampleProcessMemory = true) {
+// Hosted fixture only. Each lane has one outstanding request; the opt-in
+// phase trace supplies a run-scoped request identity for this matrix.
+function workerMatrixProbe(cohort, sampleProcessMemory = true, sessionId = 'UNBOUND') {
   // Capture only local source coordinates and a fixed error class from page boot.
   let startup = 'NO_EXCEPTION';
   window.addEventListener('error', event => {
@@ -45,33 +46,22 @@ function workerMatrixProbe(cohort, sampleProcessMemory = true) {
   const jobs = cohort.jobs;
   const check = (ok, code) => { if (!ok) throw Error(code); };
   const round = value => Math.round(value * 100) / 100;
-  const request = (worker, smiles, signal) => new Promise((resolve, reject) => {
-    const start = performance.now();
-    function stop() {
-      clearTimeout(timer);
-      signal.removeEventListener('abort', cancel);
-      worker.onmessage = worker.onerror = worker.onmessageerror = null;
-    }
-    function cancel() { stop(); reject(new DOMException('Batch cancelled', 'AbortError')); }
-    const timer = setTimeout(() => { stop(); reject(Error('WORKER_TIMEOUT')); }, 30000);
-    signal.addEventListener('abort', cancel, { once: true });
-    worker.onerror = worker.onmessageerror = () => { stop(); reject(Error('WORKER_ERROR')); };
-    worker.onmessage = ({ data }) => {
-      stop();
+  const request = async (worker, smiles, signal, identity, context) => {
+    const measured = await window.__measureMMFF94WorkerRequest(worker,
+      { smiles, maxIterations: 1000, forceFieldTable: 'MMFF94' }, identity, signal);
+    const data = measured.data;
       const result = data?.result;
       const energy = result?.metrics?.find(metric => metric.label === 'Minimized MMFF94 total energy');
       if (data?.ok !== true || result?.provenance?.minimizerReturnCode !== 0 ||
           result.provenance.forceFieldTable !== 'MMFF94' || result.provenance.maxIterations !== 1000 ||
           !Number.isFinite(energy?.value) || energy.units !== 'kcal/mol' ||
           result.structure?.data?.split('\n')[1] !== 'OpenChemLib MMFF94 minimization for ' + smiles) {
-        reject(Error('WORKER_OUTPUT'));
-        return;
+        throw Error('WORKER_OUTPUT');
       }
-      resolve({ energy: energy.value, xyz: result.structure.data, replyMs: round(performance.now() - start) });
-    };
-    try { worker.postMessage({ smiles, maxIterations: 1000, forceFieldTable: 'MMFF94' }); }
-    catch (error) { stop(); reject(error); }
-  });
+    Object.assign(measured.trace, context);
+    measured.trace.queueWaitMs = measured.trace.dequeuedAtMs - measured.trace.enqueuedAtMs;
+    return { energy: energy.value, xyz: result.structure.data, replyMs: round(measured.trace.resultRoundTripMs), trace: measured.trace };
+  };
   // The host takes a Linux session snapshot while the workers are idle.
   // Keep sampling outside the measured interval. No command or path crosses CDP.
   function snapshot(label = 'idle') {
@@ -99,7 +89,7 @@ function workerMatrixProbe(cohort, sampleProcessMemory = true) {
       window.measureMemoryPhase(action + ':' + label);
     });
   }
-  async function group(slots, reuse, interrupt = false, sampleMemory = true) {
+  async function group(slots, reuse, interrupt = false, sampleMemory = true, schedule = {}) {
     const owner = new AbortController(), active = new Set(), rounds = [];
     let created = 0, peak = 0;
     function create() {
@@ -112,28 +102,45 @@ function workerMatrixProbe(cohort, sampleProcessMemory = true) {
     function close(worker) {
       if (active.delete(worker)) worker.terminate();
     }
+    let cancelRequestedAtMs = null;
     try {
       const pool = [];
       for (let wave = 0; wave < (reuse ? 2 : 1); wave++) {
         const policy = reuse ? (wave ? 'warm-compute' : 'pool-start') : 'fresh-worker';
         const memoryLabel = policy + '-slots-' + slots + '-wave-' + (wave + 1);
         await memoryPhase('begin', memoryLabel);
-        const start = performance.now(), rows = new Array(jobs.length);
+        const start = performance.now(), rows = new Array(jobs.length), traces = [], enqueued = jobs.map(() => start);
         const lanes = Array.from({ length: slots }, async (_, lane) => {
           for (let index = lane; index < jobs.length; index += slots) {
             owner.signal.throwIfAborted();
+            const enqueuedAtMs = enqueued[index], dequeuedAtMs = performance.now();
             const worker = reuse ? (pool[lane] ??= create()) : create();
-            try { rows[index] = await request(worker, jobs[index], owner.signal); }
+            const workerCreatedAtMs = worker.__mmffCreatedAtMs ??= performance.now();
+            const identity = { sessionId, sessionOrdinal: 1, repeat: schedule.repeat ?? 0,
+              position: schedule.position ?? 0, wave: wave + 1, slots, slot: lane + 1,
+              jobOrdinal: index, policy };
+            try {
+              rows[index] = await request(worker, jobs[index], owner.signal, identity,
+                { enqueuedAtMs, dequeuedAtMs, workerCreatedAtMs });
+              traces[index] = rows[index].trace;
+            } catch (error) {
+              if (error?.measurementTrace) traces[index] = Object.assign(error.measurementTrace,
+                { ...identity, enqueuedAtMs, dequeuedAtMs, workerCreatedAtMs });
+              throw error;
+            }
             finally { if (!reuse) close(worker); }
           }
         });
-        if (interrupt) owner.abort();
+        if (interrupt) { cancelRequestedAtMs = performance.now(); owner.abort(); }
         const states = await Promise.allSettled(lanes);
         if (interrupt) {
+          const settledAtMs = performance.now();
           check(states.every(s => s.status === 'rejected' && s.reason.name === 'AbortError') &&
             !rows.some(Boolean) && created === slots, 'CANCEL_DRAIN');
           const memory = await memoryPhase('end', memoryLabel);
-          return { terminated: created, pendingSkipped: jobs.length - created, repliesAccepted: 0, memory };
+          return { terminated: created, pendingSkipped: jobs.length - created, repliesAccepted: 0, memory,
+            measurement: { cancelRequestedAtMs, settledAtMs, settlementMs: round(settledAtMs - cancelRequestedAtMs),
+              workerExitObserved: false, traces } };
         }
         const failure = states.find(s => s.status === 'rejected');
         if (failure) {
@@ -143,10 +150,15 @@ function workerMatrixProbe(cohort, sampleProcessMemory = true) {
         check(rows.filter(Boolean).length === jobs.length && peak === slots, 'BATCH_COUNT');
         const elapsedMs = round(performance.now() - start);
         const memory = await memoryPhase('end', memoryLabel);
-        rounds.push({ rows, elapsedMs, memory, held: reuse && sampleMemory ? await snapshot('pool-held') : null });
+        rounds.push({ rows, elapsedMs, memory, traces, held: reuse && sampleMemory ? await snapshot('pool-held') : null });
       }
       if (reuse) {
-        const pending = pool.map((worker, i) => request(worker, jobs[i], owner.signal));
+        const pending = pool.map((worker, i) => request(worker, jobs[i], owner.signal,
+          { sessionId, sessionOrdinal: 1, repeat: schedule.repeat ?? 0,
+            position: schedule.position ?? 0, wave: 3, slots, slot: i + 1,
+            jobOrdinal: i, policy: 'warm-cancel' },
+          { enqueuedAtMs: performance.now(), dequeuedAtMs: performance.now(),
+            workerCreatedAtMs: worker.__mmffCreatedAtMs ?? null }));
         owner.abort();
         for (const worker of pool) close(worker);
         const stopped = await Promise.allSettled(pending);
@@ -517,6 +529,7 @@ function workerMatrixProbe(cohort, sampleProcessMemory = true) {
     } finally { panel.setCapture(null); window.Worker = Native; }
   }
   window.runMeasuredStudy = async () => {
+    const measurementStartedAtMs = performance.now();
     const beforeWorkers = await snapshot('before-workers');
     const cancellation = await group(2, true, true);
     const batches = [];
@@ -534,6 +547,7 @@ function workerMatrixProbe(cohort, sampleProcessMemory = true) {
           const sameXYZ = rows.filter((row, i) => row.xyz === baseline[i].xyz).length;
           batches.push({ slots, policy: !reuse ? 'fresh' : wave ? 'reused' : 'pool-start',
             created: wave ? 0 : created, peak, elapsedMs, held, memory, replyMs: rows.map(row => row.replyMs),
+            traces: rounds[wave].traces,
             completed: rows.length, maxDifference, sameXYZ, withinTolerance: maxDifference <= 1e-4 });
         }
       }
@@ -543,7 +557,7 @@ function workerMatrixProbe(cohort, sampleProcessMemory = true) {
     const slotOrders = [[1, 2, 4], [4, 1, 2], [2, 4, 1]];
     for (const [repeat, order] of slotOrders.entries()) {
       for (const [position, slots] of order.entries()) {
-        const result = await group(slots, true, false, false);
+        const result = await group(slots, true, false, false, { repeat: repeat + 1, position: position + 1 });
         const warm = result.rounds[1];
         const reference = baseline;
         check(result.created === slots && result.peak === slots &&
@@ -558,10 +572,11 @@ function workerMatrixProbe(cohort, sampleProcessMemory = true) {
         repeatedWarmRounds.push({ repeat: repeat + 1, position: position + 1, slots,
           order, created: result.created, peak: result.peak, elapsedMs: warm.elapsedMs,
           poolStartMemory: result.rounds[0].memory, memory: warm.memory,
-          replyMs: warm.rows.map(row => row.replyMs), held: warm.held,
+          replyMs: warm.rows.map(row => row.replyMs), traces: warm.traces, held: warm.held,
           completed: warm.rows.length, maxDifference, sameXYZ, withinTolerance: true,
           poolStart: { elapsedMs: poolStart.elapsedMs, orderIdentity: JSON.stringify(jobs),
             poolStartReplyMs: poolStart.rows.map(row => row.replyMs), warmReplyMs: warm.rows.map(row => row.replyMs),
+            traces: poolStart.traces,
             maxEnergyDifference: poolStartMaxDifference, energyTolerance: 1e-4, sameXYZ: poolStartSameXYZ,
             completed: poolStart.rows.length, memory: poolStart.memory ?? null } });
       }
@@ -577,7 +592,16 @@ function workerMatrixProbe(cohort, sampleProcessMemory = true) {
       baseline.map((row, index) => [index, row.energy, row.xyz])));
     const baselineReplyDigest = new Uint8Array(await crypto.subtle.digest('SHA-256', baselineReplyBytes));
     const baselineReplySHA256 = [...baselineReplyDigest].map(value => value.toString(16).padStart(2, '0')).join('');
+    const measurementEndedAtMs = performance.now();
+    const measurementPhases = { schema: 'mmff94-main-clock-phases@1', clockDomain: 'page-performance.now',
+      sessionId, sessionOrdinal: 1, startedAtMs: measurementStartedAtMs, endedAtMs: measurementEndedAtMs,
+      elapsedMs: measurementEndedAtMs - measurementStartedAtMs,
+      requests: [...batches.flatMap(batch => batch.traces || []), ...repeatedWarmRounds.flatMap(row =>
+        [...(row.poolStart.traces || []), ...(row.traces || [])])],
+      cancellation: cancellation.measurement ?? null,
+      note: 'received/ready/result are main-clock acknowledgment intervals; postMessageCallMs is synchronous call duration only; transfer duration and worker process exit are not observed.' };
     return { cohort: cohort.id, jobs, batches, repeatedWarmRounds, cancellation, beforeWorkers, afterTermination,
+      measurementPhases,
       warmCancellationRequests: 28, panel,
       threadsReported: navigator.hardwareConcurrency,
       isolated: crossOriginIsolated, sharedArrayBuffer: typeof SharedArrayBuffer === 'function',
@@ -1218,8 +1242,9 @@ try {
       jobs: ['CCO', 'CC(=O)OC', 'CCC', 'CC(C)=O', 'CCC', 'CC(C)=O', 'CCO', 'CC(=O)OC'] };
   assert.equal(workerCohort.jobs.length, 8);
   assert.ok(!(workerCohortName !== 'original' && !matrix), 'COHORT_REQUIRES_WORKER_MATRIX');
-  const probeArgs = providerBatch ? [diversityCohort] : matrix ? [workerCohort, sampleProcessMemory] : [];
-  await send('Page.addScriptToEvaluateOnNewDocument', { source: '(' + probe.toString() + ')(' + probeArgs.map(value => JSON.stringify(value)).join(',') + ')' });
+  const probeArgs = providerBatch ? [diversityCohort] : matrix ? [workerCohort, sampleProcessMemory, process.env.GITHUB_RUN_ID] : [];
+  const probeSource = matrix ? 'window.__measureMMFF94WorkerRequest=(' + measureMMFF94WorkerRequest.toString() + ');' : '';
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: probeSource + '(' + probe.toString() + ')(' + probeArgs.map(value => JSON.stringify(value)).join(',') + ')' });
   const url = 'http://127.0.0.1:' + server.address().port + '/crystal-developer/';
   await send('Page.navigate', { url });
   let ready = false;

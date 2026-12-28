@@ -14,6 +14,28 @@ async function initialize() {
 }
 
 self.addEventListener('message', async event => {
+  const candidate = event.data?.measurement;
+  const measurement = candidate && typeof candidate === 'object' && !Array.isArray(candidate) &&
+    typeof candidate.sessionId === 'string' && /^[1-9][0-9]{0,19}$/.test(candidate.sessionId) &&
+    candidate.sessionOrdinal === 1 && Number.isSafeInteger(candidate.repeat) && candidate.repeat >= 0 && candidate.repeat <= 3 &&
+    Number.isSafeInteger(candidate.position) && candidate.position >= 0 && candidate.position <= 3 &&
+    Number.isSafeInteger(candidate.wave) && candidate.wave >= 1 && candidate.wave <= 3 &&
+    [1, 2, 4].includes(candidate.slots) && Number.isSafeInteger(candidate.slot) &&
+    candidate.slot >= 1 && candidate.slot <= candidate.slots && Number.isSafeInteger(candidate.jobOrdinal) &&
+    candidate.jobOrdinal >= 0 && candidate.jobOrdinal < 8 &&
+    ['fresh-worker', 'pool-start', 'warm-compute', 'warm-cancel'].includes(candidate.policy) ? {
+      sessionId: candidate.sessionId, sessionOrdinal: candidate.sessionOrdinal,
+      repeat: candidate.repeat, position: candidate.position, wave: candidate.wave,
+      slots: candidate.slots, slot: candidate.slot, jobOrdinal: candidate.jobOrdinal, policy: candidate.policy,
+    } : null;
+  const reportMeasurement = (stage, ok = undefined) => {
+    if (!measurement || typeof measurement !== 'object') return;
+    self.postMessage({ measurementAck: { stage, sessionId: measurement.sessionId,
+      sessionOrdinal: measurement.sessionOrdinal, repeat: measurement.repeat,
+      position: measurement.position, wave: measurement.wave, slots: measurement.slots,
+      slot: measurement.slot, jobOrdinal: measurement.jobOrdinal, policy: measurement.policy },
+      ...(ok === undefined ? {} : { measurement: { ...measurement }, ok }) });
+  };
   try {
     const { smiles, maxIterations } = event.data ?? {};
     const conformerCount = validateEnsembleCount(event.data?.conformerCount);
@@ -21,7 +43,9 @@ self.addEventListener('message', async event => {
     if (!FORCE_FIELD_TABLES.includes(forceFieldTable)) {
       throw new TypeError('forceFieldTable must be "MMFF94", "MMFF94s", or "MMFF94s+"; omit it to use MMFF94.');
     }
+    reportMeasurement('received');
     await initialize();
+    reportMeasurement('ready');
     if (conformerCount > 1) {
       const ensemble = runOpenChemLibEnsemble(OCL, { smiles, forceFieldTable, maxIterations, conformerCount });
       const statuses = ensemble.attempts.map(attempt => `${attempt.seed}:${attempt.status}`).join(', ');
@@ -77,12 +101,14 @@ self.addEventListener('message', async event => {
           energyUnits: 'kcal/mol', coordinateUnits: 'angstrom',
           scope: 'Fixed seeds 1–4, at most four attempts, 24-heavy-atom cap, 1000 iterations per candidate. Generated candidates may not be unique; force-field energy ranking is sample-relative and establishes no global minimum or population.',
         },
-      } });
+      }, ...(measurement ? { measurement: { ...measurement } } : {}) });
       return;
     }
-    self.postMessage({ ok: true, result: runOpenChemLibSingle(OCL, { smiles, maxIterations, forceFieldTable }) });
+    self.postMessage({ ok: true, result: runOpenChemLibSingle(OCL, { smiles, maxIterations, forceFieldTable }),
+      ...(measurement ? { measurement: { ...measurement } } : {}) });
   } catch (error) {
-    self.postMessage({ ok: false, error: error instanceof Error ? error.message : String(error) });
+    self.postMessage({ ok: false, error: error instanceof Error ? error.message : String(error),
+      ...(measurement ? { measurement: { ...measurement } } : {}) });
   }
 });
 

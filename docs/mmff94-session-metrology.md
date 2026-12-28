@@ -46,21 +46,25 @@ support row with their observed multiplicity and withhold that position.
 
 ## Limits of the retained measurements
 
-The current harness measures pool-start batch time and per-task request-to-reply
-time, then measures the warm wave. Pool-start includes worker startup, work,
-scheduling, and replies; it does not isolate startup readiness. Per-task
-request-to-reply includes queueing, computation, and response handling; the
-retained rows do not split those intervals or record a transfer duration. JSON
-byte counts from the separate single-CID probe are payload-size estimates and
-are not repeated per-task transfer measurements. Main-document ResourceTiming
-does not observe worker-internal fetches.
+The existing harness measures pool-start batch time and per-task request-to-reply
+time, then measures the warm wave. Newer hosted reports may optionally include
+`measurementPhases` (`mmff94-main-clock-phases@1`). It binds each request to the
+run ID, session ordinal, repeat, position, wave, slot count, lane, job ordinal
+and policy. The page records lane admission and dequeue, worker construction,
+synchronous `postMessage` call time, and observed `received`, `ready` and final
+acknowledgments with `performance.now()` in one clock domain. The comparator
+checks the exact 216-request matrix and reports phase summaries separately.
+Older rows remain readable and show instrumentation as not present.
 
-Cancellation records include termination, pending-skip, and accepted-reply
-counts. They do not include a cancellation-start to settlement duration. The
-reader reports that duration as not retained. It likewise does not infer a
-whole-session total from individual worker waves. A complete paired timing
-report therefore does not imply complete memory coverage or timing of these
-unmeasured components.
+These are bounded acknowledgment intervals, not isolated worker initialization
+or transfer costs. `postMessageCallMs` only measures the synchronous call.
+`postToReceivedAckMs` includes browser scheduling and message transport;
+`receivedToReadyAckMs` includes initialization and its acknowledgment path;
+`readyToResultAckMs` includes computation and return messaging. Worker clocks
+are not compared. Cancellation settlement measures page promise settlement
+after abort and does not observe operating-system worker exit. The complete
+interval is the measured page study routine, including its retained panels and
+cleanup work. Legacy cancellation rows have no settlement duration.
 
 The retained local receipt `.runtime/cd078-independent-browser-sessions-20261226-v1/receipt.json`
 identifies two same-build balanced sessions, runs `51967543885` and

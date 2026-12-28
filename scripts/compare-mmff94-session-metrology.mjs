@@ -65,6 +65,7 @@ function measurementSignature(session) {
     isolated: report.isolated, sharedArrayBuffer: report.sharedArrayBuffer,
     processMemorySamplingEnabled: report.processMemorySamplingEnabled, toleranceKcalMol: report.toleranceKcalMol,
     repeatedWarmRounds: report.repeatedWarmRounds, batches: report.batches, cancellation: report.cancellation,
+    measurementPhases: report.measurementPhases,
     memorySchedule: report.memorySchedule, memoryBudget: report.memoryBudget,
     beforeWorkers: report.beforeWorkers, afterTermination: report.afterTermination });
 }
@@ -196,6 +197,81 @@ function pairedSummary(cells, key) {
     summary: describe(supported.map(cell => cell[key])) });
 }
 
+function summarizeMeasurementPhases(report, runId) {
+  const phases = report.measurementPhases;
+  if (phases == null) return Object.freeze({ runId, status: 'not-present', expectedRequests: 216,
+    observedRequests: 0, duplicateKeys: 0, phaseMetrics: null, cancellationSettlementMs: null,
+    wholeSessionElapsedMs: null, workerExitObserved: false });
+  if (!phases || phases.schema !== 'mmff94-main-clock-phases@1' ||
+      phases.clockDomain !== 'page-performance.now' || phases.sessionId !== runId ||
+      phases.sessionOrdinal !== 1 || !Array.isArray(phases.requests) || phases.requests.length > 216 ||
+      !finiteNonnegative(phases.startedAtMs) || !finiteNonnegative(phases.endedAtMs) ||
+      !finiteNonnegative(phases.elapsedMs) || phases.endedAtMs < phases.startedAtMs ||
+      Math.abs(phases.elapsedMs - (phases.endedAtMs - phases.startedAtMs)) > 0.02)
+    return Object.freeze({ runId, status: 'invalid', expectedRequests: 216,
+      observedRequests: Array.isArray(phases?.requests) ? phases.requests.length : 0, duplicateKeys: 0,
+      phaseMetrics: null, cancellationSettlementMs: null, wholeSessionElapsedMs: null, workerExitObserved: false });
+  const expectedKey = row => [row.repeat, row.position, row.wave, row.slots, row.slot, row.jobOrdinal, row.policy].join('/');
+  const keys = new Set(), rows = phases.requests;
+  const expectedKeys = new Set();
+  for (const slots of memorySlots) for (const [wave, policy] of [[1, 'fresh-worker'], [1, 'pool-start'], [2, 'warm-compute']])
+    for (let jobOrdinal = 0; jobOrdinal < 8; jobOrdinal++) expectedKeys.add([0, 0, wave, slots,
+      jobOrdinal % slots + 1, jobOrdinal, policy].join('/'));
+  for (const position of positions) for (const [wave, policy] of [[1, 'pool-start'], [2, 'warm-compute']])
+    for (let jobOrdinal = 0; jobOrdinal < 8; jobOrdinal++) expectedKeys.add([position.repeat, position.position,
+      wave, position.slots, jobOrdinal % position.slots + 1, jobOrdinal, policy].join('/'));
+  let valid = rows.length === 216;
+  for (const row of rows) {
+    const supportedPlan = Number.isSafeInteger(row?.repeat) && Number.isSafeInteger(row?.position) &&
+      Number.isSafeInteger(row?.wave) && [1, 2, 4].includes(row?.slots) &&
+      Number.isSafeInteger(row?.slot) && row.slot >= 1 && row.slot <= row.slots &&
+      Number.isSafeInteger(row?.jobOrdinal) && row.jobOrdinal >= 0 && row.jobOrdinal < 8 &&
+      ((row.repeat === 0 && row.position === 0 && row.wave === 1 &&
+        ['fresh-worker', 'pool-start'].includes(row.policy) ||
+        row.repeat === 0 && row.position === 0 && row.wave === 2 && row.policy === 'warm-compute') ||
+       (row.repeat >= 1 && row.repeat <= 3 && row.position >= 1 && row.position <= 3 &&
+        (row.wave === 1 && row.policy === 'pool-start' || row.wave === 2 && row.policy === 'warm-compute')));
+    const times = [row?.submittedAtMs, row?.postStartedAtMs, row?.postReturnedAtMs,
+      row?.receivedAckAtMs, row?.readyAckAtMs, row?.resultAckAtMs];
+    const contextValid = finiteNonnegative(row?.enqueuedAtMs) && finiteNonnegative(row?.dequeuedAtMs) &&
+      finiteNonnegative(row?.workerCreatedAtMs) && row.enqueuedAtMs <= row.dequeuedAtMs &&
+      row.dequeuedAtMs <= row.submittedAtMs && row.workerCreatedAtMs <= row.postStartedAtMs;
+    const close = (actual, expected) => Number.isFinite(actual) && Math.abs(actual - expected) <= 0.02;
+    if (row?.sessionId !== runId || row.sessionOrdinal !== 1 || !supportedPlan ||
+        !contextValid || times.some(value => !finiteNonnegative(value)) || times.some((value, index) => index && value < times[index - 1]) ||
+        !finiteNonnegative(row.postMessageCallMs) || !finiteNonnegative(row.postToReceivedAckMs) ||
+        !finiteNonnegative(row.receivedToReadyAckMs) || !finiteNonnegative(row.readyToAckMs) ||
+        !finiteNonnegative(row.resultRoundTripMs) || !finiteNonnegative(row.queueWaitMs) || row.status !== 'completed' ||
+        !close(row.queueWaitMs, row.dequeuedAtMs - row.enqueuedAtMs) ||
+        !close(row.postMessageCallMs, row.postReturnedAtMs - row.postStartedAtMs) ||
+        !close(row.postToReceivedAckMs, row.receivedAckAtMs - row.postStartedAtMs) ||
+        !close(row.receivedToReadyAckMs, row.readyAckAtMs - row.receivedAckAtMs) ||
+        !close(row.readyToAckMs, row.resultAckAtMs - row.readyAckAtMs) ||
+        !close(row.resultRoundTripMs, row.resultAckAtMs - row.submittedAtMs)) valid = false;
+    keys.add(expectedKey(row));
+  }
+  const duplicateKeys = rows.length - keys.size;
+  if (duplicateKeys || keys.size !== expectedKeys.size || [...expectedKeys].some(key => !keys.has(key))) valid = false;
+  const values = field => rows.map(row => row[field]).filter(finiteNonnegative);
+  const summarize = field => { const observed = values(field); return observed.length ? describe(observed) : null; };
+  const phaseMetrics = Object.freeze({ batchEnqueueToLaneDequeueMs: summarize('queueWaitMs'),
+    postMessageCallMs: summarize('postMessageCallMs'),
+    postToReceivedAckMs: summarize('postToReceivedAckMs'),
+    receivedToReadyAckMs: summarize('receivedToReadyAckMs'),
+    readyToResultAckMs: summarize('readyToAckMs'),
+    submissionToResultAckMs: summarize('resultRoundTripMs'),
+    transferDurationMs: Object.freeze({ status: 'not-observed', value: null }) });
+  const cancellation = phases.cancellation;
+  const cancellationSettlementMs = cancellation && finiteNonnegative(cancellation.settlementMs) &&
+    finiteNonnegative(cancellation.cancelRequestedAtMs) && finiteNonnegative(cancellation.settledAtMs) &&
+    Math.abs(cancellation.settlementMs - (cancellation.settledAtMs - cancellation.cancelRequestedAtMs)) <= 0.02 &&
+    cancellation.workerExitObserved === false ? cancellation.settlementMs : null;
+  return Object.freeze({ runId, status: valid ? 'supported' : 'invalid', expectedRequests: 216,
+    observedRequests: rows.length, duplicateKeys, phaseMetrics, cancellationSettlementMs,
+    cancellationStatus: cancellationSettlementMs == null ? 'missing-or-invalid' : 'promise-settlement-observed-worker-exit-unknown',
+    wholeSessionElapsedMs: phases.elapsedMs, workerExitObserved: false });
+}
+
 /** Predeclared paired metrology over supplied records only; this never authenticates hosted execution. */
 export function compareMMFF94SessionMetrology(sessions) {
   if (!Array.isArray(sessions) || sessions.length < 3 || sessions.length > 32)
@@ -252,6 +328,8 @@ export function compareMMFF94SessionMetrology(sessions) {
       settlementMsStatus: 'not-retained', settlementMs: null,
       memoryStatus: memory.length === 1 ? memory[0].status : memory.length ? 'duplicate' : 'missing' });
   });
+  const measurementPhaseSessions = sessions.map((session, index) =>
+    summarizeMeasurementPhases(session.report, scopes[index].runId));
   const summaries = positions.map(position => {
     const cells = cellsBySession.map(rows => rows.find(cell => cell.repeat === position.repeat && cell.position === position.position));
     return Object.freeze({ repeat: position.repeat, position: position.position, slots: position.slots,
@@ -296,7 +374,8 @@ export function compareMMFF94SessionMetrology(sessions) {
     sessions: Object.freeze(scopes.map((scope, index) => Object.freeze({ runId: scope.runId,
       repeatedInputSHA256: measurementSignature(sessions[index]), cells: Object.freeze(cellsBySession[index]) }))),
     summaries: Object.freeze(summaries), supportMatrix: Object.freeze(supportMatrix), memoryMatrix: Object.freeze(memoryMatrix),
-    cancellationMatrix: Object.freeze(cancellationMatrix), outOfPlan: Object.freeze(extras),
+    cancellationMatrix: Object.freeze(cancellationMatrix), measurementPhaseSessions: Object.freeze(measurementPhaseSessions),
+    outOfPlan: Object.freeze(extras),
     matrixAudit: Object.freeze({ expectedSupportRows: matrixExpected, actualSupportRows: supportMatrix.length,
       expectedMemoryRows: memoryExpected, actualMemoryRows: memoryMatrix.length,
       expectedCancellationRows: sessions.length, actualCancellationRows: cancellationMatrix.length,

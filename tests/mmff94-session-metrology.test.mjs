@@ -93,6 +93,55 @@ test('reports startup, queue, transfer and cancellation duration only as absent 
   assert.equal(result.predeclared.unsupportedComponents.includes('whole-session total duration'), true);
 });
 
+function withMeasurements(item) {
+  const requests = [];
+  const add = (repeat, position, wave, slots, policy) => {
+    for (let jobOrdinal = 0; jobOrdinal < 8; jobOrdinal++) requests.push({
+      sessionId: item.report.runId, sessionOrdinal: 1, repeat, position, wave, slots,
+      slot: jobOrdinal % slots + 1, jobOrdinal, policy,
+      enqueuedAtMs: 1, dequeuedAtMs: 2, workerCreatedAtMs: 2,
+      submittedAtMs: 3, postStartedAtMs: 4, postReturnedAtMs: 5,
+      receivedAckAtMs: 6, readyAckAtMs: 8, resultAckAtMs: 12,
+      queueWaitMs: 1, postMessageCallMs: 1, postToReceivedAckMs: 2, receivedToReadyAckMs: 2,
+      readyToAckMs: 4, resultRoundTripMs: 9, status: 'completed' });
+  };
+  for (const slots of [1, 2, 4]) {
+    add(0, 0, 1, slots, 'fresh-worker'); add(0, 0, 1, slots, 'pool-start');
+    add(0, 0, 2, slots, 'warm-compute');
+  }
+  for (const [repeat, order] of orders.entries()) for (const [position, slots] of order.entries()) {
+    add(repeat + 1, position + 1, 1, slots, 'pool-start');
+    add(repeat + 1, position + 1, 2, slots, 'warm-compute');
+  }
+  item.report.measurementPhases = { schema: 'mmff94-main-clock-phases@1',
+    clockDomain: 'page-performance.now', sessionId: item.report.runId, sessionOrdinal: 1,
+    startedAtMs: 0, endedAtMs: 100, elapsedMs: 100, requests,
+    cancellation: { cancelRequestedAtMs: 20, settledAtMs: 23, settlementMs: 3, workerExitObserved: false } };
+  return item;
+}
+
+test('checks optional page-clock phase bindings exactly and keeps transfer and process exit unknown', () => {
+  const result = compareMMFF94SessionMetrology([
+    withMeasurements(session('211')), withMeasurements(session('212')), withMeasurements(session('213'))
+  ]);
+  const first = result.measurementPhaseSessions[0];
+  assert.equal(first.status, 'supported');
+  assert.equal(first.observedRequests, 216);
+  assert.equal(first.phaseMetrics.postMessageCallMs.median, 1);
+  assert.equal(first.phaseMetrics.batchEnqueueToLaneDequeueMs.median, 1);
+  assert.equal(first.phaseMetrics.postToReceivedAckMs.median, 2);
+  assert.equal(first.phaseMetrics.receivedToReadyAckMs.median, 2);
+  assert.equal(first.phaseMetrics.readyToResultAckMs.median, 4);
+  assert.equal(first.phaseMetrics.transferDurationMs.status, 'not-observed');
+  assert.equal(first.cancellationSettlementMs, 3);
+  assert.equal(first.workerExitObserved, false);
+  const broken = withMeasurements(session('221'));
+  broken.report.measurementPhases.requests[0].jobOrdinal = 7;
+  const invalid = compareMMFF94SessionMetrology([broken, withMeasurements(session('222')),
+    withMeasurements(session('223'))]);
+  assert.equal(invalid.measurementPhaseSessions[0].status, 'invalid');
+});
+
 test('keeps incomplete memory explicit without discarding valid paired timing', () => {
   const b = session('32', 2);
   b.report.repeatedWarmRounds[0].memory = { label: 'warm-compute-slots-1-wave-2', complete: false, sampleErrors: ['GAP'] };
