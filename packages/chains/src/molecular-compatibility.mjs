@@ -13,6 +13,32 @@ const methods = Object.freeze([
 ]);
 const fail = code => { throw Object.assign(new Error(code), { code }); };
 const own = (v, k) => Object.hasOwn(v, k);
+function dataValue(value, key, code) {
+  const descriptor = value && (typeof value === 'object' || typeof value === 'function')
+    ? Object.getOwnPropertyDescriptor(value, key) : undefined;
+  if (descriptor && !own(descriptor, 'value')) fail(code);
+  return descriptor?.value;
+}
+
+function snapshotRequests(requests, direction) {
+  if (!Array.isArray(requests)) fail('REQUESTS');
+  const length = dataValue(requests, 'length', 'REQUESTS');
+  if (!Number.isInteger(length) || length < 1 || length > 16) fail('REQUESTS');
+  const snapshot = [];
+  for (let index = 0; index < length; index++) {
+    const key = String(index);
+    if (!own(requests, key)) fail('REQUESTS');
+    const request = dataValue(requests, key, 'REQUESTS');
+    if (!request || (typeof request !== 'object' && typeof request !== 'function')) fail('REQUEST_ID');
+    const requestId = dataValue(request, 'requestId', 'REQUEST_ID');
+    if (typeof requestId !== 'string' || requestId.length < 1 || requestId.length > 96) fail('REQUEST_ID');
+    const selector = direction === 'record-first'
+      ? dataValue(request, 'recordCid', 'SELECTOR') : dataValue(request, 'methodId', 'SELECTOR');
+    if (typeof selector !== 'string' || !selector) fail('SELECTOR');
+    snapshot.push(Object.freeze({ requestId, selector }));
+  }
+  return Object.freeze(snapshot);
+}
 
 async function readRetainedReceipt(text) {
   if (typeof text !== 'string' || new TextEncoder().encode(text).length > 524288) fail('RECEIPT_SIZE');
@@ -44,19 +70,18 @@ function firstFailure(record, method) {
 }
 
 /** Read-only planner. Both navigation directions call this same record/method predicate. */
-export async function planMolecularCompatibility(receiptText, { direction, requests, signal } = {}) {
+export async function planMolecularCompatibility(receiptText, options = {}) {
+  const direction = dataValue(options, 'direction', 'DIRECTION');
   if (!['record-first', 'method-first'].includes(direction)) fail('DIRECTION');
-  if (!Array.isArray(requests) || requests.length < 1 || requests.length > 16) fail('REQUESTS');
+  const requests = snapshotRequests(dataValue(options, 'requests', 'REQUESTS'), direction);
+  const signal = dataValue(options, 'signal', 'REQUESTS');
   const { records } = await readRetainedReceipt(receiptText);
   const byCid = new Map(records.map(record => [record.cid, record]));
   const methodById = new Map(methods.map(method => [method.id, method]));
   const requestIds = new Set();
   const selectors = new Map();
-  const rows = requests.map(request => {
-    const requestId = request?.requestId;
-    if (typeof requestId !== 'string' || requestId.length < 1 || requestId.length > 96 || requestIds.has(requestId)) fail('REQUEST_ID');
-    const selector = direction === 'record-first' ? request.recordCid : request.methodId;
-    if (typeof selector !== 'string' || !selector) fail('SELECTOR');
+  const rows = requests.map(({ requestId, selector }) => {
+    if (requestIds.has(requestId)) fail('REQUEST_ID');
     const repeated = selectors.get(selector);
     requestIds.add(requestId);
     if (repeated !== undefined) return { requestId, retrieved: false, dimension: null, identity: 'not-checked',

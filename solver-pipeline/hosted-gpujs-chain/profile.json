@@ -1701,9 +1701,9 @@
     },
     {
       "path": "packages/chains/src/molecular-compatibility.mjs",
-      "gitBlob": "c3293c391747427010883e9babf5e22745790228",
-      "sha256": "98c74217f6b5199e55cb6a237443327f0be01c7a7930fe7f92df5aee075ff06d",
-      "bytes": 8105
+      "gitBlob": "995a1cc42d74365549cbc21523eabb5a73cc9de7",
+      "sha256": "d2b32dd5e288c8332ccf86f7f8c6cf65c711db658370447949bd24c4d5c9681a",
+      "bytes": 9261
     },
     {
       "path": "packages/chains/src/munro-ceramic-service.ts",
@@ -2763,8 +2763,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "bc9e6727b95e99b37ad141ea1695fcafe1a6be3d",
-      "sha256": "d8409f194e42df0f34aac37d938569ea909532841ec4a821327b23f6b63b2b78",
+      "gitBlob": "f67f41a8f1ff86815f5774f98cc5fc399d9ec218",
+      "sha256": "87baef0ddb9ea3253174ed7fdfa6240af5df10290743340a81b97316f490af48",
       "bytes": 72844
     },
     {

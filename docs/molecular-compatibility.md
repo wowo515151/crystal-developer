@@ -23,6 +23,11 @@ row referring to its first request. Cancellation preserves remaining request
 positions. The SDK agent method is `molecular.compatibility.inspect`; the
 headless entry is:
 
+The planner copies each ordered request ID and selector from own data properties
+before awaiting receipt verification. Sparse arrays and accessor-backed request
+fields are rejected without calling their getters, so later caller mutation
+cannot change the rows being planned.
+
 ```text
 node apps/headless/commands/molecular-compatibility.mjs inspect
 ```

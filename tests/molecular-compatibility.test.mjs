@@ -50,6 +50,26 @@ test('receipt tampering and caller field injection fail at the SDK boundary', as
   assert.equal(injected.rows[0].firstFailure, 'SOURCE_RIGHTS_UNASSESSED');
 });
 
+test('ordered request identity and selector are bound before receipt digest await', async () => {
+  const request = { requestId: 'before', recordCid: '9250' };
+  const requests = [request];
+  const pending = planMolecularCompatibility(receiptText, { direction: 'record-first', requests });
+  request.requestId = 'after'; request.recordCid = 'does-not-exist';
+  requests.push({ requestId: 'late', recordCid: '145068' });
+  const result = await pending;
+  assert.deepEqual(result.rows.map(row => [row.requestId, row.selector]), [['before', '9250']]);
+});
+
+test('request array holes and accessors are rejected without invoking accessors', async () => {
+  const hole = new Array(1);
+  await assert.rejects(() => planMolecularCompatibility(receiptText, { direction: 'record-first', requests: hole }), { code: 'REQUESTS' });
+  let invoked = false;
+  const request = { requestId: 'safe' };
+  Object.defineProperty(request, 'recordCid', { get() { invoked = true; return '9250'; } });
+  await assert.rejects(() => planMolecularCompatibility(receiptText, { direction: 'record-first', requests: [request] }), { code: 'SELECTOR' });
+  assert.equal(invoked, false);
+});
+
 test('pre-cancelled SDK requests retain ordered cancellation accounting', async () => {
   const controller = new AbortController(); controller.abort();
   const value = await planMolecularCompatibility(receiptText, { direction: 'record-first', requests: recordRequests, signal: controller.signal });

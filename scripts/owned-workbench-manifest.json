@@ -1655,7 +1655,7 @@
     },
     {
       "path": "packages/chains/src/molecular-compatibility.mjs",
-      "sha256": "98c74217f6b5199e55cb6a237443327f0be01c7a7930fe7f92df5aee075ff06d"
+      "sha256": "d2b32dd5e288c8332ccf86f7f8c6cf65c711db658370447949bd24c4d5c9681a"
     },
     {
       "path": "packages/chains/src/molecular-cohort-accounting.mjs",
