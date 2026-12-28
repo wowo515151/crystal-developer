@@ -2553,9 +2553,9 @@
     },
     {
       "path": "packages/sdk/src/motion-inversion-review.mjs",
-      "gitBlob": "91c9f2003337e79ecf3231ef072f10ae3b9f991f",
-      "sha256": "962c6ebd1498e8c9550dd44df16154f6caa6563e2385753fbfd00a31f9405883",
-      "bytes": 10747
+      "gitBlob": "ad1fc1bded12393138c4392f6619e014d68d7373",
+      "sha256": "f89faf21bdb6667e37dca75cbf72be1b28fbad17c8523644b8b265852b330201",
+      "bytes": 10762
     },
     {
       "path": "packages/sdk/src/periodic-orbital-coverage.mjs",
@@ -2589,9 +2589,9 @@
     },
     {
       "path": "packages/sdk/src/refined-band-velocity.mjs",
-      "gitBlob": "3aac9ec8f828f448e56e9fc4f4ebed10f3d779dd",
-      "sha256": "297e23075fe0c740cccb2c311952d78a78ae9fb17251ba79cb020d61177c6534",
-      "bytes": 6411
+      "gitBlob": "e5aa304d330d9c056665f9cc509c4671fbd41612",
+      "sha256": "1d21241a962913de438f0476102480a31af37cc9ef76f72a0c5e006cd6551a3f",
+      "bytes": 7379
     },
     {
       "path": "packages/sdk/src/silicon-transport-agent.mjs",
@@ -2769,8 +2769,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "4b40d93328a068d06f081167391e0cb7f8d0f78f",
-      "sha256": "cf995c0ed9d5f25d469027fbf131c4709182f092b0785a4fec49053574e76275",
+      "gitBlob": "228870476e6b84aaeeea55e69778fe921ddf22f1",
+      "sha256": "370c1dc5f3bf5efc6646b7206a0845fb35adf7aa2027b434f2a8ae15b097fde4",
       "bytes": 73006
     },
     {

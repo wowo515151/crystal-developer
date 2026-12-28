@@ -8,17 +8,24 @@ const exact=(x,fields)=>!!x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys
 const vec=x=>Array.isArray(x)&&x.length===3&&x.every(Number.isFinite);
 const pin=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const id=x=>typeof x==='string'&&x.length>0&&x.length<=160&&x===x.trim();
+const label=x=>typeof x==='string'&&x.length>0&&x.length<=256&&x===x.trim()&&!/[\x00-\x1f\x7f]/.test(x);
 const close=(a,b,abs,rel)=>Math.abs(a-b)<=abs+rel*Math.max(Math.abs(a),Math.abs(b));
 const fail=code=>{throw Object.assign(Error('Refined band velocity evidence unavailable.'),{code});};
+const spinPairs={spinless:['spinless'],collinear:['up','down'],'total-spinor':['total-spinor-no-axis']};
 
 /** Check supplied three-level Cartesian stencils against a separately declared derivative source. */
 export function inspectRefinedBandVelocityEvidence(input) {
   inspectJson(input,{maxBytes:196608,maxDepth:14,maxNodes:15000});
   if(!exact(input,'axes,context,derivative,levels,schema,velocity')||input.schema!=='refined-band-velocity-evidence@1') fail('INVALID_PACKET');
   const {context,axes,levels,derivative,velocity}=input;
-  if(!context||typeof context!=='object'||Array.isArray(context)||
-    !Number.isSafeInteger(context.bandIndex)||context.bandIndex<1||!vec(context.kCartesian)||context.kCartesian.every(x=>x===0)||
-    !['includes-2pi','excludes-2pi'].includes(context.reciprocalConvention)||!id(context.referenceFrameId)||!id(context.stateId)||!id(context.sourceId)||!pin(context.sourceSHA256)) fail('INVALID_CONTEXT');
+  const allowedSpinStates=Object.hasOwn(spinPairs,context?.spinConvention)?spinPairs[context.spinConvention]:undefined;
+  if(!exact(context,'bandIndex,continuityEvidence,crystalId,crystalSHA256,degeneracyState,energyZero,frameKind,kCartesian,pathOnly,reciprocalConvention,reciprocalUnit,referenceFrameId,sourceEvidenceNote,sourceId,sourceSHA256,spinConvention,spinState,stateContinuity,stateId')||
+    !id(context.crystalId)||!pin(context.crystalSHA256)||!id(context.sourceId)||!pin(context.sourceSHA256)||!label(context.sourceEvidenceNote)||
+    !id(context.referenceFrameId)||context.frameKind!=='crystal-cartesian'||!vec(context.kCartesian)||context.kCartesian.every(x=>x===0)||
+    context.reciprocalUnit!=='angstrom^-1'||!['includes-2pi','excludes-2pi'].includes(context.reciprocalConvention)||
+    !id(context.energyZero)||!id(context.stateId)||!Number.isSafeInteger(context.bandIndex)||context.bandIndex<1||context.pathOnly!==false||
+    !label(context.continuityEvidence)||!allowedSpinStates?.includes(context.spinState)||
+    context.degeneracyState!=='nondegenerate'||context.stateContinuity!=='isolated-away-from-crossings') fail('INVALID_CONTEXT');
   if(!Array.isArray(axes)||axes.length!==3||axes.some((a,i)=>!a||typeof a!=='object'||Array.isArray(a)||typeof a.axisId!=='string'||a.axisId!=='xyz'[i]||
     !vec(a.vector)||a.vector.some((x,j)=>x!==Number(i===j)))) fail('CARTESIAN_BASIS_REQUIRED');
   if(!Array.isArray(levels)||levels.length!==3||!exact(derivative,'basisId,components,hbarEVSeconds,hbarSource,sourceId,sourceSHA256,unit')||

@@ -47,7 +47,7 @@ function inspectBranch(item,index,selected,projection,cell) {
         binding.sourceSHA256!==selected.sourceSHA256 || binding.methodId!==selected.methodId)
       reasons.push('method-or-source-mismatch');
     const vc=velocityEvidence?.context;
-    if (!vc || vc.stateId!==c.stateId || vc.bandIndex!==c.bandIndex || !same(vc.kCartesian,c.kCartesian) ||
+    if (!vc || !same(vc,c) || vc.stateId!==c.stateId || vc.bandIndex!==c.bandIndex || !same(vc.kCartesian,c.kCartesian) ||
         vc.sourceId!==c.sourceId || vc.sourceSHA256!==c.sourceSHA256 ||
         vc.reciprocalConvention!==c.reciprocalConvention || vc.referenceFrameId!==c.referenceFrameId)
       reasons.push('refined-velocity-state-or-frame-mismatch');

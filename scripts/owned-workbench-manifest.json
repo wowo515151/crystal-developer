@@ -1627,11 +1627,11 @@
     },
     {
       "path": "packages/sdk/src/motion-inversion-review.mjs",
-      "sha256": "962c6ebd1498e8c9550dd44df16154f6caa6563e2385753fbfd00a31f9405883"
+      "sha256": "f89faf21bdb6667e37dca75cbf72be1b28fbad17c8523644b8b265852b330201"
     },
     {
       "path": "packages/sdk/src/refined-band-velocity.mjs",
-      "sha256": "297e23075fe0c740cccb2c311952d78a78ae9fb17251ba79cb020d61177c6534"
+      "sha256": "1d21241a962913de438f0476102480a31af37cc9ef76f72a0c5e006cd6551a3f"
     },
     {
       "path": "apps/web/owned-workbench/motion-inversion-panel.mjs",
