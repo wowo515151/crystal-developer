@@ -108,6 +108,23 @@ test('export cancellation observed after package sealing returns no package', as
   await assert.rejects(exportStudyAttemptPackage(session, session.state.project.id, 1, () => true, () => true, signal), error => error.code === 'CANCELLED');
 });
 
+test('export cancellation from the final live release selector returns no package',async()=>{
+  const session=await project(), controller=new AbortController();
+  let releaseApproved=false, selectorCalls=0;
+  const selected=()=>{
+    selectorCalls++;
+    if(releaseApproved) controller.abort();
+    return true;
+  };
+  const permit=({action})=>{
+    if(action==='release') releaseApproved=true;
+    return true;
+  };
+  await assert.rejects(exportStudyAttemptPackage(session,session.state.project.id,1,selected,permit,controller.signal),
+    {code:'CANCELLED'});
+  assert.equal(selectorCalls,5);
+});
+
 test('export requires live whole-project permission both before sealing and at exact release',async()=>{
   const session=await project(),id=session.state.project.id;
   for(const policy of [undefined,()=>Promise.resolve(true),({action})=>action==='prepare']) {

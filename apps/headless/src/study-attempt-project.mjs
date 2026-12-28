@@ -136,8 +136,8 @@ export async function exportStudyAttemptPackage(session, projectId, revision, is
     check(typeof allowExport==='function' &&
       allowExport(Object.freeze({action,projectId,revision,packageSHA256,scope:'whole-project'}))===true,
       'PERMISSION_DENIED');
-    abortIfNeeded(signal);
     check(selected(),'STALE_STUDY');
+    abortIfNeeded(signal);
   };
   permit('prepare',null);
   const sealed = await createProjectResearchPackage(session.store, projectId, {
