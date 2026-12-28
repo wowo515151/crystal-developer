@@ -172,7 +172,7 @@ export function verifyHostedWorkflowBinding(bytes, profile, profileSHA256, optio
     const directLines = text.split(/\r?\n/).filter(line =>
       /^\s*"\$node"/.test(line) && line.includes(declaredRunner) && !line.includes('scripts/verify-indexed-source-profile.mjs'));
     const escapedRunner = declaredRunner.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const directPattern = new RegExp('^\\s*"\\$node"(?:\\s+--[a-z-]+)*\\s+' + escapedRunner + '(?:\\s+>\\/dev\\/null 2>&1)?\\s*$');
+    const directPattern = new RegExp('^\\s*"\\$node"(?:\\s+--experimental-strip-types)?\\s+' + escapedRunner + '(?:\\s+>\\/dev\\/null 2>&1)?\\s*$');
     requireValue(directLines.length === 1 && directPattern.test(directLines[0]),
       directLines.length ? 'Ambiguous or unsafe hosted workflow runner command' : 'Missing literal hosted workflow runner');
     return options;
@@ -181,7 +181,7 @@ export function verifyHostedWorkflowBinding(bytes, profile, profileSHA256, optio
     'Invalid hosted workflow runner');
   const escapedRunner = options.runner.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const directRunnerCalls = text.split(/\r?\n/).filter(line => /^\s*"\$node"/.test(line) && line.includes(options.runner));
-  const directPattern = new RegExp('^\\s*"\\$node"(?:\\s+--[a-z-]+)*\\s+' + escapedRunner + '(?:\\s+>\\/dev\\/null 2>&1)?\\s*$');
+  const directPattern = new RegExp('^\\s*"\\$node"(?:\\s+--experimental-strip-types)?\\s+' + escapedRunner + '(?:\\s+>\\/dev\\/null 2>&1)?\\s*$');
   requireValue(directRunnerCalls.length === 1, directRunnerCalls.length ?
     'Ambiguous literal hosted workflow runner' : 'Missing literal hosted workflow runner');
   requireValue(directPattern.test(directRunnerCalls[0]), 'Unsupported hosted workflow runner command');

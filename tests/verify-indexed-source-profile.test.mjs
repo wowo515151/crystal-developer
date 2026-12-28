@@ -65,6 +65,9 @@ test('binds the exact indexed-profile verifier pipeline and rejects altered argu
     actualRunner.replace(runner, 'scripts/replaced-runner.mjs'),
     actualRunner + ' && echo bypass',
     actualRunner + '\n' + actualRunner,
+    actualRunner.replace('--experimental-strip-types', '--check'),
+    actualRunner.replace('--experimental-strip-types', '--help'),
+    actualRunner.replace('--experimental-strip-types', '--unreviewed-flag'),
   ]) assert.throws(() => verifyHostedWorkflowBinding(Buffer.from(workflow.replace(actualRunner, changedRunner)),
     selected, profileSHA256, options, { files: 446, assets: 23 }));
   assert.throws(() => verifyHostedWorkflowBinding(Buffer.from(workflow + command + '\n'), selected,
