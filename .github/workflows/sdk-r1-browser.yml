@@ -19,7 +19,7 @@ jobs:
       contents: read
     env:
       EXPECTED_SHA: ${{ inputs.expected_sha }}
-      PROFILE_SHA256: c60d326a3d424da4e91ceece50e8cc5c190ef0865e146fb7643f84e43322249c
+      PROFILE_SHA256: 857ade8b492d62b8ccfb9ad350e88eb16cb8e22fc99398e73665eb8a1f3449fa
       LOCK_SHA256: ed9d520ec934ea12bd618313ef6609f727e1e19aeed5ff0ea9620109851af121
     outputs:
       identities: ${{ steps.exercise.outputs.identities }}
@@ -50,7 +50,7 @@ jobs:
           git checkout --detach FETCH_HEAD
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
           [[ "$(sha256sum "$profile" | cut -d ' ' -f 1)" == "$PROFILE_SHA256" ]]
-          jq -e '.schema == 1 and (.files | length) == 425' "$profile" >/dev/null
+          jq -e '.schema == 1 and (.files | length) == 436' "$profile" >/dev/null
           paths=("/$profile" '/.github/workflows/sdk-r1-browser.yml')
           while IFS= read -r file; do
             [[ "$file" =~ ^[A-Za-z0-9_./-]+\.(html|mjs|ts|json)$ && "$file" != *..* ]]
