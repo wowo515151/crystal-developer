@@ -6,8 +6,7 @@ import { gunzip } from 'node:zlib';
 import { promisify } from 'node:util';
 import { validateResearchPackageJSON } from '../packages/projects/src/research-package.ts';
 import { sha256Text } from '../packages/chains/src/sha256.ts';
-import { parseV2000, hillFormula } from '../packages/chains/src/retained-pubchem-graph.mjs';
-import { sdfCidCheck } from '../packages/chains/src/pubchem-identity.ts';
+import { bindRetainedPubChemGraph, extractRetainedPubChemCoordinates, hillFormula } from '../packages/chains/src/retained-pubchem-graph.mjs';
 import { assertMolecularSourceCoordinateExtraction, checkMolecularAtomMapSelection } from '../packages/chains/src/molecular-atom-map-selection.mjs';
 import { listNativeCafesCatalogue, inspectNativeCafesCatalogue } from '../apps/headless/src/native-cafes-catalogue.mjs';
 import { reserveManagedHandoff } from './prepare-managed-handoff.mjs';
@@ -30,21 +29,14 @@ const standaloneByCid = new Map(Object.values(standaloneCapture).map(item => [it
 const pubchemStructures = [];
 for (const item of sourceEntry.data.records) {
   const sdf = item.sdf;
-  requireValue(typeof sdf === 'string' && item.cid && item.dimension === 3 && await sha256Text(sdf) === item.sha256 && sdfCidCheck(sdf, item.cid) === 'matched', 'RETAINED_PUBCHEM_RECORD_INVALID');
+  requireValue(item.dimension === 3, 'RETAINED_PUBCHEM_RECORD_INVALID');
   const standalone = standaloneByCid.get(item.cid);
   requireValue(standalone?.record?.data === sdf, 'PUBCHEM_CAPTURE_PACKAGE_CROSSCHECK_FAILED');
-  const parsed = parseV2000(sdf, item.cid);
-  const sourceRecordSHA256 = await sha256Text(sdf);
-  const sourceCoordinateBinding = assertMolecularSourceCoordinateExtraction({ source: 'PubChem', recordId: 'CID-' + item.cid,
-    recordSHA256: sourceRecordSHA256, atomNumbers: parsed.atomNumbers, atomLabels: parsed.atoms, bonds: parsed.bonds,
-    coordinates: { kind: 'source-record', recordSHA256: sourceRecordSHA256, unit: 'angstrom', atomOrder: 'record-order', values: parsed.coordinates },
-    missingFields: [] }, { recordSHA256: sourceRecordSHA256, atomNumbers: parsed.atomNumbers, coordinates: parsed.coordinates });
-  pubchemStructures.push({ cid: item.cid, recordSHA256: sourceRecordSHA256, formula: parsed.formula,
-    dimension: item.dimension, atomCount: parsed.atomCount, bondCount: parsed.bondCount, atomNumbers: parsed.atomNumbers, sourceCoordinateBinding,
-    graph: { source: 'PubChem', recordId: 'CID-' + item.cid, recordSHA256: await sha256Text(sdf), atomNumbers: parsed.atomNumbers,
-      atomLabels: parsed.atoms, bonds: parsed.bonds,
-      coordinates: { kind: 'source-record', recordSHA256: sourceRecordSHA256, unit: 'angstrom', atomOrder: 'record-order', values: parsed.coordinates },
-      missingFields: [] } });
+  const { endpoint: graph, evidence } = await bindRetainedPubChemGraph(sdf, item.cid, item.sha256);
+  const extracted = await extractRetainedPubChemCoordinates(standalone.record.data, item.cid);
+  const sourceCoordinateBinding = assertMolecularSourceCoordinateExtraction(graph, extracted);
+  pubchemStructures.push({ ...evidence, dimension: item.dimension, atomNumbers: graph.atomNumbers,
+    sourceCoordinateBinding, graph });
 }
 const catalogue = await listNativeCafesCatalogue();
 requireValue(catalogue.samples.length === 100, 'CAFES_RETAINED_COUNT_CHANGED');
@@ -117,7 +109,7 @@ const report = {
   sources: {
     priorPubChemPackage: { path: priorPackagePath, integrity: priorPackage.integrity.sha256,
       sourceEntrySHA256: sourceEntry.sha256, standaloneCapturePath: priorCapturePath, standaloneCaptureFileSHA256: sha256(await readFile(resolve(workspace, priorCapturePath))),
-      retainedStructures: pubchemStructures.map(({ cid, recordSHA256, formula, dimension, atomCount, bondCount }) => ({ cid, recordSHA256, formula, dimension, atomCount, bondCount })) },
+      retainedStructures: pubchemStructures.map(({ atomNumbers, sourceCoordinateBinding, graph, ...evidence }) => evidence) },
     cafes: { catalogueSHA256: catalogue.catalogueSHA256, retainedSamples: catalogue.samples.length,
       distinctFormulas: Object.keys(formulaCounts).length, formulaCounts, license: catalogue.rights?.license,
       stagedRawGeometryAndAtomNumbersOnly: true }
@@ -138,12 +130,14 @@ const report = {
 };
 const reportText = JSON.stringify(report, null, 2) + '\n';
 const reportDigest = sha256(Buffer.from(reportText, 'utf8'));
-const handoff = reserveManagedHandoff(workspace, 'molecular-atom-coordinate-provenance-20261228-v4');
+const handoff = reserveManagedHandoff(workspace, 'molecular-atom-coordinate-provenance-20261228-v5');
 handoff.writeNew('cohort.json', reportText);
 const sourcePaths = [
   'scripts/verify-retained-molecular-atom-map-cohort.mjs',
   'packages/chains/src/retained-pubchem-graph.mjs',
   'packages/contracts/src/json.ts',
+  'packages/imports/src/json.ts',
+  'packages/chains/src/sha256.ts',
   'packages/chains/src/pubchem-identity.ts',
   'tests/retained-pubchem-graph.test.mjs',
   'packages/chains/src/molecular-atom-map-selection.mjs',
@@ -151,7 +145,7 @@ const sourcePaths = [
 ];
 const sourceHashes = {};
 for (const path of sourcePaths) sourceHashes[path] = sha256(await readFile(resolve(sourceRoot, path)));
-const receipt = { schema: 'molecular-atom-coordinate-provenance-receipt@2', cohort: '.runtime/molecular-atom-coordinate-provenance-20261228-v4/cohort.json',
+const receipt = { schema: 'molecular-atom-coordinate-provenance-receipt@2', cohort: '.runtime/molecular-atom-coordinate-provenance-20261228-v5/cohort.json',
   cohortSHA256: reportDigest, sourceHashes, checks: { focusedTests: 'not-run-by-this-script', localSolver: false, providerRequest: false },
   scientificStatus: report.scientificStatus };
 handoff.writeNew('receipt.json', JSON.stringify(receipt, null, 2) + '\n');

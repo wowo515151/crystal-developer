@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseV2000 } from '../packages/chains/src/retained-pubchem-graph.mjs';
+import { sha256Text } from '../packages/chains/src/sha256.ts';
+import { assertMolecularSourceCoordinateExtraction } from '../packages/chains/src/molecular-atom-map-selection.mjs';
+import { bindRetainedPubChemGraph, extractRetainedPubChemCoordinates, parseV2000 } from '../packages/chains/src/retained-pubchem-graph.mjs';
 
 const field=value=>String(value).padStart(3);
 const atom=(symbol,charge=0,parity=0)=>'    1.0000   -2.5000    0.0000 '+symbol.padEnd(3)+' 0'+field(charge)+field(parity);
@@ -62,5 +64,56 @@ test('rejects CID metadata outside the structure, displaced boundaries and conca
     source.replace('M  END','M  END\nM  CHG  1   1  -1'),source.replace('  2  1','  2 -1'),
     source.replace('V2000','V3000')]){
     assert.throws(()=>parseV2000(data,'42'),/PUBCHEM_SDF_/);
+  }
+});
+
+function withFields(entries) {
+  const fields=entries.map(([key,value])=>'> <PUBCHEM_'+key+'>\n'+value+'\n\n').join('');
+  return sdf({properties:['M  CHG  1   2  -1']}).replace('$$$$',()=>fields+'$$$$');
+}
+
+test('a pinned CID retains its exact conformer ID and separates reported stereo counts from assignment',async()=>{
+  const id='0000002A00000007';
+  const body=withFields([['CONFORMER_ID',id],['ATOM_DEF_STEREO_COUNT','1'],['ATOM_UDEF_STEREO_COUNT','0'],
+    ['BOND_DEF_STEREO_COUNT','0'],['BOND_UDEF_STEREO_COUNT','0']]);
+  const pin=await sha256Text(body);
+  const {endpoint,evidence}=await bindRetainedPubChemGraph(body,'42',pin);
+  assert.equal(evidence.conformerId,id);
+  assert.equal(evidence.formalCharge,-1);
+  assert.equal(evidence.reportedStereo.atomDefined,1);
+  assert.equal(evidence.stereoIndependentlyAssigned,false);
+  assert.equal(evidence.scientificAdmission,false);
+  assert.equal(endpoint.recordSHA256,pin);
+  assert.deepEqual(endpoint.atomLabels.map(atom=>atom.formalCharge),[0,-1]);
+  assert.equal(endpoint.atomLabels[0].stereo,'unspecified');
+  assert.ok(Object.isFrozen(endpoint.coordinates.values[0]));
+  assert.throws(()=>endpoint.bonds[0].order=2,TypeError);
+  assert.equal(JSON.stringify(evidence).includes('M  END'),false);
+  const captured=await extractRetainedPubChemCoordinates(body,'42');
+  assert.equal(assertMolecularSourceCoordinateExtraction(endpoint,captured).state,'source-coordinates-bound');
+  for(const changed of [body.replace(id,'0000002A00000008'),body.replaceAll('\n','\r\n'),body.replace('1.0000','1.0100')]){
+    await assert.rejects(bindRetainedPubChemGraph(changed,'42',pin),/DIGEST_MISMATCH/);
+    await assert.rejects(async()=>assertMolecularSourceCoordinateExtraction(endpoint,
+      await extractRetainedPubChemCoordinates(changed,'42')),{code:'SOURCE_COORDINATE_BYTES_MISMATCH'});
+  }
+  await assert.rejects(bindRetainedPubChemGraph(body,'43',pin),/IDENTITY_OR_SIZE_FAILED/);
+});
+
+test('missing provider labels stay unknown and contradictory scalar evidence rejects the record',async()=>{
+  const body=sdf(), pin=await sha256Text(body);
+  const {evidence}=await bindRetainedPubChemGraph(body,'42',pin);
+  assert.equal(evidence.conformerId,null);
+  assert.deepEqual(Object.values(evidence.reportedStereo),[null,null,null,null]);
+  for(const fields of [
+    [['CONFORMER_ID','not-an-id']],
+    [['CONFORMER_ID','0000002A00000001'],['CONFORMER_ID','0000002A00000001']],
+    [['CONFORMER_ID','0000002A00000001\nother']],
+    [['BOND_UDEF_STEREO_COUNT','2']],
+    [['ATOM_DEF_STEREO_COUNT','1'],['ATOM_UDEF_STEREO_COUNT','2']],
+    [['ATOM_DEF_STEREO_COUNT','1.0']],
+    [['BOND_DEF_STEREO_COUNT','-1']]
+  ]){
+    const text=withFields(fields);
+    await assert.rejects(bindRetainedPubChemGraph(text,'42',await sha256Text(text)),/PUBCHEM_SDF_/);
   }
 });

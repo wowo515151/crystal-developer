@@ -1,4 +1,46 @@
 import { sdfCidCheck } from './pubchem-identity.ts';
+import { sha256Text } from './sha256.ts';
+import { freeze } from '../../imports/src/json.ts';
+
+const stereoCounters = {
+  atomDefined: 'PUBCHEM_ATOM_DEF_STEREO_COUNT',
+  atomUndefined: 'PUBCHEM_ATOM_UDEF_STEREO_COUNT',
+  bondDefined: 'PUBCHEM_BOND_DEF_STEREO_COUNT',
+  bondUndefined: 'PUBCHEM_BOND_UDEF_STEREO_COUNT'
+};
+
+// Only read the identity fields of this bounded control profile. Never fill
+// missing evidence with a default conformer or derive stereo from coordinates.
+function identityFields(lines, atomCount, bondCount) {
+  const names = new Set(['PUBCHEM_CONFORMER_ID', ...Object.values(stereoCounters)]);
+  const fields = new Map();
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    const match = /^>[^<>]*<([^<>]+)>[^<>]*$/.exec(line);
+    if (!match || !names.has(match[1])) {
+      if ([...names].some(name => line.includes('<' + name + '>'))) throw new Error('PUBCHEM_SDF_METADATA_INVALID');
+      continue;
+    }
+    const key = match[1], value = lines[index + 1]?.trim();
+    if (fields.has(key) || !value || lines[index + 2]?.trim() !== '')
+      throw new Error('PUBCHEM_SDF_METADATA_INVALID');
+    fields.set(key,value);
+  }
+  const conformerId = fields.get('PUBCHEM_CONFORMER_ID') ?? null;
+  if (conformerId !== null && !/^[0-9A-Fa-f]{16}$/.test(conformerId))
+    throw new Error('PUBCHEM_SDF_CONFORMER_INVALID');
+  const reportedStereo = {};
+  for (const [label,key] of Object.entries(stereoCounters)) {
+    const bound = label.startsWith('atom') ? atomCount : bondCount;
+    reportedStereo[label] = fields.has(key) ? integer(fields.get(key),0,bound,'PUBCHEM_SDF_STEREO_COUNT_INVALID') : null;
+  }
+  for (const [prefix,limit] of [['atom',atomCount],['bond',bondCount]]) {
+    const defined = reportedStereo[prefix+'Defined'], unresolved = reportedStereo[prefix+'Undefined'];
+    if (defined !== null && unresolved !== null && defined + unresolved > limit)
+      throw new Error('PUBCHEM_SDF_STEREO_COUNT_INVALID');
+  }
+  return { conformerId, reportedStereo };
+}
 
 const elementSymbol = new Map([[1, 'H'], [6, 'C'], [7, 'N'], [8, 'O'], [9, 'F']]);
 function requireValue(value, message) { if (!value) throw new Error(message); }
@@ -116,5 +158,47 @@ export function parseV2000(data, cid) {
   const used = new Set();
   const bonds = lines.slice(4 + atomCount, start).map(line => bondLine(line, atomCount, used));
   const atomNumbers = atoms.map(atom => atom.atomicNumber);
-  return { atoms, atomNumbers, bonds, coordinates, formula: hillFormula(atomNumbers), atomCount, bondCount };
+  const identity = identityFields(lines.slice(end + 1), atomCount, bondCount);
+  return { ...identity, atoms, atomNumbers, bonds, coordinates, formula: hillFormula(atomNumbers), atomCount, bondCount };
+}
+
+/** Read a local source record only when its exact original UTF-8 text matches
+ * the independently held record pin. Coordinates stay in provider order. */
+export async function bindRetainedPubChemGraph(data, cid, expectedSHA256) {
+  if (typeof cid !== 'string' || !/^[1-9]\d{0,9}$/.test(cid) ||
+      typeof data !== 'string' || data.length > 65536 || typeof expectedSHA256 !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(expectedSHA256) || await sha256Text(data) !== expectedSHA256)
+    throw new Error('PUBCHEM_SDF_DIGEST_MISMATCH');
+  const parsed = parseV2000(data, cid);
+  const endpoint = { source: 'PubChem', recordId: 'CID-' + cid, recordSHA256: expectedSHA256,
+    atomNumbers: parsed.atomNumbers, atomLabels: parsed.atoms, bonds: parsed.bonds,
+    coordinates: { kind: 'source-record', recordSHA256: expectedSHA256, unit: 'angstrom',
+      atomOrder: 'record-order', values: parsed.coordinates }, missingFields: ['stereo'] };
+  const evidence = { source: endpoint.source, cid, recordSHA256: expectedSHA256,
+    conformerId: parsed.conformerId, formula: parsed.formula, atomCount: parsed.atomCount, bondCount: parsed.bondCount,
+    formalCharge: parsed.atoms.reduce((total,atom) => total + atom.formalCharge,0),
+    reportedStereo: parsed.reportedStereo, stereoIndependentlyAssigned: false,
+    automaticSelection: false, scientificAdmission: false };
+  return freeze({ endpoint, evidence });
+}
+
+// Second read path for the retained capture. Tokenize the capture independently
+// of the fixed-width atom decoder and compare in source order. This bounded
+// cross-check refuses packed/ambiguous columns instead of guessing a split.
+const numbersBySymbol = new Map([...elementSymbol].map(([number,name])=>[name,number]));
+export async function extractRetainedPubChemCoordinates(text, cid) {
+  if (typeof text !== 'string' || text.length > 65536 || typeof cid !== 'string' ||
+      !/^[1-9]\d{0,9}$/.test(cid) || sdfCidCheck(text, cid) !== 'matched')
+    throw new Error('PUBCHEM_CAPTURE_INVALID');
+  const lines = text.split(/\r?\n/);
+  const count = integer(lines[3]?.slice(0,3) ?? '', 1, 128, 'PUBCHEM_CAPTURE_INVALID');
+  if (!/V2000\s*$/.test(lines[3]) || lines.length < 4 + count) throw new Error('PUBCHEM_CAPTURE_INVALID');
+  const atomNumbers = [], coordinates = [];
+  for (const line of lines.slice(4,4 + count)) {
+    const [x,y,z,symbol] = line.trim().split(/\s+/,4);
+    if (!numbersBySymbol.has(symbol)) throw new Error('PUBCHEM_CAPTURE_INVALID');
+    atomNumbers.push(numbersBySymbol.get(symbol));
+    coordinates.push([coordinate(x),coordinate(y),coordinate(z)]);
+  }
+  return freeze({ recordSHA256: await sha256Text(text), atomNumbers, coordinates });
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assertMolecularSourceCoordinateExtraction, checkMolecularAtomMapSelection } from '../packages/chains/src/molecular-atom-map-selection.mjs';
+import { bindMolecularAtomMapReview, verifyMolecularAtomMapReview, assertMolecularSourceCoordinateExtraction, checkMolecularAtomMapSelection } from '../packages/chains/src/molecular-atom-map-selection.mjs';
 
 const sha = character => character.repeat(64);
 const atom = (atomicNumber, overrides = {}) => ({ atomicNumber, isotopeMassNumber: null, formalCharge: 0, stereo: 'none', ...overrides });
@@ -164,4 +164,69 @@ test('uncertain stereochemistry and reversed directional bond anchors withhold r
     assert.deepEqual(inspect('R',direction,true).conflictCodes,['STEREO_ANCHOR_CONFLICT']);
   }
   assert.equal(inspect('R','none',true).state,'reviewable-map-proposal');
+});
+
+test('review pin covers the direction, enumeration, coordinate order, atom labels and exact records',async()=>{
+  const left=endpoint('PubChem','CID-review',[atom(6),atom(8)],[]);
+  const right=endpoint('CAFES','record-review',[atom(8),atom(6)],[]);
+  const original=request(left,right,[[1,0]]);
+  const result=await bindMolecularAtomMapReview(original);
+  const pin=result.reviewSHA256;
+  assert.match(pin,/^[a-f0-9]{64}$/);
+  assert.equal(result.review.reference.recordId,left.recordId);
+  assert.equal(result.review.candidate.recordSHA256,right.recordSHA256);
+  assert.deepEqual(result.review.mapping,[1,0]);
+  assert.equal(result.review.indexBase,0);
+  assert.equal(result.automaticSelection,false);
+  assert.equal(result.scientificAdmission,false);
+  assert.equal(JSON.stringify(result).includes('coordinates'),false);
+  assert.ok(Object.isFrozen(result.review.mapping));
+  assert.throws(()=>result.mapping.reverse(),TypeError);
+  const reopened=await verifyMolecularAtomMapReview(JSON.parse(JSON.stringify(original)),pin);
+  assert.deepEqual(reopened,result);
+  for(const edit of [
+    row=>row.candidate.recordId='different-control',
+    row=>row.reference.source='alternate-source',
+    row=>row.reference.coordinates.values.reverse(),
+    row=>row.candidate.coordinates.values[0][1]+=0.001,
+    row=>row.mappingEnumeration.evidenceSHA256=sha('d'),
+    row=>{row.candidate.atomLabels[0].formalCharge=1;row.reference.atomLabels[1].formalCharge=1;},
+    row=>{row.reference.recordSHA256=sha('e');row.reference.coordinates.recordSHA256=sha('e');},
+    row=>{[row.reference,row.candidate]=[row.candidate,row.reference];},
+    row=>row.mappingCandidates.push([1,0])
+  ]){
+    const replay=structuredClone(original);
+    edit(replay);
+    await assert.rejects(verifyMolecularAtomMapReview(replay,pin),{code:'STALE_ATOM_MAP_REVIEW'});
+  }
+  await assert.rejects(verifyMolecularAtomMapReview(original,null),{code:'VALIDATION_FAILED'});
+});
+
+test('captured mapping and endpoint bytes cannot change during asynchronous hashing',async()=>{
+  const left=endpoint('PubChem','CID-stable',[atom(8),atom(1)],[]);
+  const right=endpoint('CAFES','record-stable',[atom(8),atom(1)],[]);
+  const input=request(left,right,[[0,1]]);
+  const clone=structuredClone(input);
+  const pending=bindMolecularAtomMapReview(input);
+  input.mappingCandidates[0].reverse();
+  right.coordinates.values[0][0]=77;
+  left.recordId='replacement';
+  input.mappingEnumeration.evidenceSHA256=sha('f');
+  const result=await pending;
+  assert.deepEqual(result,await bindMolecularAtomMapReview(clone));
+  assert.deepEqual(result.mapping,[0,1]);
+  assert.equal(result.review.reference.recordId,'CID-stable');
+  assert.equal(result.review.candidate.recordId,'record-stable');
+});
+
+test('two bijections on identical labels produce distinct pins and ambiguity produces none',async()=>{
+  const left=endpoint('PubChem','CID-similar',[atom(6),atom(6)],[]);
+  const right=endpoint('CAFES','record-similar',[atom(6),atom(6)],[]);
+  const forward=await bindMolecularAtomMapReview(request(left,right,[[0,1]]));
+  const reverse=await bindMolecularAtomMapReview(request(left,right,[[1,0]]));
+  assert.notEqual(forward.reviewSHA256,reverse.reviewSHA256);
+  const ambiguous=await bindMolecularAtomMapReview(request(left,right,[[0,1],[1,0]]));
+  assert.equal(ambiguous.state,'withheld');
+  assert.equal(ambiguous.reason,'AMBIGUOUS_MAPPING');
+  assert.equal(Object.hasOwn(ambiguous,'reviewSHA256'),false);
 });

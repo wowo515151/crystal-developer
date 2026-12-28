@@ -1,3 +1,5 @@
+import { canonical, freeze } from '../../imports/src/json.ts';
+import { sha256Text } from './sha256.ts';
 import { inspectJson } from '../../contracts/src/json.ts';
 
 // Array iteration skips missing entries. Check the complete wire object before
@@ -19,7 +21,7 @@ const missingFieldValues = new Set(['atomLabels', 'bondGraph', 'formalCharge', '
 function fail(code) { throw Object.assign(new Error(code), { code }); }
 function record(value) { return value !== null && typeof value === 'object' && !Array.isArray(value); }
 function exact(value, keys) {
-  if (!record(value) || Object.keys(value).sort().join(',') !== [...keys].sort().join(',')) fail('VALIDATION_FAILED');
+  if (!record(value) || Object.keys(value).length !== keys.length || keys.some(key => !Object.hasOwn(value,key))) fail('VALIDATION_FAILED');
 }
 function text(value, max = 160) {
   if (typeof value !== 'string' || !value.trim() || value.length > max) fail('VALIDATION_FAILED');
@@ -89,7 +91,7 @@ export function assertMolecularSourceCoordinateExtraction(endpointValue, extract
       extractedValue.atomNumbers.some((number, index) => number !== endpointData.atomNumbers[index]) ||
       extractedValue.coordinates.some((point, index) => !Array.isArray(point) || point.length !== 3 ||
         point.some((component, axis) => component !== endpointData.coordinates.values[index][axis]))) fail('SOURCE_COORDINATE_BYTES_MISMATCH');
-  return Object.freeze({ state: 'source-coordinates-bound', recordSHA256: extractedValue.recordSHA256,
+  return freeze({ state: 'source-coordinates-bound', recordSHA256: extractedValue.recordSHA256,
     atomCount: extractedValue.atomNumbers.length, unit: 'angstrom', atomOrder: 'record-order' });
 }
 
@@ -138,21 +140,52 @@ export function checkMolecularAtomMapSelection(raw) {
       missing.push({ side, fields: [...new Set([...value.missingFields,
         ...(value.atomNumbers === null || value.atomLabels === null ? ['atomLabels'] : []), ...(value.bonds === null ? ['bondGraph'] : [])])].sort() });
   }
-  if (missing.length) return Object.freeze({ state: 'withheld', reason: 'SOURCE_GRAPH_INCOMPLETE', missing, automaticSelection: false });
+  if (missing.length) return freeze({ state: 'withheld', reason: 'SOURCE_GRAPH_INCOMPLETE', missing, automaticSelection: false });
   const missingCoordinates = [['reference', reference], ['candidate', candidate]]
     .filter(([, value]) => value.coordinates === null)
     .map(([side]) => side);
-  if (missingCoordinates.length) return Object.freeze({ state: 'withheld', reason: 'COORDINATE_PROVENANCE_INCOMPLETE', missingCoordinates, automaticSelection: false });
-  if (reference.atomLabels.length !== candidate.atomLabels.length) return Object.freeze({ state: 'withheld', reason: 'ATOM_COUNT_CONFLICT', automaticSelection: false });
+  if (missingCoordinates.length) return freeze({ state: 'withheld', reason: 'COORDINATE_PROVENANCE_INCOMPLETE', missingCoordinates, automaticSelection: false });
+  if (reference.atomLabels.length !== candidate.atomLabels.length) return freeze({ state: 'withheld', reason: 'ATOM_COUNT_CONFLICT', automaticSelection: false });
   if ([reference,candidate].some(side => side.atomLabels.some(atom => atom.stereo === 'unspecified') ||
       side.bonds.some(bond => bond.stereo === 'unknown' || bond.stereo === 'either')))
-    return Object.freeze({ state: 'withheld', reason: 'SOURCE_STEREO_INCOMPLETE', automaticSelection: false });
-  if (raw.mappingEnumeration.state !== 'complete') return Object.freeze({ state: 'withheld', reason: 'MAPPING_ENUMERATION_INCOMPLETE', automaticSelection: false });
-  if (raw.mappingCandidates.length === 0) return Object.freeze({ state: 'withheld', reason: 'NO_MAPPING_CANDIDATE', automaticSelection: false });
+    return freeze({ state: 'withheld', reason: 'SOURCE_STEREO_INCOMPLETE', automaticSelection: false });
+  if (raw.mappingEnumeration.state !== 'complete') return freeze({ state: 'withheld', reason: 'MAPPING_ENUMERATION_INCOMPLETE', automaticSelection: false });
+  if (raw.mappingCandidates.length === 0) return freeze({ state: 'withheld', reason: 'NO_MAPPING_CANDIDATE', automaticSelection: false });
   const reasons = new Set();
   for (const mapping of raw.mappingCandidates) for (const reason of inspectOneMapping(reference, candidate, mapping)) reasons.add(reason);
-  if (reasons.size) return Object.freeze({ state: 'withheld', reason: 'MAPPING_PROPOSAL_CONFLICT', conflictCodes: [...reasons].sort(), automaticSelection: false });
-  if (raw.mappingCandidates.length !== 1) return Object.freeze({ state: 'withheld', reason: 'AMBIGUOUS_MAPPING', candidateCount: raw.mappingCandidates.length, automaticSelection: false });
-  return Object.freeze({ state: 'reviewable-map-proposal', mapping: [...raw.mappingCandidates[0]],
+  if (reasons.size) return freeze({ state: 'withheld', reason: 'MAPPING_PROPOSAL_CONFLICT', conflictCodes: [...reasons].sort(), automaticSelection: false });
+  if (raw.mappingCandidates.length !== 1) return freeze({ state: 'withheld', reason: 'AMBIGUOUS_MAPPING', candidateCount: raw.mappingCandidates.length, automaticSelection: false });
+  return freeze({ state: 'reviewable-map-proposal', mapping: [...raw.mappingCandidates[0]],
     mappingEnumerationSHA256: raw.mappingEnumeration.evidenceSHA256, automaticSelection: false, scientificAdmission: false });
+}
+
+/** Retain only the review context. A custodian must hold reviewSHA256
+ * separately if the proposal will be checked after a save or transfer. */
+export async function bindMolecularAtomMapReview(request) {
+  const result = checkMolecularAtomMapSelection(request);
+  if (result.state !== 'reviewable-map-proposal') return result;
+
+  // Both strings and the mapping are captured before the first digest yields.
+  // Preserve record order even for repeated elements at different positions.
+  const referenceText = canonical(request.reference);
+  const candidateText = canonical(request.candidate);
+  const identify = ({source,recordId,recordSHA256}) => ({source,recordId,recordSHA256});
+  const reference = identify(request.reference), candidate = identify(request.candidate);
+  const review = { schema: 'molecular-atom-map-review@1',
+    reference: { ...reference, endpointSHA256: await sha256Text(referenceText) },
+    candidate: { ...candidate, endpointSHA256: await sha256Text(candidateText) },
+    indexBase: 0, order: 'reference-index-to-candidate-index',
+    mapping: result.mapping, mappingEnumerationSHA256: result.mappingEnumerationSHA256 };
+  const reviewSHA256 = await sha256Text(canonical(review));
+  return freeze({ ...result, review, reviewSHA256 });
+}
+
+/** Rebuild the proposal from the current sources. An archived review cannot
+ * authorize selection or replace the caller's prior, separately retained pin. */
+export async function verifyMolecularAtomMapReview(request, expectedSHA256) {
+  digest(expectedSHA256);
+  const result = await bindMolecularAtomMapReview(request);
+  if (result.state !== 'reviewable-map-proposal' || result.reviewSHA256 !== expectedSHA256)
+    fail('STALE_ATOM_MAP_REVIEW');
+  return result;
 }
