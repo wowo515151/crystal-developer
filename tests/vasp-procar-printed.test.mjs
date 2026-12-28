@@ -53,7 +53,8 @@ test('exact bytes, ordered metadata, repeated k occurrence and selected raw aggr
   assert.equal(result.binding.phaseId, 'phase:diamond-si');
   assert.equal(result.binding.siteOrder[1].siteId, 'Si-B');
   assert.deepEqual(result.coverage, { kOccurrences: 2, bandsPerOccurrence: 1, ionsPerBand: 2,
-    spinComponents: [1, 2], tableStatus: 'all advertised rows and component totals parsed' });
+    spinComponents: [1, 2], spinKSequenceStatus: 'coordinates-and-weights-match-across-components',
+    tableStatus: 'all advertised rows and component totals parsed' });
   assert.equal(result.state.spinComponent, 2);
   assert.equal(result.state.kOccurrenceIndex, 1);
   assert.equal(result.state.printedKPointIndex, 2);
@@ -82,7 +83,7 @@ test('m-resolved channel and printed ion total are explicit and never synthesize
   const result = await inspectVaspProcarPrinted(source, bind,
     await pinVaspProcarSelection(source, bind, selector({ spinComponent: 1, kOccurrenceIndex: 0, channel: 'pz' })));
   assert.equal(result.state.rawPrintedValue, 0);
-  assert.equal(result.state.channelScope, 'individual-printed-angular-channel');
+  assert.equal(result.state.channelScope, 'individual-real-harmonic-channel');
   assert.match(result.state.totalVsM, /one raw printed column/);
   const total = await inspectVaspProcarPrinted(source, bind,
     await pinVaspProcarSelection(source, bind, selector({ spinComponent: 1, kOccurrenceIndex: 0, channel: 'tot' })));
@@ -112,6 +113,16 @@ test('missing or extra records and inconsistent axis counts are withheld', async
   }
 });
 
+test('channel headers must stay ordered and in the recognized aggregate or complete component vocabulary', async () => {
+  const swapped = await pinned(procar().replace('ion      s      p      d      tot', 'ion      p      s      d      tot'));
+  await assert.rejects(inspectVaspProcarPrinted(swapped.source, swapped.bind, swapped.receipt), error => error.code === 'AMBIGUOUS_CHANNELS');
+  for (const heading of ['ion s spin d tot', 'ion s p py pz px d tot', 'ion s py pz d tot']) {
+    const malformed = await pinned(procar().replace('ion      s      p      d      tot', heading));
+    await assert.rejects(inspectVaspProcarPrinted(malformed.source, malformed.bind, malformed.receipt), error =>
+      ['UNSUPPORTED_CHANNELS', 'AMBIGUOUS_CHANNELS'].includes(error.code));
+  }
+});
+
 test('spinor tables, unsupported spin layouts, wrong site order and method/task substitutions fail', async () => {
   const spinor = await pinned(procar().replace('spin component 1', 'spin component 1\nmagnetization'));
   await assert.rejects(inspectVaspProcarPrinted(spinor.source, spinor.bind, spinor.receipt), error => error.code === 'UNSUPPORTED_SPINOR');
@@ -119,6 +130,11 @@ test('spinor tables, unsupported spin layouts, wrong site order and method/task 
   const collinearBytes = bytes(procar());
   const wrongSpin = await pinVaspProcarSelection(collinearBytes, nonmagnetic, selector({ spinComponent: 1 }));
   await assert.rejects(inspectVaspProcarPrinted(collinearBytes, nonmagnetic, wrongSpin));
+  const reorderedSpinText = procar().replace('spin component 2\nk-point 1 : 0.50000000 0.00000000 0.00000000 weight = 0.50000000',
+    'spin component 2\nk-point 1 : 0.25000000 0.00000000 0.00000000 weight = 0.50000000');
+  const reorderedSpin = await pinned(reorderedSpinText);
+  await assert.rejects(inspectVaspProcarPrinted(reorderedSpin.source, reorderedSpin.bind, reorderedSpin.receipt),
+    error => error.code === 'SPIN_K_SEQUENCE_MISMATCH');
   const original = await pinned();
   const reordered = { ...original.bind, siteOrder: original.bind.siteOrder.slice().reverse().map((site, index) => ({ ...site, ionIndex: index + 1 })) };
   await assert.rejects(inspectVaspProcarPrinted(original.source, reordered, original.receipt), error => error.code === 'STALE_SELECTION');

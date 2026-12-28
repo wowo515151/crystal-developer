@@ -6,6 +6,12 @@ const digestPattern = /^[a-f0-9]{64}$/;
 const labelPattern = /^[A-Za-z0-9][A-Za-z0-9_.:@/+-]{0,159}$/;
 const maxSourceBytes = 8 * 1024 * 1024;
 const maxKPoints = 4096, maxBands = 512, maxIons = 512, maxChannels = 32;
+const aggregateChannels = new Set(['s', 'p', 'd', 'f']);
+const componentChannels = Object.freeze({
+  p: new Set(['px', 'py', 'pz']),
+  d: new Set(['dxy', 'dyz', 'dz2', 'dxz', 'x2-y2']),
+  f: new Set(['fy(3x2-y2)', 'fxyz', 'fyz2', 'fz3', 'fxz2', 'fz(x2-y2)', 'fx(x2-3y2)'])
+});
 const numeric = '[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[Ee][+-]?\\d+)?';
 const numberToken = new RegExp(`^${numeric}$`);
 const abortIfNeeded = signal => { if (signal?.aborted) fail('CANCELLED'); };
@@ -74,7 +80,7 @@ function validateBinding(input) {
 
 function validateSelector(input, pinned) {
   const keys = ['spinComponent', 'kOccurrenceIndex', 'bandNumber', 'ionIndex', 'channel'];
-  if (pinned) keys.push('sourceSHA256', 'bindingSHA256');
+  if (pinned) keys.push('sourceSHA256', 'bindingSHA256', 'selectionSHA256');
   const selection = cloneJson(input, { maxBytes: 4096, maxDepth: 3, maxNodes: 32, maxArrayLength: 8, maxProperties: 8 });
   exactObject(selection, keys);
   if (!Number.isSafeInteger(selection.spinComponent) || selection.spinComponent < 1 || selection.spinComponent > 2 ||
@@ -82,7 +88,8 @@ function validateSelector(input, pinned) {
       !Number.isSafeInteger(selection.bandNumber) || selection.bandNumber < 1 ||
       !Number.isSafeInteger(selection.ionIndex) || selection.ionIndex < 1 ||
       typeof selection.channel !== 'string' || !/^[A-Za-z0-9()+_-]{1,32}$/.test(selection.channel)) fail('VALIDATION_FAILED');
-  if (pinned && (!digestPattern.test(selection.sourceSHA256) || !digestPattern.test(selection.bindingSHA256))) fail('VALIDATION_FAILED');
+  if (pinned && (!digestPattern.test(selection.sourceSHA256) || !digestPattern.test(selection.bindingSHA256) ||
+      !digestPattern.test(selection.selectionSHA256))) fail('VALIDATION_FAILED');
   return selection;
 }
 
@@ -142,6 +149,18 @@ function validateTableTotals(ionRows, totalRow, channels) {
   checkRoundedSum(totalRow.values.slice(0, channelCount), totalRow.values[channelCount]);
 }
 
+function validateChannels(channels) {
+  if (!channels.includes('tot') || channels.at(-1) !== 'tot') fail('INVALID_CHANNELS');
+  const supported = new Set(['tot', ...aggregateChannels, ...Object.values(componentChannels).flatMap(group => [...group])]);
+  if (channels.some(channel => !supported.has(channel))) fail('UNSUPPORTED_CHANNELS');
+  for (const shell of ['p', 'd', 'f']) {
+    const components = componentChannels[shell];
+    const hasAggregate = channels.includes(shell), present = channels.filter(channel => components.has(channel));
+    if (hasAggregate && present.length || present.length && present.length !== components.size) fail('AMBIGUOUS_CHANNELS');
+  }
+  return channels;
+}
+
 function parseProcar(text, binding, signal) {
   if (/\b(?:noncollinear|non-collinear|spinor|magnetization)\b|spin\s+component\s+[34]\b/i.test(text)) fail('UNSUPPORTED_SPINOR');
   const lines = text.split(/\r?\n/u);
@@ -155,6 +174,7 @@ function parseProcar(text, binding, signal) {
   if (ionCount !== binding.siteOrder.length) fail('BINDING_MISMATCH');
   const spinCount = binding.spinConvention === 'collinear' ? 2 : 1;
   const blocks = [];
+  let channelSignature = null;
   const kPattern = new RegExp(`^\\s*k-point\\s+(\\d+)\\s*:\\s*(${numeric})\\s+(${numeric})\\s+(${numeric})\\s+weight\\s*=\\s*(${numeric})\\s*$`, 'i');
   const bandPattern = new RegExp(`^\\s*band\\s+(\\d+)\\s+#\\s*energy\\s+(${numeric})\\s+#\\s*occ\\.\\s+(${numeric})\\s*$`, 'i');
   for (let spinComponent = 1; spinComponent <= spinCount; spinComponent++) {
@@ -189,8 +209,10 @@ function parseProcar(text, binding, signal) {
         [channelLine, cursor] = nextLine(lines, cursor);
         const channelPieces = channelLine.trim().split(/\s+/);
         if (channelPieces[0]?.toLowerCase() !== 'ion' || channelPieces.length < 3 || channelPieces.at(-1) !== 'tot') fail('INVALID_CHANNELS');
-        const channels = channelPieces.slice(1);
+        const channels = validateChannels(channelPieces.slice(1));
         if (channels.length > maxChannels || new Set(channels).size !== channels.length || channels.some(channel => !/^[A-Za-z0-9()+_-]{1,32}$/.test(channel))) fail('INVALID_CHANNELS');
+        if (channelSignature === null) channelSignature = channels.join('\u0000');
+        else if (channelSignature !== channels.join('\u0000')) fail('AMBIGUOUS_CHANNELS');
         const ionRows = [];
         for (let ionIndex = 1; ionIndex <= ionCount; ionIndex++) {
           let rowLine;
@@ -208,6 +230,14 @@ function parseProcar(text, binding, signal) {
       points.push(kPoint);
       if (kOccurrenceIndex + 1 < kCount) [line, cursor] = nextLine(lines, cursor);
     }
+    if (blocks.length) {
+      const firstPoints = blocks[0].points;
+      for (let index = 0; index < points.length; index++) {
+        const first = firstPoints[index], current = points[index];
+        if (first.printedKPointIndex !== current.printedKPointIndex || first.weight !== current.weight ||
+            first.kRaw.some((value, axis) => value !== current.kRaw[axis])) fail('SPIN_K_SEQUENCE_MISMATCH');
+      }
+    }
     blocks.push({ spinComponent, points });
   }
   while (cursor < lines.length && !lines[cursor].trim()) cursor++;
@@ -224,7 +254,8 @@ export async function vaspProcarBindingSHA256(bindingInput) {
 export async function pinVaspProcarSelection(sourceBytesInput, bindingInput, selectorInput) {
   const bytes = bytesCopy(sourceBytesInput), binding = validateBinding(bindingInput), selector = validateSelector(selectorInput, false);
   const sourceSHA256 = await sha256Bytes(bytes), bindingSHA256 = await sha256Bytes(new TextEncoder().encode(canonical(binding)));
-  return Object.freeze({ ...selector, sourceSHA256, bindingSHA256 });
+  const selectionSHA256 = await sha256Bytes(new TextEncoder().encode(canonical({ ...selector, sourceSHA256, bindingSHA256 })));
+  return Object.freeze({ ...selector, sourceSHA256, bindingSHA256, selectionSHA256 });
 }
 
 /** Inspect only complete scalar or collinear printed tables. This never proves source rights or a scientific task match. */
@@ -234,6 +265,13 @@ export async function inspectVaspProcarPrinted(sourceBytesInput, bindingInput, s
   const sourceSHA256 = await sha256Bytes(bytes), bindingSHA256 = await sha256Bytes(new TextEncoder().encode(canonical(binding)));
   abortIfNeeded(signal);
   if (selection.sourceSHA256 !== sourceSHA256 || selection.bindingSHA256 !== bindingSHA256) fail('STALE_SELECTION');
+  const selectionSHA256 = await sha256Bytes(new TextEncoder().encode(canonical({
+    spinComponent: selection.spinComponent, kOccurrenceIndex: selection.kOccurrenceIndex,
+    bandNumber: selection.bandNumber, ionIndex: selection.ionIndex, channel: selection.channel,
+    sourceSHA256, bindingSHA256
+  })));
+  abortIfNeeded(signal);
+  if (selection.selectionSHA256 !== selectionSHA256) fail('STALE_SELECTION');
   let text;
   try { text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); }
   catch { fail('INVALID_ENCODING'); }
@@ -247,21 +285,24 @@ export async function inspectVaspProcarPrinted(sourceBytesInput, bindingInput, s
   const ion = band.ionRows[selection.ionIndex - 1], site = binding.siteOrder[selection.ionIndex - 1], printed = ion.values[channelIndex];
   const channel = selection.channel;
   const channelScope = channel === 'tot' ? 'ion-total-across-printed-channels'
-    : ['s', 'p', 'd', 'f'].includes(channel) ? 'aggregate-angular-shell-channel'
-      : 'individual-printed-angular-channel';
+    : channel === 's' ? 's-shell-channel'
+      : aggregateChannels.has(channel) ? 'aggregate-angular-shell-channel'
+        : 'individual-real-harmonic-channel';
   return deepFreeze({
-    schema: 'vasp-procar-printed-review@1', sourceSHA256, sourceBytes: bytes.byteLength, bindingSHA256,
+    schema: 'vasp-procar-printed-review@1', sourceSHA256, sourceBytes: bytes.byteLength, bindingSHA256, selectionSHA256,
     binding, metadataBinding: 'caller-supplied, exact ordered metadata pinned by digest; not independently verified',
     sourceVerified: false, rightsVerified: false, scientificValidation: 'not-performed', admission: 'none',
     coverage: { kOccurrences: table.kCount, bandsPerOccurrence: table.bandCount, ionsPerBand: table.ionCount,
-      spinComponents: table.blocks.map(row => row.spinComponent), tableStatus: 'all advertised rows and component totals parsed' },
+      spinComponents: table.blocks.map(row => row.spinComponent),
+      spinKSequenceStatus: table.blocks.length === 1 ? 'single-component' : 'coordinates-and-weights-match-across-components',
+      tableStatus: 'all advertised rows and component totals parsed' },
     state: { spinConvention: binding.spinConvention, spinComponent: selection.spinComponent,
       kOccurrenceIndex: selection.kOccurrenceIndex, printedKPointIndex: point.printedKPointIndex,
       kRaw: point.kRaw, kPointWeight: point.weight, bandNumber: band.bandNumber, energyEV: band.energyEV,
       energyToken: band.energyToken, occupation: band.occupation, ionIndex: site.ionIndex,
       siteId: site.siteId, element: site.element, siteFractional: site.fractional, siteOccupancy: site.occupancy,
       channel, rawPrintedValue: printed.value, rawPrintedToken: printed.token, channelScope,
-      totalVsM: 'The selected value is the one raw printed column. Aggregate s/p/d/f channels are not m-resolved; tot is a printed ion total. Channels are never summed or relabeled.',
+      totalVsM: 'The selected value is the one raw printed column. Aggregate p/d/f channels are unresolved across components; individual component labels are real-harmonic projections, not pure magnetic-quantum-number m values. tot is a printed ion total. Channels are never summed or relabeled.',
       spinorInterpretation: 'not-supported' },
     scope: 'Read-only exact-byte PROCAR parsing plus caller metadata binding. No source, rights, phase, method or task assertion is independently verified; no normalization, reconstruction, scoring or admission.'
   });

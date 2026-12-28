@@ -314,6 +314,31 @@
         <p data-reference="status" role="status" aria-live="polite">Choose an exact target to inspect published screening references.</p>
         <section data-reference="report" aria-label="Published electronic reference report" hidden></section>
       </details>
+      <section id="vasp-procar-ingress" aria-labelledby="vasp-procar-ingress-heading">
+        <h3 id="vasp-procar-ingress-heading">Reopen a caller-pinned VASP PROCAR selection</h3>
+        <p id="vasp-procar-ingress-help">Choose exact local PROCAR bytes, enter caller metadata and select printed axes to pin and inspect a state here. The copied receipt can later reopen against the same bytes. Caller-supplied phase, task, method and ordered-site metadata are digest-bound, not independently authenticated. No provider or source archive is contacted.</p>
+        <label>Original PROCAR file (up to 8 MiB) <input type="file" data-procar="source" aria-describedby="vasp-procar-ingress-help"></label>
+        <label>Caller binding JSON (phase, task, source run, input/structure digests, method, cell, and ordered ion/site entries)
+          <textarea data-procar="binding" rows="8" maxlength="131072" spellcheck="false" aria-describedby="vasp-procar-ingress-help"></textarea>
+        </label>
+        <fieldset data-procar="axes">
+          <legend>Exact raw printed selection</legend>
+          <label>Spin component (1 or 2) <input type="number" min="1" max="2" step="1" data-procar="spin"></label>
+          <label>k occurrence index (zero-based) <input type="number" min="0" step="1" data-procar="occurrence"></label>
+          <label>Printed band number (one-based) <input type="number" min="1" step="1" data-procar="band"></label>
+          <label>Printed ion number (one-based) <input type="number" min="1" step="1" data-procar="ion"></label>
+          <label>Exact printed channel token <input type="text" maxlength="32" data-procar="channel"></label>
+        </fieldset>
+        <button type="button" data-procar="pin" disabled>Pin and inspect this exact state</button>
+        <label>Copyable pinned selection receipt (contains metadata and digests, not source bytes)
+          <textarea data-procar="receipt-text" rows="8" readonly spellcheck="false"></textarea>
+        </label>
+        <label>Saved VASP selection receipt JSON (up to 128 KiB) <input type="file" accept=".json,application/json" data-procar="receipt" aria-describedby="vasp-procar-ingress-help"></label>
+        <button type="button" data-procar="reopen" disabled>Reopen saved exact printed state</button>
+        <button type="button" data-procar="clear">Clear files and readout</button>
+        <p data-procar="status" role="status" aria-live="polite">Choose local source bytes and a pinned selection receipt.</p>
+        <section data-procar="report" aria-label="PROCAR phase, raw selection, and veto readout" hidden></section>
+      </section>
       <button type="button" data-part="load">Load retained structures</button>
       <label>Formula <select data-part="formula" disabled><option value="">All formulas</option></select></label>
       <label>Electronic method, then candidate filter

@@ -4,7 +4,7 @@
 
 ## Exact-byte selection and reopen
 
-The native SDK API is `pinVaspProcarInput(sourceBytes, binding, selector)` followed by `inspectVaspProcar({sourceBytes, binding, selection})`. `sourceBytes` is a `Uint8Array`; it is copied before the first asynchronous digest, and SHA-256 is over those exact bytes. Line endings are not normalized. The binding digest covers the supplied phase, task, source-run, input and structure digests, cell, method identity, spin convention, energy reference, and the ordered site list.
+The native SDK API is `pinVaspProcarInput(sourceBytes, binding, selector)` followed by `inspectVaspProcar({sourceBytes, binding, selection})`. `sourceBytes` is a `Uint8Array`; it is copied before the first asynchronous digest, and SHA-256 is over those exact bytes. Line endings are not normalized. The receipt carries three SHA-256 digests: the exact source bytes, the canonical caller binding, and the canonical selection axes (spin component, repeated k occurrence, band, ion and exact channel token) together with the source and binding digests. Changing any axis or binding requires pinning again; a modified receipt does not reopen. These checks detect accidental substitution and do not authenticate caller assertions.
 
 The headless CLI reads PROCAR bytes from standard input and reads a small JSON selector or receipt from a local path:
 
@@ -25,17 +25,19 @@ The required binding contains:
 
 These are caller-supplied assertions. The service pins them to the selection so later edits or a different ordered site list cannot be silently substituted. It cannot independently prove the stated source run, phase, structure, method, or task. It returns no provenance or rights approval.
 
+The owned periodic workbench includes a local-file path to enter the binding and printed axes, pin and inspect in place, copy the JSON receipt, and reopen it against the same original bytes. Editing metadata or axes and changing either file clears the prior report. The report displays raw source, binding and selection digests and keeps source verification, rights, scientific validation and admission explicitly withheld.
+
 ## Supported table shape and limits
 
-The parser requires the complete advertised table: one PROCAR header, each printed k-point occurrence in order, every advertised band, every ion row, and the `tot` row for every band. Nonmagnetic input has one component; collinear input has exactly ordered spin components 1 and 2. Repeated k coordinates remain distinct occurrences by their printed ordinal. The selected `kOccurrenceIndex` is zero-based while printed band and ion numbers remain one-based.
+The parser requires the complete advertised table: one PROCAR header, each printed k-point occurrence in order, every advertised band, every ion row, and the `tot` row for every band. Nonmagnetic input has one component. The supported collinear subset requires explicitly named, ordered `spin component 1` and `spin component 2` blocks, with the same k coordinates and weights in both. Collinear variants that repeat the counts header without named component blocks are withheld pending their exact schema. Repeated k coordinates remain distinct occurrences by their printed ordinal. The selected `kOccurrenceIndex` is zero-based while printed band and ion numbers remain one-based.
 
-Limits are 8 MiB of source bytes, 4096 k-point occurrences, 512 bands, 512 ions, and 32 printed columns. Missing, duplicate, reordered, extra, or over-limit records are rejected. Non-UTF-8 bytes, noncollinear/spinor or magnetization records, and mismatched binding/table ion counts are withheld.
+Limits are 8 MiB of source bytes, 4096 k-point occurrences, 512 bands, 512 ions, and 32 printed columns. Missing, duplicate, reordered, extra, or over-limit records are rejected. Channel headings must use a recognized aggregate shell (`s`, `p`, `d`, or `f`) or a complete recognized component set, and must match exactly in order on every band and spin block. Unknown headings, partial component sets, and mixed aggregate/component headings are withheld. Non-UTF-8 bytes, noncollinear/spinor or magnetization records, mismatched spin-block k sequences, and mismatched binding/table ion counts are withheld.
 
 Totals are checked against their printed columns using the decimal precision present in each token. Each printed value contributes half of its last displayed decimal unit to the rounding tolerance. A small discrepancy explainable by rounding is accepted; a larger row or component-total discrepancy is rejected. No input values are normalized or repaired.
 
 ## Projection scope
 
-The selected value is exactly one printed channel. Aggregate `s`, `p`, `d`, and `f` headings stay aggregate channels. A printed `tot` value stays the ion total across the listed channels. A named component such as `pz` is reported as that printed component; the inspector does not sum component columns, turn an aggregate into an m-resolved value, or infer a missing channel as zero. Occupancy, spin component, raw k coordinates, repeated occurrence, band, ion/site identity, channel token, value token, and parsed value are returned together.
+The selected value is exactly one printed channel. Aggregate `p`, `d`, and `f` headings stay aggregate channels. A printed `tot` value stays the ion total across the listed channels. A named component such as `pz` is reported as that real-harmonic printed component, not as a pure magnetic-quantum-number `m` value. The inspector does not sum component columns, turn an aggregate into a component value, or infer a missing channel as zero. Occupancy, spin component, raw k coordinates, repeated occurrence, band, ion/site identity, channel token, value token, and parsed value are returned together.
 
 ## Source limits preserved
 
