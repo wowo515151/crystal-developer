@@ -55,23 +55,41 @@ test('fixed static build is deterministic and all browser imports resolve inside
   }
   assert.throws(() => buildOwnedWorkbench(first, root), /EEXIST/);
 }));
-test('full CAFES catalogue uses its narrow 520-file cap and rejects 521-file artifacts', () => temporary(directory => {
+test('full CAFES catalogue uses its narrow 565-file cap and rejects 566-file artifacts', () => temporary(directory => {
+  const ordinary = buildOwnedWorkbench(join(directory, 'ordinary'), root);
   const output = join(directory, 'catalogue');
   const built = buildOwnedWorkbench(output, root, { cafes: 'catalogue' });
   const verified = verifyOwnedWorkbenchBuild(output, built.manifestSHA256);
   assert.equal(verified.manifest.identityInputs.cafesProvisioned, 'catalogue');
+  assert.equal(built.files - ordinary.files, 53, 'catalogue adds exactly its two indexes, notice, and 50 paired payloads');
   assert.equal(verified.files + 1, built.files);
-  assert.ok(verified.files > 512 && verified.files <= 520);
+  assert.ok(verified.files > 512 && verified.files <= 565);
   assert.ok(verified.bytes <= 64 * 1024 * 1024);
   assert.ok(verified.routes.has('/crystal-developer/cafes-catalogue-assets/NOTICE.md'));
   for (let i = 0; i < 50; i++) assert.ok(verified.routes.has(`/crystal-developer/cafes-catalogue-assets/payloads/pair-${i}.bin`));
-  const rejected = join(directory, 'over-limit');
+  const expanded = join(directory, 'expanded-catalogue'); mkdirSync(expanded);
+  const extraRows = structuredClone(verified.manifest.files);
+  const extraBody = Buffer.from('repinned extra catalogue member');
+  for (const path of ['cafes-catalogue-assets/payloads/nested/pair-0.bin', 'cafes-catalogue-assets/extra.bin']) {
+    extraRows.push({ path, sha256: hash(extraBody), bytes: extraBody.length });
+  }
+  assert.ok(extraRows.length < 565);
+  const expandedManifest = Buffer.from(JSON.stringify({ ...verified.manifest, files: extraRows }));
+  writeFileSync(join(expanded, 'workbench-build.json'), expandedManifest);
+  assert.throws(() => verifyOwnedWorkbenchBuild(expanded, hash(expandedManifest)), /expanded CAFES catalogue build/);
+  const rejected = join(directory, 'over-limit-catalogue');
   mkdirSync(rejected);
   const row = verified.manifest.files[0];
   const manifestBytes = Buffer.from(JSON.stringify({ version: 1, identityInputs: { cafesProvisioned: 'catalogue' },
-    files: Array.from({ length: 521 }, () => row) }));
+    files: Array.from({ length: 565 }, () => row) }));
   writeFileSync(join(rejected, 'workbench-build.json'), manifestBytes);
   assert.throws(() => verifyOwnedWorkbenchBuild(rejected, hash(manifestBytes)), /Invalid build manifest/);
+  const ordinaryOverLimit = join(directory, 'over-limit-ordinary');
+  mkdirSync(ordinaryOverLimit);
+  const ordinaryBytes = Buffer.from(JSON.stringify({ version: 1, identityInputs: { cafesProvisioned: false },
+    files: Array.from({ length: 512 }, () => row) }));
+  writeFileSync(join(ordinaryOverLimit, 'workbench-build.json'), ordinaryBytes);
+  assert.throws(() => verifyOwnedWorkbenchBuild(ordinaryOverLimit, hash(ordinaryBytes)), /Invalid build manifest/);
 }));
 test('changed source data cannot be built or silently replaced', () => temporary(directory => {
   const copy = join(directory, 'source');

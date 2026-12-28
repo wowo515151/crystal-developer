@@ -3,7 +3,7 @@ import { lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { extname, relative, resolve, sep } from 'node:path';
 
 // Shared read-only verification for the static server and fixed native E lane.
-export const ownedServingLimits = Object.freeze({ files: 512, cafesCatalogueFiles: 520,
+export const ownedServingLimits = Object.freeze({ files: 512, cafesCatalogueFiles: 565,
   bytes: 64 * 1024 * 1024, manifestBytes: 256 * 1024 });
 const check = (condition, message) => { if (!condition) throw new Error(message); };
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -37,15 +37,16 @@ export function verifyOwnedWorkbenchBuild(directory, expectedSHA256) {
   const manifest = JSON.parse(manifestBytes.toString('utf8')), routes = new Map();
   const cafesCatalogue = manifest.identityInputs?.cafesProvisioned === 'catalogue';
   const maxFiles = cafesCatalogue ? ownedServingLimits.cafesCatalogueFiles : ownedServingLimits.files;
+  // The builder's cap includes workbench-build.json; its own files[] lists every other emitted file.
   check(manifest.version === 1 && Array.isArray(manifest.files) && manifest.files.length > 0 &&
-    manifest.files.length <= maxFiles, 'Invalid build manifest');
+    manifest.files.length + 1 <= maxFiles, 'Invalid build manifest');
   if (cafesCatalogue) {
-    const paths = new Set(manifest.files.map(item => item.path));
-    check(paths.has('cafes-catalogue-assets/catalogue.json') &&
-      paths.has('cafes-catalogue-assets/stage-report.json') &&
-      paths.has('cafes-catalogue-assets/NOTICE.md') &&
-      Array.from({ length: 50 }, (_, i) => paths.has(`cafes-catalogue-assets/payloads/pair-${i}.bin`)).every(Boolean),
-    'Incomplete CAFES catalogue build');
+    const expected = new Set(['cafes-catalogue-assets/catalogue.json', 'cafes-catalogue-assets/stage-report.json',
+      'cafes-catalogue-assets/NOTICE.md', ...Array.from({ length: 50 }, (_, i) => `cafes-catalogue-assets/payloads/pair-${i}.bin`)]);
+    const actual = manifest.files.filter(item => typeof item?.path === 'string' && item.path.startsWith('cafes-catalogue-assets/'))
+      .map(item => item.path);
+    check(actual.length === expected.size && new Set(actual).size === expected.size && actual.every(path => expected.has(path)),
+      'Incomplete or expanded CAFES catalogue build');
   }
   let total = 0;
   for (const item of manifest.files) {

@@ -217,7 +217,7 @@ export function buildOwnedWorkbench(output, root = rootDefault, { cafes = false 
     identityInputs }, null, 2) + '\n'));
   if (cafes === 'catalogue') {
     const totalBytes = [...files.values()].reduce((sum, bytes) => sum + bytes.length, 0);
-    check(files.size <= 520 && totalBytes <= 64 * 1024 * 1024, 'CAFES catalogue build budget');
+    check(files.size <= 565 && totalBytes <= 64 * 1024 * 1024, 'CAFES catalogue build budget');
   }
   mkdirSync(output); // Exclusive creation prevents replacing an existing artifact.
   for (const [path, bytes] of files) {
