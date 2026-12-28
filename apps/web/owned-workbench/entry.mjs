@@ -89,6 +89,7 @@ import { mountGeneratedDiscoveryCampaign } from '../generated-discovery/campaign
 import { createNativeGeneratedDiscovery, readIssuedGeneratedDiscovery } from '../../../packages/chains/src/generated-discovery-campaign.ts';
 import { inspectGeneratedDiscoveryEvidence, inspectGeneratedDiscoveryPackage, exportGeneratedDiscoveryPackage, saveGeneratedDiscoveryEvidence } from './generated-discovery-project.ts';
 import { declaredCandidateChoices, declaredTerminalDemo, readIssuedCandidateTerminal, runDeclaredCandidateProposal, runDeclaredCandidateScreen, runDeclaredCandidateTerminal } from '../../../packages/chains/src/candidate-proposal-service.ts';
+import { issueTerminalSourceFitRecord } from '../../../packages/sdk/src/terminal-source-fit.ts';
 import { createDeclaredChainFClient } from '../../../packages/chains/src/chain-f-service.ts';
 import published from '../../../packages/data/published-packs.json' with { type: 'json' };
 import { mountChainA } from '../chain-a/view.mjs';
@@ -459,6 +460,7 @@ export const chainFClient = createDeclaredChainFClient(registry);
 mountChainF(byId('chain-f-panel'), chainFClient, { prefix: 'workbench-chain-f-', saveEvidence, exactCommand: exactChainFCommand });
 const candidateView = mountCandidateProposals(byId('candidate-proposals-panel'), { choices: declaredCandidateChoices, run: runDeclaredCandidateProposal,
   screen: runDeclaredCandidateScreen, terminal: runDeclaredCandidateTerminal, terminalDemo: declaredTerminalDemo,
+  reviewTerminal: issueTerminalSourceFitRecord,
   canSaveTerminal: result => { try { readIssuedCandidateTerminal(result); return true; } catch { return false; } },
   saveTerminal: async (result, parent) => {
     requireValue(!busy && !evidenceSaving, 'The workbench is busy.');

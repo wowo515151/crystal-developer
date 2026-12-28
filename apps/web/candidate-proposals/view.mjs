@@ -19,6 +19,13 @@ export function mountCandidateProposals(container, client) {
     <label>Requested form <select data-form><option>powder</option><option>film</option><option>single-crystal</option><option>dense-ceramic</option></select></label>
     <button data-terminal disabled>Run synthetic terminal demonstration</button>
     <p data-terminal-summary></p>
+    <fieldset data-terminal-source-fit><legend>Review one issued hypothesis against a source context</legend>
+      <label>Issued hypothesis <select data-fit-hypothesis disabled></select></label>
+      <label>Source context <select data-source-context><option value="confined-kcl">Confined KCl crystallization</option><option value="magnesite">Magnesite calcination</option><option value="electrodeposited-film">Directional Bi₂Te₃ film property point</option></select></label>
+      <button data-fit-review disabled>Assess selected issued output</button>
+      <p data-fit-status role="status">Run a terminal demonstration first. This source comparison does not admit a route or physical product.</p>
+      <details><summary>Bound source and product-form assessment</summary><pre data-fit-result></pre></details>
+    </fieldset>
     <label>Prior evidence SHA256 (optional lineage) <input data-parent maxlength="64"></label>
     <button data-save disabled>Save live terminal evidence to selected project</button>
     <button data-inspect>Inspect saved terminal evidence</button>
@@ -29,7 +36,7 @@ export function mountCandidateProposals(container, client) {
     <details><summary>Proposal and lineage receipt</summary><pre data-result></pre></details>`;
   container.append(root);
   const get = name => root.querySelector('[data-' + name + ']');
-  let choices = [], current, liveTerminal, saving = false, loading = false, disposed = false, generation = 0;
+  let choices = [], current, liveTerminal, saving = false, loading = false, disposed = false, generation = 0, fitGeneration = 0;
   const listeners = new AbortController();
   const on = (name, event, handler) => get(name).addEventListener(event, handler, { signal: listeners.signal });
   const budgets = [['candidates','maxCandidates','Maximum candidates'], ['tuples','maxTuples','Maximum tuples'],
@@ -67,12 +74,16 @@ export function mountCandidateProposals(container, client) {
     for (const name of ['run','seed','candidates','tuples','visits','parent']) get(name).disabled = busy;
     get('cancel').disabled = !current || current.signal.aborted;
     get('save').disabled = busy || !liveTerminal;
+    get('fit-hypothesis').disabled = busy || !liveTerminal;
+    get('fit-review').disabled = busy || !liveTerminal || typeof client.reviewTerminal !== 'function';
     get('inspect').disabled = get('export').disabled = busy;
   }
   function invalidate(message, clear = true) {
-    ++generation; current?.abort(); liveTerminal = undefined;
+    ++generation; ++fitGeneration; current?.abort(); liveTerminal = undefined;
     if (clear) {
       get('result').textContent = ''; get('terminal-summary').textContent = ''; get('package').value = '';
+      get('fit-result').textContent = ''; get('fit-status').textContent = 'Run a terminal demonstration first. This source comparison does not admit a route or physical product.';
+      get('fit-hypothesis').replaceChildren();
     }
     if (message) get('status').textContent = message;
     controls();
@@ -92,6 +103,8 @@ export function mountCandidateProposals(container, client) {
       if (budgets.some(([field]) => field === name)) clearBudgetError(name);
       invalidate('Inputs changed. Run explicitly.');
     });
+  on('source-context', 'change', () => { get('fit-result').textContent = ''; get('fit-status').textContent = 'Source context changed. Assess the live issued output again.'; controls(); });
+  on('fit-hypothesis', 'change', () => { get('fit-result').textContent = ''; get('fit-status').textContent = 'Hypothesis selection changed. Assess the live issued output again.'; controls(); });
   on('load', 'click', async () => {
     if (current || saving || loading) return;
     invalidate(); const token = generation; loading = true; controls();
@@ -130,12 +143,20 @@ export function mountCandidateProposals(container, client) {
       get('result').textContent = JSON.stringify(result, null, 2);
       if (mode === 'terminal') {
         liveTerminal = result;
+        get('fit-hypothesis').replaceChildren();
+        result.terminal.hypotheses.forEach((hypothesis, index) => {
+          const option = document.createElement('option'); option.value = String(index);
+          option.textContent = hypothesis.id + ' · ' + hypothesis.candidateId + ' · ' + hypothesis.recipe.states.find(state => state.id === hypothesis.processAssessment.outputStateId)?.form?.value;
+          get('fit-hypothesis').append(option);
+        });
         get('terminal-summary').textContent = result.terminal.hypotheses.map(h =>
           'Synthetic hypothesis ' + h.id + ' · conversion ' + h.phaseBinding.conversionSpeciesId +
           ' · final ' + h.phaseBinding.finalSpeciesId + ' · conservation residuals ' + h.conservation.residuals.join(', ') +
           ' · conditions ' + h.processAssessment.checks.conditions.status + ' · yield ' + h.unresolved.manufacturingYield +
           ' · candidate validation ' + h.applicability.candidateValidation + ' · precursor search ' + h.precursorConnection.status
         ).join('\n') || 'No applicable synthetic hypothesis. No physical route is established.';
+        if (result.terminal.hypotheses.length && typeof client.reviewTerminal === 'function')
+          await reviewSelectedFit(result, token);
       }
       get('status').textContent = mode === 'terminal' ? 'Synthetic terminal demonstration: ' + result.terminal.hypotheses.length + ' incomplete hypotheses. No physical qualification.' : mode === 'screen'
         ? 'Scoped screening abstained: ' + result.screening.decisions.length + ' hypothetical candidates. ' +
@@ -156,6 +177,25 @@ export function mountCandidateProposals(container, client) {
   on('start', 'click', () => execute('generate'));
   on('screen', 'click', () => execute('screen'));
   on('terminal', 'click', () => execute('terminal'));
+  async function reviewSelectedFit(result = liveTerminal, token = generation) {
+    const index = get('fit-hypothesis').selectedIndex, hypothesis = result?.terminal?.hypotheses?.[index];
+    if (!hypothesis || typeof client.reviewTerminal !== 'function') return;
+    const fitToken = ++fitGeneration, context = get('source-context').value;
+    get('fit-status').textContent = 'Checking the exact native issuance, selected output form and source binding…';
+    try {
+      const record = await client.reviewTerminal(result, hypothesis.id, context);
+      if (!owns(token) || liveTerminal !== result || fitGeneration !== fitToken) return;
+      get('fit-result').textContent = JSON.stringify(record, null, 2);
+      get('fit-status').textContent = record.assessment.status + ': source context is bound to candidate ' +
+        record.selectedOutput.candidateId + ', phase ' + record.selectedOutput.candidatePhaseId + ', output ' +
+        record.selectedOutput.outputStateId + ' (' + record.selectedOutput.outputForm + '). Rights and physical lot remain unverified/unbound.';
+    } catch (error) {
+      if (owns(token) && fitGeneration === fitToken) get('fit-status').textContent = 'Assessment withheld (' + (error?.code ?? 'VALIDATION_FAILED') + '). Run a fresh terminal operation.';
+    }
+  }
+  on('fit-review', 'click', () => reviewSelectedFit());
+  on('source-context', 'change', () => { if (liveTerminal) reviewSelectedFit(); });
+  on('fit-hypothesis', 'change', () => { if (liveTerminal) reviewSelectedFit(); });
   on('save', 'click', async () => {
     if (!liveTerminal || current || saving) return;
     const token = ++generation, issued = liveTerminal, parent = get('parent').value.trim() || null;
@@ -166,6 +206,9 @@ export function mountCandidateProposals(container, client) {
       if (saved.publicationAllowed) get('status').textContent = 'Saved to project ' + saved.projectId +
         ' at revision ' + saved.revision + ' · ' + saved.accepted + ' · ' + saved.readback;
       liveTerminal = undefined;
+      ++fitGeneration;
+      get('fit-result').textContent = '';
+      get('fit-status').textContent = 'Saved terminal evidence is historical and untrusted. Run a fresh native operation to create a new assessment.';
     } catch { if (owns(token)) get('status').textContent = 'Save unavailable or project changed. Inspect the selected project before retrying.'; }
     finally { saving = false; controls(); }
   });

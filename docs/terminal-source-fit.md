@@ -5,6 +5,21 @@ result from the [declared terminal service](../packages/chains/src/candidate-pro
 Select one retained hypothesis ID and one source key. The service-local identity guard rejects a
 copy, failed execution or foreign result. Keep its execution, definition and input hashes with the review.
 
+The owned workbench now offers that review next to the synthetic terminal run. Pick one issued
+hypothesis and one of the three source contexts. The native SDK binds the selection to the exact
+candidate, candidate phase, output state, requested and declared output forms, selected path operations,
+template pack digest, and terminal execution/definition/input hashes. A change to terminal selection,
+seed, requested form or budget clears the live result. The review never accepts a copied terminal result.
+
+`issueAndReviewTerminalSourceFit` and the serialized `candidates.terminal.source-fit` agent method
+issue the terminal and assess the selected hypothesis within one native call. The headless
+`terminal-source-fit` command uses the same path. The request contains only a terminal request,
+hypothesis index and source key: it cannot inject a terminal result, licence assertion, product-form
+assertion or lot. Once serialized, the returned record is data and cannot be replayed as an issued
+capability. Its source-rights binding keeps the source-record hash and declared licence while leaving
+reuse verification and redistribution false. Its lot binding is explicitly null; no physical lot is
+inferred. The record digest checks integrity only.
+
 ```js
 const review = reviewIssuedTerminalSourceFit(result, hypothesisId, 'confined-kcl');
 const {requiredReactants, products, processChecks, missing, reasons} = review.review;
@@ -33,4 +48,7 @@ The exact integer composition comparison deliberately leaves non-reduced formula
 A blocked row identifies missing or conflicting evidence. Context-only means that even a nominal match
 leaves formation energy, kinetics, phase selectivity, physical growth, yield and joint inventory unresolved.
 The [controls](../tests/terminal-source-fit.test.mjs) project the authored demonstration into inert cases.
-The example has no physical route authority. Native execution, type checking and hosted coverage remain open.
+The example has no physical route authority. The integration checks the existing first-party terminal
+issuer and reviewed source projection; it does not admit the synthetic template, create a physical
+process, validate a lot, or establish scientific qualification. Native execution and type checking are
+covered by the focused local controls; hosted coverage remains open.
