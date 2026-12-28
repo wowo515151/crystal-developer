@@ -4,6 +4,8 @@ import { sha256Text } from '../../../packages/chains/src/sha256.ts';
 import { runCheckpointedStudy } from '../../../packages/chains/src/study-checkpoint.mjs';
 import { planMolecularCompatibility, retainedMolecularSample } from '../../../packages/chains/src/molecular-compatibility.mjs';
 
+import { verifyStudyRecoveryArtifacts } from './compare-study-attempts.mjs';
+
 const definition=freeze({id:'MolecularReview',schemaVersion:2,nodes:[
   {id:'Inventory',operator:'MolecularInventory@1',parameters:{},bindings:[{port:'cohort',input:'selection'}]},
   {id:'Coverage',operator:'MolecularCoverage@1',parameters:{},bindings:[{port:'inventory',node:'Inventory',output:'result'}]}
@@ -50,4 +52,37 @@ export async function runMolecularStudy(receiptText,raw,owner,host,resume={},sig
       return {value,receipt:{operator:node.operator,receiptSHA256:retainedMolecularSample.sha256}};
     }
   },prior,signal);
+}
+
+/** Inert review with a caller-retained roster. Recompute only the fixed metadata
+ * predicate. Release positions and reasons only after both complete tables match. */
+export async function inspectMolecularRecovery(text,pins,receiptText,raw,signal) {
+  signal?.throwIfAborted();
+  inspectJson(pins,{maxBytes:1024,maxDepth:3,maxNodes:12,maxArrayLength:2,maxProperties:6});
+  const custody={...pins};
+  const {selection}=capture(raw);
+  if(typeof receiptText!=='string' || receiptText.length>1048576)
+    throw Object.assign(Error('Molecular evidence unavailable'),{code:'STALE_RECEIPT'});
+  const inventory=await planMolecularCompatibility(receiptText,{...selection,signal});
+  signal?.throwIfAborted();
+  const digest=value=>sha256Text(canonical(value));
+  const parity=await verifyStudyRecoveryArtifacts(text,custody,{
+    definitionSHA256:await digest(definition),inputsSHA256:await digest({selection}),
+    artifacts:[{id:'Inventory',sha256:await digest(inventory)},{id:'Coverage',sha256:await digest(inventory.accounting)}]
+  },signal);
+  if(parity.positions[0].priorDigestMatches!==true)
+    throw Object.assign(Error('Interrupted inventory missing'),{code:'STALE_SETTLEMENT'});
+  const indexes=new Map(inventory.rows.map((row,index)=>[row.requestId,index]));
+  const positions=inventory.rows.map((row,position)=>({
+    position,pairs:(row.methods ?? row.records ?? []).map((pair,index)=>({position:index,firstFailure:pair.firstFailure})),
+    duplicateOfPosition:indexes.get(row.duplicateOf) ?? null,
+    disposition:row.disposition,firstFailure:row.firstFailure,
+    retrieved:row.retrieved,identity:row.identity,dimension:row.dimension,
+    eligible:row.eligible,attempted:row.attempted,completed:row.completed
+  }));
+  return freeze({schema:'molecular-recovery-review@1',direction:selection.direction,
+    requested:positions.length,positions,uniqueSourceRecordCount:inventory.accounting.uniqueSourceRecordCount,
+    attempted:inventory.accounting.attempted,completed:inventory.accounting.completed,
+    scientificAdmission:false,trust:parity.trust,independentRunVerified:false,
+    authority:'none',executed:false,resumeAllowed:false,permissionStatus:'not-assessed',physicalValidation:false});
 }

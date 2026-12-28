@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { inspectStudyRecoveryParity } from '../apps/headless/src/compare-study-attempts.mjs';
+import { inspectStudyRecoveryParity, verifyStudyRecoveryArtifacts } from '../apps/headless/src/compare-study-attempts.mjs';
 import { canonical } from '../packages/imports/src/json.ts';
 import { runCheckpointedStudy } from '../packages/chains/src/study-checkpoint.mjs';
 import { createOwnedProjectStore, ownedProjectSchemaPins } from '../packages/projects/src/owned-project-contracts.ts';
@@ -178,7 +178,7 @@ test('independent custody, chronological order and a fixed live comparison scope
 });
 
 import { readFileSync } from 'node:fs';
-import { runMolecularStudy } from '../apps/headless/src/molecular-study.mjs';
+import { runMolecularStudy, inspectMolecularRecovery } from '../apps/headless/src/molecular-study.mjs';
 import { retainedMolecularSample } from '../packages/chains/src/molecular-compatibility.mjs';
 
 const receiptText=readFileSync(new URL('../../'+retainedMolecularSample.path,import.meta.url),'utf8');
@@ -239,6 +239,41 @@ for(const direction of ['record-first','method-first']){
     assert.equal(report.allArtifactsMatch,true);
     assert.equal(report.positions[0].priorDigestMatches,true);
     assert.equal(report.requested,2);
+    const custody={projectId,revision:4,packageSHA256:pack.packageSHA256,
+      beforeSHA256:pins[0],afterSHA256:pins[1],cleanSHA256:pins[2]};
+    const {binding,rows}=clean.settlement.record;
+    const expected={definitionSHA256:binding.definitionSHA256,inputsSHA256:binding.inputsSHA256,
+      artifacts:rows.map(row=>({id:row.id,sha256:row.artifactSHA256}))};
+    const checked=await verifyStudyRecoveryArtifacts(pack.text,custody,expected);
+    assert.equal(checked.allArtifactsMatch,true);
+    for(const index of [0,1]){
+      const stale=structuredClone(expected);
+      stale.artifacts[index].sha256=hash('different content');
+      await assert.rejects(verifyStudyRecoveryArtifacts(pack.text,custody,stale),{code:'STALE_SETTLEMENT'});
+    }
+    await assert.rejects(verifyStudyRecoveryArtifacts(pack.text,custody,
+      {...expected,artifacts:expected.artifacts.slice(0,1)}),{code:'STALE_SETTLEMENT'});
+    const roster=structuredClone(input);
+    const pending=inspectMolecularRecovery(pack.text,custody,receiptText,roster);
+    roster.requests.reverse();
+    const reopened=await pending;
+    assert.equal(reopened.requested,requests.length);
+    assert.equal(reopened.uniqueSourceRecordCount,direction==='record-first'?2:8);
+    assert.deepEqual(reopened.positions.map(row=>row.disposition),inventory.rows.map(row=>row.disposition));
+    assert.equal(reopened.positions[direction==='record-first'?1:2].duplicateOfPosition,0);
+    assert.equal(reopened.positions[0].pairs.length,direction==='record-first'?2:8);
+    assert.equal(reopened.positions[0].firstFailure,'SOURCE_RIGHTS_UNASSESSED');
+    assert.equal(reopened.completed,0);
+    assert.equal(reopened.authority,'none');
+    assert.equal(reopened.resumeAllowed,false);
+    assert.equal(JSON.stringify(reopened).includes('private-slot-'),false);
+    assert.ok(Object.isFrozen(reopened.positions[0].pairs));
+    await assert.rejects(inspectMolecularRecovery(pack.text,custody,receiptText,roster),{code:'STALE_SETTLEMENT'});
+    await assert.rejects(inspectMolecularRecovery(pack.text,{...custody,cleanSHA256:pins[1]},receiptText,input),
+      {code:'VALIDATION_FAILED'});
+    await assert.rejects(inspectMolecularRecovery(pack.text,custody,receiptText+' ',input));
+    const aborted=AbortSignal.abort();
+    await assert.rejects(inspectMolecularRecovery(pack.text,custody,receiptText,input,aborted),{name:'AbortError'});
     assert.equal(report.resumeAllowed,false);
   });
 }

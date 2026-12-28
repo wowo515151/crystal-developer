@@ -69,6 +69,10 @@ export async function compareStudyHistory(text, raw, signal) {
 export async function inspectStudyRecoveryParity(text, raw, signal) {
   const history=await readHistory(text,raw,signal,true);
   signal?.throwIfAborted();
+  return recoveryParity(history);
+}
+
+function recoveryParity(history) {
   const {before,after,clean}=history;
   const edit=comparePair(history);
   requireMatch(before.cancelled && !clean.cancelled &&
@@ -96,4 +100,31 @@ export async function inspectStudyRecoveryParity(text, raw, signal) {
     allArtifactsMatch:!after.cancelled && incomplete===0 && different===0,
     trust:'integrity-checked-untrusted',independentRunVerified:false,authority:'none',
     executed:false,replayPerformed:false,resumeAllowed:false,permissionStatus:'not-assessed',physicalValidation:false});
+}
+
+/** Bind a complete recovery to independently reconstructed content. Neither the
+ * expected values nor the settlement pins can be supplied by the archive. */
+export async function verifyStudyRecoveryArtifacts(text,raw,expected,signal) {
+  inspectJson(expected,{maxDepth:4,maxNodes:64,maxProperties:3,maxArrayLength:16,maxBytes:4096});
+  const {definitionSHA256,inputsSHA256,artifacts}=object(expected,['definitionSHA256','inputsSHA256','artifacts']);
+  hash(definitionSHA256);
+  hash(inputsSHA256);
+  requireMatch(Array.isArray(artifacts) && artifacts.length>0,'VALIDATION_FAILED');
+  const pins=artifacts.map(item=>{
+    const {id,sha256}=object(item,['id','sha256']);
+    hash(sha256);
+    return {id,sha256};
+  });
+  const history=await readHistory(text,raw,signal,true);
+  signal?.throwIfAborted();
+  const report=recoveryParity(history);
+  requireMatch(!report.inputChanged && report.allArtifactsMatch &&
+    history.after.binding.definitionSHA256===definitionSHA256 &&
+    history.after.binding.inputsSHA256===inputsSHA256 && pins.length===report.requested,'STALE_SETTLEMENT');
+  for (const [index,pin] of pins.entries()) {
+    const row=history.after.rows[index];
+    requireMatch(row.id===pin.id && row.artifactSHA256===pin.sha256 &&
+      report.positions[index].priorDigestMatches!==false,'STALE_SETTLEMENT');
+  }
+  return report;
 }
