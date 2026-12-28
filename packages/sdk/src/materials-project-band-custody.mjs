@@ -103,7 +103,7 @@ function compareRow(reading) {
     !Array.isArray(original.kFractional) || original.kFractional.length!==3 ||
     original.kFractional.some((value,i)=>value!==point.kFractional[i])) fail('STALE_SELECTION');
 
-  let compared=0;
+  let compared=0, mappedWeights=0;
   if(row.projection!==null) {
     const {siteIds,orbitals,weights,projectorDefinition}=object(row.projection,
       ['siteIds','orbitals','weights','projectorDefinition']);
@@ -121,6 +121,16 @@ function compareRow(reading) {
       fail('STALE_SELECTION');
     if(checks) {
       if(projectorDefinition!==definition) fail('STALE_SELECTION');
+      // A witness can distinguish axis order without covering every orbital.
+      // Compare only this spin, band and path occurrence against the retained row.
+      const {spin,bandIndex,kIndex}=receipt.selection;
+      const table=slice.projections[spin==='down'?'-1':'1'][bandIndex][kIndex];
+      for(const [o,orbital] of slice.sourceIndices.orbitals.entries()) {
+        for(const [s,site] of slice.sourceIndices.sites.entries()) {
+          if(table[o][s]!==weights[orbital][site]) fail('STALE_SELECTION');
+          mappedWeights++;
+        }
+      }
       for(const check of checks) {
         const {sourceSiteIndex:site,sourceOrbitalIndex:orbital}=check;
         if(siteIds[site]!==check.siteId || orbitals[orbital]!==check.orbital ||
@@ -130,7 +140,7 @@ function compareRow(reading) {
     }
   } else if(checks) fail('STALE_SELECTION');
   const projection=compared?'matched':row.projection===null?'absent-in-record':'omitted-from-slice';
-  return Object.freeze({receipt,sourceRow:Object.freeze({point:'matched',projection,compared})});
+  return Object.freeze({receipt,sourceRow:Object.freeze({point:'matched',projection,compared,mappedWeights})});
 }
 
 async function inspectWithPoint(request,signal) {

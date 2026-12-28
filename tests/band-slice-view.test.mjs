@@ -464,6 +464,19 @@ test('an omitted projection, an absent source table and a swapped source axis gi
   const swapped=await review(row=>{ [row.projection.weights[0][7],row.projection.weights[0][9]]=[0.8,0.2]; });
   assert.match(swapped,/withheld/);
   assert.doesNotMatch(swapped,/digests match/);
+  const matched=await review(()=>{});
+  assert.match(matched,/all 4 exported weights/);
+  const down=await review((row,slice,expected,selection)=>{
+    row.point.spin=expected.sourcePoint.spin=selection.spin='down';
+    slice.spin='collinear';
+    slice.bands[-1]=slice.bands[1];
+    slice.projections[-1]=structuredClone(slice.projections[1]);
+    slice.projections[1][0][0][1][1]=0.81;
+  });
+  assert.match(down,/all 4 exported weights/);
+  const otherOrbital=await review(row=>{ row.projection.weights[3][9]=0.81; });
+  assert.match(otherOrbital,/withheld/);
+  assert.doesNotMatch(otherOrbital,/digests match/);
   const energyOnly=(_row,slice,expected,selection)=>{
     slice.projections=slice.orbitals=slice.sourceIndices.orbitals=null;
     delete slice.projectorDefinition;

@@ -128,7 +128,7 @@ export function mountBandSlice(root) {
       if (job.signal.aborted || input !== lastInput) return;
       const original = receipt.sourcePosition;
       const weights = sourceRow.projection === 'matched'
-        ? 'Two raw entries match at their original site and orbital indices, including the selected entry.'
+        ? 'Two raw entries match at their original site and orbital indices, including the selected entry. The original table agrees with all ' + sourceRow.mappedWeights + ' exported weights at this band and point.'
         : sourceRow.projection === 'absent-in-record'
           ? 'Energy only. The source row has no projections.'
           : 'Energy only. The source row contains projections omitted from this slice.';

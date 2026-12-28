@@ -55,6 +55,8 @@ test('independent original row catches a mutually repinned slice and selection',
       projectorDefinition:'synthetic basis',weights:Array.from({length:4},()=>Array(10).fill(0))}};
   original.projection.weights[0][7]=0.2;
   original.projection.weights[0][9]=0.8;
+  original.projection.weights[3][7]=0.1;
+  original.projection.weights[3][9]=0.9;
   function save() {
     const row=JSON.stringify(original);
     writeFileSync(paths[2],row);
@@ -68,9 +70,27 @@ test('independent original row catches a mutually repinned slice and selection',
   const matched=compare();
   assert.equal(matched.status,0,matched.stderr);
   const result=JSON.parse(matched.stdout);
-  assert.deepEqual(result.sourceRow,{point:'matched',projection:'matched',compared:2});
+  assert.deepEqual(result.sourceRow,{point:'matched',projection:'matched',compared:2,mappedWeights:4});
   assert.equal(result.receipt.sourceVerified,false);
   assert.doesNotMatch(matched.stdout,/private synthetic collection|weights|rawValue|synthetic basis/);
+  // The two independent witnesses stay in s. Repinning px must not bypass the table.
+  slice.projections[1][0][0][1][1]=0.81;
+  save();
+  assert.equal(run(paths).status,0);
+  assert.equal(compare().status,1);
+  slice.projections[1][0][0][1][1]=0.9;
+  save();
+  slice.sourceIndices.orbitals.reverse();
+  slice.orbitals.reverse();
+  slice.projections[1][0][0].reverse();
+  for(const check of receipt.expected.sourceChecks) check.orbitalIndex=1;
+  save();
+  assert.equal(JSON.parse(compare().stdout).sourceRow.mappedWeights,4);
+  slice.sourceIndices.orbitals.reverse();
+  slice.orbitals.reverse();
+  slice.projections[1][0][0].reverse();
+  for(const check of receipt.expected.sourceChecks) check.orbitalIndex=0;
+  save();
   const routePath=join(root,'property.json');
   const route={schema:'mp-band-task-route@1',release:original.release,collection:original.collection,
     sampling:'line',bandProperty:{material_id:original.materialId,task_id:original.taskId}};
@@ -265,6 +285,8 @@ test('independent original row catches a mutually repinned slice and selection',
   save();
   assert.equal(JSON.parse(compare().stderr).error.code,'VALIDATION_FAILED');
   table.weights[3].push(0);
+  rejectRepinned();
+  table.weights[3][9]=0.9;
   // Both witnesses use s. A separately repinned px mapping must still agree.
   slice.sourceIndices.orbitals[1]=2;
   rejectRepinned();
@@ -275,7 +297,7 @@ test('independent original row catches a mutually repinned slice and selection',
   rejectRepinned();
   slice.sourceIndices.sites[2]=0;
   save();
-  assert.equal(compare().status,0);
+  assert.equal(JSON.parse(compare().stdout).sourceRow.mappedWeights,6);
   slice.projections=null;slice.orbitals=null;slice.sourceIndices.orbitals=null;
   delete slice.projectorDefinition;delete receipt.expected.projectorDefinition;delete receipt.expected.sourceChecks;
   receipt.selection.siteId=null;receipt.selection.orbital=null;
@@ -286,7 +308,7 @@ test('independent original row catches a mutually repinned slice and selection',
   slice.sourceIndices.sites[2]=0;
   original.projection=null;
   save();
-  assert.deepEqual(JSON.parse(compare().stdout).sourceRow,{point:'matched',projection:'absent-in-record',compared:0});
+  assert.deepEqual(JSON.parse(compare().stdout).sourceRow,{point:'matched',projection:'absent-in-record',compared:0,mappedWeights:0});
   delete receipt.expected.sourcePoint;
   rejectRepinned();
 });

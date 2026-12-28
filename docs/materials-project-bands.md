@@ -492,8 +492,9 @@ Local band 0 and point 0 map to original band 2 and point 4. The nonpolarized
 energy is 1 eV. Site a and site b use original positions 7 and 9 of the first
 orbital. The raw weights are 0.2 and 0.8. The panel checks both entries in the
 original ordering and identifies missing source projections separately from
-a slice that omitted them. It checks only this selected occurrence and its
-two controls. Any group needs separate member evidence.
+a slice that omitted them. It compares all four exported weights at this
+occurrence, including the two independent controls. Any group needs separate
+member evidence.
 
 The check keeps the three file bodies out of the saved selection. The saved
 selection still carries its original expected hashes, identifiers, projector
@@ -699,8 +700,12 @@ When the original row contains a projection table, the reader checks every
 exported site and orbital label at its mapped original index. This includes
 sites in an energy-only slice. A reordered subset is valid if the labels
 follow the map. A mismatch returns `STALE_SELECTION` even when both controls
-use a different orbital. This checks the axis labels. Only the two control
-weights receive independent numerical comparisons.
+use a different orbital. For that spin, band and path occurrence, the reader also
+compares every exported weight directly with the original table using the
+site and orbital maps. `sourceRow.mappedWeights` counts those cells, including
+the two controls. It is zero for an energy-only slice. Missing sites and
+orbitals outside the export are excluded. Other bands and repeated endpoints
+need their own original rows.
 
 For a projected slice it looks up both independent controls directly in
 `weights[sourceOrbitalIndex][sourceSiteIndex]`. Original positions are zero-based.
