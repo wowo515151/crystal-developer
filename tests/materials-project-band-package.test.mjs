@@ -51,6 +51,28 @@ function ambiguousGroupSelection() {
       ] } },
     selection: { spin: 'nonpolarized', bandIndex: 0, kIndex: 0, siteId: 'site-a', orbital: 's' } };
 }
+function structuredSelection({ id = 'structure-a', materialId = 'mp-149', taskId = 'mp-987654321',
+  formula = 'SiO', source = 'structured source' } = {}) {
+  const structure = { id: id + ':record', kind: 'structure', phaseId: id + ':phase',
+    lattice: { vectors: [[3,0,0],[0,3,0],[0,0,3]], unit: 'angstrom', convention: 'row_vectors' },
+    sites: [
+      { id: id + ':site-a', fractional: [0,0,0], species: [{ element: 'Si', occupancy: 0.5 }, { element: 'O', occupancy: 0.5 }] },
+      { id: id + ':site-b', fractional: [0.5,0.5,0.5], species: [{ element: 'Si', occupancy: 1 }] }
+    ], periodic: [true,true,true], symmetry: { kind: 'synthetic-fixture', formula } ,
+    provenance: { origin: 'synthetic_fixture', extraction: 'direct_record', review: 'unreviewed', phaseMatch: 'unresolved',
+      sources: [], methodId: 'fixture:ordered-structure', methodVersion: '1', inputIds: [],
+      limitations: ['Synthetic local geometry control only.'] } };
+  const structureText = canonical(structure), structureSHA256 = sha(structureText);
+  const sourceText = JSON.stringify({ schema: 'mp-projected-band-slice@1', materialId, taskId,
+    structureSHA256, methodSHA256: sha('method ' + id), sourceSHA256: sha(source), rightsSHA256: sha('rights ' + id),
+    sampling: 'line', spin: 'nonpolarized', energyUnit: 'eV', energyZero: 'synthetic-zero',
+    coordinateConvention: 'fractional-reciprocal-includes-2pi', siteIds: ['ion-a'], orbitals: ['s'],
+    kpoints: [[0,0,0]], bands: { 1: [[2]] }, sourceIndices: { bands: [20], kpoints: [70], sites: [5], orbitals: [0] },
+    projections: { 1: [[[[0.4]]]] } });
+  return { structure, structureText, sourceText, receipt: {
+    expected: { materialId, taskId, structureSHA256, exportSHA256: sha(sourceText) },
+    selection: { spin: 'nonpolarized', bandIndex: 0, kIndex: 0, siteId: 'ion-a', orbital: 's' } } };
+}
 async function packageFor(left = selection(), right = selection({ source: 'second' })) {
   return await createMaterialsProjectBandPairSelectionPackage([left, right]);
 }
@@ -159,6 +181,72 @@ test('package digest, slot order, source identity and original selection are clo
   assert.equal(stale.phases[0].status, 'held');
   assert.equal(stale.phases[0].code, 'STALE_SELECTION');
   assert.equal(stale.phases[1].status, 'reopened');
+});
+
+test('cold reopen renders only digest-bound local cell and ordered sites, with explicit mapped occupancy', async () => {
+  const first = structuredSelection(), second = structuredSelection({ id: 'structure-b', materialId: 'mp-302',
+    taskId: 'mp-991122', source: 'second' });
+  const exported = await packageFor({ ...first.receipt, sourceText: first.sourceText },
+    { ...second.receipt, sourceText: second.sourceText });
+  const geometry = entry => ({ structureText: entry.structureText,
+    siteMappings: [{ sourceSiteIndex: 5, structureSiteIndex: 0, structureSiteId: entry.structure.sites[0].id }] });
+  const result = await reopenMaterialsProjectBandPairSelectionPackage(exported.text,
+    [first.sourceText, second.sourceText], undefined, [geometry(first), geometry(second)]);
+  assert.deepEqual(result.phases.map(phase => phase.status), ['reopened', 'reopened']);
+  assert.deepEqual(result.phases.map(phase => phase.energyEV), [2, 2]);
+  assert.equal(result.phases[0].geometry.status, 'verified-local-structure-digest');
+  assert.equal(result.phases[0].geometry.ordered, false);
+  assert.deepEqual(result.phases[0].geometry.cell.vectors, first.structure.lattice.vectors);
+  assert.deepEqual(result.phases[0].geometry.sites[0], { index: 0, id: first.structure.sites[0].id,
+    fractional: [0,0,0], species: [{ element: 'Si', occupancy: 0.5 }, { element: 'O', occupancy: 0.5 }] });
+  assert.deepEqual(result.phases[0].geometry.siteAttribution,
+    { status: 'caller-mapping-matched', sourceSiteIndex: 5, structureSiteIndex: 0,
+      siteId: first.structure.sites[0].id, mappingAuthority: 'caller-declared-only' });
+  assert.deepEqual(result.phases[0].siteBinding.species, first.structure.sites[0].species);
+  assert.deepEqual(result.phases[0].occupancy.values, first.structure.sites[0].species);
+  assert.equal(JSON.stringify(result).includes(first.structureText), false);
+  assert.equal(exported.text.includes(first.structureText), false);
+  const command = { protocolVersion: 1, requestId: 'geometry-reopen', method: 'catalogue.materials-project-band-package',
+    arguments: [{ operation: 'reopen', packageText: exported.text, sourceTexts: [first.sourceText, second.sourceText],
+      structureEvidence: [geometry(first), geometry(second)] }] };
+  const agent = JSON.parse(await dispatchMaterialsProjectBandPackageAgent(JSON.stringify(command)));
+  assert.equal(agent.ok, true);
+  assert.deepEqual(agent.value, result);
+  const commandLine = cli(command);
+  assert.equal(commandLine.status, 0, commandLine.stderr);
+  assert.deepEqual(JSON.parse(commandLine.stdout), agent);
+});
+
+test('same-species site reordering, wrong explicit mapping, and cross-phase structure substitution are withheld per slot', async () => {
+  const first = structuredSelection(), second = structuredSelection({ id: 'structure-b', materialId: 'mp-302',
+    taskId: 'mp-991122', source: 'second' });
+  first.structure.sites.forEach(site => { site.species = [{ element: 'Si', occupancy: 1 }]; });
+  first.structureText = canonical(first.structure);
+  const firstSlice = JSON.parse(first.sourceText);
+  firstSlice.structureSHA256 = sha(first.structureText);
+  first.sourceText = JSON.stringify(firstSlice);
+  first.receipt.expected.structureSHA256 = firstSlice.structureSHA256;
+  first.receipt.expected.exportSHA256 = sha(first.sourceText);
+  const exported = await packageFor({ ...first.receipt, sourceText: first.sourceText },
+    { ...second.receipt, sourceText: second.sourceText });
+  const map = entry => ({ structureText: entry.structureText,
+    siteMappings: [{ sourceSiteIndex: 5, structureSiteIndex: 0, structureSiteId: entry.structure.sites[0].id }] });
+  const reordered = structuredClone(first.structure);
+  reordered.sites.reverse();
+  const moved = { structureText: canonical(reordered), siteMappings: map(first).siteMappings };
+  const wrongSite = { structureText: first.structureText,
+    siteMappings: [{ sourceSiteIndex: 5, structureSiteIndex: 1, structureSiteId: first.structure.sites[0].id }] };
+  const substituted = await reopenMaterialsProjectBandPairSelectionPackage(exported.text,
+    [first.sourceText, second.sourceText], undefined, [moved, map(first)]);
+  assert.equal(substituted.phases[0].energyEV, 2);
+  assert.equal(substituted.phases[0].geometry.reason, 'ORDERED_STRUCTURE_DIGEST_MISMATCH');
+  assert.equal(substituted.phases[1].geometry.status, 'withheld');
+  const disputed = await reopenMaterialsProjectBandPairSelectionPackage(exported.text,
+    [first.sourceText, second.sourceText], undefined, [wrongSite, map(second)]);
+  assert.equal(disputed.phases[0].energyEV, 2);
+  assert.equal(disputed.phases[0].geometry.status, 'verified-local-structure-digest');
+  assert.equal(disputed.phases[0].geometry.siteAttribution.reason, 'MAPPED_SITE_INDEX_ID_DISAGREEMENT');
+  assert.equal(disputed.phases[1].geometry.status, 'verified-local-structure-digest');
 });
 
 test('bounded serialized agent and existing headless command share export and cold reopen behavior', async () => {

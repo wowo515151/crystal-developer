@@ -8,6 +8,7 @@ import { dispatchEnergyOnlyBandVelocityAgent, inspectEnergyOnlyBandVelocityEvide
   from '../packages/sdk/src/materials-project-energy-only-band-velocity.mjs';
 import { energyOnlyBandVelocityPanelFixture } from './fixtures/energy-only-band-velocity-panel.mjs';
 import { mountBandSlice } from '../apps/web/owned-workbench/band-slice-view.mjs';
+import { canonical } from '../packages/imports/src/json.ts';
 
 const sha = text => createHash('sha256').update(text).digest('hex');
 const file = text => new Blob([text]);
@@ -53,6 +54,22 @@ function files(projected=true) {
   const receipt={expected:{materialId,taskId,structureSHA256,exportSHA256:sha(sourceText)},
     selection:{spin:'up',bandIndex:0,kIndex:0,siteId:projected?'first':null,orbital:projected?'s':null}};
   return {sourceText,receipt};
+}
+
+function attachStructure(sample, id) {
+  const structure = { id: id + ':record', kind: 'structure', phaseId: id + ':phase',
+    lattice: { vectors: [[4,0,0],[0,4,0],[0,0,4]], unit: 'angstrom', convention: 'row_vectors' },
+    sites: [{ id: id + ':site-0', fractional: [0,0,0], species: [{ element: 'Si', occupancy: 1 }] },
+      { id: id + ':site-1', fractional: [0.5,0.5,0.5], species: [{ element: 'O', occupancy: 0.75 }, { element: 'Si', occupancy: 0.25 }] }],
+    periodic: [true,true,true], symmetry: { kind: 'synthetic-ui-fixture' },
+    provenance: { origin: 'synthetic_fixture', extraction: 'direct_record', review: 'unreviewed', phaseMatch: 'unresolved',
+      sources: [], methodId: 'fixture:ui-structure', methodVersion: '1', inputIds: [], limitations: ['UI local control only.'] } };
+  const source = JSON.parse(sample.sourceText);
+  source.structureSHA256 = sha(canonical(structure));
+  sample.sourceText = JSON.stringify(source);
+  sample.receipt.expected.structureSHA256 = source.structureSHA256;
+  sample.receipt.expected.exportSHA256 = sha(sample.sourceText);
+  return { structure, structureText: canonical(structure) };
 }
 
 function supply(ui,{sourceText,receipt}) {
@@ -979,4 +996,37 @@ test('edited cold reopen inputs supersede an outstanding local read and cannot p
   await pending;
   assert.equal(ui.reopenresult.hidden,true);
   assert.match(ui.reopenstatus.textContent,/inputs changed/);
+});
+
+test('cold reopen UI binds each optional structure independently and retains energy when mapping is disputed',async t=>{
+  const ui=panel(t), first=files(true), second=files(true);
+  const firstStructure=attachStructure(first,'ui-structure-a'), secondStructure=attachStructure(second,'ui-structure-b');
+  await supply(ui,first);
+  await ui.keep.events.click();
+  await supply(ui,second);
+  await ui.exportpair.events.click();
+  const packageText=await resolveObjectURL(ui.pairdownload.href).text();
+  ui.pairpackage.files=[file(packageText)];ui.pairpackage.events.change();
+  ui.pairfirst.files=[file(first.sourceText)];ui.pairfirst.events.change();
+  ui.pairsecond.files=[file(second.sourceText)];ui.pairsecond.events.change();
+  ui.pairstructurefirst.files=[file(firstStructure.structureText)];ui.pairstructurefirst.events.change();
+  ui.pairstructuresecond.files=[file(secondStructure.structureText)];ui.pairstructuresecond.events.change();
+  for (const which of ['first','second']) {
+    ui['map'+which+'source'].value='2';
+    ui['map'+which+'index'].value='1';
+    ui['map'+which+'id'].value='ui-structure-'+(which==='first'?'a':'b')+':site-1';
+  }
+  await ui.reopenpair.events.click();
+  let reopened=JSON.parse(ui.reopenresult.textContent);
+  assert.ok(reopened.phases.every(phase=>phase.geometry.status==='verified-local-structure-digest'));
+  assert.deepEqual(reopened.phases.map(phase=>phase.geometry.siteAttribution.status),
+    ['caller-mapping-matched','caller-mapping-matched']);
+  assert.deepEqual(reopened.phases[0].occupancy.values,[{element:'O',occupancy:0.75},{element:'Si',occupancy:0.25}]);
+  ui.mapfirstindex.value='0';ui.mapfirstindex.events.change();
+  assert.equal(ui.reopenresult.hidden,true);
+  await ui.reopenpair.events.click();
+  reopened=JSON.parse(ui.reopenresult.textContent);
+  assert.equal(reopened.phases[0].energyEV,1);
+  assert.equal(reopened.phases[0].geometry.status,'verified-local-structure-digest');
+  assert.equal(reopened.phases[0].geometry.siteAttribution.reason,'MAPPED_SITE_INDEX_ID_DISAGREEMENT');
 });

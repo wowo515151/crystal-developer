@@ -175,17 +175,37 @@ export function mountBandSlice(root) {
     read('cancelreopen').disabled = false;
     read('reopenpair').disabled = true;
     const sourceFiles = [read('pairfirst').files[0] ?? null, read('pairsecond').files[0] ?? null];
+    const structureFiles = [read('pairstructurefirst').files[0] ?? null, read('pairstructuresecond').files[0] ?? null];
+    const structureInputs = ['first', 'second'].map(which => {
+      const sourceSiteIndex = read('map' + which + 'source').value;
+      const structureSiteIndex = read('map' + which + 'index').value;
+      const structureSiteId = read('map' + which + 'id').value;
+      const siteMappings = sourceSiteIndex !== '' && structureSiteIndex !== '' && structureSiteId !== '' &&
+        Number.isSafeInteger(Number(sourceSiteIndex)) && Number.isSafeInteger(Number(structureSiteIndex))
+        ? [{ sourceSiteIndex: Number(sourceSiteIndex), structureSiteIndex: Number(structureSiteIndex), structureSiteId }]
+        : [];
+      return { siteMappings };
+    });
     try {
       const packageText = await readFile(packageFile, 65536);
-      const sourceTexts = await Promise.all(sourceFiles.map(file => readOptionalFile(file, 1048576)));
+      const [sourceTexts, structureTexts] = await Promise.all([
+        Promise.all(sourceFiles.map(file => readOptionalFile(file, 1048576))),
+        Promise.all(structureFiles.map(file => readOptionalFile(file, 1048576)))
+      ]);
       if (job.signal.aborted || generation !== reopenGeneration || packageFile !== read('pairpackage').files[0] ||
-          sourceFiles[0] !== (read('pairfirst').files[0] ?? null) || sourceFiles[1] !== (read('pairsecond').files[0] ?? null)) return;
-      const result = await reopenMaterialsProjectBandPairSelectionPackage(packageText, sourceTexts, job.signal);
+          sourceFiles[0] !== (read('pairfirst').files[0] ?? null) || sourceFiles[1] !== (read('pairsecond').files[0] ?? null) ||
+          structureFiles[0] !== (read('pairstructurefirst').files[0] ?? null) ||
+          structureFiles[1] !== (read('pairstructuresecond').files[0] ?? null)) return;
+      const structureEvidence = structureTexts.map((structureText, index) => structureText === null ? null :
+        { structureText, siteMappings: structureInputs[index].siteMappings });
+      const result = await reopenMaterialsProjectBandPairSelectionPackage(packageText, sourceTexts, job.signal, structureEvidence);
       if (job.signal.aborted || generation !== reopenGeneration || packageFile !== read('pairpackage').files[0]) return;
       read('reopenresult').textContent = JSON.stringify(result, null, 2);
       read('reopenresult').hidden = false;
       const reopened = result.phases.filter(phase => phase.status === 'reopened').length;
-      read('reopenstatus').textContent = 'Cold reopen checked ' + reopened + ' of 2 source bindings. Missing or mismatched sources remain held; rights, phase identity and physical agreement remain unverified.';
+      const verifiedStructures = result.phases.filter(phase => phase.geometry?.status === 'verified-local-structure-digest').length;
+      read('reopenstatus').textContent = 'Cold reopen checked ' + reopened + ' of 2 source bindings and verified ' +
+        verifiedStructures + ' ordered structure digests. Missing or mismatched inputs remain held; rights, phase identity and physical agreement remain unverified.';
     } catch (error) {
       if (!job.signal.aborted && generation === reopenGeneration)
         read('reopenstatus').textContent = error?.code === 'RESOURCE_LIMIT'
@@ -504,14 +524,16 @@ export function mountBandSlice(root) {
   read('verify').addEventListener('click',compareOriginal);
   read('forget').addEventListener('click',()=>clearEvidence(true));
   read('velocityfile').addEventListener('change',()=>clearVelocity());
-  for (const name of ['pairpackage','pairfirst','pairsecond'])
+  for (const name of ['pairpackage','pairfirst','pairsecond','pairstructurefirst','pairstructuresecond',
+    'mapfirstsource','mapfirstindex','mapfirstid','mapsecondsource','mapsecondindex','mapsecondid'])
     read(name).addEventListener('change',()=>invalidateReopen());
   read('exportpair').addEventListener('click',exportPairSelections);
   read('reopenpair').addEventListener('click',reopenPairSelections);
   read('cancelreopen').addEventListener('click',()=>invalidateReopen('Cold reopen cancelled.'));
   read('clearreopen').addEventListener('click',()=>{
     invalidateReopen('Cold reopen files and result cleared.');
-    for (const name of ['pairpackage','pairfirst','pairsecond']) read(name).value='';
+    for (const name of ['pairpackage','pairfirst','pairsecond','pairstructurefirst','pairstructuresecond',
+      'mapfirstsource','mapfirstindex','mapfirstid','mapsecondsource','mapsecondindex','mapsecondid']) read(name).value='';
     read('reopenpair').disabled=true;
   });
   read('velocitycheck').addEventListener('click',reviewEnergyOnlyVelocity);
@@ -522,7 +544,8 @@ export function mountBandSlice(root) {
     clearFirst();
     reset();
     invalidateReopen('All selection and reopen files and results cleared.');
-    for (const name of ['pairpackage','pairfirst','pairsecond']) read(name).value='';
+    for (const name of ['pairpackage','pairfirst','pairsecond','pairstructurefirst','pairstructuresecond',
+      'mapfirstsource','mapfirstindex','mapfirstid','mapsecondsource','mapsecondindex','mapsecondid']) read(name).value='';
     read('reopenpair').disabled=true;
   });
   read('keep').addEventListener('click',()=>{

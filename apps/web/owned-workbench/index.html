@@ -182,11 +182,19 @@
       <p data-band="pair" role="status" aria-live="polite"></p>
       <details>
         <summary>Cold reopen an exported pair</summary>
-        <p>The bounded export contains two selection receipts and source digests, not raw source slices. Choose that export and reselect each exact local slice independently. A missing or mismatched slice remains held for its slot. Export and reopen do not grant rights or transfer execution authority.</p>
+        <p>The bounded export contains two selection receipts and source digests, not raw source slices or structure bytes. Reselect each exact local slice and, optionally, its ordered structure record independently. A structure is shown only when its canonical record digest matches that slot. Caller-declared source-ion to structure-site mapping is required for selected-site attribution and is not independent physical correspondence evidence; missing or disputed mappings do not remove checked energy or verified cell geometry. Export and reopen do not grant rights or transfer execution authority.</p>
         <div class="grid">
           <label>Two-selection receipt package (up to 64 KiB) <input type="file" accept=".json,application/json" data-band="pairpackage"></label>
           <label>First source slice (up to 1 MiB) <input type="file" accept=".json,application/json" data-band="pairfirst"></label>
           <label>Second source slice (up to 1 MiB) <input type="file" accept=".json,application/json" data-band="pairsecond"></label>
+          <label>First ordered structure record (up to 1 MiB) <input type="file" accept=".json,application/json" data-band="pairstructurefirst"></label>
+          <label>First source ion index <input type="number" min="0" step="1" data-band="mapfirstsource"></label>
+          <label>First structure site index <input type="number" min="0" step="1" data-band="mapfirstindex"></label>
+          <label>First structure site ID <input type="text" data-band="mapfirstid"></label>
+          <label>Second ordered structure record (up to 1 MiB) <input type="file" accept=".json,application/json" data-band="pairstructuresecond"></label>
+          <label>Second source ion index <input type="number" min="0" step="1" data-band="mapsecondsource"></label>
+          <label>Second structure site index <input type="number" min="0" step="1" data-band="mapsecondindex"></label>
+          <label>Second structure site ID <input type="text" data-band="mapsecondid"></label>
         </div>
         <button type="button" data-band="reopenpair" disabled>Inspect reopened pair</button>
         <button type="button" data-band="cancelreopen" disabled>Cancel reopen</button>

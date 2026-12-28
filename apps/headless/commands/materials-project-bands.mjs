@@ -63,7 +63,7 @@ try {
   if(args.slice(1).includes('--errors-only')&&!errorsOnly) throw Error();
   let output;
   if (args.length===1 && args[0]==='agent') {
-    const text=await readText(process.stdin,2*limit+65536+8192);
+    const text=await readText(process.stdin,4*limit+65536+16384);
     let command;
     try { command=parseJSON(text); } catch { command=undefined; }
     const pairPackage=command?.method==='catalogue.materials-project-band-package';
@@ -91,7 +91,7 @@ try {
     output=errorsOnly?JSON.stringify({errors:[...new Set(result.phases
       .filter(phase=>phase.status==='unavailable').map(phase=>phase.code))].sort()}):JSON.stringify(result);
   } else throw Error();
-  const outputLimit=args[0]==='inspect-pair' ? 2*65536+1024 : args[0]==='agent' ? 65536+4096 : 65536;
+  const outputLimit=args[0]==='inspect-pair' ? 2*65536+1024 : args[0]==='agent' ? 2*limit+65536+8192 : 65536;
   if (Buffer.byteLength(output)>outputLimit) throw Object.assign(Error(),{code:'RESOURCE_LIMIT'});
   process.stdout.write(output+'\n');
 } catch (error) {
