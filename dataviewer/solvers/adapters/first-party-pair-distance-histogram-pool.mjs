@@ -1,4 +1,5 @@
 import { preparePairDistanceWorkerRequest } from './first-party-pair-distance-histogram-validation.mjs';
+import { startBrowserWorkerTask } from './browser-worker-capacity.mjs';
 
 // One pool per importing browser realm, shared by the public adapter and
 // graph host. A completion acknowledges the fixed computation, not worker exit.
@@ -70,7 +71,12 @@ function allocate() {
 
 /** Start a fixed computation. The response and actual lease release are distinct. */
 export function startBrowserHistogram(input, signal) {
+  if (!signal || signal.aborted) throw failure('CANCELLED');
   const prepared = preparePairDistanceWorkerRequest(input);
+  return startBrowserWorkerTask('histogram', signal, admittedSignal => startBrowserHistogramAdmitted(prepared, admittedSignal));
+}
+
+function startBrowserHistogramAdmitted(prepared, signal) {
   if (!signal || signal.aborted) throw failure('CANCELLED');
   if (nextId === Number.MAX_SAFE_INTEGER) throw failure('RESOURCE_LIMIT');
   const slot = allocate(), id = ++nextId;

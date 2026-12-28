@@ -5,6 +5,7 @@ import { validateSolverResult } from '../../../dataviewer/solvers/adapter-contra
 import { pubchemSolverProfiles, pubchemMmff94Profile } from '../../../dataviewer/solvers/pubchem-profiles.mjs';
 import { createPubChemMMFF94Study } from '../../../packages/chains/src/pubchem-mmff94-study.ts';
 import { executePubChemMMFF94GeometryChain } from '../../../packages/chains/src/pubchem-mmff94-geometry-chain.ts';
+import { acquireBrowserWorkerSlot } from '../../../dataviewer/solvers/adapters/browser-worker-capacity.mjs';
 
 // Only a successful reply can release this worker for the next molecule.
 // On any failure the caller discards it before attempting the next row.
@@ -211,8 +212,11 @@ export function mountPubChemMMFF94(container) {
       return item;
     });
     const buttons = [];
-    let worker, successes = 0, skipped = 0, failed = 0, index = 0;
-    const release = () => { worker?.terminate(); worker = undefined; };
+    let worker, workerLease, successes = 0, skipped = 0, failed = 0, index = 0;
+    const release = () => {
+      if (worker) { worker.terminate(); worker = undefined; }
+      workerLease?.release(); workerLease = undefined;
+    };
     const deadline = setTimeout(() => owner.abort('deadline'), 120000);
     try {
       for (; index < rows.length; index++) {
@@ -229,8 +233,14 @@ export function mountPubChemMMFF94(container) {
             skipped++; label('Excluded · ' + prepared.reason); continue;
           }
           label('Running');
-          worker ??= new Worker(new URL('../../../dataviewer/solvers/adapters/openchemlib-worker.mjs', import.meta.url),
-            { type: 'module', name: 'openchemlib-mmff94-batch' });
+          if (!worker) {
+            workerLease = await acquireBrowserWorkerSlot('pubchem-mmff94-batch', owner.signal);
+            if (!active() || owner.signal.aborted) { release(); break; }
+            try {
+              worker = new Worker(new URL('../../../dataviewer/solvers/adapters/openchemlib-worker.mjs', import.meta.url),
+                { type: 'module', name: 'openchemlib-mmff94-batch' });
+            } catch (error) { release(); throw error; }
+          }
           const result = await minimizeOne(worker, prepared.input, owner.signal);
           if (!active() || owner.signal.aborted) break;
           const study = await createPubChemMMFF94Study(source, cid, prepared.input, result);

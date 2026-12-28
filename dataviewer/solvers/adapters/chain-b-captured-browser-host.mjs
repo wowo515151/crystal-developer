@@ -1,3 +1,5 @@
+import { startBrowserWorkerTask } from './browser-worker-capacity.mjs';
+
 // Fixed opt-in worker provisioned beside the pinned OCL assets by the host.
 // A cancelled response does not release a computation lease.
 const capacity = 2;
@@ -93,10 +95,32 @@ function allocate() {
   return slot;
 }
 export function startBrowserCapturedChainB(request, signal) {
-  return start(request, signal, 'run');
+  const snapshot = snapshotWireData(request);
+  return startBrowserWorkerTask('chain-b-captured', signal, admittedSignal => start(snapshot, admittedSignal, 'run'));
 }
 export function inspectBrowserCapturedChainBSmiles(request, signal) {
-  return start(request, signal, 'inspect-smiles');
+  const snapshot = snapshotWireData(request);
+  return startBrowserWorkerTask('chain-b-captured', signal, admittedSignal => start(snapshot, admittedSignal, 'inspect-smiles'));
+}
+function snapshotWireData(value, state = { count: 0 }, depth = 0) {
+  if (++state.count > 512 || depth > 10) throw error('RESOURCE_LIMIT');
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (!value || typeof value !== 'object') throw error('VALIDATION_FAILED');
+  const array = Array.isArray(value), proto = Object.getPrototypeOf(value);
+  if (array ? proto !== Array.prototype : proto !== Object.prototype && proto !== null) throw error('VALIDATION_FAILED');
+  const keys = Reflect.ownKeys(value);
+  if (keys.length > 256) throw error('RESOURCE_LIMIT');
+  const out = array ? [] : Object.create(null);
+  for (const key of keys) {
+    if (array && key === 'length') continue;
+    if (typeof key !== 'string') throw error('VALIDATION_FAILED');
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !Object.hasOwn(descriptor, 'value') || !descriptor.enumerable) throw error('VALIDATION_FAILED');
+    out[key] = snapshotWireData(descriptor.value, state, depth + 1);
+  }
+  if (array && out.length !== value.length) throw error('VALIDATION_FAILED');
+  return out;
 }
 function start(request, signal, kind) {
   if (!signal || signal.aborted) throw error('CANCELLED');
