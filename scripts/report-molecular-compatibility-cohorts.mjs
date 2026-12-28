@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,10 +7,8 @@ import { validateMolecularSelectionGroups } from '../packages/chains/src/molecul
 import { retainedMolecularSample, planMolecularCompatibility } from '../packages/sdk/src/molecular-compatibility.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const projectRoot = resolve(root, '..');
 const cohortRelative = 'tests/fixtures/molecular-selection-cohorts.json';
 const cohortPath = resolve(root, cohortRelative);
-const retainedPath = resolve(projectRoot, retainedMolecularSample.path);
 const plannerPath = resolve(root, 'packages/chains/src/molecular-compatibility.mjs');
 const sdkPath = resolve(root, 'packages/sdk/src/molecular-compatibility.mjs');
 const accountingPath = resolve(root, 'packages/chains/src/molecular-cohort-accounting.mjs');
@@ -20,6 +18,13 @@ const reporterPath = fileURLToPath(import.meta.url);
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const filePin = path => sha256(readFileSync(path));
 const fail = code => { throw Object.assign(new Error(code), { code }); };
+let retainedPath;
+for (let directory = root; ; directory = dirname(directory)) {
+  const candidate = resolve(directory, retainedMolecularSample.path);
+  if (existsSync(candidate) && filePin(candidate) === retainedMolecularSample.sha256) { retainedPath = candidate; break; }
+  if (dirname(directory) === directory) break;
+}
+if (!retainedPath) fail('RETAINED_RECEIPT_PIN');
 
 const cohortBytes = readFileSync(cohortPath);
 const cohort = JSON.parse(cohortBytes.toString('utf8'));

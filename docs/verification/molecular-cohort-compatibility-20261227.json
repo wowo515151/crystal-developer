@@ -14,7 +14,7 @@
     },
     "planner": {
       "path": "packages/chains/src/molecular-compatibility.mjs",
-      "sha256": "d2b32dd5e288c8332ccf86f7f8c6cf65c711db658370447949bd24c4d5c9681a"
+      "sha256": "1174feb0c7c578a5ffdc1895b950e7537f4079d4fddcc9c1c47b735c4cf90142"
     },
     "selectionValidator": {
       "path": "packages/chains/src/molecular-cohort-accounting.mjs",
@@ -30,7 +30,7 @@
     },
     "reporter": {
       "path": "scripts/report-molecular-compatibility-cohorts.mjs",
-      "sha256": "beb71aa302c4099a5014e57520db25457d2369d3849a515340adea0da7e30b2a"
+      "sha256": "4d72b279ea34e77ce39d9e45b2f317b94c23fd7c7e0859d376eae1a3f610ea9a"
     }
   },
   "orderedCohorts": [
