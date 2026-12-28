@@ -714,6 +714,10 @@
       "sha256": "1000be081bbe2d549bec363d19ff0e98f6db0e1d378bbea3c7e752654742f474"
     },
     {
+      "path": "packages/sdk/src/discovery-attrition-native.mjs",
+      "sha256": "b23c7e63e53e58347c152b64f874d2aa267a872710d4268f77a54434a51bbe16"
+    },
+    {
       "path": "packages/chains/src/sha256.ts",
       "sha256": "d87c26027ec3676c3fbe1f2398bdb083085e695949e52cd1d5b8f5b4ac76fd0c"
     },
@@ -743,7 +747,7 @@
     },
     {
       "path": "dataviewer/clients/optimade.mjs",
-      "sha256": "ee4d174d2ec023ae1add345893dc68ca1403688e2eb75efe61bd715b18ace7f5"
+      "sha256": "abeedcb1d9e04cfd753e0869fc2b09eddad9a655bb835044c12629446c228e8e"
     },
     {
       "path": "apps/web/owned-workbench/pubchem-lookup.mjs",
@@ -1135,7 +1139,7 @@
     },
     {
       "path": "packages/data/src/external-periodic-structure.ts",
-      "sha256": "39d881db3df23ac6456220c9ff53d5b7613caf7776ddf917da737be3cbd918c0"
+      "sha256": "3ee2865630dcb653843fca49834a5458971946d0b15d9cb5be9af31a99dfc5da"
     },
     {
       "path": "apps/headless/src/chain-e-replay.ts",
@@ -1423,7 +1427,7 @@
     },
     {
       "path": "packages/data/src/cafes-derived-field.mjs",
-      "sha256": "177d2aa76a1add613babea98ddb347262655258da307f335a89320670a65cf25"
+      "sha256": "2b0ff7280dda7079b5d1aaff60e233747e63f4ded9b83a83bc5278853b1a2178"
     },
     {
       "path": "packages/data/src/cafes-catalogue-selection.mjs",
@@ -1439,7 +1443,7 @@
     },
     {
       "path": "apps/headless/src/cafes-field-records.mjs",
-      "sha256": "eddd97e9f03aa251692a26f412e57f06054ea308e51fddcf426f86584abd1adb"
+      "sha256": "1bd6daca430da65c1d3646f8121ecf6ab598488669379f6d3d07e3f1103514cf"
     },
     {
       "path": "packages/chains/src/mgo-recovery-projection.ts",
@@ -1615,7 +1619,7 @@
     },
     {
       "path": "apps/web/generated-discovery/condition-table.mjs",
-      "sha256": "fe66dc8535291a05d7864677274d9c77d2db0345bc4d35f77320fb74e080a0bf"
+      "sha256": "dfb7e46ebd9525371e4116f543aa6bbfe0b960d49489192ee616c2434d7883cf"
     },
     {
       "path": "apps/web/generated-discovery/condition-study.mjs",
