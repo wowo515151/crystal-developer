@@ -50,6 +50,8 @@ export function createCafesDerivedField({ readPinned, hashBytes, resolveSelectio
       || source.geometryFrameSHA256 !== row.frame || source.license !== 'CC BY 4.0' || source.doi !== '10.5281/zenodo.23068308'
       || payload.sourceIntegrity?.sourceSampleRawSHA256 !== row.extraction
       || row.basisFunctions !== undefined && payload.basisFunctions !== row.basisFunctions) fail('DATA_CORRUPT');
+    const sourceSpin = Number.isFinite(source.sourceSpin) ? source.sourceSpin : null;
+    const spinSemantics = typeof source.spinSemantics === 'string' ? source.spinSemantics : 'not supplied by retained source payload';
     const geometryRows = payload.atoms.map(a => {
       if (!symbols[a.atomicNumber] || !Array.isArray(a.positionAngstrom) || a.positionAngstrom.length !== 3
         || a.positionAngstrom.some(v => !Number.isFinite(v))) fail('DATA_CORRUPT');
@@ -58,6 +60,11 @@ export function createCafesDerivedField({ readPinned, hashBytes, resolveSelectio
     const geometry = { format: 'xyz', units: 'angstrom', frameSHA256: row.frame,
       data: [String(geometryRows.length), `CAFES-QM9 ${row.sampleId}; source HF/CCSD frame in angstroms; source geometry, no PubChem substitution`, ...geometryRows, ''].join('\n') };
     const mo = row.kind === 'rhf-mo';
+    const sourceOrbital = mo ? payload.molecularOrbitals?.[sourceIndex - 1] : null;
+    if (mo && (sourceOrbital?.sourceIndex !== sourceIndex || !Number.isFinite(sourceOrbital.sourceOccupation))) fail('DATA_CORRUPT');
+    const fieldSemantics = mo
+      ? 'source RHF spatial molecular-orbital amplitude; source occupation is supplied separately; no orbital-specific alpha/beta channel label'
+      : typeof source.densityConvention === 'string' ? source.densityConvention : 'source density convention not supplied';
     const field = { id: mo ? `rhf-mo-${sourceIndex}` : 'density', file: row.file, compression: 'gzip', bytes: row.bytes,
       sha256: row.sha, textBytes: row.rawBytes, textSHA256: row.rawSHA,
       evaluator: { type: mo ? 'stored-qh9-rhf-mo' : 'stored-qh9-ccsd-density', aoConvention: 'qh9',
@@ -78,7 +85,9 @@ export function createCafesDerivedField({ readPinned, hashBytes, resolveSelectio
           extractionSHA256: row.extraction, compressedPayloadSHA256: row.sha, decodedPayloadSHA256: row.rawSHA,
           geometryFrameSHA256: row.frame, ccsdArraySHA256: source.ccsdArraySHA256 },
         method: mo ? 'source RHF' : 'source CCSD spin-summed unrelaxed 1-RDM', basis: 'def2-SVP',
-        units: mo ? 'bohr^-3/2' : 'electron/bohr^3', sourceOrbitalIndex: mo ? sourceIndex : null, gridPolicy: policy,
+        units: mo ? 'bohr^-3/2' : 'electron/bohr^3', sourceOrbitalIndex: mo ? sourceIndex : null,
+        sourceOrbitalOccupation: mo ? sourceOrbital.sourceOccupation : null, fieldSemantics,
+        sourceSpin, spinSemantics, gridPolicy: policy,
         effectiveMaxVoxels: mo ? policy.maxVoxels : Math.min(policy.maxVoxels, Math.max(8, Math.floor(STORED_QH9_LIMITS.maxDensityOps / payload.basisFunctions ** 2))),
         representation: 'derived CUBE UTF-8 from stored QH9 evaluator', derivedCubeSHA256: await hashBytes(loaded.bytes),
         dimensions: loaded.grid.dimensions, voxelCount: loaded.grid.voxelCount,

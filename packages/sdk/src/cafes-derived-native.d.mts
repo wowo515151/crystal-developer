@@ -9,6 +9,8 @@ export interface CafesDerivedObservation {
   readonly source: Readonly<Record<string, string | readonly string[]>>;
   readonly method: string; readonly basis: string; readonly units: string;
   readonly sourceOrbitalIndex: number | null;
+  readonly sourceOrbitalOccupation: number | null;
+  readonly fieldSemantics: string; readonly sourceSpin: number | null; readonly spinSemantics: string;
   readonly gridPolicy: Readonly<{ spacingBohr: number; marginBohr: number; maxDimension: number; maxVoxels: number }>;
   readonly effectiveMaxVoxels: number;
   readonly representation: string; readonly derivedCubeSHA256: string;

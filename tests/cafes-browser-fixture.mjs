@@ -26,6 +26,8 @@ try {
     if (sampleId.startsWith('qm9_000014:') || sampleId.startsWith('qm9_000015:')) {
       const parity = await inspectBrowserCafesFieldParity({ sampleId, field, ...(index === null ? {} : { index }), indices: [0, 1] });
       parityResults.push({ sampleId: parity.sampleId, field: parity.field, sourceOrbitalIndex: parity.sourceOrbitalIndex,
+        sourceOrbitalOccupation: parity.sourceOrbitalOccupation, sourceSpin: parity.sourceSpin,
+        spinSemantics: parity.spinSemantics, fieldSemantics: parity.fieldSemantics,
         geometryFrameSHA256: parity.source.geometryFrameSHA256,
         gridComparisonSHA256: parity.parityEvidence.gridComparisonSHA256,
         gridDefinitionSHA256: parity.parityEvidence.gridDefinitionSHA256,

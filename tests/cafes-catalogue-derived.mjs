@@ -12,6 +12,11 @@ const results = [];
 for (const selection of selections) {
   const result = await inspectNativeCafesCatalogueField(selection);
   assert.equal(result.sourceOrbitalIndex, selection.index ?? null);
+  assert.equal(selection.field === 'rhf-mo' ? Number.isFinite(result.sourceOrbitalOccupation)
+    : result.sourceOrbitalOccupation === null, true);
+  assert.equal(result.sourceSpin, 0);
+  assert.equal(typeof result.spinSemantics, 'string');
+  assert.equal(typeof result.fieldSemantics, 'string');
   assert.ok(result.voxelCount >= 2 && result.voxelCount <= 35000);
   assert.match(result.derivedCubeSHA256, /^[a-f0-9]{64}$/);
   assert.ok(result.samples.every(s => Number.isFinite(s.value)));

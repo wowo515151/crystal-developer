@@ -11,6 +11,10 @@ for (const { sampleId, kind } of selections) {
   assert.ok(result.voxelCount >= 2 && result.voxelCount <= 35000);
   assert.ok(result.samples.every(s => Number.isFinite(s.value)));
   assert.equal(result.source.license, 'CC BY 4.0');
+  assert.equal(result.sourceSpin, 0);
+  assert.match(result.spinSemantics, /source spin=0/u);
+  assert.equal(result.sourceOrbitalOccupation, kind === 'rhf-mo' ? 2 : null);
+  assert.match(result.fieldSemantics, kind === 'rhf-mo' ? /source RHF spatial/u : /spin-summed unrelaxed CCSD/u);
   assert.equal(result.solverRun, false);
   const reply = JSON.parse(await dispatchCafesDerivedAgent(JSON.stringify({ protocolVersion: 1,
     requestId: 'cafes-derived-check', method: 'cafes.derived.inspect', arguments: [selection] })));

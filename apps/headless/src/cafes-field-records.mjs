@@ -27,13 +27,20 @@ export function validateCafesFieldSelection(s) {
     s.indices.every(i => Number.isSafeInteger(i) && i >= 0 && i < 35000) && new Set(s.indices).size === s.indices.length);
 }
 export function validateCafesFieldObservation(s, o) {
-  exact(o, ['kind','version','sampleId','field','source','method','basis','units','sourceOrbitalIndex','gridPolicy',
+  const legacyKeys = ['kind','version','sampleId','field','source','method','basis','units','sourceOrbitalIndex','gridPolicy',
     'effectiveMaxVoxels','representation','derivedCubeSHA256','dimensions','voxelCount','origin','axes','coordinateUnits',
-    'samples','scientificAccuracy','solverRun']);
+    'samples','scientificAccuracy','solverRun'];
+  const observedSemantics = Object.hasOwn(o ?? {}, 'sourceOrbitalOccupation');
+  exact(o, observedSemantics ? [...legacyKeys,'sourceOrbitalOccupation','fieldSemantics','sourceSpin','spinSemantics'] : legacyKeys);
   exact(o.source, ['moleculeId','doi','license','creators','notice','shardSHA256','extractionSHA256',
     'compressedPayloadSHA256','decodedPayloadSHA256','geometryFrameSHA256','ccsdArraySHA256']);
   check(o.kind === 'cafes-derived-field-observation' && o.version === 1 && o.sampleId === s.sampleId && o.field === s.field &&
     o.sourceOrbitalIndex === (s.field === 'rhf-mo' ? s.index : null) &&
+    (!observedSemantics || (o.sourceOrbitalOccupation === null || Number.isFinite(o.sourceOrbitalOccupation)) &&
+      (s.field === 'ccsd-density' ? o.sourceOrbitalOccupation === null : true) &&
+      typeof o.fieldSemantics === 'string' && o.fieldSemantics.length > 0 && o.fieldSemantics.length <= 256 &&
+      (o.sourceSpin === null || Number.isFinite(o.sourceSpin)) && typeof o.spinSemantics === 'string' &&
+      o.spinSemantics.length > 0 && o.spinSemantics.length <= 512) &&
     o.source.moleculeId === s.sampleId.split(':')[0] && o.source.doi === attribution.doi &&
     o.source.license === attribution.license && canonical(o.source.creators) === canonical(attribution.creators) &&
     o.source.notice === attribution.notice && o.source.shardSHA256 === CAFES_SHARD_SHA256 &&

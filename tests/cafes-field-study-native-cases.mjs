@@ -23,6 +23,9 @@ async function fixture() {
       extractionSHA256: await h('extraction'), compressedPayloadSHA256: await h('compressed'), decodedPayloadSHA256: await h('decoded'),
       geometryFrameSHA256: await h('frame'), ccsdArraySHA256: await h('density') },
     method: 'source RHF', basis: 'def2-SVP', units: 'bohr^-3/2', sourceOrbitalIndex: 1,
+    sourceOrbitalOccupation: 2,
+    fieldSemantics: 'source RHF spatial molecular-orbital amplitude; source occupation is supplied separately; no orbital-specific alpha/beta channel label',
+    sourceSpin: 0, spinSemantics: 'Source restricted RHF with source spin=0; source spatial MO coefficients, per-orbital alpha/beta labels not supplied.',
     gridPolicy: { spacingBohr: 0.45, marginBohr: 4.2, maxDimension: 36, maxVoxels: 35000 }, effectiveMaxVoxels: 35000,
     representation: 'derived CUBE UTF-8 from stored QH9 evaluator', derivedCubeSHA256: await h('no-cube'),
     dimensions: [2,2,2], voxelCount: 8, origin: [0,0,0], axes: [[1,0,0],[0,1,0],[0,0,1]],
@@ -43,6 +46,12 @@ async function document() {
 const envelope = (method, value) => JSON.stringify({ protocolVersion: 1, requestId: 'request:cafes-fixture', method, arguments: [value] });
 export async function runCafesFieldStudyNativeCases() {
   const record = await fixture(), doc = await document();
+  const legacy = clone(record);
+  for (const key of ['sourceOrbitalOccupation','fieldSemantics','sourceSpin','spinSemantics']) delete legacy.observation[key];
+  delete legacy.sha256;
+  legacy.sha256 = await hash(legacy);
+  const legacyRead = await inspectCafesFieldRecords([legacy]);
+  assert.equal(legacyRead.entries[0].status, 'integrity-checked-untrusted');
   const store = createOwnedProjectStore(new MemoryProjectBackend(), { hash: sha256Text, timestamp: () => new Date().toISOString() });
   const session = await WorkbenchProjectSession.open(store, record.projectId, 'Unverified CAFES fixture', doc);
   const saved = await session.appendAuthoredRecords(1, [record]);
