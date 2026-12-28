@@ -14,7 +14,7 @@
     },
     "planner": {
       "path": "packages/chains/src/molecular-compatibility.mjs",
-      "sha256": "98c74217f6b5199e55cb6a237443327f0be01c7a7930fe7f92df5aee075ff06d"
+      "sha256": "d2b32dd5e288c8332ccf86f7f8c6cf65c711db658370447949bd24c4d5c9681a"
     },
     "selectionValidator": {
       "path": "packages/chains/src/molecular-cohort-accounting.mjs",
@@ -30,7 +30,7 @@
     },
     "reporter": {
       "path": "scripts/report-molecular-compatibility-cohorts.mjs",
-      "sha256": "25e933dc015fc0a0c09350de42724aaef33e97b57bd982127e651a8cca4c3536"
+      "sha256": "beb71aa302c4099a5014e57520db25457d2369d3849a515340adea0da7e30b2a"
     }
   },
   "orderedCohorts": [
@@ -129,7 +129,7 @@
   ],
   "limitations": [
     "No CID, record label, query text, source value, or per-record row is included in this report.",
-    "Every existing retained-CID request is unavailable in the pinned summary; this is local summary coverage, not a claim that a provider has no matching record.",
+    "6 of 6 existing retained-CID requests are unavailable in the pinned summary; this is local summary coverage, not a claim that a provider has no matching record.",
     "The two textual query cohorts remain unsearched and are not mapped to CID requests.",
     "The holdout CID group is an accounting control only, not an independent scientific holdout.",
     "The retained summary has aggregate rights evidence only. No item-specific reuse permission, method eligibility, attempt, or completion is established."

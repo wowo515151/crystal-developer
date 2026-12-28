@@ -102,7 +102,7 @@ const report = {
     queryCount: group.queries.length, compatibilityRequests: 0, reason: 'QUERY_TEXT_IS_NOT_IDENTITY' })),
   limitations: [
     'No CID, record label, query text, source value, or per-record row is included in this report.',
-    'Every existing retained-CID request is unavailable in the pinned summary; this is local summary coverage, not a claim that a provider has no matching record.',
+    `${groups.reduce((total, group) => total + group.counts.dispositions.unavailable, 0)} of ${groups.reduce((total, group) => total + group.requestCount, 0)} existing retained-CID requests are unavailable in the pinned summary; this is local summary coverage, not a claim that a provider has no matching record.`,
     'The two textual query cohorts remain unsearched and are not mapped to CID requests.',
     'The holdout CID group is an accounting control only, not an independent scientific holdout.',
     'The retained summary has aggregate rights evidence only. No item-specific reuse permission, method eligibility, attempt, or completion is established.'

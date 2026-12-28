@@ -29,8 +29,16 @@ test('existing ordered molecular cohorts reproduce count-only SDK and headless r
       ineligible: 0, 'identity-conflict': 0, unsupported: 0, 'software-failure': 0, cancelled: 0, pending: 0 });
     assert.deepEqual(group.counts.firstFailures, { SOURCE_RECORD_UNAVAILABLE: 3 });
     assert.deepEqual(group.interfaces, ['sdk.planMolecularCompatibility', 'headless.molecular-compatibility.inspect']);
+    assert.equal(group.interfaces.length, 2, 'report denominator is SDK plus headless');
     assert.equal(group.sdkHeadlessParity, true);
   }
+  const requested = generated.orderedCohorts.reduce((total, group) => total + group.requestCount, 0);
+  const unavailable = generated.orderedCohorts.reduce((total, group) => total + group.counts.dispositions.unavailable, 0);
+  assert.ok(generated.limitations.includes(`${unavailable} of ${requested} existing retained-CID requests are unavailable in the pinned summary; this is local summary coverage, not a claim that a provider has no matching record.`));
+  const normalizeQuery = value => value.normalize('NFKC').trim().replace(/\s+/gu, ' ').toLocaleLowerCase('en-US');
+  const discoveryQueries = new Set(inventory.queryGroups[0].queries.map(query => normalizeQuery(query.text)));
+  assert.equal(inventory.queryGroups[1].queries.some(query => discoveryQueries.has(normalizeQuery(query.text))), false,
+    'holdout query text must not repeat discovery text, including case or whitespace variants');
   const text = JSON.stringify(generated);
   for (const group of inventory.retainedCIDBaseline.groups) {
     for (const record of group.records) assert.equal(text.includes(record.label), false);
