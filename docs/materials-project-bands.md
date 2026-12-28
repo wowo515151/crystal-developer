@@ -466,6 +466,16 @@ independent methods, physical phases, source authenticity, rights, or permission
 to reuse data. The receipt modes emit no raw record contents or paths, and
 supplied rights remain unverified evidence.
 
+For example, two slices can both select local point 1 at the same fractional
+coordinates. If their maps and independently checked point receipts identify
+original points 58 and 59, expect `sameSelection: true` and
+`sameMappedOccurrence: false`. Keep both path occurrences. Conversely, hold
+point 58 fixed and change the original site from 7 to 8 or the original
+orbital from 0 to 1 with corresponding checks. Both flags can then be true.
+Before comparing projections, look up the selected site and orbital in each
+slice’s source indices and compare the projector definitions. A point match
+alone cannot identify a projection entry or establish model equivalence.
+
 For support logs that need to confirm only whether each input group was
 inspectable, use the opt-in summary form:
 
