@@ -1,0 +1,49 @@
+# Periodic band source selection (CD064/067)
+
+This SDK/headless route exposes a fixed, offline source inventory for exact target IDs `JVASP-1002`, `JVASP-48`, `JVASP-5`, and `mp-149`. It is a source-selection and evidence-triage aid. It does not retrieve bytes, invoke a provider, validate energies, or admit a model.
+
+Use the CLI with `node scripts/inspect-periodic-band-sources.mjs source-first all` or select one exact target with `record-first mp-149`. The serialized agent method is `catalogue.periodic-band-source-selection`, protocol version 1, with one `{mode,targetId}` argument. `targetId: null` means inspect source choices across the four fixed target IDs. It does not mean formula matching.
+
+## Screened source evidence
+
+| Source | Evidence and terms | Why it is not enrolled |
+| --- | --- | --- |
+| Materials Cloud MC2D v3 | The archive description says band structures exist for a subset, and names CC BY 4.0. The MC2D index page describes 2,702 entries and exposes structure/property APIs. | No exact target membership or small member identity was established; orbital/site projections are not documented in the reviewed description. No bytes acquired. |
+| NTU published PROCAR excerpt | A university article page includes an indexed PROCAR image description with one k/band state and aggregate per-ion s/p/d rows. | The original PROCAR/EIGENVAL files are unavailable; this is one figure excerpt, not an enrolled band dataset. The page has no established reuse license. Calculation identity, site species, spin, and energy zero are unresolved. |
+| 2DMatPedia v3 | Its paper describes 2D structures and band-structure calculations and identifies a JSON collection. | Member-level reuse terms, target membership, and site/orbital projections were not established from the reviewed page. No bytes acquired. |
+| AFLOW band JSON | AFLOW documentation and examples expose band JSON. Its published terms restrict use to scientific, academic, and non-commercial purposes. | Project-use scope and per-site/orbital projection records are not established. No data acquired. |
+| Matbench Discovery | The v1 data-file record declares CC BY 4.0 and describes a crystal-stability benchmark with structures and energy/force/stress/moment data. | Not a documented k-resolved band or projection source. |
+| OMDB-GAP1 | Dataset description identifies a materials set and band-gap values. | Not a documented k-resolved band or projection source. |
+| QMOF | Reviewed download description lists geometries and scalar properties including gaps. | Not a documented k-resolved band or projection source. |
+| Materials Project API | Its electronic-structure documentation describes band-structure retrieval. | No authorized credential or exact locally supplied `mp-149` bytes are available. This route does not contact the API or request credentials. |
+
+The existing three JARVIS rows remain under their exact prior hold: article 12473168 / DOI `10.6084/m9.figshare.12473168.v1` has a DataCite CC-BY declaration but null Figshare license fields; member rights and redistribution are not established; archive members remain unopened. The prior storage-redirect failure applies only to file 23102750. The C and TiO2 directories remain uninspected. This route neither repeats that request nor exposes an archive-open action. The `mp-149` row has no supplied, digest-pinned local band input and no credential-backed acquisition.
+
+## Read-only use and limits
+
+Every result states `inputBytes: not-supplied`, `scientificValidation: not-performed`, and `admission: none`. Exact IDs are required; unknown IDs and extra fields fail. Source-first and record-first are display modes over the same fixed inventory. Neither mode grants a source license, proves a dataset member, validates structure/site order/method/spin, or establishes an independent energy-vector comparison.
+
+The inspector also returns digest-pinned published numeric screening anchors from `.runtime/cd067-published-anchor-facts-20261228-v1/observations.json` (SHA-256 `f75f6631b61e3ba3fc0ed05fbe127ebc3a3551ec7314a90a3009745b3c96e708`). This source data is separate from each source-selection row's status and is exposed as `publishedScreening`; the result always has `projectScore: null`, `scientificValidation: not-performed`, and `holdoutAdmission: none`.
+
+For Si targets `JVASP-1002` and `mp-149`, the inspector shows the cited Gamma/X/L level values and computes selected GW minus quoted-experiment differences in meV: Soininen GW-J40 `[-190, 20, -100]`; Kang GW-GPP `[-50, 160, 60]` for Gamma15c, X1c, L3c. L1c is excluded because two experimental alternatives are reported; X1c is distinct from the indirect minimum. A separate Qiao et al. orbital scalar anchor records total CBM PAO projectability `0.83` for 3s/3p and `0.99` for a regenerated pseudopotential adding 3d. The 0.16 difference is not a d fraction or individual-site weight. The referenced Materials Cloud archive member is 15.2 GiB and remains unopened.
+
+For `JVASP-5`, the inspector keeps the printed GW direct R gap (4.45 eV) separate from the Gamma-to-R indirect gap (3.34 eV); rounded R levels yield 4.46 eV. For `JVASP-48`, it reports the published graphite K valence-band separation (ARPES 0.71 ± 0.015 eV; GW 0.71 eV; LDA 0.62 eV). These are reference facts and screening arithmetic only.
+
+For the silicon context, the inspector also surfaces the NTU page's indexed PROCAR image description as partial printed facts. It reports 8 k-points, 16 bands, 2 ions; k-point 1 `(0.5, 0.5, 0.5)` with weight `0.125`; band 1 at `−3.53234595 eV`, occupation 2; and the printed aggregate s/p/d/total rows in thousandths of raw weight: ion 1 `[221, 13, 0, 234]`, ion 2 the same, printed sum `[442, 26, 0, 468]`. The EIGENVAL figure rounds to `−3.532346 eV`; displayed row and column totals agree. No spin, energy zero, per-m orbital values, ion species, or project score is inferred. The accompanying text says silicon primitive cell, but the EIGENVAL header says `Li32Si32`; prose says 40 k-points at weight `.025`, while both shown excerpts report 8 at `.125`. Those conflicts and unavailable original parent files block calculation identity and exact task binding. The remaining projection outside the printed channels is left unassigned. This is not an admitted example.
+
+Primary references screened:
+
+- [Materials Cloud MC2D index and REST/API description](https://mc2d.materialscloud.org/)
+- [B2FIND MC2D archive description and record-specific CC BY 4.0 declaration](https://b2find.eudat.eu/dataset/5f9d86f9-efae-52f6-8f0a-d82593fd5e8b)
+- [2DMatPedia paper and data-record reference](https://www.nature.com/articles/s41597-019-0097-3)
+- [AFLOW documentation and terms](https://www.aflowlib.org/documentation/)
+- [Matbench Discovery benchmark](https://matbench-discovery.materialsproject.org/) and [v1 data-file record with rights metadata](https://datasetcatalog.nlm.nih.gov/dataset?q=0000630956)
+- [OMDB dataset description](https://omdb.mathub.io/dataset/)
+- [QMOF data download description](https://docs.materialsproject.org/apps/explorer-apps/mof-explorer/downloading-the-data)
+- [Materials Project API examples, including silicon mp-149 band structures](https://docs.materialsproject.org/downloading-data/using-the-api/examples)
+- [Qiao et al., silicon PAO projectability](https://arxiv.org/pdf/2303.07877) and [the referenced Materials Cloud archive record](https://archive.materialscloud.org/records/jwgcf-wv697)
+- [NTU VASP article with PROCAR/EIGENVAL figures](https://www.cc.ntu.edu.tw/chinese/epaper/0047/20181220_4709.html)
+- [Scoped local NTU figure-fact observation](../.runtime/cd064-ntu-printed-projection-20261228-v1/state.json), SHA-256 `5791fa77ca91ee54e97adf7f5bfd8373bc89cc992bbbbbf0ecdf8aff890ae00`
+- [Independent compiled published anchor observations](../.runtime/cd067-published-anchor-facts-20261228-v1/observations.json) (digest above)
+
+Static adversarial coverage checks exact identity, unknown candidate rejection, added-field rejection, held-source status, and native/serialized-agent parity. These tests do not start a server or perform network access.
