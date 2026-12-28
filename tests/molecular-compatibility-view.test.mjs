@@ -1,7 +1,9 @@
 import { molecularQueryCoverage } from '../scripts/report-molecular-query-coverage.mjs';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { mountMolecularCompatibility } from '../apps/web/owned-workbench/molecular-compatibility-view.mjs';
 
 class Element {
@@ -27,7 +29,18 @@ function fixture() {
   return { field: key => host.querySelector('[data-molecular="' + key + '"]') };
 }
 
-const receiptText = readFileSync(new URL('../../.runtime/molecular-identity-structure-followup-20261226-v3/receipt.json', import.meta.url), 'utf8');
+function projectRuntimeText(relativePath) {
+  let directory = dirname(fileURLToPath(import.meta.url));
+  while (true) {
+    const path = resolve(directory, '.runtime', relativePath);
+    if (existsSync(path)) return readFileSync(path, 'utf8');
+    const parent = dirname(directory);
+    if (parent === directory) break;
+    directory = parent;
+  }
+  throw new Error('Pinned project-root PubChem evidence is unavailable.');
+}
+const receiptText = projectRuntimeText('molecular-identity-structure-followup-20261226-v3/receipt.json');
 
 test('workbench renders ordered record-first duplicates and item-specific rights failures from supplied receipt text', async () => {
   const view = fixture();
@@ -87,7 +100,7 @@ test('workbench accepts the caller-selected local receipt file with exact byte l
 // This checks DOM projection only. No file chooser or browser session is used.
 test('workbench keeps provider order for all returned candidates and checks reverse method pairs',async()=>{
   const report=await molecularQueryCoverage();
-  const prior=JSON.parse(readFileSync(new URL('../../.runtime/pubchem-name-discovery-final-20261226-v3/receipt.json',import.meta.url)));
+  const prior=JSON.parse(projectRuntimeText('pubchem-name-discovery-final-20261226-v3/receipt.json'));
   const selectors=prior.discovery.rows.flatMap(row=>row.cids);
   const selected=report.groups[0].rows.filter(row=>row.inspection);
   assert.equal(selectors.length,15);

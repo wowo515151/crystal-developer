@@ -1,0 +1,101 @@
+{
+  "schema": "crystaldeveloper.pubchem-item-evidence-intake-report@1",
+  "scope": "Private pinned receipt projected to aggregate metadata and exact record/method pins. No item identifiers or values are emitted.",
+  "referencePins": {
+    "retainedReceipt": {
+      "path": ".runtime/molecular-identity-structure-followup-20261226-v3/receipt.json",
+      "sha256": "8c32dd81e4c0e1167a03fe6f4ce6ebcf7192476ae732b3da013745fe8da64b4e",
+      "sourceCommit": "ec8b42078a0cbb4b42daf805cf8879a01eacc13c",
+      "bytes": 19725,
+      "records": 8
+    },
+    "trustRegistry": {
+      "path": "packages/chains/src/molecular-compatibility.mjs",
+      "sha256": "1174feb0c7c578a5ffdc1895b950e7537f4079d4fddcc9c1c47b735c4cf90142",
+      "storage": "versioned-inline-first-party-registry",
+      "schema": "crystaldeveloper.pubchem-item-trust-registry@1",
+      "version": 1,
+      "entryCount": 0,
+      "productionPermittedEntries": 0,
+      "limitations": [
+        "No item-specific reviewed permission evidence is present.",
+        "No production record, field, or method use is admitted."
+      ]
+    },
+    "planner": {
+      "path": "packages/chains/src/molecular-compatibility.mjs",
+      "sha256": "1174feb0c7c578a5ffdc1895b950e7537f4079d4fddcc9c1c47b735c4cf90142"
+    },
+    "sdk": {
+      "path": "packages/sdk/src/molecular-compatibility.mjs",
+      "sha256": "b64810bddd5fbbd90dc89dc006c5dff5c7443527cf5959c4f2c69bec74dc6e4a"
+    },
+    "agent": {
+      "path": "packages/sdk/src/molecular-compatibility-agent.mjs",
+      "sha256": "654d450cb22570aa30bea85a5b7dc6b4a70d5d04a1a27b4d95811892701d2f51"
+    },
+    "headless": {
+      "path": "apps/headless/commands/molecular-compatibility.mjs",
+      "sha256": "cae1d0302bb4f3464c51ff78cfe7304e9c86dc61158f81b50ddb51a80ae22d17"
+    }
+  },
+  "aggregate": {
+    "distinctRecords": 8,
+    "dimensions": {
+      "3d": 7,
+      "2d": 1,
+      "unknown": 0
+    },
+    "methods": 2,
+    "uniqueRecordMethodPairs": 16,
+    "directions": {
+      "recordFirstPairs": 16,
+      "methodFirstPairs": 16,
+      "parity": true
+    },
+    "productionPermittedPairs": 0,
+    "firstFailureCounts": {
+      "SOURCE_RIGHTS_UNASSESSED": 16
+    },
+    "independentMethodSupportReasons": {
+      "REQUIRED_DIMENSION_UNAVAILABLE": 2,
+      "RETAINED_ISOMERIC_SMILES_ABSENT": 8,
+      "RETAINED_SDF_BODY_ABSENT": 8
+    },
+    "chemicalMetadata": {
+      "ion": {
+        "neutral": 0,
+        "ion": 0,
+        "unknown": 8
+      },
+      "openShell": {
+        "present": 0,
+        "absent": 0,
+        "unknown": 8
+      },
+      "stereoisomer": {
+        "present": 0,
+        "absent": 0,
+        "unknown": 8
+      },
+      "fragment": {
+        "present": 0,
+        "absent": 0,
+        "unknown": 8
+      }
+    }
+  },
+  "controls": {
+    "productionRegistryPermittedEntries": 0,
+    "metadataOnlySyntheticControl": "tested-separately",
+    "scientificAdmission": false,
+    "execution": "not-run",
+    "providerAction": "none"
+  },
+  "limitations": [
+    "All eight retained rows lack item-specific reviewed permission entries; the old receipt is unchanged.",
+    "The private receipt retains field-presence bits but not property values; ion, open-shell, stereoisomer and fragment remain unknown.",
+    "The 2D record and absent retained SDF/SMILES bodies produce independent unsupported-method reasons.",
+    "Synthetic metadata controls are not production records, rights evidence, method admission or scientific qualification."
+  ]
+}

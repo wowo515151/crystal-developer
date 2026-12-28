@@ -80,6 +80,30 @@ first failure for the retained rows is `SOURCE_RIGHTS_UNASSESSED`; a caller
 cannot change that by supplying rights fields in a request. No row is marked
 permitted, method eligible, attempted, completed, or scientifically admitted.
 
+The planner also carries a version 1 first-party item trust registry in the
+same pinned compatibility module. It currently has zero production entries.
+A future permission entry must bind one exact CID, one exact SDF or property
+record digest, one exact field, one exact method use, and a separately pinned
+first-party review evidence path and digest. Request fields and provider-wide
+notices cannot add an entry. The old receipt remains byte-for-byte unchanged.
+
+`itemEvidence` reports permission first failures separately from independent
+method-input gaps. The eight retained records form sixteen record/method
+pairs: zero are permitted; all sixteen first fail
+`SOURCE_RIGHTS_UNASSESSED`. The missing 2D dimension, absent raw SDF bodies,
+and absent retained isomeric SMILES are listed independently. Charge,
+open-shell state, stereoisomer status and fragment status remain `unknown` because
+the receipt stores field-presence flags, not the property values or source
+structure bodies. The metadata classifier has a synthetic positive control,
+but its result is marked `metadata-only-control` and always has
+`productionAdmission: false`.
+
+The aggregate evidence is recorded in
+[`pubchem-item-evidence-intake-20261228.json`](verification/pubchem-item-evidence-intake-20261228.json).
+It contains the pinned receipt and source hashes, counts, and reason totals;
+it omits identifiers and record values. The reporter reads the private pinned
+receipt from its fixed project-root runtime path and emits only that aggregate.
+
 The planner copies each ordered request ID and selector from own data properties
 before awaiting receipt verification. Sparse arrays and accessor-backed request
 fields are rejected without calling their getters, so later caller mutation

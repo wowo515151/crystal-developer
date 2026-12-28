@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { planMolecularCompatibility, retainedMolecularSample } from '../packages/sdk/src/molecular-compatibility.mjs';
 
@@ -16,6 +17,22 @@ function pinned(path,expected) {
   const bytes=readFileSync(new URL(path,import.meta.url));
   assert.equal(createHash('sha256').update(bytes).digest('hex'),expected);
   return bytes.toString('utf8');
+}
+
+function pinnedProjectRuntime(path,expected) {
+  let directory=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+  while(true) {
+    const candidate=resolve(directory,'..',path);
+    if(existsSync(candidate)) {
+      const bytes=readFileSync(candidate);
+      assert.equal(createHash('sha256').update(bytes).digest('hex'),expected);
+      return bytes.toString('utf8');
+    }
+    const parent=dirname(directory);
+    if(parent===directory) break;
+    directory=parent;
+  }
+  throw new Error('Pinned PubChem runtime receipt is unavailable.');
 }
 
 async function compare(receiptText,direction,selectors) {
@@ -65,8 +82,8 @@ function totals(rows,methods) {
 
 export async function molecularQueryCoverage(){
   const fixture=JSON.parse(pinned('../'+inventoryPath,inventoryDigest));
-  const prior=JSON.parse(pinned('../../'+queryPath,queryDigest));
-  const receiptText=pinned('../../'+retainedMolecularSample.path,retainedMolecularSample.sha256);
+  const prior=JSON.parse(pinnedProjectRuntime(queryPath,queryDigest));
+  const receiptText=pinnedProjectRuntime(retainedMolecularSample.path,retainedMolecularSample.sha256);
   const {cohort}=JSON.parse(receiptText);
   const {discovery}=prior;
   assert.equal(prior.custody.sourcePathPins['.source/'+inventoryPath],inventoryDigest);

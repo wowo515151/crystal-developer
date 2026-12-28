@@ -12,6 +12,90 @@ const methods = Object.freeze([
   Object.freeze({ id: 'openchemlib-mmff94', requiresDimension: 3, requiredInput: 'retained-isomeric-smiles' })
 ]);
 const fail = code => { throw Object.assign(new Error(code), { code }); };
+// This versioned, first-party registry is the sole rights allowlist. Entries
+// require exact CID, record digest, field, use, and evidence path and digest.
+// It intentionally has no production permissions until such evidence exists.
+const pubchemItemTrustRegistry = Object.freeze({
+  schema: 'crystaldeveloper.pubchem-item-trust-registry@1', version: 1,
+  entries: Object.freeze([]),
+  limitations: Object.freeze(['No item-specific reviewed permission evidence is present.',
+    'No production record, field, or method use is admitted.'])
+});
+const methodFields = Object.freeze({
+  'pair-distance-histogram@1': Object.freeze({ field: 'sdf.rawText', recordKind: 'sdf' }),
+  'openchemlib-mmff94': Object.freeze({ field: 'properties.SMILES', recordKind: 'properties' })
+});
+const exactRecord = value => value && typeof value === 'object' && !Array.isArray(value);
+const exactDigest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+const exactId = value => typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,159}$/.test(value);
+function validRegistry() {
+  if (pubchemItemTrustRegistry.schema !== 'crystaldeveloper.pubchem-item-trust-registry@1' ||
+      pubchemItemTrustRegistry.version !== 1 || !Array.isArray(pubchemItemTrustRegistry.entries)) fail('TRUST_REGISTRY');
+  const seen = new Set();
+  for (const entry of pubchemItemTrustRegistry.entries) {
+    if (!exactRecord(entry) || Object.keys(entry).sort().join(',') !== 'cid,evidenceId,evidencePath,evidenceSHA256,field,recordKind,recordSHA256,use' ||
+        !/^[1-9]\d{0,9}$/.test(entry.cid) || !exactDigest(entry.recordSHA256) || !exactId(entry.evidenceId) ||
+        typeof entry.evidencePath !== 'string' || !/^docs\/verification\/[A-Za-z0-9_.\/-]{1,200}$/.test(entry.evidencePath) ||
+        entry.evidencePath.split('/').includes('..') || !exactDigest(entry.evidenceSHA256) || !Object.hasOwn(methodFields, entry.use) ||
+        entry.field !== methodFields[entry.use].field || entry.recordKind !== methodFields[entry.use].recordKind)
+      fail('TRUST_REGISTRY');
+    const key = [entry.cid, entry.recordKind, entry.recordSHA256, entry.field, entry.use].join('\u0000');
+    if (seen.has(key)) fail('TRUST_REGISTRY');
+    seen.add(key);
+  }
+}
+validRegistry();
+
+function pinnedUse(record, method) {
+  const binding = methodFields[method?.id];
+  if (!binding || !record || record.source !== 'pubchem' || !/^[1-9]\d{0,9}$/.test(record.cid ?? '')) return false;
+  const recordSHA256 = binding.recordKind === 'sdf' ? record.sdf?.sha256 : record.properties?.sha256;
+  return exactDigest(recordSHA256) && pubchemItemTrustRegistry.entries.some(entry => entry.cid === record.cid &&
+    entry.recordKind === binding.recordKind && entry.recordSHA256 === recordSHA256 && entry.field === binding.field && entry.use === method.id);
+}
+
+/** Caller rights fields are ignored; only exact first-party registry pins count. */
+export function reviewedPubChemItemUse(record, method) {
+  return pinnedUse(record, method)
+    ? Object.freeze({ permitted: true, status: 'exact-reviewed-registry-match', reason: null })
+    : Object.freeze({ permitted: false, status: 'not-reviewed', reason: 'SOURCE_RIGHTS_UNASSESSED' });
+}
+
+export function pubchemMethodSupportReasons(record, method) {
+  if (!record) return Object.freeze(['SOURCE_RECORD_UNAVAILABLE']);
+  const reasons = [];
+  if (record.sdf?.dimension !== method.requiresDimension) reasons.push('REQUIRED_DIMENSION_UNAVAILABLE');
+  if (method.requiredInput === 'retained-sdf-body' && typeof record.sdf?.rawText !== 'string') reasons.push('RETAINED_SDF_BODY_ABSENT');
+  if (method.requiredInput === 'retained-isomeric-smiles' && typeof record.properties?.values?.SMILES !== 'string')
+    reasons.push('RETAINED_ISOMERIC_SMILES_ABSENT');
+  return Object.freeze(reasons);
+}
+
+const ternary = value => value === true ? 'present' : value === false ? 'absent' : 'unknown';
+/** Metadata-only classifier; it cannot grant source rights or scientific admission. */
+export function classifyPubChemMetadata(metadata) {
+  const descriptor = key => {
+    const value = exactRecord(metadata) ? Object.getOwnPropertyDescriptor(metadata, key) : undefined;
+    return value && Object.hasOwn(value, 'value') ? value.value : undefined;
+  };
+  const charge = descriptor('charge');
+  const ion = Number.isSafeInteger(charge) && Math.abs(charge) <= 1000 ? (charge === 0 ? 'neutral' : 'ion') : 'unknown';
+  const openShell = ternary(descriptor('openShell'));
+  const stereoisomer = ternary(descriptor('stereoisomer'));
+  const fragment = ternary(descriptor('fragment'));
+  const unsupported = ternary(descriptor('unsupported'));
+  const positive = ion === 'neutral' && openShell === 'absent' && stereoisomer === 'absent' && fragment === 'absent' &&
+    unsupported === 'absent';
+  return Object.freeze({ ion, openShell, stereoisomer, fragment, unsupported,
+    metadataControl: positive ? 'positive-metadata-control' : 'not-positive-metadata-control',
+    scope: 'metadata-only-control', productionAdmission: false });
+}
+
+export function pubchemItemTrustRegistrySummary() {
+  return Object.freeze({ schema: pubchemItemTrustRegistry.schema, version: pubchemItemTrustRegistry.version,
+    entryCount: pubchemItemTrustRegistry.entries.length, productionPermittedEntries: pubchemItemTrustRegistry.entries.length,
+    limitations: pubchemItemTrustRegistry.limitations });
+}
 const own = (v, k) => Object.hasOwn(v, k);
 function dataValue(value, key, code) {
   const descriptor = value && (typeof value === 'object' || typeof value === 'function')
@@ -59,14 +143,50 @@ async function readRetainedReceipt(text) {
 function firstFailure(record, method) {
   if (!record) return 'SOURCE_RECORD_UNAVAILABLE';
   if (!record.identityMatched) return 'SOURCE_IDENTITY_UNMATCHED';
-  // The retained receipt is aggregate provenance; it contains no item-specific
-  // reuse decision. Never promote its global notice into permission.
-  if (!record.rights || record.rights.status !== 'permitted') return 'SOURCE_RIGHTS_UNASSESSED';
+  if (!reviewedPubChemItemUse(record, method).permitted) return 'SOURCE_RIGHTS_UNASSESSED';
   if (record.sdf.status !== 'captured') return 'SOURCE_DATA_UNAVAILABLE';
-  if (record.sdf.dimension !== method.requiresDimension) return 'REQUIRED_DIMENSION_UNAVAILABLE';
-  if (method.requiredInput === 'retained-sdf-body' && typeof record.sdf.rawText !== 'string') return 'RETAINED_SDF_BODY_ABSENT';
-  if (method.requiredInput === 'retained-isomeric-smiles' && typeof record.properties?.values?.SMILES !== 'string') return 'RETAINED_ISOMERIC_SMILES_ABSENT';
+  const unsupported = pubchemMethodSupportReasons(record, method);
+  if (unsupported.length) return unsupported[0];
   return null;
+}
+
+function countStatus(values, allowed) {
+  return Object.fromEntries(allowed.map(status => [status, values.filter(value => value === status).length]));
+}
+
+function itemEvidenceFor(pairs, records) {
+  const support = {}, failures = {};
+  let permitted = 0;
+  for (const pair of pairs) {
+    if (!pair.record) {
+      support.SOURCE_RECORD_UNAVAILABLE = (support.SOURCE_RECORD_UNAVAILABLE ?? 0) + 1;
+      const first = firstFailure(pair.record, pair.method) ?? 'none';
+      failures[first] = (failures[first] ?? 0) + 1;
+      continue;
+    }
+    const review = reviewedPubChemItemUse(pair.record, pair.method);
+    if (review.permitted) permitted++;
+    for (const reason of pubchemMethodSupportReasons(pair.record, pair.method))
+      support[reason] = (support[reason] ?? 0) + 1;
+    const first = firstFailure(pair.record, pair.method) ?? 'none';
+    failures[first] = (failures[first] ?? 0) + 1;
+  }
+  const metadata = records.map(record => classifyPubChemMetadata({
+    charge: record.properties?.values?.Charge,
+    openShell: record.properties?.values?.OpenShell,
+    stereochemistry: record.properties?.values?.Stereochemistry,
+    fragment: record.properties?.values?.Fragment
+  }));
+  return Object.freeze({ scope: 'versioned-first-party-item-registry-and-retained-metadata',
+    requestedPairs: pairs.length, retainedRecordMethodPairs: pairs.filter(pair => pair.record).length,
+    productionPermittedPairs: permitted,
+    firstFailureCounts: Object.freeze(failures), independentSupportReasons: Object.freeze(support),
+    metadata: Object.freeze({ ion: Object.freeze(countStatus(metadata.map(row => row.ion), ['neutral','ion','unknown'])),
+      openShell: Object.freeze(countStatus(metadata.map(row => row.openShell), ['present','absent','unknown'])),
+    stereoisomer: Object.freeze(countStatus(metadata.map(row => row.stereoisomer), ['present','absent','unknown'])),
+      fragment: Object.freeze(countStatus(metadata.map(row => row.fragment), ['present','absent','unknown'])),
+      unsupported: Object.freeze(countStatus(metadata.map(row => row.unsupported), ['present','absent','unknown'])) }),
+    metadataOnly: true, scientificAdmission: false, execution: 'not-run' });
 }
 
 /** Read-only planner. Both navigation directions call this same record/method predicate. */
@@ -96,7 +216,7 @@ export async function planMolecularCompatibility(receiptText, options = {}) {
       const eligible = pairs.filter(pair => pair.firstFailure === null);
       return { requestId, selector, recordCid: selector, retrieved: Boolean(record), dimension: record?.sdf?.dimension ?? null,
         parsed: false, identity: record?.identityMatched ? 'matched' : record ? 'conflict' : 'not-checked', eligible: eligible.length > 0,
-        permitted: Boolean(record?.rights?.status === 'permitted'), attempted: false, completed: false,
+        permitted: Boolean(record && methods.some(method => reviewedPubChemItemUse(record, method).permitted)), attempted: false, completed: false,
         disposition: record && record.identityMatched ? 'ineligible' : record ? 'identity-conflict' : 'unavailable',
         firstFailure: pairs.find(pair => pair.firstFailure)?.firstFailure ?? null, methods: pairs };
     }
@@ -105,7 +225,7 @@ export async function planMolecularCompatibility(receiptText, options = {}) {
     const pairs = records.map(record => ({ recordCid: record.cid, firstFailure: firstFailure(record, method) }));
     const eligible = pairs.filter(pair => pair.firstFailure === null);
     return { requestId, selector, methodId: selector, retrieved: false, parsed: false, dimension: null, identity: 'not-checked',
-      eligible: eligible.length > 0, permitted: records.some(record => record.rights?.status === 'permitted'), attempted: false,
+      eligible: eligible.length > 0, permitted: records.some(record => reviewedPubChemItemUse(record, method).permitted), attempted: false,
       completed: false, disposition: eligible.length > 0 ? 'pending' : 'ineligible',
       firstFailure: pairs.find(pair => pair.firstFailure)?.firstFailure ?? 'NO_COMPATIBLE_RECORD', records: pairs };
   });
@@ -119,16 +239,37 @@ export async function planMolecularCompatibility(receiptText, options = {}) {
   const uniqueSourceRecords = new Set(rows.flatMap(row => row.retrieved && row.recordCid ? [row.recordCid] :
     Array.isArray(row.records) ? row.records.map(item => item.recordCid) : []));
   const uniqueSourceRecordCount = uniqueSourceRecords.size;
+  const selectedPairs = [];
+  const selectedRecords = new Map();
+  if (direction === 'record-first') {
+    for (const row of rows) {
+      if (row.disposition === 'duplicate' || row.disposition === 'cancelled') continue;
+      const record = byCid.get(row.selector) ?? null;
+      if (record) selectedRecords.set(record.cid, record);
+      for (const method of methods) selectedPairs.push({ record, method });
+    }
+  } else {
+    const seenMethods = new Set();
+    for (const row of rows) {
+      if (row.disposition === 'duplicate' || row.disposition === 'cancelled') continue;
+      const method = methodById.get(row.selector);
+      if (!method || seenMethods.has(method.id)) continue;
+      seenMethods.add(method.id);
+      for (const record of records) { selectedRecords.set(record.cid, record); selectedPairs.push({ record, method }); }
+    }
+  }
   return Object.freeze({ schema: 'crystaldeveloper.molecular-compatibility@1', direction,
     evidence: { status: 'retained-summary-only', source: 'PubChem', receiptPath: retainedMolecularSample.path,
       receiptSHA256: retainedMolecularSample.sha256, sourceCommit: retainedMolecularSample.sourceCommit,
       providerRecordsReturned: records.length, distinctSourceRecords: new Set(records.map(row => row.cid)).size,
       rawSdfBodiesRetained: records.filter(row => typeof row.sdf.rawText === 'string').length,
-      itemSpecificRightsPermitted: records.filter(row => row.rights?.status === 'permitted').length,
+      itemSpecificRightsPermitted: records.filter(record => methods.some(method => reviewedPubChemItemUse(record, method).permitted)).length,
+      itemTrustRegistry: pubchemItemTrustRegistrySummary(),
       scientificAdmission: false },
     accounting: { ...accounting, returned: rows.filter(row => row.retrieved).length,
       parsed: rows.filter(row => row.parsed).length, uniqueSourceRecordCount, permitted: rows.filter(row => row.permitted).length,
-      methodEligible: rows.filter(row => row.eligible).length, attempted: 0, completed: 0 }, rows,
+      methodEligible: rows.filter(row => row.eligible).length, attempted: 0, completed: 0 },
+    itemEvidence: itemEvidenceFor(selectedPairs, [...selectedRecords.values()]), rows,
     methods, execution: 'not-run', authority: 'none' });
 }
 
