@@ -169,18 +169,20 @@ export class ResearchImportStaging {
         try { projectId = this.createHandle(); } catch { fail('DEPENDENCY_UNAVAILABLE'); }
       }
       if (!identifierValue(projectId)) fail('DEPENDENCY_UNAVAILABLE');
+      this.#active();
       let restored: RestoreResult;
       try { restored = validateRestoreResult(await this.restore(text, projectId, controller.signal), projectId); }
       catch (error) {
         if (error instanceof ResearchImportStagingError) throw error;
-        if (controller.signal.aborted || this.#closed || (error as { code?: unknown })?.code === 'CANCELLED') fail('CANCELLED');
         const code = (error as { code?: unknown })?.code;
-        if (code === 'DEPENDENCY_UNAVAILABLE' || code === 'REVISION_CONFLICT' || code === 'RESOURCE_LIMIT') fail(code);
+        // Once storage has started, abort is a request, not proof of rollback.
+        // The store can commit before losing its acknowledgement.
+        if (code === 'CANCELLED' || code === 'DEPENDENCY_UNAVAILABLE' ||
+          code === 'REVISION_CONFLICT' || code === 'RESOURCE_LIMIT') fail(code);
+        if (code === 'STORAGE_UNAVAILABLE' || controller.signal.aborted) fail('DEPENDENCY_UNAVAILABLE');
         fail('VALIDATION_FAILED');
       }
-      // A successful restore may have committed before close aborted the signal.
-      // Report that committed result; cancellation is enforced by the restore
-      // precommit gate and by the failure path above.
+      // A committed restore keeps its acknowledgement even after close.
       return { ...restored, transferSHA256: digest, transferBytes: stage.expectedBytes };
     } finally {
       this.#controllers.delete(controller); this.#release(handle, stage);

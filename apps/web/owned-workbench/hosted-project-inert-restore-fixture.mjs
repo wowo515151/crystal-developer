@@ -86,6 +86,35 @@ try {
     (await store.open(originalId)).project.revision === original.project.revision &&
     document.getElementById('project-id').value === originalId, 'ABSENT');
 
+  // Simulate a dropped acknowledgement after durable success, then withdraw
+  // the view before the rejected storage promise reaches the staging service.
+  let unconfirmedId;
+  NativeIndexedDbProjectBackend.prototype.compareAndSwap = async function (...args) {
+    const committed = await cas.apply(this, args);
+    if (committed && args[1] === null && args[0] !== originalId) {
+      unconfirmedId = args[0];
+      part('cancel').click();
+      throw Error('Fixture lost the storage acknowledgement.');
+    }
+    return committed;
+  };
+  try {
+    part('restore').click();
+    await wait(() => part('status').textContent.includes('Restore not confirmed') ||
+      part('status').textContent.includes('Restore cancelled before commit') ||
+      part('status').textContent.includes('Committed as a new project'));
+  } finally { NativeIndexedDbProjectBackend.prototype.compareAndSwap = cas; }
+  check(unconfirmedId && unconfirmedId !== pendingId && part('open').disabled &&
+    part('status').textContent.includes('Restore not confirmed') &&
+    part('status').textContent.endsWith('Target: ' + unconfirmedId), 'CANCEL');
+  await backend.close();
+  backend = new NativeIndexedDbProjectBackend();
+  store = createOwnedProjectStore(backend, { hash: sha256Text, timestamp: () => new Date().toISOString() });
+  const unconfirmed = await store.open(unconfirmedId);
+  check(unconfirmed.durability === 'indexeddb' &&
+    JSON.stringify(unconfirmed.project.revisions) === JSON.stringify(original.project.revisions) &&
+    document.getElementById('project-id').value === originalId && part('open').disabled, 'IDENTITY');
+
   const writeChunk = ResearchImportStaging.prototype.writeImportChunk, offsets = [];
   ResearchImportStaging.prototype.writeImportChunk = function (request) { offsets.push(request.offsetUTF16); return writeChunk.call(this, request); };
   try {
@@ -170,7 +199,7 @@ try {
     && rightsResult.replayBlockers.includes('RIGHTS_EVIDENCE_MISSING') && !rightsResult.executed
     && !rightsResult.replayPerformed && (await store.open(rightsResult.projectId)).project.revision === rightsResult.revision, 'RIGHTS');
   report = { ok: true, explicitInspectRestoreOpen: true, durableReopen: true, inert: true, unchangedOriginal: true,
-    stagedMultiChunk: true, utf8: true, cancelNoCommit: true, pendingWriteRolledBack: true, stagingLimits: true,
+    stagedMultiChunk: true, utf8: true, cancelNoCommit: true, pendingWriteRolledBack: true, lostAcknowledgementIdentified: true, stagingLimits: true,
     tamper: true, collision: true, pack: true, schema: true, cancel: true, noMutation: true, namedRights: true };
 } catch (error) { report = { ok: false, phase, code: codes.includes(error?.code) ? error.code : 'UNCLASSIFIED' }; }
 finally { if (backend) await backend.close(); }

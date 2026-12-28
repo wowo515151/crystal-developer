@@ -159,9 +159,9 @@
     },
     {
       "path": "apps/headless/src/research-import-staging.ts",
-      "gitBlob": "1c6443c4af29ea26e1b5a887020e0d5653ed2eb1",
-      "sha256": "fc82e7428477a9dc0b2a8d99d2cec8bd6babfc3e4a596e5c8e88efb1d042155b",
-      "bytes": 12406
+      "gitBlob": "0292b050819bbd9bf06a10c0d2d1a2f4a1a89469",
+      "sha256": "acd6e9aff0e15f22d4c17587da9b92aaf0af0000f67cb89986b1815938461426",
+      "bytes": 12442
     },
     {
       "path": "apps/headless/src/retained-chain-evidence.ts",
@@ -2787,8 +2787,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "f76a7502d42dabb85fbb40cd1bfadee82c1004e3",
-      "sha256": "e03525e688f6b86ef68cdcc38899d8f9b9e73f2b38384685558ded338dfbe7cf",
+      "gitBlob": "07a739c02f5793fba8248e8f26d40a4478e52674",
+      "sha256": "bbc27df942e28a3bc5cd567bd97e6e6456d6f17eaa28a2355e300baad116dffb",
       "bytes": 73171
     },
     {

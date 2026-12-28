@@ -24,7 +24,7 @@ try {
   check(digest(process.env.PROFILE_SHA256) && sha(profileBytes) === process.env.PROFILE_SHA256, 'PROFILE_PIN');
   const profile = JSON.parse(profileBytes);
   check(profile.version === 1 && profile.scope === 'project-inert-restore'
-    && profile.files.length === 439 && profile.assets.length === 23, 'PROFILE_SCOPE');
+    && profile.files.length === 440 && profile.assets.length === 23, 'PROFILE_SCOPE');
   for (const item of [...profile.files, ...profile.assets])
     check(digest(item.sha256) && sha(readFileSync(item.path)) === item.sha256, 'SOURCE_PIN');
   const manifest = JSON.parse(readFileSync('scripts/owned-workbench-manifest.json', 'utf8'));
@@ -110,6 +110,7 @@ try {
     && report.unchangedOriginal === true && report.tamper === true && report.collision === true
     && report.pack === true && report.schema === true && report.cancel === true && report.noMutation === true
     && report.stagedMultiChunk === true && report.utf8 === true && report.cancelNoCommit === true && report.pendingWriteRolledBack === true
+    && report.lostAcknowledgementIdentified === true
     && report.stagingLimits === true && report.namedRights === true, 'FIXTURE');
   result = { sourceCommit: expected, probeId: probe, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
     profileSHA256: sha(profileBytes), buildManifestSHA256: built.manifestSHA256, buildFiles: built.files,

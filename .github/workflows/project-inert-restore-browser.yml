@@ -30,8 +30,8 @@ jobs:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
           GITHUB_TOKEN: ${{ github.token }}
-          PROFILE_SHA256: b306e5001366dad542460208eb97c213bf3547f99a330b02af04cc8449235013
-          RUNNER_SHA256: b9553c09eda353a8aaa2bdc6821ece9d4cf71d1a2429849067fc72a8aa88fca0
+          PROFILE_SHA256: cd1c59900814c06d37e90dd1771dcc497c3ae269a35fe444db2a4bb9c85853a5
+          RUNNER_SHA256: b33fc5e1c1d1422da9658f8ec561311bc0d6e55302c1936b589f7e71fb28da1e
         shell: bash
         run: |
           set -euo pipefail
@@ -114,7 +114,7 @@ jobs:
           unset NODE_OPTIONS NODE_PATH
           node="$RUNNER_TOOL_CACHE/node/24.22.3/x64/bin/node"
           [[ -x "$node" && "${ImageVersion:-}" == 20261129.29.1 ]]
-            if "$node" --experimental-strip-types --test tests/projects/project-import-cancellation.test.mjs tests/projects/package-native-dependency-binding.test.mjs tests/projects/research-package.test.mjs tests/projects/research-package-zip.test.mjs >/dev/null 2>&1; then
+            if "$node" --experimental-strip-types --test tests/projects/research-import-staging.test.mjs tests/projects/project-import-cancellation.test.mjs tests/projects/package-native-dependency-binding.test.mjs tests/projects/research-package.test.mjs tests/projects/research-package-zip.test.mjs >/dev/null 2>&1; then
               echo NATIVE_PACKAGE_CAPABILITY_PASSED
           else
               echo NATIVE_PACKAGE_CAPABILITY_FAILED
@@ -125,7 +125,7 @@ jobs:
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
           PROBE_ID: ${{ inputs.probe_id }}
-          PROFILE_SHA256: b306e5001366dad542460208eb97c213bf3547f99a330b02af04cc8449235013
+          PROFILE_SHA256: cd1c59900814c06d37e90dd1771dcc497c3ae269a35fe444db2a4bb9c85853a5
         shell: bash
         run: |
           set -euo pipefail

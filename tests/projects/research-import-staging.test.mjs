@@ -195,3 +195,46 @@ test('a committed restore is reported even if the session closes before its resp
   assert.equal(result.replayPerformed, false);
   assert.equal(result.transferSHA256, digest(text));
 });
+
+test('a lost acknowledgement after close leaves the commit uncertain and prevents retry',async()=>{
+  const stored=new Map();
+  const { service }=fixture({restore:async (text,projectId,signal)=>{
+    stored.set(projectId,text);
+    service.close();
+    assert.equal(signal.aborted,true);
+    throw Object.assign(Error('private host failure'),{code:'STORAGE_UNAVAILABLE'});
+  }});
+  const text='inert receipt',staged=start(service,text);
+  await write(service,staged.handle,text);
+  await assert.rejects(service.importResearchPackage({handle:staged.handle,newProjectId:'project:lost'}),error=>
+    error.code==='DEPENDENCY_UNAVAILABLE' && !error.message.includes('private host failure'));
+  assert.equal(stored.get('project:lost'),text);
+  await rejectsCode(service.importResearchPackage({handle:staged.handle}),'CANCELLED');
+  assert.equal(stored.size,1);
+});
+
+test('closing the adapter cannot disguise a conflict or a non-specific storage failure as a rollback',async()=>{
+  for(const [failure,expected] of [[{code:'REVISION_CONFLICT'},'REVISION_CONFLICT'],
+    [{code:'RESOURCE_LIMIT'},'RESOURCE_LIMIT'],[Error('lost reply'),'DEPENDENCY_UNAVAILABLE'],
+    [{code:'CANCELLED'},'CANCELLED']]){
+    const {service}=fixture({restore:async()=>{
+      service.close();
+      throw failure;
+    }});
+    const text='opaque',staged=start(service,text);
+    await write(service,staged.handle,text);
+    await rejectsCode(service.importResearchPackage({handle:staged.handle}),expected);
+  }
+});
+
+test('close while allocating the destination stops before the restore callback',async()=>{
+  let calls=0;
+  const {service,restored}=fixture({createHandle:()=>{
+    if(++calls===2)service.close();
+    return 'queue:'+calls;
+  }});
+  const text='candidate',staged=start(service,text);
+  await write(service,staged.handle,text);
+  await rejectsCode(service.importResearchPackage({handle:staged.handle}),'CANCELLED');
+  assert.equal(restored.length,0);
+});
