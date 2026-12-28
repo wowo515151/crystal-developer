@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "sourceBase": "d7afa461e9238e7f9772eb351c842bf6f96c86af",
+  "sourceBase": "0c290b268dfff5b939a4c6ddfec6bc93d836a6b8",
   "scope": "owned-workbench-stock-chrome-boot",
   "buildManifestSHA256": {
-    "withOpenChemLib": "579afdf06fbbe5095df113c093b2c56009865d977d5079169a028ea76341e278",
-    "withoutOpenChemLib": "a61aec5370100d132c22420b8625c49553a3c497d2665febee8d4c88edf7f8de"
+    "withOpenChemLib": "314126c7ca7ea280b0d9a94229e18360495979de1b775e2f0c96c6a8f21396c6",
+    "withoutOpenChemLib": "0f3348436762570f323c50135f599bed4547c7c23cfc257fd0d31248058621ed"
   },
   "files": [
     {
@@ -441,9 +441,9 @@
     },
     {
       "path": "apps/web/owned-workbench/band-slice-view.mjs",
-      "gitBlob": "2a6a3e26887d8460283b416b4dd773287678374a",
-      "sha256": "f4d02e9f3d96bd367aad16e121a35ec69053a494c8f04fd184d1080c2dded894",
-      "bytes": 20304
+      "gitBlob": "66075a866299d5260ac02150b7e2d2f4921b704c",
+      "sha256": "eb1ebd171c525e881f86394cbfe62ec9edcbdb6083ac1cbdddc6e2d3db13304c",
+      "bytes": 21127
     },
     {
       "path": "apps/web/owned-workbench/cod-crystal-lookup.mjs",
@@ -2379,9 +2379,9 @@
     },
     {
       "path": "packages/sdk/src/materials-project-band-custody.mjs",
-      "gitBlob": "007ee4863399717761964e07b719ef67f2a791f3",
-      "sha256": "26d3dd347793b15860802533b0c21a09345260f9936af0ee4f690a1d59a126b5",
-      "bytes": 15290
+      "gitBlob": "65e4119682015425f502f8f9101b3a0358a7b39c",
+      "sha256": "11ba07e4d6b5144ffe1716d7729ecfc0f281f7ccc01da7b2c6c5820d33b3fe6b",
+      "bytes": 16879
     },
     {
       "path": "packages/sdk/src/materials-project-band-pair.mjs",
@@ -2601,8 +2601,8 @@
     },
     {
       "path": "scripts/owned-workbench-manifest.json",
-      "gitBlob": "328af26233be6dda19149868371737d79c1b8836",
-      "sha256": "b207295d0aef1f975a628d8594edd13a56cc1d0fbe56d797ddc9b03030cff68f",
+      "gitBlob": "7cdb118740080dd4ccae2e7945412e495191926e",
+      "sha256": "e8793445f07921c54cf70c640c9561c505e7134018423da0080bd759b632c93f",
       "bytes": 73339
     },
     {
