@@ -38,3 +38,9 @@ To inspect a saved export from a fresh process run `node apps/headless/commands/
 3. The sealed native research package as UTF-8, up to 2 MiB.
 
 Keep both custody and current sources outside the archive. The command verifies package integrity, history and proposal consistency. It prints the atom count and inert status flags. It accepts no path arguments. A damaged archive or a custody mismatch leaves standard output empty. A valid review still requires separate scientific assessment.
+
+## Check native IndexedDB in a browser
+
+From the source directory with Node 24, run `node scripts/serve-molecular-storage-check.mjs`. Open the printed loopback URL in a regular browser tab. Select **Save test review**, then **Reload and reopen**. After the new document loads, select **Reopen saved review**. The success message requires a committed IndexedDB transaction, a fresh store and session, a verified two-atom map, a rejected coordinate edit, and whole-project permission checks around in-memory sealing. A memory fallback withholds success.
+
+The server reads a fixed first-party module list once, strips TypeScript with Node and serves those modules on a new loopback port for eight minutes. It blocks external connections with a content security policy. No login, profile changes, file picker, provider, solver or network dependency is required. The fixture uses a randomly named test database and keeps caller pins separately in tab storage. Both contain synthetic data only. Reloading the tab tests a new document on the same origin. It gives no assurance of profile retention after browser exit, quota eviction or disk loss.
