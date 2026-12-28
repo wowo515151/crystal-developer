@@ -1,5 +1,6 @@
 import { inspectMaterialsProjectBands } from '../../../packages/sdk/src/materials-project-bands.mjs';
 import { reviewProjectionOrder } from '../../../packages/sdk/src/materials-project-projection-order.mjs';
+import { inspectProjectionOrderPair } from '../../../packages/sdk/src/materials-project-band-pair.mjs';
 import { object, parseJSON } from '../../../packages/imports/src/json.ts';
 
 async function readFile(file, limit) {
@@ -52,27 +53,43 @@ function render(read, value) {
 export function mountBandSlice(root) {
   const read = name => root.querySelector('[data-band="' + name + '"]');
   const axes = ['spin','band','point','site','orbital'];
-  let loaded, pending, savedURL;
+  let loaded, lastInput, firstPhase, pending, savedURL, pairPending;
 
   function clearResult() {
     pending?.abort();
     pending = undefined;
+    pairPending?.abort();
+    pairPending = undefined;
     if (savedURL) URL.revokeObjectURL(savedURL);
     savedURL = undefined;
     read('save').hidden = true;
     read('save').removeAttribute('href');
     read('result').hidden = true;
+    read('keep').hidden = true;
+    read('compare').disabled = true;
+    read('pair').textContent = '';
+    lastInput = undefined;
     for (const key of ['energy','projection','comparison','order','trace']) read(key).textContent = '';
   }
 
   function reset() {
     clearResult();
     loaded = undefined;
+    lastInput = undefined;
     read('identity').textContent = '';
     read('axes').hidden = true;
     for (const name of axes) read(name).replaceChildren();
     read('load').disabled = !read('slice').files.length || !read('receipt').files.length;
     read('status').textContent = read('load').disabled ? 'Choose both files.' : 'Ready to inspect the selection file.';
+  }
+
+  function clearFirst() {
+    pairPending?.abort();
+    pairPending = undefined;
+    firstPhase = undefined;
+    read('first').textContent = '';
+    read('compare').disabled = true;
+    read('pair').textContent = '';
   }
 
   function showAxes(value, sourceText) {
@@ -97,6 +114,7 @@ export function mountBandSlice(root) {
     else if (!loaded) return;
     clearResult();
     const request = pending = new AbortController();
+    read('compare').disabled = true;
     read('status').textContent = 'Checking the slice and selection…';
     try {
       let input = loaded;
@@ -124,6 +142,9 @@ export function mountBandSlice(root) {
         expected:{...input.expected,inspectionSHA256:value.inspectionSHA256}, selection:value.selection
       });
       render(read,value);
+      lastInput = input;
+      read('keep').hidden = false;
+      read('compare').disabled = !firstPhase;
       const guidance = {
         'energy-only': 'Energy-only slice; no site projection order is available.',
         'missing-source-checks': 'Projection order is undetermined because independent source checks are missing.',
@@ -142,8 +163,11 @@ export function mountBandSlice(root) {
         ' · ' + value.selection.spin + '. Values use the supplied calculation only.' +
         (input.expected.inspectionSHA256 ? ' Saved selection matches.' : '') +
         (read('save').hidden ? ' Saving is unavailable for this selection.' : '');
+      read('compare').disabled = !firstPhase || !lastInput;
     } catch (error) {
       if (request.signal.aborted) return;
+      lastInput = {readFailure:error.code || 'VALIDATION_FAILED'};
+      read('compare').disabled = !firstPhase;
       read('status').textContent = error.code==='STALE_SELECTION'
         ? 'The selection conflicts with the slice or its independent checks. Restore the pinned selection or change the receipt.'
         : 'Check the UTF-8 slice, file sizes, spin channels and selection format.';
@@ -155,7 +179,52 @@ export function mountBandSlice(root) {
   read('load').addEventListener('click',()=>inspect(true));
   read('clear').addEventListener('click',()=>{
     read('slice').value = read('receipt').value = '';
+    clearFirst();
     reset();
+  });
+  read('keep').addEventListener('click',()=>{
+    if (!lastInput) return;
+    pairPending?.abort();
+    pairPending = undefined;
+    firstPhase = { ...lastInput, expected:{...lastInput.expected}, selection:{...lastInput.selection} };
+    read('first').textContent = 'First phase kept in this page memory: ' +
+      firstPhase.expected.materialId + ' · task ' + firstPhase.expected.taskId +
+      ' · kept inspected selection ' + JSON.stringify(firstPhase.selection) +
+      '. It is not saved or exported.';
+    read('compare').disabled = !lastInput;
+    read('pair').textContent = '';
+  });
+  read('removefirst').addEventListener('click',clearFirst);
+  read('compare').addEventListener('click',async()=>{
+    if (!firstPhase || !lastInput) return;
+    pairPending?.abort();
+    const request = pairPending = new AbortController();
+    read('compare').disabled = true;
+    read('pair').textContent = 'Checking both phase selections…';
+    try {
+      const result = await inspectProjectionOrderPair([firstPhase,lastInput],request.signal);
+      if (request.signal.aborted || pairPending!==request) return;
+      const describe = (name,phase,input) => {
+        if (phase.status!=='inspected') return name + ': unavailable (' + phase.code + ').';
+        const point=input.expected.sourcePoint;
+        const original=point ? point.spin + ' · band ' + point.bandIndex + ' · point ' + point.kIndex
+          : 'not independently pinned';
+        return name + ' (' + input.expected.materialId + ' · task ' + input.expected.taskId +
+          ', original point ' + original + ', ' +
+          (name==='Kept first phase'?'kept inspected selection ':'current local selection ') +
+          JSON.stringify(input.selection) + '): ' + phase.value.orderCheck;
+      };
+      read('pair').textContent = describe('Kept first phase',result.phases[0],firstPhase) + ' · ' +
+        describe('Current phase',result.phases[1],lastInput) +
+        ' Projection-order diagnostics only; they do not establish independent calculations, source authenticity, reuse rights, phase identity, or physical value agreement.';
+    } catch {
+      if (!request.signal.aborted) read('pair').textContent = 'Pair inspection could not be completed.';
+    } finally {
+      if (pairPending===request) {
+        pairPending = undefined;
+        read('compare').disabled = !firstPhase || !lastInput;
+      }
+    }
   });
   reset();
 }

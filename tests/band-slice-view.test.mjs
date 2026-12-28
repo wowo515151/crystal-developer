@@ -308,3 +308,65 @@ test('projection order follows the current point and never reuses a cleared resu
   ui.clear.events.click();
   assert.equal(ui.order.textContent,'');
 });
+
+test('keeps a first inspected phase in memory and compares its selection with a second energy-only phase',async t=>{
+  const ui=panel(t), first=files();
+  await supply(ui,first);
+  await ui.keep.events.click();
+  assert.match(ui.first.textContent,/kept inspected selection/);
+  assert.match(ui.first.textContent,/not saved or exported/);
+  const second=files(false), data=JSON.parse(second.sourceText);
+  Object.assign(data,{materialId:'mp-302',taskId:'mp-991122',sampling:'uniform',sourceSHA256:sha('second phase')});
+  second.sourceText=JSON.stringify(data);
+  Object.assign(second.receipt.expected,{materialId:data.materialId,taskId:data.taskId,
+    structureSHA256:data.structureSHA256,exportSHA256:sha(second.sourceText)});
+  ui.slice.files=[file(second.sourceText)];
+  ui.receipt.files=[file(JSON.stringify(second.receipt))];
+  ui.slice.events.change();
+  assert.equal(ui.compare.disabled,true);
+  await ui.load.events.click();
+  assert.match(ui.projection.textContent,/energy only/i);
+  await ui.compare.events.click();
+  assert.match(ui.pair.textContent,/original point not independently pinned/);
+  assert.match(ui.pair.textContent,/Kept first phase .*kept inspected selection/);
+  assert.match(ui.pair.textContent,/Current phase .*current local selection/);
+  assert.match(ui.pair.textContent,/energy-only/);
+  assert.match(ui.pair.textContent,/do not establish independent calculations/);
+  assert.match(ui.first.textContent,/mp-149/);
+  ui.removefirst.events.click();
+  assert.equal(ui.first.textContent,'');
+  assert.equal(ui.pair.textContent,'');
+  assert.equal(ui.compare.disabled,true);
+});
+
+test('a failed second inspection leaves the first usable and fences a removed comparison',async t=>{
+  const ui=panel(t), first=files();
+  await supply(ui,first);
+  await ui.keep.events.click();
+  const second=files(false);
+  await supply(ui,{...second,receipt:first.receipt});
+  assert.match(ui.first.textContent,/mp-149/);
+  assert.equal(ui.result.hidden,true);
+  assert.equal(ui.compare.disabled,false);
+  await ui.compare.events.click();
+  assert.match(ui.pair.textContent,/Kept first phase .*missing-source-checks/);
+  assert.match(ui.pair.textContent,/Current phase: unavailable \(STALE_SELECTION\)/);
+  const late=ui.compare.events.click();
+  ui.removefirst.events.click();
+  await late;
+  assert.equal(ui.pair.textContent,'');
+  assert.equal(ui.first.textContent,'');
+});
+
+test('clear files and result also discards the locally retained first phase',async t=>{
+  const ui=panel(t);
+  await supply(ui,files());
+  await ui.keep.events.click();
+  assert.match(ui.first.textContent,/First phase kept/);
+  ui.clear.events.click();
+  assert.equal(ui.first.textContent,'');
+  assert.equal(ui.pair.textContent,'');
+  assert.equal(ui.compare.disabled,true);
+  assert.equal(ui.slice.files.length,0);
+  assert.equal(ui.receipt.files.length,0);
+});
