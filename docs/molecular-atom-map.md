@@ -26,3 +26,15 @@ From the source root run `node apps/headless/commands/molecular-atom-map.mjs pre
 Use the native adapter in `apps/headless/src/molecular-atom-map-project.mjs`. Pass the open session, selection, artifact, `{projectId,revision,reviewSHA256}` and a current-selection callback to `saveMolecularMapReview`. Retain the returned record digest outside the project. An in-memory acknowledgement requires portable export before closing. A superseded selection can still have an acknowledged write.
 
 Call `exportMolecularMapPackage(session, selection, {projectId,revision,reviewSHA256,recordSHA256}, isSelected, allowExport, signal)`. The host checks whole-project authority at preparation and immediately before release. Export reopens the sealed result against the external review and row pins before release. Hold the resulting package pin outside the sealed file. The rest of a project can contain private data. Retain the exact exported revision and package digest separately. Call `inspectMolecularMapPackage(text, selection, {projectId,revision,reviewSHA256,recordSHA256,packageSHA256})` with the sealed project and current ordered sources. Reopen checks the exact append in the retained revision history, the current row and the host pins. A missing base revision, later gap, duplicate, removal or replacement withholds the result. Unrelated edits can follow the saved review. Inspection leaves the archive inert. No review grants permission, scientific admission, execution or automatic selection.
+
+## Recheck after closing
+
+Call `readMolecularMapReview(session, selection, {projectId,revision,reviewSHA256,recordSHA256}, isSelected, signal)` on an open project. This reads its backing store again and checks the selected revision and its review history. Show a warning whenever `portableCopyRequired` is true. A memory-only project needs an exported copy before closing. The returned storage status describes this particular read. If an update falls back to memory after a backend failure, another store can still see the earlier persisted revision. Export the current session before closing it.
+
+To inspect a saved export from a fresh process run `node apps/headless/commands/molecular-atom-map.mjs inspect-package`. Write three parts to standard input in order.
+
+1. A single JSON line of the separately saved export pins (projectId, revision, reviewSHA256, recordSHA256, packageSHA256). Maximum 1,024 bytes before LF or CRLF.
+2. The current ordered selection as one JSON line, up to 1 MiB before LF or CRLF.
+3. The sealed native research package as UTF-8, up to 2 MiB.
+
+Keep both custody and current sources outside the archive. The command verifies package integrity, history and proposal consistency. It prints the atom count and inert status flags. It accepts no path arguments. A damaged archive or a custody mismatch leaves standard output empty. A valid review still requires separate scientific assessment.

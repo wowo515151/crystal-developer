@@ -1,3 +1,6 @@
+import { mkdtempSync, readFileSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -5,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { prepareMolecularMapReview, reopenMolecularMapReview, dispatchMolecularMapAgent }
   from '../packages/sdk/src/molecular-atom-map.mjs';
-import { exportMolecularMapPackage, saveMolecularMapReview, inspectMolecularMapPackage } from '../apps/headless/src/molecular-atom-map-project.mjs';
+import { readMolecularMapReview, exportMolecularMapPackage, saveMolecularMapReview, inspectMolecularMapPackage } from '../apps/headless/src/molecular-atom-map-project.mjs';
 import { canonical } from '../packages/imports/src/json.ts';
 import { createOwnedProjectStore, ownedProjectSchemaPins } from '../packages/projects/src/owned-project-contracts.ts';
 import { MemoryProjectBackend } from '../packages/projects/src/store.ts';
@@ -207,4 +210,119 @@ test('intervening unrelated changes preserve review while dropping and reinserti
   const restored=await seal(session);
   await assert.rejects(inspectMolecularMapPackage(restored.text,selection,
     {...pins,revision:5,packageSHA256:restored.packageSHA256}),{code:'STALE_ATOM_MAP_REVIEW'});
+});
+
+test('live readback agrees with reopened evidence and refuses a changed project or cancelled operation',async()=>{
+  const session=await sessionFor(),selection=fixture();
+  const {artifact,reviewSHA256}=await prepareMolecularMapReview(selection);
+  const saved=await saveMolecularMapReview(session,selection,artifact,{projectId,revision:1,reviewSHA256},()=>true);
+  const pins={projectId,revision:2,reviewSHA256,recordSHA256:saved.recordSHA256};
+  const second=await WorkbenchProjectSession.open(session.store,projectId,'Reopen',session.document);
+  const pending=readMolecularMapReview(second,selection,pins,()=>true);
+  const original=structuredClone(selection);
+  selection.reference.coordinates.values.reverse();
+  const checked=await pending;
+  assert.equal(checked.durability,'memory');
+  assert.equal(checked.portableCopyRequired,true);
+  assert.equal(checked.unsaved,true);
+  assert.equal(checked.imported,false);
+  assert.equal(checked.executed,false);
+  assert.equal(checked.permissionStatus,'not-assessed');
+  assert.deepEqual(checked.artifact,artifact);
+  await assert.rejects(readMolecularMapReview(second,selection,pins,()=>true),{code:'STALE_ATOM_MAP_REVIEW'});
+  await assert.rejects(readMolecularMapReview(second,original,pins,()=>true,AbortSignal.abort()),{name:'AbortError'});
+  let selected=true;
+  const stale=readMolecularMapReview(second,original,pins,()=>selected);
+  selected=false;
+  await assert.rejects(stale,{code:'STALE_PROJECT'});
+  await session.appendAuthoredRecords(2,[{kind:'unrelated-edit'}],()=>true);
+  await assert.rejects(readMolecularMapReview(second,original,pins,()=>true),{code:'STALE_PROJECT'});
+  assert.equal(second.state.project.revision,2);
+});
+
+test('a separately started command verifies saved archive bytes and emits only a support summary',async()=>{
+  const session=await sessionFor(),selection=fixture();
+  const {artifact,reviewSHA256}=await prepareMolecularMapReview(selection);
+  const saved=await saveMolecularMapReview(session,selection,artifact,{projectId,revision:1,reviewSHA256},()=>true);
+  const pins={projectId,revision:2,reviewSHA256,recordSHA256:saved.recordSHA256};
+  const copy=await exportMolecularMapPackage(session,selection,pins,()=>true,()=>true);
+  const dir=mkdtempSync(join(tmpdir(),'crystal-review-'));
+  const archive=join(dir,'fixture.json');
+  try {
+    writeFileSync(archive,copy.text,{encoding:'utf8',flag:'wx',mode:0o600});
+    const readback=readFileSync(archive);
+    assert.equal(hash(readback),hash(copy.text));
+    const line=JSON.stringify(copy.pins);
+    const ordered=JSON.stringify(selection);
+    const inspect=(custody,current,bytes=readback)=>cli('inspect-package',Buffer.concat([
+      Buffer.from(custody+'\r\n'+current+'\n'),bytes
+    ]));
+    const result=inspect(line,ordered);
+    assert.equal(result.status,0,result.stderr);
+    assert.equal(result.stderr,'');
+    const output=JSON.parse(result.stdout);
+    assert.deepEqual(output,{schema:'molecular-map-package-check@1',state:copy.report.state,atomCount:2,
+      imported:false,executed:false,automaticSelection:false,scientificAdmission:false,authority:'none',
+      resumeAllowed:false,permissionStatus:'not-assessed'});
+    assert.doesNotMatch(result.stdout,/private-|mapping|coordinates|history|SHA256|project:|[a-f0-9]{64}/);
+    const mismatch=structuredClone(selection);
+    mismatch.candidate.recordId='foreign-sample';
+    for(const rejection of [
+      inspect(JSON.stringify({...copy.pins,recordSHA256:hash('stale')}),ordered),
+      inspect(line,JSON.stringify(mismatch)),
+      inspect(line.replace('{','{"revision":1,'),ordered),
+      inspect(line,ordered,readback.subarray(0,readback.length-50)),
+      inspect(line,ordered,Buffer.from([0xc0,0xaf])),
+      inspect(line,ordered,Buffer.alloc(2097153))
+    ]){
+      assert.equal(rejection.status,1);
+      assert.equal(rejection.stdout,'');
+      assert.match(rejection.stderr,/^MOLECULAR_MAP_REJECTED (VALIDATION_FAILED|RESOURCE_LIMIT)\s*$/);
+    }
+  } finally {
+    unlinkSync(archive);
+    rmdirSync(dir);
+  }
+});
+
+test('an unacknowledged write stays in the originating store and the portable package survives its loss',async()=>{
+  const session=await sessionFor(),selection=fixture();
+  const {artifact,reviewSHA256}=await prepareMolecularMapReview(selection);
+  const backend=session.store.backend;
+  const before=await backend.get(projectId);
+  backend.compareAndSwap=async()=>{throw Error('fixture quota');};
+  const saved=await saveMolecularMapReview(session,selection,artifact,{projectId,revision:1,reviewSHA256},()=>true);
+  const pins={projectId,revision:2,reviewSHA256,recordSHA256:saved.recordSHA256};
+  assert.equal(saved.accepted,'unsaved-memory');
+  assert.equal(await backend.get(projectId),before);
+  const current=await readMolecularMapReview(session,selection,pins,()=>true);
+  assert.equal(current.unsaved,true);
+  assert.equal(current.portableCopyRequired,true);
+  const frozenCopy=await exportMolecularMapPackage(session,selection,pins,()=>true,()=>true);
+  const coldStore=createOwnedProjectStore(backend,{hash:async text=>hash(text),timestamp:()=>new Date().toISOString()});
+  const cold=await WorkbenchProjectSession.open(coldStore,projectId,'Cold reopen',session.document);
+  assert.equal(cold.state.project.revision,1);
+  assert.equal(cold.document.authoredRecords.length,0);
+  await assert.rejects(readMolecularMapReview(cold,selection,pins,()=>true),{code:'STALE_PROJECT'});
+  const portable=await inspectMolecularMapPackage(frozenCopy.text,selection,frozenCopy.pins);
+  assert.deepEqual(portable.artifact,artifact);
+  assert.equal(portable.imported,false);
+  assert.equal(cold.state.project.revision,1);
+  assert.equal(await backend.get(projectId),before);
+});
+
+test('a backend read error preserves the caller view and emits no new authority',async()=>{
+  const session=await sessionFor(),selection=fixture();
+  const {artifact,reviewSHA256}=await prepareMolecularMapReview(selection);
+  const saved=await saveMolecularMapReview(session,selection,artifact,{projectId,revision:1,reviewSHA256},()=>true);
+  const pins={projectId,revision:2,reviewSHA256,recordSHA256:saved.recordSHA256};
+  const state=session.state, backend=session.store.backend;
+  const get=backend.get.bind(backend);
+  backend.get=async()=>{throw Error('unavailable');};
+  await assert.rejects(readMolecularMapReview(session,selection,pins,()=>true),{code:'STORAGE_UNAVAILABLE'});
+  assert.equal(session.state,state);
+  backend.get=get;
+  const check=await readMolecularMapReview(session,selection,pins,()=>true);
+  assert.equal(check.authority,'none');
+  assert.deepEqual(check.artifact,artifact);
 });

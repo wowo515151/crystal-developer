@@ -65,9 +65,41 @@ export async function inspectMolecularMapPackage(text,selection,raw,signal) {
   const store=createOwnedProjectStore(new MemoryProjectBackend(),{hash:sha256Text,timestamp:()=>new Date().toISOString()});
   const opened=await inspectProjectResearchPackageArtifacts(text,store.services,sha256Text);
   signal?.throwIfAborted();
-  const history=opened.original.revisions, latest=history.at(-1);
-  requireReview(opened.manifest.integrity.sha256===packageSHA256 && opened.original.id===projectId &&
-    opened.original.revision===revision && latest?.revision===revision,'STALE_PROJECT');
+  requireReview(opened.manifest.integrity.sha256===packageSHA256,'STALE_PROJECT');
+  const review=await verifyHistory(opened.original,captured,{projectId,revision,reviewSHA256,recordSHA256},signal);
+  return freeze({...review,packageSHA256});
+}
+
+/** Inspect the saved project without serializing other project content. A
+ * freshly opened backend snapshot must still describe the selected revision. */
+export async function readMolecularMapReview(session,selection,raw,isSelected,signal) {
+  signal?.throwIfAborted();
+  const {projectId,revision,reviewSHA256}=custody(raw);
+  const {recordSHA256}=object(raw,['projectId','revision','reviewSHA256','recordSHA256']);
+  hash(recordSHA256);
+  const captured=captureSelection(selection);
+  const selected=session.state.project;
+  function current(){
+    signal?.throwIfAborted();
+    requireReview(isSelected()===true && session.state.project===selected &&
+      selected.id===projectId && selected.revision===revision,'STALE_PROJECT');
+  }
+  current();
+  const opened=await session.store.open(projectId);
+  current();
+  const saved=opened.project;
+  requireReview(saved.id===projectId && saved.revision===revision &&
+    saved.revisions.length===selected.revisions.length && saved.revisions.every((entry,index)=>
+      entry.revision===selected.revisions[index].revision && entry.hash===selected.revisions[index].hash),'STALE_PROJECT');
+  const review=await verifyHistory(saved,captured,{projectId,revision,reviewSHA256,recordSHA256},signal);
+  current();
+  return freeze({...review,durability:opened.durability,unsaved:opened.unsaved,
+    portableCopyRequired:opened.unsaved || opened.durability==='memory'});
+}
+
+async function verifyHistory(project,captured,{projectId,revision,reviewSHA256,recordSHA256},signal) {
+  const history=project.revisions, latest=history.at(-1);
+  requireReview(project.id===projectId && project.revision===revision && latest?.revision===revision,'STALE_PROJECT');
   const rows=claims(latest.document.authoredRecords,reviewSHA256);
   requireReview(rows.length===1);
   const row=object(rows[0],['kind','projectId','baseRevision','reviewSHA256','artifact','sha256']);
@@ -92,7 +124,7 @@ export async function inspectMolecularMapPackage(text,selection,raw,signal) {
   }
   const report=await reopenMolecularMapReview(captured,row.artifact,reviewSHA256,signal);
   signal?.throwIfAborted();
-  return freeze({...report,projectId,revision,recordSHA256,packageSHA256,imported:false,
+  return freeze({...report,projectId,revision,recordSHA256,imported:false,
     resumeAllowed:false,permissionStatus:'not-assessed'});
 }
 
