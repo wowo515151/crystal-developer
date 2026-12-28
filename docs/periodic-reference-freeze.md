@@ -216,9 +216,25 @@ minimum minus valence maximum, preserving negative overlaps. For each edge
 it wraps each fractional coordinate difference across the periodic boundary
 and compares the largest absolute component to the frozen fractional limit.
 This measures coordinate agreement for a declared representative. Equivalent
-valleys may need a separate symmetry review. A direct gap requires its own
-same-point search evidence. The two independently located edges alone cannot
-establish it. Search provenance and physical qualification remain open.
+valleys may need a separate symmetry review. Search provenance and physical qualification remain open.
+
+### Compare the minimum direct gap
+
+Include `directMinimum` inside each `edgeEvidence` before freezing the reference
+payload and pinning predictions. Its value is a fractional reciprocal triple
+such as `[0.125, 0.125, 0.125]` identifying a row of that search. Supply the
+reference in its original frame and the prediction in the retained frame.
+Use the same two band indices and spin as the declared extrema. The reader
+subtracts the valence energy from the conduction energy **in that one row**.
+It rejects a claimed minimum if another search or requested vector has a
+smaller separation on those bands. A contradictory reference withholds that
+material. A contradictory candidate withholds its edge comparison.
+
+Read `edgeComparison.directGap` for the two separations, signed error and
+frozen direct-gap limit. The representative locations are compared separately
+under `locations.directMinimum`. A one-sided declaration withholds the direct
+comparison. Omitting both keeps the earlier report shape. A finite search
+can contradict a minimum without proving that the global minimum was found.
 
 ### Read the residuals
 

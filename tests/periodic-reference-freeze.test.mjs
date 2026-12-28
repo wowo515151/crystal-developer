@@ -196,6 +196,60 @@ replay('compares by frozen coordinate without fitting and keeps unpaired positio
   assert.equal(compareBandDeclarations(request).pooledByState,null);
 });
 
+test('same-point search separates direct and indirect gaps and rejects smaller competing gaps',async()=>{
+  const input=predictionControl(physicalManifestText);
+  const source=input.reference.observations[0], candidate=input.predictions[0];
+  const reference=source.edgeEvidence;
+  // All path rows have a 5 eV separation. The search has a 3 eV indirect
+  // gap and a 4 eV direct minimum at a separately supplied point.
+  for (const row of source.pointEnergies) row.bandEnergiesEV=[-2,3];
+  reference.valenceMaximum.fractionalReciprocal=reference.searchEvidence[0].fractionalReciprocal=[0.213,0,0];
+  reference.searchEvidence[0].bandEnergiesEV=[-1,3];
+  reference.searchEvidence[1].bandEnergiesEV=[-2,2];
+  candidate.points=structuredClone(source.pointEnergies);
+  reseal(input.reference);
+  candidate.lockSHA256=source.lockSHA256;
+  const evidence=candidate.edgeEvidence=structuredClone(reference);
+  const read=()=>{
+    input.expectedPredictionsSHA256=bandEvidenceSHA256(input.predictions);
+    return compareBandDeclarations(input).materials[0];
+  };
+  evidence.directMinimum=[0.213,0,0];
+  assert.equal(read().edgeComparison.directGap.reason,'missing-reference-direct-minimum');
+  reference.directMinimum=[0.213,0,0];
+  assert.equal(read().paired,0);
+  reseal(input.reference);
+  candidate.lockSHA256=source.lockSHA256;
+  delete evidence.directMinimum;
+  assert.equal(read().edgeComparison.directGap.reason,'missing-candidate-direct-minimum');
+  evidence.directMinimum=[0.213,0,0];
+  assert.equal(read().edgeComparison.directGap.errorEV,0);
+  evidence.directMinimum=[0.5,0,0];
+  assert.ok(read().edgeComparison.reasons.includes('invalid-direct-minimum'));
+  evidence.directMinimum=[0.125,0.125,0.125];
+  evidence.searchEvidence[1].bandEnergiesEV[0]=-1.5;
+  const comparison=read().edgeComparison;
+  const reply=await wire({operation:'compare-declarations',request:input});
+  assert.deepEqual(reply.value.materials[0].edgeComparison,comparison);
+  assert.equal(reply.value.requested,39);
+  assert.equal(comparison.indirectGap.errorEV,0);
+  assert.deepEqual(comparison.directGap,{referenceEV:4,candidateEV:3.5,errorEV:-0.5,limitEV:0.2,withinFrozenLimit:false});
+  assert.equal(comparison.locations.directMinimum.withinFrozenLimit,false);
+  evidence.directMinimum=[0.213,0,0];
+  assert.ok(read().edgeComparison.reasons.includes('direct-minimum-bound-conflict'));
+  evidence.directMinimum=[0.341,0,0];
+  assert.ok(read().edgeComparison.reasons.includes('missing-direct-search-vector'));
+  evidence.directMinimum=[0.125,0.125,0.125];
+  candidate.points.find(row=>row.fractionalReciprocal.some(x=>x!==0)).bandEnergiesEV=[-1,2];
+  assert.ok(read().edgeComparison.reasons.includes('direct-minimum-bound-conflict'));
+  reference.directMinimum=[0.341,0,0];
+  reseal(input.reference);
+  candidate.lockSHA256=source.lockSHA256;
+  const missing=read();
+  assert.equal(missing.paired,0);
+  assert.ok(missing.rows.every(row=>row.exclusions.includes('missing-direct-search-vector')));
+});
+
 test('separate extrema support indirect gap and periodic location checks only for complete aligned windows',async()=>{
   const input=predictionControl(physicalManifestText);
   const source=input.reference.observations[0], candidate=input.predictions[0];

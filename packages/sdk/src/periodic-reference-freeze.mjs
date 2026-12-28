@@ -197,9 +197,19 @@ function mapPoint(axes,source) {
   });
 }
 
+// Keep the two states at one occurrence. No interpolation or fit to the path.
+function directSeparation(edge,lock,values) {
+  const upper=values[edge.conductionMinimum.bandIndex-lock.firstBand];
+  const lower=values[edge.valenceMaximum.bandIndex-lock.firstBand];
+  const gap=upper-lower;
+  if (!Number.isFinite(gap)) fail();
+  return gap;
+}
+
 function edgeReasons(edge,lock,energies,id) {
   if (edge===null) return ['missing-independent-extrema'];
-  if (!exact(edge,'conductionMinimum,searchEvidence,valenceMaximum') &&
+  if (!exact(edge,'conductionMinimum,directMinimum,searchEvidence,valenceMaximum') &&
+      !exact(edge,'conductionMinimum,searchEvidence,valenceMaximum') &&
       !exact(edge,'conductionMinimum,valenceMaximum')) return ['invalid-edge-records'];
   const reasons=[];
   const search=edge.searchEvidence;
@@ -224,7 +234,7 @@ function edgeReasons(edge,lock,energies,id) {
       reasons.push('search-state-order-conflict');
   }
   for (const [name,item] of Object.entries(edge)) {
-    if (name==='searchEvidence') continue;
+    if (name==='searchEvidence' || name==='directMinimum') continue;
     if (!exact(item,'bandIndex,energyEV,fractionalReciprocal,spin') || !coordinate(item.fractionalReciprocal) ||
         !Number.isFinite(item.energyEV) || !Number.isSafeInteger(item.bandIndex) ||
         item.bandIndex<lock.firstBand || item.bandIndex>lock.lastBand || item.spin!==lock.spin) {
@@ -248,6 +258,19 @@ function edgeReasons(edge,lock,energies,id) {
   if (edge.valenceMaximum && edge.conductionMinimum &&
       edge.valenceMaximum.bandIndex >= edge.conductionMinimum.bandIndex)
     reasons.push('invalid-valence-conduction-order');
+  if (!reasons.length && Object.hasOwn(edge,'directMinimum')) {
+    const point=edge.directMinimum;
+    if (!coordinate(point)) return ['invalid-direct-minimum'];
+    const values=searchRows.get(key(id,mapPoint(lock.axes,point)));
+    if (!values) return ['missing-direct-search-vector'];
+    const declared=directSeparation(edge,lock,values);
+    for (const row of [...energies.values(),...searchRows.values()]) {
+      if (directSeparation(edge,lock,row)<declared) {
+        reasons.push('direct-minimum-bound-conflict');
+        break;
+      }
+    }
+  }
   return reasons;
 }
 
@@ -392,28 +415,46 @@ function compareDeclaredEdges(candidate,source,lock,predicted,complete) {
 
   const reference=source.edgeEvidence;
   const locations={};
+  function compareLocation(actual,proposed) {
+    const target=mapPoint(lock.axes,actual);
+    const offsets=target.map((x,i)=>{
+      const delta=Math.abs(x-proposed[i]);
+      return Math.min(delta,1-delta);
+    });
+    const maximum=Math.max(...offsets);
+    return {absoluteFractionalOffsets:offsets,maximumOffset:maximum,
+      withinFrozenLimit:maximum<=lock.tolerances.edgeLocationFractional};
+  }
   for (const name of ['valenceMaximum','conductionMinimum']) {
     const actual=reference[name], proposed=supplied[name];
     if (proposed.bandIndex!==actual.bandIndex) {
       reasons.push('different-edge-state-'+name);
       continue;
     }
-    const target=mapPoint(lock.axes,actual.fractionalReciprocal);
-    const offsets=target.map((x,i)=>{
-      const delta=Math.abs(x-proposed.fractionalReciprocal[i]);
-      return Math.min(delta,1-delta);
-    });
-    const maximum=Math.max(...offsets);
-    locations[name]={bandIndex:actual.bandIndex,absoluteFractionalOffsets:offsets,
-      maximumOffset:maximum,withinFrozenLimit:maximum<=lock.tolerances.edgeLocationFractional};
+    locations[name]={bandIndex:actual.bandIndex,
+      ...compareLocation(actual.fractionalReciprocal,proposed.fractionalReciprocal)};
   }
   if (reasons.length) return withheld();
-  const gap=edge=>edge.conductionMinimum.energyEV-edge.valenceMaximum.energyEV;
-  const referenceEV=gap(reference), candidateEV=gap(supplied), errorEV=candidateEV-referenceEV;
-  if (![referenceEV,candidateEV,errorEV].every(Number.isFinite)) fail();
+  function compareGap(gap,limitEV) {
+    const referenceEV=gap(reference), candidateEV=gap(supplied), errorEV=candidateEV-referenceEV;
+    if (![referenceEV,candidateEV,errorEV].every(Number.isFinite)) fail();
+    return {referenceEV,candidateEV,errorEV,limitEV,withinFrozenLimit:Math.abs(errorEV)<=limitEV};
+  }
+  let directGap;
+  if (reference.directMinimum && supplied.directMinimum) {
+    const gap=edge=>{
+      const row=edge.searchEvidence.find(sample=>sample.fractionalReciprocal.every((x,i)=>x===edge.directMinimum[i]));
+      return directSeparation(edge,lock,row.bandEnergiesEV);
+    };
+    directGap=compareGap(gap,lock.tolerances.directGapEV);
+    locations.directMinimum=compareLocation(reference.directMinimum,supplied.directMinimum);
+  } else if (reference.directMinimum || supplied.directMinimum) {
+    directGap={status:'withheld',reason:reference.directMinimum?'missing-candidate-direct-minimum':'missing-reference-direct-minimum'};
+  }
   return {status:'declared-only',locations,locationLimitFractional:lock.tolerances.edgeLocationFractional,
-    indirectGap:{referenceEV,candidateEV,errorEV,limitEV:lock.tolerances.indirectGapEV,
-      withinFrozenLimit:Math.abs(errorEV)<=lock.tolerances.indirectGapEV},
+    indirectGap:compareGap(edge=>edge.conductionMinimum.energyEV-edge.valenceMaximum.energyEV,
+      lock.tolerances.indirectGapEV),
+    ...(directGap ? {directGap} : {}),
     independentSearchVerified:false};
 }
 
