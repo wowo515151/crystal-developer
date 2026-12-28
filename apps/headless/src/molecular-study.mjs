@@ -77,12 +77,18 @@ export async function inspectMolecularRecovery(text,pins,receiptText,raw,signal)
     position,pairs:(row.methods ?? row.records ?? []).map((pair,index)=>({position:index,firstFailure:pair.firstFailure})),
     duplicateOfPosition:indexes.get(row.duplicateOf) ?? null,
     disposition:row.disposition,firstFailure:row.firstFailure,
-    retrieved:row.retrieved,identity:row.identity,dimension:row.dimension,
+    retrieved:row.retrieved,parsed:row.parsed===true,permitted:row.permitted===true,
+    identity:row.identity,dimension:row.dimension,
     eligible:row.eligible,attempted:row.attempted,completed:row.completed
   }));
+  const {requested,returned,parsed,identityMatched,identityConflicts,permitted,methodEligible,
+    attempted,completed,uniqueSourceRecordCount,dispositions}=inventory.accounting;
   return freeze({schema:'molecular-recovery-review@1',direction:selection.direction,
-    requested:positions.length,positions,uniqueSourceRecordCount:inventory.accounting.uniqueSourceRecordCount,
-    attempted:inventory.accounting.attempted,completed:inventory.accounting.completed,
+    requested,positions,uniqueSourceRecordCount,attempted,completed,
+    source:{provider:inventory.evidence.source,status:inventory.evidence.status,
+      sourceCommit:inventory.evidence.sourceCommit,receiptSHA256:inventory.evidence.receiptSHA256},
+    requestCounts:{requested,returned,parsed,identityMatched,identityConflicts,permitted,methodEligible,
+      attempted,completed,independentlyVerified:0,dispositions},
     scientificAdmission:false,trust:parity.trust,independentRunVerified:false,
     authority:'none',executed:false,resumeAllowed:false,permissionStatus:'not-assessed',physicalValidation:false});
 }

@@ -62,3 +62,16 @@ Native hosts can call runMolecularStudy in apps/headless/src/molecular-study.mjs
 The recovery comparison counts two study nodes. Verify individual requests against the retained Inventory value before export. The portable project carries settlement digests only. Neither the molecular rows nor live reuse authority can be recovered from them.
 
 For a position review, call inspectMolecularRecovery with the sealed text, independent recovery pins, locally retained receipt text and original selection. The reader reconstructs the metadata table and accounting with the fixed compatibility predicate. It checks the graph, ordered inputs, interrupted Inventory and both complete outputs. The result uses zero-based request and duplicate positions. Pair positions follow the retained method or record order. A mismatch withholds the entire review. The output omits selectors, request labels and checkpoint material. Matching digests do not establish an independent run, permission or scientific admission.
+
+### Review a molecular cohort offline
+
+Run `node apps/headless/commands/compare-study-attempts.mjs --check-molecular-recovery` from the source directory. Supply the following UTF-8 inputs on standard input in order. End each of the first three lines with LF or CRLF.
+
+1. The independent project and settlement selection for `--check-recovery` (1,024 bytes).
+2. The original selection as compact JSON (8,192 bytes). Use `direction` and `requests`. Each request needs a unique `requestId` and either `recordCid` for `record-first` or `methodId` for `method-first`. Preserve the original order and repeated selectors.
+3. The retained receipt as a single JSON string (65,536 encoded bytes). Apply `JSON.stringify` to the original UTF-8 text including its final newline if present. Reserializing the parsed object can change its digest.
+4. The complete sealed package (2 MiB).
+
+The reader prints one JSON report on success. It accepts no paths or URLs. A rejected review leaves standard output empty. Keep the report local because even the order and failure categories can describe a private selection.
+
+Use `requestCounts` for the request funnel and `uniqueSourceRecordCount` for distinct source records. In method-first mode the requests are methods, so the returned record count at the request level is zero even when eight source records were screened. Duplicate rows refer to their first position. An unassessed rights failure means the source summary supplies no item-specific permission. A retained summary provides no raw structure body for scientific execution.

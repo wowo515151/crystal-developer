@@ -274,6 +274,36 @@ for(const direction of ['record-first','method-first']){
     await assert.rejects(inspectMolecularRecovery(pack.text,custody,receiptText+' ',input));
     const aborted=AbortSignal.abort();
     await assert.rejects(inspectMolecularRecovery(pack.text,custody,receiptText,input,aborted),{name:'AbortError'});
+    const review=(selection,requests,receipt,body=pack.text)=>cli({
+      selection,payload:JSON.stringify(requests)+'\r\n'+JSON.stringify(receipt)+'\n'+body
+    },['--check-molecular-recovery']);
+    const result=review(custody,input,receiptText);
+    assert.equal(result.status,0,result.stderr);
+    assert.equal(result.stderr,'');
+    assert.deepEqual(JSON.parse(result.stdout),reopened);
+    assert.equal(reopened.requestCounts.returned,direction==='record-first'?2:0);
+    assert.equal(reopened.requestCounts.identityMatched,direction==='record-first'?2:0);
+    assert.equal(reopened.requestCounts.dispositions.duplicate,1);
+    assert.equal(reopened.requestCounts.permitted,0);
+    assert.equal(reopened.requestCounts.independentlyVerified,0);
+    assert.equal(reopened.source.status,'retained-summary-only');
+    assert.equal(reopened.source.sourceCommit,retainedMolecularSample.sourceCommit);
+    assert.equal(reopened.source.receiptSHA256,retainedMolecularSample.sha256);
+    assert.equal(reopened.positions[0].permitted,false);
+    assert.equal(reopened.positions[0].parsed,false);
+    assert.equal(result.stdout.includes(selectors[0]+'"'),false);
+    for(const rejection of [
+      review(custody,roster,receiptText),
+      review(custody,input,receiptText+' '),
+      review(custody,input,receiptText+'x'.repeat(65536)),
+      review(custody,{...input,path:'private-slot-'},receiptText),
+      review(custody,input,receiptText,pack.text+'!'),
+      cli({payload:pack.text,selection:custody},['--check-molecular-recovery','--counts-only'])
+    ]){
+      assert.equal(rejection.status,1);
+      assert.equal(rejection.stdout,'');
+      assert.match(rejection.stderr,/^STUDY_HISTORY_REJECTED (VALIDATION_FAILED|STALE_SETTLEMENT|STALE_STUDY|RESOURCE_LIMIT)\s*$/);
+    }
     assert.equal(report.resumeAllowed,false);
   });
 }

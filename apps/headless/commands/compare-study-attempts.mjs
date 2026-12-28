@@ -1,7 +1,9 @@
 import { parseJSON } from '../../../packages/imports/src/json.ts';
 import { compareStudyHistory, inspectStudyRecoveryParity } from '../src/compare-study-attempts.mjs';
 
-// One independently held selection line, then the complete bounded package.
+import { inspectMolecularRecovery } from '../src/molecular-study.mjs';
+
+// Independent custody and optional molecular evidence precede the sealed package.
 // No file paths, platform callbacks, capabilities or URL resolution.
 const controller=new AbortController();
 function supportCounts({rows,paired,before,after}) {
@@ -23,22 +25,38 @@ const timer=setTimeout(()=>{ controller.abort(); process.stdin.destroy(); },1500
 try {
   const countsOnly=process.argv.length===3 && process.argv[2]==='--counts-only';
   const recovery=process.argv.length===3 && process.argv[2]==='--check-recovery';
-  if (process.argv.length!==2 && !countsOnly && !recovery) throw Error();
+  const molecular=process.argv.length===3 && process.argv[2]==='--check-molecular-recovery';
+  if (process.argv.length!==2 && !countsOnly && !recovery && !molecular) throw Error();
+  const maxBytes=2097152+1026+(molecular ? 8194+65538 : 0);
   const chunks=[];
   let bytes=0;
   for await (const chunk of process.stdin) {
     bytes+=chunk.length;
-    if (bytes>2097152+1026) throw Object.assign(Error(),{code:'RESOURCE_LIMIT'});
+    if (bytes>maxBytes) throw Object.assign(Error(),{code:'RESOURCE_LIMIT'});
     chunks.push(chunk);
   }
   controller.signal.throwIfAborted();
   const data=Buffer.concat(chunks);
-  const index=data.indexOf(10);
-  if (index<=0 || index>1025) throw Error();
   const decode=bytes=>new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);
-  const selection=parseJSON(decode(data.subarray(0,index)));
+  let offset=0;
+  function readLine(limit) {
+    const end=data.indexOf(10,offset);
+    if (end<=offset || end-offset>limit+Number(data[end-1]===13)) throw Error();
+    const content=data.subarray(offset,end);
+    offset=end+1;
+    return parseJSON(decode(content));
+  }
+  const selection=readLine(1024);
+  // Preserve the original receipt bytes, including its line endings, inside
+  // one JSON string. Each source has an independent bound and trust boundary.
+  const roster=molecular ? readLine(8192) : null;
+  const receipt=molecular ? readLine(65536) : null;
+  if (data.length-offset>2097152) throw Object.assign(Error(),{code:'RESOURCE_LIMIT'});
+  const payload=decode(data.subarray(offset));
   const inspect=recovery ? inspectStudyRecoveryParity : compareStudyHistory;
-  const report=await inspect(decode(data.subarray(index+1)),selection,controller.signal);
+  const report=molecular
+    ? await inspectMolecularRecovery(payload,selection,receipt,roster,controller.signal)
+    : await inspect(payload,selection,controller.signal);
   controller.signal.throwIfAborted();
   process.stdout.write(JSON.stringify(countsOnly ? supportCounts(report) : report)+'\n');
 } catch (error) {
