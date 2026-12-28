@@ -94,9 +94,7 @@ for(const direction of ['record-first','method-first']){
     assert.equal(pack.text.includes('private-slot-'),false);
     const report=await inspectMolecularRecovery(pack.text,{projectId,revision:4,packageSHA256:pack.packageSHA256,
       beforeSHA256:pins[0],afterSHA256:pins[1],cleanSHA256:pins[2]},receiptText,input);
-    assert.equal(report.allArtifactsMatch,true);
-    assert.equal(report.positions[0].priorDigestMatches,true);
-    assert.equal(report.requested,2);
+    assert.equal(report.requestCounts.requested,direction==='record-first'?4:3);
     const custody={projectId,revision:4,packageSHA256:pack.packageSHA256,
       beforeSHA256:pins[0],afterSHA256:pins[1],cleanSHA256:pins[2]};
     const {binding,rows}=clean.settlement.record;
@@ -104,6 +102,7 @@ for(const direction of ['record-first','method-first']){
       artifacts:rows.map(row=>({id:row.id,sha256:row.artifactSHA256}))};
     const checked=await verifyStudyRecoveryArtifacts(pack.text,custody,expected);
     assert.equal(checked.allArtifactsMatch,true);
+    assert.equal(checked.positions[0].priorDigestMatches,true);
     for(const index of [0,1]){
       const stale=structuredClone(expected);
       stale.artifacts[index].sha256=hash('different content');
@@ -116,6 +115,7 @@ for(const direction of ['record-first','method-first']){
     roster.requests.reverse();
     const reopened=await pending;
     assert.equal(reopened.requested,requests.length);
+    assert.equal(reopened.requestCounts.requested,direction==='record-first'?4:3);
     assert.equal(reopened.uniqueSourceRecordCount,direction==='record-first'?2:8);
     assert.deepEqual(reopened.positions.map(row=>row.disposition),inventory.rows.map(row=>row.disposition));
     assert.equal(reopened.positions[direction==='record-first'?1:2].duplicateOfPosition,0);
